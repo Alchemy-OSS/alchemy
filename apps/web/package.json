@@ -8,7 +8,7 @@
     "dev": "next dev --port 3001",
     "env:generate": "varlock codegen",
     "start": "next start",
-    "test": "bun test src/lib src/app"
+    "test": "bun test src/lib src/app src/components/command-menu"
   },
   "dependencies": {
     "@ai-sdk/react": "catalog:",
