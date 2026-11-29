@@ -23,6 +23,7 @@ import {
 } from "@alchemy/shared/permissions";
 import type { PlanId } from "@alchemy/shared/plans";
 import { TRIAL } from "@alchemy/shared/plans";
+import { scheduleTriggerDtoFields } from "@alchemy/shared/schedule-triggers";
 import {
 	type ScheduleCreator,
 	type ScheduleDto,
@@ -519,6 +520,7 @@ export function toScheduleDto(
 		serverId: schedule.serverId.toString(),
 		steps: parseSteps(schedule.steps),
 		timezone: schedule.timezone ?? "UTC",
+		...scheduleTriggerDtoFields(schedule.trigger, schedule.triggerDropped),
 		updatedAt: iso(schedule.updatedAt) ?? new Date(0).toISOString(),
 	};
 }

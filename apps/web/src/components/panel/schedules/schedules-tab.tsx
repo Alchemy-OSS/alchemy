@@ -40,7 +40,6 @@ import { toast } from "sonner";
 
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { describeCron, formatInZone } from "@/lib/panel/cron";
 import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import { panelKeys } from "@/lib/panel/queries";
 import {
@@ -59,6 +58,7 @@ import {
 	type TemplateSelection,
 	templateSelection,
 } from "./schedule-editor";
+import { ScheduleWhen } from "./schedule-when";
 import { TemplateList, useTemplateOptions } from "./template-picker";
 
 type Editor = {
@@ -122,10 +122,13 @@ function ScheduleItem({
 	schedule,
 	onEdit,
 	onDelete,
+	nameOf,
 }: {
 	schedule: ScheduleDto;
 	onEdit: (schedule: ScheduleDto) => void;
 	onDelete: (schedule: ScheduleDto) => void;
+	/** Name of another schedule of this server (for "After 'X' succeeds"). */
+	nameOf: (id: string) => string | null;
 }) {
 	const { server } = usePanel();
 	const queryClient = useQueryClient();
@@ -139,7 +142,12 @@ function ScheduleItem({
 	);
 	const toggle = useMutation({
 		mutationFn: (next: boolean) =>
-			api.schedules.update(server.id, schedule.id, { enabled: next }),
+			api.schedules.update(server.id, schedule.id, {
+				enabled: next,
+				// Batch 2: the API refuses changes to a non-cron schedule that do
+				// not restate the trigger (that is how it spots older apps).
+				...(schedule.trigger ? { trigger: schedule.trigger } : {}),
+			}),
 		onError: (error) => toast.error(`Could not update: ${errorMessage(error)}`),
 		onSuccess: setSchedule,
 	});
@@ -159,7 +167,6 @@ function ScheduleItem({
 	const edit = useCallback(() => onEdit(schedule), [onEdit, schedule]);
 	const remove = useCallback(() => onDelete(schedule), [onDelete, schedule]);
 	const running = schedule.lastRun?.status === "running";
-	const summary = describeCron(schedule.cron);
 	const disabledReason = scheduleDisabledReason(schedule);
 	const creator = scheduleCreatorLabel(schedule);
 	const enabled = toggle.isPending
@@ -190,24 +197,7 @@ function ScheduleItem({
 							back on to resume.
 						</p>
 					) : null}
-					<p className="text-muted-foreground text-xs">
-						{summary ?? <code className="font-mono">{schedule.cron}</code>}
-						{summary ? (
-							<code className="ml-1.5 font-mono text-[11px] opacity-70">
-								{schedule.cron}
-							</code>
-						) : null}{" "}
-						· {schedule.timezone.replaceAll("_", " ")}
-						{creator ? ` · ${creator}` : null}
-					</p>
-					<p className="text-muted-foreground text-xs">
-						Next run:{" "}
-						<span className="text-foreground">
-							{schedule.enabled
-								? formatInZone(schedule.nextRunAt, schedule.timezone)
-								: "paused"}
-						</span>
-					</p>
+					<ScheduleWhen creator={creator} nameOf={nameOf} schedule={schedule} />
 					<p className="mt-1 text-muted-foreground text-xs">
 						{schedule.steps
 							.map((step, index) => `${index + 1}. ${stepSummary(step)}`)
@@ -312,6 +302,11 @@ function SchedulesPanel() {
 	const schedules = [...(query.data?.schedules ?? [])].sort((a, b) =>
 		a.createdAt.localeCompare(b.createdAt)
 	);
+	const nameOf = useCallback(
+		(id: string) =>
+			query.data?.schedules.find((item) => item.id === id)?.name ?? null,
+		[query.data]
+	);
 	const full = schedules.length >= MAX_SCHEDULES_PER_SERVER;
 	const remaining = MAX_SCHEDULES_PER_SERVER - schedules.length;
 	const templates = useTemplateOptions(remaining);
@@ -353,6 +348,7 @@ function SchedulesPanel() {
 				{schedules.map((schedule) => (
 					<ScheduleItem
 						key={schedule.id}
+						nameOf={nameOf}
 						onDelete={onDelete}
 						onEdit={onEdit}
 						schedule={schedule}
