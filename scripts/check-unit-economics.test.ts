@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import type { FetchLike } from "../packages/infra/src/hetzner-api";
 import {
 	COST_ASSUMPTIONS,
+	COST_ASSUMPTIONS_BY_ZONE,
 	type CostAssumptions,
 	EUR_TO_USD_BUFFERED,
 	MIN_SELLABLE_MARGIN,
@@ -25,46 +26,72 @@ const eur = (usdCents: number) => {
 	return { gross: value, net: value };
 };
 
-const locationPrices = (monthlyUsdCents: number, hourlyUsdCents?: number) =>
-	EU_LOCATIONS.map((location) => ({
+const SIN_COST_ASSUMPTIONS = COST_ASSUMPTIONS_BY_ZONE.sin;
+if (!SIN_COST_ASSUMPTIONS) {
+	throw new Error("COST_ASSUMPTIONS_BY_ZONE has no Singapore snapshot");
+}
+
+/** One price entry per location of both sellable zones (Europe, Singapore). */
+const locationPrices = (
+	monthlyUsdCents: (zone: CostAssumptions) => number,
+	hourlyUsdCents?: (zone: CostAssumptions) => number
+) =>
+	[
+		...EU_LOCATIONS.map((location) => ({
+			location,
+			zone: COST_ASSUMPTIONS,
+		})),
+		{ location: "sin", zone: SIN_COST_ASSUMPTIONS },
+	].map(({ location, zone }) => ({
 		location,
 		...(hourlyUsdCents === undefined
 			? {}
-			: { price_hourly: eur(hourlyUsdCents) }),
-		price_monthly: eur(monthlyUsdCents),
+			: { price_hourly: eur(hourlyUsdCents(zone)) }),
+		price_monthly: eur(monthlyUsdCents(zone)),
 	}));
 
-/** A `GET /v1/pricing` body whose prices equal the committed snapshot. */
+/**
+ * A `GET /v1/pricing` body whose prices equal the committed snapshots
+ * (Europe and Singapore). An override is a monthly price in USD cents for
+ * one server type in every location.
+ */
 const pricingFixture = (overrides: Record<string, number> = {}) => ({
 	pricing: {
 		currency: "EUR",
 		floating_ips: [
 			{
-				prices: locationPrices(COST_ASSUMPTIONS.floatingIpv4MonthlyCents),
+				prices: locationPrices((zone) => zone.floatingIpv4MonthlyCents),
 				type: "ipv4",
 			},
 		],
 		primary_ips: [
 			{
 				prices: locationPrices(
-					COST_ASSUMPTIONS.primaryIpv4MonthlyCents,
-					COST_ASSUMPTIONS.primaryIpv4MonthlyCents / 730
+					(zone) => zone.primaryIpv4MonthlyCents,
+					(zone) => zone.primaryIpv4MonthlyCents / 730
 				),
 				type: "ipv4",
 			},
 		],
-		server_types: Object.entries(COST_ASSUMPTIONS.serverTypes).map(
-			([name, cost]) => ({
+		server_types: Object.keys(COST_ASSUMPTIONS.serverTypes).map((name) => {
+			const override = overrides[name];
+			const cost = (zone: CostAssumptions) => {
+				const snapshot = zone.serverTypes[name];
+				if (!snapshot) {
+					throw new Error(`No ${name} snapshot in a zone`);
+				}
+				return snapshot;
+			};
+			return {
 				id: 1,
 				name,
 				prices: locationPrices(
-					overrides[name] ?? cost.monthlyCents,
-					(overrides[name] ?? cost.monthlyCents) === cost.monthlyCents
-						? cost.hourlyCents
-						: (overrides[name] ?? 0) / 600
+					(zone) => override ?? cost(zone).monthlyCents,
+					(zone) =>
+						override === undefined ? cost(zone).hourlyCents : override / 600
 				),
-			})
-		),
+			};
+		}),
 		vat_rate: "19.000000",
 		volume: { price_per_gb_month: eur(COST_ASSUMPTIONS.volumeGbMonthlyCents) },
 	},
@@ -90,14 +117,21 @@ describe("check-unit-economics", () => {
 		expect(result.violations).toEqual([]);
 		expect(result.assumptions.source).toBe("live");
 		expect(result.assumptions.asOf).toBe("2026-10-24");
-		const cx23Monthly = (assumptions: CostAssumptions): number =>
+		const cpx22Monthly = (assumptions: CostAssumptions): number =>
 			Object.entries(assumptions.serverTypes).find(
-				([type]) => type === "cx23"
+				([type]) => type === "cpx22"
 			)?.[1].monthlyCents ?? Number.NaN;
-		expect(cx23Monthly(result.assumptions)).toBeCloseTo(
-			cx23Monthly(COST_ASSUMPTIONS),
+		expect(cpx22Monthly(result.assumptions)).toBeCloseTo(
+			cpx22Monthly(COST_ASSUMPTIONS),
 			3
 		);
+		// One check per price zone with a sellable plan, each on its own costs.
+		expect(result.zones.map((zone) => zone.zone.id)).toEqual(["eu", "sin"]);
+		const [, singapore] = result.zones;
+		expect(
+			cpx22Monthly(singapore?.assumptions ?? COST_ASSUMPTIONS)
+		).toBeCloseTo(cpx22Monthly(SIN_COST_ASSUMPTIONS), 3);
+		expect(result.output).toContain("Singapore (base price x 1.35)");
 		expect(seen[0]).toContain("https://api.hetzner.cloud/v1/pricing");
 		expect(seen[0]).toContain("Bearer read-only");
 		expect(result.output).toContain("spark");
@@ -109,13 +143,13 @@ describe("check-unit-economics", () => {
 		const result = await runUnitEconomics({
 			argv: [],
 			env: { HCLOUD_TOKEN: "t" },
-			// cx23 at $9.50/month: Spark ($9.99) is well under 10%.
-			fetch: fetchJson(pricingFixture({ cx23: 950 })),
+			// cpx22 at $28.50/month: Spark ($29.99 in Europe) is well under 10%.
+			fetch: fetchJson(pricingFixture({ cpx22: 2850 })),
 		});
 		expect(result.exitCode).toBe(1);
 		expect(result.violations.map((v) => v.subject)).toContain("spark");
 		expect(result.output).toContain("FAIL:");
-		expect(formatViolations(result.violations)[0]).toContain("spark");
+		expect(formatViolations(result.violations)[0]).toContain("eu: spark");
 	});
 
 	test("retired plans never fail the gate", async () => {

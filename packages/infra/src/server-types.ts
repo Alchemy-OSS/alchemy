@@ -1,6 +1,6 @@
 /**
  * Hetzner server type facts the stacks need without an API call: memory
- * per type (to validate a `GS_SERVER_TYPE` override, v5 B3), the CPX types
+ * per type (to validate a `GS_SERVER_TYPE` override, v5 B3), the types
  * a capacity fallback wake may use, and the waker type candidates per
  * location (v5 H5). Pure; import via `@alchemy/infra/server-types`.
  *
@@ -69,14 +69,23 @@ export const serverTypeOverrideError = (
 	return null;
 };
 
-/** CPX types in preference order (second generation first). */
-const CPX_PREFERENCE = [
+/**
+ * Shared-vCPU types a capacity fallback may use, in preference order:
+ * the current Regular Performance CPX generation (what the plans run on
+ * since 2026-11-28), then cost-optimized CX (cheaper and slower, EU only,
+ * rarely in stock), then the first CPX generation (the US only).
+ */
+const FALLBACK_PREFERENCE = [
 	"cpx12",
 	"cpx22",
 	"cpx32",
 	"cpx42",
 	"cpx52",
 	"cpx62",
+	"cx23",
+	"cx33",
+	"cx43",
+	"cx53",
 	"cpx11",
 	"cpx21",
 	"cpx31",
@@ -85,12 +94,12 @@ const CPX_PREFERENCE = [
 ] as const;
 
 /**
- * v5 B3: CPX types with exactly the plan's memory, for a wake whose own
- * type is sold out in the server's location (the provisioner passes one
- * as `GS_SERVER_TYPE`). Never used for new servers.
+ * v5 B3: shared-vCPU types with exactly the plan's memory, for a wake
+ * whose own type is sold out in the server's location (the provisioner
+ * passes one as `GS_SERVER_TYPE`). Never used for new servers.
  */
 export const capacityFallbackServerTypes = (plan: Plan): string[] =>
-	CPX_PREFERENCE.filter(
+	FALLBACK_PREFERENCE.filter(
 		(type) =>
 			type !== plan.hetznerServerType &&
 			SERVER_TYPE_MEMORY_MB[type] === plan.memoryMb

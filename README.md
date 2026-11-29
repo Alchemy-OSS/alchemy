@@ -86,10 +86,13 @@ weekly) and open an `ops-alert` issue when they fail.
 ## Pricing at a glance
 
 Prices live in `packages/shared/src/plans.ts` and are guarded by
-`scripts/check-unit-economics.ts`. At launch: Spark ($9.99), Ember ($17.99), Blaze
-($32.99) and Colossus ($64.99) a month, or per hour in usage mode, plus the Static
-IP + wake-on-connect add-on ($4.99 a month). New servers are created in the EU
-(fsn1, nbg1, hel1); the US and Singapore are coming soon with a waitlist. See the
+`scripts/check-unit-economics.ts`. The plans run on Hetzner's Regular Performance
+CPX servers (the cheaper CX line is almost never in stock). At launch: Spark
+($29.99), Ember ($57.99), Blaze ($107.99) and Colossus ($199.99) a month, or per
+hour in usage mode, plus the Static IP + wake-on-connect add-on ($4.99 a month).
+These are the Europe base prices; other locations multiply them (Singapore × 1.35,
+United States × 1.8). New servers are created in the EU (fsn1, nbg1, hel1); the US
+and Singapore are coming soon with a waitlist. See the
 [billing docs](apps/fumadocs/content/docs/%28account%29/billing.mdx).
 
 ## Deploying

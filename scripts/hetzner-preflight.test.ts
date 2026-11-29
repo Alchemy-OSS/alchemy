@@ -32,13 +32,14 @@ const fixture = (
 	overrides: Partial<Record<string, Partial<Record<string, boolean>>>> = {}
 ): HetznerServerTypesResponse => ({
 	server_types: [
-		type("cx23", 4, overrides.cx23 ?? {}),
-		type("cx33", 8, overrides.cx33 ?? {}),
-		type("cx43", 16, overrides.cx43 ?? {}),
-		type("cx53", 32, overrides.cx53 ?? {}),
-		type("cpx12", 2, overrides.cpx12 ?? {}),
+		type("cpx22", 4, overrides.cpx22 ?? {}),
+		type("cpx32", 8, overrides.cpx32 ?? {}),
 		type("cpx42", 16, overrides.cpx42 ?? {}),
 		type("cpx62", 32, overrides.cpx62 ?? {}),
+		type("cpx12", 2, overrides.cpx12 ?? {}),
+		type("cx23", 4, overrides.cx23 ?? {}),
+		type("cx43", 16, overrides.cx43 ?? {}),
+		type("cx53", 32, overrides.cx53 ?? {}),
 	],
 });
 
@@ -60,30 +61,30 @@ describe("hetzner-preflight", () => {
 		expect(preflightExitCode(report, true)).toBe(0);
 	});
 
-	test("a sold-out pair is reported with its CPX wake fallback; --strict fails on it", () => {
+	test("a sold-out pair is reported with its wake fallback; --strict fails on it", () => {
 		const report = preflightReport(
-			fixture({ cpx42: { nbg1: true }, cx43: { nbg1: false } }),
+			fixture({ cpx42: { nbg1: false }, cx43: { nbg1: true } }),
 			NOW
 		);
 		expect(report.soldOut).toEqual([
 			{
-				fallbackInStock: ["cpx42"],
+				fallbackInStock: ["cx43"],
 				location: "nbg1",
 				planId: "blaze",
-				serverType: "cx43",
+				serverType: "cpx42",
 			},
 		]);
 		expect(report.available.blaze).toEqual(["fsn1", "hel1"]);
 		expect(preflightExitCode(report, false)).toBe(0);
 		expect(preflightExitCode(report, true)).toBe(1);
 		expect(formatPreflight(report)).toContain(
-			"blaze     nbg1  cx43   wake fallback in stock: cpx42"
+			"blaze     nbg1  cpx42  wake fallback in stock: cx43"
 		);
 	});
 
 	test("a sellable plan with no EU stock at all, or no waker type, fails", () => {
 		const noColossus = preflightReport(
-			fixture({ cx53: { fsn1: false, hel1: false, nbg1: false } }),
+			fixture({ cpx62: { fsn1: false, hel1: false, nbg1: false } }),
 			NOW
 		);
 		expect(noColossus.plansWithoutStock).toEqual(["colossus"]);
@@ -93,7 +94,11 @@ describe("hetzner-preflight", () => {
 		);
 
 		const noWaker = preflightReport(
-			fixture({ cpx12: { nbg1: false }, cx23: { nbg1: false } }),
+			fixture({
+				cpx12: { nbg1: false },
+				cpx22: { nbg1: false },
+				cx23: { nbg1: false },
+			}),
 			NOW
 		);
 		expect(noWaker.wakers[0]?.inStock).toBeNull();
@@ -104,7 +109,7 @@ describe("hetzner-preflight", () => {
 		const response = fixture();
 		const [spark] = response.server_types;
 		if (!spark) {
-			throw new Error("fixture has no cx23");
+			throw new Error("fixture has no cpx22");
 		}
 		spark.deprecation = {
 			announced: "2026-01-01T00:00:00Z",
@@ -116,11 +121,11 @@ describe("hetzner-preflight", () => {
 
 	test("memory drift against the infra table fails", () => {
 		const response = fixture();
-		const cx33 = response.server_types[1] as { memory?: number };
-		cx33.memory = 6;
+		const cpx32 = response.server_types[1] as { memory?: number };
+		cpx32.memory = 6;
 		const report = preflightReport(response, NOW);
 		expect(report.memoryDrift).toEqual([
-			{ hetznerMb: 6144, tableMb: 8192, type: "cx33" },
+			{ hetznerMb: 6144, tableMb: 8192, type: "cpx32" },
 		]);
 		expect(preflightExitCode(report, false)).toBe(1);
 	});

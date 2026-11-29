@@ -5,8 +5,9 @@
  *
  *   - every sellable plan × launch location (fsn1, nbg1, hel1 where the
  *     plan's type exists) with no stock: new checkouts there are sold out;
- *   - for each sold-out pair, the CPX types with the plan's memory that are
- *     in stock (only a wake of an EXISTING server may fall back to them);
+ *   - for each sold-out pair, the other shared types with the plan's memory
+ *     that are in stock (only a wake of an EXISTING server may fall back to
+ *     them; plans run on CPX, so in the EU that is the CX type);
  *   - for each launch waker zone, the first in-stock waker candidate;
  *   - drift between the memory table in packages/infra/src/server-types.ts
  *     and Hetzner's.
@@ -44,7 +45,7 @@ import {
 const MB_PER_GB = 1024;
 
 export interface SoldOutPair {
-	/** CPX types with the plan's memory in stock there (existing servers' wakes only). */
+	/** Other shared types with the plan's memory in stock there (existing servers' wakes only). */
 	fallbackInStock: string[];
 	location: LocationId;
 	planId: string;

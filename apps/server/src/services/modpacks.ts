@@ -27,7 +27,7 @@ import {
 	PLAN_LIST,
 	PLANS,
 	type PlanId,
-	planAvailableIn,
+	planBillableIn,
 	planSupportsGame,
 } from "@alchemy/shared/plans";
 import { z } from "zod";
@@ -504,7 +504,7 @@ export function cheapestPlanWithMemory(
 			(plan) =>
 				gameMemoryMb(plan) >= memoryMb &&
 				planSupportsGame(plan, game) &&
-				planAvailableIn(plan, location)
+				planBillableIn(plan, location)
 		)?.id ?? null
 	);
 }

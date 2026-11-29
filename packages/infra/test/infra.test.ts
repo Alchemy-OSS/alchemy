@@ -116,7 +116,7 @@ describe("readGameServerInputs", () => {
 			GS_VOLUME_GB: "60",
 		});
 		expect(inputs.game.id).toBe("cs2");
-		expect(inputs.plan.hetznerServerType).toBe("cx33");
+		expect(inputs.plan.hetznerServerType).toBe("cpx32");
 		expect(inputs.options.stableIp).toBe(false);
 		expect(inputs.options.volumeGbFloor).toBe(60);
 		expect(inputs.options.sshAllowedCidrs).toEqual(["203.0.113.4/32"]);

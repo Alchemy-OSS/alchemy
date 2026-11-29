@@ -431,14 +431,16 @@ describe("B3/H2: GS_SERVER_TYPE and GS_IMAGE", () => {
 		expect(serverTypeOverrideError("cpx32", PLANS.spark)).toBeNull();
 	});
 
-	test("capacity fallbacks are CPX types with exactly the plan's memory", () => {
-		expect(capacityFallbackServerTypes(PLANS.spark)).toEqual([
-			"cpx22",
-			"cpx21",
-		]);
+	test("capacity fallbacks are shared types with exactly the plan's memory", () => {
+		expect(capacityFallbackServerTypes(PLANS.spark)).toEqual(["cx23", "cpx21"]);
 		expect(capacityFallbackServerTypes(PLANS.colossus)).toEqual([
-			"cpx62",
+			"cx53",
 			"cpx51",
+		]);
+		expect(capacityFallbackServerTypes(PLANS.inferno)).toEqual([
+			"cpx42",
+			"cx43",
+			"cpx41",
 		]);
 		for (const plan of Object.values(PLANS)) {
 			expect(SERVER_TYPE_MEMORY_MB[plan.hetznerServerType]).toBe(plan.memoryMb);
