@@ -17,6 +17,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 
+import { CommandMenuPanelBridge } from "@/components/command-menu/panel-bridge";
 import { ApiRequestError, api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -201,6 +202,7 @@ export function ServerPanelShell({
 	return (
 		<ServerSocketContext.Provider value={socket}>
 			<PanelNavigationProvider>
+				<CommandMenuPanelBridge />
 				<div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6 sm:px-6">
 					<Breadcrumb className="text-[13px]">
 						<BreadcrumbList>

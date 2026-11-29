@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import "../index.css";
 import { AccountNotices } from "@/components/account-notices";
+import { CommandMenu } from "@/components/command-menu/command-menu";
 import Header from "@/components/header";
 import Providers from "@/components/providers";
 import { gameNamesSentence } from "@/lib/copy";
@@ -73,6 +74,7 @@ export default function RootLayout({
 							{children}
 						</main>
 					</div>
+					<CommandMenu />
 				</Providers>
 			</body>
 		</html>

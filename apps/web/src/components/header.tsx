@@ -26,6 +26,7 @@ import { authClient } from "@/lib/auth-client";
 import { routes } from "@/lib/routes";
 import { DOCS_URL } from "@/lib/site";
 
+import { CommandMenuButton } from "./command-menu/command-menu-button";
 import { GameIcon } from "./game-icon";
 import { Logo } from "./logo";
 import { ModeToggle } from "./mode-toggle";
@@ -127,6 +128,7 @@ export default function Header() {
 					</nav>
 				</div>
 				<div className="flex items-center gap-1.5">
+					<CommandMenuButton />
 					<ModeToggle />
 					<UserMenu />
 					{showDeploy ? (
