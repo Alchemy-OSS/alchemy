@@ -229,6 +229,7 @@ a password is reset, the popup shows the signed-out state on its next request.
 | --- | --- |
 | `NEXT_PUBLIC_DOCS_GITHUB_REPO` | Optional `owner/repo` for GitHub links |
 | `NEXT_PUBLIC_DOCS_GITHUB_BRANCH` | Branch for edit links (default `main`) |
+| `NEXT_PUBLIC_DOCS_INDEXING` | `1` or `true` lets search engines index the docs (canonical URLs, sitemap, crawling allowed). Needs `NEXT_PUBLIC_DOCS_URL`, which the Platform stack sets from `PLATFORM_DOCS_HOST`. Unset: every page is `noindex` and the sitemap is empty. Leave it unset on previews; set it to `1` only on the real domain |
 
 Declared in `apps/fumadocs/.env.schema`. Plan, port, variable and location tables in
 these docs are generated from `@alchemy/shared` at build time, so rebuild the docs

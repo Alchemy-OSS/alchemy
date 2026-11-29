@@ -8,6 +8,9 @@ import { docsRoute } from "./shared";
 const docs = defineDocs({
   dir: "content/docs",
   docs: {
+    // The date of the page's last commit, for the sitemap and JSON-LD. Unset
+    // when the build has no git history.
+    lastModified: true,
     schema: pageSchema,
     postprocess: {
       includeProcessedMarkdown: true,
