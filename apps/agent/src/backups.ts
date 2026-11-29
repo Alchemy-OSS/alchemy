@@ -12,6 +12,16 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import {
+	BackupExcludeMatcher,
+	type BackupExcludeResponse,
+	type BackupExcludeSettings,
+	BackupExcludeSettingsSchema,
+	defaultBackupExclude,
+	EMPTY_BACKUP_EXCLUDE,
+	isBackupExcludeEmpty,
+	mergeBackupExclude,
+} from "@alchemy/shared/backup-exclude";
 import type {
 	BackupFetchParamsSchema,
 	BackupUploadParamsSchema,
@@ -27,14 +37,23 @@ import {
 	BACKUP_MIN_FREE_RATIO,
 	BackupSchema,
 } from "@alchemy/shared/protocol";
+import type { FileSink } from "bun";
 import { z } from "zod";
 import { formatBytes } from "./archive-scan";
+import {
+	ExcludeStreamFilter,
+	excludeFindArgs,
+	findWorldRoots,
+	planKeepBack,
+	readExcludeSettings,
+	writeExcludeSettings,
+} from "./backup-exclude";
 import { type DiskUsage, diskUsageFrom } from "./disk";
 import { AgentError } from "./errors";
 import type { DiskGuard } from "./fs";
 import type { GameManager } from "./game";
 import { createLogger } from "./log";
-import { dropsTo, runFsOps, spawnIdentity } from "./owned";
+import { dropsTo, type FsOp, runFsOps, spawnIdentity } from "./owned";
 import type { Owner } from "./owner";
 import {
 	assertTransferUrl,
@@ -65,7 +84,8 @@ const SAVE_DONE = /Saved the game|Saved the world|save complete/i;
  * crash `init()` knows exactly what state the data dir is in:
  * - MOVING: entries are being moved aside; dataDir holds only original data.
  * - EXTRACTING: everything is aside; dataDir holds (partial) backup data.
- * - DONE: extraction finished; the aside copy is only waiting to be deleted.
+ * - DONE: extraction finished; the aside copy is only waiting to be deleted
+ *   (after the files backups leave out were moved back from it).
  */
 const RESTORE_MOVING = ".alchemy-restore-move-";
 const RESTORE_EXTRACTING = ".alchemy-restore-";
@@ -155,6 +175,8 @@ export function backupSpaceNeeded(
 }
 
 const MetadataSchema = BackupSchema.extend({
+	/** What this backup left out (agent only; restores keep those files). */
+	exclude: BackupExcludeSettingsSchema.optional(),
 	gameId: z.string().nullable().optional(),
 });
 type Metadata = z.infer<typeof MetadataSchema>;
@@ -205,7 +227,7 @@ export interface BackupManagerOptions {
 }
 
 function toBackup(meta: Metadata): Backup {
-	const { gameId: _gameId, ...backup } = meta;
+	const { exclude: _exclude, gameId: _gameId, ...backup } = meta;
 	return backup;
 }
 
@@ -265,7 +287,16 @@ export class BackupManager {
 				await rm(join(this.options.backupDir, name), { force: true });
 			}
 		}
-		const rolledBack = await this.recoverRestore();
+		const before = await this.all();
+		const rolledBack = await this.recoverRestore(
+			before
+				.filter((meta) => meta.status === "restoring")
+				.reduce<BackupExcludeSettings>(
+					(all, meta) =>
+						meta.exclude ? mergeBackupExclude(all, meta.exclude) : all,
+					EMPTY_BACKUP_EXCLUDE
+				)
+		);
 		for (const meta of await this.all()) {
 			if (meta.status === "creating") {
 				await rm(`${this.archivePath(meta.id)}.partial`, { force: true });
@@ -284,13 +315,58 @@ export class BackupManager {
 				});
 			}
 		}
+		await this.ensureExcludeSettings();
+	}
+
+	/**
+	 * Decide the exclude list once, on the first start of this agent build on
+	 * the Volume: a brand new server (empty data folder, no backups) gets
+	 * {@link defaultBackupExclude}; an existing server gets an empty list so
+	 * its backups do not change without the owner choosing it.
+	 */
+	private async ensureExcludeSettings(): Promise<void> {
+		if ((await readExcludeSettings(this.options.backupDir)) !== null) {
+			return;
+		}
+		const data = await readdir(this.options.dataDir).catch(
+			() => [] as string[]
+		);
+		const fresh = data.length === 0 && (await this.all()).length === 0;
+		await writeExcludeSettings(
+			this.options.backupDir,
+			fresh ? defaultBackupExclude() : EMPTY_BACKUP_EXCLUDE
+		);
+	}
+
+	private async excludeSettings(): Promise<BackupExcludeSettings> {
+		return (
+			(await readExcludeSettings(this.options.backupDir)) ??
+			EMPTY_BACKUP_EXCLUDE
+		);
+	}
+
+	/** `backup.getExclude`. */
+	async getExclude(): Promise<BackupExcludeResponse> {
+		return { settings: await this.excludeSettings() };
+	}
+
+	/** `backup.setExclude`: applies to the next backup. */
+	async setExclude(
+		settings: BackupExcludeSettings
+	): Promise<BackupExcludeResponse> {
+		await mkdir(this.options.backupDir, { recursive: true });
+		await writeExcludeSettings(this.options.backupDir, settings);
+		return { settings };
 	}
 
 	/**
 	 * Finish or roll back a restore interrupted by a crash (runs before the
 	 * game starts). Returns true when pre-restore data was put back.
+	 * `backupExclude` is what the interrupted restore's backup left out.
 	 */
-	private async recoverRestore(): Promise<boolean> {
+	private async recoverRestore(
+		backupExclude: BackupExcludeSettings
+	): Promise<boolean> {
 		let rolledBack = false;
 		const { dataDir } = this.options;
 		const parent = dirname(dataDir);
@@ -298,8 +374,9 @@ export class BackupManager {
 		for (const name of names) {
 			const path = join(parent, name);
 			if (name.startsWith(RESTORE_DONE)) {
-				// Restore finished; the old data is no longer needed.
-				await rm(path, { force: true, recursive: true });
+				// Restore finished; keep the files backups leave out, then the
+				// old data is no longer needed.
+				await this.finishRestore(path, backupExclude);
 			} else if (name.startsWith(RESTORE_MOVING)) {
 				log.warn("rolling back interrupted restore (moving)", { name });
 				// dataDir holds only original entries; move the rest back.
@@ -444,10 +521,17 @@ export class BackupManager {
 				await game.sendCommand("save-all flush").catch(() => undefined);
 				await saved;
 			}
-			const sha256 = await this.writeArchive(partial);
+			const exclude = await this.excludeSettings();
+			const sha256 = await this.writeArchive(partial, exclude);
 			await rename(partial, this.archivePath(meta.id));
 			const { size } = await stat(this.archivePath(meta.id));
-			await this.update({ ...meta, sha256, sizeBytes: size, status: "ready" });
+			await this.update({
+				...meta,
+				...(isBackupExcludeEmpty(exclude) ? {} : { exclude }),
+				sha256,
+				sizeBytes: size,
+				status: "ready",
+			});
 		} catch (error) {
 			await rm(partial, { force: true });
 			const message = error instanceof Error ? error.message : String(error);
@@ -465,11 +549,26 @@ export class BackupManager {
 	 * needs access to the backup directory; the stream is hashed on the way
 	 * (v4 F2, `Backup.sha256`). Returns the hex sha256 of the archive.
 	 */
-	private async writeArchive(partial: string): Promise<string> {
+	private async writeArchive(
+		partial: string,
+		exclude: BackupExcludeSettings = EMPTY_BACKUP_EXCLUDE
+	): Promise<string> {
 		const identity = spawnIdentity(this.owner());
 		const cwd = this.options.dataDir;
+		// What backups leave out: literal folders are pruned in `find`, the
+		// rest is dropped from the listing before `tar` reads it.
+		const filter = isBackupExcludeEmpty(exclude)
+			? null
+			: new ExcludeStreamFilter(
+					new BackupExcludeMatcher(exclude, {
+						worldRoots: await findWorldRoots(cwd),
+					})
+				);
+		const findArgs = filter
+			? excludeFindArgs(BACKUP_FIND_ARGS, filter.matcher)
+			: [...BACKUP_FIND_ARGS];
 		const output = await open(partial, "w", 0o600);
-		const find = Bun.spawn(["find", ...BACKUP_FIND_ARGS], {
+		const find = Bun.spawn(["find", ...findArgs], {
 			...identity,
 			cwd,
 			stderr: "pipe",
@@ -493,7 +592,7 @@ export class BackupManager {
 				...identity,
 				cwd,
 				stderr: "pipe",
-				stdin: find.stdout,
+				stdin: filter ? "pipe" : find.stdout,
 				stdout: "pipe",
 			}
 		);
@@ -501,6 +600,14 @@ export class BackupManager {
 			find.kill("SIGKILL");
 			tar.kill("SIGKILL");
 		};
+		const feed = filter
+			? feedFiltered(find.stdout, tar.stdin as FileSink, filter).catch(
+					(error: unknown) => {
+						killAll();
+						throw error;
+					}
+				)
+			: Promise.resolve();
 		const timer = setTimeout(killAll, BACKUP_TIMEOUT_MS);
 		const hasher = new Bun.CryptoHasher("sha256");
 		const pump = (async () => {
@@ -522,7 +629,11 @@ export class BackupManager {
 				find.exited,
 				tar.exited,
 				pump,
+				feed,
 			]);
+			if (filter && filter.dropped > 0) {
+				log.info("backup left out entries", { entries: filter.dropped });
+			}
 			// find exits 1 when entries vanish or a subdirectory is unreadable
 			// for the owner; only a failure on the data root itself is fatal.
 			if (findCode !== 0 && (findCode > 1 || FIND_ROOT_FAILED.test(findErr))) {
@@ -807,7 +918,7 @@ export class BackupManager {
 				await ops.stop();
 				this.options.game.systemLine(`Restoring backup "${meta.name}"...`);
 				try {
-					await this.swapIn(id);
+					await this.swapIn(id, meta.exclude);
 					this.options.game.systemLine("Backup restored.");
 				} finally {
 					if (wasRunning) {
@@ -837,8 +948,15 @@ export class BackupManager {
 		}
 	}
 
-	/** Move current data aside, extract the backup, roll back on failure. */
-	private async swapIn(id: string): Promise<void> {
+	/**
+	 * Move current data aside, extract the backup, roll back on failure.
+	 * Then put back the current files backups leave out (the backup's own
+	 * list and today's list) that the backup does not have.
+	 */
+	private async swapIn(
+		id: string,
+		backupExclude?: BackupExcludeSettings
+	): Promise<void> {
 		const { dataDir } = this.options;
 		await mkdir(dataDir, { recursive: true });
 		const parent = dirname(dataDir);
@@ -873,7 +991,128 @@ export class BackupManager {
 		}
 		const done = join(parent, `${RESTORE_DONE}${suffix}`);
 		await rename(aside, done);
-		await rm(done, { force: true, recursive: true });
+		await this.finishRestore(done, backupExclude);
+	}
+
+	/**
+	 * Keep the left out files from the old data (`done`), then delete it.
+	 * When some of them could not be moved back, the old data stays where
+	 * it is (the next agent start tries again) instead of being deleted.
+	 */
+	private async finishRestore(
+		done: string,
+		backupExclude: BackupExcludeSettings | undefined
+	): Promise<void> {
+		const allKept = await this.keepExcluded(done, backupExclude).catch(
+			(error: unknown) => {
+				log.error("could not keep the files backups leave out", error);
+				return false;
+			}
+		);
+		if (allKept) {
+			await rm(done, { force: true, recursive: true });
+		} else {
+			log.warn("old data kept until the next start", { path: done });
+		}
+	}
+
+	/**
+	 * After a restore: move entries of the old data (`aside`) that backups
+	 * leave out and that the restored data does not have back into the data
+	 * dir, as the data owner (missing parent folders are created). Returns
+	 * false when an entry could not be moved back.
+	 */
+	private async keepExcluded(
+		aside: string,
+		backupExclude: BackupExcludeSettings | undefined
+	): Promise<boolean> {
+		const current = await this.excludeSettings();
+		const settings = backupExclude
+			? mergeBackupExclude(backupExclude, current)
+			: current;
+		if (isBackupExcludeEmpty(settings)) {
+			return true;
+		}
+		const { dataDir } = this.options;
+		const matcher = new BackupExcludeMatcher(settings, {
+			worldRoots: await findWorldRoots(aside),
+		});
+		const kept = await planKeepBack(aside, dataDir, matcher);
+		if (kept.length === 0) {
+			return true;
+		}
+		const owner = this.owner();
+		if (dropsTo(owner)) {
+			// `aside` sits in the root-owned parent of the data dir, out of the
+			// game's reach, so this chown cannot be raced.
+			await lchown(aside, owner.uid, owner.gid);
+		}
+		const opsFor = (rel: string): FsOp[] => {
+			const folder = dirname(rel);
+			const mkdirp: FsOp[] =
+				folder === "." ? [] : [{ op: "mkdirp", path: join(dataDir, folder) }];
+			return [
+				...mkdirp,
+				{ from: join(aside, rel), op: "rename", to: join(dataDir, rel) },
+			];
+		};
+		let moved = kept.length;
+		try {
+			await runFsOps(owner, kept.flatMap(opsFor));
+		} catch (error) {
+			log.warn(
+				"keeping left out files in one go failed, retrying one by one",
+				error
+			);
+			moved = 0;
+			for (const rel of kept) {
+				const stillAside = await lstat(join(aside, rel)).then(
+					() => true,
+					() => false
+				);
+				if (!stillAside) {
+					moved += 1;
+					continue;
+				}
+				await runFsOps(owner, opsFor(rel)).then(
+					() => {
+						moved += 1;
+					},
+					(itemError) =>
+						log.warn("could not keep a left out entry", {
+							error: String(itemError),
+							rel,
+						})
+				);
+			}
+		}
+		this.options.game.systemLine(
+			`Kept ${moved} ${moved === 1 ? "file or folder" : "files and folders"} that backups leave out.`
+		);
+		return moved === kept.length;
+	}
+}
+
+/** Pass the `find` listing through the exclude filter into `tar`'s stdin. */
+async function feedFiltered(
+	source: ReadableStream<Uint8Array>,
+	sink: FileSink,
+	filter: ExcludeStreamFilter
+): Promise<void> {
+	try {
+		for await (const chunk of source) {
+			const kept = filter.push(chunk);
+			if (kept.byteLength > 0) {
+				await sink.write(kept);
+				await sink.flush();
+			}
+		}
+		const last = filter.end();
+		if (last.byteLength > 0) {
+			await sink.write(last);
+		}
+	} finally {
+		await sink.end();
 	}
 }
 

@@ -79,6 +79,7 @@ import { useFeatures } from "@/lib/use-billing";
 import { MeterBar } from "../charts";
 import { usePanel } from "../panel-context";
 import { AgentGate } from "../state-screens";
+import { BackupExcludeCard } from "./backup-exclude-card";
 
 type Confirm =
 	| { kind: "restore"; backup: BackupRecordDto }
@@ -709,6 +710,7 @@ function BackupsPanel() {
 					</AlertDialogContent>
 				</AlertDialog>
 			</Card>
+			{agentOnline ? <BackupExcludeCard /> : null}
 		</div>
 	);
 }
