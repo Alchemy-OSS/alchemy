@@ -83,7 +83,7 @@ export type ResetPasswordInput = z.infer<typeof ResetPasswordInputSchema>;
 // ---------------------------------------------------------------------------
 
 /** `twoFactor({ issuer })`: the name shown in authenticator apps. */
-export const TWO_FACTOR_ISSUER = "Alchemy Game Cloud";
+export const TWO_FACTOR_ISSUER = "Alchemy";
 export const TOTP_DIGITS = 6;
 export const TOTP_PERIOD_SECONDS = 30;
 /** Backup codes generated on enable and on regenerate. */

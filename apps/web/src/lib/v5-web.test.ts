@@ -5,6 +5,7 @@ import type { GameServerDto } from "@alchemy/shared/api";
 import type { PlanAvailabilityResponse } from "@alchemy/shared/availability";
 import { GAMES, MINECRAFT_EULA } from "@alchemy/shared/games";
 import {
+	LEGAL_DOCUMENT_IDS,
 	LEGAL_PROCESSORS,
 	LEGAL_TEMPLATE_BANNER,
 	LEGAL_VERSION,
@@ -299,8 +300,37 @@ describe("legal (B6)", () => {
 		]) {
 			expect(text.toLowerCase()).toContain(term.toLowerCase());
 		}
-		expect(JSON.stringify(LEGAL_TEMPLATES.privacy)).toContain(
-			`${TRIAL.inactiveDeleteDays} days`
+	});
+	test("no legal document offers or mentions a trial", () => {
+		// Alchemy has no free trial and no free tier: the rendered terms,
+		// privacy, acceptable use and refund pages must never promise one.
+		const config = {
+			COMPANY_NAME: "Acme GmbH",
+			CONTACT_EMAIL: "legal@acme.test",
+			EFFECTIVE_DATE: "2026-11-01",
+			JURISDICTION: "Germany",
+		};
+		expect(Object.keys(LEGAL_TEMPLATES).length).toBe(
+			LEGAL_DOCUMENT_IDS.length
+		);
+		for (const id of LEGAL_DOCUMENT_IDS) {
+			for (const view of [
+				legalPageView(id, {}, true),
+				legalPageView(id, config, true),
+			]) {
+				const text = JSON.stringify([view.summary, view.sections]);
+				expect(text.toLowerCase()).not.toContain("trial");
+				expect(text.toLowerCase()).not.toContain("for free");
+				expect(text.toLowerCase()).not.toContain("no card");
+				// The product is "Alchemy", and a customer reads "sleep", not "hibernate".
+				expect(text.toLowerCase()).not.toContain("game cloud");
+				expect(text.toLowerCase()).not.toContain("hibernat");
+			}
+		}
+		const [refunds] = legalPageView("refunds", config, true).sections;
+		expect(refunds?.heading).toBe("1. How you pay");
+		expect(refunds?.paragraphs?.join(" ")).toContain(
+			"a 10-minute session counts as one hour"
 		);
 	});
 	test("consent state", () => {

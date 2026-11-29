@@ -473,10 +473,14 @@ describe("agent bundle build id + cache (v3 F4)", () => {
 describe("platform supervisor (v3 H12)", () => {
 	const platformEnv = {
 		BETTER_AUTH_SECRET: "s".repeat(32),
+		BILLING_MODE: "subscription",
 		DATABASE_URL: "mongodb://localhost/test",
 		HCLOUD_TOKEN: "h",
 		PLATFORM_DOMAIN: "example.com",
 		PLATFORM_REPO_URL: "https://github.com/example/repo.git",
+		POLAR_ACCESS_TOKEN: "polar-access",
+		POLAR_SERVER: "production",
+		POLAR_WEBHOOK_SECRET: "polar-webhook",
 	};
 
 	test("stop timeout = drain + 60 s, from PROVISIONER_DRAIN_MS", () => {

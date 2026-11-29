@@ -178,12 +178,17 @@ fails, the server shows _Error_ with the job log; retry with **Wake** or
 
 | Billing mode | Billing change |
 | --- | --- |
-| Subscription | The Polar subscription switches to the new plan's product. Polar prorates the difference using the organization's default proration |
+| Subscription | The Polar subscription switches to the new plan's product at once. An upgrade charges the prorated difference immediately; a move to a cheaper plan credits it to your Polar balance, which is used for your next invoices |
 | Usage | Minutes are metered at the new plan's rates from the next hourly bucket. Up to one hour may still be billed at the old rate |
 | Disabled | None |
 
-If Polar rejects the change (for example because of a payment problem), nothing
-changes and the panel shows the error.
+If Polar rejects the change (for example because the charge for an upgrade fails),
+nothing changes and the panel shows the error.
+
+Change plans here, not in the Polar customer portal. A subscription moved to a
+cheaper product outside the app no longer pays for the server's plan, so the
+server is suspended until the subscription is back on a product that covers it.
+A move to a more expensive product keeps the server on its current plan.
 
 ## Retired plans (Inferno and Titan)
 
@@ -219,6 +224,11 @@ Create one **recurring product per sellable plan** in Polar, using the slugs
 `static-ip`. Keep the `inferno` and `titan` products for existing subscribers.
 Then point a Polar webhook at `https://<api-host>/api/auth/polar/webhooks` with at
 least the `order.paid` and `subscription.*` events.
+
+Two settings in the Polar dashboard belong to this setup (see the
+[launch runbook](/docs/self-hosting/launch-runbook)): turn **Enable subscription
+plan changes** off under **Settings → Customer Portal**, and set the proration
+under **Settings → Subscriptions** to **Prorate & charge now** (`invoice`).
 
 <Callout type="warn" title="Check prices against Hetzner first">
   Run `bun scripts/check-unit-economics.ts` before you create or change Polar

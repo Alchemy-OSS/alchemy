@@ -331,17 +331,11 @@ export interface BackupRow {
   slots: string;
 }
 
-/** Offsite backup slots and retention per plan (v4 F2), plus the trial. */
+/** Offsite backup slots and retention per plan (v4 F2). */
 export function backupRows(): BackupRow[] {
-  const rows: BackupRow[] = PLAN_LIST.map((plan) => ({
+  return PLAN_LIST.map((plan) => ({
     name: plan.sellable ? plan.name : `${plan.name} (existing servers)`,
     retention: `${plan.backupRetentionDays} days`,
     slots: String(plan.backupSlots),
   }));
-  rows.push({
-    name: "Free trial",
-    retention: "–",
-    slots: String(TRIAL.backupSlots),
-  });
-  return rows;
 }

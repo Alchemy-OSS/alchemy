@@ -339,10 +339,14 @@ describe("M2: Floating IP without a network blip", () => {
 describe("OBS: observability env passthrough (v6)", () => {
 	const platformEnv = {
 		BETTER_AUTH_SECRET: "s".repeat(32),
+		BILLING_MODE: "subscription",
 		DATABASE_URL: "mongodb://localhost/test",
 		HCLOUD_TOKEN: "h",
 		PLATFORM_DOMAIN: "example.com",
 		PLATFORM_REPO_URL: "https://github.com/example/repo.git",
+		POLAR_ACCESS_TOKEN: "polar-access",
+		POLAR_SERVER: "production",
+		POLAR_WEBHOOK_SECRET: "polar-webhook",
 	};
 	const hosts = { apiHost: "api.example.com", appHost: "app.example.com" };
 	const observabilityEnv = {

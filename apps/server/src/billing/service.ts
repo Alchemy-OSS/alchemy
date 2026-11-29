@@ -1,10 +1,16 @@
 import type { PolarWebhookHandlers } from "@alchemy/auth";
 import type { PolarClient } from "@alchemy/auth/lib/payments";
+import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import {
 	GameServer,
 	type GameServerDoc,
 } from "@alchemy/db/models/game-server.model";
-import { getPlan, type Plan, STATIC_IP_ADDON } from "@alchemy/shared/plans";
+import {
+	getPlan,
+	PLAN_LIST,
+	type Plan,
+	STATIC_IP_ADDON,
+} from "@alchemy/shared/plans";
 
 import type { BillingMode } from "../config";
 import { ApiHttpError, conflict, serviceUnavailable } from "../lib/errors";
@@ -26,6 +32,39 @@ const LAPSED_STATUSES = new Set([
 
 /** Lapsed statuses caused by a failed payment (notified as `billing.payment_failed`). */
 const PAYMENT_FAILED_STATUSES = new Set(["past_due", "unpaid"]);
+
+/**
+ * Proration of a plan change made through the app (`changePlan`). Polar's
+ * `invoice` applies the change now and settles the prorated difference at
+ * once: an upgrade is charged immediately, and Polar rejects the update
+ * (nothing changes) when that charge fails, so a larger VM is never
+ * delivered before it is paid. A downgrade uses the same value on purpose:
+ * the smaller VM applies now, so the subscription must move now as well
+ * (`next_period` would keep charging the old price for the smaller VM), and
+ * the difference becomes a credit on the customer's Polar balance, which is
+ * never paid back to the card. Passed explicitly so the result does not
+ * depend on the organisation's proration default.
+ */
+export const PLAN_CHANGE_PRORATION = "invoice" as const;
+
+/**
+ * How long a plan change sent to Polar by the app counts as in flight:
+ * from the Polar call until `changeServerPlan` has saved the new `planId`.
+ */
+const PLAN_CHANGE_IN_FLIGHT_MS = 5 * 60_000;
+
+/** Activity type of a subscription product that is not the server's plan. */
+const PRODUCT_MISMATCH_ACTIVITY = "billing.product_mismatch";
+
+/** Lapse reason of a plan subscription moved to a product that does not pay for the plan. */
+const PRODUCT_MISMATCH_REASON =
+	"the subscription was moved to a product that does not cover this server's plan";
+
+/** Lapse reason of an add-on subscription moved off the add-on product. */
+const ADDON_SWAP_REASON = "its subscription was moved to another product";
+
+/** How `verifyBinding` judged a payment event. */
+type BindingVerdict = "ok" | "product_mismatch" | "rejected";
 
 export interface BillingServiceOptions {
 	mode: BillingMode;
@@ -49,6 +88,8 @@ export interface CheckoutUser {
 
 /** Fields of an order/subscription webhook used to bind a payment to a server. */
 interface PaymentEvent {
+	/** The checkout metadata marks the Static IP add-on (`STATIC_IP_METADATA`). */
+	addon?: boolean;
 	checkoutId?: string | null;
 	currentPeriodEnd?: Date | null;
 	customerId?: string | null;
@@ -69,6 +110,13 @@ function metadataServerId(
 ): string | null {
 	const value = metadata?.serverId;
 	return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/** Whether webhook metadata carries the Static IP add-on marker of its checkout. */
+function metadataIsAddon(
+	...sources: (Record<string, MetadataValue> | null | undefined)[]
+): boolean {
+	return sources.some((metadata) => metadata?.addon === STATIC_IP_ADDON.id);
 }
 
 function withServerId(url: string, serverId: string): string {
@@ -105,6 +153,18 @@ async function logStaticIpPending(
 export class BillingService {
 	readonly mode: BillingMode;
 	private readonly options: BillingServiceOptions;
+	/**
+	 * Plan changes this process has sent to Polar (subscription id -> target
+	 * product). Polar can deliver `subscription.updated` before
+	 * `changeServerPlan` has saved the new `planId`; without this marker the
+	 * app's own change would look like one made in the customer portal.
+	 * In memory on purpose: the API is one process (like the tunnel hub),
+	 * and an entry is only needed for the seconds until the plan is saved.
+	 */
+	private readonly inFlightPlanChanges = new Map<
+		string,
+		{ expiresAt: number; productId: string }
+	>();
 
 	constructor(options: BillingServiceOptions) {
 		this.mode = options.mode;
@@ -288,9 +348,11 @@ export class BillingService {
 
 	/**
 	 * Move the server's Polar subscription to the target plan's product
-	 * (F6; Polar's default proration). No-op outside subscription billing.
+	 * (F6), settling the prorated difference at once
+	 * (`PLAN_CHANGE_PRORATION`). No-op outside subscription billing.
 	 * Throws 503 without a product mapping and 502 `billing_failed` when
-	 * Polar rejects the change (nothing is changed then).
+	 * Polar rejects the change, which includes a failed charge for an
+	 * upgrade (nothing is changed then).
 	 */
 	async changePlan(
 		server: GameServerDoc,
@@ -317,12 +379,17 @@ export class BillingService {
 				"invalid_state"
 			);
 		}
+		this.noteInFlightPlanChange(subscriptionId, productId);
 		try {
 			await polar.subscriptions.update({
 				id: subscriptionId,
-				subscriptionUpdate: { productId },
+				subscriptionUpdate: {
+					productId,
+					prorationBehavior: PLAN_CHANGE_PRORATION,
+				},
 			});
 		} catch (error) {
+			this.inFlightPlanChanges.delete(subscriptionId);
 			log.error("subscription plan change failed", {
 				error: errorMessage(error),
 				serverId: server._id.toString(),
@@ -418,10 +485,60 @@ export class BillingService {
 	async markPaid(input: PaymentEvent): Promise<void> {
 		const addonProduct = this.staticIpProductId();
 		if (addonProduct && input.productId === addonProduct) {
-			await this.markStaticIpPaid(input);
+			// A plan's subscription moved to the add-on product (customer
+			// portal) never binds as the add-on: it is a product mismatch of
+			// the plan, handled in `markPlanPaid`.
+			const planServer = input.subscriptionId
+				? await this.findBoundServer(input.subscriptionId)
+				: null;
+			if (!planServer) {
+				await this.markStaticIpPaid(input);
+				return;
+			}
+		} else if (
+			addonProduct &&
+			input.productId &&
+			(await this.lapseSwappedAddon(input, addonProduct))
+		) {
 			return;
 		}
 		await this.markPlanPaid(input);
+	}
+
+	/**
+	 * An add-on subscription that carries another product (moved in the
+	 * customer portal) no longer pays for the Static IP and never binds as a
+	 * plan: the add-on lapses, unless Polar says the subscription is back on
+	 * the add-on product (a late event). Returns whether the event belongs
+	 * to an add-on subscription.
+	 */
+	private async lapseSwappedAddon(
+		input: PaymentEvent,
+		addonProduct: string
+	): Promise<boolean> {
+		const subscriptionId = input.subscriptionId ?? null;
+		const addonServer = subscriptionId
+			? await GameServer.findOne({
+					"billing.staticIpSubscriptionId": subscriptionId,
+				}).exec()
+			: null;
+		if (addonServer) {
+			const live = await this.liveProductId(addonServer, subscriptionId);
+			if (live !== addonProduct) {
+				await this.lapseStaticIp(subscriptionId, ADDON_SWAP_REASON);
+			}
+			return true;
+		}
+		if (input.addon) {
+			// Already lapsed (a repeated webhook): still not a plan payment.
+			log.warn("add-on subscription with a plan product ignored", {
+				productId: input.productId,
+				serverId: input.serverId,
+				subscriptionId: input.subscriptionId,
+			});
+			return true;
+		}
+		return false;
 	}
 
 	/** The plan's own subscription was paid (`markPaid`). */
@@ -437,7 +554,14 @@ export class BillingService {
 			});
 			return;
 		}
-		if (!this.verifyBinding(server, input)) {
+		const verdict = this.verifyBinding(server, input);
+		if (verdict === "rejected") {
+			return;
+		}
+		if (
+			verdict === "product_mismatch" &&
+			!(await this.resolveProductMismatch(server, input))
+		) {
 			return;
 		}
 		if (server.status === "deleted" || server.status === "deleting") {
@@ -677,6 +801,21 @@ export class BillingService {
 		if (await this.lapseStaticIp(subscriptionId, reason)) {
 			return;
 		}
+		await this.suspendPlanServer(
+			serverIdHint,
+			subscriptionId,
+			reason,
+			paymentFailed
+		);
+	}
+
+	/** `suspend` for the plan's own subscription (no add-on lookup). */
+	private async suspendPlanServer(
+		serverIdHint: string | null,
+		subscriptionId: string | null,
+		reason: string,
+		paymentFailed = false
+	): Promise<void> {
 		const server = await this.findServer(serverIdHint, subscriptionId);
 		if (server && server.billing?.subscriptionId !== subscriptionId) {
 			// Only the subscription recorded for this server may suspend it.
@@ -727,6 +866,10 @@ export class BillingService {
 			onOrderPaid: async (payload) => {
 				const order = payload.data;
 				await this.markPaid({
+					addon: metadataIsAddon(
+						order.metadata,
+						order.subscription?.metadata
+					),
 					checkoutId: order.checkoutId,
 					currentPeriodEnd: order.subscription?.currentPeriodEnd ?? null,
 					customerId: order.customerId,
@@ -741,6 +884,7 @@ export class BillingService {
 			onSubscriptionActive: async (payload) => {
 				const sub = payload.data;
 				await this.markPaid({
+					addon: metadataIsAddon(sub.metadata),
 					checkoutId: sub.checkoutId,
 					currentPeriodEnd: sub.currentPeriodEnd,
 					customerId: sub.customerId,
@@ -802,6 +946,7 @@ export class BillingService {
 				}
 				if (sub.status === "active") {
 					await this.markPaid({
+						addon: metadataIsAddon(sub.metadata),
 						checkoutId: sub.checkoutId,
 						currentPeriodEnd: sub.currentPeriodEnd,
 						customerId: sub.customerId,
@@ -815,15 +960,29 @@ export class BillingService {
 		};
 	}
 
+	/** Remember that the app itself is moving `subscriptionId` to `productId`. */
+	private noteInFlightPlanChange(
+		subscriptionId: string,
+		productId: string
+	): void {
+		const now = Date.now();
+		for (const [id, change] of this.inFlightPlanChanges) {
+			if (change.expiresAt <= now) {
+				this.inFlightPlanChanges.delete(id);
+			}
+		}
+		this.inFlightPlanChanges.set(subscriptionId, {
+			expiresAt: now + PLAN_CHANGE_IN_FLIGHT_MS,
+			productId,
+		});
+	}
+
 	/**
-	 * Check that a payment event really belongs to this server: the product must
-	 * be the server's plan product, the paying customer its owner, and the
-	 * subscription/checkout the ones recorded for it. Metadata alone never binds.
+	 * Products the server's subscription may carry: the plan's, the pending
+	 * plan's (F6), the target of a trial upgrade (v4 F10) and the target of
+	 * a plan change the app has just sent to Polar.
 	 */
-	private verifyBinding(server: GameServerDoc, ev: PaymentEvent): boolean {
-		// After a plan change (F6) the subscription carries the new product;
-		// accept the plan's and the pending plan's product, and (v4 F10) the
-		// product of a trial upgrade's target plan.
+	private expectedProducts(server: GameServerDoc): string[] {
 		const upgradePlanId = server.trial?.active
 			? (server.trial.upgradePlanId ?? null)
 			: null;
@@ -831,11 +990,66 @@ export class BillingService {
 			.map((planId) => (planId ? this.productIdForPlan(planId) : null))
 			.filter((id): id is string => Boolean(id));
 		const recordedSub = server.billing?.subscriptionId ?? null;
+		const inFlight = recordedSub
+			? this.inFlightPlanChanges.get(recordedSub)
+			: undefined;
+		if (inFlight && inFlight.expiresAt > Date.now()) {
+			expected.push(inFlight.productId);
+		}
+		return expected;
+	}
+
+	/**
+	 * Whether `productId` pays for the server's plan: one of the expected
+	 * products, or the product of a plan that costs at least as much (an
+	 * upgrade made in the customer portal). Anything else, including the
+	 * Static IP product and unknown products, does not.
+	 */
+	private productCoversPlan(server: GameServerDoc, productId: string): boolean {
+		if (this.expectedProducts(server).includes(productId)) {
+			return true;
+		}
+		const serverPlan = getPlan(server.planId);
+		const paidPlan = PLAN_LIST.find(
+			(plan) => this.options.products[plan.polarSlug] === productId
+		);
+		return Boolean(
+			serverPlan &&
+				paidPlan &&
+				paidPlan.priceMonthlyCents >= serverPlan.priceMonthlyCents
+		);
+	}
+
+	/**
+	 * Check that a payment event really belongs to this server: the product must
+	 * be the server's plan product, the paying customer its owner, and the
+	 * subscription/checkout the ones recorded for it. Metadata alone never binds.
+	 * `product_mismatch`: everything fits but the product, on the subscription
+	 * already recorded for the server (`resolveProductMismatch`).
+	 */
+	private verifyBinding(
+		server: GameServerDoc,
+		ev: PaymentEvent
+	): BindingVerdict {
+		const expected = this.expectedProducts(server);
+		const recordedSub = server.billing?.subscriptionId ?? null;
 		const recordedCheckout = server.billing?.checkoutId ?? null;
+		const productMatches = Boolean(
+			ev.productId && expected.includes(ev.productId)
+		);
+		const ownerMatches = ev.externalCustomerId === server.userId.toString();
+		if (
+			!productMatches &&
+			ownerMatches &&
+			recordedSub !== null &&
+			ev.subscriptionId === recordedSub
+		) {
+			return "product_mismatch";
+		}
 		let reason: string | null = null;
-		if (!(ev.productId && expected.includes(ev.productId))) {
+		if (!productMatches) {
 			reason = "product does not match the server's plan";
-		} else if (ev.externalCustomerId !== server.userId.toString()) {
+		} else if (!ownerMatches) {
 			reason = "customer is not the server owner";
 		} else if (
 			recordedSub &&
@@ -858,12 +1072,123 @@ export class BillingService {
 				serverId: server._id.toString(),
 				subscriptionId: ev.subscriptionId,
 			});
-			return false;
+			return "rejected";
 		}
-		return true;
+		return "ok";
 	}
 
-	/** Re-fetch the subscription from Polar; true only when it is currently active. */
+	/**
+	 * The server's own subscription carries a product that is not its
+	 * plan's: a plan change made in the Polar customer portal instead of the
+	 * app. The decision uses the product Polar reports right now (webhooks
+	 * arrive late and out of order) and the server as stored after that
+	 * lookup (the app's own plan change may have been saved meanwhile).
+	 * A product that still pays for the plan (a portal upgrade) keeps the
+	 * server on its plan and is noted once in the activity feed; any other
+	 * product (a portal downgrade, the add-on product) is a lapse: the
+	 * server is suspended through the normal path until the subscription
+	 * pays for the plan again. No VM is resized here. Returns whether the
+	 * event may continue as a normal payment.
+	 */
+	private async resolveProductMismatch(
+		server: GameServerDoc,
+		ev: PaymentEvent
+	): Promise<boolean> {
+		const serverId = server._id.toString();
+		const subscriptionId = ev.subscriptionId ?? null;
+		const liveProductId =
+			(await this.liveProductId(server, subscriptionId)) ??
+			ev.productId ??
+			null;
+		const fresh = (await this.options.store.findById(serverId)) ?? server;
+		const expectedNow =
+			liveProductId !== null &&
+			this.expectedProducts(fresh).includes(liveProductId);
+		if (expectedNow) {
+			if (liveProductId === ev.productId) {
+				// The app's own plan change was saved while this event was handled.
+				return true;
+			}
+			log.info("ignoring stale billing event with an old product", {
+				productId: ev.productId,
+				serverId,
+				subscriptionId,
+			});
+			return false;
+		}
+		if (liveProductId && this.productCoversPlan(fresh, liveProductId)) {
+			await this.noteCoveredMismatch(fresh, liveProductId, subscriptionId);
+			return true;
+		}
+		log.warn("subscription product does not pay for the server's plan", {
+			liveProductId,
+			planId: fresh.planId,
+			productId: ev.productId,
+			serverId,
+			subscriptionId,
+		});
+		// Servers bound as their own add-on before this check existed.
+		await this.lapseStaticIp(subscriptionId, PRODUCT_MISMATCH_REASON);
+		await this.suspendPlanServer(
+			serverId,
+			subscriptionId,
+			PRODUCT_MISMATCH_REASON
+		);
+		return false;
+	}
+
+	/** One activity entry per product for a portal upgrade the app did not apply. */
+	private async noteCoveredMismatch(
+		server: GameServerDoc,
+		productId: string,
+		subscriptionId: string | null
+	): Promise<void> {
+		const noted = await ActivityLog.exists({
+			"metadata.productId": productId,
+			serverId: server._id,
+			type: PRODUCT_MISMATCH_ACTIVITY,
+		}).exec();
+		if (noted) {
+			return;
+		}
+		await logActivity({
+			message: `The subscription was moved to another product outside the app; the server stays on the ${getPlan(server.planId)?.name ?? server.planId} plan. Change the plan from the server settings to resize it.`,
+			metadata: { planId: server.planId, productId, subscriptionId },
+			serverId: server._id.toString(),
+			type: PRODUCT_MISMATCH_ACTIVITY,
+		});
+	}
+
+	/**
+	 * The product the subscription carries at Polar right now; null without
+	 * a Polar client. A failed lookup throws, so Polar retries the webhook
+	 * instead of a guess suspending or keeping the server.
+	 */
+	private async liveProductId(
+		server: GameServerDoc,
+		subscriptionId: string | null
+	): Promise<string | null> {
+		const { polar } = this.options;
+		if (!(polar && subscriptionId)) {
+			return null;
+		}
+		try {
+			const live = await polar.subscriptions.get({ id: subscriptionId });
+			return live.productId ?? null;
+		} catch (error) {
+			log.error("subscription lookup failed", {
+				error: errorMessage(error),
+				serverId: server._id.toString(),
+				subscriptionId,
+			});
+			throw error;
+		}
+	}
+
+	/**
+	 * Re-fetch the subscription from Polar; true only when it is currently
+	 * active and on a product that pays for the server's plan.
+	 */
 	private async subscriptionIsLive(
 		server: GameServerDoc,
 		eventSubscriptionId: string | null | undefined
@@ -876,10 +1201,16 @@ export class BillingService {
 		}
 		try {
 			const live = await polar.subscriptions.get({ id: subscriptionId });
-			if (live.status === "active" || live.status === "trialing") {
+			const paysForPlan =
+				!live.productId || this.productCoversPlan(server, live.productId);
+			if (
+				(live.status === "active" || live.status === "trialing") &&
+				paysForPlan
+			) {
 				return true;
 			}
 			log.warn("ignoring stale payment event for suspended server", {
+				productId: live.productId,
 				serverId: server._id.toString(),
 				status: live.status,
 				subscriptionId,

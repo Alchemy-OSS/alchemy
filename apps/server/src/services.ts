@@ -20,6 +20,7 @@ import { Notifier } from "./notifications/notifier";
 import { JobQueue } from "./provisioner/queue";
 import { ServerBus } from "./realtime/bus";
 import { Scheduler } from "./scheduler/scheduler";
+import { revokeAccountCredentials } from "./services/account-deletion";
 import { recordAccountAuthEvent } from "./services/account-security";
 import { ApiKeyService } from "./services/api-keys";
 import { ModrinthClient } from "./services/modrinth";
@@ -76,6 +77,9 @@ export async function createServices(
 	const sendVerificationEmail = createVerificationSender(email, config.nodeEnv);
 	// v6 U6: the same mailer sends password reset links.
 	const sendResetPassword = createPasswordResetSender(email, config.nodeEnv);
+	// Set once the services below exist; a password is only replaced at
+	// request time, long after that.
+	let revokeCredentials: ((userId: string) => Promise<void>) | null = null;
 	const auth = createAuth(
 		{
 			BETTER_AUTH_SECRET: config.betterAuthSecret,
@@ -103,6 +107,11 @@ export async function createServices(
 				}
 				await recordAccountAuthEvent(event);
 			},
+			// A reset signs every session out; API keys and the SFTP password
+			// must not outlive the old password either.
+			onPasswordReplaced: async ({ userId }) => {
+				await revokeCredentials?.(userId);
+			},
 			polarProducts: config.polarProducts,
 			...(sendResetPassword ? { sendResetPassword } : {}),
 			...(sendVerificationEmail ? { sendVerificationEmail } : {}),
@@ -126,9 +135,20 @@ export async function createServices(
 		{ billing, bus, config, email, hub, queue, store },
 		observers
 	);
+	const apiKeys = ApiKeyService.fromAuth(auth);
+	revokeCredentials = async (userId) => {
+		const revoked = await revokeAccountCredentials(
+			{ apiKeys, bus, sftp: features.sftp },
+			userId
+		);
+		log.info("credentials revoked after a password change", {
+			...revoked,
+			userId,
+		});
+	};
 	return {
 		...features,
-		apiKeys: ApiKeyService.fromAuth(auth),
+		apiKeys,
 		auth,
 		billing,
 		bus,

@@ -1,0 +1,200 @@
+/**
+ * Deploy workflow hardening (security audit 2026-11-27, item 7):
+ * `.github/workflows/platform.yml` deploys only from main, takes the stage
+ * as a choice, never pastes an input into a shell line and keeps production
+ * secrets off the job env.
+ */
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+import { YAML } from "bun";
+
+interface Step {
+	env?: Record<string, string>;
+	if?: string;
+	name?: string;
+	run?: string;
+	uses?: string;
+}
+
+interface Job {
+	env?: Record<string, string>;
+	environment?: string;
+	if?: string;
+	needs?: string;
+	steps: Step[];
+}
+
+interface Workflow {
+	jobs: { check: Job; deploy: Job };
+	on: {
+		workflow_dispatch: {
+			inputs: Record<
+				string,
+				{ default?: unknown; options?: string[]; type?: string }
+			>;
+		};
+	};
+	permissions: Record<string, string>;
+}
+
+const repoRoot = resolve(import.meta.dir, "../../..");
+const text = readFileSync(
+	join(repoRoot, ".github/workflows/platform.yml"),
+	"utf8"
+);
+const workflow = YAML.parse(text) as Workflow;
+const { check, deploy } = workflow.jobs;
+
+const SECRET_EXPRESSION = /\$\{\{[^}]*\bsecrets\./;
+const EXPRESSION = "${{";
+/** A GitHub Actions expression: `expr("secrets.X")`. */
+const expr = (inner: string): string => `${EXPRESSION} ${inner} }}`;
+const ALCHEMY_STEP = `alchemy ${expr("github.event.inputs.action")}`;
+const secretNames = (env: Record<string, string> | undefined): string[] =>
+	Object.entries(env ?? {})
+		.filter(([, value]) => SECRET_EXPRESSION.test(String(value)))
+		.map(([name]) => name);
+const stepNamed = (name: string): Step => {
+	const found = deploy.steps.find((step) => step.name === name);
+	if (!found) {
+		throw new Error(`no deploy step named "${name}"`);
+	}
+	return found;
+};
+
+describe("platform.yml deploy hardening", () => {
+	test("stage and action are choices with the known values", () => {
+		const { action, stage } = workflow.on.workflow_dispatch.inputs;
+		expect(stage?.type).toBe("choice");
+		expect(stage?.options).toEqual(["prod", "staging"]);
+		expect(stage?.default).toBe("prod");
+		expect(action?.type).toBe("choice");
+		expect(action?.options).toEqual(["deploy", "destroy"]);
+	});
+
+	test("the deploy job runs only on a dispatch from main", () => {
+		expect(deploy.if).toBe(
+			"github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'"
+		);
+		expect(deploy.needs).toBe("check");
+		expect(workflow.permissions).toEqual({ contents: "read" });
+	});
+
+	test("no expression is pasted into a shell line", () => {
+		for (const job of [check, deploy]) {
+			for (const step of job.steps) {
+				expect(step.run ?? "").not.toContain(EXPRESSION);
+			}
+		}
+		const alchemy = stepNamed(ALCHEMY_STEP);
+		expect(alchemy.run).toContain('"$ACTION"');
+		expect(alchemy.run).toContain('--stage "$STAGE"');
+		expect(alchemy.env?.ACTION).toBe(expr("github.event.inputs.action"));
+		expect(alchemy.env?.STAGE).toBe(expr("github.event.inputs.stage"));
+		expect(stepNamed("alchemy deploy CustomerBase").run).toContain(
+			'--stage "$STAGE"'
+		);
+	});
+
+	test("the inputs are validated before anything is installed", () => {
+		const names = deploy.steps.map((step) => step.name ?? step.run);
+		const validate = stepNamed("Validate inputs");
+		expect(names.indexOf("Validate inputs")).toBeLessThan(
+			names.indexOf("bun install --frozen-lockfile")
+		);
+		expect(validate.run).toContain("deploy|destroy) ;;");
+		expect(validate.run).toContain("prod|staging) ;;");
+		expect(secretNames(validate.env)).toEqual([]);
+	});
+
+	test("no secret sits in the job env; only the steps that need one get it", () => {
+		expect(secretNames(deploy.env)).toEqual([]);
+		const withSecrets = deploy.steps
+			.filter((step) => secretNames(step.env).length > 0)
+			.map((step) => step.name);
+		expect(withSecrets).toEqual([
+			"Unit economics (live Hetzner prices, >= 10% margin)",
+			"Availability preflight (EU stock)",
+			ALCHEMY_STEP,
+			"alchemy deploy CustomerBase",
+			"Heal shared game Firewalls",
+		]);
+		// The checks and the heal script only get a Hetzner token.
+		for (const name of [
+			"Unit economics (live Hetzner prices, >= 10% margin)",
+			"Availability preflight (EU stock)",
+			"Heal shared game Firewalls",
+		]) {
+			expect(secretNames(stepNamed(name).env)).toEqual(["HCLOUD_TOKEN"]);
+		}
+		expect(
+			secretNames(stepNamed("alchemy deploy CustomerBase").env).sort()
+		).toEqual([
+			"ALCHEMY_STATE_URL",
+			"HCLOUD_TOKEN",
+			"PLATFORM_HCLOUD_TOKEN",
+			"WAKER_TOKEN",
+		]);
+	});
+
+	test("the Platform step still gets every secret the stack reads", () => {
+		const env = stepNamed(ALCHEMY_STEP).env;
+		for (const name of [
+			"ADMIN_TOKEN",
+			"ALCHEMY_STATE_URL",
+			"AXIOM_TOKEN",
+			"BACKUP_S3_ACCESS_KEY_ID",
+			"BACKUP_S3_SECRET_ACCESS_KEY",
+			"BETTER_AUTH_SECRET",
+			"BETTER_AUTH_SECRETS",
+			"CF_API_KEY",
+			"DATABASE_URL",
+			"GOOGLE_GENERATIVE_AI_API_KEY",
+			"HCLOUD_TOKEN",
+			"METRICS_TOKEN",
+			"OPS_ALERT_WEBHOOK_URL",
+			"OTEL_EXPORTER_OTLP_HEADERS",
+			"PLATFORM_BACKUP_PASSWORD",
+			"PLATFORM_BACKUP_S3_ACCESS_KEY_ID",
+			"PLATFORM_BACKUP_S3_SECRET_ACCESS_KEY",
+			"PLATFORM_GIT_TOKEN",
+			"POLAR_ACCESS_TOKEN",
+			"POLAR_PRODUCTS",
+			"POLAR_WEBHOOK_SECRET",
+			"PROVISIONER_HCLOUD_TOKEN",
+			"RESEND_API_KEY",
+			"SENTRY_DSN",
+			"TURNSTILE_SECRET_KEY",
+			"WAKER_TOKEN",
+			"WAKER_TOKEN_PREVIOUS",
+		]) {
+			expect(env?.[name]).toBe(expr(`secrets.${name}`));
+		}
+		expect(env?.PLATFORM_HCLOUD_TOKEN).toBe(expr("secrets.HCLOUD_TOKEN"));
+	});
+
+	test("the check job is unchanged: no environment, no secrets", () => {
+		expect(check.environment).toBeUndefined();
+		expect(check.env).toBeUndefined();
+		expect(check.if).toBeUndefined();
+		expect(check.steps.map((step) => step.name ?? step.uses ?? step.run)).toEqual(
+			[
+				"actions/checkout@v7",
+				"oven-sh/setup-bun@v2",
+				"bun install --frozen-lockfile",
+				"Typecheck infra (and scripts/)",
+				"Test infra",
+				"Typecheck waker",
+				"Test waker",
+				"Test scripts",
+				"Unit economics (committed snapshot)",
+				"Lint infra, waker and scripts",
+			]
+		);
+		for (const step of check.steps) {
+			expect(secretNames(step.env)).toEqual([]);
+		}
+	});
+});

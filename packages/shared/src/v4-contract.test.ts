@@ -319,14 +319,15 @@ describe("offsite backups", () => {
 		if (!(hosted && path)) {
 			throw new Error("expected configs");
 		}
-		const key = backupObjectKey(hosted, "srv1", "b 1");
-		expect(key).toBe("game-backups/srv1/b 1.tar.gz");
+		// Backup ids are `bk_...` only; the space (URL encoding) is in the server part.
+		const key = backupObjectKey(hosted, "srv 1", "bk_1");
+		expect(key).toBe("game-backups/srv 1/bk_1.tar.gz");
 		expect(bucketHost(hosted)).toBe("game-backups.fsn1.your-objectstorage.com");
 		expect(objectUrl(hosted, key)).toBe(
-			"https://game-backups.fsn1.your-objectstorage.com/game-backups/srv1/b%201.tar.gz"
+			"https://game-backups.fsn1.your-objectstorage.com/game-backups/srv%201/bk_1.tar.gz"
 		);
-		expect(objectUrl(path, backupObjectKey(path, "s", "b"))).toBe(
-			"http://127.0.0.1:9000/game-backups/dev/s/b.tar.gz"
+		expect(objectUrl(path, backupObjectKey(path, "s", "bk_b"))).toBe(
+			"http://127.0.0.1:9000/game-backups/dev/s/bk_b.tar.gz"
 		);
 		expect(
 			isAllowedBackupUrl(`${objectUrl(hosted, key)}?X-Amz-Signature=a`, hosted)

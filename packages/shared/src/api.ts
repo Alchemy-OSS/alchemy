@@ -886,7 +886,7 @@ export const CatalogFeaturesSchema = z.object({
 	supportDiscordUrl: z.string().url().nullable().optional(),
 	/** H8: SUPPORT_EMAIL. */
 	supportEmail: z.string().nullable().optional(),
-	/** Free trials are offered (`TRIAL_ENABLED` not "0"). */
+	/** Free trials are offered (`TRIAL_ENABLED` is "1"; off by default). */
 	trial: z.boolean(),
 	/** NEXT_PUBLIC_TURNSTILE_SITE_KEY-equivalent served by the API (null = no widget). */
 	turnstileSiteKey: z.string().nullable(),

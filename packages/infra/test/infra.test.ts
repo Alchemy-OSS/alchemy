@@ -314,10 +314,14 @@ describe("plan change (F6)", () => {
 describe("platform wakers", () => {
 	const platformEnv = {
 		BETTER_AUTH_SECRET: "s".repeat(32),
+		BILLING_MODE: "subscription",
 		DATABASE_URL: "mongodb://localhost/test",
 		HCLOUD_TOKEN: "h",
 		PLATFORM_DOMAIN: "example.com",
 		PLATFORM_REPO_URL: "https://github.com/example/repo.git",
+		POLAR_ACCESS_TOKEN: "polar-access",
+		POLAR_SERVER: "production",
+		POLAR_WEBHOOK_SECRET: "polar-webhook",
 	};
 	const token = "w".repeat(32);
 

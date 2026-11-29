@@ -30,7 +30,10 @@ The API runs `PROVISIONER_DRIVER=alchemy` from the checkout on the state Volume.
   addresses
 - A domain. Use `app.<domain>` and `api.<domain>`, ideally in a Hetzner DNS zone
 - MongoDB reachable from the control VM, for example MongoDB Atlas
-- Polar products and a webhook secret, if billing is on (see [Billing](/docs/billing))
+- Polar products, an access token and a webhook secret (see [Billing](/docs/billing)).
+  The deploy fails unless `BILLING_MODE` is `subscription` or `usage` and
+  `POLAR_SERVER` is `production`. A private staging deploy without real billing must
+  set `ALLOW_UNBILLED_PRODUCTION=1`
 - A Git URL the control VM can clone. Use `PLATFORM_GIT_TOKEN` for private https repos
 
 ## Deploy
@@ -114,12 +117,18 @@ After it finishes, `https://app.example.com` serves the web app and
 
 `.github/workflows/platform.yml` typechecks, tests and lints `packages/infra` on
 every change. It deploys or destroys the platform on `workflow_dispatch`, with inputs
-`action` and `stage`, and runs with `ALCHEMY_STATE=postgres`.
+`action` and `stage`, and runs with `ALCHEMY_STATE=postgres`. The deploy job only
+runs when the workflow is dispatched from `main`. `stage` is a choice (`prod` or
+`staging`) and is also the name of the GitHub environment the job reads its secrets
+from, so protect the `prod` environment with required reviewers.
 
-Add these repository or environment secrets: `HCLOUD_TOKEN`, `ALCHEMY_STATE_URL`,
+Add these environment secrets: `HCLOUD_TOKEN`, `ALCHEMY_STATE_URL`,
 `DATABASE_URL`, `BETTER_AUTH_SECRET`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`,
 `POLAR_PRODUCTS`, `GOOGLE_GENERATIVE_AI_API_KEY` and `PLATFORM_GIT_TOKEN`, plus
-variables for `PLATFORM_DOMAIN`, `PLATFORM_REPO_URL` and similar.
+variables for `PLATFORM_DOMAIN`, `PLATFORM_REPO_URL` and similar. The variables
+`BILLING_MODE` (`subscription` or `usage`) and `POLAR_SERVER` (`production`) are
+required and have no default: the deploy fails without them. Only a private
+`staging` environment may set the variable `ALLOW_UNBILLED_PRODUCTION=1` instead.
 
 Since v6 the workflow also passes these optional
 [observability](/docs/self-hosting/observability) inputs to the API when set:
