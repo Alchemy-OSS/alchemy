@@ -3,6 +3,7 @@
   "pages": [
     "index",
     "api-keys",
+    "sdk",
     "servers",
     "files",
     "backups",
