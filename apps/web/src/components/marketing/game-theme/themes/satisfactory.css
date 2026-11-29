@@ -1,0 +1,297 @@
+/*
+ * Theme of the Satisfactory page: industrial orange on a teal alien plain. Day
+ * is a bright, hazy alien noon over the works; night is a deep teal dark with
+ * lit windows, warning lights and the ringed planet glowing low. The scene is
+ * drawn in factory-scene.tsx.
+ */
+
+/* ---------------------------------------------------------------- tokens */
+
+html:has([data-game-theme="satisfactory"]) {
+	--background: #f3f6f1;
+	--foreground: #13201e;
+	--card: #e9efe8;
+	--card-foreground: #13201e;
+	--popover: #f3f6f1;
+	--popover-foreground: #13201e;
+	--primary: #b8520c;
+	--primary-foreground: #ffffff;
+	--secondary: #e1e9e1;
+	--secondary-foreground: #13201e;
+	--muted: #e5ebe4;
+	--muted-foreground: #4a5d58;
+	--accent: #e1e9e1;
+	--accent-foreground: #13201e;
+	--border: #cfdad1;
+	--input: #bccbc0;
+	--ring: #b8520c;
+}
+html.dark:has([data-game-theme="satisfactory"]) {
+	--background: #0a1416;
+	--foreground: #e2eeea;
+	--card: #101e20;
+	--card-foreground: #e2eeea;
+	--popover: #101e20;
+	--popover-foreground: #e2eeea;
+	--primary: #ff8a2b;
+	--primary-foreground: #1c0e03;
+	--secondary: #142427;
+	--secondary-foreground: #e2eeea;
+	--muted: #122123;
+	--muted-foreground: #98afaa;
+	--accent: #142427;
+	--accent-foreground: #e2eeea;
+	--border: #1c2f31;
+	--input: #263c3e;
+	--ring: #ff8a2b;
+}
+
+/* ----------------------------------------------------------------- scene */
+
+[data-game-theme="satisfactory"] {
+	--game-display:
+		var(--font-game-factory), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e2f0ea 30%,
+		#bfe3d9 62%,
+		#f2dbb2 86%,
+		#efc993 100%
+	);
+
+	--sf-star: transparent;
+	--sf-cloud: rgb(255 255 255 / 0.75);
+	--sf-moon: #f6f3e6;
+	--sf-moon-halo: transparent;
+	--sf-moon-shade: rgb(150 196 186 / 0.35);
+	--sf-planet: #f8d9ae;
+	--sf-planet-halo: rgb(255 246 226 / 0.5);
+	--sf-planet-band: #efb882;
+	--sf-planet-stripe: #fbe8cb;
+	--sf-planet-shade: rgb(186 112 72 / 0.22);
+	--sf-ring: #fff1da;
+	--sf-ring-shade: #e7bf8e;
+	--sf-far: #a8d5ca;
+	--sf-cliff: #7dbbad;
+	--sf-cliff-shade: #66a597;
+	--sf-rock-line: rgb(255 255 255 / 0.28);
+	--sf-land-far: #93d2ab;
+	--sf-land: #66ba8b;
+	--sf-land-near: #449e78;
+	--sf-front: #1c5a4c;
+	--sf-tuft: #2f8a64;
+	--sf-flora-far: #6fb39d;
+	--sf-flora-far-cap: #a5d79c;
+	--sf-stalk: #2a7264;
+	--sf-cap: #c8df5a;
+	--sf-cap-light: #e4f08e;
+	--sf-cap-under: #7fae3a;
+	--sf-pod: #ffcd45;
+	--sf-pod-glow: transparent;
+	--sf-bulb: #ffc23d;
+	--sf-bulb-mark: #e5962a;
+	--sf-rock: #6f908a;
+	--sf-rock-light: #98b6af;
+	--sf-ore: #ff9532;
+	--sf-concrete: #c6cdc7;
+	--sf-concrete-light: #eef1eb;
+	--sf-concrete-dark: #98a39e;
+	--sf-panel: #f2f1e9;
+	--sf-panel-shade: #cfd3cb;
+	--sf-roof: #566870;
+	--sf-steel: #6e7f87;
+	--sf-steel-dark: #43525a;
+	--sf-orange: #f27c1c;
+	--sf-orange-dark: #c95f10;
+	--sf-silo: #eaede6;
+	--sf-silo-light: #fbfcf8;
+	--sf-silo-shade: #bec8c3;
+	--sf-window: #9fd6e2;
+	--sf-window-bar: rgb(255 255 255 / 0.55);
+	--sf-window-glow: transparent;
+	--sf-belt: #2c393f;
+	--sf-belt-top: #5b6b72;
+	--sf-copper: #e0703a;
+	--sf-iron: #93a5b1;
+	--sf-ingot: #f5b23a;
+	--sf-lime: #e9dfc2;
+	--sf-plate: #3f9fb3;
+	--sf-load-shine: rgb(255 255 255 / 0.4);
+	--sf-mouth: #3a2a22;
+	--sf-furnace: #ffa53d;
+	--sf-furnace-core: #fff0b0;
+	--sf-furnace-glow: rgb(255 164 64 / 0.24);
+	--sf-smoke: rgb(255 255 255 / 0.8);
+	--sf-cable: #43525a;
+	--sf-red: #ef4a2a;
+	--sf-red-halo: rgb(239 74 42 / 0.18);
+	--sf-amber: #ffb22e;
+	--sf-amber-halo: rgb(255 178 46 / 0.2);
+	--sf-rule-belt: #2c393f;
+}
+.dark [data-game-theme="satisfactory"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0c1b21 34%,
+		#0f2e37 66%,
+		#1a464a 88%,
+		#24564f 100%
+	);
+
+	--sf-star: #e2f2ee;
+	--sf-cloud: rgb(160 220 208 / 0.09);
+	--sf-moon: #dbe8e4;
+	--sf-moon-halo: rgb(200 240 230 / 0.08);
+	--sf-moon-shade: rgb(8 22 26 / 0.6);
+	--sf-planet: #ffbf78;
+	--sf-planet-halo: rgb(255 172 92 / 0.16);
+	--sf-planet-band: #f08d4c;
+	--sf-planet-stripe: #ffd6a0;
+	--sf-planet-shade: rgb(10 28 34 / 0.42);
+	--sf-ring: #ffd8a4;
+	--sf-ring-shade: #c47c46;
+	--sf-far: #163a41;
+	--sf-cliff: #112f37;
+	--sf-cliff-shade: #0c242b;
+	--sf-rock-line: rgb(255 255 255 / 0.05);
+	--sf-land-far: #143e3d;
+	--sf-land: #103432;
+	--sf-land-near: #0c2a29;
+	--sf-front: #051514;
+	--sf-tuft: #174a40;
+	--sf-flora-far: #133d3a;
+	--sf-flora-far-cap: #1d4b3f;
+	--sf-stalk: #0e3934;
+	--sf-cap: #3b6a39;
+	--sf-cap-light: #4f7f45;
+	--sf-cap-under: #23482b;
+	--sf-pod: #8ff4d6;
+	--sf-pod-glow: rgb(120 240 208 / 0.15);
+	--sf-bulb: #62d6bb;
+	--sf-bulb-mark: #3fb39a;
+	--sf-rock: #22393a;
+	--sf-rock-light: #33504f;
+	--sf-ore: #ff9a3c;
+	--sf-concrete: #283537;
+	--sf-concrete-light: #384849;
+	--sf-concrete-dark: #1b2628;
+	--sf-panel: #3a494c;
+	--sf-panel-shade: #2a373a;
+	--sf-roof: #1d282c;
+	--sf-steel: #485960;
+	--sf-steel-dark: #2a363c;
+	--sf-orange: #d4661a;
+	--sf-orange-dark: #9e4a12;
+	--sf-silo: #4a595c;
+	--sf-silo-light: #5a6a6d;
+	--sf-silo-shade: #333f42;
+	--sf-window: #ffc65e;
+	--sf-window-bar: rgb(150 90 20 / 0.45);
+	--sf-window-glow: rgb(255 186 88 / 0.2);
+	--sf-belt: #131b1f;
+	--sf-belt-top: #34434a;
+	--sf-copper: #d26a34;
+	--sf-iron: #7c8d97;
+	--sf-ingot: #f2a63a;
+	--sf-lime: #aea78f;
+	--sf-plate: #3b8a9b;
+	--sf-load-shine: rgb(255 255 255 / 0.18);
+	--sf-mouth: #120c0a;
+	--sf-furnace: #ff9634;
+	--sf-furnace-core: #ffe69c;
+	--sf-furnace-glow: rgb(255 140 50 / 0.3);
+	--sf-smoke: rgb(178 210 204 / 0.16);
+	--sf-cable: #2f3d43;
+	--sf-red: #ff4b2b;
+	--sf-red-halo: rgb(255 75 43 / 0.32);
+	--sf-amber: #ffb43a;
+	--sf-amber-halo: rgb(255 180 58 / 0.3);
+	--sf-rule-belt: #3a4c52;
+}
+
+/* The belts run one load pattern per loop; see LOOP in factory-scene.tsx. */
+@keyframes sf-belt {
+	to {
+		transform: translateX(66px);
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	[data-game-theme="satisfactory"] .sf-belt {
+		animation: sf-belt 4.8s linear infinite;
+	}
+	[data-game-theme="satisfactory"] .sf-belt-back {
+		animation-direction: reverse;
+	}
+}
+
+/* ------------------------------------------------- display, button, rule */
+
+[data-game-theme="satisfactory"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.02;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/*
+ * A machine panel: two corners cut on the diagonal, a darker grip along the
+ * left edge and a heavy lower lip that presses in.
+ */
+[data-game-theme="satisfactory"] .game-button {
+	padding-inline: 1.75rem 1.6rem;
+	padding-bottom: 3px;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	background-image: linear-gradient(
+		to right,
+		color-mix(in oklch, var(--primary) 70%, black) 0 6px,
+		transparent 6px
+	);
+	border-radius: 0;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 62%, black),
+		inset 0 2px 0 rgb(255 255 255 / 0.22);
+	clip-path: polygon(
+		10px 0,
+		100% 0,
+		100% calc(100% - 10px),
+		calc(100% - 10px) 100%,
+		0 100%,
+		0 10px
+	);
+	transition:
+		background-color 120ms ease-out,
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="satisfactory"] .game-button:hover {
+	background-color: color-mix(in oklch, var(--primary) 88%, black);
+}
+[data-game-theme="satisfactory"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 62%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.2);
+	transform: translateY(2px);
+}
+
+/* Loads riding a belt. */
+[data-game-theme="satisfactory"] .game-rule {
+	width: 96px;
+	height: 12px;
+	background:
+		linear-gradient(var(--sf-rule-belt), var(--sf-rule-belt)) left bottom / 100%
+		3px no-repeat,
+		repeating-linear-gradient(
+			to right,
+			var(--primary) 0 8px,
+			transparent 8px 14px
+		)
+		left top / 100% 8px no-repeat;
+}
