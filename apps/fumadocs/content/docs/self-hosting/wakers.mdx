@@ -154,6 +154,11 @@ Floating IP and port, because Bun can't read a datagram's destination address
 | Bedrock / RakNet (UDP 19132) | Unconnected Ping → Pong with the sleeping MOTD | Open Connection Request 1 (no reply) |
 | Source TF2 (UDP 27015) | A2S_INFO (`[Sleeping] <name>`), A2S_PLAYER, A2S_RULES, all with challenges | `q` getchallenge: `S2C_CONNREJECT` with the waking message |
 | Source CS2 (UDP 27015) | Same queries | Any non-connectionless datagram of 16+ bytes (Steam Networking Sockets), no reply |
+| Source Garry's Mod, Left 4 Dead 2 (UDP 27015, beta) | Same queries as TF2. A2S_INFO takes the game folder and app id from the game definition (`garrysmod` and 4000, `left4dead2` and 550) | Same as TF2 |
+| Rust, Valheim, Palworld, Terraria, Satisfactory, Project Zomboid (beta, `generic` family) | None. These games have `wakeOnConnect: false`, so the control plane doesn't assign them and doesn't route their Floating IP to a waker, and a waker binds no socket for one that arrives anyway | Never. `wake` answers `rejected` ("Wake on connect is not available for this game") |
+
+The beta games add no listen port to the waker: Garry's Mod and Left 4 Dead 2 use
+UDP 27015 like TF2 and CS2, and the other six are never served.
 
 Abuse limits: at most 2 KiB read before deciding, a 5 s TCP idle timeout, 64
 concurrent TCP connections per IP, and a 20 packets/s token bucket per source IP
