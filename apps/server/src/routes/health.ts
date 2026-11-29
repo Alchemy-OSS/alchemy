@@ -3,11 +3,15 @@ import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
 import { WakerNode } from "@alchemy/db/models/waker-node.model";
 import type { HealthLiveDto, HealthReadyDto } from "@alchemy/shared/api";
+import { Effect } from "effect";
 import { Hono } from "hono";
 import mongoose from "mongoose";
 
+import { attempt } from "../effect/errors";
+import { effectRoutes, HonoContext } from "../effect/hono";
+import { AgentTunnel, Deps, ServerConfig } from "../effect/services";
 import { createLogger, errorMessage } from "../lib/logger";
-import type { AppDeps, LoopSource, RuntimeState } from "../types";
+import type { AppDeps, AppEnv, LoopSource, RuntimeState } from "../types";
 
 const log = createLogger("routes.health");
 
@@ -207,22 +211,46 @@ export async function readiness(
 	};
 }
 
-/** `/health`, `/health/live` and `/health/ready` (no auth). */
+/** `/health`, `/health/live` and `/health/ready` (no auth), as Effects. */
 export function createHealthRoutes(deps: AppDeps) {
-	const app = new Hono();
-	app.get("/health", (c) =>
-		c.json({
-			agentsConnected: deps.hub.connectedServerIds().length,
-			billingMode: deps.config.billingMode,
-			draining: deps.runtime?.draining ?? false,
-			ok: true,
-			provisioner: deps.config.provisionerDriver,
-		})
+	const app = new Hono<AppEnv>();
+	const routes = effectRoutes(deps);
+	app.get(
+		"/health",
+		routes.handle(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const config = yield* ServerConfig;
+				const { hub } = yield* AgentTunnel;
+				const { runtime } = yield* Deps;
+				return c.json({
+					agentsConnected: hub.connectedServerIds().length,
+					billingMode: config.billingMode,
+					draining: runtime?.draining ?? false,
+					ok: true,
+					provisioner: config.provisionerDriver,
+				});
+			})
+		)
 	);
-	app.get("/health/live", (c) => c.json({ ok: true } satisfies HealthLiveDto));
-	app.get("/health/ready", async (c) => {
-		const report = await readiness(deps);
-		return c.json(report, report.ok ? 200 : 503);
-	});
+	app.get(
+		"/health/live",
+		routes.handle(
+			Effect.map(HonoContext, (c) =>
+				c.json({ ok: true } satisfies HealthLiveDto)
+			)
+		)
+	);
+	app.get(
+		"/health/ready",
+		routes.handle(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const services = yield* Deps;
+				const report = yield* attempt(() => readiness(services));
+				return c.json(report, report.ok ? 200 : 503);
+			})
+		)
+	);
 	return app;
 }

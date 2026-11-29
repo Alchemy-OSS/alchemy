@@ -7,6 +7,7 @@ import { websocket } from "hono/bun";
 import { createApp } from "./app";
 import { UsageMeter } from "./billing/usage";
 import { loadConfig } from "./config";
+import { createAppRuntime, disposeAppRuntime } from "./effect/runtime";
 import { ENV } from "./env.server";
 import { createLogDrains, setActiveLogDrains } from "./lib/log-drains";
 import { createLogger, errorMessage } from "./lib/logger";
@@ -56,6 +57,8 @@ const runtimeState: RuntimeState = {
 	startedAt: new Date(),
 };
 deps.runtime = runtimeState;
+// Routes written as Effects run on one ManagedRuntime over these services.
+createAppRuntime(deps);
 const app = createApp(deps);
 
 /** Bun's per-message cap; agent frames are bounded further by the hub (v3 H10). */
@@ -282,6 +285,7 @@ const runtime: Runtime = {
 		deps.hub.stop();
 		await driver.shutdown?.();
 		await logDrains.flush();
+		await disposeAppRuntime(deps).catch(() => undefined);
 		await closeDb().catch(() => undefined);
 	},
 };

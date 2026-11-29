@@ -13,17 +13,19 @@ import {
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
 import { MinecraftVersionsQuerySchema } from "@alchemy/shared/versions";
+import { Effect } from "effect";
 import { Hono } from "hono";
 
 import type { AppConfig, BillingMode } from "../config";
+import { attempt } from "../effect/errors";
+import { effectRoutes, HonoContext, queryParams } from "../effect/hono";
 import {
 	currentClientCapabilities,
 	plansForClient,
 } from "../lib/client-capabilities";
 import { createLogger, errorMessage } from "../lib/logger";
-import { readQuery } from "../lib/validate";
-import type { VersionCatalog } from "../services/versions";
 import { wakerLocations } from "../services/wakers";
+import type { AppDeps, AppEnv } from "../types";
 
 const log = createLogger("routes.catalog");
 const WAKER_LOCATIONS_TTL_MS = 30_000;
@@ -116,11 +118,12 @@ export function catalogFeatures(config: CatalogConfig): CatalogFeatures {
 	};
 }
 
-/** `GET /api/catalog` (public) and `GET /api/catalog/minecraft/versions` (F7). */
-export function createCatalogRoutes(
-	config: CatalogConfig,
-	versions?: VersionCatalog
-) {
+/**
+ * `GET /api/catalog` (public) and `GET /api/catalog/minecraft/versions`
+ * (F7), as Effects.
+ */
+export function createCatalogRoutes(deps: AppDeps) {
+	const { config, versions } = deps;
 	const catalog = {
 		...buildCatalog(config.billingMode),
 		features: catalogFeatures(config),
@@ -141,24 +144,42 @@ export function createCatalogRoutes(
 			return wakers?.locations ?? [];
 		}
 	};
-	const app = new Hono();
-	app.get("/", async (c) => {
-		c.header("Cache-Control", "public, max-age=60");
-		c.header("Vary", CLIENT_CAPABILITIES_HEADER);
-		// v5: pre-v5 clients parse plan ids strictly (no Colossus for them).
-		const plans = plansForClient(catalog.plans, currentClientCapabilities());
-		return c.json({
-			...catalog,
-			plans,
-			wakerLocations: await currentWakers(),
-		});
-	});
+	const app = new Hono<AppEnv>();
+	const routes = effectRoutes(deps);
+	app.get(
+		"/",
+		routes.handle(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				c.header("Cache-Control", "public, max-age=60");
+				c.header("Vary", CLIENT_CAPABILITIES_HEADER);
+				// v5: pre-v5 clients parse plan ids strictly (no Colossus for them).
+				const plans = plansForClient(
+					catalog.plans,
+					currentClientCapabilities()
+				);
+				return c.json({
+					...catalog,
+					plans,
+					wakerLocations: yield* attempt(() => currentWakers()),
+				});
+			})
+		)
+	);
 	if (versions) {
-		app.get("/minecraft/versions", async (c) => {
-			const { snapshots, type } = readQuery(c, MinecraftVersionsQuerySchema);
-			c.header("Cache-Control", "public, max-age=300");
-			return c.json(await versions.list(type, snapshots));
-		});
+		app.get(
+			"/minecraft/versions",
+			routes.handle(
+				Effect.gen(function* () {
+					const c = yield* HonoContext;
+					const { snapshots, type } = yield* queryParams(
+						MinecraftVersionsQuerySchema
+					);
+					c.header("Cache-Control", "public, max-age=300");
+					return c.json(yield* attempt(() => versions.list(type, snapshots)));
+				})
+			)
+		);
 	}
 	return app;
 }
