@@ -59,7 +59,7 @@ Validated with `GameServerStackEnvSchema` (`@alchemy/shared/api`) from
 | `GS_AGENT_TOKEN`, `GS_CONTROL_PLANE_URL` | agent credentials / tunnel base URL |
 | `GS_RUNNING` | `"true"` = VM up, `"false"` = hibernated |
 | `GS_WAKER_SERVER_ID` | optional, hibernate only: Hetzner id of the waker VM of **this server's location**; the Floating IP is routed to it while hibernated (wake-on-connect, see below). Ignored while running and without a Floating IP. |
-| `GS_DNS_ZONE` | optional: creates `A <slug>.<GS_DNS_ZONE>`; may be a subdomain of a Hetzner zone (`play.example.com` in zone `example.com`). The zone must already exist in Hetzner DNS (same project as `HCLOUD_TOKEN`); it is looked up, never created/deleted. |
+| `GS_DNS_ZONE` | optional: creates `A <slug>.<GS_DNS_ZONE>`; may be a subdomain of a Hetzner zone (`play.yourdomain.com` in zone `yourdomain.com`). The zone must already exist in Hetzner DNS (same project as `HCLOUD_TOKEN`); it is looked up, never created/deleted. |
 | `GS_HOSTNAME_LABEL` | optional (v4 F5), with `GS_DNS_ZONE`: vanity label (`SubdomainSchema`), adds `<label>.<GS_DNS_ZONE>` records next to the slug's; the `hostname` output becomes the vanity name. Removing it removes exactly its records. |
 | `GS_EXTRA_PORTS` | optional (v4 F13): `"19132/udp,8100/tcp"` (`formatExtraPortsEnv`), opened on the Firewall from anywhere |
 | `GS_SFTP_ENABLED` | optional (v4 F9): `"1"` opens `2022/tcp` (the agent's SFTP server) on the Firewall. The control plane sets it only for agents with the `sftp` feature. |
@@ -450,7 +450,7 @@ the Server update). VM, Volume and Floating IP are untouched.
 (Waker VMs: see "Wakers" below.)
 
 ```sh
-export HCLOUD_TOKEN=… PLATFORM_DOMAIN=example.com PLATFORM_REPO_URL=https://github.com/you/alchemy.git \
+export HCLOUD_TOKEN=… PLATFORM_DOMAIN=yourdomain.com PLATFORM_REPO_URL=https://github.com/you/alchemy.git \
        DATABASE_URL=… BETTER_AUTH_SECRET=… POLAR_ACCESS_TOKEN=… POLAR_WEBHOOK_SECRET=… POLAR_PRODUCTS='{…}'
 bun packages/infra/node_modules/alchemy/bin/cli.js deploy --config alchemy.run.ts --stage prod --yes
 ```
@@ -464,7 +464,7 @@ cloud-init installs git, build tools, Bun and Caddy), `Website.Nextjs "Web"`
 `NEXT_PUBLIC_SERVER_URL=https://api.<domain>`), `PlatformSupervisor` Service,
 and `A` records `app`/`api` (and `docs`) when `PLATFORM_DNS_ZONE` is set.
 
-v5 B8 production wiring: with `PLATFORM_DOCS_HOST` (e.g. `docs.example.com`)
+v5 B8 production wiring: with `PLATFORM_DOCS_HOST` (e.g. `docs.yourdomain.com`)
 the docs site (`apps/fumadocs`, `DocsSite "Docs"`, unit on :4000) is
 deployed, Caddy serves the host, and the web gets
 `NEXT_PUBLIC_DOCS_URL=https://<docs host>` unless it is set explicitly.

@@ -142,7 +142,7 @@ For scripts, set `ADMIN_TOKEN` and use the same routes under
 `/internal/admin/v1/fleet/*`:
 
 ```bash
-curl -X POST https://api.example.com/internal/admin/v1/fleet/redeploy \
+curl -X POST https://api.yourdomain.com/internal/admin/v1/fleet/redeploy \
   -H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json' \
   -d '{"dryRun": true, "canaryPercent": 5, "batchSize": 20}'
 ```

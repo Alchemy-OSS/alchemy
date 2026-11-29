@@ -11,7 +11,7 @@ defined with zod in `packages/shared/src/api.ts` (imported as
 
 ## Base URL
 
-Every route lives under `${API_URL}/api`, for example `https://api.example.com/api`.
+Every route lives under `%API_URL%/api`.
 For local development the default is `http://localhost:3000/api`.
 
 ## Authentication
@@ -26,7 +26,7 @@ Create a key under **Account → API keys** and send it as a bearer token. Keys
 start with `agc_` and are scoped to servers and permissions:
 
 ```bash
-curl https://api.example.com/api/servers -H "Authorization: Bearer agc_…"
+curl %API_URL%/api/servers -H "Authorization: Bearer agc_…"
 ```
 
 See [API keys](/docs/api/api-keys) for scopes, WebSocket tickets and the OpenAPI
@@ -39,7 +39,7 @@ Sign in through the web app and send requests with `credentials: "include"`. The
 origin must be listed in `CORS_ORIGIN` or `CORS_EXTRA_ORIGINS`.
 
 ```ts
-const res = await fetch("https://api.example.com/api/servers", {
+const res = await fetch("%API_URL%/api/servers", {
   credentials: "include",
 });
 ```
@@ -51,12 +51,12 @@ Sign in with email and password. The session token comes back in the
 `set-auth-token` response header:
 
 ```bash
-TOKEN=$(curl -s -D - -o /dev/null https://api.example.com/api/auth/sign-in/email \
+TOKEN=$(curl -s -D - -o /dev/null %API_URL%/api/auth/sign-in/email \
   -H 'Content-Type: application/json' \
-  -d '{"email":"you@example.com","password":"…"}' \
+  -d '{"email":"you@yourdomain.com","password":"…"}' \
   | awk 'tolower($1)=="set-auth-token:" {print $2}' | tr -d '\r')
 
-curl https://api.example.com/api/servers -H "Authorization: Bearer $TOKEN"
+curl %API_URL%/api/servers -H "Authorization: Bearer $TOKEN"
 ```
 
 </Tab>
