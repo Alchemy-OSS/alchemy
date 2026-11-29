@@ -96,7 +96,7 @@ export interface PlanRow {
   name: string;
   running: string;
   serverType: string;
-  /** "Sold" or "Existing servers only (move to Blaze for free)". */
+  /** "Sold" or "Existing servers only (move to Large for free)". */
   status: string;
   volume: string;
 }

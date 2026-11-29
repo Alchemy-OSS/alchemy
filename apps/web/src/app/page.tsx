@@ -38,7 +38,6 @@ import { SiteFooter } from "@/components/site-footer";
 import { comingSoonSummary } from "@/lib/availability";
 import { firstBootText, READY_IN } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
-import { planNameFor } from "@/lib/plan-names";
 import { POPULAR_PLAN_ID } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { DOCS_URL, docsHref, SITE_URL } from "@/lib/site";
@@ -89,9 +88,7 @@ function GameTile({ game }: { game: GameDefinition }) {
 		["Ready in", firstBootText(game)],
 		[
 			"Recommended plan",
-			plan
-				? `${planNameFor(plan, game.id)}, ${formatMemory(plan.memoryMb)} memory`
-				: "",
+			plan ? `${plan.name}, ${formatMemory(plan.memoryMb)} memory` : "",
 		],
 	] as const;
 	return (

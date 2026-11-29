@@ -56,7 +56,6 @@ import {
 	USAGE_MINIMUM_NOTE,
 } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
-import { gamePlanName, planNameFor } from "@/lib/plan-names";
 import {
 	type BillingMode,
 	isFreeBilling,
@@ -266,7 +265,7 @@ export function StepPlan({
 					<Check className="mt-0.5 size-3.5 shrink-0 text-success" />
 					<span>
 						<span className="font-medium text-foreground">
-							We picked {planNameFor(pick, game.id)} for {game.shortName}.
+							We picked {pick.name} for {game.shortName}.
 						</span>{" "}
 						It gives the game {formatMemory(gameMemoryMb(pick))} of memory, and{" "}
 						{game.shortName} needs at least {formatMemory(game.minMemoryMb)}.
@@ -294,12 +293,7 @@ export function StepPlan({
 							<div className="flex items-start justify-between gap-4">
 								<div className="min-w-0">
 									<p className="flex flex-wrap items-center gap-2 font-medium text-sm">
-										{planNameFor(plan, game.id)}
-										{gamePlanName(plan, game.id) ? (
-											<span className="font-normal text-muted-foreground">
-												{plan.name} plan
-											</span>
-										) : null}
+										{plan.name}
 										{soldOutEverywhere ? (
 											<Badge variant="outline">Sold out · waitlist</Badge>
 										) : null}

@@ -14,7 +14,7 @@ test("landing and pricing render for signed-out visitors", async ({ page }) => {
 	await expect(
 		page.getByRole("heading", { level: 1, name: /One VM per server/ })
 	).toBeVisible();
-	await expect(page.getByText("Spark").first()).toBeVisible();
+	await expect(page.getByText("Small").first()).toBeVisible();
 });
 
 test("sign up in the UI, verify by email, deploy through the wizard until running", async ({
@@ -53,7 +53,7 @@ test("sign up in the UI, verify by email, deploy through the wizard until runnin
 			.getByRole("button", { name: /Continue/ })
 			.first()
 			.click();
-		// By plan id: the trial card is also named "Spark".
+		// By plan id: the trial card is also named "Small".
 		await page
 			.getByRole("radio")
 			.and(page.locator('[value="spark"]'))

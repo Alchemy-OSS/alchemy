@@ -66,7 +66,7 @@ export function planRegionsLabel(plan: Plan): string {
 	return cities.length ? cities.join(", ") : "Not on sale";
 }
 
-/** Short plan name without the "(dedicated vCPU)" suffix ("Inferno"). */
+/** Short plan name without the "(dedicated vCPU)" suffix ("Large Dedicated"). */
 export function shortPlanName(plan: Pick<Plan, "name">): string {
 	return plan.name.split(" (")[0] ?? plan.name;
 }

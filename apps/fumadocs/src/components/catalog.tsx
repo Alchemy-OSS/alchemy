@@ -17,7 +17,7 @@ import {
  * Server components: the catalog is read at build time.
  */
 
-/** Plans with prices, cheapest first. `show="retired"` lists Inferno/Titan. */
+/** Plans with prices, cheapest first. `show="retired"` lists Large Dedicated/Extra Large Dedicated. */
 export function PlanTable({ show = "sellable" }: { show?: PlanSelection }) {
   const rows = selectPlans(show).map(planRow);
   const showStatus = show !== "sellable";

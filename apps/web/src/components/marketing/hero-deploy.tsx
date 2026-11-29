@@ -9,7 +9,6 @@ import { useCallback, useState } from "react";
 import { GameIcon } from "@/components/game-icon";
 import { firstBootText } from "@/lib/copy";
 import { formatMemory } from "@/lib/format";
-import { planNameFor } from "@/lib/plan-names";
 import { HeroAnatomy, type HeroParts } from "./hero-anatomy";
 import { planMemoryText } from "./plain-copy";
 import { SHELL } from "./section";
@@ -237,7 +236,7 @@ export function DeploySteps() {
 			</ol>
 			<div className="flex items-center justify-between gap-4 border-t px-5 py-4 text-sm sm:px-6">
 				<span className="text-muted-foreground">
-					{plan ? `${planNameFor(plan, game.id)} plan` : "Recommended plan"}
+					{plan ? `${plan.name} plan` : "Recommended plan"}
 				</span>
 				<span className="flex items-center gap-2 font-medium">
 					<span className="size-1.5 rounded-full bg-success" />
