@@ -21,6 +21,9 @@ export const SERVER_TYPE_LABELS: Record<MinecraftServerType, string> = {
 export const LATEST_VERSION = "LATEST";
 export const SNAPSHOT_VERSION = "SNAPSHOT";
 
+/** A software's release list counts as fresh this long. */
+export const MINECRAFT_VERSIONS_FRESH_MS = 10 * 60_000;
+
 export function asServerType(
 	value: string | undefined
 ): MinecraftServerType | null {

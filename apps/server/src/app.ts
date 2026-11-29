@@ -1,5 +1,8 @@
 import { CLIENT_IP_HEADER } from "@alchemy/auth";
-import { CLIENT_CAPABILITIES_HEADER } from "@alchemy/shared/api";
+import {
+	CLIENT_CAPABILITIES_HEADER,
+	CLIENT_CAPABILITIES_QUERY,
+} from "@alchemy/shared/api";
 import { API_KEY_HEADER } from "@alchemy/shared/api-keys";
 import type { BetterAuthInstance } from "evlog/better-auth";
 import { createAuthMiddleware } from "evlog/better-auth";
@@ -200,10 +203,15 @@ export function createApp(deps: AppDeps) {
 	// v4 F4: operator scripts (ADMIN_TOKEN; not mounted without it).
 	app.route("/", createInternalAdminRoutes(deps));
 
-	// v5: REST responses are mapped for what the client parses.
+	// v5: REST responses are mapped for what the client parses. The panel
+	// sends the list as `?caps=` on reads: a custom header would make the
+	// browser ask permission (a CORS preflight) before every cross-origin GET.
 	app.use("*", (c, next) =>
 		runWithClientCapabilities(
-			clientCapabilitiesFrom(c.req.header(CLIENT_CAPABILITIES_HEADER)),
+			clientCapabilitiesFrom(
+				c.req.header(CLIENT_CAPABILITIES_HEADER) ??
+					c.req.query(CLIENT_CAPABILITIES_QUERY)
+			),
 			next
 		)
 	);
@@ -269,7 +277,8 @@ export function createApp(deps: AppDeps) {
 				"X-File-Size",
 				"set-auth-token",
 			],
-			maxAge: 600,
+			// Browsers cache a preflight per URL; 2 h is the most Chrome honours.
+			maxAge: 7200,
 			origin: config.corsOrigins,
 		})
 	);

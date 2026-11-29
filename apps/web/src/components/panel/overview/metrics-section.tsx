@@ -20,13 +20,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import { toast } from "sonner";
 
 import { ApiRequestError, api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatMemory } from "@/lib/format";
+import { replaceAddress } from "@/lib/panel/address";
 import { formatBytes, formatPercent, formatRate } from "@/lib/panel/format";
 import {
 	formatHour,
@@ -38,6 +39,7 @@ import {
 	METRICS_RANGE_PARAM,
 	metricsRefetchInterval,
 	missingQuietHoursSchedules,
+	OVERVIEW_METRIC_SERIES,
 	parseMetricsRange,
 	rangeCaption,
 	seriesLine,
@@ -48,14 +50,6 @@ import { useServerSocket } from "@/lib/panel/use-server-socket";
 
 import { AreaChart, HistoryChart } from "../charts";
 import { usePanel } from "../panel-context";
-
-const REQUESTED_SERIES: readonly MetricSeries[] = [
-	"cpu",
-	"memory",
-	"players",
-	"netRx",
-	"netTx",
-];
 
 function ChartCard({
 	title,
@@ -353,12 +347,11 @@ function isMissingEndpoint(error: unknown): boolean {
  */
 export function MetricsSection({ live }: { live: boolean }) {
 	const { server, plan } = usePanel();
-	const router = useRouter();
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
 	const range = parseMetricsRange(searchParams.get(METRICS_RANGE_PARAM));
 	const query = useQuery({
-		queryFn: () => api.metrics(server.id, range, REQUESTED_SERIES),
+		queryFn: () => api.metrics(server.id, range, OVERVIEW_METRIC_SERIES),
 		queryKey: panelKeys.metrics(server.id, range),
 		refetchInterval: live ? metricsRefetchInterval(range) : false,
 		refetchIntervalInBackground: false,
@@ -369,11 +362,9 @@ export function MetricsSection({ live }: { live: boolean }) {
 		(next: MetricsRange) => {
 			const params = new URLSearchParams(searchParams.toString());
 			params.set(METRICS_RANGE_PARAM, next);
-			router.replace(`${pathname}?${params.toString()}` as Route, {
-				scroll: false,
-			});
+			replaceAddress(`${pathname}?${params.toString()}`);
 		},
-		[pathname, router, searchParams]
+		[pathname, searchParams]
 	);
 
 	if (isMissingEndpoint(query.error)) {
