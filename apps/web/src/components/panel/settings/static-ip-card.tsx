@@ -33,23 +33,44 @@ import { errorMessage } from "@/lib/errors";
 import { trialUpgradeCheckoutUrl } from "@/lib/panel/plan-change";
 import { queryKeys } from "@/lib/query-keys";
 import {
-	STATIC_IP_DESCRIPTION,
-	STATIC_IP_PENDING_NOTE,
-	STATIC_IP_TITLE,
 	staticIpBillingNote,
 	staticIpChangeRestarts,
 	staticIpCheckoutPending,
-	staticIpConfirmText,
 	staticIpPriceLabel,
-	WITHOUT_STATIC_IP_NOTE,
 } from "@/lib/static-ip";
 import { useFeatures } from "@/lib/use-billing";
 
 import { usePanel } from "../panel-context";
 
 /**
+ * The card's own wording: "sleep" and "wake", and what a static IP is for
+ * (the shared strings in `@/lib/static-ip` still say "hibernation").
+ */
+const WHAT_IT_IS =
+	"A static IP is an address that never changes. Your server keeps it after every sleep, and players can wake the server just by joining.";
+const WITHOUT_IT =
+	"Without it the address may change each time the server wakes, and players cannot wake it by joining.";
+const CHECKOUT_PENDING =
+	"You chose the static IP add-on, but its checkout isn't paid yet. Until it is, the address can change and players cannot wake the server by joining.";
+
+/** Confirmation text for turning the add-on on or off. */
+function confirmText(input: {
+	billingNote: string;
+	enable: boolean;
+	restarts: boolean;
+}): string {
+	const restart = input.restarts
+		? "The server restarts to apply this. Players are disconnected for a few minutes. "
+		: "";
+	if (input.enable) {
+		return `${restart}Your server moves to a new address once. After that the address stays the same, also after it sleeps. ${input.billingNote}`;
+	}
+	return `${restart}The server gets a new address. After that the address may change each time it wakes, and players can no longer wake it by joining.`;
+}
+
+/**
  * Settings → Static IP (v5 B2): the add-on that keeps the address across
- * hibernation and enables wake-on-connect. Needs `settings` and `billing`;
+ * sleep and lets players wake the server by joining. Needs `settings` and `billing`;
  * not offered for free trials (upgrade first) or by older APIs.
  */
 export function StaticIpCard() {
@@ -109,7 +130,10 @@ export function StaticIpCard() {
 		return null;
 	}
 	const { mode } = server.billing;
-	const billingNote = staticIpBillingNote(mode);
+	const billingNote = staticIpBillingNote(mode).replace(
+		"running or hibernated",
+		"running or asleep"
+	);
 	const pending = !enabled && staticIpCheckoutPending(server);
 	let badgeLabel = "Off";
 	if (enabled) {
@@ -117,16 +141,16 @@ export function StaticIpCard() {
 	} else if (pending) {
 		badgeLabel = "Checkout pending";
 	}
-	let description = STATIC_IP_DESCRIPTION;
+	let description = WHAT_IT_IS;
 	if (pending) {
-		description = `${STATIC_IP_DESCRIPTION} ${STATIC_IP_PENDING_NOTE}`;
+		description = `${WHAT_IT_IS} ${CHECKOUT_PENDING}`;
 	} else if (!enabled) {
-		description = `${STATIC_IP_DESCRIPTION} ${WITHOUT_STATIC_IP_NOTE}`;
+		description = `${WHAT_IT_IS} ${WITHOUT_IT}`;
 	}
 	return (
-		<Card className="scroll-mt-32" id="static-ip">
+		<Card>
 			<CardHeader>
-				<CardTitle>{STATIC_IP_TITLE}</CardTitle>
+				<CardTitle>Static IP</CardTitle>
 				<CardDescription>{description}</CardDescription>
 				<CardAction>
 					<Badge variant={enabled ? "secondary" : "outline"}>
@@ -162,7 +186,7 @@ export function StaticIpCard() {
 							{enabled ? "Remove the static IP?" : "Add a static IP?"}
 						</AlertDialogTitle>
 						<AlertDialogDescription>
-							{staticIpConfirmText({
+							{confirmText({
 								billingNote,
 								enable: !enabled,
 								restarts: staticIpChangeRestarts(server),

@@ -1,5 +1,8 @@
 {
-  "title": "API reference",
+  "root": true,
+  "title": "API",
+  "description": "Automate your servers over REST and WebSocket.",
+  "icon": "Braces",
   "pages": [
     "index",
     "api-keys",

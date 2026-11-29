@@ -1,6 +1,207 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+/* The site's own design tokens, the same file the main site imports. */
+@import "../../../../packages/ui/src/styles/tokens.css";
+
+/*
+ * The docs wear the main site's design. Fumadocs reads its own `fd` tokens,
+ * so every one of them points at a site token from tokens.css, including the
+ * ones its stock theme sets for callouts, overlays and the dark sidebar.
+ * Nothing of the stock Fumadocs palette shows through.
+ */
+:root,
+.dark,
+#nd-sidebar,
+.dark #nd-sidebar {
+  --color-fd-background: var(--background);
+  --color-fd-foreground: var(--foreground);
+  --color-fd-card: var(--card);
+  --color-fd-card-foreground: var(--card-foreground);
+  --color-fd-popover: var(--popover);
+  --color-fd-popover-foreground: var(--popover-foreground);
+  --color-fd-primary: var(--primary);
+  --color-fd-primary-foreground: var(--primary-foreground);
+  --color-fd-secondary: var(--secondary);
+  --color-fd-secondary-foreground: var(--secondary-foreground);
+  --color-fd-muted: var(--muted);
+  --color-fd-muted-foreground: var(--muted-foreground);
+  --color-fd-accent: var(--accent);
+  --color-fd-accent-foreground: var(--accent-foreground);
+  --color-fd-border: var(--border);
+  --color-fd-ring: var(--ring);
+  --color-fd-overlay: oklch(0 0 0 / 40%);
+  /* Callouts use the site's inks: neutral notes, its warning, red and green. */
+  --color-fd-info: var(--muted-foreground);
+  --color-fd-idea: var(--warning);
+  --color-fd-warning: var(--warning);
+  --color-fd-error: var(--destructive);
+  --color-fd-success: var(--success);
+}
+
+:root {
+  /* The site header sits above every page; the docs columns stick below it. */
+  --fd-banner-height: 3.5rem;
+  /* The docs grid is as wide as the site's page shell. */
+  --fd-layout-width: 1760px;
+}
+
+/*
+ * The sidebar and the page outline sit on the canvas, like the site's own
+ * navigation: no tinted panel and no vertical rules. Their text lines up with
+ * the 24px gutter of the header and the footer.
+ */
+#nd-sidebar {
+  background-color: transparent;
+  border-inline-end-width: 0;
+}
+
+/*
+ * Realm colours (src/lib/realms.ts): one accent per part of the docs, a deep
+ * tone on the white canvas and a light one on the black, each 4.5:1 against
+ * its canvas. They are accents only: the realm's icon tile, the eyebrow chip
+ * and the icon of the open page in the sidebar. Links, the outline, buttons
+ * and backgrounds keep the site's colours, so every part reads as one site.
+ */
+:root {
+  --realm-start: oklch(0.54 0.15 155);
+  --realm-games: oklch(0.56 0.2 30);
+  --realm-panel: oklch(0.54 0.2 258);
+  --realm-platform: oklch(0.54 0.22 295);
+  --realm-account: oklch(0.56 0.13 75);
+  --realm-help: oklch(0.56 0.21 358);
+  --realm-api: oklch(0.54 0.11 215);
+  --realm-self-hosting: oklch(0.55 0.14 130);
+}
+
+.dark {
+  --realm-start: oklch(0.82 0.16 155);
+  --realm-games: oklch(0.8 0.13 30);
+  --realm-panel: oklch(0.8 0.11 255);
+  --realm-platform: oklch(0.8 0.12 298);
+  --realm-account: oklch(0.86 0.15 85);
+  --realm-help: oklch(0.8 0.13 355);
+  --realm-api: oklch(0.83 0.11 205);
+  --realm-self-hosting: oklch(0.85 0.17 128);
+}
+
+[data-realm="start"] {
+  --realm-accent: var(--realm-start);
+}
+[data-realm="games"] {
+  --realm-accent: var(--realm-games);
+}
+[data-realm="panel"] {
+  --realm-accent: var(--realm-panel);
+}
+[data-realm="platform"] {
+  --realm-accent: var(--realm-platform);
+}
+[data-realm="account"] {
+  --realm-accent: var(--realm-account);
+}
+[data-realm="help"] {
+  --realm-accent: var(--realm-help);
+}
+[data-realm="api"] {
+  --realm-accent: var(--realm-api);
+}
+[data-realm="self-hosting"] {
+  --realm-accent: var(--realm-self-hosting);
+}
+
+/*
+ * The open page in the sidebar: the neutral row of the site's own sidebar
+ * (bg-muted, full-contrast text), with its icon in the realm's colour.
+ */
+#nd-sidebar a[data-active="true"] {
+  background-color: var(--color-fd-muted);
+  color: var(--color-fd-foreground);
+  font-weight: 500;
+}
+[data-realm] #nd-sidebar a[data-active="true"] svg {
+  color: var(--realm-accent);
+}
+
+/* Focus rings and hairlines as on the site (its base layer). */
+@layer base {
+  * {
+    border-color: var(--color-fd-border);
+    outline-color: color-mix(in oklch, var(--ring) 50%, transparent);
+  }
+}
+
+/*
+ * Links in the text: full-contrast ink with a quiet underline that darkens on
+ * hover, never a colour of their own.
+ */
+.prose :where(a):not(:where(.not-prose, .not-prose *)) {
+  color: var(--color-fd-foreground);
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(
+    in oklch,
+    var(--foreground) 30%,
+    transparent
+  );
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  border-bottom-width: 0;
+  transition: text-decoration-color 150ms ease;
+}
+.prose :where(a):not(:where(.not-prose, .not-prose *)):hover {
+  text-decoration-color: var(--foreground);
+}
+/* A heading's own anchor link stays a plain heading. */
+.prose :is(h1, h2, h3, h4, h5, h6) a {
+  text-decoration-line: none;
+}
+
+/*
+ * Inline code in the site's type, not a code font: file names and settings
+ * read like the panel, where they are plain text in a soft pill. Code blocks
+ * keep the mono face, where columns must line up.
+ */
+.prose :where(:not(pre) > code):not(:where(.not-prose, .not-prose *)) {
+  font-family: var(--font-sans);
+  font-size: 0.875em;
+  font-weight: 500;
+  background-color: var(--color-fd-muted);
+  border-color: transparent;
+  border-radius: calc(var(--radius) - 6px);
+  padding: 0.125em 0.4em;
+}
+@theme inline {
+  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --color-background: var(--color-fd-background);
+  --color-foreground: var(--color-fd-foreground);
+  --color-card: var(--color-fd-card);
+  --color-card-foreground: var(--color-fd-card-foreground);
+  --color-popover: var(--color-fd-popover);
+  --color-popover-foreground: var(--color-fd-popover-foreground);
+  --color-primary: var(--color-fd-primary);
+  --color-primary-foreground: var(--color-fd-primary-foreground);
+  --color-secondary: var(--color-fd-secondary);
+  --color-secondary-foreground: var(--color-fd-secondary-foreground);
+  --color-muted: var(--color-fd-muted);
+  --color-muted-foreground: var(--color-fd-muted-foreground);
+  --color-accent: var(--color-fd-accent);
+  --color-accent-foreground: var(--color-fd-accent-foreground);
+  --color-border: var(--color-fd-border);
+  --color-ring: var(--color-fd-ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-input: var(--input);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+}
 
 html {
   scrollbar-gutter: stable;
@@ -11,4 +212,90 @@ html > body[data-scroll-locked] {
   margin-right: 0px !important;
   /* biome-ignore lint/complexity/noImportantStyles: overrides the inline style set by react-remove-scroll */
   --removed-body-scroll-bar-size: 0px !important;
+}
+
+/* The sidebar's own title row is empty (the header has the logo and search). */
+#nd-sidebar > div:first-child:has(> div:only-child:empty) {
+  display: none;
+}
+
+#nd-toc {
+  padding-inline-end: 1.5rem;
+}
+
+/*
+ * The header has no bottom line, so the contents bar that sticks under it on
+ * narrow screens has none either. Open, it keeps the line as its lower edge.
+ */
+[data-toc-popover][data-closed] > header {
+  border-bottom-width: 0;
+}
+
+/*
+ * Inks of the Mermaid charts (scripts/render-diagrams.ts). They follow the
+ * theme, so one drawing serves light and dark.
+ */
+.diagram {
+  --dg-surface: var(--color-fd-background);
+  --dg-fill: var(--color-fd-card);
+  --dg-fill-2: var(--color-fd-muted);
+  --dg-text: var(--color-fd-foreground);
+  --dg-muted: var(--color-fd-muted-foreground);
+  --dg-border: color-mix(in oklch, var(--color-fd-foreground) 26%, transparent);
+  --dg-line: color-mix(in oklch, var(--color-fd-foreground) 55%, transparent);
+  --dg-accent: var(--color-fd-foreground);
+}
+
+/*
+ * A chart fills the column up to its drawn size (`--dg-w`, set by the Mermaid
+ * component). It never shrinks below 72% of it, where the text would get too
+ * small to read: on a narrow screen it scrolls sideways instead.
+ */
+.diagram > svg {
+  display: block;
+  height: auto;
+  margin-inline: auto;
+  min-width: calc(var(--dg-w, 0px) * 0.72);
+}
+
+/* Excalidraw's own dark mode: the sketch is inverted, hues kept. */
+.dark .sketch {
+  filter: invert(93%) hue-rotate(180deg);
+}
+
+/*
+ * Phones (below md): the bottom icon bar (components/site/mobile-bar.tsx)
+ * takes over the header's search and menu. The page makes room for it, and
+ * its height is --mobile-bar-height, as on the main site.
+ */
+@media (width < 48rem) {
+  html:has([data-mobile-bar]) {
+    --mobile-bar-height: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(var(--mobile-bar-height) + 1rem);
+  }
+  body:has([data-mobile-bar]) {
+    padding-bottom: calc(var(--mobile-bar-height) + 1.5rem);
+  }
+  /* The docs drawer and its overlay open over the bar, as the sheets of the
+   * main site do; the drawer has its own close button. */
+  #nd-sidebar-mobile,
+  :has(+ #nd-sidebar-mobile) {
+    z-index: 50;
+  }
+}
+
+/* Room between the end of a page and the site footer. */
+#nd-page {
+  padding-bottom: 5rem;
+}
+
+/* Headings in the tight display type of the site. */
+.prose :where(h1, h2):not(:where(.not-prose, .not-prose *)) {
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.prose :where(h3, h4, h5):not(:where(.not-prose, .not-prose *)) {
+  font-weight: 500;
+  letter-spacing: -0.025em;
 }

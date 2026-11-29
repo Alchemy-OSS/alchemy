@@ -2,10 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import "../index.css";
+import { TAGLINE } from "@alchemy/shared/github";
+
 import { AccountNotices } from "@/components/account-notices";
 import Header from "@/components/header";
+import MobileBar from "@/components/mobile-bar";
 import Providers from "@/components/providers";
 import { gameNamesSentence } from "@/lib/copy";
+import { getGithubStars } from "@/lib/github-stars";
 import { SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
@@ -18,21 +22,23 @@ const geistMono = Geist_Mono({
 	variable: "--font-geist-mono",
 });
 
-const DESCRIPTION = `Deploy ${gameNamesSentence()} servers, each on its own virtual machine, with scale-to-zero hibernation and a full control panel.`;
+const DESCRIPTION = `${TAGLINE}. Deploy ${gameNamesSentence()} servers that are never shared with other customers, sleep when nobody is playing and wake again when you want to play. Run everything from one panel in your browser.`;
+
+const TITLE = `Alchemy: ${TAGLINE}`;
 
 export const metadata: Metadata = {
-	applicationName: "Alchemy Game Cloud",
+	applicationName: "Alchemy",
 	description: DESCRIPTION,
 	// v5 H9: absolute canonical/OG URLs once NEXT_PUBLIC_SITE_URL is set.
 	...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
 	openGraph: {
 		description: DESCRIPTION,
-		siteName: "Alchemy Game Cloud",
-		title: "Alchemy — Game servers that deploy like Vercel",
+		siteName: "Alchemy",
+		title: TITLE,
 		type: "website",
 	},
 	title: {
-		default: "Alchemy — Game servers that deploy like Vercel",
+		default: TITLE,
 		template: "%s · Alchemy",
 	},
 	twitter: { card: "summary_large_image" },
@@ -45,11 +51,13 @@ export const viewport: Viewport = {
 	],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
 	children,
 }: Readonly<{
 	children: React.ReactNode;
 }>) {
+	const githubStars = await getGithubStars();
+
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<body
@@ -62,8 +70,15 @@ export default function RootLayout({
 					>
 						Skip to content
 					</a>
-					<div className="grid min-h-svh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr]">
-						<Header />
+					{/* Phones have no header: the bottom bar takes its place and the
+					    page leaves room for it (--mobile-bar-height, 0 from md up).
+					    Inside the app a sidebar replaces the header from md up
+					    (--app-sidebar-width). */}
+					<div
+						className="grid min-h-svh grid-cols-[minmax(0,1fr)] grid-rows-[1fr] pb-[var(--mobile-bar-height,0px)] md:grid-rows-[auto_1fr]"
+						data-app-root=""
+					>
+						<Header githubStars={githubStars} />
 						<main
 							className="flex min-w-0 flex-col outline-none"
 							id="main"
@@ -73,6 +88,7 @@ export default function RootLayout({
 							{children}
 						</main>
 					</div>
+					<MobileBar githubStars={githubStars} />
 				</Providers>
 			</body>
 		</html>

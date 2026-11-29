@@ -1,0 +1,37 @@
+{
+  "elements": [
+    { "type": "rectangle", "id": "browser", "x": 120, "y": 0, "width": 150, "height": 56, "roundness": { "type": 3 }, "label": { "text": "Browser", "fontSize": 18 } },
+    { "type": "rectangle", "id": "mobile", "x": 300, "y": 0, "width": 150, "height": 56, "roundness": { "type": 3 }, "label": { "text": "Mobile app", "fontSize": 18 } },
+    { "type": "rectangle", "id": "extension", "x": 480, "y": 0, "width": 210, "height": 56, "roundness": { "type": 3 }, "label": { "text": "Browser extension", "fontSize": 18 } },
+    { "type": "arrow", "x": 405, "y": 64, "width": 0, "height": 62, "points": [[0, 0], [0, 62]], "label": { "text": "HTTPS + WebSocket", "fontSize": 16 } },
+
+    { "type": "rectangle", "id": "api", "x": 180, "y": 132, "width": 450, "height": 150, "roundness": { "type": 3 }, "backgroundColor": "#e7f5ff", "fillStyle": "solid" },
+    { "type": "text", "x": 200, "y": 146, "text": "Alchemy API", "fontSize": 24 },
+    { "type": "rectangle", "id": "rest", "x": 194, "y": 206, "width": 146, "height": 56, "roundness": { "type": 3 }, "backgroundColor": "#ffffff", "fillStyle": "solid", "label": { "text": "REST + socket", "fontSize": 16 } },
+    { "type": "rectangle", "id": "hub", "x": 350, "y": 206, "width": 124, "height": 56, "roundness": { "type": 3 }, "backgroundColor": "#ffffff", "fillStyle": "solid", "label": { "text": "Tunnel hub", "fontSize": 16 } },
+    { "type": "rectangle", "id": "provisioner", "x": 484, "y": 206, "width": 132, "height": 56, "roundness": { "type": 3 }, "backgroundColor": "#ffffff", "fillStyle": "solid", "label": { "text": "Provisioner", "fontSize": 16 } },
+
+    { "type": "rectangle", "id": "mongo", "x": 720, "y": 132, "width": 170, "height": 60, "roundness": { "type": 3 }, "label": { "text": "MongoDB", "fontSize": 18 } },
+    { "type": "rectangle", "id": "polar", "x": 720, "y": 222, "width": 170, "height": 60, "roundness": { "type": 3 }, "label": { "text": "Polar (billing)", "fontSize": 18 } },
+    { "type": "line", "x": 634, "y": 162, "width": 82, "height": 0, "points": [[0, 0], [82, 0]] },
+    { "type": "line", "x": 634, "y": 252, "width": 82, "height": 0, "points": [[0, 0], [82, 0]] },
+
+    { "type": "arrow", "x": 600, "y": 288, "width": 0, "height": 146, "points": [[0, 0], [0, 146]], "label": { "text": "creates and deletes", "fontSize": 16 } },
+    { "type": "arrow", "x": 458, "y": 534, "width": 46, "height": 246, "points": [[0, 0], [-46, -246]], "strokeStyle": "dashed", "label": { "text": "agent dials out", "fontSize": 16 } },
+
+    { "type": "rectangle", "id": "hetzner", "x": 60, "y": 440, "width": 860, "height": 240, "roundness": { "type": 3 }, "strokeStyle": "dashed", "strokeColor": "#868e96" },
+    { "type": "text", "x": 80, "y": 452, "text": "Your server on Hetzner Cloud", "fontSize": 18, "strokeColor": "#868e96" },
+
+    { "type": "rectangle", "id": "volume", "x": 90, "y": 520, "width": 240, "height": 80, "roundness": { "type": 3 }, "backgroundColor": "#fff9db", "fillStyle": "solid", "label": { "text": "Volume\nyour world and backups", "fontSize": 16 } },
+    { "type": "line", "x": 334, "y": 560, "width": 42, "height": 0, "points": [[0, 0], [42, 0]] },
+
+    { "type": "rectangle", "id": "vm", "x": 380, "y": 490, "width": 330, "height": 164, "roundness": { "type": 3 }, "backgroundColor": "#ebfbee", "fillStyle": "solid" },
+    { "type": "rectangle", "id": "agent", "x": 400, "y": 540, "width": 120, "height": 64, "roundness": { "type": 3 }, "backgroundColor": "#ffffff", "fillStyle": "solid", "label": { "text": "Agent", "fontSize": 16 } },
+    { "type": "arrow", "x": 524, "y": 572, "width": 22, "height": 0, "points": [[0, 0], [22, 0]] },
+    { "type": "rectangle", "id": "game", "x": 550, "y": 540, "width": 140, "height": 64, "roundness": { "type": 3 }, "backgroundColor": "#ffffff", "fillStyle": "solid", "label": { "text": "Game in Docker", "fontSize": 16 } },
+    { "type": "text", "x": 400, "y": 620, "text": "Game VM, only while the server runs", "fontSize": 16 },
+
+    { "type": "rectangle", "id": "address", "x": 750, "y": 520, "width": 150, "height": 80, "roundness": { "type": 3 }, "label": { "text": "Address\nand DNS name", "fontSize": 16 } },
+    { "type": "line", "x": 714, "y": 560, "width": 32, "height": 0, "points": [[0, 0], [32, 0]] }
+  ]
+}

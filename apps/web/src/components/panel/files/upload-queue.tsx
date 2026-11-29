@@ -43,7 +43,7 @@ function UploadRow({
 				{item.status === "queued" ? (
 					<Upload className="size-3.5 shrink-0 text-muted-foreground" />
 				) : null}
-				<span className="min-w-0 flex-1 truncate font-mono" title={item.label}>
+				<span className="min-w-0 flex-1 truncate" title={item.label}>
 					{item.label}
 				</span>
 				<span className="shrink-0 text-muted-foreground tabular-nums">

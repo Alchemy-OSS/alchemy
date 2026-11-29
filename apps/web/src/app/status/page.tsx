@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
 	description:
-		"Live status of the Alchemy Game Cloud dashboard, server creation and wake on connect.",
+		"Live status of the Alchemy dashboard, server creation and wake on connect.",
 	title: "Status",
 };
 

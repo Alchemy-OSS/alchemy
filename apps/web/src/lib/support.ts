@@ -54,7 +54,7 @@ export function diagnosticsBlock(
 	context: { now?: Date; userAgent?: string } = {}
 ): string {
 	const lines = [
-		"Alchemy Game Cloud diagnostics",
+		"Alchemy diagnostics",
 		`Server: ${server.id} (gs-${server.slug})`,
 		`Game: ${server.gameId} · Plan: ${server.planId} · Region: ${server.location}`,
 		`Status: ${server.status}${server.powerState ? ` · Game: ${server.powerState}` : ""}`,

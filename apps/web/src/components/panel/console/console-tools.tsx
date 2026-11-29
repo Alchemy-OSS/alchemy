@@ -10,7 +10,15 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@alchemy/ui/components/select";
-import { ChevronDown, ChevronUp, Regex, Search, X } from "lucide-react";
+import { cn } from "@alchemy/ui/lib/utils";
+import {
+	ArrowDown,
+	ChevronDown,
+	ChevronUp,
+	Regex,
+	Search,
+	X,
+} from "lucide-react";
 import {
 	useCallback,
 	useEffect,
@@ -24,41 +32,37 @@ import {
 	advanceConsoleTotal,
 	type ConsoleSearchOptions,
 	consoleSearchMatcher,
-	filterConsoleEntries,
 	isValidConsoleSearch,
 	searchStatusText,
 } from "@/lib/panel/console";
 import {
-	CONSOLE_FILTER_LABELS,
-	CONSOLE_FILTERS,
-	type ConsoleFilter,
-} from "@/lib/panel/game-helpers";
+	CONSOLE_VIEW_FILTER_LABELS,
+	CONSOLE_VIEW_FILTERS,
+	type ConsoleLevel,
+	type ConsoleViewFilter,
+	consoleViewEntries,
+	isConsoleViewFilter,
+	newLinesLabel,
+} from "@/lib/panel/console-view";
 import type { ConsoleListener } from "@/lib/panel/use-server-socket";
 
 import type { ConsoleSearchResults } from "./xterm-view";
 
-function filterLabel(value: ConsoleFilter): string {
-	return CONSOLE_FILTER_LABELS[value];
+function filterLabel(value: ConsoleViewFilter): string {
+	return CONSOLE_VIEW_FILTER_LABELS[value];
 }
 
-function isConsoleFilter(value: unknown): value is ConsoleFilter {
-	return (
-		typeof value === "string" &&
-		(CONSOLE_FILTERS as readonly string[]).includes(value)
-	);
-}
-
-/** Level filter select of the console toolbar (v7 P5). */
+/** Filter select of the console toolbar: by level, chat or commands. */
 export function ConsoleFilterSelect({
 	value,
 	onChange,
 }: {
-	value: ConsoleFilter;
-	onChange: (value: ConsoleFilter) => void;
+	value: ConsoleViewFilter;
+	onChange: (value: ConsoleViewFilter) => void;
 }) {
 	const onValueChange = useCallback(
 		(next: unknown) => {
-			if (isConsoleFilter(next)) {
+			if (isConsoleViewFilter(next)) {
 				onChange(next);
 			}
 		},
@@ -74,9 +78,9 @@ export function ConsoleFilterSelect({
 				<SelectValue>{filterLabel}</SelectValue>
 			</SelectTrigger>
 			<SelectContent>
-				{CONSOLE_FILTERS.map((item) => (
+				{CONSOLE_VIEW_FILTERS.map((item) => (
 					<SelectItem key={item} value={item}>
-						{CONSOLE_FILTER_LABELS[item]}
+						{CONSOLE_VIEW_FILTER_LABELS[item]}
 					</SelectItem>
 				))}
 			</SelectContent>
@@ -163,7 +167,7 @@ export function ConsoleSearchBar({
 					autoCapitalize="off"
 					autoComplete="off"
 					autoCorrect="off"
-					className="h-7 pl-7 font-mono text-xs"
+					className="h-7 pl-7 text-xs"
 					maxLength={200}
 					onChange={onInput}
 					onKeyDown={onKeyDown}
@@ -189,7 +193,7 @@ export function ConsoleSearchBar({
 				title="Match case"
 				variant={state.caseSensitive ? "secondary" : "ghost"}
 			>
-				<span aria-hidden className="font-mono text-[11px]">
+				<span aria-hidden className="text-[11px]">
 					Aa
 				</span>
 			</Button>
@@ -279,23 +283,76 @@ function useConsoleSnapshot(
 }
 
 /**
- * Plain-text console view for a level filter or a search in screen-reader
- * mode: stripped lines that match, newest last, as a polite log.
+ * Sits over the bottom of the log while it is paused or scrolled up: says how
+ * many lines arrived meanwhile and jumps to the newest one.
+ */
+export function LatestButton({
+	count,
+	onClick,
+	paused,
+}: {
+	count: number;
+	onClick: () => void;
+	paused: boolean;
+}) {
+	return (
+		<Button
+			className="absolute right-4 bottom-3 z-10 shadow-md"
+			onClick={onClick}
+			size="xs"
+			title={paused ? "Resume and jump to the newest line" : undefined}
+			variant="secondary"
+		>
+			<ArrowDown />
+			<span aria-live="polite" className="tabular-nums">
+				{newLinesLabel(paused, count)}
+			</span>
+		</Button>
+	);
+}
+
+/** Warnings and errors stand out; everything else stays calm. */
+const LEVEL_CLASS: Record<ConsoleLevel, string> = {
+	error: "bg-red-500/10 text-red-300",
+	info: "",
+	warn: "bg-amber-500/10 text-amber-200",
+};
+
+/** How close to the end still counts as following the newest line. */
+const FOLLOW_SLACK_PX = 8;
+
+/**
+ * Plain-text console view, used for a filter, with line wrap off, on phones
+ * and for a search in screen-reader mode: matching lines, newest last, as a
+ * polite log. It follows the newest line until the user scrolls up.
  */
 export function FilteredLog({
 	gameId,
 	filter,
+	fontSize,
 	search,
 	subscribe,
 	getLines,
 	onCount,
+	onFollowChange,
+	scrollRequest,
+	timestamps,
+	wrap,
 }: {
 	gameId: GameId;
-	filter: ConsoleFilter;
+	filter: ConsoleViewFilter;
+	/** Text size in pixels. */
+	fontSize: number;
 	search: ConsoleSearchState | null;
 	subscribe: (listener: ConsoleListener) => () => void;
 	getLines: () => string[];
 	onCount: (count: number) => void;
+	/** Told when the view starts or stops following the newest line. */
+	onFollowChange: (following: boolean) => void;
+	/** Bumped to scroll to the newest line. */
+	scrollRequest: number;
+	timestamps: boolean;
+	wrap: boolean;
 }) {
 	const { base, lines } = useConsoleSnapshot(subscribe, getLines);
 	const matcher = useMemo(
@@ -303,36 +360,74 @@ export function FilteredLog({
 		[search]
 	);
 	const visible = useMemo(
-		() => filterConsoleEntries(lines, gameId, filter, matcher, base),
-		[base, filter, gameId, lines, matcher]
+		() =>
+			consoleViewEntries(lines, gameId, filter, { base, matcher, timestamps }),
+		[base, filter, gameId, lines, matcher, timestamps]
 	);
 	useEffect(() => {
 		onCount(visible.length);
 	}, [onCount, visible.length]);
 	const listRef = useRef<HTMLOListElement>(null);
-	// Follow the newest line by scrolling the log itself, never the page.
+	const followingRef = useRef(true);
+	const onFollowChangeRef = useRef(onFollowChange);
+	useEffect(() => {
+		onFollowChangeRef.current = onFollowChange;
+	}, [onFollowChange]);
+	useEffect(() => {
+		followingRef.current = true;
+		onFollowChangeRef.current(true);
+	}, []);
+	const onScroll = useCallback(() => {
+		const list = listRef.current;
+		if (!list) {
+			return;
+		}
+		const following =
+			list.scrollTop + list.clientHeight >= list.scrollHeight - FOLLOW_SLACK_PX;
+		if (following !== followingRef.current) {
+			followingRef.current = following;
+			onFollowChangeRef.current(following);
+		}
+	}, []);
+	// Follow the newest line by scrolling the log itself, never the page, and
+	// only while the user has not scrolled up to read.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: follow the newest line.
 	useEffect(() => {
 		const list = listRef.current;
-		if (list) {
+		if (list && followingRef.current) {
 			list.scrollTop = list.scrollHeight;
 		}
-	}, [visible]);
+	}, [visible, fontSize, wrap]);
+	useEffect(() => {
+		const list = listRef.current;
+		if (list && scrollRequest > 0) {
+			list.scrollTop = list.scrollHeight;
+		}
+	}, [scrollRequest]);
 	return (
 		<ol
-			aria-label={`Server console output, ${CONSOLE_FILTER_LABELS[filter].toLowerCase()}`}
+			aria-label={`Server console output, ${CONSOLE_VIEW_FILTER_LABELS[filter].toLowerCase()}`}
 			aria-live="polite"
 			aria-relevant="additions"
-			className="h-[55vh] min-h-72 w-full overflow-y-auto bg-black p-3 font-mono text-neutral-200 text-xs leading-relaxed sm:text-[13px]"
+			className="h-[var(--console-h,55vh)] min-h-72 w-full overflow-auto bg-black py-2 font-mono text-neutral-200 leading-relaxed sm:py-3"
+			onScroll={onScroll}
 			ref={listRef}
 			role="log"
+			style={{ fontSize }}
 		>
 			{visible.length === 0 ? (
-				<li className="text-neutral-500">No matching console lines.</li>
+				<li className="px-3 text-neutral-500">No matching console lines.</li>
 			) : null}
 			{visible.map((entry) => (
 				<li
-					className="whitespace-pre-wrap break-words"
+					className={cn(
+						"px-3",
+						wrap
+							? "whitespace-pre-wrap break-words"
+							: "w-max min-w-full whitespace-pre",
+						LEVEL_CLASS[entry.level]
+					)}
+					data-level={entry.level}
 					// Absolute stream position: an evicted line's node leaves at the
 					// head and a new one is added at the tail (announced as an addition).
 					key={entry.id}

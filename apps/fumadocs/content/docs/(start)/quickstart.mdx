@@ -1,0 +1,335 @@
+---
+title: Quickstart
+description: Deploy your first server from the panel and play in a few minutes. Pay a flat monthly price, or by the hour with a lower rate while the server is asleep.
+icon: Rocket
+---
+
+You need a browser and a way to pay. There is nothing to install and no terminal
+to open: you pick a game, pay, and get an address to send to your friends.
+
+- **How long it takes.** A Minecraft server is ready up to 6 minutes after you
+  pay. Team Fortress 2 and Counter-Strike 2 take longer because the games are
+  bigger downloads. See the [times per game](#wait-until-it-is-online).
+- **How you pay.** A flat monthly price, or by the hour: the running rate while
+  the server is online and a much lower rate while it is asleep. The deploy page
+  shows the price before you pay.
+
+<AnatomyFigure id="deploy" />
+
+## Deploy in the panel
+
+<Steps>
+<Step>
+
+### Create an account
+
+Open the web app and sign up with your name, your email and a password. If you
+are asked to confirm your email, open the link we send you.
+
+</Step>
+<Step>
+
+### Pick a game
+
+Open **Deploy** and choose Minecraft: Java Edition, Minecraft: Bedrock Edition,
+Team Fortress 2 or Counter-Strike 2. Each card shows how long the first start
+takes. The [game pages](/docs/games) have the details for each one.
+
+<Screen
+  name="deploy"
+  alt="The deploy page: four steps (Game, Plan, Region, Configure), the four games to choose from, and a summary that fills in as you go."
+  caption="The deploy page. The summary on the right fills in as you choose."
+/>
+
+</Step>
+<Step>
+
+### Choose a plan
+
+A plan is the size of the machine: how much memory the game gets and how much
+storage your world has. The plan we recommend for your game is already selected,
+and plans that are too small for it are switched off.
+
+| Game | Recommended plan |
+| --- | --- |
+| Minecraft: Java Edition | Ember |
+| Minecraft: Bedrock Edition | Spark |
+| Team Fortress 2 | Ember |
+| Counter-Strike 2 | Blaze, the smallest plan that fits its 60 GB install |
+
+<Accordions>
+<Accordion title="Show all plans, prices and specs">
+
+<PlanTable />
+
+**Running / h** is the hourly rate while the server is online, and
+**Hibernated / h** is the rate while it is asleep. About 768 MB of the memory
+runs the system, and the game gets the rest. The CPUs are shared with other
+machines on the same host. Prices are in USD and exclude tax.
+
+</Accordion>
+</Accordions>
+
+You can move to a bigger plan later. See
+[Changing plans](/docs/billing#changing-plans).
+
+</Step>
+<Step>
+
+### Choose a region
+
+Pick the location closest to your players. New servers run in Falkenstein,
+Nuremberg and Helsinki. The US and Singapore are coming soon: press **Notify me**
+there and we email you when they open. If a plan is sold out in one location,
+pick another one or join its waitlist. See
+[Regions and availability](/docs/regions).
+
+</Step>
+<Step>
+
+### Name it and check the settings
+
+Give the server a name. Only you and the people you invite see it. The game's
+settings are filled in with defaults that work, and you can change all of them
+later under [Startup variables](/docs/panel/startup-variables).
+
+- **Minecraft:** tick the box to accept the
+  [Minecraft EULA](https://aka.ms/MinecraftEULA). The server can't start without
+  it. See [Minecraft EULA](/docs/legal/minecraft-eula).
+- **Counter-Strike 2:** paste a Steam Game Server Login Token into
+  **Steam GSLT**. Without one the server is LAN-only and nobody can join over
+  the internet. See
+  [CS2 and the GSLT](/docs/games/cs2#steam-game-server-login-token-gslt).
+- **Optional:** the [Static IP add-on](/docs/static-ip)
+  (<Fact name="staticIpMonthly" />/month, or <Fact name="staticIpHourly" /> per
+  hour with hourly billing) keeps the same address after every sleep and lets
+  players wake the server just by joining. You can also add it later in
+  **Settings**.
+
+</Step>
+<Step>
+
+### Pay
+
+Press **Continue to checkout**. The payment is handled by Polar, our payment
+provider. When it goes through you come back to Alchemy and the server starts
+building.
+
+If you close the checkout before paying, the server waits as
+**Awaiting payment**. Press **Complete payment** on it to carry on. A
+self-hosted platform that runs without billing skips this step.
+
+</Step>
+<Step>
+
+### Wait until it is online
+
+<Mermaid
+  alt="The status goes from Awaiting payment to Queued, Provisioning, Installing and then Online."
+  chart={`
+flowchart LR
+  A["Awaiting payment"] --> B["Queued"]
+  B --> C["Provisioning"]
+  C --> D["Installing"]
+  D --> E("Online")
+`}
+/>
+
+You can watch each stage as it happens: **Provisioning** sets up the machine,
+its storage and its address, **Installing** downloads the game, and **Online**
+means players can join.
+
+| Game | First start (up to) |
+| --- | --- |
+| Minecraft: Java Edition | about 6 minutes |
+| Minecraft: Bedrock Edition | about 5 minutes |
+| Team Fortress 2 | about 12 minutes (about 12 GB to download) |
+| Counter-Strike 2 | about 30 minutes (about 60 GB to download) |
+
+These are cautious upper limits. The download only happens once: later starts
+and wakes take a few minutes.
+
+</Step>
+<Step>
+
+### Copy your address
+
+Open the server. Its address is at the top, next to **Restart** and **Stop**.
+Click it to copy it. It is either a name such as
+`mc-abc123.play.example.com:25565` or numbers such as `203.0.113.10:27015`.
+
+<Screen
+  name="overview"
+  phone
+  alt="A server's Overview page: the address with a copy button at the top right, live CPU, memory, disk and player numbers, the console, and how to connect."
+  caption="A server's page. The address is at the top right."
+/>
+
+</Step>
+</Steps>
+
+## What you get by default
+
+A new server works without touching a single setting. This is what it starts
+with:
+
+| | Default | Where to change it |
+| --- | --- | --- |
+| Plan | The recommended plan for your game, unless you picked another | **Settings → Plan** |
+| Location | The one you chose. Nothing is preselected, and a server stays in its location | Fixed once the server exists |
+| Going to sleep | Auto-sleep is on: the server sleeps when empty, after 15 minutes with nobody online | **Settings → Sleep**, from 5 minutes to 24 hours |
+| Waking | You press **Wake** in the panel. A [schedule](/docs/panel/schedules) can wake it too | With the [Static IP add-on](/docs/static-ip), a player joining wakes it |
+| Address | A name in the address keeps working after a sleep. An address made of numbers may change each time the server wakes | The [Static IP add-on](/docs/static-ip) keeps it the same |
+| Backups | None on a timer. One is taken automatically before a version change, a modpack install or a world switch | **Backups → Create backup**, or a [schedule](/docs/panel/schedules) |
+
+- Your world, settings and mods are kept while the server is asleep.
+- Minecraft: Bedrock Edition does not report how many players are online, so a
+  Bedrock server never goes to sleep by itself. Put it to sleep by hand or with a
+  schedule.
+- With hourly billing, each run counts in whole hours, so auto-sleep waits until
+  just before the started hour ends. The monthly minimum is
+  <Fact name="usageMinimumMonthly" />.
+
+<Screen
+  name="settings"
+  alt="A server's Settings tab: a list on the left with General, Version, Startup variables, Extra ports, Sleep, Notifications, SFTP, Plan, Static IP, Billing, Members and Danger zone."
+  caption="Settings. Sleep, Plan and Static IP are in the list on the left."
+/>
+
+More in [Sleep and wake](/docs/hibernation) and
+[Plans and billing](/docs/billing).
+
+## Invite your friends
+
+Send your friends the address. Copy it from the top of the server's page, or
+from the list of your servers.
+
+<Screen
+  name="dashboard"
+  phone
+  alt="The Servers page: three servers in a list, each with its address, status, players online and memory, and buttons to restart, stop or wake it."
+  caption="Your servers. Copy the address from here and send it to your friends."
+/>
+
+| Game | What your friends do |
+| --- | --- |
+| Minecraft: Java Edition | **Multiplayer → Add Server**, then paste the address |
+| Minecraft: Bedrock Edition | **Servers → Add Server**, with the name part of the address as **Server Address** and `19132` as **Port** |
+| Team Fortress 2 and Counter-Strike 2 | Open the developer console and type `connect <address>` |
+
+- **If the server is asleep,** wake it before your friends join. With the
+  [Static IP add-on](/docs/static-ip) they can do it themselves: the server
+  shows as sleeping, they join once to wake it and try again about a minute
+  later.
+- **To let a friend wake or restart it,** invite them under
+  [Members](/docs/panel/members) and choose what they are allowed to do.
+- **Bedrock on consoles:** Xbox, PlayStation and Switch can't add a custom
+  server directly. See
+  [Minecraft: Bedrock Edition](/docs/games/minecraft-bedrock#tips).
+- **Can't connect?** Start with [Troubleshooting](/docs/troubleshooting).
+
+## From code
+
+Everything the panel does goes through a REST API, and you can call it too. There
+is no separate command line tool to install: the API is plain HTTPS, so `curl`
+or `fetch` is all you need.
+
+<Steps>
+<Step>
+
+### Create an API key
+
+In the web app, open **Account → API keys → Create key**. Give it a name, pick
+the servers it may touch and the permissions it carries: **Power** is enough to
+wake a server or put it to sleep. Copy the key. It starts with `agc_` and is
+shown once.
+
+</Step>
+<Step>
+
+### Call the API
+
+In the examples, `api.example.com` stands for the address of your platform's
+API.
+
+<Tabs items={["curl", "TypeScript"]}>
+<Tab value="curl">
+
+```bash
+export AGC_KEY=agc_…
+
+# List the servers the key can see
+curl https://api.example.com/api/servers \
+  -H "Authorization: Bearer $AGC_KEY"
+
+# Wake one of them (needs the Power permission)
+curl -X POST https://api.example.com/api/servers/$SERVER_ID/wake \
+  -H "Authorization: Bearer $AGC_KEY"
+```
+
+</Tab>
+<Tab value="TypeScript">
+
+```ts
+const API = "https://api.example.com/api";
+const headers = { Authorization: `Bearer ${process.env.AGC_KEY}` };
+
+// List the servers the key can see
+const res = await fetch(`${API}/servers`, { headers });
+const { servers } = (await res.json()) as {
+  servers: { id: string; name: string; status: string }[];
+};
+
+// Wake the ones that are asleep ("hibernated" is the API's word for asleep)
+for (const server of servers) {
+  if (server.status === "hibernated") {
+    await fetch(`${API}/servers/${server.id}/wake`, { method: "POST", headers });
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+The list answers with `{ servers: [...] }`. Each server carries its `id`, its
+`status` and its `connectAddress`. A wake answers with the server.
+
+</Step>
+</Steps>
+
+- [API overview](/docs/api): authentication, errors and rate limits.
+- [API keys](/docs/api/api-keys): what a key may do, and how to revoke one.
+- [Servers](/docs/api/servers): every server route and the fields of a server.
+- For a typed client, the API serves an OpenAPI document at
+  `GET /api/openapi.json`.
+- **AI agents:** these docs are also plain text. [/llms.txt](/llms.txt) is the
+  index and [/llms-full.txt](/llms-full.txt) is every page in one file.
+
+## Next
+
+<Cards>
+  <Card title="Console" href="/docs/panel/console">
+    Read the game's output and send commands.
+  </Card>
+  <Card title="Files" href="/docs/panel/files">
+    Upload worlds and edit config files in the browser.
+  </Card>
+  <Card title="Mods and plugins" href="/docs/panel/mods">
+    Install mods, plugins, modpacks and Workshop maps.
+  </Card>
+  <Card title="Backups" href="/docs/panel/backups">
+    Save a copy of your world and bring it back when you need it.
+  </Card>
+  <Card title="Sleep and wake" href="/docs/hibernation">
+    What happens while a server is asleep, and how it wakes.
+  </Card>
+  <Card title="Schedules" href="/docs/panel/schedules">
+    Restart, back up, sleep and wake at set times.
+  </Card>
+  <Card title="Plans and billing" href="/docs/billing">
+    Prices, monthly and hourly billing, changing plans.
+  </Card>
+  <Card title="Troubleshooting" href="/docs/troubleshooting">
+    Fixes for the most common problems, by symptom.
+  </Card>
+</Cards>

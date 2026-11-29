@@ -13,17 +13,27 @@ no Floating IP and never use a waker. The waker answers every game
 port as a "sleeping" server and asks the control plane to wake it when a player
 actually tries to join.
 
-```
-hibernate job ── GS_RUNNING=false, GS_WAKER_SERVER_ID=<waker hetzner id>
-   └─ game-server stack: FloatingIpAssignment "IpAssignment" → waker VM
-waker (polls GET /internal/waker/v1/assignments every 15 s)
-   └─ ip addr add <floating ip>/32 dev eth0 label eth0:wk
-player → <floating ip>:25565 ── routed by Hetzner to the waker
-   ├─ status ping → "💤 Sleeping — join to wake"
-   └─ login → "Server is waking up, retry in ~60s"  +  POST /internal/waker/v1/wake
-control plane: hibernated && autoWake && billing ok → wake job
-wake job ── GS_RUNNING=true → the same "IpAssignment" moves to the new VM
-```
+<Mermaid
+  alt="The hibernate job assigns the server's Floating IP to the waker. The waker polls its assignments every 15 seconds and adds the address. A status ping gets a sleeping answer. A login gets a retry message and makes the waker call the wake endpoint. The control plane checks the server and runs a wake job, which moves the address to the new VM."
+  chart={`
+sequenceDiagram
+  participant CP as Control plane
+  participant ST as Game-server stack
+  participant W as Waker
+  actor P as Player
+  CP->>ST: hibernate job<br/>GS_RUNNING=false<br/>GS_WAKER_SERVER_ID set
+  ST->>W: FloatingIpAssignment<br/>points at the waker VM
+  W->>CP: GET /internal/waker/v1/assignments, every 15 s
+  Note over W: ip addr add (floating ip)/32<br/>dev eth0 label eth0:wk
+  P->>W: status ping<br/>on the game port
+  W-->>P: Sleeping, join to wake
+  P->>W: login
+  W-->>P: Server is waking up,<br/>retry in about 60s
+  W->>CP: POST /internal/waker/v1/wake
+  Note over CP: hibernated, autoWake on,<br/>billing ok
+  CP->>ST: wake job<br/>GS_RUNNING=true<br/>the assignment moves to the new VM
+`}
+/>
 
 ## Enabling wakers
 

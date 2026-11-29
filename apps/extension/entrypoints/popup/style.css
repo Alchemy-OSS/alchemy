@@ -84,12 +84,13 @@ button:disabled {
 
 .logo {
 	display: inline-flex;
+	flex: none;
 	align-items: center;
 	justify-content: center;
 	width: 24px;
 	height: 24px;
-	color: var(--primary-fg);
-	background: var(--primary);
+	color: var(--bg);
+	background: var(--fg);
 	border-radius: 6px;
 }
 

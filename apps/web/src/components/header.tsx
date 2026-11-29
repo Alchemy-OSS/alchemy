@@ -1,42 +1,35 @@
 "use client";
 
 import { GAME_LIST } from "@alchemy/shared/games";
-import { Button, buttonVariants } from "@alchemy/ui/components/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@alchemy/ui/components/dropdown-menu";
-import {
-	Sheet,
-	SheetContent,
-	SheetHeader,
-	SheetTitle,
-	SheetTrigger,
-} from "@alchemy/ui/components/sheet";
+import { buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
-import { ChevronDown, ExternalLink, Menu } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { mobileBarMode } from "@/lib/mobile-bar";
 import { routes } from "@/lib/routes";
-import { DOCS_URL } from "@/lib/site";
+import { DOCS_URL, docsHref } from "@/lib/site";
 
+import { AppSidebar } from "./app-sidebar";
+import { CommandPalette } from "./command-palette";
 import { GameIcon } from "./game-icon";
+import { GithubLink } from "./github-link";
 import { Logo } from "./logo";
+import { SHELL } from "./marketing/section";
 import { ModeToggle } from "./mode-toggle";
+import { ShortcutsOverview } from "./shortcuts-overview";
 import UserMenu from "./user-menu";
 
 const FOCUS_RING =
 	"outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
-const NAV_LINK = `rounded-md px-2.5 py-1.5 text-muted-foreground text-sm transition-colors hover:text-foreground ${FOCUS_RING}`;
+const NAV_LINK = `rounded-md px-3 py-1.5 text-muted-foreground text-sm transition-colors hover:text-foreground aria-expanded:text-foreground ${FOCUS_RING}`;
 
-const MOBILE_LINK = `rounded-md px-2 py-2 text-muted-foreground text-sm hover:text-foreground aria-[current=page]:text-foreground ${FOCUS_RING}`;
+const MENU_LINK =
+	"inline-flex items-center gap-2.5 rounded-sm text-xl tracking-[-0.03em] outline-none transition-colors hover:text-muted-foreground focus-visible:underline";
 
 function useActive() {
 	const pathname = usePathname();
@@ -49,17 +42,189 @@ function current(active: boolean): "page" | undefined {
 	return active ? "page" : undefined;
 }
 
-export default function Header() {
+/**
+ * Docs pages of the product menu; hidden without a docs site. The docs wear
+ * this same header (apps/fumadocs/src/components/site/site-header.tsx), so
+ * links to them open in place, like any other page. Keep the two in step.
+ */
+const PANEL_LINKS = [
+	["Live console", "/docs/panel/console"],
+	["File manager", "/docs/panel/files"],
+	["Mods and plugins", "/docs/panel/mods"],
+	["Backups", "/docs/panel/backups"],
+	["Schedules", "/docs/panel/schedules"],
+	["AI assistant", "/docs/panel/ai-assistant"],
+] as const;
+
+const PLATFORM_LINKS = [
+	["Hibernation", "/docs/hibernation"],
+	["Regions", "/docs/regions"],
+	["Static IP", "/docs/static-ip"],
+	["Billing", "/docs/billing"],
+	["API", "/docs/api"],
+] as const;
+
+function MenuColumn({
+	title,
+	children,
+}: {
+	title: string;
+	children: React.ReactNode;
+}) {
+	return (
+		<div>
+			<p className="mb-3 text-muted-foreground text-sm">{title}</p>
+			<ul className="space-y-1.5">{children}</ul>
+		</div>
+	);
+}
+
+function DocsMenuLinks({
+	links,
+}: {
+	links: readonly (readonly [string, string])[];
+}) {
+	return links.map(([label, path]) => {
+		const href = docsHref(path);
+		return href ? (
+			<li key={path}>
+				<a className={MENU_LINK} href={href}>
+					{label}
+				</a>
+			</li>
+		) : null;
+	});
+}
+
+/**
+ * "Product" in the main nav: a full-width panel under the header with the
+ * games and, when a docs site is configured, the panel and platform pages.
+ */
+function ProductMenu({ active }: { active: boolean }) {
+	const pathname = usePathname();
+	const [open, setOpen] = useState(false);
+	const ref = useRef<HTMLDivElement>(null);
+	const toggle = useCallback(() => setOpen((value) => !value), []);
+
+	// Close after a link has navigated.
+	useEffect(() => {
+		if (pathname) {
+			setOpen(false);
+		}
+	}, [pathname]);
+
+	// Close on Escape and on a press outside the trigger and the panel.
+	useEffect(() => {
+		if (!open) {
+			return;
+		}
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === "Escape") {
+				setOpen(false);
+			}
+		};
+		const onPress = (event: PointerEvent) => {
+			if (!ref.current?.contains(event.target as Node)) {
+				setOpen(false);
+			}
+		};
+		document.addEventListener("keydown", onKey);
+		document.addEventListener("pointerdown", onPress);
+		return () => {
+			document.removeEventListener("keydown", onKey);
+			document.removeEventListener("pointerdown", onPress);
+		};
+	}, [open]);
+
+	return (
+		<div ref={ref}>
+			<button
+				aria-controls="product-menu"
+				aria-expanded={open}
+				className={cn(
+					NAV_LINK,
+					"flex items-center gap-1",
+					active && "text-foreground"
+				)}
+				onClick={toggle}
+				type="button"
+			>
+				Product
+				<ChevronDown
+					className={cn(
+						"size-3 opacity-60 transition-transform duration-200",
+						open && "rotate-180"
+					)}
+				/>
+			</button>
+			<div
+				className="motion-safe:fade-in absolute inset-x-0 top-full border-b bg-background motion-safe:animate-in motion-safe:duration-200"
+				hidden={!open}
+				id="product-menu"
+			>
+				<div className={SHELL}>
+					<div className="grid max-w-5xl grid-cols-3 gap-x-6 pt-6 pb-10">
+						<MenuColumn title="Games">
+							{GAME_LIST.map((game) => (
+								<li key={game.id}>
+									<Link className={MENU_LINK} href={routes.game(game.id)}>
+										<GameIcon className="size-5" gameId={game.id} />
+										{game.name}
+									</Link>
+								</li>
+							))}
+						</MenuColumn>
+						{DOCS_URL ? (
+							<>
+								<MenuColumn title="Server panel">
+									<DocsMenuLinks links={PANEL_LINKS} />
+								</MenuColumn>
+								<MenuColumn title="Platform">
+									<DocsMenuLinks links={PLATFORM_LINKS} />
+								</MenuColumn>
+							</>
+						) : null}
+					</div>
+				</div>
+			</div>
+		</div>
+	);
+}
+
+/**
+ * The site header, from `md` up. On phones it is not shown: the bottom bar
+ * (./mobile-bar.tsx) carries the navigation there. The command palette and
+ * the shortcuts overview stay mounted here at every width.
+ */
+export default function Header({
+	githubStars = null,
+}: {
+	/** Star count of the public repository, null when unknown. */
+	githubStars?: number | null;
+}) {
 	const isActive = useActive();
-	const dashboardActive = isActive("/dashboard") || isActive("/servers");
+	const pathname = usePathname();
 	const { data: session, isPending } = authClient.useSession();
+	// Signed in, the app pages wear a sidebar instead (./app-sidebar.tsx), the
+	// same pages where phones show the app's bottom bar.
+	if (session && mobileBarMode(pathname, true) === "app") {
+		return (
+			<>
+				<AppSidebar />
+				<CommandPalette />
+				<ShortcutsOverview />
+			</>
+		);
+	}
 	// Signed in, the dashboard's own "New server" is the create action.
 	const showDeploy = !(isPending || session);
 
 	return (
-		<header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
-			<div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-				<div className="flex items-center gap-6">
+		<header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md max-md:hidden">
+			<div
+				className={cn(SHELL, "flex h-14 items-center justify-between gap-4")}
+			>
+				<div className="flex items-center gap-5">
 					<Link
 						aria-label="Alchemy home"
 						className={cn("rounded-md", FOCUS_RING)}
@@ -67,35 +232,8 @@ export default function Header() {
 					>
 						<Logo />
 					</Link>
-					<nav
-						aria-label="Main"
-						className="hidden items-center gap-0.5 md:flex"
-					>
-						<DropdownMenu>
-							<DropdownMenuTrigger
-								className={cn(
-									NAV_LINK,
-									"flex items-center gap-1",
-									isActive("/games") && "text-foreground"
-								)}
-							>
-								Games <ChevronDown className="size-3 opacity-60" />
-							</DropdownMenuTrigger>
-							<DropdownMenuContent align="start" className="w-60">
-								<DropdownMenuGroup>
-									{GAME_LIST.map((game) => (
-										<DropdownMenuItem
-											className="gap-2.5"
-											key={game.id}
-											render={<Link href={routes.game(game.id)} />}
-										>
-											<GameIcon className="size-4" gameId={game.id} />
-											{game.name}
-										</DropdownMenuItem>
-									))}
-								</DropdownMenuGroup>
-							</DropdownMenuContent>
-						</DropdownMenu>
+					<nav aria-label="Main" className="hidden items-center md:flex">
+						<ProductMenu active={isActive("/games")} />
 						<Link
 							aria-current={current(isActive("/pricing"))}
 							className={cn(
@@ -107,126 +245,31 @@ export default function Header() {
 							Pricing
 						</Link>
 						{DOCS_URL ? (
-							<a
-								className={cn(NAV_LINK, "flex items-center gap-1")}
-								href={DOCS_URL}
-								rel="noopener"
-								target="_blank"
-							>
-								Docs <ExternalLink aria-hidden className="size-3 opacity-60" />
-								<span className="sr-only"> (opens in a new tab)</span>
+							<a className={NAV_LINK} href={DOCS_URL}>
+								Docs
 							</a>
 						) : null}
-						<Link
-							aria-current={current(dashboardActive)}
-							className={cn(NAV_LINK, dashboardActive && "text-foreground")}
-							href={routes.dashboard}
-						>
-							Dashboard
-						</Link>
 					</nav>
 				</div>
-				<div className="flex items-center gap-1.5">
+				<div className="flex items-center gap-2">
+					<GithubLink className="hidden sm:inline-flex" stars={githubStars} />
+					{session ? <CommandPalette /> : null}
+					{session ? <ShortcutsOverview /> : null}
 					<ModeToggle />
 					<UserMenu />
 					{showDeploy ? (
 						<Link
 							className={cn(
 								buttonVariants({ size: "sm" }),
-								"hidden sm:inline-flex"
+								"hidden rounded-full px-3.5 sm:inline-flex"
 							)}
 							href={routes.deploy()}
 						>
 							Deploy
 						</Link>
 					) : null}
-					<MobileNav />
 				</div>
 			</div>
 		</header>
-	);
-}
-
-function MobileNav() {
-	const pathname = usePathname();
-	const isActive = useActive();
-	const [open, setOpen] = useState(false);
-	const onOpenChange = useCallback((next: boolean) => setOpen(next), []);
-	// Close the sheet once a link has navigated.
-	useEffect(() => {
-		if (pathname) {
-			setOpen(false);
-		}
-	}, [pathname]);
-
-	return (
-		<Sheet onOpenChange={onOpenChange} open={open}>
-			<SheetTrigger
-				render={
-					<Button
-						aria-label="Open navigation"
-						className="md:hidden"
-						size="icon"
-						variant="ghost"
-					/>
-				}
-			>
-				<Menu />
-			</SheetTrigger>
-			<SheetContent side="right">
-				<SheetHeader>
-					<SheetTitle>
-						<Logo />
-					</SheetTitle>
-				</SheetHeader>
-				<nav aria-label="Mobile" className="flex flex-col gap-1 px-4 pb-6">
-					<p className="px-2 pt-2 pb-1 text-[13px] text-muted-foreground">
-						Games
-					</p>
-					{GAME_LIST.map((game) => (
-						<Link
-							aria-current={current(pathname === routes.game(game.id))}
-							className={cn(MOBILE_LINK, "flex items-center gap-3")}
-							href={routes.game(game.id)}
-							key={game.id}
-						>
-							<GameIcon className="size-4" gameId={game.id} />
-							{game.name}
-						</Link>
-					))}
-					<div className="my-2 border-t" />
-					<Link
-						aria-current={current(isActive("/pricing"))}
-						className={MOBILE_LINK}
-						href={routes.pricing}
-					>
-						Pricing
-					</Link>
-					{DOCS_URL ? (
-						<a
-							className={cn(MOBILE_LINK, "flex items-center gap-1")}
-							href={DOCS_URL}
-							rel="noopener"
-							target="_blank"
-						>
-							Docs <ExternalLink aria-hidden className="size-3 opacity-60" />
-							<span className="sr-only"> (opens in a new tab)</span>
-						</a>
-					) : null}
-					<Link
-						aria-current={current(
-							isActive("/dashboard") || isActive("/servers")
-						)}
-						className={MOBILE_LINK}
-						href={routes.dashboard}
-					>
-						Dashboard
-					</Link>
-					<Link className={cn(buttonVariants(), "mt-3")} href={routes.deploy()}>
-						Deploy a server
-					</Link>
-				</nav>
-			</SheetContent>
-		</Sheet>
 	);
 }

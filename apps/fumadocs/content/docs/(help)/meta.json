@@ -1,0 +1,7 @@
+{
+  "root": true,
+  "title": "Help",
+  "description": "Fix problems, check status and contact us.",
+  "icon": "LifeBuoy",
+  "pages": ["troubleshooting", "status", "support", "legal"]
+}

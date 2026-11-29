@@ -288,7 +288,7 @@ function HibernateSuggestion({
 			queryClient.invalidateQueries({
 				queryKey: panelKeys.schedules(server.id),
 			}),
-		onSuccess: () => toast.success("Quiet-hours schedules created"),
+		onSuccess: () => toast.success("Quiet hours schedules created"),
 	});
 	const onCreate = useCallback(() => create.mutate(), [create]);
 	if (!schedules.data || hasQuietHoursSchedules(schedules.data.schedules)) {
@@ -305,8 +305,8 @@ function HibernateSuggestion({
 				</CardTitle>
 				<CardDescription>
 					{partial
-						? "One of the two quiet-hours schedules is missing."
-						: `Hibernate for those ${window.hours} hours daily (${window.timezone}).`}
+						? "One of the two quiet hours schedules is missing."
+						: `Sleep for those ${window.hours} hours every day (${window.timezone}).`}
 				</CardDescription>
 				<CardAction>
 					<Button
@@ -439,7 +439,7 @@ export function MetricsSection({ live }: { live: boolean }) {
 	} else {
 		charts = (
 			<p className="text-muted-foreground text-sm">
-				Charts appear after a few minutes of uptime.
+				Charts appear once the server has been running for a few minutes.
 			</p>
 		);
 	}

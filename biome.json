@@ -32,7 +32,10 @@
       "!**/.source",
       "!**/convex/_generated",
       "!.agents",
-      "!apps/web/src/env.ts"
+      "!apps/web/src/env.ts",
+      "!apps/web/anatomy",
+      "!apps/web/src/components/stageshow/kit",
+      "!**/*.generated.ts"
     ]
   },
   "formatter": {

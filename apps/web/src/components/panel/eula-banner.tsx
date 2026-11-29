@@ -54,7 +54,7 @@ export function EulaBanner() {
 			<AlertTitle>Accept the {eula.name} to keep using this server</AlertTitle>
 			<AlertDescription className="grid gap-3">
 				<p>
-					{game.name} servers need the operator to accept Mojang's license.
+					{game.name} servers need whoever runs them to accept Mojang's license.
 					Until it's accepted the server won't start, restart or redeploy. Your
 					world and files are not affected.
 				</p>

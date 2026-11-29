@@ -190,7 +190,7 @@ export function PortsCard() {
 
 	if (limit === 0) {
 		return (
-			<Card className="scroll-mt-32" id="ports">
+			<Card>
 				<CardHeader>
 					<CardTitle>Extra ports</CardTitle>
 					<CardDescription>
@@ -203,7 +203,7 @@ export function PortsCard() {
 	}
 
 	return (
-		<Card className="scroll-mt-32" id="ports">
+		<Card>
 			<CardHeader>
 				<CardTitle>Extra ports</CardTitle>
 				<CardDescription>

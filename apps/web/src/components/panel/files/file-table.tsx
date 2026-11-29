@@ -8,8 +8,8 @@ import {
 	DropdownMenuContent,
 	DropdownMenuTrigger,
 } from "@alchemy/ui/components/dropdown-menu";
+import { Input } from "@alchemy/ui/components/input";
 import {
-	Table,
 	TableBody,
 	TableCell,
 	TableHead,
@@ -18,49 +18,46 @@ import {
 } from "@alchemy/ui/components/table";
 import { cn } from "@alchemy/ui/lib/utils";
 import { ArrowDown, ArrowUp, CornerLeftUp, MoreHorizontal } from "lucide-react";
-import { useCallback } from "react";
+import { memo, type ReactNode, useCallback, useRef, useState } from "react";
 
+import type { ListSelection, SortKey, SortState } from "@/lib/panel/files-list";
 import { formatAgo, formatBytes, formatDateTime } from "@/lib/panel/format";
-import { modeToString } from "@/lib/panel/paths";
+import { dirname, modeToString, validateFileName } from "@/lib/panel/paths";
 
 import { type EntryActionKey, EntryMenuItems } from "./file-actions";
 import { FileIcon } from "./file-icon";
 
-export type SortKey = "name" | "size" | "modifiedAt";
-export interface SortState {
-	direction: "asc" | "desc";
-	key: SortKey;
+/** Row of the table the element belongs to (`data-row-path`). */
+export const ROW_PATH_ATTR = "data-row-path";
+/** Folder that a drop on the element goes into (`data-drop-path`). */
+export const DROP_PATH_ATTR = "data-drop-path";
+
+/** Everything a row can ask of the browser. Keep the object stable. */
+export interface FileTableHandlers {
+	onAction: (key: EntryActionKey, entry: FileEntry) => void;
+	onContext: (entry: FileEntry | null) => void;
+	/** A plain click on a row: move the keyboard cursor there. */
+	onCursor: (path: string) => void;
+	onDragEnd: () => void;
+	onDragStart: (entry: FileEntry, event: React.DragEvent) => void;
+	onOpen: (entry: FileEntry) => void;
+	/** Shift + click: select from the last row touched to this one. */
+	onRange: (path: string) => void;
+	onRenameCancel: () => void;
+	/** Resolves false when the rename failed and the name stays editable. */
+	onRenameCommit: (entry: FileEntry, name: string) => Promise<boolean>;
+	onSort: (key: SortKey) => void;
+	onToggle: (path: string, checked?: boolean) => void;
+	onToggleAll: (checked: boolean) => void;
+	onUp: () => void;
 }
 
-const COLLATOR = new Intl.Collator(undefined, {
-	numeric: true,
-	sensitivity: "base",
-});
-
-/** Folders first, then by the chosen column. */
-export function sortEntries(
-	entries: FileEntry[],
-	sort: SortState
-): FileEntry[] {
-	const factor = sort.direction === "asc" ? 1 : -1;
-	return [...entries].sort((a, b) => {
-		const aDir = a.type === "directory" ? 0 : 1;
-		const bDir = b.type === "directory" ? 0 : 1;
-		if (aDir !== bDir) {
-			return aDir - bDir;
-		}
-		let diff = 0;
-		if (sort.key === "size") {
-			diff = a.size - b.size;
-		} else if (sort.key === "modifiedAt") {
-			diff = a.modifiedAt - b.modifiedAt;
-		}
-		if (diff === 0) {
-			diff = COLLATOR.compare(a.name, b.name);
-		}
-		return diff * factor;
-	});
-}
+/** Sits below the page header and the stuck tab strip. */
+const STICKY_HEADER = "sticky top-[101px] z-20 bg-background";
+/** Collapsed table borders do not stick, so the header draws its own line. */
+const HEADER_LINE = "shadow-[inset_0_-1px_0_var(--border)]";
+const CELL = "py-2 sm:py-1.5";
+const INTERACTIVE = "button, a, input, [role=checkbox], [role=menuitem]";
 
 function SortHeader({
 	label,
@@ -82,9 +79,15 @@ function SortHeader({
 		ariaSort = sort.direction === "asc" ? "ascending" : "descending";
 	}
 	return (
-		<TableHead aria-sort={ariaSort} className={className}>
+		<TableHead
+			aria-sort={ariaSort}
+			className={cn("h-8", HEADER_LINE, className)}
+		>
 			<button
-				className="inline-flex items-center gap-1 hover:text-foreground"
+				className={cn(
+					"inline-flex items-center gap-1 hover:text-foreground",
+					active && "text-foreground"
+				)}
 				onClick={onClick}
 				type="button"
 			>
@@ -100,83 +103,322 @@ function SortHeader({
 	);
 }
 
-function FileRow({
+/** The name of a row as a text field (F2). Enter saves, Escape cancels. */
+function RenameInput({
 	entry,
-	selected,
-	onToggle,
-	onOpen,
-	onAction,
-	onContext,
+	onCommit,
+	onCancel,
 }: {
 	entry: FileEntry;
-	selected: boolean;
-	onToggle: (path: string, selected: boolean) => void;
-	onOpen: (entry: FileEntry) => void;
-	onAction: (key: EntryActionKey, entry: FileEntry) => void;
-	onContext: (entry: FileEntry) => void;
+	onCommit: (entry: FileEntry, name: string) => Promise<boolean>;
+	onCancel: () => void;
 }) {
-	const onCheckedChange = useCallback(
-		(checked: boolean) => onToggle(entry.path, checked),
-		[entry.path, onToggle]
-	);
-	const open = useCallback(() => onOpen(entry), [entry, onOpen]);
-	const onContextMenu = useCallback(() => onContext(entry), [entry, onContext]);
-	const onDoubleClick = useCallback(
-		(event: React.MouseEvent) => {
-			if ((event.target as HTMLElement).closest("button, [role=checkbox]")) {
+	const [value, setValue] = useState(entry.name);
+	const [busy, setBusy] = useState(false);
+	const settled = useRef(false);
+	const inputRef = useRef<HTMLInputElement>(null);
+	const error = validateFileName(value);
+
+	const commit = useCallback(
+		async (viaBlur: boolean) => {
+			if (settled.current) {
 				return;
 			}
-			onOpen(entry);
+			const name = value.trim();
+			if (name === entry.name || (viaBlur && error)) {
+				settled.current = true;
+				onCancel();
+				return;
+			}
+			if (error) {
+				return;
+			}
+			settled.current = true;
+			setBusy(true);
+			const ok = await onCommit(entry, name);
+			if (ok) {
+				return;
+			}
+			if (viaBlur) {
+				onCancel();
+				return;
+			}
+			settled.current = false;
+			setBusy(false);
+			inputRef.current?.focus();
 		},
-		[entry, onOpen]
+		[entry, error, onCancel, onCommit, value]
 	);
+
+	const onChange = useCallback(
+		(event: React.ChangeEvent<HTMLInputElement>) =>
+			setValue(event.target.value),
+		[]
+	);
+	const onKeyDown = useCallback(
+		(event: React.KeyboardEvent<HTMLInputElement>) => {
+			event.stopPropagation();
+			if (event.key === "Enter") {
+				event.preventDefault();
+				commit(false);
+			} else if (event.key === "Escape") {
+				event.preventDefault();
+				settled.current = true;
+				onCancel();
+			}
+		},
+		[commit, onCancel]
+	);
+	const onBlur = useCallback(() => {
+		commit(true);
+	}, [commit]);
+	// Select the name without its extension, as a desktop file manager does.
+	const onFocus = useCallback((event: React.FocusEvent<HTMLInputElement>) => {
+		const el = event.currentTarget;
+		const dot = el.value.lastIndexOf(".");
+		el.setSelectionRange(0, dot > 0 ? dot : el.value.length);
+	}, []);
+	const showError = value !== "" && error !== null;
+	return (
+		<div className="flex min-w-0 items-center gap-2">
+			<FileIcon entry={entry} />
+			<div className="min-w-0 flex-1">
+				<Input
+					aria-invalid={showError ? true : undefined}
+					aria-label={`New name for ${entry.name}`}
+					autoCapitalize="off"
+					autoComplete="off"
+					autoCorrect="off"
+					autoFocus
+					className="h-7 px-2 text-[13px]"
+					disabled={busy}
+					onBlur={onBlur}
+					onChange={onChange}
+					onFocus={onFocus}
+					onKeyDown={onKeyDown}
+					ref={inputRef}
+					spellCheck={false}
+					value={value}
+				/>
+				{showError ? (
+					<p className="mt-1 text-destructive text-xs" role="alert">
+						{error}
+					</p>
+				) : null}
+			</div>
+		</div>
+	);
+}
+
+interface FileRowProps {
+	/** Tab lands on this row; its controls can be reached with Tab too. */
+	active: boolean;
+	canWrite: boolean;
+	/** The keyboard cursor is on this row. */
+	cursor: boolean;
+	/** Cut with Ctrl + X and waiting to be pasted. */
+	cut: boolean;
+	/** A drag is over this folder. */
+	dropTarget: boolean;
+	entry: FileEntry;
+	handlers: FileTableHandlers;
+	renaming: boolean;
+	selected: boolean;
+}
+
+const FileRow = memo(function FileRowInner({
+	active,
+	canWrite,
+	cursor,
+	cut,
+	dropTarget,
+	entry,
+	handlers,
+	renaming,
+	selected,
+}: FileRowProps) {
+	/** Whether Shift was down on the click that toggles the checkbox. */
+	const shiftClick = useRef<boolean>(false);
+	const onCheckboxClick = useCallback((event: React.MouseEvent) => {
+		shiftClick.current = event.shiftKey;
+	}, []);
+	const onCheckedChange = useCallback(
+		(checked: boolean) => {
+			if (shiftClick.current && checked) {
+				handlers.onRange(entry.path);
+			} else {
+				handlers.onToggle(entry.path, checked);
+			}
+			shiftClick.current = false;
+		},
+		[entry.path, handlers]
+	);
+	/** Shift and Ctrl clicks select; returns whether the click was one. */
+	const selectByClick = useCallback(
+		(event: React.MouseEvent): boolean => {
+			if (event.shiftKey) {
+				handlers.onRange(entry.path);
+				return true;
+			}
+			if (event.ctrlKey || event.metaKey) {
+				handlers.onToggle(entry.path);
+				return true;
+			}
+			return false;
+		},
+		[entry.path, handlers]
+	);
+	const onNameClick = useCallback(
+		(event: React.MouseEvent) => {
+			if (selectByClick(event)) {
+				event.preventDefault();
+				return;
+			}
+			handlers.onOpen(entry);
+		},
+		[entry, handlers, selectByClick]
+	);
+	const onRowClick = useCallback(
+		(event: React.MouseEvent) => {
+			if ((event.target as HTMLElement).closest(INTERACTIVE)) {
+				return;
+			}
+			if (!selectByClick(event)) {
+				handlers.onCursor(entry.path);
+			}
+		},
+		[entry.path, handlers, selectByClick]
+	);
+	// Shift + click would also select the text between the two rows.
+	const onMouseDown = useCallback((event: React.MouseEvent) => {
+		if (
+			event.shiftKey &&
+			!(event.target as HTMLElement).closest("input, textarea")
+		) {
+			event.preventDefault();
+		}
+	}, []);
+	const onFocus = useCallback(
+		(event: React.FocusEvent) => {
+			if (event.target === event.currentTarget && !cursor) {
+				handlers.onCursor(entry.path);
+			}
+		},
+		[cursor, entry.path, handlers]
+	);
+	const onContextMenu = useCallback(
+		() => handlers.onContext(entry),
+		[entry, handlers]
+	);
+	const onDoubleClick = useCallback(
+		(event: React.MouseEvent) => {
+			if ((event.target as HTMLElement).closest(INTERACTIVE)) {
+				return;
+			}
+			handlers.onOpen(entry);
+		},
+		[entry, handlers]
+	);
+	const onDragStart = useCallback(
+		(event: React.DragEvent) => handlers.onDragStart(entry, event),
+		[entry, handlers]
+	);
+	const isDir = entry.type === "directory";
+	const tabIndex = active ? 0 : -1;
+	const size = isDir ? null : formatBytes(entry.size);
 	return (
 		<TableRow
-			className={cn("group", selected && "bg-foreground/[0.06]")}
+			className={cn(
+				"group outline-none focus-visible:bg-foreground/[0.05]",
+				cursor &&
+					"bg-foreground/[0.03] [&>td:first-child]:shadow-[inset_2px_0_0_var(--foreground)]",
+				selected && "bg-foreground/[0.06]",
+				cut && "opacity-50",
+				dropTarget &&
+					"bg-foreground/[0.08] outline outline-1 outline-foreground/50 -outline-offset-1"
+			)}
 			data-state={selected ? "selected" : undefined}
+			draggable={canWrite && !renaming}
+			onClick={onRowClick}
 			onContextMenu={onContextMenu}
 			onDoubleClick={onDoubleClick}
+			onDragEnd={handlers.onDragEnd}
+			onDragStart={onDragStart}
+			onFocus={onFocus}
+			onMouseDown={onMouseDown}
+			tabIndex={tabIndex}
+			{...{
+				[DROP_PATH_ATTR]: isDir ? entry.path : undefined,
+				[ROW_PATH_ATTR]: entry.path,
+			}}
 		>
-			<TableCell className="w-8">
+			<TableCell className={cn("w-8", CELL)}>
 				<Checkbox
 					aria-label={`Select ${entry.name}`}
 					checked={selected}
 					onCheckedChange={onCheckedChange}
+					onClick={onCheckboxClick}
+					tabIndex={tabIndex}
 				/>
 			</TableCell>
-			<TableCell className="max-w-0">
-				<button
-					className="flex w-full min-w-0 items-center gap-2 text-left hover:underline"
-					onClick={open}
-					title={entry.name}
-					type="button"
-				>
-					<FileIcon entry={entry} />
-					<span className="truncate">{entry.name}</span>
-				</button>
-			</TableCell>
-			<TableCell className="hidden w-24 text-right text-muted-foreground tabular-nums sm:table-cell">
-				{entry.type === "directory" ? "—" : formatBytes(entry.size)}
+			<TableCell className={cn("max-w-0", CELL)}>
+				{renaming ? (
+					<RenameInput
+						entry={entry}
+						onCancel={handlers.onRenameCancel}
+						onCommit={handlers.onRenameCommit}
+					/>
+				) : (
+					<button
+						className="flex w-full min-w-0 items-center gap-2 text-left hover:underline"
+						onClick={onNameClick}
+						tabIndex={tabIndex}
+						title={entry.name}
+						type="button"
+					>
+						<FileIcon entry={entry} />
+						<span className="min-w-0">
+							<span className="block truncate">{entry.name}</span>
+							<span className="block truncate text-muted-foreground text-xs sm:hidden">
+								{size ? `${size} · ` : ""}
+								{formatAgo(entry.modifiedAt)}
+							</span>
+						</span>
+					</button>
+				)}
 			</TableCell>
 			<TableCell
-				className="hidden w-40 text-muted-foreground md:table-cell"
+				className={cn(
+					"hidden w-24 text-right text-muted-foreground tabular-nums sm:table-cell",
+					CELL
+				)}
+				title={size ? `${entry.size.toLocaleString("en")} bytes` : undefined}
+			>
+				{size ?? "—"}
+			</TableCell>
+			<TableCell
+				className={cn("hidden w-40 text-muted-foreground md:table-cell", CELL)}
 				title={formatDateTime(entry.modifiedAt)}
 			>
 				{formatAgo(entry.modifiedAt)}
 			</TableCell>
 			<TableCell
-				className="hidden w-28 font-mono text-muted-foreground text-xs lg:table-cell"
+				className={cn(
+					"hidden w-28 text-muted-foreground text-xs tabular-nums lg:table-cell",
+					CELL
+				)}
 				title={modeToString(entry.mode)}
 			>
 				{entry.mode}
 			</TableCell>
-			<TableCell className="w-10 text-right">
+			<TableCell className={cn("w-10 text-right", CELL)}>
 				<DropdownMenu>
 					<DropdownMenuTrigger
 						render={
 							<Button
 								aria-label={`Actions for ${entry.name}`}
 								size="icon-xs"
+								tabIndex={tabIndex}
 								variant="ghost"
 							/>
 						}
@@ -186,7 +428,7 @@ function FileRow({
 					<DropdownMenuContent align="end" className="w-44">
 						<EntryMenuItems
 							entry={entry}
-							onAction={onAction}
+							onAction={handlers.onAction}
 							variant="dropdown"
 						/>
 					</DropdownMenuContent>
@@ -194,84 +436,113 @@ function FileRow({
 			</TableCell>
 		</TableRow>
 	);
-}
+});
 
 export function FileTable({
+	bars,
+	canWrite,
+	cutPaths,
+	dir,
+	dropTarget,
 	entries,
-	selected,
-	sort,
+	handlers,
+	renaming,
+	selection,
 	showParent,
-	onSort,
-	onToggle,
-	onToggleAll,
-	onOpen,
-	onUp,
-	onAction,
-	onContext,
+	sort,
 }: {
+	/** Rows under the column names that stay in view: selection, clipboard. */
+	bars?: ReactNode;
+	canWrite: boolean;
+	cutPaths: ReadonlySet<string>;
+	dir: string;
+	/** Folder a drag is over, or null. */
+	dropTarget: string | null;
 	entries: FileEntry[];
-	selected: Set<string>;
-	sort: SortState;
+	handlers: FileTableHandlers;
+	/** Path of the row being renamed in place. */
+	renaming: string | null;
+	selection: ListSelection;
 	showParent: boolean;
-	onSort: (key: SortKey) => void;
-	onToggle: (path: string, selected: boolean) => void;
-	onToggleAll: (selected: boolean) => void;
-	onOpen: (entry: FileEntry) => void;
-	onUp: () => void;
-	onAction: (key: EntryActionKey, entry: FileEntry) => void;
-	onContext: (entry: FileEntry | null) => void;
+	sort: SortState;
 }) {
+	const { selected, cursor } = selection;
 	const allSelected =
 		entries.length > 0 && entries.every((e) => selected.has(e.path));
 	const someSelected =
 		!allSelected && entries.some((e) => selected.has(e.path));
-	const onAllChange = useCallback(
-		(checked: boolean) => onToggleAll(checked),
-		[onToggleAll]
+	const onParentContext = useCallback(
+		() => handlers.onContext(null),
+		[handlers]
 	);
-	const onParentContext = useCallback(() => onContext(null), [onContext]);
+	const parent = dirname(dir);
+	// Tab enters the list on the cursor row, or on the first row without one.
+	const activePath =
+		cursor !== null && entries.some((e) => e.path === cursor)
+			? cursor
+			: entries[0]?.path;
 	return (
-		<Table>
-			<TableHeader>
-				<TableRow>
-					<TableHead className="w-8">
+		// Not the kit's <Table>: its scroll wrapper would stop the header from
+		// sticking to the page. Hidden columns keep the table inside a phone.
+		<table className="w-full caption-bottom text-[13px]">
+			<TableHeader className={STICKY_HEADER}>
+				<TableRow className="border-0 hover:bg-transparent">
+					<TableHead className={cn("h-8 w-8", HEADER_LINE)}>
 						<Checkbox
 							aria-label="Select all"
 							checked={allSelected}
 							disabled={entries.length === 0}
 							indeterminate={someSelected}
-							onCheckedChange={onAllChange}
+							onCheckedChange={handlers.onToggleAll}
 						/>
 					</TableHead>
-					<SortHeader label="Name" onSort={onSort} sort={sort} sortKey="name" />
+					<SortHeader
+						label="Name"
+						onSort={handlers.onSort}
+						sort={sort}
+						sortKey="name"
+					/>
 					<SortHeader
 						className="hidden text-right sm:table-cell"
 						label="Size"
-						onSort={onSort}
+						onSort={handlers.onSort}
 						sort={sort}
 						sortKey="size"
 					/>
 					<SortHeader
 						className="hidden md:table-cell"
 						label="Modified"
-						onSort={onSort}
+						onSort={handlers.onSort}
 						sort={sort}
 						sortKey="modifiedAt"
 					/>
-					<TableHead className="hidden lg:table-cell">Mode</TableHead>
-					<TableHead className="w-10">
+					<TableHead className={cn("hidden h-8 lg:table-cell", HEADER_LINE)}>
+						Mode
+					</TableHead>
+					<TableHead className={cn("h-8 w-10", HEADER_LINE)}>
 						<span className="sr-only">Actions</span>
 					</TableHead>
 				</TableRow>
+				{bars}
 			</TableHeader>
 			<TableBody>
 				{showParent ? (
-					<TableRow onContextMenu={onParentContext} onDoubleClick={onUp}>
-						<TableCell />
-						<TableCell colSpan={5}>
+					<TableRow
+						className={cn(
+							dropTarget === parent &&
+								"bg-foreground/[0.08] outline outline-1 outline-foreground/50 -outline-offset-1"
+						)}
+						onContextMenu={onParentContext}
+						onDoubleClick={handlers.onUp}
+						{...{ [DROP_PATH_ATTR]: parent }}
+					>
+						<TableCell className={CELL} />
+						<TableCell className={CELL} colSpan={5}>
 							<button
 								className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
-								onClick={onUp}
+								onClick={handlers.onUp}
+								tabIndex={-1}
+								title="Up one folder"
 								type="button"
 							>
 								<CornerLeftUp className="size-4" />
@@ -282,16 +553,30 @@ export function FileTable({
 				) : null}
 				{entries.map((entry) => (
 					<FileRow
+						active={entry.path === activePath}
+						canWrite={canWrite}
+						cursor={entry.path === cursor}
+						cut={cutPaths.has(entry.path)}
+						dropTarget={dropTarget === entry.path}
 						entry={entry}
+						handlers={handlers}
 						key={entry.path}
-						onAction={onAction}
-						onContext={onContext}
-						onOpen={onOpen}
-						onToggle={onToggle}
+						renaming={renaming === entry.path}
 						selected={selected.has(entry.path)}
 					/>
 				))}
 			</TableBody>
-		</Table>
+		</table>
+	);
+}
+
+/** A full-width row inside the sticky table header. */
+export function HeaderBar({ children }: { children: ReactNode }) {
+	return (
+		<tr>
+			<th className={cn("p-0 text-left font-normal", HEADER_LINE)} colSpan={6}>
+				{children}
+			</th>
+		</tr>
 	);
 }

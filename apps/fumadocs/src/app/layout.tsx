@@ -1,29 +1,66 @@
+import { TAGLINE } from "@alchemy/shared/github";
 import { RootProvider } from "fumadocs-ui/provider/next";
 
 import "./global.css";
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
 
+import { GithubStarsProvider } from "@/components/site/github-link";
+import { getGithubStars } from "@/lib/github-stars";
 import { appName } from "@/lib/shared";
 
-const inter = Inter({
+// The fonts of the main site, so a page of the docs reads as the same product.
+const geistSans = Geist({
   subsets: ["latin"],
+  variable: "--font-geist-sans",
 });
 
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
+});
+
+// The tab title and share card of the docs home say the site's headline too.
+const TITLE = `${appName} Docs: ${TAGLINE}`;
+const DESCRIPTION = `Documentation for ${appName}, the ${TAGLINE.toLowerCase()}: Minecraft, TF2 and CS2 servers that sleep when nobody is playing.`;
+
 export const metadata: Metadata = {
-  description:
-    "Documentation for Alchemy Game Cloud: Minecraft, TF2 and CS2 servers on Hetzner with serverless hibernation.",
+  description: DESCRIPTION,
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_DOCS_URL ?? "http://localhost:4000",
   ),
-  title: { default: appName, template: `%s | ${appName}` },
+  openGraph: {
+    description: DESCRIPTION,
+    siteName: `${appName} Docs`,
+    title: TITLE,
+    type: "website",
+  },
+  title: { default: TITLE, template: `%s | ${appName}` },
 };
 
-export default function Layout({ children }: LayoutProps<"/">) {
+export const viewport: Viewport = {
+  themeColor: [
+    { color: "#ffffff", media: "(prefers-color-scheme: light)" },
+    { color: "#000000", media: "(prefers-color-scheme: dark)" },
+  ],
+};
+
+export default async function Layout({ children }: LayoutProps<"/">) {
+  const githubStars = await getGithubStars();
+
   return (
-    <html lang="en" className={inter.className} suppressHydrationWarning>
-      <body className="flex flex-col min-h-screen">
-        <RootProvider>{children}</RootProvider>
+    <html lang="en" suppressHydrationWarning>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col font-sans antialiased`}
+      >
+        {/* Dark by default, like the main site. */}
+        <RootProvider
+          theme={{ defaultTheme: "dark", disableTransitionOnChange: true }}
+        >
+          <GithubStarsProvider stars={githubStars}>
+            {children}
+          </GithubStarsProvider>
+        </RootProvider>
       </body>
     </html>
   );

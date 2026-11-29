@@ -1,4 +1,4 @@
-# Alchemy Game Cloud — browser extension
+# Alchemy browser extension
 
 WXT + React (MV3 for Chrome, MV2 for Firefox).
 

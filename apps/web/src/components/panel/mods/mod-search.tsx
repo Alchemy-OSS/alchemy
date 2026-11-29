@@ -320,7 +320,7 @@ export function ModSearch({
 					{target.loaders.join(" / ")}
 					{target.gameVersion ? ` for Minecraft ${target.gameVersion}` : ""}.
 					Files install into{" "}
-					<code className="font-mono">{target.directory}/</code>.
+					<span className="font-medium">{target.directory}/</span>.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="grid gap-4 py-4">

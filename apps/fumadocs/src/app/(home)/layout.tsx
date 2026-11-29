@@ -1,7 +1,14 @@
-import { HomeLayout } from "fumadocs-ui/layouts/home";
-
-import { baseOptions } from "@/lib/layout.shared";
+import { MobileBar } from "@/components/site/mobile-bar";
+import { SiteFooter } from "@/components/site/site-footer";
+import { SiteHeader } from "@/components/site/site-header";
 
 export default function Layout({ children }: LayoutProps<"/">) {
-  return <HomeLayout {...baseOptions()}>{children}</HomeLayout>;
+  return (
+    <>
+      <SiteHeader />
+      <main className="flex min-w-0 flex-1 flex-col">{children}</main>
+      <SiteFooter />
+      <MobileBar />
+    </>
+  );
 }

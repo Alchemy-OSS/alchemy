@@ -51,6 +51,7 @@ import {
 } from "@/lib/panel/schedule-templates";
 
 import { usePanel } from "../panel-context";
+import { NextRuns, useNow } from "./next-runs";
 import { type EditableStep, newStepKey, StepsBuilder } from "./steps-builder";
 import { TemplateSelect, useTemplateOptions } from "./template-picker";
 import { TimeZonePicker } from "./time-zone-picker";
@@ -380,6 +381,7 @@ export function ScheduleEditor({
 		[error, mutation]
 	);
 	const cronValid = isCronSyntax(draft.cron);
+	const now = useNow();
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
@@ -476,6 +478,17 @@ export function ScheduleEditor({
 								value={draft.timezone}
 							/>
 						</div>
+						{cronValid ? (
+							<div className="grid gap-1.5 sm:col-span-2">
+								<p className="font-medium text-sm">Next runs</p>
+								<NextRuns
+									count={3}
+									cron={draft.cron}
+									now={now}
+									timezone={draft.timezone}
+								/>
+							</div>
+						) : null}
 						<div className="flex items-start gap-2">
 							<Checkbox
 								checked={draft.onlyWhenEmpty}

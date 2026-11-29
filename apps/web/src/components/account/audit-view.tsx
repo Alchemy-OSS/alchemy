@@ -86,7 +86,7 @@ function AuditRow({ entry }: { entry: AccountAuditEntryDto }) {
 					{auditActorLabel(entry)}
 				</span>
 			</TableCell>
-			<TableCell className="align-top font-mono text-xs">
+			<TableCell className="align-top text-xs tabular-nums">
 				{entry.ip ?? <span className="text-muted-foreground">—</span>}
 			</TableCell>
 			<TableCell className="align-top text-xs">

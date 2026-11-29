@@ -85,7 +85,7 @@ function PreviewCard({
 				</h1>
 				<p className="mt-1 flex items-center gap-1.5 truncate text-[13px] text-muted-foreground">
 					{KNOWN_GAMES.has(preview.gameId) ? (
-						<GameIcon className="size-4" gameId={preview.gameId as GameId} />
+						<GameIcon className="size-5" gameId={preview.gameId as GameId} />
 					) : null}
 					{game?.name ?? preview.gameId} · invited by {preview.invitedBy}
 				</p>
@@ -136,7 +136,7 @@ function InvalidInvite({ error }: { error: unknown }) {
 				action={<DashboardLink />}
 				title="This invitation is no longer valid"
 			>
-				It expired or was revoked. Ask the server owner to send a new one.
+				It expired or was withdrawn. Ask the server owner to send a new one.
 			</Notice>
 		);
 	}
@@ -172,7 +172,7 @@ function StateNotice({
 	}
 	if (state === "revoked") {
 		return (
-			<Notice action={<DashboardLink />} title="This invitation was revoked">
+			<Notice action={<DashboardLink />} title="This invitation was withdrawn">
 				{preview.invitedBy} withdrew the invitation to {preview.serverName}.
 			</Notice>
 		);

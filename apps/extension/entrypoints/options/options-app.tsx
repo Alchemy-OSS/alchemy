@@ -7,6 +7,7 @@ import {
 } from "react";
 import { browser } from "wxt/browser";
 
+import { BrandMark } from "@/lib/brand-mark";
 import { requestBadgeRefresh } from "@/lib/messages";
 import {
 	DEFAULT_SETTINGS,
@@ -103,12 +104,12 @@ function OptionsApp() {
 	return (
 		<main className="options">
 			<header className="brand">
-				<span className="logo">⚗</span>
-				<span>Alchemy Game Cloud — Settings</span>
+				<BrandMark />
+				<span>Alchemy settings</span>
 			</header>
 			<p className="muted">
-				Point the extension at your Alchemy Game Cloud deployment. Sign in on
-				the web app first; the extension reuses that session.
+				Point the extension at your Alchemy deployment. Sign in on the web app
+				first; the extension reuses that session.
 			</p>
 			<form className="stack" onSubmit={onSubmit}>
 				<div className="field" style={{ alignSelf: "stretch" }}>

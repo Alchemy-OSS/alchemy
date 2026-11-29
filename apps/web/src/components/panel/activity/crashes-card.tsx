@@ -192,7 +192,7 @@ function IncidentItem({
 				) : null}
 				{!incident.crashReport && reportPath ? (
 					<p className="text-muted-foreground text-xs">
-						Crash report: <code className="font-mono">{reportPath}</code>
+						Crash report: <span className="font-medium">{reportPath}</span>
 					</p>
 				) : null}
 			</div>

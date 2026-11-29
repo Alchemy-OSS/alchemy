@@ -30,7 +30,7 @@ import { useServerUpdate } from "./use-server-update";
 
 const REASON_TEXT: Record<NonNullable<SftpServerInfoDto["reason"]>, string> = {
 	agent_outdated:
-		"SFTP needs a newer server agent. Redeploy the server to update it.",
+		"SFTP needs an update to your server. Redeploy the server to install it.",
 	hibernated: "The server is asleep. Wake it to connect over SFTP.",
 	no_credential:
 		"Generate your SFTP password first. It works for every server you can access.",
@@ -100,8 +100,9 @@ function ConnectionDetails() {
 				</p>
 			) : null}
 			<p className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
-				Use FileZilla, WinSCP or <code className="font-mono">sftp</code>. Check
-				that the host key matches the first time you connect.
+				Use FileZilla, WinSCP or <code className="font-mono">sftp</code>. The
+				first time you connect, your app shows a host key. Check that it matches
+				the one above, so you know it is really your server.
 				<Button
 					nativeButton={false}
 					render={<Link href={routes.accountSftp} />}
@@ -136,8 +137,8 @@ export function SftpCard() {
 			<CardHeader>
 				<CardTitle>SFTP</CardTitle>
 				<CardDescription>
-					Transfer files with your own SFTP client, as fast as your connection
-					allows.
+					Move many or large files with a desktop app such as FileZilla or
+					WinSCP. For everyday edits the Files tab is enough.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="grid gap-4 py-4">
@@ -150,7 +151,7 @@ export function SftpCard() {
 							onCheckedChange={onToggle}
 						/>
 						<Label className="grid gap-0.5" htmlFor={switchId}>
-							<span>Enable SFTP</span>
+							<span>Turn on SFTP</span>
 							<span className="font-normal text-muted-foreground text-xs">
 								{allowed
 									? `Opens port ${SFTP_PORT}. Members with file access can log in with their own password.`

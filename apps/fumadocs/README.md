@@ -1,6 +1,6 @@
 # Docs (`apps/fumadocs`)
 
-User and operator documentation for Alchemy Game Cloud, built with
+User and operator documentation for Alchemy, built with
 [Fumadocs](https://fumadocs.dev) on Next.js.
 
 ```bash
@@ -10,6 +10,7 @@ bun test         # tests for the generated catalog tables
 ```
 
 - Pages live in `content/docs` (MDX); `meta.json` files set the sidebar order.
+  The pages are grouped into realms: see [Realms](#realms).
 - Plan, port, startup-variable, location and backup-slot tables, and values such as
   trial hours and the Static IP price, are generated from `@alchemy/shared` by the
   components in `src/components/catalog.tsx` (`<PlanTable />`, `<GamePorts game="cs2" />`,
@@ -19,3 +20,74 @@ bun test         # tests for the generated catalog tables
   `bun scripts/generate-api-reference.ts` at the repository root. Don't edit it by
   hand.
 - Optional build-time variables are declared in `.env.schema`.
+
+## Realms
+
+The docs are split into eight realms. Each is a root folder of `content/docs`
+(a `meta.json` with `"root": true`, a title, a description and an icon), and
+each owns an accent colour.
+
+| Realm | Folder | Colour token |
+| --- | --- | --- |
+| Get started | `(start)` | `--realm-start` |
+| Games | `games` | `--realm-games` |
+| Server panel | `panel` | `--realm-panel` |
+| Platform | `(platform)` | `--realm-platform` |
+| Account and billing | `(account)` | `--realm-account` |
+| Help | `(help)` | `--realm-help` |
+| API | `api` | `--realm-api` |
+| Self-hosting | `self-hosting` | `--realm-self-hosting` |
+
+- Inside a realm the sidebar lists that realm alone. The picker above it
+  switches realm; the docs home lists all of them.
+- A folder in brackets groups pages without adding to their URL:
+  `(platform)/hibernation.mdx` is still `/docs/hibernation`. Move a page
+  between such folders and its address stays the same.
+- The colours are in `src/app/global.css`, a deep tone for light and a light
+  tone for dark. The docs grid carries `data-realm`, which makes the realm's
+  colour the accent of the sidebar, the page outline and the links. The header
+  and the footer stay neutral.
+- `src/lib/realms.ts` reads the realms from the page tree. To add one: create
+  the folder and its `meta.json`, list it in `content/docs/meta.json`, add its
+  id to `REALM_IDS` and its colour to `global.css` (light and dark, each with
+  a 4.5:1 contrast against its canvas).
+
+## One design with the main site
+
+The docs run on their own host but read as the same product as `apps/web`:
+
+- `src/components/site/site-header.tsx` and `site-footer.tsx` are the web app's
+  header and footer, with absolute links back to it. Set `NEXT_PUBLIC_SITE_URL`
+  to the main site's origin at build time, or those links are hidden. When the
+  web header or footer changes, change these too.
+- `src/app/global.css` sets Fumadocs' colours, corner radius and fonts to the
+  values of `packages/ui/src/styles/globals.css`.
+- `src/components/site/docs-shell.tsx` puts the header above the docs layout and
+  the footer below it. The sidebar carries the realm picker and the pages of
+  the open realm; the logo, search and theme switch live in the header.
+- The game icons in `src/assets/games` are copies of `apps/web/src/assets/games`.
+
+## Pictures in the pages
+
+Four kinds of picture are available in every MDX page (`src/components/mdx.tsx`).
+Prefer one of them to a long paragraph or an ASCII drawing.
+
+| Component | Use it for | Source |
+| --- | --- | --- |
+| `<Mermaid alt="…" chart={`…`} />` | Flows, sequences and states | The Mermaid text in the page |
+| `<Sketch name="…" alt="…" />` | A hand-drawn overview | `src/diagrams/excalidraw/<name>.excalidraw`, which opens in excalidraw.com |
+| `<AnatomyFigure id="deploy" />` | The moving machines of the home page (`deploy`, `sleep`, `backups`) | `apps/web/anatomy`, copied to `src/components/anatomy` |
+| `<Screen name="…" alt="…" />` | A screen of the real panel, light and dark | `public/screens/<name>-light.webp` and `-dark.webp` |
+
+- Charts and sketches are drawn ahead of time, so pages ship no diagram library.
+  After you add or edit one, run `bun scripts/render-diagrams.ts` and open the
+  address it prints: the page draws everything and saves the results to
+  `src/diagrams/diagrams.generated.ts` and `public/diagrams`. An edited chart
+  shows its source text until it has been drawn again.
+- A new sketch can start as `<name>.skeleton.json` (boxes, arrows and text); the
+  same run turns it into `<name>.excalidraw`.
+- Keep a chart under about 1,100 px wide when drawn (the run prints each size).
+  Wider charts scroll sideways in the page. Break long labels with `<br/>`.
+- Every picture needs an `alt` that says what it shows.
+- Screens are takes of the real panel at 1280 × 800, at twice the pixels. See
+  `public/screens/README.md` for how to retake them.

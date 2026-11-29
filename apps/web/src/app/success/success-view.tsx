@@ -1,7 +1,7 @@
 "use client";
 
 import type { GameServerDto } from "@alchemy/shared/api";
-import { getGame } from "@alchemy/shared/games";
+import { type GameDefinition, getGame } from "@alchemy/shared/games";
 import { LOCATIONS } from "@alchemy/shared/plans";
 import { buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
@@ -16,6 +16,7 @@ import { GameIcon } from "@/components/game-icon";
 import { ServerStatusBadge } from "@/components/server-status-badge";
 import { StaticIpCheckoutButton } from "@/components/static-ip-checkout-button";
 import { api } from "@/lib/api";
+import { firstBootText } from "@/lib/copy";
 import { errorMessage } from "@/lib/errors";
 import { inlineJobLog } from "@/lib/panel/jobs";
 import { queryKeys } from "@/lib/query-keys";
@@ -51,7 +52,7 @@ export function SuccessView() {
 					Payment successful
 				</h1>
 				<p className="mt-2 text-muted-foreground text-sm">
-					Your server appears on the dashboard once provisioning starts.
+					Your server appears on the dashboard once setup starts.
 				</p>
 				<Link className={cn(buttonVariants(), "mt-6")} href={routes.dashboard}>
 					Go to dashboard
@@ -64,6 +65,7 @@ export function SuccessView() {
 
 function progressCopy(
 	server: GameServerDto,
+	game: GameDefinition | undefined,
 	slowPayment: boolean
 ): { title: string; body: string } {
 	if (server.status === "active" || server.status === "hibernated") {
@@ -76,21 +78,21 @@ function progressCopy(
 		return {
 			body:
 				server.statusMessage ??
-				"Something went wrong. Open the server to retry the deployment, or use Get help there to reach support.",
-			title: "Provisioning failed",
+				"Something went wrong. Open the server to try again, or use Get help there to reach support.",
+			title: "Setup failed",
 		};
 	}
 	if (server.status === "pending_payment") {
 		return {
 			body: slowPayment
-				? "Payment confirmation is taking longer than usual. You can leave this page — we'll keep going in the background."
+				? "Payment confirmation is taking longer than usual. You can leave this page. We'll keep going in the background."
 				: "Waiting for Polar to confirm your payment. This usually takes a few seconds.",
 			title: "Confirming your payment…",
 		};
 	}
 	return {
-		body: "This usually takes one to three minutes. You can safely leave this page.",
-		title: "Provisioning your server…",
+		body: `This takes ${firstBootText(game)}. You can safely leave this page.`,
+		title: "Setting up your server…",
 	};
 }
 
@@ -159,7 +161,7 @@ function ProvisioningLog({
 	}
 	return (
 		<div
-			aria-label="Provisioning log"
+			aria-label="Setup log"
 			className="mt-6 max-h-64 overflow-auto rounded-md border bg-[#0a0a0a] p-4"
 			ref={logRef}
 			role="log"
@@ -226,7 +228,7 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 	const slowPayment =
 		data.status === "pending_payment" &&
 		now - startedAt.current > SLOW_PAYMENT_MS;
-	const copy = progressCopy(data, slowPayment);
+	const copy = progressCopy(data, game, slowPayment);
 
 	return (
 		<div className="mx-auto w-full max-w-2xl px-4 py-14 sm:px-6">
@@ -236,7 +238,7 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 						{data.name}
 					</h1>
 					<p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-						<GameIcon className="size-4" gameId={data.gameId} />
+						<GameIcon className="size-5" gameId={data.gameId} />
 						{game?.name} · {location.city}
 					</p>
 				</div>
@@ -283,7 +285,7 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 				{ready && data.connectAddress ? (
 					<div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
 						<span className="text-[13px] text-muted-foreground">
-							Connect address
+							Server address
 						</span>
 						<span className="flex min-w-0 items-center gap-1">
 							<code className="truncate font-mono text-sm">

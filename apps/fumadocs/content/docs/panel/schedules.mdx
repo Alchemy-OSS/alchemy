@@ -1,16 +1,21 @@
 ---
 title: Schedules
-description: Run restarts, backups, commands, hibernation and wake-ups automatically on a cron schedule.
+description: Run restarts, backups, commands, sleep and wake-ups automatically on a cron schedule.
 icon: CalendarClock
 ---
 
 The **Schedules** tab runs tasks on your server at fixed times: a nightly restart
-with a warning, a backup before every restart, or hibernating overnight and waking
+with a warning, a backup before every restart, or sleeping overnight and waking
 up before the evening. Schedules run on the control plane, so they work while the
-server is hibernated too.
+server is asleep too.
 
 You need the **Schedules** permission to see this tab (owners always have it; see
 [Team members](/docs/panel/members)).
+
+<Screen
+  name="schedules"
+  alt="The Schedules tab: a nightly backup and a morning restart, each with its time, time zone, next run, steps, an on and off switch and a Run now button."
+/>
 
 ## Start from a template
 
@@ -70,15 +75,30 @@ minutes** apart. Daylight-saving changes follow the time zone, so `0 2 * * *` in
 
 | Step | What it does |
 | --- | --- |
-| Power | `start`, `stop` or `restart` the game. Starting a hibernated server wakes it and waits up to 10 minutes for it to come online |
+| Power | `start`, `stop` or `restart` the game. Starting a sleeping server wakes it and waits up to 10 minutes for it to come online |
 | Command | Sends a console command, e.g. `say Restarting in 5 minutes`. Fails if the game isn't running |
 | Backup | Creates a backup and waits for it to finish (up to 30 minutes). Name tokens: `{date}` (YYYY-MM-DD), `{time}` (HH-mm), both in the schedule's time zone, plus `{schedule}` and `{server}`. Default: `Scheduled {date} {time}`. **Keep last** (1–20) deletes this schedule's oldest backups beyond that number after each successful backup |
-| Hibernate | Hibernates the server and waits for it to finish |
+| Sleep | Puts the server to sleep and waits for it to finish |
 | Wake | Wakes the server and waits for it to finish |
 | Wait | Pauses for 1 to 3600 seconds |
 
 The first step that fails stops the run, and the remaining steps are skipped. Each
 step adds a line such as `[2/4] backup: Scheduled 2026-10-23 04-00` to the run log.
+
+<Mermaid
+  alt="At the scheduled time, a run is skipped when it is set to run only without players and someone is online. Otherwise its steps run top to bottom. The first failing step stops the run. Either way the result goes to the run log."
+  chart={`
+flowchart TB
+  T(["Scheduled time"]) --> Q(["Empty-only, and someone is online?"])
+  Q -->|Yes| K["Run is skipped"]
+  Q -->|No| S["Steps run top to bottom"]
+  S --> F(["A step fails?"])
+  F -->|Yes| X["Run stops, the rest is skipped"]
+  F -->|No| D["Run succeeds"]
+  X --> L[("Run log")]
+  D --> L
+`}
+/>
 
 <Callout type="info" title="Daily backups and the 20-backup limit">
   A server keeps at most 20 backups, so a daily backup schedule without **Keep
@@ -115,7 +135,7 @@ kicked mid-game.
 
 Two schedules:
 
-- **Sleep**, `0 1 * * *`, only when no players are online: step **Hibernate**.
+- **Sleep**, `0 1 * * *`, only when no players are online: step **Sleep**.
 - **Wake up**, `0 16 * * *`: step **Wake**.
 
 With [wake-on-connect](/docs/hibernation#wake-on-connect) on, a player can still
@@ -132,7 +152,7 @@ wake the server at night just by joining.
 - Runs missed while the control plane was down are not replayed. Only the next
   future time runs.
 - "Only when no players are online" checks the live player list (or the player
-  count from the stats). A hibernated server counts as empty. When players are
+  count from the stats). A sleeping server counts as empty. When players are
   online the run is marked **skipped** with the number of players.
 - Every run is recorded in the Activity log as `schedule.run`, with its status and
   whether it was triggered by the schedule or by **Run now**.

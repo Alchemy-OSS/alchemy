@@ -1,22 +1,33 @@
+import {
+	BRAND_MARK_ASLEEP_PATH,
+	BRAND_MARK_PATH,
+	BRAND_MARK_VIEWBOX,
+} from "@alchemy/shared/brand";
 import { cn } from "@alchemy/ui/lib/utils";
 
-/** Alchemical "air" glyph: a triangle crossed by a bar. Monochrome, uses currentColor. */
-export function LogoMark({ className }: { className?: string }) {
+/**
+ * The Alchemy mark: a slime with a bubble above it. Monochrome, uses
+ * currentColor. `asleep` closes its eyes, for a server that is asleep.
+ */
+export function LogoMark({
+	asleep = false,
+	className,
+}: {
+	asleep?: boolean;
+	className?: string;
+}) {
 	return (
 		<svg
 			aria-hidden
 			className={cn("size-5", className)}
-			fill="none"
-			viewBox="0 0 24 24"
+			viewBox={BRAND_MARK_VIEWBOX}
 			xmlns="http://www.w3.org/2000/svg"
 		>
 			<path
-				d="M12 3 L21.5 20 H2.5 Z"
-				stroke="currentColor"
-				strokeLinejoin="round"
-				strokeWidth="2"
+				d={asleep ? BRAND_MARK_ASLEEP_PATH : BRAND_MARK_PATH}
+				fill="currentColor"
+				fillRule="evenodd"
 			/>
-			<path d="M7.4 14.2 H16.6" stroke="currentColor" strokeWidth="2" />
 		</svg>
 	);
 }

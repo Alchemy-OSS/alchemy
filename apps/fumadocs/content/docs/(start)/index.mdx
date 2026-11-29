@@ -1,0 +1,106 @@
+---
+title: Introduction
+description: Game servers for Minecraft, Team Fortress 2 and Counter-Strike 2. Each one gets a machine of its own, a full panel in your browser, and sleeps when empty.
+icon: Sparkles
+---
+
+Alchemy works like Vercel, but for game servers. You pick a game, a plan and a
+region, and pay. A few minutes later your server is online with an address of
+its own, and you run it from a panel in your browser. There is nothing to
+install.
+
+<Cards>
+  <Card title="Quickstart" href="/docs/quickstart">
+    Deploy your first server and invite your friends.
+  </Card>
+  <Card title="Sleep and wake" href="/docs/hibernation">
+    How an empty server goes to sleep, and how it wakes.
+  </Card>
+</Cards>
+
+## What you get
+
+- **A machine of its own.** Every server runs on its own machine, with its own
+  memory and storage. Nobody else runs anything on it, and only the game's ports
+  are open. The CPUs are shared with other machines on the same host.
+- **A full panel.** A live console with command history, a file manager with
+  drag-and-drop uploads and an editor, backups, startup variables, live stats and
+  an activity log. See the [panel guide](/docs/panel).
+- **Auto-sleep.** An empty server goes to sleep and keeps its world, settings and
+  mods. With hourly billing, a server that is asleep costs much less than one
+  that is online. With the [Static IP add-on](/docs/static-ip), the address stays
+  the same and players wake the server just by joining. See
+  [Sleep and wake](/docs/hibernation).
+- **Automation and moderation.** [Schedules](/docs/panel/schedules) for restarts,
+  backups and sleep times, a [Players](/docs/panel/players) tab with kick, ban, op
+  and whitelist, and one-click
+  [plugins, mods and modpacks](/docs/panel/mods) plus Steam Workshop maps.
+- **Teams.** [Invite friends or staff](/docs/panel/members) and choose what each
+  of them may do. [Change plans](/docs/billing#changing-plans) as you grow.
+- **An API.** Everything the panel does goes through a
+  [REST API](/docs/api) that you can call with a personal API key.
+- **Open source.** The whole platform is public, and you can run it on your own
+  machines with the [self-hosting guide](/docs/self-hosting).
+
+## Supported games
+
+<Cards>
+  <Card title="Minecraft: Java Edition" href="/docs/games/minecraft-java">
+    Vanilla, Paper, Purpur, Fabric, Forge, NeoForge and Quilt, on any version.
+  </Card>
+  <Card title="Minecraft: Bedrock Edition" href="/docs/games/minecraft-bedrock">
+    Cross-play for console, mobile and Windows players.
+  </Card>
+  <Card title="Team Fortress 2" href="/docs/games/tf2">
+    Your own TF2 server with RCON and full file access, ready for SourceMod.
+  </Card>
+  <Card title="Counter-Strike 2" href="/docs/games/cs2">
+    Competitive, casual, deathmatch, wingman or workshop maps.
+  </Card>
+</Cards>
+
+## Under the hood
+
+<Sketch
+  name="how-it-fits"
+  alt="The browser, the mobile app and the extension talk to the Alchemy API over HTTPS and WebSocket. The API keeps its data in a database, and its provisioner creates and deletes each server's parts at the cloud provider: storage for the world and backups, an address and DNS name, and a machine that only exists while the server runs. An agent on the machine runs the game in Docker and dials out to the API."
+  caption="The panel never connects to your server directly: the agent on the machine dials out."
+/>
+
+A small agent on each machine connects **out** to Alchemy, so a game machine
+never opens a management port. What you do in the panel, such as console
+commands, file changes, power and backups, travels over that connection. For
+the details, see [Security](/docs/security) and the
+[architecture](/docs/self-hosting) of the platform.
+
+## Next
+
+<Cards>
+  <Card title="Quickstart" href="/docs/quickstart">
+    From sign-up to playing, step by step.
+  </Card>
+  <Card title="Regions and availability" href="/docs/regions">
+    Where servers run, and what "sold out" means.
+  </Card>
+  <Card title="Panel guide" href="/docs/panel">
+    A tour of the panel, tab by tab.
+  </Card>
+  <Card title="Plans and billing" href="/docs/billing">
+    Prices, monthly and hourly billing, changing plans.
+  </Card>
+  <Card title="Troubleshooting" href="/docs/troubleshooting">
+    Fixes for the most common problems, by symptom.
+  </Card>
+  <Card title="Account security" href="/docs/account-security">
+    Password resets, two-factor sign-in and your sessions.
+  </Card>
+  <Card title="Platform status" href="/docs/status">
+    Whether Alchemy itself is up, and its history.
+  </Card>
+  <Card title="API overview" href="/docs/api">
+    Call the API from scripts and bots.
+  </Card>
+</Cards>
+
+**AI agents:** these docs are also plain text. [/llms.txt](/llms.txt) is the
+index and [/llms-full.txt](/llms-full.txt) is every page in one file.

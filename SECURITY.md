@@ -58,7 +58,7 @@ Out of scope:
 
 - the games themselves, mods, plugins and modpacks customers install, and the
   third-party images they run in, except where our sandbox fails to contain them
-  (see the [security docs](apps/fumadocs/content/docs/security.mdx));
+  (see the [security docs](apps/fumadocs/content/docs/%28platform%29/security.mdx));
 - third-party services (Hetzner, Polar, Resend, Cloudflare, Slack, Discord,
   CurseForge, Modrinth), which have their own programs;
 - findings that need a compromised device or browser, physical access, or social
@@ -127,5 +127,5 @@ Platform secrets can be rotated without downtime since v7
 
 How the platform isolates tenants and protects accounts is documented in
 [ARCHITECTURE.md](ARCHITECTURE.md#security-model) and in the user-facing
-[security](apps/fumadocs/content/docs/security.mdx) and
+[security](apps/fumadocs/content/docs/%28platform%29/security.mdx) and
 [account security](apps/fumadocs/content/docs/account-security.mdx) pages.

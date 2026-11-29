@@ -1,0 +1,129 @@
+/* The hero's exploded anatomy drawing: leader lines, labels and numbers. */
+.hero-anatomy {
+	isolation: isolate;
+}
+
+.hero-anatomy-leaders {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+.hero-anatomy-leaders line {
+	stroke: var(--anatomy-mid);
+	stroke-width: 0.8px;
+	stroke-dasharray: 2 3;
+	vector-effect: non-scaling-stroke;
+}
+.hero-anatomy-leaders circle {
+	fill: var(--anatomy-hi);
+	stroke: var(--anatomy-paper);
+	stroke-width: 2px;
+	vector-effect: non-scaling-stroke;
+}
+
+.hero-anatomy-label {
+	position: absolute;
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	width: max-content;
+	font-size: 13px;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+	pointer-events: none;
+	transform: translate(4px, -50%);
+}
+.hero-anatomy-label[data-side="right"] {
+	flex-direction: row-reverse;
+	text-align: right;
+	transform: translate(calc(-100% - 4px), -50%);
+}
+.hero-anatomy-text {
+	display: flex;
+	flex-direction: column;
+}
+.hero-anatomy-text > span:last-child {
+	animation: hero-anatomy-swap 420ms ease both;
+}
+
+/*
+ * The numbers carry the 2026 accent gradient, spread ten times wider than the
+ * marker and drifting slowly, so each one shows about one colour, never the
+ * whole band.
+ */
+.hero-anatomy-number {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	font-size: 11px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: #0b0b0b;
+	/* background-image, not the shorthand: the CSS build adds a fallback for
+	   "in oklch", and a shorthand there would reset background-size. */
+	background-color: oklch(0.831 0.139 72);
+	background-image:
+		radial-gradient(
+			120% 95% at 50% 12%,
+			rgba(255, 255, 255, 0.32) 0%,
+			rgba(255, 255, 255, 0.08) 40%,
+			rgba(255, 255, 255, 0) 58%
+		),
+		linear-gradient(
+			90deg in oklch,
+			oklch(0.831 0.139 72) 0%,
+			oklch(0.699 0.226 351.9) 14%,
+			oklch(0.674 0.289 320.6) 29%,
+			oklch(0.649 0.189 276) 43%,
+			oklch(0.878 0.138 202.9) 57%,
+			oklch(0.896 0.184 152.9) 71%,
+			oklch(0.938 0.2 122.8) 86%,
+			oklch(0.831 0.139 72) 100%
+		);
+	background-repeat: no-repeat;
+	background-position:
+		0 0,
+		calc(var(--n, 0) * 17%) 0;
+	background-size:
+		100% 100%,
+		1000% 100%;
+	border-radius: 999px;
+	animation: hero-anatomy-drift 28s ease-in-out infinite alternate;
+	animation-delay: calc(var(--n, 0) * -3s);
+}
+@keyframes hero-anatomy-drift {
+	to {
+		background-position:
+			0 0,
+			calc(var(--n, 0) * 17% + 14%) 0;
+	}
+}
+@keyframes hero-anatomy-swap {
+	from {
+		opacity: 0;
+		transform: translateY(3px);
+	}
+}
+
+/* Phones: numbers only on the drawing; the words sit in the list below. */
+@media (max-width: 767px) {
+	.hero-anatomy-text {
+		display: none;
+	}
+	.hero-anatomy-label,
+	.hero-anatomy-label[data-side="right"] {
+		transform: translate(-50%, -50%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.hero-anatomy-number,
+	.hero-anatomy-text > span:last-child {
+		animation: none;
+	}
+}

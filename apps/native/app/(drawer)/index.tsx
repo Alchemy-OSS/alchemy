@@ -48,9 +48,7 @@ function SignedOut() {
 	return (
 		<Container className="p-6">
 			<View className="mb-6 py-4">
-				<Text className="mb-2 font-bold text-3xl text-foreground">
-					Alchemy Game Cloud
-				</Text>
+				<Text className="mb-2 font-bold text-3xl text-foreground">Alchemy</Text>
 				<Text className="text-base text-muted">
 					Minecraft, TF2 and CS2 servers on dedicated Hetzner VMs. Sign in to
 					manage your servers, watch the console and control power on the go.

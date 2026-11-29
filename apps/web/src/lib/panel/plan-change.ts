@@ -157,11 +157,13 @@ export function planChangeNotice(
 	billingMode: GameServerDto["billing"]["mode"]
 ): string {
 	const billing =
-		billingMode === "subscription" ? " Billing is prorated by Polar." : "";
+		billingMode === "subscription"
+			? " Billing is prorated for the rest of this billing period."
+			: "";
 	if (server.status === "hibernated") {
 		return `The change applies on next wake: the server starts on ${target.name} the next time it wakes.${billing}`;
 	}
-	return `Your server will hibernate and restart on ${target.name} (about 2–4 minutes). Players are disconnected during the switch.${billing}`;
+	return `Your server goes to sleep and wakes up on ${target.name} (about 2 to 4 minutes). Players are disconnected during the switch.${billing}`;
 }
 
 /**

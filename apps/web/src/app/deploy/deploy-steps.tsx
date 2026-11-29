@@ -12,11 +12,9 @@ import {
 	LOCATIONS,
 	type LocationId,
 	type LocationInfo,
-	PLANS,
 	type Plan,
 	planSupportsGame,
 	SELLABLE_PLAN_LIST,
-	TRIAL,
 } from "@alchemy/shared/plans";
 import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
@@ -31,11 +29,18 @@ import {
 } from "@alchemy/ui/components/select";
 import { Switch } from "@alchemy/ui/components/switch";
 import { cn } from "@alchemy/ui/lib/utils";
-import { BellRing, Check, Eye, EyeOff, Lock } from "lucide-react";
+import { BellRing, Check, ChevronDown, Eye, EyeOff, Lock } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 
 import { ChoiceCard } from "@/components/choice-card";
 import { GameIcon } from "@/components/game-icon";
+import {
+	planPlainLine,
+	STATIC_IP_PLAIN,
+	staticIpBillingPlain,
+	WITHOUT_STATIC_IP_PLAIN,
+} from "@/components/marketing/plain-copy";
+import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { PriceTag } from "@/components/price-tag";
 import { PublicPlayAlert } from "@/components/public-play-alert";
 import { WaitlistForm } from "@/components/waitlist-form";
@@ -51,21 +56,14 @@ import {
 	USAGE_MINIMUM_NOTE,
 } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
+import { gamePlanName, planNameFor } from "@/lib/plan-names";
 import {
 	type BillingMode,
-	cpuLabel,
 	isFreeBilling,
 	isRecommendedPlan,
 	shortPlanName,
 } from "@/lib/plans-view";
-import {
-	STATIC_IP_DESCRIPTION,
-	STATIC_IP_TITLE,
-	staticIpBillingNote,
-	staticIpPriceLabel,
-	WITHOUT_STATIC_IP_NOTE,
-} from "@/lib/static-ip";
-import { TRIAL_CHOICE, TRIAL_INACTIVE_DELETION_NOTE } from "@/lib/trial";
+import { STATIC_IP_TITLE, staticIpPriceLabel } from "@/lib/static-ip";
 
 import { DEPLOY_STEPS, type DeployStep, STEP_HEADING_ID } from "./deploy-state";
 
@@ -169,7 +167,7 @@ export function StepGame({
 		<fieldset>
 			<legend className="contents">
 				<StepHeading
-					description="Startup variables and config files can be changed later."
+					description="Every setting can be changed later."
 					title="Choose a game"
 				/>
 			</legend>
@@ -184,13 +182,13 @@ export function StepGame({
 					>
 						<p className="flex items-center gap-2 font-medium text-sm">
 							<GameIcon
-								className="size-4 shrink-0 text-muted-foreground"
+								className="size-6 shrink-0 text-muted-foreground"
 								gameId={game.id}
 							/>
 							{game.name}
 						</p>
 						<p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
-							Min {formatMemory(game.minMemoryMb)} · online in{" "}
+							Needs {formatMemory(game.minMemoryMb)} memory · online in{" "}
 							{firstBootText(game)}
 						</p>
 					</ChoiceCard>
@@ -202,58 +200,13 @@ export function StepGame({
 
 function unsupportedReason(plan: Plan, game: GameDefinition): string | null {
 	if (gameMemoryMb(plan) < game.minMemoryMb) {
-		return `${game.shortName} needs ${formatMemory(game.minMemoryMb)} RAM for the game`;
+		return `${game.shortName} needs ${formatMemory(game.minMemoryMb)} of memory for the game`;
 	}
 	const neededVolume = Math.ceil(game.installSizeGb * 1.25);
 	if (plan.volumeGb < neededVolume) {
-		return `${game.shortName} needs at least a ${neededVolume} GB volume`;
+		return `${game.shortName} needs at least ${neededVolume} GB of storage`;
 	}
 	return null;
-}
-
-/** "Start free" choice (v4 F10); `unavailable` explains why it can't be picked. */
-export interface TrialOption {
-	unavailable: string | null;
-}
-
-function TrialChoice({
-	option,
-	checked,
-	onSelect,
-}: {
-	option: TrialOption;
-	checked: boolean;
-	onSelect: (id: string) => void;
-}) {
-	const plan = PLANS[TRIAL.planId];
-	return (
-		<ChoiceCard
-			checked={checked}
-			disabled={option.unavailable !== null}
-			disabledReason={option.unavailable}
-			name="plan"
-			onSelect={onSelect}
-			value={TRIAL_CHOICE}
-		>
-			<div className="flex items-start justify-between gap-4">
-				<div className="min-w-0">
-					<p className="font-medium text-sm">Start free</p>
-					<p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
-						{TRIAL.freeHours} free hours on {plan.name} · sleeps when idle
-					</p>
-					{checked ? (
-						<p className="mt-1 text-[13px] text-muted-foreground">
-							Sleeps after {TRIAL.idleMinutes} idle minutes, no static IP.{" "}
-							{TRIAL_INACTIVE_DELETION_NOTE}
-						</p>
-					) : null}
-				</div>
-				<p className="shrink-0 text-right font-medium text-sm tabular-nums">
-					$0
-				</p>
-			</div>
-		</ChoiceCard>
-	);
 }
 
 function planReason(input: {
@@ -286,7 +239,6 @@ export function StepPlan({
 	location,
 	selected,
 	onSelect,
-	trial,
 }: {
 	/** Live stock (v5 B3); undefined = unknown, everything counts as in stock. */
 	availability: PlanAvailabilityResponse | undefined;
@@ -295,27 +247,34 @@ export function StepPlan({
 	location: LocationId | null;
 	selected: string | null;
 	onSelect: (id: string) => void;
-	/** Shown when the platform offers trials for this game. */
-	trial?: TrialOption | null;
 }) {
 	const region = location ? LOCATIONS[location] : undefined;
 	const free = isFreeBilling(billingMode);
+	const pick = SELLABLE_PLAN_LIST.find(
+		(plan) => isRecommendedPlan(plan, game) && planSupportsGame(plan, game)
+	);
 	return (
 		<fieldset>
 			<legend className="contents">
 				<StepHeading
-					description={`Each plan is its own virtual machine. Plans too small for ${game.name} are disabled.`}
+					description={`Every plan gives your server a machine of its own. Plans too small for ${game.name} cannot be picked.`}
 					title="Choose a plan"
 				/>
 			</legend>
+			{pick ? (
+				<p className="-mt-2 mb-4 flex gap-2 text-[13px] text-muted-foreground">
+					<Check className="mt-0.5 size-3.5 shrink-0 text-success" />
+					<span>
+						<span className="font-medium text-foreground">
+							We picked {planNameFor(pick, game.id)} for {game.shortName}.
+						</span>{" "}
+						It gives the game {formatMemory(gameMemoryMb(pick))} of memory, and{" "}
+						{game.shortName} needs at least {formatMemory(game.minMemoryMb)}.
+						Any other plan that fits can be picked below.
+					</span>
+				</p>
+			) : null}
 			<div className="grid gap-2">
-				{trial ? (
-					<TrialChoice
-						checked={selected === TRIAL_CHOICE}
-						onSelect={onSelect}
-						option={trial}
-					/>
-				) : null}
 				{SELLABLE_PLAN_LIST.map((plan) => {
 					const supported = planSupportsGame(plan, game);
 					const reason = planReason({ availability, game, plan, region });
@@ -335,17 +294,19 @@ export function StepPlan({
 							<div className="flex items-start justify-between gap-4">
 								<div className="min-w-0">
 									<p className="flex flex-wrap items-center gap-2 font-medium text-sm">
-										{plan.name}
+										{planNameFor(plan, game.id)}
+										{gamePlanName(plan, game.id) ? (
+											<span className="font-normal text-muted-foreground">
+												{plan.name} plan
+											</span>
+										) : null}
 										{soldOutEverywhere ? (
 											<Badge variant="outline">Sold out · waitlist</Badge>
 										) : null}
 									</p>
 									<p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
-										{cpuLabel(plan)} · {formatMemory(plan.memoryMb)} RAM ·{" "}
-										{plan.volumeGb} GB volume
-										{recommended
-											? ` · Recommended for ${game.shortName}`
-											: null}
+										{planPlainLine(plan, " · ")}
+										{recommended ? " · Recommended" : null}
 									</p>
 								</div>
 								<PriceTag
@@ -366,6 +327,7 @@ export function StepPlan({
 					{BILLED_PER_STARTED_HOUR} {USAGE_MINIMUM_NOTE}
 				</p>
 			) : null}
+			<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
 		</fieldset>
 	);
 }
@@ -416,7 +378,7 @@ export function StepRegion({
 			)}
 			{plan && soldOut.length > 0 ? (
 				<RegionWaitlistGroup
-					description={`No ${shortPlanName(plan)} capacity here right now. We'll email you when it's back.`}
+					description={`${shortPlanName(plan)} is sold out here right now. We'll email you when it's back.`}
 					gameId={gameId}
 					locations={soldOut.map((option) => option.location)}
 					planId={plan.id}
@@ -589,7 +551,7 @@ export interface StaticIpChoice {
 
 function StaticIpOption({ choice }: { choice: StaticIpChoice }) {
 	const id = useId();
-	const note = choice.checked ? STATIC_IP_ON_NOTE : WITHOUT_STATIC_IP_NOTE;
+	const note = choice.checked ? STATIC_IP_ON_NOTE : WITHOUT_STATIC_IP_PLAIN;
 	const noteId = `${id}-note`;
 	return (
 		<div className="mt-8 border-t pt-6">
@@ -614,7 +576,7 @@ function StaticIpOption({ choice }: { choice: StaticIpChoice }) {
 						</PriceTag>
 					</div>
 					<p className="text-[13px] text-muted-foreground">
-						{STATIC_IP_DESCRIPTION} {staticIpBillingNote(choice.billingMode)}
+						{STATIC_IP_PLAIN} {staticIpBillingPlain(choice.billingMode)}
 					</p>
 					<p className="text-[13px] text-muted-foreground" id={noteId}>
 						{note}
@@ -640,7 +602,7 @@ export function StepConfigure({
 	errors: Partial<Record<string, string>>;
 	onNameChange: (name: string) => void;
 	onVariableChange: (key: string, value: string) => void;
-	/** Shown when the add-on can be bought (not for trials). */
+	/** Shown when the add-on can be bought. */
 	staticIp: StaticIpChoice | null;
 }) {
 	const nameId = useId();
@@ -649,11 +611,14 @@ export function StepConfigure({
 			onNameChange(event.target.value),
 		[onNameChange]
 	);
+	// The settings' technical names (MAX_PLAYERS) stay out of the way by default.
+	const [showKeys, setShowKeys] = useState(false);
+	const toggleKeys = useCallback(() => setShowKeys((shown) => !shown), []);
 	return (
 		<div>
 			<StepHeading
-				description="Name your server and set its startup variables."
-				title="Configure"
+				description="Name your server and check its settings. You can change them later in the panel."
+				title="Name and settings"
 			/>
 			<div className="space-y-2">
 				<Label htmlFor={nameId}>Server name</Label>
@@ -678,9 +643,24 @@ export function StepConfigure({
 				</p>
 			</div>
 
-			<h3 className="mt-8 mb-4 border-t pt-6 font-medium text-sm">
-				Startup variables
-			</h3>
+			<div className="mt-8 mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t pt-6">
+				<h3 className="font-medium text-sm">Game settings</h3>
+				<button
+					aria-expanded={showKeys}
+					className="inline-flex items-center gap-1 rounded-sm text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:underline"
+					onClick={toggleKeys}
+					type="button"
+				>
+					{showKeys ? "Hide technical names" : "Show technical names"}
+					<ChevronDown
+						aria-hidden
+						className={cn(
+							"size-3.5 transition-transform duration-200",
+							showKeys && "rotate-180"
+						)}
+					/>
+				</button>
+			</div>
 			<PublicPlayAlert
 				className="mb-5 grid gap-2"
 				game={game}
@@ -694,6 +674,7 @@ export function StepConfigure({
 							error={errors[variable.key]}
 							key={variable.key}
 							onChange={onVariableChange}
+							showKey={showKeys}
 							value={variables[variable.key] ?? variable.default}
 							variable={variable}
 						/>
@@ -719,11 +700,14 @@ function VariableField({
 	value,
 	error,
 	onChange,
+	showKey,
 }: {
 	variable: GameVariable;
 	value: string;
 	error?: string;
 	onChange: (key: string, value: string) => void;
+	/** Show the setting's technical name next to its label. */
+	showKey: boolean;
 }) {
 	const id = useId();
 	const hint =
@@ -747,9 +731,11 @@ function VariableField({
 					<Lock className="size-3 text-muted-foreground" />
 				) : null}
 				{variable.label}
-				<span className="font-mono font-normal text-[11px] text-muted-foreground">
-					{variable.key}
-				</span>
+				{showKey ? (
+					<span className="font-mono font-normal text-[11px] text-muted-foreground">
+						{variable.key}
+					</span>
+				) : null}
 			</Label>
 			<VariableControl {...props} />
 			{hint ? (
@@ -834,7 +820,7 @@ function BooleanControl({
 				onCheckedChange={onCheckedChange}
 			/>
 			<span className="text-muted-foreground text-xs">
-				{value === "true" ? "Enabled" : "Disabled"}
+				{value === "true" ? "On" : "Off"}
 			</span>
 		</div>
 	);

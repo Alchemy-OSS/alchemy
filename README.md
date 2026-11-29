@@ -89,7 +89,7 @@ Prices live in `packages/shared/src/plans.ts` and are guarded by
 ($32.99) and Colossus ($64.99) a month, or per hour in usage mode, plus the Static
 IP + wake-on-connect add-on ($4.99 a month). New servers are created in the EU
 (fsn1, nbg1, hel1); the US and Singapore are coming soon with a waitlist. See the
-[billing docs](apps/fumadocs/content/docs/billing.mdx).
+[billing docs](apps/fumadocs/content/docs/%28account%29/billing.mdx).
 
 ## Deploying
 

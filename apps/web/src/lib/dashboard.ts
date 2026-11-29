@@ -19,14 +19,19 @@ export const STATUS_FILTERS = [
 	"sleeping",
 	"stopped",
 	"attention",
+	"busy",
 ] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
+
+/** The one status bucket a server is in; every server has exactly one. */
+export type FleetBucket = Exclude<StatusFilter, "all">;
 
 export const STATUS_FILTER_LABELS: Record<StatusFilter, string> = {
 	all: "All",
 	attention: "Needs attention",
+	busy: "In progress",
 	running: "Running",
-	sleeping: "Sleeping",
+	sleeping: "Asleep",
 	stopped: "Stopped",
 };
 
@@ -85,7 +90,7 @@ type ServerLike = Pick<
 /** Which filter group a server falls in (transitional servers only show under "all"). */
 export function statusGroup(
 	server: ServerLike
-): Exclude<StatusFilter, "all"> | null {
+): Exclude<FleetBucket, "busy"> | null {
 	switch (server.status) {
 		case "hibernated":
 		case "hibernating":
@@ -109,13 +114,55 @@ export function statusGroup(
 	}
 }
 
-export function filterServers<
-	T extends ServerLike &
-		Pick<GameServerDto, "name" | "gameId" | "connectAddress" | "subdomain">,
->(servers: readonly T[], filters: DashboardFilters): T[] {
+/**
+ * The status bucket of a server for the count chips, the status filter,
+ * "sort by status" and "group by status". Unlike {@link statusGroup} it
+ * never leaves a server out: anything mid-change (being set up, waking,
+ * going to sleep, the game starting or stopping) is "busy".
+ */
+export function fleetBucket(server: ServerLike): FleetBucket {
+	if (TRANSITIONAL_STATUSES.has(server.status)) {
+		return "busy";
+	}
+	if (
+		server.status === "active" &&
+		(server.powerState === "starting" ||
+			server.powerState === "stopping" ||
+			server.powerState === "installing")
+	) {
+		return "busy";
+	}
+	return statusGroup(server) ?? "stopped";
+}
+
+/** How many servers each status chip stands for ("all" is the total). */
+export function statusCounts(
+	servers: readonly ServerLike[]
+): Record<StatusFilter, number> {
+	const counts: Record<StatusFilter, number> = {
+		all: servers.length,
+		attention: 0,
+		busy: 0,
+		running: 0,
+		sleeping: 0,
+		stopped: 0,
+	};
+	for (const server of servers) {
+		counts[fleetBucket(server)] += 1;
+	}
+	return counts;
+}
+
+type Searchable = ServerLike &
+	Pick<GameServerDto, "name" | "gameId" | "connectAddress" | "subdomain">;
+
+export function filterServers<T extends Searchable>(
+	servers: readonly T[],
+	filters: DashboardFilters
+): T[] {
 	const q = filters.q.trim().toLowerCase();
 	return servers.filter((server) => {
-		if (filters.status !== "all" && statusGroup(server) !== filters.status) {
+		if (filters.status !== "all" && fleetBucket(server) !== filters.status) {
 			return false;
 		}
 		if (!q) {
@@ -130,6 +177,20 @@ export function filterServers<
 			server.subdomain ?? "",
 		].some((value) => value.toLowerCase().includes(q));
 	});
+}
+
+/**
+ * Help for an empty result: how many servers the search would find with the
+ * status filter off (0 when no status filter is set).
+ */
+export function matchesInOtherStatuses(
+	servers: readonly Searchable[],
+	filters: DashboardFilters
+): number {
+	if (filters.status === "all") {
+		return 0;
+	}
+	return filterServers(servers, { q: filters.q, status: "all" }).length;
 }
 
 export interface DashboardSummary {

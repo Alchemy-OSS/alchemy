@@ -10,8 +10,15 @@ Open a server from **Servers** to get to its panel. The header always shows:
 - **Power state:** what the game process is doing while the VM is online:
   _Installing_, _Starting_, _Running_, _Stopping_, _Stopped_ or _Crashed_.
 - **Connect address**, with a copy button.
-- **Power buttons:** Start, Stop, Restart and Kill. **Hibernate** or **Wake**
+- **Power buttons:** Start, Stop, Restart and Kill. **Sleep** or **Wake**
   appears depending on the status.
+
+<Screen
+  name="overview"
+  phone
+  alt="The panel of a Minecraft server named Friday Survival: its name and status, the address with a copy button, Restart and Stop, four live meters, the row of tabs, and the Overview tab under them."
+  caption="The header, the four live meters and the tabs stay in place on every tab."
+/>
 
 ## Tabs
 
@@ -22,11 +29,11 @@ Open a server from **Servers** to get to its panel. The header always shows:
 | [Files](/docs/panel/files) | File manager, uploads, archives, pull from URL and the editor. [SFTP](/docs/panel/sftp) for your own client |
 | [Backups](/docs/panel/backups) | Create, restore, download and delete local and offsite snapshots |
 | [Worlds](/docs/panel/worlds) | Minecraft worlds: switch, reset, import, download, delete |
-| [Schedules](/docs/panel/schedules) | Cron-scheduled restarts, commands, backups, hibernation and wake-ups |
+| [Schedules](/docs/panel/schedules) | Cron-scheduled restarts, commands, backups, sleep and wake-ups |
 | [Players](/docs/panel/players) | Online players, kick, ban, op, whitelist, and the list files |
 | [Mods](/docs/panel/mods) | Plugins and mods from Modrinth, Hangar and Spigot, modpacks from Modrinth, CurseForge and FTB, Steam Workshop maps |
-| [Settings](/docs/panel/startup-variables) | Name, startup variables, [Minecraft version](/docs/panel/versions), auto-hibernate, auto-wake, [addresses and domains](/docs/panel/domains), [extra ports](/docs/panel/extra-ports), [SFTP](/docs/panel/sftp), [public status page](/docs/panel/public-status), [plan](/docs/billing#changing-plans), [members](/docs/panel/members), [notifications](/docs/panel/notifications), reinstall, delete |
-| Activity | Audit log of power actions, file changes, backups, billing and hibernation, with who did it (a person, an API key, a schedule, SFTP or the waker) |
+| [Settings](/docs/panel/startup-variables) | Name, startup variables, [Minecraft version](/docs/panel/versions), auto-sleep, auto-wake, [addresses and domains](/docs/panel/domains), [extra ports](/docs/panel/extra-ports), [SFTP](/docs/panel/sftp), [public status page](/docs/panel/public-status), [plan](/docs/billing#changing-plans), [members](/docs/panel/members), [notifications](/docs/panel/notifications), reinstall, delete |
+| Activity | Audit log of power actions, file changes, backups, billing and sleep, with who did it (a person, an API key, a schedule, SFTP or the waker) |
 | [AI assistant](/docs/panel/ai-assistant) | Chat with an assistant that can read logs and files and run actions |
 
 Members of a shared server only see the tabs their [permissions](/docs/panel/members)
@@ -42,12 +49,34 @@ changes.
 | Provisioning | Alchemy is creating the Hetzner resources |
 | Installing | VM up and agent connected; the game is downloading |
 | Online | VM up and agent connected (the game's power state is shown separately) |
-| Hibernating | The VM is being removed; Volume and IP are kept |
-| Hibernated | Only the Volume and IP exist. Wake it to play |
-| Waking | The VM is being recreated from the hibernated Volume |
+| Going to sleep | The VM is being removed; Volume and IP are kept |
+| Asleep | Only the Volume and IP exist. Wake it to play |
+| Waking up | The VM is being recreated with the kept Volume |
 | Unreachable | The VM should be up but the agent has missed heartbeats (30 s) |
-| Suspended | The subscription lapsed; the server is hibernated and locked |
+| Suspended | The subscription lapsed; the server is asleep and locked |
 | Error | A provisioning job failed. The job log shows why. Retry from the panel |
+
+<Mermaid
+  alt="A new server goes from Awaiting payment to Queued, Provisioning, Installing and Online. From Online it goes to sleep and wakes up again. A failed job leads to Error, missed heartbeats to Unreachable, and an unpaid subscription to Suspended."
+  chart={`
+stateDiagram-v2
+  state "Awaiting payment" as AP
+  state "Going to sleep" as GoingToSleep
+  state "Waking up" as WakingUp
+  [*] --> AP: deploy
+  AP --> Queued: paid
+  Queued --> Provisioning
+  Provisioning --> Installing
+  Installing --> Online
+  Online --> GoingToSleep: idle, or Sleep
+  GoingToSleep --> Asleep
+  Asleep --> WakingUp: Wake, schedule or join
+  WakingUp --> Online
+  Provisioning --> Error: a job failed
+  Online --> Unreachable: missed heartbeats
+  Asleep --> Suspended: unpaid
+`}
+/>
 
 ## Live stats
 
@@ -61,22 +90,28 @@ The agent samples the container every few seconds and streams the results:
   (TF2 and CS2).
 - **Network:** received and transmitted bytes since the container started.
 
+<Screen
+  name="palette"
+  alt="The Jump to list open over the panel: a search field, then Restart the server, Stop the server, Copy address and every tab with its keyboard shortcut."
+  caption="Press Ctrl K (or Cmd K) anywhere in the panel to jump to a tab or run an action."
+/>
+
 ## Other clients
 
 - **Mobile app (iOS and Android):** server list with pull-to-refresh (shared
-  servers carry a **Shared** badge, free servers their remaining hours), live
-  status and stats, power, hibernate and wake, copy address, a live console with
+  servers carry a **Shared** badge), live
+  status and stats, power, sleep and wake, copy address, a live console with
   command history, a Players tab with kick, **Complete payment** for unpaid servers
   and a banner while a plan change runs. The server screen also shows recent
-  provisioning jobs, a low-disk banner, a free-trial banner, an "update available"
+  provisioning jobs, a low-disk banner, an "update available"
   hint when the server's agent is outdated, a link to the
   [public status page](/docs/panel/public-status) when it's published and, for
   owners, the game's plans cheapest first with the recommended plan. Controls you
   don't have permission for are hidden.
 - **Browser extension (Chrome and Firefox):** toolbar badge with the number of
-  running servers, a popup with status badges, a **Shared** badge, a chip with the
-  free hours left on trial servers, copy address, Start, Stop, Restart and Wake
-  buttons (with the Power permission), a "Wakes on join" footer for hibernated
+  running servers, a popup with status badges, a **Shared** badge,
+  copy address, Start, Stop, Restart and Wake
+  buttons (with the Power permission), a "Wakes on join" footer for sleeping
   servers with auto-wake, the latest provisioning job of servers that are changing
   or failed, and **Complete payment**. With no servers yet, it lists the
   recommended plan of each game and opens the deploy wizard with it. It reuses your

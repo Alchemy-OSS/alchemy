@@ -17,13 +17,13 @@ function originPattern(url: string): string {
 // See https://wxt.dev/api/reference/wxt/interfaces/inlineconfig.html
 export default defineConfig({
 	manifest: ({ manifestVersion }) => ({
-		action: { default_title: "Alchemy Game Cloud" },
+		action: { default_title: "Alchemy" },
 		description:
-			"See your Alchemy Game Cloud servers at a glance: status, connect addresses and quick power actions.",
+			"See your Alchemy servers at a glance: status, connect addresses and quick power actions.",
 		host_permissions: [
 			...new Set([originPattern(API_URL), originPattern(WEB_URL)]),
 		],
-		name: "Alchemy Game Cloud",
+		name: "Alchemy",
 		// MV3 takes optional host patterns separately; MV2 (Firefox) lists them
 		// in optional_permissions.
 		...(manifestVersion === 3

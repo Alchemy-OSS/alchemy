@@ -1,12 +1,10 @@
 import { GAME_LIST } from "@alchemy/shared/games";
 import {
 	formatCents,
-	gameMemoryMb,
 	type Plan,
 	planSupportsGame,
 	SELLABLE_PLAN_LIST,
 	STATIC_IP_ADDON,
-	SYSTEM_RESERVED_MEMORY_MB,
 } from "@alchemy/shared/plans";
 import {
 	Table,
@@ -23,7 +21,15 @@ import type { Metadata } from "next";
 import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
 import { Faq } from "@/components/marketing/faq";
+import { HostCompare } from "@/components/marketing/host-compare";
+import {
+	planGoodFor,
+	STATIC_IP_PLAIN,
+	WITHOUT_STATIC_IP_PLAIN,
+} from "@/components/marketing/plain-copy";
 import { PlanCards } from "@/components/marketing/plan-cards";
+import { PlanSpecs } from "@/components/marketing/plan-specs";
+import { PriceEstimator } from "@/components/marketing/price-estimator";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
 import { comingSoonSummary } from "@/lib/availability";
@@ -33,23 +39,14 @@ import {
 	USAGE_MINIMUM_NOTE,
 } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
-import {
-	cpuLabel,
-	isRecommendedPlan,
-	POPULAR_PLAN_ID,
-	planRegionsLabel,
-} from "@/lib/plans-view";
+import { isRecommendedPlan, planRegionsLabel } from "@/lib/plans-view";
 import { SITE_URL } from "@/lib/site";
-import {
-	STATIC_IP_DESCRIPTION,
-	STATIC_IP_TITLE,
-	WITHOUT_STATIC_IP_NOTE,
-} from "@/lib/static-ip";
+import { STATIC_IP_TITLE } from "@/lib/static-ip";
 import { plansJsonLd } from "@/lib/structured-data";
 
 export const metadata: Metadata = {
 	alternates: { canonical: "/pricing" },
-	description: `Monthly or usage-based pricing for ${shortGameNamesSentence()} servers, each on its own virtual machine.`,
+	description: `Monthly or usage-based pricing for ${shortGameNamesSentence()} servers, each on a machine of its own.`,
 	title: "Pricing",
 };
 
@@ -59,24 +56,18 @@ interface Row {
 }
 
 const ROWS: Row[] = [
+	{ label: "Good for", value: (p) => planGoodFor(p) },
 	{ label: "Monthly price", value: (p) => formatCents(p.priceMonthlyCents) },
 	{
 		label: "Usage: running",
 		value: (p) => `${formatRate(p.priceHourlyCents)}/h`,
 	},
 	{
-		label: "Usage: hibernated",
+		label: "Usage: asleep",
 		value: (p) => `${formatRate(p.priceHibernatedHourlyCents)}/h`,
 	},
-	{ label: "vCPU", value: (p) => cpuLabel(p) },
 	{ label: "Memory", value: (p) => formatMemory(p.memoryMb) },
-	{ label: "Memory for the game", value: (p) => formatMemory(gameMemoryMb(p)) },
-	{ label: "Persistent volume", value: (p) => `${p.volumeGb} GB` },
-	{ label: "System disk (NVMe)", value: (p) => `${p.diskGb} GB` },
-	{
-		label: "Server type",
-		value: (p) => <code>{p.hetznerServerType}</code>,
-	},
+	{ label: "Storage for your world", value: (p) => `${p.volumeGb} GB` },
 ];
 
 /** Regions as one note when every plan is sold in the same places. */
@@ -95,16 +86,28 @@ export default function PricingPage() {
 		<>
 			<Section className="pb-12 sm:pb-16">
 				<SectionHeading
-					align="center"
 					as="h1"
+					className="pt-6 sm:pt-10"
 					description="Pay a flat monthly price, or by the running hour."
-					title="One VM per server. No surprises."
+					title="One machine per server. No surprises."
 				/>
 				<PlanCards />
 			</Section>
 
+			<Section className="pt-0 pb-12 sm:pt-0 sm:pb-16" id="estimate">
+				<h2 className="mb-2 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
+					What will it cost me?
+				</h2>
+				<p className="mb-8 max-w-xl text-muted-foreground">
+					Pick a plan, then drag to how many hours a day your server is online.
+				</p>
+				<PriceEstimator />
+			</Section>
+
+			<HostCompare />
+
 			<Section className="pt-0 pb-12 sm:pt-0 sm:pb-16">
-				<h2 className="mb-4 font-semibold text-xl tracking-[-0.02em]">
+				<h2 className="mb-6 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
 					Compare plans
 				</h2>
 				<Table className="min-w-[640px]">
@@ -117,12 +120,7 @@ export default function PricingPage() {
 							</TableHead>
 							{SELLABLE_PLAN_LIST.map((plan) => (
 								<TableHead
-									className={cn(
-										"min-w-28",
-										plan.id === POPULAR_PLAN_ID
-											? "text-foreground"
-											: "text-muted-foreground"
-									)}
+									className="min-w-28 py-4 font-[450] text-foreground text-lg tracking-[-0.03em]"
 									key={plan.id}
 								>
 									{plan.name}
@@ -148,7 +146,7 @@ export default function PricingPage() {
 								<TableCell className={STICKY_CELL}>
 									<span className="flex items-center gap-2">
 										<GameIcon
-											className="size-4 text-muted-foreground"
+											className="size-5 text-muted-foreground"
 											gameId={game.id}
 										/>
 										{game.name}
@@ -173,23 +171,20 @@ export default function PricingPage() {
 				</Table>
 				<p className="mt-4 text-[13px] text-muted-foreground">
 					{SHARED_REGIONS ? `Every plan runs in ${SHARED_REGIONS}. ` : null}
-					{formatMemory(SYSTEM_RESERVED_MEMORY_MB)} of each VM is reserved for
-					the OS, Docker and the Alchemy agent. Shared vCPUs share host CPU time
-					with other machines. Prices in USD, excluding tax.{" "}
-					{comingSoonSummary()} are coming soon.
+					{comingSoonSummary()} are coming soon. Prices in USD, excluding tax.
 				</p>
+				<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
 			</Section>
 
 			<Section className="pt-0 pb-12 sm:pt-0 sm:pb-16">
-				<h2 className="mb-4 font-semibold text-xl tracking-[-0.02em]">
+				<h2 className="mb-6 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
 					Add-ons
 				</h2>
 				<div className="grid gap-4 border-y py-5 sm:grid-cols-[1fr_auto] sm:items-start">
 					<div>
 						<h3 className="font-medium text-[15px]">{STATIC_IP_TITLE}</h3>
 						<p className="mt-1 max-w-2xl text-muted-foreground text-sm">
-							{STATIC_IP_DESCRIPTION} {WITHOUT_STATIC_IP_NOTE} Not available on
-							free trials.
+							{STATIC_IP_PLAIN} {WITHOUT_STATIC_IP_PLAIN}
 						</p>
 					</div>
 					<div className="tabular-nums sm:text-right">
@@ -208,20 +203,20 @@ export default function PricingPage() {
 			</Section>
 
 			<Section className="pt-0 sm:pt-0">
-				<h2 className="mb-4 font-semibold text-xl tracking-[-0.02em]">
+				<h2 className="mb-6 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
 					Billing questions
 				</h2>
 				<Faq
 					items={[
 						{
-							answer: `Monthly plans are a fixed subscription. Usage billing charges every started hour your VM runs at the running rate, and every hibernated hour at the hibernated rate (only your data volume is kept). ${USAGE_MINIMUM_NOTE} ${BILLED_PER_STARTED_HOUR}`,
+							answer: `Monthly plans are a fixed subscription. Usage billing charges every started hour your server runs at the running rate, and every hour it sleeps at the sleeping rate. While it sleeps only your world and files are kept. ${USAGE_MINIMUM_NOTE} ${BILLED_PER_STARTED_HOUR}`,
 							question:
-								"What's the difference between monthly and usage billing?",
+								"What is the difference between monthly and usage billing?",
 						},
 						{
 							answer:
-								"Yes — hibernation is available on every plan. On monthly plans it simply frees the VM; on usage billing it drops your cost to the hibernated rate.",
-							question: "Can I hibernate on a monthly plan?",
+								"Yes. Sleep is available on every plan. On a monthly plan the price stays the same. On usage billing your cost drops to the sleeping rate.",
+							question: "Can my server sleep on a monthly plan?",
 						},
 						{
 							answer:

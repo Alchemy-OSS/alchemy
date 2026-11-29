@@ -1,0 +1,118 @@
+"use client";
+
+import type { Plan } from "@alchemy/shared/plans";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@alchemy/ui/components/collapsible";
+import { cn } from "@alchemy/ui/lib/utils";
+import { ChevronDown } from "lucide-react";
+import { useState } from "react";
+
+import { planRegionsLabel, shortPlanName } from "@/lib/plans-view";
+
+import { PLAN_SPECS, PLAN_SPECS_NOTES } from "./plain-copy";
+
+/**
+ * The technical figures of one or more plans (memory, shared CPUs, storage,
+ * system disk, location) behind a small "Show specs" button. The pages say
+ * what a plan means for players; this is for people who want the numbers.
+ * A table when there is room, one block per plan when there is not.
+ */
+export function PlanSpecs({
+	plans,
+	className,
+}: {
+	plans: readonly Plan[];
+	className?: string;
+}) {
+	const [open, setOpen] = useState(false);
+	if (plans.length === 0) {
+		return null;
+	}
+	const regions = new Set(plans.map(planRegionsLabel));
+	const sharedRegions = regions.size === 1 ? [...regions][0] : null;
+	const specs = sharedRegions
+		? PLAN_SPECS
+		: [...PLAN_SPECS, { label: "Location", value: planRegionsLabel }];
+	const many = plans.length > 1;
+
+	return (
+		<Collapsible
+			className={cn("@container", className)}
+			onOpenChange={setOpen}
+			open={open}
+		>
+			<CollapsibleTrigger className="inline-flex items-center gap-1 rounded-sm text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:underline">
+				{open ? "Hide specs" : "Show specs"}
+				<ChevronDown
+					aria-hidden
+					className={cn(
+						"size-3.5 transition-transform duration-200",
+						open && "rotate-180"
+					)}
+				/>
+			</CollapsibleTrigger>
+			<CollapsibleContent className="pt-3 text-[13px]">
+				<table className="@max-xl:hidden w-full text-left tabular-nums">
+					<thead>
+						<tr className="border-b text-muted-foreground">
+							<th className="py-2 pr-4 font-normal" scope="col">
+								Plan
+							</th>
+							{specs.map((spec) => (
+								<th
+									className="py-2 pr-4 font-normal"
+									key={spec.label}
+									scope="col"
+								>
+									{spec.label}
+								</th>
+							))}
+						</tr>
+					</thead>
+					<tbody>
+						{plans.map((plan) => (
+							<tr className="border-b" key={plan.id}>
+								<th className="py-2 pr-4 font-medium" scope="row">
+									{shortPlanName(plan)}
+								</th>
+								{specs.map((spec) => (
+									<td className="py-2 pr-4" key={spec.label}>
+										{spec.value(plan)}
+									</td>
+								))}
+							</tr>
+						))}
+					</tbody>
+				</table>
+				<div className="@xl:hidden divide-y border-y">
+					{plans.map((plan) => (
+						<div className="py-3" key={plan.id}>
+							<p className="font-medium">{shortPlanName(plan)}</p>
+							<dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1 tabular-nums">
+								{specs.map((spec) => (
+									<div className="contents" key={spec.label}>
+										<dt className="text-muted-foreground">{spec.label}</dt>
+										<dd>{spec.value(plan)}</dd>
+									</div>
+								))}
+							</dl>
+						</div>
+					))}
+				</div>
+				<ul className="mt-3 max-w-2xl space-y-1 text-muted-foreground">
+					{sharedRegions ? (
+						<li>
+							{many ? "Every plan runs in" : "Runs in"} {sharedRegions}.
+						</li>
+					) : null}
+					{PLAN_SPECS_NOTES.map((note) => (
+						<li key={note}>{note}</li>
+					))}
+				</ul>
+			</CollapsibleContent>
+		</Collapsible>
+	);
+}

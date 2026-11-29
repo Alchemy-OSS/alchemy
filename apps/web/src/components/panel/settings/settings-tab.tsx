@@ -41,7 +41,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
 import { api } from "@/lib/api";
@@ -54,8 +54,9 @@ import {
 	deleteConsequences,
 } from "@/lib/panel/delete-consequences";
 import { formatDateTime } from "@/lib/panel/format";
-import { groupVariables } from "@/lib/panel/mods";
+import { generalVariables, groupVariables } from "@/lib/panel/mods";
 import { panelKeys } from "@/lib/panel/queries";
+import { variableSearchText } from "@/lib/panel/settings-variables";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { autoWakeBlockedReason } from "@/lib/static-ip";
@@ -69,6 +70,18 @@ import { NotificationsCard } from "./notifications-card";
 import { PlanCard } from "./plan-card";
 import { PortsCard } from "./ports-card";
 import { PublicStatusCard } from "./public-status-card";
+import {
+	SettingsDraftsProvider,
+	UnsavedChangesBar,
+	useSettingsDraft,
+} from "./settings-drafts";
+import {
+	SettingsIndex,
+	SettingsNoMatch,
+	SettingsSearchProvider,
+	SettingsSection,
+	useSettingsIndex,
+} from "./settings-index";
 import { SftpCard } from "./sftp-card";
 import { StaticIpCard } from "./static-ip-card";
 import { useServerUpdate } from "./use-server-update";
@@ -111,18 +124,35 @@ function GeneralCard() {
 	const mutation = useServerUpdate("Server renamed");
 	const trimmed = name.trim();
 	const invalid = trimmed.length < 2 || trimmed.length > 48;
+	const dirty = trimmed !== server.name;
+	useSettingsDraft({
+		dirty,
+		discard: () => {
+			const previous = name;
+			setName(server.name);
+			return () => setName(previous);
+		},
+		id: "general",
+		invalid,
+		label: "General",
+		pending: mutation.isPending,
+		save: async () => {
+			await mutation.mutateAsync({ name: trimmed });
+		},
+	});
 	const onChange = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) => setName(event.target.value),
 		[]
 	);
+	// Enter in the field saves this card; the bar saves everything.
 	const onSubmit = useCallback(
 		(event: React.FormEvent) => {
 			event.preventDefault();
-			if (!invalid && trimmed !== server.name) {
+			if (dirty && !invalid && !mutation.isPending) {
 				mutation.mutate({ name: trimmed });
 			}
 		},
-		[invalid, mutation, server.name, trimmed]
+		[dirty, invalid, mutation, trimmed]
 	);
 	return (
 		<Card>
@@ -133,7 +163,7 @@ function GeneralCard() {
 						The name only you and your members see.
 					</CardDescription>
 				</CardHeader>
-				<CardContent className="grid gap-4 py-4">
+				<CardContent className="grid gap-4 pt-4">
 					<div className="grid max-w-md gap-1.5">
 						<Label htmlFor={id}>Display name</Label>
 						<Input
@@ -144,20 +174,13 @@ function GeneralCard() {
 							value={name}
 						/>
 						{invalid ? (
-							<p className="text-destructive text-xs">Use 2–48 characters.</p>
+							<p className="text-destructive text-xs">
+								Use 2 to 48 characters.
+							</p>
 						) : null}
 					</div>
 					<AdvancedRow />
 				</CardContent>
-				<CardFooter className="justify-end">
-					<Button
-						disabled={invalid || trimmed === server.name || mutation.isPending}
-						type="submit"
-					>
-						{mutation.isPending ? <Loader2 className="animate-spin" /> : null}
-						Save
-					</Button>
-				</CardFooter>
 			</form>
 		</Card>
 	);
@@ -175,7 +198,7 @@ function AutoHibernateCard() {
 	const [minutes, setMinutes] = useState(
 		String(server.autoHibernate.idleMinutes)
 	);
-	const mutation = useServerUpdate("Hibernation settings updated");
+	const mutation = useServerUpdate("Auto-sleep settings saved");
 	const forcedIdle = serverLimits(
 		plan,
 		Boolean(server.trial)
@@ -191,6 +214,36 @@ function AutoHibernateCard() {
 	const showWake = wakerAvailable && !server.trial;
 	const wakeDirty = showWake && wakeBlocked === null && autoWake !== savedWake;
 	const dirty = hibernateDirty || wakeDirty;
+	const input = useMemo(
+		() => ({
+			...(hibernateDirty
+				? { autoHibernate: { enabled, idleMinutes: parsed } }
+				: {}),
+			...(wakeDirty ? { autoWake: { enabled: autoWake } } : {}),
+		}),
+		[autoWake, enabled, hibernateDirty, parsed, wakeDirty]
+	);
+	useSettingsDraft({
+		dirty,
+		discard: () => {
+			const previous = { autoWake, enabled, minutes };
+			setEnabled(server.autoHibernate.enabled);
+			setAutoWake(savedWake);
+			setMinutes(String(server.autoHibernate.idleMinutes));
+			return () => {
+				setEnabled(previous.enabled);
+				setAutoWake(previous.autoWake);
+				setMinutes(previous.minutes);
+			};
+		},
+		id: "sleep",
+		invalid: !valid,
+		label: "Auto-sleep",
+		pending: mutation.isPending,
+		save: async () => {
+			await mutation.mutateAsync(input);
+		},
+	});
 	const onMinutes = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) =>
 			setMinutes(event.target.value),
@@ -204,41 +257,26 @@ function AutoHibernateCard() {
 	const onSubmit = useCallback(
 		(event: React.FormEvent) => {
 			event.preventDefault();
-			if (!(valid && dirty)) {
-				return;
+			if (valid && dirty && !mutation.isPending) {
+				mutation.mutate(input);
 			}
-			mutation.mutate({
-				...(hibernateDirty
-					? { autoHibernate: { enabled, idleMinutes: parsed } }
-					: {}),
-				...(wakeDirty ? { autoWake: { enabled: autoWake } } : {}),
-			});
 		},
-		[
-			autoWake,
-			dirty,
-			enabled,
-			hibernateDirty,
-			mutation,
-			parsed,
-			valid,
-			wakeDirty,
-		]
+		[dirty, input, mutation, valid]
 	);
 	return (
 		<Card>
 			<form onSubmit={onSubmit}>
 				<CardHeader>
-					<CardTitle>Scale to zero</CardTitle>
+					<CardTitle>Auto-sleep</CardTitle>
 					<CardDescription>
-						Hibernate automatically when nobody is online. The server shuts down
-						and only its files are kept (
-						{formatRate(plan.priceHibernatedHourlyCents)}
-						/h instead of {formatRate(plan.priceHourlyCents)}/h on usage
-						billing). Wake it from here, the dashboard or the app.
+						When nobody is online, the server saves the world and turns off.
+						Your files are kept. On usage billing a sleeping server costs{" "}
+						{formatRate(plan.priceHibernatedHourlyCents)}/h instead of{" "}
+						{formatRate(plan.priceHourlyCents)}/h. Wake it from here, the
+						dashboard or the app.
 					</CardDescription>
 				</CardHeader>
-				<CardContent className="grid gap-4 py-4">
+				<CardContent className="grid gap-4 pt-4">
 					<div className="flex items-center gap-3">
 						<Switch
 							checked={enabled || forcedIdle !== null}
@@ -246,16 +284,18 @@ function AutoHibernateCard() {
 							id={switchId}
 							onCheckedChange={onSwitch}
 						/>
-						<Label htmlFor={switchId}>Auto-hibernate when idle</Label>
+						<Label htmlFor={switchId}>Sleep when empty</Label>
 					</div>
 					{forcedIdle === null ? null : (
 						<p className="text-muted-foreground text-xs">
-							Free trial servers sleep after {forcedIdle} idle minutes. Upgrade
-							to choose your own timeout.
+							On this plan the server sleeps after {forcedIdle} minutes with
+							nobody online. Upgrade to choose your own.
 						</p>
 					)}
 					<div className="grid max-w-md gap-1.5">
-						<Label htmlFor={minutesId}>Idle minutes before hibernating</Label>
+						<Label htmlFor={minutesId}>
+							Minutes with nobody online before it sleeps
+						</Label>
 						<Input
 							aria-invalid={!valid}
 							disabled={!enabled || forcedIdle !== null}
@@ -283,15 +323,15 @@ function AutoHibernateCard() {
 								onCheckedChange={onWakeSwitch}
 							/>
 							<div className="grid gap-0.5">
-								<Label htmlFor={wakeId}>Auto-wake on connect</Label>
+								<Label htmlFor={wakeId}>Wake when a player joins</Label>
 								<span
 									className="text-muted-foreground text-xs"
 									id={`${wakeId}-hint`}
 								>
 									{wakeBlocked ?? (
 										<>
-											While hibernated, players see "Sleeping — join to wake".
-											Joining starts the server in {READY_IN}.
+											While asleep, players see "Sleeping, join to wake".
+											Joining wakes the server. It is ready in {READY_IN}.
 										</>
 									)}
 								</span>
@@ -307,15 +347,6 @@ function AutoHibernateCard() {
 						</div>
 					) : null}
 				</CardContent>
-				<CardFooter className="justify-end">
-					<Button
-						disabled={!(valid && dirty) || mutation.isPending}
-						type="submit"
-					>
-						{mutation.isPending ? <Loader2 className="animate-spin" /> : null}
-						Save
-					</Button>
-				</CardFooter>
 			</form>
 		</Card>
 	);
@@ -398,13 +429,13 @@ function ReinstallAction() {
 			<div>
 				<p className="font-medium text-sm">Reinstall game</p>
 				<p className="text-muted-foreground text-xs">
-					Recreates the container from a fresh image. Optionally wipes all game
-					data.
+					Installs the game again from scratch. You can also choose to wipe all
+					game data.
 				</p>
 				{server.agentConnected ? null : (
 					<p className="text-muted-foreground text-xs">
-						Needs a connected agent. If the deploy failed, use Retry deployment
-						on the panel instead.
+						Only works while we can reach the server. If setup failed, use Retry
+						deployment on the panel instead.
 					</p>
 				)}
 			</div>
@@ -420,8 +451,8 @@ function ReinstallAction() {
 					<AlertDialogHeader>
 						<AlertDialogTitle>Reinstall {server.name}?</AlertDialogTitle>
 						<AlertDialogDescription>
-							The server stops, the container is recreated and the game files
-							are installed again.
+							The server stops and the game files are installed again. Your
+							worlds and files stay unless you tick Wipe data.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<div className="flex items-start gap-2">
@@ -429,7 +460,7 @@ function ReinstallAction() {
 						<Label className="grid gap-0.5" htmlFor={checkboxId}>
 							<span>Wipe data</span>
 							<span className="font-normal text-muted-foreground text-xs">
-								Permanently deletes worlds, configs, plugins and maps.
+								Permanently deletes worlds, settings, plugins and maps.
 							</span>
 						</Label>
 					</div>
@@ -642,42 +673,116 @@ function GroupedVariablesHint() {
 	);
 }
 
-export function SettingsTab() {
+/** Words the "Find a setting" box matches besides the section names. */
+function useSearchTerms(): Record<string, string[]> {
+	const { server, game } = usePanel();
+	return useMemo(
+		() => ({
+			address: [server.subdomain ?? ""],
+			general: [server.name, server.id],
+			ports: (server.extraPorts ?? []).map(
+				(port) => `${port.label} ${port.port}`
+			),
+			variables: generalVariables(game).map(variableSearchText),
+		}),
+		[game, server.extraPorts, server.id, server.name, server.subdomain]
+	);
+}
+
+function SettingsSections() {
 	const { server, can, isOwner } = usePanel();
 	const canSettings = can("settings");
+	const index = useSettingsIndex(useSearchTerms());
+	const { setQuery } = index;
+	const clearSearch = useCallback(() => setQuery(""), [setQuery]);
+	const searching = index.query.trim() !== "";
 	return (
-		<div className="grid gap-4">
-			<AgentUpdateCard />
-			{isOwner ? null : <MembershipCard />}
-			{canSettings ? (
-				<>
-					<GeneralCard key={`general-${server.name}`} />
-					<VersionCard />
-					<VariablesCard />
-					<GroupedVariablesHint />
-					<DomainsCard />
-					<PortsCard
-						key={`ports-${(server.extraPorts ?? []).map((p) => `${p.port}/${p.protocol}`).join(",")}`}
-					/>
-					<PublicStatusCard
-						key={`public-${JSON.stringify(server.publicStatus ?? null)}`}
-					/>
-					<AutoHibernateCard
-						key={`hibernate-${server.autoHibernate.enabled}-${server.autoHibernate.idleMinutes}-${server.autoWake?.enabled ?? false}`}
-					/>
-					<NotificationsCard />
-				</>
-			) : null}
-			<SftpCard />
-			{can("billing") ? (
-				<>
-					<PlanCard />
-					<StaticIpCard />
-					<BillingCard />
-				</>
-			) : null}
-			{isOwner ? <MembersCard /> : null}
-			<DangerZone />
-		</div>
+		<SettingsSearchProvider matched={index.matched} query={index.query}>
+			<div className="grid gap-4 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
+				<SettingsIndex index={index} />
+				<div
+					className="grid min-w-0 content-start gap-4"
+					ref={index.containerRef}
+				>
+					{searching ? null : <AgentUpdateCard />}
+					{isOwner ? null : (
+						<SettingsSection id="access">
+							<MembershipCard />
+						</SettingsSection>
+					)}
+					{canSettings ? (
+						<>
+							<SettingsSection id="general">
+								<GeneralCard key={`general-${server.name}`} />
+							</SettingsSection>
+							<SettingsSection id="version">
+								<VersionCard />
+							</SettingsSection>
+							<SettingsSection id="variables">
+								<VariablesCard />
+								<GroupedVariablesHint />
+							</SettingsSection>
+							<SettingsSection id="address">
+								<DomainsCard />
+							</SettingsSection>
+							<SettingsSection id="ports">
+								<PortsCard
+									key={`ports-${(server.extraPorts ?? []).map((p) => `${p.port}/${p.protocol}`).join(",")}`}
+								/>
+							</SettingsSection>
+							<SettingsSection id="status-page">
+								<PublicStatusCard
+									key={`public-${JSON.stringify(server.publicStatus ?? null)}`}
+								/>
+							</SettingsSection>
+							<SettingsSection id="sleep">
+								<AutoHibernateCard
+									key={`hibernate-${server.autoHibernate.enabled}-${server.autoHibernate.idleMinutes}-${server.autoWake?.enabled ?? false}`}
+								/>
+							</SettingsSection>
+							<SettingsSection id="notifications">
+								<NotificationsCard />
+							</SettingsSection>
+						</>
+					) : null}
+					<SettingsSection id="sftp">
+						<SftpCard />
+					</SettingsSection>
+					{can("billing") ? (
+						<>
+							<SettingsSection id="plan">
+								<PlanCard />
+							</SettingsSection>
+							<SettingsSection id="static-ip">
+								<StaticIpCard />
+							</SettingsSection>
+							<SettingsSection id="billing">
+								<BillingCard />
+							</SettingsSection>
+						</>
+					) : null}
+					{isOwner ? (
+						<SettingsSection id="members">
+							<MembersCard />
+						</SettingsSection>
+					) : null}
+					<SettingsSection id="danger">
+						<DangerZone />
+					</SettingsSection>
+					{searching && index.results.length === 0 ? (
+						<SettingsNoMatch onClear={clearSearch} query={index.query} />
+					) : null}
+					<UnsavedChangesBar onJump={index.jump} />
+				</div>
+			</div>
+		</SettingsSearchProvider>
+	);
+}
+
+export function SettingsTab() {
+	return (
+		<SettingsDraftsProvider>
+			<SettingsSections />
+		</SettingsDraftsProvider>
 	);
 }

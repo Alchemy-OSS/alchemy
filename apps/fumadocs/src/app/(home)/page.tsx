@@ -1,98 +1,139 @@
+import { GAME_LIST } from "@alchemy/shared/games";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-const sections = [
-  {
-    description:
-      "Deploy your first Minecraft, TF2 or CS2 server in a few minutes.",
-    href: "/docs/quickstart",
-    title: "Quickstart",
-  },
-  {
-    description:
-      "Ports, startup variables, config files and tips for every game.",
-    href: "/docs/games",
-    title: "Games",
-  },
-  {
-    description:
-      "Console, file manager, editor, backups, variables and the AI assistant.",
-    href: "/docs/panel",
-    title: "Panel guide",
-  },
-  {
-    description: "How scale-to-zero works and what you pay while asleep.",
-    href: "/docs/hibernation",
-    title: "Serverless hibernation",
-  },
-  {
-    description:
-      "Plans, prices, the Static IP add-on, regions and the free trial.",
-    href: "/docs/billing",
-    title: "Plans and billing",
-  },
-  {
-    description:
-      "Players can't connect, crash loops, stuck installs and CS2 GSLT errors.",
-    href: "/docs/troubleshooting",
-    title: "Troubleshooting",
-  },
-  {
-    description: "REST and WebSocket endpoints for automation and bots.",
-    href: "/docs/api",
-    title: "API reference",
-  },
-  {
-    description:
-      "Run the whole platform on your own Hetzner account with Alchemy.",
-    href: "/docs/self-hosting",
-    title: "Self-hosting",
-  },
-];
+import { GameIcon } from "@/components/site/game-icon";
+import { RealmChip } from "@/components/site/realm-chip";
+import { SearchField } from "@/components/site/search-field";
+import { cn } from "@/lib/cn";
+import { type Realm, realmsOf } from "@/lib/realms";
+import { SHELL } from "@/lib/site";
+import { source } from "@/lib/source";
+
+/** Display type of the main site (apps/web/src/components/marketing/section.tsx). */
+const DISPLAY_H1 =
+  "font-normal text-[40px] leading-[1.02] tracking-[-0.055em] sm:text-[56px] lg:text-[64px]";
+const DISPLAY_H2 =
+  "font-[450] text-[32px] leading-[1.04] tracking-[-0.055em] sm:text-[44px] lg:text-[56px]";
+
+/** Pages listed under a realm before the rest folds into one link. */
+const REALM_LINKS = 5;
+
+const REALM_LINK =
+  "inline-flex rounded-sm text-[15px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:underline";
+
+/** A realm of the docs: its coloured icon, what it covers and its first pages. */
+function RealmBlock({ realm }: { realm: Realm }) {
+  const links = realm.pages.slice(0, REALM_LINKS);
+  const rest = realm.pages.length - links.length;
+  return (
+    <div>
+      <Link
+        className="group flex flex-col items-start rounded-sm outline-none"
+        href={realm.href}
+      >
+        <span aria-hidden="true" className="size-10">
+          <RealmChip className="rounded-xl [&_svg]:size-5" realm={realm.id}>
+            {realm.icon}
+          </RealmChip>
+        </span>
+        <span className="mt-5 font-[450] text-2xl tracking-[-0.04em] underline-offset-4 group-hover:underline group-focus-visible:underline">
+          {realm.title}
+        </span>
+      </Link>
+      {/* Two lines tall from sm up, so the rules of a row line up. */}
+      <p className="mt-2 text-[15px] text-muted-foreground sm:min-h-[2lh]">
+        {realm.description}
+      </p>
+      <ul className="mt-5 space-y-1.5 border-t pt-5">
+        {links.map((page) => (
+          <li key={page.url}>
+            <Link className={REALM_LINK} href={page.url}>
+              {page.name}
+            </Link>
+          </li>
+        ))}
+        {rest > 0 ? (
+          <li>
+            <Link
+              className={cn(REALM_LINK, "text-foreground")}
+              href={realm.href}
+            >
+              {rest} more
+            </Link>
+          </li>
+        ) : null}
+      </ul>
+    </div>
+  );
+}
 
 export default function HomePage() {
+  const realms = realmsOf(source.getPageTree());
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-12 px-4 py-16">
-      <section className="flex flex-col items-center gap-4 text-center">
-        <span className="rounded-full border px-3 py-1 text-fd-muted-foreground text-xs">
-          Minecraft · Bedrock · Team Fortress 2 · Counter-Strike 2
-        </span>
-        <h1 className="font-bold text-4xl tracking-tight sm:text-5xl">
-          Game servers that sleep when nobody plays
+    <>
+      <section className={cn(SHELL, "pt-16 pb-12 sm:pt-24 lg:pt-28 lg:pb-16")}>
+        <p className="mb-5 text-muted-foreground text-sm">Documentation</p>
+        <h1 className={cn(DISPLAY_H1, "max-w-[15ch]")}>
+          Everything you need to run your server.
         </h1>
-        <p className="max-w-2xl text-fd-muted-foreground text-lg">
-          Alchemy Game Cloud gives every server its own Hetzner Cloud VM, a full
-          control panel and serverless hibernation, so the server only runs
-          while people are online.
+        <p className="mt-6 max-w-xl text-lg text-muted-foreground leading-snug tracking-[-0.02em] sm:text-xl">
+          Guides for each game, the panel, sleep and billing, and an API for
+          everything you would rather automate.
         </p>
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="mt-8 flex max-w-xl flex-col items-start gap-3 sm:flex-row sm:items-center">
           <Link
-            className="rounded-lg bg-fd-primary px-4 py-2 font-medium text-fd-primary-foreground"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-5 font-medium text-[15px] text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             href="/docs/quickstart"
           >
-            Get started
+            Quickstart
+            <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
-          <Link
-            className="rounded-lg border px-4 py-2 font-medium"
-            href="/docs"
-          >
-            Read the docs
-          </Link>
+          <SearchField />
         </div>
       </section>
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {sections.map((section) => (
-          <Link
-            className="rounded-xl border bg-fd-card p-5 transition-colors hover:bg-fd-accent"
-            href={section.href}
-            key={section.href}
-          >
-            <h2 className="mb-1 font-semibold">{section.title}</h2>
-            <p className="text-fd-muted-foreground text-sm">
-              {section.description}
-            </p>
-          </Link>
-        ))}
+
+      <section className={cn(SHELL, "pb-16 sm:pb-24 lg:pb-28")}>
+        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {GAME_LIST.map((game) => (
+            <li
+              className="flex flex-col rounded-2xl border p-6 sm:p-8"
+              key={game.id}
+            >
+              <GameIcon className="size-11" gameId={game.id} />
+              <h2 className="mt-8 font-[450] text-2xl tracking-[-0.04em] sm:text-[28px]">
+                {game.name}
+              </h2>
+              <p className="mt-2 flex-1 text-[15px] text-muted-foreground">
+                {game.description}
+              </p>
+              <p className="mt-6 flex flex-wrap gap-x-5 gap-y-1 font-medium text-[15px]">
+                <Link
+                  className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:underline"
+                  href={`/docs/games/${game.id}`}
+                >
+                  Setup guide
+                </Link>
+                <Link
+                  className="rounded-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:underline"
+                  href={`/docs/troubleshooting/${game.id}`}
+                >
+                  Troubleshooting
+                </Link>
+              </p>
+            </li>
+          ))}
+        </ul>
       </section>
-    </main>
+
+      <section className={cn(SHELL, "border-t py-16 sm:py-24 lg:py-28")}>
+        <h2 className={cn(DISPLAY_H2, "max-w-[17ch]")}>Browse by topic</h2>
+        <div className="mt-10 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4">
+          {realms.map((realm) => (
+            <RealmBlock key={realm.id} realm={realm} />
+          ))}
+        </div>
+      </section>
+    </>
   );
 }

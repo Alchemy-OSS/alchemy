@@ -32,8 +32,8 @@ export function AgentUpdateCard() {
 			<AlertDescription className="flex flex-wrap items-center gap-2">
 				<span>
 					{running
-						? "Redeploy to get the latest server agent. The game restarts once; files are kept."
-						: "The latest server agent is installed the next time the server wakes."}
+						? "An update for the software that manages your server is ready. The game restarts once and your files are kept."
+						: "An update for the software that manages your server installs the next time it wakes."}
 				</span>
 				{running && can("power") ? (
 					<Button
@@ -43,7 +43,7 @@ export function AgentUpdateCard() {
 						variant="outline"
 					>
 						{redeploy.isPending ? <Loader2 className="animate-spin" /> : null}
-						Redeploy now
+						Update now
 					</Button>
 				) : null}
 			</AlertDescription>

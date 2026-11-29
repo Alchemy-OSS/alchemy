@@ -131,3 +131,19 @@
 @utility animate-status {
 	animation: status-pulse 1.6s ease-in-out infinite;
 }
+
+/* The asleep slime in a status badge breathes slowly, like something asleep. */
+@keyframes slime-breathe {
+	0%,
+	100% {
+		transform: scale(1, 1);
+	}
+	50% {
+		transform: scale(1.06, 0.92);
+	}
+}
+
+@utility animate-breathe {
+	transform-origin: 50% 100%;
+	animation: slime-breathe 3.6s ease-in-out infinite;
+}

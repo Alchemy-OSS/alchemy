@@ -42,12 +42,12 @@ export interface InvitePreset {
 
 export const INVITE_PRESETS: readonly InvitePreset[] = [
 	{
-		description: "Read the console and browse files",
+		description: "Can look at the console and files, but not change anything",
 		label: "Viewer",
 		permissions: normalizePermissions(["console.read", "files.read"]),
 	},
 	{
-		description: "Viewer + commands, power and players",
+		description: "Viewer, plus run commands, start and stop, and manage players",
 		label: "Operator",
 		permissions: normalizePermissions([
 			"console.read",
@@ -58,7 +58,7 @@ export const INVITE_PRESETS: readonly InvitePreset[] = [
 		]),
 	},
 	{
-		description: "Everything except billing and deleting",
+		description: "Everything except billing and deleting the server",
 		label: "Admin",
 		permissions: [...GRANTABLE_PERMISSIONS],
 	},

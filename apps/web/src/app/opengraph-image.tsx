@@ -1,8 +1,10 @@
+import { BRAND_MARK_PATH, BRAND_MARK_VIEWBOX } from "@alchemy/shared/brand";
 import { GAME_LIST } from "@alchemy/shared/games";
+import { TAGLINE } from "@alchemy/shared/github";
 import { formatCents, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 import { ImageResponse } from "next/og";
 
-export const alt = "Alchemy Game Cloud: game servers that deploy like Vercel";
+export const alt = `Alchemy: ${TAGLINE}`;
 export const size = { height: 630, width: 1200 };
 export const contentType = "image/png";
 
@@ -22,8 +24,24 @@ export default function OpengraphImage() {
 				width: "100%",
 			}}
 		>
-			<div style={{ color: "#a1a1a1", display: "flex", fontSize: 28 }}>
-				▲ Alchemy Game Cloud
+			<div
+				style={{
+					alignItems: "center",
+					color: "#a1a1a1",
+					display: "flex",
+					fontSize: 28,
+					gap: 16,
+				}}
+			>
+				<svg
+					aria-hidden="true"
+					height={40}
+					viewBox={BRAND_MARK_VIEWBOX}
+					width={40}
+				>
+					<path d={BRAND_MARK_PATH} fill="#fff" fillRule="evenodd" />
+				</svg>
+				<span style={{ color: "#fff" }}>Alchemy</span>
 			</div>
 			<div
 				style={{
@@ -34,7 +52,7 @@ export default function OpengraphImage() {
 					lineHeight: 1.05,
 				}}
 			>
-				Game servers that deploy like Vercel.
+				{TAGLINE}
 			</div>
 			<div style={{ color: "#a1a1a1", display: "flex", fontSize: 28 }}>
 				{GAME_LIST.map((game) => game.shortName).join(" · ")} · from{" "}

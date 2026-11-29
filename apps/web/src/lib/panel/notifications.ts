@@ -25,7 +25,7 @@ export const KIND_INFO: Record<
 	email: {
 		hint: "Notifications are sent to this address.",
 		label: "Email",
-		placeholder: "ops@example.com",
+		placeholder: "you@example.com",
 		targetLabel: "Email address",
 	},
 	slack: {
@@ -35,10 +35,10 @@ export const KIND_INFO: Record<
 		targetLabel: "Webhook URL",
 	},
 	webhook: {
-		hint: "We POST a JSON body signed with the X-Alchemy-Signature header (HMAC-SHA256).",
+		hint: "For your own tools. We send a signed JSON message to this address (X-Alchemy-Signature header, HMAC-SHA256).",
 		label: "Webhook",
 		placeholder: "https://example.com/hooks/alchemy",
-		targetLabel: "HTTPS endpoint",
+		targetLabel: "Webhook URL",
 	},
 };
 

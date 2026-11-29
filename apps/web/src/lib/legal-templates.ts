@@ -35,7 +35,7 @@ const terms: LegalTemplate = {
 		{
 			heading: "1. Who we are",
 			paragraphs: [
-				'These Terms of Service ("Terms") are an agreement between you and {{COMPANY_NAME}} ("we", "us"), the operator of Alchemy Game Cloud (the "Service"). They apply from {{EFFECTIVE_DATE}}.',
+				'These Terms of Service ("Terms") are an agreement between you and {{COMPANY_NAME}} ("we", "us"), the operator of Alchemy (the "Service"). They apply from {{EFFECTIVE_DATE}}.',
 				"By creating an account or using the Service you accept these Terms, the Acceptable Use Policy, the Privacy Policy and the Refund Policy. If you use the Service for an organisation, you confirm you may bind it.",
 			],
 		},
@@ -105,7 +105,7 @@ const terms: LegalTemplate = {
 		},
 	],
 	summary:
-		"The agreement between you and {{COMPANY_NAME}} for using Alchemy Game Cloud.",
+		"The agreement between you and {{COMPANY_NAME}} for using Alchemy.",
 };
 
 const privacy: LegalTemplate = {
@@ -168,7 +168,7 @@ const privacy: LegalTemplate = {
 		{ heading: "8. Contact", paragraphs: [CONTACT] },
 	],
 	summary:
-		"What personal data Alchemy Game Cloud processes, why, for how long, and your rights.",
+		"What personal data Alchemy processes, why, for how long, and your rights.",
 };
 
 const acceptableUse: LegalTemplate = {
@@ -176,7 +176,7 @@ const acceptableUse: LegalTemplate = {
 		{
 			heading: "1. Scope",
 			paragraphs: [
-				"This policy applies to every server, account and API key on Alchemy Game Cloud, operated by {{COMPANY_NAME}}, from {{EFFECTIVE_DATE}}. Servers are meant for hosting multiplayer games and their tooling.",
+				"This policy applies to every server, account and API key on Alchemy, operated by {{COMPANY_NAME}}, from {{EFFECTIVE_DATE}}. Servers are meant for hosting multiplayer games and their tooling.",
 			],
 		},
 		{
@@ -204,7 +204,7 @@ const acceptableUse: LegalTemplate = {
 			],
 		},
 	],
-	summary: "What you may and may not do with servers on Alchemy Game Cloud.",
+	summary: "What you may and may not do with servers on Alchemy.",
 };
 
 const refunds: LegalTemplate = {

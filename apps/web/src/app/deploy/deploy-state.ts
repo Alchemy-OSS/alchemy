@@ -21,7 +21,7 @@ import {
 import { gameEula } from "@/lib/eula";
 import { defaultPlanFor } from "@/lib/plans-view";
 
-export const DEPLOY_STEPS = ["Game", "Plan", "Region", "Configure"] as const;
+export const DEPLOY_STEPS = ["Game", "Plan", "Region", "Settings"] as const;
 /** id of the current step's heading; focused when the step changes (v3 U7). */
 export const STEP_HEADING_ID = "deploy-step-heading";
 export type DeployStep = 0 | 1 | 2 | 3;
@@ -164,7 +164,7 @@ function draftSelectionError(
 		return { location: "This plan isn't available in that region" };
 	}
 	if (draft.trial && !isTrialDraftValid(draft)) {
-		return { planId: "This game can't be started as a free trial" };
+		return { planId: "Choose a plan that supports this game" };
 	}
 	return null;
 }

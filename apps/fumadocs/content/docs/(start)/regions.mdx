@@ -1,0 +1,67 @@
+---
+title: Regions and availability
+description: Where servers can be created, what "sold out" and "coming soon" mean, and how the waitlist works.
+icon: MapPin
+---
+
+Every server runs in one location, and its world and files are stored there too.
+A server never moves to another location.
+
+## Locations
+
+<LocationList />
+
+- **Open:** new servers can be created there.
+- **Coming soon:** the US and Singapore are not open for new servers yet, because
+  the plans can't be offered there at a sustainable price. Picking one on the
+  deploy page offers the **waitlist** instead of a checkout.
+- Servers that already run in a location keep working there.
+
+Pick the open location closest to your players. Within Europe the difference is
+small.
+
+## Sold out
+
+A location sometimes runs out of machines of one size. Alchemy checks the live
+stock, which is refreshed about every 10 minutes, before every checkout and
+every new server:
+
+- On the deploy page, a plan that is out of stock in a location is marked
+  **Sold out** there. Try another location, or join the waitlist for that plan
+  and location.
+- If stock runs out between choosing and paying, you get an error **before** any
+  payment is taken.
+- When the platform as a whole is close to its capacity, new servers are refused
+  in the same way until more is added.
+
+## Waking when capacity is short
+
+A wake starts a fresh machine, so it needs stock too. If the server's size is out
+of stock when it wakes:
+
+1. The wake is tried again after 5, 15 and 60 minutes. The server shows
+   **Waking** and you get a notification.
+2. No running time is billed while it waits.
+3. As a last resort the server may wake on a comparable machine with the same
+   memory, in the same location.
+
+See [Sleep and wake](/docs/hibernation) for what a wake does.
+
+## Waitlist
+
+The waitlist stores your email with the location, and optionally the plan and game
+you wanted. It is used only to tell you when that location or plan opens. Joining
+twice for the same location and plan keeps one entry, and entries are deleted 90
+days after you were notified.
+
+## For developers
+
+- The location codes in the table (`fsn1`, `nbg1`, `hel1` and so on) are the
+  values of `location` in the [API](/docs/api/servers).
+- A create or checkout that fails for lack of stock answers
+  `capacity_unavailable`. When the platform is at its own limit, the reason is
+  `account_limit`.
+- The notification for a wake that waits for capacity is
+  `server.wake_failed_capacity`. See [Notifications](/docs/panel/notifications).
+- The waitlist is `POST /api/waitlist`. It is public, and takes a Turnstile token
+  when the platform uses Turnstile. See the [API reference](/docs/api).
