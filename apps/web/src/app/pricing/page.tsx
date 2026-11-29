@@ -27,6 +27,7 @@ import { PlanCards } from "@/components/marketing/plan-cards";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
 import { comingSoonSummary } from "@/lib/availability";
+import { BRAND } from "@/lib/branding";
 import {
 	BILLED_PER_STARTED_HOUR,
 	shortGameNamesSentence,
@@ -174,8 +175,8 @@ export default function PricingPage() {
 				<p className="mt-4 text-[13px] text-muted-foreground">
 					{SHARED_REGIONS ? `Every plan runs in ${SHARED_REGIONS}. ` : null}
 					{formatMemory(SYSTEM_RESERVED_MEMORY_MB)} of each VM is reserved for
-					the OS, Docker and the Alchemy agent. Shared vCPUs share host CPU time
-					with other machines. Prices in USD, excluding tax.{" "}
+					the OS, Docker and the {BRAND.shortName} agent. Shared vCPUs share
+					host CPU time with other machines. Prices in USD, excluding tax.{" "}
 					{comingSoonSummary()} are coming soon.
 				</p>
 			</Section>

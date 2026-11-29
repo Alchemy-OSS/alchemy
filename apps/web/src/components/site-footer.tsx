@@ -2,6 +2,13 @@ import { GAME_LIST } from "@alchemy/shared/games";
 import { LEGAL_DOCUMENT_LIST } from "@alchemy/shared/legal";
 import Link from "next/link";
 
+import {
+	BRAND,
+	brandCopyrightHolder,
+	brandFooterCredits,
+	brandLegalHref,
+	brandSupportHref,
+} from "@/lib/branding";
 import { routes } from "@/lib/routes";
 import { DOCS_URL } from "@/lib/site";
 
@@ -9,6 +16,7 @@ import { Logo } from "./logo";
 import { StatusLink } from "./status/status-link";
 
 export function SiteFooter() {
+	const credits = brandFooterCredits(BRAND);
 	return (
 		<footer className="border-t">
 			<div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-5">
@@ -61,7 +69,10 @@ export function SiteFooter() {
 						</li>
 					) : null}
 					<li>
-						<Link className="hover:text-foreground" href={routes.support}>
+						<Link
+							className="hover:text-foreground"
+							href={brandSupportHref(BRAND)}
+						>
 							Support
 						</Link>
 					</li>
@@ -88,13 +99,36 @@ export function SiteFooter() {
 							Hetzner Cloud
 						</a>
 					</li>
+					{/* AGPL-3.0: the licence notice and source link stay for every brand. */}
+					<li>
+						<a
+							className="hover:text-foreground"
+							href={credits.licence.href}
+							rel="noopener"
+							target="_blank"
+						>
+							{credits.licence.label}
+						</a>
+					</li>
+					{credits.poweredBy ? (
+						<li>
+							<a
+								className="hover:text-foreground"
+								href={credits.poweredBy.href}
+								rel="noopener"
+								target="_blank"
+							>
+								{credits.poweredBy.label}
+							</a>
+						</li>
+					) : null}
 				</FooterColumn>
 				<FooterColumn title="Legal">
 					{LEGAL_DOCUMENT_LIST.map((doc) => (
 						<li key={doc.id}>
 							<Link
 								className="hover:text-foreground"
-								href={routes.legal(doc.id)}
+								href={brandLegalHref(BRAND, doc.id)}
 							>
 								{doc.title}
 							</Link>
@@ -103,7 +137,9 @@ export function SiteFooter() {
 				</FooterColumn>
 			</div>
 			<div className="mx-auto flex max-w-6xl flex-col justify-between gap-2 px-4 pb-10 text-muted-foreground text-xs sm:flex-row sm:px-6">
-				<span>© {new Date().getFullYear()} Alchemy Game Cloud</span>
+				<span>
+					© {new Date().getFullYear()} {brandCopyrightHolder(BRAND)}
+				</span>
 				<span className="sm:max-w-xl sm:text-right">
 					Minecraft, Counter-Strike 2 and Team Fortress 2 are trademarks of
 					their respective owners. Not affiliated. Not an official Minecraft

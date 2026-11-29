@@ -1,3 +1,6 @@
+import type { Brand } from "@alchemy/shared/branding";
+
+import { brandedSender, serverBrand } from "./brand";
 import { createLogger, errorMessage } from "./logger";
 
 const log = createLogger("email");
@@ -28,12 +31,14 @@ export function createResendTransport(
 	if (!(apiKey && from)) {
 		return null;
 	}
+	// BRAND_EMAIL_SENDER_NAME, when set, replaces the display name.
+	const sender = brandedSender(from);
 	return {
 		async send(message) {
 			try {
 				const response = await fetchImpl(RESEND_URL, {
 					body: JSON.stringify({
-						from,
+						from: sender,
 						html: message.html,
 						subject: message.subject,
 						text: message.text,
@@ -102,29 +107,44 @@ export function escapeHtml(text: string): string {
 	return text.replace(HTML_SPECIAL, (char) => HTML_ESCAPES[char] ?? char);
 }
 
+const STARTS_WITH_VOWEL = /^[aeiou]/i;
+
+/** "an" before a vowel ("an Alchemy account"), else "a". */
+function indefiniteArticle(word: string): string {
+	return STARTS_WITH_VOWEL.test(word) ? "an" : "a";
+}
+
 /** Invitation email body (F5). */
-export function inviteEmail(input: {
-	inviterName: string;
-	serverName: string;
-	to: string;
-	url: string;
-}): EmailMessage {
+export function inviteEmail(
+	input: {
+		inviterName: string;
+		serverName: string;
+		to: string;
+		url: string;
+	},
+	brand: Pick<Brand, "name"> = serverBrand()
+): EmailMessage {
+	const product = brand.name;
 	const subject = `${input.inviterName} invited you to "${input.serverName}"`;
-	const text = `${input.inviterName} invited you to help manage the game server "${input.serverName}" on Alchemy Game Cloud.\n\nAccept the invitation: ${input.url}\n\nThe link expires in 7 days. If you did not expect this email you can ignore it.`;
-	const html = `<p>${escapeHtml(input.inviterName)} invited you to help manage the game server <strong>${escapeHtml(input.serverName)}</strong> on Alchemy Game Cloud.</p><p><a href="${escapeHtml(input.url)}">Accept the invitation</a></p><p>The link expires in 7 days. If you did not expect this email you can ignore it.</p>`;
+	const text = `${input.inviterName} invited you to help manage the game server "${input.serverName}" on ${product}.\n\nAccept the invitation: ${input.url}\n\nThe link expires in 7 days. If you did not expect this email you can ignore it.`;
+	const html = `<p>${escapeHtml(input.inviterName)} invited you to help manage the game server <strong>${escapeHtml(input.serverName)}</strong> on ${escapeHtml(product)}.</p><p><a href="${escapeHtml(input.url)}">Accept the invitation</a></p><p>The link expires in 7 days. If you did not expect this email you can ignore it.</p>`;
 	return { html, subject, text, to: input.to };
 }
 
 /** Email address verification body (sign-up, invite acceptance). */
-export function verificationEmail(input: {
-	name: string;
-	to: string;
-	url: string;
-}): EmailMessage {
+export function verificationEmail(
+	input: {
+		name: string;
+		to: string;
+		url: string;
+	},
+	brand: Pick<Brand, "name"> = serverBrand()
+): EmailMessage {
+	const product = brand.name;
 	const greeting = input.name ? `Hi ${input.name},` : "Hi,";
-	const subject = "Verify your email address for Alchemy Game Cloud";
-	const text = `${greeting}\n\nConfirm that this address belongs to you: ${input.url}\n\nIf you did not create an Alchemy Game Cloud account you can ignore this email.`;
-	const html = `<p>${escapeHtml(greeting)}</p><p><a href="${escapeHtml(input.url)}">Verify your email address</a></p><p>If you did not create an Alchemy Game Cloud account you can ignore this email.</p>`;
+	const subject = `Verify your email address for ${product}`;
+	const text = `${greeting}\n\nConfirm that this address belongs to you: ${input.url}\n\nIf you did not create ${indefiniteArticle(product)} ${product} account you can ignore this email.`;
+	const html = `<p>${escapeHtml(greeting)}</p><p><a href="${escapeHtml(input.url)}">Verify your email address</a></p><p>If you did not create ${indefiniteArticle(product)} ${escapeHtml(product)} account you can ignore this email.</p>`;
 	return { html, subject, text, to: input.to };
 }
 
@@ -165,15 +185,19 @@ export function createVerificationSender(
 }
 
 /** v6 U6: password reset mail (the link expires after an hour). */
-export function passwordResetEmail(input: {
-	name: string;
-	to: string;
-	url: string;
-}): EmailMessage {
+export function passwordResetEmail(
+	input: {
+		name: string;
+		to: string;
+		url: string;
+	},
+	brand: Pick<Brand, "name"> = serverBrand()
+): EmailMessage {
+	const product = brand.name;
 	const greeting = input.name ? `Hi ${input.name},` : "Hi,";
-	const subject = "Reset your Alchemy Game Cloud password";
-	const text = `${greeting}\n\nSomeone asked to reset the password of this Alchemy Game Cloud account. Choose a new password: ${input.url}\n\nThe link expires in 1 hour and signs out every device. If you did not ask for this you can ignore this email; your password stays the same.`;
-	const html = `<p>${escapeHtml(greeting)}</p><p>Someone asked to reset the password of this Alchemy Game Cloud account.</p><p><a href="${escapeHtml(input.url)}">Reset your password</a></p><p>The link expires in 1 hour and signs out every device. If you did not ask for this you can ignore this email; your password stays the same.</p>`;
+	const subject = `Reset your ${product} password`;
+	const text = `${greeting}\n\nSomeone asked to reset the password of this ${product} account. Choose a new password: ${input.url}\n\nThe link expires in 1 hour and signs out every device. If you did not ask for this you can ignore this email; your password stays the same.`;
+	const html = `<p>${escapeHtml(greeting)}</p><p>Someone asked to reset the password of this ${escapeHtml(product)} account.</p><p><a href="${escapeHtml(input.url)}">Reset your password</a></p><p>The link expires in 1 hour and signs out every device. If you did not ask for this you can ignore this email; your password stays the same.</p>`;
 	return { html, subject, text, to: input.to };
 }
 

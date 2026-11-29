@@ -1,5 +1,6 @@
 import type { CatalogFeatures, GameServerDto } from "@alchemy/shared/api";
 
+import { BRAND } from "@/lib/branding";
 import { docsHref } from "@/lib/site";
 
 /** Support channels and diagnostics (v5 H8). */
@@ -20,7 +21,8 @@ export function supportChannels(
 ): SupportChannels {
 	return {
 		discordUrl: features.supportDiscordUrl ?? null,
-		email: features.supportEmail?.trim() || null,
+		// The API's SUPPORT_EMAIL first, then the brand's (unset by default).
+		email: features.supportEmail?.trim() || BRAND.supportEmail || null,
 		statusPageUrl: features.statusPageUrl ?? null,
 		troubleshootingUrl: docsHref("/docs/troubleshooting"),
 	};
@@ -54,7 +56,7 @@ export function diagnosticsBlock(
 	context: { now?: Date; userAgent?: string } = {}
 ): string {
 	const lines = [
-		"Alchemy Game Cloud diagnostics",
+		`${BRAND.name} diagnostics`,
 		`Server: ${server.id} (gs-${server.slug})`,
 		`Game: ${server.gameId} · Plan: ${server.planId} · Region: ${server.location}`,
 		`Status: ${server.status}${server.powerState ? ` · Game: ${server.powerState}` : ""}`,

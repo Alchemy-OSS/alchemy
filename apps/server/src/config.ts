@@ -10,6 +10,7 @@ import {
 	type BackupS3Config,
 	parseBackupS3Config,
 } from "@alchemy/shared/backups-offsite";
+import type { Brand } from "@alchemy/shared/branding";
 import {
 	DEFAULT_PROVISIONER_GLOBAL_CONCURRENCY,
 	parseAdminEmails,
@@ -22,6 +23,7 @@ import {
 import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 
 import type { CoercedEnvSchema } from "./env";
+import { loadServerBrand } from "./lib/brand";
 import type { PlatformSecret } from "./lib/secret-box";
 
 export type ProvisionerDriverName = "local" | "alchemy";
@@ -51,6 +53,11 @@ export interface AppConfig {
 	betterAuthSecret: string;
 	betterAuthUrl: string;
 	billingMode: BillingMode;
+	/**
+	 * White-label phase 1: the brand from `BRAND_*` (validated at start;
+	 * copy reads it through `serverBrand()`). Optional for test fixtures.
+	 */
+	brand?: Brand;
 	/** Origins allowed for CORS, Better Auth trusted origins and browser WebSocket Origin checks. */
 	corsOrigins: string[];
 	/** v4 F6: CurseForge API key of the search proxy (never sent to agents). */
@@ -411,6 +418,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		betterAuthSecret: env.BETTER_AUTH_SECRET,
 		betterAuthUrl: env.BETTER_AUTH_URL,
 		billingMode: env.BILLING_MODE,
+		brand: loadServerBrand(env as unknown as Record<string, unknown>),
 		corsOrigins: [env.CORS_ORIGIN, ...extraOrigins],
 		curseforgeApiKey: blank(env.CF_API_KEY),
 		databaseUrl: env.DATABASE_URL,

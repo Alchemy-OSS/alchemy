@@ -1,3 +1,4 @@
+import { DEFAULT_BRAND } from "@alchemy/shared/branding";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
@@ -5,6 +6,7 @@ import "../index.css";
 import { AccountNotices } from "@/components/account-notices";
 import Header from "@/components/header";
 import Providers from "@/components/providers";
+import { BRAND, brandThemeStyle } from "@/lib/branding";
 import { gameNamesSentence } from "@/lib/copy";
 import { SITE_URL } from "@/lib/site";
 
@@ -21,19 +23,23 @@ const geistMono = Geist_Mono({
 const DESCRIPTION = `Deploy ${gameNamesSentence()} servers, each on its own virtual machine, with scale-to-zero hibernation and a full control panel.`;
 
 export const metadata: Metadata = {
-	applicationName: "Alchemy Game Cloud",
+	applicationName: BRAND.name,
 	description: DESCRIPTION,
+	// White-label: a brand favicon; unset keeps app/favicon.ico as before.
+	...(BRAND.faviconUrl === DEFAULT_BRAND.faviconUrl
+		? {}
+		: { icons: { icon: BRAND.faviconUrl } }),
 	// v5 H9: absolute canonical/OG URLs once NEXT_PUBLIC_SITE_URL is set.
 	...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
 	openGraph: {
 		description: DESCRIPTION,
-		siteName: "Alchemy Game Cloud",
-		title: "Alchemy — Game servers that deploy like Vercel",
+		siteName: BRAND.name,
+		title: `${BRAND.shortName} — Game servers that deploy like Vercel`,
 		type: "website",
 	},
 	title: {
-		default: "Alchemy — Game servers that deploy like Vercel",
-		template: "%s · Alchemy",
+		default: `${BRAND.shortName} — Game servers that deploy like Vercel`,
+		template: `%s · ${BRAND.shortName}`,
 	},
 	twitter: { card: "summary_large_image" },
 };
@@ -51,7 +57,7 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html lang="en" suppressHydrationWarning>
+		<html lang="en" style={brandThemeStyle(BRAND)} suppressHydrationWarning>
 			<body
 				className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
 			>

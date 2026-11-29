@@ -2,7 +2,9 @@ import { GAME_LIST } from "@alchemy/shared/games";
 import { formatCents, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 import { ImageResponse } from "next/og";
 
-export const alt = "Alchemy Game Cloud: game servers that deploy like Vercel";
+import { BRAND } from "@/lib/branding";
+
+export const alt = `${BRAND.name}: game servers that deploy like Vercel`;
 export const size = { height: 630, width: 1200 };
 export const contentType = "image/png";
 
@@ -23,7 +25,8 @@ export default function OpengraphImage() {
 			}}
 		>
 			<div style={{ color: "#a1a1a1", display: "flex", fontSize: 28 }}>
-				▲ Alchemy Game Cloud
+				{/* The triangle is the built-in mark; a brand with its own logo drops it. */}
+				{`${BRAND.logoUrl || BRAND.logoDarkUrl ? "" : "▲ "}${BRAND.name}`}
 			</div>
 			<div
 				style={{
