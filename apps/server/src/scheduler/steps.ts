@@ -77,6 +77,20 @@ export interface RunOutcome {
 
 class StepFailure extends Error {}
 
+/** v8: ends the run as `skipped` (no failure alert) instead of failed. */
+class StepSkipped extends Error {}
+
+/** v8: server statuses in which the game data can not change (asleep or suspended). */
+const ASLEEP_STATUSES: ReadonlySet<string> = new Set([
+	"hibernated",
+	"hibernating",
+	"suspended",
+]);
+
+/** v8: log line of a backup step skipped on a sleeping server. */
+export const SERVER_ASLEEP_MESSAGE =
+	"The server is asleep: nothing changed since it went to sleep";
+
 /** Game process states in which nobody can be connected. */
 /**
  * Backups an agent holds before it refuses `backup.create` (MAX_BACKUPS in
@@ -311,6 +325,12 @@ async function runBackupStep(
 	const { deps } = ctx;
 	const { serverId } = schedule;
 	if (!deps.hub.isConnected(serverId)) {
+		// v8: a sleeping server has nothing new to back up (its data did not
+		// change since the sleep). Awake but unreachable still fails.
+		const asleep = await loadServer(deps, serverId);
+		if (ASLEEP_STATUSES.has(asleep.status)) {
+			throw new StepSkipped(SERVER_ASLEEP_MESSAGE);
+		}
 		throw new StepFailure("Server is not running");
 	}
 	const server = await loadServer(deps, serverId);
@@ -458,9 +478,29 @@ async function runStep(
 	}
 }
 
+/** Log a step that ended the run; v8: a {@link StepSkipped} skips it instead of failing. */
+function stepStopped(
+	ctx: StepContext,
+	prefix: string,
+	error: unknown,
+	remaining: number
+): RunOutcome {
+	const asleep = error instanceof StepSkipped;
+	ctx.log(
+		asleep
+			? `${prefix}: skipped: ${error.message}`
+			: `${prefix}: failed: ${describeError(error)}`
+	);
+	if (remaining > 0) {
+		ctx.log(`${remaining} remaining step${remaining === 1 ? "" : "s"} skipped`);
+	}
+	return { status: asleep ? "skipped" : "failed" };
+}
+
 /**
  * Execute a schedule's steps in order. The first failing step fails the run;
- * `onlyWhenEmpty` skips the run when players are online. Never throws.
+ * `onlyWhenEmpty` skips the run when players are online, and (v8) a backup
+ * step on a sleeping server skips the rest of the run. Never throws.
  */
 export async function runSteps(
 	ctx: StepContext,
@@ -490,12 +530,7 @@ export async function runSteps(
 			const message = await runStep(ctx, schedule, step);
 			ctx.log(`${prefix}: ${message}`);
 		} catch (error) {
-			ctx.log(`${prefix}: failed: ${describeError(error)}`);
-			const skipped = total - index - 1;
-			if (skipped > 0) {
-				ctx.log(`${skipped} remaining step${skipped === 1 ? "" : "s"} skipped`);
-			}
-			return { status: "failed" };
+			return stepStopped(ctx, prefix, error, total - index - 1);
 		}
 	}
 	return { status: "succeeded" };
