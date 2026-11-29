@@ -94,15 +94,15 @@ interface InvitePreview {
 ## Example
 
 ```bash
-curl -X POST https://api.example.com/api/servers/$ID/members/invites \
+curl -X POST %API_URL%/api/servers/$ID/members/invites \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{ "email": "friend@example.com", "permissions": ["console.write", "power", "players"] }'
+  -d '{ "email": "friend@yourdomain.com", "permissions": ["console.write", "power", "players"] }'
 ```
 
 ```json
 {
-  "invite": { "id": "…", "email": "friend@example.com", "status": "pending",
+  "invite": { "id": "…", "email": "friend@yourdomain.com", "status": "pending",
               "permissions": ["console.read", "console.write", "power", "players"], "…": "…" },
-  "inviteUrl": "https://app.example.com/invite/5yQ…"
+  "inviteUrl": "%APP_URL%/invite/5yQ…"
 }
 ```

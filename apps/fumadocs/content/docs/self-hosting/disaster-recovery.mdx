@@ -156,7 +156,7 @@ Rehearse the restore every quarter. The drill never touches the live data:
 
 ```bash
 bun scripts/platform-restore-drill.ts                       # on the control VM
-bun scripts/platform-restore-drill.ts --mongo-target-uri mongodb://scratch.example.com/drill
+bun scripts/platform-restore-drill.ts --mongo-target-uri mongodb://scratch.yourdomain.com/drill
 ```
 
 1. It restores the newest `state` snapshot into a temporary directory and parses

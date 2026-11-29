@@ -67,7 +67,7 @@ doesn't carry `Authorization: Bearer <METRICS_TOKEN>`, so scrapers must send tha
 header.
 
 ```bash
-curl -H "Authorization: Bearer $METRICS_TOKEN" https://api.example.com/internal/metrics
+curl -H "Authorization: Bearer $METRICS_TOKEN" https://api.yourdomain.com/internal/metrics
 ```
 
 A Prometheus (or Grafana Agent / Alloy) scrape job:
@@ -82,7 +82,7 @@ scrape_configs:
       type: Bearer
       credentials_file: /etc/prometheus/alchemy-metrics-token
     static_configs:
-      - targets: ["api.example.com"]
+      - targets: ["api.yourdomain.com"]
 ```
 
 ### Metric reference
@@ -153,13 +153,13 @@ Point an external monitor (Better Stack, UptimeRobot, Grafana Synthetic
 Monitoring, a cron job on another machine…) at:
 
 ```
-GET https://api.example.com/health/ready
+GET https://api.yourdomain.com/health/ready
 ```
 
 Alert when it doesn't answer `200` for 2–3 checks in a row. It answers `503`
 while the API is [draining](/docs/self-hosting/operations#releases-and-graceful-drain)
 during a release, so allow a few minutes of grace or pause the monitor around
-deploys. Monitor the web app (`https://app.example.com`) and docs site the same
+deploys. Monitor the web app (`https://app.yourdomain.com`) and docs site the same
 way if you want to know they're reachable.
 
 ## Status page
