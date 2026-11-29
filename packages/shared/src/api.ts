@@ -329,6 +329,11 @@ export const GameServerDtoSchema = z.object({
 	// ---- v4 (all optional: absent from older APIs) ----------------------
 	/** The agent's build differs from the current bundle (F4); a redeploy updates it. */
 	agentOutdated: z.boolean().optional(),
+	/**
+	 * Take a backup each time the server goes to sleep (keeps the last
+	 * AUTO_SLEEP_BACKUP_KEEP_LAST). Default true; absent from older APIs.
+	 */
+	autoBackupOnSleep: z.boolean().optional(),
 	autoHibernate: z.object({
 		enabled: z.boolean(),
 		idleMinutes: z.number().int().min(5).max(1440),
@@ -451,6 +456,8 @@ export const CreateServerResponseSchema = z.object({
 export type CreateServerResponse = z.infer<typeof CreateServerResponseSchema>;
 
 export const UpdateServerInputSchema = z.object({
+	/** Back up before each sleep (needs `settings`). */
+	autoBackupOnSleep: z.boolean().optional(),
 	autoHibernate: z
 		.object({
 			enabled: z.boolean(),

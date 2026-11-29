@@ -25,6 +25,15 @@ export const MIN_SCHEDULE_INTERVAL_MS = 5 * 60_000;
 /** Bounds of a backup step's `keepLast` rotation (v3 H9; the agent keeps at most 20 backups). */
 export const MIN_BACKUP_KEEP_LAST = 1;
 export const MAX_BACKUP_KEEP_LAST = 20;
+/**
+ * `Backup.scheduleId` of the automatic backup taken before a server goes
+ * to sleep (setting `autoBackupOnSleep`, on by default). Real schedule ids
+ * are ObjectIds, so it never matches a schedule. Panels can use it to mark
+ * these backups as automatic.
+ */
+export const AUTO_SLEEP_BACKUP_SCHEDULE_ID = "auto-sleep";
+/** Automatic backups before sleep that are kept (older ones are deleted). */
+export const AUTO_SLEEP_BACKUP_KEEP_LAST = 3;
 
 /**
  * Syntax check for a 5-field cron expression (minute hour day-of-month month
