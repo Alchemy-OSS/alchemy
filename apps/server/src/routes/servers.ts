@@ -21,6 +21,10 @@ import {
 	UpdateServerInputSchema,
 } from "@alchemy/shared/api";
 import { type GameDefinition, getGame } from "@alchemy/shared/games";
+import {
+	JAVA_RUNTIME_VARIABLE,
+	javaRuntimeIssue,
+} from "@alchemy/shared/java-runtime";
 import { hasPermission, type ServerAccess } from "@alchemy/shared/permissions";
 import {
 	getPlan,
@@ -213,7 +217,7 @@ export function createServerRoutes(deps: AppDeps) {
 		assertCanUpdate(access, game, input);
 		// v5 B2: the add-on first (auto-wake below depends on it).
 		const addon = await planStaticIp(deps, server, input, user);
-		const { changes, set, variablesChanged } = planServerUpdate(
+		const { changes, runtimeOnly, set, variablesChanged } = planServerUpdate(
 			server,
 			game,
 			input,
@@ -247,6 +251,7 @@ export function createServerRoutes(deps: AppDeps) {
 			input,
 			network,
 			previous: server,
+			runtimeOnly,
 			updated,
 			userId: user.id,
 			variablesChanged,
@@ -876,6 +881,8 @@ async function applyServerUpdate(
 		input: UpdateInput;
 		network: NetworkUpdate;
 		previous: GameServerDoc;
+		/** Only `runtime` group variables changed (no restart). */
+		runtimeOnly?: boolean;
 		updated: GameServerDoc;
 		userId: string;
 		variablesChanged: boolean;
@@ -897,7 +904,12 @@ async function applyServerUpdate(
 	}
 	await applyStaticIpChange(deps, addon, server, userId, restart);
 	if (update.variablesChanged && deps.hub.isConnected(serverId)) {
-		await applyRuntimeConfig(deps, updated);
+		// Only the Java runtime changed: it applies on the next start.
+		await applyRuntimeConfig(
+			deps,
+			updated,
+			update.runtimeOnly ? { restart: false } : {}
+		);
 	} else if (network.configChanged && deps.hub.isConnected(serverId)) {
 		// Ports / SFTP: applied without a restart (ports on the next start).
 		await applyRuntimeConfig(deps, updated, { restart: false });
@@ -1082,6 +1094,7 @@ function planServerUpdate(
 		changes.push("auto-wake");
 	}
 	let variablesChanged = false;
+	let runtimeOnly = false;
 	if (input.variables) {
 		const issues = validateVariables(game, input.variables);
 		if (issues.length > 0) {
@@ -1095,12 +1108,53 @@ function planServerUpdate(
 		const previous = Object.fromEntries(server.variables.entries());
 		variablesChanged =
 			JSON.stringify(sorted(previous)) !== JSON.stringify(sorted(merged));
+		assertJavaRuntimeUsable(game, input.variables, merged);
 		if (variablesChanged) {
 			set.variables = merged;
 			changes.push("startup variables");
+			runtimeOnly = onlyRuntimeVariablesChanged(game, previous, merged);
 		}
 	}
-	return { changes, set, variablesChanged };
+	return { changes, runtimeOnly, set, variablesChanged };
+}
+
+/**
+ * Java runtime (pt-java): a PATCH that sets `TYPE` or `JAVA_RUNTIME` may
+ * not leave an image that cannot run the server type (CurseForge modpacks
+ * need Java 17 or newer). Other edits are never blocked by it.
+ */
+function assertJavaRuntimeUsable(
+	game: GameDefinition,
+	incoming: Record<string, string>,
+	merged: Record<string, string>
+): void {
+	if (!(JAVA_RUNTIME_VARIABLE in incoming || "TYPE" in incoming)) {
+		return;
+	}
+	const issue = javaRuntimeIssue(game, merged);
+	if (issue) {
+		throw badRequest(issue, [{ key: JAVA_RUNTIME_VARIABLE, message: issue }]);
+	}
+}
+
+/**
+ * Whether only `runtime` group variables (the Java runtime) changed: they
+ * apply on the next start, so a running game is not restarted for them.
+ */
+export function onlyRuntimeVariablesChanged(
+	game: GameDefinition,
+	previous: Record<string, string>,
+	merged: Record<string, string>
+): boolean {
+	const runtimeKeys = new Set(
+		game.variables
+			.filter((variable) => variable.group === "runtime")
+			.map((variable) => variable.key)
+	);
+	const keys = new Set([...Object.keys(previous), ...Object.keys(merged)]);
+	return [...keys].every(
+		(key) => previous[key] === merged[key] || runtimeKeys.has(key)
+	);
 }
 
 interface NetworkUpdate {
