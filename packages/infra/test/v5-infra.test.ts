@@ -576,10 +576,14 @@ describe("H5: wakers per network zone", () => {
 
 const platformEnv = {
 	BETTER_AUTH_SECRET: "s".repeat(32),
+	BILLING_MODE: "subscription",
 	DATABASE_URL: "mongodb://localhost/test",
 	HCLOUD_TOKEN: "h",
 	PLATFORM_DOMAIN: "example.com",
 	PLATFORM_REPO_URL: "https://github.com/example/repo.git",
+	POLAR_ACCESS_TOKEN: "polar-access",
+	POLAR_SERVER: "production",
+	POLAR_WEBHOOK_SECRET: "polar-webhook",
 };
 const hosts = { apiHost: "api.example.com", appHost: "app.example.com" };
 
@@ -740,9 +744,12 @@ describe("wakers live in the customer project (Floating IPs are project-scoped)"
 		expect(step).toContain("PLATFORM_SSH_ALLOWED_CIDRS:");
 		expect(step).toContain("for attempt in 1 2; do");
 		expect(step).toContain("bun scripts/heal-game-firewalls.ts");
-		// Job-level env every step (CustomerBase included) inherits.
+		// Secrets are set on the step itself, never on the job.
+		for (const name of ["ALCHEMY_STATE_URL", "WAKER_TOKEN"]) {
+			expect(step).toContain(`          ${name}: \${{ secrets.${name} }}`);
+		}
+		// Job-level variables every step (CustomerBase included) inherits.
 		for (const name of [
-			"WAKER_TOKEN",
 			"PLATFORM_WAKER_LOCATIONS",
 			"PLATFORM_WAKER_SERVER_TYPE",
 			"PLATFORM_DOMAIN",

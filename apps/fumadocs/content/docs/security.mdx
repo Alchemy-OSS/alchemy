@@ -203,7 +203,7 @@ manager:
   get presigned URLs for their own objects, valid for hours (uploads) or minutes
   (downloads), and a restore only accepts URLs on the bucket's own host.
 - **Turnstile.** The Turnstile secret is only used server-side, and each token is
-  checked against the action it was issued for (trial sign-up or public wake).
+  checked against the action it was issued for (for example a public wake).
 
 ## Public status pages
 
@@ -212,7 +212,7 @@ server's subdomain, never its id or slug. Unknown and disabled labels give the s
 `404`, so labels can't be enumerated. They show no owner, plan, member or internal
 details, player names only when the owner allows it, and are cached and rate
 limited per IP. Public "Wake now" goes through the same checks as a player joining
-(billing, trial hours, suspension) plus its own per-IP limit and, when configured,
+(billing, suspension) plus its own per-IP limit and, when configured,
 Turnstile.
 
 ## Provisioning logs

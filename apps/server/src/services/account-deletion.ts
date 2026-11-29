@@ -185,6 +185,45 @@ async function teardownServer(
 	}
 }
 
+/**
+ * Delete the credentials that work without a session: the SFTP password
+ * (open SFTP sessions are closed) and every API key (with its WebSocket
+ * tickets; sockets opened with a key close). Used when the account is
+ * deleted and when its password was replaced through a reset link, which
+ * signs every session out but would otherwise leave these working.
+ * Never throws; `complete` is false when a step failed (logged).
+ */
+export async function revokeAccountCredentials(
+	deps: Pick<AppDeps, "apiKeys" | "bus" | "sftp">,
+	userId: string
+): Promise<{ apiKeys: number; complete: boolean }> {
+	let complete = true;
+	const failed = (step: string) => (error: unknown) => {
+		complete = false;
+		log.warn("credential revocation step failed", {
+			error: errorMessage(error),
+			step,
+			userId,
+		});
+	};
+	await deps.sftp.remove(userId).catch(failed("sftp"));
+	const keys = await deps.apiKeys.list(userId).catch((error: unknown) => {
+		failed("api_keys.list")(error);
+		return [];
+	});
+	let removed = 0;
+	for (const key of keys) {
+		try {
+			await deps.apiKeys.remove(userId, key.id);
+			removed += 1;
+		} catch (error) {
+			failed("api_keys.remove")(error);
+		}
+		deps.bus.publishKeyChange(key.id);
+	}
+	return { apiKeys: removed, complete };
+}
+
 /** Everything that lets the account act, apart from signing in. */
 async function removeAccountAccess(
 	deps: AccountDeletionDeps,
@@ -208,11 +247,7 @@ async function removeAccountAccess(
 			$or: [{ createdBy: user.id }, { ownerId: user.id }],
 		}).exec(),
 	]);
-	await deps.sftp.remove(user.id).catch(() => undefined);
-	for (const key of await deps.apiKeys.list(user.id).catch(() => [])) {
-		await deps.apiKeys.remove(user.id, key.id).catch(() => undefined);
-		deps.bus.publishKeyChange(key.id);
-	}
+	await revokeAccountCredentials(deps, user.id);
 	if (isObjectIdString(user.id)) {
 		await mongoose.connection.collection("session").deleteMany({
 			userId: toObjectId(user.id),

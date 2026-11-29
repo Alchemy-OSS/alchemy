@@ -92,18 +92,14 @@ export function scheduleTemplateRows(
   ctx: ScheduleTemplateContext = DOCS_TEMPLATE_CONTEXT,
 ): ScheduleTemplateRow[] {
   return SCHEDULE_TEMPLATES.map((template) => {
-    const trialCtx = { ...ctx, trial: true };
-    const hiddenForTrials = template.available
-      ? !template.available(trialCtx)
-      : false;
     return {
       description: template.description,
       games: gamesText(template.games),
       id: template.id,
       label: template.label,
-      note: hiddenForTrials
-        ? "Not offered on free trials (they already sleep when idle)."
-        : "",
+      // Alchemy has no free trial, so readers get no note about one. A
+      // self-hosted install with trials on hides the template in the panel.
+      note: "",
       permissions: scheduleTemplatePermissions(template, ctx).join(", "),
       schedules: template.schedules(ctx).map((schedule) => ({
         cron: schedule.cron,

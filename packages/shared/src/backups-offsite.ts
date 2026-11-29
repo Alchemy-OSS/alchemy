@@ -148,12 +148,31 @@ export function parseBackupS3Config(
 	};
 }
 
-/** Object key of a backup: `<prefix><serverId>/<backupId>.tar.gz`. */
+/**
+ * Backup ids as the agent generates them (`bk_<time>_<random>`, the agent's
+ * own `ID_PATTERN`). The id is a file name on the agent and part of the S3
+ * object key here, so nothing else is accepted: no `/`, `.` or `%`.
+ */
+export const BACKUP_ID_PATTERN = /^bk_[A-Za-z0-9_-]{1,64}$/;
+
+/** Whether `value` is a backup id ({@link BACKUP_ID_PATTERN}). */
+export function isBackupId(value: unknown): value is string {
+	return typeof value === "string" && BACKUP_ID_PATTERN.test(value);
+}
+
+/**
+ * Object key of a backup: `<prefix><serverId>/<backupId>.tar.gz`. Throws on
+ * an id that is not a backup id: `../<other server>/<id>` would otherwise
+ * resolve to another server's object.
+ */
 export function backupObjectKey(
 	config: Pick<BackupS3Config, "prefix">,
 	serverId: string,
 	backupId: string
 ): string {
+	if (!isBackupId(backupId)) {
+		throw new Error("Invalid backup id");
+	}
 	return `${config.prefix}${serverId}/${backupId}.tar.gz`;
 }
 

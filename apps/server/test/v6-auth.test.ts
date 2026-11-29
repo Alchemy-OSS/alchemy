@@ -402,7 +402,8 @@ describe("v6 L8 two-factor authentication", () => {
 			expect(enabled.status).toBe(200);
 			expect(enabled.body.backupCodes).toHaveLength(BACKUP_CODE_COUNT);
 			const uri = new URL(enabled.body.totpURI);
-			expect(decodeURIComponent(uri.pathname)).toContain("Alchemy Game Cloud");
+			expect(decodeURIComponent(uri.pathname)).toContain("Alchemy:");
+			expect(decodeURIComponent(uri.pathname)).not.toContain("Game Cloud");
 			const secret = base32Decode(uri.searchParams.get("secret") ?? "");
 			// Not on until the first code is verified.
 			expect((await accountSecurity({ auth }, userId)).twoFactorEnabled).toBe(

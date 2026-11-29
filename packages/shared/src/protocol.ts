@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+	BACKUP_ID_PATTERN,
 	BackupFetchParamsSchema,
 	BackupUploadParamsSchema,
 	BackupUploadResultSchema,
@@ -322,7 +323,12 @@ export type FileEntry = z.infer<typeof FileEntrySchema>;
 export const BackupSchema = z.object({
 	createdAt: z.number(),
 	error: truncatedString(ERROR_MESSAGE_MAX_CHARS).optional(),
-	id: z.string().max(ID_MAX_CHARS),
+	/**
+	 * `bk_<time>_<random>` as the agent generates it. Checked here because
+	 * the control plane uses the id in the offsite object key: a frame with
+	 * any other id (`../<other server>/x`) is dropped at the tunnel.
+	 */
+	id: z.string().regex(BACKUP_ID_PATTERN),
 	name: z.string().max(100),
 	/**
 	 * Schedule that created the backup (v3 H9, `backup.create { scheduleId }`);

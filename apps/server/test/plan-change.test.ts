@@ -125,7 +125,11 @@ describe("plan change (mongo)", () => {
 				calls.find((c) => c.method === "subscriptions.update")?.args
 			).toEqual({
 				id: "sub_1",
-				subscriptionUpdate: { productId: "prod_blaze" },
+				// Audit item 5: the difference is charged at once, not at renewal.
+				subscriptionUpdate: {
+					productId: "prod_blaze",
+					prorationBehavior: "invoice",
+				},
 			});
 			const jobs = await ProvisionJob.find({ serverId: server._id })
 				.sort({ createdAt: 1 })
