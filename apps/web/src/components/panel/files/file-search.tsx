@@ -62,9 +62,12 @@ export function useFileSearchRequest(
 
 /** Toolbar search box: typing searches names, Enter searches contents. */
 export function FileSearchBox({
+	inputRef,
 	state,
 	onChange,
 }: {
+	/** Lets Ctrl + F put the cursor in the box. */
+	inputRef?: React.Ref<HTMLInputElement>;
 	state: FileSearchState;
 	onChange: (state: FileSearchState) => void;
 }) {
@@ -93,7 +96,7 @@ export function FileSearchBox({
 			<FileSearch className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
 			<Input
 				aria-describedby={hintId}
-				aria-keyshortcuts="Enter Escape"
+				aria-keyshortcuts="Control+F Enter Escape"
 				aria-label="Search files"
 				autoCapitalize="off"
 				autoComplete="off"
@@ -102,7 +105,8 @@ export function FileSearchBox({
 				maxLength={200}
 				onChange={onInput}
 				onKeyDown={onKeyDown}
-				placeholder="Filter files"
+				placeholder="Search files"
+				ref={inputRef}
 				spellCheck={false}
 				type="search"
 				value={state.text}
@@ -129,7 +133,7 @@ function Highlighted({
 			{highlightSegments(text, needle, caseSensitive).map((segment, index) =>
 				segment.match ? (
 					<mark
-						className="rounded-sm bg-yellow-400/30 text-foreground"
+						className="rounded-[3px] bg-yellow-400/30 text-foreground"
 						// Segments of one string never reorder.
 						// biome-ignore lint/suspicious/noArrayIndexKey: see above.
 						key={index}
@@ -160,7 +164,7 @@ function ResultGroup({
 		<li className="grid gap-1 py-2">
 			<div className="flex min-w-0 items-center gap-2">
 				<Link
-					className="min-w-0 truncate font-mono text-sm hover:underline"
+					className="min-w-0 truncate text-sm hover:underline"
 					href={
 						searchResultHref(base, group.path, group.lines[0]?.line) as Route
 					}

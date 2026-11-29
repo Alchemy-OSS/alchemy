@@ -49,7 +49,7 @@ export type VisiblePowerAction = Exclude<PowerAction, "kill">;
 /**
  * Buttons that stay visible in the panel header (v3 U3): Restart + Stop
  * while the game is up, Start while it is stopped or crashed, nothing
- * mid-transition. Hibernate and Force kill live in the overflow menu.
+ * mid-transition. Sleep and Force kill live in the overflow menu.
  */
 export function visiblePowerActions(
 	powerState: PowerState | null
@@ -80,14 +80,14 @@ export function canForceKill(powerState: PowerState | null): boolean {
 export const POWER_WAIT_TIMEOUT_MS = 5 * 60_000;
 
 export const POWER_PROGRESS_LABELS: Record<PowerAction, string> = {
-	kill: "Killing the game process…",
+	kill: "Force killing the game…",
 	restart: "Restarting…",
 	start: "Starting…",
 	stop: "Stopping…",
 };
 
 export const POWER_DONE_LABELS: Record<PowerAction, string> = {
-	kill: "Game process killed",
+	kill: "Game force killed",
 	restart: "Server restarted and running",
 	start: "Server is running",
 	stop: "Server stopped",
@@ -122,21 +122,21 @@ export function diskBannerView(disk: DiskAlert | null): DiskBannerView | null {
 	if (disk.level >= DISK_FULL_PERCENT) {
 		return {
 			description:
-				"Uploads, archive extraction and backups are paused until you free up space. Delete old backups or files, or move to a plan with a larger volume.",
+				"Uploads, unzipping and backups are paused until you free up space. Delete old backups or files, or move to a plan with more storage.",
 			title: `Disk full (${used} used)`,
 			tone: "danger",
 		};
 	}
 	if (disk.level >= 95) {
 		return {
-			description: `At ${DISK_FULL_PERCENT}% uploads, extraction and backups stop. Delete old backups or files, or move to a larger plan.`,
+			description: `At ${DISK_FULL_PERCENT}% uploads, unzipping and backups stop. Delete old backups or files, or move to a larger plan.`,
 			title: `Disk almost full (${used} used)`,
 			tone: "danger",
 		};
 	}
 	return {
 		description:
-			"The world and backups share this volume. Consider deleting old backups or moving to a larger plan.",
+			"Your world and backups share this disk. Consider deleting old backups or moving to a larger plan.",
 		title: `Disk ${used} full`,
 		tone: "warning",
 	};

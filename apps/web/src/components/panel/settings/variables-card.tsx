@@ -307,8 +307,8 @@ export function VariablesCard({
 				next.powerState === "running" || next.powerState === "starting";
 			toast.success(
 				running
-					? "Saved — the server is restarting with the new settings"
-					: "Saved — changes apply on next start"
+					? "Saved. The server is restarting with the new settings"
+					: "Saved. Changes apply on the next start"
 			);
 		},
 	});
@@ -335,9 +335,8 @@ export function VariablesCard({
 					<CardDescription>
 						{description ?? (
 							<>
-								Passed to the {game.shortName} container as environment
-								variables. Saving recreates the container; a running server
-								restarts automatically.
+								Options {game.shortName} reads when it starts, like the ones
+								below. Saving restarts a running server so they take effect.
 							</>
 						)}
 					</CardDescription>

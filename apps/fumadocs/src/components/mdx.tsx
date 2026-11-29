@@ -15,6 +15,8 @@ import {
   LocationList,
   PlanTable,
 } from "@/components/catalog";
+import { AnatomyFigure } from "@/components/anatomy-figure";
+import { Mermaid, Screen, Sketch } from "@/components/diagrams";
 import {
   AuditCsvColumns,
   LogDrainTable,
@@ -29,6 +31,7 @@ export function getMDXComponents(components?: MDXComponents) {
     ...defaultMdxComponents,
     Accordion,
     Accordions,
+    AnatomyFigure,
     AuditCsvColumns,
     BackupSlotsTable,
     Callout,
@@ -41,10 +44,13 @@ export function getMDXComponents(components?: MDXComponents) {
     GameVariables,
     LocationList,
     LogDrainTable,
+    Mermaid,
     MetricsTable,
     PlanTable,
     PlatformAlertsTable,
     ScheduleTemplatesTable,
+    Screen,
+    Sketch,
     Step,
     StatusComponentsTable,
     Steps,

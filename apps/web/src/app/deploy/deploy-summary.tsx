@@ -12,14 +12,20 @@ import { ArrowRight, Loader2 } from "lucide-react";
 
 import { EulaCheckbox } from "@/components/eula-checkbox";
 import { GameIcon } from "@/components/game-icon";
+import { planMemoryText } from "@/components/marketing/plain-copy";
 import { PriceTag } from "@/components/price-tag";
 import {
 	BILLED_PER_STARTED_HOUR,
 	USAGE_MINIMUM_NOTE,
 	USAGE_MINIMUM_SHORT,
 } from "@/lib/copy";
-import { formatMemory, formatRate } from "@/lib/format";
-import { type BillingMode, shortPlanName } from "@/lib/plans-view";
+import { formatRate } from "@/lib/format";
+import { gamePlanName } from "@/lib/plan-names";
+import {
+	type BillingMode,
+	FREE_PRICE_LABEL,
+	shortPlanName,
+} from "@/lib/plans-view";
 import {
 	hibernatedHourlyCents,
 	monthlyTotalCents,
@@ -57,7 +63,7 @@ export function DeploySummary({
 	pending: boolean;
 	submitLabel: string;
 	onSubmit: () => void;
-	/** v5 B2: the add-on choice; null when it isn't offered (trials). */
+	/** v5 B2: the add-on choice; null when it isn't offered. */
 	staticIp: boolean | null;
 	/** v5 B7: shown on the last step for games with an EULA. */
 	eula: EulaChoice | null;
@@ -74,7 +80,7 @@ export function DeploySummary({
 						{game ? (
 							<span className="flex items-center justify-end gap-1.5">
 								<GameIcon
-									className="size-4 text-muted-foreground"
+									className="size-5 text-muted-foreground"
 									gameId={game.id}
 								/>
 								{game.shortName}
@@ -83,7 +89,7 @@ export function DeploySummary({
 					</SummaryRow>
 					<SummaryRow label="Plan">
 						{plan
-							? `${shortPlanName(plan)} · ${plan.vcpu} vCPU / ${formatMemory(plan.memoryMb)}`
+							? `${gamePlanName(plan, game?.id) ?? shortPlanName(plan)} · ${planMemoryText(plan)}`
 							: null}
 					</SummaryRow>
 					<SummaryRow label="Region">
@@ -92,7 +98,7 @@ export function DeploySummary({
 					<SummaryRow label="Name">{name.trim() || null}</SummaryRow>
 					{staticIp === null ? null : (
 						<SummaryRow label="Static IP">
-							{staticIp ? "Included" : "No · IP may change on wake"}
+							{staticIp ? "Included" : "No · address may change on wake"}
 						</SummaryRow>
 					)}
 				</dl>
@@ -167,7 +173,7 @@ function PriceBlock({
 					</span>
 				</p>
 				<p className="mt-1 flex items-baseline justify-between text-[13px] text-muted-foreground tabular-nums">
-					<span>Hibernated</span>
+					<span>Asleep</span>
 					<span>{formatRate(hibernatedHourlyCents(plan, staticIp))}/h</span>
 				</p>
 				{staticIp ? (
@@ -177,7 +183,7 @@ function PriceBlock({
 					</p>
 				) : null}
 				<p className="mt-2 text-[13px] text-muted-foreground">
-					Metered via Polar. {BILLED_PER_STARTED_HOUR} {USAGE_MINIMUM_NOTE}
+					Billed through Polar. {BILLED_PER_STARTED_HOUR} {USAGE_MINIMUM_NOTE}
 				</p>
 			</>
 		);
@@ -201,7 +207,7 @@ function PriceBlock({
 				</p>
 			) : null}
 			<p className="mt-1 text-[13px] text-muted-foreground">
-				Billed monthly via Polar. Cancel any time.
+				Billed monthly through Polar. Cancel any time.
 			</p>
 		</>
 	);
@@ -218,20 +224,22 @@ function SummaryRow({
 		<div className="flex items-center justify-between gap-4 py-2.5 text-[13px]">
 			<dt className="text-muted-foreground">{label}</dt>
 			<dd className="min-w-0 truncate text-right">
-				{children ?? <span className="text-muted-foreground">—</span>}
+				{children ?? (
+					<span className="text-muted-foreground">Not chosen yet</span>
+				)}
 			</dd>
 		</div>
 	);
 }
 
-/** Short price for the mobile bar ("$14.99/mo", "$0.022/h · $3.00/mo min", "Free during beta"). */
+/** Short price for the mobile bar ("$14.99/mo", "$0.022/h · $3.00/mo min", "Billing opens at launch"). */
 function shortPrice(
 	plan: Plan,
 	billingMode: BillingMode,
 	staticIp: boolean
 ): string {
 	if (billingMode === "free") {
-		return "Free during beta";
+		return FREE_PRICE_LABEL;
 	}
 	if (billingMode === "usage") {
 		return `${formatRate(runningHourlyCents(plan, staticIp))}/h · ${USAGE_MINIMUM_SHORT}`;
@@ -279,7 +287,7 @@ export function MobileDeployBar({
 					<p className="truncate text-muted-foreground tabular-nums">
 						{plan
 							? shortPrice(plan, billingMode, staticIp)
-							: "Pricing after a plan"}
+							: "Pick a plan to see the price"}
 					</p>
 				</div>
 				<Button

@@ -90,8 +90,8 @@ function ModRow({
 						) : null}
 					</p>
 					<p className="truncate text-muted-foreground text-xs tabular-nums">
-						<span className="font-mono">{mod.path}</span> ·{" "}
-						{formatBytes(mod.sizeBytes)} · modified {formatAgo(mod.modifiedAt)}
+						<span>{mod.path}</span> · {formatBytes(mod.sizeBytes)} · modified{" "}
+						{formatAgo(mod.modifiedAt)}
 					</p>
 				</div>
 			</div>
@@ -158,8 +158,8 @@ export function InstalledMods({
 					</span>
 				</CardTitle>
 				<CardDescription>
-					Everything in <code className="font-mono">{target.directory}/</code>,
-					including jars you uploaded yourself.
+					Everything in <span className="font-medium">{target.directory}/</span>
+					, including jars you uploaded yourself.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="py-4">

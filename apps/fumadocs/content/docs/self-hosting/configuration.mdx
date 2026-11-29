@@ -47,7 +47,7 @@ Environment variables are declared with [varlock](https://varlock.dev) in each a
 | `AI_MODEL` | `gemini-2.5-flash` | |
 | `PUBLIC_WEB_URL` | `$CORS_ORIGIN` | Web app base URL used in invite links (`<url>/invite/<token>`) |
 | `RESEND_API_KEY` | – | Sensitive. Sends verification, invitation and [notification](/docs/panel/notifications) emails through [Resend](https://resend.com). **Required in production**, where email addresses must be verified. Elsewhere, without it the owner copies invite links and email channels only log |
-| `EMAIL_FROM` | – | Sender address, e.g. `Alchemy Game Cloud <noreply@example.com>`. Needed together with `RESEND_API_KEY` |
+| `EMAIL_FROM` | – | Sender address, e.g. `Alchemy <noreply@example.com>`. Needed together with `RESEND_API_KEY` |
 | `WAKER_TOKEN` | – | Sensitive, 32+ characters. Shared secret of the [waker](/docs/self-hosting/wakers) VMs; without it the `/internal/waker/v1/*` routes answer `503` |
 | `WAKER_SERVER_IDS` | – | Optional JSON override of the waker's Hetzner server id per location, e.g. `{"fsn1":"12345678"}`. Normally the wakers register themselves |
 

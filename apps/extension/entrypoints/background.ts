@@ -30,17 +30,17 @@ async function refreshBadge(): Promise<void> {
 		await setBadge(
 			running > 0 ? String(running) : "",
 			BADGE_COLOR,
-			`Alchemy Game Cloud — ${running} of ${servers.length} servers running`
+			`Alchemy: ${running} of ${servers.length} servers running`
 		);
 	} catch (error) {
 		if (error instanceof ApiRequestError && error.status === 401) {
-			await setBadge("", ERROR_COLOR, "Alchemy Game Cloud — signed out");
+			await setBadge("", ERROR_COLOR, "Alchemy: signed out");
 			return;
 		}
 		await setBadge(
 			"!",
 			ERROR_COLOR,
-			`Alchemy Game Cloud — ${error instanceof Error ? error.message : "unavailable"}`
+			`Alchemy: ${error instanceof Error ? error.message : "unavailable"}`
 		);
 	}
 }

@@ -1,10 +1,9 @@
 "use client";
 
 import type { GameServerDto } from "@alchemy/shared/api";
-import { getGame } from "@alchemy/shared/games";
-import { hasPermission, serverAccess } from "@alchemy/shared/permissions";
-import { formatCents, getPlan, LOCATIONS } from "@alchemy/shared/plans";
-import { Badge } from "@alchemy/ui/components/badge";
+import { serverAccess } from "@alchemy/shared/permissions";
+import { formatCents } from "@alchemy/shared/plans";
+import type { Stats } from "@alchemy/shared/protocol";
 import { Button, buttonVariants } from "@alchemy/ui/components/button";
 import {
 	Empty,
@@ -13,83 +12,204 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@alchemy/ui/components/empty";
-import { Input } from "@alchemy/ui/components/input";
 import { Skeleton } from "@alchemy/ui/components/skeleton";
-import { useQuery } from "@tanstack/react-query";
+import { cn } from "@alchemy/ui/lib/utils";
 import {
-	AlertTriangle,
-	CreditCard,
-	LayoutGrid,
-	List,
-	Loader2,
-	Plus,
-	Search,
-} from "lucide-react";
+	type UseQueryResult,
+	useQueries,
+	useQuery,
+} from "@tanstack/react-query";
+import { Plus } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { CopyButton } from "@/components/copy-button";
-import { GameIcon } from "@/components/game-icon";
-import { ServerPowerActions } from "@/components/server-power-actions";
-import { ServerStatusBadge } from "@/components/server-status-badge";
+import { Keys } from "@/components/keys";
+import { availableActions } from "@/components/server-power-actions";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { READY_IN, shortGameNamesSentence } from "@/lib/copy";
 import {
-	cardFooterText,
 	type DashboardFilters,
-	type DashboardSummary,
 	dashboardQueryString,
 	dashboardSummary,
 	filterServers,
+	matchesInOtherStatuses,
 	parseDashboardFilters,
-	STATUS_FILTER_LABELS,
-	STATUS_FILTERS,
 	type StatusFilter,
+	statusCounts,
 	syncFiltersFromUrl,
 	wantsPlayerCount,
 } from "@/lib/dashboard";
+import {
+	type BulkOutcome,
+	FLEET_ACTION_LABELS,
+	resolveRowAction,
+} from "@/lib/dashboard-bulk";
+import {
+	collapseKey,
+	type DashboardPrefs,
+	type DashboardViewMode,
+	FLEET_SHORTCUTS,
+	type FleetCommand,
+	fleetKeyCommand,
+	type GroupKey,
+	groupServers,
+	moveCursor,
+	pruneSelected,
+	type ServerGroup,
+	type SortDir,
+	type SortKey,
+	selectionState,
+	selectRange,
+	sortServers,
+	toggleCollapsed,
+	togglePinned,
+	toggleSelected,
+	visibleRowIds,
+} from "@/lib/dashboard-fleet";
 import { errorMessage } from "@/lib/errors";
-import { formatMemory, formatRate, formatRelativeTime } from "@/lib/format";
-import { panelKeys } from "@/lib/panel/queries";
+import { canSeeTab } from "@/lib/panel/access";
+import { isTypingTarget, sectionHref } from "@/lib/panel/sections";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
+import { dashboardPollInterval } from "@/lib/server-status";
+import { shortcutStore } from "@/lib/shortcuts";
+import { useBillingEnabled } from "@/lib/use-billing";
+
 import {
-	DASHBOARD_IDLE_POLL_MS,
-	dashboardPollInterval,
-} from "@/lib/server-status";
-import { formatFreeHours } from "@/lib/trial";
-import { useBillingEnabled, useWakerAvailable } from "@/lib/use-billing";
-import { useCompleteCheckout } from "@/lib/use-checkout";
+	BulkBar,
+	FleetConfirmDialog,
+	type FleetPower,
+	useFleetPower,
+} from "./fleet-bulk";
+import { FleetToolbar } from "./fleet-toolbar";
+import {
+	GroupHeader,
+	ListHeader,
+	ServerCard,
+	type ServerItemProps,
+	ServerRow,
+	statsSummaryQuery,
+} from "./server-items";
+import { dashboardPrefsStore, useDashboardPrefs } from "./use-dashboard-prefs";
 
-const VIEW_KEY = "alchemy.dashboard.view";
-
-type View = "grid" | "list";
+const EMPTY_STATS: ReadonlyMap<string, Stats> = new Map();
+const HINT_MOVE = ["J", "K"] as const;
+const HINT_SELECT = ["X"] as const;
+const HINT_ALL = ["?"] as const;
+/** Focus on one of these keeps Enter for itself. */
+const PRESSABLE = "a, button, summary, [role='checkbox'], [role='button']";
 
 function selectVisibleServers(data: { servers: GameServerDto[] }) {
 	return data.servers.filter((server) => server.status !== "deleted");
 }
 
-function ServerCollection({
-	pending,
-	error,
-	data,
-	visible,
-	view,
-	onRetry,
-	onClearFilters,
-}: {
-	pending: boolean;
-	error: Error | null;
+function combineStats(
+	results: UseQueryResult<{ stats: Stats | null }>[]
+): (Stats | null)[] {
+	return results.map((result) => result.data?.stats ?? null);
+}
+
+/**
+ * Live numbers (players, memory) of every running server the caller may
+ * read, by server id. Shares its cache with the cards' player counts.
+ */
+function useFleetStats(
+	servers: GameServerDto[] | undefined
+): ReadonlyMap<string, Stats> {
+	const ids = useMemo(
+		() => (servers ?? []).filter(wantsPlayerCount).map((server) => server.id),
+		[servers]
+	);
+	const list = useQueries({
+		combine: combineStats,
+		queries: ids.map(statsSummaryQuery),
+	});
+	return useMemo(() => {
+		if (ids.length === 0) {
+			return EMPTY_STATS;
+		}
+		const map = new Map<string, Stats>();
+		ids.forEach((id, index) => {
+			const stats = list[index];
+			if (stats) {
+				map.set(id, stats);
+			}
+		});
+		return map;
+	}, [ids, list]);
+}
+
+interface CollectionProps {
+	collapsed: readonly string[];
+	cursor: string | null;
 	data: GameServerDto[] | undefined;
-	/** `data` after search and status filters. */
-	visible: GameServerDto[];
-	view: View;
-	onRetry: () => void;
+	error: Error | null;
+	groupKey: GroupKey;
+	/** `data` after search and status filters, sorted and grouped. */
+	groups: ServerGroup<GameServerDto>[];
 	onClearFilters: () => void;
+	onPin: (id: string) => void;
+	onRetry: () => void;
+	onSelect: (id: string, range: boolean) => void;
+	onSelectAll: () => void;
+	onShowAllStatuses: () => void;
+	onSort: (sort: { sortDir: SortDir; sortKey: SortKey }) => void;
+	onToggleGroup: (groupId: string) => void;
+	/** Servers the search finds under other statuses (0 without a status filter). */
+	otherStatusMatches: number;
+	pending: boolean;
+	pinned: ReadonlySet<string>;
+	selected: ReadonlySet<string>;
+	selection: "all" | "some" | "none";
+	sort: { sortDir: SortDir; sortKey: SortKey };
+	stats: ReadonlyMap<string, Stats>;
+	view: DashboardViewMode;
+}
+
+function GroupBody({
+	servers,
+	props,
+}: {
+	servers: GameServerDto[];
+	props: CollectionProps;
 }) {
+	const item = (server: GameServerDto): ServerItemProps => ({
+		cursor: props.cursor === server.id,
+		onPin: props.onPin,
+		onSelect: props.onSelect,
+		pinned: props.pinned.has(server.id),
+		selected: props.selected.has(server.id),
+		server,
+	});
+	if (props.view === "grid") {
+		return (
+			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+				{servers.map((server) => (
+					<ServerCard key={server.id} {...item(server)} />
+				))}
+			</div>
+		);
+	}
+	return (
+		<div className="divide-y border-y">
+			{servers.map((server) => (
+				<ServerRow
+					compact={props.view === "compact"}
+					key={server.id}
+					stats={props.stats.get(server.id) ?? null}
+					{...item(server)}
+				/>
+			))}
+		</div>
+	);
+}
+
+function ServerCollection(props: CollectionProps) {
+	const { pending, error, data, groups, groupKey, view } = props;
 	if (pending) {
 		return (
 			<div className="divide-y border-y">
@@ -109,7 +229,7 @@ function ServerCollection({
 					<EmptyDescription>{errorMessage(error)}</EmptyDescription>
 				</EmptyHeader>
 				<EmptyContent>
-					<Button onClick={onRetry} variant="outline">
+					<Button onClick={props.onRetry} variant="outline">
 						Try again
 					</Button>
 				</EmptyContent>
@@ -133,79 +253,71 @@ function ServerCollection({
 			</Empty>
 		);
 	}
-	if (visible.length === 0) {
+	if (groups.length === 0) {
+		const others = props.otherStatusMatches;
 		return (
 			<Empty className="py-16">
 				<EmptyHeader>
 					<EmptyTitle>No servers match</EmptyTitle>
-					<EmptyDescription>Try another search or filter.</EmptyDescription>
+					<EmptyDescription>
+						{others > 0
+							? `${others} server${others === 1 ? " matches" : "s match"} under other statuses.`
+							: "Try another search or filter."}
+					</EmptyDescription>
 				</EmptyHeader>
 				<EmptyContent>
-					<Button onClick={onClearFilters} variant="outline">
-						Clear filters
-					</Button>
+					{others > 0 ? (
+						<Button onClick={props.onShowAllStatuses} variant="outline">
+							Show all statuses
+						</Button>
+					) : (
+						<Button onClick={props.onClearFilters} variant="outline">
+							Clear filters
+						</Button>
+					)}
 				</EmptyContent>
 			</Empty>
 		);
 	}
-	if (view === "list") {
-		return (
-			<div className="divide-y border-y">
-				{visible.map((server) => (
-					<ServerRow key={server.id} server={server} />
-				))}
-			</div>
-		);
-	}
 	return (
-		<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-			{visible.map((server) => (
-				<ServerCard key={server.id} server={server} />
-			))}
+		<div className={cn(view === "grid" ? null : "-mx-2")}>
+			{view === "grid" ? null : (
+				<ListHeader
+					onSelectAll={props.onSelectAll}
+					onSort={props.onSort}
+					selection={props.selection}
+					sort={props.sort}
+				/>
+			)}
+			<div className={groupKey === "none" ? undefined : "space-y-4"}>
+				{groups.map((group) => {
+					const folded =
+						groupKey !== "none" &&
+						props.collapsed.includes(collapseKey(groupKey, group.id));
+					return (
+						<section aria-label={group.label || undefined} key={group.id}>
+							{groupKey === "none" ? null : (
+								<GroupHeader
+									collapsed={folded}
+									count={group.servers.length}
+									id={group.id}
+									label={group.label}
+									onToggle={props.onToggleGroup}
+								/>
+							)}
+							{folded ? null : (
+								<GroupBody props={props} servers={group.servers} />
+							)}
+						</section>
+					);
+				})}
+			</div>
 		</div>
 	);
 }
 
-export function DashboardView() {
-	const { data: session } = authClient.useSession();
-	const [view, setView] = useState<View>("list");
-
-	useEffect(() => {
-		try {
-			const stored = window.localStorage.getItem(VIEW_KEY);
-			if (stored === "grid" || stored === "list") {
-				setView(stored);
-			}
-		} catch {
-			// storage unavailable
-		}
-	}, []);
-
-	const changeView = useCallback(
-		(event: React.MouseEvent<HTMLButtonElement>) => {
-			const next = event.currentTarget.value as View;
-			setView(next);
-			try {
-				window.localStorage.setItem(VIEW_KEY, next);
-			} catch {
-				// storage unavailable
-			}
-		},
-		[]
-	);
-
-	const servers = useQuery({
-		queryFn: api.listServers,
-		queryKey: queryKeys.servers,
-		// Adaptive (v3 U10): fast only while a server is changing, never in a hidden tab.
-		refetchInterval: (query) =>
-			dashboardPollInterval(query.state.data?.servers),
-		refetchIntervalInBackground: false,
-		select: selectVisibleServers,
-	});
-	const billingEnabled = useBillingEnabled();
-	const { refetch } = servers;
-	const retry = useCallback(() => refetch(), [refetch]);
+/** Search and status from the URL, kept in step with it. */
+function useDashboardFilters() {
 	const searchParams = useSearchParams();
 	const [filters, setFilters] = useState<DashboardFilters>(() =>
 		parseDashboardFilters(searchParams)
@@ -241,427 +353,608 @@ export function DashboardView() {
 		() => setFilters({ q: "", status: "all" }),
 		[]
 	);
-	const visible = useMemo(
-		() => (servers.data ? filterServers(servers.data, filters) : []),
-		[filters, servers.data]
+	const showAllStatuses = useCallback(
+		() => setFilters((prev) => ({ ...prev, status: "all" })),
+		[]
 	);
-	const hasServers = (servers.data?.length ?? 0) > 0;
-	const greeting = session
-		? `Welcome back, ${session.user.name.split(" ")[0]}.`
-		: null;
-
-	return (
-		<div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-			<div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-				<div>
-					<h1 className="font-semibold text-2xl tracking-tight">Servers</h1>
-					<p className="mt-1 text-muted-foreground text-sm tabular-nums">
-						{servers.data && hasServers ? (
-							<SummaryLine
-								summary={dashboardSummary(servers.data, billingEnabled)}
-							/>
-						) : (
-							greeting
-						)}
-					</p>
-				</div>
-				<div className="flex items-center gap-2">
-					<fieldset
-						className={hasServers ? "hidden gap-0.5 sm:flex" : "hidden"}
-					>
-						<legend className="sr-only">Layout</legend>
-						<Button
-							aria-label="Grid view"
-							aria-pressed={view === "grid"}
-							onClick={changeView}
-							size="icon-sm"
-							value="grid"
-							variant={view === "grid" ? "secondary" : "ghost"}
-						>
-							<LayoutGrid />
-						</Button>
-						<Button
-							aria-label="List view"
-							aria-pressed={view === "list"}
-							onClick={changeView}
-							size="icon-sm"
-							value="list"
-							variant={view === "list" ? "secondary" : "ghost"}
-						>
-							<List />
-						</Button>
-					</fieldset>
-					{hasServers ? (
-						<Link className={buttonVariants()} href={routes.deploy()}>
-							<Plus /> New server
-						</Link>
-					) : null}
-				</div>
-			</div>
-
-			{servers.data && hasServers ? (
-				<div className="mt-8">
-					<FilterBar filters={filters} onQuery={onQuery} onStatus={onStatus} />
-				</div>
-			) : null}
-
-			<div className="mt-6">
-				<ServerCollection
-					data={servers.data}
-					error={servers.error}
-					onClearFilters={clearFilters}
-					onRetry={retry}
-					pending={servers.isPending}
-					view={view}
-					visible={visible}
-				/>
-			</div>
-
-			{billingEnabled ? <BillingSection /> : null}
-		</div>
-	);
+	return { clearFilters, filters, onQuery, onStatus, showAllStatuses };
 }
 
-/** One quiet line under the title: counts plus the monthly estimate. */
-function SummaryLine({ summary }: { summary: DashboardSummary }) {
-	const parts = [
-		`${summary.total} server${summary.total === 1 ? "" : "s"}`,
-		`${summary.running} running`,
-		`${summary.hibernated} hibernated`,
-	];
-	if (summary.estimatedMonthlyCents !== null) {
-		parts.push(`~${formatCents(summary.estimatedMonthlyCents)}/mo`);
-	}
-	return <>{parts.join(" · ")}</>;
-}
-
-function StatusChip({
-	value,
-	active,
-	onSelect,
-}: {
-	value: StatusFilter;
-	active: boolean;
-	onSelect: (value: StatusFilter) => void;
-}) {
-	const onClick = useCallback(() => onSelect(value), [onSelect, value]);
-	return (
-		<Button
-			aria-pressed={active}
-			onClick={onClick}
-			size="sm"
-			variant={active ? "secondary" : "ghost"}
-		>
-			{STATUS_FILTER_LABELS[value]}
-		</Button>
+/** Which servers are ticked, and the row the keyboard points at. */
+function useFleetSelection(rowIds: readonly string[]) {
+	const [selected, setSelected] = useState<ReadonlySet<string>>(
+		() => new Set<string>()
 	);
-}
+	const [cursor, setCursor] = useState<string | null>(null);
+	const anchor = useRef<string | null>(null);
 
-function FilterBar({
-	filters,
-	onQuery,
-	onStatus,
-}: {
-	filters: DashboardFilters;
-	onQuery: (event: React.ChangeEvent<HTMLInputElement>) => void;
-	onStatus: (status: StatusFilter) => void;
-}) {
-	return (
-		<div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-			<div className="relative sm:w-72">
-				<Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-				<Input
-					aria-label="Search servers"
-					className="pl-8"
-					maxLength={64}
-					onChange={onQuery}
-					placeholder="Search servers"
-					type="search"
-					value={filters.q}
-				/>
-			</div>
-			<fieldset className="-mx-4 flex min-w-0 gap-0.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-				<legend className="sr-only">Status</legend>
-				{STATUS_FILTERS.map((value) => (
-					<StatusChip
-						active={filters.status === value}
-						key={value}
-						onSelect={onStatus}
-						value={value}
-					/>
-				))}
-			</fieldset>
-		</div>
-	);
-}
+	// Only rows on screen stay selected: an action never reaches a server
+	// that a filter or a folded group hides.
+	useEffect(() => {
+		setSelected((prev) => pruneSelected(prev, new Set(rowIds)));
+	}, [rowIds]);
 
-/** Player count (U10): one cheap stats read per running card, refreshed slowly. */
-function CardFooterStatus({ server }: { server: GameServerDto }) {
-	const wakerAvailable = useWakerAvailable(server.location);
-	const wanted = wantsPlayerCount(server);
-	const stats = useQuery({
-		enabled: wanted,
-		queryFn: () => api.stats(server.id),
-		queryKey: panelKeys.statsSummary(server.id),
-		refetchInterval: DASHBOARD_IDLE_POLL_MS,
-		refetchIntervalInBackground: false,
-		retry: false,
-		staleTime: 30_000,
-	});
-	const text = cardFooterText(
-		server,
-		wanted ? (stats.data?.stats?.players ?? null) : null,
-		wakerAvailable
+	const select = useCallback(
+		(id: string, range: boolean) => {
+			const from = anchor.current;
+			anchor.current = id;
+			setSelected((prev) =>
+				range ? selectRange(prev, rowIds, from, id) : toggleSelected(prev, id)
+			);
+		},
+		[rowIds]
 	);
-	return (
-		<span className="text-[13px] text-muted-foreground tabular-nums">
-			{text ??
-				(server.lastSeenAt
-					? `Seen ${formatRelativeTime(server.lastSeenAt)}`
-					: `Created ${formatRelativeTime(server.createdAt)}`)}
-		</span>
+	const selectAll = useCallback(() => {
+		setSelected((prev) =>
+			selectionState(prev, rowIds) === "all" ? new Set() : new Set(rowIds)
+		);
+	}, [rowIds]);
+	const clear = useCallback(() => setSelected(new Set()), []);
+	/** Move the cursor; with `extend` the rows it leaves and reaches get ticked. */
+	const move = useCallback(
+		(delta: 1 | -1, extend: boolean) => {
+			const next = moveCursor(rowIds, cursor, delta);
+			if (next === null) {
+				return;
+			}
+			if (extend) {
+				setSelected((prev) => {
+					const grown = new Set(prev);
+					if (cursor !== null && rowIds.includes(cursor)) {
+						grown.add(cursor);
+					}
+					grown.add(next);
+					return grown;
+				});
+			}
+			anchor.current = next;
+			setCursor(next);
+		},
+		[cursor, rowIds]
 	);
-}
-
-function serverMeta(server: GameServerDto) {
-	const plan = getPlan(server.planId);
-	const location = LOCATIONS[server.location];
+	/** After an action: keep only the servers it failed on, ready to retry. */
+	const keepFailed = useCallback((outcome: BulkOutcome<GameServerDto>) => {
+		const failed = new Set(outcome.failed.map((entry) => entry.server.id));
+		setSelected((prev) =>
+			prev.size === 0 ? prev : new Set([...prev].filter((id) => failed.has(id)))
+		);
+	}, []);
 	return {
-		game: getGame(server.gameId),
-		location,
-		plan,
-		planLabel: plan
-			? `${plan.name.split(" ")[0]} · ${formatMemory(plan.memoryMb)}`
-			: server.planId,
+		clear,
+		cursor: cursor !== null && rowIds.includes(cursor) ? cursor : null,
+		keepFailed,
+		move,
+		select,
+		selectAll,
+		selected,
+		setCursor,
 	};
 }
 
-/** The server's rate (hourly on usage billing); null when it is free. */
-function priceLabel(server: GameServerDto): string | null {
-	const plan = getPlan(server.planId);
-	if (!plan || server.trial || server.billing.mode === "free") {
-		return null;
-	}
-	if (server.billing.mode === "subscription") {
-		return `${formatCents(plan.priceMonthlyCents)}/mo`;
-	}
-	return `${formatRate(plan.priceHourlyCents)}/h`;
-}
-
-function ConnectAddress({ server }: { server: GameServerDto }) {
+async function copyAddress(server: GameServerDto) {
 	if (!server.connectAddress) {
-		return (
-			<span className="text-[13px] text-muted-foreground">
-				{server.status === "pending_payment"
-					? "Awaiting payment"
-					: "Address pending…"}
-			</span>
-		);
+		toast.message(`${server.name} has no address yet`);
+		return;
 	}
-	return (
-		<span className="flex min-w-0 items-center gap-1">
-			<code className="truncate font-mono text-[13px]">
-				{server.connectAddress}
-			</code>
-			<CopyButton label="Copy address" value={server.connectAddress} />
-		</span>
-	);
+	try {
+		await navigator.clipboard.writeText(server.connectAddress);
+		toast.success(`Copied ${server.connectAddress}`);
+	} catch {
+		toast.error("Could not access the clipboard");
+	}
 }
 
-function StatusMessage({ server }: { server: GameServerDto }) {
-	const failing =
-		server.status === "error" ||
-		server.status === "unreachable" ||
-		server.status === "suspended";
-	if (!(server.statusMessage && failing)) {
-		return null;
+/** S, R or T: on the ticked servers when there are any, else on the cursor row. */
+function powerFromKeyboard(
+	wanted: "start" | "restart" | "stop",
+	selectedServers: readonly GameServerDto[],
+	cursorServer: GameServerDto | null,
+	power: FleetPower
+) {
+	const word = FLEET_ACTION_LABELS[wanted].toLowerCase();
+	if (selectedServers.length > 0) {
+		const sent =
+			power.request(wanted, selectedServers) ||
+			(wanted === "start" && power.request("wake", selectedServers));
+		if (!sent) {
+			toast.message(`None of the selected servers can ${word} right now`);
+		}
+		return;
 	}
-	return (
-		<p className="flex items-start gap-1.5 text-[13px] text-destructive">
-			<AlertTriangle className="mt-0.5 size-3 shrink-0" />
-			{server.statusMessage}
-		</p>
-	);
-}
-
-function ServerCard({ server }: { server: GameServerDto }) {
-	const { game, location, planLabel } = serverMeta(server);
-	const price = priceLabel(server);
-	return (
-		<article className="group relative flex flex-col rounded-md border bg-card transition-colors hover:border-foreground/20">
-			<div className="flex items-start justify-between gap-3 p-4">
-				<div className="min-w-0">
-					<h2 className="flex min-w-0 items-center gap-2 font-medium text-sm">
-						<GameIcon
-							className="size-4 shrink-0 text-muted-foreground"
-							gameId={server.gameId}
-						/>
-						<Link
-							className="truncate after:absolute after:inset-0"
-							href={routes.server(server.id)}
-						>
-							{server.name}
-						</Link>
-					</h2>
-					<p className="mt-0.5 truncate text-[13px] text-muted-foreground">
-						{game?.name ?? server.gameId}
-					</p>
-					<CardBadges server={server} />
-				</div>
-				<ServerStatusBadge
-					live={false}
-					powerState={server.powerState}
-					status={server.status}
-				/>
-			</div>
-			<div className="relative z-10 space-y-1.5 px-4 pb-4">
-				<ConnectAddress server={server} />
-				<p className="truncate text-[13px] text-muted-foreground tabular-nums">
-					{planLabel} · {location ? location.city : server.location}
-					{price ? ` · ${price}` : null}
-				</p>
-				<StatusMessage server={server} />
-			</div>
-			<div className="relative z-10 mt-auto flex min-h-12 items-center justify-between gap-2 border-t px-4 py-2">
-				<CardFooterStatus server={server} />
-				<ServerActionsOrLink server={server} />
-			</div>
-		</article>
-	);
+	if (!cursorServer) {
+		return;
+	}
+	const action = resolveRowAction(wanted, availableActions(cursorServer));
+	if (!(action && power.request(action, [cursorServer]))) {
+		toast.message(`${cursorServer.name} cannot ${word} right now`);
+	}
 }
 
 /**
- * Badges under the game name, on their own wrapping row so they never
- * truncate the game name (v5 fix for the trial card).
+ * The list command a key press asks for, or null when the list should leave
+ * it alone: typing, an IME, a held action key, or Enter on a control.
  */
-function CardBadges({ server }: { server: GameServerDto }) {
-	const shared = serverAccess(server).role === "member";
-	if (!(shared || server.trial)) {
+function listCommand(
+	event: KeyboardEvent,
+	search: HTMLInputElement | null
+): ReturnType<typeof fleetKeyCommand> {
+	if (event.defaultPrevented || event.isComposing) {
 		return null;
 	}
+	const target = event.target as HTMLElement | null;
+	if (isTypingTarget(target)) {
+		// Esc in the search box hands the keyboard back to the list.
+		if (event.key === "Escape" && target === search) {
+			search?.blur();
+		}
+		return null;
+	}
+	const command = fleetKeyCommand(event);
+	// A held key only moves the cursor; it never repeats an action.
+	if (!command || (event.repeat && command.type !== "move")) {
+		return null;
+	}
+	if (event.key === "Enter" && target?.closest?.(PRESSABLE)) {
+		return null;
+	}
+	return command;
+}
+
+export function DashboardView() {
+	const { data: session } = authClient.useSession();
+	const router = useRouter();
+	const prefs = useDashboardPrefs();
+	const searchRef = useRef<HTMLInputElement | null>(null);
+	const listRef = useRef<HTMLDivElement | null>(null);
+
+	const servers = useQuery({
+		queryFn: api.listServers,
+		queryKey: queryKeys.servers,
+		// Adaptive (v3 U10): fast only while a server is changing, never in a hidden tab.
+		refetchInterval: (query) =>
+			dashboardPollInterval(query.state.data?.servers),
+		refetchIntervalInBackground: false,
+		select: selectVisibleServers,
+	});
+	const billingEnabled = useBillingEnabled();
+	const { refetch } = servers;
+	const retry = useCallback(() => refetch(), [refetch]);
+	const { clearFilters, filters, onQuery, onStatus, showAllStatuses } =
+		useDashboardFilters();
+
+	const all = servers.data;
+	const stats = useFleetStats(all);
+	const pinned = useMemo(() => new Set(prefs.pinned), [prefs.pinned]);
+	const groups = useMemo(() => {
+		const sorted = sortServers(all ? filterServers(all, filters) : [], {
+			dir: prefs.sortDir,
+			key: prefs.sortKey,
+			pinned,
+			playersOnline: (id) => stats.get(id)?.players?.online,
+		});
+		return groupServers(sorted, prefs.group, pinned);
+	}, [all, filters, pinned, prefs.group, prefs.sortDir, prefs.sortKey, stats]);
+	const rowIds = useMemo(
+		() => visibleRowIds(groups, prefs.group, prefs.collapsed),
+		[groups, prefs.collapsed, prefs.group]
+	);
+	const selection = useFleetSelection(rowIds);
+	const { cursor, selected } = selection;
+	const selectedServers = useMemo(
+		() => (all ?? []).filter((server) => selected.has(server.id)),
+		[all, selected]
+	);
+	const playersOnline = useCallback(
+		(id: string) => stats.get(id)?.players?.online ?? 0,
+		[stats]
+	);
+	const power = useFleetPower({
+		onDone: selection.keepFailed,
+		playersOnline,
+	});
+
+	const onSort = useCallback(
+		(sort: { sortDir: SortDir; sortKey: SortKey }) =>
+			dashboardPrefsStore().update(sort),
+		[]
+	);
+	const onGroup = useCallback(
+		(group: GroupKey) => dashboardPrefsStore().update({ group }),
+		[]
+	);
+	const onView = useCallback(
+		(view: DashboardViewMode) => dashboardPrefsStore().update({ view }),
+		[]
+	);
+	const onToggleGroup = useCallback(
+		(groupId: string) =>
+			dashboardPrefsStore().update((current: DashboardPrefs) => ({
+				collapsed: toggleCollapsed(
+					current.collapsed,
+					collapseKey(current.group, groupId)
+				),
+			})),
+		[]
+	);
+	const onPin = useCallback(
+		(id: string) => {
+			const existing = new Set((all ?? []).map((server) => server.id));
+			dashboardPrefsStore().update((current: DashboardPrefs) => ({
+				pinned: togglePinned(current.pinned, id, existing),
+			}));
+		},
+		[all]
+	);
+
+	// The keyboard: J and K move a cursor over the rows, letters act on it.
+	const onCommand = useCallback(
+		(command: FleetCommand) => {
+			const cursorServer =
+				(cursor && all?.find((server) => server.id === cursor)) || null;
+			switch (command.type) {
+				case "move":
+					selection.move(command.delta, command.extend);
+					break;
+				case "search":
+					searchRef.current?.focus();
+					searchRef.current?.select();
+					break;
+				case "selectAll":
+					selection.selectAll();
+					break;
+				case "escape":
+					if (selected.size > 0) {
+						selection.clear();
+					} else {
+						selection.setCursor(null);
+					}
+					break;
+				case "select":
+					if (cursorServer) {
+						selection.select(cursorServer.id, false);
+					}
+					break;
+				case "open":
+					if (cursorServer) {
+						router.push(routes.server(cursorServer.id));
+					}
+					break;
+				case "console":
+					if (!cursorServer) {
+						break;
+					}
+					if (canSeeTab(serverAccess(cursorServer), "console")) {
+						router.push(
+							sectionHref(routes.server(cursorServer.id), "console") as Route
+						);
+					} else {
+						toast.message(
+							`You cannot open the console of ${cursorServer.name}`
+						);
+					}
+					break;
+				case "pin":
+					if (cursorServer) {
+						onPin(cursorServer.id);
+					}
+					break;
+				case "copyAddress":
+					if (cursorServer) {
+						copyAddress(cursorServer);
+					}
+					break;
+				case "power":
+					powerFromKeyboard(
+						command.action,
+						selectedServers,
+						cursorServer,
+						power
+					);
+					break;
+				default:
+					break;
+			}
+		},
+		[all, cursor, onPin, power, router, selected, selectedServers, selection]
+	);
+	useEffect(() => {
+		const onKey = (event: KeyboardEvent) => {
+			const command = listCommand(event, searchRef.current);
+			if (!command) {
+				return;
+			}
+			if (command.type !== "escape") {
+				event.preventDefault();
+			}
+			onCommand(command);
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [onCommand]);
+	useEffect(
+		() =>
+			shortcutStore.register({
+				heading: "Servers",
+				id: "dashboard",
+				items: FLEET_SHORTCUTS,
+				order: 100,
+			}),
+		[]
+	);
+	// Keep the cursor row in view.
+	useEffect(() => {
+		if (cursor) {
+			listRef.current
+				?.querySelector(`[data-server-id="${CSS.escape(cursor)}"]`)
+				?.scrollIntoView({ block: "nearest" });
+		}
+	}, [cursor]);
+
+	const hasServers = (all?.length ?? 0) > 0;
+	const counts = useMemo(() => statusCounts(all ?? []), [all]);
+	const greeting = useGreeting(session?.user.name);
+	const onShowAttention = useCallback(() => onStatus("attention"), [onStatus]);
+
 	return (
-		<div className="mt-1 flex flex-wrap gap-1">
-			<SharedBadge server={server} />
-			<TrialBadge server={server} />
+		<div
+			className={cn(
+				"mx-auto w-full max-w-6xl px-4 py-10 sm:px-6",
+				selected.size > 0 && "pb-28"
+			)}
+		>
+			{/* A greeting, the fleet at a glance, one line on its health, then the
+			    list: the calm order of Kinde's and Pocketsflow's home pages. */}
+			<div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+				<div>
+					<h1 className="font-semibold text-2xl tracking-tight">
+						{greeting ?? "Servers"}
+					</h1>
+					<p className="mt-1 text-muted-foreground text-sm">
+						{hasServers
+							? "Here is how your servers are doing."
+							: "Your servers will show here."}
+					</p>
+				</div>
+				{hasServers ? (
+					<Link className={buttonVariants()} href={routes.deploy()}>
+						<Plus /> New server
+					</Link>
+				) : null}
+			</div>
+
+			{all && hasServers ? (
+				<div>
+					<FleetOverview
+						billingEnabled={billingEnabled}
+						counts={counts}
+						onShowAttention={onShowAttention}
+						servers={all}
+						stats={stats}
+					/>
+					<h2 className="mt-10 mb-4 font-medium text-[15px]">Servers</h2>
+					<FleetToolbar
+						counts={counts}
+						filters={filters}
+						onGroup={onGroup}
+						onQuery={onQuery}
+						onSort={onSort}
+						onStatus={onStatus}
+						onView={onView}
+						prefs={prefs}
+						searchRef={searchRef}
+					/>
+				</div>
+			) : null}
+
+			<div className="mt-6" ref={listRef}>
+				<ServerCollection
+					collapsed={prefs.collapsed}
+					cursor={cursor}
+					data={all}
+					error={servers.error}
+					groupKey={prefs.group}
+					groups={groups}
+					onClearFilters={clearFilters}
+					onPin={onPin}
+					onRetry={retry}
+					onSelect={selection.select}
+					onSelectAll={selection.selectAll}
+					onShowAllStatuses={showAllStatuses}
+					onSort={onSort}
+					onToggleGroup={onToggleGroup}
+					otherStatusMatches={
+						all && groups.length === 0
+							? matchesInOtherStatuses(all, filters)
+							: 0
+					}
+					pending={servers.isPending}
+					pinned={pinned}
+					selected={selected}
+					selection={selectionState(selected, rowIds)}
+					sort={prefs}
+					stats={stats}
+					view={prefs.view}
+				/>
+			</div>
+
+			{hasServers ? (
+				<p className="mt-4 hidden items-center gap-1.5 text-[12px] text-muted-foreground md:flex">
+					<Keys keys={HINT_MOVE} /> move
+					<Keys className="ml-2" keys={HINT_SELECT} /> select
+					<Keys className="ml-2" keys={HINT_ALL} /> all shortcuts
+				</p>
+			) : null}
+
+			{billingEnabled ? <BillingSection /> : null}
+
+			{selectedServers.length > 0 ? (
+				<BulkBar
+					allSelected={selectionState(selected, rowIds) === "all"}
+					onClear={selection.clear}
+					onSelectAll={selection.selectAll}
+					power={power}
+					selected={selectedServers}
+				/>
+			) : null}
+			<FleetConfirmDialog power={power} />
 		</div>
 	);
 }
 
-/** Free trial hours left (v4 F10). */
-function TrialBadge({ server }: { server: GameServerDto }) {
-	if (!server.trial) {
+/** "Good morning, Sam", by the visitor's own clock; null before it is known. */
+function useGreeting(name: string | undefined): string | null {
+	const [hour, setHour] = useState<number | null>(null);
+	// The server does not know the visitor's time zone: read the clock in the browser.
+	useEffect(() => setHour(new Date().getHours()), []);
+	if (!name || hour === null) {
 		return null;
 	}
-	return (
-		<Badge
-			title={`Free trial: ${formatFreeHours(server.trial.freeHoursRemaining)} of running time left`}
-			variant="outline"
-		>
-			Free · {formatFreeHours(server.trial.freeHoursRemaining)} left
-		</Badge>
-	);
-}
-
-/** "Shared" marker for servers the user is a member of, not the owner (F5). */
-function SharedBadge({ server }: { server: GameServerDto }) {
-	if (serverAccess(server).role !== "member") {
-		return null;
+	const [first] = name.split(" ");
+	if (hour < 5 || hour >= 18) {
+		return `Good evening, ${first}`;
 	}
-	return (
-		<Badge
-			className="shrink-0"
-			title="Shared with you by the owner"
-			variant="secondary"
-		>
-			Shared
-		</Badge>
-	);
+	return hour < 12 ? `Good morning, ${first}` : `Good afternoon, ${first}`;
 }
 
-function CompletePaymentButton({ server }: { server: GameServerDto }) {
-	const checkout = useCompleteCheckout(server.id);
-	const onClick = useCallback(
-		(event: React.MouseEvent) => {
-			event.preventDefault();
-			event.stopPropagation();
-			checkout.mutate();
-		},
-		[checkout]
-	);
-	return (
-		<Button disabled={checkout.isPending} onClick={onClick} size="sm">
-			{checkout.isPending ? (
-				<Loader2 className="animate-spin" />
-			) : (
-				<CreditCard />
-			)}
-			Complete payment
-		</Button>
-	);
-}
-
-function ServerActionsOrLink({ server }: { server: GameServerDto }) {
-	if (server.status === "pending_payment") {
-		if (!hasPermission(serverAccess(server), "billing")) {
-			return null;
+/** Players online across the fleet; null while no server reports a count. */
+function onlinePlayers(stats: ReadonlyMap<string, Stats>): number | null {
+	let players = 0;
+	let counted = false;
+	for (const entry of stats.values()) {
+		if (entry.players) {
+			players += entry.players.online;
+			counted = true;
 		}
+	}
+	return counted ? players : null;
+}
+
+/** Colour of each tile's dot: the same colours the status badges use. */
+const TILE_DOT = {
+	asleep: "bg-[oklch(0.65_0.15_265)]",
+	month: "bg-[oklch(0.8_0.14_75)]",
+	players: "bg-[oklch(0.72_0.17_330)]",
+	running: "bg-success",
+} as const;
+
+function Tile({
+	dot,
+	label,
+	value,
+}: {
+	dot: keyof typeof TILE_DOT;
+	label: string;
+	value: string;
+}) {
+	return (
+		<div className="rounded-xl bg-muted/60 px-4 py-3.5 dark:bg-muted">
+			<p className="flex items-center gap-2 text-[13px] text-muted-foreground">
+				<span
+					aria-hidden
+					className={cn("size-1.5 rounded-full", TILE_DOT[dot])}
+				/>
+				{label}
+			</p>
+			<p className="mt-1.5 font-[450] text-2xl tabular-nums tracking-[-0.03em]">
+				{value}
+			</p>
+		</div>
+	);
+}
+
+/** The fleet in four numbers, in soft tiles with no borders. */
+function FleetTiles({
+	counts,
+	monthlyCents,
+	players,
+}: {
+	counts: Record<StatusFilter, number>;
+	/** Null when billing is off. */
+	monthlyCents: number | null;
+	players: number | null;
+}) {
+	return (
+		<div className="mt-8 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+			<Tile
+				dot="running"
+				label="Running"
+				value={`${counts.running} of ${counts.all}`}
+			/>
+			<Tile dot="asleep" label="Asleep" value={String(counts.sleeping)} />
+			<Tile
+				dot="players"
+				label="Players online"
+				value={players === null ? "–" : String(players)}
+			/>
+			{monthlyCents === null ? (
+				<Tile dot="month" label="In progress" value={String(counts.busy)} />
+			) : (
+				<Tile
+					dot="month"
+					label="This month, about"
+					value={formatCents(monthlyCents)}
+				/>
+			)}
+		</div>
+	);
+}
+
+/** The tiles and the health line above the server list. */
+function FleetOverview({
+	billingEnabled,
+	counts,
+	onShowAttention,
+	servers,
+	stats,
+}: {
+	billingEnabled: boolean;
+	counts: Record<StatusFilter, number>;
+	onShowAttention: () => void;
+	servers: GameServerDto[];
+	stats: ReadonlyMap<string, Stats>;
+}) {
+	return (
+		<>
+			<FleetTiles
+				counts={counts}
+				monthlyCents={
+					dashboardSummary(servers, billingEnabled).estimatedMonthlyCents
+				}
+				players={onlinePlayers(stats)}
+			/>
+			<HealthNote attention={counts.attention} onShow={onShowAttention} />
+		</>
+	);
+}
+
+/** One line on the fleet's health, like Kinde's "all look good" notice. */
+function HealthNote({
+	attention,
+	onShow,
+}: {
+	attention: number;
+	onShow: () => void;
+}) {
+	if (attention === 0) {
 		return (
-			<div className="flex items-center gap-1.5">
-				<Link
-					className={buttonVariants({ size: "sm", variant: "ghost" })}
-					href={routes.success(server.id)}
-				>
-					Check status
-				</Link>
-				<CompletePaymentButton server={server} />
-			</div>
+			<p className="mt-3 flex items-center gap-2 rounded-xl bg-success/10 px-4 py-2.5 text-[13px] text-[oklch(0.45_0.13_150)] dark:text-success">
+				<span aria-hidden className="size-1.5 rounded-full bg-success" />
+				All servers look healthy.
+			</p>
 		);
 	}
-	return <ServerPowerActions server={server} />;
-}
-
-function ServerRow({ server }: { server: GameServerDto }) {
-	const { game, location, planLabel } = serverMeta(server);
-	const price = priceLabel(server);
 	return (
-		<div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 py-3.5 transition-colors hover:bg-foreground/[0.02] md:grid-cols-[minmax(0,1fr)_200px_120px_auto]">
-			<div className="col-start-1 row-start-1 flex min-w-0 items-start gap-3">
-				<GameIcon
-					className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-					gameId={server.gameId}
-				/>
-				<div className="min-w-0">
-					<span className="flex min-w-0 items-center gap-2">
-						<Link
-							className="truncate font-medium text-sm after:absolute after:inset-0"
-							href={routes.server(server.id)}
-						>
-							{server.name}
-						</Link>
-						<SharedBadge server={server} />
-					</span>
-					<p className="truncate text-[13px] text-muted-foreground tabular-nums">
-						{game?.shortName ?? server.gameId} · {planLabel}
-						{location ? ` · ${location.city}` : null}
-						{price ? ` · ${price}` : null}
-					</p>
-					<StatusMessage server={server} />
-				</div>
-			</div>
-			<div className="relative z-10 col-start-1 row-start-2 min-w-0 pl-7 md:col-start-2 md:row-start-1 md:pl-0">
-				<ConnectAddress server={server} />
-			</div>
-			<div className="col-start-2 row-start-1 justify-self-end md:col-start-3 md:justify-self-start">
-				<ServerStatusBadge
-					live={false}
-					powerState={server.powerState}
-					status={server.status}
-				/>
-			</div>
-			<div className="relative z-10 col-start-2 row-start-2 flex items-center justify-end gap-3 md:col-start-4 md:row-start-1 md:min-w-44">
-				<ServerActionsOrLink server={server} />
-			</div>
-		</div>
+		<p className="mt-3 flex items-center gap-2 rounded-xl bg-destructive/10 px-4 py-2.5 text-[13px] text-destructive">
+			<span aria-hidden className="size-1.5 rounded-full bg-destructive" />
+			{attention} server{attention === 1 ? " needs" : "s need"} attention.
+			<button
+				className="font-medium underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				onClick={onShow}
+				type="button"
+			>
+				Show {attention === 1 ? "it" : "them"}
+			</button>
+		</p>
 	);
 }
 
@@ -684,7 +977,7 @@ function billingDescription(
 		return "Billing details are unavailable right now.";
 	}
 	if (subscriptionCount > 0) {
-		return `${subscriptionCount} active subscription${subscriptionCount === 1 ? "" : "s"}. Invoices and payment methods live in the Polar portal.`;
+		return `${subscriptionCount} active subscription${subscriptionCount === 1 ? "" : "s"}. Invoices and payment methods are in the billing portal.`;
 	}
 	return "No active subscriptions.";
 }

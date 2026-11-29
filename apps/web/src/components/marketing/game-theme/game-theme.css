@@ -1,0 +1,598 @@
+/*
+ * Themes of the game pages. A page that renders `[data-game-theme="<id>"]`
+ * recolours the whole document, header and footer included, through the
+ * design tokens. Everything else here is scoped to the page's own markup.
+ *
+ * Each theme has a day palette and a night palette (`.dark`).
+ */
+
+/* ---------------------------------------------------------------- tokens */
+
+html:has([data-game-theme="minecraft-java"]) {
+	--background: #f6f8ef;
+	--foreground: #1c2415;
+	--card: #eef2e3;
+	--card-foreground: #1c2415;
+	--popover: #f6f8ef;
+	--popover-foreground: #1c2415;
+	--primary: #3f7d2a;
+	--primary-foreground: #ffffff;
+	--secondary: #e6ecd8;
+	--secondary-foreground: #1c2415;
+	--muted: #e9eedd;
+	--muted-foreground: #5a674d;
+	--accent: #e6ecd8;
+	--accent-foreground: #1c2415;
+	--border: #d3dcc2;
+	--input: #c6d1b2;
+	--ring: #3f7d2a;
+}
+html.dark:has([data-game-theme="minecraft-java"]) {
+	--background: #0d120b;
+	--foreground: #e8efdd;
+	--card: #151c11;
+	--card-foreground: #e8efdd;
+	--popover: #151c11;
+	--popover-foreground: #e8efdd;
+	--primary: #77c247;
+	--primary-foreground: #0b1207;
+	--secondary: #1b2415;
+	--secondary-foreground: #e8efdd;
+	--muted: #182012;
+	--muted-foreground: #a3b092;
+	--accent: #1b2415;
+	--accent-foreground: #e8efdd;
+	--border: #263120;
+	--input: #303c28;
+	--ring: #77c247;
+}
+
+html:has([data-game-theme="minecraft-bedrock"]) {
+	--background: #f1f8f8;
+	--foreground: #0f2629;
+	--card: #e6f1f1;
+	--card-foreground: #0f2629;
+	--popover: #f1f8f8;
+	--popover-foreground: #0f2629;
+	--primary: #0f7d83;
+	--primary-foreground: #ffffff;
+	--secondary: #dfeded;
+	--secondary-foreground: #0f2629;
+	--muted: #e1eeee;
+	--muted-foreground: #4b676a;
+	--accent: #dfeded;
+	--accent-foreground: #0f2629;
+	--border: #cbdfe0;
+	--input: #bcd4d6;
+	--ring: #0f7d83;
+}
+html.dark:has([data-game-theme="minecraft-bedrock"]) {
+	--background: #07161a;
+	--foreground: #dff1f1;
+	--card: #0e2227;
+	--card-foreground: #dff1f1;
+	--popover: #0e2227;
+	--popover-foreground: #dff1f1;
+	--primary: #48d2ca;
+	--primary-foreground: #04201f;
+	--secondary: #112a30;
+	--secondary-foreground: #dff1f1;
+	--muted: #0f262b;
+	--muted-foreground: #93b3b5;
+	--accent: #112a30;
+	--accent-foreground: #dff1f1;
+	--border: #1a343a;
+	--input: #234249;
+	--ring: #48d2ca;
+}
+
+html:has([data-game-theme="cs2"]) {
+	--background: #f1f3f6;
+	--foreground: #0e1726;
+	--card: #e8ebf0;
+	--card-foreground: #0e1726;
+	--popover: #f1f3f6;
+	--popover-foreground: #0e1726;
+	--primary: #eba02a;
+	--primary-foreground: #17110a;
+	--secondary: #e2e6ed;
+	--secondary-foreground: #0e1726;
+	--muted: #e5e8ee;
+	--muted-foreground: #525e73;
+	--accent: #e2e6ed;
+	--accent-foreground: #0e1726;
+	--border: #d2d8e2;
+	--input: #c3cbd8;
+	--ring: #0e1726;
+}
+html.dark:has([data-game-theme="cs2"]) {
+	--background: #0a111c;
+	--foreground: #e7ecf3;
+	--card: #101a29;
+	--card-foreground: #e7ecf3;
+	--popover: #101a29;
+	--popover-foreground: #e7ecf3;
+	--primary: #f0a934;
+	--primary-foreground: #17110a;
+	--secondary: #152032;
+	--secondary-foreground: #e7ecf3;
+	--muted: #131d2d;
+	--muted-foreground: #95a2b7;
+	--accent: #152032;
+	--accent-foreground: #e7ecf3;
+	--border: #1d2a3d;
+	--input: #27364c;
+	--ring: #f0a934;
+}
+
+html:has([data-game-theme="tf2"]) {
+	--background: #f2e7cf;
+	--foreground: #352d27;
+	--card: #eadcbf;
+	--card-foreground: #352d27;
+	--popover: #f2e7cf;
+	--popover-foreground: #352d27;
+	--primary: #b03a34;
+	--primary-foreground: #f9f0dc;
+	--secondary: #e6d7b8;
+	--secondary-foreground: #352d27;
+	--muted: #e8dabd;
+	--muted-foreground: #6f604b;
+	--accent: #e6d7b8;
+	--accent-foreground: #352d27;
+	--border: #d6c4a0;
+	--input: #c9b68f;
+	--ring: #b03a34;
+}
+html.dark:has([data-game-theme="tf2"]) {
+	--background: #27221f;
+	--foreground: #efe2c6;
+	--card: #312a26;
+	--card-foreground: #efe2c6;
+	--popover: #312a26;
+	--popover-foreground: #efe2c6;
+	--primary: #cf6a32;
+	--primary-foreground: #1f1712;
+	--secondary: #382f2a;
+	--secondary-foreground: #efe2c6;
+	--muted: #332b27;
+	--muted-foreground: #b5a58a;
+	--accent: #382f2a;
+	--accent-foreground: #efe2c6;
+	--border: #40372f;
+	--input: #4d423a;
+	--ring: #cf6a32;
+}
+
+/* ----------------------------------------------------------- first screen */
+
+.game-hero {
+	position: relative;
+	overflow: hidden;
+	background: var(--game-sky);
+	isolation: isolate;
+}
+
+/* Height of the illustrated band along the bottom of the first screen. */
+.game-scene-size {
+	height: 300px;
+}
+.game-hero-copy {
+	position: relative;
+	padding-bottom: 276px;
+}
+@media (width >= 40rem) {
+	.game-scene-size {
+		height: 380px;
+	}
+	.game-hero-copy {
+		padding-bottom: 292px;
+	}
+}
+@media (width >= 64rem) {
+	.game-scene-size {
+		height: 440px;
+	}
+	.game-hero-copy {
+		padding-bottom: 330px;
+	}
+}
+
+/* The closing band repeats the scene, lower and mirrored. */
+.game-outro {
+	position: relative;
+	overflow: hidden;
+	background: var(--game-sky);
+	isolation: isolate;
+}
+/* The land is mirrored; the sky stays put, so its sun or moon never lands on
+   the copy at the left. Hero-only details, such as the radar, are left out. */
+.game-outro .game-scene-size:not(.game-sky-layer) {
+	transform: scaleX(-1);
+}
+.game-outro .game-hero-only {
+	display: none;
+}
+
+/* Stars and clouds stay clear of the copy column on the left. */
+.game-sky-layer {
+	mask-image: linear-gradient(to right, transparent 38%, black 58%);
+}
+
+/* --------------------------------------------------------------- Minecraft */
+
+[data-game-theme^="minecraft"] {
+	--game-display:
+		var(--font-game-pixel), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#cdeaff 34%,
+		#a5d6ff 100%
+	);
+
+	--px-far: #a4d4b0;
+	--px-far-light: #bce3c4;
+	--px-grass: #5fa83a;
+	--px-grass-light: #7cc24f;
+	--px-dirt: #8a5a3a;
+	--px-dirt-dark: #6f462c;
+	--px-dirt-light: #a06b46;
+	--px-stone: #8b8f94;
+	--px-stone-dark: #73777c;
+	--px-stone-light: #a2a6ab;
+	--px-sand: #e4d59a;
+	--px-sand-dark: #cfbf82;
+	--px-sand-light: #f3e8bb;
+	--px-water: rgb(52 128 222 / 0.82);
+	--px-water-light: #9bcdff;
+	--px-log: #6b4a2b;
+	--px-log-dark: #513619;
+	--px-leaf: #3f8f2f;
+	--px-leaf-dark: #2f7424;
+	--px-leaf-light: #5aad3e;
+	--px-plank: #b98a4e;
+	--px-plank-dark: #946a36;
+	--px-door: #6b4423;
+	--px-window: #cdebff;
+	--px-roof: #a2433a;
+	--px-roof-dark: #7c2f28;
+	--px-smoke: rgb(255 255 255 / 0.85);
+	--px-torch: #ffb52e;
+	--px-flower-a: #e2483d;
+	--px-flower-b: #f4d03a;
+	--px-ore-coal: #2f3033;
+	--px-ore-gold: #e8c547;
+	--px-ore-gem: #4fd6d0;
+	--px-kelp: #2f8f5a;
+	--px-coral-a: #ff6f91;
+	--px-coral-b: #ffb347;
+	--px-coral-c: #b477e6;
+	--px-fish: #ff8a3c;
+	--px-sail: #f9f5ea;
+	--px-sail-shade: #d9d3c2;
+	--px-star: transparent;
+	--px-sun: #ffd84a;
+	--px-sun-halo: rgb(255 216 74 / 0.3);
+	--px-sun-mark: #ffc21f;
+	--px-cloud: #ffffff;
+	--px-cloud-shade: #dcebf7;
+}
+.dark [data-game-theme^="minecraft"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0c1a33 36%,
+		#17305a 100%
+	);
+
+	--px-far: #1c3540;
+	--px-far-light: #26444f;
+	--px-grass: #2f5f2a;
+	--px-grass-light: #3d7434;
+	--px-dirt: #4a3324;
+	--px-dirt-dark: #3a271b;
+	--px-dirt-light: #5a3f2d;
+	--px-stone: #44484f;
+	--px-stone-dark: #373b42;
+	--px-stone-light: #555a62;
+	--px-sand: #8c8566;
+	--px-sand-dark: #777053;
+	--px-sand-light: #a09977;
+	--px-water: rgb(24 66 138 / 0.86);
+	--px-water-light: #4680cc;
+	--px-log: #3d2b1a;
+	--px-log-dark: #2c1e11;
+	--px-leaf: #215226;
+	--px-leaf-dark: #183f1d;
+	--px-leaf-light: #2e6a31;
+	--px-plank: #6f5330;
+	--px-plank-dark: #563f23;
+	--px-door: #3d2814;
+	--px-window: #ffd76a;
+	--px-roof: #5e2b27;
+	--px-roof-dark: #45201c;
+	--px-smoke: rgb(200 212 235 / 0.45);
+	--px-torch: #ffc440;
+	--px-flower-a: #9c3a33;
+	--px-flower-b: #b09a35;
+	--px-ore-coal: #1b1c1f;
+	--px-ore-gold: #c9a93a;
+	--px-ore-gem: #45c2bd;
+	--px-kelp: #1d5c3c;
+	--px-coral-a: #b85470;
+	--px-coral-b: #b98238;
+	--px-coral-c: #7d55a6;
+	--px-fish: #c96a2c;
+	--px-sail: #b9b6ad;
+	--px-sail-shade: #98958c;
+	--px-star: #dfe9ff;
+	--px-sun: #e8edf5;
+	--px-sun-halo: rgb(232 237 245 / 0.12);
+	--px-sun-mark: #c3ccda;
+	--px-cloud: rgb(255 255 255 / 0.13);
+	--px-cloud-shade: rgb(255 255 255 / 0.05);
+}
+
+[data-game-theme="minecraft-bedrock"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#cdf3f1 34%,
+		#93e0e4 100%
+	);
+	--px-far: #86cfc2;
+	--px-far-light: #a4e0d3;
+	--px-water: rgb(22 150 178 / 0.8);
+	--px-water-light: #a5f0f0;
+}
+.dark [data-game-theme="minecraft-bedrock"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#082531 36%,
+		#0f3d4d 100%
+	);
+	--px-far: #14393f;
+	--px-far-light: #1d4a50;
+	--px-water: rgb(10 82 104 / 0.84);
+	--px-water-light: #3fb3b6;
+}
+
+[data-game-theme^="minecraft"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 600;
+	line-height: 1.04;
+	letter-spacing: -0.01em;
+}
+[data-game-theme^="minecraft"] .game-button {
+	font-family: var(--game-display);
+	font-size: 18px;
+	font-weight: 500;
+	border: 2px solid color-mix(in oklch, var(--primary) 45%, black);
+	border-radius: 0;
+	box-shadow:
+		inset 0 -4px 0 rgb(0 0 0 / 0.26),
+		inset 0 3px 0 rgb(255 255 255 / 0.3);
+}
+[data-game-theme^="minecraft"] .game-button:active {
+	box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.26);
+}
+[data-game-theme^="minecraft"] .game-rule {
+	height: 8px;
+	background: repeating-linear-gradient(
+		to right,
+		var(--primary) 0 8px,
+		transparent 8px 16px
+	);
+}
+
+/* --------------------------------------------------------- Counter-Strike 2 */
+
+[data-game-theme="cs2"] {
+	--game-display:
+		var(--font-game-tactical), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#f6e6c8 48%,
+		#f5cf95 78%,
+		#f2bd75 100%
+	);
+
+	--cs-sun: #ee8f2a;
+	--cs-accent: #c87a12;
+	--cs-line: #24344d;
+	--cs-radar: rgb(241 243 246 / 0.6);
+	--cs-far: #b6bccb;
+	--cs-mid: #6f7b92;
+	--cs-arch: #f6d7a5;
+	--cs-light: #ffe2a6;
+	--cs-near: #1b2637;
+	--cs-crate: #34425b;
+	--cs-ground: #eba02a;
+	--cs-ct: #2f72cf;
+}
+.dark [data-game-theme="cs2"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#161d2e 44%,
+		#3b2a2a 78%,
+		#6e4424 100%
+	);
+
+	--cs-sun: #f0a934;
+	--cs-accent: #f0a934;
+	--cs-line: #8fa3c2;
+	--cs-radar: rgb(10 17 28 / 0.6);
+	--cs-far: #2b3550;
+	--cs-mid: #18233a;
+	--cs-arch: #7a4b27;
+	--cs-light: #ffc96b;
+	--cs-near: #060b13;
+	--cs-crate: #121c2e;
+	--cs-ground: #f0a934;
+	--cs-ct: #5aa2ff;
+}
+
+[data-game-theme="cs2"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 0.98;
+	text-transform: uppercase;
+	letter-spacing: 0;
+}
+[data-game-theme="cs2"] .game-button {
+	padding-inline: 1.75rem;
+	font-family: var(--game-display);
+	font-size: 19px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	border-radius: 0;
+	clip-path: polygon(
+		12px 0,
+		100% 0,
+		100% calc(100% - 12px),
+		calc(100% - 12px) 100%,
+		0 100%,
+		0 12px
+	);
+}
+[data-game-theme="cs2"] .game-rule {
+	height: 2px;
+	background: linear-gradient(
+		to right,
+		var(--primary) 0 56px,
+		var(--border) 56px 100%
+	);
+}
+
+/* --------------------------------------------------------- Team Fortress 2 */
+
+[data-game-theme="tf2"] {
+	--game-display:
+		var(--font-game-poster), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: var(--background);
+
+	--tf-ray: #e9d8b1;
+	--tf-sun: #e9a03a;
+	--tf-sun-halo: #f1cf93;
+	--tf-mesa-far: #dcbf93;
+	--tf-mesa-near: #c99c69;
+	--tf-ground: #b9834f;
+	--tf-ground-dark: #8f5f38;
+	--tf-red: #b8383b;
+	--tf-red-dark: #7d2a2b;
+	--tf-blu: #5885a2;
+	--tf-blu-dark: #395c78;
+	--tf-blu-light: #7aa3bd;
+	--tf-wood: #a9764a;
+	--tf-wood-dark: #6b472b;
+	--tf-metal: #9a9288;
+	--tf-metal-dark: #6e675f;
+	--tf-cream: #f6ead0;
+	--tf-hay: #e0b85a;
+	--tf-smoke: #fbf4e2;
+	--tf-ink: #4a3526;
+}
+.dark [data-game-theme="tf2"] {
+	--tf-ray: #302925;
+	--tf-sun: #e07b39;
+	--tf-sun-halo: #5a3a28;
+	--tf-mesa-far: #46372f;
+	--tf-mesa-near: #574234;
+	--tf-ground: #5f432e;
+	--tf-ground-dark: #3d2b1f;
+	--tf-red: #a3373a;
+	--tf-red-dark: #6a2628;
+	--tf-blu: #4a7491;
+	--tf-blu-dark: #2f4e66;
+	--tf-blu-light: #5f8aa6;
+	--tf-wood: #7a573a;
+	--tf-wood-dark: #4a3220;
+	--tf-metal: #77716a;
+	--tf-metal-dark: #514b46;
+	--tf-cream: #f0dfb4;
+	--tf-hay: #a98a44;
+	--tf-smoke: rgb(239 226 198 / 0.32);
+	--tf-ink: #1a1512;
+}
+
+[data-game-theme="tf2"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.02;
+	text-transform: uppercase;
+	letter-spacing: 0.005em;
+}
+[data-game-theme="tf2"] .game-button {
+	padding-inline: 1.5rem;
+	font-family: var(--game-display);
+	font-size: 19px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	border-radius: 7px;
+	box-shadow: 0 4px 0 color-mix(in oklch, var(--primary) 62%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="tf2"] .game-button:active {
+	box-shadow: 0 1px 0 color-mix(in oklch, var(--primary) 62%, black);
+	transform: translateY(3px);
+}
+[data-game-theme="tf2"] .game-rule {
+	width: 96px;
+	height: 6px;
+	background: linear-gradient(
+		to right,
+		var(--tf-red) 0 50%,
+		var(--tf-blu) 50% 100%
+	);
+}
+
+/* ------------------------------------------------------------------ motion */
+
+@keyframes game-drift {
+	from {
+		transform: translate(0, 0);
+	}
+	to {
+		transform: translate(14px, -10px);
+	}
+}
+@keyframes game-sweep {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@keyframes game-pulse {
+	50% {
+		opacity: 0.45;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.game-drift {
+		animation: game-drift 7s ease-in-out infinite alternate;
+	}
+	.game-sweep {
+		animation: game-sweep 6s linear infinite;
+	}
+	.game-pulse {
+		animation: game-pulse 2.4s ease-in-out infinite;
+	}
+}
+
+/* Section titles of a themed page, in its display face. */
+[data-game-theme] h2.game-display {
+	font-size: 30px;
+}
+[data-game-theme] .game-outro h2.game-display {
+	font-size: clamp(34px, 5vw, 52px);
+}

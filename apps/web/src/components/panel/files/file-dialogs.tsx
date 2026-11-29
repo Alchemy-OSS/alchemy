@@ -36,6 +36,11 @@ import { type ReactNode, useCallback, useId, useState } from "react";
 
 import { api } from "@/lib/api";
 import {
+	parsePathInput,
+	planTransfer,
+	type TransferMode,
+} from "@/lib/panel/files-ops";
+import {
 	basename,
 	dirname,
 	flagsToMode,
@@ -48,7 +53,7 @@ import {
 	validateFileName,
 } from "@/lib/panel/paths";
 
-import { useFileOps } from "./use-file-ops";
+import { type TransferFn, useFileOps } from "./use-file-ops";
 
 export type FileDialogState =
 	| { kind: "rename"; entry: FileEntry }
@@ -245,47 +250,22 @@ function MoveCopyDialog({
 	kind,
 	paths,
 	dir,
-	serverId,
 	onClose,
-}: DialogProps & { kind: "move" | "copy"; paths: string[] }) {
+	onTransfer,
+}: DialogProps & {
+	kind: TransferMode;
+	paths: string[];
+	onTransfer: TransferFn;
+}) {
 	const id = useId();
 	const target = useTextInput(dir ? `/${dir}` : "/");
-	const { run } = useFileOps(serverId);
-	const destination = normalizePath(target.value);
-	const sameDir = paths.every((p) => dirname(p) === destination);
-	const intoSelf = paths.some(
-		(p) => destination === p || destination.startsWith(`${p}/`)
-	);
-	let error: string | null = null;
-	if (intoSelf) {
-		error = "Can't move a folder into itself";
-	} else if (sameDir && kind === "move") {
-		error = "Already in this folder";
-	}
+	const destination = parsePathInput(target.value);
+	const plan = planTransfer(paths, destination, kind);
+	const error = plan.ok ? null : plan.error;
 	const verb = kind === "move" ? "Move" : "Copy";
 	const action = useCallback(
-		() =>
-			run(
-				async () => {
-					for (const path of paths) {
-						let to = joinPath(destination, basename(path));
-						if (kind === "copy" && to === path) {
-							to = joinPath(destination, `copy of ${basename(path)}`);
-						}
-						// Sequential on purpose: keeps agent load predictable and errors attributable.
-						// biome-ignore lint/performance/noAwaitInLoops: sequential file operations
-						await (kind === "move"
-							? api.files.rename(serverId, path, to)
-							: api.files.copy(serverId, path, to));
-					}
-				},
-				{
-					dirs: [dir, destination, ...paths.map(dirname)],
-					error: `${verb} failed`,
-					success: `${verb === "Move" ? "Moved" : "Copied"} ${paths.length} item${paths.length === 1 ? "" : "s"} to /${destination}`,
-				}
-			),
-		[destination, dir, kind, paths, run, serverId, verb]
+		() => onTransfer(paths, destination, kind),
+		[destination, kind, onTransfer, paths]
 	);
 	const { submit, submitting } = useSubmit(action, onClose);
 	return (
@@ -769,6 +749,7 @@ export function FileDialogs({
 	onClose,
 	onCreatedFile,
 	onDeleted,
+	onTransfer,
 }: {
 	state: FileDialogState | null;
 	dir: string;
@@ -776,6 +757,8 @@ export function FileDialogs({
 	onClose: () => void;
 	onCreatedFile: (path: string) => void;
 	onDeleted: (paths: string[]) => void;
+	/** Moves or copies; resolves true when everything was done. */
+	onTransfer: TransferFn;
 }) {
 	if (!state) {
 		return null;
@@ -787,7 +770,12 @@ export function FileDialogs({
 		case "move":
 		case "copy":
 			return (
-				<MoveCopyDialog {...common} kind={state.kind} paths={state.paths} />
+				<MoveCopyDialog
+					{...common}
+					kind={state.kind}
+					onTransfer={onTransfer}
+					paths={state.paths}
+				/>
 			);
 		case "compress":
 			return <CompressDialog {...common} paths={state.paths} />;

@@ -83,7 +83,7 @@ export default async function PublicStatusPage({
 					{status.name}
 				</h1>
 				<p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-					<GameIcon className="size-4" gameId={status.gameId} />
+					<GameIcon className="size-5" gameId={status.gameId} />
 					{game.name}
 					{status.version ? ` · ${status.version}` : ""}
 				</p>

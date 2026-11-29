@@ -74,11 +74,11 @@ function CredentialDetails({ credential }: { credential: SftpCredentialDto }) {
 	return (
 		<dl className="grid gap-2 text-sm sm:grid-cols-[9rem_1fr]">
 			<dt className="text-muted-foreground">Username</dt>
-			<dd className="font-mono">
+			<dd className="tabular-nums">
 				{formatSftpUsername(credential.sftpId, "<server>")}
 			</dd>
 			<dt className="text-muted-foreground">Port</dt>
-			<dd className="font-mono">{SFTP_PORT}</dd>
+			<dd className="tabular-nums">{SFTP_PORT}</dd>
 			<dt className="text-muted-foreground">Created</dt>
 			<dd>
 				{credential.createdAt ? formatDateTime(credential.createdAt) : "—"}

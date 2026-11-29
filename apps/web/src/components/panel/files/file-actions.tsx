@@ -13,17 +13,21 @@ import {
 	Archive,
 	ArchiveRestore,
 	Copy,
+	CopyPlus,
 	Download,
 	FolderInput,
 	FolderOpen,
 	KeyRound,
+	Link2,
 	type LucideIcon,
 	Pencil,
+	Scissors,
 	SquarePen,
 	Trash2,
 } from "lucide-react";
 import { Fragment, useCallback } from "react";
 
+import { Keys } from "@/components/keys";
 import { isArchive } from "@/lib/panel/paths";
 
 import { usePanel } from "../panel-context";
@@ -33,21 +37,36 @@ export type EntryActionKey =
 	| "edit"
 	| "download"
 	| "rename"
+	| "cut"
+	| "clip"
 	| "move"
 	| "copy"
 	| "compress"
 	| "extract"
 	| "chmod"
+	| "copy-path"
 	| "delete";
 
 export interface EntryAction {
 	destructive?: boolean;
 	icon: LucideIcon;
 	key: EntryActionKey;
+	/** Keys that do the same from the list, shown beside the label. */
+	keys?: readonly string[];
 	label: string;
 	/** Draw a separator before this item. */
 	separator?: boolean;
 }
+
+/** What can be done with several selected rows at once. */
+export type BulkActionKey =
+	| "download"
+	| "cut"
+	| "clip"
+	| "move"
+	| "copy"
+	| "compress"
+	| "delete";
 
 /** Actions for an entry; without `canWrite` (files.write) only read actions. */
 export function entryActions(entry: FileEntry, canWrite = true): EntryAction[] {
@@ -64,13 +83,27 @@ export function entryActions(entry: FileEntry, canWrite = true): EntryAction[] {
 		}
 		actions.push({ icon: Download, key: "download", label: "Download" });
 	}
+	const copyPath: EntryAction = {
+		icon: Link2,
+		key: "copy-path",
+		label: "Copy path",
+	};
 	if (!canWrite) {
+		actions.push({ ...copyPath, separator: true });
 		return actions;
 	}
 	actions.push(
-		{ icon: Pencil, key: "rename", label: "Rename…", separator: true },
-		{ icon: FolderInput, key: "move", label: "Move…" },
-		{ icon: Copy, key: "copy", label: "Copy to…" },
+		{
+			icon: Pencil,
+			key: "rename",
+			keys: ["F2"],
+			label: "Rename",
+			separator: true,
+		},
+		{ icon: Scissors, key: "cut", keys: ["Ctrl", "X"], label: "Cut" },
+		{ icon: Copy, key: "clip", keys: ["Ctrl", "C"], label: "Copy" },
+		{ icon: FolderInput, key: "move", label: "Move to…" },
+		{ icon: CopyPlus, key: "copy", label: "Copy to…" },
 		{ icon: Archive, key: "compress", label: "Compress…", separator: true }
 	);
 	if (entry.type === "file" && isArchive(entry.name)) {
@@ -78,15 +111,102 @@ export function entryActions(entry: FileEntry, canWrite = true): EntryAction[] {
 	}
 	actions.push(
 		{ icon: KeyRound, key: "chmod", label: "Permissions…" },
+		copyPath,
 		{
 			destructive: true,
 			icon: Trash2,
 			key: "delete",
+			keys: ["Del"],
 			label: "Delete",
 			separator: true,
 		}
 	);
 	return actions;
+}
+
+export interface BulkAction extends Omit<EntryAction, "key"> {
+	key: BulkActionKey;
+}
+
+/** Actions for several selected rows, for the context menu. */
+export function bulkActions(
+	canWrite: boolean,
+	canDownload: boolean
+): BulkAction[] {
+	const actions: BulkAction[] = [];
+	if (canDownload) {
+		actions.push({ icon: Download, key: "download", label: "Download" });
+	}
+	if (!canWrite) {
+		return actions;
+	}
+	actions.push(
+		{
+			icon: Scissors,
+			key: "cut",
+			keys: ["Ctrl", "X"],
+			label: "Cut",
+			separator: true,
+		},
+		{ icon: Copy, key: "clip", keys: ["Ctrl", "C"], label: "Copy" },
+		{ icon: FolderInput, key: "move", label: "Move to…" },
+		{ icon: CopyPlus, key: "copy", label: "Copy to…" },
+		{ icon: Archive, key: "compress", label: "Compress…", separator: true },
+		{
+			destructive: true,
+			icon: Trash2,
+			key: "delete",
+			keys: ["Del"],
+			label: "Delete",
+			separator: true,
+		}
+	);
+	return actions;
+}
+
+function BulkItem({
+	action,
+	onAction,
+}: {
+	action: BulkAction;
+	onAction: (key: BulkActionKey) => void;
+}) {
+	const onClick = useCallback(
+		() => onAction(action.key),
+		[action.key, onAction]
+	);
+	const Icon = action.icon;
+	return (
+		<ContextMenuItem
+			onClick={onClick}
+			variant={action.destructive ? "destructive" : "default"}
+		>
+			<Icon />
+			{action.label}
+			{action.keys ? <Keys className="ml-auto" keys={action.keys} /> : null}
+		</ContextMenuItem>
+	);
+}
+
+/** Context menu items for a right click on one of several selected rows. */
+export function BulkMenuItems({
+	canDownload,
+	onAction,
+}: {
+	canDownload: boolean;
+	onAction: (key: BulkActionKey) => void;
+}) {
+	const { can } = usePanel();
+	return (
+		<>
+			{bulkActions(can("files.write"), canDownload).map((action, index) => (
+				<Fragment key={action.key}>
+					{action.separator && index > 0 ? <ContextMenuSeparator /> : null}
+					<BulkItem action={action} onAction={onAction} />
+				</Fragment>
+			))}
+		</>
+	);
 }
 
 function ActionItem({
@@ -113,6 +233,7 @@ function ActionItem({
 		>
 			<Icon />
 			{action.label}
+			{action.keys ? <Keys className="ml-auto" keys={action.keys} /> : null}
 		</Item>
 	);
 }

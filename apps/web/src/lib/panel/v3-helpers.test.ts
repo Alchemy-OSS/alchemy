@@ -456,7 +456,7 @@ describe("delete confirmation (U11)", () => {
 			{ backups: null, invites: null, members: 0, schedules: 0 },
 			false
 		);
-		expect(items).toContain("All backups on the volume are deleted.");
+		expect(items).toContain("All backups stored on the server are deleted.");
 		expect(items.some((item) => item.includes("schedule"))).toBe(false);
 		expect(items.some((item) => item.includes("member"))).toBe(false);
 		expect(items.some((item) => item.includes("Billing"))).toBe(false);

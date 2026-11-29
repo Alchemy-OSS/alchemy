@@ -4,24 +4,15 @@ import type { GameId } from "@alchemy/shared/games";
 import { Button } from "@alchemy/ui/components/button";
 import {
 	DropdownMenu,
-	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@alchemy/ui/components/dropdown-menu";
-import { Input } from "@alchemy/ui/components/input";
 import { Skeleton } from "@alchemy/ui/components/skeleton";
+import { useQuery } from "@tanstack/react-query";
 import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@alchemy/ui/components/tooltip";
-import { cn } from "@alchemy/ui/lib/utils";
-import {
-	Check,
-	ChevronRight,
 	Copy,
 	Download,
 	Eraser,
@@ -30,12 +21,11 @@ import {
 	Loader2,
 	MoreHorizontal,
 	Search,
-	Send,
 } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { api } from "@/lib/api";
@@ -44,7 +34,6 @@ import {
 	appendPlainLog,
 	CONSOLE_HISTORY_LINES,
 	type ConsoleHistoryState,
-	connectionAnnouncement,
 	consoleLogFileName,
 	consoleLogText,
 	consolePlaceholder,
@@ -57,11 +46,13 @@ import {
 	saveScreenReaderMode,
 } from "@/lib/panel/console";
 import {
-	type ConsoleFilter,
-	type QuickCommand,
-	quickCommands,
-} from "@/lib/panel/game-helpers";
+	type ConsoleViewFilter,
+	stepConsoleFontSize,
+	terminalConsoleLine,
+} from "@/lib/panel/console-view";
 import { filesHref } from "@/lib/panel/paths";
+import { panelKeys } from "@/lib/panel/queries";
+import { consoleFillHeight } from "@/lib/panel/sections";
 import {
 	type ConsoleListener,
 	useServerSocket,
@@ -70,12 +61,22 @@ import {
 import { CrashBanner } from "../crash-banner";
 import { usePanel } from "../panel-context";
 import { AgentGate } from "../state-screens";
+import { CommandBox, useCommandBoxKeys } from "./command-box";
+import {
+	ConnectionStatus,
+	PauseButton,
+	ViewMenuItems,
+} from "./console-toolbar";
 import {
 	ConsoleFilterSelect,
 	ConsoleSearchBar,
 	type ConsoleSearchState,
 	FilteredLog,
+	LatestButton,
 } from "./console-tools";
+import { useConsolePins } from "./saved-commands";
+import { useConsoleRegistrations } from "./use-console-registrations";
+import { useConsoleStream, useConsoleViewPrefs } from "./use-console-stream";
 import type {
 	ConsoleSearchController,
 	ConsoleSearchResults,
@@ -86,12 +87,8 @@ const XtermView = dynamic(() => import("./xterm-view"), {
 	ssr: false,
 });
 
-const HISTORY_LIMIT = 100;
 /** How long the screen-reader log stays silent after a reset rebuilds it. */
 const QUIET_RESET_MS = 250;
-/** How long a quick-command chip shows its check mark after sending. */
-const CHIP_SENT_MS = 1500;
-const ARG_PLACEHOLDER = "{arg}";
 /** Minecraft Java's current log, opened from the console toolbar. */
 const LATEST_LOG_PATH = "logs/latest.log";
 const EMPTY_SEARCH: ConsoleSearchState = {
@@ -115,88 +112,12 @@ function useNarrowViewport(): boolean {
 	return narrow;
 }
 
-function historyKey(serverId: string) {
-	return `alchemy:console-history:${serverId}`;
-}
-
-function loadHistory(serverId: string): string[] {
-	try {
-		const raw = window.localStorage.getItem(historyKey(serverId));
-		const parsed: unknown = raw ? JSON.parse(raw) : [];
-		return Array.isArray(parsed)
-			? parsed
-					.filter((v): v is string => typeof v === "string")
-					.slice(-HISTORY_LIMIT)
-			: [];
-	} catch {
-		return [];
-	}
-}
-
-function saveHistory(serverId: string, history: string[]) {
-	try {
-		window.localStorage.setItem(
-			historyKey(serverId),
-			JSON.stringify(history.slice(-HISTORY_LIMIT))
-		);
-	} catch {
-		// Storage unavailable (private mode); history stays in memory.
-	}
-}
-
-function QuickChip({
-	command,
-	disabled,
-	onPick,
-}: {
-	command: QuickCommand;
-	disabled: boolean;
-	onPick: (command: QuickCommand) => Promise<boolean> | undefined;
-}) {
-	const [sent, setSent] = useState(false);
-	useEffect(() => {
-		if (!sent) {
-			return;
-		}
-		const timer = window.setTimeout(() => setSent(false), CHIP_SENT_MS);
-		return () => window.clearTimeout(timer);
-	}, [sent]);
-	const onClick = useCallback(() => {
-		onPick(command)?.then((ok) => setSent(ok));
-	}, [command, onPick]);
-	const button = (
-		<Button
-			className="font-mono"
-			disabled={disabled}
-			onClick={onClick}
-			size="xs"
-			variant="outline"
-		>
-			{sent ? <Check aria-hidden /> : null}
-			{command.label}
-			{sent ? <span className="sr-only">(sent)</span> : null}
-			{command.argPlaceholder ? (
-				<span className="text-muted-foreground">…</span>
-			) : null}
-		</Button>
-	);
-	return (
-		<Tooltip>
-			<TooltipTrigger render={button} />
-			<TooltipContent>
-				{command.command.replace(
-					ARG_PLACEHOLDER,
-					`<${command.argPlaceholder ?? "arg"}>`
-				)}
-			</TooltipContent>
-		</Tooltip>
-	);
-}
-
 /** Plain-text console for screen readers (U5): one list item per line, polite live region. */
 function ScreenReaderLog({
+	fontSize,
 	subscribe,
 }: {
+	fontSize: number;
 	subscribe: (listener: ConsoleListener) => () => void;
 }) {
 	const [lines, setLines] = useState<PlainLogLine[]>([]);
@@ -236,8 +157,9 @@ function ScreenReaderLog({
 			aria-label="Server console output"
 			aria-live={quiet ? "off" : "polite"}
 			aria-relevant="additions"
-			className="h-[55vh] min-h-72 w-full overflow-y-auto bg-black p-3 font-mono text-[13px] text-neutral-200 leading-relaxed"
+			className="h-[var(--console-h,55vh)] min-h-72 w-full overflow-y-auto bg-black p-3 font-mono text-neutral-200 leading-relaxed"
 			role="log"
+			style={{ fontSize }}
 		>
 			{lines.length === 0 ? (
 				<li className="text-neutral-500">No console output yet.</li>
@@ -383,6 +305,15 @@ function useConsoleSearch() {
 	};
 }
 
+/** What every console view needs to know about how to show the log. */
+interface ConsoleViewProps {
+	fontSize: number;
+	onFollowChange: (following: boolean) => void;
+	scrollRequest: number;
+	timestamps: boolean;
+	wrap: boolean;
+}
+
 /** xterm, the screen-reader log, or the filtered plain view (v7 P5). */
 function ConsoleOutput({
 	plainView,
@@ -394,45 +325,116 @@ function ConsoleOutput({
 	getLines,
 	onCount,
 	onSearchReady,
+	view,
 }: {
 	plainView: boolean;
 	screenReader: boolean;
-	filter: ConsoleFilter;
+	filter: ConsoleViewFilter;
 	gameId: GameId;
 	plainSearch: ConsoleSearchState | null;
 	subscribe: (listener: ConsoleListener) => () => void;
 	getLines: () => string[];
 	onCount: (count: number) => void;
 	onSearchReady: (controller: ConsoleSearchController | null) => void;
+	view: ConsoleViewProps;
 }) {
+	const { timestamps } = view;
+	// Warnings in yellow, errors in red, and the time hidden when asked.
+	const formatLine = useMemo(
+		() => (line: string) => terminalConsoleLine(gameId, line, { timestamps }),
+		[gameId, timestamps]
+	);
 	if (plainView) {
 		return (
 			<FilteredLog
 				filter={filter}
+				fontSize={view.fontSize}
 				gameId={gameId}
 				getLines={getLines}
 				onCount={onCount}
+				onFollowChange={view.onFollowChange}
+				scrollRequest={view.scrollRequest}
 				search={plainSearch}
 				subscribe={subscribe}
+				timestamps={timestamps}
+				wrap={view.wrap}
 			/>
 		);
 	}
 	if (screenReader) {
-		return <ScreenReaderLog subscribe={subscribe} />;
+		return <ScreenReaderLog fontSize={view.fontSize} subscribe={subscribe} />;
 	}
 	return (
 		<div aria-label="Server console output" role="log">
 			<XtermView
-				className="h-[55vh] min-h-72 w-full overflow-hidden bg-black p-2 sm:p-3"
+				className="h-[var(--console-h,55vh)] min-h-72 w-full overflow-hidden bg-black p-2 sm:p-3"
+				fontSize={view.fontSize}
+				formatLine={formatLine}
+				onFollowChange={view.onFollowChange}
 				onSearchReady={onSearchReady}
+				scrollRequest={view.scrollRequest}
 				subscribe={subscribe}
 			/>
 		</div>
 	);
 }
 
+/**
+ * Where the console card rests once the tab strip is stuck: the site header
+ * (56px), the strip (45px) and the gap under it (16px).
+ */
+const CONSOLE_STUCK_TOP = 117;
+
+/**
+ * Sizes the console output so the card ends at the bottom of the window:
+ * the command box is on screen without scrolling, on any window height.
+ * The height goes into `--console-h` on the card; the outputs read it.
+ */
+function useConsoleFill(ref: React.RefObject<HTMLDivElement | null>) {
+	useEffect(() => {
+		const card = ref.current;
+		if (!card) {
+			return;
+		}
+		let frame = 0;
+		const measure = () => {
+			frame = 0;
+			const output = card.querySelector<HTMLElement>("[data-console-output]");
+			if (!output) {
+				return;
+			}
+			const height = consoleFillHeight({
+				chrome: card.offsetHeight - output.offsetHeight,
+				stickyTop: CONSOLE_STUCK_TOP,
+				top: card.getBoundingClientRect().top + window.scrollY,
+				viewport: window.innerHeight,
+			});
+			card.style.setProperty("--console-h", `${height}px`);
+		};
+		const schedule = () => {
+			if (!frame) {
+				frame = window.requestAnimationFrame(measure);
+			}
+		};
+		measure();
+		// Banners above the card come and go; the body's height follows them.
+		const observer = new ResizeObserver(schedule);
+		observer.observe(document.body);
+		window.addEventListener("resize", schedule);
+		return () => {
+			observer.disconnect();
+			window.removeEventListener("resize", schedule);
+			if (frame) {
+				window.cancelAnimationFrame(frame);
+			}
+		};
+	}, [ref]);
+}
+
 function ConsolePanel() {
 	const { server, game, can, basePath } = usePanel();
+	const cardRef = useRef<HTMLDivElement>(null);
+	useConsoleFill(cardRef);
 	const socket = useServerSocket();
 	const {
 		subscribeConsole,
@@ -442,7 +444,6 @@ function ConsolePanel() {
 		echoCommand,
 	} = socket;
 	const [screenReader, setScreenReader] = useState(false);
-	const screenReaderId = useId();
 	useEffect(() => {
 		setScreenReader(loadScreenReaderMode());
 	}, []);
@@ -451,15 +452,21 @@ function ConsolePanel() {
 		saveScreenReaderMode(checked);
 	}, []);
 	const consoleSearch = useConsoleSearch();
-	const [filter, setFilter] = useState<ConsoleFilter>("all");
+	const [filter, setFilter] = useState<ConsoleViewFilter>("all");
+	const { prefs, update: updatePrefs } = useConsoleViewPrefs();
+	const stream = useConsoleStream(subscribeConsole);
 	const [plainCount, setPlainCount] = useState(0);
 	const moreHistory = useMoreHistory(server.id, socket.loadConsoleHistory);
 	const searchTerm = consoleSearch.open ? consoleSearch.state.term : "";
 	// Phones get the plain DOM log: it wraps at word boundaries, where the
 	// terminal canvas breaks lines at its column width mid-word.
 	const narrow = useNarrowViewport();
+	// So does "wrap off": the terminal cannot scroll sideways.
 	const plainView =
-		filter !== "all" || narrow || (screenReader && searchTerm !== "");
+		filter !== "all" ||
+		narrow ||
+		!prefs.wrap ||
+		(screenReader && searchTerm !== "");
 	const plainSearch =
 		searchTerm && isValidConsoleSearch(searchTerm, consoleSearch.state)
 			? consoleSearch.state
@@ -469,114 +476,62 @@ function ConsolePanel() {
 	const canWrite = can("console.write");
 	const running = powerState === "running" || powerState === "starting";
 	const canSend = canWrite && running;
+	const onLargerText = useCallback(
+		() => updatePrefs({ fontSize: stepConsoleFontSize(prefs.fontSize, 1) }),
+		[prefs.fontSize, updatePrefs]
+	);
+	const onSmallerText = useCallback(
+		() => updatePrefs({ fontSize: stepConsoleFontSize(prefs.fontSize, -1) }),
+		[prefs.fontSize, updatePrefs]
+	);
+	const view = useMemo<ConsoleViewProps>(
+		() => ({
+			fontSize: prefs.fontSize,
+			onFollowChange: stream.onFollowChange,
+			scrollRequest: stream.scrollRequest,
+			timestamps: prefs.timestamps,
+			wrap: prefs.wrap,
+		}),
+		[
+			prefs.fontSize,
+			prefs.timestamps,
+			prefs.wrap,
+			stream.onFollowChange,
+			stream.scrollRequest,
+		]
+	);
 
-	const [input, setInput] = useState("");
-	const [sending, setSending] = useState(false);
-	const historyRef = useRef<string[]>([]);
-	const cursorRef = useRef<number | null>(null);
-	const draftRef = useRef("");
 	const inputRef = useRef<HTMLInputElement>(null);
+	const consolePins = useConsolePins(server.id, game.id);
 
-	useEffect(() => {
-		historyRef.current = loadHistory(server.id);
-	}, [server.id]);
+	// Names of the players online, offered where a command takes a player.
+	const playersQuery = useQuery({
+		enabled: canSend && can("players"),
+		queryFn: () => api.players.list(server.id),
+		queryKey: panelKeys.players(server.id),
+	});
+	const playerNames = useMemo(
+		() => playersQuery.data?.players.map((player) => player.name) ?? [],
+		[playersQuery.data]
+	);
 
-	const submit = useCallback(
-		async (event?: React.FormEvent) => {
-			event?.preventDefault();
-			const command = input.trim();
-			if (!command || sending) {
-				return;
-			}
-			setSending(true);
+	useCommandBoxKeys(inputRef);
+
+	const { jumpToLatest } = stream;
+	const send = useCallback(
+		async (command: string) => {
 			try {
 				await sendCommand(command);
 				echoCommand(command);
-				const history = historyRef.current.filter((c) => c !== command);
-				history.push(command);
-				historyRef.current = history.slice(-HISTORY_LIMIT);
-				saveHistory(server.id, historyRef.current);
-				cursorRef.current = null;
-				setInput("");
+				// Show the answer: resume a paused log and go to the newest line.
+				jumpToLatest();
+				return true;
 			} catch (error) {
 				toast.error(`Command failed: ${errorMessage(error)}`);
-			} finally {
-				setSending(false);
-				inputRef.current?.focus();
+				return false;
 			}
 		},
-		[echoCommand, input, sendCommand, sending, server.id]
-	);
-
-	const onKeyDown = useCallback(
-		(event: React.KeyboardEvent<HTMLInputElement>) => {
-			const history = historyRef.current;
-			if (event.key === "ArrowUp") {
-				if (history.length === 0) {
-					return;
-				}
-				event.preventDefault();
-				if (cursorRef.current === null) {
-					draftRef.current = input;
-					cursorRef.current = history.length - 1;
-				} else {
-					cursorRef.current = Math.max(0, cursorRef.current - 1);
-				}
-				setInput(history[cursorRef.current] ?? "");
-			} else if (event.key === "ArrowDown") {
-				if (cursorRef.current === null) {
-					return;
-				}
-				event.preventDefault();
-				const next = cursorRef.current + 1;
-				if (next >= history.length) {
-					cursorRef.current = null;
-					setInput(draftRef.current);
-				} else {
-					cursorRef.current = next;
-					setInput(history[next] ?? "");
-				}
-			} else if (event.key === "Escape") {
-				cursorRef.current = null;
-				setInput("");
-			}
-		},
-		[input]
-	);
-
-	const onChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-		cursorRef.current = null;
-		setInput(event.target.value);
-	}, []);
-
-	const onPick = useCallback(
-		(command: QuickCommand) => {
-			if (command.command.includes(ARG_PLACEHOLDER)) {
-				const prefix = command.command.slice(
-					0,
-					command.command.indexOf(ARG_PLACEHOLDER)
-				);
-				setInput(prefix);
-				requestAnimationFrame(() => {
-					const el = inputRef.current;
-					if (el) {
-						el.focus();
-						el.setSelectionRange(prefix.length, prefix.length);
-					}
-				});
-				return;
-			}
-			return sendCommand(command.command)
-				.then(() => {
-					echoCommand(command.command);
-					return true;
-				})
-				.catch((error: unknown) => {
-					toast.error(`Command failed: ${errorMessage(error)}`);
-					return false;
-				});
-		},
-		[echoCommand, sendCommand]
+		[echoCommand, jumpToLatest, sendCommand]
 	);
 
 	const copyLog = useCallback(async () => {
@@ -605,7 +560,30 @@ function ConsolePanel() {
 		resetMoreHistory();
 	}, [clearConsole, resetMoreHistory]);
 
-	const chips = quickCommands(game.id);
+	const toggleTimestamps = useCallback(
+		() => updatePrefs({ timestamps: !prefs.timestamps }),
+		[prefs.timestamps, updatePrefs]
+	);
+	const toggleWrap = useCallback(
+		() => updatePrefs({ wrap: !prefs.wrap }),
+		[prefs.wrap, updatePrefs]
+	);
+	useConsoleRegistrations({
+		clear: onClear,
+		copy: copyLog,
+		download: downloadLog,
+		jumpToLatest,
+		largerText: onLargerText,
+		paused: stream.paused,
+		search: consoleSearch.show,
+		smallerText: onSmallerText,
+		timestamps: prefs.timestamps,
+		togglePaused: stream.togglePaused,
+		toggleTimestamps,
+		toggleWrap,
+		wrap: prefs.wrap,
+	});
+
 	const latestLogHref =
 		game.id === "minecraft-java" && can("files.read")
 			? filesHref(`${basePath}/files`, {
@@ -615,29 +593,12 @@ function ConsolePanel() {
 			: null;
 
 	return (
-		<div className="flex flex-col overflow-hidden rounded-md border">
+		<div
+			className="flex flex-col overflow-hidden rounded-md border"
+			ref={cardRef}
+		>
 			<div className="flex items-center justify-between gap-2 border-b px-2 py-1.5 sm:px-3">
-				<div className="flex min-w-0 items-center gap-1.5 text-xs">
-					<span
-						aria-hidden
-						className={cn(
-							"size-1.5 shrink-0 rounded-full",
-							socket.connected ? "bg-success" : "bg-muted-foreground/50"
-						)}
-					/>
-					<span
-						aria-live="polite"
-						className="truncate text-muted-foreground"
-						role="status"
-					>
-						<span aria-hidden>
-							{socket.connected ? "Live" : "Reconnecting…"}
-						</span>
-						<span className="sr-only">
-							{connectionAnnouncement(socket.connected)}
-						</span>
-					</span>
-				</div>
+				<ConnectionStatus />
 				<div className="flex items-center gap-1">
 					<Button
 						aria-expanded={consoleSearch.open}
@@ -652,6 +613,7 @@ function ConsolePanel() {
 						<span className="hidden sm:inline">Search</span>
 					</Button>
 					<ConsoleFilterSelect onChange={setFilter} value={filter} />
+					<PauseButton onToggle={stream.togglePaused} paused={stream.paused} />
 					<Button
 						aria-label="Download log"
 						onClick={downloadLog}
@@ -674,14 +636,14 @@ function ConsolePanel() {
 							<MoreHorizontal />
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end" className="w-56">
-							<DropdownMenuGroup>
-								<DropdownMenuCheckboxItem
-									checked={screenReader}
-									onCheckedChange={onScreenReader}
-								>
-									Screen reader mode
-								</DropdownMenuCheckboxItem>
-							</DropdownMenuGroup>
+							<ViewMenuItems
+								onLargerText={onLargerText}
+								onScreenReader={onScreenReader}
+								onSmallerText={onSmallerText}
+								prefs={prefs}
+								screenReader={screenReader}
+								updatePrefs={updatePrefs}
+							/>
 							<DropdownMenuSeparator />
 							<DropdownMenuGroup>
 								<DropdownMenuItem
@@ -725,58 +687,37 @@ function ConsolePanel() {
 					state={consoleSearch.state}
 				/>
 			) : null}
-			<ConsoleOutput
-				filter={filter}
-				gameId={game.id}
-				getLines={getConsoleLines}
-				onCount={setPlainCount}
-				onSearchReady={consoleSearch.onReady}
-				plainSearch={plainSearch}
-				plainView={plainView}
-				screenReader={screenReader}
-				subscribe={subscribeConsole}
-			/>
-			<div className="space-y-2 border-t p-3">
-				<div className="flex flex-wrap gap-1.5">
-					{chips.map((command) => (
-						<QuickChip
-							command={command}
-							disabled={!canSend}
-							key={command.command}
-							onPick={onPick}
-						/>
-					))}
-				</div>
-				<form className="flex items-center gap-2" onSubmit={submit}>
-					<div className="relative flex-1">
-						<ChevronRight className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
-						<Input
-							aria-describedby={`${screenReaderId}-hint`}
-							aria-keyshortcuts="ArrowUp ArrowDown Escape"
-							aria-label="Console command"
-							autoCapitalize="off"
-							autoComplete="off"
-							autoCorrect="off"
-							className="pl-7 font-mono"
-							disabled={!canSend}
-							maxLength={4096}
-							onChange={onChange}
-							onKeyDown={onKeyDown}
-							placeholder={consolePlaceholder(canWrite, running)}
-							ref={inputRef}
-							spellCheck={false}
-							value={input}
-						/>
-					</div>
-					<Button disabled={!canSend || sending || !input.trim()} type="submit">
-						<Send /> Send
-					</Button>
-				</form>
-				<p className="sr-only" id={`${screenReaderId}-hint`}>
-					Up and down arrows browse the command history. Escape clears the
-					input.
-				</p>
+			<div className="relative" data-console-output="">
+				<ConsoleOutput
+					filter={filter}
+					gameId={game.id}
+					getLines={getConsoleLines}
+					onCount={setPlainCount}
+					onSearchReady={consoleSearch.onReady}
+					plainSearch={plainSearch}
+					plainView={plainView}
+					screenReader={screenReader}
+					subscribe={stream.subscribe}
+					view={view}
+				/>
+				{stream.paused || !stream.following ? (
+					<LatestButton
+						count={stream.newLines}
+						onClick={stream.jumpToLatest}
+						paused={stream.paused}
+					/>
+				) : null}
 			</div>
+			<CommandBox
+				canSend={canSend}
+				consolePins={consolePins}
+				gameId={game.id}
+				inputRef={inputRef}
+				placeholder={consolePlaceholder(canWrite, running)}
+				players={playerNames}
+				send={send}
+				serverId={server.id}
+			/>
 		</div>
 	);
 }

@@ -89,14 +89,36 @@ function searchOptions(
 	};
 }
 
-function toTerminalText(lines: string[]): string {
-	return lines.map((line) => `${line.replace(NEWLINES, "\r\n")}\r\n`).join("");
+/** Text size of the console when the user never changed it. */
+const DEFAULT_FONT_SIZE = 13;
+
+function toTerminalText(
+	lines: string[],
+	formatLine?: (line: string) => string
+): string {
+	return lines
+		.map((raw) => {
+			const line = formatLine ? formatLine(raw) : raw;
+			return `${line.replace(NEWLINES, "\r\n")}\r\n`;
+		})
+		.join("");
 }
 
 export interface XtermViewProps {
 	className?: string;
+	/** Text size in pixels. */
+	fontSize?: number;
+	/**
+	 * Turns a raw console line into what the terminal shows (level colours,
+	 * hidden timestamps). A new function redraws the whole buffer.
+	 */
+	formatLine?: (line: string) => string;
+	/** Told when the view starts or stops following the newest line. */
+	onFollowChange?: (following: boolean) => void;
 	/** Receives the search handle once the terminal is open (null on unmount). */
 	onSearchReady?: (search: ConsoleSearchController | null) => void;
+	/** Bumped to scroll to the newest line. */
+	scrollRequest?: number;
 	/** Subscribe to console events (from the shared panel socket). */
 	subscribe: (listener: ConsoleListener) => () => void;
 }
@@ -108,13 +130,22 @@ export interface XtermViewProps {
 export default function XtermView({
 	subscribe,
 	className,
+	fontSize = DEFAULT_FONT_SIZE,
+	formatLine,
+	onFollowChange,
 	onSearchReady,
+	scrollRequest = 0,
 }: XtermViewProps) {
 	const containerRef = useRef<HTMLDivElement>(null);
+	const termRef = useRef<Terminal | null>(null);
+	const fitRef = useRef<(() => void) | null>(null);
 	const onSearchReadyRef = useRef(onSearchReady);
+	const onFollowChangeRef = useRef(onFollowChange);
+	const initialFontSizeRef = useRef(fontSize);
 	useEffect(() => {
 		onSearchReadyRef.current = onSearchReady;
-	}, [onSearchReady]);
+		onFollowChangeRef.current = onFollowChange;
+	}, [onFollowChange, onSearchReady]);
 
 	useEffect(() => {
 		const container = containerRef.current;
@@ -130,7 +161,7 @@ export default function XtermView({
 			disableStdin: true,
 			fontFamily:
 				'ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace',
-			fontSize: 13,
+			fontSize: initialFontSizeRef.current,
 			lineHeight: 1.25,
 			scrollback: CONSOLE_BUFFER_LINES,
 			theme: THEME,
@@ -175,30 +206,91 @@ export default function XtermView({
 		safeFit();
 		const observer = new ResizeObserver(() => safeFit());
 		observer.observe(container);
+		termRef.current = term;
+		fitRef.current = safeFit;
 
+		// The terminal follows the newest line until the user scrolls up; the
+		// console shows a "new lines" button while it does not.
+		let following = true;
+		let frame = 0;
+		const checkFollow = () => {
+			frame = 0;
+			const buffer = term.buffer.active;
+			const next = buffer.viewportY >= buffer.baseY;
+			if (next !== following) {
+				following = next;
+				onFollowChangeRef.current?.(next);
+			}
+		};
+		const scheduleCheck = () => {
+			if (!frame) {
+				frame = window.requestAnimationFrame(checkFollow);
+			}
+		};
+		const scrollSubscription = term.onScroll(scheduleCheck);
+		const writeSubscription = term.onWriteParsed(scheduleCheck);
+		container.addEventListener("wheel", scheduleCheck, { passive: true });
+		container.addEventListener("pointerup", scheduleCheck);
+		container.addEventListener("keyup", scheduleCheck);
+		onFollowChangeRef.current?.(true);
+
+		return () => {
+			onSearchReadyRef.current?.(null);
+			termRef.current = null;
+			fitRef.current = null;
+			if (frame) {
+				window.cancelAnimationFrame(frame);
+			}
+			scrollSubscription.dispose();
+			writeSubscription.dispose();
+			container.removeEventListener("wheel", scheduleCheck);
+			container.removeEventListener("pointerup", scheduleCheck);
+			container.removeEventListener("keyup", scheduleCheck);
+			observer.disconnect();
+			term.dispose();
+		};
+	}, []);
+
+	// The stream. Subscribing hands over the whole buffer first, so a new
+	// `formatLine` (timestamps on or off) redraws every line.
+	useEffect(() => {
+		const term = termRef.current;
+		if (!term) {
+			return;
+		}
 		let disposed = false;
 		const unsubscribe = subscribe((event) => {
-			if (disposed) {
+			if (disposed || termRef.current !== term) {
 				return;
 			}
 			if (event.type === "append") {
-				term.write(toTerminalText(event.lines));
+				term.write(toTerminalText(event.lines, formatLine));
 				return;
 			}
 			// Reset via the RIS escape sequence (not term.reset()) so it goes
 			// through xterm's async write queue and stays ordered with appends.
 			// xterm parses large writes in batches without blocking the UI.
-			term.write(`${FULL_RESET}${toTerminalText(event.lines)}`);
+			term.write(`${FULL_RESET}${toTerminalText(event.lines, formatLine)}`);
 		});
-
 		return () => {
 			disposed = true;
-			onSearchReadyRef.current?.(null);
 			unsubscribe();
-			observer.disconnect();
-			term.dispose();
 		};
-	}, [subscribe]);
+	}, [formatLine, subscribe]);
+
+	useEffect(() => {
+		const term = termRef.current;
+		if (term && term.options.fontSize !== fontSize) {
+			term.options.fontSize = fontSize;
+			fitRef.current?.();
+		}
+	}, [fontSize]);
+
+	useEffect(() => {
+		if (scrollRequest > 0) {
+			termRef.current?.scrollToBottom();
+		}
+	}, [scrollRequest]);
 
 	return (
 		<div

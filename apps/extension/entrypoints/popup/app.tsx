@@ -16,6 +16,7 @@ import {
 	wakeServer,
 	wakesOnConnect,
 } from "@/lib/api";
+import { BrandMark } from "@/lib/brand-mark";
 import { deployUrl, type GameOffer, recommendedOffers } from "@/lib/catalog";
 import {
 	addressNote,
@@ -430,8 +431,8 @@ function App() {
 		<main className="popup">
 			<header className="header">
 				<div className="brand">
-					<span className="logo">⚗</span>
-					<span>Alchemy Game Cloud</span>
+					<BrandMark />
+					<span>Alchemy</span>
 				</div>
 				<div className="header-actions">
 					<button

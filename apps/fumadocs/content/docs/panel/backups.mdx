@@ -10,6 +10,26 @@ data and outside the game's reach. When the platform has offsite storage, the
 backup can also be copied to an S3-compatible bucket in another system, so it
 survives even if the Volume is lost.
 
+<AnatomyFigure id="backups" />
+
+<Mermaid
+  alt="A backup is written from the data directory to the Volume, and can be copied to the offsite bucket. A restore unpacks a local copy, or downloads and checks an offsite copy first. Offsite copies can be downloaded for 15 minutes through a link."
+  chart={`
+flowchart LR
+  D[("Your data")] -->|Create backup| L["Copy on the Volume"]
+  L -->|Copy offsite| O[("Offsite bucket")]
+  L -->|Restore| D
+  O -->|Restore, checked first| D
+  O -->|Link, valid 15 min| U("Your computer")
+`}
+/>
+
+<Screen
+  name="backups"
+  phone
+  alt="The Backups tab: two backups with their size and age, a Restore button on each, and a Create backup button."
+/>
+
 Each backup in the list carries a location badge:
 
 | Badge | Where the backup lives |
@@ -67,7 +87,7 @@ server's agent supports it. A server whose agent is too old shows a hint to
 
 ### While the server is asleep
 
-The Backups tab works while the server is hibernated. It shows "Server asleep:
+The Backups tab works while the server is asleep. It shows "Server asleep:
 offsite backups only": you can see, download and delete offsite copies, but
 creating or restoring needs the server to be awake.
 
@@ -109,9 +129,9 @@ extracts and new backups are refused until you free up space. Delete old local
 backups first (keep an offsite copy if you want it); they are usually the biggest
 files. Moving to a bigger plan grows the Volume.
 
-## Hibernation and deletion
+## Sleep and deletion
 
-- Local backups live on the Volume, so they **survive hibernation**. On their own
+- Local backups live on the Volume, so they **survive sleep**. On their own
   they don't protect against losing the Volume, and Hetzner has no Volume
   snapshots. Offsite copies do.
 - **Deleting a server deletes its Volume, including all local backups.** Offsite
@@ -132,7 +152,7 @@ the **Backups** permission:
 - **Download** opens an offsite copy in the browser; the archive downloads
   straight from the bucket, never through the app.
 - **Restore** asks for confirmation, naming the backup. It is disabled while the
-  server is starting, stopping, waking or hibernating, and while another restore
+  server is starting, stopping, waking up or going to sleep, and while another restore
   runs.
 - **Delete** removes every copy of the backup (local and offsite). To keep the
   offsite copy, delete only the local one in the web panel.

@@ -1,86 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./tokens.css";
 @source "../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
 
 @custom-variant dark (&:is(.dark *));
-
-:root {
-	/* Light mirrors dark: white canvas, #fafafa surfaces, hairline #ebebeb borders. */
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
-	--card: oklch(0.985 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.145 0 0);
-	--primary-foreground: oklch(0.985 0 0);
-	--secondary: oklch(0.97 0 0);
-	--secondary-foreground: oklch(0.205 0 0);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.52 0 0);
-	--accent: oklch(0.96 0 0);
-	--accent-foreground: oklch(0.145 0 0);
-	--destructive: oklch(0.58 0.22 27);
-	--border: oklch(0.93 0 0);
-	--input: oklch(0.9 0 0);
-	--ring: oklch(0.35 0 0);
-	--chart-1: oklch(0.145 0 0);
-	--chart-2: oklch(0.45 0 0);
-	--chart-3: oklch(0.6 0 0);
-	--chart-4: oklch(0.72 0 0);
-	--chart-5: oklch(0.82 0 0);
-	--radius: 0.5rem;
-	--success: oklch(0.6 0.17 150);
-	--warning: oklch(0.7 0.15 70);
-	--sidebar: oklch(0.985 0 0);
-	--sidebar-foreground: oklch(0.145 0 0);
-	--sidebar-primary: oklch(0.205 0 0);
-	--sidebar-primary-foreground: oklch(0.985 0 0);
-	--sidebar-accent: oklch(0.96 0 0);
-	--sidebar-accent-foreground: oklch(0.145 0 0);
-	--sidebar-border: oklch(0.93 0 0);
-	--sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-	/* Vercel / X: #000 canvas, #0a0a0a surfaces, #1f1f1f hairlines,
-	   #ededed text, #a1a1a1 muted, white is the only accent. */
-	--background: oklch(0 0 0);
-	--foreground: oklch(0.948 0 0);
-	--card: oklch(0.145 0 0);
-	--card-foreground: oklch(0.948 0 0);
-	--popover: oklch(0.145 0 0);
-	--popover-foreground: oklch(0.948 0 0);
-	--primary: oklch(0.948 0 0);
-	--primary-foreground: oklch(0 0 0);
-	--secondary: oklch(0.2 0 0);
-	--secondary-foreground: oklch(0.948 0 0);
-	--muted: oklch(0.18 0 0);
-	--muted-foreground: oklch(0.715 0 0);
-	--accent: oklch(0.2 0 0);
-	--accent-foreground: oklch(0.948 0 0);
-	--destructive: oklch(0.65 0.22 25);
-	--border: oklch(0.235 0 0);
-	--input: oklch(0.27 0 0);
-	--ring: oklch(1 0 0 / 70%);
-	--chart-1: oklch(0.948 0 0);
-	--chart-2: oklch(0.7 0 0);
-	--chart-3: oklch(0.5 0 0);
-	--chart-4: oklch(0.38 0 0);
-	--chart-5: oklch(0.28 0 0);
-	--success: oklch(0.72 0.17 150);
-	--warning: oklch(0.8 0.15 80);
-	--sidebar: oklch(0 0 0);
-	--sidebar-foreground: oklch(0.948 0 0);
-	--sidebar-primary: oklch(0.948 0 0);
-	--sidebar-primary-foreground: oklch(0 0 0);
-	--sidebar-accent: oklch(0.18 0 0);
-	--sidebar-accent-foreground: oklch(0.948 0 0);
-	--sidebar-border: oklch(0.235 0 0);
-	--sidebar-ring: oklch(1 0 0 / 40%);
-}
 
 @theme inline {
 	--font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
@@ -142,4 +67,56 @@
 /* Monaco: transient whole-line cue for "open at line" (no selection). */
 .alchemy-target-line {
 	background-color: color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+
+/*
+ * The signed-in app from md up: a sidebar replaces the header
+ * (apps/web/src/components/app-sidebar.tsx). The page moves right by its
+ * width and drops the header row.
+ */
+@media (width >= 48rem) {
+	html:has([data-app-sidebar]) {
+		--app-sidebar-width: 15rem;
+	}
+	html:has([data-app-sidebar]) [data-app-root] {
+		grid-template-rows: 1fr;
+		padding-left: var(--app-sidebar-width);
+	}
+	/* Bars along the bottom edge start at the sidebar, not under it. */
+	html:has([data-app-sidebar]) .fixed.inset-x-0.bottom-0 {
+		left: var(--app-sidebar-width);
+	}
+}
+
+/*
+ * Phones (below md): a bottom icon bar replaces the site header
+ * (apps/web/src/components/mobile-bar.tsx). While it shows, its height is
+ * --mobile-bar-height, and whatever else rests on the bottom edge of the
+ * window moves up by it. Unset from md up, so nothing changes there.
+ */
+@media (width < 48rem) {
+	html:has([data-mobile-bar]) {
+		--mobile-bar-height: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+		scroll-padding-bottom: calc(var(--mobile-bar-height) + 1rem);
+	}
+	/* The deploy wizard stacks its own bar on top: clear both. */
+	html:has([data-mobile-bar]):has([data-mobile-deploy-bar]) {
+		scroll-padding-bottom: calc(var(--mobile-bar-height) + 6rem);
+	}
+	/* Bars and floating toolbars that sit on or near the bottom edge. */
+	html:has([data-mobile-bar])
+	:is(.fixed, .sticky).bottom-0:not([data-mobile-bar]) {
+		bottom: var(--mobile-bar-height);
+	}
+	html:has([data-mobile-bar]) :is(.fixed, .sticky).bottom-4 {
+		bottom: calc(var(--mobile-bar-height) + 1rem);
+	}
+	/* The safe area is under the icon bar now, not under the deploy bar. */
+	html:has([data-mobile-bar]) [data-mobile-deploy-bar] {
+		padding-bottom: 0.75rem;
+	}
+	/* The console fills the window down to the icon bar, not behind it. */
+	html:has([data-mobile-bar]) [class*="h-[var(--console-h"] {
+		height: calc(var(--console-h, 55vh) - var(--mobile-bar-height));
+	}
 }

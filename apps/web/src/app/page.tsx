@@ -1,99 +1,181 @@
-import { GAME_LIST } from "@alchemy/shared/games";
+import { GAME_LIST, type GameDefinition } from "@alchemy/shared/games";
+import {
+	GITHUB_REPO,
+	GITHUB_URL,
+	LICENSE_NAME,
+	TAGLINE,
+} from "@alchemy/shared/github";
 import {
 	formatCents,
+	getPlan,
 	LOCATION_LIST,
 	SELLABLE_PLAN_LIST,
 	STATIC_IP_ADDON,
-	TRIAL,
 } from "@alchemy/shared/plans";
 import { buttonVariants } from "@alchemy/ui/components/button";
-import { ArrowRight } from "lucide-react";
+import { cn } from "@alchemy/ui/lib/utils";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
+import { AnatomyFigure } from "@/components/anatomy/anatomy-figure";
+import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
 import { Faq, type FaqItem } from "@/components/marketing/faq";
-import { GameCard } from "@/components/marketing/game-card";
-import { Section, SectionHeading } from "@/components/marketing/section";
-import { TerminalDemo } from "@/components/marketing/terminal-demo";
+import { startingPrice } from "@/components/marketing/game-card";
+import { DeploySteps, HeroDeploy } from "@/components/marketing/hero-deploy";
+import { PanelDemo } from "@/components/marketing/panel-demo";
+import { PanelScreens } from "@/components/marketing/panel-screens";
+import { planPlainLine } from "@/components/marketing/plain-copy";
+import { PlanSpecs } from "@/components/marketing/plan-specs";
+import {
+	DISPLAY_H1,
+	DISPLAY_H2,
+	Pillar,
+	Section,
+	SectionHeading,
+} from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
 import { comingSoonSummary } from "@/lib/availability";
-import { gameNamesSentence, READY_IN } from "@/lib/copy";
-import { formatRate } from "@/lib/format";
-import { cpuLabel, POPULAR_PLAN_ID } from "@/lib/plans-view";
+import { firstBootText, READY_IN } from "@/lib/copy";
+import { formatMemory, formatRate } from "@/lib/format";
+import { planNameFor } from "@/lib/plan-names";
+import { POPULAR_PLAN_ID } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
+import { DOCS_URL, docsHref, SITE_URL } from "@/lib/site";
 import { faqJsonLd } from "@/lib/structured-data";
 
 /** Regions open for new servers (v5: EU first; US and Asia coming soon). */
 const OPEN_LOCATIONS = LOCATION_LIST.filter((location) => !location.comingSoon);
 
-const FEATURES = [
-	{
-		description:
-			"Each server is its own virtual machine with its own RAM and persistent disk.",
-		title: "A VM per server",
-	},
-	{
-		description:
-			"Idle servers shut down, keep their world on disk and wake on demand.",
-		title: "Scale-to-zero",
-	},
-	{
-		description:
-			"Real-time console with history, live CPU, memory and network graphs.",
-		title: "Live console",
-	},
-	{
-		description:
-			"Upload folders, edit configs in the browser, pull mods from a URL.",
-		title: "Files and editor",
-	},
-	{
-		description: "Snapshot your world on demand and restore it in one click.",
-		title: "Backups",
-	},
-	{
-		description:
-			"An assistant that reads logs, tweaks configs and diagnoses crashes.",
-		title: "AI assistant",
-	},
+/** The address shown in the browser bar of the panel demo. */
+const PANEL_HOST = SITE_URL ? new URL(SITE_URL).host : "alchemy.titan.tf";
+
+/** Round call-to-action buttons of the marketing pages. */
+const CTA = "h-11 rounded-full px-5 text-[15px]";
+
+const DEPLOY_FEATURES = [
+	{ href: docsHref("/docs/quickstart"), label: "Quickstart" },
+	{ href: docsHref("/docs/games"), label: "Games" },
+	{ href: docsHref("/docs/regions"), label: "Regions" },
+	{ href: docsHref("/docs/security"), label: "Security" },
 ] as const;
+
+const PANEL_FEATURES = [
+	{ href: docsHref("/docs/panel/console"), label: "Live console" },
+	{ href: docsHref("/docs/panel/files"), label: "File manager" },
+	{ href: docsHref("/docs/panel/mods"), label: "Mods and plugins" },
+	{ href: docsHref("/docs/panel/players"), label: "Players" },
+	{ href: docsHref("/docs/panel/ai-assistant"), label: "AI assistant" },
+] as const;
+
+const SLEEP_FEATURES = [
+	{ href: docsHref("/docs/hibernation"), label: "Auto-sleep" },
+	{ href: docsHref("/docs/static-ip"), label: "Wake on join" },
+	{ href: docsHref("/docs/billing"), label: "Usage billing" },
+] as const;
+
+const BACKUP_FEATURES = [
+	{ href: docsHref("/docs/panel/backups"), label: "Backups" },
+	{ href: docsHref("/docs/panel/schedules"), label: "Schedules" },
+	{ href: docsHref("/docs/panel/worlds"), label: "Worlds" },
+	{ href: docsHref("/docs/panel/versions"), label: "Versions" },
+] as const;
+
+/** One large tile of the games grid: facts on top, name and price below. */
+function GameTile({ game }: { game: GameDefinition }) {
+	const from = startingPrice(game);
+	const plan = getPlan(game.recommendedPlan);
+	const facts = [
+		["Ready in", firstBootText(game)],
+		[
+			"Recommended plan",
+			plan
+				? `${planNameFor(plan, game.id)}, ${formatMemory(plan.memoryMb)} memory`
+				: "",
+		],
+	] as const;
+	return (
+		<li className="group relative flex min-h-60 flex-col justify-between gap-10 rounded-2xl border p-6 transition-colors hover:bg-subtle sm:min-h-64 sm:p-8">
+			<div className="flex items-start justify-between gap-6">
+				<GameIcon className="size-14" gameId={game.id} />
+				<dl className="grid grid-cols-[auto_auto] gap-x-5 gap-y-1 text-sm">
+					{facts.map(([label, value]) => (
+						<div className="contents" key={label}>
+							<dt className="text-muted-foreground">{label}</dt>
+							<dd className="text-right tabular-nums">{value}</dd>
+						</div>
+					))}
+				</dl>
+			</div>
+			<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+				<div className="min-w-0">
+					<h3 className="font-[450] text-2xl tracking-[-0.04em] sm:text-[28px]">
+						<Link
+							className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+							href={routes.game(game.id)}
+						>
+							{game.name}
+						</Link>
+					</h3>
+					<p className="mt-1.5 max-w-md text-muted-foreground">
+						{game.description}
+					</p>
+				</div>
+				<div className="flex shrink-0 flex-row-reverse items-center justify-between gap-2 text-muted-foreground text-sm tabular-nums sm:flex-col sm:items-end">
+					<ArrowUpRight className="size-5 opacity-0 transition-opacity group-hover:opacity-100" />
+					{from === null ? null : (
+						<p>
+							From <span className="text-foreground">{formatCents(from)}</span>
+							/mo
+						</p>
+					)}
+				</div>
+			</div>
+		</li>
+	);
+}
 
 const FAQ: FaqItem[] = [
 	{
-		answer: `When auto-hibernate is enabled and your server has had no players for the idle window you choose, we gracefully stop the game and shut the machine down. Your disk (world, configs, mods) is kept, so you only pay the small hibernated rate. Waking it starts a new machine with the same disk in ${READY_IN}. Without the Static IP add-on the IP address may change on each wake.`,
-		question: "What exactly happens when a server hibernates?",
+		answer: `When auto-sleep is on and nobody has played for the idle time you choose, we stop the game safely and shut the machine down. Your world, settings and mods are kept, so you only pay the small sleeping rate. Waking the server starts a fresh machine with the same data in ${READY_IN}. Without the Static IP add-on the address may change on each wake.`,
+		question: "What happens when a server goes to sleep?",
 	},
 	{
 		answer:
-			"Each server is its own virtual machine with its own memory and disk; nobody else runs anything on it. Our plans use shared vCPUs, which means the machine shares host CPU time with other virtual machines, so CPU performance can vary slightly at busy times.",
+			"Each server gets a machine of its own, with its own memory and storage. Nobody else runs anything on it. The CPU is shared: your machine shares processor time with other machines on the same host, so speed can vary a little at busy times.",
 		question: "Is my server shared with other customers?",
 	},
 	{
 		answer:
-			"Yes. The file manager gives you full access to your data directory: upload plugin jars, Workshop collections, SourceMod, datapacks or entire modpacks. You can also switch server type (Paper, Fabric, Forge, NeoForge…) from startup variables.",
+			"Yes. The file manager gives you full access to your server's files. Upload plugins, Workshop collections, SourceMod, datapacks or whole modpacks. You can also switch server type (Paper, Fabric, Forge, NeoForge and more) in the server's settings.",
 		question: "Can I install mods, plugins and custom maps?",
 	},
 	{
-		answer: `New servers run in Europe: ${OPEN_LOCATIONS.map((l) => l.city).join(", ")}. ${comingSoonSummary()} are coming soon; join the waitlist in the deploy wizard and we'll email you when they open. If a plan is sold out in a region, you can pick another region or join its waitlist.`,
+		answer: `New servers run in Europe: ${OPEN_LOCATIONS.map((l) => l.city).join(", ")}. ${comingSoonSummary()} are coming soon. Join the waitlist when you deploy and we'll email you when they open. If a plan is sold out in one region, pick another region or join its waitlist.`,
 		question: "Which regions are available?",
 	},
 	{
 		answer:
-			"Billing is handled by Polar. You can upgrade, cancel or download invoices from the billing portal in your dashboard at any time. Deleting a server cancels its subscription and destroys its infrastructure.",
+			"Pick a flat monthly plan or pay by the running hour. There is no contract: cancel anytime from the billing portal in your dashboard, where you can also upgrade and download invoices. Payments are handled by Polar. Deleting a server cancels its plan and removes its machine and storage.",
 		question: "How does billing work?",
 	},
 	{
 		answer:
-			"For Counter-Strike 2, yes: without a Game Server Login Token the server is LAN-only and nobody can join over the internet. For Team Fortress 2 players can join without one, but the server isn't listed reliably in the server browser. Create a token at steamcommunity.com/dev/managegameservers and paste it during setup or later in startup variables.",
-		question: "Do I need a Steam GSLT?",
+			"For Counter-Strike 2, yes. Without a Game Server Login Token (GSLT) nobody can join over the internet. For Team Fortress 2 players can join without one, but the server isn't listed reliably in the server browser. Create a token at steamcommunity.com/dev/managegameservers and paste it during setup or later in the server's settings.",
+		question: "Do I need a Steam game server token?",
 	},
 	{
-		answer: `It's an optional add-on (${formatCents(STATIC_IP_ADDON.priceMonthlyCents)}/mo, or ${formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h on usage billing) that gives the server a fixed IP address. It keeps the same address across hibernation and lets players wake a sleeping server just by joining. Without it the address may change each time the server wakes. Free trial servers don't include it.`,
+		answer: `It is an optional add-on (${formatCents(STATIC_IP_ADDON.priceMonthlyCents)}/mo, or ${formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h on usage billing) that gives the server a fixed address. The address stays the same after every sleep, and players can wake a sleeping server just by joining. Without it the address may change each time the server wakes.`,
 		question: "What does the Static IP add-on do?",
 	},
 	{
-		answer: `Usage billing charges each started hour the machine runs, because our provider bills whole hours: a 10-minute session counts as one hour. Hibernated hours are charged at the much lower hibernated rate. The free trial includes ${TRIAL.freeHours} running hours.`,
+		answer:
+			"Usage billing charges each started hour the machine runs, because our provider bills whole hours: a 10-minute session counts as one hour. Sleeping hours are charged at the much lower sleeping rate.",
 		question: "How is usage billing rounded?",
+	},
+	{
+		answer: `Yes. The whole platform, the panel and the API included, is public at github.com/${GITHUB_REPO} under the ${LICENSE_NAME} license. You can read the code, report a problem, or run it on your own machines with the self-hosting guide in the docs.`,
+		question: "Is Alchemy open source?",
 	},
 ];
 
@@ -102,118 +184,184 @@ export default function Home() {
 
 	return (
 		<>
-			{/* Hero */}
-			<div className="mx-auto w-full max-w-6xl px-4 pt-20 pb-16 text-center sm:px-6 sm:pt-28 sm:pb-20">
-				<h1 className="mx-auto max-w-3xl text-balance font-semibold text-4xl leading-[1.05] tracking-[-0.045em] sm:text-6xl">
-					Game servers that deploy like Vercel.
-				</h1>
-				<p className="mx-auto mt-6 max-w-xl text-balance text-base text-muted-foreground sm:text-lg">
-					Isolated machines, online in {READY_IN}, asleep when nobody plays.
+			<HeroDeploy>
+				<a
+					className="group mb-5 inline-flex items-center gap-1.5 rounded-sm text-muted-foreground text-sm outline-none transition-colors hover:text-foreground focus-visible:underline"
+					href={GITHUB_URL}
+					rel="noopener"
+					target="_blank"
+				>
+					Open source on GitHub
+					<ArrowUpRight
+						aria-hidden="true"
+						className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+					/>
+				</a>
+				<h1 className={cn(DISPLAY_H1, "max-w-[13ch]")}>{TAGLINE}</h1>
+				<p className="mt-6 max-w-md text-lg text-muted-foreground leading-snug tracking-[-0.02em] sm:text-xl">
+					One click builds every part of your server, and it sleeps when nobody
+					plays so you only pay for the hours you play
 				</p>
-				<div className="mt-10 flex flex-wrap justify-center gap-3">
+				<div className="mt-8 flex flex-wrap gap-3">
 					<Link
-						className={buttonVariants({ size: "lg" })}
+						className={cn(buttonVariants({ size: "lg" }), CTA)}
 						href={routes.deploy()}
 					>
 						Deploy a server
 					</Link>
 					<Link
-						className={buttonVariants({ size: "lg", variant: "outline" })}
+						className={cn(
+							buttonVariants({ size: "lg", variant: "outline" }),
+							CTA
+						)}
 						href={routes.pricing}
 					>
 						See pricing
 					</Link>
 				</div>
-				<TerminalDemo className="mx-auto mt-16 min-w-0 max-w-3xl sm:mt-20" />
-			</div>
+			</HeroDeploy>
 
-			{/* Features */}
-			<Section id="features">
-				<SectionHeading
-					description={`${gameNamesSentence()}, on infrastructure you don't have to run.`}
-					title="Everything a server needs"
-				/>
-				<ul className="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-					{FEATURES.map(({ title, description }) => (
-						<li key={title}>
-							<h3 className="font-medium text-[15px]">{title}</h3>
-							<p className="mt-1.5 text-muted-foreground text-sm">
-								{description}
-							</p>
-						</li>
-					))}
-				</ul>
+			<Pillar
+				features={DEPLOY_FEATURES}
+				id="deploy"
+				lead="Firewall, storage, machine and game"
+				rest={`are set up for you, on a machine of its own. Players can join in ${READY_IN}.`}
+				title="One click builds the whole server"
+			>
+				<DeploySteps />
+			</Pillar>
+
+			<Pillar
+				features={PANEL_FEATURES}
+				flip
+				id="panel"
+				lead="Console, files, players and mods"
+				rest="sit in one panel in your browser. Nothing to install."
+				title="Run the whole server from one panel"
+			>
+				<PanelDemo host={PANEL_HOST} />
+			</Pillar>
+
+			{/* The real panel, screen by screen. Continues the pillar above. */}
+			<Section className="pt-0 sm:pt-0 lg:pt-0" id="screens">
+				<p className="mb-8 max-w-2xl text-xl leading-snug tracking-[-0.03em] lg:mb-10 lg:text-2xl">
+					That was a replay. These are pictures of the real panel,{" "}
+					<span className="text-muted-foreground">
+						taken from a running Minecraft server. Pick a screen.
+					</span>
+				</p>
+				<PanelScreens />
 			</Section>
+
+			<Pillar
+				features={SLEEP_FEATURES}
+				id="sleep"
+				lead="An empty server goes to sleep"
+				rest="and keeps its world. It wakes when someone wants to play."
+				title="Pay for the hours people play"
+			>
+				<AnatomyFigure id="sleep" />
+			</Pillar>
+
+			<Pillar
+				features={BACKUP_FEATURES}
+				flip
+				id="backups"
+				lead="Back up before anything risky"
+				rest="and on a schedule. Restoring a world takes one click."
+				title="A world you cannot lose"
+			>
+				<AnatomyFigure id="backups" />
+			</Pillar>
 
 			{/* Games */}
 			<Section id="games">
 				<SectionHeading
-					description="Opinionated defaults for each game."
+					description="Each game comes with defaults that work, and every setting stays open to you."
 					title="Pick your game"
 				/>
-				<div className="grid gap-x-10 divide-y sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
+				<ul className="grid gap-5 lg:grid-cols-2">
 					{GAME_LIST.map((game) => (
-						<GameCard game={game} key={game.id} />
+						<GameTile game={game} key={game.id} />
 					))}
-				</div>
+				</ul>
 			</Section>
 
 			{/* Pricing teaser */}
 			<Section id="pricing">
 				<SectionHeading
-					description="Flat monthly plans, or pay by the running hour."
+					description="A flat monthly plan, or pay by the running hour."
 					title="Simple pricing"
 				/>
-				<ul className="divide-y border-y">
+				<ul className="grid gap-px overflow-hidden rounded-2xl border bg-border md:grid-cols-3">
 					{teaserPlans.map((plan) => (
-						<li
-							className="flex flex-wrap items-baseline gap-x-6 gap-y-1 py-4"
-							key={plan.id}
-						>
-							<h3 className="w-24 font-medium text-[15px]">
+						<li className="bg-background p-6 sm:p-8" key={plan.id}>
+							<h3 className="flex items-center gap-2 font-medium text-[15px]">
 								{plan.name}
 								{plan.id === POPULAR_PLAN_ID ? (
-									<span className="sr-only"> (most popular)</span>
+									<span className="rounded-full bg-muted px-2 py-0.5 font-medium text-xs">
+										Popular
+									</span>
 								) : null}
 							</h3>
-							<span className="flex-1 text-muted-foreground text-sm">
-								{cpuLabel(plan)} · {plan.memoryMb / 1024} GB RAM ·{" "}
-								{plan.volumeGb} GB disk
-							</span>
-							<span className="text-sm tabular-nums">
-								{formatCents(plan.priceMonthlyCents)}
-								<span className="text-muted-foreground">/mo</span>
-							</span>
+							<p className="mt-4 tabular-nums">
+								<span className="font-[450] text-5xl tracking-[-0.05em]">
+									{formatCents(plan.priceMonthlyCents)}
+								</span>
+								<span className="ml-1.5 text-muted-foreground text-sm">
+									/mo
+								</span>
+							</p>
+							<p className="mt-4 text-muted-foreground">
+								{planPlainLine(plan)}
+							</p>
 						</li>
 					))}
 				</ul>
 				<Link
-					className="mt-6 inline-flex items-center gap-1 text-muted-foreground text-sm transition-colors hover:text-foreground"
+					className="mt-6 inline-flex items-center gap-1.5 rounded-sm font-medium text-[15px] underline-offset-4 outline-none hover:underline focus-visible:underline"
 					href={routes.pricing}
 				>
 					Compare all {SELLABLE_PLAN_LIST.length} plans
-					<ArrowRight className="size-3.5" />
+					<ArrowRight className="size-4" />
 				</Link>
+				<PlanSpecs className="mt-4" plans={teaserPlans} />
 			</Section>
 
 			{/* FAQ */}
-			<Section
-				className="grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16"
-				id="faq"
-			>
-				<SectionHeading className="mb-0" title="Questions" />
-				<Faq items={FAQ} />
+			<Section className="grid gap-x-6 gap-y-10 lg:grid-cols-12" id="faq">
+				<h2 className={cn(DISPLAY_H2, "lg:col-span-4")}>Questions</h2>
+				<div className="lg:col-span-8">
+					<Faq items={FAQ} />
+				</div>
 				<JsonLd data={faqJsonLd(FAQ)} />
 			</Section>
 
 			{/* CTA */}
-			<Section className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
-				<h2 className="font-semibold text-2xl tracking-[-0.03em] sm:text-3xl">
-					Your server is one click away.
-				</h2>
-				<Link className={buttonVariants({ size: "lg" })} href={routes.deploy()}>
-					Deploy now
-				</Link>
+			<Section className="py-28 text-center sm:py-40 lg:py-48">
+				<h2 className={DISPLAY_H2}>Your server is one click away</h2>
+				<div className="mt-8 flex flex-wrap justify-center gap-3">
+					<Link
+						className={cn(buttonVariants({ size: "lg" }), CTA)}
+						href={routes.deploy()}
+					>
+						Deploy now
+					</Link>
+					{DOCS_URL ? (
+						<a
+							className={cn(
+								buttonVariants({ size: "lg", variant: "outline" }),
+								CTA
+							)}
+							href={DOCS_URL}
+							rel="noopener"
+							target="_blank"
+						>
+							Read the docs
+							<span className="sr-only"> (opens in a new tab)</span>
+						</a>
+					) : null}
+				</div>
 			</Section>
 
 			<SiteFooter />

@@ -18,6 +18,25 @@ is also accepted: React Native's WebSocket sets `Origin` to the socket URL's ori
 so the mobile app connects with it. Clients that send no `Origin` header, such as
 scripts, are accepted. Every frame is a JSON text message.
 
+<Mermaid
+  alt="A browser asks the API for a single-use ticket and opens the socket with it. The API answers with an init frame, then forwards console lines, stats and players from the game server. Commands and power actions travel the other way, and the browser pings every 25 seconds."
+  chart={`
+sequenceDiagram
+  participant B as Browser
+  participant A as API
+  participant G as Game server
+  B->>A: POST /api/ws-ticket
+  A-->>B: single-use ticket
+  B->>A: open the socket with the ticket
+  A-->>B: init with server, scrollback and stats
+  G-->>A: console lines, stats, players
+  A-->>B: console, stats and players frames
+  B->>A: command or power frame
+  A->>G: runs it on the server
+  B->>A: ping every 25 s
+`}
+/>
+
 ## Server → client
 
 ```ts

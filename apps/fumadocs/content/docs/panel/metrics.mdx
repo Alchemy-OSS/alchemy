@@ -7,6 +7,12 @@ icon: ChartLine
 The **Overview** tab shows how your server has been doing over time, not only
 right now. You need the **View console** permission.
 
+<Screen
+  name="metrics"
+  alt="The Metrics section of the Overview tab over 7 days: CPU, memory, players and network charts. The lines appear on the evenings people played and break while the server slept."
+  caption="Seven days of one server. The gaps are the hours it was asleep."
+/>
+
 ## Charts
 
 Pick a range: **1h**, **24h**, **7d** or **30d**. The range is part of the page
@@ -24,10 +30,9 @@ one core, so 200% is two cores busy), memory against the game's limit, online
 players, disk used, and network in and out.
 
 The platform records one sample per minute while the server runs. A new server
-shows "Collecting data…" until a few samples exist. Hibernated time has no samples,
+shows "Collecting data…" until a few samples exist. Time asleep has no samples,
 so the lines have gaps. How long history is kept depends on the plan: 14 days on
-Spark, 30 days on the other plans, and one day on the
-[free trial](/docs/free-trial).
+Spark and 30 days on the other plans.
 
 ## Suggestions
 
@@ -36,11 +41,11 @@ Two cards appear when the history supports them:
 - **Upgrade suggestion**: memory was above 90% of the limit for at least three
   hours in the last day. Running that close to the limit causes lag and crashes;
   the card names the next plan with more memory in your region.
-- **Hibernate schedule**: over the last week (at least five days of data) there is
+- **Sleep schedule**: over the last week (at least five days of data) there is
   a daily window of six hours or more when nobody played. The card offers a
-  [schedule](/docs/panel/schedules) pair that hibernates the server at the start
+  [schedule](/docs/panel/schedules) pair that puts the server to sleep at the start
   of that window and wakes it at the end, in your time zone. With
-  [auto-hibernate](/docs/hibernation#auto-hibernate) on, this mostly helps
+  [auto-sleep](/docs/hibernation#auto-sleep) on, this mostly helps
   servers that never sit idle long enough on their own.
 
 You also get a `metrics.memory_high` [notification](/docs/panel/notifications), at

@@ -2,14 +2,16 @@
 
 import { Button } from "@alchemy/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Circle, X } from "lucide-react";
+import { ArrowRight, Check, Circle, Copy, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { api } from "@/lib/api";
 import {
 	ADDRESS_COPIED_EVENT,
 	EMPTY_PROGRESS,
 	type GettingStartedProgress,
+	type GettingStartedStep,
 	gettingStartedSteps,
 	loadProgress,
 	saveProgress,
@@ -19,7 +21,51 @@ import {
 import { panelKeys } from "@/lib/panel/queries";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 
+import { GuardedLink } from "../navigation-guard";
 import { agentAvailable, usePanel } from "../panel-context";
+
+const STEP_ACTION =
+	"inline-flex shrink-0 items-center gap-1 rounded-md text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:underline focus-visible:underline-offset-4";
+
+/** The one click that does an open step, where the panel can offer it. */
+function StepAction({ step }: { step: GettingStartedStep }) {
+	const { basePath, can, server } = usePanel();
+	const address = server.connectAddress;
+	const copy = useCallback(() => {
+		if (!address) {
+			return;
+		}
+		navigator.clipboard.writeText(address).then(
+			() => {
+				toast.success("Address copied");
+				window.dispatchEvent(new Event(ADDRESS_COPIED_EVENT));
+			},
+			() => toast.error("Could not access the clipboard")
+		);
+	}, [address]);
+	if (step.id === "address" && address) {
+		return (
+			<button className={STEP_ACTION} onClick={copy} type="button">
+				<Copy aria-hidden className="size-3.5" /> Copy
+			</button>
+		);
+	}
+	if (step.id === "backup" && can("backups")) {
+		return (
+			<GuardedLink className={STEP_ACTION} href={`${basePath}/backups`}>
+				Backups <ArrowRight aria-hidden className="size-3.5" />
+			</GuardedLink>
+		);
+	}
+	if (step.id === "schedule" && can("schedules")) {
+		return (
+			<GuardedLink className={STEP_ACTION} href={`${basePath}/schedules`}>
+				Schedules <ArrowRight aria-hidden className="size-3.5" />
+			</GuardedLink>
+		);
+	}
+	return null;
+}
 
 /** Persisted checklist progress for one server (v4 U8). */
 function useProgress(serverId: string) {
@@ -114,21 +160,25 @@ export function GettingStartedCard() {
 					<X />
 				</Button>
 			</div>
-			<ol className="divide-y border-y">
+			{/* Two columns from sm up: the list is a glance, not a screen. */}
+			<ol className="grid gap-x-10 border-t sm:grid-cols-2">
 				{steps.map((step) => (
-					<li className="flex items-start gap-3 py-2.5" key={step.id}>
+					<li
+						className="flex min-h-11 items-center gap-3 border-b py-2"
+						key={step.id}
+					>
 						{step.done ? (
 							<Check
 								aria-hidden
-								className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+								className="size-4 shrink-0 text-muted-foreground"
 							/>
 						) : (
 							<Circle
 								aria-hidden
-								className="mt-0.5 size-4 shrink-0 text-muted-foreground/60"
+								className="size-4 shrink-0 text-muted-foreground/60"
 							/>
 						)}
-						<div className="min-w-0">
+						<div className="min-w-0 flex-1">
 							<p
 								className={
 									step.done
@@ -147,6 +197,7 @@ export function GettingStartedCard() {
 								</p>
 							)}
 						</div>
+						{step.done ? null : <StepAction step={step} />}
 					</li>
 				))}
 			</ol>

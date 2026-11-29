@@ -122,9 +122,7 @@ function EditorFrame({
 				</Button>
 				<div className="min-w-0 flex-1">
 					<div className="truncate font-medium text-sm">{basename(path)}</div>
-					<div className="truncate font-mono text-muted-foreground text-xs">
-						/{path}
-					</div>
+					<div className="truncate text-muted-foreground text-xs">/{path}</div>
 				</div>
 				{meta}
 				<div className="flex items-center gap-1">{actions}</div>

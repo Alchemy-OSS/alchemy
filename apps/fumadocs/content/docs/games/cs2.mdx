@@ -81,17 +81,17 @@ Check the console after the restart. A line like `Logged into Steam as …` /
 <Callout type="warn" title="First boot takes a while">
   The first install downloads about 60 GB through SteamCMD. Expect up to about 30
   minutes; the panel shows install progress. After that the files live on your
-  Volume, so restarts and wakes from hibernation only download updates.
+  Volume, so restarts and wakes from sleep only download updates.
 </Callout>
 
-## Connect address and hibernation
+## Connect address and sleep
 
 - With the [Static IP add-on](/docs/static-ip), Steam sees the server under the
-  same IP across hibernation, and the server advertises that address
+  same IP across sleep, and the server advertises that address
   (`+net_public_adr`). Favourites keep working.
 - Without it, the IP may change on every wake. Share the `<name>.<zone>` hostname
   instead of the raw IP.
-- Wake-on-connect needs the add-on. While hibernated, the server browser shows
+- Wake-on-connect needs the add-on. While asleep, the server browser shows
   **[Sleeping] &lt;name&gt;**; `connect` times out while it wakes, so retry after a
   minute.
 

@@ -1,0 +1,399 @@
+/* The Alchemy look: the tokens of packages/ui/src/styles/globals.css mapped
+   to the kit's. Black and white, hairlines instead of shadows, Geist, the
+   softened corners; green only for "running". */
+.ap .ss-stage {
+	--ss-font: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+	--ss-canvas: oklch(1 0 0);
+	--ss-surface: oklch(1 0 0);
+	--ss-chrome: oklch(0.985 0 0);
+	--ss-line: oklch(0.93 0 0);
+	--ss-line-faint: oklch(0.95 0 0);
+	--ss-text-strong: oklch(0.145 0 0);
+	--ss-text: oklch(0.52 0 0);
+	--ss-text-faint: oklch(0.62 0 0);
+	--ss-icon: oklch(0.42 0 0);
+	--ss-accent: oklch(0.145 0 0);
+	--ss-accent-2: oklch(0.145 0 0);
+	--ap-muted: oklch(0.955 0 0);
+	--ss-success: oklch(0.6 0.17 150);
+	--ss-warning: oklch(0.7 0.15 70);
+	--ss-ink-4: oklch(0.9 0 0);
+	--ss-radius-sm: 8px;
+	--ss-radius-md: 12px;
+	--ss-radius-lg: 14px;
+	--ss-radius-window: 14px;
+	--ap-log: oklch(0.145 0 0);
+	--ap-log-text: oklch(0.87 0 0);
+	--ap-ok: oklch(0.78 0.17 150);
+
+	overflow: hidden;
+	background: transparent;
+}
+
+.ap .ss-stage[data-theme="dark"] {
+	--ss-canvas: oklch(0 0 0);
+	--ss-surface: oklch(0 0 0);
+	--ss-chrome: oklch(0.145 0 0);
+	--ss-line: oklch(0.235 0 0);
+	--ss-line-faint: oklch(0.2 0 0);
+	--ss-text-strong: oklch(0.948 0 0);
+	--ss-text: oklch(0.715 0 0);
+	--ss-text-faint: oklch(0.56 0 0);
+	--ss-icon: oklch(0.78 0 0);
+	--ss-accent: oklch(0.948 0 0);
+	--ss-accent-2: oklch(0.948 0 0);
+	--ap-muted: oklch(0.2 0 0);
+	--ss-success: oklch(0.72 0.17 150);
+	--ss-warning: oklch(0.8 0.15 80);
+	--ss-ink-4: oklch(0.27 0 0);
+	--ap-log: oklch(0.145 0 0);
+}
+
+/* The window is whole at the top and the sides and fades out at its foot,
+   over the quick commands and the command field. A mask, so it dissolves
+   into the page whatever the colour of the page. */
+.ap .ap-mask {
+	position: absolute;
+	inset: 0;
+	mask-image: linear-gradient(to bottom, #000 486px, transparent 556px);
+}
+
+/* The product is flat: a hairline, no shadow */
+.ap .ap-win {
+	width: 100%;
+	height: 620px;
+	border: 1px solid var(--ss-line);
+	box-shadow: none;
+}
+
+.ap .ap-win .ss-window__body {
+	background: var(--ss-surface);
+}
+
+.ap .ap-body {
+	padding: 22px 28px 0;
+	font-size: 13px;
+	color: var(--ss-text-strong);
+}
+
+.ap .ap-head {
+	display: flex;
+	gap: 16px;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+.ap .ap-id {
+	display: grid;
+	gap: 5px;
+	min-width: 0;
+}
+
+.ap .ap-name {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	white-space: nowrap;
+}
+
+.ap .ap-title {
+	font-size: 20px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.025em;
+}
+
+.ap .ap-status {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	font-size: 13px;
+	line-height: 1.3;
+	color: var(--ss-text-strong);
+}
+
+.ap .ap-dot {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	background: var(--ss-success);
+	border-radius: 50%;
+	transition: background-color 0.2s ease;
+}
+
+.ap .ap-status:not([data-power="running"]) .ap-dot {
+	background: var(--ss-warning);
+}
+
+.ap .ap-meta {
+	font-size: 13px;
+	line-height: 1.3;
+	color: var(--ss-text);
+}
+
+.ap .ap-power {
+	display: flex;
+	flex: none;
+	gap: 6px;
+}
+
+.ap .ap-power .ss-button {
+	font-size: 13px;
+}
+
+.ap .ap-power .ss-button svg {
+	color: var(--ss-icon);
+}
+
+/* The arrow and the spinner in one cell */
+.ap .ap-mark {
+	display: grid;
+	place-items: center;
+	width: 14px;
+	height: 14px;
+}
+
+.ap .ap-mark > * {
+	grid-area: 1 / 1;
+	transition: opacity 0.18s ease;
+}
+
+.ap .ap-mark[data-pending] > :first-child,
+.ap .ap-mark:not([data-pending]) > .ss-spinner {
+	opacity: 0;
+}
+
+/* The strip of meters over every tab */
+.ap .ap-meters {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 28px;
+	margin-top: 22px;
+}
+
+.ap .ap-gauge {
+	display: grid;
+	gap: 8px;
+	min-width: 0;
+}
+
+.ap .ap-gauge__line {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: space-between;
+	height: 17px;
+	font-size: 13px;
+	line-height: 1.3;
+	white-space: nowrap;
+}
+
+.ap .ap-gauge__label {
+	color: var(--ss-text);
+}
+
+.ap .ap-gauge__value {
+	font-variant-numeric: tabular-nums;
+	color: var(--ss-text-strong);
+}
+
+.ap .ap-gauge__bar {
+	width: 100%;
+	height: 4px;
+	background: var(--ap-muted);
+}
+
+.ap .ap-tabs {
+	margin-top: 20px;
+	border-bottom: 1px solid var(--ss-line);
+}
+
+.ap .ap-tabs .ss-tabs {
+	font-size: 13px;
+}
+
+/* The console card */
+.ap .ap-console {
+	margin-top: 16px;
+	overflow: hidden;
+	border: 1px solid var(--ss-line);
+	border-radius: var(--ss-radius-md);
+}
+
+.ap .ap-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	/* Tall enough that "Live" has about the same room above it as beside it */
+	height: 42px;
+	/* The same inset as the log under it, so "Live" and the lines share an edge */
+	padding: 0 14px;
+	border-bottom: 1px solid var(--ss-line);
+}
+
+.ap .ap-live {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	font-size: 12px;
+	line-height: 1.3;
+	color: var(--ss-text);
+}
+
+.ap .ap-tools {
+	display: flex;
+	gap: 18px;
+	align-items: center;
+}
+
+/* Seven lines of the log show at once, and an eighth above them under a
+   short fade, so the log reads as going on. The track moves up a line at a
+   time. */
+.ap .ap-log {
+	box-sizing: border-box;
+	height: 200px;
+	padding: 12px 14px;
+	background: var(--ap-log);
+}
+
+.ap .ap-view {
+	height: 100%;
+	overflow: hidden;
+	mask-image: linear-gradient(to bottom, transparent 2px, #000 26px);
+}
+
+.ap .ap-track {
+	transition: transform 0.5s cubic-bezier(0.45, 0, 0.1, 1);
+	will-change: transform;
+}
+
+.ap .ap-line {
+	height: 22px;
+	font-size: 13px;
+	line-height: 22px;
+	color: var(--ap-log-text);
+	white-space: nowrap;
+	opacity: 0;
+	transition:
+		opacity 0.35s ease 0.12s,
+		color 0.4s ease;
+}
+
+.ap .ap-line[data-on] {
+	opacity: 1;
+}
+
+.ap .ap-line[data-ok] {
+	color: var(--ap-ok);
+}
+
+.ap [data-instant] .ap-track,
+.ap [data-instant] .ap-line {
+	transition: none;
+}
+
+.ap .ap-foot {
+	display: grid;
+	gap: 10px;
+	padding: 12px 14px;
+	border-top: 1px solid var(--ss-line);
+}
+
+.ap .ap-chips {
+	display: flex;
+	gap: 6px;
+}
+
+.ap .ap-chip {
+	display: inline-flex;
+	align-items: center;
+	height: 24px;
+	padding: 0 9px;
+	border: 1px solid var(--ss-line);
+	border-radius: var(--ss-radius-sm);
+}
+
+.ap .ap-field {
+	display: flex;
+	gap: 8px;
+}
+
+.ap .ap-input,
+.ap .ap-send {
+	display: inline-flex;
+	align-items: center;
+	height: 34px;
+	padding: 0 12px;
+	border: 1px solid var(--ss-line);
+	border-radius: var(--ss-radius-md);
+}
+
+.ap .ap-input {
+	flex: 1;
+}
+
+/* Narrow: the same window at the width of the column. The header stacks, the
+   meters go (as in the product on a phone) and the tab row runs off its
+   right edge under a short fade, as the real one scrolls. */
+.ap .ss-stage[data-layout="compact"] .ap-win {
+	height: 548px;
+}
+
+.ap .ss-stage[data-layout="compact"] .ap-mask {
+	mask-image: linear-gradient(to bottom, #000 380px, transparent 446px);
+}
+
+.ap .ss-stage[data-layout="compact"] .ap-body {
+	padding: 16px 16px 0;
+}
+
+.ap .ss-stage[data-layout="compact"] .ap-head {
+	display: grid;
+	gap: 12px;
+}
+
+.ap .ss-stage[data-layout="compact"] .ap-title {
+	font-size: 18px;
+}
+
+.ap .ss-stage[data-layout="compact"] .ap-tabs {
+	margin-top: 16px;
+}
+
+.ap .ss-stage[data-layout="compact"] .ap-console {
+	margin-top: 14px;
+}
+
+.ap .ss-stage[data-layout="compact"] .ap-log {
+	height: 178px;
+}
+
+.ap .ss-stage[data-layout="compact"] .ap-line {
+	font-size: 12.5px;
+}
+
+/* The stage is drawn once the page font is ready: it fades in, never pops */
+.ap {
+	animation: ap-in 0.45s ease both;
+}
+
+@keyframes ap-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ap {
+		animation: none;
+	}
+}
+
+/* The compact design has no browser window: the panel is the page, in a
+   rounded frame like the cards of the site */
+.ap .ap-sheet {
+	box-sizing: border-box;
+	overflow: hidden;
+	background: var(--ss-surface);
+	border-radius: var(--ss-radius-window);
+}

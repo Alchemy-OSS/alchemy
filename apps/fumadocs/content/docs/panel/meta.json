@@ -1,5 +1,8 @@
 {
-  "title": "Panel guide",
+  "root": true,
+  "title": "Server panel",
+  "description": "Console, files, mods, backups and schedules.",
+  "icon": "LayoutDashboard",
   "pages": [
     "index",
     "console",

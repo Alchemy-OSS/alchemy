@@ -231,7 +231,7 @@ function ApprovalPrompt({
 		<div className="w-full max-w-xl overflow-hidden rounded-md border border-foreground/30 text-xs">
 			<div className="flex items-center gap-2 px-2.5 py-1.5">
 				<ShieldQuestion className="size-3.5 shrink-0 text-muted-foreground" />
-				<span className="min-w-0 flex-1 truncate font-mono">
+				<span className="min-w-0 flex-1 truncate">
 					{approvalSummary(name, input)}
 				</span>
 			</div>
@@ -312,7 +312,7 @@ export function ToolCard({
 				{done ? (
 					<Icon className="size-3.5 shrink-0 text-muted-foreground" />
 				) : null}
-				<span className="min-w-0 flex-1 truncate font-mono">{view.title}</span>
+				<span className="min-w-0 flex-1 truncate">{view.title}</span>
 				{expandable ? (
 					<ChevronRight
 						className={cn(

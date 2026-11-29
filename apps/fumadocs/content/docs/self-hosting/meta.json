@@ -1,5 +1,8 @@
 {
+  "root": true,
   "title": "Self-hosting",
+  "description": "Run Alchemy on your own infrastructure.",
+  "icon": "HardDrive",
   "pages": [
     "index",
     "local-development",

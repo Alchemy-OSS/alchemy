@@ -8,6 +8,12 @@ The console streams the game's stdout and stderr over a WebSocket
 (`/api/servers/:id/ws`). When you open it, you first get recent scrollback, then
 new lines as they arrive.
 
+<Screen
+  name="console"
+  phone
+  alt="The Console tab: a Live mark, Search, a line filter, Pause and Download log, the server log, a row of quick commands and the command field with a Send button."
+/>
+
 ## Sending commands
 
 Type into the input and press <kbd>Enter</kbd>. The command goes to the game's
@@ -99,8 +105,8 @@ patterns, most specific first. Unknown causes still create an incident, with
 
 | Situation | What you see |
 | --- | --- |
-| Hibernated or suspended | No VM is running, so there's no console. Wake the server first |
-| Provisioning or waking | The provisioning job log streams instead |
+| Asleep or suspended | No VM is running, so there's no console. Wake the server first |
+| Provisioning or waking up | The provisioning job log streams instead |
 | Agent offline / unreachable | The last known output stays visible; it reconnects automatically |
 
 <Callout title="Automation">

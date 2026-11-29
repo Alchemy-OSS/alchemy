@@ -141,14 +141,14 @@ export function PublicStatusCard() {
 			<CardHeader>
 				<CardTitle>Public status page</CardTitle>
 				<CardDescription>
-					Share a page showing whether the server is up and who is online.
-					Nothing private (owner, plan, server ID) is shown.
+					Share a page that shows whether the server is online and who is
+					playing. Nothing private (owner, plan, server ID) is shown.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="grid gap-4 py-4">
 				{label ? null : (
 					<p className="text-muted-foreground text-sm">
-						Pick a subdomain in Address first: it becomes the page's link.
+						Pick a subdomain under Address first. It becomes the page's link.
 					</p>
 				)}
 				<ToggleRow
@@ -167,8 +167,8 @@ export function PublicStatusCard() {
 					disabled={!(settings.enabled && wakerAvailable)}
 					hint={
 						wakerAvailable
-							? "Visitors can wake the server while it sleeps (rate limited)."
-							: "Needs wake-on-join in this region."
+							? "Visitors can wake the server while it sleeps. There is a limit on how often."
+							: "Waking by visitors is not available in this region."
 					}
 					label='Show "Wake now"'
 					onChange={onWake}

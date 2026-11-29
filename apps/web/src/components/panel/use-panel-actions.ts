@@ -15,13 +15,13 @@ import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { queryKeys } from "@/lib/query-keys";
 
 const POWER_LABELS: Record<PowerAction, string> = {
-	kill: "Kill",
+	kill: "Force kill",
 	restart: "Restart",
 	start: "Start",
 	stop: "Stop",
 };
 
-/** Power / wake / hibernate / redeploy mutations shared by the header and state screens. */
+/** Power / wake / sleep / redeploy mutations shared by the header and state screens. */
 export function usePanelActions(server: GameServerDto) {
 	const queryClient = useQueryClient();
 	const socket = useServerSocket();
@@ -42,7 +42,7 @@ export function usePanelActions(server: GameServerDto) {
 		onMutate: (action) => toast.loading(POWER_PROGRESS_LABELS[action]),
 		onSuccess: (_data, action, toastId) => {
 			if (!socket.connected) {
-				toast.success(`${POWER_LABELS[action]} signal sent`, { id: toastId });
+				toast.success(`${POWER_LABELS[action]} sent`, { id: toastId });
 				return;
 			}
 			const settled = socket.waitForPower(action).then((result) => {
@@ -75,10 +75,10 @@ export function usePanelActions(server: GameServerDto) {
 
 	const hibernate = useMutation({
 		mutationFn: () => api.hibernate(server.id),
-		onError: (error) => toast.error(`Hibernate failed: ${errorMessage(error)}`),
+		onError: (error) => toast.error(`Sleep failed: ${errorMessage(error)}`),
 		onSuccess: (next) => {
 			setServer(next);
-			toast.success("Hibernating. The world is saved first.");
+			toast.success("Going to sleep. The world is saved first.");
 		},
 	});
 
@@ -87,7 +87,7 @@ export function usePanelActions(server: GameServerDto) {
 		onError: (error) => toast.error(`Redeploy failed: ${errorMessage(error)}`),
 		onSuccess: (next) => {
 			setServer(next);
-			toast.success("Redeploy queued. Your server is being rebuilt.");
+			toast.success("Redeploy started. Your server is being set up again.");
 		},
 	});
 

@@ -22,7 +22,6 @@ import {
 	LifeBuoy,
 	Loader2,
 	Lock,
-	Moon,
 	RefreshCw,
 	ServerCrash,
 	Sunrise,
@@ -32,6 +31,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useCallback } from "react";
+import { LogoMark } from "@/components/logo";
 import { StatusLink } from "@/components/status/status-link";
 import { READY_IN } from "@/lib/copy";
 import { formatRelativeTime } from "@/lib/format";
@@ -117,18 +117,18 @@ export function HibernatedScreen() {
 	const onWake = useCallback(() => wake.mutate(), [wake]);
 	const waking = server.status === "waking";
 	const hibernating = server.status === "hibernating";
-	let title = "Your server is hibernated";
+	let title = "Your server is asleep";
 	if (waking) {
 		title = "Waking up…";
 	} else if (hibernating) {
-		title = "Hibernating…";
+		title = "Going to sleep…";
 	}
 	let actions: ReactNode = null;
 	if (waking || hibernating) {
 		actions = (
 			<Button disabled size="lg" variant="outline">
 				<Loader2 className="animate-spin" />
-				{waking ? "Starting up" : "Saving and shutting down"}
+				{waking ? "Starting up" : "Saving and turning off"}
 			</Button>
 		);
 	} else if (can("power")) {
@@ -147,7 +147,7 @@ export function HibernatedScreen() {
 	return (
 		<ScreenFrame
 			actions={actions}
-			icon={<Moon className="size-6" />}
+			icon={<LogoMark asleep className="size-10" />}
 			title={title}
 			tone="info"
 		>
@@ -157,7 +157,7 @@ export function HibernatedScreen() {
 					? " and keeps the same address."
 					: "; the address may change."}
 				{billingEnabled
-					? ` Storage only while asleep (${formatCents(plan.priceHibernatedHourlyCents * 730)}/mo).`
+					? ` While asleep you only pay for storage (${formatCents(plan.priceHibernatedHourlyCents * 730)}/mo).`
 					: null}
 			</p>
 			{exhausted ? (
@@ -322,9 +322,9 @@ export function SuspendedScreen() {
 			tone="danger"
 		>
 			<p>
-				The subscription for this server has lapsed, so it was hibernated and
-				locked. Your data is still safe on its volume — renew billing from
-				Settings → Manage billing to unlock it.
+				The subscription for this server has ended, so it was put to sleep and
+				locked. Your files are still safe. To unlock it, renew billing under
+				Settings, Manage billing.
 			</p>
 		</ScreenFrame>
 	);
@@ -389,10 +389,33 @@ export function ErrorScreen() {
 			tone="danger"
 		>
 			<p>
-				{server.statusMessage ??
-					"The last infrastructure job failed. Check the Overview tab for job logs, then retry the deployment."}
+				Your server could not finish starting up, so players can't join right
+				now. Retry the deployment first. If it fails again, contact support and
+				send them the technical details below.
 			</p>
+			<TechnicalDetails
+				lines={[
+					server.statusMessage ?? "No error message was reported.",
+					"Status: error. More in Deployments on the Overview tab.",
+				]}
+			/>
 		</ScreenFrame>
+	);
+}
+
+/** A small fold with the raw detail support needs, kept out of the main text. */
+function TechnicalDetails({ lines }: { lines: readonly string[] }) {
+	return (
+		<details className="mt-4 text-[13px] text-muted-foreground">
+			<summary className="cursor-pointer select-none rounded-sm outline-none hover:text-foreground focus-visible:underline">
+				Technical details
+			</summary>
+			<div className="mt-2 space-y-1 break-words">
+				{lines.map((line) => (
+					<p key={line}>{line}</p>
+				))}
+			</div>
+		</details>
 	);
 }
 
@@ -451,19 +474,25 @@ export function UnreachableScreen() {
 			icon={<WifiOff className="size-6" />}
 			title={
 				server.status === "unreachable"
-					? "Server agent unreachable"
+					? "Can't reach your server"
 					: "Connecting to your server…"
 			}
 			tone={server.status === "unreachable" ? "danger" : "default"}
 		>
 			<p>
-				The management agent on the VM hasn't checked in{" "}
-				{server.lastSeenAt
-					? `since ${formatRelativeTime(server.lastSeenAt)}`
-					: "yet"}
-				. This usually resolves itself after a reboot or network blip. If it
-				persists for more than a few minutes, redeploy the server.
+				Your server stopped answering, so the console, files and stats are
+				paused and players may not be able to join. This usually fixes itself
+				within a few minutes, for example after a restart or a short network
+				drop. If it does not, retry the deployment.
 			</p>
+			<TechnicalDetails
+				lines={[
+					server.lastSeenAt
+						? `Last check-in from the server: ${formatRelativeTime(server.lastSeenAt)}.`
+						: "The server has not checked in yet.",
+					`Status: ${server.status}.`,
+				]}
+			/>
 		</ScreenFrame>
 	);
 }
@@ -494,7 +523,7 @@ export function stateScreenFor(server: GameServerDto): ReactNode | null {
 
 /**
  * Wraps tabs that need a live agent (console, files, backups). Renders the
- * matching state screen when the VM is hibernated, provisioning, etc.
+ * matching state screen when the machine is asleep, being set up, etc.
  */
 export function AgentGate({ children }: { children: ReactNode }) {
 	const { server } = usePanel();
@@ -524,8 +553,8 @@ export function ConnectionBanner() {
 				<Loader2 className="animate-spin" />
 				<AlertTitle>Changing plan…</AlertTitle>
 				<AlertDescription>
-					Moving to {pendingPlan.name}. The server hibernates and comes back on
-					the new plan in a few minutes.
+					Moving to {pendingPlan.name}. The server goes to sleep and comes back
+					on the new plan in a few minutes.
 				</AlertDescription>
 			</Alert>
 		);
@@ -534,13 +563,13 @@ export function ConnectionBanner() {
 		return (
 			<Alert variant="destructive">
 				<AlertTriangle />
-				<AlertTitle>Agent unreachable</AlertTitle>
+				<AlertTitle>Can't reach your server</AlertTitle>
 				<AlertDescription>
-					The VM has missed its heartbeats
+					Your server stopped answering
 					{server.lastSeenAt
 						? ` (last seen ${formatRelativeTime(server.lastSeenAt)})`
 						: ""}
-					. Live console, files and stats are unavailable until it reconnects.
+					. The console, files and stats come back when it reconnects.
 				</AlertDescription>
 			</Alert>
 		);
@@ -551,8 +580,8 @@ export function ConnectionBanner() {
 				<CloudOff />
 				<AlertTitle>Live connection lost</AlertTitle>
 				<AlertDescription className="flex flex-wrap items-center gap-2">
-					Reconnecting to the panel (attempt {socket.reconnectAttempt})… Data
-					shown may be stale.
+					Reconnecting (attempt {socket.reconnectAttempt})… What you see may be
+					out of date.
 					<Button onClick={socket.reconnect} size="xs" variant="outline">
 						Retry now
 					</Button>
@@ -584,25 +613,44 @@ export function DiskBanner() {
 	if (can("billing")) {
 		links.push({ href: `${basePath}/settings`, label: "Change plan" });
 	}
+	const danger = view.tone === "danger";
+	// One line from lg up: it shows on every tab, so it must not push the
+	// page down. The full sentence wraps under the title on smaller screens.
 	return (
-		<Alert
-			role={view.tone === "danger" ? "alert" : "status"}
-			variant={view.tone === "danger" ? "destructive" : "default"}
+		<div
+			className="flex flex-col gap-x-4 gap-y-1 rounded-lg border px-3 py-2 text-sm lg:flex-row lg:items-center"
+			role={danger ? "alert" : "status"}
 		>
-			<HardDrive />
-			<AlertTitle>{view.title}</AlertTitle>
-			<AlertDescription>
-				<p>{view.description}</p>
-				{links.length > 0 ? (
-					<p className="flex flex-wrap gap-x-3 gap-y-1">
-						{links.map((link) => (
-							<Link href={link.href as Route} key={link.href}>
-								{link.label}
-							</Link>
-						))}
-					</p>
-				) : null}
-			</AlertDescription>
-		</Alert>
+			<p className="flex min-w-0 flex-col gap-x-2 lg:flex-row lg:items-center">
+				<span
+					className={cn(
+						"flex shrink-0 items-center gap-2 font-medium",
+						danger && "text-destructive"
+					)}
+				>
+					<HardDrive aria-hidden className="size-4" />
+					{view.title}
+				</span>
+				<span
+					className="min-w-0 text-muted-foreground lg:truncate"
+					title={view.description}
+				>
+					{view.description}
+				</span>
+			</p>
+			{links.length > 0 ? (
+				<p className="flex shrink-0 flex-wrap gap-x-3 gap-y-1 lg:ml-auto">
+					{links.map((link) => (
+						<Link
+							className="underline underline-offset-4 hover:text-muted-foreground"
+							href={link.href as Route}
+							key={link.href}
+						>
+							{link.label}
+						</Link>
+					))}
+				</p>
+			) : null}
+		</div>
 	);
 }

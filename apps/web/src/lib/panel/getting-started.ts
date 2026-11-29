@@ -65,10 +65,10 @@ export function gettingStartedSteps(
 	const joined = progress.joined || (input.playersOnline ?? 0) > 0;
 	return [
 		{
-			description: "Your server and its disk are set up.",
+			description: "Your server and its storage are ready.",
 			done: deployed,
 			id: "deployed",
-			label: "Deploy the server",
+			label: "Create the server",
 		},
 		{
 			description: "Start the game once so it generates its files.",
@@ -83,19 +83,19 @@ export function gettingStartedSteps(
 			label: "Copy your address",
 		},
 		{
-			description: "Join from the game client.",
+			description: "Open the game and join with the address.",
 			done: joined,
 			id: "joined",
 			label: "Welcome your first player",
 		},
 		{
-			description: "Snapshot your world before you change anything big.",
+			description: "Save a copy of your world before you change anything big.",
 			done: (input.backups ?? 0) > 0,
 			id: "backup",
 			label: "Make a backup",
 		},
 		{
-			description: "Automate restarts, backups or a nightly hibernate.",
+			description: "Let restarts, backups or a nightly sleep run on their own.",
 			done: (input.schedules ?? 0) > 0,
 			id: "schedule",
 			label: "Add a schedule",

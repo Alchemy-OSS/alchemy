@@ -1,14 +1,6 @@
 "use client";
 
 import type { GameServerDto } from "@alchemy/shared/api";
-import {
-	Breadcrumb,
-	BreadcrumbItem,
-	BreadcrumbLink,
-	BreadcrumbList,
-	BreadcrumbPage,
-	BreadcrumbSeparator,
-} from "@alchemy/ui/components/breadcrumb";
 import { Button } from "@alchemy/ui/components/button";
 import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -27,7 +19,8 @@ import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { TRANSITIONAL_STATUSES } from "@/lib/server-status";
 import { EulaBanner } from "./eula-banner";
-import { GuardedLink, PanelNavigationProvider } from "./navigation-guard";
+import { PanelNavigationProvider } from "./navigation-guard";
+import { PanelCommands } from "./panel-commands";
 import { buildPanelValue, PanelContext } from "./panel-context";
 import { PanelHeader } from "./panel-header";
 import { PanelNav } from "./panel-nav";
@@ -65,10 +58,13 @@ function fatalStatus(error: unknown): number | null {
 export function PanelSkeleton() {
 	return (
 		<div className="space-y-4">
-			<div className="space-y-6 pt-2">
-				<div className="space-y-2">
-					<Skeleton className="h-7 w-48" />
-					<Skeleton className="h-4 w-72" />
+			<div className="space-y-4">
+				<div className="flex items-center gap-3">
+					<Skeleton className="size-10 rounded-[22%]" />
+					<div className="space-y-2">
+						<Skeleton className="h-6 w-48" />
+						<Skeleton className="h-4 w-72 max-w-full" />
+					</div>
 				</div>
 				<div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
 					<Skeleton className="h-8" />
@@ -169,7 +165,8 @@ export function ServerPanelShell({
 	} else if (panel) {
 		content = (
 			<PanelContext.Provider value={panel}>
-				<div className="space-y-4 sm:space-y-6">
+				<PanelCommands />
+				<div className="space-y-4">
 					<PanelHeader />
 					<ConnectionBanner />
 					<TrialBanner />
@@ -201,24 +198,7 @@ export function ServerPanelShell({
 	return (
 		<ServerSocketContext.Provider value={socket}>
 			<PanelNavigationProvider>
-				<div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6 sm:px-6">
-					<Breadcrumb className="text-[13px]">
-						<BreadcrumbList>
-							<BreadcrumbItem>
-								<BreadcrumbLink
-									render={<GuardedLink href={routes.dashboard} />}
-								>
-									Dashboard
-								</BreadcrumbLink>
-							</BreadcrumbItem>
-							<BreadcrumbSeparator />
-							<BreadcrumbItem>
-								<BreadcrumbPage className="max-w-[60vw] truncate">
-									{server?.name ?? "Server"}
-								</BreadcrumbPage>
-							</BreadcrumbItem>
-						</BreadcrumbList>
-					</Breadcrumb>
+				<div className="mx-auto w-full max-w-6xl px-4 pt-5 pb-6 sm:px-6">
 					{content}
 				</div>
 			</PanelNavigationProvider>

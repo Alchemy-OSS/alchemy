@@ -4,31 +4,45 @@ description: How the control plane, the provisioner, Alchemy stacks and the on-V
 icon: Network
 ---
 
-Alchemy Game Cloud is a Bun + Turborepo monorepo. You can run the whole platform on
+Alchemy is a Bun + Turborepo monorepo. You can run the whole platform on
 your own Hetzner Cloud account. This section is for operators.
 
-```
- browser / native / extension
-        │  HTTPS + WSS (Better Auth session)
-        ▼
- apps/server  (Hono on Bun) ── MongoDB (mongoose, packages/db)
-   ├─ REST /api/*, WS /api/servers/:id/ws      ── Polar (checkout, webhooks, usage events)
-   ├─ Tunnel hub  WS /agent/v1/connect  ◄──────────────┐ agent dials OUT (TLS via control plane)
-   └─ Provisioner (job queue in Mongo)                  │
-        │ spawns `alchemy deploy|destroy`               │
-        ▼                                               │
- packages/infra/src/game-server.ts  (Alchemy Stack, one stage per game server: gs-<slug>)
-   shared game Firewall (GS_FIREWALL_ID) · Hetzner.Volume (game data)
-   Hetzner.FloatingIp (only with the Static IP add-on, GS_STABLE_IP=true) + DNS record
-   Hetzner.Server (only when GS_RUNNING=true; image GS_IMAGE, type GS_SERVER_TYPE)
-   Hetzner.Service  ── apps/agent (bundled by Alchemy, systemd unit) ──┘
-                         └─ docker container running the game, data bind-mounted from the Volume
+<Mermaid
+  alt="Clients reach apps/server over HTTPS and WebSocket. The server holds the REST and socket API, the tunnel hub and the provisioner, and talks to MongoDB and Polar. The provisioner spawns alchemy deploy or destroy for one stack per game server: a shared firewall, a Volume, an optional Floating IP with a DNS record, and a Hetzner server that runs the agent, which runs the game in Docker and dials out to the tunnel hub."
+  chart={`
+flowchart TB
+  clients("browser / native / extension") -->|"HTTPS + WSS (Better Auth session)"| api
+  subgraph server ["apps/server (Hono on Bun)"]
+    api["REST /api/*, WS /api/servers/:id/ws"]
+    prov["Provisioner (job queue in Mongo)"]
+    hub["Tunnel hub: WS /agent/v1/connect"]
+  end
+  api --- db[("MongoDB (packages/db)")]
+  api --- polar["Polar: billing"]
+  prov -->|"spawns alchemy deploy or destroy"| vm
+  hub -.-|"the agent dials out (TLS via the control plane)"| agent
+  subgraph stack ["packages/infra/src/game-server.ts: one stage per game server"]
+    vm["Hetzner.Server (only when GS_RUNNING=true)"]
+    agent["Hetzner.Service: apps/agent, a systemd unit"]
+    game["Docker container running the game"]
+    vol[("Hetzner.Volume: game data")]
+    fip["Hetzner.FloatingIp + DNS record (GS_STABLE_IP=true)"]
+    fw["Shared game Firewall (GS_FIREWALL_ID)"]
+    vm --> agent --> game
+    vm ~~~ fip ~~~ fw
+    game ---|"data bind-mounted"| vol
+  end
+`}
+/>
 
- packages/infra/src/customer-base.ts  (CustomerBase stack: one Firewall per game, golden snapshot)
- packages/infra/src/platform.ts  (Platform stack: control VM, web, API, docs, one waker per network zone)
-   Hetzner.Server "Waker-<loc>" ── apps/waker ── GET /internal/waker/v1/assignments, POST …/wake
-     └─ holds the Floating IPs of hibernated servers, answers "sleeping", wakes on join
-```
+Two more stacks sit beside the per-server one:
+
+- `packages/infra/src/customer-base.ts` (CustomerBase): one Firewall per game and the
+  golden snapshot.
+- `packages/infra/src/platform.ts` (Platform): the control VM, web, API, docs and one
+  waker per network zone. Each `Waker-<loc>` server runs `apps/waker`, holds the
+  Floating IPs of hibernated servers, answers "sleeping" and wakes on a join. See
+  [Wakers](/docs/self-hosting/wakers).
 
 ## Components
 

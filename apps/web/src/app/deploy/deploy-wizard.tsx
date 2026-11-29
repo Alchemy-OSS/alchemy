@@ -11,7 +11,6 @@ import {
 	LOCATION_LIST,
 	type LocationId,
 	type PlanId,
-	type TrialStatusDto,
 	trialSupportsGame,
 } from "@alchemy/shared/plans";
 import { TURNSTILE_ACTIONS } from "@alchemy/shared/turnstile";
@@ -49,7 +48,7 @@ import { type BillingMode, defaultPlanFor } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { staticIpOffered } from "@/lib/static-ip";
-import { TRIAL_CHOICE, trialUnavailableText } from "@/lib/trial";
+import { TRIAL_CHOICE } from "@/lib/trial";
 import {
 	useAccount,
 	useCatalog,
@@ -82,7 +81,6 @@ import {
 	StepPlan,
 	Stepper,
 	StepRegion,
-	type TrialOption,
 } from "./deploy-steps";
 import {
 	DeploySummary,
@@ -109,22 +107,10 @@ function stepForErrors(errors: Record<string, string>): DeployStep | null {
 	return null;
 }
 
-function trialOptionFor(
-	offered: boolean,
-	game: GameDefinition | undefined,
-	status: TrialStatusDto | undefined
-): TrialOption | null {
-	if (!(offered && game && trialSupportsGame(game.id))) {
-		return null;
-	}
-	return { unavailable: trialUnavailableText(status) };
-}
-
 function submitLabelFor(billingMode: BillingMode, trial: boolean): string {
-	if (trial) {
-		return "Start free server";
-	}
-	return billingMode === "free" ? "Deploy server" : "Continue to checkout";
+	return trial || billingMode === "free"
+		? "Deploy server"
+		: "Continue to checkout";
 }
 
 /** The API refused the create for capacity (v5 B3): explain and offer the waitlist. */
@@ -160,7 +146,7 @@ function CapacityNotice({
 	);
 }
 
-/** Trial-only checks on the last step: verified email and Turnstile (v4 F10). */
+/** Extra checks on the last step of a trial draft: verified email and Turnstile (v4 F10). */
 function TrialChecks({
 	emailVerified,
 	siteKey,
@@ -174,7 +160,7 @@ function TrialChecks({
 }) {
 	return (
 		<div className="mt-8 grid gap-4 border-t pt-6">
-			<h3 className="font-medium text-sm">Free trial</h3>
+			<h3 className="font-medium text-sm">Verification</h3>
 			{emailVerified ? null : (
 				<Alert>
 					<MailWarning />
@@ -216,7 +202,7 @@ function withOfferedAddons(
 
 /** v5 H10: honest first-boot time instead of "under a minute". */
 function wizardSubtitle(game: GameDefinition | undefined): string {
-	return `Your own virtual machine, online in ${firstBootText(game)}.`;
+	return `A machine of its own, online in ${firstBootText(game)}.`;
 }
 
 /** v5 refusals of a create: capacity (waitlist) and a missing EULA acceptance. */
@@ -399,7 +385,7 @@ export function DeployWizard() {
 				window.location.assign(checkoutUrl);
 				return;
 			}
-			toast.success(`${server.name} is being provisioned`);
+			toast.success(`${server.name} is being set up`);
 			router.push(routes.server(server.id));
 		},
 	});
@@ -474,7 +460,6 @@ export function DeployWizard() {
 		setDraft((d) => ({ ...d, variables: { ...d.variables, [key]: value } }));
 	}, []);
 
-	const trialOption = trialOptionFor(features.trial, game, account.data?.trial);
 	const isTrial = Boolean(draft.trial);
 	const { canContinue, eulaChoice, offerStaticIp, staticIp, staticIpChoice } =
 		useV5Choices({
@@ -586,7 +571,6 @@ export function DeployWizard() {
 							location={draft.location}
 							onSelect={selectPlan}
 							selected={isTrial ? TRIAL_CHOICE : draft.planId}
-							trial={trialOption}
 						/>
 					) : null}
 					{step === 2 ? (

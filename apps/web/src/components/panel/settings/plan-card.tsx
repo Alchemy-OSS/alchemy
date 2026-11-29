@@ -259,7 +259,7 @@ export function PlanCard() {
 	const needsCheckout = Boolean(server.trial) && mode === "subscription";
 
 	return (
-		<Card className="scroll-mt-32" id="plan">
+		<Card>
 			<CardHeader>
 				<CardTitle>Plan</CardTitle>
 				<CardDescription>

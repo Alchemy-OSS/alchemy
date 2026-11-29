@@ -3,7 +3,7 @@ function plural(count: number, one: string, many: string): string {
 }
 
 export interface DeleteCounts {
-	/** Backups on the volume; null when unknown (hibernated, no access, still loading). */
+	/** Backups on the disk; null when unknown (asleep, no access, still loading). */
 	backups: number | null;
 	/** Pending invitations; null when unknown. */
 	invites: number | null;
@@ -22,11 +22,11 @@ export function deleteConsequences(
 	billed: boolean
 ): string[] {
 	const items = [
-		"The VM, the volume with all world data and the IP address are destroyed.",
+		"The machine, the disk with all your world data and the address are deleted for good.",
 	];
 	items.push(
 		counts.backups === null
-			? "All backups on the volume are deleted."
+			? "All backups stored on the server are deleted."
 			: `${plural(counts.backups, "backup is", "backups are")} deleted.`
 	);
 	if (counts.schedules === null || counts.schedules > 0) {

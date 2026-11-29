@@ -1,6 +1,6 @@
 "use client";
 
-import type { PowerAction } from "@alchemy/shared/api";
+import { hasStaticIp, type PowerAction } from "@alchemy/shared/api";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -55,11 +55,13 @@ const POWER_BUTTONS: {
 
 function PowerButton({
 	action,
+	compact,
 	disabled,
 	pending,
 	onRun,
 }: {
 	action: (typeof POWER_BUTTONS)[number];
+	compact: boolean;
 	disabled: boolean;
 	pending: boolean;
 	onRun: (action: PowerAction) => void;
@@ -68,18 +70,73 @@ function PowerButton({
 	const onClick = useCallback(() => onRun(action.action), [action, onRun]);
 	return (
 		<Button
+			aria-label={compact ? action.label : undefined}
 			disabled={disabled}
 			onClick={onClick}
-			size="sm"
-			variant={action.variant}
+			size={compact ? "icon-sm" : "sm"}
+			title={compact ? action.label : undefined}
+			variant={compact ? "ghost" : action.variant}
 		>
 			{pending ? <Loader2 className="animate-spin" /> : <Icon />}
-			{action.label}
+			{compact ? null : action.label}
 		</Button>
 	);
 }
 
-/** Start or Restart + Stop, an overflow menu (Hibernate, Force kill), and Wake. */
+/**
+ * The icon-only set for the stuck tab strip: the everyday actions (Start,
+ * Restart, Stop, Wake) and nothing that needs a confirmation.
+ */
+export function CompactPowerControls() {
+	const { server, can } = usePanel();
+	const socket = useServerSocket();
+	const { power, wake, busy, pendingPower } = usePanelActions(server);
+	const runPower = power.mutate;
+	const runWake = wake.mutate;
+	const onRun = useCallback(
+		(action: PowerAction) => runPower(action),
+		[runPower]
+	);
+	const onWake = useCallback(() => runWake(), [runWake]);
+
+	if (!can("power")) {
+		return null;
+	}
+	if (server.status === "hibernated") {
+		return (
+			<Button
+				aria-label="Wake"
+				disabled={wake.isPending || trialHoursUsedUp(server)}
+				onClick={onWake}
+				size="icon-sm"
+				title="Wake"
+				variant="ghost"
+			>
+				{wake.isPending ? <Loader2 className="animate-spin" /> : <Sunrise />}
+			</Button>
+		);
+	}
+	if (server.status !== "active" || !agentAvailable(server)) {
+		return null;
+	}
+	const visible = visiblePowerActions(socket.powerState ?? server.powerState);
+	return (
+		<div className="flex items-center gap-0.5">
+			{POWER_BUTTONS.filter((b) => visible.includes(b.action)).map((b) => (
+				<PowerButton
+					action={b}
+					compact
+					disabled={busy}
+					key={b.action}
+					onRun={onRun}
+					pending={pendingPower === b.action}
+				/>
+			))}
+		</div>
+	);
+}
+
+/** Start or Restart + Stop, an overflow menu (Sleep, Force kill), and Wake. */
 export function PowerControls() {
 	const { server, can } = usePanel();
 	const socket = useServerSocket();
@@ -195,6 +252,7 @@ export function PowerControls() {
 				{visible.map((b) => (
 					<PowerButton
 						action={b}
+						compact={false}
 						disabled={busy}
 						key={b.action}
 						onRun={onRun}
@@ -222,9 +280,9 @@ export function PowerControls() {
 						<DropdownMenuItem className="items-start" onClick={askHibernate}>
 							<Moon className="mt-0.5" />
 							<span className="grid gap-0.5">
-								<span>Hibernate (scale to zero)</span>
+								<span>Sleep</span>
 								<span className="text-[11px] text-muted-foreground">
-									Saves the world and shuts down. Files and address are kept.
+									Saves the world and turns the server off. Your files are kept.
 									Wake it any time.
 								</span>
 							</span>
@@ -232,8 +290,19 @@ export function PowerControls() {
 						{killable ? (
 							<>
 								<DropdownMenuSeparator />
-								<DropdownMenuItem onClick={askKill} variant="destructive">
-									<Skull /> Force kill
+								<DropdownMenuItem
+									className="items-start"
+									onClick={askKill}
+									variant="destructive"
+								>
+									<Skull className="mt-0.5" />
+									<span className="grid gap-0.5">
+										<span>Force kill</span>
+										<span className="text-[11px] text-muted-foreground">
+											Stops the game at once without saving. Only for when Stop
+											does not work.
+										</span>
+									</span>
 								</DropdownMenuItem>
 							</>
 						) : null}
@@ -247,13 +316,13 @@ export function PowerControls() {
 					<AlertDialogHeader>
 						<AlertDialogTitle>
 							{shown === "kill"
-								? "Kill the server process?"
-								: "Hibernate this server?"}
+								? "Force kill the game?"
+								: "Put this server to sleep?"}
 						</AlertDialogTitle>
 						<AlertDialogDescription>
 							{shown === "kill"
-								? "The game is terminated immediately without saving. Unsaved world progress may be lost and files can be corrupted. Prefer Stop when possible."
-								: `The game is stopped gracefully and the server shuts down. Your files and address are kept, and you can wake it any time in ${READY_IN}.`}
+								? "The game is stopped at once without saving. Recent progress may be lost and files can be damaged. Use Stop whenever you can."
+								: `The world is saved, then the server turns off. Your files are kept${hasStaticIp(server) ? " and the address stays the same" : "; the address may change when it wakes"}. Waking it takes ${READY_IN}.`}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
@@ -262,7 +331,7 @@ export function PowerControls() {
 							onClick={onConfirm}
 							variant={shown === "kill" ? "destructive" : "default"}
 						>
-							{shown === "kill" ? "Force kill" : "Hibernate"}
+							{shown === "kill" ? "Force kill" : "Sleep"}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

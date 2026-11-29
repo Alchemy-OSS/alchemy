@@ -11,28 +11,22 @@ import { ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { CopyButton } from "@/components/copy-button";
+import { ServerStatusBadge } from "@/components/server-status-badge";
 import { canSeeTab } from "@/lib/panel/access";
+import { ADDRESS_COPIED_EVENT } from "@/lib/panel/getting-started";
+import { PANEL_SECTIONS, sectionHref } from "@/lib/panel/sections";
+import { useServerSocket } from "@/lib/panel/use-server-socket";
 
 import { GuardedLink } from "./navigation-guard";
 import { usePanel } from "./panel-context";
+import { CompactPowerControls } from "./power-controls";
 
 /**
- * Panel sections. `more: true` tabs are rarely used and live under the
- * "More" overflow so the strip stays at seven entries or fewer.
+ * Height of the site header the strip sticks under (h-14). Phones have no
+ * header (the bottom bar replaces it), so there the strip sticks to the top.
  */
-const TABS = [
-	{ label: "Overview", more: false, segment: "" },
-	{ label: "Console", more: false, segment: "console" },
-	{ label: "Files", more: false, segment: "files" },
-	{ label: "Players", more: false, segment: "players" },
-	{ label: "Mods", more: false, segment: "mods" },
-	{ label: "Backups", more: false, segment: "backups" },
-	{ label: "Settings", more: false, segment: "settings" },
-	{ label: "Worlds", more: true, segment: "worlds" },
-	{ label: "Schedules", more: true, segment: "schedules" },
-	{ label: "Activity", more: true, segment: "activity" },
-	{ label: "Assistant", more: true, segment: "assistant" },
-] as const;
+const HEADER_HEIGHT = 56;
 
 const TAB_LINK =
 	"relative flex h-11 items-center whitespace-nowrap text-muted-foreground text-sm outline-none transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:underline focus-visible:underline-offset-4";
@@ -65,6 +59,69 @@ function useEdgeFades(ref: React.RefObject<HTMLElement | null>) {
 		return () => observer.disconnect();
 	}, [ref, update]);
 	return { edges, update };
+}
+
+/**
+ * True once the strip is stuck under the site header, i.e. the server header
+ * above it has scrolled away. The sentinel sits right above the strip.
+ */
+function useStuck(ref: React.RefObject<HTMLElement | null>): boolean {
+	const [stuck, setStuck] = useState(false);
+	useEffect(() => {
+		const el = ref.current;
+		if (!el) {
+			return;
+		}
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (entry) {
+					setStuck(
+						!entry.isIntersecting &&
+							entry.boundingClientRect.top <= HEADER_HEIGHT
+					);
+				}
+			},
+			{ rootMargin: `-${HEADER_HEIGHT + 1}px 0px 0px 0px` }
+		);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, [ref]);
+	return stuck;
+}
+
+function announceAddressCopied() {
+	window.dispatchEvent(new Event(ADDRESS_COPIED_EVENT));
+}
+
+/**
+ * What the server header offers, in small, for when it has scrolled away:
+ * status, the everyday power actions and the address. Editing a config deep
+ * down a page and restarting is one click, without scrolling back up.
+ */
+function StuckActions() {
+	const { server } = usePanel();
+	const socket = useServerSocket();
+	return (
+		<div className="motion-safe:fade-in hidden shrink-0 items-center gap-1 pl-4 motion-safe:animate-in motion-safe:duration-200 md:flex">
+			<span className="max-w-40 truncate font-medium text-[13px]">
+				{server.name}
+			</span>
+			<ServerStatusBadge
+				className="mr-1 ml-1"
+				live={false}
+				powerState={socket.powerState ?? server.powerState}
+				status={server.status}
+			/>
+			<CompactPowerControls />
+			{server.connectAddress ? (
+				<CopyButton
+					label="Copy address"
+					onCopied={announceAddressCopied}
+					value={server.connectAddress}
+				/>
+			) : null}
+		</div>
+	);
 }
 
 /** Width of the edge fade that hints at tabs scrolled out of view. */
@@ -140,10 +197,12 @@ export function PanelNav() {
 	const { access, basePath, game } = usePanel();
 	const pathname = usePathname();
 	const scrollerRef = useRef<HTMLElement>(null);
+	const sentinelRef = useRef<HTMLDivElement>(null);
+	const stuck = useStuck(sentinelRef);
 	const { edges, update } = useEdgeFades(scrollerRef);
 	const allowed = useMemo(
 		() =>
-			TABS.filter(
+			PANEL_SECTIONS.filter(
 				(tab) =>
 					canSeeTab(access, tab.segment) &&
 					(tab.segment !== "worlds" || supportsWorlds(game.id))
@@ -151,15 +210,14 @@ export function PanelNav() {
 		[access, game.id]
 	);
 	const tabs: NavTab[] = allowed.map((tab) => {
-		const href = tab.segment ? `${basePath}/${tab.segment}` : basePath;
+		const href = sectionHref(basePath, tab.segment);
 		const active = tab.segment
 			? pathname === href || pathname.startsWith(`${href}/`)
 			: pathname === basePath;
 		return { active, href, label: tab.label, more: tab.more };
 	});
-	const primary = tabs.filter((tab) => !tab.more);
 	const overflow = tabs.filter((tab) => tab.more);
-	const activeHref = primary.find((tab) => tab.active)?.href;
+	const activeHref = tabs.find((tab) => tab.active)?.href;
 
 	// Keep the active tab visible on narrow screens.
 	useEffect(() => {
@@ -167,7 +225,8 @@ export function PanelNav() {
 		const active = activeHref
 			? el?.querySelector<HTMLElement>(`a[href="${activeHref}"]`)
 			: null;
-		if (!(el && active) || el.scrollWidth <= el.clientWidth) {
+		// A section folded into "More" has a hidden link: nothing to scroll to.
+		if (!(el && active?.offsetParent) || el.scrollWidth <= el.clientWidth) {
 			return;
 		}
 		const target =
@@ -176,36 +235,46 @@ export function PanelNav() {
 	}, [activeHref]);
 
 	return (
-		<div
-			className="sticky top-14 z-30 -mx-4 border-b bg-background sm:mx-0"
-			data-panel-nav=""
-		>
-			<nav
-				aria-label="Server panel"
-				className="scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] sm:px-0 [&::-webkit-scrollbar]:hidden"
-				onScroll={update}
-				ref={scrollerRef}
-				style={{ maskImage: edgeMask(edges) }}
+		<>
+			<div aria-hidden className="h-0" ref={sentinelRef} />
+			<div
+				className="sticky top-0 z-30 -mx-4 mt-0! flex items-center border-b bg-background sm:mx-0 md:top-14"
+				data-panel-nav=""
+				data-stuck={stuck ? "" : undefined}
 			>
-				<ul className="flex min-w-max gap-6">
-					{primary.map((tab) => (
-						<li key={tab.label}>
-							<GuardedLink
-								aria-current={tab.active ? "page" : undefined}
-								className={cn(TAB_LINK, tab.active && ACTIVE_UNDERLINE)}
-								href={tab.href}
+				<nav
+					aria-label="Server panel"
+					className="min-w-0 flex-1 scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] sm:px-0 [&::-webkit-scrollbar]:hidden"
+					onScroll={update}
+					ref={scrollerRef}
+					style={{ maskImage: edgeMask(edges) }}
+				>
+					{/* From lg up there is room for every section. Below it the
+					    rarely used ones fold into "More", as they always did. */}
+					<ul className="flex min-w-max gap-6">
+						{tabs.map((tab) => (
+							<li
+								className={tab.more ? "hidden lg:block" : undefined}
+								key={tab.label}
 							>
-								{tab.label}
-							</GuardedLink>
-						</li>
-					))}
-					{overflow.length > 0 ? (
-						<li>
-							<MoreTabs tabs={overflow} />
-						</li>
-					) : null}
-				</ul>
-			</nav>
-		</div>
+								<GuardedLink
+									aria-current={tab.active ? "page" : undefined}
+									className={cn(TAB_LINK, tab.active && ACTIVE_UNDERLINE)}
+									href={tab.href}
+								>
+									{tab.label}
+								</GuardedLink>
+							</li>
+						))}
+						{overflow.length > 0 ? (
+							<li className="lg:hidden">
+								<MoreTabs tabs={overflow} />
+							</li>
+						) : null}
+					</ul>
+				</nav>
+				{stuck ? <StuckActions /> : null}
+			</div>
+		</>
 	);
 }

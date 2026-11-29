@@ -208,11 +208,15 @@ function VersionForm({
 					</div>
 				</div>
 				<p className="text-muted-foreground text-xs">
+					Paper and Purpur run plugins. Fabric, Forge, NeoForge and Quilt run
+					mods. Vanilla is the plain game.
+				</p>
+				<p className="text-muted-foreground text-xs">
 					World last saved with{" "}
 					<span className="tabular-nums">
 						{current.lastRunVersion ?? "unknown"}
 					</span>
-					. Mod and plugin jars are not updated for you.
+					. Mods and plugins are not updated for you.
 				</p>
 				{downgrade ? (
 					<Alert variant="destructive">
@@ -221,7 +225,8 @@ function VersionForm({
 						<AlertDescription className="grid gap-2">
 							<p>
 								Your world was saved with {current.lastRunVersion}. Older
-								versions can corrupt chunks and lose items. Keep the backup on.
+								versions can damage parts of the world and lose items. Keep the
+								backup on.
 							</p>
 							<div className="flex items-center gap-2">
 								<Checkbox
@@ -290,7 +295,7 @@ export function VersionCard() {
 	}
 	const modpack = query.data && !asServerType(query.data.type);
 	return (
-		<Card className="scroll-mt-32" id="version">
+		<Card>
 			<CardHeader>
 				<CardTitle>Version</CardTitle>
 				<CardDescription>

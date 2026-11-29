@@ -31,7 +31,7 @@ export interface JobFrame {
 export const ACTION_LABELS: Record<ProvisionAction, string> = {
 	deploy: "Deploy",
 	destroy: "Delete",
-	hibernate: "Hibernate",
+	hibernate: "Sleep",
 	redeploy: "Redeploy",
 	wake: "Wake",
 };
@@ -48,13 +48,13 @@ export function jobActionLabel(
 
 /** Member-safe explanation of a failed job's `errorClass` (v3 H7). */
 export const ERROR_CLASS_LABELS: Record<JobErrorClass, string> = {
-	canceled: "The job was canceled.",
+	canceled: "This step was canceled.",
 	internal: "Something went wrong on our side.",
 	provider_capacity:
-		"The cloud provider has no capacity for this plan in this region right now.",
-	provider_error: "The cloud provider returned an error.",
+		"There is no free capacity for this plan in this region right now.",
+	provider_error: "Our hosting provider reported an error.",
 	provider_rate_limited:
-		"The cloud provider is rate limiting requests. Try again in a few minutes.",
+		"Our hosting provider is busy right now. Try again in a few minutes.",
 	timeout: "The server did not come online in time.",
 };
 

@@ -39,7 +39,7 @@ export function plansJsonLd(
 		"@type": "Product",
 		description:
 			"Game servers for Minecraft, Counter-Strike 2 and Team Fortress 2, each on its own virtual machine with scale-to-zero hibernation.",
-		name: "Alchemy Game Cloud game server hosting",
+		name: "Alchemy game server hosting",
 		offers: plans.map((plan) => ({
 			"@type": "Offer",
 			name: plan.name,

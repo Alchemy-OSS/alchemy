@@ -1,0 +1,190 @@
+/*
+ * Inks and paper of the isometric figures (see apps/web/anatomy).
+ * The drawing rules are the Anatomy kit's; the colours follow the site theme.
+ */
+.anatomy {
+	--anatomy-paper: var(--background);
+	--anatomy-face: #ffffff;
+	--anatomy-top: #ffffff;
+	--anatomy-shade-0: #dcdcd9;
+	--anatomy-shade-1: #e5e5e2;
+	--anatomy-shade-2: #ededea;
+	--anatomy-shade-3: #f4f4f1;
+	--anatomy-lit-top: #ffffff;
+	--anatomy-lit-shade: #eeeeeb;
+	--anatomy-hi: #26262a;
+	--anatomy-mid: #8a8a8f;
+	--anatomy-lo: #b4b4b8;
+	--anatomy-faint: #d4d4d6;
+	--anatomy-lit: #000000;
+	--anatomy-halo: #8a8a80;
+	--anatomy-halo-opacity: 0.32;
+	--anatomy-dot: #3a3a3e;
+	--anatomy-on: var(--success);
+	--anatomy-ground: #f5f5f3;
+	--anatomy-weight: 0.6px;
+
+	position: relative;
+	width: 100%;
+}
+.dark .anatomy {
+	--anatomy-face: #262626;
+	--anatomy-top: #222222;
+	--anatomy-shade-0: #070707;
+	--anatomy-shade-1: #0e0e0e;
+	--anatomy-shade-2: #151515;
+	--anatomy-shade-3: #1b1b1b;
+	--anatomy-lit-top: #4c4c4c;
+	--anatomy-lit-shade: #2e2e2e;
+	--anatomy-hi: #f5f5f5;
+	--anatomy-mid: #b8b8b8;
+	--anatomy-lo: #767676;
+	--anatomy-faint: #424242;
+	--anatomy-lit: #ffffff;
+	--anatomy-halo: #000000;
+	--anatomy-halo-opacity: 0.9;
+	--anatomy-dot: #ededed;
+	--anatomy-ground: #101010;
+	--anatomy-weight: 0.9px;
+}
+
+.anatomy .iso-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+}
+.anatomy .iso-svg path,
+.anatomy .iso-svg circle {
+	vector-effect: non-scaling-stroke;
+}
+
+/* Solids: a paper fill that hides what is behind, four side tones, a top. */
+.anatomy .iso-fill {
+	fill: var(--anatomy-paper);
+	stroke: none;
+}
+.anatomy .iso-shade,
+.anatomy .iso-top {
+	stroke: none;
+	transition: fill 320ms ease;
+}
+.anatomy .iso-top {
+	fill: var(--anatomy-top);
+}
+.anatomy .iso-shade[data-shade="0"] {
+	fill: var(--anatomy-shade-0);
+}
+.anatomy .iso-shade[data-shade="1"] {
+	fill: var(--anatomy-shade-1);
+}
+.anatomy .iso-shade[data-shade="2"] {
+	fill: var(--anatomy-shade-2);
+}
+.anatomy .iso-shade[data-shade="3"] {
+	fill: var(--anatomy-shade-3);
+}
+.anatomy .an-ground > .iso-top {
+	fill: var(--anatomy-ground);
+}
+.anatomy .iso-solid[data-lit] > .iso-fill {
+	fill: var(--anatomy-face);
+}
+.anatomy .iso-solid[data-lit] > .iso-top {
+	fill: var(--anatomy-lit-top);
+}
+.anatomy .iso-solid[data-lit] > .iso-shade {
+	fill: var(--anatomy-lit-shade);
+}
+.anatomy .iso-halo {
+	opacity: var(--anatomy-halo-opacity);
+	filter: blur(9px);
+	fill: var(--anatomy-halo);
+	stroke: none;
+	transform: translateY(3px);
+}
+
+/* Lines, in five weights of ink. */
+.anatomy .iso-line {
+	fill: none;
+	stroke: var(--anatomy-lo);
+	stroke-width: var(--anatomy-weight);
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.anatomy .iso-line[data-tone="hi"] {
+	stroke: var(--anatomy-hi);
+}
+.anatomy .iso-line[data-tone="mid"] {
+	stroke: var(--anatomy-mid);
+}
+.anatomy .iso-line[data-tone="faint"] {
+	stroke: var(--anatomy-faint);
+}
+.anatomy .iso-line[data-tone="lit"] {
+	stroke: var(--anatomy-lit);
+}
+.anatomy .iso-solid[data-lit] > .iso-edge {
+	stroke: var(--anatomy-lit);
+}
+.anatomy .iso-wire-end {
+	fill: var(--anatomy-paper);
+	stroke: var(--anatomy-lo);
+	stroke-width: var(--anatomy-weight);
+}
+.anatomy .iso-dots circle {
+	opacity: 0.32;
+	fill: var(--anatomy-dot);
+	stroke: none;
+}
+.anatomy .iso-dots[data-tone="hi"] circle {
+	opacity: 0.85;
+}
+.anatomy .iso-dots[data-tone="mid"] circle {
+	opacity: 0.45;
+}
+.anatomy .iso-dots[data-tone="lo"] circle {
+	opacity: 0.22;
+}
+
+/* The one colour: a lamp that is on, an open port, a signal on a wire. */
+.anatomy .an-lamp[data-on] .iso-solid > .iso-top {
+	fill: var(--anatomy-on);
+}
+.anatomy .an-lamp[data-on] .iso-solid > .iso-shade {
+	fill: color-mix(in oklch, var(--anatomy-on) 62%, var(--anatomy-paper));
+}
+.anatomy .an-lamp[data-on] .iso-solid > .iso-edge {
+	stroke: var(--anatomy-on);
+}
+.anatomy .an-port {
+	fill: var(--anatomy-shade-0);
+	stroke: var(--anatomy-lo);
+	stroke-width: var(--anatomy-weight);
+	stroke-linejoin: round;
+	transition:
+		fill 320ms ease,
+		stroke 320ms ease;
+}
+.anatomy .an-port[data-on] {
+	fill: var(--anatomy-on);
+	stroke: var(--anatomy-on);
+}
+.anatomy .iso-line.an-signal {
+	opacity: 0;
+	stroke: var(--anatomy-on);
+	stroke-width: 1.1px;
+	stroke-dasharray: 2 6;
+	transition: opacity 220ms ease;
+	animation: anatomy-flow 1600ms linear infinite;
+}
+@keyframes anatomy-flow {
+	to {
+		stroke-dashoffset: -32;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.anatomy .iso-line.an-signal {
+		animation: none;
+	}
+}

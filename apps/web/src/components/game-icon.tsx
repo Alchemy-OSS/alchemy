@@ -7,6 +7,12 @@ import {
 	PickaxeIcon,
 	SwordsIcon,
 } from "lucide-react";
+import Image, { type StaticImageData } from "next/image";
+
+import cs2Logo from "@/assets/games/cs2.png";
+import minecraftBedrockLogo from "@/assets/games/minecraft-bedrock.png";
+import minecraftJavaLogo from "@/assets/games/minecraft-java.png";
+import tf2Logo from "@/assets/games/tf2.png";
 
 interface GameArt {
 	/** Legacy two-stop gradient colors (kept for API compatibility). */
@@ -44,10 +50,21 @@ export function gameGradient(_gameId: GameId, angle = 135): string {
 }
 
 /**
- * Neutral line glyph for a game — no tile, border or colour. `className`
- * sizes the box it occupies (defaults to size-5); the glyph fills ~60% of it
- * so legacy tile sizes keep their layout footprint while reading as a small
- * mark. Prefer size-4 / size-5 in new code.
+ * The publisher's own icon for each game (256px PNG in `src/assets/games`).
+ * A game without an entry falls back to its line glyph, so a new game works
+ * before its icon is added. See `src/assets/games/README.md` for sources.
+ */
+export const GAME_LOGOS: Partial<Record<GameId, StaticImageData>> = {
+	cs2: cs2Logo,
+	"minecraft-bedrock": minecraftBedrockLogo,
+	"minecraft-java": minecraftJavaLogo,
+	tf2: tf2Logo,
+};
+
+/**
+ * Icon of a game: its real logo in a rounded square, or a neutral line
+ * glyph when there is no logo yet. `className` sizes the box (defaults to
+ * size-5). Decorative: always render the game's name next to it.
  */
 export function GameIcon({
 	gameId,
@@ -56,6 +73,28 @@ export function GameIcon({
 	gameId: GameId;
 	className?: string;
 }) {
+	const logo = GAME_LOGOS[gameId];
+	if (logo) {
+		return (
+			<span
+				aria-hidden
+				className={cn(
+					"inline-flex size-5 shrink-0 overflow-hidden rounded-[22%]",
+					className
+				)}
+				data-slot="game-icon"
+			>
+				<Image
+					alt=""
+					className="size-full object-cover"
+					draggable={false}
+					sizes="64px"
+					src={logo}
+					unoptimized
+				/>
+			</span>
+		);
+	}
 	const Glyph = GAME_ART[gameId].glyph;
 	return (
 		<span

@@ -71,7 +71,7 @@ function SessionItem({
 					) : null}
 				</p>
 				<p className="text-muted-foreground text-xs">
-					<span className="font-mono">{row.ip}</span>
+					<span className="tabular-nums">{row.ip}</span>
 					{" · "}
 					{row.current ? (
 						"Active now"

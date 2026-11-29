@@ -79,10 +79,11 @@ export function cpuLabel(plan: Pick<Plan, "dedicatedCpu" | "vcpu">): string {
 	return `${plan.vcpu} ${plan.dedicatedCpu ? "dedicated" : "shared"} vCPU`;
 }
 
-/** Whether prices should be shown struck through as "Free during beta". */
+/** Whether billing is still off, so prices carry the "Billing opens at launch" note. */
 export function isFreeBilling(mode: BillingMode | undefined): boolean {
 	return mode === "free";
 }
 
-export const FREE_PRICE_LABEL = "Free during beta";
-export const FREE_PRICE_NOTE = "No card required while we are in beta.";
+export const FREE_PRICE_LABEL = "Billing opens at launch";
+export const FREE_PRICE_NOTE =
+	"These are the prices you will pay, by the hour or by the month. Cancel anytime.";

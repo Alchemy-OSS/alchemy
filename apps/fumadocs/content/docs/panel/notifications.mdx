@@ -14,7 +14,7 @@ Slack channel, a webhook URL or an email address) plus the events it should rece
 | --- | --- | --- |
 | `server.crashed` | The game stopped unexpectedly and is being restarted | critical |
 | `server.crash_loop` | The game crashed 4 times within 10 minutes and is no longer restarted automatically | critical |
-| `server.woke` | The server woke from hibernation (manually, on a schedule or because a player joined) | info |
+| `server.woke` | The server woke from sleep (manually, on a schedule or because a player joined) | info |
 | `server.hibernated` | The server went to sleep (manually, when idle, on a schedule or because of billing) | info |
 | `backup.failed` | A manual or scheduled backup could not be created | warning |
 | `schedule.failed` | A [scheduled task](/docs/panel/schedules) failed, or was disabled because its creator lost a permission | warning |

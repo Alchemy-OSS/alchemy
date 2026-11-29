@@ -11,8 +11,7 @@ offer **SFTP** next to the web file manager. It is off by default.
 
 **Settings → SFTP → Enable SFTP** (needs the **Settings** permission). The server's
 firewall opens port **2022** within a minute; turning SFTP off closes it again and
-ends every open session. SFTP isn't available on the
-[free trial](/docs/free-trial), and needs a server whose agent supports it
+ends every open session. SFTP needs a server whose agent supports it
 (older servers show a **Redeploy** hint; the next wake updates them too).
 
 ## Your SFTP password
@@ -72,7 +71,7 @@ server, port `2022`, the username and password.
 The first time you connect, your client shows the server's host key fingerprint
 and asks whether to trust it. Compare it with the **Host key** in the SFTP card.
 They must match exactly. The key is stored on the server's Volume, so it stays the
-same across hibernation, wake-ups and plan changes. If your client later warns that
+same across sleep, wake-ups and plan changes. If your client later warns that
 the key changed and you didn't delete the server, don't connect.
 
 ## What you can do

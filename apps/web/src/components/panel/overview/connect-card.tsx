@@ -32,7 +32,9 @@ function AddressField({
 		<div className="grid min-w-0 gap-1">
 			<span className="text-[13px] text-muted-foreground">{label}</span>
 			<div className="flex min-w-0 items-center gap-1">
-				<code className="min-w-0 truncate font-mono text-sm">{value}</code>
+				<code className="min-w-0 truncate font-sans text-sm tabular-nums">
+					{value}
+				</code>
 				<CopyButton label={copyLabel} onCopied={announceCopied} value={value} />
 			</div>
 		</div>

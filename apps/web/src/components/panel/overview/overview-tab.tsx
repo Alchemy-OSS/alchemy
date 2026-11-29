@@ -19,9 +19,11 @@ import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { CrashBanner } from "../crash-banner";
 import { usePanel } from "../panel-context";
 import { stateScreenFor } from "../state-screens";
+import { AtAGlance } from "./at-a-glance";
 import { ConnectCard } from "./connect-card";
 import { GettingStartedCard } from "./getting-started-card";
 import { JobsTimeline } from "./jobs-timeline";
+import { LiveConsole } from "./live-console";
 import { MetricsSection } from "./metrics-section";
 
 function QuickConfigCard() {
@@ -29,7 +31,10 @@ function QuickConfigCard() {
 	return (
 		<Card variant="plain">
 			<CardHeader>
-				<CardTitle>Quick config</CardTitle>
+				<CardTitle>Game settings files</CardTitle>
+				<CardDescription>
+					Open a file to change how the game runs.
+				</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<ul className="-mx-2">
@@ -45,9 +50,9 @@ function QuickConfigCard() {
 								}
 							>
 								<span>{file.label}</span>
-								<code className="truncate font-mono text-muted-foreground text-xs">
+								<span className="truncate text-muted-foreground text-xs">
 									{file.path}
-								</code>
+								</span>
 							</Link>
 						</li>
 					))}
@@ -102,11 +107,21 @@ export function OverviewTab() {
 	const showMetrics =
 		can("console.read") && !NO_HISTORY_STATUSES.has(server.status);
 	return (
-		<div className="space-y-10">
+		<div className="space-y-8">
 			<CrashBanner />
 			{screen}
 			<InstallProgressCard />
 			{isOwner ? <GettingStartedCard /> : null}
+			{live && can("console.read") ? (
+				<div className="grid gap-x-10 gap-y-8 lg:grid-cols-3">
+					<div className="min-w-0 lg:col-span-2">
+						<LiveConsole />
+					</div>
+					<AtAGlance live />
+				</div>
+			) : (
+				<AtAGlance live={false} />
+			)}
 			<ConnectCard />
 			{showMetrics ? <MetricsSection live={live} /> : null}
 			<div className="grid gap-10 lg:grid-cols-3">
