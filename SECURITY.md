@@ -131,4 +131,4 @@ Platform secrets can be rotated without downtime since v7
 How the platform isolates tenants and protects accounts is documented in
 [ARCHITECTURE.md](ARCHITECTURE.md#security-model) and in the user-facing
 [security](apps/fumadocs/content/docs/%28platform%29/security.mdx) and
-[account security](apps/fumadocs/content/docs/account-security.mdx) pages.
+[account security](apps/fumadocs/content/docs/%28account%29/account-security.mdx) pages.

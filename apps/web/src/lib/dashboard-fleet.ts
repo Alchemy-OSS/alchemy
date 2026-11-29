@@ -117,7 +117,8 @@ function oneOf<T extends string>(
 	value: unknown,
 	fallback: T
 ): T {
-	return typeof value === "string" && (options as readonly string[]).includes(value)
+	return typeof value === "string" &&
+		(options as readonly string[]).includes(value)
 		? (value as T)
 		: fallback;
 }
@@ -251,7 +252,10 @@ export function nextSort(
 	key: SortKey
 ): { sortDir: SortDir; sortKey: SortKey } {
 	if (current.sortKey === key) {
-		return { sortDir: current.sortDir === "asc" ? "desc" : "asc", sortKey: key };
+		return {
+			sortDir: current.sortDir === "asc" ? "desc" : "asc",
+			sortKey: key,
+		};
 	}
 	return { sortDir: DEFAULT_SORT_DIR[key], sortKey: key };
 }
@@ -427,17 +431,16 @@ export function groupServers<T extends SortableServer>(
 	pinned: ReadonlySet<string> = new Set()
 ): ServerGroup<T>[] {
 	if (group === "none") {
-		return sorted.length ? [{ id: "all", label: "", servers: [...sorted] }] : [];
+		return sorted.length
+			? [{ id: "all", label: "", servers: [...sorted] }]
+			: [];
 	}
 	const pinnedGroup: ServerGroup<T> = {
 		id: PINNED_GROUP_ID,
 		label: "Pinned",
 		servers: [],
 	};
-	const groups = new Map<
-		string,
-		ServerGroup<T> & { order: number | string }
-	>();
+	const groups = new Map<string, ServerGroup<T> & { order: number | string }>();
 	for (const server of sorted) {
 		if (pinned.has(server.id)) {
 			pinnedGroup.servers.push(server);
@@ -535,7 +538,7 @@ export function selectRange(
 	}
 	const select = !selected.has(id);
 	const next = new Set(selected);
-	for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
+	for (let i = Math.min(from, to); i <= Math.max(from, to); i += 1) {
 		const entry = ids[i];
 		if (entry === undefined) {
 			continue;

@@ -158,9 +158,9 @@ function useActiveSection(
 		let frame = 0;
 		const measure = () => {
 			frame = 0;
-			const pin = pinned.current;
-			if (pin && Math.abs(window.scrollY - pin.y) < 2) {
-				setActive(pin.id);
+			const held = pinned.current;
+			if (held && Math.abs(window.scrollY - held.y) < 2) {
+				setActive(held.id);
 				return;
 			}
 			pinned.current = null;
@@ -307,6 +307,7 @@ export function useSettingsIndex(
 
 	useEffect(() => {
 		let armedAt = 0;
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one key map for the settings index, kept in one place to read it top to bottom
 		const onKey = (event: KeyboardEvent) => {
 			if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) {
 				return;
@@ -463,7 +464,7 @@ export function SettingsIndex({ index }: { index: SettingsIndexState }) {
 				}
 				return;
 			}
-			const first = results[0];
+			const [first] = results;
 			if (event.key === "Enter" && first) {
 				event.preventDefault();
 				jump(first.id);

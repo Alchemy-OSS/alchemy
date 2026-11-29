@@ -115,7 +115,7 @@ function RenameInput({
 }) {
 	const [value, setValue] = useState(entry.name);
 	const [busy, setBusy] = useState(false);
-	const settled = useRef(false);
+	const settled = useRef<boolean>(false);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const error = validateFileName(value);
 

@@ -201,6 +201,7 @@ function fileShortcuts(canWrite: boolean): ShortcutGroup {
 }
 
 /** Directory browser with upload, multi-select and file operations. */
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: the browser composes upload, selection and file operations hooks
 function FileBrowser({
 	dir,
 	base,

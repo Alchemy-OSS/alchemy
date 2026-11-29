@@ -521,7 +521,7 @@ function CreateBackupForm({
 	);
 	const onOffsite = useCallback((checked: boolean) => setOffsite(checked), []);
 	const pending = create.isPending;
-	const mutate = create.mutate;
+	const { mutate } = create;
 	const submit = useCallback(() => {
 		if (!nameValid || pending || disabled) {
 			return false;
@@ -821,6 +821,7 @@ function BackupsBody({
 	);
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: the tab shell wires list, selection and bulk actions; logic lives in lib/panel/backups-pro.ts
 function BackupsPanel() {
 	const { server } = usePanel();
 	const features = useFeatures();
@@ -881,6 +882,7 @@ function BackupsPanel() {
 			let failed = 0;
 			for (const backup of targets) {
 				try {
+					// biome-ignore lint/performance/noAwaitInLoops: deletes run one at a time so the agent is not flooded
 					await api.backups.delete(
 						server.id,
 						backup.id,
