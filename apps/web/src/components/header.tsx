@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { BRAND } from "@/lib/branding";
 import { mobileBarMode } from "@/lib/mobile-bar";
 import { routes } from "@/lib/routes";
 import { DOCS_URL, docsHref } from "@/lib/site";
@@ -226,7 +227,7 @@ export default function Header({
 			>
 				<div className="flex items-center gap-5">
 					<Link
-						aria-label="Alchemy home"
+						aria-label={`${BRAND.shortName} home`}
 						className={cn("rounded-md", FOCUS_RING)}
 						href={routes.home}
 					>

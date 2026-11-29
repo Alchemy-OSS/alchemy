@@ -4,7 +4,9 @@ import { TAGLINE } from "@alchemy/shared/github";
 import { formatCents, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 import { ImageResponse } from "next/og";
 
-export const alt = `Alchemy: ${TAGLINE}`;
+import { BRAND } from "@/lib/branding";
+
+export const alt = `${BRAND.name}: ${TAGLINE}`;
 export const size = { height: 630, width: 1200 };
 export const contentType = "image/png";
 
@@ -33,15 +35,18 @@ export default function OpengraphImage() {
 					gap: 16,
 				}}
 			>
-				<svg
-					aria-hidden="true"
-					height={40}
-					viewBox={BRAND_MARK_VIEWBOX}
-					width={40}
-				>
-					<path d={BRAND_MARK_PATH} fill="#fff" fillRule="evenodd" />
-				</svg>
-				<span style={{ color: "#fff" }}>Alchemy</span>
+				{/* The mark is the built-in logo; a brand with its own logo drops it. */}
+				{BRAND.logoUrl || BRAND.logoDarkUrl ? null : (
+					<svg
+						aria-hidden="true"
+						height={40}
+						viewBox={BRAND_MARK_VIEWBOX}
+						width={40}
+					>
+						<path d={BRAND_MARK_PATH} fill="#fff" fillRule="evenodd" />
+					</svg>
+				)}
+				<span style={{ color: "#fff" }}>{BRAND.name}</span>
 			</div>
 			<div
 				style={{

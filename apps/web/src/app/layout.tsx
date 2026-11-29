@@ -1,3 +1,4 @@
+import { DEFAULT_BRAND } from "@alchemy/shared/branding";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
@@ -8,6 +9,7 @@ import { AccountNotices } from "@/components/account-notices";
 import Header from "@/components/header";
 import MobileBar from "@/components/mobile-bar";
 import Providers from "@/components/providers";
+import { BRAND, brandThemeStyle } from "@/lib/branding";
 import { gameNamesSentence } from "@/lib/copy";
 import { getGithubStars } from "@/lib/github-stars";
 import { SITE_URL } from "@/lib/site";
@@ -24,22 +26,26 @@ const geistMono = Geist_Mono({
 
 const DESCRIPTION = `${TAGLINE}. Deploy ${gameNamesSentence()} servers that are never shared with other customers, sleep when nobody is playing and wake again when you want to play. Run everything from one panel in your browser.`;
 
-const TITLE = `Alchemy: ${TAGLINE}`;
+const TITLE = `${BRAND.shortName}: ${TAGLINE}`;
 
 export const metadata: Metadata = {
-	applicationName: "Alchemy",
+	applicationName: BRAND.name,
 	description: DESCRIPTION,
+	// White-label: a brand favicon; unset keeps app/favicon.ico as before.
+	...(BRAND.faviconUrl === DEFAULT_BRAND.faviconUrl
+		? {}
+		: { icons: { icon: BRAND.faviconUrl } }),
 	// v5 H9: absolute canonical/OG URLs once NEXT_PUBLIC_SITE_URL is set.
 	...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
 	openGraph: {
 		description: DESCRIPTION,
-		siteName: "Alchemy",
+		siteName: BRAND.name,
 		title: TITLE,
 		type: "website",
 	},
 	title: {
 		default: TITLE,
-		template: "%s · Alchemy",
+		template: `%s · ${BRAND.shortName}`,
 	},
 	twitter: { card: "summary_large_image" },
 };
@@ -59,7 +65,7 @@ export default async function RootLayout({
 	const githubStars = await getGithubStars();
 
 	return (
-		<html lang="en" suppressHydrationWarning>
+		<html lang="en" style={brandThemeStyle(BRAND)} suppressHydrationWarning>
 			<body
 				className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
 			>

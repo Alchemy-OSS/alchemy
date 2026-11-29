@@ -1,3 +1,4 @@
+import type { Brand } from "@alchemy/shared/branding";
 import {
 	NOTIFICATION_EVENT_INFO,
 	NOTIFICATION_SEVERITY_COLORS,
@@ -6,6 +7,7 @@ import {
 	type NotificationSeverity,
 } from "@alchemy/shared/notifications";
 
+import { serverBrand } from "../lib/brand";
 import { type EmailMessage, escapeHtml } from "../lib/email";
 
 /** What happened, before it is addressed to a channel. */
@@ -20,7 +22,6 @@ export interface NotificationEventInput {
 	test?: boolean;
 }
 
-const BRAND = "Alchemy";
 const DISCORD_DESCRIPTION_MAX = 4000;
 const DISCORD_FIELD_MAX = 1024;
 
@@ -56,9 +57,11 @@ function clip(text: string, max: number): string {
 /** Discord execute-webhook body: one embed coloured by severity, no mentions. */
 export function discordBody(
 	payload: NotificationPayload,
-	webUrl: string
+	webUrl: string,
+	brand: Pick<Brand, "name"> = serverBrand()
 ): Record<string, unknown> {
 	const info = NOTIFICATION_EVENT_INFO[payload.event];
+	const product = brand.name;
 	return {
 		allowed_mentions: { parse: [] },
 		embeds: [
@@ -74,14 +77,14 @@ export function discordBody(
 					{ inline: true, name: "Event", value: info.label },
 				],
 				footer: {
-					text: payload.test ? `${BRAND} · test notification` : BRAND,
+					text: payload.test ? `${product} · test notification` : product,
 				},
 				timestamp: payload.occurredAt,
 				title: clip(payload.title, 256),
 				url: panelUrl(webUrl, payload.server.id),
 			},
 		],
-		username: BRAND,
+		username: product,
 	};
 }
 
