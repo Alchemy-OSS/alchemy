@@ -18,6 +18,7 @@ import {
 import mongoose from "mongoose";
 
 import type { AppConfig } from "../config";
+import { serverBrand } from "../lib/brand";
 import { createLogger, errorMessage } from "../lib/logger";
 
 const log = createLogger("watchdog");
@@ -102,8 +103,17 @@ const PHASE_LABEL: Record<WatchdogNotice["phase"], string> = {
 	resolved: "RESOLVED",
 };
 
+/** Operator alerts carry the brand's short name ("Alchemy watchdog"). */
+function watchdogName(): string {
+	return `${serverBrand().shortName} watchdog`;
+}
+
+function alertTitle(title: string): string {
+	return `[${serverBrand().shortName} ALERT] ${title}`;
+}
+
 function noticeTitle(notice: WatchdogNotice): string {
-	return `[Alchemy ${PHASE_LABEL[notice.phase]}] ${notice.alert.kind}: ${notice.alert.message}`;
+	return `[${serverBrand().shortName} ${PHASE_LABEL[notice.phase]}] ${notice.alert.kind}: ${notice.alert.message}`;
 }
 
 /** Body for the ops webhook: Slack, Discord, or a generic `{ text }`. */
@@ -134,7 +144,7 @@ export function opsWebhookBody(
 					title: `${PHASE_LABEL[notice.phase]}: ${notice.alert.kind}`,
 				},
 			],
-			username: "Alchemy watchdog",
+			username: watchdogName(),
 		};
 	}
 	return { alert: notice.alert, phase: notice.phase, text: title };
@@ -153,7 +163,7 @@ export function opsEventBody(
 	url: string,
 	event: OpsEvent
 ): Record<string, unknown> {
-	const title = `[Alchemy ALERT] ${event.title}`;
+	const title = alertTitle(event.title);
 	if (SLACK_WEBHOOK.test(url)) {
 		const text = escapeSlackText(`${title}: ${event.message}`);
 		return {
@@ -172,7 +182,7 @@ export function opsEventBody(
 					title,
 				},
 			],
-			username: "Alchemy watchdog",
+			username: watchdogName(),
 		};
 	}
 	return { key: event.key, text: `${title}: ${event.message}` };
@@ -190,7 +200,7 @@ export async function sendOpsEvent(
 ): Promise<void> {
 	log.warn("ops alert", { key: event.key, title: event.title });
 	await deps
-		.emailOperators(`[Alchemy ALERT] ${event.title}`, event.message)
+		.emailOperators(alertTitle(event.title), event.message)
 		.catch((error) =>
 			log.warn("alert email failed", { error: errorMessage(error) })
 		);

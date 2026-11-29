@@ -2,6 +2,7 @@ import type { LookupAddress } from "node:dns";
 
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
+import type { Brand } from "@alchemy/shared/branding";
 import {
 	computeWebhookSignature,
 	DELIVERY_HEADER,
@@ -14,6 +15,7 @@ import {
 	slackMessageFromPayload,
 } from "@alchemy/shared/notifications";
 
+import { brandUserAgentToken, serverBrand } from "../lib/brand";
 import type { EmailTransport } from "../lib/email";
 import {
 	assertPublicUrl,
@@ -23,7 +25,13 @@ import {
 } from "../lib/public-host";
 import { discordBody, notificationEmail, panelUrl } from "./render";
 
-const USER_AGENT = "AlchemyGameCloud-Notifications/1";
+/** User-Agent of deliveries: "AlchemyGameCloud-Notifications/1" by default. */
+export function notificationUserAgent(
+	brand: Pick<Brand, "name"> = serverBrand()
+): string {
+	return `${brandUserAgentToken(brand)}-Notifications/1`;
+}
+
 const DEFAULT_RETRY_AFTER_MS = 30_000;
 const MAX_RETRY_AFTER_MS = 15 * 60_000;
 const HTTP_TOO_MANY_REQUESTS = 429;
@@ -345,7 +353,7 @@ async function postJson(
 	}
 	const allHeaders = {
 		"Content-Type": "application/json",
-		"User-Agent": USER_AGENT,
+		"User-Agent": notificationUserAgent(),
 		...headers,
 	};
 	let result: PostResult;

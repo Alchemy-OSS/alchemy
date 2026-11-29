@@ -7,6 +7,13 @@ import { cn } from "@alchemy/ui/lib/utils";
 import { Heart } from "lucide-react";
 import Link from "next/link";
 
+import {
+	BRAND,
+	brandCopyrightHolder,
+	brandFooterCredits,
+	brandLegalHref,
+	brandSupportHref,
+} from "@/lib/branding";
 import { getGithubStars } from "@/lib/github-stars";
 import { routes } from "@/lib/routes";
 import { DOCS_URL, docsHref } from "@/lib/site";
@@ -56,6 +63,7 @@ const LEAD_LINK = cn(
 
 export async function SiteFooter() {
 	const stars = await getGithubStars();
+	const credits = brandFooterCredits(BRAND);
 	return (
 		<footer className="pt-8 pb-16 md:pt-16">
 			<div className={SHELL}>
@@ -67,7 +75,7 @@ export async function SiteFooter() {
 						</p>
 						<ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-muted-foreground text-sm">
 							<li>
-								<Link className={LEAD_LINK} href={routes.support}>
+								<Link className={LEAD_LINK} href={brandSupportHref(BRAND)}>
 									Support
 								</Link>
 							</li>
@@ -143,7 +151,7 @@ export async function SiteFooter() {
 					) : null}
 					<FooterColumn title="Open source">
 						<li>
-							<a href={GITHUB_URL} rel="noopener" target="_blank">
+							<a href={credits.licence.href} rel="noopener" target="_blank">
 								Source code
 							</a>
 						</li>
@@ -170,6 +178,13 @@ export async function SiteFooter() {
 								Hetzner Cloud
 							</a>
 						</li>
+						{credits.poweredBy ? (
+							<li>
+								<a href={credits.poweredBy.href} rel="noopener" target="_blank">
+									{credits.poweredBy.label}
+								</a>
+							</li>
+						) : null}
 					</FooterColumn>
 				</nav>
 
@@ -184,7 +199,7 @@ export async function SiteFooter() {
 							{LEGAL_LINKS.map((doc) => (
 								<Link
 									className="inline-flex min-h-10 items-center transition-colors hover:text-foreground sm:min-h-0"
-									href={routes.legal(doc.id)}
+									href={brandLegalHref(BRAND, doc.id)}
 									key={doc.id}
 								>
 									{LEGAL_LABELS[doc.id] ?? doc.title}
@@ -199,11 +214,16 @@ export async function SiteFooter() {
 
 					<div className="flex flex-col items-start justify-between gap-3 text-xs sm:flex-row sm:items-center">
 						<p>
-							© {new Date().getFullYear()} {COMPANY.legalName}
-							<span className="hidden md:inline">
-								{" "}
-								· {COMPANY.country} · UEN {COMPANY.uen}
-							</span>
+							© {new Date().getFullYear()}{" "}
+							{BRAND.legalCompanyName
+								? brandCopyrightHolder(BRAND)
+								: COMPANY.legalName}
+							{BRAND.legalCompanyName ? null : (
+								<span className="hidden md:inline">
+									{" "}
+									· {COMPANY.country} · UEN {COMPANY.uen}
+								</span>
+							)}
 						</p>
 						<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
 							<a

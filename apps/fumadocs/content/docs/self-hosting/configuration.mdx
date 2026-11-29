@@ -132,6 +132,17 @@ and [Host-key pinning](/docs/self-hosting/game-server-stack#host-key-pinning).
 | `WAKER_TOKEN_PREVIOUS` | – | Sensitive. The previous `WAKER_TOKEN`, still accepted during a [waker token rotation](/docs/self-hosting/operations#waker_token). Wakers using it get the `x-waker-token-stale` response header and are counted in `alchemy_waker_auth_previous_total`. Unset it once that counter stops growing |
 | `INFRA_HOST_KEYS` | `0` | `1` gives every new VM a deterministic SSH host key through cloud-config and makes Alchemy pin it. On the API it makes the provisioner pass `GS_HOST_KEYS=1` to game stacks; on the Platform stack it covers the wakers, the control plane and the docs VM. Turning it on replaces VMs when they are next deployed |
 
+### Branding (white-label)
+
+All optional. Unset keeps the Alchemy name everywhere. The web app has its own
+`NEXT_PUBLIC_BRAND_*` settings, listed under [Web app](#web-app-appsweb).
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `BRAND_NAME` | `Alchemy` | Product name in emails, Discord notifications, the assistant and the webhook User-Agent. 1 to 60 characters, no `< > { }` |
+| `BRAND_SHORT_NAME` | `Alchemy` (or `BRAND_NAME` when set) | Short name in operator alerts (`[Alchemy ALERT]`, `Alchemy watchdog`). Up to 30 characters |
+| `BRAND_EMAIL_SENDER_NAME` | unset (`EMAIL_FROM` as written) | Display name of the email sender; replaces the name in `EMAIL_FROM` |
+
 Password reset, two-factor authentication and the sessions list need no
 configuration: reset emails use the same sender as verification emails
 (`RESEND_API_KEY`, `EMAIL_FROM`). Outside production without a sender, the API
@@ -161,6 +172,20 @@ secrets. Replacing it outright invalidates them, so rotate it through
 | `LEGAL_COMPANY_NAME`, `LEGAL_JURISDICTION`, `LEGAL_CONTACT_EMAIL`, `LEGAL_EFFECTIVE_DATE` | Fill the `/legal/*` templates (same values as on the API) |
 | `SECURITY_CONTACT_EMAIL` | v6. Address for vulnerability reports, published as `Contact: mailto:…` in [`/.well-known/security.txt`](/docs/security#reporting-a-vulnerability). Use a monitored mailbox |
 | `SUPPORT_EMAIL` | v6, optional. Support address on the web app; the `security.txt` fallback. The `Contact` is `SECURITY_CONTACT_EMAIL`, else `SUPPORT_EMAIL`, else the API catalog's `supportEmail`; with none of them `/.well-known/security.txt` answers `404` |
+| `NEXT_PUBLIC_BRAND_NAME` | White-label, optional, set before `next build`. Full product name (metadata, manifest, social image, legal pages). Default `Alchemy` |
+| `NEXT_PUBLIC_BRAND_SHORT_NAME` | Logo text, page title suffix, app short name. Default `Alchemy`, or the name when set |
+| `NEXT_PUBLIC_BRAND_LOGO_URL` | Logo image (`https://` or `/path`). Used in light mode, and in dark mode unless the next one is set. Unset: the Alchemy mark |
+| `NEXT_PUBLIC_BRAND_LOGO_DARK_URL` | Logo image for dark mode |
+| `NEXT_PUBLIC_BRAND_FAVICON_URL` | Favicon and app icon. Default `/favicon.ico` |
+| `NEXT_PUBLIC_BRAND_PRIMARY_COLOR` | Overrides `--primary`. Hex or colour function, e.g. `#2563eb`, `oklch(0.6 0.2 250)`. Unset: the theme |
+| `NEXT_PUBLIC_BRAND_ACCENT_COLOR` | Overrides `--accent`. Unset: the theme |
+| `NEXT_PUBLIC_BRAND_SUPPORT_URL` | Footer support link. Unset: `/support` |
+| `NEXT_PUBLIC_BRAND_SUPPORT_EMAIL` | Support address shown when the API publishes no `SUPPORT_EMAIL` |
+| `NEXT_PUBLIC_BRAND_LEGAL_COMPANY_NAME` | Name after the copyright sign in the footer. Unset: the operating company |
+| `NEXT_PUBLIC_BRAND_TERMS_URL` | Footer terms link. Unset: `/legal/terms` |
+| `NEXT_PUBLIC_BRAND_PRIVACY_URL` | Footer privacy link. Unset: `/legal/privacy` |
+| `NEXT_PUBLIC_BRAND_SOURCE_URL` | Source of the version you run, linked from the footer next to the AGPL notice. Required by the AGPL if you changed the code. Default `https://github.com/amajorai/alchemy` |
+| `NEXT_PUBLIC_BRAND_POWERED_BY` | Default `true`: "Powered by Alchemy" in the footer, shown only on a brand other than Alchemy. The licence notice and source link stay either way |
 
 ## Mobile app (`apps/native`)
 
