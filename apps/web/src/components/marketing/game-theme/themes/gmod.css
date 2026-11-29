@@ -1,0 +1,215 @@
+/*
+ * Theme of the Garry's Mod page: a crisp white and sky-blue building field by
+ * day, deep navy with a glowing tool beam by night. The scene is drawn in
+ * sandbox-scene.tsx.
+ */
+
+/* ---------------------------------------------------------------- tokens */
+
+html:has([data-game-theme="gmod"]) {
+	--background: #f5faff;
+	--foreground: #0c1c2e;
+	--card: #e9f3fd;
+	--card-foreground: #0c1c2e;
+	--popover: #f5faff;
+	--popover-foreground: #0c1c2e;
+	--primary: #0a72d6;
+	--primary-foreground: #ffffff;
+	--secondary: #e0eefb;
+	--secondary-foreground: #0c1c2e;
+	--muted: #e4f0fb;
+	--muted-foreground: #42566e;
+	--accent: #e0eefb;
+	--accent-foreground: #0c1c2e;
+	--border: #cbdff2;
+	--input: #b9d2ea;
+	--ring: #0a72d6;
+}
+html.dark:has([data-game-theme="gmod"]) {
+	--background: #071224;
+	--foreground: #e6f0fb;
+	--card: #0d1c33;
+	--card-foreground: #e6f0fb;
+	--popover: #0d1c33;
+	--popover-foreground: #e6f0fb;
+	--primary: #4aa8ff;
+	--primary-foreground: #04162b;
+	--secondary: #12243f;
+	--secondary-foreground: #e6f0fb;
+	--muted: #10203a;
+	--muted-foreground: #93a8c2;
+	--accent: #12243f;
+	--accent-foreground: #e6f0fb;
+	--border: #1a2e4d;
+	--input: #24395b;
+	--ring: #4aa8ff;
+}
+
+/* ----------------------------------------------------------------- scene */
+
+[data-game-theme="gmod"] {
+	--game-display:
+		var(--font-game-sandbox), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#d9edff 34%,
+		#a3d4fb 100%
+	);
+
+	--gm-sun: #ffd23f;
+	--gm-sun-halo: rgb(255 210 63 / 0.26);
+	--gm-sun-mark: #ffd23f;
+	--gm-star: transparent;
+	--gm-cloud: #ffffff;
+	--gm-cloud-shade: #dcecfa;
+	--gm-far: #b4d9f3;
+	--gm-wall: #d3dce6;
+	--gm-wall-cap: #eef3f8;
+	--gm-wall-shade: #b0bdcb;
+	--gm-block: #ffffff;
+	--gm-block-shade: #d7e3ef;
+	--gm-block-dark: #54687d;
+	--gm-window: #8ec7f2;
+	--gm-lawn-far: #a9de8e;
+	--gm-lawn: #8ad071;
+	--gm-lawn-near: #6fc05a;
+	--gm-grid: rgb(255 255 255 / 0.5);
+	--gm-shadow: rgb(22 74 38 / 0.22);
+	--gm-ink: #1d2b3c;
+	--gm-metal: #9aa8b8;
+	--gm-metal-dark: #66768a;
+	--gm-metal-light: #d0d9e3;
+	--gm-tub: #ffffff;
+	--gm-tub-shade: #cfdeec;
+	--gm-wood: #dba763;
+	--gm-wood-dark: #a56f36;
+	--gm-red: #ef4136;
+	--gm-red-dark: #c12c24;
+	--gm-yellow: #ffc928;
+	--gm-green: #3fb950;
+	--gm-green-dark: #23893a;
+	--gm-blue: #0d7de0;
+	--gm-blue-dark: #0a5cab;
+	--gm-orange: #ff7a1a;
+	--gm-white: #ffffff;
+	--gm-shine: rgb(255 255 255 / 0.55);
+	--gm-string: #5d7186;
+	--gm-beam: #19a7ff;
+	--gm-beam-glow: rgb(25 167 255 / 0.26);
+	--gm-beam-core: #ffffff;
+	--gm-flame: #ffa51f;
+	--gm-flame-core: #fff1a8;
+	--gm-post: #8494a6;
+	--gm-lamp: #ffffff;
+	--gm-lamp-glow: transparent;
+}
+.dark [data-game-theme="gmod"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0b1d3d 40%,
+		#173a6e 100%
+	);
+
+	--gm-sun: #e9f0fa;
+	--gm-sun-halo: rgb(233 240 250 / 0.1);
+	--gm-sun-mark: #c3cfdf;
+	--gm-star: #dbe8ff;
+	--gm-cloud: rgb(255 255 255 / 0.08);
+	--gm-cloud-shade: rgb(255 255 255 / 0.04);
+	--gm-far: #122a52;
+	--gm-wall: #2a3d5a;
+	--gm-wall-cap: #3b5277;
+	--gm-wall-shade: #1b2a42;
+	--gm-block: #34496c;
+	--gm-block-shade: #233659;
+	--gm-block-dark: #0b1626;
+	--gm-window: #ffd66b;
+	--gm-lawn-far: #18434c;
+	--gm-lawn: #123641;
+	--gm-lawn-near: #0d2a36;
+	--gm-grid: rgb(92 240 255 / 0.24);
+	--gm-shadow: rgb(0 0 0 / 0.36);
+	--gm-ink: #060d1a;
+	--gm-metal: #6b7c93;
+	--gm-metal-dark: #45556c;
+	--gm-metal-light: #95a5ba;
+	--gm-tub: #c9d6e6;
+	--gm-tub-shade: #93a6bf;
+	--gm-wood: #9a7448;
+	--gm-wood-dark: #63462a;
+	--gm-red: #d8483f;
+	--gm-red-dark: #9a302b;
+	--gm-yellow: #e6b62e;
+	--gm-green: #36a852;
+	--gm-green-dark: #22733a;
+	--gm-blue: #3d95ea;
+	--gm-blue-dark: #2670bd;
+	--gm-orange: #e87220;
+	--gm-white: #dfe8f2;
+	--gm-shine: rgb(255 255 255 / 0.28);
+	--gm-string: #8fa3bd;
+	--gm-beam: #5cf0ff;
+	--gm-beam-glow: rgb(92 240 255 / 0.3);
+	--gm-beam-core: #eaffff;
+	--gm-flame: #ffb52e;
+	--gm-flame-core: #fff6cf;
+	--gm-post: #3f5069;
+	--gm-lamp: #ffe089;
+	--gm-lamp-glow: rgb(255 221 130 / 0.16);
+}
+
+/* ------------------------------------------------- display, button, rule */
+
+[data-game-theme="gmod"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.04;
+	letter-spacing: -0.012em;
+}
+
+/* A toy button: rounded, with a chunky lower edge that presses down. */
+[data-game-theme="gmod"] .game-button {
+	padding-inline: 1.5rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 600;
+	letter-spacing: 0.005em;
+	border-radius: 16px;
+	box-shadow:
+		inset 0 2px 0 rgb(255 255 255 / 0.3),
+		0 5px 0 color-mix(in oklch, var(--primary) 66%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="gmod"] .game-button:active {
+	box-shadow:
+		inset 0 2px 0 rgb(255 255 255 / 0.3),
+		0 1px 0 color-mix(in oklch, var(--primary) 66%, black);
+	transform: translateY(4px);
+}
+
+/* A row of toy-coloured dots. */
+[data-game-theme="gmod"] .game-rule {
+	width: 96px;
+	height: 10px;
+	background-image:
+		radial-gradient(circle, var(--gm-blue) 4.5px, transparent 5px),
+		radial-gradient(circle, var(--gm-red) 4.5px, transparent 5px),
+		radial-gradient(circle, var(--gm-yellow) 4.5px, transparent 5px),
+		radial-gradient(circle, var(--gm-green) 4.5px, transparent 5px),
+		radial-gradient(circle, var(--gm-blue) 4.5px, transparent 5px),
+		radial-gradient(circle, var(--gm-red) 4.5px, transparent 5px);
+	background-repeat: no-repeat;
+	background-position:
+		0 0,
+		17px 0,
+		34px 0,
+		52px 0,
+		69px 0,
+		86px 0;
+	background-size: 10px 10px;
+}

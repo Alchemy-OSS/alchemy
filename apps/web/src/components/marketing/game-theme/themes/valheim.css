@@ -1,0 +1,284 @@
+/*
+ * Theme of the Valheim page: fjord blue and firelight gold. Day is a misty
+ * dawn over still water, night is deep blue under northern lights.
+ */
+
+/* ---------------------------------------------------------------- tokens */
+
+html:has([data-game-theme="valheim"]) {
+	--background: #eef2f3;
+	--foreground: #0f1c26;
+	--card: #e4eaec;
+	--card-foreground: #0f1c26;
+	--popover: #eef2f3;
+	--popover-foreground: #0f1c26;
+	--primary: #94640f;
+	--primary-foreground: #ffffff;
+	--secondary: #dde6e9;
+	--secondary-foreground: #0f1c26;
+	--muted: #e1e8eb;
+	--muted-foreground: #4a5b67;
+	--accent: #dde6e9;
+	--accent-foreground: #0f1c26;
+	--border: #cbd7dc;
+	--input: #b9c8cf;
+	--ring: #94640f;
+}
+html.dark:has([data-game-theme="valheim"]) {
+	--background: #0b161f;
+	--foreground: #e6edf0;
+	--card: #11202b;
+	--card-foreground: #e6edf0;
+	--popover: #11202b;
+	--popover-foreground: #e6edf0;
+	--primary: #e0aa3e;
+	--primary-foreground: #1a1206;
+	--secondary: #152734;
+	--secondary-foreground: #e6edf0;
+	--muted: #13232f;
+	--muted-foreground: #93a8b5;
+	--accent: #152734;
+	--accent-foreground: #e6edf0;
+	--border: #1c3040;
+	--input: #27404f;
+	--ring: #e0aa3e;
+}
+
+/* ----------------------------------------------------------------- scene */
+
+[data-game-theme="valheim"] {
+	--game-display:
+		var(--font-game-saga), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e2ebef 36%,
+		#efe8d6 60%,
+		#f6dcaa 80%,
+		#f6dcaa 100%
+	);
+
+	--vh-tree: #3f6176;
+	--vh-tree-opacity: 0.45;
+	--vh-shade: #1d3b52;
+	--vh-cloud: rgb(255 255 255 / 0.72);
+	--vh-star: transparent;
+	--vh-aurora-a: transparent;
+	--vh-aurora-b: transparent;
+	--vh-aurora-c: transparent;
+	--vh-aurora-glint: transparent;
+	--vh-sun: #f4bf4f;
+	--vh-sun-halo: rgb(246 200 96 / 0.3);
+	--vh-glint: #f7d27c;
+	--vh-bird: #37505f;
+	--vh-peak-far: #c0d0db;
+	--vh-peak-mid: #98b0c2;
+	--vh-peak-near: #6c8aa1;
+	--vh-snow: #f8fbfc;
+	--vh-mist: rgb(255 255 255 / 0.62);
+	--vh-pine: #13232d;
+	--vh-pine-light: #2f5a48;
+	--vh-water: #a6c2d2;
+	--vh-water-light: #d9e8ef;
+	--vh-reflect: #54758c;
+	--vh-ship: #3b2a1e;
+	--vh-sail: #f4ebd3;
+	--vh-sail-stripe: #a9432f;
+	--vh-shield-a: #dc9d2c;
+	--vh-shield-b: #2e5f7c;
+	--vh-meadow: #8fae5c;
+	--vh-meadow-light: #abc470;
+	--vh-meadow-dark: #4d7344;
+	--vh-path: #cdbb8a;
+	--vh-grass: #2c4f35;
+	--vh-grass-light: #6b9150;
+	--vh-wood: #bd8d53;
+	--vh-wood-dark: #8b6238;
+	--vh-beam: #4a3222;
+	--vh-roof: #3f5666;
+	--vh-roof-dark: #2b3e4b;
+	--vh-glow: #ffc353;
+	--vh-glow-spill: transparent;
+	--vh-window: #5a3d26;
+	--vh-smoke: rgb(255 255 255 / 0.82);
+	--vh-stone: #9ba8af;
+	--vh-stone-dark: #6c7c86;
+	--vh-moss: #6c9848;
+	--vh-mark: #f0b032;
+	--vh-mark-halo: transparent;
+	--vh-fire: #ee862a;
+	--vh-fire-core: #ffd874;
+	--vh-fire-glow: transparent;
+	--vh-birch: #f6f3e9;
+	--vh-birch-mark: #3a4650;
+	--vh-leaf: #84a44e;
+	--vh-leaf-light: #dbb945;
+	--vh-pine-near: #1f3c34;
+	--vh-flower-a: #ffffff;
+	--vh-flower-b: #f2c02e;
+	--vh-flower-c: #4f86cc;
+	--vh-fish: #e3e9ea;
+}
+.dark [data-game-theme="valheim"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0d1f2c 36%,
+		#113243 62%,
+		#18454f 82%,
+		#18454f 100%
+	);
+
+	--vh-tree: #07121a;
+	--vh-tree-opacity: 0.6;
+	--vh-shade: #02070b;
+	--vh-cloud: rgb(160 195 210 / 0.07);
+	--vh-star: #e6f0f5;
+	--vh-aurora-a: rgb(74 222 148 / 0.22);
+	--vh-aurora-b: rgb(45 212 180 / 0.15);
+	--vh-aurora-c: rgb(150 232 130 / 0.13);
+	--vh-aurora-glint: rgb(90 224 156 / 0.22);
+	--vh-sun: #f1ecd6;
+	--vh-sun-halo: rgb(241 236 214 / 0.1);
+	--vh-glint: rgb(241 236 214 / 0.6);
+	--vh-bird: transparent;
+	--vh-peak-far: #183242;
+	--vh-peak-mid: #122838;
+	--vh-peak-near: #0d1f2b;
+	--vh-snow: #4d6e80;
+	--vh-mist: rgb(150 195 210 / 0.13);
+	--vh-pine: #050c12;
+	--vh-pine-light: #0c1d19;
+	--vh-water: #113041;
+	--vh-water-light: #2b5567;
+	--vh-reflect: #050c12;
+	--vh-ship: #0a0f13;
+	--vh-sail: #b7b29f;
+	--vh-sail-stripe: #7c3628;
+	--vh-shield-a: #c9902e;
+	--vh-shield-b: #2a566e;
+	--vh-meadow: #15322d;
+	--vh-meadow-light: #1c4038;
+	--vh-meadow-dark: #0c221f;
+	--vh-path: #2a4a41;
+	--vh-grass: #061513;
+	--vh-grass-light: #133229;
+	--vh-wood: #5c442d;
+	--vh-wood-dark: #3e2d1e;
+	--vh-beam: #1c130c;
+	--vh-roof: #142633;
+	--vh-roof-dark: #0c1921;
+	--vh-glow: #ffd06a;
+	--vh-glow-spill: rgb(255 200 100 / 0.42);
+	--vh-window: #ffcb62;
+	--vh-smoke: rgb(190 212 224 / 0.26);
+	--vh-stone: #3b4e5a;
+	--vh-stone-dark: #24343e;
+	--vh-moss: #1f4b37;
+	--vh-mark: #ffd272;
+	--vh-mark-halo: rgb(255 205 110 / 0.26);
+	--vh-fire: #ff9632;
+	--vh-fire-core: #ffe08a;
+	--vh-fire-glow: rgb(255 170 70 / 0.3);
+	--vh-birch: #8fa4ae;
+	--vh-birch-mark: #17232b;
+	--vh-leaf: #1b4036;
+	--vh-leaf-light: #2f5c41;
+	--vh-pine-near: #06120f;
+	--vh-flower-a: #a9bcc4;
+	--vh-flower-b: #c79a35;
+	--vh-flower-c: #3f6c9a;
+	--vh-fish: #6a808b;
+}
+
+/* -------------------------------------------------------------- controls */
+
+[data-game-theme="valheim"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: 0.005em;
+}
+
+/* A carved plank: cut corners, a nail at each end and a line scored inside. */
+[data-game-theme="valheim"] .game-button {
+	position: relative;
+	padding-inline: 1.875rem;
+	padding-bottom: 3px;
+	font-family: var(--game-display);
+	font-size: 21px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	background-image:
+		radial-gradient(
+			circle at 14px calc(50% - 1.5px),
+			rgb(0 0 0 / 0.34) 0 2px,
+			transparent 2.6px
+		),
+		radial-gradient(
+			circle at calc(100% - 14px) calc(50% - 1.5px),
+			rgb(0 0 0 / 0.34) 0 2px,
+			transparent 2.6px
+		);
+	border: 0;
+	border-radius: 0;
+	box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.26);
+	isolation: isolate;
+	clip-path: polygon(
+		7px 0,
+		calc(100% - 7px) 0,
+		100% 7px,
+		100% calc(100% - 7px),
+		calc(100% - 7px) 100%,
+		7px 100%,
+		0 calc(100% - 7px),
+		0 7px
+	);
+}
+[data-game-theme="valheim"] .game-button::before {
+	position: absolute;
+	inset: 4px 4px 7px;
+	z-index: -1;
+	pointer-events: none;
+	content: "";
+	background: color-mix(in oklch, currentColor 58%, transparent);
+	clip-path: polygon(
+		evenodd,
+		4px 0,
+		calc(100% - 4px) 0,
+		100% 4px,
+		100% calc(100% - 4px),
+		calc(100% - 4px) 100%,
+		4px 100%,
+		0 calc(100% - 4px),
+		0 4px,
+		4px 0,
+		4.6px 1.5px,
+		1.5px 4.6px,
+		1.5px calc(100% - 4.6px),
+		4.6px calc(100% - 1.5px),
+		calc(100% - 4.6px) calc(100% - 1.5px),
+		calc(100% - 1.5px) calc(100% - 4.6px),
+		calc(100% - 1.5px) 4.6px,
+		calc(100% - 4.6px) 1.5px,
+		4.6px 1.5px
+	);
+}
+[data-game-theme="valheim"] .game-button:active {
+	box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.26);
+}
+
+/* Three diamonds on a scored line. */
+[data-game-theme="valheim"] .game-rule {
+	height: 12px;
+	background: linear-gradient(
+		to right,
+		color-mix(in oklch, var(--primary) 45%, transparent) 0 30px,
+		var(--primary) 30px 66px,
+		color-mix(in oklch, var(--primary) 45%, transparent) 66px 100%
+	);
+	mask:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='12' viewBox='0 0 96 12'%3E%3Cpath d='M0 5.25h28v1.5H0zM68 5.25h28v1.5H68zM33 6l3.5-3.5L40 6l-3.5 3.5zM56 6l3.5-3.5L63 6l-3.5 3.5z'/%3E%3Cpath fill-rule='evenodd' d='M42 6l6-6 6 6-6 6zM45 6l3 3 3-3-3-3z'/%3E%3C/svg%3E")
+		left center / 96px 12px no-repeat;
+}

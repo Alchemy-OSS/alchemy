@@ -1,0 +1,301 @@
+/*
+ * Theme of the Palworld page: lagoon teal, warm sand and palm green. Day is a
+ * bright noon over a tropical island, night a warm dark lit by paper lanterns,
+ * a campfire and a glowing volcano. The scene is drawn in island-scene.tsx.
+ */
+
+/* ---------------------------------------------------------------- tokens */
+
+html:has([data-game-theme="palworld"]) {
+	--background: #f4fbf9;
+	--foreground: #0f2427;
+	--card: #e8f5f2;
+	--card-foreground: #0f2427;
+	--popover: #f4fbf9;
+	--popover-foreground: #0f2427;
+	--primary: #087b80;
+	--primary-foreground: #ffffff;
+	--secondary: #dff1ee;
+	--secondary-foreground: #0f2427;
+	--muted: #e2f2ef;
+	--muted-foreground: #3e5c60;
+	--accent: #dff1ee;
+	--accent-foreground: #0f2427;
+	--border: #c8e2de;
+	--input: #b5d6d1;
+	--ring: #087b80;
+}
+html.dark:has([data-game-theme="palworld"]) {
+	--background: #0a181c;
+	--foreground: #e9f4f1;
+	--card: #10232a;
+	--card-foreground: #e9f4f1;
+	--popover: #10232a;
+	--popover-foreground: #e9f4f1;
+	--primary: #4fd2c4;
+	--primary-foreground: #04201e;
+	--secondary: #132b31;
+	--secondary-foreground: #e9f4f1;
+	--muted: #11262c;
+	--muted-foreground: #98b6b5;
+	--accent: #132b31;
+	--accent-foreground: #e9f4f1;
+	--border: #1b343b;
+	--input: #26444c;
+	--ring: #4fd2c4;
+}
+
+/* ----------------------------------------------------------------- scene */
+
+[data-game-theme="palworld"] {
+	--game-display:
+		var(--font-game-bouncy), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#ddf5f6 34%,
+		#b3e7f1 72%,
+		#9fdff0 100%
+	);
+
+	--pw-star: transparent;
+	--pw-sun: #ffd23f;
+	--pw-sun-halo: rgb(255 214 74 / 0.24);
+	--pw-sun-mark: transparent;
+	--pw-cloud: #ffffff;
+	--pw-cloud-shade: #cdeef3;
+	--pw-bird: #2f6f78;
+	--pw-isle-rock: #d9a46c;
+	--pw-isle-rock-dark: #b07a4a;
+	--pw-isle-grass: #73cf55;
+	--pw-falls: rgb(255 255 255 / 0.9);
+	--pw-volcano: #8dbcc4;
+	--pw-volcano-shade: #77a9b4;
+	--pw-volcano-green: #86c9a2;
+	--pw-crater: #6a96a1;
+	--pw-crater-glow: transparent;
+	--pw-lava: transparent;
+	--pw-smoke: rgb(255 255 255 / 0.85);
+	--pw-far: #7fc4bd;
+	--pw-sea-deep: #1590c0;
+	--pw-sea-light: #7fd6ec;
+	--pw-sea: #1fb2cc;
+	--pw-sea-shallow: #4fd4cf;
+	--pw-glint: rgb(255 255 255 / 0.75);
+	--pw-foam: #ffffff;
+	--pw-sail: #fff7e6;
+	--pw-sail-shade: #f1d9ab;
+	--pw-sand-wet: #e6c88a;
+	--pw-sand: #f7dd9d;
+	--pw-sand-shade: #ebc67c;
+	--pw-hill-far: #93d86d;
+	--pw-hill: #64c552;
+	--pw-hill-shade: #52b247;
+	--pw-grass: #4daf47;
+	--pw-grass-front: #36953f;
+	--pw-trunk: #b9824f;
+	--pw-trunk-dark: #8a5a33;
+	--pw-frond: #2fb35a;
+	--pw-frond-dark: #1d8a46;
+	--pw-coconut: #7a4a28;
+	--pw-wood: #cf9254;
+	--pw-wood-light: #e8b673;
+	--pw-wood-shade: #b87c43;
+	--pw-wood-dark: #84552e;
+	--pw-thatch: #f0c25a;
+	--pw-thatch-dark: #c58f34;
+	--pw-door: #6e4427;
+	--pw-window: #3f6f74;
+	--pw-glow-halo: transparent;
+	--pw-flag: #ff6b4a;
+	--pw-metal: #a9b7bb;
+	--pw-metal-dark: #6f8086;
+	--pw-string: #6a5236;
+	--pw-lantern-a: #ff7a54;
+	--pw-lantern-b: #ffc93d;
+	--pw-lantern-halo: transparent;
+	--pw-fire: #ff8a2a;
+	--pw-fire-core: #ffd86b;
+	--pw-fire-glow: transparent;
+	--pw-fruit: #ff5a5f;
+	--pw-rock: #a9b8b4;
+	--pw-rock-light: #cfdad6;
+	--pw-flower-a: #ff5c63;
+	--pw-flower-b: #ffcf33;
+	--pw-flower-centre: #fff3c4;
+	--pw-leaf: #2aa456;
+	--pw-leaf-dark: #1e8848;
+	--pw-leaf-vein: rgb(255 255 255 / 0.28);
+	--pw-shadow: rgb(30 90 60 / 0.2);
+	--pw-ink: #1b2a2c;
+	--pw-eye-shine: #ffffff;
+	--pw-blush: rgb(255 98 98 / 0.45);
+	--pw-blob-leaf: #9ee36f;
+	--pw-blob-leaf-dark: #5fae45;
+	--pw-blob-leaf-belly: #effbd8;
+	--pw-blob-coral: #ff9e7d;
+	--pw-blob-coral-dark: #e26f52;
+	--pw-blob-coral-belly: #ffe6d8;
+	--pw-blob-water: #7ad8f5;
+	--pw-blob-water-dark: #3fa8cf;
+	--pw-blob-water-belly: #e3f8ff;
+	--pw-blob-sun: #ffd447;
+	--pw-blob-sun-dark: #e3a521;
+	--pw-blob-sun-belly: #fff5cc;
+}
+.dark [data-game-theme="palworld"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0e2330 38%,
+		#163a4c 72%,
+		#1f4c5c 100%
+	);
+
+	--pw-star: #f6ecd2;
+	--pw-sun: #fff1cc;
+	--pw-sun-halo: rgb(255 236 190 / 0.1);
+	--pw-sun-mark: #e8d9b2;
+	--pw-cloud: rgb(220 236 240 / 0.08);
+	--pw-cloud-shade: rgb(220 236 240 / 0.04);
+	--pw-bird: transparent;
+	--pw-isle-rock: #2f3d47;
+	--pw-isle-rock-dark: #222d36;
+	--pw-isle-grass: #1e4a3c;
+	--pw-falls: rgb(170 210 220 / 0.32);
+	--pw-volcano: #22425a;
+	--pw-volcano-shade: #16303f;
+	--pw-volcano-green: #143832;
+	--pw-crater: #ff9445;
+	--pw-crater-glow: rgb(255 128 56 / 0.16);
+	--pw-lava: #ff7a35;
+	--pw-smoke: rgb(255 176 120 / 0.14);
+	--pw-far: #10293a;
+	--pw-sea-deep: #0d2c40;
+	--pw-sea-light: #2e5d70;
+	--pw-sea: #103a4e;
+	--pw-sea-shallow: #165060;
+	--pw-glint: rgb(255 231 170 / 0.55);
+	--pw-foam: #4e8288;
+	--pw-sail: #b8ae98;
+	--pw-sail-shade: #8f856f;
+	--pw-sand-wet: #4a4538;
+	--pw-sand: #5f5340;
+	--pw-sand-shade: #4f4535;
+	--pw-hill-far: #173a34;
+	--pw-hill: #19443a;
+	--pw-hill-shade: #153a32;
+	--pw-grass: #143529;
+	--pw-grass-front: #0d261e;
+	--pw-trunk: #5a4029;
+	--pw-trunk-dark: #3a2919;
+	--pw-frond: #1d5040;
+	--pw-frond-dark: #143b2f;
+	--pw-coconut: #2e1f14;
+	--pw-wood: #7a5534;
+	--pw-wood-light: #956a40;
+	--pw-wood-shade: #654529;
+	--pw-wood-dark: #442e1c;
+	--pw-thatch: #9a7438;
+	--pw-thatch-dark: #6f5126;
+	--pw-door: #ffb547;
+	--pw-window: #ffcd5c;
+	--pw-glow-halo: rgb(255 184 80 / 0.16);
+	--pw-flag: #b5523c;
+	--pw-metal: #5f6d72;
+	--pw-metal-dark: #3f4b50;
+	--pw-string: #2a2117;
+	--pw-lantern-a: #ffb54d;
+	--pw-lantern-b: #ffd36a;
+	--pw-lantern-halo: rgb(255 186 82 / 0.26);
+	--pw-fire: #ff8a32;
+	--pw-fire-core: #ffe08a;
+	--pw-fire-glow: rgb(255 150 64 / 0.24);
+	--pw-fruit: #d9524f;
+	--pw-rock: #3c4a4b;
+	--pw-rock-light: #536263;
+	--pw-flower-a: #b84a4c;
+	--pw-flower-b: #b9952e;
+	--pw-flower-centre: #e8d9a0;
+	--pw-leaf: #12382b;
+	--pw-leaf-dark: #0c2b21;
+	--pw-leaf-vein: rgb(160 220 190 / 0.12);
+	--pw-shadow: rgb(0 0 0 / 0.3);
+	--pw-ink: #0d1415;
+	--pw-eye-shine: #fff4d6;
+	--pw-blush: rgb(255 120 100 / 0.35);
+	--pw-blob-leaf: #79b85a;
+	--pw-blob-leaf-dark: #4b843a;
+	--pw-blob-leaf-belly: #c9dcb0;
+	--pw-blob-coral: #df8a6c;
+	--pw-blob-coral-dark: #b0604a;
+	--pw-blob-coral-belly: #f0cdb8;
+	--pw-blob-water: #5fb2cf;
+	--pw-blob-water-dark: #3a84a3;
+	--pw-blob-water-belly: #c6e3ec;
+	--pw-blob-sun: #e6bc45;
+	--pw-blob-sun-dark: #b38a26;
+	--pw-blob-sun-belly: #f2e1aa;
+}
+
+/* ------------------------------------------------- display, button, rule */
+
+[data-game-theme="palworld"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.04;
+	letter-spacing: 0.004em;
+}
+
+/* A round pebble: a full pill with a soft top light and a chunky lower edge
+   that lifts on hover and presses down when clicked. On hover the pebble
+   deepens by day and brightens by night, so its label keeps its contrast. */
+[data-game-theme="palworld"] .game-button {
+	padding-inline: 1.6rem;
+	font-family: var(--game-display);
+	font-size: 18px;
+	font-weight: 400;
+	letter-spacing: 0.02em;
+	border-radius: 999px;
+	box-shadow:
+		inset 0 2px 0 rgb(255 255 255 / 0.28),
+		inset 0 -3px 0 rgb(0 0 0 / 0.12),
+		0 5px 0 color-mix(in oklch, var(--primary) 62%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out,
+		background-color 120ms ease-out;
+}
+[data-game-theme="palworld"] .game-button:hover {
+	background-color: color-mix(in oklch, var(--primary) 90%, black);
+	box-shadow:
+		inset 0 2px 0 rgb(255 255 255 / 0.28),
+		inset 0 -3px 0 rgb(0 0 0 / 0.12),
+		0 7px 0 color-mix(in oklch, var(--primary) 62%, black);
+	transform: translateY(-2px);
+}
+[data-game-theme="palworld"] .game-button:active {
+	box-shadow:
+		inset 0 2px 0 rgb(255 255 255 / 0.28),
+		inset 0 -2px 0 rgb(0 0 0 / 0.12),
+		0 1px 0 color-mix(in oklch, var(--primary) 62%, black);
+	transform: translateY(4px);
+}
+.dark [data-game-theme="palworld"] .game-button:hover {
+	background-color: color-mix(in oklch, var(--primary) 88%, white);
+}
+
+/* A wave running out to a small sun. */
+[data-game-theme="palworld"] .game-rule {
+	width: 96px;
+	height: 12px;
+	background: linear-gradient(
+		to right,
+		var(--primary) 0 80px,
+		var(--pw-flower-b) 80px 100%
+	);
+	mask:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='12' viewBox='0 0 96 12'%3E%3Cpath d='M2 6q4.5-5 9 0t9 0t9 0t9 0t9 0t9 0t9 0' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='89' cy='6' r='5'/%3E%3C/svg%3E")
+		left center / 96px 12px no-repeat;
+}
