@@ -1,5 +1,6 @@
 "use client";
 
+import { configFormFor } from "@alchemy/shared/config-forms/forms";
 import type { FileEntry } from "@alchemy/shared/protocol";
 import {
 	AlertDialog,
@@ -37,6 +38,7 @@ import { formatBytes } from "@/lib/panel/format";
 import { basename, dirname, languageForPath } from "@/lib/panel/paths";
 import { panelKeys } from "@/lib/panel/queries";
 
+import { ConfigFormEditor } from "../config-form/config-form-editor";
 import { useUnsavedChangesGuard } from "../navigation-guard";
 import { usePanel } from "../panel-context";
 
@@ -437,7 +439,7 @@ export function FileEditor({
 	onClose: () => void;
 }) {
 	const queryClient = useQueryClient();
-	const { can } = usePanel();
+	const { can, game } = usePanel();
 	const readable =
 		entry === undefined || (entry.editable && entry.type !== "directory");
 	const query = useQuery({
@@ -475,6 +477,20 @@ export function FileEditor({
 	}, [path, queryClient, serverId]);
 
 	const view = classify(entry, query.error, query.data !== undefined);
+	// Known game config files open as a form (config-form/); "open at line" keeps the text editor.
+	const form = line === null ? configFormFor(game.id, path) : null;
+	if (view === "ready" && query.data && form) {
+		return (
+			<ConfigFormEditor
+				initial={query.data.content}
+				key={path}
+				match={form}
+				onClose={onClose}
+				path={path}
+				serverId={serverId}
+			/>
+		);
+	}
 	if (view === "ready" && query.data) {
 		return (
 			<TextEditor
