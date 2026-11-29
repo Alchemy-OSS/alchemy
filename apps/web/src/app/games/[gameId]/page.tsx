@@ -18,7 +18,6 @@ import { DISPLAY_H1, Section, SHELL } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
 import { firstBootText } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
-import { gamePlanName, planNameFor } from "@/lib/plan-names";
 import { isRecommendedPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 
@@ -219,15 +218,7 @@ export default async function GamePage({
 											href={routes.deploy({ game: game.id, plan: plan.id })}
 										>
 											<span>
-												<span className="font-medium">
-													{planNameFor(plan, game.id)}
-												</span>
-												{gamePlanName(plan, game.id) ? (
-													<span className="text-muted-foreground">
-														{" "}
-														· {plan.name} plan
-													</span>
-												) : null}
+												<span className="font-medium">{plan.name}</span>
 												{isRecommendedPlan(plan, game) ? (
 													<span className="text-muted-foreground">
 														{" "}

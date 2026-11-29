@@ -30,12 +30,12 @@ describe("plan tables", () => {
     expect(ids).toEqual(["spark", "ember", "blaze", "colossus"]);
   });
 
-  test("retired plans are only Inferno and Titan, with their free move", () => {
+  test("retired plans are only the two dedicated ones, with their free move", () => {
     const rows = selectPlans("retired").map(planRow);
     expect(rows.map((row) => row.id)).toEqual(["inferno", "titan"]);
-    expect(rows[0]?.status).toBe("Existing servers only (free move to Blaze)");
+    expect(rows[0]?.status).toBe("Existing servers only (free move to Large)");
     expect(rows[1]?.status).toBe(
-      "Existing servers only (free move to Colossus)",
+      "Existing servers only (free move to Extra Large)",
     );
   });
 
@@ -123,7 +123,7 @@ describe("games", () => {
     const plans = gameFactRows(GAMES.cs2).find(
       (row) => row.label === "Plans that run it",
     );
-    expect(plans?.value).toBe("Blaze, Colossus");
+    expect(plans?.value).toBe("Large, Extra Large");
   });
 
   test("unknown games fail the build instead of rendering nothing", () => {

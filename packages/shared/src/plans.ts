@@ -161,8 +161,8 @@ export const SYSTEM_RESERVED_MEMORY_MB = 768;
 /**
  * v5 B1 lineup (backlog section 2, priced 2026-10-24): four sellable
  * shared-vCPU plans plus the dedicated-vCPU plans kept for existing
- * customers only. Volumes shrank for new servers (Spark 20 → 15, Ember
- * 40 → 30, Blaze 100 → 80); an existing Volume never shrinks because the
+ * customers only. Volumes shrank for new servers (Small 20 → 15, Medium
+ * 40 → 30, Large 100 → 80); an existing Volume never shrinks because the
  * provisioner floors the size with {@link volumeFloorGb}.
  */
 export const PLANS: Record<PlanId, Plan> = {
@@ -177,7 +177,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		locations: [...EU_LOCATIONS],
 		memoryMb: 16_384,
 		metricsRetentionDays: 30,
-		name: "Blaze",
+		name: "Large",
 		polarSlug: "blaze",
 		priceHibernatedHourlyCents: 1.1,
 		priceHourlyCents: 5.5,
@@ -198,7 +198,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		locations: [...EU_LOCATIONS],
 		memoryMb: 32_768,
 		metricsRetentionDays: 30,
-		name: "Colossus",
+		name: "Extra Large",
 		polarSlug: "colossus",
 		priceHibernatedHourlyCents: 2.2,
 		priceHourlyCents: 10,
@@ -219,7 +219,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		locations: [...EU_LOCATIONS],
 		memoryMb: 8192,
 		metricsRetentionDays: 30,
-		name: "Ember",
+		name: "Medium",
 		polarSlug: "ember",
 		priceHibernatedHourlyCents: 0.4,
 		priceHourlyCents: 2.9,
@@ -240,7 +240,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		locations: [...ALL_LOCATIONS],
 		memoryMb: 16_384,
 		metricsRetentionDays: 30,
-		name: "Inferno (dedicated vCPU)",
+		name: "Large Dedicated",
 		polarSlug: "inferno",
 		priceHibernatedHourlyCents: 1.1,
 		priceHourlyCents: 25,
@@ -262,7 +262,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		locations: [...EU_LOCATIONS],
 		memoryMb: 4096,
 		metricsRetentionDays: 14,
-		name: "Spark",
+		name: "Small",
 		polarSlug: "spark",
 		priceHibernatedHourlyCents: 0.3,
 		priceHourlyCents: 1.9,
@@ -283,7 +283,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		locations: [...ALL_LOCATIONS],
 		memoryMb: 32_768,
 		metricsRetentionDays: 30,
-		name: "Titan (dedicated vCPU)",
+		name: "Extra Large Dedicated",
 		polarSlug: "titan",
 		priceHibernatedHourlyCents: 2.6,
 		priceHourlyCents: 41,

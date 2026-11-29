@@ -7,7 +7,7 @@ icon: ListChecks
 Launch in stages. Each stage has checks that must pass before the next one starts.
 Don't skip ahead: most launch failures are capacity, limits and wiring, not code.
 
-**Launch scope:** EU only (fsn1, nbg1, hel1); Spark, Ember, Blaze and Colossus plus
+**Launch scope:** EU only (fsn1, nbg1, hel1); Small, Medium, Large and Extra Large plus
 the Static IP add-on; the <Fact name="trialFreeHours" /> trial behind a verified email and
 Turnstile; sold-out gating on. US and Singapore stay waitlist-only.
 
@@ -99,11 +99,11 @@ Use an internal account with billing in test mode (Polar sandbox). Create:
 
 | Game | Plan | Static IP |
 | --- | --- | --- |
-| Minecraft Java | Spark | yes |
-| Minecraft Bedrock | Spark | yes |
-| TF2 | Ember | yes |
-| CS2 (with a GSLT) | Blaze | yes |
-| Minecraft Java | Spark | **no** |
+| Minecraft Java | Small | yes |
+| Minecraft Bedrock | Small | yes |
+| TF2 | Medium | yes |
+| CS2 (with a GSLT) | Large | yes |
+| Minecraft Java | Small | **no** |
 
 `scripts/launch-smoke.ts` automates most of this against the real API (it creates real
 servers and costs money, so it refuses to run without `--confirm-real-servers`):
@@ -168,7 +168,7 @@ All of these must be true:
 - [ ] `SECURITY_CONTACT_EMAIL` is a monitored mailbox and `/.well-known/security.txt` shows it.
 - [ ] `platform-scheduled.yml` has run once by hand and is green.
 - [ ] Support email and Discord are staffed (`SUPPORT_EMAIL`, `SUPPORT_DISCORD_URL`).
-- [ ] Existing Inferno/Titan customers have had 30 days' notice of the new lineup.
+- [ ] Existing Large Dedicated/Extra Large Dedicated customers have had 30 days' notice of the new lineup.
 - [ ] Host-key pinning has been rehearsed on staging ([Stage 1b](#stage-1b-host-key-pinning-staging-first)).
 - [ ] Nightly CI has been green for 7 days.
 - [ ] `check-unit-economics` passes against live prices on launch day.

@@ -20,7 +20,6 @@ import {
 	USAGE_MINIMUM_SHORT,
 } from "@/lib/copy";
 import { formatRate } from "@/lib/format";
-import { gamePlanName } from "@/lib/plan-names";
 import {
 	type BillingMode,
 	FREE_PRICE_LABEL,
@@ -88,9 +87,7 @@ export function DeploySummary({
 						) : null}
 					</SummaryRow>
 					<SummaryRow label="Plan">
-						{plan
-							? `${gamePlanName(plan, game?.id) ?? shortPlanName(plan)} · ${planMemoryText(plan)}`
-							: null}
+						{plan ? `${shortPlanName(plan)} · ${planMemoryText(plan)}` : null}
 					</SummaryRow>
 					<SummaryRow label="Region">
 						{location ? <span>{location.city}</span> : null}

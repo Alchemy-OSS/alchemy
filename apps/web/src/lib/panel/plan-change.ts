@@ -120,7 +120,7 @@ export function planChoices(current: Plan, sellable: readonly Plan[]): Plan[] {
 
 /**
  * The free move off a retired plan, or null when the plan is on sale or the
- * successor is not sold in the server's location (e.g. Inferno in Ashburn).
+ * successor is not sold in the server's location (e.g. Large Dedicated in Ashburn).
  */
 export function retiredPlanSuccessor(
 	current: Plan,
