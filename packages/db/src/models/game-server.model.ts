@@ -44,6 +44,12 @@ const POWER_STATES: readonly PowerState[] = [
 
 /** A metered interval not yet confirmed in the usage buckets (v3 H11). */
 export interface PendingUsageMeter {
+	/**
+	 * Ids of the add-ons (`@alchemy/shared/addons`) billed for these
+	 * minutes, each metered in parallel under its own meter state. Absent
+	 * on advances journaled before the add-on catalog (read `staticIp`).
+	 */
+	addons?: string[];
 	from: Date;
 	/** `${serverId}:${to}`; recorded on each bucket it was applied to. */
 	id: string;
