@@ -483,7 +483,7 @@ export function createServerRoutes(deps: AppDeps) {
 	app.post("/:id/plan", async (c) => {
 		const { user } = c.var;
 		const { access, server: current } = await serverFor(c, "billing");
-		const { planId } = await readJson(c, ChangePlanInputSchema);
+		const { extraStorageGb, planId } = await readJson(c, ChangePlanInputSchema);
 		// v5 B6: a plan change changes what the owner pays.
 		await assertConsent(user.id);
 		await assertPlanInStock(deps, current, planId);
@@ -512,7 +512,9 @@ export function createServerRoutes(deps: AppDeps) {
 			}
 			server = await deps.trial.endTrial(server);
 		}
-		const result = await changeServerPlan(deps, server, planId, user.id);
+		const result = await changeServerPlan(deps, server, planId, user.id, {
+			extraStorageGb,
+		});
 		return c.json({
 			apply: result.apply,
 			billingUpdated: result.billingUpdated,

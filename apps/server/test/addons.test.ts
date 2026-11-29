@@ -46,9 +46,10 @@ const CONFIGS: Config[] = [
 ];
 
 describe("add-on handlers", () => {
-	test("one handler per catalog entry, Static IP first and only", () => {
+	test("one handler per catalog entry, Static IP first", () => {
 		expect(ADDON_HANDLERS.map((handler) => handler.addon.id)).toEqual([
 			"static-ip",
+			"extra-storage",
 		]);
 		expect(addonHandler("static-ip")).toBe(staticIpHandler);
 		expect(addonHandler("fastdl")).toBeUndefined();
@@ -68,31 +69,31 @@ describe("add-on handlers", () => {
 
 	test("which add-ons are on, pending and available, from the record", () => {
 		const offered = ["static-ip"];
+		// Static IP's entry (extra storage has its own tests).
+		const staticIpOf = (...args: Parameters<typeof serverAddons>) =>
+			serverAddons(...args).filter((entry) => entry.id === "static-ip");
 		// Pre-v5 server: no stored flag, has its Floating IP.
-		expect(serverAddons({}, offered)).toEqual([
+		expect(staticIpOf({}, offered)).toEqual([
 			{ available: true, id: "static-ip", on: true, pending: false },
 		]);
-		expect(serverAddons({ staticIp: false }, offered)).toEqual([
+		expect(staticIpOf({ staticIp: false }, offered)).toEqual([
 			{ available: true, id: "static-ip", on: false, pending: false },
 		]);
 		// Chosen at create, checkout unpaid (DTO `staticIpPending`).
 		expect(
-			serverAddons(
+			staticIpOf(
 				{ billing: { staticIpRequested: true } as never, staticIp: false },
 				offered
 			)
 		).toEqual([{ available: true, id: "static-ip", on: false, pending: true }]);
 		// Trial: never on, never offered.
 		expect(
-			serverAddons(
-				{ staticIp: true, trial: { active: true } as never },
-				offered
-			)
+			staticIpOf({ staticIp: true, trial: { active: true } as never }, offered)
 		).toEqual([
 			{ available: false, id: "static-ip", on: false, pending: false },
 		]);
 		// Platform does not sell it.
-		expect(serverAddons({ staticIp: true }, [])).toEqual([
+		expect(staticIpOf({ staticIp: true }, [])).toEqual([
 			{ available: false, id: "static-ip", on: true, pending: false },
 		]);
 	});
@@ -177,6 +178,13 @@ describe("usage billing of add-ons (pinned: existing Polar meters depend on it)"
 				minutesField: "minutesStaticIp",
 				reportedField: "reportedMinutesStaticIp",
 				state: "static_ip",
+			},
+			{
+				id: "extra-storage",
+				inflightField: "inflightMinutesExtraStorage",
+				minutesField: "minutesExtraStorage",
+				reportedField: "reportedMinutesExtraStorage",
+				state: "extra_storage",
 			},
 		]);
 		expect(STATIC_IP_ADDON.polarSlug).toBe("static-ip");
