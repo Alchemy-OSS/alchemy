@@ -5,7 +5,7 @@ import {
 	type LocationId,
 	type Plan,
 	type PlanChangeCheck,
-	planAvailableIn,
+	planBillableIn,
 	validatePlanChange,
 } from "@alchemy/shared/plans";
 
@@ -131,7 +131,7 @@ export function retiredPlanSuccessor(
 		return null;
 	}
 	const successor = lookup(current.successorPlanId);
-	if (!(successor?.sellable && planAvailableIn(successor, location))) {
+	if (!(successor?.sellable && planBillableIn(successor, location))) {
 		return null;
 	}
 	return successor;
