@@ -1,4 +1,10 @@
+import { EXTRA_STORAGE_ADDON } from "@alchemy/shared/addons";
 import type { GameServerDto } from "@alchemy/shared/api";
+import {
+	extraStorageMonthlyCents,
+	extraStorageSentence,
+	planChangeWithExtraStorage,
+} from "@alchemy/shared/extra-storage";
 import type { GameDefinition } from "@alchemy/shared/games";
 import {
 	formatCents,
@@ -16,25 +22,192 @@ import { formatMemory, formatRate } from "@/lib/format";
 
 export interface PlanOption {
 	check: PlanChangeCheck;
+	/** GB of extra storage the server has after moving to `plan` (0: none). */
+	extraStorageGb: number;
 	plan: Plan;
 }
 
-/** Every plan with its validation result against the current one. */
+/**
+ * Extra storage of a server, from the `extra-storage` entry of
+ * `GameServerDto.addons`. Null when the API does not send it (older APIs):
+ * smaller-disk plans then stay disabled as before.
+ */
+export interface ServerExtraStorage {
+	/**
+	 * A smaller plan may keep the data disk as extra storage: the platform
+	 * sells it, and the server is neither a free trial nor billed by
+	 * subscription (the API refuses those).
+	 */
+	allowed: boolean;
+	/** GB of extra storage billed now (0: none). */
+	currentExtraGb: number;
+	/** The server's data disk in GB, as the API counts it for a plan change. */
+	dataDiskGb: number;
+}
+
+export function serverExtraStorage(
+	server: Pick<GameServerDto, "addons" | "billing" | "trial">
+): ServerExtraStorage | null {
+	const entry = server.addons?.find(
+		(addon) => addon.id === EXTRA_STORAGE_ADDON.id
+	);
+	if (entry?.dataDiskGb === undefined) {
+		return null;
+	}
+	return {
+		allowed:
+			entry.available &&
+			!server.trial &&
+			server.billing.mode !== "subscription",
+		currentExtraGb: entry.quantity ?? 0,
+		dataDiskGb: entry.dataDiskGb,
+	};
+}
+
+/**
+ * Every plan with its validation result against the current one. With the
+ * server's extra storage, the check counts the real data disk, and a plan
+ * with a smaller included disk is selectable when extra storage is allowed
+ * (it keeps the disk and adds `extraStorageGb`).
+ */
 export function planOptions(input: {
 	current: Plan;
+	extraStorage?: ServerExtraStorage | null;
 	game: GameDefinition;
 	location: LocationId;
 	plans: readonly Plan[];
 }): PlanOption[] {
-	return input.plans.map((plan) => ({
-		check: validatePlanChange({
+	const { extraStorage } = input;
+	return input.plans.map((plan) => {
+		const check = validatePlanChange({
 			current: input.current,
+			currentVolumeGb: extraStorage?.dataDiskGb,
 			game: input.game,
 			location: input.location,
 			target: plan,
-		}),
-		plan,
-	}));
+		});
+		if (!extraStorage) {
+			return { check, extraStorageGb: 0, plan };
+		}
+		return {
+			...planChangeWithExtraStorage({
+				allowed: extraStorage.allowed,
+				check,
+				current: input.current,
+				dataDiskGb: extraStorage.dataDiskGb,
+				target: plan,
+			}),
+			plan,
+		};
+	});
+}
+
+/** The Plan card's opening sentence. */
+export function planCardDescription(
+	server: Pick<GameServerDto, "trial">,
+	plan: Plan,
+	extraStorage: ServerExtraStorage | null
+): string {
+	if (server.trial) {
+		return `You're on a free trial of ${plan.name}. Billing starts when you pick a plan.`;
+	}
+	const disks = extraStorage?.allowed
+		? "Disks only grow, so a smaller plan keeps your data disk and adds extra storage for the difference."
+		: "Disks only grow, so smaller-disk plans aren't offered.";
+	return `You're on ${plan.name}. ${disks}`;
+}
+
+/** Short note on a plan choice that adds extra storage ("+47 GB extra storage"). */
+export function extraStorageChoiceNote(
+	option: PlanOption,
+	billingMode: GameServerDto["billing"]["mode"]
+): string | null {
+	if (!option.check.ok || option.extraStorageGb === 0) {
+		return null;
+	}
+	const note = `Keeps your data, +${option.extraStorageGb} GB extra storage`;
+	if (billingMode === "free") {
+		return note;
+	}
+	return `${note} (${formatCents(extraStorageMonthlyCents(option.extraStorageGb))} a month)`;
+}
+
+/**
+ * Plain words on extra storage for the confirmation dialog, or null when
+ * the change does not touch it. Numbers come from the shared helpers.
+ */
+export function planChangeExtraStorageText(input: {
+	billingMode: GameServerDto["billing"]["mode"];
+	extraStorage: ServerExtraStorage | null;
+	option: PlanOption | undefined;
+}): { sentence: string; total: string | null } | null {
+	const { billingMode, extraStorage, option } = input;
+	if (!(extraStorage && option?.check.ok)) {
+		return null;
+	}
+	const extraGb = option.extraStorageGb;
+	const sentence = extraStorageSentence({
+		currentExtraGb: extraStorage.currentExtraGb,
+		dataDiskGb: extraStorage.dataDiskGb,
+		extraGb,
+		mode: billingMode,
+		target: option.plan,
+	});
+	if (!sentence) {
+		return null;
+	}
+	return {
+		sentence,
+		total: planChangeTotal(option.plan, extraGb, billingMode),
+	};
+}
+
+/**
+ * The new price with extra storage: a monthly total with subscription
+ * billing; with usage billing the plan is billed by the hour while running,
+ * so the extra storage is named next to it. Null without billing.
+ */
+export function planChangeTotal(
+	target: Plan,
+	extraGb: number,
+	billingMode: GameServerDto["billing"]["mode"]
+): string | null {
+	const extraCents = extraStorageMonthlyCents(extraGb);
+	if (billingMode === "subscription") {
+		return `New monthly total: ${formatCents(target.priceMonthlyCents + extraCents)} a month.`;
+	}
+	if (billingMode !== "usage") {
+		return null;
+	}
+	const running = `${formatRate(target.priceHourlyCents)} an hour while running`;
+	if (extraGb === 0) {
+		return `New price: ${running}, with no extra storage.`;
+	}
+	return `New price: ${running}, plus ${formatCents(extraCents)} a month for extra storage.`;
+}
+
+/**
+ * The GB of extra storage the API asked for in a 409
+ * `extra_storage_changed` (the data disk changed since the page loaded),
+ * else null.
+ */
+export function extraStorageChangedGb(error: unknown): number | null {
+	if (
+		!(error instanceof ApiRequestError) ||
+		error.code !== "extra_storage_changed"
+	) {
+		return null;
+	}
+	const { details } = error;
+	if (
+		typeof details === "object" &&
+		details !== null &&
+		"extraStorageGb" in details &&
+		typeof details.extraStorageGb === "number"
+	) {
+		return details.extraStorageGb;
+	}
+	return null;
 }
 
 export type DiffDirection = "up" | "down" | "same";
@@ -59,10 +232,13 @@ export function planDiff(
 	target: Plan,
 	billingMode: GameServerDto["billing"]["mode"],
 	/** v5 B1: a move from a retired plan to its successor keeps the larger Volume. */
-	keepsLargerVolume = false
+	keepsLargerVolume = false,
+	/** The server's real data disk when the API sends it (extra storage). */
+	dataDiskGb?: number
 ): PlanDiffRow[] {
+	const currentVolumeGb = Math.max(current.volumeGb, dataDiskGb ?? 0);
 	const targetVolumeGb = keepsLargerVolume
-		? Math.max(current.volumeGb, target.volumeGb)
+		? Math.max(currentVolumeGb, target.volumeGb)
 		: target.volumeGb;
 	const rows: PlanDiffRow[] = [
 		{
@@ -84,8 +260,8 @@ export function planDiff(
 			to: `${target.diskGb} GB`,
 		},
 		{
-			direction: direction(current.volumeGb, targetVolumeGb),
-			from: `${current.volumeGb} GB`,
+			direction: direction(currentVolumeGb, targetVolumeGb),
+			from: `${currentVolumeGb} GB`,
 			label: "Data volume",
 			to: keepsLargerVolume
 				? `${targetVolumeGb} GB (kept)`

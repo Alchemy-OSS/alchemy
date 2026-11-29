@@ -11,9 +11,13 @@ import { z } from "zod";
  * Floating IPv4 that keeps one address across sleep, wake and plan changes,
  * and lets players wake a sleeping server by joining. Without it the stack
  * runs with `GS_STABLE_IP=false` and `autoWake` cannot be turned on.
+ *
+ * Extra storage is the second: a data disk larger than the plan includes,
+ * kept when the server moves to a smaller plan and billed per GB (see
+ * `./extra-storage`). It follows the plan; the owner does not switch it.
  */
 
-export const ADDON_IDS = ["static-ip"] as const;
+export const ADDON_IDS = ["static-ip", "extra-storage"] as const;
 export const AddonIdSchema = z.enum(ADDON_IDS);
 export type AddonId = z.infer<typeof AddonIdSchema>;
 
@@ -40,10 +44,15 @@ export interface AddonDefinition {
 	permission: "billing";
 	/** Subscription billing: `POLAR_PRODUCTS` key of its own Polar product. */
 	polarSlug: string;
-	/** Usage billing price per hour, in USD cents. */
+	/** Usage billing price per hour, in USD cents (per {@link unit} when set). */
 	priceHourlyCents: number;
-	/** Subscription billing price per month, in USD cents. */
+	/** Price per month, in USD cents (per {@link unit} when set). */
 	priceMonthlyCents: number;
+	/**
+	 * Sold by quantity: prices are per unit ("gb": per GB of extra
+	 * storage). Absent for add-ons that are simply on or off.
+	 */
+	unit?: "gb";
 }
 
 const STATIC_IP = {
@@ -59,11 +68,44 @@ const STATIC_IP = {
 	priceMonthlyCents: 499,
 } as const satisfies AddonDefinition;
 
+/**
+ * Hours in a billing month, for per-hour prices made from monthly ones.
+ * Same value as `HOURS_PER_MONTH` in `./economics` (which imports plans,
+ * which imports this file, so it is not imported here; a test pins both).
+ */
+const HOURS_IN_MONTH = 730;
+
+/**
+ * Extra storage price per GB a month, in USD cents. Engineering's price
+ * (Hetzner Volumes cost about 6.3 cents per GB a month); Go-to-Market may
+ * change it here, and only here.
+ */
+const EXTRA_STORAGE_GB_MONTHLY_CENTS = 10;
+
+const EXTRA_STORAGE = {
+	description:
+		"Keeps a data disk larger than your plan includes, so you can move to a smaller plan without losing any data.",
+	id: "extra-storage",
+	meterState: "extra_storage",
+	name: "Extra storage",
+	notOfferedOn: ["trial"],
+	permission: "billing",
+	// Key of a future per-GB Polar product (`POLAR_PRODUCTS`); not used yet:
+	// extra storage is not sold with subscription billing.
+	polarSlug: "extra-storage",
+	priceHourlyCents: EXTRA_STORAGE_GB_MONTHLY_CENTS / HOURS_IN_MONTH,
+	priceMonthlyCents: EXTRA_STORAGE_GB_MONTHLY_CENTS,
+	unit: "gb",
+} as const satisfies AddonDefinition;
+
 /** Every add-on, in display order. */
-export const ADDONS: readonly AddonDefinition[] = [STATIC_IP];
+export const ADDONS: readonly AddonDefinition[] = [STATIC_IP, EXTRA_STORAGE];
 
 /** Usage meter states of the add-ons (a tuple, for `UsageMeterStateSchema`). */
-export const ADDON_METER_STATES = [STATIC_IP.meterState] as const;
+export const ADDON_METER_STATES = [
+	STATIC_IP.meterState,
+	EXTRA_STORAGE.meterState,
+] as const;
 
 export function getAddon(id: string): AddonDefinition | undefined {
 	return ADDONS.find((addon) => addon.id === id);
@@ -89,16 +131,36 @@ export const STATIC_IP_ADDON = {
 } as const;
 
 /**
+ * Extra storage: GB of data disk above what the server's plan includes,
+ * kept on a move to a smaller plan. Usage billing meters GB-minutes under
+ * `extra_storage` ({@link priceHourlyCents} per GB hour); prices per GB.
+ */
+export const EXTRA_STORAGE_ADDON: AddonDefinition & {
+	id: "extra-storage";
+	unit: "gb";
+} = EXTRA_STORAGE;
+
+/**
  * `GameServerDto.addons[]`: one add-on of a server. `id` is a plain string
  * so clients that do not know a newer add-on still parse the answer.
  */
 export const ServerAddonDtoSchema = z.object({
 	/** The caller may switch it on here (platform offers it, not a trial server). */
 	available: z.boolean(),
+	/**
+	 * Extra storage only (optional, new): the server's data disk in GB, so a
+	 * client can show what a smaller plan would add before the change.
+	 */
+	dataDiskGb: z.number().int().min(0).optional(),
 	id: z.string(),
 	on: z.boolean(),
 	/** Chosen at create, its own checkout is still unpaid (subscription billing). */
 	pending: z.boolean(),
+	/**
+	 * Add-ons sold by quantity (optional, new): how many units are billed
+	 * now (extra storage: GB). Absent for on/off add-ons.
+	 */
+	quantity: z.number().int().min(0).optional(),
 });
 export type ServerAddonDto = z.infer<typeof ServerAddonDtoSchema>;
 
@@ -113,6 +175,8 @@ export const CatalogAddonDtoSchema = z.object({
 	permission: z.string(),
 	priceHourlyCents: z.number(),
 	priceMonthlyCents: z.number(),
+	/** Prices are per unit ("gb"); absent for on/off add-ons (optional, new). */
+	unit: z.string().optional(),
 });
 export type CatalogAddonDto = z.infer<typeof CatalogAddonDtoSchema>;
 
