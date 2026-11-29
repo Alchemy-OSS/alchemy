@@ -13,7 +13,7 @@ import { Hono } from "hono";
 
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
 import { readJson } from "../lib/validate";
-import { nextRun, validateCron } from "../scheduler/cron";
+import { triggerNextRun, validateCron } from "../scheduler/cron";
 import { assertPermission, serverFor } from "../services/access";
 import { logActivity } from "../services/activity";
 import {
@@ -21,18 +21,22 @@ import {
 	creatorMayRun,
 	publishSchedules,
 } from "../services/schedule-access";
+import { assertTriggerOnSave } from "../services/schedule-triggers";
 import { requireUser } from "../services/session";
 import { findUser, findUsers } from "../services/users";
 import type { AppDeps, AppEnv } from "../types";
 
 /** Next fire time for a stored/edited schedule (null while disabled). */
 export function computeNextRunAt(
-	schedule: { cron: string; enabled: boolean; timezone: string },
+	schedule: {
+		cron: string;
+		enabled: boolean;
+		timezone: string;
+		trigger?: unknown;
+	},
 	now = new Date()
 ): Date | null {
-	return schedule.enabled
-		? nextRun(schedule.cron, schedule.timezone, now)
-		: null;
+	return schedule.enabled ? triggerNextRun(schedule, now) : null;
 }
 
 function assertValidCron(cron: string, timezone: string): void {
@@ -102,6 +106,7 @@ export function createScheduleRoutes(deps: AppDeps) {
 		const input = await readJson(c, CreateScheduleInputSchema);
 		assertStepPermissions(access, input.steps);
 		assertValidCron(input.cron, input.timezone);
+		await assertTriggerOnSave({ ...input, input, serverId, stored: null });
 		const count = await Schedule.countDocuments({
 			serverId: toObjectId(serverId),
 		}).exec();
@@ -139,10 +144,18 @@ export function createScheduleRoutes(deps: AppDeps) {
 			cron: input.cron ?? schedule.cron,
 			enabled: input.enabled ?? schedule.enabled,
 			timezone: input.timezone ?? schedule.timezone,
+			trigger: input.trigger ?? schedule.trigger,
 		};
 		if (input.cron !== undefined || input.timezone !== undefined) {
 			assertValidCron(next.cron, next.timezone);
 		}
+		await assertTriggerOnSave({
+			...next,
+			input,
+			name: input.name ?? schedule.name,
+			serverId,
+			stored: schedule,
+		});
 		const set: Record<string, unknown> = {
 			...Object.fromEntries(
 				Object.entries(input).filter(([, value]) => value !== undefined)

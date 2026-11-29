@@ -187,6 +187,88 @@ export const ScheduleCreatorSchema = z.object({
 });
 export type ScheduleCreator = z.infer<typeof ScheduleCreatorSchema>;
 
+/**
+ * Schedule triggers (batch 2): what starts a run. A schedule without
+ * `trigger`, or with kind "cron", runs on its cron expression as before.
+ * "event" runs when something happens on the server, "after" runs when
+ * another schedule of the same server ends, "once" runs one time at a
+ * local date and time in the schedule's time zone and then switches
+ * itself off. Every schedule keeps a valid `cron` so older clients can
+ * still list it. Helpers live in `schedule-triggers.ts`.
+ */
+export const SCHEDULE_TRIGGER_EVENTS = [
+	"server_started",
+	"server_stopped",
+	"server_crashed",
+	"player_joined",
+	"player_left",
+	/** The last player left. */
+	"server_empty",
+	/** The first player joined an empty server. */
+	"first_player",
+] as const;
+export const ScheduleTriggerEventSchema = z.enum(SCHEDULE_TRIGGER_EVENTS);
+export type ScheduleTriggerEvent = z.infer<typeof ScheduleTriggerEventSchema>;
+
+/** Which end of the other schedule's run starts an "after" schedule. */
+export const ScheduleAfterOutcomeSchema = z.enum(["success", "failure", "any"]);
+export type ScheduleAfterOutcome = z.infer<typeof ScheduleAfterOutcomeSchema>;
+
+/** Longest chain of "after" schedules (A, then B after A, ...): 5 links. */
+export const MAX_AFTER_CHAIN_DEPTH = 5;
+
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const LOCAL_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
+
+/** Whether `value` is a real calendar date and time "YYYY-MM-DDTHH:mm". */
+export function isLocalDateTime(value: string): boolean {
+	const match = LOCAL_DATE_TIME.exec(value);
+	if (!match) {
+		return false;
+	}
+	const [year, month, day, hour, minute] = match.slice(1).map(Number) as [
+		number,
+		number,
+		number,
+		number,
+		number,
+	];
+	const date = new Date(Date.UTC(year, month - 1, day, hour, minute));
+	return (
+		date.getUTCFullYear() === year &&
+		date.getUTCMonth() === month - 1 &&
+		date.getUTCDate() === day &&
+		date.getUTCHours() === hour &&
+		date.getUTCMinutes() === minute
+	);
+}
+
+export const ScheduleTriggerSchema = z.discriminatedUnion("kind", [
+	z.object({ kind: z.literal("cron") }),
+	z.object({
+		event: ScheduleTriggerEventSchema,
+		kind: z.literal("event"),
+	}),
+	z.object({
+		/** Wait this long after the other schedule ends (up to MAX_WAIT_SECONDS). */
+		delaySeconds: z.number().int().min(0).max(MAX_WAIT_SECONDS).optional(),
+		kind: z.literal("after"),
+		on: ScheduleAfterOutcomeSchema,
+		scheduleId: z
+			.string()
+			.regex(OBJECT_ID, { message: "Pick another schedule of this server" }),
+	}),
+	z.object({
+		/** Local date and time "YYYY-MM-DDTHH:mm" in the schedule's time zone. */
+		at: z
+			.string()
+			.refine(isLocalDateTime, { message: "Pick a valid date and time" }),
+		kind: z.literal("once"),
+	}),
+]);
+export type ScheduleTrigger = z.infer<typeof ScheduleTriggerSchema>;
+export type ScheduleTriggerKind = ScheduleTrigger["kind"];
+
 export const ScheduleDtoSchema = z.object({
 	createdAt: z.string(),
 	/**
@@ -205,6 +287,13 @@ export const ScheduleDtoSchema = z.object({
 	serverId: z.string(),
 	steps: z.array(ScheduleStepSchema),
 	timezone: z.string(),
+	/**
+	 * What starts a run (batch 2). Absent means the cron expression, which
+	 * is also what older APIs send. Older clients ignore this field.
+	 */
+	trigger: ScheduleTriggerSchema.optional(),
+	/** Events dropped because they came too soon after the last run (batch 2). */
+	triggerDropped: z.number().int().optional(),
 	updatedAt: z.string(),
 });
 export type ScheduleDto = z.infer<typeof ScheduleDtoSchema>;
@@ -216,6 +305,8 @@ export const CreateScheduleInputSchema = z.object({
 	onlyWhenEmpty: z.boolean().default(false),
 	steps: z.array(ScheduleStepSchema).min(1).max(MAX_SCHEDULE_STEPS),
 	timezone: TimeZoneSchema.default("UTC"),
+	/** Absent: run on `cron` (batch 2). `cron` stays required either way. */
+	trigger: ScheduleTriggerSchema.optional(),
 });
 export type CreateScheduleInput = z.input<typeof CreateScheduleInputSchema>;
 
@@ -226,6 +317,8 @@ export const UpdateScheduleInputSchema = z.object({
 	onlyWhenEmpty: z.boolean().optional(),
 	steps: z.array(ScheduleStepSchema).min(1).max(MAX_SCHEDULE_STEPS).optional(),
 	timezone: TimeZoneSchema.optional(),
+	/** `{ kind: "cron" }` switches back to the cron expression (batch 2). */
+	trigger: ScheduleTriggerSchema.optional(),
 });
 export type UpdateScheduleInput = z.input<typeof UpdateScheduleInputSchema>;
 
