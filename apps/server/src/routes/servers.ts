@@ -649,6 +649,7 @@ export function assertCanUpdate(
 	}
 	const onlyVariables =
 		input.name === undefined &&
+		input.autoBackupOnSleep === undefined &&
 		input.autoHibernate === undefined &&
 		input.autoWake === undefined &&
 		input.extraPorts === undefined &&
@@ -1072,6 +1073,14 @@ function planServerUpdate(
 	if (input.autoHibernate && !server.trial?.active) {
 		set.autoHibernate = input.autoHibernate;
 		changes.push("auto-hibernate");
+	}
+	// v8: the backup before sleep (absent = on).
+	if (
+		input.autoBackupOnSleep !== undefined &&
+		input.autoBackupOnSleep !== (server.autoBackupOnSleep !== false)
+	) {
+		set.autoBackupOnSleep = input.autoBackupOnSleep;
+		changes.push("backup before sleep");
 	}
 	if (planAutoWake(server, input, staticIp)) {
 		set["autoWake.enabled"] = input.autoWake?.enabled;

@@ -235,6 +235,8 @@ export interface GameServerFields {
 	 * succeeds (then promoted) so a failed deploy never locks the agent out.
 	 */
 	agentTokenHashNext: string | null;
+	/** v8: back up before each sleep (absent in older documents = on). */
+	autoBackupOnSleep?: boolean | null;
 	autoHibernate: { enabled: boolean; idleMinutes: number };
 	/**
 	 * Wake-on-connect (F1). The schema default is false so documents created
@@ -380,6 +382,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 		agentRemoteIp: { default: null, type: String },
 		agentTokenHash: { default: null, type: String },
 		agentTokenHashNext: { default: null, type: String },
+		autoBackupOnSleep: { default: true, type: Boolean },
 		autoHibernate: {
 			enabled: { default: true, type: Boolean },
 			idleMinutes: { default: 15, max: 1440, min: 5, type: Number },

@@ -153,6 +153,8 @@ export function toGameServerDto(
 		...lastCrashField(server, access),
 		access,
 		agentConnected: Boolean(server.agentConnected),
+		// v8: backup before sleep, on unless turned off.
+		autoBackupOnSleep: server.autoBackupOnSleep !== false,
 		// v4 F10: trial servers always auto-hibernate after TRIAL.idleMinutes.
 		autoHibernate: server.trial?.active
 			? { enabled: true, idleMinutes: TRIAL.idleMinutes }
