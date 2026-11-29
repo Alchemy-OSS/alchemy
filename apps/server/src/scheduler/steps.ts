@@ -20,6 +20,11 @@ import { performPower, queueHibernate, queueWake } from "../services/power";
 import type { ServerStore } from "../services/server-store";
 import type { TunnelHub } from "../tunnel/hub";
 import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
+import {
+	checkBackupChanges,
+	finishedRunStatus,
+	skippedBackupCount,
+} from "./backup-changes";
 
 export interface StepDeps {
 	/** Wake gate (`canRun`) shared with every other way of waking. */
@@ -313,6 +318,11 @@ async function runBackupStep(
 	if (!deps.hub.isConnected(serverId)) {
 		throw new StepFailure("Server is not running");
 	}
+	// Parity gap 5: "only if something changed" (no backup, no rotation).
+	const changes = await checkBackupChanges(deps.hub, schedule, step);
+	if (changes.skip) {
+		return changes.line;
+	}
 	const server = await loadServer(deps, serverId);
 	const name = renderBackupName(step.nameTemplate, {
 		date: new Date(),
@@ -351,6 +361,9 @@ async function runBackupStep(
 		);
 	}
 	let summary = `${name} (${Math.round(backup.sizeBytes / 1024 / 1024)} MiB)`;
+	if (changes.note) {
+		summary += `; ${changes.note}`;
+	}
 	if (step.offsite) {
 		summary += await copyOffsite(deps, schedule, backup.id, step.keepLast);
 	}
@@ -480,6 +493,8 @@ export async function runSteps(
 		ctx.log(`Could not check online players: ${describeError(error)}`);
 		return { status: "failed" };
 	}
+	// Parity gap 5: a run whose every step was a skipped backup is "skipped".
+	let skippedBackups = 0;
 	for (const [index, step] of schedule.steps.entries()) {
 		const prefix = `[${index + 1}/${total}] ${step.type}`;
 		if (ctx.signal.aborted) {
@@ -489,6 +504,7 @@ export async function runSteps(
 		try {
 			const message = await runStep(ctx, schedule, step);
 			ctx.log(`${prefix}: ${message}`);
+			skippedBackups += skippedBackupCount(step, message);
 		} catch (error) {
 			ctx.log(`${prefix}: failed: ${describeError(error)}`);
 			const skipped = total - index - 1;
@@ -498,5 +514,5 @@ export async function runSteps(
 			return { status: "failed" };
 		}
 	}
-	return { status: "succeeded" };
+	return { status: finishedRunStatus(total, skippedBackups) };
 }

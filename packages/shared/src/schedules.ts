@@ -107,6 +107,12 @@ export const ScheduleStepSchema = z.discriminatedUnion("type", [
 		 * `backupRetentionDays`. Default false.
 		 */
 		offsite: z.boolean().optional(),
+		/**
+		 * Parity gap 5: skip the backup when nothing changed since this
+		 * schedule's last backup (agents with "backup-changes"; older agents
+		 * back up as usual). See `@alchemy/shared/backup-changes`. Default off.
+		 */
+		onlyIfChanged: z.boolean().optional(),
 		type: z.literal("backup"),
 	}),
 	z.object({ type: z.literal("hibernate") }),

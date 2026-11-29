@@ -78,6 +78,11 @@ export class StatsCollector {
 		this.timer = setTimeout(tick, Math.min(1000, this.options.intervalMs));
 	}
 
+	/** Start of the current run of "running, nobody online" polls (parity gap 5). */
+	get idleStartedAt(): number | null {
+		return this.idleSince;
+	}
+
 	stop(): void {
 		this.running = false;
 		if (this.timer) {
