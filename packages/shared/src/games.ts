@@ -48,9 +48,11 @@ export const GameVariableSchema = z.object({
 	/**
 	 * UI grouping. "workshop" (CS2/TF2 Steam Workshop) and "modpack"
 	 * (Minecraft Modrinth modpacks) are surfaced in the Mods tab instead of
-	 * Settings; undefined = general startup variable.
+	 * Settings; undefined = general startup variable. "runtime" is a
+	 * control-plane setting with its own card (the Java runtime, see
+	 * `java-runtime.ts`): never passed to the container.
 	 */
-	group: z.enum(["workshop", "modpack"]).optional(),
+	group: z.enum(["workshop", "modpack", "runtime"]).optional(),
 	key: z.string(),
 	label: z.string(),
 	options: z.array(z.string()).optional(),
@@ -593,6 +595,18 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				type: "string",
 				userEditable: false,
 			},
+			{
+				default: "auto",
+				description:
+					"Java version the server runs on. auto picks the Java this Minecraft version needs. Applies on the next start.",
+				group: "runtime",
+				key: "JAVA_RUNTIME",
+				label: "Java",
+				options: ["auto", "java8", "java16", "java17", "java21", "java25"],
+				requiresRestart: true,
+				type: "enum",
+				userEditable: true,
+			},
 		],
 	},
 	tf2: {
@@ -751,6 +765,10 @@ export function resolveGameEnv(
 		env[game.eula.envKey] = game.eula.envValue;
 	}
 	for (const variable of game.variables) {
+		// Control-plane settings (the Java runtime) never reach the container.
+		if (variable.group === "runtime") {
+			continue;
+		}
 		const value = overrides[variable.key] ?? variable.default;
 		if (value !== "" || variable.forceEmpty) {
 			env[variable.key] = value;

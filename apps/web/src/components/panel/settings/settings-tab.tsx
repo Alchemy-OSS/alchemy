@@ -64,6 +64,7 @@ import { useWakerAvailable } from "@/lib/use-billing";
 import { agentAvailable, usePanel } from "../panel-context";
 import { AgentUpdateCard } from "./agent-update-card";
 import { DomainsCard } from "./domains-card";
+import { JavaRuntimeCard } from "./java-runtime-card";
 import { MembersCard, MembershipCard } from "./members-card";
 import { NotificationsCard } from "./notifications-card";
 import { PlanCard } from "./plan-card";
@@ -653,6 +654,9 @@ export function SettingsTab() {
 				<>
 					<GeneralCard key={`general-${server.name}`} />
 					<VersionCard />
+					<JavaRuntimeCard
+						key={`java-${server.variables.JAVA_RUNTIME ?? ""}`}
+					/>
 					<VariablesCard />
 					<GroupedVariablesHint />
 					<DomainsCard />
