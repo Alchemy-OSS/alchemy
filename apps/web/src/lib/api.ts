@@ -390,8 +390,17 @@ export const api = {
 	},
 	catalog: () => request<CatalogResponse>("GET", "/catalog"),
 	/** Plan change (F6, owner only). */
-	changePlan: (id: string, planId: PlanId) =>
-		request<ChangePlanResponse>("POST", `/servers/${id}/plan`, { planId }),
+	changePlan: (
+		id: string,
+		planId: PlanId,
+		/** GB of extra storage shown to the owner (sent only when above 0). */
+		extraStorageGb = 0
+	) =>
+		request<ChangePlanResponse>(
+			"POST",
+			`/servers/${id}/plan`,
+			extraStorageGb > 0 ? { extraStorageGb, planId } : { planId }
+		),
 	/** Reopen or refresh the Polar checkout of a pending_payment server (F7c). */
 	checkout: (id: string) =>
 		request<CheckoutResponse>("POST", `/servers/${id}/checkout`),

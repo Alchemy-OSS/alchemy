@@ -53,13 +53,18 @@ import { formatMemory, formatRate } from "@/lib/format";
 import {
 	canChangePlanNow,
 	type DiffDirection,
+	extraStorageChangedGb,
+	extraStorageChoiceNote,
 	type PlanDiffRow,
 	type PlanOption,
+	planCardDescription,
+	planChangeExtraStorageText,
 	planChangeNotice,
 	planChoices,
 	planDiff,
 	planOptions,
 	retiredPlanSuccessor,
+	serverExtraStorage,
 	trialUpgradeCheckoutUrl,
 } from "@/lib/panel/plan-change";
 import { panelKeys } from "@/lib/panel/queries";
@@ -145,6 +150,9 @@ function PlanChoice({
 	const disabled = !(check.ok || current);
 	const onClick = useCallback(() => onSelect(plan), [onSelect, plan]);
 	const reason = check.ok || current ? undefined : check.message;
+	const extraNote = current
+		? null
+		: extraStorageChoiceNote(option, billingMode);
 	return (
 		<button
 			aria-pressed={selected}
@@ -177,7 +185,29 @@ function PlanChoice({
 			{reason ? (
 				<span className="text-[13px] text-muted-foreground">{reason}</span>
 			) : null}
+			{extraNote ? (
+				<span className="text-[13px] text-muted-foreground">{extraNote}</span>
+			) : null}
 		</button>
+	);
+}
+
+/** Extra storage and the new price, in the confirmation dialog. */
+function ExtraStorageConfirm({
+	text,
+}: {
+	text: ReturnType<typeof planChangeExtraStorageText>;
+}) {
+	if (!text) {
+		return null;
+	}
+	return (
+		<div className="grid gap-1 text-muted-foreground text-sm">
+			<p>{text.sentence}</p>
+			{text.total ? (
+				<p className="font-medium text-foreground">{text.total}</p>
+			) : null}
+		</div>
 	);
 }
 
@@ -187,18 +217,21 @@ export function PlanCard() {
 	const queryClient = useQueryClient();
 	const [target, setTarget] = useState<Plan | null>(null);
 	const [confirming, setConfirming] = useState(false);
+	const extraStorage = useMemo(() => serverExtraStorage(server), [server]);
 	const options = useMemo(
 		() =>
 			planOptions({
 				current: plan,
+				extraStorage,
 				game,
 				location: server.location,
 				plans: planChoices(plan, SELLABLE_PLAN_LIST),
 			}),
-		[game, plan, server.location]
+		[extraStorage, game, plan, server.location]
 	);
 	const successor = retiredPlanSuccessor(plan, getPlan, server.location);
-	const targetCheck = options.find((o) => o.plan.id === target?.id)?.check;
+	const targetOption = options.find((o) => o.plan.id === target?.id);
+	const targetCheck = targetOption?.check;
 	const keepsLargerVolume = Boolean(
 		targetCheck?.ok && targetCheck.keepsLargerVolume
 	);
@@ -208,7 +241,8 @@ export function PlanCard() {
 		}
 	}, [successor]);
 	const mutation = useMutation({
-		mutationFn: (next: Plan) => api.changePlan(server.id, next.id),
+		mutationFn: (next: PlanOption) =>
+			api.changePlan(server.id, next.plan.id, next.extraStorageGb),
 		onError: (error) => {
 			const checkoutUrl = trialUpgradeCheckoutUrl(error);
 			if (checkoutUrl) {
@@ -216,9 +250,16 @@ export function PlanCard() {
 				window.location.assign(checkoutUrl);
 				return;
 			}
+			if (extraStorageChangedGb(error) !== null) {
+				// The data disk changed: reload it so the dialog shows the new price.
+				queryClient.invalidateQueries({
+					exact: true,
+					queryKey: queryKeys.server(server.id),
+				});
+			}
 			toast.error(`Plan change failed: ${errorMessage(error)}`);
 		},
-		onSuccess: (result, next) => {
+		onSuccess: (result, { plan: next }) => {
 			queryClient.setQueryData(queryKeys.server(server.id), result.server);
 			queryClient.invalidateQueries({ queryKey: panelKeys.jobs(server.id) });
 			queryClient.invalidateQueries({
@@ -244,11 +285,11 @@ export function PlanCard() {
 		[mutation.isPending]
 	);
 	const confirm = useCallback(() => {
-		if (target) {
-			mutation.mutate(target);
+		if (targetOption) {
+			mutation.mutate(targetOption);
 		}
 		setConfirming(false);
-	}, [mutation, target]);
+	}, [mutation, targetOption]);
 	const clear = useCallback(() => setTarget(null), []);
 
 	const pendingPlan = server.pendingPlanId
@@ -257,15 +298,18 @@ export function PlanCard() {
 	const changeable = canChangePlanNow(server);
 	const { mode } = server.billing;
 	const needsCheckout = Boolean(server.trial) && mode === "subscription";
+	const extraText = planChangeExtraStorageText({
+		billingMode: mode,
+		extraStorage,
+		option: targetOption,
+	});
 
 	return (
 		<Card className="scroll-mt-32" id="plan">
 			<CardHeader>
 				<CardTitle>Plan</CardTitle>
 				<CardDescription>
-					{server.trial
-						? `You're on a free trial of ${plan.name}. Billing starts when you pick a plan.`
-						: `You're on ${plan.name}. Disks only grow, so smaller-disk plans aren't offered.`}
+					{planCardDescription(server, plan, extraStorage)}
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="grid gap-4 py-4">
@@ -312,7 +356,20 @@ export function PlanCard() {
 					))}
 				</div>
 				{target ? (
-					<DiffTable rows={planDiff(plan, target, mode, keepsLargerVolume)} />
+					<DiffTable
+						rows={planDiff(
+							plan,
+							target,
+							mode,
+							keepsLargerVolume,
+							extraStorage?.dataDiskGb
+						)}
+					/>
+				) : null}
+				{extraText ? (
+					<p className="text-[13px] text-muted-foreground">
+						{extraText.sentence}
+					</p>
 				) : null}
 				{mode === "free" ? (
 					<p className="text-[13px] text-muted-foreground">
@@ -346,6 +403,7 @@ export function PlanCard() {
 						<AlertDialogDescription>
 							{target ? planChangeNotice(server, target, mode) : null}
 						</AlertDialogDescription>
+						<ExtraStorageConfirm text={extraText} />
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>

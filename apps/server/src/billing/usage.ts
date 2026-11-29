@@ -102,14 +102,52 @@ export function billedAddonIds(server: AddonServerRecord): string[] {
 }
 
 /**
+ * A journaled advance. `addonUnits` is new (add-ons sold by quantity,
+ * extra storage: GB per minute); `billing.pendingMeter` is a Mixed field,
+ * so it is stored as it is. Absent on older journals: 1 unit.
+ */
+export type JournaledMeter = PendingUsageMeter & {
+	addonUnits?: Record<string, number>;
+};
+
+/** Units per minute of the billed add-ons sold by quantity (extra storage: GB). */
+export function billedAddonUnits(
+	server: AddonServerRecord,
+	billed: readonly string[]
+): Record<string, number> {
+	const units: Record<string, number> = {};
+	for (const addon of METERED_ADDONS) {
+		const unitsOf = addon.handler.meter.units;
+		if (unitsOf && billed.includes(addon.id)) {
+			units[addon.id] = unitsOf(server);
+		}
+	}
+	return units;
+}
+
+/** Units per minute a journaled advance bills for an add-on (1 when not sold by quantity). */
+export function journaledAddonUnits(
+	pending: Pick<JournaledMeter, "addonUnits">,
+	addon: Pick<MeteredAddon, "id">
+): number {
+	const units = pending.addonUnits?.[addon.id];
+	return typeof units === "number" && Number.isFinite(units) && units >= 0
+		? units
+		: 1;
+}
+
+/**
  * Journal fields of the billed add-ons: `addons`, plus the flag older
- * builds read (`staticIp`), so a rollback replays the same minutes.
+ * builds read (`staticIp`), so a rollback replays the same minutes, plus
+ * `addonUnits` when an add-on is sold by quantity.
  */
 export function journalAddonFields(
-	billed: readonly string[]
-): Pick<PendingUsageMeter, "addons" | "staticIp"> {
-	const fields: Pick<PendingUsageMeter, "addons" | "staticIp"> = {
+	billed: readonly string[],
+	units: Record<string, number> = {}
+): Pick<JournaledMeter, "addonUnits" | "addons" | "staticIp"> {
+	const fields: Pick<JournaledMeter, "addonUnits" | "addons" | "staticIp"> = {
 		addons: [...billed],
+		...(Object.keys(units).length > 0 ? { addonUnits: { ...units } } : {}),
 	};
 	for (const addon of METERED_ADDONS) {
 		const key = addon.handler.meter.legacyJournalKey;
@@ -340,6 +378,7 @@ export class UsageMeter {
 			if (!(state && advance)) {
 				continue;
 			}
+			const billed = billedAddonIds(server);
 			claims.push({
 				advance,
 				pending: {
@@ -350,7 +389,7 @@ export class UsageMeter {
 					state,
 					// Add-ons are billed in every state while on, each by its own
 					// rule (v5 B2: pre-v5 servers keep their Floating IP free).
-					...journalAddonFields(billedAddonIds(server)),
+					...journalAddonFields(billed, billedAddonUnits(server, billed)),
 					userId: server.userId,
 				},
 				serverId: server._id,
@@ -531,14 +570,14 @@ export function hourSlices(
 interface MeterClaim {
 	advance: MeterAdvance;
 	/** Journal entry written with the advance. */
-	pending: PendingUsageMeter;
+	pending: JournaledMeter;
 	serverId: Types.ObjectId;
 	/** `meteredThrough` as read (null: never metered). */
 	stored: Date | null;
 }
 
 interface PendingApply {
-	pending: PendingUsageMeter;
+	pending: JournaledMeter;
 	serverId: Types.ObjectId;
 }
 
@@ -601,9 +640,12 @@ function bucketOps({ pending, serverId }: PendingApply) {
 				$inc: {
 					minutesHibernated: pending.state === "hibernated" ? slice.minutes : 0,
 					minutesRunning: pending.state === "running" ? slice.minutes : 0,
-					// Add-ons in parallel (v5 B2: minutesStaticIp).
+					// Add-ons in parallel (v5 B2: minutesStaticIp); add-ons sold by
+					// quantity count unit-minutes (extra storage: GB-minutes).
 					...addonFields("minutesField", (addon) =>
-						journaledAddonOn(pending, addon) ? slice.minutes : 0
+						journaledAddonOn(pending, addon)
+							? slice.minutes * journaledAddonUnits(pending, addon)
+							: 0
 					),
 				},
 				$push: {

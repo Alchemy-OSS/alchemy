@@ -2,7 +2,11 @@ import type {
 	GameServerDoc,
 	GameServerFields,
 } from "@alchemy/db/models/game-server.model";
-import type { AddonDefinition, AddonId } from "@alchemy/shared/addons";
+import type {
+	AddonDefinition,
+	AddonId,
+	ServerAddonDto,
+} from "@alchemy/shared/addons";
 
 import type { AppConfig } from "../config";
 import type { AppDeps } from "../types";
@@ -79,6 +83,13 @@ export interface AddonHandler {
 		server: { trial?: { active?: boolean } | null },
 		config: AddonConfig
 	) => void;
+	/**
+	 * Extra fields of its `GameServerDto.addons` entry (optional; extra
+	 * storage: `quantity`, `dataDiskGb`).
+	 */
+	dtoFields?: (
+		server: AddonServerRecord
+	) => Pick<ServerAddonDto, "dataDiskGb" | "quantity">;
 	/** Whether the add-on is on, from the record. */
 	isOn: (server: AddonServerRecord) => boolean;
 	/** Chosen at create, its own checkout still unpaid (subscription billing). */
@@ -99,8 +110,13 @@ export interface AddonHandler {
 		 * `inflightMinutes<key>` (declared in the usage record model).
 		 */
 		recordKey: string;
-		/** Server fields `billed` reads (meter projection). */
+		/** Server fields `billed` and `units` read (meter projection). */
 		select: Record<string, 1>;
+		/**
+		 * Add-ons sold by quantity: units billed per minute (extra storage:
+		 * GB, so its record fields count GB-minutes). Absent: 1.
+		 */
+		units?: (server: AddonServerRecord) => number;
 	};
 	/** Whether the platform sells it right now (catalog `offered`). */
 	offered: (config: AddonConfig) => boolean;
@@ -115,8 +131,12 @@ export interface AddonHandler {
 		enabled: boolean | undefined,
 		user: AddonUser
 	) => Promise<AddonUpdate>;
-	/** Subscription billing: its own Polar product and subscription. */
-	readonly subscription: {
+	/**
+	 * Subscription billing: its own Polar product and subscription. Absent
+	 * for add-ons not sold with subscription billing (extra storage); the
+	 * billing code then skips them.
+	 */
+	readonly subscription?: {
 		activity: {
 			/** Its subscription was revoked by a switch off or a delete. */
 			canceled: string;
