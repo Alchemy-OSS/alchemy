@@ -154,6 +154,7 @@ secrets. Replacing it outright invalidates them, so rotate it through
 | --- | --- |
 | `NEXT_PUBLIC_SERVER_URL` | API base URL, e.g. `https://api.example.com` |
 | `NEXT_PUBLIC_SITE_URL` | Optional public URL of the web app: canonical URLs, OpenGraph images, `robots.txt` and `sitemap.xml`. Unset: relative URLs, and `robots.txt` disallows everything |
+| `NEXT_PUBLIC_SITE_INDEXING` | `1` or `true` lets search engines index the web app, only together with `NEXT_PUBLIC_SITE_URL`. Unset (the default, and right for previews): every page is `noindex` and the sitemap is empty. Set it to `1` on the real domain only |
 | `NEXT_PUBLIC_DOCS_URL` | Public URL of this docs site, e.g. `https://docs.example.com`. Unset: docs links are hidden in production and point at `http://localhost:4000` in development. A production build refuses a localhost value |
 | `ALLOW_LOCAL_DOCS_URL` | `1` lets a production build keep a localhost docs URL (local smoke and e2e builds only) |
 | `PUBLIC_STATUS_PROXY_SECRET` | Shared with the API: lets `/s/<label>` forward the visitor IP for per-visitor rate limits |

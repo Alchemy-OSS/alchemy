@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { SiteFooter } from "@/components/site-footer";
 import { StatusBoard } from "@/components/status/status-board";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { STATUS_SEO } from "@/lib/seo/pages";
 import { statusViewModel } from "@/lib/status";
 import { fetchPlatformStatus } from "@/lib/status-server";
 
@@ -12,11 +14,7 @@ import { fetchPlatformStatus } from "@/lib/status-server";
  */
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-	description:
-		"Live status of the Alchemy dashboard, server creation and wake on connect.",
-	title: "Status",
-};
+export const metadata: Metadata = pageMetadata(STATUS_SEO);
 
 export default async function StatusPage() {
 	const status = await fetchPlatformStatus();

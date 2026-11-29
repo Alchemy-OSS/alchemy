@@ -11,16 +11,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GameIcon } from "@/components/game-icon";
+import { JsonLd } from "@/components/json-ld";
+import { Faq } from "@/components/marketing/faq";
 import { GAME_THEMES } from "@/components/marketing/game-theme";
 import { planPlainLine } from "@/components/marketing/plain-copy";
 import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { DISPLAY_H1, Section, SHELL } from "@/components/marketing/section";
+import { Breadcrumbs } from "@/components/seo/breadcrumbs";
+import { OtherGames } from "@/components/seo/other-games";
 import { SiteFooter } from "@/components/site-footer";
 import { firstBootText } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { gamePlanName, planNameFor } from "@/lib/plan-names";
 import { isRecommendedPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
+import { gameFaq } from "@/lib/seo/faq";
+import { faqPageJsonLd, gameBreadcrumbs, gameJsonLd } from "@/lib/seo/json-ld";
+import { gameDocsPath } from "@/lib/seo/links";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { gameSeo } from "@/lib/seo/pages";
+import { docsHref, SITE_URL } from "@/lib/site";
 
 export const dynamicParams = false;
 
@@ -37,11 +47,7 @@ export async function generateMetadata({
 	if (!game) {
 		return {};
 	}
-	return {
-		alternates: { canonical: routes.game(game.id) },
-		description: `${game.name} server hosting, each server on a machine of its own. ${game.description}`,
-		title: `${game.name} server hosting`,
-	};
+	return pageMetadata(gameSeo(game));
 }
 
 /** Sentence-case label for an option or default value ("PAPER" → "Paper"). */
@@ -93,6 +99,8 @@ export default async function GamePage({
 		: null;
 
 	const theme = GAME_THEMES[game.id];
+	const faq = gameFaq(game);
+	const docs = docsHref(gameDocsPath(game));
 	const deploy = (
 		<div className="mt-8 flex flex-wrap items-center gap-4">
 			<Link
@@ -114,6 +122,7 @@ export default async function GamePage({
 	);
 	const intro = (
 		<>
+			<Breadcrumbs className="mb-8" crumbs={gameBreadcrumbs(game)} />
 			<GameIcon className="mb-8 size-16 sm:size-20" gameId={game.id} />
 			<h1 className={cn(DISPLAY_H1, "game-display max-w-[20ch]")}>
 				{game.name} servers, online in {firstBootText(game)}
@@ -275,6 +284,14 @@ export default async function GamePage({
 									</dd>
 								</div>
 							</dl>
+							{docs ? (
+								<a
+									className="mt-3 flex text-[13px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+									href={docs}
+								>
+									{game.shortName} setup guide in the docs
+								</a>
+							) : null}
 							<details className="group/details mt-3 [&_summary::-webkit-details-marker]:hidden">
 								<summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-sm text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:underline">
 									<span className="group-open/details:hidden">
@@ -322,6 +339,13 @@ export default async function GamePage({
 					</aside>
 				</Section>
 
+				<Section className="pt-0 sm:pt-0 lg:pt-0" id="faq">
+					<h2 className="game-display mb-6 font-semibold text-xl tracking-[-0.02em]">
+						{game.name} server hosting questions
+					</h2>
+					<Faq items={faq} />
+				</Section>
+
 				{theme ? (
 					<div className="game-outro">
 						{theme.scene()}
@@ -337,6 +361,15 @@ export default async function GamePage({
 					</div>
 				) : null}
 			</div>
+			<OtherGames game={game} />
+			<JsonLd
+				data={gameJsonLd({
+					game,
+					plans: SELLABLE_PLAN_LIST,
+					siteUrl: SITE_URL,
+				})}
+			/>
+			<JsonLd data={faqPageJsonLd(faq)} />
 			<SiteFooter />
 		</>
 	);
