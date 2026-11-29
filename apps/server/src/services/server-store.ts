@@ -9,6 +9,8 @@ import type { GameServerDto } from "@alchemy/shared/api";
 import type { ServerAccess } from "@alchemy/shared/permissions";
 import type { QueryFilter, UpdateQuery } from "mongoose";
 
+import { offeredAddonIds, serverAddons } from "../addons";
+import type { AddonConfig } from "../addons/types";
 import { dtoForCurrentClient } from "../lib/client-capabilities";
 import type { ServerBus } from "../realtime/bus";
 
@@ -20,14 +22,24 @@ export class ServerStore {
 	private readonly bus: ServerBus;
 	private readonly dnsZone: string | null;
 	private readonly agentBuildId: string | null;
+	/** Add-ons the platform sells; null leaves `addons` out of the DTO. */
+	private readonly offeredAddons: readonly string[] | null;
 
 	constructor(
 		bus: ServerBus,
-		options: { agentBuildId?: string | null; dnsZone: string | null }
+		options: {
+			/** Platform settings that decide which add-ons are sold (`GameServerDto.addons`). */
+			addonConfig?: AddonConfig;
+			agentBuildId?: string | null;
+			dnsZone: string | null;
+		}
 	) {
 		this.bus = bus;
 		this.dnsZone = options.dnsZone;
 		this.agentBuildId = options.agentBuildId ?? null;
+		this.offeredAddons = options.addonConfig
+			? offeredAddonIds(options.addonConfig)
+			: null;
 	}
 
 	/**
@@ -50,11 +62,15 @@ export class ServerStore {
 			| (GameServerFields & { _id: { toString: () => string } }),
 		access?: ServerAccess
 	): GameServerDto {
-		return toGameServerDto(server, {
+		const dto = toGameServerDto(server, {
 			access,
 			agentBuildId: this.agentBuildId,
 			dnsZone: this.dnsZone,
 		});
+		if (this.offeredAddons === null) {
+			return dto;
+		}
+		return { ...dto, addons: serverAddons(server, this.offeredAddons) };
 	}
 
 	findById(id: string): Promise<GameServerDoc | null> {

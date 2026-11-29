@@ -63,6 +63,7 @@ import { autoWakeBlockedReason } from "@/lib/static-ip";
 import { useWakerAvailable } from "@/lib/use-billing";
 
 import { agentAvailable, usePanel } from "../panel-context";
+import { AddonsCard } from "./addons-card";
 import { AgentUpdateCard } from "./agent-update-card";
 import { DomainsCard } from "./domains-card";
 import { MembersCard, MembershipCard } from "./members-card";
@@ -83,7 +84,6 @@ import {
 	useSettingsIndex,
 } from "./settings-index";
 import { SftpCard } from "./sftp-card";
-import { StaticIpCard } from "./static-ip-card";
 import { useServerUpdate } from "./use-server-update";
 import { VariablesCard } from "./variables-card";
 import { VersionCard } from "./version-card";
@@ -754,7 +754,7 @@ function SettingsSections() {
 								<PlanCard />
 							</SettingsSection>
 							<SettingsSection id="static-ip">
-								<StaticIpCard />
+								<AddonsCard />
 							</SettingsSection>
 							<SettingsSection id="billing">
 								<BillingCard />

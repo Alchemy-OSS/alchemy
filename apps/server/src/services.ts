@@ -53,6 +53,8 @@ export async function createServices(
 		}
 	}
 	const store = new ServerStore(bus, {
+		// GameServerDto.addons: which add-ons the platform sells.
+		addonConfig: config,
 		agentBuildId: config.agentBuildId,
 		dnsZone: config.dnsZone,
 	});
