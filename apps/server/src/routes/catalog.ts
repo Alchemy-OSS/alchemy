@@ -1,3 +1,4 @@
+import type { CatalogAddonDto } from "@alchemy/shared/addons";
 import {
 	type CatalogFeatures,
 	CLIENT_CAPABILITIES_HEADER,
@@ -10,11 +11,12 @@ import {
 	PLAN_LIST,
 	type Plan,
 	planSupportsGame,
-	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
 import { MinecraftVersionsQuerySchema } from "@alchemy/shared/versions";
 import { Hono } from "hono";
 
+import { catalogAddons } from "../addons";
+import { staticIpAddonOffered } from "../addons/static-ip";
 import type { AppConfig, BillingMode } from "../config";
 import {
 	currentClientCapabilities,
@@ -32,6 +34,8 @@ const WAKER_LOCATIONS_TTL_MS = 30_000;
 export type PublicBillingMode = "subscription" | "usage" | "free";
 
 export interface CatalogResponse {
+	/** Server add-ons and whether the platform sells them (optional, new). */
+	addons?: CatalogAddonDto[];
 	billingMode: PublicBillingMode;
 	/** v4: optional platform services (clients hide what is off). */
 	features?: CatalogFeatures;
@@ -76,22 +80,6 @@ type CatalogConfig = Pick<
 	| "wakerToken"
 >;
 
-/**
- * v5 B2: the Static IP add-on can be bought: the platform runs Floating
- * IPs, and subscription billing has its Polar product.
- */
-export function staticIpAddonOffered(
-	config: Pick<CatalogConfig, "billingMode" | "polarProducts" | "stableIp">
-): boolean {
-	if (!config.stableIp) {
-		return false;
-	}
-	return (
-		config.billingMode !== "subscription" ||
-		Boolean(config.polarProducts[STATIC_IP_ADDON.polarSlug])
-	);
-}
-
 /** `CatalogResponse.features` (v4, v5 additions). */
 export function catalogFeatures(config: CatalogConfig): CatalogFeatures {
 	return {
@@ -123,6 +111,7 @@ export function createCatalogRoutes(
 ) {
 	const catalog = {
 		...buildCatalog(config.billingMode),
+		addons: catalogAddons(config),
 		features: catalogFeatures(config),
 	};
 	let wakers: { at: number; locations: LocationId[] } | null = null;

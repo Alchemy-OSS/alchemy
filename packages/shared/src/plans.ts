@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import {
+	ADDON_METER_STATES,
+	addonForMeterState,
+	STATIC_IP_ADDON as CATALOG_STATIC_IP_ADDON,
+} from "./addons";
 import type { GameDefinition } from "./games";
 
 /**
@@ -704,18 +709,10 @@ export type TrialStatusDto = z.infer<typeof TrialStatusDtoSchema>;
  * connect address may change on every wake (DNS names follow it), and
  * `autoWake` cannot be enabled.
  *
- * Subscription mode bills `priceMonthlyCents` through its own Polar
- * product (`polarSlug`); usage mode bills `priceHourlyCents` for every
- * hour the server exists with the add-on on (running or hibernated; meter
- * state `static_ip`).
+ * Defined in the add-on catalog (`@alchemy/shared/addons`), re-exported
+ * here for existing imports.
  */
-export const STATIC_IP_ADDON = {
-	id: "static-ip",
-	name: "Static IP + wake-on-connect",
-	polarSlug: "static-ip",
-	priceHourlyCents: 0.7,
-	priceMonthlyCents: 499,
-} as const;
+export const STATIC_IP_ADDON = CATALOG_STATIC_IP_ADDON;
 
 /** v5: usage-mode invoices are at least this much per month (USD cents). */
 export const USAGE_MINIMUM_MONTHLY_CENTS = 300;
@@ -772,13 +769,14 @@ export function idleHibernateAtMinutes(idleExpiredAtMinutes: number): number {
 }
 
 /**
- * Usage meter states (v5 B2 adds `static_ip`, metered every minute the
- * Floating IP exists, in parallel with `running` / `hibernated`).
+ * Usage meter states: `running` / `hibernated`, plus one per add-on from
+ * the catalog, metered in parallel (v5 B2: `static_ip`, every minute the
+ * Floating IP exists).
  */
 export const UsageMeterStateSchema = z.enum([
 	"running",
 	"hibernated",
-	"static_ip",
+	...ADDON_METER_STATES,
 ]);
 export type UsageMeterState = z.infer<typeof UsageMeterStateSchema>;
 
@@ -789,10 +787,9 @@ export function usageRateCents(plan: Plan, state: UsageMeterState): number {
 			return plan.priceHourlyCents;
 		case "hibernated":
 			return plan.priceHibernatedHourlyCents;
-		case "static_ip":
-			return STATIC_IP_ADDON.priceHourlyCents;
 		default:
-			return 0;
+			// Add-on states (v5 B2 `static_ip`): the catalog's hourly price.
+			return addonForMeterState(state)?.priceHourlyCents ?? 0;
 	}
 }
 

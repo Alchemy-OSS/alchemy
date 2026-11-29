@@ -1,7 +1,6 @@
 import { hostname } from "node:os";
 
 import type { PolarClient } from "@alchemy/auth/lib/payments";
-import { serverStaticIp } from "@alchemy/db/dto";
 import {
 	GameServer,
 	type PendingUsageMeter,
@@ -22,6 +21,8 @@ import {
 } from "@alchemy/shared/plans";
 import type { Types } from "mongoose";
 
+import { ADDON_HANDLERS } from "../addons";
+import type { AddonHandler, AddonServerRecord } from "../addons/types";
 import { createLogger, errorMessage } from "../lib/logger";
 import { settleAndReportMinimums } from "./usage-minimum";
 
@@ -40,8 +41,96 @@ export const USAGE_LOCK = "usage";
 const USAGE_LOCK_LEASE_MS = 10 * 60_000;
 /** Parallel compare-and-set claims per batch. */
 const CLAIM_CONCURRENCY = 50;
-/** Up to three events per record (v5 B2), so at most 480 events per ingest call. */
-const RECORDS_PER_BATCH = 160;
+/** At most this many Polar events per ingest call. */
+const EVENTS_PER_BATCH = 480;
+
+/**
+ * Add-ons metered in parallel with `running` / `hibernated`, from the
+ * catalog (v5 B2: Static IP, state `static_ip`, record fields
+ * `minutesStaticIp` / `reportedMinutesStaticIp` / `inflightMinutesStaticIp`).
+ */
+export interface MeteredAddon {
+	handler: AddonHandler;
+	id: string;
+	/** `inflightMinutes<key>`: frozen total of the segment being ingested. */
+	inflightField: string;
+	/** `minutes<key>`: minutes metered in the bucket. */
+	minutesField: string;
+	/** `reportedMinutes<key>`: minutes Polar acknowledged. */
+	reportedField: string;
+	/** `metadata.state` of its `gameserver.runtime` events. */
+	state: UsageMeterState;
+}
+
+export const METERED_ADDONS: readonly MeteredAddon[] = ADDON_HANDLERS.map(
+	(handler) => ({
+		handler,
+		id: handler.addon.id,
+		inflightField: `inflightMinutes${handler.meter.recordKey}`,
+		minutesField: `minutes${handler.meter.recordKey}`,
+		reportedField: `reportedMinutes${handler.meter.recordKey}`,
+		state: handler.addon.meterState as UsageMeterState,
+	})
+);
+
+/** Running + hibernated + one per add-on (v5 B2: 3), so at most 480 events per call. */
+const RECORDS_PER_BATCH = Math.floor(
+	EVENTS_PER_BATCH / (2 + METERED_ADDONS.length)
+);
+
+/** `{ <field of each add-on>: value(addon) }`, for bucket updates. */
+function addonFields(
+	field: "inflightField" | "minutesField" | "reportedField",
+	value: (addon: MeteredAddon) => unknown
+): Record<string, unknown> {
+	return Object.fromEntries(
+		METERED_ADDONS.map((addon) => [addon[field], value(addon)])
+	);
+}
+
+/** A stored per-add-on number of a usage record (absent on older records). */
+function recordNumber(record: object, field: string): number | null {
+	const value = (record as Record<string, unknown>)[field];
+	return typeof value === "number" ? value : null;
+}
+
+/** Add-on ids billed for a server's minute (each handler's own rule). */
+export function billedAddonIds(server: AddonServerRecord): string[] {
+	return METERED_ADDONS.filter((addon) =>
+		addon.handler.meter.billed(server)
+	).map((addon) => addon.id);
+}
+
+/**
+ * Journal fields of the billed add-ons: `addons`, plus the flag older
+ * builds read (`staticIp`), so a rollback replays the same minutes.
+ */
+export function journalAddonFields(
+	billed: readonly string[]
+): Pick<PendingUsageMeter, "addons" | "staticIp"> {
+	const fields: Pick<PendingUsageMeter, "addons" | "staticIp"> = {
+		addons: [...billed],
+	};
+	for (const addon of METERED_ADDONS) {
+		const key = addon.handler.meter.legacyJournalKey;
+		if (key) {
+			fields[key] = billed.includes(addon.id);
+		}
+	}
+	return fields;
+}
+
+/** Whether a journaled advance bills an add-on (`addons`, else the legacy flag). */
+export function journaledAddonOn(
+	pending: Pick<PendingUsageMeter, "addons" | "staticIp">,
+	addon: MeteredAddon
+): boolean {
+	if (Array.isArray(pending.addons)) {
+		return pending.addons.includes(addon.id);
+	}
+	const key = addon.handler.meter.legacyJournalKey;
+	return key ? Boolean(pending[key]) : false;
+}
 /** Outbox retry backoff: 5 min · 2^attempts, capped at 6 h. */
 const BACKOFF_BASE_MS = 5 * 60_000;
 const BACKOFF_MAX_MS = 6 * 60 * 60_000;
@@ -224,11 +313,14 @@ export class UsageMeter {
 				_id: 1,
 				"billing.meteredThrough": 1,
 				planId: 1,
-				staticIp: 1,
 				status: 1,
-				trial: 1,
 				userId: 1,
 				wakeCapacity: 1,
+				// What each add-on's billing rule reads (v5 B2: staticIp, trial).
+				...Object.assign(
+					{},
+					...METERED_ADDONS.map((addon) => addon.handler.meter.select)
+				),
 			})
 			.lean()
 			.exec();
@@ -256,9 +348,9 @@ export class UsageMeter {
 					minutes: advance.minutes,
 					planId: server.planId ?? null,
 					state,
-					// v5 B2: the add-on is billed in every state while on. Pre-v5
-					// servers (no stored flag) keep their Floating IP free.
-					staticIp: server.staticIp === true && serverStaticIp(server),
+					// Add-ons are billed in every state while on, each by its own
+					// rule (v5 B2: pre-v5 servers keep their Floating IP free).
+					...journalAddonFields(billedAddonIds(server)),
 					userId: server.userId,
 				},
 				serverId: server._id,
@@ -509,7 +601,10 @@ function bucketOps({ pending, serverId }: PendingApply) {
 				$inc: {
 					minutesHibernated: pending.state === "hibernated" ? slice.minutes : 0,
 					minutesRunning: pending.state === "running" ? slice.minutes : 0,
-					minutesStaticIp: pending.staticIp ? slice.minutes : 0,
+					// Add-ons in parallel (v5 B2: minutesStaticIp).
+					...addonFields("minutesField", (addon) =>
+						journaledAddonOn(pending, addon) ? slice.minutes : 0
+					),
 				},
 				$push: {
 					appliedMeters: { $each: [pending.id], $slice: -APPLIED_METERS_KEPT },
@@ -520,7 +615,7 @@ function bucketOps({ pending, serverId }: PendingApply) {
 					planScopedIds: true,
 					reportedMinutesHibernated: 0,
 					reportedMinutesRunning: 0,
-					reportedMinutesStaticIp: 0,
+					...addonFields("reportedField", () => 0),
 					userId: pending.userId,
 				},
 			},
@@ -583,11 +678,11 @@ async function applyVmRoundUps(): Promise<void> {
 							$set: { status: "pending" },
 							$setOnInsert: {
 								minutesHibernated: 0,
-								minutesStaticIp: 0,
+								...addonFields("minutesField", () => 0),
 								planScopedIds: true,
 								reportedMinutesHibernated: 0,
 								reportedMinutesRunning: 0,
-								reportedMinutesStaticIp: 0,
+								...addonFields("reportedField", () => 0),
 								userId: roundUp.userId,
 							},
 						},
@@ -674,22 +769,46 @@ async function replayPendingMeters(): Promise<void> {
 
 /** Totals of the segment being ingested (frozen, or the current ones). */
 function sentTotals(record: UsageRecordLean): {
+	/** Per add-on id (v5 B2: `static-ip`). */
+	addons: Record<string, number>;
 	hibernated: number;
 	running: number;
-	staticIp: number;
 } {
 	return {
+		addons: Object.fromEntries(
+			METERED_ADDONS.map((addon) => [
+				addon.id,
+				recordNumber(record, addon.inflightField) ??
+					recordNumber(record, addon.minutesField) ??
+					0,
+			])
+		),
 		hibernated: record.inflightMinutesHibernated ?? record.minutesHibernated,
 		running: record.inflightMinutesRunning ?? record.minutesRunning,
-		staticIp: record.inflightMinutesStaticIp ?? record.minutesStaticIp ?? 0,
 	};
 }
 
-/** Filter value matching a stored static IP total (absent on pre-v5 records = 0). */
-function staticIpTotalFilter(
-	total: number
-): number | { $in: (number | null)[] } {
+/** Filter value matching a stored add-on total (absent on older records = 0). */
+function addonTotalFilter(total: number): number | { $in: (number | null)[] } {
 	return total === 0 ? { $in: [0, null] } : total;
+}
+
+/** `$max` of the reported counters to a segment's totals. */
+function reportedMax(sent: ReturnType<typeof sentTotals>) {
+	return {
+		reportedMinutesHibernated: sent.hibernated,
+		reportedMinutesRunning: sent.running,
+		...addonFields("reportedField", (addon) => sent.addons[addon.id] ?? 0),
+	};
+}
+
+/** Clears every in-flight segment total. */
+function clearedInflight() {
+	return {
+		inflightMinutesHibernated: null,
+		inflightMinutesRunning: null,
+		...addonFields("inflightField", () => null),
+	};
 }
 
 /**
@@ -714,7 +833,10 @@ async function freezeInflight(records: UsageRecordLean[]): Promise<void> {
 					$set: {
 						inflightMinutesHibernated: record.minutesHibernated,
 						inflightMinutesRunning: record.minutesRunning,
-						inflightMinutesStaticIp: record.minutesStaticIp ?? 0,
+						...addonFields(
+							"inflightField",
+							(addon) => recordNumber(record, addon.minutesField) ?? 0
+						),
 					},
 				},
 			},
@@ -723,7 +845,11 @@ async function freezeInflight(records: UsageRecordLean[]): Promise<void> {
 	for (const record of fresh) {
 		record.inflightMinutesHibernated ??= record.minutesHibernated;
 		record.inflightMinutesRunning ??= record.minutesRunning;
-		record.inflightMinutesStaticIp ??= record.minutesStaticIp ?? 0;
+		const fields = record as unknown as Record<string, unknown>;
+		for (const addon of METERED_ADDONS) {
+			fields[addon.inflightField] ??=
+				recordNumber(record, addon.minutesField) ?? 0;
+		}
 	}
 }
 
@@ -745,16 +871,10 @@ async function markSent(records: UsageRecordLean[], now: Date): Promise<void> {
 					updateOne: {
 						filter: { _id: record._id },
 						update: {
-							$max: {
-								reportedMinutesHibernated: sent.hibernated,
-								reportedMinutesRunning: sent.running,
-								reportedMinutesStaticIp: sent.staticIp,
-							},
+							$max: reportedMax(sent),
 							$set: {
 								attempts: 0,
-								inflightMinutesHibernated: null,
-								inflightMinutesRunning: null,
-								inflightMinutesStaticIp: null,
+								...clearedInflight(),
 								lastError: null,
 								nextAttemptAt: null,
 								reportedAt: now,
@@ -768,7 +888,9 @@ async function markSent(records: UsageRecordLean[], now: Date): Promise<void> {
 							_id: record._id,
 							minutesHibernated: sent.hibernated,
 							minutesRunning: sent.running,
-							minutesStaticIp: staticIpTotalFilter(sent.staticIp),
+							...addonFields("minutesField", (addon) =>
+								addonTotalFilter(sent.addons[addon.id] ?? 0)
+							),
 						},
 						update: { $set: { status: "sent" } },
 					},
@@ -803,16 +925,10 @@ async function markFailed(
 					updateOne: {
 						filter: { _id: record._id },
 						update: {
-							$max: {
-								reportedMinutesHibernated: sent.hibernated,
-								reportedMinutesRunning: sent.running,
-								reportedMinutesStaticIp: sent.staticIp,
-							},
+							$max: reportedMax(sent),
 							$set: {
 								attempts: 0,
-								inflightMinutesHibernated: null,
-								inflightMinutesRunning: null,
-								inflightMinutesStaticIp: null,
+								...clearedInflight(),
 								lastError: message,
 								nextAttemptAt: null,
 								status: "sent",
@@ -843,8 +959,10 @@ async function markFailed(
  * Events of a record's in-flight segment. The id is deterministic per
  * (server, bucket, plan, state, segment total), so resends dedupe in Polar;
  * the plan segment keeps two plan buckets of one hour from colliding.
+ * Exported for the test that pins the event shape existing Polar meters
+ * and unreported records depend on.
  */
-function usageEvents(record: UsageRecordLean, now: Date) {
+export function usageEvents(record: UsageRecordLean, now: Date) {
 	const serverId = record.serverId.toString();
 	const bucket = record.periodStart.toISOString();
 	const scope = record.planScopedIds
@@ -862,12 +980,15 @@ function usageEvents(record: UsageRecordLean, now: Date) {
 			sent.hibernated,
 			sent.hibernated - (record.reportedMinutesHibernated ?? 0),
 		],
-		// v5 B2: the Static IP add-on, metered in parallel.
-		[
-			"static_ip",
-			sent.staticIp,
-			sent.staticIp - (record.reportedMinutesStaticIp ?? 0),
-		],
+		// Add-ons, metered in parallel (v5 B2: `static_ip`).
+		...METERED_ADDONS.map((addon): [UsageMeterState, number, number] => {
+			const total = sent.addons[addon.id] ?? 0;
+			return [
+				addon.state,
+				total,
+				total - (recordNumber(record, addon.reportedField) ?? 0),
+			];
+		}),
 	];
 	return pending
 		.filter(([, , minutes]) => minutes > 0)

@@ -36,6 +36,8 @@ import {
 import { formatExtraPortsEnv, validateExtraPorts } from "@alchemy/shared/ports";
 import { Hono } from "hono";
 import { z } from "zod";
+import { type AddonHandler, type AddonUpdate, addonHandler } from "../addons";
+import { staticIpHandler } from "../addons/static-ip";
 import { applyRuntimeConfig } from "../lib/apply-config";
 import { clientIp } from "../lib/client-ip";
 import {
@@ -59,10 +61,7 @@ import {
 import { assertConsent } from "../services/account-state";
 import { listActivity, logActivity } from "../services/activity";
 import { subdomainAvailability } from "../services/domains";
-import {
-	applyStaticIpToStack,
-	queueNetworkRedeploy,
-} from "../services/network";
+import { queueNetworkRedeploy } from "../services/network";
 import {
 	assertPlanChangeValid,
 	changeServerPlan,
@@ -211,48 +210,62 @@ export function createServerRoutes(deps: AppDeps) {
 			throw badRequest("Unknown game");
 		}
 		assertCanUpdate(access, game, input);
-		// v5 B2: the add-on first (auto-wake below depends on it).
-		const addon = await planStaticIp(deps, server, input, user);
-		const { changes, set, variablesChanged } = planServerUpdate(
-			server,
+		// v5 B2: PATCH { staticIp } switches the Static IP add-on.
+		const addonSwitch =
+			input.staticIp === undefined
+				? null
+				: { enabled: input.staticIp, handler: staticIpHandler };
+		const updated = await updateServer(deps, {
+			addonSwitch,
 			game,
 			input,
-			addon.staticIp
-		);
-		changes.unshift(...addon.changes);
-		Object.assign(set, addon.set);
-		const network = await planNetworkUpdate(server, game, input, config);
-		await assertExtraPortsCapacity(deps, server, network);
-		changes.push(...network.changes);
-		Object.assign(set, network.set);
-		if (changes.length === 0) {
-			return c.json(store.toDto(server, access));
-		}
-		const updated = await saveServerUpdate(
-			store,
+			server,
 			serverId,
-			set,
-			network.unset,
-			server
-		);
-		await logActivity({
-			message: `Updated ${changes.join(", ")}`,
-			metadata: { changed: changes },
-			serverId,
-			type: "server.updated",
-			userId: user.id,
+			user,
 		});
-		const applied = await applyServerUpdate(deps, {
-			addon,
-			input,
-			network,
-			previous: server,
-			updated,
-			userId: user.id,
-			variablesChanged,
-		});
-		return c.json(store.toDto(applied, access));
+		return c.json(store.toDto(updated, access));
 	});
+
+	/**
+	 * Switch an add-on (`@alchemy/shared/addons`) on or off [settings + the
+	 * add-on's permission]. Same pipeline, rules and answers as PATCH
+	 * { staticIp } for `static-ip`; 404 for an add-on the catalog lacks.
+	 */
+	const switchAddon = async (
+		c: Parameters<typeof serverFor>[0],
+		addonId: string,
+		user: { email: string; id: string; name: string },
+		enabled: boolean
+	) => {
+		const { access, server, serverId } = await serverFor(c, null);
+		const handler = addonHandler(addonId);
+		if (!handler) {
+			throw notFound("Unknown add-on");
+		}
+		assertCanSwitchAddon(access, handler);
+		if (enabled && !handler.isOn(server)) {
+			handler.assertAvailable(server, config);
+		}
+		const game = getGame(server.gameId);
+		if (!game) {
+			throw badRequest("Unknown game");
+		}
+		const updated = await updateServer(deps, {
+			addonSwitch: { enabled, handler },
+			game,
+			input: {},
+			server,
+			serverId,
+			user,
+		});
+		return store.toDto(updated, access);
+	};
+	app.post("/:id/addons/:addonId", async (c) =>
+		c.json(await switchAddon(c, c.req.param("addonId"), c.var.user, true))
+	);
+	app.delete("/:id/addons/:addonId", async (c) =>
+		c.json(await switchAddon(c, c.req.param("addonId"), c.var.user, false))
+	);
 
 	/** v5 B7: accept the game's EULA [power]; a running agent gets EULA=TRUE. */
 	app.post("/:id/eula", async (c) => {
@@ -629,11 +642,7 @@ export function assertCanUpdate(
 ): void {
 	// v5 B2: the add-on changes what the owner pays.
 	if (input.staticIp !== undefined) {
-		for (const permission of ["settings", "billing"] as const) {
-			if (!hasPermission(access, permission)) {
-				throw forbidden(missingPermissionMessage(permission));
-			}
-		}
+		assertCanSwitchAddon(access, staticIpHandler);
 	}
 	if (hasPermission(access, "settings")) {
 		return;
@@ -661,6 +670,91 @@ export function assertCanUpdate(
 		return;
 	}
 	throw forbidden(missingPermissionMessage("settings"));
+}
+
+/**
+ * Switching an add-on needs `settings` and the add-on's own permission
+ * (`billing`: it changes what the owner pays), checked in that order.
+ */
+export function assertCanSwitchAddon(
+	access: ServerAccess,
+	handler: Pick<AddonHandler, "addon">
+): void {
+	for (const permission of ["settings", handler.addon.permission] as const) {
+		if (!hasPermission(access, permission)) {
+			throw forbidden(missingPermissionMessage(permission));
+		}
+	}
+}
+
+/**
+ * The PATCH pipeline (also behind the add-on routes): the add-on switch
+ * first (auto-wake below depends on it), then the other fields; saves,
+ * logs and applies. Returns the server unchanged when nothing changes.
+ */
+async function updateServer(
+	deps: AppDeps,
+	request: {
+		addonSwitch: { enabled: boolean; handler: AddonHandler } | null;
+		game: GameDefinition;
+		input: UpdateInput;
+		server: GameServerDoc;
+		serverId: string;
+		user: { email: string; id: string; name: string };
+	}
+): Promise<GameServerDoc> {
+	const { addonSwitch, game, input, server, serverId, user } = request;
+	const addon: AddonUpdate = addonSwitch
+		? await addonSwitch.handler.plan(deps, server, addonSwitch.enabled, user)
+		: {
+				addonId: null,
+				changes: [],
+				disabled: false,
+				on: false,
+				set: {},
+			};
+	// Auto-wake depends on the Static IP after this request.
+	const staticIp =
+		addon.addonId === STATIC_IP_ADDON.id ? addon.on : serverStaticIp(server);
+	const { changes, set, variablesChanged } = planServerUpdate(
+		server,
+		game,
+		input,
+		staticIp
+	);
+	changes.unshift(...addon.changes);
+	Object.assign(set, addon.set);
+	const network = await planNetworkUpdate(server, game, input, deps.config);
+	await assertExtraPortsCapacity(deps, server, network);
+	changes.push(...network.changes);
+	Object.assign(set, network.set);
+	if (changes.length === 0) {
+		return server;
+	}
+	const updated = await saveServerUpdate(
+		deps.store,
+		serverId,
+		set,
+		network.unset,
+		server
+	);
+	await logActivity({
+		message: `Updated ${changes.join(", ")}`,
+		metadata: { changed: changes },
+		serverId,
+		type: "server.updated",
+		userId: user.id,
+	});
+	return await applyServerUpdate(deps, {
+		addon,
+		handler: addonSwitch?.handler ?? null,
+		input,
+		network,
+		previous: server,
+		updated,
+		userId: user.id,
+		variablesChanged,
+	});
 }
 
 /** Validate game/plan/variables of a create request. */
@@ -872,7 +966,9 @@ async function insertWithUniqueSlug(
 async function applyServerUpdate(
 	deps: AppDeps,
 	update: {
-		addon: StaticIpUpdate;
+		addon: AddonUpdate;
+		/** Handler of the switched add-on; null when none is switched. */
+		handler: AddonHandler | null;
 		input: UpdateInput;
 		network: NetworkUpdate;
 		previous: GameServerDoc;
@@ -881,21 +977,23 @@ async function applyServerUpdate(
 		variablesChanged: boolean;
 	}
 ): Promise<GameServerDoc> {
-	const { addon, input, network, previous: server, userId } = update;
+	const { addon, handler, input, network, previous: server, userId } = update;
 	let { updated } = update;
 	const serverId = server._id.toString();
 	const reason = [...addon.changes, ...network.changes].join(", ");
 	let restart = false;
-	if (addon.changes.length > 0) {
+	if (handler && addon.changes.length > 0) {
 		// v5 B2: a running server restarts (hibernate + wake) to move to or
 		// off its Floating IP; the wake applies the network changes too.
-		const applied = await applyStaticIpToStack(deps, updated, reason);
+		const applied = await handler.applyToStack(deps, updated, reason);
 		restart = applied.apply === "restart";
 		updated = applied.server;
 	} else if (network.redeploy) {
 		await queueNetworkRedeploy(deps, updated, reason);
 	}
-	await applyStaticIpChange(deps, addon, server, userId, restart);
+	if (handler) {
+		await handler.afterSave(deps, addon, server, userId, restart);
+	}
 	if (update.variablesChanged && deps.hub.isConnected(serverId)) {
 		await applyRuntimeConfig(deps, updated);
 	} else if (network.configChanged && deps.hub.isConnected(serverId)) {
@@ -922,108 +1020,6 @@ async function applyServerUpdate(
 		});
 	}
 	return updated;
-}
-
-/** v5 B2: the add-on's subscription (off) and activity after a PATCH. */
-async function applyStaticIpChange(
-	deps: AppDeps,
-	addon: StaticIpUpdate,
-	server: GameServerDoc,
-	userId: string,
-	restart: boolean
-): Promise<void> {
-	const serverId = server._id.toString();
-	const restartNote = restart
-		? "; the server restarts (hibernate + wake) to apply it"
-		: "";
-	if (addon.disabled) {
-		// The add-on's own subscription (subscription billing) ends with it.
-		await deps.billing.cancelStaticIp(server);
-		await logActivity({
-			message: `Static IP add-on turned off${restartNote}; the address may change when the server wakes`,
-			metadata: { restart },
-			serverId,
-			type: "server.static_ip_disabled",
-			userId,
-		});
-		return;
-	}
-	if (addon.changes.length > 0) {
-		deps.capacity.invalidate();
-		await logActivity({
-			message: `Static IP add-on turned on${restartNote}`,
-			metadata: { restart },
-			serverId,
-			type: "server.static_ip_enabled",
-			userId,
-		});
-	}
-}
-
-interface StaticIpUpdate {
-	changes: string[];
-	/** The add-on was turned off (its subscription is canceled after the save). */
-	disabled: boolean;
-	set: Record<string, unknown>;
-	/** Whether the server has the add-on after the PATCH. */
-	staticIp: boolean;
-}
-
-/**
- * v5 B2: PATCH `staticIp`. On: trials and platforms without Floating IPs
- * refuse (409 `static_ip_unavailable`), the terms must be current, the
- * account needs a Floating IP left, and a subscription-billed server buys
- * the add-on first (402 `checkout_required`; the webhook turns it on).
- * Off: auto-wake goes off with it. Either way a network redeploy creates
- * or deletes the Floating IP.
- */
-async function planStaticIp(
-	deps: AppDeps,
-	server: GameServerDoc,
-	input: UpdateInput,
-	user: { email: string; id: string; name: string }
-): Promise<StaticIpUpdate> {
-	const current = serverStaticIp(server);
-	const out: StaticIpUpdate = {
-		changes: [],
-		disabled: false,
-		set: {},
-		staticIp: current,
-	};
-	if (input.staticIp === undefined || input.staticIp === current) {
-		return out;
-	}
-	if (!input.staticIp) {
-		out.staticIp = false;
-		out.disabled = true;
-		out.set.staticIp = false;
-		out.set["autoWake.enabled"] = false;
-		out.set["billing.staticIpRequested"] = false;
-		out.changes.push("Static IP disabled");
-		return out;
-	}
-	assertStaticIpAllowed(server, deps.config);
-	await assertConsent(user.id);
-	if (await deps.capacity.blockingNeeded({ floating_ips: 1 })) {
-		throw capacityUnavailable({
-			location: server.location,
-			planId: server.planId,
-			reason: "account_limit",
-		});
-	}
-	if (server.billing?.mode === "subscription" && deps.billing.enabled) {
-		const checkout = await deps.billing.createStaticIpCheckout(server, user);
-		throw new ApiHttpError(
-			402,
-			"checkout_required",
-			"Complete the checkout to add the Static IP",
-			{ addon: STATIC_IP_ADDON.id, checkoutUrl: checkout.url }
-		);
-	}
-	out.staticIp = true;
-	out.set.staticIp = true;
-	out.changes.push("Static IP enabled");
-	return out;
 }
 
 /**

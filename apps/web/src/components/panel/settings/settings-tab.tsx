@@ -62,6 +62,7 @@ import { autoWakeBlockedReason } from "@/lib/static-ip";
 import { useWakerAvailable } from "@/lib/use-billing";
 
 import { agentAvailable, usePanel } from "../panel-context";
+import { AddonsCard } from "./addons-card";
 import { AgentUpdateCard } from "./agent-update-card";
 import { DomainsCard } from "./domains-card";
 import { MembersCard, MembershipCard } from "./members-card";
@@ -70,7 +71,6 @@ import { PlanCard } from "./plan-card";
 import { PortsCard } from "./ports-card";
 import { PublicStatusCard } from "./public-status-card";
 import { SftpCard } from "./sftp-card";
-import { StaticIpCard } from "./static-ip-card";
 import { useServerUpdate } from "./use-server-update";
 import { VariablesCard } from "./variables-card";
 import { VersionCard } from "./version-card";
@@ -672,7 +672,7 @@ export function SettingsTab() {
 			{can("billing") ? (
 				<>
 					<PlanCard />
-					<StaticIpCard />
+					<AddonsCard />
 					<BillingCard />
 				</>
 			) : null}

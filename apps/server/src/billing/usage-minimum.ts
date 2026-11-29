@@ -9,13 +9,13 @@ import {
 } from "@alchemy/db/models/usage-record.model";
 import {
 	getPlan,
-	STATIC_IP_ADDON,
 	USAGE_MINIMUM_EVENT_NAME,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 	usageRateCents,
 } from "@alchemy/shared/plans";
 import type { Types } from "mongoose";
 
+import { ADDON_HANDLERS } from "../addons";
 import { createLogger, errorMessage } from "../lib/logger";
 
 const log = createLogger("billing.usage-minimum");
@@ -58,18 +58,28 @@ type RecordLean = Pick<
 	| "userId"
 >;
 
-/** Metered cents of one usage bucket (running + hibernated + static IP). */
+/** `minutes<recordKey>` of each add-on (v5 B2: `minutesStaticIp`) with its hourly price. */
+const ADDON_MINUTES = ADDON_HANDLERS.map((handler) => ({
+	field: `minutes${handler.meter.recordKey}`,
+	priceHourlyCents: handler.addon.priceHourlyCents,
+}));
+
+/** Metered cents of one usage bucket (running + hibernated + add-ons). */
 export function recordCents(record: RecordLean): number {
 	const plan = record.planId ? getPlan(record.planId) : undefined;
-	const staticIp =
-		((record.minutesStaticIp ?? 0) * STATIC_IP_ADDON.priceHourlyCents) / 60;
+	let addons = 0;
+	for (const { field, priceHourlyCents } of ADDON_MINUTES) {
+		const minutes = (record as Record<string, unknown>)[field];
+		addons +=
+			((typeof minutes === "number" ? minutes : 0) * priceHourlyCents) / 60;
+	}
 	if (!plan) {
-		return staticIp;
+		return addons;
 	}
 	return (
 		(record.minutesRunning * usageRateCents(plan, "running")) / 60 +
 		(record.minutesHibernated * usageRateCents(plan, "hibernated")) / 60 +
-		staticIp
+		addons
 	);
 }
 
@@ -99,7 +109,7 @@ export async function settleUsageMinimums(
 		.select({
 			minutesHibernated: 1,
 			minutesRunning: 1,
-			minutesStaticIp: 1,
+			...Object.fromEntries(ADDON_MINUTES.map(({ field }) => [field, 1])),
 			planId: 1,
 			userId: 1,
 		})

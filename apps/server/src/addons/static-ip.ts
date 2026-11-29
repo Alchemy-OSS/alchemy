@@ -1,0 +1,208 @@
+import { serverStaticIp } from "@alchemy/db/dto";
+import { getAddon, STATIC_IP_ADDON } from "@alchemy/shared/addons";
+
+import { ApiHttpError } from "../lib/errors";
+import { assertConsent } from "../services/account-state";
+import { logActivity } from "../services/activity";
+import { applyStaticIpToStack } from "../services/network";
+import {
+	assertStaticIpAllowed,
+	capacityUnavailable,
+} from "../services/server-rules";
+import type { AddonConfig, AddonHandler, AddonUpdate } from "./types";
+
+const entry = getAddon(STATIC_IP_ADDON.id);
+if (!entry) {
+	throw new Error("The add-on catalog has no static-ip entry");
+}
+
+/**
+ * v5 B2: the Static IP add-on can be bought: the platform runs Floating
+ * IPs, and subscription billing has its Polar product.
+ */
+export function staticIpAddonOffered(config: AddonConfig): boolean {
+	if (!config.stableIp) {
+		return false;
+	}
+	return (
+		config.billingMode !== "subscription" ||
+		Boolean(config.polarProducts[STATIC_IP_ADDON.polarSlug])
+	);
+}
+
+/**
+ * v5 B2: switch `staticIp`. On: trials and platforms without Floating IPs
+ * refuse (409 `static_ip_unavailable`), the terms must be current, the
+ * account needs a Floating IP left, and a subscription-billed server buys
+ * the add-on first (402 `checkout_required`; the webhook turns it on).
+ * Off: auto-wake goes off with it. Either way a network redeploy creates
+ * or deletes the Floating IP.
+ */
+const planStaticIp: AddonHandler["plan"] = async (
+	deps,
+	server,
+	enabled,
+	user
+) => {
+	const current = serverStaticIp(server);
+	const out: AddonUpdate = {
+		addonId: STATIC_IP_ADDON.id,
+		changes: [],
+		disabled: false,
+		on: current,
+		set: {},
+	};
+	if (enabled === undefined || enabled === current) {
+		return out;
+	}
+	if (!enabled) {
+		out.on = false;
+		out.disabled = true;
+		out.set.staticIp = false;
+		out.set["autoWake.enabled"] = false;
+		out.set["billing.staticIpRequested"] = false;
+		out.changes.push("Static IP disabled");
+		return out;
+	}
+	assertStaticIpAllowed(server, deps.config);
+	await assertConsent(user.id);
+	if (await deps.capacity.blockingNeeded({ floating_ips: 1 })) {
+		throw capacityUnavailable({
+			location: server.location,
+			planId: server.planId,
+			reason: "account_limit",
+		});
+	}
+	if (server.billing?.mode === "subscription" && deps.billing.enabled) {
+		const checkout = await deps.billing.createStaticIpCheckout(server, user);
+		throw new ApiHttpError(
+			402,
+			"checkout_required",
+			"Complete the checkout to add the Static IP",
+			{ addon: STATIC_IP_ADDON.id, checkoutUrl: checkout.url }
+		);
+	}
+	out.on = true;
+	out.set.staticIp = true;
+	out.changes.push("Static IP enabled");
+	return out;
+};
+
+/** v5 B2: the add-on's subscription (off) and activity after a switch. */
+const afterStaticIpSave: AddonHandler["afterSave"] = async (
+	deps,
+	update,
+	server,
+	userId,
+	restart
+) => {
+	const serverId = server._id.toString();
+	const restartNote = restart
+		? "; the server restarts (hibernate + wake) to apply it"
+		: "";
+	if (update.disabled) {
+		// The add-on's own subscription (subscription billing) ends with it.
+		await deps.billing.cancelStaticIp(server);
+		await logActivity({
+			message: `Static IP add-on turned off${restartNote}; the address may change when the server wakes`,
+			metadata: { restart },
+			serverId,
+			type: "server.static_ip_disabled",
+			userId,
+		});
+		return;
+	}
+	if (update.changes.length > 0) {
+		deps.capacity.invalidate();
+		await logActivity({
+			message: `Static IP add-on turned on${restartNote}`,
+			metadata: { restart },
+			serverId,
+			type: "server.static_ip_enabled",
+			userId,
+		});
+	}
+};
+
+/** Static IP + wake-on-connect (v5 B2), the first catalog entry. */
+export const staticIpHandler: AddonHandler = {
+	addon: entry,
+	afterSave: afterStaticIpSave,
+	applyToStack: applyStaticIpToStack,
+	assertAvailable: assertStaticIpAllowed,
+	isOn: serverStaticIp,
+	// The add-on chosen at create still needs its own checkout.
+	isPending: (server) =>
+		server.billing?.staticIpRequested === true && !serverStaticIp(server),
+	label: "Static IP",
+	meter: {
+		// Billed in every state while on. Pre-v5 servers (no stored flag)
+		// keep their Floating IP free.
+		billed: (server) => server.staticIp === true && serverStaticIp(server),
+		legacyJournalKey: "staticIp",
+		recordKey: "StaticIp",
+		select: { staticIp: 1, trial: 1 },
+	},
+	offered: staticIpAddonOffered,
+	plan: planStaticIp,
+	subscription: {
+		activity: {
+			canceled: "Static IP add-on subscription canceled",
+			pending: {
+				message:
+					"Static IP add-on checkout pending: complete it to get the static address",
+				type: "billing.static_ip_pending",
+			},
+		},
+		logName: "static ip",
+		offExtra: { "autoWake.enabled": false },
+		/**
+		 * v5 B2: the add-on subscription lapsed: the Static IP (and
+		 * auto-wake) is off; apply it (a running server restarts once to
+		 * release the Floating IP, which is no longer paid).
+		 */
+		onLapsed: async (deps, updated, serverId, reason, subscriptionId) => {
+			const applied = updated
+				? await applyStaticIpToStack(deps, updated, "static IP disabled")
+				: null;
+			const restart = applied?.apply === "restart";
+			await logActivity({
+				message: restart
+					? `Static IP add-on ended (${reason}); the server restarts (hibernate + wake) to release it, and the address may change on every wake`
+					: `Static IP add-on ended (${reason}); the address may change on the next wake`,
+				metadata: { restart, subscriptionId },
+				serverId,
+				type: "server.static_ip_disabled",
+			});
+		},
+		/** v5 B2: the add-on was paid: queue the redeploy that creates the Floating IP. */
+		onPaid: async (deps, updated, subscriptionId) => {
+			const applied = await applyStaticIpToStack(
+				deps,
+				updated,
+				"static IP enabled"
+			);
+			const restart = applied.apply === "restart";
+			await logActivity({
+				message: restart
+					? "Static IP add-on enabled; the server restarts (hibernate + wake) to apply it"
+					: "Static IP add-on enabled",
+				metadata: { restart, subscriptionId },
+				serverId: updated._id.toString(),
+				type: "server.static_ip_enabled",
+			});
+		},
+		paths: {
+			checkoutId: "billing.staticIpCheckoutId",
+			on: "staticIp",
+			requested: "billing.staticIpRequested",
+			subscriptionId: "billing.staticIpSubscriptionId",
+		},
+		read: (server) => ({
+			checkoutId: server.billing?.staticIpCheckoutId ?? null,
+			onStored: server.staticIp === true,
+			requested: server.billing?.staticIpRequested === true,
+			subscriptionId: server.billing?.staticIpSubscriptionId ?? null,
+		}),
+	},
+};

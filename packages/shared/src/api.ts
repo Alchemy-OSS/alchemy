@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { AccountDeletionStatusDtoSchema } from "./account-deletion";
 import { AccountSecurityDtoSchema } from "./account-security";
+import { ServerAddonDtoSchema } from "./addons";
 import { ActorTypeSchema, ApiKeyDtoSchema } from "./api-keys";
 import { BackupRecordDtoSchema } from "./backups-offsite";
 import { CrashSummaryDtoSchema } from "./crashes";
@@ -196,6 +197,10 @@ import { TurnstileTokenSchema } from "./turnstile";
  *   POST   /api/servers  { acceptEula, staticIp } (B7: `acceptEula: true` required for games with an `eula`; B2: add-on, default false)
  *   PATCH  /api/servers/:id  { staticIp }        -> GameServerDto  [settings + billing]  (B2; queues a network redeploy that
  *          creates or deletes the Floating IP, so the address changes once; turning it off also turns autoWake off)
+ *   POST   /api/servers/:id/addons/:addonId     -> GameServerDto  [settings + billing]  (switch an add-on on; same
+ *          rules and answers as PATCH { staticIp: true } for `static-ip`; 404 for an unknown add-on)
+ *   DELETE /api/servers/:id/addons/:addonId     -> GameServerDto  [settings + billing]  (switch it off)
+ *   GET    /api/catalog also lists `addons` (CatalogAddonDto[], optional) from `@alchemy/shared/addons`.
  * Clients send `X-Alchemy-Client-Capabilities: plans-v5` (REST) and
  * `?caps=plans-v5` (WS); see {@link dtoForClient}.
  * v5 error codes: `plan_not_sellable` (400, checkout/create with a
@@ -314,6 +319,12 @@ export const GameServerDtoSchema = z.object({
 	 * from `@alchemy/shared/permissions` to read it.
 	 */
 	access: ServerAccessSchema.optional(),
+	/**
+	 * Add-ons of this server (`@alchemy/shared/addons`): which are on,
+	 * waiting for their checkout, and available. Absent from older APIs
+	 * (read `staticIp` / `staticIpPending` then, which stay as they are).
+	 */
+	addons: z.array(ServerAddonDtoSchema).optional(),
 	agentConnected: z.boolean(),
 	// ---- v4 (all optional: absent from older APIs) ----------------------
 	/** The agent's build differs from the current bundle (F4); a redeploy updates it. */
