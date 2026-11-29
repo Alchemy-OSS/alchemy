@@ -155,6 +155,7 @@ export function useFileListKeys(
 		let typed = EMPTY_TYPE_AHEAD;
 		// "g" starts "go to a section"; its second key is not ours either.
 		let goArmedAt = 0;
+		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one key map for the file list, kept in one place to read it top to bottom
 		const onKey = (event: KeyboardEvent) => {
 			const target = event.target as HTMLElement | null;
 			const scope = event.isComposing

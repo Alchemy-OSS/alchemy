@@ -177,6 +177,7 @@ function ActivityItem({
 
 const ACTIVITY_POLL_MS = 30_000;
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one tab wiring filters, paging and refresh; the pieces live in lib/panel/activity-pro.ts
 export function ActivityTab() {
 	const { server } = usePanel();
 	const [filter, setFilter] = useState<ActivityFilter>(NO_ACTIVITY_FILTER);
@@ -195,7 +196,7 @@ export function ActivityTab() {
 		refetchIntervalInBackground: false,
 	});
 	const onSearch = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-		const value = event.target.value;
+		const { value } = event.target;
 		setFilter((current) => ({ ...current, query: value }));
 	}, []);
 	const onSearchKey = useCallback(
@@ -231,7 +232,7 @@ export function ActivityTab() {
 		[]
 	);
 	const clearFilters = useCallback(() => setFilter(NO_ACTIVITY_FILTER), []);
-	const refetch = query.refetch;
+	const { refetch } = query;
 	const onRefresh = useCallback(() => {
 		refetch();
 		return true;

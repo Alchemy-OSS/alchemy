@@ -390,6 +390,7 @@ export class ConsoleGate {
 		entry: GateEntry,
 		event: ConsoleStreamEvent
 	) {
+		// biome-ignore lint/suspicious/noUnnecessaryConditions: #paused changes through setPaused; the checker reads only its first value
 		if (!(this.#paused && entry.primed)) {
 			entry.primed = true;
 			listener(event);

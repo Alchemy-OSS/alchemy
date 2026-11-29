@@ -99,7 +99,8 @@ function parseField(field: string, spec: FieldSpec): number[] | null {
 		if (!range || step < 1 || (slash >= 0 && single)) {
 			return null;
 		}
-		for (let value = range[0]; value <= range[1]; value += step) {
+		const [low, high] = range;
+		for (let value = low; value <= high; value += step) {
 			values.add(value);
 		}
 	}
@@ -243,8 +244,14 @@ export function nextCronRuns(
 	}
 	const start = wallClock(formatter, from);
 	const runs: Date[] = [];
-	for (let offset = 0; offset < HORIZON_DAYS && runs.length < count; offset += 1) {
-		const date = new Date(Date.UTC(start.year, start.month - 1, start.day + offset));
+	for (
+		let offset = 0;
+		offset < HORIZON_DAYS && runs.length < count;
+		offset += 1
+	) {
+		const date = new Date(
+			Date.UTC(start.year, start.month - 1, start.day + offset)
+		);
 		const day: WallClock = {
 			day: date.getUTCDate(),
 			hour: 0,
@@ -417,10 +424,7 @@ const NAME_MAX = 64;
 const COPY_SUFFIX = / copy(?: \d+)?$/;
 
 /** "Nightly restart copy", then "copy 2", "copy 3": a name not in use, within 64 characters. */
-export function duplicateName(
-	name: string,
-	taken: readonly string[]
-): string {
+export function duplicateName(name: string, taken: readonly string[]): string {
 	const used = new Set(taken.map((other) => other.trim().toLowerCase()));
 	const base = name.trim().replace(COPY_SUFFIX, "");
 	for (let n = 1; n < 1000; n += 1) {
@@ -455,7 +459,9 @@ export function duplicateScheduleInput(
 }
 
 /** Soonest next run first; paused schedules last, then by name. */
-export function sortByNextRun(schedules: readonly ScheduleDto[]): ScheduleDto[] {
+export function sortByNextRun(
+	schedules: readonly ScheduleDto[]
+): ScheduleDto[] {
 	return [...schedules].sort((a, b) => {
 		const left = a.enabled && a.nextRunAt ? a.nextRunAt : "￿";
 		const right = b.enabled && b.nextRunAt ? b.nextRunAt : "￿";

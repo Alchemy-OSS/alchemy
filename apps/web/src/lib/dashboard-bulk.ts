@@ -198,6 +198,7 @@ export async function runBulk<T>(
 			next += 1;
 			const target = targets[index] as T;
 			try {
+				// biome-ignore lint/performance/noAwaitInLoops: each worker runs its share one at a time; Promise.all below runs the workers side by side
 				await run(target);
 				results[index] = null;
 			} catch (error) {

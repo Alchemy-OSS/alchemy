@@ -3,5 +3,5 @@
   "title": "Account and billing",
   "description": "Plans, invoices, sign-in and your data.",
   "icon": "Wallet",
-  "pages": ["billing", "free-trial", "account", "account-security"]
+  "pages": ["billing", "account", "account-security"]
 }
