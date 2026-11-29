@@ -15,6 +15,8 @@ import {
 	parseLegalDocumentId,
 } from "@/lib/legal";
 import { routes } from "@/lib/routes";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { legalSeo } from "@/lib/seo/pages";
 
 export const dynamicParams = false;
 
@@ -43,11 +45,13 @@ export async function generateMetadata({
 	if (!view) {
 		return {};
 	}
-	return {
-		alternates: { canonical: routes.legal(view.id) },
-		description: view.summary,
-		title: view.title,
-	};
+	return pageMetadata(
+		legalSeo({
+			path: routes.legal(view.id),
+			summary: view.summary,
+			title: view.title,
+		})
+	);
 }
 
 function TemplateBanner({ missing }: { missing: string[] }) {

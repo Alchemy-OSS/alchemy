@@ -1,0 +1,95 @@
+/// <reference types="bun" />
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { GAME_LIST, GAMES } from "@alchemy/shared/games";
+import {
+	formatCents,
+	planSupportsGame,
+	SELLABLE_PLAN_LIST,
+} from "@alchemy/shared/plans";
+
+import {
+	GAME_OG_COLORS,
+	gameOgCard,
+	pricingOgCard,
+	ROOT_OG_COLORS,
+	rootOgCard,
+} from "./og";
+
+const THEME_CSS = readFileSync(
+	join(import.meta.dir, "../../components/marketing/game-theme/game-theme.css"),
+	"utf8"
+);
+
+/** A custom property of the dark theme block of one game. */
+function darkThemeValue(gameId: string, name: string): string | undefined {
+	const start = THEME_CSS.indexOf(
+		`html.dark:has([data-game-theme="${gameId}"])`
+	);
+	if (start === -1) {
+		return;
+	}
+	const block = THEME_CSS.slice(start, THEME_CSS.indexOf("}", start));
+	return block.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{3,8})`))?.[1];
+}
+
+describe("game share cards", () => {
+	test("use the colours of the game page theme", () => {
+		for (const [gameId, colors] of Object.entries(GAME_OG_COLORS)) {
+			expect(darkThemeValue(gameId, "background")).toBe(colors.background);
+			expect(darkThemeValue(gameId, "foreground")).toBe(colors.foreground);
+			expect(darkThemeValue(gameId, "primary")).toBe(colors.accent);
+			expect(darkThemeValue(gameId, "muted-foreground")).toBe(colors.muted);
+		}
+	});
+
+	test("every game names itself and the cheapest plan that runs it", () => {
+		for (const game of GAME_LIST) {
+			const card = gameOgCard(game);
+			const cheapest = Math.min(
+				...SELLABLE_PLAN_LIST.filter((plan) =>
+					planSupportsGame(plan, game)
+				).map((plan) => plan.priceMonthlyCents)
+			);
+			expect(card.title).toBe(`${game.name} server hosting`);
+			expect(card.footer).toContain(`from ${formatCents(cheapest)} a month`);
+		}
+	});
+
+	test("a game without a theme falls back to the plain card", () => {
+		const unthemed = { ...GAMES.cs2, id: "not-themed" as typeof GAMES.cs2.id };
+		expect(gameOgCard(unthemed).colors).toEqual(ROOT_OG_COLORS);
+	});
+
+	test("no plan on sale means no price on any card", () => {
+		expect(gameOgCard(GAMES.tf2, []).footer).not.toContain("$");
+		expect(pricingOgCard([]).footer).not.toContain("$");
+		expect(rootOgCard([]).footer).not.toContain("$");
+		expect(rootOgCard([]).footer).not.toContain("Infinity");
+	});
+});
+
+describe("root and pricing cards", () => {
+	test("root lists every game and the lowest price", () => {
+		const lowest = Math.min(
+			...SELLABLE_PLAN_LIST.map((plan) => plan.priceMonthlyCents)
+		);
+		const { footer } = rootOgCard();
+		for (const game of GAME_LIST) {
+			expect(footer).toContain(game.shortName);
+		}
+		expect(footer).toContain(formatCents(lowest));
+	});
+
+	test("pricing counts the plans on sale", () => {
+		expect(pricingOgCard().footer).toContain(
+			`${SELLABLE_PLAN_LIST.length} plans`
+		);
+		const [one] = SELLABLE_PLAN_LIST;
+		if (one) {
+			expect(pricingOgCard([one]).footer).toContain("1 plan ·");
+		}
+	});
+});

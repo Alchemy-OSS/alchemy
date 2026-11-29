@@ -15,6 +15,7 @@ import {
 import { buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AnatomyFigure } from "@/components/anatomy/anatomy-figure";
@@ -41,8 +42,13 @@ import { formatMemory, formatRate } from "@/lib/format";
 import { planNameFor } from "@/lib/plan-names";
 import { POPULAR_PLAN_ID } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
+import { homeAppJsonLd } from "@/lib/seo/json-ld";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { homeSeo } from "@/lib/seo/pages";
 import { DOCS_URL, docsHref, SITE_URL } from "@/lib/site";
 import { faqJsonLd } from "@/lib/structured-data";
+
+export const metadata: Metadata = pageMetadata(homeSeo());
 
 /** Regions open for new servers (v5: EU first; US and Asia coming soon). */
 const OPEN_LOCATIONS = LOCATION_LIST.filter((location) => !location.comingSoon);
@@ -335,6 +341,7 @@ export default function Home() {
 					<Faq items={FAQ} />
 				</div>
 				<JsonLd data={faqJsonLd(FAQ)} />
+				<JsonLd data={homeAppJsonLd(teaserPlans)} />
 			</Section>
 
 			{/* CTA */}

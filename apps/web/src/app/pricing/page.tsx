@@ -33,22 +33,19 @@ import { PriceEstimator } from "@/components/marketing/price-estimator";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
 import { comingSoonSummary } from "@/lib/availability";
-import {
-	BILLED_PER_STARTED_HOUR,
-	shortGameNamesSentence,
-	USAGE_MINIMUM_NOTE,
-} from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { isRecommendedPlan, planRegionsLabel } from "@/lib/plans-view";
+import { pricingFaq } from "@/lib/seo/faq";
+import { faqPageJsonLd, pricingJsonLd } from "@/lib/seo/json-ld";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { pricingSeo } from "@/lib/seo/pages";
 import { SITE_URL } from "@/lib/site";
 import { STATIC_IP_TITLE } from "@/lib/static-ip";
-import { plansJsonLd } from "@/lib/structured-data";
 
-export const metadata: Metadata = {
-	alternates: { canonical: "/pricing" },
-	description: `Monthly or usage-based pricing for ${shortGameNamesSentence()} servers, each on a machine of its own.`,
-	title: "Pricing",
-};
+export const metadata: Metadata = pageMetadata(pricingSeo());
+
+/** Billing questions: shown on the page and repeated in the FAQPage JSON-LD. */
+const PRICING_FAQ = pricingFaq();
 
 interface Row {
 	label: string;
@@ -206,27 +203,10 @@ export default function PricingPage() {
 				<h2 className="mb-6 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
 					Billing questions
 				</h2>
-				<Faq
-					items={[
-						{
-							answer: `Monthly plans are a fixed subscription. Usage billing charges every started hour your server runs at the running rate, and every hour it sleeps at the sleeping rate. While it sleeps only your world and files are kept. ${USAGE_MINIMUM_NOTE} ${BILLED_PER_STARTED_HOUR}`,
-							question:
-								"What is the difference between monthly and usage billing?",
-						},
-						{
-							answer:
-								"Yes. Sleep is available on every plan. On a monthly plan the price stays the same. On usage billing your cost drops to the sleeping rate.",
-							question: "Can my server sleep on a monthly plan?",
-						},
-						{
-							answer:
-								"Payments, invoices and cancellations are handled by Polar. Open the billing portal from your dashboard to manage them.",
-							question: "Who processes payments?",
-						},
-					]}
-				/>
+				<Faq items={PRICING_FAQ} />
 			</Section>
-			<JsonLd data={plansJsonLd(SELLABLE_PLAN_LIST, SITE_URL)} />
+			<JsonLd data={pricingJsonLd(SELLABLE_PLAN_LIST, SITE_URL)} />
+			<JsonLd data={faqPageJsonLd(PRICING_FAQ)} />
 			<SiteFooter />
 		</>
 	);
