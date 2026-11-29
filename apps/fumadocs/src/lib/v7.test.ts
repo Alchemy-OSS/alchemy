@@ -30,14 +30,14 @@ describe("schedule template table", () => {
     expect(row?.permissions).toBe("schedules, console.write, power");
   });
 
-  test("sleep overnight has two schedules and is hidden for trials", () => {
+  test("sleep overnight has two schedules and no note about trials", () => {
     const row = scheduleTemplateRows().find((r) => r.id === "sleep-overnight");
     expect(row?.schedules.map((s) => s.name)).toEqual([
       "Sleep at night",
       "Wake in the afternoon",
     ]);
     expect(row?.schedules[0]?.onlyWhenEmpty).toBe(true);
-    expect(row?.note).toContain("free trials");
+    expect(row?.note).toBe("");
   });
 
   test("save world is Minecraft Java only; backups copy offsite in the docs context", () => {

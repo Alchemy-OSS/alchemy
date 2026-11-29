@@ -20,7 +20,7 @@ export interface NotificationEventInput {
 	test?: boolean;
 }
 
-const BRAND = "Alchemy Game Cloud";
+const BRAND = "Alchemy";
 const DISCORD_DESCRIPTION_MAX = 4000;
 const DISCORD_FIELD_MAX = 1024;
 

@@ -42,6 +42,7 @@ import {
 	restoreRedacted,
 	scrubValues,
 	secretVariableValues,
+	truncateForRedaction,
 } from "../lib/redact";
 import { readJson } from "../lib/validate";
 import { assertAccountScope, serverFor } from "../services/access";
@@ -118,7 +119,7 @@ function systemPrompt(server: GameServerDoc, access: ServerAccess): string {
 		.map((v) => `- ${v.key} (${v.label})`)
 		.join("\n");
 	return [
-		`You are the server-admin assistant for "${server.name}", a ${game.name} dedicated server hosted on Alchemy Game Cloud.`,
+		`You are the server-admin assistant for "${server.name}", a ${game.name} dedicated server hosted on Alchemy.`,
 		`Plan: ${plan.name} (${plan.vcpu} vCPU, ${Math.round(plan.memoryMb / 1024)} GB RAM). Current status: ${server.status}; game power state: ${server.powerState ?? "unknown"}.`,
 		`Data directory paths are relative to the server's data root (e.g. "${game.configFiles[0]?.path ?? "server.properties"}"). Important config files:\n${configFiles}`,
 		`Startup variables (edited in the panel's Settings tab, not via files):\n${variables}`,
@@ -355,11 +356,18 @@ export function createAiRoutes(deps: AppDeps) {
 					"Read a UTF-8 text file (config, logs) from the data root.",
 				execute: async ({ path }) => {
 					const read = await hub.call(serverId, "fs.readText", { path });
-					const content = scrubValues(
-						redactSecrets(read.content),
-						secretVariableValues(server)
+					const secrets = secretVariableValues(server);
+					// Cut before redacting: the agent returns up to
+					// TEXT_FILE_MAX_BYTES and only MAX_FILE_CHARS reach the model.
+					const head = truncateForRedaction(
+						read.content,
+						MAX_FILE_CHARS,
+						secrets
 					);
-					const truncated = content.length > MAX_FILE_CHARS;
+					const content = scrubValues(redactSecrets(head), secrets);
+					const truncated =
+						head.length < read.content.length ||
+						content.length > MAX_FILE_CHARS;
 					return {
 						content: truncated
 							? `${content.slice(0, MAX_FILE_CHARS)}\n[truncated]`

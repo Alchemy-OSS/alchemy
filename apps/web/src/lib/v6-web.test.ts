@@ -175,7 +175,7 @@ describe("v6 L8 two-factor helpers", () => {
 
 	test("TOTP secret for manual entry", () => {
 		const uri =
-			"otpauth://totp/Alchemy%20Game%20Cloud:me%40example.com?secret=jbswy3dpehpk3pxp&issuer=Alchemy%20Game%20Cloud";
+			"otpauth://totp/Alchemy:me%40example.com?secret=jbswy3dpehpk3pxp&issuer=Alchemy";
 		expect(totpSecretFromUri(uri)).toBe("JBSWY3DPEHPK3PXP");
 		expect(totpSecretFromUri("not a uri")).toBeNull();
 		expect(formatTotpSecret("JBSWY3DPEHPK3PXP")).toBe("JBSW Y3DP EHPK 3PXP");

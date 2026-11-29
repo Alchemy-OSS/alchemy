@@ -151,7 +151,11 @@ export interface AppConfig {
 		email: string | null;
 		statusPageUrl: string | null;
 	};
-	/** v4 F10: free trials offered (TRIAL_ENABLED not "0"). */
+	/**
+	 * v4 F10: free trials offered. Off unless TRIAL_ENABLED is exactly "1":
+	 * the product has no free trial, so a deploy that forgets the variable
+	 * must not offer one.
+	 */
 	trialEnabled: boolean;
 	/** v4 F10/F12: Cloudflare Turnstile; null secret skips verification. */
 	turnstile: { secretKey: string | null; siteKey: string | null };
@@ -378,6 +382,93 @@ export function logDrainConfig(
 	};
 }
 
+/**
+ * Launch guard: "1" lets a `NODE_ENV=production` API boot without real
+ * billing. Only for a private staging deploy (Polar sandbox or billing
+ * off); every boot logs a warning while it is set. Default off.
+ */
+export const ALLOW_UNBILLED_PRODUCTION_ENV = "ALLOW_UNBILLED_PRODUCTION";
+
+type ProductionGuardConfig = Pick<
+	AppConfig,
+	| "billingMode"
+	| "nodeEnv"
+	| "polarAccessToken"
+	| "polarServer"
+	| "polarWebhookSecret"
+	| "provisionerDriver"
+>;
+
+/**
+ * Why a production API would hand out servers without real payment: one
+ * entry per variable. Empty outside production and when billing is live.
+ */
+export function productionBillingProblems(
+	config: ProductionGuardConfig
+): string[] {
+	if (config.nodeEnv !== "production") {
+		return [];
+	}
+	const problems: string[] = [];
+	if (config.billingMode === "disabled") {
+		problems.push(
+			'BILLING_MODE="disabled" (must be "subscription" or "usage")'
+		);
+	}
+	if (config.polarServer !== "production") {
+		problems.push(
+			`POLAR_SERVER="${config.polarServer}" (must be "production")`
+		);
+	}
+	if (!config.polarAccessToken) {
+		problems.push("POLAR_ACCESS_TOKEN is not set");
+	}
+	if (!config.polarWebhookSecret) {
+		problems.push("POLAR_WEBHOOK_SECRET is not set");
+	}
+	return problems;
+}
+
+/**
+ * Refuse to boot a production API that gives servers away: billing must be
+ * live ({@link productionBillingProblems}) and the driver must not be
+ * `local`. One error names every failing variable.
+ * `ALLOW_UNBILLED_PRODUCTION=1` turns the billing problems into a warning;
+ * the local driver is refused either way.
+ */
+export function assertProductionConfig(
+	config: ProductionGuardConfig,
+	allowUnbilled: boolean,
+	warn: (message: string) => void = () => undefined
+): void {
+	if (config.nodeEnv !== "production") {
+		return;
+	}
+	const billing = productionBillingProblems(config);
+	const problems = allowUnbilled ? [] : [...billing];
+	if (config.provisionerDriver === "local") {
+		problems.push(
+			'PROVISIONER_DRIVER="local" (must be "alchemy": the local driver runs game servers as child processes of the API)'
+		);
+	}
+	if (problems.length > 0) {
+		const hint =
+			billing.length > 0 && !allowUnbilled
+				? ` A private staging deploy can set ${ALLOW_UNBILLED_PRODUCTION_ENV}=1 to skip the billing checks; never set it on a public deploy.`
+				: "";
+		throw new Error(
+			`Refusing to start with NODE_ENV=production: ${problems.join("; ")}.${hint}`
+		);
+	}
+	if (allowUnbilled) {
+		warn(
+			billing.length > 0
+				? `${ALLOW_UNBILLED_PRODUCTION_ENV}=1: this production API does NOT bill servers for real (${billing.join("; ")}). Staging only; unset it before taking customers.`
+				: `${ALLOW_UNBILLED_PRODUCTION_ENV}=1 is set although billing is live; unset it so a later billing misconfiguration fails the boot.`
+		);
+	}
+}
+
 /** Build the typed application config from the varlock-validated env. */
 export function loadConfig(env: CoercedEnvSchema): AppConfig {
 	const repoRoot = resolve(blank(env.REPO_ROOT) ?? DEFAULT_REPO_ROOT);
@@ -485,7 +576,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 			email: blank(env.SUPPORT_EMAIL),
 			statusPageUrl: blank(env.STATUS_PAGE_URL),
 		},
-		trialEnabled: String(env.TRIAL_ENABLED ?? "1").trim() !== "0",
+		trialEnabled: String(env.TRIAL_ENABLED ?? "0").trim() === "1",
 		turnstile: {
 			secretKey: blank(env.TURNSTILE_SECRET_KEY),
 			siteKey: blank(env.TURNSTILE_SITE_KEY),
@@ -495,6 +586,12 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		wakerToken: blank(env.WAKER_TOKEN),
 		wakerTokenPrevious: blank(env.WAKER_TOKEN_PREVIOUS),
 	};
+	// First, so one message names every variable a production deploy misses.
+	assertProductionConfig(
+		config,
+		String(env.ALLOW_UNBILLED_PRODUCTION ?? "").trim() === "1",
+		(message) => process.stderr.write(`[config] WARNING ${message}\n`)
+	);
 	if (config.provisionerDriver === "alchemy" && !config.hcloudToken) {
 		throw new Error(
 			'HCLOUD_TOKEN is required when PROVISIONER_DRIVER="alchemy"'
