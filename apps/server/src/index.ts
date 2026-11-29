@@ -24,6 +24,7 @@ import { GameFirewallResolver } from "./services/game-firewalls";
 import { MaintenanceLoop } from "./services/maintenance";
 import { PlatformWatchdog, sendOpsEvent } from "./services/platform-watchdog";
 import { releaseDeletedServerNames } from "./services/server-delete";
+import { SleepBackupService } from "./services/sleep-backup";
 import { MAX_IPS_PER_WAKER, resolveWakerServerId } from "./services/wakers";
 import type { RuntimeState } from "./types";
 
@@ -181,6 +182,8 @@ const worker = new ProvisionerWorker({
 		),
 	queue: deps.queue,
 	secrets: platformSecrets,
+	// v8: a backup before each sleep (setting autoBackupOnSleep, default on).
+	sleepBackup: new SleepBackupService({ bus: deps.bus, hub: deps.hub }),
 	store: deps.store,
 });
 const usage =
