@@ -33,7 +33,7 @@ import {
 	PLAN_LIST,
 	PLANS,
 	type PlanId,
-	planAvailableIn,
+	planBillableIn,
 	planSupportsGame,
 	serverLimits,
 } from "@alchemy/shared/plans";
@@ -135,7 +135,7 @@ export function upgradePlanFor(
 		(plan) =>
 			plan.memoryMb > current.memoryMb &&
 			planSupportsGame(plan, game) &&
-			planAvailableIn(plan, server.location)
+			planBillableIn(plan, server.location)
 	);
 	return next?.id ?? null;
 }

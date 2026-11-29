@@ -48,11 +48,17 @@ Things that make costs move:
   announces a price change.
 - **Exchange rate.** Hetzner bills in EUR. The script converts with a buffered rate of
   1.19 USD per EUR; if EUR/USD rises above that, margins shrink.
-- **Location.** Prices differ per location; the script takes the most expensive
-  launch location for each item.
-- **Capacity fallbacks.** When a wake falls back to a CPX type (only for existing
-  servers when their own type is out of stock), that wake usually loses money. Each
-  one is logged and alerted on.
+- **Location.** Hetzner's prices differ per location, so plan prices do too. The
+  prices in `plans.ts` are the **Europe base**, costed on the most expensive EU
+  location (Nuremberg and Falkenstein; Helsinki is about 15% cheaper). Other price
+  zones multiply them (`PRICE_ZONES`): Singapore × 1.35, United States × 1.8. The
+  script checks every zone that has a sellable plan against that zone's own costs.
+- **Server line.** Since 2026-11-28 every sellable plan runs on Regular Performance
+  CPX (`cpx22`, `cpx32`, `cpx42`, `cpx62`). The cost-optimized CX line is almost
+  never in stock; it costs about a quarter of CPX, which is why the prices rose.
+- **Capacity fallbacks.** When a plan's own type is out of stock, a wake of an
+  existing server may fall back to another shared type with the same memory (CX in
+  the EU, the first CPX generation in the US). Each one is logged and alerted on.
 
 ## Checking prices against Hetzner
 
@@ -69,15 +75,20 @@ bun scripts/check-unit-economics.ts --eur-to-usd 1.12 --min-margin 0.15
 ```
 
 The script reads `GET https://api.hetzner.cloud/v1/pricing`, converts it to costs,
-and prints cost against price for every plan and the add-on:
+and prints cost against price for every plan and the add-on, once per price zone:
 
 ```
-Unit economics (snapshot prices, 2026-10-24; minimum gross margin 10.0%)
+Unit economics, Europe (base price x 1) (snapshot prices, 2026-11-28; minimum gross margin 10.0%)
 plan      sellable  price/mo  cost/mo   gross    net      run/h gross  hib/h gross  net@50%
-spark     yes       $9.99     $8.17     18.2%    7.1%     31.7%        54.8%        40.5%
-ember     yes       $17.99    $12.98    27.8%    20.0%    31.6%        32.2%        49.3%
+spark     yes       $29.99    $24.81    17.3%    9.4%     28.5%        30.1%        45.7%
+ember     yes       $57.99    $44.87    22.6%    16.0%    28.0%        30.1%        49.4%
 …
-static-ip yes       $4.99     $3.07     38.5%    25.9%    39.9%
+static-ip yes       $4.99     $3.57     28.5%    13.8%    30.1%
+
+Unit economics, Singapore (base price x 1.35) (snapshot prices, 2026-11-28; minimum gross margin 10.0%)
+plan      sellable  price/mo  cost/mo   gross    net      run/h gross  hib/h gross  net@50%
+spark     yes       $39.99    $33.14    17.1%    9.7%     28.7%        48.2%        46.1%
+…
 OK: every sellable price has at least 10.0% gross margin.
 ```
 
@@ -108,10 +119,10 @@ prices the script prints (hourly cents ÷ 60):
 
 ```
 Polar meter prices (cents per minute):
-  spark     running 0.03167  hibernated 0.00500
-  ember     running 0.04833  hibernated 0.00667
-  blaze     running 0.09167  hibernated 0.01833
-  colossus  running 0.16667  hibernated 0.03667
+  spark     running 0.09167  hibernated 0.00333
+  ember     running 0.16500  hibernated 0.00667
+  blaze     running 0.32500  hibernated 0.01667
+  colossus  running 0.61500  hibernated 0.03333
   static-ip exists  0.01167
   minimum   gameserver.minimum sum(metadata.cents) at 1.00000 per unit
 ```
@@ -125,9 +136,15 @@ the metered usage) once per user for that month, deduplicated by
 Do not set any separate monthly minimum in Polar. The shortfall event already covers
 it, so a Polar minimum would charge the shortfall twice.
 
+The meter prices are the Europe base prices. Billing has one meter price per plan and
+state, so it cannot charge another zone's prices yet. Keep a zone whose multiplier is
+not 1 (Singapore, United States) out of `LAUNCH_LOCATIONS` until billing charges that
+zone's prices; a unit test enforces this.
+
 ## Updating the snapshot
 
-`COST_ASSUMPTIONS` in `economics.ts` is the offline snapshot the unit tests use. When
-the live check shows different costs, update the snapshot (with its `asOf` date) in
-the same pull request as any price change, so the tests keep guarding the real
-numbers.
+`COST_ASSUMPTIONS_BY_ZONE` in `economics.ts` holds the offline snapshots the unit
+tests use, one per price zone with a sellable plan (`COST_ASSUMPTIONS` is the Europe
+one). When the live check shows different costs, update the snapshots (with their
+`asOf` date) in the same pull request as any price change, so the tests keep guarding
+the real numbers.

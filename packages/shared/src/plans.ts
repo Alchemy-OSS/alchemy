@@ -26,7 +26,7 @@ export const LEGACY_PLAN_IDS = [
 export const LegacyPlanIdSchema = z.enum(LEGACY_PLAN_IDS);
 export type LegacyPlanId = z.infer<typeof LegacyPlanIdSchema>;
 
-/** v5 B1: `colossus` (cx53) is appended; never reorder or remove ids. */
+/** v5 B1: `colossus` (cpx62 since 2026-11-28) is appended; never reorder or remove ids. */
 export const PlanIdSchema = z.enum([...LEGACY_PLAN_IDS, "colossus"]);
 export type PlanId = z.infer<typeof PlanIdSchema>;
 
@@ -55,13 +55,24 @@ export const LocationIdSchema = z.enum([
 export type LocationId = z.infer<typeof LocationIdSchema>;
 
 /**
- * Hetzner locations that sell the cost-optimized CX server types. The US
- * (ash, hil) and Singapore (sin) locations only offer CPX/CCX types.
+ * The EU locations: the base price zone (see {@link PRICE_ZONES}) and the
+ * only ones that sell the cost-optimized CX server types.
  */
 export const EU_LOCATIONS = [
 	"fsn1",
 	"nbg1",
 	"hel1",
+] as const satisfies readonly LocationId[];
+
+/**
+ * Locations that sell the current Regular Performance CPX generation
+ * (cpx22 … cpx62), which every sellable plan runs on since 2026-11-28
+ * (CX is almost never in stock). The US locations (ash, hil) only sell
+ * the first CPX generation (cpx21 …), with different sizes and prices.
+ */
+export const CPX_LOCATIONS = [
+	...EU_LOCATIONS,
+	"sin",
 ] as const satisfies readonly LocationId[];
 
 /** Every location (for server types sold everywhere, e.g. CCX). */
@@ -159,10 +170,22 @@ export type Plan = z.infer<typeof PlanSchema>;
 export const SYSTEM_RESERVED_MEMORY_MB = 768;
 
 /**
- * v5 B1 lineup (backlog section 2, priced 2026-10-24): four sellable
- * shared-vCPU plans plus the dedicated-vCPU plans kept for existing
- * customers only. Volumes shrank for new servers (Spark 20 → 15, Ember
- * 40 → 30, Blaze 100 → 80); an existing Volume never shrinks because the
+ * Lineup: four sellable shared-vCPU plans plus the dedicated-vCPU plans
+ * kept for existing customers only.
+ *
+ * 2026-11-28 (pricing v2): the sellable plans moved from cost-optimized
+ * CX (cx23 … cx53, almost never in stock) to Regular Performance CPX
+ * (cpx22 / cpx32 / cpx42 / cpx62), which costs about 3.5 to 4.4 times as
+ * much, so every price rose with it. The prices here are the Europe base
+ * prices, costed on the most expensive EU location (Nuremberg and
+ * Falkenstein) at Hetzner's prices of 2026-11-28, which include its 2026
+ * price rises; other locations multiply them (see {@link PRICE_ZONES} and
+ * {@link planInLocation}). `priceMonthlyCents` is the flat monthly price.
+ * Re-check with `bun scripts/check-unit-economics.ts` before creating
+ * Polar prices.
+ *
+ * Volumes shrank for new servers in v5 B1 (Spark 20 → 15, Ember 40 → 30,
+ * Blaze 100 → 80); an existing Volume never shrinks because the
  * provisioner floors the size with {@link volumeFloorGb}.
  */
 export const PLANS: Record<PlanId, Plan> = {
@@ -170,18 +193,18 @@ export const PLANS: Record<PlanId, Plan> = {
 		backupRetentionDays: 30,
 		backupSlots: 10,
 		dedicatedCpu: false,
-		diskGb: 160,
-		hetznerServerType: "cx43",
+		diskGb: 320,
+		hetznerServerType: "cpx42",
 		highlight: false,
 		id: "blaze",
-		locations: [...EU_LOCATIONS],
+		locations: [...CPX_LOCATIONS],
 		memoryMb: 16_384,
 		metricsRetentionDays: 30,
 		name: "Blaze",
 		polarSlug: "blaze",
-		priceHibernatedHourlyCents: 1.1,
-		priceHourlyCents: 5.5,
-		priceMonthlyCents: 3299,
+		priceHibernatedHourlyCents: 1,
+		priceHourlyCents: 19.5,
+		priceMonthlyCents: 10_799,
 		recommendedFor: ["minecraft-java", "cs2"],
 		sellable: true,
 		vcpu: 8,
@@ -191,18 +214,18 @@ export const PLANS: Record<PlanId, Plan> = {
 		backupRetentionDays: 30,
 		backupSlots: 20,
 		dedicatedCpu: false,
-		diskGb: 320,
-		hetznerServerType: "cx53",
+		diskGb: 640,
+		hetznerServerType: "cpx62",
 		highlight: false,
 		id: "colossus",
-		locations: [...EU_LOCATIONS],
+		locations: [...CPX_LOCATIONS],
 		memoryMb: 32_768,
 		metricsRetentionDays: 30,
 		name: "Colossus",
 		polarSlug: "colossus",
-		priceHibernatedHourlyCents: 2.2,
-		priceHourlyCents: 10,
-		priceMonthlyCents: 6499,
+		priceHibernatedHourlyCents: 2,
+		priceHourlyCents: 36.9,
+		priceMonthlyCents: 19_999,
 		recommendedFor: ["minecraft-java", "cs2"],
 		sellable: true,
 		vcpu: 16,
@@ -212,18 +235,18 @@ export const PLANS: Record<PlanId, Plan> = {
 		backupRetentionDays: 14,
 		backupSlots: 5,
 		dedicatedCpu: false,
-		diskGb: 80,
-		hetznerServerType: "cx33",
+		diskGb: 160,
+		hetznerServerType: "cpx32",
 		highlight: true,
 		id: "ember",
-		locations: [...EU_LOCATIONS],
+		locations: [...CPX_LOCATIONS],
 		memoryMb: 8192,
 		metricsRetentionDays: 30,
 		name: "Ember",
 		polarSlug: "ember",
 		priceHibernatedHourlyCents: 0.4,
-		priceHourlyCents: 2.9,
-		priceMonthlyCents: 1799,
+		priceHourlyCents: 9.9,
+		priceMonthlyCents: 5799,
 		recommendedFor: ["minecraft-java", "tf2"],
 		sellable: true,
 		vcpu: 4,
@@ -255,18 +278,18 @@ export const PLANS: Record<PlanId, Plan> = {
 		backupRetentionDays: 7,
 		backupSlots: 3,
 		dedicatedCpu: false,
-		diskGb: 40,
-		hetznerServerType: "cx23",
+		diskGb: 80,
+		hetznerServerType: "cpx22",
 		highlight: false,
 		id: "spark",
-		locations: [...EU_LOCATIONS],
+		locations: [...CPX_LOCATIONS],
 		memoryMb: 4096,
 		metricsRetentionDays: 14,
 		name: "Spark",
 		polarSlug: "spark",
-		priceHibernatedHourlyCents: 0.3,
-		priceHourlyCents: 1.9,
-		priceMonthlyCents: 999,
+		priceHibernatedHourlyCents: 0.2,
+		priceHourlyCents: 5.5,
+		priceMonthlyCents: 2999,
 		recommendedFor: ["minecraft-java", "minecraft-bedrock", "tf2"],
 		sellable: true,
 		vcpu: 2,
@@ -393,6 +416,137 @@ export function planAvailableIn(plan: Plan, location: LocationId): boolean {
 	return plan.locations.includes(location);
 }
 
+// ---------------------------------------------------------------------------
+// Price zones (pricing v2, 2026-11-28)
+// ---------------------------------------------------------------------------
+
+export const PriceZoneIdSchema = z.enum(["eu", "sin", "us"]);
+export type PriceZoneId = z.infer<typeof PriceZoneIdSchema>;
+
+export interface PriceZone {
+	id: PriceZoneId;
+	/** Locations billed at this zone's prices. */
+	locations: readonly LocationId[];
+	/** Factor on the Europe base prices in {@link PLANS}. */
+	multiplier: number;
+	name: string;
+}
+
+/**
+ * Hetzner charges different prices per location, so plan prices follow:
+ * the prices in {@link PLANS} are the Europe base (costed on Nuremberg and
+ * Falkenstein, the most expensive EU location; Helsinki is about 15%
+ * cheaper for us), and every other zone multiplies them. Hetzner's CPX
+ * prices on 2026-11-28: Singapore is 1.32 to 1.38 times Nuremberg; the US
+ * sells only the first CPX generation at 1.64 to 1.83 times.
+ *
+ * Billing charges the base prices only (one Polar meter price per plan
+ * and state), so a zone with a multiplier other than 1 must stay out of
+ * {@link LAUNCH_LOCATIONS} until billing charges its prices; `plans.test`
+ * enforces this.
+ */
+export const PRICE_ZONES: Record<PriceZoneId, PriceZone> = {
+	eu: {
+		id: "eu",
+		locations: EU_LOCATIONS,
+		multiplier: 1,
+		name: "Europe",
+	},
+	sin: {
+		id: "sin",
+		locations: ["sin"],
+		multiplier: 1.35,
+		name: "Singapore",
+	},
+	us: {
+		id: "us",
+		locations: ["ash", "hil"],
+		multiplier: 1.8,
+		name: "United States",
+	},
+};
+
+export const PRICE_ZONE_LIST: PriceZone[] = Object.values(PRICE_ZONES);
+
+/** The price zone of a location (every location is in exactly one). */
+export function priceZoneOf(location: LocationId): PriceZone {
+	const zone = PRICE_ZONE_LIST.find((candidate) =>
+		candidate.locations.includes(location)
+	);
+	if (!zone) {
+		throw new Error(`Location "${location}" has no price zone`);
+	}
+	return zone;
+}
+
+/** Factor on the Europe base prices for a location (1 in the EU). */
+export function locationPriceMultiplier(location: LocationId): number {
+	return priceZoneOf(location).multiplier;
+}
+
+/** The three customer prices of a plan, in USD cents. */
+export type PlanPrices = Pick<
+	Plan,
+	"priceHibernatedHourlyCents" | "priceHourlyCents" | "priceMonthlyCents"
+>;
+
+const roundTo = (value: number, decimals: number): number => {
+	const factor = 10 ** decimals;
+	return Math.round(value * factor) / factor;
+};
+
+/**
+ * A plan's prices at a price factor: the running rate rounded to 0.1¢,
+ * the asleep rate to 0.01¢, and the monthly price down to the nearest
+ * `x.99` (2999 × 1.35 = 4048.65 → 3999). A factor of 1 returns the base
+ * prices unchanged.
+ */
+export function scalePlanPrices(plan: Plan, multiplier: number): PlanPrices {
+	if (multiplier === 1) {
+		return {
+			priceHibernatedHourlyCents: plan.priceHibernatedHourlyCents,
+			priceHourlyCents: plan.priceHourlyCents,
+			priceMonthlyCents: plan.priceMonthlyCents,
+		};
+	}
+	const monthly = Math.round(plan.priceMonthlyCents * multiplier);
+	return {
+		priceHibernatedHourlyCents: roundTo(
+			plan.priceHibernatedHourlyCents * multiplier,
+			2
+		),
+		priceHourlyCents: roundTo(plan.priceHourlyCents * multiplier, 1),
+		priceMonthlyCents: Math.floor((monthly + 1) / 100) * 100 - 1,
+	};
+}
+
+/**
+ * Whether a server may MOVE to this plan in this location (plan change,
+ * free move off a retired plan, upgrade hint): the plan's server type
+ * exists there and billing can charge that location's prices. Billing has
+ * one meter price per plan and state (the Europe base), so today that
+ * means a location at the base price. Without this a server in Singapore
+ * could move to a CPX plan at the Europe price, below our cost there.
+ */
+export function planBillableIn(plan: Plan, location: LocationId): boolean {
+	return (
+		planAvailableIn(plan, location) && locationPriceMultiplier(location) === 1
+	);
+}
+
+/** A plan's customer prices in a location. */
+export function planPricesIn(plan: Plan, location: LocationId): PlanPrices {
+	return scalePlanPrices(plan, locationPriceMultiplier(location));
+}
+
+/**
+ * The plan as sold in a location: the same plan with that location's
+ * prices. Use it wherever a price is shown or checked for one location.
+ */
+export function planInLocation(plan: Plan, location: LocationId): Plan {
+	return { ...plan, ...planPricesIn(plan, location) };
+}
+
 export interface LocationInfo {
 	city: string;
 	/** v5 M5: not open for new servers yet; the UI offers the waitlist. */
@@ -492,7 +646,8 @@ export type PlanChangeCheck =
 
 /**
  * Validate a plan change (F6): the target plan must be sellable (v5 B1),
- * run the game, be sold in the server's location, and must not shrink the
+ * run the game, be sold in the server's location at a price billing can
+ * charge ({@link planBillableIn}), and must not shrink the
  * data Volume (Hetzner Volumes can only grow; a smaller size would replace
  * it and lose data). Exception: the free move from a retired plan to its
  * `successorPlanId` keeps the larger Volume (`keepsLargerVolume`).
@@ -532,7 +687,7 @@ export function validatePlanChange(input: {
 			ok: false,
 		};
 	}
-	if (!planAvailableIn(target, location)) {
+	if (!planBillableIn(target, location)) {
 		return {
 			code: "unavailable_in_location",
 			message: `${target.name} is not available in ${LOCATIONS[location].city}`,

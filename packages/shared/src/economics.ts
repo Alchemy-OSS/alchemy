@@ -6,7 +6,11 @@ import {
 	PLAN_LIST,
 	type Plan,
 	type PlanId,
+	PRICE_ZONE_LIST,
+	type PriceZone,
+	type PriceZoneId,
 	STATIC_IP_ADDON,
+	scalePlanPrices,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 } from "./plans";
 
@@ -22,6 +26,11 @@ import {
  * finds a sellable plan (or the Static IP add-on) whose margin is below
  * {@link MIN_SELLABLE_MARGIN}. {@link COST_ASSUMPTIONS} is the offline
  * snapshot the unit tests use.
+ *
+ * Hetzner's prices differ per location, so the check runs once per price
+ * zone (`PRICE_ZONES` in `plans.ts`): each zone's plans at that zone's
+ * prices ({@link zonePlans}) against the most expensive location of the
+ * zone ({@link COST_ASSUMPTIONS_BY_ZONE} offline).
  *
  * Definitions (all prices and costs in USD cents, excluding VAT):
  * - gross margin = (price − cost) / price, before payment fees;
@@ -71,25 +80,88 @@ export interface CostAssumptions {
 }
 
 /**
- * Snapshot of Hetzner prices on 2026-10-24 in USD excluding VAT (backlog
- * section 2; the Volume price is unconfirmed). Re-check with the script
- * before creating Polar prices; the most expensive launch location wins.
+ * Snapshots of Hetzner's `GET /v1/pricing` on 2026-11-28 (net EUR prices
+ * × {@link EUR_TO_USD_BUFFERED}; the ECB rate that day was 1.0957), per
+ * price zone, the most expensive location of the zone. They include
+ * Hetzner's 2026 price rises. IPv4 and Volume prices are the same in every
+ * location. Zones without a snapshot sell no current plan (the US only
+ * has the first CPX generation). Re-check with the script before creating
+ * Polar prices.
+ *
+ * | type  | Helsinki | Nuremberg, Falkenstein | Singapore | (EUR / month)
+ * | cpx22 | 16.49    | 19.49                  | 26.49     |
+ * | cpx32 | 29.99    | 35.49                  | 48.99     |
+ * | cpx42 | 58.99    | 69.49                  | 93.49     |
+ * | cpx62 | 110.49   | 129.99                 | 171.99    |
  */
-export const COST_ASSUMPTIONS: CostAssumptions = {
-	asOf: "2026-10-24",
-	floatingIpv4MonthlyCents: 307,
-	primaryIpv4MonthlyCents: 60,
-	serverTypes: {
-		ccx23: { hourlyCents: 20, monthlyCents: 12_500 },
-		ccx33: { hourlyCents: 34.4, monthlyCents: 21_500 },
-		cx23: { hourlyCents: 1.08, monthlyCents: 658 },
-		cx33: { hourlyCents: 1.63, monthlyCents: 1040 },
-		cx43: { hourlyCents: 2.96, monthlyCents: 1887 },
-		cx53: { hourlyCents: 5.32, monthlyCents: 3619 },
+export const COST_ASSUMPTIONS_BY_ZONE: Partial<
+	Record<PriceZoneId, CostAssumptions>
+> = {
+	eu: {
+		asOf: "2026-11-28",
+		floatingIpv4MonthlyCents: 357,
+		primaryIpv4MonthlyCents: 59.5,
+		serverTypes: {
+			ccx23: { hourlyCents: 16.3982, monthlyCents: 10_232.81 },
+			ccx33: { hourlyCents: 26.4061, monthlyCents: 16_480.31 },
+			cpx22: { hourlyCents: 3.7128, monthlyCents: 2319.31 },
+			cpx32: { hourlyCents: 6.7711, monthlyCents: 4223.31 },
+			cpx42: { hourlyCents: 13.2566, monthlyCents: 8269.31 },
+			cpx62: { hourlyCents: 24.7877, monthlyCents: 15_468.81 },
+		},
+		source: "snapshot",
+		volumeGbMonthlyCents: 6.8068,
 	},
-	source: "snapshot",
-	volumeGbMonthlyCents: 6.6,
+	sin: {
+		asOf: "2026-11-28",
+		floatingIpv4MonthlyCents: 357,
+		primaryIpv4MonthlyCents: 59.5,
+		serverTypes: {
+			ccx23: { hourlyCents: 20.6941, monthlyCents: 12_910.31 },
+			ccx33: { hourlyCents: 33.2724, monthlyCents: 20_764.31 },
+			cpx22: { hourlyCents: 5.0575, monthlyCents: 3152.31 },
+			cpx32: { hourlyCents: 9.3415, monthlyCents: 5829.81 },
+			cpx42: { hourlyCents: 17.8262, monthlyCents: 11_125.31 },
+			cpx62: { hourlyCents: 32.7964, monthlyCents: 20_466.81 },
+		},
+		source: "snapshot",
+		volumeGbMonthlyCents: 6.8068,
+	},
 };
+
+const EU_COST_SNAPSHOT = COST_ASSUMPTIONS_BY_ZONE.eu;
+if (!EU_COST_SNAPSHOT) {
+	throw new Error("COST_ASSUMPTIONS_BY_ZONE has no Europe snapshot");
+}
+
+/** The Europe (base price zone) snapshot; the default of every check. */
+export const COST_ASSUMPTIONS: CostAssumptions = EU_COST_SNAPSHOT;
+
+/**
+ * The plans a price zone can sell or run, at that zone's prices: every
+ * plan whose server type exists in one of the zone's locations, scaled
+ * with the zone's multiplier (`scalePlanPrices`).
+ */
+export function zonePlans(
+	zone: PriceZone,
+	plans: readonly Plan[] = PLAN_LIST
+): Plan[] {
+	return plans
+		.filter((plan) =>
+			zone.locations.some((location) => plan.locations.includes(location))
+		)
+		.map((plan) => ({ ...plan, ...scalePlanPrices(plan, zone.multiplier) }));
+}
+
+/**
+ * Price zones with at least one sellable plan (Europe and Singapore
+ * today), i.e. the zones whose prices the margin gate must hold in.
+ */
+export function sellableZones(plans: readonly Plan[] = PLAN_LIST): PriceZone[] {
+	return PRICE_ZONE_LIST.filter((zone) =>
+		zonePlans(zone, plans).some((plan) => plan.sellable)
+	);
+}
 
 export interface PlanCosts {
 	/** A hibernated hour: the Volume only. */
@@ -238,6 +310,8 @@ export interface MarginViolation {
 	minimum: number;
 	/** A plan id, or `STATIC_IP_ADDON.id`. */
 	subject: PlanId | typeof STATIC_IP_ADDON.id;
+	/** The price zone the price was checked in (absent = Europe base). */
+	zone?: PriceZoneId;
 }
 
 /**
@@ -290,10 +364,11 @@ function dollars(cents: number): string {
  */
 export function marginReport(
 	assumptions: CostAssumptions = COST_ASSUMPTIONS,
-	plans: readonly Plan[] = PLAN_LIST
+	plans: readonly Plan[] = PLAN_LIST,
+	zoneName?: string
 ): string {
 	const lines = [
-		`Unit economics (${assumptions.source} prices, ${assumptions.asOf}; minimum gross margin ${percent(MIN_SELLABLE_MARGIN)})`,
+		`Unit economics${zoneName ? `, ${zoneName}` : ""} (${assumptions.source} prices, ${assumptions.asOf}; minimum gross margin ${percent(MIN_SELLABLE_MARGIN)})`,
 		"plan      sellable  price/mo  cost/mo   gross    net      run/h gross  hib/h gross  net@50%",
 	];
 	for (const plan of plans) {
@@ -326,6 +401,54 @@ export function marginReport(
 		].join(" ")
 	);
 	return lines.join("\n");
+}
+
+export interface ZoneEconomics {
+	assumptions: CostAssumptions;
+	/** The zone's plans at the zone's prices. */
+	plans: Plan[];
+	violations: MarginViolation[];
+	zone: PriceZone;
+}
+
+/**
+ * The margin gate for one price zone: the zone's plans at the zone's
+ * prices against `assumptions` (that zone's costs). Violations carry the
+ * zone id.
+ */
+export function zoneEconomics(
+	zone: PriceZone,
+	assumptions: CostAssumptions,
+	minimum: number = MIN_SELLABLE_MARGIN,
+	plans: readonly Plan[] = PLAN_LIST
+): ZoneEconomics {
+	const scaled = zonePlans(zone, plans);
+	return {
+		assumptions,
+		plans: scaled,
+		violations: marginViolations(assumptions, minimum, scaled).map(
+			(violation) => ({ ...violation, zone: zone.id })
+		),
+		zone,
+	};
+}
+
+/**
+ * The offline gate over every zone with a sellable plan, against
+ * {@link COST_ASSUMPTIONS_BY_ZONE}. Throws when such a zone has no
+ * snapshot, so a new zone cannot be sold unchecked.
+ */
+export function snapshotZoneEconomics(
+	minimum: number = MIN_SELLABLE_MARGIN,
+	plans: readonly Plan[] = PLAN_LIST
+): ZoneEconomics[] {
+	return sellableZones(plans).map((zone) => {
+		const assumptions = COST_ASSUMPTIONS_BY_ZONE[zone.id];
+		if (!assumptions) {
+			throw new Error(`No cost snapshot for price zone "${zone.id}"`);
+		}
+		return zoneEconomics(zone, assumptions, minimum, plans);
+	});
 }
 
 // ---------------------------------------------------------------------------
@@ -411,7 +534,8 @@ function maxPrice(
  * (excl. VAT) prices, the most expensive of `locations` (default: the EU
  * launch locations), converted with `eurToUsd` when the currency is EUR
  * ({@link EUR_TO_USD_BUFFERED} by default; USD prices are taken as is).
- * Throws when a server type used by a plan has no price there.
+ * Throws when a server type used by a plan has no price there. For one
+ * price zone, pass the zone's `locations` and `skipPlansElsewhere`.
  */
 export function costAssumptionsFromPricing(
 	response: HetznerPricingResponse,
@@ -420,6 +544,12 @@ export function costAssumptionsFromPricing(
 		eurToUsd?: number;
 		locations?: readonly LocationId[];
 		plans?: readonly Plan[];
+		/**
+		 * Skip plans whose server type is not sold in any of `locations`
+		 * (a price-zone check); by default such a plan is costed on its own
+		 * locations.
+		 */
+		skipPlansElsewhere?: boolean;
 	}
 ): CostAssumptions {
 	const { pricing } = response;
@@ -436,6 +566,9 @@ export function costAssumptionsFromPricing(
 		const planLocations = locations.filter((location) =>
 			plan.locations.includes(location as LocationId)
 		);
+		if (planLocations.length === 0 && options.skipPlansElsewhere) {
+			continue;
+		}
 		const where = planLocations.length > 0 ? planLocations : plan.locations;
 		const hourly = type
 			? maxPrice(

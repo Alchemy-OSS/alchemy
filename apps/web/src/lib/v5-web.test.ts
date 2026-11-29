@@ -185,9 +185,9 @@ describe("static IP add-on (B2)", () => {
 		expect(staticIpPriceLabel("subscription")).toBe("+$4.99/mo");
 		expect(staticIpPriceLabel("usage")).toBe("+$0.007/h");
 		expect(monthlyTotalCents(PLANS.spark, true)).toBe(
-			999 + STATIC_IP_ADDON.priceMonthlyCents
+			2999 + STATIC_IP_ADDON.priceMonthlyCents
 		);
-		expect(runningHourlyCents(PLANS.spark, false)).toBe(1.9);
+		expect(runningHourlyCents(PLANS.spark, false)).toBe(5.5);
 		expect(staticIpOffered({ addonAvailable: true, trial: true })).toBe(false);
 		expect(staticIpOffered({ addonAvailable: undefined, trial: false })).toBe(
 			false
@@ -231,8 +231,8 @@ describe("static IP add-on (B2)", () => {
 			planId: "spark",
 			status: "active",
 		} as const;
-		expect(estimatedMonthlyCents(server)).toBe(999);
-		expect(estimatedMonthlyCents({ ...server, staticIp: true })).toBe(1498);
+		expect(estimatedMonthlyCents(server)).toBe(2999);
+		expect(estimatedMonthlyCents({ ...server, staticIp: true })).toBe(3498);
 	});
 });
 
@@ -383,7 +383,7 @@ describe("support, SEO and copy (H8, H9, H10)", () => {
 		const offers = plansJsonLd([PLANS.spark], "https://x.test").offers as {
 			price: string;
 		}[];
-		expect(offers[0]?.price).toBe("9.99");
+		expect(offers[0]?.price).toBe("29.99");
 	});
 	test("first-boot times replace 'under a minute'", () => {
 		expect(firstBootText(GAMES.cs2)).toBe("up to 30 minutes");
