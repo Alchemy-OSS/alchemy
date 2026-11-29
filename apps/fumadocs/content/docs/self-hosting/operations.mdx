@@ -228,6 +228,8 @@ server to a bigger plan.
 The control plane refuses to start Source games whose public RCON password is empty
 or `changeme`. Set a strong password in **Settings → Startup variables**, or clear
 it to get a generated one. See [RCON passwords](/docs/security#rcon-passwords).
+The beta games, Garry's Mod and Left 4 Dead 2 included, keep RCON on the VM only,
+so this check never stops them (see [Beta games](/docs/security#beta-games)).
 </Accordion>
 <Accordion title="An agent can't connect after its VM got a new IP">
 With `AGENT_IP_BINDING=true`, an agent token only works from the server's recorded

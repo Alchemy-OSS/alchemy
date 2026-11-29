@@ -1,11 +1,11 @@
 ---
 title: Mods, plugins & Workshop
-description: Install plugins and mods from Modrinth, Hangar and Spigot on Minecraft Java, one-click modpacks from Modrinth, CurseForge and FTB, and Steam Workshop maps on CS2 and TF2.
+description: Install plugins and mods from Modrinth, Hangar and Spigot on Minecraft Java, one-click modpacks from Modrinth, CurseForge and FTB, and Steam Workshop content on CS2, TF2, Garry's Mod and Project Zomboid.
 icon: Puzzle
 ---
 
 The **Mods** tab is where you add content to a server: plugins and mods for
-Minecraft Java, whole modpacks, and Steam Workshop maps for CS2 and TF2. You need the **Mods** permission (it includes
+Minecraft Java, whole modpacks, and Steam Workshop content for CS2, TF2, Garry's Mod and Project Zomboid. You need the **Mods** permission (it includes
 viewing files). Owners always have it; see [Team members](/docs/panel/members).
 
 <Screen
@@ -129,7 +129,7 @@ example to pin a Modrinth pack by slug, project id or page URL.
 
 ## Steam Workshop
 
-<Tabs items={["CS2", "TF2"]}>
+<Tabs items={["CS2", "TF2", "Garry's Mod", "Project Zomboid"]}>
 <Tab value="CS2">
 
 | Variable | Description |
@@ -152,7 +152,36 @@ Then set **Start map** to `workshop/<id>`, for example `workshop/454139147`, or
 change level on the console with `changelevel workshop/<id>`.
 
 </Tab>
+<Tab value="Garry's Mod">
+
+| Variable | Description |
+| --- | --- |
+| Workshop collection ID (`WORKSHOP_COLLECTION`) | The numeric id of a [Workshop](https://steamcommunity.com/app/4000/workshop/) collection. The server downloads and mounts the collection on start |
+| Steam Web API key (`AUTHKEY`) | A key from [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey). Most Workshop collections load without it |
+
+Garry's Mod is in beta. See [Garry's Mod](/docs/games/gmod#workshop-and-addons).
+
+</Tab>
+<Tab value="Project Zomboid">
+
+| Variable | Description |
+| --- | --- |
+| Workshop item IDs (`WORKSHOP_IDS`) | Steam [Workshop](https://steamcommunity.com/app/108600/workshop/) item ids, separated by `;` without spaces |
+| Mod IDs (`MOD_IDS`) | The mod ids to load, separated by `;` without spaces. Build 42 needs a backslash before each id |
+
+Mods are installed on the start after the next one, so restart once more if they
+don't load the first time. Project Zomboid is in beta. See
+[Project Zomboid](/docs/games/project-zomboid#workshop-mods).
+
+</Tab>
 </Tabs>
+
+The Mods tab is only shown for games that have something in it: Minecraft Java,
+CS2, TF2, Garry's Mod and Project Zomboid. Rust (Oxide) and Valheim (BepInEx) turn
+their mod loader on with a startup variable in **Settings**; see
+[Rust](/docs/games/rust#oxide-plugins) and
+[Valheim](/docs/games/valheim#bepinex-mods). Minecraft Bedrock, Left 4 Dead 2,
+Palworld, Terraria and Satisfactory have no Mods tab.
 
 Workshop and modpack variables are edited on the Mods tab rather than in
 **Settings → Startup variables**. Members with the **Mods** permission can change
