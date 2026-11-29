@@ -23,6 +23,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { BRAND } from "@/lib/branding";
 import { routes } from "@/lib/routes";
 import { DOCS_URL } from "@/lib/site";
 
@@ -61,7 +62,7 @@ export default function Header() {
 			<div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
 				<div className="flex items-center gap-6">
 					<Link
-						aria-label="Alchemy home"
+						aria-label={`${BRAND.shortName} home`}
 						className={cn("rounded-md", FOCUS_RING)}
 						href={routes.home}
 					>

@@ -1,5 +1,7 @@
 import type { Plan } from "@alchemy/shared/plans";
 
+import { BRAND } from "@/lib/branding";
+
 /** JSON-LD for search engines (v5 H9): FAQ and plan offers. */
 
 const LESS_THAN = /</g;
@@ -39,7 +41,7 @@ export function plansJsonLd(
 		"@type": "Product",
 		description:
 			"Game servers for Minecraft, Counter-Strike 2 and Team Fortress 2, each on its own virtual machine with scale-to-zero hibernation.",
-		name: "Alchemy Game Cloud game server hosting",
+		name: `${BRAND.name} game server hosting`,
 		offers: plans.map((plan) => ({
 			"@type": "Offer",
 			name: plan.name,

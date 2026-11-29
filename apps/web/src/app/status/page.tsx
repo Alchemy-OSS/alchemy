@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { SiteFooter } from "@/components/site-footer";
 import { StatusBoard } from "@/components/status/status-board";
+import { BRAND } from "@/lib/branding";
 import { statusViewModel } from "@/lib/status";
 import { fetchPlatformStatus } from "@/lib/status-server";
 
@@ -13,8 +14,7 @@ import { fetchPlatformStatus } from "@/lib/status-server";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-	description:
-		"Live status of the Alchemy Game Cloud dashboard, server creation and wake on connect.",
+	description: `Live status of the ${BRAND.name} dashboard, server creation and wake on connect.`,
 	title: "Status",
 };
 
