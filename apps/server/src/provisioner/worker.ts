@@ -29,6 +29,10 @@ import type { ServerBus } from "../realtime/bus";
 import { logActivity } from "../services/activity";
 import { PLAN_CHANGE_REASON } from "../services/plan-change";
 import type { ServerStore } from "../services/server-store";
+import type {
+	SleepBackupServer,
+	SleepBackupService,
+} from "../services/sleep-backup";
 import { releaseWakerReservation } from "../services/wakers";
 import type { TunnelHub } from "../tunnel/hub";
 import {
@@ -324,6 +328,11 @@ export interface ProvisionerDeps {
 	 * token is added automatically.
 	 */
 	secrets?: readonly (string | null | undefined)[];
+	/**
+	 * v8: the backup taken before a server goes to sleep (setting
+	 * `autoBackupOnSleep`). Absent: no backup before sleep.
+	 */
+	sleepBackup?: Pick<SleepBackupService, "run"> | null;
 	store: ServerStore;
 }
 
@@ -891,7 +900,7 @@ export class ProvisionerWorker {
 			type: `provision.${action}.started`,
 		});
 
-		const shutdown = await this.beforeVmDeletion(job, jobLog, signal);
+		const shutdown = await this.beforeVmDeletion(job, jobLog, signal, server);
 
 		const snapshot = (running ?? server).toObject() as DriverServer;
 		try {
@@ -951,7 +960,8 @@ export class ProvisionerWorker {
 	private async beforeVmDeletion(
 		job: ProvisionJobDoc,
 		jobLog: JobLog,
-		signal: AbortSignal
+		signal: AbortSignal,
+		server?: SleepBackupServer
 	): Promise<PrepareShutdownOutcome | null> {
 		const { hub } = this.deps;
 		const { action } = job;
@@ -959,6 +969,22 @@ export class ProvisionerWorker {
 		// v6 M1: agents with "prepare-shutdown" stop the game, sync and
 		// unmount the Volume themselves before the VM is deleted.
 		const shutdownReason = prepareShutdownReason(job);
+		// v8: the backup before sleep runs while the game and the Volume are
+		// still up (prepare-shutdown unmounts it). Not for a plan change,
+		// which wakes again right away on the same Volume.
+		if (shutdownReason === "hibernate" && server && this.deps.sleepBackup) {
+			try {
+				await this.deps.sleepBackup.run(
+					server,
+					(text) => jobLog.line(text),
+					signal
+				);
+			} catch (error) {
+				jobLog.line(
+					`Backup before sleep failed (${errorMessage(error)}); going to sleep.`
+				);
+			}
+		}
 		const shutdown = shutdownReason
 			? await prepareVmShutdown(hub, serverId, shutdownReason, (text) =>
 					jobLog.line(text)
