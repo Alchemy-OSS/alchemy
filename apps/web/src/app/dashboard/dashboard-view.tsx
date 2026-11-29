@@ -15,7 +15,7 @@ import {
 } from "@alchemy/ui/components/empty";
 import { Input } from "@alchemy/ui/components/input";
 import { Skeleton } from "@alchemy/ui/components/skeleton";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	AlertTriangle,
 	CreditCard,
@@ -53,6 +53,7 @@ import {
 } from "@/lib/dashboard";
 import { errorMessage } from "@/lib/errors";
 import { formatMemory, formatRate, formatRelativeTime } from "@/lib/format";
+import { createHoverIntent, prefetchPanelTab } from "@/lib/panel/prefetch";
 import { panelKeys } from "@/lib/panel/queries";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
@@ -484,6 +485,45 @@ function StatusMessage({ server }: { server: GameServerDto }) {
 	);
 }
 
+/**
+ * The link into a server's panel. Focusing or touching it, or resting the
+ * pointer on it, loads the Overview data ahead of the click, so the panel
+ * opens filled in.
+ */
+function ServerLink({
+	className,
+	server,
+}: {
+	className: string;
+	server: GameServerDto;
+}) {
+	const queryClient = useQueryClient();
+	const intent = useMemo(
+		() =>
+			createHoverIntent((target: GameServerDto) =>
+				prefetchPanelTab(queryClient, target.id, "", target)
+			),
+		[queryClient]
+	);
+	useEffect(() => intent.cancel, [intent]);
+	const warmNow = useCallback(() => intent.now(server), [intent, server]);
+	const warmSoon = useCallback(() => intent.enter(server), [intent, server]);
+	return (
+		<Link
+			className={className}
+			href={routes.server(server.id)}
+			onFocus={warmNow}
+			onPointerEnter={warmSoon}
+			onPointerLeave={intent.cancel}
+			onTouchStart={warmNow}
+			// The whole panel page, so the click needs no trip to the web server.
+			prefetch
+		>
+			{server.name}
+		</Link>
+	);
+}
+
 function ServerCard({ server }: { server: GameServerDto }) {
 	const { game, location, planLabel } = serverMeta(server);
 	const price = priceLabel(server);
@@ -496,12 +536,10 @@ function ServerCard({ server }: { server: GameServerDto }) {
 							className="size-4 shrink-0 text-muted-foreground"
 							gameId={server.gameId}
 						/>
-						<Link
+						<ServerLink
 							className="truncate after:absolute after:inset-0"
-							href={routes.server(server.id)}
-						>
-							{server.name}
-						</Link>
+							server={server}
+						/>
 					</h2>
 					<p className="mt-0.5 truncate text-[13px] text-muted-foreground">
 						{game?.name ?? server.gameId}
@@ -632,12 +670,10 @@ function ServerRow({ server }: { server: GameServerDto }) {
 				/>
 				<div className="min-w-0">
 					<span className="flex min-w-0 items-center gap-2">
-						<Link
+						<ServerLink
 							className="truncate font-medium text-sm after:absolute after:inset-0"
-							href={routes.server(server.id)}
-						>
-							{server.name}
-						</Link>
+							server={server}
+						/>
 						<SharedBadge server={server} />
 					</span>
 					<p className="truncate text-[13px] text-muted-foreground tabular-nums">

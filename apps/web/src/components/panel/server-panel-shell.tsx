@@ -11,14 +11,20 @@ import {
 } from "@alchemy/ui/components/breadcrumb";
 import { Button } from "@alchemy/ui/components/button";
 import { Skeleton } from "@alchemy/ui/components/skeleton";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, SearchX, ServerCrash } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 
 import { ApiRequestError, api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import {
+	readPlanHint,
+	serializePlanHint,
+	writePlanHint,
+} from "@/lib/panel/plan-hint";
+import { panelTabSegment, prefetchPanelTab } from "@/lib/panel/prefetch";
 import {
 	ServerSocketContext,
 	useServerSocketConnection,
@@ -26,6 +32,7 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { TRANSITIONAL_STATUSES } from "@/lib/server-status";
+import { forgetSignedIn } from "@/lib/signed-in-hint";
 import { EulaBanner } from "./eula-banner";
 import { GuardedLink, PanelNavigationProvider } from "./navigation-guard";
 import { buildPanelValue, PanelContext } from "./panel-context";
@@ -113,10 +120,18 @@ export function ServerPanelShell({
 	children: ReactNode;
 }) {
 	const router = useRouter();
-	const pathname = usePathname();
+	const queryClient = useQueryClient();
 	const socketConnectedRef = useRef(false);
 
 	const query = useQuery({
+		// Coming from the dashboard, its list already holds this server: show
+		// the panel at once and refresh the record in the background.
+		initialData: () =>
+			queryClient
+				.getQueryData<{ servers: GameServerDto[] }>(queryKeys.servers)
+				?.servers.find((entry) => entry.id === id),
+		initialDataUpdatedAt: () =>
+			queryClient.getQueryState(queryKeys.servers)?.dataUpdatedAt,
 		queryFn: () => api.getServer(id),
 		queryKey: queryKeys.server(id),
 		refetchInterval: (q) =>
@@ -136,11 +151,45 @@ export function ServerPanelShell({
 		socketConnectedRef.current = socket.connected;
 	}, [socket.connected]);
 
+	// Hard load or deep link: start the open tab's data together with the
+	// server record instead of one round trip after it. What this browser
+	// remembers of the server says which requests the tab will make.
+	useEffect(() => {
+		if (queryClient.getQueryData(queryKeys.server(id))) {
+			// Seeded from the dashboard: the tab is already rendering.
+			return;
+		}
+		prefetchPanelTab(
+			queryClient,
+			id,
+			panelTabSegment(window.location.pathname, id),
+			readPlanHint(id),
+			new URLSearchParams(window.location.search)
+		);
+	}, [id, queryClient]);
+
+	// Remember it for the next reload, rewritten only when it changes.
+	const hint = server ? serializePlanHint(server) : null;
+	const serverRef = useRef(server);
+	useEffect(() => {
+		serverRef.current = server;
+	}, [server]);
+	useEffect(() => {
+		if (hint && serverRef.current) {
+			writePlanHint(serverRef.current);
+		}
+	}, [hint]);
+
+	// The panel has no separate sign-in check in front of it: the server
+	// request is the check, and a 401 sends the visitor to sign in and back.
 	useEffect(() => {
 		if (fatal === 401) {
-			router.replace(routes.login(pathname));
+			forgetSignedIn();
+			router.replace(
+				routes.login(`${window.location.pathname}${window.location.search}`)
+			);
 		}
-	}, [fatal, pathname, router]);
+	}, [fatal, router]);
 
 	const panel = useMemo(
 		() => (server ? buildPanelValue(server) : null),

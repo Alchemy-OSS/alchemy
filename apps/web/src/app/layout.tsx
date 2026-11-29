@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { preconnect } from "react-dom";
 
 import "../index.css";
 import { AccountNotices } from "@/components/account-notices";
@@ -17,6 +18,8 @@ const geistMono = Geist_Mono({
 	subsets: ["latin"],
 	variable: "--font-geist-mono",
 });
+
+const API_ORIGIN = process.env.NEXT_PUBLIC_SERVER_URL;
 
 const DESCRIPTION = `Deploy ${gameNamesSentence()} servers, each on its own virtual machine, with scale-to-zero hibernation and a full control panel.`;
 
@@ -50,6 +53,12 @@ export default function RootLayout({
 }: Readonly<{
 	children: React.ReactNode;
 }>) {
+	// Open the connection to the API while the page's scripts download, so
+	// the first API call does not wait for DNS and TLS (one round trip saved).
+	// Credentialed, to match the `credentials: "include"` requests.
+	if (API_ORIGIN) {
+		preconnect(API_ORIGIN, { crossOrigin: "use-credentials" });
+	}
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<body

@@ -23,6 +23,7 @@ import { useCallback } from "react";
 import { formatAgo, formatBytes, formatDateTime } from "@/lib/panel/format";
 import { modeToString } from "@/lib/panel/paths";
 
+import { useDirWarmup } from "./dir-navigation";
 import { type EntryActionKey, EntryMenuItems } from "./file-actions";
 import { FileIcon } from "./file-icon";
 
@@ -120,6 +121,7 @@ function FileRow({
 		[entry.path, onToggle]
 	);
 	const open = useCallback(() => onOpen(entry), [entry, onOpen]);
+	const warm = useDirWarmup(entry.type === "directory" ? entry.path : null);
 	const onContextMenu = useCallback(() => onContext(entry), [entry, onContext]);
 	const onDoubleClick = useCallback(
 		(event: React.MouseEvent) => {
@@ -150,6 +152,7 @@ function FileRow({
 					onClick={open}
 					title={entry.name}
 					type="button"
+					{...warm}
 				>
 					<FileIcon entry={entry} />
 					<span className="truncate">{entry.name}</span>
