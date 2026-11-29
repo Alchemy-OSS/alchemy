@@ -201,7 +201,8 @@ export function AddonsCard() {
 	);
 	const rows = ADDONS.flatMap((addon) => {
 		const presenter = ADDON_PRESENTERS[addon.id];
-		if (!can(addon.permission)) {
+		// No presenter: not switched here (extra storage follows the plan).
+		if (!(presenter && can(addon.permission))) {
 			return [];
 		}
 		// `GameServerDto.addons` from the API; older APIs: the add-on's own rule.
