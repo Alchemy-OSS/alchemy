@@ -1,5 +1,6 @@
 import {
 	type GameDefinition,
+	gameVariableWithRole,
 	missingPublicPlayVariables,
 } from "@alchemy/shared/games";
 
@@ -8,10 +9,11 @@ import {
  * `requiredForPublicPlay` (CS2's `SRCDS_TOKEN`) block internet play while
  * empty: the server runs LAN-only. TF2 still accepts internet players
  * without a token, but Valve lists such servers poorly, so it gets a
- * softer note. Masked secrets ("••••••") count as set.
+ * softer note. Masked secrets ("••••••") count as set. The token is the
+ * variable with role `gslt` in the definition (Garry's Mod has one too);
+ * games without such a variable never show the helper.
  */
 
-const GSLT_KEY = "SRCDS_TOKEN";
 const GSLT_URL = "https://steamcommunity.com/dev/managegameservers";
 
 export interface PublicPlayWarning {
@@ -24,8 +26,17 @@ export interface PublicPlayWarning {
 	title: string;
 }
 
-function gsltAppId(game: GameDefinition): string {
-	return game.id === "cs2" ? "730" : "440";
+/** The Steam app id a token is created for (the game's own app id). */
+export function gsltAppId(game: GameDefinition): string {
+	return game.steamAppId === undefined ? "" : String(game.steamAppId);
+}
+
+/** Whether the game has a Steam token variable, so the helper can appear. */
+export function hasGsltHelper(game: GameDefinition): boolean {
+	return (
+		gameVariableWithRole(game, "gslt") !== undefined &&
+		game.steamAppId !== undefined
+	);
 }
 
 /** Warnings for the current variable values (empty when none apply). */
@@ -33,6 +44,9 @@ export function publicPlayWarnings(
 	game: GameDefinition,
 	values: Record<string, string>
 ): PublicPlayWarning[] {
+	if (!hasGsltHelper(game)) {
+		return [];
+	}
 	const blocking = missingPublicPlayVariables(game, values).map(
 		(variable): PublicPlayWarning => ({
 			href: GSLT_URL,
@@ -45,11 +59,12 @@ export function publicPlayWarnings(
 	if (blocking.length > 0) {
 		return blocking;
 	}
-	const token = game.variables.find(
-		(variable) =>
-			variable.key === GSLT_KEY && variable.requiredForPublicPlay !== true
-	);
-	if (!token || (values[token.key] ?? token.default).trim() !== "") {
+	const token = gameVariableWithRole(game, "gslt");
+	if (
+		!token ||
+		token.requiredForPublicPlay === true ||
+		(values[token.key] ?? token.default).trim() !== ""
+	) {
 		return [];
 	}
 	return [

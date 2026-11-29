@@ -106,7 +106,7 @@ function SubdomainStatus({
 
 /** Vanity subdomain `<label>.<zone>` (F5) with a debounced availability check. */
 function SubdomainField() {
-	const { server } = usePanel();
+	const { game, server } = usePanel();
 	const { dnsZone } = useFeatures();
 	const inputId = useId();
 	const current = server.subdomain ?? null;
@@ -217,7 +217,7 @@ function SubdomainField() {
 				</AlertDialogContent>
 			</AlertDialog>
 			<SubdomainStatus check={check} id={`${inputId}-status`} />
-			{server.gameId === "minecraft-java" ? (
+			{game.family === "minecraft-java" ? (
 				<p className="text-muted-foreground text-xs">
 					Players join with just the name, no port needed: we also create the
 					SRV record Minecraft looks up.

@@ -3,7 +3,7 @@ import {
   type CrashAction,
   type CrashSignature,
 } from "@alchemy/shared/crashes";
-import { GAMES, type GameId } from "@alchemy/shared/games";
+import { GAME_LIST, GAMES, type GameId } from "@alchemy/shared/games";
 import {
   SCHEDULE_TEMPLATES,
   type ScheduleDraft,
@@ -71,6 +71,37 @@ function gamesText(games: ScheduleTemplate["games"]): string {
   return games.map((id: GameId) => GAMES[id]?.name ?? id).join(", ");
 }
 
+/**
+ * Games the template's filter names but `available` refuses on a paid
+ * server, for example a restart with console warnings on a game that reads
+ * no console commands.
+ */
+function gamesWithout(
+  template: ScheduleTemplate,
+  ctx: ScheduleTemplateContext,
+): string[] {
+  if (!template.available) {
+    return [];
+  }
+  const available = template.available;
+  return GAME_LIST.filter(
+    (game) =>
+      (template.games === "*" || template.games.includes(game.id)) &&
+      !available({ ...ctx, gameId: game.id, trial: false }),
+  ).map((game) => game.name);
+}
+
+function templateNote(hiddenForTrials: boolean, without: string[]): string {
+  const notes: string[] = [];
+  if (hiddenForTrials) {
+    notes.push("Not offered on free trials (they already sleep when idle).");
+  }
+  if (without.length > 0) {
+    notes.push(`Not offered for ${without.join(", ")}.`);
+  }
+  return notes.join(" ");
+}
+
 export interface ScheduleTemplateRow {
   description: string;
   games: string;
@@ -101,9 +132,7 @@ export function scheduleTemplateRows(
       games: gamesText(template.games),
       id: template.id,
       label: template.label,
-      note: hiddenForTrials
-        ? "Not offered on free trials (they already sleep when idle)."
-        : "",
+      note: templateNote(hiddenForTrials, gamesWithout(template, ctx)),
       permissions: scheduleTemplatePermissions(template, ctx).join(", "),
       schedules: template.schedules(ctx).map((schedule) => ({
         cron: schedule.cron,

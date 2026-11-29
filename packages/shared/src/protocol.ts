@@ -11,6 +11,9 @@ import {
 	CapabilitySchema,
 	DEFAULT_CONTAINER_CAP_ADD,
 	DEFAULT_CONTAINER_PIDS_LIMIT,
+	ExtraMountSchema,
+	MAX_EXTRA_MOUNTS,
+	StopTimeoutSecondsSchema,
 } from "./games";
 import { PlayersSnapshotSchema } from "./players";
 import {
@@ -126,6 +129,17 @@ export const AGENT_FEATURES = [
 	"crash-report",
 	/** v7 P7: `fs.search` (name and content search, see `@alchemy/shared/file-search`). */
 	"fs-search",
+	/**
+	 * More games: the agent applies `GameRuntimeConfig.stopTimeoutSeconds`
+	 * (`docker run --stop-timeout` and its own wait after SIGTERM).
+	 */
+	"stop-timeout",
+	/**
+	 * More games: the agent applies `GameRuntimeConfig.extraMounts` (checks
+	 * each source again, refuses symlinks, creates the directory with the
+	 * game's file owner and adds the `--volume`).
+	 */
+	"extra-mounts",
 ] as const;
 export type AgentFeature = (typeof AGENT_FEATURES)[number];
 
@@ -403,6 +417,13 @@ export const GameRuntimeConfigSchema = z.object({
 	cpuLimit: z.number(),
 	dataMountPath: z.string(),
 	env: z.record(z.string(), z.string()),
+	/**
+	 * More games (feature "extra-mounts"): more bind mounts from inside the
+	 * data directory, `<dataDir>/<source>` at `target` (see `ExtraMountSchema`
+	 * in `@alchemy/shared/games`). Part of the config hash. Absent = none;
+	 * older agents ignore it.
+	 */
+	extraMounts: z.array(ExtraMountSchema).max(MAX_EXTRA_MOUNTS).optional(),
 	fileOwner: z.string(),
 	gameId: z.string(),
 	image: z.string(),
@@ -417,6 +438,12 @@ export const GameRuntimeConfigSchema = z.object({
 	sftp: SftpRuntimeSchema.optional(),
 	startedPattern: z.string(),
 	stopCommand: z.string(),
+	/**
+	 * More games (feature "stop-timeout"): seconds the game gets to save and
+	 * exit after SIGTERM, for games that save on SIGTERM and read no stdin.
+	 * Absent = 10 (`DEFAULT_STOP_TIMEOUT_SECONDS`); older agents ignore it.
+	 */
+	stopTimeoutSeconds: StopTimeoutSecondsSchema.optional(),
 });
 export type GameRuntimeConfig = z.infer<typeof GameRuntimeConfigSchema>;
 

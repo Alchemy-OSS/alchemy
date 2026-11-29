@@ -271,6 +271,8 @@ describe("agent integration (process runtime + fake game)", () => {
 			"prepare-shutdown",
 			"crash-report",
 			"fs-search",
+			"stop-timeout",
+			"extra-mounts",
 		]);
 		// Unbundled agents have no build id.
 		expect(hello.type === "hello" && hello.buildId).toBeUndefined();

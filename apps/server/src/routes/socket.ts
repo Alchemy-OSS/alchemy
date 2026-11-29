@@ -23,6 +23,7 @@ import {
 	clientCapabilitiesFrom,
 } from "../lib/client-capabilities";
 import { errorBody, toApiHttpError } from "../lib/errors";
+import { assertConsoleInput, assertServerVisible } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
 import {
 	loadScopedServerAccess,
@@ -270,6 +271,7 @@ async function handleClientFrame(
 		if (!hasPermission(access, "console.write")) {
 			return missingPermissionMessage("console.write");
 		}
+		assertConsoleInput(current.gameId);
 		const wait = deps.limits.commands.take(user.id);
 		if (wait > 0) {
 			return `Slow down: retry in ${wait}s`;
@@ -493,11 +495,15 @@ export function createSocketRoutes(deps: AppDeps) {
 					caller.user.id,
 					caller.scope
 				);
+				const capabilities = clientCapabilitiesFrom(
+					c.req.query(CLIENT_CAPABILITIES_QUERY)
+				);
+				// More games: every frame of this socket carries the game id,
+				// so a client that cannot parse it gets no socket (404).
+				assertServerVisible(server, capabilities);
 				c.set("socket", {
 					access,
-					capabilities: clientCapabilitiesFrom(
-						c.req.query(CLIENT_CAPABILITIES_QUERY)
-					),
+					capabilities,
 					server,
 					...caller,
 				});

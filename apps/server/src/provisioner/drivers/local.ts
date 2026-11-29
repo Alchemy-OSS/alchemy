@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import type { Subprocess } from "bun";
 
+import { supportsWakeOnConnect } from "../../lib/game-rules";
 import { createLogger, errorMessage } from "../../lib/logger";
 import { stripAnsi } from "../job-log";
 import { pipeLines } from "./process-output";
@@ -183,7 +184,9 @@ export class LocalDriver implements ProvisionDriver {
 	/** Result of a local hibernate: simulated waker routing when available. */
 	private async hibernated(ctx: DriverContext): Promise<DriverResult> {
 		const wakerServerId =
-			ctx.server.autoWake?.enabled && this.options.resolveWakerServerId
+			ctx.server.autoWake?.enabled &&
+			supportsWakeOnConnect(ctx.server.gameId) &&
+			this.options.resolveWakerServerId
 				? await this.options.resolveWakerServerId(
 						ctx.server.location,
 						ctx.server._id.toString()

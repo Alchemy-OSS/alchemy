@@ -11,8 +11,12 @@ export interface GameHandle {
 	kill: () => Promise<void>;
 	/** Host pid of the game (process runtime only). */
 	readonly pid: number | null;
-	/** Polite OS-level stop: SIGTERM (process) / `docker stop -t 10` (docker). */
-	terminate: () => Promise<void>;
+	/**
+	 * Polite OS-level stop: SIGTERM (process) / `docker stop -t <grace>`
+	 * (docker), then a kill once `graceSeconds` passed (default: the stop
+	 * grace of the config the game was launched with, 10 when it has none).
+	 */
+	terminate: (graceSeconds?: number) => Promise<void>;
 	/** Write one line to the game's stdin. */
 	write: (line: string) => Promise<void>;
 }

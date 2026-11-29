@@ -55,7 +55,12 @@ export function effectiveVariables(
 /** Why a server has no mod target (shown instead of the mods UI). */
 export function unsupportedReason(server: ServerVariables): string {
 	if (server.gameId !== "minecraft-java") {
-		return "Mods and plugins are available for Minecraft Java servers. Use the workshop variables for Source games.";
+		const hasWorkshop = (GAMES[server.gameId]?.variables ?? []).some(
+			(variable) => variable.group === "workshop"
+		);
+		return hasWorkshop
+			? "Mods and plugins are available for Minecraft Java servers. Use the workshop variables for this game."
+			: "Mods and plugins are available for Minecraft Java servers.";
 	}
 	const type = (effectiveVariables(server).TYPE ?? "").toUpperCase();
 	if (type === "MODRINTH") {

@@ -13,6 +13,7 @@ import {
 } from "@alchemy/shared/plans";
 
 import { ApiHttpError, badRequest, conflict } from "../lib/errors";
+import { takesConsoleCommands } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
 import { logActivity } from "./activity";
@@ -159,7 +160,12 @@ export async function changeServerPlan(
 		}
 		return { apply: "immediate", billingUpdated, server: saved };
 	}
-	if (RUNNING.has(server.status) && deps.hub.isConnected(serverId)) {
+	// The warning is a console command: only for games that read stdin.
+	if (
+		RUNNING.has(server.status) &&
+		deps.hub.isConnected(serverId) &&
+		takesConsoleCommands(server.gameId)
+	) {
 		await deps.hub
 			.call(serverId, "console.command", {
 				command: `say Server is restarting to change plan (${target.name})`,

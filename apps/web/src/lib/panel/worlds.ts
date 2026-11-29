@@ -1,4 +1,4 @@
-import type { GameId } from "@alchemy/shared/games";
+import { GAMES, type GameId } from "@alchemy/shared/games";
 import {
 	isValidWorldName,
 	WORLD_IMPORT_EXTENSIONS,
@@ -25,6 +25,11 @@ export function worldArchiveExtension(fileName: string): string | null {
 	return sorted.find((extension) => lower.endsWith(extension)) ?? null;
 }
 
+/** `.mcworld` archives are Minecraft Bedrock worlds. */
+function acceptsMcworld(gameId: GameId): boolean {
+	return GAMES[gameId].family === "minecraft-bedrock";
+}
+
 /** Whether a file can be imported as a world on this game (.mcworld is Bedrock only). */
 export function isImportableWorldFile(
 	fileName: string,
@@ -34,13 +39,13 @@ export function isImportableWorldFile(
 	if (!extension) {
 		return false;
 	}
-	return extension !== ".mcworld" || gameId === "minecraft-bedrock";
+	return extension !== ".mcworld" || acceptsMcworld(gameId);
 }
 
 /** Accept attribute of the file picker. */
 export function worldFileAccept(gameId: GameId): string {
 	return WORLD_IMPORT_EXTENSIONS.filter(
-		(extension) => extension !== ".mcworld" || gameId === "minecraft-bedrock"
+		(extension) => extension !== ".mcworld" || acceptsMcworld(gameId)
 	).join(",");
 }
 

@@ -15,11 +15,19 @@
  * - Exits 0 on SIGTERM after shutdown logs.
  *
  * Env: FAKE_GAME_PORT, FAKE_GAME_MAX_PLAYERS (20), FAKE_GAME_BOOT_MS (2000),
- * FAKE_GAME_MOTD, FAKE_GAME_FLAVOR (java | bedrock | tf2 | cs2; inferred
- * from the game's variables when unset).
+ * FAKE_GAME_MOTD, FAKE_GAME_ID (the game id; its family picks the console
+ * dialect), FAKE_GAME_FLAVOR (java | bedrock | tf2 | cs2 | generic; wins
+ * over the game id, and is inferred from the game's variables when both
+ * are unset). A `generic` game gets the same boot, `help`, `say`, `save-all`
+ * and `stop` lines without player commands.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { detectFlavor, type FakeLine, FakeRoster } from "./fake-players";
+import {
+	bannedUserCfgFor,
+	detectFlavor,
+	type FakeLine,
+	FakeRoster,
+} from "./fake-players";
 
 const WHITESPACE = /\s+/;
 const MOTD_LINE = /^motd=.*$/m;
@@ -33,9 +41,14 @@ const maxPlayers = Number(process.env.FAKE_GAME_MAX_PLAYERS ?? "20");
 const bootMs = Number(process.env.FAKE_GAME_BOOT_MS ?? "2000");
 const motd = process.env.FAKE_GAME_MOTD ?? "An Alchemy Game Cloud server";
 
+const flavor = detectFlavor(process.env);
 const roster = new FakeRoster({
+	bannedUserCfg:
+		process.env.FAKE_GAME_ID && (flavor === "tf2" || flavor === "cs2")
+			? bannedUserCfgFor(process.env.FAKE_GAME_ID)
+			: undefined,
 	dir: process.cwd(),
-	flavor: detectFlavor(process.env),
+	flavor,
 	maxPlayers,
 	serverName: motd,
 });
@@ -283,7 +296,9 @@ function handleCommand(raw: string): void {
 	switch (command.toLowerCase().replace(NAMESPACE_PREFIX, "")) {
 		case "help":
 			log(
-				"/help, /list, /say <message>, /op <player>, /kick, /ban, /pardon, /whitelist, /save-all, /stop, join <name>, leave <name>"
+				roster.flavor === "generic"
+					? "help, say <message>, save-all, stop, join <name>, leave <name>"
+					: "/help, /list, /say <message>, /op <player>, /kick, /ban, /pardon, /whitelist, /save-all, /stop, join <name>, leave <name>"
 			);
 			return;
 		case "say":

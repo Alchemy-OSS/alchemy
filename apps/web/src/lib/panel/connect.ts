@@ -6,7 +6,8 @@ import { splitHostPort } from "./game-helpers";
 /**
  * Connect card model (v4 U8): the address players type, without the
  * default port, Bedrock's separate address/port fields and the Source
- * `connect` command.
+ * `connect` command. Other games show the plain address with the join hint
+ * of their definition.
  */
 
 const DEFAULT_PORTS: Partial<Record<GameId, string>> = {
@@ -48,13 +49,7 @@ export function connectView(
 	if (!address) {
 		return { kind: "pending" };
 	}
-	switch (server.gameId) {
-		case "minecraft-java":
-			return {
-				address: stripDefaultPort(address, server.gameId),
-				full: address,
-				kind: "address",
-			};
+	switch (GAMES[server.gameId].family) {
 		case "minecraft-bedrock": {
 			const [host, port] = splitHostPort(address);
 			return {
@@ -63,24 +58,33 @@ export function connectView(
 				port: port ?? DEFAULT_PORTS["minecraft-bedrock"] ?? "19132",
 			};
 		}
-		default:
+		case "source":
 			return {
 				address,
 				command: `connect ${address}`,
 				joinUrl: `steam://connect/${address}`,
 				kind: "command",
 			};
+		default:
+			return {
+				address: stripDefaultPort(address, server.gameId),
+				full: address,
+				kind: "address",
+			};
 	}
 }
 
 /** Short how-to line under the address. */
 export function connectHint(gameId: GameId): string {
-	switch (gameId) {
+	const game = GAMES[gameId];
+	switch (game.family) {
 		case "minecraft-java":
 			return "Multiplayer → Add Server, then paste the address.";
 		case "minecraft-bedrock":
 			return "Play → Servers → Add Server, then enter the address and port.";
+		case "source":
+			return `Open the ${game.shortName} console (~) and paste the command.`;
 		default:
-			return `Open the ${GAMES[gameId].shortName} console (~) and paste the command.`;
+			return game.joinHint ?? `Join ${game.shortName} with the address above.`;
 	}
 }

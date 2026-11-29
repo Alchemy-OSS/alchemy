@@ -11,10 +11,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { BetaBadge } from "@/components/beta-badge";
 import { Section } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
 import { firstBootText } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
+import { BETA_GAME_NOTE, showsBetaBadge } from "@/lib/game-catalog";
 import { cpuLabel, isRecommendedPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 
@@ -92,9 +94,15 @@ export default async function GamePage({
 		<>
 			<div className="border-b">
 				<div className="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 sm:py-24">
+					<BetaBadge className="mb-4" game={game} />
 					<h1 className="mx-auto max-w-3xl text-balance font-semibold text-4xl leading-[1.05] tracking-[-0.04em] sm:text-6xl">
 						{game.name} servers, online in {firstBootText(game)}
 					</h1>
+					{showsBetaBadge(game) ? (
+						<p className="mx-auto mt-4 max-w-2xl text-balance text-muted-foreground text-sm">
+							{BETA_GAME_NOTE}
+						</p>
+					) : null}
 					<p className="mx-auto mt-5 max-w-2xl text-balance text-base text-muted-foreground sm:text-lg">
 						{game.description}
 					</p>

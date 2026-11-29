@@ -3,7 +3,7 @@ import Link from "next/link";
 const sections = [
   {
     description:
-      "Deploy your first Minecraft, TF2 or CS2 server in a few minutes.",
+      "Deploy your first Minecraft, TF2, CS2 or beta game server in a few minutes.",
     href: "/docs/quickstart",
     title: "Quickstart",
   },
@@ -54,7 +54,8 @@ export default function HomePage() {
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-12 px-4 py-16">
       <section className="flex flex-col items-center gap-4 text-center">
         <span className="rounded-full border px-3 py-1 text-fd-muted-foreground text-xs">
-          Minecraft · Bedrock · Team Fortress 2 · Counter-Strike 2
+          Minecraft · Bedrock · Team Fortress 2 · Counter-Strike 2 · 8 more in
+          beta
         </span>
         <h1 className="font-bold text-4xl tracking-tight sm:text-5xl">
           Game servers that sleep when nobody plays

@@ -14,7 +14,11 @@
  *
  * Pairs (runbook stage 3): Minecraft Java on Spark, Bedrock on Spark, TF2
  * on Ember, CS2 on Blaze (GSLT), all with the Static IP add-on, plus one
- * Spark Java server without it. Per server:
+ * Spark Java server without it. The eight beta games of the more-games
+ * batch have a pair each that only runs when named in `--only` (for
+ * example `--only gmod-spark,rust-ember`). A game without wake on connect
+ * is hibernated and woken through the API only, and a game without a query
+ * protocol is not probed. Per server:
  *   1. create → active + game running; the game answers a status probe;
  *   2. with the Static IP: enable auto-wake, hibernate, and the waker
  *      answers on the same address as "sleeping" (status pings never wake);
@@ -49,11 +53,22 @@ import {
 	PLANS,
 	STATIC_IP_ADDON,
 } from "../packages/shared/src/plans";
-import { gamePort, type ProbeResult, probeGame } from "./game-probes";
+import {
+	gameHasProbe,
+	gamePort,
+	type ProbeResult,
+	probeGame,
+	probePort,
+} from "./game-probes";
 
 export interface SmokePair {
 	gameId: GameId;
 	label: string;
+	/**
+	 * Only run when named in `--only`. Set for the beta games of the
+	 * more-games batch, so the default run costs what it did before.
+	 */
+	optIn?: boolean;
 	planId: PlanId;
 	staticIp: boolean;
 }
@@ -78,6 +93,65 @@ export const SMOKE_PAIRS: readonly SmokePair[] = [
 		gameId: "minecraft-java",
 		label: "java-spark-dynamic-ip",
 		planId: "spark",
+		staticIp: false,
+	},
+	// More games (beta), each on the smallest plan that fits it. The two
+	// Source games take the Static IP add-on so the waker is checked too;
+	// the others have no wake on connect.
+	{
+		gameId: "gmod",
+		label: "gmod-spark",
+		optIn: true,
+		planId: "spark",
+		staticIp: true,
+	},
+	{
+		gameId: "l4d2",
+		label: "l4d2-spark",
+		optIn: true,
+		planId: "spark",
+		staticIp: true,
+	},
+	{
+		gameId: "rust",
+		label: "rust-ember",
+		optIn: true,
+		planId: "ember",
+		staticIp: false,
+	},
+	{
+		gameId: "valheim",
+		label: "valheim-ember",
+		optIn: true,
+		planId: "ember",
+		staticIp: false,
+	},
+	{
+		gameId: "palworld",
+		label: "palworld-blaze",
+		optIn: true,
+		planId: "blaze",
+		staticIp: false,
+	},
+	{
+		gameId: "terraria",
+		label: "terraria-spark",
+		optIn: true,
+		planId: "spark",
+		staticIp: false,
+	},
+	{
+		gameId: "satisfactory",
+		label: "satisfactory-blaze",
+		optIn: true,
+		planId: "blaze",
+		staticIp: false,
+	},
+	{
+		gameId: "project-zomboid",
+		label: "zomboid-ember",
+		optIn: true,
+		planId: "ember",
 		staticIp: false,
 	},
 ];
@@ -201,14 +275,17 @@ export function readSmokeConfig(
 	return { apiKey, apiUrl, cs2Gslt: env.SMOKE_CS2_GSLT?.trim() || undefined };
 }
 
-/** The pairs to run: `--only`, minus CS2 without a GSLT (LAN-only, B10). */
+/**
+ * The pairs to run: `--only`, minus CS2 without a GSLT (LAN-only, B10).
+ * Without `--only`, the opt-in pairs (the beta games) are left out.
+ */
 export function selectPairs(
 	args: Pick<SmokeArgs, "only">,
 	config: Pick<SmokeConfig, "cs2Gslt">
 ): { pairs: SmokePair[]; skipped: string[] } {
 	const skipped: string[] = [];
 	const pairs = SMOKE_PAIRS.filter((pair) => {
-		if (args.only && !args.only.includes(pair.label)) {
+		if (args.only ? !args.only.includes(pair.label) : pair.optIn === true) {
 			return false;
 		}
 		if (pair.gameId === "cs2" && !config.cs2Gslt) {
@@ -360,7 +437,11 @@ const defaultProbe = (pair: SmokePair, server: GameServerDto) => {
 	if (!target) {
 		throw new Error("server has no connect address");
 	}
-	return probeGame(game, target);
+	// A game with its own query port is asked there, not on the game port.
+	return probeGame(
+		game,
+		game.queryPort === undefined ? target : { ...target, port: probePort(game) }
+	);
 };
 
 /** Probe until `accept` holds or the deadline passes. */
@@ -474,7 +555,12 @@ async function hibernateAndWake(
 	timings: Record<string, number>,
 	deadline: number
 ) {
-	if (pair.staticIp) {
+	const game = GAMES[pair.gameId];
+	// Wake on connect: only with the Static IP, and only for a game the
+	// waker can answer for (the API refuses auto-wake for the others).
+	const wakeOnConnect = pair.staticIp && game.wakeOnConnect;
+	const probes = ctx.args.probe && gameHasProbe(game);
+	if (wakeOnConnect) {
 		await ctx.api.request("PATCH", `/api/servers/${server.id}`, {
 			autoWake: { enabled: true },
 		});
@@ -489,7 +575,7 @@ async function hibernateAndWake(
 		deadline
 	);
 	timings.hibernate = seconds(started);
-	if (pair.staticIp && ctx.args.probe) {
+	if (wakeOnConnect && probes) {
 		const sleeping = await probeUntil(
 			ctx,
 			pair,
@@ -504,13 +590,10 @@ async function hibernateAndWake(
 		);
 	}
 	started = Date.now();
-	const target = parseAddress(
-		server.connectAddress,
-		gamePort(GAMES[pair.gameId])
-	);
+	const target = parseAddress(server.connectAddress, gamePort(game));
 	if (
-		pair.staticIp &&
-		pair.gameId === "minecraft-java" &&
+		wakeOnConnect &&
+		game.family === "minecraft-java" &&
 		target &&
 		ctx.args.probe
 	) {
@@ -526,7 +609,7 @@ async function hibernateAndWake(
 		isRunning,
 		deadline
 	);
-	if (ctx.args.probe) {
+	if (probes) {
 		await probeUntil(ctx, pair, woken, (result) => !result.sleeping, deadline);
 	}
 	timings.wake = seconds(started);
@@ -554,7 +637,12 @@ export async function runPair(
 			deadline
 		);
 		timings.create = seconds(started);
-		if (ctx.args.probe) {
+		if (ctx.args.probe && !gameHasProbe(GAMES[pair.gameId])) {
+			ctx.log(
+				`[${pair.label}] no status probe exists for this game; only the server status is checked`
+			);
+		}
+		if (ctx.args.probe && gameHasProbe(GAMES[pair.gameId])) {
 			started = Date.now();
 			const result = await probeUntil(
 				ctx,

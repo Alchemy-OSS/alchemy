@@ -87,6 +87,11 @@ export type WakerPort = z.infer<typeof WakerPortSchema>;
 export const WakerAssignmentSchema = z.object({
 	/** v4: set when `state` is "disabled"; wakers pick the player-facing text from it. */
 	disabledReason: WakeDisabledReasonSchema.optional(),
+	/**
+	 * Only games with `wakeOnConnect` are assigned. A waker built before the
+	 * more-games batch parses this strictly, so the control plane must not
+	 * send it an assignment of a newer game (see `isLegacyGameId`).
+	 */
 	gameId: GameIdSchema,
 	/** Floating IPv4 currently routed to this waker. */
 	ip: z.ipv4(),
@@ -172,13 +177,18 @@ export const WakerEnvSchema = z.object({
 export type WakerEnv = z.infer<typeof WakerEnvSchema>;
 
 /**
- * Every public game port of the catalog (deduplicated). The waker listens
- * on all of them, and the waker VM's firewall opens exactly these.
+ * Every public game port of the games the waker can answer for
+ * (`GameDefinition.wakeOnConnect`), deduplicated. The waker listens on all
+ * of them, and the waker VM's firewall opens exactly these. Games without a
+ * wake protocol (the `generic` family) add no port: nothing would answer.
  */
 export function wakerListenPorts(): WakerPort[] {
 	const seen = new Set<string>();
 	const ports: WakerPort[] = [];
 	for (const game of GAME_LIST) {
+		if (!game.wakeOnConnect) {
+			continue;
+		}
 		for (const port of game.ports) {
 			const key = `${port.protocol}/${port.port}`;
 			if (port.public && !seen.has(key)) {

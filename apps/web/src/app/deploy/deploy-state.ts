@@ -4,6 +4,7 @@ import {
 	type GameDefinition,
 	type GameId,
 	getGame,
+	variableValueIssue,
 } from "@alchemy/shared/games";
 import {
 	getPlan,
@@ -47,8 +48,6 @@ export interface DeployDraft {
 	variables: Record<string, string>;
 }
 
-const NUMERIC = /^-?\d+(\.\d+)?$/;
-
 export function defaultVariables(game: GameDefinition): Record<string, string> {
 	return Object.fromEntries(game.variables.map((v) => [v.key, v.default]));
 }
@@ -78,23 +77,12 @@ export function validateVariables(
 ): Record<string, string> {
 	const errors: Record<string, string> = {};
 	for (const variable of game.variables) {
-		const value = values[variable.key] ?? "";
-		if (
-			variable.type === "number" &&
-			value.trim() !== "" &&
-			!NUMERIC.test(value.trim())
-		) {
-			errors[variable.key] = "Must be a number";
-		}
-		if (
-			variable.type === "enum" &&
-			variable.options &&
-			!variable.options.includes(value)
-		) {
-			errors[variable.key] = "Pick one of the options";
-		}
-		if (variable.type === "boolean" && value !== "true" && value !== "false") {
-			errors[variable.key] = "Must be true or false";
+		// The same rules as the API (`variableValueIssue` from shared): number
+		// range, Valheim's minimum password length, patterns and the character
+		// rule of composed launch arguments, shown before the API refuses.
+		const issue = variableValueIssue(variable, values[variable.key] ?? "");
+		if (issue) {
+			errors[variable.key] = issue;
 		}
 	}
 	return errors;

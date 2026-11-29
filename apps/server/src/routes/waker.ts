@@ -9,7 +9,7 @@ import {
 	type WakerNodeFields,
 } from "@alchemy/db/models/waker-node.model";
 import type { ServerStatus } from "@alchemy/shared/api";
-import { GAMES } from "@alchemy/shared/games";
+import { GAMES, gameVariableWithRole } from "@alchemy/shared/games";
 import {
 	type LocationId,
 	LocationIdSchema,
@@ -51,7 +51,6 @@ const log = createLogger("routes.waker");
 
 const BEARER = /^Bearer\s+(.+)$/i;
 const DEFAULT_MAX_PLAYERS = 20;
-const MAX_PLAYER_KEYS = ["MAX_PLAYERS", "CS2_MAXPLAYERS", "SRCDS_MAXPLAYERS"];
 /** Statuses whose Floating IP may be routed to a waker. */
 const ASSIGNED_STATUSES: ServerStatus[] = [
 	"hibernated",
@@ -140,9 +139,13 @@ export function flagPreviousToken(
 
 /** Max players shown by the waker: the server's variables, else the catalog default. */
 export function maxPlayersFor(server: GameServerDoc): number {
-	const variables = effectiveVariables(server);
-	for (const key of MAX_PLAYER_KEYS) {
-		const value = Number(variables[key]);
+	// The variable the definition marks as the player limit, not a list of
+	// env keys per game.
+	const game = GAMES[server.gameId];
+	const variable = game ? gameVariableWithRole(game, "max-players") : undefined;
+	if (variable) {
+		const raw = effectiveVariables(server)[variable.key];
+		const value = raw === undefined || raw === "" ? Number.NaN : Number(raw);
 		if (Number.isInteger(value) && value >= 0) {
 			return value;
 		}
@@ -186,7 +189,9 @@ export function toAssignment(
 	billing: Pick<BillingService, "canRun">
 ): WakerAssignment | null {
 	const game = GAMES[server.gameId];
-	if (!(game && server.ipv4)) {
+	// More games: a game without a wake protocol is never assigned (its
+	// static IP is not routed to a waker either, see the drivers).
+	if (!(game?.wakeOnConnect && server.ipv4)) {
 		return null;
 	}
 	const state = assignmentState(server, billing);
@@ -257,6 +262,12 @@ export async function handleWakeRequest(
 	}
 	if (server.desiredState === "deleted") {
 		return { message: "Server is being deleted", status: "rejected" };
+	}
+	if (!GAMES[server.gameId]?.wakeOnConnect) {
+		return {
+			message: "Wake on connect is not available for this game",
+			status: "rejected",
+		};
 	}
 	const disabled = wakeDisabledReason(server, deps.billing);
 	if (disabled) {

@@ -1,0 +1,51 @@
+---
+title: Terraria
+description: Fix Terraria servers players can't join, worlds that don't load or reset, lost progress, plugins and servers that never sleep. Beta.
+icon: Sword
+---
+
+Terraria is in beta on Alchemy. See [Limits in beta](/docs/games/terraria#limits-in-beta).
+
+## Players can't join
+
+1. Wait until the console shows `Server started` and the panel shows **Running**.
+   Creating a new large world can take a few minutes.
+2. In Terraria, choose **Multiplayer**, then **Join via IP**. Enter the host part
+   of the address (before the `:`), then the port `7777`.
+3. **Join password:** with `password` set, players need it.
+4. **Version:** a game client on an older Terraria version may not be able to
+   join. Update the game client.
+5. **The IP changed:** without the [Static IP add-on](/docs/static-ip), each wake
+   gives the server a new IP. Share the hostname instead.
+6. Work through the general [cannot connect](/docs/troubleshooting#players-cant-connect)
+   checklist.
+
+## My uploaded world doesn't load
+
+1. Stop the server.
+2. Upload the `.wld` file into the file manager root.
+3. Set `world` to its exact file name, for example `myworld.wld`, and start.
+
+If `world` names a file that does not exist, the server creates a new world with
+that name instead. `autocreate`, `difficulty` and `seed` only apply to a new world.
+
+## Progress is lost
+
+**Stop** sends `exit`, and Terraria saves before it exits. **Kill** stops the
+server **without saving**. Use **Stop**, and type `save` in the console first if
+you are unsure.
+
+## I want TShock or tModLoader
+
+This server is vanilla only. TShock and tModLoader are not available on Alchemy
+yet.
+
+## The server never goes to sleep
+
+This is expected. Terraria does not report a player count to the panel, so it
+never goes to sleep on its own. Use `playing` in the console to see who is online,
+and put the server to sleep by hand when your group is done.
+
+## Ports
+
+<GamePorts game="terraria" />

@@ -58,6 +58,7 @@ import {
 } from "@/lib/panel/console";
 import {
 	type ConsoleFilter,
+	consoleFilters,
 	type QuickCommand,
 	quickCommands,
 } from "@/lib/panel/game-helpers";
@@ -431,6 +432,37 @@ function ConsoleOutput({
 	);
 }
 
+/** Quick command chips; nothing when the game has none. */
+function QuickChipRow({
+	chips,
+	disabled,
+	onPick,
+}: {
+	chips: readonly QuickCommand[];
+	disabled: boolean;
+	onPick: (command: QuickCommand) => Promise<boolean> | undefined;
+}) {
+	if (chips.length === 0) {
+		return null;
+	}
+	return (
+		<div className="flex flex-wrap gap-1.5">
+			{chips.map((command) => (
+				<QuickChip
+					command={command}
+					disabled={disabled}
+					key={command.command}
+					onPick={onPick}
+				/>
+			))}
+		</div>
+	);
+}
+
+/** Shown instead of the command input for games whose console reads no commands. */
+const NO_CONSOLE_INPUT_NOTE =
+	"This game does not take commands from the console. Change its settings in the Settings and Files tabs.";
+
 function ConsolePanel() {
 	const { server, game, can, basePath } = usePanel();
 	const socket = useServerSocket();
@@ -606,8 +638,9 @@ function ConsolePanel() {
 	}, [clearConsole, resetMoreHistory]);
 
 	const chips = quickCommands(game.id);
+	const filters = consoleFilters(game.id);
 	const latestLogHref =
-		game.id === "minecraft-java" && can("files.read")
+		game.family === "minecraft-java" && can("files.read")
 			? filesHref(`${basePath}/files`, {
 					edit: LATEST_LOG_PATH,
 					path: "logs",
@@ -651,7 +684,11 @@ function ConsolePanel() {
 						<Search />
 						<span className="hidden sm:inline">Search</span>
 					</Button>
-					<ConsoleFilterSelect onChange={setFilter} value={filter} />
+					<ConsoleFilterSelect
+						onChange={setFilter}
+						options={filters}
+						value={filter}
+					/>
 					<Button
 						aria-label="Download log"
 						onClick={downloadLog}
@@ -736,47 +773,47 @@ function ConsolePanel() {
 				screenReader={screenReader}
 				subscribe={subscribeConsole}
 			/>
-			<div className="space-y-2 border-t p-3">
-				<div className="flex flex-wrap gap-1.5">
-					{chips.map((command) => (
-						<QuickChip
-							command={command}
-							disabled={!canSend}
-							key={command.command}
-							onPick={onPick}
-						/>
-					))}
+			{game.consoleInput ? (
+				<div className="space-y-2 border-t p-3">
+					<QuickChipRow chips={chips} disabled={!canSend} onPick={onPick} />
+					<form className="flex items-center gap-2" onSubmit={submit}>
+						<div className="relative flex-1">
+							<ChevronRight className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
+							<Input
+								aria-describedby={`${screenReaderId}-hint`}
+								aria-keyshortcuts="ArrowUp ArrowDown Escape"
+								aria-label="Console command"
+								autoCapitalize="off"
+								autoComplete="off"
+								autoCorrect="off"
+								className="pl-7 font-mono"
+								disabled={!canSend}
+								maxLength={4096}
+								onChange={onChange}
+								onKeyDown={onKeyDown}
+								placeholder={consolePlaceholder(canWrite, running)}
+								ref={inputRef}
+								spellCheck={false}
+								value={input}
+							/>
+						</div>
+						<Button
+							disabled={!canSend || sending || !input.trim()}
+							type="submit"
+						>
+							<Send /> Send
+						</Button>
+					</form>
+					<p className="sr-only" id={`${screenReaderId}-hint`}>
+						Up and down arrows browse the command history. Escape clears the
+						input.
+					</p>
 				</div>
-				<form className="flex items-center gap-2" onSubmit={submit}>
-					<div className="relative flex-1">
-						<ChevronRight className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
-						<Input
-							aria-describedby={`${screenReaderId}-hint`}
-							aria-keyshortcuts="ArrowUp ArrowDown Escape"
-							aria-label="Console command"
-							autoCapitalize="off"
-							autoComplete="off"
-							autoCorrect="off"
-							className="pl-7 font-mono"
-							disabled={!canSend}
-							maxLength={4096}
-							onChange={onChange}
-							onKeyDown={onKeyDown}
-							placeholder={consolePlaceholder(canWrite, running)}
-							ref={inputRef}
-							spellCheck={false}
-							value={input}
-						/>
-					</div>
-					<Button disabled={!canSend || sending || !input.trim()} type="submit">
-						<Send /> Send
-					</Button>
-				</form>
-				<p className="sr-only" id={`${screenReaderId}-hint`}>
-					Up and down arrows browse the command history. Escape clears the
-					input.
+			) : (
+				<p className="border-t p-3 text-[13px] text-muted-foreground">
+					{NO_CONSOLE_INPUT_NOTE}
 				</p>
-			</div>
+			)}
 		</div>
 	);
 }

@@ -1,3 +1,4 @@
+import { getGame } from "@alchemy/shared/games";
 import type { Player, PlayersSnapshot } from "@alchemy/shared/players";
 import type { GameRuntimeConfig, PowerState } from "@alchemy/shared/protocol";
 import { PLAYERS_POLL_INTERVAL_MS } from "@alchemy/shared/protocol";
@@ -105,8 +106,11 @@ function fromListReply(
  * - minecraft-java: `rcon-cli --host 127.0.0.1 list uuids` in the container (docker), else
  *   console `list uuids`;
  * - minecraft-bedrock: console `list` (two-line reply);
- * - tf2 / cs2: A2S_INFO + A2S_PLAYER, enriched with console `status`
- *   (userid / SteamID / ping); `status` alone when A2S is unavailable.
+ * - the `source` family (tf2, cs2, gmod, l4d2): A2S_INFO + A2S_PLAYER,
+ *   enriched with console `status` (userid / SteamID / ping); `status`
+ *   alone when A2S is unavailable;
+ * - the `generic` family: the unsupported snapshot (the A2S player count in
+ *   the stats still drives idle sleep where the game answers A2S).
  *
  * Console replies are captured hidden, so the periodic poll does not spam
  * the panel console.
@@ -216,13 +220,15 @@ export class PlayerTracker {
 		if (!config || this.options.game.state !== "running") {
 			return Promise.resolve(unsupported());
 		}
-		switch (config.gameId) {
+		// By family, not by game id: every Source game lists players like
+		// TF2. A `generic` game (and a game this agent build does not know)
+		// has no player list.
+		switch (getGame(config.gameId)?.family) {
 			case "minecraft-java":
 				return this.javaPlayers();
 			case "minecraft-bedrock":
 				return this.consoleList("list");
-			case "tf2":
-			case "cs2":
+			case "source":
 				return this.sourcePlayers(config);
 			default:
 				return Promise.resolve(unsupported());
