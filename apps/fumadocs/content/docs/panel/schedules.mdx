@@ -77,7 +77,7 @@ minutes** apart. Daylight-saving changes follow the time zone, so `0 2 * * *` in
 | --- | --- |
 | Power | `start`, `stop` or `restart` the game. Starting a sleeping server wakes it and waits up to 10 minutes for it to come online |
 | Command | Sends a console command, e.g. `say Restarting in 5 minutes`. Fails if the game isn't running |
-| Backup | Creates a backup and waits for it to finish (up to 30 minutes). Name tokens: `{date}` (YYYY-MM-DD), `{time}` (HH-mm), both in the schedule's time zone, plus `{schedule}` and `{server}`. Default: `Scheduled {date} {time}`. **Keep last** (1–20) deletes this schedule's oldest backups beyond that number after each successful backup |
+| Backup | Creates a backup and waits for it to finish (up to 30 minutes). Name tokens: `{date}` (YYYY-MM-DD), `{time}` (HH-mm), both in the schedule's time zone, plus `{schedule}` and `{server}`. Default: `Scheduled {date} {time}`. **Keep last** (1–20) deletes this schedule's oldest backups beyond that number after each successful backup. **Only if something changed** skips it when nothing changed, see below |
 | Sleep | Puts the server to sleep and waits for it to finish |
 | Wake | Wakes the server and waits for it to finish |
 | Wait | Pauses for 1 to 3600 seconds |
@@ -107,6 +107,29 @@ flowchart TB
   backups and other schedules' backups are kept. It needs an up-to-date agent, so
   **Redeploy** servers created before the feature existed.
 </Callout>
+
+### Back up only if something changed
+
+Tick **Only if something changed** on a backup step to skip it when there is
+nothing new to save. It is off for every step until you turn it on. The step is
+skipped when:
+
+- no file in the server folder changed since this schedule's last backup, or
+- the game kept running the whole time with nobody online, and nobody changed
+  files from the panel or SFTP or sent a console command other than `say`,
+  `list` or a save command. The files a game rewrites by itself while nobody
+  plays (Minecraft saves its world every few minutes) do not count then.
+
+A skipped step shows as `Skipped: nothing changed` in the run log, with the
+reason. It creates no backup, so **Keep last** keeps counting only real backups
+and never deletes one because of a skip. When every step of a run is a skipped
+backup, the run shows as skipped. Other steps of the schedule still run.
+
+When in doubt the step backs up: the first backup of a schedule, a deleted last
+backup, a restart of the game or the server, a player count that could not be
+read, or a check that failed or took too long all lead to a normal backup.
+Servers created before this option existed back up as usual until you
+**Redeploy** them.
 
 ## Examples
 

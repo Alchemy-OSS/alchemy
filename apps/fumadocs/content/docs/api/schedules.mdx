@@ -24,7 +24,7 @@ concepts.
 type ScheduleStep =
   | { type: "power"; action: "start" | "stop" | "restart" }
   | { type: "command"; command: string }        // 1..4096 chars
-  | { type: "backup"; nameTemplate: string; keepLast?: number } // default name "Scheduled {date} {time}"; keepLast 1..20
+  | { type: "backup"; nameTemplate: string; keepLast?: number; onlyIfChanged?: boolean } // default name "Scheduled {date} {time}"; keepLast 1..20
   | { type: "hibernate" }
   | { type: "wake" }
   | { type: "wait"; seconds: number };          // 1..3600
@@ -84,6 +84,11 @@ interface CreateScheduleInput {
   that number after each successful backup. Backups created by hand or by other
   schedules are never touched. Rotation needs an up-to-date agent (`disk-events`);
   with older agents the step only creates the backup.
+- `onlyIfChanged: true` on a backup step (optional, default off) skips it when
+  nothing changed since this schedule's last backup, logging
+  `Skipped: nothing changed (<reason>)`. A skip creates and rotates nothing. A
+  run whose every step is a skipped backup ends `skipped`. Agents without the
+  `backup-changes` feature, and any failed check, back up as usual.
 
 ## Example
 

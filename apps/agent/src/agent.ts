@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { hostname } from "node:os";
+import { join } from "node:path";
 import type {
 	AgentFeature,
 	ControlToAgentMessage,
@@ -12,6 +13,7 @@ import {
 	GAME_NETWORK_SUBNET,
 	PLAYERS_POLL_INTERVAL_MS,
 } from "@alchemy/shared/protocol";
+import { BackupChangeTracker } from "./backup-changes";
 import { BackupManager } from "./backups";
 import { type AgentConfigShape as AgentConfig, tunnelUrl } from "./config";
 import { findCrashReport } from "./crash-report";
@@ -65,6 +67,7 @@ export const ADVERTISED_FEATURES: readonly AgentFeature[] = [
 	"prepare-shutdown",
 	"crash-report",
 	"fs-search",
+	"backup-changes",
 ];
 
 /**
@@ -276,6 +279,15 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 			return fresh ? { max: latest.max, online: latest.online } : null;
 		},
 	});
+	// Parity gap 5: "only if something changed" backup steps.
+	const backupChanges = new BackupChangeTracker({
+		dataDir: config.dataDir,
+		game,
+		idleSince: () => stats.idleStartedAt,
+		listBackups: () => backups.list(),
+		owner,
+		stateFile: join(config.backupDir, "backup-changes.state"),
+	});
 
 	const worlds = new WorldManager({
 		files,
@@ -300,7 +312,10 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		dataDir: config.dataDir,
 		diskFull: () => (disk.latest?.usedPct ?? 0) >= DISK_FULL_PERCENT,
 		keyDir: config.sftpHostKeyDir,
-		onChange: () => health.changed(),
+		onChange: () => {
+			backupChanges.noteChange();
+			health.changed();
+		},
 		owner,
 	});
 	const health = new HealthReporter({
@@ -353,6 +368,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 
 	const ok = { ok: true } as const;
 	const handlers: RpcHandlers = {
+		"backup.changes": (p) => backupChanges.changes(p.scheduleId),
 		"backup.create": (p) => backups.create(p.name, p.scheduleId),
 		"backup.delete": (p) => backups.delete(p.id),
 		"backup.fetch": (p) => backups.fetch(p),
@@ -411,7 +427,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		"world.reset": (p) => worlds.reset(p.name, p.seed),
 	};
 	// v6 M1: mutating RPCs answer `busy` while the host is shutting down.
-	const guardedHandlers = shutdown.guard(handlers);
+	const guardedHandlers = shutdown.guard(backupChanges.track(handlers));
 
 	const handleMessage = (message: ControlToAgentMessage) => {
 		switch (message.type) {
