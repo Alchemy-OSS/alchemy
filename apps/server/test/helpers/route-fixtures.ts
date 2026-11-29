@@ -58,6 +58,7 @@ export const FIXTURE_USERS = {
 
 /** Values of every path parameter of `/api/servers/{id}/…` routes. */
 export const PATH_PARAMS: Record<string, string> = {
+	addonId: "static-ip",
 	backupId: FIXTURE_IDS.backupId,
 	host: FIXTURE_IDS.domain,
 	id: FIXTURE_IDS.server.toString(),
@@ -92,6 +93,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	},
 	"PATCH /api/servers/{id}/notifications/{nid}": { name: "Renamed" },
 	"PATCH /api/servers/{id}/schedules/{scheduleId}": { name: "Renamed" },
+	"POST /api/servers/{id}/addons/{addonId}": NO_BODY,
 	"POST /api/servers/{id}/ai": {
 		messages: [
 			{ id: "m1", parts: [{ text: "hi", type: "text" }], role: "user" },

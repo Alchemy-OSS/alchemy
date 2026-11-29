@@ -70,8 +70,9 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 	},
 	{
 		id: "static-ip",
-		keywords: "static ip address fixed never changes wake on join connect add-on",
-		label: "Static IP",
+		keywords:
+			"add-on addons extras static ip address fixed never changes wake on join connect",
+		label: "Add-ons",
 	},
 	{
 		id: "billing",

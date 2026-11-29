@@ -8,6 +8,7 @@ import type {
 	AccountSessionsResponse,
 	RevokeOtherSessionsResponse,
 } from "@alchemy/shared/account-security";
+import type { CatalogAddonDto } from "@alchemy/shared/addons";
 import {
 	type AccountDto,
 	type AccountExportDto,
@@ -211,6 +212,8 @@ async function request<T>(
 const enc = encodeURIComponent;
 
 export interface CatalogResponse {
+	/** Server add-ons and whether the platform sells them. Absent from older APIs. */
+	addons?: CatalogAddonDto[];
 	billingMode: "subscription" | "usage" | "free";
 	/**
 	 * Optional platform services (v4). Absent from older APIs, which means
@@ -781,6 +784,12 @@ export const api = {
 				input as Json
 			),
 	},
+	/** Turn a server add-on (`@alchemy/shared/addons`) on or off. */
+	setAddon: (id: string, addonId: string, on: boolean) =>
+		request<GameServerDto>(
+			on ? "POST" : "DELETE",
+			`/servers/${id}/addons/${enc(addonId)}`
+		),
 
 	/** SFTP (F9): the caller's credential and per-server connection details. */
 	sftp: {
