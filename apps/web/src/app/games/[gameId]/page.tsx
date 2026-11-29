@@ -15,6 +15,7 @@ import { Section } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
 import { firstBootText } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
+import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
 import { cpuLabel, isRecommendedPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 
@@ -126,7 +127,7 @@ export default async function GamePage({
 							Set during deploy, editable any time from the panel.
 						</p>
 						<ul className="mt-4 divide-y border-y">
-							{game.variables.map((variable) => (
+							{withoutJavaCardVariables(game.variables).map((variable) => (
 								<li
 									className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
 									key={variable.key}

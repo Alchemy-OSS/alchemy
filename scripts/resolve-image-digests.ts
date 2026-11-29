@@ -3,7 +3,8 @@
  * (v3 H5). Reads `imageTag` of each game in packages/shared/src/games.ts,
  * asks the image's registry (Docker Registry HTTP API v2, anonymous pull
  * token) for the tag's manifest digest and rewrites that game's `image` to
- * `pinImageDigest(imageTag, digest)` (`repo@sha256:…`).
+ * `pinImageDigest(imageTag, digest)` (`repo@sha256:…`). The Minecraft Java
+ * runtimes in packages/shared/src/java-runtime.ts are bumped the same way.
  *
  *   bun scripts/resolve-image-digests.ts            # rewrite games.ts in place
  *   bun scripts/resolve-image-digests.ts --check    # exit 1 when a digest is stale (no write)
@@ -22,6 +23,7 @@ import { spawnSync } from "bun";
 
 import type { GameDefinition } from "../packages/shared/src/games";
 import { GAME_LIST, pinImageDigest } from "../packages/shared/src/games";
+import { JAVA_RUNTIME_LIST } from "../packages/shared/src/java-runtime";
 
 export const GAMES_FILE = join(
 	import.meta.dir,
@@ -30,6 +32,18 @@ export const GAMES_FILE = join(
 	"shared",
 	"src",
 	"games.ts"
+);
+/**
+ * pt-java: the Minecraft Java runtimes (itzg Java tags) are pinned the same
+ * way, `image` directly before `imageTag`, so this script bumps them too.
+ */
+export const JAVA_RUNTIME_FILE = join(
+	import.meta.dir,
+	"..",
+	"packages",
+	"shared",
+	"src",
+	"java-runtime.ts"
 );
 const DOCKER_HUB = "registry-1.docker.io";
 const REQUIRED_PLATFORM = { architecture: "amd64", os: "linux" } as const;
@@ -215,7 +229,7 @@ export function rewriteGameImage(
 	const matches = source.match(pattern)?.length ?? 0;
 	if (matches !== 1) {
 		throw new Error(
-			`expected exactly one "image" before imageTag "${imageTag}" in games.ts, found ${matches}`
+			`expected exactly one "image" before imageTag "${imageTag}" in the file, found ${matches}`
 		);
 	}
 	return source.replace(pattern, `$1"${image}"$2`);
@@ -228,9 +242,14 @@ export interface DigestUpdate {
 	readonly imageTag: string;
 }
 
-/** Resolve every game; returns what `image` should be for each. */
+/** What the script pins: a catalog game or a Minecraft Java runtime. */
+export type PinnedImage = Pick<GameDefinition, "image" | "imageTag"> & {
+	readonly id: string;
+};
+
+/** Resolve every game (or Java runtime); returns what `image` should be for each. */
 export async function planUpdates(
-	games: readonly GameDefinition[] = GAME_LIST,
+	games: readonly PinnedImage[] = GAME_LIST,
 	fetchImpl: Fetch = fetch
 ): Promise<DigestUpdate[]> {
 	const updates: DigestUpdate[] = [];
@@ -262,8 +281,8 @@ export function applyUpdates(
 export async function main(argv: readonly string[]): Promise<number> {
 	const mode = argv[0] ?? "--write";
 	if (mode === "--list") {
-		for (const game of GAME_LIST) {
-			console.log(game.image);
+		for (const pinned of [...GAME_LIST, ...JAVA_RUNTIME_LIST]) {
+			console.log(pinned.image);
 		}
 		return 0;
 	}
@@ -274,32 +293,43 @@ export async function main(argv: readonly string[]): Promise<number> {
 		return 2;
 	}
 	const updates = await planUpdates();
-	const changed = updates.filter((update) => update.current !== update.image);
-	for (const update of updates) {
-		const state = update.current === update.image ? "unchanged" : "updated";
+	const javaUpdates = await planUpdates(JAVA_RUNTIME_LIST);
+	const isChanged = (update: DigestUpdate) => update.current !== update.image;
+	const changed = updates.filter(isChanged);
+	const javaChanged = javaUpdates.filter(isChanged);
+	for (const update of [...updates, ...javaUpdates]) {
+		const state = isChanged(update) ? "updated" : "unchanged";
 		console.log(
 			`${update.gameId}: ${update.imageTag} -> ${update.image} (${state})`
 		);
 	}
 	if (mode === "--check") {
-		return changed.length > 0 ? 1 : 0;
+		return changed.length + javaChanged.length > 0 ? 1 : 0;
 	}
-	if (changed.length > 0) {
-		const source = readFileSync(GAMES_FILE, "utf8");
-		writeFileSync(GAMES_FILE, applyUpdates(source, changed));
-		// Keep games.ts formatted (long digest references wrap).
-		const format = spawnSync(
-			["bunx", "biome", "format", "--write", GAMES_FILE],
-			{ cwd: join(import.meta.dir, ".."), stderr: "inherit", stdout: "ignore" }
-		);
-		if (format.exitCode !== 0) {
-			console.warn(
-				"biome format failed; run `bunx biome format --write` on games.ts"
-			);
-		}
-	}
-	console.log(`${changed.length} image digest(s) changed`);
+	writeUpdates(GAMES_FILE, changed);
+	writeUpdates(JAVA_RUNTIME_FILE, javaChanged);
+	console.log(`${changed.length + javaChanged.length} image digest(s) changed`);
 	return 0;
+}
+
+/** Rewrite `file` with the changed digests and keep it formatted. */
+function writeUpdates(file: string, changed: readonly DigestUpdate[]): void {
+	if (changed.length === 0) {
+		return;
+	}
+	const source = readFileSync(file, "utf8");
+	writeFileSync(file, applyUpdates(source, changed));
+	// Keep the file formatted (long digest references wrap).
+	const format = spawnSync(["bunx", "biome", "format", "--write", file], {
+		cwd: join(import.meta.dir, ".."),
+		stderr: "inherit",
+		stdout: "ignore",
+	});
+	if (format.exitCode !== 0) {
+		console.warn(
+			`biome format failed; run \`bunx biome format --write\` on ${file}`
+		);
+	}
 }
 
 if (import.meta.main) {

@@ -669,7 +669,7 @@ export function assertCanUpdate(
 }
 
 /** Validate game/plan/variables of a create request. */
-function resolveCreateInput(
+export function resolveCreateInput(
 	input: CreateInput,
 	billing: AppDeps["billing"],
 	config: AppDeps["config"]
@@ -724,6 +724,8 @@ function resolveCreateInput(
 	if (issues.length > 0) {
 		throw badRequest("Invalid variables", issues);
 	}
+	// pt-java: no CurseForge modpack on Java 8 or 16 (javaRuntimeIssue).
+	assertJavaRuntimeUsable(game, input.variables, input.variables);
 	if (billing.enabled && !input.trial && !billing.productIdForPlan(plan.id)) {
 		throw badRequest(
 			`Plan "${plan.name}" is not available for purchase right now`
@@ -1072,7 +1074,7 @@ function planAutoWake(
 }
 
 /** Compute the `$set` for a PATCH (validating variables). */
-function planServerUpdate(
+export function planServerUpdate(
 	server: GameServerDoc,
 	game: GameDefinition,
 	input: UpdateInput,
@@ -1123,7 +1125,7 @@ function planServerUpdate(
  * not leave an image that cannot run the server type (CurseForge modpacks
  * need Java 17 or newer). Other edits are never blocked by it.
  */
-function assertJavaRuntimeUsable(
+export function assertJavaRuntimeUsable(
 	game: GameDefinition,
 	incoming: Record<string, string>,
 	merged: Record<string, string>

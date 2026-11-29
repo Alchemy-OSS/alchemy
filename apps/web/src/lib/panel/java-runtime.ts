@@ -2,9 +2,10 @@ import {
 	JAVA_VERSION_SIGNATURE_ID,
 	javaSwitchSuggestion,
 } from "@alchemy/shared/crashes";
-import type { GameDefinition } from "@alchemy/shared/games";
+import type { GameDefinition, GameVariable } from "@alchemy/shared/games";
 import {
 	AUTOMATIC_JAVA_RUNTIME,
+	automaticJavaMajor,
 	gameHasJavaRuntime,
 	isJavaRuntimeId,
 	JAVA_RUNTIME_LIST,
@@ -55,7 +56,11 @@ export function automaticLabel(
 	});
 	const type = effective(game, values, "TYPE").trim().toUpperCase();
 	const version = effective(game, values, "VERSION").trim();
-	if (auto.source === "automatic") {
+	// "catalog" too when the version needs the catalog image's own Java.
+	if (
+		auto.source === "automatic" ||
+		automaticJavaMajor({ type, version }) === auto.major
+	) {
 		return `Automatic (Java ${auto.major} for ${version})`;
 	}
 	if (MODPACK_TYPES.has(type)) {
@@ -115,6 +120,27 @@ export function javaChoiceFromQuery(
 		: null;
 }
 
+/**
+ * A variable list without the `runtime` group: those belong to the Java
+ * card, so the deploy wizard and the public game page leave them out.
+ */
+export function withoutJavaCardVariables<T extends Pick<GameVariable, "group">>(
+	variables: readonly T[]
+): T[] {
+	return variables.filter((variable) => variable.group !== "runtime");
+}
+
+/**
+ * The query string without the crash link's parameter, with its "?" (""
+ * when nothing is left). The card drops the parameter after a save.
+ */
+export function searchWithoutJavaQuery(search: string): string {
+	const params = new URLSearchParams(search);
+	params.delete(JAVA_RUNTIME_QUERY);
+	const rest = params.toString();
+	return rest ? `?${rest}` : "";
+}
+
 /** Settings link that opens the Java card with `runtime` preselected. */
 export function javaSwitchHref(basePath: string, runtime: JavaRuntime): string {
 	const search = new URLSearchParams({ [JAVA_RUNTIME_QUERY]: runtime.id });
@@ -142,16 +168,23 @@ export function incidentJavaSwitch(
 	if (!(match && gameHasJavaRuntime(game))) {
 		return null;
 	}
-	if (match.javaRuntime) {
-		return JAVA_RUNTIMES[match.javaRuntime];
-	}
 	const lines = [
 		...incident.consoleTail,
 		...(incident.crashReport?.excerpt.split("\n") ?? []),
 	];
-	return javaSwitchSuggestion(lines, {
-		currentMajor: resolveJavaRuntime(game, values).major,
-		type: effective(game, values, "TYPE"),
-		version: effective(game, values, "VERSION"),
-	});
+	const runtime = match.javaRuntime
+		? JAVA_RUNTIMES[match.javaRuntime]
+		: javaSwitchSuggestion(lines, {
+				currentMajor: resolveJavaRuntime(game, values).major,
+				type: effective(game, values, "TYPE"),
+				version: effective(game, values, "VERSION"),
+			});
+	// No link to a choice the card greys out (CurseForge on Java 8 or 16).
+	if (
+		!runtime ||
+		javaRuntimeIssue(game, { ...values, [JAVA_RUNTIME_VARIABLE]: runtime.id })
+	) {
+		return null;
+	}
+	return runtime;
 }

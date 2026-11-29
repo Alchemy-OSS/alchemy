@@ -379,23 +379,31 @@ const VERSION_JAVA =
 const NEEDS_JAVA_8 =
 	/AppClassLoader cannot be cast to (?:class )?java\.net\.URLClassLoader/;
 
+/**
+ * The Java a line asks for. `minimum`: the line names the lowest Java that
+ * works (class file version, "requires Java N"), so only a newer Java than
+ * the one in use is a fix.
+ */
 function suggestedMajor(
 	line: string,
 	server: { type: string; version: string }
-): number | null {
+): { major: number | null; minimum: boolean } | null {
 	const newer = NEWER_CLASS_FILE.exec(line);
 	if (newer?.[1]) {
-		return Number(newer[1]) - CLASS_FILE_JAVA_OFFSET;
+		return {
+			major: Number(newer[1]) - CLASS_FILE_JAVA_OFFSET,
+			minimum: true,
+		};
 	}
 	const named = NAMED_JAVA.exec(line);
 	if (named?.[1]) {
-		return Number(named[1]);
+		return { major: Number(named[1]), minimum: true };
 	}
 	if (NEEDS_JAVA_8.test(line)) {
-		return 8;
+		return { major: 8, minimum: false };
 	}
 	if (VERSION_JAVA.test(line)) {
-		return automaticJavaMajor(server);
+		return { major: automaticJavaMajor(server), minimum: false };
 	}
 	return null;
 }
@@ -404,8 +412,9 @@ function suggestedMajor(
  * The Java runtime a `java-version` crash asks for, read from the console
  * lines (and crash report lines): the class file version or Java the log
  * names, rounded up to an offered runtime; else the Java Mojang lists for
- * the configured version. Null when unknown or when it is the Java the
- * server already runs (`currentMajor`).
+ * the configured version. Null when unknown, when it is the Java the
+ * server already runs (`currentMajor`), and, for a class file version or a
+ * named Java (both minimums), when it is not newer than that Java.
  */
 export function javaSwitchSuggestion(
 	lines: readonly string[],
@@ -416,12 +425,19 @@ export function javaSwitchSuggestion(
 		if (!JAVA_VERSION_PATTERN.test(line)) {
 			continue;
 		}
-		const major = suggestedMajor(line, server);
+		const suggestion = suggestedMajor(line, server);
+		const major = suggestion?.major ?? null;
 		if (major === null || !Number.isFinite(major) || major < 1) {
 			continue;
 		}
 		const runtime = javaRuntimeForMajor(major) ?? javaRuntimeAtLeast(major);
-		if (runtime && runtime.major !== server.currentMajor) {
+		if (!runtime) {
+			continue;
+		}
+		const fixes = suggestion?.minimum
+			? runtime.major > server.currentMajor
+			: runtime.major !== server.currentMajor;
+		if (fixes) {
 			return runtime;
 		}
 	}
