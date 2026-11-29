@@ -71,7 +71,7 @@ interface PlayerListsResponse {
 ## Example
 
 ```bash
-curl -X POST https://api.example.com/api/servers/$ID/players/action \
+curl -X POST %API_URL%/api/servers/$ID/players/action \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{ "action": "whitelist_add", "name": "Steve" }'
 # { "ok": true, "commands": ["whitelist add Steve"] }

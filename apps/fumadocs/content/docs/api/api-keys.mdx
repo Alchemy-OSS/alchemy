@@ -29,24 +29,24 @@ Send it as a bearer token, or in the `x-api-key` header:
 export AGC_KEY=agc_…
 
 # List the servers the key can see
-curl https://api.example.com/api/servers \
+curl %API_URL%/api/servers \
   -H "Authorization: Bearer $AGC_KEY"
 
 # Start a server
-curl -X POST https://api.example.com/api/servers/$SERVER_ID/power \
+curl -X POST %API_URL%/api/servers/$SERVER_ID/power \
   -H "Authorization: Bearer $AGC_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"action":"start"}'
 
 # Run a console command
-curl -X POST https://api.example.com/api/servers/$SERVER_ID/command \
+curl -X POST %API_URL%/api/servers/$SERVER_ID/command \
   -H "x-api-key: $AGC_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"command":"say Backup in 5 minutes"}'
 ```
 
 ```ts
-const res = await fetch(`https://api.example.com/api/servers/${id}/stats`, {
+const res = await fetch(`%API_URL%/api/servers/${id}/stats`, {
   headers: { Authorization: `Bearer ${process.env.AGC_KEY}` },
 });
 const { state, stats } = await res.json();
@@ -89,7 +89,7 @@ Browsers can't set an `Authorization` header on a WebSocket. To open the
 key, or from a different origin, ask for a short-lived ticket first:
 
 ```bash
-curl -X POST https://api.example.com/api/ws-ticket \
+curl -X POST %API_URL%/api/ws-ticket \
   -H "Authorization: Bearer $AGC_KEY" \
   -H 'Content-Type: application/json' \
   -d '{"serverId":"'"$SERVER_ID"'"}'
@@ -113,7 +113,7 @@ its auth, permission and request and response schemas. It needs no sign-in. Impo
 it into Postman or Insomnia, or generate a client:
 
 ```bash
-bunx openapi-typescript https://api.example.com/api/openapi.json -o alchemy-api.d.ts
+bunx openapi-typescript %API_URL%/api/openapi.json -o alchemy-api.d.ts
 ```
 
 The [generated reference](/docs/api/reference) in these docs is built from the same

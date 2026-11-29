@@ -33,7 +33,7 @@ The SFTP card in **Settings** shows everything your client needs:
 
 | Field | Value |
 | --- | --- |
-| Host | Your server's address, e.g. `mc-ab12cd.play.example.com` |
+| Host | Your server's address, e.g. `mc-ab12cd.%GAME_DNS_ZONE%` |
 | Port | `2022` |
 | Username | `<your sftp id>.<server slug>`, e.g. `k7m2x9qa.mc-ab12cd` |
 | Password | Your SFTP password |
@@ -43,7 +43,7 @@ The username's first part is the same for every server; the second part says
 which server you mean.
 
 ```bash
-sftp -P 2022 k7m2x9qa.mc-ab12cd@mc-ab12cd.play.example.com
+sftp -P 2022 k7m2x9qa.mc-ab12cd@mc-ab12cd.%GAME_DNS_ZONE%
 ```
 
 <Tabs items={["FileZilla", "WinSCP", "Cyberduck"]}>

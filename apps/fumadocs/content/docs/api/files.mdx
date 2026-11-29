@@ -64,20 +64,20 @@ removed, and the agent also sweeps stale ones hourly).
 
 ```bash
 # Upload two plugins into plugins/
-curl -X POST "https://api.example.com/api/servers/$ID/files/upload?path=plugins" \
+curl -X POST "%API_URL%/api/servers/$ID/files/upload?path=plugins" \
   -H "Authorization: Bearer $TOKEN" \
   -F files=@EssentialsX.jar -F files=@LuckPerms.jar
 
 # Pull and extract a modpack
-curl -X POST https://api.example.com/api/servers/$ID/files/pull \
+curl -X POST %API_URL%/api/servers/$ID/files/pull \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"url":"https://example.com/server-pack.zip","path":"server-pack.zip"}'
-curl -X POST https://api.example.com/api/servers/$ID/files/extract \
+  -d '{"url":"https://yourdomain.com/server-pack.zip","path":"server-pack.zip"}'
+curl -X POST %API_URL%/api/servers/$ID/files/extract \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"path":"server-pack.zip","destination":""}'
 
 # Edit server.properties
-curl -X PUT https://api.example.com/api/servers/$ID/files/content \
+curl -X PUT %API_URL%/api/servers/$ID/files/content \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"path":"server.properties","content":"view-distance=8\n…"}'
 ```

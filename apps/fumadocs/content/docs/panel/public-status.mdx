@@ -15,7 +15,7 @@ permission). The page uses your server's [subdomain](/docs/panel/domains#subdoma
 as its link, so set one first:
 
 ```
-https://app.example.com/s/castle
+%APP_URL%/s/castle
 ```
 
 | Option | Effect |
@@ -45,7 +45,7 @@ Embed a live badge in a README, a forum post or a website. The **Status badge**
 section copies the code for you:
 
 ```markdown
-[![castle](https://api.example.com/api/public/servers/castle/badge.svg)](https://app.example.com/s/castle)
+[![castle](%API_URL%/api/public/servers/castle/badge.svg)](%APP_URL%/s/castle)
 ```
 
 The badge shows your server's state, like "12/20 online", "sleeping" or

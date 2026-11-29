@@ -633,8 +633,18 @@ describe("B8: production wiring", () => {
 		expect(inputs.docsEnv).toEqual({
 			NEXT_PUBLIC_DOCS_GITHUB_REPO: "example/repo",
 			NEXT_PUBLIC_DOCS_URL: "https://docs.example.com",
+			NEXT_PUBLIC_SERVER_URL: `https://${inputs.apiHost}`,
+			NEXT_PUBLIC_SITE_URL: `https://${inputs.appHost}`,
 			NODE_ENV: "production",
 		});
+		// The docs print the platform's game zone in their examples when one is set.
+		expect(
+			readPlatformInputs({
+				...platformEnv,
+				GS_DNS_ZONE: "play.example.com",
+				PLATFORM_DOCS_HOST: "docs.example.com",
+			}).docsEnv?.NEXT_PUBLIC_GAME_DNS_ZONE
+		).toBe("play.example.com");
 		// An explicit URL (e.g. a docs site hosted elsewhere) wins.
 		expect(
 			collectWebEnv(
