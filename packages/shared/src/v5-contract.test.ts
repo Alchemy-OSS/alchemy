@@ -147,11 +147,11 @@ describe("v5 plans (B1)", () => {
 			plan.sellable,
 		]);
 		expect(table).toEqual([
-			["spark", "cx23", 15, 999, 1.9, 0.3, true],
-			["ember", "cx33", 30, 1799, 2.9, 0.4, true],
-			["blaze", "cx43", 80, 3299, 5.5, 1.1, true],
-			["colossus", "cx53", 160, 6499, 10, 2.2, true],
+			["spark", "cpx22", 15, 2999, 5.5, 0.2, true],
+			["ember", "cpx32", 30, 5799, 9.9, 0.4, true],
+			["blaze", "cpx42", 80, 10_799, 19.5, 1, true],
 			["inferno", "ccx23", 100, 14_999, 25, 1.1, false],
+			["colossus", "cpx62", 160, 19_999, 36.9, 2, true],
 			["titan", "ccx33", 200, 24_999, 41, 2.6, false],
 		]);
 		expect(PLANS.colossus).toMatchObject({ memoryMb: 32_768, vcpu: 16 });
@@ -309,13 +309,13 @@ describe("v5 static IP, trial and usage (B2, H3)", () => {
 			priceMonthlyCents: 499,
 		});
 		expect(subscriptionMonthlyCents(PLANS.spark, { staticIp: true })).toBe(
-			1498
+			3498
 		);
 		expect(subscriptionMonthlyCents(PLANS.spark, { staticIp: false })).toBe(
-			999
+			2999
 		);
 		expect(usageRateCents(PLANS.ember, "static_ip")).toBe(0.7);
-		expect(usageRateCents(PLANS.ember, "running")).toBe(2.9);
+		expect(usageRateCents(PLANS.ember, "running")).toBe(9.9);
 		expect(usageRateCents(PLANS.ember, "hibernated")).toBe(0.4);
 		expect(pricePerMinuteCents(6)).toBe(0.1);
 	});
@@ -440,7 +440,7 @@ describe("v5 unit economics (H4)", () => {
 				],
 			])
 		);
-		expect(rounded.cx23).toEqual([1.2, 720]);
+		expect(rounded.cpx22).toEqual([1.2, 720]);
 		expect(live.floatingIpv4MonthlyCents).toBeCloseTo(360);
 		expect(live.primaryIpv4MonthlyCents).toBeCloseTo(60);
 		expect(live.volumeGbMonthlyCents).toBeCloseTo(6);
@@ -452,7 +452,7 @@ describe("v5 unit economics (H4)", () => {
 				},
 				{ asOf: "2026-10-24" }
 			)
-		).toThrow("no cx");
+		).toThrow("no cpx");
 		const report = marginReport(live);
 		for (const plan of PLAN_LIST) {
 			expect(report).toContain(plan.id);
@@ -473,7 +473,7 @@ describe("v5 availability, waitlist and capacity (B3, B5, M5)", () => {
 						{ available: true, name: "nbg1" },
 						{ available: false, name: "hel1" },
 					],
-					name: "cx23",
+					name: "cpx22",
 				},
 				{
 					locations: [
@@ -484,12 +484,12 @@ describe("v5 availability, waitlist and capacity (B3, B5, M5)", () => {
 						},
 						{ name: "nbg1" },
 					],
-					name: "cx33",
+					name: "cpx32",
 				},
 				{
 					deprecation: { unavailable_after: "2026-09-01T00:00:00Z" },
 					locations: [{ available: true, name: "fsn1" }],
-					name: "cx43",
+					name: "cpx42",
 				},
 			],
 		});

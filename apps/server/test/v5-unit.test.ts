@@ -243,7 +243,8 @@ describe("v5 B3 availability", () => {
 			{
 				locations: [{ available: true, name: "fsn1" }],
 				memory: PLANS.ember.memoryMb / 1024,
-				name: "cpx32",
+				// Ember runs on cpx32; its same-memory fallback in the EU is cx33.
+				name: "cx33",
 			},
 		],
 	}).server_types;
@@ -287,11 +288,11 @@ describe("v5 B3 availability", () => {
 		expect(result.plans.spark).toEqual([...PLANS.spark.locations]);
 	});
 
-	test("the CPX fallback has the plan's memory and is in stock in the location", async () => {
+	test("the fallback type has the plan's memory and is in stock in the location", async () => {
 		const availability = new HetznerAvailability({ reader: reader() });
 		const fallback = await availability.fallbackServerType(PLANS.ember, "fsn1");
 		// Infra's candidates for the plan, in stock in that location.
-		expect(fallback).toBe("cpx32");
+		expect(fallback).toBe("cx33");
 		expect(
 			await availability.fallbackServerType(PLANS.ember, "hel1")
 		).toBeNull();

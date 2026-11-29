@@ -99,7 +99,7 @@ export class HetznerAvailability {
 	}
 
 	/**
-	 * v5 B3: a CPX type with exactly the plan's memory, x86, in stock in
+	 * v5 B3: another shared type with exactly the plan's memory, x86, in stock in
 	 * `location`, for a capacity fallback wake; null when there is none
 	 * (or stock is not read from Hetzner).
 	 */

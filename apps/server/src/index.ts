@@ -139,7 +139,7 @@ const worker = new ProvisionerWorker({
 			}
 		: null,
 	bus: deps.bus,
-	// v5 B3: capacity waits and the CPX fallback of wakes.
+	// v5 B3: capacity waits and the same-memory fallback type of wakes.
 	capacity:
 		config.provisionerDriver === "alchemy"
 			? {
@@ -153,10 +153,10 @@ const worker = new ProvisionerWorker({
 							: null;
 					},
 					onFallback: async (info) => {
-						log.error("capacity fallback wake (margin loss)", info);
+						log.error("capacity fallback wake (other server type)", info);
 						await deps.capacity.emailOperators(
 							"Capacity fallback wake",
-							`Server ${info.serverId} (${info.planId}, ${info.location}) woke on ${info.fallbackType} because its plan's server type is sold out. This costs margin; check Hetzner stock and the plan's location list.`
+							`Server ${info.serverId} (${info.planId}, ${info.location}) woke on ${info.fallbackType} because its plan's server type is sold out. A CX fallback is slower than the plan's CPX type, an older CPX type costs more; check Hetzner stock and the plan's location list.`
 						);
 					},
 				}

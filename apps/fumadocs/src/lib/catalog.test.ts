@@ -43,15 +43,15 @@ describe("plan tables", () => {
     const spark = planRow(PLANS.spark);
     expect(spark).toMatchObject({
       cpu: "2 shared",
-      hibernated: "0.3¢",
+      hibernated: "0.2¢",
       memory: "4 GB",
-      monthly: "$9.99",
-      running: "1.9¢",
-      serverType: "cx23",
+      monthly: "$29.99",
+      running: "5.5¢",
+      serverType: "cpx22",
       status: "Sold",
       volume: "15 GB",
     });
-    expect(planRow(PLANS.colossus).monthly).toBe("$64.99");
+    expect(planRow(PLANS.colossus).monthly).toBe("$199.99");
     expect(planRow(PLANS.titan).cpu).toBe("8 dedicated");
   });
 
