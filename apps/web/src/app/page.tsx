@@ -21,6 +21,7 @@ import { gameNamesSentence, READY_IN } from "@/lib/copy";
 import { formatRate } from "@/lib/format";
 import { cpuLabel, POPULAR_PLAN_ID } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
+import { wakeGamesNote } from "@/lib/static-ip";
 import { faqJsonLd } from "@/lib/structured-data";
 
 /** Regions open for new servers (v5: EU first; US and Asia coming soon). */
@@ -88,7 +89,7 @@ const FAQ: FaqItem[] = [
 		question: "Do I need a Steam GSLT?",
 	},
 	{
-		answer: `It's an optional add-on (${formatCents(STATIC_IP_ADDON.priceMonthlyCents)}/mo, or ${formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h on usage billing) that gives the server a fixed IP address. It keeps the same address across hibernation and lets players wake a sleeping server just by joining. Without it the address may change each time the server wakes. Free trial servers don't include it.`,
+		answer: `It's an optional add-on (${formatCents(STATIC_IP_ADDON.priceMonthlyCents)}/mo, or ${formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h on usage billing) that gives the server a fixed IP address. It keeps the same address across hibernation and lets players wake a sleeping server just by joining. ${wakeGamesNote()} Without it the address may change each time the server wakes. Free trial servers don't include it.`,
 		question: "What does the Static IP add-on do?",
 	},
 	{

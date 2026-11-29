@@ -7,6 +7,7 @@ import {
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
+import { BetaBadge } from "@/components/beta-badge";
 import { GameIcon } from "@/components/game-icon";
 import { routes } from "@/lib/routes";
 
@@ -31,6 +32,7 @@ export function GameCard({ game }: { game: GameDefinition }) {
 						{game.name}
 					</Link>
 				</h3>
+				<BetaBadge game={game} />
 				<ArrowUpRight className="ml-auto size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
 			</div>
 			<p className="mt-2 line-clamp-2 flex-1 text-muted-foreground text-sm">

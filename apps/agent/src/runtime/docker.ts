@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
-import { isDigestPinnedImage } from "@alchemy/shared/games";
+import {
+	DEFAULT_STOP_TIMEOUT_SECONDS,
+	isDigestPinnedImage,
+} from "@alchemy/shared/games";
 import type {
 	ContainerSettings,
 	GameRuntimeConfig,
@@ -15,6 +18,11 @@ import { AgentError } from "../errors";
 import { createLogger } from "../log";
 import { exec, lastLine, readLines, withTimeout } from "../util";
 import { expandEnv } from "./env";
+import {
+	extraMountVolumes,
+	prepareExtraMounts,
+	stopTimeoutSecondsOf,
+} from "./mounts";
 import type {
 	GameHandle,
 	LineSink,
@@ -145,17 +153,30 @@ export function hardeningArgs(container: ContainerSettings): string[] {
 	return args;
 }
 
-/** Hash of everything that requires recreating the container. */
+/**
+ * Extra seconds `docker stop` gets on top of the stop grace before the
+ * agent gives up waiting for the command.
+ */
+const STOP_COMMAND_MARGIN_SECONDS = 20;
+
+/**
+ * Hash of everything that requires recreating the container. The extra
+ * mounts and a stop grace other than the default are only part of it when
+ * set, so containers of games without them keep their hash.
+ */
 export function configHash(config: GameRuntimeConfig, dataDir: string): string {
 	const env = Object.entries(expandEnv(config)).sort(([a], [b]) =>
 		a.localeCompare(b)
 	);
+	const extraMounts = extraMountVolumes(config, dataDir);
+	const stopTimeout = stopTimeoutSecondsOf(config);
 	return createHash("sha256")
 		.update(
 			JSON.stringify({
 				cpu: config.cpuLimit,
 				dataDir,
 				env,
+				extraMounts: extraMounts.length > 0 ? extraMounts : undefined,
 				// Every sandbox flag, so containers created before (or with
 				// other) hardening settings are recreated on their next start.
 				hardening: hardeningArgs(config.container),
@@ -163,13 +184,20 @@ export function configHash(config: GameRuntimeConfig, dataDir: string): string {
 				memory: config.memoryLimitMb,
 				mount: config.dataMountPath,
 				publish: config.ports.map(publishArg),
+				stopTimeout:
+					stopTimeout === DEFAULT_STOP_TIMEOUT_SECONDS
+						? undefined
+						: stopTimeout,
 			})
 		)
 		.digest("hex")
 		.slice(0, 32);
 }
 
-/** The full `docker run` argument list for the game container. */
+/**
+ * The full `docker run` argument list for the game container. Throws
+ * `invalid_params` when an extra mount of the config is not safe.
+ */
 export function buildRunArgs(
 	config: GameRuntimeConfig,
 	options: { dataDir: string; hash: string }
@@ -187,7 +215,7 @@ export function buildRunArgs(
 		"--restart",
 		"no",
 		"--stop-timeout",
-		"10",
+		String(stopTimeoutSecondsOf(config)),
 		"--log-driver",
 		"json-file",
 		"--log-opt",
@@ -198,6 +226,10 @@ export function buildRunArgs(
 		"--volume",
 		`${options.dataDir}:${config.dataMountPath}`,
 	];
+	// More bind mounts from inside the data directory (checked again here).
+	for (const volume of extraMountVolumes(config, options.dataDir)) {
+		args.push("--volume", volume);
+	}
 	// Publish ports instead of host networking: replies to a Floating IP
 	// must come from the address players dialed, which docker-proxy/NAT
 	// guarantees but host-networked UDP servers do not.
@@ -220,6 +252,11 @@ export function buildRunArgs(
 	}
 	args.push(config.image);
 	return args;
+}
+
+/** `docker stop` arguments with the game's stop grace in seconds. */
+export function dockerStopArgs(graceSeconds: number): string[] {
+	return ["stop", "-t", String(graceSeconds), CONTAINER_NAME];
 }
 
 /**
@@ -513,6 +550,9 @@ export class DockerDriver implements RuntimeDriver {
 		hash: string
 	): Promise<void> {
 		await mkdir(this.dataDir, { recursive: true });
+		// Before anything is created: a bad or linked mount source refuses
+		// the start.
+		await prepareExtraMounts(config, this.dataDir);
 		await this.ensureNetwork();
 		const args = buildRunArgs(config, { dataDir: this.dataDir, hash });
 		const result = await this.run(args);
@@ -545,7 +585,7 @@ export class DockerDriver implements RuntimeDriver {
 	}
 
 	async attach(
-		_config: GameRuntimeConfig,
+		config: GameRuntimeConfig,
 		onLine: LineSink
 	): Promise<GameHandle | null> {
 		const info = await this.inspect();
@@ -553,7 +593,7 @@ export class DockerDriver implements RuntimeDriver {
 			return null;
 		}
 		log.info("re-attaching to running container");
-		return this.handle(onLine, ["--tail", "300"]);
+		return this.handle(onLine, ["--tail", "300"], stopTimeoutSecondsOf(config));
 	}
 
 	async launch(
@@ -567,6 +607,9 @@ export class DockerDriver implements RuntimeDriver {
 			info.Config?.Labels?.[HASH_LABEL] === hash &&
 			info.Config?.StdinOnce !== true;
 		if (reusable) {
+			// The mount sources may have been deleted or replaced by a link
+			// since the container was created.
+			await prepareExtraMounts(config, this.dataDir);
 			const started = await this.run(["start", CONTAINER_NAME]);
 			if (started.code !== 0) {
 				throw new AgentError(
@@ -587,11 +630,16 @@ export class DockerDriver implements RuntimeDriver {
 			onLine,
 			since
 				? ["--since", since]
-				: ["--since", String(Math.floor(Date.now() / 1000) - 2)]
+				: ["--since", String(Math.floor(Date.now() / 1000) - 2)],
+			stopTimeoutSecondsOf(config)
 		);
 	}
 
-	private handle(onLine: LineSink, logArgs: string[]): GameHandle {
+	private handle(
+		onLine: LineSink,
+		logArgs: string[],
+		stopTimeoutSeconds: number
+	): GameHandle {
 		const sink: LineSink = onLine;
 		const logs = Bun.spawn(
 			[this.docker, "logs", "--follow", ...logArgs, CONTAINER_NAME],
@@ -641,8 +689,13 @@ export class DockerDriver implements RuntimeDriver {
 				await withTimeout(exited, 10_000);
 			},
 			pid: null,
-			terminate: async () => {
-				await this.run(["stop", "-t", "10", CONTAINER_NAME], 60_000);
+			terminate: async (graceSeconds?: number) => {
+				// `docker stop` sends SIGTERM, waits this long, then kills.
+				const seconds = graceSeconds ?? stopTimeoutSeconds;
+				await this.run(
+					dockerStopArgs(seconds),
+					Math.max(60_000, (seconds + STOP_COMMAND_MARGIN_SECONDS) * 1000)
+				);
 				await withTimeout(exited, 10_000);
 			},
 			write: async (line: string) => {

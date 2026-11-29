@@ -1,5 +1,6 @@
 "use client";
 
+import { gameCountsPlayers } from "@alchemy/shared/games";
 import { formatCents, serverLimits } from "@alchemy/shared/plans";
 import {
 	AlertDialog,
@@ -164,7 +165,7 @@ function GeneralCard() {
 }
 
 function AutoHibernateCard() {
-	const { server, plan, can } = usePanel();
+	const { server, plan, can, game } = usePanel();
 	const switchId = useId();
 	const wakeId = useId();
 	const minutesId = useId();
@@ -188,7 +189,9 @@ function AutoHibernateCard() {
 		parsed !== server.autoHibernate.idleMinutes;
 	// v5 B2: auto-wake needs the Static IP add-on; trials never wake on connect.
 	const wakeBlocked = autoWakeBlockedReason(server);
-	const showWake = wakerAvailable && !server.trial;
+	// Games without wake-on-connect (generic family) get no wake toggle.
+	const showWake = wakerAvailable && !server.trial && game.wakeOnConnect;
+	const countsPlayers = gameCountsPlayers(game);
 	const wakeDirty = showWake && wakeBlocked === null && autoWake !== savedWake;
 	const dirty = hibernateDirty || wakeDirty;
 	const onMinutes = useCallback(
@@ -248,6 +251,13 @@ function AutoHibernateCard() {
 						/>
 						<Label htmlFor={switchId}>Auto-hibernate when idle</Label>
 					</div>
+					{countsPlayers ? null : (
+						<p className="text-muted-foreground text-xs">
+							{game.shortName} does not report how many players are online, so
+							the server does not go to sleep on its own when idle. Put it to
+							sleep from here, the dashboard, the app or a schedule.
+						</p>
+					)}
 					{forcedIdle === null ? null : (
 						<p className="text-muted-foreground text-xs">
 							Free trial servers sleep after {forcedIdle} idle minutes. Upgrade

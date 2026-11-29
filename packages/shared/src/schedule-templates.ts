@@ -1,4 +1,4 @@
-import type { GameId } from "./games";
+import { GAMES, type GameId, gameCountsPlayers } from "./games";
 import type { Permission } from "./permissions";
 import {
 	type CreateScheduleInput,
@@ -56,10 +56,22 @@ export interface ScheduleTemplate {
 	readonly schedules: (ctx: ScheduleTemplateContext) => ScheduleDraft[];
 }
 
-/** Console command that broadcasts `message` to every player. */
+/**
+ * Console command that broadcasts `message` to every player. Only for games
+ * that read their console (see {@link supportsConsoleCommands}).
+ */
 export function broadcastCommand(_gameId: GameId, message: string): string {
-	// Minecraft (Java and Bedrock) and the Source games all use `say`.
+	// Minecraft (Java and Bedrock), the Source games and Terraria all use `say`.
 	return `say ${message}`;
+}
+
+/**
+ * Whether a command step of a schedule reaches the game: it reads console
+ * commands from stdin (`GameDefinition.consoleInput`). Templates that warn
+ * players with a console command are hidden for the other games.
+ */
+export function supportsConsoleCommands(gameId: GameId): boolean {
+	return GAMES[gameId].consoleInput;
 }
 
 /** Console command that flushes the world to disk, or null when the game has none. */
@@ -115,6 +127,7 @@ const offsite = (ctx: ScheduleTemplateContext) =>
 
 export const SCHEDULE_TEMPLATES: readonly ScheduleTemplate[] = [
 	{
+		available: (ctx) => supportsConsoleCommands(ctx.gameId),
 		description:
 			"Restarts every day at 05:00 and warns players 15, 5 and 1 minutes before.",
 		games: "*",
@@ -154,7 +167,8 @@ export const SCHEDULE_TEMPLATES: readonly ScheduleTemplate[] = [
 		],
 	},
 	{
-		available: (ctx) => !ctx.trial,
+		// Needs a player count: without one "nobody is online" is never known.
+		available: (ctx) => !ctx.trial && gameCountsPlayers(GAMES[ctx.gameId]),
 		description:
 			"Hibernates at 02:00 when nobody is online and wakes again at 16:00, so you only pay for the hours people play.",
 		games: "*",
@@ -188,6 +202,7 @@ export const SCHEDULE_TEMPLATES: readonly ScheduleTemplate[] = [
 		],
 	},
 	{
+		available: (ctx) => supportsConsoleCommands(ctx.gameId),
 		description:
 			"Every Sunday at 04:00: warns players, stops the server, takes a backup (keeps 4) and starts it again.",
 		games: "*",

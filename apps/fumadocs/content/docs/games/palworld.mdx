@@ -1,0 +1,102 @@
+---
+title: Palworld
+description: Catch, build and fight with friends on your own Palworld world, using the thijsvanloef/palworld-server-docker image. Needs the 16 GB plan. Beta.
+icon: PawPrint
+---
+
+<Callout type="warn" title="Beta">
+  Palworld is in beta on Alchemy. The setup follows the image's documentation but
+  has not run on many real servers yet. Read [Limits in beta](#limits-in-beta)
+  before you invite players.
+</Callout>
+
+You get a dedicated Palworld server with its own world, an optional join password,
+optional listing in the community servers, and backups on your volume.
+
+<GameFacts game="palworld" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [thijsvanloef/palworld-server-docker](https://github.com/thijsvanloef/palworld-server-docker).
+
+## Plan and first boot
+
+Palworld needs a lot of memory: the image asks for a machine with 16 GB. On
+Alchemy that is the **Blaze** plan, and the deploy wizard only offers plans that
+fit. The first boot downloads the server through SteamCMD and takes up to about 10
+minutes. The game is installed on your volume, and each start checks for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`palworld-abc123.play.example.com:8211` or `203.0.113.10:8211`.
+</Step>
+<Step>
+In Palworld, choose **Join Multiplayer Game**.
+</Step>
+<Step>
+Type the address into the box at the bottom and connect. If you set a join
+password, the game asks for it.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="palworld" />
+
+Players connect on UDP 8211. UDP 27015 is the Steam query port, which the
+community server list needs. The REST API (TCP 8212) and RCON (TCP 25575, turned
+off) are bound to `127.0.0.1` on the VM, so they are not reachable from the
+internet.
+
+## Startup variables
+
+<GameVariables game="palworld" />
+
+- `ADMIN_PASSWORD` is generated when the server is created. You use it for admin
+  commands in the game, and the server uses it to save the world when it stops.
+- `SERVER_NAME` and `SERVER_DESCRIPTION` must not contain double quotes.
+- Leave a rate empty to keep the game's own value.
+
+## Config files
+
+There are no config file shortcuts for Palworld. The image writes
+`Pal/Saved/Config/LinuxServer/PalWorldSettings.ini` again from the startup
+variables on every start, so edits to that file are lost. Other useful paths:
+
+| Path | What it holds |
+| --- | --- |
+| `Pal/Saved/SaveGames/` | Your world |
+| `backups/` | Backups made by the image, deleted after 7 days |
+
+## Stop and save
+
+Palworld does not read commands from the panel console. **Stop** asks the server
+to shut down. The image then saves the world and stops the game, and the platform
+waits up to 120 seconds for it. **Kill** stops the container right away and can
+lose progress since the last save.
+
+## Sleep and wake
+
+Palworld does not report a player count to the panel, so **it never goes to sleep
+on its own**, and players cannot wake a sleeping Palworld server by joining. Put
+it to sleep by hand from the panel, the mobile app or the API when your group is
+done, and wake it the same way.
+
+## Limits in beta
+
+- **Needs the 16 GB plan.** Smaller plans do not have enough memory.
+- **No player count.** No auto sleep and no player list. See
+  [Sleep and wake](#sleep-and-wake).
+- **No wake on connect.**
+- **Settings only through startup variables.** Changes to
+  `PalWorldSettings.ini` are overwritten on every start. Settings that have no
+  startup variable keep the game's own value.
+- **No console commands from the panel.** Use admin commands in the game with the
+  admin password.
+- **No mods.** There is no mod setting for Palworld yet.
+- **Large worlds.** A very large world may need more than the 120 seconds the
+  platform waits on **Stop**.
+
+Something wrong? See [Troubleshooting Palworld](/docs/troubleshooting/palworld).

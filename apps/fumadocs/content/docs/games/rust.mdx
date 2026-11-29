@@ -1,0 +1,117 @@
+---
+title: Rust
+description: Your own Rust world with a custom seed, size and Oxide plugins, using the didstopia/rust-server image. Beta.
+icon: Axe
+---
+
+<Callout type="warn" title="Beta">
+  Rust is in beta on Alchemy. The setup follows the image's documentation but has
+  not run on many real servers yet. Read [Limits in beta](#limits-in-beta) before
+  you invite players.
+</Callout>
+
+You get a dedicated Rust server with your own map seed and size or a custom map,
+an optional Oxide (uMod) plugin loader, and full access to the server files.
+
+<GameFacts game="rust" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [Didstopia/rust-server](https://github.com/Didstopia/rust-server).
+
+## Plan and first boot
+
+The recommended plan is **Ember**. Rust needs at least 6 GB of game memory and
+about 12 GB on the volume. The first boot downloads the server through SteamCMD
+and generates the map, which takes up to about 20 minutes. The game is installed
+on your volume, so later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`rust-abc123.play.example.com:28015` or `203.0.113.10:28015`.
+</Step>
+<Step>
+Start Rust and press **F1** to open the console.
+</Step>
+<Step>
+Type `client.connect <address>` and press Enter.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="rust" />
+
+Players connect on UDP 28015. UDP 28017 answers the Steam query for the server
+list. Web RCON uses TCP 28016 and is bound to `127.0.0.1` on the VM, so it is not
+reachable from the internet.
+
+## Startup variables
+
+<GameVariables game="rust" />
+
+- A bigger `RUST_SERVER_WORLDSIZE` needs more memory and disk.
+- When `RUST_SERVER_LEVELURL` is set, the seed and the world size are ignored.
+- The RCON password is generated when the server is created. The server uses it to
+  save the world when it stops, so it is never empty.
+- The platform sets the ports, the save folder name (`server`) and the startup
+  options. You cannot change them.
+
+## Config files
+
+| Shortcut | Path |
+| --- | --- |
+| server.cfg | `server/server/cfg/server.cfg` |
+| Owners and moderators | `server/server/cfg/users.cfg` |
+
+Rust may not create these files on its own. If a shortcut opens an empty file,
+add your settings and save it. With Oxide on, plugins live in `oxide/plugins/` and
+their settings in `oxide/config/`.
+
+## Stop and save
+
+Rust does not read commands from the panel console. **Stop** asks the server to
+shut down. The image then tells Rust to save the world and quit, and the platform
+waits up to 120 seconds for it. Rust also saves every `RUST_SERVER_SAVE_INTERVAL`
+seconds (300 by default). **Kill** stops the container right away and loses
+everything since the last save.
+
+## Oxide plugins
+
+<Steps>
+<Step>
+Turn on `RUST_OXIDE_ENABLED` (**Oxide (uMod)**) and restart. Oxide is installed on
+start.
+</Step>
+<Step>
+Upload plugin `.cs` files into `oxide/plugins/`.
+</Step>
+<Step>
+Change plugin settings in `oxide/config/`.
+</Step>
+</Steps>
+
+## Sleep and wake
+
+Rust reports its player count through the Steam A2S query on UDP 28017. The panel
+uses it for auto sleep, but this has not been tested on Alchemy yet, so check that
+the player count in the panel looks right first. **Players cannot wake a sleeping
+Rust server by joining.** Someone with access has to wake it from the panel, the
+mobile app or the API.
+
+## Limits in beta
+
+- **Oxide, but no Carbon.** The image can install Oxide (uMod). Carbon is not
+  available.
+- **No console commands from the panel.** Use in-game admin commands as an owner
+  or moderator listed in `users.cfg`.
+- **No player list.** The Players tab does not list Rust players.
+- **No wake on connect.** See [Sleep and wake](#sleep-and-wake).
+- **Large saves.** A very large world may need more than the 120 seconds the
+  platform waits on **Stop**. Keep the save interval short.
+- **Memory.** Bigger maps and more players need more memory. If the server runs
+  out, move to a bigger plan or lower the world size.
+
+Something wrong? See [Troubleshooting Rust](/docs/troubleshooting/rust).

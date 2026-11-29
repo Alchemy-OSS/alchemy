@@ -1,13 +1,7 @@
 import { randomBytes } from "node:crypto";
 
+import { GAME_SLUG_PREFIX } from "@alchemy/shared/domains";
 import type { GameId } from "@alchemy/shared/games";
-
-const SLUG_PREFIX: Record<GameId, string> = {
-	cs2: "cs2",
-	"minecraft-bedrock": "mcbe",
-	"minecraft-java": "mc",
-	tf2: "tf2",
-};
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -18,5 +12,5 @@ export function generateSlug(gameId: GameId, length = 8): string {
 	for (const byte of bytes) {
 		suffix += ALPHABET[byte % ALPHABET.length];
 	}
-	return `${SLUG_PREFIX[gameId]}-${suffix}`;
+	return `${GAME_SLUG_PREFIX[gameId]}-${suffix}`;
 }

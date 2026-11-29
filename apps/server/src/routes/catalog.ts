@@ -20,6 +20,7 @@ import {
 	currentClientCapabilities,
 	plansForClient,
 } from "../lib/client-capabilities";
+import { gamesForClient } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
 import { readQuery } from "../lib/validate";
 import type { VersionCatalog } from "../services/versions";
@@ -146,9 +147,20 @@ export function createCatalogRoutes(
 		c.header("Cache-Control", "public, max-age=60");
 		c.header("Vary", CLIENT_CAPABILITIES_HEADER);
 		// v5: pre-v5 clients parse plan ids strictly (no Colossus for them).
-		const plans = plansForClient(catalog.plans, currentClientCapabilities());
+		const capabilities = currentClientCapabilities();
+		// More games: clients without `games-v8` parse game ids strictly, so
+		// they get neither the newer games nor their ids in `supportedGames`.
+		const games = gamesForClient(catalog.games, capabilities);
+		const gameIds = new Set<string>(games.map((game) => game.id));
+		const plans = plansForClient(catalog.plans, capabilities)
+			.map((plan) => ({
+				...plan,
+				supportedGames: plan.supportedGames.filter((id) => gameIds.has(id)),
+			}))
+			.filter((plan) => plan.supportedGames.length > 0);
 		return c.json({
 			...catalog,
+			games,
 			plans,
 			wakerLocations: await currentWakers(),
 		});

@@ -4,6 +4,7 @@ import {
 	type GameServerDoc,
 } from "@alchemy/db/models/game-server.model";
 import { SubdomainSchema } from "@alchemy/shared/domains";
+import { gameVariableWithRole, getGame } from "@alchemy/shared/games";
 import {
 	BADGE_CONTENT_TYPE,
 	BadgeQuerySchema,
@@ -34,7 +35,6 @@ const CACHE_CONTROL = "public, max-age=15, stale-while-revalidate=15";
 const CACHE_ENTRIES = 5000;
 const NAME_SAMPLE = 12;
 const HOUR_SECONDS = 3600;
-const MOTD_KEYS = ["MOTD", "SERVER_NAME", "SRCDS_HOSTNAME", "CS2_SERVERNAME"];
 const VERSION_EXACT = /^\d+\.\d+(?:\.\d+)?(?:-[\w.-]+)?$/;
 const BADGE_CHAR_WIDTH = 6.5;
 const BADGE_PADDING = 10;
@@ -93,6 +93,20 @@ export function renderBadge(
  * servers answer the same 404. Responses are cached for
  * PUBLIC_STATUS_CACHE_SECONDS and rate limited per client IP.
  */
+/**
+ * The value of the variable the game's definition marks as the server
+ * name, or null when the game has none or it is empty.
+ */
+function serverNameOf(
+	gameId: string,
+	variables: Record<string, string>
+): string | null {
+	const game = getGame(gameId);
+	const variable = game ? gameVariableWithRole(game, "server-name") : undefined;
+	const value = variable ? variables[variable.key] : undefined;
+	return value && value.trim() !== "" ? value : null;
+}
+
 export function createPublicRoutes(deps: AppDeps) {
 	const { billing, bus, config, turnstile } = deps;
 	const app = new Hono();
@@ -165,19 +179,17 @@ export function createPublicRoutes(deps: AppDeps) {
 		const version =
 			server.lastRunVersion ??
 			(VERSION_EXACT.test(configured) ? configured : null);
-		const motd = MOTD_KEYS.map((key) => variables[key]).find(
-			(value) => value && value.trim() !== ""
-		);
 		const wakeable =
 			server.status === "hibernated" &&
 			Boolean(server.autoWake?.enabled) &&
+			getGame(server.gameId)?.wakeOnConnect === true &&
 			Boolean(server.publicStatus?.publicWake) &&
 			wakeDisabledReason(server, billing) === null;
 		return {
 			connectAddress: connectAddress(server, { dnsZone: config.dnsZone }),
 			gameId: server.gameId,
 			label: server.subdomain ?? "",
-			motd: motd ?? null,
+			motd: serverNameOf(server.gameId, variables),
 			name: server.name,
 			players,
 			state,

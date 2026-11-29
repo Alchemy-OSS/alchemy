@@ -12,10 +12,12 @@
  * its public ports, SFTP (nothing listens unless the agent enables it;
  * password auth issued through the control plane), ICMP and SSH from the
  * control plane. Game server stages reference it by id (`GS_FIREWALL_ID`)
- * instead of declaring their own, so the account total becomes 4 game
- * Firewalls + 1 control + 1 per waker (+ a small extras Firewall only for
- * servers with extra ports), instead of one per server against Hetzner's
- * account-wide limit of 50 (all projects count).
+ * instead of declaring their own, so the account total becomes one game
+ * Firewall per catalog game (12 since the more-games batch) + 1 control +
+ * 1 per waker (+ a small extras Firewall only for servers with extra
+ * ports), instead of one per server against Hetzner's account-wide limit
+ * of 50 (all projects count). Each game added to the catalog takes one more
+ * of the 50, which leaves fewer for servers with extra ports.
  *
  * Wakers (wake-on-connect, ./wakers.ts): declared here, in the customer
  * project, because a Floating IP can only be assigned to a server of its

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { GAMES } from "../packages/shared/src/games";
+import { PLANS, planSupportsGame } from "../packages/shared/src/plans";
 import {
 	CONFIRM_FLAG,
 	describePlan,
@@ -151,8 +153,11 @@ describe("launch-smoke guard rails", () => {
 	});
 
 	test("one server per game; CS2 is skipped without a GSLT", () => {
+		// The default run: the four games of before, as before.
 		const games = new Set<string>(
-			SMOKE_PAIRS.map((candidate) => candidate.gameId)
+			SMOKE_PAIRS.filter((candidate) => !candidate.optIn).map(
+				(candidate) => candidate.gameId
+			)
 		);
 		expect([...games].sort()).toEqual(
 			["cs2", "minecraft-bedrock", "minecraft-java", "tf2"].sort()
@@ -164,7 +169,10 @@ describe("launch-smoke guard rails", () => {
 		);
 		expect(without.skipped[0]).toContain("SMOKE_CS2_GSLT");
 		const withGslt = selectPairs({ only: null }, { cs2Gslt: "gslt" });
-		expect(withGslt.pairs).toHaveLength(SMOKE_PAIRS.length);
+		expect(withGslt.pairs).toHaveLength(
+			SMOKE_PAIRS.filter((candidate) => !candidate.optIn).length
+		);
+		expect(withGslt.pairs.some((candidate) => candidate.optIn)).toBe(false);
 		expect(describePlan(withGslt.pairs, "nbg1")).toContain("+ Static IP");
 	});
 
@@ -238,5 +246,88 @@ describe("launch-smoke flow (fake API)", () => {
 		const result = await runPair(ctx, pair("tf2-ember"));
 		expect(result.error).toContain("409");
 		expect(calls.map((call) => call.method)).toEqual(["POST"]);
+	});
+
+	test("the beta games only run when named in --only", () => {
+		const optIn = SMOKE_PAIRS.filter((candidate) => candidate.optIn);
+		expect<string[]>(optIn.map((candidate) => candidate.gameId).sort()).toEqual(
+			[
+				"gmod",
+				"l4d2",
+				"palworld",
+				"project-zomboid",
+				"rust",
+				"satisfactory",
+				"terraria",
+				"valheim",
+			].sort()
+		);
+		for (const candidate of optIn) {
+			const game = GAMES[candidate.gameId];
+			// Each on a plan that can run it, and no Static IP for a game
+			// the waker cannot answer for.
+			expect(planSupportsGame(PLANS[candidate.planId], game)).toBe(true);
+			expect(candidate.staticIp).toBe(game.wakeOnConnect);
+		}
+		const { only } = parseSmokeArgs(["--only", "rust-ember,gmod-spark"]);
+		const selected = selectPairs({ only }, { cs2Gslt: undefined });
+		expect(selected.pairs.map((candidate) => candidate.label)).toEqual([
+			"gmod-spark",
+			"rust-ember",
+		]);
+	});
+
+	test("a game without wake on connect: no auto-wake, woken through the API", async () => {
+		const { calls, fetchFn } = fakeApi();
+		const lines: string[] = [];
+		let probes = 0;
+		const ctx = context(
+			fetchFn,
+			() => {
+				probes += 1;
+				return Promise.resolve({ name: "Rust", sleeping: false });
+			},
+			lines
+		);
+		const result = await runPair(ctx, pair("rust-ember"));
+		expect(result.error).toBeNull();
+		expect(
+			calls
+				.filter((call) => call.method !== "GET")
+				.map((call) => `${call.method} ${call.path}`)
+		).toEqual([
+			"POST /api/servers",
+			"POST /api/servers/srv1/hibernate",
+			"POST /api/servers/srv1/wake",
+			"DELETE /api/servers/srv1",
+		]);
+		expect(calls[0]?.body).toMatchObject({
+			gameId: "rust",
+			planId: "ember",
+			staticIp: false,
+		});
+		// Probed while running (after create and after the wake), never asleep.
+		expect(probes).toBe(2);
+	});
+
+	test("a game without a query protocol is not probed at all", async () => {
+		const { fetchFn } = fakeApi();
+		const lines: string[] = [];
+		let probes = 0;
+		const ctx = context(
+			fetchFn,
+			() => {
+				probes += 1;
+				return Promise.reject(new Error("must not be called"));
+			},
+			lines
+		);
+		const result = await runPair(ctx, pair("palworld-blaze"));
+		expect(result.error).toBeNull();
+		expect(probes).toBe(0);
+		expect(lines.join("\n")).toContain("no status probe exists for this game");
+		expect(Object.keys(result.timings).sort()).toEqual(
+			["create", "hibernate", "wake"].sort()
+		);
 	});
 });

@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+import {
+	CS2_QUICK_COMMANDS,
+	MINECRAFT_BEDROCK_QUICK_COMMANDS,
+	MINECRAFT_JAVA_QUICK_COMMANDS,
+	TF2_QUICK_COMMANDS,
+} from "./game-quick-commands";
+import { MORE_GAMES } from "./games-more";
 import { PlanIdSchema } from "./plans";
 
 /**
@@ -8,16 +15,64 @@ import { PlanIdSchema } from "./plans";
  * Volume is bind-mounted into the container at `dataMountPath`.
  */
 
-export const GameIdSchema = z.enum([
+/**
+ * Game ids every client released before the more-games batch understands.
+ * Old native builds parse `GameServerDto.gameId` strictly with this list,
+ * so a server of a newer game must not reach a client without the
+ * `games-v8` capability (see `gameVisibleToClient` in `@alchemy/shared/api`).
+ */
+export const LEGACY_GAME_IDS = [
 	"minecraft-java",
 	"minecraft-bedrock",
 	"tf2",
 	"cs2",
+] as const;
+export const LegacyGameIdSchema = z.enum(LEGACY_GAME_IDS);
+export type LegacyGameId = z.infer<typeof LegacyGameIdSchema>;
+
+/** Never reorder or remove ids; new games are appended. */
+export const GameIdSchema = z.enum([
+	...LEGACY_GAME_IDS,
+	"gmod",
+	"l4d2",
+	"rust",
+	"valheim",
+	"palworld",
+	"terraria",
+	"satisfactory",
+	"project-zomboid",
 ]);
 export type GameId = z.infer<typeof GameIdSchema>;
 
+/** Whether a game id is one clients from before the more-games batch understand. */
+export function isLegacyGameId(id: string): id is LegacyGameId {
+	return LegacyGameIdSchema.safeParse(id).success;
+}
+
+/**
+ * What kind of server a game is. Code that used to treat "everything that
+ * is not Minecraft" as a Source server switches on this instead.
+ *
+ * - `minecraft-java`, `minecraft-bedrock`: the two Minecraft editions.
+ * - `source`: a Source Dedicated Server (SRCDS): A2S query, `status` on the
+ *   console, `kickid` / `banid`, the `connect` command and `steam://connect`.
+ * - `generic`: none of the above. Neutral behaviour: the connect card shows
+ *   the plain address with the game's `joinHint`, there is no player list
+ *   and no player action, and quick commands come from the definition only.
+ */
+export const GameFamilySchema = z.enum([
+	"minecraft-java",
+	"minecraft-bedrock",
+	"source",
+	"generic",
+]);
+export type GameFamily = z.infer<typeof GameFamilySchema>;
+
 export const PortSchema = z.object({
-	/** Logical name, e.g. "game", "rcon", "sourcetv". */
+	/**
+	 * Logical name, e.g. "game", "rcon", "sourcetv". Exactly one port is
+	 * named "game": the one players connect to (the connect address uses it).
+	 */
 	name: z.string(),
 	port: z.number().int().min(1).max(65_535),
 	protocol: z.enum(["tcp", "udp"]),
@@ -26,10 +81,71 @@ export const PortSchema = z.object({
 });
 export type Port = z.infer<typeof PortSchema>;
 
+/** An env key as `docker run --env` takes it (`NAME`, `RUST_SERVER_PORT`, `maxplayers`). */
+const ENV_KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/**
+ * A launch flag of a composed argument string (`+rcon_password`,
+ * `+host_workshop_collection`, `-authkey`): `+` or `-`, then a name.
+ */
+const LAUNCH_FLAG = /^[+-][A-Za-z_][A-Za-z0-9_.]*$/;
+
+/**
+ * What a value may look like when it is put into a composed launch argument
+ * string (see `launchArg` of {@link GameVariableSchema}). The image splits
+ * that string on whitespace without quoting, so the value must be one plain
+ * word: letters, digits and `_ . : @ , = / % ^ + -` only (so no whitespace,
+ * quote, backslash, `$`, backtick, `;`, `&`, `|`, `<`, `>`, glob or control
+ * character), and it must not start with `+` or `-`, which would start a
+ * new launch flag.
+ */
+export const LAUNCH_ARG_VALUE_PATTERN =
+	/^[A-Za-z0-9_.:@,=/%^][A-Za-z0-9_.:@,=/%^+-]*$/;
+/** Longest value accepted in a composed launch argument string. */
+export const LAUNCH_ARG_VALUE_MAX_CHARS = 128;
+/** Shown by the API when a value does not fit {@link LAUNCH_ARG_VALUE_PATTERN}. */
+export const LAUNCH_ARG_VALUE_MESSAGE =
+	"Use only letters, digits and _ . : @ , = / % ^ + - without spaces, and do not start with + or -";
+
+/** Whether `value` may be put into a composed launch argument string. */
+export function isLaunchArgValue(value: string): boolean {
+	return (
+		value.length <= LAUNCH_ARG_VALUE_MAX_CHARS &&
+		LAUNCH_ARG_VALUE_PATTERN.test(value)
+	);
+}
+
+/**
+ * What a variable is for, so the control plane, the agent, the waker and
+ * the panel do not guess env keys per game. At most one variable of a game
+ * has each role.
+ *
+ * - `gslt`: the Steam Game Server Login Token (the GSLT helper shows only
+ *   for games that have one, with the definition's `steamAppId`).
+ * - `max-players`: the player limit (waker replies, status page).
+ * - `rcon-password`: the RCON password of the game.
+ * - `server-name`: the name players see in the server browser.
+ */
+export const GameVariableRoleSchema = z.enum([
+	"gslt",
+	"max-players",
+	"rcon-password",
+	"server-name",
+]);
+export type GameVariableRole = z.infer<typeof GameVariableRoleSchema>;
+
 /** A user-editable startup variable (env var passed to the container). */
 export const GameVariableSchema = z.object({
 	default: z.string(),
 	description: z.string().optional(),
+	/**
+	 * Translates the stored value into what the image expects, for example a
+	 * boolean the image reads as `1` / `0` (`{ false: "0", true: "1" }`) or an
+	 * enum with readable options (`{ small: "1", medium: "2", large: "3" }`).
+	 * A value without an entry is passed as it is. A value translated to ""
+	 * is left out of the env (unless `forceEmpty`).
+	 */
+	envValues: z.record(z.string(), z.string()).optional(),
 	/**
 	 * Always pass the variable to the container, even when its value is
 	 * empty (v3 H1). Used where the image's own default for an unset
@@ -51,9 +167,44 @@ export const GameVariableSchema = z.object({
 	 * Settings; undefined = general startup variable.
 	 */
 	group: z.enum(["workshop", "modpack"]).optional(),
-	key: z.string(),
+	/** `type: "number"` only: the value must be a whole number. */
+	integer: z.boolean().optional(),
+	/**
+	 * The env key the image reads. With `launchArg` it is only the name the
+	 * value is stored under and is never an env of its own.
+	 */
+	key: z.string().regex(ENV_KEY),
 	label: z.string(),
+	/**
+	 * The image has no env key for this setting, only one env that holds
+	 * extra launch arguments. The variable is then not passed as its own env:
+	 * when its value is not empty, `<flag> <value>` is appended to the env
+	 * named `env` (after that env's static value, in the order of the
+	 * definition's variables). The value must fit
+	 * {@link LAUNCH_ARG_VALUE_PATTERN}; {@link resolveGameEnv} throws a
+	 * {@link LaunchArgumentError} otherwise.
+	 */
+	launchArg: z
+		.object({
+			env: z.string().regex(ENV_KEY),
+			flag: z.string().regex(LAUNCH_FLAG),
+		})
+		.optional(),
+	/** `type: "number"` only: largest accepted value. */
+	max: z.number().optional(),
+	/** `type: "number"` only: smallest accepted value. */
+	min: z.number().optional(),
+	/** A non-empty value must have at least this many characters. */
+	minLength: z.number().int().min(1).optional(),
 	options: z.array(z.string()).optional(),
+	/**
+	 * Regex source (compiled with the `u` flag, write it anchored) a
+	 * non-empty value must match. For values the image writes into a file
+	 * name, a config line or a URL.
+	 */
+	pattern: z.string().optional(),
+	/** Shown when the value does not match `pattern`. */
+	patternMessage: z.string().optional(),
 	/**
 	 * v5 B10: while this variable is empty, internet players cannot join
 	 * (CS2 without a GSLT is LAN-only). The wizard, Startup variables tab
@@ -62,6 +213,8 @@ export const GameVariableSchema = z.object({
 	requiredForPublicPlay: z.boolean().optional(),
 	/** Changing this requires a container recreate (always true for env vars, kept for UI hints). */
 	requiresRestart: z.boolean().default(true),
+	/** What the variable is for (see {@link GameVariableRoleSchema}). */
+	role: GameVariableRoleSchema.optional(),
 	type: z.enum(["string", "number", "boolean", "enum", "secret"]),
 	/** When false the variable is shown read-only. */
 	userEditable: z.boolean().default(true),
@@ -137,6 +290,19 @@ export const WEAK_SECRETS = ["changeme", ""] as const;
 /** Random bytes behind a `generate: "random32"` value (base64url: 32 chars). */
 export const GENERATED_SECRET_BYTES = 24;
 
+/**
+ * A generated secret as it may be stored: base64url with a leading `-`
+ * replaced by `_`. A value that starts with `-` would be read as a new
+ * switch when it is put into a launch argument string (Garry's Mod
+ * `+rcon_password`, and the images of TF2 and CS2 that build their command
+ * line from env), and plain base64url starts with `-` in 1 of 64 cases.
+ * The control plane passes every new `random32` value and its fallback
+ * secret through this.
+ */
+export function launchSafeSecret(value: string): string {
+	return value.startsWith("-") ? `_${value.slice(1)}` : value;
+}
+
 export function isWeakSecret(value: string | undefined): boolean {
 	const normalized = (value ?? "").trim().toLowerCase();
 	return (WEAK_SECRETS as readonly string[]).includes(normalized);
@@ -164,7 +330,113 @@ export const MINECRAFT_EULA: GameEula = {
 export const MINECRAFT_DISCLAIMER =
 	"NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.";
 
-export const GameDefinitionSchema = z.object({
+// ---------------------------------------------------------------------------
+// Stop grace, extra mounts, quick commands (more-games batch)
+// ---------------------------------------------------------------------------
+
+/**
+ * `docker run --stop-timeout` and how long the agent waits after SIGTERM
+ * before it kills, unless the game sets `stopTimeoutSeconds`.
+ */
+export const DEFAULT_STOP_TIMEOUT_SECONDS = 10;
+/** Upper bound of `stopTimeoutSeconds` (below the control plane's `host.prepareShutdown` timeout). */
+export const MAX_STOP_TIMEOUT_SECONDS = 150;
+export const StopTimeoutSecondsSchema = z
+	.number()
+	.int()
+	.min(1)
+	.max(MAX_STOP_TIMEOUT_SECONDS);
+
+/** Most extra mounts one game may declare. */
+export const MAX_EXTRA_MOUNTS = 4;
+/** Longest `source` or `target` of an extra mount. */
+export const EXTRA_MOUNT_PATH_MAX_CHARS = 255;
+/** One path segment of an extra mount: no separator, colon, space or control character. */
+const MOUNT_SEGMENT = /^[A-Za-z0-9._-]+$/;
+
+function safeMountSegments(segments: readonly string[]): boolean {
+	return (
+		segments.length > 0 &&
+		segments.every(
+			(segment) =>
+				MOUNT_SEGMENT.test(segment) && segment !== "." && segment !== ".."
+		)
+	);
+}
+
+/**
+ * Whether `source` is a safe extra mount source: a path relative to the
+ * game data directory with `/` separators, no leading or trailing slash, no
+ * empty, `.` or `..` segment, and only `[A-Za-z0-9._-]` in each segment (so
+ * no `:` that would split a `--volume` argument). The agent checks it
+ * again, and also that no part of the path on disk is a symlink.
+ */
+export function isSafeMountSource(source: string): boolean {
+	return (
+		source.length <= EXTRA_MOUNT_PATH_MAX_CHARS &&
+		safeMountSegments(source.split("/"))
+	);
+}
+
+/**
+ * Whether `target` is a safe extra mount target: an absolute container path
+ * (not `/` itself) with the same segment rules as {@link isSafeMountSource}.
+ */
+export function isSafeMountTarget(target: string): boolean {
+	return (
+		target.length <= EXTRA_MOUNT_PATH_MAX_CHARS &&
+		target.startsWith("/") &&
+		safeMountSegments(target.slice(1).split("/"))
+	);
+}
+
+/**
+ * One more bind mount of the game container: `<dataDir>/<source>` on the
+ * host at `target` in the container. Used where an image declares a
+ * `VOLUME` below the data mount (Docker would put an anonymous volume
+ * there, which resets on recreate). The agent creates the source directory
+ * with the game's file owner; the mounts are part of the config hash.
+ */
+export const ExtraMountSchema = z.object({
+	source: z.string().refine(isSafeMountSource, {
+		message:
+			"Must be a path relative to the data directory without empty, . or .. segments",
+	}),
+	target: z.string().refine(isSafeMountTarget, {
+		message: "Must be an absolute container path without . or .. segments",
+	}),
+});
+export type ExtraMount = z.infer<typeof ExtraMountSchema>;
+
+/**
+ * A quick command under the console input: sent as it is, or a template
+ * where the user fills in `{arg}` first (`QUICK_COMMAND_ARG` in
+ * `@alchemy/shared/game-quick-commands`).
+ */
+export const QuickCommandSchema = z.object({
+	/** Placeholder for the argument when the command contains `{arg}`. */
+	argPlaceholder: z.string().optional(),
+	command: z.string().min(1),
+	label: z.string().min(1),
+});
+export type QuickCommand = z.infer<typeof QuickCommandSchema>;
+
+/** Source family only: what the waker's A2S_INFO reply says while the server sleeps. */
+export const SourceInfoSchema = z.object({
+	/** Game description text (`Team Fortress`). */
+	description: z.string().min(1),
+	/** Game directory, the `-game` folder (`tf`, `csgo`, `garrysmod`). */
+	folder: z.string().regex(/^[a-z0-9_]+$/),
+});
+export type SourceInfo = z.infer<typeof SourceInfoSchema>;
+
+const DefinitionSchema = z.object({
+	/**
+	 * The game is new on the platform and its definition has not run on a
+	 * real VM yet: the UI shows a "Beta" badge wherever games are picked or
+	 * listed. Absent = false.
+	 */
+	beta: z.boolean().optional(),
 	/**
 	 * Capabilities added back after `--cap-drop ALL` (v3 H2); defaults to
 	 * {@link DEFAULT_CONTAINER_CAP_ADD}. Read through {@link gameContainerLimits}.
@@ -172,11 +444,22 @@ export const GameDefinitionSchema = z.object({
 	capAdd: z.array(CapabilitySchema).max(32).optional(),
 	/** Files shown as "quick config" shortcuts in the panel, relative to the data dir. */
 	configFiles: z.array(z.object({ label: z.string(), path: z.string() })),
+	/**
+	 * Whether the game reads console commands from the container's stdin.
+	 * False: a command typed in the panel, a quick command or a command step
+	 * of a schedule reaches nothing, so the panel offers none of them and
+	 * `stopCommand` is empty (the game is stopped with SIGTERM).
+	 */
+	consoleInput: z.boolean(),
 	/** Absolute path inside the container where persistent data lives. */
 	dataMountPath: z.string(),
 	description: z.string(),
 	docsUrl: z.string().url().optional(),
-	/** Static env always passed to the container. Values may contain `{{MEMORY_MB}}` / `{{PORT_game}}` templates. */
+	/**
+	 * Static env always passed to the container. Values may contain
+	 * `{{MEMORY_MB}}`, `{{HEAP_MB}}` (75 percent of the game memory, rounded
+	 * down to a whole MB) and `{{PORT_game}}` templates.
+	 */
 	env: z.record(z.string(), z.string()),
 	/**
 	 * v5 B7: a license the server operator must accept before the game may
@@ -184,6 +467,14 @@ export const GameDefinitionSchema = z.object({
 	 * `envKey=envValue` only once accepted (see {@link resolveGameEnv}).
 	 */
 	eula: GameEulaSchema.optional(),
+	/**
+	 * More bind mounts from inside the data directory (see
+	 * {@link ExtraMountSchema}). Only where an image would otherwise keep
+	 * customer data in an anonymous volume.
+	 */
+	extraMounts: z.array(ExtraMountSchema).max(MAX_EXTRA_MOUNTS).optional(),
+	/** What kind of server this is (see {@link GameFamilySchema}). */
+	family: GameFamilySchema,
 	/** UID:GID the container writes files as (used by the agent to chown uploads). */
 	fileOwner: z.string(),
 	/**
@@ -207,6 +498,11 @@ export const GameDefinitionSchema = z.object({
 	imageTag: ImageReferenceSchema,
 	/** Approximate first-install download size in GB (UI hint). */
 	installSizeGb: z.number(),
+	/**
+	 * `generic` games: one short sentence that tells a player how to join
+	 * with the address, shown under it on the connect card.
+	 */
+	joinHint: z.string().optional(),
 	/** Minimum RAM in MB the plan must offer. */
 	minMemoryMb: z.number().int(),
 	name: z.string(),
@@ -216,17 +512,250 @@ export const GameDefinitionSchema = z.object({
 	/** How the agent counts players for auto-hibernate. */
 	query: z.enum(["minecraft", "a2s", "none"]),
 	/**
+	 * The port the query protocol answers on, where it is not the game port
+	 * (Rust 28017, Valheim 2457). Must be one of `ports`. The control plane
+	 * passes it as `GameRuntimeConfig.queryPort`; absent = the agent picks
+	 * the first port of the query's protocol, as before.
+	 */
+	queryPort: z.number().int().min(1).max(65_535).optional(),
+	/**
+	 * Quick commands under the console input, in UI order. An empty list
+	 * hides the row. Must be empty when `consoleInput` is false.
+	 */
+	quickCommands: z.array(QuickCommandSchema),
+	/**
 	 * The one plan highlighted (and preselected) for this game in the
 	 * pricing and deploy UI (v3 U1). Must support the game.
 	 */
 	recommendedPlan: PlanIdSchema,
 	shortName: z.string(),
+	/** `source` family: required, see {@link SourceInfoSchema}. */
+	sourceInfo: SourceInfoSchema.optional(),
 	/** Regex (string) that, when matched in console output, marks the server as fully started. */
 	startedPattern: z.string(),
-	/** Console command used for graceful stop (sent to stdin) before SIGTERM. */
+	/**
+	 * Steam app id of the game client (not of the dedicated server), where
+	 * the game is on Steam: 440 for TF2, 4000 for Garry's Mod. The GSLT
+	 * helper names it, and the waker's Source reply carries it.
+	 */
+	steamAppId: z.number().int().min(1).optional(),
+	/**
+	 * Console command used for graceful stop (sent to stdin) before SIGTERM.
+	 * "" = none: the game is stopped with SIGTERM right away.
+	 */
 	stopCommand: z.string(),
+	/**
+	 * Seconds the game gets to save and exit after SIGTERM (the `docker run
+	 * --stop-timeout` value and the agent's wait before it kills). Absent =
+	 * {@link DEFAULT_STOP_TIMEOUT_SECONDS}. Read through
+	 * {@link gameStopTimeoutSeconds}.
+	 */
+	stopTimeoutSeconds: StopTimeoutSecondsSchema.optional(),
 	variables: z.array(GameVariableSchema),
+	/**
+	 * Whether the waker can answer for this game while it sleeps and wake it
+	 * when a player joins (Minecraft and Source protocols). False: the
+	 * server never wakes on connect, the API refuses `autoWake` and the UI
+	 * does not promise it; a static IP still works.
+	 */
+	wakeOnConnect: z.boolean(),
 });
+
+type DefinitionInput = z.infer<typeof DefinitionSchema>;
+
+/** Whether `pattern` compiles as a regex with the `u` flag. */
+function isValidPattern(pattern: string): boolean {
+	try {
+		return new RegExp(pattern, "u").source.length > 0;
+	} catch {
+		return false;
+	}
+}
+
+/** Rules that tie the fields of one variable together. */
+function variableProblems(variable: DefinitionInput["variables"][number]) {
+	const problems: string[] = [];
+	const numeric = variable.type === "number";
+	if (
+		!numeric &&
+		(variable.integer !== undefined ||
+			variable.min !== undefined ||
+			variable.max !== undefined)
+	) {
+		problems.push("integer, min and max need type number");
+	}
+	if (
+		variable.min !== undefined &&
+		variable.max !== undefined &&
+		variable.min > variable.max
+	) {
+		problems.push("min is above max");
+	}
+	if (variable.pattern !== undefined && !isValidPattern(variable.pattern)) {
+		problems.push("pattern is not a valid regex");
+	}
+	if (variable.launchArg && variable.forceEmpty) {
+		problems.push("a launch argument cannot be forceEmpty");
+	}
+	if (variable.launchArg && variable.envValues) {
+		problems.push("a launch argument cannot have envValues");
+	}
+	if (
+		variable.launchArg &&
+		variable.default !== "" &&
+		!isLaunchArgValue(variable.default)
+	) {
+		problems.push("default does not fit a launch argument");
+	}
+	return problems;
+}
+
+/** Rules that tie one variable to the env of its game. */
+function variableEnvProblems(
+	variable: DefinitionInput["variables"][number],
+	game: DefinitionInput,
+	ownEnvKeys: ReadonlySet<string>
+): string[] {
+	const problems: string[] = [];
+	if (!variable.launchArg && variable.key in game.env) {
+		problems.push("also a static env");
+	}
+	if (variable.launchArg && ownEnvKeys.has(variable.launchArg.env)) {
+		problems.push(`${variable.launchArg.env} is a customer variable`);
+	}
+	if (variable.launchArg && variable.key === variable.launchArg.env) {
+		problems.push("composes into itself");
+	}
+	return problems;
+}
+
+/** Rules that tie the variables of a game to each other and to its env. */
+function variableSetProblems(game: DefinitionInput): string[] {
+	const problems: string[] = [];
+	const keys = new Set<string>();
+	const roles = new Set<string>();
+	const ownEnvKeys = new Set(
+		game.variables.filter((v) => !v.launchArg).map((v) => v.key)
+	);
+	for (const variable of game.variables) {
+		const own = [
+			...variableProblems(variable),
+			...variableEnvProblems(variable, game, ownEnvKeys),
+		];
+		if (keys.has(variable.key)) {
+			own.push("declared twice");
+		}
+		keys.add(variable.key);
+		if (variable.role && roles.has(variable.role)) {
+			own.push(`role ${variable.role} is taken`);
+		}
+		if (variable.role) {
+			roles.add(variable.role);
+		}
+		for (const problem of own) {
+			problems.push(`${variable.key}: ${problem}`);
+		}
+	}
+	if (game.eula && ownEnvKeys.has(game.eula.envKey)) {
+		problems.push(`${game.eula.envKey}: the EULA env is a customer variable`);
+	}
+	return problems;
+}
+
+/** Rules for the ports and the query port of a game. */
+function portProblems(game: DefinitionInput): string[] {
+	const problems: string[] = [];
+	if (game.ports.filter((port) => port.name === "game").length !== 1) {
+		problems.push('exactly one port must be named "game"');
+	}
+	const portKeys = game.ports.map((port) => `${port.port}/${port.protocol}`);
+	if (new Set(portKeys).size !== portKeys.length) {
+		problems.push("a port is listed twice");
+	}
+	if (
+		game.queryPort !== undefined &&
+		!game.ports.some(
+			(port) =>
+				port.port === game.queryPort &&
+				port.protocol === (game.query === "minecraft" ? "tcp" : "udp")
+		)
+	) {
+		problems.push("queryPort is not one of the ports");
+	}
+	if (game.queryPort !== undefined && game.query === "none") {
+		problems.push("queryPort without a query");
+	}
+	return problems;
+}
+
+/** Rules that tie the console and the family fields of a game together. */
+function familyProblems(game: DefinitionInput): string[] {
+	const problems: string[] = [];
+	if (!game.consoleInput && game.quickCommands.length > 0) {
+		problems.push("quick commands need consoleInput");
+	}
+	if (!game.consoleInput && game.stopCommand !== "") {
+		problems.push("a stop command needs consoleInput");
+	}
+	if (
+		game.family === "source" &&
+		!(game.sourceInfo && game.steamAppId !== undefined)
+	) {
+		problems.push("a source game needs sourceInfo and steamAppId");
+	}
+	// A2S_INFO carries the app id as an unsigned 16 bit number.
+	if (game.family === "source" && (game.steamAppId ?? 0) > 65_535) {
+		problems.push("the steamAppId of a source game must fit 16 bits");
+	}
+	if (game.family === "generic" && !game.joinHint) {
+		problems.push("a generic game needs a joinHint");
+	}
+	if (game.family === "generic" && game.wakeOnConnect) {
+		problems.push("generic games have no wake protocol");
+	}
+	return problems;
+}
+
+/** Rules for the extra mounts of a game. */
+function extraMountProblems(game: DefinitionInput): string[] {
+	const problems: string[] = [];
+	const targets = new Set<string>();
+	for (const mount of game.extraMounts ?? []) {
+		const inside = `${game.dataMountPath}/`;
+		if (
+			mount.target === game.dataMountPath ||
+			game.dataMountPath.startsWith(`${mount.target}/`)
+		) {
+			problems.push(`extra mount ${mount.target} hides the data mount`);
+		}
+		if (
+			mount.target.startsWith(inside) &&
+			mount.target.slice(inside.length) !== mount.source
+		) {
+			problems.push(
+				`extra mount ${mount.target} must map to the same path in the data directory`
+			);
+		}
+		if (targets.has(mount.target)) {
+			problems.push(`extra mount ${mount.target} is listed twice`);
+		}
+		targets.add(mount.target);
+	}
+	return problems;
+}
+
+export const GameDefinitionSchema = DefinitionSchema.superRefine(
+	(game, context) => {
+		for (const message of [
+			...portProblems(game),
+			...familyProblems(game),
+			...extraMountProblems(game),
+			...variableSetProblems(game),
+		]) {
+			context.addIssue({ code: "custom", message });
+		}
+	}
+);
 export type GameDefinition = z.infer<typeof GameDefinitionSchema>;
 
 export const GAMES: Record<GameId, GameDefinition> = {
@@ -238,12 +767,14 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				path: "game/csgo/cfg/gamemode_competitive_server.cfg",
 			},
 		],
+		consoleInput: true,
 		dataMountPath: "/home/steam/cs2-dedicated",
 		description:
 			"Competitive, casual, deathmatch or workshop maps with full cfg access.",
 		docsUrl:
 			"https://developer.valvesoftware.com/wiki/Counter-Strike_2/Dedicated_Servers",
 		env: { CS2_PORT: "27015", TV_PORT: "27020" },
+		family: "source",
 		fileOwner: "1000:1000",
 		firstBootMinutes: 30,
 		id: "cs2",
@@ -259,9 +790,12 @@ export const GAMES: Record<GameId, GameDefinition> = {
 			{ name: "sourcetv", port: 27_020, protocol: "udp", public: true },
 		],
 		query: "a2s",
+		quickCommands: CS2_QUICK_COMMANDS,
 		recommendedPlan: "blaze",
 		shortName: "CS2",
+		sourceInfo: { description: "Counter-Strike 2", folder: "csgo" },
 		startedPattern: "GC Connection established|Host activate",
+		steamAppId: 730,
 		stopCommand: "quit",
 		variables: [
 			{
@@ -269,6 +803,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				key: "CS2_SERVERNAME",
 				label: "Server name",
 				requiresRestart: true,
+				role: "server-name",
 				type: "string",
 				userEditable: true,
 			},
@@ -294,6 +829,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				key: "CS2_MAXPLAYERS",
 				label: "Max players",
 				requiresRestart: true,
+				role: "max-players",
 				type: "number",
 				userEditable: true,
 			},
@@ -303,6 +839,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				key: "CS2_RCONPW",
 				label: "RCON password",
 				requiresRestart: true,
+				role: "rcon-password",
 				type: "secret",
 				userEditable: true,
 			},
@@ -322,6 +859,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				label: "Steam GSLT",
 				requiredForPublicPlay: true,
 				requiresRestart: true,
+				role: "gslt",
 				type: "secret",
 				userEditable: true,
 			},
@@ -348,6 +886,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				userEditable: true,
 			},
 		],
+		wakeOnConnect: true,
 	},
 	"minecraft-bedrock": {
 		configFiles: [
@@ -355,11 +894,13 @@ export const GAMES: Record<GameId, GameDefinition> = {
 			{ label: "Allowlist", path: "allowlist.json" },
 			{ label: "Permissions", path: "permissions.json" },
 		],
+		consoleInput: true,
 		dataMountPath: "/data",
 		description: "Cross-play for console, mobile and Windows players.",
 		docsUrl: "https://github.com/itzg/docker-minecraft-bedrock-server",
 		env: { TZ: "UTC" },
 		eula: MINECRAFT_EULA,
+		family: "minecraft-bedrock",
 		fileOwner: "1000:1000",
 		firstBootMinutes: 5,
 		id: "minecraft-bedrock",
@@ -371,6 +912,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 		name: "Minecraft: Bedrock Edition",
 		ports: [{ name: "game", port: 19_132, protocol: "udp", public: true }],
 		query: "none",
+		quickCommands: MINECRAFT_BEDROCK_QUICK_COMMANDS,
 		recommendedPlan: "spark",
 		shortName: "Bedrock",
 		startedPattern: "Server started\\.",
@@ -389,6 +931,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				key: "SERVER_NAME",
 				label: "Server name",
 				requiresRestart: true,
+				role: "server-name",
 				type: "string",
 				userEditable: true,
 			},
@@ -406,6 +949,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				key: "MAX_PLAYERS",
 				label: "Max players",
 				requiresRestart: true,
+				role: "max-players",
 				type: "number",
 				userEditable: true,
 			},
@@ -420,6 +964,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				userEditable: false,
 			},
 		],
+		wakeOnConnect: true,
 	},
 	"minecraft-java": {
 		configFiles: [
@@ -427,6 +972,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 			{ label: "Operators", path: "ops.json" },
 			{ label: "Whitelist", path: "whitelist.json" },
 		],
+		consoleInput: true,
 		dataMountPath: "/data",
 		description:
 			"Vanilla, Paper, Fabric, Forge or modpacks. Any version, one click.",
@@ -438,6 +984,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 			TZ: "UTC",
 		},
 		eula: MINECRAFT_EULA,
+		family: "minecraft-java",
 		fileOwner: "1000:1000",
 		firstBootMinutes: 6,
 		id: "minecraft-java",
@@ -452,6 +999,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 			{ name: "rcon", port: 25_575, protocol: "tcp", public: false },
 		],
 		query: "minecraft",
+		quickCommands: MINECRAFT_JAVA_QUICK_COMMANDS,
 		recommendedPlan: "ember",
 		shortName: "Minecraft",
 		startedPattern: String.raw`Done \([\d.]+s\)! For help, type "help"`,
@@ -491,6 +1039,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				key: "MOTD",
 				label: "Message of the day",
 				requiresRestart: true,
+				role: "server-name",
 				type: "string",
 				userEditable: true,
 			},
@@ -508,6 +1057,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				key: "MAX_PLAYERS",
 				label: "Max players",
 				requiresRestart: true,
+				role: "max-players",
 				type: "number",
 				userEditable: true,
 			},
@@ -594,6 +1144,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				userEditable: false,
 			},
 		],
+		wakeOnConnect: true,
 	},
 	tf2: {
 		configFiles: [
@@ -601,10 +1152,12 @@ export const GAMES: Record<GameId, GameDefinition> = {
 			{ label: "Map cycle", path: "tf/cfg/mapcycle.txt" },
 			{ label: "MOTD", path: "tf/cfg/motd.txt" },
 		],
+		consoleInput: true,
 		dataMountPath: "/home/steam/tf-dedicated",
 		description: "Dedicated SRCDS with SourceMod-ready file access and RCON.",
 		docsUrl: "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
 		env: { SRCDS_PORT: "27015", SRCDS_TV_PORT: "27020" },
+		family: "source",
 		fileOwner: "1000:1000",
 		firstBootMinutes: 12,
 		id: "tf2",
@@ -620,10 +1173,13 @@ export const GAMES: Record<GameId, GameDefinition> = {
 			{ name: "sourcetv", port: 27_020, protocol: "udp", public: true },
 		],
 		query: "a2s",
+		quickCommands: TF2_QUICK_COMMANDS,
 		recommendedPlan: "ember",
 		shortName: "TF2",
+		sourceInfo: { description: "Team Fortress", folder: "tf" },
 		startedPattern:
 			"VAC secure mode is activated|Connection to Steam servers successful",
+		steamAppId: 440,
 		stopCommand: "quit",
 		variables: [
 			{
@@ -631,6 +1187,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				key: "SRCDS_HOSTNAME",
 				label: "Server name",
 				requiresRestart: true,
+				role: "server-name",
 				type: "string",
 				userEditable: true,
 			},
@@ -647,6 +1204,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				key: "SRCDS_MAXPLAYERS",
 				label: "Max players",
 				requiresRestart: true,
+				role: "max-players",
 				type: "number",
 				userEditable: true,
 			},
@@ -665,6 +1223,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				key: "SRCDS_RCONPW",
 				label: "RCON password",
 				requiresRestart: true,
+				role: "rcon-password",
 				type: "secret",
 				userEditable: true,
 			},
@@ -684,6 +1243,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				key: "SRCDS_TOKEN",
 				label: "Steam GSLT",
 				requiresRestart: true,
+				role: "gslt",
 				type: "secret",
 				userEditable: true,
 			},
@@ -699,7 +1259,9 @@ export const GAMES: Record<GameId, GameDefinition> = {
 				userEditable: true,
 			},
 		],
+		wakeOnConnect: true,
 	},
+	...MORE_GAMES,
 };
 
 export const GAME_LIST: GameDefinition[] = Object.values(GAMES);
@@ -731,10 +1293,204 @@ export function hasPublicRcon(game: GameDefinition): boolean {
 	return game.ports.some((port) => port.name === "rcon" && port.public);
 }
 
+/** Whether the UI shows the "Beta" badge for a game. */
+export function isBetaGame(game: Pick<GameDefinition, "beta">): boolean {
+	return game.beta === true;
+}
+
+/** Ids of the games of a family, in catalog order. */
+export function gamesOfFamily(family: GameFamily): GameId[] {
+	return GAME_LIST.filter((game) => game.family === family).map(
+		(game) => game.id
+	);
+}
+
+/** The game's stop grace in seconds with the default applied. */
+export function gameStopTimeoutSeconds(
+	game: Pick<GameDefinition, "stopTimeoutSeconds">
+): number {
+	return game.stopTimeoutSeconds ?? DEFAULT_STOP_TIMEOUT_SECONDS;
+}
+
+/** The variable of a game that has `role`, if any. */
+export function gameVariableWithRole(
+	game: Pick<GameDefinition, "variables">,
+	role: GameVariableRole
+): GameVariable | undefined {
+	return game.variables.find((variable) => variable.role === role);
+}
+
+/**
+ * Env keys that hold composed launch arguments (Garry's Mod `ARGS`). Their
+ * value contains every `launchArg` variable, secrets included, so they are
+ * treated as secret wherever env values are shown or logged.
+ */
+export function composedEnvKeys(
+	game: Pick<GameDefinition, "variables">
+): string[] {
+	const keys = new Set<string>();
+	for (const variable of game.variables) {
+		if (variable.launchArg) {
+			keys.add(variable.launchArg.env);
+		}
+	}
+	return [...keys];
+}
+
+/**
+ * Whether the agent can tell how many players are online (so idle sleep
+ * works): the game answers a query protocol, or it is a Minecraft or Source
+ * game whose console lists players. False for `generic` games without a
+ * query: they never sleep on idle, and the UI must not promise it.
+ */
+export function gameCountsPlayers(
+	game: Pick<GameDefinition, "family" | "query">
+): boolean {
+	return game.query !== "none" || game.family !== "generic";
+}
+
+/** Longest startup variable value the API accepts. */
+export const VARIABLE_VALUE_MAX_CHARS = 1024;
+const VARIABLE_MULTILINE = /[\r\n\0]/;
+const NUMBER_VALUE = /^-?\d+(\.\d+)?$/;
+const INTEGER_VALUE = /^-?\d+$/;
+
+function numberValueIssue(
+	variable: GameVariable,
+	value: string
+): string | null {
+	if (!NUMBER_VALUE.test(value)) {
+		return "Must be a number";
+	}
+	if (variable.integer && !INTEGER_VALUE.test(value)) {
+		return "Must be a whole number";
+	}
+	const parsed = Number(value);
+	if (variable.min !== undefined && parsed < variable.min) {
+		return `Must be at least ${variable.min}`;
+	}
+	if (variable.max !== undefined && parsed > variable.max) {
+		return `Must be at most ${variable.max}`;
+	}
+	return null;
+}
+
+function typedValueIssue(variable: GameVariable, value: string): string | null {
+	switch (variable.type) {
+		case "number":
+			return numberValueIssue(variable, value);
+		case "boolean":
+			return value === "true" || value === "false"
+				? null
+				: 'Must be "true" or "false"';
+		case "enum":
+			return !variable.options || variable.options.includes(value)
+				? null
+				: `Must be one of: ${variable.options.join(", ")}`;
+		default:
+			return null;
+	}
+}
+
+/**
+ * Why `value` is not acceptable for `variable`, or null when it is. The one
+ * place the value rules of the catalog live: single line, length, type
+ * (number, boolean, enum), `integer` / `min` / `max`, `minLength`,
+ * `pattern` and, for a `launchArg` variable, {@link LAUNCH_ARG_VALUE_PATTERN}.
+ * An empty value is always fine (it resets the variable to its default).
+ * The API (`validateVariables` in `@alchemy/db/variables`) and the deploy
+ * wizard both call it; masked secrets, read-only variables and weak
+ * generated secrets are the caller's business.
+ */
+export function variableValueIssue(
+	variable: GameVariable,
+	value: string
+): string | null {
+	if (value.length > VARIABLE_VALUE_MAX_CHARS) {
+		return `Must be at most ${VARIABLE_VALUE_MAX_CHARS} characters`;
+	}
+	if (VARIABLE_MULTILINE.test(value)) {
+		return "Must be a single line";
+	}
+	if (value === "") {
+		return null;
+	}
+	const typed = typedValueIssue(variable, value);
+	if (typed) {
+		return typed;
+	}
+	if (variable.minLength !== undefined && value.length < variable.minLength) {
+		return `Must be at least ${variable.minLength} characters`;
+	}
+	if (
+		variable.pattern !== undefined &&
+		!new RegExp(variable.pattern, "u").test(value)
+	) {
+		return variable.patternMessage ?? "Has characters that are not allowed";
+	}
+	if (variable.launchArg && !isLaunchArgValue(value)) {
+		return LAUNCH_ARG_VALUE_MESSAGE;
+	}
+	return null;
+}
+
+/**
+ * Thrown by {@link resolveGameEnv} when a value that would go into a
+ * composed launch argument string does not fit
+ * {@link LAUNCH_ARG_VALUE_PATTERN}. The message never contains the value
+ * (it may be a password).
+ */
+export class LaunchArgumentError extends Error {
+	readonly gameId: string;
+	readonly key: string;
+	constructor(gameId: string, key: string) {
+		super(
+			`Refusing to start ${gameId}: ${key} cannot be used as a launch argument. ${LAUNCH_ARG_VALUE_MESSAGE}`
+		);
+		this.name = "LaunchArgumentError";
+		this.gameId = gameId;
+		this.key = key;
+	}
+}
+
+const PORT_TEMPLATE = /\{\{PORT_(\w+)\}\}/g;
+
+/** Share of the game memory a `{{HEAP_MB}}` template stands for. */
+export const HEAP_MEMORY_RATIO = 0.75;
+
+/** `{{HEAP_MB}}`: 75 percent of the game memory, rounded down to a whole MB. */
+export function heapMemoryMb(memoryMb: number): number {
+	return Math.floor(memoryMb * HEAP_MEMORY_RATIO);
+}
+
+/** What the image gets for a stored value (see `envValues`). */
+function envValueOf(variable: GameVariable, value: string): string {
+	const mapped = variable.envValues;
+	return mapped && Object.hasOwn(mapped, value) ? (mapped[value] ?? "") : value;
+}
+
+export interface ResolveGameEnvContext {
+	eulaAccepted?: boolean;
+	/**
+	 * Called for a `generate` variable that resolves empty (no override, or
+	 * an empty one): the control plane returns its per-server fallback
+	 * secret. Needed before the env is built, because a `launchArg` variable
+	 * has no env of its own to patch afterwards.
+	 */
+	fillGenerated?: (variable: GameVariable) => string | undefined;
+	memoryMb: number;
+}
+
 /**
  * Resolve the container env for a game: static env + variable defaults +
  * user overrides (empty values are left out unless the variable is
- * `forceEmpty`), with `{{MEMORY_MB}}` and `{{PORT_<name>}}` templates expanded.
+ * `forceEmpty`), with `{{MEMORY_MB}}`, `{{HEAP_MB}}` and `{{PORT_<name>}}`
+ * templates expanded.
+ *
+ * A variable with `envValues` is translated first. A variable with
+ * `launchArg` is not an env of its own: `<flag> <value>` is appended to the
+ * env it names; a value that does not fit {@link LAUNCH_ARG_VALUE_PATTERN}
+ * throws a {@link LaunchArgumentError}.
  *
  * v5 B7: for a game with an `eula`, `eula.envKey=eula.envValue` is added
  * only when `ctx.eulaAccepted` is true (see {@link eulaEnvAllowed}).
@@ -744,27 +1500,70 @@ export function hasPublicRcon(game: GameDefinition): boolean {
 export function resolveGameEnv(
 	game: GameDefinition,
 	overrides: Record<string, string>,
-	ctx: { eulaAccepted?: boolean; memoryMb: number }
+	ctx: ResolveGameEnvContext
 ): Record<string, string> {
 	const env: Record<string, string> = { ...game.env };
 	if (game.eula && (ctx.eulaAccepted ?? true)) {
 		env[game.eula.envKey] = game.eula.envValue;
 	}
+	const launchArgs = new Map<string, string[]>();
 	for (const variable of game.variables) {
-		const value = overrides[variable.key] ?? variable.default;
-		if (value !== "" || variable.forceEmpty) {
-			env[variable.key] = value;
+		const value = resolvedVariableValue(variable, overrides, ctx);
+		if (variable.launchArg) {
+			if (value === "") {
+				continue;
+			}
+			if (!isLaunchArgValue(value)) {
+				throw new LaunchArgumentError(game.id, variable.key);
+			}
+			const parts = launchArgs.get(variable.launchArg.env) ?? [];
+			parts.push(`${variable.launchArg.flag} ${value}`);
+			launchArgs.set(variable.launchArg.env, parts);
+			continue;
+		}
+		const mapped = envValueOf(variable, value);
+		if (mapped !== "" || variable.forceEmpty) {
+			env[variable.key] = mapped;
 		}
 	}
-	const expand = (value: string) =>
-		value
-			.replaceAll("{{MEMORY_MB}}", String(ctx.memoryMb))
-			.replace(/\{\{PORT_(\w+)\}\}/g, (_, name: string) =>
-				String(game.ports.find((p) => p.name === name)?.port ?? "")
-			);
+	for (const [key, parts] of launchArgs) {
+		env[key] = [env[key] ?? "", ...parts]
+			.filter((part) => part !== "")
+			.join(" ");
+	}
 	return Object.fromEntries(
-		Object.entries(env).map(([k, v]) => [k, expand(v)])
+		Object.entries(env).map(([k, v]) => [
+			k,
+			expandEnvTemplates(game, ctx.memoryMb, v),
+		])
 	);
+}
+
+/** Override or default of a variable, with the generated fallback when empty. */
+function resolvedVariableValue(
+	variable: GameVariable,
+	overrides: Record<string, string>,
+	ctx: ResolveGameEnvContext
+): string {
+	const value = overrides[variable.key] ?? variable.default;
+	if (value === "" && variable.generate && ctx.fillGenerated) {
+		return ctx.fillGenerated(variable) ?? "";
+	}
+	return value;
+}
+
+/** `{{MEMORY_MB}}`, `{{HEAP_MB}}` and `{{PORT_<name>}}` in an env value. */
+function expandEnvTemplates(
+	game: GameDefinition,
+	memoryMb: number,
+	value: string
+): string {
+	return value
+		.replaceAll("{{MEMORY_MB}}", String(memoryMb))
+		.replaceAll("{{HEAP_MB}}", String(heapMemoryMb(memoryMb)))
+		.replace(PORT_TEMPLATE, (_, name: string) =>
+			String(game.ports.find((p) => p.name === name)?.port ?? "")
+		);
 }
 
 /** Whether creating or (re)starting a server of this game needs EULA acceptance (B7). */

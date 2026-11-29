@@ -1,5 +1,6 @@
 import { lstat, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
+import { getGame } from "@alchemy/shared/games";
 import type { GameRuntimeConfig } from "@alchemy/shared/protocol";
 import type {
 	WorldInfo,
@@ -122,10 +123,11 @@ export function setProperties(
 // ---------------------------------------------------------------------------
 
 function worldGame(config: GameRuntimeConfig | null): WorldGame {
-	if (config?.gameId === "minecraft-java") {
+	const family = getGame(config?.gameId ?? "")?.family;
+	if (family === "minecraft-java") {
 		return "java";
 	}
-	if (config?.gameId === "minecraft-bedrock") {
+	if (family === "minecraft-bedrock") {
 		return "bedrock";
 	}
 	throw new AgentError(

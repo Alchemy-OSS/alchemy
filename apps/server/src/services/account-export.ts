@@ -12,6 +12,7 @@ import {
 import { normalizePermissions } from "@alchemy/shared/permissions";
 import mongoose from "mongoose";
 
+import { serverVisibleToClient } from "../lib/game-rules";
 import type { AppDeps, SessionUser } from "../types";
 import { userConsent } from "./account-state";
 
@@ -134,7 +135,11 @@ export async function buildAccountExport(
 				deps.notifier?.targetPreview(channel) ?? channel.kind
 			)
 		),
-		servers: servers.map((server) => deps.store.fullDto(server)),
+		// More games: a client from before the batch cannot parse the newer
+		// game ids, so those servers are left out of its export.
+		servers: servers
+			.filter((server) => serverVisibleToClient(server))
+			.map((server) => deps.store.fullDto(server)),
 		trial: await deps.trial.status(user),
 	};
 	return AccountExportDtoSchema.parse(body);

@@ -7,9 +7,17 @@ export type Tone = "green" | "yellow" | "red" | "blue" | "gray";
 /** Short game labels (kept local so the popup does not bundle zod). */
 const GAME_LABELS: Record<GameId, string> = {
 	cs2: "CS2",
+	gmod: "GMod",
+	l4d2: "L4D2",
 	"minecraft-bedrock": "Bedrock",
 	"minecraft-java": "Minecraft",
+	palworld: "Palworld",
+	"project-zomboid": "Zomboid",
+	rust: "Rust",
+	satisfactory: "Satisfactory",
+	terraria: "Terraria",
 	tf2: "TF2",
+	valheim: "Valheim",
 };
 
 const STATUS: Record<ServerStatus, { label: string; tone: Tone }> = {
@@ -142,13 +150,13 @@ export function sleepFooter(
 // ---------------------------------------------------------------------------
 
 /**
- * Request header and value announcing the plan ids this build parses
+ * Request header and value announcing the plan and game ids this build parses
  * (`CLIENT_CAPABILITIES_HEADER` / `formatClientCapabilities()` in
  * `@alchemy/shared/api`; kept local so the popup does not bundle zod, a
  * test checks they match).
  */
 export const CAPABILITIES_HEADER = "X-Alchemy-Client-Capabilities";
-export const CAPABILITIES_VALUE = "plans-v5";
+export const CAPABILITIES_VALUE = "plans-v5,games-v8";
 
 /**
  * Hetzner network zone per location (`LOCATIONS[].networkZone` in

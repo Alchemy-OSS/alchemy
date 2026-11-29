@@ -1,3 +1,4 @@
+import type { GameDefinition } from "@alchemy/shared/games";
 import {
 	GRANTABLE_PERMISSIONS,
 	type GrantablePermission,
@@ -7,6 +8,9 @@ import {
 	type Permission,
 	type ServerAccess,
 } from "@alchemy/shared/permissions";
+import { supportsWorlds } from "@alchemy/shared/worlds";
+
+import { supportsMods } from "./mods";
 
 /**
  * UI helpers for sub-user permissions (F5). These only decide what to show;
@@ -32,6 +36,22 @@ export const TAB_PERMISSIONS: Record<string, Permission | null> = {
 export function canSeeTab(access: ServerAccess, segment: string): boolean {
 	const required = TAB_PERMISSIONS[segment];
 	return required ? hasPermission(access, required) : true;
+}
+
+/**
+ * Whether the game has the content behind a tab: Mods only for games with
+ * mod or Workshop support, Worlds only for games with world management.
+ * Every other tab exists for every game.
+ */
+export function gameHasTab(game: GameDefinition, segment: string): boolean {
+	switch (segment) {
+		case "mods":
+			return supportsMods(game);
+		case "worlds":
+			return supportsWorlds(game.id);
+		default:
+			return true;
+	}
 }
 
 export interface InvitePreset {

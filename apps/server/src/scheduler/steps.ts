@@ -13,6 +13,10 @@ import {
 
 import type { BillingService } from "../billing/service";
 import { toApiHttpError } from "../lib/errors";
+import {
+	NO_CONSOLE_INPUT_MESSAGE,
+	takesConsoleCommands,
+} from "../lib/game-rules";
 import type { JobQueue } from "../provisioner/queue";
 import type { ServerBus } from "../realtime/bus";
 import type { OffsiteBackupService } from "../services/offsite-backups";
@@ -417,6 +421,11 @@ async function runStep(
 			return `${step.action} sent`;
 		}
 		case "command": {
+			// More games: a game that reads no stdin has no console commands.
+			const server = await loadServer(deps, serverId);
+			if (!takesConsoleCommands(server.gameId)) {
+				throw new StepFailure(NO_CONSOLE_INPUT_MESSAGE);
+			}
 			if (!deps.hub.isConnected(serverId)) {
 				throw new StepFailure("Server is not running");
 			}

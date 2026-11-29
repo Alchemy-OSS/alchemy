@@ -1,11 +1,18 @@
 import { type GameServerDto, hasStaticIp } from "@alchemy/shared/api";
 import {
+	GAME_LIST,
+	GAMES,
+	type GameDefinition,
+	type GameId,
+} from "@alchemy/shared/games";
+import {
 	formatCents,
 	type Plan,
 	STATIC_IP_ADDON,
 	subscriptionMonthlyCents,
 } from "@alchemy/shared/plans";
 
+import { shortGameNamesSentence } from "@/lib/copy";
 import { formatRate } from "@/lib/format";
 import type { BillingMode } from "@/lib/plans-view";
 
@@ -25,6 +32,49 @@ export const STATIC_IP_DESCRIPTION =
 /** What happens without the add-on (honest copy, shown next to the toggle). */
 export const WITHOUT_STATIC_IP_NOTE =
 	"Without it the server's IP address may change each time it wakes from hibernation, and auto-wake on connect is unavailable.";
+
+type WakeGame = Pick<GameDefinition, "shortName" | "wakeOnConnect">;
+
+/**
+ * Whether players can wake a sleeping server of this game by joining. No
+ * game given (game-agnostic copy such as the pricing page) counts as yes.
+ */
+export function gameWakesOnConnect(game: WakeGame | undefined): boolean {
+	return game?.wakeOnConnect !== false;
+}
+
+/** Add-on title for a game: no wake promise for games that cannot wake. */
+export function staticIpTitleFor(game: WakeGame | undefined): string {
+	return gameWakesOnConnect(game) ? STATIC_IP_TITLE : "Static IP";
+}
+
+/** Add-on description for a game (the wake promise only where it holds). */
+export function staticIpDescriptionFor(game: WakeGame | undefined): string {
+	if (!game || gameWakesOnConnect(game)) {
+		return STATIC_IP_DESCRIPTION;
+	}
+	return `Keeps the same IP address while the server sleeps. Waking by joining is not available for ${game.shortName} yet.`;
+}
+
+/** What happens without the add-on, for a game. */
+export function withoutStaticIpNoteFor(game: WakeGame | undefined): string {
+	if (gameWakesOnConnect(game)) {
+		return WITHOUT_STATIC_IP_NOTE;
+	}
+	return "Without it the server's IP address may change each time it wakes.";
+}
+
+/**
+ * Which games wake by joining, for game-agnostic copy (pricing page, FAQ):
+ * "Waking by joining is available for CS2, Bedrock, Minecraft, TF2, GMod
+ * and L4D2."
+ */
+export function wakeGamesNote(
+	games: readonly GameDefinition[] = GAME_LIST
+): string {
+	const waking = games.filter((game) => gameWakesOnConnect(game));
+	return `Waking by joining is available for ${shortGameNamesSentence(waking, waking.length)}.`;
+}
 
 /** Statuses in which turning the add-on on or off restarts the server. */
 const RESTART_STATUSES = new Set<GameServerDto["status"]>([
@@ -147,8 +197,12 @@ export function hibernatedHourlyCents(plan: Plan, staticIp: boolean): number {
  * (the waker must also serve the location; checked separately).
  */
 export function autoWakeBlockedReason(
-	server: Pick<GameServerDto, "staticIp" | "trial">
+	server: Pick<GameServerDto, "staticIp" | "trial"> & { gameId?: GameId }
 ): string | null {
+	const game = server.gameId ? GAMES[server.gameId] : undefined;
+	if (game && !gameWakesOnConnect(game)) {
+		return `Waking by joining is not available for ${game.shortName} yet.`;
+	}
 	if (server.trial) {
 		return "Free trial servers don't wake on connect. Upgrade to add a static IP.";
 	}

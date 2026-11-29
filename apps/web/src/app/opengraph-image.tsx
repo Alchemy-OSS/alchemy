@@ -1,6 +1,7 @@
-import { GAME_LIST } from "@alchemy/shared/games";
 import { formatCents, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 import { ImageResponse } from "next/og";
+
+import { shortGameNamesLine } from "@/lib/copy";
 
 export const alt = "Alchemy Game Cloud: game servers that deploy like Vercel";
 export const size = { height: 630, width: 1200 };
@@ -37,8 +38,7 @@ export default function OpengraphImage() {
 				Game servers that deploy like Vercel.
 			</div>
 			<div style={{ color: "#a1a1a1", display: "flex", fontSize: 28 }}>
-				{GAME_LIST.map((game) => game.shortName).join(" · ")} · from{" "}
-				{formatCents(from)}/mo
+				{shortGameNamesLine(" · ")} · from {formatCents(from)}/mo
 			</div>
 		</div>,
 		size

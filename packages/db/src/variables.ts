@@ -6,13 +6,15 @@ import {
 	GENERATED_SECRET_BYTES,
 	getGame,
 	isWeakSecret,
+	launchSafeSecret,
+	VARIABLE_VALUE_MAX_CHARS,
+	variableValueIssue,
 } from "@alchemy/shared/games";
 
 /** Placeholder returned to clients instead of secret variable values. */
 export const SECRET_MASK = "••••••";
 
-const NUMBER_PATTERN = /^-?\d+(\.\d+)?$/;
-const MAX_VARIABLE_LENGTH = 1024;
+const MAX_VARIABLE_LENGTH = VARIABLE_VALUE_MAX_CHARS;
 const MULTILINE = /[\r\n\0]/;
 
 function secretKeys(game: GameDefinition | undefined): Set<string> {
@@ -78,8 +80,9 @@ export interface VariableIssue {
 
 /**
  * Validate user variable overrides against the game catalog. Unknown keys,
- * read-only variables, enum values outside `options`, non-numeric numbers,
- * non-boolean booleans and oversized values are rejected.
+ * read-only variables, weak generated passwords and every value that
+ * `variableValueIssue` of `@alchemy/shared/games` refuses (type, range,
+ * minimum length, pattern, launch argument characters, size) are rejected.
  */
 function checkValue(def: GameVariable, value: string): string | null {
 	if (value === SECRET_MASK && def.type === "secret") {
@@ -101,20 +104,9 @@ function checkValue(def: GameVariable, value: string): string | null {
 		// v3 H1: "changeme" is the public image default anyone can guess.
 		return "This password is too easy to guess; choose another one";
 	}
-	switch (def.type) {
-		case "number":
-			return NUMBER_PATTERN.test(value) ? null : "Must be a number";
-		case "boolean":
-			return value === "true" || value === "false"
-				? null
-				: 'Must be "true" or "false"';
-		case "enum":
-			return !def.options || def.options.includes(value)
-				? null
-				: `Must be one of: ${def.options.join(", ")}`;
-		default:
-			return null;
-	}
+	// Type, range, minimum length, pattern and launch argument rules live
+	// in one place, shared with the deploy wizard.
+	return variableValueIssue(def, value);
 }
 
 export function validateVariables(
@@ -133,9 +125,14 @@ export function validateVariables(
 	return issues;
 }
 
-/** A fresh `generate: "random32"` value (32 base64url characters, v3 H1). */
+/**
+ * A fresh `generate: "random32"` value (32 base64url characters, v3 H1).
+ * Never starts with `-`, so it is safe inside a launch argument string.
+ */
 export function generateSecretValue(): string {
-	return randomBytes(GENERATED_SECRET_BYTES).toString("base64url");
+	return launchSafeSecret(
+		randomBytes(GENERATED_SECRET_BYTES).toString("base64url")
+	);
 }
 
 /**

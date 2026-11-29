@@ -1,0 +1,118 @@
+---
+title: Left 4 Dead 2
+description: Co-op, versus, survival and scavenge with SourceMod-ready addons and custom campaigns, using the left4devops/l4d2 image. server.cfg is set by startup variables and resets when the server is recreated. Beta.
+icon: Skull
+---
+
+<Callout type="warn" title="Beta">
+  Left 4 Dead 2 is in beta on Alchemy. The setup follows the image's documentation
+  but has not run on many real servers yet. Read [Limits in beta](#limits-in-beta)
+  before you invite players.
+</Callout>
+
+You get a dedicated Left 4 Dead 2 server (SRCDS) for co-op, realism, versus,
+survival and scavenge, with a folder for SourceMod, Metamod and custom campaigns.
+
+<Callout type="info" title="server.cfg comes from the startup variables">
+  On this image `server.cfg` is not on your volume. The server settings come from
+  the startup variables, and the file resets every time the server is recreated:
+  when you change a startup variable, redeploy, or wake the server from sleep. Use
+  the startup variables or SourceMod configs for settings you want to keep.
+</Callout>
+
+<GameFacts game="l4d2" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [Left4DevOps/l4d2-docker](https://github.com/Left4DevOps/l4d2-docker).
+
+## Plan and first boot
+
+The recommended plan is **Spark**. The game is part of the Docker image, so the
+first boot downloads the image (about 5 GB) and then installs game updates. Expect
+up to about 10 minutes.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`l4d2-abc123.play.example.com:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start Left 4 Dead 2 and open the developer console.
+</Step>
+<Step>
+Type `connect <address>` and press Enter.
+</Step>
+</Steps>
+
+If you set a Steam group in `STEAM_GROUP`, members of that group also find the
+server in their lobby list.
+
+## Ports
+
+<GamePorts game="l4d2" />
+
+RCON uses TCP 27015 and is bound to `127.0.0.1` on the VM, so it is not reachable
+from the internet.
+
+## Startup variables
+
+<GameVariables game="l4d2" />
+
+The platform always sets `PORT=27015` and `EXTRA_ARGS=-norestart`. The second one
+lets **Stop** end the server cleanly; you cannot change it.
+
+## Config files
+
+The file manager root is the game's `addons` folder. There are no config file
+shortcuts for this game. Useful paths:
+
+| Path | What it holds |
+| --- | --- |
+| `sourcemod/configs/admins_simple.ini` | SourceMod admins |
+| `sourcemod/configs/` | SourceMod plugin settings |
+| `metamod.vdf`, `sourcemod.vdf` | Plugin loaders |
+| `*.vpk` | Custom campaigns |
+
+`server.cfg` is outside your volume. See the note at the top of this page.
+
+## Stop and save
+
+**Stop** sends `quit` to the console, and the server shuts down. Left 4 Dead 2 has
+no world save, so a stop loses nothing but the running round. **Kill** stops the
+container right away.
+
+## Addons and custom campaigns
+
+- **SourceMod and Metamod:** stop the server, upload the archives into the file
+  manager root, and **Extract** them there. Add admins in
+  `sourcemod/configs/admins_simple.ini`.
+- **Custom campaigns:** upload the `.vpk` files into the file manager root.
+  Campaigns can be several GB, so keep an eye on your volume.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works like on [TF2](/docs/games/tf2). With the [Static IP add-on](/docs/static-ip),
+players can wake a sleeping server by joining it. See
+[how sleep works](/docs/hibernation).
+
+## Limits in beta
+
+- **`server.cfg` resets when the server is recreated.** It is set through the
+  startup variables. Edits you make to it by other means do not last.
+- **SourceMod configs in the game's `cfg/sourcemod` folder reset too.** Settings
+  in `sourcemod/configs/` on your volume are kept.
+- **No join password.** The image has no setting for it. Use a Steam group with
+  **Steam group members only** to keep strangers out.
+- **Fixed player count.** Left 4 Dead 2 allows 4 players in co-op and 8 in versus.
+  More needs a server addon.
+- **Game updates download again.** The game lives in the image, not on your
+  volume. Each new container downloads the game updates again, so a start after a
+  recreate or a wake can take longer.
+- **Start detection.** The panel waits for a known line in the console. If the
+  server is up but the panel still shows _Starting_, check the console and tell
+  support.
+
+Something wrong? See [Troubleshooting Left 4 Dead 2](/docs/troubleshooting/l4d2).

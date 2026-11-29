@@ -47,6 +47,7 @@ import { useCallback, useId, useState } from "react";
 
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { isSourceGame } from "@/lib/panel/game-helpers";
 import {
 	actionInput,
 	avatarUrl,
@@ -54,6 +55,8 @@ import {
 	formatConnected,
 	nameFormActions,
 	PLAYER_ACTION_LABELS,
+	PLAYER_LIST_UNAVAILABLE,
+	playerListAvailable,
 	rowActions,
 } from "@/lib/panel/players";
 import { panelKeys } from "@/lib/panel/queries";
@@ -276,7 +279,7 @@ function OnlinePlayers() {
 	const [reasonFor, setReasonFor] = useState<
 		(PendingReason & { player: Player }) | null
 	>(null);
-	const isSource = server.gameId === "tf2" || server.gameId === "cs2";
+	const isSource = isSourceGame(server.gameId);
 	const actions = rowActions(server.gameId);
 
 	const onAction = useCallback(
@@ -415,8 +418,32 @@ function OnlinePlayers() {
 	);
 }
 
+/** Games without a player list (generic family): no list and no actions. */
+function PlayersUnavailable() {
+	const { game } = usePanel();
+	return (
+		<Empty className="py-16">
+			<EmptyHeader>
+				<EmptyTitle>{PLAYER_LIST_UNAVAILABLE}</EmptyTitle>
+				<EmptyDescription>
+					Alchemy cannot read who is online in {game.shortName} yet, so there
+					are no player actions here.
+				</EmptyDescription>
+			</EmptyHeader>
+		</Empty>
+	);
+}
+
 /** Players tab (F3): online players, actions and the ops/whitelist/ban lists. */
 export function PlayersTab() {
+	const { server } = usePanel();
+	if (!playerListAvailable(server.gameId)) {
+		return (
+			<PermissionGate permission="players">
+				<PlayersUnavailable />
+			</PermissionGate>
+		);
+	}
 	return (
 		<PermissionGate permission="players">
 			<AgentGate>

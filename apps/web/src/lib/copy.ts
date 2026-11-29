@@ -44,11 +44,25 @@ export const USAGE_MINIMUM_NOTE = `${formatCents(USAGE_MINIMUM_MONTHLY_CENTS)} m
 /** Compact form of {@link USAGE_MINIMUM_NOTE} for tight spaces ("$3.00/mo min"). */
 export const USAGE_MINIMUM_SHORT = `${formatCents(USAGE_MINIMUM_MONTHLY_CENTS)}/mo min`;
 
-/** "Minecraft: Java Edition, Minecraft: Bedrock Edition, Counter-Strike 2 and Team Fortress 2". */
+/**
+ * Most games a sentence names one by one. A longer catalog is named by its
+ * first games and "and 8 more", so no sentence lists twelve games.
+ */
+export const GAME_SENTENCE_MAX_NAMES = 4;
+
+/**
+ * "Minecraft: Java Edition, Minecraft: Bedrock Edition, Counter-Strike 2
+ * and Team Fortress 2", or "A, B, C, D and 8 more" for a longer list.
+ */
 export function gameNamesSentence(
-	games: readonly { name: string }[] = GAME_LIST
+	games: readonly { name: string }[] = GAME_LIST,
+	maxNames: number = GAME_SENTENCE_MAX_NAMES
 ): string {
 	const names = games.map((game) => game.name);
+	if (names.length > maxNames) {
+		const rest = names.length - maxNames;
+		return `${names.slice(0, maxNames).join(", ")} and ${rest} more`;
+	}
 	if (names.length <= 1) {
 		return names.join("");
 	}
@@ -57,7 +71,25 @@ export function gameNamesSentence(
 
 /** Short names ("Minecraft Java, Bedrock, CS2 and TF2") for tight spaces. */
 export function shortGameNamesSentence(
-	games: readonly { shortName: string }[] = GAME_LIST
+	games: readonly { shortName: string }[] = GAME_LIST,
+	maxNames: number = GAME_SENTENCE_MAX_NAMES
 ): string {
-	return gameNamesSentence(games.map((game) => ({ name: game.shortName })));
+	return gameNamesSentence(
+		games.map((game) => ({ name: game.shortName })),
+		maxNames
+	);
+}
+
+/**
+ * Short names joined by a separator for a one-line list (social card):
+ * "CS2 · Bedrock · Minecraft · TF2 · 8 more".
+ */
+export function shortGameNamesLine(
+	separator: string,
+	games: readonly { shortName: string }[] = GAME_LIST,
+	maxNames: number = GAME_SENTENCE_MAX_NAMES
+): string {
+	const names = games.slice(0, maxNames).map((game) => game.shortName);
+	const rest = games.length - names.length;
+	return [...names, ...(rest > 0 ? [`${rest} more`] : [])].join(separator);
 }

@@ -6,9 +6,12 @@ import {
 	eulaEnvAllowed,
 	GAMES,
 	type GameDefinition,
+	type GameVariable,
 	gameContainerLimits,
+	gameVariableWithRole,
 	hasPublicRcon,
 	isWeakSecret,
+	launchSafeSecret,
 	resolveGameEnv,
 } from "@alchemy/shared/games";
 import { gameMemoryMb, PLANS } from "@alchemy/shared/plans";
@@ -69,6 +72,22 @@ export class WeakSecretError extends Error {
 	}
 }
 
+/**
+ * Thrown when a game needs an agent feature the connected agent does not
+ * have (more games: Garry's Mod needs "extra-mounts", or part of its data
+ * would sit in a volume that is lost when the container is recreated).
+ */
+export class AgentFeatureMissingError extends Error {
+	readonly feature: string;
+	constructor(gameId: string, feature: string) {
+		super(
+			`Refusing to start ${gameId}: the agent on this server is too old (it lacks "${feature}"). Redeploy the server to update it.`
+		);
+		this.name = "AgentFeatureMissingError";
+		this.feature = feature;
+	}
+}
+
 /** Deterministic per-server fallback for a generated secret (32 base64url chars). */
 export function generatedSecretFallback(
 	secret: string,
@@ -82,38 +101,53 @@ export function generatedSecretFallback(
 }
 
 /**
- * v3 H1: fill empty `generate` variables from the HMAC fallback, then
- * refuse weak values while the game's RCON port is public.
+ * v3 H1: the value of an empty `generate` variable, from the HMAC fallback.
+ * Passed to `resolveGameEnv` as `fillGenerated`, so a variable that goes
+ * into a composed launch argument (Garry's Mod RCON password) is filled
+ * before the argument string is built. Never starts with `-`.
  */
-function secureGeneratedSecrets(
-	game: GameDefinition,
-	env: Record<string, string>,
+function generatedFill(
 	server: ServerLike,
 	options: RuntimeConfigOptions
-): void {
+): (variable: GameVariable) => string | undefined {
 	const serverId = server._id?.toString();
+	const { secret } = options;
+	return (variable) =>
+		secret && serverId
+			? launchSafeSecret(
+					generatedSecretFallback(secret, serverId, variable.key)
+				)
+			: undefined;
+}
+
+/**
+ * v3 H1: refuse weak values of `generate` variables while the game's RCON
+ * port is public.
+ */
+function refuseWeakSecrets(
+	game: GameDefinition,
+	variables: Record<string, string>,
+	server: ServerLike,
+	fill: (variable: GameVariable) => string | undefined
+): void {
+	// The local driver runs a simulated game without RCON.
+	if (server.localPort || !hasPublicRcon(game)) {
+		return;
+	}
 	for (const variable of game.variables) {
 		if (!variable.generate) {
 			continue;
 		}
-		const value = env[variable.key];
-		if ((value ?? "") === "" && options.secret && serverId) {
-			env[variable.key] = generatedSecretFallback(
-				options.secret,
-				serverId,
-				variable.key
-			);
-		}
-		// The local driver runs a simulated game without RCON.
-		if (
-			!server.localPort &&
-			hasPublicRcon(game) &&
-			isWeakSecret(env[variable.key])
-		) {
+		const stored = variables[variable.key] ?? variable.default;
+		const value = stored === "" ? fill(variable) : stored;
+		if (isWeakSecret(value)) {
 			throw new WeakSecretError(game.id, variable.key);
 		}
 	}
 }
+
+/** Agent feature needed to run games with `extraMounts`. */
+const EXTRA_MOUNTS_FEATURE = "extra-mounts";
 
 /** CS2 (joedwards32/cs2): extra launch arguments appended to the command line. */
 const CS2_ARGS_ENV = "CS2_ADDITIONAL_ARGS";
@@ -156,6 +190,20 @@ function variablesRecord(
 		: { ...(vars as Record<string, string>) };
 }
 
+/** The non-empty value (override, else default) of the variable with `role`. */
+function roleValue(
+	game: GameDefinition,
+	variables: Record<string, string>,
+	role: "max-players" | "server-name"
+): string | undefined {
+	const variable = gameVariableWithRole(game, role);
+	if (!variable) {
+		return;
+	}
+	const value = variables[variable.key] ?? variable.default;
+	return value === "" ? undefined : value;
+}
+
 /**
  * Authoritative runtime config sent to the agent in `welcome` / `config.apply`.
  * For the local driver (`localPort` set) the game is the simulated
@@ -173,26 +221,48 @@ export function buildRuntimeConfig(
 		);
 	}
 	const memoryMb = gameMemoryMb(plan);
-	const env = resolveGameEnv(game, variablesRecord(server.variables), {
+	const extraMounts = game.extraMounts ?? [];
+	// More games: an agent that would ignore the extra mounts must not run
+	// the game (only checked when the agent's features are known, and never
+	// for the local driver's simulated game).
+	if (
+		extraMounts.length > 0 &&
+		!server.localPort &&
+		options.features !== undefined &&
+		!options.features.includes(EXTRA_MOUNTS_FEATURE)
+	) {
+		throw new AgentFeatureMissingError(game.id, EXTRA_MOUNTS_FEATURE);
+	}
+	const variables = variablesRecord(server.variables);
+	const fillGenerated = generatedFill(server, options);
+	// Throws a LaunchArgumentError (its message never has the value) when a
+	// stored value cannot go into a composed launch argument.
+	const env = resolveGameEnv(game, variables, {
 		// v5 B7: EULA=TRUE only once accepted (or for a pre-v5 server not
 		// restarted by a user since).
 		eulaAccepted: eulaEnvAllowed(game, {
 			eulaAcceptedAt: server.eula?.acceptedAt ?? null,
 			legacy: eulaLegacy({ eula: server.eula, gameId: server.gameId }),
 		}),
+		fillGenerated,
 		memoryMb,
 	});
 	const cs2Args = cs2PublicAddressArgs(server, env[CS2_ARGS_ENV]);
 	if (cs2Args) {
 		env[CS2_ARGS_ENV] = cs2Args;
 	}
-	secureGeneratedSecrets(game, env, server, options);
+	refuseWeakSecrets(game, variables, server, fillGenerated);
 	const base: GameRuntimeConfig = {
 		autoStart: server.desiredState !== "hibernated",
 		container: gameContainerLimits(game),
 		cpuLimit: plan.vcpu,
 		dataMountPath: game.dataMountPath,
 		env,
+		// More games: only sent for a game that has them (older agents
+		// ignore the field; see AgentFeatureMissingError above).
+		...(extraMounts.length > 0
+			? { extraMounts: extraMounts.map((mount) => ({ ...mount })) }
+			: {}),
 		fileOwner: game.fileOwner,
 		gameId: game.id,
 		image: game.image,
@@ -212,23 +282,39 @@ export function buildRuntimeConfig(
 			})),
 		],
 		query: game.query,
+		// The A2S port where it is not the first UDP port (Rust, Valheim).
+		...(game.queryPort === undefined ? {} : { queryPort: game.queryPort }),
 		...(sftpActive(server, options.features)
 			? { sftp: { enabled: true, port: SFTP_PORT } }
 			: {}),
 		startedPattern: game.startedPattern,
 		stopCommand: game.stopCommand,
+		// More games: the stop grace of games that save on SIGTERM. Absent
+		// means the agent's default of 10 seconds.
+		...(game.stopTimeoutSeconds === undefined
+			? {}
+			: { stopTimeoutSeconds: game.stopTimeoutSeconds }),
 	};
 	if (!server.localPort) {
 		return base;
 	}
-	const maxPlayers =
-		env.MAX_PLAYERS ?? env.SRCDS_MAXPLAYERS ?? env.CS2_MAXPLAYERS ?? "20";
-	const motd =
-		env.MOTD ?? env.SERVER_NAME ?? env.SRCDS_HOSTNAME ?? env.CS2_SERVERNAME;
+	// The simulated game: its player limit and name come from the variables
+	// the definition marks with a role, its console dialect from the family
+	// of FAKE_GAME_ID.
+	const maxPlayers = roleValue(game, variables, "max-players") ?? "20";
+	const motd = roleValue(game, variables, "server-name");
+	// The simulated game exits on its own stop command within the default
+	// stop grace, and has no container to mount into.
+	const {
+		extraMounts: _mounts,
+		stopTimeoutSeconds: _grace,
+		...simulated
+	} = base;
 	return {
-		...base,
+		...simulated,
 		env: {
 			...env,
+			FAKE_GAME_ID: game.id,
 			FAKE_GAME_MAX_PLAYERS: maxPlayers,
 			FAKE_GAME_PORT: String(server.localPort),
 			...(motd ? { FAKE_GAME_MOTD: motd } : {}),
