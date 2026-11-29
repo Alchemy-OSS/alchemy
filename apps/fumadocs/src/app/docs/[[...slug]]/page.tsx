@@ -1,3 +1,4 @@
+import { getGame } from "@alchemy/shared/games";
 import {
   DocsBody,
   DocsDescription,
@@ -11,11 +12,38 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx";
 import { RealmChip } from "@/components/site/realm-chip";
+import { DOCS_INDEXABLE, DOCS_URL } from "@/lib/docs-site";
 import { realmTrail } from "@/lib/realms";
+import {
+  buildDocsJsonLd,
+  buildDocsMetadata,
+  docsBreadcrumbs,
+  gameIdOfDocsPage,
+} from "@/lib/seo";
 import { getPageImageUrl, getPageMarkdownUrl, gitConfig } from "@/lib/shared";
+import { SITE_URL, siteHref, sitePaths } from "@/lib/site";
 import { source } from "@/lib/source";
+
+function seoPage(page: NonNullable<ReturnType<typeof source.getPage>>) {
+  return {
+    description: page.data.description,
+    lastModified: page.data.lastModified,
+    slugs: page.slugs,
+    title: page.data.title,
+    url: page.url,
+  };
+}
+
+/** The page of the main site that sells the game a docs page is about. */
+function gameSiteLink(slugs: string[]) {
+  const gameId = gameIdOfDocsPage(slugs);
+  const game = gameId ? getGame(gameId) : undefined;
+  const href = game ? siteHref(sitePaths.game(game.id)) : null;
+  return game && href ? { href, name: game.name } : null;
+}
 
 export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
   const params = await props.params;
@@ -24,7 +52,17 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 
   const MDX = page.data.body;
   const markdownUrl = getPageMarkdownUrl(page).url;
-  const trail = realmTrail(source.getPageTree(), page.url);
+  const tree = source.getPageTree();
+  const trail = realmTrail(tree, page.url);
+  const siteGame = gameSiteLink(page.slugs);
+  const seo = seoPage(page);
+  const jsonLd = DOCS_URL
+    ? buildDocsJsonLd(seo, docsBreadcrumbs(tree, seo), {
+        docsUrl: DOCS_URL,
+        imagePath: getPageImageUrl(page).url,
+        siteUrl: SITE_URL,
+      })
+    : [];
 
   return (
     <DocsPage
@@ -61,6 +99,17 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
       <DocsDescription className="mb-0 max-w-2xl">
         {page.data.description}
       </DocsDescription>
+      {siteGame ? (
+        <p className="-mt-2 text-sm">
+          <a
+            className="font-medium text-primary underline-offset-4 hover:underline"
+            href={siteGame.href}
+          >
+            {siteGame.name} server hosting on Alchemy
+          </a>
+          <span className="text-muted-foreground">: plans and prices</span>
+        </p>
+      ) : null}
       <div className="flex flex-row items-center gap-2 border-b pb-6">
         <MarkdownCopyButton markdownUrl={markdownUrl} />
         <ViewOptionsPopover
@@ -72,6 +121,9 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
           }
         />
       </div>
+      {jsonLd.map((data) => (
+        <JsonLd data={data} key={String(data["@type"])} />
+      ))}
       <DocsBody>
         <MDX
           components={getMDXComponents({
@@ -95,11 +147,8 @@ export async function generateMetadata(
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
-  return {
-    title: page.data.title,
-    description: page.data.description,
-    openGraph: {
-      images: getPageImageUrl(page).url,
-    },
-  };
+  return buildDocsMetadata(seoPage(page), {
+    imagePath: getPageImageUrl(page).url,
+    indexable: DOCS_INDEXABLE,
+  });
 }

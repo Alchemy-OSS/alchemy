@@ -6,7 +6,9 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import { GithubStarsProvider } from "@/components/site/github-link";
+import { DOCS_INDEXABLE, METADATA_BASE } from "@/lib/docs-site";
 import { getGithubStars } from "@/lib/github-stars";
+import { DOCS_TITLE_TEMPLATE } from "@/lib/seo";
 import { appName } from "@/lib/shared";
 
 // The fonts of the main site, so a page of the docs reads as the same product.
@@ -26,16 +28,16 @@ const DESCRIPTION = `Documentation for ${appName}, the ${TAGLINE.toLowerCase()}:
 
 export const metadata: Metadata = {
   description: DESCRIPTION,
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_DOCS_URL ?? "http://localhost:4000",
-  ),
+  metadataBase: METADATA_BASE,
   openGraph: {
     description: DESCRIPTION,
     siteName: `${appName} Docs`,
     title: TITLE,
     type: "website",
   },
-  title: { default: TITLE, template: `%s | ${appName}` },
+  // Without the launch switch every page stays out of search results.
+  ...(DOCS_INDEXABLE ? {} : { robots: { follow: false, index: false } }),
+  title: { default: TITLE, template: DOCS_TITLE_TEMPLATE },
 };
 
 export const viewport: Viewport = {
