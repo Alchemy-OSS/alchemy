@@ -43,6 +43,10 @@ import type {
 	PlanAvailabilityResponse,
 } from "@alchemy/shared/availability";
 import type {
+	BackupExcludeResponse,
+	BackupExcludeSettingsInput,
+} from "@alchemy/shared/backup-exclude";
+import type {
 	BackupRecordDto,
 	BackupsResponse,
 	CreateBackupInput,
@@ -371,6 +375,9 @@ export const api = {
 		/** 302 to a presigned GET of the offsite copy (v4). */
 		downloadUrl: (id: string, backupId: string) =>
 			`${SERVER_URL}/api/servers/${id}/backups/${enc(backupId)}/download`,
+		/** What backups leave out (agent feature "backup-exclude"; 409 on older agents). */
+		exclude: (id: string) =>
+			request<BackupExcludeResponse>("GET", `/servers/${id}/backups/exclude`),
 		/** v4 `BackupsResponse`; v3 `{ backups: Backup[] }` bodies are normalized to it. */
 		list: async (id: string): Promise<BackupsResponse> =>
 			normalizeBackups(await request<unknown>("GET", `/servers/${id}/backups`)),
@@ -383,6 +390,12 @@ export const api = {
 			request<{ ok: true }>(
 				"POST",
 				`/servers/${id}/backups/${enc(backupId)}/restore`
+			),
+		setExclude: (id: string, input: BackupExcludeSettingsInput) =>
+			request<BackupExcludeResponse>(
+				"PUT",
+				`/servers/${id}/backups/exclude`,
+				input as Json
 			),
 	},
 	catalog: () => request<CatalogResponse>("GET", "/catalog"),

@@ -162,6 +162,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 		path: "upload.zip",
 	},
 	"POST /api/servers/{id}/worlds/reset": {},
+	"PUT /api/servers/{id}/backups/exclude": { presets: ["logs"] },
 	"PUT /api/servers/{id}/files/content": { content: "x", path: "a.txt" },
 };
 
