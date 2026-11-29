@@ -24,7 +24,8 @@ import {
 } from "@alchemy/ui/components/select";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import type { Route } from "next";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -36,6 +37,7 @@ import {
 	JAVA_RUNTIME_QUERY,
 	javaChoiceFromQuery,
 	javaRuntimeOptions,
+	searchWithoutJavaQuery,
 } from "@/lib/panel/java-runtime";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -51,11 +53,20 @@ export function JavaRuntimeCard() {
 	const queryClient = useQueryClient();
 	const selectId = useId();
 	const searchParams = useSearchParams();
+	const router = useRouter();
+	const pathname = usePathname();
 	const values = server.variables;
 	const current = currentJavaChoice(values);
 	const [choice, setChoice] = useState<JavaRuntimeChoice>(
 		() => javaChoiceFromQuery(searchParams.get(JAVA_RUNTIME_QUERY)) ?? current
 	);
+	// When the saved choice changes (a save here or elsewhere), show it; the
+	// crash link's query only preselects on the first visit.
+	const [shown, setShown] = useState(current);
+	if (shown !== current) {
+		setShown(current);
+		setChoice(current);
+	}
 	const options = useMemo(
 		() => javaRuntimeOptions(game, values),
 		[game, values]
@@ -71,6 +82,13 @@ export function JavaRuntimeCard() {
 		onError: (error) =>
 			toast.error(`Could not change Java: ${errorMessage(error)}`),
 		onSuccess: (next) => {
+			// Drop the crash link's `?java=` so a reload shows what is saved.
+			if (searchParams.has(JAVA_RUNTIME_QUERY)) {
+				router.replace(
+					`${pathname}${searchWithoutJavaQuery(searchParams.toString())}` as Route,
+					{ scroll: false }
+				);
+			}
 			queryClient.setQueryData(queryKeys.server(server.id), next);
 			toast.success(
 				`Saved. ${selected?.label ?? "Java"} is used the next time the server starts.`

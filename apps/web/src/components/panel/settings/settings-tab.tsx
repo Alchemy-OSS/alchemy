@@ -654,9 +654,7 @@ export function SettingsTab() {
 				<>
 					<GeneralCard key={`general-${server.name}`} />
 					<VersionCard />
-					<JavaRuntimeCard
-						key={`java-${server.variables.JAVA_RUNTIME ?? ""}`}
-					/>
+					<JavaRuntimeCard />
 					<VariablesCard />
 					<GroupedVariablesHint />
 					<DomainsCard />

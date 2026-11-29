@@ -51,6 +51,7 @@ import {
 	USAGE_MINIMUM_NOTE,
 } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
+import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
 import {
 	type BillingMode,
 	cpuLabel,
@@ -687,7 +688,7 @@ export function StepConfigure({
 				values={variables}
 			/>
 			<div className="grid gap-5 sm:grid-cols-2">
-				{game.variables
+				{withoutJavaCardVariables(game.variables)
 					.filter((v) => v.userEditable)
 					.map((variable) => (
 						<VariableField

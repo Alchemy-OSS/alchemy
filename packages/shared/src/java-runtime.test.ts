@@ -27,6 +27,7 @@ import {
 	javaRuntimeAtLeast,
 	javaRuntimeIssue,
 	minecraftJavaMajor,
+	type ResolvedJavaRuntime,
 	resolveJavaRuntime,
 } from "./java-runtime";
 
@@ -91,9 +92,35 @@ describe("Automatic", () => {
 			automaticJavaMajor({ type: "AUTO_CURSEFORGE", version: "1.12.2" })
 		).toBeNull();
 		expect(automaticJavaMajor({ type: "FTBA", version: "1.12.2" })).toBeNull();
-		expect(automaticJavaMajor({ type: "MODRINTH", version: "1.20.1" })).toBe(
+		// Review finding 1: the pack install leaves VERSION as it was.
+		expect(
+			automaticJavaMajor({ type: "MODRINTH", version: "1.20.1" })
+		).toBeNull();
+		expect(
+			automaticJavaMajor({ type: " modrinth ", version: "1.20.1" })
+		).toBeNull();
+	});
+
+	test("Forge 1.17.1 gets Java 16, 1.18-pre1 gets 17", () => {
+		expect(automaticJavaMajor({ type: "FORGE", version: "1.17.1" })).toBe(16);
+		expect(automaticJavaMajor({ type: "FORGE", version: "1.18-pre1" })).toBe(
 			17
 		);
+	});
+
+	test("lower case latest and padded versions", () => {
+		expect(automaticJavaMajor({ type: "PAPER", version: "latest" })).toBeNull();
+		expect(automaticJavaMajor({ type: "PAPER", version: " 1.20.1 " })).toBe(17);
+		expect(automaticJavaMajor({ type: " paper ", version: " 1.16.5 " })).toBe(
+			16
+		);
+	});
+
+	test("a version newer than the table is unknown (review finding 4)", () => {
+		expect(minecraftJavaMajor("27.1")).toBeNull();
+		expect(minecraftJavaMajor("27.1-pre1")).toBeNull();
+		expect(minecraftJavaMajor("30.2.1")).toBeNull();
+		expect(automaticJavaMajor({ type: "PAPER", version: "27.1" })).toBeNull();
 	});
 });
 
@@ -131,9 +158,132 @@ describe("resolveJavaRuntime", () => {
 	});
 
 	test("unknown values read as Automatic", () => {
+		for (const value of [
+			"java99",
+			"JAVA17",
+			"Java17",
+			"__proto__",
+			"constructor",
+			"toString",
+			"auto ",
+		]) {
+			const resolved = resolveJavaRuntime(java, {
+				[JAVA_RUNTIME_VARIABLE]: value,
+			});
+			expect(resolved.choice).toBe(AUTOMATIC_JAVA_RUNTIME);
+			expect(resolved.image).toBe(java.image);
+		}
+	});
+
+	test("Automatic keeps the catalog image when the version needs its Java (review finding 4)", () => {
+		const catalog: ResolvedJavaRuntime = {
+			choice: AUTOMATIC_JAVA_RUNTIME,
+			image: java.image,
+			major: CATALOG_JAVA_MAJOR,
+			source: "catalog",
+		};
+		for (const version of ["26.1", "26.3", "26.1.2", "26.4-pre-2"]) {
+			expect(
+				resolveJavaRuntime(java, { TYPE: "PAPER", VERSION: version })
+			).toEqual(catalog);
+		}
+		// Above the table: like LATEST.
+		for (const version of ["27.1", "28.2.1", "latest", "LATEST", "SNAPSHOT"]) {
+			expect(
+				resolveJavaRuntime(java, { TYPE: "PAPER", VERSION: version })
+			).toEqual(catalog);
+		}
+		// A manual Java 25 is still the java25 tag (the user picked it).
 		expect(
-			resolveJavaRuntime(java, { [JAVA_RUNTIME_VARIABLE]: "java99" }).choice
-		).toBe(AUTOMATIC_JAVA_RUNTIME);
+			resolveJavaRuntime(java, {
+				[JAVA_RUNTIME_VARIABLE]: "java25",
+				VERSION: "26.1",
+			}).image
+		).toBe(JAVA_RUNTIMES.java25.image);
+	});
+
+	test("a Modrinth pack keeps the catalog image whatever VERSION says (review finding 1)", () => {
+		expect(
+			resolveJavaRuntime(java, {
+				MODRINTH_MODPACK: "cobblemon-fabric",
+				MODRINTH_VERSION: "abc123",
+				TYPE: "MODRINTH",
+				VERSION: "1.20.1",
+			}).image
+		).toBe(java.image);
+	});
+
+	test("padded versions resolve, lower case latest keeps the catalog image", () => {
+		expect(
+			resolveJavaRuntime(java, { TYPE: "FABRIC", VERSION: " 1.20.1 " }).image
+		).toBe(JAVA_RUNTIMES.java17.image);
+		expect(
+			resolveJavaRuntime(java, { TYPE: "FABRIC", VERSION: "latest" }).image
+		).toBe(java.image);
+	});
+
+	test("every choice with every version class gives a pinned image or the catalog image", () => {
+		const allowed = new Set([
+			java.image,
+			...JAVA_RUNTIME_LIST.map((runtime) => runtime.image),
+		]);
+		expect(allowed.size).toBe(JAVA_RUNTIME_LIST.length + 1);
+		const choices = [
+			...JAVA_RUNTIME_CHOICES,
+			"",
+			"java99",
+			"JAVA8",
+			"__proto__",
+			" java17",
+		];
+		const versions = [
+			"",
+			"LATEST",
+			"latest",
+			"SNAPSHOT",
+			"24w14a",
+			"1.7.10",
+			"1.12.2",
+			"1.16.5",
+			"1.17.1",
+			"1.18-pre1",
+			"1.20.1",
+			" 1.20.4 ",
+			"1.20.5-pre1",
+			"1.21.4",
+			"26.1",
+			"26.4-pre-2",
+			"27.1",
+			"not a version",
+		];
+		const types = [
+			"",
+			"VANILLA",
+			"PAPER",
+			"purpur",
+			"FORGE",
+			"FABRIC",
+			"MODRINTH",
+			"AUTO_CURSEFORGE",
+			"FTBA",
+		];
+		for (const choice of choices) {
+			for (const version of versions) {
+				for (const type of types) {
+					const resolved = resolveJavaRuntime(java, {
+						[JAVA_RUNTIME_VARIABLE]: choice,
+						TYPE: type,
+						VERSION: version,
+					});
+					expect(allowed.has(resolved.image)).toBe(true);
+					// The major always matches the image it names.
+					const runtime = JAVA_RUNTIME_LIST.find(
+						(entry) => entry.image === resolved.image
+					);
+					expect(resolved.major).toBe(runtime?.major ?? CATALOG_JAVA_MAJOR);
+				}
+			}
+		}
 	});
 
 	test("other games always get their catalog image", () => {
@@ -324,6 +474,49 @@ describe("Switch to Java N on a Wrong Java version crash", () => {
 				version: "1.21.4",
 			})
 		).toBeNull();
+	});
+
+	test("a minimum below the Java in use suggests nothing (review finding 8)", () => {
+		const server = { currentMajor: 25, type: "PAPER", version: "1.20.4" };
+		// "requires Java 17" on Java 25: 25 already satisfies it.
+		expect(
+			javaSwitchSuggestion(["Plugin example requires Java 17"], server)
+		).toBeNull();
+		// Class file version 61 (Java 17) on Java 21.
+		expect(
+			javaSwitchSuggestion([newer.replace("65.0", "61.0")], {
+				...server,
+				currentMajor: 21,
+			})
+		).toBeNull();
+		// Class file version below 52 (Java 6) rounds up to Java 8: not newer than 25.
+		expect(
+			javaSwitchSuggestion([newer.replace("65.0", "50.0")], server)
+		).toBeNull();
+		// A minimum above the Java in use still suggests it.
+		expect(
+			javaSwitchSuggestion(["Plugin example requires Java 21"], {
+				...server,
+				currentMajor: 17,
+			})?.id
+		).toBe("java21");
+	});
+
+	test("the cast error and the loader path may still suggest a lower Java", () => {
+		expect(
+			javaSwitchSuggestion([castError], {
+				currentMajor: 17,
+				type: "FORGE",
+				version: "1.12.2",
+			})?.id
+		).toBe("java8");
+		expect(
+			javaSwitchSuggestion([tooNew], {
+				currentMajor: 25,
+				type: "FORGE",
+				version: "1.16.5",
+			})?.id
+		).toBe("java8");
 	});
 
 	test("the advice names Java N and the DTO carries it", () => {

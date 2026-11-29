@@ -138,9 +138,11 @@ export function javaRuntimeAtLeast(major: number): JavaRuntime | null {
  * all releases on 29 Nov 2026). First release of each step, newest first:
  * 26.1 to 26.3 need 25, 1.20.5 to 1.21.11 need 21, 1.18 to 1.20.4 need
  * 17, 1.17 and 1.17.1 need 16, everything older needs 8. Add a row when
- * Mojang raises it again.
+ * Mojang raises it again. Versions newer than the table (27 and up) are
+ * unknown, so "Automatic" keeps the catalog image for them, like LATEST.
  */
-const MOJANG_JAVA_STEPS: readonly { from: string; major: number }[] = [
+const MOJANG_JAVA_STEPS: readonly { from: string; major: number | null }[] = [
+	{ from: "27", major: null },
 	{ from: "26.1", major: 25 },
 	{ from: "1.20.5", major: 21 },
 	{ from: "1.18", major: 17 },
@@ -157,7 +159,8 @@ const RELEASE_NUMBERS = /^(\d+(?:\.\d+){1,2})(?:$|[-_ ])/;
 
 /**
  * Java the given Minecraft version needs per Mojang, or null for
- * "LATEST", "SNAPSHOT", week snapshots ("24w14a") and anything unparseable.
+ * "LATEST", "SNAPSHOT", week snapshots ("24w14a"), versions newer than the
+ * table and anything unparseable.
  */
 export function minecraftJavaMajor(version: string): number | null {
 	const numbers = RELEASE_NUMBERS.exec(version.trim())?.[1];
@@ -175,9 +178,10 @@ export function minecraftJavaMajor(version: string): number | null {
 /**
  * itzg `TYPE`s whose modpack picks its own Minecraft version (VERSION is
  * not what runs), so "Automatic" cannot know the Java and keeps the
- * catalog image.
+ * catalog image. MODRINTH too: the modpack install pins the pack build
+ * (`MODRINTH_VERSION`) and leaves `VERSION` as it was before the pack.
  */
-const MODPACK_PICKS_VERSION = new Set(["AUTO_CURSEFORGE", "FTBA"]);
+const MODPACK_PICKS_VERSION = new Set(["AUTO_CURSEFORGE", "FTBA", "MODRINTH"]);
 /** itzg docs note 1: Java 16 is the version recommended for PaperMC 1.16.5. */
 const JAVA16_RECOMMENDED = new Set(["PAPER", "PURPUR"]);
 
@@ -216,7 +220,8 @@ export interface ResolvedJavaRuntime {
 	major: number;
 	/**
 	 * "manual": the user's pick; "automatic": picked for the version;
-	 * "catalog": the game's own image (latest Minecraft or unknown version).
+	 * "catalog": the game's own image (latest Minecraft, unknown version, or
+	 * a version that needs the catalog image's own Java).
 	 */
 	source: JavaRuntimeSource;
 }
@@ -281,7 +286,9 @@ export function resolveJavaRuntime(
 		version: effectiveValue(game, variables, "VERSION"),
 	});
 	const runtime = major === null ? undefined : javaRuntimeForMajor(major);
-	if (!runtime) {
+	// The catalog image already runs that Java: keep it, so servers on the
+	// newest Minecraft get no second image and no container recreate.
+	if (!runtime || runtime.major === CATALOG_JAVA_MAJOR) {
 		return catalog;
 	}
 	return {
