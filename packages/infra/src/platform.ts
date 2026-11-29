@@ -518,15 +518,26 @@ export const collectWebEnv = (
 	return webEnv;
 };
 
-/** Environment of the docs unit (v5 B8): its own public URL plus the docs knobs. */
+/**
+ * Environment of the docs unit (v5 B8): its own public URL plus the docs knobs.
+ * The API and app URLs and the game DNS zone are what the pages print in their
+ * examples (`%API_URL%` and friends, see apps/fumadocs/src/lib/site.ts), so a
+ * deployed docs site shows this platform's addresses.
+ */
 export const collectDocsEnv = (
 	env: NodeJS.ProcessEnv,
-	hosts: { docsHost: string }
+	hosts: { apiHost: string; appHost: string; docsHost: string }
 ): Record<string, string> => {
 	const docsEnv: Record<string, string> = {
 		NEXT_PUBLIC_DOCS_URL: `https://${hosts.docsHost}`,
+		NEXT_PUBLIC_SERVER_URL: `https://${hosts.apiHost}`,
+		NEXT_PUBLIC_SITE_URL: `https://${hosts.appHost}`,
 		NODE_ENV: "production",
 	};
+	const gameZone = optional(env, "GS_DNS_ZONE");
+	if (gameZone) {
+		docsEnv.NEXT_PUBLIC_GAME_DNS_ZONE = gameZone;
+	}
 	for (const key of DOCS_PASSTHROUGH) {
 		const value = optional(env, key);
 		if (value) {
@@ -657,7 +668,9 @@ export const readPlatformInputs = (
 		destroyState: env.PLATFORM_DESTROY_STATE === "true",
 		dnsZone: optional(env, "PLATFORM_DNS_ZONE"),
 		dnsZoneId: optional(env, "PLATFORM_DNS_ZONE_ID"),
-		docsEnv: docsHost ? collectDocsEnv(env, { docsHost }) : null,
+		docsEnv: docsHost
+			? collectDocsEnv(env, { apiHost, appHost, docsHost })
+			: null,
 		docsHost,
 		domain,
 		gitToken: optional(env, "PLATFORM_GIT_TOKEN"),

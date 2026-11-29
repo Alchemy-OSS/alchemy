@@ -216,7 +216,7 @@ ssh root@<vm-ip> journalctl -u <unitName> -f
 export CI=true HCLOUD_TOKEN=… \
   GS_SERVER_ID=manual-1 GS_SLUG=test-mc GS_GAME_ID=minecraft-java GS_PLAN_ID=spark \
   GS_LOCATION=fsn1 GS_AGENT_TOKEN=$(openssl rand -hex 32) \
-  GS_CONTROL_PLANE_URL=https://api.example.com GS_RUNNING=true
+  GS_CONTROL_PLANE_URL=https://api.yourdomain.com GS_RUNNING=true
 
 bun packages/infra/node_modules/alchemy/bin/cli.js plan   --config packages/infra/src/game-server.ts --stage gs-test-mc
 bun packages/infra/node_modules/alchemy/bin/cli.js deploy --config packages/infra/src/game-server.ts --stage gs-test-mc --yes

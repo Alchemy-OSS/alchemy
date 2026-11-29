@@ -48,7 +48,7 @@ Environment variables are declared with [varlock](https://varlock.dev) in each a
 | `AI_MODEL` | `gemini-2.5-flash` | |
 | `PUBLIC_WEB_URL` | `$CORS_ORIGIN` | Web app base URL used in invite links (`<url>/invite/<token>`) |
 | `RESEND_API_KEY` | – | Sensitive. Sends verification, invitation and [notification](/docs/panel/notifications) emails through [Resend](https://resend.com). **Required in production**, where email addresses must be verified. Elsewhere, without it the owner copies invite links and email channels only log |
-| `EMAIL_FROM` | – | Sender address, e.g. `Alchemy <noreply@example.com>`. Needed together with `RESEND_API_KEY` |
+| `EMAIL_FROM` | – | Sender address, e.g. `Alchemy <noreply@yourdomain.com>`. Needed together with `RESEND_API_KEY` |
 | `WAKER_TOKEN` | – | Sensitive, 32+ characters. Shared secret of the [waker](/docs/self-hosting/wakers) VMs; without it the `/internal/waker/v1/*` routes answer `503` |
 | `WAKER_SERVER_IDS` | – | Optional JSON override of the waker's Hetzner server id per location, e.g. `{"fsn1":"12345678"}`. Normally the wakers register themselves |
 
@@ -91,7 +91,7 @@ All optional. Unset values hide the matching UI or disable the check.
 | `HETZNER_LIMIT_FIREWALLS` | – | Firewall limit. Creates are refused at 90% of any limit, operators alerted at 80%; an unset limit never refuses |
 | `SUPPORT_EMAIL` | – | Support address shown on `/support` and in the clients (`features.supportEmail`) |
 | `SUPPORT_DISCORD_URL` | – | Community Discord invite URL (`features.supportDiscordUrl`) |
-| `STATUS_PAGE_URL` | – | Public platform status page, e.g. `https://status.example.com` (`features.statusPageUrl`) |
+| `STATUS_PAGE_URL` | – | Public platform status page, e.g. `https://status.yourdomain.com` (`features.statusPageUrl`) |
 | `LEGAL_COMPANY_NAME` | – | Fills `{{COMPANY_NAME}}` in the [legal templates](/docs/legal#for-operators) |
 | `LEGAL_JURISDICTION` | – | Fills `{{JURISDICTION}}` |
 | `LEGAL_CONTACT_EMAIL` | – | Fills `{{CONTACT_EMAIL}}` |
@@ -153,9 +153,9 @@ secrets. Replacing it outright invalidates them, so rotate it through
 
 | Variable | Description |
 | --- | --- |
-| `NEXT_PUBLIC_SERVER_URL` | API base URL, e.g. `https://api.example.com` |
+| `NEXT_PUBLIC_SERVER_URL` | API base URL, e.g. `https://api.yourdomain.com` |
 | `NEXT_PUBLIC_SITE_URL` | Optional public URL of the web app: canonical URLs, OpenGraph images, `robots.txt` and `sitemap.xml`. Unset: relative URLs, and `robots.txt` disallows everything |
-| `NEXT_PUBLIC_DOCS_URL` | Public URL of this docs site, e.g. `https://docs.example.com`. Unset: docs links are hidden in production and point at `http://localhost:4000` in development. A production build refuses a localhost value |
+| `NEXT_PUBLIC_DOCS_URL` | Public URL of this docs site, e.g. `https://docs.yourdomain.com`. Unset: docs links are hidden in production and point at `http://localhost:4000` in development. A production build refuses a localhost value |
 | `ALLOW_LOCAL_DOCS_URL` | `1` lets a production build keep a localhost docs URL (local smoke and e2e builds only) |
 | `PUBLIC_STATUS_PROXY_SECRET` | Shared with the API: lets `/s/<label>` forward the visitor IP for per-visitor rate limits |
 | `LEGAL_COMPANY_NAME`, `LEGAL_JURISDICTION`, `LEGAL_CONTACT_EMAIL`, `LEGAL_EFFECTIVE_DATE` | Fill the `/legal/*` templates (same values as on the API) |
@@ -230,11 +230,18 @@ a password is reset, the popup shows the signed-out state on its next request.
 | --- | --- |
 | `NEXT_PUBLIC_DOCS_GITHUB_REPO` | Optional `owner/repo` for GitHub links |
 | `NEXT_PUBLIC_DOCS_GITHUB_BRANCH` | Branch for edit links (default `main`) |
+| `NEXT_PUBLIC_SITE_URL` | Web app URL the pages print in examples, e.g. `https://app.yourdomain.com` |
+| `NEXT_PUBLIC_SERVER_URL` | API URL the pages print in examples, e.g. `https://api.yourdomain.com` |
+| `NEXT_PUBLIC_GAME_DNS_ZONE` | Game address zone the pages print in examples, e.g. `play.yourdomain.com`. Unset: `play.<web app host>` |
 
 Declared in `apps/fumadocs/.env.schema`. Plan, port, variable and location tables in
 these docs are generated from `@alchemy/shared` at build time, so rebuild the docs
 after changing the catalog. On the Platform stack the docs site is deployed when
-`PLATFORM_DOCS_HOST` (e.g. `docs.example.com`) is set.
+`PLATFORM_DOCS_HOST` (e.g. `docs.yourdomain.com`) is set.
+
+The last three decide which addresses the examples in these docs show, so that a
+reader can copy them as they are. The Platform stack sets them from its own hosts
+and `GS_DNS_ZONE`. Unset, the pages show the hosted Alchemy Game Cloud.
 
 ## Agent (`apps/agent`)
 
@@ -284,7 +291,7 @@ Set by the Platform stack on each [waker](/docs/self-hosting/wakers) VM.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `WAKER_CONTROL_PLANE_URL` | required | API base URL, e.g. `https://api.example.com` |
+| `WAKER_CONTROL_PLANE_URL` | required | API base URL, e.g. `https://api.yourdomain.com` |
 | `WAKER_TOKEN` | required | This waker's derived token: `wakerNodeToken(<API WAKER_TOKEN>, WAKER_LOCATION, <Hetzner id>)` (the Platform stack sets it) |
 | `WAKER_LOCATION` | required | Location of this waker's VM, e.g. `nbg1`. It serves every location of that network zone |
 | `WAKER_INTERFACE` | `eth0` | Interface the Floating IPs are added to (label `<if>:wk`) |

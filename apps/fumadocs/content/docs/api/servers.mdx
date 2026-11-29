@@ -49,7 +49,7 @@ interface CatalogFeatures {
   offsiteBackups: boolean;         // BACKUP_S3_* set
   curseforge: boolean;             // CurseForge modpack search
   vanityDomains: boolean;          // subdomains and custom domains
-  dnsZone: string | null;          // suffix of subdomains, e.g. "play.example.com"
+  dnsZone: string | null;          // suffix of subdomains, e.g. "%GAME_DNS_ZONE%"
   publicStatus: boolean;           // public status pages
   sftp: boolean;                   // SFTP on paid plans
   trial: boolean;                  // free trials offered (always false on Alchemy's hosted service)
@@ -73,7 +73,7 @@ interface GameServerDto {
   statusMessage: string | null;
   powerState: "installing" | "starting" | "running" | "stopping" | "stopped" | "crashed" | null;
   agentConnected: boolean;
-  connectAddress: string | null; // "mc-abc123.play.example.com:25565" or "1.2.3.4:25565"
+  connectAddress: string | null; // "mc-abc123.%GAME_DNS_ZONE%:25565" or "1.2.3.4:25565"
   hostname: string | null;
   ipv4: string | null;
   ipv6: string | null;
@@ -96,7 +96,7 @@ interface GameServerDto {
   // ---- v4, all optional (absent from older APIs) ----
   agentOutdated?: boolean;           // the agent's build is older than the current one; Redeploy updates it
   subdomain?: string | null;         // vanity label, e.g. "castle"
-  platformHostname?: string | null;  // "castle.play.example.com" (or the slug host)
+  platformHostname?: string | null;  // "castle.%GAME_DNS_ZONE%" (or the slug host)
   extraPorts?: { label: string; port: number; protocol: "tcp" | "udp"; preset: string | null }[];
   sftpEnabled?: boolean;
   publicStatus?: { enabled: boolean; publicWake: boolean; showPlayerNames: boolean };
@@ -112,7 +112,7 @@ type ServerStatus =
 ## Create a server
 
 ```bash
-curl -X POST https://api.example.com/api/servers \
+curl -X POST %API_URL%/api/servers \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{
     "name": "Friends SMP",

@@ -118,7 +118,7 @@ the permission for, get an `error` frame back.
 ```ts
 import type { ServerSocketMessage } from "@alchemy/shared/api";
 
-const ws = new WebSocket(`wss://api.example.com/api/servers/${id}/ws`, {
+const ws = new WebSocket(`wss://%API_HOST%/api/servers/${id}/ws`, {
   headers: { Authorization: `Bearer ${token}` },
 });
 

@@ -178,7 +178,7 @@ What players connect to depends on the [Static IP add-on](/docs/static-ip):
 | Wake-on-connect | Available | Not available |
 
 - If the platform has a DNS zone configured, always share the **hostname**, such as
-  `mc-abc123.play.example.com`. It keeps working either way.
+  `mc-abc123.%GAME_DNS_ZONE%`. It keeps working either way.
 - Without the add-on, a player who saved the raw IP address has to update it after
   a wake. The panel says so next to the connect address.
 - Some game clients cache DNS answers. If a hostname join fails right after a wake,

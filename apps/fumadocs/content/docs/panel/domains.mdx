@@ -4,7 +4,7 @@ description: Give your server an easy address with a subdomain, or connect your 
 icon: AtSign
 ---
 
-Every server gets an address like `mc-ab12cd.play.example.com` when the platform
+Every server gets an address like `mc-ab12cd.%GAME_DNS_ZONE%` when the platform
 has a DNS zone. **Settings → Addresses** lets you pick a nicer one, and connect a
 domain you own. You need the **Settings** permission. Both options are hidden when
 the platform has no DNS zone.
@@ -12,7 +12,7 @@ the platform has no DNS zone.
 ## Subdomain
 
 Type a name, for example `castle`, and your server is reachable at
-`castle.play.example.com`. The field checks availability as you type.
+`castle.%GAME_DNS_ZONE%`. The field checks availability as you type.
 
 - 3 to 32 characters: lowercase letters, digits and single hyphens, not at the
   start or end.
@@ -27,14 +27,14 @@ locked out.
 ### Minecraft Java: no port needed
 
 For Minecraft Java, the platform also creates an SRV record,
-`_minecraft._tcp.castle.play.example.com`, pointing at port `25565`. Players type
-just `castle.play.example.com`; the game finds the port by itself. Bedrock and the
+`_minecraft._tcp.castle.%GAME_DNS_ZONE%`, pointing at port `25565`. Players type
+just `castle.%GAME_DNS_ZONE%`; the game finds the port by itself. Bedrock and the
 Source games don't use SRV records, so their address keeps the port when it isn't
 the default.
 
 ## Custom domains
 
-To use a domain you own, like `play.example.org`:
+To use a domain you own, like `play.yourdomain.com`:
 
 <Steps>
 <Step>
@@ -55,7 +55,7 @@ yours:
 
 | Type | Name | Value |
 | --- | --- | --- |
-| TXT | `_alchemy-verify.play.example.org` | `alchemy-verify=<token>` |
+| TXT | `_alchemy-verify.play.yourdomain.com` | `alchemy-verify=<token>` |
 
 </Step>
 <Step>
@@ -63,13 +63,13 @@ yours:
 ### Point the domain at your server
 
 Create a CNAME from your domain to the server's platform address (the panel
-shows the exact value, for example `mc-k3j9x2a1.play.example.com`):
+shows the exact value, for example `mc-k3j9x2a1.%GAME_DNS_ZONE%`):
 
 | Type | Name | Value |
 | --- | --- | --- |
-| CNAME | `play.example.org` | `mc-k3j9x2a1.play.example.com` |
+| CNAME | `play.yourdomain.com` | `mc-k3j9x2a1.%GAME_DNS_ZONE%` |
 
-Point the CNAME at the platform address, **not** at your subdomain (`castle.play.example.com`).
+Point the CNAME at the platform address, **not** at your subdomain (`castle.%GAME_DNS_ZONE%`).
 A subdomain can be released and claimed by someone else, so the platform no longer accepts it
 as a CNAME target.
 
@@ -79,7 +79,7 @@ it to the platform address shown in the panel. Until then the domain shows as
 **Misconfigured**, and a verified domain fails after 3 daily checks in a row.
 </Callout>
 
-At the zone apex (`example.org` itself) most providers don't allow a CNAME; use an
+At the zone apex (`yourdomain.com` itself) most providers don't allow a CNAME; use an
 A record with the server's IP instead. The panel lists the extra SRV record to
 create when your game runs on a non-default port.
 

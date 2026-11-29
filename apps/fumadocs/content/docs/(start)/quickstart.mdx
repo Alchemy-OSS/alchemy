@@ -156,7 +156,7 @@ and wakes take a few minutes.
 
 Open the server. Its address is at the top, next to **Restart** and **Stop**.
 Click it to copy it. It is either a name such as
-`mc-abc123.play.example.com:25565` or numbers such as `203.0.113.10:27015`.
+`mc-abc123.%GAME_DNS_ZONE%:25565` or numbers such as `203.0.113.10:27015`.
 
 <Screen
   name="overview"
@@ -249,7 +249,7 @@ shown once.
 
 ### Call the API
 
-In the examples, `api.example.com` stands for the address of your platform's
+The examples use `%API_URL%`, the address of your platform's
 API.
 
 <Tabs items={["curl", "TypeScript"]}>
@@ -259,11 +259,11 @@ API.
 export AGC_KEY=agc_…
 
 # List the servers the key can see
-curl https://api.example.com/api/servers \
+curl %API_URL%/api/servers \
   -H "Authorization: Bearer $AGC_KEY"
 
 # Wake one of them (needs the Power permission)
-curl -X POST https://api.example.com/api/servers/$SERVER_ID/wake \
+curl -X POST %API_URL%/api/servers/$SERVER_ID/wake \
   -H "Authorization: Bearer $AGC_KEY"
 ```
 
@@ -271,7 +271,7 @@ curl -X POST https://api.example.com/api/servers/$SERVER_ID/wake \
 <Tab value="TypeScript">
 
 ```ts
-const API = "https://api.example.com/api";
+const API = "%API_URL%/api";
 const headers = { Authorization: `Bearer ${process.env.AGC_KEY}` };
 
 // List the servers the key can see
