@@ -7,12 +7,22 @@ import {
 	PluginSourceSchema,
 	RemoveModInputSchema,
 } from "@alchemy/shared/mods";
+import { Effect } from "effect";
 import { Hono } from "hono";
 import { z } from "zod";
-import { tooManyRequests } from "../lib/errors";
+
+import { attempt, attemptSync, RateLimited } from "../effect/errors";
+import {
+	assertServerRoutes,
+	CurrentServer,
+	CurrentUser,
+	effectRoutes,
+	HonoContext,
+	jsonBody,
+	queryParams,
+	routeParam,
+} from "../effect/hono";
 import { extendRequestTimeout } from "../lib/request-timeout";
-import { readJson, readQuery } from "../lib/validate";
-import { serverFor } from "../services/access";
 import { logActivity } from "../services/activity";
 import {
 	effectiveVariables,
@@ -33,121 +43,193 @@ const SourceQuery = z.object({
 });
 const DISABLED_SUFFIX = /\.disabled$/;
 
-/** F4: Modrinth search / install / remove (Minecraft Java), permission `mods`. */
+/**
+ * F4: Modrinth search / install / remove (Minecraft Java), permission
+ * `mods`, as Effects. Modrinth and plugin source errors keep their status
+ * and body (`attempt` maps them, upstream ones through `UpstreamFailure`).
+ */
 export function createModRoutes(deps: AppDeps) {
 	const { hub, modrinth, plugins } = deps;
 	const app = new Hono<AppEnv>();
+	const routes = effectRoutes(deps);
 	app.use("*", requireUser(deps));
 
-	app.get("/:id/mods", async (c) => {
-		const { server, serverId } = await serverFor(c, "mods");
-		const target = modTargetFor(
-			server.gameId,
-			effectiveVariables(server),
-			server.gameId === "minecraft-java" ? await modrinth.latestRelease() : null
-		);
-		if (!target) {
-			return c.json({
-				mods: [],
-				reason: unsupportedReason(server),
-				target: null,
-			});
-		}
-		const mods = await listInstalledMods({ hub, modrinth, serverId }, target);
-		return c.json({ mods, reason: null, target });
-	});
+	/** The server's mod target, or 409 `mods_unsupported`. */
+	const modTarget = Effect.flatMap(CurrentServer, ({ server }) =>
+		attempt(() => requireModTarget(modrinth, server))
+	);
 
-	app.get("/:id/mods/search", async (c) => {
-		const { server } = await serverFor(c, "mods");
-		const target = await requireModTarget(modrinth, server);
-		const query = readQuery(c, ModSearchQuerySchema);
-		if (query.source !== "modrinth") {
-			// v4 F6: Hangar / Spiget for plugin servers.
-			PluginSources.assertPluginTarget(target, query.source);
-			const result = await plugins.search(query.source, target, query);
-			return c.json({ ...result, target });
-		}
-		const result = await modrinth.search(target, query);
-		return c.json({ ...result, target });
-	});
+	app.get(
+		"/:id/mods",
+		routes.server(
+			"mods",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const { server, serverId } = yield* CurrentServer;
+				const latestRelease =
+					server.gameId === "minecraft-java"
+						? yield* attempt(() => modrinth.latestRelease())
+						: null;
+				const target = modTargetFor(
+					server.gameId,
+					effectiveVariables(server),
+					latestRelease
+				);
+				if (!target) {
+					return c.json({
+						mods: [],
+						reason: unsupportedReason(server),
+						target: null,
+					});
+				}
+				const mods = yield* attempt(() =>
+					listInstalledMods({ hub, modrinth, serverId }, target)
+				);
+				return c.json({ mods, reason: null, target });
+			})
+		)
+	);
 
-	app.get("/:id/mods/projects/:projectId/versions", async (c) => {
-		const { server } = await serverFor(c, "mods");
-		const target = await requireModTarget(modrinth, server);
-		const projectId = c.req.param("projectId");
-		const { source } = readQuery(c, SourceQuery);
-		if (source !== "modrinth") {
-			PluginSources.assertPluginTarget(target, source);
-			return c.json({
-				versions: await plugins.versions(source, projectId, target),
-			});
-		}
-		if (!PROJECT_PARAM.test(projectId)) {
-			return c.json({ versions: [] });
-		}
-		return c.json({ versions: await modrinth.versions(projectId, target) });
-	});
+	app.get(
+		"/:id/mods/search",
+		routes.server(
+			"mods",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const target = yield* modTarget;
+				const query = yield* queryParams(ModSearchQuerySchema);
+				const { source } = query;
+				if (source !== "modrinth") {
+					// v4 F6: Hangar / Spiget for plugin servers.
+					yield* attemptSync(() =>
+						PluginSources.assertPluginTarget(target, source)
+					);
+					const result = yield* attempt(() =>
+						plugins.search(source, target, query)
+					);
+					return c.json({ ...result, target });
+				}
+				const result = yield* attempt(() => modrinth.search(target, query));
+				return c.json({ ...result, target });
+			})
+		)
+	);
 
-	app.post("/:id/mods/install", async (c) => {
-		const { user } = c.var;
-		const { server, serverId } = await serverFor(c, "mods");
-		const target = await requireModTarget(modrinth, server);
-		const input = await readJson(c, InstallModInputSchema);
-		const wait = deps.limits.files.take(user.id, 2);
-		if (wait > 0) {
-			throw tooManyRequests(wait);
-		}
-		const plan =
-			input.source === "modrinth"
-				? await planModInstall(modrinth, target, input)
-				: await plugins.planInstall(input.source, target, input);
-		extendRequestTimeout(c, rpcTimeoutFor("fs.pull"));
-		const mod = await installMod({ hub, serverId, userId: user.id }, plan);
-		await logActivity({
-			message: `Installed ${plan.projectTitle} ${plan.version.versionNumber}`,
-			metadata: {
-				path: plan.path,
-				projectId: plan.version.projectId,
-				source: input.source,
-				versionId: plan.version.id,
-			},
-			serverId,
-			type: "mods.install",
-			userId: user.id,
-		});
-		return c.json({
-			dependencies: plan.version.dependencies.filter(
-				(dependency) => dependency.dependencyType === "required"
-			),
-			mod,
-			restartRequired: true,
-		});
-	});
+	app.get(
+		"/:id/mods/projects/:projectId/versions",
+		routes.server(
+			"mods",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const target = yield* modTarget;
+				const projectId = yield* routeParam("projectId");
+				const { source } = yield* queryParams(SourceQuery);
+				if (source !== "modrinth") {
+					yield* attemptSync(() =>
+						PluginSources.assertPluginTarget(target, source)
+					);
+					return c.json({
+						versions: yield* attempt(() =>
+							plugins.versions(source, projectId, target)
+						),
+					});
+				}
+				if (!PROJECT_PARAM.test(projectId)) {
+					return c.json({ versions: [] });
+				}
+				return c.json({
+					versions: yield* attempt(() => modrinth.versions(projectId, target)),
+				});
+			})
+		)
+	);
 
-	app.post("/:id/mods/remove", async (c) => {
-		const { user } = c.var;
-		const { server, serverId } = await serverFor(c, "mods");
-		const target = await requireModTarget(modrinth, server);
-		const { fileName } = await readJson(c, RemoveModInputSchema);
-		const wait = deps.limits.files.take(user.id);
-		if (wait > 0) {
-			throw tooManyRequests(wait);
-		}
-		const path = `${target.directory}/${fileName}`;
-		await hub.call(serverId, "fs.delete", { paths: [path] });
-		await InstalledModRecord.deleteMany({
-			path: { $in: [path, path.replace(DISABLED_SUFFIX, "")] },
-			serverId: toObjectId(serverId),
-		}).exec();
-		await logActivity({
-			message: `Removed ${fileName}`,
-			metadata: { path },
-			serverId,
-			type: "mods.remove",
-			userId: user.id,
-		});
-		return c.json({ ok: true });
-	});
+	app.post(
+		"/:id/mods/install",
+		routes.server(
+			"mods",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const user = yield* CurrentUser;
+				const { serverId } = yield* CurrentServer;
+				const target = yield* modTarget;
+				const input = yield* jsonBody(InstallModInputSchema);
+				const wait = deps.limits.files.take(user.id, 2);
+				if (wait > 0) {
+					return yield* new RateLimited({ retryAfterSeconds: wait });
+				}
+				const plan = yield* attempt(() =>
+					input.source === "modrinth"
+						? planModInstall(modrinth, target, input)
+						: plugins.planInstall(input.source, target, input)
+				);
+				extendRequestTimeout(c, rpcTimeoutFor("fs.pull"));
+				const mod = yield* attempt(() =>
+					installMod({ hub, serverId, userId: user.id }, plan)
+				);
+				yield* attempt(() =>
+					logActivity({
+						message: `Installed ${plan.projectTitle} ${plan.version.versionNumber}`,
+						metadata: {
+							path: plan.path,
+							projectId: plan.version.projectId,
+							source: input.source,
+							versionId: plan.version.id,
+						},
+						serverId,
+						type: "mods.install",
+						userId: user.id,
+					})
+				);
+				return c.json({
+					dependencies: plan.version.dependencies.filter(
+						(dependency) => dependency.dependencyType === "required"
+					),
+					mod,
+					restartRequired: true,
+				});
+			})
+		)
+	);
 
+	app.post(
+		"/:id/mods/remove",
+		routes.server(
+			"mods",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const user = yield* CurrentUser;
+				const { serverId } = yield* CurrentServer;
+				const target = yield* modTarget;
+				const { fileName } = yield* jsonBody(RemoveModInputSchema);
+				const wait = deps.limits.files.take(user.id);
+				if (wait > 0) {
+					return yield* new RateLimited({ retryAfterSeconds: wait });
+				}
+				const path = `${target.directory}/${fileName}`;
+				yield* attempt(() =>
+					hub.call(serverId, "fs.delete", { paths: [path] })
+				);
+				yield* attempt(() =>
+					InstalledModRecord.deleteMany({
+						path: { $in: [path, path.replace(DISABLED_SUFFIX, "")] },
+						serverId: toObjectId(serverId),
+					}).exec()
+				);
+				yield* attempt(() =>
+					logActivity({
+						message: `Removed ${fileName}`,
+						metadata: { path },
+						serverId,
+						type: "mods.remove",
+						userId: user.id,
+					})
+				);
+				return c.json({ ok: true });
+			})
+		)
+	);
+
+	assertServerRoutes(app);
 	return app;
 }

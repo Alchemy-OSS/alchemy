@@ -3,13 +3,24 @@ import {
 	DeleteBackupScopeSchema,
 	type OffsiteBackupSummary,
 } from "@alchemy/shared/backups-offsite";
+import { Effect } from "effect";
 import { Hono } from "hono";
 import { z } from "zod";
 
+import { attempt, attemptSync, failureFromHttp } from "../effect/errors";
+import {
+	assertServerRoutes,
+	CurrentServer,
+	CurrentUser,
+	effectRoutes,
+	HonoContext,
+	jsonBody,
+	queryParams,
+	routeParam,
+} from "../effect/hono";
+import { AgentTunnel, Deps } from "../effect/services";
 import { agentOutdated, conflict, notFound } from "../lib/errors";
 import { extendRequestTimeout } from "../lib/request-timeout";
-import { readJson, readQuery } from "../lib/validate";
-import { serverFor } from "../services/access";
 import { logActivity } from "../services/activity";
 import { offsiteDisabled } from "../services/offsite-backups";
 import { requireUser } from "../services/session";
@@ -41,117 +52,199 @@ function offsiteUnavailable(reason: OffsiteBackupSummary["reason"]) {
 const defaultName = () =>
 	`Backup ${new Date().toISOString().slice(0, 16).replace("T", " ")}`;
 
-/** Backups [backups] (v4 F2: merged local + offsite records, works while hibernated). */
+/** The `:backupId` path parameter, checked (404 when malformed). */
+const backupIdParam = Effect.flatMap(routeParam("backupId"), (raw) =>
+	attemptSync(() => backupIdOf(raw))
+);
+
+/**
+ * Backups [backups] (v4 F2: merged local + offsite records, works while
+ * hibernated), as Effects.
+ */
 export function createBackupRoutes(deps: AppDeps) {
-	const { hub, offsite } = deps;
 	const app = new Hono<AppEnv>();
+	const routes = effectRoutes(deps);
 	app.use("*", requireUser(deps));
 
-	app.get("/:id/backups", async (c) => {
-		const { server } = await serverFor(c, "backups");
-		return c.json(await offsite.list(server));
-	});
-
-	app.post("/:id/backups", async (c) => {
-		const { server, serverId } = await serverFor(c, "backups");
-		const input = await readJson(
-			c,
-			CreateBackupInputSchema.extend({
-				name: CreateBackupInputSchema.shape.name.default(defaultName),
+	app.get(
+		"/:id/backups",
+		routes.server(
+			"backups",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const { server } = yield* CurrentServer;
+				const { offsite } = yield* Deps;
+				return c.json(yield* attempt(() => offsite.list(server)));
 			})
-		);
-		const wantOffsite = input.offsite ?? (await offsite.defaultOffsite(server));
-		if (wantOffsite && input.offsite) {
-			// An explicit request must be possible (409 otherwise).
-			const listing = await offsite.list(server);
-			if (!listing.offsite.enabled) {
-				throw offsiteUnavailable(listing.offsite.reason);
-			}
-		}
-		extendRequestTimeout(c, rpcTimeoutFor("backup.create"));
-		const backup = await hub.call(serverId, "backup.create", {
-			name: input.name,
-		});
-		await logActivity({
-			message: `Backup "${backup.name}" started`,
-			metadata: { backupId: backup.id, offsite: wantOffsite },
-			serverId,
-			type: "backup.create",
-			userId: c.var.user.id,
-		});
-		const record = await offsite.recordCreated(
-			serverId,
-			backup,
-			c.var.user.id,
-			wantOffsite
-		);
-		return c.json(record, 201);
-	});
+		)
+	);
+
+	app.post(
+		"/:id/backups",
+		routes.server(
+			"backups",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const user = yield* CurrentUser;
+				const { server, serverId } = yield* CurrentServer;
+				const { offsite } = yield* Deps;
+				const { hub } = yield* AgentTunnel;
+				const input = yield* jsonBody(
+					CreateBackupInputSchema.extend({
+						name: CreateBackupInputSchema.shape.name.default(defaultName),
+					})
+				);
+				const wantOffsite =
+					input.offsite ??
+					(yield* attempt(() => offsite.defaultOffsite(server)));
+				if (wantOffsite && input.offsite) {
+					// An explicit request must be possible (409 otherwise).
+					const listing = yield* attempt(() => offsite.list(server));
+					if (!listing.offsite.enabled) {
+						return yield* Effect.fail(
+							failureFromHttp(offsiteUnavailable(listing.offsite.reason))
+						);
+					}
+				}
+				extendRequestTimeout(c, rpcTimeoutFor("backup.create"));
+				const backup = yield* attempt(() =>
+					hub.call(serverId, "backup.create", {
+						name: input.name,
+					})
+				);
+				yield* attempt(() =>
+					logActivity({
+						message: `Backup "${backup.name}" started`,
+						metadata: { backupId: backup.id, offsite: wantOffsite },
+						serverId,
+						type: "backup.create",
+						userId: user.id,
+					})
+				);
+				const record = yield* attempt(() =>
+					offsite.recordCreated(serverId, backup, user.id, wantOffsite)
+				);
+				return c.json(record, 201);
+			})
+		)
+	);
 
 	/** v4 F2: copy an existing local backup offsite. */
-	app.post("/:id/backups/:backupId/offsite", async (c) => {
-		const { serverId } = await serverFor(c, "backups");
-		const backupId = backupIdOf(c.req.param("backupId"));
-		extendRequestTimeout(c, rpcTimeoutFor("backup.upload"));
-		const record = await offsite.upload(serverId, backupId, {
-			reason: "manual",
-			userId: c.var.user.id,
-		});
-		return c.json(record);
-	});
+	app.post(
+		"/:id/backups/:backupId/offsite",
+		routes.server(
+			"backups",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const user = yield* CurrentUser;
+				const { serverId } = yield* CurrentServer;
+				const { offsite } = yield* Deps;
+				const backupId = yield* backupIdParam;
+				extendRequestTimeout(c, rpcTimeoutFor("backup.upload"));
+				const record = yield* attempt(() =>
+					offsite.upload(serverId, backupId, {
+						reason: "manual",
+						userId: user.id,
+					})
+				);
+				return c.json(record);
+			})
+		)
+	);
 
-	/** v4 F2: download a remote copy (302 to a presigned GET). */
-	app.get("/:id/backups/:backupId/download", async (c) => {
-		const { serverId } = await serverFor(c, "backups");
-		const backupId = backupIdOf(c.req.param("backupId"));
-		const url = await offsite.downloadUrl(serverId, backupId);
-		await logActivity({
-			message: "Offsite backup downloaded",
-			metadata: { backupId },
-			serverId,
-			type: "backup.download",
-			userId: c.var.user.id,
-		});
-		c.header("Cache-Control", "no-store");
-		return c.redirect(url, 302);
-	});
+	/**
+	 * v4 F2: download a remote copy (302 to a presigned GET). Runs to the end
+	 * when the client leaves, so the download is always in the activity log.
+	 */
+	app.get(
+		"/:id/backups/:backupId/download",
+		routes.server(
+			"backups",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const user = yield* CurrentUser;
+				const { serverId } = yield* CurrentServer;
+				const { offsite } = yield* Deps;
+				const backupId = yield* backupIdParam;
+				const url = yield* attempt(() =>
+					offsite.downloadUrl(serverId, backupId)
+				);
+				yield* attempt(() =>
+					logActivity({
+						message: "Offsite backup downloaded",
+						metadata: { backupId },
+						serverId,
+						type: "backup.download",
+						userId: user.id,
+					})
+				);
+				c.header("Cache-Control", "no-store");
+				return c.redirect(url, 302);
+			}),
+			{ runToEnd: true }
+		)
+	);
 
-	app.post("/:id/backups/:backupId/restore", async (c) => {
-		const { server, serverId } = await serverFor(c, "backups");
-		const backupId = backupIdOf(c.req.param("backupId"));
-		extendRequestTimeout(
-			c,
-			rpcTimeoutFor("backup.fetch") + rpcTimeoutFor("backup.restore")
-		);
-		await offsite.restore(server, backupId);
-		await logActivity({
-			message: "Backup restored",
-			metadata: { backupId },
-			serverId,
-			type: "backup.restore",
-			userId: c.var.user.id,
-		});
-		return c.json({ ok: true });
-	});
+	app.post(
+		"/:id/backups/:backupId/restore",
+		routes.server(
+			"backups",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const user = yield* CurrentUser;
+				const { server, serverId } = yield* CurrentServer;
+				const { offsite } = yield* Deps;
+				const backupId = yield* backupIdParam;
+				extendRequestTimeout(
+					c,
+					rpcTimeoutFor("backup.fetch") + rpcTimeoutFor("backup.restore")
+				);
+				yield* attempt(() => offsite.restore(server, backupId));
+				yield* attempt(() =>
+					logActivity({
+						message: "Backup restored",
+						metadata: { backupId },
+						serverId,
+						type: "backup.restore",
+						userId: user.id,
+					})
+				);
+				return c.json({ ok: true });
+			})
+		)
+	);
 
-	app.delete("/:id/backups/:backupId", async (c) => {
-		const { server, serverId } = await serverFor(c, "backups");
-		const backupId = backupIdOf(c.req.param("backupId"));
-		const { scope } = readQuery(
-			c,
-			z.object({ scope: DeleteBackupScopeSchema.default("all") })
-		);
-		await offsite.delete(server, backupId, scope);
-		await logActivity({
-			message:
-				scope === "all" ? "Backup deleted" : `Backup deleted (${scope} copy)`,
-			metadata: { backupId, scope },
-			serverId,
-			type: "backup.delete",
-			userId: c.var.user.id,
-		});
-		return c.json({ ok: true });
-	});
+	app.delete(
+		"/:id/backups/:backupId",
+		routes.server(
+			"backups",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const user = yield* CurrentUser;
+				const { server, serverId } = yield* CurrentServer;
+				const { offsite } = yield* Deps;
+				const backupId = yield* backupIdParam;
+				const { scope } = yield* queryParams(
+					z.object({ scope: DeleteBackupScopeSchema.default("all") })
+				);
+				yield* attempt(() => offsite.delete(server, backupId, scope));
+				yield* attempt(() =>
+					logActivity({
+						message:
+							scope === "all"
+								? "Backup deleted"
+								: `Backup deleted (${scope} copy)`,
+						metadata: { backupId, scope },
+						serverId,
+						type: "backup.delete",
+						userId: user.id,
+					})
+				);
+				return c.json({ ok: true });
+			})
+		)
+	);
 
+	assertServerRoutes(app);
 	return app;
 }

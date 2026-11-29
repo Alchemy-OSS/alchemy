@@ -28,16 +28,28 @@ import {
 	WorldNameSchema,
 	type WorldsResponse,
 } from "@alchemy/shared/worlds";
-import { type Context, Hono } from "hono";
+import { Effect } from "effect";
+import { Hono } from "hono";
 import { z } from "zod";
 
+import { attempt, attemptSync, failureFromHttp } from "../effect/errors";
+import {
+	assertServerRoutes,
+	CurrentServer,
+	CurrentUser,
+	effectRoutes,
+	HonoContext,
+	jsonBody,
+	queryParams,
+	routeParam,
+} from "../effect/hono";
 import { applyRuntimeConfig } from "../lib/apply-config";
 import { ApiHttpError, agentOutdated, conflict, notFound } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { extendRequestTimeout } from "../lib/request-timeout";
-import { readJson, readQuery } from "../lib/validate";
 import {
 	assertPermission,
+	type ServerContext,
 	type ServerRouteContext,
 	serverFor,
 } from "../services/access";
@@ -127,112 +139,169 @@ const agentOffline = () =>
 
 /**
  * v4 game content routes: Minecraft version switcher (F7), world
- * management (F8) and one-click modpacks (F6).
+ * management (F8) and one-click modpacks (F6), as Effects. The long agent
+ * RPCs keep their `extendRequestTimeout` calls; the changes are POSTs, so
+ * they run to the end when the client goes away.
  */
 export function createGameContentRoutes(deps: AppDeps) {
 	const { hub, modpacks, versions } = deps;
 	const app = new Hono<AppEnv>();
+	const routes = effectRoutes(deps);
 	app.use("*", requireUser(deps));
+
+	/** The `:id` server, Minecraft Java only (409 `code` otherwise). */
+	const javaServer = (code: string, what: string) =>
+		Effect.flatMap(CurrentServer, (context) =>
+			Effect.as(
+				attemptSync(() => requireJava(context.server, code, what)),
+				context
+			)
+		);
 
 	// ---- versions (F7) ------------------------------------------------------
 
-	app.get("/:id/version", async (c) => {
-		const { server } = await serverFor(c, "settings");
-		requireJava(server, "versions_unsupported", "Version changes");
-		const variables = effectiveVariables(server);
-		const body: ServerVersionDto = {
-			configured: variables.VERSION || "LATEST",
-			lastRunVersion: server.lastRunVersion ?? null,
-			type: (variables.TYPE || "PAPER").toUpperCase(),
-		};
-		return c.json(body);
-	});
+	app.get(
+		"/:id/version",
+		routes.server(
+			"settings",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const { server } = yield* javaServer(
+					"versions_unsupported",
+					"Version changes"
+				);
+				const variables = effectiveVariables(server);
+				const body: ServerVersionDto = {
+					configured: variables.VERSION || "LATEST",
+					lastRunVersion: server.lastRunVersion ?? null,
+					type: (variables.TYPE || "PAPER").toUpperCase(),
+				};
+				return c.json(body);
+			})
+		)
+	);
 
-	app.post("/:id/version", async (c) => {
-		const { access, server, serverId } = await serverFor(c, "settings");
-		assertPermission(access, "power");
-		requireJava(server, "versions_unsupported", "Version changes");
-		// v5 B7: a version change restarts the game.
-		assertEulaAccepted(server);
-		const input = await readJson(c, ChangeVersionInputSchema);
-		const { target, version } = await resolveTargetVersion(versions, input);
-		const from = server.lastRunVersion ?? null;
-		if (target && isDowngrade(from, target) && !input.confirmDowngrade) {
-			throw new ApiHttpError(
-				409,
-				"downgrade_requires_confirmation",
-				`Moving from ${from} to ${target} is a downgrade and can corrupt the world`,
-				{ from, to: target }
-			);
-		}
-		const online = hub.isConnected(serverId);
-		// The safety backup needs the agent; never drop a requested one and
-		// apply the version on the next wake without it.
-		if (input.backup && !online) {
-			throw agentOffline();
-		}
-		extendRequestTimeout(c, CHANGE_TIMEOUT_MS);
-		let backupId: string | null = null;
-		if (input.backup) {
-			const backup = await createSafetyBackup(
-				deps,
-				serverId,
-				`Before version change ${from ?? "unknown"} -> ${target ?? version}`,
-				c.var.user.id
-			);
-			backupId = backup.id;
-		}
-		const updated = await setServerVariables(deps, server, {
-			...CLEARED_ON_VERSION_CHANGE,
-			TYPE: input.type,
-			VERSION: version,
-		});
-		const restarting = online
-			? await applyRuntimeConfig(deps, updated, { restart: true })
-			: false;
-		const incompatibleMods = target
-			? await incompatibleModsFor(deps, serverId, target)
-			: [];
-		await logActivity({
-			message: `Version changed to ${input.type} ${version}${from ? ` (was ${from})` : ""}`,
-			metadata: { backupId, from, to: target ?? version, type: input.type },
-			serverId,
-			type: "server.version_changed",
-			userId: c.var.user.id,
-		});
-		const body: ChangeVersionResponse = {
-			backupId,
-			incompatibleMods,
-			restarting,
-		};
-		return c.json(body);
-	});
+	app.post(
+		"/:id/version",
+		routes.server(
+			"settings",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const user = yield* CurrentUser;
+				const { access, server, serverId } = yield* CurrentServer;
+				yield* attemptSync(() => assertPermission(access, "power"));
+				yield* attemptSync(() =>
+					requireJava(server, "versions_unsupported", "Version changes")
+				);
+				// v5 B7: a version change restarts the game.
+				yield* attemptSync(() => assertEulaAccepted(server));
+				const input = yield* jsonBody(ChangeVersionInputSchema);
+				const { target, version } = yield* attempt(() =>
+					resolveTargetVersion(versions, input)
+				);
+				const from = server.lastRunVersion ?? null;
+				if (target && isDowngrade(from, target) && !input.confirmDowngrade) {
+					return yield* Effect.fail(
+						failureFromHttp(
+							new ApiHttpError(
+								409,
+								"downgrade_requires_confirmation",
+								`Moving from ${from} to ${target} is a downgrade and can corrupt the world`,
+								{ from, to: target }
+							)
+						)
+					);
+				}
+				const online = hub.isConnected(serverId);
+				// The safety backup needs the agent; never drop a requested one and
+				// apply the version on the next wake without it.
+				if (input.backup && !online) {
+					return yield* Effect.fail(failureFromHttp(agentOffline()));
+				}
+				extendRequestTimeout(c, CHANGE_TIMEOUT_MS);
+				let backupId: string | null = null;
+				if (input.backup) {
+					const backup = yield* attempt(() =>
+						createSafetyBackup(
+							deps,
+							serverId,
+							`Before version change ${from ?? "unknown"} -> ${target ?? version}`,
+							user.id
+						)
+					);
+					backupId = backup.id;
+				}
+				const updated = yield* attempt(() =>
+					setServerVariables(deps, server, {
+						...CLEARED_ON_VERSION_CHANGE,
+						TYPE: input.type,
+						VERSION: version,
+					})
+				);
+				const restarting = online
+					? yield* attempt(() =>
+							applyRuntimeConfig(deps, updated, { restart: true })
+						)
+					: false;
+				const incompatibleMods = target
+					? yield* attempt(() => incompatibleModsFor(deps, serverId, target))
+					: [];
+				yield* attempt(() =>
+					logActivity({
+						message: `Version changed to ${input.type} ${version}${from ? ` (was ${from})` : ""}`,
+						metadata: {
+							backupId,
+							from,
+							to: target ?? version,
+							type: input.type,
+						},
+						serverId,
+						type: "server.version_changed",
+						userId: user.id,
+					})
+				);
+				const body: ChangeVersionResponse = {
+					backupId,
+					incompatibleMods,
+					restarting,
+				};
+				return c.json(body);
+			})
+		)
+	);
 
 	// ---- worlds (F8) --------------------------------------------------------
 
-	const worldsServer = async (
-		c: Context<AppEnv>,
-		permission: "files.read" | "files.write"
-	) => {
-		const context = await serverFor(
-			c as unknown as ServerRouteContext,
-			permission
-		);
-		if (!supportsWorlds(context.server.gameId)) {
-			throw conflict(
-				"World management is available for Minecraft servers",
-				"worlds_unsupported"
+	/**
+	 * `serverFor` with `permission`, then the world checks. Run inside the
+	 * route (not through `routes.server`) because the world changes read
+	 * their body before the access check, as they always did.
+	 */
+	const worldsServer = (permission: "files.read" | "files.write") =>
+		Effect.gen(function* () {
+			const c = yield* HonoContext;
+			const context: ServerContext = yield* attempt(() =>
+				serverFor(c as unknown as ServerRouteContext, permission)
 			);
-		}
-		if (!hub.isConnected(context.serverId)) {
-			throw agentOffline();
-		}
-		// Before any backup or stop: an old agent answers 409 up front.
-		if (!hub.hasFeature(context.serverId, "worlds")) {
-			throw agentOutdated("worlds");
-		}
-		return context;
-	};
+			if (!supportsWorlds(context.server.gameId)) {
+				return yield* Effect.fail(
+					failureFromHttp(
+						conflict(
+							"World management is available for Minecraft servers",
+							"worlds_unsupported"
+						)
+					)
+				);
+			}
+			if (!hub.isConnected(context.serverId)) {
+				return yield* Effect.fail(failureFromHttp(agentOffline()));
+			}
+			// Before any backup or stop: an old agent answers 409 up front.
+			if (!hub.hasFeature(context.serverId, "worlds")) {
+				return yield* Effect.fail(failureFromHttp(agentOutdated("worlds")));
+			}
+			return context;
+		});
 
 	const levelVariable = (server: GameServerDoc) =>
 		WORLD_LEVEL_VARIABLE[server.gameId as keyof typeof WORLD_LEVEL_VARIABLE];
@@ -254,224 +323,307 @@ export function createGameContentRoutes(deps: AppDeps) {
 		return updated;
 	};
 
-	/** Backup, stop, run, sync the level variable, start again (when it was running). */
-	const changeWorld = async (
-		c: Context<AppEnv>,
+	/**
+	 * Backup, stop, run, sync the level variable, start again (when it was
+	 * running). The game is started again whether the change worked or not
+	 * (like a `finally`); then the change's own outcome is returned.
+	 */
+	const changeWorld = (
 		action: "activate" | "import" | "reset",
 		options: { backup: boolean; stop: boolean },
 		run: (serverId: string) => Promise<WorldsResponse>
-	): Promise<WorldsResponse> => {
-		const { access, server, serverId } = await worldsServer(c, "files.write");
-		assertPermission(access, "power");
-		// v5 B7: a world change restarts the game (when it was running).
-		assertEulaAccepted(server);
-		extendRequestTimeout(c, CHANGE_TIMEOUT_MS);
-		if (options.backup) {
-			await createSafetyBackup(
-				deps,
-				serverId,
-				`Before world ${action} ${stamp()}`,
-				c.var.user.id
+	) =>
+		Effect.gen(function* () {
+			const c = yield* HonoContext;
+			const user = yield* CurrentUser;
+			const { access, server, serverId } = yield* worldsServer("files.write");
+			yield* attemptSync(() => assertPermission(access, "power"));
+			// v5 B7: a world change restarts the game (when it was running).
+			yield* attemptSync(() => assertEulaAccepted(server));
+			extendRequestTimeout(c, CHANGE_TIMEOUT_MS);
+			if (options.backup) {
+				yield* attempt(() =>
+					createSafetyBackup(
+						deps,
+						serverId,
+						`Before world ${action} ${stamp()}`,
+						user.id
+					)
+				);
+			}
+			const wasRunning = options.stop
+				? yield* attempt(() => stopIfRunning(deps, server))
+				: false;
+			const outcome = yield* Effect.exit(
+				Effect.gen(function* () {
+					const worlds = yield* attempt(() => run(serverId));
+					yield* attempt(() => syncLevel(server, worlds));
+					return worlds;
+				})
 			);
-		}
-		const wasRunning = options.stop ? await stopIfRunning(deps, server) : false;
-		try {
-			const worlds = await run(serverId);
-			await syncLevel(server, worlds);
-			return worlds;
-		} finally {
 			if (wasRunning) {
-				await startAgain(deps, serverId);
+				yield* attempt(() => startAgain(deps, serverId));
 			}
-		}
-	};
-
-	app.get("/:id/worlds", async (c) => {
-		const { serverId } = await worldsServer(c, "files.read");
-		const { sizes } = readQuery(
-			c,
-			z.object({ sizes: z.enum(["true", "false"]).default("false") })
-		);
-		return c.json(
-			await hub.call(
-				serverId,
-				"world.list",
-				{ sizes: sizes === "true" },
-				{
-					timeoutMs: rpcTimeoutFor("world.list"),
-				}
-			)
-		);
-	});
-
-	app.post("/:id/worlds/activate", async (c) => {
-		const input = await readJson(c, ActivateWorldInputSchema);
-		const worlds = await changeWorld(
-			c,
-			"activate",
-			{ backup: input.backup, stop: true },
-			(serverId) =>
-				hub.call(
-					serverId,
-					"world.activate",
-					{ name: input.name },
-					{ timeoutMs: rpcTimeoutFor("world.activate") }
-				)
-		);
-		await worldActivity(
-			c,
-			`Activated world "${input.name}"`,
-			"worlds.activated",
-			{ name: input.name }
-		);
-		return c.json(worlds);
-	});
-
-	app.post("/:id/worlds/reset", async (c) => {
-		const input = await readJson(c, ResetWorldInputSchema);
-		const worlds = await changeWorld(
-			c,
-			"reset",
-			{ backup: input.backup, stop: true },
-			(serverId) =>
-				hub.call(
-					serverId,
-					"world.reset",
-					{
-						...(input.name ? { name: input.name } : {}),
-						...(input.seed === undefined ? {} : { seed: input.seed }),
-					},
-					{ timeoutMs: rpcTimeoutFor("world.reset") }
-				)
-		);
-		await worldActivity(
-			c,
-			`Reset world${input.name ? ` "${input.name}"` : ""}`,
-			"worlds.reset",
-			{
-				name: input.name ?? null,
-				seed: input.seed ?? null,
-			}
-		);
-		return c.json(worlds);
-	});
-
-	app.post("/:id/worlds/import", async (c) => {
-		const input = await readJson(c, ImportWorldInputSchema);
-		const worlds = await changeWorld(
-			c,
-			"import",
-			// Agents import only while the game is stopped (activating or not);
-			// the game starts again afterwards when it was running.
-			{ backup: input.backup, stop: true },
-			(serverId) =>
-				hub.call(
-					serverId,
-					"world.import",
-					{ activate: input.activate, name: input.name, path: input.path },
-					{ timeoutMs: rpcTimeoutFor("world.import") }
-				)
-		);
-		await worldActivity(
-			c,
-			`Imported world "${input.name}"`,
-			"worlds.imported",
-			{
-				activate: input.activate,
-				name: input.name,
-			}
-		);
-		return c.json(worlds);
-	});
-
-	app.post("/:id/worlds/download", async (c) => {
-		const { access, serverId } = await worldsServer(c, "files.read");
-		assertPermission(access, "files.write");
-		const { name } = await readJson(c, z.object({ name: WorldNameSchema }));
-		const { worlds } = await hub.call(serverId, "world.list", { sizes: false });
-		const world = worlds.find((entry) => entry.name === name);
-		if (!world) {
-			throw notFound("World not found");
-		}
-		const path = `${WORLD_EXPORT_DIR}/${name.replaceAll(" ", "_")}-${stamp()}.zip`;
-		extendRequestTimeout(c, rpcTimeoutFor("fs.compress"));
-		await hub
-			.call(serverId, "fs.mkdir", { path: WORLD_EXPORT_DIR })
-			.catch((error) => {
-				if (!(error instanceof RpcError && error.code === "already_exists")) {
-					throw error;
-				}
-			});
-		await hub.call(
-			serverId,
-			"fs.compress",
-			{ destination: path, paths: [world.path, ...world.dimensionPaths] },
-			{ timeoutMs: rpcTimeoutFor("fs.compress") }
-		);
-		return c.json({ path });
-	});
-
-	app.delete("/:id/worlds/:name", async (c) => {
-		const { serverId } = await worldsServer(c, "files.write");
-		const parsed = WorldNameSchema.safeParse(
-			decodeURIComponent(c.req.param("name"))
-		);
-		if (!parsed.success) {
-			throw notFound("World not found");
-		}
-		const worlds = await hub.call(
-			serverId,
-			"world.delete",
-			{ name: parsed.data },
-			{
-				timeoutMs: rpcTimeoutFor("world.delete"),
-			}
-		);
-		await worldActivity(c, `Deleted world "${parsed.data}"`, "worlds.deleted", {
-			name: parsed.data,
+			return yield* outcome;
 		});
-		return c.json(worlds);
-	});
 
-	const worldActivity = async (
-		c: Context<AppEnv>,
+	const worldActivity = (
 		message: string,
 		type: string,
 		metadata: Record<string, unknown>
-	) => {
-		await logActivity({
-			message,
-			metadata,
-			serverId: c.req.param("id") ?? "",
-			type,
-			userId: c.var.user.id,
+	) =>
+		Effect.gen(function* () {
+			const c = yield* HonoContext;
+			const user = yield* CurrentUser;
+			yield* attempt(() =>
+				logActivity({
+					message,
+					metadata,
+					serverId: c.req.param("id") ?? "",
+					type,
+					userId: user.id,
+				})
+			);
 		});
-	};
+
+	app.get(
+		"/:id/worlds",
+		routes.user(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const { serverId } = yield* worldsServer("files.read");
+				const { sizes } = yield* queryParams(
+					z.object({ sizes: z.enum(["true", "false"]).default("false") })
+				);
+				return c.json(
+					yield* attempt(() =>
+						hub.call(
+							serverId,
+							"world.list",
+							{ sizes: sizes === "true" },
+							{
+								timeoutMs: rpcTimeoutFor("world.list"),
+							}
+						)
+					)
+				);
+			})
+		)
+	);
+
+	app.post(
+		"/:id/worlds/activate",
+		routes.user(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const input = yield* jsonBody(ActivateWorldInputSchema);
+				const worlds = yield* changeWorld(
+					"activate",
+					{ backup: input.backup, stop: true },
+					(serverId) =>
+						hub.call(
+							serverId,
+							"world.activate",
+							{ name: input.name },
+							{ timeoutMs: rpcTimeoutFor("world.activate") }
+						)
+				);
+				yield* worldActivity(
+					`Activated world "${input.name}"`,
+					"worlds.activated",
+					{ name: input.name }
+				);
+				return c.json(worlds);
+			})
+		)
+	);
+
+	app.post(
+		"/:id/worlds/reset",
+		routes.user(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const input = yield* jsonBody(ResetWorldInputSchema);
+				const worlds = yield* changeWorld(
+					"reset",
+					{ backup: input.backup, stop: true },
+					(serverId) =>
+						hub.call(
+							serverId,
+							"world.reset",
+							{
+								...(input.name ? { name: input.name } : {}),
+								...(input.seed === undefined ? {} : { seed: input.seed }),
+							},
+							{ timeoutMs: rpcTimeoutFor("world.reset") }
+						)
+				);
+				yield* worldActivity(
+					`Reset world${input.name ? ` "${input.name}"` : ""}`,
+					"worlds.reset",
+					{
+						name: input.name ?? null,
+						seed: input.seed ?? null,
+					}
+				);
+				return c.json(worlds);
+			})
+		)
+	);
+
+	app.post(
+		"/:id/worlds/import",
+		routes.user(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const input = yield* jsonBody(ImportWorldInputSchema);
+				const worlds = yield* changeWorld(
+					"import",
+					// Agents import only while the game is stopped (activating or not);
+					// the game starts again afterwards when it was running.
+					{ backup: input.backup, stop: true },
+					(serverId) =>
+						hub.call(
+							serverId,
+							"world.import",
+							{ activate: input.activate, name: input.name, path: input.path },
+							{ timeoutMs: rpcTimeoutFor("world.import") }
+						)
+				);
+				yield* worldActivity(
+					`Imported world "${input.name}"`,
+					"worlds.imported",
+					{
+						activate: input.activate,
+						name: input.name,
+					}
+				);
+				return c.json(worlds);
+			})
+		)
+	);
+
+	app.post(
+		"/:id/worlds/download",
+		routes.user(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const { access, serverId } = yield* worldsServer("files.read");
+				yield* attemptSync(() => assertPermission(access, "files.write"));
+				const { name } = yield* jsonBody(z.object({ name: WorldNameSchema }));
+				const { worlds } = yield* attempt(() =>
+					hub.call(serverId, "world.list", { sizes: false })
+				);
+				const world = worlds.find((entry) => entry.name === name);
+				if (!world) {
+					return yield* Effect.fail(
+						failureFromHttp(notFound("World not found"))
+					);
+				}
+				const path = `${WORLD_EXPORT_DIR}/${name.replaceAll(" ", "_")}-${stamp()}.zip`;
+				extendRequestTimeout(c, rpcTimeoutFor("fs.compress"));
+				yield* attempt(() =>
+					hub
+						.call(serverId, "fs.mkdir", { path: WORLD_EXPORT_DIR })
+						.catch((error) => {
+							if (
+								!(error instanceof RpcError && error.code === "already_exists")
+							) {
+								throw error;
+							}
+						})
+				);
+				yield* attempt(() =>
+					hub.call(
+						serverId,
+						"fs.compress",
+						{ destination: path, paths: [world.path, ...world.dimensionPaths] },
+						{ timeoutMs: rpcTimeoutFor("fs.compress") }
+					)
+				);
+				return c.json({ path });
+			})
+		)
+	);
+
+	app.delete(
+		"/:id/worlds/:name",
+		routes.user(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const { serverId } = yield* worldsServer("files.write");
+				const raw = yield* routeParam("name");
+				// `decodeURIComponent` throws on a broken escape: the old 500.
+				const parsed = yield* attemptSync(() =>
+					WorldNameSchema.safeParse(decodeURIComponent(raw))
+				);
+				if (!parsed.success) {
+					return yield* Effect.fail(
+						failureFromHttp(notFound("World not found"))
+					);
+				}
+				const worlds = yield* attempt(() =>
+					hub.call(
+						serverId,
+						"world.delete",
+						{ name: parsed.data },
+						{
+							timeoutMs: rpcTimeoutFor("world.delete"),
+						}
+					)
+				);
+				yield* worldActivity(
+					`Deleted world "${parsed.data}"`,
+					"worlds.deleted",
+					{
+						name: parsed.data,
+					}
+				);
+				return c.json(worlds);
+			})
+		)
+	);
 
 	// ---- modpacks (F6) ------------------------------------------------------
 
-	app.get("/:id/modpacks/search", async (c) => {
-		const { server } = await serverFor(c, "mods");
-		requireJava(server, "modpacks_unsupported", "Modpacks");
-		return c.json(
-			await modpacks.search(readQuery(c, ModpackSearchQuerySchema))
-		);
-	});
+	app.get(
+		"/:id/modpacks/search",
+		routes.server(
+			"mods",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				yield* javaServer("modpacks_unsupported", "Modpacks");
+				const query = yield* queryParams(ModpackSearchQuerySchema);
+				return c.json(yield* attempt(() => modpacks.search(query)));
+			})
+		)
+	);
 
-	app.get("/:id/modpacks/:source/:packId/versions", async (c) => {
-		const { server } = await serverFor(c, "mods");
-		requireJava(server, "modpacks_unsupported", "Modpacks");
-		const source = ModpackSourceSchema.safeParse(c.req.param("source"));
-		if (!source.success) {
-			throw notFound("Unknown modpack source");
-		}
-		return c.json({
-			versions: await modpacks.versions(
-				source.data,
-				decodeURIComponent(c.req.param("packId"))
-			),
-		});
-	});
+	app.get(
+		"/:id/modpacks/:source/:packId/versions",
+		routes.server(
+			"mods",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				yield* javaServer("modpacks_unsupported", "Modpacks");
+				const source = ModpackSourceSchema.safeParse(
+					yield* routeParam("source")
+				);
+				if (!source.success) {
+					return yield* Effect.fail(
+						failureFromHttp(notFound("Unknown modpack source"))
+					);
+				}
+				const rawPackId = yield* routeParam("packId");
+				const packId = yield* attemptSync(() => decodeURIComponent(rawPackId));
+				return c.json({
+					versions: yield* attempt(() =>
+						modpacks.versions(source.data, packId)
+					),
+				});
+			})
+		)
+	);
 
 	const preflightFor = async (
 		server: GameServerDoc,
@@ -497,76 +649,108 @@ export function createGameContentRoutes(deps: AppDeps) {
 		});
 	};
 
-	app.post("/:id/modpacks/preflight", async (c) => {
-		const { server } = await serverFor(c, "mods");
-		requireJava(server, "modpacks_unsupported", "Modpacks");
-		const input = await readJson(c, InstallModpackInputSchema);
-		return c.json(await preflightFor(server, input));
-	});
+	app.post(
+		"/:id/modpacks/preflight",
+		routes.server(
+			"mods",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const { server } = yield* javaServer(
+					"modpacks_unsupported",
+					"Modpacks"
+				);
+				const input = yield* jsonBody(InstallModpackInputSchema);
+				return c.json(yield* attempt(() => preflightFor(server, input)));
+			})
+		)
+	);
 
-	app.post("/:id/modpacks/install", async (c) => {
-		const { access, server, serverId } = await serverFor(c, "mods");
-		assertPermission(access, "power");
-		requireJava(server, "modpacks_unsupported", "Modpacks");
-		// v5 B7: a modpack install reinstalls the game.
-		assertEulaAccepted(server);
-		const input = await readJson(c, InstallModpackInputSchema);
-		if (!hub.isConnected(serverId)) {
-			throw agentOffline();
-		}
-		const preflight = await preflightFor(server, input);
-		if (!preflight.ok) {
-			throw new ApiHttpError(
-				409,
-				"preflight_failed",
-				preflight.warnings[0] ??
-					"The server does not meet the pack's requirements",
-				preflight
-			);
-		}
-		extendRequestTimeout(c, CHANGE_TIMEOUT_MS);
-		let backupId: string | null = null;
-		if (input.backup) {
-			backupId = (
-				await createSafetyBackup(
-					deps,
-					serverId,
-					`Before modpack ${input.packId} ${stamp()}`,
-					c.var.user.id
-				)
-			).id;
-		}
-		const variables = modpackVariables({
-			packId: input.packId,
-			source: input.source,
-			versionId: input.versionId ?? null,
-		});
-		const updated = await setServerVariables(deps, server, variables);
-		await applyRuntimeConfig(deps, updated, { restart: false });
-		await hub.call(
-			serverId,
-			"game.reinstall",
-			{ wipeData: input.wipeData },
-			{
-				timeoutMs: rpcTimeoutFor("game.reinstall"),
-			}
-		);
-		await logActivity({
-			message: `Installing ${input.source} modpack ${input.packId}${preflight.version ? ` (${preflight.version.name})` : ""}${input.wipeData ? ", data wiped" : ""}`,
-			metadata: {
-				backupId,
-				packId: input.packId,
-				source: input.source,
-				versionId: input.versionId ?? null,
-				wipeData: input.wipeData,
-			},
-			serverId,
-			type: "mods.modpack_installed",
-			userId: c.var.user.id,
-		});
-		return c.json({ backupId, preflight, variables });
-	});
+	app.post(
+		"/:id/modpacks/install",
+		routes.server(
+			"mods",
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const user = yield* CurrentUser;
+				const { access, server, serverId } = yield* CurrentServer;
+				yield* attemptSync(() => assertPermission(access, "power"));
+				yield* attemptSync(() =>
+					requireJava(server, "modpacks_unsupported", "Modpacks")
+				);
+				// v5 B7: a modpack install reinstalls the game.
+				yield* attemptSync(() => assertEulaAccepted(server));
+				const input = yield* jsonBody(InstallModpackInputSchema);
+				if (!hub.isConnected(serverId)) {
+					return yield* Effect.fail(failureFromHttp(agentOffline()));
+				}
+				const preflight = yield* attempt(() => preflightFor(server, input));
+				if (!preflight.ok) {
+					return yield* Effect.fail(
+						failureFromHttp(
+							new ApiHttpError(
+								409,
+								"preflight_failed",
+								preflight.warnings[0] ??
+									"The server does not meet the pack's requirements",
+								preflight
+							)
+						)
+					);
+				}
+				extendRequestTimeout(c, CHANGE_TIMEOUT_MS);
+				let backupId: string | null = null;
+				if (input.backup) {
+					backupId = (yield* attempt(() =>
+						createSafetyBackup(
+							deps,
+							serverId,
+							`Before modpack ${input.packId} ${stamp()}`,
+							user.id
+						)
+					)).id;
+				}
+				const variables = modpackVariables({
+					packId: input.packId,
+					source: input.source,
+					versionId: input.versionId ?? null,
+				});
+				const updated = yield* attempt(() =>
+					setServerVariables(deps, server, variables)
+				);
+				yield* attempt(() =>
+					applyRuntimeConfig(deps, updated, { restart: false })
+				);
+				yield* attempt(() =>
+					hub.call(
+						serverId,
+						"game.reinstall",
+						{ wipeData: input.wipeData },
+						{
+							timeoutMs: rpcTimeoutFor("game.reinstall"),
+						}
+					)
+				);
+				yield* attempt(() =>
+					logActivity({
+						message: `Installing ${input.source} modpack ${input.packId}${preflight.version ? ` (${preflight.version.name})` : ""}${input.wipeData ? ", data wiped" : ""}`,
+						metadata: {
+							backupId,
+							packId: input.packId,
+							source: input.source,
+							versionId: input.versionId ?? null,
+							wipeData: input.wipeData,
+						},
+						serverId,
+						type: "mods.modpack_installed",
+						userId: user.id,
+					})
+				);
+				return c.json({ backupId, preflight, variables });
+			})
+		)
+	);
 
+	assertServerRoutes(app);
 	return app;
 
 	/** Installed Modrinth mods whose version does not list the target game version. */

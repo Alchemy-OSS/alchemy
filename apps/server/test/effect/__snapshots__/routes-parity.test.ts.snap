@@ -1,0 +1,948 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`health GET /health, /health/live, /health/ready 1`] = `
+{
+  "body": "{"agentsConnected":0,"billingMode":"disabled","draining":false,"ok":true,"provisioner":"local"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": null,
+}
+`;
+
+exports[`health GET /health, /health/live, /health/ready 2`] = `
+{
+  "body": "{"ok":true}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": null,
+}
+`;
+
+exports[`health GET /health, /health/live, /health/ready 3`] = `
+{
+  "body": "{"agents":{"connected":0,"unreachable":0},"draining":false,"mongo":{"latencyMs":null,"ok":false},"ok":false,"provisioner":{"lastTickAt":null,"oldestQueuedAgeSec":null,"queued":0,"running":0},"scheduler":{"lastTickAt":null},"state":{"kind":"local","lastBackupAt":null},"usage":{"pendingOlderThan1h":0},"wakers":{}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 503,
+  "vary": null,
+}
+`;
+
+exports[`catalog GET /api/catalog with and without client capabilities 1`] = `
+{
+  "body": "{"billingMode":"free","games":[{"configFiles":[{"label":"server.cfg","path":"game/csgo/cfg/server.cfg"},{"label":"Competitive overrides","path":"game/csgo/cfg/gamemode_competitive_server.cfg"}],"dataMountPath":"/home/steam/cs2-dedicated","description":"Competitive, casual, deathmatch or workshop maps with full cfg access.","docsUrl":"https://developer.valvesoftware.com/wiki/Counter-Strike_2/Dedicated_Servers","env":{"CS2_PORT":"27015","TV_PORT":"27020"},"fileOwner":"1000:1000","firstBootMinutes":30,"id":"cs2","image":"joedwards32/cs2@sha256:1d79d5323380e974db0194706ede60f8898c6833a5694a5c9a6ac1f1fbdc23a3","imageTag":"joedwards32/cs2:latest","installSizeGb":60,"minMemoryMb":4096,"name":"Counter-Strike 2","ports":[{"name":"game","port":27015,"protocol":"udp","public":true},{"name":"rcon","port":27015,"protocol":"tcp","public":true},{"name":"sourcetv","port":27020,"protocol":"udp","public":true}],"query":"a2s","recommendedPlan":"blaze","shortName":"CS2","startedPattern":"GC Connection established|Host activate","stopCommand":"quit","variables":[{"default":"Alchemy CS2","key":"CS2_SERVERNAME","label":"Server name","requiresRestart":true,"type":"string","userEditable":true},{"default":"de_dust2","key":"CS2_STARTMAP","label":"Start map","requiresRestart":true,"type":"string","userEditable":true},{"default":"competitive","key":"CS2_GAMEALIAS","label":"Game mode","options":["competitive","casual","deathmatch","wingman","custom"],"requiresRestart":true,"type":"enum","userEditable":true},{"default":"10","key":"CS2_MAXPLAYERS","label":"Max players","requiresRestart":true,"type":"number","userEditable":true},{"default":"","generate":"random32","key":"CS2_RCONPW","label":"RCON password","requiresRestart":true,"type":"secret","userEditable":true},{"default":"","key":"CS2_PW","label":"Join password","requiresRestart":true,"type":"secret","userEditable":true},{"default":"","description":"Game Server Login Token (app 730). Without it the server is LAN-only: nobody can join over the internet.","key":"SRCDS_TOKEN","label":"Steam GSLT","requiredForPublicPlay":true,"requiresRestart":true,"type":"secret","userEditable":true},{"default":"","description":"Steam Workshop map id loaded on start (overrides Start map). joedwards32/cs2: CS2_HOST_WORKSHOP_MAP.","group":"workshop","key":"CS2_HOST_WORKSHOP_MAP","label":"Workshop map ID","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"Steam Workshop collection id to download; switch maps with ds_workshop_listmaps / ds_workshop_changelevel.","group":"workshop","key":"CS2_HOST_WORKSHOP_COLLECTION","label":"Workshop collection ID","requiresRestart":true,"type":"string","userEditable":true}]},{"configFiles":[{"label":"server.properties","path":"server.properties"},{"label":"Allowlist","path":"allowlist.json"},{"label":"Permissions","path":"permissions.json"}],"dataMountPath":"/data","description":"Cross-play for console, mobile and Windows players.","docsUrl":"https://github.com/itzg/docker-minecraft-bedrock-server","env":{"TZ":"UTC"},"eula":{"envKey":"EULA","envValue":"TRUE","name":"Minecraft End User License Agreement","url":"https://aka.ms/MinecraftEULA"},"fileOwner":"1000:1000","firstBootMinutes":5,"id":"minecraft-bedrock","image":"itzg/minecraft-bedrock-server@sha256:cffda8758bd546e623cedaae33e79af6be3e0b92ab00522d5cfd139f8029d073","imageTag":"itzg/minecraft-bedrock-server:latest","installSizeGb":0.2,"minMemoryMb":1024,"name":"Minecraft: Bedrock Edition","ports":[{"name":"game","port":19132,"protocol":"udp","public":true}],"query":"none","recommendedPlan":"spark","shortName":"Bedrock","startedPattern":"Server started\\\\.","stopCommand":"stop","variables":[{"default":"LATEST","key":"VERSION","label":"Bedrock version","requiresRestart":true,"type":"string","userEditable":true},{"default":"Alchemy Bedrock","key":"SERVER_NAME","label":"Server name","requiresRestart":true,"type":"string","userEditable":true},{"default":"survival","key":"GAMEMODE","label":"Game mode","options":["survival","creative","adventure"],"requiresRestart":true,"type":"enum","userEditable":true},{"default":"10","key":"MAX_PLAYERS","label":"Max players","requiresRestart":true,"type":"number","userEditable":true},{"default":"","description":"Active world in worlds/ (itzg LEVEL_NAME); empty = \\"Bedrock level\\". Managed from the Worlds tab.","key":"LEVEL_NAME","label":"World","requiresRestart":true,"type":"string","userEditable":false}]},{"configFiles":[{"label":"server.properties","path":"server.properties"},{"label":"Operators","path":"ops.json"},{"label":"Whitelist","path":"whitelist.json"}],"dataMountPath":"/data","description":"Vanilla, Paper, Fabric, Forge or modpacks. Any version, one click.","docsUrl":"https://docker-minecraft-server.readthedocs.io","env":{"CREATE_CONSOLE_IN_PIPE":"true","ENABLE_RCON":"true","MEMORY":"{{MEMORY_MB}}M","TZ":"UTC"},"eula":{"envKey":"EULA","envValue":"TRUE","name":"Minecraft End User License Agreement","url":"https://aka.ms/MinecraftEULA"},"fileOwner":"1000:1000","firstBootMinutes":6,"id":"minecraft-java","image":"itzg/minecraft-server@sha256:3168dfa30c35fa1f99b8edde120f934a03ee780fcf905f450a1dbd9551d719f5","imageTag":"itzg/minecraft-server:latest","installSizeGb":1,"minMemoryMb":2048,"name":"Minecraft: Java Edition","ports":[{"name":"game","port":25565,"protocol":"tcp","public":true},{"name":"rcon","port":25575,"protocol":"tcp","public":false}],"query":"minecraft","recommendedPlan":"ember","shortName":"Minecraft","startedPattern":"Done \\\\([\\\\d.]+s\\\\)! For help, type \\"help\\"","stopCommand":"stop","variables":[{"default":"PAPER","key":"TYPE","label":"Server type","options":["VANILLA","PAPER","PURPUR","FABRIC","FORGE","NEOFORGE","QUILT","MODRINTH","AUTO_CURSEFORGE","FTBA"],"requiresRestart":true,"type":"enum","userEditable":true},{"default":"LATEST","description":"LATEST, SNAPSHOT or an exact version like 1.21.4","key":"VERSION","label":"Minecraft version","requiresRestart":true,"type":"string","userEditable":true},{"default":"An Alchemy server","key":"MOTD","label":"Message of the day","requiresRestart":true,"type":"string","userEditable":true},{"default":"normal","key":"DIFFICULTY","label":"Difficulty","options":["peaceful","easy","normal","hard"],"requiresRestart":true,"type":"enum","userEditable":true},{"default":"20","key":"MAX_PLAYERS","label":"Max players","requiresRestart":true,"type":"number","userEditable":true},{"default":"true","key":"ONLINE_MODE","label":"Online mode","requiresRestart":true,"type":"boolean","userEditable":true},{"default":"","description":"Modrinth modpack slug, project id or page URL (used when Server type is MODRINTH), e.g. \\"cobblemon-fabric\\".","group":"modpack","key":"MODRINTH_MODPACK","label":"Modrinth modpack","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"Optional modpack version id or number; empty = newest for the Minecraft version.","group":"modpack","key":"MODRINTH_VERSION","label":"Modpack version","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"CurseForge modpack slug (used when Server type is AUTO_CURSEFORGE), e.g. \\"all-the-mods-10\\".","group":"modpack","key":"CF_SLUG","label":"CurseForge modpack","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"Optional CurseForge file id; empty = newest.","group":"modpack","key":"CF_FILE_ID","label":"CurseForge file id","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"Feed The Beast modpack id (used when Server type is FTBA), e.g. 126.","group":"modpack","key":"FTB_MODPACK_ID","label":"FTB modpack id","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"Optional FTB version id; empty = newest.","group":"modpack","key":"FTB_MODPACK_VERSION_ID","label":"FTB version id","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"Active world directory (itzg LEVEL); empty = \\"world\\". Managed from the Worlds tab.","key":"LEVEL","label":"World","requiresRestart":true,"type":"string","userEditable":false}]},{"configFiles":[{"label":"server.cfg","path":"tf/cfg/server.cfg"},{"label":"Map cycle","path":"tf/cfg/mapcycle.txt"},{"label":"MOTD","path":"tf/cfg/motd.txt"}],"dataMountPath":"/home/steam/tf-dedicated","description":"Dedicated SRCDS with SourceMod-ready file access and RCON.","docsUrl":"https://developer.valvesoftware.com/wiki/Source_Dedicated_Server","env":{"SRCDS_PORT":"27015","SRCDS_TV_PORT":"27020"},"fileOwner":"1000:1000","firstBootMinutes":12,"id":"tf2","image":"cm2network/tf2@sha256:39c03ecbee022350a13aec49c7948263c00b5a0d5874b72faf0f4193de863e7b","imageTag":"cm2network/tf2:latest","installSizeGb":12,"minMemoryMb":2048,"name":"Team Fortress 2","ports":[{"name":"game","port":27015,"protocol":"udp","public":true},{"name":"rcon","port":27015,"protocol":"tcp","public":true},{"name":"sourcetv","port":27020,"protocol":"udp","public":true}],"query":"a2s","recommendedPlan":"ember","shortName":"TF2","startedPattern":"VAC secure mode is activated|Connection to Steam servers successful","stopCommand":"quit","variables":[{"default":"Alchemy TF2","key":"SRCDS_HOSTNAME","label":"Server name","requiresRestart":true,"type":"string","userEditable":true},{"default":"ctf_2fort","key":"SRCDS_STARTMAP","label":"Start map","requiresRestart":true,"type":"string","userEditable":true},{"default":"24","key":"SRCDS_MAXPLAYERS","label":"Max players","requiresRestart":true,"type":"number","userEditable":true},{"default":"3","description":"Steam master server region code (255 = world)","key":"SRCDS_REGION","label":"Region","requiresRestart":true,"type":"number","userEditable":true},{"default":"","generate":"random32","key":"SRCDS_RCONPW","label":"RCON password","requiresRestart":true,"type":"secret","userEditable":true},{"default":"","forceEmpty":true,"key":"SRCDS_PW","label":"Join password","requiresRestart":true,"type":"secret","userEditable":true},{"default":"","description":"Game Server Login Token from steamcommunity.com/dev/managegameservers (app 440)","key":"SRCDS_TOKEN","label":"Steam GSLT","requiresRestart":true,"type":"secret","userEditable":true},{"default":"","description":"Steam Web API key (steamcommunity.com/dev/apikey), required for Workshop maps. Then set Start map to \\"workshop/<id>\\".","group":"workshop","key":"SRCDS_WORKSHOP_AUTHKEY","label":"Workshop API key","requiresRestart":true,"type":"secret","userEditable":true}]}],"locations":[{"city":"Ashburn, VA","comingSoon":true,"country":"USA","flag":"🇺🇸","id":"ash","networkZone":"us-east"},{"city":"Falkenstein","comingSoon":false,"country":"Germany","flag":"🇩🇪","id":"fsn1","networkZone":"eu-central"},{"city":"Helsinki","comingSoon":false,"country":"Finland","flag":"🇫🇮","id":"hel1","networkZone":"eu-central"},{"city":"Hillsboro, OR","comingSoon":true,"country":"USA","flag":"🇺🇸","id":"hil","networkZone":"us-west"},{"city":"Nuremberg","comingSoon":false,"country":"Germany","flag":"🇩🇪","id":"nbg1","networkZone":"eu-central"},{"city":"Singapore","comingSoon":true,"country":"Singapore","flag":"🇸🇬","id":"sin","networkZone":"ap-southeast"}],"plans":[{"backupRetentionDays":7,"backupSlots":3,"dedicatedCpu":false,"diskGb":40,"hetznerServerType":"cx23","highlight":false,"id":"spark","locations":["fsn1","nbg1","hel1"],"memoryMb":4096,"metricsRetentionDays":14,"name":"Spark","polarSlug":"spark","priceHibernatedHourlyCents":0.3,"priceHourlyCents":1.9,"priceMonthlyCents":999,"recommendedFor":["minecraft-java","minecraft-bedrock","tf2"],"sellable":true,"vcpu":2,"volumeGb":15,"supportedGames":["minecraft-bedrock","minecraft-java","tf2"]},{"backupRetentionDays":14,"backupSlots":5,"dedicatedCpu":false,"diskGb":80,"hetznerServerType":"cx33","highlight":true,"id":"ember","locations":["fsn1","nbg1","hel1"],"memoryMb":8192,"metricsRetentionDays":30,"name":"Ember","polarSlug":"ember","priceHibernatedHourlyCents":0.4,"priceHourlyCents":2.9,"priceMonthlyCents":1799,"recommendedFor":["minecraft-java","tf2"],"sellable":true,"vcpu":4,"volumeGb":30,"supportedGames":["minecraft-bedrock","minecraft-java","tf2"]},{"backupRetentionDays":30,"backupSlots":10,"dedicatedCpu":false,"diskGb":160,"hetznerServerType":"cx43","highlight":false,"id":"blaze","locations":["fsn1","nbg1","hel1"],"memoryMb":16384,"metricsRetentionDays":30,"name":"Blaze","polarSlug":"blaze","priceHibernatedHourlyCents":1.1,"priceHourlyCents":5.5,"priceMonthlyCents":3299,"recommendedFor":["minecraft-java","cs2"],"sellable":true,"vcpu":8,"volumeGb":80,"supportedGames":["cs2","minecraft-bedrock","minecraft-java","tf2"]},{"backupRetentionDays":30,"backupSlots":10,"dedicatedCpu":true,"diskGb":160,"hetznerServerType":"ccx23","highlight":false,"id":"inferno","locations":["fsn1","nbg1","hel1","ash","hil","sin"],"memoryMb":16384,"metricsRetentionDays":30,"name":"Inferno (dedicated vCPU)","polarSlug":"inferno","priceHibernatedHourlyCents":1.1,"priceHourlyCents":25,"priceMonthlyCents":14999,"recommendedFor":["minecraft-java"],"sellable":false,"successorPlanId":"blaze","vcpu":4,"volumeGb":100,"supportedGames":["cs2","minecraft-bedrock","minecraft-java","tf2"]},{"backupRetentionDays":30,"backupSlots":20,"dedicatedCpu":true,"diskGb":240,"hetznerServerType":"ccx33","highlight":false,"id":"titan","locations":["fsn1","nbg1","hel1","ash","hil","sin"],"memoryMb":32768,"metricsRetentionDays":30,"name":"Titan (dedicated vCPU)","polarSlug":"titan","priceHibernatedHourlyCents":2.6,"priceHourlyCents":41,"priceMonthlyCents":24999,"recommendedFor":["minecraft-java","cs2"],"sellable":false,"successorPlanId":"colossus","vcpu":8,"volumeGb":200,"supportedGames":["cs2","minecraft-bedrock","minecraft-java","tf2"]}],"features":{"assistant":false,"curseforge":false,"dnsZone":null,"legalVersion":"2026-10-24","offsiteBackups":false,"publicStatus":false,"sftp":true,"staticIpAddon":true,"statusPageUrl":null,"supportDiscordUrl":null,"supportEmail":null,"trial":true,"turnstileSiteKey":null,"vanityDomains":false,"waitlist":true},"wakerLocations":[]}",
+  "cacheControl": "public, max-age=60",
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "X-Alchemy-Client-Capabilities, Origin",
+}
+`;
+
+exports[`catalog GET /api/catalog with and without client capabilities 2`] = `
+{
+  "body": "{"billingMode":"free","games":[{"configFiles":[{"label":"server.cfg","path":"game/csgo/cfg/server.cfg"},{"label":"Competitive overrides","path":"game/csgo/cfg/gamemode_competitive_server.cfg"}],"dataMountPath":"/home/steam/cs2-dedicated","description":"Competitive, casual, deathmatch or workshop maps with full cfg access.","docsUrl":"https://developer.valvesoftware.com/wiki/Counter-Strike_2/Dedicated_Servers","env":{"CS2_PORT":"27015","TV_PORT":"27020"},"fileOwner":"1000:1000","firstBootMinutes":30,"id":"cs2","image":"joedwards32/cs2@sha256:1d79d5323380e974db0194706ede60f8898c6833a5694a5c9a6ac1f1fbdc23a3","imageTag":"joedwards32/cs2:latest","installSizeGb":60,"minMemoryMb":4096,"name":"Counter-Strike 2","ports":[{"name":"game","port":27015,"protocol":"udp","public":true},{"name":"rcon","port":27015,"protocol":"tcp","public":true},{"name":"sourcetv","port":27020,"protocol":"udp","public":true}],"query":"a2s","recommendedPlan":"blaze","shortName":"CS2","startedPattern":"GC Connection established|Host activate","stopCommand":"quit","variables":[{"default":"Alchemy CS2","key":"CS2_SERVERNAME","label":"Server name","requiresRestart":true,"type":"string","userEditable":true},{"default":"de_dust2","key":"CS2_STARTMAP","label":"Start map","requiresRestart":true,"type":"string","userEditable":true},{"default":"competitive","key":"CS2_GAMEALIAS","label":"Game mode","options":["competitive","casual","deathmatch","wingman","custom"],"requiresRestart":true,"type":"enum","userEditable":true},{"default":"10","key":"CS2_MAXPLAYERS","label":"Max players","requiresRestart":true,"type":"number","userEditable":true},{"default":"","generate":"random32","key":"CS2_RCONPW","label":"RCON password","requiresRestart":true,"type":"secret","userEditable":true},{"default":"","key":"CS2_PW","label":"Join password","requiresRestart":true,"type":"secret","userEditable":true},{"default":"","description":"Game Server Login Token (app 730). Without it the server is LAN-only: nobody can join over the internet.","key":"SRCDS_TOKEN","label":"Steam GSLT","requiredForPublicPlay":true,"requiresRestart":true,"type":"secret","userEditable":true},{"default":"","description":"Steam Workshop map id loaded on start (overrides Start map). joedwards32/cs2: CS2_HOST_WORKSHOP_MAP.","group":"workshop","key":"CS2_HOST_WORKSHOP_MAP","label":"Workshop map ID","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"Steam Workshop collection id to download; switch maps with ds_workshop_listmaps / ds_workshop_changelevel.","group":"workshop","key":"CS2_HOST_WORKSHOP_COLLECTION","label":"Workshop collection ID","requiresRestart":true,"type":"string","userEditable":true}]},{"configFiles":[{"label":"server.properties","path":"server.properties"},{"label":"Allowlist","path":"allowlist.json"},{"label":"Permissions","path":"permissions.json"}],"dataMountPath":"/data","description":"Cross-play for console, mobile and Windows players.","docsUrl":"https://github.com/itzg/docker-minecraft-bedrock-server","env":{"TZ":"UTC"},"eula":{"envKey":"EULA","envValue":"TRUE","name":"Minecraft End User License Agreement","url":"https://aka.ms/MinecraftEULA"},"fileOwner":"1000:1000","firstBootMinutes":5,"id":"minecraft-bedrock","image":"itzg/minecraft-bedrock-server@sha256:cffda8758bd546e623cedaae33e79af6be3e0b92ab00522d5cfd139f8029d073","imageTag":"itzg/minecraft-bedrock-server:latest","installSizeGb":0.2,"minMemoryMb":1024,"name":"Minecraft: Bedrock Edition","ports":[{"name":"game","port":19132,"protocol":"udp","public":true}],"query":"none","recommendedPlan":"spark","shortName":"Bedrock","startedPattern":"Server started\\\\.","stopCommand":"stop","variables":[{"default":"LATEST","key":"VERSION","label":"Bedrock version","requiresRestart":true,"type":"string","userEditable":true},{"default":"Alchemy Bedrock","key":"SERVER_NAME","label":"Server name","requiresRestart":true,"type":"string","userEditable":true},{"default":"survival","key":"GAMEMODE","label":"Game mode","options":["survival","creative","adventure"],"requiresRestart":true,"type":"enum","userEditable":true},{"default":"10","key":"MAX_PLAYERS","label":"Max players","requiresRestart":true,"type":"number","userEditable":true},{"default":"","description":"Active world in worlds/ (itzg LEVEL_NAME); empty = \\"Bedrock level\\". Managed from the Worlds tab.","key":"LEVEL_NAME","label":"World","requiresRestart":true,"type":"string","userEditable":false}]},{"configFiles":[{"label":"server.properties","path":"server.properties"},{"label":"Operators","path":"ops.json"},{"label":"Whitelist","path":"whitelist.json"}],"dataMountPath":"/data","description":"Vanilla, Paper, Fabric, Forge or modpacks. Any version, one click.","docsUrl":"https://docker-minecraft-server.readthedocs.io","env":{"CREATE_CONSOLE_IN_PIPE":"true","ENABLE_RCON":"true","MEMORY":"{{MEMORY_MB}}M","TZ":"UTC"},"eula":{"envKey":"EULA","envValue":"TRUE","name":"Minecraft End User License Agreement","url":"https://aka.ms/MinecraftEULA"},"fileOwner":"1000:1000","firstBootMinutes":6,"id":"minecraft-java","image":"itzg/minecraft-server@sha256:3168dfa30c35fa1f99b8edde120f934a03ee780fcf905f450a1dbd9551d719f5","imageTag":"itzg/minecraft-server:latest","installSizeGb":1,"minMemoryMb":2048,"name":"Minecraft: Java Edition","ports":[{"name":"game","port":25565,"protocol":"tcp","public":true},{"name":"rcon","port":25575,"protocol":"tcp","public":false}],"query":"minecraft","recommendedPlan":"ember","shortName":"Minecraft","startedPattern":"Done \\\\([\\\\d.]+s\\\\)! For help, type \\"help\\"","stopCommand":"stop","variables":[{"default":"PAPER","key":"TYPE","label":"Server type","options":["VANILLA","PAPER","PURPUR","FABRIC","FORGE","NEOFORGE","QUILT","MODRINTH","AUTO_CURSEFORGE","FTBA"],"requiresRestart":true,"type":"enum","userEditable":true},{"default":"LATEST","description":"LATEST, SNAPSHOT or an exact version like 1.21.4","key":"VERSION","label":"Minecraft version","requiresRestart":true,"type":"string","userEditable":true},{"default":"An Alchemy server","key":"MOTD","label":"Message of the day","requiresRestart":true,"type":"string","userEditable":true},{"default":"normal","key":"DIFFICULTY","label":"Difficulty","options":["peaceful","easy","normal","hard"],"requiresRestart":true,"type":"enum","userEditable":true},{"default":"20","key":"MAX_PLAYERS","label":"Max players","requiresRestart":true,"type":"number","userEditable":true},{"default":"true","key":"ONLINE_MODE","label":"Online mode","requiresRestart":true,"type":"boolean","userEditable":true},{"default":"","description":"Modrinth modpack slug, project id or page URL (used when Server type is MODRINTH), e.g. \\"cobblemon-fabric\\".","group":"modpack","key":"MODRINTH_MODPACK","label":"Modrinth modpack","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"Optional modpack version id or number; empty = newest for the Minecraft version.","group":"modpack","key":"MODRINTH_VERSION","label":"Modpack version","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"CurseForge modpack slug (used when Server type is AUTO_CURSEFORGE), e.g. \\"all-the-mods-10\\".","group":"modpack","key":"CF_SLUG","label":"CurseForge modpack","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"Optional CurseForge file id; empty = newest.","group":"modpack","key":"CF_FILE_ID","label":"CurseForge file id","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"Feed The Beast modpack id (used when Server type is FTBA), e.g. 126.","group":"modpack","key":"FTB_MODPACK_ID","label":"FTB modpack id","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"Optional FTB version id; empty = newest.","group":"modpack","key":"FTB_MODPACK_VERSION_ID","label":"FTB version id","requiresRestart":true,"type":"string","userEditable":true},{"default":"","description":"Active world directory (itzg LEVEL); empty = \\"world\\". Managed from the Worlds tab.","key":"LEVEL","label":"World","requiresRestart":true,"type":"string","userEditable":false}]},{"configFiles":[{"label":"server.cfg","path":"tf/cfg/server.cfg"},{"label":"Map cycle","path":"tf/cfg/mapcycle.txt"},{"label":"MOTD","path":"tf/cfg/motd.txt"}],"dataMountPath":"/home/steam/tf-dedicated","description":"Dedicated SRCDS with SourceMod-ready file access and RCON.","docsUrl":"https://developer.valvesoftware.com/wiki/Source_Dedicated_Server","env":{"SRCDS_PORT":"27015","SRCDS_TV_PORT":"27020"},"fileOwner":"1000:1000","firstBootMinutes":12,"id":"tf2","image":"cm2network/tf2@sha256:39c03ecbee022350a13aec49c7948263c00b5a0d5874b72faf0f4193de863e7b","imageTag":"cm2network/tf2:latest","installSizeGb":12,"minMemoryMb":2048,"name":"Team Fortress 2","ports":[{"name":"game","port":27015,"protocol":"udp","public":true},{"name":"rcon","port":27015,"protocol":"tcp","public":true},{"name":"sourcetv","port":27020,"protocol":"udp","public":true}],"query":"a2s","recommendedPlan":"ember","shortName":"TF2","startedPattern":"VAC secure mode is activated|Connection to Steam servers successful","stopCommand":"quit","variables":[{"default":"Alchemy TF2","key":"SRCDS_HOSTNAME","label":"Server name","requiresRestart":true,"type":"string","userEditable":true},{"default":"ctf_2fort","key":"SRCDS_STARTMAP","label":"Start map","requiresRestart":true,"type":"string","userEditable":true},{"default":"24","key":"SRCDS_MAXPLAYERS","label":"Max players","requiresRestart":true,"type":"number","userEditable":true},{"default":"3","description":"Steam master server region code (255 = world)","key":"SRCDS_REGION","label":"Region","requiresRestart":true,"type":"number","userEditable":true},{"default":"","generate":"random32","key":"SRCDS_RCONPW","label":"RCON password","requiresRestart":true,"type":"secret","userEditable":true},{"default":"","forceEmpty":true,"key":"SRCDS_PW","label":"Join password","requiresRestart":true,"type":"secret","userEditable":true},{"default":"","description":"Game Server Login Token from steamcommunity.com/dev/managegameservers (app 440)","key":"SRCDS_TOKEN","label":"Steam GSLT","requiresRestart":true,"type":"secret","userEditable":true},{"default":"","description":"Steam Web API key (steamcommunity.com/dev/apikey), required for Workshop maps. Then set Start map to \\"workshop/<id>\\".","group":"workshop","key":"SRCDS_WORKSHOP_AUTHKEY","label":"Workshop API key","requiresRestart":true,"type":"secret","userEditable":true}]}],"locations":[{"city":"Ashburn, VA","comingSoon":true,"country":"USA","flag":"🇺🇸","id":"ash","networkZone":"us-east"},{"city":"Falkenstein","comingSoon":false,"country":"Germany","flag":"🇩🇪","id":"fsn1","networkZone":"eu-central"},{"city":"Helsinki","comingSoon":false,"country":"Finland","flag":"🇫🇮","id":"hel1","networkZone":"eu-central"},{"city":"Hillsboro, OR","comingSoon":true,"country":"USA","flag":"🇺🇸","id":"hil","networkZone":"us-west"},{"city":"Nuremberg","comingSoon":false,"country":"Germany","flag":"🇩🇪","id":"nbg1","networkZone":"eu-central"},{"city":"Singapore","comingSoon":true,"country":"Singapore","flag":"🇸🇬","id":"sin","networkZone":"ap-southeast"}],"plans":[{"backupRetentionDays":7,"backupSlots":3,"dedicatedCpu":false,"diskGb":40,"hetznerServerType":"cx23","highlight":false,"id":"spark","locations":["fsn1","nbg1","hel1"],"memoryMb":4096,"metricsRetentionDays":14,"name":"Spark","polarSlug":"spark","priceHibernatedHourlyCents":0.3,"priceHourlyCents":1.9,"priceMonthlyCents":999,"recommendedFor":["minecraft-java","minecraft-bedrock","tf2"],"sellable":true,"vcpu":2,"volumeGb":15,"supportedGames":["minecraft-bedrock","minecraft-java","tf2"]},{"backupRetentionDays":14,"backupSlots":5,"dedicatedCpu":false,"diskGb":80,"hetznerServerType":"cx33","highlight":true,"id":"ember","locations":["fsn1","nbg1","hel1"],"memoryMb":8192,"metricsRetentionDays":30,"name":"Ember","polarSlug":"ember","priceHibernatedHourlyCents":0.4,"priceHourlyCents":2.9,"priceMonthlyCents":1799,"recommendedFor":["minecraft-java","tf2"],"sellable":true,"vcpu":4,"volumeGb":30,"supportedGames":["minecraft-bedrock","minecraft-java","tf2"]},{"backupRetentionDays":30,"backupSlots":10,"dedicatedCpu":false,"diskGb":160,"hetznerServerType":"cx43","highlight":false,"id":"blaze","locations":["fsn1","nbg1","hel1"],"memoryMb":16384,"metricsRetentionDays":30,"name":"Blaze","polarSlug":"blaze","priceHibernatedHourlyCents":1.1,"priceHourlyCents":5.5,"priceMonthlyCents":3299,"recommendedFor":["minecraft-java","cs2"],"sellable":true,"vcpu":8,"volumeGb":80,"supportedGames":["cs2","minecraft-bedrock","minecraft-java","tf2"]},{"backupRetentionDays":30,"backupSlots":20,"dedicatedCpu":false,"diskGb":320,"hetznerServerType":"cx53","highlight":false,"id":"colossus","locations":["fsn1","nbg1","hel1"],"memoryMb":32768,"metricsRetentionDays":30,"name":"Colossus","polarSlug":"colossus","priceHibernatedHourlyCents":2.2,"priceHourlyCents":10,"priceMonthlyCents":6499,"recommendedFor":["minecraft-java","cs2"],"sellable":true,"vcpu":16,"volumeGb":160,"supportedGames":["cs2","minecraft-bedrock","minecraft-java","tf2"]},{"backupRetentionDays":30,"backupSlots":10,"dedicatedCpu":true,"diskGb":160,"hetznerServerType":"ccx23","highlight":false,"id":"inferno","locations":["fsn1","nbg1","hel1","ash","hil","sin"],"memoryMb":16384,"metricsRetentionDays":30,"name":"Inferno (dedicated vCPU)","polarSlug":"inferno","priceHibernatedHourlyCents":1.1,"priceHourlyCents":25,"priceMonthlyCents":14999,"recommendedFor":["minecraft-java"],"sellable":false,"successorPlanId":"blaze","vcpu":4,"volumeGb":100,"supportedGames":["cs2","minecraft-bedrock","minecraft-java","tf2"]},{"backupRetentionDays":30,"backupSlots":20,"dedicatedCpu":true,"diskGb":240,"hetznerServerType":"ccx33","highlight":false,"id":"titan","locations":["fsn1","nbg1","hel1","ash","hil","sin"],"memoryMb":32768,"metricsRetentionDays":30,"name":"Titan (dedicated vCPU)","polarSlug":"titan","priceHibernatedHourlyCents":2.6,"priceHourlyCents":41,"priceMonthlyCents":24999,"recommendedFor":["minecraft-java","cs2"],"sellable":false,"successorPlanId":"colossus","vcpu":8,"volumeGb":200,"supportedGames":["cs2","minecraft-bedrock","minecraft-java","tf2"]}],"features":{"assistant":false,"curseforge":false,"dnsZone":null,"legalVersion":"2026-10-24","offsiteBackups":false,"publicStatus":false,"sftp":true,"staticIpAddon":true,"statusPageUrl":null,"supportDiscordUrl":null,"supportEmail":null,"trial":true,"turnstileSiteKey":null,"vanityDomains":false,"waitlist":true},"wakerLocations":[]}",
+  "cacheControl": "public, max-age=60",
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "X-Alchemy-Client-Capabilities, Origin",
+}
+`;
+
+exports[`catalog GET /api/catalog/minecraft/versions rejects a bad query 1`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid option: expected one of \\"VANILLA\\"|\\"PAPER\\"|\\"PURPUR\\"|\\"FABRIC\\"|\\"FORGE\\"|\\"NEOFORGE\\"|\\"QUILT\\"","path":"type"}],"message":"Invalid query parameters"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`status GET /api/status 1`] = `
+{
+  "body": "{"checkedAt":"2026-11-28T12:00:00.000Z","components":[{"id":"api","label":"Dashboard and API","status":"outage"},{"id":"provisioning","label":"Server creation and changes","status":"outage"},{"id":"wake","label":"Wake on connect","status":"outage"}],"status":"outage"}",
+  "cacheControl": "public, max-age=30",
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`platform GET /api/plans/availability and /api/legal 1`] = `
+{
+  "body": "{"checkedAt":null,"plans":{"spark":["fsn1","nbg1","hel1"],"ember":["fsn1","nbg1","hel1"],"blaze":["fsn1","nbg1","hel1"],"colossus":["fsn1","nbg1","hel1"],"inferno":["fsn1","nbg1","hel1","ash","hil","sin"],"titan":["fsn1","nbg1","hel1","ash","hil","sin"]},"source":"static"}",
+  "cacheControl": "public, max-age=60",
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`platform GET /api/plans/availability and /api/legal 2`] = `
+{
+  "body": "{"documents":[{"id":"terms","path":"/legal/terms","title":"Terms of Service","version":"2026-10-24"},{"id":"privacy","path":"/legal/privacy","title":"Privacy Policy","version":"2026-10-24"},{"id":"acceptable-use","path":"/legal/acceptable-use","title":"Acceptable Use Policy","version":"2026-10-24"},{"id":"refunds","path":"/legal/refunds","title":"Refund Policy","version":"2026-10-24"}],"templateBanner":true,"version":"2026-10-24"}",
+  "cacheControl": "public, max-age=300",
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`platform POST /api/waitlist errors 1`] = `
+{
+  "body": "{"error":{"code":"bad_request","message":"Request body must be valid JSON"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`platform POST /api/waitlist errors 2`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid input: expected string, received undefined","path":"email"},{"message":"Invalid option: expected one of \\"fsn1\\"|\\"nbg1\\"|\\"hel1\\"|\\"ash\\"|\\"hil\\"|\\"sin\\"","path":"location"},{"message":"Invalid option: expected one of \\"region_coming_soon\\"|\\"sold_out\\"","path":"reason"}],"message":"Invalid request body"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`platform POST /api/waitlist errors 3`] = `
+{
+  "body": "{"error":{"code":"turnstile_failed","message":"Complete the verification first"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`platform POST /api/waitlist errors 4`] = `
+{
+  "body": "{"error":{"code":"rate_limited","details":{"retryAfterSeconds":7},"message":"Too many requests, retry in 7s"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": "7",
+  "status": 429,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites auth and token errors 1`] = `
+{
+  "body": "{"error":{"code":"unauthorized","message":"Sign in required"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 401,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites auth and token errors 2`] = `
+{
+  "body": "{"error":{"code":"invite_invalid","message":"This invite link is not valid"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites auth and token errors 3`] = `
+{
+  "body": "{"error":{"code":"invite_invalid","message":"This invite link is not valid"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites auth and token errors 4`] = `
+{
+  "body": "{"error":{"code":"invite_invalid","message":"This invite link is not valid"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites GET a revoked invite or one of a deleted server 1`] = `
+{
+  "body": "{"error":{"code":"invite_invalid","message":"This server no longer exists"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 410,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites GET a revoked invite or one of a deleted server 2`] = `
+{
+  "body": "{"error":{"code":"invite_invalid","details":{"status":"revoked"},"message":"This invite was revoked"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 410,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites GET a revoked invite or one of a deleted server 3`] = `
+{
+  "body": "{"email":"member@example.test","expiresAt":"2026-11-29T12:00:00.000Z","gameId":"minecraft-java","invitedBy":"The owner","permissions":["console.read","files.read"],"serverName":"Test server","status":"pending"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites POST accept: already accepted, refused, accepted 1`] = `
+{
+  "body": "{"serverId":"507f1f77bcf86cd799439011"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites POST accept: already accepted, refused, accepted 2`] = `
+{
+  "body": "{"error":{"code":"invite_invalid","message":"This invite was already accepted"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 410,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites POST accept: already accepted, refused, accepted 3`] = `
+{
+  "body": "{"error":{"code":"invite_invalid","message":"This invite was revoked"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 410,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites POST accept: already accepted, refused, accepted 4`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You own this server"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites POST accept: already accepted, refused, accepted 5`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"This invite was sent to a different email"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites POST accept: already accepted, refused, accepted 6`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"Verify your email address to accept this invite"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites POST accept: already accepted, refused, accepted 7`] = `
+{
+  "body": "{"error":{"code":"invite_invalid","message":"This invite is no longer valid"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 410,
+  "vary": "Origin",
+}
+`;
+
+exports[`invites POST accept: already accepted, refused, accepted 8`] = `
+{
+  "body": "{"serverId":"507f1f77bcf86cd799439011"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups access errors 1`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Server not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups access errors 2`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Server not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups access errors 3`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the Backups permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 1`] = `
+{
+  "body": "{"backups":[],"offsite":{"enabled":true}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 2`] = `
+{
+  "body": "{"error":{"code":"bad_request","message":"Request body must be valid JSON"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 3`] = `
+{
+  "body": "{"id":"b-1","state":"creating"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 201,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 4`] = `
+{
+  "body": "{"id":"b-1","state":"creating"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 201,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 5`] = `
+{
+  "body": "{"error":{"code":"backup_slots_full","message":"This plan has no offsite backup slots"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 6`] = `
+{
+  "body": "{"error":{"code":"agent_outdated","details":{"feature":"offsite-backups"},"message":"Redeploy the server to update its agent"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 7`] = `
+{
+  "body": "{"error":{"code":"offsite_disabled","message":"Offsite backups are not configured"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 8`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Backup not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 9`] = `
+{
+  "body": "{"id":"b-1","state":"uploading"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 10`] = `
+{
+  "body": "",
+  "cacheControl": "no-store",
+  "contentType": null,
+  "location": "https://s3.test/b-1?sig=1",
+  "retryAfter": null,
+  "status": 302,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 11`] = `
+{
+  "body": "{"ok":true}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 12`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid option: expected one of \\"local\\"|\\"remote\\"|\\"all\\"","path":"scope"}],"message":"Invalid query parameters"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 13`] = `
+{
+  "body": "{"ok":true}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`backups list, create, upload, download, restore, delete 14`] = `
+{
+  "body": "{"ok":true}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`players GET players: offline, outdated, live, agent errors 1`] = `
+{
+  "body": "{"fetchedAt":1795867200000,"max":0,"online":0,"players":[],"source":"none","supported":false}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`players GET players: offline, outdated, live, agent errors 2`] = `
+{
+  "body": "{"error":{"code":"agent_outdated","details":{"feature":"players"},"message":"Redeploy the server to update its agent"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`players GET players: offline, outdated, live, agent errors 3`] = `
+{
+  "body": "{"fetchedAt":1795867200000,"max":10,"online":1,"players":[{"name":"Steve"}],"source":"query","supported":true}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`players GET players: offline, outdated, live, agent errors 4`] = `
+{
+  "body": "{"fetchedAt":1795867200000,"max":0,"online":0,"players":[],"source":"none","supported":false}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`players GET players: offline, outdated, live, agent errors 5`] = `
+{
+  "body": "{"error":{"code":"timeout","message":"too slow"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 504,
+  "vary": "Origin",
+}
+`;
+
+exports[`players GET players: offline, outdated, live, agent errors 6`] = `
+{
+  "body": "{"error":{"code":"internal","message":"Internal server error"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 500,
+  "vary": "Origin",
+}
+`;
+
+exports[`players POST action and GET lists 1`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid option: expected one of \\"kick\\"|\\"ban\\"|\\"pardon\\"|\\"op\\"|\\"deop\\"|\\"whitelist_add\\"|\\"whitelist_remove\\"","path":"action"}],"message":"Invalid request body"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`players POST action and GET lists 2`] = `
+{
+  "body": "{"commands":["kick Steve afk"],"ok":true}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`players POST action and GET lists 3`] = `
+{
+  "body": "{"error":{"code":"rate_limited","details":{"retryAfterSeconds":5},"message":"Too many requests, retry in 5s"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": "5",
+  "status": 429,
+  "vary": "Origin",
+}
+`;
+
+exports[`players POST action and GET lists 4`] = `
+{
+  "body": "{"lists":[{"key":"ops","label":"Operators","path":"ops.json","entries":[{"detail":null,"name":"Steve","uuid":"x"}]},{"key":"whitelist","label":"Whitelist","path":"whitelist.json","entries":[{"detail":null,"name":"Steve","uuid":"x"}]},{"key":"banned","label":"Banned players","path":"banned-players.json","entries":[{"detail":null,"name":"Steve","uuid":"x"}]},{"key":"banned-ips","label":"Banned IPs","path":"banned-ips.json","entries":[{"detail":null,"name":"Steve","uuid":"x"}]}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`players POST action and GET lists 5`] = `
+{
+  "body": "{"lists":[{"key":"ops","label":"Operators","path":"ops.json","entries":[]},{"key":"whitelist","label":"Whitelist","path":"whitelist.json","entries":[]},{"key":"banned","label":"Banned players","path":"banned-players.json","entries":[]},{"key":"banned-ips","label":"Banned IPs","path":"banned-ips.json","entries":[]}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`players POST action and GET lists 6`] = `
+{
+  "body": "{"error":{"code":"agent_offline","message":"The game server agent is offline. Start or wake the server and try again."}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 503,
+  "vary": "Origin",
+}
+`;
+
+exports[`players POST action and GET lists 7`] = `
+[
+  [
+    "console.command",
+    {
+      "command": "kick Steve afk",
+    },
+  ],
+  [
+    "fs.readText",
+    {
+      "path": "ops.json",
+    },
+  ],
+  [
+    "fs.readText",
+    {
+      "path": "whitelist.json",
+    },
+  ],
+  [
+    "fs.readText",
+    {
+      "path": "banned-players.json",
+    },
+  ],
+  [
+    "fs.readText",
+    {
+      "path": "banned-ips.json",
+    },
+  ],
+  [
+    "fs.readText",
+    {
+      "path": "ops.json",
+    },
+  ],
+  [
+    "fs.readText",
+    {
+      "path": "whitelist.json",
+    },
+  ],
+  [
+    "fs.readText",
+    {
+      "path": "banned-players.json",
+    },
+  ],
+  [
+    "fs.readText",
+    {
+      "path": "banned-ips.json",
+    },
+  ],
+  [
+    "fs.readText",
+    {
+      "path": "ops.json",
+    },
+  ],
+  [
+    "fs.readText",
+    {
+      "path": "whitelist.json",
+    },
+  ],
+  [
+    "fs.readText",
+    {
+      "path": "banned-players.json",
+    },
+  ],
+  [
+    "fs.readText",
+    {
+      "path": "banned-ips.json",
+    },
+  ],
+]
+`;
+
+exports[`schedules list and create 1`] = `
+{
+  "body": "{"schedules":[{"createdAt":"2026-11-28T12:00:00.000Z","createdBy":null,"cron":"0 4 * * *","enabled":true,"id":"507f1f77bcf86cd799439021","lastRun":null,"name":"Nightly restart","nextRunAt":"2026-11-29T04:00:00.000Z","onlyWhenEmpty":false,"serverId":"507f1f77bcf86cd799439011","steps":[{"action":"restart","type":"power"}],"timezone":"UTC","updatedAt":"2026-11-28T12:00:00.000Z"}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules list and create 2`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Must be a 5-field cron expression: minute hour day-of-month month day-of-week","path":"cron"}],"message":"Invalid request body"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules list and create 3`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Unknown time zone","path":"timezone"}],"message":"Invalid request body"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules list and create 4`] = `
+{
+  "body": "{"createdAt":"2026-11-28T12:00:00.000Z","createdBy":null,"cron":"0 4 * * *","enabled":true,"id":"507f1f77bcf86cd799439021","lastRun":null,"name":"Nightly restart","nextRunAt":"2026-11-29T04:00:00.000Z","onlyWhenEmpty":false,"serverId":"507f1f77bcf86cd799439011","steps":[{"action":"restart","type":"power"}],"timezone":"UTC","updatedAt":"2026-11-28T12:00:00.000Z"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 201,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules list and create 5`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"A server can have at most 20 schedules"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules list and create 6`] = `
+{
+  "body": "{"error":{"code":"invalid_state","message":"This server is being deleted"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules list and create 7`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the Power permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules update, delete, run now 1`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Schedule not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules update, delete, run now 2`] = `
+{
+  "body": "{"createdAt":"2026-11-28T12:00:00.000Z","createdBy":null,"cron":"*/5 * * * *","enabled":true,"id":"507f1f77bcf86cd799439021","lastRun":null,"name":"Nightly restart","nextRunAt":"2026-11-28T12:05:00.000Z","onlyWhenEmpty":false,"serverId":"507f1f77bcf86cd799439011","steps":[{"action":"restart","type":"power"}],"timezone":"UTC","updatedAt":"2026-11-28T12:00:00.000Z"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules update, delete, run now 3`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Must be a 5-field cron expression: minute hour day-of-month month day-of-week","path":"cron"}],"message":"Invalid request body"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules update, delete, run now 4`] = `
+{
+  "body": "{"error":{"code":"busy","message":"This schedule is running; delete it once the run finished"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules update, delete, run now 5`] = `
+{
+  "body": "{"ok":true}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules update, delete, run now 6`] = `
+{
+  "body": "{"createdAt":"2026-11-28T12:00:00.000Z","createdBy":null,"cron":"0 4 * * *","enabled":false,"id":"507f1f77bcf86cd799439021","lastRun":null,"name":"Nightly restart","nextRunAt":null,"onlyWhenEmpty":false,"serverId":"507f1f77bcf86cd799439011","steps":[{"action":"restart","type":"power"}],"timezone":"UTC","updatedAt":"2026-11-28T12:00:00.000Z"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules update, delete, run now 7`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Schedule not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`schedules update, delete, run now 8`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the Power permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;

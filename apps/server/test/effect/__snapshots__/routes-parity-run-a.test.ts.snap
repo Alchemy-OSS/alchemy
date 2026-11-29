@@ -1,0 +1,2800 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`crashes GET /:id/crashes: access errors, empty, one incident 1`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Server not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`crashes GET /:id/crashes: access errors, empty, one incident 2`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Server not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`crashes GET /:id/crashes: access errors, empty, one incident 3`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the View console permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`crashes GET /:id/crashes: access errors, empty, one incident 4`] = `
+{
+  "body": "{"incidents":[]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`crashes GET /:id/crashes: access errors, empty, one incident 5`] = `
+{
+  "body": "{"incidents":[{"at":"2026-11-29T12:00:00.000Z","consoleTail":["line 1","line 2"],"crashReport":null,"crashReportPath":null,"id":"507f1f77bcf86cd799439041","lastAt":"2026-11-29T12:00:00.000Z","occurrences":2,"serverId":"507f1f77bcf86cd799439011","signatures":[],"state":"open"}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`crashes GET /:id/crashes: access errors, empty, one incident 6`] = `
+{
+  "body": "{"error":{"code":"unauthorized","message":"Sign in required"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 401,
+  "vary": "Origin",
+}
+`;
+
+exports[`openapi GET /api/openapi.json 1`] = `
+{
+  "bodyLength": 252274,
+  "bodySha256": "c89c7517bc2b3925c454eb84b69e76461a534805fa64eb4e72aab4c5019d70fa",
+  "cacheControl": "public, max-age=3600",
+  "contentType": "application/json; charset=utf-8",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`openapi GET /api/openapi.json 2`] = `
+{
+  "body": "",
+  "cacheControl": "public, max-age=3600",
+  "contentType": "application/json; charset=utf-8",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods: unsupported, empty folder, listed, agent error 1`] = `
+{
+  "body": "{"mods":[],"reason":"Mods and plugins are available for Minecraft Java servers. Use the workshop variables for Source games.","target":null}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods: unsupported, empty folder, listed, agent error 2`] = `
+{
+  "body": "{"mods":[],"reason":"Vanilla servers can't load plugins. Switch Server type to Paper or Fabric.","target":null}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods: unsupported, empty folder, listed, agent error 3`] = `
+{
+  "body": "{"mods":[],"reason":null,"target":{"directory":"plugins","kind":"plugin","loaders":["paper","spigot","bukkit"],"gameVersion":"1.21.4","serverType":"PAPER"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods: unsupported, empty folder, listed, agent error 4`] = `
+{
+  "body": "{"mods":[{"disabled":false,"fileName":"cool-mod-1.0.jar","modifiedAt":1795953600000,"modrinth":{"projectId":"PROJ1","title":"Cool Mod","versionId":"VERSION1","versionNumber":"1.0"},"path":"plugins/cool-mod-1.0.jar","sizeBytes":1024,"source":{"kind":"modrinth","projectId":"PROJ1","title":"Cool Mod","versionId":"VERSION1","versionNumber":"1.0"}},{"disabled":true,"fileName":"other.jar.disabled","modifiedAt":1795953600000,"modrinth":null,"path":"plugins/other.jar.disabled","sizeBytes":10,"source":null}],"reason":null,"target":{"directory":"plugins","kind":"plugin","loaders":["paper","spigot","bukkit"],"gameVersion":"1.21.4","serverType":"PAPER"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods: unsupported, empty folder, listed, agent error 5`] = `
+{
+  "body": "{"error":{"code":"agent_offline","message":"The game server agent is offline. Start or wake the server and try again."}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 503,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods: unsupported, empty folder, listed, agent error 6`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the Mods permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods: unsupported, empty folder, listed, agent error 7`] = `
+[
+  [
+    "fs.list",
+    {
+      "path": "plugins",
+    },
+    null,
+  ],
+  [
+    "fs.list",
+    {
+      "path": "plugins",
+    },
+    null,
+  ],
+  [
+    "fs.readChunk",
+    {
+      "length": 524288,
+      "offset": 0,
+      "path": "plugins/other.jar.disabled",
+    },
+    null,
+  ],
+  [
+    "fs.list",
+    {
+      "path": "plugins",
+    },
+    null,
+  ],
+]
+`;
+
+exports[`mods GET /:id/mods/search: target, query, Modrinth and plugin sources 1`] = `
+{
+  "body": "{"error":{"code":"mods_unsupported","message":"Mods and plugins are available for Minecraft Java servers. Use the workshop variables for Source games."}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/search: target, query, Modrinth and plugin sources 2`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Too small: expected number to be >=1","path":"limit"}],"message":"Invalid query parameters"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/search: target, query, Modrinth and plugin sources 3`] = `
+{
+  "body": "{"hits":[],"limit":20,"offset":0,"totalHits":0,"target":{"directory":"plugins","kind":"plugin","loaders":["paper","spigot","bukkit"],"gameVersion":"1.21.4","serverType":"PAPER"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/search: target, query, Modrinth and plugin sources 4`] = `
+{
+  "body": "{"hits":[{"source":"hangar","title":"Essentials"}],"limit":20,"offset":0,"totalHits":1,"target":{"directory":"plugins","kind":"plugin","loaders":["paper","spigot","bukkit"],"gameVersion":"1.21.4","serverType":"PAPER"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/search: target, query, Modrinth and plugin sources 5`] = `
+{
+  "body": "{"error":{"code":"bad_request","message":"spiget only has plugins; this server loads mods"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/search: target, query, Modrinth and plugin sources 6`] = `
+{
+  "body": "{"error":{"code":"modrinth_unavailable","message":"Modrinth could not be reached, try again later"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 502,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/search: target, query, Modrinth and plugin sources 7`] = `
+{
+  "body": "{"error":{"code":"modrinth_rate_limited","message":"Modrinth is rate limiting requests, try again in a minute"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 503,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/search: target, query, Modrinth and plugin sources 8`] = `
+{
+  "body": "{"error":{"code":"internal","message":"Internal server error"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 500,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/projects/:projectId/versions 1`] = `
+{
+  "body": "{"versions":[{"datePublished":"2026-11-01T00:00:00.000Z","dependencies":[{"dependencyType":"required","projectId":"DEPPROJ1","versionId":null},{"dependencyType":"optional","projectId":"DEPPROJ2","versionId":null}],"downloads":10,"files":[{"filename":"cool-mod-1.0.jar","primary":true,"sha1":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":1024,"url":"https://cdn.modrinth.com/data/PROJ1/versions/V1/cool-mod-1.0.jar"}],"gameVersions":["1.21.4"],"id":"VERSION1","loaders":["paper"],"name":"Cool Mod 1.0","projectId":"PROJ1","versionNumber":"1.0","versionType":"release"}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/projects/:projectId/versions 2`] = `
+{
+  "body": "{"versions":[]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/projects/:projectId/versions 3`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid option: expected one of \\"modrinth\\"|\\"hangar\\"|\\"spiget\\"","path":"source"}],"message":"Invalid query parameters"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/projects/:projectId/versions 4`] = `
+{
+  "body": "{"versions":[{"projectId":"essentials","source":"spiget"}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/projects/:projectId/versions 5`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Unknown Modrinth project or version"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods GET /:id/mods/projects/:projectId/versions 6`] = `
+{
+  "body": "{"error":{"code":"modrinth_unavailable","message":"Modrinth could not be reached, try again later"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 502,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/install 1`] = `
+{
+  "body": "{"error":{"code":"bad_request","message":"Request body must be valid JSON"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/install 2`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid input: expected string, received undefined","path":"projectId"}],"message":"Invalid request body"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/install 3`] = `
+{
+  "body": "{"dependencies":[{"dependencyType":"required","projectId":"DEPPROJ1","versionId":null}],"mod":{"disabled":false,"fileName":"cool-mod-1.0.jar","modifiedAt":1795953600000,"modrinth":{"projectId":"PROJ1","title":"Cool Mod","versionId":"VERSION1","versionNumber":"1.0"},"path":"plugins/cool-mod-1.0.jar","sizeBytes":1024,"source":{"kind":"modrinth","projectId":"PROJ1","title":"Cool Mod","versionId":"VERSION1","versionNumber":"1.0"}},"restartRequired":true}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/install 4`] = `
+{
+  "body": "{"error":{"code":"bad_request","message":"That version belongs to a different project"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/install 5`] = `
+{
+  "body": "{"error":{"code":"plugin_source","message":"Plugin source unavailable"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/install 6`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"No version of Cool Mod supports this server (paper/spigot/bukkit 1.21.4)"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/install 7`] = `
+{
+  "body": "{"error":{"code":"bad_request","message":"Only files hosted on cdn.modrinth.com can be installed"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/install 8`] = `
+{
+  "body": "{"error":{"code":"modrinth_unavailable","message":"Modrinth could not be reached, try again later"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 502,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/install 9`] = `
+{
+  "body": "{"error":{"code":"mods_unsupported","message":"Mods and plugins are available for Minecraft Java servers. Use the workshop variables for Source games."}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/install 10`] = `
+{
+  "body": "{"error":{"code":"rate_limited","details":{"retryAfterSeconds":4},"message":"Too many requests, retry in 4s"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": "4",
+  "status": 429,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/install 11`] = `
+[
+  [
+    "fs.pull",
+    {
+      "path": "plugins/cool-mod-1.0.jar",
+      "url": "https://cdn.modrinth.com/data/PROJ1/versions/V1/cool-mod-1.0.jar",
+    },
+    {
+      "timeoutMs": 900000,
+    },
+  ],
+]
+`;
+
+exports[`mods POST /:id/mods/remove 1`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid jar file name","path":"fileName"}],"message":"Invalid request body"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/remove 2`] = `
+{
+  "body": "{"ok":true}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/remove 3`] = `
+{
+  "body": "{"error":{"code":"agent_offline","message":"The game server agent is offline. Start or wake the server and try again."}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 503,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/remove 4`] = `
+{
+  "body": "{"error":{"code":"rate_limited","details":{"retryAfterSeconds":3},"message":"Too many requests, retry in 3s"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": "3",
+  "status": 429,
+  "vary": "Origin",
+}
+`;
+
+exports[`mods POST /:id/mods/remove 5`] = `
+[
+  [
+    "fs.delete",
+    {
+      "paths": [
+        "plugins/cool-mod-1.0.jar.disabled",
+      ],
+    },
+    null,
+  ],
+  [
+    "fs.delete",
+    {
+      "paths": [
+        "plugins/cool-mod-1.0.jar",
+      ],
+    },
+    null,
+  ],
+]
+`;
+
+exports[`mods POST /:id/mods/remove 6`] = `1`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 1`] = `
+{
+  "body": "{"connectAddress":null,"gameId":"minecraft-java","label":"castle","motd":"Welcome","name":"Test server","players":null,"state":"sleeping","updatedAt":"2026-11-29T12:00:00.000Z","version":"1.21.4","wake":{"available":true,"requiresTurnstile":false}}",
+  "cacheControl": "public, max-age=15, stale-while-revalidate=15",
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 2`] = `
+{
+  "body": "{"connectAddress":null,"gameId":"minecraft-java","label":"castle","motd":"Welcome","name":"Test server","players":null,"state":"sleeping","updatedAt":"2026-11-29T12:00:00.000Z","version":"1.21.4","wake":{"available":true,"requiresTurnstile":false}}",
+  "cacheControl": "public, max-age=15, stale-while-revalidate=15",
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 3`] = `
+{
+  "body": "<svg xmlns="http://www.w3.org/2000/svg" width="131" height="20" role="img" aria-label="castle: sleeping"><title>castle: sleeping</title><clipPath id="r"><rect width="131" height="20" rx="3"/></clipPath><g clip-path="url(#r)"><rect width="59" height="20" fill="#000"/><rect x="59" width="72" height="20" fill="#fff"/></g><rect x=".5" y=".5" width="130" height="19" rx="3" fill="none" stroke="#333"/><g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle"><text x="29.5" y="14" fill="#fff">castle</text><text x="95" y="14" fill="#000">sleeping</text></g></svg>",
+  "cacheControl": "public, max-age=15, stale-while-revalidate=15",
+  "contentType": "image/svg+xml",
+  "location": null,
+  "nosniff": "nosniff",
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 4`] = `
+{
+  "body": "<svg xmlns="http://www.w3.org/2000/svg" width="131" height="20" role="img" aria-label="castle: sleeping"><title>castle: sleeping</title><clipPath id="r"><rect width="131" height="20" rx="4"/></clipPath><g clip-path="url(#r)"><rect width="59" height="20" fill="#000"/><rect x="59" width="72" height="20" fill="#fff"/></g><linearGradient id="g" x2="0" y2="100%"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-opacity=".12"/></linearGradient><rect width="131" height="20" rx="4" fill="url(#g)"/><rect x=".5" y=".5" width="130" height="19" rx="4" fill="none" stroke="#333"/><g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle"><text x="29.5" y="14" fill="#fff">castle</text><text x="95" y="14" fill="#000">sleeping</text></g></svg>",
+  "cacheControl": "public, max-age=15, stale-while-revalidate=15",
+  "contentType": "image/svg+xml",
+  "location": null,
+  "nosniff": "nosniff",
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 5`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid option: expected one of \\"flat\\"|\\"plastic\\"","path":"style"}],"message":"Invalid query parameters"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 6`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid option: expected one of \\"flat\\"|\\"plastic\\"","path":"style"}],"message":"Invalid query parameters"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 7`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"No public server with this name"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 8`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"No public server with this name"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 9`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"No public server with this name"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 10`] = `
+{
+  "body": "{"connectAddress":null,"gameId":"minecraft-java","label":"online","motd":"Welcome","name":"Test server","players":null,"state":"online","updatedAt":"2026-11-29T12:00:00.000Z","version":"1.21.4","wake":{"available":false,"requiresTurnstile":false}}",
+  "cacheControl": "public, max-age=15, stale-while-revalidate=15",
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 11`] = `
+{
+  "body": "{"error":{"code":"rate_limited","details":{"retryAfterSeconds":9},"message":"Too many requests, retry in 9s"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": "9",
+  "status": 429,
+  "vary": "Origin",
+}
+`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 12`] = `
+{
+  "body": "{"error":{"code":"rate_limited","details":{"retryAfterSeconds":9},"message":"Too many requests, retry in 9s"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": "9",
+  "status": 429,
+  "vary": "Origin",
+}
+`;
+
+exports[`public GET status and badge: label, query, cache headers, rate limit 13`] = `
+{
+  "body": "{"error":{"code":"rate_limited","details":{"retryAfterSeconds":9},"message":"Too many requests, retry in 9s"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": "9",
+  "status": 429,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: order of checks, turnstile 1`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"No public server with this name"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: order of checks, turnstile 2`] = `
+{
+  "body": "{"error":{"code":"bad_request","message":"Request body must be valid JSON"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: order of checks, turnstile 3`] = `
+{
+  "body": "{"error":{"code":"turnstile_failed","message":"Complete the verification first"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: order of checks, turnstile 4`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"No public server with this name"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: order of checks, turnstile 5`] = `
+{
+  "body": "{"message":"The server is already waking up","status":"already_waking"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: order of checks, turnstile 6`] = `
+{
+  "body": "{"message":"The server is already waking up","status":"already_waking"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: order of checks, turnstile 7`] = `
+[
+  [
+    "token-1",
+    "public_wake",
+    "unknown",
+  ],
+  [
+    "token-1",
+    "public_wake",
+    "unknown",
+  ],
+  [
+    "token-1",
+    "public_wake",
+    "unknown",
+  ],
+]
+`;
+
+exports[`public POST wake: every answer 1`] = `
+{
+  "body": "{"message":"The server is not asleep","status":"running"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: every answer 2`] = `
+{
+  "body": "{"message":"This server cannot be woken from its status page","status":"rejected"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: every answer 3`] = `
+{
+  "body": "{"message":"Busy right now","status":"rejected"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: every answer 4`] = `
+{
+  "body": "{"message":"The server cannot be woken now","status":"rejected"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: every answer 5`] = `
+{
+  "body": "{"message":"Waking up: this takes about a minute","status":"queued"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: every answer 6`] = `
+{
+  "body": "{"message":"Try again in 30s","status":"rate_limited"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`public POST wake: every answer 7`] = `
+[
+  [
+    "token-1",
+    "public_wake",
+    "unknown",
+  ],
+  [
+    "token-1",
+    "public_wake",
+    "unknown",
+  ],
+  [
+    "token-1",
+    "public_wake",
+    "unknown",
+  ],
+  [
+    "token-1",
+    "public_wake",
+    "unknown",
+  ],
+  [
+    "token-1",
+    "public_wake",
+    "unknown",
+  ],
+  [
+    "token-1",
+    "public_wake",
+    "unknown",
+  ],
+]
+`;
+
+exports[`game-content versions GET /:id/version 1`] = `
+{
+  "body": "{"configured":"LATEST","lastRunVersion":null,"type":"PAPER"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions GET /:id/version 2`] = `
+{
+  "body": "{"configured":"LATEST","lastRunVersion":"1.21.1","type":"PAPER"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions GET /:id/version 3`] = `
+{
+  "body": "{"error":{"code":"versions_unsupported","message":"Version changes are available for Minecraft Java servers"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions GET /:id/version 4`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the Settings permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions POST /:id/version 1`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the Power permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions POST /:id/version 2`] = `
+{
+  "body": "{"error":{"code":"versions_unsupported","message":"Version changes are available for Minecraft Java servers"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions POST /:id/version 3`] = `
+{
+  "body": "{"error":{"code":"eula_required","details":{"eula":{"envKey":"EULA","envValue":"TRUE","name":"Minecraft End User License Agreement","url":"https://aka.ms/MinecraftEULA"}},"message":"Accept the Minecraft End User License Agreement before starting the server"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions POST /:id/version 4`] = `
+{
+  "body": "{"error":{"code":"bad_request","message":"Request body must be valid JSON"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions POST /:id/version 5`] = `
+{
+  "body": "{"error":{"code":"version_unsupported","message":"Minecraft 1.2 is too old for this server image"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions POST /:id/version 6`] = `
+{
+  "body": "{"error":{"code":"version_unsupported","message":"PAPER has no version 1.21.9"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions POST /:id/version 7`] = `
+{
+  "body": "{"error":{"code":"downgrade_requires_confirmation","details":{"from":"1.21.4","to":"1.21.1"},"message":"Moving from 1.21.4 to 1.21.1 is a downgrade and can corrupt the world"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions POST /:id/version 8`] = `
+{
+  "body": "{"error":{"code":"agent_offline","message":"Start or wake the server first"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions POST /:id/version 9`] = `
+{
+  "body": "{"backupId":null,"incompatibleMods":[{"fileName":"a.jar","title":"A"}],"restarting":false}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions POST /:id/version 10`] = `
+{
+  "body": "{"backupId":null,"incompatibleMods":[],"restarting":false}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions POST /:id/version 11`] = `
+{
+  "body": "{"backupId":"safety-1","incompatibleMods":[{"fileName":"a.jar","title":"A"},{"fileName":"c.jar","title":"C"}],"restarting":true}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content versions POST /:id/version 12`] = `
+[
+  [
+    "backup.create",
+    {
+      "name": "Before version change unknown -> 1.21.4",
+    },
+    {
+      "timeoutMs": 900000,
+    },
+  ],
+  [
+    "config.apply",
+    {
+      "config": {
+        "autoStart": true,
+        "container": {
+          "capAdd": [
+            "CHOWN",
+            "SETUID",
+            "SETGID",
+            "DAC_OVERRIDE",
+            "FOWNER",
+          ],
+          "pidsLimit": 2048,
+        },
+        "cpuLimit": 4,
+        "dataMountPath": "/data",
+        "env": {
+          "CREATE_CONSOLE_IN_PIPE": "true",
+          "DIFFICULTY": "normal",
+          "ENABLE_RCON": "true",
+          "EULA": "TRUE",
+          "MAX_PLAYERS": "20",
+          "MEMORY": "7424M",
+          "MOTD": "An Alchemy server",
+          "ONLINE_MODE": "true",
+          "TYPE": "PAPER",
+          "TZ": "UTC",
+          "VERSION": "LATEST",
+        },
+        "fileOwner": "1000:1000",
+        "gameId": "minecraft-java",
+        "image": "itzg/minecraft-server@sha256:3168dfa30c35fa1f99b8edde120f934a03ee780fcf905f450a1dbd9551d719f5",
+        "memoryLimitMb": 7424,
+        "ports": [
+          {
+            "port": 25565,
+            "protocol": "tcp",
+            "public": true,
+          },
+          {
+            "port": 25575,
+            "protocol": "tcp",
+            "public": false,
+          },
+        ],
+        "query": "minecraft",
+        "startedPattern": "Done \\([\\d.]+s\\)! For help, type "help"",
+        "stopCommand": "stop",
+      },
+      "restart": true,
+    },
+    null,
+  ],
+]
+`;
+
+exports[`game-content worlds access checks and GET /:id/worlds 1`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Server not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds access checks and GET /:id/worlds 2`] = `
+{
+  "body": "{"error":{"code":"worlds_unsupported","message":"World management is available for Minecraft servers"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds access checks and GET /:id/worlds 3`] = `
+{
+  "body": "{"error":{"code":"agent_offline","message":"Start or wake the server first"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds access checks and GET /:id/worlds 4`] = `
+{
+  "body": "{"error":{"code":"agent_outdated","details":{"feature":"worlds"},"message":"Redeploy the server to update its agent"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds access checks and GET /:id/worlds 5`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid option: expected one of \\"true\\"|\\"false\\"","path":"sizes"}],"message":"Invalid query parameters"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds access checks and GET /:id/worlds 6`] = `
+{
+  "body": "{"active":"world","worlds":[{"active":true,"dimensionPaths":["world_nether","world_the_end"],"name":"world","path":"world","seed":null,"sizeBytes":null},{"active":false,"dimensionPaths":[],"name":"creative","path":"creative","seed":"42","sizeBytes":null}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds access checks and GET /:id/worlds 7`] = `
+{
+  "body": "{"active":"world","worlds":[{"active":true,"dimensionPaths":["world_nether","world_the_end"],"name":"world","path":"world","seed":null,"sizeBytes":null},{"active":false,"dimensionPaths":[],"name":"creative","path":"creative","seed":"42","sizeBytes":null}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds access checks and GET /:id/worlds 8`] = `
+{
+  "body": "{"error":{"code":"timeout","message":"too slow"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 504,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds access checks and GET /:id/worlds 9`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the View files permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds access checks and GET /:id/worlds 10`] = `
+[
+  [
+    "world.list",
+    {
+      "sizes": false,
+    },
+    {
+      "timeoutMs": 120000,
+    },
+  ],
+  [
+    "world.list",
+    {
+      "sizes": true,
+    },
+    {
+      "timeoutMs": 120000,
+    },
+  ],
+  [
+    "world.list",
+    {
+      "sizes": false,
+    },
+    {
+      "timeoutMs": 120000,
+    },
+  ],
+]
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 1`] = `
+{
+  "body": "{"error":{"code":"bad_request","message":"Request body must be valid JSON"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 2`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Server not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 3`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"World names use letters, digits, spaces, '.', '_' or '-' (max 64)","path":"name"}],"message":"Invalid request body"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 4`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the Power permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 5`] = `
+{
+  "body": "{"error":{"code":"eula_required","details":{"eula":{"envKey":"EULA","envValue":"TRUE","name":"Minecraft End User License Agreement","url":"https://aka.ms/MinecraftEULA"}},"message":"Accept the Minecraft End User License Agreement before starting the server"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 6`] = `
+{
+  "body": "{"active":"world","worlds":[{"active":true,"dimensionPaths":["world_nether","world_the_end"],"name":"world","path":"world","seed":null,"sizeBytes":null},{"active":false,"dimensionPaths":[],"name":"creative","path":"creative","seed":"42","sizeBytes":null}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 7`] = `
+{
+  "body": "{"active":"creative","worlds":[{"active":false,"dimensionPaths":["world_nether","world_the_end"],"name":"world","path":"world","seed":null,"sizeBytes":null},{"active":true,"dimensionPaths":[],"name":"creative","path":"creative","seed":"42","sizeBytes":null}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 8`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"no such world"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 9`] = `
+{
+  "body": "{"active":"world","worlds":[{"active":true,"dimensionPaths":["world_nether","world_the_end"],"name":"world","path":"world","seed":null,"sizeBytes":null},{"active":false,"dimensionPaths":[],"name":"creative","path":"creative","seed":"42","sizeBytes":null}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 10`] = `
+{
+  "body": "{"active":"world","worlds":[{"active":true,"dimensionPaths":["world_nether","world_the_end"],"name":"world","path":"world","seed":null,"sizeBytes":null},{"active":false,"dimensionPaths":[],"name":"creative","path":"creative","seed":"42","sizeBytes":null}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 11`] = `
+{
+  "body": "{"active":"world","worlds":[{"active":true,"dimensionPaths":["world_nether","world_the_end"],"name":"world","path":"world","seed":null,"sizeBytes":null},{"active":false,"dimensionPaths":[],"name":"creative","path":"creative","seed":"42","sizeBytes":null}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 12`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid input: expected string, received undefined","path":"path"}],"message":"Invalid request body"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST activate, reset, import: body first, then access, stop and start again 13`] = `
+[
+  [
+    "status.get",
+    {},
+    {
+      "timeoutMs": 10000,
+    },
+  ],
+  [
+    "world.activate",
+    {
+      "name": "world",
+    },
+    {
+      "timeoutMs": 120000,
+    },
+  ],
+  [
+    "backup.create",
+    {
+      "name": "Before world activate 2026-11-29-12-00",
+    },
+    {
+      "timeoutMs": 900000,
+    },
+  ],
+  [
+    "status.get",
+    {},
+    {
+      "timeoutMs": 10000,
+    },
+  ],
+  [
+    "world.activate",
+    {
+      "name": "creative",
+    },
+    {
+      "timeoutMs": 120000,
+    },
+  ],
+  [
+    "config.apply",
+    {
+      "config": {
+        "autoStart": true,
+        "container": {
+          "capAdd": [
+            "CHOWN",
+            "SETUID",
+            "SETGID",
+            "DAC_OVERRIDE",
+            "FOWNER",
+          ],
+          "pidsLimit": 2048,
+        },
+        "cpuLimit": 4,
+        "dataMountPath": "/data",
+        "env": {
+          "CREATE_CONSOLE_IN_PIPE": "true",
+          "DIFFICULTY": "normal",
+          "ENABLE_RCON": "true",
+          "EULA": "TRUE",
+          "MAX_PLAYERS": "20",
+          "MEMORY": "7424M",
+          "MOTD": "An Alchemy server",
+          "ONLINE_MODE": "true",
+          "TYPE": "PAPER",
+          "TZ": "UTC",
+          "VERSION": "LATEST",
+        },
+        "fileOwner": "1000:1000",
+        "gameId": "minecraft-java",
+        "image": "itzg/minecraft-server@sha256:3168dfa30c35fa1f99b8edde120f934a03ee780fcf905f450a1dbd9551d719f5",
+        "memoryLimitMb": 7424,
+        "ports": [
+          {
+            "port": 25565,
+            "protocol": "tcp",
+            "public": true,
+          },
+          {
+            "port": 25575,
+            "protocol": "tcp",
+            "public": false,
+          },
+        ],
+        "query": "minecraft",
+        "startedPattern": "Done \\([\\d.]+s\\)! For help, type "help"",
+        "stopCommand": "stop",
+      },
+      "restart": false,
+    },
+    null,
+  ],
+  [
+    "status.get",
+    {},
+    {
+      "timeoutMs": 10000,
+    },
+  ],
+  [
+    "power.stop",
+    {},
+    {
+      "timeoutMs": 90000,
+    },
+  ],
+  [
+    "status.get",
+    {},
+    {
+      "timeoutMs": 90000,
+    },
+  ],
+  [
+    "world.activate",
+    {
+      "name": "creative",
+    },
+    {
+      "timeoutMs": 120000,
+    },
+  ],
+  [
+    "power.start",
+    {},
+    null,
+  ],
+  [
+    "status.get",
+    {},
+    {
+      "timeoutMs": 10000,
+    },
+  ],
+  [
+    "power.stop",
+    {},
+    {
+      "timeoutMs": 90000,
+    },
+  ],
+  [
+    "status.get",
+    {},
+    {
+      "timeoutMs": 90000,
+    },
+  ],
+  [
+    "world.reset",
+    {
+      "seed": "7",
+    },
+    {
+      "timeoutMs": 300000,
+    },
+  ],
+  [
+    "power.start",
+    {},
+    null,
+  ],
+  [
+    "status.get",
+    {},
+    {
+      "timeoutMs": 10000,
+    },
+  ],
+  [
+    "world.reset",
+    {
+      "name": "creative",
+    },
+    {
+      "timeoutMs": 300000,
+    },
+  ],
+  [
+    "status.get",
+    {},
+    {
+      "timeoutMs": 10000,
+    },
+  ],
+  [
+    "world.import",
+    {
+      "activate": true,
+      "name": "Imported",
+      "path": "uploads/world.zip",
+    },
+    {
+      "timeoutMs": 900000,
+    },
+  ],
+]
+`;
+
+exports[`game-content worlds POST download and DELETE a world 1`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the Edit files permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST download and DELETE a world 2`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"World not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST download and DELETE a world 3`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"World names use letters, digits, spaces, '.', '_' or '-' (max 64)","path":"name"}],"message":"Invalid request body"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST download and DELETE a world 4`] = `
+{
+  "body": "{"path":"exports/world-2026-11-29-12-00.zip"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST download and DELETE a world 5`] = `
+{
+  "body": "{"path":"exports/creative-2026-11-29-12-00.zip"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST download and DELETE a world 6`] = `
+{
+  "body": "{"error":{"code":"permission_denied","message":"denied"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 502,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST download and DELETE a world 7`] = `
+{
+  "body": "{"active":"world","worlds":[{"active":true,"dimensionPaths":["world_nether","world_the_end"],"name":"world","path":"world","seed":null,"sizeBytes":null},{"active":false,"dimensionPaths":[],"name":"creative","path":"creative","seed":"42","sizeBytes":null}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST download and DELETE a world 8`] = `
+{
+  "body": "{"active":"world","worlds":[{"active":true,"dimensionPaths":["world_nether","world_the_end"],"name":"world","path":"world","seed":null,"sizeBytes":null},{"active":false,"dimensionPaths":[],"name":"creative","path":"creative","seed":"42","sizeBytes":null}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST download and DELETE a world 9`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"World not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST download and DELETE a world 10`] = `
+{
+  "body": "{"error":{"code":"internal","message":"Internal server error"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 500,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST download and DELETE a world 11`] = `
+{
+  "body": "{"error":{"code":"conflict","message":"world is active"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 502,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content worlds POST download and DELETE a world 12`] = `
+[
+  [
+    "world.list",
+    {
+      "sizes": false,
+    },
+    null,
+  ],
+  [
+    "world.list",
+    {
+      "sizes": false,
+    },
+    null,
+  ],
+  [
+    "fs.mkdir",
+    {
+      "path": "exports",
+    },
+    null,
+  ],
+  [
+    "fs.compress",
+    {
+      "destination": "exports/world-2026-11-29-12-00.zip",
+      "paths": [
+        "world",
+        "world_nether",
+        "world_the_end",
+      ],
+    },
+    {
+      "timeoutMs": 900000,
+    },
+  ],
+  [
+    "world.list",
+    {
+      "sizes": false,
+    },
+    null,
+  ],
+  [
+    "fs.mkdir",
+    {
+      "path": "exports",
+    },
+    null,
+  ],
+  [
+    "fs.compress",
+    {
+      "destination": "exports/creative-2026-11-29-12-00.zip",
+      "paths": [
+        "creative",
+      ],
+    },
+    {
+      "timeoutMs": 900000,
+    },
+  ],
+  [
+    "world.list",
+    {
+      "sizes": false,
+    },
+    null,
+  ],
+  [
+    "fs.mkdir",
+    {
+      "path": "exports",
+    },
+    null,
+  ],
+  [
+    "world.delete",
+    {
+      "name": "creative",
+    },
+    {
+      "timeoutMs": 300000,
+    },
+  ],
+  [
+    "world.delete",
+    {
+      "name": "My World",
+    },
+    {
+      "timeoutMs": 300000,
+    },
+  ],
+  [
+    "world.delete",
+    {
+      "name": "world",
+    },
+    {
+      "timeoutMs": 300000,
+    },
+  ],
+]
+`;
+
+exports[`game-content modpacks GET search and versions 1`] = `
+{
+  "body": "{"hits":[],"limit":20,"offset":0,"query":{"limit":20,"offset":0,"query":"sky","source":"modrinth"},"source":"modrinth","totalHits":0}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks GET search and versions 2`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Too big: expected number to be <=50","path":"limit"}],"message":"Invalid query parameters"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks GET search and versions 3`] = `
+{
+  "body": "{"error":{"code":"modpacks_unsupported","message":"Modpacks are available for Minecraft Java servers"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks GET search and versions 4`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Unknown modpack source"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks GET search and versions 5`] = `
+{
+  "body": "{"versions":[{"gameVersion":"1.21.1","id":"PV1","loader":"fabric","minMemoryMb":1024,"name":"Pack 1.0","publishedAt":null,"recommendedMemoryMb":null,"sizeBytes":null,"type":"release"}]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks GET search and versions 6`] = `
+{
+  "body": "{"error":{"code":"modrinth_unavailable","message":"Modrinth could not be reached, try again later"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 502,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks GET search and versions 7`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the Mods permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks GET search and versions 8`] = `
+[
+  [
+    "modrinth",
+    "my pack",
+  ],
+  [
+    "ftb",
+    "96",
+  ],
+]
+`;
+
+exports[`game-content modpacks POST preflight and install 1`] = `
+{
+  "body": "{"disk":{"freeBytes":null,"ok":true,"requiredBytes":null},"memory":{"availableMb":7424,"ok":true,"recommendedMb":null,"requiredMb":1024,"suggestedPlanId":null},"ok":true,"version":{"gameVersion":"1.21.1","id":"PV1","loader":"fabric","minMemoryMb":1024,"name":"Pack 1.0","publishedAt":null,"recommendedMemoryMb":null,"sizeBytes":null,"type":"release"},"warnings":["Free disk space is unknown while the server is offline"]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks POST preflight and install 2`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid pack id for this source","path":"packId"}],"message":"Invalid request body"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks POST preflight and install 3`] = `
+{
+  "body": "{"disk":{"freeBytes":null,"ok":true,"requiredBytes":null},"memory":{"availableMb":7424,"ok":false,"recommendedMb":null,"requiredMb":999999,"suggestedPlanId":null},"ok":false,"version":{"gameVersion":"1.21.1","id":"PV1","loader":"fabric","minMemoryMb":999999,"name":"Pack 1.0","publishedAt":null,"recommendedMemoryMb":null,"sizeBytes":null,"type":"release"},"warnings":["This pack needs at least 999999 MB of memory; the plan gives the game 7424 MB","Free disk space is unknown while the server is offline"]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks POST preflight and install 4`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the Power permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks POST preflight and install 5`] = `
+{
+  "body": "{"error":{"code":"eula_required","details":{"eula":{"envKey":"EULA","envValue":"TRUE","name":"Minecraft End User License Agreement","url":"https://aka.ms/MinecraftEULA"}},"message":"Accept the Minecraft End User License Agreement before starting the server"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks POST preflight and install 6`] = `
+{
+  "body": "{"error":{"code":"bad_request","message":"Request body must be valid JSON"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks POST preflight and install 7`] = `
+{
+  "body": "{"error":{"code":"agent_offline","message":"Start or wake the server first"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks POST preflight and install 8`] = `
+{
+  "body": "{"error":{"code":"preflight_failed","details":{"disk":{"freeBytes":null,"ok":true,"requiredBytes":null},"memory":{"availableMb":7424,"ok":false,"recommendedMb":null,"requiredMb":999999,"suggestedPlanId":null},"ok":false,"version":{"gameVersion":"1.21.1","id":"PV1","loader":"fabric","minMemoryMb":999999,"name":"Pack 1.0","publishedAt":null,"recommendedMemoryMb":null,"sizeBytes":null,"type":"release"},"warnings":["This pack needs at least 999999 MB of memory; the plan gives the game 7424 MB","Free disk space is unknown while the server is offline"]},"message":"This pack needs at least 999999 MB of memory; the plan gives the game 7424 MB"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks POST preflight and install 9`] = `
+{
+  "body": "{"backupId":null,"preflight":{"disk":{"freeBytes":null,"ok":true,"requiredBytes":null},"memory":{"availableMb":7424,"ok":true,"recommendedMb":null,"requiredMb":1024,"suggestedPlanId":null},"ok":true,"version":{"gameVersion":"1.21.1","id":"PV1","loader":"fabric","minMemoryMb":1024,"name":"Pack 1.0","publishedAt":null,"recommendedMemoryMb":null,"sizeBytes":null,"type":"release"},"warnings":["Free disk space is unknown while the server is offline"]},"variables":{"CF_FILE_ID":"","CF_SLUG":"","FTB_MODPACK_ID":"","FTB_MODPACK_VERSION_ID":"","MODRINTH_MODPACK":"cobblemon","MODRINTH_VERSION":"","TYPE":"MODRINTH"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks POST preflight and install 10`] = `
+{
+  "body": "{"backupId":"safety-1","preflight":{"disk":{"freeBytes":null,"ok":true,"requiredBytes":null},"memory":{"availableMb":7424,"ok":true,"recommendedMb":null,"requiredMb":1024,"suggestedPlanId":null},"ok":true,"version":{"gameVersion":"1.21.1","id":"PV1","loader":"fabric","minMemoryMb":1024,"name":"Pack 1.0","publishedAt":null,"recommendedMemoryMb":null,"sizeBytes":null,"type":"release"},"warnings":["Free disk space is unknown while the server is offline"]},"variables":{"CF_FILE_ID":"","CF_SLUG":"","FTB_MODPACK_ID":"","FTB_MODPACK_VERSION_ID":"","MODRINTH_MODPACK":"cobblemon","MODRINTH_VERSION":"PV1","TYPE":"MODRINTH"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks POST preflight and install 11`] = `
+{
+  "body": "{"error":{"code":"modrinth_unavailable","message":"Modrinth could not be reached, try again later"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 502,
+  "vary": "Origin",
+}
+`;
+
+exports[`game-content modpacks POST preflight and install 12`] = `
+[
+  [
+    "config.apply",
+    {
+      "config": {
+        "autoStart": true,
+        "container": {
+          "capAdd": [
+            "CHOWN",
+            "SETUID",
+            "SETGID",
+            "DAC_OVERRIDE",
+            "FOWNER",
+          ],
+          "pidsLimit": 2048,
+        },
+        "cpuLimit": 4,
+        "dataMountPath": "/data",
+        "env": {
+          "CREATE_CONSOLE_IN_PIPE": "true",
+          "DIFFICULTY": "normal",
+          "ENABLE_RCON": "true",
+          "EULA": "TRUE",
+          "MAX_PLAYERS": "20",
+          "MEMORY": "7424M",
+          "MOTD": "An Alchemy server",
+          "ONLINE_MODE": "true",
+          "TYPE": "PAPER",
+          "TZ": "UTC",
+          "VERSION": "LATEST",
+        },
+        "fileOwner": "1000:1000",
+        "gameId": "minecraft-java",
+        "image": "itzg/minecraft-server@sha256:3168dfa30c35fa1f99b8edde120f934a03ee780fcf905f450a1dbd9551d719f5",
+        "memoryLimitMb": 7424,
+        "ports": [
+          {
+            "port": 25565,
+            "protocol": "tcp",
+            "public": true,
+          },
+          {
+            "port": 25575,
+            "protocol": "tcp",
+            "public": false,
+          },
+        ],
+        "query": "minecraft",
+        "startedPattern": "Done \\([\\d.]+s\\)! For help, type "help"",
+        "stopCommand": "stop",
+      },
+      "restart": false,
+    },
+    null,
+  ],
+  [
+    "game.reinstall",
+    {
+      "wipeData": true,
+    },
+    {
+      "timeoutMs": 900000,
+    },
+  ],
+  [
+    "backup.create",
+    {
+      "name": "Before modpack cobblemon 2026-11-29-12-00",
+    },
+    {
+      "timeoutMs": 900000,
+    },
+  ],
+  [
+    "config.apply",
+    {
+      "config": {
+        "autoStart": true,
+        "container": {
+          "capAdd": [
+            "CHOWN",
+            "SETUID",
+            "SETGID",
+            "DAC_OVERRIDE",
+            "FOWNER",
+          ],
+          "pidsLimit": 2048,
+        },
+        "cpuLimit": 4,
+        "dataMountPath": "/data",
+        "env": {
+          "CREATE_CONSOLE_IN_PIPE": "true",
+          "DIFFICULTY": "normal",
+          "ENABLE_RCON": "true",
+          "EULA": "TRUE",
+          "MAX_PLAYERS": "20",
+          "MEMORY": "7424M",
+          "MOTD": "An Alchemy server",
+          "ONLINE_MODE": "true",
+          "TYPE": "PAPER",
+          "TZ": "UTC",
+          "VERSION": "LATEST",
+        },
+        "fileOwner": "1000:1000",
+        "gameId": "minecraft-java",
+        "image": "itzg/minecraft-server@sha256:3168dfa30c35fa1f99b8edde120f934a03ee780fcf905f450a1dbd9551d719f5",
+        "memoryLimitMb": 7424,
+        "ports": [
+          {
+            "port": 25565,
+            "protocol": "tcp",
+            "public": true,
+          },
+          {
+            "port": 25575,
+            "protocol": "tcp",
+            "public": false,
+          },
+        ],
+        "query": "minecraft",
+        "startedPattern": "Done \\([\\d.]+s\\)! For help, type "help"",
+        "stopCommand": "stop",
+      },
+      "restart": false,
+    },
+    null,
+  ],
+  [
+    "game.reinstall",
+    {
+      "wipeData": false,
+    },
+    {
+      "timeoutMs": 900000,
+    },
+  ],
+]
+`;
+
+exports[`server-network GET /:id/sftp: no access, read only member, owner 1`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Server not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network GET /:id/sftp: no access, read only member, owner 2`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Server not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network GET /:id/sftp: no access, read only member, owner 3`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the View files permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network GET /:id/sftp: no access, read only member, owner 4`] = `
+{
+  "body": "{"enabled":false,"host":null,"hostKeyFingerprint":null,"port":2022,"readOnly":true,"reason":"agent_outdated","username":null}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network GET /:id/sftp: no access, read only member, owner 5`] = `
+{
+  "body": "{"enabled":false,"host":null,"hostKeyFingerprint":null,"port":2022,"readOnly":false,"reason":"agent_outdated","username":null}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network GET /:id/sftp: no access, read only member, owner 6`] = `
+{
+  "body": "{"enabled":false,"host":null,"hostKeyFingerprint":null,"port":2022,"readOnly":false,"reason":"agent_outdated","username":null}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network GET /:id/sftp: no access, read only member, owner 7`] = `
+{
+  "body": "{"enabled":false,"host":null,"hostKeyFingerprint":null,"port":2022,"readOnly":false,"reason":"hibernated","username":"abc123.mc-test"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network GET /:id/metrics 1`] = `
+{
+  "body": "{"points":[],"range":"24h","series":["cpu","memory","players","disk","netRx","netTx"]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network GET /:id/metrics 2`] = `
+{
+  "body": "{"points":[],"range":"7d","series":["cpu"]}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network GET /:id/metrics 3`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid option: expected one of \\"1h\\"|\\"24h\\"|\\"7d\\"|\\"30d\\"","path":"range"}],"message":"Invalid query parameters"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network GET /:id/metrics 4`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Unknown metric series","path":"series"}],"message":"Invalid query parameters"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network GET /:id/metrics 5`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the View console permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network GET /:id/metrics 6`] = `
+[
+  [
+    "24h",
+    [
+      "cpu",
+      "memory",
+      "players",
+      "disk",
+      "netRx",
+      "netTx",
+    ],
+  ],
+  [
+    "7d",
+    [
+      "cpu",
+    ],
+  ],
+]
+`;
+
+exports[`server-network custom domains without a DNS zone 1`] = `
+{
+  "body": "{"domains":[],"platformHostname":null,"subdomain":null}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains without a DNS zone 2`] = `
+{
+  "body": "{"error":{"code":"domains_disabled","message":"Custom domains need a platform DNS zone"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains without a DNS zone 3`] = `
+{
+  "body": "{"error":{"code":"domains_disabled","message":"Custom domains need a platform DNS zone"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 1`] = `
+{
+  "body": "{"domains":[{"createdAt":"2026-11-29T12:00:00.000Z","host":"mc.example.com","lastCheckedAt":null,"lastError":null,"records":[{"name":"_alchemy-verify.mc.example.com","type":"TXT","value":"alchemy-verify=undefined"},{"name":"mc.example.com","type":"CNAME","value":"mc-test.play.test"}],"status":"active","verifiedAt":null}],"platformHostname":"castle.play.test","subdomain":"castle"}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 2`] = `
+{
+  "body": "{"error":{"code":"forbidden","message":"You don't have the Settings permission"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 403,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 3`] = `
+{
+  "body": "{"createdAt":"2026-11-29T12:00:00.000Z","host":"mc.example.com","lastCheckedAt":null,"lastError":null,"records":[{"name":"_alchemy-verify.mc.example.com","type":"TXT","value":"alchemy-verify=undefined"},{"name":"mc.example.com","type":"CNAME","value":"mc-test.play.test"}],"status":"pending","verifiedAt":null}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 201,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 4`] = `
+{
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Enter a domain like play.example.com","path":"host"}],"message":"Invalid request body"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 400,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 5`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Domain not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 6`] = `
+{
+  "body": "{"createdAt":"2026-11-29T12:00:00.000Z","host":"mc.example.com","lastCheckedAt":null,"lastError":null,"records":[{"name":"_alchemy-verify.mc.example.com","type":"TXT","value":"alchemy-verify=undefined"},{"name":"mc.example.com","type":"CNAME","value":"mc-test.play.test"}],"status":"pending","verifiedAt":null}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 7`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Domain not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 8`] = `
+{
+  "body": "{"error":{"code":"internal","message":"Internal server error"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 500,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 9`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Domain not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 10`] = `
+{
+  "body": "{"ok":true}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 200,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 11`] = `
+{
+  "body": "{"error":{"code":"domain_taken","message":"Not yours"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 409,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 12`] = `
+{
+  "body": "{"error":{"code":"not_found","message":"Domain not found"}}",
+  "cacheControl": null,
+  "contentType": "application/json",
+  "location": null,
+  "nosniff": null,
+  "retryAfter": null,
+  "status": 404,
+  "vary": "Origin",
+}
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 13`] = `
+[
+  "mc.example.com",
+  "other.example.com",
+  "mc.example.com",
+]
+`;
+
+exports[`server-network custom domains: list, add, verify, remove 14`] = `
+[
+  "mc.example.com",
+  "mc.example.com",
+]
+`;
