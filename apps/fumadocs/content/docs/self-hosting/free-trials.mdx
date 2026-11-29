@@ -1,11 +1,17 @@
 ---
-title: Free trial
-description: Run a Minecraft server for free with 12 running hours that sleep when nobody plays.
+title: Free trials (optional)
+description: An optional free trial for operators who run their own install. Off by default.
 icon: Gift
 ---
 
-The free trial lets you try a real server before you pay. It is a normal
-Minecraft server on the smallest plan that **sleeps when nobody plays**, so your
+<Callout type="warn">
+  **Alchemy's hosted service has no free trial.** This page is for operators who
+  run their own install. Trials are off unless the API is started with
+  `TRIAL_ENABLED=1`, and each trial server costs the operator real server hours.
+</Callout>
+
+With trials on, a new account can try a real server before paying. It is a normal
+Minecraft server on the smallest plan that **sleeps when nobody plays**, so the
 free hours only count while it actually runs.
 
 | | Free trial |
@@ -72,7 +78,7 @@ deleted. Starting the server or upgrading cancels the deletion.
 
 ## For operators
 
-Trials are on unless `TRIAL_ENABLED=0` is set on the API server. Set
+Trials are off unless `TRIAL_ENABLED=1` is set on the API server. Set
 `TURNSTILE_SECRET_KEY` and `TURNSTILE_SITE_KEY` to require a Turnstile check on
 free sign-ups; do this in production, since the email and network limits alone
 don't stop scripted sign-ups (see [Configuration](/docs/self-hosting/configuration#v4-features)).

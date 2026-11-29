@@ -1693,7 +1693,7 @@ export function buildOpenApiDocument(
 				},
 			},
 		},
-		info: { title: "Alchemy Game Cloud API", version: info.version },
+		info: { title: "Alchemy API", version: info.version },
 		openapi: "3.1.0",
 		paths,
 		servers: [{ url: info.serverUrl }],

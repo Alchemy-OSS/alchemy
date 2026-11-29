@@ -87,6 +87,8 @@ export function apiValues(input: {
 		PUBLIC_API_URL: API_URL,
 		PUBLIC_WEB_URL: WEB_URL,
 		REPO_ROOT: input.repoRoot,
+		// Off by default in the product. The end-to-end stack opts in, because
+		// its trial specs (static IP refused on a trial, the trial card) need it.
 		TRIAL_ENABLED: "1",
 		WAKER_TOKEN: secret(),
 	};

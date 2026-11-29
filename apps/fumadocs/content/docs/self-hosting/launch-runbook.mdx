@@ -8,8 +8,8 @@ Launch in stages. Each stage has checks that must pass before the next one start
 Don't skip ahead: most launch failures are capacity, limits and wiring, not code.
 
 **Launch scope:** EU only (fsn1, nbg1, hel1); Spark, Ember, Blaze and Colossus plus
-the Static IP add-on; the <Fact name="trialFreeHours" /> trial behind a verified email and
-Turnstile; sold-out gating on. US and Singapore stay waitlist-only.
+the Static IP add-on; no free trial (`TRIAL_ENABLED` stays unset or `0`); sold-out
+gating on. US and Singapore stay waitlist-only.
 
 ## Stage 0: account and model (14 days before launch)
 
@@ -26,6 +26,15 @@ Turnstile; sold-out gating on. US and Singapore stay waitlist-only.
   HCLOUD_TOKEN=… bun scripts/hetzner-preflight.ts
   HCLOUD_TOKEN=… bun scripts/check-unit-economics.ts
   ```
+- In the Polar organisation (sandbox and production), set two things before any
+  product is sold:
+  - **Settings → Customer Portal:** turn **Enable subscription plan changes** off.
+    Plan changes go through the app, which also resizes the server. A customer
+    who switches product in the portal is suspended (cheaper product) or stays on
+    the old plan (more expensive product).
+  - **Settings → Subscriptions → Proration:** choose **Prorate & charge now**
+    (`invoice`). The app already passes it on its own plan changes; the default
+    covers every other change, so an upgrade is never delivered before it is paid.
 - Prove the account can create servers: create and delete one `cx23` in nbg1 and one
   CPX in hel1 by hand (`hcloud server create …`).
 - Legal: fill `LEGAL_COMPANY_NAME`, `LEGAL_JURISDICTION`, `LEGAL_CONTACT_EMAIL` and
@@ -138,7 +147,7 @@ Billing checks:
 
 - Usage mode bills 60 minutes for a 10-minute wake.
 - The `static_ip` meter runs while the add-on is on.
-- A trial server stops at <Fact name="trialFreeHours" /> and never gets a Floating IP.
+- The catalog reports `"trial": false`, and the deploy page offers no free server.
 - A usage account below the minimum gets one `gameserver.minimum` event after month
   end, and the invoice totals <Fact name="usageMinimumMonthly" />.
 
@@ -172,6 +181,7 @@ All of these must be true:
 - [ ] Host-key pinning has been rehearsed on staging ([Stage 1b](#stage-1b-host-key-pinning-staging-first)).
 - [ ] Nightly CI has been green for 7 days.
 - [ ] `check-unit-economics` passes against live prices on launch day.
+- [ ] Polar production: **Enable subscription plan changes** is off and the proration default is **Prorate & charge now** ([Stage 0](#stage-0-account-and-model-14-days-before-launch)).
 
 **Launch.** Then keep the daily preflight and weekly unit-economics jobs running, and
 re-check prices whenever Hetzner announces a change.

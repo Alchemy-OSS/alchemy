@@ -70,7 +70,7 @@ hibernation feel serverless: players never need the panel.
 <Callout type="info" title="Needs the Static IP add-on">
   Wake-on-connect works by moving the server's Floating IP to a waker, so it is
   only available with the [Static IP + wake-on-connect add-on](/docs/static-ip).
-  Without it the switch is disabled. Free trial servers never auto-wake.
+  Without it the switch is disabled.
 </Callout>
 
 While the server sleeps, its Floating IP is routed to a small shared **waker** VM in
@@ -93,9 +93,7 @@ seconds per server).
 </Step>
 <Step>
 **Checks.** The control plane only wakes the server if it is hibernated, auto-wake
-is on, it isn't suspended, its billing is in good standing and, for a
-[free trial](/docs/free-trial) server, free hours are left (otherwise Minecraft Java
-players see "Free hours used up - upgrade in the panel to wake"). Repeated attempts
+is on, it isn't suspended, its billing is in good standing. Repeated attempts
 while a wake is running are ignored, and at most 6 wake requests per minute are
 accepted per server.
 </Step>

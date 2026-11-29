@@ -123,7 +123,7 @@ describe("v4 offsite backups", () => {
 					const bytes = new TextEncoder().encode(`archive of ${name}`);
 					const backup: Backup = {
 						createdAt: Date.now(),
-						id: `b${archives.size + 1}`,
+						id: `bk_${archives.size + 1}`,
 						name,
 						sha256: sha(bytes),
 						sizeBytes: bytes.byteLength,
@@ -217,17 +217,17 @@ describe("v4 offsite backups", () => {
 			expect(created.status).toBe(201);
 			const record = await json<BackupRecordDto>(created);
 			expect(record).toMatchObject({
-				id: "b1",
+				id: "bk_1",
 				location: "local",
 				name: "Nightly",
 			});
 			const both = await until(
-				() => BackupRecord.findOne({ backupId: "b1" }).lean(),
+				() => BackupRecord.findOne({ backupId: "bk_1" }).lean(),
 				(doc) => doc?.location === "both"
 			);
 			expect(both?.uploadedAt).not.toBeNull();
 			expect(both?.expiresAt).not.toBeNull();
-			const key = `game-backups/${id}/b1.tar.gz`;
+			const key = `game-backups/${id}/bk_1.tar.gz`;
 			expect(new TextDecoder().decode(s3.objects.get(key))).toBe(
 				"archive of Nightly"
 			);
@@ -244,14 +244,14 @@ describe("v4 offsite backups", () => {
 			});
 			expect(listing.backups[0]).toMatchObject({
 				createdBy: { id: owner.id },
-				id: "b1",
+				id: "bk_1",
 				location: "both",
 			});
 
 			const download = await request(
 				owner,
 				"GET",
-				`/api/servers/${id}/backups/b1/download`
+				`/api/servers/${id}/backups/bk_1/download`
 			);
 			expect(download.status).toBe(302);
 			const location = new URL(download.headers.get("location") ?? "");
@@ -264,20 +264,20 @@ describe("v4 offsite backups", () => {
 			await request(
 				owner,
 				"DELETE",
-				`/api/servers/${id}/backups/b1?scope=local`
+				`/api/servers/${id}/backups/bk_1?scope=local`
 			);
 			expect(
-				(await BackupRecord.findOne({ backupId: "b1" }).lean())?.location
+				(await BackupRecord.findOne({ backupId: "bk_1" }).lean())?.location
 			).toBe("remote");
 			const restore = await request(
 				owner,
 				"POST",
-				`/api/servers/${id}/backups/b1/restore`
+				`/api/servers/${id}/backups/bk_1/restore`
 			);
 			expect(restore.status).toBe(200);
 			expect(agent.calls.map((c) => c.method)).toContain("backup.fetch");
 			expect(
-				(await BackupRecord.findOne({ backupId: "b1" }).lean())?.location
+				(await BackupRecord.findOne({ backupId: "bk_1" }).lean())?.location
 			).toBe("both");
 
 			// Asleep: the list still answers from the records; restores need the agent.
@@ -291,20 +291,20 @@ describe("v4 offsite backups", () => {
 			const offline = await request(
 				owner,
 				"POST",
-				`/api/servers/${id}/backups/b1/restore`
+				`/api/servers/${id}/backups/bk_1/restore`
 			);
 			expect(offline.status).toBe(409);
 
 			// Expired remote copies are swept.
 			await BackupRecord.updateOne(
-				{ backupId: "b1" },
+				{ backupId: "bk_1" },
 				{ $set: { expiresAt: new Date(Date.now() - 1000) } }
 			);
 			const swept = await deps.offsite.sweep();
 			expect(swept.expired).toBe(1);
 			expect(s3.objects.has(key)).toBe(false);
 			expect(
-				(await BackupRecord.findOne({ backupId: "b1" }).lean())?.location
+				(await BackupRecord.findOne({ backupId: "bk_1" }).lean())?.location
 			).toBe("local");
 		}
 	);
@@ -334,7 +334,7 @@ describe("v4 offsite backups", () => {
 		const full = await request(
 			owner,
 			"POST",
-			`/api/servers/${id}/backups/b1/offsite`
+			`/api/servers/${id}/backups/bk_1/offsite`
 		);
 		expect(full.status).toBe(409);
 		expect((await json<{ error: { code: string } }>(full)).error.code).toBe(
@@ -343,7 +343,7 @@ describe("v4 offsite backups", () => {
 
 		const { request: plain } = createTestApp();
 		expect(
-			(await plain(owner, "GET", `/api/servers/${id}/backups/b1/download`))
+			(await plain(owner, "GET", `/api/servers/${id}/backups/bk_1/download`))
 				.status
 		).toBe(409);
 	});
@@ -1022,7 +1022,7 @@ describe("v4 versions, worlds and modpacks", () => {
 			handlers: {
 				"backup.create": () => ({
 					createdAt: Date.now(),
-					id: "safe1",
+					id: "bk_safe1",
 					name: "x",
 					sizeBytes: 1,
 					status: "ready",
@@ -1056,7 +1056,7 @@ describe("v4 versions, worlds and modpacks", () => {
 		});
 		expect(changed.status).toBe(200);
 		expect(await json(changed)).toEqual({
-			backupId: "safe1",
+			backupId: "bk_safe1",
 			incompatibleMods: [],
 			restarting: true,
 		});
@@ -1259,7 +1259,7 @@ describe("v4 versions, worlds and modpacks", () => {
 				handlers: {
 					"backup.create": () => ({
 						createdAt: Date.now(),
-						id: "pre",
+						id: "bk_pre",
 						name: "x",
 						sizeBytes: 1,
 						status: "ready",
@@ -1293,7 +1293,7 @@ describe("v4 versions, worlds and modpacks", () => {
 				backupId: string;
 				variables: Record<string, string>;
 			}>(installed);
-			expect(body.backupId).toBe("pre");
+			expect(body.backupId).toBe("bk_pre");
 			expect(body.variables).toMatchObject({
 				FTB_MODPACK_ID: "96",
 				TYPE: "FTBA",

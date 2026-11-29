@@ -21,12 +21,14 @@ import {
 	matchCrashSignatures,
 } from "@alchemy/shared/crashes";
 import { GAMES } from "@alchemy/shared/games";
+import { CONSOLE_LINE_MAX_CHARS } from "@alchemy/shared/protocol";
 import type { Types } from "mongoose";
 
 import {
 	redactSecrets,
 	scrubValues,
 	secretVariableValues,
+	truncateForRedaction,
 } from "../lib/redact";
 import { buildRuntimeConfig } from "../lib/runtime-config";
 
@@ -157,15 +159,26 @@ export async function recordCrashIncident(
 	const now = input.now ?? new Date();
 	const serverId = server._id;
 	const secrets = crashSecretValues(server, input.secret);
+	// Both inputs are cut to their protocol limits before they are redacted,
+	// so the work is bounded whatever the caller passes.
 	const consoleTail = input.consoleLines
 		.slice(-CRASH_CONSOLE_TAIL_LINES)
-		.map((line) => redactCrashText(line, secrets));
+		.map((line) =>
+			redactCrashText(
+				truncateForRedaction(line, CONSOLE_LINE_MAX_CHARS, secrets),
+				secrets
+			)
+		);
 	const crashReport: CrashReport | null = input.crashReport
 		? {
-				excerpt: redactCrashText(input.crashReport.excerpt, secrets).slice(
-					0,
-					CRASH_REPORT_MAX_BYTES
-				),
+				excerpt: redactCrashText(
+					truncateForRedaction(
+						input.crashReport.excerpt,
+						CRASH_REPORT_MAX_BYTES,
+						secrets
+					),
+					secrets
+				).slice(0, CRASH_REPORT_MAX_BYTES),
 				path: input.crashReport.path,
 				truncated: input.crashReport.truncated,
 			}

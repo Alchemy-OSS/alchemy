@@ -88,6 +88,12 @@ const ANYWHERE = ["0.0.0.0/0", "::/0"];
 export const WAKER_LOCATIONS_ENV = "WAKER_LOCATIONS";
 
 /**
+ * "1" lets the production API boot without real billing (the API's own
+ * `ALLOW_UNBILLED_PRODUCTION`). Private staging deploys only.
+ */
+export const ALLOW_UNBILLED_PRODUCTION_ENV = "ALLOW_UNBILLED_PRODUCTION";
+
+/**
  * v6 OBS-1/2/3: the drain selector and every evlog drain variable
  * (`@alchemy/shared/observability`), the `/internal/metrics` bearer and the
  * operator alert webhook. Each is optional; unset = that feature is off.
@@ -147,6 +153,8 @@ const API_PASSTHROUGH = [
 	"AUTH_COOKIE_SAME_SITE",
 	"AGENT_IP_BINDING",
 	"WAKER_SERVER_IDS",
+	// Launch guard escape hatch (staging only, see {@link apiBillingProblems}).
+	ALLOW_UNBILLED_PRODUCTION_ENV,
 	// v6 OBS-1/2/3: log drains + error tracking, the metrics bearer and the
 	// watchdog's webhook. WAKER_LOCATIONS is derived from the deployed wakers
 	// ({@link wakerLocationsEnv}); an explicit value wins.
@@ -287,6 +295,57 @@ const turnstileSiteKeyEnv = (
 };
 
 /**
+ * Why the API this stack deploys would not bill servers for real, one entry
+ * per variable. The production API refuses to boot in each of these cases
+ * (`assertProductionConfig` in apps/server/src/config.ts); the plan fails
+ * instead. `BILLING_MODE` and `POLAR_SERVER` have no default here: the
+ * API's own defaults (`disabled`, `sandbox`) give servers away.
+ * `ALLOW_UNBILLED_PRODUCTION=1` skips the billing entries, never the driver.
+ */
+export const apiBillingProblems = (
+	apiEnv: Readonly<Record<string, string | undefined>>
+): string[] => {
+	const problems: string[] = [];
+	const driver = apiEnv.PROVISIONER_DRIVER?.trim();
+	if (driver !== "alchemy") {
+		problems.push(
+			`PROVISIONER_DRIVER must be "alchemy" (got "${driver ?? ""}")`
+		);
+	}
+	if (apiEnv[ALLOW_UNBILLED_PRODUCTION_ENV]?.trim() === "1") {
+		return problems;
+	}
+	const mode = apiEnv.BILLING_MODE?.trim();
+	if (mode !== "subscription" && mode !== "usage") {
+		problems.push(
+			`BILLING_MODE must be "subscription" or "usage" (got "${mode ?? ""}")`
+		);
+	}
+	const polarServer = apiEnv.POLAR_SERVER?.trim();
+	if (polarServer !== "production") {
+		problems.push(
+			`POLAR_SERVER must be "production" (got "${polarServer ?? ""}")`
+		);
+	}
+	for (const name of ["POLAR_ACCESS_TOKEN", "POLAR_WEBHOOK_SECRET"]) {
+		if (!apiEnv[name]?.trim()) {
+			problems.push(`${name} is not set`);
+		}
+	}
+	return problems;
+};
+
+/** Plan-time warning while the staging escape hatch is on. */
+export const unbilledWarnings = (
+	apiEnv: Readonly<Record<string, string | undefined>>
+): string[] =>
+	apiEnv[ALLOW_UNBILLED_PRODUCTION_ENV]?.trim() === "1"
+		? [
+				`${ALLOW_UNBILLED_PRODUCTION_ENV}=1: the API may run without real billing (BILLING_MODE="${apiEnv.BILLING_MODE?.trim() || "disabled"}", POLAR_SERVER="${apiEnv.POLAR_SERVER?.trim() || "sandbox"}"). Private staging only; unset it before taking customers.`,
+			]
+		: [];
+
+/**
  * Environment of the API server process: computed defaults, then
  * pass-through variables from the deploy environment, then explicit
  * `PLATFORM_API_ENV_*` overrides, then values the platform must control.
@@ -338,6 +397,14 @@ export const collectApiEnv = (
 	if (forbidden.length > 0) {
 		throw new Error(
 			`Platform stack: ${forbidden.join(", ")} are test-only seams and must not be set on the production API`
+		);
+	}
+	// The production API refuses to boot without live billing; fail the plan
+	// instead, naming every variable at once.
+	const billingProblems = apiBillingProblems(apiEnv);
+	if (billingProblems.length > 0) {
+		throw new Error(
+			`Platform stack: the API would not bill servers for real: ${billingProblems.join("; ")}. A private staging deploy can set ${ALLOW_UNBILLED_PRODUCTION_ENV}=1 to skip the billing checks; never set it on a public deploy.`
 		);
 	}
 	// v4 F2: a partial or malformed BACKUP_S3_* set would crash the API at
@@ -614,6 +681,7 @@ export const readPlatformInputs = (
 			...platformWarnings(env, backup),
 			...launchWarnings(env, { docsHost, wakers }),
 			...observabilityWarnings(apiEnv),
+			...unbilledWarnings(apiEnv),
 			...(wakers.nodes.length > 0 && !wakersHere
 				? [
 						"PLATFORM_WAKER_LOCATIONS: the wakers are deployed by the CustomerBase stack (customer project, PROVISIONER_HCLOUD_TOKEN), because a Floating IP can only be assigned to a server of its own project. This stack no longer declares them; a waker it declared before is removed. Deploy CustomerBase with the waker variables.",

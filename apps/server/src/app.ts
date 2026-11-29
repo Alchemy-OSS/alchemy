@@ -1,4 +1,4 @@
-import { CLIENT_IP_HEADER } from "@alchemy/auth";
+import { CLIENT_IP_HEADER, DISABLED_AUTH_PATHS } from "@alchemy/auth";
 import { CLIENT_CAPABILITIES_HEADER } from "@alchemy/shared/api";
 import { API_KEY_HEADER } from "@alchemy/shared/api-keys";
 import type { BetterAuthInstance } from "evlog/better-auth";
@@ -309,6 +309,15 @@ export function createApp(deps: AppDeps) {
 	app.all("/api/auth/api-key/*", (c) =>
 		c.json(errorBody("not_found", "Not found"), 404)
 	);
+	// Better Auth endpoints the product does not use and that would do more
+	// than its own routes (`DISABLED_AUTH_PATHS`): sessions are listed and
+	// revoked through /api/account/sessions, accounts deleted through
+	// /api/account/deletion.
+	for (const path of DISABLED_AUTH_PATHS) {
+		app.all(`/api/auth${path}`, (c) =>
+			c.json(errorBody("not_found", "Not found"), 404)
+		);
+	}
 	app.on(["POST", "GET"], "/api/auth/*", (c) =>
 		auth.handler(withClientIpHeader(c.req.raw, clientIp(c)))
 	);

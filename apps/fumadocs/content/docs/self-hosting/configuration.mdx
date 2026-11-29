@@ -19,7 +19,7 @@ Environment variables are declared with [varlock](https://varlock.dev) in each a
 | `CORS_EXTRA_ORIGINS` | – | Comma-separated extra origins, e.g. `chrome-extension://<id>` |
 | `DATABASE_URL` | required | MongoDB connection string |
 | `PUBLIC_API_URL` | `$BETTER_AUTH_URL` | URL agents dial; must be reachable from Hetzner |
-| `PROVISIONER_DRIVER` | `local` | `local` (child processes) or `alchemy` (Hetzner) |
+| `PROVISIONER_DRIVER` | `local` | `local` (child processes) or `alchemy` (Hetzner). `local` is refused when `NODE_ENV=production` |
 | `PROVISIONER_DRAIN_MS` | `1200000` (20 min) | On SIGTERM, how long running provision jobs may finish before they are aborted and requeued. See [graceful drain](/docs/self-hosting/operations#releases-and-graceful-drain) |
 | `AGENT_IP_BINDING` | `false` | `true` binds each agent token to its VM: tunnels must come from the server's recorded IPv4, IPv6 /64 or Floating IP. A freshly provisioned VM is always accepted, and a healthy tunnel is never replaced from another address |
 | `MAX_SERVERS_PER_USER` | `5` | |
@@ -37,11 +37,12 @@ Environment variables are declared with [varlock](https://varlock.dev) in each a
 | `ALCHEMY_STATE`, `ALCHEMY_STATE_URL` | `local` | Alchemy state store; use `postgres` in production. Reported by `/health/ready` |
 | `NATIVE_APP_ORIGINS` | `alchemy://` | Comma-separated app schemes Better Auth trusts. The Expo dev origins (`exp://`, `http://localhost:8081`) are trusted only outside production |
 | `AUTH_COOKIE_SAME_SITE` | `lax` | `SameSite` of the session cookies. Keep `lax` while the web app and API share a site (`app.<d>`, `api.<d>`); `none` only for a web app on another site |
-| `BILLING_MODE` | `disabled` | `subscription`, `usage` or `disabled` |
-| `POLAR_ACCESS_TOKEN` | – | |
-| `POLAR_SERVER` | `sandbox` | `sandbox` or `production` |
+| `BILLING_MODE` | `disabled` | `subscription`, `usage` or `disabled`. With `NODE_ENV=production` the API refuses to boot unless it is `subscription` or `usage`, `POLAR_SERVER` is `production`, `POLAR_ACCESS_TOKEN` and `POLAR_WEBHOOK_SECRET` are set and `PROVISIONER_DRIVER` is not `local`. One error names every failing variable |
+| `POLAR_ACCESS_TOKEN` | – | Required in production and whenever billing is on |
+| `POLAR_SERVER` | `sandbox` | `sandbox` or `production`. Must be `production` when `NODE_ENV=production` |
+| `ALLOW_UNBILLED_PRODUCTION` | unset | `1` lets a production API boot without real billing (billing `disabled` or the Polar sandbox). For a private staging deploy only: every boot logs a warning, and servers are free or paid with test cards. Never set it on a public deploy. It does not allow the `local` driver |
 | `POLAR_PRODUCTS` | `{}` | JSON plan slug → product id |
-| `POLAR_WEBHOOK_SECRET` | – | Enables `/api/auth/polar/webhooks` |
+| `POLAR_WEBHOOK_SECRET` | – | Enables `/api/auth/polar/webhooks`. Required in production |
 | `POLAR_SUCCESS_URL` | required | Post-checkout redirect (`?serverId=` is appended) |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | – | Enables the AI assistant |
 | `AI_MODEL` | `gemini-2.5-flash` | |
@@ -68,7 +69,7 @@ in every client (`GET /api/catalog` → `features`) and its routes answer `409` 
 | `CF_API_KEY` | – | Sensitive. [CurseForge](https://console.curseforge.com) API key for the modpack search. Used only by the API, never put into game containers |
 | `TURNSTILE_SECRET_KEY` | – | Sensitive. Cloudflare Turnstile secret; when set, free-trial sign-ups and public "Wake now" need a valid token |
 | `TURNSTILE_SITE_KEY` | – | Turnstile site key, served to clients as `features.turnstileSiteKey` |
-| `TRIAL_ENABLED` | `1` | `0` turns [free trials](/docs/free-trial) off |
+| `TRIAL_ENABLED` | `0` | [Free trials](/docs/self-hosting/free-trials) are off. Only `1` turns them on |
 | `ADMIN_EMAILS` | – | Comma-separated **verified** emails of operators who can open [`/admin`](/docs/self-hosting/operations#fleet-and-agent-rollouts). Unset: no operators, every admin route answers `404` |
 | `ADMIN_TOKEN` | – | Sensitive, 32+ characters. Bearer token for the scriptable `/internal/admin/v1/fleet/*` routes; unset: not mounted |
 | `AGENT_BUILD_ID` | computed | Build id of the current agent bundle. By default the API computes it from the agent sources at boot, like the infra package does; agents reporting another id count as outdated |
@@ -174,7 +175,7 @@ scheme `alchemy://` is already a trusted origin (`NATIVE_APP_ORIGINS`). It reads
 each server's `access` to hide controls a member can't use, and opens Polar
 checkouts with the system browser. The server screen shows recent provisioning jobs
 (summaries only), a low-disk banner from the `disk` WebSocket frame, the free hours
-left on [trial](/docs/free-trial) servers, an update hint when
+left on [trial](/docs/self-hosting/free-trials) servers, an update hint when
 `agentOutdated` is set, the public status link, and, for owners, the game's plans
 in price order with the recommended plan marked. It ignores WebSocket frames it
 doesn't know.

@@ -52,7 +52,7 @@ interface CatalogFeatures {
   dnsZone: string | null;          // suffix of subdomains, e.g. "play.example.com"
   publicStatus: boolean;           // public status pages
   sftp: boolean;                   // SFTP on paid plans
-  trial: boolean;                  // free trials offered
+  trial: boolean;                  // free trials offered (always false on Alchemy's hosted service)
   turnstileSiteKey: string | null; // Cloudflare Turnstile widget key
 }
 ```
@@ -140,7 +140,10 @@ Redirect the user to `checkoutUrl`. When billing is disabled, `checkoutUrl` is
 - A user can own at most `MAX_SERVERS_PER_USER` servers (default 5). Servers
   shared with them don't count.
 
-To create a [free trial](/docs/free-trial) server, send `"trial": true` with
+Alchemy's hosted service has no free trial: `features.trial` is `false` there and
+a trial request answers `403 trial_unavailable` with `details.reason: "disabled"`.
+On a self-hosted install with [trials turned on](/docs/self-hosting/free-trials),
+create a trial server by sending `"trial": true` with
 `"planId": "spark"` and a Minecraft game, plus `"turnstileToken"` when the catalog's
 `features.turnstileSiteKey` is set. The account needs a verified email
 (`403 email_unverified`) and must be eligible (`403 trial_unavailable`,

@@ -26,7 +26,7 @@ const sections = [
   },
   {
     description:
-      "Plans, prices, the Static IP add-on, regions and the free trial.",
+      "Plans, prices, the Static IP add-on and regions.",
     href: "/docs/billing",
     title: "Plans and billing",
   },

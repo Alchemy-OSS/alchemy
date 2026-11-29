@@ -115,6 +115,12 @@ export interface AccountAuthEvent {
 	userId: string;
 }
 
+/** A replaced password (`CreateAuthOptions.onPasswordReplaced`). */
+export interface PasswordReplacedEvent {
+	userId: string;
+	via: "change_password" | "reset";
+}
+
 export interface CreateAuthOptions {
 	/** SameSite of the session cookies (v3 H14; default "lax"). */
 	cookieSameSite?: "lax" | "none" | "strict";
@@ -135,6 +141,14 @@ export interface CreateAuthOptions {
 	 * account audit log. Failures are swallowed (auditing never blocks auth).
 	 */
 	onAccountEvent?: (event: AccountAuthEvent) => Promise<void> | void;
+	/**
+	 * The password was replaced through a reset link, or changed with
+	 * "sign out other sessions". Better Auth revokes the sessions; the API
+	 * server deletes what would otherwise outlive the old password (API
+	 * keys, the SFTP password). Failures are logged, never surfaced: the
+	 * password is already replaced when this runs.
+	 */
+	onPasswordReplaced?: (event: PasswordReplacedEvent) => Promise<void> | void;
 	/**
 	 * @deprecated The generic client checkout endpoint is not mounted (it let
 	 * clients attach arbitrary metadata to checkouts); kept for compatibility.
@@ -241,6 +255,32 @@ export function consentRecord(
 		: { termsAcceptedAt: null, termsVersion: null };
 }
 
+/**
+ * Better Auth endpoints (relative to `/api/auth`) that no client uses and
+ * that would do more than the product's own routes. Better Auth answers
+ * 404 for them (`disabledPaths`), and the API server closes the same paths
+ * before they reach Better Auth.
+ *
+ * - `/list-sessions` returns every session row of the user including its
+ *   `token`; `GET /api/account/sessions` lists them without it.
+ * - `/revoke-*` would skip the audit entry and the socket close of
+ *   `/api/account/sessions*`.
+ * - `/update-user` sets `name` and `image` (a URL other members' browsers
+ *   load); the product has no profile editing.
+ * - `/delete-user*` is off in Better Auth already; account deletion has its
+ *   own flow (server teardown, subscription, 30 day purge) and must never
+ *   get this shortcut through a later option change.
+ */
+export const DISABLED_AUTH_PATHS = [
+	"/list-sessions",
+	"/revoke-session",
+	"/revoke-sessions",
+	"/revoke-other-sessions",
+	"/update-user",
+	"/delete-user",
+	"/delete-user/callback",
+] as const;
+
 /** Session cookie cache (v3 H14): sessions are re-read from Mongo every 5 min. */
 export const SESSION_COOKIE_CACHE_SECONDS = 300;
 /** Expo dev client / Metro origins, trusted outside production only. */
@@ -322,6 +362,7 @@ const TWO_FACTOR_VERIFY_PATHS: Record<string, string> = {
 };
 
 interface AuditHookContext {
+	body?: unknown;
 	context: {
 		newSession?: { user: { id: string } } | null;
 		returned?: unknown;
@@ -394,6 +435,78 @@ async function emitAccountEvent(
 	} catch {
 		// Auditing is best effort; it never fails a sign-in.
 	}
+}
+
+/** Better Auth path of a password change inside a session. */
+const CHANGE_PASSWORD_PATH = "/change-password";
+
+interface ChangePasswordBody {
+	revokeOtherSessions?: unknown;
+}
+
+/**
+ * The user whose password change also signed the other sessions out
+ * (`revokeOtherSessions: true`), or null. Only then are the account's
+ * other credentials revoked too, like after a reset.
+ */
+export function passwordChangeSigningOut(
+	ctx: AuditHookContext
+): string | null {
+	const { context, path = "" } = ctx;
+	if (path !== CHANGE_PASSWORD_PATH || context.returned instanceof Error) {
+		return null;
+	}
+	const body = ctx.body as ChangePasswordBody | null | undefined;
+	if (body?.revokeOtherSessions !== true) {
+		return null;
+	}
+	return context.session?.user.id ?? context.newSession?.user.id ?? null;
+}
+
+async function notifyPasswordReplaced(
+	onPasswordReplaced: CreateAuthOptions["onPasswordReplaced"],
+	event: PasswordReplacedEvent
+): Promise<void> {
+	try {
+		await onPasswordReplaced?.(event);
+	} catch (error) {
+		console.error(
+			"[auth] credential revocation after a password change failed:",
+			error instanceof Error ? error.message : String(error)
+		);
+	}
+}
+
+/**
+ * A plugin whose after-hook reports password changes that sign the other
+ * sessions out (`CreateAuthOptions.onPasswordReplaced`). Resets are
+ * reported by `emailAndPassword.onPasswordReset`.
+ */
+function passwordReplacedPlugin(
+	onPasswordReplaced: CreateAuthOptions["onPasswordReplaced"]
+) {
+	return {
+		hooks: {
+			after: [
+				{
+					handler: createAuthMiddleware(async (ctx) => {
+						const userId = passwordChangeSigningOut(
+							ctx as unknown as AuditHookContext
+						);
+						if (userId) {
+							await notifyPasswordReplaced(onPasswordReplaced, {
+								userId,
+								via: "change_password",
+							});
+						}
+					}),
+					matcher: (ctx: { path?: string }) =>
+						Boolean(onPasswordReplaced) && ctx.path === CHANGE_PASSWORD_PATH,
+				},
+			],
+		},
+		id: "alchemy-password-replaced",
+	} satisfies BetterAuthPlugin;
 }
 
 /** Better Auth's verification rows of password reset links. */
@@ -533,6 +646,7 @@ export function createAuth(
 		? { desktopOrigins: optionsOrOrigins as readonly string[] }
 		: (optionsOrOrigins as CreateAuthOptions);
 	const { onAccountEvent, sendResetPassword, sendVerificationEmail } = options;
+	const { onPasswordReplaced } = options;
 	const requireTermsConsent = options.requireTermsConsent ?? true;
 	if (options.nodeEnv === "production" && !sendVerificationEmail) {
 		throw new Error(
@@ -574,6 +688,7 @@ export function createAuth(
 				},
 			},
 		},
+		disabledPaths: [...DISABLED_AUTH_PATHS],
 		emailAndPassword: {
 			enabled: true,
 			maxPasswordLength: PASSWORD_MAX_LENGTH,
@@ -586,6 +701,11 @@ export function createAuth(
 				// v6: a reset link captured before this reset (another
 				// `reset-password:*` row of the user) must not reset it again.
 				await revokeResetTokens(database, user.id);
+				// The sessions are gone; API keys and the SFTP password go too.
+				await notifyPasswordReplaced(onPasswordReplaced, {
+					userId: user.id,
+					via: "reset",
+				});
 				await emitAccountEvent(onAccountEvent, {
 					metadata: { via: "reset" },
 					type: "account.password_changed",
@@ -647,11 +767,15 @@ export function createAuth(
 		plugins: [
 			...polarPlugins(env, options),
 			expo(),
-			bearer(),
+			// Only the signed token of the `set-auth-token` header works as a
+			// bearer. Without this a raw `session.token` (a database read, a
+			// response body) is accepted too: the plugin signs it itself.
+			bearer({ requireSignature: true }),
 			apiKeyPlugin(),
 			twoFactorPlugin(),
 			// After twoFactor: its hook decides whether a sign-in is complete.
 			accountAuditPlugin(onAccountEvent),
+			passwordReplacedPlugin(onPasswordReplaced),
 		],
 		// v3 H14: limits sign-in / sign-up attempts across API instances.
 		// v6 U6: reset requests are capped harder (mail bombing).

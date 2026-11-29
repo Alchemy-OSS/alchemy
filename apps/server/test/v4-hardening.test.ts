@@ -793,7 +793,7 @@ describe("offsite copies", () => {
 			const agent = new FakeAgent(deps.hub, id, {
 				features: ["offsite-backups"],
 				handlers: {
-					"backup.list": () => ({ backups: [local("fresh")] }),
+					"backup.list": () => ({ backups: [local("bk_fresh")] }),
 					"backup.upload": () => {
 						throw new AgentRpcFailure("internal", "connection lost");
 					},
@@ -820,7 +820,7 @@ describe("offsite copies", () => {
 				});
 			}
 			await expect(
-				deps.offsite.upload(id, "fresh", {
+				deps.offsite.upload(id, "bk_fresh", {
 					reason: "schedule",
 					scheduleId: "nightly",
 				})

@@ -36,7 +36,7 @@ export type LegalDocumentId = z.infer<typeof LegalDocumentIdSchema>;
  * whenever any document's text changes materially; every user is then
  * asked to consent again.
  */
-export const LEGAL_VERSION = "2026-10-24";
+export const LEGAL_VERSION = "2026-11-28";
 
 const LEGAL_VERSION_PATTERN = /^\d{4}-\d{2}-\d{2}(\.\d{1,3})?$/;
 

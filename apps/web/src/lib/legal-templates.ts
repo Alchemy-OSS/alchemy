@@ -1,6 +1,5 @@
 import { ACCOUNT_DELETION_GRACE_DAYS } from "@alchemy/shared/account-deletion";
 import type { LegalDocumentId } from "@alchemy/shared/legal";
-import { TRIAL } from "@alchemy/shared/plans";
 
 /**
  * Placeholder legal texts (v5 B6). These are TEMPLATES for counsel to
@@ -35,7 +34,7 @@ const terms: LegalTemplate = {
 		{
 			heading: "1. Who we are",
 			paragraphs: [
-				'These Terms of Service ("Terms") are an agreement between you and {{COMPANY_NAME}} ("we", "us"), the operator of Alchemy Game Cloud (the "Service"). They apply from {{EFFECTIVE_DATE}}.',
+				'These Terms of Service ("Terms") are an agreement between you and {{COMPANY_NAME}} ("we", "us"), the operator of Alchemy (the "Service"). They apply from {{EFFECTIVE_DATE}}.',
 				"By creating an account or using the Service you accept these Terms, the Acceptable Use Policy, the Privacy Policy and the Refund Policy. If you use the Service for an organisation, you confirm you may bind it.",
 			],
 		},
@@ -44,14 +43,13 @@ const terms: LegalTemplate = {
 			paragraphs: [
 				"We rent you virtual machines that run game servers, with a control panel, backups and related tools. Each server runs on infrastructure from our hosting providers in the region you choose.",
 				"Shared-vCPU plans share host CPU time with other machines; performance can vary. Dedicated-vCPU plans reserve virtual CPUs, not physical cores. Start-up and wake times are estimates, not guarantees.",
-				"Without the Static IP add-on a server has no fixed IP address: the address may change whenever it wakes from hibernation, and it cannot be woken by players joining.",
+				"Without the Static IP add-on a server has no fixed IP address: the address may change whenever it wakes from sleep, and it cannot be woken by players joining.",
 			],
 		},
 		{
 			heading: "3. Your account",
 			items: [
 				"Give accurate information and keep your credentials secret. You are responsible for activity under your account, including members and API keys you create.",
-				`One free trial per person. Free trial servers are limited to ${TRIAL.freeHours} running hours and are deleted after ${TRIAL.inactiveDeleteDays} days without use.`,
 				"You must be old enough to form a binding contract where you live, and at least 16.",
 			],
 		},
@@ -65,7 +63,7 @@ const terms: LegalTemplate = {
 		{
 			heading: "5. Payment",
 			paragraphs: [
-				"Prices are shown in USD excluding tax. Monthly plans renew until cancelled. Usage billing charges each started hour a server's machine runs, plus the hibernated rate and add-ons as listed on the pricing page, with a monthly minimum where stated. Payments are processed by Polar, which acts as the merchant of record.",
+				"Prices are shown in USD excluding tax. Monthly plans renew until cancelled. Usage billing charges each started hour a server's machine runs, plus the asleep rate and add-ons as listed on the pricing page, with a monthly minimum where stated. Payments are processed by Polar, which acts as the merchant of record.",
 				"We may change prices with at least 30 days' notice. Changes apply from your next billing period.",
 			],
 		},
@@ -105,7 +103,7 @@ const terms: LegalTemplate = {
 		},
 	],
 	summary:
-		"The agreement between you and {{COMPANY_NAME}} for using Alchemy Game Cloud.",
+		"The agreement between you and {{COMPANY_NAME}} for using Alchemy.",
 };
 
 const privacy: LegalTemplate = {
@@ -131,7 +129,7 @@ const privacy: LegalTemplate = {
 			items: [
 				"To provide the Service you signed up for (contract).",
 				"To bill you and meet tax and accounting duties (contract, legal obligation).",
-				"To keep the platform secure and prevent abuse, including trial abuse (legitimate interest).",
+				"To keep the platform secure and prevent abuse (legitimate interest).",
 				"To send service emails such as verification, alerts you configured and important changes (contract, legitimate interest).",
 				"To notify you when a waitlisted plan or region opens (consent; unsubscribe at any time).",
 			],
@@ -149,7 +147,6 @@ const privacy: LegalTemplate = {
 				"Account and server data: for as long as your account exists.",
 				`After you request account deletion: servers are removed at once; remaining account data is purged after ${ACCOUNT_DELETION_GRACE_DAYS} days, and activity logs are anonymised.`,
 				"Billing records: as long as tax law requires.",
-				`Free trial servers: deleted after ${TRIAL.inactiveDeleteDays} days without use.`,
 				"Waitlist entries: deleted after notification, after 12 months without renewal, or on request.",
 			],
 		},
@@ -168,7 +165,7 @@ const privacy: LegalTemplate = {
 		{ heading: "8. Contact", paragraphs: [CONTACT] },
 	],
 	summary:
-		"What personal data Alchemy Game Cloud processes, why, for how long, and your rights.",
+		"What personal data Alchemy processes, why, for how long, and your rights.",
 };
 
 const acceptableUse: LegalTemplate = {
@@ -176,7 +173,7 @@ const acceptableUse: LegalTemplate = {
 		{
 			heading: "1. Scope",
 			paragraphs: [
-				"This policy applies to every server, account and API key on Alchemy Game Cloud, operated by {{COMPANY_NAME}}, from {{EFFECTIVE_DATE}}. Servers are meant for hosting multiplayer games and their tooling.",
+				"This policy applies to every server, account and API key on Alchemy, operated by {{COMPANY_NAME}}, from {{EFFECTIVE_DATE}}. Servers are meant for hosting multiplayer games and their tooling.",
 			],
 		},
 		{
@@ -187,7 +184,7 @@ const acceptableUse: LegalTemplate = {
 				"Open proxies, VPN exits, traffic relays or anonymisation services.",
 				"Sending spam or bulk unsolicited messages.",
 				"Illegal content, content that infringes intellectual property, child sexual abuse material, or content that incites violence or hatred.",
-				"Creating several accounts to obtain more free trials, or otherwise circumventing limits and billing.",
+				"Creating several accounts to get around limits or billing.",
 				"Breaking a game's end user license agreement or the publisher's server rules (for example the Minecraft EULA or Valve's server operator rules).",
 			],
 		},
@@ -204,15 +201,16 @@ const acceptableUse: LegalTemplate = {
 			],
 		},
 	],
-	summary: "What you may and may not do with servers on Alchemy Game Cloud.",
+	summary: "What you may and may not do with servers on Alchemy.",
 };
 
 const refunds: LegalTemplate = {
 	sections: [
 		{
-			heading: "1. Free trial first",
+			heading: "1. How you pay",
 			paragraphs: [
-				`Eligible games can be tried for free (${TRIAL.freeHours} running hours, no card). We encourage you to test before paying.`,
+				"Every server is paid from its first hour. You pay by the running hour or with a flat monthly plan, and you can cancel anytime.",
+				"Hourly use is charged per started hour, so a 10-minute session counts as one hour. Current prices are on the pricing page.",
 			],
 		},
 		{

@@ -25,6 +25,10 @@ name: Platform
 #   PLATFORM_BACKUP_S3_ACCESS_KEY_ID, PLATFORM_BACKUP_S3_SECRET_ACCESS_KEY,
 #   PLATFORM_BACKUP_PASSWORD (optional: control-plane backups, v3 H13)
 # and repository variables:
+#   BILLING_MODE (subscription or usage) and POLAR_SERVER (production): both
+#   required, with no default here. The plan fails without them, because the
+#   API's own defaults (disabled, sandbox) give servers away. Only a private
+#   staging environment may set ALLOW_UNBILLED_PRODUCTION=1 instead.
 #   PLATFORM_DOMAIN, PLATFORM_DNS_ZONE (optional), PLATFORM_LOCATION (optional),
 #   PLATFORM_SSH_KEYS (optional), PLATFORM_ACME_EMAIL (optional),
 #   PLATFORM_WAKER_LOCATIONS (optional), PROVISIONER_DRAIN_MS (optional),
@@ -73,6 +77,12 @@ name: Platform
 #   from PLATFORM_WAKER_LOCATIONS; set the variable only to override it.
 # The daily availability preflight and the weekly live unit-economics check
 # also run on a schedule (platform-scheduled.yml), not only before a deploy.
+#
+# Deploy hardening: the deploy job only runs from refs/heads/main; "stage" is
+# a choice (it is also the GitHub environment whose secrets the job reads, so
+# protect the "prod" environment with required reviewers); inputs reach the
+# shell only through env; secrets are set on the steps that need them, never
+# on the job, so "bun install" and the checks run without them.
 
 on:
   pull_request:
@@ -103,9 +113,11 @@ on:
         type: choice
         options: [deploy, destroy]
       stage:
-        description: "Alchemy stage"
+        description: "Alchemy stage (also the GitHub environment of its secrets)"
         required: true
         default: prod
+        type: choice
+        options: [prod, staging]
       skip_checks:
         description: "deploy without the unit-economics and availability gates"
         required: false
@@ -148,57 +160,45 @@ jobs:
         run: bunx biome check packages/infra apps/waker apps/agent/src/service.ts scripts alchemy.run.ts
 
   deploy:
-    if: github.event_name == 'workflow_dispatch'
+    # Only from main: a dispatch from any other ref never reaches the
+    # environment or its secrets.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-24.04
     environment: ${{ github.event.inputs.stage }}
+    # Job env holds repository variables only. Secrets are set on the steps
+    # that need them (see the two alchemy steps), so dependency install
+    # scripts and the checks never see them.
     env:
       CI: "true"
       ALCHEMY_STATE: postgres
-      ALCHEMY_STATE_URL: ${{ secrets.ALCHEMY_STATE_URL }}
-      HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
-      # Forwarded to the API for the capacity gauge (platform-project usage).
-      PLATFORM_HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-      POLAR_ACCESS_TOKEN: ${{ secrets.POLAR_ACCESS_TOKEN }}
-      POLAR_WEBHOOK_SECRET: ${{ secrets.POLAR_WEBHOOK_SECRET }}
-      POLAR_PRODUCTS: ${{ secrets.POLAR_PRODUCTS }}
-      GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
-      PLATFORM_GIT_TOKEN: ${{ secrets.PLATFORM_GIT_TOKEN }}
-      PROVISIONER_HCLOUD_TOKEN: ${{ secrets.PROVISIONER_HCLOUD_TOKEN }}
+      # Launch guard: no default. Unset, the plan fails instead of deploying
+      # an API that gives servers away (BILLING_MODE=disabled) or sells them
+      # for test cards (POLAR_SERVER=sandbox).
+      BILLING_MODE: ${{ vars.BILLING_MODE }}
+      POLAR_SERVER: ${{ vars.POLAR_SERVER }}
+      # Private staging environments only: 1 skips the billing checks.
+      ALLOW_UNBILLED_PRODUCTION: ${{ vars.ALLOW_UNBILLED_PRODUCTION }}
       PROVISIONER_DRAIN_MS: ${{ vars.PROVISIONER_DRAIN_MS }}
-      WAKER_TOKEN: ${{ secrets.WAKER_TOKEN }}
-      WAKER_TOKEN_PREVIOUS: ${{ secrets.WAKER_TOKEN_PREVIOUS }}
-      BETTER_AUTH_SECRETS: ${{ secrets.BETTER_AUTH_SECRETS }}
       INFRA_HOST_KEYS: ${{ vars.INFRA_HOST_KEYS }}
       PLATFORM_API_ENV_INFRA_HOST_KEYS: ${{ vars.API_INFRA_HOST_KEYS }}
       PLATFORM_WAKER_LOCATIONS: ${{ vars.PLATFORM_WAKER_LOCATIONS }}
       PLATFORM_BACKUP_S3_ENDPOINT: ${{ vars.PLATFORM_BACKUP_S3_ENDPOINT }}
       PLATFORM_BACKUP_S3_BUCKET: ${{ vars.PLATFORM_BACKUP_S3_BUCKET }}
       PLATFORM_BACKUP_S3_REGION: ${{ vars.PLATFORM_BACKUP_S3_REGION }}
-      PLATFORM_BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.PLATFORM_BACKUP_S3_ACCESS_KEY_ID }}
-      PLATFORM_BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.PLATFORM_BACKUP_S3_SECRET_ACCESS_KEY }}
-      PLATFORM_BACKUP_PASSWORD: ${{ secrets.PLATFORM_BACKUP_PASSWORD }}
       MONGO_HAS_PITR: ${{ vars.MONGO_HAS_PITR }}
       BACKUP_S3_ENDPOINT: ${{ vars.BACKUP_S3_ENDPOINT }}
       BACKUP_S3_BUCKET: ${{ vars.BACKUP_S3_BUCKET }}
       BACKUP_S3_REGION: ${{ vars.BACKUP_S3_REGION }}
       BACKUP_S3_PREFIX: ${{ vars.BACKUP_S3_PREFIX }}
       BACKUP_S3_FORCE_PATH_STYLE: ${{ vars.BACKUP_S3_FORCE_PATH_STYLE }}
-      BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
-      BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
-      CF_API_KEY: ${{ secrets.CF_API_KEY }}
-      TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
       ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
-      ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
       TRIAL_ENABLED: ${{ vars.TRIAL_ENABLED }}
       PROVISIONER_GLOBAL_CONCURRENCY: ${{ vars.PROVISIONER_GLOBAL_CONCURRENCY }}
       GS_DNS_ZONE: ${{ vars.GS_DNS_ZONE }}
       GS_SSH_ALLOWED_CIDRS: ${{ vars.GS_SSH_ALLOWED_CIDRS }}
       PLATFORM_WAKER_SERVER_TYPE: ${{ vars.PLATFORM_WAKER_SERVER_TYPE }}
-      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
       EMAIL_FROM: ${{ vars.EMAIL_FROM }}
       PLATFORM_DOCS_HOST: ${{ vars.PLATFORM_DOCS_HOST }}
       NEXT_PUBLIC_DOCS_URL: ${{ vars.NEXT_PUBLIC_DOCS_URL }}
@@ -220,16 +220,11 @@ jobs:
       # v6 OBS-1/2/3: log drains, error tracking, metrics and watchdog alerts.
       LOG_DRAIN: ${{ vars.LOG_DRAIN }}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
-      OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
       OTEL_SERVICE_NAME: ${{ vars.OTEL_SERVICE_NAME }}
-      AXIOM_TOKEN: ${{ secrets.AXIOM_TOKEN }}
       AXIOM_DATASET: ${{ vars.AXIOM_DATASET }}
-      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
       SENTRY_ENVIRONMENT: ${{ vars.SENTRY_ENVIRONMENT }}
       # Defaults to the deployed commit.
       SENTRY_RELEASE: ${{ vars.SENTRY_RELEASE || github.sha }}
-      METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
-      OPS_ALERT_WEBHOOK_URL: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
       WAKER_LOCATIONS: ${{ vars.WAKER_LOCATIONS }}
       PLATFORM_DOMAIN: ${{ vars.PLATFORM_DOMAIN }}
       PLATFORM_DNS_ZONE: ${{ vars.PLATFORM_DNS_ZONE }}
@@ -245,34 +240,87 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.2
+      # Inputs reach the shell only through env, and only known values pass
+      # (the choice inputs already limit them; this also covers API dispatches).
+      - name: Validate inputs
+        env:
+          ACTION: ${{ github.event.inputs.action }}
+          STAGE: ${{ github.event.inputs.stage }}
+        run: |
+          case "$ACTION" in
+            deploy|destroy) ;;
+            *) echo "::error::unknown action"; exit 1 ;;
+          esac
+          case "$STAGE" in
+            prod|staging) ;;
+            *) echo "::error::unknown stage"; exit 1 ;;
+          esac
       - run: bun install --frozen-lockfile
       - name: Unit economics (live Hetzner prices, >= 10% margin)
         if: github.event.inputs.action == 'deploy' && github.event.inputs.skip_checks != 'true'
+        env:
+          HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
         run: bun scripts/check-unit-economics.ts
       - name: Availability preflight (EU stock)
         if: github.event.inputs.action == 'deploy' && github.event.inputs.skip_checks != 'true'
         env:
           HCLOUD_TOKEN: ${{ secrets.PROVISIONER_HCLOUD_TOKEN || secrets.HCLOUD_TOKEN }}
         run: bun scripts/hetzner-preflight.ts
+      # The only step with every production secret: the Platform stack reads
+      # them from its environment and writes the API env from them.
       - name: alchemy ${{ github.event.inputs.action }}
+        env:
+          ACTION: ${{ github.event.inputs.action }}
+          STAGE: ${{ github.event.inputs.stage }}
+          ALCHEMY_STATE_URL: ${{ secrets.ALCHEMY_STATE_URL }}
+          HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
+          # Forwarded to the API for the capacity gauge (platform-project usage).
+          PLATFORM_HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          BETTER_AUTH_SECRETS: ${{ secrets.BETTER_AUTH_SECRETS }}
+          POLAR_ACCESS_TOKEN: ${{ secrets.POLAR_ACCESS_TOKEN }}
+          POLAR_WEBHOOK_SECRET: ${{ secrets.POLAR_WEBHOOK_SECRET }}
+          POLAR_PRODUCTS: ${{ secrets.POLAR_PRODUCTS }}
+          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
+          PLATFORM_GIT_TOKEN: ${{ secrets.PLATFORM_GIT_TOKEN }}
+          PROVISIONER_HCLOUD_TOKEN: ${{ secrets.PROVISIONER_HCLOUD_TOKEN }}
+          WAKER_TOKEN: ${{ secrets.WAKER_TOKEN }}
+          WAKER_TOKEN_PREVIOUS: ${{ secrets.WAKER_TOKEN_PREVIOUS }}
+          PLATFORM_BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.PLATFORM_BACKUP_S3_ACCESS_KEY_ID }}
+          PLATFORM_BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.PLATFORM_BACKUP_S3_SECRET_ACCESS_KEY }}
+          PLATFORM_BACKUP_PASSWORD: ${{ secrets.PLATFORM_BACKUP_PASSWORD }}
+          BACKUP_S3_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          BACKUP_S3_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
+          AXIOM_TOKEN: ${{ secrets.AXIOM_TOKEN }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
+          OPS_ALERT_WEBHOOK_URL: ${{ secrets.OPS_ALERT_WEBHOOK_URL }}
         run: >-
           bun packages/infra/node_modules/alchemy/bin/cli.js
-          ${{ github.event.inputs.action }}
+          "$ACTION"
           --config alchemy.run.ts
-          --stage ${{ github.event.inputs.stage }}
+          --stage "$STAGE"
           --yes --no-input
       # v5 B4: the shared per-game Firewalls live in the customer project.
       # PLATFORM_HCLOUD_TOKEN lets the stack find the control plane's IPv4
       # (the only SSH source of game VMs unless GS_SSH_ALLOWED_CIDRS is set)
       # and tells it whether the projects are separate: then it also declares
-      # the wakers (WAKER_TOKEN, PLATFORM_WAKER_LOCATIONS,
-      # PLATFORM_WAKER_SERVER_TYPE, PLATFORM_DOMAIN and PLATFORM_SSH_KEYS come
-      # from the job env). Retried once: a game server deleted between the
-      # plan and the reconcile fails the Firewall update, and a re-plan reads
-      # the attachments again.
+      # the wakers (PLATFORM_WAKER_LOCATIONS, PLATFORM_WAKER_SERVER_TYPE,
+      # PLATFORM_DOMAIN and PLATFORM_SSH_KEYS come from the job env; the
+      # secrets it reads, the state URL and WAKER_TOKEN, are set here). Retried
+      # once: a game server deleted between the plan and the reconcile fails
+      # the Firewall update, and a re-plan reads the attachments again.
       - name: alchemy deploy CustomerBase
         if: github.event.inputs.action == 'deploy'
         env:
+          ALCHEMY_STATE_URL: ${{ secrets.ALCHEMY_STATE_URL }}
+          WAKER_TOKEN: ${{ secrets.WAKER_TOKEN }}
           HCLOUD_TOKEN: ${{ secrets.PROVISIONER_HCLOUD_TOKEN || secrets.HCLOUD_TOKEN }}
           PLATFORM_HCLOUD_TOKEN: ${{ secrets.HCLOUD_TOKEN }}
           PLATFORM_API_HOST: ${{ vars.PLATFORM_API_HOST }}
