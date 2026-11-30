@@ -14,6 +14,7 @@ import {
 	launchSafeSecret,
 	resolveGameEnv,
 } from "@alchemy/shared/games";
+import { resolveJavaRuntime } from "@alchemy/shared/java-runtime";
 import { gameMemoryMb, PLANS } from "@alchemy/shared/plans";
 import type { GameRuntimeConfig } from "@alchemy/shared/protocol";
 import { SFTP_PORT } from "@alchemy/shared/sftp";
@@ -265,7 +266,9 @@ export function buildRuntimeConfig(
 			: {}),
 		fileOwner: game.fileOwner,
 		gameId: game.id,
-		image: game.image,
+		// Minecraft Java: the Java runtime choice picks the image (applies on
+		// the next start: the agent pulls it and recreates the container).
+		image: resolveJavaRuntime(game, variables).image,
 		memoryLimitMb: memoryMb,
 		ports: [
 			...game.ports.map((p) => ({

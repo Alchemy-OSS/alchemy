@@ -25,7 +25,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 	{
 		id: "version",
 		keywords:
-			"software minecraft paper purpur fabric forge neoforge quilt vanilla update downgrade",
+			"software minecraft paper purpur fabric forge neoforge quilt vanilla update downgrade java runtime",
 		label: "Version",
 	},
 	{

@@ -67,6 +67,7 @@ import { agentAvailable, usePanel } from "../panel-context";
 import { AddonsCard } from "./addons-card";
 import { AgentUpdateCard } from "./agent-update-card";
 import { DomainsCard } from "./domains-card";
+import { JavaRuntimeCard } from "./java-runtime-card";
 import { MembersCard, MembershipCard } from "./members-card";
 import { NotificationsCard } from "./notifications-card";
 import { PlanCard } from "./plan-card";
@@ -727,6 +728,7 @@ function SettingsSections() {
 							</SettingsSection>
 							<SettingsSection id="version">
 								<VersionCard />
+								<JavaRuntimeCard />
 							</SettingsSection>
 							<SettingsSection id="variables">
 								<VariablesCard />

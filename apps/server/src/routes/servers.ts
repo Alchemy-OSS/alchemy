@@ -21,6 +21,10 @@ import {
 	UpdateServerInputSchema,
 } from "@alchemy/shared/api";
 import { type GameDefinition, getGame } from "@alchemy/shared/games";
+import {
+	JAVA_RUNTIME_VARIABLE,
+	javaRuntimeIssue,
+} from "@alchemy/shared/java-runtime";
 import { hasPermission, type ServerAccess } from "@alchemy/shared/permissions";
 import {
 	getPlan,
@@ -727,7 +731,7 @@ async function updateServer(
 	// Auto-wake depends on the Static IP after this request.
 	const staticIp =
 		addon.addonId === STATIC_IP_ADDON.id ? addon.on : serverStaticIp(server);
-	const { changes, set, variablesChanged } = planServerUpdate(
+	const { changes, runtimeOnly, set, variablesChanged } = planServerUpdate(
 		server,
 		game,
 		input,
@@ -762,6 +766,7 @@ async function updateServer(
 		input,
 		network,
 		previous: server,
+		runtimeOnly,
 		updated,
 		userId: user.id,
 		variablesChanged,
@@ -769,7 +774,7 @@ async function updateServer(
 }
 
 /** Validate game/plan/variables of a create request. */
-function resolveCreateInput(
+export function resolveCreateInput(
 	input: CreateInput,
 	billing: AppDeps["billing"],
 	config: AppDeps["config"]
@@ -824,6 +829,8 @@ function resolveCreateInput(
 	if (issues.length > 0) {
 		throw badRequest("Invalid variables", issues);
 	}
+	// pt-java: no CurseForge modpack on Java 8 or 16 (javaRuntimeIssue).
+	assertJavaRuntimeUsable(game, input.variables, input.variables);
 	if (billing.enabled && !input.trial && !billing.productIdForPlan(plan.id)) {
 		throw badRequest(
 			`Plan "${plan.name}" is not available for purchase right now`
@@ -985,6 +992,8 @@ async function applyServerUpdate(
 		input: UpdateInput;
 		network: NetworkUpdate;
 		previous: GameServerDoc;
+		/** Only `runtime` group variables changed (no restart). */
+		runtimeOnly?: boolean;
 		updated: GameServerDoc;
 		userId: string;
 		variablesChanged: boolean;
@@ -1008,7 +1017,12 @@ async function applyServerUpdate(
 		await handler.afterSave(deps, addon, server, userId, restart);
 	}
 	if (update.variablesChanged && deps.hub.isConnected(serverId)) {
-		await applyRuntimeConfig(deps, updated);
+		// Only the Java runtime changed: it applies on the next start.
+		await applyRuntimeConfig(
+			deps,
+			updated,
+			update.runtimeOnly ? { restart: false } : {}
+		);
 	} else if (network.configChanged && deps.hub.isConnected(serverId)) {
 		// Ports / SFTP: applied without a restart (ports on the next start).
 		await applyRuntimeConfig(deps, updated, { restart: false });
@@ -1076,7 +1090,7 @@ function planAutoWake(
 }
 
 /** Compute the `$set` for a PATCH (validating variables). */
-function planServerUpdate(
+export function planServerUpdate(
 	server: GameServerDoc,
 	game: GameDefinition,
 	input: UpdateInput,
@@ -1106,6 +1120,7 @@ function planServerUpdate(
 		changes.push("auto-wake");
 	}
 	let variablesChanged = false;
+	let runtimeOnly = false;
 	if (input.variables) {
 		const issues = validateVariables(game, input.variables);
 		if (issues.length > 0) {
@@ -1119,12 +1134,53 @@ function planServerUpdate(
 		const previous = Object.fromEntries(server.variables.entries());
 		variablesChanged =
 			JSON.stringify(sorted(previous)) !== JSON.stringify(sorted(merged));
+		assertJavaRuntimeUsable(game, input.variables, merged);
 		if (variablesChanged) {
 			set.variables = merged;
 			changes.push("startup variables");
+			runtimeOnly = onlyRuntimeVariablesChanged(game, previous, merged);
 		}
 	}
-	return { changes, set, variablesChanged };
+	return { changes, runtimeOnly, set, variablesChanged };
+}
+
+/**
+ * Java runtime (pt-java): a PATCH that sets `TYPE` or `JAVA_RUNTIME` may
+ * not leave an image that cannot run the server type (CurseForge modpacks
+ * need Java 17 or newer). Other edits are never blocked by it.
+ */
+export function assertJavaRuntimeUsable(
+	game: GameDefinition,
+	incoming: Record<string, string>,
+	merged: Record<string, string>
+): void {
+	if (!(JAVA_RUNTIME_VARIABLE in incoming || "TYPE" in incoming)) {
+		return;
+	}
+	const issue = javaRuntimeIssue(game, merged);
+	if (issue) {
+		throw badRequest(issue, [{ key: JAVA_RUNTIME_VARIABLE, message: issue }]);
+	}
+}
+
+/**
+ * Whether only `runtime` group variables (the Java runtime) changed: they
+ * apply on the next start, so a running game is not restarted for them.
+ */
+export function onlyRuntimeVariablesChanged(
+	game: GameDefinition,
+	previous: Record<string, string>,
+	merged: Record<string, string>
+): boolean {
+	const runtimeKeys = new Set(
+		game.variables
+			.filter((variable) => variable.group === "runtime")
+			.map((variable) => variable.key)
+	);
+	const keys = new Set([...Object.keys(previous), ...Object.keys(merged)]);
+	return [...keys].every(
+		(key) => previous[key] === merged[key] || runtimeKeys.has(key)
+	);
 }
 
 interface NetworkUpdate {

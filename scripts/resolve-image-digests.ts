@@ -5,7 +5,8 @@
  * registry (Docker Registry HTTP API v2, anonymous pull token; Docker Hub,
  * ghcr.io and any other registry that answers the same way) for the tag's
  * manifest digest and rewrites that game's `image` to
- * `pinImageDigest(imageTag, digest)` (`repo@sha256:…`).
+ * `pinImageDigest(imageTag, digest)` (`repo@sha256:…`). The Minecraft Java
+ * runtimes in packages/shared/src/java-runtime.ts are bumped the same way.
  *
  * A game whose registry cannot be read (down, rate limited, or it wants a
  * login) is skipped with a message and keeps its current pin; the other
@@ -28,6 +29,7 @@ import { spawnSync } from "bun";
 
 import type { GameDefinition } from "../packages/shared/src/games";
 import { GAME_LIST, pinImageDigest } from "../packages/shared/src/games";
+import { JAVA_RUNTIME_LIST } from "../packages/shared/src/java-runtime";
 
 export const GAMES_FILE = join(
 	import.meta.dir,
@@ -48,6 +50,18 @@ export const MORE_GAMES_FILE = join(
 );
 /** Every source file that holds game definitions with an `image`. */
 export const GAMES_FILES: readonly string[] = [GAMES_FILE, MORE_GAMES_FILE];
+/**
+ * pt-java: the Minecraft Java runtimes (itzg Java tags) are pinned the same
+ * way, `image` directly before `imageTag`, so this script bumps them too.
+ */
+export const JAVA_RUNTIME_FILE = join(
+	import.meta.dir,
+	"..",
+	"packages",
+	"shared",
+	"src",
+	"java-runtime.ts"
+);
 const DOCKER_HUB = "registry-1.docker.io";
 const REQUIRED_PLATFORM = { architecture: "amd64", os: "linux" } as const;
 const MANIFEST_ACCEPT = [
@@ -240,7 +254,7 @@ export function rewriteGameImage(
 	const matches = countGameImages(source, imageTag);
 	if (matches !== 1) {
 		throw new Error(
-			`expected exactly one "image" before imageTag "${imageTag}" in games.ts, found ${matches}`
+			`expected exactly one "image" before imageTag "${imageTag}" in the file, found ${matches}`
 		);
 	}
 	return source.replace(pattern, `$1"${image}"$2`);
@@ -260,13 +274,19 @@ export interface SkippedImage {
 	readonly reason: string;
 }
 
+/** What the script pins: a catalog game or a Minecraft Java runtime. */
+export type PinnedImage = Pick<GameDefinition, "image" | "imageTag"> & {
+	readonly id: string;
+};
+
 /**
- * Resolve every game; returns what `image` should be for each. With
- * `onSkip`, a game whose digest cannot be read is reported there and left
- * out, and the run goes on; without it the first failure throws.
+ * Resolve every game (or Java runtime); returns what `image` should be for
+ * each. With `onSkip`, an image whose digest cannot be read is reported
+ * there and left out, and the run goes on; without it the first failure
+ * throws.
  */
 export async function planUpdates(
-	games: readonly GameDefinition[] = GAME_LIST,
+	games: readonly PinnedImage[] = GAME_LIST,
 	fetchImpl: Fetch = fetch,
 	onSkip?: (skipped: SkippedImage) => void
 ): Promise<DigestUpdate[]> {
@@ -347,8 +367,8 @@ export function applyUpdatesToFiles(
 export async function main(argv: readonly string[]): Promise<number> {
 	const mode = argv[0] ?? "--write";
 	if (mode === "--list") {
-		for (const game of GAME_LIST) {
-			console.log(game.image);
+		for (const pinned of [...GAME_LIST, ...JAVA_RUNTIME_LIST]) {
+			console.log(pinned.image);
 		}
 		return 0;
 	}
@@ -359,15 +379,19 @@ export async function main(argv: readonly string[]): Promise<number> {
 		return 2;
 	}
 	const skipped: SkippedImage[] = [];
-	const updates = await planUpdates(GAME_LIST, fetch, (entry) => {
+	const onSkip = (entry: SkippedImage) => {
 		skipped.push(entry);
 		console.warn(
 			`${entry.gameId}: skipped, ${entry.imageTag} could not be resolved (${entry.reason}). Its current pin is kept.`
 		);
-	});
-	const changed = updates.filter((update) => update.current !== update.image);
-	for (const update of updates) {
-		const state = update.current === update.image ? "unchanged" : "updated";
+	};
+	const updates = await planUpdates(GAME_LIST, fetch, onSkip);
+	const javaUpdates = await planUpdates(JAVA_RUNTIME_LIST, fetch, onSkip);
+	const isChanged = (update: DigestUpdate) => update.current !== update.image;
+	const changed = updates.filter(isChanged);
+	const javaChanged = javaUpdates.filter(isChanged);
+	for (const update of [...updates, ...javaUpdates]) {
+		const state = isChanged(update) ? "updated" : "unchanged";
 		console.log(
 			`${update.gameId}: ${update.imageTag} -> ${update.image} (${state})`
 		);
@@ -378,29 +402,47 @@ export async function main(argv: readonly string[]): Promise<number> {
 		);
 	}
 	if (mode === "--check") {
-		return changed.length > 0 ? 1 : 0;
+		return changed.length + javaChanged.length > 0 ? 1 : 0;
 	}
-	if (changed.length > 0) {
-		const sources = Object.fromEntries(
-			GAMES_FILES.map((file) => [file, readFileSync(file, "utf8")])
+	const written: Record<string, string> =
+		changed.length > 0
+			? applyUpdatesToFiles(
+					Object.fromEntries(
+						GAMES_FILES.map((file) => [file, readFileSync(file, "utf8")])
+					),
+					changed
+				)
+			: {};
+	if (javaChanged.length > 0) {
+		written[JAVA_RUNTIME_FILE] = applyUpdates(
+			readFileSync(JAVA_RUNTIME_FILE, "utf8"),
+			javaChanged
 		);
-		const written = applyUpdatesToFiles(sources, changed);
-		for (const [file, text] of Object.entries(written)) {
-			writeFileSync(file, text);
-		}
-		// Keep the files formatted (long digest references wrap).
-		const format = spawnSync(
-			["bunx", "biome", "format", "--write", ...Object.keys(written)],
-			{ cwd: join(import.meta.dir, ".."), stderr: "inherit", stdout: "ignore" }
-		);
-		if (format.exitCode !== 0) {
-			console.warn(
-				"biome format failed; run `bunx biome format --write` on the game definition files"
-			);
-		}
 	}
-	console.log(`${changed.length} image digest(s) changed`);
+	writeFormatted(written);
+	console.log(`${changed.length + javaChanged.length} image digest(s) changed`);
 	return 0;
+}
+
+/** Write the rewritten files and keep them formatted (long digest references wrap). */
+function writeFormatted(written: Readonly<Record<string, string>>): void {
+	const files = Object.keys(written);
+	if (files.length === 0) {
+		return;
+	}
+	for (const [file, text] of Object.entries(written)) {
+		writeFileSync(file, text);
+	}
+	const format = spawnSync(["bunx", "biome", "format", "--write", ...files], {
+		cwd: join(import.meta.dir, ".."),
+		stderr: "inherit",
+		stdout: "ignore",
+	});
+	if (format.exitCode !== 0) {
+		console.warn(
+			`biome format failed; run \`bunx biome format --write\` on ${files.join(", ")}`
+		);
+	}
 }
 
 if (import.meta.main) {

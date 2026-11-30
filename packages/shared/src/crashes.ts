@@ -1,6 +1,13 @@
 import { z } from "zod";
 
 import { GAME_LIST, type GameId, gameVariableWithRole } from "./games";
+import {
+	automaticJavaMajor,
+	JAVA_RUNTIME_IDS,
+	type JavaRuntime,
+	javaRuntimeAtLeast,
+	javaRuntimeForMajor,
+} from "./java-runtime";
 
 /**
  * v7 P1: crash incidents. When the agent reports the `crashed` power state
@@ -86,7 +93,7 @@ const STEAM_GSLT_GAMES: readonly GameId[] = GAME_LIST.filter((game) =>
 const OOM_PATTERN =
 	/java\.lang\.OutOfMemoryError|insufficient memory for the Java Runtime|Out of memory: Killed process|^Killed$|std::bad_alloc/;
 const JAVA_VERSION_PATTERN =
-	/Unsupported class file major version \d+|UnsupportedClassVersionError|compiled by a more recent version of the Java Runtime|requires Java \d+|Minecraft \S+ requires running the game with Java/;
+	/Unsupported class file major version \d+|UnsupportedClassVersionError|compiled by a more recent version of the Java Runtime|requires Java \d+|Minecraft \S+ requires running the game with Java|AppClassLoader cannot be cast to (?:class )?java\.net\.URLClassLoader/;
 const MOD_DEPENDENCY_PATTERN =
 	/Missing or unsupported mandatory dependencies|Incompatible mods? (?:set )?found|Mod '[^']+' \([^)]*\) \S+ requires |Could not find required mod|Mod \S+ requires \S+ \S+ or above/;
 const MOD_CRASH_PATTERN =
@@ -271,6 +278,11 @@ export const CrashSignatureMatchDtoSchema = z.object({
 	action: CrashActionSchema.optional(),
 	advice: z.string(),
 	id: z.string(),
+	/**
+	 * `java-version` only: the Java runtime to switch to (see
+	 * {@link javaSwitchSuggestion}). Absent when unknown or from older APIs.
+	 */
+	javaRuntime: z.enum(JAVA_RUNTIME_IDS).optional(),
 	title: z.string(),
 });
 export type CrashSignatureMatchDto = z.infer<
@@ -319,23 +331,124 @@ export const CrashSummaryDtoSchema = z.object({
 });
 export type CrashSummaryDto = z.infer<typeof CrashSummaryDtoSchema>;
 
-/** Resolve signature ids to client DTOs, dropping unknown ids. */
+/** Id of the "Wrong Java version" signature. */
+export const JAVA_VERSION_SIGNATURE_ID = "java-version";
+
+/**
+ * Resolve signature ids to client DTOs, dropping unknown ids. With
+ * `javaSwitch` (from {@link javaSwitchSuggestion}), the `java-version`
+ * advice names the Java to switch to.
+ */
 export function crashSignatureMatches(
-	ids: readonly string[]
+	ids: readonly string[],
+	options: { javaSwitch?: JavaRuntime | null } = {}
 ): CrashSignatureMatchDto[] {
 	const matches: CrashSignatureMatchDto[] = [];
 	for (const id of ids) {
 		const signature = getCrashSignature(id);
-		if (signature) {
-			matches.push({
-				action: signature.action,
-				advice: signature.advice,
-				id: signature.id,
-				title: signature.title,
-			});
+		if (!signature) {
+			continue;
 		}
+		const java =
+			signature.id === JAVA_VERSION_SIGNATURE_ID ? options.javaSwitch : null;
+		matches.push({
+			action: signature.action,
+			advice: java ? javaSwitchAdvice(java) : signature.advice,
+			id: signature.id,
+			...(java ? { javaRuntime: java.id } : {}),
+			title: signature.title,
+		});
 	}
 	return matches;
+}
+
+/** `java-version` advice when the Java to switch to is known. */
+export function javaSwitchAdvice(runtime: Pick<JavaRuntime, "label">): string {
+	return `This server needs ${runtime.label}. Switch to ${runtime.label} in Settings, then start the server again.`;
+}
+
+/** Class file major version minus this is the Java version (52 = Java 8, 65 = Java 21). */
+const CLASS_FILE_JAVA_OFFSET = 44;
+/** The game needs a newer Java: "...more recent version of the Java Runtime (class file version 65.0)...". */
+const NEWER_CLASS_FILE =
+	/compiled by a more recent version of the Java Runtime \(class file version (\d+)/;
+/** The game or a mod names the Java it needs: "requires Java 17", "with Java 21". */
+const NAMED_JAVA =
+	/(?:requires|requiring|needs) (?:running the game with )?Java (\d+)/i;
+/**
+ * The Java is too new for the loader ("Unsupported class file major
+ * version 65" from an old ASM) or a bare UnsupportedClassVersionError:
+ * the Java of the Minecraft version is the fix.
+ */
+const VERSION_JAVA =
+	/Unsupported class file major version \d+|UnsupportedClassVersionError/;
+/** itzg docs: this ClassCastException means the server needs Java 8. */
+const NEEDS_JAVA_8 =
+	/AppClassLoader cannot be cast to (?:class )?java\.net\.URLClassLoader/;
+
+/**
+ * The Java a line asks for. `minimum`: the line names the lowest Java that
+ * works (class file version, "requires Java N"), so only a newer Java than
+ * the one in use is a fix.
+ */
+function suggestedMajor(
+	line: string,
+	server: { type: string; version: string }
+): { major: number | null; minimum: boolean } | null {
+	const newer = NEWER_CLASS_FILE.exec(line);
+	if (newer?.[1]) {
+		return {
+			major: Number(newer[1]) - CLASS_FILE_JAVA_OFFSET,
+			minimum: true,
+		};
+	}
+	const named = NAMED_JAVA.exec(line);
+	if (named?.[1]) {
+		return { major: Number(named[1]), minimum: true };
+	}
+	if (NEEDS_JAVA_8.test(line)) {
+		return { major: 8, minimum: false };
+	}
+	if (VERSION_JAVA.test(line)) {
+		return { major: automaticJavaMajor(server), minimum: false };
+	}
+	return null;
+}
+
+/**
+ * The Java runtime a `java-version` crash asks for, read from the console
+ * lines (and crash report lines): the class file version or Java the log
+ * names, rounded up to an offered runtime; else the Java Mojang lists for
+ * the configured version. Null when unknown, when it is the Java the
+ * server already runs (`currentMajor`), and, for a class file version or a
+ * named Java (both minimums), when it is not newer than that Java.
+ */
+export function javaSwitchSuggestion(
+	lines: readonly string[],
+	server: { currentMajor: number; type: string; version: string }
+): JavaRuntime | null {
+	for (const raw of lines) {
+		const line = raw.replace(ANSI_PATTERN, "");
+		if (!JAVA_VERSION_PATTERN.test(line)) {
+			continue;
+		}
+		const suggestion = suggestedMajor(line, server);
+		const major = suggestion?.major ?? null;
+		if (major === null || !Number.isFinite(major) || major < 1) {
+			continue;
+		}
+		const runtime = javaRuntimeForMajor(major) ?? javaRuntimeAtLeast(major);
+		if (!runtime) {
+			continue;
+		}
+		const fixes = suggestion?.minimum
+			? runtime.major > server.currentMajor
+			: runtime.major !== server.currentMajor;
+		if (fixes) {
+			return runtime;
+		}
+	}
+	return null;
 }
 
 /**
