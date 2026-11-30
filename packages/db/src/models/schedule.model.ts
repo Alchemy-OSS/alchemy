@@ -2,6 +2,7 @@ import type {
 	ScheduleRunReason,
 	ScheduleRunStatus,
 	ScheduleStep,
+	ScheduleTrigger,
 } from "@alchemy/shared/schedules";
 import mongoose, {
 	type HydratedDocument,
@@ -40,6 +41,13 @@ export interface ScheduleFields {
 	/** Validated with `ScheduleStepSchema` before every write. */
 	steps: ScheduleStep[];
 	timezone: string;
+	/**
+	 * What starts a run (batch 2); null or `{ kind: "cron" }` runs on
+	 * `cron`. Validated with `ScheduleTriggerSchema` before every write.
+	 */
+	trigger?: ScheduleTrigger | null;
+	/** Events dropped because they came too soon after the last run (batch 2). */
+	triggerDropped?: number;
 	updatedAt: Date;
 	/** Creator. */
 	userId: string;
@@ -82,6 +90,8 @@ const scheduleSchema = new Schema<ScheduleFields>(
 		},
 		steps: { default: () => [], type: Schema.Types.Mixed },
 		timezone: { default: "UTC", type: String },
+		trigger: { default: null, type: Schema.Types.Mixed },
+		triggerDropped: { default: 0, type: Number },
 		userId: { required: true, type: String },
 	},
 	{ collection: "schedule", minimize: false, timestamps: true }

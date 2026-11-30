@@ -1,3 +1,4 @@
+import { parseStoredTrigger } from "@alchemy/shared/schedule-triggers";
 import { MIN_SCHEDULE_INTERVAL_MS } from "@alchemy/shared/schedules";
 import { Cron } from "croner";
 
@@ -14,6 +15,38 @@ export function nextRun(
 	after: Date
 ): Date | null {
 	return cronFor(cron, timezone).nextRun(after);
+}
+
+/**
+ * The moment a "once" trigger fires: `at` ("YYYY-MM-DDTHH:mm") read in
+ * `timezone` (croner takes an ISO 8601 local time as a run-once pattern).
+ * Null when that moment is not after `after`.
+ */
+export function onceRunAt(
+	at: string,
+	timezone: string,
+	after: Date
+): Date | null {
+	return new Cron(`${at}:00`, { paused: true, timezone }).nextRun(after);
+}
+
+/**
+ * Next clock run of a schedule (batch 2 triggers): the cron expression,
+ * the date of a "once" trigger, or null for event and "after" schedules
+ * (they never run from the clock).
+ */
+export function triggerNextRun(
+	schedule: { cron: string; timezone: string; trigger?: unknown },
+	after: Date
+): Date | null {
+	const trigger = parseStoredTrigger(schedule.trigger);
+	if (!trigger) {
+		return nextRun(schedule.cron, schedule.timezone, after);
+	}
+	if (trigger.kind === "once") {
+		return onceRunAt(trigger.at, schedule.timezone, after);
+	}
+	return null;
 }
 
 /**

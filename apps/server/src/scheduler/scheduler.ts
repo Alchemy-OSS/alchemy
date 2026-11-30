@@ -4,14 +4,24 @@ import { toScheduleDto, type UserSummary } from "@alchemy/db/dto";
 import { isObjectIdString } from "@alchemy/db/ids";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { Schedule, type ScheduleDoc } from "@alchemy/db/models/schedule.model";
-import type { ScheduleRunStatus } from "@alchemy/shared/schedules";
+import { triggerKindOf } from "@alchemy/shared/schedule-triggers";
+import {
+	MIN_SCHEDULE_INTERVAL_MS,
+	type ScheduleRunStatus,
+} from "@alchemy/shared/schedules";
 
 import { conflict, notFound, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { logActivity } from "../services/activity";
 import { creatorAccess, creatorMayRun } from "../services/schedule-access";
+import {
+	type EngineTriggerKind,
+	ScheduleTriggerEngine,
+	scheduleTriggerEngine,
+	setScheduleTriggerEngine,
+} from "../services/schedule-triggers";
 import { findUser } from "../services/users";
-import { nextRun } from "./cron";
+import { triggerNextRun } from "./cron";
 import {
 	appendLog,
 	DEFAULT_STEP_TIMINGS,
@@ -42,6 +52,19 @@ interface ActiveRun {
 	done: Promise<void>;
 }
 
+/** A run started by a batch 2 trigger (event, "after" or once). */
+interface TriggeredRun {
+	/** Plain words for what started it ("When the server starts"). */
+	cause: string;
+	/** "after" links that led to this run (0 when none). */
+	depth: number;
+}
+
+/** Trigger kinds the trigger engine starts; the tick never claims them. */
+const ENGINE_KINDS: readonly EngineTriggerKind[] = ["event", "after"];
+
+const ONCE_CAUSE = "Once at the set time; this schedule is now switched off";
+
 /** Filter matching schedules whose lock is free (or expired). */
 function unlocked(now: Date) {
 	return {
@@ -67,6 +90,8 @@ export class Scheduler {
 	private heartbeat: ReturnType<typeof setInterval> | null = null;
 	private ticking = false;
 	private closing = false;
+	/** Batch 2: turns server events and run ends into triggered runs. */
+	private triggers: ScheduleTriggerEngine | null = null;
 
 	constructor(deps: StepDeps, options: SchedulerOptions = {}) {
 		this.deps = deps;
@@ -83,6 +108,10 @@ export class Scheduler {
 			return;
 		}
 		this.closing = false;
+		this.triggers = new ScheduleTriggerEngine({
+			run: (input) => this.runTriggered(input),
+		});
+		setScheduleTriggerEngine(this.triggers);
 		this.timer = setInterval(() => {
 			this.tick().catch((error) =>
 				log.error("scheduler tick failed", { error: errorMessage(error) })
@@ -107,6 +136,13 @@ export class Scheduler {
 		if (this.timer) {
 			clearInterval(this.timer);
 			this.timer = null;
+		}
+		if (this.triggers) {
+			this.triggers.stop();
+			if (scheduleTriggerEngine() === this.triggers) {
+				setScheduleTriggerEngine(null);
+			}
+			this.triggers = null;
 		}
 		for (const run of this.active.values()) {
 			run.abort.abort();
@@ -140,7 +176,13 @@ export class Scheduler {
 				if (!claimed) {
 					break;
 				}
-				this.launch(claimed);
+				this.launch(
+					claimed,
+					undefined,
+					triggerKindOf(claimed.trigger) === "once"
+						? { cause: ONCE_CAUSE, depth: 0 }
+						: undefined
+				);
 				started += 1;
 			}
 			this.lastTickAt = new Date();
@@ -189,15 +231,92 @@ export class Scheduler {
 		return claimed;
 	}
 
+	/**
+	 * Batch 2 triggers: claim one event or "after" run with the same lock as
+	 * a cron run, in one `findOneAndUpdate`, so two events, two replicas or a
+	 * restart never start the same schedule twice. The claim also needs the
+	 * last run to have ended at least MIN_SCHEDULE_INTERVAL_MS ago
+	 * (`triggerSpacingOk`); an event inside that window is dropped and
+	 * counted in `triggerDropped`, never queued. The run then goes through
+	 * `launch` like every other run: same creator check, steps and log.
+	 */
+	async runTriggered(input: {
+		cause: string;
+		depth: number;
+		kind: EngineTriggerKind;
+		scheduleId: string;
+	}): Promise<boolean> {
+		if (this.closing || !isObjectIdString(input.scheduleId)) {
+			return false;
+		}
+		const now = new Date();
+		const cutoff = new Date(now.getTime() - MIN_SCHEDULE_INTERVAL_MS);
+		const claimed = await Schedule.findOneAndUpdate(
+			{
+				_id: input.scheduleId,
+				$and: [
+					unlocked(now),
+					{
+						$or: [
+							{ lastRun: null },
+							{ "lastRun.finishedAt": { $lte: cutoff } },
+							{
+								"lastRun.finishedAt": null,
+								"lastRun.startedAt": { $lte: cutoff },
+							},
+						],
+					},
+				],
+				enabled: true,
+				"trigger.kind": input.kind,
+			},
+			{
+				$set: {
+					lastRun: {
+						finishedAt: null,
+						log: "",
+						startedAt: now,
+						status: "running",
+						// Old clients parse "schedule" | "manual" only.
+						trigger: "schedule",
+					},
+					lockedBy: this.instanceId,
+					lockedUntil: new Date(now.getTime() + this.leaseMs),
+				},
+			},
+			{ returnDocument: "after" }
+		).exec();
+		if (!claimed) {
+			const counted = await Schedule.updateOne(
+				{ _id: input.scheduleId, enabled: true, "trigger.kind": input.kind },
+				{ $inc: { triggerDropped: 1 } }
+			).exec();
+			if (counted.modifiedCount > 0) {
+				log.info("schedule trigger dropped: running or too soon", {
+					cause: input.cause,
+					scheduleId: input.scheduleId,
+				});
+			}
+			return false;
+		}
+		this.launch(claimed, undefined, {
+			cause: input.cause,
+			depth: input.depth,
+		});
+		return true;
+	}
+
 	/** Atomically claim the oldest due schedule (null when none is due). */
 	private async claimDue(now: Date): Promise<ScheduleDoc | null> {
 		const candidate = await Schedule.findOne({
 			enabled: true,
 			nextRunAt: { $lte: now },
 			...unlocked(now),
+			// Event and "after" schedules never run from the clock (batch 2).
+			"trigger.kind": { $nin: [...ENGINE_KINDS] },
 		})
 			.sort({ nextRunAt: 1 })
-			.select({ cron: 1, nextRunAt: 1, timezone: 1 })
+			.select({ cron: 1, nextRunAt: 1, timezone: 1, trigger: 1 })
 			.lean()
 			.exec();
 		if (!candidate) {
@@ -205,7 +324,8 @@ export class Scheduler {
 		}
 		let next: Date | null = null;
 		try {
-			next = nextRun(candidate.cron, candidate.timezone, now);
+			// A "once" schedule has no next run: the claim below switches it off.
+			next = triggerNextRun(candidate, now);
 		} catch (error) {
 			log.warn("invalid stored cron; disabling schedule", {
 				error: errorMessage(error),
@@ -218,6 +338,7 @@ export class Scheduler {
 				enabled: true,
 				nextRunAt: candidate.nextRunAt,
 				...unlocked(now),
+				"trigger.kind": { $nin: [...ENGINE_KINDS] },
 			},
 			{
 				$set: {
@@ -238,10 +359,14 @@ export class Scheduler {
 		).exec();
 	}
 
-	private launch(schedule: ScheduleDoc, manualUserId?: string): void {
+	private launch(
+		schedule: ScheduleDoc,
+		manualUserId?: string,
+		triggered?: TriggeredRun
+	): void {
 		const id = schedule._id.toString();
 		const abort = new AbortController();
-		const done = this.execute(schedule, abort.signal, manualUserId)
+		const done = this.execute(schedule, abort.signal, manualUserId, triggered)
 			.catch((error) =>
 				log.error("schedule run crashed", {
 					error: errorMessage(error),
@@ -330,12 +455,14 @@ export class Scheduler {
 	private async execute(
 		schedule: ScheduleDoc,
 		signal: AbortSignal,
-		manualUserId?: string
+		manualUserId?: string,
+		triggered?: TriggeredRun
 	): Promise<void> {
 		const id = schedule._id;
 		const serverId = schedule.serverId.toString();
 		const trigger = schedule.lastRun?.trigger ?? "schedule";
-		let text = "";
+		// Batch 2: say what started a triggered run on the first log line.
+		let text = triggered ? `Started: ${triggered.cause}` : "";
 		let pendingLines = 0;
 		let flushing: Promise<void> = Promise.resolve();
 		const creator = await findUser(schedule.userId);
@@ -402,18 +529,33 @@ export class Scheduler {
 		}
 		this.publish(finished, creator);
 		await logActivity({
-			message: `Schedule "${schedule.name}" ${status}${trigger === "manual" ? " (run now)" : ""}`,
+			message: `Schedule "${schedule.name}" ${status}${trigger === "manual" ? " (run now)" : ""}${triggered ? ` (${triggered.cause})` : ""}`,
 			metadata: {
 				createdBy: schedule.userId,
 				scheduleId: id.toString(),
 				status,
 				trigger,
 				...(manualUserId ? { triggeredBy: manualUserId } : {}),
+				...(triggered ? { cause: triggered.cause } : {}),
 			},
 			serverId,
 			type: "schedule.run",
 			userId: null,
 		});
+		// Batch 2: schedules set to run after this one.
+		await this.triggers
+			?.runFinished({
+				depth: triggered?.depth ?? 0,
+				scheduleId: id.toString(),
+				serverId,
+				status,
+			})
+			.catch((error) =>
+				log.warn("after trigger failed", {
+					error: errorMessage(error),
+					scheduleId: id.toString(),
+				})
+			);
 	}
 
 	/** Refresh the lease of every run this instance holds. */

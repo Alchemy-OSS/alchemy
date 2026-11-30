@@ -47,7 +47,6 @@ import { Keys } from "@/components/keys";
 import { api } from "@/lib/api";
 import { type PaletteCommand, paletteStore } from "@/lib/command-palette";
 import { errorMessage } from "@/lib/errors";
-import { browserTimeZone, describeCron } from "@/lib/panel/cron";
 import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import { panelKeys } from "@/lib/panel/queries";
 import {
@@ -61,19 +60,19 @@ import type { TemplateOption } from "@/lib/panel/schedule-templates";
 import {
 	duplicateScheduleInput,
 	filterSchedules,
-	nextRunText,
 } from "@/lib/panel/schedules-pro";
 import { shortcutStore } from "@/lib/shortcuts";
 
 import { usePageKeys } from "../backups/use-page-keys";
 import { usePanel } from "../panel-context";
 import { PermissionGate } from "../state-screens";
-import { NextRuns, useNow } from "./next-runs";
+import { useNow } from "./next-runs";
 import {
 	ScheduleEditor,
 	type TemplateSelection,
 	templateSelection,
 } from "./schedule-editor";
+import { ScheduleWhen } from "./schedule-when";
 import { TemplateList, useTemplateOptions } from "./template-picker";
 
 type Editor = {
@@ -143,69 +142,6 @@ function LastRun({ schedule }: { schedule: ScheduleDto }) {
 	);
 }
 
-/** "Next run: in 3 hours · Today 04:00", with the runs after it one click away. */
-function NextRun({ now, schedule }: { now: number; schedule: ScheduleDto }) {
-	const viewerZone = useMemo(browserTimeZone, []);
-	if (!schedule.enabled) {
-		return (
-			<p className="text-muted-foreground text-xs">
-				Next run: <span className="text-foreground">paused</span>
-			</p>
-		);
-	}
-	const next = nextRunText(
-		schedule.nextRunAt,
-		schedule.timezone,
-		viewerZone,
-		now
-	);
-	if (!next) {
-		return (
-			<p className="text-muted-foreground text-xs">
-				Next run: <span className="text-foreground">not planned</span>
-			</p>
-		);
-	}
-	return (
-		<Collapsible>
-			<p className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs">
-				<span>
-					Next run:{" "}
-					<span
-						className="text-foreground"
-						title={formatDateTime(schedule.nextRunAt)}
-					>
-						{next.relative}
-					</span>{" "}
-					· {next.when}
-					{next.zoned ? ` your time (${next.zoned})` : ""}
-				</span>
-				<CollapsibleTrigger
-					render={
-						<Button
-							className="group/next h-6 px-1.5"
-							size="xs"
-							variant="ghost"
-						/>
-					}
-				>
-					<ChevronRight className="transition-transform group-data-[panel-open]/next:rotate-90" />
-					Next 5 runs
-				</CollapsibleTrigger>
-			</p>
-			<CollapsibleContent>
-				<div className="mt-1.5 mb-1 border-l pl-3">
-					<NextRuns
-						cron={schedule.cron}
-						now={now}
-						timezone={schedule.timezone}
-					/>
-				</div>
-			</CollapsibleContent>
-		</Collapsible>
-	);
-}
-
 function ScheduleItem({
 	canDuplicate,
 	duplicating,
@@ -214,6 +150,7 @@ function ScheduleItem({
 	onDuplicate,
 	onEdit,
 	onDelete,
+	nameOf,
 }: {
 	canDuplicate: boolean;
 	duplicating: boolean;
@@ -222,6 +159,8 @@ function ScheduleItem({
 	onDuplicate: (schedule: ScheduleDto) => void;
 	onEdit: (schedule: ScheduleDto) => void;
 	onDelete: (schedule: ScheduleDto) => void;
+	/** Name of another schedule of this server (for "After 'X' succeeds"). */
+	nameOf: (id: string) => string | null;
 }) {
 	const { server } = usePanel();
 	const queryClient = useQueryClient();
@@ -235,7 +174,12 @@ function ScheduleItem({
 	);
 	const toggle = useMutation({
 		mutationFn: (next: boolean) =>
-			api.schedules.update(server.id, schedule.id, { enabled: next }),
+			api.schedules.update(server.id, schedule.id, {
+				enabled: next,
+				// Batch 2: the API refuses changes to a non-cron schedule that do
+				// not restate the trigger (that is how it spots older apps).
+				...(schedule.trigger ? { trigger: schedule.trigger } : {}),
+			}),
 		onError: (error) => toast.error(`Could not update: ${errorMessage(error)}`),
 		onSuccess: setSchedule,
 	});
@@ -259,7 +203,6 @@ function ScheduleItem({
 		[onDuplicate, schedule]
 	);
 	const running = schedule.lastRun?.status === "running";
-	const summary = describeCron(schedule.cron);
 	const disabledReason = scheduleDisabledReason(schedule);
 	const creator = scheduleCreatorLabel(schedule);
 	const enabled = toggle.isPending
@@ -290,17 +233,12 @@ function ScheduleItem({
 							back on to resume.
 						</p>
 					) : null}
-					<p className="text-muted-foreground text-xs">
-						{summary ?? <code className="font-mono">{schedule.cron}</code>}
-						{summary ? (
-							<code className="ml-1.5 font-mono text-[11px] opacity-70">
-								{schedule.cron}
-							</code>
-						) : null}{" "}
-						· {schedule.timezone.replaceAll("_", " ")}
-						{creator ? ` · ${creator}` : null}
-					</p>
-					<NextRun now={now} schedule={schedule} />
+					<ScheduleWhen
+						creator={creator}
+						nameOf={nameOf}
+						now={now}
+						schedule={schedule}
+					/>
 					<p className="mt-1 text-muted-foreground text-xs">
 						{schedule.steps
 							.map((step, index) => `${index + 1}. ${stepSummary(step)}`)
@@ -510,6 +448,11 @@ function SchedulesPanel() {
 		return true;
 	}, []);
 
+	const nameOf = useCallback(
+		(id: string) =>
+			query.data?.schedules.find((item) => item.id === id)?.name ?? null,
+		[query.data]
+	);
 	const full = schedules.length >= MAX_SCHEDULES_PER_SERVER;
 	const remaining = MAX_SCHEDULES_PER_SERVER - schedules.length;
 	const templates = useTemplateOptions(remaining);
@@ -645,6 +588,7 @@ function SchedulesPanel() {
 							duplicate.isPending && duplicate.variables?.id === schedule.id
 						}
 						key={schedule.id}
+						nameOf={nameOf}
 						now={now}
 						onDelete={onDelete}
 						onDuplicate={onDuplicate}
