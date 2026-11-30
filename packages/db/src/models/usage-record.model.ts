@@ -22,12 +22,16 @@ export interface UsageRecordFields {
 	 * flight). Retries resend exactly this segment (same event id, same
 	 * minutes) until it is acknowledged; newer minutes wait for the next one.
 	 */
+	/** Frozen `minutesExtraStorage` of the in-flight segment. */
+	inflightMinutesExtraStorage?: number | null;
 	inflightMinutesHibernated: number | null;
 	inflightMinutesRunning: number | null;
 	/** v5 B2: frozen `minutesStaticIp` of the in-flight segment. */
 	inflightMinutesStaticIp?: number | null;
 	/** Last ingest error (kept on dead-lettered records). */
 	lastError: string | null;
+	/** Extra storage in GB-minutes (each minute counts the GB billed then). */
+	minutesExtraStorage?: number;
 	minutesHibernated: number;
 	minutesRunning: number;
 	/** v5 B2: minutes the Static IP add-on (Floating IP) existed. */
@@ -46,6 +50,7 @@ export interface UsageRecordFields {
 	/** When the bucket's latest increment was successfully ingested into Polar. */
 	reportedAt: Date | null;
 	/** Minutes already ingested into Polar; the rest is (re)sent on the next tick. */
+	reportedMinutesExtraStorage?: number;
 	reportedMinutesHibernated: number;
 	reportedMinutesRunning: number;
 	reportedMinutesStaticIp?: number;
@@ -59,10 +64,12 @@ const usageRecordSchema = new Schema<UsageRecordFields>(
 	{
 		appliedMeters: { default: () => [], type: [String] },
 		attempts: { default: 0, type: Number },
+		inflightMinutesExtraStorage: { default: null, type: Number },
 		inflightMinutesHibernated: { default: null, type: Number },
 		inflightMinutesRunning: { default: null, type: Number },
 		inflightMinutesStaticIp: { default: null, type: Number },
 		lastError: { default: null, type: String },
+		minutesExtraStorage: { default: 0, type: Number },
 		minutesHibernated: { default: 0, type: Number },
 		minutesRunning: { default: 0, type: Number },
 		minutesStaticIp: { default: 0, type: Number },
@@ -71,6 +78,7 @@ const usageRecordSchema = new Schema<UsageRecordFields>(
 		planId: { default: null, type: String },
 		planScopedIds: { default: false, type: Boolean },
 		reportedAt: { default: null, type: Date },
+		reportedMinutesExtraStorage: { default: 0, type: Number },
 		reportedMinutesHibernated: { default: 0, type: Number },
 		reportedMinutesRunning: { default: 0, type: Number },
 		reportedMinutesStaticIp: { default: 0, type: Number },

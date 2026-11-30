@@ -137,15 +137,19 @@ function withServerId(url: string, serverId: string): string {
  * its URL). Noted in the activity feed once the plan is paid.
  */
 async function logAddonsPending(server: GameServerDoc): Promise<void> {
-	for (const handler of ADDON_HANDLERS) {
-		const state = handler.subscription.read(server);
+	for (const { subscription } of ADDON_HANDLERS) {
+		// Add-ons without subscription billing (extra storage) have no checkout.
+		if (!subscription) {
+			continue;
+		}
+		const state = subscription.read(server);
 		if (!state.requested || state.onStored) {
 			continue;
 		}
 		await logActivity({
-			message: handler.subscription.activity.pending.message,
+			message: subscription.activity.pending.message,
 			serverId: server._id.toString(),
-			type: handler.subscription.activity.pending.type,
+			type: subscription.activity.pending.type,
 		});
 	}
 }
@@ -200,7 +204,8 @@ export class BillingService {
 	/** Polar product of an add-on (`POLAR_PRODUCTS[<polarSlug>]`). */
 	addonProductId(addonId: string): string | null {
 		const handler = addonHandler(addonId);
-		return handler
+		// Add-ons without subscription billing (extra storage) have no product.
+		return handler?.subscription
 			? (this.options.products[handler.addon.polarSlug] ?? null)
 			: null;
 	}
@@ -222,7 +227,8 @@ export class BillingService {
 	): Promise<{ id: string; url: string }> {
 		const { polar } = this.options;
 		const productId = this.addonProductId(handler.addon.id);
-		if (!(polar && productId)) {
+		const { subscription } = handler;
+		if (!(polar && productId && subscription)) {
 			throw serviceUnavailable(
 				`No Polar product is configured for the ${handler.label} add-on (POLAR_PRODUCTS["${handler.addon.polarSlug}"])`,
 				"billing_not_configured"
@@ -240,11 +246,11 @@ export class BillingService {
 			});
 			await GameServer.updateOne(
 				{ _id: server._id },
-				{ $set: byPath(handler.subscription.paths.checkoutId, checkout.id) }
+				{ $set: byPath(subscription.paths.checkoutId, checkout.id) }
 			).exec();
 			return { id: checkout.id, url: checkout.url };
 		} catch (error) {
-			log.error(`${handler.subscription.logName} checkout creation failed`, {
+			log.error(`${subscription.logName} checkout creation failed`, {
 				error: errorMessage(error),
 				serverId,
 			});
@@ -276,25 +282,26 @@ export class BillingService {
 		handler: AddonHandler,
 		server: Pick<GameServerDoc, "_id" | "billing">
 	): Promise<void> {
-		const { subscriptionId } = handler.subscription.read(server);
+		const { subscription } = handler;
+		const subscriptionId = subscription?.read(server).subscriptionId;
 		const { polar } = this.options;
-		if (!(subscriptionId && polar)) {
+		if (!(subscription && subscriptionId && polar)) {
 			return;
 		}
 		try {
 			await polar.subscriptions.revoke({ id: subscriptionId });
 			await GameServer.updateOne(
 				{ _id: server._id },
-				{ $set: byPath(handler.subscription.paths.subscriptionId, null) }
+				{ $set: byPath(subscription.paths.subscriptionId, null) }
 			).exec();
 			await logActivity({
-				message: handler.subscription.activity.canceled,
+				message: subscription.activity.canceled,
 				metadata: { subscriptionId },
 				serverId: server._id.toString(),
 				type: "billing.revoked",
 			});
 		} catch (error) {
-			log.warn(`${handler.subscription.logName} subscription revoke failed`, {
+			log.warn(`${subscription.logName} subscription revoke failed`, {
 				error: errorMessage(error),
 				serverId: server._id.toString(),
 				subscriptionId,
@@ -559,14 +566,16 @@ export class BillingService {
 		const subscriptionId = input.subscriptionId ?? null;
 		let anyAddonProduct = false;
 		for (const handler of ADDON_HANDLERS) {
+			const { subscription } = handler;
 			const addonProduct = this.addonProductId(handler.addon.id);
-			if (!addonProduct) {
+			// Add-ons without subscription billing (extra storage) have no product.
+			if (!(subscription && addonProduct)) {
 				continue;
 			}
 			anyAddonProduct = true;
 			const addonServer = subscriptionId
 				? await GameServer.findOne(
-						byPath(handler.subscription.paths.subscriptionId, subscriptionId)
+						byPath(subscription.paths.subscriptionId, subscriptionId)
 					).exec()
 				: null;
 			if (addonServer) {
@@ -605,14 +614,7 @@ export class BillingService {
 			});
 			return;
 		}
-		const verdict = this.verifyBinding(server, input);
-		if (verdict === "rejected") {
-			return;
-		}
-		if (
-			verdict === "product_mismatch" &&
-			!(await this.resolveProductMismatch(server, input))
-		) {
+		if (!(await this.paymentBinds(server, input))) {
 			return;
 		}
 		if (server.status === "deleted" || server.status === "deleting") {
@@ -723,7 +725,11 @@ export class BillingService {
 		handler: AddonHandler,
 		input: PaymentEvent
 	): Promise<void> {
-		const { logName, paths } = handler.subscription;
+		const { subscription } = handler;
+		if (!subscription) {
+			return;
+		}
+		const { logName, paths } = subscription;
 		const bound = input.subscriptionId
 			? await GameServer.findOne(
 					byPath(paths.subscriptionId, input.subscriptionId)
@@ -742,7 +748,7 @@ export class BillingService {
 			return;
 		}
 		const serverId = server._id.toString();
-		const recorded = handler.subscription.read(server);
+		const recorded = subscription.read(server);
 		const recordedSub = recorded.subscriptionId;
 		const recordedCheckout = recorded.checkoutId;
 		const mismatch =
@@ -784,7 +790,7 @@ export class BillingService {
 		if (alreadyOn || !updated) {
 			return;
 		}
-		await handler.subscription.onPaid(
+		await subscription.onPaid(
 			{ queue: this.options.queue, store: this.options.store },
 			updated,
 			input.subscriptionId ?? null
@@ -802,10 +808,11 @@ export class BillingService {
 		subscriptionId: string | null,
 		reason: string
 	): Promise<boolean> {
-		if (!subscriptionId) {
+		const { subscription } = handler;
+		if (!(subscriptionId && subscription)) {
 			return false;
 		}
-		const { offExtra, paths } = handler.subscription;
+		const { offExtra, paths } = subscription;
 		const server = await GameServer.findOne(
 			byPath(paths.subscriptionId, subscriptionId)
 		).exec();
@@ -820,7 +827,7 @@ export class BillingService {
 				[paths.on]: false,
 			},
 		});
-		await handler.subscription.onLapsed(
+		await subscription.onLapsed(
 			{ queue: this.options.queue, store: this.options.store },
 			updated,
 			serverId,
@@ -909,10 +916,7 @@ export class BillingService {
 			onOrderPaid: async (payload) => {
 				const order = payload.data;
 				await this.markPaid({
-					addon: metadataIsAddon(
-						order.metadata,
-						order.subscription?.metadata
-					),
+					addon: metadataIsAddon(order.metadata, order.subscription?.metadata),
 					checkoutId: order.checkoutId,
 					currentPeriodEnd: order.subscription?.currentPeriodEnd ?? null,
 					customerId: order.customerId,
@@ -1118,6 +1122,22 @@ export class BillingService {
 			return "rejected";
 		}
 		return "ok";
+	}
+
+	/**
+	 * Whether a plan payment event may change this server: `verifyBinding`
+	 * accepts it, or its only fault is the product and `resolveProductMismatch`
+	 * lets it continue.
+	 */
+	private async paymentBinds(
+		server: GameServerDoc,
+		ev: PaymentEvent
+	): Promise<boolean> {
+		const verdict = this.verifyBinding(server, ev);
+		if (verdict === "product_mismatch") {
+			return await this.resolveProductMismatch(server, ev);
+		}
+		return verdict === "ok";
 	}
 
 	/**

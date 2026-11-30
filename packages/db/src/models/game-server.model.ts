@@ -263,6 +263,12 @@ export interface GameServerFields {
 	eula?: GameServerEula;
 	/** v4 F13: extra public ports. */
 	extraPorts: ExtraPort[];
+	/**
+	 * GB of extra storage billed (the data disk above what the plan
+	 * includes, kept on a move to a smaller plan). Absent or 0: off. Only a
+	 * plan change writes it.
+	 */
+	extraStorageGb?: number;
 	gameId: GameId;
 	hetzner: GameServerHetzner;
 	hostname: string | null;
@@ -420,6 +426,8 @@ const gameServerSchema = new Schema<GameServerFields>(
 			),
 		},
 		extraPorts: { default: () => [], type: [extraPortSchema] },
+		// No default: absent means no extra storage.
+		extraStorageGb: { min: 0, type: Number },
 		gameId: { required: true, type: String },
 		hetzner: {
 			firewallId: { default: null, type: String },
