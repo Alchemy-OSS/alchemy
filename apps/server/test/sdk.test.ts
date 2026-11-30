@@ -9,9 +9,9 @@ import { websocket } from "hono/bun";
 import mongoose from "mongoose";
 
 import {
+	Alchemy,
 	ApiError,
 	Autoscaler,
-	Alchemy,
 	type ServerSocketMessage,
 	type Stats,
 } from "../../../packages/sdk/src/index";
@@ -342,7 +342,11 @@ describe("SDK against the API", () => {
 						[process.execPath, "../../../packages/sdk/src/cli.ts", ...args],
 						{
 							cwd: import.meta.dir,
-							env: { ...process.env, ALCHEMY_API_URL: baseUrl, ALCHEMY_API_KEY: key },
+							env: {
+								...process.env,
+								ALCHEMY_API_KEY: key,
+								ALCHEMY_API_URL: baseUrl,
+							},
 							stderr: "pipe",
 							stdout: "pipe",
 						}

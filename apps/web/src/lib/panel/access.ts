@@ -67,7 +67,8 @@ export const INVITE_PRESETS: readonly InvitePreset[] = [
 		permissions: normalizePermissions(["console.read", "files.read"]),
 	},
 	{
-		description: "Viewer, plus run commands, start and stop, and manage players",
+		description:
+			"Viewer, plus run commands, start and stop, and manage players",
 		label: "Operator",
 		permissions: normalizePermissions([
 			"console.read",

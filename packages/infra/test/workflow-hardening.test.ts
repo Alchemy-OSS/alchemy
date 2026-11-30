@@ -67,11 +67,11 @@ const stepNamed = (name: string): Step => {
 describe("platform.yml deploy hardening", () => {
 	test("stage and action are choices with the known values", () => {
 		const { action, stage } = workflow.on.workflow_dispatch.inputs;
-		expect(stage?.type).toBe("choice");
-		expect(stage?.options).toEqual(["prod", "staging"]);
-		expect(stage?.default).toBe("prod");
-		expect(action?.type).toBe("choice");
-		expect(action?.options).toEqual(["deploy", "destroy"]);
+		expect(stage.type).toBe("choice");
+		expect(stage.options).toEqual(["prod", "staging"]);
+		expect(stage.default).toBe("prod");
+		expect(action.type).toBe("choice");
+		expect(action.options).toEqual(["deploy", "destroy"]);
 	});
 
 	test("the deploy job runs only on a dispatch from main", () => {
@@ -140,7 +140,7 @@ describe("platform.yml deploy hardening", () => {
 	});
 
 	test("the Platform step still gets every secret the stack reads", () => {
-		const env = stepNamed(ALCHEMY_STEP).env;
+		const { env } = stepNamed(ALCHEMY_STEP);
 		for (const name of [
 			"ADMIN_TOKEN",
 			"ALCHEMY_STATE_URL",
@@ -179,20 +179,20 @@ describe("platform.yml deploy hardening", () => {
 		expect(check.environment).toBeUndefined();
 		expect(check.env).toBeUndefined();
 		expect(check.if).toBeUndefined();
-		expect(check.steps.map((step) => step.name ?? step.uses ?? step.run)).toEqual(
-			[
-				"actions/checkout@v7",
-				"oven-sh/setup-bun@v2",
-				"bun install --frozen-lockfile",
-				"Typecheck infra (and scripts/)",
-				"Test infra",
-				"Typecheck waker",
-				"Test waker",
-				"Test scripts",
-				"Unit economics (committed snapshot)",
-				"Lint infra, waker and scripts",
-			]
-		);
+		expect(
+			check.steps.map((step) => step.name ?? step.uses ?? step.run)
+		).toEqual([
+			"actions/checkout@v7",
+			"oven-sh/setup-bun@v2",
+			"bun install --frozen-lockfile",
+			"Typecheck infra (and scripts/)",
+			"Test infra",
+			"Typecheck waker",
+			"Test waker",
+			"Test scripts",
+			"Unit economics (committed snapshot)",
+			"Lint infra, waker and scripts",
+		]);
 		for (const step of check.steps) {
 			expect(secretNames(step.env)).toEqual([]);
 		}
