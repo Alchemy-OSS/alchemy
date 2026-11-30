@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Game servers that sleep when nobody plays.</b><br>
-  An open source hosting platform for Minecraft, Team Fortress 2 and Counter-Strike 2.<br>
+  An open source hosting platform for Minecraft, Team Fortress 2, Counter-Strike 2 and, in beta, Garry's Mod, Left 4 Dead 2, Rust, Valheim, Palworld, Terraria, Satisfactory and Project Zomboid.<br>
   Run it yourself, or build a hosting business on it.
 </p>
 
@@ -12,10 +12,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="apps/fumadocs/public/screens/overview-dark.webp">
-    <img alt="The server panel: live console, players, last backup and usage charts on one page" src="apps/fumadocs/public/screens/overview-light.webp" width="900">
-  </picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png"><img alt="The Alchemy home page: one click builds every part of a game server" src="docs/screenshots/home-light.png" width="900"></picture>
 </p>
 
 ## What it is
@@ -31,22 +28,34 @@ Alchemy is everything a game server host needs, in one repository:
 
 | | |
 |---|---|
-| **Deploy.** Game, size and region. Everything else has a sensible default. | **Console.** Live output, commands, and plain-word explanations when the game crashes. |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="apps/fumadocs/public/screens/deploy-dark.webp"><img alt="The deploy page" src="apps/fumadocs/public/screens/deploy-light.webp"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="apps/fumadocs/public/screens/console-dark.webp"><img alt="The console tab" src="apps/fumadocs/public/screens/console-light.webp"></picture> |
-| **Files.** Browse, edit, upload, search inside files, pack and unpack archives. SFTP for the rest. | **Backups.** One click or on a schedule, restore in place, optional copies in your own storage bucket. |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="apps/fumadocs/public/screens/files-dark.webp"><img alt="The file manager" src="apps/fumadocs/public/screens/files-light.webp"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="apps/fumadocs/public/screens/backups-dark.webp"><img alt="The backups tab" src="apps/fumadocs/public/screens/backups-light.webp"></picture> |
-| **Mods.** Search Modrinth and install with a click. Modpacks and version switching for Minecraft. | **Players.** Who is online, with kick, ban, op and allow list. |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="apps/fumadocs/public/screens/mods-dark.webp"><img alt="The mods tab" src="apps/fumadocs/public/screens/mods-light.webp"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="apps/fumadocs/public/screens/players-dark.webp"><img alt="The players tab" src="apps/fumadocs/public/screens/players-light.webp"></picture> |
-| **Schedules.** Restarts, backups, commands, sleep and wake at set times. | **All your servers.** One list, with status, players and cost. |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="apps/fumadocs/public/screens/schedules-dark.webp"><img alt="The schedules tab" src="apps/fumadocs/public/screens/schedules-light.webp"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="apps/fumadocs/public/screens/dashboard-dark.webp"><img alt="The server list" src="apps/fumadocs/public/screens/dashboard-light.webp"></picture> |
+| **All your servers.** One list with address, status, players and memory. Start, stop or wake from the list. | **Deploy.** Game, size and region. Everything else has a sensible default. |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png"><img alt="The server list" src="docs/screenshots/dashboard-light.png"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deploy-dark.png"><img alt="The deploy page" src="docs/screenshots/deploy-light.png"></picture> |
+| **One page per server.** Live usage on top, a short getting-started list, the console and what is happening right now. | **Console.** Live output, commands, and plain-word explanations when the game crashes. |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/server-overview-dark.png"><img alt="The overview tab of a server" src="docs/screenshots/server-overview-light.png"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/server-console-dark.png"><img alt="The console tab" src="docs/screenshots/server-console-light.png"></picture> |
+
+More tabs on every server:
+
+- **[Files](apps/fumadocs/content/docs/panel/files.mdx).** Browse, edit, upload, search inside files, pack and unpack archives. [SFTP](apps/fumadocs/content/docs/panel/sftp.mdx) for the rest.
+- **[Backups](apps/fumadocs/content/docs/panel/backups.mdx).** One click or on a schedule, restore in place, optional copies in your own storage bucket.
+- **[Mods](apps/fumadocs/content/docs/panel/mods.mdx).** Search Modrinth and install with a click. Modpacks and version switching for Minecraft.
+- **[Players](apps/fumadocs/content/docs/panel/players.mdx).** Who is online, with kick, ban, op and allow list.
+- **[Schedules](apps/fumadocs/content/docs/panel/schedules.mdx).** Restarts, backups, commands, sleep and wake at set times.
+
+Every game has a page of its own, in its own style. This is Team Fortress 2:
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="apps/fumadocs/public/screens/overview-phone-dark.webp"><img alt="The panel on a phone" src="apps/fumadocs/public/screens/overview-phone-light.webp" width="260"></picture>
-  &nbsp;&nbsp;
-  <picture><source media="(prefers-color-scheme: dark)" srcset="apps/fumadocs/public/screens/console-phone-dark.webp"><img alt="The console on a phone" src="apps/fumadocs/public/screens/console-phone-light.webp" width="260"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/game-tf2-dark.png"><img alt="The Team Fortress 2 page" src="docs/screenshots/game-tf2-light.png" width="900"></picture>
 </p>
 
-The pictures show the real panel with example data.
+And the same panel on a phone:
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/phone-dashboard-dark.png"><img alt="The server list on a phone" src="docs/screenshots/phone-dashboard-light.png" width="260"></picture>
+  &nbsp;&nbsp;
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/phone-server-dark.png"><img alt="A server on a phone" src="docs/screenshots/phone-server-light.png" width="260"></picture>
+</p>
+
+The pictures show the real panel on a local stack, where game servers are stand-ins (see [Try it on your computer](#try-it-on-your-computer)).
 
 ## Games
 
@@ -56,8 +65,16 @@ The pictures show the real panel with example data.
 | Minecraft: Bedrock Edition | |
 | Team Fortress 2 | SourceMod-ready file access, RCON, SourceTV port |
 | Counter-Strike 2 | Competitive, casual, deathmatch, wingman, workshop maps |
+| Garry's Mod (beta) | Sandbox, TTT, DarkRP or any gamemode, Workshop collections |
+| Left 4 Dead 2 (beta) | Co-op, versus, survival and scavenge, SourceMod-ready addons and custom campaigns |
+| Rust (beta) | Custom seed and world size, Oxide plugins |
+| Valheim (beta) | Crossplay, BepInEx mods |
+| Palworld (beta) | Needs the Large plan (16 GB) |
+| Terraria (beta) | A vanilla world, saved between sessions |
+| Satisfactory (beta) | Needs the Large plan; the first game is created in the game client |
+| Project Zomboid (beta) | Workshop mods and your own sandbox rules |
 
-A game is one typed definition in [`packages/shared/src/games.ts`](packages/shared/src/games.ts): its container image, ports, settings and how to tell that it has started.
+A game is one typed definition in [`packages/shared/src/games.ts`](packages/shared/src/games.ts) (the beta games in [`games-more.ts`](packages/shared/src/games-more.ts)), with its container image, ports, settings and how to tell that it has started.
 
 ## How it works
 
@@ -109,7 +126,7 @@ Production needs MongoDB 7 or newer, a Hetzner Cloud account with two projects, 
 
 Plans and prices are yours to set in [`packages/shared/src/plans.ts`](packages/shared/src/plans.ts). `bun scripts/check-unit-economics.ts` compares them with Hetzner's live prices and fails when a plan would lose money.
 
-The full documentation is the site in [`apps/fumadocs`](apps/fumadocs): run `bun run dev` in that folder and open http://localhost:4000.
+The full documentation is the site in [`apps/fumadocs`](apps/fumadocs). Run `bun run dev` in that folder and open http://localhost:4000.
 
 <details>
 <summary><b>What is in the repository</b></summary>
@@ -166,4 +183,4 @@ In short: you may use, change and self-host it, also commercially. If you run a 
 
 Two parts have a different license: the client SDK and CLI in [`packages/sdk`](packages/sdk) and the MCP server in [`packages/mcp`](packages/mcp) are MIT licensed ([SDK](packages/sdk/LICENSE), [MCP server](packages/mcp/LICENSE)), so programs that only call the API through them can keep any license.
 
-Minecraft is a trademark of Mojang Synergies AB. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Team Fortress 2 and Counter-Strike 2 are trademarks of Valve Corporation.
+Minecraft is a trademark of Mojang Synergies AB. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Team Fortress 2 and Counter-Strike 2 are trademarks of Valve Corporation. All other game names and logos belong to their owners and are not licensed by this project.

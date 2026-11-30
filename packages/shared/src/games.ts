@@ -781,7 +781,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 		firstBootMinutes: 30,
 		id: "cs2",
 		image:
-			"joedwards32/cs2@sha256:1d79d5323380e974db0194706ede60f8898c6833a5694a5c9a6ac1f1fbdc23a3",
+			"joedwards32/cs2@sha256:b902f6f434204b0c8749a1dcc6e6242159a90fd71411f6e61431a1d687ca496d",
 		imageTag: "joedwards32/cs2:latest",
 		installSizeGb: 60,
 		minMemoryMb: 4096,
@@ -907,7 +907,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 		firstBootMinutes: 5,
 		id: "minecraft-bedrock",
 		image:
-			"itzg/minecraft-bedrock-server@sha256:cffda8758bd546e623cedaae33e79af6be3e0b92ab00522d5cfd139f8029d073",
+			"itzg/minecraft-bedrock-server@sha256:b6c5dc8c6decfb1e545e95f25da6c442000c1a9c5b46c102a82ea44b25573af0",
 		imageTag: "itzg/minecraft-bedrock-server:latest",
 		installSizeGb: 0.2,
 		minMemoryMb: 1024,
@@ -991,7 +991,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 		firstBootMinutes: 6,
 		id: "minecraft-java",
 		image:
-			"itzg/minecraft-server@sha256:3168dfa30c35fa1f99b8edde120f934a03ee780fcf905f450a1dbd9551d719f5",
+			"itzg/minecraft-server@sha256:e528e38848e1456d683a60c624ce2b1a5ae15d1b221d368108fa05853388285a",
 		imageTag: "itzg/minecraft-server:latest",
 		installSizeGb: 1,
 		minMemoryMb: 2048,
