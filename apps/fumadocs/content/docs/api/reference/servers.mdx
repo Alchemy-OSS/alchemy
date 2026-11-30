@@ -64,9 +64,19 @@ Owned and shared servers.
               "type": "object",
               "properties": {
                 "available": { "type": "boolean" },
+                "dataDiskGb": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
                 "id": { "type": "string" },
                 "on": { "type": "boolean" },
-                "pending": { "type": "boolean" }
+                "pending": { "type": "boolean" },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
               },
               "required": ["available", "id", "on", "pending"],
               "additionalProperties": false
@@ -433,9 +443,19 @@ Create a server.
             "type": "object",
             "properties": {
               "available": { "type": "boolean" },
+              "dataDiskGb": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
               "id": { "type": "string" },
               "on": { "type": "boolean" },
-              "pending": { "type": "boolean" }
+              "pending": { "type": "boolean" },
+              "quantity": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
             },
             "required": ["available", "id", "on", "pending"],
             "additionalProperties": false
@@ -746,9 +766,19 @@ Get a server.
         "type": "object",
         "properties": {
           "available": { "type": "boolean" },
+          "dataDiskGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
           "id": { "type": "string" },
           "on": { "type": "boolean" },
-          "pending": { "type": "boolean" }
+          "pending": { "type": "boolean" },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
@@ -1109,9 +1139,19 @@ Update settings, subdomain, ports, SFTP, public status.
         "type": "object",
         "properties": {
           "available": { "type": "boolean" },
+          "dataDiskGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
           "id": { "type": "string" },
           "on": { "type": "boolean" },
-          "pending": { "type": "boolean" }
+          "pending": { "type": "boolean" },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
@@ -1401,9 +1441,19 @@ Turn an add-on on.
         "type": "object",
         "properties": {
           "available": { "type": "boolean" },
+          "dataDiskGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
           "id": { "type": "string" },
           "on": { "type": "boolean" },
-          "pending": { "type": "boolean" }
+          "pending": { "type": "boolean" },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
@@ -1693,9 +1743,19 @@ Turn an add-on off.
         "type": "object",
         "properties": {
           "available": { "type": "boolean" },
+          "dataDiskGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
           "id": { "type": "string" },
           "on": { "type": "boolean" },
-          "pending": { "type": "boolean" }
+          "pending": { "type": "boolean" },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
@@ -1985,9 +2045,19 @@ Delete a server.
         "type": "object",
         "properties": {
           "available": { "type": "boolean" },
+          "dataDiskGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
           "id": { "type": "string" },
           "on": { "type": "boolean" },
-          "pending": { "type": "boolean" }
+          "pending": { "type": "boolean" },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
@@ -2514,9 +2584,19 @@ Accept the game's EULA.
         "type": "object",
         "properties": {
           "available": { "type": "boolean" },
+          "dataDiskGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
           "id": { "type": "string" },
           "on": { "type": "boolean" },
-          "pending": { "type": "boolean" }
+          "pending": { "type": "boolean" },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
