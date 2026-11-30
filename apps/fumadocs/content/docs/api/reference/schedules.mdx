@@ -147,6 +147,64 @@ List schedules.
             }
           },
           "timezone": { "type": "string" },
+          "trigger": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": { "kind": { "type": "string", "const": "cron" } },
+                "required": ["kind"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "event": {
+                    "type": "string",
+                    "enum": [
+                      "server_started",
+                      "server_stopped",
+                      "server_crashed",
+                      "player_joined",
+                      "player_left",
+                      "server_empty",
+                      "first_player"
+                    ]
+                  },
+                  "kind": { "type": "string", "const": "event" }
+                },
+                "required": ["event", "kind"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "delaySeconds": { "type": "integer", "minimum": 0, "maximum": 3600 },
+                  "kind": { "type": "string", "const": "after" },
+                  "on": {
+                    "type": "string",
+                    "enum": ["success", "failure", "any"]
+                  },
+                  "scheduleId": { "type": "string", "pattern": "^[a-f0-9]{24}$" }
+                },
+                "required": ["kind", "on", "scheduleId"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "at": { "type": "string" },
+                  "kind": { "type": "string", "const": "once" }
+                },
+                "required": ["at", "kind"],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "triggerDropped": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "updatedAt": { "type": "string" }
         },
         "required": [
@@ -262,6 +320,52 @@ Create a schedule.
       "type": "string",
       "minLength": 1,
       "maxLength": 64
+    },
+    "trigger": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "kind": { "type": "string", "const": "cron" } },
+          "required": ["kind"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "enum": [
+                "server_started",
+                "server_stopped",
+                "server_crashed",
+                "player_joined",
+                "player_left",
+                "server_empty",
+                "first_player"
+              ]
+            },
+            "kind": { "type": "string", "const": "event" }
+          },
+          "required": ["event", "kind"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "delaySeconds": { "type": "integer", "minimum": 0, "maximum": 3600 },
+            "kind": { "type": "string", "const": "after" },
+            "on": { "type": "string", "enum": ["success", "failure", "any"] },
+            "scheduleId": { "type": "string", "pattern": "^[a-f0-9]{24}$" }
+          },
+          "required": ["kind", "on", "scheduleId"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "at": { "type": "string" },
+            "kind": { "type": "string", "const": "once" }
+          },
+          "required": ["at", "kind"]
+        }
+      ]
     }
   },
   "required": ["cron", "name", "steps"]
@@ -379,6 +483,61 @@ Create a schedule.
       }
     },
     "timezone": { "type": "string" },
+    "trigger": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "kind": { "type": "string", "const": "cron" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "enum": [
+                "server_started",
+                "server_stopped",
+                "server_crashed",
+                "player_joined",
+                "player_left",
+                "server_empty",
+                "first_player"
+              ]
+            },
+            "kind": { "type": "string", "const": "event" }
+          },
+          "required": ["event", "kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "delaySeconds": { "type": "integer", "minimum": 0, "maximum": 3600 },
+            "kind": { "type": "string", "const": "after" },
+            "on": { "type": "string", "enum": ["success", "failure", "any"] },
+            "scheduleId": { "type": "string", "pattern": "^[a-f0-9]{24}$" }
+          },
+          "required": ["kind", "on", "scheduleId"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "at": { "type": "string" },
+            "kind": { "type": "string", "const": "once" }
+          },
+          "required": ["at", "kind"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "triggerDropped": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "updatedAt": { "type": "string" }
   },
   "required": [
@@ -484,7 +643,53 @@ Update a schedule.
         ]
       }
     },
-    "timezone": { "type": "string", "minLength": 1, "maxLength": 64 }
+    "timezone": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "trigger": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "kind": { "type": "string", "const": "cron" } },
+          "required": ["kind"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "enum": [
+                "server_started",
+                "server_stopped",
+                "server_crashed",
+                "player_joined",
+                "player_left",
+                "server_empty",
+                "first_player"
+              ]
+            },
+            "kind": { "type": "string", "const": "event" }
+          },
+          "required": ["event", "kind"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "delaySeconds": { "type": "integer", "minimum": 0, "maximum": 3600 },
+            "kind": { "type": "string", "const": "after" },
+            "on": { "type": "string", "enum": ["success", "failure", "any"] },
+            "scheduleId": { "type": "string", "pattern": "^[a-f0-9]{24}$" }
+          },
+          "required": ["kind", "on", "scheduleId"]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "at": { "type": "string" },
+            "kind": { "type": "string", "const": "once" }
+          },
+          "required": ["at", "kind"]
+        }
+      ]
+    }
   }
 }
 ```
@@ -600,6 +805,61 @@ Update a schedule.
       }
     },
     "timezone": { "type": "string" },
+    "trigger": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "kind": { "type": "string", "const": "cron" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "enum": [
+                "server_started",
+                "server_stopped",
+                "server_crashed",
+                "player_joined",
+                "player_left",
+                "server_empty",
+                "first_player"
+              ]
+            },
+            "kind": { "type": "string", "const": "event" }
+          },
+          "required": ["event", "kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "delaySeconds": { "type": "integer", "minimum": 0, "maximum": 3600 },
+            "kind": { "type": "string", "const": "after" },
+            "on": { "type": "string", "enum": ["success", "failure", "any"] },
+            "scheduleId": { "type": "string", "pattern": "^[a-f0-9]{24}$" }
+          },
+          "required": ["kind", "on", "scheduleId"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "at": { "type": "string" },
+            "kind": { "type": "string", "const": "once" }
+          },
+          "required": ["at", "kind"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "triggerDropped": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "updatedAt": { "type": "string" }
   },
   "required": [
@@ -774,6 +1034,61 @@ Run a schedule now.
       }
     },
     "timezone": { "type": "string" },
+    "trigger": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "kind": { "type": "string", "const": "cron" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "event": {
+              "type": "string",
+              "enum": [
+                "server_started",
+                "server_stopped",
+                "server_crashed",
+                "player_joined",
+                "player_left",
+                "server_empty",
+                "first_player"
+              ]
+            },
+            "kind": { "type": "string", "const": "event" }
+          },
+          "required": ["event", "kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "delaySeconds": { "type": "integer", "minimum": 0, "maximum": 3600 },
+            "kind": { "type": "string", "const": "after" },
+            "on": { "type": "string", "enum": ["success", "failure", "any"] },
+            "scheduleId": { "type": "string", "pattern": "^[a-f0-9]{24}$" }
+          },
+          "required": ["kind", "on", "scheduleId"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "at": { "type": "string" },
+            "kind": { "type": "string", "const": "once" }
+          },
+          "required": ["at", "kind"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "triggerDropped": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
     "updatedAt": { "type": "string" }
   },
   "required": [
