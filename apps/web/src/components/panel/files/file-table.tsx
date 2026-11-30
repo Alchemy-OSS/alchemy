@@ -24,6 +24,7 @@ import type { ListSelection, SortKey, SortState } from "@/lib/panel/files-list";
 import { formatAgo, formatBytes, formatDateTime } from "@/lib/panel/format";
 import { dirname, modeToString, validateFileName } from "@/lib/panel/paths";
 
+import { useDirWarmup } from "./dir-navigation";
 import { type EntryActionKey, EntryMenuItems } from "./file-actions";
 import { FileIcon } from "./file-icon";
 
@@ -324,6 +325,7 @@ const FileRow = memo(function FileRowInner({
 		[entry, handlers]
 	);
 	const isDir = entry.type === "directory";
+	const warm = useDirWarmup(isDir ? entry.path : null);
 	const tabIndex = active ? 0 : -1;
 	const size = isDir ? null : formatBytes(entry.size);
 	return (
@@ -375,6 +377,7 @@ const FileRow = memo(function FileRowInner({
 						tabIndex={tabIndex}
 						title={entry.name}
 						type="button"
+						{...warm}
 					>
 						<FileIcon entry={entry} />
 						<span className="min-w-0">

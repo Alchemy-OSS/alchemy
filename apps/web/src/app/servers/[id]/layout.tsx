@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
-import { type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
 
-import { AuthGuard } from "@/components/auth-guard";
-import Loader from "@/components/loader";
 import { ServerPanelShell } from "@/components/panel/server-panel-shell";
-import { authClient } from "@/lib/auth-client";
 import { NO_INDEX } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -13,32 +9,13 @@ export const metadata: Metadata = {
 	title: "Server panel",
 };
 
-const SESSION_TIMEOUT_MS = 4000;
-
 /**
- * Resolve the session on the server by forwarding the request cookies to the
- * API. Returns false when it can't be confirmed (no cookie visible to this
- * origin, API unreachable, timeout) — the client AuthGuard then decides.
+ * No session check here, on the server or in a client guard: it cost a round
+ * trip to the API before the panel could ask for anything. The shell's own
+ * server request is the check. The API answers 401 without a session, and the
+ * shell then sends the visitor to `/login?next=<url>`. The page holds no data
+ * until that request succeeds.
  */
-async function hasServerSession(): Promise<boolean> {
-	const cookie = (await headers()).get("cookie");
-	if (!cookie) {
-		return false;
-	}
-	try {
-		const { data } = await authClient.getSession({
-			fetchOptions: {
-				// Forward only the cookie; hop-by-hop request headers break fetch.
-				headers: { cookie },
-				signal: AbortSignal.timeout(SESSION_TIMEOUT_MS),
-			},
-		});
-		return Boolean(data?.user);
-	} catch {
-		return false;
-	}
-}
-
 export default async function ServerPanelLayout({
 	children,
 	params,
@@ -47,15 +24,5 @@ export default async function ServerPanelLayout({
 	params: Promise<{ id: string }>;
 }) {
 	const { id } = await params;
-	const shell = <ServerPanelShell id={id}>{children}</ServerPanelShell>;
-	if (await hasServerSession()) {
-		return shell;
-	}
-	// Cookies may live on the API origin only (cross-site deployments), so fall
-	// back to the client-side guard, which redirects to /login?next=<url>.
-	return (
-		<Suspense fallback={<Loader />}>
-			<AuthGuard>{shell}</AuthGuard>
-		</Suspense>
-	);
+	return <ServerPanelShell id={id}>{children}</ServerPanelShell>;
 }

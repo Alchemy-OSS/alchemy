@@ -13,6 +13,7 @@ import { ExternalLink } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { hasMetricsHistory } from "@/lib/panel/metrics";
 import { dirname, filesHref } from "@/lib/panel/paths";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 
@@ -92,20 +93,11 @@ function InstallProgressCard() {
 	);
 }
 
-const NO_HISTORY_STATUSES = new Set([
-	"pending_payment",
-	"queued",
-	"provisioning",
-	"deleting",
-	"deleted",
-]);
-
 export function OverviewTab() {
 	const { server, can, isOwner } = usePanel();
 	const screen = stateScreenFor(server);
 	const live = server.status === "active" && server.agentConnected;
-	const showMetrics =
-		can("console.read") && !NO_HISTORY_STATUSES.has(server.status);
+	const showMetrics = can("console.read") && hasMetricsHistory(server.status);
 	return (
 		<div className="space-y-8">
 			<CrashBanner />

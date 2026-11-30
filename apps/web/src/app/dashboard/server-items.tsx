@@ -9,7 +9,7 @@ import { Badge } from "@alchemy/ui/components/badge";
 import { Button, buttonVariants } from "@alchemy/ui/components/button";
 import { Checkbox } from "@alchemy/ui/components/checkbox";
 import { cn } from "@alchemy/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	AlertTriangle,
 	ArrowDown,
@@ -20,7 +20,7 @@ import {
 	Pin,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { CopyButton } from "@/components/copy-button";
 import { GameIcon } from "@/components/game-icon";
@@ -36,6 +36,7 @@ import {
 	type SortKey,
 } from "@/lib/dashboard-fleet";
 import { formatMemory, formatRate, formatRelativeTime } from "@/lib/format";
+import { createHoverIntent, prefetchPanelTab } from "@/lib/panel/prefetch";
 import { panelKeys } from "@/lib/panel/queries";
 import { routes } from "@/lib/routes";
 import { DASHBOARD_IDLE_POLL_MS } from "@/lib/server-status";
@@ -231,6 +232,45 @@ function PinButton({
 	);
 }
 
+/**
+ * The link into a server's panel. Focusing or touching it, or resting the
+ * pointer on it, loads the Overview data ahead of the click, so the panel
+ * opens filled in.
+ */
+function ServerLink({
+	className,
+	server,
+}: {
+	className: string;
+	server: GameServerDto;
+}) {
+	const queryClient = useQueryClient();
+	const intent = useMemo(
+		() =>
+			createHoverIntent((target: GameServerDto) =>
+				prefetchPanelTab(queryClient, target.id, "", target)
+			),
+		[queryClient]
+	);
+	useEffect(() => intent.cancel, [intent]);
+	const warmNow = useCallback(() => intent.now(server), [intent, server]);
+	const warmSoon = useCallback(() => intent.enter(server), [intent, server]);
+	return (
+		<Link
+			className={className}
+			href={routes.server(server.id)}
+			onFocus={warmNow}
+			onPointerEnter={warmSoon}
+			onPointerLeave={intent.cancel}
+			onTouchStart={warmNow}
+			// The whole panel page, so the click needs no trip to the web server.
+			prefetch
+		>
+			{server.name}
+		</Link>
+	);
+}
+
 export function ServerCard({
 	server,
 	selected,
@@ -262,12 +302,10 @@ export function ServerCard({
 							className="size-5 shrink-0 text-muted-foreground"
 							gameId={server.gameId}
 						/>
-						<Link
+						<ServerLink
 							className="truncate after:absolute after:inset-0"
-							href={routes.server(server.id)}
-						>
-							{server.name}
-						</Link>
+							server={server}
+						/>
 						<PinButton onPin={onPin} pinned={pinned} server={server} />
 					</h2>
 					<p className="mt-0.5 truncate text-[13px] text-muted-foreground">
@@ -443,15 +481,13 @@ export function ServerRow({
 					/>
 					<div className="min-w-0">
 						<span className="flex min-w-0 items-center gap-2">
-							<Link
+							<ServerLink
 								className={cn(
 									"truncate font-medium after:absolute after:inset-0",
 									compact ? "text-[13px]" : "text-sm"
 								)}
-								href={routes.server(server.id)}
-							>
-								{server.name}
-							</Link>
+								server={server}
+							/>
 							<SharedBadge server={server} />
 							{compact ? (
 								<span className="hidden shrink-0 text-[13px] text-muted-foreground lg:inline">

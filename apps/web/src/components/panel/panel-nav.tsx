@@ -7,6 +7,7 @@ import {
 	PopoverTrigger,
 } from "@alchemy/ui/components/popover";
 import { cn } from "@alchemy/ui/lib/utils";
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -15,6 +16,11 @@ import { CopyButton } from "@/components/copy-button";
 import { ServerStatusBadge } from "@/components/server-status-badge";
 import { canSeeTab } from "@/lib/panel/access";
 import { ADDRESS_COPIED_EVENT } from "@/lib/panel/getting-started";
+import {
+	createHoverIntent,
+	panelTabSegment,
+	prefetchPanelTab,
+} from "@/lib/panel/prefetch";
 import { PANEL_SECTIONS, sectionHref } from "@/lib/panel/sections";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 
@@ -148,6 +154,7 @@ function MoreTabs({ tabs }: { tabs: NavTab[] }) {
 	const [open, setOpen] = useState(false);
 	const pathname = usePathname();
 	const activeTab = tabs.find((tab) => tab.active);
+	const warm = useTabWarmup();
 	const onOpenChange = useCallback((next: boolean) => setOpen(next), []);
 	const close = useCallback(() => setOpen(false), []);
 
@@ -182,6 +189,8 @@ function MoreTabs({ tabs }: { tabs: NavTab[] }) {
 								)}
 								href={tab.href}
 								onClick={close}
+								prefetch
+								{...warm}
 							>
 								{tab.label}
 							</GuardedLink>
@@ -193,8 +202,53 @@ function MoreTabs({ tabs }: { tabs: NavTab[] }) {
 	);
 }
 
+/**
+ * Loads a tab's data when its link is focused or touched, or when the pointer
+ * rests on it, so the tab opens with its content instead of a skeleton.
+ * Spread the result on the link. The links also carry `prefetch`: the tab
+ * pages are tiny, and loading them whole ahead of time means a click needs
+ * no round trip to the web server either.
+ */
+function useTabWarmup() {
+	const { server } = usePanel();
+	const queryClient = useQueryClient();
+	const serverRef = useRef(server);
+	useEffect(() => {
+		serverRef.current = server;
+	}, [server]);
+	const intent = useMemo(
+		() =>
+			createHoverIntent((link: HTMLAnchorElement) => {
+				if (link.getAttribute("aria-current") === "page") {
+					return;
+				}
+				const { current } = serverRef;
+				const segment = panelTabSegment(
+					link.getAttribute("href") ?? "",
+					current.id
+				);
+				prefetchPanelTab(queryClient, current.id, segment, current);
+			}),
+		[queryClient]
+	);
+	useEffect(() => intent.cancel, [intent]);
+	return useMemo(
+		() => ({
+			onFocus: (event: React.SyntheticEvent<HTMLAnchorElement>) =>
+				intent.now(event.currentTarget),
+			onPointerEnter: (event: React.SyntheticEvent<HTMLAnchorElement>) =>
+				intent.enter(event.currentTarget),
+			onPointerLeave: intent.cancel,
+			onTouchStart: (event: React.SyntheticEvent<HTMLAnchorElement>) =>
+				intent.now(event.currentTarget),
+		}),
+		[intent]
+	);
+}
+
 export function PanelNav() {
 	const { access, basePath, game } = usePanel();
+	const warm = useTabWarmup();
 	const pathname = usePathname();
 	const scrollerRef = useRef<HTMLElement>(null);
 	const sentinelRef = useRef<HTMLDivElement>(null);
@@ -261,6 +315,8 @@ export function PanelNav() {
 									aria-current={tab.active ? "page" : undefined}
 									className={cn(TAB_LINK, tab.active && ACTIVE_UNDERLINE)}
 									href={tab.href}
+									prefetch
+									{...warm}
 								>
 									{tab.label}
 								</GuardedLink>

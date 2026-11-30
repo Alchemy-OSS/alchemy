@@ -15,6 +15,28 @@ import { formatBytes, formatPercent } from "./format";
 export const DEFAULT_METRICS_RANGE: MetricsRange = "24h";
 /** Search param holding the selected range (`?range=7d`). */
 export const METRICS_RANGE_PARAM = "range";
+/** The series the Overview charts ask for (also what a prefetch asks for). */
+export const OVERVIEW_METRIC_SERIES: readonly MetricSeries[] = [
+	"cpu",
+	"memory",
+	"players",
+	"netRx",
+	"netTx",
+];
+/** Statuses of a server that has never run, or is going away: no history to chart. */
+const NO_HISTORY_STATUSES: ReadonlySet<string> = new Set([
+	"pending_payment",
+	"queued",
+	"provisioning",
+	"deleting",
+	"deleted",
+]);
+
+/** Whether the Overview shows (and loads) the metrics charts for this status. */
+export function hasMetricsHistory(status: string): boolean {
+	return !NO_HISTORY_STATUSES.has(status);
+}
+
 /** Below this many samples the charts show "Collecting data…". */
 export const MIN_CHART_SAMPLES = 3;
 
