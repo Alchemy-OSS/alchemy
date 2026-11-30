@@ -13,6 +13,7 @@ const TRAILING_SLASHES = /\/+$/;
 export interface SiteEnv {
 	ALLOW_LOCAL_DOCS_URL?: string;
 	NEXT_PUBLIC_DOCS_URL?: string;
+	NEXT_PUBLIC_SITE_INDEXING?: string;
 	NEXT_PUBLIC_SITE_URL?: string;
 	NODE_ENV?: string;
 }
@@ -88,3 +89,19 @@ export function docsHref(path = ""): string | null {
 
 /** Metadata for private pages (dashboard, panel, login…): never indexed (v5 H9). */
 export const NO_INDEX = { follow: false, index: false } as const;
+
+/**
+ * Whether search engines may index this deployment: only with a site URL
+ * AND `NEXT_PUBLIC_SITE_INDEXING` set to `1` or `true`. Previews that set a
+ * site URL for absolute links stay unindexed until the switch is on.
+ */
+export function resolveSiteIndexable(env: SiteEnv): boolean {
+	const flag = env.NEXT_PUBLIC_SITE_INDEXING?.trim().toLowerCase();
+	return resolveSiteUrl(env) !== null && (flag === "1" || flag === "true");
+}
+
+/** Read by the root layout, sitemap.ts and robots.ts. */
+export const SITE_INDEXABLE: boolean = resolveSiteIndexable({
+	NEXT_PUBLIC_SITE_INDEXING: process.env.NEXT_PUBLIC_SITE_INDEXING,
+	NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+});

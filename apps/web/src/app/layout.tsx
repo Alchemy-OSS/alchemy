@@ -8,12 +8,14 @@ import { TAGLINE } from "@alchemy/shared/github";
 
 import { AccountNotices } from "@/components/account-notices";
 import Header from "@/components/header";
+import { JsonLd } from "@/components/json-ld";
 import MobileBar from "@/components/mobile-bar";
 import Providers from "@/components/providers";
 import { BRAND, brandThemeStyle } from "@/lib/branding";
 import { gameNamesSentence } from "@/lib/copy";
 import { getGithubStars } from "@/lib/github-stars";
-import { SITE_URL } from "@/lib/site";
+import { siteJsonLd } from "@/lib/seo/json-ld";
+import { NO_INDEX, SITE_INDEXABLE, SITE_URL } from "@/lib/site";
 
 const geistSans = Geist({
 	subsets: ["latin"],
@@ -46,6 +48,8 @@ export const metadata: Metadata = {
 		title: TITLE,
 		type: "website",
 	},
+	// Previews and unswitched deployments: every page is noindex (SITE_INDEXABLE).
+	...(SITE_INDEXABLE ? {} : { robots: NO_INDEX }),
 	title: {
 		default: TITLE,
 		template: `%s · ${BRAND.shortName}`,
@@ -77,6 +81,7 @@ export default async function RootLayout({
 			<body
 				className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
 			>
+				<JsonLd data={siteJsonLd(SITE_URL)} />
 				<Providers>
 					<a
 						className="sr-only rounded-md bg-foreground font-medium text-background text-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
