@@ -1,5 +1,9 @@
 import { z } from "zod";
 import {
+	BackupExcludeResponseSchema,
+	SetBackupExcludeInputSchema,
+} from "./backup-exclude";
+import {
 	BACKUP_ID_PATTERN,
 	BackupFetchParamsSchema,
 	BackupUploadParamsSchema,
@@ -141,6 +145,13 @@ export const AGENT_FEATURES = [
 	 * game's file owner and adds the `--volume`).
 	 */
 	"extra-mounts",
+	/**
+	 * `backup.getExclude` / `backup.setExclude`: the agent keeps a per-server
+	 * list of what backups leave out and applies it to every `backup.create`;
+	 * restores keep the current files it leaves out. See
+	 * `@alchemy/shared/backup-exclude`.
+	 */
+	"backup-exclude",
 ] as const;
 export type AgentFeature = (typeof AGENT_FEATURES)[number];
 
@@ -512,12 +523,19 @@ export const RpcMethods = {
 	 * GET) into the local backups dir; see `@alchemy/shared/backups-offsite`.
 	 */
 	"backup.fetch": { params: BackupFetchParamsSchema, result: BackupSchema },
+	/** Feature "backup-exclude": what backups leave out (`@alchemy/shared/backup-exclude`). */
+	"backup.getExclude": { params: Empty, result: BackupExcludeResponseSchema },
 
 	"backup.list": {
 		params: Empty,
 		result: z.object({ backups: z.array(BackupSchema).max(1000) }),
 	},
 	"backup.restore": { params: z.object({ id: z.string() }), result: Ok },
+	/** Feature "backup-exclude": replace the list; applies to the next backup. */
+	"backup.setExclude": {
+		params: z.object({ settings: SetBackupExcludeInputSchema }),
+		result: BackupExcludeResponseSchema,
+	},
 	/**
 	 * v4 F2 (feature "offsite-backups"): PUT parts of a local backup to
 	 * presigned UploadPart URLs and return their ETags.
@@ -738,6 +756,8 @@ export type RpcMethod = keyof typeof RpcMethods;
  */
 export const RPC_METHOD_FEATURES = {
 	"backup.fetch": "offsite-backups",
+	"backup.getExclude": "backup-exclude",
+	"backup.setExclude": "backup-exclude",
 	"backup.upload": "offsite-backups",
 	"fs.search": "fs-search",
 	"host.cancelShutdown": "prepare-shutdown",

@@ -51,6 +51,10 @@ import {
 	WaitlistResponseSchema,
 } from "./availability";
 import {
+	BackupExcludeResponseSchema,
+	SetBackupExcludeInputSchema,
+} from "./backup-exclude";
+import {
 	BackupRecordDtoSchema,
 	BackupsResponseSchema,
 	CreateBackupInputSchema,
@@ -817,6 +821,27 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		response: Ok,
 		since: "v1",
 		summary: "Delete a backup",
+		tag: "Backups",
+	}),
+	route({
+		access: "backups",
+		auth: "user",
+		method: "GET",
+		path: `${S}/backups/exclude`,
+		response: BackupExcludeResponseSchema,
+		since: "v7",
+		summary: "What backups leave out",
+		tag: "Backups",
+	}),
+	route({
+		access: "backups",
+		auth: "user",
+		body: SetBackupExcludeInputSchema,
+		method: "PUT",
+		path: `${S}/backups/exclude`,
+		response: BackupExcludeResponseSchema,
+		since: "v7",
+		summary: "Change what backups leave out",
 		tag: "Backups",
 	}),
 

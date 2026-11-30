@@ -67,6 +67,7 @@ export const ADVERTISED_FEATURES: readonly AgentFeature[] = [
 	"fs-search",
 	"stop-timeout",
 	"extra-mounts",
+	"backup-exclude",
 ];
 
 /**
@@ -358,8 +359,10 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		"backup.create": (p) => backups.create(p.name, p.scheduleId),
 		"backup.delete": (p) => backups.delete(p.id),
 		"backup.fetch": (p) => backups.fetch(p),
+		"backup.getExclude": () => backups.getExclude(),
 		"backup.list": () => backups.list(),
 		"backup.restore": (p) => withGrace(backups.restore(p.id), "backup.restore"),
+		"backup.setExclude": (p) => backups.setExclude(p.settings),
 		"backup.upload": (p) => backups.upload(p),
 		"config.apply": (p) =>
 			withGrace(game.applyConfig(p.config, p.restart), "config.apply"),
