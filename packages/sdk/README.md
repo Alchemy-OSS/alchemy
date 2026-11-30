@@ -30,9 +30,9 @@ await client.servers.waitFor(serverId, "active");
 await client.servers.command(serverId, "say Welcome back");
 ```
 
-Related: the [Alchemy MCP server](https://github.com/amajorai/alchemy-mcp),
+Related: the [Alchemy MCP server](https://github.com/Alchemy-OSS/alchemy-mcp),
 which lets an AI assistant use this SDK for you, and
-[Alchemy](https://github.com/amajorai/alchemy) itself.
+[Alchemy](https://github.com/Alchemy-OSS/alchemy) itself.
 
 ## What it does
 
@@ -166,8 +166,8 @@ bun run build
 ```
 
 The code is developed in the
-[main Alchemy repository](https://github.com/amajorai/alchemy) under
-`packages/sdk`; the repository `amajorai/alchemy-sdk` is a copy of it.
+[main Alchemy repository](https://github.com/Alchemy-OSS/alchemy) under
+`packages/sdk`; the repository `Alchemy-OSS/alchemy-sdk` is a copy of it.
 `src/generated/api.ts` holds the types of the API. It is generated from the
 API contract in the main repository (`bun run generate` there), so do not
 edit it by hand.

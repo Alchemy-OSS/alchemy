@@ -28,8 +28,8 @@ Replace `https://api.example.com` with the address of your Alchemy API and
 `agc_your_key_here` with your own key. Then ask the assistant something like "Which of my servers are running?" or
 "Why did my Minecraft server crash last night?".
 
-Related: the [Alchemy SDK](https://github.com/amajorai/alchemy-sdk) this
-program is built on, and [Alchemy](https://github.com/amajorai/alchemy)
+Related: the [Alchemy SDK](https://github.com/Alchemy-OSS/alchemy-sdk) this
+program is built on, and [Alchemy](https://github.com/Alchemy-OSS/alchemy)
 itself.
 
 ## What it is
@@ -205,7 +205,7 @@ bun run build
 The tools are plain functions in `src/tools.ts`, the safety rules are in
 `src/safety.ts`, and `src/server.ts` is the only file that knows the MCP
 library. The code is developed in the
-[main Alchemy repository](https://github.com/amajorai/alchemy) under
+[main Alchemy repository](https://github.com/Alchemy-OSS/alchemy) under
 `packages/mcp`; this repository is a copy of it.
 
 Security problems: see [SECURITY.md](./SECURITY.md).

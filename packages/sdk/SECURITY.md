@@ -12,7 +12,7 @@ problem.**
 Use GitHub's private vulnerability reporting for this repository: open the
 **Security** tab and choose **Report a vulnerability**. Only the maintainers
 can read the report. The main repository,
-[amajorai/alchemy](https://github.com/amajorai/alchemy), takes reports the
+[Alchemy-OSS/alchemy](https://github.com/Alchemy-OSS/alchemy), takes reports the
 same way; a problem in the Alchemy platform itself, and not in this SDK,
 belongs there.
 
