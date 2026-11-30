@@ -24,6 +24,7 @@ export const PANEL_SECTIONS: readonly PanelSection[] = [
 	{ key: "t", label: "Schedules", more: true, segment: "schedules" },
 	{ key: "a", label: "Activity", more: true, segment: "activity" },
 	{ key: "i", label: "Assistant", more: true, segment: "assistant" },
+	{ key: "d", label: "Add-ons", more: true, segment: "addons" },
 	{ key: "s", label: "Settings", more: false, segment: "settings" },
 ];
 
