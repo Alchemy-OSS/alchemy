@@ -31,7 +31,7 @@ export default function RouteError({
 				{digest ? " and mention the reference below" : ""}.
 			</p>
 			{digest ? (
-				<code className="rounded-md border px-2 py-1 font-mono text-xs">
+				<code className="rounded-md bg-card px-2 py-1 font-mono text-xs">
 					{digest}
 				</code>
 			) : null}

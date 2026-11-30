@@ -85,7 +85,7 @@ export function ShortcutsOverview() {
 							<h3 className="pb-1 text-[13px] text-muted-foreground">
 								{group.heading}
 							</h3>
-							<ul className="divide-y border-y">
+							<ul>
 								{group.items.map((item) => (
 									<li
 										className="flex min-h-9 items-center justify-between gap-4 py-1.5 text-sm"

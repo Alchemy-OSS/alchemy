@@ -244,10 +244,7 @@ export function QuickAccess({
 			{recent.length > 0 ? (
 				<>
 					<span
-						className={cn(
-							"shrink-0 font-medium",
-							quick.length > 0 && "border-l pl-3"
-						)}
+						className={cn("shrink-0 font-medium", quick.length > 0 && "pl-3")}
 					>
 						Recent
 					</span>

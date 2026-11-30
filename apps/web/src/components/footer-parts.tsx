@@ -21,7 +21,7 @@ export function FooterColumn({
 	const toggle = useCallback(() => setOpen((value) => !value), []);
 	const listId = useId();
 	return (
-		<div className="max-md:border-b">
+		<div>
 			<h3 className="font-medium text-sm md:mb-4">
 				<button
 					aria-controls={listId}

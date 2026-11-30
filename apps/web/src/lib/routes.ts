@@ -52,6 +52,9 @@ export const routes = {
 	/** Where the mailed reset link lands (v6 U6). */
 	resetPassword: PASSWORD_RESET_PATH as Route,
 	server: (id: string) => `/servers/${id}` as Route,
+	/** Create an account; `next` is where to go once signed in. */
+	signup: (next?: string) =>
+		(next ? `/signup?next=${encodeURIComponent(next)}` : "/signup") as Route,
 	success: (serverId: string) =>
 		`/success?serverId=${encodeURIComponent(serverId)}` as Route,
 	/** Support channels and troubleshooting (v5 H8). */

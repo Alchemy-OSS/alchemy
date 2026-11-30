@@ -72,7 +72,7 @@ export function ConsoleFilterSelect({
 		<Select onValueChange={onValueChange} value={value}>
 			<SelectTrigger
 				aria-label="Filter console"
-				className="h-8 border-transparent text-xs hover:bg-accent"
+				className="h-8 text-xs"
 				size="sm"
 			>
 				<SelectValue>{filterLabel}</SelectValue>
@@ -155,7 +155,7 @@ export function ConsoleSearchBar({
 	return (
 		<search
 			aria-label="Search the console"
-			className="flex flex-wrap items-center gap-1.5 border-b px-3 py-1.5"
+			className="flex flex-wrap items-center gap-1.5 px-3 py-1.5"
 		>
 			<div className="relative min-w-40 flex-1">
 				<Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />

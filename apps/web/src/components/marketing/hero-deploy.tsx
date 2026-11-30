@@ -130,7 +130,7 @@ export function HeroDeploy({
 				/>
 			</div>
 
-			<div className="border-t py-6 xl:border-t-0 xl:pt-0 xl:pb-10">
+			<div className="py-6 xl:pt-0 xl:pb-10">
 				<p className="sr-only" id="hero-games">
 					Pick a game to see its server
 				</p>
@@ -184,9 +184,9 @@ export function DeploySteps() {
 	return (
 		<section
 			aria-label={`Example: deploying a ${game.name} server`}
-			className="min-w-0 rounded-2xl border bg-card"
+			className="min-w-0 rounded-2xl bg-card"
 		>
-			<div className="flex h-14 items-center justify-between gap-4 border-b px-5 text-sm sm:px-6">
+			<div className="flex h-14 items-center justify-between gap-4 px-5 text-sm sm:px-6">
 				<span className="flex min-w-0 items-center gap-2.5">
 					<GameIcon className="size-6" gameId={game.id} />
 					<span className="truncate font-medium">{game.name}</span>
@@ -198,7 +198,9 @@ export function DeploySteps() {
 							aria-pressed={g.id === game.id}
 							className={cn(
 								"grid size-8 place-items-center rounded-full outline-none transition focus-visible:ring-2 focus-visible:ring-ring",
-								g.id === game.id ? "bg-muted" : "opacity-60 hover:opacity-100"
+								g.id === game.id
+									? "bg-background"
+									: "opacity-60 hover:opacity-100"
 							)}
 							key={g.id}
 							onClick={onPick}
@@ -214,7 +216,7 @@ export function DeploySteps() {
 				{steps.map((step, i) => (
 					<li
 						// Phones put the detail on a line of its own, so it is never cut off.
-						className="motion-safe:fade-in motion-safe:slide-in-from-bottom-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 border-b py-3.5 text-sm last:border-b-0 motion-safe:animate-in motion-safe:duration-500 sm:flex sm:gap-4"
+						className="motion-safe:fade-in motion-safe:slide-in-from-bottom-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-3.5 text-sm motion-safe:animate-in motion-safe:duration-500 sm:flex sm:gap-4"
 						key={step.label}
 						style={{
 							animationDelay: `${i * STEP_MS}ms`,
@@ -234,7 +236,7 @@ export function DeploySteps() {
 					</li>
 				))}
 			</ol>
-			<div className="flex items-center justify-between gap-4 border-t px-5 py-4 text-sm sm:px-6">
+			<div className="flex items-center justify-between gap-4 px-5 py-4 text-sm sm:px-6">
 				<span className="text-muted-foreground">
 					{plan ? `${plan.name} plan` : "Recommended plan"}
 				</span>

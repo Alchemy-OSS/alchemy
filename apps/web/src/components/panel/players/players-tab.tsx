@@ -387,7 +387,7 @@ function SelectionBar({
 	return (
 		<div
 			aria-live="polite"
-			className="flex flex-wrap items-center gap-1 border-b px-3 py-1.5"
+			className="flex flex-wrap items-center gap-1 rounded-lg bg-card px-3 py-1.5"
 		>
 			<span className="mr-2 font-medium text-xs">{count} selected</span>
 			{bulk.map((item) => (
@@ -732,7 +732,7 @@ function OnlinePlayers({
 
 	const notice = onlineNotice(playersQuery, visible.length, query);
 	return (
-		<Card>
+		<Card variant="plain">
 			<CardHeader>
 				<CardTitle>Online</CardTitle>
 				<CardDescription className="flex items-center gap-2">

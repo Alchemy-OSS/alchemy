@@ -111,7 +111,7 @@ function ActivityItem({
 	const target = activityTarget(entry.type);
 	const link = target && canSeeTab(access, target.segment) ? target : null;
 	return (
-		<li className="group/entry flex items-start gap-3 py-2.5">
+		<li className="group/entry -mx-2 flex items-start gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-card">
 			<Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 			<div className="min-w-0 flex-1">
 				<p className="break-words text-sm">{entry.message}</p>
@@ -406,7 +406,7 @@ export function ActivityTab() {
 								{group.entries.length}
 							</span>
 						</h3>
-						<ul className="divide-y">
+						<ul>
 							{group.entries.map((entry) => (
 								<ActivityItem entry={entry} key={entry.id} onCopy={onCopy} />
 							))}
@@ -430,9 +430,9 @@ export function ActivityTab() {
 	}
 
 	return (
-		<div className="space-y-4">
+		<div className="space-y-12">
 			<CrashesCard />
-			<Card>
+			<Card variant="plain">
 				<CardHeader>
 					<CardTitle>Activity</CardTitle>
 					<CardDescription>

@@ -166,7 +166,7 @@ function SuggestionButton({
 	const onClick = useCallback(() => onPick(prompt), [onPick, prompt]);
 	return (
 		<button
-			className="rounded-md border px-3 py-2 text-left text-[13px] text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+			className="rounded-md bg-card px-3 py-2 text-left text-[13px] text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-50"
 			disabled={disabled}
 			onClick={onClick}
 			type="button"
@@ -287,8 +287,8 @@ export function AssistantTab() {
 			<Suspense fallback={null}>
 				<PromptPrefill onPrompt={setInput} />
 			</Suspense>
-			<div className="flex h-[70vh] min-h-[28rem] flex-col rounded-md border">
-				<header className="flex items-center justify-between gap-3 border-b px-4 py-2.5">
+			<div className="flex h-[70vh] min-h-[28rem] flex-col rounded-xl bg-card">
+				<header className="flex items-center justify-between gap-3 px-4 py-2.5">
 					<div className="min-w-0">
 						<h2 className="font-medium text-sm">Server assistant</h2>
 						<p className="truncate text-muted-foreground text-xs">
@@ -305,7 +305,7 @@ export function AssistantTab() {
 					</Button>
 				</header>
 
-				<div className="min-h-0 flex-1">
+				<div className="mx-2 min-h-0 flex-1 overflow-hidden rounded-lg bg-background">
 					{messages.length === 0 ? (
 						<div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center gap-4 overflow-auto px-4 py-6 text-center">
 							<div className="space-y-1">
@@ -389,7 +389,7 @@ export function AssistantTab() {
 					)}
 				</div>
 
-				<footer className="space-y-2 border-t px-4 py-3">
+				<footer className="space-y-2 px-4 py-3">
 					{error ? (
 						<Alert variant="destructive">
 							<AlertTriangle />

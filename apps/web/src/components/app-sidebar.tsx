@@ -246,7 +246,7 @@ export function AppSidebar() {
 	return (
 		<aside
 			aria-label="App"
-			className="fixed inset-y-0 left-0 z-40 flex w-[var(--app-sidebar-width,15rem)] flex-col border-border/60 border-r bg-background px-3 pt-4 pb-3 max-md:hidden print:hidden"
+			className="fixed inset-y-0 left-0 z-40 flex w-[var(--app-sidebar-width,15rem)] flex-col bg-sidebar px-3 pt-4 pb-3 max-md:hidden print:hidden"
 			data-app-sidebar=""
 		>
 			<Link
@@ -364,7 +364,7 @@ export function AppSidebar() {
 				</Group>
 			</nav>
 
-			<div className="mt-3 border-border/60 border-t pt-3">
+			<div className="mt-3 pt-3">
 				<AccountButton />
 			</div>
 		</aside>

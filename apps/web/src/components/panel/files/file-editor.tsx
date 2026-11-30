@@ -110,8 +110,8 @@ function EditorFrame({
 	meta?: React.ReactNode;
 }) {
 	return (
-		<div className="flex flex-col rounded-md border">
-			<div className="flex flex-wrap items-center gap-2 border-b px-2 py-2">
+		<div className="flex flex-col overflow-hidden rounded-xl bg-card [&_[data-slot=skeleton]]:bg-background">
+			<div className="flex flex-wrap items-center gap-2 px-2 py-2">
 				<Button
 					aria-label="Back to files"
 					onClick={onBack}

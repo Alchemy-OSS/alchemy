@@ -38,7 +38,7 @@ export function PlanCards() {
 	return (
 		<div>
 			<div className="mb-8 flex flex-col items-start gap-3">
-				<fieldset className="inline-flex rounded-full border p-1">
+				<fieldset className="inline-flex rounded-full bg-muted p-1">
 					<legend className="sr-only">Billing model</legend>
 					{(
 						[
@@ -50,7 +50,7 @@ export function PlanCards() {
 							className={cn(
 								"cursor-pointer rounded-full px-4 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
 								billing === value
-									? "bg-muted text-foreground"
+									? "bg-background text-foreground shadow-sm"
 									: "text-muted-foreground hover:text-foreground"
 							)}
 							key={value}
@@ -74,21 +74,21 @@ export function PlanCards() {
 				) : null}
 			</div>
 
-			<div className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 xl:grid-cols-4">
+			<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
 				{SELLABLE_PLAN_LIST.map((plan) => {
 					const popular = plan.id === POPULAR_PLAN_ID;
 					return (
 						<div
 							className={cn(
-								"flex flex-col p-6 sm:p-8",
-								popular ? "bg-card" : "bg-background"
+								"flex flex-col rounded-2xl p-6 sm:p-8",
+								popular ? "bg-foreground/[0.06]" : "bg-card"
 							)}
 							key={plan.id}
 						>
 							<h3 className="flex items-center gap-2 font-medium text-[15px]">
 								{plan.name}
 								{popular ? (
-									<span className="rounded-full bg-muted px-2 py-0.5 font-medium text-xs">
+									<span className="rounded-full bg-background px-2 py-0.5 font-medium text-xs">
 										Popular
 									</span>
 								) : null}
@@ -124,7 +124,7 @@ export function PlanCards() {
 									</>
 								)}
 							</PriceTag>
-							<ul className="mt-6 flex-1 space-y-2.5 border-t pt-6 text-sm">
+							<ul className="mt-6 flex-1 space-y-2.5 pt-6 text-sm">
 								{[
 									planMemoryText(plan),
 									`${plan.volumeGb} GB for your world and files`,

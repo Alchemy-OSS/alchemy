@@ -15,6 +15,7 @@ const PRIVATE_PATHS = [
 	"/servers",
 	"/settings",
 	"/sign-in",
+	"/signup",
 	"/success",
 ];
 

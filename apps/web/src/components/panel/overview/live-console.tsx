@@ -121,7 +121,7 @@ export function LiveConsole() {
 					<ArrowRight aria-hidden className="size-3.5 sm:hidden" />
 				</Link>
 			</div>
-			<div className="overflow-hidden rounded-[10px] border bg-black">
+			<div className="overflow-hidden rounded-lg bg-black">
 				<ol
 					aria-label="Latest console output"
 					className="h-52 overflow-y-auto px-3 py-2.5 font-mono text-[12.5px] text-neutral-300 leading-[1.55] [scrollbar-color:#404040_transparent] [scrollbar-width:thin]"
@@ -146,7 +146,7 @@ export function LiveConsole() {
 				</ol>
 				{canWrite ? (
 					<form
-						className="flex items-center gap-2 border-neutral-800 border-t px-3"
+						className="flex items-center gap-2 bg-white/[0.06] px-3"
 						onSubmit={onSubmit}
 					>
 						<span

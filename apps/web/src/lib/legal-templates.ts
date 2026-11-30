@@ -1,6 +1,5 @@
 import { ACCOUNT_DELETION_GRACE_DAYS } from "@alchemy/shared/account-deletion";
 import type { LegalDocumentId } from "@alchemy/shared/legal";
-import { TRIAL } from "@alchemy/shared/plans";
 
 /**
  * Placeholder legal texts (v5 B6). These are TEMPLATES for counsel to
@@ -51,7 +50,6 @@ const terms: LegalTemplate = {
 			heading: "3. Your account",
 			items: [
 				"Give accurate information and keep your credentials secret. You are responsible for activity under your account, including members and API keys you create.",
-				`One free trial per person. Free trial servers are limited to ${TRIAL.freeHours} running hours and are deleted after ${TRIAL.inactiveDeleteDays} days without use.`,
 				"You must be old enough to form a binding contract where you live, and at least 16.",
 			],
 		},
@@ -104,8 +102,7 @@ const terms: LegalTemplate = {
 			],
 		},
 	],
-	summary:
-		"The agreement between you and {{COMPANY_NAME}} for using Alchemy.",
+	summary: "The agreement between you and {{COMPANY_NAME}} for using Alchemy.",
 };
 
 const privacy: LegalTemplate = {
@@ -131,7 +128,7 @@ const privacy: LegalTemplate = {
 			items: [
 				"To provide the Service you signed up for (contract).",
 				"To bill you and meet tax and accounting duties (contract, legal obligation).",
-				"To keep the platform secure and prevent abuse, including trial abuse (legitimate interest).",
+				"To keep the platform secure and prevent abuse (legitimate interest).",
 				"To send service emails such as verification, alerts you configured and important changes (contract, legitimate interest).",
 				"To notify you when a waitlisted plan or region opens (consent; unsubscribe at any time).",
 			],
@@ -149,7 +146,6 @@ const privacy: LegalTemplate = {
 				"Account and server data: for as long as your account exists.",
 				`After you request account deletion: servers are removed at once; remaining account data is purged after ${ACCOUNT_DELETION_GRACE_DAYS} days, and activity logs are anonymised.`,
 				"Billing records: as long as tax law requires.",
-				`Free trial servers: deleted after ${TRIAL.inactiveDeleteDays} days without use.`,
 				"Waitlist entries: deleted after notification, after 12 months without renewal, or on request.",
 			],
 		},
@@ -187,7 +183,7 @@ const acceptableUse: LegalTemplate = {
 				"Open proxies, VPN exits, traffic relays or anonymisation services.",
 				"Sending spam or bulk unsolicited messages.",
 				"Illegal content, content that infringes intellectual property, child sexual abuse material, or content that incites violence or hatred.",
-				"Creating several accounts to obtain more free trials, or otherwise circumventing limits and billing.",
+				"Creating several accounts, or otherwise circumventing limits and billing.",
 				"Breaking a game's end user license agreement or the publisher's server rules (for example the Minecraft EULA or Valve's server operator rules).",
 			],
 		},
@@ -210,31 +206,25 @@ const acceptableUse: LegalTemplate = {
 const refunds: LegalTemplate = {
 	sections: [
 		{
-			heading: "1. Free trial first",
-			paragraphs: [
-				`Eligible games can be tried for free (${TRIAL.freeHours} running hours, no card). We encourage you to test before paying.`,
-			],
-		},
-		{
-			heading: "2. Monthly plans",
+			heading: "1. Monthly plans",
 			paragraphs: [
 				"You can cancel any time; the plan runs until the end of the paid period and is not renewed. If a server could not be provisioned or was unusable because of a fault on our side, contact us within 14 days for a full or pro-rata refund.",
 			],
 		},
 		{
-			heading: "3. Usage billing",
+			heading: "2. Usage billing",
 			paragraphs: [
 				"Usage is charged for hours your server's machine actually existed, per started hour, plus add-ons and any stated monthly minimum. Usage already consumed is not refundable, except where it was caused by a fault on our side.",
 			],
 		},
 		{
-			heading: "4. Statutory rights",
+			heading: "3. Statutory rights",
 			paragraphs: [
 				"If you are a consumer, you may have a statutory right to withdraw from the contract. Because the Service starts immediately at your request, the withdrawal right may expire once the server is provisioned, to the extent the law of {{JURISDICTION}} allows. Nothing here limits rights you have by law.",
 			],
 		},
 		{
-			heading: "5. How to ask",
+			heading: "4. How to ask",
 			paragraphs: [
 				"Email {{CONTACT_EMAIL}} with your account email and the server concerned. Refunds are paid to the original payment method through our payment processor.",
 			],

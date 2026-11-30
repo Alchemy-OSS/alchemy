@@ -17,7 +17,7 @@ export function useModifierLabel(): string {
 }
 
 const KEY_CAP =
-	"inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border bg-muted/50 px-1 font-medium text-[11px] text-muted-foreground leading-none";
+	"inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] bg-foreground/[0.07] px-1 font-medium text-[11px] text-muted-foreground leading-none";
 
 /**
  * Keys of a shortcut as small caps, in the UI font. "Ctrl" stands for the

@@ -73,7 +73,7 @@ function EmbedCode({ label, name }: { label: string; name: string }) {
 		name
 	);
 	return (
-		<div className="grid gap-2 border-t pt-4">
+		<div className="grid gap-2 pt-4">
 			<p className="font-medium text-sm">Status badge</p>
 			{/* biome-ignore lint/performance/noImgElement: the badge is an SVG served by the API. */}
 			<img
@@ -91,7 +91,7 @@ function EmbedCode({ label, name }: { label: string; name: string }) {
 					<span className="text-[13px] text-muted-foreground">
 						{item.title}
 					</span>
-					<div className="flex items-start gap-1 rounded-md border px-2 py-1.5">
+					<div className="flex items-start gap-1 rounded-md bg-background px-2 py-1.5">
 						<code className="min-w-0 flex-1 break-all font-mono text-xs">
 							{item.code}
 						</code>

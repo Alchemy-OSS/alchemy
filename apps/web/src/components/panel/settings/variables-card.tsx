@@ -238,6 +238,7 @@ export function VariablesCard({
 	description,
 	disabled = false,
 	children,
+	variant = "default",
 }: {
 	variables?: GameVariable[];
 	title?: string;
@@ -246,6 +247,8 @@ export function VariablesCard({
 	disabled?: boolean;
 	/** Extra content above the fields (hints, links). */
 	children?: React.ReactNode;
+	/** "plain" sits on the page (Mods tab); Settings keeps the box. */
+	variant?: "default" | "plain";
 }) {
 	const { server, game } = usePanel();
 	const queryClient = useQueryClient();
@@ -328,7 +331,7 @@ export function VariablesCard({
 	);
 
 	return (
-		<Card>
+		<Card variant={variant}>
 			<form onSubmit={onSubmit}>
 				<CardHeader>
 					<CardTitle>{title}</CardTitle>

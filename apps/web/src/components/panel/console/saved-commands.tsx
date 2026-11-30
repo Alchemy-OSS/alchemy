@@ -165,7 +165,7 @@ function EditChip({
 		[onRemove, pin.command]
 	);
 	return (
-		<li className="inline-flex h-6 shrink-0 items-center rounded-md border text-xs">
+		<li className="inline-flex h-6 shrink-0 items-center rounded-md bg-background text-xs">
 			<Button
 				aria-label={`Move ${pin.label} left`}
 				className="size-6"

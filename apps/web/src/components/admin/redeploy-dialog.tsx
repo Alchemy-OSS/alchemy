@@ -77,7 +77,7 @@ function BatchPreview({ plan }: { plan: FleetRolloutDto }) {
 		);
 	}
 	return (
-		<div className="grid gap-2 rounded-md border p-3">
+		<div className="grid gap-2 rounded-md bg-muted p-3">
 			<p className="text-sm">
 				{plan.total} server{plan.total === 1 ? "" : "s"} in{" "}
 				{plan.batches.length} batch{plan.batches.length === 1 ? "" : "es"} to
@@ -87,7 +87,7 @@ function BatchPreview({ plan }: { plan: FleetRolloutDto }) {
 			<ol className="flex flex-wrap gap-1.5">
 				{plan.batches.map((batch) => (
 					<li
-						className="rounded-md border px-2 py-1 text-[11px] tabular-nums"
+						className="rounded-md bg-background px-2 py-1 text-[11px] tabular-nums"
 						key={batch.index}
 					>
 						{batch.index === 0 && plan.input.canaryPercent > 0

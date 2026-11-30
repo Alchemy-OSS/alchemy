@@ -245,7 +245,7 @@ function Sidebar({
 					// Adjust the padding for floating and inset variants.
 					variant === "floating" || variant === "inset"
 						? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
-						: "group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l",
+						: "group-data-[collapsible=icon]:w-(--sidebar-width-icon)",
 					className
 				)}
 				data-side={side}
@@ -335,7 +335,7 @@ function SidebarInset({ className, ...props }: ComponentProps<"main">) {
 function SidebarInput({ className, ...props }: ComponentProps<typeof Input>) {
 	return (
 		<Input
-			className={cn("h-8 w-full bg-background shadow-none", className)}
+			className={cn("h-8 w-full shadow-none", className)}
 			data-sidebar="input"
 			data-slot="sidebar-input"
 			{...props}

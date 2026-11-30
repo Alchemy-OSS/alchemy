@@ -34,10 +34,11 @@ export function ChoiceCard({
 	return (
 		<label
 			className={cn(
-				"relative flex cursor-pointer items-start gap-3 rounded-md border bg-background p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background",
-				checked ? "border-foreground" : "hover:border-foreground/30",
-				disabled &&
-					"cursor-not-allowed text-muted-foreground hover:border-border",
+				"relative flex cursor-pointer items-start gap-3 rounded-lg bg-card p-4 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background",
+				checked
+					? "bg-accent ring-2 ring-foreground"
+					: "hover:bg-[color-mix(in_oklch,var(--card),var(--foreground)_4%)]",
+				disabled && "cursor-not-allowed text-muted-foreground hover:bg-card",
 				className
 			)}
 			data-checked={checked || undefined}
@@ -58,7 +59,7 @@ export function ChoiceCard({
 					"mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border",
 					checked
 						? "border-foreground bg-foreground text-background"
-						: "border-border"
+						: "border-foreground/25"
 				)}
 			>
 				{checked ? <Check className="size-3" strokeWidth={3} /> : null}

@@ -22,12 +22,6 @@ import { GuardedLink } from "./navigation-guard";
 import { usePanel } from "./panel-context";
 import { CompactPowerControls } from "./power-controls";
 
-/**
- * Height of the site header the strip sticks under (h-14). Phones have no
- * header (the bottom bar replaces it), so there the strip sticks to the top.
- */
-const HEADER_HEIGHT = 56;
-
 const TAB_LINK =
 	"relative flex h-11 items-center whitespace-nowrap text-muted-foreground text-sm outline-none transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:underline focus-visible:underline-offset-4";
 
@@ -62,8 +56,10 @@ function useEdgeFades(ref: React.RefObject<HTMLElement | null>) {
 }
 
 /**
- * True once the strip is stuck under the site header, i.e. the server header
- * above it has scrolled away. The sentinel sits right above the strip.
+ * True once the strip is stuck to the top of the window, i.e. the server
+ * header above it has scrolled away. The sentinel sits right above the strip.
+ * Server pages have no site header over them: the app sidebar replaces it
+ * from md up and the bottom bar on phones.
  */
 function useStuck(ref: React.RefObject<HTMLElement | null>): boolean {
 	const [stuck, setStuck] = useState(false);
@@ -75,13 +71,10 @@ function useStuck(ref: React.RefObject<HTMLElement | null>): boolean {
 		const observer = new IntersectionObserver(
 			([entry]) => {
 				if (entry) {
-					setStuck(
-						!entry.isIntersecting &&
-							entry.boundingClientRect.top <= HEADER_HEIGHT
-					);
+					setStuck(!entry.isIntersecting && entry.boundingClientRect.top <= 0);
 				}
 			},
-			{ rootMargin: `-${HEADER_HEIGHT + 1}px 0px 0px 0px` }
+			{ rootMargin: "-1px 0px 0px 0px" }
 		);
 		observer.observe(el);
 		return () => observer.disconnect();
@@ -238,7 +231,7 @@ export function PanelNav() {
 		<>
 			<div aria-hidden className="h-0" ref={sentinelRef} />
 			<div
-				className="sticky top-0 z-30 -mx-4 mt-0! flex items-center border-b bg-background sm:mx-0 md:top-14"
+				className="sticky top-0 z-30 -mx-4 mt-0! flex items-center bg-background sm:mx-0"
 				data-panel-nav=""
 				data-stuck={stuck ? "" : undefined}
 			>

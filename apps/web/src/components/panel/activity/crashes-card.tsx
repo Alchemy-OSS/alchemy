@@ -56,7 +56,7 @@ function SignatureRow({ match }: { match: CrashSignatureMatchDto }) {
 		? crashActionTarget(match.action, basePath, game.id)
 		: null;
 	return (
-		<li className="grid gap-1 border-l-2 pl-3">
+		<li className="grid gap-1 rounded-md bg-background px-3 py-2">
 			<p className="font-medium text-sm">{match.title}</p>
 			<p className="text-muted-foreground text-xs">{match.advice}</p>
 			{target && can(target.permission) ? (
@@ -97,7 +97,7 @@ function MonoBlock({
 				{label}
 			</CollapsibleTrigger>
 			<CollapsibleContent>
-				<pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-md border bg-black p-3 font-mono text-[11px] text-neutral-200 leading-relaxed">
+				<pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-md bg-black p-3 font-mono text-[11px] text-neutral-200 leading-relaxed">
 					{children}
 				</pre>
 			</CollapsibleContent>
@@ -118,7 +118,7 @@ function IncidentItem({
 		"Unknown cause";
 	const reportPath = incident.crashReport?.path ?? incident.crashReportPath;
 	return (
-		<li className="grid gap-3 py-4 first:pt-0 last:pb-0">
+		<li className="grid gap-3 rounded-lg bg-card p-4">
 			<div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
 				<div className="min-w-0 space-y-1">
 					<p className="flex flex-wrap items-center gap-2 font-medium text-sm">
@@ -233,7 +233,7 @@ export function CrashesCard() {
 		);
 	} else {
 		body = (
-			<ul className="divide-y">
+			<ul className="grid gap-2">
 				{incidents.map((incident) => (
 					<IncidentItem
 						explain={assistantAvailable(features)}
@@ -245,7 +245,7 @@ export function CrashesCard() {
 		);
 	}
 	return (
-		<Card className="scroll-mt-32" id={CRASHES_ANCHOR}>
+		<Card className="scroll-mt-4" id={CRASHES_ANCHOR} variant="plain">
 			<CardHeader>
 				<CardTitle>Crashes</CardTitle>
 				<CardDescription>

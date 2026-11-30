@@ -3,6 +3,8 @@
 @import "fumadocs-ui/css/preset.css";
 /* The site's own design tokens, the same file the main site imports. */
 @import "../../../../packages/ui/src/styles/tokens.css";
+/* Cards, callouts, tabs, code blocks and tables: fills, not outlines. */
+@import "./surfaces.css";
 
 /*
  * The docs wear the main site's design. Fumadocs reads its own `fd` tokens,
@@ -22,7 +24,9 @@
   --color-fd-popover-foreground: var(--popover-foreground);
   --color-fd-primary: var(--primary);
   --color-fd-primary-foreground: var(--primary-foreground);
-  --color-fd-secondary: var(--secondary);
+  /* Fumadocs fills tabs, step numbers and its secondary buttons with this:
+   * the card surface, so every first-level surface is the same grey. */
+  --color-fd-secondary: var(--card);
   --color-fd-secondary-foreground: var(--secondary-foreground);
   --color-fd-muted: var(--muted);
   --color-fd-muted-foreground: var(--muted-foreground);
@@ -49,11 +53,50 @@
 /*
  * The sidebar and the page outline sit on the canvas, like the site's own
  * navigation: no tinted panel and no vertical rules. Their text lines up with
- * the 24px gutter of the header and the footer.
+ * the 24px gutter of the header and the footer. Spacing alone sets them apart
+ * from the page.
  */
 #nd-sidebar {
   background-color: transparent;
   border-inline-end-width: 0;
+}
+
+/* No rules inside the sidebar either: not above its footer, not along the
+ * edge of the phone drawer (its shadow is the edge). */
+:is(#nd-sidebar, #nd-sidebar-mobile) .border-t {
+  border-top-color: transparent;
+}
+#nd-sidebar-mobile {
+  border-inline-start-color: transparent;
+}
+
+/*
+ * The realm picker at the top of the sidebar is a field: filled like the
+ * site's inputs (bg-input/60, bg-input in dark), no outline.
+ */
+:is(#nd-sidebar, #nd-sidebar-mobile) .border.bg-fd-secondary\/50 {
+  border-color: transparent;
+  background-color: color-mix(in oklch, var(--input) 60%, transparent);
+}
+:is(#nd-sidebar, #nd-sidebar-mobile)
+  .border.bg-fd-secondary\/50:is(:hover, [data-popup-open]) {
+  background-color: var(--input);
+}
+.dark :is(#nd-sidebar, #nd-sidebar-mobile) .border.bg-fd-secondary\/50 {
+  background-color: var(--input);
+}
+.dark
+  :is(#nd-sidebar, #nd-sidebar-mobile)
+  .border.bg-fd-secondary\/50:is(:hover, [data-popup-open]) {
+  background-color: color-mix(in oklch, var(--input) 75%, transparent);
+}
+
+/*
+ * The outline's track: only the stretch of the open sections is drawn, so no
+ * grey rule runs down the left of the page outline.
+ */
+:is(#nd-toc, [data-toc-popover-content]) .stroke-fd-foreground\/10 {
+  stroke: transparent;
 }
 
 /*
@@ -123,6 +166,16 @@
   color: var(--realm-accent);
 }
 
+/*
+ * Sidebar rows round like the site's own sidebar rows (md). Fumadocs gives
+ * them rounded-lg, which on the site's scale is the dialog radius and would
+ * turn a 36px row into a pill.
+ */
+:is(#nd-sidebar, #nd-sidebar-mobile)
+:is(a[data-active], button[aria-expanded]) {
+  border-radius: calc(var(--radius) - 6px);
+}
+
 /* Focus rings and hairlines as on the site (its base layer). */
 @layer base {
   * {
@@ -159,16 +212,17 @@
 
 /*
  * Inline code in the site's type, not a code font: file names and settings
- * read like the panel, where they are plain text in a soft pill. Code blocks
- * keep the mono face, where columns must line up.
+ * read like the panel, where they are plain text in a soft pill (the canvas
+ * colour inside a card, see --docs-pill). Code blocks keep the mono face,
+ * where columns must line up.
  */
 .prose :where(:not(pre) > code):not(:where(.not-prose, .not-prose *)) {
   font-family: var(--font-sans);
   font-size: 0.875em;
   font-weight: 500;
-  background-color: var(--color-fd-muted);
+  background-color: var(--docs-pill, var(--color-fd-muted));
   border-color: transparent;
-  border-radius: calc(var(--radius) - 6px);
+  border-radius: calc(var(--radius) - 12px);
   padding: 0.125em 0.4em;
 }
 @theme inline {
@@ -194,8 +248,9 @@
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
   --color-input: var(--input);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  /* The site's scale (packages/ui/src/styles/globals.css), step for step. */
+  --radius-sm: calc(var(--radius) - 10px);
+  --radius-md: calc(var(--radius) - 6px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);

@@ -15,12 +15,13 @@
 		color-scheme: dark;
 	}
 	/* Keep focused / scrolled-to elements clear of sticky bars (WCAG 2.4.11):
-	   the 56px header, plus the sticky PanelNav on server panel pages. */
+	   the 56px header, or on server panel pages (no header: sidebar / phone
+	   bar instead) the sticky PanelNav (45px) alone. */
 	html {
 		scroll-padding-top: 4rem;
 	}
 	html:has([data-panel-nav]) {
-		scroll-padding-top: 7rem;
+		scroll-padding-top: 3.5rem;
 	}
 	/* Below lg the deploy wizard has a fixed bottom bar; toasts sit above it. */
 	@media (width < 64rem) {

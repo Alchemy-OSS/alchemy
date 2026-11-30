@@ -346,7 +346,7 @@ export function PaletteTrigger({ className }: { className?: string }) {
 		<button
 			aria-keyshortcuts="Control+K Meta+K"
 			className={cn(
-				"inline-flex size-8 items-center justify-center gap-2 rounded-full border bg-background text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:w-auto md:pr-1.5 md:pl-3",
+				"inline-flex size-8 items-center justify-center gap-2 rounded-full bg-input/60 text-[13px] text-muted-foreground outline-none transition-colors hover:bg-input hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:w-auto md:pr-1.5 md:pl-3 dark:bg-input dark:hover:bg-input/80",
 				className
 			)}
 			onClick={open}

@@ -60,7 +60,7 @@ export async function SiteFooter() {
 		<footer className="pt-8 pb-16 md:pt-16">
 			<div className={SHELL}>
 				{/* Lead: what Alchemy is, where to get help, where to start. */}
-				<div className="grid gap-8 border-b pb-10 md:pb-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
+				<div className="grid gap-8 pb-10 md:pb-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
 					<div className="flex flex-col gap-5">
 						<p className="max-w-md text-balance font-medium text-2xl tracking-[-0.03em] md:text-3xl">
 							{TAGLINE}
@@ -175,7 +175,7 @@ export async function SiteFooter() {
 
 				{/* Bottom bar. Row 1: legal links and display controls. Row 2: the
 				    company and the repository. Row 3: the trademark notice. */}
-				<div className="flex flex-col gap-6 text-muted-foreground text-sm md:border-t md:pt-8">
+				<div className="flex flex-col gap-6 text-muted-foreground text-sm md:pt-8">
 					<div className="flex flex-col-reverse items-start justify-between gap-4 sm:flex-row sm:items-center">
 						<nav
 							aria-label="Legal"
@@ -191,7 +191,7 @@ export async function SiteFooter() {
 								</Link>
 							))}
 						</nav>
-						<div className="flex items-center gap-2 [&>button]:size-10 [&>button]:rounded-full [&>button]:border [&>button]:border-border sm:[&>button]:size-8">
+						<div className="flex items-center gap-2 [&>button]:size-10 [&>button]:rounded-full [&>button]:bg-secondary sm:[&>button]:size-8">
 							<ModeToggle />
 							<BackToTop />
 						</div>

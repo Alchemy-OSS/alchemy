@@ -180,7 +180,7 @@ export default function PricingPage() {
 				<h2 className="mb-6 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
 					Add-ons
 				</h2>
-				<div className="grid gap-4 border-y py-5 sm:grid-cols-[1fr_auto] sm:items-start">
+				<div className="grid gap-4 rounded-xl bg-card p-5 sm:grid-cols-[1fr_auto] sm:items-start">
 					<div>
 						<h3 className="font-medium text-[15px]">{STATIC_IP_TITLE}</h3>
 						<p className="mt-1 max-w-2xl text-muted-foreground text-sm">

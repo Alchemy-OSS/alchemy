@@ -1,0 +1,22 @@
+/* The rail swells under the pointer: the hovered tick, then its neighbours. */
+.legal-toc-tick {
+	width: 16px;
+}
+.legal-toc-link:is(:hover, :focus-visible) .legal-toc-tick {
+	width: 26px;
+}
+.legal-toc-link:is(:hover, :focus-visible) + .legal-toc-link .legal-toc-tick,
+.legal-toc-link:has(+ .legal-toc-link:is(:hover, :focus-visible))
+	.legal-toc-tick {
+	width: 21px;
+}
+.legal-toc-link:is(:hover, :focus-visible)
+	+ .legal-toc-link
+	+ .legal-toc-link
+	.legal-toc-tick,
+.legal-toc-link:has(
+		+ .legal-toc-link + .legal-toc-link:is(:hover, :focus-visible)
+	)
+	.legal-toc-tick {
+	width: 18px;
+}

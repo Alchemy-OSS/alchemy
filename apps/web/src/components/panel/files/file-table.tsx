@@ -52,10 +52,10 @@ export interface FileTableHandlers {
 	onUp: () => void;
 }
 
-/** Sits below the page header and the stuck tab strip. */
-const STICKY_HEADER = "sticky top-[101px] z-20 bg-background";
-/** Collapsed table borders do not stick, so the header draws its own line. */
-const HEADER_LINE = "shadow-[inset_0_-1px_0_var(--border)]";
+/** Stuck below the 44px tab strip. Borders do not stick: cells draw the line. */
+const STICKY_HEADER = "sticky top-[44px] z-20 bg-card [&_tr]:border-0";
+const HEADER_LINE =
+	"shadow-[inset_0_-1px_0_color-mix(in_oklab,var(--border)_50%,transparent)]";
 const CELL = "py-2 sm:py-1.5";
 const INTERACTIVE = "button, a, input, [role=checkbox], [role=menuitem]";
 
@@ -484,7 +484,7 @@ export function FileTable({
 	return (
 		// Not the kit's <Table>: its scroll wrapper would stop the header from
 		// sticking to the page. Hidden columns keep the table inside a phone.
-		<table className="w-full caption-bottom text-[13px]">
+		<table className="w-full caption-bottom text-[13px] [&_tr]:border-border/50">
 			<TableHeader className={STICKY_HEADER}>
 				<TableRow className="border-0 hover:bg-transparent">
 					<TableHead className={cn("h-8 w-8", HEADER_LINE)}>

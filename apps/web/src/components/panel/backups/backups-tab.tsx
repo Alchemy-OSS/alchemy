@@ -767,7 +767,7 @@ function BackupsBody({
 		.map((backup) => backup.id);
 	const allState = selectAllState(selected, selectable);
 	return (
-		<Table>
+		<Table containerClassName="rounded-xl bg-card [&_tr]:border-border/50">
 			<TableHeader>
 				<TableRow>
 					<TableHead className="w-8 pr-0">
@@ -1144,7 +1144,7 @@ function BackupsPanel() {
 					</AlertDescription>
 				</Alert>
 			)}
-			<Card>
+			<Card variant="plain">
 				<CardHeader>
 					<CardTitle>Backups</CardTitle>
 					<CardDescription>

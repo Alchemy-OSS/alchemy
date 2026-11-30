@@ -193,10 +193,10 @@ export function PanelScreens() {
 							// Phones and tablets: a row of pills.
 							"h-9 rounded-full px-3.5 text-sm",
 							// Desktop: a list, one screen per row, with what it is for.
-							"lg:h-auto lg:rounded-none lg:border-t lg:px-0 lg:py-4 lg:text-left lg:last:border-b",
+							"lg:h-auto lg:rounded-xl lg:px-4 lg:py-4 lg:text-left",
 							index === active
-								? "bg-foreground text-background lg:bg-transparent lg:text-foreground"
-								: "text-muted-foreground hover:bg-subtle hover:text-foreground lg:hover:bg-transparent"
+								? "bg-foreground text-background lg:bg-card lg:text-foreground"
+								: "text-muted-foreground hover:bg-subtle hover:text-foreground lg:hover:bg-card/60"
 						)}
 						data-index={index}
 						id={`panel-tab-${screen.id}`}
@@ -230,7 +230,7 @@ export function PanelScreens() {
 				))}
 			</div>
 			<div
-				className="relative mx-auto aspect-[390/780] w-full max-w-[390px] overflow-hidden rounded-xl border bg-card sm:aspect-[1280/800] sm:max-w-none lg:order-1 lg:col-span-9"
+				className="relative mx-auto aspect-[390/780] w-full max-w-[390px] overflow-hidden rounded-xl bg-card sm:aspect-[1280/800] sm:max-w-none lg:order-1 lg:col-span-9"
 				ref={frame}
 			>
 				{SCREENS.map((screen, index) =>
