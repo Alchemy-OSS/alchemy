@@ -53,7 +53,11 @@ import {
 } from "@/lib/panel/console-view";
 import { filesHref } from "@/lib/panel/paths";
 import { panelKeys } from "@/lib/panel/queries";
-import { consoleFillHeight } from "@/lib/panel/sections";
+import {
+	CONSOLE_BOTTOM_GAP,
+	CONSOLE_STUCK_TOP,
+	consoleFillHeight,
+} from "@/lib/panel/sections";
 import {
 	type ConsoleListener,
 	useServerSocket,
@@ -381,12 +385,6 @@ function ConsoleOutput({
 }
 
 /**
- * Where the console card rests once the tab strip is stuck: the site header
- * (56px), the strip (45px) and the gap under it (16px).
- */
-const CONSOLE_STUCK_TOP = 117;
-
-/**
  * Sizes the console output so the card ends at the bottom of the window:
  * the command box is on screen without scrolling, on any window height.
  * The height goes into `--console-h` on the card; the outputs read it.
@@ -406,6 +404,7 @@ function useConsoleFill(ref: React.RefObject<HTMLDivElement | null>) {
 			}
 			const height = consoleFillHeight({
 				chrome: card.offsetHeight - output.offsetHeight,
+				gap: CONSOLE_BOTTOM_GAP,
 				stickyTop: CONSOLE_STUCK_TOP,
 				top: card.getBoundingClientRect().top + window.scrollY,
 				viewport: window.innerHeight,
@@ -601,10 +600,10 @@ function ConsolePanel() {
 
 	return (
 		<div
-			className="flex flex-col overflow-hidden rounded-md border"
+			className="flex flex-col overflow-hidden rounded-xl bg-card"
 			ref={cardRef}
 		>
-			<div className="flex items-center justify-between gap-2 border-b px-2 py-1.5 sm:px-3">
+			<div className="flex items-center justify-between gap-2 px-2 py-1.5 sm:px-3">
 				<ConnectionStatus />
 				<div className="flex items-center gap-1">
 					<Button

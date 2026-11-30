@@ -159,7 +159,7 @@ function TrialChecks({
 	resetKey: number;
 }) {
 	return (
-		<div className="mt-8 grid gap-4 border-t pt-6">
+		<div className="mt-8 grid gap-4 pt-6">
 			<h3 className="font-medium text-sm">Verification</h3>
 			{emailVerified ? null : (
 				<Alert>
@@ -607,7 +607,7 @@ export function DeployWizard() {
 						/>
 					) : null}
 
-					<div className="mt-8 flex items-center justify-between gap-3 border-t pt-6">
+					<div className="mt-8 flex items-center justify-between gap-3 pt-6">
 						<Button
 							disabled={step === 0}
 							onClick={goBack}

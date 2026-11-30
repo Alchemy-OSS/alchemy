@@ -157,10 +157,10 @@ function PlanChoice({
 		<button
 			aria-pressed={selected}
 			className={cn(
-				"flex flex-col items-start gap-1 rounded-md border p-3 text-left transition-colors",
-				"hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-				selected && "border-foreground",
-				disabled && "cursor-not-allowed opacity-45 hover:border-border"
+				"flex flex-col items-start gap-1 rounded-lg bg-background p-3 text-left transition-colors",
+				"hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+				selected && "bg-accent ring-2 ring-foreground",
+				disabled && "cursor-not-allowed opacity-45 hover:bg-background"
 			)}
 			disabled={disabled || current}
 			onClick={onClick}

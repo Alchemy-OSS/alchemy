@@ -1,0 +1,241 @@
+/*
+ * Theme of the Rust page: oxide red on weathered concrete. Day is a golden
+ * hour on the coast, night a cold moonrise with the base lit from inside.
+ */
+
+html:has([data-game-theme="rust"]) {
+	--background: #f1ece4;
+	--foreground: #231a14;
+	--card: #e8e1d6;
+	--card-foreground: #231a14;
+	--popover: #f1ece4;
+	--popover-foreground: #231a14;
+	--primary: #b0402a;
+	--primary-foreground: #ffffff;
+	--secondary: #e3dbce;
+	--secondary-foreground: #231a14;
+	--muted: #e6dfd3;
+	--muted-foreground: #63564a;
+	--accent: #e3dbce;
+	--accent-foreground: #231a14;
+	--border: #d5cabb;
+	--input: #c7baa8;
+	--ring: #b0402a;
+}
+html.dark:has([data-game-theme="rust"]) {
+	--background: #15120f;
+	--foreground: #efe6d8;
+	--card: #1e1a16;
+	--card-foreground: #efe6d8;
+	--popover: #1e1a16;
+	--popover-foreground: #efe6d8;
+	--primary: #e0603a;
+	--primary-foreground: #1a0f0a;
+	--secondary: #26211c;
+	--secondary-foreground: #efe6d8;
+	--muted: #221d19;
+	--muted-foreground: #b3a797;
+	--accent: #26211c;
+	--accent-foreground: #efe6d8;
+	--border: #302a24;
+	--input: #3d352d;
+	--ring: #e0603a;
+}
+
+[data-game-theme="rust"] {
+	--game-display:
+		var(--font-game-stencil), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#f3e7d6 40%,
+		#f6d4a8 64%,
+		#f3b377 82%,
+		#ea9156 100%
+	);
+
+	--ru-star: transparent;
+	--ru-cloud: rgb(255 246 228 / 0.72);
+	--ru-sun: #fff2cc;
+	--ru-halo: rgb(255 234 176 / 0.55);
+	--ru-sun-mark: transparent;
+	--ru-hill-far: #dba07a;
+	--ru-hill: #bd7b58;
+	--ru-sea: #5a8689;
+	--ru-sea-light: #8db3ab;
+	--ru-glint: #ffe9b4;
+	--ru-foam: #f8eddb;
+	--ru-wreck: #5a3830;
+	--ru-wreck-light: #86584a;
+	--ru-land: #cfa56a;
+	--ru-ground: #94693f;
+	--ru-path: #b58a57;
+	--ru-grass: #e0b95e;
+	--ru-front: #2b1e16;
+	--ru-concrete: #c6bcac;
+	--ru-concrete-dark: #968b7c;
+	--ru-hollow: #3a2c24;
+	--ru-rust: #b0472c;
+	--ru-rust-dark: #7e3020;
+	--ru-rust-light: #cf6b3f;
+	--ru-metal: #8c979a;
+	--ru-metal-dark: #5c676d;
+	--ru-metal-light: #b6bfbe;
+	--ru-wood: #a67446;
+	--ru-wood-dark: #6a442a;
+	--ru-wood-light: #d6a66e;
+	--ru-stone: #a39a8b;
+	--ru-stone-dark: #7b7468;
+	--ru-stone-light: #c2b9a9;
+	--ru-tank: #e3d9c8;
+	--ru-tank-shade: #b9ad9b;
+	--ru-mast: #6b3324;
+	--ru-blade: #5a372b;
+	--ru-beacon: #d9412b;
+	--ru-beacon-halo: rgb(217 65 43 / 0.16);
+	--ru-glow: #ffdc8f;
+	--ru-glow-halo: transparent;
+	--ru-pine: #3c5743;
+	--ru-pine-light: #5d7750;
+	--ru-rock: #8b8176;
+	--ru-rock-light: #b3a999;
+	--ru-ore: #f4c64e;
+	--ru-barrel: #2f7175;
+	--ru-fire: #ee742a;
+	--ru-fire-core: #ffd978;
+	--ru-fire-glow: transparent;
+	--ru-ember: transparent;
+	--ru-smoke: rgb(255 249 238 / 0.72);
+	--ru-ink: #2a1d16;
+	--ru-stripe: #2a1d16;
+}
+.dark [data-game-theme="rust"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#17161b 40%,
+		#1b2231 64%,
+		#25354c 82%,
+		#2f4863 100%
+	);
+
+	--ru-star: #dfe6f2;
+	--ru-cloud: rgb(160 184 216 / 0.13);
+	--ru-sun: #e9eef3;
+	--ru-halo: rgb(170 198 234 / 0.13);
+	--ru-sun-mark: #c5ced9;
+	--ru-hill-far: #24344b;
+	--ru-hill: #1a2638;
+	--ru-sea: #15283a;
+	--ru-sea-light: #2a4863;
+	--ru-glint: #bdd0e2;
+	--ru-foam: #58738e;
+	--ru-wreck: #0d1620;
+	--ru-wreck-light: #1b2937;
+	--ru-land: #2a2b2f;
+	--ru-ground: #1d1a18;
+	--ru-path: #2b2520;
+	--ru-grass: #4d4431;
+	--ru-front: #0b0908;
+	--ru-concrete: #4b4e55;
+	--ru-concrete-dark: #33363d;
+	--ru-hollow: #0f1013;
+	--ru-rust: #74321f;
+	--ru-rust-dark: #4a2119;
+	--ru-rust-light: #8d3f27;
+	--ru-metal: #464e56;
+	--ru-metal-dark: #2b3138;
+	--ru-metal-light: #5b656e;
+	--ru-wood: #4d3727;
+	--ru-wood-dark: #2e2018;
+	--ru-wood-light: #6b4f37;
+	--ru-stone: #403e3d;
+	--ru-stone-dark: #2a2928;
+	--ru-stone-light: #504d4b;
+	--ru-tank: #5a5f68;
+	--ru-tank-shade: #3c4049;
+	--ru-mast: #5e4a45;
+	--ru-blade: #7a8590;
+	--ru-beacon: #ff5436;
+	--ru-beacon-halo: rgb(255 84 54 / 0.26);
+	--ru-glow: #ffb347;
+	--ru-glow-halo: rgb(255 158 62 / 0.22);
+	--ru-pine: #101c18;
+	--ru-pine-light: #1a2c26;
+	--ru-rock: #2d2c2f;
+	--ru-rock-light: #47484e;
+	--ru-ore: #e9c25a;
+	--ru-barrel: #1d3f44;
+	--ru-fire: #ff8432;
+	--ru-fire-core: #ffe08a;
+	--ru-fire-glow: rgb(255 140 60 / 0.17);
+	--ru-ember: #ffb056;
+	--ru-smoke: rgb(190 202 224 / 0.2);
+	--ru-ink: #0a0908;
+	--ru-stripe: #3d332b;
+}
+
+[data-game-theme="rust"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.04;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+/* A cut steel plate: clipped corners, a rivet at each end, a darker lower edge. */
+[data-game-theme="rust"] .game-button {
+	padding-inline: 1.9rem;
+	padding-bottom: 3px;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	background-image:
+		radial-gradient(
+			circle at 12px 46%,
+			rgb(0 0 0 / 0.4) 0 2px,
+			transparent 2.6px
+		),
+		radial-gradient(
+			circle at calc(100% - 12px) 46%,
+			rgb(0 0 0 / 0.4) 0 2px,
+			transparent 2.6px
+		);
+	border-radius: 0;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 60%, black),
+		inset 0 2px 0 rgb(255 255 255 / 0.18);
+	clip-path: polygon(
+		7px 0,
+		calc(100% - 7px) 0,
+		100% 7px,
+		100% calc(100% - 7px),
+		calc(100% - 7px) 100%,
+		7px 100%,
+		0 calc(100% - 7px),
+		0 7px
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="rust"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 60%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.22);
+	transform: translateY(2px);
+}
+
+/* A strip of hazard tape. */
+[data-game-theme="rust"] .game-rule {
+	width: 96px;
+	height: 8px;
+	background: repeating-linear-gradient(
+		-45deg,
+		var(--primary) 0 8px,
+		var(--ru-stripe) 8px 16px
+	);
+}

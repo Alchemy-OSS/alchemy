@@ -226,7 +226,7 @@ export function PortsCard() {
 					</div>
 				) : null}
 				{custom.length > 0 ? (
-					<ul className="divide-y">
+					<ul className="rounded-lg bg-background px-3 py-1">
 						{custom.map((input) => (
 							<CustomPortRow
 								input={input}
@@ -236,7 +236,7 @@ export function PortsCard() {
 						))}
 					</ul>
 				) : null}
-				<div className="grid gap-2 border-t pt-4">
+				<div className="grid gap-2 pt-4">
 					<p className="font-medium text-sm">Custom port</p>
 					<div className="grid gap-2 sm:grid-cols-[1fr_8rem_6rem_auto] sm:items-end">
 						<div className="grid gap-1.5">

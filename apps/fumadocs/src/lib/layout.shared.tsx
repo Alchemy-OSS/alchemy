@@ -20,9 +20,7 @@ export function docsOptions(): Omit<DocsLayoutProps, "tree"> {
     links: [
       {
         // The app's own links, above the page tree in the phone drawer.
-        children: (
-          <SiteLinks className="site-accent mb-4 border-b pb-4 md:hidden" />
-        ),
+        children: <SiteLinks className="site-accent mb-6 md:hidden" />,
         on: "menu",
         type: "custom",
       },

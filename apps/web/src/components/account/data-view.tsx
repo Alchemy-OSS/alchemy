@@ -74,7 +74,7 @@ function ExportCard({ userId }: { userId: string }) {
 				<CardDescription>
 					A JSON file with your account, servers and their settings,
 					memberships, activity, API keys and notification channels (secrets
-					masked), billing records and trial status.
+					masked) and billing records.
 				</CardDescription>
 			</CardHeader>
 			<CardFooter>
@@ -112,7 +112,7 @@ function ScheduledDeletionCard({ account }: { account: AccountDto }) {
 		return null;
 	}
 	return (
-		<Card className="border-destructive/30">
+		<Card className="bg-destructive/5">
 			<CardHeader>
 				<CardTitle className="text-destructive">
 					Deletion scheduled
@@ -189,7 +189,7 @@ function DeleteAccountCard({ email }: { email: string }) {
 		[matches, request]
 	);
 	return (
-		<Card className="border-destructive/30">
+		<Card className="bg-destructive/5">
 			<CardHeader>
 				<CardTitle className="text-destructive">Danger zone</CardTitle>
 				<CardDescription>

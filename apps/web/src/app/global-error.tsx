@@ -44,7 +44,7 @@ export default function GlobalError({
 					style={{
 						background: "#ededed",
 						border: 0,
-						borderRadius: 6,
+						borderRadius: 14,
 						color: "#000",
 						cursor: "pointer",
 						fontSize: 14,

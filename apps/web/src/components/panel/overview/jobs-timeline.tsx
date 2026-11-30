@@ -84,7 +84,7 @@ function JobLog({ log }: { log: string }) {
 	}, [log]);
 	return (
 		<pre
-			className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-md border bg-black p-3 font-mono text-[11px] text-neutral-300 leading-relaxed"
+			className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-md bg-black p-3 font-mono text-[11px] text-neutral-300 leading-relaxed"
 			onScroll={onScroll}
 			ref={ref}
 		>
@@ -133,7 +133,7 @@ function JobDetailLog({ job }: { job: JobListItem }) {
 		return tail ? (
 			<JobLog log={tail} />
 		) : (
-			<Skeleton className="h-24 rounded-md" />
+			<Skeleton className="h-24 rounded-md bg-background" />
 		);
 	}
 	return (
@@ -190,7 +190,7 @@ function JobRow({
 	}, [defaultOpen]);
 	const duration = jobDuration(job);
 	return (
-		<li className="border-b last:border-b-0">
+		<li>
 			<button
 				aria-expanded={open}
 				className="flex w-full items-center gap-3 rounded-md px-1 py-2.5 text-left outline-none hover:bg-foreground/[0.03] focus-visible:ring-2 focus-visible:ring-ring"
@@ -297,7 +297,7 @@ export function JobsTimeline() {
 	} else {
 		body = (
 			<>
-				<ul>
+				<ul className="rounded-xl bg-card px-3 py-1">
 					{visible.map((job) => (
 						<JobRow
 							defaultOpen={jobStartsOpen(job, latest?.id)}

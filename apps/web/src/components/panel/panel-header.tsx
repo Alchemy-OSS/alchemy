@@ -76,7 +76,7 @@ function AddressChip({ address }: { address: string }) {
 	return (
 		<button
 			aria-label={copied ? "Address copied" : `Copy address ${address}`}
-			className="inline-flex h-8 min-w-0 max-w-full items-center gap-2 rounded-md border px-2.5 text-[13px] tabular-nums outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring"
+			className="inline-flex h-8 min-w-0 max-w-full items-center gap-2 rounded-md bg-foreground/[0.05] px-2.5 text-[13px] tabular-nums outline-none transition-colors hover:bg-foreground/[0.08] focus-visible:ring-2 focus-visible:ring-ring"
 			onClick={copy}
 			title="Copy address"
 			type="button"
@@ -174,7 +174,7 @@ function ServerSwitcher() {
 						</li>
 					) : null}
 				</ul>
-				<div className="mt-1 border-t pt-1">
+				<div className="mt-1.5">
 					<GuardedLink
 						className={cn(SWITCHER_ROW, "text-muted-foreground")}
 						href={routes.dashboard}

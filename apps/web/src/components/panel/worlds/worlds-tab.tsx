@@ -141,7 +141,7 @@ function WorldRow({
 	}, [server.id, world.name]);
 	const canPower = can("power");
 	return (
-		<li className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
+		<li className="flex flex-col gap-3 rounded-lg bg-background px-3 py-3 sm:flex-row sm:items-center">
 			<div className="min-w-0 flex-1">
 				<p className="flex flex-wrap items-center gap-2 font-medium text-sm">
 					<span className="truncate">{world.name}</span>
@@ -463,7 +463,7 @@ function WorldsPanel() {
 						</EmptyHeader>
 					</Empty>
 				) : (
-					<ul className="divide-y">
+					<ul className="grid gap-1.5">
 						{data.worlds.map((world) => (
 							<WorldRow
 								busy={action !== null}

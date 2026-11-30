@@ -151,7 +151,7 @@ function KindPicker({
 	return (
 		<fieldset className="grid gap-1.5">
 			<legend className="mb-1.5 font-medium text-sm">Send to</legend>
-			<div className="inline-flex w-fit rounded-md border p-0.5">
+			<div className="inline-flex w-fit rounded-md bg-card p-0.5 dark:bg-background">
 				{DELIVERABLE_NOTIFICATION_KINDS.map((kind) => {
 					const Icon = KIND_ICONS[kind];
 					return (
@@ -449,7 +449,7 @@ function SigningSecretDialog({
 						is shown only once.
 					</DialogDescription>
 				</DialogHeader>
-				<div className="flex items-center gap-1 rounded-md border p-2">
+				<div className="flex items-center gap-1 rounded-md bg-card p-2 dark:bg-background">
 					<code className="min-w-0 flex-1 break-all font-mono text-xs">
 						{secret}
 					</code>
@@ -507,7 +507,7 @@ function ChannelRow({
 	const title = channel.name ?? KIND_INFO[channel.kind].label;
 
 	return (
-		<li className="grid gap-2 py-4 first:pt-0 last:pb-0">
+		<li className="grid gap-2 rounded-lg bg-background p-3">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-start">
 				<div className="flex min-w-0 flex-1 items-start gap-3">
 					<Icon
@@ -702,7 +702,7 @@ export function NotificationsCard() {
 		);
 	} else {
 		body = (
-			<ul className="divide-y">
+			<ul className="grid gap-2">
 				{channels.map((channel) => (
 					<ChannelRow
 						channel={channel}

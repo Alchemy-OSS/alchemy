@@ -65,7 +65,7 @@ function PackIcon({ hit }: { hit: ModpackHit }) {
 		);
 	}
 	return (
-		<span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+		<span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground">
 			<Package className="size-5" />
 		</span>
 	);
@@ -82,7 +82,7 @@ function PackCard({
 }) {
 	const install = useCallback(() => onInstall(hit), [hit, onInstall]);
 	return (
-		<li className="flex flex-col gap-3 border-t pt-4">
+		<li className="flex flex-col gap-3 rounded-xl bg-card p-4">
 			<div className="flex gap-3">
 				<PackIcon hit={hit} />
 				<div className="min-w-0 flex-1">
@@ -192,7 +192,7 @@ export function ModpacksSection() {
 		body = (
 			<div className="grid gap-3 md:grid-cols-2">
 				{["a", "b", "c", "d"].map((key) => (
-					<Skeleton className="h-44 rounded-md" key={key} />
+					<Skeleton className="h-44 rounded-xl" key={key} />
 				))}
 			</div>
 		);
@@ -210,7 +210,7 @@ export function ModpacksSection() {
 		);
 	} else {
 		body = (
-			<ul className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+			<ul className="grid gap-3 md:grid-cols-2">
 				{search.data.hits.map((hit) => (
 					<PackCard
 						current={
@@ -227,7 +227,7 @@ export function ModpacksSection() {
 	}
 
 	return (
-		<Card>
+		<Card variant="plain">
 			<CardHeader>
 				<CardTitle>Modpacks</CardTitle>
 				<CardDescription>

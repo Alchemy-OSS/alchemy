@@ -157,7 +157,7 @@ function NextRun({
 				</CollapsibleTrigger>
 			</p>
 			<CollapsibleContent>
-				<div className="mt-1.5 mb-1 border-l pl-3">
+				<div className="mt-1.5 mb-1 rounded-md bg-background px-3 py-2">
 					<NextRuns
 						cron={schedule.cron}
 						now={now}

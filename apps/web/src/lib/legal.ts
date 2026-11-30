@@ -75,3 +75,59 @@ export function legalPageView(
 		version: meta.version,
 	};
 }
+
+const SECTION_NUMBER = /^\d+\.\s*/u;
+const NON_WORD = /[^a-z0-9]+/gu;
+const EDGE_DASHES = /^-+|-+$/gu;
+
+/** Anchor id of a section heading: "4. Games and licenses" → "games-and-licenses". */
+export function legalSectionId(heading: string): string {
+	return heading
+		.toLowerCase()
+		.replace(SECTION_NUMBER, "")
+		.replace(NON_WORD, "-")
+		.replace(EDGE_DASHES, "");
+}
+
+/** The page as Markdown, for the "Copy Markdown" and "Open in" actions. */
+export function legalMarkdown(view: LegalPageView): string {
+	const lines = [
+		`# ${view.title}`,
+		"",
+		view.summary,
+		"",
+		`Version ${view.version}`,
+	];
+	for (const section of view.sections) {
+		lines.push("", `## ${section.heading}`);
+		for (const text of section.paragraphs ?? []) {
+			lines.push("", text);
+		}
+		if (section.items?.length) {
+			lines.push("", ...section.items.map((item) => `- ${item}`));
+		}
+		if (section.processors) {
+			lines.push(
+				"",
+				"| Processor | Purpose |",
+				"| --- | --- |",
+				...view.processors.map((p) => `| ${p.name} | ${p.purpose} |`)
+			);
+		}
+	}
+	return `${lines.join("\n")}\n`;
+}
+
+/** "2026-10-24" or "2026-10-24.2" → "24 October 2026". */
+export function legalDateLabel(version: string): string {
+	const date = new Date(`${version.slice(0, 10)}T00:00:00Z`);
+	if (Number.isNaN(date.getTime())) {
+		return version;
+	}
+	return date.toLocaleDateString("en-GB", {
+		day: "numeric",
+		month: "long",
+		timeZone: "UTC",
+		year: "numeric",
+	});
+}

@@ -204,7 +204,7 @@ function SearchButton() {
     <>
       <button
         className={cn(
-          "hidden h-8 w-56 items-center gap-2 rounded-full border bg-card px-3 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:flex xl:w-64",
+          "hidden h-8 w-56 items-center gap-2 rounded-full bg-input/60 px-3 text-[13px] text-muted-foreground transition-colors hover:bg-input hover:text-foreground lg:flex xl:w-64 dark:bg-input dark:hover:bg-input/75",
           FOCUS_RING,
         )}
         data-search-full=""

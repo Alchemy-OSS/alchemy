@@ -21,7 +21,6 @@ import { firstBootText } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { BETA_GAME_NOTE, showsBetaBadge } from "@/lib/game-catalog";
 import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
-import { gamePlanName, planNameFor } from "@/lib/plan-names";
 import { isRecommendedPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 
@@ -149,7 +148,7 @@ export default async function GamePage({
 						</div>
 					</div>
 				) : (
-					<div className="border-b">
+					<div>
 						<div className={cn(SHELL, "py-16 sm:py-24 lg:py-28")}>{intro}</div>
 					</div>
 				)}
@@ -167,7 +166,7 @@ export default async function GamePage({
 							<p className="mt-1 text-muted-foreground text-sm">
 								Set them when you deploy. Change them any time from the panel.
 							</p>
-							<ul className="mt-4 divide-y border-y">
+							<ul className="mt-4 divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4">
 								{withoutJavaCardVariables(game.variables).map((variable) => (
 									<li
 										className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
@@ -199,7 +198,7 @@ export default async function GamePage({
 							<h2 className="game-display font-semibold text-xl tracking-[-0.02em]">
 								Files you can edit
 							</h2>
-							<ul className="mt-4 divide-y border-y">
+							<ul className="mt-4 divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4">
 								{game.configFiles.map((file) => (
 									<li
 										className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm"
@@ -220,7 +219,7 @@ export default async function GamePage({
 							<h2 className="font-medium text-sm">
 								Plans for {game.shortName}
 							</h2>
-							<ul className="mt-3 divide-y border-y">
+							<ul className="mt-3 divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4">
 								{featured.map((plan) => (
 									<li key={plan.id}>
 										<Link
@@ -228,15 +227,7 @@ export default async function GamePage({
 											href={routes.deploy({ game: game.id, plan: plan.id })}
 										>
 											<span>
-												<span className="font-medium">
-													{planNameFor(plan, game.id)}
-												</span>
-												{gamePlanName(plan, game.id) ? (
-													<span className="text-muted-foreground">
-														{" "}
-														· {plan.name} plan
-													</span>
-												) : null}
+												<span className="font-medium">{plan.name}</span>
 												{isRecommendedPlan(plan, game) ? (
 													<span className="text-muted-foreground">
 														{" "}
@@ -270,7 +261,7 @@ export default async function GamePage({
 							<h2 className="font-medium text-sm">
 								What {game.shortName} needs
 							</h2>
-							<dl className="mt-3 divide-y border-y text-sm">
+							<dl className="mt-3 divide-y divide-background overflow-hidden rounded-xl bg-card text-sm *:px-4">
 								<div className="flex justify-between gap-4 py-2.5">
 									<dt className="text-muted-foreground">Memory</dt>
 									<dd className="tabular-nums">
@@ -297,7 +288,7 @@ export default async function GamePage({
 										className="size-3.5 transition-transform duration-200 group-open/details:rotate-180"
 									/>
 								</summary>
-								<dl className="mt-3 border-y text-sm">
+								<dl className="mt-3 rounded-xl bg-card px-4 text-sm">
 									<div className="flex justify-between gap-4 py-2.5">
 										<dt className="text-muted-foreground">Ports</dt>
 										<dd className="text-right text-xs tabular-nums leading-5">

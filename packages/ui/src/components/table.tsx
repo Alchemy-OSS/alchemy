@@ -3,10 +3,17 @@
 import { cn } from "cn";
 import type * as React from "react";
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+	className,
+	containerClassName,
+	...props
+}: React.ComponentProps<"table"> & {
+	/** For the scroll wrapper, such as a card fill with rounded corners. */
+	containerClassName?: string;
+}) {
 	return (
 		<div
-			className="relative w-full overflow-x-auto"
+			className={cn("relative w-full overflow-x-auto", containerClassName)}
 			data-slot="table-container"
 		>
 			<table

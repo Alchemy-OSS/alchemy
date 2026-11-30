@@ -49,7 +49,7 @@ export function StarCount({ stars }: { stars: number | null }) {
 	);
 }
 
-/** The header pill: GitHub mark, star, count. Opens the repository. */
+/** The header pill: star and count, no GitHub mark. Opens the repository. */
 export function GithubLink({
 	stars,
 	className,
@@ -61,7 +61,7 @@ export function GithubLink({
 		<a
 			aria-label={githubLabel(stars)}
 			className={cn(
-				"group inline-flex h-8 shrink-0 items-center gap-2 rounded-full border px-3 font-medium text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+				"group inline-flex h-8 shrink-0 items-center gap-2 rounded-full bg-secondary px-3 font-medium text-[13px] text-muted-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] hover:text-foreground",
 				FOCUS_RING,
 				className
 			)}
@@ -69,7 +69,6 @@ export function GithubLink({
 			rel="noopener"
 			target="_blank"
 		>
-			<GithubMark className="size-4 text-foreground" />
 			<StarCount stars={stars} />
 		</a>
 	);

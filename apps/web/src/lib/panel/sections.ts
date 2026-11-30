@@ -101,6 +101,16 @@ export function isTypingTarget(
 export const CONSOLE_MIN_HEIGHT = 288;
 
 /**
+ * Where the console card rests once the tab strip is stuck to the top of the
+ * window: the strip (44px) and the gap under it (16px). No site header sits
+ * above server pages (the app sidebar and the phone bar replace it).
+ */
+export const CONSOLE_STUCK_TOP = 60;
+
+/** Space under the console card: the panel shell's bottom padding (pb-6). */
+export const CONSOLE_BOTTOM_GAP = 24;
+
+/**
  * Height of the console output so that the whole console, command box
  * included, ends at the bottom of the window.
  *

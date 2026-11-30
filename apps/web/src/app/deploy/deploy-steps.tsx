@@ -55,7 +55,6 @@ import {
 import { formatMemory, formatRate } from "@/lib/format";
 import { PICKER_GAMES } from "@/lib/game-catalog";
 import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
-import { gamePlanName, planNameFor } from "@/lib/plan-names";
 import {
 	type BillingMode,
 	isFreeBilling,
@@ -120,10 +119,10 @@ function StepperItem({
 			<button
 				aria-current={active ? "step" : undefined}
 				className={cn(
-					"flex w-full flex-col gap-1 border-t pt-3 text-left text-[13px] transition-colors disabled:cursor-not-allowed",
-					active && "border-foreground text-foreground",
-					done && "border-foreground/40 text-foreground",
-					!(active || done) && "border-border text-muted-foreground"
+					"relative flex w-full flex-col gap-1 pt-3 text-left text-[13px] transition-colors before:absolute before:inset-x-0 before:top-0 before:h-1 before:rounded-full disabled:cursor-not-allowed",
+					active && "text-foreground before:bg-foreground",
+					done && "text-foreground before:bg-foreground/40",
+					!(active || done) && "text-muted-foreground before:bg-foreground/10"
 				)}
 				disabled={disabled}
 				onClick={onClick}
@@ -272,7 +271,7 @@ export function StepPlan({
 					<Check className="mt-0.5 size-3.5 shrink-0 text-success" />
 					<span>
 						<span className="font-medium text-foreground">
-							We picked {planNameFor(pick, game.id)} for {game.shortName}.
+							We picked {pick.name} for {game.shortName}.
 						</span>{" "}
 						It gives the game {formatMemory(gameMemoryMb(pick))} of memory, and{" "}
 						{game.shortName} needs at least {formatMemory(game.minMemoryMb)}.
@@ -300,12 +299,7 @@ export function StepPlan({
 							<div className="flex items-start justify-between gap-4">
 								<div className="min-w-0">
 									<p className="flex flex-wrap items-center gap-2 font-medium text-sm">
-										{planNameFor(plan, game.id)}
-										{gamePlanName(plan, game.id) ? (
-											<span className="font-normal text-muted-foreground">
-												{plan.name} plan
-											</span>
-										) : null}
+										{plan.name}
 										{soldOutEverywhere ? (
 											<Badge variant="outline">Sold out · waitlist</Badge>
 										) : null}
@@ -393,7 +387,7 @@ export function StepRegion({
 				/>
 			) : null}
 			{plan && unavailable.length > 0 ? (
-				<div className="mt-8 border-t pt-6">
+				<div className="mt-8 pt-6">
 					<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
 						<p className="text-muted-foreground text-sm">
 							Not available on {shortPlanName(plan)}
@@ -449,12 +443,12 @@ function RegionWaitlistGroup({
 	gameId: GameDefinition["id"] | undefined;
 }) {
 	return (
-		<section aria-label={title} className="mt-8 border-t pt-6">
+		<section aria-label={title} className="mt-8 pt-6">
 			<h3 className="font-medium text-sm">{title}</h3>
 			<p className="mt-1 mb-2 text-[13px] text-muted-foreground">
 				{description}
 			</p>
-			<div className="divide-y border-y">
+			<div className="divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4">
 				{locations.map((location) => (
 					<WaitlistRegionCard
 						gameId={gameId}
@@ -570,7 +564,7 @@ function StaticIpOption({ choice }: { choice: StaticIpChoice }) {
 	}
 	const noteId = `${id}-note`;
 	return (
-		<div className="mt-8 border-t pt-6">
+		<div className="mt-8 pt-6">
 			<h3 className="mb-4 font-medium text-sm">Add-ons</h3>
 			<div className="flex items-start gap-3">
 				<Switch
@@ -660,7 +654,7 @@ export function StepConfigure({
 				</p>
 			</div>
 
-			<div className="mt-8 mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t pt-6">
+			<div className="mt-8 mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pt-6">
 				<h3 className="font-medium text-sm">Game settings</h3>
 				<button
 					aria-expanded={showKeys}

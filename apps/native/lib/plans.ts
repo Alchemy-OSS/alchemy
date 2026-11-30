@@ -23,7 +23,7 @@ const MB_PER_GB = 1024;
 
 /**
  * Plans on sale that run `gameId`, cheapest first (v3 U1; v5 B1: retired
- * plans such as Inferno and Titan are never offered).
+ * plans such as Large Dedicated and Extra Large Dedicated are never offered).
  */
 export function plansForGame(gameId: GameId | string): Plan[] {
 	const game = getGame(gameId);

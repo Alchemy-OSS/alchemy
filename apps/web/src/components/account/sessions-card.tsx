@@ -197,7 +197,10 @@ export function SessionsCard() {
 		);
 	} else {
 		body = (
-			<ul aria-label="Signed-in sessions" className="divide-y border-y">
+			<ul
+				aria-label="Signed-in sessions"
+				className="divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4"
+			>
 				{rows.map((row) => (
 					<SessionItem
 						key={row.id}

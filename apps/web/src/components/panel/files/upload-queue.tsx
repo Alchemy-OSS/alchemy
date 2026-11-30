@@ -139,11 +139,11 @@ export function UploadQueue({
 	return (
 		<section
 			aria-label="Uploads"
-			className="fixed right-4 bottom-4 left-4 z-40 overflow-hidden rounded-md border bg-popover shadow-2xl shadow-black/50 sm:right-auto sm:w-96"
+			className="fixed right-4 bottom-4 left-4 z-40 overflow-hidden rounded-lg border bg-popover shadow-2xl shadow-black/50 sm:right-auto sm:w-96"
 			data-upload-queue=""
 			ref={measureRef}
 		>
-			<header className="flex items-center gap-2 border-b px-3 py-2">
+			<header className="flex items-center gap-2 bg-foreground/[0.03] px-3 py-2">
 				<span className="flex-1 font-medium text-xs">{title}</span>
 				{failed > 0 && active === 0 ? (
 					<Button onClick={onRetryFailed} size="xs" variant="ghost">
@@ -175,7 +175,7 @@ export function UploadQueue({
 				</div>
 			) : null}
 			{collapsed ? null : (
-				<ul className="max-h-72 divide-y overflow-auto">
+				<ul className="max-h-72 overflow-auto">
 					{items.map((item) => (
 						<UploadRow
 							item={item}

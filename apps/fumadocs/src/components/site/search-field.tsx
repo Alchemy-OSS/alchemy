@@ -16,7 +16,7 @@ export function SearchField({ className }: { className?: string }) {
   return (
     <button
       className={cn(
-        "flex h-11 w-full items-center gap-3 rounded-full border bg-card px-4 text-[15px] text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "flex h-11 w-full items-center gap-3 rounded-full bg-input/60 px-4 text-[15px] text-muted-foreground outline-none transition-colors hover:bg-input hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:bg-input dark:hover:bg-input/75",
         className,
       )}
       onClick={open}

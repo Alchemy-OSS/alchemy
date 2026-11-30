@@ -27,6 +27,12 @@ describe("routes", () => {
 			"/login?next=%2Fdeploy%3Fgame%3Dcs2"
 		);
 	});
+	test("signup is its own page and encodes next", () => {
+		expect(routes.signup()).toBe("/signup");
+		expect(routes.signup("/deploy?game=cs2")).toBe(
+			"/signup?next=%2Fdeploy%3Fgame%3Dcs2"
+		);
+	});
 });
 
 describe("invite route", () => {

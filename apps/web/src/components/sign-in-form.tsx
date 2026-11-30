@@ -14,9 +14,8 @@ import { authClient } from "@/lib/auth-client";
 import { authErrorMessage, firstInvalidField } from "@/lib/auth-form";
 import { routes } from "@/lib/routes";
 
+import { AUTH_LINK, AuthShell } from "./auth/auth-shell";
 import { AuthField, FormError } from "./auth-field";
-import Loader from "./loader";
-import { LogoMark } from "./logo";
 
 const submitSelector = (state: {
 	canSubmit: boolean;
@@ -33,12 +32,22 @@ const schema = z.object({
 	password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
+const FORGOT_LINK =
+	"rounded-sm text-[13px] text-muted-foreground leading-none outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * The sign-in page (`/login`). `continuing` is set when the visitor was sent
+ * here from a page that needs an account; `signUpHref` leads to the
+ * create-account page and keeps the same destination.
+ */
 export default function SignInForm({
-	onSwitchToSignUp,
+	continuing = false,
 	redirectTo = routes.dashboard,
+	signUpHref = routes.signup(),
 }: {
-	onSwitchToSignUp: () => void;
+	continuing?: boolean;
 	redirectTo?: Route;
+	signUpHref?: Route;
 }) {
 	const router = useRouter();
 	const { isPending } = authClient.useSession();
@@ -84,20 +93,23 @@ export default function SignInForm({
 		[form]
 	);
 
-	if (isPending) {
-		return <Loader />;
-	}
-
 	return (
-		<div className="mx-auto mt-16 w-full max-w-sm">
-			<LogoMark className="mx-auto mb-8 size-7" />
-			<h1 className="mb-2 text-center font-semibold text-2xl tracking-[-0.03em]">
-				Welcome back
-			</h1>
-			<p className="mb-8 text-center text-muted-foreground text-sm">
-				Sign in to manage your servers.
-			</p>
-			<form className="space-y-4" noValidate onSubmit={onSubmit}>
+		<AuthShell
+			description={
+				continuing ? "Sign in to continue." : "Sign in to manage your servers."
+			}
+			footer={
+				<>
+					New to Alchemy?{" "}
+					<Link className={AUTH_LINK} href={signUpHref}>
+						Create an account
+					</Link>
+				</>
+			}
+			pending={isPending}
+			title="Welcome back"
+		>
+			<form className="space-y-5" noValidate onSubmit={onSubmit}>
 				<form.Field name="email">
 					{(field) => (
 						<AuthField
@@ -111,6 +123,11 @@ export default function SignInForm({
 				<form.Field name="password">
 					{(field) => (
 						<AuthField
+							action={
+								<Link className={FORGOT_LINK} href={routes.forgotPassword}>
+									Forgot password?
+								</Link>
+							}
 							autoComplete="current-password"
 							field={field}
 							label="Password"
@@ -118,14 +135,6 @@ export default function SignInForm({
 						/>
 					)}
 				</form.Field>
-				<div className="-mt-2 flex justify-end">
-					<Link
-						className="rounded-sm text-muted-foreground text-xs outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-						href={routes.forgotPassword}
-					>
-						Forgot password?
-					</Link>
-				</div>
 				<FormError message={formError} />
 				<form.Subscribe selector={submitSelector}>
 					{({ canSubmit, isSubmitting }) => (
@@ -140,15 +149,6 @@ export default function SignInForm({
 					)}
 				</form.Subscribe>
 			</form>
-			<div className="mt-6 border-t pt-4 text-center">
-				<Button
-					className="text-muted-foreground hover:text-foreground"
-					onClick={onSwitchToSignUp}
-					variant="link"
-				>
-					Need an account? Sign up
-				</Button>
-			</div>
-		</div>
+		</AuthShell>
 	);
 }

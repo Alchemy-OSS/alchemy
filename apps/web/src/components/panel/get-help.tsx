@@ -80,15 +80,7 @@ export function GetHelpMenuItems() {
 				</DropdownMenuItem>
 			) : null}
 			{channels.troubleshootingUrl ? (
-				<DropdownMenuItem
-					render={
-						<a
-							href={channels.troubleshootingUrl}
-							rel="noopener noreferrer"
-							target="_blank"
-						/>
-					}
-				>
+				<DropdownMenuItem render={<a href={channels.troubleshootingUrl} />}>
 					<BookOpen /> Troubleshooting guide
 				</DropdownMenuItem>
 			) : null}
