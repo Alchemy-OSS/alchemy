@@ -41,6 +41,7 @@ import {
 import { useFeatures } from "@/lib/use-billing";
 
 import { usePanel } from "../panel-context";
+import { OnlyIfChangedOption } from "./only-if-changed-option";
 
 export interface EditableStep {
 	/** Stable React key (not sent to the API). */
@@ -217,6 +218,7 @@ function StepFields({
 							</Label>
 						</div>
 					) : null}
+					<OnlyIfChangedOption id={id} onChange={onChange} step={step} />
 				</div>
 			);
 		}

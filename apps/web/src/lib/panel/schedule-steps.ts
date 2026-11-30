@@ -8,6 +8,8 @@ import {
 	type SchedulesResponse,
 } from "@alchemy/shared/schedules";
 
+import { onlyIfChangedSuffix } from "./schedule-backup-changes";
+
 /** Step types in the order the "Add step" menu offers them. */
 export const STEP_TYPES: readonly {
 	description: string;
@@ -87,7 +89,7 @@ export function stepSummary(step: ScheduleStep): string {
 			const keep =
 				step.keepLast === undefined ? "" : `, keep the last ${step.keepLast}`;
 			const offsite = step.offsite ? " (+ offsite)" : "";
-			return `Back up as "${step.nameTemplate}"${keep}${offsite}`;
+			return `Back up as "${step.nameTemplate}"${keep}${onlyIfChangedSuffix(step)}${offsite}`;
 		}
 		case "wait":
 			return `Wait ${formatSeconds(step.seconds)}`;
