@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { ADDON_PRICES, addonHourlyCents } from "./addon-prices";
+
 /**
  * Server add-ons: optional extras a server owner switches on and pays for
  * with the server. Each add-on is one catalog entry here plus one handler
@@ -15,6 +17,11 @@ import { z } from "zod";
  * Extra storage is the second: a data disk larger than the plan includes,
  * kept when the server moves to a smaller plan and billed per GB (see
  * `./extra-storage`). It follows the plan; the owner does not switch it.
+ *
+ * Prices come from the one price file (`./addon-prices`). The full catalog
+ * of every add-on, including those still being built, is
+ * `./addon-catalog`; this list keeps the add-ons switched and billed
+ * through the handlers today.
  */
 
 export const ADDON_IDS = ["static-ip", "extra-storage"] as const;
@@ -64,23 +71,17 @@ const STATIC_IP = {
 	notOfferedOn: ["trial"],
 	permission: "billing",
 	polarSlug: "static-ip",
-	priceHourlyCents: 0.7,
-	priceMonthlyCents: 499,
+	// Prices live in `./addon-prices` (the one price file).
+	priceHourlyCents: addonHourlyCents(ADDON_PRICES["static-ip"]),
+	priceMonthlyCents: ADDON_PRICES["static-ip"].monthlyCents,
 } as const satisfies AddonDefinition;
 
 /**
- * Hours in a billing month, for per-hour prices made from monthly ones.
- * Same value as `HOURS_PER_MONTH` in `./economics` (which imports plans,
- * which imports this file, so it is not imported here; a test pins both).
+ * Extra storage price per GB a month, in USD cents, from the one price
+ * file (`./addon-prices`); the hourly price is it spread over 730 hours.
  */
-const HOURS_IN_MONTH = 730;
-
-/**
- * Extra storage price per GB a month, in USD cents. Engineering's price
- * (Hetzner Volumes cost about 6.3 cents per GB a month); Go-to-Market may
- * change it here, and only here.
- */
-const EXTRA_STORAGE_GB_MONTHLY_CENTS = 10;
+const EXTRA_STORAGE_GB_MONTHLY_CENTS =
+	ADDON_PRICES["extra-storage"].monthlyCents;
 
 const EXTRA_STORAGE = {
 	description:
@@ -93,7 +94,7 @@ const EXTRA_STORAGE = {
 	// Key of a future per-GB Polar product (`POLAR_PRODUCTS`); not used yet:
 	// extra storage is not sold with subscription billing.
 	polarSlug: "extra-storage",
-	priceHourlyCents: EXTRA_STORAGE_GB_MONTHLY_CENTS / HOURS_IN_MONTH,
+	priceHourlyCents: addonHourlyCents(ADDON_PRICES["extra-storage"]),
 	priceMonthlyCents: EXTRA_STORAGE_GB_MONTHLY_CENTS,
 	unit: "gb",
 } as const satisfies AddonDefinition;

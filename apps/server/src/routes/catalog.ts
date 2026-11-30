@@ -1,3 +1,4 @@
+import type { AddonCatalogEntryDto } from "@alchemy/shared/addon-catalog";
 import type { CatalogAddonDto } from "@alchemy/shared/addons";
 import {
 	type CatalogFeatures,
@@ -15,7 +16,7 @@ import {
 import { MinecraftVersionsQuerySchema } from "@alchemy/shared/versions";
 import { Hono } from "hono";
 
-import { catalogAddons } from "../addons";
+import { addonCatalogAnswer, catalogAddons } from "../addons";
 import { staticIpAddonOffered } from "../addons/static-ip";
 import type { AppConfig, BillingMode } from "../config";
 import {
@@ -34,6 +35,12 @@ const WAKER_LOCATIONS_TTL_MS = 30_000;
 export type PublicBillingMode = "subscription" | "usage" | "free";
 
 export interface CatalogResponse {
+	/**
+	 * Every add-on of the catalog with price, credits price, status, how it
+	 * can be paid and whether the platform offers it now, plus what every
+	 * server includes (optional, new; older clients ignore it).
+	 */
+	addonCatalog?: AddonCatalogEntryDto[];
 	/** Server add-ons and whether the platform sells them (optional, new). */
 	addons?: CatalogAddonDto[];
 	billingMode: PublicBillingMode;
@@ -111,6 +118,7 @@ export function createCatalogRoutes(
 ) {
 	const catalog = {
 		...buildCatalog(config.billingMode),
+		addonCatalog: addonCatalogAnswer(config),
 		addons: catalogAddons(config),
 		features: catalogFeatures(config),
 	};
