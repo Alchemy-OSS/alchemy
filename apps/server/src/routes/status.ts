@@ -8,13 +8,15 @@ import {
 	type UptimeDay,
 	worstStatus,
 } from "@alchemy/shared/observability";
+import { Effect } from "effect";
 import { Hono } from "hono";
 
-import { createLogger, errorMessage } from "../lib/logger";
-import type { AppDeps } from "../types";
+import { attempt } from "../effect/errors";
+import { effectRoutes, HonoContext } from "../effect/hono";
+import { Deps, Logger } from "../effect/services";
+import { errorMessage } from "../lib/logger";
+import type { AppDeps, AppEnv } from "../types";
 import { readiness } from "./health";
-
-const log = createLogger("routes.status");
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -84,31 +86,51 @@ export async function statusHistory(
 	return history;
 }
 
-/** `GET /api/status` (v6 L12, public): cached per instance for 30 s. */
-export function createStatusRoutes(
-	deps: Pick<AppDeps, "config" | "hub" | "runtime" | "scheduler">
-) {
-	const app = new Hono();
+/**
+ * `GET /api/status` (v6 L12, public): cached per instance for 30 s, as an
+ * Effect.
+ */
+export function createStatusRoutes(deps: AppDeps) {
+	const app = new Hono<AppEnv>();
+	const routes = effectRoutes(deps);
 	let cached: { at: number; body: PlatformStatusDto } | null = null;
-	app.get("/api/status", async (c) => {
-		const now = Date.now();
-		if (!cached || now - cached.at >= PLATFORM_STATUS_CACHE_SECONDS * 1000) {
-			const health = await readiness(deps);
-			const status = platformStatusFromHealth(health);
-			let history: UptimeDay[] | null = null;
-			if (health.mongo.ok) {
-				history = await statusHistory().catch((error) => {
-					log.warn("status history failed", { error: errorMessage(error) });
-					return null;
-				});
-			}
-			cached = { at: now, body: history ? { ...status, history } : status };
-		}
-		c.header(
-			"Cache-Control",
-			`public, max-age=${PLATFORM_STATUS_CACHE_SECONDS}`
-		);
-		return c.json(cached.body);
-	});
+	app.get(
+		"/api/status",
+		routes.handle(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const log = (yield* Logger).forScope("routes.status");
+				const services = yield* Deps;
+				const now = Date.now();
+				if (
+					!cached ||
+					now - cached.at >= PLATFORM_STATUS_CACHE_SECONDS * 1000
+				) {
+					const health = yield* attempt(() => readiness(services));
+					const status = platformStatusFromHealth(health);
+					let history: UptimeDay[] | null = null;
+					if (health.mongo.ok) {
+						history = yield* attempt(() =>
+							statusHistory().catch((error) => {
+								log.warn("status history failed", {
+									error: errorMessage(error),
+								});
+								return null;
+							})
+						);
+					}
+					cached = {
+						at: now,
+						body: history ? { ...status, history } : status,
+					};
+				}
+				c.header(
+					"Cache-Control",
+					`public, max-age=${PLATFORM_STATUS_CACHE_SECONDS}`
+				);
+				return c.json(cached.body);
+			})
+		)
+	);
 	return app;
 }
