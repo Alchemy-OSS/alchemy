@@ -9,6 +9,7 @@ import {
 import { volumeFloorGb } from "@alchemy/shared/plans";
 import { formatExtraPortsEnv } from "@alchemy/shared/ports";
 
+import { supportsWakeOnConnect } from "../../lib/game-rules";
 import { createLogger } from "../../lib/logger";
 import { sftpActive } from "../../lib/runtime-config";
 import { stripAnsi } from "../job-log";
@@ -286,6 +287,7 @@ export class AlchemyDriver implements ProvisionDriver {
 				keepsVmDown(ctx) &&
 				stackHasStableIp(ctx.server, stableIp) &&
 				ctx.server.autoWake?.enabled &&
+				supportsWakeOnConnect(ctx.server.gameId) &&
 				resolveWakerServerId
 			)
 		) {

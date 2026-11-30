@@ -20,7 +20,7 @@ import {
 	MAX_CRASH_INCIDENTS_PER_SERVER,
 	matchCrashSignatures,
 } from "@alchemy/shared/crashes";
-import { GAMES } from "@alchemy/shared/games";
+import { GAMES, launchSafeSecret } from "@alchemy/shared/games";
 import { CONSOLE_LINE_MAX_CHARS } from "@alchemy/shared/protocol";
 import type { Types } from "mongoose";
 
@@ -30,7 +30,10 @@ import {
 	secretVariableValues,
 	truncateForRedaction,
 } from "../lib/redact";
-import { buildRuntimeConfig } from "../lib/runtime-config";
+import {
+	buildRuntimeConfig,
+	generatedSecretFallback,
+} from "../lib/runtime-config";
 
 /**
  * Crashes folded into one incident at which it becomes a `crash_loop`
@@ -55,9 +58,23 @@ export function crashSecretValues(
 	secret: string | null | undefined
 ): string[] {
 	const values = new Set(secretVariableValues(server));
-	const secretKeys = (GAMES[server.gameId]?.variables ?? [])
+	const game = GAMES[server.gameId];
+	const secretKeys = (game?.variables ?? [])
 		.filter((variable) => variable.type === "secret")
 		.map((variable) => variable.key);
+	// A generated secret that goes into a composed launch argument (Garry's
+	// Mod `ARGS`) has no env of its own: add its fallback value directly.
+	if (secret) {
+		for (const variable of game?.variables ?? []) {
+			if (variable.generate && variable.launchArg) {
+				values.add(
+					launchSafeSecret(
+						generatedSecretFallback(secret, server._id.toString(), variable.key)
+					)
+				);
+			}
+		}
+	}
 	try {
 		const { env } = buildRuntimeConfig(server, { secret });
 		for (const key of secretKeys) {

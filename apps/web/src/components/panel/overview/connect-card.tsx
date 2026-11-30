@@ -42,11 +42,14 @@ function AddressField({
 }
 
 function PlayersRow() {
-	const { server } = usePanel();
+	const { server, game } = usePanel();
 	const { stats } = useServerSocket();
 	const wakerAvailable = useWakerAvailable(server.location);
 	if (server.status === "hibernated") {
-		return wakerAvailable && server.autoWake?.enabled && hasStaticIp(server) ? (
+		return wakerAvailable &&
+			game.wakeOnConnect &&
+			server.autoWake?.enabled &&
+			hasStaticIp(server) ? (
 			<p className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
 				<Sunrise className="size-3.5" /> Asleep: wakes when a player joins
 			</p>

@@ -1,0 +1,140 @@
+---
+title: Project Zomboid
+description: Survive the zombie apocalypse together, with Workshop mods and your own sandbox rules, using the danixu86/project-zomboid-dedicated-server image. Max players is set in the ini file. Beta.
+icon: Biohazard
+---
+
+<Callout type="warn" title="Beta">
+  Project Zomboid is in beta on Alchemy. The setup follows the image's
+  documentation but has not run on many real servers yet. Read
+  [Limits in beta](#limits-in-beta) before you invite players.
+</Callout>
+
+You get a dedicated Project Zomboid server with an admin account from day one,
+your own sandbox rules, optional Steam Workshop mods, and full access to the
+server files.
+
+<GameFacts game="project-zomboid" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [Danixu/project-zomboid-server-docker](https://github.com/Danixu/project-zomboid-server-docker).
+
+## Plan and first boot
+
+The recommended plan is **Ember**. The game is part of the Docker image, so the
+first boot downloads the image (about 2.5 GB) and then creates the world. Expect
+up to about 7 minutes. Workshop mods add download time.
+
+The platform gives the game's Java heap 75 percent of the game memory of your
+plan. A bigger plan gives the server more heap.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`zomboid-abc123.%GAME_DNS_ZONE%:16261` or `203.0.113.10:16261`.
+</Step>
+<Step>
+In Project Zomboid, choose **Join**.
+</Step>
+<Step>
+Enter the host part of the address (before the `:`) as the IP, `16261` as the
+port, and an account name of your choice. If you set a join password, enter it
+too.
+</Step>
+</Steps>
+
+## Admin account
+
+The server has an admin account with the user name `admin`. Its password is the
+`ADMINPASSWORD` startup variable, which is generated when the server is created.
+The server also prints it in the console on every start. Join with `admin` and
+that password to use admin commands in the game.
+
+## Ports
+
+<GamePorts game="project-zomboid" />
+
+Players connect on UDP 16261, which also answers the Steam query. UDP 16262 is a
+second port for direct connections. RCON uses TCP 27015 and is bound to
+`127.0.0.1` on the VM, so it is not reachable from the internet.
+
+## Startup variables
+
+<GameVariables game="project-zomboid" />
+
+- `ADMINPASSWORD` and `RCONPASSWORD` are generated when the server is created.
+- `SERVERPRESET` is only used while the world does not exist yet.
+- The platform always sets `PORT=16261`, `UDPPORT=16262`, `STEAMVAC=true` and
+  `SERVERNAME=servertest`. The last one names the world and its files, so it is
+  fixed.
+
+## Config files
+
+| Shortcut | Path |
+| --- | --- |
+| Server options | `Server/servertest.ini` |
+| Sandbox rules | `Server/servertest_SandboxVars.lua` |
+| Spawn regions | `Server/servertest_spawnregions.lua` |
+
+- **Max players** is set with `MaxPlayers=` in `Server/servertest.ini`, not with a
+  startup variable.
+- `Server/servertest_SandboxVars.lua` holds the world rules, for example zombies,
+  loot and experience.
+- Saves are in `Saves/Multiplayer/servertest/`. Accounts, the allow list and bans
+  are in `db/servertest.db`, a database file you cannot edit as text.
+
+The startup variables write the server name, the join password, the RCON
+password, the public listing and the mods into `Server/servertest.ini`, so set
+those with the startup variables. An empty mod variable clears its value in the
+file. Edit the other settings in the file.
+
+## Stop and save
+
+Project Zomboid does not read commands from the panel console. **Stop** asks the
+server to shut down. The image then saves the world and quits, and the platform
+waits up to 120 seconds for it. **Kill** stops the container right away and can
+lose progress since the last save.
+
+## Workshop mods
+
+<Steps>
+<Step>
+In the **Mods** tab, put the Steam Workshop item ids into `WORKSHOP_IDS`,
+separated by `;` without spaces.
+</Step>
+<Step>
+Put the mod ids to load into `MOD_IDS`, separated by `;` without spaces. Build 42
+needs a backslash before each id.
+</Step>
+<Step>
+Restart. Mods are installed on the start after the next one, so restart once more
+if they do not load the first time.
+</Step>
+</Steps>
+
+## Sleep and wake
+
+Project Zomboid reports its player count through the Steam A2S query on UDP 16261.
+The panel uses it for auto sleep, but this has not been tested on Alchemy yet, and
+some servers may not answer the query. Check that the player count in the panel
+looks right first. **Players cannot wake a sleeping Project Zomboid server by
+joining.** Someone with access has to wake it from the panel, the mobile app or
+the API.
+
+## Limits in beta
+
+- **Max players is set in the ini file.** Edit `MaxPlayers=` in
+  `Server/servertest.ini`. There is no startup variable for it.
+- **Mods download again after a recreate.** Workshop downloads are not on your
+  volume. Each new container downloads them again: after you change a startup
+  variable, redeploy, or wake the server from sleep. Your world is kept.
+- **No console commands from the panel.** Use admin commands in the game with the
+  `admin` account.
+- **No player list.** The Players tab does not list Project Zomboid players.
+- **No wake on connect.** See [Sleep and wake](#sleep-and-wake).
+- **Large worlds.** A very large world may need more than the 120 seconds the
+  platform waits on **Stop**.
+
+Something wrong? See [Troubleshooting Project Zomboid](/docs/troubleshooting/project-zomboid).

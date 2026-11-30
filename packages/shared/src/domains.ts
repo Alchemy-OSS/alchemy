@@ -93,8 +93,31 @@ export const RESERVED_SUBDOMAINS = [
 ] as const;
 
 const LABEL = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
+
+/**
+ * First part of a server's default slug, `<prefix>-<random>` (the control
+ * plane's `generateSlug`). Lower-case letters and digits only. Never change
+ * a prefix: existing slugs and the reserved names below depend on it.
+ */
+export const GAME_SLUG_PREFIX: Record<GameId, string> = {
+	cs2: "cs2",
+	gmod: "gmod",
+	l4d2: "l4d2",
+	"minecraft-bedrock": "mcbe",
+	"minecraft-java": "mc",
+	palworld: "palworld",
+	"project-zomboid": "zomboid",
+	rust: "rust",
+	satisfactory: "satisfactory",
+	terraria: "terraria",
+	tf2: "tf2",
+	valheim: "valheim",
+};
+
 /** Default slugs: `<game prefix>-<6 chars>`; never claimable as vanity labels. */
-const DEFAULT_SLUG = /^(mc|mcbe|tf2|cs2)-[a-z0-9]{4,16}$/;
+const DEFAULT_SLUG = new RegExp(
+	`^(${Object.values(GAME_SLUG_PREFIX).join("|")})-[a-z0-9]{4,16}$`
+);
 const DOUBLE_HYPHEN = /--/;
 const TRAILING_DOT = /\.$/;
 

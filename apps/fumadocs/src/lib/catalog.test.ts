@@ -126,6 +126,88 @@ describe("games", () => {
     expect(plans?.value).toBe("Blaze, Colossus");
   });
 
+  test("every game has facts, and beta games say so", () => {
+    for (const game of GAME_LIST) {
+      const labels = gameFactRows(game).map((row) => row.label);
+      expect(labels).toContain("Wake on connect");
+      expect(labels.includes("Status")).toBe(game.beta === true);
+    }
+    expect(gameFactRows(GAMES.tf2).map((row) => row.label)).not.toContain(
+      "Status",
+    );
+  });
+
+  test("the eight beta games are in the catalog the docs render", () => {
+    const beta = GAME_LIST.filter((game) => game.beta === true)
+      .map((game) => game.id)
+      .sort();
+    expect<string[]>(beta).toEqual(
+      [
+        "gmod",
+        "l4d2",
+        "rust",
+        "valheim",
+        "palworld",
+        "terraria",
+        "satisfactory",
+        "project-zomboid",
+      ].sort(),
+    );
+    for (const id of beta) {
+      expect(requireGame(id).id).toBe(id);
+    }
+  });
+
+  test("a game without a console stop command shows the stop grace", () => {
+    const stop = gameFactRows(GAMES.rust).find(
+      (row) => row.label === "Stop command",
+    );
+    expect(stop?.value).toBe(
+      "none (stop signal, then up to 120 seconds to save)",
+    );
+    expect(
+      gameFactRows(GAMES.terraria).find((row) => row.label === "Stop command")
+        ?.value,
+    ).toBe("exit");
+  });
+
+  test("wake on connect follows the definition", () => {
+    const wake = (id: keyof typeof GAMES) =>
+      gameFactRows(GAMES[id]).find((row) => row.label === "Wake on connect")
+        ?.value;
+    expect(wake("gmod")).toBe("yes, with the Static IP add-on");
+    expect(wake("palworld")).toBe(
+      "no, wake it from the panel, the app or the API",
+    );
+  });
+
+  test("Palworld and Satisfactory need the 16 GB plan", () => {
+    for (const id of ["palworld", "satisfactory"] as const) {
+      const plans = gameFactRows(GAMES[id]).find(
+        (row) => row.label === "Plans that run it",
+      );
+      expect(plans?.value.startsWith("Blaze")).toBe(true);
+    }
+  });
+
+  test("variable limits are shown in the notes", () => {
+    const players = variableRows(GAMES.palworld).find(
+      (row) => row.key === "PLAYERS",
+    );
+    expect(players?.notes).toContain("Whole number from 1 to 32");
+    const pass = variableRows(GAMES.valheim).find(
+      (row) => row.key === "SERVER_PASS",
+    );
+    expect(pass?.notes).toContain("At least 5 characters");
+    expect(pass?.defaultValue).toBe("(generated)");
+    const map = variableRows(GAMES.gmod).find((row) => row.key === "MAP");
+    expect(map?.notes).toContain("Use only letters, digits, - and _");
+    const rate = variableRows(GAMES.palworld).find(
+      (row) => row.key === "EXP_RATE",
+    );
+    expect(rate?.notes).toContain("Number, at least 0");
+  });
+
   test("unknown games fail the build instead of rendering nothing", () => {
     expect(() => requireGame("quake")).toThrow("Unknown game id");
   });

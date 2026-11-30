@@ -2,7 +2,7 @@ import type { GameId } from "@alchemy/shared/games";
 import type { PowerState } from "@alchemy/shared/protocol";
 
 import { stripAnsi } from "./ansi";
-import { consoleLineMatches } from "./game-helpers";
+import { consoleFilters, consoleLineMatches } from "./game-helpers";
 
 /**
  * How the console shows its log: line levels and their tint, hidden
@@ -77,6 +77,15 @@ export const CONSOLE_VIEW_FILTERS = [
 	"commands",
 ] as const;
 export type ConsoleViewFilter = (typeof CONSOLE_VIEW_FILTERS)[number];
+
+/** Filters a game offers: no Chat or Commands where the game has none (more games). */
+export function consoleViewFilters(gameId: GameId): ConsoleViewFilter[] {
+	const offered: readonly string[] = consoleFilters(gameId);
+	return CONSOLE_VIEW_FILTERS.filter(
+		(filter) =>
+			(filter !== "chat" && filter !== "commands") || offered.includes(filter)
+	);
+}
 
 export const CONSOLE_VIEW_FILTER_LABELS: Record<ConsoleViewFilter, string> = {
 	all: "All lines",

@@ -242,7 +242,7 @@ function ServerCollection(props: CollectionProps) {
 				<EmptyHeader>
 					<EmptyTitle>No servers yet</EmptyTitle>
 					<EmptyDescription>
-						Deploy a {shortGameNamesSentence()} server. Ready in {READY_IN}.
+						Pick from {shortGameNamesSentence()}. Ready in {READY_IN}.
 					</EmptyDescription>
 				</EmptyHeader>
 				<EmptyContent>

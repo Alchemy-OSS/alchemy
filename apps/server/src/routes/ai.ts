@@ -36,6 +36,10 @@ import { z } from "zod";
 
 import { serverBrand } from "../lib/brand";
 import { badRequest, serviceUnavailable, tooManyRequests } from "../lib/errors";
+import {
+	NO_CONSOLE_INPUT_MESSAGE,
+	takesConsoleCommands,
+} from "../lib/game-rules";
 import { TokenBucketLimiter } from "../lib/rate-limit";
 import {
 	REDACTED,
@@ -385,6 +389,9 @@ export function createAiRoutes(deps: AppDeps) {
 				description:
 					"Run a command on the game server console (stdin), e.g. `say hello` or `list`.",
 				execute: async ({ command }) => {
+					if (!takesConsoleCommands(server.gameId)) {
+						return { error: NO_CONSOLE_INPUT_MESSAGE };
+					}
 					const retry = deps.limits.commands.take(user.id);
 					if (retry > 0) {
 						return { error: `Rate limited, retry in ${retry}s` };

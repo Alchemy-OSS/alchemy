@@ -47,6 +47,7 @@ import {
 } from "@/lib/panel/console";
 import {
 	type ConsoleViewFilter,
+	consoleViewFilters,
 	stepConsoleFontSize,
 	terminalConsoleLine,
 } from "@/lib/panel/console-view";
@@ -431,6 +432,10 @@ function useConsoleFill(ref: React.RefObject<HTMLDivElement | null>) {
 	}, [ref]);
 }
 
+/** Shown instead of the command box for games whose console reads no commands. */
+const NO_CONSOLE_INPUT_NOTE =
+	"This game does not take commands from the console. Change its settings in the Settings and Files tabs.";
+
 function ConsolePanel() {
 	const { server, game, can, basePath } = usePanel();
 	const cardRef = useRef<HTMLDivElement>(null);
@@ -583,9 +588,11 @@ function ConsolePanel() {
 		toggleWrap,
 		wrap: prefs.wrap,
 	});
+	// More games: no Chat or Commands filter where the game has none.
+	const filters = useMemo(() => consoleViewFilters(game.id), [game.id]);
 
 	const latestLogHref =
-		game.id === "minecraft-java" && can("files.read")
+		game.family === "minecraft-java" && can("files.read")
 			? filesHref(`${basePath}/files`, {
 					edit: LATEST_LOG_PATH,
 					path: "logs",
@@ -612,7 +619,11 @@ function ConsolePanel() {
 						<Search />
 						<span className="hidden sm:inline">Search</span>
 					</Button>
-					<ConsoleFilterSelect onChange={setFilter} value={filter} />
+					<ConsoleFilterSelect
+						onChange={setFilter}
+						options={filters}
+						value={filter}
+					/>
 					<PauseButton onToggle={stream.togglePaused} paused={stream.paused} />
 					<Button
 						aria-label="Download log"
@@ -708,16 +719,22 @@ function ConsolePanel() {
 					/>
 				) : null}
 			</div>
-			<CommandBox
-				canSend={canSend}
-				consolePins={consolePins}
-				gameId={game.id}
-				inputRef={inputRef}
-				placeholder={consolePlaceholder(canWrite, running)}
-				players={playerNames}
-				send={send}
-				serverId={server.id}
-			/>
+			{game.consoleInput ? (
+				<CommandBox
+					canSend={canSend}
+					consolePins={consolePins}
+					gameId={game.id}
+					inputRef={inputRef}
+					placeholder={consolePlaceholder(canWrite, running)}
+					players={playerNames}
+					send={send}
+					serverId={server.id}
+				/>
+			) : (
+				<p className="border-t p-3 text-[13px] text-muted-foreground">
+					{NO_CONSOLE_INPUT_NOTE}
+				</p>
+			)}
 		</div>
 	);
 }

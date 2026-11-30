@@ -1,4 +1,4 @@
-import type { GameId } from "@alchemy/shared/games";
+import { GAMES, type GameId } from "@alchemy/shared/games";
 import {
 	PLAYER_ACTIONS,
 	type Player,
@@ -24,6 +24,19 @@ export const DESTRUCTIVE_ACTIONS: ReadonlySet<PlayerAction> = new Set([
 	"ban",
 ]);
 
+/**
+ * Whether the panel can list the game's players and act on them. False
+ * for games of the generic family: no player list and no player action
+ * (the A2S player count still drives idle sleep where the game answers).
+ */
+export function playerListAvailable(gameId: GameId): boolean {
+	return GAMES[gameId].family !== "generic";
+}
+
+/** Shown on the Players tab of a game without a player list. */
+export const PLAYER_LIST_UNAVAILABLE =
+	"Player list is not available for this game yet";
+
 /** Actions offered on an online player's row (pardon makes no sense there). */
 export function rowActions(gameId: GameId): PlayerAction[] {
 	return PLAYER_ACTIONS[gameId].filter((action) => action !== "pardon");
@@ -31,7 +44,8 @@ export function rowActions(gameId: GameId): PlayerAction[] {
 
 /** Actions offered by the "add by name" form (Minecraft only). */
 export function nameFormActions(gameId: GameId): PlayerAction[] {
-	if (gameId !== "minecraft-java" && gameId !== "minecraft-bedrock") {
+	const { family } = GAMES[gameId];
+	if (family !== "minecraft-java" && family !== "minecraft-bedrock") {
 		return [];
 	}
 	const allowed: PlayerAction[] = ["whitelist_add", "op", "ban", "pardon"];
@@ -45,7 +59,7 @@ export function avatarUrl(
 	gameId: GameId,
 	player: Pick<Player, "name" | "uuid">
 ): string | null {
-	if (gameId !== "minecraft-java") {
+	if (GAMES[gameId].family !== "minecraft-java") {
 		return null;
 	}
 	const id = player.uuid ?? player.name;
@@ -60,7 +74,7 @@ export function actionInput(
 	reason?: string
 ): PlayerActionInput {
 	const trimmed = reason?.trim() || undefined;
-	if (gameId === "tf2" || gameId === "cs2") {
+	if (GAMES[gameId].family === "source") {
 		return {
 			action,
 			name: player.name,
@@ -105,7 +119,7 @@ export function listEntryInput(
 	if (!action) {
 		return null;
 	}
-	if (gameId === "tf2" || gameId === "cs2") {
+	if (GAMES[gameId].family === "source") {
 		const steamId = [entry.uuid, entry.name].find((value): value is string =>
 			Boolean(value && STEAM_ID.test(value))
 		);

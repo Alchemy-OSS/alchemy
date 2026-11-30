@@ -7,7 +7,7 @@ import { ActorTypeSchema, ApiKeyDtoSchema } from "./api-keys";
 import { BackupRecordDtoSchema } from "./backups-offsite";
 import { CrashSummaryDtoSchema } from "./crashes";
 import { SubdomainSchema } from "./domains";
-import { GameIdSchema } from "./games";
+import { GameIdSchema, isLegacyGameId } from "./games";
 import { ConsentStatusDtoSchema } from "./legal";
 import {
 	NotificationEventSchema,
@@ -240,6 +240,16 @@ import { TurnstileTokenSchema } from "./turnstile";
  * v7 error codes: none new for clients (`agent_outdated` for `fs.search`
  * on agents without "fs-search"; a host-key mismatch fails the job with
  * errorClass "internal" and the log code `host_key_mismatch`, L5).
+ *
+ * ---- More games (v8) -----------------------------------------------------
+ *   Eight new game ids (`@alchemy/shared/games`, all `beta: true`). Clients
+ *   send the `games-v8` capability; see {@link gameVisibleToClient}.
+ *   POST /api/servers and PATCH /api/servers/:id refuse `autoWake.enabled:
+ *   true` for a game without `wakeOnConnect` with `wake_unsupported` (409);
+ *   a new server of such a game starts with autoWake off.
+ *   Variable values are checked with `variableValueIssue` from
+ *   `@alchemy/shared/games` (patterns, ranges, minimum length, launch
+ *   argument values); refused as before with "Invalid variables" (400).
  *
  * Errors: non-2xx with body `ApiError`. v2 error codes: `forbidden` (missing
  * permission), `agent_outdated` (409, agent lacks an AGENT_FEATURE),
@@ -1003,6 +1013,11 @@ export const CLIENT_CAPABILITIES_QUERY = "caps";
 export const CLIENT_CAPABILITIES = [
 	/** Parses every v5 plan id (`colossus`). */
 	"plans-v5",
+	/**
+	 * More games: parses every game id of the more-games batch (`gmod`,
+	 * `rust`, ...). See {@link gameVisibleToClient}.
+	 */
+	"games-v8",
 ] as const;
 export const ClientCapabilitySchema = z.enum(CLIENT_CAPABILITIES);
 export type ClientCapability = z.infer<typeof ClientCapabilitySchema>;
@@ -1056,6 +1071,21 @@ export function dtoForClient(
 		return dto;
 	}
 	return { ...dto, pendingPlanId, planId };
+}
+
+/**
+ * More games: whether a server of `gameId` may reach a client with
+ * `capabilities`. Clients without `games-v8` (native and extension builds
+ * from before the batch) parse `GameServerDto.gameId` strictly with the old
+ * list and would reject the whole list or frame, so the server MUST leave
+ * servers of the newer games out of every list and WS frame it sends them
+ * (a single server read answers 404). The four games of before always pass.
+ */
+export function gameVisibleToClient(
+	gameId: string,
+	capabilities: ReadonlySet<ClientCapability>
+): boolean {
+	return isLegacyGameId(gameId) || capabilities.has("games-v8");
 }
 
 export const FileListResponseSchema = z.object({

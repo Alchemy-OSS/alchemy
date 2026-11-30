@@ -10,6 +10,7 @@ import { ArrowRight, ChevronDown, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BetaBadge } from "@/components/beta-badge";
 import { GameIcon } from "@/components/game-icon";
 import { GAME_THEMES } from "@/components/marketing/game-theme";
 import { planPlainLine } from "@/components/marketing/plain-copy";
@@ -18,6 +19,7 @@ import { DISPLAY_H1, Section, SHELL } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
 import { firstBootText } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
+import { BETA_GAME_NOTE, showsBetaBadge } from "@/lib/game-catalog";
 import { gamePlanName, planNameFor } from "@/lib/plan-names";
 import { isRecommendedPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
@@ -115,9 +117,15 @@ export default async function GamePage({
 	const intro = (
 		<>
 			<GameIcon className="mb-8 size-16 sm:size-20" gameId={game.id} />
+			<BetaBadge className="mb-4" game={game} />
 			<h1 className={cn(DISPLAY_H1, "game-display max-w-[20ch]")}>
 				{game.name} servers, online in {firstBootText(game)}
 			</h1>
+			{showsBetaBadge(game) ? (
+				<p className="mt-4 max-w-2xl text-muted-foreground text-sm">
+					{BETA_GAME_NOTE}
+				</p>
+			) : null}
 			<p className="mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg">
 				{game.description}
 			</p>

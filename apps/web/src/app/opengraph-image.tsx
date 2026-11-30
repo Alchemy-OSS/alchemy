@@ -1,10 +1,10 @@
 import { BRAND_MARK_PATH, BRAND_MARK_VIEWBOX } from "@alchemy/shared/brand";
-import { GAME_LIST } from "@alchemy/shared/games";
 import { TAGLINE } from "@alchemy/shared/github";
 import { formatCents, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 import { ImageResponse } from "next/og";
 
 import { BRAND } from "@/lib/branding";
+import { shortGameNamesLine } from "@/lib/copy";
 
 export const alt = `${BRAND.name}: ${TAGLINE}`;
 export const size = { height: 630, width: 1200 };
@@ -60,8 +60,7 @@ export default function OpengraphImage() {
 				{TAGLINE}
 			</div>
 			<div style={{ color: "#a1a1a1", display: "flex", fontSize: 28 }}>
-				{GAME_LIST.map((game) => game.shortName).join(" · ")} · from{" "}
-				{formatCents(from)}/mo
+				{shortGameNamesLine(" · ")} · from {formatCents(from)}/mo
 			</div>
 		</div>,
 		size

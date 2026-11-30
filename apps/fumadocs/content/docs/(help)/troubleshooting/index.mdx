@@ -7,7 +7,15 @@ icon: Stethoscope
 Find your symptom below. Game-specific guides go deeper:
 [Minecraft Java](/docs/troubleshooting/minecraft-java),
 [Minecraft Bedrock](/docs/troubleshooting/minecraft-bedrock),
-[TF2](/docs/troubleshooting/tf2) and [CS2](/docs/troubleshooting/cs2).
+[TF2](/docs/troubleshooting/tf2) and [CS2](/docs/troubleshooting/cs2). Beta games:
+[Garry's Mod](/docs/troubleshooting/gmod),
+[Left 4 Dead 2](/docs/troubleshooting/l4d2),
+[Rust](/docs/troubleshooting/rust),
+[Valheim](/docs/troubleshooting/valheim),
+[Palworld](/docs/troubleshooting/palworld),
+[Terraria](/docs/troubleshooting/terraria),
+[Satisfactory](/docs/troubleshooting/satisfactory) and
+[Project Zomboid](/docs/troubleshooting/project-zomboid).
 
 Still stuck? See [Getting help](/docs/support).
 
@@ -57,6 +65,14 @@ support with the diagnostics block from **Get help**.
 | Minecraft Bedrock | UDP 19132 | none |
 | Team Fortress 2 | UDP 27015 | TCP 27015 (RCON), UDP 27020 (SourceTV) |
 | Counter-Strike 2 | UDP 27015 | TCP 27015 (RCON), UDP 27020 (SourceTV) |
+| Garry's Mod (Beta) | UDP 27015 | none (RCON TCP 27015 is bound to the VM only) |
+| Left 4 Dead 2 (Beta) | UDP 27015 | none (RCON TCP 27015 is bound to the VM only) |
+| Rust (Beta) | UDP 28015 | UDP 28017 (query) |
+| Valheim (Beta) | UDP 2456 | UDP 2457 (query), UDP 2458 (crossplay) |
+| Palworld (Beta) | UDP 8211 | UDP 27015 (query) |
+| Terraria (Beta) | TCP 7777 | none |
+| Satisfactory (Beta) | UDP 7777 | TCP 7777 (server API), TCP 8888 (messaging) |
+| Project Zomboid (Beta) | UDP 16261 | UDP 16262 (direct connections) |
 
 Only these ports and any [extra ports](/docs/panel/extra-ports) you added are open on
 the Firewall. A plugin that listens on another port (a web map, voice chat, a
@@ -87,7 +103,10 @@ crashing: accept the [EULA](/docs/legal/minecraft-eula) in the panel and start i
 ## Stuck on Installing or Provisioning
 
 - **Installing** is the game download. First boots take up to about 6 minutes for
-  Minecraft, 12 for TF2 and 30 for CS2 (60 GB). The panel shows progress.
+  Minecraft, 12 for TF2 and 30 for CS2 (60 GB). For the beta games: about 4
+  minutes for Terraria, 5 for Valheim, 7 for Project Zomboid, 10 for Garry's Mod,
+  Left 4 Dead 2, Palworld and Satisfactory, and 20 for Rust. The panel shows
+  progress.
 - **Provisioning** or **Waking** for more than 15 minutes usually means Hetzner is
   short on capacity or an infrastructure step failed. Open the job log (the server's
   **Activity** page). A capacity wait says so and is retried automatically; you

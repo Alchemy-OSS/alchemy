@@ -12,6 +12,10 @@ import {
 import { Hono } from "hono";
 
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors";
+import {
+	NO_CONSOLE_INPUT_MESSAGE,
+	takesConsoleCommands,
+} from "../lib/game-rules";
 import { readJson } from "../lib/validate";
 import { nextRun, validateCron } from "../scheduler/cron";
 import { assertPermission, serverFor } from "../services/access";
@@ -56,6 +60,24 @@ export function assertStepPermissions(
  * F2: scheduled tasks CRUD + run now. Permission `schedules`, plus the
  * permissions of the steps on create / update / run now.
  */
+/**
+ * More games: a schedule of a game that reads no stdin cannot have a
+ * console command step (400).
+ */
+export function assertStepsFitGame(
+	gameId: string,
+	steps: readonly { type: string }[]
+): void {
+	if (
+		!takesConsoleCommands(gameId) &&
+		steps.some((step) => step.type === "command")
+	) {
+		throw badRequest(
+			`${NO_CONSOLE_INPUT_MESSAGE}, so a schedule cannot run one. Remove the command step.`
+		);
+	}
+}
+
 export function createScheduleRoutes(deps: AppDeps) {
 	const { bus } = deps;
 	const app = new Hono<AppEnv>();
@@ -101,6 +123,7 @@ export function createScheduleRoutes(deps: AppDeps) {
 		}
 		const input = await readJson(c, CreateScheduleInputSchema);
 		assertStepPermissions(access, input.steps);
+		assertStepsFitGame(server.gameId, input.steps);
 		assertValidCron(input.cron, input.timezone);
 		const count = await Schedule.countDocuments({
 			serverId: toObjectId(serverId),
@@ -135,6 +158,9 @@ export function createScheduleRoutes(deps: AppDeps) {
 		// Stored steps count too: re-enabling or re-timing a schedule re-arms
 		// steps someone else may have written.
 		assertStepPermissions(access, input.steps ?? schedule.steps);
+		if (input.steps) {
+			assertStepsFitGame(server.gameId, input.steps);
+		}
 		const next = {
 			cron: input.cron ?? schedule.cron,
 			enabled: input.enabled ?? schedule.enabled,

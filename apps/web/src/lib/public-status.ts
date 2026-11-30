@@ -1,3 +1,4 @@
+import { GAMES } from "@alchemy/shared/games";
 import type {
 	PublicServerState,
 	PublicServerStatusDto,
@@ -32,6 +33,12 @@ export function stateDescription(status: PublicServerStatusDto): string {
 				? `${status.players.online} of ${status.players.max} players online`
 				: "Up and running";
 		case "sleeping":
+			// Games without wake-on-connect: joining does not wake the server.
+			if (GAMES[status.gameId]?.wakeOnConnect === false) {
+				return status.wake.available
+					? "Asleep to save energy. Wake it up below."
+					: "Asleep to save energy.";
+			}
 			return status.wake.available
 				? "Asleep to save energy. Wake it up below or just join."
 				: "Asleep to save energy. It wakes when a player joins.";

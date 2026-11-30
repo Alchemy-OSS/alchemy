@@ -1,0 +1,64 @@
+---
+title: Valheim
+description: Fix Valheim servers that won't start because of the password, players can't join or find, servers that never sleep, and BepInEx mods. Beta.
+icon: Shield
+---
+
+Valheim is in beta on Alchemy. See [Limits in beta](/docs/games/valheim#limits-in-beta).
+
+## The server won't start: password rules
+
+Valheim refuses to start when the server password breaks its rules:
+
+- `SERVER_PASS` needs at least 5 characters. The panel refuses a shorter one.
+- Valheim may also refuse a password that is part of the server name
+  (`SERVER_NAME`). Pick a password that does not appear in the name.
+
+The password is generated when the server is created, so a new server is never
+open to everyone. Find it under **Startup variables**.
+
+## Players can't join
+
+1. Wait until the console shows `Game server connected` and the panel shows
+   **Running**.
+2. In Valheim, choose **Join Game**, then **Add Server**, and enter
+   `<host>:2456`. Use port 2456, not the query port 2457.
+3. Enter the server password from `SERVER_PASS`.
+4. **Xbox or Microsoft Store players:** turn on `CROSSPLAY` and restart.
+5. **Allowed players:** if `permittedlist.txt` holds any ids, only those players
+   can join. Players in `bannedlist.txt` are refused.
+6. Work through the general [cannot connect](/docs/troubleshooting#players-cant-connect)
+   checklist.
+
+## Not in the server list
+
+The in-game server list only shows the server while **List publicly**
+(`SERVER_PUBLIC`) is on. Players can always join with **Add Server** and the
+address.
+
+## The server never goes to sleep
+
+The player count that lets an empty server go to sleep comes from the Steam query
+on UDP 2457. Valheim only answers it while **List publicly** (`SERVER_PUBLIC`) is
+on. With it off, the panel never sees players and the server stays awake. Turn it
+on, or put the server to sleep by hand.
+
+## Starts are slow after a wake
+
+The server program is not on your volume, so each new container downloads about
+1 GB again: after you change a startup variable, redeploy, or wake the server from
+sleep. Your worlds and configs are kept.
+
+## BepInEx mods don't load
+
+1. Check that `BEPINEX` (**BepInEx mods**) is on.
+2. Upload plugin `.dll` files into `bepinex/plugins/`.
+3. Restart. The plugins are copied into the server on start.
+
+If the server stops starting after you add a mod, move the newest file out of
+`bepinex/plugins/` and start again. See
+[The server keeps crashing](/docs/troubleshooting#the-server-keeps-crashing-crash-loop).
+
+## Ports
+
+<GamePorts game="valheim" />

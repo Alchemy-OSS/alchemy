@@ -8,6 +8,7 @@ import {
 } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { CrashReport } from "@alchemy/shared/crashes";
+import { getGame } from "@alchemy/shared/games";
 import type {
 	AgentEvent,
 	GameRuntimeConfig,
@@ -27,12 +28,35 @@ import {
 } from "./eula";
 import { createLogger } from "./log";
 import { sanitizeCommand } from "./runtime/env";
+import { stopTimeoutSecondsOf } from "./runtime/mounts";
 import type { GameHandle, RuntimeDriver, RuntimeUsage } from "./runtime/types";
 import { Mutex, withTimeout } from "./util";
 
 const log = createLogger("game");
 
 export const STOP_COMMAND_TIMEOUT_MS = 30_000;
+/**
+ * How much longer than the stop grace the agent waits for the exit after
+ * SIGTERM before it kills (the runtime needs a moment to report the exit).
+ */
+export const TERMINATE_MARGIN_MS = 5000;
+/**
+ * The stop command wait and the stop grace together stay below this, so a
+ * whole stop fits the control plane's `host.prepareShutdown` timeout
+ * (`PREPARE_SHUTDOWN_TIMEOUT_MS`, 180 s) with room for the kill.
+ */
+export const STOP_BUDGET_MS = 160_000;
+
+/** Wait for the stop command, cut short when the stop grace is long. */
+export function stopCommandWaitMs(
+	stopCommandTimeoutMs: number,
+	graceSeconds: number
+): number {
+	return Math.min(
+		stopCommandTimeoutMs,
+		Math.max(0, STOP_BUDGET_MS - graceSeconds * 1000)
+	);
+}
 export const STARTED_FALLBACK_MS = 5 * 60 * 1000;
 export const CRASH_WINDOW_MS = 10 * 60 * 1000;
 export const MAX_CRASH_RESTARTS = 3;
@@ -70,6 +94,7 @@ export interface GameManagerOptions {
 		crashRestartDelayMs: number;
 		startedFallbackMs: number;
 		stopCommandTimeoutMs: number;
+		terminateMarginMs: number;
 	}>;
 }
 
@@ -121,6 +146,8 @@ export class GameManager {
 				options.timings?.startedFallbackMs ?? STARTED_FALLBACK_MS,
 			stopCommandTimeoutMs:
 				options.timings?.stopCommandTimeoutMs ?? STOP_COMMAND_TIMEOUT_MS,
+			terminateMarginMs:
+				options.timings?.terminateMarginMs ?? TERMINATE_MARGIN_MS,
 		};
 		this.console = new ConsoleBuffer((lines) =>
 			options.emit({ event: "console", lines })
@@ -520,16 +547,29 @@ export class GameManager {
 				log.warn("could not send stop command", error);
 			}
 		}
+		// The stop grace (feature "stop-timeout"): how long the game gets to
+		// save and exit after SIGTERM. Games that read no stdin have no stop
+		// command and get SIGTERM at once.
+		const graceSeconds = stopTimeoutSecondsOf(config);
 		let code = await withTimeout(
 			handle.exited,
-			config?.stopCommand ? this.timings.stopCommandTimeoutMs : 0
+			config?.stopCommand
+				? stopCommandWaitMs(this.timings.stopCommandTimeoutMs, graceSeconds)
+				: 0
 		);
 		if (code === undefined) {
-			this.systemLine("Server did not stop in time; sending SIGTERM.");
+			this.systemLine(
+				config?.stopCommand
+					? "Server did not stop in time; sending SIGTERM."
+					: `Asking the server to save and stop (up to ${graceSeconds} seconds).`
+			);
 			await handle
-				.terminate()
+				.terminate(graceSeconds)
 				.catch((error) => log.warn("terminate failed", error));
-			code = await withTimeout(handle.exited, 15_000);
+			code = await withTimeout(
+				handle.exited,
+				graceSeconds * 1000 + this.timings.terminateMarginMs
+			);
 		}
 		if (code === undefined) {
 			this.systemLine("Killing server.");
@@ -607,6 +647,13 @@ export class GameManager {
 		const { handle } = this;
 		if (!handle || this._state === "stopping") {
 			throw new AgentError("not_running", "The server is not running");
+		}
+		// The definition says whether the game reads commands from stdin.
+		if (getGame(this._config?.gameId ?? "")?.consoleInput === false) {
+			throw new AgentError(
+				"unsupported",
+				"This game does not take console commands"
+			);
 		}
 		const line = sanitizeCommand(command);
 		if (!line) {

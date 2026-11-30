@@ -1,0 +1,133 @@
+---
+title: Garry's Mod
+description: Sandbox, TTT, DarkRP or any gamemode on a dedicated Source server with Workshop collections and full file access, using the ceifa/garrysmod image. Beta.
+icon: Hammer
+---
+
+<Callout type="warn" title="Beta">
+  Garry's Mod is in beta on Alchemy. The setup follows the image's documentation
+  but has not run on many real servers yet. Read [Limits in beta](#limits-in-beta)
+  before you invite players.
+</Callout>
+
+You get a dedicated Garry's Mod server (SRCDS) with the gamemode of your choice,
+Steam Workshop collections, RCON on the VM and full access to the game files.
+
+<GameFacts game="gmod" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [ceifa/garrysmod-docker](https://github.com/ceifa/garrysmod-docker).
+
+## Plan and first boot
+
+The recommended plan is **Spark**. The first boot installs about 6.5 GB of game
+files through SteamCMD and takes up to about 10 minutes. The game is installed on
+your volume, so later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`gmod-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start Garry's Mod and open the developer console.
+</Step>
+<Step>
+Type `connect <address>` and press Enter. If you set a join password, use
+`connect <address>; password <pw>`.
+</Step>
+</Steps>
+
+You can also add the address to your favourites in the server browser.
+
+## Ports
+
+<GamePorts game="gmod" />
+
+RCON uses TCP 27015 and is bound to `127.0.0.1` on the VM, so it is not reachable
+from the internet.
+
+## Startup variables
+
+<GameVariables game="gmod" />
+
+The RCON password, the join password, the region and the Workshop collection are
+passed to the server as launch options. Their values may only contain letters,
+digits and a few symbols, with no spaces, and must not start with `+` or `-`. The
+panel tells you when a value does not fit. The platform always sets `PORT=27015`,
+`PRODUCTION=1` and `AUTOUPDATE=0`.
+
+## Config files
+
+| Shortcut | Path |
+| --- | --- |
+| server.cfg | `garrysmod/cfg/server.cfg` |
+
+Other useful folders, relative to the file manager root:
+
+| Folder | What it holds |
+| --- | --- |
+| `garrysmod/addons/` | Legacy and Lua addons |
+| `garrysmod/gamemodes/` | Custom gamemodes |
+| `garrysmod/lua/autorun/server/` | Server Lua scripts |
+| `garrysmod/data/` | Addon data, for example ULX bans and groups |
+
+## Steam Game Server Login Token (GSLT)
+
+Garry's Mod does not need a token. Players can join without one, but the server
+ranks lower in the server browser. To add one:
+
+<Steps>
+<Step>
+Sign in at [steamcommunity.com/dev/managegameservers](https://steamcommunity.com/dev/managegameservers).
+</Step>
+<Step>
+Create a token for **App ID 4000**.
+</Step>
+<Step>
+Paste it into the `GSLT` startup variable and restart.
+</Step>
+</Steps>
+
+## Stop and save
+
+**Stop** sends `quit` to the console, and the server shuts down. Garry's Mod writes
+its database file as it goes, so a stop rarely loses anything. **Kill** stops the
+container right away.
+
+## Workshop and addons
+
+- **Workshop collection:** put the numeric id of a collection into
+  `WORKSHOP_COLLECTION` in the **Mods** tab and restart. The server downloads and
+  mounts the collection on start.
+- **Steam Web API key:** most collections load without `AUTHKEY`. Add one only if
+  your collection needs it.
+- **Gamemode:** set `GAMEMODE` to the folder name, for example `terrortown` or
+  `darkrp`. The gamemode must be in `garrysmod/gamemodes/` or in your collection.
+- **Counter-Strike: Source content** is mounted on every start. The image writes
+  `garrysmod/cfg/mount.cfg` again each time, so your own edits to that file are
+  lost.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works like on [TF2](/docs/games/tf2). With the [Static IP add-on](/docs/static-ip),
+players can wake a sleeping server by joining it. See
+[how sleep works](/docs/hibernation).
+
+## Limits in beta
+
+- **No Team Fortress 2 content.** The image can only mount Counter-Strike: Source
+  content. Maps and addons that need TF2 content show errors or missing textures.
+- **`mount.cfg` is rewritten on every start.**
+- **No raw launch options.** There is no field for your own extra launch options.
+  Put other settings in `garrysmod/cfg/server.cfg`.
+- **Memory.** About 1 GB is enough for Sandbox with a few players. DarkRP or TTT
+  with many addons may need a bigger plan.
+- **Start detection.** The panel waits for a known line in the console. If the
+  server is up but the panel still shows _Starting_, check the console and tell
+  support.
+
+Something wrong? See [Troubleshooting Garry's Mod](/docs/troubleshooting/gmod).

@@ -65,6 +65,8 @@ export const ADVERTISED_FEATURES: readonly AgentFeature[] = [
 	"prepare-shutdown",
 	"crash-report",
 	"fs-search",
+	"stop-timeout",
+	"extra-mounts",
 ];
 
 /**

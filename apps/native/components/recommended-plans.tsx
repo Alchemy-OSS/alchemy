@@ -16,14 +16,21 @@ export function RecommendedPlans() {
 					const price = mode ? planPriceLabel(offer.plan, mode) : null;
 					return (
 						<View
-							accessibilityLabel={`${offer.gameName}: ${offer.plan.name}, ${planSpecs(offer.plan)}${price ? `, ${price}` : ""}`}
+							accessibilityLabel={`${offer.gameName}${offer.beta ? " (beta)" : ""}: ${offer.plan.name}, ${planSpecs(offer.plan)}${price ? `, ${price}` : ""}`}
 							className="flex-row items-center justify-between gap-3 py-2"
 							key={offer.gameId}
 						>
 							<View className="flex-1 gap-0.5">
-								<Text className="font-medium text-foreground text-sm">
-									{offer.gameName}
-								</Text>
+								<View className="flex-row items-center gap-1.5">
+									<Text className="font-medium text-foreground text-sm">
+										{offer.gameName}
+									</Text>
+									{offer.beta ? (
+										<Text className="rounded border border-border px-1 text-muted text-xs">
+											Beta
+										</Text>
+									) : null}
+								</View>
 								<Text className="text-muted text-xs">
 									{offer.plan.name} · {planSpecs(offer.plan)}
 								</Text>

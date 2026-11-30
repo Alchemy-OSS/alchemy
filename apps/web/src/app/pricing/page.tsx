@@ -18,6 +18,7 @@ import { cn } from "@alchemy/ui/lib/utils";
 import { Check, Minus } from "lucide-react";
 import type { Metadata } from "next";
 
+import { BetaBadge } from "@/components/beta-badge";
 import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
 import { Faq } from "@/components/marketing/faq";
@@ -41,7 +42,7 @@ import {
 import { formatMemory, formatRate } from "@/lib/format";
 import { isRecommendedPlan, planRegionsLabel } from "@/lib/plans-view";
 import { SITE_URL } from "@/lib/site";
-import { STATIC_IP_TITLE } from "@/lib/static-ip";
+import { STATIC_IP_TITLE, wakeGamesNote } from "@/lib/static-ip";
 import { plansJsonLd } from "@/lib/structured-data";
 
 export const metadata: Metadata = {
@@ -150,6 +151,7 @@ export default function PricingPage() {
 											gameId={game.id}
 										/>
 										{game.name}
+										<BetaBadge game={game} />
 									</span>
 								</TableCell>
 								{SELLABLE_PLAN_LIST.map((plan) => {
@@ -184,7 +186,7 @@ export default function PricingPage() {
 					<div>
 						<h3 className="font-medium text-[15px]">{STATIC_IP_TITLE}</h3>
 						<p className="mt-1 max-w-2xl text-muted-foreground text-sm">
-							{STATIC_IP_PLAIN} {WITHOUT_STATIC_IP_PLAIN}
+							{STATIC_IP_PLAIN} {wakeGamesNote()} {WITHOUT_STATIC_IP_PLAIN}
 						</p>
 					</div>
 					<div className="tabular-nums sm:text-right">
