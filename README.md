@@ -118,6 +118,12 @@ source of your version under the same license. The license text decides, not
 this summary. See [NOTICE](NOTICE) for the copyright notice, the trademark
 terms and third-party components.
 
+Two parts have a different license: the client SDK and CLI in
+[`packages/sdk`](packages/sdk) and the MCP server in
+[`packages/mcp`](packages/mcp) are MIT licensed
+([SDK](packages/sdk/LICENSE), [MCP server](packages/mcp/LICENSE)), so
+programs that only call the API through them can keep any license.
+
 Minecraft is a trademark of Mojang Synergies AB. NOT AN OFFICIAL MINECRAFT PRODUCT.
 NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Team Fortress 2 and
 Counter-Strike 2 are trademarks of Valve Corporation.

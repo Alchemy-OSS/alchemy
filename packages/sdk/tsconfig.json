@@ -1,0 +1,8 @@
+{
+  "extends": "@alchemy/config/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ESNext", "DOM"]
+  },
+  "include": ["src", "scripts", "test", "examples", "tsdown.config.ts"]
+}

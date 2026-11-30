@@ -1,0 +1,54 @@
+{
+  "name": "@amajorai/alchemy-sdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK and CLI for the Alchemy API: create, power, scale and watch game servers from code.",
+  "keywords": [
+    "alchemy",
+    "game-server",
+    "game-hosting",
+    "minecraft",
+    "sdk",
+    "autoscaling"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Alchemy-OSS/alchemy.git",
+    "directory": "packages/sdk"
+  },
+  "license": "MIT",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "alchemy-sdk": "./dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "check-types": "tsc --noEmit",
+    "generate": "bun scripts/generate.ts",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@alchemy/config": "workspace:*",
+    "@alchemy/shared": "workspace:*",
+    "@types/bun": "catalog:",
+    "openapi-typescript": "^7.10.1",
+    "tsdown": "^0.23.0",
+    "typescript": "^6.0.3",
+    "zod": "catalog:"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
