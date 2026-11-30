@@ -178,8 +178,14 @@ The card then shows the installed versions. When a newer build is out, an
 The **Plugins** list shows everything in the plugins folder, including plugins
 you uploaded yourself.
 
-- **Add a plugin:** upload its `.smx` file (SourceMod) or its folder
-  (CounterStrikeSharp) into the plugins folder with the [file manager](/docs/panel/files).
+- **Add a plugin (SourceMod):** click **Upload plugin** at the top of the list,
+  or drop `.smx` files on it. They go straight into the plugins folder. A file
+  with the name of a plugin that is already there asks before it replaces it.
+  Source code (`.sp`) and archives are refused with a short reason: upload the
+  compiled `.smx` inside.
+- **Add a plugin (CounterStrikeSharp):** its plugins are folders, so the list
+  links to the plugins folder in the [file manager](/docs/panel/files), where
+  you upload the folder.
 - **Switch a plugin off:** the switch moves it into the `disabled` folder, so it
   no longer loads. Switch it on to move it back.
 - **Remove:** deletes the plugin. Its settings are kept.
