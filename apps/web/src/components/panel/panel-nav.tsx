@@ -32,6 +32,7 @@ const TABS = [
 	{ label: "Schedules", more: true, segment: "schedules" },
 	{ label: "Activity", more: true, segment: "activity" },
 	{ label: "Assistant", more: true, segment: "assistant" },
+	{ label: "Add-ons", more: true, segment: "addons" },
 ] as const;
 
 const TAB_LINK =
