@@ -113,6 +113,19 @@ Use an internal account with billing in test mode (Polar sandbox). Create:
 | TF2 | Medium | yes |
 | CS2 (with a GSLT) | Large | yes |
 | Minecraft Java | Small | **no** |
+| Garry's Mod (beta, `gmod-spark`) | Small | yes |
+| Left 4 Dead 2 (beta, `l4d2-spark`) | Small | yes |
+| Rust (beta, `rust-ember`) | Medium | no |
+| Valheim (beta, `valheim-ember`) | Medium | no |
+| Palworld (beta, `palworld-blaze`) | Large | no |
+| Terraria (beta, `terraria-spark`) | Small | no |
+| Satisfactory (beta, `satisfactory-blaze`) | Large | no |
+| Project Zomboid (beta, `zomboid-ember`) | Medium | no |
+
+The beta games only run when named in `--only`, for example
+`--only gmod-spark,rust-ember`, so the default run costs what it did before. A game
+without wake on connect is put to sleep and woken through the API only, and a game
+without a query protocol (Palworld, Terraria, Satisfactory) is not probed.
 
 `scripts/launch-smoke.ts` automates most of this against the real API (it creates real
 servers and costs money, so it refuses to run without `--confirm-real-servers`):
