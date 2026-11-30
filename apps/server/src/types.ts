@@ -25,6 +25,7 @@ import type { OffsiteBackupService } from "./services/offsite-backups";
 import type { PluginSources } from "./services/plugin-sources";
 import type { ServerStore } from "./services/server-store";
 import type { SftpService } from "./services/sftp";
+import type { SourceModUpstream } from "./services/source-mods";
 import type { TrialService } from "./services/trial";
 import type { TurnstileVerifier } from "./services/turnstile";
 import type { VersionCatalog } from "./services/versions";
@@ -112,6 +113,8 @@ export interface AppDeps {
 	scheduler: Scheduler;
 	/** v4 F9: SFTP credentials and logins. */
 	sftp: SftpService;
+	/** Newest builds of SourceMod, Metamod and the plugin catalog. */
+	sourceMods: SourceModUpstream;
 	store: ServerStore;
 	/** v4 F10: free trials. */
 	trial: TrialService;

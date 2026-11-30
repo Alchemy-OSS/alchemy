@@ -10,6 +10,7 @@ import { OffsiteBackupService } from "./services/offsite-backups";
 import { applyPaidTrialUpgrade } from "./services/plan-change";
 import { PluginSources } from "./services/plugin-sources";
 import { SftpService } from "./services/sftp";
+import { SourceModUpstream } from "./services/source-mods";
 import { TrialService } from "./services/trial";
 import { TurnstileVerifier } from "./services/turnstile";
 import { VersionCatalog } from "./services/versions";
@@ -29,6 +30,7 @@ export type FeatureServices = Pick<
 	| "offsite"
 	| "plugins"
 	| "sftp"
+	| "sourceMods"
 	| "trial"
 	| "turnstile"
 	| "versions"
@@ -161,6 +163,7 @@ export function createFeatureServices(
 		offsite,
 		plugins: new PluginSources({ fetch: options.fetch, userAgent }),
 		sftp,
+		sourceMods: new SourceModUpstream({ fetch: options.fetch, userAgent }),
 		trial,
 		turnstile,
 		versions: new VersionCatalog({ fetch: options.fetch, userAgent }),
