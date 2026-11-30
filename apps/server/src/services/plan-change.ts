@@ -3,15 +3,22 @@ import {
 	type GameServerDoc,
 } from "@alchemy/db/models/game-server.model";
 import type { ChangePlanResponse } from "@alchemy/shared/api";
+import { planChangeWithExtraStorage } from "@alchemy/shared/extra-storage";
 import { GAMES } from "@alchemy/shared/games";
 import {
 	getPlan,
 	PLANS,
 	type Plan,
+	type PlanChangeCheck,
 	validatePlanChange,
 	volumeFloorGb,
 } from "@alchemy/shared/plans";
 
+import {
+	EXTRA_STORAGE_FIELD,
+	extraStorageAllowed,
+	serverExtraStorageGb,
+} from "../addons/extra-storage";
 import { ApiHttpError, badRequest, conflict } from "../lib/errors";
 import { takesConsoleCommands } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
@@ -54,10 +61,23 @@ export interface PlanChangeResult {
  */
 export function assertPlanChangeValid(
 	server: Pick<GameServerDoc, "gameId" | "hetzner" | "location" | "planId">,
-	targetPlanId: string
+	targetPlanId: string,
+	options: {
+		/**
+		 * A smaller included disk is fine: the larger data disk is kept as
+		 * extra storage (`extraStorageAllowed`). Off: refused as before.
+		 */
+		extraStorage?: boolean;
+	} = {}
 ): {
-	check: Extract<ReturnType<typeof validatePlanChange>, { ok: true }>;
+	check: Extract<PlanChangeCheck, { ok: true }>;
 	current: Plan;
+	/** The data disk the check counted (stored size or its floor), in GB. */
+	dataDiskGb: number;
+	/** GB of extra storage the server has after the change (0: none). */
+	extraStorageGb: number;
+	/** Today's refusal when only extra storage made the change possible. */
+	refusal: Extract<PlanChangeCheck, { ok: false }> | null;
 	target: Plan;
 } {
 	const current = PLANS[server.planId];
@@ -66,24 +86,110 @@ export function assertPlanChangeValid(
 	if (!(current && target && game)) {
 		throw badRequest("Unknown plan");
 	}
-	const check = validatePlanChange({
+	// v5 B1: a Volume of unknown size counts at its pre-v5 size.
+	const dataDiskGb = volumeFloorGb({
+		planId: current.id,
+		storedVolumeGb: server.hetzner?.volumeGb,
+		volumeExists: Boolean(server.hetzner?.volumeId),
+	});
+	const plain = validatePlanChange({
 		current,
-		// v5 B1: a Volume of unknown size counts at its pre-v5 size.
-		currentVolumeGb: volumeFloorGb({
-			planId: current.id,
-			storedVolumeGb: server.hetzner?.volumeGb,
-			volumeExists: Boolean(server.hetzner?.volumeId),
-		}),
+		currentVolumeGb: dataDiskGb,
 		game,
 		location: server.location,
 		target,
 	});
+	const { check, extraStorageGb } = planChangeWithExtraStorage({
+		allowed: options.extraStorage === true,
+		check: plain,
+		current,
+		dataDiskGb,
+		target,
+	});
 	if (!check.ok) {
-		throw new ApiHttpError(400, "plan_change_invalid", check.message, {
-			code: check.code,
-		});
+		throw planChangeInvalid(check);
 	}
-	return { check, current, target };
+	return {
+		check,
+		current,
+		dataDiskGb,
+		extraStorageGb,
+		refusal: plain.ok ? null : plain,
+		target,
+	};
+}
+
+function planChangeInvalid(
+	check: Extract<PlanChangeCheck, { ok: false }>
+): ApiHttpError {
+	return new ApiHttpError(400, "plan_change_invalid", check.message, {
+		code: check.code,
+	});
+}
+
+/**
+ * Extra storage is only added (or raised) when the request repeats the GB
+ * the client showed the owner (`ChangePlanInput.extraStorageGb`). Without
+ * it the answer is today's refusal (old clients never pay for something
+ * they did not see); a different number is 409 `extra_storage_changed`
+ * with the right one. Lowering or removing it needs nothing.
+ */
+export function assertExtraStorageAccepted(input: {
+	accepted: number | undefined;
+	currentExtraGb: number;
+	extraStorageGb: number;
+	refusal: Extract<PlanChangeCheck, { ok: false }> | null;
+}): void {
+	const { accepted, currentExtraGb, extraStorageGb, refusal } = input;
+	if (extraStorageGb <= currentExtraGb || accepted === extraStorageGb) {
+		return;
+	}
+	if (accepted === undefined && refusal) {
+		throw planChangeInvalid(refusal);
+	}
+	throw new ApiHttpError(
+		409,
+		"extra_storage_changed",
+		`This change needs ${extraStorageGb} GB of extra storage. Check the new price and confirm again.`,
+		{ extraStorageGb }
+	);
+}
+
+/** Activity words for the data disk of a plan change ("" when nothing changes). */
+function dataDiskNote(input: {
+	currentExtraGb: number;
+	dataDiskGb: number;
+	extraStorageGb: number;
+	keepsLargerVolume: boolean;
+}): string {
+	const { currentExtraGb, dataDiskGb, extraStorageGb } = input;
+	if (extraStorageGb > 0 && extraStorageGb !== currentExtraGb) {
+		return ` (keeps the ${dataDiskGb} GB data disk with ${extraStorageGb} GB of extra storage)`;
+	}
+	if (extraStorageGb === 0 && currentExtraGb > 0) {
+		return " (extra storage removed: the plan includes the whole data disk)";
+	}
+	// v5 B1: the free move off a retired plan keeps its larger Volume.
+	return input.keepsLargerVolume ? " (keeps the larger data volume)" : "";
+}
+
+/**
+ * Pins the size of a kept larger Volume. After the change the provisioner
+ * floors the Volume with the NEW plan id (`volumeFloorFor`), and for a
+ * Volume of unknown size (pre-v5, never reported) that floor can be below
+ * the real disk. Storing the size the check counted keeps every later
+ * deploy at or above it. It never lowers a stored size: `dataDiskGb` is at
+ * least the stored one.
+ */
+export function keptVolumeSet(
+	server: Pick<GameServerDoc, "hetzner">,
+	dataDiskGb: number,
+	keepsLargerVolume: boolean
+): Record<string, number> {
+	if (!keepsLargerVolume || server.hetzner?.volumeGb === dataDiskGb) {
+		return {};
+	}
+	return { "hetzner.volumeGb": dataDiskGb };
 }
 
 /**
@@ -101,6 +207,8 @@ export async function changeServerPlan(
 	targetPlanId: string,
 	userId: string,
 	options: {
+		/** `ChangePlanInput.extraStorageGb`: the extra storage the owner accepted. */
+		extraStorageGb?: number;
 		/** The subscription is already on the target (a paid trial upgrade). */
 		skipBilling?: boolean;
 	} = {}
@@ -121,16 +229,26 @@ export async function changeServerPlan(
 			"invalid_state"
 		);
 	}
-	const { check, current, target } = assertPlanChangeValid(
-		server,
-		targetPlanId
-	);
+	const { check, current, dataDiskGb, extraStorageGb, refusal, target } =
+		assertPlanChangeValid(server, targetPlanId, {
+			extraStorage: extraStorageAllowed(server, deps.billing.mode),
+		});
+	const currentExtraGb = serverExtraStorageGb(server);
+	assertExtraStorageAccepted({
+		accepted: options.extraStorageGb,
+		currentExtraGb,
+		extraStorageGb,
+		refusal,
+	});
 	const { updated: billingUpdated } = options.skipBilling
 		? { updated: false }
 		: await deps.billing.changePlan(server, target);
 	const from = server.planId;
 	const hibernated = server.status === "hibernated";
 	const needsJobs = !hibernated || check.volumeGrows;
+	// The larger Volume is kept: a move to a smaller plan with extra storage,
+	// or v5 B1's move off a retired plan to its successor.
+	const keepsLargerVolume = check.keepsLargerVolume === true;
 	const saved =
 		(await deps.store.update(serverId, {
 			$set: {
@@ -139,14 +257,27 @@ export async function changeServerPlan(
 				statusMessage: needsJobs
 					? `Changing plan to ${target.name}`
 					: server.statusMessage,
+				...keptVolumeSet(server, dataDiskGb, keepsLargerVolume),
+				...(extraStorageGb === currentExtraGb
+					? {}
+					: { [EXTRA_STORAGE_FIELD]: extraStorageGb }),
 			},
 		})) ?? server;
-	// v5 B1: a move off a retired plan to its successor keeps the larger
-	// Volume (the deploy floors it at its current size).
-	const keepsLargerVolume = check.keepsLargerVolume === true;
 	await logActivity({
-		message: `Plan changed from ${current.name} to ${target.name}${keepsLargerVolume ? " (keeps the larger data volume)" : ""}`,
-		metadata: { billingUpdated, from, keepsLargerVolume, to: target.id },
+		message: `Plan changed from ${current.name} to ${target.name}${dataDiskNote({ currentExtraGb, dataDiskGb, extraStorageGb, keepsLargerVolume })}`,
+		metadata: {
+			billingUpdated,
+			from,
+			keepsLargerVolume,
+			to: target.id,
+			...(extraStorageGb === currentExtraGb
+				? {}
+				: {
+						dataDiskGb,
+						extraStorageGb,
+						previousExtraStorageGb: currentExtraGb,
+					}),
+		},
 		serverId,
 		type: "server.plan_changed",
 		userId,

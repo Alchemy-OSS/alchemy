@@ -100,6 +100,10 @@ const STATIC_IP_PRESENTER: AddonPresenter = {
 	},
 };
 
-export const ADDON_PRESENTERS: Record<AddonId, AddonPresenter> = {
+/**
+ * Add-ons the owner switches here. Extra storage has none: it follows the
+ * plan (Settings, Plan card), so the add-ons card does not list it.
+ */
+export const ADDON_PRESENTERS: Partial<Record<AddonId, AddonPresenter>> = {
 	"static-ip": STATIC_IP_PRESENTER,
 };

@@ -501,6 +501,16 @@ export type AcceptEulaInput = z.infer<typeof AcceptEulaInputSchema>;
 
 /** POST /api/servers/:id/plan (F6). */
 export const ChangePlanInputSchema = z.object({
+	/**
+	 * Extra storage (optional, new): the GB of extra storage the client
+	 * showed the owner for this change (`extraStorageGb` of
+	 * `@alchemy/shared/extra-storage`). A move to a plan whose included disk
+	 * is smaller than the server's data disk is only done when this matches;
+	 * without it the answer stays 400 `plan_change_invalid` (`volume_shrink`)
+	 * as before, and a different number is 409 `extra_storage_changed` with
+	 * the right `details.extraStorageGb`.
+	 */
+	extraStorageGb: z.number().int().min(0).optional(),
 	planId: PlanIdSchema,
 });
 export type ChangePlanInput = z.infer<typeof ChangePlanInputSchema>;

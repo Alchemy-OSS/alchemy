@@ -6,11 +6,15 @@ import {
 	type ServerAddonDto,
 } from "@alchemy/shared/addons";
 
+import { extraStorageHandler } from "./extra-storage";
 import { staticIpHandler } from "./static-ip";
 import type { AddonConfig, AddonHandler, AddonServerRecord } from "./types";
 
 /** One handler per catalog entry, in catalog order. */
-export const ADDON_HANDLERS: readonly AddonHandler[] = [staticIpHandler];
+export const ADDON_HANDLERS: readonly AddonHandler[] = [
+	staticIpHandler,
+	extraStorageHandler,
+];
 
 const BY_ID = new Map<string, AddonHandler>(
 	ADDON_HANDLERS.map((handler) => [handler.addon.id, handler])
@@ -52,6 +56,8 @@ export function serverAddons(
 		id: handler.addon.id,
 		on: handler.isOn(server),
 		pending: handler.isPending(server),
+		// Add-ons sold by quantity (extra storage): `quantity`, `dataDiskGb`.
+		...handler.dtoFields?.(server),
 	}));
 }
 
@@ -66,6 +72,7 @@ export function catalogAddons(config: AddonConfig): CatalogAddonDto[] {
 		permission: addon.permission,
 		priceHourlyCents: addon.priceHourlyCents,
 		priceMonthlyCents: addon.priceMonthlyCents,
+		...(addon.unit ? { unit: addon.unit } : {}),
 	}));
 }
 

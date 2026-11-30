@@ -31,8 +31,11 @@ describe("add-on catalog", () => {
 		expect(PLANS_STATIC_IP_ADDON).toBe(STATIC_IP_ADDON);
 	});
 
-	it("lists Static IP as its first and only entry", () => {
-		expect(ADDONS.map((addon) => addon.id)).toEqual(["static-ip"]);
+	it("lists Static IP as its first entry", () => {
+		expect(ADDONS.map((addon) => addon.id)).toEqual([
+			"static-ip",
+			"extra-storage",
+		]);
 		const entry = getAddon("static-ip");
 		expect(entry).toMatchObject({
 			meterState: "static_ip",
@@ -47,11 +50,12 @@ describe("add-on catalog", () => {
 	});
 
 	it("pins the usage meter state existing Polar meters filter on", () => {
-		expect(ADDON_METER_STATES).toEqual(["static_ip"]);
+		expect(ADDON_METER_STATES).toEqual(["static_ip", "extra_storage"]);
 		expect(UsageMeterStateSchema.options).toEqual([
 			"running",
 			"hibernated",
 			"static_ip",
+			"extra_storage",
 		]);
 		expect(addonForMeterState("static_ip")?.id).toBe("static-ip");
 		expect(addonForMeterState("running")).toBeUndefined();
