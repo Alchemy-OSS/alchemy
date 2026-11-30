@@ -3,6 +3,7 @@ import { TAGLINE } from "@alchemy/shared/github";
 import type { MetadataRoute } from "next";
 
 import { BRAND, brandIconType } from "@/lib/branding";
+import { shortGameNamesSentence } from "@/lib/copy";
 
 export default function manifest(): MetadataRoute.Manifest {
 	const iconType = brandIconType(BRAND.faviconUrl);
@@ -16,7 +17,7 @@ export default function manifest(): MetadataRoute.Manifest {
 			: [];
 	return {
 		background_color: "#000000",
-		description: `${TAGLINE}: Minecraft, Counter-Strike 2 and Team Fortress 2 servers that sleep when nobody is playing.`,
+		description: `${TAGLINE}: ${shortGameNamesSentence()} servers that sleep when nobody is playing.`,
 		display: "standalone",
 		icons: [
 			{
