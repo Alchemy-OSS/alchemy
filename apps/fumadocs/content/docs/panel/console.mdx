@@ -25,11 +25,17 @@ stdin, which works the same way as typing into the server's own terminal:
 | Bedrock | `allowlist add Alex`, `gamerule showcoordinates true` |
 | TF2 | `changelevel cp_badlands`, `mp_timelimit 30`, `sm plugins list` |
 | CS2 | `changelevel de_mirage`, `mp_restartgame 1`, `exec practice` |
+| Garry's Mod (Beta) | `status`, `changelevel gm_construct`, `say Restart in 5 minutes`, `maps *` |
+| Left 4 Dead 2 (Beta) | `status`, `changelevel c1m1_hotel`, `say Restart in 5 minutes`, `users` |
+| Terraria (Beta) | `playing`, `save`, `say Restart in 5 minutes`, `kick <name>`, `ban <name>`, `password <pass>` |
+| Rust, Valheim, Palworld, Satisfactory, Project Zomboid (Beta) | None. These games don't read commands from the console, so the panel shows their output without a command field. Use the game's own admin tools instead |
 
 - <kbd>↑</kbd> and <kbd>↓</kbd> step through your command history.
 - Commands can only be sent while the game is _Starting_ or _Running_.
 - Commands are limited to 4096 characters and are rate-limited per user.
 - Every command is recorded in the **Activity** log.
+- For the games without a command field, the API answers a command with "This
+  game does not take console commands".
 
 ## Scrollback
 
@@ -53,6 +59,8 @@ The web console has a toolbar above the output:
   **Commands**. Filters use the game's own log format (for example
   `[Server thread/WARN]` in Minecraft, or `L 10/24/2026 - 18:00:00: "Player<2>…" say`
   in the Source games) and ignore colour codes.
+- On Rust, Valheim, Palworld, Terraria, Satisfactory and Project Zomboid (Beta)
+  there is no **Chat** filter, and **Commands** is only offered on Terraria.
 - **Load more history**: fetches up to **5000 lines** of scrollback once, for
   when the 500 lines shown on connect are not enough.
 - **Download log**: saves everything currently in the console as

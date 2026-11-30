@@ -121,6 +121,25 @@ Clearing the field gives the server a new random password.
 Minecraft Java's RCON is only reachable from the VM, so its password never leaves
 the platform.
 
+### Beta games
+
+The beta games keep RCON and every other admin port on the VM only (bound to
+`127.0.0.1`), so none of them can be reached from the internet:
+
+| Game | Admin access | Generated when the server is created |
+| --- | --- | --- |
+| Garry's Mod | RCON on TCP 27015, VM only | RCON password |
+| Left 4 Dead 2 | RCON on TCP 27015, VM only | RCON password |
+| Rust | Web RCON on TCP 28016, VM only | RCON password (the server also uses it to save on stop) |
+| Valheim | No RCON | Server password, so a new server is never open to everyone |
+| Palworld | REST API on TCP 8212, VM only. RCON (TCP 25575) is off | Admin password (the server also uses it to save on stop) |
+| Terraria | No RCON | None |
+| Satisfactory | No RCON | Admin password, which claims the new server on its first start |
+| Project Zomboid | RCON on TCP 27015, VM only | Admin password and RCON password |
+
+Because their RCON isn't public, the weak-password check above doesn't apply to
+them.
+
 ## Member permissions: what they really allow
 
 [Member permissions](/docs/panel/members#permissions) are enforced on every API

@@ -26,6 +26,8 @@ The list refreshes live while the tab is open, and at least every 30 seconds.
 | Minecraft Java | `list uuids` through RCON | Avatar, UUID |
 | Minecraft Bedrock | `list` on the console | — |
 | TF2, CS2 | Steam A2S player query, enriched with the console's `status` output | Score, time connected, ping, SteamID |
+| Garry's Mod, Left 4 Dead 2 (Beta) | Steam A2S player query, enriched with the console's `status` output | Score, time connected, ping, SteamID |
+| Rust, Valheim, Palworld, Terraria, Satisfactory, Project Zomboid (Beta) | No list yet. The tab says "Player list is not available for this game yet" | None |
 
 The list is only available while the game is running. Servers deployed before
 player lists existed answer "Redeploy the server to update its agent"; a
@@ -33,7 +35,7 @@ player lists existed answer "Redeploy the server to update its agent"; a
 
 ## Actions
 
-| Action | Minecraft Java | Minecraft Bedrock | TF2 / CS2 |
+| Action | Minecraft Java | Minecraft Bedrock | TF2 / CS2 / Garry's Mod / Left 4 Dead 2 |
 | --- | --- | --- | --- |
 | Kick (optional reason) | `kick <name> [reason]` | `kick "<name>" [reason]` | `kickid <userid> [reason]` |
 | Ban | `ban <name> [reason]` | — | `banid 0 <SteamID> kick`, then `writeid` |
@@ -43,6 +45,11 @@ player lists existed answer "Redeploy the server to update its agent"; a
 
 Kick and ban ask for a reason first. You can also add a player who isn't online to
 the whitelist or the operators by name.
+
+Rust, Valheim, Palworld, Terraria, Satisfactory and Project Zomboid (Beta) have no
+player actions in the panel. Use the game's own admin commands instead; on
+Terraria you can type `kick <name>` and `ban <name>` in the
+[console](/docs/panel/console).
 
 <Callout type="info">
   Names and SteamIDs are checked against strict patterns, and reasons are stripped of
@@ -61,6 +68,9 @@ directory, each entry with its reverse action (pardon, deop, whitelist remove):
 | Minecraft Bedrock | `allowlist.json`, `permissions.json` |
 | TF2 | `tf/cfg/banned_user.cfg` |
 | CS2 | `game/csgo/cfg/banned_user.cfg` |
+| Garry's Mod (Beta) | `garrysmod/cfg/banned_user.cfg` |
+| Left 4 Dead 2 (Beta) | None. The game's `cfg` folder is not in the server's files |
+| Rust, Valheim, Palworld, Terraria, Satisfactory, Project Zomboid (Beta) | None |
 
 A missing file shows as an empty list. You can still edit these files by hand in
 the [file manager](/docs/panel/files); Minecraft reloads them on the next
