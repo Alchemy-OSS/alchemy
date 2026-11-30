@@ -126,6 +126,16 @@ import type {
 	SftpServerInfoDto,
 } from "@alchemy/shared/sftp";
 import type {
+	SaveSourceAdminsResponse,
+	SourceAdmin,
+	SourceAdminsResponse,
+} from "@alchemy/shared/source-admins";
+import type {
+	InstallSourceFrameworkResponse,
+	InstallSourcePluginResponse,
+	SourceModsResponse,
+} from "@alchemy/shared/source-mods";
+import type {
 	ChangeVersionInput,
 	ChangeVersionResponse,
 	MinecraftServerType,
@@ -828,6 +838,59 @@ export const api = {
 	/** WebSocket URL for the live panel channel. */
 	socketUrl: (id: string) =>
 		`${SERVER_URL.replace(HTTP_PREFIX, "ws")}/api/servers/${id}/ws?${CLIENT_CAPABILITIES_QUERY}=${enc(CLIENT_CAPABILITIES)}`,
+
+	/** SourceMod and CounterStrikeSharp for the Source games [mods]. */
+	sourceMods: {
+		admins: (id: string) =>
+			request<SourceAdminsResponse>("GET", `/servers/${id}/source-mods/admins`),
+		installCatalog: (id: string, catalogId: string) =>
+			request<InstallSourcePluginResponse>(
+				"POST",
+				`/servers/${id}/source-mods/catalog/install`,
+				{ catalogId }
+			),
+		installFramework: (id: string) =>
+			request<InstallSourceFrameworkResponse>(
+				"POST",
+				`/servers/${id}/source-mods/framework/install`
+			),
+		list: (id: string) =>
+			request<SourceModsResponse>("GET", `/servers/${id}/source-mods`),
+		refresh: (id: string) =>
+			request<{ refreshed: boolean }>(
+				"POST",
+				`/servers/${id}/source-mods/plugins/refresh`
+			),
+		removeCatalog: (id: string, catalogId: string) =>
+			request<{ ok: true }>(
+				"POST",
+				`/servers/${id}/source-mods/catalog/remove`,
+				{ catalogId }
+			),
+		removeFramework: (id: string) =>
+			request<{ ok: true }>(
+				"POST",
+				`/servers/${id}/source-mods/framework/remove`
+			),
+		removePlugin: (id: string, name: string) =>
+			request<{ ok: true }>(
+				"POST",
+				`/servers/${id}/source-mods/plugins/remove`,
+				{ name }
+			),
+		saveAdmins: (id: string, admins: SourceAdmin[]) =>
+			request<SaveSourceAdminsResponse>(
+				"PUT",
+				`/servers/${id}/source-mods/admins`,
+				{ admins }
+			),
+		togglePlugin: (id: string, name: string, disabled: boolean) =>
+			request<{ ok: true }>(
+				"POST",
+				`/servers/${id}/source-mods/plugins/toggle`,
+				{ disabled, name }
+			),
+	},
 	stats: (id: string) =>
 		request<{ state: PowerState | null; stats: Stats | null }>(
 			"GET",

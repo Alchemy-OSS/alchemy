@@ -1,11 +1,12 @@
 ---
 title: Mods, plugins & Workshop
-description: Install plugins and mods from Modrinth, Hangar and Spigot on Minecraft Java, one-click modpacks from Modrinth, CurseForge and FTB, and Steam Workshop maps on CS2 and TF2.
+description: Install plugins and mods from Modrinth, Hangar and Spigot on Minecraft Java, one-click modpacks, SourceMod on TF2 and Left 4 Dead 2, CounterStrikeSharp on CS2, and Steam Workshop maps.
 icon: Puzzle
 ---
 
 The **Mods** tab is where you add content to a server: plugins and mods for
-Minecraft Java, whole modpacks, and Steam Workshop maps for CS2 and TF2. You need the **Mods** permission (it includes
+Minecraft Java, whole modpacks, SourceMod for Team Fortress 2 and Left 4 Dead 2,
+CounterStrikeSharp for CS2, and Steam Workshop maps. You need the **Mods** permission (it includes
 viewing files). Owners always have it; see [Team members](/docs/panel/members).
 
 <Screen
@@ -125,6 +126,119 @@ example to pin a Modrinth pack by slug, project id or page URL.
   Switching the server type rebuilds the server's software files. Your world stays
   unless you wipe data, but mods you installed by hand in `mods/` may conflict
   with the pack.
+</Callout>
+
+## SourceMod and CounterStrikeSharp
+
+Source games load plugins through a framework. The Mods tab installs it for you
+and keeps it up to date.
+
+| Game | Framework | Installs | Plugins folder |
+| --- | --- | --- | --- |
+| Team Fortress 2 | [SourceMod](https://www.sourcemod.net) | Metamod:Source 1.12 and SourceMod 1.12 | `tf/addons/sourcemod/plugins/` |
+| Left 4 Dead 2 | [SourceMod](https://www.sourcemod.net) | Metamod:Source 1.12 and SourceMod 1.12 | `sourcemod/plugins/` |
+| Counter-Strike 2 | [CounterStrikeSharp](https://github.com/roflmuffin/CounterStrikeSharp) | Metamod:Source 2.0 and CounterStrikeSharp with its .NET runtime | `game/csgo/addons/counterstrikesharp/plugins/` |
+
+Garry's Mod has no plugin framework. Its add-ons are Lua scripts from the Steam
+Workshop, so set a Workshop collection instead (see [Steam Workshop](#steam-workshop)).
+
+### Installing the framework
+
+1. Wake or start the server, open **Mods** and click **Install SourceMod** (or
+   **Install CounterStrikeSharp**). It takes about a minute.
+2. **Restart** the server. The panel shows a restart banner.
+
+The card then shows the installed versions. When a newer build is out, an
+**Update** button appears. An update keeps:
+
+- your settings: everything in the framework's `configs/` and `data/` folders,
+  `cfg/sourcemod/`, Metamod's `metaplugins.ini`, and your own `server.cfg`,
+  `autoexec.cfg`, `mapcycle.txt` and `motd.txt`
+- the plugins, extensions and translations you added
+- which plugins are switched on and off
+
+**Remove** deletes the framework, every plugin and their settings. Take a
+[backup](/docs/panel/backups) first when you may want them back.
+
+<Callout type="info" title="Left 4 Dead 2">
+  Only the game's `addons` folder is on your volume. The framework's `cfg/sourcemod`
+  files are therefore left out, and SourceMod runs with its default settings there.
+</Callout>
+
+<Callout type="info" title="Counter-Strike 2">
+  CS2 only loads Metamod when `game/csgo/gameinfo.gi` lists it, and a Valve update
+  can reset that file. The install adds the line and puts a short block in
+  `pre.sh` (a script the game image runs before every start) that adds it again
+  when it is gone. Your own lines in `pre.sh` are kept. After a CS2 update, plugins
+  often stop working until Metamod and CounterStrikeSharp are updated too.
+</Callout>
+
+### Plugins
+
+The **Plugins** list shows everything in the plugins folder, including plugins
+you uploaded yourself.
+
+- **Add a plugin:** upload its `.smx` file (SourceMod) or its folder
+  (CounterStrikeSharp) into the plugins folder with the [file manager](/docs/panel/files).
+- **Switch a plugin off:** the switch moves it into the `disabled` folder, so it
+  no longer loads. Switch it on to move it back.
+- **Remove:** deletes the plugin. Its settings are kept.
+
+Changes load on the next restart. On a running SourceMod server you can also
+click **Load plugins without a restart**, which runs `sm plugins refresh`.
+
+### One-click installs
+
+The newest release of a few well-known projects, downloaded from their authors'
+GitHub releases:
+
+| Entry | For | What it is |
+| --- | --- | --- |
+| [REST in Pawn](https://github.com/ErikMinekus/sm-ripext) | TF2, Left 4 Dead 2 | An extension that lets plugins talk to websites |
+| [TF2 Competitive Fixes](https://github.com/ldesgoui/tf2-comp-fixes) | TF2 | Bug fixes and tweaks that competitive leagues ask for |
+| [SOAP Deathmatch](https://github.com/sapphonie/SOAP-TF2DM) | TF2 | Deathmatch for warm-ups and practice |
+| [RGL server resources](https://github.com/RGLgg/server-resources-updater) | TF2 | RGL league configs, whitelists and plugins |
+| [ETF2L configs](https://github.com/ETF2L/gameserver-configs) | TF2 | ETF2L league configs and whitelists |
+
+**Update** installs the newest release again and keeps the settings files that
+are already on your server. **Remove** deletes the files the entry put in place,
+except settings.
+
+<Callout type="warn" title="Third-party software">
+  SourceMod, Metamod:Source, CounterStrikeSharp and the one-click entries are made
+  by their own authors. Alchemy does not make, check or support them. They run
+  with the game's rights on your server and can read its files.
+</Callout>
+
+### Game admins
+
+**Game admins** lists the players who may use admin commands in the game, such
+as kick, ban and change map. This is separate from who can open the panel.
+
+1. Paste a SteamID64, a `STEAM_0:1:23` or `[U:1:23]` id, or a
+   `steamcommunity.com/profiles/…` link.
+2. Pick a role:
+
+   | Role | What it allows |
+   | --- | --- |
+   | Owner | Every command, and other admins cannot target them |
+   | Admin | Kick, ban, slay, change the map, admin chat and votes |
+   | Reserved slot | A reserved slot and nothing else |
+   | Custom | The flags you type, for example `bcd` (SourceMod) or `@css/kick,@css/ban` (CounterStrikeSharp) |
+
+3. Click **Save admins**.
+
+The list is saved to `configs/admins_simple.ini` (SourceMod) or
+`configs/admins.json` (CounterStrikeSharp) in the framework's folder. Groups,
+admins with a password and other entries you wrote there by hand are kept as they
+are. A running SourceMod server reads the new list at once; CounterStrikeSharp
+reads it when the server starts.
+
+<Callout type="info" title="Safety">
+  The control plane looks up every download itself. It only installs Linux builds
+  from `sm.alliedmods.net` and `mms.alliedmods.net`, and release files of the
+  GitHub repositories named on this page, over HTTPS. The panel never takes a
+  download address from the browser.
 </Callout>
 
 ## Steam Workshop

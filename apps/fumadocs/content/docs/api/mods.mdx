@@ -4,8 +4,10 @@ description: Search Modrinth, Hangar and Spigot, install or remove plugins and m
 icon: Puzzle
 ---
 
-Every route needs the `mods` permission and works only for Minecraft Java servers
-whose server type can load jars (otherwise `409 mods_unsupported` with the reason).
+Every route needs the `mods` permission. The Modrinth, Hangar, Spigot and modpack
+routes work only for Minecraft Java servers whose server type can load jars
+(otherwise `409 mods_unsupported` with the reason); the Source games have their own
+routes, see [SourceMod and CounterStrikeSharp](#sourcemod-and-counterstrikesharp).
 Types come from `@alchemy/shared/mods`. See
 [Mods, plugins & Workshop](/docs/panel/mods) for the concepts.
 
@@ -52,6 +54,79 @@ interface InstallModpackInput {
 (`CatalogFeatures.curseforge`). A failed preflight answers
 `409 preflight_failed` with the preflight in `error.details`. The full schemas are
 in the [generated reference](/docs/api/reference/mods).
+
+## SourceMod and CounterStrikeSharp
+
+For Team Fortress 2, Left 4 Dead 2 (SourceMod) and Counter-Strike 2
+(CounterStrikeSharp). Every route needs the `mods` permission. A game without a
+plugin framework answers `409 mods_unsupported`, except the first route, which
+answers `target: null` with a `reason`. Types come from
+`@alchemy/shared/source-mods` and `@alchemy/shared/source-admins`.
+
+| Method | Path | Body | Response |
+| --- | --- | --- | --- |
+| GET | `/api/servers/:id/source-mods` | | `SourceModsResponse` |
+| POST | `/api/servers/:id/source-mods/framework/install` | | `InstallSourceFrameworkResponse` |
+| POST | `/api/servers/:id/source-mods/framework/remove` | | `{ ok: true }` |
+| POST | `/api/servers/:id/source-mods/catalog/install` | `{ catalogId }` | `InstallSourcePluginResponse` |
+| POST | `/api/servers/:id/source-mods/catalog/remove` | `{ catalogId }` | `{ ok: true }` |
+| POST | `/api/servers/:id/source-mods/plugins/toggle` | `{ name, disabled }` | `{ ok: true }` |
+| POST | `/api/servers/:id/source-mods/plugins/remove` | `{ name }` | `{ ok: true }` |
+| POST | `/api/servers/:id/source-mods/plugins/refresh` | | `{ refreshed: boolean }` |
+| GET | `/api/servers/:id/source-mods/admins` | | `SourceAdminsResponse` |
+| PUT | `/api/servers/:id/source-mods/admins` | `{ admins: SourceAdmin[] }` | `SaveSourceAdminsResponse` |
+
+```ts
+interface SourceModsResponse {
+  target: {
+    framework: "sourcemod" | "counterstrikesharp";
+    addonsDir: string;        // "" when the data root is the addons folder (Left 4 Dead 2)
+    frameworkDir: string;
+    pluginsDir: string;
+    disabledDir: string;
+    gameDir: string | null;   // null when cfg and maps are not on the volume
+  } | null;
+  reason: string | null;      // why target is null
+  framework: {
+    name: string;
+    installed: boolean;
+    updateAvailable: boolean;
+    packages: { id: "metamod" | "sourcemod" | "counterstrikesharp"; name: string;
+                installed: boolean; version: string | null; latestVersion: string | null }[];
+  } | null;
+  plugins: { name: string; path: string; disabled: boolean; sizeBytes: number; modifiedAt: number }[];
+  catalog: { id: string; name: string; description: string; homepage: string;
+             kind: "plugin" | "extension" | "configs"; licence: string | null;
+             installedVersion: string | null }[];
+}
+
+interface SourceAdmin {
+  steamId64: string;          // 17 digits
+  role: "root" | "admin" | "reserved" | "custom";
+  name?: string;              // a label, never read by the game
+  immunity?: number;          // 0 to 100
+  flags?: string;             // only for role "custom"
+}
+```
+
+- No route takes a URL or a path. `name` is one `.smx` file name (SourceMod) or one
+  folder name (CounterStrikeSharp) in the plugins folder; `catalogId` is an `id`
+  from `catalog`.
+- The framework install downloads Linux builds from `sm.alliedmods.net` and
+  `mms.alliedmods.net` (CounterStrikeSharp from its GitHub releases), unpacks them
+  on the server and merges them in. Existing settings files are kept; the response
+  lists what was kept in `notes`.
+- `catalog/install` answers `409 framework_missing` until the framework is
+  installed. `catalog/remove` answers `404` for an entry the panel did not install.
+- `plugins/refresh` runs `sm plugins refresh` on a running SourceMod server and
+  answers `refreshed: false` when the game is not running or the framework has no
+  such command.
+- `PUT …/admins` replaces the admins the panel manages and keeps every other line
+  or entry of the file. It answers `409 admins_unreadable` when a CS2 `admins.json`
+  is not valid JSON. `reloaded` is true when a running SourceMod server was told to
+  read the file again.
+- A version is `null` for a framework that was installed by hand. The panel keeps
+  its own record in `.alchemy-mods.json` in the addons folder.
 
 ## Types
 

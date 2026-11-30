@@ -101,8 +101,10 @@ Check the console after the restart. A line like `Logged into Steam as …` /
   `exec practice` from the console.
 - **Workshop maps:** set `CS2_HOST_WORKSHOP_MAP` (one map) or
   `CS2_HOST_WORKSHOP_COLLECTION` in the Mods tab. Workshop maps also need the GSLT.
-- **Plugins (CounterStrikeSharp):** extract Metamod:Source and CounterStrikeSharp
-  into `game/csgo/`, and add the Metamod line to `game/csgo/gameinfo.gi` with the
-  editor. Valve updates can reset `gameinfo.gi`, so check it after updates.
+- **Plugins (CounterStrikeSharp):** open the **Mods** tab and click **Install
+  CounterStrikeSharp**. It installs Metamod:Source and CounterStrikeSharp, adds the
+  Metamod line to `game/csgo/gameinfo.gi` and adds it again before each start, because
+  Valve updates can reset that file. See
+  [SourceMod and CounterStrikeSharp](/docs/panel/mods#sourcemod-and-counterstrikesharp).
 - **Tickrate:** CS2 uses sub-tick. Plans use shared vCPUs; for 10-player competitive
   matches with steady frame times, use **Blaze** or **Colossus**.
