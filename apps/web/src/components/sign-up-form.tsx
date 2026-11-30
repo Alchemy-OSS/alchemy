@@ -13,12 +13,16 @@ import z from "zod";
 import { signUpConsentFields } from "@/lib/account-data";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage, firstInvalidField } from "@/lib/auth-form";
+import {
+	SIGN_UP_STEPS,
+	type SignUpValues,
+	signUpProgress,
+} from "@/lib/auth-slime";
 import { READY_IN } from "@/lib/copy";
 import { routes } from "@/lib/routes";
 
+import { AUTH_LINK, AuthShell } from "./auth/auth-shell";
 import { AuthField, FormError } from "./auth-field";
-import Loader from "./loader";
-import { LogoMark } from "./logo";
 
 const submitSelector = (state: {
 	canSubmit: boolean;
@@ -27,6 +31,10 @@ const submitSelector = (state: {
 	canSubmit: state.canSubmit,
 	isSubmitting: state.isSubmitting,
 });
+
+/** Finished steps of the form: one bubble each above the slime. */
+const progressSelector = (state: { values: SignUpValues }) =>
+	signUpProgress(state.values);
 
 const FIELD_ORDER = ["name", "email", "password", "acceptTerms"] as const;
 
@@ -68,7 +76,7 @@ function ConsentField({ field }: { field: AnyFieldApi }) {
 					onCheckedChange={onCheckedChange}
 				/>
 				<label
-					className="text-muted-foreground text-xs leading-relaxed"
+					className="text-[13px] text-muted-foreground leading-relaxed"
 					htmlFor={field.name}
 				>
 					I agree to the{" "}
@@ -110,12 +118,16 @@ function ConsentField({ field }: { field: AnyFieldApi }) {
 	);
 }
 
+/**
+ * The create-account page (`/signup`). `signInHref` leads to the sign-in page
+ * and keeps the same destination.
+ */
 export default function SignUpForm({
-	onSwitchToSignIn,
 	redirectTo = routes.dashboard,
+	signInHref = routes.login(),
 }: {
-	onSwitchToSignIn: () => void;
 	redirectTo?: Route;
+	signInHref?: Route;
 }) {
 	const router = useRouter();
 	const { isPending } = authClient.useSession();
@@ -172,97 +184,99 @@ export default function SignUpForm({
 		[form]
 	);
 
-	if (isPending) {
-		return <Loader />;
-	}
-
 	if (verifyEmail) {
 		return (
-			<div className="mx-auto mt-16 w-full max-w-sm text-center">
-				<LogoMark className="mx-auto mb-8 size-7" />
-				<h1 className="mb-2 font-semibold text-2xl tracking-[-0.03em]">
-					Check your email
-				</h1>
-				<p className="mb-8 text-muted-foreground text-sm">
-					We sent a verification link to{" "}
-					<span className="text-foreground">{verifyEmail}</span>. Open it to
-					finish creating your account; you will be signed in automatically.
-				</p>
-				<div className="border-t pt-4">
-					<Button
-						className="text-muted-foreground hover:text-foreground"
-						onClick={onSwitchToSignIn}
-						variant="link"
-					>
-						Already verified? Sign in
-					</Button>
-				</div>
-			</div>
+			<AuthShell
+				bubbles={SIGN_UP_STEPS}
+				description={
+					<>
+						We sent a verification link to{" "}
+						<span className="break-all text-foreground">{verifyEmail}</span>.
+						Open it to finish creating your account. You will be signed in
+						automatically.
+					</>
+				}
+				footer={
+					<>
+						Already verified?{" "}
+						<Link className={AUTH_LINK} href={signInHref}>
+							Sign in
+						</Link>
+					</>
+				}
+				happy
+				steps={SIGN_UP_STEPS}
+				title="Check your email"
+			>
+				{null}
+			</AuthShell>
 		);
 	}
 
 	return (
-		<div className="mx-auto mt-16 w-full max-w-sm">
-			<LogoMark className="mx-auto mb-8 size-7" />
-			<h1 className="mb-2 text-center font-semibold text-2xl tracking-[-0.03em]">
-				Create your account
-			</h1>
-			<p className="mb-8 text-center text-muted-foreground text-sm">
-				Deploy your first game server in {READY_IN}.
-			</p>
-			<form className="space-y-4" noValidate onSubmit={onSubmit}>
-				<form.Field name="name">
-					{(field) => (
-						<AuthField autoComplete="name" field={field} label="Name" />
-					)}
-				</form.Field>
-				<form.Field name="email">
-					{(field) => (
-						<AuthField
-							autoComplete="email"
-							field={field}
-							label="Email"
-							type="email"
-						/>
-					)}
-				</form.Field>
-				<form.Field name="password">
-					{(field) => (
-						<AuthField
-							autoComplete="new-password"
-							field={field}
-							hint="At least 8 characters."
-							label="Password"
-							type="password"
-						/>
-					)}
-				</form.Field>
-				<form.Field name="acceptTerms">
-					{(field) => <ConsentField field={field} />}
-				</form.Field>
-				<FormError message={formError} />
-				<form.Subscribe selector={submitSelector}>
-					{({ canSubmit, isSubmitting }) => (
-						<Button
-							className="w-full"
-							disabled={!canSubmit || isSubmitting}
-							size="lg"
-							type="submit"
-						>
-							{isSubmitting ? "Creating account…" : "Create account"}
-						</Button>
-					)}
-				</form.Subscribe>
-			</form>
-			<div className="mt-6 border-t pt-4 text-center">
-				<Button
-					className="text-muted-foreground hover:text-foreground"
-					onClick={onSwitchToSignIn}
-					variant="link"
+		<form.Subscribe selector={progressSelector}>
+			{(progress) => (
+				<AuthShell
+					bubbles={progress}
+					description={`Deploy your first game server in ${READY_IN}.`}
+					footer={
+						<>
+							Already have an account?{" "}
+							<Link className={AUTH_LINK} href={signInHref}>
+								Sign in
+							</Link>
+						</>
+					}
+					pending={isPending}
+					steps={SIGN_UP_STEPS}
+					title="Create your account"
 				>
-					Already have an account? Sign in
-				</Button>
-			</div>
-		</div>
+					<form className="space-y-5" noValidate onSubmit={onSubmit}>
+						<form.Field name="name">
+							{(field) => (
+								<AuthField autoComplete="name" field={field} label="Name" />
+							)}
+						</form.Field>
+						<form.Field name="email">
+							{(field) => (
+								<AuthField
+									autoComplete="email"
+									field={field}
+									label="Email"
+									type="email"
+								/>
+							)}
+						</form.Field>
+						<form.Field name="password">
+							{(field) => (
+								<AuthField
+									autoComplete="new-password"
+									field={field}
+									hint="At least 8 characters."
+									label="Password"
+									type="password"
+								/>
+							)}
+						</form.Field>
+						<form.Field name="acceptTerms">
+							{(field) => <ConsentField field={field} />}
+						</form.Field>
+						<FormError message={formError} />
+						<form.Subscribe selector={submitSelector}>
+							{({ canSubmit, isSubmitting }) => (
+								<Button
+									className="w-full"
+									disabled={!canSubmit || isSubmitting}
+									size="lg"
+									type="submit"
+								>
+									{isSubmitting ? "Creating account…" : "Create account"}
+								</Button>
+							)}
+						</form.Subscribe>
+					</form>
+				</AuthShell>
+			)}
+		</form.Subscribe>
 	);
 }

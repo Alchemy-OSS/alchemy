@@ -32,6 +32,7 @@ import { useAccount, useBillingEnabled, useFeatures } from "@/lib/use-billing";
 
 const AUTH_ROUTES = [
 	"/login",
+	"/signup",
 	"/sign-in",
 	"/forgot-password",
 	"/reset-password",

@@ -244,9 +244,9 @@ export function ServerCard({
 	return (
 		<article
 			className={cn(
-				"group group/item relative flex scroll-mt-20 scroll-mb-24 flex-col rounded-md border bg-card transition-colors hover:border-foreground/20",
-				selected && "border-foreground/30",
-				cursor && "border-foreground/50"
+				"group group/item relative flex scroll-mt-20 scroll-mb-24 flex-col rounded-xl bg-card transition-colors hover:bg-[color-mix(in_oklch,var(--card),var(--foreground)_4%)]",
+				selected && "bg-foreground/[0.06] hover:bg-foreground/[0.06]",
+				cursor && "ring-2 ring-foreground"
 			)}
 			data-server-id={server.id}
 		>
@@ -289,7 +289,7 @@ export function ServerCard({
 				</p>
 				<StatusMessage server={server} />
 			</div>
-			<div className="relative z-10 mt-auto flex min-h-12 items-center justify-between gap-2 border-t px-4 py-2">
+			<div className="relative z-10 mt-auto flex min-h-12 items-center justify-between gap-2 px-4 py-2">
 				<CardFooterStatus server={server} />
 				<ServerActionsOrLink server={server} />
 			</div>
@@ -408,10 +408,10 @@ export function ServerRow({
 	return (
 		<div
 			className={cn(
-				"group/item relative scroll-mt-20 scroll-mb-24 px-2 transition-colors hover:bg-foreground/[0.02]",
+				"group/item relative scroll-mt-20 scroll-mb-24 px-3 transition-colors hover:bg-foreground/[0.02]",
 				compact ? "py-1" : "py-3.5",
 				selected && "bg-foreground/[0.03]",
-				cursor && "bg-foreground/[0.05] shadow-[inset_2px_0_0_var(--foreground)]"
+				cursor && "bg-foreground/5 shadow-[inset_2px_0_0_var(--foreground)]"
 			)}
 			data-cursor={cursor || undefined}
 			data-server-id={server.id}
@@ -550,7 +550,7 @@ export function ListHeader({
 	return (
 		<div
 			className={cn(
-				"hidden items-center gap-x-4 px-2 pb-2 text-[12px] text-muted-foreground md:grid",
+				"hidden items-center gap-x-4 px-3 pb-2 text-[12px] text-muted-foreground md:grid",
 				LIST_COLUMNS
 			)}
 		>
@@ -566,17 +566,17 @@ export function ListHeader({
 				</SortHeader>
 			</span>
 			<span>Address</span>
-				<SortHeader current={sort} onSort={onSort} sortKey="status">
-					Status
-				</SortHeader>
-				<SortHeader
-					className="hidden lg:flex"
-					current={sort}
-					onSort={onSort}
-					sortKey="players"
-				>
-					Players
-				</SortHeader>
+			<SortHeader current={sort} onSort={onSort} sortKey="status">
+				Status
+			</SortHeader>
+			<SortHeader
+				className="hidden lg:flex"
+				current={sort}
+				onSort={onSort}
+				sortKey="players"
+			>
+				Players
+			</SortHeader>
 			<span className="hidden lg:block">Memory</span>
 			<span className="md:min-w-44" />
 		</div>

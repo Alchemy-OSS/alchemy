@@ -42,7 +42,7 @@ test("sign-up without consent is refused (UI and API)", async ({
 	expect(response.status).toBeGreaterThanOrEqual(400);
 	expect(response.status).toBeLessThan(500);
 
-	await page.goto("/login?mode=sign-up");
+	await page.goto("/signup");
 	await page.getByLabel("Name").fill(account.name);
 	await page.getByLabel("Email").fill(account.email);
 	await page.getByLabel("Password", { exact: true }).fill(account.password);

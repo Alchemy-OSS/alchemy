@@ -7,7 +7,7 @@ export interface FaqItem {
 
 export function Faq({ items }: { items: FaqItem[] }) {
 	return (
-		<div className="divide-y border-y">
+		<div className="divide-y divide-background overflow-hidden rounded-xl bg-card *:px-5">
 			{items.map((item) => (
 				<details
 					className="group [&_summary::-webkit-details-marker]:hidden"

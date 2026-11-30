@@ -311,7 +311,7 @@ export function BulkBar({
 		<div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3">
 			<div
 				aria-label="Selected servers"
-				className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl border bg-popover p-1 pl-3 text-popover-foreground shadow-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+				className="pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-xl bg-popover p-1 pl-3 text-popover-foreground shadow-lg [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
 				role="toolbar"
 			>
 				<span

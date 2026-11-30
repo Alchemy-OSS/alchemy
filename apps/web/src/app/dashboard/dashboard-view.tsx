@@ -195,7 +195,7 @@ function GroupBody({
 		);
 	}
 	return (
-		<div className="divide-y border-y">
+		<div className="divide-y divide-background overflow-hidden rounded-xl bg-card">
 			{servers.map((server) => (
 				<ServerRow
 					compact={props.view === "compact"}
@@ -212,9 +212,9 @@ function ServerCollection(props: CollectionProps) {
 	const { pending, error, data, groups, groupKey, view } = props;
 	if (pending) {
 		return (
-			<div className="divide-y border-y">
+			<div className="divide-y divide-background overflow-hidden rounded-xl bg-card">
 				{[0, 1, 2].map((i) => (
-					<div className="py-4" key={i}>
+					<div className="px-3 py-4" key={i}>
 						<Skeleton className="h-5 w-full" />
 					</div>
 				))}
@@ -847,7 +847,7 @@ function Tile({
 	value: string;
 }) {
 	return (
-		<div className="rounded-xl bg-muted/60 px-4 py-3.5 dark:bg-muted">
+		<div className="rounded-xl bg-card px-4 py-3.5">
 			<p className="flex items-center gap-2 text-[13px] text-muted-foreground">
 				<span
 					aria-hidden
@@ -1009,7 +1009,7 @@ function BillingSection() {
 	return (
 		<section
 			aria-labelledby="billing-heading"
-			className="mt-16 flex flex-col justify-between gap-4 border-t pt-6 sm:flex-row sm:items-center"
+			className="mt-16 flex flex-col justify-between gap-4 rounded-xl bg-card px-5 py-4 sm:flex-row sm:items-center"
 		>
 			<div>
 				<h2 className="font-medium text-sm" id="billing-heading">

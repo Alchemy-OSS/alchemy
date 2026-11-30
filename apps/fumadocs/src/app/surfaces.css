@@ -1,0 +1,153 @@
+/*
+ * Surfaces of the page without outlines: the background sets them apart.
+ * Level 1 (cards, callouts, tabs, accordions, code blocks, tables, file
+ * trees, type tables) is the card grey on the canvas; level 2, inside a
+ * level-1 surface, is the canvas again, inset. Fumadocs draws all of these
+ * with `border`, so the border turns transparent here (its 1px stays, so
+ * nothing moves). Lines that carry meaning keep the hairline colour: table
+ * rows, file-tree guides, rules (<hr>), the active tab and the focus rings.
+ *
+ * --docs-surface is the fill of a table or code block at the current level,
+ * --docs-pill that of inline code and --docs-table-pill that of inline code
+ * in a table there. A level-1 surface sets them for what sits inside it, a
+ * level-2 panel sets them back.
+ */
+:root {
+  --docs-hover: color-mix(
+    in oklch,
+    var(--color-fd-card),
+    var(--color-fd-foreground) 5%
+  );
+  --docs-callout-tint: 8%;
+}
+.dark {
+  --docs-callout-tint: 12%;
+}
+
+#nd-page .border:is(.bg-fd-card, .bg-fd-secondary, .bg-fd-muted),
+#nd-page .border.bg-fd-background,
+#nd-toc .border.bg-fd-card {
+  border-color: transparent;
+}
+
+/* Filled buttons of the page (Copy Markdown, Open): a hover that shows on
+ * the card grey, which the site's accent does not in light mode. */
+#nd-page
+:is(a, button).border:is(.bg-fd-card, .bg-fd-secondary):is(
+  :hover,
+  [data-popup-open]
+) {
+  background-color: var(--docs-hover);
+}
+
+/* Cards, and the previous and next pages under the article. */
+.\@container.grid > :is(a, div).border {
+  border-color: transparent;
+  background-color: var(--color-fd-card);
+  --docs-surface: var(--color-fd-background);
+  --docs-pill: var(--color-fd-background);
+  --docs-table-pill: var(--color-fd-muted);
+}
+.\@container.grid > a.border:hover {
+  background-color: var(--docs-hover);
+}
+/* A card's icon tile, inset on the card. */
+.shadow-md.border.bg-fd-muted {
+  border-color: transparent;
+  background-color: var(--color-fd-background);
+  box-shadow: none;
+}
+
+/* Callouts: a soft tint of their colour, the icon in it, no side bar. */
+[style*="--callout-color"] {
+  border-color: transparent;
+  background-color: color-mix(
+    in oklch,
+    var(--callout-color) var(--docs-callout-tint),
+    var(--color-fd-background)
+  );
+  padding-inline-start: 0.75rem;
+  --docs-surface: var(--color-fd-background);
+  --docs-pill: var(--color-fd-background);
+  --docs-table-pill: var(--color-fd-muted);
+}
+[style*="--callout-color"] > [role="none"] {
+  display: none;
+}
+
+/* Steps: the numbers alone lead the eye, no rail between them. */
+.fd-steps {
+  border-inline-start-color: transparent;
+}
+
+/*
+ * Tabs: the tab names on the card grey, the open panel inset on the canvas,
+ * concentric with the frame. Code-block tabs do the same with their code.
+ */
+.overflow-hidden.rounded-xl.border.bg-fd-secondary > .prose-no-margin {
+  margin: 0 0.25rem 0.25rem;
+  border-radius: var(--radius);
+  --docs-surface: var(--color-fd-card);
+  --docs-pill: var(--color-fd-muted);
+  --docs-table-pill: var(--color-fd-background);
+}
+.prose-no-margin.bg-fd-background > figure.shiki:only-child {
+  background-color: transparent;
+}
+figure.shiki.bg-fd-secondary {
+  margin: 0 0.25rem 0.25rem;
+  border-radius: var(--radius);
+  background-color: var(--color-fd-background);
+}
+
+/* Code blocks: no rule under the title bar; inset inside a card. */
+figure.shiki > .border-b {
+  border-bottom-color: transparent;
+}
+figure.shiki.bg-fd-card:not([class*="shiki-light-bg"]) {
+  background-color: var(--docs-surface, var(--color-fd-card));
+}
+
+/*
+ * Accordions: one card cut into tiles by 2px of canvas instead of rules. The
+ * frame keeps its radius and clips the outer corners of the first and last.
+ */
+.divide-y.divide-fd-border.bg-fd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background-color: transparent;
+}
+.divide-y.divide-fd-border.bg-fd-card > * {
+  border-color: transparent;
+  border-radius: 4px;
+  background-color: var(--color-fd-card);
+  --docs-surface: var(--color-fd-background);
+  --docs-pill: var(--color-fd-background);
+  --docs-table-pill: var(--color-fd-muted);
+}
+
+/* Type tables: no rule between a property and its details. */
+#nd-page .fd-scroll-container.border-t {
+  border-top-color: transparent;
+}
+
+/*
+ * Tables: a card-grey block with a slightly deeper header row. No frame and
+ * no column rules; soft row hairlines stay, for reading across wide tables.
+ */
+.prose :where(table):not(:where(.not-prose, .not-prose *)) {
+  border-color: transparent;
+  background-color: var(--docs-surface, var(--color-fd-card));
+  --docs-pill: var(--docs-table-pill, var(--color-fd-background));
+}
+.prose :where(th, td):not(:where(.not-prose, .not-prose *)) {
+  border-inline-start-color: transparent;
+}
+.prose :where(th):not(:where(.not-prose, .not-prose *)) {
+  background-color: color-mix(
+    in oklch,
+    var(--docs-surface, var(--color-fd-card)),
+    var(--color-fd-foreground) 3%
+  );
+}

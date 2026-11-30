@@ -320,7 +320,7 @@ function RolloutRow({ rollout }: { rollout: FleetRolloutDto }) {
 	const cancel = useCallback(() => act.mutate("cancel"), [act]);
 	const halted = haltedReasonText(rollout.haltedReason);
 	return (
-		<li className="grid gap-2 py-3">
+		<li className="grid gap-2 rounded-lg bg-background p-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex flex-wrap items-center gap-2 text-sm">
 					<Badge variant={rollout.status === "running" ? "default" : "outline"}>
@@ -373,10 +373,9 @@ function RolloutRow({ rollout }: { rollout: FleetRolloutDto }) {
 				{rollout.batches.map((batch) => (
 					<li
 						className={cn(
-							"rounded-md border px-1.5 py-0.5 text-[11px] tabular-nums",
-							batch.status === "failed" &&
-								"border-destructive/50 text-destructive",
-							batch.status === "running" && "border-foreground"
+							"rounded-md bg-card px-1.5 py-0.5 text-[11px] tabular-nums",
+							batch.status === "failed" && "bg-destructive/10 text-destructive",
+							batch.status === "running" && "bg-foreground text-background"
 						)}
 						key={batch.index}
 						title={`${batch.succeeded} ok, ${batch.failed} failed of ${batch.servers}`}
@@ -401,7 +400,7 @@ function RolloutsCard({ rollouts }: { rollouts: FleetRolloutDto[] }) {
 				{rollouts.length === 0 ? (
 					<p className="text-muted-foreground text-sm">No rollouts yet.</p>
 				) : (
-					<ul className="divide-y">
+					<ul className="grid gap-2">
 						{rollouts.map((rollout) => (
 							<RolloutRow key={rollout.id} rollout={rollout} />
 						))}

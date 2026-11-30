@@ -95,7 +95,7 @@ function ProjectIcon({ hit }: { hit: ModSearchHit }) {
 		);
 	}
 	return (
-		<span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+		<span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground">
 			<Package className="size-5" />
 		</span>
 	);
@@ -123,7 +123,7 @@ function ResultCard({
 		.filter((category) => !loaders.has(category))
 		.slice(0, 3);
 	return (
-		<li className="flex flex-col gap-3 border-t pt-4">
+		<li className="flex flex-col gap-3 rounded-xl bg-card p-4">
 			<div className="flex gap-3">
 				<ProjectIcon hit={hit} />
 				<div className="min-w-0 flex-1">
@@ -277,7 +277,7 @@ export function ModSearch({
 		body = (
 			<div className="grid gap-3 md:grid-cols-2">
 				{["a", "b", "c", "d"].map((k) => (
-					<Skeleton className="h-40 rounded-md" key={k} />
+					<Skeleton className="h-40 rounded-xl" key={k} />
 				))}
 			</div>
 		);
@@ -295,7 +295,7 @@ export function ModSearch({
 		);
 	} else {
 		body = (
-			<ul className="grid gap-x-8 gap-y-5 md:grid-cols-2">
+			<ul className="grid gap-3 md:grid-cols-2">
 				{data.hits.map((hit) => (
 					<ResultCard
 						hit={hit}
@@ -312,7 +312,7 @@ export function ModSearch({
 	}
 
 	return (
-		<Card>
+		<Card variant="plain">
 			<CardHeader>
 				<CardTitle>Browse {kindLabel}</CardTitle>
 				<CardDescription>

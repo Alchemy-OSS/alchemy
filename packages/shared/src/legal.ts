@@ -158,7 +158,7 @@ export function renderLegalTemplate(
 
 /** Banner text shown above every legal page while it is a template. */
 export const LEGAL_TEMPLATE_BANNER =
-	"Template — review with counsel before relying on this text.";
+	"Template: review with counsel before relying on this text.";
 
 /**
  * Whether the template banner is shown: always outside production, and in

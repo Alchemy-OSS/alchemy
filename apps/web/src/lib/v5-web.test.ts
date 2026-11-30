@@ -299,9 +299,9 @@ describe("legal (B6)", () => {
 		]) {
 			expect(text.toLowerCase()).toContain(term.toLowerCase());
 		}
-		expect(JSON.stringify(LEGAL_TEMPLATES.privacy)).toContain(
-			`${TRIAL.inactiveDeleteDays} days`
-		);
+		// No free trials, ever: the legal texts never mention one.
+		const legal = JSON.stringify(LEGAL_TEMPLATES).toLowerCase();
+		expect(legal).not.toContain("trial");
 	});
 	test("consent state", () => {
 		expect(signUpConsentFields()).toEqual({

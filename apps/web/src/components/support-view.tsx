@@ -53,7 +53,7 @@ export function SupportView() {
 				a server page to copy a diagnostics block for your message.
 			</p>
 
-			<ul className="mt-8 divide-y border-y">
+			<ul className="mt-8 divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4">
 				{channels.email ? (
 					<li>
 						<a className={ROW} href={`mailto:${channels.email}`}>
@@ -89,17 +89,8 @@ export function SupportView() {
 				</li>
 				{channels.troubleshootingUrl ? (
 					<li>
-						<a
-							className={ROW}
-							href={channels.troubleshootingUrl}
-							rel="noopener noreferrer"
-							target="_blank"
-						>
+						<a className={ROW} href={channels.troubleshootingUrl}>
 							Troubleshooting guide
-							<ArrowUpRight
-								aria-hidden
-								className="size-4 text-muted-foreground"
-							/>
 						</a>
 					</li>
 				) : null}
@@ -120,7 +111,7 @@ export function SupportView() {
 			<h2 className="mt-12 font-semibold text-xl tracking-[-0.02em]">
 				Common problems
 			</h2>
-			<dl className="mt-4 divide-y border-y">
+			<dl className="mt-4 divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4">
 				{TROUBLESHOOTING.map((item) => (
 					<div
 						className="grid gap-1 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6"

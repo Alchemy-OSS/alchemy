@@ -195,7 +195,7 @@ export function AtAGlance({ live }: { live: boolean }) {
 			<h2 className="font-medium text-sm" id="glance-heading">
 				Right now
 			</h2>
-			<ul className="divide-y">
+			<ul className="rounded-xl bg-card px-4 py-1">
 				<PlayersRow live={live} />
 				<UptimeRow live={live} />
 				{can("backups") ? <BackupRow /> : null}

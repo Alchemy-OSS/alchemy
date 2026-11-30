@@ -41,11 +41,11 @@ function RealmBlock({ realm }: { realm: Realm }) {
           {realm.title}
         </span>
       </Link>
-      {/* Two lines tall from sm up, so the rules of a row line up. */}
+      {/* Two lines tall from sm up, so the lists of a row line up. */}
       <p className="mt-2 text-[15px] text-muted-foreground sm:min-h-[2lh]">
         {realm.description}
       </p>
-      <ul className="mt-5 space-y-1.5 border-t pt-5">
+      <ul className="mt-6 space-y-1.5">
         {links.map((page) => (
           <li key={page.url}>
             <Link className={REALM_LINK} href={page.url}>
@@ -97,7 +97,7 @@ export default function HomePage() {
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {GAME_LIST.map((game) => (
             <li
-              className="flex flex-col rounded-2xl border p-6 sm:p-8"
+              className="flex flex-col rounded-2xl bg-card p-6 sm:p-8"
               key={game.id}
             >
               <GameIcon className="size-11" gameId={game.id} />
@@ -126,7 +126,7 @@ export default function HomePage() {
         </ul>
       </section>
 
-      <section className={cn(SHELL, "border-t py-16 sm:py-24 lg:py-28")}>
+      <section className={cn(SHELL, "pb-16 sm:pb-24 lg:pb-28")}>
         <h2 className={cn(DISPLAY_H2, "max-w-[17ch]")}>Browse by topic</h2>
         <div className="mt-10 grid gap-x-6 gap-y-14 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4">
           {realms.map((realm) => (

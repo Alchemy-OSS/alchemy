@@ -70,7 +70,7 @@ export function AccountNotices() {
 
 function ConsentBanner({ onReview }: { onReview: () => void }) {
 	return (
-		<div className="border-b bg-muted/40" role="status">
+		<div className="bg-muted" role="status">
 			<div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs sm:px-6">
 				<TriangleAlert aria-hidden className="size-3.5 shrink-0" />
 				<span className="min-w-0 flex-1">
@@ -97,10 +97,7 @@ function ConsentBanner({ onReview }: { onReview: () => void }) {
 
 function DeletionBanner({ text }: { text: string }) {
 	return (
-		<div
-			className="border-destructive/40 border-b bg-destructive/10 text-destructive"
-			role="status"
-		>
+		<div className="bg-destructive/10 text-destructive" role="status">
 			<div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs sm:px-6">
 				<TriangleAlert aria-hidden className="size-3.5 shrink-0" />
 				<span className="min-w-0 flex-1">

@@ -162,7 +162,7 @@ function ProvisioningLog({
 	return (
 		<div
 			aria-label="Setup log"
-			className="mt-6 max-h-64 overflow-auto rounded-md border bg-[#0a0a0a] p-4"
+			className="mt-6 max-h-64 overflow-auto rounded-lg bg-[#0a0a0a] p-4"
 			ref={logRef}
 			role="log"
 		>
@@ -283,7 +283,7 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 				</ol>
 				<ProvisioningLog enabled={provisioning} serverId={serverId} />
 				{ready && data.connectAddress ? (
-					<div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+					<div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-3">
 						<span className="text-[13px] text-muted-foreground">
 							Server address
 						</span>
@@ -296,7 +296,7 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 					</div>
 				) : null}
 				{staticIpCheckoutPending(data) && data.status !== "pending_payment" ? (
-					<div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+					<div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-3">
 						<div className="min-w-0 max-w-md">
 							<p className="font-medium text-sm">
 								Next step: {STATIC_IP_TITLE}

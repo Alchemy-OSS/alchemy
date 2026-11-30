@@ -314,7 +314,7 @@ function AutoHibernateCard() {
 						)}
 					</div>
 					{showWake ? (
-						<div className="flex items-start gap-3 border-t pt-4">
+						<div className="flex items-start gap-3 pt-4">
 							<Switch
 								aria-describedby={`${wakeId}-hint`}
 								checked={autoWake && wakeBlocked === null}
@@ -638,7 +638,7 @@ function DangerZone() {
 		return null;
 	}
 	return (
-		<Card className="border-destructive/30">
+		<Card className="bg-destructive/8">
 			<CardHeader>
 				<CardTitle className="text-destructive">Danger zone</CardTitle>
 			</CardHeader>

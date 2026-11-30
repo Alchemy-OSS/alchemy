@@ -169,7 +169,7 @@ function ModrinthSection() {
 		);
 	}
 	return (
-		<div className="grid gap-4">
+		<div className="grid gap-12">
 			{restartNeeded ? <RestartBanner onDismiss={dismiss} /> : null}
 			<InstalledMods
 				busy={remove.isPending || update.isPending}
@@ -208,6 +208,7 @@ function ModpackCard() {
 			}
 			title="Modpack variables"
 			variables={variables}
+			variant="plain"
 		>
 			<p className="flex items-start gap-1.5 text-muted-foreground text-xs">
 				<TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" />
@@ -235,6 +236,7 @@ function WorkshopCard() {
 			}
 			title="Steam Workshop"
 			variables={variables}
+			variant="plain"
 		>
 			{link ? (
 				<a
@@ -255,7 +257,7 @@ function ModsContent() {
 	const { game } = usePanel();
 	if (game.id === "minecraft-java") {
 		return (
-			<div className="grid gap-4">
+			<div className="grid gap-12">
 				<ModrinthSection />
 				<ModpacksSection />
 				<ModpackCard />

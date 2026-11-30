@@ -153,7 +153,7 @@ function SubdomainField() {
 		<form className="grid gap-2" onSubmit={onSave}>
 			<Label htmlFor={inputId}>Subdomain</Label>
 			<div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-				<div className="flex min-w-0 flex-1 items-center rounded-md border focus-within:ring-2 focus-within:ring-ring">
+				<div className="flex min-w-0 flex-1 items-center rounded-md border border-transparent bg-input/60 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background has-[[aria-invalid=true]]:border-destructive dark:bg-input dark:has-[[aria-invalid=true]]:border-destructive/50">
 					<Input
 						aria-describedby={`${inputId}-status`}
 						aria-invalid={
@@ -161,7 +161,7 @@ function SubdomainField() {
 						}
 						autoCapitalize="off"
 						autoComplete="off"
-						className="min-w-0 flex-1 border-0 font-mono focus-visible:ring-0"
+						className="min-w-0 flex-1 border-0 bg-transparent font-mono focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent"
 						id={inputId}
 						onChange={onChange}
 						placeholder="my-server"
@@ -275,7 +275,7 @@ function DomainRow({
 	const onVerify = useCallback(() => verify.mutate(), [verify]);
 	const remove = useCallback(() => onRemove(domain), [domain, onRemove]);
 	return (
-		<li className="grid gap-3 py-3">
+		<li className="grid gap-3 rounded-lg bg-background p-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex min-w-0 items-center gap-2">
 					<code className="truncate font-mono text-sm">{domain.host}</code>
@@ -316,10 +316,10 @@ function DomainRow({
 							? "The TXT record is right, but the domain doesn't point at the server yet. Point the CNAME at the value below (the server's platform address, not its subdomain):"
 							: "Create these records at your DNS provider:"}
 					</p>
-					<div className="overflow-x-auto rounded-md border">
+					<div className="overflow-x-auto rounded-md bg-card">
 						<table className="w-full text-left font-mono text-xs">
 							<thead className="text-muted-foreground">
-								<tr className="border-b">
+								<tr>
 									<th className="px-2 py-1.5 font-normal" scope="col">
 										Type
 									</th>
@@ -333,10 +333,7 @@ function DomainRow({
 							</thead>
 							<tbody>
 								{domain.records.map((record) => (
-									<tr
-										className="border-b last:border-0"
-										key={`${record.type}-${record.name}`}
-									>
+									<tr key={`${record.type}-${record.name}`}>
 										<td className="px-2 py-1.5">{record.type}</td>
 										<td className="px-2 py-1.5">
 											<span className="inline-flex items-center gap-1">
@@ -462,7 +459,7 @@ function CustomDomains() {
 	const { domains } = query.data;
 	const full = domains.length >= MAX_CUSTOM_DOMAINS_PER_SERVER;
 	return (
-		<div className="grid gap-3 border-t pt-4">
+		<div className="grid gap-3 pt-4">
 			<div>
 				<p className="font-medium text-sm">Custom domains</p>
 				<p className="text-muted-foreground text-xs">
@@ -472,7 +469,7 @@ function CustomDomains() {
 				</p>
 			</div>
 			{domains.length > 0 ? (
-				<ul className="divide-y">
+				<ul className="grid gap-2">
 					{domains.map((domain) => (
 						<DomainRow
 							domain={domain}

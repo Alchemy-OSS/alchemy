@@ -56,7 +56,7 @@ export function Mermaid({
   if (!svg) {
     return (
       <figure className="not-prose my-8">
-        <pre className="overflow-x-auto rounded-xl border bg-fd-card p-4 text-sm">
+        <pre className="overflow-x-auto rounded-xl bg-fd-card p-4 text-sm">
           {normalizeChart(chart)}
         </pre>
         <Caption>
@@ -108,7 +108,7 @@ export function Sketch({
   const size = SKETCHES[name];
   if (!size) {
     return (
-      <figure className="not-prose my-8 rounded-xl border bg-fd-card p-4 text-fd-muted-foreground text-sm">
+      <figure className="not-prose my-8 rounded-xl bg-fd-card p-4 text-fd-muted-foreground text-sm">
         Sketch “{name}” is not exported yet: run{" "}
         <code>bun scripts/render-diagrams.ts</code>.
       </figure>
@@ -141,6 +141,14 @@ export function Sketch({
 /** Pixel sizes of the panel screens in `public/screens`, both taken at 2x. */
 const SCREEN = { height: 1600, width: 2560 } as const;
 const PHONE_SCREEN = { height: 1560, width: 780 } as const;
+
+/*
+ * A screen sits on a card-grey mat rather than in an outline, so a white
+ * screen still has an edge on the white page. The screen's corners follow
+ * the mat's, 6px in.
+ */
+const SCREEN_MAT =
+  "rounded-xl bg-fd-card p-1.5 [&_img]:rounded-[calc(var(--radius)-2px)]";
 
 function ScreenPair({
   alt,
@@ -198,16 +206,11 @@ export function Screen({
   return (
     <figure className={cn("not-prose my-8", className)}>
       {phone ? (
-        <div className="mx-auto max-w-[390px] overflow-hidden rounded-xl border bg-fd-card sm:hidden">
+        <div className={cn("mx-auto max-w-[390px] sm:hidden", SCREEN_MAT)}>
           <ScreenPair alt={alt} file={`${name}-phone`} phone />
         </div>
       ) : null}
-      <div
-        className={cn(
-          "overflow-hidden rounded-xl border bg-fd-card",
-          phone && "hidden sm:block",
-        )}
-      >
+      <div className={cn(SCREEN_MAT, phone && "hidden sm:block")}>
         <ScreenPair alt={alt} file={name} phone={false} />
       </div>
       <Caption>{caption}</Caption>

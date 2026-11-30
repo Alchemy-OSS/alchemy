@@ -1,42 +1,38 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import SignInForm from "@/components/sign-in-form";
-import SignUpForm from "@/components/sign-up-form";
 import { authClient } from "@/lib/auth-client";
-import { safeNextPath } from "@/lib/routes";
+import { routes, safeNextPath } from "@/lib/routes";
 
+/** `/login`: sign in. Creating an account has its own page, `/signup`. */
 export function LoginView() {
 	const searchParams = useSearchParams();
 	const router = useRouter();
-	const next = safeNextPath(searchParams.get("next"));
-	const [mode, setMode] = useState<"sign-in" | "sign-up">(
-		searchParams.get("mode") === "sign-up" ? "sign-up" : "sign-in"
-	);
+	const rawNext = searchParams.get("next");
+	const next = safeNextPath(rawNext);
+	const signUpHref = routes.signup(rawNext ? next : undefined);
+	// Old links to the combined page: `/login?mode=sign-up`.
+	const wantsSignUp = searchParams.get("mode") === "sign-up";
 	const { data: session, isPending } = authClient.useSession();
-	const showSignIn = useCallback(() => setMode("sign-in"), []);
-	const showSignUp = useCallback(() => setMode("sign-up"), []);
 
 	useEffect(() => {
 		if (!isPending && session) {
 			router.replace(next);
+			return;
 		}
-	}, [isPending, session, next, router]);
+		if (wantsSignUp) {
+			router.replace(signUpHref);
+		}
+	}, [isPending, session, next, router, wantsSignUp, signUpHref]);
 
 	return (
-		<div className="px-4 pb-16">
-			{searchParams.get("next") ? (
-				<p className="mx-auto mt-10 max-w-md text-center text-muted-foreground text-sm">
-					Sign in to continue.
-				</p>
-			) : null}
-			{mode === "sign-in" ? (
-				<SignInForm onSwitchToSignUp={showSignUp} redirectTo={next} />
-			) : (
-				<SignUpForm onSwitchToSignIn={showSignIn} redirectTo={next} />
-			)}
-		</div>
+		<SignInForm
+			continuing={Boolean(rawNext)}
+			redirectTo={next}
+			signUpHref={signUpHref}
+		/>
 	);
 }

@@ -2,6 +2,7 @@
 
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
+import { cn } from "@alchemy/ui/lib/utils";
 import type { AnyFieldApi } from "@tanstack/react-form";
 import { Eye, EyeOff } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -20,6 +21,7 @@ export function AuthField({
 	inputMode,
 	autoFocus,
 	disabled,
+	action,
 }: {
 	field: AnyFieldApi;
 	label: string;
@@ -30,6 +32,8 @@ export function AuthField({
 	inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
 	autoFocus?: boolean;
 	disabled?: boolean;
+	/** Shown at the end of the label row ("Forgot password?"). */
+	action?: React.ReactNode;
 }) {
 	const [revealed, setRevealed] = useState(false);
 	const toggleReveal = useCallback(() => setRevealed((value) => !value), []);
@@ -53,14 +57,17 @@ export function AuthField({
 
 	return (
 		<div className="space-y-2">
-			<Label htmlFor={field.name}>{label}</Label>
+			<div className="flex items-baseline justify-between gap-3">
+				<Label htmlFor={field.name}>{label}</Label>
+				{action}
+			</div>
 			<div className="relative">
 				<Input
 					aria-describedby={describedBy}
 					aria-invalid={errors.length ? true : undefined}
 					autoComplete={autoComplete}
 					autoFocus={autoFocus}
-					className={isPassword ? "pr-9" : undefined}
+					className={cn("h-10", isPassword ? "pr-10" : null)}
 					disabled={disabled}
 					id={field.name}
 					inputMode={inputMode}
@@ -75,7 +82,7 @@ export function AuthField({
 						aria-controls={field.name}
 						aria-label={revealed ? "Hide password" : "Show password"}
 						aria-pressed={revealed}
-						className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+						className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 						onClick={toggleReveal}
 						type="button"
 					>

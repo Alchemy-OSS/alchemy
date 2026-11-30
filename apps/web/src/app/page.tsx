@@ -92,7 +92,7 @@ function GameTile({ game }: { game: GameDefinition }) {
 		],
 	] as const;
 	return (
-		<li className="group relative flex min-h-60 flex-col justify-between gap-10 rounded-2xl border p-6 transition-colors hover:bg-subtle sm:min-h-64 sm:p-8">
+		<li className="group relative flex min-h-60 flex-col justify-between gap-10 rounded-2xl bg-card p-6 transition-colors hover:bg-[color-mix(in_oklch,var(--card),var(--foreground)_4%)] sm:min-h-64 sm:p-8">
 			<div className="flex items-start justify-between gap-6">
 				<GameIcon className="size-14" gameId={game.id} />
 				<dl className="grid grid-cols-[auto_auto] gap-x-5 gap-y-1 text-sm">
@@ -290,13 +290,13 @@ export default function Home() {
 					description="A flat monthly plan, or pay by the running hour."
 					title="Simple pricing"
 				/>
-				<ul className="grid gap-px overflow-hidden rounded-2xl border bg-border md:grid-cols-3">
+				<ul className="grid gap-3 md:grid-cols-3">
 					{teaserPlans.map((plan) => (
-						<li className="bg-background p-6 sm:p-8" key={plan.id}>
+						<li className="rounded-2xl bg-card p-6 sm:p-8" key={plan.id}>
 							<h3 className="flex items-center gap-2 font-medium text-[15px]">
 								{plan.name}
 								{plan.id === POPULAR_PLAN_ID ? (
-									<span className="rounded-full bg-muted px-2 py-0.5 font-medium text-xs">
+									<span className="rounded-full bg-background px-2 py-0.5 font-medium text-xs">
 										Popular
 									</span>
 								) : null}
@@ -351,11 +351,8 @@ export default function Home() {
 								CTA
 							)}
 							href={DOCS_URL}
-							rel="noopener"
-							target="_blank"
 						>
 							Read the docs
-							<span className="sr-only"> (opens in a new tab)</span>
 						</a>
 					) : null}
 				</div>

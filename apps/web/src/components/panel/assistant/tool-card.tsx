@@ -228,7 +228,7 @@ function ApprovalPrompt({
 	}, [approvalId, onApprovalResponse]);
 	const detail = approvalDetail(name, input);
 	return (
-		<div className="w-full max-w-xl overflow-hidden rounded-md border border-foreground/30 text-xs">
+		<div className="w-full max-w-xl overflow-hidden rounded-md bg-background text-xs ring-2 ring-foreground">
 			<div className="flex items-center gap-2 px-2.5 py-1.5">
 				<ShieldQuestion className="size-3.5 shrink-0 text-muted-foreground" />
 				<span className="min-w-0 flex-1 truncate">
@@ -236,11 +236,11 @@ function ApprovalPrompt({
 				</span>
 			</div>
 			{detail ? (
-				<div className="border-t p-2">
+				<div className="p-2">
 					<Pre>{detail}</Pre>
 				</div>
 			) : null}
-			<div className="flex items-center justify-between gap-2 border-t px-2.5 py-1.5">
+			<div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
 				<span className="text-muted-foreground">
 					The assistant needs your approval.
 				</span>
@@ -292,7 +292,7 @@ export function ToolCard({
 	const Icon = view.icon;
 	const expandable = Boolean(view.detail) || failed;
 	return (
-		<div className="w-full max-w-xl overflow-hidden rounded-md border text-xs">
+		<div className="w-full max-w-xl overflow-hidden rounded-md bg-background text-xs">
 			<button
 				aria-expanded={expandable ? open : undefined}
 				className={cn(
@@ -323,7 +323,7 @@ export function ToolCard({
 				) : null}
 			</button>
 			{open ? (
-				<div className="border-t p-2">
+				<div className="p-2">
 					{failed ? (
 						<p className="text-destructive">
 							{part.state === "output-error"

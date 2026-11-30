@@ -131,7 +131,7 @@ function ListSkeleton() {
 	return (
 		<div className="space-y-2 p-3">
 			{["a", "b", "c", "d", "e"].map((k) => (
-				<Skeleton className="h-8" key={k} />
+				<Skeleton className="h-8 bg-background" key={k} />
 			))}
 		</div>
 	);
@@ -935,14 +935,14 @@ function FileBrowser({
 			) : null}
 			<ContextMenu>
 				<ContextMenuTrigger
-					className="relative block select-auto border-y"
+					className="relative block select-auto overflow-clip rounded-xl bg-card"
 					hidden={searching}
 					onContextMenu={onBackgroundContext}
 					{...listZone}
 				>
 					<div ref={containerRef}>{body}</div>
 					{uploading ? (
-						<div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-md border border-foreground/60 border-dashed bg-background/80 backdrop-blur-[1px]">
+						<div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-xl bg-background/80 ring-2 ring-foreground ring-inset backdrop-blur-[1px]">
 							<Upload className="size-6 text-foreground" />
 							<p className="font-medium text-sm">Drop to upload to /{dir}</p>
 							<p className="text-muted-foreground text-xs">

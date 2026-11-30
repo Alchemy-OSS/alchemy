@@ -134,7 +134,7 @@ function LastRun({ schedule }: { schedule: ScheduleDto }) {
 			</div>
 			{run.log ? (
 				<CollapsibleContent>
-					<pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md border bg-black p-3 font-mono text-[11px] text-neutral-200 leading-relaxed">
+					<pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-black p-3 font-mono text-[11px] text-neutral-200 leading-relaxed">
 						{run.log}
 					</pre>
 				</CollapsibleContent>
@@ -194,7 +194,7 @@ function NextRun({ now, schedule }: { now: number; schedule: ScheduleDto }) {
 				</CollapsibleTrigger>
 			</p>
 			<CollapsibleContent>
-				<div className="mt-1.5 mb-1 border-l pl-3">
+				<div className="mt-1.5 mb-1 rounded-md bg-background px-3 py-2">
 					<NextRuns
 						cron={schedule.cron}
 						now={now}
@@ -267,7 +267,7 @@ function ScheduleItem({
 		: schedule.enabled;
 
 	return (
-		<li className="grid gap-3 py-4">
+		<li className="grid gap-3 rounded-xl bg-card p-4">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-start">
 				<div className="min-w-0 flex-1 space-y-1">
 					<p className="flex flex-wrap items-center gap-2 font-medium text-sm">
@@ -620,7 +620,7 @@ function SchedulesPanel() {
 		);
 	} else if (shown.length === 0) {
 		body = (
-			<div className="border-y py-8 text-center">
+			<div className="rounded-xl bg-card py-8 text-center">
 				<p className="font-medium text-sm">No schedules match your search</p>
 				<p className="mt-1 text-muted-foreground text-sm">
 					Search looks at the name, the steps, when it runs and who made it.
@@ -637,7 +637,7 @@ function SchedulesPanel() {
 		);
 	} else {
 		body = (
-			<ul className="divide-y border-y">
+			<ul className="grid gap-2">
 				{shown.map((schedule) => (
 					<ScheduleItem
 						canDuplicate={!full}

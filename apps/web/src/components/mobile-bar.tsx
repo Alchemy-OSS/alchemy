@@ -91,7 +91,7 @@ const ROW =
 	"flex min-h-12 w-full items-center gap-3 rounded-md px-2 text-left text-[15px] outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:font-medium [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
 
 const SHEET =
-	"max-h-[85svh] gap-0 overflow-y-auto rounded-t-[14px] pb-[max(env(safe-area-inset-bottom),1rem)]";
+	"max-h-[85svh] gap-0 overflow-y-auto rounded-t-xl pb-[max(env(safe-area-inset-bottom),1rem)]";
 
 type OpenSheet = "games" | "more" | null;
 
@@ -317,7 +317,7 @@ function ThemeOption({
 				type="radio"
 				value={value}
 			/>
-			<span className="flex h-10 items-center justify-center gap-1.5 rounded-full text-[13px] text-muted-foreground transition-colors peer-checked:bg-muted peer-checked:font-medium peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+			<span className="flex h-10 items-center justify-center gap-1.5 rounded-full text-[13px] text-muted-foreground transition-colors peer-checked:bg-background peer-checked:font-medium peer-checked:text-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
 				<Icon aria-hidden className="size-4" />
 				{label}
 			</span>
@@ -331,7 +331,7 @@ function ThemeSwitch() {
 	return (
 		<fieldset className="flex items-center gap-3 px-2 py-1">
 			<legend className="sr-only">Theme</legend>
-			<div className="flex flex-1 rounded-full border p-1">
+			<div className="flex flex-1 rounded-full bg-muted p-1">
 				{THEMES.map((option) => (
 					<ThemeOption
 						checked={(theme ?? "system") === option.value}
