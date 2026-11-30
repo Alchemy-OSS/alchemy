@@ -31,7 +31,7 @@ import { shortcutStore } from "@/lib/shortcuts";
 import { useDirtySections } from "./settings-drafts";
 
 /** A section counts as "in view" once its top is this close to the window top. */
-const ACTIVE_LINE = 144;
+const ACTIVE_LINE = 88;
 const SECTION_SELECTOR = "[data-settings-section]";
 /** Single keys stay with the control that has focus inside these. */
 const KEY_OWNERS =
@@ -476,7 +476,7 @@ export function SettingsIndex({ index }: { index: SettingsIndexState }) {
 	return (
 		<nav
 			aria-label="Settings sections"
-			className="min-w-0 lg:sticky lg:top-32 lg:max-h-[calc(100dvh-9rem)] lg:self-start lg:overflow-y-auto lg:p-0.5"
+			className="min-w-0 lg:sticky lg:top-18 lg:max-h-[calc(100dvh-5.5rem)] lg:self-start lg:overflow-y-auto lg:p-0.5"
 		>
 			<div className="relative">
 				<Search
@@ -541,7 +541,7 @@ export function SettingsNoMatch({
 	onClear: () => void;
 }) {
 	return (
-		<div className="rounded-md border border-dashed px-6 py-12 text-center">
+		<div className="rounded-xl bg-card px-6 py-12 text-center">
 			<p className="font-medium text-sm">No setting matches "{query.trim()}"</p>
 			<p className="mt-1 text-[13px] text-muted-foreground">
 				Try another word, like port, invite or sleep.

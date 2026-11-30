@@ -1,0 +1,348 @@
+/*
+ * Theme of the Project Zomboid page: a small town in the fall after everyone
+ * left. Day is an overcast afternoon in faded teal, mustard and rust on worn
+ * paper, night is a cold blue street with one warm window and a porch light.
+ * The scene is drawn in suburb-scene.tsx.
+ */
+
+/* ---------------------------------------------------------------- tokens */
+
+html:has([data-game-theme="project-zomboid"]) {
+	--background: #f1ede3;
+	--foreground: #1f1d18;
+	--card: #e8e3d6;
+	--card-foreground: #1f1d18;
+	--popover: #f1ede3;
+	--popover-foreground: #1f1d18;
+	--primary: #2f6467;
+	--primary-foreground: #ffffff;
+	--secondary: #e2dccd;
+	--secondary-foreground: #1f1d18;
+	--muted: #e5e0d2;
+	--muted-foreground: #5a5446;
+	--accent: #e2dccd;
+	--accent-foreground: #1f1d18;
+	--border: #d4ccba;
+	--input: #c5bca6;
+	--ring: #2f6467;
+}
+html.dark:has([data-game-theme="project-zomboid"]) {
+	--background: #101417;
+	--foreground: #ebe6da;
+	--card: #181d21;
+	--card-foreground: #ebe6da;
+	--popover: #181d21;
+	--popover-foreground: #ebe6da;
+	--primary: #7dbcb3;
+	--primary-foreground: #0b1716;
+	--secondary: #1d2327;
+	--secondary-foreground: #ebe6da;
+	--muted: #1a2024;
+	--muted-foreground: #a9a596;
+	--accent: #1d2327;
+	--accent-foreground: #ebe6da;
+	--border: #262d32;
+	--input: #323a40;
+	--ring: #7dbcb3;
+}
+
+/* ----------------------------------------------------------------- scene */
+
+[data-game-theme="project-zomboid"] {
+	--game-display:
+		var(--font-game-notice), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e9e5da 36%,
+		#dfdbcd 62%,
+		#d9d2bf 84%,
+		#d8c9a8 100%
+	);
+
+	--pz-star: transparent;
+	--pz-moon: #f6f1e2;
+	--pz-moon-halo: rgb(255 251 238 / 0.55);
+	--pz-moon-mark: transparent;
+	--pz-cloud: #f3f0e8;
+	--pz-cloud-shade: #d9d4c6;
+	--pz-bird: #6b675c;
+	--pz-woods-far: #bfc0aa;
+	--pz-woods: #a5a888;
+	--pz-tower: #8fadaa;
+	--pz-tower-light: #a9c3bf;
+	--pz-tower-dark: #6c8b89;
+	--pz-tower-leg: #6f726a;
+	--pz-rust-stain: #a3542f;
+	--pz-pole: #6e5e4d;
+	--pz-wire: #5f5c53;
+	--pz-crow: #2c2a26;
+	--pz-lawn-far: #b9b07a;
+	--pz-lawn: #a39c5c;
+	--pz-grass: #7c7f3f;
+	--pz-hedge: #6c7a43;
+	--pz-teal: #79a29f;
+	--pz-teal-shade: #628c89;
+	--pz-mustard: #d7a948;
+	--pz-mustard-shade: #bd8f35;
+	--pz-olive: #8e9158;
+	--pz-olive-shade: #767943;
+	--pz-cream: #e6dcc3;
+	--pz-cream-shade: #cbbf9f;
+	--pz-rust: #a84b31;
+	--pz-rust-shade: #8c3b25;
+	--pz-roof: #5e4c44;
+	--pz-roof-line: #4b3c35;
+	--pz-brick: #8a4f3c;
+	--pz-brick-dark: #6a3a2b;
+	--pz-trim: #f5f0e3;
+	--pz-trim-shade: #d6cebc;
+	--pz-window: #4a5257;
+	--pz-curtain: #8a8f86;
+	--pz-curtain-lit: #d9a35a;
+	--pz-door: #6c4434;
+	--pz-garage: #ddd2b7;
+	--pz-board: #cfac74;
+	--pz-board-dark: #9d7b49;
+	--pz-paint: #a7311f;
+	--pz-glow: #f3cf7c;
+	--pz-glow-halo: transparent;
+	--pz-lantern: #4f3a26;
+	--pz-flame: #fff2c4;
+	--pz-porch-light: #f1e8cc;
+	--pz-porch-glow: transparent;
+	--pz-smoke: rgb(250 248 242 / 0.8);
+	--pz-barrel: #4f7372;
+	--pz-trunk: #5b4535;
+	--pz-leaf-mustard: #e0a92f;
+	--pz-leaf-orange: #d67a2c;
+	--pz-leaf-rust: #b34a2a;
+	--pz-leaf-olive: #8c8e3a;
+	--pz-shine: rgb(255 246 220 / 0.32);
+	--pz-walk: #d3ccba;
+	--pz-curb: #b8b09c;
+	--pz-road: #77756d;
+	--pz-road-line: #d9c26b;
+	--pz-crack: #5f5d56;
+	--pz-mailbox: #4d6d7c;
+	--pz-post: #6e5e4d;
+	--pz-flag: #c2412a;
+	--pz-car: #a8bab6;
+	--pz-car-shade: #93a7a3;
+	--pz-car-wood: #8f5e37;
+	--pz-car-trim: #6b4426;
+	--pz-glass: #d3dcd8;
+	--pz-chrome: #dedbd0;
+	--pz-tire: #2a2823;
+	--pz-shadow: rgb(46 40 26 / 0.22);
+	--pz-verge: #7a7d47;
+	--pz-verge-grass: #5e6633;
+	--pz-front: #464529;
+	--pz-ink: #2a2622;
+}
+.dark [data-game-theme="project-zomboid"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#121a1f 38%,
+		#172329 64%,
+		#1d2d33 84%,
+		#253837 100%
+	);
+
+	--pz-star: #e3e2d4;
+	--pz-moon: #ece8d6;
+	--pz-moon-halo: rgb(236 232 214 / 0.1);
+	--pz-moon-mark: #cbc7b3;
+	--pz-cloud: rgb(170 190 196 / 0.09);
+	--pz-cloud-shade: rgb(170 190 196 / 0.05);
+	--pz-bird: transparent;
+	--pz-woods-far: #1b2a2e;
+	--pz-woods: #152227;
+	--pz-tower: #34484a;
+	--pz-tower-light: #3e5355;
+	--pz-tower-dark: #26373a;
+	--pz-tower-leg: #223034;
+	--pz-rust-stain: #5a3020;
+	--pz-pole: #1e1c1a;
+	--pz-wire: #2c3438;
+	--pz-crow: #07090a;
+	--pz-lawn-far: #1d2721;
+	--pz-lawn: #19221c;
+	--pz-grass: #111a14;
+	--pz-hedge: #121d16;
+	--pz-teal: #26393b;
+	--pz-teal-shade: #1d2e30;
+	--pz-mustard: #4a3f26;
+	--pz-mustard-shade: #3c331e;
+	--pz-olive: #2f3323;
+	--pz-olive-shade: #25291b;
+	--pz-cream: #3b3c37;
+	--pz-cream-shade: #2e2f2b;
+	--pz-rust: #4d251b;
+	--pz-rust-shade: #3d1c14;
+	--pz-roof: #17181a;
+	--pz-roof-line: #101113;
+	--pz-brick: #2e1d18;
+	--pz-brick-dark: #22140f;
+	--pz-trim: #55564f;
+	--pz-trim-shade: #3e3f3a;
+	--pz-window: #0b0f12;
+	--pz-curtain: #1a2023;
+	--pz-curtain-lit: #c27a2e;
+	--pz-door: #24170f;
+	--pz-garage: #33342f;
+	--pz-board: #554631;
+	--pz-board-dark: #3c3223;
+	--pz-paint: #9a3a26;
+	--pz-glow: #ffc85e;
+	--pz-glow-halo: rgb(255 186 82 / 0.22);
+	--pz-lantern: #3a2614;
+	--pz-flame: #fff3c8;
+	--pz-porch-light: #ffdb8a;
+	--pz-porch-glow: rgb(255 208 120 / 0.16);
+	--pz-smoke: rgb(170 186 192 / 0.2);
+	--pz-barrel: #1b2c2d;
+	--pz-trunk: #1d1714;
+	--pz-leaf-mustard: #645324;
+	--pz-leaf-orange: #653b1d;
+	--pz-leaf-rust: #55281a;
+	--pz-leaf-olive: #333920;
+	--pz-shine: rgb(255 220 160 / 0.06);
+	--pz-walk: #2b3134;
+	--pz-curb: #22282b;
+	--pz-road: #1a1f22;
+	--pz-road-line: #554e2e;
+	--pz-crack: #121618;
+	--pz-mailbox: #1f2d35;
+	--pz-post: #1e1c1a;
+	--pz-flag: #7e2c1d;
+	--pz-car: #313e40;
+	--pz-car-shade: #2a3537;
+	--pz-car-wood: #3a2617;
+	--pz-car-trim: #24170d;
+	--pz-glass: #10181b;
+	--pz-chrome: #4c5355;
+	--pz-tire: #070808;
+	--pz-shadow: rgb(0 0 0 / 0.36);
+	--pz-verge: #111a14;
+	--pz-verge-grass: #0c140f;
+	--pz-front: #070b09;
+	--pz-ink: #060708;
+}
+
+/* ---------------------------------------------------------------- motion */
+
+/* The porch light catches now and then; leaves drift down and fade. */
+@keyframes pz-flicker {
+	0%,
+	62%,
+	66%,
+	70%,
+	100% {
+		opacity: 1;
+	}
+	64% {
+		opacity: 0.3;
+	}
+	68% {
+		opacity: 0.55;
+	}
+}
+@keyframes pz-fall {
+	0% {
+		opacity: 0;
+		transform: translate(0, 0) rotate(0deg);
+	}
+	12%,
+	82% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(44px, 96px) rotate(240deg);
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	[data-game-theme="project-zomboid"] .pz-flicker {
+		animation: pz-flicker 5.5s steps(1, end) infinite;
+	}
+	[data-game-theme="project-zomboid"] .pz-leaf {
+		transform-origin: center;
+		transform-box: fill-box;
+		animation: pz-fall 9s linear infinite;
+	}
+}
+
+/* The outro mirrors the land; the lettering on the sign is turned back. */
+[data-game-theme="project-zomboid"] .game-outro .pz-sign {
+	transform: scaleX(-1);
+	transform-origin: center;
+	transform-box: fill-box;
+}
+
+/* ------------------------------------------------- display, button, rule */
+
+[data-game-theme="project-zomboid"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.06;
+	letter-spacing: -0.005em;
+}
+
+/* A painted board nailed up: square cut, a nail in each top corner, a
+   darker lower edge that gives when pressed. */
+[data-game-theme="project-zomboid"] .game-button {
+	padding-inline: 1.6rem;
+	padding-bottom: 3px;
+	font-family: var(--game-display);
+	font-size: 16px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	background-image:
+		radial-gradient(
+			circle at 9px 8px,
+			rgb(0 0 0 / 0.38) 0 1.8px,
+			transparent 2.4px
+		),
+		radial-gradient(
+			circle at calc(100% - 9px) 8px,
+			rgb(0 0 0 / 0.38) 0 1.8px,
+			transparent 2.4px
+		),
+		repeating-linear-gradient(
+			178deg,
+			rgb(255 255 255 / 0.06) 0 2px,
+			transparent 2px 9px
+		);
+	border-radius: 2px;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 62%, black),
+		0 2px 0 rgb(0 0 0 / 0.12);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out,
+		filter 120ms ease-out;
+}
+[data-game-theme="project-zomboid"] .game-button:hover {
+	filter: brightness(1.07);
+	transform: translateY(-1px);
+}
+[data-game-theme="project-zomboid"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 62%, black),
+		inset 0 2px 0 rgb(0 0 0 / 0.2);
+	transform: translateY(2px);
+}
+
+/* A run of picket fence, one picket missing. */
+[data-game-theme="project-zomboid"] .game-rule {
+	width: 96px;
+	height: 16px;
+	background: var(--primary);
+	mask:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 16'%3E%3Cpath d='M0 7h96v2.5H0zM0 12h96v2H0zM2 16V4l3-3.5L8 4v12zM14 16V4l3-3.5L20 4v12zM26 16V4l3-3.5L32 4v12zM50 16V4l3-3.5L56 4v12zM62 16V4l3-3.5L68 4v12zM74 16V4l3-3.5L80 4v12zM86 16V4l3-3.5L92 4v12z'/%3E%3C/svg%3E")
+		left center / 96px 16px no-repeat;
+}

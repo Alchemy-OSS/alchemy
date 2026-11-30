@@ -26,7 +26,7 @@ export const RETIRED_PLAN_IDS: readonly PlanId[] = PLAN_LIST.filter(
 ).map((plan) => plan.id);
 
 /**
- * v5 B1: tell owners of servers on a retired plan (Inferno, Titan) once
+ * v5 B1: tell owners of servers on a retired plan (Large Dedicated, Extra Large Dedicated) once
  * that it is no longer sold and that the move to its successor is free
  * (the larger Volume is kept). Email plus an activity entry; returns the
  * number of servers notified.

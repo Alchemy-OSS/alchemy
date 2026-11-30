@@ -618,7 +618,7 @@ export function DiskBanner() {
 	// page down. The full sentence wraps under the title on smaller screens.
 	return (
 		<div
-			className="flex flex-col gap-x-4 gap-y-1 rounded-lg border px-3 py-2 text-sm lg:flex-row lg:items-center"
+			className="flex flex-col gap-x-4 gap-y-1 rounded-lg bg-card px-3 py-2 text-sm lg:flex-row lg:items-center [&[role=alert]]:bg-destructive/8"
 			role={danger ? "alert" : "status"}
 		>
 			<p className="flex min-w-0 flex-col gap-x-2 lg:flex-row lg:items-center">

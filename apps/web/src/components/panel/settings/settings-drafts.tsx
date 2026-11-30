@@ -220,7 +220,7 @@ function RestartFollowUp({
 		onDone();
 	}, [onDone, power]);
 	return (
-		<div className="flex flex-col gap-2 rounded-md border bg-background px-3 py-2 shadow-lg sm:flex-row sm:items-center">
+		<div className="flex flex-col gap-2 rounded-lg bg-accent px-3 py-2 shadow-lg sm:flex-row sm:items-center">
 			<p className="min-w-0 flex-1 text-[13px]" role="status">
 				{message}
 				{canRestart ? null : (
@@ -361,7 +361,7 @@ export function UnsavedChangesBar({
 			className="sticky bottom-4 z-20"
 			data-settings-unsaved=""
 		>
-			<div className="flex flex-col gap-2 rounded-md border bg-background px-3 py-2 shadow-lg sm:flex-row sm:items-center">
+			<div className="flex flex-col gap-2 rounded-lg bg-accent px-3 py-2 shadow-lg sm:flex-row sm:items-center">
 				<div className="flex min-w-0 flex-1 items-start gap-2 text-[13px]">
 					<span
 						aria-hidden

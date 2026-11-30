@@ -300,6 +300,9 @@ describe("legal (B6)", () => {
 		]) {
 			expect(text.toLowerCase()).toContain(term.toLowerCase());
 		}
+		// No free trials, ever: the legal texts never mention one.
+		const legal = JSON.stringify(LEGAL_TEMPLATES).toLowerCase();
+		expect(legal).not.toContain("trial");
 	});
 	test("no legal document offers or mentions a trial", () => {
 		// Alchemy has no free trial and no free tier: the rendered terms,
@@ -310,9 +313,7 @@ describe("legal (B6)", () => {
 			EFFECTIVE_DATE: "2026-11-01",
 			JURISDICTION: "Germany",
 		};
-		expect(Object.keys(LEGAL_TEMPLATES).length).toBe(
-			LEGAL_DOCUMENT_IDS.length
-		);
+		expect(Object.keys(LEGAL_TEMPLATES).length).toBe(LEGAL_DOCUMENT_IDS.length);
 		for (const id of LEGAL_DOCUMENT_IDS) {
 			for (const view of [
 				legalPageView(id, {}, true),

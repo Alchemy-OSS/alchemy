@@ -85,8 +85,8 @@ function Row({
 	return (
 		<div
 			className={cn(
-				"flex items-baseline justify-between gap-4 border-t py-4 transition-colors",
-				!cheaper && "text-muted-foreground"
+				"flex items-baseline justify-between gap-4 rounded-xl px-4 py-4 transition-colors",
+				cheaper ? "bg-card" : "text-muted-foreground"
 			)}
 		>
 			<div>
@@ -318,7 +318,7 @@ export function PriceEstimator() {
 					/>
 					<span
 						className={cn(
-							"absolute -translate-y-1/2 whitespace-nowrap rounded-full border bg-background px-2 py-0.5 font-medium text-xs tabular-nums transition-[left,top] duration-150 ease-out motion-reduce:transition-none",
+							"absolute -translate-y-1/2 whitespace-nowrap rounded-full bg-secondary px-2 py-0.5 font-medium text-xs tabular-nums transition-[left,top] duration-150 ease-out motion-reduce:transition-none",
 							at > 60 ? "-translate-x-[calc(100%+10px)]" : "translate-x-[10px]",
 							!usageCheaper && "text-muted-foreground"
 						)}
@@ -419,7 +419,7 @@ export function PriceEstimator() {
 					label="Flat monthly"
 					price={formatCents(plan.monthlyCents)}
 				/>
-				<p className="border-t pt-4 text-sm">{verdict(chart.breakEven)}</p>
+				<p className="pt-4 text-sm">{verdict(chart.breakEven)}</p>
 				<p className="mt-3 text-muted-foreground text-xs leading-relaxed">
 					An estimate for one server. {BILLED_PER_STARTED_HOUR}{" "}
 					{USAGE_MINIMUM_NOTE} Add-ons are not included.

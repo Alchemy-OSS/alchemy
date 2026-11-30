@@ -345,7 +345,7 @@ function InviteForm({
 
 function InviteLink({ result }: { result: CreateInviteResponse }) {
 	return (
-		<div className="grid gap-1.5 rounded-md border p-3">
+		<div className="grid gap-1.5 rounded-lg bg-background p-3">
 			<p className="font-medium text-sm">
 				Invite link for {result.invite.email}
 			</p>
@@ -452,7 +452,7 @@ export function MembersCard() {
 	} else {
 		list = (
 			<>
-				<ul className="divide-y">
+				<ul className="rounded-lg bg-background px-3">
 					{members.map((member) => (
 						<MemberRow
 							key={member.id}
@@ -465,7 +465,7 @@ export function MembersCard() {
 				{invites.length > 0 ? (
 					<div className="mt-4">
 						<h3 className="font-medium text-sm">Pending invitations</h3>
-						<ul className="divide-y">
+						<ul className="mt-2 rounded-lg bg-background px-3">
 							{invites.map((invite) => (
 								<InviteRow
 									invite={invite}
@@ -496,7 +496,7 @@ export function MembersCard() {
 			<CardContent className="grid gap-6 py-4">
 				<div>{list}</div>
 				{lastInvite ? <InviteLink result={lastInvite} /> : null}
-				<div className="border-t pt-4">
+				<div className="pt-4">
 					{full ? (
 						<p className="mb-3 text-muted-foreground text-xs">
 							All {MAX_MEMBERS_PER_SERVER} seats are used. Remove a member or

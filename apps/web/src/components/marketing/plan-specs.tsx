@@ -55,9 +55,9 @@ export function PlanSpecs({
 				/>
 			</CollapsibleTrigger>
 			<CollapsibleContent className="pt-3 text-[13px]">
-				<table className="@max-xl:hidden w-full text-left tabular-nums">
+				<table className="@max-xl:hidden w-full text-left tabular-nums [&_tbody_tr>*:first-child]:rounded-l-lg [&_tbody_tr>*:last-child]:rounded-r-lg [&_tr>*:first-child]:pl-3">
 					<thead>
-						<tr className="border-b text-muted-foreground">
+						<tr className="text-muted-foreground">
 							<th className="py-2 pr-4 font-normal" scope="col">
 								Plan
 							</th>
@@ -74,7 +74,7 @@ export function PlanSpecs({
 					</thead>
 					<tbody>
 						{plans.map((plan) => (
-							<tr className="border-b" key={plan.id}>
+							<tr className="odd:*:bg-card" key={plan.id}>
 								<th className="py-2 pr-4 font-medium" scope="row">
 									{shortPlanName(plan)}
 								</th>
@@ -87,7 +87,7 @@ export function PlanSpecs({
 						))}
 					</tbody>
 				</table>
-				<div className="@xl:hidden divide-y border-y">
+				<div className="@xl:hidden divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4">
 					{plans.map((plan) => (
 						<div className="py-3" key={plan.id}>
 							<p className="font-medium">{shortPlanName(plan)}</p>

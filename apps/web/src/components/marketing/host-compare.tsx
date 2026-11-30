@@ -179,12 +179,12 @@ export function HostCompare() {
 				{alchemyMaths(rates, alchemy, USAGE_MINIMUM_MONTHLY_CENTS)}
 			</p>
 
-			<ol className="border-b">
+			<ol className="grid gap-1">
 				{rows.map((row) => (
 					<li
 						className={cn(
-							"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-t py-4 sm:grid-cols-[13rem_minmax(0,1fr)_7.5rem_3.5rem]",
-							!row.isAlchemy && "text-muted-foreground"
+							"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-xl px-4 py-4 sm:grid-cols-[13rem_minmax(0,1fr)_7.5rem_3.5rem]",
+							row.isAlchemy ? "bg-card" : "text-muted-foreground"
 						)}
 						key={row.id}
 					>

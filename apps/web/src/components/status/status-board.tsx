@@ -78,7 +78,7 @@ export function StatusBoard({ model }: { model: StatusViewModel }) {
 				<h2 className="sr-only" id="status-components">
 					Components
 				</h2>
-				<ul className="divide-y border-y">
+				<ul className="divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4">
 					{model.components.map((component) => (
 						<li
 							className="flex items-center justify-between gap-3 py-3 text-sm"

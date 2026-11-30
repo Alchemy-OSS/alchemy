@@ -69,7 +69,7 @@ export function StarCount() {
   );
 }
 
-/** The header pill: GitHub mark, star, count. Opens the repository. */
+/** The header pill: star and count, no GitHub mark. Opens the repository. */
 export function GithubLink({ className }: { className?: string }) {
   const stars = useContext(GithubStarsContext);
   return (
@@ -84,7 +84,6 @@ export function GithubLink({ className }: { className?: string }) {
       rel="noopener"
       target="_blank"
     >
-      <GithubMark className="size-4 text-foreground" />
       <StarCount />
     </a>
   );

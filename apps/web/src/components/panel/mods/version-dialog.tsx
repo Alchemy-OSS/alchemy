@@ -50,7 +50,7 @@ function VersionRow({
 		(dependency) => dependency.dependencyType === "required"
 	).length;
 	return (
-		<li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
+		<li className="flex flex-col gap-2 rounded-lg bg-muted px-3 py-3 sm:flex-row sm:items-center">
 			<div className="min-w-0 flex-1 space-y-1">
 				<p className="flex flex-wrap items-center gap-2 font-medium text-sm">
 					{version.versionNumber}
@@ -163,7 +163,7 @@ export function VersionDialog({
 		);
 	} else {
 		body = (
-			<ul className="max-h-[55vh] divide-y overflow-y-auto pr-1">
+			<ul className="grid max-h-[55vh] gap-1.5 overflow-y-auto pr-1">
 				{versions.map((version) => (
 					<VersionRow
 						installed={installedVersionIds.has(version.id)}

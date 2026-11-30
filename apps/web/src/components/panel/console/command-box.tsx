@@ -134,7 +134,7 @@ function SuggestionList({
 			<div
 				className={cn(
 					"flex items-center justify-between gap-3 px-2.5 py-1.5 text-muted-foreground text-xs",
-					completion.items.length > 0 && "border-t"
+					completion.items.length > 0 && "bg-foreground/[0.03]"
 				)}
 			>
 				<span className="min-w-0 truncate">
@@ -251,7 +251,7 @@ function HistoryList({
 		// biome-ignore lint/a11y/noStaticElementInteractions: only keeps the focus in the command box (scrollbar, footer).
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: same; the options carry the actions.
 		<div className={POPUP} onMouseDown={keepFocus}>
-			<div className="flex items-center justify-between gap-3 border-b px-2.5 py-1.5 text-muted-foreground text-xs">
+			<div className="flex items-center justify-between gap-3 bg-foreground/[0.03] px-2.5 py-1.5 text-muted-foreground text-xs">
 				<span>Command history</span>
 				<span className="flex items-center gap-1">
 					Type to filter, <Keys keys={["Enter"]} /> to use
@@ -719,7 +719,7 @@ export function CommandBox({
 	}
 
 	return (
-		<div className="space-y-2 border-t p-3">
+		<div className="space-y-2 p-3">
 			<SavedCommands
 				consolePins={consolePins}
 				disabled={!canSend}

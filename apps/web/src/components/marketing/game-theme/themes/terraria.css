@@ -1,0 +1,305 @@
+/*
+ * Theme of the Terraria page: torch copper on a clear blue sky by day, deep
+ * night blue with lit torches and glowing crystal by night. The scene is drawn
+ * in cavern-scene.tsx.
+ */
+
+/* ---------------------------------------------------------------- tokens */
+
+html:has([data-game-theme="terraria"]) {
+	--background: #f3f8fd;
+	--foreground: #14202d;
+	--card: #e8f1fa;
+	--card-foreground: #14202d;
+	--popover: #f3f8fd;
+	--popover-foreground: #14202d;
+	--primary: #b0501c;
+	--primary-foreground: #ffffff;
+	--secondary: #e1ecf7;
+	--secondary-foreground: #14202d;
+	--muted: #e4eef8;
+	--muted-foreground: #45556a;
+	--accent: #e1ecf7;
+	--accent-foreground: #14202d;
+	--border: #cddcea;
+	--input: #bacde0;
+	--ring: #b0501c;
+}
+html.dark:has([data-game-theme="terraria"]) {
+	--background: #0a0f1d;
+	--foreground: #e6ecf6;
+	--card: #111a2d;
+	--card-foreground: #e6ecf6;
+	--popover: #111a2d;
+	--popover-foreground: #e6ecf6;
+	--primary: #f0a13a;
+	--primary-foreground: #1d1206;
+	--secondary: #152038;
+	--secondary-foreground: #e6ecf6;
+	--muted: #121b30;
+	--muted-foreground: #9eabc1;
+	--accent: #152038;
+	--accent-foreground: #e6ecf6;
+	--border: #1d2842;
+	--input: #283553;
+	--ring: #f0a13a;
+}
+
+/* ----------------------------------------------------------------- scene */
+
+[data-game-theme="terraria"] {
+	--game-display:
+		var(--font-game-sprite), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#d4eafc 32%,
+		#9ccbf5 70%,
+		#76b4ee 100%
+	);
+
+	/* Sky */
+	--tr-star: transparent;
+	--tr-star-dim: transparent;
+	--tr-sun: #ffe063;
+	--tr-sun-halo: rgb(255 228 110 / 0.34);
+	--tr-sun-mark: #ffd03a;
+	--tr-cloud: #ffffff;
+	--tr-cloud-shade: #d9ebfb;
+	--tr-far: #a9d1ee;
+	--tr-far-light: #c3e0f5;
+	--tr-mid: #6fae92;
+
+	/* Surface */
+	--tr-grass: #4cae3e;
+	--tr-grass-light: #80d153;
+	--tr-grass-dark: #36892f;
+	--tr-flower-a: #ffd43b;
+	--tr-flower-b: #ee5a3a;
+	--tr-flower-c: #ffffff;
+	--tr-trunk: #8b5a31;
+	--tr-trunk-dark: #643f21;
+	--tr-trunk-light: #aa7240;
+	--tr-leaf: #3e9b39;
+	--tr-leaf-dark: #2b792e;
+	--tr-leaf-light: #67c14a;
+	--tr-wood: #bb844b;
+	--tr-wood-dark: #85562b;
+	--tr-wood-light: #d9a467;
+	--tr-roof: #b6452c;
+	--tr-roof-dark: #86301d;
+	--tr-roof-light: #d6653f;
+	--tr-brick: #9ea2aa;
+	--tr-brick-dark: #767a83;
+	--tr-door: #6c4223;
+	--tr-window: #d4eeff;
+
+	/* Underground */
+	--tr-dirt: #9a6440;
+	--tr-dirt-dark: #7b4d2f;
+	--tr-dirt-light: #b57d52;
+	--tr-stone: #7e848f;
+	--tr-stone-dark: #656b76;
+	--tr-stone-light: #9ba2ad;
+	--tr-deep: #5f6472;
+	--tr-deep-dark: #4c505d;
+	--tr-deep-light: #747a89;
+	--tr-cave: #4b403d;
+	--tr-cave-dark: #3d3432;
+	--tr-cave-light: #584c48;
+	--tr-moss: #5aa845;
+	--tr-sand: #d9be7e;
+	--tr-sand-dark: #b89d60;
+	--tr-water: #3a86d4;
+	--tr-water-light: #9fd2ff;
+	--tr-copper: #d0793b;
+	--tr-copper-light: #f2a96a;
+	--tr-copper-dark: #964f1f;
+	--tr-gold: #f0c93e;
+	--tr-gold-light: #fff2a3;
+	--tr-gold-dark: #b78c17;
+	--tr-crystal: #48dbc8;
+	--tr-crystal-light: #cafff6;
+	--tr-crystal-dark: #1e9d99;
+	--tr-vine: #3e993b;
+	--tr-vine-light: #73c452;
+	--tr-rail: #aab1bb;
+	--tr-cart: #6c7480;
+	--tr-cart-dark: #4b525d;
+	--tr-cart-light: #9ba4af;
+	--tr-flame: #ffab33;
+	--tr-flame-core: #fff3b8;
+
+	/* Light */
+	--tr-torch-halo: rgb(255 176 64 / 0.15);
+	--tr-torch-glow: rgb(255 192 92 / 0.24);
+	--tr-crystal-halo: rgb(72 219 200 / 0.14);
+	--tr-crystal-glow: rgb(112 236 220 / 0.24);
+	--tr-surface-halo: transparent;
+	--tr-surface-glow: transparent;
+}
+.dark [data-game-theme="terraria"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0f1a33 36%,
+		#172a51 72%,
+		#1f3866 100%
+	);
+
+	--tr-star: #e4edff;
+	--tr-star-dim: #8696bb;
+	--tr-sun: #e8eef7;
+	--tr-sun-halo: rgb(226 236 250 / 0.12);
+	--tr-sun-mark: #c2ccdb;
+	--tr-cloud: rgb(255 255 255 / 0.1);
+	--tr-cloud-shade: rgb(255 255 255 / 0.05);
+	--tr-far: #1c2d56;
+	--tr-far-light: #263a6b;
+	--tr-mid: #12233c;
+
+	--tr-grass: #2a6a35;
+	--tr-grass-light: #3d8a43;
+	--tr-grass-dark: #1f5029;
+	--tr-flower-a: #b39a36;
+	--tr-flower-b: #a8452f;
+	--tr-flower-c: #c3cad6;
+	--tr-trunk: #4c331f;
+	--tr-trunk-dark: #352315;
+	--tr-trunk-light: #5f4029;
+	--tr-leaf: #1f592e;
+	--tr-leaf-dark: #163f23;
+	--tr-leaf-light: #2e783b;
+	--tr-wood: #7a5532;
+	--tr-wood-dark: #523720;
+	--tr-wood-light: #956940;
+	--tr-roof: #6e2c22;
+	--tr-roof-dark: #4e1f18;
+	--tr-roof-light: #8b3b2b;
+	--tr-brick: #50545e;
+	--tr-brick-dark: #3a3d45;
+	--tr-door: #3b2615;
+	--tr-window: #ffcf66;
+
+	--tr-dirt: #4f3627;
+	--tr-dirt-dark: #3e2a1f;
+	--tr-dirt-light: #61432f;
+	--tr-stone: #3c414c;
+	--tr-stone-dark: #2f333c;
+	--tr-stone-light: #4e5460;
+	--tr-deep: #2b2f39;
+	--tr-deep-dark: #22252e;
+	--tr-deep-light: #373c47;
+	--tr-cave: #17151b;
+	--tr-cave-dark: #110f14;
+	--tr-cave-light: #201d24;
+	--tr-moss: #2f7a3a;
+	--tr-sand: #8a7650;
+	--tr-sand-dark: #6e5d3e;
+	--tr-water: #1d4a8e;
+	--tr-water-light: #5b9be0;
+	--tr-copper: #b0622e;
+	--tr-copper-light: #d98a4f;
+	--tr-copper-dark: #7a4019;
+	--tr-gold: #d9b43a;
+	--tr-gold-light: #ffe68a;
+	--tr-gold-dark: #9a7716;
+	--tr-crystal: #5ff0dc;
+	--tr-crystal-light: #e0fffa;
+	--tr-crystal-dark: #22b3aa;
+	--tr-vine: #2a6e34;
+	--tr-vine-light: #4a9a4a;
+	--tr-rail: #6b737e;
+	--tr-cart: #444b56;
+	--tr-cart-dark: #2f343c;
+	--tr-cart-light: #5f6773;
+	--tr-flame: #ffb03a;
+	--tr-flame-core: #fff4c4;
+
+	--tr-torch-halo: rgb(255 166 60 / 0.15);
+	--tr-torch-glow: rgb(255 186 90 / 0.28);
+	--tr-crystal-halo: rgb(95 240 220 / 0.12);
+	--tr-crystal-glow: rgb(120 245 228 / 0.24);
+	--tr-surface-halo: rgb(255 190 90 / 0.12);
+	--tr-surface-glow: rgb(255 200 110 / 0.22);
+}
+
+/* ------------------------------------------------- display, button, rule */
+
+[data-game-theme="terraria"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 0.94;
+	letter-spacing: 0.01em;
+}
+
+/* A pixel panel: corners stepped off in two notches, a lit top edge and a
+   heavy lower edge that presses in. */
+[data-game-theme="terraria"] .game-button {
+	padding-inline: 1.6rem;
+	padding-bottom: 3px;
+	font-family: var(--game-display);
+	font-size: 23px;
+	font-weight: 400;
+	letter-spacing: 0.03em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 3px 0 rgb(255 255 255 / 0.26),
+		inset 3px 0 0 rgb(255 255 255 / 0.1),
+		inset -3px 0 0 rgb(0 0 0 / 0.12),
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 62%, black);
+	clip-path: polygon(
+		0 6px,
+		3px 6px,
+		3px 3px,
+		6px 3px,
+		6px 0,
+		calc(100% - 6px) 0,
+		calc(100% - 6px) 3px,
+		calc(100% - 3px) 3px,
+		calc(100% - 3px) 6px,
+		100% 6px,
+		100% calc(100% - 6px),
+		calc(100% - 3px) calc(100% - 6px),
+		calc(100% - 3px) calc(100% - 3px),
+		calc(100% - 6px) calc(100% - 3px),
+		calc(100% - 6px) 100%,
+		6px 100%,
+		6px calc(100% - 3px),
+		3px calc(100% - 3px),
+		3px calc(100% - 6px),
+		0 calc(100% - 6px)
+	);
+	transition:
+		background-color 120ms ease-out,
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="terraria"] .game-button:hover {
+	background-color: color-mix(in oklch, var(--primary) 88%, black);
+}
+.dark [data-game-theme="terraria"] .game-button:hover {
+	background-color: color-mix(in oklch, var(--primary) 86%, white);
+}
+[data-game-theme="terraria"] .game-button:active {
+	box-shadow:
+		inset 0 3px 0 rgb(0 0 0 / 0.22),
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 62%, black);
+	transform: translateY(2px);
+}
+
+/* A strip of grass-topped dirt tiles. */
+[data-game-theme="terraria"] .game-rule {
+	width: 96px;
+	height: 10px;
+	background:
+		linear-gradient(to bottom, var(--tr-grass) 0 3px, transparent 3px),
+		linear-gradient(to bottom, transparent 6px, var(--tr-dirt-dark) 6px),
+		var(--tr-dirt);
+	mask: repeating-linear-gradient(
+		to right,
+		black 0 10px,
+		transparent 10px 12px
+	);
+}

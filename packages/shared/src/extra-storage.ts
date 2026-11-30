@@ -85,7 +85,7 @@ export function planChangeWithExtraStorage(input: {
 
 /**
  * Plain words for a plan change preview, or null when extra storage does
- * not change. "Your data disk is 62 GB. Spark includes 15 GB, so 47 GB of
+ * not change. "Your data disk is 62 GB. Small includes 15 GB, so 47 GB of
  * extra storage is added for $4.70 a month."
  */
 export function extraStorageSentence(input: {

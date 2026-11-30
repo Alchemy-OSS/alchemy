@@ -64,7 +64,7 @@ function ModRow({
 	return (
 		<li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
 			<div className="flex min-w-0 flex-1 items-center gap-3">
-				<span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+				<span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-background text-muted-foreground">
 					<Package className="size-4" />
 				</span>
 				<div className="min-w-0">
@@ -149,7 +149,7 @@ export function InstalledMods({
 	);
 	const kind = target.kind === "plugin" ? "plugins" : "mods";
 	return (
-		<Card>
+		<Card variant="plain">
 			<CardHeader>
 				<CardTitle>
 					Installed {kind}
@@ -168,7 +168,7 @@ export function InstalledMods({
 						No {kind} installed yet.
 					</p>
 				) : (
-					<ul className="divide-y">
+					<ul className="rounded-xl bg-card px-4">
 						{sorted.map((mod) => (
 							<ModRow
 								busy={busy}

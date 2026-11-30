@@ -51,6 +51,7 @@ const SHARED_PREFIXES = ["/deploy", "/support"] as const;
 
 const AUTH_PREFIXES = [
 	"/login",
+	"/signup",
 	"/sign-in",
 	"/forgot-password",
 	"/reset-password",

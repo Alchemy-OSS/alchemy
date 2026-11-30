@@ -375,7 +375,7 @@ describe("plan change keeps the larger data disk", () => {
 		});
 		const entry = activity.find((a) => a.type === "server.plan_changed");
 		expect(entry?.message).toBe(
-			`Plan changed from Ember to Spark (keeps the ${PLANS.ember.volumeGb} GB data disk with ${EMBER_TO_SPARK_GB} GB of extra storage)`
+			`Plan changed from Medium to Small (keeps the ${PLANS.ember.volumeGb} GB data disk with ${EMBER_TO_SPARK_GB} GB of extra storage)`
 		);
 		expect(entry?.metadata).toMatchObject({
 			dataDiskGb: PLANS.ember.volumeGb,
@@ -396,7 +396,7 @@ describe("plan change keeps the larger data disk", () => {
 	});
 
 	test("a Volume of unknown size is pinned so the next deploy cannot shrink it", async () => {
-		// Pre-v5 Ember Volume: exists, size never reported (floored at 40).
+		// Pre-v5 Medium Volume: exists, size never reported (floored at 40).
 		const server = fakeServer({ hetzner: { volumeGb: null, volumeId: "v" } });
 		const disk = serverDataDiskGb(server as never) ?? 0;
 		expect(disk).toBeGreaterThan(PLANS.spark.volumeGb);
@@ -449,7 +449,7 @@ describe("plan change keeps the larger data disk", () => {
 
 	test("moving up lowers extra storage, then turns it off", async () => {
 		activity.length = 0;
-		// A Spark server that kept a 62 GB disk (47 GB extra).
+		// A Small server that kept a 62 GB disk (47 GB extra).
 		const kept = fakeServer({
 			[EXTRA_STORAGE_FIELD]: 62 - PLANS.spark.volumeGb,
 			hetzner: { volumeGb: 62, volumeId: "vol-1" },
@@ -463,14 +463,14 @@ describe("plan change keeps the larger data disk", () => {
 		const off = await change(kept, "blaze");
 		expect(off.updates[0]?.[EXTRA_STORAGE_FIELD]).toBe(0);
 		expect(off.result.apply).toBe("immediate");
-		expect(off.jobs).toEqual(["hibernate"]); // The Volume grows to Blaze's size.
+		expect(off.jobs).toEqual(["hibernate"]); // The Volume grows to Large's size.
 		expect(
 			activity
 				.filter((a) => a.type === "server.plan_changed")
 				.map((a) => a.message)
 		).toEqual([
-			`Plan changed from Spark to Ember (keeps the 62 GB data disk with ${62 - PLANS.ember.volumeGb} GB of extra storage)`,
-			"Plan changed from Spark to Blaze (extra storage removed: the plan includes the whole data disk)",
+			`Plan changed from Small to Medium (keeps the 62 GB data disk with ${62 - PLANS.ember.volumeGb} GB of extra storage)`,
+			"Plan changed from Small to Large (extra storage removed: the plan includes the whole data disk)",
 		]);
 	});
 

@@ -1,84 +1,32 @@
 "use client";
 
-import type {
-	MetricSeries,
-	MetricsInsights,
-	MetricsRange,
-	MetricsResponse,
-} from "@alchemy/shared/metrics";
-import { PLANS } from "@alchemy/shared/plans";
+import type { MetricsRange } from "@alchemy/shared/metrics";
 import { Button } from "@alchemy/ui/components/button";
-import {
-	Card,
-	CardAction,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "@alchemy/ui/components/card";
 import { Skeleton } from "@alchemy/ui/components/skeleton";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Loader2 } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
-import { toast } from "sonner";
 
 import { ApiRequestError, api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { formatMemory } from "@/lib/format";
 import { replaceAddress } from "@/lib/panel/address";
 import { formatBytes, formatPercent, formatRate } from "@/lib/panel/format";
 import {
-	formatHour,
-	formatMetricValue,
 	hasEnoughSamples,
-	hasQuietHoursSchedules,
-	latestValue,
 	METRICS_RANGE_OPTIONS,
 	METRICS_RANGE_PARAM,
 	metricsRefetchInterval,
-	missingQuietHoursSchedules,
 	OVERVIEW_METRIC_SERIES,
 	parseMetricsRange,
-	rangeCaption,
-	seriesLine,
-	seriesPeak,
 } from "@/lib/panel/metrics";
 import { panelKeys } from "@/lib/panel/queries";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 
-import { AreaChart, HistoryChart } from "../charts";
+import { AreaChart } from "../charts";
 import { usePanel } from "../panel-context";
-
-function ChartCard({
-	title,
-	value,
-	sub,
-	children,
-}: {
-	title: string;
-	value: string;
-	sub?: string;
-	children: React.ReactNode;
-}) {
-	return (
-		<div className="min-w-0">
-			<p className="text-[13px] text-muted-foreground">{title}</p>
-			<p className="mt-1 flex items-baseline justify-between gap-2">
-				<span className="font-semibold text-2xl tabular-nums tracking-tight">
-					{value}
-				</span>
-				{sub ? (
-					<span className="truncate text-[13px] text-muted-foreground tabular-nums">
-						{sub}
-					</span>
-				) : null}
-			</p>
-			<div className="mt-3">{children}</div>
-		</div>
-	);
-}
+import { ChartCard } from "./chart-card";
+import { MetricCharts } from "./history-charts";
+import { MetricsInsightCards } from "./metrics-insights";
 
 /** Live charts from the socket's stats frames (older APIs without /metrics). */
 export function LiveCharts() {
@@ -176,163 +124,6 @@ function RangeButton({
 	);
 }
 
-function MetricChart({
-	data,
-	series,
-	title,
-	top,
-	secondary,
-	sub,
-}: {
-	data: MetricsResponse;
-	series: MetricSeries;
-	title: string;
-	top: number;
-	/** Draw another series as the grey line instead of this series' max. */
-	secondary?: MetricSeries;
-	sub?: string;
-}) {
-	const points = data.series[series];
-	const current = latestValue(points);
-	const grey = secondary
-		? seriesLine(data.series[secondary], "avg")
-		: seriesLine(points, "max");
-	const peak = seriesPeak(points);
-	return (
-		<ChartCard
-			sub={sub ?? `peak ${formatMetricValue(series, peak)}`}
-			title={title}
-			value={current === null ? "—" : formatMetricValue(series, current)}
-		>
-			<HistoryChart
-				avg={seriesLine(points, "avg")}
-				label={`${title}, ${secondary ? "received (white) and sent (grey)" : "average (white) and maximum (grey)"}, ${rangeCaption(data.range)} to now`}
-				max={grey}
-				top={Math.max(top, 1)}
-			/>
-			<div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground tabular-nums">
-				<span>{rangeCaption(data.range)}</span>
-				<span>now</span>
-			</div>
-		</ChartCard>
-	);
-}
-
-function UpgradeSuggestion({
-	upgrade,
-}: {
-	upgrade: NonNullable<MetricsInsights["upgrade"]>;
-}) {
-	const { basePath, can, plan } = usePanel();
-	const target = PLANS[upgrade.suggestedPlanId];
-	const hours = Math.round(upgrade.minutesAbove / 60);
-	return (
-		<Card size="sm">
-			<CardHeader>
-				<CardTitle>Running out of memory</CardTitle>
-				<CardDescription>
-					Memory was above 90% for about {hours} hour{hours === 1 ? "" : "s"} in
-					the last day. {target.name} gives the game{" "}
-					{formatMemory(target.memoryMb - plan.memoryMb)} more.
-				</CardDescription>
-				{can("billing") ? (
-					<CardAction>
-						<Button
-							nativeButton={false}
-							render={<Link href={`${basePath}/settings` as Route} />}
-							size="sm"
-							variant="outline"
-						>
-							Upgrade <ArrowUpRight />
-						</Button>
-					</CardAction>
-				) : null}
-			</CardHeader>
-		</Card>
-	);
-}
-
-function HibernateSuggestion({
-	window,
-}: {
-	window: NonNullable<MetricsInsights["hibernateSchedule"]>;
-}) {
-	const { server } = usePanel();
-	const queryClient = useQueryClient();
-	const schedules = useQuery({
-		queryFn: () => api.schedules.list(server.id),
-		queryKey: panelKeys.schedules(server.id),
-		staleTime: 60_000,
-	});
-	const create = useMutation({
-		mutationFn: async () => {
-			// Only what is missing, so a retry after a partial failure finishes
-			// the pair instead of duplicating the first schedule.
-			const missing = missingQuietHoursSchedules(
-				window,
-				schedules.data?.schedules
-			);
-			await Promise.all(
-				missing.map((input) => api.schedules.create(server.id, input))
-			);
-		},
-		onError: (error) =>
-			toast.error(`Could not create the schedules: ${errorMessage(error)}`),
-		onSettled: () =>
-			queryClient.invalidateQueries({
-				queryKey: panelKeys.schedules(server.id),
-			}),
-		onSuccess: () => toast.success("Quiet hours schedules created"),
-	});
-	const onCreate = useCallback(() => create.mutate(), [create]);
-	if (!schedules.data || hasQuietHoursSchedules(schedules.data.schedules)) {
-		return null;
-	}
-	const partial =
-		missingQuietHoursSchedules(window, schedules.data.schedules).length === 1;
-	return (
-		<Card size="sm">
-			<CardHeader>
-				<CardTitle>
-					Nobody plays {formatHour(window.startHour)}–
-					{formatHour(window.endHour)}
-				</CardTitle>
-				<CardDescription>
-					{partial
-						? "One of the two quiet hours schedules is missing."
-						: `Sleep for those ${window.hours} hours every day (${window.timezone}).`}
-				</CardDescription>
-				<CardAction>
-					<Button
-						disabled={create.isPending}
-						onClick={onCreate}
-						size="sm"
-						variant="outline"
-					>
-						{create.isPending ? <Loader2 className="animate-spin" /> : null}
-						{partial ? "Finish setup" : "Create schedule"}
-					</Button>
-				</CardAction>
-			</CardHeader>
-		</Card>
-	);
-}
-
-function Insights({ insights }: { insights: MetricsInsights }) {
-	const { can } = usePanel();
-	const { upgrade } = insights;
-	const quiet = can("schedules") ? insights.hibernateSchedule : null;
-	if (!(upgrade || quiet)) {
-		return null;
-	}
-	return (
-		<div className="grid gap-4 md:grid-cols-2">
-			{upgrade ? <UpgradeSuggestion upgrade={upgrade} /> : null}
-			{quiet ? <HibernateSuggestion window={quiet} /> : null}
-		</div>
-	);
-}
-
 function isMissingEndpoint(error: unknown): boolean {
 	return (
 		error instanceof ApiRequestError &&
@@ -346,11 +137,12 @@ function isMissingEndpoint(error: unknown): boolean {
  * back to the live socket charts on APIs without `/metrics`.
  */
 export function MetricsSection({ live }: { live: boolean }) {
-	const { server, plan } = usePanel();
+	const { server } = usePanel();
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
 	const range = parseMetricsRange(searchParams.get(METRICS_RANGE_PARAM));
 	const query = useQuery({
+		placeholderData: keepPreviousData,
 		queryFn: () => api.metrics(server.id, range, OVERVIEW_METRIC_SERIES),
 		queryKey: panelKeys.metrics(server.id, range),
 		refetchInterval: live ? metricsRefetchInterval(range) : false,
@@ -387,44 +179,16 @@ export function MetricsSection({ live }: { live: boolean }) {
 			</p>
 		);
 	} else if (hasEnoughSamples(data.sampleCount)) {
-		const memoryTop =
-			data.limits.memoryLimitBytes ?? seriesPeak(data.series.memory);
+		// While another range loads, the charts of the last one stay, dimmed.
 		charts = (
-			<div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-4">
-				<MetricChart
-					data={data}
-					series="cpu"
-					title="CPU"
-					top={Math.max(1, data.limits.vcpu || plan.vcpu) * 100}
-				/>
-				<MetricChart
-					data={data}
-					series="memory"
-					sub={
-						data.limits.memoryLimitBytes
-							? `of ${formatBytes(data.limits.memoryLimitBytes)}`
-							: undefined
-					}
-					title="Memory"
-					top={memoryTop}
-				/>
-				<MetricChart
-					data={data}
-					series="players"
-					title="Players"
-					top={Math.max(1, seriesPeak(data.series.players))}
-				/>
-				<MetricChart
-					data={data}
-					secondary="netTx"
-					series="netRx"
-					sub={`sent ${formatBytes(latestValue(data.series.netTx) ?? 0)}`}
-					title="Network in"
-					top={Math.max(
-						seriesPeak(data.series.netRx),
-						seriesPeak(data.series.netTx)
-					)}
-				/>
+			<div
+				className={
+					query.isPlaceholderData
+						? "opacity-50 transition-opacity"
+						: "transition-opacity"
+				}
+			>
+				<MetricCharts data={data} key={data.range} />
 			</div>
 		);
 	} else {
@@ -444,7 +208,7 @@ export function MetricsSection({ live }: { live: boolean }) {
 				<RangePicker onChange={setRange} range={range} />
 			</div>
 			{charts}
-			{data ? <Insights insights={data.insights} /> : null}
+			{data ? <MetricsInsightCards insights={data.insights} /> : null}
 		</section>
 	);
 }

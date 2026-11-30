@@ -268,7 +268,7 @@ export function FileSearchResults({
 		body = (
 			<div className="space-y-2 p-3">
 				{["a", "b", "c"].map((key) => (
-					<Skeleton className="h-8" key={key} />
+					<Skeleton className="h-8 bg-background" key={key} />
 				))}
 			</div>
 		);
@@ -291,7 +291,7 @@ export function FileSearchResults({
 						No matches.
 					</p>
 				) : (
-					<ul className="divide-y px-3">
+					<ul className="px-3">
 						{groups.map((group) => (
 							<ResultGroup
 								base={base}
@@ -303,7 +303,7 @@ export function FileSearchResults({
 					</ul>
 				)}
 				{query.data.truncated ? (
-					<p className="border-t px-3 py-2 text-muted-foreground text-xs">
+					<p className="px-3 py-2 text-muted-foreground text-xs">
 						Results truncated after scanning {query.data.scanned} entries.
 						Search a smaller folder or use a more specific term.
 					</p>
@@ -313,8 +313,11 @@ export function FileSearchResults({
 	}
 
 	return (
-		<section aria-label="File search results" className="border-y">
-			<div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5">
+		<section
+			aria-label="File search results"
+			className="overflow-hidden rounded-xl bg-card"
+		>
+			<div className="flex flex-wrap items-center gap-2 px-3 py-1.5">
 				<p
 					aria-live="polite"
 					className="min-w-0 truncate text-xs"

@@ -128,7 +128,7 @@ function ServerScope({
 				</Label>
 			</div>
 			{value === "*" ? null : (
-				<div className="grid max-h-40 gap-1.5 overflow-y-auto rounded-md border p-2">
+				<div className="grid max-h-40 gap-1.5 overflow-y-auto rounded-md bg-muted p-2">
 					{servers.length === 0 ? (
 						<p className="text-muted-foreground text-xs">No servers yet.</p>
 					) : null}
@@ -311,7 +311,7 @@ function CreateKeyDialog({
 							onChange={onPermissions}
 							value={draft.permissions}
 						/>
-						<div className="flex items-start gap-2 border-t pt-3">
+						<div className="flex items-start gap-2 pt-3">
 							<Checkbox
 								checked={draft.ownerKey}
 								id={ownerId}
@@ -378,7 +378,7 @@ function NewKeyDialog({
 				</DialogHeader>
 				{keyValue ? (
 					<div className="grid gap-3">
-						<div className="flex items-center gap-1 rounded-md border px-3 py-2">
+						<div className="flex items-center gap-1 rounded-md bg-muted px-3 py-2">
 							<code className="min-w-0 flex-1 break-all font-mono text-sm">
 								{keyValue}
 							</code>
@@ -386,7 +386,7 @@ function NewKeyDialog({
 						</div>
 						<div className="grid gap-1">
 							<span className="text-[13px] text-muted-foreground">Try it</span>
-							<div className="flex items-start gap-1 rounded-md border px-3 py-2">
+							<div className="flex items-start gap-1 rounded-md bg-muted px-3 py-2">
 								<code className="min-w-0 flex-1 break-all font-mono text-xs">
 									{curlExample(SERVER_URL, keyValue)}
 								</code>
@@ -612,8 +612,6 @@ export function ApiKeysView() {
 						<a
 							className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground"
 							href={API_DOCS_URL}
-							rel="noopener noreferrer"
-							target="_blank"
 						>
 							<BookOpen className="size-3" /> API reference
 						</a>

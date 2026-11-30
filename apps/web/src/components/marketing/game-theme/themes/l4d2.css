@@ -1,0 +1,265 @@
+/*
+ * Theme of the Left 4 Dead 2 page: a pale, sickly green page with one toxic
+ * yellow-green accent at night. The scene below it is a flooded bayou, warm
+ * and hazy at dusk by day, near black at night and lit by a red road flare.
+ * The warm orange of the shack lamp is kept for the scene alone.
+ */
+
+/* ---------------------------------------------------------------- tokens */
+
+html:has([data-game-theme="l4d2"]) {
+	--background: #eef0e6;
+	--foreground: #1e2414;
+	--card: #e4e8d8;
+	--card-foreground: #1e2414;
+	--popover: #eef0e6;
+	--popover-foreground: #1e2414;
+	--primary: #4a6510;
+	--primary-foreground: #ffffff;
+	--secondary: #dde2cf;
+	--secondary-foreground: #1e2414;
+	--muted: #e1e5d4;
+	--muted-foreground: #525c3c;
+	--accent: #dde2cf;
+	--accent-foreground: #1e2414;
+	--border: #cdd4bb;
+	--input: #bec7a9;
+	--ring: #4a6510;
+}
+html.dark:has([data-game-theme="l4d2"]) {
+	--background: #0b100b;
+	--foreground: #e6ecd6;
+	--card: #121a11;
+	--card-foreground: #e6ecd6;
+	--popover: #121a11;
+	--popover-foreground: #e6ecd6;
+	--primary: #a6d92c;
+	--primary-foreground: #0f1505;
+	--secondary: #172015;
+	--secondary-foreground: #e6ecd6;
+	--muted: #151d13;
+	--muted-foreground: #9fae8c;
+	--accent: #172015;
+	--accent-foreground: #e6ecd6;
+	--border: #232e1e;
+	--input: #2e3b27;
+	--ring: #a6d92c;
+}
+
+/* ----------------------------------------------------------------- scene */
+
+/* The bayou is drawn in bayou-scene.tsx. */
+[data-game-theme="l4d2"] {
+	--game-display:
+		var(--font-game-marker), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		var(--background) 22%,
+		#f1e5ca 50%,
+		#f2cd9c 74%,
+		#eaa56c 100%
+	);
+
+	--l4-star: transparent;
+	--l4-cloud: rgb(255 238 212 / 0.72);
+	--l4-bird: #6d5a45;
+	--l4-sun: #fff3cf;
+	--l4-sun-halo: rgb(255 226 168 / 0.55);
+	--l4-sun-halo-far: rgb(255 214 150 / 0.18);
+	--l4-sun-mark: transparent;
+	--l4-smoke: #d9c4a8;
+	--l4-fire-glow: transparent;
+	--l4-tree-far: #bb8f6c;
+	--l4-moss-far: #cfa682;
+	--l4-tree-mid: #8e7656;
+	--l4-moss-mid: #a99070;
+	--l4-tree: #4b452f;
+	--l4-tree-light: #6a6240;
+	--l4-moss: #9c9768;
+	--l4-fog: rgb(250 228 198 / 0.55);
+	--l4-fog-near: rgb(250 232 206 / 0.32);
+	--l4-water: #cf9f74;
+	--l4-water-deep: #a08d62;
+	--l4-water-line: #f0cc9a;
+	--l4-glint: #fff1c9;
+	--l4-reflect: rgb(70 50 30 / 0.24);
+	--l4-pad: #6c7a45;
+	--l4-pad-light: #8f9e5a;
+	--l4-flower: #f7eedb;
+	--l4-wood: #9a6f45;
+	--l4-wood-dark: #5f432c;
+	--l4-wood-light: #be8f60;
+	--l4-plank: #c8a06c;
+	--l4-roof: #8f938a;
+	--l4-roof-dark: #5d635c;
+	--l4-rust: #ad5c33;
+	--l4-door: #b8362a;
+	--l4-door-dark: #82231a;
+	--l4-door-light: #d24f3a;
+	--l4-door-frame: #575c55;
+	--l4-scrawl: #f8f4e6;
+	--l4-lamp: #fff0c4;
+	--l4-glow: rgb(255 196 100 / 0.42);
+	--l4-glow-halo: transparent;
+	--l4-window: #ffd88a;
+	--l4-flare: #e8402c;
+	--l4-flare-core: #fff3e2;
+	--l4-flare-glow: rgb(255 80 52 / 0.22);
+	--l4-flare-halo: rgb(255 110 70 / 0.05);
+	--l4-flare-smoke: rgb(150 120 104 / 0.3);
+	--l4-flare-water: rgb(232 72 44 / 0.42);
+	--l4-boat: #6f8466;
+	--l4-boat-dark: #4b5c46;
+	--l4-motor: #3b3f38;
+	--l4-rope: #e2cda2;
+	--l4-pole: #5f4a35;
+	--l4-wire: #5a4936;
+	--l4-bank: #8d6d48;
+	--l4-bank-top: #b0904f;
+	--l4-bank-dark: #6a5034;
+	--l4-truck: #5f8784;
+	--l4-truck-dark: #3f5f5d;
+	--l4-truck-light: #86aaa4;
+	--l4-glass: #f6dfb8;
+	--l4-chrome: #d6cfbd;
+	--l4-headlight: #fff4d2;
+	--l4-beam: transparent;
+	--l4-tire: #2a2a22;
+	--l4-barrel: #b0532a;
+	--l4-barrel-alt: #6f842c;
+	--l4-firefly: #fff6c8;
+	--l4-firefly-glow: transparent;
+	--l4-reed: #4f4c2c;
+	--l4-reed-top: #6d4a29;
+	--l4-near: #2f2b1d;
+	--l4-ink: #2a2418;
+}
+.dark [data-game-theme="l4d2"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		var(--background) 26%,
+		#101b12 54%,
+		#1a2c1b 78%,
+		#2a3f23 100%
+	);
+
+	--l4-star: #dce6cc;
+	--l4-cloud: rgb(170 205 150 / 0.07);
+	--l4-bird: #26352a;
+	--l4-sun: #e3ead0;
+	--l4-sun-halo: rgb(214 232 180 / 0.12);
+	--l4-sun-halo-far: rgb(214 232 180 / 0.035);
+	--l4-sun-mark: #c4ccb0;
+	--l4-smoke: #1b2a1d;
+	--l4-fire-glow: rgb(255 120 50 / 0.1);
+	--l4-tree-far: #1d2e1f;
+	--l4-moss-far: #283c29;
+	--l4-tree-mid: #111c13;
+	--l4-moss-mid: #1d2d1f;
+	--l4-tree: #080d08;
+	--l4-tree-light: #111a10;
+	--l4-moss: #2b3e2b;
+	--l4-fog: rgb(160 200 150 / 0.07);
+	--l4-fog-near: rgb(160 200 150 / 0.05);
+	--l4-water: #142219;
+	--l4-water-deep: #0c150f;
+	--l4-water-line: #2c4430;
+	--l4-glint: #b9c9a0;
+	--l4-reflect: rgb(0 0 0 / 0.34);
+	--l4-pad: #18271a;
+	--l4-pad-light: #24391f;
+	--l4-flower: #a8b098;
+	--l4-wood: #3d2e1f;
+	--l4-wood-dark: #241a11;
+	--l4-wood-light: #4f3b27;
+	--l4-plank: #5a4630;
+	--l4-roof: #2f3631;
+	--l4-roof-dark: #1c221e;
+	--l4-rust: #4e2a19;
+	--l4-door: #9e3424;
+	--l4-door-dark: #5e1d14;
+	--l4-door-light: #c04a32;
+	--l4-door-frame: #262b26;
+	--l4-scrawl: #dfe2cc;
+	--l4-lamp: #ffe08a;
+	--l4-glow: rgb(255 176 72 / 0.4);
+	--l4-glow-halo: rgb(255 160 60 / 0.11);
+	--l4-window: #ffbe55;
+	--l4-flare: #ff4130;
+	--l4-flare-core: #ffe6d8;
+	--l4-flare-glow: rgb(255 64 44 / 0.24);
+	--l4-flare-halo: rgb(255 64 44 / 0.06);
+	--l4-flare-smoke: rgb(255 120 100 / 0.16);
+	--l4-flare-water: rgb(255 72 50 / 0.5);
+	--l4-boat: #26302a;
+	--l4-boat-dark: #18201b;
+	--l4-motor: #111511;
+	--l4-rope: #4f4636;
+	--l4-pole: #141710;
+	--l4-wire: #2a2e22;
+	--l4-bank: #1a1c13;
+	--l4-bank-top: #262a19;
+	--l4-bank-dark: #10120a;
+	--l4-truck: #1e2e2e;
+	--l4-truck-dark: #142020;
+	--l4-truck-light: #2b3f3e;
+	--l4-glass: #0d1611;
+	--l4-chrome: #4a5048;
+	--l4-headlight: #fff4cc;
+	--l4-beam: rgb(255 240 190 / 0.1);
+	--l4-tire: #050705;
+	--l4-barrel: #5a2a16;
+	--l4-barrel-alt: #3a4c17;
+	--l4-firefly: #d8f36a;
+	--l4-firefly-glow: rgb(216 243 106 / 0.2);
+	--l4-reed: #0d160c;
+	--l4-reed-top: #2b2012;
+	--l4-near: #050805;
+	--l4-ink: #050805;
+}
+
+/* ------------------------------------------------- display, button, rule */
+
+[data-game-theme="l4d2"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.1;
+	letter-spacing: 0;
+}
+
+/* A strip of tape, torn by hand and stuck on slightly crooked. */
+[data-game-theme="l4d2"] .game-button {
+	padding-inline: 1.6rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 400;
+	letter-spacing: 0;
+	background-image: linear-gradient(
+		177deg,
+		rgb(255 255 255 / 0.14) 0 44%,
+		transparent 44%
+	);
+	border-radius: 0;
+	clip-path: polygon(1.5% 9%, 99% 0, 100% 88%, 97.5% 100%, 2% 95%, 0 52%);
+	transform: rotate(-1.2deg);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="l4d2"] .game-button:hover {
+	transform: rotate(0deg);
+}
+[data-game-theme="l4d2"] .game-button:active {
+	transform: rotate(0deg) translateY(2px);
+}
+
+/* Four tally marks and a scrawled dash, as counted on a safe-room wall. */
+[data-game-theme="l4d2"] .game-rule {
+	width: 96px;
+	height: 22px;
+	background: var(--primary);
+	mask:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 22'%3E%3Cpath d='M5 3l-1 16M14 4l1 15M24 2l-2 17M33 4l1 14M47 13c9-4 15 3 24 0s13-4 21-1' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E")
+		left center / 96px 22px no-repeat;
+}

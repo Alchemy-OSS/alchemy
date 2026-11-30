@@ -71,7 +71,7 @@ function PreviewCard({
 	const game = getGame(preview.gameId);
 	return (
 		<Frame>
-			<div>
+			<div className="rounded-xl bg-card p-6">
 				<p className="text-[13px] text-muted-foreground">Invitation</p>
 				<h1 className="mt-1 truncate font-semibold text-2xl tracking-[-0.03em]">
 					{preview.serverName}
@@ -80,7 +80,7 @@ function PreviewCard({
 					{game ? <GameIcon className="size-5" gameId={game.id} /> : null}
 					{game?.name ?? preview.gameId} · invited by {preview.invitedBy}
 				</p>
-				<div className="mt-6 grid gap-3 border-t pt-6 text-sm">
+				<div className="mt-6 grid gap-3 text-sm">
 					<p className="text-muted-foreground">
 						{preview.invitedBy} invited{" "}
 						<span className="font-medium text-foreground">{preview.email}</span>{" "}
@@ -92,7 +92,7 @@ function PreviewCard({
 						server stay with the owner.
 					</p>
 				</div>
-				<div className="mt-6 flex flex-wrap items-center justify-end gap-2 border-t pt-4">
+				<div className="mt-6 flex flex-wrap items-center justify-end gap-2 pt-2">
 					{children}
 				</div>
 			</div>

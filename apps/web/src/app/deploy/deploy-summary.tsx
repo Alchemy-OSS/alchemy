@@ -20,7 +20,6 @@ import {
 	USAGE_MINIMUM_SHORT,
 } from "@/lib/copy";
 import { formatRate } from "@/lib/format";
-import { gamePlanName } from "@/lib/plan-names";
 import {
 	type BillingMode,
 	FREE_PRICE_LABEL,
@@ -73,9 +72,9 @@ export function DeploySummary({
 			aria-label="Order summary"
 			className="lg:sticky lg:top-20 lg:self-start"
 		>
-			<div>
+			<div className="rounded-xl bg-card px-5 pt-4">
 				<h2 className="pb-2 font-medium text-sm">Summary</h2>
-				<dl className="divide-y border-y text-sm">
+				<dl className="text-sm">
 					<SummaryRow label="Game">
 						{game ? (
 							<span className="flex items-center justify-end gap-1.5">
@@ -88,9 +87,7 @@ export function DeploySummary({
 						) : null}
 					</SummaryRow>
 					<SummaryRow label="Plan">
-						{plan
-							? `${gamePlanName(plan, game?.id) ?? shortPlanName(plan)} · ${planMemoryText(plan)}`
-							: null}
+						{plan ? `${shortPlanName(plan)} · ${planMemoryText(plan)}` : null}
 					</SummaryRow>
 					<SummaryRow label="Region">
 						{location ? <span>{location.city}</span> : null}
@@ -109,7 +106,7 @@ export function DeploySummary({
 						staticIp={staticIp === true}
 					/>
 					{isLastStep && eula ? (
-						<div className="mt-4 border-t pt-4">
+						<div className="mt-4 pt-4">
 							<EulaCheckbox
 								checked={eula.checked}
 								error={eula.error}
@@ -274,7 +271,7 @@ export function MobileDeployBar({
 }) {
 	return (
 		<div
-			className="fixed inset-x-0 bottom-0 z-30 border-t bg-background px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden"
+			className="fixed inset-x-0 bottom-0 z-30 bg-card px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden"
 			data-mobile-deploy-bar=""
 		>
 			<div className="mx-auto flex max-w-6xl items-center justify-between gap-3">

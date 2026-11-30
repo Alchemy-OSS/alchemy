@@ -159,12 +159,12 @@ function ProductMenu({ active }: { active: boolean }) {
 				/>
 			</button>
 			<div
-				className="motion-safe:fade-in absolute inset-x-0 top-full border-b bg-background motion-safe:animate-in motion-safe:duration-200"
+				className="motion-safe:fade-in absolute inset-x-0 top-full bg-background shadow-lg motion-safe:animate-in motion-safe:duration-200"
 				hidden={!open}
 				id="product-menu"
 			>
 				<div className={SHELL}>
-					<div className="grid max-w-5xl grid-cols-3 gap-x-6 pt-6 pb-10">
+					<div className="mx-auto grid max-w-5xl grid-cols-3 gap-x-6 pt-6 pb-10">
 						<MenuColumn title="Games">
 							{GAME_LIST.map((game) => (
 								<li key={game.id}>
@@ -223,9 +223,14 @@ export default function Header({
 	return (
 		<header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md max-md:hidden">
 			<div
-				className={cn(SHELL, "flex h-14 items-center justify-between gap-4")}
+				// Logo left, account controls right, and the main nav centred on
+				// the page between them (equal side columns keep it centred).
+				className={cn(
+					SHELL,
+					"grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-4"
+				)}
 			>
-				<div className="flex items-center gap-5">
+				<div className="flex items-center">
 					<Link
 						aria-label={`${BRAND.shortName} home`}
 						className={cn("rounded-md", FOCUS_RING)}
@@ -233,6 +238,8 @@ export default function Header({
 					>
 						<Logo />
 					</Link>
+				</div>
+				<div className="flex items-center justify-center">
 					<nav aria-label="Main" className="hidden items-center md:flex">
 						<ProductMenu active={isActive("/games")} />
 						<Link
@@ -252,7 +259,7 @@ export default function Header({
 						) : null}
 					</nav>
 				</div>
-				<div className="flex items-center gap-2">
+				<div className="flex items-center justify-end gap-2">
 					<GithubLink className="hidden sm:inline-flex" stars={githubStars} />
 					{session ? <CommandPalette /> : null}
 					{session ? <ShortcutsOverview /> : null}

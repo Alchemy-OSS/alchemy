@@ -71,7 +71,7 @@ function CommandInput({
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
 	return (
 		<div className="border-b pb-0" data-slot="command-input-wrapper">
-			<InputGroup className="h-8 border-input/30 border-none bg-input/30 shadow-none! *:data-[slot=input-group-addon]:pl-2!">
+			<InputGroup className="h-8 shadow-none!*:data-[slot=input-group-addon]:pl-2!">
 				<CommandPrimitive.Input
 					className={cn(
 						"w-full text-xs outline-hidden disabled:cursor-not-allowed disabled:opacity-50",

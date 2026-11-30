@@ -156,7 +156,7 @@ describe("publicBarItems", () => {
 	});
 
 	test("More is current on the pages it leads to", () => {
-		for (const path of ["/login", "/forgot-password", "/support"]) {
+		for (const path of ["/login", "/signup", "/forgot-password", "/support"]) {
 			expect(activeIds(publicBarItems(path, { signedIn: false }))).toEqual([
 				"more",
 			]);
@@ -175,6 +175,7 @@ describe("signInHref", () => {
 
 	test("a sign-in page does not link to itself", () => {
 		expect(signInHref("/login")).toBeNull();
+		expect(signInHref("/signup")).toBeNull();
 		expect(signInHref("/forgot-password")).toBeNull();
 		expect(signInHref("/reset-password")).toBeNull();
 	});

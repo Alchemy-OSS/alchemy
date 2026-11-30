@@ -95,7 +95,7 @@ function EntryRow({
 	const canAct = Boolean(input && action);
 	return (
 		<li
-			className="flex items-center gap-3 py-1.5 data-[state=selected]:bg-foreground/[0.03]"
+			className="-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-card data-[state=selected]:bg-foreground/[0.06]"
 			data-state={checked ? "selected" : undefined}
 		>
 			{canAct ? (
@@ -337,7 +337,7 @@ function ListPanel({
 		);
 	} else {
 		rows = (
-			<ul className="divide-y border-t">
+			<ul>
 				{visible.map((entry) => (
 					<EntryRow
 						checked={selected.has(entryKey(entry))}
@@ -488,7 +488,7 @@ export function PlayerLists({
 	}
 
 	return (
-		<Card>
+		<Card className="mt-8" variant="plain">
 			<CardHeader>
 				<CardTitle>Lists</CardTitle>
 				<CardDescription>
