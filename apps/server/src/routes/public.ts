@@ -19,16 +19,23 @@ import {
 	type PublicWakeResponse,
 } from "@alchemy/shared/public-status";
 import { TURNSTILE_ACTIONS } from "@alchemy/shared/turnstile";
+import { Effect } from "effect";
 import { type Context, Hono } from "hono";
 
+import { attempt, attemptSync } from "../effect/errors";
+import {
+	effectRoutes,
+	HonoContext,
+	jsonBody,
+	queryParams,
+} from "../effect/hono";
 import { clientIp, rateLimitKey } from "../lib/client-ip";
 import { ApiHttpError, notFound, tooManyRequests } from "../lib/errors";
 import { LruCache } from "../lib/lru-cache";
 import { TokenBucketLimiter } from "../lib/rate-limit";
-import { readJson, readQuery } from "../lib/validate";
 import { effectiveVariables } from "../services/mods";
 import { queueWake } from "../services/power";
-import type { AppDeps } from "../types";
+import type { AppDeps, AppEnv } from "../types";
 import { wakeDisabledReason } from "./waker";
 
 const CACHE_CONTROL = "public, max-age=15, stale-while-revalidate=15";
@@ -91,7 +98,9 @@ export function renderBadge(
  * Public status page API (v4 F12): `/api/public/servers/:label` (+ badge,
  * "Wake now"). Off by default per server; unknown labels and private
  * servers answer the same 404. Responses are cached for
- * PUBLIC_STATUS_CACHE_SECONDS and rate limited per client IP.
+ * PUBLIC_STATUS_CACHE_SECONDS and rate limited per client IP. As Effects:
+ * the per-IP limits, the label check and the Turnstile check run unchanged
+ * from them.
  */
 /**
  * The value of the variable the game's definition marks as the server
@@ -109,7 +118,8 @@ function serverNameOf(
 
 export function createPublicRoutes(deps: AppDeps) {
 	const { billing, bus, config, turnstile } = deps;
-	const app = new Hono();
+	const app = new Hono<AppEnv>();
+	const routes = effectRoutes(deps);
 	const cache = new LruCache<PublicServerStatusDto>(CACHE_ENTRIES);
 	bus.onPublicStatusChange((labels) => {
 		for (const label of labels) {
@@ -209,88 +219,120 @@ export function createPublicRoutes(deps: AppDeps) {
 		return status;
 	};
 
-	app.get("/api/public/servers/:label", async (c) => {
-		limit(c, reads);
-		const status = await statusFor(labelOf(c));
-		c.header("Cache-Control", CACHE_CONTROL);
-		return c.json(status);
-	});
+	app.get(
+		"/api/public/servers/:label",
+		routes.handle(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				yield* attemptSync(() => limit(c, reads));
+				const label = yield* attemptSync(() => labelOf(c));
+				const status = yield* attempt(() => statusFor(label));
+				c.header("Cache-Control", CACHE_CONTROL);
+				return c.json(status);
+			})
+		)
+	);
 
-	app.get("/api/public/servers/:label/badge.svg", async (c) => {
-		limit(c, reads);
-		const { style } = readQuery(c, BadgeQuerySchema);
-		const status = await statusFor(labelOf(c));
-		c.header("Cache-Control", CACHE_CONTROL);
-		c.header("Content-Type", BADGE_CONTENT_TYPE);
-		c.header("X-Content-Type-Options", "nosniff");
-		return c.body(renderBadge(status.label, badgeText(status), style));
-	});
+	app.get(
+		"/api/public/servers/:label/badge.svg",
+		routes.handle(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				yield* attemptSync(() => limit(c, reads));
+				const { style } = yield* queryParams(BadgeQuerySchema);
+				const label = yield* attemptSync(() => labelOf(c));
+				const status = yield* attempt(() => statusFor(label));
+				c.header("Cache-Control", CACHE_CONTROL);
+				c.header("Content-Type", BADGE_CONTENT_TYPE);
+				c.header("X-Content-Type-Options", "nosniff");
+				return c.body(renderBadge(status.label, badgeText(status), style));
+			})
+		)
+	);
 
-	app.post("/api/public/servers/:label/wake", async (c) => {
-		const ip = limit(c, wakes);
-		const label = labelOf(c);
-		const input = await readJson(c, PublicWakeInputSchema);
-		await turnstile.assert(
-			input.turnstileToken,
-			TURNSTILE_ACTIONS.publicWake,
-			ip
-		);
-		const server = await findPublic(label);
-		const respond = (body: PublicWakeResponse) => {
-			cache.delete(label);
-			return c.json(body);
-		};
-		if (
-			server.status === "waking" ||
-			(await deps.queue.hasPendingJob(server._id.toString(), ["wake"]))
-		) {
-			return respond({
-				message: "The server is already waking up",
-				status: "already_waking",
-			});
-		}
-		if (server.status !== "hibernated") {
-			return c.json({
-				message: "The server is not asleep",
-				status: "running",
-			} satisfies PublicWakeResponse);
-		}
-		const status = toStatus(server);
-		if (!status.wake.available) {
-			return c.json({
-				message: "This server cannot be woken from its status page",
-				status: "rejected",
-			} satisfies PublicWakeResponse);
-		}
-		const wait = deps.limits.wake.take(server._id.toString());
-		if (wait > 0) {
-			return c.json({
-				message: `Try again in ${wait}s`,
-				status: "rate_limited",
-			} satisfies PublicWakeResponse);
-		}
-		try {
-			await queueWake(deps, server, null, {
-				message: "Woken from the public status page",
-				metadata: { remote: ip },
-				source: "public",
-				type: "server.public_wake",
-			});
-		} catch (error) {
-			const message =
-				error instanceof ApiHttpError
-					? error.message
-					: "The server cannot be woken now";
-			return c.json({
-				message,
-				status: "rejected",
-			} satisfies PublicWakeResponse);
-		}
-		return respond({
-			message: "Waking up: this takes about a minute",
-			status: "queued",
-		});
-	});
+	app.post(
+		"/api/public/servers/:label/wake",
+		routes.handle(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				const ip = yield* attemptSync(() => limit(c, wakes));
+				const label = yield* attemptSync(() => labelOf(c));
+				const input = yield* jsonBody(PublicWakeInputSchema);
+				yield* attempt(() =>
+					turnstile.assert(
+						input.turnstileToken,
+						TURNSTILE_ACTIONS.publicWake,
+						ip
+					)
+				);
+				const server = yield* attempt(() => findPublic(label));
+				const respond = (body: PublicWakeResponse) => {
+					cache.delete(label);
+					return c.json(body);
+				};
+				if (
+					server.status === "waking" ||
+					(yield* attempt(() =>
+						deps.queue.hasPendingJob(server._id.toString(), ["wake"])
+					))
+				) {
+					return respond({
+						message: "The server is already waking up",
+						status: "already_waking",
+					});
+				}
+				if (server.status !== "hibernated") {
+					return c.json({
+						message: "The server is not asleep",
+						status: "running",
+					} satisfies PublicWakeResponse);
+				}
+				const status = toStatus(server);
+				if (!status.wake.available) {
+					return c.json({
+						message: "This server cannot be woken from its status page",
+						status: "rejected",
+					} satisfies PublicWakeResponse);
+				}
+				const wait = deps.limits.wake.take(server._id.toString());
+				if (wait > 0) {
+					return c.json({
+						message: `Try again in ${wait}s`,
+						status: "rate_limited",
+					} satisfies PublicWakeResponse);
+				}
+				// Any failure to queue the wake is answered as "rejected" (200).
+				const rejected = yield* Effect.tryPromise({
+					catch: (error) => error,
+					try: () =>
+						queueWake(deps, server, null, {
+							message: "Woken from the public status page",
+							metadata: { remote: ip },
+							source: "public",
+							type: "server.public_wake",
+						}),
+				}).pipe(
+					Effect.match({
+						onFailure: (error) =>
+							error instanceof ApiHttpError
+								? error.message
+								: "The server cannot be woken now",
+						onSuccess: () => null,
+					})
+				);
+				if (rejected !== null) {
+					return c.json({
+						message: rejected,
+						status: "rejected",
+					} satisfies PublicWakeResponse);
+				}
+				return respond({
+					message: "Waking up: this takes about a minute",
+					status: "queued",
+				});
+			})
+		)
+	);
 
 	return app;
 }
