@@ -1,0 +1,11 @@
+{
+  "extends": "@alchemy/config/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ESNext", "DOM"],
+    "paths": {
+      "@amajorai/alchemy-sdk": ["../sdk/src/index.ts"]
+    }
+  },
+  "include": ["src", "test", "tsdown.config.ts"]
+}

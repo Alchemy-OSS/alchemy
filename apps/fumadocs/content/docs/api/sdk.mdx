@@ -1,0 +1,224 @@
+---
+title: SDK and CLI
+description: Build on Alchemy from TypeScript or the terminal. Create, control, resize and watch game servers from your own code.
+icon: Blocks
+---
+
+`@amajorai/alchemy-sdk` is the official TypeScript SDK and command line tool for
+the API. Everything the panel does is available from code, with types for every
+route. It has no runtime dependencies, runs on Node 22+ and Bun, and is
+MIT licensed, so you can use it in closed source programs.
+
+## Install
+
+```bash
+bun add @amajorai/alchemy-sdk
+```
+
+Create a key under **Account → API keys** and set it as `ALCHEMY_API_KEY`. Give it
+only the servers and permissions your program needs. See
+[API keys](/docs/api/api-keys) for scopes.
+
+Set `ALCHEMY_API_URL` to the address of your Alchemy API, for example
+`%API_URL%`. The SDK has no built-in address: it throws when the
+address is missing, so your key is only ever sent where you point it.
+
+## Quick start
+
+```ts
+import { Alchemy } from "@amajorai/alchemy-sdk";
+
+const client = new Alchemy(); // reads ALCHEMY_API_URL and ALCHEMY_API_KEY
+
+for (const server of await client.servers.list()) {
+  console.log(server.name, server.status, server.connectAddress);
+}
+
+// Wake a sleeping server and wait until players can join.
+await client.servers.wake(serverId);
+await client.servers.waitFor(serverId, "active");
+
+await client.servers.command(serverId, "say Welcome back");
+const { stats } = await client.servers.stats(serverId);
+console.log(`${stats?.players?.online ?? 0} players online`);
+```
+
+| Group | What it covers |
+| --- | --- |
+| `client.servers` | List, create, update, delete, power, sleep, wake, plan, console, stats, metrics |
+| `client.files` | List, read, write, upload, download, archive |
+| `client.backups` | Create, restore, delete, offsite copies |
+| `client.schedules` | Scheduled tasks |
+| `client.players` | Online players, kick, ban, whitelist |
+| `client.mods` | Search, install, remove |
+| `client.worlds` | Switch, reset, import, export |
+| `client.notifications` | Discord, Slack, email and webhook channels |
+| `client.domains` | Subdomain and custom domains |
+| `client.members` | Invites and permissions |
+| `client.platform` | Catalog, stock and status (no key needed) |
+
+Every other route in the [reference](/docs/api/reference) is one typed call
+away:
+
+```ts
+const { lines } = await client.request("get", "/api/servers/{id}/console", {
+  params: { id: serverId },
+  query: { lines: 100 },
+});
+```
+
+## Live updates
+
+`connect` opens the server's [WebSocket](/docs/api/websocket) and calls one
+handler per frame type. It reconnects on its own, and stops for good when your
+access to the server is removed.
+
+```ts
+const live = client.servers.connect(serverId, {
+  console: ({ lines }) => console.log(lines.join("\n")),
+  stats: ({ stats }) => console.log("players", stats.players?.online),
+  power: ({ state }) => console.log("game is", state),
+});
+
+live.command("list");
+live.close();
+```
+
+## Errors and retries
+
+A failed request throws an `ApiError` with the `status`, `code` and `details`
+from the [error table](/docs/api#errors).
+
+```ts
+import { isApiError } from "@amajorai/alchemy-sdk";
+
+try {
+  await client.servers.command(serverId, "list");
+} catch (error) {
+  if (isApiError(error, "agent_offline")) {
+    // The server is asleep or still starting.
+  } else {
+    throw error;
+  }
+}
+```
+
+Rate limits are waited out for you (up to 30 seconds; a longer wait is thrown
+with `retryAfterSeconds`). Failed reads are retried twice. Writes are never
+retried, so a command or a power action is never sent twice.
+
+## Scale to demand
+
+There are two ways to follow your player count.
+
+### Resize one server
+
+`Autoscaler` samples a server once a minute. It moves the server up a plan when
+memory or player slots stay at or above 85% for ten minutes, and down a plan
+after an hour at or below 35%.
+
+```ts
+import { Autoscaler, Alchemy } from "@amajorai/alchemy-sdk";
+
+const scaler = new Autoscaler(
+  new Alchemy(),
+  serverId,
+  { plans: ["spark", "ember", "blaze"] },
+  { onDecision: (decision) => console.log(decision.action, decision.reason) },
+);
+await scaler.run();
+```
+
+<Callout type="warn">
+  A plan change replaces the machine, so the game restarts. By default the
+  autoscaler waits until nobody is online. Set `applyWhen: "always"` only if a
+  restart under your players is acceptable. A larger plan costs more per hour,
+  so try `dryRun: true` first.
+</Callout>
+
+The key must be an **owner key** with **View console** and **Billing**. Every
+threshold, the cooldown between changes and the load formula are options.
+`decideScale` is the same decision as a pure function, if you run your own
+loop.
+
+### Wake and sleep a pool
+
+For lobbies and match servers, keep several servers and let the player count
+decide how many are awake. A sleeping server keeps its data.
+
+```ts
+const pool = await Promise.all(poolIds.map((id) => client.servers.get(id)));
+const awake = pool.filter((server) => server.status === "active");
+const asleep = pool.filter((server) => server.status === "hibernated");
+
+let online = 0;
+let slots = 0;
+for (const server of awake) {
+  const { stats } = await client.servers.stats(server.id);
+  online += stats?.players?.online ?? 0;
+  slots += stats?.players?.max ?? 0;
+}
+
+if (slots > 0 && online / slots >= 0.8 && asleep[0]) {
+  await client.servers.wake(asleep[0].id);
+}
+```
+
+The full loop, including putting empty spares back to sleep, is in
+[`examples/pool.ts`](https://github.com/amajorai/alchemy/blob/main/packages/sdk/examples/pool.ts).
+This needs only the **View console** and **Power** permissions.
+
+<Callout>
+  Creating a new server from code works with an owner key scoped to all
+  servers. When billing is on, the answer carries a `checkoutUrl` that a person
+  must pay before the server is provisioned, so a script cannot add paid
+  servers on its own. Scale a pool by waking servers you already have.
+</Callout>
+
+## Webhooks
+
+[Webhook channels](/docs/api/notifications) sign every delivery.
+`verifyWebhook` checks the signature and its age, and returns the payload.
+
+```ts
+import { verifyWebhook } from "@amajorai/alchemy-sdk";
+
+export default {
+  async fetch(request: Request) {
+    const event = await verifyWebhook({
+      body: await request.text(), // the raw body, before JSON.parse
+      header: request.headers,
+      secret: process.env.ALCHEMY_WEBHOOK_SECRET,
+    });
+    if (event.event === "server.crashed") {
+      console.log(`${event.server.name} crashed`);
+    }
+    return new Response("ok");
+  },
+};
+```
+
+## Command line
+
+The same package is a CLI.
+
+```bash
+export ALCHEMY_API_URL=%API_URL%
+export ALCHEMY_API_KEY=agc_...
+bunx @amajorai/alchemy-sdk servers
+bunx @amajorai/alchemy-sdk status lobby
+bunx @amajorai/alchemy-sdk wake lobby --wait
+bunx @amajorai/alchemy-sdk cmd lobby say Restart in 5 minutes
+bunx @amajorai/alchemy-sdk logs lobby -f
+bunx @amajorai/alchemy-sdk plan lobby ember
+```
+
+A server is named by its id, its name or its subdomain. Add `--json` to any
+command for output a script can read. Exit code 2 means a usage problem, 3
+means the key was refused.
+
+## Other languages
+
+The API is plain HTTPS and JSON, and `GET /api/openapi.json` describes every
+route. Generate a client for any language from it. See
+[API keys](/docs/api/api-keys#openapi).
