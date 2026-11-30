@@ -3,11 +3,13 @@ import { lucideIconsPlugin } from "fumadocs-core/source/lucide-icons";
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
 import { defineDocs } from "fumadocs-mdx/macro";
 
+import { docsMdxOptions } from "./mdx-options";
 import { docsRoute } from "./shared";
 
 const docs = defineDocs({
   dir: "content/docs",
   docs: {
+    mdxOptions: docsMdxOptions,
     // The date of the page's last commit, for the sitemap and JSON-LD. Unset
     // when the build has no git history.
     lastModified: true,

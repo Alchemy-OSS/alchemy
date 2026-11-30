@@ -2,7 +2,8 @@
  * Draws the diagrams of the docs ahead of time, so pages ship no diagram
  * library:
  *
- * - every `<Mermaid chart={`…`} />` in `content/docs` becomes an inline SVG in
+ * - every `<Mermaid chart={`…`} />` and every fenced ```mermaid block in
+ *   `content/docs` becomes an inline SVG in
  *   `src/diagrams/diagrams.generated.ts`, in the colours of the site theme;
  * - every Excalidraw sketch in `src/diagrams/excalidraw` becomes
  *   `public/diagrams/<name>.svg`. A sketch starts as `<name>.skeleton.json`
@@ -29,7 +30,7 @@ import {
 } from "node:fs";
 import { basename, join, relative } from "node:path";
 
-import { chartKey, normalizeChart } from "../src/diagrams/key";
+import { chartKey, chartsInSource, normalizeChart } from "../src/diagrams/key";
 
 const ROOT = join(import.meta.dir, "..");
 const CONTENT = join(ROOT, "content", "docs");
@@ -161,7 +162,6 @@ const VIEW_BOX_WIDTH = /viewBox="[\d.-]+ [\d.-]+ ([\d.]+)/;
  */
 const MAX_WIDTH = 1140;
 
-const CHART = /<Mermaid\b[^>]*?\bchart=\{`([\s\S]*?)`\}/g;
 const COLOUR = /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/gi;
 
 interface ChartJob {
@@ -190,8 +190,8 @@ function findCharts(): ChartJob[] {
   const jobs = new Map<string, ChartJob>();
   for (const file of walk(CONTENT)) {
     const source = readFileSync(file, "utf8");
-    for (const match of source.matchAll(CHART)) {
-      const chart = normalizeChart(match[1] ?? "");
+    for (const found of chartsInSource(source)) {
+      const chart = normalizeChart(found);
       const key = chartKey(chart);
       jobs.set(key, {
         chart,
@@ -227,7 +227,8 @@ function findSketches(): SketchJob[] {
     // its scene is converted again and replaces it.
     const fromSkeleton =
       existsSync(skeleton) &&
-      (!existsSync(scene) || statSync(skeleton).mtimeMs > statSync(scene).mtimeMs);
+      (!existsSync(scene) ||
+        statSync(skeleton).mtimeMs > statSync(scene).mtimeMs);
     return fromSkeleton
       ? { name, skeleton: JSON.parse(readFileSync(skeleton, "utf8")) }
       : { name, scene: JSON.parse(readFileSync(scene, "utf8")) };
@@ -249,10 +250,7 @@ function themed(svg: string): { leftovers: string[]; svg: string } {
         variable,
       )
       .replaceAll(
-        new RegExp(
-          `rgba\\(\\s*${r},\\s*${g},\\s*${b},\\s*0?\\.5\\s*\\)`,
-          "gi",
-        ),
+        new RegExp(`rgba\\(\\s*${r},\\s*${g},\\s*${b},\\s*0?\\.5\\s*\\)`, "gi"),
         `color-mix(in oklch, ${variable} 80%, transparent)`,
       );
   }
