@@ -102,9 +102,19 @@ Hibernate (scale to zero).
         "type": "object",
         "properties": {
           "available": { "type": "boolean" },
+          "dataDiskGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
           "id": { "type": "string" },
           "on": { "type": "boolean" },
-          "pending": { "type": "boolean" }
+          "pending": { "type": "boolean" },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
@@ -394,9 +404,19 @@ Wake from hibernation.
         "type": "object",
         "properties": {
           "available": { "type": "boolean" },
+          "dataDiskGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
           "id": { "type": "string" },
           "on": { "type": "boolean" },
-          "pending": { "type": "boolean" }
+          "pending": { "type": "boolean" },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
@@ -725,9 +745,19 @@ Redeploy the VM.
         "type": "object",
         "properties": {
           "available": { "type": "boolean" },
+          "dataDiskGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
           "id": { "type": "string" },
           "on": { "type": "boolean" },
-          "pending": { "type": "boolean" }
+          "pending": { "type": "boolean" },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
