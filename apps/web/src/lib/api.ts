@@ -172,19 +172,43 @@ export class ApiRequestError extends Error {
 
 type Json = Record<string, unknown> | unknown[];
 
+/**
+ * Where a request goes and how it states the client capabilities. Reads put
+ * them in the URL (`?caps=`): a custom header would make the browser send a
+ * CORS preflight, one extra round trip to the API, before every GET. Writes
+ * keep the header, their JSON body needs a preflight either way.
+ */
+export function apiRequestTarget(
+	method: string,
+	path: string
+): { headers: Record<string, string>; url: string } {
+	if (method === "GET") {
+		const separator = path.includes("?") ? "&" : "?";
+		return {
+			headers: {},
+			url: `${SERVER_URL}/api${path}${separator}${CLIENT_CAPABILITIES_QUERY}=${encodeURIComponent(CLIENT_CAPABILITIES)}`,
+		};
+	}
+	return {
+		headers: { [CLIENT_CAPABILITIES_HEADER]: CLIENT_CAPABILITIES },
+		url: `${SERVER_URL}/api${path}`,
+	};
+}
+
 async function request<T>(
 	method: string,
 	path: string,
 	body?: Json,
 	init?: RequestInit
 ): Promise<T> {
-	const res = await fetch(`${SERVER_URL}/api${path}`, {
+	const target = apiRequestTarget(method, path);
+	const res = await fetch(target.url, {
 		body: body ? JSON.stringify(body) : undefined,
 		credentials: "include",
 		method,
 		...init,
 		headers: {
-			[CLIENT_CAPABILITIES_HEADER]: CLIENT_CAPABILITIES,
+			...target.headers,
 			...(body ? { "Content-Type": "application/json" } : {}),
 			...(init?.headers as Record<string, string> | undefined),
 		},

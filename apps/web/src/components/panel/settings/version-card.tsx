@@ -41,6 +41,7 @@ import {
 	asServerType,
 	initialVersionChoice,
 	LATEST_VERSION,
+	MINECRAFT_VERSIONS_FRESH_MS,
 	needsDowngradeConfirmation,
 	SERVER_TYPE_LABELS,
 	sameSelection,
@@ -89,7 +90,7 @@ function VersionForm({
 	const versions = useQuery({
 		queryFn: () => api.minecraftVersions(type),
 		queryKey: queryKeys.minecraftVersions(type, false),
-		staleTime: 10 * 60_000,
+		staleTime: MINECRAFT_VERSIONS_FRESH_MS,
 	});
 	const latest = versions.data?.latest ?? null;
 	const downgrade = needsDowngradeConfirmation(

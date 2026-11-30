@@ -695,6 +695,24 @@ describe("v5 client gating on REST", () => {
 		);
 		expect(catalog.plans.map((p) => p.id)).not.toContain("colossus");
 	});
+
+	// The panel states its capabilities in the URL on reads, so a browser
+	// GET needs no CORS preflight (no custom header).
+	itMongo("`?caps=` on a read counts like the header", async () => {
+		const { request } = createTestApp();
+		const owner = await createUser("colossus-query");
+		const server = await createGameServer(owner.id, { planId: "colossus" });
+		const path = `/api/servers/${server._id.toString()}`;
+		const viaQuery = await request(owner, "GET", `${path}?caps=plans-v5`);
+		expect((await json<GameServerDto>(viaQuery)).planId).toBe("colossus");
+		const catalog = await json<{ plans: { id: string }[] }>(
+			await request(null, "GET", "/api/catalog?caps=plans-v5")
+		);
+		expect(catalog.plans.map((p) => p.id)).toContain("colossus");
+		// An unknown value is ignored, as with the header.
+		const unknown = await request(owner, "GET", `${path}?caps=nope`);
+		expect((await json<GameServerDto>(unknown)).planId).toBe("titan");
+	});
 });
 
 describe("v5 usage metering (B2, H3, minimum)", () => {

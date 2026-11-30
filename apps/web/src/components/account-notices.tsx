@@ -30,6 +30,7 @@ import { authClient } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
+import { forgetSignedIn } from "@/lib/signed-in-hint";
 import { useAccount } from "@/lib/use-billing";
 
 /**
@@ -144,6 +145,7 @@ function ConsentDialog({
 			fetchOptions: {
 				onSuccess: () => {
 					queryClient.clear();
+					forgetSignedIn();
 					router.push(routes.home);
 				},
 			},

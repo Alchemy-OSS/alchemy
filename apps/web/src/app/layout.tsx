@@ -1,6 +1,7 @@
 import { DEFAULT_BRAND } from "@alchemy/shared/branding";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { preconnect } from "react-dom";
 
 import "../index.css";
 import { TAGLINE } from "@alchemy/shared/github";
@@ -27,6 +28,8 @@ const geistMono = Geist_Mono({
 const DESCRIPTION = `${TAGLINE}. Deploy ${gameNamesSentence()} servers that are never shared with other customers, sleep when nobody is playing and wake again when you want to play. Run everything from one panel in your browser.`;
 
 const TITLE = `${BRAND.shortName}: ${TAGLINE}`;
+
+const API_ORIGIN = process.env.NEXT_PUBLIC_SERVER_URL;
 
 export const metadata: Metadata = {
 	applicationName: BRAND.name,
@@ -63,7 +66,12 @@ export default async function RootLayout({
 	children: React.ReactNode;
 }>) {
 	const githubStars = await getGithubStars();
-
+	// Open the connection to the API while the page's scripts download, so
+	// the first API call does not wait for DNS and TLS (one round trip saved).
+	// Credentialed, to match the `credentials: "include"` requests.
+	if (API_ORIGIN) {
+		preconnect(API_ORIGIN, { crossOrigin: "use-credentials" });
+	}
 	return (
 		<html lang="en" style={brandThemeStyle(BRAND)} suppressHydrationWarning>
 			<body

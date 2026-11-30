@@ -28,6 +28,7 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { routes } from "@/lib/routes";
+import { forgetSignedIn } from "@/lib/signed-in-hint";
 import { useAccount, useBillingEnabled, useFeatures } from "@/lib/use-billing";
 
 const AUTH_ROUTES = [
@@ -62,6 +63,7 @@ export default function UserMenu() {
 			fetchOptions: {
 				onSuccess: () => {
 					queryClient.clear();
+					forgetSignedIn();
 					router.push(routes.home);
 				},
 			},

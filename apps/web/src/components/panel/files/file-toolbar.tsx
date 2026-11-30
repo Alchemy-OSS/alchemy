@@ -43,6 +43,7 @@ import { Keys } from "@/components/keys";
 import type { QuickFile } from "@/lib/panel/files-ops";
 import { basename, dirname, filesHref, pathSegments } from "@/lib/panel/paths";
 
+import { DirLink } from "./dir-navigation";
 import { DROP_PATH_ATTR } from "./file-table";
 
 const DROP_HIGHLIGHT =
@@ -155,7 +156,7 @@ export function PathBar({
 									"inline-flex items-center gap-1",
 									dropTarget === "" && DROP_HIGHLIGHT
 								)}
-								render={<Link href={filesHref(base, {}) as Route} />}
+								render={<DirLink base={base} path="" />}
 								{...{ [DROP_PATH_ATTR]: "" }}
 							>
 								<HardDrive className="size-3.5" /> data
@@ -175,11 +176,7 @@ export function PathBar({
 										"max-w-32 truncate",
 										dropTarget === segment.path && DROP_HIGHLIGHT
 									)}
-									render={
-										<Link
-											href={filesHref(base, { path: segment.path }) as Route}
-										/>
-									}
+									render={<DirLink base={base} path={segment.path} />}
 									{...{ [DROP_PATH_ATTR]: segment.path }}
 								>
 									{segment.name}

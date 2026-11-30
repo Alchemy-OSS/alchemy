@@ -11,13 +11,13 @@ import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { cn } from "@alchemy/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FolderUp, RefreshCw, Upload } from "lucide-react";
-import type { Route } from "next";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { pushAddress } from "@/lib/panel/address";
 import { filesFromInput } from "@/lib/panel/dropped-files";
 import {
 	editorReturnDir,
@@ -63,6 +63,7 @@ import { useUploads } from "@/lib/panel/use-uploads";
 import { type ShortcutGroup, shortcutStore } from "@/lib/shortcuts";
 
 import { usePanel } from "../panel-context";
+import { useOpenDir } from "./dir-navigation";
 import {
 	type BulkActionKey,
 	BulkMenuItems,
@@ -228,7 +229,6 @@ function FileBrowser({
 }) {
 	const { server, can, game } = usePanel();
 	const canWrite = can("files.write");
-	const router = useRouter();
 	const queryClient = useQueryClient();
 	const { refresh, run } = useFileOps(server.id);
 	const listing = useQuery({
@@ -323,11 +323,7 @@ function FileBrowser({
 		return () => window.removeEventListener("beforeunload", onBeforeUnload);
 	}, [uploads.active]);
 
-	const navigate = useCallback(
-		(path: string) =>
-			router.push(filesHref(base, { path }) as Route, { scroll: false }),
-		[base, router]
-	);
+	const navigate = useOpenDir(base);
 	const goUp = useCallback(() => navigate(dirname(dir)), [dir, navigate]);
 
 	const openEntry = useCallback(
@@ -1012,7 +1008,6 @@ function FileBrowser({
 /** Files tab: browser or editor depending on the `edit` search param. */
 export function FileManager() {
 	const { server, basePath } = usePanel();
-	const router = useRouter();
 	const searchParams = useSearchParams();
 	const base = `${basePath}/files`;
 	const dir = normalizePath(searchParams.get("path") ?? "");
@@ -1028,13 +1023,8 @@ export function FileManager() {
 
 	const openFile = useCallback(
 		(path: string) =>
-			router.push(
-				filesHref(base, { edit: path, path: dirname(path) }) as Route,
-				{
-					scroll: false,
-				}
-			),
-		[base, router]
+			pushAddress(filesHref(base, { edit: path, path: dirname(path) })),
+		[base]
 	);
 	// FileManager stays mounted while `?edit` toggles, so the last search
 	// survives opening a result and comes back when the editor closes.
@@ -1057,13 +1047,10 @@ export function FileManager() {
 	}, [addRecent, editPath]);
 	const closeEditor = useCallback(
 		() =>
-			router.push(
-				filesHref(base, {
-					path: editorReturnDir(lastSearch, editPath, dir),
-				}) as Route,
-				{ scroll: false }
+			pushAddress(
+				filesHref(base, { path: editorReturnDir(lastSearch, editPath, dir) })
 			),
-		[base, dir, editPath, lastSearch, router]
+		[base, dir, editPath, lastSearch]
 	);
 
 	if (editPath) {
