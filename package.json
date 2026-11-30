@@ -43,6 +43,9 @@
     "env:generate": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./apps/native/ && varlock codegen --path ./packages/db/",
     "fix": "ultracite fix",
     "postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./apps/native/ && varlock codegen --path ./packages/db/",
+    "lines:check": "bun scripts/check-file-lines.ts",
+    "lines:update": "bun scripts/check-file-lines.ts --update",
+    "prepare": "husky || true",
     "seed": "bun packages/e2e/src/dev/seed.ts",
     "setup": "bun packages/e2e/src/dev/setup.ts"
   },
@@ -57,6 +60,7 @@
     "@alchemy/config": "workspace:*",
     "@biomejs/biome": "2.5.15",
     "@types/bun": "catalog:",
+    "husky": "9.1.7",
     "turbo": "^2.11.7",
     "typescript": "^6.0.3",
     "ultracite": "8.0.0",

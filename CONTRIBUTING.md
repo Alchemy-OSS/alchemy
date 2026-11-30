@@ -80,6 +80,12 @@ For `apps/fumadocs`, also run `bun run build`: the docs tables are generated fro
   `packages/shared/src/legal.ts`.
 - **Docs:** user-visible behaviour changes need a docs update in
   `apps/fumadocs/content/docs` in the same pull request.
+- **File length:** source files (`.ts`, `.tsx`, `.js`, `.mjs`, `.css` and similar)
+  stay under 500 lines. A pre-commit hook (husky, set up by `bun install`) refuses
+  a longer file. Files that were longer when the rule came in are listed in
+  `scripts/file-lines-baseline.json` and may shrink but not grow. After you split
+  one, run `bun run lines:update` to drop it from the list. `bun run lines:check`
+  checks the whole repository.
 - **Tests:** add tests with every change. Don't commit `.only` or `.skip`, and write
   assertions inside `test()` blocks.
 - **Secrets:** never commit `.env` files, tokens or keys.

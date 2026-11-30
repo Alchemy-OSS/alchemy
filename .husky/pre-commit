@@ -1,0 +1,5 @@
+# Source files must stay under 500 lines. See scripts/check-file-lines.ts.
+if ! command -v bun >/dev/null 2>&1; then
+	export PATH="$HOME/.bun/bin:$PATH"
+fi
+bun scripts/check-file-lines.ts --staged
