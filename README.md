@@ -1,120 +1,176 @@
-# Alchemy Game Cloud
+<h1 align="center">Alchemy</h1>
 
-"Vercel for game servers." An open source game server hosting platform
-([AGPL-3.0](LICENSE)): run it yourself, or use the hosted service. Customers pick a game (Minecraft Java or Bedrock,
-Team Fortress 2, Counter-Strike 2), a plan and an EU region, pay through
-[Polar](https://polar.sh), and get their own Hetzner Cloud VM provisioned by
-[Alchemy](https://alchemy.run). They manage it from a full web panel, the mobile
-app or the browser extension. Servers **hibernate** when nobody plays (the VM is
-deleted, the data Volume is kept). With the optional Static IP add-on they keep
-their address and **wake when a player joins**.
+<p align="center">
+  <b>Game servers that sleep when nobody plays.</b><br>
+  An open source hosting platform for Minecraft, Team Fortress 2 and Counter-Strike 2.<br>
+  Run it yourself, or build a hosting business on it.
+</p>
 
-- **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
-- **User and operator docs:** [`apps/fumadocs`](apps/fumadocs) (run it locally
-  with `bun run dev` in that folder, then open http://localhost:4000)
-- **Launch backlog and runbook:** [docs/v5-backlog.md](docs/v5-backlog.md);
-  launch hardening plan: [docs/v6-plan.md](docs/v6-plan.md)
-- **Testing:** [docs/testing.md](docs/testing.md)
-- **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Security:** report vulnerabilities privately as described in
-  [SECURITY.md](SECURITY.md), never in a public issue
+<p align="center">
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
+  <img alt="Runtime: Bun 1.4.2" src="https://img.shields.io/badge/bun-1.4.2-black">
+</p>
 
-## Repository layout
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png"><img alt="The Alchemy home page: one click builds every part of a game server" src="docs/screenshots/home-light.png" width="900"></picture>
+</p>
 
-| Path | What it is |
-| --- | --- |
-| `apps/server` | Hono API on Bun: auth, REST and WebSocket, agent tunnel hub, provisioner, billing, scheduler, notifications, waker API |
-| `apps/web` | Next.js landing page, pricing, deploy wizard, dashboard and server panel |
-| `apps/native` | Expo (React Native) app |
-| `apps/extension` | WXT browser extension (status popup and toolbar badge) |
-| `apps/agent` | Daemon on every game VM: runs the game in Docker, files, console, backups, players |
-| `apps/waker` | Daemon on the waker VM: answers for hibernated servers and wakes them on join |
-| `apps/fumadocs` | Documentation site |
-| `packages/shared` | The contract: games, plans and prices, protocol, API DTOs. Import through subpaths such as `@alchemy/shared/plans` |
-| `packages/infra` | Alchemy stacks: per-server `game-server.ts`, `customer-base.ts` (shared Firewalls), `platform.ts` (control plane) |
-| `packages/db`, `packages/auth`, `packages/ui`, `packages/config` | Mongoose models, Better Auth setup (incl. password reset and 2FA), shared UI primitives, shared TS config |
-| `packages/e2e` | Playwright end-to-end suites against a local stack |
-| `scripts` | Operator scripts: unit economics, Hetzner preflight, firewall healing, launch smoke test, image digests, backups, API reference |
+## What it is
 
-## Requirements
+Alchemy is everything a game server host needs, in one repository:
 
-- [Bun](https://bun.sh) **1.4.2** (`packageManager` in `package.json`; `bun run setup` checks it)
-- For local development nothing else: the dev stack downloads its own MongoDB
-- For production: MongoDB 7 or newer, a Hetzner Cloud account with two projects,
-  a Polar organization, a Resend account, and a DNS zone
+- **A panel for players and admins.** Pick a game, a size and a region, and a server is running a few minutes later. Console, files, backups, mods, players and schedules are one click away, on a computer or a phone.
+- **One machine per server.** Every game server gets its own virtual machine on Hetzner Cloud. No noisy neighbours inside a shared box.
+- **Sleep and wake.** When nobody has played for a while the machine is deleted and only the game data stays. Starting again takes a few minutes, and with a static address a player joining wakes it. An empty server costs a fraction of a running one.
+- **The business around it.** Sign-up, two-step sign-in, team members with their own permissions, pay-by-the-hour or monthly billing through [Polar](https://polar.sh), email and Discord alerts, an operator page for the fleet.
 
-## Quick start (local, no cloud)
+## A look around
+
+| | |
+|---|---|
+| **All your servers.** One list with address, status, players and memory. Start, stop or wake from the list. | **Deploy.** Game, size and region. Everything else has a sensible default. |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png"><img alt="The server list" src="docs/screenshots/dashboard-light.png"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/deploy-dark.png"><img alt="The deploy page" src="docs/screenshots/deploy-light.png"></picture> |
+| **One page per server.** Live usage on top, a short getting-started list, the console and what is happening right now. | **Console.** Live output, commands, and plain-word explanations when the game crashes. |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/server-overview-dark.png"><img alt="The overview tab of a server" src="docs/screenshots/server-overview-light.png"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/server-console-dark.png"><img alt="The console tab" src="docs/screenshots/server-console-light.png"></picture> |
+
+More tabs on every server:
+
+- **[Files](apps/fumadocs/content/docs/panel/files.mdx).** Browse, edit, upload, search inside files, pack and unpack archives. [SFTP](apps/fumadocs/content/docs/panel/sftp.mdx) for the rest.
+- **[Backups](apps/fumadocs/content/docs/panel/backups.mdx).** One click or on a schedule, restore in place, optional copies in your own storage bucket.
+- **[Mods](apps/fumadocs/content/docs/panel/mods.mdx).** Search Modrinth and install with a click. Modpacks and version switching for Minecraft.
+- **[Players](apps/fumadocs/content/docs/panel/players.mdx).** Who is online, with kick, ban, op and allow list.
+- **[Schedules](apps/fumadocs/content/docs/panel/schedules.mdx).** Restarts, backups, commands, sleep and wake at set times.
+
+Every game has a page of its own, in its own style. This is Team Fortress 2:
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/game-tf2-dark.png"><img alt="The Team Fortress 2 page" src="docs/screenshots/game-tf2-light.png" width="900"></picture>
+</p>
+
+And the same panel on a phone:
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/phone-dashboard-dark.png"><img alt="The server list on a phone" src="docs/screenshots/phone-dashboard-light.png" width="260"></picture>
+  &nbsp;&nbsp;
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/phone-server-dark.png"><img alt="A server on a phone" src="docs/screenshots/phone-server-light.png" width="260"></picture>
+</p>
+
+The pictures show the real panel on a local stack, where game servers are stand-ins (see [Try it on your computer](#try-it-on-your-computer)).
+
+## Games
+
+| Game | Notes |
+|---|---|
+| Minecraft: Java Edition | Vanilla, Paper, Purpur, Fabric, Forge, NeoForge, Quilt, and Modrinth, CurseForge and FTB modpacks |
+| Minecraft: Bedrock Edition | |
+| Team Fortress 2 | SourceMod-ready file access, RCON, SourceTV port |
+| Counter-Strike 2 | Competitive, casual, deathmatch, wingman, workshop maps |
+
+A game is one typed definition in [`packages/shared/src/games.ts`](packages/shared/src/games.ts), with its container image, ports, settings and how to tell that it has started.
+
+## How it works
+
+```mermaid
+flowchart LR
+  P[Player] -->|joins| G
+  A[Admin in the browser<br>or the phone app] --> W[Web panel]
+  W --> API[API<br>accounts, billing, schedules]
+  API <-->|one outgoing connection<br>per server| AG
+  API -->|creates and deletes machines| H[Hetzner Cloud]
+  subgraph VM[One virtual machine per game server]
+    AG[Agent] --> G[Game in a container]
+    G --- D[(Game data disk)]
+  end
+  WK[Waker] -.->|a join while asleep<br>wakes the server| API
+```
+
+- The **agent** on each machine opens one outgoing connection to the API. Console, files and backups travel through it.
+- **Sleep** deletes the machine and keeps the data disk. **Wake** creates a new machine around the same disk.
+- The **waker** holds the address of sleeping servers that have the static address add-on, answers the game's server list, and wakes a server when a player tries to join.
+
+More in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Try it on your computer
+
+You need [Bun](https://bun.sh) 1.4.2 and nothing else. No cloud account, no Docker, no payment provider: game servers run as local stand-ins, so the whole panel works.
 
 ```bash
-bun install && bun run setup   # .env files with generated secrets, mongod binary, typed env
+bun install && bun run setup   # .env files with generated secrets, a MongoDB binary, typed env
 bun run dev:stack              # MongoDB, mail inbox, API and web app; keeps running
 bun run seed                   # in a second terminal: demo accounts, a server, a channel
 ```
 
-- Web app: http://localhost:3001
+- Panel: http://localhost:3001
 - API: http://localhost:3000
 - Mail inbox (every email the API sends): http://127.0.0.1:3999/
 
-`bun run seed` prints the passwords of `dev@alchemy.localhost` (an operator) and
-`member@alchemy.localhost` once and keeps them in `.dev/seed-credentials.json`.
-All dev data lives in `.dev/`. The `local` provisioner driver runs each game
-server as a child process, so the whole panel works without Hetzner, Docker or
-Polar. Add `--with-native` to `dev:stack` to start the Expo app too. See
-[Local development](apps/fumadocs/content/docs/self-hosting/local-development.mdx)
-for details and running the apps by hand.
+`bun run seed` prints the passwords of the two demo accounts once and keeps them in `.dev/seed-credentials.json`. All local data lives in `.dev/`. See [Local development](apps/fumadocs/content/docs/self-hosting/local-development.mdx) for details.
 
-## Common commands
+## Run it for real
+
+Production needs MongoDB 7 or newer, a Hetzner Cloud account with two projects, a Polar organization for payments, a Resend account for email, and a DNS zone. Follow the guides in order:
+
+1. [Hetzner and Alchemy setup](apps/fumadocs/content/docs/self-hosting/hetzner-and-alchemy.mdx)
+2. [The platform stack](apps/fumadocs/content/docs/self-hosting/platform-stack.mdx)
+3. [Hetzner limits](apps/fumadocs/content/docs/self-hosting/hetzner-limits.mdx)
+4. [Launch runbook](apps/fumadocs/content/docs/self-hosting/launch-runbook.mdx)
+5. [Logs, metrics and alerts](apps/fumadocs/content/docs/self-hosting/observability.mdx)
+
+Plans and prices are yours to set in [`packages/shared/src/plans.ts`](packages/shared/src/plans.ts). `bun scripts/check-unit-economics.ts` compares them with Hetzner's live prices and fails when a plan would lose money.
+
+The full documentation is the site in [`apps/fumadocs`](apps/fumadocs). Run `bun run dev` in that folder and open http://localhost:4000.
+
+<details>
+<summary><b>What is in the repository</b></summary>
+
+| Path | What it is |
+| --- | --- |
+| `apps/server` | The API on Bun and Hono: accounts, REST and WebSocket, the connection hub for agents, machine provisioning, billing, schedules, alerts |
+| `apps/web` | The Next.js site: landing page, pricing, deploy page, server list and server panel |
+| `apps/native` | The phone app (Expo, React Native) |
+| `apps/extension` | A browser extension with a status popup and a toolbar badge |
+| `apps/agent` | The program on every game machine: runs the game in Docker, files, console, backups, players |
+| `apps/waker` | The program that answers for sleeping servers and wakes them on join |
+| `apps/fumadocs` | The documentation site |
+| `packages/shared` | The contract between all of them: games, plans and prices, protocol, API types |
+| `packages/infra` | Infrastructure as code with [Alchemy](https://alchemy.run): one stack per game server, shared firewalls, the control plane |
+| `packages/db`, `packages/auth`, `packages/ui`, `packages/config` | Database models, sign-in setup (Better Auth, password reset, two-step sign-in), shared interface parts, shared TypeScript config |
+| `packages/e2e` | Playwright end-to-end tests against a local stack |
+| `scripts` | Operator scripts: unit economics, Hetzner stock check, firewall repair, launch smoke test, image digests, backups, API reference |
+
+</details>
+
+<details>
+<summary><b>Everyday commands</b></summary>
 
 | Command | What it does |
 | --- | --- |
-| `bun run setup` | Prepare a fresh clone: `.env` files, secrets, mongod binary, typed env |
-| `bun run dev:stack` / `bun run seed` | The local dev stack and its demo data |
-| `bun run dev` | Every app in development mode (Turborepo) |
+| `bun run setup` | Prepare a fresh clone: `.env` files, secrets, MongoDB binary, typed env |
+| `bun run dev:stack` and `bun run seed` | The local stack and its demo data |
+| `bun run dev` | Every app in development mode |
 | `bun run build` | Build every app |
-| `bun run check-types` | Typecheck every package |
-| `bun run check` / `bun run fix` | Lint and format with Ultracite (Biome) |
+| `bun run check-types` | Type check every package |
+| `bun run check` and `bun run fix` | Lint and format with Ultracite (Biome) |
 | `bun test` (in a package) | That package's tests |
-| `bun run coverage` | Every unit suite with coverage, compared with the committed floors (works offline) |
-| `bun scripts/generate-api-reference.ts` | Regenerate the docs' API reference after changing a route |
+| `bun run coverage` | Every unit suite with coverage, compared with the committed floors |
+| `bun scripts/generate-api-reference.ts` | Regenerate the API reference after changing a route |
 | `HCLOUD_TOKEN=… bun scripts/check-unit-economics.ts` | Compare plan prices with Hetzner's live prices; fails below a 10% margin |
-| `HCLOUD_TOKEN=… bun scripts/hetzner-preflight.ts` | Report sold-out plans per launch location |
+| `HCLOUD_TOKEN=… bun scripts/hetzner-preflight.ts` | Report sold-out server types per location |
 
-Both Hetzner checks also run on a schedule in
-`.github/workflows/platform-scheduled.yml` (preflight daily, unit economics
-weekly) and open an `ops-alert` issue when they fail.
+How the tests are organised: [docs/testing.md](docs/testing.md).
 
-## Pricing at a glance
+</details>
 
-Prices live in `packages/shared/src/plans.ts` and are guarded by
-`scripts/check-unit-economics.ts`. At launch: Spark ($9.99), Ember ($17.99), Blaze
-($32.99) and Colossus ($64.99) a month, or per hour in usage mode, plus the Static
-IP + wake-on-connect add-on ($4.99 a month). New servers are created in the EU
-(fsn1, nbg1, hel1); the US and Singapore are coming soon with a waitlist. See the
-[billing docs](apps/fumadocs/content/docs/%28account%29/billing.mdx).
+## Contributing
 
-## Deploying
+Bug reports, fixes and new game definitions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Production runs on Hetzner through the Platform stack (`alchemy.run.ts`) and the
-CustomerBase stack. Follow the docs in order:
-[Hetzner & Alchemy setup](apps/fumadocs/content/docs/self-hosting/hetzner-and-alchemy.mdx),
-[Platform stack](apps/fumadocs/content/docs/self-hosting/platform-stack.mdx),
-[Hetzner limits](apps/fumadocs/content/docs/self-hosting/hetzner-limits.mdx) and
-the [launch runbook](apps/fumadocs/content/docs/self-hosting/launch-runbook.mdx).
-For logs, metrics and alerts in production, see
-[Observability](apps/fumadocs/content/docs/self-hosting/observability.mdx).
+Found a security problem? Please report it privately as described in [SECURITY.md](SECURITY.md), never in a public issue.
 
 ## License
 
-Alchemy Game Cloud is open source under the
-[GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`).
-Copyright (C) 2026 A Major Pte. Ltd.
+Alchemy is open source under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). Copyright (C) 2026 A Major Pte. Ltd.
 
-In short: you may use, change and self-host it, also commercially. If you run a
-changed version as a service for other people, you must offer those users the
-source of your version under the same license. The license text decides, not
-this summary. See [NOTICE](NOTICE) for the copyright notice, the trademark
-terms and third-party components.
+In short: you may use, change and self-host it, also commercially. If you run a changed version as a service for other people, you must offer those users the source of your version under the same license. The license text decides, not this summary. See [NOTICE](NOTICE) for the copyright notice, the trademark terms and third-party components.
 
-Minecraft is a trademark of Mojang Synergies AB. NOT AN OFFICIAL MINECRAFT PRODUCT.
-NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Team Fortress 2 and
-Counter-Strike 2 are trademarks of Valve Corporation.
+Minecraft is a trademark of Mojang Synergies AB. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Team Fortress 2 and Counter-Strike 2 are trademarks of Valve Corporation.
