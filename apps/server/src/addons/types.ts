@@ -20,6 +20,34 @@ export type AddonConfig = Pick<
 	"billingMode" | "polarProducts" | "stableIp"
 >;
 
+/**
+ * What the catalog answer needs to say whether the platform provides an
+ * entry now: the add-on settings plus the services behind the included
+ * entries (DNS zone for addresses and domains, a bucket for offsite copies).
+ */
+export type AddonCatalogConfig = AddonConfig &
+	Pick<AppConfig, "backupS3" | "dnsZone">;
+
+/** What an add-on branch reports about one server (`registerAddonStatus`). */
+export interface AddonServerStatus {
+	/** Resource add-ons: how many things the server has (databases). */
+	count?: number;
+	/** Whether the add-on is on for the server. */
+	on: boolean;
+}
+
+/**
+ * How an add-on without a switch handler (a resource add-on such as
+ * databases) reports itself, registered by its own branch with
+ * `registerAddonStatus`, so the catalog code needs none of its code.
+ */
+export interface AddonStatusSource {
+	/** Whether the platform sells it now (absent: whenever it is "available" in the catalog). */
+	offered?: (config: AddonConfig) => boolean;
+	/** Reads the server record only (no database call: the DTO is built synchronously). */
+	status: (server: AddonServerRecord) => AddonServerStatus;
+}
+
 /** What a switch writes, computed before the save (one add-on per request). */
 export interface AddonUpdate {
 	/** The add-on being switched; null when the request switches none. */

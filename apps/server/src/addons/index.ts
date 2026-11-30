@@ -1,6 +1,12 @@
 import {
+	ADDON_CATALOG,
+	type AddonCatalogEntry,
+	type AddonCatalogEntryDto,
+	addonCatalogEntryDto,
+	getCatalogEntry,
+} from "@alchemy/shared/addon-catalog";
+import {
 	ADDONS,
-	type AddonId,
 	addonOfferedOnServer,
 	type CatalogAddonDto,
 	type ServerAddonDto,
@@ -8,7 +14,13 @@ import {
 
 import { extraStorageHandler } from "./extra-storage";
 import { staticIpHandler } from "./static-ip";
-import type { AddonConfig, AddonHandler, AddonServerRecord } from "./types";
+import type {
+	AddonCatalogConfig,
+	AddonConfig,
+	AddonHandler,
+	AddonServerRecord,
+	AddonStatusSource,
+} from "./types";
 
 /** One handler per catalog entry, in catalog order. */
 export const ADDON_HANDLERS: readonly AddonHandler[] = [
@@ -31,25 +43,88 @@ export function addonHandler(id: string): AddonHandler | undefined {
 	return BY_ID.get(id);
 }
 
+/**
+ * Status sources of add-ons without a switch handler (resource add-ons
+ * such as databases), registered by their own branches.
+ */
+const STATUS_SOURCES = new Map<string, AddonStatusSource>();
+
+/**
+ * Lets an add-on branch report, per server, whether its add-on is on and
+ * how many things the server has, without the catalog code knowing it.
+ * Call it at the top level of the add-on's module (so it runs at import,
+ * before the first DTO is built). Returns a function that removes the
+ * source again (tests).
+ *
+ * Refused: an id that is not a sold catalog entry, an add-on that already
+ * has a switch handler (it reports through the handler), a second source.
+ */
+export function registerAddonStatus(
+	id: string,
+	source: AddonStatusSource
+): () => void {
+	const entry = getCatalogEntry(id);
+	if (!entry || entry.included) {
+		throw new Error(`"${id}" is not a sold add-on of the catalog`);
+	}
+	if (BY_ID.has(id)) {
+		throw new Error(`Add-on "${id}" reports through its switch handler`);
+	}
+	if (STATUS_SOURCES.has(id)) {
+		throw new Error(`Add-on "${id}" already has a status source`);
+	}
+	STATUS_SOURCES.set(id, source);
+	return () => {
+		if (STATUS_SOURCES.get(id) === source) {
+			STATUS_SOURCES.delete(id);
+		}
+	};
+}
+
+/** Registered status sources, in catalog order. */
+function statusSources(): [AddonCatalogEntry, AddonStatusSource][] {
+	return ADDON_CATALOG.flatMap((entry) => {
+		const source = STATUS_SOURCES.get(entry.id);
+		return source
+			? [[entry, source] as [AddonCatalogEntry, AddonStatusSource]]
+			: [];
+	});
+}
+
+/** Whether a registered (non handler) add-on is sold now. */
+function sourceOffered(
+	entry: AddonCatalogEntry,
+	source: AddonStatusSource,
+	config: AddonConfig
+): boolean {
+	return entry.status === "available" && (source.offered?.(config) ?? true);
+}
+
 /** The ids the platform sells right now. */
-export function offeredAddonIds(config: AddonConfig): AddonId[] {
-	return ADDON_HANDLERS.filter((handler) => handler.offered(config)).map(
-		(handler) => handler.addon.id
-	);
+export function offeredAddonIds(config: AddonConfig): string[] {
+	const handled: string[] = ADDON_HANDLERS.filter((handler) =>
+		handler.offered(config)
+	).map((handler) => handler.addon.id);
+	const registered = statusSources()
+		.filter(([entry, source]) => sourceOffered(entry, source, config))
+		.map(([entry]) => entry.id);
+	return [...handled, ...registered];
 }
 
 /**
  * The one answer to "which add-ons are on for this server": per catalog
  * entry, on / pending (from the record) and available (the platform sells
  * it and the catalog offers it on this server). `offered` comes from
- * {@link offeredAddonIds}.
+ * {@link offeredAddonIds}. Add-ons registered with
+ * {@link registerAddonStatus} follow the handler add-ons, with their
+ * count as `quantity`.
  */
 export function serverAddons(
 	server: AddonServerRecord,
 	offered: readonly string[]
 ): ServerAddonDto[] {
 	const trial = server.trial?.active === true;
-	return ADDON_HANDLERS.map((handler) => ({
+	const handled = ADDON_HANDLERS.map((handler) => ({
 		available:
 			offered.includes(handler.addon.id) &&
 			addonOfferedOnServer(handler.addon, { trial }),
@@ -59,6 +134,20 @@ export function serverAddons(
 		// Add-ons sold by quantity (extra storage): `quantity`, `dataDiskGb`.
 		...handler.dtoFields?.(server),
 	}));
+	const registered = statusSources().map(([entry, source]) => {
+		const { count, on } = source.status(server);
+		return {
+			available:
+				offered.includes(entry.id) && addonOfferedOnServer(entry, { trial }),
+			id: entry.id,
+			on,
+			pending: false,
+			...(count === undefined
+				? {}
+				: { quantity: Math.max(0, Math.floor(count)) }),
+		};
+	});
+	return [...handled, ...registered];
 }
 
 /** `CatalogResponse.addons`: the public catalog with what the platform sells. */
@@ -76,4 +165,53 @@ export function catalogAddons(config: AddonConfig): CatalogAddonDto[] {
 	}));
 }
 
-export type { AddonHandler, AddonUpdate } from "./types";
+/**
+ * Whether the platform provides a catalog entry now: a handler's own rule,
+ * a registered source's rule, the service behind an included entry, and
+ * false for an add-on whose code is not here yet.
+ */
+export function catalogEntryOffered(
+	entry: AddonCatalogEntry,
+	config: AddonCatalogConfig
+): boolean {
+	if (entry.status !== "available") {
+		return false;
+	}
+	const handler = BY_ID.get(entry.id);
+	if (handler) {
+		return handler.offered(config);
+	}
+	const source = STATUS_SOURCES.get(entry.id);
+	if (source) {
+		return sourceOffered(entry, source, config);
+	}
+	switch (entry.id) {
+		case "server-address":
+		case "custom-domain":
+			return config.dnsZone !== null;
+		case "offsite-backup-copies":
+			return config.backupS3 !== null;
+		default:
+			return false;
+	}
+}
+
+/**
+ * `CatalogResponse.addonCatalog` (optional, new): every catalog entry with
+ * its price, credits price, status, how it can be paid and whether the
+ * platform offers it now. Older clients ignore it.
+ */
+export function addonCatalogAnswer(
+	config: AddonCatalogConfig
+): AddonCatalogEntryDto[] {
+	return ADDON_CATALOG.map((entry) =>
+		addonCatalogEntryDto(entry, catalogEntryOffered(entry, config))
+	);
+}
+
+export type {
+	AddonHandler,
+	AddonServerStatus,
+	AddonStatusSource,
+	AddonUpdate,
+} from "./types";
