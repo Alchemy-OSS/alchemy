@@ -153,6 +153,20 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 		steps: [{ seconds: 1, type: "wait" }],
 	},
 	"POST /api/servers/{id}/schedules/{scheduleId}/run": NO_BODY,
+	"POST /api/servers/{id}/source-mods/catalog/install": {
+		catalogId: "sm-ripext",
+	},
+	"POST /api/servers/{id}/source-mods/catalog/remove": {
+		catalogId: "sm-ripext",
+	},
+	"POST /api/servers/{id}/source-mods/framework/install": NO_BODY,
+	"POST /api/servers/{id}/source-mods/framework/remove": NO_BODY,
+	"POST /api/servers/{id}/source-mods/plugins/refresh": NO_BODY,
+	"POST /api/servers/{id}/source-mods/plugins/remove": { name: "fixture.smx" },
+	"POST /api/servers/{id}/source-mods/plugins/toggle": {
+		disabled: true,
+		name: "fixture.smx",
+	},
 	"POST /api/servers/{id}/version": { type: "PAPER", version: "1.21.1" },
 	"POST /api/servers/{id}/wake": NO_BODY,
 	"POST /api/servers/{id}/worlds/activate": { name: FIXTURE_IDS.world },
@@ -163,6 +177,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	},
 	"POST /api/servers/{id}/worlds/reset": {},
 	"PUT /api/servers/{id}/files/content": { content: "x", path: "a.txt" },
+	"PUT /api/servers/{id}/source-mods/admins": { admins: [] },
 };
 
 const SERVER_PREFIX = "/api/servers/{id}";

@@ -41,6 +41,7 @@ import { createScheduleRoutes } from "./routes/schedules";
 import { createServerNetworkRoutes } from "./routes/server-network";
 import { createServerRoutes } from "./routes/servers";
 import { createSocketRoutes, isAllowedOrigin } from "./routes/socket";
+import { createSourceModRoutes } from "./routes/source-mods";
 import { createStatusRoutes } from "./routes/status";
 import { createWakerRoutes } from "./routes/waker";
 import { createTunnelRoutes } from "./tunnel/route";
@@ -353,6 +354,7 @@ export function createApp(deps: AppDeps) {
 	app.route("/api/servers", createScheduleRoutes(deps));
 	app.route("/api/servers", createPlayerRoutes(deps));
 	app.route("/api/servers", createModRoutes(deps));
+	app.route("/api/servers", createSourceModRoutes(deps));
 	app.route("/api/servers", createNotificationRoutes(deps));
 	app.route("/api/servers", createServerNetworkRoutes(deps));
 	app.route("/api/servers", createGameContentRoutes(deps));

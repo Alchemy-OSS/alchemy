@@ -41,6 +41,7 @@ import {
 	workshopLink,
 } from "@/lib/panel/mods";
 import { panelKeys } from "@/lib/panel/queries";
+import { supportsSourceMods } from "@/lib/panel/source-mods";
 
 import { agentAvailable, usePanel } from "../panel-context";
 import { VariablesCard } from "../settings/variables-card";
@@ -49,6 +50,7 @@ import { usePanelActions } from "../use-panel-actions";
 import { InstalledMods } from "./installed-mods";
 import { ModSearch } from "./mod-search";
 import { ModpacksSection } from "./modpacks-section";
+import { SourceModsSection } from "./source-mods-section";
 import { useModActions } from "./use-mod-actions";
 
 function RestartBanner({ onDismiss }: { onDismiss: () => void }) {
@@ -259,6 +261,15 @@ function ModsContent() {
 			</div>
 		);
 	}
+	if (supportsSourceMods(game)) {
+		// WorkshopCard renders nothing for a game without Workshop variables.
+		return (
+			<div className="grid gap-4">
+				<SourceModsSection />
+				<WorkshopCard />
+			</div>
+		);
+	}
 	if (groupVariables(game, "workshop").length > 0) {
 		return <WorkshopCard />;
 	}
@@ -274,7 +285,10 @@ function ModsContent() {
 	);
 }
 
-/** Mods tab (F4): Modrinth plugins/mods + modpacks for Java, Workshop for Source. */
+/**
+ * Mods tab (F4): Modrinth plugins/mods + modpacks for Java; SourceMod or
+ * CounterStrikeSharp plus the Workshop for the Source games.
+ */
 export function ModsTab() {
 	return (
 		<PermissionGate permission="mods">
