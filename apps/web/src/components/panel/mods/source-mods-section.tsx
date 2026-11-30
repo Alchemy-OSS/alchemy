@@ -43,8 +43,6 @@ import {
 	Trash2,
 	TriangleAlert,
 } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 
 import { api } from "@/lib/api";
@@ -63,6 +61,7 @@ import {
 
 import { agentAvailable, usePanel } from "../panel-context";
 import { usePanelActions } from "../use-panel-actions";
+import { PluginUpload } from "./plugin-upload";
 import { SourceAdminsCard } from "./source-admins-card";
 import {
 	type SourceModChange,
@@ -305,14 +304,15 @@ function PluginRow({
 
 function PluginsCard({
 	actions,
+	onChanged,
 	plugins,
 	target,
 }: {
 	actions: Actions;
+	onChanged: (change: SourceModChange) => void;
 	plugins: SourcePlugin[];
 	target: SourceModTarget;
 }) {
-	const { basePath } = usePanel();
 	const [confirm, setConfirm] = useState<SourcePlugin | null>(null);
 	const onOpenChange = useCallback((open: boolean) => {
 		if (!open) {
@@ -325,8 +325,6 @@ function PluginsCard({
 		}
 		setConfirm(null);
 	}, [actions.removePlugin, confirm]);
-	const kind =
-		target.framework === "sourcemod" ? ".smx files" : "plugin folders";
 	return (
 		<Card>
 			<CardHeader>
@@ -338,21 +336,15 @@ function PluginsCard({
 				</CardTitle>
 				<CardDescription>
 					Everything in <code className="font-mono">{target.pluginsDir}/</code>,
-					including plugins you added yourself. To add one, upload its {kind}{" "}
-					there in{" "}
-					<Link
-						className="underline underline-offset-2"
-						href={`${basePath}/files` as Route}
-					>
-						Files
-					</Link>
-					.
+					including plugins you added yourself.
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="py-4">
+			<CardContent className="grid gap-2 py-4">
+				<PluginUpload onChanged={onChanged} plugins={plugins} target={target} />
 				{plugins.length === 0 ? (
-					<p className="py-6 text-center text-muted-foreground text-sm">
-						No plugins yet.
+					<p className="py-4 text-center text-muted-foreground text-sm">
+						No plugins yet. Upload one above or pick one from the one-click
+						installs below.
 					</p>
 				) : (
 					<ul className="divide-y">
@@ -547,7 +539,12 @@ export function SourceModsSection() {
 			<FrameworkCard actions={actions} framework={framework} target={target} />
 			{framework.installed ? (
 				<>
-					<PluginsCard actions={actions} plugins={plugins} target={target} />
+					<PluginsCard
+						actions={actions}
+						onChanged={setChange}
+						plugins={plugins}
+						target={target}
+					/>
 					<CatalogCard actions={actions} catalog={catalog} />
 					<SourceAdminsCard target={target} />
 				</>
