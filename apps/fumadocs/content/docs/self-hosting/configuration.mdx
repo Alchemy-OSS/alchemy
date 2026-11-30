@@ -68,7 +68,7 @@ in every client (`GET /api/catalog` → `features`) and its routes answer `409` 
 | `CF_API_KEY` | – | Sensitive. [CurseForge](https://console.curseforge.com) API key for the modpack search. Used only by the API, never put into game containers |
 | `TURNSTILE_SECRET_KEY` | – | Sensitive. Cloudflare Turnstile secret; when set, free-trial sign-ups and public "Wake now" need a valid token |
 | `TURNSTILE_SITE_KEY` | – | Turnstile site key, served to clients as `features.turnstileSiteKey` |
-| `TRIAL_ENABLED` | `1` | `0` turns [free trials](/docs/free-trial) off |
+| `TRIAL_ENABLED` | `1` | `0` turns free trials off |
 | `ADMIN_EMAILS` | – | Comma-separated **verified** emails of operators who can open [`/admin`](/docs/self-hosting/operations#fleet-and-agent-rollouts). Unset: no operators, every admin route answers `404` |
 | `ADMIN_TOKEN` | – | Sensitive, 32+ characters. Bearer token for the scriptable `/internal/admin/v1/fleet/*` routes; unset: not mounted |
 | `AGENT_BUILD_ID` | computed | Build id of the current agent bundle. By default the API computes it from the agent sources at boot, like the infra package does; agents reporting another id count as outdated |
@@ -174,7 +174,7 @@ scheme `alchemy://` is already a trusted origin (`NATIVE_APP_ORIGINS`). It reads
 each server's `access` to hide controls a member can't use, and opens Polar
 checkouts with the system browser. The server screen shows recent provisioning jobs
 (summaries only), a low-disk banner from the `disk` WebSocket frame, the free hours
-left on [trial](/docs/free-trial) servers, an update hint when
+left on trial servers, an update hint when
 `agentOutdated` is set, the public status link, and, for owners, the game's plans
 in price order with the recommended plan marked. It ignores WebSocket frames it
 doesn't know.

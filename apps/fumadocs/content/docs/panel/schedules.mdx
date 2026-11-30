@@ -85,9 +85,7 @@ minutes** apart. Daylight-saving changes follow the time zone, so `0 2 * * *` in
 The first step that fails stops the run, and the remaining steps are skipped. Each
 step adds a line such as `[2/4] backup: Scheduled 2026-10-23 04-00` to the run log.
 
-<Mermaid
-  alt="At the scheduled time, a run is skipped when it is set to run only without players and someone is online. Otherwise its steps run top to bottom. The first failing step stops the run. Either way the result goes to the run log."
-  chart={`
+```mermaid alt="At the scheduled time, a run is skipped when it is set to run only without players and someone is online. Otherwise its steps run top to bottom. The first failing step stops the run. Either way the result goes to the run log."
 flowchart TB
   T(["Scheduled time"]) --> Q(["Empty-only, and someone is online?"])
   Q -->|Yes| K["Run is skipped"]
@@ -97,8 +95,7 @@ flowchart TB
   F -->|No| D["Run succeeds"]
   X --> L[("Run log")]
   D --> L
-`}
-/>
+```
 
 <Callout type="info" title="Daily backups and the 20-backup limit">
   A server keeps at most 20 backups, so a daily backup schedule without **Keep

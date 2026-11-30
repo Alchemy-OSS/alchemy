@@ -26,3 +26,21 @@ export function chartKey(chart: string): string {
     .digest("hex")
     .slice(0, 12);
 }
+
+const COMPONENT_CHART = /<Mermaid\b[^>]*?\bchart=\{`([\s\S]*?)`\}/g;
+const FENCED_CHART =
+  /^[ \t]*```mermaid\b[^\n]*\n([\s\S]*?)\n[ \t]*```[ \t]*\r?$/gm;
+
+/**
+ * The Mermaid charts of one MDX page, as written: each
+ * `<Mermaid chart={`...`} />` and each fenced ```mermaid block, in page order.
+ */
+export function chartsInSource(source: string): string[] {
+  const found: { at: number; chart: string }[] = [];
+  for (const pattern of [COMPONENT_CHART, FENCED_CHART]) {
+    for (const match of source.matchAll(pattern)) {
+      found.push({ at: match.index ?? 0, chart: match[1] ?? "" });
+    }
+  }
+  return found.sort((a, b) => a.at - b.at).map((item) => item.chart);
+}
