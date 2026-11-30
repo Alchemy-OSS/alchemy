@@ -332,6 +332,13 @@ export function parseHetznerLimits(
 const truthy = (value: string | undefined | null): boolean =>
 	["1", "true", "yes"].includes((value ?? "").trim().toLowerCase());
 
+/**
+ * Switches that stay off unless set to exactly "1" (TRIAL_ENABLED,
+ * ALLOW_UNBILLED_PRODUCTION): a deploy that forgets one gets the safe side.
+ */
+const exactlyOne = (value: unknown): boolean =>
+	String(value ?? "").trim() === "1";
+
 /** v5 e2e seams; any of them set in production fails the boot. */
 export function parseE2eConfig(
 	env: Pick<
@@ -584,7 +591,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 			email: blank(env.SUPPORT_EMAIL),
 			statusPageUrl: blank(env.STATUS_PAGE_URL),
 		},
-		trialEnabled: String(env.TRIAL_ENABLED ?? "0").trim() === "1",
+		trialEnabled: exactlyOne(env.TRIAL_ENABLED),
 		turnstile: {
 			secretKey: blank(env.TURNSTILE_SECRET_KEY),
 			siteKey: blank(env.TURNSTILE_SITE_KEY),
@@ -597,7 +604,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 	// First, so one message names every variable a production deploy misses.
 	assertProductionConfig(
 		config,
-		String(env.ALLOW_UNBILLED_PRODUCTION ?? "").trim() === "1",
+		exactlyOne(env.ALLOW_UNBILLED_PRODUCTION),
 		(message) => process.stderr.write(`[config] WARNING ${message}\n`)
 	);
 	if (config.provisionerDriver === "alchemy" && !config.hcloudToken) {

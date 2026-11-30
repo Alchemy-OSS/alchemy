@@ -449,9 +449,7 @@ interface ChangePasswordBody {
  * (`revokeOtherSessions: true`), or null. Only then are the account's
  * other credentials revoked too, like after a reset.
  */
-export function passwordChangeSigningOut(
-	ctx: AuditHookContext
-): string | null {
+export function passwordChangeSigningOut(ctx: AuditHookContext): string | null {
 	const { context, path = "" } = ctx;
 	if (path !== CHANGE_PASSWORD_PATH || context.returned instanceof Error) {
 		return null;

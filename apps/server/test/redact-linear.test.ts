@@ -159,7 +159,7 @@ describe("redactSecrets results are unchanged", () => {
 	});
 
 	test("restoreRedacted matches the previous pattern on generated inputs", () => {
-		const next = generator(4_711);
+		const next = generator(4711);
 		for (let round = 0; round < 10_000; round += 1) {
 			const original = randomText(next);
 			const edited =

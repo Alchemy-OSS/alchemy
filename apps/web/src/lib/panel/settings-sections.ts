@@ -93,9 +93,9 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 
 /** Older or guessable hashes that should still land on the right section. */
 const HASH_ALIASES: Record<string, string> = {
+	"danger-zone": "danger",
 	domain: "address",
 	domains: "address",
-	"danger-zone": "danger",
 	hibernate: "sleep",
 	"public-status": "status-page",
 	status: "status-page",
