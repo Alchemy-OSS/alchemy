@@ -56,9 +56,12 @@ function filterLabel(value: ConsoleViewFilter): string {
 export function ConsoleFilterSelect({
 	value,
 	onChange,
+	options = CONSOLE_VIEW_FILTERS,
 }: {
 	value: ConsoleViewFilter;
 	onChange: (value: ConsoleViewFilter) => void;
+	/** Filters this game offers (no Chat or Commands where they make no sense). */
+	options?: readonly ConsoleViewFilter[];
 }) {
 	const onValueChange = useCallback(
 		(next: unknown) => {
@@ -78,7 +81,7 @@ export function ConsoleFilterSelect({
 				<SelectValue>{filterLabel}</SelectValue>
 			</SelectTrigger>
 			<SelectContent>
-				{CONSOLE_VIEW_FILTERS.map((item) => (
+				{options.map((item) => (
 					<SelectItem key={item} value={item}>
 						{CONSOLE_VIEW_FILTER_LABELS[item]}
 					</SelectItem>

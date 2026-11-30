@@ -1,7 +1,10 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import type { GameServerDto } from "@alchemy/shared/api";
+import {
+	formatClientCapabilities,
+	type GameServerDto,
+} from "@alchemy/shared/api";
 import { QueryClient } from "@tanstack/react-query";
 
 import { apiRequestTarget } from "../api";
@@ -70,17 +73,21 @@ async function until(done: () => boolean, tries = 50): Promise<void> {
 	await until(done, tries - 1);
 }
 
+/** Every capability this build sends (more games added `games-v8`). */
+const CAPS = formatClientCapabilities();
+const CAPS_QUERY = `caps=${encodeURIComponent(CAPS)}`;
+
 describe("reads need no CORS preflight", () => {
 	test("a GET carries the capabilities in the URL and no custom header", () => {
 		const target = apiRequestTarget("GET", "/servers/s1");
-		expect(target.url.endsWith("/api/servers/s1?caps=plans-v5")).toBe(true);
+		expect(target.url.endsWith(`/api/servers/s1?${CAPS_QUERY}`)).toBe(true);
 		expect(target.headers).toEqual({});
 	});
 
 	test("an existing query string is extended, not replaced", () => {
 		const target = apiRequestTarget("GET", "/servers/s1/files?path=a%2Fb");
 		expect(
-			target.url.endsWith("/api/servers/s1/files?path=a%2Fb&caps=plans-v5")
+			target.url.endsWith(`/api/servers/s1/files?path=a%2Fb&${CAPS_QUERY}`)
 		).toBe(true);
 	});
 
@@ -89,7 +96,7 @@ describe("reads need no CORS preflight", () => {
 			const target = apiRequestTarget(method, "/servers/s1");
 			expect(target.url.endsWith("/api/servers/s1")).toBe(true);
 			expect(target.headers).toEqual({
-				"X-Alchemy-Client-Capabilities": "plans-v5",
+				"X-Alchemy-Client-Capabilities": CAPS,
 			});
 		}
 	});

@@ -1,0 +1,56 @@
+---
+title: Project Zomboid
+description: Fix Project Zomboid servers players can't join, the admin login, max players, Workshop mods that don't load and lost progress. Beta.
+icon: Biohazard
+---
+
+Project Zomboid is in beta on Alchemy. See [Limits in beta](/docs/games/project-zomboid#limits-in-beta).
+
+## Players can't join
+
+1. Wait until the console shows `SERVER STARTED` and the panel shows **Running**.
+   The first boot downloads an image of about 2.5 GB and takes up to about 7
+   minutes. Mods add download time.
+2. In Project Zomboid, choose **Join**. Enter the host part of the address
+   (before the `:`) as the IP and `16261` as the port.
+3. **Join password:** with `PASSWORD` set, players need it.
+4. **Version:** a game client on another Project Zomboid version may not be able
+   to join. Update the game client.
+5. **The IP changed:** without the [Static IP add-on](/docs/static-ip), each wake
+   gives the server a new IP. Share the hostname instead.
+6. Work through the general [cannot connect](/docs/troubleshooting#players-cant-connect)
+   checklist.
+
+## I can't log in as admin
+
+The admin user name is `admin`. The password is the `ADMINPASSWORD` startup
+variable, and the server also prints it in the console on every start. Copy it
+from there.
+
+## The server allows the wrong number of players
+
+Max players is not a startup variable on this image. Stop the server, open
+**Server options** (`Server/servertest.ini`), change `MaxPlayers=`, and start it.
+
+## Workshop mods don't load
+
+1. Put the item ids into `WORKSHOP_IDS` and the mod ids into `MOD_IDS`, each
+   separated by `;` without spaces. Build 42 needs a backslash before each mod id.
+2. Restart. Mods are installed on the start after the next one, so restart once
+   more if they do not load the first time.
+3. After a recreate or a wake the mods download again, so that start takes longer.
+
+## Not in the server browser
+
+Turn on `PUBLIC` (**List in server browser**) and restart. Players can always join
+with the address.
+
+## Progress is lost after a stop
+
+**Stop** lets the server save and quit, and the platform waits up to 120 seconds.
+A very large world may need longer. **Kill** stops the container right away and
+can lose progress since the last save.
+
+## Ports
+
+<GamePorts game="project-zomboid" />

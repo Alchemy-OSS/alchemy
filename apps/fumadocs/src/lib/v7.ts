@@ -3,7 +3,7 @@ import {
   type CrashAction,
   type CrashSignature,
 } from "@alchemy/shared/crashes";
-import { GAMES, type GameId } from "@alchemy/shared/games";
+import { GAME_LIST, GAMES, type GameId } from "@alchemy/shared/games";
 import {
   SCHEDULE_TEMPLATES,
   type ScheduleDraft,
@@ -71,6 +71,30 @@ function gamesText(games: ScheduleTemplate["games"]): string {
   return games.map((id: GameId) => GAMES[id]?.name ?? id).join(", ");
 }
 
+/**
+ * Games the template's filter names but `available` refuses on a paid
+ * server, for example a restart with console warnings on a game that reads
+ * no console commands.
+ */
+function gamesWithout(
+  template: ScheduleTemplate,
+  ctx: ScheduleTemplateContext,
+): string[] {
+  if (!template.available) {
+    return [];
+  }
+  const available = template.available;
+  return GAME_LIST.filter(
+    (game) =>
+      (template.games === "*" || template.games.includes(game.id)) &&
+      !available({ ...ctx, gameId: game.id, trial: false }),
+  ).map((game) => game.name);
+}
+
+function templateNote(without: string[]): string {
+  return without.length > 0 ? `Not offered for ${without.join(", ")}.` : "";
+}
+
 export interface ScheduleTemplateRow {
   description: string;
   games: string;
@@ -99,7 +123,7 @@ export function scheduleTemplateRows(
       label: template.label,
       // Alchemy has no free trial, so readers get no note about one. A
       // self-hosted install with trials on hides the template in the panel.
-      note: "",
+      note: templateNote(gamesWithout(template, ctx)),
       permissions: scheduleTemplatePermissions(template, ctx).join(", "),
       schedules: template.schedules(ctx).map((schedule) => ({
         cron: schedule.cron,

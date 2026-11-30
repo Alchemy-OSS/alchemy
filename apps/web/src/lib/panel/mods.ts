@@ -62,15 +62,50 @@ export function groupVariables(
 	return game.variables.filter((variable) => variable.group === group);
 }
 
+/**
+ * Whether the Mods tab has something for this game: Modrinth plugins and
+ * modpacks (Minecraft Java) or Steam Workshop variables.
+ */
+export function supportsMods(game: GameDefinition): boolean {
+	return (
+		game.family === "minecraft-java" ||
+		groupVariables(game, "workshop").length > 0
+	);
+}
+
 /** Variables shown in Settings (grouped ones live in the Mods tab). */
 export function generalVariables(game: GameDefinition): GameVariable[] {
 	return game.variables.filter((variable) => variable.group === undefined);
 }
 
-export const WORKSHOP_LINKS: Partial<Record<GameDefinition["id"], string>> = {
-	cs2: "https://steamcommunity.com/app/730/workshop/",
-	tf2: "https://steamcommunity.com/app/440/workshop/",
+/**
+ * Steam Workshop page of a game with Workshop variables, built from the
+ * definition's Steam app id (TF2 440, CS2 730, Garry's Mod 4000, Project
+ * Zomboid 108600). Null for games without Workshop support.
+ */
+export function workshopLink(game: GameDefinition): string | null {
+	if (
+		game.steamAppId === undefined ||
+		groupVariables(game, "workshop").length === 0
+	) {
+		return null;
+	}
+	return `https://steamcommunity.com/app/${game.steamAppId}/workshop/`;
+}
+
+const WORKSHOP_DESCRIPTIONS: Partial<Record<GameDefinition["id"], string>> = {
+	cs2: "Load a Workshop map or a whole collection on start. When set, the start map and map group in Settings are ignored.",
+	gmod: "Load a Workshop collection on start. The server needs a Steam Web API key to download it.",
+	tf2: "Workshop maps need a Steam Web API key. Then set the start map in Settings to workshop/<id>.",
 };
+
+/** Text under the Steam Workshop card title. */
+export function workshopDescription(game: GameDefinition): string {
+	return (
+		WORKSHOP_DESCRIPTIONS[game.id] ??
+		"Workshop items are downloaded when the server starts. Restart the server after a change."
+	);
+}
 
 /** Effective value of a variable (override or catalog default). */
 export function effectiveVariable(

@@ -1,6 +1,6 @@
 "use client";
 
-import { type GameId, getGame } from "@alchemy/shared/games";
+import { getGame } from "@alchemy/shared/games";
 import type { InvitePreview } from "@alchemy/shared/permissions";
 import { Button } from "@alchemy/ui/components/button";
 import { Skeleton } from "@alchemy/ui/components/skeleton";
@@ -20,13 +20,6 @@ import { type InviteViewState, inviteViewState } from "@/lib/invite";
 import { formatAgo } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
-
-const KNOWN_GAMES = new Set<string>([
-	"minecraft-java",
-	"minecraft-bedrock",
-	"tf2",
-	"cs2",
-]);
 
 function Frame({ children }: { children: ReactNode }) {
 	return (
@@ -84,9 +77,7 @@ function PreviewCard({
 					{preview.serverName}
 				</h1>
 				<p className="mt-1 flex items-center gap-1.5 truncate text-[13px] text-muted-foreground">
-					{KNOWN_GAMES.has(preview.gameId) ? (
-						<GameIcon className="size-5" gameId={preview.gameId as GameId} />
-					) : null}
+					{game ? <GameIcon className="size-5" gameId={game.id} /> : null}
 					{game?.name ?? preview.gameId} · invited by {preview.invitedBy}
 				</p>
 				<div className="mt-6 grid gap-3 border-t pt-6 text-sm">

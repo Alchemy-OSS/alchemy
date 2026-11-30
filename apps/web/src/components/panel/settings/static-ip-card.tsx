@@ -33,10 +33,13 @@ import { errorMessage } from "@/lib/errors";
 import { trialUpgradeCheckoutUrl } from "@/lib/panel/plan-change";
 import { queryKeys } from "@/lib/query-keys";
 import {
+	gameWakesOnConnect,
 	staticIpBillingNote,
 	staticIpChangeRestarts,
 	staticIpCheckoutPending,
+	staticIpDescriptionFor,
 	staticIpPriceLabel,
+	withoutStaticIpNoteFor,
 } from "@/lib/static-ip";
 import { useFeatures } from "@/lib/use-billing";
 
@@ -52,6 +55,23 @@ const WITHOUT_IT =
 	"Without it the address may change each time the server wakes, and players cannot wake it by joining.";
 const CHECKOUT_PENDING =
 	"You chose the static IP add-on, but its checkout isn't paid yet. Until it is, the address can change and players cannot wake the server by joining.";
+
+/** The card's description. More games: no wake promise for a game that cannot wake by joining. */
+function cardDescription(
+	game: Parameters<typeof gameWakesOnConnect>[0],
+	pending: boolean,
+	enabled: boolean
+): string {
+	const wakes = gameWakesOnConnect(game);
+	const whatItIs = wakes ? WHAT_IT_IS : staticIpDescriptionFor(game);
+	if (pending) {
+		return `${whatItIs} ${CHECKOUT_PENDING}`;
+	}
+	if (!enabled) {
+		return `${whatItIs} ${wakes ? WITHOUT_IT : withoutStaticIpNoteFor(game)}`;
+	}
+	return whatItIs;
+}
 
 /** Confirmation text for turning the add-on on or off. */
 function confirmText(input: {
@@ -74,7 +94,7 @@ function confirmText(input: {
  * not offered for free trials (upgrade first) or by older APIs.
  */
 export function StaticIpCard() {
-	const { server, can } = usePanel();
+	const { server, can, game } = usePanel();
 	const features = useFeatures();
 	const queryClient = useQueryClient();
 	const [confirming, setConfirming] = useState(false);
@@ -141,12 +161,7 @@ export function StaticIpCard() {
 	} else if (pending) {
 		badgeLabel = "Checkout pending";
 	}
-	let description = WHAT_IT_IS;
-	if (pending) {
-		description = `${WHAT_IT_IS} ${CHECKOUT_PENDING}`;
-	} else if (!enabled) {
-		description = `${WHAT_IT_IS} ${WITHOUT_IT}`;
-	}
+	const description = cardDescription(game, pending, enabled);
 	return (
 		<Card>
 			<CardHeader>

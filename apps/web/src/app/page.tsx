@@ -18,6 +18,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 import { AnatomyFigure } from "@/components/anatomy/anatomy-figure";
+import { BetaBadge } from "@/components/beta-badge";
 import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
 import { Faq, type FaqItem } from "@/components/marketing/faq";
@@ -42,6 +43,7 @@ import { planNameFor } from "@/lib/plan-names";
 import { POPULAR_PLAN_ID } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { DOCS_URL, docsHref, SITE_URL } from "@/lib/site";
+import { wakeGamesNote } from "@/lib/static-ip";
 import { faqJsonLd } from "@/lib/structured-data";
 
 /** Regions open for new servers (v5: EU first; US and Asia coming soon). */
@@ -116,6 +118,7 @@ function GameTile({ game }: { game: GameDefinition }) {
 						>
 							{game.name}
 						</Link>
+						<BetaBadge className="ml-2 align-middle" game={game} />
 					</h3>
 					<p className="mt-1.5 max-w-md text-muted-foreground">
 						{game.description}
@@ -165,7 +168,7 @@ const FAQ: FaqItem[] = [
 		question: "Do I need a Steam game server token?",
 	},
 	{
-		answer: `It is an optional add-on (${formatCents(STATIC_IP_ADDON.priceMonthlyCents)}/mo, or ${formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h on usage billing) that gives the server a fixed address. The address stays the same after every sleep, and players can wake a sleeping server just by joining. Without it the address may change each time the server wakes.`,
+		answer: `It is an optional add-on (${formatCents(STATIC_IP_ADDON.priceMonthlyCents)}/mo, or ${formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h on usage billing) that gives the server a fixed address. The address stays the same after every sleep, and players can wake a sleeping server just by joining. ${wakeGamesNote()} Without it the address may change each time the server wakes.`,
 		question: "What does the Static IP add-on do?",
 	},
 	{

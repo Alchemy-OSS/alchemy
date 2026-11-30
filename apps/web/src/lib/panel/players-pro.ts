@@ -7,6 +7,7 @@ import {
 	type PlayerActionInput,
 } from "@alchemy/shared/players";
 
+import { isSourceGame as sourceGame } from "./game-helpers";
 import { GO_KEY, GO_TIMEOUT_MS } from "./sections";
 
 /**
@@ -30,8 +31,9 @@ const SPLIT_LINES = /[\n\r,;]+/;
 const SPACE_RUN = /\s+/g;
 const CONTROL_CHARS = /\p{Cc}/gu;
 
+/** Source engine servers (TF2, CS2, Garry's Mod, Left 4 Dead 2): SteamIDs. */
 export function isSourceGame(gameId: GameId): boolean {
-	return gameId === "tf2" || gameId === "cs2";
+	return sourceGame(gameId);
 }
 
 /** What a player is called in the add field for this game. */

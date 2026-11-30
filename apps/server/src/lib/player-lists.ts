@@ -1,4 +1,5 @@
 import type { PlayerListsResponse } from "@alchemy/shared/api";
+import { getGame } from "@alchemy/shared/games";
 
 export type PlayerListEntry =
 	PlayerListsResponse["lists"][number]["entries"][number];
@@ -46,6 +47,9 @@ function jsonRows(content: string): Record<string, unknown>[] {
  * - Bedrock `allowlist.json` `[{ name, xuid }]`, `permissions.json`
  *   `[{ permission, xuid }]`
  * - Source `banned_user.cfg`: `banid 0 STEAM_…` lines
+ *
+ * The format follows the game's family, not its id. A `generic` game has
+ * no list files, so nothing of it is parsed.
  */
 export function parsePlayerList(
 	gameId: string,
@@ -55,7 +59,11 @@ export function parsePlayerList(
 	if (content.trim() === "") {
 		return [];
 	}
-	if (gameId === "tf2" || gameId === "cs2") {
+	const family = getGame(gameId)?.family;
+	if (family === "generic") {
+		return [];
+	}
+	if (family === "source") {
 		const entries: PlayerListEntry[] = [];
 		for (const line of content.split(LINE_BREAK)) {
 			const match = BANID_LINE.exec(line);
@@ -66,7 +74,7 @@ export function parsePlayerList(
 		return entries.slice(0, MAX_ENTRIES);
 	}
 	const rows = jsonRows(content);
-	if (gameId === "minecraft-bedrock") {
+	if (family === "minecraft-bedrock") {
 		return rows.slice(0, MAX_ENTRIES).map((row) => ({
 			detail: key === "permissions" ? text(row.permission) : null,
 			name: text(row.name) ?? text(row.xuid) ?? "unknown",

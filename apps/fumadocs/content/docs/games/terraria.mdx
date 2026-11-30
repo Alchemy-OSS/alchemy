@@ -1,0 +1,97 @@
+---
+title: Terraria
+description: A vanilla Terraria world for you and your friends, saved between sessions, using the hexlo/terraria-server-docker image. Beta.
+icon: Sword
+---
+
+<Callout type="warn" title="Beta">
+  Terraria is in beta on Alchemy. The setup follows the image's documentation but
+  has not run on many real servers yet. Read [Limits in beta](#limits-in-beta)
+  before you invite players.
+</Callout>
+
+You get a dedicated vanilla Terraria server. It creates a world on the first start
+or loads one you upload, and you can use the panel console.
+
+<GameFacts game="terraria" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [hexlo/terraria-server-docker](https://github.com/hexlo/terraria-server-docker).
+
+## Plan and first boot
+
+The recommended plan is **Spark**. The server is part of the image, so there is
+little to download. The first boot creates the world, and the whole start takes up
+to about 4 minutes.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`terraria-abc123.%GAME_DNS_ZONE%:7777` or `203.0.113.10:7777`.
+</Step>
+<Step>
+In Terraria, choose **Multiplayer**, then **Join via IP**.
+</Step>
+<Step>
+Enter the host part of the address (before the `:`), then the port `7777`. If you
+set a join password, the game asks for it.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="terraria" />
+
+Terraria uses TCP only. There is no query port and no RCON.
+
+## Startup variables
+
+<GameVariables game="terraria" />
+
+- `world` is the world file the server loads. If the file does not exist yet, the
+  server creates a new world with `autocreate`, `difficulty` and `seed`, and names
+  it after the file. Those three settings do nothing once the world exists.
+- To start a second world, set `world` to a new file name, for example
+  `world2.wld`. The old file stays on your volume.
+
+## Config files
+
+There are no config file shortcuts for Terraria. The image writes its config again
+from the startup variables on every start. The file manager root holds your world
+files (`.wld` and `.wld.bak`) and the ban list `banlist.txt`.
+
+To play an existing world, stop the server, upload the `.wld` file into the file
+manager root, set `world` to its file name, and start the server.
+
+## Console
+
+Terraria reads commands from the panel console. The quick commands are `playing`
+(who is online), `save`, `say <message>` and `kick <name>`. You can also type
+`ban <name>` and `password <pass>`.
+
+## Stop and save
+
+**Stop** sends `exit` to the console. Terraria saves the world, then exits.
+**Kill** stops the container right away **without saving**, so use it only when
+**Stop** does not work. Type `save` in the console first if you can.
+
+## Sleep and wake
+
+Terraria does not report a player count to the panel, so **it never goes to sleep
+on its own**, and players cannot wake a sleeping Terraria server by joining. Put it
+to sleep by hand from the panel, the mobile app or the API when your group is done,
+and wake it the same way.
+
+## Limits in beta
+
+- **Vanilla only.** No TShock and no tModLoader.
+- **No player count.** No auto sleep, and the Players tab does not list players.
+  Use `playing` in the console instead.
+- **No wake on connect.**
+- **Kill does not save.** See [Stop and save](#stop-and-save).
+- **New worlds take a moment.** Creating a large world can take a few minutes
+  before the server shows as running.
+
+Something wrong? See [Troubleshooting Terraria](/docs/troubleshooting/terraria).

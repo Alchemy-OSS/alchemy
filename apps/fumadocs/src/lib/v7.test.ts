@@ -37,7 +37,30 @@ describe("schedule template table", () => {
       "Wake in the afternoon",
     ]);
     expect(row?.schedules[0]?.onlyWhenEmpty).toBe(true);
-    expect(row?.note).toBe("");
+    expect(row?.note).not.toContain("trial");
+  });
+
+  test("templates name the games they are not offered for", () => {
+    const rows = scheduleTemplateRows();
+    const restart = rows.find((r) => r.id === "daily-restart-warnings");
+    expect(restart?.note.startsWith("Not offered for ")).toBe(true);
+    for (const name of [
+      "Rust",
+      "Valheim",
+      "Palworld",
+      "Satisfactory",
+      "Project Zomboid",
+    ]) {
+      expect(restart?.note).toContain(name);
+    }
+    expect(restart?.note).not.toContain("Terraria");
+    const sleep = rows.find((r) => r.id === "sleep-overnight");
+    expect(sleep?.note).not.toContain("trial");
+    for (const name of ["Palworld", "Terraria", "Satisfactory"]) {
+      expect(sleep?.note).toContain(name);
+    }
+    expect(sleep?.note).not.toContain("Valheim");
+    expect(rows.find((r) => r.id === "nightly-backup")?.note).toBe("");
   });
 
   test("save world is Minecraft Java only; backups copy offsite in the docs context", () => {

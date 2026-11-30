@@ -15,6 +15,14 @@ container's stdin and stdout attached so the console works.
 | [Minecraft: Bedrock](/docs/games/minecraft-bedrock) | `itzg/minecraft-bedrock-server` | 19132/udp | 1 GB | ~0.2 GB | not reported |
 | [Team Fortress 2](/docs/games/tf2) | `cm2network/tf2` | 27015/udp+tcp, 27020/udp | 2 GB | ~12 GB | Steam A2S query |
 | [Counter-Strike 2](/docs/games/cs2) | `joedwards32/cs2` | 27015/udp+tcp, 27020/udp | 4 GB | ~60 GB | Steam A2S query |
+| [Garry's Mod](/docs/games/gmod) (Beta) | `ceifa/garrysmod` | 27015/udp | 1 GB | ~6.5 GB | Steam A2S query |
+| [Left 4 Dead 2](/docs/games/l4d2) (Beta) | `left4devops/l4d2` | 27015/udp | 1 GB | ~5.3 GB | Steam A2S query |
+| [Rust](/docs/games/rust) (Beta) | `didstopia/rust-server` | 28015/udp, 28017/udp | 6 GB | ~12 GB | Steam A2S query |
+| [Valheim](/docs/games/valheim) (Beta) | `community-valheim-tools/valheim-server` | 2456-2458/udp | 4 GB | ~1 GB | Steam A2S query, only when listed publicly |
+| [Palworld](/docs/games/palworld) (Beta) | `thijsvanloef/palworld-server-docker` | 8211/udp, 27015/udp | 15 GB | ~6 GB | not reported |
+| [Terraria](/docs/games/terraria) (Beta) | `hexlo/terraria-server-docker` | 7777/tcp | 1 GB | ~0.4 GB | not reported |
+| [Satisfactory](/docs/games/satisfactory) (Beta) | `wolveix/satisfactory-server` | 7777/udp+tcp, 8888/tcp | 8 GB | ~8 GB | not reported |
+| [Project Zomboid](/docs/games/project-zomboid) (Beta) | `danixu86/project-zomboid-dedicated-server` | 16261/udp, 16262/udp | 4 GB | ~2.5 GB | Steam A2S query |
 
 ## Shared concepts
 
@@ -32,19 +40,26 @@ container's stdin and stdout attached so the console works.
   such as `Done (…)! For help, type "help"`, and then switches the power state from
   _Starting_ to _Running_.
 - **Graceful stop.** **Stop** first sends the game's stop command (`stop` for
-  Minecraft, `quit` for Source games). If the game doesn't exit in time, the agent
-  sends SIGTERM. **Kill** stops the container right away.
+  Minecraft, `quit` for Source games, `exit` for Terraria). If the game doesn't
+  exit in time, the agent sends SIGTERM. Beta games that read no console commands (Rust, Valheim,
+  Palworld, Satisfactory and Project Zomboid) get SIGTERM right away and up to 120
+  seconds to save. **Kill** stops the container right away.
 - **Firewall.** Only the game's public ports are opened on the Hetzner Firewall.
-  RCON for Minecraft Java is bound to `127.0.0.1` on the VM. For Source games the
+  RCON for Minecraft Java is bound to `127.0.0.1` on the VM. For TF2 and CS2 the
   RCON port is the same as the game port (27015/tcp), so the platform generates a
-  random RCON password and refuses weak ones. See [Security](/docs/security).
+  random RCON password and refuses weak ones. For every beta game, RCON and other
+  admin ports are bound to `127.0.0.1` on the VM. See [Security](/docs/security).
 - **Recommended plans.** Each game has one recommended plan, marked in the deploy
   wizard and on the pricing page: Ember for Minecraft Java and TF2, Spark for
-  Bedrock, Blaze for CS2. Plans are always listed cheapest first.
+  Bedrock, Blaze for CS2. For the beta games: Spark for Garry's Mod, Left 4 Dead 2
+  and Terraria, Ember for Rust, Valheim and Project Zomboid, and Blaze for Palworld
+  and Satisfactory. Plans are always listed cheapest first.
 
 <Callout type="warn" title="Player counts and auto-sleep">
   Auto-sleep needs a player count. Minecraft Java reports one through Server
   List Ping, and TF2 and CS2 through the Steam A2S query. Bedrock doesn't report
   players, so a Bedrock server never auto-sleeps. You can still put it to sleep by
-  hand.
+  hand. Of the beta games, Palworld, Terraria and Satisfactory don't report players
+  either, so they never go to sleep on their own. Valheim reports players only while
+  it is listed publicly.
 </Callout>

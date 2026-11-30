@@ -4,6 +4,7 @@ import {
 } from "@alchemy/db/models/game-server.model";
 import type { ServerStatus } from "@alchemy/shared/api";
 import { CRASH_CONSOLE_TAIL_LINES } from "@alchemy/shared/crashes";
+import { LaunchArgumentError } from "@alchemy/shared/games";
 import { idleHibernateAtMinutes, TRIAL } from "@alchemy/shared/plans";
 import {
 	type AgentEvent,
@@ -18,7 +19,11 @@ import {
 } from "@alchemy/shared/protocol";
 
 import { createLogger, errorMessage } from "../lib/logger";
-import { buildRuntimeConfig } from "../lib/runtime-config";
+import {
+	AgentFeatureMissingError,
+	buildRuntimeConfig,
+	WeakSecretError,
+} from "../lib/runtime-config";
 import { applyPendingConfig } from "../migrations/rcon-passwords";
 import { observeWakeReady } from "../observability/wake-to-ready";
 import { IDLE_HIBERNATE_REASON, type JobQueue } from "../provisioner/queue";
@@ -188,6 +193,16 @@ export function idleHibernateDue(
 }
 
 /** Mongo-backed implementation of the tunnel hooks. */
+/**
+ * Whether building the runtime config failed for a reason the customer can
+ * act on: a value that cannot be a launch argument, a weak password, or an
+ * agent too old for the game. These messages never contain a variable value.
+ */
+const isRefusedConfig = (error: unknown): error is Error =>
+	error instanceof LaunchArgumentError ||
+	error instanceof WeakSecretError ||
+	error instanceof AgentFeatureMissingError;
+
 export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 	const { bus, queue, store } = deps;
 	const lastSeenWrite = new Map<string, number>();
@@ -479,6 +494,23 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 		}
 	};
 
+	// A config the control plane refuses to send: the start fails, and open
+	// panels are told why.
+	const runtimeConfigFor = (
+		serverId: string,
+		server: GameServerDoc,
+		features: readonly string[] | undefined
+	) => {
+		try {
+			return buildRuntimeConfig(server, { features, secret: deps.secret });
+		} catch (error) {
+			if (isRefusedConfig(error)) {
+				bus.publish(serverId, { message: error.message, type: "error" });
+			}
+			throw error;
+		}
+	};
+
 	return {
 		async onDisconnect(serverId, reason) {
 			lastSeenWrite.delete(serverId);
@@ -555,10 +587,7 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 					"sftp_available"
 				).catch(() => undefined);
 			}
-			return buildRuntimeConfig(updated ?? server, {
-				features: meta.features,
-				secret: deps.secret,
-			});
+			return runtimeConfigFor(serverId, updated ?? server, meta.features);
 		},
 
 		async onReady(serverId) {

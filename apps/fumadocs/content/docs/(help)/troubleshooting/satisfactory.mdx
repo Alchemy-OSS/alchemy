@@ -1,0 +1,58 @@
+---
+title: Satisfactory
+description: Fix Satisfactory servers that won't show a game, players can't join, admin password and claim problems, lost progress and servers that never sleep. Beta.
+icon: Factory
+---
+
+Satisfactory is in beta on Alchemy. See [Limits in beta](/docs/games/satisfactory#limits-in-beta).
+
+## The server is running but has no game
+
+This is expected on a new server. The server starts without a game. Open
+**Server Manager** in Satisfactory, add the server, sign in with the admin
+password, and create a new game or upload a save. See
+[First start](/docs/games/satisfactory#first-start-claim-and-create-a-game).
+
+## The admin password doesn't work
+
+- On the first start the server is claimed with `SERVERADMINPASSWORD`. Copy it
+  from **Startup variables**.
+- After the claim, the admin password, the join password and the server name are
+  changed in the game's Server Manager. Changing the startup variables afterwards
+  has no effect on them. If you changed the admin password in the game, use that
+  one.
+
+## Players can't join
+
+1. Wait until the panel shows **Running**. The first boot downloads about 8 GB and
+   takes up to about 10 minutes.
+2. Players add the server in **Server Manager** with **Add Server** and the
+   address, for example `<host>:7777`.
+3. **All three ports are needed:** UDP 7777, TCP 7777 and TCP 8888. They are open
+   on the Firewall by default.
+4. **Join password:** players need the join password set in the Server Manager.
+5. **The IP changed:** without the [Static IP add-on](/docs/static-ip), each wake
+   gives the server a new IP. Players then add the server again with the new
+   address, or use the hostname.
+6. Work through the general [cannot connect](/docs/troubleshooting#players-cant-connect)
+   checklist.
+
+## Progress is lost after a stop
+
+The game may not save when it shuts down, so progress since the last autosave can
+be lost. Save in the game before you stop the server. **Kill** never saves.
+
+## Not enough memory
+
+Satisfactory needs at least 8 GB of game memory, so the smallest plan is
+**Blaze**. Big factories and more players need more.
+
+## The server never goes to sleep
+
+This is expected. Satisfactory does not report a player count to the panel, so it
+never goes to sleep on its own. Put it to sleep by hand from the panel, the mobile
+app or the API when your group is done.
+
+## Ports
+
+<GamePorts game="satisfactory" />

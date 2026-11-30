@@ -1,0 +1,67 @@
+---
+title: Garry's Mod
+description: Fix Garry's Mod servers players can't find or join, Workshop collections that don't load, launch option errors and crash loops. Beta.
+icon: Hammer
+---
+
+Garry's Mod is in beta on Alchemy. See [Limits in beta](/docs/games/gmod#limits-in-beta).
+
+## Players can't join
+
+1. Make sure the panel shows **Running**. The first boot installs about 6.5 GB and
+   takes up to about 10 minutes, so wait for it to finish.
+2. Join with the developer console: `connect <host>:27015`. If that works, the
+   server is fine and the problem is the server browser (see below).
+3. **Join password:** with `SERVER_PASSWORD` set, players need
+   `connect <address>; password <pw>`.
+4. **The IP changed:** without the [Static IP add-on](/docs/static-ip), each wake
+   gives the server a new IP and Steam favourites break. Favourite the hostname
+   instead.
+5. Work through the general [cannot connect](/docs/troubleshooting#players-cant-connect)
+   checklist.
+
+## Low in the server browser
+
+Garry's Mod servers without a Steam Game Server Login Token still accept players,
+but they rank lower in the server browser.
+
+1. Create a token for app id **4000** at
+   [steamcommunity.com/dev/managegameservers](https://steamcommunity.com/dev/managegameservers).
+2. Paste it into `GSLT` (**Steam GSLT**) and restart.
+3. Check `REGION` (`255` = world).
+
+## A startup variable is refused
+
+The RCON password, the join password, the region and the Workshop collection are
+passed to the server as launch options. Their values may only contain letters,
+digits and a few symbols, with no spaces, and must not start with `+` or `-`. Pick
+a value without spaces or quotes. The panel names the variable that does not fit.
+
+## The Workshop collection doesn't load
+
+- `WORKSHOP_COLLECTION` must be the numeric id of a **collection**, not of a single
+  item.
+- The server downloads the collection on start, so watch the console after a
+  restart. A large collection may make the start slower.
+- Most collections load without a key. If yours does not, add a Steam Web API key
+  in `AUTHKEY`.
+
+## The gamemode doesn't start
+
+`GAMEMODE` is the folder name of the gamemode, for example `terrortown` or
+`darkrp`. The folder must be in `garrysmod/gamemodes/` or come from your Workshop
+collection. If the name is wrong, the gamemode cannot load.
+
+## Crash loops
+
+- **A broken addon:** move the newest folder out of `garrysmod/addons/`, or empty
+  `WORKSHOP_COLLECTION`, and start again.
+- **Missing map:** a map that is not installed may stop the server on boot. Set `MAP`
+  back to `gm_construct`.
+- **Out of memory:** DarkRP or TTT with many addons may need a bigger plan.
+
+See [The server keeps crashing](/docs/troubleshooting#the-server-keeps-crashing-crash-loop).
+
+## Ports
+
+<GamePorts game="gmod" />

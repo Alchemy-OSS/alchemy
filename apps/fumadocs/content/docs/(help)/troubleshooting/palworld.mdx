@@ -1,0 +1,53 @@
+---
+title: Palworld
+description: Fix Palworld servers you can't deploy on a small plan, players can't join or find, settings that reset, and servers that never sleep. Beta.
+icon: PawPrint
+---
+
+Palworld is in beta on Alchemy. See [Limits in beta](/docs/games/palworld#limits-in-beta).
+
+## I can't pick a smaller plan
+
+Palworld needs a lot of memory: the image asks for a machine with 16 GB. On
+Alchemy that is the **Blaze** plan, and the deploy wizard only offers plans that
+fit. If the server runs out of memory on a big world, move to a bigger plan.
+
+## Players can't join
+
+1. Wait until the console shows `Running Palworld dedicated server` and the panel
+   shows **Running**. The first boot takes up to about 10 minutes.
+2. In Palworld, choose **Join Multiplayer Game** and type `<host>:8211` into the
+   box at the bottom. Use port 8211, not the query port 27015.
+3. **Join password:** with `SERVER_PASSWORD` set, players need it.
+4. **The IP changed:** without the [Static IP add-on](/docs/static-ip), each wake
+   gives the server a new IP. Share the hostname instead.
+5. Work through the general [cannot connect](/docs/troubleshooting#players-cant-connect)
+   checklist.
+
+## Not in the community servers
+
+Turn on `COMMUNITY` (**List in community servers**) and restart. The listing uses
+the Steam query port UDP 27015, which is open. Players can always join with the
+address.
+
+## My settings are gone after a restart
+
+The image writes `PalWorldSettings.ini` again from the startup variables on every
+start, so edits to that file are lost. Change settings with the startup variables.
+Settings that have no startup variable keep the game's own value.
+
+## A startup variable is refused
+
+- `SERVER_NAME` and `SERVER_DESCRIPTION` must not contain double quotes.
+- `SERVER_PASSWORD` and `ADMIN_PASSWORD` may only contain letters, digits, `_`,
+  `.` and `-`, and must not start with `.` or `-`.
+
+## The server never goes to sleep
+
+This is expected. Palworld does not report a player count to the panel, so it
+never goes to sleep on its own. Put it to sleep by hand from the panel, the mobile
+app or the API when your group is done.
+
+## Ports
+
+<GamePorts game="palworld" />

@@ -281,6 +281,7 @@ function useV5Choices(input: {
 		? {
 				billingMode,
 				checked: Boolean(draft.staticIp),
+				game,
 				onChange: changeStaticIp,
 			}
 		: null;

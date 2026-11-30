@@ -66,7 +66,9 @@ interface GameServerDto {
   id: string;
   slug: string;                 // DNS-safe short id; Alchemy stage is `gs-<slug>`
   name: string;
-  gameId: "minecraft-java" | "minecraft-bedrock" | "tf2" | "cs2";
+  gameId: "minecraft-java" | "minecraft-bedrock" | "tf2" | "cs2"
+    // beta games, sent only to clients with the games-v8 capability
+    | "gmod" | "l4d2" | "rust" | "valheim" | "palworld" | "terraria" | "satisfactory" | "project-zomboid";
   planId: "spark" | "ember" | "blaze" | "inferno" | "titan";
   location: "fsn1" | "nbg1" | "hel1" | "ash" | "hil" | "sin";
   status: ServerStatus;

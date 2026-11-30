@@ -6,8 +6,12 @@
  * (apps/waker/src/protocols), so both sides agree on the wire format.
  *
  *   minecraft (Java)  Server List Ping over TCP (handshake → status)
- *   a2s (TF2, CS2)    A2S_INFO over UDP, answering an S2C_CHALLENGE
- *   none (Bedrock)    RakNet unconnected ping over UDP
+ *   a2s (the Source games, Rust, Valheim, Project Zomboid)
+ *                     A2S_INFO over UDP on the game's query port, answering
+ *                     an S2C_CHALLENGE
+ *   Bedrock           RakNet unconnected ping over UDP
+ *   none              no probe (Palworld, Satisfactory, Terraria): see
+ *                     {@link gameHasProbe}
  */
 
 import { connect, udpSocket } from "bun";
@@ -197,7 +201,7 @@ async function udpExchange<T>(
 	}
 }
 
-/** A2S_INFO (TF2, CS2), answering a challenge when the server sends one. */
+/** A2S_INFO (every game with query `a2s`), answering a challenge when the server sends one. */
 export function probeSourceA2s(target: ProbeTarget): Promise<ProbeResult> {
 	return udpExchange(target, buildInfoRequest(), (data, send) => {
 		const challenge = parseChallengeReply(data);
@@ -238,19 +242,35 @@ export function probeBedrock(target: ProbeTarget): Promise<ProbeResult> {
 	);
 }
 
-/** The probe for a game's query protocol. */
+/**
+ * Whether a status probe exists for the game: it answers a query protocol,
+ * or it is Minecraft Bedrock (RakNet ping). The other games without a query
+ * cannot be probed from outside.
+ */
+export function gameHasProbe(
+	game: Pick<GameDefinition, "family" | "query">
+): boolean {
+	return game.query !== "none" || game.family === "minecraft-bedrock";
+}
+
+/**
+ * The probe for a game's query protocol. Rejects for a game without one
+ * (check {@link gameHasProbe} first).
+ */
 export function probeGame(
 	game: GameDefinition,
 	target: ProbeTarget
 ): Promise<ProbeResult> {
-	switch (game.query) {
-		case "minecraft":
-			return probeMinecraftJava(target);
-		case "a2s":
-			return probeSourceA2s(target);
-		default:
-			return probeBedrock(target);
+	if (game.query === "minecraft") {
+		return probeMinecraftJava(target);
 	}
+	if (game.query === "a2s") {
+		return probeSourceA2s(target);
+	}
+	if (game.family === "minecraft-bedrock") {
+		return probeBedrock(target);
+	}
+	return Promise.reject(new Error(`${game.id} has no status probe`));
 }
 
 /** The port players connect to: the game's first public port. */
@@ -260,4 +280,12 @@ export function gamePort(game: GameDefinition): number {
 		throw new Error(`${game.id} has no public port`);
 	}
 	return port.port;
+}
+
+/**
+ * The port the status probe asks: the game's query port where it has its
+ * own (Rust 28017, Valheim 2457), else the port players connect to.
+ */
+export function probePort(game: GameDefinition): number {
+	return game.queryPort ?? gamePort(game);
 }

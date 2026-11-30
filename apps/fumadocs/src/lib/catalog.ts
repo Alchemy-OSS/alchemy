@@ -22,7 +22,9 @@ import { MIN_SELLABLE_MARGIN } from "@alchemy/shared/economics";
 import {
   type GameDefinition,
   type GameVariable,
+  gameStopTimeoutSeconds,
   getGame,
+  isBetaGame,
 } from "@alchemy/shared/games";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import { SLACK_SECTION_MAX_CHARS } from "@alchemy/shared/notifications";
@@ -162,6 +164,25 @@ export interface VariableRow {
   notes: string;
 }
 
+/** "Whole number from 1 to 32", "At least 0", "Whole number". */
+function numberRange(variable: GameVariable): string {
+  if (variable.type !== "number") {
+    return "";
+  }
+  const kind = variable.integer ? "Whole number" : "Number";
+  const { max, min } = variable;
+  if (min !== undefined && max !== undefined) {
+    return `${kind} from ${min} to ${max}`;
+  }
+  if (min !== undefined) {
+    return `${kind}, at least ${min}`;
+  }
+  if (max !== undefined) {
+    return `${kind}, at most ${max}`;
+  }
+  return variable.integer ? kind : "";
+}
+
 function variableNotes(variable: GameVariable): string {
   const notes: string[] = [];
   if (variable.requiredForPublicPlay) {
@@ -184,6 +205,16 @@ function variableNotes(variable: GameVariable): string {
   }
   if (variable.options && variable.options.length > 0) {
     notes.push(`One of: ${variable.options.join(", ")}`);
+  }
+  const range = numberRange(variable);
+  if (range) {
+    notes.push(range);
+  }
+  if (variable.minLength !== undefined) {
+    notes.push(`At least ${variable.minLength} characters`);
+  }
+  if (variable.patternMessage) {
+    notes.push(variable.patternMessage);
   }
   if (variable.description) {
     notes.push(variable.description);
@@ -216,6 +247,14 @@ export function sellablePlansFor(game: GameDefinition): Plan[] {
   return SELLABLE_PLAN_LIST.filter((plan) => planSupportsGame(plan, game));
 }
 
+/** `quit`, or for a game without console input how the stop works. */
+function stopText(game: GameDefinition): string {
+  if (game.stopCommand) {
+    return game.stopCommand;
+  }
+  return `none (stop signal, then up to ${gameStopTimeoutSeconds(game)} seconds to save)`;
+}
+
 export function gameFactRows(game: GameDefinition): FactRow[] {
   const recommended = getPlan(game.recommendedPlan);
   const plans = sellablePlansFor(game)
@@ -231,17 +270,29 @@ export function gameFactRows(game: GameDefinition): FactRow[] {
     { label: "Minimum game memory", value: formatMemoryGb(game.minMemoryMb) },
     { label: "Install size", value: `about ${game.installSizeGb} GB` },
     { label: "Data path in container", value: game.dataMountPath },
-    { label: "Stop command", value: game.stopCommand },
+    { label: "Stop command", value: stopText(game) },
     {
       label: "Player count",
       value:
         {
-          a2s: "Steam A2S query (used by auto-hibernate)",
-          minecraft: "Server List Ping (used by auto-hibernate)",
-          none: "not reported (no auto-hibernate)",
+          a2s: "Steam A2S query (used by auto sleep)",
+          minecraft: "Server List Ping (used by auto sleep)",
+          none: "not reported (no auto sleep)",
         }[game.query] ?? game.query,
     },
+    {
+      label: "Wake on connect",
+      value: game.wakeOnConnect
+        ? "yes, with the Static IP add-on"
+        : "no, wake it from the panel, the app or the API",
+    },
   ];
+  if (isBetaGame(game)) {
+    rows.unshift({
+      label: "Status",
+      value: "Beta: built from the image's documentation, not yet run widely",
+    });
+  }
   if (game.firstBootMinutes) {
     rows.push({
       label: "First boot",

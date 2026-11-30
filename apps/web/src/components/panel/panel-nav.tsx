@@ -1,6 +1,5 @@
 "use client";
 
-import { supportsWorlds } from "@alchemy/shared/worlds";
 import {
 	Popover,
 	PopoverContent,
@@ -14,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { CopyButton } from "@/components/copy-button";
 import { ServerStatusBadge } from "@/components/server-status-badge";
-import { canSeeTab } from "@/lib/panel/access";
+import { canSeeTab, gameHasTab } from "@/lib/panel/access";
 import { ADDRESS_COPIED_EVENT } from "@/lib/panel/getting-started";
 import {
 	createHoverIntent,
@@ -257,11 +256,9 @@ export function PanelNav() {
 	const allowed = useMemo(
 		() =>
 			PANEL_SECTIONS.filter(
-				(tab) =>
-					canSeeTab(access, tab.segment) &&
-					(tab.segment !== "worlds" || supportsWorlds(game.id))
+				(tab) => canSeeTab(access, tab.segment) && gameHasTab(game, tab.segment)
 			),
-		[access, game.id]
+		[access, game]
 	);
 	const tabs: NavTab[] = allowed.map((tab) => {
 		const href = sectionHref(basePath, tab.segment);

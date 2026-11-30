@@ -284,14 +284,14 @@ function VersionForm({
 export function VersionCard() {
 	const { server, game } = usePanel();
 	const query = useQuery({
-		enabled: game.id === "minecraft-java",
+		enabled: game.family === "minecraft-java",
 		queryFn: () => api.version.get(server.id),
 		queryKey: panelKeys.version(server.id),
 		retry: (count, error) =>
 			!(error instanceof ApiRequestError && error.status < 500) && count < 2,
 	});
 	const [incompatible, setIncompatible] = useState<IncompatibleMods>(NO_MODS);
-	if (game.id !== "minecraft-java" || query.isError) {
+	if (game.family !== "minecraft-java" || query.isError) {
 		return null;
 	}
 	const modpack = query.data && !asServerType(query.data.type);

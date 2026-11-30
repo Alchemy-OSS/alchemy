@@ -1,6 +1,8 @@
 /**
- * Source engine (TF2 / CS2) connectionless UDP packets for a sleeping
- * server. All connectionless packets start with `FF FF FF FF` followed by a
+ * Source engine (TF2, CS2 and every other game of the `source` family)
+ * connectionless UDP packets for a sleeping server. The game folder, the
+ * description and the app id of the A2S_INFO reply come from the game
+ * definition (`sourceInfo`, `steamAppId`). All connectionless packets start with `FF FF FF FF` followed by a
  * type byte; integers are little-endian.
  *
  *   A2S_INFO   'T' "Source Engine Query\0" [+ int32 challenge] -> 'A' challenge | 'I' info
@@ -27,6 +29,7 @@
  * source proved it owns its address by echoing a challenge, so they cannot
  * be used for reflection.
  */
+import { GAMES, type GameId } from "@alchemy/shared/games";
 import type { WakeDisabledReason } from "@alchemy/shared/waker";
 import { WAKER_TEXT } from "@alchemy/shared/waker";
 
@@ -67,7 +70,8 @@ const SERVER_TYPE_DEDICATED = 0x64; // 'd'
 const ENVIRONMENT_LINUX = 0x6c; // 'l'
 const MAX_CHALLENGE_ENTRIES = 50_000;
 
-export type SourceGameId = "tf2" | "cs2";
+/** A game id; only games of the `source` family get an answer. */
+export type SourceGameId = GameId;
 
 export interface SourceServerInfo {
 	/** v4: set for a `disabled` server; the connect reject then says why. */
@@ -79,13 +83,31 @@ export interface SourceServerInfo {
 	name: string;
 }
 
-const GAME_META: Record<
-	SourceGameId,
-	{ appId: number; folder: string; game: string }
-> = {
-	cs2: { appId: 730, folder: "csgo", game: "Counter-Strike 2" },
-	tf2: { appId: 440, folder: "tf", game: "Team Fortress" },
-};
+export interface SourceGameMeta {
+	appId: number;
+	folder: string;
+	game: string;
+}
+
+/**
+ * What A2S_INFO says about a game, from its definition. Null for a game
+ * that is not of the `source` family: the waker then answers nothing.
+ */
+export function sourceGameMeta(gameId: SourceGameId): SourceGameMeta | null {
+	const game = GAMES[gameId];
+	if (
+		game?.family !== "source" ||
+		!game.sourceInfo ||
+		game.steamAppId === undefined
+	) {
+		return null;
+	}
+	return {
+		appId: game.steamAppId,
+		folder: game.sourceInfo.folder,
+		game: game.sourceInfo.description,
+	};
+}
 
 /** Per-source-IP random challenges, kept {@link CHALLENGE_TTL_MS}. */
 export class ChallengeStore {
@@ -149,7 +171,10 @@ export function challengeReply(challenge: number): Uint8Array {
 }
 
 export function infoReply(info: SourceServerInfo): Uint8Array {
-	const meta = GAME_META[info.gameId];
+	const meta = sourceGameMeta(info.gameId);
+	if (!meta) {
+		throw new Error(`${info.gameId} is not a Source game`);
+	}
 	const name = truncateUtf8(
 		`${WAKER_TEXT.sourceNamePrefix}${info.name}`,
 		MAX_NAME_BYTES
@@ -311,6 +336,10 @@ export function handleSourceDatagram(
 	data: Uint8Array,
 	context: SourceContext
 ): SourceResult {
+	if (!sourceGameMeta(context.info.gameId)) {
+		// Not a Source game: stay silent.
+		return ignored;
+	}
 	const reader = new ByteReader(data);
 	const first = reader.i32le();
 	if (first !== CONNECTIONLESS_HEADER) {

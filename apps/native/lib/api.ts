@@ -10,6 +10,7 @@ import {
 	type ServerStatus,
 } from "@alchemy/shared/api";
 import type { BackupRecordDto } from "@alchemy/shared/backups-offsite";
+import { GAMES } from "@alchemy/shared/games";
 import {
 	hasPermission,
 	type Permission,
@@ -408,7 +409,8 @@ export function isShared(server: GameServerDto): boolean {
  * Whether auto-wake can work for `server`: it is enabled, the server has a
  * static IP (v5 B2: wake-on-connect moves the Floating IP to the waker) and
  * the platform runs a waker for the server's location or network zone
- * (`wakerLocations` from `GET /api/catalog`). An unknown list (catalog not
+ * (`wakerLocations` from `GET /api/catalog`). Games without wake-on-connect
+ * never wake by joining. An unknown list (catalog not
  * loaded or unreachable) counts as no waker, so the app never promises a
  * wake that cannot happen.
  */
@@ -417,6 +419,7 @@ export function autoWakeAvailable(
 	wakerLocations: readonly string[] | undefined
 ): boolean {
 	return (
+		GAMES[server.gameId].wakeOnConnect &&
 		server.autoWake?.enabled === true &&
 		hasStaticIp(server) &&
 		wakerServes(server.location, wakerLocations)

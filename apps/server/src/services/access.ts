@@ -23,6 +23,7 @@ import {
 } from "@alchemy/shared/permissions";
 
 import { forbidden, notFound } from "../lib/errors";
+import { assertServerVisible } from "../lib/game-rules";
 
 export interface ServerContext {
 	access: ServerAccess;
@@ -195,6 +196,8 @@ export async function serverFor(
 		c.var.user.id,
 		c.var.principal?.scope
 	);
+	// More games: a client from before the batch cannot parse this game.
+	assertServerVisible(context.server);
 	if (requirement) {
 		assertPermission(context.access, requirement);
 	}

@@ -40,18 +40,18 @@ const DAY_MS = 86_400_000;
 const NOW = Date.parse("2026-10-24T12:00:00.000Z");
 
 describe("client capabilities", () => {
-	test("REST requests announce plans-v5", () => {
+	test("REST requests announce plans-v5 and games-v8", () => {
 		expect(capabilityHeaders()).toEqual({
-			[CLIENT_CAPABILITIES_HEADER]: "plans-v5",
+			[CLIENT_CAPABILITIES_HEADER]: "plans-v5,games-v8",
 		});
 	});
 
 	test("the WebSocket URL carries caps", () => {
 		expect(
 			withCapabilitiesQuery("wss://api.example.com/api/servers/a/ws")
-		).toBe("wss://api.example.com/api/servers/a/ws?caps=plans-v5");
+		).toBe("wss://api.example.com/api/servers/a/ws?caps=plans-v5%2Cgames-v8");
 		expect(withCapabilitiesQuery("wss://h/ws?ticket=x")).toBe(
-			"wss://h/ws?ticket=x&caps=plans-v5"
+			"wss://h/ws?ticket=x&caps=plans-v5%2Cgames-v8"
 		);
 	});
 });
