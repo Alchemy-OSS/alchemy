@@ -422,6 +422,10 @@ Recent crash incidents with matched causes.
                 },
                 "advice": { "type": "string" },
                 "id": { "type": "string" },
+                "javaRuntime": {
+                  "type": "string",
+                  "enum": ["java8", "java16", "java17", "java21", "java25"]
+                },
                 "title": { "type": "string" }
               },
               "required": ["advice", "id", "title"],
