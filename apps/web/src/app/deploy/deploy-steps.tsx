@@ -54,6 +54,7 @@ import {
 } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { PICKER_GAMES } from "@/lib/game-catalog";
+import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
 import { gamePlanName, planNameFor } from "@/lib/plan-names";
 import {
 	type BillingMode,
@@ -683,7 +684,7 @@ export function StepConfigure({
 				values={variables}
 			/>
 			<div className="grid gap-5 sm:grid-cols-2">
-				{game.variables
+				{withoutJavaCardVariables(game.variables)
 					.filter((v) => v.userEditable)
 					.map((variable) => (
 						<VariableField

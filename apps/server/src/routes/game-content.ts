@@ -1,6 +1,8 @@
 import { toObjectId } from "@alchemy/db/ids";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import { InstalledModRecord } from "@alchemy/db/models/installed-mod.model";
+import { GAMES } from "@alchemy/shared/games";
+import { javaRuntimeIssue } from "@alchemy/shared/java-runtime";
 import {
 	InstallModpackInputSchema,
 	MODPACK_VARIABLE_KEYS,
@@ -32,7 +34,13 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 
 import { applyRuntimeConfig } from "../lib/apply-config";
-import { ApiHttpError, agentOutdated, conflict, notFound } from "../lib/errors";
+import {
+	ApiHttpError,
+	agentOutdated,
+	badRequest,
+	conflict,
+	notFound,
+} from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { extendRequestTimeout } from "../lib/request-timeout";
 import { readJson, readQuery } from "../lib/validate";
@@ -511,6 +519,18 @@ export function createGameContentRoutes(deps: AppDeps) {
 		// v5 B7: a modpack install reinstalls the game.
 		assertEulaAccepted(server);
 		const input = await readJson(c, InstallModpackInputSchema);
+		// pt-java: no CurseForge pack on Java 8 or 16 (before any backup or wipe).
+		const javaIssue = javaRuntimeIssue(GAMES["minecraft-java"], {
+			...effectiveVariables(server),
+			...modpackVariables({
+				packId: input.packId,
+				source: input.source,
+				versionId: input.versionId ?? null,
+			}),
+		});
+		if (javaIssue) {
+			throw badRequest(javaIssue);
+		}
 		if (!hub.isConnected(serverId)) {
 			throw agentOffline();
 		}

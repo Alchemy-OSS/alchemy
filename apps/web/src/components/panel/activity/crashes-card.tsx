@@ -1,9 +1,12 @@
 "use client";
 
-import type {
-	CrashIncidentDto,
-	CrashSignatureMatchDto,
+import {
+	type CrashIncidentDto,
+	type CrashSignatureMatchDto,
+	JAVA_VERSION_SIGNATURE_ID,
+	javaSwitchAdvice,
 } from "@alchemy/shared/crashes";
+import type { JavaRuntime } from "@alchemy/shared/java-runtime";
 import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
 import {
@@ -36,6 +39,7 @@ import {
 	explainCrashHref,
 } from "@/lib/panel/crashes";
 import { formatAgo, formatDateTime } from "@/lib/panel/format";
+import { incidentJavaSwitch, javaSwitchHref } from "@/lib/panel/java-runtime";
 import { panelKeys } from "@/lib/panel/queries";
 import { useFeatures } from "@/lib/use-billing";
 
@@ -50,25 +54,50 @@ function isMissingRoute(error: unknown): boolean {
 	);
 }
 
-function SignatureRow({ match }: { match: CrashSignatureMatchDto }) {
+function SignatureRow({
+	match,
+	javaSwitch = null,
+}: {
+	match: CrashSignatureMatchDto;
+	/** pt-java: the Java a "Wrong Java version" crash asks for. */
+	javaSwitch?: JavaRuntime | null;
+}) {
 	const { basePath, game, can } = usePanel();
 	const target = match.action
 		? crashActionTarget(match.action, basePath, game.id)
 		: null;
+	const java =
+		match.id === JAVA_VERSION_SIGNATURE_ID && can("settings")
+			? javaSwitch
+			: null;
 	return (
 		<li className="grid gap-1 border-l-2 pl-3">
 			<p className="font-medium text-sm">{match.title}</p>
-			<p className="text-muted-foreground text-xs">{match.advice}</p>
-			{target && can(target.permission) ? (
-				<div>
-					<Button
-						nativeButton={false}
-						render={<Link href={target.href as Route} />}
-						size="xs"
-						variant="outline"
-					>
-						{target.label}
-					</Button>
+			<p className="text-muted-foreground text-xs">
+				{java && !match.javaRuntime ? javaSwitchAdvice(java) : match.advice}
+			</p>
+			{(target && can(target.permission)) || java ? (
+				<div className="flex flex-wrap gap-2">
+					{java ? (
+						<Button
+							nativeButton={false}
+							render={<Link href={javaSwitchHref(basePath, java) as Route} />}
+							size="xs"
+							variant="outline"
+						>
+							Switch to {java.label}
+						</Button>
+					) : null}
+					{target && can(target.permission) ? (
+						<Button
+							nativeButton={false}
+							render={<Link href={target.href as Route} />}
+							size="xs"
+							variant="outline"
+						>
+							{target.label}
+						</Button>
+					) : null}
 				</div>
 			) : null}
 		</li>
@@ -112,10 +141,11 @@ function IncidentItem({
 	incident: CrashIncidentDto;
 	explain: boolean;
 }) {
-	const { basePath } = usePanel();
+	const { basePath, game, server } = usePanel();
 	const title =
 		incident.signatures.map((match) => match.title).join(", ") ||
 		"Unknown cause";
+	const javaSwitch = incidentJavaSwitch(game, server.variables, incident);
 	const reportPath = incident.crashReport?.path ?? incident.crashReportPath;
 	return (
 		<li className="grid gap-3 py-4 first:pt-0 last:pb-0">
@@ -165,7 +195,11 @@ function IncidentItem({
 			{incident.signatures.length > 0 ? (
 				<ul className="grid gap-2">
 					{incident.signatures.map((match) => (
-						<SignatureRow key={match.id} match={match} />
+						<SignatureRow
+							javaSwitch={javaSwitch}
+							key={match.id}
+							match={match}
+						/>
 					))}
 				</ul>
 			) : (
