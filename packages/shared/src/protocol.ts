@@ -1,5 +1,9 @@
 import { z } from "zod";
 import {
+	BackupChangesParamsSchema,
+	BackupChangesResultSchema,
+} from "./backup-changes";
+import {
 	BackupExcludeResponseSchema,
 	SetBackupExcludeInputSchema,
 } from "./backup-exclude";
@@ -152,6 +156,8 @@ export const AGENT_FEATURES = [
 	 * `@alchemy/shared/backup-exclude`.
 	 */
 	"backup-exclude",
+	/** Parity gap 5: `backup.changes` (see `@alchemy/shared/backup-changes`). */
+	"backup-changes",
 ] as const;
 export type AgentFeature = (typeof AGENT_FEATURES)[number];
 
@@ -506,6 +512,14 @@ export const PrepareShutdownResultSchema = z.object({
 export type PrepareShutdownResult = z.infer<typeof PrepareShutdownResultSchema>;
 
 export const RpcMethods = {
+	/**
+	 * Parity gap 5 (feature "backup-changes"): whether anything changed
+	 * since the newest backup `scheduleId` started.
+	 */
+	"backup.changes": {
+		params: BackupChangesParamsSchema,
+		result: BackupChangesResultSchema,
+	},
 	"backup.create": {
 		params: z.object({
 			name: z.string().min(1).max(100),
@@ -755,6 +769,7 @@ export type RpcMethod = keyof typeof RpcMethods;
  * check `hasAgentFeature` before calling them (`409 agent_outdated`).
  */
 export const RPC_METHOD_FEATURES = {
+	"backup.changes": "backup-changes",
 	"backup.fetch": "offsite-backups",
 	"backup.getExclude": "backup-exclude",
 	"backup.setExclude": "backup-exclude",
