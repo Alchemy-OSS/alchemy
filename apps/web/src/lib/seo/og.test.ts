@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { GAME_LIST, GAMES } from "@alchemy/shared/games";
@@ -19,10 +19,19 @@ import {
 	rootOgCard,
 } from "./og";
 
-const THEME_CSS = readFileSync(
-	join(import.meta.dir, "../../components/marketing/game-theme/game-theme.css"),
-	"utf8"
+const THEME_DIR = join(
+	import.meta.dir,
+	"../../components/marketing/game-theme"
 );
+/** game-theme.css plus the per-game files in `themes/` (the more-games themes). */
+const THEME_CSS = [
+	join(THEME_DIR, "game-theme.css"),
+	...readdirSync(join(THEME_DIR, "themes"))
+		.filter((file) => file.endsWith(".css"))
+		.map((file) => join(THEME_DIR, "themes", file)),
+]
+	.map((file) => readFileSync(file, "utf8"))
+	.join("\n");
 
 /** A custom property of the dark theme block of one game. */
 function darkThemeValue(gameId: string, name: string): string | undefined {
@@ -43,6 +52,14 @@ describe("game share cards", () => {
 			expect(darkThemeValue(gameId, "foreground")).toBe(colors.foreground);
 			expect(darkThemeValue(gameId, "primary")).toBe(colors.accent);
 			expect(darkThemeValue(gameId, "muted-foreground")).toBe(colors.muted);
+		}
+	});
+
+	test("every game with a page theme has share card colours", () => {
+		for (const game of GAME_LIST) {
+			if (darkThemeValue(game.id, "background")) {
+				expect(GAME_OG_COLORS[game.id]).toBeDefined();
+			}
 		}
 	});
 
