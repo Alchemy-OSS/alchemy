@@ -34,6 +34,10 @@ import {
 	recordCrashIncident,
 } from "../services/crash-incidents";
 import { queueNetworkRedeploy } from "../services/network";
+import {
+	noteServerPlayers,
+	noteServerPower,
+} from "../services/schedule-triggers";
 import type { ServerStore } from "../services/server-store";
 import type {
 	ConnectionMeta,
@@ -340,6 +344,7 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 			});
 		}
 		await store.update(serverId, { $set: set });
+		noteServerPower(serverId, server.powerState, event.state);
 	};
 
 	const onBackup = async (serverId: string, backup: Backup) => {
@@ -482,6 +487,7 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 				return;
 			case "players":
 				bus.setPlayers(serverId, event.players);
+				noteServerPlayers(serverId, event.players);
 				if (event.players.online > 0) {
 					await touchLastSeen(serverId);
 				}

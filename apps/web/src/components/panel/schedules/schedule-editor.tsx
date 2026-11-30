@@ -55,6 +55,15 @@ import { NextRuns, useNow } from "./next-runs";
 import { type EditableStep, newStepKey, StepsBuilder } from "./steps-builder";
 import { TemplateSelect, useTemplateOptions } from "./template-picker";
 import { TimeZonePicker } from "./time-zone-picker";
+import {
+	type TriggerDraft,
+	TriggerFields,
+	type TriggerMode,
+	TriggerModeSelect,
+	triggerDraftError,
+	triggerDraftFrom,
+	triggerFromDraft,
+} from "./trigger-picker";
 
 const CUSTOM = "custom";
 
@@ -65,7 +74,14 @@ function presetLabel(value: string): string {
 	);
 }
 
-type Draft = EditorDraft & { steps: EditableStep[] };
+/** `trigger` (batch 2) is absent on template drafts: they run at set times. */
+type Draft = EditorDraft & { steps: EditableStep[]; trigger?: TriggerDraft };
+
+const DEFAULT_CRON = "0 4 * * *";
+
+function triggerOf(draft: Draft): TriggerDraft {
+	return draft.trigger ?? triggerDraftFrom(null);
+}
 
 function draftFrom(schedule: ScheduleDto | null): Draft {
 	if (schedule) {
@@ -76,6 +92,7 @@ function draftFrom(schedule: ScheduleDto | null): Draft {
 			onlyWhenEmpty: schedule.onlyWhenEmpty,
 			steps: schedule.steps.map((step) => ({ key: newStepKey(), step })),
 			timezone: schedule.timezone,
+			trigger: triggerDraftFrom(schedule.trigger),
 		};
 	}
 	return {
@@ -168,8 +185,13 @@ function validateDraft(draft: Draft): string | null {
 	if (name.length < 1 || name.length > 64) {
 		return "Give the schedule a name (up to 64 characters)";
 	}
-	if (!isCronSyntax(draft.cron)) {
+	const trigger = triggerOf(draft);
+	if (trigger.mode === "cron" && !isCronSyntax(draft.cron)) {
 		return "The cron expression needs 5 fields: minute hour day month weekday";
+	}
+	const triggerError = triggerDraftError(trigger);
+	if (triggerError) {
+		return triggerError;
 	}
 	if (draft.steps.length === 0) {
 		return "Add at least one step";
@@ -256,13 +278,20 @@ export function ScheduleEditor({
 				return await saveSequentially(
 					drafts,
 					(item) => {
+						const itemTrigger = triggerOf(item);
 						const input = {
-							cron: item.cron.trim(),
+							// Every schedule keeps a valid cron so older apps can list it.
+							cron:
+								itemTrigger.mode === "cron" || isCronSyntax(item.cron)
+									? item.cron.trim()
+									: DEFAULT_CRON,
 							enabled: item.enabled,
 							name: item.name.trim(),
 							onlyWhenEmpty: item.onlyWhenEmpty,
 							steps: item.steps.map((step): ScheduleStep => step.step),
 							timezone: item.timezone,
+							// Always sent: it tells the API this app knows triggers.
+							trigger: triggerFromDraft(itemTrigger),
 						};
 						return schedule
 							? api.schedules.update(server.id, schedule.id, input)
@@ -362,6 +391,26 @@ export function ScheduleEditor({
 		(steps: EditableStep[]) => patch({ steps }),
 		[patch]
 	);
+	const trigger = triggerOf(draft);
+	const onMode = useCallback(
+		(mode: TriggerMode) => patch({ trigger: { ...trigger, mode } }),
+		[patch, trigger]
+	);
+	const onTrigger = useCallback(
+		(next: Partial<TriggerDraft>) =>
+			patch({ trigger: { ...trigger, ...next } }),
+		[patch, trigger]
+	);
+	/** Other schedules of this server, for "After another schedule". */
+	const others = useMemo(
+		() =>
+			(
+				queryClient.getQueryData<{ schedules: ScheduleDto[] }>(
+					panelKeys.schedules(server.id)
+				)?.schedules ?? []
+			).filter((item) => item.id !== schedule?.id),
+		[queryClient, schedule?.id, server.id]
+	);
 	const onOpenChange = useCallback(
 		(next: boolean) => {
 			if (!(next || mutation.isPending)) {
@@ -392,8 +441,9 @@ export function ScheduleEditor({
 							{schedule ? "Edit schedule" : "New schedule"}
 						</DialogTitle>
 						<DialogDescription>
-							Runs its steps in order on a cron schedule. If a step fails, the
-							rest are skipped.
+							Runs its steps in order at set times, when something happens,
+							after another schedule or once. If a step fails, the rest are
+							skipped.
 						</DialogDescription>
 					</DialogHeader>
 
@@ -424,8 +474,18 @@ export function ScheduleEditor({
 								value={draft.name}
 							/>
 						</div>
-						<div className="grid gap-1.5">
-							<Label>When</Label>
+						<TriggerModeSelect onChange={onMode} value={trigger.mode} />
+						{trigger.mode === "cron" ? null : (
+							<TriggerFields
+								draft={trigger}
+								onChange={onTrigger}
+								others={others}
+							/>
+						)}
+						<div
+							className={trigger.mode === "cron" ? "grid gap-1.5" : "hidden"}
+						>
+							<Label>Repeats</Label>
 							<Select
 								onValueChange={onPreset}
 								value={preset ? preset.cron : CUSTOM}
@@ -443,7 +503,9 @@ export function ScheduleEditor({
 								</SelectContent>
 							</Select>
 						</div>
-						<div className="grid gap-1.5">
+						<div
+							className={trigger.mode === "cron" ? "grid gap-1.5" : "hidden"}
+						>
 							<Label htmlFor={cronId}>Cron expression</Label>
 							<Input
 								aria-describedby={`${cronId}-hint`}
@@ -470,7 +532,13 @@ export function ScheduleEditor({
 									: "minute hour day-of-month month day-of-week"}
 							</p>
 						</div>
-						<div className="grid gap-1.5 sm:col-span-2">
+						<div
+							className={
+								trigger.mode === "cron" || trigger.mode === "once"
+									? "grid gap-1.5 sm:col-span-2"
+									: "hidden"
+							}
+						>
 							<Label htmlFor={zoneId}>Time zone</Label>
 							<TimeZonePicker
 								id={zoneId}
