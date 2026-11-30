@@ -52,6 +52,9 @@ export const panelKeys = {
 	players: (id: string) => [...queryKeys.server(id), "players"] as const,
 	schedules: (id: string) => [...queryKeys.server(id), "schedules"] as const,
 	sftp: (id: string) => [...queryKeys.server(id), "sftp"] as const,
+	sourceAdmins: (id: string) =>
+		[...queryKeys.server(id), "source-mods", "admins"] as const,
+	sourceMods: (id: string) => [...queryKeys.server(id), "source-mods"] as const,
 	/** Dashboard card player count (U10). */
 	statsSummary: (id: string) =>
 		[...queryKeys.server(id), "stats-summary"] as const,

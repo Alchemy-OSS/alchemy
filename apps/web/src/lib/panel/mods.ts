@@ -5,6 +5,7 @@ import type {
 	ModVersion,
 	PluginSource,
 } from "@alchemy/shared/mods";
+import { sourceModTargetFor } from "@alchemy/shared/source-mods";
 
 /** Mods tab helpers (F4). */
 
@@ -64,11 +65,13 @@ export function groupVariables(
 
 /**
  * Whether the Mods tab has something for this game: Modrinth plugins and
- * modpacks (Minecraft Java) or Steam Workshop variables.
+ * modpacks (Minecraft Java), SourceMod or CounterStrikeSharp (TF2, Left 4
+ * Dead 2, CS2) or Steam Workshop variables.
  */
 export function supportsMods(game: GameDefinition): boolean {
 	return (
 		game.family === "minecraft-java" ||
+		sourceModTargetFor(game.id) !== null ||
 		groupVariables(game, "workshop").length > 0
 	);
 }

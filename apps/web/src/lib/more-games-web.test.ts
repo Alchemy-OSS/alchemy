@@ -205,13 +205,15 @@ describe("more games: players, tabs and worlds", () => {
 		expect(gameHasTab(GAMES.cs2, "mods")).toBe(true);
 		expect(gameHasTab(GAMES.gmod, "mods")).toBe(true);
 		expect(gameHasTab(GAMES["project-zomboid"], "mods")).toBe(true);
+		// Left 4 Dead 2 has no Workshop variables, but it runs SourceMod.
+		expect(gameHasTab(GAMES.l4d2, "mods")).toBe(true);
+		expect(gameHasTab(GAMES.tf2, "mods")).toBe(true);
 		for (const gameId of [
 			"rust",
 			"valheim",
 			"palworld",
 			"terraria",
 			"satisfactory",
-			"l4d2",
 		] as const) {
 			expect(supportsMods(GAMES[gameId])).toBe(false);
 			expect(gameHasTab(GAMES[gameId], "mods")).toBe(false);
