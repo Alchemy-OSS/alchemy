@@ -931,6 +931,22 @@ export class Routes {
 	searchFiles(...args: CallArgs<Operation<"/api/servers/{id}/files/search", "get">>) {
 		return this.#http.request("get", "/api/servers/{id}/files/search", ...args);
 	}
+
+	/**
+	 * What happens when the server stops answering.
+	 * `GET /api/servers/{id}/unresponsive`
+	 */
+	getUnresponsiveSetting(...args: CallArgs<Operation<"/api/servers/{id}/unresponsive", "get">>) {
+		return this.#http.request("get", "/api/servers/{id}/unresponsive", ...args);
+	}
+
+	/**
+	 * Set what happens when the server stops answering.
+	 * `PUT /api/servers/{id}/unresponsive`
+	 */
+	setUnresponsiveSetting(...args: CallArgs<Operation<"/api/servers/{id}/unresponsive", "put">>) {
+		return this.#http.request("put", "/api/servers/{id}/unresponsive", ...args);
+	}
 }
 
 /** Route (`METHOD path`) -> its method on {@link Routes}. */
@@ -1046,4 +1062,6 @@ export const ROUTE_METHODS: Readonly<Record<string, string>> = {
 	"GET /api/status": "getPlatformStatus",
 	"GET /api/servers/{id}/crashes": "listCrashes",
 	"GET /api/servers/{id}/files/search": "searchFiles",
+	"GET /api/servers/{id}/unresponsive": "getUnresponsiveSetting",
+	"PUT /api/servers/{id}/unresponsive": "setUnresponsiveSetting",
 };

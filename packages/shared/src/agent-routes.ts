@@ -80,6 +80,7 @@ export const TOOL_NAMES: Readonly<Record<string, string>> = {
 	"GET /api/servers/{id}/source-mods": "get_source_mods",
 	"GET /api/servers/{id}/source-mods/admins": "list_game_admins",
 	"GET /api/servers/{id}/stats": "get_stats",
+	"GET /api/servers/{id}/unresponsive": "get_unresponsive_setting",
 	"GET /api/servers/{id}/version": "get_version",
 	"GET /api/servers/{id}/worlds": "list_worlds",
 	"GET /api/status": "get_platform_status",
@@ -150,6 +151,7 @@ export const TOOL_NAMES: Readonly<Record<string, string>> = {
 	"PUT /api/servers/{id}/backups/exclude": "set_backup_exclusions",
 	"PUT /api/servers/{id}/files/content": "write_file",
 	"PUT /api/servers/{id}/source-mods/admins": "save_game_admins",
+	"PUT /api/servers/{id}/unresponsive": "set_unresponsive_setting",
 };
 
 const TOOL_NAME = /^[a-z][a-z0-9_]{1,62}[a-z0-9]$/;

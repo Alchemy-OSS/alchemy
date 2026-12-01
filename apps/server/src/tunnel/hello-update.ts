@@ -1,0 +1,69 @@
+import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
+import type { ServerStatus } from "@alchemy/shared/api";
+
+import type { ConnectionMeta, HelloMessage } from "./hub";
+
+/** Statuses the hello of a connected agent may advance to installing/active. */
+const ADVANCE_ON_HELLO: ReadonlySet<ServerStatus> = new Set([
+	"queued",
+	"provisioning",
+	"waking",
+	"installing",
+	"active",
+	"unreachable",
+	"error",
+]);
+
+/** Fields persisted when an agent says hello. */
+export function helloUpdate(
+	server: GameServerDoc,
+	hello: HelloMessage,
+	meta: ConnectionMeta
+): Record<string, unknown> {
+	const set: Record<string, unknown> = {
+		// v4 F4: what the fleet view shows; health events refresh egress.
+		agent: {
+			buildId: hello.buildId ?? null,
+			connectedAt: new Date(),
+			egress: hello.egress ?? null,
+			egressCheckedAt: hello.egress ? new Date() : null,
+			// v6 H1: SNAT of game egress to the Floating IP (newer agents).
+			...(hello.snat ? { snat: hello.snat } : {}),
+			features: meta.features ?? [],
+			hostname: hello.hostname,
+			protocolVersion: hello.protocolVersion,
+			sftpFingerprint: server.agent?.sftpFingerprint ?? null,
+			version: hello.agentVersion,
+		},
+		agentConnected: true,
+		// The provisioner's stack outputs (DNS name, Floating IP) are authoritative;
+		// the agent's OS hostname and Hetzner metadata /public-ipv4 (the VM's
+		// ephemeral primary IP) only fill in when nothing was recorded (local/dev).
+		hostname: server.hostname || hello.hostname || null,
+		lastSeenAt: new Date(),
+		powerState: hello.state,
+	};
+	if (hello.publicIpv4 && !server.ipv4) {
+		set.ipv4 = hello.publicIpv4;
+	}
+	if (hello.publicIpv6) {
+		set.ipv6 = hello.publicIpv6;
+	}
+	// v3 H10: the VM's own addresses, for AGENT_IP_BINDING on reconnects.
+	set.agentPublicIpv4 = hello.publicIpv4 ?? null;
+	if (meta.remoteIp) {
+		set.agentRemoteIp = meta.remoteIp;
+	}
+	if (meta.usedNextToken && server.agentTokenHashNext) {
+		set.agentTokenHash = server.agentTokenHashNext;
+		set.agentTokenHashNext = null;
+	}
+	if (
+		server.desiredState === "running" &&
+		ADVANCE_ON_HELLO.has(server.status)
+	) {
+		set.status = hello.state === "installing" ? "installing" : "active";
+		set.statusMessage = null;
+	}
+	return set;
+}

@@ -9,6 +9,7 @@ import type {
 import { AGENT_CONNECT_PATH } from "@alchemy/shared/protocol";
 import type { Server, ServerWebSocket, Subprocess } from "bun";
 import { Client } from "ssh2";
+import { ADVERTISED_FEATURES } from "../src/agent";
 import { tempDir, waitFor } from "./helpers";
 
 const AGENT_DIR = resolve(import.meta.dir, "..");
@@ -256,25 +257,9 @@ describe("agent integration (process runtime + fake game)", () => {
 			state: "stopped",
 			type: "hello",
 		});
+		// Every implemented feature is advertised (none is gated off in this setup).
 		expect(hello.type === "hello" && hello.features).toEqual([
-			"players",
-			"extract-guard",
-			"streaming-upload",
-			"disk-events",
-			"owned-reads",
-			"hardened-runtime",
-			"offsite-backups",
-			"worlds",
-			"sftp",
-			"agent-health",
-			"agent-requests",
-			"prepare-shutdown",
-			"crash-report",
-			"fs-search",
-			"stop-timeout",
-			"extra-mounts",
-			"backup-exclude",
-			"backup-changes",
+			...ADVERTISED_FEATURES,
 		]);
 		// Unbundled agents have no build id.
 		expect(hello.type === "hello" && hello.buildId).toBeUndefined();

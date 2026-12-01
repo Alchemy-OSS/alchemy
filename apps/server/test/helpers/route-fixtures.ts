@@ -186,6 +186,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"PUT /api/servers/{id}/backups/exclude": { presets: ["logs"] },
 	"PUT /api/servers/{id}/files/content": { content: "x", path: "a.txt" },
 	"PUT /api/servers/{id}/source-mods/admins": { admins: [] },
+	"PUT /api/servers/{id}/unresponsive": { action: "restart" },
 };
 
 const SERVER_PREFIX = "/api/servers/{id}";

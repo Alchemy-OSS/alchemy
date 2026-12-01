@@ -1,11 +1,11 @@
 import { hostname } from "node:os";
 
 import type { PolarClient } from "@alchemy/auth/lib/payments";
-import {
-	GameServer,
-	type PendingUsageMeter,
-	type VmRoundUp,
-} from "@alchemy/db/models/game-server.model";
+import { GameServer } from "@alchemy/db/models/game-server.model";
+import type {
+	PendingUsageMeter,
+	VmRoundUp,
+} from "@alchemy/db/models/game-server-billing";
 import {
 	acquirePlatformLock,
 	releasePlatformLock,

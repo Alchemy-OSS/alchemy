@@ -229,6 +229,26 @@ export class Servers extends Resource {
 		});
 	}
 
+	/** What happens when the game stops answering: `off`, `notify` or `restart`. */
+	unresponsive(id: string, options?: RequestOptions) {
+		return this.http.request("get", "/api/servers/{id}/unresponsive", {
+			...options,
+			params: { id },
+		});
+	}
+
+	setUnresponsive(
+		id: string,
+		body: Schemas["UnresponsiveSettingsInput"],
+		options?: RequestOptions
+	) {
+		return this.http.request("put", "/api/servers/{id}/unresponsive", {
+			...options,
+			body,
+			params: { id },
+		});
+	}
+
 	async activity(
 		id: string,
 		query: Query<"/api/servers/{id}/activity"> = {},

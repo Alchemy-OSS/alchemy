@@ -48,7 +48,7 @@ The client groups the API by area:
 
 | Group | What it does |
 | --- | --- |
-| `client.servers` | List, create, update, delete, power, sleep, wake, plan, add-ons, console, stats, metrics |
+| `client.servers` | List, create, update, delete, power, sleep, wake, plan, add-ons, console, stats, metrics, what happens when the game stops answering |
 | `client.files` | List, read, write, upload, download, archive |
 | `client.backups` | Create, restore, delete, offsite copies, what backups leave out |
 | `client.schedules` | Scheduled tasks |
