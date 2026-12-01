@@ -235,26 +235,34 @@ export function ownedServersQuery(userId: string) {
 export async function listAccessibleServers(
 	userId: string
 ): Promise<{ access: ServerAccess; server: GameServerDoc }[]> {
-	const memberships = await ServerMember.find({ userId })
-		.lean<ServerMemberFields[]>()
-		.exec();
+	// Index-backed queries (v3 H8): owned servers via {userId, createdAt},
+	// shared ones by _id; an $or with a sort would need an in-memory SORT.
+	// Owned servers do not wait for the memberships (one wait for most users).
+	const sharedServers = async () => {
+		const memberships = await ServerMember.find({ userId })
+			.lean<ServerMemberFields[]>()
+			.exec();
+		const servers: GameServerDoc[] =
+			memberships.length > 0
+				? await GameServer.find({
+						_id: {
+							$in: memberships.map((membership) => membership.serverId),
+						},
+						status: { $ne: "deleted" },
+					}).exec()
+				: [];
+		return { memberships, servers };
+	};
+	const [owned, { memberships, servers: shared }] = await Promise.all([
+		ownedServersQuery(userId).exec(),
+		sharedServers(),
+	]);
 	const byServer = new Map(
 		memberships.map((membership) => [
 			membership.serverId.toString(),
 			membership,
 		])
 	);
-	// Two index-backed queries (v3 H8): owned servers via {userId, createdAt},
-	// shared ones by _id; an $or with a sort would need an in-memory SORT.
-	const [owned, shared] = await Promise.all([
-		ownedServersQuery(userId).exec(),
-		memberships.length > 0
-			? GameServer.find({
-					_id: { $in: memberships.map((membership) => membership.serverId) },
-					status: { $ne: "deleted" },
-				}).exec()
-			: Promise.resolve([] as GameServerDoc[]),
-	]);
 	const seen = new Set(owned.map((server) => server._id.toString()));
 	const servers = [
 		...owned,

@@ -4,6 +4,8 @@ import type { Context, MiddlewareHandler } from "hono";
 import { runAsActor, storedUserAgent } from "../lib/actor-context";
 import { clientIp } from "../lib/client-ip";
 import { ApiHttpError, tooManyRequests, unauthorized } from "../lib/errors";
+import { timed } from "../lib/http-speed";
+import { lookupSession } from "../lib/request-session";
 import { requiresSession } from "../lib/route-registry";
 import type { AppDeps, AppEnv, Principal, SessionUser } from "../types";
 import { assertNotDeletionPending } from "./account-state";
@@ -90,7 +92,8 @@ export function needsFreshSession(method: string, path: string): boolean {
 
 /**
  * Resolve the Better Auth session (user and session id) from request
- * headers (cookie or Authorization: Bearer).
+ * headers (cookie or Authorization: Bearer). One lookup per request,
+ * shared with the logging middleware (`lookupSession`).
  */
 export async function getSessionIdentity(
 	deps: Pick<AppDeps, "auth">,
@@ -98,14 +101,11 @@ export async function getSessionIdentity(
 	options: { fresh?: boolean } = {}
 ): Promise<{ sessionId: string | null; user: SessionUser } | null> {
 	try {
-		const session = await deps.auth.api.getSession({
-			headers,
-			...(options.fresh ? { query: { disableCookieCache: true } } : {}),
-		});
+		const session = await lookupSession(deps.auth, headers, options);
 		if (!session?.user) {
 			return null;
 		}
-		const id = (session.session as { id?: unknown } | undefined)?.id;
+		const id = session.session?.id;
 		return {
 			sessionId: id ? String(id) : null,
 			user: session.user as SessionUser,
@@ -150,13 +150,19 @@ export function requireUser(
 			await next();
 			return;
 		}
+		const deletionCheck = (userId: string) =>
+			timed(c, "deletion_check", () =>
+				assertNotDeletionPending(c.req.method, c.req.path, userId)
+			);
 		const token = presentedApiKey(c.req.raw.headers);
 		if (token) {
 			if (requiresSession(c.req.method, c.req.path)) {
 				throw sessionRequired();
 			}
-			const { principal, user } = await authenticateApiKey(deps.apiKeys, token);
-			await assertNotDeletionPending(c.req.method, c.req.path, user.id);
+			const { principal, user } = await timed(c, "api_key", () =>
+				authenticateApiKey(deps.apiKeys, token)
+			);
+			await deletionCheck(user.id);
 			c.set("user", user);
 			c.set("principal", principal);
 			await runAsActor(
@@ -174,7 +180,7 @@ export function requireUser(
 		const { sessionId, user } = identity;
 		// v5 H7: an account scheduled for deletion keeps only its deletion,
 		// export and account routes.
-		await assertNotDeletionPending(c.req.method, c.req.path, user.id);
+		await deletionCheck(user.id);
 		c.set("user", user);
 		c.set("principal", {
 			keyId: null,
