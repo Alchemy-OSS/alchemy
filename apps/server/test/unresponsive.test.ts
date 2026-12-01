@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
+import { GameServer } from "@alchemy/db/models/game-server.model";
 import {
 	NOT_RESPONDING_SIGNATURE,
 	type UnresponsiveAction,
@@ -301,5 +302,19 @@ describe("crash-loop notification", () => {
 		expect(countsTowardCrashLoop({ type: "power.crashed" }, crashed)).toBe(
 			true
 		);
+	});
+});
+
+describe("stored setting", () => {
+	test("the database accepts only a known action", () => {
+		const server = (unresponsive: unknown) =>
+			new GameServer({ unresponsive }).validateSync()?.errors ?? {};
+		expect(Object.keys(server({ action: "reboot" }))).toContain(
+			"unresponsive.action"
+		);
+		expect(Object.keys(server({ action: "restart" }))).not.toContain(
+			"unresponsive.action"
+		);
+		expect(Object.keys(server(null))).not.toContain("unresponsive");
 	});
 });
