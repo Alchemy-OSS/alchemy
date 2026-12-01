@@ -1,6 +1,12 @@
 import { createHetznerReader } from "./lib/hetzner-api";
 import { HetznerAvailability } from "./lib/hetzner-availability";
 import { HetznerBudget } from "./lib/hetzner-budget";
+import { BackupStorageService } from "./services/backup-storage";
+import { defaultBackupStorageBilling } from "./services/backup-storage-billing";
+import {
+	MongoBackupListSource,
+	MongoBackupStorageStore,
+} from "./services/backup-storage-store";
 import { CapacityGauge } from "./services/capacity-gauge";
 import { type DomainResolver, DomainService } from "./services/domains";
 import { FleetService } from "./services/fleet";
@@ -68,11 +74,19 @@ export function createFeatureServices(
 		config.turnstile.secretKey,
 		options.fetch
 	);
-	const offsite = new OffsiteBackupService({
+	// Add-on backup storage: allowance, retention and automatic offsite copies.
+	const backupStorage: BackupStorageService = new BackupStorageService({
+		backups: new MongoBackupListSource(),
+		billing: defaultBackupStorageBilling(config.billingMode),
+		offsiteStatus: (server, slotsUsed) => offsite.summary(server, slotsUsed),
+		store: new MongoBackupStorageStore(),
+	});
+	const offsite: OffsiteBackupService = new OffsiteBackupService({
 		bus,
 		config: config.backupS3,
 		fetch: options.s3Fetch,
 		hub,
+		storage: backupStorage,
 	});
 	const sftp = new SftpService({ dnsZone: config.dnsZone, hub });
 	// v5 B3/B5/M3: live stock, account usage and the API budget of the

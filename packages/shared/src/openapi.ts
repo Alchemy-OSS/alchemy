@@ -49,15 +49,6 @@ import {
 	PlanAvailabilityResponseSchema,
 	WaitlistResponseSchema,
 } from "./availability";
-import {
-	BackupExcludeResponseSchema,
-	SetBackupExcludeInputSchema,
-} from "./backup-exclude";
-import {
-	BackupRecordDtoSchema,
-	BackupsResponseSchema,
-	CreateBackupInputSchema,
-} from "./backups-offsite";
 import { CrashIncidentsResponseSchema } from "./crashes";
 import {
 	AddCustomDomainInputSchema,
@@ -95,6 +86,7 @@ import {
 	UpdateNotificationChannelInputSchema,
 } from "./notifications";
 import { PlatformStatusDtoSchema } from "./observability";
+import { BACKUP_ROUTES } from "./openapi-backups";
 import { FILE_ROUTES } from "./openapi-files";
 import {
 	type ApiRoute,
@@ -175,9 +167,6 @@ export type {
 
 const Lines = z.object({ lines: z.array(z.string()) });
 const ServersResponse = z.object({ servers: z.array(GameServerDtoSchema) });
-const BackupScopeQuery = z.object({
-	scope: z.enum(["local", "remote", "all"]).default("all"),
-});
 
 const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	// ---- catalog / account ------------------------------------------------
@@ -566,94 +555,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 
 	...FILE_ROUTES,
 
-	// ---- backups -------------------------------------------------------------
-	route({
-		access: "backups",
-		auth: "user",
-		method: "GET",
-		path: `${S}/backups`,
-		response: BackupsResponseSchema,
-		since: "v1",
-		summary: "Local and offsite backups",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		auth: "user",
-		body: CreateBackupInputSchema,
-		method: "POST",
-		path: `${S}/backups`,
-		response: BackupRecordDtoSchema,
-		since: "v1",
-		summary: "Create a backup",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		auth: "user",
-		method: "POST",
-		path: `${S}/backups/{backupId}/offsite`,
-		response: BackupRecordDtoSchema,
-		since: "v4",
-		summary: "Copy a local backup offsite",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		agent: {
-			deny: "Answers with a redirect to a short-lived signed link that works like a password; backups are downloaded in the panel.",
-		},
-		auth: "user",
-		method: "GET",
-		path: `${S}/backups/{backupId}/download`,
-		responseKind: "redirect",
-		since: "v4",
-		summary: "Download an offsite backup (302)",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		agent: { destructive: true },
-		auth: "user",
-		method: "POST",
-		path: `${S}/backups/{backupId}/restore`,
-		response: Ok,
-		since: "v1",
-		summary: "Restore a backup",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		auth: "user",
-		method: "DELETE",
-		path: `${S}/backups/{backupId}`,
-		query: BackupScopeQuery,
-		response: Ok,
-		since: "v1",
-		summary: "Delete a backup",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		auth: "user",
-		method: "GET",
-		path: `${S}/backups/exclude`,
-		response: BackupExcludeResponseSchema,
-		since: "v7",
-		summary: "What backups leave out",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		auth: "user",
-		body: SetBackupExcludeInputSchema,
-		method: "PUT",
-		path: `${S}/backups/exclude`,
-		response: BackupExcludeResponseSchema,
-		since: "v7",
-		summary: "Change what backups leave out",
-		tag: "Backups",
-	}),
+	...BACKUP_ROUTES,
 
 	// ---- worlds / version / modpacks / mods ---------------------------------
 	route({

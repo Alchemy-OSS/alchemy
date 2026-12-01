@@ -1,0 +1,90 @@
+---
+title: Backup space
+description: How much room your offsite backup copies have, which older copies are removed, and how to add more space.
+icon: HardDrive
+---
+
+Every paid plan includes backup space for offsite copies of your backups: a number
+of GB and a number of kept backups. You see both, and how much of them you use, in
+the **Backup space** card at the bottom of the **Backups** tab.
+
+## What uses backup space
+
+- **Offsite copies** use your backup space. They are kept in a second location, so
+  they survive even if the server's own disk is lost (see [Backups](/docs/panel/backups)).
+- **Local backups** live on the server's own disk. They use disk space, not backup
+  space, and the card lists them separately.
+
+## Copies of scheduled backups
+
+With **Copy scheduled backups offsite by themselves** on (the default), every backup
+a [schedule](/docs/panel/schedules) makes is copied offsite as soon as it is ready,
+even when the schedule's backup step does not ask for it. Turn the switch off to keep
+scheduled backups on the server only. Backups you make by hand still offer the
+**Copy offsite** choice as before.
+
+## Which copies are kept
+
+After each new offsite copy, the rule you pick removes older copies:
+
+| Rule | What is kept |
+| --- | --- |
+| **Keep the newest backups** | The newest copies, up to the number you choose (at most what your plan keeps) |
+| **Keep one a day and one a week** | The newest copy of each of the last days you choose, and the newest copy of each of the last weeks you choose |
+
+Days and weeks are counted in UTC, and a week starts on Monday.
+
+Two things are never removed by the rule:
+
+- the newest offsite copy, and
+- any copy you switch to **Always keep** in the list under the rule.
+
+Saving a new rule removes nothing at once: it runs after the next offsite copy. The
+list marks the copies it would remove then with **Removed after the next copy**.
+Copies older than your plan's offsite lifetime are still removed by the nightly
+clean-up, as described in [Backups](/docs/panel/backups).
+
+## When backup space is full
+
+When a new offsite copy would not fit, it is not made:
+
+- The card shows **Backup space is full**.
+- You get the **Backup failed** [notification](/docs/panel/notifications), with the
+  reason.
+- Local backups keep working, and nothing is deleted to make room.
+
+To make room, add backup space, remove an offsite copy, or pick a rule that keeps
+fewer copies.
+
+## Getting more backup space
+
+Choose **Get more backup space** in the card and enter the extra GB you want on top
+of your plan. You pay for it with your plan or with credits, per GB a month; see
+[Plans and billing](/docs/billing) for prices.
+
+- The change counts from the minute you save it. With credits, the difference for
+  the rest of the month is charged or refunded right away, and the next monthly
+  charge is for the new amount.
+- The way of paying is chosen with the first GB. To switch it, set the extra space
+  to 0 and add it again.
+- Set it to 0 to remove the extra space. Offsite copies you already have stay; new
+  copies must then fit what your plan includes.
+
+Extra backup space is not offered on servers without a paid plan.
+
+## Who can change what
+
+| Action | Permission needed |
+| --- | --- |
+| See backup space and mark copies to keep | Backups |
+| Change the rule and the automatic copies | Settings |
+| Add, change or remove extra backup space | Settings and Billing |
+
+## API
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/servers/{id}/backup-storage` | Allowance, usage, rule and extra GB |
+| `PATCH /api/servers/{id}/backup-storage` | Change the rule or the automatic copies |
+| `PATCH /api/servers/{id}/backup-storage/quantity` | Add, change or remove extra GB |
+| `PATCH /api/servers/{id}/backup-storage/backups/{backupId}` | Mark or unmark a copy to keep |

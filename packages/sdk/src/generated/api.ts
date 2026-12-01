@@ -613,6 +613,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/servers/{id}/backup-storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Backup space: allowance, local and offsite usage, retention rule and extra GB
+         * @description Requires permission: backups.
+         */
+        get: operations["getApiServersIdBackupStorage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set the retention rule of offsite copies and whether scheduled backups are copied offsite
+         * @description Requires permission: settings.
+         */
+        patch: operations["patchApiServersIdBackupStorage"];
+        trace?: never;
+    };
+    "/api/servers/{id}/backup-storage/backups/{backupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Mark a backup as kept so the retention rule never removes it
+         * @description Requires permission: backups.
+         */
+        patch: operations["patchApiServersIdBackupStorageBackupsBackupId"];
+        trace?: never;
+    };
+    "/api/servers/{id}/backup-storage/quantity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Buy, change or remove extra backup space (GB a month)
+         * @description Requires permission: settings, billing.
+         */
+        patch: operations["patchApiServersIdBackupStorageQuantity"];
+        trace?: never;
+    };
     "/api/servers/{id}/backups": {
         parameters: {
             query?: never;
@@ -2556,11 +2620,59 @@ export interface components {
         };
         /** @enum {string} */
         BackupRecordStatus: "creating" | "ready" | "failed" | "restoring" | "uploading" | "fetching";
+        BackupRetentionRule: components["schemas"]["KeepLastRule"] | components["schemas"]["DailyWeeklyRule"];
         BackupsResponse: {
             agentOnline: boolean;
             backups: components["schemas"]["BackupRecordDto"][];
             offsite: components["schemas"]["OffsiteBackupSummary"];
         };
+        BackupStorageAddon: {
+            available: boolean;
+            centsPerGbMonth: number;
+            maxGb: number | null;
+            payModes: components["schemas"]["BackupStoragePayWith"][];
+            payWith: components["schemas"]["BackupStoragePayWith"] | null;
+            reason: components["schemas"]["BackupStorageUnavailable"] | null;
+        };
+        BackupStorageAllowance: {
+            extraGb: number;
+            includedGb: number | null;
+            keptBackups: number;
+            totalGb: number | null;
+        };
+        BackupStorageDto: {
+            addon: components["schemas"]["BackupStorageAddon"];
+            allowance: components["schemas"]["BackupStorageAllowance"];
+            autoOffsite: boolean;
+            full: boolean;
+            keptBackupIds: string[];
+            offsite: {
+                enabled: boolean;
+                reason: ("not_configured" | "agent_outdated" | "plan_no_slots") | null;
+            };
+            retention: components["schemas"]["BackupRetentionRule"];
+            retentionDays: number;
+            retentionWouldRemove: string[];
+            usage: {
+                local: {
+                    bytes: number;
+                    count: number;
+                };
+                offsite: {
+                    bytes: number;
+                    count: number;
+                };
+            };
+        };
+        /** @enum {string} */
+        BackupStoragePayWith: "plan" | "credits";
+        BackupStorageQuantityResponse: {
+            chargedCents: number;
+            refundedCents: number;
+            storage: components["schemas"]["BackupStorageDto"];
+        };
+        /** @enum {string} */
+        BackupStorageUnavailable: "trial" | "not_offered";
         BadgeQuery: {
             /**
              * @default flat
@@ -2749,6 +2861,12 @@ export interface components {
         CustomDomainHost: string;
         /** @enum {string} */
         CustomDomainStatus: "pending" | "verified" | "misconfigured" | "failed";
+        DailyWeeklyRule: {
+            dailyDays: number;
+            /** @constant */
+            kind: "daily-weekly";
+            weeklyWeeks: number;
+        };
         DiskLevel: 85 | 95 | 98;
         DnsRecordGuidance: {
             name: string;
@@ -3165,6 +3283,14 @@ export interface components {
         JoinWaitlistResponse: {
             /** @constant */
             ok: true;
+        };
+        KeepBackupInput: {
+            keep: boolean;
+        };
+        KeepLastRule: {
+            count: number;
+            /** @constant */
+            kind: "keep-last";
         };
         /** @enum {string} */
         LegalDocumentId: "terms" | "privacy" | "acceptable-use" | "refunds";
@@ -3825,6 +3951,10 @@ export interface components {
         };
         /** @enum {string} */
         SessionClient: "web" | "native" | "extension" | "unknown";
+        SetBackupStorageQuantityInput: {
+            gb: number;
+            payWith?: components["schemas"]["BackupStoragePayWith"];
+        };
         SftpCredentialCreatedDto: {
             credential: components["schemas"]["SftpCredentialDto"];
             password: string;
@@ -3958,6 +4088,10 @@ export interface components {
             enabled?: boolean;
             name?: string;
             scope?: components["schemas"]["ApiKeyScopeInput"];
+        };
+        UpdateBackupStorageInput: {
+            autoOffsite?: boolean;
+            retention?: components["schemas"]["BackupRetentionRule"];
         };
         UpdateMemberInput: {
             permissions: components["schemas"]["GrantablePermission"][];
@@ -5720,6 +5854,167 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiServersIdBackupStorage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStorageDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    patchApiServersIdBackupStorage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBackupStorageInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStorageDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    patchApiServersIdBackupStorageBackupsBackupId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                backupId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeepBackupInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStorageDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    patchApiServersIdBackupStorageQuantity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBackupStorageQuantityInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStorageQuantityResponse"];
+                };
             };
             /** @description Error (`ApiError`) */
             default: {

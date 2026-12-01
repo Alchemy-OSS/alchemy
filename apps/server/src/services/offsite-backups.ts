@@ -18,14 +18,12 @@ import {
 	type BackupS3Config,
 	type BackupsResponse,
 	backupObjectKey,
-	DELETED_SERVER_BACKUP_GRACE_DAYS,
 	type DeleteBackupScope,
 	DOWNLOAD_URL_TTL_SECONDS,
 	FETCH_URL_TTL_SECONDS,
 	isAllowedBackupUrl,
 	type OffsiteBackupSummary,
 	planMultipartParts,
-	STALE_MULTIPART_UPLOAD_HOURS,
 	UPLOAD_PART_URL_TTL_SECONDS,
 	UPLOAD_PARTS_PER_CALL,
 } from "@alchemy/shared/backups-offsite";
@@ -39,6 +37,8 @@ import type { ServerBus } from "../realtime/bus";
 import type { TunnelHub } from "../tunnel/hub";
 import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
 import { logActivity } from "./activity";
+import type { BackupStorageService } from "./backup-storage";
+import { type OffsiteSweepResult, sweepOffsiteStorage } from "./offsite-sweep";
 import { S3Client } from "./s3";
 import { findUsers } from "./users";
 
@@ -51,7 +51,7 @@ const SWEEP_LEASE_MS = 2 * HOUR_MS;
 const SWEEP_CHECK_MS = 15 * 60_000;
 const ERROR_MAX_CHARS = 500;
 
-type RecordLean = BackupRecordFields & { _id: Types.ObjectId };
+export type RecordLean = BackupRecordFields & { _id: Types.ObjectId };
 
 export const offsiteDisabled = () =>
 	conflict("Offsite backups are not configured", "offsite_disabled");
@@ -89,6 +89,11 @@ export interface OffsiteDeps {
 	config: BackupS3Config | null;
 	fetch?: typeof fetch;
 	hub: Pick<TunnelHub, "call" | "hasFeature" | "isConnected">;
+	/**
+	 * Add-on backup storage: the GB allowance checked before every copy,
+	 * the retention rule run after it, automatic copies of schedules.
+	 */
+	storage?: BackupStorageService | null;
 }
 
 /**
@@ -100,6 +105,8 @@ export interface OffsiteDeps {
  */
 export class OffsiteBackupService {
 	readonly s3: S3Client | null;
+	/** Add-on backup storage (routes in `routes/backup-storage.ts` read it here). */
+	readonly storage: BackupStorageService | null;
 	private readonly deps: OffsiteDeps;
 	private readonly uploading = new Set<string>();
 	private timer: ReturnType<typeof setInterval> | null = null;
@@ -110,6 +117,7 @@ export class OffsiteBackupService {
 	constructor(deps: OffsiteDeps) {
 		this.deps = deps;
 		this.s3 = deps.config ? new S3Client(deps.config, deps.fetch) : null;
+		this.storage = deps.storage ?? null;
 	}
 
 	get enabled(): boolean {
@@ -460,6 +468,13 @@ export class OffsiteBackupService {
 				slots,
 				options.scheduleId ?? null
 			);
+			// Add-on backup storage: refused before any upload when it does not fit.
+			await this.storage?.assertRoom(
+				server,
+				backupId,
+				local.sizeBytes,
+				victims.reduce((sum, record) => sum + record.sizeBytes, 0)
+			);
 			const dto = await this.runUpload(
 				s3,
 				server,
@@ -472,6 +487,13 @@ export class OffsiteBackupService {
 					log.warn("offsite rotation failed", { error: errorMessage(error) })
 				);
 			}
+			await this.storage
+				?.applyRetention(server, backupId, (id) =>
+					this.removeRemoteCopy(serverId, id)
+				)
+				.catch((error) =>
+					log.warn("offsite retention failed", { error: errorMessage(error) })
+				);
 			return dto;
 		} finally {
 			this.uploading.delete(key);
@@ -711,6 +733,22 @@ export class OffsiteBackupService {
 		this.publish(serverId, record, true);
 	}
 
+	/** Add-on backup storage: whether a scheduled backup is copied offsite by itself. */
+	async autoOffsite(serverId: string): Promise<boolean> {
+		return this.enabled && (await this.storage?.autoOffsite(serverId)) === true;
+	}
+
+	/** Removes the offsite copy of one backup (retention rule). */
+	private async removeRemoteCopy(
+		serverId: string,
+		backupId: string
+	): Promise<void> {
+		const record = await this.findRecord(serverId, backupId);
+		if (record?.s3Key && record.uploadedAt) {
+			await this.deleteRemote(serverId, record);
+		}
+	}
+
 	private async findRecord(serverId: string, backupId: string) {
 		return await BackupRecord.findOne({
 			backupId,
@@ -942,92 +980,29 @@ export class OffsiteBackupService {
 	 * servers deleted over DELETED_SERVER_BACKUP_GRACE_DAYS ago, and multipart
 	 * uploads older than STALE_MULTIPART_UPLOAD_HOURS that no record tracks.
 	 */
-	async sweep(
-		now = new Date()
-	): Promise<{ aborted: number; expired: number; orphaned: number }> {
-		const result = { aborted: 0, expired: 0, orphaned: 0 };
+	async sweep(now = new Date()): Promise<OffsiteSweepResult> {
 		const { s3 } = this;
-		if (!s3) {
-			return result;
-		}
 		if (
-			!(await acquirePlatformLock(
-				SWEEP_LOCK,
-				this.instanceId,
-				SWEEP_LEASE_MS,
-				now
-			))
+			!(
+				s3 &&
+				(await acquirePlatformLock(
+					SWEEP_LOCK,
+					this.instanceId,
+					SWEEP_LEASE_MS,
+					now
+				))
+			)
 		) {
-			return result;
+			return { aborted: 0, expired: 0, orphaned: 0 };
 		}
 		try {
-			const expired = await BackupRecord.find({
-				expiresAt: { $lte: now },
-				s3Key: { $ne: null },
-			})
-				.lean<RecordLean[]>()
-				.exec();
-			for (const record of expired) {
-				await this.deleteRemote(record.serverId.toString(), record).catch(
-					(error) =>
-						log.warn("expiring backup failed", { error: errorMessage(error) })
-				);
-				result.expired += 1;
-			}
-			const cutoff = new Date(
-				now.getTime() - DELETED_SERVER_BACKUP_GRACE_DAYS * DAY_MS
+			return await sweepOffsiteStorage(s3, now, (serverId, record) =>
+				this.deleteRemote(serverId, record)
 			);
-			const deleted = await GameServer.find({
-				deletedAt: { $lte: cutoff },
-				status: "deleted",
-			})
-				.select({ _id: 1 })
-				.lean()
-				.exec();
-			for (const server of deleted) {
-				const records = await BackupRecord.find({ serverId: server._id })
-					.lean<RecordLean[]>()
-					.exec();
-				for (const record of records) {
-					if (record.s3Key) {
-						await s3.deleteObject(record.s3Key).catch(() => undefined);
-						result.orphaned += 1;
-					}
-				}
-				await BackupRecord.deleteMany({ serverId: server._id }).exec();
-			}
-			const staleBefore =
-				now.getTime() - STALE_MULTIPART_UPLOAD_HOURS * HOUR_MS;
-			// Copies interrupted by a restart: back to ready (their upload is aborted below).
-			await BackupRecord.updateMany(
-				{
-					status: { $in: ["uploading", "fetching"] },
-					updatedAt: { $lte: new Date(staleBefore) },
-				},
-				{ $set: { status: "ready", uploadId: null } }
-			).exec();
-			const uploads = await s3.listMultipartUploads(s3.config.prefix);
-			for (const upload of uploads) {
-				if (upload.initiated.getTime() > staleBefore) {
-					continue;
-				}
-				const tracked = await BackupRecord.exists({
-					status: "uploading",
-					uploadId: upload.uploadId,
-				}).exec();
-				if (!tracked) {
-					await s3
-						.abortMultipartUpload(upload.key, upload.uploadId)
-						.catch(() => undefined);
-					result.aborted += 1;
-				}
-			}
-			log.info("backup sweep finished", result);
 		} finally {
 			await releasePlatformLock(SWEEP_LOCK, this.instanceId).catch(
 				() => undefined
 			);
 		}
-		return result;
 	}
 }
