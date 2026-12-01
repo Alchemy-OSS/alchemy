@@ -75,6 +75,17 @@ export function defaultRetentionRule(
 }
 
 /**
+ * The most copies a rule can keep at once. A daily and weekly rule keeps
+ * one copy per day and one per week, and the newest copy counts for both
+ * its day and its week.
+ */
+export function retentionRuleMaxCopies(rule: BackupRetentionRule): number {
+	return rule.kind === "keep-last"
+		? rule.count
+		: rule.dailyDays + Math.max(0, rule.weeklyWeeks - 1);
+}
+
+/**
  * Why a rule does not fit the server's plan, in plain words, or null when
  * it fits: no more copies than the plan keeps, no longer than a copy
  * lives.
@@ -99,6 +110,10 @@ export function retentionRuleProblem(
 		rule.weeklyWeeks * DAYS_PER_WEEK > limits.retentionDays
 	) {
 		return `Offsite backups are kept for ${limits.retentionDays} days on this plan, so at most ${Math.floor(limits.retentionDays / DAYS_PER_WEEK)} weeks`;
+	}
+	const copies = retentionRuleMaxCopies(rule);
+	if (copies > limits.keptBackups) {
+		return `This plan keeps at most ${limits.keptBackups} offsite backups, and this rule can need ${copies}`;
 	}
 	return null;
 }

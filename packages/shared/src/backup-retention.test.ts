@@ -138,7 +138,7 @@ describe("retention rule limits", () => {
 		).toBeNull();
 		expect(
 			retentionRuleProblem(
-				{ dailyDays: 7, kind: "daily-weekly", weeklyWeeks: 2 },
+				{ dailyDays: 4, kind: "daily-weekly", weeklyWeeks: 2 },
 				limits
 			)
 		).toBeNull();
@@ -148,6 +148,21 @@ describe("retention rule limits", () => {
 		expect(retentionRuleProblem({ count: 6, kind: "keep-last" }, limits)).toBe(
 			"This plan keeps at most 5 offsite backups"
 		);
+		// verify-A: one a day for 7 days can never fit 5 kept backups.
+		expect(
+			retentionRuleProblem(
+				{ dailyDays: 7, kind: "daily-weekly", weeklyWeeks: 0 },
+				limits
+			)
+		).toBe(
+			"This plan keeps at most 5 offsite backups, and this rule can need 7"
+		);
+		expect(
+			retentionRuleProblem(
+				{ dailyDays: 5, kind: "daily-weekly", weeklyWeeks: 2 },
+				limits
+			)
+		).toContain("can need 6");
 	});
 
 	it("refuses days or weeks longer than an offsite copy lives", () => {

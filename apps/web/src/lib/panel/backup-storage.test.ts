@@ -103,12 +103,12 @@ describe("retention form", () => {
 		).toEqual({ ok: true, rule: { count: 3, kind: "keep-last" } });
 		expect(
 			ruleFromDraft(
-				{ count: "", dailyDays: "7", kind: "daily-weekly", weeklyWeeks: "2" },
+				{ count: "", dailyDays: "4", kind: "daily-weekly", weeklyWeeks: "2" },
 				limits
 			)
 		).toEqual({
 			ok: true,
-			rule: { dailyDays: 7, kind: "daily-weekly", weeklyWeeks: 2 },
+			rule: { dailyDays: 4, kind: "daily-weekly", weeklyWeeks: 2 },
 		});
 	});
 
@@ -132,6 +132,13 @@ describe("retention form", () => {
 		expect(
 			ruleFromDraft(
 				{ count: "", dailyDays: "7", kind: "daily-weekly", weeklyWeeks: "3" },
+				limits
+			).ok
+		).toBe(false);
+		// One a day for 7 days needs 7 copies; the plan keeps 5.
+		expect(
+			ruleFromDraft(
+				{ count: "", dailyDays: "7", kind: "daily-weekly", weeklyWeeks: "0" },
 				limits
 			).ok
 		).toBe(false);
