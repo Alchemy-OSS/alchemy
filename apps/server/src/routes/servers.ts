@@ -138,12 +138,16 @@ export function createServerRoutes(deps: AppDeps) {
 		assertAccountScope(c.var.principal?.scope, "create servers");
 		const input = await readJson(c, CreateServerInputSchema);
 		// v5 B6: creating (and paying for) servers needs the current terms.
-		await assertConsent(user.id);
+		// The consent and the server count are read at once; the consent
+		// refusal still comes first.
+		const [, count] = await Promise.all([
+			assertConsent(user.id),
+			GameServer.countDocuments({
+				status: { $ne: "deleted" },
+				userId: user.id,
+			}).exec(),
+		]);
 		const { game, plan } = resolveCreateInput(input, billing, config);
-		const count = await GameServer.countDocuments({
-			status: { $ne: "deleted" },
-			userId: user.id,
-		}).exec();
 		if (count >= config.maxServersPerUser) {
 			throw forbidden(
 				`You can have at most ${config.maxServersPerUser} servers`
@@ -174,17 +178,22 @@ export function createServerRoutes(deps: AppDeps) {
 		);
 		deps.capacity.invalidate();
 		const serverId = server._id.toString();
-		await logCreated(server, game, plan, input, user.id);
 		if (!paid) {
+			// The activity first: the deploy job starts at once and logs its own.
+			await logCreated(server, game, plan, input, user.id);
 			await queue.enqueue(serverId, "deploy");
 			return c.json({ checkoutUrl: null, server: store.toDto(server) }, 201);
 		}
 		try {
-			const checkout = await billing.createCheckout(server, {
-				email: user.email,
-				id: user.id,
-				name: user.name,
-			});
+			// The activity is written while Polar makes the checkout.
+			const [checkout] = await Promise.all([
+				billing.createCheckout(server, {
+					email: user.email,
+					id: user.id,
+					name: user.name,
+				}),
+				logCreated(server, game, plan, input, user.id),
+			]);
 			server.billing.checkoutId = checkout.id;
 			await server.save();
 			return c.json(

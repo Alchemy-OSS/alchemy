@@ -228,8 +228,10 @@ export class TrialService {
 		emailVerified?: boolean | null;
 		id: string;
 	}): Promise<TrialStatusDto> {
-		const account = await this.account(user.id);
-		const serverId = await this.liveTrialServer(user.id);
+		const [account, serverId] = await Promise.all([
+			this.account(user.id),
+			this.liveTrialServer(user.id),
+		]);
 		const hours = Math.max(0, account.freeMinutesRemaining) / 60;
 		let reason: TrialStatusDto["reason"] = null;
 		if (!this.deps.config.trialEnabled) {

@@ -76,20 +76,24 @@ export async function assertCanSell(
 			reason: "region_closed",
 		});
 	}
-	if (!(await deps.availability.inStock(plan.id, location))) {
+	// Stock and the account limits are both (cached) Hetzner reads: asked at
+	// once, then refused in the same order as before (sold out first).
+	const [inStock, blocking] = await Promise.all([
+		deps.availability.inStock(plan.id, location),
+		input.skipCapacity
+			? null
+			: deps.capacity.blockingResource({
+					staticIp: input.staticIp,
+					volumeGb: plan.volumeGb,
+				}),
+	]);
+	if (!inStock) {
 		throw capacityUnavailable({
 			location,
 			planId: plan.id,
 			reason: "sold_out",
 		});
 	}
-	if (input.skipCapacity) {
-		return;
-	}
-	const blocking = await deps.capacity.blockingResource({
-		staticIp: input.staticIp,
-		volumeGb: plan.volumeGb,
-	});
 	if (blocking) {
 		throw capacityUnavailable({
 			location,
