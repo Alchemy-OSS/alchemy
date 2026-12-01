@@ -19,7 +19,9 @@ import {
 } from "./models/installed-mod.model";
 // v4/v5 models: imported so `syncIndexes` builds their indexes.
 import "./models/account-deletion.model";
+import "./models/ai-daily-spend.model";
 import "./models/backup-record.model";
+import "./models/credit-wallet.model";
 import "./models/fleet-rollout.model";
 import "./models/platform-status-sample.model";
 import "./models/provisioner-slot.model";

@@ -214,6 +214,8 @@ await usage
 		log.error("usage settle failed", { error: errorMessage(error) })
 	);
 usage?.start();
+// Credits wallet: settled charges go to Polar's credits meter (only with a Polar credits port).
+deps.credits.outbox?.start();
 deps.scheduler.start();
 deps.notifier?.start();
 // v4 loops: trial metering, metrics flush, domain verifier, rollouts, backup sweep.
@@ -269,6 +271,7 @@ log.info("control plane ready", {
 const runtime: Runtime = {
 	async stop() {
 		usage?.stop();
+		await deps.credits.outbox?.stop();
 		maintenance.stop();
 		await watchdog.stop();
 		deps.trial.stop();
