@@ -235,3 +235,65 @@ export function agentStatus(route: ApiRoute): AgentStatus {
 	}
 	return { kind: "generated", name: toolName(route) };
 }
+
+// ---- Rules both generators share ---------------------------------------------
+
+/** Only a full stop, a question or an exclamation mark ends a sentence. */
+const SENTENCE_END = /[.!?]$/;
+
+/**
+ * A route summary as a sentence for a tool description or a doc comment:
+ * "Provisioning jobs (summaries)" gets its full stop after the bracket.
+ */
+export function summarySentence(route: Pick<ApiRoute, "summary">): string {
+	const summary = route.summary.trim();
+	return SENTENCE_END.test(summary) ? summary : `${summary}.`;
+}
+
+/**
+ * Generated tools and methods describe JSON answers only; a route that
+ * answers otherwise (a redirect, a stream) needs `agent.deny` with a reason.
+ */
+export function assertJsonAnswer(route: ApiRoute): void {
+	if (route.responseKind !== undefined && route.responseKind !== "json") {
+		throw new Error(
+			`${routeKey(route)} answers with ${route.responseKind}, not JSON: give it agent.deny with a reason`
+		);
+	}
+}
+
+type JsonSchemaNode = Record<string, unknown>;
+
+/**
+ * A JSON schema without the {@link OMITTED_INPUT_FIELDS}, wherever they
+ * appear: top-level and nested object properties, `required` lists, array
+ * items and every `anyOf` / `oneOf` / `allOf` member.
+ */
+export function withoutOmittedFields(schema: JsonSchemaNode): JsonSchemaNode {
+	const out: JsonSchemaNode = { ...schema };
+	if (out.properties && typeof out.properties === "object") {
+		const properties: JsonSchemaNode = {};
+		for (const [name, value] of Object.entries(
+			out.properties as JsonSchemaNode
+		)) {
+			if (!Object.hasOwn(OMITTED_INPUT_FIELDS, name)) {
+				properties[name] = withoutOmittedFields(value as JsonSchemaNode);
+			}
+		}
+		out.properties = properties;
+	}
+	if (Array.isArray(out.required)) {
+		out.required = (out.required as string[]).filter(
+			(name) => !Object.hasOwn(OMITTED_INPUT_FIELDS, name)
+		);
+	}
+	if (out.items && typeof out.items === "object") {
+		out.items = withoutOmittedFields(out.items as JsonSchemaNode);
+	}
+	for (const key of ["anyOf", "oneOf", "allOf"]) {
+		if (Array.isArray(out[key])) {
+			out[key] = (out[key] as JsonSchemaNode[]).map(withoutOmittedFields);
+		}
+	}
+	return out;
+}

@@ -531,7 +531,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		path: `${S}/plan`,
 		response: ChangePlanResponseSchema,
 		since: "v2",
-		summary: "Change plan (ends a trial)",
+		summary: "Change plan",
 		tag: "Billing",
 	}),
 

@@ -1,3 +1,5 @@
+import { userLinkOf } from "@amajorai/alchemy-sdk";
+
 import { RefusedError } from "./refusal";
 import { cleanLine, LIMITS, redact, UNTRUSTED_WARNING } from "./safety";
 import { ADDRESS_CHARS, ENUM_CHARS, num } from "./tool-kit";
@@ -28,9 +30,7 @@ function errorFields(error: unknown) {
 			? fields.details
 			: {}
 	) as Record<string, unknown>;
-	const link = [details.approvalUrl, details.checkoutUrl].find(
-		(value) => typeof value === "string" && value.startsWith("https://")
-	);
+	const link = userLinkOf(details);
 	return {
 		code: cleanLine(fields.code, ENUM_CHARS),
 		link: link === undefined ? "" : cleanLine(link, ADDRESS_CHARS * 4),

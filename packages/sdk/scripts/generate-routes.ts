@@ -15,19 +15,19 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
 	agentStatus,
+	assertJsonAnswer,
 	isDestructive,
 	isPurchase,
 	routeKey,
 	sdkMethodName,
+	summarySentence,
 } from "@alchemy/shared/agent-routes";
 import { API_ROUTES, type ApiRoute } from "@alchemy/shared/openapi";
 
 export const ROUTES_OUTPUT = fileURLToPath(
 	new URL("../src/generated/routes.ts", import.meta.url)
 );
-const JSON_ANSWERS = new Set([undefined, "json"]);
 const METHOD_NAME = /^[a-z][A-Za-z0-9]*$/;
-const TRAILING_STOP = /[.)!?]$/;
 /** Names `HttpClient` and its subclasses already use. */
 const RESERVED = new Set(["constructor", "json", "request", "send", "url"]);
 
@@ -48,11 +48,7 @@ export function planMethods(
 		if (agentStatus(route).kind !== "generated") {
 			continue;
 		}
-		if (!JSON_ANSWERS.has(route.responseKind)) {
-			throw new Error(
-				`${routeKey(route)} answers with ${route.responseKind}, not JSON: give it agent.deny with a reason`
-			);
-		}
+		assertJsonAnswer(route);
 		const name = sdkMethodName(route);
 		if (!METHOD_NAME.test(name) || RESERVED.has(name) || names.has(name)) {
 			throw new Error(
@@ -71,8 +67,7 @@ export function planMethods(
 }
 
 function docLines(route: ApiRoute): string[] {
-	const summary = route.summary.trim();
-	const lines = [TRAILING_STOP.test(summary) ? summary : `${summary}.`];
+	const lines = [summarySentence(route)];
 	if (isPurchase(route)) {
 		lines.push(
 			"Spends money: the answer can be a payment or approval link for a person."

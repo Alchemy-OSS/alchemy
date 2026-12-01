@@ -16,10 +16,12 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
 	agentStatus,
+	assertJsonAnswer,
 	isDestructive,
 	isPurchase,
 	isValidToolName,
 	routeKey,
+	summarySentence,
 	toolKind,
 } from "@alchemy/shared/agent-routes";
 import { API_ROUTES, type ApiRoute, pathParams } from "@alchemy/shared/openapi";
@@ -37,8 +39,6 @@ const OUTPUT = fileURLToPath(
 const SERVER_PATH = "/api/servers/{id}";
 const SERVER_ID_FIELD = "serverId";
 const BODY_FIELD = "body";
-const JSON_ANSWERS = new Set([undefined, "json"]);
-const TRAILING_STOP = /[.)!?]$/;
 
 /** What the generator decided for one route. */
 export interface PlannedTool {
@@ -78,11 +78,6 @@ function accessSentence(route: ApiRoute): string | null {
 	return `Needs the permission ${list.join(" and ")} on the server.`;
 }
 
-function sentence(text: string): string {
-	const trimmed = text.trim();
-	return TRAILING_STOP.test(trimmed) ? trimmed : `${trimmed}.`;
-}
-
 function describeTool(
 	route: ApiRoute,
 	kind: "action" | "read",
@@ -103,7 +98,7 @@ function describeTool(
 			"CHANGES THINGS on the user's account or server: call it only for a change the user asked for."
 		);
 	}
-	parts.push(sentence(route.summary));
+	parts.push(summarySentence(route));
 	if (kind === "read") {
 		parts.push("Reads only and changes nothing.");
 	}
@@ -200,11 +195,7 @@ function bodyPart(
 }
 
 function planTool(route: ApiRoute, name: string): PlannedTool {
-	if (!JSON_ANSWERS.has(route.responseKind)) {
-		throw new Error(
-			`${routeKey(route)} answers with ${route.responseKind}, not JSON: give it agent.deny with a reason`
-		);
-	}
+	assertJsonAnswer(route);
 	const kind = toolKind(route);
 	const destructive = isDestructive(route);
 	const purchase = isPurchase(route);
