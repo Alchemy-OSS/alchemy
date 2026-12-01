@@ -35,7 +35,13 @@ const CHECKED_EXTENSIONS = [
 
 /** Vendored or generated paths that the rule does not cover. */
 const EXCLUDED_PREFIXES = [".agents/", ".claude/", "patches/", "node_modules/"];
-const EXCLUDED_SUFFIXES = [".d.ts"];
+const EXCLUDED_SUFFIXES = [".d.ts", ".generated.ts"];
+/**
+ * Output of a generator (`bun run generate`), such as the SDK types and the
+ * MCP tool table. Nobody edits these by hand; they grow with the route table,
+ * and Biome skips them too.
+ */
+const EXCLUDED_SEGMENTS = ["/generated/"];
 
 export type Baseline = Record<string, number>;
 
@@ -50,6 +56,9 @@ export function isChecked(path: string): boolean {
 		return false;
 	}
 	if (EXCLUDED_SUFFIXES.some((suffix) => path.endsWith(suffix))) {
+		return false;
+	}
+	if (EXCLUDED_SEGMENTS.some((segment) => path.includes(segment))) {
 		return false;
 	}
 	return CHECKED_EXTENSIONS.some((ext) => path.endsWith(ext));

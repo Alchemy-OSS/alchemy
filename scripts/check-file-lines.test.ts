@@ -38,6 +38,16 @@ describe("isChecked", () => {
 		expect(isChecked(".agents/skills/x/index.ts")).toBe(false);
 		expect(isChecked("patches/alchemy.patch")).toBe(false);
 	});
+
+	test("skips generator output but not the generators", () => {
+		expect(isChecked("packages/sdk/src/generated/api.ts")).toBe(false);
+		expect(isChecked("packages/mcp/src/generated/tools.ts")).toBe(false);
+		expect(
+			isChecked("apps/web/src/components/anatomy/figures.generated.ts")
+		).toBe(false);
+		expect(isChecked("packages/mcp/scripts/generate-tools.ts")).toBe(true);
+		expect(isChecked("packages/mcp/test/generated.test.ts")).toBe(true);
+	});
 });
 
 describe("findProblems", () => {

@@ -28,6 +28,7 @@
   "scripts": {
     "build": "tsdown",
     "check-types": "tsc --noEmit",
+    "generate": "bun scripts/generate-tools.ts",
     "test": "bun test"
   },
   "dependencies": {
@@ -37,6 +38,7 @@
   },
   "devDependencies": {
     "@alchemy/config": "workspace:*",
+    "@alchemy/shared": "workspace:*",
     "@types/bun": "catalog:",
     "tsdown": "^0.23.0",
     "typescript": "^6.0.3"
