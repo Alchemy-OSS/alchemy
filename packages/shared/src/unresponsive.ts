@@ -33,6 +33,15 @@ import type { CrashSignature } from "./crashes";
 export const UNRESPONSIVE_ACTIONS = ["off", "notify", "restart"] as const;
 export const UnresponsiveActionSchema = z.enum(UNRESPONSIVE_ACTIONS);
 export type UnresponsiveAction = z.infer<typeof UnresponsiveActionSchema>;
+
+/** The name of each choice, in the panel and in the activity log. */
+export const UNRESPONSIVE_ACTION_LABELS: Readonly<
+	Record<UnresponsiveAction, string>
+> = {
+	notify: "Tell me",
+	off: "Do nothing",
+	restart: "Tell me and restart it",
+};
 /** Servers without a stored setting notify only. */
 export const DEFAULT_UNRESPONSIVE_ACTION: UnresponsiveAction = "notify";
 
@@ -158,16 +167,23 @@ export const NOT_RESPONDING_SIGNATURE: CrashSignature = {
 	title: "Not responding",
 };
 
-function minutesText(ms: number): string {
-	const minutes = Math.max(1, Math.round(ms / 60_000));
-	return minutes === 1 ? "1 minute" : `${minutes} minutes`;
+/**
+ * A span in words for the messages and the panel: seconds below two
+ * minutes ("90 seconds"), whole minutes from there ("3 minutes").
+ */
+export function durationText(ms: number): string {
+	const seconds = Math.max(1, Math.round(ms / 1000));
+	if (seconds < 120) {
+		return seconds === 1 ? "1 second" : `${seconds} seconds`;
+	}
+	return `${Math.round(seconds / 60)} minutes`;
 }
 
 /** Activity and notification text of a `detected` event. */
 export function unresponsiveMessage(
 	event: Pick<UnresponsiveEvent, "outcome" | "unansweredMs">
 ): string {
-	const lead = `The server is running but stopped answering for ${minutesText(event.unansweredMs)}`;
+	const lead = `The server is running but stopped answering for ${durationText(event.unansweredMs)}`;
 	switch (event.outcome) {
 		case "restarting":
 			return `${lead}. It is being restarted.`;

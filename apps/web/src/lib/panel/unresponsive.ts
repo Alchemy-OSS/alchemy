@@ -3,9 +3,11 @@ import {
 	MAX_CRASH_RESTARTS,
 } from "@alchemy/shared/crash-loop";
 import { PLAYERS_POLL_INTERVAL_MS } from "@alchemy/shared/protocol";
-import type {
-	UnresponsiveAction,
-	UnresponsiveSettingsDto,
+import {
+	durationText,
+	UNRESPONSIVE_ACTION_LABELS,
+	type UnresponsiveAction,
+	type UnresponsiveSettingsDto,
 } from "@alchemy/shared/unresponsive";
 
 /**
@@ -23,17 +25,17 @@ export interface UnresponsiveOption {
 export const UNRESPONSIVE_OPTIONS: readonly UnresponsiveOption[] = [
 	{
 		hint: "Show it under Crashes and send a crash notification.",
-		label: "Tell me",
+		label: UNRESPONSIVE_ACTION_LABELS.notify,
 		value: "notify",
 	},
 	{
 		hint: `Also restart the server. After ${MAX_CRASH_RESTARTS} restarts within ${CRASH_WINDOW_TEXT} it stops trying, the same as after crashes.`,
-		label: "Tell me and restart it",
+		label: UNRESPONSIVE_ACTION_LABELS.restart,
 		value: "restart",
 	},
 	{
 		hint: "Don't check whether the server still answers.",
-		label: "Do nothing",
+		label: UNRESPONSIVE_ACTION_LABELS.off,
 		value: "off",
 	},
 ];
@@ -47,13 +49,7 @@ export function unresponsiveOption(
 	);
 }
 
-function duration(seconds: number): string {
-	if (seconds < 60) {
-		return `${seconds} seconds`;
-	}
-	const minutes = Math.round(seconds / 60);
-	return minutes === 1 ? "1 minute" : `${minutes} minutes`;
-}
+const duration = (seconds: number) => durationText(seconds * 1000);
 
 /** How the check works, from the numbers the control plane uses. */
 export function unresponsiveExplainer(
