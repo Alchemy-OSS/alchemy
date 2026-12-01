@@ -5,22 +5,20 @@ import {
 } from "@alchemy/shared/addon-prices";
 
 import {
-	type AddonBillingState,
-	type AddonPayer,
-	AddonPayment,
-	type AddonPaymentDeps,
-	addMonthsUtc,
-	applyRenewalStep,
 	type CreditsSubscription,
 	MemoryAddonCreditsStore,
+} from "../src/addons/credits-renewal";
+import { AddonPayment, type AddonPaymentDeps } from "../src/addons/payment";
+import {
+	type AddonBillingState,
+	addonPlanTypeUnavailable,
+} from "../src/addons/plan-billing";
+import { type AddonPayer, quoteAddon } from "../src/addons/quote";
+import {
 	NotConnectedWallet,
-	quoteAddon,
-	renewalStep,
-	resourceAddonUnits,
-	ServerRecordBillingState,
 	type Wallet,
 	type WalletDebitResult,
-} from "../src/addons/payment";
+} from "../src/addons/wallet";
 import { ApiHttpError } from "../src/lib/errors";
 
 const MYSQL = ADDON_PRICES["database-mysql"].monthlyCents;
@@ -75,15 +73,25 @@ class FakeWallet implements Wallet {
 	}
 }
 
-function setup(wallet: Wallet, start = new Date("2027-01-31T10:00:00Z")) {
+/**
+ * The port with a fake wallet, an in-memory credits store and a billing
+ * state that records units (or answers with `setUnits`).
+ */
+function setup(
+	wallet: Wallet,
+	start = new Date("2027-01-31T10:00:00Z"),
+	setUnits?: AddonBillingState["setUnits"]
+) {
 	const clock = { now: start };
 	const units: [string, number][] = [];
 	const switches: [string, boolean][] = [];
 	const billingState: AddonBillingState = {
-		setUnits: (_payer, addonId, count) => {
-			units.push([addonId, count]);
-			return Promise.resolve();
-		},
+		setUnits:
+			setUnits ??
+			((_payer, addonId, count) => {
+				units.push([addonId, count]);
+				return Promise.resolve();
+			}),
 	};
 	const credits = new MemoryAddonCreditsStore();
 	const deps: AddonPaymentDeps = {
@@ -163,32 +171,58 @@ describe("paying with the plan", () => {
 		]);
 	});
 
-	test("refuses to sell what the server record cannot hold yet", async () => {
-		const state = new ServerRecordBillingState(() => false);
+	test("a refusal of the billing state sells nothing", async () => {
+		const { payment } = setup(new NotConnectedWallet(), undefined, () =>
+			Promise.reject(addonPlanTypeUnavailable())
+		);
 		expect(
-			await refusal(() => state.setUnits(PAYER, "database-mysql", 1))
-		).toBe("503 addon_billing_unavailable");
-		const ready = new ServerRecordBillingState(() => true);
-		// Account add-ons have no server record to bill on.
-		expect(
-			await refusal(() =>
-				ready.setUnits(
-					{ accountId: "acct_1", serverId: null },
-					"priority-support",
-					1
-				)
-			)
-		).toBe("503 addon_billing_unavailable");
+			await refusal(() => payment.start(PAYER, "database-mysql", 1, "plan"))
+		).toBe("409 addon_plan_type_unavailable");
 	});
 
-	test("reads billable units from the record, ignoring anything that is not a count", () => {
-		const record = {
-			addonUnits: { "database-mysql": 2, "database-redis": "3", website: -1 },
-		} as never;
-		expect(resourceAddonUnits(record, "database-mysql")).toBe(2);
-		expect(resourceAddonUnits(record, "database-redis")).toBe(0);
-		expect(resourceAddonUnits(record, "website")).toBe(0);
-		expect(resourceAddonUnits({}, "database-mysql")).toBe(0);
+	test("changes the billed units of a resource add-on, not of a switched one", async () => {
+		const { payment, units } = setup(new NotConnectedWallet());
+		await payment.start(PAYER, "database-mysql", 2, "plan");
+		expect(
+			await payment.setQuantity(PAYER, "database-mysql", 3, "plan")
+		).toEqual({ chargedCents: 0, mode: "plan", nextChargeAt: null });
+		expect(units.at(-1)).toEqual(["database-mysql", 3]);
+		expect(
+			await refusal(() => payment.setQuantity(PAYER, "static-ip", 1, "plan"))
+		).toBe("409 addon_not_switchable");
+	});
+});
+
+describe("per unit pricing (contract for resource add-ons)", () => {
+	// The database branch bills each database: 5 units cost 5 times one.
+	const UNITS = 5;
+
+	test("the quote is the unit price times the units, in both ways", () => {
+		const one = quoteAddon("database-mysql", 1, "plan");
+		const five = quoteAddon("database-mysql", UNITS, "plan");
+		expect(five.monthlyCents).toBe(one.monthlyCents * UNITS);
+		expect(five.hourlyCents).toBeCloseTo(one.hourlyCents * UNITS, 10);
+		expect(quoteAddon("database-mysql", UNITS, "credits").creditsMonthly).toBe(
+			MYSQL * UNITS
+		);
+	});
+
+	test("plan: the billing state receives every unit", async () => {
+		const { payment, units } = setup(new NotConnectedWallet());
+		await payment.start(PAYER, "database-mysql", UNITS, "plan");
+		expect(units).toEqual([["database-mysql", UNITS]]);
+	});
+
+	test("credits: the first month and every renewal charge every unit", async () => {
+		const wallet = new FakeWallet(100_000);
+		const { clock, payment } = setup(wallet);
+		await payment.start(PAYER, "database-mysql", UNITS, "credits");
+		clock.now = new Date("2027-02-28T10:00:00Z");
+		await payment.renewDue(() => Promise.resolve());
+		expect(wallet.debits.map((debit) => debit.cents)).toEqual([
+			MYSQL * UNITS,
+			MYSQL * UNITS,
+		]);
 	});
 });
 
@@ -253,138 +287,56 @@ describe("paying with credits", () => {
 	});
 });
 
-describe("renewal rule", () => {
-	const anchor = new Date("2027-01-31T10:00:00Z");
-	const subscription: CreditsSubscription = {
-		accountId: "acct_1",
-		addonId: "database-mysql",
-		anchor,
-		nextChargeAt: addMonthsUtc(anchor, 1),
-		paymentNeededSince: null,
-		periodsCharged: 1,
-		quantity: 1,
-		serverId: "srv_1",
-		status: "active",
-	};
-
-	test("charges on the anchor day, or the month's last day, without drifting", () => {
-		expect(addMonthsUtc(anchor, 1).toISOString()).toBe(
-			"2027-02-28T10:00:00.000Z"
+describe("changing the quantity with credits", () => {
+	test("charges the added units for the rest of the month, once", async () => {
+		const wallet = new FakeWallet(100_000);
+		// 31 Jan to 28 Feb (28 days); half way through.
+		const { clock, payment } = setup(wallet);
+		await payment.start(PAYER, "database-mysql", 1, "credits");
+		clock.now = new Date("2027-02-14T10:00:00Z");
+		const result = await payment.setQuantity(
+			PAYER,
+			"database-mysql",
+			3,
+			"credits"
 		);
-		expect(addMonthsUtc(anchor, 2).toISOString()).toBe(
-			"2027-03-31T10:00:00.000Z"
-		);
-		expect(
-			addMonthsUtc(new Date("2028-01-31T00:00:00Z"), 1).toISOString()
-		).toBe("2028-02-29T00:00:00.000Z");
-		expect(addMonthsUtc(anchor, 12).toISOString()).toBe(
-			"2028-01-31T10:00:00.000Z"
-		);
+		expect(result.chargedCents).toBe(MYSQL);
+		await payment.setQuantity(PAYER, "database-mysql", 3, "credits");
+		expect(wallet.debits.map((debit) => debit.cents)).toEqual([MYSQL, MYSQL]);
 	});
 
-	test("waits until due, then charges the next period with its own key", () => {
-		const before = new Date("2027-02-28T09:59:59Z");
+	test("refuses without enough credits and keeps the old quantity", async () => {
+		const wallet = new FakeWallet(MYSQL);
+		const { clock, credits, payment } = setup(wallet);
+		await payment.start(PAYER, "database-mysql", 1, "credits");
+		clock.now = new Date("2027-02-01T10:00:00Z");
 		expect(
-			renewalStep({
-				balanceCents: 0,
-				monthlyCents: MYSQL,
-				now: before,
-				subscription,
-			})
-		).toEqual({ action: "wait", at: subscription.nextChargeAt });
-		const due = new Date("2027-02-28T10:00:00Z");
-		const step = renewalStep({
-			balanceCents: MYSQL,
-			monthlyCents: MYSQL,
-			now: due,
-			subscription,
-		});
-		expect(step).toMatchObject({
-			action: "charge",
-			cents: MYSQL,
-			nextChargeAt: new Date("2027-03-31T10:00:00Z"),
-			period: 1,
-			periodStart: subscription.nextChargeAt,
-		});
-		const next = applyRenewalStep(subscription, step);
-		expect(next).toMatchObject({ periodsCharged: 2, status: "active" });
-		const again = renewalStep({
-			balanceCents: MYSQL,
-			monthlyCents: MYSQL,
-			now: new Date("2027-03-31T10:00:00Z"),
-			subscription: next,
-		});
-		expect(again.action === "charge" && again.idempotencyKey).not.toBe(
-			step.action === "charge" && step.idempotencyKey
+			await refusal(() =>
+				payment.setQuantity(PAYER, "database-mysql", 2, "credits")
+			)
+		).toBe("402 wallet_insufficient");
+		expect((await credits.find(PAYER, "database-mysql"))?.quantity).toBe(1);
+	});
+
+	test("refuses an add-on not paid with credits, or waiting for credits", async () => {
+		const wallet = new FakeWallet(MYSQL);
+		const { clock, credits, payment } = setup(wallet);
+		expect(
+			await refusal(() =>
+				payment.setQuantity(PAYER, "database-mysql", 2, "credits")
+			)
+		).toBe("404 not_found");
+		await payment.start(PAYER, "database-mysql", 1, "credits");
+		clock.now = new Date("2027-02-28T10:00:00Z");
+		await payment.renewDue(() => Promise.resolve());
+		expect((await credits.find(PAYER, "database-mysql"))?.status).toBe(
+			"payment_needed"
 		);
-	});
-
-	test("at zero balance: payment needed, data kept for the grace days, then removed", () => {
-		const due = new Date("2027-02-28T10:00:00Z");
-		const first = renewalStep({
-			balanceCents: MYSQL - 1,
-			graceDays: 7,
-			monthlyCents: MYSQL,
-			now: due,
-			subscription,
-		});
-		expect(first).toEqual({
-			action: "payment_needed",
-			graceEndsAt: new Date(due.getTime() + 7 * DAY),
-			since: due,
-		});
-		const waiting = applyRenewalStep(subscription, first);
-		expect(waiting.status).toBe("payment_needed");
-		// Still inside the grace days: the same deadline.
-		const later = renewalStep({
-			balanceCents: 0,
-			graceDays: 7,
-			monthlyCents: MYSQL,
-			now: new Date(due.getTime() + 6 * DAY),
-			subscription: waiting,
-		});
-		expect(later).toEqual(first);
 		expect(
-			renewalStep({
-				balanceCents: 0,
-				graceDays: 7,
-				monthlyCents: MYSQL,
-				now: new Date(due.getTime() + 7 * DAY),
-				subscription: waiting,
-			})
-		).toEqual({ action: "remove" });
-	});
-
-	test("credits added during the grace days pay the missed period from its due date", () => {
-		const due = new Date("2027-02-28T10:00:00Z");
-		const waiting: CreditsSubscription = {
-			...subscription,
-			paymentNeededSince: due,
-			status: "payment_needed",
-		};
-		const step = renewalStep({
-			balanceCents: MYSQL,
-			monthlyCents: MYSQL,
-			now: new Date(due.getTime() + 3 * DAY),
-			subscription: waiting,
-		});
-		expect(step).toMatchObject({ action: "charge", periodStart: due });
-		expect(applyRenewalStep(waiting, step)).toMatchObject({
-			nextChargeAt: new Date("2027-03-31T10:00:00Z"),
-			paymentNeededSince: null,
-			status: "active",
-		});
-	});
-
-	test("a stopped add-on is never charged", () => {
-		expect(
-			renewalStep({
-				balanceCents: 10_000,
-				monthlyCents: MYSQL,
-				now: new Date("2030-01-01T00:00:00Z"),
-				subscription: { ...subscription, status: "stopped" },
-			})
-		).toEqual({ action: "none" });
+			await refusal(() =>
+				payment.setQuantity(PAYER, "database-mysql", 2, "credits")
+			)
+		).toBe("402 wallet_insufficient");
 	});
 });
 

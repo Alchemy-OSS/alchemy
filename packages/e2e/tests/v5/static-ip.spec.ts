@@ -58,15 +58,15 @@ test("adding the static IP in settings enables auto-wake; removing it turns auto
 	expect(removed.autoWake?.enabled ?? false).toBe(false);
 });
 
-test("an unpaid add-on checkout is offered on the success page and in settings", async ({
+test("a Static IP requested under the old second checkout no longer waits for one", async ({
 	api,
 	page,
 	server,
 	serverUrl,
 }) => {
-	// Subscription billing: the add-on chosen at create is a second checkout.
-	// The e2e stack runs without billing, so seed the requested-but-unpaid
-	// state; the PATCH the button sends then applies the add-on directly.
+	// Add-ons are on the server's own bill now: a request left from the
+	// old second checkout is not shown as pending, and switching the add-on
+	// on in settings applies it directly (the e2e stack runs without billing).
 	await withDb((db) =>
 		db
 			.collection("game_server")
@@ -75,26 +75,19 @@ test("an unpaid add-on checkout is offered on the success page and in settings",
 				{ $set: { "billing.staticIpRequested": true, staticIp: false } }
 			)
 	);
-	expect((await api.server(server.id))?.staticIpPending).toBe(true);
+	expect((await api.server(server.id))?.staticIpPending).toBeUndefined();
 
 	await page.goto(`/success?serverId=${server.id}`);
-	await expect(page.getByText(/Next step: Static IP/)).toBeVisible();
-	await expect(
-		page.getByRole("button", { name: "Complete Static IP checkout" })
-	).toBeVisible();
+	await expect(page.getByText(/Next step: Static IP/)).toHaveCount(0);
 
 	await page.goto(`${serverUrl}/settings`);
-	const card = page.locator("#static-ip");
-	await expect(card.getByText("Checkout pending")).toBeVisible();
-	await card
-		.getByRole("button", { name: "Complete Static IP checkout" })
-		.click();
-	await expect
-		.poll(async () => (await api.server(server.id))?.staticIp, {
-			message: "staticIp turned on",
-		})
-		.toBe(true);
-	expect((await api.server(server.id))?.staticIpPending).toBeUndefined();
+	await expect(
+		page.getByRole("button", { name: "Complete Static IP checkout" })
+	).toHaveCount(0);
+	const added = GameServerDtoSchema.parse(
+		await api.ok("PATCH", `/api/servers/${server.id}`, { staticIp: true })
+	);
+	expect(added.staticIp).toBe(true);
 });
 
 test("trial servers never get a static IP", async ({

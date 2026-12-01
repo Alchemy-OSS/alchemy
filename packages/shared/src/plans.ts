@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import {
 	ADDON_METER_STATES,
-	addonForMeterState,
+	addonMeterHourlyCents,
 	STATIC_IP_ADDON as CATALOG_STATIC_IP_ADDON,
 } from "./addons";
 import type { GameDefinition } from "./games";
@@ -943,8 +943,8 @@ export function usageRateCents(plan: Plan, state: UsageMeterState): number {
 		case "hibernated":
 			return plan.priceHibernatedHourlyCents;
 		default:
-			// Add-on states (v5 B2 `static_ip`): the catalog's hourly price.
-			return addonForMeterState(state)?.priceHourlyCents ?? 0;
+			// Add-on states (`static_ip`, add-ons paid with the plan): hourly price per unit.
+			return addonMeterHourlyCents(state);
 	}
 }
 

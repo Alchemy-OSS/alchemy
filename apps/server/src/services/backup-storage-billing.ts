@@ -10,14 +10,13 @@ import {
 
 import {
 	type AddonCreditsStore,
-	type AddonPayer,
-	AddonPayment,
 	addMonthsUtc,
 	MemoryAddonCreditsStore,
-	NotConnectedWallet,
-	ServerRecordBillingState,
-	type Wallet,
-} from "../addons/payment";
+} from "../addons/credits-renewal";
+import { AddonPayment } from "../addons/payment";
+import { ServerRecordBillingState } from "../addons/plan-billing";
+import type { AddonPayer } from "../addons/quote";
+import { NotConnectedWallet, type Wallet } from "../addons/wallet";
 import { ApiHttpError, badRequest, conflict } from "../lib/errors";
 
 /**
@@ -87,7 +86,9 @@ export function defaultBackupStorageBilling(
 	const credits = new MemoryAddonCreditsStore();
 	const wallet = new NotConnectedWallet();
 	const payment = new AddonPayment({
-		billingState: new ServerRecordBillingState(),
+		// The platform mode decides whether plan-paid GB are billed at all and
+		// which plan types are refused; never a fixed mode here.
+		billingState: new ServerRecordBillingState({ billingMode }),
 		credits,
 		now,
 		// Backup storage is not a switch handler add-on.

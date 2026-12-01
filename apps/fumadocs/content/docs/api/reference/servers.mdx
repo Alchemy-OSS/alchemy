@@ -76,7 +76,8 @@ Owned and shared servers.
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
-                }
+                },
+                "unavailableReason": { "type": "string" }
               },
               "required": ["available", "id", "on", "pending"],
               "additionalProperties": false
@@ -455,7 +456,8 @@ Create a server.
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991
-              }
+              },
+              "unavailableReason": { "type": "string" }
             },
             "required": ["available", "id", "on", "pending"],
             "additionalProperties": false
@@ -778,7 +780,8 @@ Get a server.
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
-          }
+          },
+          "unavailableReason": { "type": "string" }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
@@ -1151,7 +1154,8 @@ Update settings, subdomain, ports, SFTP, public status.
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
-          }
+          },
+          "unavailableReason": { "type": "string" }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
@@ -1453,7 +1457,8 @@ Turn an add-on on.
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
-          }
+          },
+          "unavailableReason": { "type": "string" }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
@@ -1755,7 +1760,8 @@ Turn an add-on off.
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
-          }
+          },
+          "unavailableReason": { "type": "string" }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
@@ -2057,7 +2063,8 @@ Delete a server.
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
-          }
+          },
+          "unavailableReason": { "type": "string" }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false
@@ -2596,7 +2603,8 @@ Accept the game's EULA.
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
-          }
+          },
+          "unavailableReason": { "type": "string" }
         },
         "required": ["available", "id", "on", "pending"],
         "additionalProperties": false

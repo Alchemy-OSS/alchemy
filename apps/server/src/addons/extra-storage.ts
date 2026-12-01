@@ -125,7 +125,6 @@ export const extraStorageHandler: AddonHandler = {
 		};
 	},
 	isOn: (server) => serverExtraStorageGb(server) > 0,
-	isPending: () => false,
 	label: "Extra storage",
 	meter: {
 		// The Volume exists awake and asleep: every minute is billed while on.

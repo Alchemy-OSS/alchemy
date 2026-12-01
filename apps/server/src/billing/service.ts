@@ -131,29 +131,6 @@ function withServerId(url: string, serverId: string): string {
 	}
 }
 
-/**
- * v5 B2 (subscription billing): an add-on chosen at create has its own
- * checkout (the DTO's `staticIpPending`; PATCH { staticIp: true } returns
- * its URL). Noted in the activity feed once the plan is paid.
- */
-async function logAddonsPending(server: GameServerDoc): Promise<void> {
-	for (const { subscription } of ADDON_HANDLERS) {
-		// Add-ons without subscription billing (extra storage) have no checkout.
-		if (!subscription) {
-			continue;
-		}
-		const state = subscription.read(server);
-		if (!state.requested || state.onStored) {
-			continue;
-		}
-		await logActivity({
-			message: subscription.activity.pending.message,
-			serverId: server._id.toString(),
-			type: subscription.activity.pending.type,
-		});
-	}
-}
-
 /** Mongo filter / update on a record path an add-on handler names. */
 function byPath(path: string, value: unknown): Record<string, unknown> {
 	return { [path]: value };
@@ -208,70 +185,6 @@ export class BillingService {
 		return handler?.subscription
 			? (this.options.products[handler.addon.polarSlug] ?? null)
 			: null;
-	}
-
-	/** v5 B2: Polar product of the Static IP add-on (`POLAR_PRODUCTS["static-ip"]`). */
-	staticIpProductId(): string | null {
-		return this.addonProductId(STATIC_IP_ADDON.id);
-	}
-
-	/**
-	 * Subscription billing: a checkout for an add-on of a paid server. Its
-	 * own subscription; once paid the webhook turns the add-on on and its
-	 * handler applies it (v5 B2 Static IP: the network redeploy).
-	 */
-	async createAddonCheckout(
-		handler: AddonHandler,
-		server: Pick<GameServerDoc, "_id" | "slug">,
-		user: CheckoutUser
-	): Promise<{ id: string; url: string }> {
-		const { polar } = this.options;
-		const productId = this.addonProductId(handler.addon.id);
-		const { subscription } = handler;
-		if (!(polar && productId && subscription)) {
-			throw serviceUnavailable(
-				`No Polar product is configured for the ${handler.label} add-on (POLAR_PRODUCTS["${handler.addon.polarSlug}"])`,
-				"billing_not_configured"
-			);
-		}
-		const serverId = server._id.toString();
-		try {
-			const checkout = await polar.checkouts.create({
-				customerEmail: user.email,
-				externalCustomerId: user.id,
-				metadata: { addon: handler.addon.id, serverId, slug: server.slug },
-				products: [productId],
-				successUrl: withServerId(this.options.successUrl, serverId),
-				...(user.name ? { customerName: user.name } : {}),
-			});
-			await GameServer.updateOne(
-				{ _id: server._id },
-				{ $set: byPath(subscription.paths.checkoutId, checkout.id) }
-			).exec();
-			return { id: checkout.id, url: checkout.url };
-		} catch (error) {
-			log.error(`${subscription.logName} checkout creation failed`, {
-				error: errorMessage(error),
-				serverId,
-			});
-			throw new ApiHttpError(
-				502,
-				"checkout_failed",
-				"Could not create the checkout. Please try again."
-			);
-		}
-	}
-
-	/**
-	 * v5 B2 (subscription billing): a checkout for the Static IP add-on of
-	 * a paid server. Its own subscription; once paid the webhook turns the
-	 * add-on on (`staticIp`) and queues the network redeploy.
-	 */
-	createStaticIpCheckout(
-		server: Pick<GameServerDoc, "_id" | "slug">,
-		user: CheckoutUser
-	): Promise<{ id: string; url: string }> {
-		return this.createAddonCheckout(staticIpHandler, server, user);
 	}
 
 	/**
@@ -661,7 +574,6 @@ export class BillingService {
 				serverId,
 				type: "billing.paid",
 			});
-			await logAddonsPending(server);
 			return;
 		}
 		if (server.suspendedAt) {

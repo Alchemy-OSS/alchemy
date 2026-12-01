@@ -403,9 +403,9 @@ export const GameServerDtoSchema = z.object({
 	 */
 	staticIp: z.boolean().optional(),
 	/**
-	 * v5 B2 (subscription billing): the add-on was chosen at create but its
-	 * own checkout is still unpaid; PATCH { staticIp: true } returns the
-	 * checkout URL (402). Only present when true.
+	 * v5 B2 (subscription billing): the add-on's own checkout was unpaid. No
+	 * longer sent (add-ons are on the server's own bill, none has a checkout
+	 * of its own); kept so answers of older APIs still parse.
 	 */
 	staticIpPending: z.boolean().optional(),
 	status: ServerStatusSchema,
