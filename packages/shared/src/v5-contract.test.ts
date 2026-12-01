@@ -32,7 +32,6 @@ import {
 	HETZNER_LIMIT_ENV,
 	HetznerServerTypesResponseSchema,
 	isPlanInStock,
-	JoinWaitlistInputSchema,
 	PlanAvailabilityResponseSchema,
 	planAvailabilityFromServerTypes,
 } from "./availability";
@@ -75,12 +74,8 @@ import { NOTIFICATION_EVENT_INFO, NOTIFICATION_EVENTS } from "./notifications";
 import { API_ROUTES, buildOpenApiDocument, V5_ROUTES } from "./openapi";
 import {
 	billedRunningMinutes,
-	COMING_SOON_LOCATIONS,
 	idleHibernateAtMinutes,
-	isLocationOpen,
 	isPlanSellable,
-	LAUNCH_LOCATIONS,
-	LAUNCH_WAKER_NETWORK_ZONES,
 	LEGACY_PLAN_IDS,
 	LegacyPlanIdSchema,
 	LOCATION_LIST,
@@ -198,26 +193,20 @@ describe("v5 plans (B1)", () => {
 		}
 	});
 
-	test("launch is EU-only; other regions are coming soon", () => {
-		expect([...LAUNCH_LOCATIONS]).toEqual(["fsn1", "nbg1", "hel1"]);
+	test("every region sells every sellable plan; retired plans sell nowhere", () => {
 		for (const location of LOCATION_LIST) {
-			expect(location.comingSoon).toBe(!isLocationOpen(location.id));
-			const sellableHere = SELLABLE_PLAN_LIST.some((plan) =>
-				planSellableIn(plan, location.id)
-			);
-			expect(sellableHere).toBe(!location.comingSoon);
+			for (const plan of SELLABLE_PLAN_LIST) {
+				expect(planSellableIn(plan, location.id)).toBe(true);
+			}
+			expect(planSellableIn(PLANS.titan, location.id)).toBe(false);
 		}
-		expect([...COMING_SOON_LOCATIONS].sort()).toEqual(["ash", "hil", "sin"]);
-		expect(planSellableIn(PLANS.titan, "fsn1")).toBe(false);
-		expect(planSellableIn(PLANS.colossus, "hel1")).toBe(true);
-		expect(planSellableIn(PLANS.colossus, "ash")).toBe(false);
 	});
 
-	test("one EU waker serves every launch location", () => {
-		expect([...LAUNCH_WAKER_NETWORK_ZONES]).toEqual(["eu-central"]);
-		for (const location of LAUNCH_LOCATIONS) {
-			expect(networkZoneOf(location)).toBe("eu-central");
-		}
+	test("each network zone has its own waker zone", () => {
+		expect(networkZoneOf("fsn1")).toBe("eu-central");
+		expect(networkZoneOf("hel1")).toBe("eu-central");
+		expect(networkZoneOf("ash")).toBe("us-east");
+		expect(networkZoneOf("hil")).toBe("us-west");
 		expect(networkZoneOf("sin")).toBe("ap-southeast");
 	});
 
@@ -250,13 +239,18 @@ describe("v5 plans (B1)", () => {
 			target: PLANS.ember,
 		});
 		expect(down.ok ? null : down.code).toBe("volume_shrink");
-		const usOnly = validatePlanChange({
+		const inUs = validatePlanChange({
 			current: PLANS.inferno,
 			game: java,
 			location: "ash",
 			target: PLANS.blaze,
 		});
-		expect(usOnly.ok ? null : usOnly.code).toBe("unavailable_in_location");
+		expect(inUs).toEqual({
+			keepsLargerVolume: true,
+			ok: true,
+			serverTypeChanges: true,
+			volumeGrows: false,
+		});
 	});
 
 	test("an existing Volume is never shrunk by the new, smaller plan sizes", () => {
@@ -461,7 +455,7 @@ describe("v5 unit economics (H4)", () => {
 	});
 });
 
-describe("v5 availability, waitlist and capacity (B3, B5, M5)", () => {
+describe("v5 availability and capacity (B3, B5)", () => {
 	const now = new Date("2026-10-24T12:00:00Z");
 
 	test("stock is read from server_types locations[].available", () => {
@@ -506,22 +500,6 @@ describe("v5 availability, waitlist and capacity (B3, B5, M5)", () => {
 		expect(isPlanInStock(dto, "spark", "nbg1")).toBe(true);
 		expect(isPlanInStock(dto, "spark", "hel1")).toBe(false);
 		expect(isPlanInStock(dto, "unknown", "fsn1")).toBe(false);
-	});
-
-	test("waitlist input normalizes the email and rejects junk", () => {
-		const input = JoinWaitlistInputSchema.parse({
-			email: "  Player@Example.COM ",
-			location: "ash",
-			reason: "region_coming_soon",
-		});
-		expect(input.email).toBe("player@example.com");
-		expect(
-			JoinWaitlistInputSchema.safeParse({
-				email: "nope",
-				location: "ash",
-				reason: "region_coming_soon",
-			}).success
-		).toBe(false);
 	});
 
 	test("capacity gauge: alert at 80%, refuse new creates at 90%", () => {
@@ -841,7 +819,6 @@ describe("v5 client gating and wire compatibility", () => {
 				staticIpAddon: true,
 				supportDiscordUrl: null,
 				supportEmail: "help@example.test",
-				waitlist: true,
 			}).success
 		).toBe(true);
 	});

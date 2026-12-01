@@ -265,7 +265,7 @@ describe("L5 rollout: GS_NETWORK_ONLY host key backstop", () => {
 			"const hostKeySeed = yield* declareHostKeySeed;"
 		);
 		expect(src("platform.ts")).toMatch(PLATFORM_SEED_ALWAYS);
-		expect(src("customer-base.ts")).toContain(
+		expect(src("customer-wakers.ts")).toContain(
 			"const declaredSeed = yield* declareHostKeySeed;"
 		);
 	});

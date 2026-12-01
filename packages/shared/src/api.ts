@@ -184,8 +184,6 @@ import { TurnstileTokenSchema } from "./turnstile";
  * ---- v5 ------------------------------------------------------------------
  * (Registry entries: `V5_ROUTES` in `@alchemy/shared/openapi`.)
  *   GET    /api/plans/availability               -> PlanAvailabilityResponse                (public)   (B3, `@alchemy/shared/availability`)
- *   POST   /api/waitlist  JoinWaitlistInput      -> JoinWaitlistResponse                    (public)   (B3/M5)
- *   GET    /api/admin/waitlist                   -> WaitlistResponse                        (operator)
  *   GET    /api/admin/capacity                   -> CapacityGaugeDto                        (operator) (B5)
  *   GET    /api/legal                            -> LegalIndexDto                           (public)   (B6, `@alchemy/shared/legal`)
  *   POST   /api/account/consent AcceptTermsInput -> AccountDto                              (session)  (B6)
@@ -213,7 +211,7 @@ import { TurnstileTokenSchema } from "./turnstile";
  * `consent_required` (400 at sign-up, 403 on create/checkout/plan/
  * staticIp; details: { version }), `consent_outdated` (409, accepting a
  * version that is not current), `deletion_pending` (403), `servers_busy`
- * (409), `confirmation_mismatch` (400), `waitlist_invalid` (400).
+ * (409), `confirmation_mismatch` (400).
  *
  * ---- v6 ------------------------------------------------------------------
  * (Registry entries: `V6_ROUTES` in `@alchemy/shared/openapi`.)
@@ -910,8 +908,6 @@ export const CatalogFeaturesSchema = z.object({
 	turnstileSiteKey: z.string().nullable(),
 	/** GS_DNS_ZONE configured: vanity subdomains + custom domains. */
 	vanityDomains: z.boolean(),
-	/** Sold-out plans and coming-soon regions offer the waitlist (B3/M5). */
-	waitlist: z.boolean().optional(),
 });
 export type CatalogFeatures = z.infer<typeof CatalogFeaturesSchema>;
 

@@ -16,9 +16,7 @@ import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 import { ServerInvite } from "@alchemy/db/models/server-invite.model";
 import { TrialAccount } from "@alchemy/db/models/trial-account.model";
 import { TrialClaim } from "@alchemy/db/models/trial-claim.model";
-import { WaitlistEntry } from "@alchemy/db/models/waitlist-entry.model";
 import { WakerNode } from "@alchemy/db/models/waker-node.model";
-import { WAITLIST_MAX_AGE_DAYS } from "@alchemy/shared/availability";
 import {
 	WAKER_API_PREFIX,
 	WAKER_HEADERS,
@@ -41,7 +39,6 @@ import {
 import { GameFirewallResolver } from "../src/services/game-firewalls";
 import { retryPendingTrialUpgrades } from "../src/services/plan-change";
 import { needsFreshSession } from "../src/services/session";
-import { purgeNotifiedWaitlist } from "../src/services/waitlist";
 import { createGameServer, createTestApp, createUser } from "./helpers/app";
 import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";
 
@@ -75,7 +72,6 @@ beforeEach(async () => {
 			ServerInvite.deleteMany({}),
 			TrialAccount.deleteMany({}),
 			TrialClaim.deleteMany({}),
-			WaitlistEntry.deleteMany({}),
 			WakerNode.deleteMany({}),
 			mongoose.connection.collection("user").deleteMany({}),
 		]);
@@ -553,34 +549,6 @@ describe("v5 fixes: retention and migrations", () => {
 		);
 		expect(Object.fromEntries(byUser)).toEqual({ a: 720, b: 1200, c: 300 });
 		expect(await migrateTrialAllowance()).toBe(0);
-	});
-
-	itMongo("unrenewed waitlist entries expire after a year", async () => {
-		const now = new Date();
-		await WaitlistEntry.create([
-			{ email: "old@x.test", location: "ash", reason: "region_coming_soon" },
-			{ email: "new@x.test", location: "ash", reason: "region_coming_soon" },
-			{
-				email: "told@x.test",
-				location: "ash",
-				notifiedAt: new Date(now.getTime() - 91 * DAY),
-				reason: "region_coming_soon",
-			},
-		]);
-		await WaitlistEntry.collection.updateOne(
-			{ email: "old@x.test" },
-			{
-				$set: {
-					updatedAt: new Date(
-						now.getTime() - (WAITLIST_MAX_AGE_DAYS + 1) * DAY
-					),
-				},
-			}
-		);
-		expect(await purgeNotifiedWaitlist(now)).toBe(2);
-		expect(
-			(await WaitlistEntry.find({}).lean()).map((entry) => entry.email)
-		).toEqual(["new@x.test"]);
 	});
 });
 

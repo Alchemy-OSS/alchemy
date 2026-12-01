@@ -1,6 +1,11 @@
 import { z } from "zod";
 
 import {
+	COST_ASSUMPTIONS_BY_ZONE,
+	type CostAssumptions,
+	type ServerTypeCost,
+} from "./cost-snapshots";
+import {
 	EU_LOCATIONS,
 	type LocationId,
 	PLAN_LIST,
@@ -9,8 +14,9 @@ import {
 	PRICE_ZONE_LIST,
 	type PriceZone,
 	type PriceZoneId,
+	planInLocation,
 	STATIC_IP_ADDON,
-	scalePlanPrices,
+	serverTypeIn,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 } from "./plans";
 
@@ -60,75 +66,6 @@ export const MIN_USAGE_RATE_MARKUP = 1.15;
 /** EUR → USD rate used for live prices, with a safety buffer (H4). */
 export const EUR_TO_USD_BUFFERED = 1.19;
 
-export interface ServerTypeCost {
-	hourlyCents: number;
-	monthlyCents: number;
-}
-
-export interface CostAssumptions {
-	/** ISO date the prices were read. */
-	asOf: string;
-	/** Floating IPv4, per month (the Static IP add-on's cost). */
-	floatingIpv4MonthlyCents: number;
-	/** Primary IPv4 of a VM, per month (billed hourly while the VM exists). */
-	primaryIpv4MonthlyCents: number;
-	/** Per Hetzner server type name (`cx23`, …). */
-	serverTypes: Record<string, ServerTypeCost>;
-	source: "snapshot" | "live";
-	/** Volume storage per GB-month. */
-	volumeGbMonthlyCents: number;
-}
-
-/**
- * Snapshots of Hetzner's `GET /v1/pricing` on 2026-11-28 (net EUR prices
- * × {@link EUR_TO_USD_BUFFERED}; the ECB rate that day was 1.0957), per
- * price zone, the most expensive location of the zone. They include
- * Hetzner's 2026 price rises. IPv4 and Volume prices are the same in every
- * location. Zones without a snapshot sell no current plan (the US only
- * has the first CPX generation). Re-check with the script before creating
- * Polar prices.
- *
- * | type  | Helsinki | Nuremberg, Falkenstein | Singapore | (EUR / month)
- * | cpx22 | 16.49    | 19.49                  | 26.49     |
- * | cpx32 | 29.99    | 35.49                  | 48.99     |
- * | cpx42 | 58.99    | 69.49                  | 93.49     |
- * | cpx62 | 110.49   | 129.99                 | 171.99    |
- */
-export const COST_ASSUMPTIONS_BY_ZONE: Partial<
-	Record<PriceZoneId, CostAssumptions>
-> = {
-	eu: {
-		asOf: "2026-11-28",
-		floatingIpv4MonthlyCents: 357,
-		primaryIpv4MonthlyCents: 59.5,
-		serverTypes: {
-			ccx23: { hourlyCents: 16.3982, monthlyCents: 10_232.81 },
-			ccx33: { hourlyCents: 26.4061, monthlyCents: 16_480.31 },
-			cpx22: { hourlyCents: 3.7128, monthlyCents: 2319.31 },
-			cpx32: { hourlyCents: 6.7711, monthlyCents: 4223.31 },
-			cpx42: { hourlyCents: 13.2566, monthlyCents: 8269.31 },
-			cpx62: { hourlyCents: 24.7877, monthlyCents: 15_468.81 },
-		},
-		source: "snapshot",
-		volumeGbMonthlyCents: 6.8068,
-	},
-	sin: {
-		asOf: "2026-11-28",
-		floatingIpv4MonthlyCents: 357,
-		primaryIpv4MonthlyCents: 59.5,
-		serverTypes: {
-			ccx23: { hourlyCents: 20.6941, monthlyCents: 12_910.31 },
-			ccx33: { hourlyCents: 33.2724, monthlyCents: 20_764.31 },
-			cpx22: { hourlyCents: 5.0575, monthlyCents: 3152.31 },
-			cpx32: { hourlyCents: 9.3415, monthlyCents: 5829.81 },
-			cpx42: { hourlyCents: 17.8262, monthlyCents: 11_125.31 },
-			cpx62: { hourlyCents: 32.7964, monthlyCents: 20_466.81 },
-		},
-		source: "snapshot",
-		volumeGbMonthlyCents: 6.8068,
-	},
-};
-
 const EU_COST_SNAPSHOT = COST_ASSUMPTIONS_BY_ZONE.eu;
 if (!EU_COST_SNAPSHOT) {
 	throw new Error("COST_ASSUMPTIONS_BY_ZONE has no Europe snapshot");
@@ -138,24 +75,26 @@ if (!EU_COST_SNAPSHOT) {
 export const COST_ASSUMPTIONS: CostAssumptions = EU_COST_SNAPSHOT;
 
 /**
- * The plans a price zone can sell or run, at that zone's prices: every
- * plan whose server type exists in one of the zone's locations, scaled
- * with the zone's multiplier (`scalePlanPrices`).
+ * The plans a price zone can sell or run, as sold there: every plan
+ * whose server type exists in one of the zone's locations, at the zone's
+ * prices and on the zone's server type (`planInLocation`; the US runs the
+ * first CPX generation).
  */
 export function zonePlans(
 	zone: PriceZone,
 	plans: readonly Plan[] = PLAN_LIST
 ): Plan[] {
-	return plans
-		.filter((plan) =>
-			zone.locations.some((location) => plan.locations.includes(location))
-		)
-		.map((plan) => ({ ...plan, ...scalePlanPrices(plan, zone.multiplier) }));
+	return plans.flatMap((plan) => {
+		const location = zone.locations.find((candidate) =>
+			plan.locations.includes(candidate)
+		);
+		return location ? [planInLocation(plan, location)] : [];
+	});
 }
 
 /**
- * Price zones with at least one sellable plan (Europe and Singapore
- * today), i.e. the zones whose prices the margin gate must hold in.
+ * Price zones with at least one sellable plan (every zone since all six
+ * regions sell), i.e. the zones whose prices the margin gate must hold in.
  */
 export function sellableZones(plans: readonly Plan[] = PLAN_LIST): PriceZone[] {
 	return PRICE_ZONE_LIST.filter((zone) =>
@@ -372,6 +311,12 @@ export function marginReport(
 		"plan      sellable  price/mo  cost/mo   gross    net      run/h gross  hib/h gross  net@50%",
 	];
 	for (const plan of plans) {
+		if (!(plan.sellable || assumptions.serverTypes[plan.hetznerServerType])) {
+			lines.push(
+				`${plan.id.padEnd(9)} ${"no".padEnd(9)} ${dollars(plan.priceMonthlyCents).padEnd(9)} no cost data for ${plan.hetznerServerType}`
+			);
+			continue;
+		}
 		const full = planMargin(plan, assumptions);
 		const half = planMargin(plan, assumptions, { dutyCycle: 0.5 });
 		lines.push(
@@ -529,13 +474,45 @@ function maxPrice(
 	return best;
 }
 
+/** The most expensive price of one server type over `at`, or null when it has none there. */
+function typeCostIn(
+	pricing: HetznerPricingResponse["pricing"],
+	name: string,
+	at: readonly string[],
+	rate: number
+): ServerTypeCost | null {
+	const type = pricing.server_types.find(
+		(candidate) => candidate.name === name
+	);
+	if (!type) {
+		return null;
+	}
+	const hourly = maxPrice(
+		type.prices,
+		at,
+		(price) => price.price_hourly?.net ?? null,
+		rate
+	);
+	const monthly = maxPrice(
+		type.prices,
+		at,
+		(price) => price.price_monthly.net,
+		rate
+	);
+	return hourly === null || monthly === null
+		? null
+		: { hourlyCents: hourly, monthlyCents: monthly };
+}
+
 /**
  * Convert a live pricing response into {@link CostAssumptions}: net
  * (excl. VAT) prices, the most expensive of `locations` (default: the EU
- * launch locations), converted with `eurToUsd` when the currency is EUR
- * ({@link EUR_TO_USD_BUFFERED} by default; USD prices are taken as is).
- * Throws when a server type used by a plan has no price there. For one
- * price zone, pass the zone's `locations` and `skipPlansElsewhere`.
+ * locations), each plan on its type there (`serverTypeIn`), converted
+ * with `eurToUsd` when the currency is EUR ({@link EUR_TO_USD_BUFFERED} by
+ * default; USD prices are taken as is). Throws when the type of a
+ * sellable plan has no price there; a retired plan without one is left
+ * out (it is never sold). For one price zone, pass the zone's `locations`
+ * and `skipPlansElsewhere`.
  */
 export function costAssumptionsFromPricing(
 	response: HetznerPricingResponse,
@@ -557,39 +534,29 @@ export function costAssumptionsFromPricing(
 	const rate =
 		currency === "USD" ? 1 : (options.eurToUsd ?? EUR_TO_USD_BUFFERED);
 	const locations: readonly string[] = options.locations ?? EU_LOCATIONS;
-	const plans = options.plans ?? PLAN_LIST;
 	const serverTypes: Record<string, ServerTypeCost> = {};
-	for (const plan of plans) {
-		const type = pricing.server_types.find(
-			(candidate) => candidate.name === plan.hetznerServerType
-		);
-		const planLocations = locations.filter((location) =>
-			plan.locations.includes(location as LocationId)
+	for (const plan of options.plans ?? PLAN_LIST) {
+		const planLocations = plan.locations.filter((location) =>
+			locations.includes(location)
 		);
 		if (planLocations.length === 0 && options.skipPlansElsewhere) {
 			continue;
 		}
 		const where = planLocations.length > 0 ? planLocations : plan.locations;
-		const hourly = type
-			? maxPrice(
-					type.prices,
-					where,
-					(price) => price.price_hourly?.net ?? null,
-					rate
-				)
-			: null;
-		const monthly = type
-			? maxPrice(type.prices, where, (price) => price.price_monthly.net, rate)
-			: null;
-		if (hourly === null || monthly === null) {
-			throw new Error(
-				`Hetzner pricing has no ${plan.hetznerServerType} price in ${where.join(", ")}`
+		// The type differs per location in the US (`serverTypeIn`).
+		for (const name of new Set(where.map((at) => serverTypeIn(plan, at)))) {
+			const at = where.filter(
+				(location) => serverTypeIn(plan, location) === name
 			);
+			const cost = typeCostIn(pricing, name, at, rate);
+			if (cost) {
+				serverTypes[name] = cost;
+			} else if (plan.sellable) {
+				throw new Error(
+					`Hetzner pricing has no ${name} price in ${at.join(", ")}`
+				);
+			}
 		}
-		serverTypes[plan.hetznerServerType] = {
-			hourlyCents: hourly,
-			monthlyCents: monthly,
-		};
 	}
 	const ipv4 = (list: typeof pricing.floating_ips) =>
 		maxPrice(

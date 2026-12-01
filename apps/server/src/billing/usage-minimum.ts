@@ -9,6 +9,7 @@ import {
 } from "@alchemy/db/models/usage-record.model";
 import {
 	getPlan,
+	planPricesInZone,
 	USAGE_MINIMUM_EVENT_NAME,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 	usageRateCents,
@@ -17,6 +18,7 @@ import type { Types } from "mongoose";
 
 import { ADDON_HANDLERS } from "../addons";
 import { createLogger, errorMessage } from "../lib/logger";
+import { bucketZone } from "./usage-zone";
 
 const log = createLogger("billing.usage-minimum");
 
@@ -56,6 +58,7 @@ type RecordLean = Pick<
 	| "minutesStaticIp"
 	| "planId"
 	| "userId"
+	| "zone"
 >;
 
 /** `minutes<recordKey>` of each add-on (v5 B2: `minutesStaticIp`) with its hourly price. */
@@ -64,9 +67,16 @@ const ADDON_MINUTES = ADDON_HANDLERS.map((handler) => ({
 	priceHourlyCents: handler.addon.priceHourlyCents,
 }));
 
-/** Metered cents of one usage bucket (running + hibernated + add-ons). */
+/**
+ * Metered cents of one usage bucket (running + hibernated + add-ons), the
+ * plan at the bucket's zone prices (add-ons cost the same everywhere).
+ */
 export function recordCents(record: RecordLean): number {
-	const plan = record.planId ? getPlan(record.planId) : undefined;
+	const base = record.planId ? getPlan(record.planId) : undefined;
+	const plan = base && {
+		...base,
+		...planPricesInZone(base, bucketZone(record)),
+	};
 	let addons = 0;
 	for (const { field, priceHourlyCents } of ADDON_MINUTES) {
 		const minutes = (record as Record<string, unknown>)[field];
@@ -112,6 +122,7 @@ export async function settleUsageMinimums(
 			...Object.fromEntries(ADDON_MINUTES.map(({ field }) => [field, 1])),
 			planId: 1,
 			userId: 1,
+			zone: 1,
 		})
 		.lean<RecordLean[]>()
 		.exec();

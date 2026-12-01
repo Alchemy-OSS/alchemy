@@ -26,7 +26,6 @@ export const DEV_DATABASE = "alchemy-dev";
 /** Seeded accounts (fixed, so `bun run seed` is idempotent). */
 export const DEV_ADMIN_EMAIL = "dev@alchemy.localhost";
 export const DEV_MEMBER_EMAIL = "member@alchemy.localhost";
-export const DEV_WAITLIST_EMAIL = "waitlist@alchemy.localhost";
 
 /** Apps whose `.env.example` `bun run setup` copies to `.env`. */
 export const DEV_APPS = ["apps/server", "apps/web", "apps/native"] as const;

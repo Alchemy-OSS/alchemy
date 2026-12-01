@@ -1,6 +1,6 @@
 ---
 title: Regions and availability
-description: Where servers can be created, what "sold out" and "coming soon" mean, and how the waitlist works.
+description: The six regions where servers can be created, what each one costs, and what "sold out" means.
 icon: MapPin
 ---
 
@@ -9,16 +9,28 @@ A server never moves to another location.
 
 ## Locations
 
+Every plan on sale can be created in all six locations:
+
 <LocationList />
 
-- **Open:** new servers can be created there.
-- **Coming soon:** the US and Singapore are not open for new servers yet, because
-  the plans can't be offered there at a sustainable price. Picking one on the
-  deploy page offers the **waitlist** instead of a checkout.
-- Servers that already run in a location keep working there.
-
-Pick the open location closest to your players. Within Europe the difference is
+Pick the location closest to your players. Within Europe the difference is
 small.
+
+## Prices by region
+
+Machines cost more in the United States and Singapore, so each region has its own
+price. You pay the price of the region your server runs in, for as long as it
+exists: a server never changes region, so its price zone never changes either,
+also when you change plan.
+
+<RegionPriceTable />
+
+The [Static IP add-on](/docs/static-ip) costs the same in every region.
+
+In Ashburn and Hillsboro our provider only offers its older machine generation,
+so each plan runs there on the smallest older machine with at least the plan's
+processors and memory. Your world and files live on the server's storage volume,
+which is the same size in every region.
 
 ## Sold out
 
@@ -27,12 +39,14 @@ stock, which is refreshed about every 10 minutes, before every checkout and
 every new server:
 
 - On the deploy page, a plan that is out of stock in a location is marked
-  **Sold out** there. Try another location, or join the waitlist for that plan
-  and location.
+  **Sold out** there. Pick it anyway and the page shows what is in stock
+  instead, each with its price: first the same plan in the nearest region that
+  has it (a region with the same prices first), then the next bigger plan in the
+  region you picked.
 - If stock runs out between choosing and paying, you get an error **before** any
-  payment is taken.
+  payment is taken, with the same suggestions.
 - When the platform as a whole is close to its capacity, new servers are refused
-  in the same way until more is added.
+  in the same way until more is added. Try again a little later.
 
 ## Waking when capacity is short
 
@@ -47,21 +61,15 @@ of stock when it wakes:
 
 See [Sleep and wake](/docs/hibernation) for what a wake does.
 
-## Waitlist
-
-The waitlist stores your email with the location, and optionally the plan and game
-you wanted. It is used only to tell you when that location or plan opens. Joining
-twice for the same location and plan keeps one entry, and entries are deleted 90
-days after you were notified.
-
 ## For developers
 
-- The location codes in the table (`fsn1`, `nbg1`, `hel1` and so on) are the
-  values of `location` in the [API](/docs/api/servers).
+- The location codes in the table (`fsn1`, `nbg1`, `hel1`, `ash`, `hil`, `sin`)
+  are the values of `location` in the [API](/docs/api/servers).
 - A create or checkout that fails for lack of stock answers
-  `capacity_unavailable`. When the platform is at its own limit, the reason is
-  `account_limit`.
+  `capacity_unavailable` with the reason `sold_out` and `alternatives`: what to
+  buy instead, best first, each with `kind` (`same_plan_elsewhere` or
+  `next_plan_here`), `location`, `planId`, `priceMonthlyCents` and
+  `priceHourlyCents` in that location. When the platform is at its own limit,
+  the reason is `account_limit` and there are no alternatives.
 - The notification for a wake that waits for capacity is
   `server.wake_failed_capacity`. See [Notifications](/docs/panel/notifications).
-- The waitlist is `POST /api/waitlist`. It is public, and takes a Turnstile token
-  when the platform uses Turnstile. See the [API reference](/docs/api).

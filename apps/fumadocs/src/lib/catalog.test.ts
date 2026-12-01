@@ -3,8 +3,10 @@ import { describe, expect, test } from "bun:test";
 
 import { GAME_LIST, GAMES } from "@alchemy/shared/games";
 import {
+  formatCents,
   LOCATION_LIST,
   PLANS,
+  planPricesInZone,
   SELLABLE_PLAN_LIST,
   STATIC_IP_ADDON,
   TRIAL,
@@ -21,6 +23,7 @@ import {
   requireGame,
   selectPlans,
   variableRows,
+  zonePriceRows,
 } from "./catalog";
 
 describe("plan tables", () => {
@@ -55,8 +58,13 @@ describe("plan tables", () => {
     expect(planRow(PLANS.titan).cpu).toBe("8 dedicated");
   });
 
-  test("only launch locations are listed for plans sold everywhere", () => {
-    expect(planRow(PLANS.inferno).locations).toBe("fsn1, nbg1, hel1");
+  test("every location is listed, with the US first generation types", () => {
+    const row = planRow(PLANS.spark);
+    for (const location of LOCATION_LIST) {
+      expect(row.locations).toContain(location.id);
+    }
+    expect(row.regionalServerTypes).toBe("cpx21 in ash, hil");
+    expect(planRow(PLANS.titan).regionalServerTypes).toBe("");
   });
 });
 
@@ -74,15 +82,36 @@ describe("formatting", () => {
 });
 
 describe("locations", () => {
-  test("US and Singapore are coming soon, EU is open", () => {
+  test("all six regions are listed with the prices they charge", () => {
     const rows = locationRows();
     expect(rows).toHaveLength(LOCATION_LIST.length);
-    const open = rows
-      .filter((row) => row.status === "Open for new servers")
-      .map((row) => row.code);
-    expect(open.sort()).toEqual(["fsn1", "hel1", "nbg1"]);
-    expect(rows.find((row) => row.code === "sin")?.status).toBe(
-      "Coming soon (waitlist)",
+    const zones = Object.fromEntries(
+      rows.map((row) => [row.code, row.priceZone]),
+    );
+    expect(zones).toEqual({
+      ash: "United States",
+      fsn1: "Europe",
+      hel1: "Europe",
+      hil: "United States",
+      nbg1: "Europe",
+      sin: "Singapore",
+    });
+  });
+
+  test("the region price table reads each zone's prices", () => {
+    const rows = zonePriceRows();
+    expect(rows.map((row) => row.id)).toEqual(
+      SELLABLE_PLAN_LIST.map((plan) => plan.id),
+    );
+    const blaze = rows.find((row) => row.id === "blaze");
+    expect(blaze?.prices.eu.monthly).toBe(
+      formatCents(PLANS.blaze.priceMonthlyCents),
+    );
+    expect(blaze?.prices.us.monthly).toBe(
+      formatCents(planPricesInZone(PLANS.blaze, "us").priceMonthlyCents),
+    );
+    expect(blaze?.prices.sin.running).toBe(
+      formatHourlyCents(planPricesInZone(PLANS.blaze, "sin").priceHourlyCents),
     );
   });
 });

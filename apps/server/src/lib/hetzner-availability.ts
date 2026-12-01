@@ -6,8 +6,14 @@ import {
 	isPlanInStock,
 	type PlanAvailabilityResponse,
 	planAvailabilityFromServerTypes,
+	serverTypeInStock,
 } from "@alchemy/shared/availability";
-import { type LocationId, PLAN_LIST, type Plan } from "@alchemy/shared/plans";
+import {
+	type LocationId,
+	PLAN_LIST,
+	type Plan,
+	planInLocation,
+} from "@alchemy/shared/plans";
 
 import type { HetznerReader } from "./hetzner-api";
 import { createLogger, errorMessage } from "./logger";
@@ -117,24 +123,13 @@ export class HetznerAvailability {
 			return null;
 		}
 		const now = new Date(this.now());
-		// Infra's preference order; each must exist and be in stock here.
-		for (const name of capacityFallbackServerTypes(plan)) {
-			const type = snapshot.response.server_types.find(
-				(candidate) => candidate.name === name
-			);
-			if (!type) {
-				continue;
-			}
-			const stock = planAvailabilityFromServerTypes(
-				{ server_types: [type] },
-				now,
-				[{ ...plan, hetznerServerType: name, locations: [location] }]
-			);
-			if ((stock[plan.id] ?? []).includes(location)) {
-				return name;
-			}
-		}
-		return null;
+		// Infra's preference order (other than the plan's type in this
+		// location); each must be in stock here.
+		return (
+			capacityFallbackServerTypes(planInLocation(plan, location)).find((name) =>
+				serverTypeInStock(snapshot.response, name, location, now)
+			) ?? null
+		);
 	}
 
 	private isFresh(snapshot: Snapshot | null): snapshot is Snapshot {

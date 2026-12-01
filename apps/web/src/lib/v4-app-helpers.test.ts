@@ -280,8 +280,8 @@ describe("trial (F10)", () => {
 		};
 		const trial = withTrial(draft, true);
 		expect(trial.planId).toBe(TRIAL.planId);
-		// The trial plan is not sold in every region: incompatible picks are cleared.
-		expect(trial.location).toBeNull();
+		// The trial plan is sold in every region: the picked region is kept.
+		expect(trial.location).toBe("ash");
 		// v5 B7: Minecraft also needs the EULA accepted.
 		const built = buildCreateInput({
 			...trial,

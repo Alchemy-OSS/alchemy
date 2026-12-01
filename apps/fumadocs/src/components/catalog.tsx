@@ -6,10 +6,12 @@ import {
   isFactName,
   locationRows,
   type PlanSelection,
+  PRICE_ZONE_COLUMNS,
   planRow,
   requireGame,
   selectPlans,
   variableRows,
+  zonePriceRows,
 } from "@/lib/catalog";
 
 /**
@@ -33,7 +35,7 @@ export function PlanTable({ show = "sellable" }: { show?: PlanSelection }) {
           <th>Monthly</th>
           <th>Running / h</th>
           <th>Hibernated / h</th>
-          <th>EU locations</th>
+          <th>Locations</th>
           {showStatus ? <th>Status</th> : null}
         </tr>
       </thead>
@@ -45,6 +47,12 @@ export function PlanTable({ show = "sellable" }: { show?: PlanSelection }) {
             </td>
             <td>
               <code>{row.serverType}</code>
+              {row.regionalServerTypes ? (
+                <>
+                  <br />
+                  <small>{row.regionalServerTypes}</small>
+                </>
+              ) : null}
             </td>
             <td>{row.cpu}</td>
             <td>{row.memory}</td>
@@ -61,7 +69,7 @@ export function PlanTable({ show = "sellable" }: { show?: PlanSelection }) {
   );
 }
 
-/** Every Hetzner location with its launch status and network zone. */
+/** Every location: all six sell, each at the prices of its price zone. */
 export function LocationList() {
   return (
     <table>
@@ -71,7 +79,7 @@ export function LocationList() {
           <th>City</th>
           <th>Country</th>
           <th>Network zone</th>
-          <th>Status</th>
+          <th>Prices</th>
         </tr>
       </thead>
       <tbody>
@@ -85,7 +93,46 @@ export function LocationList() {
             <td>
               <code>{row.zone}</code>
             </td>
-            <td>{row.status}</td>
+            <td>{row.priceZone}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/**
+ * Every plan on sale in every price zone (Europe base, Singapore, United
+ * States): monthly price, running hour and hibernated hour.
+ */
+export function RegionPriceTable() {
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Plan</th>
+          {PRICE_ZONE_COLUMNS.map((zone) => (
+            <th key={zone.id}>
+              {zone.name} ({zone.locations})
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {zonePriceRows().map((row) => (
+          <tr key={row.id}>
+            <td>
+              <strong>{row.name}</strong>
+            </td>
+            {PRICE_ZONE_COLUMNS.map((zone) => {
+              const prices = row.prices[zone.id];
+              return (
+                <td key={zone.id}>
+                  {prices.monthly}/mo, {prices.running}/h running,{" "}
+                  {prices.hibernated}/h asleep
+                </td>
+              );
+            })}
           </tr>
         ))}
       </tbody>

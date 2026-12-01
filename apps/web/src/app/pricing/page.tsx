@@ -30,9 +30,9 @@ import {
 import { PlanCards } from "@/components/marketing/plan-cards";
 import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { PriceEstimator } from "@/components/marketing/price-estimator";
+import { RegionPrices } from "@/components/marketing/region-prices";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
-import { comingSoonSummary } from "@/lib/availability";
 import {
 	BILLED_PER_STARTED_HOUR,
 	shortGameNamesSentence,
@@ -171,9 +171,22 @@ export default function PricingPage() {
 				</Table>
 				<p className="mt-4 text-[13px] text-muted-foreground">
 					{SHARED_REGIONS ? `Every plan runs in ${SHARED_REGIONS}. ` : null}
-					{comingSoonSummary()} are coming soon. Prices in USD, excluding tax.
+					Prices above are for Europe; the next table shows every region. Prices
+					in USD, excluding tax.
 				</p>
 				<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
+			</Section>
+
+			<Section className="pt-0 pb-12 sm:pt-0 sm:pb-16" id="regions">
+				<h2 className="mb-2 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
+					Prices by region
+				</h2>
+				<p className="mb-6 max-w-2xl text-muted-foreground">
+					Every plan is on sale in all six regions. Machines cost us more in the
+					United States and Singapore, so prices there are higher. You pay the
+					price of the region your server runs in.
+				</p>
+				<RegionPrices />
 			</Section>
 
 			<Section className="pt-0 pb-12 sm:pt-0 sm:pb-16">

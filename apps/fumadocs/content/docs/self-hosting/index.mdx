@@ -48,7 +48,7 @@ Two more stacks sit beside the per-server one:
 
 | Path | Purpose |
 | --- | --- |
-| `packages/shared` | **The contract.** `games.ts` (catalog, EULA, GSLT rules), `plans.ts` (plans → Hetzner server types, locations, Static IP add-on, trial, whole-hour metering), `economics.ts` (cost and margin model), `availability.ts` (Hetzner stock, waitlist, capacity gauge), `legal.ts` (documents, consent), `account-deletion.ts`, `protocol.ts` (agent tunnel frames and RPC methods), `api.ts` (REST/WS DTOs, statuses, client capabilities, provisioner ⇄ stack env). Import through subpaths such as `@alchemy/shared/games`. |
+| `packages/shared` | **The contract.** `games.ts` (catalog, EULA, GSLT rules), `plans.ts` (plans → Hetzner server types, locations, Static IP add-on, trial, whole-hour metering), `economics.ts` (cost and margin model), `availability.ts` (Hetzner stock, sold-out alternatives, capacity gauge), `legal.ts` (documents, consent), `account-deletion.ts`, `protocol.ts` (agent tunnel frames and RPC methods), `api.ts` (REST/WS DTOs, statuses, client capabilities, provisioner ⇄ stack env). Import through subpaths such as `@alchemy/shared/games`. |
 | `packages/infra` | Alchemy v2 stacks (`alchemy/Hetzner`): `game-server.ts` (one stage per customer server), `customer-base.ts` (shared per-game Firewalls) and `platform.ts` (the control plane). |
 | `apps/agent` | Daemon on every game VM. It dials the control plane, runs the game in Docker, and serves file, console, backup, stats and player RPCs. |
 | `apps/waker` | Daemon on the per-network-zone waker VM: answers status queries for hibernated servers and reports join attempts (wake-on-connect). |

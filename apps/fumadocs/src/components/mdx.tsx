@@ -5,7 +5,7 @@ import { Step, Steps } from "fumadocs-ui/components/steps";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
-
+import { AnatomyFigure } from "@/components/anatomy-figure";
 import {
   BackupSlotsTable,
   Fact,
@@ -14,8 +14,8 @@ import {
   GameVariables,
   LocationList,
   PlanTable,
+  RegionPriceTable,
 } from "@/components/catalog";
-import { AnatomyFigure } from "@/components/anatomy-figure";
 import { Mermaid, Screen, Sketch } from "@/components/diagrams";
 import {
   AuditCsvColumns,
@@ -48,6 +48,7 @@ export function getMDXComponents(components?: MDXComponents) {
     MetricsTable,
     PlanTable,
     PlatformAlertsTable,
+    RegionPriceTable,
     ScheduleTemplatesTable,
     Screen,
     Sketch,

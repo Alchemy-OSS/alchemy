@@ -1,3 +1,4 @@
+import { type PriceZoneId, PriceZoneIdSchema } from "@alchemy/shared/plans";
 import mongoose, {
 	type HydratedDocument,
 	type Model,
@@ -53,6 +54,11 @@ export interface UsageRecordFields {
 	/** "pending" while minutes are not (fully) ingested into Polar; set on every increment. */
 	status: UsageRecordStatus;
 	userId: string;
+	/**
+	 * Price zone the bucket is billed in (part of the bucket key and of the
+	 * event ids). Null on buckets written before zones (Europe).
+	 */
+	zone?: PriceZoneId | null;
 }
 
 const usageRecordSchema = new Schema<UsageRecordFields>(
@@ -81,13 +87,21 @@ const usageRecordSchema = new Schema<UsageRecordFields>(
 		},
 		status: { default: "pending", enum: USAGE_RECORD_STATUSES, type: String },
 		userId: { required: true, type: String },
+		zone: {
+			default: null,
+			enum: [...PriceZoneIdSchema.options, null],
+			type: String,
+		},
 	},
 	{ collection: "usage_record" }
 );
 
-/** One bucket per server, hour and plan (a mid-hour plan change opens a new one). */
+/**
+ * One bucket per server, hour, plan and price zone (a mid-hour plan
+ * change opens a new one; a bucket never mixes zone prices).
+ */
 usageRecordSchema.index(
-	{ periodStart: 1, planId: 1, serverId: 1 },
+	{ periodStart: 1, planId: 1, serverId: 1, zone: 1 },
 	{ unique: true }
 );
 /** Per-user usage history (key order matters, v3 H8). */
@@ -101,6 +115,8 @@ usageRecordSchema.index({ status: 1, nextAttemptAt: 1 });
  */
 export const OBSOLETE_USAGE_RECORD_INDEXES = [
 	"periodStart_1_serverId_1",
+	// Replaced by the zone-keyed bucket index (go-live).
+	"periodStart_1_planId_1_serverId_1",
 	// v3 H8: alphabetised compound keys, replaced by the orders above.
 	"periodStart_-1_userId_1",
 	"nextAttemptAt_1_status_1",

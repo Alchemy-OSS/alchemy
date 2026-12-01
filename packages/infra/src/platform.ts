@@ -23,12 +23,7 @@ import {
 	METRICS_TOKEN_ENV,
 	parseLogDrains,
 } from "@alchemy/shared/observability";
-import type { LocationId, NetworkZone } from "@alchemy/shared/plans";
-import {
-	LAUNCH_WAKER_NETWORK_ZONES,
-	LOCATION_LIST,
-	networkZoneOf,
-} from "@alchemy/shared/plans";
+import type { LocationId } from "@alchemy/shared/plans";
 import { WAKER_TOKEN_PREVIOUS_ENV } from "@alchemy/shared/waker";
 import { RemovalPolicy, Stack } from "alchemy";
 import {
@@ -598,19 +593,14 @@ export const platformWarnings = (
 	return warnings;
 };
 
-/** The locations of a network zone (for messages). */
-const zoneLocations = (zone: NetworkZone): string =>
-	LOCATION_LIST.filter((location) => location.networkZone === zone)
-		.map((location) => location.id)
-		.join(", ");
-
 /**
  * v5 plan-time warnings (separate from {@link platformWarnings}): missing
- * production wiring (B8) and wakers outside the launch zones (H5).
+ * production wiring (B8). Every network zone is open (go-live); a zone's
+ * waker is deployed by the control plane when it needs one (ZoneWaker).
  */
 export const launchWarnings = (
 	env: NodeJS.ProcessEnv,
-	inputs: { docsHost: string | undefined; wakers: WakerInputs }
+	inputs: { docsHost: string | undefined }
 ): string[] => {
 	const warnings: string[] = [];
 	if (!optional(env, "RESEND_API_KEY")) {
@@ -626,16 +616,6 @@ export const launchWarnings = (
 		warnings.push(
 			"PLATFORM_DOCS_HOST is not set: the docs site is not deployed and the web app's Docs links have no target. Set PLATFORM_DOCS_HOST (e.g. docs.<domain>) or NEXT_PUBLIC_DOCS_URL."
 		);
-	}
-	for (const node of inputs.wakers.nodes) {
-		const zone = networkZoneOf(node.location);
-		if (
-			!(LAUNCH_WAKER_NETWORK_ZONES as readonly NetworkZone[]).includes(zone)
-		) {
-			warnings.push(
-				`Waker in ${node.location}: network zone ${zone} (${zoneLocations(zone)}) is not a launch zone; its VM is a fixed monthly cost. Deploy it only once the zone has a paid static-IP server.`
-			);
-		}
 	}
 	return warnings;
 };
@@ -692,7 +672,7 @@ export const readPlatformInputs = (
 		wakerTypeConfigured: configuredWakerTypeLocations(env),
 		warnings: [
 			...platformWarnings(env, backup),
-			...launchWarnings(env, { docsHost, wakers }),
+			...launchWarnings(env, { docsHost }),
 			...observabilityWarnings(apiEnv),
 			...unbilledWarnings(apiEnv),
 			...(wakers.nodes.length > 0 && !wakersHere

@@ -111,21 +111,51 @@ When it fails, raise the price in `plans.ts` (and in Polar), or stop selling the
 
 ## Polar meters
 
+Each price zone is billed at its own prices (`planPricesIn` in
+`packages/shared/src/plans.ts`): Europe (fsn1, nbg1, hel1) at the base prices,
+Singapore and the United States (ash, hil) at their multipliers.
+
 In usage mode the API sends `gameserver.runtime` events with `metadata.state`
-(`running`, `hibernated` or `static_ip`) and `metadata.minutes`. Create one Polar
-meter per plan and state, filtering on `metadata.planId` and `metadata.state` and
-summing `metadata.minutes`. Polar prices meters per unit, so use the per-minute
-prices the script prints (hourly cents ÷ 60):
+(`running`, `hibernated` or `static_ip`), `metadata.minutes`, `metadata.planId` and
+`metadata.zone` (`eu`, `sin` or `us`, the price zone of the server's location; every
+event carries it, Europe included). Create one Polar meter per plan, state and zone,
+filtering on `metadata.planId`, `metadata.state` and `metadata.zone` and summing
+`metadata.minutes`. Polar prices meters per unit, so use the per-minute prices the
+script prints (hourly cents ÷ 60):
 
 ```
-Polar meter prices (cents per minute):
-  spark     running 0.09167  hibernated 0.00333
-  ember     running 0.16500  hibernated 0.00667
-  blaze     running 0.32500  hibernated 0.01667
-  colossus  running 0.61500  hibernated 0.03333
+Polar meter prices (cents per minute, metadata.planId / state / zone):
+  spark     running    eu   0.09167
+  spark     hibernated eu   0.00333
+  spark     running    sin  0.12333
+  spark     hibernated sin  0.00450
+  spark     running    us   0.16500
+  spark     hibernated us   0.00600
+  ember     running    eu   0.16500
+  ember     hibernated eu   0.00667
+  ember     running    sin  0.22333
+  ember     hibernated sin  0.00900
+  ember     running    us   0.29667
+  ember     hibernated us   0.01200
+  blaze     running    eu   0.32500
+  blaze     hibernated eu   0.01667
+  blaze     running    sin  0.43833
+  blaze     hibernated sin  0.02250
+  blaze     running    us   0.58500
+  blaze     hibernated us   0.03000
+  colossus  running    eu   0.61500
+  colossus  hibernated eu   0.03333
+  colossus  running    sin  0.83000
+  colossus  hibernated sin  0.04500
+  colossus  running    us   1.10667
+  colossus  hibernated us   0.06000
   static-ip exists  0.01167
   minimum   gameserver.minimum sum(metadata.cents) at 1.00000 per unit
 ```
+
+The Static IP add-on costs the same in every zone (Hetzner charges the same for a
+Floating IPv4 in every location), so it keeps one meter on `metadata.state =
+static_ip` without a zone filter.
 
 Create one more meter for the monthly minimum of <Fact name="usageMinimumMonthly" />.
 It filters on the event name `gameserver.minimum`, sums `metadata.cents` and is priced
@@ -136,10 +166,14 @@ the metered usage) once per user for that month, deduplicated by
 Do not set any separate monthly minimum in Polar. The shortfall event already covers
 it, so a Polar minimum would charge the shortfall twice.
 
-The meter prices are the Europe base prices. Billing has one meter price per plan and
-state, so it cannot charge another zone's prices yet. Keep a zone whose multiplier is
-not 1 (Singapore, United States) out of `LAUNCH_LOCATIONS` until billing charges that
-zone's prices; a unit test enforces this.
+In subscription mode each plan has one Polar product per zone, priced at that zone's
+monthly price: `POLAR_PRODUCTS` maps the Europe slugs (`spark`, `ember`, `blaze`,
+`colossus`) and the zone slugs (`spark-sin`, `spark-us` and so on) to product ids.
+Checkout picks the product of the server's zone, and a plan change stays in the
+server's zone, because a server never changes location. A plan without a product
+in a zone cannot be bought there (the API answers that the plan is not available for
+purchase). A unit test checks that every location of every sellable plan is billable
+at its zone price.
 
 ## Updating the snapshot
 

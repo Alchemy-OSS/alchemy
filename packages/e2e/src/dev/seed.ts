@@ -8,8 +8,7 @@
  * - one stopped Minecraft Java server `dev-minecraft` owned by the admin,
  *   with the member holding `console.read` and `power`;
  * - an email notification channel "Dev inbox" on that server (its emails
- *   land in the dev inbox);
- * - a waitlist entry for a coming-soon region.
+ *   land in the dev inbox).
  *
  * Everything goes through the product's own API (sign-up with consent and
  * email verification through the dev inbox, server creation through the
@@ -43,7 +42,6 @@ import {
 	DEV_CREDENTIALS_PATH,
 	DEV_MAIL_SINK_URL,
 	DEV_MEMBER_EMAIL,
-	DEV_WAITLIST_EMAIL,
 	DEV_WEB_URL,
 } from "./config";
 
@@ -53,12 +51,6 @@ export const SEED_MEMBER_PERMISSIONS: readonly GrantablePermission[] = [
 	"console.read",
 	"power",
 ];
-/** A coming-soon region, so the entry is valid without any capacity state. */
-export const SEED_WAITLIST = {
-	email: DEV_WAITLIST_EMAIL,
-	location: "ash",
-	reason: "region_coming_soon",
-} as const;
 
 export interface SeedAccount {
 	email: string;
@@ -112,7 +104,6 @@ export interface SeedPorts {
 		account: SeedAccount,
 		password: string
 	) => Promise<SeedSession>;
-	joinWaitlist: (input: typeof SEED_WAITLIST) => Promise<void>;
 	signIn: (email: string, password: string) => Promise<SeedSession>;
 	userExists: (email: string) => Promise<boolean>;
 	/** Poll `fn` until it holds (deadline-based). */
@@ -292,8 +283,6 @@ export async function runSeed(
 	report.serverId = await ensureServer(ports, admin, report);
 	await ensureMember(admin, member, report.serverId, report);
 	await ensureChannel(admin, report.serverId, report);
-	await ports.joinWaitlist(SEED_WAITLIST);
-	report.steps.push(`waitlist ${SEED_WAITLIST.email}: joined (idempotent)`);
 	return report;
 }
 
@@ -533,9 +522,6 @@ export function httpPorts(databaseUrl: string): SeedPorts {
 			);
 			await verify.body?.cancel();
 			return httpSession(client);
-		},
-		async joinWaitlist(input) {
-			await new CookieClient().json(OkSchema, "POST", "/api/waitlist", input);
 		},
 		async signIn(email, password) {
 			const client = new CookieClient();

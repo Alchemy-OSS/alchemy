@@ -25,6 +25,7 @@ import { ADDON_HANDLERS } from "../addons";
 import type { AddonHandler, AddonServerRecord } from "../addons/types";
 import { createLogger, errorMessage } from "../lib/logger";
 import { settleAndReportMinimums } from "./usage-minimum";
+import { bucketZone, usageEventScope, zoneOfLocation } from "./usage-zone";
 
 const log = createLogger("billing.usage");
 
@@ -312,6 +313,7 @@ export class UsageMeter {
 			.select({
 				_id: 1,
 				"billing.meteredThrough": 1,
+				location: 1,
 				planId: 1,
 				status: 1,
 				userId: 1,
@@ -352,6 +354,7 @@ export class UsageMeter {
 					// rule (v5 B2: pre-v5 servers keep their Floating IP free).
 					...journalAddonFields(billedAddonIds(server)),
 					userId: server.userId,
+					zone: zoneOfLocation(server.location),
 				},
 				serverId: server._id,
 				stored,
@@ -596,6 +599,7 @@ function bucketOps({ pending, serverId }: PendingApply) {
 				periodStart: slice.periodStart,
 				planId: pending.planId,
 				serverId,
+				zone: pending.zone ?? null,
 			},
 			update: {
 				$inc: {
@@ -652,7 +656,7 @@ async function applyVmRoundUps(): Promise<void> {
 	const servers = await GameServer.find({
 		"billing.vmRoundUps.0": { $exists: true },
 	})
-		.select({ _id: 1, "billing.vmRoundUps": 1 })
+		.select({ _id: 1, "billing.vmRoundUps": 1, location: 1 })
 		.lean()
 		.exec();
 	for (const server of servers) {
@@ -666,6 +670,7 @@ async function applyVmRoundUps(): Promise<void> {
 							periodStart: hourBucket(new Date(roundUp.endedAt)),
 							planId: roundUp.planId,
 							serverId: server._id,
+							zone: zoneOfLocation(server.location) ?? null,
 						},
 						{
 							$inc: { minutesRunning: minutes },
@@ -957,17 +962,14 @@ async function markFailed(
 
 /**
  * Events of a record's in-flight segment. The id is deterministic per
- * (server, bucket, plan, state, segment total), so resends dedupe in Polar;
- * the plan segment keeps two plan buckets of one hour from colliding.
+ * (server, bucket, plan, zone, state, segment total), so resends dedupe in
+ * Polar (`usageEventScope`); `metadata.zone` picks the zone's meter.
  * Exported for the test that pins the event shape existing Polar meters
  * and unreported records depend on.
  */
 export function usageEvents(record: UsageRecordLean, now: Date) {
 	const serverId = record.serverId.toString();
-	const bucket = record.periodStart.toISOString();
-	const scope = record.planScopedIds
-		? `${serverId}:${bucket}:${record.planId ?? ""}`
-		: `${serverId}:${bucket}`;
+	const scope = usageEventScope(record);
 	const sent = sentTotals(record);
 	const pending: [UsageMeterState, number, number][] = [
 		[
@@ -1000,6 +1002,7 @@ export function usageEvents(record: UsageRecordLean, now: Date) {
 				planId: record.planId ?? "",
 				serverId,
 				state,
+				zone: bucketZone(record),
 			},
 			name: USAGE_EVENT_NAME,
 			timestamp: now,

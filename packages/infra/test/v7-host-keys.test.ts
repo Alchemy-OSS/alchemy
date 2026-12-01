@@ -267,7 +267,12 @@ describe("L5a stack wiring", () => {
 		expect(src("wakers.ts")).toContain("...hostPublicKeyOf(hostKey),");
 		expect(src("platform.ts").match(/\.\.\.pinControl,/g)).toHaveLength(3);
 		expect(src("docs-site.ts")).toContain("hostPublicKey: props.hostPublicKey");
-		for (const file of ["game-server.ts", "platform.ts", "customer-base.ts"]) {
+		for (const file of [
+			"game-server.ts",
+			"platform.ts",
+			"customer-base.ts",
+			"zone-waker.ts",
+		]) {
 			expect(src(file)).toContain(
 				"providers: Layer.mergeAll(providers(), RandomProvider())"
 			);

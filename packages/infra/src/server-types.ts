@@ -7,7 +7,10 @@
  * `scripts/hetzner-preflight.ts` compares {@link SERVER_TYPE_MEMORY_MB}
  * with the live `GET /v1/server_types` (`memory`, in GB) so drift shows up.
  */
-import type { HetznerServerTypesResponse } from "@alchemy/shared/availability";
+import {
+	type HetznerServerTypesResponse,
+	serverTypeInStock,
+} from "@alchemy/shared/availability";
 import type { LocationId, NetworkZone, Plan } from "@alchemy/shared/plans";
 
 const GB = 1024;
@@ -129,35 +132,6 @@ export const ZONE_WAKER_LOCATION: Readonly<Record<NetworkZone, LocationId>> = {
 	"eu-central": "nbg1",
 	"us-east": "ash",
 	"us-west": "hil",
-};
-
-const isPast = (value: string | undefined, now: Date): boolean => {
-	if (!value) {
-		return false;
-	}
-	const at = Date.parse(value);
-	return Number.isFinite(at) && at <= now.getTime();
-};
-
-/** Whether `type` can be created in `location` according to the response. */
-export const serverTypeInStock = (
-	response: HetznerServerTypesResponse,
-	type: string,
-	location: string,
-	now: Date
-): boolean => {
-	const entry = response.server_types.find(
-		(candidate) => candidate.name === type
-	);
-	if (!entry || isPast(entry.deprecation?.unavailable_after, now)) {
-		return false;
-	}
-	return entry.locations.some(
-		(item) =>
-			item.name === location &&
-			item.available !== false &&
-			!isPast(item.deprecation?.unavailable_after, now)
-	);
 };
 
 /**

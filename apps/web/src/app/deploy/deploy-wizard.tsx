@@ -10,7 +10,9 @@ import {
 	getPlan,
 	LOCATION_LIST,
 	type LocationId,
+	type Plan,
 	type PlanId,
+	planInLocation,
 	trialSupportsGame,
 } from "@alchemy/shared/plans";
 import { TURNSTILE_ACTIONS } from "@alchemy/shared/turnstile";
@@ -21,7 +23,7 @@ import {
 } from "@alchemy/ui/components/alert";
 import { Button } from "@alchemy/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, MailWarning, PackageX } from "lucide-react";
+import { ArrowLeft, ArrowRight, MailWarning } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
 	type Dispatch,
@@ -34,7 +36,6 @@ import {
 import { toast } from "sonner";
 
 import { TurnstileWidget } from "@/components/turnstile-widget";
-import { WaitlistForm } from "@/components/waitlist-form";
 import { api } from "@/lib/api";
 import {
 	capacityMessage,
@@ -87,6 +88,7 @@ import {
 	type EulaChoice,
 	MobileDeployBar,
 } from "./deploy-summary";
+import { CapacityNotice } from "./sold-out-options";
 
 const FORM_ID = "deploy-wizard-form";
 
@@ -113,37 +115,12 @@ function submitLabelFor(billingMode: BillingMode, trial: boolean): string {
 		: "Continue to checkout";
 }
 
-/** The API refused the create for capacity (v5 B3): explain and offer the waitlist. */
-function CapacityNotice({
-	details,
-	gameId,
-}: {
-	details: CapacityUnavailableDetails | null;
-	gameId: GameDefinition["id"];
-}) {
-	if (!details) {
-		return null;
-	}
-	return (
-		<Alert className="mt-8" role="status">
-			<PackageX />
-			<AlertTitle>Not available right now</AlertTitle>
-			<AlertDescription className="grid gap-3">
-				<p>{capacityMessage(details)}</p>
-				<WaitlistForm
-					gameId={gameId}
-					location={details.location}
-					planId={details.reason === "sold_out" ? details.planId : undefined}
-					reason={
-						details.reason === "region_closed"
-							? "region_coming_soon"
-							: "sold_out"
-					}
-					title="Get notified"
-				/>
-			</AlertDescription>
-		</Alert>
-	);
+/** The plan as sold in the chosen region: that region's prices and machine. */
+function planAsSoldIn(
+	plan: Plan | undefined,
+	location: LocationId | null
+): Plan | undefined {
+	return plan && location ? planInLocation(plan, location) : plan;
 }
 
 /** Extra checks on the last step of a trial draft: verified email and Turnstile (v4 F10). */
@@ -205,7 +182,7 @@ function wizardSubtitle(game: GameDefinition | undefined): string {
 	return `A machine of its own, online in ${firstBootText(game)}.`;
 }
 
-/** v5 refusals of a create: capacity (waitlist) and a missing EULA acceptance. */
+/** v5 refusals of a create: capacity (sold out, limits) and a missing EULA acceptance. */
 function handleCreateError(
 	error: unknown,
 	actions: {
@@ -351,6 +328,7 @@ export function DeployWizard() {
 	const game = draft.gameId ? getGame(draft.gameId) : undefined;
 	const plan = draft.planId ? getPlan(draft.planId) : undefined;
 	const location = LOCATION_LIST.find((l) => l.id === draft.location);
+	const pricedPlan = planAsSoldIn(plan, draft.location);
 
 	// A successful create always navigates away; stay busy until it does so a
 	// second click during the (slow) redirect cannot create a duplicate server.
@@ -449,6 +427,8 @@ export function DeployWizard() {
 		});
 		setErrors(({ location: _location, ...rest }) => rest);
 	}, []);
+
+	const clearCapacityError = useCallback(() => setCapacityError(null), []);
 
 	const changeName = useCallback((name: string) => {
 		setNameTouched(true);
@@ -576,7 +556,9 @@ export function DeployWizard() {
 					{step === 2 ? (
 						<StepRegion
 							availability={availability}
-							gameId={game?.id}
+							billingMode={billingMode}
+							game={game}
+							onPickPlan={selectPlan}
 							onSelect={selectLocation}
 							onSwitchPlan={goToPlan}
 							plan={plan}
@@ -594,7 +576,15 @@ export function DeployWizard() {
 								staticIp={staticIpChoice}
 								variables={draft.variables}
 							/>
-							<CapacityNotice details={capacityError} gameId={game.id} />
+							<CapacityNotice
+								availability={availability}
+								billingMode={billingMode}
+								details={capacityError}
+								game={game}
+								onPicked={clearCapacityError}
+								onPickLocation={selectLocation}
+								onPickPlan={selectPlan}
+							/>
 						</>
 					) : null}
 					{step === 3 && isTrial ? (
@@ -637,7 +627,7 @@ export function DeployWizard() {
 					name={draft.name}
 					onSubmit={submit}
 					pending={busy}
-					plan={plan}
+					plan={pricedPlan}
 					staticIp={staticIp}
 					submitLabel={submitLabel}
 				/>
@@ -649,7 +639,7 @@ export function DeployWizard() {
 				game={game}
 				isLastStep={step === 3}
 				pending={busy}
-				plan={plan}
+				plan={pricedPlan}
 				staticIp={staticIp === true}
 				submitLabel={submitLabel}
 			/>

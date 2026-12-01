@@ -100,7 +100,6 @@ export function catalogFeatures(config: CatalogConfig): CatalogFeatures {
 			? config.turnstile.siteKey
 			: null,
 		vanityDomains: config.dnsZone !== null,
-		waitlist: true,
 	};
 }
 

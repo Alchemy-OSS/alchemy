@@ -1,28 +1,25 @@
 import { z } from "zod";
 
-import { GameIdSchema } from "./games";
 import {
 	type LocationId,
 	LocationIdSchema,
 	PLAN_LIST,
 	type Plan,
 	PlanIdSchema,
+	serverTypeIn,
 } from "./plans";
-import { TurnstileTokenSchema } from "./turnstile";
 
 /**
- * Capacity (v5 B3, B5, M5): live Hetzner stock per plan × location, the
- * waitlist for sold-out plans and coming-soon regions, and the operator
- * capacity gauge against the Hetzner account limits.
+ * Capacity (v5 B3, B5): live Hetzner stock per plan × location and the
+ * operator capacity gauge against the Hetzner account limits.
  *
  *   GET    /api/plans/availability                -> PlanAvailabilityResponse       (public)
- *   POST   /api/waitlist   JoinWaitlistInput      -> JoinWaitlistResponse           (public; Turnstile when configured)
- *   GET    /api/admin/waitlist                    -> WaitlistResponse               (operator)
  *   GET    /api/admin/capacity                    -> CapacityGaugeDto               (operator)
  *
  * Checkout and create answer 409 `capacity_unavailable` (details:
  * {@link CapacityUnavailableDetails}) before any Polar call when the pair
  * is sold out or the account is at {@link CAPACITY_REFUSE_RATIO} of a limit.
+ * A sold-out answer lists what to buy instead (`./sold-out`).
  */
 
 // ---------------------------------------------------------------------------
@@ -76,11 +73,34 @@ function isPast(value: string | undefined, now: Date): boolean {
 }
 
 /**
- * Map every plan to the locations where its server type can be created
- * right now: listed under the type with `available !== false`, and
- * neither the type nor that location's entry has an `unavailable_after`
- * in the past. Only the plan's own `locations` are considered. Plans whose
- * type is missing from the response map to `[]`.
+ * Whether `type` can be created in `location` right now: listed under the
+ * type with `available !== false`, and neither the type nor that
+ * location's entry has an `unavailable_after` in the past.
+ */
+export function serverTypeInStock(
+	response: HetznerServerTypesResponse,
+	type: string,
+	location: string,
+	now: Date
+): boolean {
+	const entry = response.server_types.find(
+		(candidate) => candidate.name === type
+	);
+	if (!entry || isPast(entry.deprecation?.unavailable_after, now)) {
+		return false;
+	}
+	return entry.locations.some(
+		(item) =>
+			item.name === location &&
+			item.available !== false &&
+			!isPast(item.deprecation?.unavailable_after, now)
+	);
+}
+
+/**
+ * Map every plan to the locations where its server type there
+ * (`serverTypeIn`, the US runs the first CPX generation) is in stock
+ * ({@link serverTypeInStock}). Only the plan's own `locations` count.
  */
 export function planAvailabilityFromServerTypes(
 	response: HetznerServerTypesResponse,
@@ -89,20 +109,8 @@ export function planAvailabilityFromServerTypes(
 ): Record<string, LocationId[]> {
 	const result: Record<string, LocationId[]> = {};
 	for (const plan of plans) {
-		const type = response.server_types.find(
-			(candidate) => candidate.name === plan.hetznerServerType
-		);
-		if (!type || isPast(type.deprecation?.unavailable_after, now)) {
-			result[plan.id] = [];
-			continue;
-		}
 		result[plan.id] = plan.locations.filter((location) =>
-			type.locations.some(
-				(entry) =>
-					entry.name === location &&
-					entry.available !== false &&
-					!isPast(entry.deprecation?.unavailable_after, now)
-			)
+			serverTypeInStock(response, serverTypeIn(plan, location), location, now)
 		);
 	}
 	return result;
@@ -138,83 +146,38 @@ export function isPlanInStock(
 	return availability.plans[planId]?.includes(location) ?? false;
 }
 
+/** One thing to buy instead of a sold-out plan (`./sold-out`). */
+export const SoldOutAlternativeSchema = z.object({
+	kind: z.enum(["same_plan_elsewhere", "next_plan_here"]),
+	location: LocationIdSchema,
+	planId: PlanIdSchema,
+	/** The running hour there, in USD cents. */
+	priceHourlyCents: z.number(),
+	/** The flat monthly price there, in USD cents. */
+	priceMonthlyCents: z.number().int(),
+});
+export type SoldOutAlternative = z.infer<typeof SoldOutAlternativeSchema>;
+
 /** 409 `capacity_unavailable` details. */
 export const CapacityUnavailableDetailsSchema = z.object({
+	/**
+	 * With `sold_out`: what to buy instead, best first (absent from older
+	 * APIs and for `account_limit`).
+	 */
+	alternatives: z.array(SoldOutAlternativeSchema).optional(),
 	location: LocationIdSchema,
 	planId: PlanIdSchema,
 	/**
-	 * "sold_out": Hetzner has no stock of the type there (offer the
-	 * waitlist); "account_limit": the platform's Hetzner account is at
-	 * {@link CAPACITY_REFUSE_RATIO} of a limit (B5); "region_closed": the
-	 * location is not open yet (coming soon).
+	 * "sold_out": Hetzner has no stock of the type there; "account_limit":
+	 * the platform's Hetzner account is at {@link CAPACITY_REFUSE_RATIO} of
+	 * a limit (B5). Every region is open, so older APIs' "region_closed"
+	 * is never sent.
 	 */
-	reason: z.enum(["sold_out", "account_limit", "region_closed"]),
+	reason: z.enum(["sold_out", "account_limit"]),
 });
 export type CapacityUnavailableDetails = z.infer<
 	typeof CapacityUnavailableDetailsSchema
 >;
-
-// ---------------------------------------------------------------------------
-// Waitlist (v5 B3 sold out, M5 coming-soon regions)
-// ---------------------------------------------------------------------------
-
-export const WaitlistReasonSchema = z.enum(["region_coming_soon", "sold_out"]);
-export type WaitlistReason = z.infer<typeof WaitlistReasonSchema>;
-
-/** `POST /api/waitlist` (public; one entry per email × location × plan). */
-export const JoinWaitlistInputSchema = z.object({
-	email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
-	gameId: GameIdSchema.optional(),
-	location: LocationIdSchema,
-	/** The sold-out plan; absent for a whole region. */
-	planId: PlanIdSchema.optional(),
-	reason: WaitlistReasonSchema,
-	/** Required when Turnstile is configured. */
-	turnstileToken: TurnstileTokenSchema.optional(),
-});
-export type JoinWaitlistInput = z.infer<typeof JoinWaitlistInputSchema>;
-
-/**
- * Always `{ ok: true }` for a valid body, whether or not the email was
- * already listed (no enumeration).
- */
-export const JoinWaitlistResponseSchema = z.object({ ok: z.literal(true) });
-export type JoinWaitlistResponse = z.infer<typeof JoinWaitlistResponseSchema>;
-
-export const WaitlistEntryDtoSchema = z.object({
-	createdAt: z.string(),
-	email: z.string(),
-	gameId: GameIdSchema.nullable(),
-	id: z.string(),
-	location: LocationIdSchema,
-	/** Set once the entry was told the plan/region opened. */
-	notifiedAt: z.string().nullable(),
-	planId: PlanIdSchema.nullable(),
-	reason: WaitlistReasonSchema,
-});
-export type WaitlistEntryDto = z.infer<typeof WaitlistEntryDtoSchema>;
-
-/** `GET /api/admin/waitlist` (operator). */
-export const WaitlistResponseSchema = z.object({
-	counts: z.array(
-		z.object({
-			count: z.number().int().min(0),
-			location: LocationIdSchema,
-			planId: PlanIdSchema.nullable(),
-		})
-	),
-	entries: z.array(WaitlistEntryDtoSchema),
-});
-export type WaitlistResponse = z.infer<typeof WaitlistResponseSchema>;
-
-/** Waitlist entries are deleted this many days after they were notified. */
-export const WAITLIST_RETENTION_DAYS = 90;
-
-/**
- * Unnotified waitlist entries not renewed (joining again refreshes them)
- * for this many days are deleted.
- */
-export const WAITLIST_MAX_AGE_DAYS = 365;
 
 // ---------------------------------------------------------------------------
 // Capacity gauge (v5 B5)

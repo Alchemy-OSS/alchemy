@@ -2,7 +2,6 @@
 import { describe, expect, test } from "bun:test";
 
 import type { GameServerDto } from "@alchemy/shared/api";
-import type { PlanAvailabilityResponse } from "@alchemy/shared/availability";
 import { GAMES, MINECRAFT_EULA } from "@alchemy/shared/games";
 import {
 	LEGAL_DOCUMENT_IDS,
@@ -12,7 +11,9 @@ import {
 } from "@alchemy/shared/legal";
 import {
 	formatCents,
+	LOCATION_LIST,
 	PLANS,
+	type Plan,
 	STATIC_IP_ADDON,
 	TRIAL,
 	USAGE_MINIMUM_MONTHLY_CENTS,
@@ -31,13 +32,6 @@ import {
 	signUpConsentFields,
 } from "./account-data";
 import { ApiRequestError } from "./api";
-import {
-	capacityMessage,
-	capacityUnavailable,
-	planInStockAnywhere,
-	planStock,
-	regionGroups,
-} from "./availability";
 import {
 	firstBootText,
 	MAX_FIRST_BOOT_MINUTES,
@@ -110,11 +104,13 @@ describe("site URLs (B8, H9)", () => {
 describe("plans on sale (B1, H10)", () => {
 	test("defaults and labels use sellable plans only", () => {
 		expect(defaultPlanFor(GAMES.cs2, "nbg1")).toBe("blaze");
-		expect(defaultPlanFor(GAMES.cs2, "sin")).toBeNull();
 		expect(cpuLabel(PLANS.spark)).toBe("2 shared vCPU");
 		expect(cpuLabel(PLANS.inferno)).toBe("4 dedicated vCPU");
 		expect(planRegionsLabel(PLANS.titan)).toBe("Not on sale");
-		expect(planRegionsLabel(PLANS.colossus)).not.toContain("Ashburn");
+		// Every region sells every sellable plan.
+		for (const location of LOCATION_LIST) {
+			expect(planRegionsLabel(PLANS.colossus)).toContain(location.city);
+		}
 	});
 	test("retired plans stay current and point at their successor", () => {
 		const choices = planChoices(PLANS.titan, [PLANS.spark, PLANS.colossus]);
@@ -128,50 +124,25 @@ describe("plans on sale (B1, H10)", () => {
 			retiredPlanSuccessor(PLANS.spark, () => undefined, "fsn1")
 		).toBeNull();
 	});
-	test("no free move offered where the successor is not sold (US/SG)", () => {
+	test("the free move is offered wherever the successor is sold", () => {
 		const lookup = (id: string) => PLANS[id as "blaze" | "colossus"];
-		expect(retiredPlanSuccessor(PLANS.inferno, lookup, "ash")).toBeNull();
-		expect(retiredPlanSuccessor(PLANS.titan, lookup, "sin")).toBeNull();
+		// Every region sells the successors, the US and Singapore included.
+		expect(retiredPlanSuccessor(PLANS.inferno, lookup, "ash")?.id).toBe(
+			"blaze"
+		);
+		expect(retiredPlanSuccessor(PLANS.titan, lookup, "sin")?.id).toBe(
+			"colossus"
+		);
+		// A successor with no server type in the region is never offered.
+		const europeOnly = (id: string): Plan => ({
+			...PLANS[id as "blaze"],
+			locations: ["fsn1"],
+		});
+		expect(retiredPlanSuccessor(PLANS.inferno, europeOnly, "ash")).toBeNull();
 		const rows = planDiff(PLANS.titan, PLANS.colossus, "subscription", true);
 		expect(rows.find((r) => r.label === "Data volume")?.to).toBe(
 			"200 GB (kept)"
 		);
-	});
-});
-
-describe("availability (B3, M5)", () => {
-	const soldOutInNbg: Pick<PlanAvailabilityResponse, "plans"> = {
-		plans: { blaze: ["fsn1", "hel1"] },
-	};
-	test("plan stock per region", () => {
-		expect(planStock(PLANS.blaze, "nbg1")).toBe("available");
-		expect(planStock(PLANS.blaze, "nbg1", soldOutInNbg)).toBe("sold_out");
-		expect(planStock(PLANS.blaze, "ash")).toBe("region_closed");
-		expect(planStock(PLANS.titan, "fsn1")).toBe("not_offered");
-		expect(planInStockAnywhere(PLANS.blaze, { plans: {} })).toBe(false);
-	});
-	test("regions are grouped for the wizard", () => {
-		const groups = regionGroups(PLANS.blaze, soldOutInNbg);
-		expect(groups.comingSoon.map((l) => l.id).sort()).toEqual([
-			"ash",
-			"hil",
-			"sin",
-		]);
-		expect(groups.open.find((o) => o.location.id === "nbg1")?.stock).toBe(
-			"sold_out"
-		);
-		expect(regionGroups(undefined).unavailable).toEqual([]);
-	});
-	test("409 capacity_unavailable is parsed", () => {
-		const error = new ApiRequestError(409, "capacity_unavailable", "x", {
-			location: "nbg1",
-			planId: "ember",
-			reason: "sold_out",
-		});
-		const details = capacityUnavailable(error);
-		expect(details?.reason).toBe("sold_out");
-		expect(details ? capacityMessage(details) : "").toContain("Nuremberg");
-		expect(capacityUnavailable(new Error("x"))).toBeNull();
 	});
 });
 
@@ -310,9 +281,7 @@ describe("legal (B6)", () => {
 			EFFECTIVE_DATE: "2026-11-01",
 			JURISDICTION: "Germany",
 		};
-		expect(Object.keys(LEGAL_TEMPLATES).length).toBe(
-			LEGAL_DOCUMENT_IDS.length
-		);
+		expect(Object.keys(LEGAL_TEMPLATES).length).toBe(LEGAL_DOCUMENT_IDS.length);
 		for (const id of LEGAL_DOCUMENT_IDS) {
 			for (const view of [
 				legalPageView(id, {}, true),

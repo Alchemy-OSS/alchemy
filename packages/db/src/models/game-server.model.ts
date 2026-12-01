@@ -3,7 +3,7 @@ import type { CustomDomainStatus } from "@alchemy/shared/domains";
 import type { AgentInfo } from "@alchemy/shared/fleet";
 import type { GameId } from "@alchemy/shared/games";
 import type { WakeSource } from "@alchemy/shared/observability";
-import type { LocationId, PlanId } from "@alchemy/shared/plans";
+import type { LocationId, PlanId, PriceZoneId } from "@alchemy/shared/plans";
 import type { ExtraPort } from "@alchemy/shared/ports";
 import type { PowerState } from "@alchemy/shared/protocol";
 import type { PublicStatusSettings } from "@alchemy/shared/public-status";
@@ -42,7 +42,7 @@ const POWER_STATES: readonly PowerState[] = [
 	"crashed",
 ];
 
-/** A metered interval not yet confirmed in the usage buckets (v3 H11). */
+/** A metered interval not yet in the usage buckets (v3 H11); `zone` absent before zones. */
 export interface PendingUsageMeter {
 	/**
 	 * Ids of the add-ons (`@alchemy/shared/addons`) billed for these
@@ -62,6 +62,7 @@ export interface PendingUsageMeter {
 	 */
 	staticIp?: boolean;
 	userId: string;
+	zone?: PriceZoneId;
 }
 
 /**

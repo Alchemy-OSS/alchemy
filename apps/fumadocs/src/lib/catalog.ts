@@ -38,16 +38,20 @@ import {
   formatCents,
   gameMemoryMb,
   getPlan,
-  LAUNCH_LOCATIONS,
   LOCATION_LIST,
   type LocationId,
   type LocationInfo,
   MIN_BILLED_RUNNING_MINUTES_PER_VM,
   PLAN_LIST,
   type Plan,
+  PRICE_ZONE_LIST,
+  type PriceZoneId,
+  planPricesInZone,
   planSupportsGame,
+  priceZoneOf,
   SELLABLE_PLAN_LIST,
   STATIC_IP_ADDON,
+  serverTypeIn,
   TRIAL,
   USAGE_MINIMUM_MONTHLY_CENTS,
 } from "@alchemy/shared/plans";
@@ -94,6 +98,8 @@ export interface PlanRow {
   memory: string;
   monthly: string;
   name: string;
+  /** Where the plan runs on another server type: "cpx21 in ash, hil", or "". */
+  regionalServerTypes: string;
   running: string;
   serverType: string;
   /** "Sold" or "Existing servers only (move to Blaze for free)". */
@@ -101,11 +107,21 @@ export interface PlanRow {
   volume: string;
 }
 
-function locationCodes(locations: readonly LocationId[]): string {
-  const open = locations.filter((location) =>
-    (LAUNCH_LOCATIONS as readonly LocationId[]).includes(location),
-  );
-  return open.length > 0 ? open.join(", ") : "none at launch";
+/**
+ * The plan's other server types by location (`serverTypeIn`), e.g. the US
+ * first CPX generation: "cpx21 in ash, hil". Empty when it runs on one type.
+ */
+function regionalServerTypes(plan: Plan): string {
+  const byType = new Map<string, LocationId[]>();
+  for (const location of plan.locations) {
+    const type = serverTypeIn(plan, location);
+    if (type !== plan.hetznerServerType) {
+      byType.set(type, [...(byType.get(type) ?? []), location]);
+    }
+  }
+  return [...byType]
+    .map(([type, locations]) => `${type} in ${locations.join(", ")}`)
+    .join("; ");
 }
 
 export function planRow(plan: Plan): PlanRow {
@@ -122,10 +138,11 @@ export function planRow(plan: Plan): PlanRow {
     cpu: `${plan.vcpu} ${plan.dedicatedCpu ? "dedicated" : "shared"}`,
     hibernated: formatHourlyCents(plan.priceHibernatedHourlyCents),
     id: plan.id,
-    locations: locationCodes(plan.locations),
+    locations: plan.locations.join(", "),
     memory: formatMemoryGb(plan.memoryMb),
     monthly: formatCents(plan.priceMonthlyCents),
     name: plan.name,
+    regionalServerTypes: regionalServerTypes(plan),
     running: formatHourlyCents(plan.priceHourlyCents),
     serverType: plan.hetznerServerType,
     status,
@@ -137,7 +154,8 @@ export interface LocationRow {
   city: string;
   code: LocationId;
   country: string;
-  status: string;
+  /** The price zone whose prices the location charges ("Europe"). */
+  priceZone: string;
   zone: string;
 }
 
@@ -148,11 +166,49 @@ export function locationRows(
     city: location.city,
     code: location.id,
     country: location.country,
-    status: location.comingSoon
-      ? "Coming soon (waitlist)"
-      : "Open for new servers",
+    priceZone: priceZoneOf(location.id).name,
     zone: location.networkZone,
   }));
+}
+
+export interface ZonePrices {
+  hibernated: string;
+  monthly: string;
+  running: string;
+}
+
+export interface ZonePriceRow {
+  id: string;
+  name: string;
+  prices: Record<PriceZoneId, ZonePrices>;
+}
+
+/** The price zones, Europe first, as table columns: name and locations. */
+export const PRICE_ZONE_COLUMNS = PRICE_ZONE_LIST.map((zone) => ({
+  id: zone.id,
+  locations: zone.locations.join(", "),
+  name: zone.name,
+}));
+
+/**
+ * Every plan on sale with its prices in every price zone, from
+ * `planPricesInZone` (the one accessor of the zone prices).
+ */
+export function zonePriceRows(
+  plans: readonly Plan[] = SELLABLE_PLAN_LIST,
+): ZonePriceRow[] {
+  return plans.map((plan) => {
+    const prices = {} as Record<PriceZoneId, ZonePrices>;
+    for (const zone of PRICE_ZONE_LIST) {
+      const zonePrices = planPricesInZone(plan, zone.id);
+      prices[zone.id] = {
+        hibernated: formatHourlyCents(zonePrices.priceHibernatedHourlyCents),
+        monthly: formatCents(zonePrices.priceMonthlyCents),
+        running: formatHourlyCents(zonePrices.priceHourlyCents),
+      };
+    }
+    return { id: plan.id, name: plan.name, prices };
+  });
 }
 
 export interface VariableRow {

@@ -45,10 +45,7 @@ import {
 } from "./api-keys";
 import {
 	CapacityGaugeDtoSchema,
-	JoinWaitlistInputSchema,
-	JoinWaitlistResponseSchema,
 	PlanAvailabilityResponseSchema,
-	WaitlistResponseSchema,
 } from "./availability";
 import {
 	BackupRecordDtoSchema,
@@ -1352,16 +1349,6 @@ export const V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		auth: "public",
-		body: JoinWaitlistInputSchema,
-		method: "POST",
-		path: "/api/waitlist",
-		response: JoinWaitlistResponseSchema,
-		since: "v5",
-		summary: "Join the waitlist for a sold-out plan or coming-soon region",
-		tag: "Catalog",
-	}),
-	route({
-		auth: "public",
 		method: "GET",
 		path: "/api/legal",
 		response: LegalIndexDtoSchema,
@@ -1427,15 +1414,6 @@ export const V5_ROUTES: readonly ApiRoute[] = [
 		since: "v5",
 		summary: "Accept the game's EULA",
 		tag: "Servers",
-	}),
-	route({
-		auth: "operator",
-		method: "GET",
-		path: "/api/admin/waitlist",
-		response: WaitlistResponseSchema,
-		since: "v5",
-		summary: "Waitlist entries and counts",
-		tag: "Operator",
 	}),
 	route({
 		auth: "operator",

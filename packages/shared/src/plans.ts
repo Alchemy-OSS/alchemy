@@ -6,6 +6,7 @@ import {
 	STATIC_IP_ADDON as CATALOG_STATIC_IP_ADDON,
 } from "./addons";
 import type { GameDefinition } from "./games";
+import { serverTypeSpec } from "./server-type-specs";
 
 /**
  * Hosting plans. Each plan maps 1:1 onto a Hetzner Cloud server type so every
@@ -70,39 +71,21 @@ export const EU_LOCATIONS = [
 ] as const satisfies readonly LocationId[];
 
 /**
- * Locations that sell the current Regular Performance CPX generation
- * (cpx22 … cpx62), which every sellable plan runs on since 2026-11-28
- * (CX is almost never in stock). The US locations (ash, hil) only sell
- * the first CPX generation (cpx21 …), with different sizes and prices.
+ * The US locations. They sell only the first Regular Performance CPX
+ * generation (cpx21 … cpx51), so every sellable plan runs on its own
+ * type there (`locationServerTypes`, see `./server-type-specs`).
  */
-export const CPX_LOCATIONS = [
-	...EU_LOCATIONS,
-	"sin",
-] as const satisfies readonly LocationId[];
-
-/** Every location (for server types sold everywhere, e.g. CCX). */
-export const ALL_LOCATIONS = LocationIdSchema.options;
-
-/**
- * v5: locations open for new servers at launch (EU only). Plans still list
- * every location their server type exists in (existing servers keep
- * working there); new checkouts and creates are limited to these.
- */
-export const LAUNCH_LOCATIONS = [
-	...EU_LOCATIONS,
-] as const satisfies readonly LocationId[];
-
-/** v5 M5: shown as "coming soon" with a waitlist instead of being sold. */
-export const COMING_SOON_LOCATIONS = [
+export const US_LOCATIONS = [
 	"ash",
 	"hil",
-	"sin",
 ] as const satisfies readonly LocationId[];
 
-/** Whether new servers can be created in a location (v5). */
-export function isLocationOpen(location: LocationId): boolean {
-	return (LAUNCH_LOCATIONS as readonly LocationId[]).includes(location);
-}
+/** Every location; every one sells every sellable plan. */
+export const ALL_LOCATIONS = LocationIdSchema.options;
+
+/** The same server type in both US locations (`Plan.locationServerTypes`). */
+const inUs = (type: string): Partial<Record<LocationId, string>> =>
+	Object.fromEntries(US_LOCATIONS.map((location) => [location, type]));
 
 /** Hetzner network zones; a Floating IP can only move within its zone. */
 export const NetworkZoneSchema = z.enum([
@@ -112,15 +95,6 @@ export const NetworkZoneSchema = z.enum([
 	"ap-southeast",
 ]);
 export type NetworkZone = z.infer<typeof NetworkZoneSchema>;
-
-/**
- * v5 H5: zones that run a waker at launch. One EU waker serves every
- * eu-central location; US and Singapore wakers are deployed only once the
- * zone has a paid static-IP server.
- */
-export const LAUNCH_WAKER_NETWORK_ZONES = [
-	"eu-central",
-] as const satisfies readonly NetworkZone[];
 
 export const PlanSchema = z.object({
 	/** Days a remote (offsite) backup is kept before the nightly sweep deletes it (v4 F2). */
@@ -133,7 +107,12 @@ export const PlanSchema = z.object({
 	hetznerServerType: z.string(),
 	highlight: z.boolean().default(false),
 	id: PlanIdSchema,
-	/** Locations where `hetznerServerType` can be created. */
+	/**
+	 * Server type per location where it differs from `hetznerServerType`
+	 * (the US first CPX generation). Read it through {@link serverTypeIn}.
+	 */
+	locationServerTypes: z.partialRecord(LocationIdSchema, z.string()).optional(),
+	/** Locations where the plan's server type ({@link serverTypeIn}) exists. */
 	locations: z.array(LocationIdSchema),
 	memoryMb: z.number().int(),
 	/** Days of per-minute metrics history kept (v4 F11). */
@@ -186,6 +165,8 @@ export const SYSTEM_RESERVED_MEMORY_MB = 768;
  * Falkenstein) at Hetzner's prices of 2026-11-28, which include its 2026
  * price rises; other locations multiply them (see {@link PRICE_ZONES} and
  * {@link planInLocation}). `priceMonthlyCents` is the flat monthly price.
+ * In the US each plan runs on the smallest first generation CPX type with
+ * at least its vCPUs and memory (`smallestServerTypeFor`, plans.test).
  * Re-check with `bun scripts/check-unit-economics.ts` before creating
  * Polar prices.
  *
@@ -202,7 +183,8 @@ export const PLANS: Record<PlanId, Plan> = {
 		hetznerServerType: "cpx42",
 		highlight: false,
 		id: "blaze",
-		locations: [...CPX_LOCATIONS],
+		locationServerTypes: inUs("cpx41"),
+		locations: [...ALL_LOCATIONS],
 		memoryMb: 16_384,
 		metricsRetentionDays: 30,
 		name: "Blaze",
@@ -223,7 +205,8 @@ export const PLANS: Record<PlanId, Plan> = {
 		hetznerServerType: "cpx62",
 		highlight: false,
 		id: "colossus",
-		locations: [...CPX_LOCATIONS],
+		locationServerTypes: inUs("cpx51"),
+		locations: [...ALL_LOCATIONS],
 		memoryMb: 32_768,
 		metricsRetentionDays: 30,
 		name: "Colossus",
@@ -244,7 +227,8 @@ export const PLANS: Record<PlanId, Plan> = {
 		hetznerServerType: "cpx32",
 		highlight: true,
 		id: "ember",
-		locations: [...CPX_LOCATIONS],
+		locationServerTypes: inUs("cpx31"),
+		locations: [...ALL_LOCATIONS],
 		memoryMb: 8192,
 		metricsRetentionDays: 30,
 		name: "Ember",
@@ -287,7 +271,8 @@ export const PLANS: Record<PlanId, Plan> = {
 		hetznerServerType: "cpx22",
 		highlight: false,
 		id: "spark",
-		locations: [...CPX_LOCATIONS],
+		locationServerTypes: inUs("cpx21"),
+		locations: [...ALL_LOCATIONS],
 		memoryMb: 4096,
 		metricsRetentionDays: 14,
 		name: "Spark",
@@ -357,13 +342,11 @@ export function isPlanSellable(id: string): boolean {
 /**
  * Whether a new server (checkout, create, plan-change target) may use this
  * plan in this location: the plan is sellable, its server type exists
- * there and the location is open at launch. Live Hetzner stock is checked
- * separately (`@alchemy/shared/availability`).
+ * there and billing charges that location's prices. Live Hetzner stock is
+ * checked separately (`@alchemy/shared/availability`).
  */
 export function planSellableIn(plan: Plan, location: LocationId): boolean {
-	return (
-		plan.sellable && planAvailableIn(plan, location) && isLocationOpen(location)
-	);
+	return plan.sellable && planBillableIn(plan, location);
 }
 
 /**
@@ -421,6 +404,15 @@ export function planAvailableIn(plan: Plan, location: LocationId): boolean {
 	return plan.locations.includes(location);
 }
 
+/**
+ * The Hetzner server type a plan runs on in a location: its own type, or
+ * the location's type from `locationServerTypes` (the US first CPX
+ * generation). The provisioner, stock checks and cost checks read it here.
+ */
+export function serverTypeIn(plan: Plan, location: LocationId): string {
+	return plan.locationServerTypes?.[location] ?? plan.hetznerServerType;
+}
+
 // ---------------------------------------------------------------------------
 // Price zones (pricing v2, 2026-11-28)
 // ---------------------------------------------------------------------------
@@ -445,10 +437,9 @@ export interface PriceZone {
  * prices on 2026-11-28: Singapore is 1.32 to 1.38 times Nuremberg; the US
  * sells only the first CPX generation at 1.64 to 1.83 times.
  *
- * Billing charges the base prices only (one Polar meter price per plan
- * and state), so a zone with a multiplier other than 1 must stay out of
- * {@link LAUNCH_LOCATIONS} until billing charges its prices; `plans.test`
- * enforces this.
+ * Billing charges each zone its own prices: usage events carry the zone
+ * (`metadata.zone`, one Polar meter per plan, state and zone) and each
+ * zone has its own subscription products (`./polar-catalog`).
  */
 export const PRICE_ZONES: Record<PriceZoneId, PriceZone> = {
 	eu: {
@@ -528,34 +519,44 @@ export function scalePlanPrices(plan: Plan, multiplier: number): PlanPrices {
 /**
  * Whether a server may MOVE to this plan in this location (plan change,
  * free move off a retired plan, upgrade hint): the plan's server type
- * exists there and billing can charge that location's prices. Billing has
- * one meter price per plan and state (the Europe base), so today that
- * means a location at the base price. Without this a server in Singapore
- * could move to a CPX plan at the Europe price, below our cost there.
+ * exists there. Every location is in a price zone that billing charges
+ * at the zone's own prices ({@link planPricesIn}), so that is enough.
  */
 export function planBillableIn(plan: Plan, location: LocationId): boolean {
-	return (
-		planAvailableIn(plan, location) && locationPriceMultiplier(location) === 1
-	);
+	return planAvailableIn(plan, location);
 }
 
-/** A plan's customer prices in a location. */
+/** A plan's customer prices in a price zone. */
+export function planPricesInZone(plan: Plan, zone: PriceZoneId): PlanPrices {
+	return scalePlanPrices(plan, PRICE_ZONES[zone].multiplier);
+}
+
+/** A plan's customer prices in a location (the prices of its zone). */
 export function planPricesIn(plan: Plan, location: LocationId): PlanPrices {
-	return scalePlanPrices(plan, locationPriceMultiplier(location));
+	return planPricesInZone(plan, priceZoneOf(location).id);
 }
 
 /**
- * The plan as sold in a location: the same plan with that location's
- * prices. Use it wherever a price is shown or checked for one location.
+ * The plan as sold in a location: that location's prices, and its server
+ * type with that type's size where it differs ({@link serverTypeIn}). Use
+ * it wherever a price or size is shown or checked for one location.
  */
 export function planInLocation(plan: Plan, location: LocationId): Plan {
-	return { ...plan, ...planPricesIn(plan, location) };
+	const serverType = serverTypeIn(plan, location);
+	const spec =
+		serverType === plan.hetznerServerType
+			? undefined
+			: serverTypeSpec(serverType);
+	return {
+		...plan,
+		...(spec ?? {}),
+		hetznerServerType: serverType,
+		...planPricesIn(plan, location),
+	};
 }
 
 export interface LocationInfo {
 	city: string;
-	/** v5 M5: not open for new servers yet; the UI offers the waitlist. */
-	comingSoon: boolean;
 	country: string;
 	flag: string;
 	id: LocationId;
@@ -566,7 +567,6 @@ export interface LocationInfo {
 export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	ash: {
 		city: "Ashburn, VA",
-		comingSoon: true,
 		country: "USA",
 		flag: "🇺🇸",
 		id: "ash",
@@ -574,7 +574,6 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	fsn1: {
 		city: "Falkenstein",
-		comingSoon: false,
 		country: "Germany",
 		flag: "🇩🇪",
 		id: "fsn1",
@@ -582,7 +581,6 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	hel1: {
 		city: "Helsinki",
-		comingSoon: false,
 		country: "Finland",
 		flag: "🇫🇮",
 		id: "hel1",
@@ -590,7 +588,6 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	hil: {
 		city: "Hillsboro, OR",
-		comingSoon: true,
 		country: "USA",
 		flag: "🇺🇸",
 		id: "hil",
@@ -598,7 +595,6 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	nbg1: {
 		city: "Nuremberg",
-		comingSoon: false,
 		country: "Germany",
 		flag: "🇩🇪",
 		id: "nbg1",
@@ -606,7 +602,6 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	sin: {
 		city: "Singapore",
-		comingSoon: true,
 		country: "Singapore",
 		flag: "🇸🇬",
 		id: "sin",
@@ -700,11 +695,13 @@ export function validatePlanChange(input: {
 		};
 	}
 	const successorMove = current.successorPlanId === target.id;
+	const serverTypeChanges =
+		serverTypeIn(target, location) !== serverTypeIn(current, location);
 	if (target.volumeGb < currentVolumeGb && successorMove) {
 		return {
 			keepsLargerVolume: true,
 			ok: true,
-			serverTypeChanges: target.hetznerServerType !== current.hetznerServerType,
+			serverTypeChanges,
 			volumeGrows: false,
 		};
 	}
@@ -717,7 +714,7 @@ export function validatePlanChange(input: {
 	}
 	return {
 		ok: true,
-		serverTypeChanges: target.hetznerServerType !== current.hetznerServerType,
+		serverTypeChanges,
 		volumeGrows: target.volumeGb > currentVolumeGb,
 	};
 }

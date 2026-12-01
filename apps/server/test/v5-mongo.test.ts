@@ -11,7 +11,6 @@ import { TrialAccount } from "@alchemy/db/models/trial-account.model";
 import { TrialClaim } from "@alchemy/db/models/trial-claim.model";
 import { UsageMinimum } from "@alchemy/db/models/usage-minimum.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
-import { WaitlistEntry } from "@alchemy/db/models/waitlist-entry.model";
 import { ACCOUNT_DELETION_GRACE_DAYS } from "@alchemy/shared/account-deletion";
 import {
 	type AccountDto,
@@ -20,7 +19,12 @@ import {
 	type GameServerDto,
 } from "@alchemy/shared/api";
 import { LEGAL_VERSION, LegalIndexDtoSchema } from "@alchemy/shared/legal";
-import { PLANS, USAGE_MINIMUM_MONTHLY_CENTS } from "@alchemy/shared/plans";
+import {
+	LOCATION_LIST,
+	PLANS,
+	planPricesIn,
+	USAGE_MINIMUM_MONTHLY_CENTS,
+} from "@alchemy/shared/plans";
 import mongoose from "mongoose";
 
 import { hourBucket, UsageMeter } from "../src/billing/usage";
@@ -69,7 +73,6 @@ beforeEach(async () => {
 			TrialClaim.deleteMany({}),
 			UsageRecord.deleteMany({}),
 			UsageMinimum.deleteMany({}),
-			WaitlistEntry.deleteMany({}),
 			AccountDeletion.deleteMany({}),
 			mongoose.connection.collection("user").deleteMany({}),
 			mongoose.connection.collection("session").deleteMany({}),
@@ -122,44 +125,51 @@ function hetznerFetch(
 }
 
 describe("v5 create rules (B1, B3, B5, B6, B7, B2)", () => {
-	itMongo(
-		"retired plans, closed regions, EULA and consent are refused",
-		async () => {
-			const { request } = createTestApp();
-			const owner = await createUser("rules");
-			const retired = await request(owner, "POST", "/api/servers", {
-				...CREATE,
-				planId: "titan",
-			});
-			expect(retired.status).toBe(400);
-			expect(await errorOf(retired)).toMatchObject({
-				code: "plan_not_sellable",
-				details: { successorPlanId: "colossus" },
-			});
-			const closed = await request(owner, "POST", "/api/servers", {
-				...CREATE,
-				location: "ash",
-			});
-			expect(closed.status).toBe(409);
-			expect(await errorOf(closed)).toMatchObject({
-				code: "capacity_unavailable",
-				details: { reason: "region_closed" },
-			});
-			const { acceptEula: _accepted, ...noEula } = CREATE;
-			const eula = await request(owner, "POST", "/api/servers", noEula);
-			expect(eula.status).toBe(400);
-			expect((await errorOf(eula)).code).toBe("eula_required");
+	itMongo("retired plans, EULA and consent are refused", async () => {
+		const { request } = createTestApp();
+		const owner = await createUser("rules");
+		const retired = await request(owner, "POST", "/api/servers", {
+			...CREATE,
+			planId: "titan",
+		});
+		expect(retired.status).toBe(400);
+		expect(await errorOf(retired)).toMatchObject({
+			code: "plan_not_sellable",
+			details: { successorPlanId: "colossus" },
+		});
+		const { acceptEula: _accepted, ...noEula } = CREATE;
+		const eula = await request(owner, "POST", "/api/servers", noEula);
+		expect(eula.status).toBe(400);
+		expect((await errorOf(eula)).code).toBe("eula_required");
 
-			const stranger = await createUser("no-consent", {}, { consent: false });
-			const consent = await request(stranger, "POST", "/api/servers", CREATE);
-			expect(consent.status).toBe(403);
-			expect(await errorOf(consent)).toMatchObject({
-				code: "consent_required",
-				details: { version: LEGAL_VERSION },
+		const stranger = await createUser("no-consent", {}, { consent: false });
+		const consent = await request(stranger, "POST", "/api/servers", CREATE);
+		expect(consent.status).toBe(403);
+		expect(await errorOf(consent)).toMatchObject({
+			code: "consent_required",
+			details: { version: LEGAL_VERSION },
+		});
+		expect(await GameServer.countDocuments({})).toBe(0);
+	});
+
+	itMongo("every region sells every sellable plan", async () => {
+		const { request } = createTestApp({
+			config: { maxServersPerUser: LOCATION_LIST.length },
+		});
+		const owner = await createUser("regions");
+		for (const location of LOCATION_LIST) {
+			const created = await request(owner, "POST", "/api/servers", {
+				...CREATE,
+				location: location.id,
+				name: `Castle ${location.id}`,
+				planId: "colossus",
 			});
-			expect(await GameServer.countDocuments({})).toBe(0);
+			expect(created.status).toBe(201);
+			const body = await json<{ server: GameServerDto }>(created);
+			expect(body.server.location).toBe(location.id);
 		}
-	);
+		expect(await GameServer.countDocuments({})).toBe(LOCATION_LIST.length);
+	});
 
 	itMongo(
 		"the add-on is opt-in; trials never get it; EULA acceptance is stored",
@@ -215,7 +225,21 @@ describe("v5 create rules (B1, B3, B5, B6, B7, B2)", () => {
 			expect(refused.status).toBe(409);
 			expect(await errorOf(refused)).toMatchObject({
 				code: "capacity_unavailable",
-				details: { location: "fsn1", planId: "ember", reason: "sold_out" },
+				details: {
+					// No email capture: the nearest region with stock, then the plan up.
+					alternatives: [
+						{
+							kind: "same_plan_elsewhere",
+							location: "nbg1",
+							planId: "ember",
+							priceMonthlyCents: planPricesIn(PLANS.ember, "nbg1")
+								.priceMonthlyCents,
+						},
+					],
+					location: "fsn1",
+					planId: "ember",
+					reason: "sold_out",
+				},
 			});
 			const availability = await json<{
 				plans: Record<string, string[]>;
@@ -461,7 +485,7 @@ describe("v5 EULA (B7) and plan changes (B1)", () => {
 	});
 });
 
-describe("v5 legal, waitlist and operator routes", () => {
+describe("v5 legal and operator routes", () => {
 	itMongo("consent status and re-consent", async () => {
 		const { request } = createTestApp();
 		const user = await createUser("reconsent", {}, { consent: false });
@@ -493,52 +517,6 @@ describe("v5 legal, waitlist and operator routes", () => {
 		expect(legal.version).toBe(LEGAL_VERSION);
 		// The test config runs as production with no placeholders set.
 		expect(legal.templateBanner).toBe(true);
-	});
-
-	itMongo("waitlist dedupes by email, location and plan", async () => {
-		const operator = await createUser("ops");
-		const { request } = createTestApp({
-			config: { adminEmails: new Set([operator.email]) },
-		});
-		const join = (body: Record<string, unknown>) =>
-			request(null, "POST", "/api/waitlist", body);
-		const region = {
-			email: " Fan@Example.test ",
-			location: "ash",
-			reason: "region_coming_soon",
-		};
-		expect((await join(region)).status).toBe(200);
-		expect((await join(region)).status).toBe(200);
-		expect(
-			(
-				await join({
-					email: "fan@example.test",
-					location: "fsn1",
-					planId: "ember",
-					reason: "sold_out",
-				})
-			).status
-		).toBe(200);
-		const invalid = await join({
-			email: "fan@example.test",
-			location: "fsn1",
-			reason: "region_coming_soon",
-		});
-		expect(invalid.status).toBe(400);
-		expect((await errorOf(invalid)).code).toBe("waitlist_invalid");
-		expect(await WaitlistEntry.countDocuments({})).toBe(2);
-		const overview = await json<{
-			counts: unknown[];
-			entries: { email: string }[];
-		}>(await request(operator, "GET", "/api/admin/waitlist"));
-		expect(overview.entries.every((e) => e.email === "fan@example.test")).toBe(
-			true
-		);
-		expect(overview.counts).toHaveLength(2);
-		const stranger = await createUser("stranger");
-		expect((await request(stranger, "GET", "/api/admin/waitlist")).status).toBe(
-			404
-		);
 	});
 
 	itMongo("capacity gauge and wake-address quarantine", async () => {

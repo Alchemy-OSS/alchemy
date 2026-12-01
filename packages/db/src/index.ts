@@ -27,8 +27,8 @@ import "./models/sftp-credential.model";
 import "./models/trial-account.model";
 import "./models/trial-claim.model";
 import "./models/usage-minimum.model";
-import "./models/waitlist-entry.model";
 import "./models/ws-ticket.model";
+import "./models/zone-waker-deploy.model";
 import {
 	OBSOLETE_PROVISION_JOB_INDEXES,
 	ProvisionJob,

@@ -122,7 +122,6 @@ const privacy: LegalTemplate = {
 				"Server data: game, plan, region, settings, startup variables (secrets are stored encrypted or hashed where possible), files and worlds you store, backups, logs and metrics.",
 				"Billing data: subscriptions, usage records and invoices. Card details are handled by our payment processor and never reach us.",
 				"Technical data: IP addresses and request logs for security, abuse prevention and rate limiting; player connection metadata your game server reports (for example online players).",
-				"Waitlist entries: email address, region and plan you asked to be notified about.",
 			],
 		},
 		{
@@ -132,7 +131,6 @@ const privacy: LegalTemplate = {
 				"To bill you and meet tax and accounting duties (contract, legal obligation).",
 				"To keep the platform secure and prevent abuse (legitimate interest).",
 				"To send service emails such as verification, alerts you configured and important changes (contract, legitimate interest).",
-				"To notify you when a waitlisted plan or region opens (consent; unsubscribe at any time).",
 			],
 		},
 		{
@@ -148,7 +146,6 @@ const privacy: LegalTemplate = {
 				"Account and server data: for as long as your account exists.",
 				`After you request account deletion: servers are removed at once; remaining account data is purged after ${ACCOUNT_DELETION_GRACE_DAYS} days, and activity logs are anonymised.`,
 				"Billing records: as long as tax law requires.",
-				"Waitlist entries: deleted after notification, after 12 months without renewal, or on request.",
 			],
 		},
 		{

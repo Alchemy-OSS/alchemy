@@ -13,7 +13,11 @@ import { createLogger } from "../../lib/logger";
 import { sftpActive } from "../../lib/runtime-config";
 import { stripAnsi } from "../job-log";
 import { startsVm } from "../lifecycle";
-import { pipeLines } from "./process-output";
+import {
+	type AlchemyCliCommand,
+	CliFailure,
+	runAlchemyCli,
+} from "./alchemy-cli";
 import {
 	type DriverContext,
 	type DriverResult,
@@ -23,7 +27,6 @@ import {
 
 const log = createLogger("provisioner.alchemy");
 
-export const ALCHEMY_TIMEOUT_MS = 30 * 60_000;
 /** v5 H13: wait before rerunning a deploy whose SSH was not up yet. */
 export const SSH_RETRY_DELAY_MS = 30_000;
 const SSH_NOT_READY =
@@ -65,17 +68,6 @@ export function hostKeyMismatchMessage(output: string): string {
 	return `${HOST_KEY_MISMATCH_CODE}: ${detail}`;
 }
 
-/** A failed CLI run, with its output (for the SSH retry). */
-export class CliFailure extends Error {
-	readonly output: string;
-
-	constructor(message: string, output: string) {
-		super(message);
-		this.name = "CliFailure";
-		this.output = output;
-	}
-}
-
 function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
 	return new Promise((resolve) => {
 		const timer = setTimeout(done, ms);
@@ -87,7 +79,6 @@ function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
 		signal.addEventListener("abort", done, { once: true });
 	});
 }
-const KILL_GRACE_MS = 15_000;
 /** How long a fresh VM may take to boot, run cloud-init (Bun + docker) and say hello. */
 export const AGENT_CONNECT_TIMEOUT_MS = 10 * 60_000;
 
@@ -119,6 +110,12 @@ export interface AlchemyDriverOptions {
 	/** v7 L5: INFRA_HOST_KEYS=1: game stacks get `GS_HOST_KEYS=1`. */
 	hostKeys?: boolean;
 	repoRoot: string;
+	/**
+	 * go-live: make sure the network zone of `location` has a waker (the
+	 * control plane deploys one when the zone has none, `ZoneWakers`).
+	 * Asked on every deploy of a server with a Static IP; never awaited.
+	 */
+	requestZoneWaker?: (location: string) => Promise<unknown>;
 	/**
 	 * v5 B4: the shared Firewall of a game (`GS_FIREWALL_ID`), or null while
 	 * CustomerBase has none for it (the stage keeps its own Firewall).
@@ -299,6 +296,24 @@ export class AlchemyDriver implements ProvisionDriver {
 	}
 
 	/**
+	 * go-live: a deploy that gives the server a Static IP asks for its
+	 * zone's waker, so wake-on-connect becomes available there. The job
+	 * never waits for it; a failed request is only logged.
+	 */
+	requestZoneWaker(ctx: DriverContext, stableIp: boolean): void {
+		const { requestZoneWaker } = this.options;
+		if (!(stableIp && requestZoneWaker)) {
+			return;
+		}
+		requestZoneWaker(ctx.server.location).catch((error: unknown) =>
+			log.warn("zone waker request failed", {
+				error: error instanceof Error ? error.message : String(error),
+				location: ctx.server.location,
+			})
+		);
+	}
+
+	/**
 	 * v5 B4: the game's shared Firewall id (null = per-server Firewall). A
 	 * failed lookup throws (a retryable provider error) instead of moving
 	 * the server off the shared Firewall.
@@ -409,6 +424,9 @@ export class AlchemyDriver implements ProvisionDriver {
 		const firewallId =
 			cliAction === "deploy" ? await this.firewallFor(ctx) : null;
 		const command = this.command(ctx, wakerServerId, firewallId);
+		if (cliAction === "deploy") {
+			this.requestZoneWaker(ctx, command.env.GS_STABLE_IP === "true");
+		}
 		ctx.log(
 			`$ alchemy ${cliAction} --stage ${stage} (GS_RUNNING=${command.env.GS_RUNNING ?? "-"}${wakerServerId ? `, waker ${wakerServerId}` : ""})`
 		);
@@ -453,7 +471,7 @@ export class AlchemyDriver implements ProvisionDriver {
 	 */
 	private async runWithSshRetry(
 		ctx: DriverContext,
-		command: { cmd: string[]; cwd: string; env: Record<string, string> },
+		command: AlchemyCliCommand,
 		cliAction: "deploy" | "destroy"
 	): Promise<string> {
 		try {
@@ -482,7 +500,7 @@ export class AlchemyDriver implements ProvisionDriver {
 	/** {@link runCli}, with a host key mismatch turned into its job error. */
 	private async runCliPinned(
 		ctx: DriverContext,
-		command: { cmd: string[]; cwd: string; env: Record<string, string> },
+		command: AlchemyCliCommand,
 		cliAction: "deploy" | "destroy"
 	): Promise<string> {
 		try {
@@ -498,74 +516,15 @@ export class AlchemyDriver implements ProvisionDriver {
 	/** Run the alchemy CLI once; resolves with its output, throws `CliFailure`. */
 	private async runCli(
 		ctx: DriverContext,
-		command: { cmd: string[]; cwd: string; env: Record<string, string> },
+		command: AlchemyCliCommand,
 		cliAction: "deploy" | "destroy"
 	): Promise<string> {
-		const proc = Bun.spawn(command.cmd, {
-			cwd: command.cwd,
-			env: command.env,
-			stderr: "pipe",
-			stdin: "ignore",
-			stdout: "pipe",
+		return await runAlchemyCli(command, {
+			action: cliAction,
+			log: ctx.log,
+			signal: ctx.signal,
+			timeoutMs: this.options.timeoutMs,
 		});
-		let output = "";
-		const tail: string[] = [];
-		const onLine = (raw: string) => {
-			const line = stripAnsi(raw);
-			output += `${line}\n`;
-			if (output.length > 512 * 1024) {
-				output = output.slice(-256 * 1024);
-			}
-			tail.push(line);
-			if (tail.length > 30) {
-				tail.shift();
-			}
-			ctx.log(line);
-		};
-		let timedOut = false;
-		const kill = () => {
-			proc.kill("SIGTERM");
-			setTimeout(() => {
-				if (proc.exitCode === null) {
-					proc.kill("SIGKILL");
-				}
-			}, KILL_GRACE_MS).unref?.();
-		};
-		const timer = setTimeout(() => {
-			timedOut = true;
-			kill();
-		}, this.options.timeoutMs ?? ALCHEMY_TIMEOUT_MS);
-		const onAbort = () => kill();
-		ctx.signal.addEventListener("abort", onAbort, { once: true });
-		try {
-			const [exitCode] = await Promise.all([
-				proc.exited,
-				pipeLines(proc.stdout, onLine),
-				pipeLines(proc.stderr, onLine),
-			]);
-			if (timedOut) {
-				throw new Error(
-					`alchemy ${cliAction} timed out after ${Math.round((this.options.timeoutMs ?? ALCHEMY_TIMEOUT_MS) / 60_000)} min`
-				);
-			}
-			if (ctx.signal.aborted) {
-				throw new Error(`alchemy ${cliAction} was aborted`);
-			}
-			if (exitCode !== 0) {
-				const lastLines = tail
-					.filter((l) => l.trim() !== "")
-					.slice(-12)
-					.join("\n");
-				throw new CliFailure(
-					`alchemy ${cliAction} exited with code ${exitCode}\n${lastLines}`,
-					output
-				);
-			}
-		} finally {
-			clearTimeout(timer);
-			ctx.signal.removeEventListener("abort", onAbort);
-		}
-		return output;
 	}
 
 	/**

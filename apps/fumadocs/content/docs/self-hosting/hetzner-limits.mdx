@@ -88,16 +88,17 @@ caches it for 10 minutes, and:
   memory in the same location for **existing** servers only. New servers never fall
   back to CPX: it costs more than the plan earns.
 
-Check stock across all sellable plans and launch locations with:
+Check stock across all sellable plans and all six locations with:
 
 ```bash
 HCLOUD_TOKEN=… bun scripts/hetzner-preflight.ts [--json] [--strict]
 ```
 
-It reports every sold-out plan × location, the CPX fallbacks in stock there, an
-in-stock waker type per launch zone, and drift between the platform's memory table
-and Hetzner's. It exits `1` when a sellable plan is in stock in **no** launch
-location, a waker zone has no candidate, or the memory table drifted (`--strict`:
+It reports every sold-out plan × location (in Ashburn and Hillsboro it checks the
+plan's first generation CPX type), the fallbacks in stock there, an in-stock waker
+type per network zone, and drift between the platform's memory table and
+Hetzner's. It exits `1` when a sellable plan is in stock in **no** location, a
+network zone has no waker candidate, or the memory table drifted (`--strict`:
 also on any sold-out pair). It runs daily in CI
 (`.github/workflows/platform-scheduled.yml`, which opens an `ops-alert` issue on
 failure); also run it before launch.

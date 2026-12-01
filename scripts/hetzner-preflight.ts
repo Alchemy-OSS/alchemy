@@ -3,19 +3,23 @@
  * CI job). Reads `GET /v1/server_types` (the datacenter endpoints return
  * 410 since 2026-10-01) and reports:
  *
- *   - every sellable plan × launch location (fsn1, nbg1, hel1 where the
- *     plan's type exists) with no stock: new checkouts there are sold out;
+ *   - every sellable plan × location it sells in (all six regions; the US
+ *     runs the first CPX generation, `serverTypeIn`) with no stock: new
+ *     checkouts there are sold out and the purchase screen offers the
+ *     nearest region with stock and the next plan up;
  *   - for each sold-out pair, the other shared types with the plan's memory
  *     that are in stock (only a wake of an EXISTING server may fall back to
  *     them; plans run on CPX, so in the EU that is the CX type);
- *   - for each launch waker zone, the first in-stock waker candidate;
+ *   - for each network zone, the first in-stock waker candidate (the
+ *     control plane deploys a zone's waker by itself when the first server
+ *     with a Static IP starts there, and needs that stock to do it);
  *   - drift between the memory table in packages/infra/src/server-types.ts
  *     and Hetzner's.
  *
  *   HCLOUD_TOKEN=… bun scripts/hetzner-preflight.ts [--json] [--strict]
  *
- * Exits 1 when a sellable plan is in stock in no launch location, a launch
- * waker zone has no in-stock candidate, or the memory table drifted
+ * Exits 1 when a sellable plan is in stock in no location, a network zone
+ * has no in-stock waker candidate, or the memory table drifted
  * (`--strict`: also on any sold-out plan × location); 2 on a usage or API
  * error. Read-only; a read-only token is enough.
  */
@@ -24,7 +28,6 @@ import { hetznerList } from "../packages/infra/src/hetzner-api";
 import {
 	capacityFallbackServerTypes,
 	SERVER_TYPE_MEMORY_MB,
-	serverTypeInStock,
 	WAKER_SERVER_TYPE_CANDIDATES,
 	ZONE_WAKER_LOCATION,
 } from "../packages/infra/src/server-types";
@@ -32,13 +35,15 @@ import {
 	type HetznerServerTypesResponse,
 	HetznerServerTypesResponseSchema,
 	planAvailabilityFromServerTypes,
+	serverTypeInStock,
 } from "../packages/shared/src/availability";
 import {
-	LAUNCH_LOCATIONS,
-	LAUNCH_WAKER_NETWORK_ZONES,
 	type LocationId,
 	type NetworkZone,
+	NetworkZoneSchema,
 	type Plan,
+	planInLocation,
+	planSellableIn,
 	SELLABLE_PLAN_LIST,
 } from "../packages/shared/src/plans";
 
@@ -66,19 +71,19 @@ export interface MemoryDrift {
 }
 
 export interface PreflightReport {
-	/** Plan id -> launch locations in stock. */
+	/** Plan id -> locations in stock. */
 	available: Record<string, LocationId[]>;
 	checkedAt: string;
 	memoryDrift: MemoryDrift[];
-	/** Sellable plans in stock in no launch location. */
+	/** Sellable plans in stock in no location. */
 	plansWithoutStock: string[];
 	soldOut: SoldOutPair[];
 	wakers: WakerZoneReport[];
 }
 
-/** Launch locations a plan is sold in (its type exists there). */
-const launchLocationsOf = (plan: Plan): LocationId[] =>
-	LAUNCH_LOCATIONS.filter((location) => plan.locations.includes(location));
+/** Locations a plan is sold in (its type there exists, `planSellableIn`). */
+const sellableLocationsOf = (plan: Plan): LocationId[] =>
+	plan.locations.filter((location) => planSellableIn(plan, location));
 
 const memoryDrift = (response: HetznerServerTypesResponse): MemoryDrift[] => {
 	const drift: MemoryDrift[] = [];
@@ -107,29 +112,30 @@ export function preflightReport(
 	const soldOut: SoldOutPair[] = [];
 	const plansWithoutStock: string[] = [];
 	for (const plan of plans) {
-		const launch = launchLocationsOf(plan);
+		const sold = sellableLocationsOf(plan);
 		const inStock = (availability[plan.id] ?? []).filter((location) =>
-			launch.includes(location)
+			sold.includes(location)
 		);
 		available[plan.id] = inStock;
 		if (inStock.length === 0) {
 			plansWithoutStock.push(plan.id);
 		}
-		for (const location of launch) {
+		for (const location of sold) {
 			if (inStock.includes(location)) {
 				continue;
 			}
+			const local = planInLocation(plan, location);
 			soldOut.push({
-				fallbackInStock: capacityFallbackServerTypes(plan).filter((type) =>
+				fallbackInStock: capacityFallbackServerTypes(local).filter((type) =>
 					serverTypeInStock(response, type, location, now)
 				),
 				location,
 				planId: plan.id,
-				serverType: plan.hetznerServerType,
+				serverType: local.hetznerServerType,
 			});
 		}
 	}
-	const wakers = LAUNCH_WAKER_NETWORK_ZONES.map((zone): WakerZoneReport => {
+	const wakers = NetworkZoneSchema.options.map((zone): WakerZoneReport => {
 		const location = ZONE_WAKER_LOCATION[zone];
 		const candidates = WAKER_SERVER_TYPE_CANDIDATES[location];
 		return {
@@ -173,7 +179,10 @@ export function formatPreflight(report: PreflightReport): string {
 			`  ${planId.padEnd(9)} ${locations.length > 0 ? locations.join(", ") : "NONE"}`
 		);
 	}
-	lines.push("", "Sold out (new servers refused there; waitlist):");
+	lines.push(
+		"",
+		"Sold out (new servers refused there; the nearest region with stock is offered):"
+	);
 	if (report.soldOut.length === 0) {
 		lines.push("  none");
 	}
@@ -186,7 +195,7 @@ export function formatPreflight(report: PreflightReport): string {
 			`  ${pair.planId.padEnd(9)} ${pair.location.padEnd(5)} ${pair.serverType.padEnd(6)} ${fallback}`
 		);
 	}
-	lines.push("", "Wakers (one per launch network zone):");
+	lines.push("", "Wakers (one per network zone):");
 	for (const waker of report.wakers) {
 		lines.push(
 			`  ${waker.zone.padEnd(12)} ${waker.location.padEnd(5)} ${waker.inStock ?? `NONE of ${waker.candidates.join(", ")} in stock`}`
@@ -203,7 +212,7 @@ export function formatPreflight(report: PreflightReport): string {
 	if (report.plansWithoutStock.length > 0) {
 		lines.push(
 			"",
-			`FAIL: no stock in any launch location for: ${report.plansWithoutStock.join(", ")}`
+			`FAIL: no stock in any location for: ${report.plansWithoutStock.join(", ")}`
 		);
 	}
 	return lines.join("\n");

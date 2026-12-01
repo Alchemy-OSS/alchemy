@@ -138,7 +138,6 @@ describe("v4 contract", () => {
 			trial: true,
 			turnstileSiteKey: null,
 			vanityDomains: true,
-			waitlist: true,
 		});
 	});
 });

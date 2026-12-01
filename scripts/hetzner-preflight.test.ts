@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { FetchLike } from "../packages/infra/src/hetzner-api";
 import type { HetznerServerTypesResponse } from "../packages/shared/src/availability";
+import type { LocationId } from "../packages/shared/src/plans";
 import {
 	formatPreflight,
 	preflightExitCode,
@@ -10,15 +11,18 @@ import {
 } from "./hetzner-preflight";
 
 const NOW = new Date("2026-10-24T12:00:00Z");
-const EU = ["fsn1", "nbg1", "hel1"] as const;
+/** Where Hetzner sells each generation: the current CPX and CX outside the US, the first CPX generation in the US. */
+const CURRENT = ["fsn1", "nbg1", "hel1", "sin"] as const;
+const US = ["ash", "hil"] as const;
 
 const type = (
 	name: string,
 	memory: number,
+	locations: readonly string[],
 	stock: Partial<Record<string, boolean>>
 ) => ({
 	deprecation: null,
-	locations: EU.map((location) => ({
+	locations: locations.map((location) => ({
 		available: stock[location] ?? true,
 		deprecation: null,
 		name: location,
@@ -32,16 +36,23 @@ const fixture = (
 	overrides: Partial<Record<string, Partial<Record<string, boolean>>>> = {}
 ): HetznerServerTypesResponse => ({
 	server_types: [
-		type("cpx22", 4, overrides.cpx22 ?? {}),
-		type("cpx32", 8, overrides.cpx32 ?? {}),
-		type("cpx42", 16, overrides.cpx42 ?? {}),
-		type("cpx62", 32, overrides.cpx62 ?? {}),
-		type("cpx12", 2, overrides.cpx12 ?? {}),
-		type("cx23", 4, overrides.cx23 ?? {}),
-		type("cx43", 16, overrides.cx43 ?? {}),
-		type("cx53", 32, overrides.cx53 ?? {}),
+		type("cpx22", 4, CURRENT, overrides.cpx22 ?? {}),
+		type("cpx32", 8, CURRENT, overrides.cpx32 ?? {}),
+		type("cpx42", 16, CURRENT, overrides.cpx42 ?? {}),
+		type("cpx62", 32, CURRENT, overrides.cpx62 ?? {}),
+		type("cpx12", 2, CURRENT, overrides.cpx12 ?? {}),
+		type("cx23", 4, ["fsn1", "nbg1", "hel1"], overrides.cx23 ?? {}),
+		type("cx43", 16, ["fsn1", "nbg1", "hel1"], overrides.cx43 ?? {}),
+		type("cx53", 32, ["fsn1", "nbg1", "hel1"], overrides.cx53 ?? {}),
+		type("cpx11", 2, US, overrides.cpx11 ?? {}),
+		type("cpx21", 4, US, overrides.cpx21 ?? {}),
+		type("cpx31", 8, US, overrides.cpx31 ?? {}),
+		type("cpx41", 16, US, overrides.cpx41 ?? {}),
+		type("cpx51", 32, US, overrides.cpx51 ?? {}),
 	],
 });
+
+const ALL: LocationId[] = ["fsn1", "nbg1", "hel1", "ash", "hil", "sin"];
 
 describe("hetzner-preflight", () => {
 	test("everything in stock passes", () => {
@@ -49,13 +60,33 @@ describe("hetzner-preflight", () => {
 		expect(report.soldOut).toEqual([]);
 		expect(report.plansWithoutStock).toEqual([]);
 		expect(report.memoryDrift).toEqual([]);
-		expect(report.available.spark).toEqual(["fsn1", "nbg1", "hel1"]);
+		for (const planId of ["spark", "ember", "blaze", "colossus"]) {
+			expect(report.available[planId]).toEqual(ALL);
+		}
 		expect(report.wakers).toEqual([
 			{
 				candidates: ["cx23", "cpx12", "cpx22"],
 				inStock: "cx23",
 				location: "nbg1",
 				zone: "eu-central",
+			},
+			{
+				candidates: ["cpx11", "cpx21"],
+				inStock: "cpx11",
+				location: "ash",
+				zone: "us-east",
+			},
+			{
+				candidates: ["cpx11", "cpx21"],
+				inStock: "cpx11",
+				location: "hil",
+				zone: "us-west",
+			},
+			{
+				candidates: ["cpx12", "cpx11", "cpx22"],
+				inStock: "cpx12",
+				location: "sin",
+				zone: "ap-southeast",
 			},
 		]);
 		expect(preflightExitCode(report, true)).toBe(0);
@@ -74,7 +105,7 @@ describe("hetzner-preflight", () => {
 				serverType: "cpx42",
 			},
 		]);
-		expect(report.available.blaze).toEqual(["fsn1", "hel1"]);
+		expect(report.available.blaze).toEqual(ALL.filter((l) => l !== "nbg1"));
 		expect(preflightExitCode(report, false)).toBe(0);
 		expect(preflightExitCode(report, true)).toBe(1);
 		expect(formatPreflight(report)).toContain(
@@ -82,16 +113,41 @@ describe("hetzner-preflight", () => {
 		);
 	});
 
-	test("a sellable plan with no EU stock at all, or no waker type, fails", () => {
+	test("a US plan is checked on its first generation type", () => {
+		const report = preflightReport(fixture({ cpx41: { hil: false } }), NOW);
+		expect(report.soldOut).toEqual([
+			{
+				// Hillsboro has no other 16 GB shared type to wake an existing server on.
+				fallbackInStock: [],
+				location: "hil",
+				planId: "blaze",
+				serverType: "cpx41",
+			},
+		]);
+		expect(report.available.blaze).toEqual(ALL.filter((l) => l !== "hil"));
+		// The current generation in stock in Europe never stands in for the US type.
+		expect(report.available.spark).toEqual(ALL);
+	});
+
+	test("a sellable plan with no stock anywhere, or a zone with no waker type, fails", () => {
 		const noColossus = preflightReport(
-			fixture({ cpx62: { fsn1: false, hel1: false, nbg1: false } }),
+			fixture({
+				cpx51: { ash: false, hil: false },
+				cpx62: { fsn1: false, hel1: false, nbg1: false, sin: false },
+			}),
 			NOW
 		);
 		expect(noColossus.plansWithoutStock).toEqual(["colossus"]);
 		expect(preflightExitCode(noColossus, false)).toBe(1);
 		expect(formatPreflight(noColossus)).toContain(
-			"FAIL: no stock in any launch location for: colossus"
+			"FAIL: no stock in any location for: colossus"
 		);
+		const onlyUs = preflightReport(
+			fixture({ cpx62: { fsn1: false, hel1: false, nbg1: false, sin: false } }),
+			NOW
+		);
+		expect(onlyUs.plansWithoutStock).toEqual([]);
+		expect(onlyUs.available.colossus).toEqual(["ash", "hil"]);
 
 		const noWaker = preflightReport(
 			fixture({
@@ -103,6 +159,15 @@ describe("hetzner-preflight", () => {
 		);
 		expect(noWaker.wakers[0]?.inStock).toBeNull();
 		expect(preflightExitCode(noWaker, false)).toBe(1);
+		const noSingaporeWaker = preflightReport(
+			fixture({ cpx12: { sin: false }, cpx22: { sin: false } }),
+			NOW
+		);
+		expect(
+			noSingaporeWaker.wakers.find((waker) => waker.zone === "ap-southeast")
+				?.inStock
+		).toBeNull();
+		expect(preflightExitCode(noSingaporeWaker, false)).toBe(1);
 	});
 
 	test("a past unavailable_after counts as sold out", () => {
@@ -116,7 +181,8 @@ describe("hetzner-preflight", () => {
 			unavailable_after: "2026-10-01T00:00:00Z",
 		};
 		const report = preflightReport(response, NOW);
-		expect(report.plansWithoutStock).toContain("spark");
+		// Only the US, on the first generation cpx21, still sells Spark.
+		expect(report.available.spark).toEqual(["ash", "hil"]);
 	});
 
 	test("memory drift against the infra table fails", () => {

@@ -1,14 +1,18 @@
 import type { GameDefinition } from "@alchemy/shared/games";
 import {
+	formatCents,
 	getPlan,
 	LOCATION_LIST,
 	type LocationId,
 	type Plan,
 	type PlanId,
+	type PlanPrices,
 	planSellableIn,
 	planSupportsGame,
 	SELLABLE_PLAN_LIST,
 } from "@alchemy/shared/plans";
+
+import { formatRate } from "@/lib/format";
 
 export type BillingMode = "subscription" | "usage" | "free";
 
@@ -40,8 +44,7 @@ export function isRecommendedPlan(
  * The plan preselected in the deploy wizard for `game`: its recommended plan
  * when that plan is on sale, runs the game (and is sold in `location`, if
  * one is chosen), otherwise the cheapest sellable plan that does. Null when
- * nothing fits, e.g. in a coming-soon region (the wizard offers the
- * waitlist there).
+ * nothing fits.
  */
 export function defaultPlanFor(
 	game: GameDefinition,
@@ -87,3 +90,17 @@ export function isFreeBilling(mode: BillingMode | undefined): boolean {
 export const FREE_PRICE_LABEL = "Billing opens at launch";
 export const FREE_PRICE_NOTE =
 	"These are the prices you will pay, by the hour or by the month. Cancel anytime.";
+
+/**
+ * A plan's price as one short label in the billing mode shown: "$0.035/h"
+ * on usage billing, otherwise "$19.99/mo". Pass the prices of the region
+ * (`planPricesIn`) so every region shows its own.
+ */
+export function planPriceLabel(
+	prices: Pick<PlanPrices, "priceHourlyCents" | "priceMonthlyCents">,
+	billingMode: BillingMode
+): string {
+	return billingMode === "usage"
+		? `${formatRate(prices.priceHourlyCents)}/h`
+		: `${formatCents(prices.priceMonthlyCents)}/mo`;
+}

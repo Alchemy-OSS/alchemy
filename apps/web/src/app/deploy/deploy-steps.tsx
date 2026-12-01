@@ -7,12 +7,14 @@ import {
 	type GameVariable,
 } from "@alchemy/shared/games";
 import {
-	formatCents,
 	gameMemoryMb,
 	LOCATIONS,
 	type LocationId,
 	type LocationInfo,
 	type Plan,
+	type PlanId,
+	planInLocation,
+	planPricesIn,
 	planSupportsGame,
 	SELLABLE_PLAN_LIST,
 } from "@alchemy/shared/plans";
@@ -29,7 +31,7 @@ import {
 } from "@alchemy/ui/components/select";
 import { Switch } from "@alchemy/ui/components/switch";
 import { cn } from "@alchemy/ui/lib/utils";
-import { BellRing, Check, ChevronDown, Eye, EyeOff, Lock } from "lucide-react";
+import { Check, ChevronDown, Eye, EyeOff, Lock } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 
 import { ChoiceCard } from "@/components/choice-card";
@@ -43,29 +45,30 @@ import {
 import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { PriceTag } from "@/components/price-tag";
 import { PublicPlayAlert } from "@/components/public-play-alert";
-import { WaitlistForm } from "@/components/waitlist-form";
 import {
-	comingSoonSummary,
 	planInStockAnywhere,
 	planStock,
 	regionGroups,
+	soldOutSuggestions,
 } from "@/lib/availability";
 import {
 	BILLED_PER_STARTED_HOUR,
 	firstBootText,
 	USAGE_MINIMUM_NOTE,
 } from "@/lib/copy";
-import { formatMemory, formatRate } from "@/lib/format";
+import { formatMemory } from "@/lib/format";
 import { gamePlanName, planNameFor } from "@/lib/plan-names";
 import {
 	type BillingMode,
 	isFreeBilling,
 	isRecommendedPlan,
+	planPriceLabel,
 	shortPlanName,
 } from "@/lib/plans-view";
 import { STATIC_IP_TITLE, staticIpPriceLabel } from "@/lib/static-ip";
 
 import { DEPLOY_STEPS, type DeployStep, STEP_HEADING_ID } from "./deploy-state";
+import { SoldOutOptions } from "./sold-out-options";
 
 export function Stepper({
 	current,
@@ -224,7 +227,7 @@ function planReason(input: {
 	}
 	const stock = planStock(plan, region.id, availability);
 	if (stock === "sold_out") {
-		return `Sold out in ${region.city} right now. Pick another region to use this plan.`;
+		return `Sold out in ${region.city} right now. Pick another region or a bigger plan.`;
 	}
 	if (stock !== "available") {
 		return `Not available in ${region.city}. Pick another region to use this plan.`;
@@ -281,6 +284,8 @@ export function StepPlan({
 					const soldOutEverywhere =
 						supported && !planInStockAnywhere(plan, availability);
 					const recommended = supported && isRecommendedPlan(plan, game);
+					// The plan as sold in the chosen region: its prices and machine there.
+					const shown = location ? planInLocation(plan, location) : plan;
 					return (
 						<ChoiceCard
 							checked={selected === plan.id}
@@ -301,11 +306,11 @@ export function StepPlan({
 											</span>
 										) : null}
 										{soldOutEverywhere ? (
-											<Badge variant="outline">Sold out · waitlist</Badge>
+											<Badge variant="outline">Sold out right now</Badge>
 										) : null}
 									</p>
 									<p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
-										{planPlainLine(plan, " · ")}
+										{planPlainLine(shown, " · ")}
 										{recommended ? " · Recommended" : null}
 									</p>
 								</div>
@@ -313,20 +318,26 @@ export function StepPlan({
 									className="shrink-0 text-right font-medium text-sm tabular-nums"
 									free={free}
 								>
-									{billingMode === "usage"
-										? `${formatRate(plan.priceHourlyCents)}/h`
-										: `${formatCents(plan.priceMonthlyCents)}/mo`}
+									{region ? null : (
+										<span className="font-normal text-muted-foreground">
+											from{" "}
+										</span>
+									)}
+									{planPriceLabel(shown, billingMode)}
 								</PriceTag>
 							</div>
 						</ChoiceCard>
 					);
 				})}
 			</div>
-			{billingMode === "usage" ? (
-				<p className="mt-3 text-[13px] text-muted-foreground">
-					{BILLED_PER_STARTED_HOUR} {USAGE_MINIMUM_NOTE}
-				</p>
-			) : null}
+			<p className="mt-3 text-[13px] text-muted-foreground">
+				{region
+					? `Prices for ${region.city}. `
+					: "Prices from Europe. The next step shows the price in each region. "}
+				{billingMode === "usage"
+					? `${BILLED_PER_STARTED_HOUR} ${USAGE_MINIMUM_NOTE}`
+					: null}
+			</p>
 			<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
 		</fieldset>
 	);
@@ -334,57 +345,79 @@ export function StepPlan({
 
 export function StepRegion({
 	availability,
-	gameId,
+	billingMode,
+	game,
 	plan,
 	selected,
+	onPickPlan,
 	onSelect,
 	onSwitchPlan,
 }: {
 	availability: PlanAvailabilityResponse | undefined;
-	gameId: GameDefinition["id"] | undefined;
+	billingMode: BillingMode;
+	game: GameDefinition | undefined;
 	plan: Plan | undefined;
-	selected: string | null;
+	selected: LocationId | null;
+	onPickPlan: (planId: PlanId) => void;
 	onSelect: (id: string) => void;
 	onSwitchPlan: () => void;
 }) {
-	const { comingSoon, open, unavailable } = regionGroups(plan, availability);
-	const available = open.filter((option) => option.stock === "available");
-	const soldOut = open.filter((option) => option.stock === "sold_out");
+	const { offered, unavailable } = regionGroups(plan, availability);
+	const selectedSoldOut = offered.some(
+		(option) => option.location.id === selected && option.stock === "sold_out"
+	);
 	return (
 		<fieldset>
 			<legend className="contents">
 				<StepHeading
-					description="Pick the location closest to your players."
+					description="Pick the location closest to your players. Each region has its own price, because machines cost more in some parts of the world."
 					title="Choose a region"
 				/>
 			</legend>
-			{available.length > 0 ? (
+			{offered.length > 0 ? (
 				<div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-					{available.map(({ location }) => (
+					{offered.map(({ location, stock }) => (
 						<RegionCard
+							billingMode={billingMode}
 							checked={selected === location.id}
 							key={location.id}
 							location={location}
 							onSelect={onSelect}
+							plan={plan}
+							soldOut={stock === "sold_out"}
 						/>
 					))}
 				</div>
 			) : (
 				<p className="text-muted-foreground text-sm">
-					{plan
-						? `${shortPlanName(plan)} is sold out in every open region right now. Join a waitlist below or switch plan.`
-						: "No region is available right now."}
+					No region is available right now.
 				</p>
 			)}
-			{plan && soldOut.length > 0 ? (
-				<RegionWaitlistGroup
-					description={`${shortPlanName(plan)} is sold out here right now. We'll email you when it's back.`}
-					gameId={gameId}
-					locations={soldOut.map((option) => option.location)}
-					planId={plan.id}
-					reason="sold_out"
-					title="Sold out right now"
-				/>
+			{plan && selected && selectedSoldOut ? (
+				<section aria-label="Sold out right now" className="mt-6 border-t pt-6">
+					<h3 className="font-medium text-sm">
+						{shortPlanName(plan)} is sold out in {LOCATIONS[selected].city}{" "}
+						right now
+					</h3>
+					<p className="mt-1 mb-3 text-[13px] text-muted-foreground">
+						Our provider has no free machines of this size there at the moment.
+						These are in stock now:
+					</p>
+					<SoldOutOptions
+						alternatives={soldOutSuggestions({
+							availability,
+							location: selected,
+							planId: plan.id,
+							plans: SELLABLE_PLAN_LIST.filter(
+								(candidate) => !game || planSupportsGame(candidate, game)
+							),
+						})}
+						billingMode={billingMode}
+						gameId={game?.id}
+						onPickLocation={onSelect}
+						onPickPlan={onPickPlan}
+					/>
+				</section>
 			) : null}
 			{plan && unavailable.length > 0 ? (
 				<div className="mt-8 border-t pt-6">
@@ -404,6 +437,7 @@ export function StepRegion({
 					<div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
 						{unavailable.map((loc) => (
 							<RegionCard
+								billingMode={billingMode}
 								checked={false}
 								disabledReason={`${shortPlanName(plan)} isn't offered in ${loc.city}. Switch to a plan sold in this region to deploy here.`}
 								key={loc.id}
@@ -414,113 +448,27 @@ export function StepRegion({
 					</div>
 				</div>
 			) : null}
-			{comingSoon.length > 0 ? (
-				<RegionWaitlistGroup
-					description={`${comingSoonSummary()} are coming soon. We'll email you when a region opens.`}
-					gameId={gameId}
-					locations={comingSoon}
-					reason="region_coming_soon"
-					title="US & Asia: coming soon"
-				/>
-			) : null}
 		</fieldset>
 	);
 }
 
-function RegionWaitlistGroup({
-	title,
-	description,
-	locations,
-	reason,
-	planId,
-	gameId,
-}: {
-	title: string;
-	description: string;
-	locations: LocationInfo[];
-	reason: "sold_out" | "region_coming_soon";
-	planId?: Plan["id"];
-	gameId: GameDefinition["id"] | undefined;
-}) {
-	return (
-		<section aria-label={title} className="mt-8 border-t pt-6">
-			<h3 className="font-medium text-sm">{title}</h3>
-			<p className="mt-1 mb-2 text-[13px] text-muted-foreground">
-				{description}
-			</p>
-			<div className="divide-y border-y">
-				{locations.map((location) => (
-					<WaitlistRegionCard
-						gameId={gameId}
-						key={location.id}
-						location={location}
-						planId={planId}
-						reason={reason}
-					/>
-				))}
-			</div>
-		</section>
-	);
-}
-
-/** A region that can't be picked (sold out / coming soon) with an inline waitlist. */
-function WaitlistRegionCard({
-	location,
-	reason,
-	planId,
-	gameId,
-}: {
-	location: LocationInfo;
-	reason: "sold_out" | "region_coming_soon";
-	planId?: Plan["id"];
-	gameId: GameDefinition["id"] | undefined;
-}) {
-	const [open, setOpen] = useState(false);
-	const show = useCallback(() => setOpen(true), []);
-	return (
-		<div className="flex flex-col gap-3 py-3 sm:flex-row sm:items-start sm:justify-between">
-			<p className="text-sm">
-				<span className="font-medium">{location.city}</span>
-				<span className="text-muted-foreground">
-					{" "}
-					· {location.country} ·{" "}
-					{reason === "sold_out" ? "Sold out" : "Coming soon"}
-				</span>
-			</p>
-			<div className="sm:max-w-xs">
-				{open ? (
-					<WaitlistForm
-						focusOnMount
-						gameId={gameId}
-						location={location.id}
-						planId={planId}
-						reason={reason}
-						title={
-							reason === "sold_out"
-								? `Notify me when it's back in ${location.city}`
-								: undefined
-						}
-					/>
-				) : (
-					<Button onClick={show} size="sm" type="button" variant="outline">
-						<BellRing /> Notify me
-					</Button>
-				)}
-			</div>
-		</div>
-	);
-}
-
 function RegionCard({
+	billingMode,
 	location,
 	checked,
 	disabledReason,
 	onSelect,
+	plan,
+	soldOut = false,
 }: {
+	billingMode: BillingMode;
 	location: LocationInfo;
 	checked: boolean;
 	disabledReason?: string;
 	onSelect: (id: string) => void;
+	/** The chosen plan: the card shows its price in this region. */
+	plan?: Plan;
+	soldOut?: boolean;
 }) {
 	return (
 		<ChoiceCard
@@ -534,7 +482,16 @@ function RegionCard({
 			<span className="font-medium text-sm">{location.city}</span>
 			<span className="text-[13px] text-muted-foreground">
 				{location.country}
+				{soldOut ? " · Sold out right now" : null}
 			</span>
+			{plan && !disabledReason ? (
+				<PriceTag
+					className="mt-1 text-[13px]"
+					free={isFreeBilling(billingMode)}
+				>
+					{planPriceLabel(planPricesIn(plan, location.id), billingMode)}
+				</PriceTag>
+			) : null}
 		</ChoiceCard>
 	);
 }

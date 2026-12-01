@@ -33,7 +33,7 @@ bun run seed
 | --- | --- |
 | `bun run setup` | Checks the Bun version, copies `.env.example` to `.env` in `apps/server`, `apps/web` and `apps/native` (never replacing an existing `.env`), fills `BETTER_AUTH_SECRET` and `WAKER_TOKEN` with random values where they are unset, downloads the `mongod` binary and generates the typed `env.ts` files. `--dry-run` only reports |
 | `bun run dev:stack` | Starts MongoDB (data in `.dev/mongo`, kept across restarts), a mail sink, the API and the web app with hot reload. Game servers use the `local` driver, billing is off. Logs go to `.dev/logs/<name>.log` and to the terminal. `--with-native` also starts Expo |
-| `bun run seed` | Idempotent demo data: an operator `dev@alchemy.localhost` (in `ADMIN_EMAILS`), a member `member@alchemy.localhost`, a stopped Minecraft Java server shared with the member (**View console** and **Power**), an email notification channel and a waitlist entry. Passwords are printed once and kept in `.dev/seed-credentials.json` |
+| `bun run seed` | Idempotent demo data: an operator `dev@alchemy.localhost` (in `ADMIN_EMAILS`), a member `member@alchemy.localhost`, a stopped Minecraft Java server shared with the member (**View console** and **Power**), and an email notification channel. Passwords are printed once and kept in `.dev/seed-credentials.json` |
 
 | Service | URL |
 | --- | --- |

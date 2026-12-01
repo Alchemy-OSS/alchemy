@@ -77,7 +77,7 @@ for details and running the apps by hand.
 | `bun run coverage` | Every unit suite with coverage, compared with the committed floors (works offline) |
 | `bun scripts/generate-api-reference.ts` | Regenerate the docs' API reference after changing a route |
 | `HCLOUD_TOKEN=… bun scripts/check-unit-economics.ts` | Compare plan prices with Hetzner's live prices; fails below a 10% margin |
-| `HCLOUD_TOKEN=… bun scripts/hetzner-preflight.ts` | Report sold-out plans per launch location |
+| `HCLOUD_TOKEN=… bun scripts/hetzner-preflight.ts` | Report sold-out plans per location and a waker type per network zone |
 
 Both Hetzner checks also run on a schedule in
 `.github/workflows/platform-scheduled.yml` (preflight daily, unit economics
@@ -91,8 +91,8 @@ CPX servers (the cheaper CX line is almost never in stock). At launch: Spark
 ($29.99), Ember ($57.99), Blaze ($107.99) and Colossus ($199.99) a month, or per
 hour in usage mode, plus the Static IP + wake-on-connect add-on ($4.99 a month).
 These are the Europe base prices; other locations multiply them (Singapore × 1.35,
-United States × 1.8). New servers are created in the EU (fsn1, nbg1, hel1); the US
-and Singapore are coming soon with a waitlist. See the
+United States × 1.8). New servers are created in all six locations (fsn1, nbg1,
+hel1, ash, hil, sin), each billed at its own zone's prices. See the
 [billing docs](apps/fumadocs/content/docs/%28account%29/billing.mdx).
 
 ## Deploying

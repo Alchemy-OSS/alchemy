@@ -210,7 +210,8 @@ describe("usage billing of add-ons (pinned: existing Polar meters depend on it)"
 			}),
 			now
 		);
-		// What the pre-catalog meter sent for this record.
+		// What the pre-catalog meter sent for this record, plus the zone
+		// (buckets written before zones are Europe).
 		expect(events).toEqual([
 			{
 				externalCustomerId: "u1",
@@ -220,6 +221,7 @@ describe("usage billing of add-ons (pinned: existing Polar meters depend on it)"
 					planId: "spark",
 					serverId: "s1",
 					state: "running",
+					zone: "eu",
 				},
 				name: "gameserver.runtime",
 				timestamp: now,
@@ -232,6 +234,7 @@ describe("usage billing of add-ons (pinned: existing Polar meters depend on it)"
 					planId: "spark",
 					serverId: "s1",
 					state: "static_ip",
+					zone: "eu",
 				},
 				name: "gameserver.runtime",
 				timestamp: now,

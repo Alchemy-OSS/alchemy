@@ -17,7 +17,8 @@
  * servers with extra ports), instead of one per server against Hetzner's
  * account-wide limit of 50 (all projects count).
  *
- * Wakers (wake-on-connect, ./wakers.ts): declared here, in the customer
+ * Wakers (wake-on-connect, ./wakers.ts via ./customer-wakers.ts): declared
+ * here (and, for a zone without one, by the ZoneWaker stack), in the customer
  * project, because a Floating IP can only be assigned to a server of its
  * own project and the game servers' Floating IPs live here. Inputs:
  * `PLATFORM_WAKER_LOCATIONS`, `PLATFORM_WAKER_SERVER_TYPE`, `WAKER_TOKEN`,
@@ -62,13 +63,17 @@
  */
 import type { GameDefinition, GameId } from "@alchemy/shared/games";
 import { GAME_LIST } from "@alchemy/shared/games";
-import type { LocationId } from "@alchemy/shared/plans";
 import { RemovalPolicy, Stack } from "alchemy";
 import { Firewall, type FirewallRule, providers } from "alchemy/Hetzner";
 import { RandomProvider } from "alchemy/Random";
 import { Effect, Layer } from "effect";
-
-import { normalizeDomain } from "./dns";
+import {
+	CIDR,
+	type CustomerWakerInputs,
+	deployCustomerWakers,
+	readCustomerWakerInputs,
+	splitList,
+} from "./customer-wakers";
 import {
 	fetchGameFirewallTargets,
 	gameFirewallLabels,
@@ -79,23 +84,12 @@ import { NO_NETWORK_EXTRAS } from "./game-network";
 import { gameFirewallRules } from "./game-server";
 import type { HetznerClientOptions } from "./hetzner-api";
 import { hetznerList, labelSelector } from "./hetzner-api";
-import { declareHostKeySeed, hostKeysEnabled } from "./host-keys";
 import { stateLayer } from "./state";
-import type { WakerInputs } from "./wakers";
-import {
-	configuredWakerTypeLocations,
-	customerBaseOwnsWakers,
-	deployWaker,
-	planWakerNodes,
-	readWakerInputs,
-} from "./wakers";
 
 export const CUSTOMER_BASE_STACK_NAME = "CustomerBase";
 
 const ANYWHERE = ["0.0.0.0/0", "::/0"];
-const CIDR = /^[0-9a-fA-F:.]+\/\d{1,3}$/;
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
-const LIST_SEPARATOR = /[,\n]/;
 
 export type SshSourceKind = "configured" | "control-plane" | "anywhere";
 
@@ -113,18 +107,6 @@ export interface CustomerBaseInputs {
 	readonly wakers: CustomerWakerInputs | null;
 }
 
-export interface CustomerWakerInputs {
-	/** Host the wakers call (`PLATFORM_API_HOST`, else `api.<PLATFORM_DOMAIN>`). */
-	readonly apiHost: string;
-	/** `PLATFORM_SSH_KEYS`, written to each waker's authorized_keys. */
-	readonly authorizedKeys: string[];
-	/** Locations whose waker type is set explicitly. */
-	readonly configured: LocationId[];
-	readonly inputs: WakerInputs;
-	/** `PLATFORM_SSH_ALLOWED_CIDRS` (tcp/22; must admit the deploying CI runner). */
-	readonly sshAllowedCidrs: string[];
-}
-
 export interface GameFirewallPlan {
 	/** Servers the Firewall stays applied to (see the module comment). */
 	readonly applyTo: { readonly serverId: number }[];
@@ -133,12 +115,6 @@ export interface GameFirewallPlan {
 	readonly labels: Record<string, string>;
 	readonly rules: FirewallRule[];
 }
-
-const splitList = (value: string | undefined): string[] =>
-	(value ?? "")
-		.split(LIST_SEPARATOR)
-		.map((item) => item.trim())
-		.filter((item) => item.length > 0);
 
 export const readCustomerBaseInputs = (
 	env: NodeJS.ProcessEnv = process.env
@@ -156,40 +132,6 @@ export const readCustomerBaseInputs = (
 		platformToken: env.PLATFORM_HCLOUD_TOKEN?.trim() || undefined,
 		token: env.HCLOUD_TOKEN?.trim() || undefined,
 		wakers: readCustomerWakerInputs(env),
-	};
-};
-
-/** The waker inputs of this stack (see the module comment); null = none here. */
-export const readCustomerWakerInputs = (
-	env: NodeJS.ProcessEnv
-): CustomerWakerInputs | null => {
-	const inputs = readWakerInputs(env);
-	if (inputs.nodes.length === 0 || !customerBaseOwnsWakers(env)) {
-		return null;
-	}
-	const domain = env.PLATFORM_DOMAIN?.trim();
-	const apiHost =
-		env.PLATFORM_API_HOST?.trim() ||
-		(domain ? `api.${normalizeDomain(domain)}` : undefined);
-	if (!apiHost) {
-		throw new Error(
-			"CustomerBase: PLATFORM_API_HOST or PLATFORM_DOMAIN is required with PLATFORM_WAKER_LOCATIONS (the wakers call the control plane)"
-		);
-	}
-	const sshAllowedCidrs = splitList(env.PLATFORM_SSH_ALLOWED_CIDRS);
-	for (const cidr of sshAllowedCidrs) {
-		if (!CIDR.test(cidr)) {
-			throw new Error(
-				`PLATFORM_SSH_ALLOWED_CIDRS entry "${cidr}" is not a CIDR`
-			);
-		}
-	}
-	return {
-		apiHost,
-		authorizedKeys: splitList(env.PLATFORM_SSH_KEYS),
-		configured: configuredWakerTypeLocations(env),
-		inputs,
-		sshAllowedCidrs,
 	};
 };
 
@@ -299,35 +241,9 @@ const customerBaseProgram = Effect.gen(function* () {
 		firewallIds[plan.gameId] = firewall.id;
 	}
 
-	const wakers: Record<string, Record<string, unknown>> = {};
-	const wakerInputs = inputs.wakers;
-	const wakerToken = wakerInputs?.inputs.token;
-	if (wakerInputs && wakerToken) {
-		const nodes = yield* planWakerNodes({
-			configured: wakerInputs.configured,
-			token: inputs.token,
-			wakers: wakerInputs.inputs,
-		});
-		if (wakerInputs.sshAllowedCidrs.length === 0) {
-			yield* Effect.logWarning(
-				"CustomerBase: SSH (tcp/22) on the waker Firewalls is open to anywhere. Set PLATFORM_SSH_ALLOWED_CIDRS (it must include the CI runner that deploys the waker unit)."
-			);
-		}
-		// v7 L5: INFRA_HOST_KEYS=1 pins each waker's SSH host key. The seed
-		// is declared even when off, so turning the flag on later replaces
-		// the wakers instead of updating them in place (see platform.ts).
-		const declaredSeed = yield* declareHostKeySeed;
-		const hostKeySeed = hostKeysEnabled(process.env) ? declaredSeed : undefined;
-		for (const node of nodes) {
-			wakers[node.location] = yield* deployWaker(node, {
-				apiHost: wakerInputs.apiHost,
-				authorizedKeys: wakerInputs.authorizedKeys,
-				...(hostKeySeed ? { hostKeySeed } : {}),
-				sshAllowedCidrs: wakerInputs.sshAllowedCidrs,
-				token: wakerToken,
-			});
-		}
-	}
+	const wakers = inputs.wakers
+		? yield* deployCustomerWakers(inputs.wakers, inputs.token)
+		: {};
 
 	return {
 		/** Game id -> Hetzner Firewall id (`GS_FIREWALL_ID` of that game's servers). */

@@ -7,9 +7,9 @@ icon: ListChecks
 Launch in stages. Each stage has checks that must pass before the next one starts.
 Don't skip ahead: most launch failures are capacity, limits and wiring, not code.
 
-**Launch scope:** EU only (fsn1, nbg1, hel1); Spark, Ember, Blaze and Colossus plus
-the Static IP add-on; no free trial (`TRIAL_ENABLED` stays unset or `0`); sold-out
-gating on. US and Singapore stay waitlist-only.
+**Launch scope:** all six regions (fsn1, nbg1, hel1, ash, hil, sin), each billed at
+its own zone prices; Spark, Ember, Blaze and Colossus plus the Static IP add-on; no
+free trial (`TRIAL_ENABLED` stays unset or `0`); sold-out gating on.
 
 ## Stage 0: account and model (14 days before launch)
 
@@ -160,10 +160,14 @@ Billing checks:
   [capacity gauge](/docs/self-hosting/hetzner-limits#the-capacity-gauge).
 - Run the chaos and load suites against staging.
 
-## Stage 5: other EU locations
+## Stage 5: the other five regions
 
-Repeat stage 3 for Minecraft Java only, in fsn1 and then hel1, depending on what the
-preflight shows in stock. US and Singapore stay waitlist-only.
+Repeat stage 3 for Minecraft Java only, with the Static IP add-on, in fsn1, hel1,
+ash, hil and sin. In ash, hil and sin the first server with a Static IP makes the
+control plane deploy that zone's waker by itself (stage `waker-<location>`, see
+[Wakers](/docs/self-hosting/wakers)): check that it shows up in `wakerLocations`
+within a few minutes and that the server then wakes when a player joins. Check that
+the Polar invoice or usage event of each server carries its zone's price.
 
 ## Stage 6: go-live gates
 
@@ -180,7 +184,8 @@ All of these must be true:
 - [ ] Existing Inferno/Titan customers have had 30 days' notice of the new lineup.
 - [ ] Host-key pinning has been rehearsed on staging ([Stage 1b](#stage-1b-host-key-pinning-staging-first)).
 - [ ] Nightly CI has been green for 7 days.
-- [ ] `check-unit-economics` passes against live prices on launch day.
+- [ ] `check-unit-economics` passes against live prices on launch day, for every plan in every zone.
+- [ ] Polar has every plan's product in every zone (`POLAR_PRODUCTS` keys such as `spark`, `spark-sin`, `spark-us`) and one meter per plan, state and zone ([Unit economics](/docs/self-hosting/unit-economics#polar-meters)).
 - [ ] Polar production: **Enable subscription plan changes** is off and the proration default is **Prorate & charge now** ([Stage 0](#stage-0-account-and-model-14-days-before-launch)).
 
 **Launch.** Then keep the daily preflight and weekly unit-economics jobs running, and

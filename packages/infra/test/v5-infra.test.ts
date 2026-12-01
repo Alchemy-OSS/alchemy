@@ -16,9 +16,9 @@ import {
 	customerBasePlan,
 	fetchControlPlaneCidrs,
 	readCustomerBaseInputs,
-	readCustomerWakerInputs,
 	resolveSshSources,
 } from "../src/customer-base";
+import { readCustomerWakerInputs } from "../src/customer-wakers";
 import { DOCS_PORT } from "../src/docs-site";
 import {
 	appliedServerIds,
@@ -559,21 +559,6 @@ describe("H5: wakers per network zone", () => {
 		});
 		expect(types).toEqual({ nbg1: "cx22" });
 	});
-
-	test("a waker outside the launch zones warns about its fixed cost", () => {
-		const warnings = launchWarnings(
-			{ EMAIL_FROM: "a@b.c", RESEND_API_KEY: "re_x" },
-			{
-				docsHost: "docs.example.com",
-				wakers: {
-					nodes: [{ location: "ash", serverType: "cpx11" }],
-					token,
-				},
-			}
-		);
-		expect(warnings).toHaveLength(1);
-		expect(warnings[0]).toContain("us-east");
-	});
 });
 
 const platformEnv = {
@@ -676,15 +661,12 @@ describe("B8: production wiring", () => {
 	});
 
 	test("missing email or docs wiring warns at plan time", () => {
-		const nothing = launchWarnings(platformEnv, {
-			docsHost: undefined,
-			wakers: { nodes: [], token: undefined },
-		});
+		const nothing = launchWarnings(platformEnv, { docsHost: undefined });
 		expect(nothing.some((w) => w.includes("RESEND_API_KEY"))).toBe(true);
 		expect(nothing.some((w) => w.includes("PLATFORM_DOCS_HOST"))).toBe(true);
 		const wired = launchWarnings(
 			{ ...platformEnv, EMAIL_FROM: "a@b.c", RESEND_API_KEY: "re_x" },
-			{ docsHost: "docs.example.com", wakers: { nodes: [], token: undefined } }
+			{ docsHost: "docs.example.com" }
 		);
 		expect(wired).toEqual([]);
 		expect(
@@ -733,8 +715,13 @@ describe("wakers live in the customer project (Floating IPs are project-scoped)"
 
 	test("CustomerBase declares the waker Server, Firewall and unit; Platform only in a shared project", () => {
 		const customer = source("customer-base.ts");
-		expect(customer).toContain("yield* deployWaker(node, {");
-		expect(customer).toContain("token: inputs.token,");
+		// The waker types are looked up in the customer project.
+		expect(customer).toContain(
+			"deployCustomerWakers(inputs.wakers, inputs.token)"
+		);
+		const customerWakers = source("customer-wakers.ts");
+		expect(customerWakers).toContain("yield* deployWaker(node, {");
+		expect(customerWakers).toContain("token: projectToken,");
 		const wakers = source("wakers.ts");
 		expect(wakers).toContain("Server(ids.server,");
 		expect(wakers).toContain("Firewall(ids.firewall,");

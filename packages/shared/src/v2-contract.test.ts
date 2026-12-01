@@ -237,7 +237,7 @@ describe("plan change", () => {
 		expect(check.ok ? null : check.code).toBe("volume_shrink");
 	});
 
-	test("location and same-plan checks", () => {
+	test("retired-target and same-plan checks", () => {
 		// v5 B1: Titan is no longer sold, so even a same-location move to it is refused.
 		const unavailable = validatePlanChange({
 			current: PLANS.inferno,
@@ -246,13 +246,6 @@ describe("plan change", () => {
 			target: PLANS.titan,
 		});
 		expect(unavailable.ok ? null : unavailable.code).toBe("not_sellable");
-		const cx = validatePlanChange({
-			current: PLANS.inferno,
-			game,
-			location: "ash",
-			target: PLANS.blaze,
-		});
-		expect(cx.ok ? null : cx.code).toBe("unavailable_in_location");
 		const same = validatePlanChange({
 			current: PLANS.spark,
 			game,

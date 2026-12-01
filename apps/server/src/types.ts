@@ -89,8 +89,6 @@ export interface AppDeps {
 		notificationTests: TokenBucketLimiter;
 		/** v4 F5: subdomain availability checks, per user. */
 		subdomains: TokenBucketLimiter;
-		/** v5: waitlist sign-ups, per client IP. */
-		waitlist: TokenBucketLimiter;
 		/** Waker wake requests, per server. */
 		wake: TokenBucketLimiter;
 	};

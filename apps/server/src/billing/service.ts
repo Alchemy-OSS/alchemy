@@ -7,7 +7,7 @@ import {
 } from "@alchemy/db/models/game-server.model";
 import {
 	getPlan,
-	PLAN_LIST,
+	type LocationId,
 	type Plan,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
@@ -20,6 +20,7 @@ import { createLogger, errorMessage } from "../lib/logger";
 import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "../services/activity";
 import type { ServerStore } from "../services/server-store";
+import { planProductId, productPaysForPlan } from "./zone-products";
 
 const log = createLogger("billing");
 
@@ -150,6 +151,17 @@ async function logAddonsPending(server: GameServerDoc): Promise<void> {
 	}
 }
 
+/** The billing fields a plan payment records on its server (only those it carries). */
+function paymentBindingSet(input: PaymentEvent): Record<string, unknown> {
+	const fields: [string, unknown][] = [
+		["billing.subscriptionId", input.subscriptionId],
+		["billing.polarCustomerId", input.customerId],
+		["billing.checkoutId", input.checkoutId],
+		["billing.currentPeriodEnd", input.currentPeriodEnd],
+	];
+	return Object.fromEntries(fields.filter(([, value]) => Boolean(value)));
+}
+
 /** Mongo filter / update on a record path an add-on handler names. */
 function byPath(path: string, value: unknown): Record<string, unknown> {
 	return { [path]: value };
@@ -192,9 +204,9 @@ export class BillingService {
 		return this.options.polar;
 	}
 
-	productIdForPlan(planId: string): string | null {
-		const plan = getPlan(planId);
-		return plan ? (this.options.products[plan.polarSlug] ?? null) : null;
+	/** The Polar product of a plan in the zone of `location` (./zone-products). */
+	productIdForPlan(planId: string, location: LocationId): string | null {
+		return planProductId(this.options.products, planId, location);
 	}
 
 	/** Polar product of an add-on (`POLAR_PRODUCTS[<polarSlug>]`). */
@@ -314,7 +326,7 @@ export class BillingService {
 
 	/** Create a Polar checkout for a pending server. */
 	async createCheckout(
-		server: Pick<GameServerDoc, "_id" | "planId" | "slug">,
+		server: Pick<GameServerDoc, "_id" | "location" | "planId" | "slug">,
 		user: CheckoutUser
 	): Promise<{ id: string; url: string }> {
 		const { polar } = this.options;
@@ -324,10 +336,10 @@ export class BillingService {
 				"billing_not_configured"
 			);
 		}
-		const productId = this.productIdForPlan(server.planId);
+		const productId = this.productIdForPlan(server.planId, server.location);
 		if (!productId) {
 			throw serviceUnavailable(
-				`No Polar product is configured for plan "${server.planId}" (POLAR_PRODUCTS)`,
+				`No Polar product is configured for plan "${server.planId}" in ${server.location} (POLAR_PRODUCTS)`,
 				"billing_not_configured"
 			);
 		}
@@ -403,7 +415,7 @@ export class BillingService {
 			return { updated: false };
 		}
 		const { polar } = this.options;
-		const productId = this.options.products[target.polarSlug];
+		const productId = this.productIdForPlan(target.id, server.location);
 		if (!(polar && productId)) {
 			throw serviceUnavailable(
 				`No Polar product is configured for plan "${target.id}" (POLAR_PRODUCTS)`,
@@ -620,19 +632,7 @@ export class BillingService {
 			return;
 		}
 		const serverId = server._id.toString();
-		const set: Record<string, unknown> = {};
-		if (input.subscriptionId) {
-			set["billing.subscriptionId"] = input.subscriptionId;
-		}
-		if (input.customerId) {
-			set["billing.polarCustomerId"] = input.customerId;
-		}
-		if (input.checkoutId) {
-			set["billing.checkoutId"] = input.checkoutId;
-		}
-		if (input.currentPeriodEnd) {
-			set["billing.currentPeriodEnd"] = input.currentPeriodEnd;
-		}
+		const set = paymentBindingSet(input);
 		if (Object.keys(set).length > 0) {
 			await GameServer.updateOne({ _id: server._id }, { $set: set }).exec();
 		}
@@ -909,10 +909,7 @@ export class BillingService {
 			onOrderPaid: async (payload) => {
 				const order = payload.data;
 				await this.markPaid({
-					addon: metadataIsAddon(
-						order.metadata,
-						order.subscription?.metadata
-					),
+					addon: metadataIsAddon(order.metadata, order.subscription?.metadata),
 					checkoutId: order.checkoutId,
 					currentPeriodEnd: order.subscription?.currentPeriodEnd ?? null,
 					customerId: order.customerId,
@@ -1030,7 +1027,9 @@ export class BillingService {
 			? (server.trial.upgradePlanId ?? null)
 			: null;
 		const expected = [server.planId, server.pendingPlanId, upgradePlanId]
-			.map((planId) => (planId ? this.productIdForPlan(planId) : null))
+			.map((planId) =>
+				planId ? this.productIdForPlan(planId, server.location) : null
+			)
 			.filter((id): id is string => Boolean(id));
 		const recordedSub = server.billing?.subscriptionId ?? null;
 		const inFlight = recordedSub
@@ -1044,22 +1043,14 @@ export class BillingService {
 
 	/**
 	 * Whether `productId` pays for the server's plan: one of the expected
-	 * products, or the product of a plan that costs at least as much (an
-	 * upgrade made in the customer portal). Anything else, including the
-	 * Static IP product and unknown products, does not.
+	 * products, or a plan product of the server's price zone that costs at
+	 * least as much (`productPaysForPlan`). Anything else, including another
+	 * zone's products, the Static IP product and unknown products, does not.
 	 */
 	private productCoversPlan(server: GameServerDoc, productId: string): boolean {
-		if (this.expectedProducts(server).includes(productId)) {
-			return true;
-		}
-		const serverPlan = getPlan(server.planId);
-		const paidPlan = PLAN_LIST.find(
-			(plan) => this.options.products[plan.polarSlug] === productId
-		);
-		return Boolean(
-			serverPlan &&
-				paidPlan &&
-				paidPlan.priceMonthlyCents >= serverPlan.priceMonthlyCents
+		return (
+			this.expectedProducts(server).includes(productId) ||
+			productPaysForPlan(this.options.products, server, productId)
 		);
 	}
 

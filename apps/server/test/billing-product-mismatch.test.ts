@@ -4,7 +4,8 @@ import { closeDb, createDb, syncIndexes } from "@alchemy/db";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
-import { PLANS } from "@alchemy/shared/plans";
+import type { ProvisionAction } from "@alchemy/shared/api";
+import { PLANS, type PlanId } from "@alchemy/shared/plans";
 
 import { BillingService, PLAN_CHANGE_PRORATION } from "../src/billing/service";
 import { JobQueue } from "../src/provisioner/queue";
@@ -107,7 +108,7 @@ function makeBilling() {
 }
 
 /** A paid, running server whose plan subscription is `sub_1`. */
-function paidServer(planId: string, fields: Record<string, unknown> = {}) {
+function paidServer(planId: PlanId, fields: Record<string, unknown> = {}) {
 	return GameServer.create({
 		billing: {
 			currentPeriodEnd: PERIOD_END,
@@ -146,7 +147,7 @@ function updated(
 
 const load = (id: unknown) => GameServer.findById(id).lean().exec();
 
-const jobCount = (action: string) =>
+const jobCount = (action: ProvisionAction) =>
 	ProvisionJob.countDocuments({ action }).exec();
 
 const activityCount = (type: string) =>

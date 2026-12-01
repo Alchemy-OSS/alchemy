@@ -244,7 +244,6 @@ export function createApp(deps: AppDeps) {
 				"/api/catalog",
 				"/api/catalog/**",
 				"/api/plans/**",
-				"/api/waitlist",
 				"/api/legal",
 				"/api/openapi.json",
 				"/api/status",
@@ -350,7 +349,7 @@ export function createApp(deps: AppDeps) {
 	app.get("/", (c) => c.text("OK"));
 
 	app.route("/api/catalog", createCatalogRoutes(config, deps.versions));
-	// v5: plan stock, waitlist, legal index (public); e2e seams (tests only).
+	// v5: plan stock, legal index (public); e2e seams (tests only).
 	app.route("/", createPlatformRoutes(deps));
 	app.route("/", createE2eRoutes(deps));
 	app.route("/", createOpenApiRoutes(config));

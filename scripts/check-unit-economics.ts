@@ -5,8 +5,9 @@
  * EUR → USD with the 1.19 buffer) and prints cost vs price and the margin
  * of every plan and the Static IP add-on, plus the per-minute Polar meter
  * prices. Hetzner's prices differ per location, so it checks every price
- * zone that has a sellable plan (Europe, Singapore): the zone's plans at
- * the zone's prices against the most expensive location of the zone.
+ * zone that has a sellable plan (Europe, Singapore, United States): the
+ * zone's plans at the zone's prices, on the zone's server types, against
+ * the most expensive location of the zone.
  *
  *   HCLOUD_TOKEN=… bun scripts/check-unit-economics.ts
  *   bun scripts/check-unit-economics.ts --snapshot        # offline, COST_ASSUMPTIONS
@@ -21,8 +22,8 @@
 
 import type { FetchLike } from "../packages/infra/src/hetzner-api";
 import { hetznerGet } from "../packages/infra/src/hetzner-api";
+import type { CostAssumptions } from "../packages/shared/src/cost-snapshots";
 import {
-	type CostAssumptions,
 	costAssumptionsFromPricing,
 	EUR_TO_USD_BUFFERED,
 	HetznerPricingResponseSchema,
@@ -40,6 +41,7 @@ import {
 	STATIC_IP_ADDON,
 	USAGE_MINIMUM_EVENT_NAME,
 } from "../packages/shared/src/plans";
+import { planUsageMeters } from "../packages/shared/src/polar-catalog";
 
 export interface UnitEconomicsArgs {
 	eurToUsd: number;
@@ -137,15 +139,15 @@ export const formatViolations = (violations: MarginViolation[]): string[] =>
 	);
 
 /**
- * Per-minute meter prices for Polar (cents/60), so its meters match
- * plans.ts. These are the Europe base prices: billing has one meter price
- * per plan and state, so only zones at the base price can be sold.
+ * Per-minute meter prices for Polar (cents/60), one meter per sellable
+ * plan, state and price zone (`planUsageMeters`), so its meters match
+ * plans.ts. The add-on and the minimum have one price everywhere.
  */
 export const meterPriceLines = (): string[] => [
-	"Polar meter prices (cents per minute):",
-	...PLAN_LIST.filter((plan) => plan.sellable).map(
-		(plan) =>
-			`  ${plan.id.padEnd(9)} running ${pricePerMinuteCents(plan.priceHourlyCents).toFixed(5)}  hibernated ${pricePerMinuteCents(plan.priceHibernatedHourlyCents).toFixed(5)}`
+	"Polar meter prices (cents per minute, metadata.planId / state / zone):",
+	...planUsageMeters(PLAN_LIST.filter((plan) => plan.sellable)).map(
+		(meter) =>
+			`  ${meter.planId.padEnd(9)} ${meter.state.padEnd(10)} ${meter.zone.padEnd(4)} ${meter.centsPerMinute.toFixed(5)}`
 	),
 	`  ${STATIC_IP_ADDON.id.padEnd(9)} exists  ${pricePerMinuteCents(STATIC_IP_ADDON.priceHourlyCents).toFixed(5)}`,
 	`  minimum   ${USAGE_MINIMUM_EVENT_NAME} sum(metadata.cents) at 1.00000 per unit`,

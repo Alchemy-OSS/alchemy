@@ -10,6 +10,7 @@ import { loadConfig } from "./config";
 import { ENV } from "./env.server";
 import { createLogDrains, setActiveLogDrains } from "./lib/log-drains";
 import { createLogger, errorMessage } from "./lib/logger";
+import { dropWaitlistCollection } from "./migrations/drop-waitlist";
 import { migrateRconPasswords } from "./migrations/rcon-passwords";
 import { migrateJobLogs } from "./migrations/redact-job-logs";
 import { migrateTrialAllowance } from "./migrations/trial-allowance";
@@ -26,6 +27,7 @@ import { PlatformWatchdog, sendOpsEvent } from "./services/platform-watchdog";
 import { releaseDeletedServerNames } from "./services/server-delete";
 import { SleepBackupService } from "./services/sleep-backup";
 import { MAX_IPS_PER_WAKER, resolveWakerServerId } from "./services/wakers";
+import { createZoneWakers } from "./services/zone-wakers";
 import type { RuntimeState } from "./types";
 
 const log = createLogger("boot");
@@ -83,28 +85,6 @@ const wakerFor = (location: string, serverId?: string) =>
 		},
 		serverId: serverId ?? null,
 	});
-const driver: ProvisionDriver =
-	config.provisionerDriver === "alchemy"
-		? new AlchemyDriver({
-				controlPlaneUrl: config.publicApiUrl,
-				dnsZone: config.dnsZone,
-				hcloudToken: config.hcloudToken ?? "",
-				hostKeys: config.infraHostKeys,
-				repoRoot: config.repoRoot,
-				resolveGameFirewallId: (gameId) => gameFirewalls.idFor(gameId),
-				resolveWakerServerId: wakerFor,
-				sshKeys: config.sshKeys,
-				stableIp: config.stableIp,
-			})
-		: new LocalDriver({
-				// Local agents run from source: report the build the API compares against.
-				agentBuildId: () => config.agentBuildId,
-				controlPlaneUrl: config.publicApiUrl,
-				dataRoot: config.localDataRoot,
-				e2ePidFile: config.e2e.testRoutes,
-				repoRoot: config.repoRoot,
-				resolveWakerServerId: wakerFor,
-			});
 
 /** v3 H7: never stream or store these in job logs. */
 const platformSecrets = [
@@ -126,6 +106,38 @@ const platformSecrets = [
 	config.turnstile.secretKey,
 	config.adminToken,
 ];
+
+/** go-live: a zone without a live waker gets one when a Static IP server starts there. */
+const zoneWakers = createZoneWakers(config, {
+	emailOperators: (subject, text) =>
+		deps.capacity.emailOperators(subject, text),
+	secrets: platformSecrets,
+});
+const driver: ProvisionDriver =
+	config.provisionerDriver === "alchemy"
+		? new AlchemyDriver({
+				controlPlaneUrl: config.publicApiUrl,
+				dnsZone: config.dnsZone,
+				hcloudToken: config.hcloudToken ?? "",
+				hostKeys: config.infraHostKeys,
+				repoRoot: config.repoRoot,
+				requestZoneWaker: zoneWakers
+					? (location) => zoneWakers.ensure(location)
+					: undefined,
+				resolveGameFirewallId: (gameId) => gameFirewalls.idFor(gameId),
+				resolveWakerServerId: wakerFor,
+				sshKeys: config.sshKeys,
+				stableIp: config.stableIp,
+			})
+		: new LocalDriver({
+				// Local agents run from source: report the build the API compares against.
+				agentBuildId: () => config.agentBuildId,
+				controlPlaneUrl: config.publicApiUrl,
+				dataRoot: config.localDataRoot,
+				e2ePidFile: config.e2e.testRoutes,
+				repoRoot: config.repoRoot,
+				resolveWakerServerId: wakerFor,
+			});
 
 const { hetzner } = deps;
 const worker = new ProvisionerWorker({
@@ -227,7 +239,7 @@ if (config.dnsZone) {
 }
 deps.fleet.start();
 deps.offsite.start();
-// v5: capacity alerts, account purges, retired-plan notices, waitlist retention.
+// v5: capacity alerts, account purges, retired-plan notices.
 maintenance.start();
 // v3 H1: before the HTTP server listens (no agent can say hello with a
 // weak RCON password); connected agents get the config on their next ready.
@@ -241,6 +253,10 @@ await migrateRconPasswords({
 // v3 H7/H8: pre-v3 job logs are redacted before any route serves them.
 await migrateJobLogs({ secrets: platformSecrets }).catch((error) =>
 	log.error("job log migration failed", { error: errorMessage(error) })
+);
+// go-live: every region sells, so the old waitlist's emails are dropped.
+await dropWaitlistCollection().catch((error) =>
+	log.error("dropping the old waitlist failed", { error: errorMessage(error) })
 );
 // v5: pre-v5 trial balances (20 h) are clamped to the 12-hour allowance.
 await migrateTrialAllowance().catch((error) =>

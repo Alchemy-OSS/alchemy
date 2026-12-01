@@ -44,7 +44,7 @@ import {
 	releaseProvisionerSlot,
 	renewProvisionerSlots,
 } from "./capacity";
-import { ALCHEMY_TIMEOUT_MS } from "./drivers/alchemy";
+import { ALCHEMY_TIMEOUT_MS } from "./drivers/alchemy-cli";
 import {
 	type DriverResult,
 	type DriverServer,

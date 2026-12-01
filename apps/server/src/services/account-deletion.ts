@@ -18,7 +18,6 @@ import { TrialAccount } from "@alchemy/db/models/trial-account.model";
 import { TrialClaim } from "@alchemy/db/models/trial-claim.model";
 import { UsageMinimum } from "@alchemy/db/models/usage-minimum.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
-import { WaitlistEntry } from "@alchemy/db/models/waitlist-entry.model";
 import {
 	type AccountDeletionStatusDto,
 	accountPurgeAt,
@@ -541,7 +540,6 @@ async function purgeAccount(
 		}).exec(),
 		...(email
 			? [
-					WaitlistEntry.deleteMany({ email }).exec(),
 					// Better Auth verification tokens (identifier = email or contains it).
 					db.collection("verification").deleteMany({
 						$or: [

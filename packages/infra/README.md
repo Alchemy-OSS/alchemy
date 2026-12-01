@@ -36,6 +36,8 @@ dependency and `bun x` would download whatever version npm serves.
 | `src/platform-backup.ts` | Control-plane backup config, systemd timers, `platform_meta` record. |
 | `src/migrate-state.ts` | Local → Postgres state copy (run by `scripts/migrate-state.ts`). |
 | `src/customer-base.ts` | v5 B4 `CustomerBase` stack: one shared Firewall per catalog game in the customer project (see below). |
+| `src/customer-wakers.ts` | The customer project's waker inputs and declaration (`readCustomerWakerInputs`, `deployCustomerWakers`), shared by CustomerBase and ZoneWaker. |
+| `src/zone-waker.ts`, `src/zone-waker-command.ts` | `ZoneWaker` stack: the waker of one network zone, deployed by the control plane when the zone needs its first one (see "Wakers"), and its CLI invocation (`buildZoneWakerCommand`, stage `waker-<location>`). |
 | `src/game-firewalls.ts` | Labels of the shared game Firewalls, `fetchGameFirewallIds` (provisioner: `GS_FIREWALL_ID` per game), `GS_GAME_FIREWALL_IDS` parsing. |
 | `src/docs-site.ts` | v5 B8 `DocsSite`: `apps/fumadocs` as a Next.js unit on :4000 of the control VM. |
 | `src/server-types.ts` | Memory per Hetzner type (`GS_SERVER_TYPE` validation), CPX capacity fallbacks, waker type candidates per location. Pure. |
@@ -112,7 +114,8 @@ Always declared (they survive hibernation):
 
 Only when `GS_RUNNING=true`:
 
-- `Server "Vm"` — `plan.hetznerServerType`, `ubuntu-24.04`, `GS_LOCATION`,
+- `Server "Vm"` — `serverTypeIn(plan, GS_LOCATION)` (the plan's type; in
+  Ashburn and Hillsboro the first CPX generation, see "US server types"), `ubuntu-24.04`, `GS_LOCATION`,
   labels `alchemy-game-cloud/{server-id,game,plan,slug}`, the Firewall, the SSH
   keys, the Volume, and cloud-init (`src/cloud-init.ts`): sshd hardening,
   `curl tar zip unzip jq`, Docker (see "Host hardening"), the container
@@ -613,17 +616,41 @@ waker serves a whole zone, but Hetzner routes at most 20 Floating IPs to
 one server. `PLATFORM_WAKER_LOCATIONS` takes locations, zone names
 (`eu-central` = nbg1) or `<zone>:<n>` (n wakers, one per location of the
 zone, default location first: `eu-central:2` = nbg1 + fsn1); the control
-plane spreads hibernated servers over the live wakers of a zone. Launch
-with `PLATFORM_WAKER_LOCATIONS=eu-central` only (a waker outside
-`LAUNCH_WAKER_NETWORK_ZONES` warns about its fixed cost). An existing waker
+plane spreads hibernated servers over the live wakers of a zone. An existing waker
 keeps the type it runs (a type change would replace the VM), a new one
 gets the first in-stock type of `WAKER_SERVER_TYPE_CANDIDATES`;
 `PLATFORM_WAKER_SERVER_TYPE` always wins.
 
+Every zone gets its waker without an operator (go-live: all six regions
+sell). When a server with the Static IP add-on is deployed in a network
+zone that has no live waker, the control plane (`apps/server`
+`services/zone-wakers.ts`) runs the **ZoneWaker** stack (`src/zone-waker.ts`)
+for the zone's waker location (`ZONE_WAKER_LOCATION`: nbg1, ash, hil, sin)
+in the background, stage `waker-<location>`, with the customer project
+token (`HCLOUD_TOKEN`), `WAKER_TOKEN`, `GS_SSH_KEYS` and
+`GS_SSH_ALLOWED_CIDRS` of the API (the latter becomes the waker
+Firewall's SSH source, so the control plane can install the unit). It
+declares exactly what CustomerBase declares for one location
+(`src/customer-wakers.ts`). One deploy per zone runs at a time (Mongo
+`zone_waker_deploys`); a failure is mailed to `ADMIN_EMAILS` and retried
+after 30 minutes, doubling up to 6 hours. Until the waker calls in, servers
+of that zone run and sleep as usual and wake from the panel; the panel
+only offers wake-on-connect where a waker is live, so nobody is stranded.
+Only the alchemy driver with `HCLOUD_TOKEN` and `WAKER_TOKEN` deploys
+zone wakers. `PLATFORM_WAKER_LOCATIONS` on CustomerBase still adds wakers
+(more per zone, other locations); do not list a location that already has
+a ZoneWaker stage, or it gets two wakers (destroy the stage first with
+`buildZoneWakerCommand("destroy", …)`).
+
+Fixed monthly cost per zone (one waker, Hetzner prices of 2026-11-28,
+EUR excluding VAT, server plus its €0.50 primary IPv4): eu-central (nbg1)
+cpx12 €11.99 (cx23 €5.99 when it is in stock), us-east (ash) and us-west
+(hil) cpx11 €17.99 each, ap-southeast (sin) cpx12 €15.99.
+
 For each `PLATFORM_WAKER_LOCATIONS` entry: `Firewall "WakerFirewall-<loc>"`
 (every catalog game port from `wakerListenPorts()` from anywhere, ICMP, 22
-tcp from `PLATFORM_SSH_ALLOWED_CIDRS`, which must admit the CI runner that
-deploys the unit), `Server "Waker-<loc>"`
+tcp from `PLATFORM_SSH_ALLOWED_CIDRS`, which must admit what deploys the
+unit: the CI runner, or the control plane for a ZoneWaker), `Server "Waker-<loc>"`
 (`ubuntu-24.04`, labels `alchemy-game-cloud/role=waker` +
 `alchemy-game-cloud/location=<loc>`, the operator SSH keys, cloud-init
 `wakerUserData()`: Bun + `net.ipv4.ip_nonlocal_bind=1`), and the
@@ -637,7 +664,7 @@ The waker runs as root (it adds and removes the Floating IPs on `eth0` with
 the label `eth0:wk`; nothing else on the interface is touched). It listens
 on TCP `0.0.0.0:<port>` (destination address → assignment) and binds one UDP
 socket per Floating IP and port (Bun cannot read a datagram's destination
-address). Cost: one small VM per location (cx23 ≈ €3–4/month).
+address). Cost: one small VM per location (see the cost per zone above).
 Logs: `ssh root@<waker ipv4> journalctl -u <unit> -f`.
 Health: `GET http://127.0.0.1:9180/healthz` on the waker VM (200 while it
 polls the control plane, 503 once the last successful poll is older than
@@ -655,7 +682,7 @@ monitor.
 | `scripts/platform-backup.ts` | one backup run (`state` or `mongo`), started by the backup timers |
 | `scripts/platform-restore-drill.ts` | quarterly restore drill against the newest snapshots |
 | `scripts/check-unit-economics.ts` | v5 H4: Hetzner `GET /v1/pricing` (`HCLOUD_TOKEN`, read-only is enough) → cost vs price and margin per plan and the Static IP add-on; exits 1 when any sellable price has < 10% gross margin. `--snapshot` checks the committed `COST_ASSUMPTIONS` offline, `--json`. |
-| `scripts/hetzner-preflight.ts` | v5 B3: `GET /v1/server_types` → every sellable plan × launch location without stock (with in-stock CPX wake fallbacks), the EU waker type, memory-table drift. Exits 1 on a plan with no EU stock at all, no waker type or drift (`--strict`: any sold-out pair). |
+| `scripts/hetzner-preflight.ts` | v5 B3: `GET /v1/server_types` → every sellable plan × location without stock (all six regions, the US on its first generation CPX type; with in-stock wake fallbacks), the waker type of every network zone, memory-table drift. Exits 1 on a plan with no stock anywhere, a zone with no waker type, or drift (`--strict`: any sold-out pair). |
 | `scripts/launch-smoke.ts` | Runbook stage 3: creates ONE REAL server per game through the API (`SMOKE_API_URL`, `SMOKE_API_KEY` of an internal account, `SMOKE_CS2_GSLT`), probes it as a player, hibernates, checks the waker, wakes and deletes it. Refuses to run without `--confirm-real-servers`; never run in CI. |
 | `scripts/game-probes.ts` | Player-side status probes (Minecraft SLP, A2S, RakNet) used by the smoke test. |
 

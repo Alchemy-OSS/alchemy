@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { PLANS, planPricesIn } from "../packages/shared/src/plans";
 import {
 	CONFIRM_FLAG,
 	describePlan,
@@ -138,10 +139,11 @@ describe("launch-smoke guard rails", () => {
 		expect(readSmokeConfig(ENV).apiUrl).toBe("https://api.example.com");
 	});
 
-	test("arguments: launch locations only, known pair labels only", () => {
+	test("arguments: known locations only, known pair labels only", () => {
 		expect(parseSmokeArgs(["--location", "hel1"]).location).toBe("hel1");
-		expect(() => parseSmokeArgs(["--location", "ash"])).toThrow(
-			"launch location"
+		expect(parseSmokeArgs(["--location", "ash"]).location).toBe("ash");
+		expect(() => parseSmokeArgs(["--location", "lon1"])).toThrow(
+			"--location must be a location"
 		);
 		expect(() => parseSmokeArgs(["--only", "doom-spark"])).toThrow(
 			"pair labels"
@@ -166,6 +168,27 @@ describe("launch-smoke guard rails", () => {
 		const withGslt = selectPairs({ only: null }, { cs2Gslt: "gslt" });
 		expect(withGslt.pairs).toHaveLength(SMOKE_PAIRS.length);
 		expect(describePlan(withGslt.pairs, "nbg1")).toContain("+ Static IP");
+	});
+
+	test("the printed cost uses the zone prices of the chosen location", () => {
+		const [dynamicSpark] = SMOKE_PAIRS.filter(
+			(candidate) => candidate.planId === "spark" && !candidate.staticIp
+		);
+		if (!dynamicSpark) {
+			throw new Error("no Spark pair without a Static IP");
+		}
+		const rate = (location: "ash" | "nbg1" | "sin") =>
+			planPricesIn(PLANS.spark, location).priceHourlyCents.toFixed(1);
+		expect(describePlan([dynamicSpark], "nbg1")).toContain(
+			`list price ${rate("nbg1")}¢/h`
+		);
+		expect(describePlan([dynamicSpark], "sin")).toContain(
+			`list price ${rate("sin")}¢/h`
+		);
+		expect(describePlan([dynamicSpark], "ash")).toContain(
+			`list price ${rate("ash")}¢/h`
+		);
+		expect(rate("ash")).not.toBe(rate("nbg1"));
 	});
 
 	test("connect addresses: host:port, bracketed IPv6, bare host", () => {

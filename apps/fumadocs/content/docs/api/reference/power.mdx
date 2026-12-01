@@ -96,8 +96,23 @@ Hibernate (scale to zero).
       "required": ["permissions", "role"],
       "additionalProperties": false
     },
+    "addons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "available": { "type": "boolean" },
+          "id": { "type": "string" },
+          "on": { "type": "boolean" },
+          "pending": { "type": "boolean" }
+        },
+        "required": ["available", "id", "on", "pending"],
+        "additionalProperties": false
+      }
+    },
     "agentConnected": { "type": "boolean" },
     "agentOutdated": { "type": "boolean" },
+    "autoBackupOnSleep": { "type": "boolean" },
     "autoHibernate": {
       "type": "object",
       "properties": {
@@ -360,8 +375,23 @@ Wake from hibernation.
       "required": ["permissions", "role"],
       "additionalProperties": false
     },
+    "addons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "available": { "type": "boolean" },
+          "id": { "type": "string" },
+          "on": { "type": "boolean" },
+          "pending": { "type": "boolean" }
+        },
+        "required": ["available", "id", "on", "pending"],
+        "additionalProperties": false
+      }
+    },
     "agentConnected": { "type": "boolean" },
     "agentOutdated": { "type": "boolean" },
+    "autoBackupOnSleep": { "type": "boolean" },
     "autoHibernate": {
       "type": "object",
       "properties": {
@@ -663,8 +693,23 @@ Redeploy the VM.
       "required": ["permissions", "role"],
       "additionalProperties": false
     },
+    "addons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "available": { "type": "boolean" },
+          "id": { "type": "string" },
+          "on": { "type": "boolean" },
+          "pending": { "type": "boolean" }
+        },
+        "required": ["available", "id", "on", "pending"],
+        "additionalProperties": false
+      }
+    },
     "agentConnected": { "type": "boolean" },
     "agentOutdated": { "type": "boolean" },
+    "autoBackupOnSleep": { "type": "boolean" },
     "autoHibernate": {
       "type": "object",
       "properties": {

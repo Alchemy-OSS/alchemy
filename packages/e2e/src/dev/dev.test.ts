@@ -36,7 +36,6 @@ import {
 	SEED_CHANNEL_NAME,
 	SEED_MEMBER_PERMISSIONS,
 	SEED_SERVER_NAME,
-	SEED_WAITLIST,
 	type SeedPorts,
 	type SeedSession,
 	userExistsIn,
@@ -278,7 +277,6 @@ interface FakeState {
 	servers: GameServerDto[];
 	signIns: string[];
 	users: Map<string, string>;
-	waitlist: Set<string>;
 }
 
 function fakeServer(id: string, name: string): GameServerDto {
@@ -381,10 +379,6 @@ function fakePorts(state: FakeState): SeedPorts {
 			state.users.set(account.email, password);
 			return resolved(session(account.email));
 		},
-		joinWaitlist(input) {
-			state.waitlist.add(`${input.email}:${input.location}`);
-			return resolvedVoid();
-		},
 		signIn(email, password) {
 			if (state.users.get(email) !== password) {
 				return Promise.reject(new Error("invalid password"));
@@ -420,7 +414,6 @@ function emptyState(): FakeState {
 		servers: [],
 		signIns: [],
 		users: new Map(),
-		waitlist: new Set(),
 	};
 }
 
@@ -450,9 +443,6 @@ describe("seed", () => {
 			}),
 		]);
 		expect(state.channels).toHaveLength(1);
-		expect(state.waitlist).toEqual(
-			new Set([`${SEED_WAITLIST.email}:${SEED_WAITLIST.location}`])
-		);
 		expect(store.data).toEqual({
 			[DEV_ADMIN_EMAIL]: "pw-1",
 			[DEV_MEMBER_EMAIL]: "pw-2",

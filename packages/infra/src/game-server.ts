@@ -32,7 +32,7 @@ import { GameServerStackEnvSchema } from "@alchemy/shared/api";
 import type { GameDefinition } from "@alchemy/shared/games";
 import { GAMES } from "@alchemy/shared/games";
 import type { Plan } from "@alchemy/shared/plans";
-import { PLANS, planAvailableIn } from "@alchemy/shared/plans";
+import { PLANS, planAvailableIn, planInLocation } from "@alchemy/shared/plans";
 import { SFTP_PORT } from "@alchemy/shared/sftp";
 import { RemovalPolicy, Stack } from "alchemy";
 import {
@@ -233,7 +233,7 @@ export const readGameServerInputs = (
 	}
 	const env = parsed.data;
 	const game = GAMES[env.GS_GAME_ID];
-	const plan = PLANS[env.GS_PLAN_ID];
+	const plan = planInLocation(PLANS[env.GS_PLAN_ID], env.GS_LOCATION);
 	if (!planAvailableIn(plan, env.GS_LOCATION)) {
 		throw new Error(
 			`Plan "${plan.id}" (${plan.hetznerServerType}) is not available in location "${env.GS_LOCATION}"`

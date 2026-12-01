@@ -13,7 +13,7 @@ const STACK_BOOT_TIMEOUT_MS = 600_000;
  * reused, so specs can be iterated quickly.
  *
  * Projects: `core` covers the v1-v4 journeys; `v5` covers the v5 features
- * (consent, EULA, waitlist, static IP, account export/deletion, client caps);
+ * (consent, EULA, all six regions, static IP, account export/deletion, client caps);
  * `v6` covers password reset, 2FA, sessions, the audit log, Slack channels,
  * the status page and the docs links; `v7` covers crash incidents (banner,
  * Crashes list, explain), schedule templates, console search and log

@@ -228,19 +228,8 @@ export function buildGameServerCommand(
 	}
 	const repoRoot = resolve(opts.repoRoot);
 
-	const env: Record<string, string> = {};
-	for (const key of PASSTHROUGH_ENV) {
-		const value = process.env[key];
-		if (value !== undefined && value !== "") {
-			env[key] = value;
-		}
-	}
-	Object.assign(env, gameServerEnvVars(opts.env), {
-		// CI mode: no TUI/prompts, Hetzner credentials from HCLOUD_TOKEN.
-		CI: "true",
-		HCLOUD_TOKEN: opts.hcloudToken,
-		NO_COLOR: "1",
-	});
+	const env = passthroughEnv();
+	Object.assign(env, gameServerEnvVars(opts.env), ciEnv(opts.hcloudToken));
 	const volumeFloor = combinedVolumeFloor(env.GS_VOLUME_GB, opts.volumeGbFloor);
 	if (volumeFloor !== undefined) {
 		env.GS_VOLUME_GB = String(volumeFloor);
@@ -248,18 +237,56 @@ export function buildGameServerCommand(
 	Object.assign(env, opts.extraEnv ?? {});
 
 	return {
-		cmd: [
-			"bun",
-			resolveAlchemyCli(repoRoot),
+		cmd: stackCliArgs(
+			repoRoot,
 			action,
-			"--config",
 			gameServerStackPath(repoRoot),
-			"--stage",
-			opts.stage,
-			"--yes",
-			"--no-input",
-		],
+			opts.stage
+		),
 		cwd: repoRoot,
 		env,
 	};
+}
+
+/** The host variables of {@link PASSTHROUGH_ENV} that are set here. */
+export function passthroughEnv(): Record<string, string> {
+	const env: Record<string, string> = {};
+	for (const key of PASSTHROUGH_ENV) {
+		const value = process.env[key];
+		if (value !== undefined && value !== "") {
+			env[key] = value;
+		}
+	}
+	return env;
+}
+
+/** CI mode: no TUI or prompts, Hetzner credentials from `HCLOUD_TOKEN`. */
+export function ciEnv(hcloudToken: string): Record<string, string> {
+	if (!hcloudToken) {
+		throw new Error("hcloudToken is required");
+	}
+	return { CI: "true", HCLOUD_TOKEN: hcloudToken, NO_COLOR: "1" };
+}
+
+/** `bun <alchemy cli> <action> --config <stack> --stage <stage> --yes --no-input`. */
+export function stackCliArgs(
+	repoRoot: string,
+	action: GameServerAction,
+	stackPath: string,
+	stage: string
+): string[] {
+	if (!STAGE_PATTERN.test(stage)) {
+		throw new Error(`Invalid Alchemy stage "${stage}"`);
+	}
+	return [
+		"bun",
+		resolveAlchemyCli(repoRoot),
+		action,
+		"--config",
+		stackPath,
+		"--stage",
+		stage,
+		"--yes",
+		"--no-input",
+	];
 }

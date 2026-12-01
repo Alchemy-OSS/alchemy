@@ -24,7 +24,6 @@ import { type GameDefinition, getGame } from "@alchemy/shared/games";
 import { hasPermission, type ServerAccess } from "@alchemy/shared/permissions";
 import {
 	getPlan,
-	isLocationOpen,
 	LOCATIONS,
 	type Plan,
 	planAvailableIn,
@@ -616,7 +615,12 @@ async function startTrialUpgradeCheckout(
 		staticIp: false,
 	});
 	const checkout = await deps.billing.createCheckout(
-		{ _id: server._id, planId: target.id, slug: server.slug },
+		{
+			_id: server._id,
+			location: server.location,
+			planId: target.id,
+			slug: server.slug,
+		},
 		{ email: user.email, id: user.id, name: user.name }
 	);
 	await deps.store.update(server._id.toString(), {
@@ -773,14 +777,6 @@ function resolveCreateInput(
 	if (!plan.sellable) {
 		throw planNotSellable(plan);
 	}
-	// v5 M5: regions that are not open yet offer the waitlist.
-	if (!isLocationOpen(input.location)) {
-		throw capacityUnavailable({
-			location: input.location,
-			planId: plan.id,
-			reason: "region_closed",
-		});
-	}
 	if (!planSupportsGame(plan, game)) {
 		throw badRequest(
 			`The ${plan.name} plan does not have enough resources for ${game.name}`
@@ -814,7 +810,11 @@ function resolveCreateInput(
 	if (issues.length > 0) {
 		throw badRequest("Invalid variables", issues);
 	}
-	if (billing.enabled && !input.trial && !billing.productIdForPlan(plan.id)) {
+	if (
+		billing.enabled &&
+		!input.trial &&
+		!billing.productIdForPlan(plan.id, input.location)
+	) {
 		throw badRequest(
 			`Plan "${plan.name}" is not available for purchase right now`
 		);

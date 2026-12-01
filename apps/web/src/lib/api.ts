@@ -38,11 +38,7 @@ import type {
 	CreateApiKeyResponse,
 	UpdateApiKeyInput,
 } from "@alchemy/shared/api-keys";
-import type {
-	JoinWaitlistInput,
-	JoinWaitlistResponse,
-	PlanAvailabilityResponse,
-} from "@alchemy/shared/availability";
+import type { PlanAvailabilityResponse } from "@alchemy/shared/availability";
 import type {
 	BackupRecordDto,
 	BackupsResponse,
@@ -854,11 +850,6 @@ export const api = {
 		get: (id: string) =>
 			request<ServerVersionDto>("GET", `/servers/${id}/version`),
 	},
-	/** v5 B3/M5: join the waitlist of a sold-out plan or coming-soon region (public). */
-	waitlist: (input: JoinWaitlistInput) =>
-		request<JoinWaitlistResponse>("POST", "/waitlist", input as Json, {
-			credentials: "omit",
-		}),
 	wake: (id: string) => request<GameServerDto>("POST", `/servers/${id}/wake`),
 
 	/** World management (F8). */

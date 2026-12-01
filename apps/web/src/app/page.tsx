@@ -8,7 +8,7 @@ import {
 import {
 	formatCents,
 	getPlan,
-	LOCATION_LIST,
+	PLANS,
 	SELLABLE_PLAN_LIST,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
@@ -35,20 +35,20 @@ import {
 	SectionHeading,
 } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
-import { comingSoonSummary } from "@/lib/availability";
 import { firstBootText, READY_IN } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { planNameFor } from "@/lib/plan-names";
 import { POPULAR_PLAN_ID } from "@/lib/plans-view";
+import { regionsSentence, zoneMonthlyPrices } from "@/lib/region-prices";
 import { routes } from "@/lib/routes";
 import { DOCS_URL, docsHref, SITE_URL } from "@/lib/site";
 import { faqJsonLd } from "@/lib/structured-data";
 
-/** Regions open for new servers (v5: EU first; US and Asia coming soon). */
-const OPEN_LOCATIONS = LOCATION_LIST.filter((location) => !location.comingSoon);
-
 /** The address shown in the browser bar of the panel demo. */
 const PANEL_HOST = SITE_URL ? new URL(SITE_URL).host : "alchemy.titan.tf";
+
+/** The plan marked "Popular", whose price per region the FAQ quotes. */
+const POPULAR_PLAN = PLANS[POPULAR_PLAN_ID];
 
 /** Round call-to-action buttons of the marketing pages. */
 const CTA = "h-11 rounded-full px-5 text-[15px]";
@@ -151,7 +151,7 @@ const FAQ: FaqItem[] = [
 		question: "Can I install mods, plugins and custom maps?",
 	},
 	{
-		answer: `New servers run in Europe: ${OPEN_LOCATIONS.map((l) => l.city).join(", ")}. ${comingSoonSummary()} are coming soon. Join the waitlist when you deploy and we'll email you when they open. If a plan is sold out in one region, pick another region or join its waitlist.`,
+		answer: `Every plan runs in all six regions: ${regionsSentence()}. Each region has its own price, because machines cost more in some places. ${POPULAR_PLAN.name} per month: ${zoneMonthlyPrices(POPULAR_PLAN)}. If a plan is sold out in one region, the deploy page shows the nearest region that has it and the next bigger plan, each with its price.`,
 		question: "Which regions are available?",
 	},
 	{

@@ -10,7 +10,6 @@ import { purgeDueAccountDeletions } from "./account-deletion";
 import { logActivity } from "./activity";
 import { retryPendingTrialUpgrades } from "./plan-change";
 import { findUsers } from "./users";
-import { purgeNotifiedWaitlist } from "./waitlist";
 
 const log = createLogger("maintenance");
 
@@ -92,7 +91,7 @@ export type MaintenanceChore = [name: string, run: () => Promise<unknown>];
 /**
  * v5 periodic chores: capacity alerts (B5), account purges and teardown
  * retries (H7), paid trial upgrades whose plan change has to be retried,
- * retired-plan notices (B1), waitlist retention and (v7 L14) the bus
+ * retired-plan notices (B1) and (v7 L14) the bus
  * cache sweep of idle servers. Each chore fails on its own (logged).
  * `chores` replaces the list (tests).
  */
@@ -127,7 +126,6 @@ export class MaintenanceLoop {
 			["account purge", () => purgeDueAccountDeletions(deps)],
 			["paid trial upgrades", () => retryPendingTrialUpgrades(deps)],
 			["retired plan notices", () => sendRetiredPlanNotices(deps)],
-			["waitlist retention", () => purgeNotifiedWaitlist()],
 			// v6 L8: IPs and user agents of activity older than 90 days (daily).
 			["activity IP retention", () => sweepActivityOriginsDaily()],
 			// v7 L14: caches of servers nobody watched for 30 minutes.

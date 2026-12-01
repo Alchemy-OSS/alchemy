@@ -135,7 +135,7 @@ specs.
 
 - `core`: the v1 to v4 journeys (sign-up, deploy, console, files, members,
   plans, backups, notifications, API keys, navigation and accessibility).
-- `v5`: consent, EULA, waitlist, static IP, account export and deletion,
+- `v5`: consent, EULA, all six regions, static IP, account export and deletion,
   client capabilities.
 - `v6`: password reset, 2FA (TOTP computed in the test, RFC 6238, see
   `src/lib/totp.ts`), sessions list and revoke, the account audit log and its
@@ -213,7 +213,7 @@ app's `.env.schema` declares; `--dry-run` reports without writing.
 `dev@alchemy.localhost` (in the stack's `ADMIN_EMAILS`), the member
 `member@alchemy.localhost`, a stopped Minecraft Java server
 `dev-minecraft` shared with the member (`console.read` + `power`), an
-email channel "Dev inbox" and a waitlist entry. Passwords are printed once
+email channel "Dev inbox". Passwords are printed once
 and kept in `.dev/seed-credentials.json` (mode 0600) so a re-run signs in
 instead of creating. Re-running is safe; it also repairs drifted member
 permissions. `.dev/` is git-ignored. Logs: `.dev/logs/<name>.log`.

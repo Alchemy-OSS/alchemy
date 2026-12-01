@@ -7,7 +7,6 @@ import {
 } from "@alchemy/shared/games";
 import {
 	getPlan,
-	isLocationOpen,
 	LOCATIONS,
 	type LocationId,
 	LocationIdSchema,
@@ -129,8 +128,8 @@ export function isPlanAllowed(
 
 /**
  * Whether a new server of the plan can be created in the location (both
- * chosen): the plan is on sale, its server type exists there and the
- * region is open (v5 M5: coming-soon regions only offer the waitlist).
+ * chosen): the plan is on sale and its server type exists there (every
+ * region sells, each at its own prices).
  * Live stock is checked separately (`@/lib/availability`).
  */
 export function isLocationAllowed(
@@ -297,13 +296,13 @@ export interface InitialDeployState {
 	step: DeployStep;
 }
 
-/** A region from the URL, unless it is coming soon (v5 M5) or invalid for the plan. */
+/** A region from the URL, unless it is unknown or invalid for the plan. */
 function initialLocation(
 	value: string | null,
 	planId: PlanId | null
 ): LocationId | null {
 	const parsed = LocationIdSchema.safeParse(value);
-	if (!(parsed.success && isLocationOpen(parsed.data))) {
+	if (!parsed.success) {
 		return null;
 	}
 	if (planId && !isLocationAllowed(planId, parsed.data)) {
