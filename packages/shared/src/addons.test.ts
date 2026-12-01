@@ -50,12 +50,29 @@ describe("add-on catalog", () => {
 	});
 
 	it("pins the usage meter state existing Polar meters filter on", () => {
-		expect(ADDON_METER_STATES).toEqual(["static_ip", "extra_storage"]);
-		expect(UsageMeterStateSchema.options).toEqual([
+		// Existing states keep their place; the add-ons paid with the plan follow.
+		expect(ADDON_METER_STATES).toEqual([
+			"static_ip",
+			"extra_storage",
+			"database_mysql",
+			"database_postgres",
+			"database_redis",
+			"website",
+			"backup_storage",
+			"discord_bot",
+			"voice_mumble",
+			"priority_support",
+		]);
+		expect(UsageMeterStateSchema.options.slice(0, 4)).toEqual([
 			"running",
 			"hibernated",
 			"static_ip",
 			"extra_storage",
+		]);
+		expect(UsageMeterStateSchema.options).toEqual([
+			"running",
+			"hibernated",
+			...ADDON_METER_STATES,
 		]);
 		expect(addonForMeterState("static_ip")?.id).toBe("static-ip");
 		expect(addonForMeterState("running")).toBeUndefined();

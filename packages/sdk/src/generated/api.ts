@@ -4049,6 +4049,7 @@ export interface components {
             on: boolean;
             pending: boolean;
             quantity?: number;
+            unavailableReason?: string;
         };
         ServerEulaDto: {
             acceptedAt: string | null;

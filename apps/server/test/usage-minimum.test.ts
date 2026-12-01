@@ -1,14 +1,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect } from "bun:test";
 import type { PolarClient } from "@alchemy/auth/lib/payments";
 import { closeDb, createDb, syncIndexes } from "@alchemy/db";
+import { AccountAddon } from "@alchemy/db/models/account-addon.model";
 import { UsageMinimum } from "@alchemy/db/models/usage-minimum.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
+import { ADDON_PRICES, addonHourlyCents } from "@alchemy/shared/addon-prices";
 import {
 	USAGE_MINIMUM_EVENT_NAME,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 } from "@alchemy/shared/plans";
 import mongoose from "mongoose";
-
+import { openedRow } from "../src/billing/account-addon-store";
 import {
 	BACKOFF_BASE_MS,
 	BACKOFF_MAX_MS,
@@ -47,6 +49,7 @@ afterAll(async () => {
 beforeEach(async () => {
 	if (mongo) {
 		await Promise.all([
+			AccountAddon.deleteMany({}),
 			UsageMinimum.deleteMany({}),
 			UsageRecord.deleteMany({}),
 		]);
@@ -234,4 +237,49 @@ describe("v7 M12: settleAndReportMinimums", () => {
 		// Once per process and month: the second call only reports (nothing).
 		expect(await settleAndReportMinimums(polar, settled)).toBe(0);
 	});
+
+	itMongo(
+		"account add-ons billed in the month count toward the minimum",
+		async () => {
+			await usage("support", 60);
+			await usage("plain", 60);
+			// Priority support for the whole of August (and a little of July
+			// and September, which do not count).
+			await AccountAddon.create({
+				...openedRow(
+					"support",
+					"priority-support",
+					1,
+					new Date("2026-07-31T00:00:00Z")
+				),
+				meteredThrough: new Date("2026-09-01T00:30:00Z"),
+			});
+			// An account add-on without any usage bucket gets no minimum row.
+			await AccountAddon.create({
+				...openedRow(
+					"no-buckets",
+					"priority-support",
+					1,
+					new Date("2026-08-01T00:00:00Z")
+				),
+				meteredThrough: new Date("2026-08-02T00:00:00Z"),
+			});
+			const august = monthRange("2026-08");
+			// A month of priority support is above the minimum on its own.
+			expect(
+				31 * 24 * addonHourlyCents(ADDON_PRICES["priority-support"])
+			).toBeGreaterThan(USAGE_MINIMUM_MONTHLY_CENTS);
+			expect(
+				await settleUsageMinimums(
+					new Date(august.end.getTime() + SETTLE_AFTER_MONTH_END_MS + 1),
+					"2026-08"
+				)
+			).toBe(1);
+			expect(await UsageMinimum.countDocuments({ userId: "plain" })).toBe(1);
+			expect(await UsageMinimum.countDocuments({ userId: "support" })).toBe(0);
+			expect(await UsageMinimum.countDocuments({ userId: "no-buckets" })).toBe(
+				0
+			);
+		}
+	);
 });

@@ -210,7 +210,9 @@ export function AddonsCard() {
 		const available = server.addons
 			? entry?.available === true
 			: presenter.legacyAvailable(server, features);
-		if (!available) {
+		// An add-on that is on stays listed so it can be removed, also where
+		// it cannot be added any more (`unavailableReason`).
+		if (!(available || entry?.on)) {
 			return [];
 		}
 		const state: AddonRowState = entry

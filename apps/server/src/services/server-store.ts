@@ -22,6 +22,8 @@ export class ServerStore {
 	private readonly bus: ServerBus;
 	private readonly dnsZone: string | null;
 	private readonly agentBuildId: string | null;
+	/** Platform add-on settings (the plan type reason of `addons`). */
+	private readonly addonConfig: AddonConfig | undefined;
 	/** Add-ons the platform sells; null leaves `addons` out of the DTO. */
 	private readonly offeredAddons: readonly string[] | null;
 
@@ -37,6 +39,7 @@ export class ServerStore {
 		this.bus = bus;
 		this.dnsZone = options.dnsZone;
 		this.agentBuildId = options.agentBuildId ?? null;
+		this.addonConfig = options.addonConfig;
 		this.offeredAddons = options.addonConfig
 			? offeredAddonIds(options.addonConfig)
 			: null;
@@ -70,7 +73,10 @@ export class ServerStore {
 		if (this.offeredAddons === null) {
 			return dto;
 		}
-		return { ...dto, addons: serverAddons(server, this.offeredAddons) };
+		return {
+			...dto,
+			addons: serverAddons(server, this.offeredAddons, this.addonConfig),
+		};
 	}
 
 	findById(id: string): Promise<GameServerDoc | null> {

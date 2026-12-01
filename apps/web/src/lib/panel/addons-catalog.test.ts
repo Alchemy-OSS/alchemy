@@ -46,6 +46,37 @@ describe("add-on state for a server", () => {
 		expect(addonViewState(entry, own(true, true))).toBe("on");
 		expect(addonViewState(entry, own(false, true))).toBe("off");
 		expect(addonViewState(entry, own(false, false))).toBe("unavailable");
+		// The server's billing cannot carry it yet: said in plain words.
+		const planType = {
+			addons: [
+				{
+					available: false,
+					id: "static-ip",
+					on: false,
+					pending: false,
+					unavailableReason: "plan_type",
+				},
+			],
+		};
+		expect(addonViewState(entry, planType)).toBe("plan-type");
+		expect(addonStateLabel("plan-type")).toBe(
+			"Not available with this plan type yet"
+		);
+		expect(addonActionLabel("plan-type")).toBeNull();
+		// A reason this client does not know reads as not available.
+		expect(
+			addonViewState(entry, {
+				addons: [
+					{
+						available: false,
+						id: "static-ip",
+						on: false,
+						pending: false,
+						unavailableReason: "later_reason",
+					},
+				],
+			})
+		).toBe("unavailable");
 		// Older APIs without `addons`: the catalog's "offered".
 		expect(addonViewState(entry, {})).toBe("off");
 		expect(addonViewState(dto("static-ip", false), {})).toBe("unavailable");

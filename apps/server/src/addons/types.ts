@@ -75,12 +75,6 @@ export interface AddonUser {
 	name: string;
 }
 
-/** Activity entry an add-on writes (its own texts and types). */
-export interface AddonActivity {
-	message: string;
-	type: string;
-}
-
 /**
  * The server side of one catalog entry (`@alchemy/shared/addons`): what
  * the generic routes, the usage meter and subscription billing call.
@@ -120,8 +114,6 @@ export interface AddonHandler {
 	) => Pick<ServerAddonDto, "dataDiskGb" | "quantity">;
 	/** Whether the add-on is on, from the record. */
 	isOn: (server: AddonServerRecord) => boolean;
-	/** Chosen at create, its own checkout still unpaid (subscription billing). */
-	isPending: (server: AddonServerRecord) => boolean;
 	/** Short name used in activity and log texts ("Static IP"). */
 	readonly label: string;
 	/** Usage billing. */
@@ -150,8 +142,8 @@ export interface AddonHandler {
 	offered: (config: AddonConfig) => boolean;
 	/**
 	 * Plans a switch requested by `user` (validation, consent, capacity;
-	 * 402 `checkout_required` with the checkout URL when it is bought
-	 * through its own subscription first).
+	 * 409 `addon_plan_type_unavailable` when the server's billing cannot
+	 * put the add-on on its bill; never a checkout of its own).
 	 */
 	plan: (
 		deps: Pick<AppDeps, "billing" | "capacity" | "config">,
@@ -160,16 +152,16 @@ export interface AddonHandler {
 		user: AddonUser
 	) => Promise<AddonUpdate>;
 	/**
-	 * Subscription billing: its own Polar product and subscription. Absent
-	 * for add-ons not sold with subscription billing (extra storage); the
-	 * billing code then skips them.
+	 * Subscription billing: its own Polar product and subscription, kept for
+	 * the subscriptions bought before add-ons moved onto the server's own
+	 * bill (their webhooks, lapse and cancel). No new checkout is created.
+	 * Absent for add-ons never sold that way (extra storage); the billing
+	 * code then skips them.
 	 */
 	readonly subscription?: {
 		activity: {
 			/** Its subscription was revoked by a switch off or a delete. */
 			canceled: string;
-			/** The plan was paid, the add-on chosen at create still needs its checkout. */
-			pending: AddonActivity;
 		};
 		/** Prefix of log lines ("static ip"). */
 		logName: string;

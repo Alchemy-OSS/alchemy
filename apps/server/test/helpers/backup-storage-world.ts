@@ -8,14 +8,11 @@ import {
 import { PLANS } from "@alchemy/shared/plans";
 import { Types } from "mongoose";
 
-import {
-	type AddonBillingState,
-	type AddonPayer,
-	AddonPayment,
-	MemoryAddonCreditsStore,
-	type Wallet,
-	type WalletDebitResult,
-} from "../../src/addons/payment";
+import { MemoryAddonCreditsStore } from "../../src/addons/credits-renewal";
+import { AddonPayment } from "../../src/addons/payment";
+import type { AddonBillingState } from "../../src/addons/plan-billing";
+import type { AddonPayer } from "../../src/addons/quote";
+import type { Wallet, WalletDebitResult } from "../../src/addons/wallet";
 import { ApiHttpError } from "../../src/lib/errors";
 import type { logActivity } from "../../src/services/activity";
 import {
