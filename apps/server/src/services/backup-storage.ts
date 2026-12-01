@@ -379,6 +379,11 @@ export class BackupStorageService {
 		throw conflict(message, "backup_storage_full");
 	}
 
+	/** Backup ids marked "Always keep": slot rotation never removes them. */
+	async keptBackupIds(serverId: string): Promise<string[]> {
+		return (await this.deps.store.get(serverId)).keptBackupIds;
+	}
+
 	/** Whether a scheduled backup of this server is copied offsite by itself. */
 	async autoOffsite(serverId: string): Promise<boolean> {
 		const server = await (this.deps.loadServer ?? loadServerById)(serverId);
