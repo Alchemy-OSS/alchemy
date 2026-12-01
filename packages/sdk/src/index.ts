@@ -26,9 +26,11 @@ export {
 	HttpClient,
 } from "./http";
 export { LiveConnection, type LiveEvents, type LiveHandlers } from "./live";
-export type { UploadFile, WaitOptions } from "./resources";
+export type { UploadFile } from "./resources/files";
+export type { WaitOptions } from "./resources/servers";
 export type {
 	ApiPath,
+	BackupExcludeSettings,
 	ClientSocketMessage,
 	CreateServerInput,
 	GameId,

@@ -5,7 +5,7 @@ import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 import type { ProvisionAction } from "@alchemy/shared/api";
-import { type PlanId, PLANS } from "@alchemy/shared/plans";
+import { PLANS, type PlanId } from "@alchemy/shared/plans";
 
 import { BillingService, PLAN_CHANGE_PRORATION } from "../src/billing/service";
 import { JobQueue } from "../src/provisioner/queue";

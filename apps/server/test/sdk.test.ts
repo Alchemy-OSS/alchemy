@@ -23,6 +23,7 @@ import {
 } from "./helpers/app";
 import { FakeAgent } from "./helpers/fake-agent";
 import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";
+import { waitFor } from "./helpers/wait";
 
 /**
  * The public SDK (`packages/sdk`) against the real app: every request goes
@@ -312,12 +313,8 @@ describe("SDK against the API", () => {
 					console: (frame) => lines.push(...frame.lines),
 					onMessage: (frame) => frames.push(frame),
 				});
-				const until = async (done: () => boolean) => {
-					for (let i = 0; i < 200 && !done(); i += 1) {
-						await Bun.sleep(20);
-					}
-					expect(done()).toBe(true);
-				};
+				const until = (done: () => boolean) =>
+					waitFor(done, { message: "the live socket" });
 				await until(() => frames.some((frame) => frame.type === "init"));
 				const init = frames.find((frame) => frame.type === "init");
 				expect(init?.type === "init" && init.server.name).toBe("Lobby");

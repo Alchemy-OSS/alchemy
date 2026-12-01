@@ -569,6 +569,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/servers/{id}/addons/{addonId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn an add-on on
+         * @description Requires permission: settings, billing.
+         */
+        post: operations["postApiServersIdAddonsAddonId"];
+        /**
+         * Turn an add-on off
+         * @description Requires permission: settings, billing.
+         */
+        delete: operations["deleteApiServersIdAddonsAddonId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/servers/{id}/ai": {
         parameters: {
             query?: never;
@@ -687,6 +711,30 @@ export interface paths {
          * @description Requires permission: backups.
          */
         post: operations["postApiServersIdBackupsBackupIdRestore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/backups/exclude": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What backups leave out
+         * @description Requires permission: backups.
+         */
+        get: operations["getApiServersIdBackupsExclude"];
+        /**
+         * Change what backups leave out
+         * @description Requires permission: backups.
+         */
+        put: operations["putApiServersIdBackupsExclude"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1761,6 +1809,190 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/servers/{id}/source-mods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plugin framework, plugins and catalog of a Source game
+         * @description Requires permission: mods.
+         */
+        get: operations["getApiServersIdSourceMods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/source-mods/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Game admins
+         * @description Requires permission: mods.
+         */
+        get: operations["getApiServersIdSourceModsAdmins"];
+        /**
+         * Save the game admins
+         * @description Requires permission: mods.
+         */
+        put: operations["putApiServersIdSourceModsAdmins"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/source-mods/catalog/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install or update a catalog entry
+         * @description Requires permission: mods.
+         */
+        post: operations["postApiServersIdSourceModsCatalogInstall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/source-mods/catalog/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a catalog entry
+         * @description Requires permission: mods.
+         */
+        post: operations["postApiServersIdSourceModsCatalogRemove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/source-mods/framework/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install or update the plugin framework
+         * @description Requires permission: mods.
+         */
+        post: operations["postApiServersIdSourceModsFrameworkInstall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/source-mods/framework/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove the plugin framework and its plugins
+         * @description Requires permission: mods.
+         */
+        post: operations["postApiServersIdSourceModsFrameworkRemove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/source-mods/plugins/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load plugin changes on a running server
+         * @description Requires permission: mods.
+         */
+        post: operations["postApiServersIdSourceModsPluginsRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/source-mods/plugins/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete a plugin
+         * @description Requires permission: mods.
+         */
+        post: operations["postApiServersIdSourceModsPluginsRemove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/source-mods/plugins/toggle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch a plugin on or off
+         * @description Requires permission: mods.
+         */
+        post: operations["postApiServersIdSourceModsPluginsToggle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/servers/{id}/stats": {
         parameters: {
             query?: never;
@@ -2288,6 +2520,18 @@ export interface components {
             /** @enum {string} */
             status: "creating" | "ready" | "failed" | "restoring";
         };
+        BackupExcludePattern: string;
+        /** @enum {string} */
+        BackupExcludePresetId: "logs" | "crash-reports" | "map-tiles" | "caches";
+        BackupExcludeResponse: {
+            settings: components["schemas"]["BackupExcludeSettings"];
+        };
+        BackupExcludeSettings: unknown;
+        BackupExcludeSettingsInput: {
+            patterns?: components["schemas"]["BackupExcludePattern"][];
+            /** @default [] */
+            presets?: components["schemas"]["BackupExcludePresetId"][];
+        };
         /** @enum {string} */
         BackupLocation: "local" | "remote" | "both";
         BackupRecordDto: {
@@ -2341,7 +2585,10 @@ export interface components {
         CapacityLevel: "ok" | "alert" | "refuse" | "unknown";
         /** @enum {string} */
         CapacityResource: "servers" | "primary_ips" | "floating_ips" | "volumes" | "volume_gb" | "firewalls";
+        /** @enum {string} */
+        CatalogKind: "plugin" | "extension" | "configs";
         ChangePlanInput: {
+            extraStorageGb?: number;
             planId: components["schemas"]["PlanId"];
         };
         ChangePlanResponse: {
@@ -2419,6 +2666,8 @@ export interface components {
             action?: components["schemas"]["CrashAction"];
             advice: string;
             id: string;
+            /** @enum {string} */
+            javaRuntime?: "java8" | "java16" | "java17" | "java21" | "java25";
             title: string;
         };
         CrashSummaryDto: {
@@ -2465,6 +2714,7 @@ export interface components {
             steps: components["schemas"]["ScheduleStepInput"][];
             /** @default UTC */
             timezone?: components["schemas"]["TimeZone"];
+            trigger?: components["schemas"]["ScheduleTrigger"];
         };
         CreateServerInput: {
             /** @constant */
@@ -2668,17 +2918,21 @@ export interface components {
             outdatedOnly?: boolean;
             serverIds?: string[];
         };
+        /** @enum {string} */
+        FrameworkPackageId: "metamod" | "sourcemod" | "counterstrikesharp";
         FsSearchResult: {
             matches: components["schemas"]["FileSearchMatch"][];
             scanned: number;
             truncated: boolean;
         };
         /** @enum {string} */
-        GameId: "minecraft-java" | "minecraft-bedrock" | "tf2" | "cs2";
+        GameId: "minecraft-java" | "minecraft-bedrock" | "tf2" | "cs2" | "gmod" | "l4d2" | "rust" | "valheim" | "palworld" | "terraria" | "satisfactory" | "project-zomboid";
         GameServerDto: {
             access?: components["schemas"]["ServerAccess"];
+            addons?: components["schemas"]["ServerAddonDto"][];
             agentConnected: boolean;
             agentOutdated?: boolean;
+            autoBackupOnSleep?: boolean;
             autoHibernate: {
                 enabled: boolean;
                 idleMinutes: number;
@@ -2823,6 +3077,27 @@ export interface components {
         InstallModResponse: {
             mod: components["schemas"]["InstalledMod"];
             restartRequired: boolean;
+        };
+        InstallSourceFrameworkResponse: {
+            notes: string[];
+            packages: {
+                id: components["schemas"]["FrameworkPackageId"];
+                name: string;
+                version: string;
+            }[];
+            restartRequired: boolean;
+        };
+        InstallSourcePluginInput: {
+            catalogId: string;
+        };
+        InstallSourcePluginResponse: {
+            catalogId: string;
+            files: number;
+            kept: string[];
+            name: string;
+            restartRequired: boolean;
+            skipped: string[];
+            version: string;
         };
         InviteDto: {
             createdAt: string;
@@ -2997,6 +3272,8 @@ export interface components {
             size: number;
             url: string;
         };
+        /** @enum {string} */
+        ModFramework: "sourcemod" | "counterstrikesharp";
         /** @enum {string} */
         ModKind: "plugin" | "mod";
         ModpackHit: {
@@ -3331,6 +3608,17 @@ export interface components {
         RevokeOtherSessionsResponse: {
             revoked: number;
         };
+        SaveSourceAdminsInput: {
+            admins: components["schemas"]["SourceAdminInput"][];
+        };
+        SaveSourceAdminsResponse: {
+            admins: components["schemas"]["SourceAdmin"][];
+            path: string;
+            reloaded: boolean;
+            unmanaged: number;
+        };
+        /** @enum {string} */
+        ScheduleAfterOutcome: "success" | "failure" | "any";
         ScheduleCreator: {
             id: string;
             name: string;
@@ -3348,6 +3636,8 @@ export interface components {
             serverId: string;
             steps: components["schemas"]["ScheduleStep"][];
             timezone: string;
+            trigger?: components["schemas"]["ScheduleTrigger"];
+            triggerDropped?: number;
             updatedAt: string;
         };
         /** @enum {string} */
@@ -3381,6 +3671,7 @@ export interface components {
             /** @default Scheduled {date} {time} */
             nameTemplate: string;
             offsite?: boolean;
+            onlyIfChanged?: boolean;
             /** @constant */
             type: "backup";
         } | {
@@ -3407,6 +3698,7 @@ export interface components {
             /** @default Scheduled {date} {time} */
             nameTemplate?: string;
             offsite?: boolean;
+            onlyIfChanged?: boolean;
             /** @constant */
             type: "backup";
         } | {
@@ -3420,9 +3712,37 @@ export interface components {
             /** @constant */
             type: "wait";
         };
+        ScheduleTrigger: {
+            /** @constant */
+            kind: "cron";
+        } | {
+            event: components["schemas"]["ScheduleTriggerEvent"];
+            /** @constant */
+            kind: "event";
+        } | {
+            delaySeconds?: number;
+            /** @constant */
+            kind: "after";
+            on: components["schemas"]["ScheduleAfterOutcome"];
+            scheduleId: string;
+        } | {
+            at: string;
+            /** @constant */
+            kind: "once";
+        };
+        /** @enum {string} */
+        ScheduleTriggerEvent: "server_started" | "server_stopped" | "server_crashed" | "player_joined" | "player_left" | "server_empty" | "first_player";
         ServerAccess: {
             permissions: components["schemas"]["Permission"][];
             role: components["schemas"]["MemberRole"];
+        };
+        ServerAddonDto: {
+            available: boolean;
+            dataDiskGb?: number;
+            id: string;
+            on: boolean;
+            pending: boolean;
+            quantity?: number;
         };
         ServerEulaDto: {
             acceptedAt: string | null;
@@ -3526,6 +3846,79 @@ export interface components {
         };
         /** @enum {string} */
         SnatStatus: "active" | "missing" | "off" | "unknown";
+        SourceAdmin: {
+            /** @default  */
+            flags: string;
+            /** @default 0 */
+            immunity: number;
+            /** @default  */
+            name: string;
+            role: components["schemas"]["SourceAdminRole"];
+            steamId64: string;
+        };
+        SourceAdminInput: {
+            /** @default  */
+            flags?: string;
+            /** @default 0 */
+            immunity?: number;
+            /** @default  */
+            name?: string;
+            role: components["schemas"]["SourceAdminRole"];
+            steamId64: string;
+        };
+        /** @enum {string} */
+        SourceAdminRole: "root" | "admin" | "reserved" | "custom";
+        SourceAdminsResponse: {
+            admins: components["schemas"]["SourceAdmin"][];
+            path: string;
+            unmanaged: number;
+        };
+        SourceCatalogItem: {
+            description: string;
+            homepage: string;
+            id: string;
+            installedVersion: string | null;
+            kind: components["schemas"]["CatalogKind"];
+            licence: string | null;
+            name: string;
+        };
+        SourceFrameworkPackage: {
+            id: components["schemas"]["FrameworkPackageId"];
+            installed: boolean;
+            latestVersion: string | null;
+            name: string;
+            version: string | null;
+        };
+        SourceModsResponse: {
+            catalog: components["schemas"]["SourceCatalogItem"][];
+            framework: {
+                installed: boolean;
+                name: string;
+                packages: components["schemas"]["SourceFrameworkPackage"][];
+                updateAvailable: boolean;
+            } | null;
+            plugins: components["schemas"]["SourcePlugin"][];
+            reason: string | null;
+            target: components["schemas"]["SourceModTarget"] | null;
+        };
+        SourceModTarget: {
+            addonsDir: string;
+            disabledDir: string;
+            framework: components["schemas"]["ModFramework"];
+            frameworkDir: string;
+            gameDir: string | null;
+            pluginsDir: string;
+        };
+        SourcePlugin: {
+            disabled: boolean;
+            modifiedAt: number;
+            name: string;
+            path: string;
+            sizeBytes: number;
+        };
+        SourcePluginNameInput: {
+            name: string;
+        };
         Stats: {
             cpuPercent: number;
             diskTotalBytes: number;
@@ -3549,6 +3942,10 @@ export interface components {
             reason: ("invalid" | "reserved" | "taken") | null;
         };
         TimeZone: string;
+        ToggleSourcePluginInput: {
+            disabled: boolean;
+            name: string;
+        };
         TrialStatusDto: {
             eligible: boolean;
             freeHoursRemaining: number;
@@ -3578,8 +3975,10 @@ export interface components {
             onlyWhenEmpty?: boolean;
             steps?: components["schemas"]["ScheduleStepInput"][];
             timezone?: components["schemas"]["TimeZone"];
+            trigger?: components["schemas"]["ScheduleTrigger"];
         };
         UpdateServerInput: {
+            autoBackupOnSleep?: boolean;
             autoHibernate?: {
                 enabled: boolean;
                 idleMinutes: number;
@@ -5228,6 +5627,82 @@ export interface operations {
             };
         };
     };
+    postApiServersIdAddonsAddonId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                addonId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameServerDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteApiServersIdAddonsAddonId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                addonId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameServerDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     postApiServersIdAi: {
         parameters: {
             query?: never;
@@ -5480,6 +5955,84 @@ export interface operations {
                         /** @constant */
                         ok: true;
                     };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiServersIdBackupsExclude: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupExcludeResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    putApiServersIdBackupsExclude: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupExcludeSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupExcludeResponse"];
                 };
             };
             /** @description Error (`ApiError`) */
@@ -7908,6 +8461,410 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SftpServerInfoDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiServersIdSourceMods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceModsResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiServersIdSourceModsAdmins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceAdminsResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    putApiServersIdSourceModsAdmins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSourceAdminsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveSourceAdminsResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdSourceModsCatalogInstall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallSourcePluginInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallSourcePluginResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdSourceModsCatalogRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallSourcePluginInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdSourceModsFrameworkInstall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallSourceFrameworkResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdSourceModsFrameworkRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdSourceModsPluginsRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        refreshed: boolean;
+                    };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdSourceModsPluginsRemove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourcePluginNameInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdSourceModsPluginsToggle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToggleSourcePluginInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        ok: true;
+                    };
                 };
             };
             /** @description Error (`ApiError`) */

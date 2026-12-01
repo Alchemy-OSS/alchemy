@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import {
 	computeWebhookSignature,
 	formatSignatureHeader,
@@ -54,7 +54,17 @@ describe("contract", () => {
 	}, 120_000);
 
 	test("every route an API key can call has a client method", () => {
-		const source = read("../src/resources.ts") + read("../src/live.ts");
+		const resources = readdirSync(new URL("../src/resources/", import.meta.url))
+			.filter((file) => file.endsWith(".ts"))
+			.sort();
+		// The methods live in these modules; finding none would check nothing.
+		expect(resources).toContain("servers.ts");
+		const source = [
+			...resources.map((file) => `../src/resources/${file}`),
+			"../src/live.ts",
+		]
+			.map(read)
+			.join("\n");
 		const called = new Set(
 			[...source.matchAll(CALL)].map(
 				([, method, path]) => `${method?.toUpperCase()} ${path}`

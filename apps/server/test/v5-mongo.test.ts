@@ -968,7 +968,8 @@ describe("v5 sign-up consent (B6, real Better Auth)", () => {
 		expect(row?.acceptTerms).toBeUndefined();
 
 		// Consent is only written by POST /api/account/consent, never through
-		// Better Auth's update-user (v5 B6).
+		// Better Auth's update-user (v5 B6). That path is closed altogether
+		// (DISABLED_AUTH_PATHS), so a forged write gets 404 and changes nothing.
 		const cookie = (ok.headers.getSetCookie?.() ?? [])
 			.map((value) => value.split(";")[0])
 			.join("; ");
@@ -986,8 +987,7 @@ describe("v5 sign-up consent (B6, real Better Auth)", () => {
 				method: "POST",
 			})
 		);
-		expect(forged.status).toBe(400);
-		expect(await forged.json()).toMatchObject({ code: "FIELD_NOT_ALLOWED" });
+		expect(forged.status).toBe(404);
 		const after = await mongoose.connection
 			.collection("user")
 			.findOne({ email: "new@example.test" });

@@ -48,12 +48,13 @@ The client groups the API by area:
 
 | Group | What it does |
 | --- | --- |
-| `client.servers` | List, create, update, delete, power, sleep, wake, plan, console, stats, metrics |
+| `client.servers` | List, create, update, delete, power, sleep, wake, plan, add-ons, console, stats, metrics |
 | `client.files` | List, read, write, upload, download, archive |
-| `client.backups` | Create, restore, delete, offsite copies |
+| `client.backups` | Create, restore, delete, offsite copies, what backups leave out |
 | `client.schedules` | Scheduled tasks |
 | `client.players` | Online players, kick, ban, whitelist |
 | `client.mods` | Search, install, remove |
+| `client.sourceMods` | SourceMod and CounterStrikeSharp: framework, plugins, catalog, game admins |
 | `client.worlds` | Switch, reset, import, export |
 | `client.notifications` | Discord, Slack, email and webhook channels |
 | `client.domains` | Subdomain and custom domains |

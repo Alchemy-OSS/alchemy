@@ -1240,7 +1240,7 @@ exports[`game-content versions POST /:id/version 12`] = `
         },
         "fileOwner": "1000:1000",
         "gameId": "minecraft-java",
-        "image": "itzg/minecraft-server@sha256:3168dfa30c35fa1f99b8edde120f934a03ee780fcf905f450a1dbd9551d719f5",
+        "image": "itzg/minecraft-server@sha256:e528e38848e1456d683a60c624ce2b1a5ae15d1b221d368108fa05853388285a",
         "memoryLimitMb": 7424,
         "ports": [
           {
@@ -1645,7 +1645,7 @@ exports[`game-content worlds POST activate, reset, import: body first, then acce
         },
         "fileOwner": "1000:1000",
         "gameId": "minecraft-java",
-        "image": "itzg/minecraft-server@sha256:3168dfa30c35fa1f99b8edde120f934a03ee780fcf905f450a1dbd9551d719f5",
+        "image": "itzg/minecraft-server@sha256:e528e38848e1456d683a60c624ce2b1a5ae15d1b221d368108fa05853388285a",
         "memoryLimitMb": 7424,
         "ports": [
           {
@@ -2305,7 +2305,7 @@ exports[`game-content modpacks POST preflight and install 12`] = `
         },
         "fileOwner": "1000:1000",
         "gameId": "minecraft-java",
-        "image": "itzg/minecraft-server@sha256:3168dfa30c35fa1f99b8edde120f934a03ee780fcf905f450a1dbd9551d719f5",
+        "image": "itzg/minecraft-server@sha256:e528e38848e1456d683a60c624ce2b1a5ae15d1b221d368108fa05853388285a",
         "memoryLimitMb": 7424,
         "ports": [
           {
@@ -2377,7 +2377,7 @@ exports[`game-content modpacks POST preflight and install 12`] = `
         },
         "fileOwner": "1000:1000",
         "gameId": "minecraft-java",
-        "image": "itzg/minecraft-server@sha256:3168dfa30c35fa1f99b8edde120f934a03ee780fcf905f450a1dbd9551d719f5",
+        "image": "itzg/minecraft-server@sha256:e528e38848e1456d683a60c624ce2b1a5ae15d1b221d368108fa05853388285a",
         "memoryLimitMb": 7424,
         "ports": [
           {
