@@ -11,6 +11,7 @@ const LINKS = [
 	{ href: routes.accountApiKeys, label: "API keys" },
 	{ href: routes.accountSftp, label: "SFTP" },
 	{ href: routes.accountAudit, label: "Audit log" },
+	{ href: routes.accountAddons, label: "Add-ons" },
 	{ href: routes.accountData, label: "Data & deletion" },
 ] as const;
 

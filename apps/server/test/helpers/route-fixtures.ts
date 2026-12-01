@@ -162,6 +162,8 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 		path: "upload.zip",
 	},
 	"POST /api/servers/{id}/worlds/reset": {},
+	// Add-ons wave: account add-on (no path parameters).
+	"PUT /api/account/addons/priority-support": { payWith: "plan" },
 	"PUT /api/servers/{id}/files/content": { content: "x", path: "a.txt" },
 };
 

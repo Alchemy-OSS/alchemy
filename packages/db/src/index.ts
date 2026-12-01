@@ -17,6 +17,8 @@ import {
 	InstalledModRecord,
 	OBSOLETE_INSTALLED_MOD_INDEXES,
 } from "./models/installed-mod.model";
+// Add-ons wave: account add-ons (priority support), for `syncIndexes`.
+import "./models/account-addon.model";
 // v4/v5 models: imported so `syncIndexes` builds their indexes.
 import "./models/account-deletion.model";
 import "./models/backup-record.model";

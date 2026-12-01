@@ -1,0 +1,60 @@
+---
+title: Priority support
+description: What the priority support add-on changes for your account, how to switch it on and off, and how it is paid.
+icon: LifeBuoy
+---
+
+Priority support is an add-on for your whole account, not for one server. While it
+is on, your requests are marked priority and answered first. It covers every server
+on your account.
+
+It changes only how your requests are handled. Your servers, plans and limits stay
+the same.
+
+## What changes
+
+- E-mails you write from the panel are marked. **Email support** under **Get help**
+  on a server page, and the e-mail link on the **Support** page, open a message
+  whose subject starts with `[Priority]`. The Support page also shows a
+  **Priority** label next to the e-mail address.
+- The support team sees the same mark next to your account. They check that the
+  message comes from the e-mail address of your account, so write from that
+  address.
+- The community Discord has no way to carry the mark. Use e-mail when a request is
+  urgent.
+
+## Switch it on
+
+1. Open **Account**, then **Add-ons**.
+2. Under **Priority support**, choose **Pay with my plan** or **Pay with credits**.
+
+You can also find it on any server's **Add-ons** page, under **Support**.
+
+An account whose only servers are free trial servers cannot add it.
+
+## Paying for it
+
+Prices are on the [plans and billing](/docs/billing) page.
+
+- **With credits**: the first month is taken from your credits when you switch it
+  on, then one month at a time on the same day of each month. If your credits run
+  out, your requests are no longer marked from the day the next month was due. Add
+  credits within the grace period and it carries on; after that it is removed.
+- **With your plan**: where the platform cannot yet bill an account add-on with your
+  plan, the panel says so when you choose it, and you can pay with credits instead.
+
+## Switch it off
+
+Open **Account**, then **Add-ons**, and choose **Switch off**.
+
+- Paid with credits: nothing more is taken, and your requests stay marked until the
+  month you already paid for ends. That month is not refunded. If you switch it on
+  again before it ends, it carries on without a new charge.
+- Paid with your plan: the mark ends at once.
+
+## For developers
+
+The same actions are in the API: `GET`, `PUT` and `DELETE` on
+`/api/account/addons/priority-support`. `PUT` takes `{ "payWith": "plan" }` or
+`{ "payWith": "credits" }`. An API key needs to be an owner key for all servers with
+the **Settings** and **Billing** permissions. See the [API reference](/docs/api).

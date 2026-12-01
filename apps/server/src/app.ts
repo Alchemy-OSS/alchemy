@@ -36,6 +36,7 @@ import { createNotificationRoutes } from "./routes/notifications";
 import { createOpenApiRoutes } from "./routes/openapi";
 import { createPlatformRoutes } from "./routes/platform";
 import { createPlayerRoutes } from "./routes/players";
+import { createPrioritySupportRoutes } from "./routes/priority-support";
 import { createPublicRoutes } from "./routes/public";
 import { createScheduleRoutes } from "./routes/schedules";
 import { createServerNetworkRoutes } from "./routes/server-network";
@@ -340,6 +341,7 @@ export function createApp(deps: AppDeps) {
 	app.route("/", createStatusRoutes(deps));
 	app.route("/", createPublicRoutes(deps));
 	app.route("/", createAccountRoutes(deps));
+	app.route("/", createPrioritySupportRoutes(deps));
 	app.route("/api/admin", createAdminRoutes(deps));
 	app.route("/api/invites", createInviteRoutes(deps));
 	// Socket route before the generic server routes (it authenticates itself during the upgrade).
