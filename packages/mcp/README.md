@@ -180,8 +180,7 @@ Whatever you turn on, this program has no way to:
 
 - create, change or delete API keys;
 - see or end your sign-in sessions, or change an SFTP password;
-- export or delete your account, or see its sign-in history;
-- start a free trial (Alchemy has none).
+- export or delete your account, or see its sign-in history.
 
 Do these yourself in the Alchemy panel.
 

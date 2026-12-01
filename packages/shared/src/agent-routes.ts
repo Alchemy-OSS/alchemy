@@ -211,7 +211,7 @@ export function isPurchase(route: ApiRoute): boolean {
 export const OMITTED_INPUT_FIELDS: Readonly<Record<string, string>> = {
 	staticIp:
 		"The Static IP add-on costs money; agents buy it through the purchase tools.",
-	trial: "No free trials: trial paths are never offered to agents.",
+	trial: "Trial paths are never offered to agents.",
 	turnstileToken:
 		"A captcha token that a person gets by solving the check in a browser.",
 };

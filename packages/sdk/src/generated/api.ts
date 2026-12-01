@@ -203,7 +203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Free trial status */
+        /** Trial status */
         get: operations["getApiAccountTrial"];
         put?: never;
         post?: never;
