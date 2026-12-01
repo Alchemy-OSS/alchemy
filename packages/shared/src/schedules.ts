@@ -110,6 +110,12 @@ export const ScheduleStepSchema = z.discriminatedUnion("type", [
 		type: z.literal("backup"),
 	}),
 	z.object({ type: z.literal("hibernate") }),
+	/**
+	 * Parity gap 23: "Update game" for games with Steam update controls
+	 * (see `steam-updates.ts`). It restarts a running game so it updates,
+	 * or marks the update for the next start. Fails for other games.
+	 */
+	z.object({ type: z.literal("steam_update") }),
 	z.object({ type: z.literal("wake") }),
 	z.object({
 		seconds: z.number().int().min(1).max(MAX_WAIT_SECONDS),
@@ -132,6 +138,7 @@ export const SCHEDULE_STEP_PERMISSIONS: Record<
 	command: "console.write",
 	hibernate: "power",
 	power: "power",
+	steam_update: "power",
 	wait: null,
 	wake: "power",
 };

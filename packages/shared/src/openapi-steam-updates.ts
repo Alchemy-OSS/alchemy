@@ -1,0 +1,46 @@
+import type { ApiRoute } from "./openapi";
+import {
+	SteamUpdateNowResponseSchema,
+	SteamUpdatesDtoSchema,
+	UpdateSteamSettingsInputSchema,
+} from "./steam-updates";
+
+const S = "/api/servers/{id}";
+
+/**
+ * Parity gap 23: Steam game update routes, appended to `API_ROUTES`. Games
+ * without Steam update controls answer 409 steam_updates_unsupported.
+ */
+export const STEAM_UPDATE_ROUTES: readonly ApiRoute[] = [
+	{
+		access: "settings",
+		auth: "user",
+		method: "GET",
+		path: `${S}/steam-updates`,
+		response: SteamUpdatesDtoSchema,
+		since: "v7",
+		summary: "Steam game update settings",
+		tag: "Versions",
+	},
+	{
+		access: "settings",
+		auth: "user",
+		body: UpdateSteamSettingsInputSchema,
+		method: "PATCH",
+		path: `${S}/steam-updates`,
+		response: SteamUpdatesDtoSchema,
+		since: "v7",
+		summary: "Change auto update on start and the beta branch",
+		tag: "Versions",
+	},
+	{
+		access: "power",
+		auth: "user",
+		method: "POST",
+		path: `${S}/steam-updates/update`,
+		response: SteamUpdateNowResponseSchema,
+		since: "v7",
+		summary: "Update the game now (restarts a running server)",
+		tag: "Versions",
+	},
+];

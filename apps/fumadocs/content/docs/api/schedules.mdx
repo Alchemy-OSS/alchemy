@@ -27,6 +27,7 @@ type ScheduleStep =
   | { type: "backup"; nameTemplate: string; keepLast?: number } // default name "Scheduled {date} {time}"; keepLast 1..20
   | { type: "hibernate" }
   | { type: "wake" }
+  | { type: "steam_update" }                    // Steam games only, see Game updates
   | { type: "wait"; seconds: number };          // 1..3600
 
 interface ScheduleDto {

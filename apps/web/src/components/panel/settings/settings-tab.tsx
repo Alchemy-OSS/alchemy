@@ -84,6 +84,7 @@ import {
 } from "./settings-index";
 import { SftpCard } from "./sftp-card";
 import { StaticIpCard } from "./static-ip-card";
+import { SteamUpdatesCard } from "./steam-updates-card";
 import { useServerUpdate } from "./use-server-update";
 import { VariablesCard } from "./variables-card";
 import { VersionCard } from "./version-card";
@@ -717,6 +718,7 @@ function SettingsSections() {
 							</SettingsSection>
 							<SettingsSection id="version">
 								<VersionCard />
+								<SteamUpdatesCard />
 							</SettingsSection>
 							<SettingsSection id="variables">
 								<VariablesCard />
