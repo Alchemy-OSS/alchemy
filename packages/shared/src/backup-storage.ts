@@ -232,7 +232,8 @@ const MINUTE_MS = 60_000;
  * change from `fromGb` to `toGb` at `now`, inside a paid month from
  * `periodStart` to `periodEnd`. The change bills from the minute it
  * applies: the minute of the change counts as used at the new quantity.
- * Rounded to whole cents the same way in both directions.
+ * A charge rounds up to the next whole cent and a refund down (verify-A:
+ * a small change late in the month is never free).
  */
 export function quantityChangeCents(input: {
 	centsPerGbMonth: number;
@@ -256,7 +257,7 @@ export function quantityChangeCents(input: {
 	const raw =
 		((input.toGb - input.fromGb) * input.centsPerGbMonth * remainingMinutes) /
 		totalMinutes;
-	return Math.sign(raw) * Math.round(Math.abs(raw));
+	return raw > 0 ? Math.ceil(raw) : 0 - Math.floor(-raw);
 }
 
 // ---------------------------------------------------------------------------
