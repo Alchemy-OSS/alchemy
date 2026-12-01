@@ -7,8 +7,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
-import { ApiRequestError, api } from "@/lib/api";
-import { errorMessage } from "@/lib/errors";
+import { api } from "@/lib/api";
+import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
 import { replaceAddress } from "@/lib/panel/address";
 import { formatBytes, formatPercent, formatRate } from "@/lib/panel/format";
 import {
@@ -124,13 +124,6 @@ function RangeButton({
 	);
 }
 
-function isMissingEndpoint(error: unknown): boolean {
-	return (
-		error instanceof ApiRequestError &&
-		(error.status === 404 || error.status === 501)
-	);
-}
-
 /**
  * Metrics history on Overview (v4 F11): 1h/24h/7d/30d (in the URL as
  * `?range=`), monochrome charts, upgrade and quiet-hours suggestions. Falls
@@ -147,7 +140,7 @@ export function MetricsSection({ live }: { live: boolean }) {
 		queryKey: panelKeys.metrics(server.id, range),
 		refetchInterval: live ? metricsRefetchInterval(range) : false,
 		refetchIntervalInBackground: false,
-		retry: (count, error) => !isMissingEndpoint(error) && count < 2,
+		retry: (count, error) => !isUnsupportedRoute(error) && count < 2,
 		staleTime: 30_000,
 	});
 	const setRange = useCallback(
@@ -159,7 +152,7 @@ export function MetricsSection({ live }: { live: boolean }) {
 		[pathname, searchParams]
 	);
 
-	if (isMissingEndpoint(query.error)) {
+	if (isUnsupportedRoute(query.error)) {
 		return live ? <LiveCharts /> : null;
 	}
 	const { data } = query;
