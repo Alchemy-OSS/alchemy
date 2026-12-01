@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 
 import Loader from "@/components/loader";
 import { authClient } from "@/lib/auth-client";
@@ -9,13 +9,9 @@ import { routes } from "@/lib/routes";
 import {
 	forgetSignedIn,
 	guardShowsPage,
-	readSignedInHint,
 	writeSignedInHint,
 } from "@/lib/signed-in-hint";
-
-const subscribe = () => () => undefined;
-const readHint = () => readSignedInHint();
-const noHint = () => false;
+import { useSignedInHint } from "@/lib/use-session-likely";
 
 /**
  * Client-side auth gate. Redirects to `/login?next=<current url>` when there
@@ -26,7 +22,7 @@ const noHint = () => false;
  */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
 	const { data: session, isPending } = authClient.useSession();
-	const hinted = useSyncExternalStore(subscribe, readHint, noHint);
+	const hinted = useSignedInHint();
 	const router = useRouter();
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
