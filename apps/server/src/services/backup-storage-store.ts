@@ -26,6 +26,8 @@ import type { BackupUsageEntry } from "@alchemy/shared/backup-storage";
 export interface BackupStorageSettings {
 	autoOffsite: boolean;
 	extraGb: number;
+	/** Since when copies are refused for want of space (owner notified once); null: not full. */
+	fullSince: Date | null;
 	keptBackupIds: string[];
 	payWith: AddonPayWith | null;
 	/** Changes of `extraGb` so far (wallet keys of a change are numbered by it). */
@@ -39,6 +41,7 @@ export const DEFAULT_BACKUP_STORAGE_SETTINGS: Readonly<BackupStorageSettings> =
 	{
 		autoOffsite: true,
 		extraGb: 0,
+		fullSince: null,
 		keptBackupIds: [],
 		payWith: null,
 		quantityChanges: 0,
@@ -48,7 +51,12 @@ export const DEFAULT_BACKUP_STORAGE_SETTINGS: Readonly<BackupStorageSettings> =
 export type BackupStorageChange = Partial<
 	Pick<
 		BackupStorageSettings,
-		"autoOffsite" | "extraGb" | "payWith" | "quantityChanges" | "retention"
+		| "autoOffsite"
+		| "extraGb"
+		| "fullSince"
+		| "payWith"
+		| "quantityChanges"
+		| "retention"
 	>
 >;
 
@@ -82,6 +90,7 @@ export function parseBackupStorage(
 	return {
 		autoOffsite: raw.autoOffsite !== false,
 		extraGb,
+		fullSince: raw.fullSince instanceof Date ? raw.fullSince : null,
 		keptBackupIds: Array.isArray(raw.keptBackupIds)
 			? raw.keptBackupIds.filter((id) => typeof id === "string")
 			: [],
