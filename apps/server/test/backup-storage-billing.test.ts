@@ -6,6 +6,7 @@ import {
 	PAID,
 	PERIOD_START,
 	refusal,
+	remoteCopy,
 	world,
 } from "./helpers/backup-storage-world";
 
@@ -187,6 +188,26 @@ describe("quantity changes", () => {
 		expect((await w.service.dto(PAID)).allowance.extraGb).toBe(10);
 		const payer = { accountId: "owner-1", serverId: PAID._id.toString() };
 		expect((await w.credits.find(payer, "backup-storage"))?.quantity).toBe(10);
+	});
+
+	it("lowers the GB only as far as the offsite copies use, refunding nothing more (Security B4)", async () => {
+		const w = world();
+		await w.service.setQuantity(
+			PAID,
+			{ gb: 20, payWith: "credits" },
+			"owner-1"
+		);
+		// The plan includes 10 GB; the copies use 25 GB.
+		w.backups = [remoteCopy("a", 2, 15), remoteCopy("b", 3, 10)];
+		w.clock.now = MID_PERIOD;
+		const error = await refusal(
+			w.service.setQuantity(PAID, { gb: 0 }, "owner-1")
+		);
+		expect(error).toMatchObject({ code: "backup_storage_in_use", status: 409 });
+		expect(w.wallet.refunds).toEqual([]);
+		expect((await w.service.dto(PAID)).allowance.extraGb).toBe(20);
+		const lowered = await w.service.setQuantity(PAID, { gb: 15 }, "owner-1");
+		expect(lowered.refundedCents).toBe(halfMonth(5));
 	});
 
 	it("refuses buying while the platform does not sell it, but lets GB be lowered", async () => {

@@ -18,10 +18,12 @@ import {
 	type BackupUsage,
 	backupAllowance,
 	backupStorageFullMessage,
+	backupStorageInUseMessage,
 	backupStorageMaxGb,
 	backupStoragePayModes,
 	backupStoragePrice,
 	backupUsage,
+	lowestExtraGb,
 	offsiteRoom,
 	type SetBackupStorageQuantityInput,
 	type UpdateBackupStorageInput,
@@ -35,12 +37,12 @@ import {
 	writeServerBackupStorageGb,
 } from "../addons/backup-storage";
 import { badRequest, conflict, notFound } from "../lib/errors";
-import { createLogger, errorMessage } from "../lib/logger";
 import { logActivity } from "./activity";
 import type {
 	BackupStorageBilling,
 	QuantityChangeResult,
 } from "./backup-storage-billing";
+import { saveQuantityOrRevert } from "./backup-storage-save";
 import type {
 	BackupListSource,
 	BackupStorageSettings,
@@ -98,7 +100,6 @@ interface Measured {
 }
 
 const ACTIVITY_TYPE = "server.backup_storage_changed";
-const log = createLogger("backup-storage");
 
 function plural(count: number, one: string, many: string): string {
 	return count === 1 ? `1 ${one}` : `${count} ${many}`;
@@ -314,6 +315,9 @@ export class BackupStorageService {
 					"addon_not_offered"
 				);
 			}
+			if (input.gb < settings.extraGb) {
+				await this.assertCopiesFit(server, input.gb);
+			}
 			const result = await this.deps.billing.change({
 				changeNumber: settings.quantityChanges + 1,
 				current: settings.payWith,
@@ -322,47 +326,30 @@ export class BackupStorageService {
 				toGb: input.gb,
 				...(input.payWith ? { requested: input.payWith } : {}),
 			});
-			await this.saveQuantity(serverId, settings, input.gb, result);
+			await saveQuantityOrRevert({
+				before: settings,
+				gb: input.gb,
+				result,
+				serverId,
+				store: this.deps.store,
+				writeRecordGb: this.deps.writeRecordGb ?? writeServerBackupStorageGb,
+			});
 			return await this.quantityAnswer(server, settings, input, result, userId);
 		});
 	}
 
-	/**
-	 * Saves the new GB after the billing change; when that fails, the change
-	 * is reverted (charge refunded, units restored) and the error passed on.
-	 */
-	private async saveQuantity(
-		serverId: string,
-		before: BackupStorageSettings,
-		gb: number,
-		result: QuantityChangeResult
+	/** Security B4: the GB may go down only as far as the offsite copies use. */
+	private async assertCopiesFit(
+		server: BackupStorageServer,
+		gb: number
 	): Promise<void> {
-		const changed = gb === before.extraGb ? 0 : 1;
-		try {
-			await this.deps.store.update(serverId, {
-				extraGb: gb,
-				payWith: gb > 0 ? result.payWith : null,
-				quantityChanges: before.quantityChanges + changed,
-			});
-			await (this.deps.writeRecordGb ?? writeServerBackupStorageGb)(
-				serverId,
-				gb
+		const { allowance, usage } = await this.measure(server);
+		const lowest = lowestExtraGb(allowance, usage);
+		if (gb < lowest) {
+			throw conflict(
+				backupStorageInUseMessage(lowest, usage),
+				"backup_storage_in_use"
 			);
-		} catch (error) {
-			await result.revert().catch((revertError) =>
-				log.error("reverting a backup space change failed", {
-					error: errorMessage(revertError),
-					serverId,
-				})
-			);
-			await this.deps.store
-				.update(serverId, {
-					extraGb: before.extraGb,
-					payWith: before.payWith,
-					quantityChanges: before.quantityChanges + changed,
-				})
-				.catch(() => undefined);
-			throw error;
 		}
 	}
 

@@ -7,7 +7,9 @@ import {
 	type BackupStorageDto,
 	type BackupStoragePayWith,
 	BYTES_PER_GB,
+	backupStorageInUseMessage,
 	formatBackupGb,
+	lowestExtraGb,
 } from "@alchemy/shared/backup-storage";
 import { formatCents } from "@alchemy/shared/plans";
 
@@ -195,6 +197,10 @@ export function quantityProblem(
 	if (dto.addon.maxGb !== null && gb > dto.addon.maxGb) {
 		return `At most ${dto.addon.maxGb} GB can be added to one server.`;
 	}
+	const lowest = lowestExtraGb(dto.allowance, dto.usage);
+	if (gb < dto.allowance.extraGb && gb < lowest) {
+		return backupStorageInUseMessage(lowest, dto.usage);
+	}
 	const starting = dto.allowance.extraGb === 0 && gb > 0;
 	if (starting && dto.addon.payModes.length > 0 && payWith === null) {
 		return "Choose how to pay.";
@@ -213,7 +219,7 @@ export function quantityPreview(
 	}
 	if (gb === 0) {
 		return dto.allowance.extraGb > 0
-			? "Your extra backup space is removed. Offsite copies are kept, but new copies must fit what your plan includes."
+			? "Your extra backup space is removed. New copies must fit what your plan includes."
 			: "No extra backup space.";
 	}
 	const included = dto.allowance.includedGb ?? 0;
