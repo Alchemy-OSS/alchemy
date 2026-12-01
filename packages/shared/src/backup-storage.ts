@@ -201,6 +201,30 @@ export function backupStorageFullMessage(
 	return `Backup space is full: this copy needs ${formatBackupGb(room.neededBytes)} of your ${formatBackupGb(room.allowedBytes)}. Local backups keep working. Get more backup space or remove an offsite copy.`;
 }
 
+/**
+ * The fewest add-on GB that still hold the offsite copies there are now
+ * (Security B4): lowering the GB below that is refused, so nobody is
+ * refunded for space their copies keep using. 0 while GB are not limited.
+ */
+export function lowestExtraGb(
+	allowance: Pick<BackupAllowance, "includedGb">,
+	usage: Pick<BackupUsage, "offsite">
+): number {
+	if (allowance.includedGb === null) {
+		return 0;
+	}
+	const usedGb = Math.ceil(Math.max(0, usage.offsite.bytes) / BYTES_PER_GB);
+	return Math.max(0, usedGb - allowance.includedGb);
+}
+
+/** Why the add-on GB cannot go as low as asked (API error and panel text). */
+export function backupStorageInUseMessage(
+	lowest: number,
+	usage: Pick<BackupUsage, "offsite">
+): string {
+	return `Your offsite copies use ${formatBackupGb(usage.offsite.bytes)}, so the extra backup space can go down to ${lowest} GB at the lowest. Remove offsite copies first to go lower.`;
+}
+
 const MINUTE_MS = 60_000;
 
 /**

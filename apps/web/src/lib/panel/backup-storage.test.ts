@@ -160,6 +160,21 @@ describe("extra GB dialog", () => {
 		expect(initialPayWith(bought)).toBe("plan");
 	});
 
+	it("refuses lowering the GB below what the offsite copies use", () => {
+		const bought = dto({
+			addon: { ...dto().addon, payWith: "plan" },
+			allowance: { extraGb: 20, includedGb: 10, keptBackups: 5, totalGb: 30 },
+			usage: {
+				local: { bytes: 0, count: 0 },
+				offsite: { bytes: 25 * GB, count: 3 },
+			},
+		});
+		expect(quantityProblem(bought, "10", null)).toBe(
+			"Your offsite copies use 25 GB, so the extra backup space can go down to 15 GB at the lowest. Remove offsite copies first to go lower."
+		);
+		expect(quantityProblem(bought, "15", null)).toBeNull();
+	});
+
 	it("refuses text and more than one server may add", () => {
 		expect(quantityProblem(dto(), "lots", "plan")).toBe(
 			"Enter a whole number of GB."

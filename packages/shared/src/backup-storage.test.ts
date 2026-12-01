@@ -10,6 +10,7 @@ import {
 	backupStoragePayModes,
 	backupUsage,
 	includedBackupGb,
+	lowestExtraGb,
 	offsiteRoom,
 	quantityChangeCents,
 	SetBackupStorageQuantityInputSchema,
@@ -86,6 +87,20 @@ describe("usage sum", () => {
 			local: { bytes: 5 * GB, count: 2 },
 			offsite: { bytes: 7 * GB, count: 2 },
 		});
+	});
+});
+
+describe("lowest add-on GB (Security B4)", () => {
+	const offsite = (gb: number) => ({ offsite: { bytes: gb * GB, count: 1 } });
+
+	it("is what the copies use beyond the plan's GB, rounded up to whole GB", () => {
+		expect(lowestExtraGb({ includedGb: 10 }, offsite(25))).toBe(15);
+		expect(lowestExtraGb({ includedGb: 10 }, offsite(24.2))).toBe(15);
+		expect(lowestExtraGb({ includedGb: 10 }, offsite(8))).toBe(0);
+	});
+
+	it("does not hold anything back while GB are not limited", () => {
+		expect(lowestExtraGb({ includedGb: null }, offsite(500))).toBe(0);
 	});
 });
 
