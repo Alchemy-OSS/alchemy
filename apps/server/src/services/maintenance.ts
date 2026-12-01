@@ -111,6 +111,7 @@ export class MaintenanceLoop {
 			| "config"
 			| "email"
 			| "hub"
+			| "offsite"
 			| "queue"
 			| "store"
 		>,
@@ -126,6 +127,11 @@ export class MaintenanceLoop {
 			],
 			["account purge", () => purgeDueAccountDeletions(deps)],
 			["paid trial upgrades", () => retryPendingTrialUpgrades(deps)],
+			// Add-ons paid with credits: the monthly charge, then removal when unpaid.
+			[
+				"add-on credits renewal",
+				() => deps.offsite.storage?.renewCredits() ?? Promise.resolve([]),
+			],
 			["retired plan notices", () => sendRetiredPlanNotices(deps)],
 			["waitlist retention", () => purgeNotifiedWaitlist()],
 			// v6 L8: IPs and user agents of activity older than 90 days (daily).

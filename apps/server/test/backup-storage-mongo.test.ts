@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect } from "bun:test";
 import { closeDb, createDb, syncIndexes } from "@alchemy/db";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
+import { AddonCredits } from "@alchemy/db/models/addon-credits.model";
 import { BackupRecord } from "@alchemy/db/models/backup-record.model";
 import { BackupStorage } from "@alchemy/db/models/backup-storage.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
@@ -10,6 +11,7 @@ import type {
 } from "@alchemy/shared/backup-storage";
 import { PLANS } from "@alchemy/shared/plans";
 
+import { MongoAddonCreditsStore } from "../src/addons/credits-store";
 import { createGameServer, createTestApp, createUser } from "./helpers/app";
 import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";
 
@@ -43,6 +45,7 @@ beforeEach(async () => {
 			BackupRecord.deleteMany({}),
 			BackupStorage.deleteMany({}),
 			ActivityLog.deleteMany({}),
+			AddonCredits.deleteMany({}),
 		]);
 	}
 });
@@ -178,4 +181,44 @@ describe("backup storage routes", () => {
 		).json()) as BackupStorageDto;
 		expect(dto.addon).toMatchObject({ available: false, reason: "trial" });
 	});
+});
+
+describe("credit-paid add-ons in MongoDB", () => {
+	itMongo(
+		"keeps one subscription per server and add-on, and lists the due ones",
+		async () => {
+			const store = new MongoAddonCreditsStore();
+			const payer = {
+				accountId: "owner-1",
+				serverId: "64f000000000000000000a01",
+			};
+			const subscription = {
+				accountId: payer.accountId,
+				addonId: "backup-storage",
+				anchor: new Date("2026-11-01T00:00:00Z"),
+				nextChargeAt: new Date("2026-12-01T00:00:00Z"),
+				paymentNeededSince: null,
+				periodsCharged: 1,
+				quantity: 10,
+				serverId: payer.serverId,
+				status: "active" as const,
+			};
+			await store.save(subscription);
+			await store.save({ ...subscription, paidQuantity: 20, quantity: 20 });
+			expect(await AddonCredits.countDocuments({})).toBe(1);
+			expect(await store.find(payer, "backup-storage")).toEqual({
+				...subscription,
+				paidQuantity: 20,
+				quantity: 20,
+			});
+			expect(await store.due(new Date("2026-11-30T00:00:00Z"))).toEqual([]);
+			expect(
+				(await store.due(new Date("2026-12-01T00:00:00Z"))).map(
+					(due) => due.quantity
+				)
+			).toEqual([20]);
+			await store.save({ ...subscription, status: "stopped" });
+			expect(await store.due(new Date("2027-01-01T00:00:00Z"))).toEqual([]);
+		}
+	);
 });

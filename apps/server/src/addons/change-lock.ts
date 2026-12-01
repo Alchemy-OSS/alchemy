@@ -26,12 +26,18 @@ export interface LockClaims {
 	release: (name: string, holder: string) => Promise<void>;
 }
 
-/** The `platform_locks` lease shared by every API instance (production). */
-export const PLATFORM_LOCK_CLAIMS: LockClaims = {
-	acquire: (name, holder) =>
-		acquirePlatformLock(name, holder, ADDON_CHANGE_LEASE_MS),
-	release: releasePlatformLock,
-};
+/** A `platform_locks` lease shared by every API instance, held at most `leaseMs`. */
+export function platformLockClaims(leaseMs: number): LockClaims {
+	return {
+		acquire: (name, holder) => acquirePlatformLock(name, holder, leaseMs),
+		release: releasePlatformLock,
+	};
+}
+
+/** The lease of one add-on change (production). */
+export const PLATFORM_LOCK_CLAIMS: LockClaims = platformLockClaims(
+	ADDON_CHANGE_LEASE_MS
+);
 
 /** Locks of one process (unit tests, a preview without a database). */
 export function memoryLockClaims(): LockClaims {
