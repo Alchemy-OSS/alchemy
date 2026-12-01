@@ -38,6 +38,7 @@ import type { TunnelHub } from "../tunnel/hub";
 import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
 import { logActivity } from "./activity";
 import type { BackupStorageService } from "./backup-storage";
+import { roomVictims, rotationVictims } from "./offsite-rotation";
 import { type OffsiteSweepResult, sweepOffsiteStorage } from "./offsite-sweep";
 import { S3Client } from "./s3";
 import { findUsers } from "./users";
@@ -500,12 +501,7 @@ export class OffsiteBackupService {
 		}
 	}
 
-	/**
-	 * The remote copies to delete once a new copy completes (nothing is
-	 * deleted here): none while a slot is free; with every slot used, a
-	 * scheduled copy replaces the schedule's oldest copies (it holds one
-	 * slot over the limit while it uploads), a manual one is refused.
-	 */
+	/** The remote copies to delete once a new copy completes (`roomVictims`). */
 	private async planRoom(
 		server: GameServerDoc,
 		slots: number,
@@ -519,18 +515,17 @@ export class OffsiteBackupService {
 			.sort({ uploadedAt: 1 })
 			.lean<RecordLean[]>()
 			.exec();
-		if (remote.length < slots) {
-			return [];
-		}
-		if (!scheduleId) {
+		const kept = await this.keptIds(server._id.toString());
+		const victims = roomVictims(remote, slots, scheduleId, kept);
+		if (victims === "slots_full") {
 			throw slotsFull(slots);
 		}
-		const own = remote.filter((record) => record.scheduleId === scheduleId);
-		const excess = remote.length - slots + 1;
-		if (own.length < excess) {
-			throw slotsFull(slots);
-		}
-		return own.slice(0, excess);
+		return victims;
+	}
+
+	/** Copies marked "Always keep" (add-on backup storage); none without it. */
+	private async keptIds(serverId: string): Promise<ReadonlySet<string>> {
+		return new Set(await this.storage?.keptBackupIds(serverId));
 	}
 
 	private async runUpload(
@@ -679,7 +674,7 @@ export class OffsiteBackupService {
 		return this.toDto(done);
 	}
 
-	/** Delete the schedule's remote copies beyond `keepLast` (newest kept). */
+	/** Delete the schedule's remote copies beyond `keepLast` (newest and kept ones stay). */
 	async rotateSchedule(
 		serverId: string,
 		scheduleId: string,
@@ -694,8 +689,9 @@ export class OffsiteBackupService {
 			.sort({ uploadedAt: -1 })
 			.lean<RecordLean[]>()
 			.exec();
+		const kept = await this.keptIds(serverId);
 		let removed = 0;
-		for (const record of own.slice(keepLast)) {
+		for (const record of rotationVictims(own, keepLast, kept)) {
 			await this.deleteRemote(serverId, record);
 			removed += 1;
 		}
