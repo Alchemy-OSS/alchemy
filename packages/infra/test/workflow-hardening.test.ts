@@ -26,14 +26,17 @@ interface Job {
 	steps: Step[];
 }
 
+interface DispatchInput {
+	default?: unknown;
+	options?: string[];
+	type?: string;
+}
+
 interface Workflow {
 	jobs: { check: Job; deploy: Job };
 	on: {
 		workflow_dispatch: {
-			inputs: Record<
-				string,
-				{ default?: unknown; options?: string[]; type?: string }
-			>;
+			inputs: { action: DispatchInput; stage: DispatchInput };
 		};
 	};
 	permissions: Record<string, string>;
