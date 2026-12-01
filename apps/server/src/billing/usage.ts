@@ -29,6 +29,7 @@ import {
 	METERED_ADDONS,
 	type MeteredAddon,
 } from "./metered-addons";
+import { reportBatch, usageBackoffMs, writtenOff } from "./polar-report";
 import { settleAndReportMinimums } from "./usage-minimum";
 
 const log = createLogger("billing.usage");
@@ -68,23 +69,6 @@ function addonFields(
 function recordNumber(record: object, field: string): number | null {
 	const value = (record as Record<string, unknown>)[field];
 	return typeof value === "number" ? value : null;
-}
-
-/** Outbox retry backoff: 5 min · 2^attempts, capped at 6 h. */
-const BACKOFF_BASE_MS = 5 * 60_000;
-const BACKOFF_MAX_MS = 6 * 60 * 60_000;
-/** A record rejected alone (4xx) this many times is dead-lettered. */
-export const MAX_REJECTED_ATTEMPTS = 10;
-
-/** Delay before the next ingest attempt after `attempts` failures. */
-export function usageBackoffMs(attempts: number): number {
-	return Math.min(BACKOFF_BASE_MS * 2 ** Math.max(0, attempts), BACKOFF_MAX_MS);
-}
-
-/** Polar answered 4xx (validation): retrying the same payload will not help. */
-export function isClientRejection(error: unknown): boolean {
-	const status = (error as { statusCode?: unknown } | null)?.statusCode;
-	return typeof status === "number" && status >= 400 && status < 500;
 }
 
 /** Statuses in which a VM exists (billed at the running rate). */
@@ -379,54 +363,27 @@ export class UsageMeter {
 		for (let i = 0; i < records.length; i += RECORDS_PER_BATCH) {
 			const batch = records.slice(i, i + RECORDS_PER_BATCH);
 			await freezeInflight(batch);
-			const events = batch.flatMap((record) => usageEvents(record, now));
-			if (events.length === 0) {
-				await markSent(batch, now);
-				continue;
-			}
-			try {
-				await this.polar.events.ingest({ events });
-				await markSent(batch, now);
-				sent += events.length;
-				continue;
-			} catch (error) {
-				if (!isClientRejection(error) || batch.length === 1) {
+			const result = await reportBatch(batch, {
+				failed: (failing, error, rejectedAlone) => {
 					log.error("polar usage ingest failed", {
 						error: errorMessage(error),
-						events: events.length,
+						records: failing.length,
 					});
-					await markFailed(batch, error, now);
-					if (!isClientRejection(error)) {
-						// Polar unreachable: stop for this tick, retry after the backoff.
-						break;
+					return markFailed(failing, error, now, rejectedAlone);
+				},
+				send: async (sending) => {
+					const events = sending.flatMap((record) => usageEvents(record, now));
+					if (events.length > 0) {
+						await this.polar.events.ingest({ events });
 					}
-					continue;
-				}
-			}
-			sent += await this.reportIndividually(batch, now);
-		}
-		return sent;
-	}
-
-	/** Per-record ingest after a batch was rejected (isolates the poison record). */
-	private async reportIndividually(
-		batch: UsageRecordLean[],
-		now: Date
-	): Promise<number> {
-		let sent = 0;
-		for (const record of batch) {
-			const events = usageEvents(record, now);
-			try {
-				if (events.length > 0) {
-					await this.polar.events.ingest({ events });
-				}
-				await markSent([record], now);
-				sent += events.length;
-			} catch (error) {
-				await markFailed([record], error, now);
-				if (!isClientRejection(error)) {
-					break;
-				}
+					await markSent(sending, now);
+					return events.length;
+				},
+			});
+			sent += result.sent;
+			if (result.unreachable) {
+				// Polar unreachable: stop for this tick, retry after the backoff.
+				break;
 			}
 		}
 		return sent;
@@ -865,14 +822,14 @@ async function markSent(records: UsageRecordLean[], now: Date): Promise<void> {
 async function markFailed(
 	records: UsageRecordLean[],
 	error: unknown,
-	now: Date
+	now: Date,
+	rejectedAlone: boolean
 ): Promise<void> {
 	const message = errorMessage(error).slice(0, 500);
-	const rejectedAlone = records.length === 1 && isClientRejection(error);
 	await UsageRecord.bulkWrite(
 		records.map((record) => {
 			const attempts = (record.attempts ?? 0) + 1;
-			if (rejectedAlone && attempts >= MAX_REJECTED_ATTEMPTS) {
+			if (writtenOff(record.attempts ?? 0, rejectedAlone)) {
 				log.error("usage record dead-lettered after repeated rejections", {
 					attempts,
 					error: message,

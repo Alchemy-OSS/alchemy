@@ -14,9 +14,9 @@ import {
 } from "../src/billing/account-addon-store";
 import {
 	MAX_REJECTED_ATTEMPTS,
-	USAGE_EVENT_NAME,
 	usageBackoffMs,
-} from "../src/billing/usage";
+} from "../src/billing/polar-report";
+import { USAGE_EVENT_NAME } from "../src/billing/usage";
 import { MemoryAccountAddonStore } from "./helpers/memory-account-addon-store";
 
 /**
