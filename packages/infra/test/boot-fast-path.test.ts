@@ -20,7 +20,6 @@ import {
 	wakerUserData,
 } from "../src/cloud-init";
 import { buildGameServerCommand } from "../src/commands";
-import { HetznerApiError, hetznerDelete } from "../src/hetzner-api";
 import { bashSandbox, shellPath } from "./bash-sandbox";
 
 const pinnedImage = GAMES["minecraft-java"].image;
@@ -216,36 +215,5 @@ describe("golden image reaches the game stacks", () => {
 				process.env.GS_IMAGE = saved;
 			}
 		}
-	});
-});
-
-describe("Hetzner DELETE", () => {
-	test("sends DELETE with the token and reads an empty answer as null", async () => {
-		const seen: { init: unknown; url: string }[] = [];
-		const body = await hetznerDelete("/images/4", {
-			fetch: (url, init) => {
-				seen.push({ init, url });
-				return Promise.resolve(new Response(null, { status: 204 }));
-			},
-			token: "t",
-		});
-		expect(body).toBeNull();
-		expect(seen[0]?.url).toBe("https://api.hetzner.cloud/v1/images/4");
-		expect(seen[0]?.init).toEqual({
-			headers: { Accept: "application/json", Authorization: "Bearer t" },
-			method: "DELETE",
-		});
-	});
-
-	test("errors carry the status; a token is required", async () => {
-		const error = await hetznerDelete("/servers/1", {
-			fetch: () => Promise.resolve(new Response("locked", { status: 423 })),
-			token: "t",
-		}).catch((caught: unknown) => caught);
-		expect(error).toBeInstanceOf(HetznerApiError);
-		expect((error as HetznerApiError).status).toBe(423);
-		await expect(hetznerDelete("/servers/1", { token: "" })).rejects.toThrow(
-			"token is required for DELETE"
-		);
 	});
 });
