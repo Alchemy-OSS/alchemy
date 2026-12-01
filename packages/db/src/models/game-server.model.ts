@@ -7,7 +7,10 @@ import type { LocationId, PlanId } from "@alchemy/shared/plans";
 import type { ExtraPort } from "@alchemy/shared/ports";
 import type { PowerState } from "@alchemy/shared/protocol";
 import type { PublicStatusSettings } from "@alchemy/shared/public-status";
-import type { UnresponsiveAction } from "@alchemy/shared/unresponsive";
+import {
+	UNRESPONSIVE_ACTIONS,
+	type UnresponsiveAction,
+} from "@alchemy/shared/unresponsive";
 import mongoose, { type HydratedDocument, type Model } from "mongoose";
 
 import { BILLING_MODES, type GameServerBilling } from "./game-server-billing";
@@ -318,6 +321,12 @@ const extraPortSchema = new Schema<ExtraPort>(
 	{ _id: false }
 );
 
+/** Hung server detection setting: only a known action is stored. */
+const unresponsiveSchema = new Schema<{ action: UnresponsiveAction }>(
+	{ action: { enum: UNRESPONSIVE_ACTIONS, required: true, type: String } },
+	{ _id: false }
+);
+
 const gameServerSchema = new Schema<GameServerFields>(
 	{
 		// No default: absent means no add-on is billed by units.
@@ -418,7 +427,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 		subdomain: { type: String },
 		suspendedAt: { default: null, type: Date },
 		trial: { default: null, type: Schema.Types.Mixed },
-		unresponsive: { default: null, type: Schema.Types.Mixed },
+		unresponsive: { default: null, type: unresponsiveSchema },
 		userId: { required: true, type: String },
 		variables: { default: () => new Map(), of: String, type: Map },
 		vmCreatedAt: { default: null, type: Date },
