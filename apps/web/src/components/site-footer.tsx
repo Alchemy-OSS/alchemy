@@ -1,5 +1,5 @@
 import { COMPANY } from "@alchemy/shared/company";
-import { GAME_LIST } from "@alchemy/shared/games";
+import { GAME_GROUPS } from "@alchemy/shared/game-groups";
 import { GITHUB_URL, LICENSE_NAME, TAGLINE } from "@alchemy/shared/github";
 import { LEGAL_DOCUMENT_LIST } from "@alchemy/shared/legal";
 import { buttonVariants } from "@alchemy/ui/components/button";
@@ -18,9 +18,14 @@ import { getGithubStars } from "@/lib/github-stars";
 import { routes } from "@/lib/routes";
 import { DOCS_URL, docsHref } from "@/lib/site";
 
-import { BackToTop, FooterColumn } from "./footer-parts";
+import {
+	BackToTop,
+	FooterAccountLink,
+	FooterNav,
+	type FooterNavColumn,
+} from "./footer-parts";
 import { GithubMark, StarCount } from "./github-link";
-import { SHELL } from "./marketing/section";
+import { BAR_SHELL } from "./marketing/section";
 import { ModeToggle } from "./mode-toggle";
 import { StatusLink } from "./status/status-link";
 
@@ -61,12 +66,99 @@ const LEAD_LINK = cn(
 	"inline-flex min-h-10 items-center sm:min-h-0"
 );
 
+/** The link columns: the game sections, then product, docs and open source. */
+function footerColumns(
+	credits: ReturnType<typeof brandFooterCredits>
+): FooterNavColumn[] {
+	const columns: FooterNavColumn[] = GAME_GROUPS.map((group) => ({
+		id: group.id,
+		links: group.games.map((game) => (
+			<li key={game.id}>
+				<Link href={routes.game(game.id)}>{game.name}</Link>
+			</li>
+		)),
+		title: group.longTitle,
+	}));
+	columns.push({
+		id: "product",
+		links: (
+			<>
+				<li>
+					<Link href={routes.pricing}>Pricing</Link>
+				</li>
+				<li>
+					<Link href={routes.deploy()}>Deploy a server</Link>
+				</li>
+				<li>
+					<Link href={routes.dashboard}>Dashboard</Link>
+				</li>
+			</>
+		),
+		title: "Product",
+	});
+	if (DOCS_URL) {
+		columns.push({
+			id: "docs",
+			links: DOCS_LINKS.map(([label, path]) => (
+				<li key={label}>
+					<a href={docsHref(path) ?? undefined}>{label}</a>
+				</li>
+			)),
+			title: "Docs",
+		});
+	}
+	columns.push({
+		id: "open-source",
+		links: (
+			<>
+				<li>
+					<a href={credits.licence.href} rel="noopener" target="_blank">
+						Source code
+					</a>
+				</li>
+				<li>
+					<a
+						href={`${GITHUB_URL}/blob/main/LICENSE`}
+						rel="noopener"
+						target="_blank"
+					>
+						{LICENSE_NAME} license
+					</a>
+				</li>
+				<li>
+					<a href="https://alchemy.run" rel="noopener" target="_blank">
+						Built with Alchemy
+					</a>
+				</li>
+				<li>
+					<a
+						href="https://www.hetzner.com/cloud"
+						rel="noopener"
+						target="_blank"
+					>
+						Hetzner Cloud
+					</a>
+				</li>
+				{credits.poweredBy ? (
+					<li>
+						<a href={credits.poweredBy.href} rel="noopener" target="_blank">
+							{credits.poweredBy.label}
+						</a>
+					</li>
+				) : null}
+			</>
+		),
+		title: "Open source",
+	});
+	return columns;
+}
+
 export async function SiteFooter() {
 	const stars = await getGithubStars();
 	const credits = brandFooterCredits(BRAND);
 	return (
 		<footer className="pt-8 pb-16 md:pt-16">
-			<div className={SHELL}>
+			<div className={BAR_SHELL}>
 				{/* Lead: what Alchemy is, where to get help, where to start. */}
 				<div className="grid gap-8 pb-10 md:pb-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
 					<div className="flex flex-col gap-5">
@@ -105,87 +197,21 @@ export async function SiteFooter() {
 							</Link>
 						</li>
 						<li>
-							<Link
+							<FooterAccountLink
 								className={cn(
 									buttonVariants({ variant: "outline" }),
 									"rounded-full px-4"
 								)}
-								href={routes.login()}
-							>
-								Sign in
-							</Link>
+							/>
 						</li>
 					</ul>
 				</div>
 
-				<nav
-					aria-label="Footer"
-					className="grid grid-cols-1 py-8 md:grid-cols-4 md:gap-x-8 md:gap-y-10 md:py-16"
-				>
-					<FooterColumn title="Games">
-						{GAME_LIST.map((game) => (
-							<li key={game.id}>
-								<Link href={routes.game(game.id)}>{game.name}</Link>
-							</li>
-						))}
-					</FooterColumn>
-					<FooterColumn title="Product">
-						<li>
-							<Link href={routes.pricing}>Pricing</Link>
-						</li>
-						<li>
-							<Link href={routes.deploy()}>Deploy a server</Link>
-						</li>
-						<li>
-							<Link href={routes.dashboard}>Dashboard</Link>
-						</li>
-					</FooterColumn>
-					{DOCS_URL ? (
-						<FooterColumn title="Docs">
-							{DOCS_LINKS.map(([label, path]) => (
-								<li key={label}>
-									<a href={docsHref(path) ?? undefined}>{label}</a>
-								</li>
-							))}
-						</FooterColumn>
-					) : null}
-					<FooterColumn title="Open source">
-						<li>
-							<a href={credits.licence.href} rel="noopener" target="_blank">
-								Source code
-							</a>
-						</li>
-						<li>
-							<a
-								href={`${GITHUB_URL}/blob/main/LICENSE`}
-								rel="noopener"
-								target="_blank"
-							>
-								{LICENSE_NAME} license
-							</a>
-						</li>
-						<li>
-							<a href="https://alchemy.run" rel="noopener" target="_blank">
-								Built with Alchemy
-							</a>
-						</li>
-						<li>
-							<a
-								href="https://www.hetzner.com/cloud"
-								rel="noopener"
-								target="_blank"
-							>
-								Hetzner Cloud
-							</a>
-						</li>
-						{credits.poweredBy ? (
-							<li>
-								<a href={credits.poweredBy.href} rel="noopener" target="_blank">
-									{credits.poweredBy.label}
-								</a>
-							</li>
-						) : null}
-					</FooterColumn>
+				<nav aria-label="Footer">
+					<FooterNav
+						className="grid md:grid-cols-3 md:gap-x-8 md:gap-y-10 md:py-16 xl:grid-cols-6"
+						columns={footerColumns(credits)}
+					/>
 				</nav>
 
 				{/* Bottom bar. Row 1: legal links and display controls. Row 2: the
@@ -257,8 +283,8 @@ export async function SiteFooter() {
 					</div>
 
 					<p className="max-w-3xl text-xs">
-						Minecraft, Counter-Strike 2 and Team Fortress 2 are trademarks of
-						their respective owners. Not affiliated. Not an official Minecraft
+						Game names and logos are trademarks of their respective owners. Not
+						affiliated with any game publisher. Not an official Minecraft
 						product. Not approved by or associated with Mojang or Microsoft.
 					</p>
 				</div>

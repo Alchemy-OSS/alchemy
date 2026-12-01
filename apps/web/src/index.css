@@ -23,6 +23,30 @@
 	html:has([data-panel-nav]) {
 		scroll-padding-top: 3.5rem;
 	}
+	/* Below md the icon bar's centre button stands half out of the bar (28px);
+	   toasts sit clear of it. */
+	@media (width < 48rem) {
+		html:has([data-mobile-bar]) {
+			--toast-offset-bottom: 2.75rem;
+		}
+	}
+	/* An account notice (updated terms, a scheduled deletion) is a toast that
+	   stays in the bottom corner. The page gets that much more to scroll, so
+	   its last row can always be brought out from under the notice. */
+	html:has([data-account-notice]) #main::after {
+		flex: none;
+		height: calc(
+			var(--account-notice-height, 7rem) +
+			var(--toast-offset-bottom, 1.5rem)
+		);
+		content: "";
+	}
+	/* A sheet or a dialog takes the screen (the phone's More sheet, the
+	   command menu): the notice steps out until it closes. */
+	html:has([data-slot$="-overlay"])
+		[data-sonner-toast]:has([data-account-notice]) {
+		visibility: hidden;
+	}
 	/* Below lg the deploy wizard has a fixed bottom bar; toasts sit above it. */
 	@media (width < 64rem) {
 		html:has([data-mobile-deploy-bar]) {
@@ -147,4 +171,19 @@
 @utility animate-breathe {
 	transform-origin: 50% 100%;
 	animation: slime-breathe 3.6s ease-in-out infinite;
+}
+
+/*
+ * The landing's game strip: two identical copies side by side slide left by
+ * one copy's width, then loop, so the row never ends. Paused on hover and
+ * keyboard focus so a game can be picked; still for reduced motion.
+ */
+@keyframes marquee-left {
+	to {
+		transform: translateX(-50%);
+	}
+}
+
+@utility animate-marquee {
+	animation: marquee-left var(--marquee-duration, 48s) linear infinite;
 }

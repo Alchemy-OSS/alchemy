@@ -12,6 +12,7 @@ import { ArrowRight, Loader2 } from "lucide-react";
 
 import { EulaCheckbox } from "@/components/eula-checkbox";
 import { GameIcon } from "@/components/game-icon";
+import { LocationName } from "@/components/location-flag";
 import { planMemoryText } from "@/components/marketing/plain-copy";
 import { PriceTag } from "@/components/price-tag";
 import {
@@ -90,7 +91,7 @@ export function DeploySummary({
 						{plan ? `${shortPlanName(plan)} · ${planMemoryText(plan)}` : null}
 					</SummaryRow>
 					<SummaryRow label="Region">
-						{location ? <span>{location.city}</span> : null}
+						{location ? <LocationName location={location} /> : null}
 					</SummaryRow>
 					<SummaryRow label="Name">{name.trim() || null}</SummaryRow>
 					{staticIp === null ? null : (

@@ -8,6 +8,7 @@ import {
 } from "./game-quick-commands";
 import { MORE_GAMES } from "./games-more";
 import { PlanIdSchema } from "./plans";
+import { SOURCE_REGION_FIELDS } from "./source-regions";
 
 /**
  * Game catalog. Every game is run inside a Docker container on the game VM by
@@ -198,6 +199,7 @@ export const GameVariableSchema = z.object({
 	min: z.number().optional(),
 	/** A non-empty value must have at least this many characters. */
 	minLength: z.number().int().min(1).optional(),
+	optionLabels: z.record(z.string(), z.string()).optional(), // see option-labels.ts
 	options: z.array(z.string()).optional(),
 	/**
 	 * Regex source (compiled with the `u` flag, write it anchored) a
@@ -1224,12 +1226,10 @@ export const GAMES: Record<GameId, GameDefinition> = {
 			},
 			{
 				default: "3",
-				description: "Steam master server region code (255 = world)",
 				key: "SRCDS_REGION",
-				label: "Region",
 				requiresRestart: true,
-				type: "number",
 				userEditable: true,
+				...SOURCE_REGION_FIELDS,
 			},
 			{
 				default: "",

@@ -6,6 +6,7 @@ import {
 	AlertTitle,
 } from "@alchemy/ui/components/alert";
 import { Button } from "@alchemy/ui/components/button";
+import { cn } from "@alchemy/ui/lib/utils";
 import { useForm } from "@tanstack/react-form";
 import { LinkIcon } from "lucide-react";
 import Link from "next/link";
@@ -24,7 +25,7 @@ import { authClient } from "@/lib/auth-client";
 import { authErrorMessage, firstInvalidField } from "@/lib/auth-form";
 import { routes } from "@/lib/routes";
 
-import { AuthShell } from "./auth-shell";
+import { AUTH_BUTTON, AuthShell } from "./auth-shell";
 
 const FIELD_ORDER: readonly ResetPasswordField[] = [
 	"newPassword",
@@ -69,7 +70,7 @@ function InvalidLink({ missing }: { missing: boolean }) {
 				</AlertDescription>
 			</Alert>
 			<Button
-				className="mt-4 w-full"
+				className={cn(AUTH_BUTTON, "mt-4")}
 				nativeButton={false}
 				render={<Link href={routes.forgotPassword} />}
 				size="lg"
@@ -161,7 +162,7 @@ export function ResetPasswordForm() {
 
 	return (
 		<AuthShell
-			description="Choose a new password. Every device signed in to your account will be signed out."
+			description="Every device signed in to your account will be signed out."
 			footer={
 				<Link className={linkClass} href={routes.login()}>
 					Back to sign in
@@ -195,7 +196,7 @@ export function ResetPasswordForm() {
 				<form.Subscribe selector={submitSelector}>
 					{({ canSubmit, isSubmitting }) => (
 						<Button
-							className="w-full"
+							className={AUTH_BUTTON}
 							disabled={!canSubmit || isSubmitting}
 							size="lg"
 							type="submit"

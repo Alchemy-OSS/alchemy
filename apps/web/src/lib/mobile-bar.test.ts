@@ -133,14 +133,14 @@ describe("publicBarItems", () => {
 		expect(items.find((item) => item.id === "deploy")?.href).toBe("/deploy");
 	});
 
-	test("signed in, the list of servers takes the place of Deploy", () => {
+	test("signed in, the centre is still the plus that deploys", () => {
 		const items = publicBarItems("/pricing", { signedIn: true });
-		expect(ids(items)).toEqual(["home", "games", "servers", "pricing", "more"]);
+		expect(ids(items)).toEqual(["home", "games", "deploy", "pricing", "more"]);
 		expect(activeIds(items)).toEqual(["pricing"]);
-		expect(items.find((item) => item.id === "servers")?.href).toBe(
-			"/dashboard"
-		);
-		expect(ids(items.filter((item) => item.emphasis))).toEqual(["servers"]);
+		const deploy = items.find((item) => item.id === "deploy");
+		expect(deploy?.href).toBe("/deploy");
+		expect(deploy?.label).toBe("New server");
+		expect(ids(items.filter((item) => item.emphasis))).toEqual(["deploy"]);
 	});
 
 	test("Games opens a sheet and is current on a game page", () => {

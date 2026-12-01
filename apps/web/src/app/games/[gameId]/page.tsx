@@ -1,4 +1,5 @@
 import { GAME_LIST, type GameVariable, getGame } from "@alchemy/shared/games";
+import { optionLabel } from "@alchemy/shared/option-labels";
 import {
 	formatCents,
 	planSupportsGame,
@@ -67,6 +68,10 @@ function variablePreview(variable: GameVariable): string {
 	}
 	if (variable.type === "boolean") {
 		return variable.default === "true" ? "On by default" : "Off by default";
+	}
+	// Coded options (Steam regions) show the default's name, not every code.
+	if (variable.optionLabels) {
+		return optionLabel(variable, variable.default);
 	}
 	if (variable.options) {
 		return variable.options
@@ -205,21 +210,30 @@ export default async function GamePage({
 								<span aria-hidden className="game-rule mb-5 block w-24" />
 							) : null}
 							<h2 className="game-display font-semibold text-xl tracking-[-0.02em]">
-								Files you can edit
+								Every file is yours
 							</h2>
-							<ul className="mt-4 divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4">
-								{game.configFiles.map((file) => (
-									<li
-										className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm"
-										key={file.path}
-									>
-										{file.label}
-										<span className="break-all text-muted-foreground text-xs">
-											{file.path}
-										</span>
-									</li>
-								))}
-							</ul>
+							<p className="mt-1 text-muted-foreground text-sm">
+								Open, edit, upload or delete any file on your server from the
+								file manager in the panel, or over SFTP.
+								{game.configFiles.length > 0
+									? " The main settings files are a click away:"
+									: null}
+							</p>
+							{game.configFiles.length > 0 ? (
+								<ul className="mt-4 divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4">
+									{game.configFiles.map((file) => (
+										<li
+											className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm"
+											key={file.path}
+										>
+											{file.label}
+											<span className="break-all text-muted-foreground text-xs">
+												{file.path}
+											</span>
+										</li>
+									))}
+								</ul>
+							) : null}
 						</div>
 					</div>
 

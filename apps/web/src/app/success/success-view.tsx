@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { CopyButton } from "@/components/copy-button";
 import { GameIcon } from "@/components/game-icon";
+import { LocationName } from "@/components/location-flag";
 import { ServerStatusBadge } from "@/components/server-status-badge";
 import { StaticIpCheckoutButton } from "@/components/static-ip-checkout-button";
 import { api } from "@/lib/api";
@@ -239,7 +240,8 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 					</h1>
 					<p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
 						<GameIcon className="size-5" gameId={data.gameId} />
-						{game?.name} · {location.city}
+						{game?.name} ·
+						<LocationName location={location} />
 					</p>
 				</div>
 				<ServerStatusBadge

@@ -21,7 +21,7 @@ import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-form";
 import { routes } from "@/lib/routes";
 
-import { AuthShell } from "./auth-shell";
+import { AUTH_BUTTON, AuthShell } from "./auth-shell";
 
 const submitSelector = (state: {
 	canSubmit: boolean;
@@ -145,7 +145,7 @@ export function ForgotPasswordForm({
 				<form.Subscribe selector={submitSelector}>
 					{({ canSubmit, isSubmitting }) => (
 						<Button
-							className="w-full"
+							className={AUTH_BUTTON}
 							disabled={!canSubmit || isSubmitting}
 							size="lg"
 							type="submit"

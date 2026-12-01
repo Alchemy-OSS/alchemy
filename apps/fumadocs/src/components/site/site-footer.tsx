@@ -1,5 +1,5 @@
 import { COMPANY } from "@alchemy/shared/company";
-import { GAME_LIST } from "@alchemy/shared/games";
+import { GAME_GROUPS } from "@alchemy/shared/game-groups";
 import { GITHUB_URL, LICENSE_NAME, TAGLINE } from "@alchemy/shared/github";
 import { LEGAL_DOCUMENT_LIST } from "@alchemy/shared/legal";
 import { Heart } from "lucide-react";
@@ -8,9 +8,9 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 import { docsRoute } from "@/lib/shared";
-import { SHELL, SITE_URL, siteHref, sitePaths } from "@/lib/site";
+import { BAR_SHELL, SITE_URL, siteHref, sitePaths } from "@/lib/site";
 
-import { BackToTop, FooterColumn } from "./footer-parts";
+import { BackToTop, FooterNav, type FooterNavColumn } from "./footer-parts";
 import { GithubMark, StarCount } from "./github-link";
 import { ThemeButton } from "./site-header";
 
@@ -78,12 +78,89 @@ function SiteLink({
   );
 }
 
+/** The link columns, as on the main site (`footerColumns` there). */
+function footerColumns(): FooterNavColumn[] {
+  const columns: FooterNavColumn[] = [];
+  if (SITE_URL) {
+    for (const group of GAME_GROUPS) {
+      columns.push({
+        id: group.id,
+        links: group.games.map((game) => (
+          <SiteLink key={game.id} path={sitePaths.game(game.id)}>
+            {game.name}
+          </SiteLink>
+        )),
+        title: group.longTitle,
+      });
+    }
+    columns.push({
+      id: "product",
+      links: (
+        <>
+          <SiteLink path={sitePaths.pricing}>Pricing</SiteLink>
+          <SiteLink path={sitePaths.deploy}>Deploy a server</SiteLink>
+          <SiteLink path={sitePaths.dashboard}>Dashboard</SiteLink>
+        </>
+      ),
+      title: "Product",
+    });
+  }
+  columns.push(
+    {
+      id: "docs",
+      links: DOCS_LINKS.map(([label, href]) => (
+        <li key={label}>
+          <Link href={href}>{label}</Link>
+        </li>
+      )),
+      title: "Docs",
+    },
+    {
+      id: "open-source",
+      links: (
+        <>
+          <li>
+            <a href={GITHUB_URL} rel="noopener" target="_blank">
+              Source code
+            </a>
+          </li>
+          <li>
+            <a
+              href={`${GITHUB_URL}/blob/main/LICENSE`}
+              rel="noopener"
+              target="_blank"
+            >
+              {LICENSE_NAME} license
+            </a>
+          </li>
+          <li>
+            <a href="https://alchemy.run" rel="noopener" target="_blank">
+              Built with Alchemy
+            </a>
+          </li>
+          <li>
+            <a
+              href="https://www.hetzner.com/cloud"
+              rel="noopener"
+              target="_blank"
+            >
+              Hetzner Cloud
+            </a>
+          </li>
+        </>
+      ),
+      title: "Open source",
+    },
+  );
+  return columns;
+}
+
 export function SiteFooter({ className }: { className?: string }) {
   return (
     <footer className={cn("bg-background pt-8 pb-16 md:pt-16", className)}>
-      <div className={SHELL}>
+      <div className={BAR_SHELL}>
         {/* Lead: what Alchemy is, where to get help, where to start. */}
-        <div className="grid gap-8 border-b pb-10 md:pb-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
+        <div className="grid gap-8 pb-10 md:pb-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
           <div className="flex flex-col gap-5">
             <p className="max-w-md text-balance font-medium text-2xl tracking-[-0.03em] md:text-3xl">
               {TAGLINE}
@@ -114,68 +191,16 @@ export function SiteFooter({ className }: { className?: string }) {
           ) : null}
         </div>
 
-        <nav
-          aria-label="Footer"
-          className="grid grid-cols-1 py-8 md:grid-cols-4 md:gap-x-8 md:gap-y-10 md:py-16"
-        >
-          {SITE_URL ? (
-            <>
-              <FooterColumn title="Games">
-                {GAME_LIST.map((game) => (
-                  <SiteLink key={game.id} path={sitePaths.game(game.id)}>
-                    {game.name}
-                  </SiteLink>
-                ))}
-              </FooterColumn>
-              <FooterColumn title="Product">
-                <SiteLink path={sitePaths.pricing}>Pricing</SiteLink>
-                <SiteLink path={sitePaths.deploy}>Deploy a server</SiteLink>
-                <SiteLink path={sitePaths.dashboard}>Dashboard</SiteLink>
-              </FooterColumn>
-            </>
-          ) : null}
-          <FooterColumn title="Docs">
-            {DOCS_LINKS.map(([label, href]) => (
-              <li key={label}>
-                <Link href={href}>{label}</Link>
-              </li>
-            ))}
-          </FooterColumn>
-          <FooterColumn title="Open source">
-            <li>
-              <a href={GITHUB_URL} rel="noopener" target="_blank">
-                Source code
-              </a>
-            </li>
-            <li>
-              <a
-                href={`${GITHUB_URL}/blob/main/LICENSE`}
-                rel="noopener"
-                target="_blank"
-              >
-                {LICENSE_NAME} license
-              </a>
-            </li>
-            <li>
-              <a href="https://alchemy.run" rel="noopener" target="_blank">
-                Built with Alchemy
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://www.hetzner.com/cloud"
-                rel="noopener"
-                target="_blank"
-              >
-                Hetzner Cloud
-              </a>
-            </li>
-          </FooterColumn>
+        <nav aria-label="Footer">
+          <FooterNav
+            className="grid md:grid-cols-3 md:gap-x-8 md:gap-y-10 md:py-16 xl:grid-cols-6"
+            columns={footerColumns()}
+          />
         </nav>
 
         {/* Bottom bar. Row 1: legal links and display controls. Row 2: the
             company and the repository. Row 3: the trademark notice. */}
-        <div className="flex flex-col gap-6 text-muted-foreground text-sm md:border-t md:pt-8">
+        <div className="flex flex-col gap-6 text-muted-foreground text-sm md:pt-8">
           <div className="flex flex-col-reverse items-start justify-between gap-4 sm:flex-row sm:items-center">
             {SITE_URL ? (
               <nav aria-label="Legal">
@@ -194,7 +219,7 @@ export function SiteFooter({ className }: { className?: string }) {
             ) : (
               <span />
             )}
-            <div className="flex items-center gap-2 [&>button]:size-10 [&>button]:border [&>button]:border-border sm:[&>button]:size-8">
+            <div className="flex items-center gap-2 [&>button]:size-10 [&>button]:rounded-full [&>button]:bg-secondary sm:[&>button]:size-8">
               <ThemeButton />
               <BackToTop />
             </div>
@@ -240,8 +265,8 @@ export function SiteFooter({ className }: { className?: string }) {
           </div>
 
           <p className="max-w-3xl text-xs">
-            Minecraft, Counter-Strike 2 and Team Fortress 2 are trademarks of
-            their respective owners. Not affiliated. Not an official Minecraft
+            Game names and logos are trademarks of their respective owners. Not
+            affiliated with any game publisher. Not an official Minecraft
             product. Not approved by or associated with Mojang or Microsoft.
           </p>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { GameVariable } from "@alchemy/shared/games";
+import { optionLabel } from "@alchemy/shared/option-labels";
 import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
 import {
@@ -176,12 +177,14 @@ function VariableField({
 			control = (
 				<Select disabled={disabled} onValueChange={onSelect} value={value}>
 					<SelectTrigger className="w-full" id={id}>
-						<SelectValue />
+						<SelectValue>
+							{(selected: string) => optionLabel(variable, selected)}
+						</SelectValue>
 					</SelectTrigger>
 					<SelectContent>
 						{(variable.options ?? []).map((option) => (
 							<SelectItem key={option} value={option}>
-								{option}
+								{optionLabel(variable, option)}
 							</SelectItem>
 						))}
 					</SelectContent>

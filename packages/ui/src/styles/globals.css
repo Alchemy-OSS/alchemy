@@ -78,15 +78,14 @@
 
 /*
  * The signed-in app from md up: a sidebar replaces the header
- * (apps/web/src/components/app-sidebar.tsx). The page moves right by its
- * width and drops the header row.
+ * (apps/web/src/components/app-sidebar.tsx). The page, with the account
+ * notices on top of it, moves right by the sidebar's width.
  */
 @media (width >= 48rem) {
 	html:has([data-app-sidebar]) {
 		--app-sidebar-width: 15rem;
 	}
 	html:has([data-app-sidebar]) [data-app-root] {
-		grid-template-rows: 1fr;
 		padding-left: var(--app-sidebar-width);
 	}
 	/* Bars along the bottom edge start at the sidebar, not under it. */

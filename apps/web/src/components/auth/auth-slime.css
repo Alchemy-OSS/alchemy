@@ -9,7 +9,8 @@
 	position: relative;
 	width: var(--slime-size, 104px);
 	aspect-ratio: 56 / 58;
-	margin-inline: auto;
+	/* The auth pages put their heading on the left, the slime above it. */
+	margin-inline: 0;
 	color: var(--foreground);
 }
 

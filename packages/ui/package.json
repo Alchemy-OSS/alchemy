@@ -21,6 +21,7 @@
     "cmdk": "^1.1.1",
     "cn": "^0.2.5",
     "lucide-react": "catalog:",
+    "motion": "^14.14.0",
     "next-themes": "catalog:",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

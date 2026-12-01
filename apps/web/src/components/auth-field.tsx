@@ -8,9 +8,21 @@ import { Eye, EyeOff } from "lucide-react";
 import { useCallback, useState } from "react";
 
 /**
+ * The large fields of the auth pages, the same height as their buttons
+ * (AUTH_BUTTON in ./auth/auth-shell.tsx), as on ryuhq.com.
+ */
+const AUTH_INPUT =
+	"h-14 rounded-[20px] px-5 text-[15px] placeholder:text-muted-foreground md:text-[15px]";
+
+/** One-time codes: large spaced digits; the placeholder keeps normal text. */
+const CODE_INPUT =
+	"text-center font-medium text-xl tracking-[0.35em] placeholder:font-normal placeholder:text-[15px] placeholder:tracking-normal md:text-xl";
+
+/**
  * Text input bound to a TanStack Form field, with accessible error output,
  * an optional hint (both wired to `aria-describedby`) and a show/hide
- * toggle for passwords (v3 U6).
+ * toggle for passwords (v3 U6). No label on screen: the label is the
+ * placeholder, and stays the field's name for screen readers.
  */
 export function AuthField({
 	field,
@@ -22,6 +34,7 @@ export function AuthField({
 	autoFocus,
 	disabled,
 	action,
+	code = false,
 }: {
 	field: AnyFieldApi;
 	label: string;
@@ -32,8 +45,10 @@ export function AuthField({
 	inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
 	autoFocus?: boolean;
 	disabled?: boolean;
-	/** Shown at the end of the label row ("Forgot password?"). */
+	/** A link under the field, at its end. */
 	action?: React.ReactNode;
+	/** A one-time code: large spaced digits. */
+	code?: boolean;
 }) {
 	const [revealed, setRevealed] = useState(false);
 	const toggleReveal = useCallback(() => setRevealed((value) => !value), []);
@@ -57,23 +72,27 @@ export function AuthField({
 
 	return (
 		<div className="space-y-2">
-			<div className="flex items-baseline justify-between gap-3">
-				<Label htmlFor={field.name}>{label}</Label>
-				{action}
-			</div>
+			<Label className="sr-only" htmlFor={field.name}>
+				{label}
+			</Label>
 			<div className="relative">
 				<Input
 					aria-describedby={describedBy}
 					aria-invalid={errors.length ? true : undefined}
 					autoComplete={autoComplete}
 					autoFocus={autoFocus}
-					className={cn("h-10", isPassword ? "pr-10" : null)}
+					className={cn(
+						AUTH_INPUT,
+						code ? CODE_INPUT : null,
+						isPassword ? "pr-14" : null
+					)}
 					disabled={disabled}
 					id={field.name}
 					inputMode={inputMode}
 					name={field.name}
 					onBlur={field.handleBlur}
 					onChange={onChange}
+					placeholder={label}
 					type={isPassword && revealed ? "text" : type}
 					value={field.state.value as string}
 				/>
@@ -82,7 +101,7 @@ export function AuthField({
 						aria-controls={field.name}
 						aria-label={revealed ? "Hide password" : "Show password"}
 						aria-pressed={revealed}
-						className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+						className="absolute inset-y-0 right-2 my-auto flex size-10 items-center justify-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 						onClick={toggleReveal}
 						type="button"
 					>
@@ -95,15 +114,16 @@ export function AuthField({
 				) : null}
 			</div>
 			{hint ? (
-				<p className="text-[13px] text-muted-foreground" id={hintId}>
+				<p className="px-5 text-[13px] text-muted-foreground" id={hintId}>
 					{hint}
 				</p>
 			) : null}
 			{errors.length ? (
-				<p className="text-[13px] text-destructive" id={errorId}>
+				<p className="px-5 text-[13px] text-destructive" id={errorId}>
 					{errors.join(". ")}
 				</p>
 			) : null}
+			{action ? <div className="flex justify-end px-1">{action}</div> : null}
 		</div>
 	);
 }
@@ -115,7 +135,7 @@ export function FormError({ message }: { message: string | null }) {
 	}
 	return (
 		<div
-			className="rounded-md bg-destructive/10 px-3 py-2 text-destructive text-sm"
+			className="rounded-[20px] bg-destructive/10 px-5 py-3 text-destructive text-sm"
 			role="alert"
 		>
 			{message}

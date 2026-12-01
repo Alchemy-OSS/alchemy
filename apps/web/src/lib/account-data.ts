@@ -52,14 +52,20 @@ export type ConsentNotice = "dialog" | "banner" | null;
  * How to ask for pending consent: the dialog, a persistent banner (after the
  * user chose "Not now", or on an exempt route), or nothing. Never blocks
  * stopping or deleting servers, exporting data or deleting the account.
+ * `reviewing` is the user asking for the dialog from the banner: it opens
+ * on every route, the exempt ones too.
  */
 export function consentNotice(input: {
 	account: Pick<AccountDto, "consent"> | undefined;
 	dismissed: boolean;
 	pathname: string;
+	reviewing?: boolean;
 }): ConsentNotice {
 	if (!consentPromptNeeded(input.account)) {
 		return null;
+	}
+	if (input.reviewing) {
+		return "dialog";
 	}
 	if (input.dismissed || consentExemptPath(input.pathname)) {
 		return "banner";
@@ -67,9 +73,20 @@ export function consentNotice(input: {
 	return "dialog";
 }
 
-/** Banner copy while consent is pending. */
-export const CONSENT_BANNER_TEXT =
-	"Accept the updated terms to create or pay for servers. You can still stop or delete servers, export your data or delete your account.";
+/**
+ * Notice copy while consent is pending, after its title: the short line the
+ * toast shows, and what stays possible without accepting, which the dialog
+ * says (the toast is too small for it).
+ */
+export const CONSENT_BANNER_LEAD = "Accept them to create or pay for servers.";
+export const CONSENT_BANNER_MORE =
+	"You can still stop or delete servers, export your data or delete your account.";
+export const CONSENT_BANNER_TEXT = `${CONSENT_BANNER_LEAD} ${CONSENT_BANNER_MORE}`;
+
+/** The banner's title: the terms changed, or were never accepted. */
+export function consentBannerTitle(kind: "updated" | "first"): string {
+	return kind === "updated" ? "Updated terms" : "Our terms";
+}
 
 /** Whether the user accepted an earlier version (re-consent) or none yet. */
 export function consentPromptKind(

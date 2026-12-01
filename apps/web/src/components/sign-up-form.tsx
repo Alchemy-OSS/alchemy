@@ -21,7 +21,7 @@ import {
 import { READY_IN } from "@/lib/copy";
 import { routes } from "@/lib/routes";
 
-import { AUTH_LINK, AuthShell } from "./auth/auth-shell";
+import { AUTH_BUTTON, AUTH_LINK, AuthShell } from "./auth/auth-shell";
 import { AuthField, FormError } from "./auth-field";
 
 const submitSelector = (state: {
@@ -265,7 +265,7 @@ export default function SignUpForm({
 						<form.Subscribe selector={submitSelector}>
 							{({ canSubmit, isSubmitting }) => (
 								<Button
-									className="w-full"
+									className={AUTH_BUTTON}
 									disabled={!canSubmit || isSubmitting}
 									size="lg"
 									type="submit"

@@ -129,10 +129,9 @@ export function appBarItems(
 }
 
 /**
- * Home, Games, the way in, Pricing and More: the public site. The way in is
- * the main button, in the centre: "Deploy" for a visitor, the list of servers
- * once signed in. Signing in, the docs, support, GitHub and the theme are
- * under "More".
+ * Home, Games, Deploy, Pricing and More: the public site. Deploy is the main
+ * button, a plus in the centre, signed in or not. Signing in, the dashboard,
+ * the docs, support, GitHub and the theme are under "More".
  */
 export function publicBarItems(
 	pathname: string,
@@ -141,21 +140,14 @@ export function publicBarItems(
 	return [
 		{ active: pathname === "/", href: routes.home, id: "home", label: "Home" },
 		{ active: under(pathname, "/games"), id: "games", label: "Games" },
-		signedIn
-			? {
-					active: false,
-					emphasis: true,
-					href: routes.dashboard,
-					id: "servers",
-					label: "Servers",
-				}
-			: {
-					active: under(pathname, "/deploy"),
-					emphasis: true,
-					href: routes.deploy(),
-					id: "deploy",
-					label: "Deploy",
-				},
+		{
+			active: under(pathname, "/deploy"),
+			emphasis: true,
+			href: routes.deploy(),
+			id: "deploy",
+			// The same plus for everyone; signed in, the dashboard is in "More".
+			label: signedIn ? "New server" : "Deploy",
+		},
 		{
 			active: under(pathname, "/pricing"),
 			href: routes.pricing,

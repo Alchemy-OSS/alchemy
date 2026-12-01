@@ -1,6 +1,8 @@
+import { GAME_LIST } from "@alchemy/shared/games";
 import type { Plan } from "@alchemy/shared/plans";
 
 import { BRAND } from "@/lib/branding";
+import { gameNamesSentence } from "@/lib/copy";
 
 /** JSON-LD for search engines (v5 H9): FAQ and plan offers. */
 
@@ -39,8 +41,7 @@ export function plansJsonLd(
 	return {
 		"@context": "https://schema.org",
 		"@type": "Product",
-		description:
-			"Game servers for Minecraft, Counter-Strike 2 and Team Fortress 2, each on its own virtual machine with scale-to-zero hibernation.",
+		description: `Game servers for ${gameNamesSentence(GAME_LIST, GAME_LIST.length)}, each on a machine of its own that sleeps when nobody plays.`,
 		name: `${BRAND.name} game server hosting`,
 		offers: plans.map((plan) => ({
 			"@type": "Offer",
