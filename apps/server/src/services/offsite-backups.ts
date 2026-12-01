@@ -39,6 +39,7 @@ import type { ServerBus } from "../realtime/bus";
 import type { TunnelHub } from "../tunnel/hub";
 import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
 import { logActivity } from "./activity";
+import type { BackupStorageService } from "./backup-storage";
 import { S3Client } from "./s3";
 import { findUsers } from "./users";
 
@@ -89,6 +90,11 @@ export interface OffsiteDeps {
 	config: BackupS3Config | null;
 	fetch?: typeof fetch;
 	hub: Pick<TunnelHub, "call" | "hasFeature" | "isConnected">;
+	/**
+	 * Add-on backup storage: the GB allowance checked before every copy,
+	 * the retention rule run after it, automatic copies of schedules.
+	 */
+	storage?: BackupStorageService | null;
 }
 
 /**
@@ -100,6 +106,8 @@ export interface OffsiteDeps {
  */
 export class OffsiteBackupService {
 	readonly s3: S3Client | null;
+	/** Add-on backup storage (routes in `routes/backup-storage.ts` read it here). */
+	readonly storage: BackupStorageService | null;
 	private readonly deps: OffsiteDeps;
 	private readonly uploading = new Set<string>();
 	private timer: ReturnType<typeof setInterval> | null = null;
@@ -110,6 +118,7 @@ export class OffsiteBackupService {
 	constructor(deps: OffsiteDeps) {
 		this.deps = deps;
 		this.s3 = deps.config ? new S3Client(deps.config, deps.fetch) : null;
+		this.storage = deps.storage ?? null;
 	}
 
 	get enabled(): boolean {
@@ -460,6 +469,13 @@ export class OffsiteBackupService {
 				slots,
 				options.scheduleId ?? null
 			);
+			// Add-on backup storage: refused before any upload when it does not fit.
+			await this.storage?.assertRoom(
+				server,
+				backupId,
+				local.sizeBytes,
+				victims.reduce((sum, record) => sum + record.sizeBytes, 0)
+			);
 			const dto = await this.runUpload(
 				s3,
 				server,
@@ -472,6 +488,13 @@ export class OffsiteBackupService {
 					log.warn("offsite rotation failed", { error: errorMessage(error) })
 				);
 			}
+			await this.storage
+				?.applyRetention(server, backupId, (id) =>
+					this.removeRemoteCopy(serverId, id)
+				)
+				.catch((error) =>
+					log.warn("offsite retention failed", { error: errorMessage(error) })
+				);
 			return dto;
 		} finally {
 			this.uploading.delete(key);
@@ -709,6 +732,22 @@ export class OffsiteBackupService {
 		}
 		await BackupRecord.deleteOne({ _id: record._id }).exec();
 		this.publish(serverId, record, true);
+	}
+
+	/** Add-on backup storage: whether a scheduled backup is copied offsite by itself. */
+	async autoOffsite(serverId: string): Promise<boolean> {
+		return this.enabled && (await this.storage?.autoOffsite(serverId)) === true;
+	}
+
+	/** Removes the offsite copy of one backup (retention rule). */
+	private async removeRemoteCopy(
+		serverId: string,
+		backupId: string
+	): Promise<void> {
+		const record = await this.findRecord(serverId, backupId);
+		if (record?.s3Key && record.uploadedAt) {
+			await this.deleteRemote(serverId, record);
+		}
 	}
 
 	private async findRecord(serverId: string, backupId: string) {

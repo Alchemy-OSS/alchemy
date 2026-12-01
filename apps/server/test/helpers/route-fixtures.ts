@@ -87,6 +87,9 @@ export const NO_BODY = Symbol("no body");
 /** A minimal valid body for every POST / PUT / PATCH server route. */
 export const MINIMAL_BODIES: Record<string, unknown> = {
 	"PATCH /api/servers/{id}": { name: "Renamed" },
+	"PATCH /api/servers/{id}/backup-storage": { autoOffsite: true },
+	"PATCH /api/servers/{id}/backup-storage/backups/{backupId}": { keep: true },
+	"PATCH /api/servers/{id}/backup-storage/quantity": { gb: 0 },
 	"PATCH /api/servers/{id}/members/{memberId}": {
 		permissions: ["console.read"],
 	},

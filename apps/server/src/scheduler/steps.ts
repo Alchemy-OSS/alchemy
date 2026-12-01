@@ -30,7 +30,12 @@ export interface StepDeps {
 		"call" | "hasFeature" | "isConnected" | "waitForConnection"
 	>;
 	/** v4 F2: offsite copies of backup steps with `offsite: true`. */
-	offsite?: Pick<OffsiteBackupService, "enabled" | "rotateSchedule" | "upload">;
+	offsite?: Pick<
+		OffsiteBackupService,
+		"enabled" | "rotateSchedule" | "upload"
+	> &
+		/** Add-on backup storage: steps without `offsite` copy when the server says so. */
+		Partial<Pick<OffsiteBackupService, "autoOffsite">>;
 	queue: JobQueue;
 	store: ServerStore;
 }
@@ -353,6 +358,8 @@ async function runBackupStep(
 	let summary = `${name} (${Math.round(backup.sizeBytes / 1024 / 1024)} MiB)`;
 	if (step.offsite) {
 		summary += await copyOffsite(deps, schedule, backup.id, step.keepLast);
+	} else {
+		summary += await copyOffsiteAutomatically(deps, schedule, backup.id);
 	}
 	if (rotateId === undefined || step.keepLast === undefined) {
 		return summary;
@@ -394,6 +401,32 @@ async function copyOffsite(
 		return removed > 0
 			? `; copied offsite (removed ${removed} older offsite cop${removed === 1 ? "y" : "ies"})`
 			: "; copied offsite";
+	}
+	return "; copied offsite";
+}
+
+/**
+ * Add-on backup storage: a scheduled backup is copied offsite by itself
+ * when the server's allowance says so. A refused or failed copy does not
+ * fail the run: the local backup is fine and the refusal was already
+ * recorded (activity and notification).
+ */
+async function copyOffsiteAutomatically(
+	deps: StepDeps,
+	schedule: RunnableSchedule,
+	backupId: string
+): Promise<string> {
+	const { offsite } = deps;
+	if (!(offsite?.enabled && (await offsite.autoOffsite?.(schedule.serverId)))) {
+		return "";
+	}
+	try {
+		await offsite.upload(schedule.serverId, backupId, {
+			reason: "schedule",
+			...(schedule.id ? { scheduleId: schedule.id } : {}),
+		});
+	} catch (error) {
+		return `; not copied offsite: ${toApiHttpError(error).message}`;
 	}
 	return "; copied offsite";
 }

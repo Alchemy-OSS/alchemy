@@ -18,7 +18,8 @@ import type { AppDeps, AppEnv } from "../types";
 
 const BACKUP_ID = /^[\w.-]{1,128}$/;
 
-function backupIdOf(raw: string): string {
+/** A backup id from the path (404 when malformed); shared with `./backup-storage`. */
+export function backupIdOf(raw: string): string {
 	if (!BACKUP_ID.test(raw)) {
 		throw notFound("Backup not found");
 	}

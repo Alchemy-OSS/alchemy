@@ -1,0 +1,133 @@
+"use client";
+
+import { retentionRuleLabel } from "@alchemy/shared/backup-retention";
+import type { BackupStorageDto } from "@alchemy/shared/backup-storage";
+import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+} from "@alchemy/ui/components/alert";
+import { Button } from "@alchemy/ui/components/button";
+import {
+	Card,
+	CardAction,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@alchemy/ui/components/card";
+import { Skeleton } from "@alchemy/ui/components/skeleton";
+import { useQuery } from "@tanstack/react-query";
+import { HardDrive } from "lucide-react";
+import { useCallback, useState } from "react";
+
+import { ApiRequestError, api } from "@/lib/api";
+import {
+	addonUnavailableText,
+	backupStorageKey,
+	usageView,
+} from "@/lib/panel/backup-storage";
+import { offsiteUnavailableText } from "@/lib/panel/backups";
+
+import { MeterBar } from "../charts";
+import { usePanel } from "../panel-context";
+import { BackupRetentionForm } from "./backup-retention-form";
+import { BackupSpaceDialog } from "./backup-space-dialog";
+import { KeptBackupsList } from "./kept-backups-list";
+
+/** Not-found answers come from servers older than the add-on: show nothing. */
+function olderApi(error: unknown): boolean {
+	return error instanceof ApiRequestError && error.status === 404;
+}
+
+function UsageSection({ dto }: { dto: BackupStorageDto }) {
+	const view = usageView(dto);
+	const offsiteNote = dto.offsite.enabled
+		? null
+		: (offsiteUnavailableText(dto.offsite.reason) ??
+			"Offsite copies are not set up on this platform, so only local backups are counted.");
+	return (
+		<div className="grid gap-3">
+			<div className="grid max-w-md gap-1.5">
+				<div className="flex items-center justify-between text-muted-foreground text-xs">
+					<span>{view.offsiteLabel}</span>
+					<span className="tabular-nums">{view.keptLabel}</span>
+				</div>
+				{view.offsitePercent === null ? null : (
+					<MeterBar percent={view.offsitePercent} />
+				)}
+				<p className="text-muted-foreground text-xs">{view.allowanceLabel}</p>
+			</div>
+			<p className="text-muted-foreground text-xs">{view.localLabel}</p>
+			{offsiteNote ? (
+				<p className="text-muted-foreground text-xs">{offsiteNote}</p>
+			) : null}
+		</div>
+	);
+}
+
+/**
+ * Backup space in the Backups tab (add-on `backup-storage`): usage of the
+ * allowance by local and offsite backups, "Get more backup space", the
+ * retention rule and the offsite copies to keep.
+ */
+export function BackupStorageCard() {
+	const { can, server } = usePanel();
+	const [buying, setBuying] = useState(false);
+	const query = useQuery({
+		queryFn: () => api.backupStorage.get(server.id),
+		queryKey: backupStorageKey(server.id),
+		retry: (count, error) => !olderApi(error) && count < 2,
+	});
+	const openDialog = useCallback(() => setBuying(true), []);
+	if (query.isPending) {
+		return <Skeleton className="h-40" />;
+	}
+	if (!query.data) {
+		return null;
+	}
+	const dto = query.data;
+	const canBuy = can("settings") && can("billing") && dto.addon.available;
+	const unavailable = addonUnavailableText(dto.addon.reason);
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>Backup space</CardTitle>
+				<CardDescription>
+					Offsite copies keep your backups safe in a second location.{" "}
+					{retentionRuleLabel(dto.retention)}.
+				</CardDescription>
+				{canBuy ? (
+					<CardAction>
+						<Button onClick={openDialog} size="sm" variant="outline">
+							<HardDrive /> Get more backup space
+						</Button>
+					</CardAction>
+				) : null}
+			</CardHeader>
+			<CardContent className="grid gap-5">
+				{dto.full ? (
+					<Alert>
+						<HardDrive />
+						<AlertTitle>Backup space is full</AlertTitle>
+						<AlertDescription>
+							The next offsite copy will not be made. Local backups keep
+							working. Get more backup space, or let fewer copies be kept.
+						</AlertDescription>
+					</Alert>
+				) : null}
+				<UsageSection dto={dto} />
+				{unavailable && dto.addon.reason !== "not_offered" ? (
+					<p className="text-muted-foreground text-xs">{unavailable}</p>
+				) : null}
+				{dto.allowance.keptBackups > 0 && can("settings") ? (
+					<BackupRetentionForm dto={dto} />
+				) : null}
+				{dto.allowance.keptBackups > 0 ? <KeptBackupsList dto={dto} /> : null}
+			</CardContent>
+			{buying ? (
+				<BackupSpaceDialog dto={dto} onOpenChange={setBuying} open={buying} />
+			) : null}
+		</Card>
+	);
+}

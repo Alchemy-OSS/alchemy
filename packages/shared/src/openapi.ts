@@ -51,6 +51,13 @@ import {
 	WaitlistResponseSchema,
 } from "./availability";
 import {
+	BackupStorageDtoSchema,
+	BackupStorageQuantityResponseSchema,
+	KeepBackupInputSchema,
+	SetBackupStorageQuantityInputSchema,
+	UpdateBackupStorageInputSchema,
+} from "./backup-storage";
+import {
 	BackupRecordDtoSchema,
 	BackupsResponseSchema,
 	CreateBackupInputSchema,
@@ -783,6 +790,52 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		response: Ok,
 		since: "v1",
 		summary: "Delete a backup",
+		tag: "Backups",
+	}),
+	// Add-on backup storage (`@alchemy/shared/backup-storage`).
+	route({
+		access: "backups",
+		auth: "user",
+		method: "GET",
+		path: `${S}/backup-storage`,
+		response: BackupStorageDtoSchema,
+		since: "v7",
+		summary:
+			"Backup space: allowance, local and offsite usage, retention rule and extra GB",
+		tag: "Backups",
+	}),
+	route({
+		access: "settings",
+		auth: "user",
+		body: UpdateBackupStorageInputSchema,
+		method: "PATCH",
+		path: `${S}/backup-storage`,
+		response: BackupStorageDtoSchema,
+		since: "v7",
+		summary:
+			"Set the retention rule of offsite copies and whether scheduled backups are copied offsite",
+		tag: "Backups",
+	}),
+	route({
+		access: ["settings", "billing"],
+		auth: "user",
+		body: SetBackupStorageQuantityInputSchema,
+		method: "PATCH",
+		path: `${S}/backup-storage/quantity`,
+		response: BackupStorageQuantityResponseSchema,
+		since: "v7",
+		summary: "Buy, change or remove extra backup space (GB a month)",
+		tag: "Backups",
+	}),
+	route({
+		access: "backups",
+		auth: "user",
+		body: KeepBackupInputSchema,
+		method: "PATCH",
+		path: `${S}/backup-storage/backups/{backupId}`,
+		response: BackupStorageDtoSchema,
+		since: "v7",
+		summary: "Mark a backup as kept so the retention rule never removes it",
 		tag: "Backups",
 	}),
 
