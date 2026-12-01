@@ -104,6 +104,9 @@ const PASSTHROUGH_ENV = [
 	// stack env passed by the provisioner wins.
 	"GS_ALLOW_SMTP",
 	"GS_USERNS_REMAP",
+	// v5 H2: the golden snapshot every new or woken game VM starts from
+	// (scripts/build-game-image.ts builds it).
+	"GS_IMAGE",
 	// Shared agent bundle cache (v3 F4, see bun-bundle.ts).
 	"ALCHEMY_BUNDLE_CACHE",
 ] as const;

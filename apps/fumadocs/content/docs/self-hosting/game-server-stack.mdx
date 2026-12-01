@@ -35,7 +35,7 @@ Validated with `GameServerStackEnvSchema` from `@alchemy/shared/api`:
 | `GS_FIREWALL_ID` | v5, optional. Numeric id of the game's [shared Firewall](/docs/self-hosting/shared-firewalls) from the CustomerBase stack. Unset: the stack declares its own per-server Firewall (pre-v5 behaviour) |
 | `GS_SERVER_TYPE` | v5, optional. Overrides the plan's Hetzner server type for a capacity-fallback wake (a CPX type with at least the plan's memory, same location). Never set for new servers |
 | `GS_HOST_KEYS` | v7, optional. `"1"` (set by the provisioner when the API has `INFRA_HOST_KEYS=1`) injects a deterministic SSH host key and pins it. See [Host-key pinning](#host-key-pinning) |
-| `GS_IMAGE` | v5, optional. Hetzner image name or snapshot id for the VM, e.g. the golden snapshot. Default `ubuntu-24.04` |
+| `GS_IMAGE` | v5, optional. Hetzner image name or snapshot id for the VM, e.g. the [golden image](/docs/self-hosting/golden-image). Default `ubuntu-24.04` |
 
 Optional platform-wide settings, forwarded from the API server's environment:
 
@@ -48,6 +48,7 @@ Optional platform-wide settings, forwarded from the API server's environment:
 | `GS_DNS_ZONE_ID` | – | Pin the zone id instead of looking it up |
 | `GS_ALLOW_SMTP` | `0` | `1` allows outbound SMTP from the game container (see [egress rules](/docs/security#outbound-traffic)) |
 | `GS_USERNS_REMAP` | `0` | `1` writes `userns-remap` into Docker's `daemon.json`. Reserved for a later agent release; leave it off |
+| `GS_IMAGE` | `ubuntu-24.04` | The [golden image](/docs/self-hosting/golden-image) snapshot id every new or woken VM starts from |
 
 ## Resources
 

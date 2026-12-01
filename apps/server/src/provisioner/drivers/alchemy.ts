@@ -320,6 +320,20 @@ export class AlchemyDriver implements ProvisionDriver {
 		}
 	}
 
+	/**
+	 * The waker and the shared Firewall of a deploy. Independent lookups, so
+	 * they run together instead of one after the other.
+	 */
+	async deployLookups(
+		ctx: DriverContext
+	): Promise<{ firewallId: string | null; wakerServerId: string | null }> {
+		const [wakerServerId, firewallId] = await Promise.all([
+			this.wakerFor(ctx),
+			this.firewallFor(ctx),
+		]);
+		return { firewallId, wakerServerId };
+	}
+
 	stackEnv(
 		ctx: DriverContext,
 		wakerServerId: string | null = null,
@@ -404,10 +418,10 @@ export class AlchemyDriver implements ProvisionDriver {
 	async run(ctx: DriverContext): Promise<DriverResult> {
 		const cliAction = ctx.action === "destroy" ? "destroy" : "deploy";
 		const stage = stageForSlug(ctx.server.slug);
-		const wakerServerId =
-			cliAction === "deploy" ? await this.wakerFor(ctx) : null;
-		const firewallId =
-			cliAction === "deploy" ? await this.firewallFor(ctx) : null;
+		const { firewallId, wakerServerId } =
+			cliAction === "deploy"
+				? await this.deployLookups(ctx)
+				: { firewallId: null, wakerServerId: null };
 		const command = this.command(ctx, wakerServerId, firewallId);
 		ctx.log(
 			`$ alchemy ${cliAction} --stage ${stage} (GS_RUNNING=${command.env.GS_RUNNING ?? "-"}${wakerServerId ? `, waker ${wakerServerId}` : ""})`

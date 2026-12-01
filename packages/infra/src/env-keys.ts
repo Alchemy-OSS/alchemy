@@ -54,6 +54,10 @@ export const INFRA_ENV_KEYS: readonly string[] = [
 	"PLATFORM_BACKUP_ENV_B64",
 	"PLATFORM_DOCS_PORT",
 	"PLATFORM_STOP_TIMEOUT_SEC",
+	// Golden image builder (./golden-build.ts, scripts/build-game-image.ts);
+	// it also reads HCLOUD_TOKEN and GS_IMAGE.
+	"DRY_RUN",
+	"GOLDEN_LOCATION",
 	// CustomerBase stack (./customer-base.ts).
 	"CUSTOMER_BASE_DELETE_FIREWALLS",
 	"GS_GAME_FIREWALL_IDS",

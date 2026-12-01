@@ -15,11 +15,11 @@ import {
 	isEulaRefusalLine,
 } from "../src/eula";
 import { GameManager } from "../src/game";
+import { DockerDriver } from "../src/runtime/docker";
 import {
-	DockerDriver,
 	isPullRateLimited,
 	PULL_RATE_LIMIT_RETRY_DELAYS_MS,
-} from "../src/runtime/docker";
+} from "../src/runtime/docker-pull";
 import type {
 	GameHandle,
 	LineSink,

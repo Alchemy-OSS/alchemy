@@ -1,20 +1,19 @@
-import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { isDigestPinnedImage } from "@alchemy/shared/games";
-import type {
-	ContainerSettings,
-	GameRuntimeConfig,
-	RuntimePort,
-} from "@alchemy/shared/protocol";
-import {
-	GAME_NETWORK_BRIDGE_INTERFACE,
-	GAME_NETWORK_NAME,
-	GAME_NETWORK_SUBNET,
-} from "@alchemy/shared/protocol";
+import type { GameRuntimeConfig } from "@alchemy/shared/protocol";
+import { GAME_NETWORK_NAME } from "@alchemy/shared/protocol";
 import { AgentError } from "../errors";
 import { createLogger } from "../log";
 import { exec, lastLine, readLines, withTimeout } from "../util";
-import { expandEnv } from "./env";
+import {
+	buildRunArgs,
+	CONTAINER_NAME,
+	configHash,
+	HASH_LABEL,
+	NETWORK_CREATE_ARGS,
+	parseDockerStats,
+} from "./docker-args";
+import { PULL_RATE_LIMIT_RETRY_DELAYS_MS, pullImage } from "./docker-pull";
 import type {
 	GameHandle,
 	LineSink,
@@ -28,260 +27,7 @@ import { ZERO_USAGE } from "./types";
 
 const log = createLogger("runtime:docker");
 
-export const CONTAINER_NAME = "alchemy-game";
-const HASH_LABEL = "alchemy.config-hash";
 const DEFAULT_EXEC_TIMEOUT_MS = 10_000;
-const LAYER_LINE = /^([a-f0-9]{12,64}): (.+)$/;
-const SIZE_PATTERN = /^([\d.]+)\s*([KMGTP]?i?B)$/i;
-const SIZE_UNITS: Record<string, number> = {
-	b: 1,
-	gb: 1e9,
-	gib: 1024 ** 3,
-	kb: 1e3,
-	kib: 1024,
-	mb: 1e6,
-	mib: 1024 ** 2,
-	tb: 1e12,
-	tib: 1024 ** 4,
-};
-
-/** Parse docker's human sizes ("512MiB", "1.5GB"). */
-export function parseDockerSize(text: string): number {
-	const match = SIZE_PATTERN.exec(text.trim());
-	if (!(match?.[1] && match[2])) {
-		return 0;
-	}
-	return Math.round(
-		Number(match[1]) * (SIZE_UNITS[match[2].toLowerCase()] ?? 1)
-	);
-}
-
-/** Parse one `docker stats --format '{{json .}}'` line. */
-export function parseDockerStats(line: string): RuntimeUsage {
-	try {
-		const data = JSON.parse(line) as { CPUPerc?: string; MemUsage?: string };
-		const cpuPercent = Number.parseFloat(
-			(data.CPUPerc ?? "0").replace("%", "")
-		);
-		const [used = "0B", limit = "0B"] = (data.MemUsage ?? "").split("/");
-		return {
-			cpuPercent: Number.isFinite(cpuPercent) ? cpuPercent : 0,
-			memoryBytes: parseDockerSize(used),
-			memoryLimitBytes: parseDockerSize(limit),
-		};
-	} catch {
-		return ZERO_USAGE;
-	}
-}
-
-/** Tracks layer states in `docker pull` output to compute a 0..1 progress. */
-export class PullProgress {
-	private readonly layers = new Map<string, number>();
-
-	/** Feed a line; returns the overall progress if the line was a layer update. */
-	update(line: string): number | null {
-		const match = LAYER_LINE.exec(line.trim());
-		if (!(match?.[1] && match[2])) {
-			return null;
-		}
-		const status = match[2].toLowerCase();
-		let value = this.layers.get(match[1]) ?? 0;
-		if (
-			status.startsWith("pull complete") ||
-			status.startsWith("already exists")
-		) {
-			value = 1;
-		} else if (status.startsWith("extracting")) {
-			value = Math.max(value, 0.75);
-		} else if (
-			status.startsWith("download complete") ||
-			status.startsWith("verifying")
-		) {
-			value = Math.max(value, 0.6);
-		} else if (status.startsWith("downloading")) {
-			value = Math.max(value, 0.2);
-		}
-		this.layers.set(match[1], value);
-		let sum = 0;
-		for (const v of this.layers.values()) {
-			sum += v;
-		}
-		return this.layers.size === 0 ? 0 : sum / this.layers.size;
-	}
-}
-
-/** Non-public ports are only reachable from the VM itself (v3 H2). */
-const LOOPBACK = "127.0.0.1";
-/** Fixed sandbox limits applied to every game container (v3 H2). */
-export const CONTAINER_ULIMITS = ["nofile=65536:65536", "nproc=4096"] as const;
-export const CONTAINER_TMPFS = "/tmp:rw,nosuid,nodev,size=512m";
-
-/** `--publish` value of a port: public ports on every address, others on loopback. */
-export function publishArg(port: RuntimePort): string {
-	const mapping = `${port.port}:${port.port}/${port.protocol}`;
-	return port.public ? mapping : `${LOOPBACK}:${mapping}`;
-}
-
-/**
- * Sandbox flags of the game container (v3 H2): no capabilities beyond
- * `capAdd`, no privilege gain through setuid binaries, bounded pids and
- * file descriptors, a private `/tmp`, and the isolated game network.
- */
-export function hardeningArgs(container: ContainerSettings): string[] {
-	const args = ["--cap-drop", "ALL"];
-	for (const capability of container.capAdd) {
-		args.push("--cap-add", capability);
-	}
-	args.push(
-		"--security-opt",
-		"no-new-privileges:true",
-		"--pids-limit",
-		String(container.pidsLimit)
-	);
-	for (const ulimit of CONTAINER_ULIMITS) {
-		args.push("--ulimit", ulimit);
-	}
-	args.push("--tmpfs", CONTAINER_TMPFS, "--network", GAME_NETWORK_NAME);
-	return args;
-}
-
-/** Hash of everything that requires recreating the container. */
-export function configHash(config: GameRuntimeConfig, dataDir: string): string {
-	const env = Object.entries(expandEnv(config)).sort(([a], [b]) =>
-		a.localeCompare(b)
-	);
-	return createHash("sha256")
-		.update(
-			JSON.stringify({
-				cpu: config.cpuLimit,
-				dataDir,
-				env,
-				// Every sandbox flag, so containers created before (or with
-				// other) hardening settings are recreated on their next start.
-				hardening: hardeningArgs(config.container),
-				image: config.image,
-				memory: config.memoryLimitMb,
-				mount: config.dataMountPath,
-				publish: config.ports.map(publishArg),
-			})
-		)
-		.digest("hex")
-		.slice(0, 32);
-}
-
-/** The full `docker run` argument list for the game container. */
-export function buildRunArgs(
-	config: GameRuntimeConfig,
-	options: { dataDir: string; hash: string }
-): string[] {
-	const args = [
-		"run",
-		"--detach",
-		"--name",
-		CONTAINER_NAME,
-		"--label",
-		`${HASH_LABEL}=${options.hash}`,
-		"--label",
-		"alchemy.managed=true",
-		"--interactive",
-		"--restart",
-		"no",
-		"--stop-timeout",
-		"10",
-		"--log-driver",
-		"json-file",
-		"--log-opt",
-		"max-size=20m",
-		"--log-opt",
-		"max-file=3",
-		...hardeningArgs(config.container),
-		"--volume",
-		`${options.dataDir}:${config.dataMountPath}`,
-	];
-	// Publish ports instead of host networking: replies to a Floating IP
-	// must come from the address players dialed, which docker-proxy/NAT
-	// guarantees but host-networked UDP servers do not.
-	for (const port of config.ports) {
-		args.push("--publish", publishArg(port));
-	}
-	if (config.memoryLimitMb > 0) {
-		args.push(
-			"--memory",
-			`${config.memoryLimitMb}m`,
-			"--memory-swap",
-			`${config.memoryLimitMb}m`
-		);
-	}
-	if (config.cpuLimit > 0) {
-		args.push("--cpus", String(config.cpuLimit));
-	}
-	for (const [key, value] of Object.entries(expandEnv(config))) {
-		args.push("--env", `${key}=${value}`);
-	}
-	args.push(config.image);
-	return args;
-}
-
-/**
- * `docker network create` arguments of the game network (ICC disabled).
- * Identical to what the VM's `alchemy-egress` service creates, so the
- * network is the same whichever of the two creates it first.
- */
-export const NETWORK_CREATE_ARGS = [
-	"network",
-	"create",
-	"--driver",
-	"bridge",
-	"--subnet",
-	GAME_NETWORK_SUBNET,
-	"--opt",
-	"com.docker.network.bridge.enable_icc=false",
-	"--opt",
-	`com.docker.network.bridge.name=${GAME_NETWORK_BRIDGE_INTERFACE}`,
-	"--label",
-	"alchemy.managed=true",
-	GAME_NETWORK_NAME,
-] as const;
-
-/**
- * Backoff of `docker pull` retries after a Docker Hub 429 (v5 H2): bounded,
- * so an install fails within about three minutes instead of hanging.
- */
-export const PULL_RATE_LIMIT_RETRY_DELAYS_MS = [
-	15_000, 45_000, 120_000,
-] as const;
-
-/** Docker Hub's pull rate limit answer ("toomanyrequests", HTTP 429). */
-const PULL_RATE_LIMIT_PATTERN =
-	/toomanyrequests|429 too many requests|pull rate limit/i;
-
-/** Whether `docker pull` stderr is Docker Hub's rate limit (HTTP 429). */
-export function isPullRateLimited(stderr: string): boolean {
-	return PULL_RATE_LIMIT_PATTERN.test(stderr);
-}
-
-interface PullOutcome {
-	attempts: number;
-	code: number;
-	errors: string;
-	rateLimited: boolean;
-}
-
-/** Sleep `ms`, resolving early when `signal` aborts. */
-function abortableSleep(ms: number, signal: AbortSignal): Promise<void> {
-	if (signal.aborted) {
-		return Promise.resolve();
-	}
-	return new Promise((resolve) => {
-		const done = () => {
-			clearTimeout(timer);
-			signal.removeEventListener("abort", done);
-			resolve();
-		};
-		const timer = setTimeout(done, ms);
-		signal.addEventListener("abort", done, { once: true });
-	});
-}
 
 interface ContainerInfo {
 	Config?: { Labels?: Record<string, string> | null; StdinOnce?: boolean };
@@ -354,6 +100,11 @@ export class DockerDriver implements RuntimeDriver {
 		}
 	}
 
+	/** Whether `image` is complete in the local image store. */
+	private async hasImage(image: string): Promise<boolean> {
+		return (await this.run(["image", "inspect", image])).code === 0;
+	}
+
 	async install(
 		config: GameRuntimeConfig,
 		onProgress: ProgressSink,
@@ -366,17 +117,28 @@ export class DockerDriver implements RuntimeDriver {
 				`Refusing image "${config.image}": production agents only run images pinned by digest (repo@sha256:...)`
 			);
 		}
+		// v5 H2: a digest names the content, so a pinned image already on disk
+		// (baked into the golden snapshot, or pre-pulled by cloud-init) is
+		// exactly what a pull would fetch: start without the registry round trip.
+		if (pinned && (await this.hasImage(config.image))) {
+			log.info("image already present; not pulling", { image: config.image });
+			onProgress("Image ready", 1);
+			return;
+		}
 		onProgress(`Pulling ${config.image}`, 0);
-		const outcome = await this.pullWithRetry(config.image, onProgress, signal);
+		const outcome = await pullImage(
+			this.docker,
+			config.image,
+			onProgress,
+			signal,
+			this.pullRetryDelaysMs
+		);
 		if (outcome.code !== 0) {
 			// Registry hiccup: a locally cached copy is only used when it is
 			// provably the same content (a digest reference), or outside
 			// production. A cached tag may be a different image (v3 H5).
 			const cacheUsable = pinned || !this.requireImageDigest;
-			const local = cacheUsable
-				? await this.run(["image", "inspect", config.image])
-				: null;
-			if (local?.code !== 0) {
+			if (!(cacheUsable && (await this.hasImage(config.image)))) {
 				const detail = lastLine(outcome.errors) || `exit ${outcome.code}`;
 				throw new AgentError(
 					"internal",
@@ -388,114 +150,6 @@ export class DockerDriver implements RuntimeDriver {
 			log.warn("pull failed, using cached image", { image: config.image });
 		}
 		onProgress("Image ready", 1);
-	}
-
-	/**
-	 * `docker pull`, retried with backoff while Docker Hub answers 429 (v5
-	 * H2). Logs the pull duration and every rate-limited attempt.
-	 */
-	private async pullWithRetry(
-		image: string,
-		onProgress: ProgressSink,
-		signal: AbortSignal
-	): Promise<PullOutcome> {
-		const startedAt = performance.now();
-		let attempts = 0;
-		let rateLimitedAttempts = 0;
-		for (;;) {
-			attempts += 1;
-			const result = await this.pullOnce(image, onProgress, signal);
-			if (signal.aborted) {
-				throw new AgentError("busy", "Install cancelled");
-			}
-			const rateLimited = result.code !== 0 && isPullRateLimited(result.errors);
-			if (rateLimited) {
-				rateLimitedAttempts += 1;
-				log.warn("docker pull rate limited (429)", {
-					attempt: attempts,
-					image,
-				});
-			}
-			const delayMs = rateLimited
-				? this.pullRetryDelaysMs[attempts - 1]
-				: undefined;
-			if (delayMs === undefined) {
-				const durationMs = Math.round(performance.now() - startedAt);
-				const fields = {
-					attempts,
-					code: result.code,
-					durationMs,
-					image,
-					rateLimitedAttempts,
-				};
-				if (result.code === 0) {
-					log.info("image pulled", fields);
-				} else {
-					log.warn("image pull failed", fields);
-				}
-				return {
-					attempts,
-					code: result.code,
-					errors: result.errors,
-					rateLimited,
-				};
-			}
-			onProgress(
-				`Docker Hub rate limit reached; retrying in ${Math.ceil(delayMs / 1000)}s (attempt ${attempts + 1}/${this.pullRetryDelaysMs.length + 1})`,
-				0
-			);
-			await abortableSleep(delayMs, signal);
-			if (signal.aborted) {
-				throw new AgentError("busy", "Install cancelled");
-			}
-		}
-	}
-
-	/** One `docker pull` with progress; returns its exit code and stderr. */
-	private async pullOnce(
-		image: string,
-		onProgress: ProgressSink,
-		signal: AbortSignal
-	): Promise<{ code: number; errors: string }> {
-		const proc = Bun.spawn([this.docker, "pull", image], {
-			stderr: "pipe",
-			stdin: "ignore",
-			stdout: "pipe",
-		});
-		const onAbort = () => proc.kill("SIGKILL");
-		signal.addEventListener("abort", onAbort, { once: true });
-		const progress = new PullProgress();
-		let lastEmit = 0;
-		let lastValue = 0;
-		const errors: string[] = [];
-		const handle = (line: string) => {
-			const value = progress.update(line);
-			if (value === null) {
-				if (line.trim()) {
-					onProgress(line.trim(), lastValue);
-				}
-				return;
-			}
-			lastValue = value;
-			const now = Date.now();
-			if (now - lastEmit > 500 || value === 1) {
-				lastEmit = now;
-				onProgress(line.trim(), Math.min(0.99, value));
-			}
-		};
-		try {
-			await Promise.all([
-				readLines(proc.stdout, handle),
-				readLines(proc.stderr, (line) => {
-					errors.push(line);
-					handle(line);
-				}),
-			]);
-			const code = await proc.exited;
-			return { code, errors: errors.join("\n") };
-		} finally {
-			signal.removeEventListener("abort", onAbort);
-		}
 	}
 
 	async hostPid(): Promise<number | null> {
