@@ -311,7 +311,7 @@ describe("v5 fixes: paid trial upgrades", () => {
 
 describe("v5 fixes: subscription Static IP at create", () => {
 	itMongo(
-		"the add-on is pending after a plan-only checkout, then bought on its own",
+		"the add-on is refused with the plan type reason, and no checkout of its own is made",
 		async () => {
 			const checkouts: { products: string[] }[] = [];
 			const polar = {
@@ -325,7 +325,7 @@ describe("v5 fixes: subscription Static IP at create", () => {
 					},
 				},
 			} as unknown as PolarClient;
-			const { deps, request } = createTestApp({
+			const { request } = createTestApp({
 				billingMode: "subscription",
 				polar,
 				products: { spark: "prod_spark", "static-ip": "prod_ip" },
@@ -339,43 +339,54 @@ describe("v5 fixes: subscription Static IP at create", () => {
 				planId: "spark",
 				staticIp: true,
 			});
-			expect(created.status).toBe(201);
-			const body = await json<{
-				server: { id: string; staticIp: boolean; staticIpPending?: boolean };
-			}>(created);
-			expect(body.server.staticIp).toBe(false);
-			expect(body.server.staticIpPending).toBe(true);
-			expect(checkouts.map((c) => c.products)).toEqual([["prod_spark"]]);
+			expect(created.status).toBe(409);
+			expect(await errorOf(created)).toMatchObject({
+				code: "addon_plan_type_unavailable",
+				details: { reason: "plan_type" },
+			});
+			expect(checkouts).toEqual([]);
+			expect(await GameServer.countDocuments({ userId: owner.id })).toBe(0);
+		}
+	);
 
-			const patch = await request(
-				owner,
-				"PATCH",
-				`/api/servers/${body.server.id}`,
-				{ staticIp: true }
+	itMongo(
+		"an add-on subscription bought before still turns the add-on on when paid",
+		async () => {
+			const { deps, request } = createTestApp({
+				billingMode: "subscription",
+				products: { spark: "prod_spark", "static-ip": "prod_ip" },
+			});
+			const owner = await createUser("sub-legacy-ip");
+			const server = await createGameServer(owner.id, {
+				billing: {
+					mode: "subscription",
+					staticIpCheckoutId: "chk_old",
+					staticIpRequested: true,
+					subscriptionId: "sub_plan",
+				},
+				staticIp: false,
+			});
+			const id = server._id.toString();
+			const before = await json<{ staticIpPending?: boolean }>(
+				await request(owner, "GET", `/api/servers/${id}`)
 			);
-			expect(patch.status).toBe(402);
-			expect((await errorOf(patch)).code).toBe("checkout_required");
-			expect(checkouts.at(-1)?.products).toEqual(["prod_ip"]);
-
+			// Nothing waits for a checkout any more.
+			expect(before.staticIpPending).toBeUndefined();
 			await deps.billing.webhookHandlers().onSubscriptionActive?.({
 				data: {
-					checkoutId: "chk_2",
+					checkoutId: "chk_old",
 					currentPeriodEnd: new Date("2030-01-01"),
 					customer: { externalId: owner.id },
 					customerId: "cus_1",
 					id: "sub_ip",
-					metadata: { serverId: body.server.id },
+					metadata: { serverId: id },
 					productId: "prod_ip",
 				},
 			} as never);
-			const fresh = await GameServer.findById(body.server.id).lean();
+			const fresh = await GameServer.findById(id).lean();
 			expect(fresh?.staticIp).toBe(true);
 			expect(fresh?.billing.staticIpRequested).toBe(false);
 			expect(fresh?.billing.staticIpSubscriptionId).toBe("sub_ip");
-			const dto = await json<{ staticIpPending?: boolean }>(
-				await request(owner, "GET", `/api/servers/${body.server.id}`)
-			);
-			expect(dto.staticIpPending).toBeUndefined();
 		}
 	);
 });

@@ -1,0 +1,68 @@
+import { SERVER_ADDON_METERS } from "@alchemy/shared/addon-meters";
+import { addonMeterHourlyCents } from "@alchemy/shared/addons";
+import type { UsageMeterState } from "@alchemy/shared/plans";
+
+import { ADDON_HANDLERS } from "./index";
+import { ADDON_UNITS_FIELD, resourceAddonUnits } from "./plan-billing";
+import type { AddonHandler, AddonServerRecord } from "./types";
+
+/**
+ * Every server add-on the usage meter bills in parallel with `running` /
+ * `hibernated`, so each one is a line on the same Polar invoice as the
+ * server: the switch handler add-ons (Static IP, extra storage) by their
+ * own rule, then every add-on paid with the plan that has no handler
+ * (`@alchemy/shared/addon-meters`), billed per unit from the server
+ * record's `addonUnits`.
+ */
+export interface AddonMeter {
+	/** Whether the minute is billed for this server. */
+	billed: (server: AddonServerRecord) => boolean;
+	/** Catalog id. */
+	id: string;
+	/** Journal flag older builds wrote and read (see `AddonHandler.meter`). */
+	legacyJournalKey?: "staticIp";
+	/** Usage price per unit and hour in cents (monthly minimum). */
+	priceHourlyCents: number;
+	/** Usage record fields `minutes<key>`, `reportedMinutes<key>`, `inflightMinutes<key>`. */
+	recordKey: string;
+	/** Server fields `billed` and `units` read (meter projection). */
+	select: Record<string, 1>;
+	/** `metadata.state` of its `gameserver.runtime` events. */
+	state: UsageMeterState;
+	/** Units billed per minute (absent: 1). */
+	units?: (server: AddonServerRecord) => number;
+}
+
+function handlerMeter(handler: AddonHandler): AddonMeter {
+	const { billed, legacyJournalKey, recordKey, select, units } = handler.meter;
+	return {
+		billed,
+		id: handler.addon.id,
+		priceHourlyCents: handler.addon.priceHourlyCents,
+		recordKey,
+		select,
+		state: handler.addon.meterState as UsageMeterState,
+		...(legacyJournalKey ? { legacyJournalKey } : {}),
+		...(units ? { units } : {}),
+	};
+}
+
+function resourceMeter(
+	meter: (typeof SERVER_ADDON_METERS)[number]
+): AddonMeter {
+	return {
+		billed: (server) => resourceAddonUnits(server, meter.id) > 0,
+		id: meter.id,
+		priceHourlyCents: addonMeterHourlyCents(meter.meterState),
+		recordKey: meter.recordKey,
+		select: { [ADDON_UNITS_FIELD]: 1 },
+		state: meter.meterState,
+		units: (server) => resourceAddonUnits(server, meter.id),
+	};
+}
+
+/** Handler add-ons first (their order is pinned by existing records), then the rest. */
+export const ADDON_METERS: readonly AddonMeter[] = [
+	...ADDON_HANDLERS.map(handlerMeter),
+	...SERVER_ADDON_METERS.map(resourceMeter),
+];

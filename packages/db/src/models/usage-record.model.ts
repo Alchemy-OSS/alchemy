@@ -1,3 +1,8 @@
+import {
+	SERVER_ADDON_METERS,
+	type ServerAddonRecordKey,
+	usageRecordFieldNames,
+} from "@alchemy/shared/addon-meters";
 import mongoose, {
 	type HydratedDocument,
 	type Model,
@@ -9,7 +14,19 @@ const { Schema } = mongoose;
 export const USAGE_RECORD_STATUSES = ["pending", "sent"] as const;
 export type UsageRecordStatus = (typeof USAGE_RECORD_STATUSES)[number];
 
-export interface UsageRecordFields {
+/**
+ * Unit-minutes of each add-on paid with the plan that has no switch
+ * handler (`@alchemy/shared/addon-meters`: 2 databases for 60 minutes count
+ * 120), with the same reported and in-flight counters as Static IP. Absent
+ * on older records (read as 0).
+ */
+export type ServerAddonMeterFields = {
+	[K in ServerAddonRecordKey as `minutes${K}` | `reportedMinutes${K}`]?: number;
+} & {
+	[K in ServerAddonRecordKey as `inflightMinutes${K}`]?: number | null;
+};
+
+export interface UsageRecordFields extends ServerAddonMeterFields {
 	/**
 	 * Ids of the meter advances already added to this bucket (the latest
 	 * few), so replaying a pending advance never counts it twice (v3 H11).
@@ -60,8 +77,21 @@ export interface UsageRecordFields {
 	userId: string;
 }
 
+/** Schema paths of {@link ServerAddonMeterFields}, from the shared meter list. */
+const serverAddonMeterPaths = Object.fromEntries(
+	SERVER_ADDON_METERS.flatMap(({ recordKey }) => {
+		const names = usageRecordFieldNames(recordKey);
+		return [
+			[names.inflight, { default: null, type: Number }],
+			[names.minutes, { default: 0, type: Number }],
+			[names.reported, { default: 0, type: Number }],
+		];
+	})
+);
+
 const usageRecordSchema = new Schema<UsageRecordFields>(
 	{
+		...serverAddonMeterPaths,
 		appliedMeters: { default: () => [], type: [String] },
 		attempts: { default: 0, type: Number },
 		inflightMinutesExtraStorage: { default: null, type: Number },

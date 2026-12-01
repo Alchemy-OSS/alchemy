@@ -46,7 +46,7 @@ joins.
 
 | | Price |
 | --- | --- |
-| Subscription | **<Fact name="staticIpMonthly" />/month** per server, added to the plan |
+| Subscription | Not available with this plan type yet (add-ons are billed on the server's own bill) |
 | Usage | **<Fact name="staticIpHourly" /> per hour** for every hour the server exists, running or hibernated |
 
 - Turn it on in the deploy wizard or later on the **Static IP** card in the server's **Settings** (owners, or
@@ -67,7 +67,7 @@ The operator picks a platform-wide mode with `BILLING_MODE`:
 <Tab value="subscription">
 
 **One monthly subscription per server**, at the plan's monthly price from the table
-above, plus <Fact name="staticIpMonthly" />/month when the Static IP add-on is on.
+above. Add-ons paid with the plan are not available with this mode yet.
 
 </Tab>
 <Tab value="usage">
@@ -110,13 +110,14 @@ local development.
 <Steps>
 <Step>
 **Checkout.** Creating a server returns a Polar checkout URL for the plan's product.
-In usage mode the Static IP add-on is metered with the server, so there is nothing
-more to pay up front. In subscription mode the add-on is a **second checkout**: once
-the plan is paid, the server carries `staticIpPending: true`, and the success page
-and **Settings → Static IP** show **Complete Static IP checkout**. That button calls
-`PATCH /api/servers/:id { staticIp: true }`, which answers 402 `checkout_required`
-with the add-on's checkout URL in `details.checkoutUrl`. Until it is paid the server
-runs without a static IP and auto-wake stays off. The checkout carries `metadata.serverId`, so the
+Add-ons never have a checkout of their own: in usage mode the Static IP add-on (and
+every add-on paid with the plan) is metered with the server, on the same invoice, so
+there is nothing more to pay up front. In subscription mode add-ons paid with the
+plan are not available yet: creating a server with `staticIp: true`, or
+`PATCH /api/servers/:id { staticIp: true }`, answers 409
+`addon_plan_type_unavailable` with `details.reason = "plan_type"`, and the server's
+`addons[]` entry carries `unavailableReason: "plan_type"`. Add-on subscriptions
+bought earlier keep working until they end. The checkout carries `metadata.serverId`, so the
 payment is linked to that server. Before any checkout, the API checks that the
 plan is on sale, that the location is open, and that Hetzner has the server type
 in stock there; otherwise you get `capacity_unavailable` and nothing is charged.

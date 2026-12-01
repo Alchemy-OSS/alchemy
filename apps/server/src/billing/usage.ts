@@ -21,8 +21,8 @@ import {
 } from "@alchemy/shared/plans";
 import type { Types } from "mongoose";
 
-import { ADDON_HANDLERS } from "../addons";
-import type { AddonHandler, AddonServerRecord } from "../addons/types";
+import { ADDON_METERS, type AddonMeter } from "../addons/meters";
+import type { AddonServerRecord } from "../addons/types";
 import { createLogger, errorMessage } from "../lib/logger";
 import { settleAndReportMinimums } from "./usage-minimum";
 
@@ -45,15 +45,17 @@ const CLAIM_CONCURRENCY = 50;
 const EVENTS_PER_BATCH = 480;
 
 /**
- * Add-ons metered in parallel with `running` / `hibernated`, from the
- * catalog (v5 B2: Static IP, state `static_ip`, record fields
- * `minutesStaticIp` / `reportedMinutesStaticIp` / `inflightMinutesStaticIp`).
+ * Add-ons metered in parallel with `running` / `hibernated` (`ADDON_METERS`:
+ * v5 B2 Static IP, state `static_ip`, record fields `minutesStaticIp` /
+ * `reportedMinutesStaticIp` / `inflightMinutesStaticIp`; then extra storage
+ * and every add-on paid with the plan, per unit).
  */
 export interface MeteredAddon {
-	handler: AddonHandler;
 	id: string;
 	/** `inflightMinutes<key>`: frozen total of the segment being ingested. */
 	inflightField: string;
+	/** Its billing rule (who is billed, units, projection). */
+	meter: AddonMeter;
 	/** `minutes<key>`: minutes metered in the bucket. */
 	minutesField: string;
 	/** `reportedMinutes<key>`: minutes Polar acknowledged. */
@@ -62,18 +64,18 @@ export interface MeteredAddon {
 	state: UsageMeterState;
 }
 
-export const METERED_ADDONS: readonly MeteredAddon[] = ADDON_HANDLERS.map(
-	(handler) => ({
-		handler,
-		id: handler.addon.id,
-		inflightField: `inflightMinutes${handler.meter.recordKey}`,
-		minutesField: `minutes${handler.meter.recordKey}`,
-		reportedField: `reportedMinutes${handler.meter.recordKey}`,
-		state: handler.addon.meterState as UsageMeterState,
+export const METERED_ADDONS: readonly MeteredAddon[] = ADDON_METERS.map(
+	(meter) => ({
+		id: meter.id,
+		inflightField: `inflightMinutes${meter.recordKey}`,
+		meter,
+		minutesField: `minutes${meter.recordKey}`,
+		reportedField: `reportedMinutes${meter.recordKey}`,
+		state: meter.state,
 	})
 );
 
-/** Running + hibernated + one per add-on (v5 B2: 3), so at most 480 events per call. */
+/** Running + hibernated + one per add-on, so at most 480 events per call. */
 const RECORDS_PER_BATCH = Math.floor(
 	EVENTS_PER_BATCH / (2 + METERED_ADDONS.length)
 );
@@ -96,9 +98,9 @@ function recordNumber(record: object, field: string): number | null {
 
 /** Add-on ids billed for a server's minute (each handler's own rule). */
 export function billedAddonIds(server: AddonServerRecord): string[] {
-	return METERED_ADDONS.filter((addon) =>
-		addon.handler.meter.billed(server)
-	).map((addon) => addon.id);
+	return METERED_ADDONS.filter((addon) => addon.meter.billed(server)).map(
+		(addon) => addon.id
+	);
 }
 
 /**
@@ -117,7 +119,7 @@ export function billedAddonUnits(
 ): Record<string, number> {
 	const units: Record<string, number> = {};
 	for (const addon of METERED_ADDONS) {
-		const unitsOf = addon.handler.meter.units;
+		const unitsOf = addon.meter.units;
 		if (unitsOf && billed.includes(addon.id)) {
 			units[addon.id] = unitsOf(server);
 		}
@@ -150,7 +152,7 @@ export function journalAddonFields(
 		...(Object.keys(units).length > 0 ? { addonUnits: { ...units } } : {}),
 	};
 	for (const addon of METERED_ADDONS) {
-		const key = addon.handler.meter.legacyJournalKey;
+		const key = addon.meter.legacyJournalKey;
 		if (key) {
 			fields[key] = billed.includes(addon.id);
 		}
@@ -166,7 +168,7 @@ export function journaledAddonOn(
 	if (Array.isArray(pending.addons)) {
 		return pending.addons.includes(addon.id);
 	}
-	const key = addon.handler.meter.legacyJournalKey;
+	const key = addon.meter.legacyJournalKey;
 	return key ? Boolean(pending[key]) : false;
 }
 /** Outbox retry backoff: 5 min · 2^attempts, capped at 6 h. */
@@ -232,6 +234,8 @@ export class UsageMeter {
 	private running = false;
 	private migrated = false;
 	readonly instanceId: string;
+	/** Reporters run under the usage lease after the server buckets. */
+	private readonly reporters: ((now: Date) => Promise<number>)[] = [];
 
 	/**
 	 * `since`: when minutes of servers seen for the first time start
@@ -357,7 +361,7 @@ export class UsageMeter {
 				// What each add-on's billing rule reads (v5 B2: staticIp, trial).
 				...Object.assign(
 					{},
-					...METERED_ADDONS.map((addon) => addon.handler.meter.select)
+					...METERED_ADDONS.map((addon) => addon.meter.select)
 				),
 			})
 			.lean()
@@ -404,6 +408,15 @@ export class UsageMeter {
 		await applyVmRoundUps();
 	}
 
+	/**
+	 * Adds a reporter run under the usage lease on every tick, after the
+	 * server buckets (account add-ons, `billing/account-addon-meter.ts`).
+	 * A failing reporter is logged and does not stop the others.
+	 */
+	reportAlso(reporter: (now: Date) => Promise<number>): void {
+		this.reporters.push(reporter);
+	}
+
 	/** `report()` under the platform-wide usage lease; 0 while another instance holds it. */
 	private async reportUnderLease(now: Date): Promise<number> {
 		if (
@@ -418,6 +431,13 @@ export class UsageMeter {
 		}
 		try {
 			const sent = await this.report(now);
+			let extra = 0;
+			for (const reporter of this.reporters) {
+				extra += await reporter(now).catch((error) => {
+					log.error("usage reporter failed", { error: errorMessage(error) });
+					return 0;
+				});
+			}
 			// v5: monthly minimum of usage-billed accounts.
 			const minimums = await settleAndReportMinimums(this.polar, now).catch(
 				(error) => {
@@ -427,7 +447,7 @@ export class UsageMeter {
 					return 0;
 				}
 			);
-			return sent + minimums;
+			return sent + extra + minimums;
 		} finally {
 			await releasePlatformLock(USAGE_LOCK, this.instanceId).catch(
 				() => undefined

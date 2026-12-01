@@ -184,12 +184,8 @@ export function toGameServerDto(
 		slug: server.slug,
 		// v5 B2.
 		staticIp,
-		// v5 B2 (subscription billing): the add-on chosen at create still
-		// needs its own checkout (PATCH { staticIp: true } returns its URL).
-		// Additive and only present when true, so older clients ignore it.
-		...(server.billing?.staticIpRequested === true && !staticIp
-			? { staticIpPending: true }
-			: {}),
+		// `staticIpPending` is no longer sent: no add-on waits for a checkout
+		// of its own (it was only present when true, so absent reads false).
 		status: server.status,
 		statusMessage: server.statusMessage ?? null,
 		updatedAt: iso(server.updatedAt) ?? new Date(0).toISOString(),

@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { ADDON_PRICES, addonHourlyCents } from "./addon-prices";
+import {
+	ACCOUNT_ADDON_METERS,
+	RESOURCE_ADDON_METER_STATES,
+	SERVER_ADDON_METERS,
+} from "./addon-meters";
+import { ADDON_PRICES, addonHourlyCents, addonPrice } from "./addon-prices";
 
 /**
  * Server add-ons: optional extras a server owner switches on and pays for
@@ -102,10 +107,15 @@ const EXTRA_STORAGE = {
 /** Every add-on, in display order. */
 export const ADDONS: readonly AddonDefinition[] = [STATIC_IP, EXTRA_STORAGE];
 
-/** Usage meter states of the add-ons (a tuple, for `UsageMeterStateSchema`). */
+/**
+ * Usage meter states of the add-ons (a tuple, for `UsageMeterStateSchema`):
+ * the handler add-ons, then every add-on paid with the plan that has no
+ * handler (`./addon-meters`).
+ */
 export const ADDON_METER_STATES = [
 	STATIC_IP.meterState,
 	EXTRA_STORAGE.meterState,
+	...RESOURCE_ADDON_METER_STATES,
 ] as const;
 
 export function getAddon(id: string): AddonDefinition | undefined {
@@ -115,6 +125,23 @@ export function getAddon(id: string): AddonDefinition | undefined {
 /** The add-on billed under a usage meter state, if any. */
 export function addonForMeterState(state: string): AddonDefinition | undefined {
 	return ADDONS.find((addon) => addon.meterState === state);
+}
+
+/**
+ * Usage price per hour in cents (per unit) of an add-on meter state: a
+ * handler add-on's own price, else the price file's hourly price of the
+ * add-on metered under it (`./addon-meters`); 0 for an unknown state.
+ */
+export function addonMeterHourlyCents(state: string): number {
+	const handled = addonForMeterState(state);
+	if (handled) {
+		return handled.priceHourlyCents;
+	}
+	const meter = [...SERVER_ADDON_METERS, ...ACCOUNT_ADDON_METERS].find(
+		(entry) => entry.meterState === state
+	);
+	const price = meter ? addonPrice(meter.id) : undefined;
+	return price ? addonHourlyCents(price) : 0;
 }
 
 /**
@@ -142,6 +169,13 @@ export const EXTRA_STORAGE_ADDON: AddonDefinition & {
 } = EXTRA_STORAGE;
 
 /**
+ * `ServerAddonDto.unavailableReason` (and the `reason` detail of the 409
+ * `addon_plan_type_unavailable`): the server's kind of billing cannot
+ * carry an add-on paid with the plan yet (subscription billing).
+ */
+export const ADDON_UNAVAILABLE_PLAN_TYPE = "plan_type";
+
+/**
  * `GameServerDto.addons[]`: one add-on of a server. `id` is a plain string
  * so clients that do not know a newer add-on still parse the answer.
  */
@@ -162,6 +196,13 @@ export const ServerAddonDtoSchema = z.object({
 	 * now (extra storage: GB). Absent for on/off add-ons.
 	 */
 	quantity: z.number().int().min(0).optional(),
+	/**
+	 * Why it cannot be added here when `available` is false (optional,
+	 * new): {@link ADDON_UNAVAILABLE_PLAN_TYPE} when the server's kind of
+	 * billing cannot carry the add-on yet (subscription billing). A plain
+	 * string so older clients parse newer reasons.
+	 */
+	unavailableReason: z.string().optional(),
 });
 export type ServerAddonDto = z.infer<typeof ServerAddonDtoSchema>;
 

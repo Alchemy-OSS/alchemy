@@ -5,6 +5,8 @@ import { initLogger } from "evlog";
 import { websocket } from "hono/bun";
 
 import { createApp } from "./app";
+import { AccountAddonMeter } from "./billing/account-addon-meter";
+import { MongoAccountAddonStore } from "./billing/account-addon-store";
 import { UsageMeter } from "./billing/usage";
 import { loadConfig } from "./config";
 import { ENV } from "./env.server";
@@ -187,6 +189,15 @@ const usage =
 	config.billingMode === "usage" && deps.billing.polar
 		? new UsageMeter(deps.billing.polar)
 		: null;
+if (usage && deps.billing.polar) {
+	// Account add-ons paid with the plan (priority support) go on the
+	// account's usage invoice, reported under the same lease.
+	const accountAddons = new AccountAddonMeter(
+		deps.billing.polar,
+		new MongoAccountAddonStore()
+	);
+	usage.reportAlso((now) => accountAddons.tick(now));
+}
 
 // v6 OBS-2/OBS-3: watchdog alerts (stale wakers, backlogs, state backup,
 // replacing the H13 boot warning) and the status page history.

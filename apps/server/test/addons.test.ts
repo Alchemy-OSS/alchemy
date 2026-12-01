@@ -55,16 +55,22 @@ describe("add-on handlers", () => {
 		expect(addonHandler("fastdl")).toBeUndefined();
 	});
 
-	test("the platform offers Static IP exactly when it did before", () => {
+	test("the platform offers Static IP only where it lands on the server's own bill", () => {
 		for (const config of CONFIGS) {
 			expect(offeredAddonIds(config).includes("static-ip")).toBe(
 				staticIpAddonOffered(config)
 			);
 		}
-		// The old rule, spelled out.
-		expect(staticIpAddonOffered(CONFIGS[2] as Config)).toBe(false);
-		expect(staticIpAddonOffered(CONFIGS[3] as Config)).toBe(false);
-		expect(staticIpAddonOffered(CONFIGS[4] as Config)).toBe(true);
+		expect(CONFIGS.map(staticIpAddonOffered)).toEqual([
+			true,
+			true,
+			// No Floating IPs.
+			false,
+			// Subscription billing: no checkout of its own, even with a product.
+			false,
+			false,
+			false,
+		]);
 	});
 
 	test("which add-ons are on, pending and available, from the record", () => {
@@ -79,13 +85,60 @@ describe("add-on handlers", () => {
 		expect(staticIpOf({ staticIp: false }, offered)).toEqual([
 			{ available: true, id: "static-ip", on: false, pending: false },
 		]);
-		// Chosen at create, checkout unpaid (DTO `staticIpPending`).
+		// Chosen at create before add-ons moved onto the server's bill: no
+		// checkout waits for it any more.
 		expect(
 			staticIpOf(
 				{ billing: { staticIpRequested: true } as never, staticIp: false },
 				offered
 			)
-		).toEqual([{ available: true, id: "static-ip", on: false, pending: true }]);
+		).toEqual([
+			{ available: true, id: "static-ip", on: false, pending: false },
+		]);
+		// A subscription-billed server says why it cannot have it.
+		const usage = CONFIGS[1] as Config;
+		expect(
+			staticIpOf(
+				{ billing: { mode: "subscription" } as never, staticIp: false },
+				offeredAddonIds(usage),
+				usage
+			)
+		).toEqual([
+			{
+				available: false,
+				id: "static-ip",
+				on: false,
+				pending: false,
+				unavailableReason: "plan_type",
+			},
+		]);
+		const subscription = CONFIGS[4] as Config;
+		expect(
+			staticIpOf(
+				{ billing: { mode: "subscription" } as never, staticIp: false },
+				offeredAddonIds(subscription),
+				subscription
+			)
+		).toEqual([
+			{
+				available: false,
+				id: "static-ip",
+				on: false,
+				pending: false,
+				unavailableReason: "plan_type",
+			},
+		]);
+		// No reason where billing is not the cause (no Floating IPs).
+		const noIp = CONFIGS[5] as Config;
+		expect(
+			staticIpOf(
+				{ billing: { mode: "subscription" } as never, staticIp: false },
+				offeredAddonIds(noIp),
+				noIp
+			)
+		).toEqual([
+			{ available: false, id: "static-ip", on: false, pending: false },
+		]);
 		// Trial: never on, never offered.
 		expect(
 			staticIpOf({ staticIp: true, trial: { active: true } as never }, offered)
@@ -99,7 +152,7 @@ describe("add-on handlers", () => {
 	});
 
 	test("the public catalog lists the add-on with its prices", () => {
-		const [entry] = catalogAddons(CONFIGS[4] as Config);
+		const [entry] = catalogAddons(CONFIGS[1] as Config);
 		expect(entry).toEqual({
 			description: expect.any(String),
 			id: "static-ip",
@@ -110,7 +163,7 @@ describe("add-on handlers", () => {
 			priceHourlyCents: 0.7,
 			priceMonthlyCents: 499,
 		});
-		expect(catalogAddons(CONFIGS[3] as Config)[0]?.offered).toBe(false);
+		expect(catalogAddons(CONFIGS[4] as Config)[0]?.offered).toBe(false);
 	});
 });
 
@@ -162,7 +215,7 @@ describe("usage billing of add-ons (pinned: existing Polar meters depend on it)"
 	test("meter state, event name and record fields stay byte for byte", () => {
 		expect(USAGE_EVENT_NAME).toBe("gameserver.runtime");
 		expect(
-			METERED_ADDONS.map(
+			METERED_ADDONS.slice(0, 2).map(
 				({ id, inflightField, minutesField, reportedField, state }) => ({
 					id,
 					inflightField,
