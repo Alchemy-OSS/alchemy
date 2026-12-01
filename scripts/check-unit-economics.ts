@@ -7,6 +7,8 @@
  * prices. Hetzner's prices differ per location, so it checks every price
  * zone that has a sellable plan (Europe, Singapore): the zone's plans at
  * the zone's prices against the most expensive location of the zone.
+ * The live check runs the same core as the API's automatic price watch
+ * (`pricingZoneEconomics` in `@alchemy/shared/price-watch/items`).
  *
  *   HCLOUD_TOKEN=… bun scripts/check-unit-economics.ts
  *   bun scripts/check-unit-economics.ts --snapshot        # offline, COST_ASSUMPTIONS
@@ -23,16 +25,13 @@ import type { FetchLike } from "../packages/infra/src/hetzner-api";
 import { hetznerGet } from "../packages/infra/src/hetzner-api";
 import {
 	type CostAssumptions,
-	costAssumptionsFromPricing,
 	EUR_TO_USD_BUFFERED,
 	HetznerPricingResponseSchema,
 	type MarginViolation,
 	MIN_SELLABLE_MARGIN,
 	marginReport,
-	sellableZones,
 	snapshotZoneEconomics,
 	type ZoneEconomics,
-	zoneEconomics,
 } from "../packages/shared/src/economics";
 import {
 	PLAN_LIST,
@@ -40,6 +39,8 @@ import {
 	STATIC_IP_ADDON,
 	USAGE_MINIMUM_EVENT_NAME,
 } from "../packages/shared/src/plans";
+import { currentPriceBook } from "../packages/shared/src/price-book";
+import { pricingZoneEconomics } from "../packages/shared/src/price-watch/items";
 
 export interface UnitEconomicsArgs {
 	eurToUsd: number;
@@ -111,19 +112,13 @@ export async function fetchLiveZoneEconomics(options: {
 				.join("; ")}`
 		);
 	}
-	const asOf = (options.now ?? new Date()).toISOString().slice(0, 10);
-	return sellableZones().map((zone) =>
-		zoneEconomics(
-			zone,
-			costAssumptionsFromPricing(parsed.data, {
-				asOf,
-				eurToUsd: options.eurToUsd,
-				locations: zone.locations,
-				skipPlansElsewhere: true,
-			}),
-			options.minMargin
-		)
-	);
+	// The price watch job's own core, so the script and the job never disagree.
+	return pricingZoneEconomics(parsed.data, {
+		asOf: (options.now ?? new Date()).toISOString().slice(0, 10),
+		book: currentPriceBook(),
+		eurToUsd: options.eurToUsd,
+		minimum: options.minMargin,
+	});
 }
 
 const percent = (value: number): string =>

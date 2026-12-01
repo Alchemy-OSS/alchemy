@@ -38,6 +38,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { comingSoonSummary } from "@/lib/availability";
 import { firstBootText, READY_IN } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
+import { loadLivePrices } from "@/lib/live-prices";
 import { planNameFor } from "@/lib/plan-names";
 import { POPULAR_PLAN_ID } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
@@ -165,7 +166,10 @@ const FAQ: FaqItem[] = [
 		question: "Do I need a Steam game server token?",
 	},
 	{
-		answer: `It is an optional add-on (${formatCents(STATIC_IP_ADDON.priceMonthlyCents)}/mo, or ${formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h on usage billing) that gives the server a fixed address. The address stays the same after every sleep, and players can wake a sleeping server just by joining. Without it the address may change each time the server wakes.`,
+		// Read at render: the add-on price follows the live price book.
+		get answer() {
+			return `It is an optional add-on (${formatCents(STATIC_IP_ADDON.priceMonthlyCents)}/mo, or ${formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h on usage billing) that gives the server a fixed address. The address stays the same after every sleep, and players can wake a sleeping server just by joining. Without it the address may change each time the server wakes.`;
+		},
 		question: "What does the Static IP add-on do?",
 	},
 	{
@@ -179,7 +183,11 @@ const FAQ: FaqItem[] = [
 	},
 ];
 
-export default function Home() {
+/** Live prices from the API (see `@/lib/live-prices`). */
+export const revalidate = 300;
+
+export default async function Home() {
+	await loadLivePrices();
 	const teaserPlans = SELLABLE_PLAN_LIST.slice(0, 3);
 
 	return (

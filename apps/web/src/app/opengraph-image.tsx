@@ -5,13 +5,17 @@ import { formatCents, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 import { ImageResponse } from "next/og";
 
 import { BRAND } from "@/lib/branding";
+import { loadLivePrices } from "@/lib/live-prices";
 
 export const alt = `${BRAND.name}: ${TAGLINE}`;
 export const size = { height: 630, width: 1200 };
 export const contentType = "image/png";
+/** The "from" price follows the live price book (see `@/lib/live-prices`). */
+export const revalidate = 300;
 
 /** Pure-black social card (v5 H9), shared by every public page. */
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
+	await loadLivePrices();
 	const from = Math.min(...SELLABLE_PLAN_LIST.map((p) => p.priceMonthlyCents));
 	return new ImageResponse(
 		<div

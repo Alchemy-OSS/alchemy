@@ -12,6 +12,11 @@ import {
 	type Plan,
 	planSupportsGame,
 } from "@alchemy/shared/plans";
+import { currentPriceBook, type PriceBook } from "@alchemy/shared/price-book";
+import {
+	currentSalePauses,
+	type SalePauses,
+} from "@alchemy/shared/sale-pauses";
 import { MinecraftVersionsQuerySchema } from "@alchemy/shared/versions";
 import { Hono } from "hono";
 
@@ -43,6 +48,10 @@ export interface CatalogResponse {
 	locations: typeof LOCATION_LIST;
 	/** Plans that can run at least one game. */
 	plans: (Plan & { supportedGames: string[] })[];
+	/** The live price book (optional, new; clients install it). */
+	priceBook?: PriceBook;
+	/** Items paused for new sales by the price watch (optional, new). */
+	salePauses?: SalePauses;
 	/** Locations with a live waker VM (wake-on-connect available, F1). */
 	wakerLocations?: LocationId[];
 }
@@ -109,10 +118,28 @@ export function createCatalogRoutes(
 	config: CatalogConfig,
 	versions?: VersionCatalog
 ) {
-	const catalog = {
-		...buildCatalog(config.billingMode),
-		addons: catalogAddons(config),
-		features: catalogFeatures(config),
+	// Rebuilt when the price book changes (the plan and add-on prices
+	// follow the live book; see `@alchemy/shared/price-book`).
+	let built: {
+		book: PriceBook;
+		catalog: CatalogResponse & {
+			addons: CatalogAddonDto[];
+			features: CatalogFeatures;
+		};
+	} | null = null;
+	const currentCatalog = () => {
+		const book = currentPriceBook();
+		if (!built || built.book !== book) {
+			built = {
+				book,
+				catalog: {
+					...buildCatalog(config.billingMode),
+					addons: catalogAddons(config),
+					features: catalogFeatures(config),
+				},
+			};
+		}
+		return built.catalog;
 	};
 	let wakers: { at: number; locations: LocationId[] } | null = null;
 	const currentWakers = async (): Promise<LocationId[]> => {
@@ -135,10 +162,14 @@ export function createCatalogRoutes(
 		c.header("Cache-Control", "public, max-age=60");
 		c.header("Vary", CLIENT_CAPABILITIES_HEADER);
 		// v5: pre-v5 clients parse plan ids strictly (no Colossus for them).
+		const catalog = currentCatalog();
 		const plans = plansForClient(catalog.plans, currentClientCapabilities());
 		return c.json({
 			...catalog,
 			plans,
+			// The live price book and sale pauses (optional, new).
+			priceBook: currentPriceBook(),
+			salePauses: currentSalePauses(),
 			wakerLocations: await currentWakers(),
 		});
 	});

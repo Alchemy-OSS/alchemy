@@ -10,6 +10,7 @@ import {
 	type ServerStatus,
 } from "@alchemy/shared/api";
 import type { BackupRecordDto } from "@alchemy/shared/backups-offsite";
+import { installCatalogPrices } from "@alchemy/shared/catalog-prices";
 import {
 	hasPermission,
 	type Permission,
@@ -297,16 +298,21 @@ export const api = {
 		}),
 	/**
 	 * Public catalog; the app reads `wakerLocations` (F1), `billingMode`
-	 * (v3 U1) and `features.offsiteBackups` (v4, absent = off).
+	 * (v3 U1) and `features.offsiteBackups` (v4, absent = off). Loading it
+	 * installs the live price book and sale pauses into the shared plan and
+	 * add-on tables (an older API leaves the built-in prices).
 	 */
-	getCatalog: (signal?: AbortSignal) =>
-		apiFetch<{
+	getCatalog: async (signal?: AbortSignal) => {
+		const catalog = await apiFetch<{
 			billingMode?: "subscription" | "usage" | "free";
 			features?: Partial<CatalogFeatures>;
 			wakerLocations?: string[];
 		} | null>("/api/catalog", {
 			signal,
-		}),
+		});
+		installCatalogPrices(catalog);
+		return catalog;
+	},
 	/**
 	 * Provisioning jobs (v3 H7/H8): `JobSummaryDto[]` on v3 APIs, the full
 	 * pre-v3 DTO on older ones. Parse with `parseJobRows`, which drops logs.

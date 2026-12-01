@@ -16,6 +16,7 @@ import { requireUser } from "../services/session";
 import { eraseWaitlistEmail, waitlistOverview } from "../services/waitlist";
 import type { AppDeps, AppEnv } from "../types";
 import { isOperator } from "./account";
+import { mountPriceWatch } from "./admin-price-watch";
 
 const log = createLogger("admin");
 const BEARER = /^Bearer\s+(.+)$/i;
@@ -102,6 +103,7 @@ function mountPlatform<E extends AppEnv | { Variables: { operator: string } }>(
 	actor: (c: Context<E>) => string
 ) {
 	app.get("/waitlist", async (c) => c.json(await waitlistOverview()));
+	mountPriceWatch(app, deps, actor);
 	app.get("/capacity", async (c) =>
 		c.json(await deps.capacity.gauge({ fresh: c.req.query("fresh") === "1" }))
 	);

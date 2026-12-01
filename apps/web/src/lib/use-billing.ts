@@ -1,19 +1,53 @@
 "use client";
 
 import type { CatalogFeatures } from "@alchemy/shared/api";
+import {
+	catalogPricesStamp,
+	currentCatalogPrices,
+	type InstalledCatalogPrices,
+	installCatalogPrices,
+	subscribeCatalogPrices,
+} from "@alchemy/shared/catalog-prices";
 import type { LocationId } from "@alchemy/shared/plans";
 import { useQuery } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
 
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 
-/** The public catalog (games, plans, locations, billing mode), cached for 5 min. */
+/** Fetch the catalog and install its live prices and sale pauses. */
+async function fetchCatalog() {
+	const catalog = await api.catalog();
+	installCatalogPrices(catalog);
+	return catalog;
+}
+
+/**
+ * The public catalog (games, plans, locations, billing mode), cached for
+ * 5 min. Loading it installs the live price book and sale pauses, so the
+ * shared plan and add-on tables carry the API's current prices.
+ */
 export function useCatalog() {
 	return useQuery({
-		queryFn: api.catalog,
+		queryFn: fetchCatalog,
 		queryKey: queryKeys.catalog,
 		staleTime: 5 * 60_000,
 	});
+}
+
+/**
+ * The installed price book and sale pauses; re-renders when a catalog
+ * load changes them. Views that show a price or a "temporarily
+ * unavailable" state call it (it also loads the catalog).
+ */
+export function useLivePrices(): InstalledCatalogPrices {
+	useCatalog();
+	useSyncExternalStore(
+		subscribeCatalogPrices,
+		catalogPricesStamp,
+		catalogPricesStamp
+	);
+	return currentCatalogPrices();
 }
 
 /**

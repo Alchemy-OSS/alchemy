@@ -58,20 +58,24 @@ type RecordLean = Pick<
 	| "userId"
 >;
 
-/** `minutes<recordKey>` of each add-on (v5 B2: `minutesStaticIp`) with its hourly price. */
+/**
+ * `minutes<recordKey>` of each add-on (v5 B2: `minutesStaticIp`) with its
+ * add-on, whose hourly price is read at use (the live price book).
+ */
 const ADDON_MINUTES = ADDON_HANDLERS.map((handler) => ({
+	addon: handler.addon,
 	field: `minutes${handler.meter.recordKey}`,
-	priceHourlyCents: handler.addon.priceHourlyCents,
 }));
 
 /** Metered cents of one usage bucket (running + hibernated + add-ons). */
 export function recordCents(record: RecordLean): number {
 	const plan = record.planId ? getPlan(record.planId) : undefined;
 	let addons = 0;
-	for (const { field, priceHourlyCents } of ADDON_MINUTES) {
+	for (const { addon, field } of ADDON_MINUTES) {
 		const minutes = (record as Record<string, unknown>)[field];
 		addons +=
-			((typeof minutes === "number" ? minutes : 0) * priceHourlyCents) / 60;
+			((typeof minutes === "number" ? minutes : 0) * addon.priceHourlyCents) /
+			60;
 	}
 	if (!plan) {
 		return addons;

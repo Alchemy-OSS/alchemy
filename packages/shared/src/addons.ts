@@ -78,15 +78,20 @@ export function addonForMeterState(state: string): AddonDefinition | undefined {
  * v5 B2: the Static IP add-on, read from the catalog. Subscription mode
  * bills `priceMonthlyCents` through its own Polar product (`polarSlug`);
  * usage mode bills `priceHourlyCents` for every hour the server exists with
- * the add-on on (running or asleep; meter state `static_ip`).
+ * the add-on on (running or asleep; meter state `static_ip`). The prices
+ * follow the installed price book (`installPriceBook`), so they are plain
+ * numbers, not the seed's literals.
  */
-export const STATIC_IP_ADDON = {
+export const STATIC_IP_ADDON: Pick<
+	AddonDefinition,
+	"name" | "polarSlug" | "priceHourlyCents" | "priceMonthlyCents"
+> & { readonly id: typeof STATIC_IP.id } = {
 	id: STATIC_IP.id,
 	name: STATIC_IP.name,
 	polarSlug: STATIC_IP.polarSlug,
 	priceHourlyCents: STATIC_IP.priceHourlyCents,
 	priceMonthlyCents: STATIC_IP.priceMonthlyCents,
-} as const;
+};
 
 /**
  * `GameServerDto.addons[]`: one add-on of a server. `id` is a plain string
