@@ -1,0 +1,137 @@
+---
+title: Let an agent build your server
+description: Tell your agent what you want and it plans the server, shows the price, waits for your approval, sets it up and hands back the address.
+icon: Wand
+---
+
+Say one sentence to your agent, such as "Set up a TF2 server with SourceMod, a
+MySQL database and FastDL in Singapore, ask me before paying". The agent plans
+it, shows you what it costs, waits for your yes, builds it and gives you the
+address players connect to. You keep control of the money the whole time.
+
+<Callout type="info">
+  Building and buying through an agent is new. If your agent does not list the
+  `plan_game_server` tool, your Alchemy or your MCP server is an older version.
+  Update the MCP server (`npx -y @amajorai/alchemy-mcp` always starts the
+  newest one), or create the server in the dashboard instead.
+</Callout>
+
+## The flow
+
+<Steps>
+<Step>
+
+### Plan
+
+The agent calls `plan_game_server` with the game, the region, a plan (or "pick
+for me" with the number of players and mods) and any add-ons and mods. Alchemy
+answers with a plan of every step and a **quote**: the items, the one-time and
+monthly price, your credit balance and what the key may spend. Nothing is
+bought yet.
+
+</Step>
+<Step>
+
+### Quote
+
+The agent shows you the quote and asks you. Prices always come from Alchemy,
+never from the agent. To see them yourself, open the
+[plans page](/docs/billing#plans). A quote is valid for 15 minutes; after that
+the agent asks for a new one.
+
+</Step>
+<Step>
+
+### Approve
+
+If the key is allowed to spend that amount and your balance covers it, the
+purchase goes through. Otherwise Alchemy answers **approval required** with a
+link. The agent gives you the link, you open it in your browser, check the
+items and pay or approve there. The agent never sees your card.
+
+</Step>
+<Step>
+
+### Apply
+
+The agent calls `apply_plan`. Alchemy runs the whole plan as one job: create
+the server, add the database, install the mods, and so on. Each step reports
+its progress.
+
+</Step>
+<Step>
+
+### Wait
+
+The agent calls `wait_for_server` until the job is done and the server is up,
+then gives you the address players connect to. Passwords created on the way,
+such as the database password, are shown once in that answer. Save them; after
+that they can only be changed, not shown again.
+
+</Step>
+</Steps>
+
+## Spend limits
+
+Spending is **off** for every API key until you turn it on. Only the owner of
+the account can change it, on **Account, API keys** in the dashboard.
+
+| Setting | What happens |
+| --- | --- |
+| Off (default) | The key cannot buy anything. The agent can still plan and quote, and you buy in the dashboard. |
+| Ask me every time | The key may start a purchase, but every purchase waits for you to open the approval link. This is the setting when you first turn spending on. |
+| Amounts | You set a maximum per purchase and a maximum per month. A purchase inside both limits goes through without asking; anything over them asks you. |
+
+The key needs the `billing.purchase` permission for any of this.
+On the agent's side, buying needs two switches in the MCP settings:
+`ALCHEMY_MCP_ACTIONS=1` and `ALCHEMY_MCP_PURCHASES=1`. Without them the agent
+can plan and quote but not buy.
+
+When you use the dashboard yourself, none of these limits apply to you.
+
+## What can be bought
+
+Through the same flow an agent can buy a server plan, add-ons such as a
+database, website hosting, FastDL, extra storage or a static IP, and credit
+packs for your balance. Each one shows up in the quote with its price before
+anything is bought.
+
+## Prompts to paste
+
+```text
+Set up a TF2 server with SourceMod, a MySQL database and FastDL in
+Singapore, ask me before paying.
+```
+
+```text
+Make me a Minecraft Java server for about 10 friends with a few
+performance mods. Pick the plan for me, show me the quote and wait
+for my approval.
+```
+
+```text
+Plan a CS2 server in Europe. Do not buy anything, just show me the
+plan and what it would cost each month.
+```
+
+More in [Prompts to paste](/docs/ai-agents/prompts).
+
+## For developers
+
+The tools wrap these routes, which you can call yourself with an API key:
+
+| Route | What it does |
+| --- | --- |
+| `POST /api/stacks/plan` | Plans a server with add-ons and mods and returns a quote. |
+| `POST /api/stacks/apply` | Runs a plan as one job. |
+| `GET /api/stacks/{id}` | The job and its steps. |
+| `POST /api/purchases/quote` | A dry run: items, prices, balance and key limits. |
+| `POST /api/purchases` | Buys a quote. Send an `Idempotency-Key` header so a retry never buys twice. |
+| `GET /api/purchases/{id}` | The purchase and its status, and the approval link while it waits for you. |
+
+A purchase moves through `pending_approval`, `paid`, `provisioning` and
+`done`, or ends in `failed`. Error answers carry a stable `code`, such as
+`approval_required`, `wallet_insufficient`, `over_key_limit`, `quote_expired`
+or `not_purchasable`, a plain message, and where it fits a `next` field that
+says what to call instead. The [OpenAPI document](/docs/api/api-keys#openapi)
+lists every field.

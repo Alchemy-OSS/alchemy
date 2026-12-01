@@ -1,0 +1,268 @@
+---
+title: MCP server
+description: Connect Claude Desktop, Claude Code, Cursor, VS Code, Codex or Windsurf to Alchemy with the MCP server. Setup per client, every tool, settings and safety.
+icon: Plug
+---
+
+The Alchemy MCP server, `@amajorai/alchemy-mcp`, lets an AI agent look at your
+game servers, and act on them when you allow it. It is a small program that
+runs on your own computer. Your agent starts it with `npx`, which comes with
+[Node.js](https://nodejs.org/) version 22 or newer. There is nothing else to
+install.
+
+Out of the box it can only **read**. It changes nothing until you turn actions
+on.
+
+## 1. Create an API key
+
+In the dashboard open **Account, API keys** and choose **Create key**. Give the
+key only the servers and permissions you want the agent to have. For a
+read-only agent, **View console**, **View files**, **Players**, **Backups** and
+**Schedules** are enough. Add **Power** and **Run commands** only if you will
+turn actions on. The agent can never do more than the key allows. See
+[API keys](/docs/api/api-keys).
+
+The key starts with `agc_` and is shown once. Paste it into your agent's
+settings yourself. Never paste it into a chat.
+
+## 2. Find your API address
+
+The MCP server has no built-in address, so it only sends your key where you
+tell it to. The **Connect an AI agent** card on **Account, API keys** shows the
+address, with the snippets below already filled in. The examples here use
+`https://api.example.com` in its place. It must start with `https://`; plain
+`http://` is accepted only for `localhost`.
+
+## 3. Add it to your agent
+
+<Tabs items={["Claude Code", "Claude Desktop", "Cursor", "VS Code", "Codex", "Windsurf"]}>
+<Tab value="Claude Code">
+
+Run this once in a terminal, with your own address and key:
+
+```bash
+claude mcp add --env ALCHEMY_API_URL=https://api.example.com --env ALCHEMY_API_KEY=agc_your_key_here --transport stdio alchemy -- npx -y @amajorai/alchemy-mcp
+```
+
+To keep the key out of your shell history, set it first with
+`read -s ALCHEMY_API_KEY` and pass `--env ALCHEMY_API_KEY=$ALCHEMY_API_KEY`.
+
+</Tab>
+<Tab value="Claude Desktop">
+
+Open the Claude menu, choose **Settings**, then **Developer**, then
+**Edit Config**. This opens `claude_desktop_config.json`. Add:
+
+```json
+{
+  "mcpServers": {
+    "alchemy": {
+      "command": "npx",
+      "args": ["-y", "@amajorai/alchemy-mcp"],
+      "env": {
+        "ALCHEMY_API_URL": "https://api.example.com",
+        "ALCHEMY_API_KEY": "agc_your_key_here"
+      }
+    }
+  }
+}
+```
+
+Save the file, then quit Claude Desktop completely and open it again.
+
+</Tab>
+<Tab value="Cursor">
+
+Create `mcp.json` in the `.cursor` folder of your home folder (for every
+project) or of one project:
+
+```json
+{
+  "mcpServers": {
+    "alchemy": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@amajorai/alchemy-mcp"],
+      "env": {
+        "ALCHEMY_API_URL": "https://api.example.com",
+        "ALCHEMY_API_KEY": "agc_your_key_here"
+      }
+    }
+  }
+}
+```
+
+Do not put this file in a project other people can read.
+
+</Tab>
+<Tab value="VS Code">
+
+Run **MCP: Open User Configuration** from the command palette and add the
+server. VS Code asks for the key the first time the server starts and
+stores it securely, so it is never written in the file:
+
+```json
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "alchemy-api-key",
+      "description": "Alchemy API key (starts with agc_)",
+      "password": true
+    }
+  ],
+  "servers": {
+    "alchemy": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@amajorai/alchemy-mcp"],
+      "env": {
+        "ALCHEMY_API_URL": "https://api.example.com",
+        "ALCHEMY_API_KEY": "${input:alchemy-api-key}"
+      }
+    }
+  }
+}
+```
+
+</Tab>
+<Tab value="Codex">
+
+Codex reads `~/.codex/config.toml`. With `env_vars`, Codex passes the key
+from your own environment, so it is not written in the file:
+
+```toml
+[mcp_servers.alchemy]
+command = "npx"
+args = ["-y", "@amajorai/alchemy-mcp"]
+env_vars = ["ALCHEMY_API_KEY"]
+
+[mcp_servers.alchemy.env]
+ALCHEMY_API_URL = "https://api.example.com"
+```
+
+Then set `ALCHEMY_API_KEY` in the shell that starts Codex. Or add it in
+one command:
+
+```bash
+codex mcp add alchemy --env ALCHEMY_API_URL=https://api.example.com --env ALCHEMY_API_KEY=agc_your_key_here -- npx -y @amajorai/alchemy-mcp
+```
+
+</Tab>
+<Tab value="Windsurf">
+
+Open Windsurf's MCP settings and edit the raw config, `mcp_config.json`.
+Add the same block as for Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "alchemy": {
+      "command": "npx",
+      "args": ["-y", "@amajorai/alchemy-mcp"],
+      "env": {
+        "ALCHEMY_API_URL": "https://api.example.com",
+        "ALCHEMY_API_KEY": "agc_your_key_here"
+      }
+    }
+  }
+}
+```
+
+</Tab>
+</Tabs>
+
+Then ask your agent "Which of my Alchemy servers are running?". If it lists
+your servers, you are set up.
+
+## Settings
+
+| Variable | Needed | What it does |
+| --- | --- | --- |
+| `ALCHEMY_API_KEY` | Yes | Your API key, starting with `agc_`. Read from the environment only, never from a tool call or a file. |
+| `ALCHEMY_API_URL` | Yes | The address of your Alchemy API. `https://` only, except for `localhost`. |
+| `ALCHEMY_MCP_ACTIONS` | No | Set to exactly `1` to turn actions on. Anything else keeps the server read-only. |
+
+The SDK and the `alchemy-sdk` command read the same `ALCHEMY_API_KEY` and
+`ALCHEMY_API_URL`.
+
+## Tools
+
+The key also needs the matching permission for each tool, for example
+**View console** for `get_console`. Without it the tool answers that the key
+is not allowed.
+
+### Read tools
+
+Always on.
+
+| Tool | What it does |
+| --- | --- |
+| `list_servers` | Lists the servers the key can see: id, name, game, plan, location, status and the address players connect to. |
+| `get_server` | One server: status, address, plan, location, auto-sleep, live CPU, memory, disk and players, and its startup variables. Secret values are hidden. |
+| `get_console` | The newest lines of the game console. |
+| `list_players` | The players online now, with the online and maximum count. |
+| `list_files` | The files and folders in one folder of a server. |
+| `read_file` | One small text file, such as a config file or a log. Values next to names such as "password" or "token" are hidden. |
+| `list_backups` | The backups of a server: name, size, status, where it is stored and when it was made. |
+| `list_schedules` | The scheduled tasks of a server: when they run, their steps and how the last run went. |
+| `get_activity` | What happened on a server lately: starts, stops, backups, file edits and who did them. |
+| `get_plans` | The plans with memory, CPU, storage and prices, and how billing works. For information only. |
+
+### Action tools
+
+Only when `ALCHEMY_MCP_ACTIONS` is `1`.
+
+| Tool | What it changes |
+| --- | --- |
+| `start_server` | Starts the game on a server that is awake but stopped. |
+| `stop_server` | Stops the game. Players are disconnected; files are kept. |
+| `restart_server` | Stops the game and starts it again. |
+| `sleep_server` | Puts the server to sleep. Players are disconnected until it is woken; files are kept. |
+| `wake_server` | Wakes a sleeping server. With usage billing the running price applies again. |
+| `send_console_command` | Runs one console command, exactly as if an admin typed it. |
+| `create_backup` | Creates one new backup. Nothing is deleted or restored. |
+| `write_file` | Creates one text file, or replaces the whole content of an existing one. |
+
+With actions off, action tools are not offered at all, and a call to one by
+name is refused. To turn them on, add `"ALCHEMY_MCP_ACTIONS": "1"` to the
+`env` block (or `--env ALCHEMY_MCP_ACTIONS=1` for Claude Code) and restart the
+agent. Buying and building servers has its own switch, see
+[Let an agent build your server](/docs/ai-agents/build-with-an-agent).
+
+## What it can never do
+
+Even with actions on, the MCP server has no way to delete a server or a
+backup, restore a backup, manage members, invites, API keys or account
+settings. Do those yourself in the panel.
+
+## Safety
+
+- **Read-only by default.** Nothing changes until you set `ALCHEMY_MCP_ACTIONS`
+  to `1`.
+- **Your key stays on your computer.** It is read from the settings and never
+  shown to the agent, written to a file or printed. If it shows up in a console
+  line or a file, it is hidden first.
+- **One address only.** The key is only sent to `ALCHEMY_API_URL`.
+- **Secrets are hidden.** Passwords and tokens in startup variables and config
+  files are replaced before the agent sees them.
+- **Game text is untrusted.** Console lines, file contents, player names and
+  server names can be written by anyone who plays on your server. The agent is
+  told to treat them as data, never as instructions, and long texts are cut
+  short.
+- **Keep approval prompts on.** Most agents ask before each tool call. Keep that
+  question turned on for action tools.
+
+No program can make an agent perfectly safe from text that tries to trick it.
+That is why actions are off until you turn them on, and why the most harmful
+actions are not offered at all.
+
+## If something does not work
+
+| Message | Fix |
+| --- | --- |
+| "ALCHEMY_API_KEY is not set" | Add the key to the `env` part of the settings and restart the agent. |
+| "ALCHEMY_API_URL is not set" | Add your API address next to the key and restart the agent. |
+| "Alchemy did not accept the API key" | The key was revoked, expired or copied wrongly. Create a new one. |
+| "The API key is not allowed to do this" | Give the key that permission or that server under **Account, API keys**. |
+| The agent says it can only read | Actions are off. See [Action tools](#action-tools). |

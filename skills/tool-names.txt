@@ -1,0 +1,85 @@
+# Names the skills in skills/*/SKILL.md may use, checked by scripts/check-skills.test.ts.
+#
+# One entry per line: <kind> <name> <source>
+#   kind    tool (MCP tool), env (environment variable), cli (alchemy-sdk command),
+#           code (API error code or status), permission (API key permission)
+#   source  eng/sdk@7d41534       read with `git show 7d41534:packages/mcp/src/tools.ts`,
+#                                 `.../packages/mcp/src/config.ts` and `.../packages/sdk/src/cli.ts`
+#                                 on 30 Nov 2026; checked against packages/mcp/src and
+#                                 packages/sdk/src once those folders are in the tree.
+#           main                  in this tree today; checked against packages/shared/src and
+#                                 apps/fumadocs/content/docs (outside ai-agents).
+#           pending:<path>        named in tasks/agent-first.md, being built on another branch
+#                                 (agent-coverage, agent-purchases). Checked once <path> exists:
+#                                 then the name must appear in that package's source.
+#
+# Regenerate the eng/sdk part after packages/mcp is merged or the MCP generator runs.
+
+# MCP read tools (eng/sdk packages/mcp/src/tools.ts)
+tool list_servers eng/sdk@7d41534
+tool get_server eng/sdk@7d41534
+tool get_console eng/sdk@7d41534
+tool list_players eng/sdk@7d41534
+tool list_files eng/sdk@7d41534
+tool read_file eng/sdk@7d41534
+tool list_backups eng/sdk@7d41534
+tool list_schedules eng/sdk@7d41534
+tool get_activity eng/sdk@7d41534
+tool get_plans eng/sdk@7d41534
+
+# MCP action tools, only with ALCHEMY_MCP_ACTIONS=1 (eng/sdk packages/mcp/src/tools.ts)
+tool start_server eng/sdk@7d41534
+tool stop_server eng/sdk@7d41534
+tool restart_server eng/sdk@7d41534
+tool sleep_server eng/sdk@7d41534
+tool wake_server eng/sdk@7d41534
+tool send_console_command eng/sdk@7d41534
+tool create_backup eng/sdk@7d41534
+tool write_file eng/sdk@7d41534
+
+# MCP tools being built by agent-coverage (tasks/agent-first.md decision 4)
+tool plan_game_server pending:packages/mcp/src/generated
+tool apply_plan pending:packages/mcp/src/generated
+tool wait_for_server pending:packages/mcp/src/generated
+
+# Environment (eng/sdk packages/mcp/src/config.ts, packages/sdk/src/http.ts)
+env ALCHEMY_API_KEY eng/sdk@7d41534
+env ALCHEMY_API_URL eng/sdk@7d41534
+env ALCHEMY_MCP_ACTIONS eng/sdk@7d41534
+env ALCHEMY_MCP_PURCHASES pending:packages/mcp/src/generated
+
+# alchemy-sdk CLI commands (eng/sdk packages/sdk/src/cli.ts)
+cli servers eng/sdk@7d41534
+cli status eng/sdk@7d41534
+cli start eng/sdk@7d41534
+cli stop eng/sdk@7d41534
+cli restart eng/sdk@7d41534
+cli kill eng/sdk@7d41534
+cli sleep eng/sdk@7d41534
+cli wake eng/sdk@7d41534
+cli cmd eng/sdk@7d41534
+cli logs eng/sdk@7d41534
+cli plan eng/sdk@7d41534
+cli backup eng/sdk@7d41534
+
+# Error codes and statuses on main
+code agent_offline main
+code agent_outdated main
+code capacity_unavailable main
+code eula_required main
+code forbidden main
+code game_must_be_stopped main
+code not_found main
+code pending_payment main
+code static_ip_required main
+
+# Purchase codes and statuses being built by agent-purchases (tasks/agent-first.md)
+code approval_required pending:packages/shared/src/purchases.ts
+code not_purchasable pending:packages/shared/src/purchases.ts
+code over_key_limit pending:packages/shared/src/purchases.ts
+code pending_approval pending:packages/shared/src/purchases.ts
+code quote_expired pending:packages/shared/src/purchases.ts
+code wallet_insufficient pending:packages/shared/src/purchases.ts
+
+# API key permission being built by agent-purchases
+permission billing.purchase pending:packages/shared/src/purchases.ts

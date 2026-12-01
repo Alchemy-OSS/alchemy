@@ -1,0 +1,97 @@
+---
+title: AI agents overview
+description: What an AI agent can do with Alchemy, and the three ways to connect one. MCP server, TypeScript SDK and CLI, or the REST API with OpenAPI.
+icon: Bot
+---
+
+Alchemy is built to be driven by code, so an AI agent can do most of what you
+do in the panel. Tell Claude, ChatGPT, Cursor or another agent what you want
+("Which of my servers are running?", "Why did my TF2 server crash last
+night?", "Put the lobby to sleep") and it calls Alchemy for you.
+
+You stay in control. An agent only gets an [API key](/docs/api/api-keys) you
+create, and that key can never do more than you allow.
+
+## What an agent can do
+
+- **Look.** List your servers, read the console and logs, see who is online,
+  list files, backups and schedules, read the activity log and the plans.
+- **Act, when you turn it on.** Start, stop and restart the game, put a server
+  to sleep and wake it, run a console command, create a backup, write a text
+  file.
+- **Build, when you allow it.** Plan a new server with add-ons, show you the
+  price, and set it up once you approve. See
+  [Let an agent build your server](/docs/ai-agents/build-with-an-agent).
+
+## Three ways to connect
+
+<Cards>
+  <Card title="MCP server" href="/docs/ai-agents/mcp">
+    For chat agents and coding agents: Claude Desktop, Claude Code, Cursor, VS
+    Code, Codex and Windsurf. Read-only until you turn actions on.
+  </Card>
+  <Card title="SDK and CLI" href="#sdk-and-cli">
+    The TypeScript package `@amajorai/alchemy-sdk` and its `alchemy-sdk`
+    command, for scripts and agents that write code.
+  </Card>
+  <Card title="REST API and OpenAPI" href="/docs/api">
+    Plain HTTP with an API key, and an OpenAPI 3.1 document of every public
+    route at `/api/openapi.json`.
+  </Card>
+</Cards>
+
+### MCP server
+
+MCP (Model Context Protocol) is how AI apps talk to other programs. The
+Alchemy MCP server, `@amajorai/alchemy-mcp`, runs on your own computer. Your
+agent asks it things like "list my servers", and it asks Alchemy with your
+key. The agent never sees the key. Set it up in
+[MCP server](/docs/ai-agents/mcp).
+
+### SDK and CLI
+
+The SDK gives typed methods for every area of the API (servers, files,
+backups, schedules, players, mods, worlds, notifications, domains, members).
+It reads `ALCHEMY_API_URL` and `ALCHEMY_API_KEY` from the environment.
+
+```ts
+import { Alchemy } from "@amajorai/alchemy-sdk";
+
+const client = new Alchemy(); // reads ALCHEMY_API_URL and ALCHEMY_API_KEY
+for (const server of await client.servers.list()) {
+  console.log(server.name, server.status, server.connectAddress);
+}
+```
+
+The same package has a command line tool. Add `--json` for output a script or
+an agent can read.
+
+```bash
+export ALCHEMY_API_URL=https://api.example.com
+export ALCHEMY_API_KEY=agc_...
+bunx @amajorai/alchemy-sdk servers --json
+bunx @amajorai/alchemy-sdk wake lobby --wait
+```
+
+### REST API and OpenAPI
+
+Every route the panel uses is public. `GET /api/openapi.json` on your API
+address serves an OpenAPI 3.1 document with each route's permission and
+schemas, and needs no sign-in. Agents that can read OpenAPI can call the API
+directly. See the [API overview](/docs/api) and the
+[generated reference](/docs/api/reference).
+
+## Your API address
+
+The MCP server and the SDK have no built-in address, so your key is only ever
+sent where you point it. The **Connect an AI agent** card on
+**Account, API keys** in the dashboard shows the address to use. If you run
+Alchemy yourself, it is the address your API answers on. The examples in
+these docs use `https://api.example.com` in its place.
+
+## Docs for agents
+
+These docs are readable by agents too: every page is available as Markdown,
+and `/llms.txt` lists them all. See [llms.txt and Markdown](/docs/ai-agents/llms).
+For a guide written for the agent itself, point it at
+[`/setup.md`](/setup.md).
