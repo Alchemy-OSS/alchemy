@@ -100,4 +100,59 @@ export class Backups extends Resource {
 		);
 		return settings as BackupExcludeSettings;
 	}
+
+	/**
+	 * Backup space: the GB of offsite copies the server may keep (plan
+	 * allowance plus extra GB bought as the backup space add-on), what is
+	 * used, the retention rule and the copies it would remove next.
+	 */
+	storage(id: string, options?: RequestOptions) {
+		return this.http.request("get", "/api/servers/{id}/backup-storage", {
+			...options,
+			params: { id },
+		});
+	}
+
+	/** Set the retention rule of offsite copies and the automatic offsite copy. */
+	updateStorage(
+		id: string,
+		body: Schemas["UpdateBackupStorageInput"],
+		options?: RequestOptions
+	) {
+		return this.http.request("patch", "/api/servers/{id}/backup-storage", {
+			...options,
+			body,
+			params: { id },
+		});
+	}
+
+	/**
+	 * Buy, change or remove extra backup space (GB a month). This spends
+	 * money: the key needs the billing permission.
+	 */
+	setStorageQuantity(
+		id: string,
+		body: Schemas["SetBackupStorageQuantityInput"],
+		options?: RequestOptions
+	) {
+		return this.http.request(
+			"patch",
+			"/api/servers/{id}/backup-storage/quantity",
+			{ ...options, body, params: { id } }
+		);
+	}
+
+	/** Mark an offsite copy as kept, so the retention rule never removes it. */
+	keep(
+		id: string,
+		backupId: string,
+		body: Schemas["KeepBackupInput"],
+		options?: RequestOptions
+	) {
+		return this.http.request(
+			"patch",
+			"/api/servers/{id}/backup-storage/backups/{backupId}",
+			{ ...options, body, params: { backupId, id } }
+		);
+	}
 }

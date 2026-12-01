@@ -209,7 +209,7 @@ export function apiRequestTarget(
 	};
 }
 
-async function request<T>(
+export async function request<T>(
 	method: string,
 	path: string,
 	body?: Json,
@@ -390,7 +390,6 @@ export const api = {
 				input as Json
 			),
 	},
-
 	backups: {
 		/** v4: `{ name, offsite? }`; v3 APIs ignore `offsite` and answer a `Backup`. */
 		create: async (

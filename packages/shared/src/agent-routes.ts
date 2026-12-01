@@ -48,6 +48,7 @@ export const TOOL_NAMES: Readonly<Record<string, string>> = {
 	"GET /api/servers": "list_servers",
 	"GET /api/servers/{id}": "get_server",
 	"GET /api/servers/{id}/activity": "get_activity",
+	"GET /api/servers/{id}/backup-storage": "get_backup_space",
 	"GET /api/servers/{id}/backups": "list_backups",
 	"GET /api/servers/{id}/backups/exclude": "get_backup_exclusions",
 	"GET /api/servers/{id}/console": "get_console",
@@ -80,6 +81,10 @@ export const TOOL_NAMES: Readonly<Record<string, string>> = {
 	"GET /api/status": "get_platform_status",
 	"GET /api/subdomains/{label}/available": "check_subdomain",
 	"PATCH /api/servers/{id}": "update_server",
+	"PATCH /api/servers/{id}/backup-storage": "update_backup_space",
+	"PATCH /api/servers/{id}/backup-storage/backups/{backupId}": "keep_backup",
+	"PATCH /api/servers/{id}/backup-storage/quantity":
+		"set_backup_space_quantity",
 	"PATCH /api/servers/{id}/members/{memberId}": "update_member",
 	"PATCH /api/servers/{id}/notifications/{nid}": "update_notification_channel",
 	"PATCH /api/servers/{id}/schedules/{scheduleId}": "update_schedule",

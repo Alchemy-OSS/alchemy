@@ -386,6 +386,38 @@ export class Routes {
 	}
 
 	/**
+	 * Backup space: allowance, local and offsite usage, retention rule and extra GB.
+	 * `GET /api/servers/{id}/backup-storage`
+	 */
+	getBackupSpace(...args: CallArgs<Operation<"/api/servers/{id}/backup-storage", "get">>) {
+		return this.#http.request("get", "/api/servers/{id}/backup-storage", ...args);
+	}
+
+	/**
+	 * Set the retention rule of offsite copies and whether scheduled backups are copied offsite.
+	 * `PATCH /api/servers/{id}/backup-storage`
+	 */
+	updateBackupSpace(...args: CallArgs<Operation<"/api/servers/{id}/backup-storage", "patch">>) {
+		return this.#http.request("patch", "/api/servers/{id}/backup-storage", ...args);
+	}
+
+	/**
+	 * Buy, change or remove extra backup space (GB a month)
+	 * `PATCH /api/servers/{id}/backup-storage/quantity`
+	 */
+	setBackupSpaceQuantity(...args: CallArgs<Operation<"/api/servers/{id}/backup-storage/quantity", "patch">>) {
+		return this.#http.request("patch", "/api/servers/{id}/backup-storage/quantity", ...args);
+	}
+
+	/**
+	 * Mark a backup as kept so the retention rule never removes it.
+	 * `PATCH /api/servers/{id}/backup-storage/backups/{backupId}`
+	 */
+	keepBackup(...args: CallArgs<Operation<"/api/servers/{id}/backup-storage/backups/{backupId}", "patch">>) {
+		return this.#http.request("patch", "/api/servers/{id}/backup-storage/backups/{backupId}", ...args);
+	}
+
+	/**
 	 * List worlds.
 	 * `GET /api/servers/{id}/worlds`
 	 */
@@ -907,6 +939,10 @@ export const ROUTE_METHODS: Readonly<Record<string, string>> = {
 	"DELETE /api/servers/{id}/backups/{backupId}": "deleteBackup",
 	"GET /api/servers/{id}/backups/exclude": "getBackupExclusions",
 	"PUT /api/servers/{id}/backups/exclude": "setBackupExclusions",
+	"GET /api/servers/{id}/backup-storage": "getBackupSpace",
+	"PATCH /api/servers/{id}/backup-storage": "updateBackupSpace",
+	"PATCH /api/servers/{id}/backup-storage/quantity": "setBackupSpaceQuantity",
+	"PATCH /api/servers/{id}/backup-storage/backups/{backupId}": "keepBackup",
 	"GET /api/servers/{id}/worlds": "listWorlds",
 	"POST /api/servers/{id}/worlds/activate": "activateWorld",
 	"POST /api/servers/{id}/worlds/reset": "resetWorld",

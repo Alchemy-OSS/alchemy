@@ -25,6 +25,7 @@ import { createAccountRoutes } from "./routes/account";
 import { createAdminRoutes, createInternalAdminRoutes } from "./routes/admin";
 import { createAiRoutes } from "./routes/ai";
 import { createBackupExcludeRoutes } from "./routes/backup-exclude";
+import { createBackupStorageRoutes } from "./routes/backup-storage";
 import { createBackupRoutes } from "./routes/backups";
 import { createCatalogRoutes } from "./routes/catalog";
 import { createCrashRoutes } from "./routes/crashes";
@@ -368,6 +369,8 @@ export function createApp(deps: AppDeps) {
 	app.route("/api/servers", createFileRoutes(deps));
 	app.route("/api/servers", createBackupRoutes(deps));
 	app.route("/api/servers", createBackupExcludeRoutes(deps));
+	// Add-on backup storage: allowance, retention, extra GB.
+	app.route("/api/servers", createBackupStorageRoutes(deps));
 	// v7 P1: crash incidents.
 	app.route("/api/servers", createCrashRoutes(deps));
 	app.route("/api/servers", createMemberRoutes(deps));
