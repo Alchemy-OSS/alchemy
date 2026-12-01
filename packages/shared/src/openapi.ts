@@ -92,6 +92,7 @@ import {
 	UpdateNotificationChannelInputSchema,
 } from "./notifications";
 import { PlatformStatusDtoSchema } from "./observability";
+import { DATAPACK_ROUTES } from "./openapi-datapacks";
 import {
 	AcceptInviteResponseSchema,
 	CreateInviteInputSchema,
@@ -971,6 +972,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		summary: "Remove a mod or plugin",
 		tag: "Mods",
 	}),
+	...DATAPACK_ROUTES,
 
 	// ---- players / schedules / members / notifications / domains ----------
 	route({

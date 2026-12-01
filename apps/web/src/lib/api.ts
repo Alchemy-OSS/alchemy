@@ -171,7 +171,7 @@ export class ApiRequestError extends Error {
 
 type Json = Record<string, unknown> | unknown[];
 
-async function request<T>(
+export async function request<T>(
 	method: string,
 	path: string,
 	body?: Json,
@@ -249,7 +249,7 @@ function modSearchParams(query: ModSearchQuery): string {
 	return qs ? `?${qs}` : "";
 }
 
-function queryString(
+export function queryString(
 	values: Record<string, string | number | boolean | undefined>
 ): string {
 	const params = new URLSearchParams();

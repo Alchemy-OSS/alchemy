@@ -71,6 +71,42 @@ exists. **Remove** deletes the jar; restart to unload it.
   the control plane, so your browser never talks to the sources directly.
 </Callout>
 
+## Datapacks
+
+Datapacks add recipes, advancements, loot, structures or new terrain to a
+Minecraft Java world. Unlike plugins and mods they work on every server type,
+Vanilla and modpacks included. The **Datapacks** section lists and installs them
+for the world the server runs now (the **World** startup variable, `world`
+by default), in that world's `datapacks/` folder.
+
+1. Search [Modrinth datapacks](https://modrinth.com/datapacks). Results are
+   filtered to your Minecraft version, the same way as for mods.
+2. Click **Install** for the newest version, or open **Versions** to pick one.
+   When a version of the same datapack is already in the world, the new one
+   replaces it, so the world never loads two versions at once.
+3. **Reload** to apply it. The panel offers **Reload now**, which sends the
+   reload command on the console and keeps players online, or **Restart now**.
+   Paper and Purpur get `minecraft:reload`, since their own reload command is for
+   plugins. Members need the **Run commands** or **Power** permission
+   for these buttons.
+
+The list shows every `.zip` and folder in `datapacks/`, including ones you
+uploaded yourself; zips are identified through Modrinth when possible. An
+**Update available** badge appears when Modrinth has a newer version for your
+Minecraft version. **Remove** deletes the zip or folder; reload or restart to
+unload it.
+
+Datapacks that change world generation (new biomes or terrain) only shape chunks
+that nobody has explored yet. Install them before the world is created, or
+create a new world in [Worlds](/docs/panel/worlds), to see them everywhere.
+
+<Callout type="info" title="Checked downloads">
+  Datapacks come only from `cdn.modrinth.com`, at most 512 MB, as a `.zip`. The
+  server downloads the file under a temporary name, and the control plane checks
+  it against the checksum Modrinth publishes before the game can see it. A file
+  that does not match is deleted and nothing is installed.
+</Callout>
+
 ## Modpacks
 
 The **Modpacks** section installs a whole pack in one go. Pick a source, search,

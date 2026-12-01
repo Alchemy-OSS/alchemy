@@ -125,6 +125,7 @@ import { TurnstileTokenSchema } from "./turnstile";
  *   GET    /api/servers/:id/mods/projects/:projectId/versions -> ModVersionsResponse   [mods]
  *   POST   /api/servers/:id/mods/install InstallModInput -> InstallModResponse          [mods]
  *   POST   /api/servers/:id/mods/remove RemoveModInput -> { ok }                         [mods]
+ *   GET/POST /api/servers/:id/datapacks …        -> see `@alchemy/shared/datapacks`      [mods]     (parity 21)
  *
  * Internal (no session; `Authorization: Bearer <WAKER_TOKEN>`, see `@alchemy/shared/waker`):
  *   GET    /internal/waker/v1/assignments        -> WakerAssignmentsResponse

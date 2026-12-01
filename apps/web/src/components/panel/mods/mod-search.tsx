@@ -58,7 +58,7 @@ import { VersionDialog } from "./version-dialog";
 const PAGE_SIZE = 20;
 const DEBOUNCE_MS = 300;
 
-const SORT_LABELS: Record<ModSort, string> = {
+export const SORT_LABELS: Record<ModSort, string> = {
 	downloads: "Most downloaded",
 	follows: "Most followed",
 	newest: "Newest",
@@ -71,7 +71,7 @@ function sortLabel(value: ModSort): string {
 	return SORT_LABELS[value] ?? value;
 }
 
-function useDebounced<T>(value: T, delayMs: number): T {
+export function useDebounced<T>(value: T, delayMs: number): T {
 	const [debounced, setDebounced] = useState(value);
 	useEffect(() => {
 		const timer = window.setTimeout(() => setDebounced(value), delayMs);
@@ -80,7 +80,7 @@ function useDebounced<T>(value: T, delayMs: number): T {
 	return debounced;
 }
 
-function ProjectIcon({ hit }: { hit: ModSearchHit }) {
+export function ProjectIcon({ hit }: { hit: ModSearchHit }) {
 	if (hit.iconUrl) {
 		return (
 			// biome-ignore lint/performance/noImgElement: Modrinth CDN icons aren't a configured next/image host.
