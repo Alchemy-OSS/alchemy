@@ -7,9 +7,13 @@ import {
 } from "./unresponsive";
 
 /**
- * v7 routes (P1 crash incidents, P7 file search, hung server detection),
- * appended to `API_ROUTES` in `./openapi` once the server mounted them (the
- * route-mount parity test in apps/server covers them).
+ * v7 routes of their own (P1 crash incidents, P7 file search, hung server
+ * detection), appended to `API_ROUTES` in `./openapi`. Routes added in v7
+ * that extend an existing area are listed with that area instead, with
+ * `since: "v7"`: backup exclusions and backup space (`./openapi-backups`),
+ * Source plugins and datapacks (`./openapi-mods`). The v7 contract test pins
+ * this list; the route-mount parity test in apps/server covers every row
+ * wherever it is listed.
  */
 export const V7_ROUTES: readonly ApiRoute[] = [
 	route({
