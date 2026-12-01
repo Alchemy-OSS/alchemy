@@ -5,12 +5,8 @@ import { accountAddonMeter } from "@alchemy/shared/addon-meters";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AccountAddonRow, AccountAddonStore } from "./account-addon-store";
 import { usageServersGoneAt } from "./account-paid-servers";
-import {
-	isClientRejection,
-	MAX_REJECTED_ATTEMPTS,
-	USAGE_EVENT_NAME,
-	usageBackoffMs,
-} from "./usage";
+import { reportBatch, usageBackoffMs, writtenOff } from "./polar-report";
+import { USAGE_EVENT_NAME } from "./usage";
 
 const log = createLogger("billing.account-addons");
 
@@ -206,49 +202,32 @@ export class AccountAddonMeter {
 		}
 	}
 
-	/** One batch; a 4xx on the batch falls back to one event per call. */
-	private async report(
-		batch: Outgoing[],
-		now: Date
-	): Promise<{ sent: number; unreachable: boolean }> {
-		try {
-			await this.ingest(batch, now);
-			return { sent: batch.length, unreachable: false };
-		} catch (error) {
-			if (!isClientRejection(error) || batch.length === 1) {
-				await this.markFailed(batch, error, now);
-				return { sent: 0, unreachable: !isClientRejection(error) };
-			}
-		}
-		let sent = 0;
-		for (const item of batch) {
-			try {
-				await this.ingest([item], now);
-				sent += 1;
-			} catch (error) {
-				await this.markFailed([item], error, now);
-				if (!isClientRejection(error)) {
-					return { sent, unreachable: true };
-				}
-			}
-		}
-		return { sent, unreachable: false };
+	/** One batch, with the shared fallback and retry policy (`./polar-report`). */
+	private report(batch: Outgoing[], now: Date) {
+		return reportBatch(batch, {
+			failed: (items, error, rejectedAlone) =>
+				this.markFailed(items, error, now, rejectedAlone),
+			send: async (items) => {
+				await this.ingest(items, now);
+				return items.length;
+			},
+		});
 	}
 
 	/** Back off, or write off an event Polar keeps rejecting on its own. */
 	private async markFailed(
 		batch: Outgoing[],
 		error: unknown,
-		now: Date
+		now: Date,
+		rejectedAlone: boolean
 	): Promise<void> {
 		const message = errorMessage(error).slice(0, 500);
-		const rejectedAlone = batch.length === 1 && isClientRejection(error);
 		log.error("polar account add-on ingest failed", {
 			error: message,
 			events: batch.length,
 		});
 		for (const { pending, row } of batch) {
-			if (rejectedAlone && row.attempts + 1 >= MAX_REJECTED_ATTEMPTS) {
+			if (writtenOff(row.attempts, rejectedAlone)) {
 				log.error(
 					"account add-on event written off after repeated rejections",
 					{
