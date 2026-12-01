@@ -52,9 +52,11 @@ import {
 	isConsoleFindShortcut,
 	isValidConsoleSearch,
 	loadScreenReaderMode,
+	NARROW_CONSOLE_QUERY,
 	type PlainLogLine,
 	reapplyConsoleSearch,
 	saveScreenReaderMode,
+	shouldPreloadTerminal,
 } from "@/lib/panel/console";
 import {
 	type ConsoleFilter,
@@ -86,6 +88,14 @@ const XtermView = dynamic(() => import("./xterm-view"), {
 	ssr: false,
 });
 
+// Start loading the terminal as soon as this tab's code runs (a hard load
+// still waits for the server record before the tab renders), so the chunk
+// downloads alongside that request instead of after it. Phones show the
+// plain log and skip it.
+if (shouldPreloadTerminal(globalThis.window)) {
+	import("./xterm-view").catch(() => undefined);
+}
+
 const HISTORY_LIMIT = 100;
 /** How long the screen-reader log stays silent after a reset rebuilds it. */
 const QUIET_RESET_MS = 250;
@@ -100,13 +110,11 @@ const EMPTY_SEARCH: ConsoleSearchState = {
 	term: "",
 };
 
-const NARROW_QUERY = "(max-width: 639px)";
-
 /** True below the `sm` breakpoint (phones). */
 function useNarrowViewport(): boolean {
 	const [narrow, setNarrow] = useState(false);
 	useEffect(() => {
-		const media = window.matchMedia(NARROW_QUERY);
+		const media = window.matchMedia(NARROW_CONSOLE_QUERY);
 		const update = () => setNarrow(media.matches);
 		update();
 		media.addEventListener("change", update);
@@ -391,7 +399,6 @@ function ConsoleOutput({
 	gameId,
 	plainSearch,
 	subscribe,
-	getLines,
 	onCount,
 	onSearchReady,
 }: {
@@ -401,7 +408,6 @@ function ConsoleOutput({
 	gameId: GameId;
 	plainSearch: ConsoleSearchState | null;
 	subscribe: (listener: ConsoleListener) => () => void;
-	getLines: () => string[];
 	onCount: (count: number) => void;
 	onSearchReady: (controller: ConsoleSearchController | null) => void;
 }) {
@@ -410,7 +416,6 @@ function ConsoleOutput({
 			<FilteredLog
 				filter={filter}
 				gameId={gameId}
-				getLines={getLines}
 				onCount={onCount}
 				search={plainSearch}
 				subscribe={subscribe}
@@ -728,7 +733,6 @@ function ConsolePanel() {
 			<ConsoleOutput
 				filter={filter}
 				gameId={game.id}
-				getLines={getConsoleLines}
 				onCount={setPlainCount}
 				onSearchReady={consoleSearch.onReady}
 				plainSearch={plainSearch}

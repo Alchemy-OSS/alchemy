@@ -41,6 +41,29 @@ export function saveScreenReaderMode(enabled: boolean): void {
 	}
 }
 
+/** Below the `sm` breakpoint (phones) the console is the plain log, not the terminal. */
+export const NARROW_CONSOLE_QUERY = "(max-width: 639px)";
+
+/**
+ * Whether this browser will show the terminal, so its code is worth
+ * loading before the Console tab renders: not on the server, not on
+ * phones, not in screen-reader mode.
+ */
+export function shouldPreloadTerminal(
+	win: Pick<Window, "localStorage" | "matchMedia"> | undefined
+): boolean {
+	if (!win) {
+		return false;
+	}
+	let screenReader = false;
+	try {
+		screenReader = win.localStorage.getItem(SCREEN_READER_MODE_KEY) === "1";
+	} catch {
+		// Storage unavailable: the terminal is the default view.
+	}
+	return !(screenReader || win.matchMedia(NARROW_CONSOLE_QUERY).matches);
+}
+
 /** Lines kept in the screen-reader log (older lines scroll away). */
 export const SCREEN_READER_LOG_LINES = 500;
 
