@@ -203,6 +203,17 @@ describe("quantity change billing (credits)", () => {
 		expect(lastMinute).toBe(1);
 	});
 
+	it("rounds a charge up and a refund down to whole cents", () => {
+		const twoDaysLeft = new Date("2026-11-29T00:00:00Z");
+		// 1 GB for 2 of 30 days at 5 cents a month is a third of a cent.
+		expect(
+			quantityChangeCents({ ...base, fromGb: 10, now: twoDaysLeft, toGb: 11 })
+		).toBe(1);
+		expect(
+			quantityChangeCents({ ...base, fromGb: 11, now: twoDaysLeft, toGb: 10 })
+		).toBe(0);
+	});
+
 	it("charges a whole month at the start of the period and nothing after it", () => {
 		expect(
 			quantityChangeCents({ ...base, fromGb: 0, now: periodStart, toGb: 20 })

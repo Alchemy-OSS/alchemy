@@ -207,7 +207,10 @@ describe("quantity changes", () => {
 		expect(w.wallet.refunds).toEqual([]);
 		expect((await w.service.dto(PAID)).allowance.extraGb).toBe(20);
 		const lowered = await w.service.setQuantity(PAID, { gb: 15 }, "owner-1");
-		expect(lowered.refundedCents).toBe(halfMonth(5));
+		// A refund rounds down to whole cents.
+		expect(lowered.refundedCents).toBe(
+			Math.floor((5 * backupStoragePrice().monthlyCents) / 2)
+		);
 	});
 
 	it("refuses buying while the platform does not sell it, but lets GB be lowered", async () => {
