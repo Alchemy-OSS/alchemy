@@ -11,6 +11,8 @@ import {
 	MongoAccountAddonStore,
 } from "../billing/account-addon-store";
 import { ApiHttpError, conflict, notFound } from "../lib/errors";
+import { isDuplicateKeyError } from "../lib/mongo-errors";
+import { addonChangeBusy } from "./change-lock";
 import type { AddonPayer } from "./quote";
 import type { AddonServerRecord } from "./types";
 
@@ -276,7 +278,16 @@ export class AccountBillingState implements AddonBillingState {
 		if (current) {
 			await this.store.end(payer.accountId, addonId, at);
 		}
-		await this.store.open(payer.accountId, addonId, units, at);
+		try {
+			await this.store.open(payer.accountId, addonId, units, at);
+		} catch (error) {
+			// Another change opened the row first (unique active row): a clean
+			// conflict instead of a 500 (verify-B money-addons 8).
+			if (isDuplicateKeyError(error)) {
+				throw addonChangeBusy();
+			}
+			throw error;
+		}
 	}
 }
 
