@@ -1755,7 +1755,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Change plan (ends a trial)
+         * Change plan
          * @description Requires permission: billing.
          */
         post: operations["postApiServersIdPlan"];

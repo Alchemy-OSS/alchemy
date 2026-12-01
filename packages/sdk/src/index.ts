@@ -16,6 +16,7 @@ export {
 	ConnectionError,
 	isApiError,
 	TimeoutError,
+	userLinkOf,
 	WebhookVerificationError,
 } from "./errors";
 export type { components, operations, paths } from "./generated/api";

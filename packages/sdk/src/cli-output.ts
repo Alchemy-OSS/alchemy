@@ -3,6 +3,7 @@ import {
 	ApiError,
 	ConnectionError,
 	TimeoutError,
+	userLinkOf,
 } from "./errors";
 
 /**
@@ -85,10 +86,7 @@ export function describeCliError(error: unknown): CliError {
 	}
 	if (error instanceof ApiError) {
 		const details = detailsOf(error);
-		const link = [details.approvalUrl, details.checkoutUrl].find(
-			(value): value is string =>
-				typeof value === "string" && value.startsWith("https://")
-		);
+		const link = userLinkOf(details);
 		const next = typeof details.next === "string" ? details.next : undefined;
 		return {
 			code: error.code,

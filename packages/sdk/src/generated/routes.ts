@@ -124,7 +124,7 @@ export class Routes {
 	}
 
 	/**
-	 * Hibernate (scale to zero)
+	 * Hibernate (scale to zero).
 	 * `POST /api/servers/{id}/hibernate`
 	 */
 	sleepServer(...args: CallArgs<Operation<"/api/servers/{id}/hibernate", "post">>) {
@@ -189,7 +189,7 @@ export class Routes {
 	}
 
 	/**
-	 * Provisioning jobs (summaries)
+	 * Provisioning jobs (summaries).
 	 * `GET /api/servers/{id}/jobs`
 	 */
 	listJobs(...args: CallArgs<Operation<"/api/servers/{id}/jobs", "get">>) {
@@ -222,7 +222,7 @@ export class Routes {
 	}
 
 	/**
-	 * Change plan (ends a trial)
+	 * Change plan.
 	 * Spends money: the answer can be a payment or approval link for a person.
 	 * `POST /api/servers/{id}/plan`
 	 */
@@ -402,7 +402,7 @@ export class Routes {
 	}
 
 	/**
-	 * Buy, change or remove extra backup space (GB a month)
+	 * Buy, change or remove extra backup space (GB a month).
 	 * `PATCH /api/servers/{id}/backup-storage/quantity`
 	 */
 	setBackupSpaceQuantity(...args: CallArgs<Operation<"/api/servers/{id}/backup-storage/quantity", "patch">>) {
@@ -777,7 +777,7 @@ export class Routes {
 	}
 
 	/**
-	 * Remove a member (or leave with `me`)
+	 * Remove a member (or leave with `me`).
 	 * Cannot be undone.
 	 * `DELETE /api/servers/{id}/members/{memberId}`
 	 */
