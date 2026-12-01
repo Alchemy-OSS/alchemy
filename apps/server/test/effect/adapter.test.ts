@@ -276,7 +276,7 @@ function setup() {
 		routes.handle(
 			Effect.gen(function* () {
 				const c = yield* HonoContext;
-				yield* Effect.sleep(5);
+				yield* attempt(() => new Promise((resolve) => setImmediate(resolve)));
 				yield* Effect.yieldNow;
 				yield* attempt(() => new Promise((resolve) => setTimeout(resolve, 5)));
 				return c.json({ capabilities: [...currentClientCapabilities()] });
@@ -292,7 +292,7 @@ function setup() {
 			Effect.gen(function* () {
 				const c = yield* HonoContext;
 				const user = yield* CurrentUser;
-				yield* Effect.sleep(5);
+				yield* Effect.yieldNow;
 				return c.json({
 					actor: currentActor()?.actorType ?? null,
 					id: user.id,

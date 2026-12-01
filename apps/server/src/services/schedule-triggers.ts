@@ -56,7 +56,10 @@ type Timer = ReturnType<typeof setTimeout>;
 export interface ScheduleTriggerDeps {
 	clearTimer?: (timer: Timer) => void;
 	debounceMs?: number;
-	/** Enabled event and "after" schedules of a server (default: MongoDB). */
+	/**
+	 * Every schedule of a server (default: MongoDB). The cron and once ones
+	 * start nothing here, but an "after" run names the schedule it follows.
+	 */
 	findSchedules?: (serverId: string) => Promise<TriggerSchedule[]>;
 	/** Status of a server for the asleep check (default: MongoDB). */
 	loadServer?: (serverId: string) => Promise<TriggerServerState | null>;
@@ -81,11 +84,7 @@ const EMPTY_PLAYERS: PlayerView = { online: 0, players: [], supported: true };
 async function findTriggerSchedules(
 	serverId: string
 ): Promise<TriggerSchedule[]> {
-	const docs = await Schedule.find({
-		enabled: true,
-		serverId: toObjectId(serverId),
-		"trigger.kind": { $in: ["event", "after"] },
-	})
+	const docs = await Schedule.find({ serverId: toObjectId(serverId) })
 		.select({ enabled: 1, name: 1, trigger: 1 })
 		.lean()
 		.exec();

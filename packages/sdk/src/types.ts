@@ -88,3 +88,11 @@ export type ServerSocketMessage = Schemas["ServerSocketMessage"];
 export type ClientSocketMessage = Schemas["ClientSocketMessage"];
 export type NotificationPayload = Schemas["NotificationPayload"];
 export type NotificationEvent = Schemas["NotificationEvent"];
+/**
+ * What backups leave out, as the API answers it. The contract cleans the
+ * list up with a transform, which the generated answer type cannot follow,
+ * so this is the request shape with every field filled in.
+ */
+export type BackupExcludeSettings = Required<
+	Schemas["BackupExcludeSettingsInput"]
+>;

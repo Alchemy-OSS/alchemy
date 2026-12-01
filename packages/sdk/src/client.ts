@@ -1,18 +1,17 @@
 import { type AlchemyOptions, HttpClient } from "./http";
-import {
-	Account,
-	Backups,
-	Domains,
-	Files,
-	Members,
-	Mods,
-	Notifications,
-	Platform,
-	Players,
-	Schedules,
-	Servers,
-	Worlds,
-} from "./resources";
+import { Account } from "./resources/account";
+import { Backups } from "./resources/backups";
+import { Domains } from "./resources/domains";
+import { Files } from "./resources/files";
+import { Members } from "./resources/members";
+import { Mods } from "./resources/mods";
+import { Notifications } from "./resources/notifications";
+import { Platform } from "./resources/platform";
+import { Players } from "./resources/players";
+import { Schedules } from "./resources/schedules";
+import { Servers } from "./resources/servers";
+import { SourceMods } from "./resources/source-mods";
+import { Worlds } from "./resources/worlds";
 
 /**
  * Client of the Alchemy API.
@@ -43,6 +42,8 @@ export class Alchemy extends HttpClient {
 	readonly players: Players;
 	readonly schedules: Schedules;
 	readonly servers: Servers;
+	/** SourceMod and CounterStrikeSharp plugins of the Source games. */
+	readonly sourceMods: SourceMods;
 	readonly worlds: Worlds;
 
 	constructor(options: AlchemyOptions = {}) {
@@ -58,6 +59,7 @@ export class Alchemy extends HttpClient {
 		this.players = new Players(this);
 		this.schedules = new Schedules(this);
 		this.servers = new Servers(this);
+		this.sourceMods = new SourceMods(this);
 		this.worlds = new Worlds(this);
 	}
 }

@@ -214,9 +214,11 @@ describe("the clock", () => {
 	itMongo("once runs and switches itself off, keeping the log", async () => {
 		const calls: string[] = [];
 		const server = await createGameServer("owner");
+		// A once schedule is due only after its date has passed, so the stored
+		// date lies in the past here too (a future one would be the next run).
 		const schedule = await createSchedule(server._id.toString(), {
 			nextRunAt: new Date(Date.now() - 60_000),
-			trigger: { at: "2026-12-03T18:00", kind: "once" },
+			trigger: { at: "2026-11-03T18:00", kind: "once" },
 		});
 		const scheduler = new Scheduler(makeDeps(calls), { instanceId: "x" });
 		expect(await scheduler.tick()).toBe(1);

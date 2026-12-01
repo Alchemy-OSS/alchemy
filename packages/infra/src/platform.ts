@@ -297,7 +297,7 @@ const turnstileSiteKeyEnv = (
 /**
  * Why the API this stack deploys would not bill servers for real, one entry
  * per variable. The production API refuses to boot in each of these cases
- * (`assertProductionConfig` in apps/server/src/config.ts); the plan fails
+ * (`assertProductionConfig` in apps/server/src/production-guard.ts); the plan fails
  * instead. `BILLING_MODE` and `POLAR_SERVER` have no default here: the
  * API's own defaults (`disabled`, `sandbox`) give servers away.
  * `ALLOW_UNBILLED_PRODUCTION=1` skips the billing entries, never the driver.

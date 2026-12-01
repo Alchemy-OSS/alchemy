@@ -1,0 +1,348 @@
+import { AlchemyError, TimeoutError } from "../errors";
+import { LiveConnection, type LiveHandlers } from "../live";
+import type {
+	GameServer,
+	PlanId,
+	PowerAction,
+	RequestOptions,
+	Schemas,
+	ServerStatus,
+} from "../types";
+import { type Body, type Query, Resource } from "./base";
+
+export interface WaitOptions {
+	/** Time between checks. Default 3 seconds. */
+	intervalMs?: number;
+	signal?: AbortSignal;
+	/** Give up after this long. Default 10 minutes. */
+	timeoutMs?: number;
+}
+
+const WAIT_INTERVAL_MS = 3000;
+const WAIT_TIMEOUT_MS = 10 * 60_000;
+/** Statuses a server does not leave on its own. */
+const FINAL_STATUSES: readonly ServerStatus[] = ["deleted", "error"];
+
+export class Servers extends Resource {
+	/** Servers you own and servers shared with you, newest first. */
+	async list(options?: RequestOptions): Promise<GameServer[]> {
+		const { servers } = await this.http.request("get", "/api/servers", options);
+		return servers;
+	}
+
+	get(id: string, options?: RequestOptions) {
+		return this.http.request("get", "/api/servers/{id}", {
+			...options,
+			params: { id },
+		});
+	}
+
+	/**
+	 * Create a server. Needs an owner key scoped to all servers. With billing
+	 * on, the answer carries a `checkoutUrl` that a person must pay before the
+	 * server is provisioned; it is null when the server was queued directly.
+	 */
+	create(body: Schemas["CreateServerInput"], options?: RequestOptions) {
+		return this.http.request("post", "/api/servers", { ...options, body });
+	}
+
+	/** Change the name, variables, ports, auto-sleep and other settings. */
+	update(
+		id: string,
+		body: Schemas["UpdateServerInput"],
+		options?: RequestOptions
+	) {
+		return this.http.request("patch", "/api/servers/{id}", {
+			...options,
+			body,
+			params: { id },
+		});
+	}
+
+	/** Delete a server and its data. Needs an owner key with `delete`. */
+	delete(id: string, options?: RequestOptions) {
+		return this.http.request("delete", "/api/servers/{id}", {
+			...options,
+			params: { id },
+		});
+	}
+
+	/** Start, stop, restart or kill the game process. */
+	power(id: string, action: PowerAction, options?: RequestOptions) {
+		return this.http.request("post", "/api/servers/{id}/power", {
+			...options,
+			body: { action },
+			params: { id },
+		});
+	}
+
+	start(id: string, options?: RequestOptions) {
+		return this.power(id, "start", options);
+	}
+
+	stop(id: string, options?: RequestOptions) {
+		return this.power(id, "stop", options);
+	}
+
+	restart(id: string, options?: RequestOptions) {
+		return this.power(id, "restart", options);
+	}
+
+	/** Put the server to sleep: the machine is removed, the data is kept. */
+	hibernate(id: string, options?: RequestOptions) {
+		return this.http.request("post", "/api/servers/{id}/hibernate", {
+			...options,
+			params: { id },
+		});
+	}
+
+	/** Wake a sleeping server. Follow with {@link waitFor} `"active"`. */
+	wake(id: string, options?: RequestOptions) {
+		return this.http.request("post", "/api/servers/{id}/wake", {
+			...options,
+			params: { id },
+		});
+	}
+
+	/** Replace the machine and keep the data (also updates the agent). */
+	redeploy(id: string, options?: RequestOptions) {
+		return this.http.request("post", "/api/servers/{id}/redeploy", {
+			...options,
+			params: { id },
+		});
+	}
+
+	reinstall(
+		id: string,
+		body: Body<"/api/servers/{id}/reinstall"> = {},
+		options?: RequestOptions
+	) {
+		return this.http.request("post", "/api/servers/{id}/reinstall", {
+			...options,
+			body,
+			params: { id },
+		});
+	}
+
+	acceptEula(id: string, options?: RequestOptions) {
+		return this.http.request("post", "/api/servers/{id}/eula", {
+			...options,
+			body: { accept: true },
+			params: { id },
+		});
+	}
+
+	/**
+	 * Move the server to another plan (more or less memory and CPU). Needs an
+	 * owner key with `billing`. A running server restarts on the new machine;
+	 * `apply` in the answer says how the change is carried out.
+	 */
+	changePlan(id: string, planId: PlanId, options?: RequestOptions) {
+		return this.http.request("post", "/api/servers/{id}/plan", {
+			...options,
+			body: { planId },
+			params: { id },
+		});
+	}
+
+	/** A fresh checkout link for a server that is waiting for its payment. */
+	checkout(id: string, options?: RequestOptions) {
+		return this.http.request("post", "/api/servers/{id}/checkout", {
+			...options,
+			params: { id },
+		});
+	}
+
+	/**
+	 * Turn a paid add-on on, for example `"static-ip"`, and pay for it with
+	 * the server. Needs a key with `settings` and `billing`. A server billed
+	 * by subscription answers 402 with the code `checkout_required` and a
+	 * `checkoutUrl` that a person must pay first; the add-on then turns on
+	 * by itself. The answer is the updated server.
+	 */
+	enableAddon(id: string, addonId: string, options?: RequestOptions) {
+		return this.http.request("post", "/api/servers/{id}/addons/{addonId}", {
+			...options,
+			params: { addonId, id },
+		});
+	}
+
+	/**
+	 * Turn an add-on off and stop paying for it. Needs a key with `settings`
+	 * and `billing`. The answer is the updated server.
+	 */
+	disableAddon(id: string, addonId: string, options?: RequestOptions) {
+		return this.http.request("delete", "/api/servers/{id}/addons/{addonId}", {
+			...options,
+			params: { addonId, id },
+		});
+	}
+
+	/** Run a console command, for example `say Restart in 5 minutes`. */
+	command(id: string, command: string, options?: RequestOptions) {
+		return this.http.request("post", "/api/servers/{id}/command", {
+			...options,
+			body: { command },
+			params: { id },
+		});
+	}
+
+	/** The newest console lines. */
+	async console(
+		id: string,
+		query: Query<"/api/servers/{id}/console"> = {},
+		options?: RequestOptions
+	): Promise<string[]> {
+		const { lines } = await this.http.request(
+			"get",
+			"/api/servers/{id}/console",
+			{ ...options, params: { id }, query }
+		);
+		return lines;
+	}
+
+	/** Power state and the latest CPU, memory, disk and player numbers. */
+	stats(id: string, options?: RequestOptions) {
+		return this.http.request("get", "/api/servers/{id}/stats", {
+			...options,
+			params: { id },
+		});
+	}
+
+	/** Metrics history (CPU, memory, players) with insights. */
+	metrics(
+		id: string,
+		query: Query<"/api/servers/{id}/metrics"> = {},
+		options?: RequestOptions
+	) {
+		return this.http.request("get", "/api/servers/{id}/metrics", {
+			...options,
+			params: { id },
+			query,
+		});
+	}
+
+	crashes(id: string, options?: RequestOptions) {
+		return this.http.request("get", "/api/servers/{id}/crashes", {
+			...options,
+			params: { id },
+		});
+	}
+
+	async activity(
+		id: string,
+		query: Query<"/api/servers/{id}/activity"> = {},
+		options?: RequestOptions
+	) {
+		const { activity } = await this.http.request(
+			"get",
+			"/api/servers/{id}/activity",
+			{ ...options, params: { id }, query }
+		);
+		return activity;
+	}
+
+	/** Provisioning jobs (deploy, wake, hibernate, redeploy), newest first. */
+	jobs(id: string, options?: RequestOptions) {
+		return this.http.request("get", "/api/servers/{id}/jobs", {
+			...options,
+			params: { id },
+		});
+	}
+
+	job(id: string, jobId: string, options?: RequestOptions) {
+		return this.http.request("get", "/api/servers/{id}/jobs/{jobId}", {
+			...options,
+			params: { id, jobId },
+		});
+	}
+
+	version(id: string, options?: RequestOptions) {
+		return this.http.request("get", "/api/servers/{id}/version", {
+			...options,
+			params: { id },
+		});
+	}
+
+	changeVersion(
+		id: string,
+		body: Schemas["ChangeVersionInput"],
+		options?: RequestOptions
+	) {
+		return this.http.request("post", "/api/servers/{id}/version", {
+			...options,
+			body,
+			params: { id },
+		});
+	}
+
+	/** Connection details for SFTP clients. */
+	sftp(id: string, options?: RequestOptions) {
+		return this.http.request("get", "/api/servers/{id}/sftp", {
+			...options,
+			params: { id },
+		});
+	}
+
+	/**
+	 * Poll until the server reaches a status, or until `until` returns true.
+	 * Rejects with a {@link TimeoutError} after `timeoutMs`, and at once when
+	 * the server ends in `error` or `deleted` instead.
+	 *
+	 * ```ts
+	 * await client.servers.wake(id);
+	 * const server = await client.servers.waitFor(id, "active");
+	 * ```
+	 */
+	async waitFor(
+		id: string,
+		until:
+			| ServerStatus
+			| readonly ServerStatus[]
+			| ((s: GameServer) => boolean),
+		options: WaitOptions = {}
+	): Promise<GameServer> {
+		const wanted = typeof until === "string" ? [until] : until;
+		const done =
+			typeof wanted === "function"
+				? wanted
+				: (server: GameServer) => wanted.includes(server.status);
+		const deadline = Date.now() + (options.timeoutMs ?? WAIT_TIMEOUT_MS);
+		for (;;) {
+			const server = await this.get(id, { signal: options.signal });
+			if (done(server)) {
+				return server;
+			}
+			if (FINAL_STATUSES.includes(server.status)) {
+				throw new AlchemyError(
+					`Server ${id} is ${server.status}: ${server.statusMessage ?? "no details"}`
+				);
+			}
+			if (Date.now() >= deadline) {
+				throw new TimeoutError(
+					`Server ${id} is still ${server.status} after waiting`
+				);
+			}
+			await new Promise((resolve) =>
+				setTimeout(resolve, options.intervalMs ?? WAIT_INTERVAL_MS)
+			);
+			options.signal?.throwIfAborted();
+		}
+	}
+
+	/**
+	 * Open the live connection of a server: console lines, stats, power and
+	 * status changes as they happen. Reconnects on its own.
+	 *
+	 * ```ts
+	 * const live = client.servers.connect(id, {
+	 *   console: ({ lines }) => console.log(lines.join("\n")),
+	 *   stats: ({ stats }) => console.log(stats.players?.online),
+	 * });
+	 * live.command("list");
+	 * ```
+	 */
+	connect(id: string, handlers: LiveHandlers = {}): LiveConnection {
+		return new LiveConnection(this.http, id, handlers);
+	}
+}

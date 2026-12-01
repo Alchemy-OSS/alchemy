@@ -4,12 +4,12 @@
  */
 import { describe, expect, test } from "bun:test";
 
+import { loadConfig } from "../src/config";
 import {
 	ALLOW_UNBILLED_PRODUCTION_ENV,
 	assertProductionConfig,
-	loadConfig,
 	productionBillingProblems,
-} from "../src/config";
+} from "../src/production-guard";
 
 const live = {
 	billingMode: "subscription",
