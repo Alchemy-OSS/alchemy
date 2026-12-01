@@ -76,6 +76,21 @@ function billingStateUnavailable(): ApiHttpError {
 }
 
 /**
+ * Security M4: a metered add-on is sold only when the platform listed its
+ * meter state as live in Polar (`POLAR_LIVE_ADDON_METERS`); otherwise its
+ * events would land on no meter and the units would be free.
+ */
+function assertMeterLive(
+	charge: PlanCharge,
+	meterState: string,
+	liveMeters: ReadonlySet<string>
+): void {
+	if (charge === "metered" && !liveMeters.has(meterState)) {
+		throw billingStateUnavailable();
+	}
+}
+
+/**
  * Server record field with the billable units of the add-ons without a
  * switch handler, one key per add-on id (`{ "database-mysql": 2 }`).
  * Absent: nothing billed. The usage meter reads it through
@@ -120,6 +135,7 @@ export interface AddonBillingState {
  */
 export class ServerRecordBillingState implements AddonBillingState {
 	private readonly billingMode: BillingMode;
+	private readonly liveMeters: ReadonlySet<string>;
 	private readonly ready: () => boolean;
 	private readonly serverMode: (
 		serverId: string
@@ -127,6 +143,8 @@ export class ServerRecordBillingState implements AddonBillingState {
 
 	constructor(options: {
 		billingMode: BillingMode;
+		/** Meter states live in Polar (none by default: metered units are refused). */
+		liveMeters?: readonly string[];
 		ready?: () => boolean;
 		/** The server's billing mode (undefined: no such server). */
 		serverMode?: (
@@ -134,6 +152,7 @@ export class ServerRecordBillingState implements AddonBillingState {
 		) => Promise<ServerBillingMode | null | undefined>;
 	}) {
 		this.billingMode = options.billingMode;
+		this.liveMeters = new Set(options.liveMeters ?? []);
 		this.ready =
 			options.ready ??
 			(() => Boolean(GameServer.schema.path(ADDON_UNITS_FIELD)));
@@ -154,7 +173,8 @@ export class ServerRecordBillingState implements AddonBillingState {
 		units: number
 	): Promise<void> {
 		const { serverId } = payer;
-		if (!(serverId && this.ready() && serverAddonMeter(addonId))) {
+		const meter = serverAddonMeter(addonId);
+		if (!(serverId && this.ready() && meter)) {
 			throw billingStateUnavailable();
 		}
 		const path = `${ADDON_UNITS_FIELD}.${addonId}`;
@@ -169,9 +189,11 @@ export class ServerRecordBillingState implements AddonBillingState {
 		if (mode === undefined) {
 			throw notFound("Server not found");
 		}
-		if (planCharge(this.billingMode, mode) === "refused") {
+		const charge = planCharge(this.billingMode, mode);
+		if (charge === "refused") {
 			throw addonPlanTypeUnavailable();
 		}
+		assertMeterLive(charge, meter.meterState, this.liveMeters);
 		await GameServer.updateOne(
 			{ _id: serverId },
 			{ $set: { [path]: units } }
@@ -190,16 +212,20 @@ export class ServerRecordBillingState implements AddonBillingState {
 export class AccountBillingState implements AddonBillingState {
 	private readonly billingMode: BillingMode;
 	private readonly hasUsageServer: (accountId: string) => Promise<boolean>;
+	private readonly liveMeters: ReadonlySet<string>;
 	private readonly now: () => Date;
 	private readonly store: AccountAddonStore;
 
 	constructor(options: {
 		billingMode: BillingMode;
 		hasUsageServer?: (accountId: string) => Promise<boolean>;
+		/** Meter states live in Polar (none by default: metered units are refused). */
+		liveMeters?: readonly string[];
 		now?: () => Date;
 		store: AccountAddonStore;
 	}) {
 		this.billingMode = options.billingMode;
+		this.liveMeters = new Set(options.liveMeters ?? []);
 		this.store = options.store;
 		this.now = options.now ?? (() => new Date());
 		this.hasUsageServer =
@@ -221,7 +247,8 @@ export class AccountBillingState implements AddonBillingState {
 		addonId: string,
 		units: number
 	): Promise<void> {
-		if (!accountAddonMeter(addonId)) {
+		const meter = accountAddonMeter(addonId);
+		if (!meter) {
 			throw billingStateUnavailable();
 		}
 		const at = this.now();
@@ -236,6 +263,7 @@ export class AccountBillingState implements AddonBillingState {
 		if (charge === "none") {
 			return;
 		}
+		assertMeterLive(charge, meter.meterState, this.liveMeters);
 		if (!(await this.hasUsageServer(payer.accountId))) {
 			throw conflict(
 				"Add a paid server to your account first: this add-on is billed with it",
@@ -281,12 +309,16 @@ export class PlanBillingState implements AddonBillingState {
  * mode: server add-ons on the server record, account add-ons in
  * `account_addons` (the account meter bills them).
  */
-export function planBillingState(billingMode: BillingMode): PlanBillingState {
+export function planBillingState(
+	billingMode: BillingMode,
+	liveMeters: readonly string[]
+): PlanBillingState {
 	return new PlanBillingState({
 		account: new AccountBillingState({
 			billingMode,
+			liveMeters,
 			store: new MongoAccountAddonStore(),
 		}),
-		server: new ServerRecordBillingState({ billingMode }),
+		server: new ServerRecordBillingState({ billingMode, liveMeters }),
 	});
 }

@@ -1,11 +1,7 @@
 import { join, resolve } from "node:path";
 
 import { parsePolarProducts } from "@alchemy/auth/lib/payments";
-import {
-	type CapacityResource,
-	CapacityResourceSchema,
-	HETZNER_LIMIT_ENV,
-} from "@alchemy/shared/availability";
+import type { CapacityResource } from "@alchemy/shared/availability";
 import {
 	type BackupS3Config,
 	parseBackupS3Config,
@@ -22,6 +18,7 @@ import {
 } from "@alchemy/shared/observability";
 import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 
+import { parseHetznerLimits } from "./config-hetzner";
 import type { CoercedEnvSchema } from "./env";
 import { loadServerBrand } from "./lib/brand";
 import type { PlatformSecret } from "./lib/secret-box";
@@ -118,6 +115,11 @@ export interface AppConfig {
 	 */
 	platformSecrets: PlatformSecret[];
 	polarAccessToken: string | null;
+	/**
+	 * Security M4: meter states of the add-ons paid with the plan whose Polar
+	 * meter exists (POLAR_LIVE_ADDON_METERS); units of any other are refused.
+	 */
+	polarLiveAddonMeters: string[];
 	polarProducts: Record<string, string>;
 	polarServer: "sandbox" | "production";
 	polarSuccessUrl: string;
@@ -310,26 +312,6 @@ export const DEFAULT_MAX_CONCURRENT_JOBS = 4;
 /** v5 M3: Hetzner requests kept for wakes (of 3600 per hour). */
 export const DEFAULT_HETZNER_RATE_LIMIT_RESERVE = 300;
 
-/** `HETZNER_LIMIT_*` as numbers (unset / invalid = unknown). */
-export function parseHetznerLimits(
-	env: Record<string, unknown>
-): Partial<Record<CapacityResource, number>> {
-	const limits: Partial<Record<CapacityResource, number>> = {};
-	for (const resource of CapacityResourceSchema.options) {
-		const raw = env[HETZNER_LIMIT_ENV[resource]];
-		const value = typeof raw === "number" ? raw : Number(raw);
-		if (
-			raw !== undefined &&
-			raw !== "" &&
-			Number.isInteger(value) &&
-			value > 0
-		) {
-			limits[resource] = value;
-		}
-	}
-	return limits;
-}
-
 const truthy = (value: string | undefined | null): boolean =>
 	["1", "true", "yes"].includes((value ?? "").trim().toLowerCase());
 
@@ -471,6 +453,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		),
 		platformSecrets,
 		polarAccessToken: blank(env.POLAR_ACCESS_TOKEN),
+		polarLiveAddonMeters: splitList(env.POLAR_LIVE_ADDON_METERS),
 		polarProducts: parsePolarProducts(env.POLAR_PRODUCTS),
 		polarServer: env.POLAR_SERVER,
 		polarSuccessUrl: env.POLAR_SUCCESS_URL,

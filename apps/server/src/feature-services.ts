@@ -77,7 +77,10 @@ export function createFeatureServices(
 	// Add-on backup storage: allowance, retention and automatic offsite copies.
 	const backupStorage: BackupStorageService = new BackupStorageService({
 		backups: new MongoBackupListSource(),
-		billing: defaultBackupStorageBilling(config.billingMode),
+		billing: defaultBackupStorageBilling(
+			config.billingMode,
+			config.polarLiveAddonMeters
+		),
 		offsiteStatus: (server, slotsUsed) => offsite.summary(server, slotsUsed),
 		store: new MongoBackupStorageStore(),
 	});
