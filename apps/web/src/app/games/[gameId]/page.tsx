@@ -18,6 +18,7 @@ import { DISPLAY_H1, Section, SHELL } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
 import { firstBootText } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
+import { loadLivePrices } from "@/lib/live-prices";
 import { gamePlanName, planNameFor } from "@/lib/plan-names";
 import { isRecommendedPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
@@ -71,11 +72,15 @@ function variablePreview(variable: GameVariable): string {
 	return variable.default ? humanize(variable.default) : "Not set";
 }
 
+/** Live prices from the API (see `@/lib/live-prices`). */
+export const revalidate = 300;
+
 export default async function GamePage({
 	params,
 }: {
 	params: Promise<{ gameId: string }>;
 }) {
+	await loadLivePrices();
 	const game = getGame((await params).gameId);
 	if (!game) {
 		notFound();

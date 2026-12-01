@@ -252,6 +252,14 @@ await releaseDeletedServerNames().catch((error) =>
 		error: errorMessage(error),
 	})
 );
+// The live price book and sale pauses before the HTTP server serves a
+// price; then the price watch (startup run, every 6 hours, follow-ups).
+await deps.priceWatch?.refresh().catch((error) =>
+	log.error("price book load failed; seed prices in use", {
+		error: errorMessage(error),
+	})
+);
+deps.priceWatch?.start();
 watchdog.start();
 // The worker starts after the HTTP server is listening (local agents dial back immediately).
 setTimeout(() => {
@@ -274,6 +282,7 @@ const runtime: Runtime = {
 		usage?.stop();
 		maintenance.stop();
 		await watchdog.stop();
+		await deps.priceWatch?.stop();
 		deps.trial.stop();
 		deps.domains.stop();
 		deps.fleet.stop();

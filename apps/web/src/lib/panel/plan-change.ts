@@ -9,6 +9,12 @@ import {
 	validatePlanChange,
 } from "@alchemy/shared/plans";
 
+import {
+	isPlanPaused,
+	NO_SALE_PAUSES,
+	type SalePauses,
+} from "@alchemy/shared/sale-pauses";
+
 import { ApiRequestError } from "@/lib/api";
 import { formatMemory, formatRate } from "@/lib/format";
 
@@ -16,6 +22,8 @@ import { formatMemory, formatRate } from "@/lib/format";
 
 export interface PlanOption {
 	check: PlanChangeCheck;
+	/** The price watch paused new sales of this plan in the server's zone. */
+	paused?: boolean;
 	plan: Plan;
 }
 
@@ -25,6 +33,8 @@ export function planOptions(input: {
 	game: GameDefinition;
 	location: LocationId;
 	plans: readonly Plan[];
+	/** Live sale pauses (a paused plan cannot be the target). */
+	salePauses?: SalePauses;
 }): PlanOption[] {
 	return input.plans.map((plan) => ({
 		check: validatePlanChange({
@@ -33,6 +43,9 @@ export function planOptions(input: {
 			location: input.location,
 			target: plan,
 		}),
+		paused:
+			plan.id !== input.current.id &&
+			isPlanPaused(input.salePauses ?? NO_SALE_PAUSES, plan.id, input.location),
 		plan,
 	}));
 }

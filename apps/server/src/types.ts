@@ -11,6 +11,7 @@ import type { HetznerBudget } from "./lib/hetzner-budget";
 import type { TokenBucketLimiter } from "./lib/rate-limit";
 import type { UploadSlots } from "./lib/upload-slots";
 import type { Notifier } from "./notifications/notifier";
+import type { PriceWatch } from "./price-watch/job";
 import type { JobQueue } from "./provisioner/queue";
 import type { ServerBus } from "./realtime/bus";
 import type { Scheduler } from "./scheduler/scheduler";
@@ -105,6 +106,11 @@ export interface AppDeps {
 	offsite: OffsiteBackupService;
 	/** v4 F6: Hangar / Spiget plugin sources. */
 	plugins: PluginSources;
+	/**
+	 * The live Hetzner price watch (price book, sale pauses, Polar sync,
+	 * notices); absent in tests that do not need it.
+	 */
+	priceWatch?: PriceWatch;
 	queue: JobQueue;
 	/** Process-level state for /health/ready (v3 H12); set by index.ts. */
 	runtime?: RuntimeState;

@@ -217,6 +217,8 @@ export function createHealthRoutes(deps: AppDeps) {
 			draining: deps.runtime?.draining ?? false,
 			ok: true,
 			provisioner: deps.config.provisionerDriver,
+			// Last check, status and paused items (no token, no raw response).
+			...(deps.priceWatch ? { priceWatch: deps.priceWatch.summary() } : {}),
 		})
 	);
 	app.get("/health/live", (c) => c.json({ ok: true } satisfies HealthLiveDto));
