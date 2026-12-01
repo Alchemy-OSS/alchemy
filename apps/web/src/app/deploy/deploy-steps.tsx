@@ -1,11 +1,7 @@
 "use client";
 
 import type { PlanAvailabilityResponse } from "@alchemy/shared/availability";
-import {
-	GAME_LIST,
-	type GameDefinition,
-	type GameVariable,
-} from "@alchemy/shared/games";
+import type { GameDefinition, GameVariable } from "@alchemy/shared/games";
 import {
 	formatCents,
 	gameMemoryMb,
@@ -34,6 +30,7 @@ import { cn } from "@alchemy/ui/lib/utils";
 import { BellRing, Check, Eye, EyeOff, Lock } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 
+import { BetaBadge } from "@/components/beta-badge";
 import { ChoiceCard } from "@/components/choice-card";
 import { GameIcon } from "@/components/game-icon";
 import { PriceTag } from "@/components/price-tag";
@@ -51,6 +48,7 @@ import {
 	USAGE_MINIMUM_NOTE,
 } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
+import { PICKER_GAMES } from "@/lib/game-catalog";
 import {
 	type BillingMode,
 	cpuLabel,
@@ -59,11 +57,11 @@ import {
 	shortPlanName,
 } from "@/lib/plans-view";
 import {
-	STATIC_IP_DESCRIPTION,
-	STATIC_IP_TITLE,
 	staticIpBillingNote,
+	staticIpDescriptionFor,
 	staticIpPriceLabel,
-	WITHOUT_STATIC_IP_NOTE,
+	staticIpTitleFor,
+	withoutStaticIpNoteFor,
 } from "@/lib/static-ip";
 import { TRIAL_CHOICE, TRIAL_INACTIVE_DELETION_NOTE } from "@/lib/trial";
 
@@ -174,7 +172,7 @@ export function StepGame({
 				/>
 			</legend>
 			<div className="grid gap-2 sm:grid-cols-2">
-				{GAME_LIST.map((game) => (
+				{PICKER_GAMES.map((game) => (
 					<ChoiceCard
 						checked={selected === game.id}
 						key={game.id}
@@ -188,6 +186,7 @@ export function StepGame({
 								gameId={game.id}
 							/>
 							{game.name}
+							<BetaBadge game={game} />
 						</p>
 						<p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
 							Min {formatMemory(game.minMemoryMb)} · online in{" "}
@@ -584,12 +583,16 @@ const STATIC_IP_ON_NOTE =
 export interface StaticIpChoice {
 	billingMode: BillingMode;
 	checked: boolean;
+	/** The chosen game: the wake promise only shows for games that wake. */
+	game?: Pick<GameDefinition, "shortName" | "wakeOnConnect">;
 	onChange: (checked: boolean) => void;
 }
 
 function StaticIpOption({ choice }: { choice: StaticIpChoice }) {
 	const id = useId();
-	const note = choice.checked ? STATIC_IP_ON_NOTE : WITHOUT_STATIC_IP_NOTE;
+	const note = choice.checked
+		? STATIC_IP_ON_NOTE
+		: withoutStaticIpNoteFor(choice.game);
 	const noteId = `${id}-note`;
 	return (
 		<div className="mt-8 border-t pt-6">
@@ -604,7 +607,7 @@ function StaticIpOption({ choice }: { choice: StaticIpChoice }) {
 				<div className="grid min-w-0 flex-1 gap-1">
 					<div className="flex flex-wrap items-baseline justify-between gap-2">
 						<label className="font-medium text-sm" htmlFor={id}>
-							{STATIC_IP_TITLE}
+							{staticIpTitleFor(choice.game)}
 						</label>
 						<PriceTag
 							className="text-[13px] text-muted-foreground"
@@ -614,7 +617,8 @@ function StaticIpOption({ choice }: { choice: StaticIpChoice }) {
 						</PriceTag>
 					</div>
 					<p className="text-[13px] text-muted-foreground">
-						{STATIC_IP_DESCRIPTION} {staticIpBillingNote(choice.billingMode)}
+						{staticIpDescriptionFor(choice.game)}{" "}
+						{staticIpBillingNote(choice.billingMode)}
 					</p>
 					<p className="text-[13px] text-muted-foreground" id={noteId}>
 						{note}

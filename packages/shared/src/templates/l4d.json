@@ -1,0 +1,62 @@
+{
+  "beta": true,
+  "configFiles": [
+    { "label": "server.cfg", "path": "left4dead/cfg/server.cfg" }
+  ],
+  "consoleInput": true,
+  "description": "The first Left 4 Dead. Four survivors fight through the campaigns together, or play versus as the infected.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+  "family": "source",
+  "firstBootMinutes": 20,
+  "id": "l4d",
+  "installSizeGb": 8,
+  "minMemoryMb": 1024,
+  "name": "Left 4 Dead",
+  "ports": [
+    { "name": "game", "port": 27015, "protocol": "udp", "public": true },
+    { "name": "rcon", "port": 27015, "protocol": "tcp", "public": false }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 222840,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart"
+    ]
+  },
+  "shortName": "L4D",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "left4dead/egg-pterodactyl-left4-dead.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "sourceInfo": { "description": "Left 4 Dead", "folder": "left4dead" },
+  "startedPattern": "Connection to Steam servers successful\\.",
+  "steamAppId": 500,
+  "stop": { "command": "quit" },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "l4d_hospital01_apartment",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _",
+      "type": "string"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+---
+title: Rust
+description: Fix Rust servers that take long to start, players can't join or find, Oxide plugins that don't load, lost progress and memory problems. Beta.
+icon: Axe
+---
+
+Rust is in beta on Alchemy. See [Limits in beta](/docs/games/rust#limits-in-beta).
+
+## The first start takes a long time
+
+The first boot downloads the server through SteamCMD and generates the map. This
+takes up to about 20 minutes. The panel shows _Starting_ until the console prints
+`Server startup complete`. A bigger `RUST_SERVER_WORLDSIZE` may take longer to
+generate.
+
+## Players can't join
+
+1. Wait until the console shows `Server startup complete` and the panel shows
+   **Running**.
+2. Press **F1** in Rust and type `client.connect <host>:28015`. The port is 28015,
+   not the query port 28017.
+3. **The IP changed:** without the [Static IP add-on](/docs/static-ip), each wake
+   gives the server a new IP. Share the hostname instead.
+4. Work through the general [cannot connect](/docs/troubleshooting#players-cant-connect)
+   checklist.
+
+## Not in the server browser
+
+The server list uses the Steam query on UDP 28017. Check that the server is
+**Running**, then give the list a few minutes after a restart. Players can always
+join with `client.connect`.
+
+## Oxide plugins don't load
+
+1. Check that `RUST_OXIDE_ENABLED` (**Oxide (uMod)**) is on and restart. Oxide is
+   installed on start.
+2. Upload plugin `.cs` files into `oxide/plugins/`, not into the file manager root.
+3. Read the console after the start for plugin errors. A plugin built for an older
+   Rust version may fail after a game update.
+
+Carbon is not available on this image.
+
+## Progress is lost after a stop
+
+**Stop** lets Rust save the world, and the platform waits up to 120 seconds. A very
+large world may need longer. **Kill** never saves. Lower
+`RUST_SERVER_SAVE_INTERVAL` so less is lost when a stop goes wrong. The server
+saves on stop through RCON with `RUST_RCON_PASSWORD`, so the platform always keeps
+a password there.
+
+## Out of memory or crash loops
+
+- Rust needs at least 6 GB of game memory. A big world or many players need more.
+  Lower `RUST_SERVER_WORLDSIZE`, or move to a bigger plan.
+- **A broken plugin:** move the newest `.cs` file out of `oxide/plugins/`, or turn
+  off `RUST_OXIDE_ENABLED`, and start again.
+- **Custom map:** check that `RUST_SERVER_LEVELURL` points at a file that can be
+  downloaded, or empty it to use the seed and world size again.
+
+See [The server keeps crashing](/docs/troubleshooting#the-server-keeps-crashing-crash-loop).
+
+## Ports
+
+<GamePorts game="rust" />

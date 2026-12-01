@@ -5,6 +5,7 @@ import { AgentError } from "../errors";
 import { createLogger } from "../log";
 import { readLines, sleep, withTimeout } from "../util";
 import { expandEnv } from "./env";
+import { stopTimeoutSecondsOf } from "./mounts";
 import { hostMemoryBytes, ProcessSampler } from "./procfs";
 import type {
 	GameHandle,
@@ -149,9 +150,10 @@ export class ProcessDriver implements RuntimeDriver {
 				await withTimeout(exited, 5000);
 			},
 			pid,
-			terminate: async () => {
+			terminate: async (graceSeconds?: number) => {
+				const seconds = graceSeconds ?? stopTimeoutSecondsOf(config);
 				signalGroup(pid, "SIGTERM");
-				if ((await withTimeout(exited, 10_000)) === undefined) {
+				if ((await withTimeout(exited, seconds * 1000)) === undefined) {
 					signalGroup(pid, "SIGKILL");
 				}
 			},

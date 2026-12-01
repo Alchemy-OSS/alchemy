@@ -20,6 +20,7 @@ import { cn } from "@alchemy/ui/lib/utils";
 import { Check, Minus } from "lucide-react";
 import type { Metadata } from "next";
 
+import { BetaBadge } from "@/components/beta-badge";
 import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
 import { Faq } from "@/components/marketing/faq";
@@ -44,6 +45,7 @@ import {
 	STATIC_IP_DESCRIPTION,
 	STATIC_IP_TITLE,
 	WITHOUT_STATIC_IP_NOTE,
+	wakeGamesNote,
 } from "@/lib/static-ip";
 import { plansJsonLd } from "@/lib/structured-data";
 
@@ -152,6 +154,7 @@ export default function PricingPage() {
 											gameId={game.id}
 										/>
 										{game.name}
+										<BetaBadge game={game} />
 									</span>
 								</TableCell>
 								{SELLABLE_PLAN_LIST.map((plan) => {
@@ -188,8 +191,8 @@ export default function PricingPage() {
 					<div>
 						<h3 className="font-medium text-[15px]">{STATIC_IP_TITLE}</h3>
 						<p className="mt-1 max-w-2xl text-muted-foreground text-sm">
-							{STATIC_IP_DESCRIPTION} {WITHOUT_STATIC_IP_NOTE} Not available on
-							free trials.
+							{STATIC_IP_DESCRIPTION} {wakeGamesNote()} {WITHOUT_STATIC_IP_NOTE}{" "}
+							Not available on free trials.
 						</p>
 					</div>
 					<div className="tabular-nums sm:text-right">

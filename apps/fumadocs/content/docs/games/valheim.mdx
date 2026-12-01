@@ -1,0 +1,118 @@
+---
+title: Valheim
+description: A Viking world that waits for your group, with crossplay and BepInEx mods, using the community-valheim-tools/valheim-server image. Beta.
+icon: Shield
+---
+
+<Callout type="warn" title="Beta">
+  Valheim is in beta on Alchemy. The setup follows the image's documentation but
+  has not run on many real servers yet. Read [Limits in beta](#limits-in-beta)
+  before you invite players.
+</Callout>
+
+You get a dedicated Valheim server with a password from day one, optional
+crossplay for Xbox and Microsoft Store players, optional BepInEx mods, and world
+backups on your volume.
+
+<GameFacts game="valheim" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [community-valheim-tools/valheim-server-docker](https://github.com/community-valheim-tools/valheim-server-docker).
+
+## Plan and first boot
+
+The recommended plan is **Ember**. The first boot downloads the server (about
+1 GB) and creates the world, which takes up to about 5 minutes.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`valheim-abc123.play.example.com:2456` or `203.0.113.10:2456`, and the server
+password from **Startup variables** (`SERVER_PASS`).
+</Step>
+<Step>
+In Valheim, choose **Join Game**, then **Add Server**, and enter the address.
+</Step>
+<Step>
+Enter the server password when the game asks for it.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="valheim" />
+
+Players connect on UDP 2456. UDP 2457 answers the Steam query. UDP 2458 is used
+for crossplay. Valheim has no RCON.
+
+## Startup variables
+
+<GameVariables game="valheim" />
+
+- `SERVER_PASS` is generated when the server is created, so a new server is never
+  open to everyone. It needs at least 5 characters and must not be part of the
+  server name.
+- Changing `WORLD_NAME` starts a new world. Worlds are saved in `worlds_local/`.
+- `ADMINLIST_IDS` replaces `adminlist.txt` when it is set.
+- The platform keeps up to 5 world backups and checks for game updates every 15
+  minutes. An update is only installed while nobody is online.
+
+## Config files
+
+| Shortcut | Path |
+| --- | --- |
+| Admins | `adminlist.txt` |
+| Banned players | `bannedlist.txt` |
+| Allowed players | `permittedlist.txt` |
+
+Other useful paths: worlds are in `worlds_local/`, backups in `backups/`, and
+BepInEx files in `bepinex/` (settings in `bepinex/BepInEx.cfg`, plugins in
+`bepinex/plugins/`).
+
+## Stop and save
+
+Valheim does not read commands from the panel console. **Stop** asks the server to
+shut down, Valheim saves the world, and the platform waits up to 120 seconds for
+it. **Kill** stops the container right away and can lose progress since the last
+save.
+
+## BepInEx mods
+
+<Steps>
+<Step>
+Turn on `BEPINEX` (**BepInEx mods**) and restart.
+</Step>
+<Step>
+Upload plugin `.dll` files into `bepinex/plugins/`.
+</Step>
+<Step>
+Restart again. The plugins are copied into the server on start.
+</Step>
+</Steps>
+
+## Sleep and wake
+
+Valheim reports its player count through the Steam A2S query on UDP 2457, but only
+while **List publicly** (`SERVER_PUBLIC`) is on. With it off, the panel never sees
+players and the server never goes to sleep on its own. With it on, the panel uses
+the count for auto sleep, but this has not been tested on Alchemy yet, so check
+that the player count looks right first. **Players cannot wake a sleeping Valheim
+server by joining.** Someone with access has to wake it from the panel, the mobile
+app or the API.
+
+## Limits in beta
+
+- **The server downloads again after a recreate.** The server program is not on
+  your volume. Each new container downloads about 1 GB again: after you change a
+  startup variable, redeploy, or wake the server from sleep. Worlds, configs and
+  plugins are on your volume and are kept.
+- **Player count needs List publicly.** See [Sleep and wake](#sleep-and-wake).
+- **No console commands from the panel.** Use the in-game console as an admin.
+- **No player list.** The Players tab does not list Valheim players.
+- **No wake on connect.**
+- **Large worlds.** A very large world may need more than the 120 seconds the
+  platform waits on **Stop**.
+
+Something wrong? See [Troubleshooting Valheim](/docs/troubleshooting/valheim).

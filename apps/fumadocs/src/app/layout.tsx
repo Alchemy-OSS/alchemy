@@ -12,7 +12,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   description:
-    "Documentation for Alchemy Game Cloud: Minecraft, TF2 and CS2 servers on Hetzner with serverless hibernation.",
+    "Documentation for Alchemy Game Cloud: Minecraft, TF2, CS2 and more game servers on Hetzner with serverless hibernation.",
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_DOCS_URL ?? "http://localhost:4000",
   ),

@@ -1,105 +1,33 @@
 import type { GameServerDto } from "@alchemy/shared/api";
-import type { GameId } from "@alchemy/shared/games";
 import {
-	broadcastCommand,
-	saveWorldCommand,
-} from "@alchemy/shared/schedule-templates";
+	GAMES,
+	type GameDefinition,
+	type GameId,
+	type QuickCommand,
+} from "@alchemy/shared/games";
 
-export interface QuickCommand {
-	/** Placeholder for the argument when the command contains `{arg}`. */
-	argPlaceholder?: string;
-	/** Command sent as-is, or a template where the user fills in `{arg}` first. */
-	command: string;
-	label: string;
-}
-
-const ARG = "{arg}";
+export type { QuickCommand } from "@alchemy/shared/games";
 
 /**
- * Quick commands under the console input. The broadcast and save commands
- * come from `@alchemy/shared/schedule-templates` so the chips and the
- * schedule templates always send the same text (v7 P2).
+ * Quick commands under the console input, from the game definition
+ * (`@alchemy/shared/game-quick-commands`). The broadcast and save commands
+ * of the first four games match `@alchemy/shared/schedule-templates`, so
+ * the chips and the schedule templates send the same text (v7 P2). Empty
+ * when the game reads no console input: the panel then hides the row.
  */
-function messageCommand(gameId: GameId): QuickCommand {
-	return {
-		argPlaceholder: "message",
-		command: broadcastCommand(gameId, ARG),
-		label: "say",
-	};
-}
-
-function saveCommands(gameId: GameId): QuickCommand[] {
-	const save = saveWorldCommand(gameId);
-	return save ? [{ command: save, label: save }] : [];
-}
-
-function minecraftJava(gameId: GameId): QuickCommand[] {
-	return [
-		{ command: "list", label: "list" },
-		...saveCommands(gameId),
-		{
-			argPlaceholder: "player",
-			command: `whitelist add ${ARG}`,
-			label: "whitelist add",
-		},
-		{ argPlaceholder: "player", command: `op ${ARG}`, label: "op" },
-		messageCommand(gameId),
-		{ command: "time set day", label: "time set day" },
-		{ command: "weather clear", label: "weather clear" },
-		{ command: "tps", label: "tps" },
-	];
-}
-
-function minecraftBedrock(gameId: GameId): QuickCommand[] {
-	return [
-		{ command: "list", label: "list" },
-		{
-			argPlaceholder: "player",
-			command: `allowlist add ${ARG}`,
-			label: "allowlist add",
-		},
-		{ argPlaceholder: "player", command: `op ${ARG}`, label: "op" },
-		messageCommand(gameId),
-		{ command: "time set day", label: "time set day" },
-		{ command: "weather clear", label: "weather clear" },
-	];
-}
-
-function source(gameId: GameId): QuickCommand[] {
-	return [
-		{ command: "status", label: "status" },
-		{
-			argPlaceholder: "map",
-			command: `changelevel ${ARG}`,
-			label: "changelevel",
-		},
-		messageCommand(gameId),
-		{ command: "mp_restartgame 1", label: "restart round" },
-		{ command: "users", label: "users" },
-		{ command: "maps *", label: "maps" },
-	];
-}
-
-const CS2_EXTRA: QuickCommand[] = [
-	{ command: "mp_warmup_end", label: "end warmup" },
-	{ argPlaceholder: "0|1|2", command: `bot_quota ${ARG}`, label: "bot_quota" },
-];
-
 export function quickCommands(gameId: GameId): QuickCommand[] {
-	switch (gameId) {
-		case "minecraft-java":
-			return minecraftJava(gameId);
-		case "minecraft-bedrock":
-			return minecraftBedrock(gameId);
-		case "cs2":
-			return [...source(gameId), ...CS2_EXTRA];
-		default:
-			return source(gameId);
-	}
+	const game = GAMES[gameId];
+	return game.consoleInput ? game.quickCommands : [];
 }
 
+/** Whether the game's console reads commands (false: no input, no chips). */
+export function hasConsoleInput(gameId: GameId): boolean {
+	return GAMES[gameId].consoleInput;
+}
+
+/** Source engine servers (TF2, CS2, Garry's Mod, Left 4 Dead 2). */
 export function isSourceGame(gameId: GameId): boolean {
-	return gameId === "tf2" || gameId === "cs2";
+	return GAMES[gameId].family === "source";
 }
 
 export interface ConnectInstructions {
@@ -126,7 +54,8 @@ export function connectInstructions(
 			],
 		};
 	}
-	switch (server.gameId) {
+	const game = GAMES[server.gameId];
+	switch (game.family) {
 		case "minecraft-java":
 			return {
 				address,
@@ -151,7 +80,7 @@ export function connectInstructions(
 				],
 			};
 		}
-		default: {
+		case "source": {
 			const command = `connect ${address}`;
 			return {
 				address,
@@ -164,6 +93,16 @@ export function connectInstructions(
 				],
 			};
 		}
+		default:
+			return {
+				address,
+				copyValue: address,
+				joinUrl: null,
+				steps: [
+					...(game.joinHint ? [game.joinHint] : []),
+					`Server address: ${address}`,
+				],
+			};
 	}
 }
 
@@ -182,37 +121,48 @@ export function splitHostPort(address: string): [string, string | undefined] {
 	return [address.slice(0, index), address.slice(index + 1)];
 }
 
+const COMMON_PROMPTS = [
+	"Why did my server crash? Check the console.",
+	"How are CPU and memory doing right now?",
+];
+
+/** Neutral prompts: the common two, plus the game's first config file. */
+function neutralPrompts(game: GameDefinition): string[] {
+	const [config] = game.configFiles;
+	return config
+		? [...COMMON_PROMPTS, `Explain the settings in ${config.label}.`]
+		: [...COMMON_PROMPTS];
+}
+
 export function suggestedPrompts(gameId: GameId): string[] {
-	const common = [
-		"Why did my server crash? Check the console.",
-		"How are CPU and memory doing right now?",
-	];
 	switch (gameId) {
 		case "minecraft-java":
 			return [
-				...common,
+				...COMMON_PROMPTS,
 				"Set the difficulty to hard and enable PvP in server.properties.",
 				"Who is online right now?",
 				"Add Notch to the whitelist and turn the whitelist on.",
 			];
 		case "minecraft-bedrock":
 			return [
-				...common,
+				...COMMON_PROMPTS,
 				"Change the gamemode to creative in server.properties.",
 				"Add a player to the allowlist.",
 			];
 		case "cs2":
 			return [
-				...common,
+				...COMMON_PROMPTS,
 				"Set up a 5v5 competitive config with overtime enabled in server.cfg.",
 				"Change the map to de_mirage.",
 			];
-		default:
+		case "tf2":
 			return [
-				...common,
+				...COMMON_PROMPTS,
 				"Write a server.cfg for a casual 24-player 2fort server.",
 				"Add pl_upward and koth_harvest_final to the map cycle.",
 			];
+		default:
+			return neutralPrompts(GAMES[gameId]);
 	}
 }
 
@@ -248,15 +198,20 @@ const SOURCE_PROBLEMS = /\b(?:warning|error|failed|fatal)\b/i;
 const SOURCE_CHAT = /"[^"]*<\d+><[^>]*><[^>]*>" say(?:_team)? "|^Console: /;
 const SOURCE_COMMANDS = /\brcon from "[^"]*": command "|^\] \S/;
 
+/** Any game: `error`, `exception`, `fatal`, `warn` / `warning` in any case. */
+const NEUTRAL_PROBLEMS = /\b(?:error|exception|fatal|warn(?:ing)?)\b/i;
+
 interface ConsolePatterns {
-	chat: RegExp;
-	commands: RegExp;
+	/** Null when the game's chat lines cannot be told apart. */
+	chat: RegExp | null;
+	/** Null when only this browser's own `> cmd` echo counts as a command. */
+	commands: RegExp | null;
 	problems: RegExp;
 }
 
-/** Per-game console filter patterns. */
+/** Per-game console filter patterns, by the game's family. */
 export function consolePatterns(gameId: GameId): ConsolePatterns {
-	switch (gameId) {
+	switch (GAMES[gameId].family) {
 		case "minecraft-java":
 			return {
 				chat: MINECRAFT_JAVA_CHAT,
@@ -269,13 +224,33 @@ export function consolePatterns(gameId: GameId): ConsolePatterns {
 				commands: MINECRAFT_BEDROCK_COMMANDS,
 				problems: MINECRAFT_BEDROCK_PROBLEMS,
 			};
-		default:
+		case "source":
 			return {
 				chat: SOURCE_CHAT,
 				commands: SOURCE_COMMANDS,
 				problems: SOURCE_PROBLEMS,
 			};
+		default:
+			return { chat: null, commands: null, problems: NEUTRAL_PROBLEMS };
 	}
+}
+
+/**
+ * Filters the console offers for a game: no "Chat" when chat lines cannot
+ * be recognised, and no "Commands" when the game has neither a command
+ * pattern nor console input (so there is no local echo either).
+ */
+export function consoleFilters(gameId: GameId): ConsoleFilter[] {
+	const patterns = consolePatterns(gameId);
+	return CONSOLE_FILTERS.filter((filter) => {
+		if (filter === "chat") {
+			return patterns.chat !== null;
+		}
+		if (filter === "commands") {
+			return patterns.commands !== null || hasConsoleInput(gameId);
+		}
+		return true;
+	});
 }
 
 /** Whether a stripped console line belongs to `filter` for `gameId`. */
@@ -290,5 +265,5 @@ export function consoleLineMatches(
 	if (filter === "commands" && LOCAL_ECHO_LINE.test(line)) {
 		return true;
 	}
-	return consolePatterns(gameId)[filter].test(line);
+	return consolePatterns(gameId)[filter]?.test(line) ?? false;
 }

@@ -1,0 +1,59 @@
+---
+title: Left 4 Dead 2
+description: Fix Left 4 Dead 2 servers players can't join or find in the lobby list, settings that reset, slow starts and crash loops. Beta.
+icon: Skull
+---
+
+Left 4 Dead 2 is in beta on Alchemy. See [Limits in beta](/docs/games/l4d2#limits-in-beta).
+
+## Players can't join
+
+1. Make sure the panel shows **Running**. The first boot downloads an image of
+   about 5 GB and takes up to about 10 minutes.
+2. Join with the developer console: `connect <host>:27015`.
+3. **Steam group members only:** with `STEAM_GROUP_EXCLUSIVE` on, only members of
+   the group in `STEAM_GROUP` can start a game here. Turn it off or add the player
+   to the group.
+4. **The server is full:** Left 4 Dead 2 allows 4 players in co-op and 8 in
+   versus. More needs a server addon.
+5. **The IP changed:** without the [Static IP add-on](/docs/static-ip), each wake
+   gives the server a new IP. Share the hostname instead.
+6. Work through the general [cannot connect](/docs/troubleshooting#players-cant-connect)
+   checklist.
+
+## Not in the lobby list
+
+- Set `STEAM_GROUP` to the numeric id of your Steam group. Members of that group
+  find the server in their lobby list.
+- Check `REGION` (`255` = world) and `GAME_TYPES`. With `GAME_TYPES` set, only the
+  modes in that list are allowed.
+
+## My server.cfg changes are gone
+
+This is expected on this image. `server.cfg` is not on your volume. It comes from
+the startup variables and resets every time the server is recreated: when you
+change a startup variable, redeploy, or wake the server from sleep. Set what you
+need through the startup variables, or through SourceMod configs in
+`sourcemod/configs/` in the file manager, which are kept.
+
+## Starts are slow after a wake
+
+The game lives in the Docker image, not on your volume. Each new container
+downloads the game updates again, so a start after a recreate or a wake can take
+longer than a plain restart.
+
+## Crash loops
+
+- **SourceMod or Metamod after a game update:** update both, or move
+  `sourcemod.vdf` and `metamod.vdf` aside in the file manager to start without
+  plugins.
+- **A bad plugin:** move the newest `.smx` from `sourcemod/plugins/` to
+  `sourcemod/plugins/disabled/`.
+- **Wrong start map:** a map name that does not exist may stop the server on boot.
+  Set `DEFAULT_MAP` back to `c14m1_junkyard`.
+
+See [The server keeps crashing](/docs/troubleshooting#the-server-keeps-crashing-crash-loop).
+
+## Ports
+
+<GamePorts game="l4d2" />

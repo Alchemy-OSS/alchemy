@@ -1,5 +1,5 @@
 import type { GameServerDto } from "@alchemy/shared/api";
-import type { GameId } from "@alchemy/shared/games";
+import { GAMES, type GameId } from "@alchemy/shared/games";
 import {
 	PLAYER_ACTIONS,
 	type Player,
@@ -45,7 +45,7 @@ function playerKey(player: Player): string {
 
 /** Kick target for a player: Source prefers userid/SteamID, Minecraft uses the name. */
 export function kickInput(gameId: GameId, player: Player): PlayerActionInput {
-	const isSource = gameId === "tf2" || gameId === "cs2";
+	const isSource = GAMES[gameId].family === "source";
 	if (isSource && player.userId !== null) {
 		return { action: "kick", userId: player.userId };
 	}
@@ -264,6 +264,9 @@ export function PlayersView({
 	if (error && !snapshot) {
 		emptyTitle = "Couldn't load players";
 		emptyBody = error;
+	} else if (GAMES[server.gameId].family === "generic") {
+		emptyTitle = "Player list unavailable";
+		emptyBody = "Player list is not available for this game yet.";
 	} else if (snapshot && !snapshot.supported) {
 		emptyTitle = "Player list unavailable";
 		emptyBody =

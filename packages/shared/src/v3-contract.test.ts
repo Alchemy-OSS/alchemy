@@ -333,7 +333,13 @@ describe("games: images (H5)", () => {
 			expect(isDigestPinnedImage(game.imageTag)).toBe(false);
 			const limits = gameContainerLimits(game);
 			expect(limits.pidsLimit).toBeGreaterThan(0);
-			expect(limits.capAdd.length).toBeGreaterThan(0);
+			// A game in our steam runner (it has `launchArgs`) is never root
+			// and gets no capability back. Every other image needs some.
+			if (game.launchArgs) {
+				expect(limits.capAdd).toEqual([]);
+			} else {
+				expect(limits.capAdd.length).toBeGreaterThan(0);
+			}
 		}
 	});
 });

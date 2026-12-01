@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GAME_LIST } from "@alchemy/shared/games";
+import { GAMES, templateGames } from "@alchemy/shared/games";
 import { layer as bunServicesLayer } from "@effect/platform-bun/BunServices";
 import { AlchemyContext } from "alchemy";
 import type { PersistedState } from "alchemy/State";
@@ -25,7 +25,11 @@ import {
 } from "../../../scripts/platform-restore-drill";
 import {
 	applyUpdates,
+	applyUpdatesToFiles,
+	countGameImages,
 	GAMES_FILE,
+	GAMES_FILES,
+	PINNED_GAMES,
 	parseBearerChallenge,
 	parseImageReference,
 	planUpdates,
@@ -523,19 +527,74 @@ describe("image digest resolver (v3 H5)", () => {
 	});
 
 	test("the real catalog is pinned and every game is rewritable", async () => {
-		const source = readFileSync(GAMES_FILE, "utf8");
-		for (const game of GAME_LIST) {
+		const sources = Object.fromEntries(
+			GAMES_FILES.map((file) => [file, readFileSync(file, "utf8")])
+		);
+		expect(GAMES_FILES).toContain(GAMES_FILE);
+		// Template games run the runner image, pinned by Infra, not here.
+		for (const game of templateGames()) {
+			expect(PINNED_GAMES).not.toContain(game);
+		}
+		for (const game of PINNED_GAMES) {
 			expect(game.image).toStartWith(
 				`${game.imageTag.slice(0, game.imageTag.lastIndexOf(":"))}@sha256:`
 			);
 		}
 		// Plan against a fake registry: every game resolves and applies cleanly.
 		const { fetchImpl } = fakeRegistry();
-		const updates = await planUpdates(GAME_LIST, fetchImpl);
-		expect(updates).toHaveLength(GAME_LIST.length);
-		const next = applyUpdates(source, updates);
+		const updates = await planUpdates(PINNED_GAMES, fetchImpl);
+		expect(updates).toHaveLength(PINNED_GAMES.length);
+		// The definitions live in two files: each update lands in the file
+		// that defines its game, and every game is in exactly one of them.
+		const written = applyUpdatesToFiles(sources, updates);
+		const next = Object.values({ ...sources, ...written }).join("\n");
 		for (const update of updates) {
 			expect(next).toContain(update.image);
 		}
+		for (const game of PINNED_GAMES) {
+			const total = GAMES_FILES.reduce(
+				(sum, file) =>
+					sum + countGameImages(sources[file] ?? "", game.imageTag),
+				0
+			);
+			expect(total).toBe(1);
+		}
+		// One file alone no longer holds every game.
+		expect(() => applyUpdates(sources[GAMES_FILE] ?? "", updates)).toThrow(
+			"found 0"
+		);
+	});
+
+	test("the Valheim image on ghcr.io resolves through its own registry", async () => {
+		const reference = GAMES.valheim.imageTag;
+		expect(parseImageReference(reference)).toEqual({
+			registry: "ghcr.io",
+			repository: "community-valheim-tools/valheim-server",
+			tag: "latest",
+		});
+		const { calls, fetchImpl } = fakeRegistry();
+		const resolved = await resolveDigest(reference, fetchImpl);
+		expect(resolved.digest).toBe(indexDigest);
+		expect(calls[0]).toBe(
+			"https://ghcr.io/v2/community-valheim-tools/valheim-server/manifests/latest"
+		);
+	});
+
+	test("a registry that cannot be read skips that game and keeps the rest", async () => {
+		const { fetchImpl } = fakeRegistry();
+		const failing = (input: string, init?: RequestInit) =>
+			input.startsWith("https://ghcr.io/")
+				? Promise.resolve(new Response("denied", { status: 403 }))
+				: fetchImpl(input, init);
+		const skipped: { gameId: string; reason: string }[] = [];
+		const updates = await planUpdates(PINNED_GAMES, failing, (entry) =>
+			skipped.push(entry)
+		);
+		expect(skipped.map((entry) => entry.gameId)).toEqual(["valheim"]);
+		expect(skipped[0]?.reason).toContain("403");
+		expect(updates).toHaveLength(PINNED_GAMES.length - 1);
+		expect(updates.map((update) => update.gameId)).not.toContain("valheim");
+		// Without a skip handler the failure still throws, as before.
+		await expect(planUpdates(PINNED_GAMES, failing)).rejects.toThrow("403");
 	});
 });

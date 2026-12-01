@@ -1,9 +1,15 @@
 /**
  * Pin every catalog game image to the digest its tag currently points at
- * (v3 H5). Reads `imageTag` of each game in packages/shared/src/games.ts,
- * asks the image's registry (Docker Registry HTTP API v2, anonymous pull
- * token) for the tag's manifest digest and rewrites that game's `image` to
+ * (v3 H5). Reads `imageTag` of each game of the catalog (the definitions
+ * live in packages/shared/src/games.ts and games-more.ts), asks the image's
+ * registry (Docker Registry HTTP API v2, anonymous pull token; Docker Hub,
+ * ghcr.io and any other registry that answers the same way) for the tag's
+ * manifest digest and rewrites that game's `image` to
  * `pinImageDigest(imageTag, digest)` (`repo@sha256:…`).
+ *
+ * A game whose registry cannot be read (down, rate limited, or it wants a
+ * login) is skipped with a message and keeps its current pin; the other
+ * games are still handled.
  *
  *   bun scripts/resolve-image-digests.ts            # rewrite games.ts in place
  *   bun scripts/resolve-image-digests.ts --check    # exit 1 when a digest is stale (no write)
@@ -21,7 +27,11 @@ import { join } from "node:path";
 import { spawnSync } from "bun";
 
 import type { GameDefinition } from "../packages/shared/src/games";
-import { GAME_LIST, pinImageDigest } from "../packages/shared/src/games";
+import {
+	GAME_LIST,
+	isCoreGameId,
+	pinImageDigest,
+} from "../packages/shared/src/games";
 
 export const GAMES_FILE = join(
 	import.meta.dir,
@@ -31,6 +41,28 @@ export const GAMES_FILE = join(
 	"src",
 	"games.ts"
 );
+/** The definitions of the more-games batch. */
+export const MORE_GAMES_FILE = join(
+	import.meta.dir,
+	"..",
+	"packages",
+	"shared",
+	"src",
+	"games-more.ts"
+);
+/**
+ * The games whose image this script pins: the games defined in code. A game
+ * template of kind "steam" runs the steam runner image, whose reference is
+ * one constant (`STEAM_RUNNER_IMAGE_PLACEHOLDER` in
+ * packages/shared/src/game-template-runner.ts) that Infra pins when it
+ * builds that image. It has no tag to resolve here.
+ */
+export const PINNED_GAMES: readonly GameDefinition[] = GAME_LIST.filter(
+	(game) => isCoreGameId(game.id)
+);
+
+/** Every source file that holds game definitions with an `image`. */
+export const GAMES_FILES: readonly string[] = [GAMES_FILE, MORE_GAMES_FILE];
 const DOCKER_HUB = "registry-1.docker.io";
 const REQUIRED_PLATFORM = { architecture: "amd64", os: "linux" } as const;
 const MANIFEST_ACCEPT = [
@@ -199,6 +231,17 @@ export async function resolveDigest(
 const escapeRegex = (value: string): string =>
 	value.replace(REGEX_SPECIAL, "\\$&");
 
+const gameImagePattern = (imageTag: string): RegExp =>
+	new RegExp(
+		`(\\bimage:\\s*)"[^"]*"(,\\s*imageTag: "${escapeRegex(imageTag)}")`,
+		"g"
+	);
+
+/** How many games in `source` use `imageTag`. */
+export function countGameImages(source: string, imageTag: string): number {
+	return source.match(gameImagePattern(imageTag))?.length ?? 0;
+}
+
 /**
  * Rewrite the `image` that directly precedes `imageTag: "<tag>"` in the
  * games.ts source. Throws unless exactly one game uses that tag.
@@ -208,11 +251,8 @@ export function rewriteGameImage(
 	imageTag: string,
 	image: string
 ): string {
-	const pattern = new RegExp(
-		`(\\bimage:\\s*)"[^"]*"(,\\s*imageTag: "${escapeRegex(imageTag)}")`,
-		"g"
-	);
-	const matches = source.match(pattern)?.length ?? 0;
+	const pattern = gameImagePattern(imageTag);
+	const matches = countGameImages(source, imageTag);
 	if (matches !== 1) {
 		throw new Error(
 			`expected exactly one "image" before imageTag "${imageTag}" in games.ts, found ${matches}`
@@ -228,15 +268,40 @@ export interface DigestUpdate {
 	readonly imageTag: string;
 }
 
-/** Resolve every game; returns what `image` should be for each. */
+/** A game whose registry could not be read; its pin stays as it is. */
+export interface SkippedImage {
+	readonly gameId: string;
+	readonly imageTag: string;
+	readonly reason: string;
+}
+
+/**
+ * Resolve every game; returns what `image` should be for each. With
+ * `onSkip`, a game whose digest cannot be read is reported there and left
+ * out, and the run goes on; without it the first failure throws.
+ */
 export async function planUpdates(
-	games: readonly GameDefinition[] = GAME_LIST,
-	fetchImpl: Fetch = fetch
+	games: readonly GameDefinition[] = PINNED_GAMES,
+	fetchImpl: Fetch = fetch,
+	onSkip?: (skipped: SkippedImage) => void
 ): Promise<DigestUpdate[]> {
 	const updates: DigestUpdate[] = [];
 	for (const game of games) {
-		// biome-ignore lint/performance/noAwaitInLoops: registries rate-limit anonymous pulls; one at a time
-		const { digest } = await resolveDigest(game.imageTag, fetchImpl);
+		let digest: string;
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: registries rate-limit anonymous pulls; one at a time
+			({ digest } = await resolveDigest(game.imageTag, fetchImpl));
+		} catch (error) {
+			if (!onSkip) {
+				throw error;
+			}
+			onSkip({
+				gameId: game.id,
+				imageTag: game.imageTag,
+				reason: error instanceof Error ? error.message : String(error),
+			});
+			continue;
+		}
 		updates.push({
 			current: game.image,
 			gameId: game.id,
@@ -259,10 +324,45 @@ export function applyUpdates(
 	return next;
 }
 
+/**
+ * Apply updates to several source files (path -> text): each update is
+ * written to the one file that defines its game. Throws unless exactly one
+ * game over all files uses the tag. Returns only the files that changed.
+ */
+export function applyUpdatesToFiles(
+	sources: Readonly<Record<string, string>>,
+	updates: readonly DigestUpdate[]
+): Record<string, string> {
+	const next: Record<string, string> = { ...sources };
+	for (const update of updates) {
+		const owners = Object.keys(next).filter(
+			(file) => countGameImages(next[file] ?? "", update.imageTag) > 0
+		);
+		const total = owners.reduce(
+			(sum, file) => sum + countGameImages(next[file] ?? "", update.imageTag),
+			0
+		);
+		const [owner] = owners;
+		if (total !== 1 || owner === undefined) {
+			throw new Error(
+				`expected exactly one "image" before imageTag "${update.imageTag}" in the game definition files, found ${total}`
+			);
+		}
+		next[owner] = rewriteGameImage(
+			next[owner] ?? "",
+			update.imageTag,
+			update.image
+		);
+	}
+	return Object.fromEntries(
+		Object.entries(next).filter(([file, text]) => sources[file] !== text)
+	);
+}
+
 export async function main(argv: readonly string[]): Promise<number> {
 	const mode = argv[0] ?? "--write";
 	if (mode === "--list") {
-		for (const game of GAME_LIST) {
+		for (const game of PINNED_GAMES) {
 			console.log(game.image);
 		}
 		return 0;
@@ -273,7 +373,13 @@ export async function main(argv: readonly string[]): Promise<number> {
 		);
 		return 2;
 	}
-	const updates = await planUpdates();
+	const skipped: SkippedImage[] = [];
+	const updates = await planUpdates(PINNED_GAMES, fetch, (entry) => {
+		skipped.push(entry);
+		console.warn(
+			`${entry.gameId}: skipped, ${entry.imageTag} could not be resolved (${entry.reason}). Its current pin is kept.`
+		);
+	});
 	const changed = updates.filter((update) => update.current !== update.image);
 	for (const update of updates) {
 		const state = update.current === update.image ? "unchanged" : "updated";
@@ -281,20 +387,30 @@ export async function main(argv: readonly string[]): Promise<number> {
 			`${update.gameId}: ${update.imageTag} -> ${update.image} (${state})`
 		);
 	}
+	if (skipped.length > 0) {
+		console.warn(
+			`${skipped.length} image(s) skipped (not checked): ${skipped.map((entry) => entry.gameId).join(", ")}`
+		);
+	}
 	if (mode === "--check") {
 		return changed.length > 0 ? 1 : 0;
 	}
 	if (changed.length > 0) {
-		const source = readFileSync(GAMES_FILE, "utf8");
-		writeFileSync(GAMES_FILE, applyUpdates(source, changed));
-		// Keep games.ts formatted (long digest references wrap).
+		const sources = Object.fromEntries(
+			GAMES_FILES.map((file) => [file, readFileSync(file, "utf8")])
+		);
+		const written = applyUpdatesToFiles(sources, changed);
+		for (const [file, text] of Object.entries(written)) {
+			writeFileSync(file, text);
+		}
+		// Keep the files formatted (long digest references wrap).
 		const format = spawnSync(
-			["bunx", "biome", "format", "--write", GAMES_FILE],
+			["bunx", "biome", "format", "--write", ...Object.keys(written)],
 			{ cwd: join(import.meta.dir, ".."), stderr: "inherit", stdout: "ignore" }
 		);
 		if (format.exitCode !== 0) {
 			console.warn(
-				"biome format failed; run `bunx biome format --write` on games.ts"
+				"biome format failed; run `bunx biome format --write` on the game definition files"
 			);
 		}
 	}

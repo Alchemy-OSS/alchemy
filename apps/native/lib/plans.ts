@@ -1,4 +1,9 @@
-import { GAME_LIST, type GameId, getGame } from "@alchemy/shared/games";
+import {
+	GAME_LIST,
+	type GameId,
+	getGame,
+	isBetaGame,
+} from "@alchemy/shared/games";
 import {
 	formatCents,
 	getPlan,
@@ -101,18 +106,28 @@ export function planSpecs(plan: Plan): string {
 }
 
 export interface GameOffer {
+	/** New on Alchemy: the list shows a small "Beta" label. */
+	beta: boolean;
 	gameId: GameId;
 	gameName: string;
 	plan: Plan;
 }
 
-/** One recommended plan per catalog game, in catalog order. */
+/**
+ * One recommended plan per catalog game, in catalog order (the four
+ * long-standing games first, then the newer ones).
+ */
 export function recommendedOffers(): GameOffer[] {
 	const offers: GameOffer[] = [];
 	for (const game of GAME_LIST) {
 		const plan = recommendedPlanFor(game.id);
 		if (plan) {
-			offers.push({ gameId: game.id, gameName: game.name, plan });
+			offers.push({
+				beta: isBetaGame(game),
+				gameId: game.id,
+				gameName: game.name,
+				plan,
+			});
 		}
 	}
 	return offers;

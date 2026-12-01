@@ -33,15 +33,15 @@ import { errorMessage } from "@/lib/errors";
 import { trialUpgradeCheckoutUrl } from "@/lib/panel/plan-change";
 import { queryKeys } from "@/lib/query-keys";
 import {
-	STATIC_IP_DESCRIPTION,
 	STATIC_IP_PENDING_NOTE,
-	STATIC_IP_TITLE,
 	staticIpBillingNote,
 	staticIpChangeRestarts,
 	staticIpCheckoutPending,
 	staticIpConfirmText,
+	staticIpDescriptionFor,
 	staticIpPriceLabel,
-	WITHOUT_STATIC_IP_NOTE,
+	staticIpTitleFor,
+	withoutStaticIpNoteFor,
 } from "@/lib/static-ip";
 import { useFeatures } from "@/lib/use-billing";
 
@@ -53,7 +53,7 @@ import { usePanel } from "../panel-context";
  * not offered for free trials (upgrade first) or by older APIs.
  */
 export function StaticIpCard() {
-	const { server, can } = usePanel();
+	const { server, can, game } = usePanel();
 	const features = useFeatures();
 	const queryClient = useQueryClient();
 	const [confirming, setConfirming] = useState(false);
@@ -117,16 +117,17 @@ export function StaticIpCard() {
 	} else if (pending) {
 		badgeLabel = "Checkout pending";
 	}
-	let description = STATIC_IP_DESCRIPTION;
+	const baseDescription = staticIpDescriptionFor(game);
+	let description = baseDescription;
 	if (pending) {
-		description = `${STATIC_IP_DESCRIPTION} ${STATIC_IP_PENDING_NOTE}`;
+		description = `${baseDescription} ${STATIC_IP_PENDING_NOTE}`;
 	} else if (!enabled) {
-		description = `${STATIC_IP_DESCRIPTION} ${WITHOUT_STATIC_IP_NOTE}`;
+		description = `${baseDescription} ${withoutStaticIpNoteFor(game)}`;
 	}
 	return (
 		<Card className="scroll-mt-32" id="static-ip">
 			<CardHeader>
-				<CardTitle>{STATIC_IP_TITLE}</CardTitle>
+				<CardTitle>{staticIpTitleFor(game)}</CardTitle>
 				<CardDescription>{description}</CardDescription>
 				<CardAction>
 					<Badge variant={enabled ? "secondary" : "outline"}>

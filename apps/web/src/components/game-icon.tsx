@@ -1,11 +1,19 @@
 import type { GameId } from "@alchemy/shared/games";
 import { cn } from "@alchemy/ui/lib/utils";
 import {
+	AxeIcon,
+	BiohazardIcon,
 	BoxIcon,
 	CrosshairIcon,
+	FactoryIcon,
 	type LucideIcon,
+	PawPrintIcon,
 	PickaxeIcon,
+	SailboatIcon,
+	ShovelIcon,
+	SkullIcon,
 	SwordsIcon,
+	WrenchIcon,
 } from "lucide-react";
 
 interface GameArt {
@@ -20,6 +28,8 @@ interface GameArt {
 
 export const GAME_ART: Record<GameId, GameArt> = {
 	cs2: { from: "#f59e0b", glyph: CrosshairIcon, monogram: "CS", to: "#b45309" },
+	gmod: { from: "#60a5fa", glyph: WrenchIcon, monogram: "GM", to: "#1d4ed8" },
+	l4d2: { from: "#a3a3a3", glyph: BiohazardIcon, monogram: "L4", to: "#404040" },
 	"minecraft-bedrock": {
 		from: "#2dd4bf",
 		glyph: BoxIcon,
@@ -32,7 +42,38 @@ export const GAME_ART: Record<GameId, GameArt> = {
 		monogram: "MC",
 		to: "#15803d",
 	},
+	palworld: {
+		from: "#38bdf8",
+		glyph: PawPrintIcon,
+		monogram: "PW",
+		to: "#0369a1",
+	},
+	"project-zomboid": {
+		from: "#a3a3a3",
+		glyph: SkullIcon,
+		monogram: "PZ",
+		to: "#404040",
+	},
+	rust: { from: "#f97316", glyph: AxeIcon, monogram: "RU", to: "#9a3412" },
+	satisfactory: {
+		from: "#fb923c",
+		glyph: FactoryIcon,
+		monogram: "SF",
+		to: "#c2410c",
+	},
+	terraria: {
+		from: "#4ade80",
+		glyph: ShovelIcon,
+		monogram: "TR",
+		to: "#15803d",
+	},
 	tf2: { from: "#f97316", glyph: SwordsIcon, monogram: "TF", to: "#991b1b" },
+	valheim: {
+		from: "#94a3b8",
+		glyph: SailboatIcon,
+		monogram: "VH",
+		to: "#334155",
+	},
 };
 
 /**

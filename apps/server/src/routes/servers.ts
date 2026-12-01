@@ -46,6 +46,12 @@ import {
 	notFound,
 	tooManyRequests,
 } from "../lib/errors";
+import {
+	assertConsoleInput,
+	assertTemplateGameAllowed,
+	serverVisibleToClient,
+	wakeUnsupported,
+} from "../lib/game-rules";
 import { extendRequestTimeout } from "../lib/request-timeout";
 import { generateSlug } from "../lib/slug";
 import { readJson, readQuery } from "../lib/validate";
@@ -129,7 +135,11 @@ export function createServerRoutes(deps: AppDeps) {
 			c.var.principal?.scope
 		);
 		return c.json({
-			servers: servers.map(({ access, server }) => store.toDto(server, access)),
+			// More games: a client without `games-v8` gets no server of a
+			// game it cannot parse (it would reject the whole list).
+			servers: servers
+				.filter(({ server }) => serverVisibleToClient(server))
+				.map(({ access, server }) => store.toDto(server, access)),
 		});
 	});
 
@@ -375,11 +385,12 @@ export function createServerRoutes(deps: AppDeps) {
 
 	app.post("/:id/command", async (c) => {
 		const { user } = c.var;
-		const { serverId } = await serverFor(c, "console.write");
+		const { server, serverId } = await serverFor(c, "console.write");
 		const { command } = await readJson(
 			c,
 			z.object({ command: z.string().trim().min(1).max(4096) })
 		);
+		assertConsoleInput(server.gameId);
 		const wait = deps.limits.commands.take(user.id);
 		if (wait > 0) {
 			throw tooManyRequests(wait);
@@ -674,6 +685,9 @@ function resolveCreateInput(
 	if (!(game && plan)) {
 		throw badRequest("Unknown game or plan");
 	}
+	// Game templates: community template games are only created where the
+	// simulated stack runs them (the driver refuses them again later).
+	assertTemplateGameAllowed(game.id, config.provisionerDriver);
 	// v5 B1: retired plans stay for existing servers only.
 	if (!plan.sellable) {
 		throw planNotSellable(plan);
@@ -748,7 +762,9 @@ function newServerFields(
 		autoHibernate: input.trial
 			? { enabled: true, idleMinutes: TRIAL.idleMinutes }
 			: undefined,
-		autoWake: { enabled: staticIpNow },
+		// More games: a game without a wake protocol never has auto-wake
+		// (its static IP still works).
+		autoWake: { enabled: staticIpNow && game.wakeOnConnect },
 		billing: {
 			mode: input.trial || billing.mode === "disabled" ? "free" : billing.mode,
 			...(addonCheckoutLater ? { staticIpRequested: true } : {}),
@@ -1028,13 +1044,20 @@ async function planStaticIp(
 
 /**
  * Whether a PATCH flips auto-wake. v5 B2: turning it on needs the Static
- * IP add-on (trials: never) and no operator quarantine (M4).
+ * IP add-on (trials: never) and no operator quarantine (M4). More games:
+ * 409 `wake_unsupported` for a game without `wakeOnConnect`.
  */
 function planAutoWake(
 	server: GameServerDoc,
+	game: GameDefinition,
 	input: UpdateInput,
 	staticIp: boolean
 ): boolean {
+	// More games: refused even when nothing would change, so a client that
+	// offers the switch by mistake gets a clear answer.
+	if (input.autoWake?.enabled && !game.wakeOnConnect) {
+		throw wakeUnsupported();
+	}
 	if (
 		!input.autoWake ||
 		input.autoWake.enabled === (server.autoWake?.enabled ?? false)
@@ -1077,7 +1100,7 @@ function planServerUpdate(
 		set.autoHibernate = input.autoHibernate;
 		changes.push("auto-hibernate");
 	}
-	if (planAutoWake(server, input, staticIp)) {
+	if (planAutoWake(server, game, input, staticIp)) {
 		set["autoWake.enabled"] = input.autoWake?.enabled;
 		changes.push("auto-wake");
 	}

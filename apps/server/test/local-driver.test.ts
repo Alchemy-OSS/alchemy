@@ -17,7 +17,8 @@ const LOOPBACK = /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
 
 async function hibernate(
 	autoWake: boolean,
-	resolveWakerServerId?: LocalDriverOptions["resolveWakerServerId"]
+	resolveWakerServerId?: LocalDriverOptions["resolveWakerServerId"],
+	gameId = "minecraft-java"
 ) {
 	const repoRoot = await mkdtemp(join(tmpdir(), "local-driver-"));
 	const lines: string[] = [];
@@ -30,6 +31,7 @@ async function hibernate(
 		const server = {
 			_id: { toString: () => "507f1f77bcf86cd799439011" },
 			autoWake: { enabled: autoWake },
+			gameId,
 			location: "fsn1",
 			slug: "mc-test",
 		} as unknown as DriverServer;
@@ -98,5 +100,29 @@ describe("local driver wake-on-connect simulation", () => {
 		expect(asked).toBe(false);
 		expect(result.wakerServerId).toBeNull();
 		expect(result.ipv4).toBeNull();
+	});
+
+	test("never asks for a waker for a game without wake on connect", async () => {
+		for (const gameId of ["valheim", "rust", "terraria"]) {
+			let asked = false;
+			const { result } = await hibernate(
+				true,
+				() => {
+					asked = true;
+					return Promise.resolve("4242");
+				},
+				gameId
+			);
+			expect(asked).toBe(false);
+			expect(result.wakerServerId).toBeNull();
+			expect(result.ipv4).toBeNull();
+		}
+		// The new Source games are routed like TF2.
+		const { result } = await hibernate(
+			true,
+			() => Promise.resolve("4242"),
+			"gmod"
+		);
+		expect(result.wakerServerId).toBe("4242");
 	});
 });

@@ -40,6 +40,29 @@ describe("schedule template table", () => {
     expect(row?.note).toContain("free trials");
   });
 
+  test("templates name the games they are not offered for", () => {
+    const rows = scheduleTemplateRows();
+    const restart = rows.find((r) => r.id === "daily-restart-warnings");
+    expect(restart?.note.startsWith("Not offered for ")).toBe(true);
+    for (const name of [
+      "Rust",
+      "Valheim",
+      "Palworld",
+      "Satisfactory",
+      "Project Zomboid",
+    ]) {
+      expect(restart?.note).toContain(name);
+    }
+    expect(restart?.note).not.toContain("Terraria");
+    const sleep = rows.find((r) => r.id === "sleep-overnight");
+    expect(sleep?.note).toContain("free trials");
+    for (const name of ["Palworld", "Terraria", "Satisfactory"]) {
+      expect(sleep?.note).toContain(name);
+    }
+    expect(sleep?.note).not.toContain("Valheim");
+    expect(rows.find((r) => r.id === "nightly-backup")?.note).toBe("");
+  });
+
   test("save world is Minecraft Java only; backups copy offsite in the docs context", () => {
     const rows = scheduleTemplateRows();
     expect(rows.find((r) => r.id === "save-world")?.games).toBe(

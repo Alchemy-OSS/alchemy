@@ -37,7 +37,8 @@ import {
 	effectiveVariable,
 	groupVariables,
 	hitSource,
-	WORKSHOP_LINKS,
+	workshopDescription,
+	workshopLink,
 } from "@/lib/panel/mods";
 import { panelKeys } from "@/lib/panel/queries";
 
@@ -225,14 +226,10 @@ function WorkshopCard() {
 	if (variables.length === 0) {
 		return null;
 	}
-	const link = WORKSHOP_LINKS[game.id];
+	const link = workshopLink(game);
 	return (
 		<VariablesCard
-			description={
-				game.id === "tf2"
-					? "Workshop maps need a Steam Web API key. Then set the start map in Settings to workshop/<id>."
-					: "Load a Workshop map or a whole collection on start. When set, the start map and map group in Settings are ignored."
-			}
+			description={workshopDescription(game)}
 			title="Steam Workshop"
 			variables={variables}
 		>
@@ -253,7 +250,7 @@ function WorkshopCard() {
 
 function ModsContent() {
 	const { game } = usePanel();
-	if (game.id === "minecraft-java") {
+	if (game.family === "minecraft-java") {
 		return (
 			<div className="grid gap-4">
 				<ModrinthSection />

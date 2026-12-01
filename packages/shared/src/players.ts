@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import type { GameId } from "./games";
+import {
+	type CoreGameId,
+	GAMES,
+	type GameId,
+	withTemplateGames,
+} from "./games";
 
 /**
  * Players (F3). The agent produces a {@link PlayersSnapshot} for the
@@ -11,7 +16,11 @@ import type { GameId } from "./games";
  *   Server List Ping's `players.sample` is capped/hidden by many servers.
  * - minecraft-bedrock: console `list` (reply spans two lines).
  * - tf2 / cs2: A2S_PLAYER (with S2C_CHALLENGE, multi-packet), enriched with
- *   `userId` / `steamId` parsed from console `status` when available.
+ *   `userId` / `steamId` parsed from console `status` when available. The
+ *   same goes for every other game of the `source` family.
+ * - `generic` family: no player list (the unsupported snapshot) and no
+ *   player action. The A2S player count still drives idle sleep where the
+ *   game answers A2S.
  *
  * Every player action is executed through the existing `console.command`
  * RPC with the command(s) built by {@link playerActionCommands}.
@@ -72,9 +81,11 @@ export const PlayerActionSchema = z.enum([
 ]);
 export type PlayerAction = z.infer<typeof PlayerActionSchema>;
 
-/** Actions offered per game (order = UI order). */
-export const PLAYER_ACTIONS: Record<GameId, readonly PlayerAction[]> = {
+/** Actions offered per core game (order = UI order). Empty for `generic` games. */
+const CORE_PLAYER_ACTIONS: Record<CoreGameId, readonly PlayerAction[]> = {
 	cs2: ["kick", "ban", "pardon"],
+	gmod: ["kick", "ban", "pardon"],
+	l4d2: ["kick", "ban", "pardon"],
 	"minecraft-bedrock": [
 		"kick",
 		"op",
@@ -91,12 +102,25 @@ export const PLAYER_ACTIONS: Record<GameId, readonly PlayerAction[]> = {
 		"whitelist_add",
 		"whitelist_remove",
 	],
+	palworld: [],
+	"project-zomboid": [],
+	rust: [],
+	satisfactory: [],
+	terraria: [],
 	tf2: ["kick", "ban", "pardon"],
+	valheim: [],
 };
 
-/** Read-only list files shown in the Players tab (paths relative to the data root). */
-export const PLAYER_LIST_FILES: Record<
-	GameId,
+/**
+ * Actions offered per game. A template game (community tier) has no player
+ * tools yet, whatever its family.
+ */
+export const PLAYER_ACTIONS: Record<GameId, readonly PlayerAction[]> =
+	withTemplateGames(CORE_PLAYER_ACTIONS, () => []);
+
+/** Read-only list files of the core games (paths relative to the data root). */
+const CORE_PLAYER_LIST_FILES: Record<
+	CoreGameId,
 	readonly { key: string; label: string; path: string }[]
 > = {
 	cs2: [
@@ -106,6 +130,15 @@ export const PLAYER_LIST_FILES: Record<
 			path: "game/csgo/cfg/banned_user.cfg",
 		},
 	],
+	gmod: [
+		{
+			key: "banned",
+			label: "Banned users",
+			path: "garrysmod/cfg/banned_user.cfg",
+		},
+	],
+	// The cfg folder of Left 4 Dead 2 is outside the data mount.
+	l4d2: [],
 	"minecraft-bedrock": [
 		{ key: "allowlist", label: "Allowlist", path: "allowlist.json" },
 		{ key: "permissions", label: "Permissions", path: "permissions.json" },
@@ -116,10 +149,22 @@ export const PLAYER_LIST_FILES: Record<
 		{ key: "banned", label: "Banned players", path: "banned-players.json" },
 		{ key: "banned-ips", label: "Banned IPs", path: "banned-ips.json" },
 	],
+	palworld: [],
+	"project-zomboid": [],
+	rust: [],
+	satisfactory: [],
+	terraria: [],
 	tf2: [
 		{ key: "banned", label: "Banned users", path: "tf/cfg/banned_user.cfg" },
 	],
+	valheim: [],
 };
+
+/** Read-only list files shown in the Players tab. None for a template game. */
+export const PLAYER_LIST_FILES: Record<
+	GameId,
+	readonly { key: string; label: string; path: string }[]
+> = withTemplateGames(CORE_PLAYER_LIST_FILES, () => []);
 
 /** Control characters and double quotes (would break quoting / inject commands). */
 const CONTROL_CHARS = /[\p{Cc}"]/gu;
@@ -271,16 +316,17 @@ export function playerActionCommands(
 			`${parsed.action} is not available for this game`
 		);
 	}
-	switch (gameId) {
+	switch (GAMES[gameId].family) {
 		case "minecraft-java":
 			return javaCommands(parsed.action, parsed);
 		case "minecraft-bedrock":
 			return bedrockCommands(parsed.action, parsed);
-		case "tf2":
-		case "cs2":
+		case "source":
 			return sourceCommands(parsed.action, parsed);
 		default:
-			throw new PlayerActionError(`Unknown game ${String(gameId)}`);
+			throw new PlayerActionError(
+				"Player actions are not available for this game"
+			);
 	}
 }
 

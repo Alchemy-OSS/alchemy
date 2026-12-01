@@ -18,8 +18,16 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { getGame } from "@alchemy/shared/games";
+import { PLAYER_LIST_FILES } from "@alchemy/shared/players";
 
-export type FakeFlavor = "java" | "bedrock" | "tf2" | "cs2";
+/**
+ * Console dialect of the simulated game: Minecraft Java, Bedrock, Source 1
+ * (`tf2`, also used for every other Source game), Source 2 (`cs2`), or
+ * `generic`, a neutral console without player commands, for the games of
+ * the `generic` family.
+ */
+export type FakeFlavor = "java" | "bedrock" | "tf2" | "cs2" | "generic";
 
 export interface FakeLine {
 	/** Printed without the log prefix (srcds output, Bedrock name lines). */
@@ -47,19 +55,47 @@ interface JavaBan {
 	uuid: string;
 }
 
-const FLAVORS = new Set<FakeFlavor>(["java", "bedrock", "tf2", "cs2"]);
+const FLAVORS = new Set<FakeFlavor>([
+	"java",
+	"bedrock",
+	"tf2",
+	"cs2",
+	"generic",
+]);
+/** Where a Source server keeps its bans when the game is not known. */
+const DEFAULT_BANNED_USER_CFG = "tf/cfg/banned_user.cfg";
 const QUOTED_TOKEN = /"([^"]*)"|(\S+)/g;
 const STEAM_ID = /^(STEAM_[0-5]:[01]:\d+|\[U:1:\d+\])$/;
 const FIRST_USER_ID = 2;
 const NAMESPACE_PREFIX = /^minecraft:/;
 
-/** FAKE_GAME_FLAVOR, else inferred from the game's startup variables. */
+/** Whether the env carries the startup variables of a Source 2 game. */
+const hasSource2Variables = (env: Record<string, string | undefined>) =>
+	Object.keys(env).some((key) => key.startsWith("CS2_"));
+
+/**
+ * FAKE_GAME_FLAVOR, else the family of the game named by FAKE_GAME_ID (set
+ * by the control plane for the local driver), else inferred from the game's
+ * startup variables (a control plane from before FAKE_GAME_ID).
+ */
 export function detectFlavor(
 	env: Record<string, string | undefined>
 ): FakeFlavor {
 	const explicit = env.FAKE_GAME_FLAVOR?.toLowerCase();
 	if (explicit && FLAVORS.has(explicit as FakeFlavor)) {
 		return explicit as FakeFlavor;
+	}
+	switch (getGame(env.FAKE_GAME_ID ?? "")?.family) {
+		case "minecraft-java":
+			return "java";
+		case "minecraft-bedrock":
+			return "bedrock";
+		case "source":
+			return hasSource2Variables(env) ? "cs2" : "tf2";
+		case "generic":
+			return "generic";
+		default:
+			break;
 	}
 	const keys = Object.keys(env);
 	if (keys.some((key) => key.startsWith("CS2_"))) {
@@ -73,6 +109,18 @@ export function detectFlavor(
 		return "bedrock";
 	}
 	return "java";
+}
+
+/**
+ * The ban list file of a Source game relative to the data directory, from
+ * the shared player list table (`banned`), else TF2's path.
+ */
+export function bannedUserCfgFor(gameId: string | undefined): string {
+	const game = getGame(gameId ?? "");
+	const file = game
+		? PLAYER_LIST_FILES[game.id].find((entry) => entry.key === "banned")
+		: undefined;
+	return file?.path ?? DEFAULT_BANNED_USER_CFG;
 }
 
 /** Split a command line into tokens, honoring double quotes. */
@@ -124,6 +172,11 @@ function readJsonArray<T>(path: string): T[] {
 }
 
 export interface FakeRosterOptions {
+	/**
+	 * Source flavors: the ban list file relative to `dir` (see
+	 * {@link bannedUserCfgFor}). Default: the flavor's own game.
+	 */
+	bannedUserCfg?: string;
 	dir: string;
 	flavor: FakeFlavor;
 	maxPlayers: number;
@@ -134,6 +187,7 @@ export interface FakeRosterOptions {
 /** The simulated player list and its persisted lists. */
 export class FakeRoster {
 	readonly flavor: FakeFlavor;
+	private readonly bannedUserCfg: string;
 	private readonly dir: string;
 	private readonly maxPlayers: number;
 	private readonly now: () => number;
@@ -149,6 +203,9 @@ export class FakeRoster {
 	constructor(options: FakeRosterOptions) {
 		this.dir = options.dir;
 		this.flavor = options.flavor;
+		this.bannedUserCfg =
+			options.bannedUserCfg ??
+			bannedUserCfgFor(options.flavor === "cs2" ? "cs2" : "tf2");
 		this.maxPlayers = options.maxPlayers;
 		this.now = options.now ?? Date.now;
 		this.serverName = options.serverName ?? "Alchemy Game Cloud server";
@@ -162,12 +219,6 @@ export class FakeRoster {
 		return join(this.dir, rel);
 	}
 
-	private get bannedUserCfg(): string {
-		return this.flavor === "cs2"
-			? "game/csgo/cfg/banned_user.cfg"
-			: "tf/cfg/banned_user.cfg";
-	}
-
 	private writeJson(rel: string, value: unknown): void {
 		writeFileSync(this.path(rel), `${JSON.stringify(value, null, 2)}\n`);
 	}
@@ -178,7 +229,7 @@ export class FakeRoster {
 			this.loadJava();
 		} else if (this.flavor === "bedrock") {
 			this.loadBedrock();
-		} else {
+		} else if (this.flavor !== "generic") {
 			this.loadSource();
 		}
 	}
@@ -303,6 +354,9 @@ export class FakeRoster {
 				return this.java(name, args);
 			case "bedrock":
 				return this.bedrock(name, args);
+			case "generic":
+				// No player commands: the game has no player list.
+				return null;
 			default:
 				return this.source(name, args);
 		}

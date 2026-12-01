@@ -1,5 +1,19 @@
 {
   "title": "Games",
   "defaultOpen": true,
-  "pages": ["index", "minecraft-java", "minecraft-bedrock", "tf2", "cs2"]
+  "pages": [
+    "index",
+    "minecraft-java",
+    "minecraft-bedrock",
+    "tf2",
+    "cs2",
+    "gmod",
+    "l4d2",
+    "rust",
+    "valheim",
+    "palworld",
+    "terraria",
+    "satisfactory",
+    "project-zomboid"
+  ]
 }

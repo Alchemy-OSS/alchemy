@@ -1,6 +1,5 @@
 "use client";
 
-import { supportsWorlds } from "@alchemy/shared/worlds";
 import {
 	Popover,
 	PopoverContent,
@@ -11,7 +10,7 @@ import { ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { canSeeTab } from "@/lib/panel/access";
+import { canSeeTab, gameHasTab } from "@/lib/panel/access";
 
 import { GuardedLink } from "./navigation-guard";
 import { usePanel } from "./panel-context";
@@ -145,10 +144,9 @@ export function PanelNav() {
 		() =>
 			TABS.filter(
 				(tab) =>
-					canSeeTab(access, tab.segment) &&
-					(tab.segment !== "worlds" || supportsWorlds(game.id))
+					canSeeTab(access, tab.segment) && gameHasTab(game, tab.segment)
 			),
-		[access, game.id]
+		[access, game]
 	);
 	const tabs: NavTab[] = allowed.map((tab) => {
 		const href = tab.segment ? `${basePath}/${tab.segment}` : basePath;

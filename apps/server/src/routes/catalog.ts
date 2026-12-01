@@ -20,6 +20,7 @@ import {
 	currentClientCapabilities,
 	plansForClient,
 } from "../lib/client-capabilities";
+import { gamesForClient, templateGameRefusal } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
 import { readQuery } from "../lib/validate";
 import type { VersionCatalog } from "../services/versions";
@@ -43,18 +44,27 @@ export interface CatalogResponse {
 	wakerLocations?: LocationId[];
 }
 
-export function buildCatalog(billingMode: BillingMode): CatalogResponse {
+export function buildCatalog(
+	billingMode: BillingMode,
+	// Game templates: a game this deployment would refuse to run is not
+	// offered. Without the name of the provisioner driver that is every
+	// community game (see `templateGameRefusal`).
+	driver = ""
+): CatalogResponse {
+	const games = GAME_LIST.filter(
+		(game) => templateGameRefusal(game.id, driver) === null
+	);
 	const plans = PLAN_LIST.map((plan) => ({
 		...plan,
-		supportedGames: GAME_LIST.filter((game) =>
-			planSupportsGame(plan, game)
-		).map((g) => g.id),
+		supportedGames: games
+			.filter((game) => planSupportsGame(plan, game))
+			.map((g) => g.id),
 	}))
 		.filter((plan) => plan.supportedGames.length > 0)
 		.sort((a, b) => a.priceMonthlyCents - b.priceMonthlyCents);
 	return {
 		billingMode: billingMode === "disabled" ? "free" : billingMode,
-		games: GAME_LIST,
+		games,
 		locations: LOCATION_LIST,
 		plans,
 	};
@@ -74,7 +84,9 @@ type CatalogConfig = Pick<
 	| "turnstile"
 	| "wakerServerIds"
 	| "wakerToken"
->;
+> &
+	// Optional: a caller that leaves it out offers no community game.
+	Partial<Pick<AppConfig, "provisionerDriver">>;
 
 /**
  * v5 B2: the Static IP add-on can be bought: the platform runs Floating
@@ -122,7 +134,7 @@ export function createCatalogRoutes(
 	versions?: VersionCatalog
 ) {
 	const catalog = {
-		...buildCatalog(config.billingMode),
+		...buildCatalog(config.billingMode, config.provisionerDriver),
 		features: catalogFeatures(config),
 	};
 	let wakers: { at: number; locations: LocationId[] } | null = null;
@@ -146,9 +158,20 @@ export function createCatalogRoutes(
 		c.header("Cache-Control", "public, max-age=60");
 		c.header("Vary", CLIENT_CAPABILITIES_HEADER);
 		// v5: pre-v5 clients parse plan ids strictly (no Colossus for them).
-		const plans = plansForClient(catalog.plans, currentClientCapabilities());
+		const capabilities = currentClientCapabilities();
+		// More games: clients without `games-v8` parse game ids strictly, so
+		// they get neither the newer games nor their ids in `supportedGames`.
+		const games = gamesForClient(catalog.games, capabilities);
+		const gameIds = new Set<string>(games.map((game) => game.id));
+		const plans = plansForClient(catalog.plans, capabilities)
+			.map((plan) => ({
+				...plan,
+				supportedGames: plan.supportedGames.filter((id) => gameIds.has(id)),
+			}))
+			.filter((plan) => plan.supportedGames.length > 0);
 		return c.json({
 			...catalog,
+			games,
 			plans,
 			wakerLocations: await currentWakers(),
 		});

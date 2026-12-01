@@ -127,11 +127,18 @@ export function portRole(
 	return "other";
 }
 
+/**
+ * Whether the waker answers for an assignment's port. Never for a game
+ * without a wake protocol (`wakeOnConnect: false`, the `generic` family):
+ * the control plane does not assign those, and if one arrives anyway it
+ * gets no socket and no reply.
+ */
 const servesPort = (
 	assignment: WakerAssignment,
 	port: number,
 	protocol: "tcp" | "udp"
 ): boolean =>
+	GAMES[assignment.gameId].wakeOnConnect &&
 	assignment.ports.some((p) => p.port === port && p.protocol === protocol);
 
 /**
@@ -361,6 +368,10 @@ export class Waker {
 		for (const assignment of assignments) {
 			const local = bindAddress(assignment.ip);
 			this.localToIp.set(local, assignment.ip);
+			if (!GAMES[assignment.gameId].wakeOnConnect) {
+				// No wake protocol for this game: bind nothing.
+				continue;
+			}
 			for (const port of assignment.ports) {
 				if (port.protocol === "udp" && listen.has(`udp/${port.port}`)) {
 					endpoints.push({
@@ -392,7 +403,7 @@ export class Waker {
 			return null;
 		}
 		if (
-			assignment.gameId !== "minecraft-java" ||
+			GAMES[assignment.gameId].family !== "minecraft-java" ||
 			portRole(assignment.gameId, info.port, "tcp") !== "game"
 		) {
 			// Source RCON (27015/tcp) and anything else: accept and close.
@@ -475,7 +486,8 @@ export class Waker {
 		data: Uint8Array,
 		source: string
 	): { reply?: Uint8Array; wake?: WakeReason } {
-		if (assignment.gameId === "tf2" || assignment.gameId === "cs2") {
+		const { family } = GAMES[assignment.gameId];
+		if (family === "source") {
 			const result = handleSourceDatagram(data, {
 				challenges: this.challenges,
 				info: {
@@ -492,7 +504,7 @@ export class Waker {
 				wake: result.wake ? "source_connect" : undefined,
 			};
 		}
-		if (assignment.gameId === "minecraft-bedrock") {
+		if (family === "minecraft-bedrock") {
 			const result = handleRaknetDatagram(data, {
 				disabledReason: disabledReasonOf(assignment),
 				gamePort: gamePort(assignment, "udp", port),

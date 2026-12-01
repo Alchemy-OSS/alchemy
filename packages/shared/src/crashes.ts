@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { GameId } from "./games";
+import { GAME_LIST, type GameId, gameVariableWithRole } from "./games";
 
 /**
  * v7 P1: crash incidents. When the agent reports the `crashed` power state
@@ -74,7 +74,14 @@ export interface CrashSignature {
 }
 
 const MINECRAFT: readonly GameId[] = ["minecraft-java", "minecraft-bedrock"];
-const SOURCE: readonly GameId[] = ["cs2", "tf2"];
+/**
+ * Games with a Steam Game Server Login Token variable (TF2, CS2, Garry's
+ * Mod). The advice of the Steam signature points at that variable, so it
+ * applies only where the game has one.
+ */
+const STEAM_GSLT_GAMES: readonly GameId[] = GAME_LIST.filter((game) =>
+	gameVariableWithRole(game, "gslt")
+).map((game) => game.id);
 
 const OOM_PATTERN =
 	/java\.lang\.OutOfMemoryError|insufficient memory for the Java Runtime|Out of memory: Killed process|^Killed$|std::bad_alloc/;
@@ -175,7 +182,7 @@ export const CRASH_SIGNATURES: readonly CrashSignature[] = [
 		action: "settings",
 		advice:
 			"Steam rejected the server. Check the Game Server Login Token (GSLT) in the startup variables and that it was created for this game's app id.",
-		games: SOURCE,
+		games: STEAM_GSLT_GAMES,
 		id: "steam-validation",
 		pattern: STEAM_PATTERN,
 		title: "Steam validation failed",

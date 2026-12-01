@@ -5,7 +5,7 @@ import {
 	SECRET_MASK,
 	validateVariables,
 } from "@alchemy/db/variables";
-import { GAMES } from "@alchemy/shared/games";
+import { GAME_LIST, GAMES } from "@alchemy/shared/games";
 
 import { ApiHttpError, toApiHttpError } from "../src/lib/errors";
 import { TokenBucketLimiter } from "../src/lib/rate-limit";
@@ -316,7 +316,12 @@ describe("misc helpers", () => {
 		for (const plan of catalog.plans) {
 			expect(plan.supportedGames.length).toBeGreaterThan(0);
 		}
-		expect(catalog.games).toHaveLength(4);
+		// Without a policy the catalog leaves out the community template
+		// games (they run only in the simulated stack).
+		expect(catalog.games).toHaveLength(
+			GAME_LIST.filter((game) => game.tier !== "community").length
+		);
+		expect(catalog.games).toHaveLength(12);
 	});
 
 	test("alchemy output parsing and ANSI stripping", () => {
