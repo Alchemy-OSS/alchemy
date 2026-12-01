@@ -1,15 +1,20 @@
 /**
  * perf-boot (1 Dec 2026): fewer serial waits before a VM starts. The
- * deploy's waker and Firewall lookups run together (the enqueue kick is
- * tested in perf-boot-mongo.test.ts).
+ * deploy's waker and Firewall lookups run together, and a job enqueued in
+ * this process wakes the worker at once (the queue side of the enqueue kick
+ * is tested in perf-boot-mongo.test.ts).
  */
 import { describe, expect, test } from "bun:test";
-
 import { AlchemyDriver } from "../src/provisioner/drivers/alchemy";
 import type {
 	DriverContext,
 	DriverServer,
 } from "../src/provisioner/drivers/types";
+import {
+	type ProvisionerDeps,
+	ProvisionerWorker,
+} from "../src/provisioner/worker";
+import { ServerBus } from "../src/realtime/bus";
 
 /** A promise with its resolve and reject exposed. */
 const deferred = <T>() => {
@@ -100,5 +105,39 @@ describe("deploy lookups run together", () => {
 			firewallId: null,
 			wakerServerId: null,
 		});
+	});
+});
+
+describe("enqueue kick of the worker", () => {
+	test("a job enqueued here starts a tick at once, until the worker stops", async () => {
+		const kick: { listener?: () => void } = {};
+		let unsubscribed = false;
+		const queue = {
+			onEnqueue: (next: () => void) => {
+				kick.listener = next;
+				return () => {
+					unsubscribed = true;
+				};
+			},
+			recoverStale: () => Promise.resolve(0),
+		};
+		const worker = new ProvisionerWorker({
+			bus: new ServerBus(),
+			// No recover: the worker re-attaches nothing on start.
+			driver: { name: "local" },
+			queue,
+		} as unknown as ProvisionerDeps);
+		let ticks = 0;
+		worker.tick = () => {
+			ticks += 1;
+			return Promise.resolve(0);
+		};
+		await worker.start();
+		expect(ticks).toBe(1);
+		kick.listener?.();
+		kick.listener?.();
+		expect(ticks).toBe(3);
+		await worker.stop();
+		expect(unsubscribed).toBe(true);
 	});
 });
