@@ -29,6 +29,7 @@ import { createBackupStorageRoutes } from "./routes/backup-storage";
 import { createBackupRoutes } from "./routes/backups";
 import { createCatalogRoutes } from "./routes/catalog";
 import { createCrashRoutes } from "./routes/crashes";
+import { createDatapackRoutes } from "./routes/datapacks";
 import { createE2eRoutes } from "./routes/e2e";
 import { createFileRoutes } from "./routes/files";
 import { createGameContentRoutes } from "./routes/game-content";
@@ -378,6 +379,8 @@ export function createApp(deps: AppDeps) {
 	app.route("/api/servers", createPlayerRoutes(deps));
 	app.route("/api/servers", createModRoutes(deps));
 	app.route("/api/servers", createSourceModRoutes(deps));
+	// Parity gap 21: Modrinth datapacks.
+	app.route("/api/servers", createDatapackRoutes(deps));
 	app.route("/api/servers", createNotificationRoutes(deps));
 	app.route("/api/servers", createServerNetworkRoutes(deps));
 	app.route("/api/servers", createGameContentRoutes(deps));

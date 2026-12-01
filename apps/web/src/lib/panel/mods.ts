@@ -45,7 +45,7 @@ export function preferredVersion(
 
 /** Whether a newer compatible version than the installed one exists. */
 export function updateAvailable(
-	mod: InstalledMod,
+	mod: Pick<InstalledMod, "modrinth">,
 	versions: readonly ModVersion[] | undefined
 ): ModVersion | null {
 	if (!(mod.modrinth && versions?.length)) {

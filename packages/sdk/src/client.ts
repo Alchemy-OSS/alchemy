@@ -2,6 +2,7 @@ import { Routes } from "./generated/routes";
 import { type AlchemyOptions, HttpClient } from "./http";
 import { Account } from "./resources/account";
 import { Backups } from "./resources/backups";
+import { Datapacks } from "./resources/datapacks";
 import { Domains } from "./resources/domains";
 import { Files } from "./resources/files";
 import { Members } from "./resources/members";
@@ -33,6 +34,8 @@ import { Worlds } from "./resources/worlds";
 export class Alchemy extends HttpClient {
 	readonly account: Account;
 	readonly backups: Backups;
+	/** Minecraft Java datapacks of the active world. */
+	readonly datapacks: Datapacks;
 	readonly domains: Domains;
 	readonly files: Files;
 	readonly members: Members;
@@ -56,6 +59,7 @@ export class Alchemy extends HttpClient {
 		super(options);
 		this.account = new Account(this);
 		this.backups = new Backups(this);
+		this.datapacks = new Datapacks(this);
 		this.domains = new Domains(this);
 		this.files = new Files(this);
 		this.members = new Members(this);

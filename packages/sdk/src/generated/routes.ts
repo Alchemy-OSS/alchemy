@@ -638,6 +638,46 @@ export class Routes {
 	}
 
 	/**
+	 * Installed datapacks of the active world.
+	 * `GET /api/servers/{id}/datapacks`
+	 */
+	listDatapacks(...args: CallArgs<Operation<"/api/servers/{id}/datapacks", "get">>) {
+		return this.#http.request("get", "/api/servers/{id}/datapacks", ...args);
+	}
+
+	/**
+	 * Search datapacks.
+	 * `GET /api/servers/{id}/datapacks/search`
+	 */
+	searchDatapacks(...args: CallArgs<Operation<"/api/servers/{id}/datapacks/search", "get">>) {
+		return this.#http.request("get", "/api/servers/{id}/datapacks/search", ...args);
+	}
+
+	/**
+	 * Datapack versions for the server's Minecraft version.
+	 * `GET /api/servers/{id}/datapacks/projects/{projectId}/versions`
+	 */
+	listDatapackVersions(...args: CallArgs<Operation<"/api/servers/{id}/datapacks/projects/{projectId}/versions", "get">>) {
+		return this.#http.request("get", "/api/servers/{id}/datapacks/projects/{projectId}/versions", ...args);
+	}
+
+	/**
+	 * Install or update a datapack.
+	 * `POST /api/servers/{id}/datapacks/install`
+	 */
+	installDatapack(...args: CallArgs<Operation<"/api/servers/{id}/datapacks/install", "post">>) {
+		return this.#http.request("post", "/api/servers/{id}/datapacks/install", ...args);
+	}
+
+	/**
+	 * Remove a datapack.
+	 * `POST /api/servers/{id}/datapacks/remove`
+	 */
+	removeDatapack(...args: CallArgs<Operation<"/api/servers/{id}/datapacks/remove", "post">>) {
+		return this.#http.request("post", "/api/servers/{id}/datapacks/remove", ...args);
+	}
+
+	/**
 	 * Online players.
 	 * `GET /api/servers/{id}/players`
 	 */
@@ -970,6 +1010,11 @@ export const ROUTE_METHODS: Readonly<Record<string, string>> = {
 	"POST /api/servers/{id}/source-mods/plugins/refresh": "refreshPlugins",
 	"GET /api/servers/{id}/source-mods/admins": "listGameAdmins",
 	"PUT /api/servers/{id}/source-mods/admins": "saveGameAdmins",
+	"GET /api/servers/{id}/datapacks": "listDatapacks",
+	"GET /api/servers/{id}/datapacks/search": "searchDatapacks",
+	"GET /api/servers/{id}/datapacks/projects/{projectId}/versions": "listDatapackVersions",
+	"POST /api/servers/{id}/datapacks/install": "installDatapack",
+	"POST /api/servers/{id}/datapacks/remove": "removeDatapack",
 	"GET /api/servers/{id}/players": "listPlayers",
 	"POST /api/servers/{id}/players/action": "playerAction",
 	"GET /api/servers/{id}/players/lists": "getPlayerLists",
