@@ -44,6 +44,12 @@ import type {
 	PlanAvailabilityResponse,
 } from "@alchemy/shared/availability";
 import type {
+	BackupStorageDto,
+	BackupStorageQuantityResponse,
+	SetBackupStorageQuantityInput,
+	UpdateBackupStorageInput,
+} from "@alchemy/shared/backup-storage";
+import type {
 	BackupRecordDto,
 	BackupsResponse,
 	CreateBackupInput,
@@ -349,6 +355,32 @@ export const api = {
 			request<ApiKeyDto>(
 				"PATCH",
 				`/account/api-keys/${enc(keyId)}`,
+				input as Json
+			),
+	},
+	/** Add-on backup space: allowance, usage, retention rule and extra GB. */
+	backupStorage: {
+		get: (id: string) =>
+			request<BackupStorageDto>("GET", `/servers/${id}/backup-storage`),
+		/** Marks a backup so the retention rule never removes it [backups]. */
+		keep: (id: string, backupId: string, keep: boolean) =>
+			request<BackupStorageDto>(
+				"PATCH",
+				`/servers/${id}/backup-storage/backups/${enc(backupId)}`,
+				{ keep }
+			),
+		/** Extra GB and how they are paid [settings, billing]. */
+		setQuantity: (id: string, input: SetBackupStorageQuantityInput) =>
+			request<BackupStorageQuantityResponse>(
+				"PATCH",
+				`/servers/${id}/backup-storage/quantity`,
+				input as Json
+			),
+		/** Retention rule and automatic offsite copies [settings]. */
+		update: (id: string, input: UpdateBackupStorageInput) =>
+			request<BackupStorageDto>(
+				"PATCH",
+				`/servers/${id}/backup-storage`,
 				input as Json
 			),
 	},

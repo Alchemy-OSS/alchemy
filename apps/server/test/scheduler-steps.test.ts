@@ -9,6 +9,7 @@ import {
 	type ScheduleStep,
 } from "@alchemy/shared/schedules";
 
+import { conflict } from "../src/lib/errors";
 import { JobQueue } from "../src/provisioner/queue";
 import { ServerBus } from "../src/realtime/bus";
 import {
@@ -309,6 +310,59 @@ describe("v7 M12: scheduler steps", () => {
 			"[1/1] backup: failed: Offsite backups are not configured on this platform"
 		);
 	});
+
+	itMongo(
+		"automatic offsite copy: a refusal keeps the run and the local backup",
+		async () => {
+			const server = await createGameServer("owner");
+			const serverId = server._id.toString();
+			const uploads: unknown[] = [];
+			const full = "Backup space is full: this copy needs 11 GB of your 10 GB.";
+			const refused = fake({
+				offsite: {
+					autoOffsite: () => Promise.resolve(true),
+					enabled: true,
+					rotateSchedule: () => Promise.resolve(0),
+					upload: (...args: unknown[]) => {
+						uploads.push(args);
+						return Promise.reject(conflict(full, "backup_storage_full"));
+					},
+				} as unknown as StepDeps["offsite"],
+			});
+			refused.handlers["backup.create"] = () => backup();
+			refused.handlers["backup.list"] = () => ({ backups: [backup()] });
+			const result = await run(
+				refused,
+				serverId,
+				[{ nameTemplate: "Nightly", type: "backup" }],
+				{ id: "sched-3" }
+			);
+			expect(result.outcome.status).toBe("succeeded");
+			expect(result.lines[0]).toBe(
+				`[1/1] backup: Nightly (3 MiB); not copied offsite: ${full}`
+			);
+			expect(uploads).toEqual([
+				[serverId, "b-new", { reason: "schedule", scheduleId: "sched-3" }],
+			]);
+			expect(
+				refused.calls.filter((call) => call.method === "backup.delete")
+			).toEqual([]);
+
+			const off = fake({
+				offsite: {
+					autoOffsite: () => Promise.resolve(false),
+					enabled: true,
+					rotateSchedule: () => Promise.resolve(0),
+					upload: () => Promise.reject(new Error("must not upload")),
+				} as unknown as StepDeps["offsite"],
+			});
+			off.handlers["backup.create"] = () => backup();
+			const local = await run(off, serverId, [
+				{ nameTemplate: "Nightly", type: "backup" },
+			]);
+			expect(local.lines[0]).toBe("[1/1] backup: Nightly (3 MiB)");
+		}
+	);
 
 	itMongo("hibernate enqueues a job and waits for it", async () => {
 		const server = await createGameServer("owner", { status: "active" });
