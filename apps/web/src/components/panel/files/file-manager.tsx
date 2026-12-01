@@ -73,6 +73,7 @@ import {
 } from "@/lib/panel/paths";
 import { panelKeys } from "@/lib/panel/queries";
 import { useUploads } from "@/lib/panel/use-uploads";
+import { FILES_FRESH_MS } from "@/lib/query-client";
 
 import { usePanel } from "../panel-context";
 import { DirLink, useOpenDir } from "./dir-navigation";
@@ -369,6 +370,7 @@ function FileBrowser({
 	const listing = useQuery({
 		queryFn: () => api.files.list(server.id, dir),
 		queryKey: panelKeys.files(server.id, dir),
+		staleTime: FILES_FRESH_MS,
 	});
 
 	const [selectedSet, setSelectedSet] = useState<Set<string>>(new Set());

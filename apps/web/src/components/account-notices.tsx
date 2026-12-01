@@ -32,6 +32,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { forgetSignedIn } from "@/lib/signed-in-hint";
 import { useAccount } from "@/lib/use-billing";
+import { useSessionLikely } from "@/lib/use-session-likely";
 
 /**
  * Account-wide notices for signed-in users: the re-consent dialog when the
@@ -43,7 +44,8 @@ import { useAccount } from "@/lib/use-billing";
  */
 export function AccountNotices() {
 	const { data: session } = authClient.useSession();
-	const account = useAccount(Boolean(session));
+	// Loads beside the session check when this browser was signed in last time.
+	const account = useAccount(useSessionLikely());
 	const pathname = usePathname();
 	const [dismissed, setDismissed] = useState(false);
 	const dismiss = useCallback(() => setDismissed(true), []);
