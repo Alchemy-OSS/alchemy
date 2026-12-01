@@ -100,7 +100,9 @@ function StuckActions() {
 				{server.name}
 			</span>
 			<ServerStatusBadge
-				className="mr-1 ml-1"
+				// The sleeping mark hangs 8px out to the left of its dot box, so
+				// it gets that much more room after the name.
+				className={cn("mr-1", server.status === "hibernated" ? "ml-3" : "ml-1")}
 				live={false}
 				powerState={socket.powerState ?? server.powerState}
 				status={server.status}
