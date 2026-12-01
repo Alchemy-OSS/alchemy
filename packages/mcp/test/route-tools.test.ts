@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
+import { ACTION_TOOLS } from "../src/action-tools";
+import { NEXT_BY_CODE } from "../src/errors";
+import { ROUTE_TOOL_SPECS } from "../src/generated/tools";
+import { READ_TOOLS } from "../src/read-tools";
 import { HIDDEN } from "../src/safety";
 import { apiError, KEY, parse, SERVER_ID, toolbox } from "./helpers";
+
+/** A tool name in a hint: snake_case words. */
+const TOOL_NAME = /\b[a-z]+(?:_[a-z]+)+\b/g;
 
 const ESC = String.fromCharCode(27);
 const BACKUP_ID = "bk_20261130";
@@ -301,7 +308,7 @@ describe("errors an agent can act on", () => {
 		const { error } = parse(await failWith(failure));
 		expect(error?.code).toBe("approval_required");
 		expect(error?.link).toBe("https://panel.example.com/approve/p_1");
-		expect(error?.next).toContain("get_purchase");
+		expect(error?.next).toContain("approve");
 	});
 
 	test("a link that is not https is never passed on", async () => {
@@ -326,5 +333,20 @@ describe("errors an agent can act on", () => {
 		).error;
 		expect(timeout?.code).toBe("timeout");
 		expect(parse(await failWith("a string")).error?.code).toBe("error");
+	});
+});
+
+describe("next steps name real tools", () => {
+	test("every tool a hint names is offered by this server", () => {
+		const tools = new Set([
+			...ROUTE_TOOL_SPECS.map((tool) => tool.name),
+			...READ_TOOLS.map((tool) => tool.name),
+			...ACTION_TOOLS.map((tool) => tool.name),
+		]);
+		const named = Object.values(NEXT_BY_CODE).flatMap(
+			(hint) => hint.match(TOOL_NAME) ?? []
+		);
+		expect(named.length).toBeGreaterThan(0);
+		expect(named.filter((name) => !tools.has(name))).toEqual([]);
 	});
 });
