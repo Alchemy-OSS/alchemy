@@ -21,10 +21,9 @@ import {
 } from "react";
 
 import {
-	advanceConsoleTotal,
+	type ConsoleEntry,
 	type ConsoleSearchOptions,
 	consoleSearchMatcher,
-	filterConsoleEntries,
 	isValidConsoleSearch,
 	searchStatusText,
 } from "@/lib/panel/console";
@@ -33,7 +32,11 @@ import {
 	CONSOLE_FILTERS,
 	type ConsoleFilter,
 } from "@/lib/panel/game-helpers";
-import type { ConsoleListener } from "@/lib/panel/use-server-socket";
+import { PlainConsoleLines } from "@/lib/panel/plain-console";
+import {
+	CONSOLE_BUFFER_LINES,
+	type ConsoleListener,
+} from "@/lib/panel/use-server-socket";
 
 import type { ConsoleSearchResults } from "./xterm-view";
 
@@ -233,49 +236,51 @@ export function ConsoleSearchBar({
 	);
 }
 
-interface ConsoleSnapshot {
-	/** Absolute stream position of `lines[0]` (see {@link advanceConsoleTotal}). */
-	base: number;
-	lines: string[];
-}
-
-/** Batches console events into one snapshot per animation frame. */
-function useConsoleSnapshot(
+/**
+ * The plain view's matching lines. Each console event updates the line
+ * cache at once (only the new lines are filtered); React renders at most
+ * once per animation frame.
+ */
+function usePlainLines(
 	subscribe: (listener: ConsoleListener) => () => void,
-	getLines: () => string[]
-): ConsoleSnapshot {
-	const [snapshot, setSnapshot] = useState<ConsoleSnapshot>({
-		base: 0,
-		lines: [],
-	});
+	gameId: GameId,
+	filter: ConsoleFilter,
+	matcher: ((line: string) => boolean) | null
+): ConsoleEntry[] {
+	const [cache] = useState(() => new PlainConsoleLines(CONSOLE_BUFFER_LINES));
+	const [visible, setVisible] = useState<ConsoleEntry[]>([]);
+	const criteriaRef = useRef({ filter, gameId, matcher });
+	useEffect(() => {
+		criteriaRef.current = { filter, gameId, matcher };
+		setVisible(cache.view(gameId, filter, matcher));
+	}, [cache, filter, gameId, matcher]);
 	useEffect(() => {
 		let frame = 0;
-		let total = 0;
-		const take = () => {
-			const buffer = getLines();
-			setSnapshot({
-				base: Math.max(0, total - buffer.length),
-				lines: [...buffer],
-			});
+		const show = () => {
+			const criteria = criteriaRef.current;
+			setVisible(
+				cache.view(criteria.gameId, criteria.filter, criteria.matcher)
+			);
 		};
 		const unsubscribe = subscribe((event) => {
-			total = advanceConsoleTotal(total, event);
-			if (frame) {
-				return;
+			cache.apply(event);
+			if (!frame) {
+				frame = window.requestAnimationFrame(() => {
+					frame = 0;
+					show();
+				});
 			}
-			frame = window.requestAnimationFrame(() => {
-				frame = 0;
-				take();
-			});
 		});
-		total = Math.max(total, getLines().length);
-		take();
+		// The subscription starts with the buffer: show it without a frame wait.
+		window.cancelAnimationFrame(frame);
+		frame = 0;
+		show();
 		return () => {
 			window.cancelAnimationFrame(frame);
 			unsubscribe();
 		};
-	}, [getLines, subscribe]);
-	return snapshot;
+	}, [cache, subscribe]);
+	return visible;
 }
 
 /**
@@ -287,25 +292,19 @@ export function FilteredLog({
 	filter,
 	search,
 	subscribe,
-	getLines,
 	onCount,
 }: {
 	gameId: GameId;
 	filter: ConsoleFilter;
 	search: ConsoleSearchState | null;
 	subscribe: (listener: ConsoleListener) => () => void;
-	getLines: () => string[];
 	onCount: (count: number) => void;
 }) {
-	const { base, lines } = useConsoleSnapshot(subscribe, getLines);
 	const matcher = useMemo(
 		() => (search ? consoleSearchMatcher(search.term, search) : null),
 		[search]
 	);
-	const visible = useMemo(
-		() => filterConsoleEntries(lines, gameId, filter, matcher, base),
-		[base, filter, gameId, lines, matcher]
-	);
+	const visible = usePlainLines(subscribe, gameId, filter, matcher);
 	useEffect(() => {
 		onCount(visible.length);
 	}, [onCount, visible.length]);

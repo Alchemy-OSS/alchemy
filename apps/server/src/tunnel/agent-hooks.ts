@@ -3,7 +3,6 @@ import {
 	type GameServerDoc,
 } from "@alchemy/db/models/game-server.model";
 import type { ServerStatus } from "@alchemy/shared/api";
-import { CRASH_CONSOLE_TAIL_LINES } from "@alchemy/shared/crashes";
 import { idleHibernateAtMinutes, TRIAL } from "@alchemy/shared/plans";
 import {
 	type AgentEvent,
@@ -30,6 +29,7 @@ import {
 } from "../services/crash-incidents";
 import { queueNetworkRedeploy } from "../services/network";
 import type { ServerStore } from "../services/server-store";
+import { createConsoleArrival } from "./console-arrival";
 import type {
 	ConnectionMeta,
 	HelloMessage,
@@ -195,6 +195,7 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 	/** Servers waking from hibernation whose game must be started once welcomed. */
 	const startAfterWake = new Set<string>();
 	const graceMs = deps.unreachableAfterMs ?? HEARTBEAT_INTERVAL_MS * 3;
+	const arrival = createConsoleArrival(bus);
 
 	const touchLastSeen = async (serverId: string) => {
 		const now = Date.now();
@@ -269,7 +270,7 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 		const serverId = server._id.toString();
 		try {
 			return await recordCrashIncident({
-				consoleLines: bus.consoleTail(serverId, CRASH_CONSOLE_TAIL_LINES),
+				consoleLines: arrival.crashTail(serverId, event),
 				crashReport: event.crashReport ?? null,
 				secret: deps.secret,
 				server,
@@ -438,7 +439,7 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 	const handleEvent = async (serverId: string, event: AgentEvent) => {
 		switch (event.event) {
 			case "console":
-				bus.appendConsole(serverId, event.lines);
+				// Already on the bus (`onEventArrival`); only the version note waits.
 				await onConsole(serverId, event.lines);
 				return;
 			case "stats":
@@ -517,6 +518,8 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 		},
 
 		onEvent: handleEvent,
+
+		onEventArrival: arrival.onEventArrival,
 
 		async onHello(serverId, hello, meta) {
 			const server = await store.findById(serverId);

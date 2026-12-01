@@ -588,10 +588,12 @@ export function useServerSocketConnection(
 				}
 				// The upgrade may have been rejected (401/404); refresh the server
 				// query so the shell can stop reconnecting on auth/not-found errors.
-				queryClient.invalidateQueries({
-					exact: true,
-					queryKey: queryKeys.server(id),
-				});
+				// A request already running (the socket opens alongside the
+				// first one) answers that and is not restarted.
+				queryClient.invalidateQueries(
+					{ exact: true, queryKey: queryKeys.server(id) },
+					{ cancelRefetch: false }
+				);
 				scheduleReconnect();
 			};
 			ws.onerror = () => {
