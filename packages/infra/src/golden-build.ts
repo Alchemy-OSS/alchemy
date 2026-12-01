@@ -140,7 +140,7 @@ const waitForBakePowerOff = (
 	return pollUntil(
 		deps,
 		timingsOf(deps).bakeTimeoutMs,
-		`The bake did not power off the builder within ${minutes} min; the bake failed or hangs (it logs why on the builder console: rerun and watch it in the Hetzner panel)`,
+		`The bake did not power off the builder within ${minutes} min; the bake failed or hangs. The builder is deleted now: rerun the build and open the new builder's console in the Hetzner panel while it bakes, where it logs why`,
 		async () => {
 			const body = (await hetznerGet(`/servers/${serverId}`, deps.hetzner)) as {
 				server?: { status?: string };
