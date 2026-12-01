@@ -1246,6 +1246,30 @@ Quarantine a server's wake address (M4: auto-wake off, Floating IP off the waker
       "required": ["permissions", "role"],
       "additionalProperties": false
     },
+    "addons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "available": { "type": "boolean" },
+          "dataDiskGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "id": { "type": "string" },
+          "on": { "type": "boolean" },
+          "pending": { "type": "boolean" },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["available", "id", "on", "pending"],
+        "additionalProperties": false
+      }
+    },
     "agentConnected": { "type": "boolean" },
     "agentOutdated": { "type": "boolean" },
     "autoHibernate": {
@@ -1508,6 +1532,30 @@ Lift a wake address quarantine.
       },
       "required": ["permissions", "role"],
       "additionalProperties": false
+    },
+    "addons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "available": { "type": "boolean" },
+          "dataDiskGb": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "id": { "type": "string" },
+          "on": { "type": "boolean" },
+          "pending": { "type": "boolean" },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["available", "id", "on", "pending"],
+        "additionalProperties": false
+      }
     },
     "agentConnected": { "type": "boolean" },
     "agentOutdated": { "type": "boolean" },

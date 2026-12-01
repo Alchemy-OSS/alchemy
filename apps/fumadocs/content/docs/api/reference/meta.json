@@ -19,7 +19,8 @@
     "notifications",
     "public",
     "operator",
-    "health"
+    "health",
+    "wallet"
   ],
   "title": "Reference"
 }

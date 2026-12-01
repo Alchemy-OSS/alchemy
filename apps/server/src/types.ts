@@ -4,6 +4,7 @@ import type { EvlogVariables } from "evlog/hono";
 
 import type { BillingService } from "./billing/service";
 import type { AppConfig } from "./config";
+import type { CreditsServices } from "./credits";
 import type { EmailTransport } from "./lib/email";
 import type { HetznerReader } from "./lib/hetzner-api";
 import type { HetznerAvailability } from "./lib/hetzner-availability";
@@ -62,6 +63,8 @@ export interface AppDeps {
 	/** v5 B5: Hetzner account limits gauge. */
 	capacity: CapacityGauge;
 	config: AppConfig;
+	/** Credits wallet (30 Nov 2026): AI gate, wallet, usage outbox, agent purchases port. */
+	credits: CreditsServices;
 	/** v4 F5: custom domains. */
 	domains: DomainService;
 	/** Invitation emails; null when RESEND_API_KEY / EMAIL_FROM are unset. */

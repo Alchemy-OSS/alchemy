@@ -209,7 +209,7 @@ export function serverAccess(server: {
 }
 
 /**
- * Permission required per AI assistant tool (apps/server/src/routes/ai.ts).
+ * Permission required per AI assistant tool (apps/server/src/routes/ai-tools.ts).
  * The route builds the tool set from this map and omits every tool the
  * caller lacks. New tools MUST be added here.
  */

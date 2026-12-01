@@ -10,6 +10,7 @@ import mongoose from "mongoose";
 import { createApp } from "../../src/app";
 import { BillingService } from "../../src/billing/service";
 import type { AppConfig, BillingMode } from "../../src/config";
+import { type CreditsServices, createCreditsServices } from "../../src/credits";
 import { createFeatureServices } from "../../src/feature-services";
 import { createLimits } from "../../src/lib/limits";
 import { UploadSlots } from "../../src/lib/upload-slots";
@@ -139,6 +140,8 @@ export async function createUser(
 export interface TestAppOptions {
 	billingMode?: BillingMode;
 	config?: Partial<AppConfig>;
+	/** Credits wallet; defaults to the MongoDB stores with no Polar credits port. */
+	credits?: CreditsServices;
 	fetch?: typeof fetch;
 	/** v5: Hetzner API requests (needs `config.hcloudToken`). */
 	hetznerFetch?: typeof fetch;
@@ -258,6 +261,13 @@ export function createTestApp(options: TestAppOptions = {}) {
 		billing,
 		bus,
 		config,
+		credits:
+			options.credits ??
+			createCreditsServices({
+				alert: () => Promise.resolve(),
+				billingEnabled: config.billingMode !== "disabled",
+				polar: null,
+			}),
 		email: null,
 		hub,
 		limits: createLimits(),
