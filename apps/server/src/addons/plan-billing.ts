@@ -5,12 +5,11 @@ import {
 	serverAddonMeter,
 } from "@alchemy/shared/addon-meters";
 import { ADDON_UNAVAILABLE_PLAN_TYPE } from "@alchemy/shared/addons";
-
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
 	type AccountAddonStore,
 	MongoAccountAddonStore,
 } from "../billing/account-addon-store";
-import type { BillingMode } from "../config";
 import { ApiHttpError, conflict, notFound } from "../lib/errors";
 import type { AddonPayer } from "./quote";
 import type { AddonServerRecord } from "./types";

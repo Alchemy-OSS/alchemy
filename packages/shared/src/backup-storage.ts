@@ -1,8 +1,9 @@
 import { z } from "zod";
-
+import { type AddonPayWith, AddonPayWithSchema } from "./addon-catalog";
 import { type AddonPrice, addonPrice } from "./addon-prices";
 import { BackupRetentionRuleSchema } from "./backup-retention";
 import { OffsiteBackupSummarySchema } from "./backups-offsite";
+import type { BillingMode } from "./billing-mode";
 
 /**
  * Extra backup storage (add-on `backup-storage`, sold per GB a month like
@@ -265,10 +266,6 @@ export function quantityChangeCents(input: {
 // ---------------------------------------------------------------------------
 
 /** `BILLING_MODE` of the platform. */
-export type PlatformBillingMode = "disabled" | "subscription" | "usage";
-
-export const BackupStoragePayWithSchema = z.enum(["plan", "credits"]);
-export type BackupStoragePayWith = z.infer<typeof BackupStoragePayWithSchema>;
 
 /**
  * Ways the add-on can be paid on this platform: with the plan only under
@@ -277,8 +274,8 @@ export type BackupStoragePayWith = z.infer<typeof BackupStoragePayWithSchema>;
  * are stored and nothing is charged.
  */
 export function backupStoragePayModes(
-	billingMode: PlatformBillingMode
-): BackupStoragePayWith[] {
+	billingMode: BillingMode
+): AddonPayWith[] {
 	if (billingMode === "disabled") {
 		return [];
 	}
@@ -315,9 +312,9 @@ export const BackupStorageAddonSchema = z.object({
 	centsPerGbMonth: z.number().min(0),
 	maxGb: Count.nullable(),
 	/** Ways open now; empty when billing is off (nothing is charged). */
-	payModes: z.array(BackupStoragePayWithSchema),
+	payModes: z.array(AddonPayWithSchema),
 	/** How the current add-on GB are paid; null without add-on GB or with billing off. */
-	payWith: BackupStoragePayWithSchema.nullable(),
+	payWith: AddonPayWithSchema.nullable(),
 	reason: BackupStorageUnavailableSchema.nullable(),
 });
 
@@ -365,7 +362,7 @@ export const SetBackupStorageQuantityInputSchema = z.object({
 		.min(0)
 		.max(backupStorageMaxGb() ?? Number.MAX_SAFE_INTEGER),
 	/** Needed when billing is on and the server has no add-on GB yet. */
-	payWith: BackupStoragePayWithSchema.optional(),
+	payWith: AddonPayWithSchema.optional(),
 });
 export type SetBackupStorageQuantityInput = z.infer<
 	typeof SetBackupStorageQuantityInputSchema

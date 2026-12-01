@@ -1,3 +1,4 @@
+import type { AddonPayWith } from "@alchemy/shared/addon-catalog";
 import { addonCredits, addonPrice } from "@alchemy/shared/addon-prices";
 
 import { ApiHttpError, conflict, notFound } from "../lib/errors";
@@ -18,7 +19,6 @@ import { addonHandler } from "./index";
 import type { AddonBillingState } from "./plan-billing";
 import {
 	type AddonPayer,
-	type AddonPayMode,
 	type AddonQuote,
 	quoteAddon,
 	soldAddon,
@@ -70,7 +70,7 @@ export interface AddonPaymentDeps {
 export interface AddonStartResult {
 	/** Credits charged now (credits mode). */
 	chargedCents: number;
-	mode: AddonPayMode;
+	mode: AddonPayWith;
 	/** Next monthly charge (credits mode). */
 	nextChargeAt: Date | null;
 }
@@ -114,7 +114,7 @@ export class AddonPayment {
 		return this.deps.now?.() ?? new Date();
 	}
 
-	quote(addonId: string, quantity: number, mode: AddonPayMode): AddonQuote {
+	quote(addonId: string, quantity: number, mode: AddonPayWith): AddonQuote {
 		return quoteAddon(addonId, quantity, mode);
 	}
 
@@ -135,7 +135,7 @@ export class AddonPayment {
 		payer: AddonPayer,
 		addonId: string,
 		quantity: number,
-		mode: AddonPayMode
+		mode: AddonPayWith
 	): Promise<AddonStartResult> {
 		return this.exclusive(payer, addonId, async () => {
 			const quote = quoteAddon(addonId, quantity, mode);
@@ -241,7 +241,7 @@ export class AddonPayment {
 		payer: AddonPayer,
 		addonId: string,
 		quantity: number,
-		mode: AddonPayMode
+		mode: AddonPayWith
 	): Promise<AddonStartResult> {
 		return this.exclusive(payer, addonId, () =>
 			this.resize(payer, addonId, quantity, mode)
@@ -252,7 +252,7 @@ export class AddonPayment {
 		payer: AddonPayer,
 		addonId: string,
 		quantity: number,
-		mode: AddonPayMode
+		mode: AddonPayWith
 	): Promise<AddonStartResult> {
 		quoteAddon(addonId, quantity, mode);
 		if (mode === "plan") {
@@ -309,7 +309,7 @@ export class AddonPayment {
 	 * Stops an add-on. Plan: billing stops from now. Credits: no further
 	 * charges; the month already paid is not refunded.
 	 */
-	stop(payer: AddonPayer, addonId: string, mode: AddonPayMode): Promise<void> {
+	stop(payer: AddonPayer, addonId: string, mode: AddonPayWith): Promise<void> {
 		return this.exclusive(payer, addonId, async () => {
 			soldAddon(addonId);
 			if (mode === "plan") {

@@ -2658,6 +2658,8 @@ export interface components {
         AddCustomDomainInput: {
             host: components["schemas"]["CustomDomainHost"];
         };
+        /** @enum {string} */
+        AddonPayWith: "plan" | "credits";
         AgentInfo: {
             buildId: string | null;
             connectedAt: string;
@@ -2754,8 +2756,8 @@ export interface components {
             available: boolean;
             centsPerGbMonth: number;
             maxGb: number | null;
-            payModes: components["schemas"]["BackupStoragePayWith"][];
-            payWith: components["schemas"]["BackupStoragePayWith"] | null;
+            payModes: components["schemas"]["AddonPayWith"][];
+            payWith: components["schemas"]["AddonPayWith"] | null;
             reason: components["schemas"]["BackupStorageUnavailable"] | null;
         };
         BackupStorageAllowance: {
@@ -2788,8 +2790,6 @@ export interface components {
                 };
             };
         };
-        /** @enum {string} */
-        BackupStoragePayWith: "plan" | "credits";
         BackupStorageQuantityResponse: {
             chargedCents: number;
             refundedCents: number;
@@ -4134,7 +4134,7 @@ export interface components {
         SessionClient: "web" | "native" | "extension" | "unknown";
         SetBackupStorageQuantityInput: {
             gb: number;
-            payWith?: components["schemas"]["BackupStoragePayWith"];
+            payWith?: components["schemas"]["AddonPayWith"];
         };
         SftpCredentialCreatedDto: {
             credential: components["schemas"]["SftpCredentialDto"];

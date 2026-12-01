@@ -1,5 +1,6 @@
 import {
 	type AddonCatalogEntry,
+	type AddonPayWith,
 	getCatalogEntry,
 } from "@alchemy/shared/addon-catalog";
 import {
@@ -10,12 +11,6 @@ import {
 } from "@alchemy/shared/addon-prices";
 
 import { badRequest, conflict, notFound } from "../lib/errors";
-
-/**
- * How an add-on is paid (add-ons wave, decision 2): with the server's own
- * billing ("plan") or from the account's credits.
- */
-export type AddonPayMode = "credits" | "plan";
 
 /** Who pays and for which server (null for account add-ons). */
 export interface AddonPayer {
@@ -30,7 +25,7 @@ export interface AddonQuote {
 	creditsMonthly: number;
 	/** Price per hour in cents for the whole quantity (usage billing). */
 	hourlyCents: number;
-	mode: AddonPayMode;
+	mode: AddonPayWith;
 	/** Price a month in cents for the whole quantity. */
 	monthlyCents: number;
 	quantity: number;
@@ -91,7 +86,7 @@ export function assertAddonQuantity(
 export function quoteAddon(
 	addonId: string,
 	quantity: number,
-	mode: AddonPayMode
+	mode: AddonPayWith
 ): AddonQuote {
 	const { entry, price } = soldAddon(addonId);
 	if (!entry.payWith.includes(mode)) {

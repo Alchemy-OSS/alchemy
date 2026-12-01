@@ -1,3 +1,4 @@
+import type { AddonPayWith } from "@alchemy/shared/addon-catalog";
 import {
 	type BackupRetentionRule,
 	BackupRetentionRuleSchema,
@@ -5,13 +6,13 @@ import {
 } from "@alchemy/shared/backup-retention";
 import {
 	type BackupStorageDto,
-	type BackupStoragePayWith,
 	BYTES_PER_GB,
 	backupStorageInUseMessage,
 	formatBackupGb,
 	lowestExtraGb,
 } from "@alchemy/shared/backup-storage";
 import { formatCents } from "@alchemy/shared/plans";
+import { plural } from "@alchemy/shared/plural";
 
 import { panelKeys } from "@/lib/panel/queries";
 
@@ -34,10 +35,6 @@ export interface UsageView {
 	offsiteLabel: string;
 	/** Null when the GB are not limited (no meter). */
 	offsitePercent: number | null;
-}
-
-function plural(count: number, one: string, many: string): string {
-	return count === 1 ? `1 ${one}` : `${count} ${many}`;
 }
 
 /** The usage lines of the card. */
@@ -172,15 +169,13 @@ export function ruleFromDraft(
 // Extra GB dialog
 // ---------------------------------------------------------------------------
 
-export const PAY_WITH_LABELS: Record<BackupStoragePayWith, string> = {
+export const PAY_WITH_LABELS: Record<AddonPayWith, string> = {
 	credits: "With credits",
 	plan: "With my plan",
 };
 
 /** The way of paying the dialog starts with. */
-export function initialPayWith(
-	dto: BackupStorageDto
-): BackupStoragePayWith | null {
+export function initialPayWith(dto: BackupStorageDto): AddonPayWith | null {
 	return dto.addon.payWith ?? dto.addon.payModes[0] ?? null;
 }
 
@@ -188,7 +183,7 @@ export function initialPayWith(
 export function quantityProblem(
 	dto: BackupStorageDto,
 	text: string,
-	payWith: BackupStoragePayWith | null
+	payWith: AddonPayWith | null
 ): string | null {
 	const gb = whole(text);
 	if (gb === null) {

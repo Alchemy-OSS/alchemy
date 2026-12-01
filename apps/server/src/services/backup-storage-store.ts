@@ -5,13 +5,15 @@ import {
 	type BackupStorageFields,
 } from "@alchemy/db/models/backup-storage.model";
 import {
+	type AddonPayWith,
+	AddonPayWithSchema,
+} from "@alchemy/shared/addon-catalog";
+import {
 	type BackupRetentionRule,
 	BackupRetentionRuleSchema,
+	type RetentionCopy,
 } from "@alchemy/shared/backup-retention";
-import {
-	type BackupStoragePayWith,
-	BackupStoragePayWithSchema,
-} from "@alchemy/shared/backup-storage";
+import type { BackupUsageEntry } from "@alchemy/shared/backup-storage";
 
 /**
  * Where the backup storage settings of a server live (`backup_storage`
@@ -25,7 +27,7 @@ export interface BackupStorageSettings {
 	autoOffsite: boolean;
 	extraGb: number;
 	keptBackupIds: string[];
-	payWith: BackupStoragePayWith | null;
+	payWith: AddonPayWith | null;
 	/** Changes of `extraGb` so far (wallet keys of a change are numbered by it). */
 	quantityChanges: number;
 	/** Null: the plan's default rule. */
@@ -71,7 +73,7 @@ export function parseBackupStorage(
 	if (!raw) {
 		return { ...DEFAULT_BACKUP_STORAGE_SETTINGS, keptBackupIds: [] };
 	}
-	const payWith = BackupStoragePayWithSchema.safeParse(raw.payWith);
+	const payWith = AddonPayWithSchema.safeParse(raw.payWith);
 	const retention = BackupRetentionRuleSchema.safeParse(raw.retention);
 	const extraGb =
 		typeof raw.extraGb === "number" && Number.isFinite(raw.extraGb)
@@ -176,16 +178,7 @@ export class MemoryBackupStorageStore implements BackupStorageStore {
 }
 
 /** A backup as the allowance and the retention rule see it. */
-export interface StoredBackup {
-	/** When the backup was made (ms since epoch). */
-	createdAt: number;
-	id: string;
-	/** A copy is on the server's data disk. */
-	local: boolean;
-	/** A finished offsite copy exists. */
-	remote: boolean;
-	sizeBytes: number;
-}
+export type StoredBackup = BackupUsageEntry & RetentionCopy;
 
 export interface BackupListSource {
 	list: (serverId: string) => Promise<StoredBackup[]>;
