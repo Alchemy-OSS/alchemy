@@ -24,12 +24,14 @@ import { GAME_NETWORK_SUBNET } from "@alchemy/shared/protocol";
 import { spawnSync } from "bun";
 
 import {
-	egressEnv,
-	egressScript,
 	FLOATING_IP_NETPLAN_PATH,
-	GAME_DOCKER_SUBNET,
 	gameServerUserData,
 } from "../src/cloud-init";
+import {
+	egressEnv,
+	egressScript,
+	GAME_DOCKER_SUBNET,
+} from "../src/egress-policy";
 import {
 	collectApiEnv,
 	collectWebEnv,

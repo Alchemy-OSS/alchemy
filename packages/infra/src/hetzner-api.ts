@@ -2,9 +2,11 @@
  * Minimal client for the Hetzner Cloud API, used at plan time by the
  * stacks (existing waker types, control-plane address, stock) and by the
  * operator scripts (`scripts/hetzner-preflight.ts`,
- * `scripts/check-unit-economics.ts`; `scripts/heal-game-firewalls.ts` is
- * the only writer, via {@link hetznerPost}). Side-effect free: nothing runs on
- * import and `fetch` is injectable for tests.
+ * `scripts/check-unit-economics.ts`; the writers are
+ * `scripts/heal-game-firewalls.ts` via {@link hetznerPost} and
+ * `scripts/build-game-image.ts` via {@link hetznerPost} and
+ * {@link hetznerDelete}). Side-effect free: nothing runs on import and
+ * `fetch` is injectable for tests.
  */
 
 export const HETZNER_API_URL = "https://api.hetzner.cloud/v1";
@@ -51,66 +53,80 @@ const buildUrl = (
 	return url.toString();
 };
 
-/** `GET <path>` with the token; throws {@link HetznerApiError} on non-2xx. */
-export async function hetznerGet(
-	path: string,
-	options: HetznerClientOptions,
-	query: Record<string, string | number | undefined> = {}
-): Promise<unknown> {
-	if (!options.token) {
-		throw new Error(`A Hetzner API token is required for GET ${path}`);
-	}
-	const doFetch = options.fetch ?? (fetch as unknown as FetchLike);
-	const response = await doFetch(
-		buildUrl(options.baseUrl ?? HETZNER_API_URL, path, query),
-		{
-			headers: {
-				Accept: "application/json",
-				Authorization: `Bearer ${options.token}`,
-			},
-			method: "GET",
-		}
-	);
-	if (!response.ok) {
-		const body = await response.text().catch(() => "");
-		throw new HetznerApiError(
-			`Hetzner GET ${path} failed: ${response.status} ${body.slice(0, ERROR_BODY_LIMIT)}`,
-			response.status
-		);
-	}
-	return response.json();
-}
+type HetznerMethod = "DELETE" | "GET" | "POST";
 
-/** `POST <path>` with a JSON body; throws {@link HetznerApiError} on non-2xx. */
-export async function hetznerPost(
+/**
+ * One request with the token; throws {@link HetznerApiError} on non-2xx.
+ * Resolves with the parsed JSON body, or null for an empty one (`204`).
+ */
+async function hetznerRequest(
+	method: HetznerMethod,
 	path: string,
 	options: HetznerClientOptions,
-	body: unknown
+	request: {
+		readonly body?: unknown;
+		readonly query?: Record<string, string | number | undefined>;
+	} = {}
 ): Promise<unknown> {
 	if (!options.token) {
-		throw new Error(`A Hetzner API token is required for POST ${path}`);
+		throw new Error(`A Hetzner API token is required for ${method} ${path}`);
 	}
 	const doFetch = options.fetch ?? (fetch as unknown as FetchLike);
+	const headers: Record<string, string> = {
+		Accept: "application/json",
+		Authorization: `Bearer ${options.token}`,
+	};
+	if (request.body !== undefined) {
+		headers["Content-Type"] = "application/json";
+	}
 	const response = await doFetch(
-		buildUrl(options.baseUrl ?? HETZNER_API_URL, path, {}),
+		buildUrl(options.baseUrl ?? HETZNER_API_URL, path, request.query ?? {}),
 		{
-			body: JSON.stringify(body),
-			headers: {
-				Accept: "application/json",
-				Authorization: `Bearer ${options.token}`,
-				"Content-Type": "application/json",
-			},
-			method: "POST",
+			...(request.body === undefined
+				? {}
+				: { body: JSON.stringify(request.body) }),
+			headers,
+			method,
 		}
 	);
 	if (!response.ok) {
 		const text = await response.text().catch(() => "");
 		throw new HetznerApiError(
-			`Hetzner POST ${path} failed: ${response.status} ${text.slice(0, ERROR_BODY_LIMIT)}`,
+			`Hetzner ${method} ${path} failed: ${response.status} ${text.slice(0, ERROR_BODY_LIMIT)}`,
 			response.status
 		);
 	}
-	return response.json();
+	const text = await response.text();
+	return text === "" ? null : JSON.parse(text);
+}
+
+/** `GET <path>` with the token; throws {@link HetznerApiError} on non-2xx. */
+export function hetznerGet(
+	path: string,
+	options: HetznerClientOptions,
+	query: Record<string, string | number | undefined> = {}
+): Promise<unknown> {
+	return hetznerRequest("GET", path, options, { query });
+}
+
+/** `POST <path>` with a JSON body; throws {@link HetznerApiError} on non-2xx. */
+export function hetznerPost(
+	path: string,
+	options: HetznerClientOptions,
+	body: unknown
+): Promise<unknown> {
+	return hetznerRequest("POST", path, options, { body });
+}
+
+/**
+ * `DELETE <path>`; throws {@link HetznerApiError} on non-2xx. Resolves with
+ * the body (an action for a Server) or null (`204`, e.g. an Image).
+ */
+export function hetznerDelete(
+	path: string,
+	options: HetznerClientOptions
+): Promise<unknown> {
+	return hetznerRequest("DELETE", path, options);
 }
 
 interface Paginated {

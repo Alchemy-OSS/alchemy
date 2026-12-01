@@ -564,6 +564,8 @@ export class ProvisionerWorker {
 	private readonly hostPrefix: string;
 	private readonly deps: ProvisionerDeps;
 	private timer: ReturnType<typeof setInterval> | null = null;
+	/** Unsubscribes the enqueue kick of {@link start}. */
+	private stopEnqueueKick: (() => void) | null = null;
 	private ticking = false;
 	private readonly active = new Map<
 		string,
@@ -592,11 +594,15 @@ export class ProvisionerWorker {
 			log.warn("requeued interrupted provision jobs", { count: recovered });
 		}
 		await this.recoverDriver();
-		this.timer = setInterval(() => {
+		const tickLogged = () => {
 			this.tick().catch((error) =>
 				log.error("tick failed", { error: errorMessage(error) })
 			);
-		}, POLL_INTERVAL_MS);
+		};
+		this.timer = setInterval(tickLogged, POLL_INTERVAL_MS);
+		// A job enqueued in this process (a wake) is claimed at once, not on
+		// the next poll; the poll still picks up everything else.
+		this.stopEnqueueKick = this.deps.queue.onEnqueue(tickLogged);
 		this.tick().catch(() => undefined);
 	}
 
@@ -606,6 +612,8 @@ export class ProvisionerWorker {
 			clearInterval(this.timer);
 			this.timer = null;
 		}
+		this.stopEnqueueKick?.();
+		this.stopEnqueueKick = null;
 		for (const { abort } of this.active.values()) {
 			abort.abort();
 		}
