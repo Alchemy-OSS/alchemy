@@ -181,12 +181,14 @@ export class ModrinthClient {
 	}
 
 	async search(
-		target: ModTarget,
+		target: ModTarget | { facets: string[][] },
 		query: ModSearchQuery
 	): Promise<Omit<ModSearchResponse, "target">> {
 		const q = ModSearchQuerySchema.parse(query);
 		const params = new URLSearchParams({
-			facets: JSON.stringify(modrinthFacets(target)),
+			facets: JSON.stringify(
+				"facets" in target ? target.facets : modrinthFacets(target)
+			),
 			index: q.sort,
 			limit: String(q.limit),
 			offset: String(q.offset),
@@ -222,7 +224,7 @@ export class ModrinthClient {
 	/** Versions compatible with the target, newest release first. */
 	async versions(
 		projectIdOrSlug: string,
-		target: ModTarget
+		target: Pick<ModTarget, "gameVersion" | "loaders">
 	): Promise<ModVersion[]> {
 		const id = this.checkId(projectIdOrSlug);
 		const params = new URLSearchParams({

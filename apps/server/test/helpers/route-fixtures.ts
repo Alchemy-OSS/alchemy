@@ -107,6 +107,8 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"POST /api/servers/{id}/backups/{backupId}/restore": NO_BODY,
 	"POST /api/servers/{id}/checkout": NO_BODY,
 	"POST /api/servers/{id}/command": { command: "list" },
+	"POST /api/servers/{id}/datapacks/install": { projectId: "AABBCCDD" },
+	"POST /api/servers/{id}/datapacks/remove": { fileName: "fixture.zip" },
 	"POST /api/servers/{id}/domains": { host: "new.fixture.example.com" },
 	"POST /api/servers/{id}/domains/{host}/verify": NO_BODY,
 	"POST /api/servers/{id}/eula": { accept: true },

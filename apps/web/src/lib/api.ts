@@ -290,7 +290,7 @@ function modSearchParams(query: ModSearchQuery): string {
 	return qs ? `?${qs}` : "";
 }
 
-function queryString(
+export function queryString(
 	values: Record<string, string | number | boolean | undefined>
 ): string {
 	const params = new URLSearchParams();

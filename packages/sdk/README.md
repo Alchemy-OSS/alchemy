@@ -54,6 +54,7 @@ The client groups the API by area:
 | `client.schedules` | Scheduled tasks |
 | `client.players` | Online players, kick, ban, whitelist |
 | `client.mods` | Search, install, remove |
+| `client.datapacks` | Minecraft Java datapacks: search, install, update, remove |
 | `client.sourceMods` | SourceMod and CounterStrikeSharp: framework, plugins, catalog, game admins |
 | `client.worlds` | Switch, reset, import, export |
 | `client.notifications` | Discord, Slack, email and webhook channels |
