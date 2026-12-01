@@ -9,6 +9,7 @@ import {
 	STATUS_FILTERS,
 	type StatusFilter,
 } from "@/lib/dashboard";
+import { serverGroupSection, ungroupedLast } from "@/lib/dashboard-groups";
 
 /**
  * The servers dashboard as a fleet view: sorting, grouping, pinned servers,
@@ -72,11 +73,18 @@ export function sortDirLabel(key: SortKey, dir: SortDir): string {
 	}
 }
 
-export const GROUP_KEYS = ["none", "game", "status", "location"] as const;
+export const GROUP_KEYS = [
+	"none",
+	"game",
+	"status",
+	"location",
+	"group",
+] as const;
 export type GroupKey = (typeof GROUP_KEYS)[number];
 
 export const GROUP_LABELS: Record<GroupKey, string> = {
 	game: "Game",
+	group: "Server group",
 	location: "Location",
 	none: "No grouping",
 	status: "Status",
@@ -285,7 +293,9 @@ export function toggleCollapsed(
 
 // ---- Sorting ----------------------------------------------------------------
 
-type SortableServer = Pick<
+type SortableServer = SortableFields & Partial<Pick<GameServerDto, "group">>;
+
+type SortableFields = Pick<
 	GameServerDto,
 	| "agentConnected"
 	| "createdAt"
@@ -412,6 +422,9 @@ function groupOf(
 		const label = LOCATIONS[server.location]?.city ?? server.location;
 		return { id: server.location, label, order: label };
 	}
+	if (group === "group") {
+		return serverGroupSection(server);
+	}
 	const bucket = fleetBucket(server);
 	return {
 		id: bucket,
@@ -454,13 +467,16 @@ export function groupServers<T extends SortableServer>(
 			groups.set(id, { id, label, order, servers: [server] });
 		}
 	}
-	const ordered = [...groups.values()]
+	let ordered = [...groups.values()]
 		.sort((a, b) =>
 			typeof a.order === "number" && typeof b.order === "number"
 				? a.order - b.order
 				: NAME_ORDER.compare(String(a.order), String(b.order))
 		)
 		.map(({ id, label, servers }) => ({ id, label, servers }));
+	if (group === "group") {
+		ordered = ungroupedLast(ordered);
+	}
 	return pinnedGroup.servers.length ? [pinnedGroup, ...ordered] : ordered;
 }
 

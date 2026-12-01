@@ -256,6 +256,8 @@ export interface GameServerFields {
 	/** v4 F13: extra public ports. */
 	extraPorts: ExtraPort[];
 	gameId: GameId;
+	/** Server group label set by the owner (`@alchemy/shared/server-groups`); absent or null when in none. */
+	group?: string | null;
 	hetzner: GameServerHetzner;
 	hostname: string | null;
 	ipv4: string | null;
@@ -412,6 +414,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 		},
 		extraPorts: { default: () => [], type: [extraPortSchema] },
 		gameId: { required: true, type: String },
+		group: { default: null, maxlength: 32, type: String },
 		hetzner: {
 			firewallId: { default: null, type: String },
 			floatingIpId: { default: null, type: String },

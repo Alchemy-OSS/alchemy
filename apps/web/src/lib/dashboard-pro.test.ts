@@ -643,6 +643,8 @@ describe("bulk power actions", () => {
 	test("the buttons show how many servers each action reaches", () => {
 		expect(bulkActionCounts(FLEET, availableActions)).toEqual({
 			restart: 2,
+			// Sleep is added by the dashboard (`withSleep`), not by availableActions.
+			sleep: 0,
 			// Stopped and crashed can start; "starting" can only be stopped.
 			start: 2,
 			stop: 3,
