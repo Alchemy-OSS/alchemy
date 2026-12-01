@@ -13,19 +13,21 @@ import {
 	isDatapackEntry,
 	safeDatapackFileName,
 } from "@alchemy/shared/datapacks";
-import {
-	isAllowedModDownloadUrl,
-	MAX_MOD_FILE_BYTES,
-	type ModVersion,
-} from "@alchemy/shared/mods";
-import type { FileEntry } from "@alchemy/shared/protocol";
+import type { ModVersion } from "@alchemy/shared/mods";
 
-import { ApiHttpError, badRequest, conflict, notFound } from "../lib/errors";
+import { ApiHttpError, badRequest, conflict } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { TunnelHub } from "../tunnel/hub";
 import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
 import type { ModrinthClient } from "./modrinth";
-import { effectiveVariables, remoteSha1 } from "./mods";
+import {
+	assertModrinthDownload,
+	chooseVersion,
+	identifyBySha1,
+	listFolder,
+	remoteSha1,
+} from "./modrinth-files";
+import { effectiveVariables } from "./mods";
 
 /**
  * Datapacks (parity gap 21): Modrinth datapacks into the active world's
@@ -38,9 +40,6 @@ import { effectiveVariables, remoteSha1 } from "./mods";
 
 const log = createLogger("datapacks");
 
-/** Unknown zips up to this size are identified by sha1 (best effort, like mods). */
-const IDENTIFY_MAX_BYTES = 50 * 1024 * 1024;
-const IDENTIFY_MAX_FILES = 10;
 const ZIP_SUFFIX = /\.zip$/i;
 const SHA1_HEX = /^[\da-f]{40}$/i;
 
@@ -109,32 +108,18 @@ export async function planDatapackInstall(
 	const mcLabel = target.gameVersion
 		? ` Minecraft ${target.gameVersion}`
 		: " this server";
-	let version: ModVersion;
-	if (input.versionId) {
-		version = await modrinth.version(input.versionId);
-		if (version.projectId !== project.id) {
-			throw badRequest("That version belongs to a different project");
-		}
-		if (!isDatapackCompatible(version, target)) {
-			throw badRequest(`That version is not a datapack for${mcLabel}`);
-		}
-	} else {
-		const [newest] = await datapackVersions(modrinth, project.id, target);
-		if (!newest) {
-			throw notFound(`${project.title} has no datapack for${mcLabel}`);
-		}
-		version = newest;
-	}
+	const version = await chooseVersion(modrinth, project.id, input.versionId, {
+		fits: (candidate) => isDatapackCompatible(candidate, target),
+		misfit: `That version is not a datapack for${mcLabel}`,
+		newest: async () =>
+			(await datapackVersions(modrinth, project.id, target))[0],
+		none: `${project.title} has no datapack for${mcLabel}`,
+	});
 	const file = datapackFile(version);
 	if (!file) {
 		throw badRequest("That version has no datapack zip to download");
 	}
-	if (!isAllowedModDownloadUrl(file.url)) {
-		throw badRequest("Only files hosted on cdn.modrinth.com can be installed");
-	}
-	if (file.size > MAX_MOD_FILE_BYTES) {
-		throw new ApiHttpError(413, "too_large", "That file is too large");
-	}
+	assertModrinthDownload(file);
 	if (!SHA1_HEX.test(file.sha1)) {
 		throw badRequest(
 			"Modrinth gives no checksum for that file, so it can't be checked after download"
@@ -275,17 +260,7 @@ export async function listInstalledDatapacks(
 	},
 	target: DatapackTarget
 ): Promise<InstalledDatapack[]> {
-	let entries: FileEntry[];
-	try {
-		({ entries } = await deps.hub.call(deps.serverId, "fs.list", {
-			path: target.directory,
-		}));
-	} catch (error) {
-		if (error instanceof RpcError && error.code === "not_found") {
-			return [];
-		}
-		throw error;
-	}
+	const entries = await listFolder(deps.hub, deps.serverId, target.directory);
 	const packs = entries.filter(isDatapackEntry);
 	const records =
 		packs.length === 0
@@ -316,53 +291,14 @@ export async function listInstalledDatapacks(
 			sizeBytes: folder ? 0 : entry.size,
 		};
 	});
-	await identifyUnknown(deps, datapacks);
-	return datapacks.sort((a, b) => a.fileName.localeCompare(b.fileName));
-}
-
-/** Best effort: match up to 10 unknown zips (uploaded by hand) on Modrinth by sha1. */
-async function identifyUnknown(
-	deps: {
-		hub: Hub;
-		modrinth: Pick<ModrinthClient, "project" | "versionsByHash">;
-		serverId: string;
-	},
-	datapacks: InstalledDatapack[]
-): Promise<void> {
-	const unknown = datapacks
-		.filter(
+	// Unknown zips (uploaded by hand), matched only to datapack versions.
+	await identifyBySha1(
+		deps,
+		datapacks.filter(
 			(pack) =>
-				!(pack.folder || pack.modrinth) &&
-				ZIP_SUFFIX.test(pack.fileName) &&
-				pack.sizeBytes <= IDENTIFY_MAX_BYTES
-		)
-		.slice(0, IDENTIFY_MAX_FILES);
-	if (unknown.length === 0) {
-		return;
-	}
-	try {
-		const hashes = new Map<string, InstalledDatapack>();
-		for (const pack of unknown) {
-			hashes.set(await remoteSha1(deps.hub, deps.serverId, pack.path), pack);
-		}
-		const versions = await deps.modrinth.versionsByHash([...hashes.keys()]);
-		for (const [sha1, version] of Object.entries(versions)) {
-			const pack = hashes.get(sha1);
-			if (!(pack && version.loaders.includes(DATAPACK_LOADER))) {
-				continue;
-			}
-			const project = await deps.modrinth.project(version.projectId);
-			pack.modrinth = {
-				projectId: version.projectId,
-				title: project.title,
-				versionId: version.id,
-				versionNumber: version.versionNumber,
-			};
-		}
-	} catch (error) {
-		log.debug("datapack identification skipped", {
-			error: errorMessage(error),
-			serverId: deps.serverId,
-		});
-	}
+				!(pack.folder || pack.modrinth) && ZIP_SUFFIX.test(pack.fileName)
+		),
+		(version) => version.loaders.includes(DATAPACK_LOADER)
+	);
+	return datapacks.sort((a, b) => a.fileName.localeCompare(b.fileName));
 }

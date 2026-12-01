@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { GameId } from "./games";
 import {
 	type ModFile,
+	ModrinthRefSchema,
 	ModSearchHitSchema,
 	ModSearchQuerySchema,
 	type ModVersion,
@@ -220,14 +221,7 @@ export const InstalledDatapackSchema = z.object({
 	folder: z.boolean(),
 	modifiedAt: z.number(),
 	/** Known when installed through the panel or matched by sha1. */
-	modrinth: z
-		.object({
-			projectId: z.string(),
-			title: z.string(),
-			versionId: z.string(),
-			versionNumber: z.string(),
-		})
-		.nullable(),
+	modrinth: ModrinthRefSchema.nullable(),
 	/** Relative to the data root, e.g. "world/datapacks/Terralith_1.21_v2.5.8.zip". */
 	path: z.string(),
 	/** 0 for folders (not summed). */
