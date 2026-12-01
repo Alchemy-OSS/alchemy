@@ -180,13 +180,13 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Account",
 	}),
 	route({
-		agent: { deny: "No free trials: trial paths are never offered to agents." },
+		agent: { deny: "Trial paths are never offered to agents." },
 		auth: "user",
 		method: "GET",
 		path: "/api/account/trial",
 		response: TrialStatusDtoSchema,
 		since: "v4",
-		summary: "Free trial status",
+		summary: "Trial status",
 		tag: "Account",
 	}),
 	route({
