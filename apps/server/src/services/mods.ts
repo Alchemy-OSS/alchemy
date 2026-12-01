@@ -4,6 +4,7 @@ import {
 	InstalledModRecord,
 	type InstalledModRecordFields,
 } from "@alchemy/db/models/installed-mod.model";
+import { DATAPACK_PATH } from "@alchemy/shared/datapacks";
 import { GAMES } from "@alchemy/shared/games";
 import {
 	type InstalledMod,
@@ -234,4 +235,20 @@ export async function listInstalledMods(
 		mods.filter((mod) => !(mod.modrinth || mod.source))
 	);
 	return mods.sort((a, b) => a.fileName.localeCompare(b.fileName));
+}
+
+/**
+ * Install records of the mods and plugins from Modrinth (at most `limit`):
+ * datapacks share the collection but are not mods, so they are left out
+ * (verify-B datapacks 4).
+ */
+export function modrinthModRecords(serverId: string, limit: number) {
+	return InstalledModRecord.find({
+		path: { $not: DATAPACK_PATH },
+		serverId: toObjectId(serverId),
+		source: { $in: ["modrinth", null] },
+	})
+		.limit(limit)
+		.lean()
+		.exec();
 }

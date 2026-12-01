@@ -45,6 +45,11 @@ import {
 export const DATAPACK_LOADER = "datapack";
 /** Folder inside the world that holds datapacks. */
 export const DATAPACK_FOLDER = "datapacks";
+/**
+ * Paths inside a world's datapacks folder (`world/datapacks/x.zip`): the
+ * install records of datapacks share a collection with mods.
+ */
+export const DATAPACK_PATH = new RegExp(`(^|/)${DATAPACK_FOLDER}/`);
 /** Suffix of a datapack while it downloads (the game skips it). */
 export const DATAPACK_PART_SUFFIX = ".download";
 /** Max length of a datapack file or folder name. */

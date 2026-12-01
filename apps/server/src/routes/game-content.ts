@@ -1,6 +1,4 @@
-import { toObjectId } from "@alchemy/db/ids";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
-import { InstalledModRecord } from "@alchemy/db/models/installed-mod.model";
 import { GAMES } from "@alchemy/shared/games";
 import { javaRuntimeIssue } from "@alchemy/shared/java-runtime";
 import {
@@ -69,7 +67,7 @@ import {
 	stopIfRunning,
 } from "../services/game-ops";
 import { modpackPreflight } from "../services/modpacks";
-import { effectiveVariables } from "../services/mods";
+import { effectiveVariables, modrinthModRecords } from "../services/mods";
 import { assertEulaAccepted } from "../services/server-rules";
 import { requireUser } from "../services/session";
 import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
@@ -779,13 +777,7 @@ export function createGameContentRoutes(deps: AppDeps) {
 		serverId: string,
 		target: string
 	): Promise<ChangeVersionResponse["incompatibleMods"]> {
-		const records = await InstalledModRecord.find({
-			serverId: toObjectId(serverId),
-			source: { $in: ["modrinth", null] },
-		})
-			.limit(MAX_COMPAT_LOOKUPS)
-			.lean()
-			.exec();
+		const records = await modrinthModRecords(serverId, MAX_COMPAT_LOOKUPS);
 		const out: ChangeVersionResponse["incompatibleMods"] = [];
 		for (const record of records) {
 			try {
