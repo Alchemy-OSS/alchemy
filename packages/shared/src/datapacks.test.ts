@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	DATAPACK_PATH,
 	DatapackSearchQuerySchema,
 	datapackFacets,
 	datapackFile,
@@ -195,5 +196,14 @@ describe("datapack reload", () => {
 		expect(datapackReloadCommand({ TYPE: "VANILLA" })).toBe("reload");
 		expect(datapackReloadCommand({ TYPE: "FABRIC" })).toBe("reload");
 		expect(datapackReloadCommand({ TYPE: "MODRINTH" })).toBe("reload");
+	});
+});
+
+describe("datapack paths", () => {
+	test("tell datapack records from mod and plugin records", () => {
+		expect(DATAPACK_PATH.test("world/datapacks/Terralith.zip")).toBe(true);
+		expect(DATAPACK_PATH.test("survival/datapacks/handmade")).toBe(true);
+		expect(DATAPACK_PATH.test("mods/sodium.jar")).toBe(false);
+		expect(DATAPACK_PATH.test("plugins/datapacks-helper.jar")).toBe(false);
 	});
 });
