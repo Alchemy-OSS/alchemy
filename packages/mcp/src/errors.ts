@@ -8,10 +8,7 @@ import { ADDRESS_CHARS, ENUM_CHARS, num } from "./tool-kit";
  * payment or approval `link` for the user.
  */
 
-/**
- * A failure for the assistant: a stable `code`, a plain `message` and, where
- * it fits, `next` (what to do or call instead).
- */
+/** One failure as the assistant reads it (see above). */
 export interface ErrorText {
 	code: string;
 	/** The API's own words, cleaned. Untrusted. */
