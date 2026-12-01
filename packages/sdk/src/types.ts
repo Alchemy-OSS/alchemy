@@ -24,6 +24,23 @@ export type BodyOf<O> = O extends {
 	? T
 	: never;
 
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+	? Omit<T, K>
+	: never;
+
+/**
+ * An operation whose JSON body leaves out the fields `K`. The generated
+ * route methods (`client.routes`) never offer the fields agents are not
+ * given (`OMITTED_INPUT_FIELDS` in the platform's agent route rules).
+ */
+export type WithoutBodyFields<O, K extends PropertyKey> = O extends {
+	requestBody: { content: { "application/json": infer T } };
+}
+	? Omit<O, "requestBody"> & {
+			requestBody: { content: { "application/json": DistributiveOmit<T, K> } };
+		}
+	: O;
+
 /** The JSON body of a 200 answer; `unknown` for routes without a schema. */
 export type ResponseOf<O> = O extends {
 	responses: { 200: { content: { "application/json": infer T } } };

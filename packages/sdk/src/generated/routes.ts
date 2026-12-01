@@ -3,7 +3,10 @@
  * `@alchemy/shared`. Do not edit by hand.
  */
 import type { HttpClient } from "../http";
-import type { CallArgs, Operation } from "../types";
+import type { CallArgs, Operation, WithoutBodyFields } from "../types";
+
+/** Request fields agents are never offered (`OMITTED_INPUT_FIELDS`). */
+type Omitted = "staticIp" | "trial" | "turnstileToken";
 
 /**
  * One method per route an API key may call, named like its MCP tool. Each
@@ -27,7 +30,7 @@ export class Routes {
 	 * Games, plans, locations and platform features.
 	 * `GET /api/catalog`
 	 */
-	getCatalog(...args: CallArgs<Operation<"/api/catalog", "get">>) {
+	getCatalog(...args: CallArgs<WithoutBodyFields<Operation<"/api/catalog", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/catalog", ...args);
 	}
 
@@ -35,7 +38,7 @@ export class Routes {
 	 * Minecraft versions per server type.
 	 * `GET /api/catalog/minecraft/versions`
 	 */
-	listMinecraftVersions(...args: CallArgs<Operation<"/api/catalog/minecraft/versions", "get">>) {
+	listMinecraftVersions(...args: CallArgs<WithoutBodyFields<Operation<"/api/catalog/minecraft/versions", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/catalog/minecraft/versions", ...args);
 	}
 
@@ -43,7 +46,7 @@ export class Routes {
 	 * The caller's account.
 	 * `GET /api/account`
 	 */
-	getAccount(...args: CallArgs<Operation<"/api/account", "get">>) {
+	getAccount(...args: CallArgs<WithoutBodyFields<Operation<"/api/account", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/account", ...args);
 	}
 
@@ -51,7 +54,7 @@ export class Routes {
 	 * Check a vanity subdomain.
 	 * `GET /api/subdomains/{label}/available`
 	 */
-	checkSubdomain(...args: CallArgs<Operation<"/api/subdomains/{label}/available", "get">>) {
+	checkSubdomain(...args: CallArgs<WithoutBodyFields<Operation<"/api/subdomains/{label}/available", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/subdomains/{label}/available", ...args);
 	}
 
@@ -59,7 +62,7 @@ export class Routes {
 	 * Owned and shared servers.
 	 * `GET /api/servers`
 	 */
-	listServers(...args: CallArgs<Operation<"/api/servers", "get">>) {
+	listServers(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers", ...args);
 	}
 
@@ -68,7 +71,7 @@ export class Routes {
 	 * Spends money: the answer can be a payment or approval link for a person.
 	 * `POST /api/servers`
 	 */
-	createServer(...args: CallArgs<Operation<"/api/servers", "post">>) {
+	createServer(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers", ...args);
 	}
 
@@ -76,7 +79,7 @@ export class Routes {
 	 * Get a server.
 	 * `GET /api/servers/{id}`
 	 */
-	getServer(...args: CallArgs<Operation<"/api/servers/{id}", "get">>) {
+	getServer(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}", ...args);
 	}
 
@@ -84,7 +87,7 @@ export class Routes {
 	 * Update settings, subdomain, ports, SFTP, public status.
 	 * `PATCH /api/servers/{id}`
 	 */
-	updateServer(...args: CallArgs<Operation<"/api/servers/{id}", "patch">>) {
+	updateServer(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}", "patch">, Omitted>>) {
 		return this.#http.request("patch", "/api/servers/{id}", ...args);
 	}
 
@@ -93,7 +96,7 @@ export class Routes {
 	 * Spends money: the answer can be a payment or approval link for a person.
 	 * `POST /api/servers/{id}/addons/{addonId}`
 	 */
-	turnOnAddon(...args: CallArgs<Operation<"/api/servers/{id}/addons/{addonId}", "post">>) {
+	turnOnAddon(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/addons/{addonId}", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/addons/{addonId}", ...args);
 	}
 
@@ -102,7 +105,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `DELETE /api/servers/{id}/addons/{addonId}`
 	 */
-	turnOffAddon(...args: CallArgs<Operation<"/api/servers/{id}/addons/{addonId}", "delete">>) {
+	turnOffAddon(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/addons/{addonId}", "delete">, Omitted>>) {
 		return this.#http.request("delete", "/api/servers/{id}/addons/{addonId}", ...args);
 	}
 
@@ -111,7 +114,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `DELETE /api/servers/{id}`
 	 */
-	deleteServer(...args: CallArgs<Operation<"/api/servers/{id}", "delete">>) {
+	deleteServer(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}", "delete">, Omitted>>) {
 		return this.#http.request("delete", "/api/servers/{id}", ...args);
 	}
 
@@ -119,7 +122,7 @@ export class Routes {
 	 * Start, stop, restart or kill.
 	 * `POST /api/servers/{id}/power`
 	 */
-	setPower(...args: CallArgs<Operation<"/api/servers/{id}/power", "post">>) {
+	setPower(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/power", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/power", ...args);
 	}
 
@@ -127,7 +130,7 @@ export class Routes {
 	 * Hibernate (scale to zero).
 	 * `POST /api/servers/{id}/hibernate`
 	 */
-	sleepServer(...args: CallArgs<Operation<"/api/servers/{id}/hibernate", "post">>) {
+	sleepServer(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/hibernate", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/hibernate", ...args);
 	}
 
@@ -135,7 +138,7 @@ export class Routes {
 	 * Wake from hibernation.
 	 * `POST /api/servers/{id}/wake`
 	 */
-	wakeServer(...args: CallArgs<Operation<"/api/servers/{id}/wake", "post">>) {
+	wakeServer(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/wake", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/wake", ...args);
 	}
 
@@ -144,7 +147,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `POST /api/servers/{id}/reinstall`
 	 */
-	reinstallServer(...args: CallArgs<Operation<"/api/servers/{id}/reinstall", "post">>) {
+	reinstallServer(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/reinstall", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/reinstall", ...args);
 	}
 
@@ -152,7 +155,7 @@ export class Routes {
 	 * Redeploy the VM.
 	 * `POST /api/servers/{id}/redeploy`
 	 */
-	redeployServer(...args: CallArgs<Operation<"/api/servers/{id}/redeploy", "post">>) {
+	redeployServer(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/redeploy", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/redeploy", ...args);
 	}
 
@@ -160,7 +163,7 @@ export class Routes {
 	 * Run a console command.
 	 * `POST /api/servers/{id}/command`
 	 */
-	sendConsoleCommand(...args: CallArgs<Operation<"/api/servers/{id}/command", "post">>) {
+	sendConsoleCommand(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/command", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/command", ...args);
 	}
 
@@ -168,7 +171,7 @@ export class Routes {
 	 * Console scrollback.
 	 * `GET /api/servers/{id}/console`
 	 */
-	getConsole(...args: CallArgs<Operation<"/api/servers/{id}/console", "get">>) {
+	getConsole(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/console", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/console", ...args);
 	}
 
@@ -176,7 +179,7 @@ export class Routes {
 	 * Live stats.
 	 * `GET /api/servers/{id}/stats`
 	 */
-	getStats(...args: CallArgs<Operation<"/api/servers/{id}/stats", "get">>) {
+	getStats(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/stats", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/stats", ...args);
 	}
 
@@ -184,7 +187,7 @@ export class Routes {
 	 * Metrics history and insights.
 	 * `GET /api/servers/{id}/metrics`
 	 */
-	getMetrics(...args: CallArgs<Operation<"/api/servers/{id}/metrics", "get">>) {
+	getMetrics(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/metrics", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/metrics", ...args);
 	}
 
@@ -192,7 +195,7 @@ export class Routes {
 	 * Provisioning jobs (summaries).
 	 * `GET /api/servers/{id}/jobs`
 	 */
-	listJobs(...args: CallArgs<Operation<"/api/servers/{id}/jobs", "get">>) {
+	listJobs(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/jobs", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/jobs", ...args);
 	}
 
@@ -200,7 +203,7 @@ export class Routes {
 	 * Provisioning job with its log.
 	 * `GET /api/servers/{id}/jobs/{jobId}`
 	 */
-	getJob(...args: CallArgs<Operation<"/api/servers/{id}/jobs/{jobId}", "get">>) {
+	getJob(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/jobs/{jobId}", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/jobs/{jobId}", ...args);
 	}
 
@@ -208,7 +211,7 @@ export class Routes {
 	 * Activity log.
 	 * `GET /api/servers/{id}/activity`
 	 */
-	getActivity(...args: CallArgs<Operation<"/api/servers/{id}/activity", "get">>) {
+	getActivity(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/activity", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/activity", ...args);
 	}
 
@@ -217,7 +220,7 @@ export class Routes {
 	 * Spends money: the answer can be a payment or approval link for a person.
 	 * `POST /api/servers/{id}/checkout`
 	 */
-	reopenCheckout(...args: CallArgs<Operation<"/api/servers/{id}/checkout", "post">>) {
+	reopenCheckout(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/checkout", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/checkout", ...args);
 	}
 
@@ -226,7 +229,7 @@ export class Routes {
 	 * Spends money: the answer can be a payment or approval link for a person.
 	 * `POST /api/servers/{id}/plan`
 	 */
-	changePlan(...args: CallArgs<Operation<"/api/servers/{id}/plan", "post">>) {
+	changePlan(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/plan", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/plan", ...args);
 	}
 
@@ -234,7 +237,7 @@ export class Routes {
 	 * List a directory.
 	 * `GET /api/servers/{id}/files`
 	 */
-	listFiles(...args: CallArgs<Operation<"/api/servers/{id}/files", "get">>) {
+	listFiles(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/files", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/files", ...args);
 	}
 
@@ -242,7 +245,7 @@ export class Routes {
 	 * Read a text file.
 	 * `GET /api/servers/{id}/files/content`
 	 */
-	readFile(...args: CallArgs<Operation<"/api/servers/{id}/files/content", "get">>) {
+	readFile(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/files/content", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/files/content", ...args);
 	}
 
@@ -250,7 +253,7 @@ export class Routes {
 	 * Write a text file.
 	 * `PUT /api/servers/{id}/files/content`
 	 */
-	writeFile(...args: CallArgs<Operation<"/api/servers/{id}/files/content", "put">>) {
+	writeFile(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/files/content", "put">, Omitted>>) {
 		return this.#http.request("put", "/api/servers/{id}/files/content", ...args);
 	}
 
@@ -258,7 +261,7 @@ export class Routes {
 	 * Create a directory.
 	 * `POST /api/servers/{id}/files/mkdir`
 	 */
-	createFolder(...args: CallArgs<Operation<"/api/servers/{id}/files/mkdir", "post">>) {
+	createFolder(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/files/mkdir", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/files/mkdir", ...args);
 	}
 
@@ -266,7 +269,7 @@ export class Routes {
 	 * Rename or move.
 	 * `POST /api/servers/{id}/files/rename`
 	 */
-	renameFile(...args: CallArgs<Operation<"/api/servers/{id}/files/rename", "post">>) {
+	renameFile(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/files/rename", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/files/rename", ...args);
 	}
 
@@ -274,7 +277,7 @@ export class Routes {
 	 * Copy.
 	 * `POST /api/servers/{id}/files/copy`
 	 */
-	copyFile(...args: CallArgs<Operation<"/api/servers/{id}/files/copy", "post">>) {
+	copyFile(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/files/copy", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/files/copy", ...args);
 	}
 
@@ -283,7 +286,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `POST /api/servers/{id}/files/delete`
 	 */
-	deleteFiles(...args: CallArgs<Operation<"/api/servers/{id}/files/delete", "post">>) {
+	deleteFiles(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/files/delete", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/files/delete", ...args);
 	}
 
@@ -291,7 +294,7 @@ export class Routes {
 	 * Change mode.
 	 * `POST /api/servers/{id}/files/chmod`
 	 */
-	changeFileMode(...args: CallArgs<Operation<"/api/servers/{id}/files/chmod", "post">>) {
+	changeFileMode(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/files/chmod", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/files/chmod", ...args);
 	}
 
@@ -299,7 +302,7 @@ export class Routes {
 	 * Compress into an archive.
 	 * `POST /api/servers/{id}/files/compress`
 	 */
-	compressFiles(...args: CallArgs<Operation<"/api/servers/{id}/files/compress", "post">>) {
+	compressFiles(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/files/compress", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/files/compress", ...args);
 	}
 
@@ -307,7 +310,7 @@ export class Routes {
 	 * Extract an archive.
 	 * `POST /api/servers/{id}/files/extract`
 	 */
-	extractArchive(...args: CallArgs<Operation<"/api/servers/{id}/files/extract", "post">>) {
+	extractArchive(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/files/extract", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/files/extract", ...args);
 	}
 
@@ -315,7 +318,7 @@ export class Routes {
 	 * Download a URL onto the server.
 	 * `POST /api/servers/{id}/files/pull`
 	 */
-	pullFileFromUrl(...args: CallArgs<Operation<"/api/servers/{id}/files/pull", "post">>) {
+	pullFileFromUrl(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/files/pull", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/files/pull", ...args);
 	}
 
@@ -323,7 +326,7 @@ export class Routes {
 	 * SFTP connection details.
 	 * `GET /api/servers/{id}/sftp`
 	 */
-	getSftpDetails(...args: CallArgs<Operation<"/api/servers/{id}/sftp", "get">>) {
+	getSftpDetails(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/sftp", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/sftp", ...args);
 	}
 
@@ -331,7 +334,7 @@ export class Routes {
 	 * Local and offsite backups.
 	 * `GET /api/servers/{id}/backups`
 	 */
-	listBackups(...args: CallArgs<Operation<"/api/servers/{id}/backups", "get">>) {
+	listBackups(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/backups", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/backups", ...args);
 	}
 
@@ -339,7 +342,7 @@ export class Routes {
 	 * Create a backup.
 	 * `POST /api/servers/{id}/backups`
 	 */
-	createBackup(...args: CallArgs<Operation<"/api/servers/{id}/backups", "post">>) {
+	createBackup(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/backups", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/backups", ...args);
 	}
 
@@ -347,7 +350,7 @@ export class Routes {
 	 * Copy a local backup offsite.
 	 * `POST /api/servers/{id}/backups/{backupId}/offsite`
 	 */
-	copyBackupOffsite(...args: CallArgs<Operation<"/api/servers/{id}/backups/{backupId}/offsite", "post">>) {
+	copyBackupOffsite(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/backups/{backupId}/offsite", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/backups/{backupId}/offsite", ...args);
 	}
 
@@ -356,7 +359,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `POST /api/servers/{id}/backups/{backupId}/restore`
 	 */
-	restoreBackup(...args: CallArgs<Operation<"/api/servers/{id}/backups/{backupId}/restore", "post">>) {
+	restoreBackup(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/backups/{backupId}/restore", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/backups/{backupId}/restore", ...args);
 	}
 
@@ -365,7 +368,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `DELETE /api/servers/{id}/backups/{backupId}`
 	 */
-	deleteBackup(...args: CallArgs<Operation<"/api/servers/{id}/backups/{backupId}", "delete">>) {
+	deleteBackup(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/backups/{backupId}", "delete">, Omitted>>) {
 		return this.#http.request("delete", "/api/servers/{id}/backups/{backupId}", ...args);
 	}
 
@@ -373,7 +376,7 @@ export class Routes {
 	 * What backups leave out.
 	 * `GET /api/servers/{id}/backups/exclude`
 	 */
-	getBackupExclusions(...args: CallArgs<Operation<"/api/servers/{id}/backups/exclude", "get">>) {
+	getBackupExclusions(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/backups/exclude", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/backups/exclude", ...args);
 	}
 
@@ -381,7 +384,7 @@ export class Routes {
 	 * Change what backups leave out.
 	 * `PUT /api/servers/{id}/backups/exclude`
 	 */
-	setBackupExclusions(...args: CallArgs<Operation<"/api/servers/{id}/backups/exclude", "put">>) {
+	setBackupExclusions(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/backups/exclude", "put">, Omitted>>) {
 		return this.#http.request("put", "/api/servers/{id}/backups/exclude", ...args);
 	}
 
@@ -389,7 +392,7 @@ export class Routes {
 	 * Backup space: allowance, local and offsite usage, retention rule and extra GB.
 	 * `GET /api/servers/{id}/backup-storage`
 	 */
-	getBackupSpace(...args: CallArgs<Operation<"/api/servers/{id}/backup-storage", "get">>) {
+	getBackupSpace(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/backup-storage", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/backup-storage", ...args);
 	}
 
@@ -397,7 +400,7 @@ export class Routes {
 	 * Set the retention rule of offsite copies and whether scheduled backups are copied offsite.
 	 * `PATCH /api/servers/{id}/backup-storage`
 	 */
-	updateBackupSpace(...args: CallArgs<Operation<"/api/servers/{id}/backup-storage", "patch">>) {
+	updateBackupSpace(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/backup-storage", "patch">, Omitted>>) {
 		return this.#http.request("patch", "/api/servers/{id}/backup-storage", ...args);
 	}
 
@@ -405,7 +408,7 @@ export class Routes {
 	 * Buy, change or remove extra backup space (GB a month).
 	 * `PATCH /api/servers/{id}/backup-storage/quantity`
 	 */
-	setBackupSpaceQuantity(...args: CallArgs<Operation<"/api/servers/{id}/backup-storage/quantity", "patch">>) {
+	setBackupSpaceQuantity(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/backup-storage/quantity", "patch">, Omitted>>) {
 		return this.#http.request("patch", "/api/servers/{id}/backup-storage/quantity", ...args);
 	}
 
@@ -413,7 +416,7 @@ export class Routes {
 	 * Mark a backup as kept so the retention rule never removes it.
 	 * `PATCH /api/servers/{id}/backup-storage/backups/{backupId}`
 	 */
-	keepBackup(...args: CallArgs<Operation<"/api/servers/{id}/backup-storage/backups/{backupId}", "patch">>) {
+	keepBackup(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/backup-storage/backups/{backupId}", "patch">, Omitted>>) {
 		return this.#http.request("patch", "/api/servers/{id}/backup-storage/backups/{backupId}", ...args);
 	}
 
@@ -421,7 +424,7 @@ export class Routes {
 	 * List worlds.
 	 * `GET /api/servers/{id}/worlds`
 	 */
-	listWorlds(...args: CallArgs<Operation<"/api/servers/{id}/worlds", "get">>) {
+	listWorlds(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/worlds", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/worlds", ...args);
 	}
 
@@ -429,7 +432,7 @@ export class Routes {
 	 * Switch the active world.
 	 * `POST /api/servers/{id}/worlds/activate`
 	 */
-	activateWorld(...args: CallArgs<Operation<"/api/servers/{id}/worlds/activate", "post">>) {
+	activateWorld(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/worlds/activate", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/worlds/activate", ...args);
 	}
 
@@ -438,7 +441,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `POST /api/servers/{id}/worlds/reset`
 	 */
-	resetWorld(...args: CallArgs<Operation<"/api/servers/{id}/worlds/reset", "post">>) {
+	resetWorld(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/worlds/reset", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/worlds/reset", ...args);
 	}
 
@@ -446,7 +449,7 @@ export class Routes {
 	 * Import an uploaded world.
 	 * `POST /api/servers/{id}/worlds/import`
 	 */
-	importWorld(...args: CallArgs<Operation<"/api/servers/{id}/worlds/import", "post">>) {
+	importWorld(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/worlds/import", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/worlds/import", ...args);
 	}
 
@@ -454,7 +457,7 @@ export class Routes {
 	 * Export a world to a zip.
 	 * `POST /api/servers/{id}/worlds/download`
 	 */
-	exportWorld(...args: CallArgs<Operation<"/api/servers/{id}/worlds/download", "post">>) {
+	exportWorld(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/worlds/download", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/worlds/download", ...args);
 	}
 
@@ -463,7 +466,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `DELETE /api/servers/{id}/worlds/{name}`
 	 */
-	deleteWorld(...args: CallArgs<Operation<"/api/servers/{id}/worlds/{name}", "delete">>) {
+	deleteWorld(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/worlds/{name}", "delete">, Omitted>>) {
 		return this.#http.request("delete", "/api/servers/{id}/worlds/{name}", ...args);
 	}
 
@@ -471,7 +474,7 @@ export class Routes {
 	 * Configured and last-run version.
 	 * `GET /api/servers/{id}/version`
 	 */
-	getVersion(...args: CallArgs<Operation<"/api/servers/{id}/version", "get">>) {
+	getVersion(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/version", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/version", ...args);
 	}
 
@@ -479,7 +482,7 @@ export class Routes {
 	 * Change software or version.
 	 * `POST /api/servers/{id}/version`
 	 */
-	changeVersion(...args: CallArgs<Operation<"/api/servers/{id}/version", "post">>) {
+	changeVersion(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/version", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/version", ...args);
 	}
 
@@ -487,7 +490,7 @@ export class Routes {
 	 * Search modpacks.
 	 * `GET /api/servers/{id}/modpacks/search`
 	 */
-	searchModpacks(...args: CallArgs<Operation<"/api/servers/{id}/modpacks/search", "get">>) {
+	searchModpacks(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/modpacks/search", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/modpacks/search", ...args);
 	}
 
@@ -495,7 +498,7 @@ export class Routes {
 	 * Modpack versions.
 	 * `GET /api/servers/{id}/modpacks/{source}/{packId}/versions`
 	 */
-	listModpackVersions(...args: CallArgs<Operation<"/api/servers/{id}/modpacks/{source}/{packId}/versions", "get">>) {
+	listModpackVersions(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/modpacks/{source}/{packId}/versions", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/modpacks/{source}/{packId}/versions", ...args);
 	}
 
@@ -503,7 +506,7 @@ export class Routes {
 	 * Check memory and disk for a modpack.
 	 * `POST /api/servers/{id}/modpacks/preflight`
 	 */
-	checkModpack(...args: CallArgs<Operation<"/api/servers/{id}/modpacks/preflight", "post">>) {
+	checkModpack(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/modpacks/preflight", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/modpacks/preflight", ...args);
 	}
 
@@ -512,7 +515,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `POST /api/servers/{id}/modpacks/install`
 	 */
-	installModpack(...args: CallArgs<Operation<"/api/servers/{id}/modpacks/install", "post">>) {
+	installModpack(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/modpacks/install", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/modpacks/install", ...args);
 	}
 
@@ -520,7 +523,7 @@ export class Routes {
 	 * Installed mods and plugins.
 	 * `GET /api/servers/{id}/mods`
 	 */
-	listMods(...args: CallArgs<Operation<"/api/servers/{id}/mods", "get">>) {
+	listMods(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/mods", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/mods", ...args);
 	}
 
@@ -528,7 +531,7 @@ export class Routes {
 	 * Search mods and plugins.
 	 * `GET /api/servers/{id}/mods/search`
 	 */
-	searchMods(...args: CallArgs<Operation<"/api/servers/{id}/mods/search", "get">>) {
+	searchMods(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/mods/search", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/mods/search", ...args);
 	}
 
@@ -536,7 +539,7 @@ export class Routes {
 	 * Mod versions.
 	 * `GET /api/servers/{id}/mods/projects/{projectId}/versions`
 	 */
-	listModVersions(...args: CallArgs<Operation<"/api/servers/{id}/mods/projects/{projectId}/versions", "get">>) {
+	listModVersions(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/mods/projects/{projectId}/versions", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/mods/projects/{projectId}/versions", ...args);
 	}
 
@@ -544,7 +547,7 @@ export class Routes {
 	 * Install a mod or plugin.
 	 * `POST /api/servers/{id}/mods/install`
 	 */
-	installMod(...args: CallArgs<Operation<"/api/servers/{id}/mods/install", "post">>) {
+	installMod(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/mods/install", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/mods/install", ...args);
 	}
 
@@ -552,7 +555,7 @@ export class Routes {
 	 * Remove a mod or plugin.
 	 * `POST /api/servers/{id}/mods/remove`
 	 */
-	removeMod(...args: CallArgs<Operation<"/api/servers/{id}/mods/remove", "post">>) {
+	removeMod(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/mods/remove", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/mods/remove", ...args);
 	}
 
@@ -560,7 +563,7 @@ export class Routes {
 	 * Plugin framework, plugins and catalog of a Source game.
 	 * `GET /api/servers/{id}/source-mods`
 	 */
-	getSourceMods(...args: CallArgs<Operation<"/api/servers/{id}/source-mods", "get">>) {
+	getSourceMods(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/source-mods", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/source-mods", ...args);
 	}
 
@@ -568,7 +571,7 @@ export class Routes {
 	 * Install or update the plugin framework.
 	 * `POST /api/servers/{id}/source-mods/framework/install`
 	 */
-	installPluginFramework(...args: CallArgs<Operation<"/api/servers/{id}/source-mods/framework/install", "post">>) {
+	installPluginFramework(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/source-mods/framework/install", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/source-mods/framework/install", ...args);
 	}
 
@@ -577,7 +580,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `POST /api/servers/{id}/source-mods/framework/remove`
 	 */
-	removePluginFramework(...args: CallArgs<Operation<"/api/servers/{id}/source-mods/framework/remove", "post">>) {
+	removePluginFramework(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/source-mods/framework/remove", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/source-mods/framework/remove", ...args);
 	}
 
@@ -585,7 +588,7 @@ export class Routes {
 	 * Install or update a catalog entry.
 	 * `POST /api/servers/{id}/source-mods/catalog/install`
 	 */
-	installSourceCatalogPlugin(...args: CallArgs<Operation<"/api/servers/{id}/source-mods/catalog/install", "post">>) {
+	installSourceCatalogPlugin(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/source-mods/catalog/install", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/source-mods/catalog/install", ...args);
 	}
 
@@ -593,7 +596,7 @@ export class Routes {
 	 * Remove a catalog entry.
 	 * `POST /api/servers/{id}/source-mods/catalog/remove`
 	 */
-	removeSourceCatalogPlugin(...args: CallArgs<Operation<"/api/servers/{id}/source-mods/catalog/remove", "post">>) {
+	removeSourceCatalogPlugin(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/source-mods/catalog/remove", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/source-mods/catalog/remove", ...args);
 	}
 
@@ -601,7 +604,7 @@ export class Routes {
 	 * Switch a plugin on or off.
 	 * `POST /api/servers/{id}/source-mods/plugins/toggle`
 	 */
-	togglePlugin(...args: CallArgs<Operation<"/api/servers/{id}/source-mods/plugins/toggle", "post">>) {
+	togglePlugin(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/source-mods/plugins/toggle", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/source-mods/plugins/toggle", ...args);
 	}
 
@@ -609,7 +612,7 @@ export class Routes {
 	 * Delete a plugin.
 	 * `POST /api/servers/{id}/source-mods/plugins/remove`
 	 */
-	deletePlugin(...args: CallArgs<Operation<"/api/servers/{id}/source-mods/plugins/remove", "post">>) {
+	deletePlugin(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/source-mods/plugins/remove", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/source-mods/plugins/remove", ...args);
 	}
 
@@ -617,7 +620,7 @@ export class Routes {
 	 * Load plugin changes on a running server.
 	 * `POST /api/servers/{id}/source-mods/plugins/refresh`
 	 */
-	refreshPlugins(...args: CallArgs<Operation<"/api/servers/{id}/source-mods/plugins/refresh", "post">>) {
+	refreshPlugins(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/source-mods/plugins/refresh", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/source-mods/plugins/refresh", ...args);
 	}
 
@@ -625,7 +628,7 @@ export class Routes {
 	 * Game admins.
 	 * `GET /api/servers/{id}/source-mods/admins`
 	 */
-	listGameAdmins(...args: CallArgs<Operation<"/api/servers/{id}/source-mods/admins", "get">>) {
+	listGameAdmins(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/source-mods/admins", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/source-mods/admins", ...args);
 	}
 
@@ -633,7 +636,7 @@ export class Routes {
 	 * Save the game admins.
 	 * `PUT /api/servers/{id}/source-mods/admins`
 	 */
-	saveGameAdmins(...args: CallArgs<Operation<"/api/servers/{id}/source-mods/admins", "put">>) {
+	saveGameAdmins(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/source-mods/admins", "put">, Omitted>>) {
 		return this.#http.request("put", "/api/servers/{id}/source-mods/admins", ...args);
 	}
 
@@ -641,7 +644,7 @@ export class Routes {
 	 * Installed datapacks of the active world.
 	 * `GET /api/servers/{id}/datapacks`
 	 */
-	listDatapacks(...args: CallArgs<Operation<"/api/servers/{id}/datapacks", "get">>) {
+	listDatapacks(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/datapacks", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/datapacks", ...args);
 	}
 
@@ -649,7 +652,7 @@ export class Routes {
 	 * Search datapacks.
 	 * `GET /api/servers/{id}/datapacks/search`
 	 */
-	searchDatapacks(...args: CallArgs<Operation<"/api/servers/{id}/datapacks/search", "get">>) {
+	searchDatapacks(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/datapacks/search", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/datapacks/search", ...args);
 	}
 
@@ -657,7 +660,7 @@ export class Routes {
 	 * Datapack versions for the server's Minecraft version.
 	 * `GET /api/servers/{id}/datapacks/projects/{projectId}/versions`
 	 */
-	listDatapackVersions(...args: CallArgs<Operation<"/api/servers/{id}/datapacks/projects/{projectId}/versions", "get">>) {
+	listDatapackVersions(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/datapacks/projects/{projectId}/versions", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/datapacks/projects/{projectId}/versions", ...args);
 	}
 
@@ -665,7 +668,7 @@ export class Routes {
 	 * Install or update a datapack.
 	 * `POST /api/servers/{id}/datapacks/install`
 	 */
-	installDatapack(...args: CallArgs<Operation<"/api/servers/{id}/datapacks/install", "post">>) {
+	installDatapack(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/datapacks/install", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/datapacks/install", ...args);
 	}
 
@@ -673,7 +676,7 @@ export class Routes {
 	 * Remove a datapack.
 	 * `POST /api/servers/{id}/datapacks/remove`
 	 */
-	removeDatapack(...args: CallArgs<Operation<"/api/servers/{id}/datapacks/remove", "post">>) {
+	removeDatapack(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/datapacks/remove", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/datapacks/remove", ...args);
 	}
 
@@ -681,7 +684,7 @@ export class Routes {
 	 * Online players.
 	 * `GET /api/servers/{id}/players`
 	 */
-	listPlayers(...args: CallArgs<Operation<"/api/servers/{id}/players", "get">>) {
+	listPlayers(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/players", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/players", ...args);
 	}
 
@@ -689,7 +692,7 @@ export class Routes {
 	 * Kick, ban, op, whitelist.
 	 * `POST /api/servers/{id}/players/action`
 	 */
-	playerAction(...args: CallArgs<Operation<"/api/servers/{id}/players/action", "post">>) {
+	playerAction(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/players/action", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/players/action", ...args);
 	}
 
@@ -697,7 +700,7 @@ export class Routes {
 	 * Ops, whitelist and ban lists.
 	 * `GET /api/servers/{id}/players/lists`
 	 */
-	getPlayerLists(...args: CallArgs<Operation<"/api/servers/{id}/players/lists", "get">>) {
+	getPlayerLists(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/players/lists", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/players/lists", ...args);
 	}
 
@@ -705,7 +708,7 @@ export class Routes {
 	 * List schedules.
 	 * `GET /api/servers/{id}/schedules`
 	 */
-	listSchedules(...args: CallArgs<Operation<"/api/servers/{id}/schedules", "get">>) {
+	listSchedules(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/schedules", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/schedules", ...args);
 	}
 
@@ -713,7 +716,7 @@ export class Routes {
 	 * Create a schedule.
 	 * `POST /api/servers/{id}/schedules`
 	 */
-	createSchedule(...args: CallArgs<Operation<"/api/servers/{id}/schedules", "post">>) {
+	createSchedule(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/schedules", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/schedules", ...args);
 	}
 
@@ -721,7 +724,7 @@ export class Routes {
 	 * Update a schedule.
 	 * `PATCH /api/servers/{id}/schedules/{scheduleId}`
 	 */
-	updateSchedule(...args: CallArgs<Operation<"/api/servers/{id}/schedules/{scheduleId}", "patch">>) {
+	updateSchedule(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/schedules/{scheduleId}", "patch">, Omitted>>) {
 		return this.#http.request("patch", "/api/servers/{id}/schedules/{scheduleId}", ...args);
 	}
 
@@ -730,7 +733,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `DELETE /api/servers/{id}/schedules/{scheduleId}`
 	 */
-	deleteSchedule(...args: CallArgs<Operation<"/api/servers/{id}/schedules/{scheduleId}", "delete">>) {
+	deleteSchedule(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/schedules/{scheduleId}", "delete">, Omitted>>) {
 		return this.#http.request("delete", "/api/servers/{id}/schedules/{scheduleId}", ...args);
 	}
 
@@ -738,7 +741,7 @@ export class Routes {
 	 * Run a schedule now.
 	 * `POST /api/servers/{id}/schedules/{scheduleId}/run`
 	 */
-	runSchedule(...args: CallArgs<Operation<"/api/servers/{id}/schedules/{scheduleId}/run", "post">>) {
+	runSchedule(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/schedules/{scheduleId}/run", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/schedules/{scheduleId}/run", ...args);
 	}
 
@@ -746,7 +749,7 @@ export class Routes {
 	 * Members and invites.
 	 * `GET /api/servers/{id}/members`
 	 */
-	listMembers(...args: CallArgs<Operation<"/api/servers/{id}/members", "get">>) {
+	listMembers(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/members", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/members", ...args);
 	}
 
@@ -755,7 +758,7 @@ export class Routes {
 	 * The answer holds a secret shown only once: inviteUrl.
 	 * `POST /api/servers/{id}/members/invites`
 	 */
-	inviteMember(...args: CallArgs<Operation<"/api/servers/{id}/members/invites", "post">>) {
+	inviteMember(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/members/invites", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/members/invites", ...args);
 	}
 
@@ -764,7 +767,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `DELETE /api/servers/{id}/members/invites/{inviteId}`
 	 */
-	revokeInvite(...args: CallArgs<Operation<"/api/servers/{id}/members/invites/{inviteId}", "delete">>) {
+	revokeInvite(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/members/invites/{inviteId}", "delete">, Omitted>>) {
 		return this.#http.request("delete", "/api/servers/{id}/members/invites/{inviteId}", ...args);
 	}
 
@@ -772,7 +775,7 @@ export class Routes {
 	 * Change a member's permissions.
 	 * `PATCH /api/servers/{id}/members/{memberId}`
 	 */
-	updateMember(...args: CallArgs<Operation<"/api/servers/{id}/members/{memberId}", "patch">>) {
+	updateMember(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/members/{memberId}", "patch">, Omitted>>) {
 		return this.#http.request("patch", "/api/servers/{id}/members/{memberId}", ...args);
 	}
 
@@ -781,7 +784,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `DELETE /api/servers/{id}/members/{memberId}`
 	 */
-	removeMember(...args: CallArgs<Operation<"/api/servers/{id}/members/{memberId}", "delete">>) {
+	removeMember(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/members/{memberId}", "delete">, Omitted>>) {
 		return this.#http.request("delete", "/api/servers/{id}/members/{memberId}", ...args);
 	}
 
@@ -789,7 +792,7 @@ export class Routes {
 	 * Notification channels.
 	 * `GET /api/servers/{id}/notifications`
 	 */
-	listNotificationChannels(...args: CallArgs<Operation<"/api/servers/{id}/notifications", "get">>) {
+	listNotificationChannels(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/notifications", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/notifications", ...args);
 	}
 
@@ -798,7 +801,7 @@ export class Routes {
 	 * The answer holds a secret shown only once: signingSecret.
 	 * `POST /api/servers/{id}/notifications`
 	 */
-	createNotificationChannel(...args: CallArgs<Operation<"/api/servers/{id}/notifications", "post">>) {
+	createNotificationChannel(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/notifications", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/notifications", ...args);
 	}
 
@@ -806,7 +809,7 @@ export class Routes {
 	 * Update a channel.
 	 * `PATCH /api/servers/{id}/notifications/{nid}`
 	 */
-	updateNotificationChannel(...args: CallArgs<Operation<"/api/servers/{id}/notifications/{nid}", "patch">>) {
+	updateNotificationChannel(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/notifications/{nid}", "patch">, Omitted>>) {
 		return this.#http.request("patch", "/api/servers/{id}/notifications/{nid}", ...args);
 	}
 
@@ -815,7 +818,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `DELETE /api/servers/{id}/notifications/{nid}`
 	 */
-	deleteNotificationChannel(...args: CallArgs<Operation<"/api/servers/{id}/notifications/{nid}", "delete">>) {
+	deleteNotificationChannel(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/notifications/{nid}", "delete">, Omitted>>) {
 		return this.#http.request("delete", "/api/servers/{id}/notifications/{nid}", ...args);
 	}
 
@@ -823,7 +826,7 @@ export class Routes {
 	 * Send a test notification.
 	 * `POST /api/servers/{id}/notifications/{nid}/test`
 	 */
-	testNotificationChannel(...args: CallArgs<Operation<"/api/servers/{id}/notifications/{nid}/test", "post">>) {
+	testNotificationChannel(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/notifications/{nid}/test", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/notifications/{nid}/test", ...args);
 	}
 
@@ -831,7 +834,7 @@ export class Routes {
 	 * Subdomain and custom domains.
 	 * `GET /api/servers/{id}/domains`
 	 */
-	listDomains(...args: CallArgs<Operation<"/api/servers/{id}/domains", "get">>) {
+	listDomains(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/domains", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/domains", ...args);
 	}
 
@@ -839,7 +842,7 @@ export class Routes {
 	 * Add a custom domain.
 	 * `POST /api/servers/{id}/domains`
 	 */
-	addCustomDomain(...args: CallArgs<Operation<"/api/servers/{id}/domains", "post">>) {
+	addCustomDomain(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/domains", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/domains", ...args);
 	}
 
@@ -847,7 +850,7 @@ export class Routes {
 	 * Verify a custom domain now.
 	 * `POST /api/servers/{id}/domains/{host}/verify`
 	 */
-	verifyCustomDomain(...args: CallArgs<Operation<"/api/servers/{id}/domains/{host}/verify", "post">>) {
+	verifyCustomDomain(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/domains/{host}/verify", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/domains/{host}/verify", ...args);
 	}
 
@@ -856,7 +859,7 @@ export class Routes {
 	 * Cannot be undone.
 	 * `DELETE /api/servers/{id}/domains/{host}`
 	 */
-	removeCustomDomain(...args: CallArgs<Operation<"/api/servers/{id}/domains/{host}", "delete">>) {
+	removeCustomDomain(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/domains/{host}", "delete">, Omitted>>) {
 		return this.#http.request("delete", "/api/servers/{id}/domains/{host}", ...args);
 	}
 
@@ -864,7 +867,7 @@ export class Routes {
 	 * Public server status.
 	 * `GET /api/public/servers/{label}`
 	 */
-	getPublicStatus(...args: CallArgs<Operation<"/api/public/servers/{label}", "get">>) {
+	getPublicStatus(...args: CallArgs<WithoutBodyFields<Operation<"/api/public/servers/{label}", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/public/servers/{label}", ...args);
 	}
 
@@ -872,7 +875,7 @@ export class Routes {
 	 * Wake a sleeping public server.
 	 * `POST /api/public/servers/{label}/wake`
 	 */
-	wakePublicServer(...args: CallArgs<Operation<"/api/public/servers/{label}/wake", "post">>) {
+	wakePublicServer(...args: CallArgs<WithoutBodyFields<Operation<"/api/public/servers/{label}/wake", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/public/servers/{label}/wake", ...args);
 	}
 
@@ -880,7 +883,7 @@ export class Routes {
 	 * Live stock per plan and location.
 	 * `GET /api/plans/availability`
 	 */
-	getPlanAvailability(...args: CallArgs<Operation<"/api/plans/availability", "get">>) {
+	getPlanAvailability(...args: CallArgs<WithoutBodyFields<Operation<"/api/plans/availability", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/plans/availability", ...args);
 	}
 
@@ -888,7 +891,7 @@ export class Routes {
 	 * Join the waitlist for a sold-out plan or coming-soon region.
 	 * `POST /api/waitlist`
 	 */
-	joinWaitlist(...args: CallArgs<Operation<"/api/waitlist", "post">>) {
+	joinWaitlist(...args: CallArgs<WithoutBodyFields<Operation<"/api/waitlist", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/waitlist", ...args);
 	}
 
@@ -896,7 +899,7 @@ export class Routes {
 	 * Legal documents and their current version.
 	 * `GET /api/legal`
 	 */
-	getLegalDocuments(...args: CallArgs<Operation<"/api/legal", "get">>) {
+	getLegalDocuments(...args: CallArgs<WithoutBodyFields<Operation<"/api/legal", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/legal", ...args);
 	}
 
@@ -904,7 +907,7 @@ export class Routes {
 	 * Accept the game's EULA.
 	 * `POST /api/servers/{id}/eula`
 	 */
-	acceptEula(...args: CallArgs<Operation<"/api/servers/{id}/eula", "post">>) {
+	acceptEula(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/eula", "post">, Omitted>>) {
 		return this.#http.request("post", "/api/servers/{id}/eula", ...args);
 	}
 
@@ -912,7 +915,7 @@ export class Routes {
 	 * Platform status and uptime history.
 	 * `GET /api/status`
 	 */
-	getPlatformStatus(...args: CallArgs<Operation<"/api/status", "get">>) {
+	getPlatformStatus(...args: CallArgs<WithoutBodyFields<Operation<"/api/status", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/status", ...args);
 	}
 
@@ -920,7 +923,7 @@ export class Routes {
 	 * Recent crash incidents with matched causes.
 	 * `GET /api/servers/{id}/crashes`
 	 */
-	listCrashes(...args: CallArgs<Operation<"/api/servers/{id}/crashes", "get">>) {
+	listCrashes(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/crashes", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/crashes", ...args);
 	}
 
@@ -928,7 +931,7 @@ export class Routes {
 	 * Search files by name and content.
 	 * `GET /api/servers/{id}/files/search`
 	 */
-	searchFiles(...args: CallArgs<Operation<"/api/servers/{id}/files/search", "get">>) {
+	searchFiles(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/files/search", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/files/search", ...args);
 	}
 
@@ -936,7 +939,7 @@ export class Routes {
 	 * What happens when the server stops answering.
 	 * `GET /api/servers/{id}/unresponsive`
 	 */
-	getUnresponsiveSetting(...args: CallArgs<Operation<"/api/servers/{id}/unresponsive", "get">>) {
+	getUnresponsiveSetting(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/unresponsive", "get">, Omitted>>) {
 		return this.#http.request("get", "/api/servers/{id}/unresponsive", ...args);
 	}
 
@@ -944,7 +947,7 @@ export class Routes {
 	 * Set what happens when the server stops answering.
 	 * `PUT /api/servers/{id}/unresponsive`
 	 */
-	setUnresponsiveSetting(...args: CallArgs<Operation<"/api/servers/{id}/unresponsive", "put">>) {
+	setUnresponsiveSetting(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/unresponsive", "put">, Omitted>>) {
 		return this.#http.request("put", "/api/servers/{id}/unresponsive", ...args);
 	}
 }

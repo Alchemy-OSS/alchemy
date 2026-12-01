@@ -18,6 +18,7 @@ import {
 	assertJsonAnswer,
 	isDestructive,
 	isPurchase,
+	OMITTED_INPUT_FIELDS,
 	routeKey,
 	sdkMethodName,
 	summarySentence,
@@ -94,7 +95,7 @@ function methodSource({ method, name, route }: PlannedMethod): string {
 	return `\t/**
 ${doc}
 \t */
-\t${name}(...args: CallArgs<Operation<${path}, "${method}">>) {
+\t${name}(...args: CallArgs<WithoutBodyFields<Operation<${path}, "${method}">, Omitted>>) {
 \t\treturn this.#http.request("${method}", ${path}, ...args);
 \t}`;
 }
@@ -104,7 +105,13 @@ const HEADER = `/**
  * \`@alchemy/shared\`. Do not edit by hand.
  */
 import type { HttpClient } from "../http";
-import type { CallArgs, Operation } from "../types";
+import type { CallArgs, Operation, WithoutBodyFields } from "../types";
+
+/** Request fields agents are never offered (\`OMITTED_INPUT_FIELDS\`). */
+type Omitted = ${Object.keys(OMITTED_INPUT_FIELDS)
+	.sort()
+	.map((name) => JSON.stringify(name))
+	.join(" | ")};
 
 /**
  * One method per route an API key may call, named like its MCP tool. Each

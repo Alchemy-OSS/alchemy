@@ -173,3 +173,23 @@ describe("the route method generator", () => {
 		);
 	});
 });
+
+describe("fields agents are never offered", () => {
+	test("the generated methods leave them out of the body type", () => {
+		const body = {
+			gameId: "minecraft-java",
+			location: "fsn1",
+			name: "Agent made",
+			planId: "spark",
+		} as const;
+		type CreateBody = NonNullable<
+			Parameters<Alchemy["routes"]["createServer"]>[0]
+		>["body"];
+		const allowed: CreateBody = body;
+		// @ts-expect-error the Static IP add-on is bought through the purchase tools
+		const withStaticIp: CreateBody = { ...body, staticIp: true };
+		// @ts-expect-error trial paths are never offered to agents
+		const withTrial: CreateBody = { ...body, trial: true };
+		expect([allowed, withStaticIp, withTrial]).toHaveLength(3);
+	});
+});
