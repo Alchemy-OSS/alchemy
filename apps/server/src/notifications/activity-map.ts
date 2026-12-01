@@ -10,6 +10,7 @@ import type {
 import { DISK_FULL_PERCENT } from "@alchemy/shared/protocol";
 
 import type { ActivityInput } from "../services/activity";
+import { UNRESPONSIVE_ACTIVITY } from "../services/unresponsive";
 
 /**
  * Which activity entries become notifications (v3 F1) and with what data,
@@ -229,4 +230,35 @@ export class CrashLoopDetector {
 		this.crashes.set(serverId, recent);
 		return false;
 	}
+}
+
+/**
+ * Whether a `server.crashed` notification counts toward `server.crash_loop`:
+ * a game that stopped answering is reported as `server.crashed` too, but it
+ * did not crash, and with the setting on "Tell me" nothing restarted it.
+ */
+export function countsTowardCrashLoop(
+	entry: Pick<ActivityEntry, "type">,
+	notification: Pick<ActivityNotification, "event">
+): boolean {
+	return (
+		notification.event === "server.crashed" &&
+		entry.type !== UNRESPONSIVE_ACTIVITY
+	);
+}
+
+/** `server.crash_loop` after the crash that completed a loop. */
+export function crashLoopNotification(
+	entry: ActivityEntry
+): ActivityNotification {
+	const crash = crashDetails(metadataOf(entry));
+	return {
+		data: {
+			...crash.data,
+			crashes: CRASH_LOOP_CRASHES,
+			windowMinutes: CRASH_LOOP_WINDOW_MS / 60_000,
+		},
+		event: "server.crash_loop",
+		message: `The server crashed ${CRASH_LOOP_CRASHES} times within ${CRASH_LOOP_WINDOW_MS / 60_000} minutes and is no longer restarted automatically${crash.suffix}. Check the console, then start it again.`,
+	};
 }

@@ -22,11 +22,9 @@ import { findUser } from "../services/users";
 import {
 	type ActivityEntry,
 	type ActivityNotification,
-	CRASH_LOOP_CRASHES,
-	CRASH_LOOP_WINDOW_MS,
 	CrashLoopDetector,
-	crashDetails,
-	metadataOf,
+	countsTowardCrashLoop,
+	crashLoopNotification,
 	notificationForActivity,
 } from "./activity-map";
 import { DeliveryError, type DeliveryTarget, deliver } from "./deliver";
@@ -168,21 +166,12 @@ export class Notifier {
 		}
 		await this.emit(entry.serverId, notification, entry.createdAt);
 		if (
-			notification.event === "server.crashed" &&
+			countsTowardCrashLoop(entry, notification) &&
 			this.crashLoops.record(entry.serverId, entry.createdAt.getTime())
 		) {
-			const crash = crashDetails(metadataOf(entry));
 			await this.emit(
 				entry.serverId,
-				{
-					data: {
-						...crash.data,
-						crashes: CRASH_LOOP_CRASHES,
-						windowMinutes: CRASH_LOOP_WINDOW_MS / 60_000,
-					},
-					event: "server.crash_loop",
-					message: `The server crashed ${CRASH_LOOP_CRASHES} times within ${CRASH_LOOP_WINDOW_MS / 60_000} minutes and is no longer restarted automatically${crash.suffix}. Check the console, then start it again.`,
-				},
+				crashLoopNotification(entry),
 				entry.createdAt
 			);
 		}

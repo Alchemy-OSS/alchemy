@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
-
-import { UNRESPONSIVE_ACTIONS } from "@alchemy/shared/unresponsive";
+import {
+	NOT_RESPONDING_SIGNATURE,
+	UNRESPONSIVE_ACTIONS,
+} from "@alchemy/shared/unresponsive";
+import { crashBannerView } from "./crashes";
 
 import { matchSections, SETTINGS_SECTIONS } from "./settings-sections";
 import {
@@ -55,5 +58,34 @@ describe("hung server detection setting", () => {
 				true
 			);
 		}
+	});
+});
+
+describe("crash banner of a game that stopped answering", () => {
+	const now = Date.parse("2026-12-01T12:00:00Z");
+	const twoMinutesAgo = new Date(now - 2 * 60_000).toISOString();
+	const view = (titles: string[]) =>
+		crashBannerView({
+			basePath: "/servers/s1",
+			dismissed: new Set(),
+			gameId: "minecraft-java",
+			lastCrash: {
+				at: twoMinutesAgo,
+				id: "inc1",
+				lastAt: twoMinutesAgo,
+				state: "crashed",
+				titles,
+			},
+			now,
+			powerState: "running",
+		});
+
+	test("says it stopped answering, not that it crashed", () => {
+		expect(view([NOT_RESPONDING_SIGNATURE.title])?.title).toBe(
+			"Stopped answering 2 minutes ago"
+		);
+		expect(view(["Out of memory"])?.title).toBe(
+			"Crashed 2 minutes ago: Out of memory"
+		);
 	});
 });
