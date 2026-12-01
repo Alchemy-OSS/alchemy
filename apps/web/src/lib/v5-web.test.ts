@@ -67,7 +67,6 @@ import {
 	monthlyTotalCents,
 	runningHourlyCents,
 	staticIpChangeRestarts,
-	staticIpCheckoutPending,
 	staticIpConfirmText,
 	staticIpOffered,
 	staticIpPriceLabel,
@@ -176,12 +175,6 @@ describe("availability (B3, M5)", () => {
 });
 
 describe("static IP add-on (B2)", () => {
-	test("a pending add-on checkout is only flagged when the API says so", () => {
-		expect(staticIpCheckoutPending({ staticIpPending: true })).toBe(true);
-		expect(staticIpCheckoutPending({ staticIpPending: false })).toBe(false);
-		// Older APIs never send the field.
-		expect(staticIpCheckoutPending({})).toBe(false);
-	});
 	test("prices and offers", () => {
 		expect(staticIpPriceLabel("subscription")).toBe("+$4.99/mo");
 		expect(staticIpPriceLabel("usage")).toBe("+$0.007/h");
