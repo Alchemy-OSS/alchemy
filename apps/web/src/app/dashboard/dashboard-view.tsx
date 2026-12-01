@@ -28,6 +28,7 @@ import { toast } from "sonner";
 
 import { Keys } from "@/components/keys";
 import { availableActions } from "@/components/server-power-actions";
+import { XpromoBanner } from "@/components/xpromo";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { READY_IN, shortGameNamesSentence } from "@/lib/copy";
@@ -721,6 +722,8 @@ export function DashboardView() {
 					</Link>
 				) : null}
 			</div>
+
+			<XpromoBanner className="mt-6" />
 
 			{all && hasServers ? (
 				<div>

@@ -43,6 +43,7 @@ import { createServerRoutes } from "./routes/servers";
 import { createSocketRoutes, isAllowedOrigin } from "./routes/socket";
 import { createStatusRoutes } from "./routes/status";
 import { createWakerRoutes } from "./routes/waker";
+import { createXpromoRoutes } from "./routes/xpromo";
 import { createTunnelRoutes } from "./tunnel/route";
 import type { AppDeps, AppEnv } from "./types";
 
@@ -340,6 +341,8 @@ export function createApp(deps: AppDeps) {
 	app.route("/", createStatusRoutes(deps));
 	app.route("/", createPublicRoutes(deps));
 	app.route("/", createAccountRoutes(deps));
+	// Renown cross-promo (signed-in users).
+	app.route("/", createXpromoRoutes(deps));
 	app.route("/api/admin", createAdminRoutes(deps));
 	app.route("/api/invites", createInviteRoutes(deps));
 	// Socket route before the generic server routes (it authenticates itself during the upgrade).

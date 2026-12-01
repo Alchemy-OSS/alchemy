@@ -13,8 +13,10 @@ import { ExternalLink } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { XpromoCard } from "@/components/xpromo";
 import { dirname, filesHref } from "@/lib/panel/paths";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
+import { showsTf2Promo } from "@/lib/xpromo";
 
 import { CrashBanner } from "../crash-banner";
 import { usePanel } from "../panel-context";
@@ -101,7 +103,7 @@ const NO_HISTORY_STATUSES = new Set([
 ]);
 
 export function OverviewTab() {
-	const { server, can, isOwner } = usePanel();
+	const { game, server, can, isOwner } = usePanel();
 	const screen = stateScreenFor(server);
 	const live = server.status === "active" && server.agentConnected;
 	const showMetrics =
@@ -128,7 +130,12 @@ export function OverviewTab() {
 				<div className="lg:col-span-2">
 					<JobsTimeline />
 				</div>
-				<QuickConfigCard />
+				<div className="space-y-8">
+					<QuickConfigCard />
+					{showsTf2Promo(game.id) ? (
+						<XpromoCard surface="alchemy-tf2-panel" />
+					) : null}
+				</div>
 			</div>
 		</div>
 	);
