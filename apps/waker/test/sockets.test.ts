@@ -131,7 +131,18 @@ async function tcpExchange(
 			},
 			error: () => resolve(true),
 		},
+	}).catch((error: { code?: string }) => {
+		// Windows can report the waker's immediate close as a reset of the
+		// connect itself; that is the same "closed, nothing sent".
+		if (error.code === "ECONNRESET") {
+			return null;
+		}
+		throw error;
 	});
+	if (!socket) {
+		clearTimeout(timer);
+		return { closed: true, data: new Uint8Array() };
+	}
 	for (const write of writes) {
 		socket.write(write);
 		await sleep(30);
@@ -202,6 +213,8 @@ describe("waker over real sockets", () => {
 	});
 
 	test("minecraft java: server list ping answers as sleeping, no wake", async () => {
+		// The login test may already have woken this IP; a ping adds nothing.
+		const wakesBefore = wakesFor(JAVA_IP).length;
 		const pingPayload = Uint8Array.from([0, 0, 0, 0, 0, 0, 0, 42]);
 		const { closed, data } = await tcpExchange(JAVA_IP, javaPort(), [
 			concatBytes([
@@ -218,7 +231,7 @@ describe("waker over real sockets", () => {
 		const pong = parseJavaPacket(data.subarray(status?.size));
 		expect(pong?.id).toBe(1);
 		expect([...(pong?.payload ?? [])]).toEqual([...pingPayload]);
-		expect(wakesFor(JAVA_IP)).toHaveLength(0);
+		expect(wakesFor(JAVA_IP)).toHaveLength(wakesBefore);
 	});
 
 	test("minecraft java: login disconnects and wakes once (debounced)", async () => {
@@ -417,38 +430,46 @@ describe("waker over real sockets", () => {
 	});
 
 	test("assignment changes open and close sockets; failed polls keep the list", async () => {
-		control.set([
-			...assignments.filter((a) => a.ip !== BEDROCK_IP),
-			{
-				gameId: "minecraft-bedrock",
-				ip: LATE_IP,
-				maxPlayers: 5,
-				name: "Late",
-				ports: [{ port: 19_132, protocol: "udp" }],
-				serverId: "late",
-				state: "hibernated",
-			},
-		]);
-		await waker.refresh();
-		expect(waker.udpPort(BEDROCK_IP, 19_132)).toBeUndefined();
-		const port = waker.udpPort(LATE_IP, 19_132) as number;
-		expect(
-			parsePong(
-				(await udpExchange(
-					LATE_IP,
-					port,
-					buildUnconnectedPing(1n, 1n)
-				)) as Uint8Array
-			)?.motd
-		).toContain(";Late;");
-
+		// The other tests share this Waker: put the list back however this ends.
 		const original = control.assignments.bind(control);
-		control.assignments = () => Promise.reject(new Error("control plane down"));
-		await waker.refresh();
-		expect(waker.healthy).toBe(false);
-		expect(waker.udpPort(LATE_IP, 19_132)).toBe(port);
-		control.assignments = original;
-		await waker.refresh();
-		expect(waker.healthy).toBe(true);
+		try {
+			control.set([
+				...assignments.filter((a) => a.ip !== BEDROCK_IP),
+				{
+					gameId: "minecraft-bedrock",
+					ip: LATE_IP,
+					maxPlayers: 5,
+					name: "Late",
+					ports: [{ port: 19_132, protocol: "udp" }],
+					serverId: "late",
+					state: "hibernated",
+				},
+			]);
+			await waker.refresh();
+			expect(waker.udpPort(BEDROCK_IP, 19_132)).toBeUndefined();
+			const port = waker.udpPort(LATE_IP, 19_132) as number;
+			expect(
+				parsePong(
+					(await udpExchange(
+						LATE_IP,
+						port,
+						buildUnconnectedPing(1n, 1n)
+					)) as Uint8Array
+				)?.motd
+			).toContain(";Late;");
+
+			control.assignments = () =>
+				Promise.reject(new Error("control plane down"));
+			await waker.refresh();
+			expect(waker.healthy).toBe(false);
+			expect(waker.udpPort(LATE_IP, 19_132)).toBe(port);
+			control.assignments = original;
+			await waker.refresh();
+			expect(waker.healthy).toBe(true);
+		} finally {
+			control.assignments = original;
+			control.set(assignments);
+			await waker.refresh();
+		}
 	});
 });

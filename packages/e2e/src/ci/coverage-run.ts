@@ -39,7 +39,7 @@ export const COVERAGE_SUITES: readonly CoverageSuite[] = [
 	},
 	{ args: ["--timeout", "60000"], dir: "apps/agent", name: "agent" },
 	{ args: [], dir: "packages/shared", name: "shared" },
-	{ args: ["src/lib", "src/app"], dir: "apps/web", name: "web" },
+	{ args: ["src"], dir: "apps/web", name: "web" },
 ];
 
 const LOG_TAIL_CHARS = 3000;
