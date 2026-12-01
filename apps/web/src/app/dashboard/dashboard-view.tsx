@@ -2,7 +2,7 @@
 
 import type { GameServerDto } from "@alchemy/shared/api";
 import { serverAccess } from "@alchemy/shared/permissions";
-import { formatCents } from "@alchemy/shared/plans";
+import { formatCents, LOCATIONS, type LocationId } from "@alchemy/shared/plans";
 import type { Stats } from "@alchemy/shared/protocol";
 import { Button, buttonVariants } from "@alchemy/ui/components/button";
 import {
@@ -86,8 +86,8 @@ import {
 	useFleetPower,
 } from "./fleet-bulk";
 import { FleetToolbar } from "./fleet-toolbar";
+import { GroupHeader } from "./group-header";
 import {
-	GroupHeader,
 	ListHeader,
 	ServerCard,
 	type ServerItemProps,
@@ -95,6 +95,7 @@ import {
 	statsSummaryQuery,
 } from "./server-items";
 import { dashboardPrefsStore, useDashboardPrefs } from "./use-dashboard-prefs";
+import { useGreeting } from "./use-greeting";
 
 const EMPTY_STATS: ReadonlyMap<string, Stats> = new Map();
 const HINT_MOVE = ["J", "K"] as const;
@@ -302,6 +303,11 @@ function ServerCollection(props: CollectionProps) {
 									count={group.servers.length}
 									id={group.id}
 									label={group.label}
+									location={
+										groupKey === "location"
+											? LOCATIONS[group.id as LocationId]
+											: undefined
+									}
 									onToggle={props.onToggleGroup}
 								/>
 							)}
@@ -799,21 +805,6 @@ export function DashboardView() {
 			<FleetConfirmDialog power={power} />
 		</div>
 	);
-}
-
-/** "Good morning, Sam", by the visitor's own clock; null before it is known. */
-function useGreeting(name: string | undefined): string | null {
-	const [hour, setHour] = useState<number | null>(null);
-	// The server does not know the visitor's time zone: read the clock in the browser.
-	useEffect(() => setHour(new Date().getHours()), []);
-	if (!name || hour === null) {
-		return null;
-	}
-	const [first] = name.split(" ");
-	if (hour < 5 || hour >= 18) {
-		return `Good evening, ${first}`;
-	}
-	return hour < 12 ? `Good morning, ${first}` : `Good afternoon, ${first}`;
 }
 
 /** Players online across the fleet; null while no server reports a count. */

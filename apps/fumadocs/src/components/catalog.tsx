@@ -80,7 +80,22 @@ export function LocationList() {
             <td>
               <code>{row.code}</code>
             </td>
-            <td>{row.city}</td>
+            <td>
+              <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                {row.flagSrc ? (
+                  // biome-ignore lint/performance/noImgElement: a tiny inline SVG data URL
+                  <img
+                    alt=""
+                    aria-hidden
+                    className="!m-0 h-3.5 w-[21px] shrink-0"
+                    height={14}
+                    src={row.flagSrc}
+                    width={21}
+                  />
+                ) : null}
+                {row.city}
+              </span>
+            </td>
             <td>{row.country}</td>
             <td>
               <code>{row.zone}</code>

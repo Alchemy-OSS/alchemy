@@ -7,9 +7,21 @@ import { AuthSlime } from "./auth-slime";
 export const AUTH_LINK =
 	"rounded-sm text-foreground underline decoration-border underline-offset-4 outline-none transition-colors hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
+/** Muted link in the footer of an auth page ("Forgot your password?"). */
+export const AUTH_QUIET_LINK =
+	"rounded-sm outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * Full-width buttons of the auth pages: the same 56px height as the fields
+ * (AuthField), fully round, as on ryuhq.com.
+ */
+export const AUTH_BUTTON = "h-14 w-full rounded-full text-[15px]";
+
 /**
  * The frame of the sign-in, create-account, password reset and two-factor
- * pages: one narrow column in the middle of the page, with the slime on top.
+ * pages, laid out like ryuhq.com's: one column in the middle of the page,
+ * the heading on the left with the slime above it, large fields with no
+ * labels, and the links centred under the form.
  */
 export function AuthShell({
 	title,
@@ -41,13 +53,10 @@ export function AuthShell({
 			className="flex flex-1 flex-col items-center justify-center px-5 py-10 sm:pb-[max(3.5rem,10svh)]"
 			data-auth-shell=""
 		>
-			<div className="w-full max-w-[22.5rem]">
+			<div className="w-full max-w-md">
 				<AuthSlime
 					bubbles={bubbles}
-					className={cn(
-						"[--slime-size:92px] sm:[--slime-size:112px]",
-						steps ? "mt-9" : null
-					)}
+					className={cn("[--slime-size:56px]", steps ? "mt-8" : null)}
 					happy={happy}
 					resting={pending}
 					steps={steps}
@@ -60,17 +69,17 @@ export function AuthShell({
 					)}
 					inert={pending}
 				>
-					<h1 className="mt-7 text-center font-medium text-[1.75rem] leading-[1.15] tracking-[-0.04em]">
+					<h1 className="mt-6 font-medium text-xl tracking-[-0.02em]">
 						{title}
 					</h1>
 					{description ? (
-						<p className="mt-2.5 text-balance text-center text-[15px] text-muted-foreground leading-snug tracking-[-0.01em]">
+						<p className="mt-1 text-pretty text-muted-foreground text-xl leading-snug tracking-[-0.02em]">
 							{description}
 						</p>
 					) : null}
-					<div className="mt-8">{children}</div>
+					<div className="mt-6">{children}</div>
 					{footer ? (
-						<div className="mt-7 text-center text-muted-foreground text-sm">
+						<div className="mt-7 space-y-2.5 text-center text-muted-foreground text-sm">
 							{footer}
 						</div>
 					) : null}

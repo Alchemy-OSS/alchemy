@@ -24,6 +24,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { GameIcon } from "@/components/game-icon";
+import { INLINE_FLAG, LocationFlag } from "@/components/location-flag";
 import { ServerStatusBadge } from "@/components/server-status-badge";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
@@ -444,10 +445,14 @@ export function PanelHeader() {
 						</div>
 						{/* Below sm the meta collapses to the short names. */}
 						<p className="truncate text-[13px] text-muted-foreground sm:hidden">
-							{game.shortName} · {location.city} · {shortPlanName(plan)}
+							{game.shortName} ·{" "}
+							<LocationFlag className={INLINE_FLAG} location={location} />
+							{location.city} · {shortPlanName(plan)}
 						</p>
 						<p className="hidden truncate text-[13px] text-muted-foreground sm:block">
-							{game.name} · {location.city} · {plan.name} · {cpuLabel(plan)} ·{" "}
+							{game.name} ·{" "}
+							<LocationFlag className={INLINE_FLAG} location={location} />
+							{location.city} · {plan.name} · {cpuLabel(plan)} ·{" "}
 							{formatMemory(plan.memoryMb)}
 						</p>
 					</div>

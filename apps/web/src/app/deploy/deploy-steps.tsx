@@ -2,6 +2,7 @@
 
 import type { PlanAvailabilityResponse } from "@alchemy/shared/availability";
 import type { GameDefinition, GameVariable } from "@alchemy/shared/games";
+import { optionLabel } from "@alchemy/shared/option-labels";
 import {
 	formatCents,
 	gameMemoryMb,
@@ -31,6 +32,7 @@ import { useCallback, useId, useState } from "react";
 import { BetaBadge } from "@/components/beta-badge";
 import { ChoiceCard } from "@/components/choice-card";
 import { GameIcon } from "@/components/game-icon";
+import { LocationName } from "@/components/location-flag";
 import {
 	planPlainLine,
 	STATIC_IP_PLAIN,
@@ -69,73 +71,7 @@ import {
 	withoutStaticIpNoteFor,
 } from "@/lib/static-ip";
 
-import { DEPLOY_STEPS, type DeployStep, STEP_HEADING_ID } from "./deploy-state";
-
-export function Stepper({
-	current,
-	maxReachable,
-	onGoTo,
-}: {
-	current: DeployStep;
-	maxReachable: DeployStep;
-	onGoTo: (step: DeployStep) => void;
-}) {
-	return (
-		<nav aria-label="Deploy progress">
-			<ol className="grid grid-cols-4 gap-2 sm:gap-4">
-				{DEPLOY_STEPS.map((label, i) => (
-					<StepperItem
-						current={current}
-						disabled={i > maxReachable}
-						index={i as DeployStep}
-						key={label}
-						label={label}
-						onGoTo={onGoTo}
-					/>
-				))}
-			</ol>
-		</nav>
-	);
-}
-
-function StepperItem({
-	index,
-	label,
-	current,
-	disabled,
-	onGoTo,
-}: {
-	index: DeployStep;
-	label: string;
-	current: DeployStep;
-	disabled: boolean;
-	onGoTo: (step: DeployStep) => void;
-}) {
-	const done = index < current;
-	const active = index === current;
-	const onClick = useCallback(() => onGoTo(index), [onGoTo, index]);
-	return (
-		<li>
-			<button
-				aria-current={active ? "step" : undefined}
-				className={cn(
-					"relative flex w-full flex-col gap-1 pt-3 text-left text-[13px] transition-colors before:absolute before:inset-x-0 before:top-0 before:h-1 before:rounded-full disabled:cursor-not-allowed",
-					active && "text-foreground before:bg-foreground",
-					done && "text-foreground before:bg-foreground/40",
-					!(active || done) && "text-muted-foreground before:bg-foreground/10"
-				)}
-				disabled={disabled}
-				onClick={onClick}
-				type="button"
-			>
-				<span className="flex size-4 items-center text-muted-foreground text-xs tabular-nums leading-4">
-					{done ? <Check aria-hidden className="size-3.5" /> : `${index + 1}`}
-				</span>
-				<span className="truncate font-medium">{label}</span>
-			</button>
-		</li>
-	);
-}
+import { STEP_HEADING_ID } from "./deploy-state";
 
 function StepHeading({
 	title,
@@ -479,9 +415,9 @@ function WaitlistRegionCard({
 	const show = useCallback(() => setOpen(true), []);
 	return (
 		<div className="flex flex-col gap-3 py-3 sm:flex-row sm:items-start sm:justify-between">
-			<p className="text-sm">
-				<span className="font-medium">{location.city}</span>
-				<span className="text-muted-foreground">
+			<p className="flex flex-wrap items-center text-sm">
+				<LocationName className="font-medium" location={location} />
+				<span className="whitespace-pre text-muted-foreground">
 					{" "}
 					· {location.country} ·{" "}
 					{reason === "sold_out" ? "Sold out" : "Coming soon"}
@@ -531,8 +467,8 @@ function RegionCard({
 			onSelect={onSelect}
 			value={location.id}
 		>
-			<span className="font-medium text-sm">{location.city}</span>
-			<span className="text-[13px] text-muted-foreground">
+			<LocationName className="font-medium text-sm" location={location} />
+			<span className="pl-[27px] text-[13px] text-muted-foreground">
 				{location.country}
 			</span>
 		</ChoiceCard>
@@ -798,12 +734,14 @@ function EnumControl({
 				className="w-full"
 				id={id}
 			>
-				<SelectValue />
+				<SelectValue>
+					{(selected: string) => optionLabel(variable, selected)}
+				</SelectValue>
 			</SelectTrigger>
 			<SelectContent>
 				{options.map((option) => (
 					<SelectItem key={option} value={option}>
-						{option}
+						{optionLabel(variable, option)}
 					</SelectItem>
 				))}
 			</SelectContent>

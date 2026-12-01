@@ -1,6 +1,6 @@
 "use client";
 
-import { GAME_LIST } from "@alchemy/shared/games";
+import { GAME_GROUPS } from "@alchemy/shared/game-groups";
 import { GITHUB_URL } from "@alchemy/shared/github";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { ThemeSwitch } from "fumadocs-ui/layouts/shared/slots/theme-switch";
@@ -18,7 +18,7 @@ import {
 
 import { cn } from "@/lib/cn";
 import { docsRoute } from "@/lib/shared";
-import { SHELL, SITE_URL, siteHref, sitePaths } from "@/lib/site";
+import { BAR_SHELL, SITE_URL, siteHref, sitePaths } from "@/lib/site";
 
 import { GameIcon } from "./game-icon";
 import { GithubLink, GithubMark, StarCount } from "./github-link";
@@ -160,23 +160,26 @@ function ProductMenu() {
         hidden={!open}
         id="product-menu"
       >
-        <div className={SHELL}>
-          <div className="grid max-w-5xl grid-cols-3 gap-x-6 pt-6 pb-10">
-            {SITE_URL ? (
-              <MenuColumn title="Games">
-                {GAME_LIST.map((game) => (
-                  <li key={game.id}>
-                    <a
-                      className={MENU_LINK}
-                      href={siteHref(sitePaths.game(game.id)) ?? undefined}
-                    >
-                      <GameIcon className="size-5" gameId={game.id} />
-                      {game.name}
-                    </a>
-                  </li>
-                ))}
-              </MenuColumn>
-            ) : null}
+        <div className={BAR_SHELL}>
+          {/* Same layout as the main site menu: game sections, then the docs pages. */}
+          <div className="grid grid-cols-3 gap-x-8 gap-y-8 pt-6 pb-10 xl:grid-cols-[repeat(5,auto)] xl:justify-start xl:gap-x-12">
+            {SITE_URL
+              ? GAME_GROUPS.map((group) => (
+                  <MenuColumn key={group.id} title={group.title}>
+                    {group.games.map((game) => (
+                      <li key={game.id}>
+                        <a
+                          className={MENU_LINK}
+                          href={siteHref(sitePaths.game(game.id)) ?? undefined}
+                        >
+                          <GameIcon className="size-5" gameId={game.id} />
+                          {game.name}
+                        </a>
+                      </li>
+                    ))}
+                  </MenuColumn>
+                ))
+              : null}
             <MenuColumn title="Server panel">
               <DocsMenuLinks links={PANEL_LINKS} />
             </MenuColumn>
@@ -263,18 +266,22 @@ export function SiteLinks({ className }: { className?: string }) {
     >
       {SITE_URL ? (
         <>
-          <p className="px-2 pt-2 pb-1 text-[13px] text-muted-foreground">
-            Games
-          </p>
-          {GAME_LIST.map((game) => (
-            <a
-              className={cn(MOBILE_LINK, "flex items-center gap-3")}
-              href={siteHref(sitePaths.game(game.id)) ?? undefined}
-              key={game.id}
-            >
-              <GameIcon className="size-5" gameId={game.id} />
-              {game.name}
-            </a>
+          {GAME_GROUPS.map((group) => (
+            <section aria-label={group.title} key={group.id}>
+              <p className="px-2 pt-2 pb-1 text-[13px] text-muted-foreground">
+                {group.title}
+              </p>
+              {group.games.map((game) => (
+                <a
+                  className={cn(MOBILE_LINK, "flex items-center gap-3")}
+                  href={siteHref(sitePaths.game(game.id)) ?? undefined}
+                  key={game.id}
+                >
+                  <GameIcon className="size-5" gameId={game.id} />
+                  {game.name}
+                </a>
+              ))}
+            </section>
           ))}
           <div className="my-2 border-t" />
           <a
@@ -326,7 +333,10 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md">
       <div
-        className={cn(SHELL, "flex h-14 items-center justify-between gap-4")}
+        className={cn(
+          BAR_SHELL,
+          "flex h-14 items-center justify-between gap-4",
+        )}
       >
         <div className="flex items-center gap-5">
           <a

@@ -2,7 +2,7 @@
 
 import { TRUSTED_DEVICE_DAYS } from "@alchemy/shared/account-security";
 import { Button } from "@alchemy/ui/components/button";
-import { Checkbox } from "@alchemy/ui/components/checkbox";
+import { Switch } from "@alchemy/ui/components/switch";
 import { useForm } from "@tanstack/react-form";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -18,7 +18,7 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { routes, safeNextPath } from "@/lib/routes";
 
-import { AuthShell } from "./auth-shell";
+import { AUTH_BUTTON, AuthShell } from "./auth-shell";
 
 const submitSelector = (state: {
 	canSubmit: boolean;
@@ -142,6 +142,7 @@ export function TwoFactorForm() {
 						<AuthField
 							autoComplete="one-time-code"
 							autoFocus
+							code
 							disabled={restart}
 							field={field}
 							hint={copy.hint}
@@ -151,8 +152,8 @@ export function TwoFactorForm() {
 						/>
 					)}
 				</form.Field>
-				<div className="flex items-center gap-2.5">
-					<Checkbox
+				<div className="flex items-center gap-3 px-1 py-1">
+					<Switch
 						checked={trustDevice}
 						id={trustId}
 						onCheckedChange={onTrustChange}
@@ -164,7 +165,7 @@ export function TwoFactorForm() {
 				<FormError message={formError} />
 				{restart ? (
 					<Button
-						className="w-full"
+						className={AUTH_BUTTON}
 						nativeButton={false}
 						render={<Link href={loginHref} />}
 						size="lg"
@@ -175,7 +176,7 @@ export function TwoFactorForm() {
 					<form.Subscribe selector={submitSelector}>
 						{({ canSubmit, isSubmitting }) => (
 							<Button
-								className="w-full"
+								className={AUTH_BUTTON}
 								disabled={!canSubmit || isSubmitting}
 								size="lg"
 								type="submit"

@@ -79,7 +79,6 @@ import {
 	StepConfigure,
 	StepGame,
 	StepPlan,
-	Stepper,
 	StepRegion,
 } from "./deploy-steps";
 import {
@@ -87,24 +86,12 @@ import {
 	type EulaChoice,
 	MobileDeployBar,
 } from "./deploy-summary";
+import { Stepper, stepForErrors, stepValues } from "./stepper";
 
 const FORM_ID = "deploy-wizard-form";
 
 function prefersReducedMotion(): boolean {
 	return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function stepForErrors(errors: Record<string, string>): DeployStep | null {
-	if (errors.gameId) {
-		return 0;
-	}
-	if (errors.planId) {
-		return 1;
-	}
-	if (errors.location) {
-		return 2;
-	}
-	return null;
 }
 
 function submitLabelFor(billingMode: BillingMode, trial: boolean): string {
@@ -551,6 +538,7 @@ export function DeployWizard() {
 				current={step}
 				maxReachable={Math.max(step, maxReachableStep(draft)) as DeployStep}
 				onGoTo={setStep}
+				values={stepValues({ game, location, name: draft.name, plan, step })}
 			/>
 
 			<div className="mt-8 grid gap-8 lg:grid-cols-[1fr_320px] lg:gap-12">

@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowUp, ChevronDown } from "lucide-react";
-import { type ReactNode, useCallback, useId, useState } from "react";
+import { ArrowUp } from "lucide-react";
+import type { ReactNode } from "react";
 
+import { BouncyAccordion } from "@/components/motion/bouncy-accordion";
 import { cn } from "@/lib/cn";
 
 import { ICON_BUTTON } from "./site-header";
@@ -12,52 +13,52 @@ import { ICON_BUTTON } from "./site-header";
  * (apps/web/src/components/footer-parts.tsx). Keep the two in step.
  */
 
-/**
- * One link column of the footer. On phones the title is a disclosure button,
- * so the footer is a few short rows instead of one long list; from md up it
- * is a plain heading with its links always shown.
- */
-export function FooterColumn({
-  title,
-  children,
-}: {
+export interface FooterNavColumn {
+  id: string;
+  /** `<li>` items with one link each. */
+  links: ReactNode;
   title: string;
-  children: ReactNode;
+}
+
+const FOOTER_LIST =
+  "text-muted-foreground text-sm [&_a:hover]:text-foreground [&_a]:block [&_a]:transition-colors";
+
+/**
+ * The footer's link columns: side by side from md up, and on phones one
+ * bouncy accordion so the footer is a few short rows instead of one long
+ * list.
+ */
+export function FooterNav({
+  columns,
+  className,
+}: {
+  columns: FooterNavColumn[];
+  /** Grid classes for the columns from md up. */
+  className?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const toggle = useCallback(() => setOpen((value) => !value), []);
-  const listId = useId();
   return (
-    <div className="max-md:border-b">
-      <h3 className="font-medium text-sm md:mb-4">
-        <button
-          aria-controls={listId}
-          aria-expanded={open}
-          className="flex min-h-11 w-full items-center justify-between gap-4 text-start md:hidden"
-          onClick={toggle}
-          type="button"
-        >
-          {title}
-          <ChevronDown
-            aria-hidden="true"
-            className={cn(
-              "size-4 text-muted-foreground transition-transform",
-              open && "rotate-180",
-            )}
-          />
-        </button>
-        <span className="max-md:hidden">{title}</span>
-      </h3>
-      <ul
-        className={cn(
-          open ? "pb-4" : "hidden",
-          "text-muted-foreground text-sm md:block md:pb-0 [&_a:hover]:text-foreground [&_a]:block [&_a]:py-2.5 [&_a]:transition-colors md:[&_a]:py-1.5",
-        )}
-        id={listId}
-      >
-        {children}
-      </ul>
-    </div>
+    <>
+      <div className="py-8 md:hidden">
+        <BouncyAccordion
+          classNames={{ title: "text-[15px]" }}
+          items={columns.map((column) => ({
+            description: (
+              <ul className={cn(FOOTER_LIST, "[&_a]:py-2")}>{column.links}</ul>
+            ),
+            id: column.id,
+            title: column.title,
+          }))}
+        />
+      </div>
+      <div className={cn("max-md:hidden", className)}>
+        {columns.map((column) => (
+          <div key={column.id}>
+            <h3 className="mb-4 font-medium text-sm">{column.title}</h3>
+            <ul className={cn(FOOTER_LIST, "[&_a]:py-1.5")}>{column.links}</ul>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 

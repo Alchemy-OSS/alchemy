@@ -14,7 +14,12 @@ import { authClient } from "@/lib/auth-client";
 import { authErrorMessage, firstInvalidField } from "@/lib/auth-form";
 import { routes } from "@/lib/routes";
 
-import { AUTH_LINK, AuthShell } from "./auth/auth-shell";
+import {
+	AUTH_BUTTON,
+	AUTH_LINK,
+	AUTH_QUIET_LINK,
+	AuthShell,
+} from "./auth/auth-shell";
 import { AuthField, FormError } from "./auth-field";
 
 const submitSelector = (state: {
@@ -31,9 +36,6 @@ const schema = z.object({
 	email: z.email("Invalid email address"),
 	password: z.string().min(8, "Password must be at least 8 characters"),
 });
-
-const FORGOT_LINK =
-	"rounded-sm text-[13px] text-muted-foreground leading-none outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * The sign-in page (`/login`). `continuing` is set when the visitor was sent
@@ -100,16 +102,23 @@ export default function SignInForm({
 			}
 			footer={
 				<>
-					New to Alchemy?{" "}
-					<Link className={AUTH_LINK} href={signUpHref}>
-						Create an account
-					</Link>
+					<p>
+						<Link className={AUTH_QUIET_LINK} href={routes.forgotPassword}>
+							Forgot your password?
+						</Link>
+					</p>
+					<p>
+						New to Alchemy?{" "}
+						<Link className={AUTH_LINK} href={signUpHref}>
+							Create an account
+						</Link>
+					</p>
 				</>
 			}
 			pending={isPending}
 			title="Welcome back"
 		>
-			<form className="space-y-5" noValidate onSubmit={onSubmit}>
+			<form className="space-y-4" noValidate onSubmit={onSubmit}>
 				<form.Field name="email">
 					{(field) => (
 						<AuthField
@@ -123,11 +132,6 @@ export default function SignInForm({
 				<form.Field name="password">
 					{(field) => (
 						<AuthField
-							action={
-								<Link className={FORGOT_LINK} href={routes.forgotPassword}>
-									Forgot password?
-								</Link>
-							}
 							autoComplete="current-password"
 							field={field}
 							label="Password"
@@ -139,7 +143,7 @@ export default function SignInForm({
 				<form.Subscribe selector={submitSelector}>
 					{({ canSubmit, isSubmitting }) => (
 						<Button
-							className="w-full"
+							className={AUTH_BUTTON}
 							disabled={!canSubmit || isSubmitting}
 							size="lg"
 							type="submit"

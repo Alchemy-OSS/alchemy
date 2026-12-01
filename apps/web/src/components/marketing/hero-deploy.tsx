@@ -1,6 +1,10 @@
 "use client";
 
-import { GAME_LIST, type GameDefinition } from "@alchemy/shared/games";
+import {
+	GAME_LIST,
+	type GameDefinition,
+	type GameId,
+} from "@alchemy/shared/games";
 import { getPlan, type Plan } from "@alchemy/shared/plans";
 import { cn } from "@alchemy/ui/lib/utils";
 import { Check } from "lucide-react";
@@ -134,35 +138,74 @@ export function HeroDeploy({
 				<p className="sr-only" id="hero-games">
 					Pick a game to see its server
 				</p>
+				<GameStrip current={game.id} onPick={onPick} />
+			</div>
+		</div>
+	);
+}
+
+/** Space between games in the strip, also after the last one of each copy. */
+const STRIP_GAP = "gap-x-10 pr-10 sm:gap-x-14 sm:pr-14";
+
+/**
+ * Every game as one row that scrolls sideways forever, like the logo strip on
+ * ryuhq.com. Hovering or focusing it stops the scroll so a game can be
+ * picked; with reduced motion it stands still and scrolls by hand instead.
+ */
+function GameStrip({
+	current,
+	onPick,
+}: {
+	current: GameId;
+	onPick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+}) {
+	const items = (copy: boolean) =>
+		GAME_LIST.map((g) => (
+			<li className="shrink-0" key={g.id}>
+				<button
+					aria-pressed={g.id === current}
+					className={cn(
+						"flex items-center gap-3 whitespace-nowrap rounded-sm font-medium text-[15px] tracking-[-0.02em] outline-none transition-colors focus-visible:underline lg:text-lg",
+						g.id === current
+							? "text-foreground"
+							: "text-muted-foreground hover:text-foreground"
+					)}
+					onClick={onPick}
+					tabIndex={copy ? -1 : undefined}
+					type="button"
+					value={g.id}
+				>
+					<GameIcon
+						className={cn(
+							"size-7 transition duration-300 lg:size-8",
+							g.id !== current && "opacity-75"
+						)}
+						gameId={g.id}
+					/>
+					{g.name}
+				</button>
+			</li>
+		));
+
+	return (
+		<div className="group overflow-hidden py-1 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] motion-reduce:overflow-x-auto">
+			<div className="flex w-max animate-marquee motion-reduce:animate-none group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused]">
 				<ul
 					aria-labelledby="hero-games"
-					className="grid grid-cols-2 gap-x-6 gap-y-4 lg:flex lg:justify-between"
+					className={cn("flex shrink-0 items-center", STRIP_GAP)}
 				>
-					{GAME_LIST.map((g) => (
-						<li key={g.id}>
-							<button
-								aria-pressed={g.id === game.id}
-								className={cn(
-									"flex items-center gap-3 rounded-sm text-left font-medium text-[15px] tracking-[-0.02em] outline-none transition-colors focus-visible:underline lg:text-lg",
-									g.id === game.id
-										? "text-foreground"
-										: "text-muted-foreground hover:text-foreground"
-								)}
-								onClick={onPick}
-								type="button"
-								value={g.id}
-							>
-								<GameIcon
-									className={cn(
-										"size-7 transition duration-300 lg:size-8",
-										g.id !== game.id && "opacity-75"
-									)}
-									gameId={g.id}
-								/>
-								{g.name}
-							</button>
-						</li>
-					))}
+					{items(false)}
+				</ul>
+				{/* The second copy only closes the loop: hidden from screen readers and the keyboard. */}
+				<ul
+					aria-hidden
+					className={cn(
+						"flex shrink-0 items-center motion-reduce:hidden",
+						STRIP_GAP
+					)}
+					inert
+				>
+					{items(true)}
 				</ul>
 			</div>
 		</div>
@@ -187,17 +230,18 @@ export function DeploySteps() {
 			className="min-w-0 rounded-2xl bg-card"
 		>
 			<div className="flex h-14 items-center justify-between gap-4 px-5 text-sm sm:px-6">
-				<span className="flex min-w-0 items-center gap-2.5">
+				<span className="flex min-w-0 max-w-[45%] shrink-0 items-center gap-2.5 sm:max-w-none">
 					<GameIcon className="size-6" gameId={game.id} />
 					<span className="truncate font-medium">{game.name}</span>
 				</span>
-				<span className="flex shrink-0 items-center gap-1">
+				{/* Twelve games do not fit a phone: the row scrolls sideways there, fading at its end. */}
+				<span className="-mr-1 flex min-w-0 items-center gap-1 overflow-x-auto p-1 [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_80%,transparent)]">
 					{GAME_LIST.map((g) => (
 						<button
 							aria-label={`Show ${g.name}`}
 							aria-pressed={g.id === game.id}
 							className={cn(
-								"grid size-8 place-items-center rounded-full outline-none transition focus-visible:ring-2 focus-visible:ring-ring",
+								"grid size-8 shrink-0 place-items-center rounded-full outline-none transition focus-visible:ring-2 focus-visible:ring-ring",
 								g.id === game.id
 									? "bg-background"
 									: "opacity-60 hover:opacity-100"

@@ -3,6 +3,7 @@ import {
 	getPlan,
 	LOCATION_LIST,
 	type LocationId,
+	type LocationInfo,
 	type Plan,
 	type PlanId,
 	planSellableIn,
@@ -58,11 +59,14 @@ export function defaultPlanFor(
 	return SELLABLE_PLAN_LIST.find(fits)?.id ?? null;
 }
 
+/** The regions a plan can be deployed in today. */
+export function planRegions(plan: Plan): LocationInfo[] {
+	return LOCATION_LIST.filter((location) => planSellableIn(plan, location.id));
+}
+
 /** Where a plan can be deployed today ("Falkenstein, Helsinki, Nuremberg"). */
 export function planRegionsLabel(plan: Plan): string {
-	const cities = LOCATION_LIST.filter((location) =>
-		planSellableIn(plan, location.id)
-	).map((location) => location.city);
+	const cities = planRegions(plan).map((location) => location.city);
 	return cities.length ? cities.join(", ") : "Not on sale";
 }
 

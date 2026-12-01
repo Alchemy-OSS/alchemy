@@ -14,7 +14,6 @@ import {
 	AlertTriangle,
 	ArrowDown,
 	ArrowUp,
-	ChevronDown,
 	CreditCard,
 	Loader2,
 	Pin,
@@ -24,6 +23,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { CopyButton } from "@/components/copy-button";
 import { GameIcon } from "@/components/game-icon";
+import { INLINE_FLAG, LocationFlag } from "@/components/location-flag";
 import { ServerPowerActions } from "@/components/server-power-actions";
 import { ServerStatusBadge } from "@/components/server-status-badge";
 import { api } from "@/lib/api";
@@ -322,7 +322,15 @@ export function ServerCard({
 			<div className="relative z-10 space-y-1.5 px-4 pb-4">
 				<ConnectAddress server={server} />
 				<p className="truncate text-[13px] text-muted-foreground tabular-nums">
-					{planLabel} · {location ? location.city : server.location}
+					{planLabel} ·{" "}
+					{location ? (
+						<>
+							<LocationFlag className={INLINE_FLAG} location={location} />
+							{location.city}
+						</>
+					) : (
+						server.location
+					)}
 					{price ? ` · ${price}` : null}
 				</p>
 				<StatusMessage server={server} />
@@ -500,7 +508,13 @@ export function ServerRow({
 							<>
 								<p className="truncate text-[13px] text-muted-foreground tabular-nums">
 									{gameLabel} · {planLabel}
-									{location ? ` · ${location.city}` : null}
+									{location ? (
+										<>
+											{" · "}
+											<LocationFlag className={INLINE_FLAG} location={location} />
+											{location.city}
+										</>
+									) : null}
 									{price ? ` · ${price}` : null}
 								</p>
 								<StatusMessage server={server} />
@@ -616,43 +630,5 @@ export function ListHeader({
 			<span className="hidden lg:block">Memory</span>
 			<span className="md:min-w-44" />
 		</div>
-	);
-}
-
-/** The name of a group and how many servers it holds; click to fold it. */
-export function GroupHeader({
-	id,
-	label,
-	count,
-	collapsed,
-	onToggle,
-}: {
-	id: string;
-	label: string;
-	count: number;
-	collapsed: boolean;
-	onToggle: (groupId: string) => void;
-}) {
-	const onClick = useCallback(() => onToggle(id), [id, onToggle]);
-	return (
-		<h2>
-			<button
-				aria-expanded={!collapsed}
-				className="flex w-full items-center gap-1.5 rounded-sm px-2 py-2 text-left font-medium text-[13px] outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-				onClick={onClick}
-				type="button"
-			>
-				<ChevronDown
-					className={cn(
-						"size-3.5 text-muted-foreground transition-transform",
-						collapsed && "-rotate-90"
-					)}
-				/>
-				{label}
-				<span className="font-normal text-muted-foreground tabular-nums">
-					{count}
-				</span>
-			</button>
-		</h2>
 	);
 }

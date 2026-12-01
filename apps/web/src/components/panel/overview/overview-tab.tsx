@@ -32,10 +32,19 @@ function QuickConfigCard() {
 	return (
 		<Card variant="plain">
 			<CardHeader>
-				<CardTitle>Game settings files</CardTitle>
+				<CardTitle>Files</CardTitle>
 				<CardDescription>
-					Open a file to change how the game runs.
+					Every file on the server is yours to open and edit.
+					{game.configFiles.length > 0 ? " The main settings files:" : null}
 				</CardDescription>
+				<CardAction>
+					<Link
+						className="text-[13px] text-muted-foreground hover:text-foreground"
+						href={`${basePath}/files` as Route}
+					>
+						All files
+					</Link>
+				</CardAction>
 			</CardHeader>
 			<CardContent>
 				<ul className="-mx-2">

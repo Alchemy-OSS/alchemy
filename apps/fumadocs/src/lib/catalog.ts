@@ -19,6 +19,7 @@ import {
   CAPACITY_REFUSE_RATIO,
 } from "@alchemy/shared/availability";
 import { MIN_SELLABLE_MARGIN } from "@alchemy/shared/economics";
+import { countryCodeFromEmoji, countryFlagDataUrl } from "@alchemy/shared/flags";
 import {
   type GameDefinition,
   type GameVariable,
@@ -139,6 +140,8 @@ export interface LocationRow {
   city: string;
   code: LocationId;
   country: string;
+  /** The country flag as a data: URL (Windows draws emoji flags as letters). */
+  flagSrc: string | null;
   status: string;
   zone: string;
 }
@@ -150,6 +153,10 @@ export function locationRows(
     city: location.city,
     code: location.id,
     country: location.country,
+    flagSrc: (() => {
+      const code = countryCodeFromEmoji(location.flag);
+      return code ? countryFlagDataUrl(code) : null;
+    })(),
     status: location.comingSoon
       ? "Coming soon (waitlist)"
       : "Open for new servers",
@@ -204,7 +211,13 @@ function variableNotes(variable: GameVariable): string {
     notes.push("Read only");
   }
   if (variable.options && variable.options.length > 0) {
-    notes.push(`One of: ${variable.options.join(", ")}`);
+    // Coded options read as "3 (Europe)", so the table says what each code means.
+    const named = variable.options.map((option) =>
+      variable.optionLabels?.[option]
+        ? `${option} (${variable.optionLabels[option]})`
+        : option,
+    );
+    notes.push(`One of: ${named.join(", ")}`);
   }
   const range = numberRange(variable);
   if (range) {

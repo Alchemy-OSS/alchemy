@@ -7,6 +7,7 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
+import { LocationList } from "@/components/location-flag";
 import { PriceTag } from "@/components/price-tag";
 import { BILLED_PER_STARTED_HOUR, USAGE_MINIMUM_NOTE } from "@/lib/copy";
 import { formatRate, HOURS_PER_MONTH } from "@/lib/format";
@@ -15,6 +16,7 @@ import {
 	FREE_PRICE_NOTE,
 	isFreeBilling,
 	POPULAR_PLAN_ID,
+	planRegions,
 	planRegionsLabel,
 	shortPlanName,
 } from "@/lib/plans-view";
@@ -128,13 +130,20 @@ export function PlanCards() {
 								{[
 									planMemoryText(plan),
 									`${plan.volumeGb} GB for your world and files`,
-									planRegionsLabel(plan),
 								].map((feature) => (
 									<li className="flex items-start gap-2" key={feature}>
 										<Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 										{feature}
 									</li>
 								))}
+								<li className="flex items-start gap-2">
+									<Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+									{planRegions(plan).length > 0 ? (
+										<LocationList locations={planRegions(plan)} />
+									) : (
+										planRegionsLabel(plan)
+									)}
+								</li>
 							</ul>
 							<Link
 								className={cn(

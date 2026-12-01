@@ -3,6 +3,7 @@ import {
 	TERRARIA_QUICK_COMMANDS,
 } from "./game-quick-commands";
 import type { GameDefinition, GameId, LegacyGameId } from "./games";
+import { SOURCE_REGION_FIELDS } from "./source-regions";
 
 /**
  * The games added by the more-games batch. All are `beta: true`: the
@@ -36,11 +37,6 @@ const PLAIN_SECRET_MESSAGE =
 /** Palworld's settings compiler refuses double quotes. */
 const NO_DOUBLE_QUOTE_PATTERN = '^[^"]*$';
 const NO_DOUBLE_QUOTE_MESSAGE = "Must not contain double quotes";
-
-/** Steam master server region codes (`sv_region`). */
-const SOURCE_REGIONS = ["0", "1", "2", "3", "4", "5", "6", "7", "255"];
-const SOURCE_REGION_DESCRIPTION =
-	"Steam region code: 0 US East, 1 US West, 2 South America, 3 Europe, 4 Asia, 5 Australia, 6 Middle East, 7 Africa, 255 world.";
 
 export const MORE_GAMES: Record<
 	Exclude<GameId, LegacyGameId>,
@@ -153,14 +149,11 @@ export const MORE_GAMES: Record<
 			},
 			{
 				default: "255",
-				description: SOURCE_REGION_DESCRIPTION,
 				key: "REGION",
-				label: "Region",
 				launchArg: { env: "ARGS", flag: "+sv_region" },
-				options: SOURCE_REGIONS,
 				requiresRestart: true,
-				type: "enum",
 				userEditable: true,
+				...SOURCE_REGION_FIELDS,
 			},
 			{
 				default: "",
@@ -282,13 +275,10 @@ export const MORE_GAMES: Record<
 			},
 			{
 				default: "255",
-				description: SOURCE_REGION_DESCRIPTION,
 				key: "REGION",
-				label: "Region",
-				options: SOURCE_REGIONS,
 				requiresRestart: true,
-				type: "enum",
 				userEditable: true,
+				...SOURCE_REGION_FIELDS,
 			},
 			{
 				default: "",

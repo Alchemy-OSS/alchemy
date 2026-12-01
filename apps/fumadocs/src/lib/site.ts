@@ -62,6 +62,12 @@ export const sitePaths = {
 export const SHELL = "mx-auto w-full max-w-[1760px] px-4 sm:px-6";
 
 /**
+ * The header and footer bars: the same gutter as SHELL but no width cap, so
+ * they stay full width on very wide screens (same as the main site).
+ */
+export const BAR_SHELL = "w-full px-4 sm:px-6";
+
+/**
  * Public addresses the docs show in examples.
  *
  * Content pages never hard-code the platform's hosts. They write a token such
