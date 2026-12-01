@@ -10,6 +10,7 @@ import {
 	type AccountAddonStore,
 	MongoAccountAddonStore,
 } from "../billing/account-addon-store";
+import { accountHasUsageServer } from "../billing/account-paid-servers";
 import { ApiHttpError, conflict, notFound } from "../lib/errors";
 import { isDuplicateKeyError } from "../lib/mongo-errors";
 import { addonChangeBusy } from "./change-lock";
@@ -229,18 +230,7 @@ export class AccountBillingState implements AddonBillingState {
 		this.liveMeters = new Set(options.liveMeters ?? []);
 		this.store = options.store;
 		this.now = options.now ?? (() => new Date());
-		this.hasUsageServer =
-			options.hasUsageServer ??
-			(async (accountId) =>
-				Boolean(
-					await GameServer.exists({
-						"billing.mode": "usage",
-						deletedAt: null,
-						// Paid (out of its first checkout) and not deleted.
-						status: { $nin: ["deleted", "pending_payment"] },
-						userId: accountId,
-					})
-				));
+		this.hasUsageServer = options.hasUsageServer ?? accountHasUsageServer;
 	}
 
 	async setUnits(

@@ -4,6 +4,7 @@ import { accountAddonMeter } from "@alchemy/shared/addon-meters";
 
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AccountAddonRow, AccountAddonStore } from "./account-addon-store";
+import { usageServersGoneAt } from "./account-paid-servers";
 import {
 	isClientRejection,
 	MAX_REJECTED_ATTEMPTS,
@@ -102,19 +103,70 @@ interface Outgoing {
 	row: AccountAddonRow;
 }
 
+export interface AccountAddonMeterOptions {
+	/**
+	 * When the account's last usage-billed server went, or null while one is
+	 * billed (default: MongoDB, `usageServersGoneAt`).
+	 */
+	paidServersGoneAt?: (accountId: string, now: Date) => Promise<Date | null>;
+}
+
 export class AccountAddonMeter {
 	private readonly polar: PolarClient;
 	private readonly store: AccountAddonStore;
+	private readonly paidServersGoneAt: NonNullable<
+		AccountAddonMeterOptions["paidServersGoneAt"]
+	>;
 
-	constructor(polar: PolarClient, store: AccountAddonStore) {
+	constructor(
+		polar: PolarClient,
+		store: AccountAddonStore,
+		options: AccountAddonMeterOptions = {}
+	) {
 		this.polar = polar;
 		this.store = store;
+		this.paidServersGoneAt = options.paidServersGoneAt ?? usageServersGoneAt;
+	}
+
+	/**
+	 * verify-B money-addons 1: an account add-on rides on a usage-billed
+	 * server. When the account's last one went, its active rows end at that
+	 * moment (never before what is already metered), so nothing is billed
+	 * on an invoice no server carries.
+	 */
+	private async withoutPaidServer(
+		row: AccountAddonRow,
+		now: Date,
+		goneAt: Map<string, Date | null>
+	): Promise<AccountAddonRow> {
+		if (row.status !== "active") {
+			return row;
+		}
+		if (!goneAt.has(row.accountId)) {
+			goneAt.set(
+				row.accountId,
+				await this.paidServersGoneAt(row.accountId, now)
+			);
+		}
+		const gone = goneAt.get(row.accountId);
+		if (!gone) {
+			return row;
+		}
+		const at = new Date(Math.max(gone.getTime(), row.meteredThrough.getTime()));
+		await this.store.end(row.accountId, row.addonId, at);
+		log.info("account add-on ended: no paid server left", {
+			accountId: row.accountId,
+			addonId: row.addonId,
+		});
+		return { ...row, endedAt: at, status: "ended" };
 	}
 
 	/** Meters every row and reports the pending events; returns events sent. */
 	async tick(now = new Date()): Promise<number> {
 		const outgoing: Outgoing[] = [];
-		for (const row of await this.store.meterable(now)) {
+		const goneAt = new Map<string, Date | null>();
+		for (const listed of await this.store.meterable(now)) {
+			const row = await this.withoutPaidServer(listed, now, goneAt);
 			const step = accountAddonStep(row, now);
 			if (step.action === "close") {
 				await this.store.close(row.id);

@@ -158,12 +158,31 @@ describe("account add-on minutes", () => {
 	});
 });
 
+/** The account keeps a paid usage server (no database lookup). */
+const STILL_PAYING = { paidServersGoneAt: () => Promise.resolve(null) };
+
 describe("account add-on meter", () => {
+	test("ends the row when the account's last paid server went, billing up to then", async () => {
+		const store = new MemoryAccountAddonStore();
+		await store.open("acct_1", "priority-support", 1, START);
+		const { events, polar } = fakePolar();
+		const goneAt = new Date(START.getTime() + 7 * MINUTE);
+		const meter = new AccountAddonMeter(polar, store, {
+			paidServersGoneAt: () => Promise.resolve(goneAt),
+		});
+		const later = new Date(START.getTime() + 60 * MINUTE);
+		await meter.tick(later);
+		await meter.tick(later);
+		expect(events.map((event) => event.metadata.minutes)).toEqual([7]);
+		expect(store.rows[0]?.status).toBe("closed");
+		expect(store.rows[0]?.endedAt).toEqual(goneAt);
+	});
+
 	test("reports each advance once, and nothing more until the next minute", async () => {
 		const store = new MemoryAccountAddonStore();
 		await store.open("acct_1", "priority-support", 1, START);
 		const { events, polar } = fakePolar();
-		const meter = new AccountAddonMeter(polar, store);
+		const meter = new AccountAddonMeter(polar, store, STILL_PAYING);
 		const now = new Date(START.getTime() + 10 * MINUTE);
 		expect(await meter.tick(now)).toBe(1);
 		expect(await meter.tick(now)).toBe(0);
@@ -175,7 +194,7 @@ describe("account add-on meter", () => {
 		const store = new MemoryAccountAddonStore();
 		await store.open("acct_1", "priority-support", 1, START);
 		const { events, polar, state } = fakePolar();
-		const meter = new AccountAddonMeter(polar, store);
+		const meter = new AccountAddonMeter(polar, store, STILL_PAYING);
 		const now = new Date(START.getTime() + 10 * MINUTE);
 		state.failWith = new Error("polar down");
 		expect(await meter.tick(now)).toBe(0);
@@ -205,7 +224,7 @@ describe("account add-on meter", () => {
 		target.attempts = MAX_REJECTED_ATTEMPTS - 1;
 		const { polar, state } = fakePolar();
 		state.failWith = { message: "invalid", statusCode: 422 };
-		const meter = new AccountAddonMeter(polar, store);
+		const meter = new AccountAddonMeter(polar, store, STILL_PAYING);
 		await meter.tick(new Date(START.getTime() + 10 * MINUTE));
 		expect(target.pending).toBeNull();
 		expect(target.meteredThrough).toEqual(
@@ -222,7 +241,7 @@ describe("account add-on meter", () => {
 			new Date(START.getTime() + 2 * MINUTE)
 		);
 		const { events, polar } = fakePolar();
-		const meter = new AccountAddonMeter(polar, store);
+		const meter = new AccountAddonMeter(polar, store, STILL_PAYING);
 		const later = new Date(START.getTime() + 30 * MINUTE);
 		await meter.tick(later);
 		await meter.tick(later);
