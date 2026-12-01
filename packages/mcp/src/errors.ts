@@ -44,18 +44,22 @@ function errorFields(error: unknown) {
 	};
 }
 
-/** What to do next after an API error code, when the API does not say. */
-const NEXT_BY_CODE: Record<string, string> = {
+/**
+ * What to do next after an API error code, when the API does not say. A
+ * tool named here must exist (a test checks every snake_case name).
+ */
+export const NEXT_BY_CODE: Record<string, string> = {
 	agent_offline:
 		"Call wake_server, wait until get_server shows the status active, then try again.",
 	approval_required:
-		"Give the user the link in this answer to approve, then check again with get_purchase.",
+		"Give the user the link in this answer to approve, then try the same call again once they have.",
 	checkout_required:
 		"Give the user the checkout link in this answer; the server is set up once it is paid.",
 	not_found: "Check the id with list_servers.",
 	over_key_limit:
 		"Give the user the link in this answer: they approve this purchase or raise the API key's limit.",
-	quote_expired: "Ask for a new quote with quote_purchase.",
+	quote_expired:
+		"The price quote ran out: ask for the price again, then try again.",
 	rate_limited: "Wait a moment, then try again.",
 	session_required:
 		"Only a person signed in to the Alchemy panel can do this. Send the user there.",
