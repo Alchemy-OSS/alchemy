@@ -7,8 +7,8 @@ import {
 } from "@alchemy/shared/schedules";
 
 import type { JobLog } from "../src/provisioner/job-log";
+import type { PrepareShutdownOutcome } from "../src/provisioner/vm-shutdown";
 import {
-	type PrepareShutdownOutcome,
 	type ProvisionerDeps,
 	ProvisionerWorker,
 } from "../src/provisioner/worker";

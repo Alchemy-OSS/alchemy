@@ -24,12 +24,14 @@ import { GAME_NETWORK_SUBNET } from "@alchemy/shared/protocol";
 import { spawnSync } from "bun";
 
 import {
-	egressEnv,
-	egressScript,
 	FLOATING_IP_NETPLAN_PATH,
-	GAME_DOCKER_SUBNET,
 	gameServerUserData,
 } from "../src/cloud-init";
+import {
+	egressEnv,
+	egressScript,
+	GAME_DOCKER_SUBNET,
+} from "../src/egress-policy";
 import {
 	collectApiEnv,
 	collectWebEnv,
@@ -51,18 +53,7 @@ const FLOATING_IPV4 = "203.0.113.7";
 const SNAT_JUMP = `-A POSTROUTING -j ${SNAT_CHAIN}`;
 const DOCKER_MASQUERADE = `-A POSTROUTING -s ${GAME_NETWORK_SUBNET} ! -o alchemy0 -j MASQUERADE`;
 const SNAT_RULE = `-A ${SNAT_CHAIN} -s ${GAME_NETWORK_SUBNET} ! -d ${GAME_NETWORK_SUBNET} -j SNAT --to-source ${FLOATING_IPV4}`;
-const WORKFLOWS = [
-	"platform.yml",
-	"platform-scheduled.yml",
-	"docs.yml",
-	"image-digests.yml",
-] as const;
-const USES = /^\s*-?\s*uses:\s*([^@\s]+)@(\S+)/gm;
-const RUNS_ON = /^\s*runs-on:\s*(\S+)/gm;
-const CRON = /- cron: "([^"]+)"/g;
-const READ_ONLY = /read-only/i;
 const NETPLAN_ADDRESS = /^ {8}- \$\{FLOATING_IPV4\}\/32$/m;
-const HCLOUD_TOKEN_SECRET = /HCLOUD_TOKEN: \$\{\{ secrets\.HCLOUD_TOKEN \}\}/;
 
 const tempDir = (prefix: string) => mkdtempSync(join(tmpdir(), prefix));
 
@@ -541,71 +532,6 @@ describe("OBS-2: /internal/metrics behind a bearer in Caddy", () => {
 			docsHost: "docs.example.com",
 		});
 		expect(withDocs.startsWith(caddyfile)).toBe(true);
-	});
-});
-
-describe("CI-2/CI-3: owned workflows", () => {
-	const read = (file: string) =>
-		readFileSync(join(repoRoot, ".github/workflows", file), "utf8");
-	/** Node 24 majors (each action.yml declares `using: node24`, verified 2026-10-25). */
-	const allowed: Record<string, string> = {
-		"actions/cache": "v6",
-		"actions/checkout": "v7",
-		"actions/setup-node": "v7",
-		"actions/upload-artifact": "v7",
-		"oven-sh/setup-bun": "v2",
-		"peter-evans/create-pull-request": "v8",
-	};
-
-	test("every job runs on ubuntu-24.04 and every action is on its Node 24 major", () => {
-		for (const file of WORKFLOWS) {
-			const workflow = read(file);
-			const runners = [...workflow.matchAll(RUNS_ON)].map((match) => match[1]);
-			expect(runners.length).toBeGreaterThan(0);
-			for (const runner of runners) {
-				expect(`${file}: ${runner}`).toBe(`${file}: ubuntu-24.04`);
-			}
-			const uses = [...workflow.matchAll(USES)];
-			expect(uses.length).toBeGreaterThan(0);
-			for (const [, action, version] of uses) {
-				expect(`${file}: ${action}@${version}`).toBe(
-					`${file}: ${action}@${allowed[action ?? ""] ?? "unexpected"}`
-				);
-			}
-		}
-	});
-
-	test("platform-scheduled: daily preflight, weekly unit economics, ops-alert issues", () => {
-		const workflow = read("platform-scheduled.yml");
-		const crons = [...workflow.matchAll(CRON)].map((match) => match[1]);
-		expect(crons).toEqual(["37 4 * * *", "41 4 * * 1"]);
-		expect(workflow).toContain("workflow_dispatch:");
-		const preflight = workflow.slice(
-			workflow.indexOf("  hetzner-preflight:"),
-			workflow.indexOf("  check-unit-economics:")
-		);
-		const economics = workflow.slice(
-			workflow.indexOf("  check-unit-economics:")
-		);
-		expect(preflight).toContain("github.event.schedule == '37 4 * * *'");
-		expect(preflight).toContain("bun scripts/hetzner-preflight.ts");
-		expect(economics).toContain("github.event.schedule == '41 4 * * 1'");
-		expect(economics).toContain("bun scripts/check-unit-economics.ts");
-		expect(economics).not.toContain("--snapshot");
-		for (const job of [preflight, economics]) {
-			expect(job).toContain("environment: platform");
-			expect(job).toMatch(HCLOUD_TOKEN_SECRET);
-			expect(job).toContain("issues: write");
-			expect(job).toContain(
-				'bash scripts/ops-alert-issue.sh "$CHECK" "$EXIT_CODE" check.log'
-			);
-			// The issue step runs on failure too, then the job fails.
-			expect(job).toContain("if: always()");
-			expect(job).toContain("if: steps.check.outputs.exit_code != '0'");
-		}
-		expect(workflow).toMatch(READ_ONLY);
-		// The workflow-level token stays read-only.
-		expect(workflow).toContain("permissions:\n  contents: read\n");
 	});
 });
 

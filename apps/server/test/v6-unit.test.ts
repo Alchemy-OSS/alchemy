@@ -29,7 +29,7 @@ import {
 	resetCounters,
 	statusClass,
 } from "../src/observability/counters";
-import { prepareShutdownReason } from "../src/provisioner/worker";
+import { prepareShutdownReason } from "../src/provisioner/vm-shutdown";
 import {
 	metricFamilies,
 	metricsTokenMatches,
