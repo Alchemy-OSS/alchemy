@@ -1,7 +1,8 @@
-/** Window of the crash-loop rule. */
-export const CRASH_WINDOW_MS = 10 * 60 * 1000;
-/** Automatic restarts allowed within CRASH_WINDOW_MS. */
-export const MAX_CRASH_RESTARTS = 3;
+import {
+	CRASH_WINDOW_MS,
+	CRASH_WINDOW_TEXT,
+	MAX_CRASH_RESTARTS,
+} from "@alchemy/shared/crash-loop";
 
 /**
  * The crash-loop rule shared by crash restarts and hung server restarts: at
@@ -26,5 +27,24 @@ export class CrashLoop {
 	/** A start the user asked for begins a new count. */
 	reset(): void {
 		this.restarts = [];
+	}
+}
+
+/**
+ * The console words of the rule: the attempt count of a restart, and why
+ * the agent stopped restarting after crashes or after the game stopped
+ * answering.
+ */
+export function crashLoopLine(
+	kind: "attempt" | "crash" | "hang",
+	attempt = 0
+): string {
+	switch (kind) {
+		case "attempt":
+			return `attempt ${attempt}/${MAX_CRASH_RESTARTS}`;
+		case "crash":
+			return `Crashed ${MAX_CRASH_RESTARTS + 1} times within ${CRASH_WINDOW_TEXT}; not restarting automatically.`;
+		default:
+			return `Not responding, but restarted ${MAX_CRASH_RESTARTS} times within ${CRASH_WINDOW_TEXT}; not restarting automatically.`;
 	}
 }

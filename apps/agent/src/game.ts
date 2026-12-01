@@ -8,7 +8,7 @@ import type {
 	PowerState,
 } from "@alchemy/shared/protocol";
 import { ConsoleBuffer } from "./console";
-import { CrashLoop, MAX_CRASH_RESTARTS } from "./crash-loop";
+import { CrashLoop, crashLoopLine } from "./crash-loop";
 import { AgentError } from "./errors";
 import {
 	EULA_NOT_ACCEPTED_REASON,
@@ -400,13 +400,11 @@ export class GameManager {
 		const attempt = this.crashLoop.next();
 		if (attempt === null) {
 			this.gaveUp = true;
-			this.systemLine(
-				`Crashed ${MAX_CRASH_RESTARTS + 1} times within 10 minutes; not restarting automatically.`
-			);
+			this.systemLine(crashLoopLine("crash"));
 			return;
 		}
 		this.systemLine(
-			`Restarting in ${Math.round(this.timings.crashRestartDelayMs / 1000)}s (attempt ${attempt}/${MAX_CRASH_RESTARTS})...`
+			`Restarting in ${Math.round(this.timings.crashRestartDelayMs / 1000)}s (${crashLoopLine("attempt", attempt)})...`
 		);
 		this.restartTimer = setTimeout(() => {
 			this.restartTimer = null;
@@ -593,14 +591,12 @@ export class GameManager {
 			const attempt = this.crashLoop.next();
 			if (attempt === null) {
 				decide("restart_limit");
-				this.systemLine(
-					`Not responding, but restarted ${MAX_CRASH_RESTARTS} times within 10 minutes; not restarting automatically.`
-				);
+				this.systemLine(crashLoopLine("hang"));
 				return false;
 			}
 			decide("restarting");
 			this.systemLine(
-				`Not responding; restarting (attempt ${attempt}/${MAX_CRASH_RESTARTS})...`
+				`Not responding; restarting (${crashLoopLine("attempt", attempt)})...`
 			);
 			await this.doStop();
 			await this.doStart();

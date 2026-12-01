@@ -1,3 +1,7 @@
+import {
+	CRASH_WINDOW_TEXT,
+	MAX_CRASH_RESTARTS,
+} from "@alchemy/shared/crash-loop";
 import { PLAYERS_POLL_INTERVAL_MS } from "@alchemy/shared/protocol";
 import type {
 	UnresponsiveAction,
@@ -16,9 +20,6 @@ export interface UnresponsiveOption {
 	value: UnresponsiveAction;
 }
 
-/** Restarts in a row the agent allows within 10 minutes (`MAX_CRASH_RESTARTS` in apps/agent). */
-const RESTARTS_BEFORE_GIVING_UP = 3;
-
 export const UNRESPONSIVE_OPTIONS: readonly UnresponsiveOption[] = [
 	{
 		hint: "Show it under Crashes and send a crash notification.",
@@ -26,7 +27,7 @@ export const UNRESPONSIVE_OPTIONS: readonly UnresponsiveOption[] = [
 		value: "notify",
 	},
 	{
-		hint: `Also restart the server. After ${RESTARTS_BEFORE_GIVING_UP} restarts within 10 minutes it stops trying, the same as after crashes.`,
+		hint: `Also restart the server. After ${MAX_CRASH_RESTARTS} restarts within ${CRASH_WINDOW_TEXT} it stops trying, the same as after crashes.`,
 		label: "Tell me and restart it",
 		value: "restart",
 	},

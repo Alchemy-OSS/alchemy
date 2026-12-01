@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
+import { MAX_CRASH_RESTARTS } from "@alchemy/shared/crash-loop";
 import type { PlayersSnapshot } from "@alchemy/shared/players";
 import {
 	type AgentEvent,
@@ -13,7 +14,6 @@ import {
 	UNRESPONSIVE_WINDOW_MS,
 	type UnresponsiveEvent,
 } from "@alchemy/shared/unresponsive";
-import { MAX_CRASH_RESTARTS } from "../src/crash-loop";
 import { GameManager } from "../src/game";
 import type {
 	GameHandle,
