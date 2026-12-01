@@ -80,6 +80,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		platformHcloudToken: null,
 		platformSecrets,
 		polarAccessToken: null,
+		polarLiveAddonMeters: [],
 		polarProducts: {},
 		polarServer: "sandbox",
 		polarSuccessUrl: "https://app.test/success",

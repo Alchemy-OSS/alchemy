@@ -99,6 +99,8 @@ function walletInsufficient(): ApiHttpError {
  */
 export function defaultBackupStorageBilling(
 	billingMode: PlatformBillingMode,
+	/** Meter states live in Polar (`POLAR_LIVE_ADDON_METERS`, Security M4). */
+	liveMeters: readonly string[],
 	now: () => Date = () => new Date()
 ): BackupStorageBilling {
 	const credits = new MemoryAddonCreditsStore();
@@ -106,7 +108,7 @@ export function defaultBackupStorageBilling(
 	const payment = new AddonPayment({
 		// The platform mode decides whether plan-paid GB are billed at all and
 		// which plan types are refused; never a fixed mode here.
-		billingState: new ServerRecordBillingState({ billingMode }),
+		billingState: new ServerRecordBillingState({ billingMode, liveMeters }),
 		credits,
 		lock: new AddonChangeLock(PLATFORM_LOCK_CLAIMS),
 		now,

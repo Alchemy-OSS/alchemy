@@ -64,10 +64,12 @@ describe("server add-ons", () => {
 	const state = (
 		billingMode: BillingMode,
 		serverMode: ServerBillingMode | null | undefined,
-		ready = true
+		ready = true,
+		liveMeters: readonly string[] = ["database_mysql"]
 	) =>
 		new ServerRecordBillingState({
 			billingMode,
+			liveMeters,
 			ready: () => ready,
 			serverMode: () => Promise.resolve(serverMode),
 		});
@@ -97,6 +99,13 @@ describe("server add-ons", () => {
 				)
 			).code
 		).toBe("addon_plan_type_unavailable");
+	});
+
+	test("refuses units whose Polar meter is not live yet (Security M4)", async () => {
+		const notLive = state("usage", "usage", true, ["website"]);
+		expect(
+			await refusalOf(() => notLive.setUnits(SERVER_PAYER, "database-mysql", 1))
+		).toMatchObject({ code: "addon_billing_unavailable", status: 503 });
 	});
 
 	test("refuses what it cannot bill: model not ready, no meter, no server", async () => {
@@ -150,12 +159,14 @@ describe("account add-ons", () => {
 
 	function accountState(
 		billingMode: BillingMode,
-		hasUsageServer = true
+		hasUsageServer = true,
+		liveMeters: readonly string[] = ["priority_support"]
 	): { state: AccountBillingState; store: MemoryAccountAddonStore } {
 		const store = new MemoryAccountAddonStore();
 		const state = new AccountBillingState({
 			billingMode,
 			hasUsageServer: () => Promise.resolve(hasUsageServer),
+			liveMeters,
 			now: () => at,
 			store,
 		});
@@ -179,6 +190,21 @@ describe("account add-ons", () => {
 		]);
 		await state.setUnits(ACCOUNT_PAYER, "priority-support", 0);
 		expect(store.rows.map((row) => row.status)).toEqual(["ended", "ended"]);
+	});
+
+	test("opens no row while the account meter is not live in Polar (Security M4)", async () => {
+		const { state, store } = accountState("usage", true, []);
+		expect(
+			(
+				await refusalOf(() =>
+					state.setUnits(ACCOUNT_PAYER, "priority-support", 1)
+				)
+			).code
+		).toBe("addon_billing_unavailable");
+		expect(store.rows).toEqual([]);
+		const off = accountState("disabled", true, []);
+		await off.state.setUnits(ACCOUNT_PAYER, "priority-support", 1);
+		expect(off.store.rows).toEqual([]);
 	});
 
 	test("needs a paid server to bill on, and never sells under subscription billing", async () => {

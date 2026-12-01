@@ -42,6 +42,7 @@ Environment variables are declared with [varlock](https://varlock.dev) in each a
 | `POLAR_SERVER` | `sandbox` | `sandbox` or `production`. Must be `production` when `NODE_ENV=production` |
 | `ALLOW_UNBILLED_PRODUCTION` | unset | `1` lets a production API boot without real billing (billing `disabled` or the Polar sandbox). For a private staging deploy only: every boot logs a warning, and servers are free or paid with test cards. Never set it on a public deploy. It does not allow the `local` driver |
 | `POLAR_PRODUCTS` | `{}` | JSON plan slug → product id |
+| `POLAR_LIVE_ADDON_METERS` | empty | Comma-separated meter states of the add-ons paid with the plan whose Polar meter you created, e.g. `database_mysql,website`. With usage billing, buying units of any other such add-on is refused, so nothing is sold that Polar cannot bill. Static IP and extra storage are not affected |
 | `POLAR_WEBHOOK_SECRET` | – | Enables `/api/auth/polar/webhooks`. Required in production |
 | `POLAR_SUCCESS_URL` | required | Post-checkout redirect (`?serverId=` is appended) |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | – | Enables the AI assistant |
