@@ -7,7 +7,7 @@ import {
 	type PlatformBillingMode,
 	quantityChangeCents,
 } from "@alchemy/shared/backup-storage";
-
+import { AddonChangeLock, PLATFORM_LOCK_CLAIMS } from "../addons/change-lock";
 import {
 	type AddonCreditsStore,
 	addMonthsUtc,
@@ -37,6 +37,8 @@ import { ApiHttpError, badRequest, conflict } from "../lib/errors";
  */
 
 export interface QuantityChange {
+	/** Number of this change of the server's GB (wallet keys; never the clock). */
+	changeNumber: number;
 	/** How the current GB are paid (null: none, or billing was off). */
 	current: BackupStoragePayWith | null;
 	fromGb: number;
@@ -51,6 +53,11 @@ export interface QuantityChangeResult {
 	/** How the GB are paid after the change (null at 0 GB or with billing off). */
 	payWith: BackupStoragePayWith | null;
 	refundedCents: number;
+	/**
+	 * Undoes what the change charged, refunded or billed, when the new GB
+	 * could not be saved (Security B3: no money taken without the GB).
+	 */
+	revert: () => Promise<void>;
 }
 
 export interface BackupStorageBillingDeps {
@@ -64,7 +71,18 @@ export interface BackupStorageBillingDeps {
 const NOTHING: Omit<QuantityChangeResult, "payWith"> = {
 	chargedCents: 0,
 	refundedCents: 0,
+	revert: () => Promise.resolve(),
 };
+
+/**
+ * The wallet key of one change of a server's GB: the server, the add-on,
+ * the change's number and its GB (Security B3: never the clock, so a
+ * retried change cannot charge twice).
+ */
+function changeKey(input: QuantityChange): string {
+	const owner = input.payer.serverId ?? input.payer.accountId;
+	return `addon:${BACKUP_STORAGE_ADDON_ID}:${owner}:change-${input.changeNumber}:${input.fromGb}-${input.toGb}`;
+}
 
 function walletInsufficient(): ApiHttpError {
 	return new ApiHttpError(
@@ -90,6 +108,7 @@ export function defaultBackupStorageBilling(
 		// which plan types are refused; never a fixed mode here.
 		billingState: new ServerRecordBillingState({ billingMode }),
 		credits,
+		lock: new AddonChangeLock(PLATFORM_LOCK_CLAIMS),
 		now,
 		// Backup storage is not a switch handler add-on.
 		switchHandlerAddon: () =>
@@ -116,6 +135,29 @@ export class BackupStorageBilling {
 		return this.deps.billingMode;
 	}
 
+	/** Runs a whole read, pay and save of the server's GB under the add-on's change lock. */
+	exclusive<T>(payer: AddonPayer, change: () => Promise<T>): Promise<T> {
+		return this.deps.payment.exclusive(payer, BACKUP_STORAGE_ADDON_ID, change);
+	}
+
+	/** Puts the plan's units back to the GB before a change. */
+	private async restorePlanUnits(input: QuantityChange): Promise<void> {
+		if (input.fromGb === 0) {
+			await this.deps.payment.stop(
+				input.payer,
+				BACKUP_STORAGE_ADDON_ID,
+				"plan"
+			);
+		} else {
+			await this.deps.payment.start(
+				input.payer,
+				BACKUP_STORAGE_ADDON_ID,
+				input.fromGb,
+				"plan"
+			);
+		}
+	}
+
 	/** Carries out a change of the add-on GB; nothing is saved here. */
 	async change(input: QuantityChange): Promise<QuantityChangeResult> {
 		const modes = backupStoragePayModes(this.deps.billingMode);
@@ -140,7 +182,11 @@ export class BackupStorageBilling {
 					BACKUP_STORAGE_ADDON_ID,
 					"plan"
 				);
-				return { ...NOTHING, payWith: null };
+				return {
+					...NOTHING,
+					payWith: null,
+					revert: () => this.restorePlanUnits(input),
+				};
 			}
 			await this.deps.payment.start(
 				input.payer,
@@ -148,7 +194,11 @@ export class BackupStorageBilling {
 				input.toGb,
 				"plan"
 			);
-			return { ...NOTHING, payWith: "plan" };
+			return {
+				...NOTHING,
+				payWith: "plan",
+				revert: () => this.restorePlanUnits(input),
+			};
 		}
 		return await this.changeCredits(input);
 	}
@@ -178,6 +228,25 @@ export class BackupStorageBilling {
 			chargedCents: started.chargedCents,
 			payWith: mode,
 			refundedCents: 0,
+			revert: async () => {
+				if (mode === "plan") {
+					await this.restorePlanUnits(input);
+					return;
+				}
+				await this.deps.payment.stop(
+					input.payer,
+					BACKUP_STORAGE_ADDON_ID,
+					mode
+				);
+				if (started.chargedCents > 0) {
+					await this.deps.wallet.refund(
+						input.payer.accountId,
+						started.chargedCents,
+						`${changeKey(input)}:undo`,
+						"Extra backup space not saved, refunded"
+					);
+				}
+			},
 		};
 	}
 
@@ -223,7 +292,7 @@ export class BackupStorageBilling {
 						toGb: input.toGb,
 					})
 				: 0;
-		const key = `addon:${BACKUP_STORAGE_ADDON_ID}:${input.payer.serverId ?? input.payer.accountId}:change:${now.toISOString()}:${input.fromGb}-${input.toGb}`;
+		const key = `${changeKey(input)}:${subscription.anchor.toISOString()}`;
 		const reason = `Extra backup space ${input.fromGb} GB to ${input.toGb} GB`;
 		if (cents > 0) {
 			const result = await wallet.debit(
@@ -247,6 +316,15 @@ export class BackupStorageBilling {
 			chargedCents: Math.max(0, cents),
 			payWith: input.toGb === 0 ? null : "credits",
 			refundedCents: Math.max(0, -cents),
+			revert: async () => {
+				const undo = `${key}:undo`;
+				if (cents > 0) {
+					await wallet.refund(input.payer.accountId, cents, undo, reason);
+				} else if (cents < 0) {
+					await wallet.debit(input.payer.accountId, -cents, undo, reason);
+				}
+				await credits.save(subscription);
+			},
 		};
 	}
 }

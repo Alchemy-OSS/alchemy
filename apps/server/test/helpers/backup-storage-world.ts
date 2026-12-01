@@ -8,6 +8,10 @@ import {
 import { PLANS } from "@alchemy/shared/plans";
 import { Types } from "mongoose";
 
+import {
+	AddonChangeLock,
+	memoryLockClaims,
+} from "../../src/addons/change-lock";
 import { MemoryAddonCreditsStore } from "../../src/addons/credits-renewal";
 import { AddonPayment } from "../../src/addons/payment";
 import type { AddonBillingState } from "../../src/addons/plan-billing";
@@ -108,6 +112,7 @@ export function world(
 	const payment = new AddonPayment({
 		billingState,
 		credits,
+		lock: new AddonChangeLock(memoryLockClaims()),
 		now,
 		switchHandlerAddon: () => Promise.reject(new Error("not a switch")),
 		wallet,

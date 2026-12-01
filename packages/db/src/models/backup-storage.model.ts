@@ -20,6 +20,8 @@ export interface BackupStorageFields {
 	keptBackupIds: string[];
 	/** How the add-on GB are paid ("plan" or "credits"); null without GB or with billing off. */
 	payWith: string | null;
+	/** Changes of `extraGb` so far; numbers the wallet keys of the next change. */
+	quantityChanges: number;
 	/**
 	 * `BackupRetentionRule` as stored (parsed on read; null or invalid: the
 	 * plan's default rule).
@@ -35,6 +37,7 @@ const backupStorageSchema = new Schema<BackupStorageFields>(
 		extraGb: { default: 0, min: 0, type: Number },
 		keptBackupIds: { default: [], type: [String] },
 		payWith: { default: null, type: String },
+		quantityChanges: { default: 0, min: 0, type: Number },
 		retention: { default: null, type: Schema.Types.Mixed },
 		serverId: {
 			ref: "GameServer",

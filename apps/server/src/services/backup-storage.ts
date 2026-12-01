@@ -35,8 +35,12 @@ import {
 	writeServerBackupStorageGb,
 } from "../addons/backup-storage";
 import { badRequest, conflict, notFound } from "../lib/errors";
+import { createLogger, errorMessage } from "../lib/logger";
 import { logActivity } from "./activity";
-import type { BackupStorageBilling } from "./backup-storage-billing";
+import type {
+	BackupStorageBilling,
+	QuantityChangeResult,
+} from "./backup-storage-billing";
 import type {
 	BackupListSource,
 	BackupStorageSettings,
@@ -94,6 +98,7 @@ interface Measured {
 }
 
 const ACTIVITY_TYPE = "server.backup_storage_changed";
+const log = createLogger("backup-storage");
 
 function plural(count: number, one: string, many: string): string {
 	return count === 1 ? `1 ${one}` : `${count} ${many}`;
@@ -299,28 +304,76 @@ export class BackupStorageService {
 	): Promise<BackupStorageQuantityResponse> {
 		this.assertNotTrial(server);
 		const serverId = server._id.toString();
-		const settings = await this.deps.store.get(serverId);
-		if (input.gb > settings.extraGb && !this.offered()) {
-			throw conflict(
-				"Extra backup storage is not offered on this platform yet",
-				"addon_not_offered"
+		const payer = { accountId: server.userId, serverId };
+		// Security B3: read, pay and save as one change (409 `busy` for a second).
+		return await this.deps.billing.exclusive(payer, async () => {
+			const settings = await this.deps.store.get(serverId);
+			if (input.gb > settings.extraGb && !this.offered()) {
+				throw conflict(
+					"Extra backup storage is not offered on this platform yet",
+					"addon_not_offered"
+				);
+			}
+			const result = await this.deps.billing.change({
+				changeNumber: settings.quantityChanges + 1,
+				current: settings.payWith,
+				fromGb: settings.extraGb,
+				payer,
+				toGb: input.gb,
+				...(input.payWith ? { requested: input.payWith } : {}),
+			});
+			await this.saveQuantity(serverId, settings, input.gb, result);
+			return await this.quantityAnswer(server, settings, input, result, userId);
+		});
+	}
+
+	/**
+	 * Saves the new GB after the billing change; when that fails, the change
+	 * is reverted (charge refunded, units restored) and the error passed on.
+	 */
+	private async saveQuantity(
+		serverId: string,
+		before: BackupStorageSettings,
+		gb: number,
+		result: QuantityChangeResult
+	): Promise<void> {
+		const changed = gb === before.extraGb ? 0 : 1;
+		try {
+			await this.deps.store.update(serverId, {
+				extraGb: gb,
+				payWith: gb > 0 ? result.payWith : null,
+				quantityChanges: before.quantityChanges + changed,
+			});
+			await (this.deps.writeRecordGb ?? writeServerBackupStorageGb)(
+				serverId,
+				gb
 			);
+		} catch (error) {
+			await result.revert().catch((revertError) =>
+				log.error("reverting a backup space change failed", {
+					error: errorMessage(revertError),
+					serverId,
+				})
+			);
+			await this.deps.store
+				.update(serverId, {
+					extraGb: before.extraGb,
+					payWith: before.payWith,
+					quantityChanges: before.quantityChanges + changed,
+				})
+				.catch(() => undefined);
+			throw error;
 		}
-		const result = await this.deps.billing.change({
-			current: settings.payWith,
-			fromGb: settings.extraGb,
-			payer: { accountId: server.userId, serverId },
-			toGb: input.gb,
-			...(input.payWith ? { requested: input.payWith } : {}),
-		});
-		await this.deps.store.update(serverId, {
-			extraGb: input.gb,
-			payWith: input.gb > 0 ? result.payWith : null,
-		});
-		await (this.deps.writeRecordGb ?? writeServerBackupStorageGb)(
-			serverId,
-			input.gb
-		);
+	}
+
+	private async quantityAnswer(
+		server: BackupStorageServer,
+		settings: BackupStorageSettings,
+		input: SetBackupStorageQuantityInput,
+		result: QuantityChangeResult,
+		userId: string
+	): Promise<BackupStorageQuantityResponse> {
+		const serverId = server._id.toString();
 		if (input.gb !== settings.extraGb) {
 			await this.record({
 				message:

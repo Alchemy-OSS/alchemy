@@ -120,6 +120,75 @@ describe("quantity changes", () => {
 		expect(w.wallet.debits).toEqual([]);
 	});
 
+	it("two quick changes never both charge (Security B3)", async () => {
+		const w = world();
+		await w.service.setQuantity(
+			PAID,
+			{ gb: 10, payWith: "credits" },
+			"owner-1"
+		);
+		w.clock.now = MID_PERIOD;
+		const results = await Promise.allSettled([
+			w.service.setQuantity(PAID, { gb: 20 }, "owner-1"),
+			w.service.setQuantity(PAID, { gb: 20 }, "owner-1"),
+		]);
+		expect(results.map((result) => result.status).sort()).toEqual([
+			"fulfilled",
+			"rejected",
+		]);
+		expect(w.wallet.debits).toHaveLength(2);
+		expect((await w.service.dto(PAID)).allowance.extraGb).toBe(20);
+	});
+
+	it("numbers its wallet keys by change, never by the clock", async () => {
+		const w = world();
+		await w.service.setQuantity(
+			PAID,
+			{ gb: 10, payWith: "credits" },
+			"owner-1"
+		);
+		w.clock.now = MID_PERIOD;
+		await w.service.setQuantity(PAID, { gb: 20 }, "owner-1");
+		await w.service.setQuantity(PAID, { gb: 10 }, "owner-1");
+		await w.service.setQuantity(PAID, { gb: 20 }, "owner-1");
+		const keys = [...w.wallet.debits, ...w.wallet.refunds].map((m) => m.key);
+		expect(keys.some((key) => key.includes(MID_PERIOD.toISOString()))).toBe(
+			false
+		);
+		expect(new Set(keys).size).toBe(keys.length);
+		// The second 10 to 20 GB is charged again, not taken for a retry.
+		expect(w.wallet.debits).toHaveLength(3);
+	});
+
+	it("refunds the charge and keeps the old GB when they cannot be saved", async () => {
+		const w = world();
+		await w.service.setQuantity(
+			PAID,
+			{ gb: 10, payWith: "credits" },
+			"owner-1"
+		);
+		w.clock.now = MID_PERIOD;
+		const update = w.store.update.bind(w.store);
+		let failed = false;
+		w.store.update = (serverId, change) => {
+			if (failed) {
+				return update(serverId, change);
+			}
+			failed = true;
+			return Promise.reject(new Error("database down"));
+		};
+		await expect(
+			w.service.setQuantity(PAID, { gb: 110 }, "owner-1")
+		).rejects.toThrow("database down");
+		const charged = w.wallet.debits.at(-1);
+		expect(w.wallet.refunds).toEqual([
+			{ cents: halfMonth(100), key: `${charged?.key}:undo` },
+		]);
+		expect((await w.service.dto(PAID)).allowance.extraGb).toBe(10);
+		const payer = { accountId: "owner-1", serverId: PAID._id.toString() };
+		expect((await w.credits.find(payer, "backup-storage"))?.quantity).toBe(10);
+	});
+
 	it("refuses buying while the platform does not sell it, but lets GB be lowered", async () => {
 		const w = world({ billingMode: "disabled", offered: false });
 		const error = await refusal(

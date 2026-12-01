@@ -4,6 +4,7 @@ import {
 	ADDON_PRICES,
 } from "@alchemy/shared/addon-prices";
 
+import { AddonChangeLock, memoryLockClaims } from "../src/addons/change-lock";
 import {
 	type CreditsSubscription,
 	MemoryAddonCreditsStore,
@@ -40,6 +41,7 @@ async function refusal(run: () => unknown): Promise<string> {
 class FakeWallet implements Wallet {
 	balanceCents: number;
 	readonly debits: { cents: number; key: string }[] = [];
+	readonly refunds: { cents: number; key: string }[] = [];
 	/** Makes the next debit fail as if the credits were spent meanwhile. */
 	failNextDebit = false;
 
@@ -68,7 +70,8 @@ class FakeWallet implements Wallet {
 		return Promise.resolve({ ok: true });
 	}
 
-	refund(): Promise<void> {
+	refund(_accountId: string, cents: number, key: string): Promise<void> {
+		this.refunds.push({ cents, key });
 		return Promise.resolve();
 	}
 }
@@ -97,6 +100,7 @@ function setup(
 	const deps: AddonPaymentDeps = {
 		billingState,
 		credits,
+		lock: new AddonChangeLock(memoryLockClaims()),
 		now: () => clock.now,
 		switchHandlerAddon: (_payer, addonId, on) => {
 			switches.push([addonId, on]);
@@ -253,6 +257,43 @@ describe("paying with credits", () => {
 		expect((await credits.find(PAYER, "database-mysql"))?.status).toBe(
 			"active"
 		);
+	});
+
+	test("two first purchases at once charge once (Security M5)", async () => {
+		const wallet = new FakeWallet(10_000);
+		const { credits, payment } = setup(wallet);
+		const results = await Promise.allSettled([
+			payment.start(PAYER, "database-mysql", 1, "credits"),
+			payment.start(PAYER, "database-mysql", 1, "credits"),
+		]);
+		expect(results.map((result) => result.status).sort()).toEqual([
+			"fulfilled",
+			"rejected",
+		]);
+		const refused = results.find((result) => result.status === "rejected");
+		expect((refused as PromiseRejectedResult).reason).toMatchObject({
+			code: "busy",
+			status: 409,
+		});
+		expect(wallet.debits).toHaveLength(1);
+		expect((await credits.find(PAYER, "database-mysql"))?.quantity).toBe(1);
+	});
+
+	test("refunds the first month when the subscription cannot be saved", async () => {
+		const wallet = new FakeWallet(10_000);
+		const { clock, credits, payment } = setup(wallet);
+		credits.save = () => Promise.reject(new Error("database down"));
+		await expect(
+			payment.start(PAYER, "database-mysql", 1, "credits")
+		).rejects.toThrow("database down");
+		expect(wallet.refunds).toEqual([
+			{ cents: MYSQL, key: `${wallet.debits[0]?.key}:undo` },
+		]);
+		// The lock is given back: a later try runs and is charged again.
+		credits.save = MemoryAddonCreditsStore.prototype.save.bind(credits);
+		clock.now = new Date("2027-01-31T10:05:00Z");
+		await payment.start(PAYER, "database-mysql", 1, "credits");
+		expect(wallet.debits).toHaveLength(2);
 	});
 
 	test("refuses with too few credits and keeps nothing", async () => {
