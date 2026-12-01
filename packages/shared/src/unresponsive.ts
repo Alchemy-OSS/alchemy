@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { CRASH_WINDOW_TEXT, MAX_CRASH_RESTARTS } from "./crash-loop";
 import type { CrashSignature } from "./crashes";
 
 /**
@@ -171,7 +172,7 @@ export function unresponsiveMessage(
 		case "restarting":
 			return `${lead}. It is being restarted.`;
 		case "restart_limit":
-			return `${lead}. It was not restarted because it already restarted several times in the last 10 minutes. Check the console, then restart it.`;
+			return `${lead}. It was not restarted because it already restarted ${MAX_CRASH_RESTARTS} times in the last ${CRASH_WINDOW_TEXT}. Check the console, then restart it.`;
 		default:
 			return `${lead}. Restart it if players cannot join.`;
 	}

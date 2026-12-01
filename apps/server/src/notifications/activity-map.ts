@@ -1,3 +1,7 @@
+import {
+	CRASH_WINDOW_MS,
+	MAX_CRASH_RESTARTS,
+} from "@alchemy/shared/crash-loop";
 import { crashCauseSuffix } from "@alchemy/shared/crashes";
 import type {
 	NotificationEvent,
@@ -14,8 +18,8 @@ import type { ActivityInput } from "../services/activity";
  */
 
 /** `server.crash_loop`: this many crashes within the window (the agent then gives up). */
-export const CRASH_LOOP_CRASHES = 4;
-export const CRASH_LOOP_WINDOW_MS = 10 * 60_000;
+export const CRASH_LOOP_CRASHES = MAX_CRASH_RESTARTS + 1;
+export const CRASH_LOOP_WINDOW_MS = CRASH_WINDOW_MS;
 
 /** Job reasons that are internal re-applies, not a real wake / hibernation. */
 const SILENT_JOB_REASONS = new Set([
