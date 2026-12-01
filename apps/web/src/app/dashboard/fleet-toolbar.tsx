@@ -22,7 +22,7 @@ import {
 	type LucideIcon,
 	Search,
 } from "lucide-react";
-import { type RefObject, useCallback } from "react";
+import { type ReactNode, type RefObject, useCallback } from "react";
 
 import { Keys } from "@/components/keys";
 import {
@@ -239,6 +239,7 @@ export function FleetToolbar({
 	onSort,
 	onGroup,
 	onView,
+	groupFilter,
 }: {
 	filters: DashboardFilters;
 	counts: Record<StatusFilter, number>;
@@ -249,6 +250,8 @@ export function FleetToolbar({
 	onSort: (sort: { sortDir: SortDir; sortKey: SortKey }) => void;
 	onGroup: (group: GroupKey) => void;
 	onView: (view: DashboardViewMode) => void;
+	/** The server group filter menu, shown before sorting. */
+	groupFilter?: ReactNode;
 }) {
 	return (
 		<div className="flex flex-col gap-2">
@@ -273,6 +276,7 @@ export function FleetToolbar({
 						/>
 					)}
 				</div>
+				{groupFilter}
 				<SortMenu
 					onSort={onSort}
 					sortDir={prefs.sortDir}

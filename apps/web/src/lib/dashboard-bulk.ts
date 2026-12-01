@@ -4,17 +4,19 @@
  * the one-line result. Pure logic, no network.
  */
 
-export type FleetAction = "start" | "stop" | "restart" | "wake";
+export type FleetAction = "start" | "stop" | "restart" | "wake" | "sleep";
 
 export const FLEET_ACTIONS: readonly FleetAction[] = [
 	"start",
 	"wake",
 	"restart",
+	"sleep",
 	"stop",
 ];
 
 export const FLEET_ACTION_LABELS: Record<FleetAction, string> = {
 	restart: "Restart",
+	sleep: "Sleep",
 	start: "Start",
 	stop: "Stop",
 	wake: "Wake",
@@ -23,6 +25,7 @@ export const FLEET_ACTION_LABELS: Record<FleetAction, string> = {
 /** "Restarting 2 of 4" while a bulk action runs. */
 export const FLEET_ACTION_PROGRESS: Record<FleetAction, string> = {
 	restart: "Restarting",
+	sleep: "Putting to sleep",
 	start: "Starting",
 	stop: "Stopping",
 	wake: "Waking up",
@@ -31,6 +34,7 @@ export const FLEET_ACTION_PROGRESS: Record<FleetAction, string> = {
 /** "3 restarted": what happened to the servers that took the action. */
 const FLEET_ACTION_DONE: Record<FleetAction, string> = {
 	restart: "restarted",
+	sleep: "going to sleep",
 	start: "started",
 	stop: "stopped",
 	wake: "waking up",
@@ -63,6 +67,7 @@ export function bulkActionCounts<T>(
 ): Record<FleetAction, number> {
 	const counts: Record<FleetAction, number> = {
 		restart: 0,
+		sleep: 0,
 		start: 0,
 		stop: 0,
 		wake: 0,
@@ -95,13 +100,17 @@ export function resolveRowAction(
 /**
  * Whether to ask before acting. Stopping or restarting several servers at
  * once always asks; one server asks only when players are known to be on
- * it. Starting and waking never ask: nothing is lost by them.
+ * it. Sleep always asks, like the Sleep button in the panel. Starting and
+ * waking never ask: nothing is lost by them.
  */
 export function needsConfirm(
 	action: FleetAction,
 	targetCount: number,
 	playersOnline: number
 ): boolean {
+	if (action === "sleep") {
+		return true;
+	}
 	if (action !== "stop" && action !== "restart") {
 		return false;
 	}
@@ -110,6 +119,63 @@ export function needsConfirm(
 
 function plural(count: number, word: string): string {
 	return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+/** Same facts as the panel's sleep question (`power-controls.tsx`). */
+const SLEEP_NOTE = {
+	many: "Each world is saved, then the servers turn off. Your files are kept. A server without a static IP may get a new address when it wakes.",
+	one: "The world is saved, then the server turns off. Your files are kept. Without a static IP the address may change when it wakes.",
+} as const;
+
+/** Title, button and note of the sleep question (null for the other actions). */
+function sleepCopy(
+	action: FleetAction,
+	targets: readonly { name: string }[]
+): { confirmLabel: string; note: string; title: string } | null {
+	if (action !== "sleep") {
+		return null;
+	}
+	const [first] = targets;
+	if (targets.length === 1 && first) {
+		return {
+			confirmLabel: "Put to sleep",
+			note: SLEEP_NOTE.one,
+			title: `Put ${first.name} to sleep?`,
+		};
+	}
+	return {
+		confirmLabel: `Put ${targets.length} to sleep`,
+		note: SLEEP_NOTE.many,
+		title: `Put ${plural(targets.length, "server")} to sleep?`,
+	};
+}
+
+/** What the action means for players, or null when there is nothing to say. */
+function playersNote(
+	action: FleetAction,
+	single: boolean,
+	playersOnline: number
+): string | null {
+	if (playersOnline > 0) {
+		const who =
+			playersOnline === 1
+				? "1 player is online and"
+				: `${playersOnline} players are online and`;
+		return action === "restart"
+			? `${who} will be disconnected while ${single ? "it restarts" : "they restart"}.`
+			: `${who} will be disconnected.`;
+	}
+	if (action === "restart") {
+		return single
+			? "Players cannot join while it restarts."
+			: "Players cannot join while they restart.";
+	}
+	if (action === "stop") {
+		return single
+			? "Players cannot join until you start it again."
+			: "Players cannot join until you start them again.";
+	}
+	return null;
 }
 
 /** Title and text of the "are you sure" dialog. */
@@ -122,42 +188,33 @@ export function confirmCopy(
 	const label = FLEET_ACTION_LABELS[action];
 	const [first] = targets;
 	const single = targets.length === 1 && first;
-	const title = single
-		? `${label} ${first.name}?`
-		: `${label} ${plural(targets.length, "server")}?`;
+	const sleep = sleepCopy(action, targets);
 	const parts: string[] = [];
-	if (playersOnline > 0) {
-		const who =
-			playersOnline === 1
-				? "1 player is online and"
-				: `${playersOnline} players are online and`;
-		parts.push(
-			action === "restart"
-				? `${who} will be disconnected while ${single ? "it restarts" : "they restart"}.`
-				: `${who} will be disconnected.`
-		);
-	} else if (action === "restart") {
-		parts.push(
-			single
-				? "Players cannot join while it restarts."
-				: "Players cannot join while they restart."
-		);
-	} else if (action === "stop") {
-		parts.push(
-			single
-				? "Players cannot join until you start it again."
-				: "Players cannot join until you start them again."
-		);
+	const players = playersNote(action, Boolean(single), playersOnline);
+	if (players) {
+		parts.push(players);
+	}
+	if (sleep) {
+		parts.push(sleep.note);
 	}
 	if (skippedCount > 0) {
 		parts.push(
 			`${plural(skippedCount, "selected server")} cannot ${label.toLowerCase()} right now and will be left alone.`
 		);
 	}
+	if (sleep) {
+		return {
+			confirmLabel: sleep.confirmLabel,
+			description: parts.join(" "),
+			title: sleep.title,
+		};
+	}
 	return {
 		confirmLabel: single ? label : `${label} ${targets.length}`,
 		description: parts.join(" "),
-		title,
+		title: single
+			? `${label} ${first.name}?`
+			: `${label} ${plural(targets.length, "server")}?`,
 	};
 }
 
