@@ -5,16 +5,15 @@ import {
 	GameServer,
 	type GameServerDoc,
 } from "@alchemy/db/models/game-server.model";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
 	getPlan,
 	PLAN_LIST,
 	type Plan,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
-
 import { ADDON_HANDLERS, type AddonHandler, addonHandler } from "../addons";
 import { staticIpHandler } from "../addons/static-ip";
-import type { BillingMode } from "../config";
 import { ApiHttpError, conflict, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { JobQueue } from "../provisioner/queue";

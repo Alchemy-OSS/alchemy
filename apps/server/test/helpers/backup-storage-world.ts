@@ -3,8 +3,8 @@ import type { AddonPrice } from "@alchemy/shared/addon-prices";
 import {
 	BYTES_PER_GB,
 	backupStoragePrice,
-	type PlatformBillingMode,
 } from "@alchemy/shared/backup-storage";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { PLANS } from "@alchemy/shared/plans";
 import { Types } from "mongoose";
 
@@ -102,7 +102,7 @@ export interface World {
 }
 
 export function world(
-	options: { billingMode?: PlatformBillingMode; offered?: boolean } = {}
+	options: { billingMode?: BillingMode; offered?: boolean } = {}
 ): World {
 	const clock = { now: PERIOD_START };
 	const now = () => clock.now;

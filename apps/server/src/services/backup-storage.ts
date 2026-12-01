@@ -30,6 +30,7 @@ import {
 } from "@alchemy/shared/backup-storage";
 import type { OffsiteBackupSummary } from "@alchemy/shared/backups-offsite";
 import { getPlan, serverLimits } from "@alchemy/shared/plans";
+import { plural } from "@alchemy/shared/plural";
 import type { Types } from "mongoose";
 
 import {
@@ -102,10 +103,6 @@ interface Measured {
 	rule: BackupRetentionRule;
 	settings: BackupStorageSettings;
 	usage: BackupUsage;
-}
-
-function plural(count: number, one: string, many: string): string {
-	return count === 1 ? `1 ${one}` : `${count} ${many}`;
 }
 
 async function loadServerById(

@@ -1,14 +1,13 @@
 import { randomUUID } from "node:crypto";
-
+import type { AddonPayWith } from "@alchemy/shared/addon-catalog";
 import { addonCredits } from "@alchemy/shared/addon-prices";
 import {
 	BACKUP_STORAGE_ADDON_ID,
-	type BackupStoragePayWith,
 	backupStoragePayModes,
 	backupStoragePrice,
-	type PlatformBillingMode,
 	quantityChangeCents,
 } from "@alchemy/shared/backup-storage";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
 	AddonChangeLock,
 	type LockClaims,
@@ -49,18 +48,18 @@ export interface QuantityChange {
 	/** Number of this change of the server's GB (wallet keys; never the clock). */
 	changeNumber: number;
 	/** How the current GB are paid (null: none, or billing was off). */
-	current: BackupStoragePayWith | null;
+	current: AddonPayWith | null;
 	fromGb: number;
 	payer: AddonPayer;
 	/** The way the caller asked for (needed for the first GB when there are two). */
-	requested?: BackupStoragePayWith;
+	requested?: AddonPayWith;
 	toGb: number;
 }
 
 export interface QuantityChangeResult {
 	chargedCents: number;
 	/** How the GB are paid after the change (null at 0 GB or with billing off). */
-	payWith: BackupStoragePayWith | null;
+	payWith: AddonPayWith | null;
 	refundedCents: number;
 	/**
 	 * Undoes what the change charged, refunded or billed, when the new GB
@@ -70,7 +69,7 @@ export interface QuantityChangeResult {
 }
 
 export interface BackupStorageBillingDeps {
-	billingMode: PlatformBillingMode;
+	billingMode: BillingMode;
 	credits: AddonCreditsStore;
 	now: () => Date;
 	payment: AddonPayment;
@@ -113,7 +112,7 @@ const CREDITS_RENEWAL_LEASE_MS = 10 * 60_000;
  * the MongoDB store of credit-paid add-ons, renewed by the maintenance loop.
  */
 export function defaultBackupStorageBilling(
-	billingMode: PlatformBillingMode,
+	billingMode: BillingMode,
 	/** Meter states live in Polar (`POLAR_LIVE_ADDON_METERS`, Security M4). */
 	liveMeters: readonly string[],
 	now: () => Date = () => new Date()
@@ -149,7 +148,7 @@ export class BackupStorageBilling {
 		this.deps = deps;
 	}
 
-	get billingMode(): PlatformBillingMode {
+	get billingMode(): BillingMode {
 		return this.deps.billingMode;
 	}
 
@@ -245,7 +244,7 @@ export class BackupStorageBilling {
 
 	private async start(
 		input: QuantityChange,
-		modes: readonly BackupStoragePayWith[]
+		modes: readonly AddonPayWith[]
 	): Promise<QuantityChangeResult> {
 		const mode = input.requested ?? (modes.length === 1 ? modes[0] : undefined);
 		if (!mode) {

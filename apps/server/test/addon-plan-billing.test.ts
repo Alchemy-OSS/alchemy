@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ServerBillingMode } from "@alchemy/db/models/game-server-billing";
 import { ADDON_UNAVAILABLE_PLAN_TYPE } from "@alchemy/shared/addons";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 
 import {
 	AccountBillingState,
@@ -11,7 +12,6 @@ import {
 	ServerRecordBillingState,
 } from "../src/addons/plan-billing";
 import type { AddonPayer } from "../src/addons/quote";
-import type { BillingMode } from "../src/config";
 import { ApiHttpError } from "../src/lib/errors";
 import { MemoryAccountAddonStore } from "./helpers/memory-account-addon-store";
 

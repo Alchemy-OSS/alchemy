@@ -6,6 +6,7 @@ import {
 	type BackupS3Config,
 	parseBackupS3Config,
 } from "@alchemy/shared/backups-offsite";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import type { Brand } from "@alchemy/shared/branding";
 import {
 	DEFAULT_PROVISIONER_GLOBAL_CONCURRENCY,
@@ -25,7 +26,6 @@ import type { PlatformSecret } from "./lib/secret-box";
 import { assertProductionConfig } from "./production-guard";
 
 export type ProvisionerDriverName = "local" | "alchemy";
-export type BillingMode = "subscription" | "usage" | "disabled";
 
 export interface AppConfig {
 	/** v4 F4: operators (ADMIN_EMAILS, lower-cased); empty = no /admin. */

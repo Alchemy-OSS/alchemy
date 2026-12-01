@@ -1,9 +1,7 @@
 "use client";
 
-import type {
-	BackupStorageDto,
-	BackupStoragePayWith,
-} from "@alchemy/shared/backup-storage";
+import type { AddonPayWith } from "@alchemy/shared/addon-catalog";
+import type { BackupStorageDto } from "@alchemy/shared/backup-storage";
 import { Button } from "@alchemy/ui/components/button";
 import {
 	Dialog,
@@ -53,12 +51,12 @@ export function BackupSpaceDialog({
 	const gbId = useId();
 	const payId = useId();
 	const [gb, setGb] = useState(String(dto.allowance.extraGb));
-	const [payWith, setPayWith] = useState<BackupStoragePayWith | null>(() =>
+	const [payWith, setPayWith] = useState<AddonPayWith | null>(() =>
 		initialPayWith(dto)
 	);
 	const [error, setError] = useState<string | null>(null);
 	const save = useMutation({
-		mutationFn: (input: { gb: number; payWith?: BackupStoragePayWith }) =>
+		mutationFn: (input: { gb: number; payWith?: AddonPayWith }) =>
 			backupStorageApi.setQuantity(server.id, input),
 		onError: (cause) => setError(errorMessage(cause)),
 		onSuccess: (result) => {
