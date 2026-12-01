@@ -42,6 +42,7 @@ import { createServerNetworkRoutes } from "./routes/server-network";
 import { createServerRoutes } from "./routes/servers";
 import { createSocketRoutes, isAllowedOrigin } from "./routes/socket";
 import { createStatusRoutes } from "./routes/status";
+import { createUnresponsiveRoutes } from "./routes/unresponsive";
 import { createWakerRoutes } from "./routes/waker";
 import { createTunnelRoutes } from "./tunnel/route";
 import type { AppDeps, AppEnv } from "./types";
@@ -349,6 +350,8 @@ export function createApp(deps: AppDeps) {
 	app.route("/api/servers", createBackupRoutes(deps));
 	// v7 P1: crash incidents.
 	app.route("/api/servers", createCrashRoutes(deps));
+	// Hung server detection setting.
+	app.route("/api/servers", createUnresponsiveRoutes(deps));
 	app.route("/api/servers", createMemberRoutes(deps));
 	app.route("/api/servers", createScheduleRoutes(deps));
 	app.route("/api/servers", createPlayerRoutes(deps));

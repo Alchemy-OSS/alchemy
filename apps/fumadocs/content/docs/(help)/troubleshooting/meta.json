@@ -1,4 +1,11 @@
 {
   "title": "Troubleshooting",
-  "pages": ["index", "minecraft-java", "minecraft-bedrock", "tf2", "cs2"]
+  "pages": [
+    "index",
+    "minecraft-java",
+    "minecraft-bedrock",
+    "tf2",
+    "cs2",
+    "not-responding"
+  ]
 }

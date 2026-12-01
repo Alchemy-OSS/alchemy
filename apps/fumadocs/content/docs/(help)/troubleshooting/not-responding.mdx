@@ -1,0 +1,75 @@
+---
+title: Not responding
+description: What happens when a server is running but stops answering, how it is detected, and how to turn on automatic restarts.
+icon: HeartPulse
+---
+
+Sometimes a game keeps running but stops working: players time out, the
+console shows nothing new and commands get no reply. A plugin stuck in a loop,
+a very large world task or too little memory can cause this. Alchemy watches
+for it and tells you, and it can restart the server for you.
+
+## How it is detected
+
+Every 30 seconds the server asks the game for its player list, the same list
+the panel shows on the Players tab. A game that answers is fine. When the game
+misses **5 answers in a row over at least 2 minutes**, the server counts as
+**not responding**.
+
+There are no checks:
+
+- in the first **5 minutes** after the game started,
+- while the game installs, starts or stops,
+- while a backup is made or restored,
+- while the server goes to sleep or is asleep.
+
+A game only counts once it answered at least one check since it started, so a
+game without a player list is never judged.
+
+## What happens then
+
+Pick what happens in **Settings → Notifications → When the server stops
+answering**:
+
+| Choice | What it does |
+| --- | --- |
+| **Tell me** (default) | Records a "Not responding" incident and sends a crash notification. The server keeps running. |
+| **Tell me and restart it** | The same, and the server restarts. |
+| **Do nothing** | No checks. |
+
+Either way, you see the incident under **Crashes** on the **Activity** tab and
+in the crash banner, with the last console lines before it stopped answering.
+Channels subscribed to `server.crashed` get a notification (see
+[Notifications](/docs/panel/notifications)).
+
+Automatic restarts follow the same limit as restarts after a crash: after **3
+restarts within 10 minutes** the server is not restarted again, and the
+notification says so. Check the console, fix the cause, then restart it
+yourself. Restarts never happen during start-up, a backup or sleep.
+
+When the game answers again, the **Activity** tab shows how long it was silent.
+
+<Callout type="info" title="Needs a current server agent">
+The checks run on the server itself. If the setting says it starts working
+after an update, use **Update now** at the top of **Settings**, or wait for the
+next wake.
+</Callout>
+
+## What to do when it happens
+
+1. Open the **Console** and read the last lines before the game went quiet.
+   Minecraft prints `Can't keep up!` when it falls behind.
+2. Undo the most recent change: a new plugin, mod, data pack or config edit.
+3. Look at memory on the **Overview** tab. A server that is always near its
+   limit slows down until it stops answering. Remove heavy mods, lower the view
+   distance, or move to a bigger plan.
+4. Turn on **Tell me and restart it** if it happens now and then and a restart
+   fixes it.
+
+## For developers
+
+The setting is `GET` and `PUT` `/api/servers/{id}/unresponsive` with the
+`settings` permission (see the [Servers API reference](/docs/api/reference/servers)).
+The notification is a normal `server.crashed` event. Its `data` holds
+`signatures: ["not-responding"]`, the `incidentId` and `outcome`, one of
+`notified`, `restarting` or `restart_limit`.

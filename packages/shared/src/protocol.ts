@@ -22,6 +22,10 @@ import {
 	SftpStatusSchema,
 } from "./sftp";
 import {
+	UnresponsiveEventSchema,
+	UnresponsiveRuntimeSchema,
+} from "./unresponsive";
+import {
 	WorldActivateParamsSchema,
 	WorldDeleteParamsSchema,
 	WorldImportParamsSchema,
@@ -126,6 +130,11 @@ export const AGENT_FEATURES = [
 	"crash-report",
 	/** v7 P7: `fs.search` (name and content search, see `@alchemy/shared/file-search`). */
 	"fs-search",
+	/**
+	 * Hung server detection: the agent applies `GameRuntimeConfig.unresponsive`
+	 * and sends `unresponsive` events (see `@alchemy/shared/unresponsive`).
+	 */
+	"hung-detect",
 ] as const;
 export type AgentFeature = (typeof AGENT_FEATURES)[number];
 
@@ -417,6 +426,8 @@ export const GameRuntimeConfigSchema = z.object({
 	sftp: SftpRuntimeSchema.optional(),
 	startedPattern: z.string(),
 	stopCommand: z.string(),
+	/** Feature "hung-detect": absent = no hung server detection. Older agents ignore it. */
+	unresponsive: UnresponsiveRuntimeSchema.optional(),
 });
 export type GameRuntimeConfig = z.infer<typeof GameRuntimeConfigSchema>;
 
@@ -858,6 +869,8 @@ export const AgentEventSchema = z.discriminatedUnion("event", [
 	 * when it changes and at most every {@link HEALTH_EVENT_MIN_INTERVAL_MS}.
 	 */
 	AgentHealthEventSchema,
+	/** Feature "hung-detect": the running game stopped answering, or answers again. */
+	UnresponsiveEventSchema,
 ]);
 export type AgentEvent = z.infer<typeof AgentEventSchema>;
 

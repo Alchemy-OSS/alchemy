@@ -576,6 +576,44 @@ export class GameManager {
 		});
 	}
 
+	/**
+	 * Hung server detection: restart a running game that stopped answering.
+	 * Counts toward the crash-loop limit like a crash restart. `decide` runs
+	 * first with "restarting" or "restart_limit" (then nothing restarts).
+	 * Resolves false without calling `decide` when the game is not running
+	 * or another power operation holds the lock.
+	 */
+	async restartUnresponsive(
+		decide: (outcome: "restarting" | "restart_limit") => void
+	): Promise<boolean> {
+		const idle = !(this.lock.locked || this.shuttingDown || this.hostShutdown);
+		if (!(idle && this.handle && this._state === "running")) {
+			return false;
+		}
+		return await this.lock.run(async () => {
+			if (!this.handle || this._state !== "running") {
+				return false;
+			}
+			const now = Date.now();
+			this.crashes = this.crashes.filter((t) => now - t < CRASH_WINDOW_MS);
+			if (this.crashes.length >= MAX_CRASH_RESTARTS) {
+				decide("restart_limit");
+				this.systemLine(
+					`Not responding, but restarted ${MAX_CRASH_RESTARTS} times within 10 minutes; not restarting automatically.`
+				);
+				return false;
+			}
+			this.crashes.push(now);
+			decide("restarting");
+			this.systemLine(
+				`Not responding; restarting (attempt ${this.crashes.length}/${MAX_CRASH_RESTARTS})...`
+			);
+			await this.doStop();
+			await this.doStart();
+			return true;
+		});
+	}
+
 	/** Kill immediately; bypasses the operation queue so it works when a stop hangs. */
 	async kill(): Promise<void> {
 		this.cancelPendingRestart();

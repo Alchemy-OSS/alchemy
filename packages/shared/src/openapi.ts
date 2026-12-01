@@ -127,6 +127,10 @@ import {
 	SftpServerInfoDtoSchema,
 } from "./sftp";
 import {
+	UnresponsiveSettingsDtoSchema,
+	UnresponsiveSettingsInputSchema,
+} from "./unresponsive";
+import {
 	ChangeVersionInputSchema,
 	ChangeVersionResponseSchema,
 	MinecraftVersionsQuerySchema,
@@ -1528,6 +1532,28 @@ export const V7_ROUTES: readonly ApiRoute[] = [
 		since: "v7",
 		summary: "Search files by name and content",
 		tag: "Files",
+	}),
+	// Hung server detection (parity gap 11).
+	route({
+		access: "settings",
+		auth: "user",
+		method: "GET",
+		path: `${S}/unresponsive`,
+		response: UnresponsiveSettingsDtoSchema,
+		since: "v7",
+		summary: "What happens when the server stops answering",
+		tag: "Servers",
+	}),
+	route({
+		access: "settings",
+		auth: "user",
+		body: UnresponsiveSettingsInputSchema,
+		method: "PUT",
+		path: `${S}/unresponsive`,
+		response: UnresponsiveSettingsDtoSchema,
+		since: "v7",
+		summary: "Set what happens when the server stops answering",
+		tag: "Servers",
 	}),
 ];
 

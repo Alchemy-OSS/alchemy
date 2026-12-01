@@ -132,6 +132,8 @@ export interface CrashInput {
 	/** Platform secret of the generated-secret fallbacks (redaction). */
 	secret?: string | null;
 	server: GameServerDoc;
+	/** Set causes instead of matching console lines (hung server detection). */
+	signatureIds?: readonly string[];
 }
 
 export interface RecordedCrash {
@@ -170,13 +172,15 @@ export async function recordCrashIncident(
 				truncated: input.crashReport.truncated,
 			}
 		: null;
-	const signatureIds = matchCrashSignatures(
-		[
-			...consoleTail,
-			...(crashReport ? crashReport.excerpt.split(LINE_BREAK) : []),
-		],
-		server.gameId
-	);
+	const signatureIds = input.signatureIds
+		? [...input.signatureIds]
+		: matchCrashSignatures(
+				[
+					...consoleTail,
+					...(crashReport ? crashReport.excerpt.split(LINE_BREAK) : []),
+				],
+				server.gameId
+			);
 	const announced = crashReportPathFromLines(consoleTail);
 	const dataMountPath = GAMES[server.gameId]?.dataMountPath;
 	const crashReportPath =

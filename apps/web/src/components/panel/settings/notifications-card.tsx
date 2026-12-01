@@ -81,6 +81,7 @@ import {
 import { panelKeys } from "@/lib/panel/queries";
 
 import { usePanel } from "../panel-context";
+import { UnresponsiveSetting } from "./unresponsive-setting";
 
 const KIND_ICONS: Record<NotificationKind, typeof Bell> = {
 	discord: MessageSquare,
@@ -738,6 +739,7 @@ export function NotificationsCard() {
 				</CardAction>
 			</CardHeader>
 			<CardContent className="py-4">{body}</CardContent>
+			<UnresponsiveSetting />
 			{editor ? (
 				<ChannelDialog
 					editor={editor}

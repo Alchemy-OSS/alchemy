@@ -125,6 +125,10 @@ import type {
 	SftpServerInfoDto,
 } from "@alchemy/shared/sftp";
 import type {
+	UnresponsiveSettingsDto,
+	UnresponsiveSettingsInput,
+} from "@alchemy/shared/unresponsive";
+import type {
 	ChangeVersionInput,
 	ChangeVersionResponse,
 	MinecraftServerType,
@@ -808,6 +812,17 @@ export const api = {
 		),
 	/** Trial status of the signed-in user (F10). */
 	trial: () => request<AccountDto["trial"]>("GET", "/account/trial"),
+	/** Hung server detection: what happens when the server stops answering [settings]. */
+	unresponsive: {
+		get: (id: string) =>
+			request<UnresponsiveSettingsDto>("GET", `/servers/${id}/unresponsive`),
+		set: (id: string, input: UnresponsiveSettingsInput) =>
+			request<UnresponsiveSettingsDto>(
+				"PUT",
+				`/servers/${id}/unresponsive`,
+				input as Json
+			),
+	},
 	updateServer: (id: string, input: UpdateServerInput) =>
 		request<GameServerDto>("PATCH", `/servers/${id}`, input as Json),
 	/** Minecraft version switcher (F7). */
