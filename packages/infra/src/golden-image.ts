@@ -185,10 +185,7 @@ export const pickBuilderServerType = (
 	candidates: readonly string[] = gameServerTypes()
 ): string | null => {
 	const sized = response.server_types.flatMap((entry) => {
-		const { architecture, disk } = entry as {
-			architecture?: unknown;
-			disk?: unknown;
-		};
+		const { architecture, disk } = entry;
 		const creatable = entry.locations.some((item) =>
 			serverTypeInStock(response, entry.name, item.name, now)
 		);
