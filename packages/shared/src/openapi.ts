@@ -92,6 +92,7 @@ import {
 	UpdateNotificationChannelInputSchema,
 } from "./notifications";
 import { PlatformStatusDtoSchema } from "./observability";
+import { STEAM_UPDATE_ROUTES } from "./openapi-steam-updates";
 import {
 	AcceptInviteResponseSchema,
 	CreateInviteInputSchema,
@@ -1536,6 +1537,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
 	...PRE_V5_ROUTES,
 	...V5_ROUTES,
 	...V6_ROUTES,
+	...STEAM_UPDATE_ROUTES,
 	...V7_ROUTES,
 ];
 

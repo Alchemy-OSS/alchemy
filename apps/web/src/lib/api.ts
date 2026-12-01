@@ -125,6 +125,11 @@ import type {
 	SftpServerInfoDto,
 } from "@alchemy/shared/sftp";
 import type {
+	SteamUpdateNowResponse,
+	SteamUpdatesDto,
+	UpdateSteamSettingsInput,
+} from "@alchemy/shared/steam-updates";
+import type {
 	ChangeVersionInput,
 	ChangeVersionResponse,
 	MinecraftServerType,
@@ -800,6 +805,22 @@ export const api = {
 			"GET",
 			`/servers/${id}/stats`
 		),
+	/** Parity gap 23: Steam game updates (409 for other games). */
+	steamUpdates: {
+		change: (id: string, input: UpdateSteamSettingsInput) =>
+			request<SteamUpdatesDto>(
+				"PATCH",
+				`/servers/${id}/steam-updates`,
+				input as Json
+			),
+		get: (id: string) =>
+			request<SteamUpdatesDto>("GET", `/servers/${id}/steam-updates`),
+		updateNow: (id: string) =>
+			request<SteamUpdateNowResponse>(
+				"POST",
+				`/servers/${id}/steam-updates/update`
+			),
+	},
 	/** Vanity label availability (F5). */
 	subdomainAvailable: (label: string) =>
 		request<SubdomainAvailability>(

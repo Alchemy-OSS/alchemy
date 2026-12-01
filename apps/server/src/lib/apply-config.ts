@@ -6,13 +6,20 @@ import { buildRuntimeConfig } from "./runtime-config";
 
 const log = createLogger("apply-config");
 
+/** What `applyRuntimeConfig` reads (`AppDeps` satisfies it). */
+export interface ApplyConfigDeps {
+	bus: Pick<AppDeps["bus"], "publish">;
+	config: Pick<AppDeps["config"], "runtimeSecret">;
+	hub: Pick<AppDeps["hub"], "call" | "featuresOf" | "isConnected">;
+}
+
 /**
  * Push the stored config to a connected agent (`config.apply`). `restart`
  * defaults to restarting a running game. Failures are reported to open
  * panels; the change applies on the next start. Returns whether it applied.
  */
 export async function applyRuntimeConfig(
-	deps: Pick<AppDeps, "bus" | "config" | "hub">,
+	deps: ApplyConfigDeps,
 	server: GameServerDoc,
 	options: { restart?: boolean } = {}
 ): Promise<boolean> {

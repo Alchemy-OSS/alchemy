@@ -18,6 +18,10 @@ import type { ServerBus } from "../realtime/bus";
 import type { OffsiteBackupService } from "../services/offsite-backups";
 import { performPower, queueHibernate, queueWake } from "../services/power";
 import type { ServerStore } from "../services/server-store";
+import {
+	type SteamUpdateDeps,
+	steamUpdateStep,
+} from "../services/steam-updates";
 import type { TunnelHub } from "../tunnel/hub";
 import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
 
@@ -32,6 +36,8 @@ export interface StepDeps {
 	/** v4 F2: offsite copies of backup steps with `offsite: true`. */
 	offsite?: Pick<OffsiteBackupService, "enabled" | "rotateSchedule" | "upload">;
 	queue: JobQueue;
+	/** Parity gap 23: the "Update game" step (absent: the step fails). */
+	steamUpdates?: SteamUpdateDeps;
 	store: ServerStore;
 }
 
@@ -450,6 +456,11 @@ async function runStep(
 			await waitForAgent(ctx, serverId);
 			return "server is online";
 		}
+		case "steam_update":
+			return await steamUpdateStep(
+				deps.steamUpdates,
+				await loadServer(deps, serverId)
+			);
 		case "wait":
 			await sleep(step.seconds * 1000, ctx.signal);
 			return `${step.seconds}s`;

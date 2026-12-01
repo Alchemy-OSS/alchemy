@@ -153,6 +153,7 @@ export async function createServices(
 			hub,
 			offsite: features.offsite,
 			queue,
+			steamUpdates: { bus, config, hub, store },
 			store,
 		}),
 		store,

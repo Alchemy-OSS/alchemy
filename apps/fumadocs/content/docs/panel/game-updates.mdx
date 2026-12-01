@@ -1,0 +1,84 @@
+---
+title: Game updates
+description: Update a Steam game now, choose whether it updates when the server starts, and try a beta branch.
+icon: RefreshCw
+---
+
+**Settings → Version → Game updates** controls how a Steam game (Counter-Strike 2,
+Team Fortress 2 and the other Steam games we host) gets new versions. The card only
+shows the controls the game's server software really supports. Changing the
+settings needs the **Settings** permission; **Update now** also needs **Power**,
+because it restarts the game.
+
+## How a Steam game updates
+
+The game's server software downloads the newest version from Steam every time the
+game starts. That includes restarts, a restart after a crash, and waking from
+sleep. The game files stay on your server's disk, so a start only downloads what
+changed.
+
+| Game | Updates when it starts | Can turn that off | Checks game files | Beta branch |
+| --- | --- | --- | --- | --- |
+| Counter-Strike 2 | Yes | No | With **Update now** | Any branch name |
+| Team Fortress 2 | Yes | No | No | No |
+| Garry's Mod | Yes | No | Every update | No |
+| Left 4 Dead 2 | Yes | No | No | No |
+| Rust | Yes | Yes | No | Any branch name |
+| Palworld | Yes | Yes | No | `insiderprogram` |
+| Satisfactory | Yes | Yes | No | `experimental` |
+| Valheim | Its own timer, while nobody is online | No | Every update | `public-test` |
+
+Terraria and Project Zomboid ship the game inside the server software itself.
+They get new versions when we update that software, so they have no Game updates
+card.
+
+## Update now
+
+**Update now** gets the newest version:
+
+- When the game is running, it restarts at once and updates while it starts.
+  Players are disconnected for a moment.
+- When the game is stopped, the update runs the next time it starts.
+- When the server is asleep, the update runs the next time it wakes.
+
+For Counter-Strike 2, that one start also checks every game file and repairs
+broken ones, which makes it slower. Later starts skip the check again. The card
+shows "An update is waiting" until the game is running again.
+
+## Update when the server starts
+
+For games that can skip it (Rust, Palworld, Satisfactory), turn off **Update when
+the server starts** to make starts and wake-ups faster. The game then only updates
+when you press **Update now** or a schedule runs **Update game**. Players often
+can't join an outdated server once Steam has a new version, so update soon after
+a game patch.
+
+## Beta branch
+
+Some games offer test versions on Steam. Type the branch name (Counter-Strike 2,
+Rust) or switch the test version on (Palworld, Satisfactory, Valheim). The change
+applies the next time the game starts. Leave the field empty to go back to the
+normal version.
+
+A test version can break mods and saved games, and players need the same branch
+to join. Take a [backup](/docs/panel/backups) first. Branches that need a
+password are not supported.
+
+## Update on a schedule
+
+Add the step **Update game** to a [schedule](/docs/panel/schedules), for example a
+nightly `0 5 * * *` schedule with **Only when empty** on. The step works like
+**Update now**: it restarts a running game, or marks the update for the next start
+when the game is stopped or asleep. The step is offered only for games with Steam
+updates.
+
+## API
+
+| Method | Path | Body | Response |
+| --- | --- | --- | --- |
+| GET | `/api/servers/:id/steam-updates` | | `SteamUpdatesDto` |
+| PATCH | `/api/servers/:id/steam-updates` | `{ autoUpdate?: boolean; branch?: string }` | `SteamUpdatesDto` |
+| POST | `/api/servers/:id/steam-updates/update` | | `{ restarting: boolean; validates: boolean }` |
+
+Games without Steam updates answer `409` with the code `steam_updates_unsupported`.
+A setting the game's server software can't do answers `400` with the reason.

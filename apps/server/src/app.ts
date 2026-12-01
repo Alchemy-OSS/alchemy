@@ -42,6 +42,7 @@ import { createServerNetworkRoutes } from "./routes/server-network";
 import { createServerRoutes } from "./routes/servers";
 import { createSocketRoutes, isAllowedOrigin } from "./routes/socket";
 import { createStatusRoutes } from "./routes/status";
+import { createSteamUpdateRoutes } from "./routes/steam-updates";
 import { createWakerRoutes } from "./routes/waker";
 import { createTunnelRoutes } from "./tunnel/route";
 import type { AppDeps, AppEnv } from "./types";
@@ -356,6 +357,7 @@ export function createApp(deps: AppDeps) {
 	app.route("/api/servers", createNotificationRoutes(deps));
 	app.route("/api/servers", createServerNetworkRoutes(deps));
 	app.route("/api/servers", createGameContentRoutes(deps));
+	app.route("/api/servers", createSteamUpdateRoutes(deps));
 	app.route("/api/servers", createServerRoutes(deps));
 
 	return app;

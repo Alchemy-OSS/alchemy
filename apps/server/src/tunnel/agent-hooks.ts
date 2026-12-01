@@ -30,6 +30,10 @@ import {
 } from "../services/crash-incidents";
 import { queueNetworkRedeploy } from "../services/network";
 import type { ServerStore } from "../services/server-store";
+import {
+	settleSteamUpdate,
+	steamDepsFromHooks,
+} from "../services/steam-updates";
 import type {
 	ConnectionMeta,
 	HelloMessage,
@@ -325,6 +329,7 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 			});
 		}
 		await store.update(serverId, { $set: set });
+		await settleSteamUpdate(steamDepsFromHooks(deps), server, event.state);
 	};
 
 	const onBackup = async (serverId: string, backup: Backup) => {

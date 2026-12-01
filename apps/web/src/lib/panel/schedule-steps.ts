@@ -7,6 +7,7 @@ import {
 	type ScheduleStepType,
 	type SchedulesResponse,
 } from "@alchemy/shared/schedules";
+import { supportsSteamUpdates } from "@alchemy/shared/steam-updates";
 
 /** Step types in the order the "Add step" menu offers them. */
 export const STEP_TYPES: readonly {
@@ -44,7 +45,17 @@ export const STEP_TYPES: readonly {
 		label: "Wake",
 		type: "wake",
 	},
+	{
+		description: "Restart the game so it downloads the newest version",
+		label: "Update game",
+		type: "steam_update",
+	},
 ];
+
+/** Whether the "Add step" menu offers `type` for this game. */
+export function stepOffered(type: ScheduleStepType, gameId: string): boolean {
+	return type !== "steam_update" || supportsSteamUpdates(gameId);
+}
 
 export const DEFAULT_BACKUP_TEMPLATE = "Scheduled {date} {time}";
 
@@ -60,6 +71,8 @@ export function defaultStep(type: ScheduleStepType): ScheduleStep {
 		case "wait":
 			return { seconds: 60, type };
 		case "hibernate":
+			return { type };
+		case "steam_update":
 			return { type };
 		case "wake":
 			return { type };
@@ -93,6 +106,8 @@ export function stepSummary(step: ScheduleStep): string {
 			return `Wait ${formatSeconds(step.seconds)}`;
 		case "hibernate":
 			return "Hibernate the server";
+		case "steam_update":
+			return "Update the game";
 		case "wake":
 			return "Wake the server";
 		default:

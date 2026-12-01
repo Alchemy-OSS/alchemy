@@ -14,6 +14,7 @@ import {
 import { gameMemoryMb, PLANS } from "@alchemy/shared/plans";
 import type { GameRuntimeConfig } from "@alchemy/shared/protocol";
 import { SFTP_PORT } from "@alchemy/shared/sftp";
+import { steamUpdateEnv } from "@alchemy/shared/steam-updates";
 
 /** `startedPattern` printed by apps/agent/src/dev/fake-game.ts. */
 const FAKE_GAME_STARTED_PATTERN = String.raw`Done \([\d.]+s\)! For help, type "help"`;
@@ -27,7 +28,8 @@ type ServerLike = Pick<
 			GameServerFields,
 			"eula" | "extraPorts" | "ipv4" | "sftpEnabled" | "staticIp" | "trial"
 		>
-	> & {
+	> &
+	Partial<Pick<GameServerFields, "steamUpdates">> & {
 		/** Needed for the generated-secret fallback (v3 H1). */
 		_id?: { toString: () => string };
 	};
@@ -186,6 +188,8 @@ export function buildRuntimeConfig(
 	if (cs2Args) {
 		env[CS2_ARGS_ENV] = cs2Args;
 	}
+	// Parity gap 23: "Update now", auto update and beta branch (image env).
+	Object.assign(env, steamUpdateEnv(game.id, server.steamUpdates));
 	secureGeneratedSecrets(game, env, server, options);
 	const base: GameRuntimeConfig = {
 		autoStart: server.desiredState !== "hibernated",
