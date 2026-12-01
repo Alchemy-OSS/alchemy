@@ -28,10 +28,10 @@ import {
 } from "../src/lib/runtime-config";
 import {
 	AlchemyDriver,
-	isSshNotReady,
 	stackHasStableIp,
 	volumeFloorFor,
 } from "../src/provisioner/drivers/alchemy";
+import { isSshNotReady } from "../src/provisioner/drivers/cli-failure";
 import type {
 	DriverContext,
 	DriverServer,

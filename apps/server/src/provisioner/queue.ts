@@ -113,6 +113,20 @@ export const IDLE_HIBERNATE_REASON = "idle_hibernate";
 
 /** Mongo-backed provision job queue. Jobs for one server are strictly serialized. */
 export class JobQueue {
+	private readonly enqueueListeners = new Set<() => void>();
+
+	/**
+	 * Call `listener` after each new job that may run now, so the worker in
+	 * this process claims it at once instead of on its next poll (a wake
+	 * starts up to one poll interval sooner). Returns the unsubscribe.
+	 */
+	onEnqueue(listener: () => void): () => void {
+		this.enqueueListeners.add(listener);
+		return () => {
+			this.enqueueListeners.delete(listener);
+		};
+	}
+
 	/**
 	 * Queue a job. Idempotent: when a queued job with the same action already
 	 * exists for the server it is returned instead of creating a duplicate.
@@ -152,7 +166,7 @@ export class JobQueue {
 			}
 			return existing;
 		}
-		return ProvisionJob.create({
+		const job = await ProvisionJob.create({
 			action,
 			context: options.context ?? null,
 			maxAttempts: options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
@@ -163,6 +177,12 @@ export class JobQueue {
 			serverId: toObjectId(serverId),
 			status: "queued",
 		});
+		if (job.runAfter.getTime() <= Date.now()) {
+			for (const listener of this.enqueueListeners) {
+				listener();
+			}
+		}
+		return job;
 	}
 
 	/** Cancel every queued (not running) job of a server. */

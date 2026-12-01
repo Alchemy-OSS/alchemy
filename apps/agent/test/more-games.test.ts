@@ -41,7 +41,7 @@ import {
 	buildRunArgs,
 	configHash,
 	dockerStopArgs,
-} from "../src/runtime/docker";
+} from "../src/runtime/docker-args";
 import {
 	checkedExtraMounts,
 	extraMountVolumes,

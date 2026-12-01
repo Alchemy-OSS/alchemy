@@ -2,7 +2,8 @@
  * Deploy workflow hardening (security audit 2026-11-27, item 7):
  * `.github/workflows/platform.yml` deploys only from main, takes the stage
  * as a choice, never pastes an input into a shell line and keeps production
- * secrets off the job env.
+ * secrets off the job env. Also v6 CI-2/CI-3: every owned workflow runs on
+ * ubuntu-24.04 with actions on their Node 24 majors, and the scheduled checks.
  */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -50,6 +51,17 @@ const text = readFileSync(
 const workflow = YAML.parse(text) as Workflow;
 const { check, deploy } = workflow.jobs;
 
+const WORKFLOWS = [
+	"platform.yml",
+	"platform-scheduled.yml",
+	"docs.yml",
+	"image-digests.yml",
+] as const;
+const USES = /^\s*-?\s*uses:\s*([^@\s]+)@(\S+)/gm;
+const RUNS_ON = /^\s*runs-on:\s*(\S+)/gm;
+const CRON = /- cron: "([^"]+)"/g;
+const READ_ONLY = /read-only/i;
+const HCLOUD_TOKEN_SECRET = /HCLOUD_TOKEN: \$\{\{ secrets\.HCLOUD_TOKEN \}\}/;
 const SECRET_EXPRESSION = /\$\{\{[^}]*\bsecrets\./;
 const EXPRESSION = "${{";
 /** A GitHub Actions expression: `expr("secrets.X")`. */
@@ -199,5 +211,68 @@ describe("platform.yml deploy hardening", () => {
 		for (const step of check.steps) {
 			expect(secretNames(step.env)).toEqual([]);
 		}
+	});
+});
+
+describe("CI-2/CI-3: owned workflows", () => {
+	const read = (file: string) =>
+		readFileSync(join(repoRoot, ".github/workflows", file), "utf8");
+	/** Node 24 majors (each action.yml declares `using: node24`, verified 2026-10-25). */
+	const allowed: Record<string, string> = {
+		"actions/cache": "v6",
+		"actions/checkout": "v7",
+		"actions/setup-node": "v7",
+		"actions/upload-artifact": "v7",
+		"oven-sh/setup-bun": "v2",
+		"peter-evans/create-pull-request": "v8",
+	};
+
+	test("every job runs on ubuntu-24.04 and every action is on its Node 24 major", () => {
+		for (const file of WORKFLOWS) {
+			const source = read(file);
+			const runners = [...source.matchAll(RUNS_ON)].map((match) => match[1]);
+			expect(runners.length).toBeGreaterThan(0);
+			for (const runner of runners) {
+				expect(`${file}: ${runner}`).toBe(`${file}: ubuntu-24.04`);
+			}
+			const uses = [...source.matchAll(USES)];
+			expect(uses.length).toBeGreaterThan(0);
+			for (const [, action, version] of uses) {
+				expect(`${file}: ${action}@${version}`).toBe(
+					`${file}: ${action}@${allowed[action ?? ""] ?? "unexpected"}`
+				);
+			}
+		}
+	});
+
+	test("platform-scheduled: daily preflight, weekly unit economics, ops-alert issues", () => {
+		const source = read("platform-scheduled.yml");
+		const crons = [...source.matchAll(CRON)].map((match) => match[1]);
+		expect(crons).toEqual(["37 4 * * *", "41 4 * * 1"]);
+		expect(source).toContain("workflow_dispatch:");
+		const preflight = source.slice(
+			source.indexOf("  hetzner-preflight:"),
+			source.indexOf("  check-unit-economics:")
+		);
+		const economics = source.slice(source.indexOf("  check-unit-economics:"));
+		expect(preflight).toContain("github.event.schedule == '37 4 * * *'");
+		expect(preflight).toContain("bun scripts/hetzner-preflight.ts");
+		expect(economics).toContain("github.event.schedule == '41 4 * * 1'");
+		expect(economics).toContain("bun scripts/check-unit-economics.ts");
+		expect(economics).not.toContain("--snapshot");
+		for (const job of [preflight, economics]) {
+			expect(job).toContain("environment: platform");
+			expect(job).toMatch(HCLOUD_TOKEN_SECRET);
+			expect(job).toContain("issues: write");
+			expect(job).toContain(
+				'bash scripts/ops-alert-issue.sh "$CHECK" "$EXIT_CODE" check.log'
+			);
+			// The issue step runs on failure too, then the job fails.
+			expect(job).toContain("if: always()");
+			expect(job).toContain("if: steps.check.outputs.exit_code != '0'");
+		}
+		expect(source).toMatch(READ_ONLY);
+		// The workflow-level token stays read-only.
+		expect(source).toContain("permissions:\n  contents: read\n");
 	});
 });
