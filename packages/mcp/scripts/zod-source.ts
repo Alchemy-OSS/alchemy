@@ -3,9 +3,9 @@
  * `src/generated/tools.ts`, by way of JSON Schema. The published MCP package
  * then needs no `@alchemy/shared`, and the generated file reads like code a
  * person wrote. Fields agents are never offered (`OMITTED_INPUT_FIELDS`)
- * are left out here.
+ * are left out here, wherever they appear (`withoutOmittedFields`).
  */
-import { OMITTED_INPUT_FIELDS } from "@alchemy/shared/agent-routes";
+import { withoutOmittedFields } from "@alchemy/shared/agent-routes";
 import { z } from "zod";
 
 export type Json = Record<string, unknown>;
@@ -22,15 +22,12 @@ function inputJsonSchema(schema: z.ZodType): Json {
 
 /** The JSON Schema an agent fills in: the input side, without omitted fields. */
 export function agentInputSchema(schema: z.ZodType): Json {
-	const json = inputJsonSchema(schema);
-	const properties = { ...((json.properties ?? {}) as Json) };
-	for (const name of Object.keys(OMITTED_INPUT_FIELDS)) {
-		delete properties[name];
-	}
-	const required = ((json.required as string[] | undefined) ?? []).filter(
-		(name) => !(name in OMITTED_INPUT_FIELDS)
-	);
-	return { ...json, properties, required };
+	const json = withoutOmittedFields(inputJsonSchema(schema));
+	return {
+		...json,
+		properties: json.properties ?? {},
+		required: json.required ?? [],
+	};
 }
 
 export function literal(value: unknown): string {
