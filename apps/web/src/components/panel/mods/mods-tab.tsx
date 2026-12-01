@@ -45,6 +45,7 @@ import { agentAvailable, usePanel } from "../panel-context";
 import { VariablesCard } from "../settings/variables-card";
 import { PermissionGate } from "../state-screens";
 import { usePanelActions } from "../use-panel-actions";
+import { DatapacksSection } from "./datapacks/datapacks-section";
 import { InstalledMods } from "./installed-mods";
 import { ModSearch } from "./mod-search";
 import { ModpacksSection } from "./modpacks-section";
@@ -257,6 +258,7 @@ function ModsContent() {
 		return (
 			<div className="grid gap-4">
 				<ModrinthSection />
+				<DatapacksSection />
 				<ModpacksSection />
 				<ModpackCard />
 			</div>
