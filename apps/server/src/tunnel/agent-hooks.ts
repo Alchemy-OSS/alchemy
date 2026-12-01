@@ -30,6 +30,7 @@ import {
 } from "../services/crash-incidents";
 import { queueNetworkRedeploy } from "../services/network";
 import type { ServerStore } from "../services/server-store";
+import { handleUnresponsiveEvent } from "../services/unresponsive";
 import type {
 	ConnectionMeta,
 	HelloMessage,
@@ -473,6 +474,16 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 				return;
 			case "disk":
 				await onDisk(serverId, event);
+				return;
+			case "unresponsive":
+				// Hung server detection: only agents with "hung-detect" send these.
+				if (deps.getHub().hasFeature(serverId, "hung-detect")) {
+					await handleUnresponsiveEvent(
+						{ bus, secret: deps.secret, store },
+						serverId,
+						event
+					);
+				}
 				return;
 			default:
 				return;

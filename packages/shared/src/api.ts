@@ -228,6 +228,8 @@ import { TurnstileTokenSchema } from "./turnstile";
  * lane appends them to `API_ROUTES` when it mounts them.)
  *   GET    /api/servers/:id/crashes              -> CrashIncidentsResponse                  [console.read] (P1, `@alchemy/shared/crashes`)
  *   GET    /api/servers/:id/files/search?root=&name=&content=&limit= -> FsSearchResult      [files.read]   (P7, `@alchemy/shared/file-search`)
+ *   GET    /api/servers/:id/unresponsive         -> UnresponsiveSettingsDto                 [settings]     (hung server detection, `@alchemy/shared/unresponsive`)
+ *   PUT    /api/servers/:id/unresponsive UnresponsiveSettingsInput -> UnresponsiveSettingsDto [settings]
  *   GameServerDto.lastCrash (P1). Schedule templates (P2) are client-side
  *   only (`@alchemy/shared/schedule-templates`).
  * Internal: waker requests authenticated with a token derived from

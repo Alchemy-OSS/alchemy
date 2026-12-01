@@ -33,6 +33,7 @@ import { SftpServer } from "./sftp/server";
 import { HostShutdown } from "./shutdown";
 import { StatsCollector } from "./stats";
 import { Tunnel } from "./tunnel";
+import { UnresponsiveDetector } from "./unresponsive";
 import { UploadManager } from "./uploads";
 import { AGENT_BUILD_ID } from "./version";
 import {
@@ -65,6 +66,7 @@ export const ADVERTISED_FEATURES: readonly AgentFeature[] = [
 	"prepare-shutdown",
 	"crash-report",
 	"fs-search",
+	"hung-detect",
 ];
 
 /**
@@ -193,9 +195,12 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 
 	// Late-bound so subsystems can emit before the tunnel exists.
 	let tunnel: Tunnel | null = null;
+	// Late-bound: hung server detection watches state and backup events.
+	let unresponsive: UnresponsiveDetector | null = null;
 	const emit: ConstructorParameters<typeof GameManager>[0]["emit"] = (
 		event
 	) => {
+		unresponsive?.observe(event);
 		tunnel?.sendEvent(event);
 	};
 
@@ -350,6 +355,14 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		},
 	});
 	hostShutdown = shutdown;
+	unresponsive = new UnresponsiveDetector({
+		config: () => game.config,
+		emit: (event) => emit(event),
+		paused: () => shutdown.active,
+		restart: (decide) => game.restartUnresponsive(decide),
+		snapshot: () => players.latest,
+		state: () => game.state,
+	});
 
 	const ok = { ok: true } as const;
 	const handlers: RpcHandlers = {
@@ -503,6 +516,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 	health.start();
 	stats.start();
 	players.start();
+	unresponsive.start();
 	uploads.startTempSweeper();
 	log.info("agent started", {
 		dataDir: config.dataDir,
@@ -525,6 +539,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 				log.info("shutting down");
 				stats.stop();
 				players.stop();
+				unresponsive?.stop();
 				health.stop();
 				await sftpServer.close().catch(() => undefined);
 				try {

@@ -7,6 +7,7 @@ import type { LocationId, PlanId } from "@alchemy/shared/plans";
 import type { ExtraPort } from "@alchemy/shared/ports";
 import type { PowerState } from "@alchemy/shared/protocol";
 import type { PublicStatusSettings } from "@alchemy/shared/public-status";
+import type { UnresponsiveAction } from "@alchemy/shared/unresponsive";
 import mongoose, { type HydratedDocument, type Model } from "mongoose";
 
 const { Schema } = mongoose;
@@ -311,6 +312,12 @@ export interface GameServerFields {
 	suspendedAt: Date | null;
 	/** v4 F10: free-trial state; null for paid servers. */
 	trial: GameServerTrial | null;
+	/**
+	 * Hung server detection: what happens when the running game stops
+	 * answering. Absent or null = `DEFAULT_UNRESPONSIVE_ACTION` (read with
+	 * `unresponsiveAction` from `@alchemy/shared/unresponsive`).
+	 */
+	unresponsive?: { action: UnresponsiveAction } | null;
 	updatedAt: Date;
 	userId: string;
 	variables: Map<string, string>;
@@ -461,6 +468,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 		subdomain: { type: String },
 		suspendedAt: { default: null, type: Date },
 		trial: { default: null, type: Schema.Types.Mixed },
+		unresponsive: { default: null, type: Schema.Types.Mixed },
 		userId: { required: true, type: String },
 		variables: { default: () => new Map(), of: String, type: Map },
 		vmCreatedAt: { default: null, type: Date },

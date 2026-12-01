@@ -569,6 +569,8 @@ describe("v7 DTOs and routes", () => {
 		expect(V7_ROUTES.map((route) => [route.path, route.access])).toEqual([
 			["/api/servers/{id}/crashes", "console.read"],
 			["/api/servers/{id}/files/search", "files.read"],
+			["/api/servers/{id}/unresponsive", "settings"],
+			["/api/servers/{id}/unresponsive", "settings"],
 		]);
 		const doc = buildOpenApiDocument(API_ROUTES, {
 			serverUrl: "https://api.example.com",

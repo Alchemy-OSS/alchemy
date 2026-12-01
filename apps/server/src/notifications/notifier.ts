@@ -168,6 +168,15 @@ const ACTIVITY_NOTIFICATIONS: Record<string, ActivityMapper> = {
 			message: `${entry.message}${crash.suffix}`,
 		};
 	},
+	// Hung server detection: notified like a crash (the message says what happened).
+	"power.unresponsive": (entry, metadata) => ({
+		data: {
+			...crashDetails(metadata).data,
+			outcome: metadata.outcome ?? null,
+		},
+		event: "server.crashed",
+		message: entry.message,
+	}),
 	"provision.hibernate.succeeded": jobNotification(
 		"server.hibernated",
 		"The server is hibernating (scaled to zero)."

@@ -55,7 +55,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 	},
 	{
 		id: "notifications",
-		keywords: "alerts discord slack webhook email channel crash backup disk",
+		keywords:
+			"alerts discord slack webhook email channel crash backup disk not responding frozen hung stuck restart",
 		label: "Notifications",
 	},
 	{
@@ -70,7 +71,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 	},
 	{
 		id: "static-ip",
-		keywords: "static ip address fixed never changes wake on join connect add-on",
+		keywords:
+			"static ip address fixed never changes wake on join connect add-on",
 		label: "Static IP",
 	},
 	{
@@ -92,9 +94,9 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 
 /** Older or guessable hashes that should still land on the right section. */
 const HASH_ALIASES: Record<string, string> = {
+	"danger-zone": "danger",
 	domain: "address",
 	domains: "address",
-	"danger-zone": "danger",
 	hibernate: "sleep",
 	"public-status": "status-page",
 	status: "status-page",
