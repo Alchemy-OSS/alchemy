@@ -207,8 +207,31 @@ describe("image pinning (v3 H5)", () => {
 		expect(await Bun.file(join(dir, "calls")).exists()).toBe(false);
 	});
 
-	test("production uses a cached copy only of a digest reference", async () => {
-		const docker = await offlineDocker();
+	/**
+	 * A fake `docker` whose pull fails and whose image store has the image
+	 * only from the second `image inspect` on: cloud-init's pre-pull finished
+	 * while the agent was pulling.
+	 */
+	async function lateCacheDocker(): Promise<string> {
+		const path = join(dir, "docker");
+		const seen = join(dir, "inspected");
+		await writeFile(
+			path,
+			[
+				"#!/bin/sh",
+				`echo "$@" >> "${join(dir, "calls")}"`,
+				'if [ "$1" = "pull" ]; then echo "registry unreachable" >&2; exit 1; fi',
+				`if [ "$1" = "image" ] && [ ! -f "${seen}" ]; then touch "${seen}"; exit 1; fi`,
+				"exit 0",
+				"",
+			].join("\n")
+		);
+		await chmod(path, 0o755);
+		return path;
+	}
+
+	test("production falls back to a cached copy of a digest reference when the pull fails", async () => {
+		const docker = await lateCacheDocker();
 		const pinned = `itzg/minecraft-server@${DIGEST}`;
 		const production = new DockerDriver({
 			dataDir: dir,
@@ -217,8 +240,11 @@ describe("image pinning (v3 H5)", () => {
 		});
 		// A cached copy of a digest reference is the same content: usable.
 		await install(production, pinned);
-		const calls = await Bun.file(join(dir, "calls")).text();
-		expect(calls).toContain(`image inspect ${pinned}`);
+		const calls = (await Bun.file(join(dir, "calls")).text()).split("\n");
+		expect(calls.filter((line) => line.startsWith("pull"))).toHaveLength(1);
+		expect(
+			calls.filter((line) => line === `image inspect ${pinned}`)
+		).toHaveLength(2);
 	});
 
 	test("outside production a cached tag is still used when the pull fails", async () => {
