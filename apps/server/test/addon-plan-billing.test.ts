@@ -192,6 +192,17 @@ describe("account add-ons", () => {
 		expect(store.rows.map((row) => row.status)).toEqual(["ended", "ended"]);
 	});
 
+	test("a change that loses the race answers 409 busy, not 500", async () => {
+		const { state, store } = accountState("usage");
+		store.open = () =>
+			Promise.reject(Object.assign(new Error("E11000"), { code: 11_000 }));
+		expect(
+			await refusalOf(() =>
+				state.setUnits(ACCOUNT_PAYER, "priority-support", 1)
+			)
+		).toMatchObject({ code: "busy", status: 409 });
+	});
+
 	test("opens no row while the account meter is not live in Polar (Security M4)", async () => {
 		const { state, store } = accountState("usage", true, []);
 		expect(
