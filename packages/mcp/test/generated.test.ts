@@ -113,6 +113,8 @@ const EXPECTED = [
 	"get_platform_status read",
 	"list_crashes read",
 	"search_files read",
+	"get_unresponsive_setting read",
+	"set_unresponsive_setting action",
 ];
 
 function label(spec: {

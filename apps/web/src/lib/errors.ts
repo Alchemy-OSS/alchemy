@@ -13,3 +13,11 @@ export function errorMessage(
 export function isUnauthorized(error: unknown): boolean {
 	return error instanceof ApiRequestError && error.status === 401;
 }
+
+/** The control plane does not have the route yet (older API). */
+export function isUnsupportedRoute(error: unknown): boolean {
+	return (
+		error instanceof ApiRequestError &&
+		(error.status === 404 || error.status === 501)
+	);
+}

@@ -33,13 +33,13 @@ import {
 	WeakSecretError,
 } from "../src/lib/runtime-config";
 import { SecretBox } from "../src/lib/secret-box";
-import { DeliveryError, deliver } from "../src/notifications/deliver";
 import {
 	CRASH_LOOP_CRASHES,
 	CrashLoopDetector,
-	notificationBackoffMs,
 	notificationForActivity,
-} from "../src/notifications/notifier";
+} from "../src/notifications/activity-map";
+import { DeliveryError, deliver } from "../src/notifications/deliver";
+import { notificationBackoffMs } from "../src/notifications/notifier";
 import { buildPayload, discordBody } from "../src/notifications/render";
 import { classifyJobError } from "../src/provisioner/error-class";
 import { JobLog, REDACTED, Redactor } from "../src/provisioner/job-log";

@@ -49,14 +49,12 @@ import {
 	PlanAvailabilityResponseSchema,
 	WaitlistResponseSchema,
 } from "./availability";
-import { CrashIncidentsResponseSchema } from "./crashes";
 import {
 	AddCustomDomainInputSchema,
 	CustomDomainDtoSchema,
 	DomainsResponseSchema,
 	SubdomainAvailabilitySchema,
 } from "./domains";
-import { FileSearchQuerySchema, FsSearchResultSchema } from "./file-search";
 import {
 	FleetRedeployInputSchema,
 	FleetResponseSchema,
@@ -80,6 +78,7 @@ import {
 	route,
 	SERVER_PATH as S,
 } from "./openapi-route";
+import { V7_ROUTES } from "./openapi-v7";
 import {
 	AcceptInviteResponseSchema,
 	CreateInviteInputSchema,
@@ -1161,35 +1160,6 @@ export const V6_ROUTES: readonly ApiRoute[] = [
 		since: "v6",
 		summary: "Account-wide audit log (JSON, or CSV with format=csv)",
 		tag: "Account",
-	}),
-];
-
-/**
- * v7 routes (P1 crash incidents, P7 file search), appended to
- * {@link API_ROUTES} once the server mounted them (the route-mount parity
- * test in apps/server covers them).
- */
-export const V7_ROUTES: readonly ApiRoute[] = [
-	route({
-		access: "console.read",
-		auth: "user",
-		method: "GET",
-		path: `${S}/crashes`,
-		response: CrashIncidentsResponseSchema,
-		since: "v7",
-		summary: "Recent crash incidents with matched causes",
-		tag: "Console",
-	}),
-	route({
-		access: "files.read",
-		auth: "user",
-		method: "GET",
-		path: `${S}/files/search`,
-		query: FileSearchQuerySchema,
-		response: FsSearchResultSchema,
-		since: "v7",
-		summary: "Search files by name and content",
-		tag: "Files",
 	}),
 ];
 

@@ -18,6 +18,10 @@ import { resolveJavaRuntime } from "@alchemy/shared/java-runtime";
 import { gameMemoryMb, PLANS } from "@alchemy/shared/plans";
 import type { GameRuntimeConfig } from "@alchemy/shared/protocol";
 import { SFTP_PORT } from "@alchemy/shared/sftp";
+import {
+	unresponsiveAction,
+	unresponsiveRuntime,
+} from "@alchemy/shared/unresponsive";
 
 /** `startedPattern` printed by apps/agent/src/dev/fake-game.ts. */
 const FAKE_GAME_STARTED_PATTERN = String.raw`Done \([\d.]+s\)! For help, type "help"`;
@@ -29,7 +33,13 @@ type ServerLike = Pick<
 	Partial<
 		Pick<
 			GameServerFields,
-			"eula" | "extraPorts" | "ipv4" | "sftpEnabled" | "staticIp" | "trial"
+			| "eula"
+			| "extraPorts"
+			| "ipv4"
+			| "sftpEnabled"
+			| "staticIp"
+			| "trial"
+			| "unresponsive"
 		>
 	> & {
 		/** Needed for the generated-secret fallback (v3 H1). */
@@ -298,6 +308,13 @@ export function buildRuntimeConfig(
 			? {}
 			: { stopTimeoutSeconds: game.stopTimeoutSeconds }),
 	};
+	// Hung server detection: absent when off (older agents drop the field).
+	const unresponsive = unresponsiveRuntime(
+		unresponsiveAction(server.unresponsive)
+	);
+	if (unresponsive) {
+		base.unresponsive = unresponsive;
+	}
 	if (!server.localPort) {
 		return base;
 	}

@@ -21,7 +21,7 @@ import { SecretBox, sealedKeyVersion } from "../src/lib/secret-box";
 import {
 	crashDetails,
 	notificationForActivity,
-} from "../src/notifications/notifier";
+} from "../src/notifications/activity-map";
 import {
 	resetCounters,
 	wakerAuthPrevious,

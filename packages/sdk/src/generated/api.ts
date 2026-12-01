@@ -2177,6 +2177,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/servers/{id}/unresponsive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What happens when the server stops answering
+         * @description Requires permission: settings.
+         */
+        get: operations["getApiServersIdUnresponsive"];
+        /**
+         * Set what happens when the server stops answering
+         * @description Requires permission: settings.
+         */
+        put: operations["putApiServersIdUnresponsive"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/servers/{id}/version": {
         parameters: {
             query?: never;
@@ -4240,6 +4264,18 @@ export interface components {
             serverId: string | null;
         };
         TurnstileToken: string;
+        /** @enum {string} */
+        UnresponsiveAction: "off" | "notify" | "restart";
+        UnresponsiveSettingsDto: {
+            action: components["schemas"]["UnresponsiveAction"];
+            agentSupported: boolean;
+            failedChecks: number;
+            startupGraceSeconds: number;
+            windowSeconds: number;
+        };
+        UnresponsiveSettingsInput: {
+            action: components["schemas"]["UnresponsiveAction"];
+        };
         UpdateApiKeyInput: {
             enabled?: boolean;
             name?: string;
@@ -9555,6 +9591,84 @@ export interface operations {
                         state: components["schemas"]["PowerState"] | null;
                         stats: components["schemas"]["Stats"] | null;
                     };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiServersIdUnresponsive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnresponsiveSettingsDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    putApiServersIdUnresponsive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnresponsiveSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnresponsiveSettingsDto"];
                 };
             };
             /** @description Error (`ApiError`) */

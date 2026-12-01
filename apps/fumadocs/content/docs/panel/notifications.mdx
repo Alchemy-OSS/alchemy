@@ -12,7 +12,7 @@ Slack channel, a webhook URL or an email address) plus the events it should rece
 
 | Event | Sent when | Severity |
 | --- | --- | --- |
-| `server.crashed` | The game stopped unexpectedly and is being restarted | critical |
+| `server.crashed` | The game stopped unexpectedly and is being restarted, or it is running but [stopped answering](/docs/troubleshooting/not-responding) | critical |
 | `server.crash_loop` | The game crashed 4 times within 10 minutes and is no longer restarted automatically | critical |
 | `server.woke` | The server woke from sleep (manually, on a schedule or because a player joined) | info |
 | `server.hibernated` | The server went to sleep (manually, when idle, on a schedule or because of billing) | info |

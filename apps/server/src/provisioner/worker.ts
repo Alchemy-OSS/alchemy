@@ -4,8 +4,8 @@ import { jobLogTail, toJobSummaryDto } from "@alchemy/db/dto";
 import {
 	GameServer,
 	type GameServerFields,
-	type VmRoundUp,
 } from "@alchemy/db/models/game-server.model";
+import type { VmRoundUp } from "@alchemy/db/models/game-server-billing";
 import {
 	FAILED_JOB_RETENTION_MS,
 	ProvisionJob,
