@@ -9,7 +9,10 @@ import {
 import { Types } from "mongoose";
 
 import { buildRuntimeConfig } from "../src/lib/runtime-config";
-import { notificationForActivity } from "../src/notifications/activity-map";
+import {
+	countsTowardCrashLoop,
+	notificationForActivity,
+} from "../src/notifications/activity-map";
 import type { ActivityInput } from "../src/services/activity";
 import type {
 	CrashInput,
@@ -286,5 +289,17 @@ describe("hung server detection: agent reports", () => {
 			unansweredMs: 150_000,
 		});
 		expect(t.published).toHaveLength(0);
+	});
+});
+
+describe("crash-loop notification", () => {
+	test("a game that stopped answering is not counted as a crash", () => {
+		const crashed = { event: "server.crashed" } as const;
+		expect(
+			countsTowardCrashLoop({ type: UNRESPONSIVE_ACTIVITY }, crashed)
+		).toBe(false);
+		expect(countsTowardCrashLoop({ type: "power.crashed" }, crashed)).toBe(
+			true
+		);
 	});
 });
