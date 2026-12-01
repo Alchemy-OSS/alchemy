@@ -145,7 +145,7 @@ describe("hung server detection contract", () => {
 		expect(
 			unresponsiveMessage({ outcome: "notified", unansweredMs: 30_000 })
 		).toBe(
-			"The server is running but stopped answering for 1 minute. Restart it if players cannot join."
+			"The server is running but stopped answering for 30 seconds. Restart it if players cannot join."
 		);
 		expect(
 			unresponsiveMessage({ outcome: "restarting", unansweredMs: 150_000 })

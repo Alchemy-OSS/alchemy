@@ -2,7 +2,9 @@ import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import { hasAgentFeature } from "@alchemy/shared/agent-features";
 import { CRASH_CONSOLE_TAIL_LINES } from "@alchemy/shared/crashes";
 import {
+	durationText,
 	NOT_RESPONDING_SIGNATURE,
+	UNRESPONSIVE_ACTION_LABELS,
 	UNRESPONSIVE_FAILED_CHECKS,
 	UNRESPONSIVE_STARTUP_GRACE_MS,
 	UNRESPONSIVE_WINDOW_MS,
@@ -32,12 +34,6 @@ export const RESPONDING_ACTIVITY = "power.responding";
 /** Activity of a changed setting. */
 export const UNRESPONSIVE_SETTING_ACTIVITY = "server.unresponsive_setting";
 
-const ACTION_LABELS: Record<UnresponsiveAction, string> = {
-	notify: "notify only",
-	off: "do nothing",
-	restart: "notify and restart",
-};
-
 /** GET / PUT /api/servers/:id/unresponsive answer. */
 export function unresponsiveSettingsDto(
 	server: Pick<GameServerDoc, "agent" | "unresponsive">
@@ -53,17 +49,12 @@ export function unresponsiveSettingsDto(
 
 /** Activity text of a changed setting. */
 export function unresponsiveSettingMessage(action: UnresponsiveAction): string {
-	return `When the server stops answering: ${ACTION_LABELS[action]}`;
+	return `When the server stops answering: ${UNRESPONSIVE_ACTION_LABELS[action]}`;
 }
 
 /** Activity text of a `recovered` event. */
 export function respondingMessage(unansweredMs: number): string {
-	const seconds = Math.max(1, Math.round(unansweredMs / 1000));
-	const span =
-		seconds < 120
-			? `${seconds} seconds`
-			: `${Math.round(seconds / 60)} minutes`;
-	return `The server answers again after ${span} without an answer`;
+	return `The server answers again after ${durationText(unansweredMs)} without an answer`;
 }
 
 /**
