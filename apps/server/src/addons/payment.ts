@@ -1,6 +1,8 @@
 import { addonCredits, addonPrice } from "@alchemy/shared/addon-prices";
 
 import { ApiHttpError, conflict, notFound } from "../lib/errors";
+import { createLogger, errorMessage } from "../lib/logger";
+import type { AddonChangeLock } from "./change-lock";
 import {
 	type AddonCreditsStore,
 	addMonthsUtc,
@@ -48,6 +50,8 @@ export interface AddonPaymentDeps {
 	/** Where "plan" payment records billable units (`PlanBillingState`). */
 	billingState: AddonBillingState;
 	credits: AddonCreditsStore;
+	/** One change at a time per (payer, add-on): Security B3 and M5. */
+	lock: AddonChangeLock;
 	/** Injected clock (tests). */
 	now?: () => Date;
 	/**
@@ -75,6 +79,8 @@ export interface AddonStartResult {
 export type AddonRemovedHook = (
 	subscription: CreditsSubscription
 ) => Promise<void>;
+
+const log = createLogger("addons.payment");
 
 const PLAN_RESULT: AddonStartResult = {
 	chargedCents: 0,
@@ -112,23 +118,69 @@ export class AddonPayment {
 		return quoteAddon(addonId, quantity, mode);
 	}
 
-	async start(
+	/**
+	 * Runs a caller's whole read, pay and save of one add-on under its change
+	 * lock (409 `busy` while another change runs). The methods below take
+	 * the same lock themselves, and share it when called inside.
+	 */
+	exclusive<T>(
+		payer: AddonPayer,
+		addonId: string,
+		change: () => Promise<T>
+	): Promise<T> {
+		return this.deps.lock.run(payer, addonId, change);
+	}
+
+	start(
 		payer: AddonPayer,
 		addonId: string,
 		quantity: number,
 		mode: AddonPayMode
 	): Promise<AddonStartResult> {
-		const quote = quoteAddon(addonId, quantity, mode);
-		if (mode === "plan") {
-			if (addonHandler(addonId)) {
-				await this.deps.switchHandlerAddon(payer, addonId, true);
-			} else {
-				await this.deps.billingState.setUnits(payer, addonId, quantity);
+		return this.exclusive(payer, addonId, async () => {
+			const quote = quoteAddon(addonId, quantity, mode);
+			if (mode === "plan") {
+				if (addonHandler(addonId)) {
+					await this.deps.switchHandlerAddon(payer, addonId, true);
+				} else {
+					await this.deps.billingState.setUnits(payer, addonId, quantity);
+				}
+				return PLAN_RESULT;
 			}
-			return PLAN_RESULT;
+			assertCreditsPath(addonId);
+			return await this.startWithCredits(payer, quote);
+		});
+	}
+
+	/**
+	 * Saves a credits subscription after its charge; when the save fails the
+	 * charge is refunded (same key, `:undo`) and the error is passed on, so
+	 * money is never taken without the add-on.
+	 */
+	private async saveAfterCharge(
+		subscription: CreditsSubscription,
+		charged: { cents: number; key: string; reason: string }
+	): Promise<void> {
+		try {
+			await this.deps.credits.save(subscription);
+		} catch (error) {
+			if (charged.cents > 0) {
+				await this.deps.wallet
+					.refund(
+						subscription.accountId,
+						charged.cents,
+						`${charged.key}:undo`,
+						`${charged.reason} (not saved, refunded)`
+					)
+					.catch((refundError) =>
+						log.error("refund after a failed add-on save failed", {
+							error: errorMessage(refundError),
+							key: charged.key,
+						})
+					);
+			}
+			throw error;
 		}
-		assertCreditsPath(addonId);
-		return this.startWithCredits(payer, quote);
 	}
 
 	private async startWithCredits(
@@ -155,16 +207,21 @@ export class AddonPayment {
 			serverId: payer.serverId,
 			status: "active",
 		};
+		const charge = {
+			cents: quote.creditsMonthly,
+			key: creditsChargeKey(subscription, 0),
+			reason: `Add-on ${quote.addonId} x${quote.quantity}, first month`,
+		};
 		const result = await this.deps.wallet.debit(
 			payer.accountId,
-			quote.creditsMonthly,
-			creditsChargeKey(subscription, 0),
-			`Add-on ${quote.addonId} x${quote.quantity}, first month`
+			charge.cents,
+			charge.key,
+			charge.reason
 		);
 		if (!result.ok) {
 			throw insufficientCredits("Not enough credits for the first month");
 		}
-		await this.deps.credits.save(subscription);
+		await this.saveAfterCharge(subscription, charge);
 		return {
 			chargedCents: quote.creditsMonthly,
 			mode: "credits",
@@ -180,7 +237,18 @@ export class AddonPayment {
 	 * the next renewal charges the new count. Switched add-ons have no
 	 * quantity here (400 through the quote, or `pay_mode_unavailable`).
 	 */
-	async setQuantity(
+	setQuantity(
+		payer: AddonPayer,
+		addonId: string,
+		quantity: number,
+		mode: AddonPayMode
+	): Promise<AddonStartResult> {
+		return this.exclusive(payer, addonId, () =>
+			this.resize(payer, addonId, quantity, mode)
+		);
+	}
+
+	private async resize(
 		payer: AddonPayer,
 		addonId: string,
 		quantity: number,
@@ -213,18 +281,23 @@ export class AddonPayment {
 			quantity,
 			subscription: existing,
 		});
-		if (change.cents > 0) {
+		const charge = {
+			cents: change.cents,
+			key: change.idempotencyKey,
+			reason: `Add-on ${addonId}, now x${quantity}, rest of the month`,
+		};
+		if (charge.cents > 0) {
 			const result = await this.deps.wallet.debit(
 				payer.accountId,
-				change.cents,
-				change.idempotencyKey,
-				`Add-on ${addonId}, now x${quantity}, rest of the month`
+				charge.cents,
+				charge.key,
+				charge.reason
 			);
 			if (!result.ok) {
 				throw insufficientCredits("Not enough credits for the added units");
 			}
 		}
-		await this.deps.credits.save(change.next);
+		await this.saveAfterCharge(change.next, charge);
 		return {
 			chargedCents: change.cents,
 			mode: "credits",
@@ -236,24 +309,22 @@ export class AddonPayment {
 	 * Stops an add-on. Plan: billing stops from now. Credits: no further
 	 * charges; the month already paid is not refunded.
 	 */
-	async stop(
-		payer: AddonPayer,
-		addonId: string,
-		mode: AddonPayMode
-	): Promise<void> {
-		soldAddon(addonId);
-		if (mode === "plan") {
-			if (addonHandler(addonId)) {
-				await this.deps.switchHandlerAddon(payer, addonId, false);
-			} else {
-				await this.deps.billingState.setUnits(payer, addonId, 0);
+	stop(payer: AddonPayer, addonId: string, mode: AddonPayMode): Promise<void> {
+		return this.exclusive(payer, addonId, async () => {
+			soldAddon(addonId);
+			if (mode === "plan") {
+				if (addonHandler(addonId)) {
+					await this.deps.switchHandlerAddon(payer, addonId, false);
+				} else {
+					await this.deps.billingState.setUnits(payer, addonId, 0);
+				}
+				return;
 			}
-			return;
-		}
-		const existing = await this.deps.credits.find(payer, addonId);
-		if (existing && existing.status !== "removed") {
-			await this.deps.credits.save({ ...existing, status: "stopped" });
-		}
+			const existing = await this.deps.credits.find(payer, addonId);
+			if (existing && existing.status !== "removed") {
+				await this.deps.credits.save({ ...existing, status: "stopped" });
+			}
+		});
 	}
 
 	/**

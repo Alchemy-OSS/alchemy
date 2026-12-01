@@ -26,6 +26,8 @@ export interface BackupStorageSettings {
 	extraGb: number;
 	keptBackupIds: string[];
 	payWith: BackupStoragePayWith | null;
+	/** Changes of `extraGb` so far (wallet keys of a change are numbered by it). */
+	quantityChanges: number;
 	/** Null: the plan's default rule. */
 	retention: BackupRetentionRule | null;
 }
@@ -37,13 +39,14 @@ export const DEFAULT_BACKUP_STORAGE_SETTINGS: Readonly<BackupStorageSettings> =
 		extraGb: 0,
 		keptBackupIds: [],
 		payWith: null,
+		quantityChanges: 0,
 		retention: null,
 	};
 
 export type BackupStorageChange = Partial<
 	Pick<
 		BackupStorageSettings,
-		"autoOffsite" | "extraGb" | "payWith" | "retention"
+		"autoOffsite" | "extraGb" | "payWith" | "quantityChanges" | "retention"
 	>
 >;
 
@@ -81,6 +84,11 @@ export function parseBackupStorage(
 			? raw.keptBackupIds.filter((id) => typeof id === "string")
 			: [],
 		payWith: payWith.success ? payWith.data : null,
+		quantityChanges:
+			typeof raw.quantityChanges === "number" &&
+			Number.isFinite(raw.quantityChanges)
+				? Math.max(0, Math.floor(raw.quantityChanges))
+				: 0,
 		retention: retention.success ? retention.data : null,
 	};
 }
