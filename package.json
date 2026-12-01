@@ -47,7 +47,9 @@
     "lines:update": "bun scripts/check-file-lines.ts --update",
     "prepare": "husky || true",
     "seed": "bun packages/e2e/src/dev/seed.ts",
-    "setup": "bun packages/e2e/src/dev/setup.ts"
+    "setup": "bun packages/e2e/src/dev/setup.ts",
+    "test:quick": "bun scripts/test-quick.ts",
+    "test:scripts": "bun test ./scripts"
   },
   "overrides": {
     "@next/env": "npm:@varlock/nextjs-integration@1.2.2"

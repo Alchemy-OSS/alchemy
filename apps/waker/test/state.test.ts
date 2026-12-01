@@ -16,6 +16,7 @@ import {
 	wakerLabel,
 } from "../src/addresses";
 import {
+	BASE_BACKOFF_MS,
 	ControlClient,
 	ControlError,
 	STALE_TOKEN_WARNING,
@@ -267,6 +268,11 @@ describe("control client", () => {
 
 	test("retries 5xx, accepts a 429 rate_limited body, fails fast on 401", async () => {
 		let calls = 0;
+		const waits: number[] = [];
+		const recordWait = (ms: number) => {
+			waits.push(ms);
+			return Promise.resolve();
+		};
 		const flaky = new ControlClient({
 			attempts: 3,
 			baseUrl: "https://api.example.com",
@@ -280,10 +286,19 @@ describe("control client", () => {
 			}) as unknown as typeof fetch,
 			location: "fsn1",
 			serverId: () => null,
+			sleep: recordWait,
 			token,
 		});
 		expect(await flaky.assignments()).toEqual(okAssignments);
 		expect(calls).toBe(3);
+		// Jittered exponential backoff: 0.5x to 1.5x of 500 ms, then of 1 s.
+		expect(waits).toHaveLength(2);
+		const [first = 0, second = 0] = waits;
+		expect(first).toBeGreaterThanOrEqual(BASE_BACKOFF_MS / 2);
+		expect(first).toBeLessThan(BASE_BACKOFF_MS * 1.5);
+		expect(second).toBeGreaterThanOrEqual(BASE_BACKOFF_MS);
+		expect(second).toBeLessThan(BASE_BACKOFF_MS * 3);
+		waits.length = 0;
 
 		const limited = new ControlClient({
 			baseUrl: "https://api.example.com",
@@ -315,12 +330,15 @@ describe("control client", () => {
 			}) as unknown as typeof fetch,
 			location: "fsn1",
 			serverId: () => 1,
+			sleep: recordWait,
 			token,
 		});
 		const error = await unauthorized.assignments().catch((e: unknown) => e);
 		expect(error).toBeInstanceOf(ControlError);
 		expect((error as ControlError).status).toBe(401);
 		expect(unauthorizedCalls).toBe(1);
+		// A refused token is never retried, so nothing waits.
+		expect(waits).toEqual([]);
 	});
 	test("drops assignments it cannot serve and keeps the rest", async () => {
 		const client = new ControlClient({

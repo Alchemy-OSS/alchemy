@@ -14,7 +14,11 @@ import { PassThrough } from "node:stream";
 import type { GameServerDto } from "@alchemy/shared/api";
 import { MongoClient } from "mongodb";
 
-import { type RunningMongo, startMongo } from "../stack/mongo";
+import {
+	mongoTestsEnabled,
+	type RunningMongo,
+	startMongo,
+} from "../stack/mongo";
 import {
 	DEV_ADMIN_EMAIL,
 	DEV_API_URL,
@@ -50,8 +54,11 @@ import {
 	withDevAdmin,
 } from "./stack";
 
-/** Permission bits of a file mode, as octal text ("600"). */
-const permissionBits = (mode: number): string => mode.toString(8).slice(-3);
+const POSIX_FILES = process.platform !== "win32";
+/** Permission bits of a file as octal text ("600"); null on Windows, which has none. */
+const modeOf = async (path: string): Promise<string | null> =>
+	POSIX_FILES ? ((await stat(path)).mode % 0o1000).toString(8) : null;
+const OWNER_ONLY = POSIX_FILES ? "600" : null;
 
 const SCHEMA_KEYS = ["BETTER_AUTH_SECRET", "WAKER_TOKEN", "PORT"];
 
@@ -119,10 +126,11 @@ describe("env merge (bun run setup)", () => {
 });
 
 describe("setupEnvFiles", () => {
-	let root = "";
-
-	beforeAll(async () => {
-		root = await mkdtemp(join(tmpdir(), "dev-setup-"));
+	const roots: string[] = [];
+	/** A fresh repository per test, so no test depends on another's files. */
+	const freshRoot = async (): Promise<string> => {
+		const root = await mkdtemp(join(tmpdir(), "dev-setup-"));
+		roots.push(root);
 		await mkdir(join(root, "apps/server"), { recursive: true });
 		await mkdir(join(root, "apps/web"), { recursive: true });
 		await mkdir(join(root, "apps/native"), { recursive: true });
@@ -143,19 +151,24 @@ describe("setupEnvFiles", () => {
 			join(root, "apps/native/.env"),
 			"EXPO_PUBLIC_SERVER_URL=http://192.168.1.9:3000\n"
 		);
-	});
+		return root;
+	};
 
 	afterAll(async () => {
-		await rm(root, { force: true, recursive: true });
+		await Promise.all(
+			roots.map((r) => rm(r, { force: true, recursive: true }))
+		);
 	});
 
 	test("a dry run writes nothing", async () => {
+		const root = await freshRoot();
 		const reports = setupEnvFiles(root, { dryRun: true });
 		expect(reports.find((r) => r.app === "apps/server")?.copied).toBe(true);
 		await expect(stat(join(root, "apps/server/.env"))).rejects.toThrow();
 	});
 
 	test("copies examples, generates the server secrets, keeps existing files", async () => {
+		const root = await freshRoot();
 		let n = 0;
 		const secret = () => {
 			n += 1;
@@ -172,9 +185,7 @@ describe("setupEnvFiles", () => {
 			"1".padStart(64, "0")
 		);
 		expect(envValues(text).get("WAKER_TOKEN")).toBe("2".padStart(64, "0"));
-		expect(
-			permissionBits((await stat(join(root, "apps/server/.env"))).mode)
-		).toBe("600");
+		expect(await modeOf(join(root, "apps/server/.env"))).toBe(OWNER_ONLY);
 		expect(reports.find((r) => r.app === "apps/web")?.copied).toBe(true);
 		expect(await readFile(join(root, "apps/native/.env"), "utf8")).toBe(
 			"EXPO_PUBLIC_SERVER_URL=http://192.168.1.9:3000\n"
@@ -182,6 +193,8 @@ describe("setupEnvFiles", () => {
 	});
 
 	test("a second run changes nothing", async () => {
+		const root = await freshRoot();
+		setupEnvFiles(root, { secret: () => "y".repeat(64) });
 		const before = await readFile(join(root, "apps/server/.env"), "utf8");
 		const reports = setupEnvFiles(root, { secret: () => "x".repeat(64) });
 		expect(reports.find((r) => r.app === "apps/server")).toMatchObject({
@@ -192,8 +205,8 @@ describe("setupEnvFiles", () => {
 		expect(await readFile(join(root, "apps/server/.env"), "utf8")).toBe(before);
 	});
 
-	test("an app without .env or .env.example is skipped", () => {
-		const reports = setupEnvFiles(join(root, "nowhere"));
+	test("an app without .env or .env.example is skipped", async () => {
+		const reports = setupEnvFiles(join(await freshRoot(), "nowhere"));
 		expect(reports.every((r) => r.skipped !== null)).toBe(true);
 	});
 });
@@ -513,31 +526,24 @@ describe("seed", () => {
 			expect(store.load()).toEqual({});
 			store.save({ [DEV_ADMIN_EMAIL]: "pw" });
 			expect(store.load()).toEqual({ [DEV_ADMIN_EMAIL]: "pw" });
-			expect(
-				permissionBits((await stat(join(dir, "nested", "creds.json"))).mode)
-			).toBe("600");
+			expect(await modeOf(join(dir, "nested", "creds.json"))).toBe(OWNER_ONLY);
 		} finally {
 			await rm(dir, { force: true, recursive: true });
 		}
 	});
 });
 
-describe("seed against the e2e mongod", () => {
+/** Skipped (not passed) without a mongod; REQUIRE_MONGO=1 fails instead. */
+const SEED_MONGO = await mongoTestsEnabled();
+describe.skipIf(!SEED_MONGO)("seed against the e2e mongod", () => {
 	let mongo: RunningMongo | null = null;
 	let parent = "";
+	let uri = "";
 
 	beforeAll(async () => {
 		parent = await mkdtemp(join(tmpdir(), "dev-seed-mongo-"));
-		try {
-			mongo = await startMongo(parent, new PassThrough());
-		} catch (error) {
-			if (process.env.REQUIRE_MONGO === "1") {
-				throw error;
-			}
-			process.stdout.write(
-				`MongoDB unavailable, skipping the seed lookup test: ${String(error)}\n`
-			);
-		}
+		mongo = await startMongo(parent, new PassThrough());
+		({ uri } = mongo);
 	});
 
 	afterAll(async () => {
@@ -546,11 +552,8 @@ describe("seed against the e2e mongod", () => {
 	});
 
 	test("userExistsIn keys on the Better Auth user collection", async () => {
-		if (!mongo) {
-			return;
-		}
-		expect(await userExistsIn(mongo.uri, DEV_ADMIN_EMAIL)).toBe(false);
-		const client = await MongoClient.connect(mongo.uri);
+		expect(await userExistsIn(uri, DEV_ADMIN_EMAIL)).toBe(false);
+		const client = await MongoClient.connect(uri);
 		try {
 			await client
 				.db()
@@ -559,15 +562,12 @@ describe("seed against the e2e mongod", () => {
 		} finally {
 			await client.close();
 		}
-		expect(await userExistsIn(mongo.uri, DEV_ADMIN_EMAIL)).toBe(true);
-		expect(await userExistsIn(mongo.uri, "DEV@alchemy.localhost")).toBe(true);
-		expect(await userExistsIn(mongo.uri, DEV_MEMBER_EMAIL)).toBe(false);
+		expect(await userExistsIn(uri, DEV_ADMIN_EMAIL)).toBe(true);
+		expect(await userExistsIn(uri, "DEV@alchemy.localhost")).toBe(true);
+		expect(await userExistsIn(uri, DEV_MEMBER_EMAIL)).toBe(false);
 	});
 
 	test("a persistent dbPath keeps data across restarts", async () => {
-		if (!mongo) {
-			return;
-		}
 		const dbPath = join(parent, "persistent");
 		const first = await startMongo(parent, new PassThrough(), {
 			database: "alchemy-dev",

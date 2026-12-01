@@ -1,7 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-	chmodSync,
-	chownSync,
 	cpSync,
 	existsSync,
 	lstatSync,
@@ -17,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-import { ensureEgressPolicy, hardenUnitDir } from "@alchemy/agent/service";
+import { ensureEgressPolicy } from "@alchemy/agent/service";
 import { GAMES } from "@alchemy/shared/games";
 import { spawnSync } from "bun";
 import {
@@ -39,7 +37,6 @@ import {
 	dockerDaemonConfig,
 	egressScript,
 	gameServerUserData,
-	SHELL_HELPERS,
 	wakerUserData,
 } from "../src/cloud-init";
 import { buildGameServerCommand } from "../src/commands";
@@ -50,11 +47,8 @@ import {
 	DEFAULT_PROVISIONER_DRAIN_MS,
 	linkSharedEntries,
 	migrateLegacyState,
-	RELEASE_READY_MARKER,
-	releasesToPrune,
 	stopDropIn,
 	supervisorStopTimeoutSec,
-	switchCurrent,
 } from "../src/platform-supervisor";
 
 const repoRoot = resolve(import.meta.dir, "../../..");
@@ -187,143 +181,6 @@ describe("cloud-init (v3 H2/H4/H5)", () => {
 		expect(egress).not.toContain("-F ALCHEMY-");
 		expect(egress).not.toContain('-F "$chain"');
 		expect(egress).not.toContain('-N "$chain"');
-	});
-
-	const runEgressScript = (options: {
-		allowSmtp?: boolean;
-		jumpPresent?: boolean;
-		restoreFails?: boolean;
-	}) => {
-		const dir = tempDir("alchemy-egress-");
-		const bin = join(dir, "bin");
-		mkdirSync(bin);
-		const calls = join(dir, "calls.log");
-		const restoreInput = join(dir, "restore.txt");
-		const stub = (name: string, body: string) => {
-			writeFileSync(join(bin, name), `#!/bin/bash\n${body}\n`, {
-				mode: 0o755,
-			});
-		};
-		stub(
-			"docker",
-			`case "$1 $2" in
-  "network inspect") case "$*" in *Options*) echo alchemy0 ;; esac ;;
-esac
-exit 0`
-		);
-		const jumpCheck = options.jumpPresent === false ? "exit 1" : "exit 0";
-		stub(
-			"iptables",
-			`echo "iptables $*" >> "${calls}"
-case "$*" in *"-C DOCKER-USER -i alchemy0"*) ${jumpCheck} ;; esac
-exit 0`
-		);
-		stub(
-			"iptables-restore",
-			`cat >> "${restoreInput}"; exit ${options.restoreFails ? 1 : 0}`
-		);
-		// Never touch the real IPv6 firewall of the machine running the tests.
-		stub("ip6tables", "exit 0");
-		stub("ip6tables-restore", "cat > /dev/null; exit 0");
-		const script = join(dir, "alchemy-egress");
-		writeFileSync(script, egressScript(), { mode: 0o755 });
-		const result = spawnSync(["bash", script], {
-			env: {
-				ALCHEMY_ALLOW_SMTP: options.allowSmtp ? "1" : "0",
-				PATH: `${bin}:/usr/bin:/bin`,
-			},
-		});
-		const read = (path: string) => {
-			try {
-				return readFileSync(path, "utf8");
-			} catch {
-				return "";
-			}
-		};
-		return {
-			calls: read(calls),
-			exitCode: result.exitCode,
-			restore: read(restoreInput),
-		};
-	};
-
-	test("egress script loads one restore transaction and attaches the jumps", () => {
-		const run = runEgressScript({});
-		expect(run.exitCode).toBe(0);
-		expect(run.restore.startsWith("*filter\n:ALCHEMY-DROP - [0:0]\n")).toBe(
-			true
-		);
-		expect(run.restore).toContain(
-			"-A ALCHEMY-EGRESS -d 169.254.0.0/16 -j ALCHEMY-DROP"
-		);
-		expect(run.restore).toContain("--dports 25,465,587 -j ALCHEMY-DROP");
-		expect(run.restore.trimEnd().endsWith("COMMIT")).toBe(true);
-		expect(run.calls).not.toContain(" -F ");
-		expect(run.calls).toContain("-C DOCKER-USER -i alchemy0 -j ALCHEMY-EGRESS");
-		expect(runEgressScript({ allowSmtp: true }).restore).not.toContain(
-			"--dports 25,465,587"
-		);
-	});
-
-	test("egress script fails when the restore or the bridge jump fails", () => {
-		const restoreFailed = runEgressScript({ restoreFails: true });
-		expect(restoreFailed.exitCode).toBe(1);
-		// Nothing is attached to chains that were never committed.
-		expect(restoreFailed.calls).not.toContain("-I DOCKER-USER");
-		expect(runEgressScript({ jumpPresent: false }).exitCode).toBe(1);
-	});
-
-	test("add_apt_key only trusts the pinned primary key", () => {
-		const home = tempDir("alchemy-gpg-");
-		chmodSync(home, 0o700);
-		const env = { ...process.env, GNUPGHOME: home };
-		const gen = spawnSync(
-			[
-				"gpg",
-				"--batch",
-				"--passphrase",
-				"",
-				"--quick-gen-key",
-				"test@example.invalid",
-				"ed25519",
-				"sign",
-				"never",
-			],
-			{ env, stderr: "pipe" }
-		);
-		expect(gen.exitCode).toBe(0);
-		const key = join(home, "key.asc");
-		const exported = spawnSync(["gpg", "--armor", "--export"], { env });
-		writeFileSync(key, exported.stdout);
-		const listing = spawnSync(
-			["gpg", "--with-colons", "--fingerprint", "test@example.invalid"],
-			{ env }
-		).stdout.toString();
-		const fingerprint =
-			listing
-				.split("\n")
-				.find((line) => line.startsWith("fpr"))
-				?.split(":")[9] ?? "";
-		const run = (pinned: string) => {
-			const keyring = join(home, `keyring-${pinned.slice(0, 4)}.gpg`);
-			const script = `${SHELL_HELPERS}
-curl() { local out=""; while [ $# -gt 0 ]; do [ "$1" = "-o" ] && { out="$2"; shift; }; shift; done; cp ${JSON.stringify(key)} "$out"; }
-function sleep { :; } # retry backoff is a no-op here (no real waiting)
-add_apt_key https://example.invalid/key.asc ${pinned} ${JSON.stringify(keyring)}
-`;
-			const result = spawnSync(["bash", "-c", script], {
-				env,
-				stderr: "pipe",
-				stdout: "pipe",
-			});
-			return { code: result.exitCode, keyring };
-		};
-		const good = run(fingerprint);
-		expect(good.code).toBe(0);
-		expect(existsSync(good.keyring)).toBe(true);
-		const bad = run("0".repeat(40));
-		expect(bad.code).toBe(1);
-		expect(existsSync(bad.keyring)).toBe(false);
 	});
 
 	test("the game-server agent env refuses digest-less images (H5)", () => {
@@ -576,62 +433,10 @@ describe("platform supervisor (v3 H12)", () => {
 		}
 		expect(existsSync(join(release, ".alchemy", "state", "x.json"))).toBe(true);
 	});
-
-	test("current switches atomically; old releases are pruned", () => {
-		const root = tempDir("alchemy-releases-");
-		const releases = join(root, "releases");
-		const names = ["r1", "r2", "r3", "r4", "r5"];
-		names.forEach((name, index) => {
-			const dir = join(releases, name);
-			mkdirSync(dir, { recursive: true });
-			writeFileSync(join(dir, RELEASE_READY_MARKER), `${name}\n`);
-			const at = new Date(Date.now() - (names.length - index) * 60_000);
-			utimesSync(dir, at, at);
-		});
-		mkdirSync(join(releases, ".staging-r6"));
-		const current = join(root, "current");
-		switchCurrent(join(releases, "r4"), current);
-		switchCurrent(join(releases, "r5"), current);
-		expect(readlinkSync(current)).toBe(join(releases, "r5"));
-		expect(existsSync(`${current}.next`)).toBe(false);
-		const pruned = releasesToPrune(releases, join(releases, "r1")).map((path) =>
-			path.slice(releases.length + 1)
-		);
-		// Newest three stay; r1 is explicitly kept; staging leftovers go.
-		expect(pruned.sort()).toEqual([".staging-r6", "r2"]);
-		expect(releasesToPrune(join(root, "missing"), "x")).toEqual([]);
-	});
 });
 
+// The unit dir modes and the root-only ownership check: host-linux.test.ts.
 describe("agent launcher hardening (v3 H3/H5)", () => {
-	test("the unit dir and env file become root-only", () => {
-		const dir = tempDir("alchemy-unit-");
-		writeFileSync(join(dir, "env"), "AGENT_TOKEN=x\n");
-		chmodSync(dir, 0o755);
-		chmodSync(join(dir, "env"), 0o644);
-		if (process.getuid?.() === 0) {
-			hardenUnitDir(dir);
-		} else {
-			// Not root (CI runners): the files are ours, so the ownership check
-			// refuses — but only after the modes were tightened.
-			expect(() => hardenUnitDir(dir)).toThrow("not root");
-		}
-		expect(statSync(dir).mode % 0o1000).toBe(0o700);
-		expect(statSync(join(dir, "env")).mode % 0o1000).toBe(0o600);
-	});
-
-	test("refuses to start when the env file is not owned by root", () => {
-		if (process.getuid?.() !== 0) {
-			// Ownership can only be changed (and asserted) as root.
-			expect(process.getuid?.()).not.toBe(0);
-			return;
-		}
-		const dir = tempDir("alchemy-unit-");
-		writeFileSync(join(dir, "env"), "AGENT_TOKEN=x\n");
-		chownSync(join(dir, "env"), 1000, 1000);
-		expect(() => hardenUnitDir(dir)).toThrow("not root");
-	});
-
 	test("the launcher applies the egress policy before the agent runs", () => {
 		const runs: string[][] = [];
 		const deps = (status: number | null, exists = true) => ({

@@ -76,6 +76,12 @@ async function spawnMongod(): Promise<TestMongo> {
 /** REQUIRE_MONGO=1 (CI, e2e lane): an unavailable MongoDB fails the run. */
 export const REQUIRE_MONGO = process.env.REQUIRE_MONGO === "1";
 
+/**
+ * SKIP_MONGO=1 (the quick lane, `bun run test`): Mongo tests report as
+ * skipped without looking for a mongod. Contradicts REQUIRE_MONGO=1.
+ */
+export const SKIP_MONGO = process.env.SKIP_MONGO === "1";
+
 function unavailable(error: unknown): null {
 	if (REQUIRE_MONGO) {
 		throw new Error(
@@ -95,6 +101,12 @@ function unavailable(error: unknown): null {
  * it is missing. With REQUIRE_MONGO=1 a missing binary throws.
  */
 async function probeMongo(): Promise<boolean> {
+	if (SKIP_MONGO) {
+		if (REQUIRE_MONGO) {
+			throw new Error("SKIP_MONGO=1 and REQUIRE_MONGO=1 contradict each other");
+		}
+		return false;
+	}
 	if (process.env.TEST_MONGO_URL) {
 		return true;
 	}
@@ -135,6 +147,9 @@ export function mongoTest(getMongo: () => TestMongo | null) {
  * offline) so integration tests can skip; throws instead with REQUIRE_MONGO=1.
  */
 export async function startTestMongo(): Promise<TestMongo | null> {
+	if (SKIP_MONGO) {
+		return null;
+	}
 	if (process.env.TEST_MONGO_URL) {
 		return { stop: () => Promise.resolve(), uri: process.env.TEST_MONGO_URL };
 	}

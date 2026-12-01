@@ -78,3 +78,31 @@ export async function startMongo(
 		uri: `mongodb://127.0.0.1:${port}/${options.database ?? DEFAULT_DATABASE}`,
 	};
 }
+
+/**
+ * Whether tests that need a mongod should run here. `SKIP_MONGO=1` (the
+ * quick lane) and a missing binary skip them; `REQUIRE_MONGO=1` turns both
+ * into an error, so a Mongo lane can never pass by skipping.
+ */
+export async function mongoTestsEnabled(
+	env: NodeJS.ProcessEnv = process.env
+): Promise<boolean> {
+	const required = env.REQUIRE_MONGO === "1";
+	if (env.SKIP_MONGO === "1") {
+		if (required) {
+			throw new Error("SKIP_MONGO=1 and REQUIRE_MONGO=1 contradict each other");
+		}
+		return false;
+	}
+	try {
+		await MongoBinary.getPath();
+		return true;
+	} catch (error) {
+		if (required) {
+			throw new Error(
+				`MongoDB unavailable and REQUIRE_MONGO=1: ${error instanceof Error ? error.message : String(error)}`
+			);
+		}
+		return false;
+	}
+}

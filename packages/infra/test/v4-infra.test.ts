@@ -7,7 +7,6 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
-	statSync,
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
@@ -50,6 +49,7 @@ import {
 	platformWarnings,
 	readPlatformInputs,
 } from "../src/platform";
+import { expectedBits, permissionBits } from "./stub-host";
 
 const repoRoot = resolve(import.meta.dir, "../../..");
 const tempDir = (prefix: string) => mkdtempSync(join(tmpdir(), prefix));
@@ -487,12 +487,12 @@ describe("agent launcher: persistent state on the Volume (v4 F9)", () => {
 	test("a new key is saved; the Volume copy wins afterwards", () => {
 		const { persistDir, stateDir, sync } = setup();
 		expect(sync()).toEqual({ installed: [], saved: [] });
-		expect(statSync(persistDir).mode % 0o1000).toBe(0o700);
+		expect(permissionBits(persistDir)).toBe(expectedBits(0o700));
 
 		writeFileSync(join(stateDir, keyFile), "key-1");
 		expect(sync()).toEqual({ installed: [], saved: [keyFile] });
 		expect(readFileSync(join(persistDir, keyFile), "utf8")).toBe("key-1");
-		expect(statSync(join(persistDir, keyFile)).mode % 0o1000).toBe(0o600);
+		expect(permissionBits(join(persistDir, keyFile))).toBe(expectedBits(0o600));
 		expect(sync()).toEqual({ installed: [], saved: [] });
 
 		// A replacement VM (empty state dir) gets the persisted key back.
@@ -506,7 +506,7 @@ describe("agent launcher: persistent state on the Volume (v4 F9)", () => {
 			})
 		).toEqual({ installed: [keyFile], saved: [] });
 		expect(readFileSync(join(fresh, keyFile), "utf8")).toBe("key-1");
-		expect(statSync(join(fresh, keyFile)).mode % 0o1000).toBe(0o600);
+		expect(permissionBits(join(fresh, keyFile))).toBe(expectedBits(0o600));
 
 		// A differing local key never overwrites the persisted identity.
 		writeFileSync(join(stateDir, keyFile), "key-2");
