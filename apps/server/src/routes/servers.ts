@@ -38,6 +38,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { type AddonHandler, type AddonUpdate, addonHandler } from "../addons";
 import { staticIpHandler } from "../addons/static-ip";
+import { serverBillingMode } from "../billing/server-billing-mode";
 import { applyRuntimeConfig } from "../lib/apply-config";
 import { clientIp } from "../lib/client-ip";
 import {
@@ -179,6 +180,12 @@ export function createServerRoutes(deps: AppDeps) {
 			return c.json({ checkoutUrl: null, server: store.toDto(server) }, 201);
 		}
 		try {
+			// Money review #4: later usage servers join the account's usage
+			// subscription (one invoice per account) instead of a checkout.
+			if (await billing.joinUsageAccount(server)) {
+				const joined = (await store.findById(serverId)) ?? server;
+				return c.json({ checkoutUrl: null, server: store.toDto(joined) }, 201);
+			}
 			const checkout = await billing.createCheckout(server, {
 				email: user.email,
 				id: user.id,
@@ -845,7 +852,8 @@ function newServerFields(
 			: undefined,
 		autoWake: { enabled: staticIpNow },
 		billing: {
-			mode: input.trial || billing.mode === "disabled" ? "free" : billing.mode,
+			// Money review #13: the deploy's mode; "free" only on operator paths.
+			mode: serverBillingMode(input, billing.mode),
 			...(addonCheckoutLater ? { staticIpRequested: true } : {}),
 		},
 		desiredState: "running",

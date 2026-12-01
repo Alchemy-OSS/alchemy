@@ -6,6 +6,7 @@ import { ServerAddonDtoSchema } from "./addons";
 import { ActorTypeSchema, ApiKeyDtoSchema } from "./api-keys";
 import { BackupRecordDtoSchema } from "./backups-offsite";
 import { CrashSummaryDtoSchema } from "./crashes";
+import { DEFAULT_LOCATION } from "./default-location";
 import { SubdomainSchema } from "./domains";
 import { GameIdSchema } from "./games";
 import { ConsentStatusDtoSchema } from "./legal";
@@ -429,7 +430,8 @@ export const CreateServerInputSchema = z.object({
 	 */
 	acceptEula: z.literal(true).optional(),
 	gameId: GameIdSchema,
-	location: LocationIdSchema,
+	/** Money review #3: absent = Helsinki (`DEFAULT_LOCATION`). */
+	location: LocationIdSchema.default(DEFAULT_LOCATION),
 	name: z.string().trim().min(2).max(48),
 	planId: PlanIdSchema,
 	/**

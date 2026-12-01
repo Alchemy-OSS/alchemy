@@ -10,6 +10,7 @@ import {
 	acquirePlatformLock,
 	releasePlatformLock,
 } from "@alchemy/db/models/platform-lock.model";
+import { UsageMonth } from "@alchemy/db/models/usage-month.model";
 import {
 	UsageRecord,
 	type UsageRecordFields,
@@ -19,23 +20,40 @@ import {
 	billedRunningMinutes,
 	type UsageMeterState,
 } from "@alchemy/shared/plans";
+import { nextMonthStart } from "@alchemy/shared/usage-cap";
 import type { Types } from "mongoose";
 
 import { ADDON_HANDLERS } from "../addons";
 import type { AddonHandler, AddonServerRecord } from "../addons/types";
 import { createLogger, errorMessage } from "../lib/logger";
+import {
+	capAdvances,
+	cappedIncrements,
+	journaledAdvance,
+	ledgerOp,
+	roundUpAdvance,
+	roundUpCapped,
+	sliceCaps,
+} from "./usage-cap";
 import { settleAndReportMinimums } from "./usage-minimum";
+import {
+	ERROR_STATE_SELECT,
+	errorUsageState,
+	RESOURCE_BILLED_STATUSES,
+} from "./usage-state";
 
 const log = createLogger("billing.usage");
 
 export const USAGE_TICK_MS = 5 * 60_000;
 export const USAGE_EVENT_NAME = "gameserver.runtime";
-/** Unreported buckets older than this are no longer retried. */
-const REPORT_WINDOW_MS = 7 * 24 * 60 * 60_000;
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
-/** Longest gap billed at once (an outage longer than this is capped). */
-export const MAX_METERED_MINUTES = REPORT_WINDOW_MS / MINUTE_MS;
+/**
+ * Longest gap billed in one advance (7 days). A longer gap (an outage of
+ * the API) is billed in further advances, one per tick, until the meter
+ * caught up (money review #4: no minutes dropped).
+ */
+export const MAX_METERED_MINUTES = 7 * 24 * 60;
 /** `platform_locks` lease guarding Polar reporting (v3 H11). */
 export const USAGE_LOCK = "usage";
 const USAGE_LOCK_LEASE_MS = 10 * 60_000;
@@ -293,76 +311,7 @@ export class UsageMeter {
 	}
 
 	private async meter(now: Date, lastTick: number): Promise<void> {
-		// Advances an earlier tick claimed but did not finish adding.
-		await replayPendingMeters();
-		// Servers that left a billed state start fresh when they come back.
-		await GameServer.updateMany(
-			{
-				"billing.meteredThrough": { $ne: null },
-				"billing.mode": "usage",
-				"billing.pendingMeter": null,
-				status: { $nin: [...RUNNING_STATUSES, ...HIBERNATED_STATUSES] },
-			},
-			{ $set: { "billing.meteredThrough": null } }
-		).exec();
-		const servers = await GameServer.find({
-			"billing.mode": "usage",
-			status: { $in: [...RUNNING_STATUSES, ...HIBERNATED_STATUSES] },
-		})
-			.select({
-				_id: 1,
-				"billing.meteredThrough": 1,
-				planId: 1,
-				status: 1,
-				userId: 1,
-				wakeCapacity: 1,
-				// What each add-on's billing rule reads (v5 B2: staticIp, trial).
-				...Object.assign(
-					{},
-					...METERED_ADDONS.map((addon) => addon.handler.meter.select)
-				),
-			})
-			.lean()
-			.exec();
-		const claims: MeterClaim[] = [];
-		for (const server of servers) {
-			// v5 B3: a wake waiting for capacity has no VM: Volume only.
-			const state = server.wakeCapacity
-				? "hibernated"
-				: usageStateFor(server.status);
-			const stored = server.billing?.meteredThrough ?? null;
-			// First sight: the server became billed after the previous tick (at
-			// least one minute, as before v3).
-			const from = stored
-				? new Date(stored)
-				: new Date(Math.min(lastTick, now.getTime() - MINUTE_MS));
-			const advance = meterAdvance(from, now);
-			if (!(state && advance)) {
-				continue;
-			}
-			claims.push({
-				advance,
-				pending: {
-					from: advance.from,
-					id: `${server._id.toString()}:${advance.to.getTime()}`,
-					minutes: advance.minutes,
-					planId: server.planId ?? null,
-					state,
-					// Add-ons are billed in every state while on, each by its own
-					// rule (v5 B2: pre-v5 servers keep their Floating IP free).
-					...journalAddonFields(billedAddonIds(server)),
-					userId: server.userId,
-				},
-				serverId: server._id,
-				stored,
-			});
-		}
-		const won = await claimAdvances(claims);
-		await applyMeters(
-			won.map((claim) => ({ pending: claim.pending, serverId: claim.serverId }))
-		);
-		// v5 H3: round ended VM lifetimes up to whole billed hours.
-		await applyVmRoundUps();
+		await meterServers(now, lastTick);
 	}
 
 	/** `report()` under the platform-wide usage lease; 0 while another instance holds it. */
@@ -410,8 +359,9 @@ export class UsageMeter {
 	 */
 	private async report(now: Date): Promise<number> {
 		const records = await UsageRecord.find({
+			// Money review #4: no age limit; old buckets keep the capped backoff
+			// and operators are alerted (`alertStaleUsage`).
 			$or: [{ nextAttemptAt: null }, { nextAttemptAt: { $lte: now } }],
-			periodStart: { $gte: new Date(now.getTime() - REPORT_WINDOW_MS) },
 			status: "pending",
 		})
 			.sort({ periodStart: 1 })
@@ -485,26 +435,172 @@ export interface MeterAdvance {
 }
 
 /**
- * Whole minutes between `from` and `now` (capped at MAX_METERED_MINUTES;
- * a longer gap skips ahead to `now`). Null when less than a minute passed.
+ * Whole minutes between `from` and `now`, at most MAX_METERED_MINUTES: a
+ * longer gap is billed from `from` on and the rest in the next advances
+ * (money review #4, before it skipped ahead and dropped the gap). Null
+ * when less than a minute passed.
  */
 export function meterAdvance(from: Date, now: Date): MeterAdvance | null {
-	const elapsed = Math.floor((now.getTime() - from.getTime()) / MINUTE_MS);
+	const elapsed = Math.min(
+		Math.floor((now.getTime() - from.getTime()) / MINUTE_MS),
+		MAX_METERED_MINUTES
+	);
 	if (elapsed < 1) {
 		return null;
-	}
-	if (elapsed > MAX_METERED_MINUTES) {
-		return {
-			from: new Date(now.getTime() - MAX_METERED_MINUTES * MINUTE_MS),
-			minutes: MAX_METERED_MINUTES,
-			to: now,
-		};
 	}
 	return {
 		from,
 		minutes: elapsed,
 		to: new Date(from.getTime() + elapsed * MINUTE_MS),
 	};
+}
+
+/** Statuses the meter looks at (money review #4: `error` by its resources). */
+const METERED_STATUSES: readonly ServerStatus[] = [
+	...RUNNING_STATUSES,
+	...HIBERNATED_STATUSES,
+	...RESOURCE_BILLED_STATUSES,
+];
+
+/** The billed state of a metered server right now; null = not billed. */
+function meteredState(
+	server: Parameters<typeof errorUsageState>[0] & {
+		status: ServerStatus;
+		wakeCapacity?: unknown;
+	}
+): UsageState | null {
+	// v5 B3: a wake waiting for capacity has no VM: Volume only.
+	if (server.wakeCapacity) {
+		return "hibernated";
+	}
+	return server.status === "error"
+		? errorUsageState(server)
+		: usageStateFor(server.status);
+}
+
+/**
+ * One metering pass over usage-billed servers (all, or those matching
+ * `only`): replay unfinished advances, claim and journal each server's
+ * advance with its capped minutes (money review #3), add them to the hourly
+ * buckets and apply VM round-ups. Returns the number of advances billed.
+ */
+async function meterServers(
+	now: Date,
+	lastTick: number,
+	only: Record<string, unknown> = {}
+): Promise<number> {
+	// Advances an earlier tick claimed but did not finish adding.
+	await replayPendingMeters();
+	// Servers that left a billed state start fresh when they come back.
+	await GameServer.updateMany(
+		{
+			...only,
+			"billing.meteredThrough": { $ne: null },
+			"billing.mode": "usage",
+			"billing.pendingMeter": null,
+			status: { $nin: [...METERED_STATUSES] },
+		},
+		{ $set: { "billing.meteredThrough": null } }
+	).exec();
+	const servers = await GameServer.find({
+		...only,
+		"billing.mode": "usage",
+		status: { $in: [...METERED_STATUSES] },
+	})
+		.select({
+			_id: 1,
+			"billing.meteredThrough": 1,
+			planId: 1,
+			status: 1,
+			userId: 1,
+			wakeCapacity: 1,
+			...ERROR_STATE_SELECT,
+			// What each add-on's billing rule reads (v5 B2: staticIp, trial).
+			...Object.assign(
+				{},
+				...METERED_ADDONS.map((addon) => addon.handler.meter.select)
+			),
+		})
+		.lean()
+		.exec();
+	const claims: MeterClaim[] = [];
+	const unbilled: Types.ObjectId[] = [];
+	for (const server of servers) {
+		const state = meteredState(server);
+		const stored = server.billing?.meteredThrough ?? null;
+		if (!state) {
+			// An `error` server with nothing at Hetzner: not billed, starts fresh.
+			if (stored) {
+				unbilled.push(server._id);
+			}
+			continue;
+		}
+		// First sight: the server became billed after the previous tick (at
+		// least one minute, as before v3).
+		const from = stored
+			? new Date(stored)
+			: new Date(Math.min(lastTick, now.getTime() - MINUTE_MS));
+		// Money review #3: an advance never crosses a UTC month (own cap each).
+		const until = Math.min(now.getTime(), nextMonthStart(from).getTime());
+		const advance = meterAdvance(from, new Date(until));
+		if (!advance) {
+			continue;
+		}
+		claims.push({
+			advance,
+			pending: {
+				from: advance.from,
+				id: `${server._id.toString()}:${advance.to.getTime()}`,
+				minutes: advance.minutes,
+				planId: server.planId ?? null,
+				state,
+				// Add-ons are billed in every state while on, each by its own
+				// rule (v5 B2; money review #5: pre-v5 servers after the notice).
+				...journalAddonFields(billedAddonIds(server)),
+				userId: server.userId,
+			},
+			serverId: server._id,
+			stored,
+		});
+	}
+	if (unbilled.length > 0) {
+		await GameServer.updateMany(
+			{ _id: { $in: unbilled }, "billing.pendingMeter": null },
+			{ $set: { "billing.meteredThrough": null } }
+		).exec();
+	}
+	await capAdvances(claims);
+	const won = await claimAdvances(claims);
+	await applyMeters(
+		won.map((claim) => ({ pending: claim.pending, serverId: claim.serverId }))
+	);
+	// v5 H3: round ended VM lifetimes up to whole billed hours.
+	await applyVmRoundUps();
+	return won.length;
+}
+
+/** Passes {@link meterServerUntilNow} makes at most (a 7-day gap per pass). */
+const FINAL_METER_PASSES = 60;
+
+/**
+ * Money review #4: bill a usage server up to now before it is deleted,
+ * so the minutes since the last tick are not lost when it leaves the
+ * billed statuses. Its buckets stay and the outbox reports them after the
+ * delete. Catches up a long gap in several passes. No-op for servers not
+ * billed by usage.
+ */
+export async function meterServerUntilNow(
+	serverId: Types.ObjectId,
+	now = new Date()
+): Promise<void> {
+	for (let pass = 0; pass < FINAL_METER_PASSES; pass += 1) {
+		const billed = await meterServers(now, now.getTime() - MINUTE_MS, {
+			_id: serverId,
+		});
+		if (billed === 0) {
+			return;
+		}
+	}
 }
 
 /** Split `minutes` starting at `from` across UTC hour buckets. */
@@ -587,41 +683,54 @@ const APPLIED_METERS_KEPT = 50;
 
 /** Bucket increments of one journaled advance, skipped where already applied. */
 function bucketOps({ pending, serverId }: PendingApply) {
-	return hourSlices(new Date(pending.from), pending.minutes).map((slice) => ({
-		updateOne: {
-			// Keyed by plan too: after a mid-hour plan change the next tick
-			// opens a bucket billed at the new plan.
-			filter: {
-				appliedMeters: { $ne: pending.id },
-				periodStart: slice.periodStart,
-				planId: pending.planId,
-				serverId,
+	const slices = hourSlices(new Date(pending.from), pending.minutes);
+	// Money review #3: minutes over the monthly cap stay out of the billed
+	// totals and are kept as `cappedMinutes.<state>` for audit.
+	const caps = sliceCaps(slices, pending.capped);
+	return slices.map((slice, index) => {
+		const cut = caps[index] ?? {};
+		const billed = (state: string) => slice.minutes - (cut[state] ?? 0);
+		return {
+			updateOne: {
+				// Keyed by plan too: after a mid-hour plan change the next tick
+				// opens a bucket billed at the new plan.
+				filter: {
+					appliedMeters: { $ne: pending.id },
+					periodStart: slice.periodStart,
+					planId: pending.planId,
+					serverId,
+				},
+				update: {
+					$inc: {
+						minutesHibernated:
+							pending.state === "hibernated" ? billed("hibernated") : 0,
+						minutesRunning: pending.state === "running" ? billed("running") : 0,
+						// Add-ons in parallel (v5 B2: minutesStaticIp).
+						...addonFields("minutesField", (addon) =>
+							journaledAddonOn(pending, addon) ? billed(addon.state) : 0
+						),
+						...cappedIncrements(cut),
+					},
+					$push: {
+						appliedMeters: {
+							$each: [pending.id],
+							$slice: -APPLIED_METERS_KEPT,
+						},
+					},
+					// Outbox: new minutes are pending until ingested.
+					$set: { status: "pending" },
+					$setOnInsert: {
+						planScopedIds: true,
+						reportedMinutesHibernated: 0,
+						reportedMinutesRunning: 0,
+						...addonFields("reportedField", () => 0),
+						userId: pending.userId,
+					},
+				},
+				upsert: true,
 			},
-			update: {
-				$inc: {
-					minutesHibernated: pending.state === "hibernated" ? slice.minutes : 0,
-					minutesRunning: pending.state === "running" ? slice.minutes : 0,
-					// Add-ons in parallel (v5 B2: minutesStaticIp).
-					...addonFields("minutesField", (addon) =>
-						journaledAddonOn(pending, addon) ? slice.minutes : 0
-					),
-				},
-				$push: {
-					appliedMeters: { $each: [pending.id], $slice: -APPLIED_METERS_KEPT },
-				},
-				// Outbox: new minutes are pending until ingested.
-				$set: { status: "pending" },
-				$setOnInsert: {
-					planScopedIds: true,
-					reportedMinutesHibernated: 0,
-					reportedMinutesRunning: 0,
-					...addonFields("reportedField", () => 0),
-					userId: pending.userId,
-				},
-			},
-			upsert: true,
-		},
-	}));
+		};
+	});
 }
 
 /**
@@ -659,6 +768,11 @@ async function applyVmRoundUps(): Promise<void> {
 		for (const roundUp of server.billing?.vmRoundUps ?? []) {
 			const minutes = vmRoundUpMinutes(roundUp);
 			if (minutes > 0) {
+				// Money review #3: the round-up counts toward the monthly cap.
+				const capped = await roundUpCapped(server._id, roundUp, minutes);
+				if (capped === null) {
+					continue;
+				}
 				try {
 					await UsageRecord.updateOne(
 						{
@@ -668,7 +782,10 @@ async function applyVmRoundUps(): Promise<void> {
 							serverId: server._id,
 						},
 						{
-							$inc: { minutesRunning: minutes },
+							$inc: {
+								minutesRunning: minutes - capped,
+								...cappedIncrements({ running: capped }),
+							},
 							$push: {
 								appliedMeters: {
 									$each: [roundUp.id],
@@ -693,6 +810,13 @@ async function applyVmRoundUps(): Promise<void> {
 						throw error;
 					}
 				}
+				await ignoringApplied(
+					UsageMonth.bulkWrite([
+						ledgerOp(server._id, roundUpAdvance(roundUp, minutes), {
+							running: capped,
+						}),
+					])
+				);
 			}
 			await GameServer.updateOne(
 				{ _id: server._id },
@@ -718,6 +842,17 @@ function onlyAlreadyApplied(error: unknown): boolean {
 	);
 }
 
+/** Await an idempotent bulk write, ignoring writes already applied. */
+async function ignoringApplied(write: Promise<unknown>): Promise<void> {
+	try {
+		await write;
+	} catch (error) {
+		if (!onlyAlreadyApplied(error)) {
+			throw error;
+		}
+	}
+}
+
 /**
  * Phase two: add the journaled minutes to the buckets (idempotent per
  * advance id), then clear each server's journal entry. A failure leaves
@@ -727,14 +862,18 @@ async function applyMeters(applies: PendingApply[]): Promise<void> {
 	if (applies.length === 0) {
 		return;
 	}
-	const ops = applies.flatMap(bucketOps);
-	try {
-		await UsageRecord.bulkWrite(ops, { ordered: false });
-	} catch (error) {
-		if (!onlyAlreadyApplied(error)) {
-			throw error;
-		}
-	}
+	await ignoringApplied(
+		UsageRecord.bulkWrite(applies.flatMap(bucketOps), { ordered: false })
+	);
+	// Money review #3: what the month billed so far, for the cap.
+	await ignoringApplied(
+		UsageMonth.bulkWrite(
+			applies.map(({ pending, serverId }) =>
+				ledgerOp(serverId, journaledAdvance(pending), pending.capped)
+			),
+			{ ordered: false }
+		)
+	);
 	await GameServer.bulkWrite(
 		applies.map(({ pending, serverId }) => ({
 			updateOne: {

@@ -4,7 +4,8 @@ import { closeDb, createDb, syncIndexes } from "@alchemy/db";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
-import { PLANS } from "@alchemy/shared/plans";
+import type { ProvisionAction } from "@alchemy/shared/api";
+import { PLANS, type PlanId } from "@alchemy/shared/plans";
 
 import { BillingService, PLAN_CHANGE_PRORATION } from "../src/billing/service";
 import { JobQueue } from "../src/provisioner/queue";
@@ -107,7 +108,7 @@ function makeBilling() {
 }
 
 /** A paid, running server whose plan subscription is `sub_1`. */
-function paidServer(planId: string, fields: Record<string, unknown> = {}) {
+function paidServer(planId: PlanId, fields: Record<string, unknown> = {}) {
 	return GameServer.create({
 		billing: {
 			currentPeriodEnd: PERIOD_END,
@@ -146,45 +147,51 @@ function updated(
 
 const load = (id: unknown) => GameServer.findById(id).lean().exec();
 
-const jobCount = (action: string) =>
+const jobCount = (action: ProvisionAction) =>
 	ProvisionJob.countDocuments({ action }).exec();
 
 const activityCount = (type: string) =>
 	ActivityLog.countDocuments({ type }).exec();
 
 describe("plan change proration (mongo)", () => {
-	itMongo("an upgrade is charged at once (invoice)", async () => {
-		const { billing } = makeBilling();
-		const server = await paidServer("ember");
-		const result = await billing.changePlan(server, PLANS.blaze);
-		expect(result).toEqual({ updated: true });
-		expect(PLAN_CHANGE_PRORATION).toBe("invoice");
-		expect(calls).toEqual([
-			{
-				args: {
-					id: "sub_1",
-					subscriptionUpdate: {
-						productId: "prod_blaze",
-						prorationBehavior: "invoice",
+	itMongo(
+		"an upgrade adds the difference to the next invoice (prorate)",
+		async () => {
+			const { billing } = makeBilling();
+			const server = await paidServer("ember");
+			const result = await billing.changePlan(server, PLANS.blaze);
+			expect(result).toEqual({ updated: true });
+			expect(PLAN_CHANGE_PRORATION).toBe("prorate");
+			expect(calls).toEqual([
+				{
+					args: {
+						id: "sub_1",
+						subscriptionUpdate: {
+							productId: "prod_blaze",
+							prorationBehavior: "prorate",
+						},
 					},
+					method: "subscriptions.update",
 				},
-				method: "subscriptions.update",
-			},
-		]);
-	});
+			]);
+		}
+	);
 
-	itMongo("a downgrade moves the subscription at once too", async () => {
-		const { billing } = makeBilling();
-		const server = await paidServer("blaze");
-		await billing.changePlan(server, PLANS.ember);
-		expect(calls[0]?.args).toEqual({
-			id: "sub_1",
-			subscriptionUpdate: {
-				productId: "prod_ember",
-				prorationBehavior: "invoice",
-			},
-		});
-	});
+	itMongo(
+		"a downgrade moves the subscription at once, credited on the next invoice",
+		async () => {
+			const { billing } = makeBilling();
+			const server = await paidServer("blaze");
+			await billing.changePlan(server, PLANS.ember);
+			expect(calls[0]?.args).toEqual({
+				id: "sub_1",
+				subscriptionUpdate: {
+					productId: "prod_ember",
+					prorationBehavior: "prorate",
+				},
+			});
+		}
+	);
 });
 
 describe("subscription product mismatch (mongo)", () => {

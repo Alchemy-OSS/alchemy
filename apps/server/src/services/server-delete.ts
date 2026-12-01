@@ -12,8 +12,12 @@ import { ServerInvite } from "@alchemy/db/models/server-invite.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import { TrialAccount } from "@alchemy/db/models/trial-account.model";
 
+import { meterServerUntilNow } from "../billing/usage";
+import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
 import { logActivity } from "./activity";
+
+const log = createLogger("server-delete");
 
 /**
  * Names a deleted server gives up (v4 F5): its custom domains (unique
@@ -99,6 +103,17 @@ export async function requestServerDeletion(
 	const serverId = server._id.toString();
 	if (server.status === "deleting") {
 		return server;
+	}
+	// Money review #4: bill usage up to the delete; the buckets stay and the
+	// outbox reports them after the server is gone. A failure never blocks
+	// the delete: a claimed advance is replayed by the next meter tick.
+	if (server.billing?.mode === "usage") {
+		await meterServerUntilNow(server._id).catch((error: unknown) =>
+			log.error("final usage meter failed", {
+				error: errorMessage(error),
+				serverId,
+			})
+		);
 	}
 	await billing.cancel(server);
 	deps.bus.publishPublicStatusChange([server.subdomain]);

@@ -1,0 +1,276 @@
+import {
+	dueUnpaidWarning,
+	UNPAID_GRACE_DAYS,
+	unpaidDeletionAt,
+	unpaidGraceOver,
+	unpaidWarningText,
+} from "@alchemy/shared/billing-grace";
+import type { Backup } from "@alchemy/shared/protocol";
+
+import { type EmailTransport, escapeHtml } from "../lib/email";
+import { createLogger, errorMessage } from "../lib/logger";
+import type { ActivityInput } from "../services/activity";
+
+const log = createLogger("billing.unpaid");
+
+/** `context.reason` of the wake that makes the final backup possible. */
+export const UNPAID_FINAL_BACKUP_REASON = "unpaid_final_backup";
+
+/**
+ * How long the final backup may take (wake, backup, offsite upload) before
+ * the server is deleted without it, so a server whose VM never comes back
+ * does not keep its Volume forever.
+ */
+export const FINAL_BACKUP_TIMEOUT_MS = 6 * 60 * 60_000;
+
+/** Activity type of every step (the notifier sends it as `server.deletion_scheduled`). */
+export const UNPAID_WARNING_ACTIVITY = "server.deletion_scheduled";
+export const UNPAID_BACKUP_ACTIVITY = "billing.unpaid_final_backup";
+
+/** Fields that start the grace clock of a suspension (`suspendPlanServer`). */
+export function unpaidClockStart(now: Date): Record<string, unknown> {
+	return {
+		"billing.unpaidFinalBackup": null,
+		"billing.unpaidSince": now,
+		"billing.unpaidWarnings": [],
+	};
+}
+
+/** Fields that stop the clock once the server is paid again. */
+export const UNPAID_CLOCK_CLEARED: Readonly<Record<string, unknown>> = {
+	"billing.unpaidFinalBackup": null,
+	"billing.unpaidSince": null,
+	"billing.unpaidWarnings": [],
+};
+
+/** What the grace sweep reads of a server. */
+export interface UnpaidServer {
+	billing: {
+		unpaidFinalBackup?: { backupId: string | null; startedAt: Date } | null;
+		unpaidSince?: Date | null;
+		unpaidWarnings?: number[];
+	};
+	id: string;
+	name: string;
+	planId: string;
+	trial?: { active?: boolean } | null;
+	userId: string;
+}
+
+/** Storage of the grace sweep (Mongo in production, a fake in unit tests). */
+export interface UnpaidGraceStore {
+	/** Starts the final backup step once (false: already started or paid). */
+	claimFinalBackup: (serverId: string, now: Date) => Promise<boolean>;
+	/** Marks a warning day sent once (false: already sent or paid meanwhile). */
+	claimWarning: (serverId: string, day: number) => Promise<boolean>;
+	/** Whether the offsite copy of the backup is complete. */
+	finalBackupUploaded: (serverId: string, backupId: string) => Promise<boolean>;
+	/** Keeps the final backup after the server is deleted (until it expires). */
+	keepFinalBackup: (serverId: string, backupId: string) => Promise<void>;
+	/** Servers whose grace clock runs (suspended, not deleted, not paid). */
+	listUnpaid: (now: Date) => Promise<UnpaidServer[]>;
+	ownerEmail: (userId: string) => Promise<string | null>;
+	/** Records a final backup id (only while the step is still the same one). */
+	recordFinalBackupId: (serverId: string, backupId: string) => Promise<void>;
+	/** The server again, or null when it was paid or deleted meanwhile. */
+	stillUnpaid: (serverId: string) => Promise<UnpaidServer | null>;
+}
+
+export interface UnpaidGraceDeps {
+	activity: (input: ActivityInput) => Promise<void>;
+	/** `backup.create` on the server's agent. */
+	createBackup: (serverId: string, name: string) => Promise<Backup>;
+	/** The normal delete path (`requestServerDeletion`). */
+	deleteServer: (serverId: string, message: string) => Promise<void>;
+	email: Pick<EmailTransport, "send"> | null;
+	isConnected: (serverId: string) => boolean;
+	/** Offsite retention of the server's plan; 0 = no final backup. */
+	offsiteRetentionDays: (server: UnpaidServer) => number;
+	/** Records the agent backup and copies it offsite once it is ready. */
+	recordBackup: (serverId: string, backup: Backup) => Promise<void>;
+	store: UnpaidGraceStore;
+	/** Queues a wake so an agent can make the backup. */
+	wake: (serverId: string) => Promise<void>;
+	webUrl: string;
+}
+
+/** What one sweep did. */
+export interface UnpaidGraceResult {
+	backups: number;
+	deleted: number;
+	warned: number;
+}
+
+/**
+ * Money review #2: warn the owners of unpaid servers (day 0, 7 and 13),
+ * and once the grace period is over make a final offsite backup when the
+ * plan includes offsite backups, then delete the server through the normal
+ * delete path so its Volume and Floating IP are freed. One step per server
+ * and sweep; the maintenance loop runs it every 10 minutes.
+ */
+export async function runUnpaidGrace(
+	deps: UnpaidGraceDeps,
+	now = new Date()
+): Promise<UnpaidGraceResult> {
+	const result: UnpaidGraceResult = { backups: 0, deleted: 0, warned: 0 };
+	for (const server of await deps.store.listUnpaid(now)) {
+		try {
+			await stepServer(deps, server, now, result);
+		} catch (error) {
+			log.error("unpaid grace step failed", {
+				error: errorMessage(error),
+				serverId: server.id,
+			});
+		}
+	}
+	return result;
+}
+
+async function stepServer(
+	deps: UnpaidGraceDeps,
+	server: UnpaidServer,
+	now: Date,
+	result: UnpaidGraceResult
+): Promise<void> {
+	const since = server.billing.unpaidSince;
+	if (!since) {
+		return;
+	}
+	if (!unpaidGraceOver(since, now)) {
+		const day = dueUnpaidWarning(
+			since,
+			now,
+			server.billing.unpaidWarnings ?? []
+		);
+		if (day !== null && (await deps.store.claimWarning(server.id, day))) {
+			await warn(deps, server, since, day);
+			result.warned += 1;
+		}
+		return;
+	}
+	const retentionDays = deps.offsiteRetentionDays(server);
+	if (retentionDays <= 0) {
+		await deleteUnpaid(deps, server.id, "no final backup (not in the plan)");
+		result.deleted += 1;
+		return;
+	}
+	const step = await finalBackupStep(deps, server, now);
+	if (step === "backup_started") {
+		result.backups += 1;
+	} else if (step === "deleted") {
+		result.deleted += 1;
+	}
+}
+
+type FinalBackupStep = "waiting" | "backup_started" | "deleted";
+
+/**
+ * The final backup, one step per sweep: queue a wake, ask the agent for a
+ * backup once it is online (copied offsite when ready), then delete the
+ * server once the offsite copy is complete, or without it after
+ * {@link FINAL_BACKUP_TIMEOUT_MS}.
+ */
+async function finalBackupStep(
+	deps: UnpaidGraceDeps,
+	server: UnpaidServer,
+	now: Date
+): Promise<FinalBackupStep> {
+	const final = server.billing.unpaidFinalBackup;
+	if (!final) {
+		if (await deps.store.claimFinalBackup(server.id, now)) {
+			await deps.wake(server.id);
+			await deps.activity({
+				message:
+					"The unpaid server is woken once to make a final backup before it is deleted",
+				serverId: server.id,
+				type: UNPAID_BACKUP_ACTIVITY,
+			});
+		}
+		return "waiting";
+	}
+	const timedOut =
+		now.getTime() - new Date(final.startedAt).getTime() >=
+		FINAL_BACKUP_TIMEOUT_MS;
+	if (final.backupId) {
+		if (await deps.store.finalBackupUploaded(server.id, final.backupId)) {
+			await deps.store.keepFinalBackup(server.id, final.backupId);
+			await deleteUnpaid(deps, server.id, "after its final backup");
+			return "deleted";
+		}
+	} else if (deps.isConnected(server.id)) {
+		const backup = await deps.createBackup(
+			server.id,
+			"Final backup before deletion"
+		);
+		await deps.store.recordFinalBackupId(server.id, backup.id);
+		await deps.recordBackup(server.id, backup);
+		return "backup_started";
+	}
+	if (!timedOut) {
+		return "waiting";
+	}
+	await deps.activity({
+		message:
+			"The final backup could not be made in time; the server is deleted without it",
+		metadata: { backupId: final.backupId },
+		serverId: server.id,
+		type: UNPAID_BACKUP_ACTIVITY,
+	});
+	await deleteUnpaid(deps, server.id, "without a final backup (it failed)");
+	return "deleted";
+}
+
+/** Delete through the normal path, unless it was paid or deleted meanwhile. */
+async function deleteUnpaid(
+	deps: UnpaidGraceDeps,
+	serverId: string,
+	detail: string
+): Promise<void> {
+	if (!(await deps.store.stillUnpaid(serverId))) {
+		return;
+	}
+	await deps.deleteServer(
+		serverId,
+		`Server deleted: unpaid for ${UNPAID_GRACE_DAYS} days, ${detail}`
+	);
+}
+
+async function warn(
+	deps: UnpaidGraceDeps,
+	server: UnpaidServer,
+	since: Date,
+	day: number
+): Promise<void> {
+	const deletionAt = unpaidDeletionAt(since);
+	const payUrl = `${deps.webUrl}/servers/${server.id}/settings`;
+	const { subject, text } = unpaidWarningText({
+		backupRetentionDays: deps.offsiteRetentionDays(server),
+		deletionAt,
+		payUrl,
+		serverName: server.name,
+	});
+	await deps.activity({
+		message: subject,
+		metadata: {
+			deletionAt: deletionAt.toISOString(),
+			reason: "unpaid",
+			warningDay: day,
+		},
+		serverId: server.id,
+		type: UNPAID_WARNING_ACTIVITY,
+	});
+	const to = await deps.store.ownerEmail(server.userId);
+	if (!(deps.email && to)) {
+		return;
+	}
+	const html = text
+		.split("\n\n")
+		.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
+		.join("");
+	await deps.email.send({ html, subject, text, to }).catch((error: unknown) =>
+		log.warn("unpaid warning email failed", {
+			error: errorMessage(error),
+			serverId: server.id,
+		})
+	);
+}

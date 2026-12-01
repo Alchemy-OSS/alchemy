@@ -1,0 +1,177 @@
+import { toObjectId } from "@alchemy/db/ids";
+import { BackupRecord } from "@alchemy/db/models/backup-record.model";
+import {
+	GameServer,
+	type GameServerFields,
+	GONE_SERVER_STATUSES,
+} from "@alchemy/db/models/game-server.model";
+import { getPlan, serverLimits } from "@alchemy/shared/plans";
+import type { Types } from "mongoose";
+
+import { logActivity } from "../services/activity";
+import { requestServerDeletion } from "../services/server-delete";
+import { findUser } from "../services/users";
+import type { AppDeps } from "../types";
+import {
+	UNPAID_FINAL_BACKUP_REASON,
+	type UnpaidGraceDeps,
+	type UnpaidGraceStore,
+	type UnpaidServer,
+} from "./unpaid-grace";
+
+type ServerLean = Pick<
+	GameServerFields,
+	"billing" | "name" | "planId" | "trial" | "userId"
+> & { _id: Types.ObjectId };
+
+const SELECT = {
+	_id: 1,
+	"billing.unpaidFinalBackup": 1,
+	"billing.unpaidSince": 1,
+	"billing.unpaidWarnings": 1,
+	name: 1,
+	planId: 1,
+	trial: 1,
+	userId: 1,
+};
+
+function toUnpaid(server: ServerLean): UnpaidServer {
+	return {
+		billing: {
+			unpaidFinalBackup: server.billing?.unpaidFinalBackup ?? null,
+			unpaidSince: server.billing?.unpaidSince ?? null,
+			unpaidWarnings: server.billing?.unpaidWarnings ?? [],
+		},
+		id: server._id.toString(),
+		name: server.name,
+		planId: server.planId,
+		trial: server.trial,
+		userId: server.userId,
+	};
+}
+
+/** Filter of a server whose clock runs. */
+function unpaidFilter(serverId?: string): Record<string, unknown> {
+	return {
+		...(serverId ? { _id: toObjectId(serverId) } : {}),
+		"billing.unpaidSince": { $type: "date" },
+		status: { $nin: GONE_SERVER_STATUSES },
+		suspendedAt: { $ne: null },
+	};
+}
+
+/** The grace sweep's storage on MongoDB. */
+export const mongoUnpaidGraceStore: UnpaidGraceStore = {
+	async claimFinalBackup(serverId, now) {
+		const result = await GameServer.updateOne(
+			{ ...unpaidFilter(serverId), "billing.unpaidFinalBackup": null },
+			{
+				$set: {
+					"billing.unpaidFinalBackup": { backupId: null, startedAt: now },
+				},
+			}
+		).exec();
+		return result.modifiedCount === 1;
+	},
+	async claimWarning(serverId, day) {
+		const result = await GameServer.updateOne(
+			{ ...unpaidFilter(serverId), "billing.unpaidWarnings": { $ne: day } },
+			{ $addToSet: { "billing.unpaidWarnings": day } }
+		).exec();
+		return result.modifiedCount === 1;
+	},
+	async finalBackupUploaded(serverId, backupId) {
+		const record = await BackupRecord.exists({
+			backupId,
+			s3Key: { $ne: null },
+			serverId: toObjectId(serverId),
+			uploadedAt: { $ne: null },
+		}).exec();
+		return record !== null;
+	},
+	async keepFinalBackup(serverId, backupId) {
+		await BackupRecord.updateOne(
+			{ backupId, serverId: toObjectId(serverId) },
+			{ $set: { keepAfterServerDeleted: true } }
+		).exec();
+	},
+	async listUnpaid(now) {
+		// Servers suspended before the grace period existed start their clock now.
+		await GameServer.updateMany(
+			{
+				"billing.unpaidSince": null,
+				status: { $nin: GONE_SERVER_STATUSES },
+				suspendedAt: { $ne: null },
+			},
+			{ $set: { "billing.unpaidSince": now, "billing.unpaidWarnings": [] } }
+		).exec();
+		const servers = await GameServer.find(unpaidFilter())
+			.select(SELECT)
+			.lean<ServerLean[]>()
+			.exec();
+		return servers.map(toUnpaid);
+	},
+	async ownerEmail(userId) {
+		return (await findUser(userId))?.email ?? null;
+	},
+	async recordFinalBackupId(serverId, backupId) {
+		await GameServer.updateOne(
+			{ ...unpaidFilter(serverId), "billing.unpaidFinalBackup.backupId": null },
+			{ $set: { "billing.unpaidFinalBackup.backupId": backupId } }
+		).exec();
+	},
+	async stillUnpaid(serverId) {
+		const server = await GameServer.findOne(unpaidFilter(serverId))
+			.select(SELECT)
+			.lean<ServerLean>()
+			.exec();
+		return server ? toUnpaid(server) : null;
+	},
+};
+
+/** Production wiring of the grace sweep (maintenance chore). */
+export function unpaidGraceDeps(
+	deps: Pick<
+		AppDeps,
+		| "billing"
+		| "bus"
+		| "config"
+		| "email"
+		| "hub"
+		| "offsite"
+		| "queue"
+		| "store"
+	>
+): UnpaidGraceDeps {
+	return {
+		activity: logActivity,
+		createBackup: (serverId, name) =>
+			deps.hub.call(serverId, "backup.create", { name }),
+		deleteServer: async (serverId, message) => {
+			const server = await deps.store.findById(serverId);
+			if (server) {
+				await requestServerDeletion(deps, server, null, message);
+			}
+		},
+		email: deps.email,
+		isConnected: (serverId) => deps.hub.isConnected(serverId),
+		offsiteRetentionDays: (server) => {
+			const plan = getPlan(server.planId);
+			if (!(deps.offsite.enabled && plan)) {
+				return 0;
+			}
+			const limits = serverLimits(plan, Boolean(server.trial?.active));
+			return limits.backupSlots > 0 ? limits.backupRetentionDays : 0;
+		},
+		recordBackup: async (serverId, backup) => {
+			await deps.offsite.recordCreated(serverId, backup, null, true);
+		},
+		store: mongoUnpaidGraceStore,
+		wake: async (serverId) => {
+			await deps.queue.enqueue(serverId, "wake", {
+				context: { reason: UNPAID_FINAL_BACKUP_REASON },
+			});
+		},
+		webUrl: deps.config.publicWebUrl,
+	};
+}

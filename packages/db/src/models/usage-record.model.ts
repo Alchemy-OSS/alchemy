@@ -18,6 +18,11 @@ export interface UsageRecordFields {
 	/** Failed ingest attempts since the last success (outbox backoff, F7b). */
 	attempts: number;
 	/**
+	 * Money review #3: minutes per meter state over the monthly cap, kept
+	 * for audit and never sent to Polar. No schema default (created by `$inc`).
+	 */
+	cappedMinutes?: Record<string, number>;
+	/**
 	 * Cumulative totals frozen for the segment being ingested (null = none in
 	 * flight). Retries resend exactly this segment (same event id, same
 	 * minutes) until it is acknowledged; newer minutes wait for the next one.
@@ -59,6 +64,7 @@ const usageRecordSchema = new Schema<UsageRecordFields>(
 	{
 		appliedMeters: { default: () => [], type: [String] },
 		attempts: { default: 0, type: Number },
+		cappedMinutes: { type: Schema.Types.Mixed },
 		inflightMinutesHibernated: { default: null, type: Number },
 		inflightMinutesRunning: { default: null, type: Number },
 		inflightMinutesStaticIp: { default: null, type: Number },

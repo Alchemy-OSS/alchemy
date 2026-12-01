@@ -2,6 +2,11 @@ import { GameServer } from "@alchemy/db/models/game-server.model";
 import type { ServerStatus } from "@alchemy/shared/api";
 import { PLAN_LIST, PLANS, type PlanId } from "@alchemy/shared/plans";
 
+import { runLegacyStaticIp } from "../addons/static-ip-legacy";
+import { legacyStaticIpDeps } from "../addons/static-ip-legacy-store";
+import { runUnpaidGrace } from "../billing/unpaid-grace";
+import { unpaidGraceDeps } from "../billing/unpaid-grace-store";
+import { staleUsageAlert, staleUsageDeps } from "../billing/usage-stale";
 import { escapeHtml } from "../lib/email";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
@@ -111,12 +116,25 @@ export class MaintenanceLoop {
 			| "config"
 			| "email"
 			| "hub"
+			| "offsite"
 			| "queue"
 			| "store"
 		>,
 		chores?: MaintenanceChore[]
 	) {
 		this.chores = chores ?? [
+			// Money review #2: warn about, back up and delete unpaid servers.
+			["unpaid servers", () => runUnpaidGrace(unpaidGraceDeps(deps))],
+			// Money review #4: usage still not reported after 3 days.
+			["stale usage alert", staleUsageAlert(staleUsageDeps(deps))],
+			// Money review #5: notice, then billing, of pre-v5 Floating IPs.
+			[
+				"static IP notices",
+				() => {
+					const legacy = legacyStaticIpDeps(deps);
+					return legacy ? runLegacyStaticIp(legacy) : Promise.resolve(null);
+				},
+			],
 			[
 				"capacity alerts",
 				() =>

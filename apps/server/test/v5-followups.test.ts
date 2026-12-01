@@ -101,6 +101,7 @@ async function pinServers(
 	await GameServer.insertMany(
 		Array.from({ length: count }, (_, i) => ({
 			autoWake: { enabled: true },
+			billing: { mode: "free" },
 			desiredState: "hibernated",
 			gameId: "minecraft-java",
 			ipv4: `203.0.113.${i + 1}`,
