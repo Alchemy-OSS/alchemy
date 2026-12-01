@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
+import {
+	EXIT_CODES,
+	exitCodeFor,
+	formatCliError,
+	UsageError,
+	wantsJson,
+} from "./cli-output";
 import { Alchemy } from "./client";
-import { AlchemyError, ApiError } from "./errors";
 import { API_KEY_ENV, BASE_URL_ENV } from "./http";
 import type { GameServer, PlanId, PowerAction } from "./types";
 import { VERSION } from "./version";
@@ -23,13 +29,25 @@ Usage: alchemy-sdk <command> [server] [arguments] [--json]
 <server> is an id, a name or a subdomain.
 
 Options:
-  --json          Print JSON instead of text
+  --json          Print JSON instead of text. This is the default when the
+                  output is not a terminal (scripts, pipes, AI agents)
   --api-url URL   Address of your Alchemy API (or ${BASE_URL_ENV})
   -h, --help      Show this help
   -v, --version   Show the version
 
 Set ${BASE_URL_ENV} to the address of your Alchemy API, and
-${API_KEY_ENV} to an API key from Account > API keys.`;
+${API_KEY_ENV} to an API key from Account > API keys.
+
+Exit codes:
+  ${EXIT_CODES.ok}  Done
+  ${EXIT_CODES.apiError}  The API refused or failed, or could not be reached
+  ${EXIT_CODES.usage}  Wrong command line or a missing setting; nothing was sent
+  ${EXIT_CODES.approvalRequired}  A person must approve or pay first; the error holds the link
+
+With JSON output an error is one document on stdout:
+  { "error": { "code": "...", "message": "...", "next": "...", "link": "..." } }
+"next" (what to do instead) and "link" (to approve or pay) are left out
+when there is none.`;
 
 const POWER_COMMANDS: Record<string, PowerAction> = {
 	kill: "kill",
@@ -38,8 +56,6 @@ const POWER_COMMANDS: Record<string, PowerAction> = {
 	stop: "stop",
 };
 const MEBIBYTE = 1024 * 1024;
-
-class UsageError extends Error {}
 
 interface Context {
 	args: string[];
@@ -138,10 +154,14 @@ async function logs(context: Context): Promise<void> {
 		print(context, lines.join("\n"), lines);
 		return;
 	}
+	// JSON: one object per line, so a reader can act on each as it comes.
+	const write = (lines: string[]) =>
+		console.log(
+			context.flags.json ? JSON.stringify({ lines }) : lines.join("\n")
+		);
 	const live = context.client.servers.connect(server.id, {
-		console: ({ lines }) => console.log(lines.join("\n")),
-		init: ({ consoleLines }) =>
-			console.log(consoleLines.slice(-context.flags.lines).join("\n")),
+		console: ({ lines }) => write(lines),
+		init: ({ consoleLines }) => write(consoleLines.slice(-context.flags.lines)),
 		onError: () => console.error("Connection lost, retrying..."),
 	});
 	process.once("SIGINT", () => live.close());
@@ -205,32 +225,46 @@ async function run(command: string, context: Context): Promise<void> {
 			return print(context, `Backup ${result.id} started`, result);
 		}
 		default:
-			throw new UsageError(`Unknown command "${command}".\n\n${HELP}`);
+			throw new UsageError(`Unknown command "${command}".`);
+	}
+}
+
+function parseCommandLine(argv: string[]) {
+	try {
+		return parseArgs({
+			allowPositionals: true,
+			args: argv,
+			options: {
+				"api-url": { type: "string" },
+				follow: { default: false, short: "f", type: "boolean" },
+				help: { default: false, short: "h", type: "boolean" },
+				json: { default: false, type: "boolean" },
+				lines: { default: "50", short: "n", type: "string" },
+				version: { default: false, short: "v", type: "boolean" },
+				wait: { default: false, type: "boolean" },
+			},
+		});
+	} catch (error) {
+		// An unknown option or a missing value: nothing is sent.
+		throw new UsageError(
+			error instanceof Error ? error.message : String(error)
+		);
 	}
 }
 
 async function main(argv: string[]): Promise<number> {
-	const { positionals, values } = parseArgs({
-		allowPositionals: true,
-		args: argv,
-		options: {
-			"api-url": { type: "string" },
-			follow: { default: false, short: "f", type: "boolean" },
-			help: { default: false, short: "h", type: "boolean" },
-			json: { default: false, type: "boolean" },
-			lines: { default: "50", short: "n", type: "string" },
-			version: { default: false, short: "v", type: "boolean" },
-			wait: { default: false, type: "boolean" },
-		},
-	});
+	const { positionals, values } = parseCommandLine(argv);
 	const [command, ...args] = positionals;
 	if (values.version) {
 		console.log(VERSION);
-		return 0;
+		return EXIT_CODES.ok;
 	}
-	if (values.help || !command) {
+	if (values.help) {
 		console.log(HELP);
-		return command || values.help ? 0 : 1;
+		return EXIT_CODES.ok;
+	}
+	if (!command) {
+		throw new UsageError('Which command? For example "alchemy-sdk servers".');
 	}
 	const baseUrl = (values["api-url"] ?? process.env[BASE_URL_ENV] ?? "").trim();
 	if (baseUrl === "") {
@@ -252,24 +286,23 @@ async function main(argv: string[]): Promise<number> {
 		client,
 		flags: {
 			follow: values.follow,
-			json: values.json,
+			json: wantsJson(values.json, process.stdout.isTTY),
 			lines: Math.max(1, Number.parseInt(values.lines, 10) || 50),
 			wait: values.wait,
 		},
 	});
-	return 0;
+	return EXIT_CODES.ok;
 }
 
 try {
 	process.exitCode = await main(process.argv.slice(2));
 } catch (error) {
-	if (error instanceof ApiError) {
-		console.error(`Error: ${error.message}`);
-		process.exitCode = error.status === 401 || error.status === 403 ? 3 : 1;
-	} else if (error instanceof UsageError || error instanceof AlchemyError) {
-		console.error(error.message);
-		process.exitCode = 2;
+	const json = wantsJson(process.argv.includes("--json"), process.stdout.isTTY);
+	const { stream, text } = formatCliError(error, json);
+	if (stream === "stdout") {
+		console.log(text);
 	} else {
-		throw error;
+		console.error(text);
 	}
+	process.exitCode = exitCodeFor(error);
 }

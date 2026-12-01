@@ -32,6 +32,7 @@
   "scripts": {
     "build": "turbo run build",
     "check": "ultracite check",
+    "check:agents": "bun scripts/check-agent-coverage.ts",
     "check-types": "turbo run check-types",
     "coverage": "bun packages/e2e/src/ci/coverage-run.ts",
     "dev": "turbo run dev",

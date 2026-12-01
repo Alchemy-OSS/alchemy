@@ -1,0 +1,145 @@
+import { RefusedError } from "./refusal";
+import { cleanLine, LIMITS, redact, UNTRUSTED_WARNING } from "./safety";
+import { ADDRESS_CHARS, ENUM_CHARS, num } from "./tool-kit";
+
+/**
+ * How a failed call reads for the assistant: a stable `code`, a plain
+ * `message` and, where it fits, `next` (what to do or call instead) and a
+ * payment or approval `link` for the user.
+ */
+
+/**
+ * A failure for the assistant: a stable `code`, a plain `message` and, where
+ * it fits, `next` (what to do or call instead).
+ */
+export interface ErrorText {
+	code: string;
+	/** The API's own words, cleaned. Untrusted. */
+	detail?: string;
+	/** A payment or approval link from the API, for the user to open. */
+	link?: string;
+	message: string;
+	next?: string;
+}
+
+function errorFields(error: unknown) {
+	const fields = (
+		typeof error === "object" && error !== null ? error : {}
+	) as Record<string, unknown>;
+	const details = (
+		typeof fields.details === "object" && fields.details !== null
+			? fields.details
+			: {}
+	) as Record<string, unknown>;
+	const link = [details.approvalUrl, details.checkoutUrl].find(
+		(value) => typeof value === "string" && value.startsWith("https://")
+	);
+	return {
+		code: cleanLine(fields.code, ENUM_CHARS),
+		link: link === undefined ? "" : cleanLine(link, ADDRESS_CHARS * 4),
+		message: cleanLine(fields.message, LIMITS.errorChars),
+		name: cleanLine(fields.name, ENUM_CHARS),
+		next: cleanLine(details.next, LIMITS.errorChars),
+		status: num(fields.status),
+	};
+}
+
+/** What to do next after an API error code, when the API does not say. */
+const NEXT_BY_CODE: Record<string, string> = {
+	agent_offline:
+		"Call wake_server, wait until get_server shows the status active, then try again.",
+	approval_required:
+		"Give the user the link in this answer to approve, then check again with get_purchase.",
+	checkout_required:
+		"Give the user the checkout link in this answer; the server is set up once it is paid.",
+	not_found: "Check the id with list_servers.",
+	over_key_limit:
+		"Give the user the link in this answer: they approve this purchase or raise the API key's limit.",
+	quote_expired: "Ask for a new quote with quote_purchase.",
+	rate_limited: "Wait a moment, then try again.",
+	session_required:
+		"Only a person signed in to the Alchemy panel can do this. Send the user there.",
+	wallet_insufficient:
+		"Give the user the link in this answer to add credit or approve the payment.",
+};
+
+const NEXT_BY_STATUS: Record<number, string> = {
+	404: "Check the id with list_servers.",
+	429: "Wait a moment, then try again.",
+};
+
+const CODE_BY_NAME: Record<string, string> = {
+	ConnectionError: "connection_error",
+	TimeoutError: "timeout",
+};
+
+const STATUS_MESSAGES: Record<number, string> = {
+	401: "Alchemy did not accept the API key. The user should check ALCHEMY_API_KEY in this MCP server's settings.",
+	403: "The API key is not allowed to do this. Its servers and permissions are set in the Alchemy panel under Account, API keys.",
+	404: "Not found. Check the server id with list_servers; the API key may not cover this server.",
+	429: "Too many requests. Wait a moment and try again.",
+};
+
+const NAME_MESSAGES: Record<string, string> = {
+	ConnectionError:
+		"Could not reach Alchemy. Check the internet connection and try again.",
+	TimeoutError: "Alchemy did not answer in time. Try again in a moment.",
+};
+
+/** A failure in words for the assistant. Never holds a stack or a header. */
+export function describeError(error: unknown): ErrorText {
+	if (error instanceof RefusedError) {
+		return {
+			code: error.code,
+			message: error.message,
+			...(error.next ? { next: error.next } : {}),
+		};
+	}
+	const fields = errorFields(error);
+	const code =
+		fields.code ||
+		CODE_BY_NAME[fields.name] ||
+		(fields.status === null ? "error" : `http_${fields.status}`);
+	const next =
+		fields.next ||
+		NEXT_BY_CODE[code] ||
+		(fields.status === null ? undefined : NEXT_BY_STATUS[fields.status]);
+	const extra = {
+		...(fields.link ? { link: fields.link } : {}),
+		...(next ? { next } : {}),
+	};
+	if (code === "agent_offline") {
+		return {
+			code,
+			message:
+				"The server is asleep or cannot be reached right now. Wake it first, or try again in a moment.",
+			...extra,
+		};
+	}
+	const known =
+		(fields.status === null ? undefined : STATUS_MESSAGES[fields.status]) ??
+		NAME_MESSAGES[fields.name];
+	return {
+		code,
+		detail: fields.message === "" ? undefined : fields.message,
+		message: known ?? "Alchemy answered with an error.",
+		...extra,
+	};
+}
+
+export function renderError(
+	error: ErrorText,
+	secrets: readonly string[]
+): string {
+	const { detail, ...summary } = error;
+	const body =
+		detail === undefined
+			? { error: summary }
+			: {
+					caution: UNTRUSTED_WARNING,
+					cautionFields: ["detail"],
+					detail,
+					error: summary,
+				};
+	return redact(JSON.stringify(body), secrets);
+}

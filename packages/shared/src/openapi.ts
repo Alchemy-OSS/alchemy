@@ -184,8 +184,25 @@ export type RouteResponseKind =
 	| "file"
 	| "multipart";
 
+/**
+ * How AI agents may use a route (MCP tools and SDK methods are generated
+ * from this table, see `packages/shared/src/agent-routes.ts`). Optional:
+ * a route without it becomes a tool with defaults read from its method.
+ */
+export interface RouteAgent {
+	/** Never offered to agents; the reason is shown by the coverage check. */
+	readonly deny?: string;
+	/** The change cannot be taken back (DELETE routes always count as this). */
+	readonly destructive?: boolean;
+	/** Spends money: hidden unless purchases are turned on for the agent. */
+	readonly purchase?: boolean;
+	/** Answer fields (dotted paths) that hold a secret shown only once. */
+	readonly secretFields?: readonly string[];
+}
+
 export interface ApiRoute {
 	readonly access?: RouteAccess;
+	readonly agent?: RouteAgent;
 	readonly auth: RouteAuth;
 	readonly body?: z.ZodType;
 	readonly method: HttpMethod;
@@ -243,6 +260,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Account",
 	}),
 	route({
+		agent: { deny: "No free trials: trial paths are never offered to agents." },
 		auth: "user",
 		method: "GET",
 		path: "/api/account/trial",
@@ -317,6 +335,9 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Account",
 	}),
 	route({
+		agent: {
+			deny: "Issues a short-lived credential for the live connection; agents read the console with get_console.",
+		},
 		auth: "user",
 		body: WsTicketInputSchema,
 		method: "POST",
@@ -347,6 +368,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Servers",
 	}),
 	route({
+		agent: { purchase: true },
 		auth: "user",
 		body: CreateServerInputSchema,
 		method: "POST",
@@ -420,6 +442,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "power",
+		agent: { destructive: true },
 		auth: "user",
 		body: z.object({ wipeData: z.boolean().default(false) }),
 		method: "POST",
@@ -522,6 +545,9 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "member",
+		agent: {
+			deny: "A WebSocket stream, not a request and answer; agents use get_console and get_server.",
+		},
 		auth: "user",
 		method: "GET",
 		path: `${S}/ws`,
@@ -533,6 +559,9 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "member",
+		agent: {
+			deny: "The panel's own assistant (a text stream); an agent calls the tools directly.",
+		},
 		auth: "user",
 		method: "POST",
 		path: `${S}/ai`,
@@ -543,6 +572,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "billing",
+		agent: { purchase: true },
 		auth: "user",
 		method: "POST",
 		path: `${S}/checkout`,
@@ -553,6 +583,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "billing",
+		agent: { purchase: true },
 		auth: "user",
 		body: ChangePlanInputSchema,
 		method: "POST",
@@ -632,6 +663,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "files.write",
+		agent: { destructive: true },
 		auth: "user",
 		body: z.object({ paths: z.array(z.string()).min(1) }),
 		method: "POST",
@@ -690,6 +722,9 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "files.write",
+		agent: {
+			deny: "A multipart upload of raw files; agents use write_file for text or pull_file_from_url for a link.",
+		},
 		auth: "user",
 		method: "POST",
 		path: `${S}/files/upload`,
@@ -702,6 +737,9 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "files.read",
+		agent: {
+			deny: "Answers with raw file bytes; agents use read_file for text files.",
+		},
 		auth: "user",
 		method: "GET",
 		path: `${S}/files/download`,
@@ -756,6 +794,9 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "backups",
+		agent: {
+			deny: "Answers with a redirect to a short-lived signed link that works like a password; backups are downloaded in the panel.",
+		},
 		auth: "user",
 		method: "GET",
 		path: `${S}/backups/{backupId}/download`,
@@ -766,6 +807,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "backups",
+		agent: { destructive: true },
 		auth: "user",
 		method: "POST",
 		path: `${S}/backups/{backupId}/restore`,
@@ -810,6 +852,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: ["files.write", "power"],
+		agent: { destructive: true },
 		auth: "user",
 		body: ResetWorldInputSchema,
 		method: "POST",
@@ -906,6 +949,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: ["mods", "power"],
+		agent: { destructive: true },
 		auth: "user",
 		body: InstallModpackInputSchema,
 		method: "POST",
@@ -1068,6 +1112,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "owner",
+		agent: { secretFields: ["inviteUrl"] },
 		auth: "user",
 		body: CreateInviteInputSchema,
 		method: "POST",
@@ -1138,6 +1183,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "settings",
+		agent: { secretFields: ["signingSecret"] },
 		auth: "user",
 		body: NotificationChannelInputSchema,
 		method: "POST",
@@ -1231,6 +1277,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Public",
 	}),
 	route({
+		agent: { deny: "An SVG image for web pages, not data." },
 		auth: "public",
 		method: "GET",
 		path: "/api/public/servers/{label}/badge.svg",
@@ -1297,6 +1344,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Operator",
 	}),
 	route({
+		agent: { deny: "A load balancer probe; agents use get_platform_status." },
 		auth: "public",
 		method: "GET",
 		path: "/health/live",
@@ -1306,6 +1354,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Health",
 	}),
 	route({
+		agent: { deny: "A load balancer probe; agents use get_platform_status." },
 		auth: "public",
 		method: "GET",
 		path: "/health/ready",

@@ -69,6 +69,18 @@ const { lines } = await client.request("get", "/api/servers/{id}/console", {
 });
 ```
 
+`client.routes` has one typed method for every route an API key may call,
+named like the tool of the same route in the Alchemy MCP server
+(`install_modpack` there, `installModpack` here). It is generated from the API
+contract, so a new route gets a method without anyone writing one:
+
+```ts
+await client.routes.installModpack({
+  body: { packId: "fabulously-optimized", source: "modrinth" },
+  params: { id: serverId },
+});
+```
+
 ## Live updates
 
 ```ts
@@ -154,7 +166,18 @@ bunx @amajorai/alchemy-sdk cmd lobby say Restart in 5 minutes
 bunx @amajorai/alchemy-sdk logs lobby -f
 ```
 
-Add `--json` to any command for output a script can read.
+Add `--json` to any command for output a script can read. JSON is also the
+default when the output is not a terminal, such as in a pipe, a script or an
+AI agent. A failed command then prints one JSON document on stdout:
+`{ "error": { "code", "message", "next", "link" } }`, where `next` says what
+to do instead and `link` is a page for a person to approve or pay.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Done |
+| 1 | The API refused or failed, or could not be reached |
+| 2 | Wrong command line or a missing setting; nothing was sent |
+| 3 | A person must approve or pay first; the error holds the link |
 
 ## Develop
 
@@ -168,9 +191,9 @@ bun run build
 The code is developed in the
 [main Alchemy repository](https://github.com/amajorai/alchemy) under
 `packages/sdk`; the repository `amajorai/alchemy-sdk` is a copy of it.
-`src/generated/api.ts` holds the types of the API. It is generated from the
-API contract in the main repository (`bun run generate` there), so do not
-edit it by hand.
+`src/generated/api.ts` holds the types of the API and `src/generated/routes.ts`
+the methods of `client.routes`. Both are generated from the API contract in
+the main repository (`bun run generate` there), so do not edit them by hand.
 
 Security problems: see [SECURITY.md](./SECURITY.md).
 

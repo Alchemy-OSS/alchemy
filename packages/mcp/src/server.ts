@@ -9,11 +9,12 @@ import { VERSION } from "./version";
  */
 export function buildServer(
 	toolbox: Toolbox,
-	actionsEnabled: boolean
+	actionsEnabled: boolean,
+	purchasesEnabled = false
 ): McpServer {
 	const server = new McpServer(
 		{ name: "alchemy", version: VERSION },
-		{ instructions: serverInstructions(actionsEnabled) }
+		{ instructions: serverInstructions(actionsEnabled, purchasesEnabled) }
 	);
 	for (const tool of toolbox.tools) {
 		const takesArguments = Object.keys(tool.input).length > 0;
