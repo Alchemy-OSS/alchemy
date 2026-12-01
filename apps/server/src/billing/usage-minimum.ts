@@ -15,8 +15,9 @@ import {
 } from "@alchemy/shared/plans";
 import type { Types } from "mongoose";
 
-import { ADDON_HANDLERS } from "../addons";
+import { ADDON_METERS } from "../addons/meters";
 import { createLogger, errorMessage } from "../lib/logger";
+import { accountAddonCentsByUser } from "./account-addon-store";
 
 const log = createLogger("billing.usage-minimum");
 
@@ -58,10 +59,14 @@ type RecordLean = Pick<
 	| "userId"
 >;
 
-/** `minutes<recordKey>` of each add-on (v5 B2: `minutesStaticIp`) with its hourly price. */
-const ADDON_MINUTES = ADDON_HANDLERS.map((handler) => ({
-	field: `minutes${handler.meter.recordKey}`,
-	priceHourlyCents: handler.addon.priceHourlyCents,
+/**
+ * `minutes<recordKey>` of each add-on (v5 B2: `minutesStaticIp`; then extra
+ * storage and every add-on paid with the plan, in unit-minutes) with its
+ * hourly price per unit.
+ */
+const ADDON_MINUTES = ADDON_METERS.map((meter) => ({
+	field: `minutes${meter.recordKey}`,
+	priceHourlyCents: meter.priceHourlyCents,
 }));
 
 /** Metered cents of one usage bucket (running + hibernated + add-ons). */
@@ -121,6 +126,14 @@ export async function settleUsageMinimums(
 			record.userId,
 			(byUser.get(record.userId) ?? 0) + recordCents(record)
 		);
+	}
+	// Account add-ons (priority support) are on the same invoice: they count
+	// toward the minimum of an account that has usage buckets.
+	for (const [userId, cents] of await accountAddonCentsByUser(start, end)) {
+		const metered = byUser.get(userId);
+		if (metered !== undefined) {
+			byUser.set(userId, metered + cents);
+		}
 	}
 	let created = 0;
 	for (const [userId, metered] of byUser) {

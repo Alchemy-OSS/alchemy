@@ -319,7 +319,7 @@ describe("v5 static IP add-on (B2)", () => {
 	});
 
 	itMongo(
-		"subscription billing buys the add-on through its own checkout",
+		"subscription billing refuses the add-on and makes no checkout of its own",
 		async () => {
 			const created: unknown[] = [];
 			const polar = {
@@ -349,14 +349,14 @@ describe("v5 static IP add-on (B2)", () => {
 				`/api/servers/${server._id.toString()}`,
 				{ staticIp: true }
 			);
-			expect(response.status).toBe(402);
+			expect(response.status).toBe(409);
 			expect(await errorOf(response)).toMatchObject({
-				code: "checkout_required",
-				details: { addon: "static-ip", checkoutUrl: "https://polar.test/ip" },
+				code: "addon_plan_type_unavailable",
+				details: { reason: "plan_type" },
 			});
-			expect(created).toHaveLength(1);
+			expect(created).toHaveLength(0);
 			const fresh = await GameServer.findById(server._id).lean();
-			expect(fresh?.billing.staticIpCheckoutId).toBe("chk_ip");
+			expect(fresh?.billing.staticIpCheckoutId ?? null).toBeNull();
 			expect(fresh?.staticIp).toBe(false);
 		}
 	);

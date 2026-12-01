@@ -4,7 +4,11 @@ import {
 	type AddonCatalogEntryDto,
 	addonCatalogEntryDto,
 } from "@alchemy/shared/addon-catalog";
-import type { CatalogAddonDto, ServerAddonDto } from "@alchemy/shared/addons";
+import {
+	ADDON_UNAVAILABLE_PLAN_TYPE,
+	type CatalogAddonDto,
+	type ServerAddonDto,
+} from "@alchemy/shared/addons";
 import type { CatalogFeatures } from "@alchemy/shared/api";
 import { formatCents } from "@alchemy/shared/plans";
 
@@ -19,6 +23,8 @@ export type AddonViewState =
 	| "included"
 	| "off"
 	| "on"
+	/** The server's kind of billing cannot carry it yet (subscription billing). */
+	| "plan-type"
 	| "unavailable";
 
 const STATE_LABELS: Record<AddonViewState, string> = {
@@ -26,6 +32,7 @@ const STATE_LABELS: Record<AddonViewState, string> = {
 	included: "Included",
 	off: "Off",
 	on: "On",
+	"plan-type": "Not available with this plan type yet",
 	unavailable: "Not available",
 };
 
@@ -62,7 +69,8 @@ export function addonCatalogEntries(catalog: {
 /**
  * The state of an entry for one server. The server's own answer
  * (`GameServerDto.addons`) wins when it lists the add-on; otherwise the
- * catalog's "offered" decides between Off and Not available.
+ * catalog's "offered" decides between Off and Not available. An add-on
+ * the server's kind of billing cannot carry yet says so ("plan-type").
  */
 export function addonViewState(
 	entry: AddonCatalogEntryDto,
@@ -85,8 +93,13 @@ export function addonViewState(
 	if (trial && entry.notOfferedOn.includes("trial")) {
 		return "unavailable";
 	}
+	if (own?.available) {
+		return "off";
+	}
 	if (own) {
-		return own.available ? "off" : "unavailable";
+		return own.unavailableReason === ADDON_UNAVAILABLE_PLAN_TYPE
+			? "plan-type"
+			: "unavailable";
 	}
 	return entry.offered ? "off" : "unavailable";
 }

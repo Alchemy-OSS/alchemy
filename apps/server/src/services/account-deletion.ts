@@ -1,5 +1,6 @@
 import type { PolarClient } from "@alchemy/auth/lib/payments";
 import { isObjectIdString, toObjectId } from "@alchemy/db/ids";
+import { AccountAddon } from "@alchemy/db/models/account-addon.model";
 import {
 	AccountDeletion,
 	type AccountDeletionFields,
@@ -498,6 +499,7 @@ async function purgeAccount(
 		TrialClaim.updateMany({ userId }, { $set: { userId: "deleted" } }).exec(),
 		UsageRecord.deleteMany({ userId }).exec(),
 		UsageMinimum.deleteMany({ userId }).exec(),
+		AccountAddon.deleteMany({ accountId: userId }).exec(),
 		SftpCredential.deleteMany({ userId }).exec(),
 		ServerMember.deleteMany({ userId }).exec(),
 		// Every invite naming the user, whatever its status.
