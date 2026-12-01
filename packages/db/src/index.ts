@@ -19,6 +19,7 @@ import {
 } from "./models/installed-mod.model";
 // v4/v5 models: imported so `syncIndexes` builds their indexes.
 import "./models/account-addon.model";
+import "./models/addon-credits.model";
 import "./models/account-deletion.model";
 import "./models/backup-record.model";
 import "./models/backup-storage.model";

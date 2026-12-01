@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { addonCredits } from "@alchemy/shared/addon-prices";
 import {
 	BACKUP_STORAGE_ADDON_ID,
@@ -7,12 +9,19 @@ import {
 	type PlatformBillingMode,
 	quantityChangeCents,
 } from "@alchemy/shared/backup-storage";
-import { AddonChangeLock, PLATFORM_LOCK_CLAIMS } from "../addons/change-lock";
+import {
+	AddonChangeLock,
+	type LockClaims,
+	PLATFORM_LOCK_CLAIMS,
+	platformLockClaims,
+} from "../addons/change-lock";
 import {
 	type AddonCreditsStore,
 	addMonthsUtc,
-	MemoryAddonCreditsStore,
+	type CreditsSubscription,
+	type RenewalStep,
 } from "../addons/credits-renewal";
+import { MongoAddonCreditsStore } from "../addons/credits-store";
 import { AddonPayment } from "../addons/payment";
 import { ServerRecordBillingState } from "../addons/plan-billing";
 import type { AddonPayer } from "../addons/quote";
@@ -65,6 +74,8 @@ export interface BackupStorageBillingDeps {
 	credits: AddonCreditsStore;
 	now: () => Date;
 	payment: AddonPayment;
+	/** The lease the monthly credits renewal runs under (one API instance at a time). */
+	renewalClaims: LockClaims;
 	wallet: Wallet;
 }
 
@@ -92,10 +103,14 @@ function walletInsufficient(): ApiHttpError {
 	);
 }
 
+/** Name and lease of the credits renewal (`platform_locks`). */
+export const CREDITS_RENEWAL_LOCK = "addon-credits-renewal";
+const CREDITS_RENEWAL_LEASE_MS = 10 * 60_000;
+
 /**
  * The default wiring: the server record for plan billing, the wallet port
  * (answers `wallet_unavailable` until the credits wallet is connected) and
- * an in-memory credits store until a MongoDB one exists (see the report).
+ * the MongoDB store of credit-paid add-ons, renewed by the maintenance loop.
  */
 export function defaultBackupStorageBilling(
 	billingMode: PlatformBillingMode,
@@ -103,7 +118,7 @@ export function defaultBackupStorageBilling(
 	liveMeters: readonly string[],
 	now: () => Date = () => new Date()
 ): BackupStorageBilling {
-	const credits = new MemoryAddonCreditsStore();
+	const credits = new MongoAddonCreditsStore();
 	const wallet = new NotConnectedWallet();
 	const payment = new AddonPayment({
 		// The platform mode decides whether plan-paid GB are billed at all and
@@ -122,6 +137,7 @@ export function defaultBackupStorageBilling(
 		credits,
 		now,
 		payment,
+		renewalClaims: platformLockClaims(CREDITS_RENEWAL_LEASE_MS),
 		wallet,
 	});
 }
@@ -135,6 +151,28 @@ export class BackupStorageBilling {
 
 	get billingMode(): PlatformBillingMode {
 		return this.deps.billingMode;
+	}
+
+	/**
+	 * One monthly credits renewal pass (`AddonPayment.renewDue`) under the
+	 * renewal lease; nothing while another instance holds it. `removed`
+	 * takes away an add-on whose credits ran out.
+	 */
+	async renewDue(
+		removed: (subscription: CreditsSubscription) => Promise<void>
+	): Promise<RenewalStep[]> {
+		const holder = randomUUID();
+		const { renewalClaims } = this.deps;
+		if (!(await renewalClaims.acquire(CREDITS_RENEWAL_LOCK, holder))) {
+			return [];
+		}
+		try {
+			return await this.deps.payment.renewDue(removed);
+		} finally {
+			await renewalClaims
+				.release(CREDITS_RENEWAL_LOCK, holder)
+				.catch(() => undefined);
+		}
 	}
 
 	/** Runs a whole read, pay and save of the server's GB under the add-on's change lock. */

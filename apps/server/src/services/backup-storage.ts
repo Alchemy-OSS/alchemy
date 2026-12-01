@@ -36,13 +36,18 @@ import {
 	backupStorageOffered,
 	writeServerBackupStorageGb,
 } from "../addons/backup-storage";
+import type { RenewalStep } from "../addons/credits-renewal";
 import { badRequest, conflict, notFound } from "../lib/errors";
 import { logActivity } from "./activity";
 import type {
 	BackupStorageBilling,
 	QuantityChangeResult,
 } from "./backup-storage-billing";
-import { saveQuantityOrRevert } from "./backup-storage-save";
+import {
+	BACKUP_STORAGE_ACTIVITY,
+	removeUnpaidQuantity,
+	saveQuantityOrRevert,
+} from "./backup-storage-save";
 import type {
 	BackupListSource,
 	BackupStorageSettings,
@@ -98,8 +103,6 @@ interface Measured {
 	settings: BackupStorageSettings;
 	usage: BackupUsage;
 }
-
-const ACTIVITY_TYPE = "server.backup_storage_changed";
 
 function plural(count: number, one: string, many: string): string {
 	return count === 1 ? `1 ${one}` : `${count} ${many}`;
@@ -275,7 +278,7 @@ export class BackupStorageService {
 			message: "Backup storage settings changed",
 			metadata: { ...input },
 			serverId,
-			type: ACTIVITY_TYPE,
+			type: BACKUP_STORAGE_ACTIVITY,
 			userId,
 		});
 		return await this.dto(server);
@@ -375,7 +378,7 @@ export class BackupStorageService {
 					toGb: input.gb,
 				},
 				serverId,
-				type: ACTIVITY_TYPE,
+				type: BACKUP_STORAGE_ACTIVITY,
 				userId,
 			});
 		}
@@ -417,6 +420,18 @@ export class BackupStorageService {
 			type: "backup.failed",
 		});
 		throw conflict(message, "backup_storage_full");
+	}
+
+	/** Maintenance: one monthly credits renewal pass; GB whose credits ran out go. */
+	renewCredits(): Promise<RenewalStep[]> {
+		return this.deps.billing.renewDue((subscription) =>
+			removeUnpaidQuantity({
+				record: this.deps.recordActivity ?? logActivity,
+				store: this.deps.store,
+				subscription,
+				writeRecordGb: this.deps.writeRecordGb ?? writeServerBackupStorageGb,
+			})
+		);
 	}
 
 	/** Backup ids marked "Always keep": slot rotation never removes them. */

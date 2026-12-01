@@ -2,6 +2,7 @@ import type { PolarClient } from "@alchemy/auth/lib/payments";
 import { isObjectIdString, toObjectId } from "@alchemy/db/ids";
 import { AccountAddon } from "@alchemy/db/models/account-addon.model";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
+import { AddonCredits } from "@alchemy/db/models/addon-credits.model";
 import { CrashIncident } from "@alchemy/db/models/crash-incident.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ServerInvite } from "@alchemy/db/models/server-invite.model";
@@ -151,6 +152,7 @@ export async function purgeAccount(
 		UsageRecord.deleteMany({ userId }).exec(),
 		UsageMinimum.deleteMany({ userId }).exec(),
 		AccountAddon.deleteMany({ accountId: userId }).exec(),
+		AddonCredits.deleteMany({ accountId: userId }).exec(),
 		SftpCredential.deleteMany({ userId }).exec(),
 		ServerMember.deleteMany({ userId }).exec(),
 		// Every invite naming the user, whatever its status.

@@ -138,6 +138,7 @@ export function world(
 			credits,
 			now,
 			payment,
+			renewalClaims: memoryLockClaims(),
 			wallet,
 		}),
 		loadServer: (serverId) =>
