@@ -177,7 +177,7 @@ describe("over the real SDK client", () => {
 		const { box } = setup({});
 		const answer = await box.call("list_backups", { serverId: SERVER_ID });
 		expect(answer.isError).toBe(true);
-		expect(parse(answer).error).toContain("Not found");
+		expect(parse(answer).error?.message).toContain("Not found");
 		expect(answer.text).not.toContain("agc_");
 	});
 });

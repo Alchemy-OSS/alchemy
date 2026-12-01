@@ -19,6 +19,7 @@ export {
 	WebhookVerificationError,
 } from "./errors";
 export type { components, operations, paths } from "./generated/api";
+export { ROUTE_METHODS, Routes } from "./generated/routes";
 export {
 	type AlchemyOptions,
 	API_KEY_ENV,

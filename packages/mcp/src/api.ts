@@ -2,12 +2,16 @@
  * The part of the Alchemy API this MCP server may call, and nothing more.
  *
  * The real client (`Alchemy` from `@amajorai/alchemy-sdk`) fits this
- * interface, and so does a small fake in the tests. A route that is not
- * listed here cannot be reached by any tool: there is no delete, no restore,
- * no plan change, no members, no API keys and no "call any route" method.
+ * interface, and so does a small fake in the tests.
  *
  * Only the fields a tool reads are named. Every string in an answer is still
  * treated as untrusted and cleaned before it leaves this process.
+ *
+ * `json` is the SDK's untyped request. Only the generated route tools call
+ * it, each with the fixed method and path template of its own route from
+ * `generated/tools.ts`; no tool lets the assistant choose a path. Session
+ * and operator routes (API keys, sessions, account deletion, SFTP
+ * passwords) are never in that table, and the API refuses them to a key.
  */
 export interface AlchemyApi {
 	backups: {
@@ -19,6 +23,15 @@ export interface AlchemyApi {
 		read: (id: string, path: string) => Promise<string>;
 		write: (id: string, path: string, content: string) => Promise<unknown>;
 	};
+	json: (
+		method: RouteMethod,
+		path: string,
+		request: {
+			body?: unknown;
+			params?: Record<string, string>;
+			query?: Record<string, boolean | number | string>;
+		}
+	) => Promise<unknown>;
 	platform: {
 		catalog: () => Promise<Record<string, unknown>>;
 	};
@@ -48,6 +61,8 @@ export interface AlchemyApi {
 		wake: (id: string) => Promise<unknown>;
 	};
 }
+
+export type RouteMethod = "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
 
 export interface ServerInfo {
 	autoHibernate: { enabled: boolean; idleMinutes: number };

@@ -1,0 +1,206 @@
+import type { ApiRoute } from "./openapi";
+
+/**
+ * Agent coverage: which routes of {@link ApiRoute} an AI agent may call, and
+ * the name each one gets as an MCP tool (`packages/mcp`) and as an SDK
+ * method (`packages/sdk`). Both generators and the coverage check
+ * (`scripts/check-agent-coverage.ts`) read this file, so a new route gets
+ * agent support by being added to `API_ROUTES`; nobody has to remember.
+ */
+
+/** `"GET /api/servers/{id}"`: one route, as the coverage table lists it. */
+export type RouteKey = `${ApiRoute["method"]} ${string}`;
+
+export function routeKey(route: Pick<ApiRoute, "method" | "path">): RouteKey {
+	return `${route.method} ${route.path}`;
+}
+
+/**
+ * Whether an API key may call the route. Session routes refuse API keys
+ * with 403 `session_required` and operator routes need an operator
+ * session, so neither is ever an agent tool.
+ */
+export function isKeyCallable(route: Pick<ApiRoute, "auth">): boolean {
+	return route.auth === "user" || route.auth === "public";
+}
+
+/**
+ * Tool names of today's routes. A route missing here gets a name made from
+ * its summary ({@link nameFromSummary}); the generator tests pin every name,
+ * so a rename is always a reviewed change.
+ */
+export const TOOL_NAMES: Readonly<Record<string, string>> = {
+	"DELETE /api/servers/{id}": "delete_server",
+	"DELETE /api/servers/{id}/backups/{backupId}": "delete_backup",
+	"DELETE /api/servers/{id}/domains/{host}": "remove_custom_domain",
+	"DELETE /api/servers/{id}/members/{memberId}": "remove_member",
+	"DELETE /api/servers/{id}/members/invites/{inviteId}": "revoke_invite",
+	"DELETE /api/servers/{id}/notifications/{nid}": "delete_notification_channel",
+	"DELETE /api/servers/{id}/schedules/{scheduleId}": "delete_schedule",
+	"DELETE /api/servers/{id}/worlds/{name}": "delete_world",
+	"GET /api/account": "get_account",
+	"GET /api/catalog": "get_catalog",
+	"GET /api/catalog/minecraft/versions": "list_minecraft_versions",
+	"GET /api/legal": "get_legal_documents",
+	"GET /api/plans/availability": "get_plan_availability",
+	"GET /api/public/servers/{label}": "get_public_status",
+	"GET /api/servers": "list_servers",
+	"GET /api/servers/{id}": "get_server",
+	"GET /api/servers/{id}/activity": "get_activity",
+	"GET /api/servers/{id}/backups": "list_backups",
+	"GET /api/servers/{id}/console": "get_console",
+	"GET /api/servers/{id}/crashes": "list_crashes",
+	"GET /api/servers/{id}/domains": "list_domains",
+	"GET /api/servers/{id}/files": "list_files",
+	"GET /api/servers/{id}/files/content": "read_file",
+	"GET /api/servers/{id}/files/search": "search_files",
+	"GET /api/servers/{id}/jobs": "list_jobs",
+	"GET /api/servers/{id}/jobs/{jobId}": "get_job",
+	"GET /api/servers/{id}/members": "list_members",
+	"GET /api/servers/{id}/metrics": "get_metrics",
+	"GET /api/servers/{id}/modpacks/{source}/{packId}/versions":
+		"list_modpack_versions",
+	"GET /api/servers/{id}/modpacks/search": "search_modpacks",
+	"GET /api/servers/{id}/mods": "list_mods",
+	"GET /api/servers/{id}/mods/projects/{projectId}/versions":
+		"list_mod_versions",
+	"GET /api/servers/{id}/mods/search": "search_mods",
+	"GET /api/servers/{id}/notifications": "list_notification_channels",
+	"GET /api/servers/{id}/players": "list_players",
+	"GET /api/servers/{id}/players/lists": "get_player_lists",
+	"GET /api/servers/{id}/schedules": "list_schedules",
+	"GET /api/servers/{id}/sftp": "get_sftp_details",
+	"GET /api/servers/{id}/stats": "get_stats",
+	"GET /api/servers/{id}/version": "get_version",
+	"GET /api/servers/{id}/worlds": "list_worlds",
+	"GET /api/status": "get_platform_status",
+	"GET /api/subdomains/{label}/available": "check_subdomain",
+	"PATCH /api/servers/{id}": "update_server",
+	"PATCH /api/servers/{id}/members/{memberId}": "update_member",
+	"PATCH /api/servers/{id}/notifications/{nid}": "update_notification_channel",
+	"PATCH /api/servers/{id}/schedules/{scheduleId}": "update_schedule",
+	"POST /api/public/servers/{label}/wake": "wake_public_server",
+	"POST /api/servers": "create_server",
+	"POST /api/servers/{id}/backups": "create_backup",
+	"POST /api/servers/{id}/backups/{backupId}/offsite": "copy_backup_offsite",
+	"POST /api/servers/{id}/backups/{backupId}/restore": "restore_backup",
+	"POST /api/servers/{id}/checkout": "reopen_checkout",
+	"POST /api/servers/{id}/command": "send_console_command",
+	"POST /api/servers/{id}/domains": "add_custom_domain",
+	"POST /api/servers/{id}/domains/{host}/verify": "verify_custom_domain",
+	"POST /api/servers/{id}/eula": "accept_eula",
+	"POST /api/servers/{id}/files/chmod": "change_file_mode",
+	"POST /api/servers/{id}/files/compress": "compress_files",
+	"POST /api/servers/{id}/files/copy": "copy_file",
+	"POST /api/servers/{id}/files/delete": "delete_files",
+	"POST /api/servers/{id}/files/extract": "extract_archive",
+	"POST /api/servers/{id}/files/mkdir": "create_folder",
+	"POST /api/servers/{id}/files/pull": "pull_file_from_url",
+	"POST /api/servers/{id}/files/rename": "rename_file",
+	"POST /api/servers/{id}/hibernate": "sleep_server",
+	"POST /api/servers/{id}/members/invites": "invite_member",
+	"POST /api/servers/{id}/modpacks/install": "install_modpack",
+	"POST /api/servers/{id}/modpacks/preflight": "check_modpack",
+	"POST /api/servers/{id}/mods/install": "install_mod",
+	"POST /api/servers/{id}/mods/remove": "remove_mod",
+	"POST /api/servers/{id}/notifications": "create_notification_channel",
+	"POST /api/servers/{id}/notifications/{nid}/test":
+		"test_notification_channel",
+	"POST /api/servers/{id}/plan": "change_plan",
+	"POST /api/servers/{id}/players/action": "player_action",
+	"POST /api/servers/{id}/power": "set_power",
+	"POST /api/servers/{id}/redeploy": "redeploy_server",
+	"POST /api/servers/{id}/reinstall": "reinstall_server",
+	"POST /api/servers/{id}/schedules": "create_schedule",
+	"POST /api/servers/{id}/schedules/{scheduleId}/run": "run_schedule",
+	"POST /api/servers/{id}/version": "change_version",
+	"POST /api/servers/{id}/wake": "wake_server",
+	"POST /api/servers/{id}/worlds/activate": "activate_world",
+	"POST /api/servers/{id}/worlds/download": "export_world",
+	"POST /api/servers/{id}/worlds/import": "import_world",
+	"POST /api/servers/{id}/worlds/reset": "reset_world",
+	"POST /api/waitlist": "join_waitlist",
+	"PUT /api/servers/{id}/files/content": "write_file",
+};
+
+const TOOL_NAME = /^[a-z][a-z0-9_]{1,62}[a-z0-9]$/;
+const PARENTHESES = /\([^)]*\)/g;
+const NOT_WORD = /[^a-z0-9]+/g;
+const EDGE_UNDERSCORES = /^_+|_+$/g;
+const FILLER = new Set(["a", "an", "and", "of", "or", "the"]);
+const MAX_SUMMARY_WORDS = 5;
+
+/**
+ * `"Search modpacks"` -> `search_modpacks`: lower case words, without text
+ * in parentheses or filler words, at most five words.
+ */
+export function nameFromSummary(summary: string): string {
+	const words = summary
+		.toLowerCase()
+		.replace(PARENTHESES, " ")
+		.split(NOT_WORD)
+		.filter((word) => word !== "" && !FILLER.has(word))
+		.slice(0, MAX_SUMMARY_WORDS);
+	return words.join("_").replace(EDGE_UNDERSCORES, "");
+}
+
+/** The MCP tool name of a route (snake case). */
+export function toolName(route: ApiRoute): string {
+	return TOOL_NAMES[routeKey(route)] ?? nameFromSummary(route.summary);
+}
+
+/** The SDK method name of a route: the tool name in camel case. */
+export function sdkMethodName(route: ApiRoute): string {
+	return toolName(route).replace(/_([a-z0-9])/g, (_, char: string) =>
+		char.toUpperCase()
+	);
+}
+
+export function isValidToolName(name: string): boolean {
+	return TOOL_NAME.test(name);
+}
+
+/** `read` for GET (changes nothing), `action` for every other method. */
+export function toolKind(route: Pick<ApiRoute, "method">): "action" | "read" {
+	return route.method === "GET" ? "read" : "action";
+}
+
+export function isDestructive(route: ApiRoute): boolean {
+	return route.method === "DELETE" || route.agent?.destructive === true;
+}
+
+export function isPurchase(route: ApiRoute): boolean {
+	return route.agent?.purchase === true;
+}
+
+/**
+ * Request fields an agent is never offered, with the reason. They are left
+ * out of every generated input schema, wherever they appear.
+ */
+export const OMITTED_INPUT_FIELDS: Readonly<Record<string, string>> = {
+	staticIp:
+		"The Static IP add-on costs money; agents buy it through the purchase tools.",
+	trial: "No free trials: trial paths are never offered to agents.",
+	turnstileToken:
+		"A captcha token that a person gets by solving the check in a browser.",
+};
+
+/** Where a key-callable route stands for agents. */
+export type AgentStatus =
+	/** An API key cannot call it (session or operator route). */
+	| { kind: "not_key_callable" }
+	/** On the deny list, with the reason. */
+	| { kind: "denied"; reason: string }
+	/** A generated MCP tool and SDK method. */
+	| { kind: "generated"; name: string };
+
+export function agentStatus(route: ApiRoute): AgentStatus {
+	if (!isKeyCallable(route)) {
+		return { kind: "not_key_callable" };
+	}
+	const reason = route.agent?.deny?.trim();
+	if (reason !== undefined) {
+		return { kind: "denied", reason };
+	}
+	return { kind: "generated", name: toolName(route) };
+}

@@ -7,5 +7,5 @@
       "@amajorai/alchemy-sdk": ["../sdk/src/index.ts"]
     }
   },
-  "include": ["src", "test", "tsdown.config.ts"]
+  "include": ["src", "test", "scripts", "tsdown.config.ts"]
 }

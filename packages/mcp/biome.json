@@ -3,7 +3,7 @@
   "root": false,
   "extends": "//",
   "files": {
-    "includes": ["**", "!dist"]
+    "includes": ["**", "!src/generated", "!dist"]
   },
   "javascript": {
     "globals": ["Bun"]

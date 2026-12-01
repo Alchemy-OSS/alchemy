@@ -4,6 +4,8 @@ export const API_KEY_ENV = "ALCHEMY_API_KEY";
 export const API_URL_ENV = "ALCHEMY_API_URL";
 /** Set to `1` to let the assistant change things. */
 export const ACTIONS_ENV = "ALCHEMY_MCP_ACTIONS";
+/** Set to `1`, next to {@link ACTIONS_ENV}, to offer the tools that spend money. */
+export const PURCHASES_ENV = "ALCHEMY_MCP_PURCHASES";
 /** Every Alchemy API key starts with this. */
 export const API_KEY_PREFIX = "agc_";
 
@@ -19,6 +21,11 @@ export interface McpConfig {
 	readonly apiKey: string;
 	/** The address of the API. There is no built-in one. */
 	readonly apiUrl: string;
+	/**
+	 * True only when `ALCHEMY_MCP_PURCHASES` is exactly `1`. The tools that
+	 * spend money also need actions on, and the API key's own permission.
+	 */
+	readonly purchasesEnabled: boolean;
 }
 
 /**
@@ -45,19 +52,28 @@ export function readConfig(
 			`${API_URL_ENV} is not set. Add the address of your Alchemy API to the "env" part of this MCP server's settings as ${API_URL_ENV}, next to ${API_KEY_ENV}.`
 		);
 	}
-	return new Settings(apiKey, apiUrl, (env[ACTIONS_ENV] ?? "").trim() === "1");
+	return new Settings(apiKey, apiUrl, {
+		actionsEnabled: (env[ACTIONS_ENV] ?? "").trim() === "1",
+		purchasesEnabled: (env[PURCHASES_ENV] ?? "").trim() === "1",
+	});
 }
 
 /** Holds the key in a private field: printing the settings never shows it. */
 class Settings implements McpConfig {
 	readonly actionsEnabled: boolean;
 	readonly apiUrl: string;
+	readonly purchasesEnabled: boolean;
 	readonly #apiKey: string;
 
-	constructor(apiKey: string, apiUrl: string, actionsEnabled: boolean) {
+	constructor(
+		apiKey: string,
+		apiUrl: string,
+		flags: { actionsEnabled: boolean; purchasesEnabled: boolean }
+	) {
 		this.#apiKey = apiKey;
 		this.apiUrl = apiUrl;
-		this.actionsEnabled = actionsEnabled;
+		this.actionsEnabled = flags.actionsEnabled;
+		this.purchasesEnabled = flags.purchasesEnabled;
 	}
 
 	get apiKey(): string {
