@@ -90,10 +90,14 @@ describe("logo, links and copyright", () => {
 	});
 
 	test("legal and support links default to the built-in pages", () => {
-		expect(brandLegalHref(DEFAULT_BRAND, "terms")).toBe("/legal/terms");
-		expect(brandLegalHref(DEFAULT_BRAND, "privacy")).toBe("/legal/privacy");
-		expect(brandLegalHref(DEFAULT_BRAND, "refunds")).toBe("/legal/refunds");
-		expect(brandSupportHref(DEFAULT_BRAND)).toBe("/support");
+		expect<string>(brandLegalHref(DEFAULT_BRAND, "terms")).toBe("/legal/terms");
+		expect<string>(brandLegalHref(DEFAULT_BRAND, "privacy")).toBe(
+			"/legal/privacy"
+		);
+		expect<string>(brandLegalHref(DEFAULT_BRAND, "refunds")).toBe(
+			"/legal/refunds"
+		);
+		expect<string>(brandSupportHref(DEFAULT_BRAND)).toBe("/support");
 	});
 
 	test("a brand's own terms, privacy and support URLs replace them", () => {
@@ -102,10 +106,12 @@ describe("logo, links and copyright", () => {
 			supportUrl: "https://acme.example.com/help",
 			termsUrl: "https://acme.example.com/terms",
 		};
-		expect(brandLegalHref(own, "terms")).toBe(own.termsUrl);
-		expect(brandLegalHref(own, "privacy")).toBe(own.privacyUrl);
-		expect(brandLegalHref(own, "acceptable-use")).toBe("/legal/acceptable-use");
-		expect(brandSupportHref(own)).toBe(own.supportUrl);
+		expect<string>(brandLegalHref(own, "terms")).toBe(own.termsUrl);
+		expect<string>(brandLegalHref(own, "privacy")).toBe(own.privacyUrl);
+		expect<string>(brandLegalHref(own, "acceptable-use")).toBe(
+			"/legal/acceptable-use"
+		);
+		expect<string>(brandSupportHref(own)).toBe(own.supportUrl);
 	});
 
 	test("the copyright holder is the product name unless a company is set", () => {
