@@ -12,6 +12,8 @@ import { createToolbox, type ToolAnswer } from "../src/tools";
 
 export const KEY = "agc_test_0123456789abcdefghijklmnopqrstuvwxyzABCDEF";
 export const SERVER_ID = "64f0c0ffee0123456789abcd";
+/** The escape character that starts a terminal control sequence. */
+export const ESC = String.fromCharCode(27);
 
 /** What the fake API answers; a test replaces the parts it cares about. */
 export interface World {
@@ -24,6 +26,8 @@ export interface World {
 	fileContent: string;
 	files: FileEntryInfo[];
 	players: PlayersInfo;
+	/** What `json` (the generated route tools) answers. */
+	routeAnswer: unknown;
 	schedules: ScheduleInfo[];
 	server: ServerInfo;
 	stats: StatsInfo | null;
@@ -104,6 +108,7 @@ export function world(overrides: Partial<World> = {}): World {
 		fileContent: "motd=Hello\n",
 		files: [file()],
 		players: { max: 20, online: 0, players: [], supported: true },
+		routeAnswer: { ok: true },
 		schedules: [],
 		server: server(),
 		stats: {
@@ -142,6 +147,8 @@ export function fakeApi(state: World) {
 			write: (id, path, content) =>
 				answer("files.write", [id, path, content], { ok: true }),
 		},
+		json: (method, path, request) =>
+			answer("json", [method, path, request], state.routeAnswer),
 		platform: {
 			catalog: () => answer("platform.catalog", [], state.catalog),
 		},
@@ -181,17 +188,20 @@ export function fakeApi(state: World) {
 
 export function toolbox(
 	overrides: Partial<World> = {},
-	options: { actionsEnabled?: boolean } = {}
+	options: { actionsEnabled?: boolean; purchasesEnabled?: boolean } = {}
 ) {
-	const fake = fakeApi(world(overrides));
+	const state = world(overrides);
+	const fake = fakeApi(state);
 	const logs: string[] = [];
 	const box = createToolbox({
 		actionsEnabled: options.actionsEnabled ?? false,
 		api: fake.api,
 		log: (line) => logs.push(line),
+		purchasesEnabled: options.purchasesEnabled ?? false,
 		secrets: [KEY],
 	});
-	return { ...fake, box, logs };
+	// `state` can be changed between calls (a failure after a success).
+	return { ...fake, box, logs, state };
 }
 
 /** The JSON of an answer. Fails the test when the answer is not JSON. */
@@ -201,7 +211,7 @@ export function parse(answer: ToolAnswer): {
 	// biome-ignore lint/suspicious/noExplicitAny: tests read answers freely
 	data: any;
 	detail?: string;
-	error?: string;
+	error?: { code: string; link?: string; message: string; next?: string };
 } {
 	return JSON.parse(answer.text);
 }
