@@ -398,10 +398,19 @@ export class BackupStorageService {
 		incomingBytes: number,
 		freedBytes: number
 	): Promise<void> {
-		const { allowance, usage } = await this.measure(server);
+		const { allowance, settings, usage } = await this.measure(server);
 		const room = offsiteRoom({ allowance, freedBytes, incomingBytes, usage });
+		const serverId = server._id.toString();
 		if (room.ok) {
+			if (settings.fullSince) {
+				await this.deps.store.update(serverId, { fullSince: null });
+			}
 			return;
+		}
+		// verify-A: the owner is told once per full period, not on every run.
+		const repeat = settings.fullSince !== null;
+		if (!repeat) {
+			await this.deps.store.update(serverId, { fullSince: this.now() });
 		}
 		const message = backupStorageFullMessage(room);
 		await this.record({
@@ -412,6 +421,7 @@ export class BackupStorageService {
 				neededBytes: room.neededBytes,
 				offsite: true,
 				reason: "backup_storage_full",
+				...(repeat ? { repeat: true } : {}),
 			},
 			serverId: server._id.toString(),
 			type: "backup.failed",

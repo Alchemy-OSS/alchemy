@@ -16,6 +16,8 @@ export interface BackupStorageFields {
 	autoOffsite: boolean;
 	/** Add-on GB on top of the plan's allowance (0: none). */
 	extraGb: number;
+	/** Since when copies are refused for want of space (the owner was told once); null: not full. */
+	fullSince: Date | null;
 	/** Backup ids the retention rule never removes. */
 	keptBackupIds: string[];
 	/** How the add-on GB are paid ("plan" or "credits"); null without GB or with billing off. */
@@ -35,6 +37,7 @@ const backupStorageSchema = new Schema<BackupStorageFields>(
 	{
 		autoOffsite: { default: true, type: Boolean },
 		extraGb: { default: 0, min: 0, type: Number },
+		fullSince: { default: null, type: Date },
 		keptBackupIds: { default: [], type: [String] },
 		payWith: { default: null, type: String },
 		quantityChanges: { default: 0, min: 0, type: Number },

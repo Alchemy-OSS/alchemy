@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 import type { AddonPrice } from "@alchemy/shared/addon-prices";
-
 import {
 	backupStorageOffered,
 	backupStorageStatusSource,
 } from "../src/addons/backup-storage";
+import { notificationForActivity } from "../src/notifications/activity-map";
 import {
 	day,
 	GB,
@@ -54,6 +54,27 @@ describe("a full allowance", () => {
 			},
 			type: "backup.failed",
 		});
+	});
+
+	it("tells the owner once while the space stays full, and again after it had room", async () => {
+		await refusal(w.service.assertRoom(PAID, "b2", 5 * GB, 0));
+		await refusal(w.service.assertRoom(PAID, "b3", 5 * GB, 0));
+		expect(w.activity.map((entry) => entry.metadata?.repeat)).toEqual([
+			undefined,
+			true,
+		]);
+		const [, second] = w.activity;
+		expect(
+			second && notificationForActivity({ ...second, createdAt: new Date() })
+		).toBeNull();
+		// A copy that fits ends the full period; the next refusal notifies again.
+		await w.service.assertRoom(PAID, "b4", 1 * GB, 0);
+		await refusal(w.service.assertRoom(PAID, "b5", 5 * GB, 0));
+		const [, , last] = w.activity;
+		expect(last?.metadata?.repeat).toBeUndefined();
+		expect(
+			last && notificationForActivity({ ...last, createdAt: new Date() })
+		).toMatchObject({ event: "backup.failed" });
 	});
 
 	it("leaves local backups and settings alone when it refuses", async () => {

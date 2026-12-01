@@ -93,15 +93,19 @@ export function crashDetails(metadata: Record<string, unknown>): {
 
 /** Activity type -> notification (v3 F1). */
 const ACTIVITY_NOTIFICATIONS: Record<string, ActivityMapper> = {
-	"backup.failed": (entry, metadata) => ({
-		data: {
-			backupId: metadata.backupId ?? null,
-			// v4 F2: the offsite copy failed (the local backup may be fine).
-			...(metadata.offsite === true ? { offsite: true } : {}),
-		},
-		event: "backup.failed",
-		message: entry.message,
-	}),
+	"backup.failed": (entry, metadata) =>
+		// Backup space still full: the owner was told at the first refusal.
+		metadata.repeat === true
+			? null
+			: {
+					data: {
+						backupId: metadata.backupId ?? null,
+						// v4 F2: the offsite copy failed (the local backup may be fine).
+						...(metadata.offsite === true ? { offsite: true } : {}),
+					},
+					event: "backup.failed",
+					message: entry.message,
+				},
 	"billing.suspended": (entry, metadata) =>
 		metadata.paymentFailed === true
 			? {
