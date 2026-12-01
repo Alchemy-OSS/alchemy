@@ -17,7 +17,8 @@ pinned Bun archive and checksum):
 
 - the base packages and `iptables`,
 - Docker Engine from Docker's apt repository with the game VM's `daemon.json`,
-- Bun 1.4.2 and the `alchemy-install-bun` installer,
+- Bun, at the version `packages/infra/src/cloud-init.ts` pins, and the
+  `alchemy-install-bun` installer,
 - Node 26 for Alchemy's `Hetzner.Service`, installed by Alchemy's own bootstrap
   the same way a stock VM installs it,
 - every catalog game image, pinned by the digest in `packages/shared/src/games.ts`.
@@ -43,7 +44,7 @@ HCLOUD_TOKEN=<customer project token> GS_IMAGE=<snapshot id in use> \
 | --- | --- | --- |
 | `HCLOUD_TOKEN` | – | Required unless `DRY_RUN=1`. Never printed |
 | `DRY_RUN` | – | `1` prints the plan and the input hash only |
-| `GOLDEN_LOCATION` | `nbg1` | Location of the builder VM. Snapshots work in every location |
+| `GOLDEN_LOCATION` | `nbg1` | Location of the builder VM. Before you set `GS_IMAGE`, start a test server from the snapshot in each location you sell: that a snapshot works in every location has not been checked yet |
 | `GS_IMAGE` | – | The snapshot game VMs use now. The clean-up never deletes it |
 
 The script creates a builder VM from `ubuntu-24.04` on a game server type with the
@@ -62,6 +63,10 @@ then stops after 30 minutes, deletes the builder and exits with `1`.
 Set `GS_IMAGE=<snapshot id>` in the platform deploy environment and deploy the
 platform. The API passes `GS_*` settings on to every game stack, so each new or
 woken VM starts from the snapshot.
+
+With `GS_USERNS_REMAP=1` (off by default) the snapshot saves less: the bake uses
+the default Docker settings, so a VM with user-namespace remapping restarts Docker
+on its first boot and pulls the game images again.
 
 Changing `GS_IMAGE`, like any change to the first-boot script, replaces a running
 VM on its next full deploy (a redeploy or plan change). The world data is on the
