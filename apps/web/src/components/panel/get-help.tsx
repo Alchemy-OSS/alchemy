@@ -1,5 +1,6 @@
 "use client";
 
+import { prioritySupportSubject } from "@alchemy/shared/priority-support";
 import { Button } from "@alchemy/ui/components/button";
 import {
 	DropdownMenu,
@@ -26,6 +27,7 @@ import {
 	supportMailto,
 } from "@/lib/support";
 import { useFeatures } from "@/lib/use-billing";
+import { usePriorityMarked } from "@/lib/use-priority-support";
 
 import { usePanel } from "./panel-context";
 
@@ -33,6 +35,8 @@ import { usePanel } from "./panel-context";
 export function GetHelpMenuItems() {
 	const { server } = usePanel();
 	const channels = supportChannels(useFeatures());
+	// Add-ons wave: a priority support account's e-mail carries the mark.
+	const priority = usePriorityMarked();
 	const copy = useCallback(async () => {
 		try {
 			await navigator.clipboard.writeText(
@@ -49,13 +53,13 @@ export function GetHelpMenuItems() {
 		if (channels.email) {
 			window.location.href = supportMailto(
 				channels.email,
-				`Help with server ${server.slug}`,
+				prioritySupportSubject(`Help with server ${server.slug}`, priority),
 				`Describe the problem here.\n\n${diagnosticsBlock(server, {
 					userAgent: navigator.userAgent,
 				})}`
 			);
 		}
-	}, [channels.email, server]);
+	}, [channels.email, priority, server]);
 	return (
 		<DropdownMenuGroup>
 			<DropdownMenuItem onClick={copy}>

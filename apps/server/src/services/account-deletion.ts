@@ -1,5 +1,6 @@
 import type { PolarClient } from "@alchemy/auth/lib/payments";
 import { isObjectIdString, toObjectId } from "@alchemy/db/ids";
+import { AccountAddon } from "@alchemy/db/models/account-addon.model";
 import {
 	AccountDeletion,
 	type AccountDeletionFields,
@@ -494,6 +495,8 @@ async function purgeAccount(
 		CrashIncident.deleteMany({ serverId: { $in: serverIds } }).exec(),
 		GameServer.deleteMany({ status: "deleted", userId }).exec(),
 		TrialAccount.deleteMany({ userId }).exec(),
+		// Add-ons wave: account add-ons (priority support).
+		AccountAddon.deleteMany({ userId }).exec(),
 		// The canonical email stays (one trial per inbox), unlinked from the user.
 		TrialClaim.updateMany({ userId }, { $set: { userId: "deleted" } }).exec(),
 		UsageRecord.deleteMany({ userId }).exec(),

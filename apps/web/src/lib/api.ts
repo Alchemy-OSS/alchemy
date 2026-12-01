@@ -109,6 +109,11 @@ import type {
 	PlayerActionResponse,
 	PlayersSnapshot,
 } from "@alchemy/shared/players";
+import type {
+	EnablePrioritySupportInput,
+	PriorityAccountsResponse,
+	PrioritySupportDto,
+} from "@alchemy/shared/priority-support";
 import type { FileEntry, PowerState, Stats } from "@alchemy/shared/protocol";
 import type {
 	PublicServerStatusDto,
@@ -288,9 +293,22 @@ export const api = {
 			request<AccountDeletionStatusDto>("DELETE", "/account/deletion"),
 		deletion: () =>
 			request<AccountDeletionStatusDto>("GET", "/account/deletion"),
+		/** Add-ons wave: switch priority support off (no further charges). */
+		disablePrioritySupport: () =>
+			request<PrioritySupportDto>("DELETE", "/account/addons/priority-support"),
+		/** Add-ons wave: switch priority support on, paid with the plan or credits. */
+		enablePrioritySupport: (input: EnablePrioritySupportInput) =>
+			request<PrioritySupportDto>(
+				"PUT",
+				"/account/addons/priority-support",
+				input as Json
+			),
 		/** v5 H7: everything stored about the caller (JSON download). */
 		export: () => request<AccountExportDto>("GET", "/account/export"),
 		get: () => request<AccountDto>("GET", "/account"),
+		/** Add-ons wave: priority support of the account (on, paid until, marked). */
+		prioritySupport: () =>
+			request<PrioritySupportDto>("GET", "/account/addons/priority-support"),
 		/** v5 H7: schedule deletion (typed email confirmation). */
 		requestDeletion: (input: RequestAccountDeletionInput) =>
 			request<AccountDeletionStatusDto>(
@@ -327,6 +345,9 @@ export const api = {
 				"POST",
 				`/admin/fleet/rollouts/${enc(rolloutId)}/halt`
 			),
+		/** Add-ons wave: accounts whose support requests carry the priority mark. */
+		priorityAccounts: () =>
+			request<PriorityAccountsResponse>("GET", "/admin/priority-support"),
 		redeploy: (input: FleetRedeployInput) =>
 			request<FleetRolloutDto>("POST", "/admin/fleet/redeploy", input as Json),
 		resumeRollout: (rolloutId: string) =>

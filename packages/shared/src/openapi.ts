@@ -108,6 +108,11 @@ import {
 	PlayerActionResponseSchema,
 	PlayersSnapshotSchema,
 } from "./players";
+import {
+	EnablePrioritySupportInputSchema,
+	PriorityAccountsResponseSchema,
+	PrioritySupportDtoSchema,
+} from "./priority-support";
 import { PowerStateSchema, StatsSchema } from "./protocol";
 import {
 	BadgeQuerySchema,
@@ -1531,11 +1536,60 @@ export const V7_ROUTES: readonly ApiRoute[] = [
 	}),
 ];
 
+/**
+ * Add-ons wave: priority support, an account add-on
+ * (`@alchemy/shared/priority-support`). Listed before {@link V7_ROUTES},
+ * which stay last in {@link API_ROUTES}.
+ */
+export const PRIORITY_SUPPORT_ROUTES: readonly ApiRoute[] = [
+	route({
+		auth: "user",
+		method: "GET",
+		path: "/api/account/addons/priority-support",
+		response: PrioritySupportDtoSchema,
+		since: "v7",
+		summary:
+			"Priority support of the caller's account: on, paid until, and whether support requests carry the priority mark now",
+		tag: "Account",
+	}),
+	route({
+		auth: "user",
+		body: EnablePrioritySupportInputSchema,
+		method: "PUT",
+		path: "/api/account/addons/priority-support",
+		response: PrioritySupportDtoSchema,
+		since: "v7",
+		summary:
+			"Switch priority support on, paid with the plan or with credits (API keys: owner key on all servers with settings and billing)",
+		tag: "Account",
+	}),
+	route({
+		auth: "user",
+		method: "DELETE",
+		path: "/api/account/addons/priority-support",
+		response: PrioritySupportDtoSchema,
+		since: "v7",
+		summary:
+			"Switch priority support off (no further charges; a month paid with credits keeps the mark until it ends)",
+		tag: "Account",
+	}),
+	route({
+		auth: "operator",
+		method: "GET",
+		path: "/api/admin/priority-support",
+		response: PriorityAccountsResponseSchema,
+		since: "v7",
+		summary: "Accounts whose support requests carry the priority mark now",
+		tag: "Operator",
+	}),
+];
+
 /** Every route of the API (the v1–v4 routes, then {@link V5_ROUTES}, {@link V6_ROUTES} and {@link V7_ROUTES}). */
 export const API_ROUTES: readonly ApiRoute[] = [
 	...PRE_V5_ROUTES,
 	...V5_ROUTES,
 	...V6_ROUTES,
+	...PRIORITY_SUPPORT_ROUTES,
 	...V7_ROUTES,
 ];
 

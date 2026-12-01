@@ -3,10 +3,13 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
+import { PriorityBadge } from "@/components/priority-badge";
 import { StatusLink } from "@/components/status/status-link";
+import { supportEmailHref } from "@/lib/priority-support";
 import { routes } from "@/lib/routes";
 import { hasContactChannel, supportChannels } from "@/lib/support";
 import { useFeatures } from "@/lib/use-billing";
+import { usePriorityMarked } from "@/lib/use-priority-support";
 
 /** Symptom-first fixes (v5 H8); the docs troubleshooting guide goes deeper. */
 const TROUBLESHOOTING = [
@@ -45,6 +48,8 @@ const ROW =
 
 export function SupportView() {
 	const channels = supportChannels(useFeatures());
+	// Add-ons wave: a priority support account's e-mail carries the mark.
+	const priority = usePriorityMarked();
 	return (
 		<div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
 			<h1 className="font-semibold text-3xl tracking-[-0.03em]">Support</h1>
@@ -56,8 +61,14 @@ export function SupportView() {
 			<ul className="mt-8 divide-y border-y">
 				{channels.email ? (
 					<li>
-						<a className={ROW} href={`mailto:${channels.email}`}>
-							Email
+						<a
+							className={ROW}
+							href={supportEmailHref(channels.email, priority)}
+						>
+							<span>
+								Email
+								{priority ? <PriorityBadge /> : null}
+							</span>
 							<span className="text-muted-foreground">{channels.email}</span>
 						</a>
 					</li>
