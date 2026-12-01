@@ -28,6 +28,7 @@ import type { SftpService } from "./services/sftp";
 import type { TrialService } from "./services/trial";
 import type { TurnstileVerifier } from "./services/turnstile";
 import type { VersionCatalog } from "./services/versions";
+import type { XpromoService } from "./services/xpromo";
 import type { TunnelHub } from "./tunnel/hub";
 
 export type SessionUser = Auth["$Infer"]["Session"]["user"];
@@ -93,6 +94,8 @@ export interface AppDeps {
 		waitlist: TokenBucketLimiter;
 		/** Waker wake requests, per server. */
 		wake: TokenBucketLimiter;
+		/** Renown cross-promo clicks, per user (in memory only). */
+		xpromoClicks: TokenBucketLimiter;
 	};
 	/** v4 F11: per-minute metrics history. */
 	metrics: MetricsService;
@@ -121,6 +124,8 @@ export interface AppDeps {
 	uploads: UploadSlots;
 	/** v4 F7: Minecraft version lists. */
 	versions: VersionCatalog;
+	/** Renown cross-promo: the tentpole calendar (fetched, cached, bundled fallback). */
+	xpromo: XpromoService;
 }
 
 /** A periodic loop reported by /health/ready (stale after 3x its interval). */

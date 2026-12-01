@@ -91,6 +91,8 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		provisionerMaxConcurrentJobs: 4,
 		publicApiUrl: "https://api.test",
 		publicWebUrl: "https://app.test",
+		// Tests pass a fake `fetch`; the URL is never reached.
+		renownApiUrl: "https://api.renown.test",
 		repoRoot: "/tmp",
 		resendApiKey: null,
 		runtimeSecret: platformSecrets.at(-1)?.value ?? betterAuthSecret,

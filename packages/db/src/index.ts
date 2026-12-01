@@ -29,6 +29,8 @@ import "./models/trial-claim.model";
 import "./models/usage-minimum.model";
 import "./models/waitlist-entry.model";
 import "./models/ws-ticket.model";
+// Renown cross-promo click counters.
+import "./models/xpromo-click.model";
 import {
 	OBSOLETE_PROVISION_JOB_INDEXES,
 	ProvisionJob,
