@@ -45,7 +45,11 @@ const HetznerDeprecationSchema = z
 export const HetznerServerTypesResponseSchema = z.looseObject({
 	server_types: z.array(
 		z.looseObject({
+			/** CPU architecture ("x86", "arm"); the golden image builder needs x86. */
+			architecture: z.string().optional(),
 			deprecation: HetznerDeprecationSchema,
+			/** Local disk in GB (the golden image builder takes the smallest). */
+			disk: z.number().optional(),
 			locations: z
 				.array(
 					z.looseObject({
