@@ -15,7 +15,7 @@ import {
 	NO_SALE_PAUSES,
 } from "@alchemy/shared/sale-pauses";
 
-import type { BillingMode } from "../src/config";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import type { EmailMessage } from "../src/lib/email";
 import { PRICE_WATCH_EVERY_MS, PriceWatch } from "../src/price-watch/job";
 import type { OpsEvent } from "../src/services/platform-watchdog";

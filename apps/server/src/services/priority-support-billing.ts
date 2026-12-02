@@ -1,10 +1,12 @@
 import {
-	type AddonBillingState,
 	type AddonCreditsStore,
-	type AddonPayer,
 	type CreditsSubscription,
+} from "../addons/credits-renewal";
+import {
+	type AddonBillingState,
 	ServerRecordBillingState,
-} from "../addons/payment";
+} from "../addons/plan-billing";
+import type { AddonPayer } from "../addons/quote";
 import { ApiHttpError } from "../lib/errors";
 import type { AccountAddonRecord } from "./account-addons";
 

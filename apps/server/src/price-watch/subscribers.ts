@@ -6,7 +6,7 @@ import { type LocationId, priceZoneOf } from "@alchemy/shared/plans";
 import { addonUnit, planUnit } from "@alchemy/shared/price-watch/items";
 
 import { ADDON_HANDLERS } from "../addons";
-import { billedAddonIds } from "../billing/usage";
+import { billedAddonIds } from "../billing/metered-addons";
 import { findUsers } from "../services/users";
 
 /**

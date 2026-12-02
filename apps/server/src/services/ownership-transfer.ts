@@ -16,7 +16,7 @@ import {
 	TRANSFER_TTL_MS,
 } from "@alchemy/shared/permissions";
 
-import type { BillingMode } from "../config";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { ApiHttpError, conflict, forbidden } from "../lib/errors";
 import type { AppDeps } from "../types";
 

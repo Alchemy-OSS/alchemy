@@ -15,7 +15,7 @@ import {
 	type ServerAccess,
 } from "@alchemy/shared/permissions";
 
-import type { BillingMode } from "../src/config";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { transferEmail } from "../src/lib/email";
 import { ApiHttpError } from "../src/lib/errors";
 import { accessFrameForClient, filterFrame } from "../src/routes/socket";

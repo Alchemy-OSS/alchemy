@@ -6,11 +6,8 @@ import {
 import type { ApiKeyScope } from "@alchemy/shared/api-keys";
 import { isPriorityMarked } from "@alchemy/shared/priority-support";
 
-import type {
-	AddonBillingState,
-	Wallet,
-	WalletDebitResult,
-} from "../src/addons/payment";
+import type { AddonBillingState } from "../src/addons/plan-billing";
+import type { Wallet, WalletDebitResult } from "../src/addons/wallet";
 import { ApiHttpError } from "../src/lib/errors";
 import { assertCanManageAccountAddon } from "../src/routes/priority-support";
 import type {
