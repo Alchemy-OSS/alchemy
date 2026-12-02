@@ -19,6 +19,7 @@ const nextConfig: NextConfig = {
 	reactCompiler: true,
 	transpilePackages: ["shiki", "@alchemy/shared", "@alchemy/ui"],
 	typedRoutes: true,
+	turbopack: { root: "D:/wt" },
 };
 
 export default withVarlock(nextConfig);
