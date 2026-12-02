@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { hostname } from "node:os";
+import { dirname, join } from "node:path";
 import type {
 	AgentFeature,
 	ControlToAgentMessage,
@@ -15,6 +16,9 @@ import {
 import { BackupManager } from "./backups";
 import { type AgentConfigShape as AgentConfig, tunnelUrl } from "./config";
 import { findCrashReport } from "./crash-report";
+import { DockerDatabaseDriver } from "./databases/docker-driver";
+import { DatabaseManager, ownedDumpFiles } from "./databases/manager";
+import { SimulatedDatabaseDriver } from "./databases/simulated-driver";
 import { DiskMonitor } from "./disk";
 import { FileManager } from "./fs";
 import { GameManager } from "./game";
@@ -65,6 +69,7 @@ export const ADVERTISED_FEATURES: readonly AgentFeature[] = [
 	"prepare-shutdown",
 	"crash-report",
 	"fs-search",
+	"databases",
 ];
 
 /**
@@ -162,7 +167,19 @@ async function hardenDataVolume(config: AgentConfig): Promise<void> {
 	}
 }
 
-function createDriver(config: AgentConfig): RuntimeDriver {
+/**
+ * Databases add-on: engine data, secrets and state live in a root only
+ * folder beside the game data dir, on the same volume, so they follow
+ * sleep, wake and plan changes and the game cannot read them.
+ */
+export function databasesRootDir(config: Pick<AgentConfig, "dataDir">): string {
+	return join(dirname(config.dataDir), "databases");
+}
+
+function createDriver(
+	config: AgentConfig,
+	hooks: { afterCreate: () => Promise<void> }
+): RuntimeDriver {
 	if (config.runtime === "process") {
 		return new ProcessDriver({
 			command: config.processCommand ?? "",
@@ -171,6 +188,7 @@ function createDriver(config: AgentConfig): RuntimeDriver {
 		});
 	}
 	return new DockerDriver({
+		afterCreate: hooks.afterCreate,
 		dataDir: config.dataDir,
 		requireImageDigest: config.requireImageDigest,
 	});
@@ -199,7 +217,11 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		tunnel?.sendEvent(event);
 	};
 
-	const driver = createDriver(config);
+	// Late-bound: the manager needs the game's file owner (the config owns it).
+	let databases: DatabaseManager | null = null;
+	const driver = createDriver(config, {
+		afterCreate: () => databases?.attachGame() ?? Promise.resolve(),
+	});
 	const disk = new DiskMonitor({ dir: config.dataDir, emit });
 	// Late-bound: the SFTP listener follows `GameRuntimeConfig.sftp` (v4 F9).
 	let sftp: SftpServer | null = null;
@@ -251,9 +273,22 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		},
 	});
 	const uploads = new UploadManager(files);
+	const databasesRoot = databasesRootDir(config);
+	// Docker on a game VM; simulated where the game is a plain process
+	// (previews with the local provisioner have no Docker).
+	const databaseManager = new DatabaseManager({
+		driver:
+			config.runtime === "docker"
+				? new DockerDatabaseDriver({ rootDir: databasesRoot })
+				: new SimulatedDatabaseDriver({ rootDir: databasesRoot }),
+		files: ownedDumpFiles(config.dataDir, owner),
+		rootDir: databasesRoot,
+	});
+	databases = databaseManager;
 	const backups = new BackupManager({
 		allowInsecureTransfers: config.allowInsecureBackupUrls,
 		backupDir: config.backupDir,
+		beforeArchive: () => databaseManager.dumpAll(),
 		dataDir: config.dataDir,
 		disk,
 		emit,
@@ -325,6 +360,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		afterRemount: () => hardenDataVolume(config),
 		dataDir: config.dataDir,
 		resume: async () => {
+			await databaseManager.startAll();
 			game.resumeAfterHostShutdown();
 			health.start();
 			stats.start();
@@ -334,7 +370,12 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 			health.changed();
 		},
 		runtime: config.runtime,
-		stopGame: () => game.prepareHostShutdown(),
+		// The engines keep their data on the volume: stop them before it is unmounted.
+		stopGame: async () => {
+			const stopped = await game.prepareHostShutdown();
+			await databaseManager.stopAll();
+			return stopped;
+		},
 		suspend: async () => {
 			players.stop();
 			stats.stop();
@@ -367,6 +408,11 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 			return ok;
 		},
 		"console.history": async (p) => ({ lines: game.console.history(p.lines) }),
+		"database.create": (p) => databaseManager.create(p),
+		"database.delete": (p) => databaseManager.delete(p),
+		"database.list": () => databaseManager.list(),
+		"database.loadDump": (p) => databaseManager.loadDump(p),
+		"database.setPassword": (p) => databaseManager.setPassword(p),
 		"fs.chmod": (p) => files.chmod(p.path, p.mode),
 		"fs.compress": (p) => files.compress(p.paths, p.destination),
 		"fs.copy": (p) => files.copy(p.from, p.to),
@@ -497,6 +543,8 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 	});
 
 	await backups.init();
+	// Engines first, so a plugin finds its database when the game starts.
+	await databaseManager.init();
 	// Autostart from the persisted config before the tunnel is even up.
 	await game.init();
 	tunnel.start();

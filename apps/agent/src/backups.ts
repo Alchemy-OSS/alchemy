@@ -180,6 +180,12 @@ export interface BackupManagerOptions {
 	 */
 	allowInsecureTransfers?: boolean;
 	backupDir: string;
+	/**
+	 * Databases add-on: runs before the archive is written and puts a dump
+	 * of every database into the data dir. When it throws, the backup fails
+	 * with its message instead of being stored without the dumps.
+	 */
+	beforeArchive?: () => Promise<void>;
 	dataDir: string;
 	/** Refuses new backups on a full Volume (`disk_full`, v3 H9). */
 	disk?: DiskGuard;
@@ -438,6 +444,7 @@ export class BackupManager {
 			game.isRunning && (game.config?.gameId ?? "").startsWith("minecraft");
 		const partial = `${this.archivePath(meta.id)}.partial`;
 		try {
+			await this.options.beforeArchive?.();
 			if (minecraft) {
 				await game.sendCommand("save-off").catch(() => undefined);
 				const saved = game.console.waitFor(SAVE_DONE, 30_000);
