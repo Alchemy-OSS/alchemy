@@ -4,14 +4,18 @@ import type { DatapackTarget } from "@alchemy/shared/datapacks";
 import { datapackFacets } from "@alchemy/shared/datapacks";
 
 import {
+	datapackInstallTimeoutMs,
 	datapackTargetOf,
 	datapackVersions,
 	installDatapack,
 	listInstalledDatapacks,
+	moveIntoPlace,
 	planDatapackInstall,
 	requireDatapackTarget,
 } from "../src/services/datapacks";
 import { ModrinthClient } from "../src/services/modrinth";
+import { rpcTimeoutFor } from "../src/tunnel/rpc";
+import { AgentRpcFailure } from "./helpers/fake-agent";
 import { MemoryVm } from "./helpers/memory-vm";
 
 /** Datapacks (parity gap 21) without MongoDB: target, plan, checks, client. */
@@ -256,5 +260,53 @@ describe("installed datapacks without records", () => {
 				target
 			)
 		).toEqual([]);
+	});
+});
+
+describe("datapack replaced in place", () => {
+	const path = "world/datapacks/Terralith_1.21_v2.5.8.zip";
+	const part = `${path}.download`;
+	const OLD = new TextEncoder().encode("old pack");
+
+	test("a reinstall of the same name swaps the file and leaves no leftovers", async () => {
+		const vm = new MemoryVm();
+		vm.files.set(path, OLD);
+		vm.files.set(part, ZIP);
+		await moveIntoPlace(vm.hub, "s1", part, path);
+		expect(vm.paths()).toEqual([path]);
+		expect(vm.files.get(path)).toEqual(ZIP);
+	});
+
+	test("when the new file cannot be moved in, the old one is put back", async () => {
+		const vm = new MemoryVm();
+		vm.files.set(path, OLD);
+		vm.files.set(part, ZIP);
+		const rename = vm.handlers["fs.rename"];
+		vm.handlers["fs.rename"] = (params) => {
+			if ((params as { from: string }).from === part) {
+				throw new AgentRpcFailure("internal", "disk full");
+			}
+			return rename?.(params);
+		};
+		await expect(moveIntoPlace(vm.hub, "s1", part, path)).rejects.toMatchObject(
+			{ code: "internal" }
+		);
+		expect(vm.files.get(path)).toEqual(OLD);
+		expect(vm.paths()).toEqual([path, part]);
+	});
+
+	test("the install request stays open long enough to hash a large zip", async () => {
+		const { client } = fakeModrinth(terralith);
+		const plan = await planDatapackInstall(client, target, {
+			projectId: "TERRA",
+		});
+		const small = datapackInstallTimeoutMs(plan);
+		const large = datapackInstallTimeoutMs({
+			...plan,
+			file: { ...plan.file, size: 512 * 1024 * 1024 },
+		});
+		expect(small).toBeGreaterThanOrEqual(rpcTimeoutFor("fs.pull"));
+		// 1024 chunks of 512 KB read one after another.
+		expect(large - small).toBeGreaterThanOrEqual(1023 * 1000);
 	});
 });

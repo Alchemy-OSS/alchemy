@@ -26,6 +26,7 @@ import {
 	identifyBySha1,
 	listFolder,
 	remoteSha1,
+	remoteSha1TimeoutMs,
 } from "./modrinth-files";
 import { effectiveVariables } from "./mods";
 
@@ -42,6 +43,8 @@ const log = createLogger("datapacks");
 
 const ZIP_SUFFIX = /\.zip$/i;
 const SHA1_HEX = /^[\da-f]{40}$/i;
+/** Where a file being replaced waits until the new one is in place. */
+const DATAPACK_PREVIOUS_SUFFIX = ".previous";
 
 type ServerVariables = Pick<GameServerFields, "gameId" | "variables">;
 type Hub = Pick<TunnelHub, "call">;
@@ -96,6 +99,15 @@ export interface DatapackInstallPlan {
 	/** Path of the file this install replaces (update), when it differs from `path`. */
 	replaces: string | null;
 	version: ModVersion;
+}
+
+/**
+ * How long an install request may run: the download, then reading the
+ * file back through the tunnel to check its sha1 (a large zip is many
+ * sequential chunks).
+ */
+export function datapackInstallTimeoutMs(plan: DatapackInstallPlan): number {
+	return rpcTimeoutFor("fs.pull") + remoteSha1TimeoutMs(plan.file.size);
 }
 
 /** Resolve what to install and validate it before anything reaches the VM. */
@@ -157,6 +169,57 @@ async function deleteIfPresent(
 	}
 }
 
+/** `fs.rename` that treats a missing source as nothing moved. */
+async function renameIfPresent(
+	hub: Hub,
+	serverId: string,
+	from: string,
+	to: string
+): Promise<boolean> {
+	try {
+		await hub.call(serverId, "fs.rename", { from, to });
+		return true;
+	} catch (error) {
+		if (error instanceof RpcError && error.code === "not_found") {
+			return false;
+		}
+		throw error;
+	}
+}
+
+/**
+ * Move the checked download onto its final name. The agent's `fs.rename`
+ * never overwrites, so a file already there (a reinstall of the same
+ * version) is first moved aside and put back if the move fails: the world
+ * keeps its datapack whatever happens.
+ */
+export async function moveIntoPlace(
+	hub: Hub,
+	serverId: string,
+	part: string,
+	path: string
+): Promise<void> {
+	const previous = `${path}${DATAPACK_PREVIOUS_SUFFIX}`;
+	await deleteIfPresent(hub, serverId, previous);
+	const movedAside = await renameIfPresent(hub, serverId, path, previous);
+	try {
+		await hub.call(serverId, "fs.rename", { from: part, to: path });
+	} catch (error) {
+		if (movedAside) {
+			await hub.call(serverId, "fs.rename", { from: previous, to: path });
+		}
+		throw error;
+	}
+	if (movedAside) {
+		await deleteIfPresent(hub, serverId, previous).catch((cleanup: unknown) =>
+			log.warn("old datapack cleanup failed", {
+				error: errorMessage(cleanup),
+				serverId,
+			})
+		);
+	}
+}
+
 /**
  * Download the planned zip next to its final name, check its sha1, then
  * move it into place (and drop the file it replaces) and record it.
@@ -182,8 +245,7 @@ export async function installDatapack(
 				"The downloaded file did not match Modrinth's checksum. Nothing was installed, try again."
 			);
 		}
-		await deleteIfPresent(hub, serverId, plan.path);
-		await hub.call(serverId, "fs.rename", { from: part, to: plan.path });
+		await moveIntoPlace(hub, serverId, part, plan.path);
 	} catch (error) {
 		await deleteIfPresent(hub, serverId, part).catch((cleanup: unknown) =>
 			log.warn("datapack part cleanup failed", {
