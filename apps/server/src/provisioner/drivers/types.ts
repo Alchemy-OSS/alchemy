@@ -40,13 +40,21 @@ export interface DriverResult {
 }
 
 export interface ProvisionDriver {
-	readonly name: "local" | "alchemy";
+	readonly name: "local" | "alchemy" | "ovh";
 	/**
 	 * v4: whether a network-scope job of a running server re-applies the
 	 * agent (and so needs a rotated token). False: network jobs never touch
 	 * the agent (default; local driver: nothing to reconcile).
 	 */
 	readonly networkJobsRedeployAgent?: boolean;
+	/**
+	 * v8: per-server answer of {@link networkJobsRedeployAgent} for drivers
+	 * that route by location (Hetzner stacks re-apply the agent, OVH network
+	 * jobs never touch it). Absent: the static flag applies.
+	 */
+	redeploysAgentFor?: (
+		server: Partial<Pick<DriverServer, "location">>
+	) => boolean;
 	/** Re-attach to servers that should be running after an API restart (local driver). */
 	recover?: (
 		servers: DriverServer[],

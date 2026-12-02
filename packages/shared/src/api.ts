@@ -36,6 +36,7 @@ import {
 	PowerStateSchema,
 	StatsSchema,
 } from "./protocol";
+import { CloudProviderSchema, legacyLocationId } from "./providers";
 import { PublicStatusSettingsSchema } from "./public-status";
 import { ScheduleDtoSchema } from "./schedules";
 import { TurnstileTokenSchema } from "./turnstile";
@@ -769,6 +770,20 @@ export const HealthReadyDtoSchema = z.object({
 		ok: z.boolean(),
 	}),
 	ok: z.boolean(),
+	/**
+	 * v8: which cloud providers can create servers, keyed by provider.
+	 * Absent from older APIs. Never contains a credential.
+	 */
+	providers: z
+		.record(
+			CloudProviderSchema,
+			z.object({
+				/** Why the provider is off, or what it serves when on. */
+				detail: z.string(),
+				on: z.boolean(),
+			})
+		)
+		.optional(),
 	provisioner: LoopHealthSchema.extend({
 		/** Age of the oldest queued job in seconds; null when none is queued. */
 		oldestQueuedAgeSec: z.number().nullable(),
@@ -985,6 +1000,8 @@ export const CLIENT_CAPABILITIES_QUERY = "caps";
 export const CLIENT_CAPABILITIES = [
 	/** Parses every v5 plan id (`colossus`). */
 	"plans-v5",
+	/** Parses the OVH location ids (`ovh-gra`, ... in `@alchemy/shared/ovh`). */
+	"locations-ovh",
 ] as const;
 export const ClientCapabilitySchema = z.enum(CLIENT_CAPABILITIES);
 export type ClientCapability = z.infer<typeof ClientCapabilitySchema>;
@@ -1020,15 +1037,28 @@ export function parseClientCapabilities(
  * frames with the old `PlanIdSchema`), `planId` and `pendingPlanId` are
  * mapped through `legacyPlanId` (`colossus` → `titan`). The server MUST
  * apply this to every WS frame carrying a `GameServerDto` and SHOULD
- * apply it to REST responses.
+ * apply it to REST responses. Without `locations-ovh`, an OVH `location`
+ * is mapped through `legacyLocationId` the same way.
  */
 export function dtoForClient(
 	dto: GameServerDto,
 	capabilities: ReadonlySet<ClientCapability>
 ): GameServerDto {
+	const located = capabilities.has("locations-ovh")
+		? dto
+		: withLegacyLocation(dto);
 	if (capabilities.has("plans-v5")) {
-		return dto;
+		return located;
 	}
+	return withLegacyPlan(located);
+}
+
+function withLegacyLocation(dto: GameServerDto): GameServerDto {
+	const location = legacyLocationId(dto.location);
+	return location === dto.location ? dto : { ...dto, location };
+}
+
+function withLegacyPlan(dto: GameServerDto): GameServerDto {
 	const planId = legacyPlanId(dto.planId);
 	const pendingPlanId =
 		dto.pendingPlanId === null || dto.pendingPlanId === undefined

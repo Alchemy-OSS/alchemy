@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import mongoose from "mongoose";
 
 import { createLogger, errorMessage } from "../lib/logger";
+import { providersHealth } from "../lib/providers";
 import type { AppDeps, LoopSource, RuntimeState } from "../types";
 
 const log = createLogger("routes.health");
@@ -155,7 +156,7 @@ const EMPTY_FACTS: DbFacts = {
 
 /** Build the readiness report (v3 H12). */
 export async function readiness(
-	deps: Pick<AppDeps, "config" | "hub" | "scheduler"> & {
+	deps: Pick<AppDeps, "config" | "hub" | "ovh" | "scheduler"> & {
 		runtime?: RuntimeState;
 	},
 	now = new Date()
@@ -193,6 +194,8 @@ export async function readiness(
 			queued: facts.queued,
 			running: facts.running,
 		},
+		// v8: which cloud providers can create servers (never a credential).
+		providers: providersHealth(deps.config, deps.ovh),
 		scheduler: {
 			lastTickAt: iso(
 				loops.scheduler?.lastTickAt ?? deps.scheduler.lastTickAt ?? null

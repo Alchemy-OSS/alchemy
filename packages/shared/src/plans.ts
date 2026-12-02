@@ -1,6 +1,14 @@
 import { z } from "zod";
 
 import type { GameDefinition } from "./games";
+import {
+	isOvhLocation,
+	OVH_LOCATION_IDS,
+	OVH_PLAN_FLAVORS,
+	OVH_REGIONS,
+	type OvhLocationId,
+} from "./ovh";
+import type { CloudProvider } from "./providers";
 
 /**
  * Hosting plans. Each plan maps 1:1 onto a Hetzner Cloud server type so every
@@ -44,13 +52,20 @@ export function isLegacyPlanId(id: string): id is LegacyPlanId {
 	return LegacyPlanIdSchema.safeParse(id).success;
 }
 
-export const LocationIdSchema = z.enum([
+/** The Hetzner locations (Floating IPs, one waker per network zone). */
+export const HETZNER_LOCATION_IDS = [
 	"fsn1",
 	"nbg1",
 	"hel1",
 	"ash",
 	"hil",
 	"sin",
+] as const;
+
+/** Every location: the Hetzner ones, then the OVH regions (`./ovh`). */
+export const LocationIdSchema = z.enum([
+	...HETZNER_LOCATION_IDS,
+	...OVH_LOCATION_IDS,
 ]);
 export type LocationId = z.infer<typeof LocationIdSchema>;
 
@@ -388,8 +403,14 @@ export function planSupportsGame(plan: Plan, game: GameDefinition): boolean {
 	);
 }
 
-/** Whether a plan's server type can be created in a location. */
+/**
+ * Whether a plan's server type can be created in a location. OVH regions
+ * offer every plan that has a flavor in `OVH_PLAN_FLAVORS`.
+ */
 export function planAvailableIn(plan: Plan, location: LocationId): boolean {
+	if (isOvhLocation(location)) {
+		return Boolean(OVH_PLAN_FLAVORS[plan.id]);
+	}
 	return plan.locations.includes(location);
 }
 
@@ -400,8 +421,36 @@ export interface LocationInfo {
 	country: string;
 	flag: string;
 	id: LocationId;
-	/** v5 H5: the Hetzner network zone (one waker per zone). */
-	networkZone: NetworkZone;
+	/**
+	 * v5 H5: the Hetzner network zone (one waker per zone). Absent on OVH
+	 * locations, which have no Floating IP and so no waker.
+	 */
+	networkZone?: NetworkZone;
+	/** Host the ping test measures latency against, where one is known. */
+	pingHost?: string;
+	/** The cloud provider that runs servers in this location. */
+	provider: CloudProvider;
+}
+
+/**
+ * The OVH locations: coming soon until the control plane has OVH
+ * configured (`@alchemy/shared/providers` decides what is open).
+ */
+function ovhLocationInfos(): Record<OvhLocationId, LocationInfo> {
+	const entries = OVH_LOCATION_IDS.map((id) => {
+		const region = OVH_REGIONS[id];
+		const info: LocationInfo = {
+			city: region.city,
+			comingSoon: true,
+			country: region.country,
+			flag: region.flag,
+			id,
+			pingHost: region.pingHost,
+			provider: "ovh",
+		};
+		return [id, info] as const;
+	});
+	return Object.fromEntries(entries) as Record<OvhLocationId, LocationInfo>;
 }
 
 export const LOCATIONS: Record<LocationId, LocationInfo> = {
@@ -412,6 +461,7 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 		flag: "🇺🇸",
 		id: "ash",
 		networkZone: "us-east",
+		provider: "hetzner",
 	},
 	fsn1: {
 		city: "Falkenstein",
@@ -420,6 +470,7 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 		flag: "🇩🇪",
 		id: "fsn1",
 		networkZone: "eu-central",
+		provider: "hetzner",
 	},
 	hel1: {
 		city: "Helsinki",
@@ -428,6 +479,7 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 		flag: "🇫🇮",
 		id: "hel1",
 		networkZone: "eu-central",
+		provider: "hetzner",
 	},
 	hil: {
 		city: "Hillsboro, OR",
@@ -436,6 +488,7 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 		flag: "🇺🇸",
 		id: "hil",
 		networkZone: "us-west",
+		provider: "hetzner",
 	},
 	nbg1: {
 		city: "Nuremberg",
@@ -444,6 +497,7 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 		flag: "🇩🇪",
 		id: "nbg1",
 		networkZone: "eu-central",
+		provider: "hetzner",
 	},
 	sin: {
 		city: "Singapore",
@@ -452,12 +506,14 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 		flag: "🇸🇬",
 		id: "sin",
 		networkZone: "ap-southeast",
+		provider: "hetzner",
 	},
+	...ovhLocationInfos(),
 };
 
-/** The network zone of a location. */
-export function networkZoneOf(location: LocationId): NetworkZone {
-	return LOCATIONS[location].networkZone;
+/** The Hetzner network zone of a location; null on OVH (no waker there). */
+export function networkZoneOf(location: LocationId): NetworkZone | null {
+	return LOCATIONS[location].networkZone ?? null;
 }
 
 export const LOCATION_LIST = Object.values(LOCATIONS);

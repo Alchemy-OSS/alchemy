@@ -1,3 +1,4 @@
+import { CLIENT_CAPABILITIES_HEADER } from "@alchemy/shared/api";
 import { JoinWaitlistInputSchema } from "@alchemy/shared/availability";
 import {
 	LEGAL_DOCUMENT_LIST,
@@ -8,6 +9,10 @@ import {
 import { TURNSTILE_ACTIONS } from "@alchemy/shared/turnstile";
 import { Hono } from "hono";
 
+import {
+	availabilityForClient,
+	currentClientCapabilities,
+} from "../lib/client-capabilities";
 import { clientIp, rateLimitKey } from "../lib/client-ip";
 import { tooManyRequests } from "../lib/errors";
 import { readJson } from "../lib/validate";
@@ -25,7 +30,14 @@ export function createPlatformRoutes(
 
 	app.get("/api/plans/availability", async (c) => {
 		c.header("Cache-Control", "public, max-age=60");
-		return c.json(await deps.availability.availability());
+		// v8: clients without `locations-ovh` never see OVH location ids.
+		c.header("Vary", CLIENT_CAPABILITIES_HEADER);
+		return c.json(
+			availabilityForClient(
+				await deps.availability.availability(),
+				currentClientCapabilities()
+			)
+		);
 	});
 
 	app.post("/api/waitlist", async (c) => {

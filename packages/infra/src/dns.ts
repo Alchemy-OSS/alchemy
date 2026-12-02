@@ -148,3 +148,9 @@ export const lookupZone = (
 				: resolveByName(normalized, token);
 		},
 	}).pipe(Effect.orDie);
+
+/** {@link lookupZone} as a Promise, for callers outside an Effect program (the OVH driver). */
+export const resolveZone = (
+	domain: string,
+	options: { token?: string; zoneIdOverride?: string } = {}
+): Promise<ResolvedZone> => Effect.runPromise(lookupZone(domain, options));

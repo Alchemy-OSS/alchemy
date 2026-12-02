@@ -7,6 +7,8 @@ import {
 	type GameServerDto,
 	parseClientCapabilities,
 } from "@alchemy/shared/api";
+import type { PlanAvailabilityResponse } from "@alchemy/shared/availability";
+import { isOvhLocation } from "@alchemy/shared/ovh";
 import { isLegacyPlanId } from "@alchemy/shared/plans";
 
 /**
@@ -58,4 +60,42 @@ export function plansForClient<T extends { id: string }>(
 	return capabilities.has("plans-v5")
 		? [...plans]
 		: plans.filter((plan) => isLegacyPlanId(plan.id));
+}
+
+/**
+ * v8: locations a client may see. Clients without `locations-ovh` parse
+ * location ids strictly, so OVH regions are left out for them.
+ */
+export function locationsForClient<T extends string | { id: string }>(
+	locations: readonly T[],
+	capabilities: ReadonlySet<ClientCapability>
+): T[] {
+	if (capabilities.has("locations-ovh")) {
+		return [...locations];
+	}
+	return locations.filter(
+		(location) => !isOvhLocation(typeof location === "string" ? location : location.id)
+	);
+}
+
+/** v8: a plan stock answer without OVH regions for clients that cannot parse them. */
+export function availabilityForClient(
+	response: PlanAvailabilityResponse,
+	capabilities: ReadonlySet<ClientCapability>
+): PlanAvailabilityResponse {
+	if (capabilities.has("locations-ovh")) {
+		return response;
+	}
+	return {
+		...response,
+		...(response.openLocations
+			? { openLocations: locationsForClient(response.openLocations, capabilities) }
+			: {}),
+		plans: Object.fromEntries(
+			Object.entries(response.plans).map(([planId, locations]) => [
+				planId,
+				locationsForClient(locations, capabilities),
+			])
+		),
+	};
 }

@@ -23,7 +23,6 @@
  */
 
 import AgentService, {
-	AGENT_VOLUME_MOUNT_PATH,
 	AgentDeployment,
 	DEFAULT_STATE_DIR,
 } from "@alchemy/agent/service";
@@ -55,6 +54,7 @@ import { RandomProvider } from "alchemy/Random";
 import { Effect, Layer } from "effect";
 
 import { buildAgentBundle } from "./agent-bundle";
+import { agentUnitEnvAt } from "./agent-env";
 import { gameServerUserData } from "./cloud-init";
 import type { ResolvedZone } from "./dns";
 import { lookupZone, normalizeDomain } from "./dns";
@@ -608,21 +608,7 @@ const assertNetworkOnlyKeepsVm = (inputs: GameServerInputs) =>
  */
 export const agentUnitEnv = (
 	env: GameServerStackEnv
-): Record<string, string> => ({
-	AGENT_BACKUP_DIR: `${AGENT_VOLUME_MOUNT_PATH}/backups`,
-	AGENT_CONTROL_PLANE_URL: env.GS_CONTROL_PLANE_URL,
-	AGENT_DATA_DIR: `${AGENT_VOLUME_MOUNT_PATH}/data`,
-	AGENT_LOG_LEVEL: "info",
-	// v3 H5: refuse digest-less images and never fall back to a
-	// cached mutable tag. Every catalog image is digest-pinned.
-	AGENT_REQUIRE_IMAGE_DIGEST: "true",
-	AGENT_RUNTIME: "docker",
-	AGENT_SERVER_ID: env.GS_SERVER_ID,
-	// Per-VM state on the root disk; the launcher mirrors the files that
-	// must survive VM replacement (the SFTP host key) to the Volume.
-	AGENT_STATE_DIR: DEFAULT_STATE_DIR,
-	AGENT_TOKEN: env.GS_AGENT_TOKEN,
-});
+): Record<string, string> => agentUnitEnvAt(env, DEFAULT_STATE_DIR);
 
 /**
  * The stage's own Firewall: every rule (pre-v5), or with a shared game

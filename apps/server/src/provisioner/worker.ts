@@ -358,8 +358,12 @@ export function v2SuccessFields(
  */
 export function rotatesToken(
 	job: Pick<ProvisionJobDoc, "action" | "scope">,
-	server: Pick<DriverServer, "desiredState" | "status">,
-	driver: Pick<ProvisionDriver, "networkJobsRedeployAgent">
+	server: Pick<DriverServer, "desiredState" | "status"> &
+		Partial<Pick<DriverServer, "location">>,
+	driver: Pick<
+		ProvisionDriver,
+		"networkJobsRedeployAgent" | "redeploysAgentFor"
+	>
 ): boolean {
 	if (job.action === "destroy") {
 		return false;
@@ -367,9 +371,10 @@ export function rotatesToken(
 	if (job.scope !== "network") {
 		return true;
 	}
-	return (
-		driver.networkJobsRedeployAgent === true && !hibernatedForStack(server)
-	);
+	const redeploys =
+		driver.redeploysAgentFor?.(server) ??
+		driver.networkJobsRedeployAgent === true;
+	return redeploys && !hibernatedForStack(server);
 }
 
 /** Server fields while a job runs (a network job keeps the status). */

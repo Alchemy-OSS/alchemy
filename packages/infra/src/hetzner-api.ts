@@ -113,6 +113,37 @@ export async function hetznerPost(
 	return response.json();
 }
 
+/**
+ * `DELETE <path>` with the token; a 404 counts as done (already gone).
+ * Throws {@link HetznerApiError} on any other non-2xx.
+ */
+export async function hetznerDelete(
+	path: string,
+	options: HetznerClientOptions
+): Promise<void> {
+	if (!options.token) {
+		throw new Error(`A Hetzner API token is required for DELETE ${path}`);
+	}
+	const doFetch = options.fetch ?? (fetch as unknown as FetchLike);
+	const response = await doFetch(
+		buildUrl(options.baseUrl ?? HETZNER_API_URL, path, {}),
+		{
+			headers: {
+				Accept: "application/json",
+				Authorization: `Bearer ${options.token}`,
+			},
+			method: "DELETE",
+		}
+	);
+	if (!response.ok && response.status !== 404) {
+		const text = await response.text().catch(() => "");
+		throw new HetznerApiError(
+			`Hetzner DELETE ${path} failed: ${response.status} ${text.slice(0, ERROR_BODY_LIMIT)}`,
+			response.status
+		);
+	}
+}
+
 interface Paginated {
 	meta?: { pagination?: { next_page?: number | null } | null } | null;
 }

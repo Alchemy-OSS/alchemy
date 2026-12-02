@@ -15,12 +15,19 @@ import {
 } from "./lib/email";
 import { createLimits } from "./lib/limits";
 import { createLogger, errorMessage } from "./lib/logger";
+import { OvhStock, ProviderStock } from "./lib/plan-stock";
+import {
+	createOvhRuntime,
+	type OvhPartsFactory,
+	providerSettingsOf,
+} from "./lib/providers";
 import { UploadSlots } from "./lib/upload-slots";
 import { Notifier } from "./notifications/notifier";
 import { JobQueue } from "./provisioner/queue";
 import { ServerBus } from "./realtime/bus";
 import { Scheduler } from "./scheduler/scheduler";
 import { recordAccountAuthEvent } from "./services/account-security";
+import { AgentBundleStore } from "./services/agent-bundle";
 import { ApiKeyService } from "./services/api-keys";
 import { ModrinthClient } from "./services/modrinth";
 import { ServerStore } from "./services/server-store";
@@ -35,7 +42,11 @@ const log = createLogger("services");
 
 /** Wire every long-lived service. Connects to MongoDB. */
 export async function createServices(
-	config: AppConfig = loadConfig(ENV)
+	config: AppConfig = loadConfig(ENV),
+	options: {
+		/** v8: builds the OVH API client and inbound filter from `OVH_*`. */
+		ovhParts?: OvhPartsFactory;
+	} = {}
 ): Promise<AppDeps> {
 	const db = await createDb({ DATABASE_URL: config.databaseUrl });
 	await syncIndexes();
@@ -126,8 +137,18 @@ export async function createServices(
 		{ billing, bus, config, email, hub, queue, store },
 		observers
 	);
+	// v8: OVH is on only with its settings and both parts built in.
+	const ovh = createOvhRuntime(config.ovh, options.ovhParts);
 	return {
 		...features,
+		agentBundle: ovh ? new AgentBundleStore({ repoRoot: config.repoRoot }) : null,
+		availability: new ProviderStock({
+			hetzner: features.availability,
+			ovh: ovh
+				? new OvhStock({ api: ovh.api, endpoint: ovh.settings.endpoint })
+				: null,
+			providers: providerSettingsOf(ovh),
+		}),
 		apiKeys: ApiKeyService.fromAuth(auth),
 		auth,
 		billing,
@@ -139,6 +160,7 @@ export async function createServices(
 		modrinth: new ModrinthClient({
 			userAgent: `alchemy-game-cloud/2.0 (${config.publicWebUrl})`,
 		}),
+		ovh,
 		notifier: new Notifier({
 			allowPrivateHosts: config.e2e.allowPrivateHosts,
 			email,

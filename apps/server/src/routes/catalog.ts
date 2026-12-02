@@ -12,12 +12,18 @@ import {
 	planSupportsGame,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
+import {
+	HETZNER_ONLY,
+	locationListFor,
+	type ProviderSettings,
+} from "@alchemy/shared/providers";
 import { MinecraftVersionsQuerySchema } from "@alchemy/shared/versions";
 import { Hono } from "hono";
 
 import type { AppConfig, BillingMode } from "../config";
 import {
 	currentClientCapabilities,
+	locationsForClient,
 	plansForClient,
 } from "../lib/client-capabilities";
 import { createLogger, errorMessage } from "../lib/logger";
@@ -43,7 +49,14 @@ export interface CatalogResponse {
 	wakerLocations?: LocationId[];
 }
 
-export function buildCatalog(billingMode: BillingMode): CatalogResponse {
+/**
+ * The catalog body. v8: OVH locations are open (`comingSoon: false`) only
+ * while OVH is configured for their endpoint.
+ */
+export function buildCatalog(
+	billingMode: BillingMode,
+	providers: ProviderSettings = HETZNER_ONLY
+): CatalogResponse {
 	const plans = PLAN_LIST.map((plan) => ({
 		...plan,
 		supportedGames: GAME_LIST.filter((game) =>
@@ -55,7 +68,7 @@ export function buildCatalog(billingMode: BillingMode): CatalogResponse {
 	return {
 		billingMode: billingMode === "disabled" ? "free" : billingMode,
 		games: GAME_LIST,
-		locations: LOCATION_LIST,
+		locations: locationListFor(providers),
 		plans,
 	};
 }
@@ -119,10 +132,11 @@ export function catalogFeatures(config: CatalogConfig): CatalogFeatures {
 /** `GET /api/catalog` (public) and `GET /api/catalog/minecraft/versions` (F7). */
 export function createCatalogRoutes(
 	config: CatalogConfig,
-	versions?: VersionCatalog
+	versions?: VersionCatalog,
+	providers: ProviderSettings = HETZNER_ONLY
 ) {
 	const catalog = {
-		...buildCatalog(config.billingMode),
+		...buildCatalog(config.billingMode, providers),
 		features: catalogFeatures(config),
 	};
 	let wakers: { at: number; locations: LocationId[] } | null = null;
@@ -146,9 +160,12 @@ export function createCatalogRoutes(
 		c.header("Cache-Control", "public, max-age=60");
 		c.header("Vary", CLIENT_CAPABILITIES_HEADER);
 		// v5: pre-v5 clients parse plan ids strictly (no Colossus for them).
-		const plans = plansForClient(catalog.plans, currentClientCapabilities());
+		const capabilities = currentClientCapabilities();
+		const plans = plansForClient(catalog.plans, capabilities);
 		return c.json({
 			...catalog,
+			// v8: clients without `locations-ovh` parse location ids strictly.
+			locations: locationsForClient(catalog.locations, capabilities),
 			plans,
 			wakerLocations: await currentWakers(),
 		});
