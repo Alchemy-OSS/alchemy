@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 
 import { Keys } from "@/components/keys";
+import { isImeComposing } from "@/lib/ime";
 import {
 	applyConsoleSuggestion,
 	type ConsoleCompletion,
@@ -40,7 +41,6 @@ import {
 } from "@/lib/panel/console-view";
 import type { QuickCommand } from "@/lib/panel/game-helpers";
 import { isTypingTarget } from "@/lib/panel/sections";
-
 import { type ConsolePins, SavedCommands } from "./saved-commands";
 
 /** History entries the Ctrl+R list shows. */
@@ -596,7 +596,7 @@ export function CommandBox({
 	const onKeyDown = useCallback(
 		(event: KeyEvent) => {
 			if (
-				event.nativeEvent.isComposing ||
+				isImeComposing(event) ||
 				event.altKey ||
 				event.metaKey ||
 				(event.key === "Tab" && event.shiftKey)

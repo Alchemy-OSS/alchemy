@@ -34,9 +34,9 @@ const MONTH_ALIASES = [
 const DAY_ALIASES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
 interface FieldSpec {
-	aliases?: readonly string[];
 	/** Value of the first alias (months start at 1, days at 0). */
 	aliasBase?: number;
+	aliases?: readonly string[];
 	max: number;
 	min: number;
 }
@@ -462,7 +462,7 @@ export function duplicateScheduleInput(
 export function sortByNextRun(
 	schedules: readonly ScheduleDto[]
 ): ScheduleDto[] {
-	return [...schedules].sort((a, b) => {
+	return schedules.toSorted((a, b) => {
 		const left = a.enabled && a.nextRunAt ? a.nextRunAt : "￿";
 		const right = b.enabled && b.nextRunAt ? b.nextRunAt : "￿";
 		return left.localeCompare(right) || a.name.localeCompare(b.name);

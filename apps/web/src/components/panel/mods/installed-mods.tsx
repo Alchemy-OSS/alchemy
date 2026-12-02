@@ -144,7 +144,7 @@ export function InstalledMods({
 		}
 		setConfirm(null);
 	}, [confirm, onRemove]);
-	const sorted = [...mods].sort((a, b) =>
+	const sorted = mods.toSorted((a, b) =>
 		installedTitle(a).localeCompare(installedTitle(b))
 	);
 	const kind = target.kind === "plugin" ? "plugins" : "mods";

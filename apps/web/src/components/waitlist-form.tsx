@@ -18,6 +18,7 @@ import { TurnstileWidget } from "@/components/turnstile-widget";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/errors";
+import { isImeComposing } from "@/lib/ime";
 import { useFeatures } from "@/lib/use-billing";
 
 /**
@@ -94,7 +95,7 @@ export function WaitlistForm({
 	);
 	const onEmailKeyDown = useCallback(
 		(event: React.KeyboardEvent<HTMLInputElement>) => {
-			if (event.key === "Enter") {
+			if (event.key === "Enter" && !isImeComposing(event)) {
 				onSubmit(event);
 			}
 		},

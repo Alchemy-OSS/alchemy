@@ -124,3 +124,9 @@ Biome will catch most mechanical issues automatically. Focus your attention on:
 ---
 
 Most formatting and common issues are automatically fixed by Biome. Run `bunx ultracite fix` before committing to ensure compliance.
+
+## Browser support
+
+- This project's Baseline target is **Baseline Widely available**. Newer features are fine behind feature detection with a working fallback.
+- For HTML, CSS and browser JavaScript, follow Chrome's [Modern Web Guidance](https://developer.chrome.com/docs/modern-web-guidance) before writing a custom solution or adding a package.
+- A text field that acts on Enter must ignore input-method keys: use `isImeComposing` from `apps/web/src/lib/ime.ts`.

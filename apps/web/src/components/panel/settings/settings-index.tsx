@@ -17,6 +17,7 @@ import {
 
 import { Keys } from "@/components/keys";
 import { paletteStore } from "@/lib/command-palette";
+import { isImeComposing } from "@/lib/ime";
 import { GO_KEY, GO_TIMEOUT_MS, isTypingTarget } from "@/lib/panel/sections";
 import {
 	activeSectionId,
@@ -27,7 +28,6 @@ import {
 	sectionIdFromHash,
 } from "@/lib/panel/settings-sections";
 import { shortcutStore } from "@/lib/shortcuts";
-
 import { useDirtySections } from "./settings-drafts";
 
 /** A section counts as "in view" once its top is this close to the window top. */
@@ -467,7 +467,9 @@ export function SettingsIndex({ index }: { index: SettingsIndexState }) {
 			const [first] = results;
 			if (event.key === "Enter" && first) {
 				event.preventDefault();
-				jump(first.id);
+				if (!isImeComposing(event)) {
+					jump(first.id);
+				}
 			}
 		},
 		[jump, query, results, setQuery]

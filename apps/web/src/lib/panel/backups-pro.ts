@@ -74,7 +74,7 @@ export function sortBackupsBy(
 	sort: BackupSort
 ): BackupRecordDto[] {
 	const factor = sort.dir === "asc" ? 1 : -1;
-	return [...backups].sort(
+	return backups.toSorted(
 		(a, b) =>
 			factor * compareBackups(a, b, sort.key) ||
 			b.createdAt.localeCompare(a.createdAt) ||
@@ -121,7 +121,9 @@ export interface BackupTotals {
 	offsite: number;
 }
 
-export function backupTotals(backups: readonly BackupRecordDto[]): BackupTotals {
+export function backupTotals(
+	backups: readonly BackupRecordDto[]
+): BackupTotals {
 	const totals: BackupTotals = {
 		count: backups.length,
 		failed: 0,

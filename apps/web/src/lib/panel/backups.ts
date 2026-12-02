@@ -138,7 +138,7 @@ export function normalizeCreatedBackup(raw: unknown): BackupRecordDto | null {
 export function sortBackups(
 	backups: readonly BackupRecordDto[]
 ): BackupRecordDto[] {
-	return [...backups].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+	return backups.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 /** Insert or replace a record (the v4 `backupRecord` frame); `deleted` removes it. */

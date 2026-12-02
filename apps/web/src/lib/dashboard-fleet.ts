@@ -384,7 +384,7 @@ export function sortServers<T extends SortableServer>(
 				return 0;
 		}
 	};
-	return [...servers].sort((a, b) => {
+	return servers.toSorted((a, b) => {
 		if (pinned) {
 			const pinDiff = Number(pinned.has(b.id)) - Number(pinned.has(a.id));
 			if (pinDiff !== 0) {

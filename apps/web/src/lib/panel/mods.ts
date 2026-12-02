@@ -26,7 +26,7 @@ const VERSION_TYPE_RANK: Record<ModVersion["versionType"], number> = {
 
 /** Versions sorted like the server picks one: release > beta > alpha, then newest. */
 export function sortVersions(versions: readonly ModVersion[]): ModVersion[] {
-	return [...versions].sort((a, b) => {
+	return versions.toSorted((a, b) => {
 		const rank =
 			VERSION_TYPE_RANK[a.versionType] - VERSION_TYPE_RANK[b.versionType];
 		if (rank !== 0) {

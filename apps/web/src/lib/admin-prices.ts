@@ -48,7 +48,7 @@ export function marginTone(margin: number): MarginTone {
 export function sortPriceItems(
 	items: readonly PriceWatchItem[]
 ): PriceWatchItem[] {
-	return [...items].sort(
+	return items.toSorted(
 		(a, b) =>
 			Number(b.sellable) - Number(a.sellable) ||
 			Number(b.paused) - Number(a.paused) ||

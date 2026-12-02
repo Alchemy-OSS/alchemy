@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 
 import { api } from "@/lib/api";
+import { isImeComposing } from "@/lib/ime";
 import {
 	FILE_SEARCH_DEBOUNCE_MS,
 	type FileSearchGroup,
@@ -81,7 +82,7 @@ export function FileSearchBox({
 		(event: React.KeyboardEvent<HTMLInputElement>) => {
 			if (event.key === "Enter") {
 				event.preventDefault();
-				if (state.text.trim()) {
+				if (!isImeComposing(event) && state.text.trim()) {
 					onChange({ ...state, mode: "content" });
 				}
 			} else if (event.key === "Escape" && state.text) {

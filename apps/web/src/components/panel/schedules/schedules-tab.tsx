@@ -339,7 +339,7 @@ function SchedulesPanel() {
 
 	const schedules = useMemo(
 		() =>
-			[...(query.data?.schedules ?? [])].sort((a, b) =>
+			(query.data?.schedules ?? []).toSorted((a, b) =>
 				a.createdAt.localeCompare(b.createdAt)
 			),
 		[query.data]

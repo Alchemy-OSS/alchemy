@@ -1,41 +1,26 @@
+/* Each colour is light-dark(light, dark): it follows color-scheme, so the
+   popup needs no separate prefers-color-scheme block. */
 :root {
-	--bg: #ffffff;
-	--fg: #18181b;
-	--muted: #71717a;
-	--border: #e4e4e7;
-	--surface: #f4f4f5;
-	--primary: #7c3aed;
+	--bg: light-dark(#ffffff, #09090b);
+	--fg: light-dark(#18181b, #fafafa);
+	--muted: light-dark(#71717a, #a1a1aa);
+	--border: light-dark(#e4e4e7, #27272a);
+	--surface: light-dark(#f4f4f5, #18181b);
+	--primary: light-dark(#7c3aed, #8b5cf6);
 	--primary-fg: #ffffff;
 	--danger: #dc2626;
-	--green: #16a34a;
-	--yellow: #ca8a04;
-	--red: #dc2626;
-	--blue: #2563eb;
-	--gray: #71717a;
+	--green: light-dark(#16a34a, #22c55e);
+	--yellow: light-dark(#ca8a04, #eab308);
+	--red: light-dark(#dc2626, #ef4444);
+	--blue: light-dark(#2563eb, #3b82f6);
+	--gray: light-dark(#71717a, #a1a1aa);
 	font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 	font-size: 13px;
 	-webkit-font-smoothing: antialiased;
 	line-height: 1.45;
 	color: var(--fg);
-
 	color-scheme: light dark;
 	background: var(--bg);
-}
-
-@media (prefers-color-scheme: dark) {
-	:root {
-		--bg: #09090b;
-		--fg: #fafafa;
-		--muted: #a1a1aa;
-		--border: #27272a;
-		--surface: #18181b;
-		--primary: #8b5cf6;
-		--green: #22c55e;
-		--yellow: #eab308;
-		--red: #ef4444;
-		--blue: #3b82f6;
-		--gray: #a1a1aa;
-	}
 }
 
 * {

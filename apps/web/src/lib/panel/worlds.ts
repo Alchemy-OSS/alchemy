@@ -19,7 +19,7 @@ const LEADING_NON_ALNUM = /^[^A-Za-z0-9]+/;
 /** Archive extension of a file name (longest match first), or null. */
 export function worldArchiveExtension(fileName: string): string | null {
 	const lower = fileName.toLowerCase();
-	const sorted = [...WORLD_IMPORT_EXTENSIONS].sort(
+	const sorted = WORLD_IMPORT_EXTENSIONS.toSorted(
 		(a, b) => b.length - a.length
 	);
 	return sorted.find((extension) => lower.endsWith(extension)) ?? null;
