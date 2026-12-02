@@ -30,6 +30,7 @@ import { authClient } from "@/lib/auth-client";
 import { routes } from "@/lib/routes";
 import { forgetSignedIn } from "@/lib/signed-in-hint";
 import { useAccount, useBillingEnabled, useFeatures } from "@/lib/use-billing";
+import { useSessionLikely } from "@/lib/use-session-likely";
 
 const AUTH_ROUTES = [
 	"/login",
@@ -45,7 +46,7 @@ export default function UserMenu() {
 	const queryClient = useQueryClient();
 	const { data: session, isPending } = authClient.useSession();
 	const billingEnabled = useBillingEnabled();
-	const account = useAccount(Boolean(session));
+	const account = useAccount(useSessionLikely());
 	const features = useFeatures();
 
 	const openBillingPortal = useCallback(async () => {

@@ -47,6 +47,7 @@ import { eulaRequiredError, gameEula } from "@/lib/eula";
 import { type BillingMode, defaultPlanFor } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
+import { rememberServer } from "@/lib/server-cache";
 import { staticIpOffered } from "@/lib/static-ip";
 import { TRIAL_CHOICE } from "@/lib/trial";
 import {
@@ -373,6 +374,9 @@ export function DeployWizard() {
 				window.location.assign(checkoutUrl);
 				return;
 			}
+			// The panel opens with the server this answer holds instead of
+			// asking for it again.
+			rememberServer(queryClient, server);
 			toast.success(`${server.name} is being set up`);
 			router.push(routes.server(server.id));
 		},

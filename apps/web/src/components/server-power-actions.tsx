@@ -11,10 +11,13 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
+import {
+	type QuickAction,
+	rememberServer,
+	showPowerAction,
+} from "@/lib/server-cache";
 import { isTransitional } from "@/lib/server-status";
 import { trialHoursUsedUp } from "@/lib/trial";
-
-export type QuickAction = "start" | "stop" | "restart" | "wake";
 
 const ACTIONS = {
 	restart: { icon: RotateCw, label: "Restart", variant: "outline" },
@@ -50,15 +53,16 @@ export function availableActions(server: GameServerDto): QuickAction[] {
 	}
 }
 
+/** Runs the action; a wake answers with the server, a power action with nothing. */
 async function runAction(
 	server: GameServerDto,
 	action: QuickAction
-): Promise<void> {
+): Promise<GameServerDto | null> {
 	if (action === "wake") {
-		await api.wake(server.id);
-	} else {
-		await api.power(server.id, action);
+		return api.wake(server.id);
 	}
+	await api.power(server.id, action);
+	return null;
 }
 
 /** Compact start/stop/restart/wake buttons for a server (used by the dashboard). */
@@ -70,18 +74,33 @@ export function ServerPowerActions({
 	size?: "sm" | "default";
 }) {
 	const queryClient = useQueryClient();
-	const mutation = useMutation({
-		mutationFn: (action: QuickAction) => runAction(server, action),
-		onError: (error, action) =>
-			toast.error(`${ACTIONS[action].label} failed: ${errorMessage(error)}`),
+	// The context is what puts the card back when the request fails.
+	const mutation = useMutation<
+		GameServerDto | null,
+		Error,
+		QuickAction,
+		() => void
+	>({
+		mutationFn: (action) => runAction(server, action),
+		onError: (error, action, undo) => {
+			undo?.();
+			toast.error(`${ACTIONS[action].label} failed: ${errorMessage(error)}`);
+		},
+		// The card shows the action's effect at once instead of after the
+		// request and a list refresh.
+		onMutate: (action) => showPowerAction(queryClient, server.id, action),
 		onSettled: () =>
 			queryClient.invalidateQueries({ queryKey: queryKeys.servers }),
-		onSuccess: (_data, action) =>
+		onSuccess: (next, action) => {
+			if (next) {
+				rememberServer(queryClient, next);
+			}
 			toast.success(
 				action === "wake"
 					? `Waking ${server.name}…`
 					: `${ACTIONS[action].label} sent to ${server.name}`
-			),
+			);
+		},
 	});
 
 	if (
