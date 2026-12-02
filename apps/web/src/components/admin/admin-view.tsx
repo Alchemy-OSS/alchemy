@@ -44,7 +44,7 @@ import {
 import Link from "next/link";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
-
+import { PriorityBadge } from "@/components/priority-badge";
 import {
 	filterAgents,
 	haltedReasonText,
@@ -60,6 +60,7 @@ import { routes } from "@/lib/routes";
 import { useAccount } from "@/lib/use-billing";
 
 import { NotAnOperator } from "./not-an-operator";
+import { PriorityAccountsCard } from "./priority-accounts-card";
 import { RedeployDialog } from "./redeploy-dialog";
 
 const FLEET_POLL_MS = 30_000;
@@ -142,6 +143,7 @@ function AgentRow({
 				</Link>
 				<span className="block truncate text-muted-foreground text-xs">
 					{agent.slug} · {agent.ownerEmail ?? "no owner"}
+					{agent.ownerPriority ? <PriorityBadge /> : null}
 				</span>
 			</TableCell>
 			<TableCell className="hidden text-xs md:table-cell">
@@ -483,6 +485,7 @@ export function AdminView() {
 					<FleetTable fleet={fleet.data} />
 				</>
 			) : null}
+			<PriorityAccountsCard />
 			<RedeployDialog onOpenChange={setRedeploying} open={redeploying} />
 		</div>
 	);

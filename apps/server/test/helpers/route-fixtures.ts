@@ -184,6 +184,8 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	},
 	"POST /api/servers/{id}/worlds/reset": {},
 	"PUT /api/servers/{id}/backups/exclude": { presets: ["logs"] },
+	// Add-ons wave: account add-on (no path parameters).
+	"PUT /api/account/addons/priority-support": { payWith: "plan" },
 	"PUT /api/servers/{id}/files/content": { content: "x", path: "a.txt" },
 	"PUT /api/servers/{id}/source-mods/admins": { admins: [] },
 	"PUT /api/servers/{id}/unresponsive": { action: "restart" },

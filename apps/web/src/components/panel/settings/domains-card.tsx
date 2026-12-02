@@ -524,22 +524,27 @@ function CustomDomains() {
 	);
 }
 
-/** Address settings (F5): vanity subdomain and custom domains. Hidden without a DNS zone. */
+/**
+ * Address settings (F5): vanity subdomain and custom domains. Hidden without a DNS zone.
+ * `#address` is the target of the add-ons catalog's "Server address" entry.
+ */
 export function DomainsCard() {
 	const { server } = usePanel();
-	const { vanityDomains } = useFeatures();
+	const { dnsZone, vanityDomains } = useFeatures();
 	if (!vanityDomains) {
 		return null;
 	}
+	const pick = dnsZone
+		? `Pick your own address, such as yourname.${dnsZone}.`
+		: "Pick your own address.";
+	const description = server.platformHostname
+		? `Players connect to ${server.platformHostname}. ${pick}`
+		: pick;
 	return (
-		<Card>
+		<Card className="scroll-mt-32" id="address">
 			<CardHeader>
 				<CardTitle>Address</CardTitle>
-				<CardDescription>
-					{server.platformHostname
-						? `Players connect to ${server.platformHostname}.`
-						: "Give your server an address that is easy to remember."}
-				</CardDescription>
+				<CardDescription>{description}</CardDescription>
 			</CardHeader>
 			<CardContent className="grid gap-4 py-4">
 				<SubdomainField key={server.subdomain ?? "none"} />

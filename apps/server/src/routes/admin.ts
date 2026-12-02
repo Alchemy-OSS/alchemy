@@ -11,6 +11,7 @@ import { clientIp, rateLimitKey } from "../lib/client-ip";
 import { notFound, tooManyRequests } from "../lib/errors";
 import { createLogger } from "../lib/logger";
 import { readJson, readQuery } from "../lib/validate";
+import { listPriorityAccounts } from "../services/priority-support";
 import { liftQuarantine, quarantineServer } from "../services/quarantine";
 import { requireUser } from "../services/session";
 import { eraseWaitlistEmail, waitlistOverview } from "../services/waitlist";
@@ -106,6 +107,10 @@ function mountPlatform<E extends AppEnv | { Variables: { operator: string } }>(
 	mountPriceWatch(app, deps, actor);
 	app.get("/capacity", async (c) =>
 		c.json(await deps.capacity.gauge({ fresh: c.req.query("fresh") === "1" }))
+	);
+	// Add-ons wave: accounts whose support requests carry the priority mark.
+	app.get("/priority-support", async (c) =>
+		c.json(await listPriorityAccounts())
 	);
 	app.post("/servers/:serverId/quarantine", async (c) => {
 		const serverId = c.req.param("serverId");

@@ -5,6 +5,7 @@ import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { AddonCredits } from "@alchemy/db/models/addon-credits.model";
 import { CrashIncident } from "@alchemy/db/models/crash-incident.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
+import { PrioritySupportAddon } from "@alchemy/db/models/priority-support-addon.model";
 import { ServerInvite } from "@alchemy/db/models/server-invite.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import { SftpCredential } from "@alchemy/db/models/sftp-credential.model";
@@ -152,6 +153,7 @@ export async function purgeAccount(
 		UsageRecord.deleteMany({ userId }).exec(),
 		UsageMinimum.deleteMany({ userId }).exec(),
 		AccountAddon.deleteMany({ accountId: userId }).exec(),
+		PrioritySupportAddon.deleteMany({ userId }).exec(),
 		AddonCredits.deleteMany({ accountId: userId }).exec(),
 		SftpCredential.deleteMany({ userId }).exec(),
 		ServerMember.deleteMany({ userId }).exec(),

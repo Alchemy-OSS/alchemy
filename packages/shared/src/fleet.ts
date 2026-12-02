@@ -172,6 +172,11 @@ export const FleetAgentDtoSchema = z.object({
 	/** `agent.buildId` differs from the current build (null build = outdated). */
 	outdated: z.boolean(),
 	ownerEmail: z.string().nullable(),
+	/**
+	 * Add-ons wave: the owner's account has priority support now (optional,
+	 * new; absent from older APIs).
+	 */
+	ownerPriority: z.boolean().optional(),
 	planId: z.string(),
 	serverId: z.string(),
 	slug: z.string(),
