@@ -1,0 +1,41 @@
+/* Motion and section titles. Loaded after game-theme-games.css. */
+
+/* ------------------------------------------------------------------ motion */
+
+@keyframes game-drift {
+	from {
+		transform: translate(0, 0);
+	}
+	to {
+		transform: translate(14px, -10px);
+	}
+}
+@keyframes game-sweep {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@keyframes game-pulse {
+	50% {
+		opacity: 0.45;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.game-drift {
+		animation: game-drift 7s ease-in-out infinite alternate;
+	}
+	.game-sweep {
+		animation: game-sweep 6s linear infinite;
+	}
+	.game-pulse {
+		animation: game-pulse 2.4s ease-in-out infinite;
+	}
+}
+
+/* Section titles of a themed page, in its display face. */
+[data-game-theme] h2.game-display {
+	font-size: 30px;
+}
+[data-game-theme] .game-outro h2.game-display {
+	font-size: clamp(34px, 5vw, 52px);
+}

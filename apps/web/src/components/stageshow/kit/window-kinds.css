@@ -1,0 +1,215 @@
+/* Window chrome, continued (window.tsx): toolbars, tabs, the sidebar app,
+   sizes, and the Bar and Text placeholders. Loaded after window-terminal.css. */
+
+@layer stageshow {
+  /* With toolbar controls the bar becomes a unified toolbar, as in Notes or
+     Finder: the title goes left beside the lights and the controls go right. */
+  .ss-window__title[data-toolbar] {
+    margin: 0 0 0 14px;
+    text-align: left;
+  }
+
+  .ss-window__nav {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+    margin-left: 10px;
+    color: var(--ss-text-faint);
+  }
+
+  .ss-window__nav + .ss-window__url {
+    margin-left: 4px;
+  }
+
+  /* Browser with tabs: the strip holds the lights at the same 38px height; the
+     active tab is the toolbar's color and joins it, the strip sits a step back. */
+  .ss-window__tabs {
+    display: flex;
+    flex-shrink: 0;
+    align-items: flex-end;
+    gap: 2px;
+    height: 38px;
+    padding: 0 calc(var(--ss-lights-y) - var(--ss-dot) / 2);
+    background: var(--ss-canvas);
+  }
+
+  .ss-window__tabs .ss-window__lights {
+    align-self: center;
+    margin-right: 14px;
+  }
+
+  .ss-window__tab {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: 140px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 8px 8px 0 0;
+    font-size: 11px;
+    color: var(--ss-text-faint);
+  }
+
+  .ss-window__tab[data-active] {
+    background: var(--ss-chrome);
+    color: var(--ss-text-strong);
+  }
+
+  .ss-window__tab-label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .ss-window__favicon {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--ss-ink-4);
+  }
+
+  .ss-window__tab[data-active] .ss-window__favicon {
+    background: var(--ss-accent);
+  }
+
+  [data-kind="tabs"] > .ss-window__bar .ss-window__url {
+    margin-left: 0;
+  }
+
+  [data-kind="tabs"] > .ss-window__bar .ss-window__nav {
+    margin-left: 0;
+  }
+
+  /* Sidebar app: the sidebar runs the full height, the lights sit in its top
+     38px at the same spot as every other chrome, and the content column has
+     its own bar with a left-aligned title. */
+  .ss-window[data-kind="sidebar"] {
+    flex-direction: row;
+  }
+
+  .ss-window__side {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    background: var(--ss-canvas);
+    border-right: 1px solid var(--ss-line);
+  }
+
+  .ss-window__side-top {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    /* Centers the lights --ss-lights-y down from the window's top, as far in
+       from its left edge, inside a floating panel too */
+    height: calc((var(--ss-lights-y) - var(--ss-side-inset)) * 2);
+    padding: 0 calc(var(--ss-lights-y) - var(--ss-side-inset) - var(--ss-dot) / 2);
+  }
+
+  .ss-window__main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    background: var(--ss-surface);
+  }
+
+  .ss-window__main > .ss-window__bar {
+    padding: 0 16px;
+  }
+
+  .ss-window__heading {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ss-text-strong);
+  }
+
+  .ss-bar {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  /* A line gives way in a row too narrow for it, never past its container
+     (Bar shrink, on by default for lines). Where it fits, nothing changes */
+  .ss-bar[data-shrink] {
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* lightsSize="large": macOS 26's 12pt lights, 8pt apart */
+  .ss-window[data-lights-size="large"] {
+    --ss-dot: 12px;
+  }
+
+  .ss-window[data-lights-size="large"] .ss-window__lights {
+    gap: 8px;
+  }
+
+  /* barSize="tall": a 64px icon-and-label toolbar with no fill or rule.
+     Controls are 32px at the top, so they center 26px down, with their
+     labels under them; the lights and the title sit level with them */
+  .ss-window[data-bar="tall"] {
+    --ss-lights-y: 26px;
+  }
+
+  .ss-window[data-bar="tall"] > .ss-window__bar,
+  .ss-window[data-bar="tall"] .ss-window__main > .ss-window__bar {
+    align-items: flex-start;
+    height: 64px;
+    padding-top: 10px;
+    background: none;
+    border-bottom: 0;
+  }
+
+  .ss-window[data-bar="tall"] > .ss-window__bar > .ss-window__lights {
+    margin-top: calc(16px - var(--ss-dot) / 2);
+  }
+
+  /* The address field is shorter than a control: center it on their row */
+  .ss-window[data-bar="tall"] .ss-window__url {
+    margin-top: 5px;
+  }
+
+  .ss-window[data-bar="tall"] .ss-window__title,
+  .ss-window[data-bar="tall"] .ss-window__heading {
+    line-height: 32px;
+  }
+
+  /* sidebarStyle="floating": macOS 26's sidebar, a rounded panel inset on
+     the top, left and bottom with a faint edge and shadow. Nested radii: the
+     window's 24 is the panel's 16 plus the 8 inset */
+  .ss-window[data-side="floating"] {
+    --ss-side-inset: 8px;
+    border-radius: 24px;
+    background: var(--ss-surface);
+  }
+
+  .ss-window[data-side="floating"] > .ss-window__side {
+    position: relative;
+    z-index: 1;
+    margin: var(--ss-side-inset) 0 var(--ss-side-inset) var(--ss-side-inset);
+    border-right: 0;
+    border-radius: 16px;
+    box-shadow:
+      0 0 0 0.5px rgba(0, 0, 0, 0.07),
+      inset 0 0.5px 0 rgba(255, 255, 255, 1),
+      0 3px 14px rgba(20, 35, 70, 0.07);
+  }
+
+  .ss-stage[data-theme="dark"] .ss-window[data-side="floating"] > .ss-window__side {
+    background: var(--ss-raised);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 3px 14px rgba(0, 0, 0, 0.3);
+  }
+
+  .ss-text {
+    white-space: nowrap;
+  }
+
+  .ss-text[data-wrap] {
+    white-space: normal;
+  }
+}

@@ -1,6 +1,7 @@
 // Shared drawing helpers and the parts every Alchemy figure reuses: the bench
 // plate, the world disk and the machine. Built with the vendored Anatomy kit.
 import * as k from "./kit/iso-kit.mjs";
+import { dotsSvg, groupSvg, lineSvg, solidSvg } from "./kit/iso-svg.mjs";
 
 export { k };
 
@@ -27,9 +28,9 @@ export function projectionFor(points, { azimuth = 42, pad = 26, scale } = {}) {
 /** Drawing context bound to one projection. */
 export function context(P) {
 	const at = (point) => k.iso(point, P);
-	const S = (paths, style) => k.solidSvg(paths, style);
-	const L = (d, style) => k.lineSvg(d, style);
-	const D = (points, style) => k.dotsSvg(points, style);
+	const S = (paths, style) => solidSvg(paths, style);
+	const L = (d, style) => lineSvg(d, style);
+	const D = (points, style) => dotsSvg(points, style);
 	const depth = (point) => k.depthOf(point, P);
 	const byDepth = (points) =>
 		[...points].sort(
@@ -56,7 +57,7 @@ export function context(P) {
 			[x, y1, z1],
 			[x, y0, z1],
 		]);
-	const group = (children, extra) => k.groupSvg(children, extra);
+	const group = (children, extra) => groupSvg(children, extra);
 	const move = (by) => k.translateAlong(P, by);
 	const halo = (plan, z, blur = 5) =>
 		`<path class="iso-halo" d="${k.haloOf(plan, z, 0.1, P)}" style="filter:blur(${blur}px)"/>`;

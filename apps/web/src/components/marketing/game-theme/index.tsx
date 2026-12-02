@@ -7,6 +7,8 @@ import { pixelFont, posterFont, tacticalFont } from "./fonts";
 import { PixelScene } from "./pixel-scene";
 
 import "./game-theme.css";
+import "./game-theme-games.css";
+import "./game-theme-motion.css";
 
 export interface GameTheme {
 	/** Class that makes the theme's display face available as a CSS variable. */

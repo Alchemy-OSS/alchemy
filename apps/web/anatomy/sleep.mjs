@@ -1,6 +1,7 @@
 // Sleep and wake, as a docking bench.
 // The world disk never leaves its dock. The machine comes out of the pool
 // shed when a player steps on the pad and goes back in when the pad is empty.
+import { wireSvg } from "./kit/iso-svg.mjs";
 import { bench, context, disk, k, knob, lamp, machine, pawn, projectionFor, ruler, tag } from "./parts.mjs";
 
 const PLATE = { x: -146, y: -74, w: 300, d: 154, r: 9 };
@@ -52,7 +53,7 @@ export function build({ scale, pose = {} } = {}) {
 		[-76, 52],
 		[BOX.x + BOX.w, 52],
 	].map(([x, y]) => at([x, y, 0]));
-	out.push(k.wireSvg(wire[0], wire.at(-1), { via: wire.slice(1, -1), tone: "lo" }));
+	out.push(wireSvg(wire[0], wire.at(-1), { via: wire.slice(1, -1), tone: "lo" }));
 	out.push(
 		`<path class="iso-line an-signal" data-tone="lit" data-flow="" data-part="signal" d="${k.pathOf(wire)}"/>`
 	);
