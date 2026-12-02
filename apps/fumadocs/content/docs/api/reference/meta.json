@@ -20,7 +20,8 @@
     "public",
     "operator",
     "health",
-    "wallet"
+    "wallet",
+    "cross-promo"
   ],
   "title": "Reference"
 }
