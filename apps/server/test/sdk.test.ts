@@ -360,8 +360,11 @@ describe("SDK against the API", () => {
 				expect(list.stdout).toContain("Lobby");
 				expect(list.stdout).toContain(id);
 
+				// A pipe is not a terminal, so the CLI answers in JSON without --json.
 				const status = await cli("status", "lobby");
-				expect(status.stdout).toContain("players  4 of 20");
+				const piped = JSON.parse(status.stdout);
+				expect(piped.server.id).toBe(id);
+				expect(piped.stats.players).toEqual({ max: 20, online: 4 });
 
 				const asJson = await cli("status", id, "--json");
 				expect(JSON.parse(asJson.stdout).server.id).toBe(id);
@@ -375,10 +378,13 @@ describe("SDK against the API", () => {
 
 				const unknown = await cli("status", "nope");
 				expect(unknown.code).toBe(2);
-				expect(unknown.stderr).toContain("No server matches");
+				// In JSON mode the error is one document on stdout.
+				expect(JSON.parse(unknown.stdout).error.message).toContain(
+					"No server matches"
+				);
 				// Nothing the CLI prints may contain the key.
 				expect(
-					list.stdout + status.stdout + asJson.stdout + unknown.stderr
+					list.stdout + status.stdout + asJson.stdout + unknown.stdout
 				).not.toContain(key);
 			} finally {
 				http.stop(true);
