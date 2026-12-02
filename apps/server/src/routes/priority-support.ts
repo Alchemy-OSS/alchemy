@@ -44,6 +44,7 @@ export function defaultPrioritySupport(
 ): PrioritySupportService {
 	return new PrioritySupportService({
 		billingEnabled: deps.config.billingMode !== "disabled",
+		billingMode: deps.config.billingMode,
 		store: new MongoAccountAddonStore(),
 	});
 }

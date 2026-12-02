@@ -1,3 +1,4 @@
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
 	type AddonCreditsStore,
 	type CreditsSubscription,
@@ -39,10 +40,17 @@ export class AccountAddonBillingState implements AddonBillingState {
 
 	constructor(
 		billingEnabled: boolean,
-		servers: AddonBillingState = new ServerRecordBillingState()
+		servers?: AddonBillingState,
+		/** The platform's `BILLING_MODE`, for the server-billed fallback. */
+		billingMode?: BillingMode
 	) {
 		this.billingEnabled = billingEnabled;
-		this.servers = servers;
+		this.servers =
+			servers ??
+			new ServerRecordBillingState({
+				billingMode:
+					billingMode ?? (billingEnabled ? "subscription" : "disabled"),
+			});
 	}
 
 	setUnits(payer: AddonPayer, addonId: string, units: number): Promise<void> {

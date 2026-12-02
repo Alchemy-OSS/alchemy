@@ -1,6 +1,7 @@
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { getCatalogEntry } from "@alchemy/shared/addon-catalog";
 import type { ServerStatus } from "@alchemy/shared/api";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
 	isPriorityMarked,
 	PRIORITY_SUPPORT_ADDON_ID,
@@ -14,6 +15,7 @@ import {
 	type CreditsSubscription,
 	MemoryAddonCreditsStore,
 } from "../addons/credits-renewal";
+import { AddonChangeLock, PLATFORM_LOCK_CLAIMS } from "../addons/change-lock";
 import { AddonPayment } from "../addons/payment";
 import type { AddonPayer } from "../addons/quote";
 import { NotConnectedWallet, type Wallet } from "../addons/wallet";
@@ -96,6 +98,8 @@ export async function listPriorityAccounts(
 export interface PrioritySupportDeps {
 	/** `BILLING_MODE` is not "disabled". */
 	billingEnabled: boolean;
+	/** `BILLING_MODE` itself (server-billed add-ons need it). */
+	billingMode?: BillingMode;
 	/** Credit-paid subscriptions (default: in memory, like the foundation). */
 	credits?: AddonCreditsStore;
 	/** Injected clock (tests). */
@@ -126,8 +130,13 @@ export class PrioritySupportService {
 			(subscription) => this.followCredits(subscription)
 		);
 		this.payment = new AddonPayment({
-			billingState: new AccountAddonBillingState(deps.billingEnabled),
+			billingState: new AccountAddonBillingState(
+				deps.billingEnabled,
+				undefined,
+				deps.billingMode
+			),
 			credits: this.credits,
+			lock: new AddonChangeLock(PLATFORM_LOCK_CLAIMS),
 			now: () => this.now(),
 			switchHandlerAddon: () =>
 				Promise.reject(new Error("Account add-ons have no switch handler")),
