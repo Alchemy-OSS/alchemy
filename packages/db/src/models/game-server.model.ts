@@ -182,6 +182,17 @@ export interface GameServerTrial {
 	upgradePlanId: PlanId | null;
 }
 
+/**
+ * A pending ownership transfer: the owner offered the server to the member
+ * `toUserId`, who has until `expiresAt` to accept. Cleared when it is
+ * accepted (in the same update that changes `userId`), canceled or declined.
+ */
+export interface GameServerOwnershipTransfer {
+	expiresAt: Date;
+	startedAt: Date;
+	toUserId: string;
+}
+
 /** v6 L13: an open wake request (see `GameServerFields.wakeRequest`). */
 export interface GameServerWakeRequest {
 	/** When the wake was requested (the wake job was queued). */
@@ -272,6 +283,8 @@ export interface GameServerFields {
 	localPort: number | null;
 	location: LocationId;
 	name: string;
+	/** A pending ownership transfer; null or absent when there is none. */
+	ownershipTransfer?: GameServerOwnershipTransfer | null;
 	/** Target plan of an in-progress plan change (F6); cleared when applied. */
 	pendingPlanId: PlanId | null;
 	planId: PlanId;
@@ -435,6 +448,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 			trim: true,
 			type: String,
 		},
+		ownershipTransfer: { default: null, type: Schema.Types.Mixed },
 		pendingPlanId: { default: null, type: String },
 		planId: { required: true, type: String },
 		powerState: { default: null, enum: [...POWER_STATES, null], type: String },

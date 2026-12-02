@@ -87,8 +87,10 @@ export const NO_BODY = Symbol("no body");
 /** A minimal valid body for every POST / PUT / PATCH server route. */
 export const MINIMAL_BODIES: Record<string, unknown> = {
 	"PATCH /api/servers/{id}": { name: "Renamed" },
+	// `members`: the one permission the matrix's holder of this route has
+	// (a holder grants only what they hold).
 	"PATCH /api/servers/{id}/members/{memberId}": {
-		permissions: ["console.read"],
+		permissions: ["members"],
 	},
 	"PATCH /api/servers/{id}/notifications/{nid}": { name: "Renamed" },
 	"PATCH /api/servers/{id}/schedules/{scheduleId}": { name: "Renamed" },
@@ -123,7 +125,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"POST /api/servers/{id}/hibernate": NO_BODY,
 	"POST /api/servers/{id}/members/invites": {
 		email: "invitee@example.test",
-		permissions: ["console.read"],
+		permissions: ["members"],
 	},
 	"POST /api/servers/{id}/modpacks/install": {
 		packId: "fixture-pack",
@@ -299,17 +301,15 @@ export async function seedRouteWorld(grants: {
 	await Promise.all([
 		membership(FIXTURE_USERS.holder, grants.holder),
 		membership(FIXTURE_USERS.lacking, grants.lacking),
-		membership(
-			FIXTURE_USERS.target,
-			["console.read"],
-			FIXTURE_IDS.targetMembership
-		),
+		// `members` only: a holder of `members` manages a member (and revokes
+		// an invite) whose permissions are a subset of their own.
+		membership(FIXTURE_USERS.target, ["members"], FIXTURE_IDS.targetMembership),
 		ServerInvite.create({
 			_id: FIXTURE_IDS.invite,
 			email: "pending@example.test",
 			expiresAt: new Date(Date.now() + 86_400_000),
 			invitedBy: owner,
-			permissions: ["console.read"],
+			permissions: ["members"],
 			serverId: FIXTURE_IDS.server,
 			tokenHash: "fixture-invite-hash",
 		}),
