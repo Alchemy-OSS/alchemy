@@ -29,6 +29,7 @@ import { createLogger, errorMessage } from "../lib/logger";
 import { hetznerBackoffUntil } from "../provisioner/capacity";
 import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "./activity";
+import { priorityMarkedUsers } from "./priority-support";
 import { findUsers } from "./users";
 
 const log = createLogger("fleet");
@@ -127,6 +128,9 @@ export class FleetService {
 			.lean<ServerLean[]>()
 			.exec();
 		const owners = await findUsers(servers.map((server) => server.userId));
+		const priority = await priorityMarkedUsers(
+			servers.map((server) => server.userId)
+		);
 		const all: FleetAgentDto[] = servers.map((server) => ({
 			agent: server.agent
 				? {
@@ -151,6 +155,7 @@ export class FleetService {
 			name: server.name,
 			outdated: isOutdated(server, current),
 			ownerEmail: owners.get(server.userId)?.email || null,
+			ownerPriority: priority.has(server.userId),
 			planId: server.planId,
 			serverId: server._id.toString(),
 			slug: server.slug,

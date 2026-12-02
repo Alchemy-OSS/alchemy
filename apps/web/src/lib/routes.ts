@@ -10,6 +10,8 @@ import type { Route } from "next";
  * happy even for paths with query strings or routes owned by other modules.
  */
 export const routes = {
+	/** Add-ons of the whole account: priority support (add-ons wave). */
+	accountAddons: "/account/addons" as Route,
 	/** Personal API keys (v4 F3). */
 	accountApiKeys: "/account/api-keys" as Route,
 	/** Account audit log with CSV download (v6 L8). */

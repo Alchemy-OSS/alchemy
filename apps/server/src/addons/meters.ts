@@ -38,7 +38,10 @@ function handlerMeter(handler: AddonHandler): AddonMeter {
 	return {
 		billed,
 		id: handler.addon.id,
-		priceHourlyCents: handler.addon.priceHourlyCents,
+		// Read at use: the add-on price follows the live price book (price watch).
+		get priceHourlyCents() {
+			return handler.addon.priceHourlyCents;
+		},
 		recordKey,
 		select,
 		state: handler.addon.meterState as UsageMeterState,
