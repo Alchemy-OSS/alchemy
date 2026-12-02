@@ -205,6 +205,8 @@ export interface GameServerFields {
 	 */
 	extraStorageGb?: number;
 	gameId: GameId;
+	/** Server group label set by the owner (`@alchemy/shared/server-groups`); absent or null when in none. */
+	group?: string | null;
 	hetzner: GameServerHetzner;
 	hostname: string | null;
 	ipv4: string | null;
@@ -378,6 +380,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 		// No default: absent means no extra storage.
 		extraStorageGb: { min: 0, type: Number },
 		gameId: { required: true, type: String },
+		group: { default: null, maxlength: 32, type: String },
 		hetzner: {
 			firewallId: { default: null, type: String },
 			floatingIpId: { default: null, type: String },

@@ -174,6 +174,7 @@ export function toGameServerDto(
 		// v5 B7.
 		eula: serverEulaDto(server),
 		gameId: server.gameId,
+		group: server.group ?? null,
 		hostname: server.hostname ?? null,
 		id: server._id.toString(),
 		ipv4: server.ipv4 ?? null,

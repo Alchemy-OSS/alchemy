@@ -39,6 +39,7 @@ import {
 } from "./protocol";
 import { PublicStatusSettingsSchema } from "./public-status";
 import { ScheduleDtoSchema } from "./schedules";
+import { ServerGroupInputSchema } from "./server-groups";
 import { TurnstileTokenSchema } from "./turnstile";
 
 /**
@@ -367,6 +368,8 @@ export const GameServerDtoSchema = z.object({
 	/** Extra port allocations (F13). */
 	extraPorts: z.array(ExtraPortSchema).optional(),
 	gameId: GameIdSchema,
+	/** Server group label (`server-groups.ts`); null when in no group, absent from older APIs. */
+	group: z.string().nullable().optional(),
 	hostname: z.string().nullable(),
 	id: z.string(),
 	ipv4: z.string().nullable(),
@@ -477,6 +480,8 @@ export const UpdateServerInputSchema = z.object({
 	autoWake: AutoWakeSchema.optional(),
 	/** v4 F13: the full list (replaces the current one). */
 	extraPorts: z.array(ExtraPortInputSchema).max(10).optional(),
+	/** Put the server in a group by name, or null / "" to take it out [settings]. */
+	group: ServerGroupInputSchema.optional(),
 	name: z.string().trim().min(2).max(48).optional(),
 	/** v4 F12: requires a subdomain when enabling. */
 	publicStatus: PublicStatusSettingsSchema.optional(),

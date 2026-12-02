@@ -16,6 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
 	Loader2,
 	type LucideIcon,
+	Moon,
 	Play,
 	Power,
 	RotateCw,
@@ -26,7 +27,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Keys } from "@/components/keys";
-import { availableActions } from "@/components/server-power-actions";
 import { api } from "@/lib/api";
 import {
 	type BulkOutcome,
@@ -41,12 +41,21 @@ import {
 	needsConfirm,
 	runBulk,
 } from "@/lib/dashboard-bulk";
+import { bulkResultRows } from "@/lib/dashboard-groups";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { TOAST_OFFSET_VAR } from "@/lib/toast-offset";
 
+import {
+	BulkGroupAction,
+	type BulkResultsState,
+	fleetActions,
+	resultsToastAction,
+} from "./fleet-groups";
+
 const ACTION_ICONS: Record<FleetAction, LucideIcon> = {
 	restart: RotateCw,
+	sleep: Moon,
 	start: Play,
 	stop: Power,
 	wake: Sunrise,
@@ -58,6 +67,8 @@ interface Pending {
 	action: FleetAction;
 	players: number;
 	skipped: number;
+	/** The selected servers the action does not apply to, for the result list. */
+	skippedServers?: GameServerDto[];
 	targets: GameServerDto[];
 }
 
@@ -68,12 +79,25 @@ export interface FleetProgress {
 }
 
 function sendAction(server: GameServerDto, action: FleetAction) {
+	if (action === "sleep") {
+		return api.hibernate(server.id);
+	}
 	return action === "wake" ? api.wake(server.id) : api.power(server.id, action);
 }
 
-function report(action: FleetAction, outcome: BulkOutcome<GameServerDto>) {
+function report(
+	action: FleetAction,
+	outcome: BulkOutcome<GameServerDto>,
+	more?: { label: string; onClick: () => void }
+) {
 	const [only] = outcome.ok;
 	if (only && outcome.ok.length === 1 && outcome.failed.length === 0) {
+		if (action === "sleep") {
+			toast.success(
+				`${only.name} is going to sleep. The world is saved first.`
+			);
+			return;
+		}
 		toast.success(
 			action === "wake"
 				? `Waking ${only.name}…`
@@ -83,9 +107,10 @@ function report(action: FleetAction, outcome: BulkOutcome<GameServerDto>) {
 	}
 	const summary = bulkSummary(action, outcome);
 	if (summary.ok) {
-		toast.success(summary.title);
+		toast.success(summary.title, { action: more });
 	} else {
 		toast.error(summary.title, {
+			action: more,
 			description: summary.detail ?? undefined,
 			descriptionClassName: "whitespace-pre-line",
 		});
@@ -100,10 +125,13 @@ function report(action: FleetAction, outcome: BulkOutcome<GameServerDto>) {
 export function useFleetPower({
 	playersOnline,
 	onDone,
+	results,
 }: {
 	/** Players known to be on a server right now (0 when unknown). */
 	playersOnline: (id: string) => number;
 	onDone?: (outcome: BulkOutcome<GameServerDto>) => void;
+	/** Keeps one result per server for "See each server". */
+	results?: BulkResultsState;
 }) {
 	const queryClient = useQueryClient();
 	const [pending, setPending] = useState<Pending | null>(null);
@@ -112,7 +140,11 @@ export function useFleetPower({
 	const running = useRef<boolean>(false);
 
 	const run = useCallback(
-		async (action: FleetAction, targets: GameServerDto[]) => {
+		async (
+			action: FleetAction,
+			targets: GameServerDto[],
+			skipped: readonly GameServerDto[] = []
+		) => {
 			if (running.current || targets.length === 0) {
 				return;
 			}
@@ -127,7 +159,17 @@ export function useFleetPower({
 						onProgress: (done, total) => setProgress({ action, done, total }),
 					}
 				);
-				report(action, outcome);
+				const rows = bulkResultRows(outcome, skipped);
+				report(
+					action,
+					outcome,
+					results
+						? resultsToastAction(
+								{ rows, title: bulkSummary(action, outcome).title },
+								results
+							)
+						: undefined
+				);
 				onDone?.(outcome);
 			} finally {
 				running.current = false;
@@ -135,17 +177,13 @@ export function useFleetPower({
 				queryClient.invalidateQueries({ queryKey: queryKeys.servers });
 			}
 		},
-		[onDone, queryClient]
+		[onDone, queryClient, results]
 	);
 
 	/** Ask for `action` on `servers`. False when it applies to none of them. */
 	const request = useCallback(
 		(action: FleetAction, servers: readonly GameServerDto[]): boolean => {
-			const { targets, skipped } = bulkTargets(
-				servers,
-				action,
-				availableActions
-			);
+			const { targets, skipped } = bulkTargets(servers, action, fleetActions);
 			if (targets.length === 0 || running.current) {
 				return false;
 			}
@@ -154,10 +192,16 @@ export function useFleetPower({
 				0
 			);
 			if (needsConfirm(action, targets.length, players)) {
-				setPending({ action, players, skipped: skipped.length, targets });
+				setPending({
+					action,
+					players,
+					skipped: skipped.length,
+					skippedServers: skipped,
+					targets,
+				});
 				setConfirmOpen(true);
 			} else {
-				run(action, targets);
+				run(action, targets, skipped);
 			}
 			return true;
 		},
@@ -167,7 +211,7 @@ export function useFleetPower({
 	const confirm = useCallback(() => {
 		setConfirmOpen(false);
 		if (pending) {
-			run(pending.action, pending.targets);
+			run(pending.action, pending.targets, pending.skippedServers);
 		}
 	}, [pending, run]);
 
@@ -286,6 +330,8 @@ export function BulkBar({
 	power,
 	onClear,
 	onSelectAll,
+	results,
+	servers,
 }: {
 	selected: readonly GameServerDto[];
 	/** Every server on screen is selected already. */
@@ -293,10 +339,14 @@ export function BulkBar({
 	power: FleetPower;
 	onClear: () => void;
 	onSelectAll: () => void;
+	/** With `servers`, adds "Group" (move the selection to a server group). */
+	results?: BulkResultsState;
+	/** Every server on the dashboard, for the group names in use. */
+	servers?: readonly GameServerDto[];
 }) {
 	useToastsAbove(76);
 	const counts = useMemo(
-		() => bulkActionCounts(selected, availableActions),
+		() => bulkActionCounts(selected, fleetActions),
 		[selected]
 	);
 	const { progress, request } = power;
@@ -338,6 +388,14 @@ export function BulkBar({
 						total={selected.length}
 					/>
 				))}
+				{results && servers ? (
+					<BulkGroupAction
+						disabled={progress !== null}
+						results={results}
+						selected={selected}
+						servers={servers}
+					/>
+				) : null}
 				{actions.length === 0 && !progress ? (
 					<span className="shrink-0 whitespace-nowrap px-2 text-[13px] text-muted-foreground">
 						Nothing to start or stop here

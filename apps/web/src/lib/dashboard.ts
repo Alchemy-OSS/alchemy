@@ -7,6 +7,7 @@ import {
 	subscriptionMonthlyCents,
 } from "@alchemy/shared/plans";
 
+import { matchesGroupFilter, parseGroupFilter } from "@/lib/dashboard-groups";
 import { HOURS_PER_MONTH } from "@/lib/format";
 import { TRANSITIONAL_STATUSES } from "@/lib/server-status";
 import { trialHoursUsedUp } from "@/lib/trial";
@@ -36,6 +37,8 @@ export const STATUS_FILTER_LABELS: Record<StatusFilter, string> = {
 };
 
 export interface DashboardFilters {
+	/** Server group name, `NO_GROUP` for servers in none; empty or absent for all. */
+	group?: string;
 	q: string;
 	status: StatusFilter;
 }
@@ -47,6 +50,7 @@ export function parseDashboardFilters(
 ): DashboardFilters {
 	const status = params.get("status");
 	return {
+		group: parseGroupFilter(params.get("group")),
 		q: (params.get("q") ?? "").slice(0, MAX_QUERY_CHARS),
 		status: (STATUS_FILTERS as readonly string[]).includes(status ?? "")
 			? (status as StatusFilter)
@@ -63,6 +67,9 @@ export function dashboardQueryString(filters: DashboardFilters): string {
 	}
 	if (filters.status !== "all") {
 		params.set("status", filters.status);
+	}
+	if (filters.group) {
+		params.set("group", filters.group);
 	}
 	const qs = params.toString();
 	return qs ? `?${qs}` : "";
@@ -154,7 +161,8 @@ export function statusCounts(
 }
 
 type Searchable = ServerLike &
-	Pick<GameServerDto, "name" | "gameId" | "connectAddress" | "subdomain">;
+	Pick<GameServerDto, "name" | "gameId" | "connectAddress" | "subdomain"> &
+	Partial<Pick<GameServerDto, "group">>;
 
 export function filterServers<T extends Searchable>(
 	servers: readonly T[],
@@ -163,6 +171,9 @@ export function filterServers<T extends Searchable>(
 	const q = filters.q.trim().toLowerCase();
 	return servers.filter((server) => {
 		if (filters.status !== "all" && fleetBucket(server) !== filters.status) {
+			return false;
+		}
+		if (!matchesGroupFilter(server, filters.group)) {
 			return false;
 		}
 		if (!q) {
@@ -175,6 +186,7 @@ export function filterServers<T extends Searchable>(
 			game?.shortName ?? "",
 			server.connectAddress ?? "",
 			server.subdomain ?? "",
+			server.group ?? "",
 		].some((value) => value.toLowerCase().includes(q));
 	});
 }
@@ -190,7 +202,11 @@ export function matchesInOtherStatuses(
 	if (filters.status === "all") {
 		return 0;
 	}
-	return filterServers(servers, { q: filters.q, status: "all" }).length;
+	return filterServers(servers, {
+		group: filters.group,
+		q: filters.q,
+		status: "all",
+	}).length;
 }
 
 export interface DashboardSummary {
