@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, jest, spyOn, test } from "bun:test";
 import { Alchemy } from "../src/index";
 
 const KEY = "agc_test_0123456789abcdefghijklmnopqrstuvwxyzABCDEF";
@@ -152,9 +152,20 @@ describe("live connection", () => {
 		const live = client.servers.connect("s1", { WebSocket: WebSocketClass });
 		await settle();
 		FakeSocket.instances[0]?.open();
-		FakeSocket.instances[0]?.emit("close", { code: 1006 });
-		// The first retry waits between 0.5 and 1 second.
-		await new Promise((resolve) => setTimeout(resolve, 1100));
+		// The first retry waits between 0.5 and 1 second; the lowest jitter
+		// makes it exactly 0.5 s, on a fake clock.
+		const jitter = spyOn(Math, "random").mockReturnValue(0);
+		jest.useFakeTimers();
+		try {
+			FakeSocket.instances[0]?.emit("close", { code: 1006 });
+			jest.advanceTimersByTime(499);
+			expect(FakeSocket.instances).toHaveLength(1);
+			jest.advanceTimersByTime(1);
+		} finally {
+			jest.useRealTimers();
+			jitter.mockRestore();
+		}
+		await settle();
 		expect(requests).toHaveLength(2);
 		expect(FakeSocket.instances[1]?.url).toContain("ticket=wst_2");
 		live.close();

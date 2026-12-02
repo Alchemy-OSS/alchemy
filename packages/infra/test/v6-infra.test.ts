@@ -1,12 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-	existsSync,
-	mkdirSync,
-	mkdtempSync,
-	readFileSync,
-	writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import {
@@ -21,7 +14,6 @@ import {
 	METRICS_PATH,
 } from "@alchemy/shared/observability";
 import { GAME_NETWORK_SUBNET } from "@alchemy/shared/protocol";
-import { spawnSync } from "bun";
 
 import {
 	FLOATING_IP_NETPLAN_PATH,
@@ -53,9 +45,17 @@ const FLOATING_IPV4 = "203.0.113.7";
 const SNAT_JUMP = `-A POSTROUTING -j ${SNAT_CHAIN}`;
 const DOCKER_MASQUERADE = `-A POSTROUTING -s ${GAME_NETWORK_SUBNET} ! -o alchemy0 -j MASQUERADE`;
 const SNAT_RULE = `-A ${SNAT_CHAIN} -s ${GAME_NETWORK_SUBNET} ! -d ${GAME_NETWORK_SUBNET} -j SNAT --to-source ${FLOATING_IPV4}`;
+const WORKFLOWS = [
+	"platform.yml",
+	"platform-scheduled.yml",
+	"docs.yml",
+	"image-digests.yml",
+] as const;
+const USES = /^\s*-?\s*uses:\s*([^@\s]+)@(\S+)/gm;
+const RUNS_ON = /^\s*runs-on:\s*(\S+)/gm;
+const CRON = /- cron: "([^"]+)"/g;
+const READ_ONLY = /read-only/i;
 const NETPLAN_ADDRESS = /^ {8}- \$\{FLOATING_IPV4\}\/32$/m;
-
-const tempDir = (prefix: string) => mkdtempSync(join(tmpdir(), prefix));
 
 /** The body of a quoted heredoc `cat > <path> <<'<DELIM>'`. */
 const heredoc = (script: string, delimiter: string): string => {
@@ -65,13 +65,7 @@ const heredoc = (script: string, delimiter: string): string => {
 	return script.slice(start + delimiter.length + 5, end + 1);
 };
 
-const readLines = (path: string): string[] | null =>
-	existsSync(path)
-		? readFileSync(path, "utf8")
-				.split("\n")
-				.filter((line) => line.length > 0)
-		: null;
-
+// Runs of the egress script itself: egress-script.test.ts (Linux only).
 describe("H1: SNAT of game egress to the Floating IP (cloud-init)", () => {
 	test("the egress env carries the Floating IP exactly with a Static IP", () => {
 		const withIp = gameServerUserData({
@@ -108,185 +102,6 @@ describe("H1: SNAT of game egress to the Floating IP (cloud-init)", () => {
 		expect(script.indexOf('apply_snat "$SNAT_IPV4"')).toBeGreaterThan(
 			script.indexOf("apply iptables 169.254.0.0/16")
 		);
-	});
-
-	interface EgressRun {
-		readonly addresses?: readonly string[];
-		readonly chain?: readonly string[] | null;
-		readonly natRestoreFails?: boolean;
-		readonly postrouting?: readonly string[];
-		readonly snat?: string;
-	}
-
-	/**
-	 * Runs the real egress script with fake docker, ip, iptables and
-	 * iptables-restore that keep the nat POSTROUTING chain and the SNAT
-	 * chain in files.
-	 */
-	const runEgress = (options: EgressRun) => {
-		const dir = tempDir("alchemy-snat-");
-		const bin = join(dir, "bin");
-		const state = join(dir, "state");
-		mkdirSync(bin);
-		mkdirSync(state);
-		const postrouting = join(state, "postrouting");
-		const chain = join(state, "snat-chain");
-		writeFileSync(
-			postrouting,
-			(options.postrouting ?? [DOCKER_MASQUERADE])
-				.map((line) => `${line}\n`)
-				.join("")
-		);
-		if (options.chain) {
-			writeFileSync(chain, options.chain.map((line) => `${line}\n`).join(""));
-		}
-		const stub = (name: string, body: string) => {
-			writeFileSync(join(bin, name), `#!/bin/bash\n${body}\n`, {
-				mode: 0o755,
-			});
-		};
-		stub(
-			"docker",
-			`case "$1 $2" in
-  "network inspect") case "$*" in *Options*) echo alchemy0 ;; esac ;;
-esac
-exit 0`
-		);
-		stub(
-			"ip",
-			`if [ "$*" = "-4 -o addr show" ]; then
-  for a in ${(options.addresses ?? []).join(" ")}; do
-    echo "2: eth0    inet $a/32 scope global eth0\\       valid_lft forever preferred_lft forever"
-  done
-fi
-exit 0`
-		);
-		stub(
-			"iptables",
-			`PR="${postrouting}"; CHAIN="${chain}"
-case "$*" in
-  "-w -t nat -S POSTROUTING") echo "-P POSTROUTING ACCEPT"; cat "$PR"; exit 0 ;;
-  "-w -t nat -D POSTROUTING -j ${SNAT_CHAIN}")
-    grep -qxF -- "${SNAT_JUMP}" "$PR" || exit 1
-    awk -v j="${SNAT_JUMP}" '$0 == j && !done { done = 1; next } { print }' "$PR" > "$PR.tmp"
-    mv "$PR.tmp" "$PR"; exit 0 ;;
-  "-w -t nat -I POSTROUTING 1 -j ${SNAT_CHAIN}")
-    { echo "${SNAT_JUMP}"; cat "$PR"; } > "$PR.tmp"; mv "$PR.tmp" "$PR"; exit 0 ;;
-  "-w -t nat -nL ${SNAT_CHAIN}") [ -f "$CHAIN" ]; exit $? ;;
-  "-w -t nat -X ${SNAT_CHAIN}") [ -s "$CHAIN" ] && exit 1; rm -f "$CHAIN"; exit 0 ;;
-esac
-exit 0`
-		);
-		stub(
-			"iptables-restore",
-			`input="$(cat)"
-case "$input" in
-  "*nat"*)
-    ${options.natRestoreFails ? "exit 1" : ""}
-    printf '%s\\n' "$input" | grep -- "^-A ${SNAT_CHAIN} " > "${chain}" || true
-    ;;
-esac
-exit 0`
-		);
-		stub("ip6tables", "exit 0");
-		stub("ip6tables-restore", "cat > /dev/null; exit 0");
-		const script = join(dir, "alchemy-egress");
-		writeFileSync(script, egressScript(), { mode: 0o755 });
-		const result = spawnSync(["bash", script], {
-			env: {
-				ALCHEMY_ALLOW_SMTP: "0",
-				...(options.snat === undefined ? {} : { [SNAT_ENV_KEY]: options.snat }),
-				PATH: `${bin}:/usr/bin:/bin`,
-			},
-			stdout: "pipe",
-		});
-		return {
-			chain: readLines(chain),
-			exitCode: result.exitCode,
-			output: result.stdout.toString(),
-			postrouting: readLines(postrouting) ?? [],
-			rerun: () =>
-				spawnSync(["bash", script], {
-					env: {
-						ALCHEMY_ALLOW_SMTP: "0",
-						...(options.snat === undefined
-							? {}
-							: { [SNAT_ENV_KEY]: options.snat }),
-						PATH: `${bin}:/usr/bin:/bin`,
-					},
-				}).exitCode,
-			state: { chain, postrouting },
-		};
-	};
-
-	test("with the key: one SNAT rule, jumped first, idempotent across runs", () => {
-		const run = runEgress({ addresses: [FLOATING_IPV4], snat: FLOATING_IPV4 });
-		expect(run.exitCode).toBe(0);
-		expect(run.chain).toEqual([SNAT_RULE]);
-		expect(run.postrouting).toEqual([SNAT_JUMP, DOCKER_MASQUERADE]);
-		expect(run.output).toContain(`snat: to ${FLOATING_IPV4}`);
-		expect(run.rerun()).toBe(0);
-		expect(readLines(run.state.postrouting)).toEqual([
-			SNAT_JUMP,
-			DOCKER_MASQUERADE,
-		]);
-		expect(readLines(run.state.chain)).toEqual([SNAT_RULE]);
-	});
-
-	test("a jump behind MASQUERADE (or duplicated) moves back to the top", () => {
-		const run = runEgress({
-			addresses: [FLOATING_IPV4],
-			chain: [SNAT_RULE],
-			postrouting: [DOCKER_MASQUERADE, SNAT_JUMP, SNAT_JUMP],
-			snat: FLOATING_IPV4,
-		});
-		expect(run.exitCode).toBe(0);
-		expect(run.postrouting).toEqual([SNAT_JUMP, DOCKER_MASQUERADE]);
-	});
-
-	test("without the key the chain and its jump are removed", () => {
-		const run = runEgress({
-			chain: [SNAT_RULE],
-			postrouting: [SNAT_JUMP, DOCKER_MASQUERADE],
-		});
-		expect(run.exitCode).toBe(0);
-		expect(run.chain).toBeNull();
-		expect(run.postrouting).toEqual([DOCKER_MASQUERADE]);
-		expect(run.output).toContain("snat: off");
-	});
-
-	test("a Floating IP that is not on the interface leaves SNAT off without failing the unit", () => {
-		const run = runEgress({
-			addresses: ["198.51.100.2"],
-			chain: [SNAT_RULE],
-			postrouting: [SNAT_JUMP, DOCKER_MASQUERADE],
-			snat: FLOATING_IPV4,
-		});
-		// The agent launcher only needs the filter policy; SNAT shows up as
-		// "missing" in the agent's report instead.
-		expect(run.exitCode).toBe(0);
-		expect(run.chain).toBeNull();
-		expect(run.postrouting).toEqual([DOCKER_MASQUERADE]);
-		expect(run.output).toContain("is not on any interface");
-		expect(run.output).toContain("snat: failed");
-	});
-
-	test("an invalid key or a failing nat restore never installs a jump", () => {
-		const invalid = runEgress({
-			addresses: [FLOATING_IPV4],
-			snat: "203.0.113.7 -j ACCEPT",
-		});
-		expect(invalid.exitCode).toBe(0);
-		expect(invalid.postrouting).toEqual([DOCKER_MASQUERADE]);
-		expect(invalid.output).toContain("is not an IPv4 address");
-		const failed = runEgress({
-			addresses: [FLOATING_IPV4],
-			natRestoreFails: true,
-			snat: FLOATING_IPV4,
-		});
-		expect(failed.exitCode).toBe(0);
-		expect(failed.postrouting).toEqual([DOCKER_MASQUERADE]);
-		expect(failed.output).toContain("snat: failed");
 	});
 });
 

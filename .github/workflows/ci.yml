@@ -119,10 +119,12 @@ jobs:
           - { name: server, dir: apps/server, cmd: "bun test", mongo: true }
           - { name: agent, dir: apps/agent, cmd: "bun test --timeout 60000", mongo: false }
           - { name: waker, dir: apps/waker, cmd: "bun test --timeout 30000", mongo: false }
-          - { name: web, dir: apps/web, cmd: "bun test src/lib src/app", mongo: false }
+          - { name: web, dir: apps/web, cmd: "bun test src", mongo: false }
           - { name: native, dir: apps/native, cmd: "bun test", mongo: false }
           - { name: extension, dir: apps/extension, cmd: "bun test", mongo: false }
           - { name: infra, dir: packages/infra, cmd: "bun test", mongo: false }
+          - { name: sdk, dir: packages/sdk, cmd: "bun test", mongo: false }
+          - { name: mcp, dir: packages/mcp, cmd: "bun test", mongo: false }
           - { name: shared, dir: packages/shared, cmd: "bun run test", mongo: false }
           - { name: docs, dir: apps/fumadocs, cmd: "bun test", mongo: false }
           - { name: e2e-stack, dir: packages/e2e, cmd: "bun test src", mongo: true }
@@ -252,7 +254,7 @@ jobs:
           - { name: server, dir: apps/server, args: "", mongo: true }
           - { name: agent, dir: apps/agent, args: "--timeout 60000", mongo: false }
           - { name: shared, dir: packages/shared, args: "", mongo: false }
-          - { name: web, dir: apps/web, args: "src/lib src/app", mongo: false }
+          - { name: web, dir: apps/web, args: "src", mongo: false }
     name: coverage (${{ matrix.name }})
     steps:
       - uses: actions/checkout@v7

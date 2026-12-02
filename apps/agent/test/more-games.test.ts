@@ -47,8 +47,9 @@ import type {
 	RuntimeUsage,
 } from "../src/runtime/types";
 import { ZERO_USAGE } from "../src/runtime/types";
+import { queryTarget } from "../src/stats";
 import { configOf } from "./game-config";
-import { tempDir, waitFor } from "./helpers";
+import { rootTestMode, tempDir, waitFor } from "./helpers";
 
 /** A config that skips the schema, as a faulty control plane could send it. */
 function rawConfig(
@@ -324,14 +325,14 @@ describe("extra mount directories", () => {
 		expect((await lstat(join(dir, "garrysmod", "data", "sv.db"))).size).toBe(1);
 	});
 
-	test("new directories get the file owner of the game (root only)", async () => {
-		if (process.getuid?.() !== 0) {
-			return;
+	test.if(rootTestMode())(
+		"new directories get the file owner of the game (root only)",
+		async () => {
+			await prepareExtraMounts(configOf(GAMES.gmod), dir);
+			const data = await lstat(join(dir, "garrysmod", "data"));
+			expect([data.uid, data.gid]).toEqual([1000, 1000]);
 		}
-		await prepareExtraMounts(configOf(GAMES.gmod), dir);
-		const data = await lstat(join(dir, "garrysmod", "data"));
-		expect([data.uid, data.gid]).toEqual([1000, 1000]);
-	});
+	);
 
 	test("does nothing for a game without extra mounts", async () => {
 		await prepareExtraMounts(configOf(GAMES.rust), dir);
