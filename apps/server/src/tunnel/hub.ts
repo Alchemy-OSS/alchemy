@@ -154,6 +154,12 @@ export interface AgentConnection {
 export interface TunnelHooks {
 	onDisconnect: (serverId: string, reason: string) => Promise<void> | void;
 	onEvent: (serverId: string, event: AgentEvent) => Promise<void> | void;
+	/**
+	 * Optional, synchronous, no I/O: sees each event in arrival order before
+	 * it waits for the events ahead of it, so console output reaches the
+	 * browsers without waiting on another event's database writes.
+	 */
+	onEventArrival?: (serverId: string, event: AgentEvent) => void;
 	/** Persist the hello; return the runtime config to send, or null to reject the agent. */
 	onHello: (
 		serverId: string,
@@ -541,6 +547,15 @@ export class TunnelHub {
 		conn: AgentConnection,
 		event: AgentEvent
 	): Promise<void> {
+		try {
+			this.hooks.onEventArrival?.(conn.serverId, event);
+		} catch (error) {
+			log.error("agent event arrival handler failed", {
+				error: errorMessage(error),
+				event: event.event,
+				serverId: conn.serverId,
+			});
+		}
 		const run = conn.eventChain.then(async () => {
 			try {
 				await this.hooks.onEvent(conn.serverId, event);
