@@ -24,7 +24,7 @@ const geistMono = Geist_Mono({
 
 // The tab title and share card of the docs home say the site's headline too.
 const TITLE = `${appName} Docs: ${TAGLINE}`;
-const DESCRIPTION = `Documentation for ${appName}, the ${TAGLINE.toLowerCase()}: Minecraft, TF2, CS2 and more game servers that sleep when nobody is playing.`;
+const DESCRIPTION = `Documentation for ${appName}: ${TAGLINE.toLowerCase()} for Minecraft, TF2, CS2 and more, with servers that sleep when nobody is playing.`;
 
 export const metadata: Metadata = {
   description: DESCRIPTION,

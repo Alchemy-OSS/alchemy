@@ -1,4 +1,5 @@
 import { GAME_LIST, type GameDefinition } from "@alchemy/shared/games";
+import { TAGLINE } from "@alchemy/shared/github";
 import {
 	formatCents,
 	type Plan,
@@ -97,7 +98,8 @@ export function homeSeo(
 			DESCRIPTION_MAX
 		),
 		path: routes.home,
-		title: withSuffix("Game Server Hosting That Sleeps When Empty"),
+		// The tab title says the headline, word for word.
+		title: withSuffix(TAGLINE),
 	};
 }
 

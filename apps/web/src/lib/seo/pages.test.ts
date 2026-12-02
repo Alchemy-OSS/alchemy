@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
 import { GAME_LIST, GAMES } from "@alchemy/shared/games";
+import { TAGLINE } from "@alchemy/shared/github";
 import { LEGAL_DOCUMENT_LIST } from "@alchemy/shared/legal";
 import {
 	formatCents,
@@ -74,8 +74,12 @@ describe("public page titles and descriptions", () => {
 		}
 	});
 
-	test("home targets game server hosting", () => {
-		expect(homeSeo().title.toLowerCase()).toContain("game server hosting");
+	test("home says the headline and targets game server hosting", () => {
+		// The tab title is the home headline; the search phrase is in the description.
+		expect(homeSeo().title.startsWith(TAGLINE)).toBe(true);
+		expect(homeSeo().description.toLowerCase()).toContain(
+			"game server hosting"
+		);
 		expect(homeSeo().path).toBe("/");
 	});
 });
