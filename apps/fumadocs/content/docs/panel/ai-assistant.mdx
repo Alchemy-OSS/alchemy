@@ -35,8 +35,8 @@ It never repeats secrets it finds in files, such as RCON passwords or tokens.
 
 ## Example prompts
 
-- "Why did my server crash a few minutes ago?" (or use **Explain with
-  assistant** on a crash incident)
+- "Why did my server crash a few minutes ago?" (or use **Ask Alchemy why** on a crash
+  incident)
 - "Which config file sets `max-tick-time`?"
 - "Set the view distance to 8 and restart."
 - "Is anything using too much memory? Suggest JVM or plugin changes."
@@ -50,10 +50,10 @@ It never repeats secrets it finds in files, such as RCON passwords or tokens.
 - Files larger than about 60,000 characters are truncated when read.
 - Everything Alchemy does is recorded in the **Activity** log, just like your
   own actions.
-- The assistant is available when the platform has an AI provider configured
+- Alchemy is available when the platform has an AI provider configured
   (`GOOGLE_GENERATIVE_AI_API_KEY`). Without one, the tab shows that it's unavailable.
 
 <Callout type="warn">
-  The assistant can make mistakes. Read its plan before you confirm destructive
+  Alchemy can make mistakes. Read its plan before you confirm destructive
   changes, and keep [backups](/docs/panel/backups).
 </Callout>
