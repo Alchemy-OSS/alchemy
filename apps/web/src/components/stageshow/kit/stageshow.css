@@ -7,7 +7,10 @@
 @import './keys.css';
 @import './cursor.css';
 @import './window.css';
+@import './window-terminal.css';
+@import './window-kinds.css';
 @import './phone.css';
+@import './phone-lock.css';
 @import './ios.css';
 @import './motion/Roll.css';
 @import './messages.css';

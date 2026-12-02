@@ -35,6 +35,8 @@ import "./themes/rust.css";
 import "./themes/satisfactory.css";
 import "./themes/terraria.css";
 import "./themes/valheim.css";
+import "./game-theme-games.css";
+import "./game-theme-motion.css";
 
 export interface GameTheme {
 	/** Class that makes the theme's display face available as a CSS variable. */

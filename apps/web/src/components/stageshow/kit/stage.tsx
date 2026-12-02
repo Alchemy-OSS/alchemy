@@ -1,90 +1,20 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import './stage.css'
-import { checkSeam, createAct, Stopped, type Script } from './act'
-import { Cursor, ripple as spawnRipple, type CursorKind, type CursorStyle } from './cursor'
-import { Keycaps, type Keys, type KeysAt } from './keys'
-import { LookContext, type Fidelity, type Layout, type Palette, type Theme } from './looks'
-import { EMPTY, nameOf, rectOf, sameRects, stageSpace, targetRectOf, thumb, type Point, type Rect, type Target } from './measure'
+import { checkSeam, Stopped } from './act'
+import { createAct } from './act-create'
+import { Cursor, ripple as spawnRipple, type CursorKind } from './cursor'
+import { Keycaps, type Keys } from './keys'
+import { LookContext, type Layout, type Theme } from './looks'
+import { nameOf, rectOf, thumb, type Point, type Target } from './measure'
 import { StillContext, useReducedMotion } from './reduced-motion'
-import { clock } from './clock'
+import { useFit, useSettling, useTargetRects } from './stage-measure'
+import type { Play, StageProps } from './stage-props'
 import { clamp, easeInOutCubic, isDev, warn } from './util'
 
 // The stage: fits a design-size scene into its container, runs the script
 // while it is on screen, and draws the cursor and keycaps over the scene.
 // The script API is act.ts, the cursor cursor.tsx, measuring measure.ts and
 // the look context looks.ts.
-
-/** loop: repeats while on screen. once: plays when first seen, then holds the end. hover: plays while the pointer is over it, settles back when it leaves; on a screen with no hover (a phone) it plays once. */
-export type Play = 'loop' | 'once' | 'hover'
-
-/** Design tokens for a look: `--ss-accent`, `--ss-radius-md`, `--ss-font` and the rest. */
-export type LookTokens = { [token: `--ss-${string}`]: string }
-
-export interface StageProps<S> {
-  /** Design size. The stage scales down to fit its container, and only grows past it with `fill`. */
-  width: number
-  height: number
-  /** Scene state at the start of each loop. Statics can leave it out. */
-  initial?: S
-  /** Loops while on screen. Leave out for a static illustration. */
-  script?: Script<S>
-  /** The still frame shown under reduced motion or with no script. Defaults to initial. */
-  poster?: S
-  /**
-   * Where the cursor rests at the start of each loop, or where it sits in a
-   * still. Leave out to hide it. Animated demos hide it in their reduced-motion
-   * poster unless `still` is true. `ripple` sends a soft ring out from each
-   * click, for demos where clicks need to read at a glance (small stages, the
-   * arrow and circle styles). `idle` is how long (ms) the cursor may rest
-   * after it has acted before it fades out (4000 by default); it fades back
-   * in as it next moves, and never fades while it presses or hovers. Before
-   * its first move each loop it waits out of shot instead, coming back just
-   * before it moves. false keeps it on screen throughout. `at` can differ by
-   * layout: { wide: ..., compact: ... }, for a stage with a compact design.
-   */
-  cursor?: { at: Target | { wide: Target; compact: Target }; kind?: CursorKind; style?: CursorStyle; still?: boolean; ripple?: boolean; idle?: number | false }
-  play?: Play
-  /**
-   * A second, smaller design for narrow containers. Below `below` px of
-   * container width the stage uses this size, the render's `layout` argument
-   * (and `useLook().layout` inside the stage) and data-layout become 'compact', and the script restarts. Build the
-   * compact scene as a tighter crop around the story, never the wide scene
-   * shrunk.
-   */
-  compact?: { below: number; width: number; height: number }
-  /** Where keycaps from act.key appear. */
-  keys?: KeysAt | { wide: KeysAt; compact: KeysAt }
-  /** Targets shown hovered in a still, since no script is there to hover them. */
-  hover?: string[]
-  theme?: Theme
-  palette?: Palette
-  fidelity?: Fidelity
-  /** The grays' temperature. `warm` (the default) is a warm canvas and well;
-   * `cool` swaps them for cool ones, for a macOS scene or a blue ground, so
-   * every gray shares one temperature. Light theme only. */
-  greys?: 'warm' | 'cool'
-  /** A look as values: any `--ss-*` tokens (color, type, shape, density),
-   * set on the stage over its theme's. See `references/looks.md`. */
-  tokens?: LookTokens
-  /** Grow past the design size to fill the container (up to 2x), for a hero or a docs plate. A host page can set data-ss-fill on any wrapper instead. */
-  fill?: boolean
-  /** The accent color for this stage (any CSS color). Sets --ss-accent, its soft fill and the gradient's second stop together. */
-  accent?: string
-  /** What the scene sits on. `orbs`: a pale tile lit by a few huge, soft
-   * color orbs behind the UI, so glass has color to take and white cards
-   * lift off it. Pass two or three colors to choose them (lavender and
-   * orange by default). Leave it out for the plain ground. */
-  ground?: 'orbs' | [string, string] | [string, string, string]
-  /** Plays the script faster (above 1) or slower (below 1). Waits and tweens divide by it. */
-  speed?: number
-  className?: string
-  /** A specimen sheet of parts (the kit's chrome, controls, phones sheets), not a product frame: film's composition checks (framing, ladders, voids) stand down. */
-  specimen?: boolean
-  /** No framing, when the developer asks for it: no ground, and the product sits whole with room around it, floating on their page. Film's bleed and floating checks stand down; everything else still applies. */
-  unframed?: boolean
-  /** `layout` is 'wide' or 'compact' (see `compact`); useLook() also has it, but only in components rendered inside the stage. */
-  children: (s: S, rect: (name: string) => Rect, layout: Layout) => ReactNode
-}
 
 const NONE = {}
 
@@ -167,119 +97,9 @@ export function Stage<S extends object>({
   const dragging = useRef(false)
   const hovered = useRef<Element | null>(null)
 
-  // Fit: pick the layout from the container width, then scale its design
-  // size into it.
-  useLayoutEffect(() => {
-    const fit = fitRef.current
-    if (!fit) return
-    const measure = () => {
-      const w = fit.clientWidth
-      // A host that sizes the stage by something other than the screen (a
-      // bento tile set by its row's height) marks a wrapper data-ss-wide to
-      // keep the wide design, scaled, rather than the phone-width one
-      const wide = !!fit.parentElement?.closest('[data-ss-wide]')
-      const next: Layout = compact && !wide && w < compact.below ? 'compact' : 'wide'
-      setLayout(next)
-      // fill (or a host wrapper marked data-ss-fill) lets the stage grow past its design size, within reason
-      const grow = fillProp || !!fit.parentElement?.closest('[data-ss-fill]')
-      setGrows(grow)
-      const dw = next === 'compact' ? compact!.width : width
-      const s = Math.min(grow ? 2 : 1, w / dw)
-      setScale(s)
-      // A design narrower than its box (a compact layout, or a stage that has
-      // stopped at its design size) sits in the middle of it, not at its left
-      setInset(Math.max(0, (w - dw * s) / 2))
-    }
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(fit)
-    // Hosts can switch layout/fill policy without changing this box's
-    // width. Observe only those attributes on its ancestors, not the scene.
-    const hosts = new MutationObserver(measure)
-    for (let host = fit.parentElement; host; host = host.parentElement) {
-      hosts.observe(host, { attributes: true, attributeFilter: ['data-ss-wide', 'data-ss-fill'] })
-    }
-    return () => {
-      ro.disconnect()
-      hosts.disconnect()
-    }
-  }, [width, compact?.below, compact?.width, fillProp]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Rects of every data-target, in stage pixels, refreshed after each commit.
-  const [rects, setRects] = useState<Record<string, Rect>>({})
-  const measureAll = useCallback(() => {
-    const root = rootRef.current
-    if (!root) return {}
-    const out: Record<string, Rect> = {}
-    const targets = root.querySelectorAll<HTMLElement>('[data-target]')
-    if (!targets.length) return out
-    const space = stageSpace(root, scaleRef.current)
-    targets.forEach((el) => {
-      out[el.dataset.target!] = targetRectOf(root, el, scaleRef.current, space)
-    })
-    return out
-  }, [])
-  // Something placed from rect() can itself be a target, and the two can
-  // chase each other. Allow a few passes per frame, then wait for the next.
-  const passes = useRef({ n: 0, frame: 0, owed: false })
-  const remeasure = useCallback(() => {
-    const p = passes.current
-    if (!p.frame)
-      p.frame = clock.layoutRaf(() => {
-        p.n = 0
-        p.frame = 0
-        if (!p.owed) return
-        p.owed = false
-        const next = measureAll()
-        setRects((prev) => (sameRects(prev, next) ? prev : next))
-      })
-    if (p.n >= 4) {
-      p.owed = true
-      return
-    }
-    p.n++
-    const next = measureAll()
-    setRects((prev) => (sameRects(prev, next) ? prev : next))
-  }, [measureAll])
-  useLayoutEffect(remeasure)
-  useLayoutEffect(() => () => {
-    clock.cancelLayoutRaf(passes.current.frame)
-    passes.current = { n: 0, frame: 0, owed: false }
-  }, [])
-  // Things that slide or scale into place move after the commit that started
-  // them, so measure again once they settle.
-  useEffect(() => {
-    const root = rootRef.current
-    if (!root) return
-    root.addEventListener('transitionend', remeasure)
-    root.addEventListener('animationend', remeasure)
-    return () => {
-      root.removeEventListener('transitionend', remeasure)
-      root.removeEventListener('animationend', remeasure)
-    }
-  }, [remeasure])
-  const rectFor = useCallback((name: string) => rects[name] ?? EMPTY, [rects])
-
-  // Placing: until the first measurements (after fonts load) have painted,
-  // and again after a wide/compact switch, nothing transitions. Otherwise
-  // anything placed from rect() would visibly travel from 0,0 into place.
-  const [settling, setSettling] = useState(true)
-  useLayoutEffect(() => {
-    setSettling(true)
-    let live = true
-    let frame = 0
-    const release = () => {
-      frame = clock.layoutRaf(() => {
-        frame = clock.layoutRaf(() => live && setSettling(false))
-      })
-    }
-    if (!document.fonts || document.fonts.status === 'loaded') release()
-    else document.fonts.ready.then(() => live && release())
-    return () => {
-      live = false
-      clock.cancelLayoutRaf(frame)
-    }
-  }, [layout])
+  useFit(fitRef, width, compact, fillProp, { setLayout, setGrows, setScale, setInset })
+  const { remeasure, rectFor } = useTargetRects(rootRef, scaleRef)
+  const settling = useSettling(layout)
 
   // When the cursor last did something; while a script plays, a cursor that
   // has sat still for longer than `idle` fades out until its next move
@@ -395,7 +215,7 @@ export function Stage<S extends object>({
     })
   }, [layout]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Each run gets its own act (act.ts), bound to its own signal, so a
+  // Each run gets its own act (act-create.ts), bound to its own signal, so a
   // canceled run can never pick up the next run's signal and keep going.
   const makeAct = useMemo(
     () => (signal: AbortSignal) =>

@@ -2,6 +2,7 @@
 // On a timer (or when the button is pressed) the world disk is copied onto a
 // blank card. A gantry carries the card to a rail of snapshots; the row moves
 // up one place and the oldest card leaves. The world disk itself never moves.
+import { wireSvg } from "./kit/iso-svg.mjs";
 import { bench, context, disk, k, knob, lamp, projectionFor, ruler, tag } from "./parts.mjs";
 
 const PLATE = { x: -150, y: -74, w: 216, d: 154, r: 9 };
@@ -127,7 +128,7 @@ export function build({ scale, pose = {} } = {}) {
 	out.push(S(k.slabOf(cradle, DOCK_H, 3.4, P, 4, 0.4), { tone: "mid" }));
 	out.push(disk(c, DISK_X, 0, SEAT));
 	const link = [at([DISK_X, 21.5, DOCK_H]), at([PARK, 21.5, DOCK_H])];
-	out.push(k.wireSvg(link[0], link[1], { tone: "lo", size: 1 }));
+	out.push(wireSvg(link[0], link[1], { tone: "lo", size: 1 }));
 	out.push(
 		`<path class="iso-line an-signal" data-tone="lit" data-part="signal" d="${k.pathOf(link)}"/>`
 	);
