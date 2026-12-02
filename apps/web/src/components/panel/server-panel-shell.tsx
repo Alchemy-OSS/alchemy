@@ -11,6 +11,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 
 import { ApiRequestError, api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { panelSocketEnabled } from "@/lib/panel/live-socket";
 import {
 	readPlanHint,
 	serializePlanHint,
@@ -140,7 +141,7 @@ export function ServerPanelShell({
 	const fatal = fatalStatus(query.error);
 	const socket = useServerSocketConnection(
 		id,
-		Boolean(server) && fatal === null && server?.status !== "deleted"
+		panelSocketEnabled(server, fatal)
 	);
 
 	useEffect(() => {

@@ -1,7 +1,28 @@
 import { CONSOLE_SCROLLBACK_LINES } from "@alchemy/shared/protocol";
 
-const FLUSH_INTERVAL_MS = 100;
-const MAX_LINES_PER_EVENT = 500;
+/**
+ * Least time between two console events. A line after a quiet spell is
+ * sent at once (lines of the same output chunk still share one event);
+ * during a flood the lines are batched so at most one event leaves per
+ * interval, which keeps the browser and the control plane rate limits calm.
+ */
+export const FLUSH_INTERVAL_MS = 100;
+export const MAX_LINES_PER_EVENT = 500;
+
+/** Clock and timer of a {@link ConsoleBuffer} (tests pass a fake one). */
+export interface ConsoleTimers {
+	now: () => number;
+	/** Run `run` after `ms`; returns a cancel function. */
+	schedule: (run: () => void, ms: number) => () => void;
+}
+
+const REAL_TIMERS: ConsoleTimers = {
+	now: () => performance.now(),
+	schedule: (run, ms) => {
+		const timer = setTimeout(run, ms);
+		return () => clearTimeout(timer);
+	},
+};
 
 /**
  * Verdict of a {@link LineCapture} for one console line:
@@ -33,22 +54,31 @@ interface ActiveCapture {
 	touch: () => void;
 }
 
-/** Console scrollback ring buffer + batched line emitter. */
+/** Console scrollback + throttled line emitter. */
 export class ConsoleBuffer {
 	private readonly capacity: number;
 	private readonly emit: (lines: string[]) => void;
+	/**
+	 * Scrollback; holds up to twice `capacity` lines so trimming is one
+	 * splice per `capacity` lines instead of moving the whole array on every
+	 * line. {@link history} only ever returns the newest `capacity`.
+	 */
 	private readonly lines: string[] = [];
 	private readonly listeners = new Set<(line: string) => void>();
 	private readonly pending: string[] = [];
 	private readonly captures = new Set<ActiveCapture>();
-	private timer: ReturnType<typeof setTimeout> | null = null;
+	private readonly timers: ConsoleTimers;
+	private cancelFlush: (() => void) | null = null;
+	private lastFlushAt = Number.NEGATIVE_INFINITY;
 
 	constructor(
 		emit: (lines: string[]) => void,
-		capacity = CONSOLE_SCROLLBACK_LINES
+		capacity = CONSOLE_SCROLLBACK_LINES,
+		timers: ConsoleTimers = REAL_TIMERS
 	) {
 		this.emit = emit;
 		this.capacity = capacity;
+		this.timers = timers;
 	}
 
 	push(line: string): void {
@@ -56,7 +86,7 @@ export class ConsoleBuffer {
 			return;
 		}
 		this.lines.push(line);
-		if (this.lines.length > this.capacity) {
+		if (this.lines.length >= this.capacity * 2) {
 			this.lines.splice(0, this.lines.length - this.capacity);
 		}
 		this.pending.push(line);
@@ -69,9 +99,27 @@ export class ConsoleBuffer {
 		}
 		if (this.pending.length >= MAX_LINES_PER_EVENT) {
 			this.flush();
-		} else if (!this.timer) {
-			this.timer = setTimeout(() => this.flush(), FLUSH_INTERVAL_MS);
+		} else {
+			this.scheduleFlush();
 		}
+	}
+
+	/**
+	 * Flush on the next timer turn after a quiet spell (so one output chunk
+	 * is one event), else once FLUSH_INTERVAL_MS passed since the last flush.
+	 */
+	private scheduleFlush(): void {
+		if (this.cancelFlush) {
+			return;
+		}
+		const wait = Math.max(
+			0,
+			this.lastFlushAt + FLUSH_INTERVAL_MS - this.timers.now()
+		);
+		this.cancelFlush = this.timers.schedule(() => {
+			this.cancelFlush = null;
+			this.flush();
+		}, wait);
 	}
 
 	/** Returns true when a hiding capture consumed the line. */
@@ -151,17 +199,23 @@ export class ConsoleBuffer {
 	}
 
 	flush(): void {
-		if (this.timer) {
-			clearTimeout(this.timer);
-			this.timer = null;
+		this.cancelFlush?.();
+		this.cancelFlush = null;
+		if (this.pending.length === 0) {
+			return;
 		}
+		this.lastFlushAt = this.timers.now();
 		while (this.pending.length > 0) {
 			this.emit(this.pending.splice(0, MAX_LINES_PER_EVENT));
 		}
 	}
 
 	history(count: number): string[] {
-		return this.lines.slice(-count);
+		const kept =
+			this.lines.length > this.capacity
+				? this.lines.slice(-this.capacity)
+				: this.lines;
+		return kept.slice(-count);
 	}
 
 	/** Subscribe to every line; returns an unsubscribe function. */
