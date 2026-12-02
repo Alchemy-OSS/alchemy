@@ -201,7 +201,9 @@ export function createAiRoutes(deps: AppDeps) {
 	const beginAnswer = (accountId: string, serverId: string | null) =>
 		deps.credits.ai.begin({
 			accountId,
-			label: serverId ? "AI assistant" : "AI assistant (general chat)",
+			label: serverId
+				? `Ask ${serverBrand().name}`
+				: `Ask ${serverBrand().name} (general chat)`,
 			model: config.aiModel,
 			serverId,
 		});
