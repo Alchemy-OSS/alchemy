@@ -94,9 +94,15 @@ export async function queueWake(
 		);
 	}
 	const serverId = server._id.toString();
-	await deps.queue.cancelQueued(serverId, "Superseded by wake");
-	const updated = await deps.store.update(serverId, {
-		$set: {
+	const updated = await supersedeWith(deps, serverId, "wake", {
+		activity: {
+			message: activity.message ?? "Wake requested",
+			metadata: activity.metadata,
+			serverId,
+			type: activity.type ?? "server.wake",
+			userId,
+		},
+		set: {
 			desiredState: "running",
 			statusMessage: "Wake queued",
 			// v6 L13: observed when the agent first reports the game running.
@@ -106,15 +112,32 @@ export async function queueWake(
 			},
 		},
 	});
-	await deps.queue.enqueue(serverId, "wake");
-	await logActivity({
-		message: activity.message ?? "Wake requested",
-		metadata: activity.metadata,
-		serverId,
-		type: activity.type ?? "server.wake",
-		userId,
-	});
 	return updated ?? server;
+}
+
+/**
+ * Replace a server's queued jobs with one `action` job. Canceling the
+ * queued jobs, saving `set` and recording the activity do not depend on
+ * each other, so they run at once; the job is queued after the cancel
+ * (it must not be canceled with them) and after the activity (the job's
+ * own entries come later in the feed). Returns the updated server.
+ */
+async function supersedeWith(
+	deps: Pick<AppDeps, "queue" | "store">,
+	serverId: string,
+	action: "hibernate" | "wake",
+	change: {
+		activity: Parameters<typeof logActivity>[0];
+		set: Record<string, unknown>;
+	}
+): Promise<GameServerDoc | null> {
+	const [, updated] = await Promise.all([
+		deps.queue.cancelQueued(serverId, `Superseded by ${action}`),
+		deps.store.update(serverId, { $set: change.set }),
+		logActivity(change.activity),
+	]);
+	await deps.queue.enqueue(serverId, action);
+	return updated;
 }
 
 export interface HibernateResult {
@@ -150,17 +173,15 @@ export async function queueHibernate(
 			"invalid_state"
 		);
 	}
-	await deps.queue.cancelQueued(serverId, "Superseded by hibernate");
-	const updated = await deps.store.update(serverId, {
-		$set: { desiredState: "hibernated", statusMessage: "Hibernation queued" },
-	});
-	await deps.queue.enqueue(serverId, "hibernate");
-	await logActivity({
-		message: options.message ?? "Hibernation requested",
-		metadata: options.reason ? { reason: options.reason } : undefined,
-		serverId,
-		type: "server.hibernate",
-		userId,
+	const updated = await supersedeWith(deps, serverId, "hibernate", {
+		activity: {
+			message: options.message ?? "Hibernation requested",
+			metadata: options.reason ? { reason: options.reason } : undefined,
+			serverId,
+			type: "server.hibernate",
+			userId,
+		},
+		set: { desiredState: "hibernated", statusMessage: "Hibernation queued" },
 	});
 	return { queued: true, server: updated ?? server };
 }

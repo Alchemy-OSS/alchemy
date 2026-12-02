@@ -411,9 +411,11 @@ export class ProvisionerWorker {
 	private readonly hostPrefix: string;
 	private readonly deps: ProvisionerDeps;
 	private timer: ReturnType<typeof setInterval> | null = null;
-	/** Unsubscribes the enqueue kick of {@link start}. */
-	private stopEnqueueKick: (() => void) | null = null;
 	private ticking = false;
+	/** A wake arrived during a tick: tick again right after it. */
+	private wakeRequested = false;
+	/** Unsubscribes the enqueue kick of {@link start}. */
+	private stopWaking: (() => void) | null = null;
 	private readonly active = new Map<
 		string,
 		{ abort: AbortController; done: Promise<void>; slot: number }
@@ -447,20 +449,21 @@ export class ProvisionerWorker {
 			);
 		};
 		this.timer = setInterval(tickLogged, POLL_INTERVAL_MS);
-		// A job enqueued in this process (a wake) is claimed at once, not on
-		// the next poll; the poll still picks up everything else.
-		this.stopEnqueueKick = this.deps.queue.onEnqueue(tickLogged);
+		// A job queued by this process (a wake) is claimed at once, not at the
+		// next poll; the poll still picks up everything else. One subscription
+		// only (perf-boot kick and perf-api wake merged).
+		this.stopWaking = this.deps.queue.onEnqueue(() => this.wake());
 		this.tick().catch(() => undefined);
 	}
 
 	async stop(): Promise<void> {
 		this.stopped = true;
+		this.stopWaking?.();
+		this.stopWaking = null;
 		if (this.timer) {
 			clearInterval(this.timer);
 			this.timer = null;
 		}
-		this.stopEnqueueKick?.();
-		this.stopEnqueueKick = null;
 		for (const { abort } of this.active.values()) {
 			abort.abort();
 		}
@@ -514,6 +517,24 @@ export class ProvisionerWorker {
 		return { aborted };
 	}
 
+	/**
+	 * Claim now instead of at the next poll (a job was queued here, or a
+	 * running job ended and freed its slot). Only a started worker wakes; a
+	 * wake during a tick runs one more tick after it.
+	 */
+	wake(): void {
+		if (this.stopped || !this.timer) {
+			return;
+		}
+		if (this.ticking) {
+			this.wakeRequested = true;
+			return;
+		}
+		this.tick().catch((error) =>
+			log.error("tick failed", { error: errorMessage(error) })
+		);
+	}
+
 	/** Claim and start as many jobs as capacity allows. Returns the number started. */
 	async tick(): Promise<number> {
 		if (this.ticking || this.stopped) {
@@ -554,7 +575,10 @@ export class ProvisionerWorker {
 					.catch((error) => this.releaseCrashed(job, error))
 					.finally(() => {
 						this.active.delete(id);
-						releaseProvisionerSlot(slot, this.workerId).catch(() => undefined);
+						// The next job (of this server, or one waiting for a slot) starts now.
+						releaseProvisionerSlot(slot, this.workerId)
+							.catch(() => undefined)
+							.then(() => this.wake());
 					});
 				this.active.set(id, { abort, done, slot });
 				started += 1;
@@ -562,6 +586,10 @@ export class ProvisionerWorker {
 			this.lastTickAt = new Date();
 		} finally {
 			this.ticking = false;
+			if (this.wakeRequested) {
+				this.wakeRequested = false;
+				this.wake();
+			}
 		}
 		return started;
 	}

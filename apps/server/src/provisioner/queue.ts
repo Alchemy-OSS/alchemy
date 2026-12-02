@@ -113,20 +113,40 @@ export const IDLE_HIBERNATE_REASON = "idle_hibernate";
 
 /** Mongo-backed provision job queue. Jobs for one server are strictly serialized. */
 export class JobQueue {
-	private readonly enqueueListeners = new Set<() => void>();
+	private readonly queuedListeners = new Set<() => void>();
 
 	/**
-	 * Call `listener` after each new job that may run now, so the worker in
-	 * this process claims it at once instead of on its next poll (a wake
-	 * starts up to one poll interval sooner). Returns the unsubscribe.
+	 * Call `listener` each time this queue stores a job that may run now
+	 * (the worker of this process claims it at once instead of at its next
+	 * poll; other instances still find it by polling). Returns the unsubscribe.
 	 */
-	onEnqueue(listener: () => void): () => void {
-		this.enqueueListeners.add(listener);
+	onQueued(listener: () => void): () => void {
+		this.queuedListeners.add(listener);
 		return () => {
-			this.enqueueListeners.delete(listener);
+			this.queuedListeners.delete(listener);
 		};
 	}
 
+	/**
+	 * Same as `onQueued` (name used by the perf-boot enqueue kick): one
+	 * listener set, so a queued job wakes the worker once.
+	 */
+	onEnqueue(listener: () => void): () => void {
+		return this.onQueued(listener);
+	}
+
+	private notifyQueued(job: Pick<ProvisionJobFields, "runAfter">): void {
+		if (job.runAfter.getTime() > Date.now()) {
+			return;
+		}
+		for (const listener of this.queuedListeners) {
+			try {
+				listener();
+			} catch {
+				// A listener never fails the enqueue; the poll still finds the job.
+			}
+		}
+	}
 	/**
 	 * Queue a job. Idempotent: when a queued job with the same action already
 	 * exists for the server it is returned instead of creating a duplicate.
@@ -177,11 +197,7 @@ export class JobQueue {
 			serverId: toObjectId(serverId),
 			status: "queued",
 		});
-		if (job.runAfter.getTime() <= Date.now()) {
-			for (const listener of this.enqueueListeners) {
-				listener();
-			}
-		}
+		this.notifyQueued(job);
 		return job;
 	}
 
