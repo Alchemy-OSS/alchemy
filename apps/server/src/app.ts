@@ -16,9 +16,11 @@ import { clientIp } from "./lib/client-ip";
 import { errorBody, toApiHttpError } from "./lib/errors";
 import { activeLogDrain, composeDrains } from "./lib/log-drains";
 import { createLogger } from "./lib/logger";
+import { providerSettingsOf } from "./lib/providers";
 import { findApiRoute } from "./lib/route-registry";
 import { countHttpRequest } from "./observability/counters";
 import { createAccountRoutes } from "./routes/account";
+import { createAgentBundleRoutes } from "./routes/agent-bundle";
 import { createAdminRoutes, createInternalAdminRoutes } from "./routes/admin";
 import { createAiRoutes } from "./routes/ai";
 import { createBackupRoutes } from "./routes/backups";
@@ -193,6 +195,16 @@ export function createApp(deps: AppDeps) {
 			ipBinding: config.agentIpBinding,
 		})
 	);
+	// v8: the agent bundle of OVH first boots (agent token auth, OVH only).
+	if (deps.ovh && deps.agentBundle) {
+		app.route(
+			"/",
+			createAgentBundleRoutes({
+				authFailures: deps.limits.authFailures,
+				bundle: deps.agentBundle,
+			})
+		);
+	}
 	app.route("/", createWakerRoutes(deps));
 	app.route("/", createHealthRoutes(deps));
 	// v6 OBS-2: Prometheus scrape (404 without METRICS_TOKEN).
@@ -331,7 +343,10 @@ export function createApp(deps: AppDeps) {
 
 	app.get("/", (c) => c.text("OK"));
 
-	app.route("/api/catalog", createCatalogRoutes(config, deps.versions));
+	app.route(
+		"/api/catalog",
+		createCatalogRoutes(config, deps.versions, providerSettingsOf(deps.ovh))
+	);
 	// v5: plan stock, waitlist, legal index (public); e2e seams (tests only).
 	app.route("/", createPlatformRoutes(deps));
 	app.route("/", createE2eRoutes(deps));

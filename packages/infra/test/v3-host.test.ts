@@ -328,7 +328,7 @@ add_apt_key https://example.invalid/key.asc ${pinned} ${JSON.stringify(keyring)}
 
 	test("the game-server agent env refuses digest-less images (H5)", () => {
 		const source = readFileSync(
-			join(import.meta.dir, "../src/game-server.ts"),
+			join(import.meta.dir, "../src/agent-env.ts"),
 			"utf8"
 		);
 		expect(source).toContain('AGENT_REQUIRE_IMAGE_DIGEST: "true",');

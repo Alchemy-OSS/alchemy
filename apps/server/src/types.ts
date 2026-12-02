@@ -6,8 +6,10 @@ import type { BillingService } from "./billing/service";
 import type { AppConfig } from "./config";
 import type { EmailTransport } from "./lib/email";
 import type { HetznerReader } from "./lib/hetzner-api";
-import type { HetznerAvailability } from "./lib/hetzner-availability";
 import type { HetznerBudget } from "./lib/hetzner-budget";
+import type { PlanStockSource } from "./lib/plan-stock";
+import type { OvhRuntime } from "./lib/providers";
+import type { AgentBundleSource } from "./services/agent-bundle";
 import type { TokenBucketLimiter } from "./lib/rate-limit";
 import type { UploadSlots } from "./lib/upload-slots";
 import type { Notifier } from "./notifications/notifier";
@@ -52,11 +54,13 @@ export interface AppEnv {
 }
 
 export interface AppDeps {
+	/** v8: the agent bundle OVH VMs fetch on first boot; null while OVH is off. */
+	agentBundle?: AgentBundleSource | null;
 	/** v4 F3: personal API keys (Better Auth apiKey plugin). */
 	apiKeys: ApiKeyService;
 	auth: Auth;
-	/** v5 B3: live Hetzner stock per plan × location. */
-	availability: HetznerAvailability;
+	/** v5 B3: live stock per plan × location (v8: Hetzner and OVH). */
+	availability: PlanStockSource;
 	billing: BillingService;
 	bus: ServerBus;
 	/** v5 B5: Hetzner account limits gauge. */
@@ -103,6 +107,8 @@ export interface AppDeps {
 	notifier: Notifier | null;
 	/** v4 F2: backup records and offsite copies (disabled without BACKUP_S3_*). */
 	offsite: OffsiteBackupService;
+	/** v8: OVH while it is on (settings plus the API client and inbound filter). */
+	ovh?: OvhRuntime | null;
 	/** v4 F6: Hangar / Spiget plugin sources. */
 	plugins: PluginSources;
 	queue: JobQueue;

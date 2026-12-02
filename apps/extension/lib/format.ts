@@ -148,7 +148,7 @@ export function sleepFooter(
  * test checks they match).
  */
 export const CAPABILITIES_HEADER = "X-Alchemy-Client-Capabilities";
-export const CAPABILITIES_VALUE = "plans-v5";
+export const CAPABILITIES_VALUE = "plans-v5,locations-ovh";
 
 /**
  * Hetzner network zone per location (`LOCATIONS[].networkZone` in

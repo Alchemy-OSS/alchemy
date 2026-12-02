@@ -15,6 +15,8 @@ import { migrateJobLogs } from "./migrations/redact-job-logs";
 import { migrateTrialAllowance } from "./migrations/trial-allowance";
 import { AlchemyDriver } from "./provisioner/drivers/alchemy";
 import { LocalDriver } from "./provisioner/drivers/local";
+import { createOvhDriver } from "./provisioner/drivers/ovh/create";
+import { ProviderRouter } from "./provisioner/drivers/router";
 import type { ProvisionDriver } from "./provisioner/drivers/types";
 import { ProvisionerWorker } from "./provisioner/worker";
 import { MAX_UPLOAD_BYTES } from "./routes/files";
@@ -82,7 +84,7 @@ const wakerFor = (location: string, serverId?: string) =>
 		},
 		serverId: serverId ?? null,
 	});
-const driver: ProvisionDriver =
+const hetznerDriver: ProvisionDriver =
 	config.provisionerDriver === "alchemy"
 		? new AlchemyDriver({
 				controlPlaneUrl: config.publicApiUrl,
@@ -104,6 +106,15 @@ const driver: ProvisionDriver =
 				repoRoot: config.repoRoot,
 				resolveWakerServerId: wakerFor,
 			});
+// v8: each job runs on the driver of its location's provider; OVH
+// locations have no driver while OVH is off (see lib/providers.ts).
+const driver = new ProviderRouter({
+	hetzner: hetznerDriver,
+	ovh:
+		deps.ovh && deps.agentBundle
+			? createOvhDriver(config, deps.ovh, deps.agentBundle)
+			: null,
+});
 
 /** v3 H7: never stream or store these in job logs. */
 const platformSecrets = [
@@ -320,8 +331,8 @@ const shutdown = (signal: "SIGINT" | "SIGTERM") => {
 };
 process.once("SIGINT", () => shutdown("SIGINT"));
 process.once("SIGTERM", () => shutdown("SIGTERM"));
-if (driver instanceof LocalDriver) {
-	process.once("exit", () => driver.killAllSync());
+if (hetznerDriver instanceof LocalDriver) {
+	process.once("exit", () => hetznerDriver.killAllSync());
 }
 
 export default {

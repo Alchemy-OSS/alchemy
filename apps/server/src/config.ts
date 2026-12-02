@@ -22,6 +22,7 @@ import {
 import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 
 import type { CoercedEnvSchema } from "./env";
+import { type OvhSettings, parseOvhSettings } from "./lib/ovh-config";
 import type { PlatformSecret } from "./lib/secret-box";
 
 export type ProvisionerDriverName = "local" | "alchemy";
@@ -98,6 +99,8 @@ export interface AppConfig {
 	nodeEnv: "development" | "production" | "test";
 	/** v6 OBS-3: Discord or Slack webhook for watchdog alerts; null = mail only. */
 	opsAlertWebhookUrl: string | null;
+	/** v8: OVHcloud Public Cloud settings (`OVH_*`); null while OVH is off. */
+	ovh: OvhSettings | null;
 	/**
 	 * v5 B5: read token of the platform project; null when unset or equal
 	 * to `hcloudToken` (one project, already counted).
@@ -445,6 +448,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 				: DEFAULT_NATIVE_APP_ORIGINS,
 		nodeEnv: env.NODE_ENV,
 		opsAlertWebhookUrl: blank(env.OPS_ALERT_WEBHOOK_URL),
+		ovh: parseOvhSettings(process.env),
 		platformHcloudToken: separateToken(
 			blank(env.PLATFORM_HCLOUD_TOKEN),
 			blank(env.HCLOUD_TOKEN)

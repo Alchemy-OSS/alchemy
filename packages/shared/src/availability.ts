@@ -113,6 +113,12 @@ export const PlanAvailabilityResponseSchema = z.object({
 	/** When Hetzner was last read; null for `source: "static"`. */
 	checkedAt: z.string().nullable(),
 	/**
+	 * v8: every location open for new servers right now (Hetzner launch
+	 * locations, plus OVH regions while OVH is configured). Absent from
+	 * older APIs: clients fall back to the static `isLocationOpen`.
+	 */
+	openLocations: z.array(LocationIdSchema).optional(),
+	/**
 	 * `{ [planId]: LocationId[] }`: where each plan's server type is in
 	 * stock. Keys are plain strings so plans added later never break
 	 * parsing; a plan missing from the map is unavailable everywhere.

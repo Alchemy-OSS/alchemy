@@ -72,7 +72,7 @@ export const EGRESS_NEW_CONNECTIONS_PER_SECOND = 200;
 export const EGRESS_NEW_CONNECTIONS_BURST = 1000;
 export const EGRESS_SCRIPT_PATH = "/usr/local/sbin/alchemy-egress";
 
-const shellQuote = (value: string): string =>
+export const shellQuote = (value: string): string =>
 	`'${value.replaceAll("'", `'"'"'`)}'`;
 
 /**
