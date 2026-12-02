@@ -3302,12 +3302,7 @@ export interface components {
             fileName: string;
             folder: boolean;
             modifiedAt: number;
-            modrinth: {
-                projectId: string;
-                title: string;
-                versionId: string;
-                versionNumber: string;
-            } | null;
+            modrinth: components["schemas"]["ModrinthRef"] | null;
             path: string;
             sizeBytes: number;
         };
@@ -3320,12 +3315,7 @@ export interface components {
             disabled: boolean;
             fileName: string;
             modifiedAt: number;
-            modrinth: {
-                projectId: string;
-                title: string;
-                versionId: string;
-                versionNumber: string;
-            } | null;
+            modrinth: components["schemas"]["ModrinthRef"] | null;
             path: string;
             sizeBytes: number;
             source?: {
@@ -3640,6 +3630,12 @@ export interface components {
         };
         ModpackVersionsResponse: {
             versions: components["schemas"]["ModpackVersion"][];
+        };
+        ModrinthRef: {
+            projectId: string;
+            title: string;
+            versionId: string;
+            versionNumber: string;
         };
         ModSearchHit: {
             author: string;
