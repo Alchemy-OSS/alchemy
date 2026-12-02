@@ -60,3 +60,9 @@ export const sitePaths = {
  * left edges line up with the docs sidebar.
  */
 export const SHELL = "mx-auto w-full max-w-[1760px] px-4 sm:px-6";
+
+/**
+ * The header and footer bars: the same gutter as SHELL but no width cap, so
+ * they stay full width on very wide screens (same as the main site).
+ */
+export const BAR_SHELL = "w-full px-4 sm:px-6";

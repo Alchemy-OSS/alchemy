@@ -18,7 +18,7 @@ import {
 
 import { cn } from "@/lib/cn";
 import { docsRoute } from "@/lib/shared";
-import { SHELL, SITE_URL, siteHref, sitePaths } from "@/lib/site";
+import { BAR_SHELL, SHELL, SITE_URL, siteHref, sitePaths } from "@/lib/site";
 
 import { GameIcon } from "./game-icon";
 import { GithubLink, GithubMark, StarCount } from "./github-link";
@@ -326,7 +326,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md">
       <div
-        className={cn(SHELL, "flex h-14 items-center justify-between gap-4")}
+        className={cn(BAR_SHELL, "flex h-14 items-center justify-between gap-4")}
       >
         <div className="flex items-center gap-5">
           <a
