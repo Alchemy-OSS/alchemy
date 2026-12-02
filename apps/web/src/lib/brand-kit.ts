@@ -22,7 +22,7 @@ export const BRAND_KIT_PATH = "/brand";
 /** Every file of the kit in one download. */
 export const BRAND_KIT_ZIP = `${BRAND_KIT_PATH}/alchemy-brand-kit.zip`;
 /** Size of the zip, shown beside the download button. */
-export const BRAND_KIT_ZIP_BYTES = 126_971;
+export const BRAND_KIT_ZIP_BYTES = 136_369;
 
 export const BRAND_BLACK = "#000000";
 export const BRAND_WHITE = "#ffffff";
@@ -64,7 +64,7 @@ export function iconSvg(options: {
 }): string {
 	const radius = options.radius ?? ICON_RADIUS;
 	const corner = radius > 0 ? ` rx="${radius}"` : "";
-	return `<svg xmlns="${XMLNS}" viewBox="0 0 64 64"><rect width="64" height="64"${corner} fill="${options.tile}"/><g transform="translate(32 32.5) scale(0.8) translate(-32 -30)"><path fill="${options.mark}" fill-rule="evenodd" d="${BRAND_MARK_PATH}"/></g></svg>`;
+	return `<svg xmlns="${XMLNS}" viewBox="0 0 64 64"><rect width="64" height="64"${corner} fill="${options.tile}"/><g transform="translate(32 31.5) scale(0.8) translate(-32 -30)"><path fill="${options.mark}" fill-rule="evenodd" d="${BRAND_MARK_PATH}"/></g></svg>`;
 }
 
 /** Corner of the icon tile, as on the site's own icon (`app/icon.svg`). */
