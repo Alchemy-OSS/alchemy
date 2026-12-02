@@ -3,6 +3,7 @@ import { GameServer } from "@alchemy/db/models/game-server.model";
 import { NotificationChannel } from "@alchemy/db/models/notification-channel.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 import { Schedule } from "@alchemy/db/models/schedule.model";
+import { ServerDatabase } from "@alchemy/db/models/server-database.model";
 import { ServerInvite } from "@alchemy/db/models/server-invite.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import { API_ROUTES, type ApiRoute, toHonoPath } from "@alchemy/shared/openapi";
@@ -29,6 +30,7 @@ const oid = (hex: string) => new mongoose.Types.ObjectId(hex);
 /** Fixed ids, so API keys created once keep pointing at the reseeded server. */
 export const FIXTURE_IDS = {
 	backupId: "b-fixture",
+	database: oid("64f000000000000000000071"),
 	domain: "play.fixture.example.com",
 	invite: oid("64f000000000000000000031"),
 	job: oid("64f000000000000000000021"),
@@ -60,6 +62,7 @@ export const FIXTURE_USERS = {
 export const PATH_PARAMS: Record<string, string> = {
 	addonId: "static-ip",
 	backupId: FIXTURE_IDS.backupId,
+	databaseId: FIXTURE_IDS.database.toString(),
 	host: FIXTURE_IDS.domain,
 	id: FIXTURE_IDS.server.toString(),
 	inviteId: FIXTURE_IDS.invite.toString(),
@@ -91,6 +94,9 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"PATCH /api/servers/{id}/backup-storage": { autoOffsite: true },
 	"PATCH /api/servers/{id}/backup-storage/backups/{backupId}": { keep: true },
 	"PATCH /api/servers/{id}/backup-storage/quantity": { gb: 0 },
+	"PATCH /api/servers/{id}/databases/{databaseId}": {
+		outsideAccess: { allowList: ["203.0.113.7"], enabled: false },
+	},
 	"PATCH /api/servers/{id}/members/{memberId}": {
 		permissions: ["console.read"],
 	},
@@ -110,6 +116,11 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"POST /api/servers/{id}/command": { command: "list" },
 	"POST /api/servers/{id}/datapacks/install": { projectId: "AABBCCDD" },
 	"POST /api/servers/{id}/datapacks/remove": { fileName: "fixture.zip" },
+	"POST /api/servers/{id}/databases": { engine: "mysql", name: "new_fixture" },
+	"POST /api/servers/{id}/databases/{databaseId}/load-dump": {
+		confirm: "fixture_db",
+	},
+	"POST /api/servers/{id}/databases/{databaseId}/rotate-password": NO_BODY,
 	"POST /api/servers/{id}/domains": { host: "new.fixture.example.com" },
 	"POST /api/servers/{id}/domains/{host}/verify": NO_BODY,
 	"POST /api/servers/{id}/eula": { accept: true },
@@ -294,6 +305,7 @@ export async function seedRouteWorld(grants: {
 		NotificationChannel.deleteMany({}),
 		ProvisionJob.deleteMany({}),
 		BackupRecord.deleteMany({}),
+		ServerDatabase.deleteMany({}),
 	]);
 	await createGameServer(owner, {
 		_id: FIXTURE_IDS.server,
@@ -363,6 +375,13 @@ export async function seedRouteWorld(grants: {
 			backupId: FIXTURE_IDS.backupId,
 			name: "Fixture",
 			serverId: FIXTURE_IDS.server,
+		}),
+		ServerDatabase.create({
+			_id: FIXTURE_IDS.database,
+			engine: "mysql",
+			name: "fixture_db",
+			serverId: FIXTURE_IDS.server,
+			user: "fixture_db",
 		}),
 	]);
 }
