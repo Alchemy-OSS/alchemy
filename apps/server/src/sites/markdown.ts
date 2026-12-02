@@ -42,7 +42,7 @@ const MARKDOWN_OPTIONS: Bun.markdown.Options = {
 };
 
 /** Bun's HTML rewriter (a global of the runtime). */
-const Rewriter = globalThis.HTMLRewriter;
+const Rewriter = HTMLRewriter;
 
 /** `rel` of every link in customer text. */
 export const SITE_LINK_REL = "nofollow ugc noopener";
@@ -337,11 +337,11 @@ class PageSplitter {
 
 	/** Handles a line that opens, continues or closes a code fence. */
 	private feedFence(line: string): boolean {
-		const mark = FENCE.exec(line)?.[1];
+		const mark = FENCE.exec(line)?.[1] ?? "";
 		if (this.fence) {
 			// Only a fence of the same character, at least as long as the
 			// opening one, ends it.
-			if (mark?.[0] === this.fence[0] && mark.length >= this.fence.length) {
+			if (mark[0] === this.fence[0] && mark.length >= this.fence.length) {
 				this.fence = null;
 			}
 			this.keep(line);

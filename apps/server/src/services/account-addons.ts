@@ -1,7 +1,7 @@
 import {
-	AccountAddon,
-	type AccountAddonFields,
-} from "@alchemy/db/models/account-addon.model";
+	PrioritySupportAddon,
+	type PrioritySupportAddonFields,
+} from "@alchemy/db/models/priority-support-addon.model";
 
 /**
  * Account add-ons (add-ons wave: `priority-support`): one record per user
@@ -12,7 +12,7 @@ import {
  */
 
 export type AccountAddonRecord = Pick<
-	AccountAddonFields,
+	PrioritySupportAddonFields,
 	"addonId" | "paidUntil" | "payWith" | "since" | "status" | "userId"
 >;
 
@@ -48,7 +48,7 @@ export function markedFilter(addonId: string, now: Date) {
 	};
 }
 
-function toRecord(row: AccountAddonFields): AccountAddonRecord {
+function toRecord(row: PrioritySupportAddonFields): AccountAddonRecord {
 	return {
 		addonId: row.addonId,
 		paidUntil: row.paidUntil ?? null,
@@ -64,17 +64,17 @@ export class MongoAccountAddonStore implements AccountAddonStore {
 		userId: string,
 		addonId: string
 	): Promise<AccountAddonRecord | null> {
-		const row = await AccountAddon.findOne({ addonId, userId })
-			.lean<AccountAddonFields>()
+		const row = await PrioritySupportAddon.findOne({ addonId, userId })
+			.lean<PrioritySupportAddonFields>()
 			.exec();
 		return row ? toRecord(row) : null;
 	}
 
 	async listMarked(addonId: string, now: Date): Promise<AccountAddonRecord[]> {
-		const rows = await AccountAddon.find(markedFilter(addonId, now))
+		const rows = await PrioritySupportAddon.find(markedFilter(addonId, now))
 			.sort({ since: -1 })
 			.limit(MARKED_LIST_LIMIT)
-			.lean<AccountAddonFields[]>()
+			.lean<PrioritySupportAddonFields[]>()
 			.exec();
 		return rows.map(toRecord);
 	}
@@ -88,18 +88,18 @@ export class MongoAccountAddonStore implements AccountAddonStore {
 		if (unique.length === 0) {
 			return new Set();
 		}
-		const rows = await AccountAddon.find({
+		const rows = await PrioritySupportAddon.find({
 			...markedFilter(addonId, now),
 			userId: { $in: unique },
 		})
 			.select({ userId: 1 })
-			.lean<Pick<AccountAddonFields, "userId">[]>()
+			.lean<Pick<PrioritySupportAddonFields, "userId">[]>()
 			.exec();
 		return new Set(rows.map((row) => row.userId));
 	}
 
 	async save(record: AccountAddonRecord): Promise<void> {
-		await AccountAddon.updateOne(
+		await PrioritySupportAddon.updateOne(
 			{ addonId: record.addonId, userId: record.userId },
 			{
 				$set: {

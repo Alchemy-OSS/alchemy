@@ -22,8 +22,8 @@ import {
 	REDIS_DATABASE_NAME,
 	type UpdateDatabaseInput,
 } from "@alchemy/shared/databases";
+import type { AgentFeature } from "@alchemy/shared/agent-features";
 import type {
-	AgentFeature,
 	RpcMethod,
 	RpcParams,
 	RpcResult,

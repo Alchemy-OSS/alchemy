@@ -20,7 +20,7 @@ import {
 } from "../src/price-watch/sale-guard";
 import { createCatalogRoutes } from "../src/routes/catalog";
 import { assertCanSell } from "../src/services/server-rules";
-import { testConfig } from "./helpers/app";
+import { createTestApp } from "./helpers/app";
 
 const SPARK_PAUSED_IN_EUROPE: SalePauses = {
 	addons: [],
@@ -61,7 +61,7 @@ describe("sale pauses at the API", () => {
 		);
 		expect(error?.status).toBe(409);
 		expect(error?.code).toBe(SALE_PAUSED_CODE);
-		expect(error?.message).toContain("Spark plan is temporarily unavailable");
+		expect(error?.message).toContain("Small plan is temporarily unavailable");
 		expect(error?.details).toEqual({ location: "fsn1", planId: "spark" });
 	});
 
@@ -122,7 +122,7 @@ describe("sale pauses at the API", () => {
 describe("GET /api/catalog", () => {
 	it("serves the live price book and the pause list, and plan prices follow a new book", async () => {
 		const app = createCatalogRoutes(
-			testConfig({ billingMode: "subscription" })
+			createTestApp({ billingMode: "subscription" }).deps
 		);
 		const before = (await (await app.request("/")).json()) as {
 			plans: { id: string; priceMonthlyCents: number }[];

@@ -4,7 +4,10 @@ import {
 	ServerInvite,
 	type ServerInviteFields,
 } from "@alchemy/db/models/server-invite.model";
-import { ServerMember } from "@alchemy/db/models/server-member.model";
+import {
+	ServerMember,
+	type ServerMemberFields,
+} from "@alchemy/db/models/server-member.model";
 import {
 	accessFor,
 	normalizePermissions,
