@@ -8,6 +8,7 @@ import { InstalledModRecord } from "@alchemy/db/models/installed-mod.model";
 import { NotificationChannel } from "@alchemy/db/models/notification-channel.model";
 import { NotificationOutbox } from "@alchemy/db/models/notification-outbox.model";
 import { Schedule } from "@alchemy/db/models/schedule.model";
+import { ServerDatabase } from "@alchemy/db/models/server-database.model";
 import { ServerInvite } from "@alchemy/db/models/server-invite.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import { TrialAccount } from "@alchemy/db/models/trial-account.model";
@@ -68,6 +69,8 @@ async function removeCollaboration(
 		NotificationChannel.deleteMany({ serverId: id }).exec(),
 		// v7 P1: server data (console tails), not kept past the server.
 		CrashIncident.deleteMany({ serverId: id }).exec(),
+		// Databases add-on: the engines and their data go with the VM and volume.
+		ServerDatabase.deleteMany({ serverId: id }).exec(),
 		NotificationOutbox.updateMany(
 			{ serverId: id, status: "pending" },
 			{ $set: { lastError: "The server was deleted", status: "failed" } }

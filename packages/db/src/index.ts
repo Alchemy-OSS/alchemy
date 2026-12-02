@@ -34,6 +34,7 @@ import "./models/price-book.model";
 import "./models/price-notice.model";
 import "./models/price-snapshot.model";
 import "./models/provisioner-slot.model";
+import "./models/server-database.model";
 import "./models/sftp-credential.model";
 import "./models/trial-account.model";
 import "./models/trial-claim.model";

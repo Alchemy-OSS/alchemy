@@ -99,6 +99,12 @@ export const AGENT_FEATURES = [
 	 * and sends `unresponsive` events (see `@alchemy/shared/unresponsive`).
 	 */
 	"hung-detect",
+	/**
+	 * Databases add-on: `database.*` RPCs (see `@alchemy/shared/databases`).
+	 * The agent runs MySQL (MariaDB), PostgreSQL or Redis beside the game and
+	 * dumps every database before a backup.
+	 */
+	"databases",
 ] as const;
 export type AgentFeature = (typeof AGENT_FEATURES)[number];
 

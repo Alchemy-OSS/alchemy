@@ -15,6 +15,17 @@ import {
 	BackupUploadResultSchema,
 } from "./backups-offsite";
 import { CrashReportSchema } from "./crashes";
+import {
+	DatabaseCreateParamsSchema,
+	DatabaseCreateResultSchema,
+	DatabaseDeleteParamsSchema,
+	DatabaseDeleteResultSchema,
+	DatabaseListResultSchema,
+	DatabaseLoadDumpParamsSchema,
+	DatabaseLoadDumpResultSchema,
+	DatabaseSetPasswordParamsSchema,
+	DatabaseSetPasswordResultSchema,
+} from "./databases";
 import { FsSearchParamsSchema, FsSearchResultSchema } from "./file-search";
 import { EgressStatusSchema, SnatStatusSchema } from "./fleet";
 import {
@@ -463,6 +474,32 @@ export const RpcMethods = {
 			lines: z.array(truncatedString(CONSOLE_LINE_MAX_CHARS)).max(5000),
 		}),
 	},
+	/**
+	 * Databases add-on (feature "databases"): create a database and its user,
+	 * starting the engine when it is the first one. The password is sent
+	 * once and never logged.
+	 */
+	"database.create": {
+		params: DatabaseCreateParamsSchema,
+		result: DatabaseCreateResultSchema,
+	},
+	/** Feature "databases": drop a database and its user; the last one removes the engine. */
+	"database.delete": {
+		params: DatabaseDeleteParamsSchema,
+		result: DatabaseDeleteResultSchema,
+	},
+	/** Feature "databases": what the agent runs, with the time of each dump on disk. */
+	"database.list": { params: Empty, result: DatabaseListResultSchema },
+	/** Feature "databases": load the dump on the data disk over the live database. */
+	"database.loadDump": {
+		params: DatabaseLoadDumpParamsSchema,
+		result: DatabaseLoadDumpResultSchema,
+	},
+	/** Feature "databases": set a new password for a database's user. */
+	"database.setPassword": {
+		params: DatabaseSetPasswordParamsSchema,
+		result: DatabaseSetPasswordResultSchema,
+	},
 	"fs.chmod": {
 		params: z.object({
 			mode: z.string().regex(/^[0-7]{3,4}$/),
@@ -660,6 +697,11 @@ export const RPC_METHOD_FEATURES = {
 	"backup.getExclude": "backup-exclude",
 	"backup.setExclude": "backup-exclude",
 	"backup.upload": "offsite-backups",
+	"database.create": "databases",
+	"database.delete": "databases",
+	"database.list": "databases",
+	"database.loadDump": "databases",
+	"database.setPassword": "databases",
 	"fs.search": "fs-search",
 	"host.cancelShutdown": "prepare-shutdown",
 	"host.prepareShutdown": "prepare-shutdown",
