@@ -68,3 +68,19 @@ export function isApiError(
 		(codes.length === 0 || codes.includes(error.code))
 	);
 }
+
+/**
+ * The link an API error gives a person to act on: an approval or a
+ * checkout page (`details.approvalUrl`, `details.checkoutUrl`). Only https
+ * links are passed on; anything else is dropped.
+ */
+export function userLinkOf(details: unknown): string | undefined {
+	if (typeof details !== "object" || details === null) {
+		return undefined;
+	}
+	const { approvalUrl, checkoutUrl } = details as Record<string, unknown>;
+	return [approvalUrl, checkoutUrl].find(
+		(value): value is string =>
+			typeof value === "string" && value.startsWith("https://")
+	);
+}

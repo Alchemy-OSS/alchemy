@@ -4,7 +4,8 @@ import type { Backup } from "@alchemy/shared/protocol";
 
 import { ApiHttpError } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
-import { stopGameGracefully } from "../provisioner/worker";
+import { sleep } from "../lib/sleep";
+import { stopGameGracefully } from "../provisioner/vm-shutdown";
 import { rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps } from "../types";
 
@@ -16,10 +17,6 @@ const BACKUP_POLL_MS = 15_000;
 const RUNNING_STATES = new Set(["running", "starting"]);
 
 type Deps = Pick<AppDeps, "bus" | "hub" | "offsite">;
-
-function sleep(ms: number): Promise<void> {
-	return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 /**
  * Take a local backup and wait until it is ready (v4: before modpack,

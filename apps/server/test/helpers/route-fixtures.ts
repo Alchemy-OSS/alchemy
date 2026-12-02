@@ -88,6 +88,9 @@ export const NO_BODY = Symbol("no body");
 /** A minimal valid body for every POST / PUT / PATCH server route. */
 export const MINIMAL_BODIES: Record<string, unknown> = {
 	"PATCH /api/servers/{id}": { name: "Renamed" },
+	"PATCH /api/servers/{id}/backup-storage": { autoOffsite: true },
+	"PATCH /api/servers/{id}/backup-storage/backups/{backupId}": { keep: true },
+	"PATCH /api/servers/{id}/backup-storage/quantity": { gb: 0 },
 	"PATCH /api/servers/{id}/members/{memberId}": {
 		permissions: ["console.read"],
 	},
@@ -104,6 +107,8 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"POST /api/servers/{id}/backups/{backupId}/restore": NO_BODY,
 	"POST /api/servers/{id}/checkout": NO_BODY,
 	"POST /api/servers/{id}/command": { command: "list" },
+	"POST /api/servers/{id}/datapacks/install": { projectId: "AABBCCDD" },
+	"POST /api/servers/{id}/datapacks/remove": { fileName: "fixture.zip" },
 	"POST /api/servers/{id}/domains": { host: "new.fixture.example.com" },
 	"POST /api/servers/{id}/domains/{host}/verify": NO_BODY,
 	"POST /api/servers/{id}/eula": { accept: true },
@@ -181,6 +186,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"PUT /api/servers/{id}/backups/exclude": { presets: ["logs"] },
 	"PUT /api/servers/{id}/files/content": { content: "x", path: "a.txt" },
 	"PUT /api/servers/{id}/source-mods/admins": { admins: [] },
+	"PUT /api/servers/{id}/unresponsive": { action: "restart" },
 };
 
 const SERVER_PREFIX = "/api/servers/{id}";

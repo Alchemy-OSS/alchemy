@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { AGENT_FEATURES } from "./agent-features";
 
 import {
 	BACKUP_EXCLUDE_MAX_PATTERNS,
@@ -17,7 +18,7 @@ import {
 	normalizeExcludePattern,
 	parseExcludePatternLines,
 } from "./backup-exclude";
-import { AGENT_FEATURES, RPC_METHOD_FEATURES, RpcMethods } from "./protocol";
+import { RPC_METHOD_FEATURES, RpcMethods } from "./protocol";
 
 const own = (...patterns: string[]) =>
 	new BackupExcludeMatcher({ patterns, presets: [] });

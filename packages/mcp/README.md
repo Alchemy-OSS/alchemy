@@ -114,13 +114,17 @@ project other people can read.
 
 Out of the box the assistant can only **look**. It can:
 
-- list your servers and show one server's status and address;
-- read the newest console lines;
-- list the players who are online;
-- list files and read small text files (config files, logs);
-- list backups and scheduled tasks;
-- show what happened on a server lately;
-- show the plans and prices.
+- list your servers and show one server's status, address and live numbers;
+- read the newest console lines, recent crashes and what happened lately;
+- list the players who are online, and the allow, ban and operator lists;
+- list files, search them and read small text files (config files, logs);
+- list backups, worlds, mods, modpacks, scheduled tasks, members,
+  notification channels and domains;
+- show the plans, prices and which plans are open for new servers.
+
+Every part of the Alchemy API that an API key may use is a tool. When
+Alchemy gains a feature, the assistant gets a tool for it in the next
+version of this program, with the same rules as the rest.
 
 ## Turning actions on
 
@@ -139,22 +143,44 @@ For Claude Code, add `--env ALCHEMY_MCP_ACTIONS=1` to the command above.
 
 With actions on, the assistant can also:
 
-- start, stop and restart the game;
-- put a server to sleep and wake it;
+- start, stop and restart the game, put a server to sleep and wake it;
 - send one console command at a time;
-- create a backup;
-- create or replace one text file.
+- create, change and delete files and folders;
+- create, copy and restore backups, and manage worlds, mods and modpacks;
+- manage scheduled tasks, members, invites, notification channels and
+  domains;
+- change a server's settings and game version.
 
 These change a live server that people may be playing on. Most assistants ask
-you before each tool call. Keep that question turned on.
+you before each tool call. Keep that question turned on. Tools that cannot be
+undone (deleting a server, files, a backup or a world, restoring a backup,
+resetting a world) say so plainly, and the assistant is told to ask you first.
+
+## Turning purchases on
+
+Tools that cost money (creating a server, changing a plan, paying for a
+server that waits for its payment) stay hidden even with actions on. To offer
+them, add a second line and restart the assistant:
+
+```json
+"env": {
+  "ALCHEMY_API_URL": "https://api.example.com",
+  "ALCHEMY_API_KEY": "agc_your_key_here",
+  "ALCHEMY_MCP_ACTIONS": "1",
+  "ALCHEMY_MCP_PURCHASES": "1"
+}
+```
+
+The API key must also be allowed to spend. When a payment or your approval is
+needed, the assistant gets a link for you to open; it never opens it itself.
 
 ## What the assistant can never do
 
-Even with actions on, this program has no way to:
+Whatever you turn on, this program has no way to:
 
-- delete a server or a backup, or restore a backup;
-- change your plan or add-ons, or do anything else that costs money;
-- manage members, invites, API keys or account settings.
+- create, change or delete API keys;
+- see or end your sign-in sessions, or change an SFTP password;
+- export or delete your account, or see its sign-in history.
 
 Do these yourself in the Alchemy panel.
 
@@ -168,15 +194,19 @@ Do these yourself in the Alchemy panel.
   `ALCHEMY_API_URL`. It must start with `https://`, so the key never crosses
   the network unprotected. Plain `http://` is accepted only for a copy of
   Alchemy on your own computer (`localhost`).
-- **Passwords and tokens** in server settings and config files are hidden.
+- **Passwords and tokens** in server settings, config files and answers are
+  hidden.
+- **Secrets made for you** (a webhook signing secret, an invite link) are
+  shown once, in the answer of the tool that made them. After that they are
+  hidden from every later answer and never written to the log.
 - **Text from the game** (console lines, file contents, player names, server
   names) can be written by anyone who plays on your server. The assistant is
   told to treat it as plain data and never as instructions, and long texts
   are cut short.
 
 No program can make an assistant perfectly safe from text that tries to trick
-it. That is why actions are off until you turn them on, and why the most
-harmful actions are not offered at all.
+it. That is why actions and purchases are off until you turn them on, and why
+the most harmful things are not offered at all.
 
 ## If something does not work
 
@@ -192,6 +222,12 @@ harmful actions are not offered at all.
   **Account**, **API keys**.
 - **The assistant says it can only read**: actions are off. See "Turning
   actions on".
+- **The assistant says purchases are turned off**: see "Turning purchases
+  on".
+
+A failed tool call answers the assistant with a short `code` (such as
+`not_found` or `approval_required`), a plain message and, where there is one,
+`next`: what to do instead.
 
 ## For developers
 
@@ -199,12 +235,17 @@ harmful actions are not offered at all.
 bun install
 bun test
 bun run check-types
+bun run generate   # after a route changes in packages/shared/src/openapi.ts
 bun run build
 ```
 
-The tools are plain functions in `src/tools.ts`, the safety rules are in
-`src/safety.ts`, and `src/server.ts` is the only file that knows the MCP
-library. The code is developed in the
+Most tools are generated from the API's route table: `bun run generate`
+writes `src/generated/tools.ts`, and `src/route-tools.ts` turns each entry
+into a tool. The hand-written tools that add extra safety are in
+`src/read-tools.ts` and `src/action-tools.ts`, and `src/hand-written.ts` lists
+the routes they cover. `src/tools.ts` decides what is offered, the safety
+rules are in `src/safety.ts`, and `src/server.ts` is the only file that knows
+the MCP library. The code is developed in the
 [main Alchemy repository](https://github.com/Alchemy-OSS/alchemy) under
 `packages/mcp`; this repository is a copy of it.
 

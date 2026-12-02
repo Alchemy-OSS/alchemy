@@ -3,10 +3,7 @@ import { authSecrets, createAuth } from "@alchemy/auth";
 import { toCrashSummaryDto } from "@alchemy/db/dto";
 import type { GameServerDto } from "@alchemy/shared/api";
 import { crashCauseSuffix } from "@alchemy/shared/crashes";
-import {
-	HOST_KEY_FINGERPRINT_OUTPUT,
-	HOST_KEY_MISMATCH_CODE,
-} from "@alchemy/shared/fleet";
+import { HOST_KEY_FINGERPRINT_OUTPUT } from "@alchemy/shared/fleet";
 import { accessFor, OWNER_ACCESS } from "@alchemy/shared/permissions";
 import { WAKER_TOKEN_STALE_HEADER } from "@alchemy/shared/waker";
 import { wakerNodeToken } from "@alchemy/shared/waker-token";
@@ -24,19 +21,15 @@ import { SecretBox, sealedKeyVersion } from "../src/lib/secret-box";
 import {
 	crashDetails,
 	notificationForActivity,
-} from "../src/notifications/notifier";
+} from "../src/notifications/activity-map";
 import {
 	resetCounters,
 	wakerAuthPrevious,
 } from "../src/observability/counters";
 import {
 	deployResult,
-	hostKeyMismatchMessage,
-	isHostKeyMismatch,
-	isSshNotReady,
 	parseStackOutputs,
 } from "../src/provisioner/drivers/alchemy";
-import { classifyJobError } from "../src/provisioner/error-class";
 import { BUS_IDLE_EVICT_MS, ServerBus } from "../src/realtime/bus";
 import {
 	CONSOLE_SCROLLBACK_MAX_BYTES,
@@ -494,29 +487,6 @@ describe("v7 L5: host key outputs and mismatch", () => {
 			null
 		);
 		expect(result.hetzner?.hostKeyFingerprint).toBe(fingerprint);
-	});
-
-	test("a mismatch is never SSH-not-ready, and is classified internal", () => {
-		const raw =
-			"ssh exited with code 255\nHost key verification failed.\nother";
-		expect(isHostKeyMismatch(raw)).toBe(true);
-		expect(isSshNotReady(raw)).toBe(false);
-		expect(isSshNotReady("ssh exited with code 255: Connection refused")).toBe(
-			true
-		);
-		expect(hostKeyMismatchMessage(raw)).toBe(
-			`${HOST_KEY_MISMATCH_CODE}: Host key verification failed.`
-		);
-		const patched = `error: ${HOST_KEY_MISMATCH_CODE}: Host key verification failed. (ssh -p 22 root@1.2.3.4)`;
-		expect(
-			hostKeyMismatchMessage(`x\n${HOST_KEY_MISMATCH_CODE}: line one`)
-		).toBe(`${HOST_KEY_MISMATCH_CODE}: line one`);
-		expect(hostKeyMismatchMessage(patched)).toStartWith(
-			`${HOST_KEY_MISMATCH_CODE}: `
-		);
-		expect(
-			classifyJobError(`${HOST_KEY_MISMATCH_CODE}: hetzner 500 network`)
-		).toBe("internal");
 	});
 
 	test("ops event bodies", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { stopGameGracefully } from "../src/provisioner/worker";
+import { stopGameGracefully } from "../src/provisioner/vm-shutdown";
 import type { TunnelHub } from "../src/tunnel/hub";
 
 type StopHub = Pick<TunnelHub, "call" | "isConnected">;

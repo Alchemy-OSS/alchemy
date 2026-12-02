@@ -71,7 +71,8 @@ export type AddonStatus = "available" | "planned";
  * How an add-on can be paid: with the plan (the server's subscription or
  * usage billing) or from the account's credits.
  */
-export type AddonPayWith = "credits" | "plan";
+export const AddonPayWithSchema = z.enum(["plan", "credits"]);
+export type AddonPayWith = z.infer<typeof AddonPayWithSchema>;
 
 /** Where the add-on is managed in the panel. */
 export interface AddonPage {

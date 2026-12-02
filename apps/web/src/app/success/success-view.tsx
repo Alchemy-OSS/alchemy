@@ -15,7 +15,6 @@ import { CopyButton } from "@/components/copy-button";
 import { GameIcon } from "@/components/game-icon";
 import { LocationName } from "@/components/location-flag";
 import { ServerStatusBadge } from "@/components/server-status-badge";
-import { StaticIpCheckoutButton } from "@/components/static-ip-checkout-button";
 import { api } from "@/lib/api";
 import { firstBootText } from "@/lib/copy";
 import { errorMessage } from "@/lib/errors";
@@ -23,11 +22,6 @@ import { inlineJobLog } from "@/lib/panel/jobs";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { PROVISION_STEPS, provisionStepIndex } from "@/lib/server-status";
-import {
-	STATIC_IP_PENDING_NOTE,
-	STATIC_IP_TITLE,
-	staticIpCheckoutPending,
-} from "@/lib/static-ip";
 
 const POLL_MS = 3000;
 /** After this long in pending_payment, explain that the webhook may be delayed. */
@@ -295,19 +289,6 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 							</code>
 							<CopyButton label="Copy address" value={data.connectAddress} />
 						</span>
-					</div>
-				) : null}
-				{staticIpCheckoutPending(data) && data.status !== "pending_payment" ? (
-					<div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-3">
-						<div className="min-w-0 max-w-md">
-							<p className="font-medium text-sm">
-								Next step: {STATIC_IP_TITLE}
-							</p>
-							<p className="mt-1 text-[13px] text-muted-foreground">
-								{STATIC_IP_PENDING_NOTE}
-							</p>
-						</div>
-						<StaticIpCheckoutButton serverId={data.id} />
 					</div>
 				) : null}
 			</div>

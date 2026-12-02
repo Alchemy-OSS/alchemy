@@ -4,6 +4,7 @@ import {
 	type CatalogFeatures,
 	CLIENT_CAPABILITIES_HEADER,
 } from "@alchemy/shared/api";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { GAME_LIST, type GameDefinition } from "@alchemy/shared/games";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import {
@@ -16,10 +17,10 @@ import {
 import { MinecraftVersionsQuerySchema } from "@alchemy/shared/versions";
 import { Effect } from "effect";
 import { Hono } from "hono";
-
 import { addonCatalogAnswer, catalogAddons } from "../addons";
 import { staticIpAddonOffered } from "../addons/static-ip";
-import type { AppConfig, BillingMode } from "../config";
+
+import type { AppConfig } from "../config";
 import { attempt } from "../effect/errors";
 import { effectRoutes, HonoContext, queryParams } from "../effect/hono";
 import {

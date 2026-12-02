@@ -4,12 +4,13 @@ import {
 	GameServer,
 	type GameServerDoc,
 } from "@alchemy/db/models/game-server.model";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import mongoose from "mongoose";
-
 import { createApp } from "../../src/app";
 import { BillingService } from "../../src/billing/service";
-import type { AppConfig, BillingMode } from "../../src/config";
+
+import type { AppConfig } from "../../src/config";
 import { createFeatureServices } from "../../src/feature-services";
 import { createLimits } from "../../src/lib/limits";
 import { UploadSlots } from "../../src/lib/upload-slots";
@@ -80,6 +81,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		platformHcloudToken: null,
 		platformSecrets,
 		polarAccessToken: null,
+		polarLiveAddonMeters: [],
 		polarProducts: {},
 		polarServer: "sandbox",
 		polarSuccessUrl: "https://app.test/success",

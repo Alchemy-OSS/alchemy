@@ -2,6 +2,7 @@ import {
 	GameServer,
 	type GameServerDoc,
 } from "@alchemy/db/models/game-server.model";
+import { hasAgentFeature } from "@alchemy/shared/agent-features";
 import type { ServerStatus } from "@alchemy/shared/api";
 import { CRASH_CONSOLE_TAIL_LINES } from "@alchemy/shared/crashes";
 import { LaunchArgumentError } from "@alchemy/shared/games";
@@ -14,7 +15,6 @@ import {
 	DISK_FULL_PERCENT,
 	type DiskEvent,
 	HEARTBEAT_INTERVAL_MS,
-	hasAgentFeature,
 	type Stats,
 } from "@alchemy/shared/protocol";
 
@@ -39,26 +39,12 @@ import {
 	noteServerPower,
 } from "../services/schedule-triggers";
 import type { ServerStore } from "../services/server-store";
-import type {
-	ConnectionMeta,
-	HelloMessage,
-	TunnelHooks,
-	TunnelHub,
-} from "./hub";
+import { handleUnresponsiveEvent } from "../services/unresponsive";
+import { helloUpdate } from "./hello-update";
+import type { ConnectionMeta, TunnelHooks, TunnelHub } from "./hub";
 import { RpcError } from "./rpc";
 
 const log = createLogger("tunnel.hooks");
-
-/** Statuses the hello of a connected agent may advance to installing/active. */
-const ADVANCE_ON_HELLO: ReadonlySet<ServerStatus> = new Set([
-	"queued",
-	"provisioning",
-	"waking",
-	"installing",
-	"active",
-	"unreachable",
-	"error",
-]);
 
 /** Statuses in which an agent may connect at all. */
 const REJECT_HELLO: ReadonlySet<ServerStatus> = new Set([
@@ -70,60 +56,6 @@ const LAST_SEEN_THROTTLE_MS = 60_000;
 /** itzg / vanilla: `Starting minecraft server version 26.3` (v4 F7). */
 const STARTING_VERSION = /Starting minecraft server version ([\w.+-]{1,32})/;
 const CONSOLE_SEED_LINES = 500;
-
-/** Fields persisted when an agent says hello. */
-export function helloUpdate(
-	server: GameServerDoc,
-	hello: HelloMessage,
-	meta: ConnectionMeta
-): Record<string, unknown> {
-	const set: Record<string, unknown> = {
-		// v4 F4: what the fleet view shows; health events refresh egress.
-		agent: {
-			buildId: hello.buildId ?? null,
-			connectedAt: new Date(),
-			egress: hello.egress ?? null,
-			egressCheckedAt: hello.egress ? new Date() : null,
-			// v6 H1: SNAT of game egress to the Floating IP (newer agents).
-			...(hello.snat ? { snat: hello.snat } : {}),
-			features: meta.features ?? [],
-			hostname: hello.hostname,
-			protocolVersion: hello.protocolVersion,
-			sftpFingerprint: server.agent?.sftpFingerprint ?? null,
-			version: hello.agentVersion,
-		},
-		agentConnected: true,
-		// The provisioner's stack outputs (DNS name, Floating IP) are authoritative;
-		// the agent's OS hostname and Hetzner metadata /public-ipv4 (the VM's
-		// ephemeral primary IP) only fill in when nothing was recorded (local/dev).
-		hostname: server.hostname || hello.hostname || null,
-		lastSeenAt: new Date(),
-		powerState: hello.state,
-	};
-	if (hello.publicIpv4 && !server.ipv4) {
-		set.ipv4 = hello.publicIpv4;
-	}
-	if (hello.publicIpv6) {
-		set.ipv6 = hello.publicIpv6;
-	}
-	// v3 H10: the VM's own addresses, for AGENT_IP_BINDING on reconnects.
-	set.agentPublicIpv4 = hello.publicIpv4 ?? null;
-	if (meta.remoteIp) {
-		set.agentRemoteIp = meta.remoteIp;
-	}
-	if (meta.usedNextToken && server.agentTokenHashNext) {
-		set.agentTokenHash = server.agentTokenHashNext;
-		set.agentTokenHashNext = null;
-	}
-	if (
-		server.desiredState === "running" &&
-		ADVANCE_ON_HELLO.has(server.status)
-	) {
-		set.status = hello.state === "installing" ? "installing" : "active";
-		set.statusMessage = null;
-	}
-	return set;
-}
 
 /**
  * v5 B7: the agent reports why a game stayed stopped (e.g. "Minecraft
@@ -494,6 +426,16 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 				return;
 			case "disk":
 				await onDisk(serverId, event);
+				return;
+			case "unresponsive":
+				// Hung server detection: only agents with "hung-detect" send these.
+				if (deps.getHub().hasFeature(serverId, "hung-detect")) {
+					await handleUnresponsiveEvent(
+						{ bus, secret: deps.secret, store },
+						serverId,
+						event
+					);
+				}
 				return;
 			default:
 				return;

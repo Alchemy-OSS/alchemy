@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-
 import {
 	ACCOUNT_AUDIT_EVENT_TYPES,
 	type AccountAuditEntryDto,
@@ -15,6 +14,7 @@ import {
 	sessionClientOf,
 	TotpCodeSchema,
 } from "./account-security";
+import { AGENT_FEATURES } from "./agent-features";
 import {
 	AccountDtoSchema,
 	ActivityEntryDtoSchema,
@@ -40,7 +40,6 @@ import {
 } from "./observability";
 import { API_ROUTES, V6_ROUTES } from "./openapi";
 import {
-	AGENT_FEATURES,
 	AgentHealthEventSchema,
 	AgentToControlMessageSchema,
 	PrepareShutdownResultSchema,

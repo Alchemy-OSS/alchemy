@@ -1,3 +1,4 @@
+import { hasControlFeature } from "@alchemy/shared/agent-features";
 import type {
 	AgentEvent,
 	AgentRequestMethod,
@@ -12,7 +13,6 @@ import {
 	AgentRequestMethods,
 	ControlToAgentMessageSchema,
 	HEARTBEAT_INTERVAL_MS,
-	hasControlFeature,
 } from "@alchemy/shared/protocol";
 import type { z } from "zod";
 import { AgentError } from "./errors";

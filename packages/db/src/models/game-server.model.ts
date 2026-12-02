@@ -7,15 +7,18 @@ import type { LocationId, PlanId } from "@alchemy/shared/plans";
 import type { ExtraPort } from "@alchemy/shared/ports";
 import type { PowerState } from "@alchemy/shared/protocol";
 import type { PublicStatusSettings } from "@alchemy/shared/public-status";
+import {
+	UNRESPONSIVE_ACTIONS,
+	type UnresponsiveAction,
+} from "@alchemy/shared/unresponsive";
 import mongoose, { type HydratedDocument, type Model } from "mongoose";
+
+import { BILLING_MODES, type GameServerBilling } from "./game-server-billing";
 
 const { Schema } = mongoose;
 
 export const DESIRED_STATES = ["running", "hibernated", "deleted"] as const;
 export type DesiredState = (typeof DESIRED_STATES)[number];
-
-export const BILLING_MODES = ["subscription", "usage", "free"] as const;
-export type ServerBillingMode = (typeof BILLING_MODES)[number];
 
 export const SERVER_STATUSES: readonly ServerStatus[] = [
 	"pending_payment",
@@ -41,80 +44,6 @@ const POWER_STATES: readonly PowerState[] = [
 	"stopped",
 	"crashed",
 ];
-
-/** A metered interval not yet confirmed in the usage buckets (v3 H11). */
-export interface PendingUsageMeter {
-	/**
-	 * Ids of the add-ons (`@alchemy/shared/addons`) billed for these
-	 * minutes, each metered in parallel under its own meter state. Absent
-	 * on advances journaled before the add-on catalog (read `staticIp`).
-	 */
-	addons?: string[];
-	from: Date;
-	/** `${serverId}:${to}`; recorded on each bucket it was applied to. */
-	id: string;
-	minutes: number;
-	planId: string | null;
-	state: "running" | "hibernated";
-	/**
-	 * v5 B2: the Static IP add-on was on for these minutes (metered as
-	 * `static_ip` in parallel). Absent on advances journaled before v5.
-	 */
-	staticIp?: boolean;
-	userId: string;
-}
-
-/**
- * v5 H3: a VM lifetime that ended (hibernate, destroy) whose round-up to
- * whole billed hours (`billedRunningMinutes`) the usage meter has not
- * applied yet. `id` is `${serverId}:vm:${createdAt}`.
- */
-export interface VmRoundUp {
-	createdAt: Date;
-	endedAt: Date;
-	id: string;
-	planId: string;
-	userId: string;
-}
-
-export interface GameServerBilling {
-	checkoutId: string | null;
-	currentPeriodEnd: Date | null;
-	/**
-	 * Usage billing (v3 H11): minutes up to here have been metered into
-	 * usage buckets. Advanced atomically (compare-and-set) by the meter, so
-	 * concurrent meters never bill a minute twice; null while not billed.
-	 */
-	meteredThrough: Date | null;
-	mode: ServerBillingMode;
-	/**
-	 * Usage billing (v3 H11): the minutes of the latest `meteredThrough`
-	 * advance, written in the same compare-and-set and cleared once they are
-	 * in the usage buckets. A meter that dies in between leaves it set; the
-	 * next tick replays it (idempotently), so minutes are never lost.
-	 */
-	pendingMeter?: PendingUsageMeter | null;
-	/**
-	 * v5: a paid trial upgrade whose plan change could not apply when the
-	 * payment arrived (a job was running, the server was waking...). The
-	 * billing mode already switched; the maintenance loop retries the
-	 * change and clears this.
-	 */
-	pendingUpgradePlanId?: string | null;
-	polarCustomerId: string | null;
-	/** v5 B2 (subscription mode): open Polar checkout of the Static IP add-on. */
-	staticIpCheckoutId?: string | null;
-	/**
-	 * v5 B2 (subscription mode): the add-on was asked for at create; the
-	 * panel offers its checkout once the plan is paid.
-	 */
-	staticIpRequested?: boolean;
-	/** v5 B2 (subscription mode): the Static IP add-on's own Polar subscription. */
-	staticIpSubscriptionId?: string | null;
-	subscriptionId: string | null;
-	/** v5 H3: ended VM lifetimes waiting for their whole-hour round-up. */
-	vmRoundUps?: VmRoundUp[];
-}
 
 /** v5 B7: who accepted the game's EULA (absent on pre-v5 servers = legacy). */
 export interface GameServerEula {
@@ -217,6 +146,12 @@ export type GameServerAgentInfo = Omit<
 };
 
 export interface GameServerFields {
+	/**
+	 * Billable units of the add-ons paid with the plan that have no switch
+	 * handler, by add-on id (`{ "database-mysql": 2 }`). Absent: none. The
+	 * usage meter bills each unit every minute.
+	 */
+	addonUnits?: Map<string, number>;
 	/** v4 F4: the connected agent's build and health; null before the first v4 hello. */
 	agent: GameServerAgentInfo | null;
 	agentConnected: boolean;
@@ -325,6 +260,12 @@ export interface GameServerFields {
 	suspendedAt: Date | null;
 	/** v4 F10: free-trial state; null for paid servers. */
 	trial: GameServerTrial | null;
+	/**
+	 * Hung server detection: what happens when the running game stops
+	 * answering. Absent or null = `DEFAULT_UNRESPONSIVE_ACTION` (read with
+	 * `unresponsiveAction` from `@alchemy/shared/unresponsive`).
+	 */
+	unresponsive?: { action: UnresponsiveAction } | null;
 	updatedAt: Date;
 	userId: string;
 	variables: Map<string, string>;
@@ -380,8 +321,16 @@ const extraPortSchema = new Schema<ExtraPort>(
 	{ _id: false }
 );
 
+/** Hung server detection setting: only a known action is stored. */
+const unresponsiveSchema = new Schema<{ action: UnresponsiveAction }>(
+	{ action: { enum: UNRESPONSIVE_ACTIONS, required: true, type: String } },
+	{ _id: false }
+);
+
 const gameServerSchema = new Schema<GameServerFields>(
 	{
+		// No default: absent means no add-on is billed by units.
+		addonUnits: { of: { min: 0, type: Number }, type: Map },
 		agent: { default: null, type: Schema.Types.Mixed },
 		agentConnected: { default: false, type: Boolean },
 		agentPublicIpv4: { default: null, type: String },
@@ -478,6 +427,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 		subdomain: { type: String },
 		suspendedAt: { default: null, type: Date },
 		trial: { default: null, type: Schema.Types.Mixed },
+		unresponsive: { default: null, type: unresponsiveSchema },
 		userId: { required: true, type: String },
 		variables: { default: () => new Map(), of: String, type: Map },
 		vmCreatedAt: { default: null, type: Date },

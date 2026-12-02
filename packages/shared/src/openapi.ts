@@ -21,7 +21,6 @@ import {
 	CreateNotificationChannelResponseSchema,
 	CreateServerInputSchema,
 	CreateServerResponseSchema,
-	FileListResponseSchema,
 	GameServerDtoSchema,
 	HealthLiveDtoSchema,
 	HealthReadyDtoSchema,
@@ -51,22 +50,11 @@ import {
 	WaitlistResponseSchema,
 } from "./availability";
 import {
-	BackupExcludeResponseSchema,
-	SetBackupExcludeInputSchema,
-} from "./backup-exclude";
-import {
-	BackupRecordDtoSchema,
-	BackupsResponseSchema,
-	CreateBackupInputSchema,
-} from "./backups-offsite";
-import { CrashIncidentsResponseSchema } from "./crashes";
-import {
 	AddCustomDomainInputSchema,
 	CustomDomainDtoSchema,
 	DomainsResponseSchema,
 	SubdomainAvailabilitySchema,
 } from "./domains";
-import { FileSearchQuerySchema, FsSearchResultSchema } from "./file-search";
 import {
 	FleetRedeployInputSchema,
 	FleetResponseSchema,
@@ -75,27 +63,22 @@ import {
 import { AcceptTermsInputSchema, LegalIndexDtoSchema } from "./legal";
 import { MetricsQuerySchema, MetricsResponseSchema } from "./metrics";
 import {
-	InstallModpackInputSchema,
-	InstallModpackResponseSchema,
-	ModpackPreflightSchema,
-	ModpackSearchQuerySchema,
-	ModpackSearchResponseSchema,
-	ModpackVersionsResponseSchema,
-} from "./modpacks";
-import {
-	InstalledModsResponseSchema,
-	InstallModInputSchema,
-	InstallModResponseSchema,
-	ModSearchQuerySchema,
-	ModSearchResponseSchema,
-	ModVersionsResponseSchema,
-	RemoveModInputSchema,
-} from "./mods";
-import {
 	NotificationChannelInputSchema,
 	UpdateNotificationChannelInputSchema,
 } from "./notifications";
 import { PlatformStatusDtoSchema } from "./observability";
+import { BACKUP_ROUTES } from "./openapi-backups";
+import { FILE_ROUTES } from "./openapi-files";
+import { MOD_ROUTES } from "./openapi-mods";
+import {
+	type ApiRoute,
+	Ok,
+	type RouteAccess,
+	type RouteAuth,
+	route,
+	SERVER_PATH as S,
+} from "./openapi-route";
+import { V7_ROUTES } from "./openapi-v7";
 import {
 	AcceptInviteResponseSchema,
 	CreateInviteInputSchema,
@@ -103,7 +86,6 @@ import {
 	InvitePreviewSchema,
 	MemberDtoSchema,
 	MembersResponseSchema,
-	type Permission,
 	UpdateMemberInputSchema,
 } from "./permissions";
 import { TrialStatusDtoSchema } from "./plans";
@@ -128,22 +110,7 @@ import {
 import {
 	SftpCredentialCreatedDtoSchema,
 	SftpCredentialDtoSchema,
-	SftpServerInfoDtoSchema,
 } from "./sftp";
-import {
-	SaveSourceAdminsInputSchema,
-	SaveSourceAdminsResponseSchema,
-	SourceAdminsResponseSchema,
-} from "./source-admins";
-import {
-	InstallSourceFrameworkResponseSchema,
-	InstallSourcePluginInputSchema,
-	InstallSourcePluginResponseSchema,
-	RemoveSourceCatalogInputSchema,
-	SourceModsResponseSchema,
-	SourcePluginNameInputSchema,
-	ToggleSourcePluginInputSchema,
-} from "./source-mods";
 import {
 	ChangeVersionInputSchema,
 	ChangeVersionResponseSchema,
@@ -171,65 +138,17 @@ import {
  * {@link toHonoPath}.
  */
 
-export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+export type {
+	ApiRoute,
+	HttpMethod,
+	RouteAccess,
+	RouteAgent,
+	RouteAuth,
+	RouteResponseKind,
+} from "./openapi-route";
 
-export type RouteAuth =
-	/** No authentication. */
-	| "public"
-	/** Session cookie / bearer session token, or an API key. */
-	| "user"
-	/** A session only (API keys get 403 `session_required`). */
-	| "session"
-	/** Operator session (ADMIN_EMAILS). */
-	| "operator";
-
-/**
- * Required access on `/api/servers/{id}/*` routes: a permission, several
- * (all required), "owner" (owner role), or "member" (any access).
- */
-export type RouteAccess =
-	| Permission
-	| readonly Permission[]
-	| "owner"
-	| "member";
-
-export type RouteResponseKind =
-	| "json"
-	| "stream"
-	| "redirect"
-	| "svg"
-	| "websocket"
-	| "file"
-	| "multipart";
-
-export interface ApiRoute {
-	readonly access?: RouteAccess;
-	readonly auth: RouteAuth;
-	readonly body?: z.ZodType;
-	readonly method: HttpMethod;
-	readonly path: string;
-	readonly query?: z.ZodType;
-	/** JSON response body (2xx). */
-	readonly response?: z.ZodType;
-	readonly responseKind?: RouteResponseKind;
-	readonly since: "v1" | "v2" | "v3" | "v4" | "v5" | "v6" | "v7";
-	readonly summary: string;
-	readonly tag: string;
-}
-
-const Ok = z.object({ ok: z.literal(true) });
 const Lines = z.object({ lines: z.array(z.string()) });
 const ServersResponse = z.object({ servers: z.array(GameServerDtoSchema) });
-const PathQuery = z.object({ path: z.string() });
-const BackupScopeQuery = z.object({
-	scope: z.enum(["local", "remote", "all"]).default("all"),
-});
-
-const S = "/api/servers/{id}";
-
-function route(spec: ApiRoute): ApiRoute {
-	return spec;
-}
 
 const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	// ---- catalog / account ------------------------------------------------
@@ -261,12 +180,13 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Account",
 	}),
 	route({
+		agent: { deny: "Trial paths are never offered to agents." },
 		auth: "user",
 		method: "GET",
 		path: "/api/account/trial",
 		response: TrialStatusDtoSchema,
 		since: "v4",
-		summary: "Free trial status",
+		summary: "Trial status",
 		tag: "Account",
 	}),
 	route({
@@ -335,6 +255,9 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Account",
 	}),
 	route({
+		agent: {
+			deny: "Issues a short-lived credential for the live connection; agents read the console with get_console.",
+		},
 		auth: "user",
 		body: WsTicketInputSchema,
 		method: "POST",
@@ -365,6 +288,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Servers",
 	}),
 	route({
+		agent: { purchase: true },
 		auth: "user",
 		body: CreateServerInputSchema,
 		method: "POST",
@@ -397,6 +321,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: ["settings", "billing"],
+		agent: { purchase: true },
 		auth: "user",
 		method: "POST",
 		path: `${S}/addons/{addonId}`,
@@ -458,6 +383,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "power",
+		agent: { destructive: true },
 		auth: "user",
 		body: z.object({ wipeData: z.boolean().default(false) }),
 		method: "POST",
@@ -560,6 +486,9 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "member",
+		agent: {
+			deny: "A WebSocket stream, not a request and answer; agents use get_console and get_server.",
+		},
 		auth: "user",
 		method: "GET",
 		path: `${S}/ws`,
@@ -571,6 +500,9 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "member",
+		agent: {
+			deny: "The panel's own assistant (a text stream); an agent calls the tools directly.",
+		},
 		auth: "user",
 		method: "POST",
 		path: `${S}/ai`,
@@ -581,6 +513,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "billing",
+		agent: { purchase: true },
 		auth: "user",
 		method: "POST",
 		path: `${S}/checkout`,
@@ -591,259 +524,20 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "billing",
+		agent: { purchase: true },
 		auth: "user",
 		body: ChangePlanInputSchema,
 		method: "POST",
 		path: `${S}/plan`,
 		response: ChangePlanResponseSchema,
 		since: "v2",
-		summary: "Change plan (ends a trial)",
+		summary: "Change plan",
 		tag: "Billing",
 	}),
 
-	// ---- files ----------------------------------------------------------------
-	route({
-		access: "files.read",
-		auth: "user",
-		method: "GET",
-		path: `${S}/files`,
-		query: PathQuery,
-		response: FileListResponseSchema,
-		since: "v1",
-		summary: "List a directory",
-		tag: "Files",
-	}),
-	route({
-		access: "files.read",
-		auth: "user",
-		method: "GET",
-		path: `${S}/files/content`,
-		query: PathQuery,
-		response: z.object({ content: z.string(), size: z.number() }),
-		since: "v1",
-		summary: "Read a text file",
-		tag: "Files",
-	}),
-	route({
-		access: "files.write",
-		auth: "user",
-		body: z.object({ content: z.string(), path: z.string() }),
-		method: "PUT",
-		path: `${S}/files/content`,
-		response: Ok,
-		since: "v1",
-		summary: "Write a text file",
-		tag: "Files",
-	}),
-	route({
-		access: "files.write",
-		auth: "user",
-		body: PathQuery,
-		method: "POST",
-		path: `${S}/files/mkdir`,
-		response: Ok,
-		since: "v1",
-		summary: "Create a directory",
-		tag: "Files",
-	}),
-	route({
-		access: "files.write",
-		auth: "user",
-		body: z.object({ from: z.string(), to: z.string() }),
-		method: "POST",
-		path: `${S}/files/rename`,
-		response: Ok,
-		since: "v1",
-		summary: "Rename or move",
-		tag: "Files",
-	}),
-	route({
-		access: "files.write",
-		auth: "user",
-		body: z.object({ from: z.string(), to: z.string() }),
-		method: "POST",
-		path: `${S}/files/copy`,
-		response: Ok,
-		since: "v1",
-		summary: "Copy",
-		tag: "Files",
-	}),
-	route({
-		access: "files.write",
-		auth: "user",
-		body: z.object({ paths: z.array(z.string()).min(1) }),
-		method: "POST",
-		path: `${S}/files/delete`,
-		response: Ok,
-		since: "v1",
-		summary: "Delete",
-		tag: "Files",
-	}),
-	route({
-		access: "files.write",
-		auth: "user",
-		body: z.object({ mode: z.string(), path: z.string() }),
-		method: "POST",
-		path: `${S}/files/chmod`,
-		response: Ok,
-		since: "v1",
-		summary: "Change mode",
-		tag: "Files",
-	}),
-	route({
-		access: "files.write",
-		auth: "user",
-		body: z.object({
-			destination: z.string(),
-			paths: z.array(z.string()).min(1),
-		}),
-		method: "POST",
-		path: `${S}/files/compress`,
-		response: Ok,
-		since: "v1",
-		summary: "Compress into an archive",
-		tag: "Files",
-	}),
-	route({
-		access: "files.write",
-		auth: "user",
-		body: z.object({ destination: z.string(), path: z.string() }),
-		method: "POST",
-		path: `${S}/files/extract`,
-		response: Ok,
-		since: "v1",
-		summary: "Extract an archive",
-		tag: "Files",
-	}),
-	route({
-		access: "files.write",
-		auth: "user",
-		body: z.object({ path: z.string(), url: z.string().url() }),
-		method: "POST",
-		path: `${S}/files/pull`,
-		response: Ok,
-		since: "v1",
-		summary: "Download a URL onto the server",
-		tag: "Files",
-	}),
-	route({
-		access: "files.write",
-		auth: "user",
-		method: "POST",
-		path: `${S}/files/upload`,
-		query: PathQuery,
-		response: z.object({ ok: z.literal(true), uploaded: z.array(z.string()) }),
-		responseKind: "multipart",
-		since: "v1",
-		summary: "Upload files (multipart field `files`)",
-		tag: "Files",
-	}),
-	route({
-		access: "files.read",
-		auth: "user",
-		method: "GET",
-		path: `${S}/files/download`,
-		query: PathQuery,
-		responseKind: "file",
-		since: "v1",
-		summary: "Download a file",
-		tag: "Files",
-	}),
-	route({
-		access: "files.read",
-		auth: "user",
-		method: "GET",
-		path: `${S}/sftp`,
-		response: SftpServerInfoDtoSchema,
-		since: "v4",
-		summary: "SFTP connection details",
-		tag: "Files",
-	}),
+	...FILE_ROUTES,
 
-	// ---- backups -------------------------------------------------------------
-	route({
-		access: "backups",
-		auth: "user",
-		method: "GET",
-		path: `${S}/backups`,
-		response: BackupsResponseSchema,
-		since: "v1",
-		summary: "Local and offsite backups",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		auth: "user",
-		body: CreateBackupInputSchema,
-		method: "POST",
-		path: `${S}/backups`,
-		response: BackupRecordDtoSchema,
-		since: "v1",
-		summary: "Create a backup",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		auth: "user",
-		method: "POST",
-		path: `${S}/backups/{backupId}/offsite`,
-		response: BackupRecordDtoSchema,
-		since: "v4",
-		summary: "Copy a local backup offsite",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		auth: "user",
-		method: "GET",
-		path: `${S}/backups/{backupId}/download`,
-		responseKind: "redirect",
-		since: "v4",
-		summary: "Download an offsite backup (302)",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		auth: "user",
-		method: "POST",
-		path: `${S}/backups/{backupId}/restore`,
-		response: Ok,
-		since: "v1",
-		summary: "Restore a backup",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		auth: "user",
-		method: "DELETE",
-		path: `${S}/backups/{backupId}`,
-		query: BackupScopeQuery,
-		response: Ok,
-		since: "v1",
-		summary: "Delete a backup",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		auth: "user",
-		method: "GET",
-		path: `${S}/backups/exclude`,
-		response: BackupExcludeResponseSchema,
-		since: "v7",
-		summary: "What backups leave out",
-		tag: "Backups",
-	}),
-	route({
-		access: "backups",
-		auth: "user",
-		body: SetBackupExcludeInputSchema,
-		method: "PUT",
-		path: `${S}/backups/exclude`,
-		response: BackupExcludeResponseSchema,
-		since: "v7",
-		summary: "Change what backups leave out",
-		tag: "Backups",
-	}),
+	...BACKUP_ROUTES,
 
 	// ---- worlds / version / modpacks / mods ---------------------------------
 	route({
@@ -869,6 +563,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: ["files.write", "power"],
+		agent: { destructive: true },
 		auth: "user",
 		body: ResetWorldInputSchema,
 		method: "POST",
@@ -931,211 +626,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		summary: "Change software or version",
 		tag: "Versions",
 	}),
-	route({
-		access: "mods",
-		auth: "user",
-		method: "GET",
-		path: `${S}/modpacks/search`,
-		query: ModpackSearchQuerySchema,
-		response: ModpackSearchResponseSchema,
-		since: "v4",
-		summary: "Search modpacks",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		method: "GET",
-		path: `${S}/modpacks/{source}/{packId}/versions`,
-		response: ModpackVersionsResponseSchema,
-		since: "v4",
-		summary: "Modpack versions",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		body: InstallModpackInputSchema,
-		method: "POST",
-		path: `${S}/modpacks/preflight`,
-		response: ModpackPreflightSchema,
-		since: "v4",
-		summary: "Check memory and disk for a modpack",
-		tag: "Mods",
-	}),
-	route({
-		access: ["mods", "power"],
-		auth: "user",
-		body: InstallModpackInputSchema,
-		method: "POST",
-		path: `${S}/modpacks/install`,
-		response: InstallModpackResponseSchema,
-		since: "v4",
-		summary: "Install a modpack",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		method: "GET",
-		path: `${S}/mods`,
-		response: InstalledModsResponseSchema,
-		since: "v2",
-		summary: "Installed mods and plugins",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		method: "GET",
-		path: `${S}/mods/search`,
-		query: ModSearchQuerySchema,
-		response: ModSearchResponseSchema,
-		since: "v2",
-		summary: "Search mods and plugins",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		method: "GET",
-		path: `${S}/mods/projects/{projectId}/versions`,
-		query: z.object({
-			source: z.enum(["modrinth", "hangar", "spiget"]).default("modrinth"),
-		}),
-		response: ModVersionsResponseSchema,
-		since: "v2",
-		summary: "Mod versions",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		body: InstallModInputSchema,
-		method: "POST",
-		path: `${S}/mods/install`,
-		response: InstallModResponseSchema,
-		since: "v2",
-		summary: "Install a mod or plugin",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		body: RemoveModInputSchema,
-		method: "POST",
-		path: `${S}/mods/remove`,
-		response: Ok,
-		since: "v2",
-		summary: "Remove a mod or plugin",
-		tag: "Mods",
-	}),
-	// SourceMod (TF2, Left 4 Dead 2) and CounterStrikeSharp (CS2).
-	route({
-		access: "mods",
-		auth: "user",
-		method: "GET",
-		path: `${S}/source-mods`,
-		response: SourceModsResponseSchema,
-		since: "v7",
-		summary: "Plugin framework, plugins and catalog of a Source game",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		method: "POST",
-		path: `${S}/source-mods/framework/install`,
-		response: InstallSourceFrameworkResponseSchema,
-		since: "v7",
-		summary: "Install or update the plugin framework",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		method: "POST",
-		path: `${S}/source-mods/framework/remove`,
-		response: Ok,
-		since: "v7",
-		summary: "Remove the plugin framework and its plugins",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		body: InstallSourcePluginInputSchema,
-		method: "POST",
-		path: `${S}/source-mods/catalog/install`,
-		response: InstallSourcePluginResponseSchema,
-		since: "v7",
-		summary: "Install or update a catalog entry",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		body: RemoveSourceCatalogInputSchema,
-		method: "POST",
-		path: `${S}/source-mods/catalog/remove`,
-		response: Ok,
-		since: "v7",
-		summary: "Remove a catalog entry",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		body: ToggleSourcePluginInputSchema,
-		method: "POST",
-		path: `${S}/source-mods/plugins/toggle`,
-		response: Ok,
-		since: "v7",
-		summary: "Switch a plugin on or off",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		body: SourcePluginNameInputSchema,
-		method: "POST",
-		path: `${S}/source-mods/plugins/remove`,
-		response: Ok,
-		since: "v7",
-		summary: "Delete a plugin",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		method: "POST",
-		path: `${S}/source-mods/plugins/refresh`,
-		response: z.object({ refreshed: z.boolean() }),
-		since: "v7",
-		summary: "Load plugin changes on a running server",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		method: "GET",
-		path: `${S}/source-mods/admins`,
-		response: SourceAdminsResponseSchema,
-		since: "v7",
-		summary: "Game admins",
-		tag: "Mods",
-	}),
-	route({
-		access: "mods",
-		auth: "user",
-		body: SaveSourceAdminsInputSchema,
-		method: "PUT",
-		path: `${S}/source-mods/admins`,
-		response: SaveSourceAdminsResponseSchema,
-		since: "v7",
-		summary: "Save the game admins",
-		tag: "Mods",
-	}),
+	...MOD_ROUTES,
 
 	// ---- players / schedules / members / notifications / domains ----------
 	route({
@@ -1233,6 +724,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "owner",
+		agent: { secretFields: ["inviteUrl"] },
 		auth: "user",
 		body: CreateInviteInputSchema,
 		method: "POST",
@@ -1303,6 +795,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 	}),
 	route({
 		access: "settings",
+		agent: { secretFields: ["signingSecret"] },
 		auth: "user",
 		body: NotificationChannelInputSchema,
 		method: "POST",
@@ -1396,6 +889,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Public",
 	}),
 	route({
+		agent: { deny: "An SVG image for web pages, not data." },
 		auth: "public",
 		method: "GET",
 		path: "/api/public/servers/{label}/badge.svg",
@@ -1462,6 +956,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Operator",
 	}),
 	route({
+		agent: { deny: "A load balancer probe; agents use get_platform_status." },
 		auth: "public",
 		method: "GET",
 		path: "/health/live",
@@ -1471,6 +966,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		tag: "Health",
 	}),
 	route({
+		agent: { deny: "A load balancer probe; agents use get_platform_status." },
 		auth: "public",
 		method: "GET",
 		path: "/health/ready",
@@ -1664,35 +1160,6 @@ export const V6_ROUTES: readonly ApiRoute[] = [
 		since: "v6",
 		summary: "Account-wide audit log (JSON, or CSV with format=csv)",
 		tag: "Account",
-	}),
-];
-
-/**
- * v7 routes (P1 crash incidents, P7 file search), appended to
- * {@link API_ROUTES} once the server mounted them (the route-mount parity
- * test in apps/server covers them).
- */
-export const V7_ROUTES: readonly ApiRoute[] = [
-	route({
-		access: "console.read",
-		auth: "user",
-		method: "GET",
-		path: `${S}/crashes`,
-		response: CrashIncidentsResponseSchema,
-		since: "v7",
-		summary: "Recent crash incidents with matched causes",
-		tag: "Console",
-	}),
-	route({
-		access: "files.read",
-		auth: "user",
-		method: "GET",
-		path: `${S}/files/search`,
-		query: FileSearchQuerySchema,
-		response: FsSearchResultSchema,
-		since: "v7",
-		summary: "Search files by name and content",
-		tag: "Files",
 	}),
 ];
 

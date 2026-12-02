@@ -25,9 +25,11 @@ import { createAccountRoutes } from "./routes/account";
 import { createAdminRoutes, createInternalAdminRoutes } from "./routes/admin";
 import { createAiRoutes } from "./routes/ai";
 import { createBackupExcludeRoutes } from "./routes/backup-exclude";
+import { createBackupStorageRoutes } from "./routes/backup-storage";
 import { createBackupRoutes } from "./routes/backups";
 import { createCatalogRoutes } from "./routes/catalog";
 import { createCrashRoutes } from "./routes/crashes";
+import { createDatapackRoutes } from "./routes/datapacks";
 import { createE2eRoutes } from "./routes/e2e";
 import { createFileRoutes } from "./routes/files";
 import { createGameContentRoutes } from "./routes/game-content";
@@ -47,6 +49,7 @@ import { createServerRoutes } from "./routes/servers";
 import { createSocketRoutes, isAllowedOrigin } from "./routes/socket";
 import { createSourceModRoutes } from "./routes/source-mods";
 import { createStatusRoutes } from "./routes/status";
+import { createUnresponsiveRoutes } from "./routes/unresponsive";
 import { createWakerRoutes } from "./routes/waker";
 import { createTunnelRoutes } from "./tunnel/route";
 import type { AppDeps, AppEnv } from "./types";
@@ -368,13 +371,19 @@ export function createApp(deps: AppDeps) {
 	app.route("/api/servers", createFileRoutes(deps));
 	app.route("/api/servers", createBackupRoutes(deps));
 	app.route("/api/servers", createBackupExcludeRoutes(deps));
+	// Add-on backup storage: allowance, retention, extra GB.
+	app.route("/api/servers", createBackupStorageRoutes(deps));
 	// v7 P1: crash incidents.
 	app.route("/api/servers", createCrashRoutes(deps));
+	// Hung server detection setting.
+	app.route("/api/servers", createUnresponsiveRoutes(deps));
 	app.route("/api/servers", createMemberRoutes(deps));
 	app.route("/api/servers", createScheduleRoutes(deps));
 	app.route("/api/servers", createPlayerRoutes(deps));
 	app.route("/api/servers", createModRoutes(deps));
 	app.route("/api/servers", createSourceModRoutes(deps));
+	// Parity gap 21: Modrinth datapacks.
+	app.route("/api/servers", createDatapackRoutes(deps));
 	app.route("/api/servers", createNotificationRoutes(deps));
 	app.route("/api/servers", createServerNetworkRoutes(deps));
 	app.route("/api/servers", createGameContentRoutes(deps));

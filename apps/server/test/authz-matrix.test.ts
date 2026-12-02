@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { closeDb, createDb, syncIndexes } from "@alchemy/db";
+import { AGENT_FEATURES } from "@alchemy/shared/agent-features";
 import type { CreateApiKeyResponse } from "@alchemy/shared/api-keys";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import { API_ROUTES, type ApiRoute } from "@alchemy/shared/openapi";
 import { PERMISSIONS } from "@alchemy/shared/permissions";
-import { AGENT_FEATURES } from "@alchemy/shared/protocol";
 import mongoose from "mongoose";
 
 import { requiresSession } from "../src/lib/route-registry";

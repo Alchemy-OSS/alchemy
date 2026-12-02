@@ -29,6 +29,8 @@ import {
 	finishedRunStatus,
 	skippedBackupCount,
 } from "./backup-changes";
+import { copyBackupOffsite } from "./offsite-copy";
+import { StepFailure, StepSkipped } from "./step-errors";
 
 export interface StepDeps {
 	/** Wake gate (`canRun`) shared with every other way of waking. */
@@ -39,7 +41,12 @@ export interface StepDeps {
 		"call" | "hasFeature" | "isConnected" | "waitForConnection"
 	>;
 	/** v4 F2: offsite copies of backup steps with `offsite: true`. */
-	offsite?: Pick<OffsiteBackupService, "enabled" | "rotateSchedule" | "upload">;
+	offsite?: Pick<
+		OffsiteBackupService,
+		"enabled" | "rotateSchedule" | "upload"
+	> &
+		/** Add-on backup storage: steps without `offsite` copy when the server says so. */
+		Partial<Pick<OffsiteBackupService, "autoOffsite">>;
 	queue: JobQueue;
 	store: ServerStore;
 }
@@ -83,11 +90,6 @@ export interface StepContext {
 export interface RunOutcome {
 	status: Exclude<ScheduleRunStatus, "running">;
 }
-
-class StepFailure extends Error {}
-
-/** v8: ends the run as `skipped` (no failure alert) instead of failed. */
-class StepSkipped extends Error {}
 
 /** v8: server statuses in which the game data can not change (asleep or suspended). */
 const ASLEEP_STATUSES: ReadonlySet<string> = new Set([
@@ -388,9 +390,7 @@ async function runBackupStep(
 	if (changes.note) {
 		summary += `; ${changes.note}`;
 	}
-	if (step.offsite) {
-		summary += await copyOffsite(deps, schedule, backup.id, step.keepLast);
-	}
+	summary += await copyBackupOffsite(deps, schedule, backup.id, step);
 	if (rotateId === undefined || step.keepLast === undefined) {
 		return summary;
 	}
@@ -398,41 +398,6 @@ async function runBackupStep(
 	return removed > 0
 		? `${summary}; removed ${removed} older backup${removed === 1 ? "" : "s"} of this schedule`
 		: summary;
-}
-
-/** v4 F2: copy a scheduled backup offsite (rotating the schedule's copies). */
-async function copyOffsite(
-	deps: StepDeps,
-	schedule: RunnableSchedule,
-	backupId: string,
-	keepLast: number | undefined
-): Promise<string> {
-	if (!deps.offsite?.enabled) {
-		throw new StepFailure(
-			"Offsite backups are not configured on this platform"
-		);
-	}
-	try {
-		await deps.offsite.upload(schedule.serverId, backupId, {
-			reason: "schedule",
-			...(schedule.id ? { scheduleId: schedule.id } : {}),
-		});
-	} catch (error) {
-		throw new StepFailure(
-			`Offsite copy failed: ${toApiHttpError(error).message}`
-		);
-	}
-	if (schedule.id && keepLast !== undefined) {
-		const removed = await deps.offsite.rotateSchedule(
-			schedule.serverId,
-			schedule.id,
-			keepLast
-		);
-		return removed > 0
-			? `; copied offsite (removed ${removed} older offsite cop${removed === 1 ? "y" : "ies"})`
-			: "; copied offsite";
-	}
-	return "; copied offsite";
 }
 
 async function runStep(

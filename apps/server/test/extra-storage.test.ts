@@ -24,8 +24,8 @@ import {
 	journalAddonFields,
 	journaledAddonUnits,
 	METERED_ADDONS,
-	usageEvents,
-} from "../src/billing/usage";
+} from "../src/billing/metered-addons";
+import { usageEvents } from "../src/billing/usage";
 import { recordCents } from "../src/billing/usage-minimum";
 import { ApiHttpError } from "../src/lib/errors";
 import { type ActivityListener, onActivity } from "../src/services/activity";

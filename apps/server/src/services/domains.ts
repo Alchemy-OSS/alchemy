@@ -38,6 +38,7 @@ import type { QueryFilter } from "mongoose";
 
 import { badRequest, conflict, notFound } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
+import { isDuplicateKeyError } from "../lib/mongo-errors";
 import type { ServerStore } from "./server-store";
 
 const log = createLogger("domains");
@@ -63,9 +64,6 @@ const DNS_MISSING = new Set(["ENOTFOUND", "ENODATA", "NXDOMAIN"]);
 
 const iso = (date: Date | null | undefined): string | null =>
 	date ? new Date(date).toISOString() : null;
-
-const isDuplicateKey = (error: unknown): boolean =>
-	(error as { code?: number } | null)?.code === 11_000;
 
 const normalizeHost = (host: string): string =>
 	host.toLowerCase().replace(TRAILING_DOT, "");
@@ -329,7 +327,7 @@ export class DomainService {
 		try {
 			return (await push()) ?? server;
 		} catch (error) {
-			if (!isDuplicateKey(error)) {
+			if (!isDuplicateKeyError(error)) {
 				throw error;
 			}
 		}
@@ -339,7 +337,7 @@ export class DomainService {
 			try {
 				return (await push()) ?? server;
 			} catch (error) {
-				if (!isDuplicateKey(error)) {
+				if (!isDuplicateKeyError(error)) {
 					throw error;
 				}
 			}

@@ -229,10 +229,10 @@ import { TurnstileTokenSchema } from "./turnstile";
  * v6 error codes: none new (`not_found` for a foreign session id).
  *
  * ---- v7 ------------------------------------------------------------------
- * (Registry entries: `V7_ROUTES` in `@alchemy/shared/openapi`; the server
- * lane appends them to `API_ROUTES` when it mounts them.)
+ * (Registry entries: `V7_ROUTES` in `@alchemy/shared/openapi-v7`.)
  *   GET    /api/servers/:id/crashes              -> CrashIncidentsResponse                  [console.read] (P1, `@alchemy/shared/crashes`)
  *   GET    /api/servers/:id/files/search?root=&name=&content=&limit= -> FsSearchResult      [files.read]   (P7, `@alchemy/shared/file-search`)
+ *   GET|PUT /api/servers/:id/unresponsive (PUT: UnresponsiveSettingsInput) -> UnresponsiveSettingsDto [settings] (hung server detection, `@alchemy/shared/unresponsive`)
  *   GameServerDto.lastCrash (P1). Schedule templates (P2) are client-side
  *   only (`@alchemy/shared/schedule-templates`).
  * Internal: waker requests authenticated with a token derived from
@@ -403,9 +403,9 @@ export const GameServerDtoSchema = z.object({
 	 */
 	staticIp: z.boolean().optional(),
 	/**
-	 * v5 B2 (subscription billing): the add-on was chosen at create but its
-	 * own checkout is still unpaid; PATCH { staticIp: true } returns the
-	 * checkout URL (402). Only present when true.
+	 * v5 B2 (subscription billing): the add-on's own checkout was unpaid. No
+	 * longer sent (add-ons are on the server's own bill, none has a checkout
+	 * of its own); kept so answers of older APIs still parse.
 	 */
 	staticIpPending: z.boolean().optional(),
 	status: ServerStatusSchema,

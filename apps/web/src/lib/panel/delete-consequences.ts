@@ -1,6 +1,4 @@
-function plural(count: number, one: string, many: string): string {
-	return `${count} ${count === 1 ? one : many}`;
-}
+import { plural } from "@alchemy/shared/plural";
 
 export interface DeleteCounts {
 	/** Backups on the disk; null when unknown (asleep, no access, still loading). */

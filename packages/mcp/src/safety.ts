@@ -269,6 +269,11 @@ export function redact(text: string, secrets: readonly string[]): string {
 /** What a tool hands back before it is turned into text. */
 export interface ToolOutput {
 	data: Record<string, unknown>;
+	/**
+	 * Secret values this answer shows once (a webhook signing secret, an
+	 * invite link). The toolbox hides them from every later answer and log.
+	 */
+	reveal?: string[];
 	/** Paths of the fields in `data` that hold untrusted text. */
 	untrusted: string[];
 }

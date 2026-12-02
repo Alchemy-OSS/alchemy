@@ -113,9 +113,7 @@ export const ADDON_PRICES = {
 		unit: "gb",
 	},
 	"priority-support": {
-		limits: {
-			firstReplyHours: 8, // PLACEHOLDER: owner decides
-		},
+		// Requests are answered first; no reply time is promised.
 		monthlyCents: 999, // PLACEHOLDER: owner decides
 	},
 	"static-ip": {
