@@ -17,8 +17,10 @@ import {
 } from "./lib/client-capabilities";
 import { clientIp } from "./lib/client-ip";
 import { errorBody, toApiHttpError } from "./lib/errors";
+import { compressJson, serverTiming, timed } from "./lib/http-speed";
 import { activeLogDrain, composeDrains } from "./lib/log-drains";
 import { createLogger } from "./lib/logger";
+import { lookupSession } from "./lib/request-session";
 import { findApiRoute } from "./lib/route-registry";
 import { countHttpRequest } from "./observability/counters";
 import { createAccountRoutes } from "./routes/account";
@@ -51,6 +53,7 @@ import { createSourceModRoutes } from "./routes/source-mods";
 import { createStatusRoutes } from "./routes/status";
 import { createUnresponsiveRoutes } from "./routes/unresponsive";
 import { createWakerRoutes } from "./routes/waker";
+import { needsFreshSession, presentedApiKey } from "./services/session";
 import { createTunnelRoutes } from "./tunnel/route";
 import type { AppDeps, AppEnv } from "./types";
 
@@ -208,6 +211,14 @@ export function createApp(deps: AppDeps) {
 	// v4 F4: operator scripts (ADMIN_TOKEN; not mounted without it).
 	app.route("/", createInternalAdminRoutes(deps));
 
+	// Speed: Server-Timing and gzip for JSON on the panel and public API
+	// (the agent tunnel, waker API and probes above stay as they are).
+	app.use(
+		"*",
+		serverTiming((origin) => isAllowedOrigin(origin, config.corsOrigins))
+	);
+	app.use("*", compressJson());
+
 	// v5: REST responses are mapped for what the client parses. The panel
 	// sends the list as `?caps=` on reads: a custom header would make the
 	// browser ask permission (a CORS preflight) before every cross-origin GET.
@@ -239,29 +250,49 @@ export function createApp(deps: AppDeps) {
 			},
 		})
 	);
-	const identifyUser = createAuthMiddleware(
-		auth as unknown as BetterAuthInstance,
-		{
-			exclude: [
-				"/api/auth/**",
-				"/health",
-				"/health/**",
-				"/api/catalog",
-				"/api/catalog/**",
-				"/api/plans/**",
-				"/api/waitlist",
-				"/api/legal",
-				"/api/openapi.json",
-				"/api/status",
-				"/api/public/**",
-				"/agent/**",
-				"/internal/**",
-			],
-			maskEmail: true,
-		}
-	);
+	// evlog's user identification reads the request's one shared session
+	// lookup (`requireUser` and the routes reuse it), fresh on the routes
+	// that need a fresh session, so the two never ask Better Auth twice.
+	const identifier = (fresh: boolean) =>
+		createAuthMiddleware(
+			{
+				api: {
+					getSession: ({ headers }: { headers: Headers }) =>
+						lookupSession(auth, headers, { fresh }),
+				},
+			} as unknown as BetterAuthInstance,
+			{
+				exclude: [
+					"/api/auth/**",
+					"/health",
+					"/health/**",
+					"/api/catalog",
+					"/api/catalog/**",
+					"/api/plans/**",
+					"/api/waitlist",
+					"/api/legal",
+					"/api/openapi.json",
+					"/api/status",
+					"/api/public/**",
+					"/agent/**",
+					"/internal/**",
+				],
+				maskEmail: true,
+			}
+		);
+	const identifyUser = identifier(false);
+	const identifyUserFresh = identifier(true);
 	app.use("*", async (c, next) => {
-		await identifyUser(c.get("log"), c.req.raw.headers, c.req.path);
+		// An API key is never a session: asking Better Auth would only read
+		// MongoDB for a token that cannot match (`requireUser` checks the key).
+		if (!presentedApiKey(c.req.raw.headers)) {
+			const identify = needsFreshSession(c.req.method, c.req.path)
+				? identifyUserFresh
+				: identifyUser;
+			await timed(c, "auth", () =>
+				identify(c.get("log"), c.req.raw.headers, c.req.path)
+			);
+		}
 		await next();
 	});
 	app.use(

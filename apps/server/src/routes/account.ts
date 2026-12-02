@@ -15,6 +15,7 @@ import { AcceptTermsInputSchema } from "@alchemy/shared/legal";
 import { Hono } from "hono";
 
 import { tooManyRequests, unauthorized } from "../lib/errors";
+import { lookupSession } from "../lib/request-session";
 import { readJson, readQuery } from "../lib/validate";
 import { loadScopedServerAccess } from "../services/access";
 import {
@@ -68,20 +69,29 @@ export function createAccountRoutes(deps: AppDeps) {
 	app.use("/api/ws-ticket", requireUser(deps));
 	app.use("/api/subdomains/*", requireUser(deps));
 
-	const accountDto = async (user: SessionUser): Promise<AccountDto> => ({
-		consent: await userConsent(user.id),
-		deletion: await accountDeletionStatus(user.id),
-		isAdmin: isOperator(config, user),
-		// v6 L8: two-factor state for the Security card.
-		security: await accountSecurity(deps, user.id),
-		trial: await trial.status(user),
-		user: {
-			email: user.email,
-			emailVerified: Boolean(user.emailVerified),
-			id: user.id,
-			name: user.name,
-		},
-	});
+	/** The four reads do not depend on each other: one wait instead of four. */
+	const accountDto = async (user: SessionUser): Promise<AccountDto> => {
+		const [consent, deletion, security, trialStatus] = await Promise.all([
+			userConsent(user.id),
+			accountDeletionStatus(user.id),
+			// v6 L8: two-factor state for the Security card.
+			accountSecurity(deps, user.id),
+			trial.status(user),
+		]);
+		return {
+			consent,
+			deletion,
+			isAdmin: isOperator(config, user),
+			security,
+			trial: trialStatus,
+			user: {
+				email: user.email,
+				emailVerified: Boolean(user.emailVerified),
+				id: user.id,
+				name: user.name,
+			},
+		};
+	};
 
 	app.get("/api/account", async (c) => c.json(await accountDto(c.var.user)));
 
@@ -112,9 +122,9 @@ export function createAccountRoutes(deps: AppDeps) {
 
 	app.post("/api/account/deletion", async (c) => {
 		const input = await readJson(c, RequestAccountDeletionInputSchema);
-		const session = await deps.auth.api
-			.getSession({ headers: c.req.raw.headers })
-			.catch(() => null);
+		const session = await lookupSession(deps.auth, c.req.raw.headers).catch(
+			() => null
+		);
 		const status = await requestAccountDeletion(deps, c.var.user, input, {
 			keepSessionId: session?.session?.id ?? null,
 		});
@@ -171,11 +181,15 @@ export function createAccountRoutes(deps: AppDeps) {
 
 	// ---- v6 L8: sessions (session only) ---------------------------------------
 
-	/** The id of the session making the request (re-read, never cached). */
+	/**
+	 * The id of the session making the request, from the request's fresh
+	 * lookup (never the cookie cache; these routes are fresh-session routes,
+	 * so `requireUser` already ran it).
+	 */
 	const currentSessionId = async (headers: Headers): Promise<string> => {
-		const session = await deps.auth.api
-			.getSession({ headers, query: { disableCookieCache: true } })
-			.catch(() => null);
+		const session = await lookupSession(deps.auth, headers, {
+			fresh: true,
+		}).catch(() => null);
 		const id = session?.session?.id;
 		if (!id) {
 			throw unauthorized();
