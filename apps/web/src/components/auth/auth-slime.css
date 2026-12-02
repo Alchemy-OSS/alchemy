@@ -1,8 +1,7 @@
 /*
  * The slime above the sign-in and account forms (auth-slime.tsx). The mark,
- * taken apart so it can move: a body that breathes and eyes that look around,
- * with the bubbles it blows as an account is filled in. One colour
- * throughout, the foreground, like the mark itself.
+ * taken apart so it can move: a body that breathes, eyes that look around,
+ * and bubbles. One colour throughout, the foreground, like the mark itself.
  */
 .auth-slime {
 	--look-x: 0;
@@ -114,7 +113,7 @@
 	transition: opacity 120ms ease;
 }
 .auth-slime-lid-closed {
-	stroke-width: 3.8;
+	stroke-width: 3.6;
 }
 .auth-slime-lid-shut {
 	stroke-width: 3;
@@ -139,8 +138,8 @@
 /* Bubbles -------------------------------------------------------------- */
 
 /*
- * The bubbles are the colour of the body: the logo is never tinted (an error
- * is shown by the shake, not by a colour).
+ * The bubbles are the colour of the body, as in the mark: the logo is never
+ * tinted (an error is shown by the shake, not by a colour).
  */
 .auth-slime-bubble {
 	position: absolute;
@@ -157,8 +156,33 @@
 	}
 }
 
-/* Bubbles blown while an account is filled in, rising off the right
-   shoulder. The mark itself has none. */
+/* The bubble of the mark. Asleep, it is blown from the face and swells with
+   each breath; awake, it floats back to its place. */
+.auth-slime-bubble-own {
+	top: 12.93%;
+	left: 76.79%;
+	width: 19.64%;
+	transition:
+		top 420ms cubic-bezier(0.3, 1.4, 0.5, 1),
+		left 420ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.auth-slime[data-mood="asleep"] .auth-slime-bubble-own {
+	top: 73%;
+	left: 86%;
+	transform-origin: 0% 60%;
+	animation: auth-slime-snore 4.8s ease-in-out infinite;
+}
+@keyframes auth-slime-snore {
+	0%,
+	100% {
+		transform: scale(0.45);
+	}
+	50% {
+		transform: scale(1.15);
+	}
+}
+
+/* Bubbles blown while an account is filled in, rising to the right. */
 .auth-slime-bubble-extra {
 	opacity: 0;
 	scale: 0;
@@ -170,29 +194,30 @@
 	opacity: 1;
 	scale: 1;
 }
-.auth-slime-bubble-extra:nth-of-type(1) {
-	top: 14%;
-	left: 86%;
+.auth-slime-bubble-extra:nth-of-type(2) {
+	top: 0%;
+	left: 97%;
 	width: 11.5%;
 }
-.auth-slime-bubble-extra:nth-of-type(2) {
-	top: -3%;
-	left: 99%;
+.auth-slime-bubble-extra:nth-of-type(3) {
+	top: -15%;
+	left: 83%;
 	width: 15%;
 }
-.auth-slime-bubble-extra:nth-of-type(3) {
-	top: -17%;
-	left: 83%;
+.auth-slime-bubble-extra:nth-of-type(4) {
+	top: -25%;
+	left: 104%;
 	width: 9%;
 }
-.auth-slime-bubble-extra:nth-of-type(4) {
-	top: -30%;
-	left: 97%;
+.auth-slime-bubble-extra:nth-of-type(5) {
+	top: -39%;
+	left: 93%;
 	width: 12.5%;
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.auth-slime-eyes,
+	.auth-slime-bubble-own,
 	.auth-slime-bubble-extra {
 		transition: none;
 	}
@@ -201,6 +226,7 @@
 	.auth-slime-eye,
 	.auth-slime-bubble,
 	.auth-slime[data-mood="asleep"] .auth-slime-body,
+	.auth-slime[data-mood="asleep"] .auth-slime-bubble-own,
 	.auth-slime[data-hop] .auth-slime-figure,
 	.auth-slime[data-shake] .auth-slime-figure {
 		animation: none;

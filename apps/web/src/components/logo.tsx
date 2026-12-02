@@ -8,7 +8,7 @@ import { cn } from "@alchemy/ui/lib/utils";
 import { BRAND, brandLogoSources } from "@/lib/branding";
 
 /**
- * The Alchemy mark: a slime in the shape of an A. Monochrome, uses
+ * The Alchemy mark: a slime with a bubble above it. Monochrome, uses
  * currentColor. `asleep` closes its eyes, for a server that is asleep.
  * A brand logo (NEXT_PUBLIC_BRAND_LOGO_URL) takes its place.
  */
