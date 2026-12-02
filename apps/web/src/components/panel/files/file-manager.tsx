@@ -60,6 +60,7 @@ import {
 } from "@/lib/panel/paths";
 import { panelKeys } from "@/lib/panel/queries";
 import { useUploads } from "@/lib/panel/use-uploads";
+import { FILES_FRESH_MS } from "@/lib/query-client";
 import { type ShortcutGroup, shortcutStore } from "@/lib/shortcuts";
 
 import { usePanel } from "../panel-context";
@@ -234,6 +235,7 @@ function FileBrowser({
 	const listing = useQuery({
 		queryFn: () => api.files.list(server.id, dir),
 		queryKey: panelKeys.files(server.id, dir),
+		staleTime: FILES_FRESH_MS,
 	});
 
 	const [sort, onSort] = useStoredSort();

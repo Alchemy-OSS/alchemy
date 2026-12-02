@@ -43,8 +43,7 @@ import {
 	Square,
 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState } from "react";
-import { defaultRehypePlugins, Streamdown } from "streamdown";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
 import { suggestedPrompts } from "@/lib/panel/game-helpers";
@@ -53,26 +52,20 @@ import { usePanel } from "../panel-context";
 import { ToolCard } from "./tool-card";
 
 /**
- * Streamdown's default rehype pipeline, but with `rehype-harden` blocking every
- * image source (remote and data:), so model output can't exfiltrate data via
- * auto-loaded image URLs. Links keep their default (safe-link) behavior.
+ * The Markdown renderer is the heaviest part of this tab and no answer exists
+ * at first paint: it loads right after the tab shows (see `AssistantTab`).
  */
-const rehypePlugins = Object.entries(defaultRehypePlugins).map(
-	([name, plugin]) => {
-		if (name === "harden" && Array.isArray(plugin)) {
-			const [harden, options] = plugin;
-			return [
-				harden,
-				{
-					...(options && typeof options === "object" ? options : {}),
-					allowDataImages: false,
-					allowedImagePrefixes: [],
-				},
-			] as typeof plugin;
-		}
-		return plugin;
-	}
-);
+const loadMarkdown = () => import("./assistant-markdown");
+const LazyMarkdown = lazy(loadMarkdown);
+
+/** An answer as Markdown, or as plain text for the moment the renderer is still loading. */
+function AnswerText({ streaming, text }: { streaming: boolean; text: string }) {
+	return (
+		<Suspense fallback={<p className="whitespace-pre-wrap">{text}</p>}>
+			<LazyMarkdown streaming={streaming} text={text} />
+		</Suspense>
+	);
+}
 
 /** One Chat per server, kept for the page session so switching tabs keeps the conversation. */
 const chats = new Map<string, Chat<UIMessage>>();
@@ -119,13 +112,7 @@ function MessageParts({
 							{part.text}
 						</p>
 					) : (
-						<Streamdown
-							isAnimating={streaming}
-							key={key}
-							rehypePlugins={rehypePlugins}
-						>
-							{part.text}
-						</Streamdown>
+						<AnswerText key={key} streaming={streaming} text={part.text} />
 					);
 				}
 				if (part.type === "reasoning" && part.text) {
@@ -203,6 +190,11 @@ function PromptPrefill({ onPrompt }: { onPrompt: (prompt: string) => void }) {
 export function AssistantTab() {
 	const { server, game } = usePanel();
 	const [input, setInput] = useState("");
+	useEffect(() => {
+		// Start the renderer's download now, so the first answer renders as
+		// Markdown at once. A failure shows up where an answer renders.
+		loadMarkdown().catch(() => undefined);
+	}, []);
 	const {
 		messages,
 		sendMessage,

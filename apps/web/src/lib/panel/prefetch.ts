@@ -1,3 +1,4 @@
+import type { MetricsResponse } from "@alchemy/shared/metrics";
 import { hasPermission, serverAccess } from "@alchemy/shared/permissions";
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 
@@ -17,6 +18,7 @@ import {
 	asServerType,
 	MINECRAFT_VERSIONS_FRESH_MS,
 } from "@/lib/panel/versions";
+import { FILES_FRESH_MS, QUERY_FRESH_MS } from "@/lib/query-client";
 import { queryKeys } from "@/lib/query-keys";
 
 /**
@@ -31,8 +33,11 @@ import { queryKeys } from "@/lib/query-keys";
  * `useQuery`, which then reads the result from the cache.
  */
 
-/** Prefetched data counts as fresh this long: repeated hovers do not refetch. */
-export const PREFETCH_FRESH_MS = 15_000;
+/**
+ * Prefetched data counts as fresh as long as the tab would count it: repeated
+ * hovers do not refetch, and the tab does not refetch what a hover just loaded.
+ */
+export const PREFETCH_FRESH_MS = QUERY_FRESH_MS;
 
 interface TabQuery {
 	/**
@@ -42,11 +47,18 @@ interface TabQuery {
 	early?: boolean;
 	/**
 	 * A second query that needs this one's answer, loaded right after it
-	 * (null when the answer calls for none).
+	 * (null when the answer calls for none). `server` is undefined while the
+	 * server record is still unknown.
 	 */
-	followUp?: (data: unknown) => PlannedQuery | null;
+	followUp?: (
+		data: unknown,
+		id: string,
+		server: PlanServer | undefined
+	) => PlannedQuery | null;
 	key: (id: string, search: URLSearchParams) => QueryKey;
 	load: (id: string, search: URLSearchParams) => Promise<unknown>;
+	/** The tab's own freshness for this query, when it sets one. */
+	staleTime?: number;
 	/** With the server known: whether the tab runs this query for it. */
 	when?: (server: PlanServer, context: PrefetchContext) => boolean;
 }
@@ -86,6 +98,30 @@ function filesDir(search: URLSearchParams): string {
 	return normalizePath(search.get("path") ?? "");
 }
 
+/**
+ * The Overview suggests quiet-hours schedules when the metrics found a daily
+ * window without players. The card reads the schedules list before it shows,
+ * so load it right after the metrics instead of one round trip later. Only
+ * for someone who may see schedules, with the server known.
+ */
+function quietHoursSchedules(
+	data: unknown,
+	id: string,
+	server: PlanServer | undefined
+): PlannedQuery | null {
+	const metrics = data as Partial<MetricsResponse>;
+	if (!(metrics.insights?.hibernateSchedule && server)) {
+		return null;
+	}
+	if (!hasPermission(serverAccess(server), "schedules")) {
+		return null;
+	}
+	return {
+		queryFn: () => api.schedules.list(id),
+		queryKey: panelKeys.schedules(id),
+	};
+}
+
 /** Panel tab segment ("" = Overview) → what the tab reads when it opens. */
 const TAB_QUERIES: Record<string, readonly TabQuery[]> = {
 	"": [
@@ -96,6 +132,8 @@ const TAB_QUERIES: Record<string, readonly TabQuery[]> = {
 		},
 		{
 			early: true,
+			// The quiet-hours card needs the schedules to know what is missing.
+			followUp: quietHoursSchedules,
 			key: (id, search) => panelKeys.metrics(id, metricsRange(search)),
 			load: (id, search) =>
 				api.metrics(id, metricsRange(search), OVERVIEW_METRIC_SERIES),
@@ -134,6 +172,7 @@ const TAB_QUERIES: Record<string, readonly TabQuery[]> = {
 		{
 			key: (id, search) => panelKeys.files(id, filesDir(search)),
 			load: (id, search) => api.files.list(id, filesDir(search)),
+			staleTime: FILES_FRESH_MS,
 			when: agentUp,
 		},
 	],
@@ -297,11 +336,15 @@ export function tabPrefetchPlan(
 		.filter((query) =>
 			server ? (query.when?.(server, context) ?? true) : query.early === true
 		)
-		.map((query) => ({
-			followUp: query.followUp,
-			queryFn: () => query.load(id, search),
-			queryKey: query.key(id, search),
-		}));
+		.map((query) => {
+			const { followUp, staleTime } = query;
+			return {
+				followUp: followUp && ((data: unknown) => followUp(data, id, server)),
+				queryFn: () => query.load(id, search),
+				queryKey: query.key(id, search),
+				staleTime,
+			};
+		});
 }
 
 /** Load one planned query, then its follow-up. Never throws, never leaves an error cached. */
@@ -356,6 +399,7 @@ export function prefetchFilesDir(
 	runPlanned(queryClient, {
 		queryFn: () => api.files.list(id, path),
 		queryKey: panelKeys.files(id, path),
+		staleTime: FILES_FRESH_MS,
 	});
 }
 
