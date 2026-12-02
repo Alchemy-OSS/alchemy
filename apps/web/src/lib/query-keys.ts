@@ -10,6 +10,8 @@ export const queryKeys = {
 	/** `GET /api/account/sessions` (v6 L8). */
 	accountSessions: ["account", "sessions"] as const,
 	adminFleet: ["admin", "fleet"] as const,
+	/** `GET /api/admin/price-watch`. */
+	adminPriceWatch: ["admin", "price-watch"] as const,
 	apiKeys: ["account", "api-keys"] as const,
 	catalog: ["catalog"] as const,
 	minecraftVersions: (type: string, snapshots: boolean) =>

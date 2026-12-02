@@ -17,6 +17,7 @@ import { createLimits } from "./lib/limits";
 import { createLogger, errorMessage } from "./lib/logger";
 import { UploadSlots } from "./lib/upload-slots";
 import { Notifier } from "./notifications/notifier";
+import { createPriceWatch } from "./price-watch/wiring";
 import { JobQueue } from "./provisioner/queue";
 import { ServerBus } from "./realtime/bus";
 import { Scheduler } from "./scheduler/scheduler";
@@ -167,6 +168,14 @@ export async function createServices(
 			logEmailsWithoutTransport: config.nodeEnv === "development",
 			secret: config.platformSecrets,
 			webUrl: config.publicWebUrl,
+		}),
+		// Live Hetzner price watch: price book, sale pauses, Polar sync, notices.
+		priceWatch: createPriceWatch({
+			capacity: features.capacity,
+			config,
+			email,
+			hetzner: features.hetzner,
+			polar,
 		}),
 		queue,
 		scheduler: new Scheduler({

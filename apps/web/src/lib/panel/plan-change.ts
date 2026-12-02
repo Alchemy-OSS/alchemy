@@ -15,6 +15,12 @@ import {
 	validatePlanChange,
 } from "@alchemy/shared/plans";
 
+import {
+	isPlanPaused,
+	NO_SALE_PAUSES,
+	type SalePauses,
+} from "@alchemy/shared/sale-pauses";
+
 import { ApiRequestError } from "@/lib/api";
 import { formatMemory, formatRate } from "@/lib/format";
 
@@ -24,6 +30,8 @@ export interface PlanOption {
 	check: PlanChangeCheck;
 	/** GB of extra storage the server has after moving to `plan` (0: none). */
 	extraStorageGb: number;
+	/** The price watch paused new sales of this plan in the server's zone. */
+	paused?: boolean;
 	plan: Plan;
 }
 
@@ -76,6 +84,8 @@ export function planOptions(input: {
 	game: GameDefinition;
 	location: LocationId;
 	plans: readonly Plan[];
+	/** Live sale pauses (a paused plan cannot be the target). */
+	salePauses?: SalePauses;
 }): PlanOption[] {
 	const { extraStorage } = input;
 	return input.plans.map((plan) => {
@@ -86,8 +96,12 @@ export function planOptions(input: {
 			location: input.location,
 			target: plan,
 		});
+		// The price watch paused new sales of this plan in the server's zone.
+		const paused =
+			plan.id !== input.current.id &&
+			isPlanPaused(input.salePauses ?? NO_SALE_PAUSES, plan.id, input.location);
 		if (!extraStorage) {
-			return { check, extraStorageGb: 0, plan };
+			return { check, extraStorageGb: 0, paused, plan };
 		}
 		return {
 			...planChangeWithExtraStorage({
@@ -97,6 +111,7 @@ export function planOptions(input: {
 				dataDiskGb: extraStorage.dataDiskGb,
 				target: plan,
 			}),
+			paused,
 			plan,
 		};
 	});

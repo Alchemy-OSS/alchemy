@@ -8,6 +8,7 @@ import {
 	type Plan,
 	SELLABLE_PLAN_LIST,
 } from "@alchemy/shared/plans";
+import { salePausedMessage } from "@alchemy/shared/sale-pauses";
 import {
 	Alert,
 	AlertDescription,
@@ -75,6 +76,7 @@ import {
 	shortPlanName,
 } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";
+import { useLivePrices } from "@/lib/use-billing";
 
 import { usePanel } from "../panel-context";
 
@@ -147,9 +149,15 @@ function PlanChoice({
 	onSelect: (plan: Plan) => void;
 }) {
 	const { plan, check } = option;
-	const disabled = !(check.ok || current);
+	const paused = option.paused === true;
+	const disabled = !(check.ok || current) || paused;
 	const onClick = useCallback(() => onSelect(plan), [onSelect, plan]);
-	const reason = check.ok || current ? undefined : check.message;
+	let reason: string | undefined;
+	if (paused) {
+		reason = salePausedMessage(`The ${plan.name} plan`);
+	} else if (!(check.ok || current)) {
+		reason = check.message;
+	}
 	const extraNote = current
 		? null
 		: extraStorageChoiceNote(option, billingMode);
@@ -218,6 +226,8 @@ export function PlanCard() {
 	const [target, setTarget] = useState<Plan | null>(null);
 	const [confirming, setConfirming] = useState(false);
 	const extraStorage = useMemo(() => serverExtraStorage(server), [server]);
+	// Live sale pauses: a paused plan cannot be the target.
+	const { salePauses } = useLivePrices();
 	const options = useMemo(
 		() =>
 			planOptions({
@@ -226,8 +236,9 @@ export function PlanCard() {
 				game,
 				location: server.location,
 				plans: planChoices(plan, SELLABLE_PLAN_LIST),
+				salePauses,
 			}),
-		[extraStorage, game, plan, server.location]
+		[extraStorage, game, plan, server.location, salePauses]
 	);
 	const successor = retiredPlanSuccessor(plan, getPlan, server.location);
 	const targetOption = options.find((o) => o.plan.id === target?.id);

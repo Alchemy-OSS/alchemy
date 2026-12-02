@@ -17,12 +17,6 @@ import {
 	CardTitle,
 } from "@alchemy/ui/components/card";
 import { Checkbox } from "@alchemy/ui/components/checkbox";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@alchemy/ui/components/empty";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
 import { Progress } from "@alchemy/ui/components/progress";
@@ -65,6 +59,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { useAccount } from "@/lib/use-billing";
 
+import { NotAnOperator } from "./not-an-operator";
 import { RedeployDialog } from "./redeploy-dialog";
 
 const FLEET_POLL_MS = 30_000;
@@ -411,21 +406,6 @@ function RolloutsCard({ rollouts }: { rollouts: FleetRolloutDto[] }) {
 	);
 }
 
-function NotAnOperator() {
-	return (
-		<div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
-			<Empty className="py-16">
-				<EmptyHeader>
-					<EmptyTitle>Page not found</EmptyTitle>
-					<EmptyDescription>
-						This page doesn't exist or you don't have access to it.
-					</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
-		</div>
-	);
-}
-
 /** Operator fleet view (v4 F4): agents, builds, egress, staged redeploys. */
 export function AdminView() {
 	const account = useAccount();
@@ -457,7 +437,10 @@ export function AdminView() {
 				<div>
 					<h1 className="font-semibold text-2xl tracking-tight">Fleet</h1>
 					<p className="mt-1 text-muted-foreground text-sm">
-						Agent builds, egress rules and staged redeploys.
+						Agent builds, egress rules and staged redeploys.{" "}
+						<Link className="underline" href={routes.adminPrices}>
+							Prices
+						</Link>
 					</p>
 				</div>
 				<div className="flex gap-2">

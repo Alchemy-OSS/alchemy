@@ -7,6 +7,11 @@ import {
 } from "@alchemy/shared/addons";
 import { formatCents } from "@alchemy/shared/plans";
 import {
+	isAddonPaused,
+	SALE_PAUSED_LABEL,
+	salePausedMessage,
+} from "@alchemy/shared/sale-pauses";
+import {
 	AlertDialog,
 	AlertDialogAction,
 	AlertDialogCancel,
@@ -36,7 +41,7 @@ import { formatRate } from "@/lib/format";
 import { trialUpgradeCheckoutUrl } from "@/lib/panel/plan-change";
 import type { BillingMode } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";
-import { useFeatures } from "@/lib/use-billing";
+import { useFeatures, useLivePrices } from "@/lib/use-billing";
 
 import { usePanel } from "../panel-context";
 import { ADDON_PRESENTERS, type AddonPresenter } from "./addon-presenters";
@@ -67,6 +72,10 @@ function AddonRow({
 	const queryClient = useQueryClient();
 	const [confirming, setConfirming] = useState(false);
 	const enabled = state.on;
+	// The price watch paused new sales of the add-on: it cannot be turned on
+	// (a server that has it keeps it).
+	const { salePauses } = useLivePrices();
+	const paused = !enabled && isAddonPaused(salePauses, addon.id);
 	const mutation = useMutation({
 		// The add-on routes when the API sends `addons`, PATCH on older APIs.
 		mutationFn: (on: boolean) =>
@@ -106,9 +115,19 @@ function AddonRow({
 	}, [enabled, mutation]);
 	const { mode } = server.billing;
 	const billingNote = presenter.billingNote(mode);
-	const badgeLabel = enabled ? "On" : "Off";
+	let badgeLabel = "Off";
+	if (enabled) {
+		badgeLabel = "On";
+	} else if (paused) {
+		badgeLabel = SALE_PAUSED_LABEL;
+	}
 	const { description: sentence } = addon;
-	const description = enabled ? sentence : `${sentence} ${presenter.offNote}`;
+	let description = sentence;
+	if (paused) {
+		description = salePausedMessage(addon.name);
+	} else if (!enabled) {
+		description = `${sentence} ${presenter.offNote}`;
+	}
 	return (
 		<div
 			className="grid scroll-mt-32 gap-3 border-t pt-4 first:border-t-0 first:pt-0"
@@ -127,7 +146,9 @@ function AddonRow({
 					<span className="text-muted-foreground">{billingNote}</span>
 				</PriceTag>
 				<Button
-					disabled={mutation.isPending || server.status === "deleting"}
+					disabled={
+						mutation.isPending || server.status === "deleting" || paused
+					}
 					onClick={openConfirm}
 					variant={enabled ? "outline" : "default"}
 				>
