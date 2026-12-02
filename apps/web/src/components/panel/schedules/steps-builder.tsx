@@ -37,6 +37,7 @@ import {
 	parseKeepLast,
 	STEP_TYPES,
 	stepError,
+	stepOffered,
 } from "@/lib/panel/schedule-steps";
 import { useFeatures } from "@/lib/use-billing";
 
@@ -247,6 +248,13 @@ function StepFields({
 					server is hibernated.
 				</p>
 			);
+		case "steam_update":
+			return (
+				<p className="text-muted-foreground text-xs">
+					Restarts a running game so it downloads the newest version. When the
+					server is asleep or stopped, the update runs the next time it starts.
+				</p>
+			);
 		case "wake":
 			return (
 				<p className="text-muted-foreground text-xs">
@@ -372,9 +380,12 @@ export function StepsBuilder({
 			onChange([...steps, { key: newStepKey(), step: defaultStep(type) }]),
 		[onChange, steps]
 	);
-	const { can } = usePanel();
+	const { can, game } = usePanel();
 	// The API rejects steps the caller could not run by hand; hide them here.
 	const addable = STEP_TYPES.filter((item) => {
+		if (!stepOffered(item.type, game.id)) {
+			return false;
+		}
 		const permission = SCHEDULE_STEP_PERMISSIONS[item.type];
 		return permission === null || can(permission);
 	});

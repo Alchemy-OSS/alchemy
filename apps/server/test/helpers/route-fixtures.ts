@@ -97,6 +97,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"PATCH /api/servers/{id}/notifications/{nid}": { name: "Renamed" },
 	"PATCH /api/servers/{id}/schedules/{scheduleId}": { name: "Renamed" },
 	"POST /api/servers/{id}/addons/{addonId}": NO_BODY,
+	"PATCH /api/servers/{id}/steam-updates": { autoUpdate: true },
 	"POST /api/servers/{id}/ai": {
 		messages: [
 			{ id: "m1", parts: [{ text: "hi", type: "text" }], role: "user" },
@@ -174,6 +175,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 		disabled: true,
 		name: "fixture.smx",
 	},
+	"POST /api/servers/{id}/steam-updates/update": NO_BODY,
 	"POST /api/servers/{id}/version": { type: "PAPER", version: "1.21.1" },
 	"POST /api/servers/{id}/wake": NO_BODY,
 	"POST /api/servers/{id}/worlds/activate": { name: FIXTURE_IDS.world },

@@ -41,6 +41,10 @@ import type { ServerStore } from "../services/server-store";
 import { handleUnresponsiveEvent } from "../services/unresponsive";
 import { createConsoleArrival } from "./console-arrival";
 import { helloUpdate } from "./hello-update";
+import {
+	settleSteamUpdate,
+	steamDepsFromHooks,
+} from "../services/steam-updates";
 import type {
 	ConnectionMeta,
 	TunnelHooks,
@@ -281,6 +285,7 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 			});
 		}
 		await store.update(serverId, { $set: set });
+		await settleSteamUpdate(steamDepsFromHooks(deps), server, event.state);
 		noteServerPower(serverId, server.powerState, event.state);
 	};
 

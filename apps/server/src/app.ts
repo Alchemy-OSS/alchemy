@@ -53,6 +53,7 @@ import { createSocketRoutes, isAllowedOrigin } from "./routes/socket";
 import { createSourceModRoutes } from "./routes/source-mods";
 import { createStatusRoutes } from "./routes/status";
 import { createUnresponsiveRoutes } from "./routes/unresponsive";
+import { createSteamUpdateRoutes } from "./routes/steam-updates";
 import { createWakerRoutes } from "./routes/waker";
 import { needsFreshSession, presentedApiKey } from "./services/session";
 import { createTunnelRoutes } from "./tunnel/route";
@@ -420,6 +421,7 @@ export function createApp(deps: AppDeps) {
 	app.route("/api/servers", createNotificationRoutes(deps));
 	app.route("/api/servers", createServerNetworkRoutes(deps));
 	app.route("/api/servers", createGameContentRoutes(deps));
+	app.route("/api/servers", createSteamUpdateRoutes(deps));
 	app.route("/api/servers", createServerRoutes(deps));
 
 	return app;
