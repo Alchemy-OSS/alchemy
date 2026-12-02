@@ -4,7 +4,8 @@ import { request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 import { AgentError } from "./errors";
-import { createOwnedFile, type OwnerScope } from "./owned";
+import { createOwnedFile } from "./owned";
+import type { OwnerScope } from "./owned-ops";
 import { randomId } from "./util";
 
 export const MAX_PULL_BYTES = 20 * 1024 * 1024 * 1024;
