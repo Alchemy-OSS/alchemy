@@ -43,6 +43,7 @@ export function siteHref(path = "/"): string | null {
 
 /** Paths of the main site that the docs link to. */
 export const sitePaths = {
+  brand: "/brand",
   dashboard: "/dashboard",
   deploy: "/deploy",
   game: (gameId: string) => `/games/${gameId}`,

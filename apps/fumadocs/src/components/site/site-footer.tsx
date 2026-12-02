@@ -100,6 +100,7 @@ function footerColumns(): FooterNavColumn[] {
           <SiteLink path={sitePaths.pricing}>Pricing</SiteLink>
           <SiteLink path={sitePaths.deploy}>Deploy a server</SiteLink>
           <SiteLink path={sitePaths.dashboard}>Dashboard</SiteLink>
+          <SiteLink path={sitePaths.brand}>Brand kit</SiteLink>
         </>
       ),
       title: "Product",

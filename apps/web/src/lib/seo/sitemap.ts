@@ -1,7 +1,9 @@
+import { isUpstreamBrand } from "@alchemy/shared/branding";
 import { GAME_LIST } from "@alchemy/shared/games";
 import { LEGAL_DOCUMENT_LIST } from "@alchemy/shared/legal";
 import type { MetadataRoute } from "next";
 
+import { BRAND } from "@/lib/branding";
 import { routes } from "@/lib/routes";
 
 /**
@@ -9,7 +11,7 @@ import { routes } from "@/lib/routes";
  * A build-time constant: bump it with a content change, not on every deploy,
  * so `lastModified` stays truthful.
  */
-export const CONTENT_LAST_MODIFIED = "2026-11-29";
+export const CONTENT_LAST_MODIFIED = "2026-12-02";
 
 /** Every public page that belongs in search results, with its priority. */
 export function publicPages(): { path: string; priority: number }[] {
@@ -19,6 +21,8 @@ export function publicPages(): { path: string; priority: number }[] {
 		...GAME_LIST.map((game) => ({ path: routes.game(game.id), priority: 0.8 })),
 		{ path: routes.support, priority: 0.5 },
 		{ path: routes.platformStatus, priority: 0.3 },
+		// The brand kit is Alchemy's own; a white-label site has no such page.
+		...(isUpstreamBrand(BRAND) ? [{ path: routes.brand, priority: 0.3 }] : []),
 		...LEGAL_DOCUMENT_LIST.map((doc) => ({ path: doc.path, priority: 0.2 })),
 	];
 }
