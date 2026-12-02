@@ -35,6 +35,7 @@ import { Section, SectionHeading } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
 import { comingSoonSummary } from "@/lib/availability";
 import { formatMemory, formatRate } from "@/lib/format";
+import { loadLivePrices } from "@/lib/live-prices";
 import { isRecommendedPlan, planRegionsLabel } from "@/lib/plans-view";
 import { pricingFaq } from "@/lib/seo/faq";
 import { faqPageJsonLd, pricingJsonLd } from "@/lib/seo/json-ld";
@@ -79,7 +80,11 @@ const COMPARE_ROWS: Row[] = SHARED_REGIONS
 /** First column stays put while the plan columns scroll on phones. */
 const STICKY_CELL = "sticky left-0 z-10 bg-background";
 
-export default function PricingPage() {
+/** Live prices from the API (see `@/lib/live-prices`). */
+export const revalidate = 300;
+
+export default async function PricingPage() {
+	await loadLivePrices();
 	return (
 		<>
 			<Section className="pb-12 sm:pb-16">

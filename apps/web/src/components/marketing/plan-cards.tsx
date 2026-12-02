@@ -1,6 +1,14 @@
 "use client";
 
-import { formatCents, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
+import {
+	formatCents,
+	PRICE_ZONE_LIST,
+	SELLABLE_PLAN_LIST,
+} from "@alchemy/shared/plans";
+import {
+	isPlanPausedInZone,
+	SALE_PAUSED_LABEL,
+} from "@alchemy/shared/sale-pauses";
 import { buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
 import { Check } from "lucide-react";
@@ -21,7 +29,7 @@ import {
 	shortPlanName,
 } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
-import { useCatalog } from "@/lib/use-billing";
+import { useCatalog, useLivePrices } from "@/lib/use-billing";
 
 import { planMemoryText } from "./plain-copy";
 
@@ -31,6 +39,8 @@ export function PlanCards() {
 	const [billing, setBilling] = useState<Billing>("monthly");
 	const catalog = useCatalog();
 	const free = isFreeBilling(catalog.data?.billingMode);
+	// Live prices; plans the price watch paused show as unavailable there.
+	const { salePauses } = useLivePrices();
 	const onBillingChange = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) =>
 			setBilling(event.target.value as Billing),
@@ -79,6 +89,9 @@ export function PlanCards() {
 			<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
 				{SELLABLE_PLAN_LIST.map((plan) => {
 					const popular = plan.id === POPULAR_PLAN_ID;
+					const pausedIn = PRICE_ZONE_LIST.filter((zone) =>
+						isPlanPausedInZone(salePauses, plan.id, zone.id)
+					).map((zone) => zone.name);
 					return (
 						<div
 							className={cn(
@@ -94,7 +107,18 @@ export function PlanCards() {
 										Popular
 									</span>
 								) : null}
+								{pausedIn.length > 0 ? (
+									<span className="rounded-full border px-2 py-0.5 font-medium text-xs">
+										{SALE_PAUSED_LABEL}
+									</span>
+								) : null}
 							</h3>
+							{pausedIn.length > 0 ? (
+								<p className="mt-1 text-[13px] text-muted-foreground">
+									Not sold in {pausedIn.join(", ")} right now while we update
+									its price.
+								</p>
+							) : null}
 							<PriceTag className="mt-4" free={free}>
 								{billing === "monthly" ? (
 									<p>

@@ -61,6 +61,10 @@ import {
 import { extendRequestTimeout } from "../lib/request-timeout";
 import { generateSlug } from "../lib/slug";
 import { readJson, readQuery } from "../lib/validate";
+import {
+	assertAddonOnSale,
+	assertPlanChangeOnSale,
+} from "../price-watch/sale-guard";
 import type { JobQueue } from "../provisioner/queue";
 import {
 	assertAccountScope,
@@ -511,6 +515,8 @@ export function createServerRoutes(deps: AppDeps) {
 		const { extraStorageGb, planId } = await readJson(c, ChangePlanInputSchema);
 		// v5 B6: a plan change changes what the owner pays.
 		await assertConsent(user.id);
+		// The price watch paused new sales of the target plan in this zone.
+		assertPlanChangeOnSale(current, planId);
 		await assertPlanInStock(deps, current, planId);
 		let server = current;
 		if (server.trial?.active) {
@@ -733,6 +739,10 @@ async function updateServer(
 	}
 ): Promise<GameServerDoc> {
 	const { addonSwitch, game, input, server, serverId, user } = request;
+	// The price watch paused new sales of the add-on (turning it off is fine).
+	if (addonSwitch?.enabled && !addonSwitch.handler.isOn(server)) {
+		assertAddonOnSale(addonSwitch.handler.addon);
+	}
 	const addon: AddonUpdate = addonSwitch
 		? await addonSwitch.handler.plan(deps, server, addonSwitch.enabled, user)
 		: {
@@ -829,6 +839,8 @@ export function resolveCreateInput(
 			throw staticIpUnavailable("trial");
 		}
 		assertStaticIpAllowed({ trial: null }, config);
+		// The price watch paused new sales of the add-on.
+		assertAddonOnSale(STATIC_IP_ADDON);
 		// The add-on goes on the new server's own bill; subscription billing
 		// cannot carry it (no add-on has a checkout of its own).
 		const serverMode = billing.mode === "disabled" ? "free" : billing.mode;

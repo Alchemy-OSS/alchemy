@@ -330,10 +330,16 @@ export const PLANS: Record<PlanId, Plan> = {
  * (Hermes in the native app) work too.
  */
 export const PLAN_LIST: Plan[] = [...Object.values(PLANS)].sort(
-	(a, b) =>
+	comparePlanPrices
+);
+
+/** Cheapest first: monthly price, then hourly price (the PLAN_LIST order). */
+export function comparePlanPrices(a: Plan, b: Plan): number {
+	return (
 		a.priceMonthlyCents - b.priceMonthlyCents ||
 		a.priceHourlyCents - b.priceHourlyCents
-);
+	);
+}
 
 /**
  * v5 B1: plans offered to new customers, cheapest first. Pricing page,

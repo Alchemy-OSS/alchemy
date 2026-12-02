@@ -22,6 +22,8 @@ export const routes = {
 	accountSftp: "/account/sftp" as Route,
 	/** Operator fleet view (v4 F4), only for `AccountDto.isAdmin`. */
 	admin: "/admin" as Route,
+	/** Operator price watch: costs, prices, margins and paused items. */
+	adminPrices: "/admin/prices" as Route,
 	dashboard: "/dashboard" as Route,
 	deploy: (params?: { game?: string; plan?: string }) => {
 		const search = new URLSearchParams();

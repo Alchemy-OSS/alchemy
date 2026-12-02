@@ -222,13 +222,15 @@ export function createHealthRoutes(deps: AppDeps) {
 				const c = yield* HonoContext;
 				const config = yield* ServerConfig;
 				const { hub } = yield* AgentTunnel;
-				const { runtime } = yield* Deps;
+				const { priceWatch, runtime } = yield* Deps;
 				return c.json({
 					agentsConnected: hub.connectedServerIds().length,
 					billingMode: config.billingMode,
 					draining: runtime?.draining ?? false,
 					ok: true,
 					provisioner: config.provisionerDriver,
+					// Last check, status and paused items (no token, no raw response).
+					...(priceWatch ? { priceWatch: priceWatch.summary() } : {}),
 				});
 			})
 		)

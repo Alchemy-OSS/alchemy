@@ -12,7 +12,16 @@ import {
 	type Plan,
 	planSupportsGame,
 	SELLABLE_PLAN_LIST,
+	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
+import {
+	isAddonPaused,
+	isPlanPaused,
+	isPlanPausedAnywhere,
+	SALE_PAUSED_LABEL,
+	type SalePauses,
+	salePausedMessage,
+} from "@alchemy/shared/sale-pauses";
 import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
 import { Input } from "@alchemy/ui/components/input";
@@ -27,7 +36,7 @@ import {
 import { Switch } from "@alchemy/ui/components/switch";
 import { cn } from "@alchemy/ui/lib/utils";
 import { BellRing, Check, ChevronDown, Eye, EyeOff, Lock } from "lucide-react";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 
 import { BetaBadge } from "@/components/beta-badge";
 import { ChoiceCard } from "@/components/choice-card";
@@ -70,6 +79,7 @@ import {
 	staticIpTitleFor,
 	withoutStaticIpNoteFor,
 } from "@/lib/static-ip";
+import { useLivePrices } from "@/lib/use-billing";
 
 import { STEP_HEADING_ID } from "./deploy-state";
 
@@ -155,6 +165,7 @@ function planReason(input: {
 	plan: Plan;
 	region: LocationInfo | undefined;
 	availability: PlanAvailabilityResponse | undefined;
+	salePauses: SalePauses;
 }): string | null {
 	const { availability, game, plan, region } = input;
 	if (!planSupportsGame(plan, game)) {
@@ -162,6 +173,9 @@ function planReason(input: {
 	}
 	if (!region) {
 		return null;
+	}
+	if (isPlanPaused(input.salePauses, plan.id, region.id)) {
+		return `${SALE_PAUSED_LABEL} in ${region.city} while we update its price. Pick another region to use this plan.`;
 	}
 	const stock = planStock(plan, region.id, availability);
 	if (stock === "sold_out") {
@@ -191,6 +205,8 @@ export function StepPlan({
 }) {
 	const region = location ? LOCATIONS[location] : undefined;
 	const free = isFreeBilling(billingMode);
+	// Live prices and sale pauses (re-renders when the catalog changes them).
+	const { salePauses } = useLivePrices();
 	const pick = SELLABLE_PLAN_LIST.find(
 		(plan) => isRecommendedPlan(plan, game) && planSupportsGame(plan, game)
 	);
@@ -218,7 +234,16 @@ export function StepPlan({
 			<div className="grid gap-2">
 				{SELLABLE_PLAN_LIST.map((plan) => {
 					const supported = planSupportsGame(plan, game);
-					const reason = planReason({ availability, game, plan, region });
+					const reason = planReason({
+						availability,
+						game,
+						plan,
+						region,
+						salePauses,
+					});
+					const paused = region
+						? isPlanPaused(salePauses, plan.id, region.id)
+						: isPlanPausedAnywhere(salePauses, plan.id);
 					const soldOutEverywhere =
 						supported && !planInStockAnywhere(plan, availability);
 					const recommended = supported && isRecommendedPlan(plan, game);
@@ -238,6 +263,9 @@ export function StepPlan({
 										{plan.name}
 										{soldOutEverywhere ? (
 											<Badge variant="outline">Sold out · waitlist</Badge>
+										) : null}
+										{paused ? (
+											<Badge variant="outline">{SALE_PAUSED_LABEL}</Badge>
 										) : null}
 									</p>
 									<p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
@@ -489,11 +517,22 @@ export interface StaticIpChoice {
 
 function StaticIpOption({ choice }: { choice: StaticIpChoice }) {
 	const id = useId();
+	// The price watch paused new sales of the add-on: it cannot be chosen.
+	const { salePauses } = useLivePrices();
+	const paused = isAddonPaused(salePauses, STATIC_IP_ADDON.id);
+	const { checked, onChange } = choice;
+	useEffect(() => {
+		if (paused && checked) {
+			onChange(false);
+		}
+	}, [checked, onChange, paused]);
 	// Design's plain copy for games that wake by joining; the game-specific
 	// line (no wake promise) for the ones that cannot.
 	const wakes = gameWakesOnConnect(choice.game);
 	let note = WITHOUT_STATIC_IP_PLAIN;
-	if (choice.checked) {
+	if (paused) {
+		note = salePausedMessage(staticIpTitleFor(choice.game));
+	} else if (choice.checked) {
 		note = STATIC_IP_ON_NOTE;
 	} else if (!wakes) {
 		note = withoutStaticIpNoteFor(choice.game);
@@ -505,7 +544,8 @@ function StaticIpOption({ choice }: { choice: StaticIpChoice }) {
 			<div className="flex items-start gap-3">
 				<Switch
 					aria-describedby={noteId}
-					checked={choice.checked}
+					checked={choice.checked && !paused}
+					disabled={paused}
 					id={id}
 					onCheckedChange={choice.onChange}
 				/>

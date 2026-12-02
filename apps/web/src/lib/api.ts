@@ -113,6 +113,10 @@ import type {
 	PlayerActionResponse,
 	PlayersSnapshot,
 } from "@alchemy/shared/players";
+import type {
+	PriceWatchAdmin,
+	PriceWatchSummary,
+} from "@alchemy/shared/price-watch/dto";
 import type { FileEntry, PowerState, Stats } from "@alchemy/shared/protocol";
 import type {
 	PublicServerStatusDto,
@@ -352,6 +356,12 @@ export const api = {
 
 	/** Operator fleet view (F4); 404 for non-operators. */
 	admin: {
+		/** Accept the prices Hetzner returns now (the sanity guard refused them). */
+		acceptPriceWatch: () =>
+			request<{ summary: PriceWatchSummary }>(
+				"POST",
+				"/admin/price-watch/accept"
+			),
 		cancelRollout: (rolloutId: string) =>
 			request<FleetRolloutDto>(
 				"POST",
@@ -365,6 +375,8 @@ export const api = {
 				"POST",
 				`/admin/fleet/rollouts/${enc(rolloutId)}/halt`
 			),
+		/** The price watch: every item's cost, price and margin, pauses, versions. */
+		priceWatch: () => request<PriceWatchAdmin>("GET", "/admin/price-watch"),
 		redeploy: (input: FleetRedeployInput) =>
 			request<FleetRolloutDto>("POST", "/admin/fleet/redeploy", input as Json),
 		resumeRollout: (rolloutId: string) =>
@@ -372,6 +384,9 @@ export const api = {
 				"POST",
 				`/admin/fleet/rollouts/${enc(rolloutId)}/resume`
 			),
+		/** Run the price watch now. */
+		runPriceWatch: () =>
+			request<{ summary: PriceWatchSummary }>("POST", "/admin/price-watch/run"),
 	},
 
 	aiUrl: (id: string) => `${SERVER_URL}/api/servers/${id}/ai`,

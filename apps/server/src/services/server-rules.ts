@@ -13,6 +13,7 @@ import {
 
 import { ApiHttpError, conflict } from "../lib/errors";
 import type { HetznerAvailability } from "../lib/hetzner-availability";
+import { assertPlanOnSale } from "../price-watch/sale-guard";
 import type { CapacityGauge } from "./capacity-gauge";
 
 /** 400 `plan_not_sellable` (v5 B1). */
@@ -50,7 +51,8 @@ export interface SellDeps {
 /**
  * v5 B1/B3/B5: whether a new server (create, checkout, trial upgrade) of
  * `plan` may be sold in `location`, checked before any Polar call:
- * the plan is sellable (400 `plan_not_sellable`), the location is open,
+ * the plan is sellable (400 `plan_not_sellable`), the price watch has
+ * not paused it in the location's zone (409 `sale_paused`), the location is open,
  * Hetzner has stock and the account is below its limits (409
  * `capacity_unavailable` with `region_closed` / `sold_out` /
  * `account_limit`).
@@ -69,6 +71,8 @@ export async function assertCanSell(
 	if (!plan.sellable) {
 		throw planNotSellable(plan);
 	}
+	// The price watch paused new sales of the plan in this zone.
+	assertPlanOnSale(plan, location);
 	if (!isLocationOpen(location)) {
 		throw capacityUnavailable({
 			location,

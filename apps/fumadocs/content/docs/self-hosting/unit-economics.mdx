@@ -60,7 +60,86 @@ Things that make costs move:
   existing server may fall back to another shared type with the same memory (CX in
   the EU, the first CPX generation in the US). Each one is logged and alerted on.
 
-## Checking prices against Hetzner
+## The automatic price watch
+
+The API watches Hetzner's prices by itself, so a price change at Hetzner never
+leaves a plan selling at a loss. It runs where real Hetzner billing applies (the
+`alchemy` driver with `HCLOUD_TOKEN`); on the local simulator `/health` reports
+it as `not_applicable` and the prices in `plans.ts` stay in use.
+
+**What it checks.** At startup and every 6 hours one API instance (a
+`platform_locks` lease) reads `GET /v1/pricing` through the customer project's
+request budget (it skips the read while the budget is at its reserve, so wakes
+come first) and the ECB daily EUR to USD reference rate. Costs are converted at the
+higher of the live rate and the buffered 1.19. It then costs every price on sale
+with the same core as the script: each sellable plan's monthly, running and asleep
+price in every sellable price zone, against the zone's most expensive location, and
+every add-on with a Hetzner cost (the Static IP). A price field or add-on added to
+the tables in `plans.ts` or `addons.ts` is picked up without extra code. Every run
+is stored in MongoDB (`price_snapshots`) with the fetched prices and the diff
+against the previous ones.
+
+**The price book.** Sell prices come from a versioned price book in MongoDB
+(`price_books`). Version 0 is the static prices in `plans.ts` and `addons.ts`,
+which stay the seed and the offline fallback. Every price reader follows the live
+version: the API installs it at start and after each change, and `GET /api/catalog`
+carries it (`priceBook`, with the pause list in `salePauses`) for the panel, the
+pricing pages and other clients.
+
+**Automatic price rises.** When a cost (or the euro above the buffer) puts a price
+below the margin it had in version 0, the watch publishes a new version that restores
+that margin, at least <Fact name="minSellableMargin" /> plus 2 points, rounded up
+to the usual steps (monthly prices end in .99). Prices are never lowered
+automatically: a cost decrease is recorded and alerted only.
+
+**Polar follows.** A new version goes live once Polar has it: the watch creates or
+updates the products and meter prices through Polar's API (Polar archives replaced
+prices; existing subscriptions keep theirs). On the first start it also creates any
+missing products and meters from the live version, and stores their ids in
+`polar_catalog`; ids in `POLAR_PRODUCTS` always win. A failing sync retries with a
+growing wait and alerts at the 1st, 4th, 16th failure and so on.
+
+**Sales pause, never existing servers.** An item below <Fact name="minSellableMargin" />
+(a plan in one price zone, or an add-on) cannot be bought, chosen as a plan change
+target or switched on until its margin is back at least 2 points above the floor:
+the API answers 409 `sale_paused` and the purchase screen, pricing page and add-on
+card show it as temporarily unavailable. Running servers and existing subscriptions
+keep working unchanged. A pause lasts until the new price is live in Polar.
+
+**Existing customers get notice.** When a version goes live, every subscription that
+pays a raised price gets an email (through the normal email sender) with the old
+price, the new price and the date: its first renewal at least 30 days later. Until
+then it keeps the old price; in the billing period that ends on that date the watch
+moves the subscription to the new price in Polar from its next period, with no human
+step. Notices are tracked per subscription in `price_notices`. Without an email
+sender configured nothing is sent and no existing price rises; the failure is alerted.
+
+**Sanity guard.** A fetched price list that looks wrong (a line moving more than 50%
+at once, a line missing, another currency, or a body that cannot be read) is recorded
+but not used: nothing is repriced, the items it touches are paused, and operators are
+alerted. If the new prices are real, accept them on the operator price page. A failed
+fetch never changes a price or pauses a sale by itself: the last good prices stay in
+use, and operators are alerted once the data is older than 24 hours.
+
+**Alerts** go to `ADMIN_EMAILS` and `OPS_ALERT_WEBHOOK_URL` on every Hetzner price
+line change, an item paused or resumed, the euro above the buffer, data older than
+24 hours, a price list that looks wrong, every price rise (old and new price) and
+when it goes live with the number of customers notified. Each names the item, the old
+and new cost, our price, the margin and the existing subscriptions that now earn below
+the floor.
+
+**Where to look.**
+
+- `GET /health` has a short `priceWatch` summary: last check, status, live and
+  waiting price book versions and paused items (no token, no raw response).
+- The operator page `/admin/prices` (for `ADMIN_EMAILS`) shows every item's cost,
+  price and margin, what is paused, the FX rate, the price book versions with their
+  Polar and notice state, and has **Run now** and **Accept Hetzner's prices**.
+- The same data for scripts: `GET /internal/admin/v1/price-watch`,
+  `POST /internal/admin/v1/price-watch/run` and `POST /internal/admin/v1/price-watch/accept`
+  with `Authorization: Bearer $ADMIN_TOKEN`.
+
+## Checking prices against Hetzner by hand
 
 ```bash
 # live prices; a read-only token of either project is enough
@@ -98,24 +177,28 @@ OK: every sellable price has at least 10.0% gross margin.
 | `1` | At least one sellable price is below the gate; the offending prices are listed |
 | `2` | Usage error, or the Hetzner API failed |
 
-Run it:
+The script checks the static prices (version 0 of the price book); the live
+version is on the operator price page. Run it:
 
-- before creating or changing any Polar price;
-- whenever Hetzner announces a price change;
+- before changing any static price in `plans.ts` or `addons.ts`;
+- whenever Hetzner announces a price change, to see the effect before the watch
+  acts on it;
 - weekly in CI: `.github/workflows/platform-scheduled.yml` runs it every Monday
   against live prices and opens an `ops-alert` issue when a margin drops below the
   gate (see [Hetzner checks in CI](/docs/self-hosting/observability#hetzner-checks-in-ci)).
 
-When it fails, raise the price in `plans.ts` (and in Polar), or stop selling the plan
-(`sellable: false`). Never lower the gate to make it pass.
+When it fails, raise the price in `plans.ts`, or stop selling the plan
+(`sellable: false`); in production the price watch has already raised the live
+price by then. Never lower the gate to make it pass.
 
 ## Polar meters
 
 In usage mode the API sends `gameserver.runtime` events with `metadata.state`
 (`running`, `hibernated` or `static_ip`) and `metadata.minutes`. Create one Polar
 meter per plan and state, filtering on `metadata.planId` and `metadata.state` and
-summing `metadata.minutes`. Polar prices meters per unit, so use the per-minute
-prices the script prints (hourly cents ÷ 60):
+summing `metadata.minutes`. The price watch creates these meters and the products
+in Polar by itself (see above); the script prints the same per-minute prices
+(hourly cents ÷ 60, rounded up at Polar's 12 decimals):
 
 ```
 Polar meter prices (cents per minute):
