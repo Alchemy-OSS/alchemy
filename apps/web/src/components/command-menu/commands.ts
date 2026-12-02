@@ -6,13 +6,12 @@ import {
 	serverAccess,
 } from "@alchemy/shared/permissions";
 import { supportsWorlds } from "@alchemy/shared/worlds";
-
+import { BRAND } from "@/lib/branding";
 import { canSeeTab } from "@/lib/panel/access";
 import { canForceKill, visiblePowerActions } from "@/lib/panel/live-state";
 import { routes } from "@/lib/routes";
 import { getStatusView } from "@/lib/server-status";
 import { trialHoursUsedUp } from "@/lib/trial";
-
 import { rankEntries } from "./rank";
 import { RECENT_LIMIT } from "./recent";
 
@@ -110,7 +109,7 @@ const TABS = [
 	{ icon: "schedules", label: "Schedules", segment: "schedules" },
 	{ icon: "worlds", label: "Worlds", segment: "worlds" },
 	{ icon: "activity", label: "Activity", segment: "activity" },
-	{ icon: "assistant", label: "Assistant", segment: "assistant" },
+	{ icon: "assistant", label: `Ask ${BRAND.name}`, segment: "assistant" },
 	{ icon: "settings", label: "Settings", segment: "settings" },
 ] as const satisfies readonly {
 	icon: CommandIcon;
@@ -120,7 +119,7 @@ const TABS = [
 
 const TAB_KEYWORDS: Record<string, readonly string[]> = {
 	activity: ["log", "history", "crashes"],
-	assistant: ["ai", "chat", "help"],
+	assistant: ["ai", "assistant", "chat", "help"],
 	backups: ["restore", "snapshot"],
 	console: ["terminal", "logs", "command"],
 	files: ["file manager", "editor", "upload"],

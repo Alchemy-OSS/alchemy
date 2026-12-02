@@ -46,6 +46,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
+import { BRAND } from "@/lib/branding";
 import { isImeComposing } from "@/lib/ime";
 import { suggestedPrompts } from "@/lib/panel/game-helpers";
 import { usePanel } from "../panel-context";
@@ -278,9 +279,10 @@ export function AssistantTab() {
 			<div className="flex h-[70vh] min-h-[28rem] flex-col rounded-xl bg-card">
 				<header className="flex items-center justify-between gap-3 px-4 py-2.5">
 					<div className="min-w-0">
-						<h2 className="font-medium text-sm">Server assistant</h2>
+						<h2 className="font-medium text-sm">{BRAND.name}</h2>
 						<p className="truncate text-muted-foreground text-xs">
-							Reads logs, edits configs and runs commands on {server.name}.
+							Your AI for {server.name}: it reads logs, edits configs and runs
+							commands.
 						</p>
 					</div>
 					<Button
@@ -336,7 +338,7 @@ export function AssistantTab() {
 												<Message align={isUser ? "end" : "start"}>
 													<MessageContent>
 														<MessageHeader>
-															{isUser ? "You" : "Assistant"}
+															{isUser ? "You" : BRAND.name}
 														</MessageHeader>
 														<Bubble
 															align={isUser ? "end" : "start"}
@@ -381,7 +383,7 @@ export function AssistantTab() {
 					{error ? (
 						<Alert variant="destructive">
 							<AlertTriangle />
-							<AlertTitle>The assistant hit an error</AlertTitle>
+							<AlertTitle>{BRAND.name} hit an error</AlertTitle>
 							<AlertDescription>
 								{error.message || "Request failed"}
 							</AlertDescription>
@@ -394,14 +396,14 @@ export function AssistantTab() {
 					) : null}
 					{agentOnline ? null : (
 						<p className="text-muted-foreground text-xs">
-							The server is offline, so the assistant can't read live console
+							The server is offline, so {BRAND.name} can't read live console
 							output or files right now.
 						</p>
 					)}
 					<form className="mx-auto w-full max-w-3xl" onSubmit={onSubmit}>
 						<InputGroup>
 							<InputGroupTextarea
-								aria-label="Message the assistant"
+								aria-label={`Message ${BRAND.name}`}
 								autoComplete="off"
 								className="max-h-32 min-h-14"
 								maxLength={8000}

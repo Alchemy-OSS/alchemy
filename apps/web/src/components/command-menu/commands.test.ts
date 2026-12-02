@@ -218,7 +218,7 @@ describe("visibleTabs", () => {
 			"Schedules",
 			"Worlds",
 			"Activity",
-			"Assistant",
+			"Ask Alchemy",
 			"Settings",
 		]);
 	});
@@ -236,7 +236,7 @@ describe("visibleTabs", () => {
 			"Overview",
 			"Console",
 			"Activity",
-			"Assistant",
+			"Ask Alchemy",
 			"Settings",
 		]);
 	});

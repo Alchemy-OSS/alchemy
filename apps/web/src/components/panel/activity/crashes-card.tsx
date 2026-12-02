@@ -30,6 +30,7 @@ import Link from "next/link";
 import { useCallback } from "react";
 
 import { api } from "@/lib/api";
+import { BRAND } from "@/lib/branding";
 import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
 import {
 	assistantAvailable,
@@ -42,7 +43,6 @@ import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import { incidentJavaSwitch, javaSwitchHref } from "@/lib/panel/java-runtime";
 import { panelKeys } from "@/lib/panel/queries";
 import { useFeatures } from "@/lib/use-billing";
-
 import { usePanel } from "../panel-context";
 
 function SignatureRow({
@@ -179,7 +179,7 @@ function IncidentItem({
 						size="sm"
 						variant="outline"
 					>
-						<Bot /> Explain with assistant
+						<Bot /> Ask {BRAND.name} why
 					</Button>
 				) : null}
 			</div>
@@ -196,7 +196,7 @@ function IncidentItem({
 			) : (
 				<p className="text-muted-foreground text-xs">
 					No known crash pattern matched. Check the console output below or ask
-					the assistant.
+					{BRAND.name}.
 				</p>
 			)}
 			<div className="grid gap-1">
