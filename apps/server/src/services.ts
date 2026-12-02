@@ -5,6 +5,7 @@ import { agentBuildId } from "@alchemy/infra/bundle-hash";
 import { MAX_CONCURRENT_UPLOADS_PER_USER } from "@alchemy/shared/api";
 import { BillingService } from "./billing/service";
 import { type AppConfig, loadConfig } from "./config";
+import { createCreditsServices } from "./credits";
 import { ENV } from "./env.server";
 import { createFeatureServices } from "./feature-services";
 import {
@@ -25,6 +26,7 @@ import { revokeAccountCredentials } from "./services/account-deletion";
 import { recordAccountAuthEvent } from "./services/account-security";
 import { ApiKeyService } from "./services/api-keys";
 import { ModrinthClient } from "./services/modrinth";
+import { sendOpsEvent } from "./services/platform-watchdog";
 import { ServerStore } from "./services/server-store";
 import {
 	type AgentHookObservers,
@@ -149,6 +151,21 @@ export async function createServices(
 			userId,
 		});
 	};
+	const credits = createCreditsServices({
+		alert: (event) =>
+			sendOpsEvent(
+				{
+					config,
+					emailOperators: (subject, text) =>
+						features.capacity.emailOperators(subject, text),
+				},
+				event
+			),
+		billingEnabled: config.billingMode !== "disabled",
+		// No Polar credits adapter is part of this build: with billing on, the
+		// wallet refuses every paid AI answer with `credits_unavailable`.
+		polar: null,
+	});
 	return {
 		...features,
 		apiKeys,
@@ -156,6 +173,7 @@ export async function createServices(
 		billing,
 		bus,
 		config,
+		credits,
 		email,
 		hub,
 		limits: createLimits(),
