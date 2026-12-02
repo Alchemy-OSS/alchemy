@@ -15,7 +15,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
 			{...props}
 		>
 			<CheckboxPrimitive.Indicator
-				className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
+				className="grid place-content-center text-current transition-[opacity,scale] duration-250 ease-spring data-ending-style:scale-75 data-starting-style:scale-50 data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-150 [&>svg]:size-3.5"
 				data-slot="checkbox-indicator"
 			>
 				<CheckIcon />
