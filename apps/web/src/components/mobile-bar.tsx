@@ -107,6 +107,9 @@ function BarFade() {
 			style={{
 				background:
 					"linear-gradient(to top, var(--background) calc(64px + env(safe-area-inset-bottom)), transparent)",
+				// globals.css lifts every `fixed bottom-0` above the bar; the fade
+				// must stay under it, so its edge is pinned here, where it wins.
+				bottom: 0,
 				height: "calc(140px + env(safe-area-inset-bottom))",
 			}}
 		/>
