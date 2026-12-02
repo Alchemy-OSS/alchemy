@@ -1,0 +1,56 @@
+---
+title: Agent Skills
+description: Install the Alchemy Agent Skills so Claude Code, Codex, Cursor and other agents know how to set up, deploy, run, fix and self-host Alchemy.
+icon: Puzzle
+---
+
+Agent Skills are short instruction files that teach an agent one task. Alchemy
+keeps its skills in the `skills/` folder of the
+[Alchemy repository](https://github.com/amajorai/alchemy), in the open
+[Agent Skills format](https://agentskills.io/specification): one folder per
+skill with a `SKILL.md` file. An agent loads a skill only when your request
+needs it.
+
+| Skill | What it teaches the agent |
+| --- | --- |
+| `alchemy-setup` | Get an API key, connect the MCP server to your agent or use the SDK, and check it with a read-only call. |
+| `alchemy-deploy-server` | Choose a game, plan and region, create the server, wait until it is ready and hand back the address. |
+| `alchemy-manage-server` | Start, stop, sleep, wake, console commands, backups, schedules and mods. |
+| `alchemy-buy-and-build` | Plan a server with add-ons, show the quote, wait for your approval, apply the plan and wait for the server. |
+| `alchemy-troubleshoot` | Crashes, logs, players who cannot join, common game errors and where to read them. |
+| `alchemy-self-host` | Run Alchemy on your own infrastructure. |
+
+## Install
+
+With the [skills](https://github.com/vercel-labs/skills) installer, from the
+folder of your project:
+
+```bash
+npx skills add amajorai/alchemy
+```
+
+It finds the skills in the repository and asks which agents to install them
+for, such as Claude Code, Codex or Cursor. To install one skill only:
+
+```bash
+npx skills add amajorai/alchemy --skill alchemy-setup
+```
+
+Add `-g` to install them for every project instead of the current one.
+
+### By hand
+
+Copy a skill folder from `skills/` into your agent's skills folder. For
+Claude Code that is `~/.claude/skills/<skill-name>/` for every project, or
+`.claude/skills/<skill-name>/` inside one project.
+
+## What the skills will not do
+
+The skills follow the same rules as the [MCP server](/docs/ai-agents/mcp):
+
+- They never ask you to paste an API key into the chat. The key goes into the
+  agent's settings or the environment, as `ALCHEMY_API_KEY`.
+- They start read-only, and only change a server when you asked for that
+  change.
+- They never buy anything without showing you the quote and getting your yes.
+  Prices come from Alchemy, never from the skill.

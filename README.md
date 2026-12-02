@@ -184,3 +184,16 @@ In short: you may use, change and self-host it, also commercially. If you run a 
 Two parts have a different license: the client SDK and CLI in [`packages/sdk`](packages/sdk) and the MCP server in [`packages/mcp`](packages/mcp) are MIT licensed ([SDK](packages/sdk/LICENSE), [MCP server](packages/mcp/LICENSE)), so programs that only call the API through them can keep any license.
 
 Minecraft is a trademark of Mojang Synergies AB. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. Team Fortress 2 and Counter-Strike 2 are trademarks of Valve Corporation. All other game names and logos belong to their owners and are not licensed by this project.
+
+
+## Use with AI agents
+
+Claude, Cursor, Codex and other agents can run Alchemy servers for you:
+
+- MCP server: `npx -y @amajorai/alchemy-mcp`, with `ALCHEMY_API_KEY` and
+  `ALCHEMY_API_URL` in its settings. Read-only until you set
+  `ALCHEMY_MCP_ACTIONS=1`. The **Connect an AI agent** card under Account,
+  API keys has the config for each client.
+- Agent Skills in [skills/](skills/README.md): `npx skills add amajorai/alchemy`.
+- Docs for agents: [AI agents](apps/fumadocs/content/docs/ai-agents/index.mdx),
+  `/llms.txt` and the agent setup guide `/setup.md` on the docs site.

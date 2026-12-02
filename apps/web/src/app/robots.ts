@@ -1,3 +1,4 @@
+import { buildRobots } from "@alchemy/shared/ai-crawlers";
 import type { MetadataRoute } from "next";
 
 import { SITE_INDEXABLE, SITE_URL } from "@/lib/site";
@@ -19,15 +20,16 @@ const PRIVATE_PATHS = [
 	"/success",
 ];
 
+/**
+ * Previews and unconfigured deployments are never indexed: without a site URL
+ * and NEXT_PUBLIC_SITE_INDEXING (`1` or `true`), every crawler, AI crawlers
+ * included, gets "disallow /" and no sitemap. When on, AI crawlers may read
+ * public pages like everyone else, and private paths stay closed to them.
+ */
 export default function robots(): MetadataRoute.Robots {
-	if (!(SITE_INDEXABLE && SITE_URL)) {
-		// Previews, unconfigured deployments and sites without
-		// NEXT_PUBLIC_SITE_INDEXING are never indexed.
-		return { rules: { disallow: "/", userAgent: "*" } };
-	}
-	return {
-		host: SITE_URL,
-		rules: { allow: "/", disallow: PRIVATE_PATHS, userAgent: "*" },
-		sitemap: `${SITE_URL}/sitemap.xml`,
-	};
+	return buildRobots({
+		baseUrl: SITE_URL,
+		indexable: SITE_INDEXABLE,
+		privatePaths: PRIVATE_PATHS,
+	});
 }

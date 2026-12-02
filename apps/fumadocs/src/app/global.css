@@ -114,6 +114,7 @@
   --realm-account: oklch(0.56 0.13 75);
   --realm-help: oklch(0.56 0.21 358);
   --realm-api: oklch(0.54 0.11 215);
+  --realm-ai-agents: oklch(0.54 0.12 180);
   --realm-self-hosting: oklch(0.55 0.14 130);
 }
 
@@ -125,6 +126,7 @@
   --realm-account: oklch(0.86 0.15 85);
   --realm-help: oklch(0.8 0.13 355);
   --realm-api: oklch(0.83 0.11 205);
+  --realm-ai-agents: oklch(0.83 0.12 180);
   --realm-self-hosting: oklch(0.85 0.17 128);
 }
 
@@ -148,6 +150,9 @@
 }
 [data-realm="api"] {
   --realm-accent: var(--realm-api);
+}
+[data-realm="ai-agents"] {
+  --realm-accent: var(--realm-ai-agents);
 }
 [data-realm="self-hosting"] {
   --realm-accent: var(--realm-self-hosting);

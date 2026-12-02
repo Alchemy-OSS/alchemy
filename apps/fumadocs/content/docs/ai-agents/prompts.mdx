@@ -1,0 +1,97 @@
+---
+title: Prompts to paste
+description: Ready prompts for Claude, ChatGPT, Cursor and other agents to set up, run, fix and build Alchemy game servers with your API key.
+icon: MessageSquareText
+---
+
+Copy a prompt into your agent and change the parts in brackets. Your agent
+needs the [MCP server](/docs/ai-agents/mcp) set up first, or the
+[Agent Skills](/docs/ai-agents/skills) installed. Never paste your API key into
+the chat: it belongs in the agent's settings.
+
+## Get set up
+
+```text
+Read https://<docs address>/setup.md and connect yourself to my
+Alchemy account. My API key is already in the environment as
+ALCHEMY_API_KEY, do not ask me for it. Start read-only and show me
+my servers.
+```
+
+```text
+Set up the Alchemy MCP server for this agent. Use npx -y
+@amajorai/alchemy-mcp, my API address is <API address>, and read
+the key from ALCHEMY_API_KEY. Tell me which file you changed.
+```
+
+## Look around
+
+```text
+Which of my Alchemy servers are running, who is online on each, and
+what address do players use to join?
+```
+
+```text
+Show me the last 100 console lines of <server name> and tell me if
+anything looks wrong.
+```
+
+```text
+List the backups and schedules of <server name>. Is there a backup
+from the last 24 hours?
+```
+
+## Fix a problem
+
+```text
+My <game> server <server name> keeps crashing. Read the console and
+the latest log file, find the cause and tell me the fix. Do not
+change anything yet.
+```
+
+```text
+Players cannot join <server name>. Check that it is awake and
+running, check the address and player count, and tell me what to do.
+```
+
+## Run a server
+
+These need actions on (`ALCHEMY_MCP_ACTIONS=1`).
+
+```text
+Wake <server name>, wait until players can join, then say "Server is
+up" in the console.
+```
+
+```text
+Make a backup of <server name> called "Before update", then restart
+it.
+```
+
+```text
+Put every server with nobody online to sleep. Ask me before each one.
+```
+
+## Build a new server
+
+These need buying turned on, see
+[Let an agent build your server](/docs/ai-agents/build-with-an-agent).
+
+```text
+Set up a TF2 server with SourceMod, a MySQL database and FastDL in
+Singapore, ask me before paying.
+```
+
+```text
+Set up a Minecraft server on Alchemy for about 10 friends. Pick the
+plan for me, show me the quote and wait for my approval before you
+buy anything. Then give me the address.
+```
+
+```text
+Plan a CS2 server in Europe and show me what it would cost each
+month. Do not buy anything.
+```
+
+Prices always come from Alchemy. To check them yourself, see the
+[plans page](/docs/billing#plans).
