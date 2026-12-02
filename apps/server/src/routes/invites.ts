@@ -5,7 +5,11 @@ import {
 	type ServerInviteFields,
 } from "@alchemy/db/models/server-invite.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
-import { accessFor, normalizePermissions } from "@alchemy/shared/permissions";
+import {
+	accessFor,
+	normalizePermissions,
+	withoutMembersPermission,
+} from "@alchemy/shared/permissions";
 import { Effect } from "effect";
 import { Hono } from "hono";
 
@@ -17,9 +21,11 @@ import {
 	routeParam,
 } from "../effect/hono";
 import { AgentTunnel } from "../effect/services";
+import { currentClientCapabilities } from "../lib/client-capabilities";
 import { ApiHttpError, forbidden } from "../lib/errors";
 import { hashToken } from "../lib/tokens";
 import { logActivity } from "../services/activity";
+import { inviterMayStillInvite } from "../services/member-rules";
 import { requireUser } from "../services/session";
 import { findUser } from "../services/users";
 import type { AppDeps, AppEnv, SessionUser } from "../types";
@@ -49,7 +55,7 @@ async function findInvite(token: string): Promise<InviteLean> {
 	return invite;
 }
 
-/** Throw unless `user` may accept the pending `invite` (status, server, email). */
+/** Throw unless `user` may accept the pending `invite` (status, server, email, sender). */
 async function assertAcceptable(
 	invite: InviteLean,
 	user: SessionUser
@@ -78,6 +84,20 @@ async function assertAcceptable(
 	// sign up as the invitee (whatever the global sign-in policy is).
 	if (!user.emailVerified) {
 		throw forbidden("Verify your email address to accept this invite");
+	}
+	// An invite from a member who was removed or lost those permissions is
+	// revoked when that happens; this catches one that slipped through.
+	const inviter =
+		invite.invitedBy === server.userId
+			? null
+			: await ServerMember.findOne({
+					serverId: invite.serverId,
+					userId: invite.invitedBy,
+				})
+					.lean<ServerMemberFields>()
+					.exec();
+	if (!inviterMayStillInvite(server.userId, inviter, invite)) {
+		throw gone("This invite is no longer valid");
 	}
 }
 
@@ -124,7 +144,13 @@ export function createInviteRoutes(deps: AppDeps) {
 					expiresAt: new Date(invite.expiresAt).toISOString(),
 					gameId: server.gameId,
 					invitedBy: inviter?.name ?? "The owner",
-					permissions: normalizePermissions(invite.permissions),
+					// Clients that cannot parse `members` do not get it (the accept
+					// still grants what the invite holds).
+					permissions: currentClientCapabilities().has("members-admin")
+						? normalizePermissions(invite.permissions)
+						: withoutMembersPermission(
+								normalizePermissions(invite.permissions)
+							),
 					serverName: server.name,
 					status,
 				});

@@ -131,6 +131,19 @@ export function inviteEmail(
 	return { html, subject, text, to: input.to };
 }
 
+/** Sent to the member a server's owner wants to hand the server to. */
+export function transferEmail(input: {
+	ownerName: string;
+	serverName: string;
+	to: string;
+	url: string;
+}): EmailMessage {
+	const subject = `${input.ownerName} wants to make you the owner of "${input.serverName}"`;
+	const text = `${input.ownerName} wants to hand the game server "${input.serverName}" on Alchemy Game Cloud over to you. Nothing changes until you accept.\n\nSign in and open the server's settings to accept or decline: ${input.url}\n\nThe offer expires in 7 days. If you did not expect this email you can ignore it.`;
+	const html = `<p>${escapeHtml(input.ownerName)} wants to hand the game server <strong>${escapeHtml(input.serverName)}</strong> on Alchemy Game Cloud over to you. Nothing changes until you accept.</p><p><a href="${escapeHtml(input.url)}">Open the server's settings</a> to accept or decline.</p><p>The offer expires in 7 days. If you did not expect this email you can ignore it.</p>`;
+	return { html, subject, text, to: input.to };
+}
+
 /** Email address verification body (sign-up, invite acceptance). */
 export function verificationEmail(
 	input: {
