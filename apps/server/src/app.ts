@@ -56,6 +56,7 @@ import { createUnresponsiveRoutes } from "./routes/unresponsive";
 import { createSteamUpdateRoutes } from "./routes/steam-updates";
 import { createWakerRoutes } from "./routes/waker";
 import { needsFreshSession, presentedApiKey } from "./services/session";
+import { createWalletRoutes } from "./routes/wallet";
 import { createTunnelRoutes } from "./tunnel/route";
 import type { AppDeps, AppEnv } from "./types";
 
@@ -397,6 +398,8 @@ export function createApp(deps: AppDeps) {
 	app.route("/", createPublicRoutes(deps));
 	app.route("/", createAccountRoutes(deps));
 	app.route("/", createPrioritySupportRoutes(deps));
+	// Credits wallet (30 Nov 2026).
+	app.route("/", createWalletRoutes(deps));
 	app.route("/api/admin", createAdminRoutes(deps));
 	app.route("/api/invites", createInviteRoutes(deps));
 	// Socket route before the generic server routes (it authenticates itself during the upgrade).

@@ -80,6 +80,7 @@ import {
 } from "./openapi-route";
 import { V7_ROUTES } from "./openapi-v7";
 import { STEAM_UPDATE_ROUTES } from "./openapi-steam-updates";
+import { WALLET_ROUTES } from "./openapi-wallet";
 import {
 	AcceptInviteResponseSchema,
 	CreateInviteInputSchema,
@@ -1217,13 +1218,15 @@ export const PRIORITY_SUPPORT_ROUTES: readonly ApiRoute[] = [
 	}),
 ];
 
-/** Every route of the API (the v1–v4 routes, then {@link V5_ROUTES}, {@link V6_ROUTES} and {@link V7_ROUTES}). */
+/** Every route of the API (the v1–v4 routes, then {@link V5_ROUTES}, {@link V6_ROUTES}, the credits wallet's and {@link V7_ROUTES}). */
 export const API_ROUTES: readonly ApiRoute[] = [
 	...PRE_V5_ROUTES,
 	...V5_ROUTES,
 	...V6_ROUTES,
 	...PRIORITY_SUPPORT_ROUTES,
 	...STEAM_UPDATE_ROUTES,
+	// Before V7_ROUTES: the v7 contract test expects those last.
+	...WALLET_ROUTES,
 	...V7_ROUTES,
 ];
 
