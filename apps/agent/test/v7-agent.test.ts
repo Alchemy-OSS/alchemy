@@ -22,7 +22,8 @@ import { RpcMethods } from "@alchemy/shared/protocol";
 import { AGENT_ENV_KEYS } from "../src/config";
 import { findCrashReport } from "../src/crash-report";
 import { GameManager } from "../src/game";
-import { runFsRead, type SearchGrep, type SearchWalk } from "../src/owned";
+import { runFsRead } from "../src/owned";
+import type { SearchGrep, SearchWalk } from "../src/owned-ops";
 import { PlayerTracker } from "../src/players";
 import type { ParsedParams } from "../src/rpc";
 import type {
