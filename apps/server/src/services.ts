@@ -9,9 +9,8 @@ import { createCreditsServices } from "./credits";
 import { ENV } from "./env.server";
 import { createFeatureServices } from "./feature-services";
 import {
-	createMailSinkTransport,
+	createEmailTransport,
 	createPasswordResetSender,
-	createResendTransport,
 	createVerificationSender,
 } from "./lib/email";
 import { createLimits } from "./lib/limits";
@@ -76,9 +75,7 @@ export async function createServices(
 		store,
 		successUrl: config.polarSuccessUrl,
 	});
-	const email = config.e2e.mailSinkUrl
-		? createMailSinkTransport(config.e2e.mailSinkUrl)
-		: createResendTransport(config.resendApiKey, config.emailFrom);
+	const email = createEmailTransport(config);
 	const sendVerificationEmail = createVerificationSender(email, config.nodeEnv);
 	// v6 U6: the same mailer sends password reset links.
 	const sendResetPassword = createPasswordResetSender(email, config.nodeEnv);

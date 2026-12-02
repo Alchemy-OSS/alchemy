@@ -103,6 +103,8 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		support: { discordUrl: null, email: null, statusPageUrl: null },
 		trialEnabled: true,
 		turnstile: { secretKey: null, siteKey: null },
+		useSendApiKey: null,
+		useSendUrl: null,
 		wakerLocations: [],
 		wakerServerIds: {},
 		wakerToken: null,

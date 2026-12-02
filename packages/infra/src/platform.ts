@@ -59,6 +59,7 @@ import {
 } from "./host-keys";
 import type { BackupConfig } from "./platform-backup";
 import { readBackupInputs } from "./platform-backup";
+import { EMAIL_PASSTHROUGH, emailLaunchWarning } from "./platform-email";
 import {
 	PLATFORM_BUNDLE_CACHE_DIR,
 	PLATFORM_CURRENT_DIR,
@@ -139,9 +140,8 @@ const API_PASSTHROUGH = [
 	"ADMIN_TOKEN",
 	"TRIAL_ENABLED",
 	"AGENT_BUILD_ID",
-	// v5 B8: sign-up verification emails (without a key they only reach the log).
-	"RESEND_API_KEY",
-	"EMAIL_FROM",
+	// v5 B8: sign-up verification emails (./platform-email.ts).
+	...EMAIL_PASSTHROUGH,
 	// v5 H8 / M16: support channels and the status page in catalog features.
 	"SUPPORT_EMAIL",
 	"SUPPORT_DISCORD_URL",
@@ -612,16 +612,9 @@ export const launchWarnings = (
 	env: NodeJS.ProcessEnv,
 	inputs: { docsHost: string | undefined; wakers: WakerInputs }
 ): string[] => {
-	const warnings: string[] = [];
-	if (!optional(env, "RESEND_API_KEY")) {
-		warnings.push(
-			"RESEND_API_KEY is not set: the production API requires email verification but can only write the verification links to its log, so nobody can finish signing up. Set RESEND_API_KEY and EMAIL_FROM."
-		);
-	} else if (!optional(env, "EMAIL_FROM")) {
-		warnings.push(
-			"EMAIL_FROM is not set: verification emails go out from the API's default sender. Set it to an address of a domain verified in Resend."
-		);
-	}
+	const warnings: string[] = [emailLaunchWarning(env)].filter(
+		(w) => w !== null
+	);
 	if (!(inputs.docsHost || optional(env, "NEXT_PUBLIC_DOCS_URL"))) {
 		warnings.push(
 			"PLATFORM_DOCS_HOST is not set: the docs site is not deployed and the web app's Docs links have no target. Set PLATFORM_DOCS_HOST (e.g. docs.<domain>) or NEXT_PUBLIC_DOCS_URL."

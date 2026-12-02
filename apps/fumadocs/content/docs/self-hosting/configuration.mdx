@@ -48,8 +48,10 @@ Environment variables are declared with [varlock](https://varlock.dev) in each a
 | `GOOGLE_GENERATIVE_AI_API_KEY` | – | Enables the AI assistant |
 | `AI_MODEL` | `gemini-2.5-flash` | |
 | `PUBLIC_WEB_URL` | `$CORS_ORIGIN` | Web app base URL used in invite links (`<url>/invite/<token>`) |
-| `RESEND_API_KEY` | – | Sensitive. Sends verification, invitation and [notification](/docs/panel/notifications) emails through [Resend](https://resend.com). **Required in production**, where email addresses must be verified. Elsewhere, without it the owner copies invite links and email channels only log |
-| `EMAIL_FROM` | – | Sender address, e.g. `Alchemy <noreply@yourdomain.com>`. Needed together with `RESEND_API_KEY` |
+| `USESEND_API_KEY` | – | Sensitive. Sends verification, invitation and [notification](/docs/panel/notifications) emails through [useSend](https://usesend.com), hosted or self-hosted. Wins over `RESEND_API_KEY` when both are set. In production one of the two is **required**, because email addresses must be verified |
+| `USESEND_URL` | `https://app.usesend.com` | Base URL of a self-hosted useSend, e.g. `https://send.yourdomain.com` (the API posts to `<url>/api/v1/emails`) |
+| `RESEND_API_KEY` | – | Sensitive. Sends the same emails through [Resend](https://resend.com) when `USESEND_API_KEY` is unset. Without either key, outside production the owner copies invite links and email channels only log |
+| `EMAIL_FROM` | – | Sender address, e.g. `Alchemy <noreply@yourdomain.com>`, on a domain verified in useSend or Resend. Needed together with `USESEND_API_KEY` or `RESEND_API_KEY` |
 | `WAKER_TOKEN` | – | Sensitive, 32+ characters. Shared secret of the [waker](/docs/self-hosting/wakers) VMs; without it the `/internal/waker/v1/*` routes answer `503` |
 | `WAKER_SERVER_IDS` | – | Optional JSON override of the waker's Hetzner server id per location, e.g. `{"fsn1":"12345678"}`. Normally the wakers register themselves |
 
@@ -147,7 +149,7 @@ All optional. Unset keeps the Alchemy name everywhere. The web app has its own
 
 Password reset, two-factor authentication and the sessions list need no
 configuration: reset emails use the same sender as verification emails
-(`RESEND_API_KEY`, `EMAIL_FROM`). Outside production without a sender, the API
+(`USESEND_API_KEY` or `RESEND_API_KEY`, and `EMAIL_FROM`). Outside production without a sender, the API
 logs the reset link instead, as it does for verification links.
 
 Static prices, the trial, locations and the legal version are code, not

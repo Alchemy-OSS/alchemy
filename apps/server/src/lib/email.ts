@@ -1,12 +1,16 @@
 import type { Brand } from "@alchemy/shared/branding";
 
+import type { EmailConfig } from "../config-email";
 import { brandedSender, serverBrand } from "./brand";
 import { createLogger, errorMessage } from "./logger";
 
 const log = createLogger("email");
 
 const RESEND_URL = "https://api.resend.com/emails";
+/** useSend's hosted API; the `usesend-js` SDK falls back to it too. */
+export const USESEND_DEFAULT_URL = "https://app.usesend.com";
 const SEND_TIMEOUT_MS = 10_000;
+const TRAILING_SLASHES = /\/+$/;
 
 export interface EmailMessage {
 	html: string;
@@ -20,23 +24,23 @@ export interface EmailTransport {
 }
 
 /**
- * Resend transport (plain `fetch`, no SDK). Returns null when not
- * configured; callers then show the link to the user instead.
+ * A provider whose send API takes the Resend request shape: one
+ * `POST <endpoint>` with a Bearer key and `{ from, to, subject, text, html }`.
+ * Plain `fetch`, no SDK. The key only ever goes into the header, never a log.
  */
-export function createResendTransport(
-	apiKey: string | null,
-	from: string | null,
-	fetchImpl: typeof fetch = fetch
-): EmailTransport | null {
-	if (!(apiKey && from)) {
-		return null;
-	}
+function createBearerJsonTransport(
+	provider: "resend" | "usesend",
+	endpoint: string,
+	apiKey: string,
+	from: string,
+	fetchImpl: typeof fetch
+): EmailTransport {
 	// BRAND_EMAIL_SENDER_NAME, when set, replaces the display name.
 	const sender = brandedSender(from);
 	return {
 		async send(message) {
 			try {
-				const response = await fetchImpl(RESEND_URL, {
+				const response = await fetchImpl(endpoint, {
 					body: JSON.stringify({
 						from: sender,
 						html: message.html,
@@ -52,7 +56,7 @@ export function createResendTransport(
 					signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
 				});
 				if (!response.ok) {
-					log.warn("resend rejected email", {
+					log.warn(`${provider} rejected email`, {
 						body: (await response.text()).slice(0, 500),
 						status: response.status,
 					});
@@ -60,11 +64,87 @@ export function createResendTransport(
 				}
 				return true;
 			} catch (error) {
-				log.warn("email send failed", { error: errorMessage(error) });
+				log.warn("email send failed", {
+					error: errorMessage(error),
+					provider,
+				});
 				return false;
 			}
 		},
 	};
+}
+
+/**
+ * Resend transport. Returns null when not configured; callers then show the
+ * link to the user instead.
+ */
+export function createResendTransport(
+	apiKey: string | null,
+	from: string | null,
+	fetchImpl: typeof fetch = fetch
+): EmailTransport | null {
+	if (!(apiKey && from)) {
+		return null;
+	}
+	return createBearerJsonTransport(
+		"resend",
+		RESEND_URL,
+		apiKey,
+		from,
+		fetchImpl
+	);
+}
+
+/**
+ * useSend transport (self-hosted, Resend-compatible API), configured like
+ * our other projects: USESEND_API_KEY, USESEND_URL and EMAIL_FROM. Sends
+ * `POST <USESEND_URL>/api/v1/emails`; success is 200 with `{ emailId }`.
+ * Returns null when not configured.
+ */
+export function createUseSendTransport(
+	apiKey: string | null,
+	baseUrl: string | null,
+	from: string | null,
+	fetchImpl: typeof fetch = fetch
+): EmailTransport | null {
+	if (!(apiKey && from)) {
+		return null;
+	}
+	const origin = (baseUrl ?? USESEND_DEFAULT_URL).replace(TRAILING_SLASHES, "");
+	return createBearerJsonTransport(
+		"usesend",
+		`${origin}/api/v1/emails`,
+		apiKey,
+		from,
+		fetchImpl
+	);
+}
+
+export interface EmailTransportConfig extends EmailConfig {
+	e2e: { mailSinkUrl: string | null };
+}
+
+/**
+ * The API's mail transport: the e2e sink when set (refused in production),
+ * else useSend when USESEND_API_KEY and EMAIL_FROM are set, else Resend when
+ * RESEND_API_KEY and EMAIL_FROM are set, else null (the senders then log
+ * links outside production).
+ */
+export function createEmailTransport(
+	config: EmailTransportConfig,
+	fetchImpl: typeof fetch = fetch
+): EmailTransport | null {
+	if (config.e2e.mailSinkUrl) {
+		return createMailSinkTransport(config.e2e.mailSinkUrl, fetchImpl);
+	}
+	return (
+		createUseSendTransport(
+			config.useSendApiKey,
+			config.useSendUrl,
+			config.emailFrom,
+			fetchImpl
+		) ?? createResendTransport(config.resendApiKey, config.emailFrom, fetchImpl)
+	);
 }
 
 /**

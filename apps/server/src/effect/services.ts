@@ -74,7 +74,7 @@ export class Billing extends Context.Service<Billing, BillingService>()(
 ) {}
 
 export interface NotificationsShape {
-	/** Transactional email; null without RESEND_API_KEY / EMAIL_FROM. */
+	/** Transactional email; null without an email key (USESEND_API_KEY or RESEND_API_KEY) and EMAIL_FROM. */
 	readonly email: EmailTransport | null;
 	/** Event notifications; null disables them. */
 	readonly notifier: Notifier | null;

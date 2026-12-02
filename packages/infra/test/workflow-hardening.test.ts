@@ -182,6 +182,7 @@ describe("platform.yml deploy hardening", () => {
 			"RESEND_API_KEY",
 			"SENTRY_DSN",
 			"TURNSTILE_SECRET_KEY",
+			"USESEND_API_KEY",
 			"WAKER_TOKEN",
 			"WAKER_TOKEN_PREVIOUS",
 		]) {

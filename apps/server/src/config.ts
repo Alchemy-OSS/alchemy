@@ -19,7 +19,9 @@ import {
 } from "@alchemy/shared/observability";
 import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 
+import { type EmailConfig, parseEmailConfig } from "./config-email";
 import { parseHetznerLimits } from "./config-hetzner";
+import { blank } from "./config-values";
 import type { CoercedEnvSchema } from "./env";
 import { loadServerBrand } from "./lib/brand";
 import type { PlatformSecret } from "./lib/secret-box";
@@ -27,7 +29,7 @@ import { assertProductionConfig } from "./production-guard";
 
 export type ProvisionerDriverName = "local" | "alchemy";
 
-export interface AppConfig {
+export interface AppConfig extends EmailConfig {
 	/** v4 F4: operators (ADMIN_EMAILS, lower-cased); empty = no /admin. */
 	adminEmails: ReadonlySet<string>;
 	/** v4 F4: bearer token of /internal/admin/v1/fleet/*; null = not mounted. */
@@ -71,8 +73,6 @@ export interface AppConfig {
 		mailSinkUrl: string | null;
 		testRoutes: boolean;
 	};
-	/** Sender of invitation emails (with `resendApiKey`). */
-	emailFrom: string | null;
 	/**
 	 * v5 B4: shared game Firewall ids (GS_GAME_FIREWALL_IDS, raw); null =
 	 * looked up by label.
@@ -146,8 +146,6 @@ export interface AppConfig {
 	 */
 	renownApiUrl: string | null;
 	repoRoot: string;
-	/** Resend API key for invitation emails; null = links are copied by hand. */
-	resendApiKey: string | null;
 	/**
 	 * v7 L3a: the secret generated runtime fallbacks (RCON passwords) derive
 	 * from: RUNTIME_SECRET_VERSION, else the oldest of `platformSecrets`, so
@@ -291,9 +289,6 @@ export function parseWakerServerIds(
 	return out;
 }
 
-const blank = (value: string | undefined | null): string | null =>
-	value && value.trim() !== "" ? value.trim() : null;
-
 /** A second project's token, or null when it is the same project's. */
 const separateToken = (
 	token: string | null,
@@ -423,7 +418,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		databaseUrl: env.DATABASE_URL,
 		dnsZone: blank(env.GS_DNS_ZONE),
 		e2e: parseE2eConfig(env),
-		emailFrom: blank(env.EMAIL_FROM),
+		...parseEmailConfig(env),
 		gameFirewallIds: blank(env.GS_GAME_FIREWALL_IDS),
 		googleApiKey: blank(env.GOOGLE_GENERATIVE_AI_API_KEY),
 		hcloudToken: blank(env.HCLOUD_TOKEN),
@@ -482,7 +477,6 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		),
 		renownApiUrl: blank(env.RENOWN_API_URL),
 		repoRoot,
-		resendApiKey: blank(env.RESEND_API_KEY),
 		runtimeSecret: runtimeSecretFor(
 			platformSecrets,
 			env.RUNTIME_SECRET_VERSION

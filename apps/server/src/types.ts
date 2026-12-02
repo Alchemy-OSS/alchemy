@@ -70,7 +70,7 @@ export interface AppDeps {
 	credits: CreditsServices;
 	/** v4 F5: custom domains. */
 	domains: DomainService;
-	/** Invitation emails; null when RESEND_API_KEY / EMAIL_FROM are unset. */
+	/** Invitation emails; null without an email key (USESEND_API_KEY or RESEND_API_KEY) and EMAIL_FROM. */
 	email: EmailTransport | null;
 	/** v4 F4: fleet view and rollouts. */
 	fleet: FleetService;
