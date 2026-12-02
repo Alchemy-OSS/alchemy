@@ -231,8 +231,7 @@ Create one **recurring product per sellable plan** in Polar, using the slugs
 Then point a Polar webhook at `https://<api-host>/api/auth/polar/webhooks` with at
 least the `order.paid` and `subscription.*` events.
 
-Two settings in the Polar dashboard belong to this setup (see the
-[launch runbook](/docs/self-hosting/launch-runbook)): turn **Enable subscription
+Two settings in the Polar dashboard belong to this setup: turn **Enable subscription
 plan changes** off under **Settings → Customer Portal**, and set the proration
 under **Settings → Subscriptions** to **Prorate & charge now** (`invoice`).
 

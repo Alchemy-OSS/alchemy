@@ -55,8 +55,7 @@ bun packages/infra/node_modules/alchemy/bin/cli.js deploy --config alchemy.run.t
 4. Then `https://app.<domain>` serves the panel and `https://api.<domain>` the
    API. That API address is what `ALCHEMY_API_URL` is for agents.
 
-Before going live, walk through /docs/self-hosting/launch-runbook. For
-backups and recovery see /docs/self-hosting/disaster-recovery, for settings
+Before going live, check /docs/self-hosting/hetzner-limits. For backups and recovery see /docs/self-hosting/disaster-recovery, for settings
 /docs/self-hosting/configuration.
 
 ## Rules

@@ -121,8 +121,7 @@ Production needs MongoDB 7 or newer, a Hetzner Cloud account with two projects, 
 1. [Hetzner and Alchemy setup](apps/fumadocs/content/docs/self-hosting/hetzner-and-alchemy.mdx)
 2. [The platform stack](apps/fumadocs/content/docs/self-hosting/platform-stack.mdx)
 3. [Hetzner limits](apps/fumadocs/content/docs/self-hosting/hetzner-limits.mdx)
-4. [Launch runbook](apps/fumadocs/content/docs/self-hosting/launch-runbook.mdx)
-5. [Logs, metrics and alerts](apps/fumadocs/content/docs/self-hosting/observability.mdx)
+4. [Logs, metrics and alerts](apps/fumadocs/content/docs/self-hosting/observability.mdx)
 
 Plans and prices are yours to set in [`packages/shared/src/plans.ts`](packages/shared/src/plans.ts). `bun scripts/check-unit-economics.ts` compares them with Hetzner's live prices and fails when a plan would lose money.
 
