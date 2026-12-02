@@ -40,18 +40,20 @@ import {
 	PLAYER_ACTION_LABELS,
 } from "@/lib/panel/players";
 import {
-	bulkQuestion,
-	entryCountLabel,
 	filterListEntries,
 	isSourceGame,
 	listAddAction,
 	type PlayerList,
 	type PlayerListEntry,
 	parsePlayerNames,
-	selectionState,
 	targetInput,
-	toggleSelected,
 } from "@/lib/panel/players-pro";
+import {
+	bulkQuestion,
+	entryCountLabel,
+	selectionState,
+	toggleSelected,
+} from "@/lib/panel/players-pro-rows";
 import { panelKeys } from "@/lib/panel/queries";
 
 import { usePanel } from "../panel-context";

@@ -53,10 +53,8 @@ import {
 import { filesHref } from "@/lib/panel/paths";
 import { panelKeys } from "@/lib/panel/queries";
 import { consoleFillHeight } from "@/lib/panel/sections";
-import {
-	type ConsoleListener,
-	useServerSocket,
-} from "@/lib/panel/use-server-socket";
+import type { ConsoleListener } from "@/lib/panel/use-console-buffer";
+import { useServerSocket } from "@/lib/panel/use-server-socket";
 
 import { CrashBanner } from "../crash-banner";
 import { usePanel } from "../panel-context";

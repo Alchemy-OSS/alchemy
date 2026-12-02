@@ -16,8 +16,8 @@ import { errorMessage } from "@/lib/errors";
 import {
 	CONSOLE_FONT_SIZES,
 	type ConsoleViewPrefs,
-	consoleConnection,
 } from "@/lib/panel/console-view";
+import { consoleConnection } from "@/lib/panel/console-view-connection";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 
 import { usePanel } from "../panel-context";

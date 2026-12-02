@@ -1,16 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import type { PlayerListsResponse } from "@alchemy/shared/api";
 import type { Player } from "@alchemy/shared/players";
 
 import {
-	applyActionToLists,
-	batchSummary,
 	broadcastCommand,
-	bulkQuestion,
 	capacityOf,
-	createPlayerKeys,
-	entryCountLabel,
 	filterListEntries,
 	filterPlayers,
 	inputTarget,
@@ -24,19 +18,14 @@ import {
 	messageCommand,
 	nextPlayerSort,
 	onlineRowActions,
-	PLAYER_ACTION_DONE,
 	parsePlayerNames,
 	playerTargetNoun,
-	pruneSelection,
-	retryAfterSeconds,
-	selectionState,
 	sortPlayers,
 	supportsPrivateMessage,
 	targetInput,
-	toggleSelected,
-	undoAction,
-	undoInput,
 } from "./players-pro";
+import { undoAction, undoInput } from "./players-pro-actions";
+import { LISTS } from "./players-pro-fixtures";
 
 function player(name: string, extra: Partial<Player> = {}): Player {
 	return {
@@ -49,46 +38,6 @@ function player(name: string, extra: Partial<Player> = {}): Player {
 		uuid: null,
 		...extra,
 	};
-}
-
-const LISTS: PlayerListsResponse = {
-	lists: [
-		{
-			entries: [{ detail: "Level 4", name: "Alex", uuid: "uuid-alex" }],
-			key: "ops",
-			label: "Operators",
-			path: "ops.json",
-		},
-		{
-			entries: [
-				{ detail: null, name: "Alex", uuid: null },
-				{ detail: null, name: "Steve", uuid: null },
-			],
-			key: "whitelist",
-			label: "Whitelist",
-			path: "whitelist.json",
-		},
-		{
-			entries: [{ detail: "Griefing", name: "Herobrine", uuid: null }],
-			key: "banned",
-			label: "Banned players",
-			path: "banned-players.json",
-		},
-		{
-			entries: [{ detail: null, name: "10.0.0.1", uuid: null }],
-			key: "banned-ips",
-			label: "Banned IPs",
-			path: "banned-ips.json",
-		},
-	],
-};
-
-function names(response: PlayerListsResponse, key: string): string[] {
-	return (
-		response.lists
-			.find((list) => list.key === key)
-			?.entries.map((entry) => entry.name) ?? []
-	);
 }
 
 describe("player names", () => {
@@ -423,173 +372,5 @@ describe("capacity", () => {
 	test("an unknown maximum shows only the count", () => {
 		expect(capacityOf(3, 0)).toEqual({ fraction: 0, full: false, label: "3" });
 		expect(capacityOf(3, -1).label).toBe("3");
-	});
-});
-
-describe("lists kept in step with an action", () => {
-	test("a ban adds the player with the reason", () => {
-		const next = applyActionToLists(LISTS, {
-			action: "ban",
-			name: "Griefer",
-			reason: " Lava ",
-		});
-		expect(names(next, "banned")).toEqual(["Herobrine", "Griefer"]);
-		expect(next.lists[2]?.entries[1]).toEqual({
-			detail: "Lava",
-			name: "Griefer",
-			uuid: null,
-		});
-		expect(names(next, "banned-ips")).toEqual(["10.0.0.1"]);
-	});
-
-	test("an unban removes the player, any case", () => {
-		const next = applyActionToLists(LISTS, {
-			action: "pardon",
-			name: "herobrine",
-		});
-		expect(names(next, "banned")).toEqual([]);
-	});
-
-	test("adding someone who is already listed changes nothing", () => {
-		const next = applyActionToLists(LISTS, {
-			action: "whitelist_add",
-			name: "steve",
-		});
-		expect(next.lists[1]).toBe(LISTS.lists[1]);
-	});
-
-	test("removing someone who is not listed changes nothing", () => {
-		const next = applyActionToLists(LISTS, { action: "deop", name: "Nobody" });
-		expect(next.lists[0]).toBe(LISTS.lists[0]);
-	});
-
-	test("op and deop only touch the operators", () => {
-		const added = applyActionToLists(LISTS, { action: "op", name: "Steve" });
-		expect(names(added, "ops")).toEqual(["Alex", "Steve"]);
-		expect(added.lists[1]).toBe(LISTS.lists[1]);
-		const removed = applyActionToLists(added, { action: "deop", name: "Alex" });
-		expect(names(removed, "ops")).toEqual(["Steve"]);
-	});
-
-	test("a kick, or an input without a name, leaves the lists alone", () => {
-		expect(applyActionToLists(LISTS, { action: "kick", name: "Alex" })).toBe(
-			LISTS
-		);
-		expect(applyActionToLists(LISTS, { action: "ban", userId: 4 })).toBe(LISTS);
-	});
-
-	test("the input lists are not changed", () => {
-		applyActionToLists(LISTS, { action: "ban", name: "Griefer" });
-		expect(names(LISTS, "banned")).toEqual(["Herobrine"]);
-	});
-});
-
-describe("batches", () => {
-	test("the wait after too many requests is read and capped", () => {
-		expect(retryAfterSeconds({ retryAfterSeconds: 4 })).toBe(4);
-		expect(retryAfterSeconds({ retryAfterSeconds: 600 })).toBe(30);
-		expect(retryAfterSeconds({ retryAfterSeconds: 0 })).toBeNull();
-		expect(retryAfterSeconds({ retryAfterSeconds: "4" })).toBeNull();
-		expect(retryAfterSeconds(null)).toBeNull();
-		expect(retryAfterSeconds("nope")).toBeNull();
-	});
-
-	test("the summary counts and names what failed", () => {
-		expect(batchSummary("Whitelisted", 1, [])).toBe("Whitelisted 1 player");
-		expect(batchSummary(PLAYER_ACTION_DONE.ban, 4, [])).toBe(
-			"Banned 4 players"
-		);
-		expect(batchSummary("Banned", 2, ["Bob"])).toBe(
-			"Banned 2 players. 1 failed: Bob"
-		);
-		expect(batchSummary("Banned", 0, ["a", "b", "c", "d", "e"])).toBe(
-			"Banned 0 players. 5 failed: a, b, c and 2 more"
-		);
-	});
-});
-
-describe("selection", () => {
-	test("toggle adds and removes without changing the input", () => {
-		const start = new Set(["a"]);
-		expect([...toggleSelected(start, "b")]).toEqual(["a", "b"]);
-		expect([...toggleSelected(start, "a")]).toEqual([]);
-		expect([...start]).toEqual(["a"]);
-	});
-
-	test("rows that left the screen leave the selection", () => {
-		expect([
-			...pruneSelection(new Set(["a", "b", "c"]), ["b", "c", "d"]),
-		]).toEqual(["b", "c"]);
-	});
-
-	test("all, some or none of the visible rows", () => {
-		expect(selectionState(new Set(), ["a", "b"])).toBe("none");
-		expect(selectionState(new Set(["a"]), ["a", "b"])).toBe("some");
-		expect(selectionState(new Set(["a", "b", "z"]), ["a", "b"])).toBe("all");
-		expect(selectionState(new Set(["a"]), [])).toBe("none");
-	});
-});
-
-describe("copy", () => {
-	test("the question before a bulk action names the count", () => {
-		expect(bulkQuestion("pardon", 3).title).toBe("Unban 3 players?");
-		expect(bulkQuestion("deop", 1).title).toBe(
-			"Remove operator from 1 player?"
-		);
-		expect(bulkQuestion("whitelist_remove", 2).title).toBe(
-			"Remove 2 players from the whitelist?"
-		);
-		expect(bulkQuestion("kick", 4).title).toBe("Kick 4 players?");
-		expect(bulkQuestion("ban", 4).body).toContain("unbanned");
-	});
-
-	test("the entry count shows the matches while a search is on", () => {
-		expect(entryCountLabel(12, 12)).toBe("12 entries");
-		expect(entryCountLabel(1, 1)).toBe("1 entry");
-		expect(entryCountLabel(3, 12)).toBe("3 of 12 entries");
-		expect(entryCountLabel(0, 0)).toBe("0 entries");
-	});
-});
-
-describe("page keys", () => {
-	const press = (key: string, extra: object = {}) => ({
-		altKey: false,
-		ctrlKey: false,
-		key,
-		metaKey: false,
-		...extra,
-	});
-
-	test("a plain letter comes back in lower case", () => {
-		const keys = createPlayerKeys(() => 1000);
-		expect(keys(press("F"), false)).toBe("f");
-		expect(keys(press("Escape"), false)).toBe("escape");
-	});
-
-	test("typing, modifiers and held keys are left alone", () => {
-		const keys = createPlayerKeys(() => 1000);
-		expect(keys(press("f"), true)).toBeNull();
-		expect(keys(press("f", { ctrlKey: true }), false)).toBeNull();
-		expect(keys(press("f", { metaKey: true }), false)).toBeNull();
-		expect(keys(press("f", { altKey: true }), false)).toBeNull();
-		expect(keys(press("f", { repeat: true }), false)).toBeNull();
-	});
-
-	test("the letter after G belongs to the panel's navigation", () => {
-		let time = 1000;
-		const keys = createPlayerKeys(() => time);
-		expect(keys(press("g"), false)).toBeNull();
-		time += 300;
-		expect(keys(press("f"), false)).toBeNull();
-		time += 300;
-		expect(keys(press("f"), false)).toBe("f");
-	});
-
-	test("G wears off after a moment", () => {
-		let time = 1000;
-		const keys = createPlayerKeys(() => time);
-		expect(keys(press("g"), false)).toBeNull();
-		time += 5000;
-		expect(keys(press("m"), false)).toBe("m");
 	});
 });
