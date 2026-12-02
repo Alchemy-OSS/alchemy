@@ -289,6 +289,11 @@ interface ContainerInfo {
 }
 
 export interface DockerDriverOptions {
+	/**
+	 * Databases add-on: runs right after the game container was created
+	 * (connects it to the database network). Never fails the start.
+	 */
+	afterCreate?: () => Promise<void>;
 	dataDir: string;
 	docker?: string;
 	/**
@@ -318,12 +323,14 @@ export interface DockerDriverOptions {
  */
 export class DockerDriver implements RuntimeDriver {
 	readonly kind = "docker" as const;
+	private readonly afterCreate: (() => Promise<void>) | null;
 	private readonly dataDir: string;
 	private readonly docker: string;
 	private readonly requireImageDigest: boolean;
 	private readonly pullRetryDelaysMs: readonly number[];
 
 	constructor(options: DockerDriverOptions) {
+		this.afterCreate = options.afterCreate ?? null;
 		this.dataDir = options.dataDir;
 		this.docker = options.docker ?? "docker";
 		this.pullRetryDelaysMs =
@@ -522,6 +529,9 @@ export class DockerDriver implements RuntimeDriver {
 				`docker run failed: ${lastLine(result.stderr)}`
 			);
 		}
+		await this.afterCreate?.().catch((error) =>
+			log.warn("after-create hook failed", error)
+		);
 	}
 
 	/** Create the game network when it is missing (idempotent). */

@@ -24,6 +24,7 @@ import { createAiRoutes } from "./routes/ai";
 import { createBackupRoutes } from "./routes/backups";
 import { createCatalogRoutes } from "./routes/catalog";
 import { createCrashRoutes } from "./routes/crashes";
+import { createDatabaseRoutes } from "./routes/databases";
 import { createE2eRoutes } from "./routes/e2e";
 import { createFileRoutes } from "./routes/files";
 import { createGameContentRoutes } from "./routes/game-content";
@@ -349,6 +350,8 @@ export function createApp(deps: AppDeps) {
 	app.route("/api/servers", createBackupRoutes(deps));
 	// v7 P1: crash incidents.
 	app.route("/api/servers", createCrashRoutes(deps));
+	// Databases add-on: MySQL, PostgreSQL and Redis beside the game.
+	app.route("/api/servers", createDatabaseRoutes(deps));
 	app.route("/api/servers", createMemberRoutes(deps));
 	app.route("/api/servers", createScheduleRoutes(deps));
 	app.route("/api/servers", createPlayerRoutes(deps));

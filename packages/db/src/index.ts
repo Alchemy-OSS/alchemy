@@ -23,6 +23,7 @@ import "./models/backup-record.model";
 import "./models/fleet-rollout.model";
 import "./models/platform-status-sample.model";
 import "./models/provisioner-slot.model";
+import "./models/server-database.model";
 import "./models/sftp-credential.model";
 import "./models/trial-account.model";
 import "./models/trial-claim.model";
