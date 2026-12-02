@@ -22,6 +22,7 @@ import {
 	unresponsiveAction,
 	unresponsiveRuntime,
 } from "@alchemy/shared/unresponsive";
+import { steamUpdateEnv } from "@alchemy/shared/steam-updates";
 
 /** `startedPattern` printed by apps/agent/src/dev/fake-game.ts. */
 const FAKE_GAME_STARTED_PATTERN = String.raw`Done \([\d.]+s\)! For help, type "help"`;
@@ -41,7 +42,8 @@ type ServerLike = Pick<
 			| "trial"
 			| "unresponsive"
 		>
-	> & {
+	> &
+	Partial<Pick<GameServerFields, "steamUpdates">> & {
 		/** Needed for the generated-secret fallback (v3 H1). */
 		_id?: { toString: () => string };
 	};
@@ -262,6 +264,8 @@ export function buildRuntimeConfig(
 	if (cs2Args) {
 		env[CS2_ARGS_ENV] = cs2Args;
 	}
+	// Parity gap 23: "Update now", auto update and beta branch (image env).
+	Object.assign(env, steamUpdateEnv(game.id, server.steamUpdates));
 	refuseWeakSecrets(game, variables, server, fillGenerated);
 	const base: GameRuntimeConfig = {
 		autoStart: server.desiredState !== "hibernated",

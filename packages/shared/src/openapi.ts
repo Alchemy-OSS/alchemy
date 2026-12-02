@@ -79,6 +79,7 @@ import {
 	SERVER_PATH as S,
 } from "./openapi-route";
 import { V7_ROUTES } from "./openapi-v7";
+import { STEAM_UPDATE_ROUTES } from "./openapi-steam-updates";
 import {
 	AcceptInviteResponseSchema,
 	CreateInviteInputSchema,
@@ -1222,6 +1223,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
 	...V5_ROUTES,
 	...V6_ROUTES,
 	...PRIORITY_SUPPORT_ROUTES,
+	...STEAM_UPDATE_ROUTES,
 	...V7_ROUTES,
 ];
 

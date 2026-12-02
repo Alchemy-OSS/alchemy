@@ -1,0 +1,58 @@
+import { UpdateSteamSettingsInputSchema } from "@alchemy/shared/steam-updates";
+import { Hono } from "hono";
+
+import { readJson } from "../lib/validate";
+import { serverFor } from "../services/access";
+import { logActivity } from "../services/activity";
+import { requireUser } from "../services/session";
+import {
+	changeSteamSettings,
+	requestSteamUpdate,
+	steamUpdatesFor,
+} from "../services/steam-updates";
+import type { AppDeps, AppEnv } from "../types";
+
+/**
+ * Parity gap 23: Steam game updates. Reading and changing the settings
+ * needs `settings`; "Update now" restarts the game, so it needs `power`.
+ * Games without Steam update controls answer 409 steam_updates_unsupported.
+ */
+export function createSteamUpdateRoutes(deps: AppDeps) {
+	const app = new Hono<AppEnv>();
+	app.use("*", requireUser(deps));
+
+	app.get("/:id/steam-updates", async (c) => {
+		const { server } = await serverFor(c, "settings");
+		return c.json(steamUpdatesFor(server));
+	});
+
+	app.patch("/:id/steam-updates", async (c) => {
+		const { server, serverId } = await serverFor(c, "settings");
+		const input = await readJson(c, UpdateSteamSettingsInputSchema);
+		const body = await changeSteamSettings(deps, server, input);
+		await logActivity({
+			message: "Game update settings changed",
+			metadata: { ...input },
+			serverId,
+			type: "steam_updates.changed",
+			userId: c.var.user.id,
+		});
+		return c.json(body);
+	});
+
+	app.post("/:id/steam-updates/update", async (c) => {
+		const { server, serverId } = await serverFor(c, "power");
+		const body = await requestSteamUpdate(deps, server);
+		await logActivity({
+			message: body.restarting
+				? "Game update started: restarting the server"
+				: "Game update requested for the next start",
+			serverId,
+			type: "steam_updates.requested",
+			userId: c.var.user.id,
+		});
+		return c.json(body);
+	});
+
+	return app;
+}

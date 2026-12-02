@@ -11,6 +11,7 @@ import {
 	UNRESPONSIVE_ACTIONS,
 	type UnresponsiveAction,
 } from "@alchemy/shared/unresponsive";
+import type { SteamUpdateSettings } from "@alchemy/shared/steam-updates";
 import mongoose, { type HydratedDocument, type Model } from "mongoose";
 
 import { BILLING_MODES, type GameServerBilling } from "./game-server-billing";
@@ -256,6 +257,8 @@ export interface GameServerFields {
 	staticIp?: boolean;
 	status: ServerStatus;
 	statusMessage: string | null;
+	/** Steam game update settings (parity gap 23); absent until first used. */
+	steamUpdates?: SteamUpdateSettings | null;
 	/** v4 F5: vanity label (`<label>.<GS_DNS_ZONE>`); absent when unset. */
 	subdomain?: string | null;
 	/** Set when billing lapsed; the server is hibernated and locked until paid. */
@@ -426,6 +429,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 		// No default: absent marks a pre-v5 server (Floating IP, read as true).
 		staticIp: { type: Boolean },
 		statusMessage: { default: null, type: String },
+		steamUpdates: { default: null, type: Schema.Types.Mixed },
 		// No default: the unique partial index only covers string labels.
 		subdomain: { type: String },
 		suspendedAt: { default: null, type: Date },

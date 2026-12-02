@@ -80,6 +80,7 @@ minutes** apart. Daylight-saving changes follow the time zone, so `0 2 * * *` in
 | Backup | Creates a backup and waits for it to finish (up to 30 minutes). Name tokens: `{date}` (YYYY-MM-DD), `{time}` (HH-mm), both in the schedule's time zone, plus `{schedule}` and `{server}`. Default: `Scheduled {date} {time}`. **Keep last** (1–20) deletes this schedule's oldest backups beyond that number after each successful backup. **Only if something changed** skips it when nothing changed, see below |
 | Sleep | Puts the server to sleep and waits for it to finish |
 | Wake | Wakes the server and waits for it to finish |
+| Update game | Steam games only. Restarts a running game so it downloads the newest version, or marks the update for the next start when the game is stopped or asleep. See [Game updates](/docs/panel/game-updates) |
 | Wait | Pauses for 1 to 3600 seconds |
 
 The first step that fails stops the run, and the remaining steps are skipped. Each
