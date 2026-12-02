@@ -85,6 +85,11 @@ import {
 	type FleetPower,
 	useFleetPower,
 } from "./fleet-bulk";
+import {
+	BulkResultsDialog,
+	GroupFilterMenu,
+	useBulkResults,
+} from "./fleet-groups";
 import { FleetToolbar } from "./fleet-toolbar";
 import { GroupHeader } from "./group-header";
 import {
@@ -363,7 +368,18 @@ function useDashboardFilters() {
 		() => setFilters((prev) => ({ ...prev, status: "all" })),
 		[]
 	);
-	return { clearFilters, filters, onQuery, onStatus, showAllStatuses };
+	const onGroupFilter = useCallback(
+		(group: string) => setFilters((prev) => ({ ...prev, group })),
+		[]
+	);
+	return {
+		clearFilters,
+		filters,
+		onGroupFilter,
+		onQuery,
+		onStatus,
+		showAllStatuses,
+	};
 }
 
 /** Which servers are ticked, and the row the keyboard points at. */
@@ -525,8 +541,14 @@ export function DashboardView() {
 	const billingEnabled = useBillingEnabled();
 	const { refetch } = servers;
 	const retry = useCallback(() => refetch(), [refetch]);
-	const { clearFilters, filters, onQuery, onStatus, showAllStatuses } =
-		useDashboardFilters();
+	const {
+		clearFilters,
+		filters,
+		onGroupFilter,
+		onQuery,
+		onStatus,
+		showAllStatuses,
+	} = useDashboardFilters();
 
 	const all = servers.data;
 	const stats = useFleetStats(all);
@@ -554,9 +576,11 @@ export function DashboardView() {
 		(id: string) => stats.get(id)?.players?.online ?? 0,
 		[stats]
 	);
+	const bulkResults = useBulkResults();
 	const power = useFleetPower({
 		onDone: selection.keepFailed,
 		playersOnline,
+		results: bulkResults,
 	});
 
 	const onSort = useCallback(
@@ -741,6 +765,13 @@ export function DashboardView() {
 					<FleetToolbar
 						counts={counts}
 						filters={filters}
+						groupFilter={
+							<GroupFilterMenu
+								onChange={onGroupFilter}
+								servers={all}
+								value={filters.group ?? ""}
+							/>
+						}
 						onGroup={onGroup}
 						onQuery={onQuery}
 						onSort={onSort}
@@ -799,10 +830,13 @@ export function DashboardView() {
 					onClear={selection.clear}
 					onSelectAll={selection.selectAll}
 					power={power}
+					results={bulkResults}
 					selected={selectedServers}
+					servers={all ?? []}
 				/>
 			) : null}
 			<FleetConfirmDialog power={power} />
+			<BulkResultsDialog state={bulkResults} />
 		</div>
 	);
 }

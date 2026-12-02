@@ -83,6 +83,7 @@ import {
 	STUCK_STARTING,
 } from "../services/power";
 import { requestServerDeletion } from "../services/server-delete";
+import { planServerGroup } from "../services/server-group";
 import {
 	assertCanSell,
 	assertEulaAccepted,
@@ -670,6 +671,7 @@ export function assertCanUpdate(
 		input.autoHibernate === undefined &&
 		input.autoWake === undefined &&
 		input.extraPorts === undefined &&
+		input.group === undefined &&
 		input.publicStatus === undefined &&
 		input.sftpEnabled === undefined &&
 		input.staticIp === undefined &&
@@ -1096,6 +1098,11 @@ export function planServerUpdate(
 	if (input.name !== undefined && input.name !== server.name) {
 		set.name = input.name;
 		changes.push("name");
+	}
+	const group = planServerGroup(server.group, input.group);
+	if (group !== undefined) {
+		set.group = group;
+		changes.push("group");
 	}
 	// v4 F10: trial servers keep the forced auto-hibernate.
 	if (input.autoHibernate && !server.trial?.active) {
