@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { AGENT_FEATURES, hasControlFeature } from "./agent-features";
 
 import {
 	CatalogFeaturesSchema,
@@ -82,13 +83,11 @@ import {
 	validateExtraPorts,
 } from "./ports";
 import {
-	AGENT_FEATURES,
 	AgentEventSchema,
 	AgentRequestMethods,
 	AgentToControlMessageSchema,
 	ControlToAgentMessageSchema,
 	GameRuntimeConfigSchema,
-	hasControlFeature,
 	RPC_METHOD_FEATURES,
 	RpcMethods,
 } from "./protocol";

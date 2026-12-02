@@ -30,7 +30,6 @@ import {
 	hibernatedHourlyCents,
 	monthlyTotalCents,
 	runningHourlyCents,
-	STATIC_IP_SECOND_CHECKOUT_NOTE,
 } from "@/lib/static-ip";
 
 /** v5 B7: the EULA checkbox shown on the last step for games with an EULA. */
@@ -200,8 +199,7 @@ function PriceBlock({
 			{staticIp ? (
 				<p className="mt-1 text-[13px] text-muted-foreground">
 					{shortPlanName(plan)} {formatCents(plan.priceMonthlyCents)} + static
-					IP {formatCents(STATIC_IP_ADDON.priceMonthlyCents)}.{" "}
-					{STATIC_IP_SECOND_CHECKOUT_NOTE}
+					IP {formatCents(STATIC_IP_ADDON.priceMonthlyCents)}.
 				</p>
 			) : null}
 			<p className="mt-1 text-[13px] text-muted-foreground">

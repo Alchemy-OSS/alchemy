@@ -8,14 +8,14 @@ import {
 	type GameRuntimeConfig,
 	GameRuntimeConfigSchema,
 } from "@alchemy/shared/protocol";
+import { DockerDriver } from "../src/runtime/docker";
 import {
 	buildRunArgs,
 	configHash,
-	DockerDriver,
 	hardeningArgs,
 	NETWORK_CREATE_ARGS,
 	publishArg,
-} from "../src/runtime/docker";
+} from "../src/runtime/docker-args";
 import { tempDir } from "./helpers";
 
 const DIGEST = `sha256:${"a".repeat(64)}`;
@@ -207,8 +207,31 @@ describe("image pinning (v3 H5)", () => {
 		expect(await Bun.file(join(dir, "calls")).exists()).toBe(false);
 	});
 
-	test("production uses a cached copy only of a digest reference", async () => {
-		const docker = await offlineDocker();
+	/**
+	 * A fake `docker` whose pull fails and whose image store has the image
+	 * only from the second `image inspect` on: cloud-init's pre-pull finished
+	 * while the agent was pulling.
+	 */
+	async function lateCacheDocker(): Promise<string> {
+		const path = join(dir, "docker");
+		const seen = join(dir, "inspected");
+		await writeFile(
+			path,
+			[
+				"#!/bin/sh",
+				`echo "$@" >> "${join(dir, "calls")}"`,
+				'if [ "$1" = "pull" ]; then echo "registry unreachable" >&2; exit 1; fi',
+				`if [ "$1" = "image" ] && [ ! -f "${seen}" ]; then touch "${seen}"; exit 1; fi`,
+				"exit 0",
+				"",
+			].join("\n")
+		);
+		await chmod(path, 0o755);
+		return path;
+	}
+
+	test("production falls back to a cached copy of a digest reference when the pull fails", async () => {
+		const docker = await lateCacheDocker();
 		const pinned = `itzg/minecraft-server@${DIGEST}`;
 		const production = new DockerDriver({
 			dataDir: dir,
@@ -217,8 +240,11 @@ describe("image pinning (v3 H5)", () => {
 		});
 		// A cached copy of a digest reference is the same content: usable.
 		await install(production, pinned);
-		const calls = await Bun.file(join(dir, "calls")).text();
-		expect(calls).toContain(`image inspect ${pinned}`);
+		const calls = (await Bun.file(join(dir, "calls")).text()).split("\n");
+		expect(calls.filter((line) => line.startsWith("pull"))).toHaveLength(1);
+		expect(
+			calls.filter((line) => line === `image inspect ${pinned}`)
+		).toHaveLength(2);
 	});
 
 	test("outside production a cached tag is still used when the pull fails", async () => {
@@ -227,5 +253,64 @@ describe("image pinning (v3 H5)", () => {
 		await install(driver, "itzg/minecraft-server:latest");
 		const calls = await Bun.file(join(dir, "calls")).text();
 		expect(calls).toContain("image inspect itzg/minecraft-server:latest");
+	});
+
+	/** A fake `docker` whose pull succeeds and whose image store has `image` or not. */
+	async function storeDocker(present: boolean): Promise<string> {
+		const path = join(dir, "docker");
+		await writeFile(
+			path,
+			[
+				"#!/bin/sh",
+				`echo "$@" >> "${join(dir, "calls")}"`,
+				`if [ "$1" = "image" ]; then exit ${present ? 0 : 1}; fi`,
+				'if [ "$1" = "pull" ]; then echo "abcdef123456: Pull complete"; fi',
+				"exit 0",
+				"",
+			].join("\n")
+		);
+		await chmod(path, 0o755);
+		return path;
+	}
+
+	const pulled = async () =>
+		(await Bun.file(join(dir, "calls")).text())
+			.split("\n")
+			.filter((line) => line.startsWith("pull "));
+
+	test("v5 H2: a pinned image already on disk starts without a pull", async () => {
+		const driver = new DockerDriver({
+			dataDir: dir,
+			docker: await storeDocker(true),
+			requireImageDigest: true,
+		});
+		const progress: string[] = [];
+		await driver.install(
+			config({ image: `itzg/minecraft-server@${DIGEST}` }),
+			(message) => progress.push(message),
+			new AbortController().signal
+		);
+		expect(await pulled()).toEqual([]);
+		expect(progress).toEqual(["Image ready"]);
+	});
+
+	test("v5 H2: a pinned image missing from disk is pulled", async () => {
+		const pinned = `itzg/minecraft-server@${DIGEST}`;
+		const driver = new DockerDriver({
+			dataDir: dir,
+			docker: await storeDocker(false),
+			requireImageDigest: true,
+		});
+		await install(driver, pinned);
+		expect(await pulled()).toEqual([`pull ${pinned}`]);
+	});
+
+	test("v5 H2: a tag is pulled even when a copy is on disk (it may have moved)", async () => {
+		const driver = new DockerDriver({
+			dataDir: dir,
+			docker: await storeDocker(true),
+		});
+		await install(driver, "itzg/minecraft-server:latest");
+		expect(await pulled()).toEqual(["pull itzg/minecraft-server:latest"]);
 	});
 });

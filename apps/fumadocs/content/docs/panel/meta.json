@@ -10,6 +10,7 @@
     "files",
     "sftp",
     "backups",
+    "backup-space",
     "worlds",
     "versions",
     "schedules",

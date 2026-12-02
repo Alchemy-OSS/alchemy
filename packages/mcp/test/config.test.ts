@@ -5,6 +5,7 @@ import {
 	API_KEY_ENV,
 	API_URL_ENV,
 	ConfigError,
+	PURCHASES_ENV,
 	readConfig,
 } from "../src/config";
 import { VERSION } from "../src/version";
@@ -79,8 +80,13 @@ describe("readConfig", () => {
 		expect(JSON.parse(JSON.stringify(config))).toEqual({
 			actionsEnabled: true,
 			apiUrl: ADDRESS,
+			purchasesEnabled: false,
 		});
-		expect(Object.keys(config).sort()).toEqual(["actionsEnabled", "apiUrl"]);
+		expect(Object.keys(config).sort()).toEqual([
+			"actionsEnabled",
+			"apiUrl",
+			"purchasesEnabled",
+		]);
 		expect(JSON.stringify(config)).not.toContain("agc_");
 		expect(Bun.inspect(config)).not.toContain("agc_");
 	});
@@ -111,10 +117,31 @@ describe("readConfig", () => {
 		).toBe(true);
 	});
 
+	test("purchases are off unless the variable is exactly 1", () => {
+		for (const value of [undefined, "", "0", "true", "yes", "11"]) {
+			const config = readConfig({
+				ALCHEMY_API_KEY: KEY,
+				ALCHEMY_API_URL: ADDRESS,
+				ALCHEMY_MCP_ACTIONS: "1",
+				ALCHEMY_MCP_PURCHASES: value,
+			});
+			expect(config.purchasesEnabled).toBe(false);
+		}
+		const on = readConfig({
+			ALCHEMY_API_KEY: KEY,
+			ALCHEMY_API_URL: ADDRESS,
+			ALCHEMY_MCP_PURCHASES: " 1 ",
+		});
+		expect(on.purchasesEnabled).toBe(true);
+		// Purchases never turn actions on by themselves.
+		expect(on.actionsEnabled).toBe(false);
+	});
+
 	test("the variable names are the documented ones", () => {
 		expect(API_KEY_ENV).toBe("ALCHEMY_API_KEY");
 		expect(API_URL_ENV).toBe("ALCHEMY_API_URL");
 		expect(ACTIONS_ENV).toBe("ALCHEMY_MCP_ACTIONS");
+		expect(PURCHASES_ENV).toBe("ALCHEMY_MCP_PURCHASES");
 	});
 });
 

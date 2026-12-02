@@ -1,7 +1,6 @@
 import { serverStaticIp } from "@alchemy/db/dto";
 import { getAddon, STATIC_IP_ADDON } from "@alchemy/shared/addons";
 
-import { ApiHttpError } from "../lib/errors";
 import { assertConsent } from "../services/account-state";
 import { logActivity } from "../services/activity";
 import { applyStaticIpToStack } from "../services/network";
@@ -9,6 +8,7 @@ import {
 	assertStaticIpAllowed,
 	capacityUnavailable,
 } from "../services/server-rules";
+import { addonPlanTypeUnavailable, planCharge } from "./plan-billing";
 import type { AddonConfig, AddonHandler, AddonUpdate } from "./types";
 
 const entry = getAddon(STATIC_IP_ADDON.id);
@@ -18,23 +18,20 @@ if (!entry) {
 
 /**
  * v5 B2: the Static IP add-on can be bought: the platform runs Floating
- * IPs, and subscription billing has its Polar product.
+ * IPs and its billing puts the add-on on the server's own bill (usage
+ * billing meters it; without billing nothing is charged). Subscription
+ * billing cannot carry it: no add-on has a checkout of its own any more.
  */
 export function staticIpAddonOffered(config: AddonConfig): boolean {
-	if (!config.stableIp) {
-		return false;
-	}
-	return (
-		config.billingMode !== "subscription" ||
-		Boolean(config.polarProducts[STATIC_IP_ADDON.polarSlug])
-	);
+	return config.stableIp && config.billingMode !== "subscription";
 }
 
 /**
  * v5 B2: switch `staticIp`. On: trials and platforms without Floating IPs
  * refuse (409 `static_ip_unavailable`), the terms must be current, the
- * account needs a Floating IP left, and a subscription-billed server buys
- * the add-on first (402 `checkout_required`; the webhook turns it on).
+ * account needs a Floating IP left, and the server's billing must put the
+ * add-on on the server's own bill (409 `addon_plan_type_unavailable` for a
+ * subscription-billed server; never a checkout of its own).
  * Off: auto-wake goes off with it. Either way a network redeploy creates
  * or deletes the Floating IP.
  */
@@ -73,14 +70,11 @@ const planStaticIp: AddonHandler["plan"] = async (
 			reason: "account_limit",
 		});
 	}
-	if (server.billing?.mode === "subscription" && deps.billing.enabled) {
-		const checkout = await deps.billing.createStaticIpCheckout(server, user);
-		throw new ApiHttpError(
-			402,
-			"checkout_required",
-			"Complete the checkout to add the Static IP",
-			{ addon: STATIC_IP_ADDON.id, checkoutUrl: checkout.url }
-		);
+	if (
+		planCharge(deps.config.billingMode, server.billing?.mode ?? null) ===
+		"refused"
+	) {
+		throw addonPlanTypeUnavailable();
 	}
 	out.on = true;
 	out.set.staticIp = true;
@@ -131,9 +125,6 @@ export const staticIpHandler: AddonHandler = {
 	applyToStack: applyStaticIpToStack,
 	assertAvailable: assertStaticIpAllowed,
 	isOn: serverStaticIp,
-	// The add-on chosen at create still needs its own checkout.
-	isPending: (server) =>
-		server.billing?.staticIpRequested === true && !serverStaticIp(server),
 	label: "Static IP",
 	meter: {
 		// Billed in every state while on. Pre-v5 servers (no stored flag)
@@ -148,11 +139,6 @@ export const staticIpHandler: AddonHandler = {
 	subscription: {
 		activity: {
 			canceled: "Static IP add-on subscription canceled",
-			pending: {
-				message:
-					"Static IP add-on checkout pending: complete it to get the static address",
-				type: "billing.static_ip_pending",
-			},
 		},
 		logName: "static ip",
 		offExtra: { "autoWake.enabled": false },

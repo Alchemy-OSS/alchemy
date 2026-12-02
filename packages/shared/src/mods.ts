@@ -133,6 +133,22 @@ const LOADERS_BY_TYPE: Record<
 const EXACT_VERSION = /^\d+\.\d+(\.\d+)?$/;
 
 /**
+ * The exact Minecraft version of a Java server from its `VERSION` variable:
+ * a release number as is, `LATEST` as `latestRelease`, anything else
+ * (snapshots, unknown) null, which means no version filter.
+ */
+export function minecraftGameVersion(
+	variables: Partial<Record<string, string>>,
+	latestRelease: string | null
+): string | null {
+	const version = (variables.VERSION ?? "LATEST").trim().toUpperCase();
+	if (EXACT_VERSION.test(version)) {
+		return version;
+	}
+	return version === "LATEST" ? latestRelease : null;
+}
+
+/**
  * Derive the mod target of a Minecraft Java server from its effective
  * variables (`TYPE`, `VERSION`). Returns null when the server cannot load
  * individually installed mods/plugins (VANILLA, MODRINTH modpacks, other
@@ -153,14 +169,11 @@ export function modTargetFor(
 	if (!entry) {
 		return null;
 	}
-	const version = (variables.VERSION ?? "LATEST").trim().toUpperCase();
-	let gameVersion: string | null = null;
-	if (EXACT_VERSION.test(version)) {
-		gameVersion = version;
-	} else if (version === "LATEST") {
-		gameVersion = latestRelease;
-	}
-	return { ...entry, gameVersion, serverType };
+	return {
+		...entry,
+		gameVersion: minecraftGameVersion(variables, latestRelease),
+		serverType,
+	};
 }
 
 /**
@@ -284,20 +297,22 @@ export const InstallModInputSchema = z.object({
 });
 export type InstallModInput = z.input<typeof InstallModInputSchema>;
 
+/** A file known on Modrinth: its project and version (install record or sha1 match). */
+export const ModrinthRefSchema = z.object({
+	projectId: z.string(),
+	title: z.string(),
+	versionId: z.string(),
+	versionNumber: z.string(),
+});
+export type ModrinthRef = z.infer<typeof ModrinthRefSchema>;
+
 export const InstalledModSchema = z.object({
 	/** `.jar.disabled` files are listed as disabled. */
 	disabled: z.boolean(),
 	fileName: z.string(),
 	modifiedAt: z.number(),
 	/** Known when installed through the panel (matched by sha1 / install record). */
-	modrinth: z
-		.object({
-			projectId: z.string(),
-			title: z.string(),
-			versionId: z.string(),
-			versionNumber: z.string(),
-		})
-		.nullable(),
+	modrinth: ModrinthRefSchema.nullable(),
 	/** Relative to the data root, e.g. "plugins/worldedit-bukkit-7.4.6.jar". */
 	path: z.string(),
 	sizeBytes: z.number(),

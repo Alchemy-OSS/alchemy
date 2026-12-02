@@ -1,9 +1,8 @@
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
 import { EXTRA_STORAGE_ADDON, getAddon } from "@alchemy/shared/addons";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { getPlan, volumeFloorGb } from "@alchemy/shared/plans";
-
-import type { BillingMode } from "../config";
 import { conflict } from "../lib/errors";
 import type { AddonConfig, AddonHandler, AddonServerRecord } from "./types";
 
@@ -125,7 +124,6 @@ export const extraStorageHandler: AddonHandler = {
 		};
 	},
 	isOn: (server) => serverExtraStorageGb(server) > 0,
-	isPending: () => false,
 	label: "Extra storage",
 	meter: {
 		// The Volume exists awake and asleep: every minute is billed while on.

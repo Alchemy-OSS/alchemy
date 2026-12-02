@@ -55,7 +55,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 	},
 	{
 		id: "notifications",
-		keywords: "alerts discord slack webhook email channel crash backup disk",
+		keywords:
+			"alerts discord slack webhook email channel crash backup disk not responding frozen hung stuck restart",
 		label: "Notifications",
 	},
 	{

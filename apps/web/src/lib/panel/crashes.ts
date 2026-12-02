@@ -9,6 +9,7 @@ import {
 import type { GameId } from "@alchemy/shared/games";
 import type { Permission } from "@alchemy/shared/permissions";
 import type { PowerState } from "@alchemy/shared/protocol";
+import { NOT_RESPONDING_SIGNATURE } from "@alchemy/shared/unresponsive";
 import { supportsWorlds } from "@alchemy/shared/worlds";
 
 import { formatAgo } from "./format";
@@ -135,6 +136,22 @@ export function crashDismissKey(
 	return crash.state === "crash_loop" ? `${crash.id}:loop` : crash.id;
 }
 
+/**
+ * The banner's first words: a crash loop, a crash, or a game that stopped
+ * answering (hung server detection reports it as an incident, but nothing
+ * crashed and it may still run).
+ */
+function bannerVerb(lastCrash: CrashSummaryDto): string {
+	if (lastCrash.state === "crash_loop") {
+		return "Crash loop";
+	}
+	return isHang(lastCrash) ? "Stopped answering" : "Crashed";
+}
+
+const isHang = (lastCrash: CrashSummaryDto) =>
+	lastCrash.state !== "crash_loop" &&
+	lastCrash.titles.includes(NOT_RESPONDING_SIGNATURE.title);
+
 /** The banner for `GameServerDto.lastCrash`, or null when hidden. */
 export function crashBannerView(
 	input: CrashBannerInput
@@ -147,7 +164,7 @@ export function crashBannerView(
 	) {
 		return null;
 	}
-	const verb = lastCrash.state === "crash_loop" ? "Crash loop" : "Crashed";
+	const verb = bannerVerb(lastCrash);
 	// A client clock behind the server must not read "Crashed in 5 seconds".
 	const lastAtMs = Date.parse(lastCrash.lastAt);
 	const ago = formatAgo(
@@ -156,7 +173,12 @@ export function crashBannerView(
 			: lastCrash.lastAt,
 		input.now
 	);
-	const cause = lastCrash.titles.join(", ");
+	const cause = lastCrash.titles
+		.filter(
+			(title) =>
+				!(isHang(lastCrash) && title === NOT_RESPONDING_SIGNATURE.title)
+		)
+		.join(", ");
 	return {
 		action:
 			lastCrash.action && lastCrash.titles.length > 0

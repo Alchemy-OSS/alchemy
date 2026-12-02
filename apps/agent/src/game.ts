@@ -1,12 +1,5 @@
-import {
-	mkdir,
-	readdir,
-	readFile,
-	rename,
-	rm,
-	writeFile,
-} from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { mkdir, readdir, rm } from "node:fs/promises";
+import { join } from "node:path";
 import type { CrashReport } from "@alchemy/shared/crashes";
 import { getGame } from "@alchemy/shared/games";
 import type {
@@ -14,9 +7,8 @@ import type {
 	GameRuntimeConfig,
 	PowerState,
 } from "@alchemy/shared/protocol";
-import { GameRuntimeConfigSchema } from "@alchemy/shared/protocol";
-import { z } from "zod";
 import { ConsoleBuffer } from "./console";
+import { CrashLoop, crashLoopLine } from "./crash-loop";
 import { AgentError } from "./errors";
 import {
 	EULA_NOT_ACCEPTED_REASON,
@@ -26,6 +18,12 @@ import {
 	isEulaRefusalLine,
 	runtimeEula,
 } from "./eula";
+import {
+	loadPersistedState,
+	persistState,
+	removePidFile,
+	writePidFile,
+} from "./game-files";
 import { createLogger } from "./log";
 import { sanitizeCommand } from "./runtime/env";
 import { stopTimeoutSecondsOf } from "./runtime/mounts";
@@ -58,15 +56,7 @@ export function stopCommandWaitMs(
 	);
 }
 export const STARTED_FALLBACK_MS = 5 * 60 * 1000;
-export const CRASH_WINDOW_MS = 10 * 60 * 1000;
-export const MAX_CRASH_RESTARTS = 3;
 const CRASH_RESTART_DELAY_MS = 5000;
-
-const PersistedStateSchema = z.object({
-	config: GameRuntimeConfigSchema.nullable(),
-	desiredRunning: z.boolean().nullable(),
-});
-type PersistedState = z.infer<typeof PersistedStateSchema>;
 
 type StateEvent = Extract<AgentEvent, { event: "state" }>;
 
@@ -117,7 +107,7 @@ export class GameManager {
 	private desiredRunning: boolean | null = null;
 	private handle: GameHandle | null = null;
 	private expectingExit = false;
-	private crashes: number[] = [];
+	private readonly crashLoop = new CrashLoop();
 	private gaveUp = false;
 	private startedAt: number | null = null;
 	private startedTimer: ReturnType<typeof setTimeout> | null = null;
@@ -182,10 +172,6 @@ export class GameManager {
 			: 0;
 	}
 
-	private get stateFile(): string {
-		return join(this.options.stateDir, "state.json");
-	}
-
 	private setState(state: PowerState, reason?: string): void {
 		if (this._state === state && reason === undefined) {
 			return;
@@ -241,33 +227,18 @@ export class GameManager {
 		this.console.push(`[Alchemy] ${message}`);
 	}
 
-	private async persist(): Promise<void> {
-		const data: PersistedState = {
+	private persist(): Promise<void> {
+		return persistState(this.options.stateDir, {
 			config: this._config,
 			desiredRunning: this.desiredRunning,
-		};
-		try {
-			await mkdir(this.options.stateDir, { recursive: true });
-			const temp = `${this.stateFile}.tmp`;
-			await writeFile(temp, JSON.stringify(data, null, 2), { mode: 0o600 });
-			await rename(temp, this.stateFile);
-		} catch (error) {
-			log.warn("failed to persist state", error);
-		}
+		});
 	}
 
 	private async loadPersisted(): Promise<void> {
-		try {
-			const raw = JSON.parse(await readFile(this.stateFile, "utf8"));
-			const parsed = PersistedStateSchema.safeParse(raw);
-			if (parsed.success) {
-				this.setConfig(parsed.data.config);
-				this.desiredRunning = parsed.data.desiredRunning;
-			} else {
-				log.warn("ignoring invalid persisted state");
-			}
-		} catch {
-			// First boot.
+		const persisted = await loadPersistedState(this.options.stateDir);
+		if (persisted) {
+			this.setConfig(persisted.config);
+			this.desiredRunning = persisted.desiredRunning;
 		}
 	}
 
@@ -353,32 +324,19 @@ export class GameManager {
 			(code) => this.onExit(handle, code),
 			() => this.onExit(handle, null)
 		);
-		this.writePidFile(handle).catch((error: unknown) =>
+		this.recordPid(handle).catch((error: unknown) =>
 			log.warn("could not write the e2e pid file", error)
 		);
 	}
 
-	private async writePidFile(handle: GameHandle): Promise<void> {
+	private async recordPid(handle: GameHandle): Promise<void> {
 		const file = this.options.pidFile;
 		if (!file) {
 			return;
 		}
 		const pid = handle.pid ?? (await this.driver.hostPid?.());
-		if (this.handle !== handle || !pid) {
-			return;
-		}
-		await mkdir(dirname(file), { recursive: true });
-		const temp = `${file}.tmp`;
-		await writeFile(temp, String(pid));
-		await rename(temp, file);
-	}
-
-	private removePidFile(): void {
-		const file = this.options.pidFile;
-		if (file) {
-			rm(file, { force: true }).catch((error: unknown) =>
-				log.warn("could not remove the e2e pid file", error)
-			);
+		if (this.handle === handle && pid) {
+			await writePidFile(file, pid);
 		}
 	}
 
@@ -418,7 +376,7 @@ export class GameManager {
 			this.startedTimer = null;
 		}
 		this.console.flush();
-		this.removePidFile();
+		removePidFile(this.options.pidFile);
 		if (this.expectingExit || this.shuttingDown || this.hostShutdown) {
 			this.expectingExit = false;
 			this.systemLine("Server stopped.");
@@ -439,18 +397,14 @@ export class GameManager {
 		const reason = `Game exited unexpectedly (exit code ${code ?? "unknown"})`;
 		this.systemLine(reason);
 		this.setState("crashed", reason);
-		const now = Date.now();
-		this.crashes = this.crashes.filter((t) => now - t < CRASH_WINDOW_MS);
-		if (this.crashes.length >= MAX_CRASH_RESTARTS) {
+		const attempt = this.crashLoop.next();
+		if (attempt === null) {
 			this.gaveUp = true;
-			this.systemLine(
-				`Crashed ${MAX_CRASH_RESTARTS + 1} times within 10 minutes; not restarting automatically.`
-			);
+			this.systemLine(crashLoopLine("crash"));
 			return;
 		}
-		this.crashes.push(now);
 		this.systemLine(
-			`Restarting in ${Math.round(this.timings.crashRestartDelayMs / 1000)}s (attempt ${this.crashes.length}/${MAX_CRASH_RESTARTS})...`
+			`Restarting in ${Math.round(this.timings.crashRestartDelayMs / 1000)}s (${crashLoopLine("attempt", attempt)})...`
 		);
 		this.restartTimer = setTimeout(() => {
 			this.restartTimer = null;
@@ -584,7 +538,7 @@ export class GameManager {
 		this.desiredRunning = running;
 		this.gaveUp = false;
 		if (running) {
-			this.crashes = [];
+			this.crashLoop.reset();
 			this.eulaBlocked = false;
 		}
 	}
@@ -613,6 +567,40 @@ export class GameManager {
 			await this.persist();
 			await this.doStop();
 			await this.doStart();
+		});
+	}
+
+	/**
+	 * Hung server detection: restart a running game that stopped answering.
+	 * Counts toward the crash-loop limit like a crash restart. `decide` runs
+	 * first with "restarting" or "restart_limit" (then nothing restarts).
+	 * Resolves false without calling `decide` when the game is not running
+	 * or another power operation holds the lock.
+	 */
+	async restartUnresponsive(
+		decide: (outcome: "restarting" | "restart_limit") => void
+	): Promise<boolean> {
+		const idle = !(this.lock.locked || this.shuttingDown || this.hostShutdown);
+		if (!(idle && this.handle && this._state === "running")) {
+			return false;
+		}
+		return await this.lock.run(async () => {
+			if (!this.handle || this._state !== "running") {
+				return false;
+			}
+			const attempt = this.crashLoop.next();
+			if (attempt === null) {
+				decide("restart_limit");
+				this.systemLine(crashLoopLine("hang"));
+				return false;
+			}
+			decide("restarting");
+			this.systemLine(
+				`Not responding; restarting (${crashLoopLine("attempt", attempt)})...`
+			);
+			await this.doStop();
+			await this.doStart();
+			return true;
 		});
 	}
 

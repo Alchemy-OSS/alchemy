@@ -1,0 +1,108 @@
+---
+title: Golden image
+description: Build the snapshot that new and woken game VMs start from, so their first boot skips the installs and a server is joinable sooner.
+icon: Zap
+---
+
+On the stock `ubuntu-24.04` image every new or woken game VM installs Node, the
+base packages, Docker, iptables and Bun, then pulls the game image. That takes 3
+to 6 minutes. The **golden image** is a Hetzner snapshot that already holds all of
+it, so the first boot only writes the VM's own settings and starts the agent.
+
+## What it holds
+
+The builder installs exactly what a game VM's first boot installs, from the same
+code in `packages/infra/src/cloud-init.ts` (same pinned apt signing keys, same
+pinned Bun archive and checksum):
+
+- the base packages and `iptables`,
+- Docker Engine from Docker's apt repository with the game VM's `daemon.json`,
+- Bun, at the version `packages/infra/src/cloud-init.ts` pins, and the
+  `alchemy-install-bun` installer,
+- Node 26 for Alchemy's `Hetzner.Service`, installed by Alchemy's own bootstrap
+  the same way a stock VM installs it,
+- every catalog game image, pinned by the digest in `packages/shared/src/games.ts`.
+
+Settings that differ per VM are not baked in: the SSH settings, operator keys, the
+Floating IP, the egress rules and their timer are written by each VM's first boot,
+as before. Before it powers off, the builder checks every item above, removes its
+SSH host keys, its temporary SSH key and the machine id, and runs
+`cloud-init clean`, so each VM made from the snapshot boots as a new machine.
+
+## Build it
+
+```bash
+# Print the plan and the input hash; calls nothing.
+DRY_RUN=1 bun scripts/build-game-image.ts
+
+# Build. The token needs read and write on the project that runs game VMs.
+HCLOUD_TOKEN=<customer project token> GS_IMAGE=<snapshot id in use> \
+  bun scripts/build-game-image.ts
+```
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `HCLOUD_TOKEN` | – | Required unless `DRY_RUN=1`. Never printed |
+| `DRY_RUN` | – | `1` prints the plan and the input hash only |
+| `GOLDEN_LOCATION` | `nbg1` | Location of the builder VM. Before you set `GS_IMAGE`, start a test server from the snapshot in each location you sell: that a snapshot works in every location has not been checked yet |
+| `GS_IMAGE` | – | The snapshot game VMs use now. The clean-up never deletes it |
+
+The script creates a builder VM from `ubuntu-24.04` on a game server type with the
+smallest disk of all game server types (a snapshot only fits types with at least
+the builder's disk). When none of those is in stock in `GOLDEN_LOCATION`, it stops
+and asks for another location instead of using a larger disk. It waits up to 30
+minutes for the bake to power the builder off, takes the snapshot, deletes the
+builder and its temporary SSH key, and deletes older golden snapshots so that the
+newest two remain. It ends with the new snapshot id.
+
+When a check fails, the builder logs why on its console and stays on; the script
+then stops after 30 minutes, deletes the builder and exits with `1`.
+
+## Use it
+
+Set `GS_IMAGE=<snapshot id>` in the platform deploy environment and deploy the
+platform. The API passes `GS_*` settings on to every game stack, so each new or
+woken VM starts from the snapshot.
+
+With `GS_USERNS_REMAP=1` (off by default) the snapshot saves less: the bake uses
+the default Docker settings, so a VM with user-namespace remapping restarts Docker
+on its first boot and pulls the game images again.
+
+Changing `GS_IMAGE`, like any change to the first-boot script, replaces a running
+VM on its next full deploy (a redeploy or plan change). The world data is on the
+Volume and is kept. A sleeping server picks the new image up when it wakes.
+
+## When to rebuild
+
+Rebuild once a week (for package updates) and whenever the input hash changes. The
+hash covers the base image and the builder's whole user data, so it changes with
+a new catalog image digest, a new Bun version, a new Docker key or a change to the
+first-boot sections. Each snapshot carries it in the label
+`alchemy-game-cloud/golden-hash`, next to `alchemy-game-cloud/golden=game` and the
+build date in `alchemy-game-cloud/golden-date`. Compare it with the hash that
+`DRY_RUN=1` prints.
+
+A VM made from an older snapshot still works: its first boot installs or pulls
+whatever is missing, like on the stock image.
+
+## What first boot skips
+
+The game VM's first boot is one script for both images. It checks before each step:
+
+| Step | Skipped when |
+| --- | --- |
+| `apt-get update` and the base packages | `dpkg-query` reports every base package installed |
+| Docker install | `docker` is already installed |
+| Docker restart | `daemon.json` is byte for byte the one on disk (Docker is started if it is not running) |
+| Bun download | `/usr/local/bin/bun` reports the pinned version |
+| Image pre-pull | the game image, pinned by digest, is already on disk |
+
+The agent skips its own `docker pull` too when the pinned image is on disk: a
+digest names the content, so the pull would fetch the same bytes. A tag is always
+pulled.
+
+## Leftovers
+
+The builder VM and its SSH key carry the label `alchemy-game-cloud/golden=builder`.
+If a build was interrupted, look for that label in the Hetzner console and delete
+what is left. Hetzner bills snapshots per GB and month; see Hetzner's price list.

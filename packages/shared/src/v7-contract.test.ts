@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { AGENT_FEATURES } from "./agent-features";
 
 import { type GameServerDto, GameServerDtoSchema } from "./api";
 import {
@@ -30,7 +31,7 @@ import {
 	HOST_KEY_MISMATCH_CODE,
 	HostKeyFingerprintSchema,
 } from "./fleet";
-import { GAME_LIST, type GameId } from "./games";
+import type { GameId } from "./games";
 import { PLATFORM_METRICS } from "./observability";
 import {
 	API_ROUTES,
@@ -38,29 +39,10 @@ import {
 	toHonoPath,
 	V5_ROUTES,
 	V6_ROUTES,
-	V7_ROUTES,
 } from "./openapi";
+import { V7_ROUTES } from "./openapi-v7";
 import { AI_TOOL_PERMISSIONS } from "./permissions";
-import {
-	AGENT_FEATURES,
-	AgentEventSchema,
-	RPC_METHOD_FEATURES,
-	RpcMethods,
-} from "./protocol";
-import {
-	broadcastCommand,
-	SCHEDULE_TEMPLATE_IDS,
-	SCHEDULE_TEMPLATES,
-	type ScheduleTemplateContext,
-	saveWorldCommand,
-	scheduleTemplatePermissions,
-	scheduleTemplatesFor,
-} from "./schedule-templates";
-import {
-	CreateScheduleInputSchema,
-	MAX_SCHEDULE_STEPS,
-	MAX_WAIT_SECONDS,
-} from "./schedules";
+import { AgentEventSchema, RPC_METHOD_FEATURES, RpcMethods } from "./protocol";
 import { WAKER_TOKEN_STALE_HEADER } from "./waker";
 
 // ---------------------------------------------------------------------------
@@ -385,116 +367,6 @@ describe("v7 file search (P7)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// P2 schedule templates
-// ---------------------------------------------------------------------------
-
-function ctx(
-	overrides: Partial<ScheduleTemplateContext> = {}
-): ScheduleTemplateContext {
-	return {
-		backupSlots: true,
-		gameId: "minecraft-java",
-		offsiteBackups: true,
-		timezone: "Europe/Berlin",
-		trial: false,
-		...overrides,
-	};
-}
-
-describe("v7 schedule templates (P2)", () => {
-	test("ids are the declared list", () => {
-		expect(SCHEDULE_TEMPLATES.map((template) => template.id)).toEqual([
-			...SCHEDULE_TEMPLATE_IDS,
-		]);
-	});
-
-	test("every template of every game parses as a create input", () => {
-		for (const game of GAME_LIST) {
-			for (const template of scheduleTemplatesFor(ctx({ gameId: game.id }))) {
-				for (const draft of template.schedules(ctx({ gameId: game.id }))) {
-					const parsed = CreateScheduleInputSchema.safeParse(draft);
-					expect(parsed.success).toBe(true);
-					expect(draft.steps.length).toBeLessThanOrEqual(MAX_SCHEDULE_STEPS);
-					for (const step of draft.steps) {
-						if (step.type === "wait") {
-							expect(step.seconds).toBeLessThanOrEqual(MAX_WAIT_SECONDS);
-						}
-					}
-					expect(draft.timezone).toBe("Europe/Berlin");
-				}
-			}
-		}
-	});
-
-	test("restart warnings count down 15/5/1 minutes before restarting", () => {
-		const template = SCHEDULE_TEMPLATES.find(
-			(entry) => entry.id === "daily-restart-warnings"
-		);
-		const [draft] = template?.schedules(ctx()) ?? [];
-		const waits = (draft?.steps ?? [])
-			.filter((step) => step.type === "wait")
-			.map((step) => (step.type === "wait" ? step.seconds : 0));
-		expect(waits).toEqual([600, 240, 60, 5]);
-		expect(draft?.steps.at(-1)).toEqual({ action: "restart", type: "power" });
-		expect(draft?.steps[0]).toEqual({
-			command: "say Server restarting in 15 minutes",
-			type: "command",
-		});
-		// Source games have no save command, so no save step.
-		const [cs2] = template?.schedules(ctx({ gameId: "cs2" })) ?? [];
-		expect(
-			cs2?.steps.some(
-				(step) => step.type === "command" && step.command === "save-all"
-			)
-		).toBe(false);
-	});
-
-	test("game filter, trial filter and offsite flag", () => {
-		const ids = (c: ScheduleTemplateContext) =>
-			scheduleTemplatesFor(c).map((template) => template.id);
-		expect(ids(ctx())).toContain("save-world");
-		expect(ids(ctx({ gameId: "tf2" }))).not.toContain("save-world");
-		expect(ids(ctx({ trial: true }))).not.toContain("sleep-overnight");
-		const nightly = SCHEDULE_TEMPLATES.find(
-			(entry) => entry.id === "nightly-backup"
-		);
-		const offsiteOf = (c: ScheduleTemplateContext) => {
-			const step = nightly?.schedules(c)[0]?.steps[0];
-			return step?.type === "backup" ? step.offsite : undefined;
-		};
-		expect(offsiteOf(ctx())).toBe(true);
-		expect(offsiteOf(ctx({ backupSlots: false }))).toBe(false);
-		expect(offsiteOf(ctx({ offsiteBackups: false }))).toBe(false);
-	});
-
-	test("sleep overnight is two schedules: hibernate when empty, then wake", () => {
-		const sleep = SCHEDULE_TEMPLATES.find(
-			(entry) => entry.id === "sleep-overnight"
-		);
-		const drafts = sleep?.schedules(ctx()) ?? [];
-		expect(drafts.map((draft) => [draft.cron, draft.onlyWhenEmpty])).toEqual([
-			["0 2 * * *", true],
-			["0 16 * * *", false],
-		]);
-	});
-
-	test("required permissions include schedules plus every step's permission", () => {
-		const weekly = SCHEDULE_TEMPLATES.find(
-			(entry) => entry.id === "weekly-backup-restart"
-		);
-		expect(
-			weekly ? scheduleTemplatePermissions(weekly, ctx()).sort() : []
-		).toEqual(["backups", "console.write", "power", "schedules"]);
-	});
-
-	test("command helpers", () => {
-		expect(broadcastCommand("minecraft-bedrock", "hi")).toBe("say hi");
-		expect(saveWorldCommand("minecraft-java")).toBe("save-all");
-		expect(saveWorldCommand("cs2")).toBeNull();
-	});
-});
-
-// ---------------------------------------------------------------------------
 // DTOs, routes and the rest of the contract
 // ---------------------------------------------------------------------------
 
@@ -569,6 +441,8 @@ describe("v7 DTOs and routes", () => {
 		expect(V7_ROUTES.map((route) => [route.path, route.access])).toEqual([
 			["/api/servers/{id}/crashes", "console.read"],
 			["/api/servers/{id}/files/search", "files.read"],
+			["/api/servers/{id}/unresponsive", "settings"],
+			["/api/servers/{id}/unresponsive", "settings"],
 		]);
 		const doc = buildOpenApiDocument(API_ROUTES, {
 			serverUrl: "https://api.example.com",

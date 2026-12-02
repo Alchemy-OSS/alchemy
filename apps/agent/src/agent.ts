@@ -1,8 +1,8 @@
 import { mkdir } from "node:fs/promises";
 import { hostname } from "node:os";
 import { join } from "node:path";
+import type { AgentFeature } from "@alchemy/shared/agent-features";
 import type {
-	AgentFeature,
 	ControlToAgentMessage,
 	GameRuntimeConfig,
 } from "@alchemy/shared/protocol";
@@ -20,6 +20,7 @@ import { findCrashReport } from "./crash-report";
 import { DiskMonitor } from "./disk";
 import { FileManager } from "./fs";
 import { GameManager } from "./game";
+import { withGrace } from "./grace";
 import { checkEgress, checkSnat, HealthReporter, readSnatIpv4 } from "./health";
 import { createLogger, registerSecret, setLogLevel } from "./log";
 import { discoverPublicIps } from "./metadata";
@@ -35,6 +36,7 @@ import { SftpServer } from "./sftp/server";
 import { HostShutdown } from "./shutdown";
 import { StatsCollector } from "./stats";
 import { Tunnel } from "./tunnel";
+import { UnresponsiveDetector } from "./unresponsive";
 import { UploadManager } from "./uploads";
 import { AGENT_BUILD_ID } from "./version";
 import {
@@ -71,45 +73,8 @@ export const ADVERTISED_FEATURES: readonly AgentFeature[] = [
 	"extra-mounts",
 	"backup-exclude",
 	"backup-changes",
+	"hung-detect",
 ];
-
-/**
- * Long-running power operations (docker pull, graceful stop, restore) can take
- * minutes. Wait up to `graceMs`: errors raised in that window (no config,
- * busy, ...) are returned to the caller; after it the RPC answers ok and the
- * operation continues, reporting progress through state/install/backup events.
- */
-export const OPERATION_GRACE_MS = 10_000;
-
-async function withGrace<T>(
-	operation: Promise<T>,
-	label: string,
-	graceMs = OPERATION_GRACE_MS
-): Promise<{ ok: true }> {
-	let finished = false;
-	const tracked = operation.then(
-		() => {
-			finished = true;
-		},
-		(error: unknown) => {
-			finished = true;
-			throw error;
-		}
-	);
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	const grace = new Promise<void>((resolve) => {
-		timer = setTimeout(resolve, graceMs);
-	});
-	try {
-		await Promise.race([tracked, grace]);
-	} finally {
-		clearTimeout(timer);
-	}
-	if (!finished) {
-		tracked.catch((error) => log.error(`${label} failed`, error));
-	}
-	return { ok: true };
-}
 
 export interface Agent {
 	readonly backups: BackupManager;
@@ -199,9 +164,12 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 
 	// Late-bound so subsystems can emit before the tunnel exists.
 	let tunnel: Tunnel | null = null;
+	// Late-bound: hung server detection watches state and backup events.
+	let unresponsive: UnresponsiveDetector | null = null;
 	const emit: ConstructorParameters<typeof GameManager>[0]["emit"] = (
 		event
 	) => {
+		unresponsive?.observe(event);
 		tunnel?.sendEvent(event);
 	};
 
@@ -368,6 +336,14 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		},
 	});
 	hostShutdown = shutdown;
+	unresponsive = new UnresponsiveDetector({
+		config: () => game.config,
+		emit: (event) => emit(event),
+		paused: () => shutdown.active,
+		restart: (decide) => game.restartUnresponsive(decide),
+		snapshot: () => players.latest,
+		state: () => game.state,
+	});
 
 	const ok = { ok: true } as const;
 	const handlers: RpcHandlers = {
@@ -524,6 +500,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 	health.start();
 	stats.start();
 	players.start();
+	unresponsive.start();
 	uploads.startTempSweeper();
 	log.info("agent started", {
 		dataDir: config.dataDir,
@@ -546,6 +523,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 				log.info("shutting down");
 				stats.stop();
 				players.stop();
+				unresponsive?.stop();
 				health.stop();
 				await sftpServer.close().catch(() => undefined);
 				try {

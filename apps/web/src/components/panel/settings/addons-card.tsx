@@ -51,7 +51,6 @@ function addonPriceLabel(addon: AddonDefinition, mode: BillingMode): string {
 
 interface AddonRowState {
 	on: boolean;
-	pending: boolean;
 }
 
 /** One add-on: name, sentence, state, price and its switch. */
@@ -107,21 +106,9 @@ function AddonRow({
 	}, [enabled, mutation]);
 	const { mode } = server.billing;
 	const billingNote = presenter.billingNote(mode);
-	const pending = !enabled && state.pending;
-	let badgeLabel = "Off";
-	if (enabled) {
-		badgeLabel = "On";
-	} else if (pending) {
-		badgeLabel = "Checkout pending";
-	}
+	const badgeLabel = enabled ? "On" : "Off";
 	const { description: sentence } = addon;
-	let description = sentence;
-	if (pending) {
-		description = `${sentence} ${presenter.pendingNote}`;
-	} else if (!enabled) {
-		description = `${sentence} ${presenter.offNote}`;
-	}
-	const { CheckoutButton } = presenter;
+	const description = enabled ? sentence : `${sentence} ${presenter.offNote}`;
 	return (
 		<div
 			className="grid scroll-mt-32 gap-3 border-t pt-4 first:border-t-0 first:pt-0"
@@ -139,21 +126,14 @@ function AddonRow({
 					{addonPriceLabel(addon, mode)}{" "}
 					<span className="text-muted-foreground">{billingNote}</span>
 				</PriceTag>
-				{pending ? (
-					<CheckoutButton
-						disabled={server.status === "deleting"}
-						serverId={server.id}
-					/>
-				) : (
-					<Button
-						disabled={mutation.isPending || server.status === "deleting"}
-						onClick={openConfirm}
-						variant={enabled ? "outline" : "default"}
-					>
-						{mutation.isPending ? <Loader2 className="animate-spin" /> : null}
-						{presenter.actionLabel(!enabled)}
-					</Button>
-				)}
+				<Button
+					disabled={mutation.isPending || server.status === "deleting"}
+					onClick={openConfirm}
+					variant={enabled ? "outline" : "default"}
+				>
+					{mutation.isPending ? <Loader2 className="animate-spin" /> : null}
+					{presenter.actionLabel(!enabled)}
+				</Button>
 			</div>
 			<AlertDialog onOpenChange={onOpenChange} open={confirming}>
 				<AlertDialogContent>
@@ -210,15 +190,14 @@ export function AddonsCard() {
 		const available = server.addons
 			? entry?.available === true
 			: presenter.legacyAvailable(server, features);
-		if (!available) {
+		// An add-on that is on stays listed so it can be removed, also where
+		// it cannot be added any more (`unavailableReason`).
+		if (!(available || entry?.on)) {
 			return [];
 		}
-		const state: AddonRowState = entry
-			? { on: entry.on, pending: entry.pending }
-			: {
-					on: presenter.legacyOn(server),
-					pending: presenter.legacyPending(server),
-				};
+		const state: AddonRowState = {
+			on: entry ? entry.on : presenter.legacyOn(server),
+		};
 		return [{ addon, presenter, state }];
 	});
 	if (rows.length === 0) {

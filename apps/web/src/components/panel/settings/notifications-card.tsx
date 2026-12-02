@@ -62,8 +62,8 @@ import { useCallback, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { CopyButton } from "@/components/copy-button";
-import { ApiRequestError, api } from "@/lib/api";
-import { errorMessage } from "@/lib/errors";
+import { api } from "@/lib/api";
+import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
 import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import {
 	type ChannelDraft,
@@ -81,6 +81,7 @@ import {
 import { panelKeys } from "@/lib/panel/queries";
 
 import { usePanel } from "../panel-context";
+import { UnresponsiveSetting } from "./unresponsive-setting";
 
 const KIND_ICONS: Record<NotificationKind, typeof Bell> = {
 	discord: MessageSquare,
@@ -93,13 +94,6 @@ type Editor =
 	| { mode: "create" }
 	| { channel: NotificationChannelDto; mode: "edit" }
 	| null;
-
-function isUnsupported(error: unknown): boolean {
-	return (
-		error instanceof ApiRequestError &&
-		(error.status === 404 || error.status === 501)
-	);
-}
 
 function useChannelCache() {
 	const { server } = usePanel();
@@ -664,7 +658,7 @@ export function NotificationsCard() {
 		setDeleting(null);
 	}, [deleting, removeChannel]);
 
-	if (query.isError && isUnsupported(query.error)) {
+	if (query.isError && isUnsupportedRoute(query.error)) {
 		return (
 			<Card>
 				<CardHeader>
@@ -738,6 +732,7 @@ export function NotificationsCard() {
 				</CardAction>
 			</CardHeader>
 			<CardContent className="py-4">{body}</CardContent>
+			<UnresponsiveSetting />
 			{editor ? (
 				<ChannelDialog
 					editor={editor}

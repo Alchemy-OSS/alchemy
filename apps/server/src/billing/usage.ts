@@ -1,11 +1,8 @@
 import { hostname } from "node:os";
 
 import type { PolarClient } from "@alchemy/auth/lib/payments";
-import {
-	GameServer,
-	type PendingUsageMeter,
-	type VmRoundUp,
-} from "@alchemy/db/models/game-server.model";
+import { GameServer } from "@alchemy/db/models/game-server.model";
+import type { VmRoundUp } from "@alchemy/db/models/game-server-billing";
 import {
 	acquirePlatformLock,
 	releasePlatformLock,
@@ -21,9 +18,18 @@ import {
 } from "@alchemy/shared/plans";
 import type { Types } from "mongoose";
 
-import { ADDON_HANDLERS } from "../addons";
-import type { AddonHandler, AddonServerRecord } from "../addons/types";
 import { createLogger, errorMessage } from "../lib/logger";
+import {
+	billedAddonIds,
+	billedAddonUnits,
+	type JournaledMeter,
+	journalAddonFields,
+	journaledAddonOn,
+	journaledAddonUnits,
+	METERED_ADDONS,
+	type MeteredAddon,
+} from "./metered-addons";
+import { reportBatch, usageBackoffMs, writtenOff } from "./polar-report";
 import { settleAndReportMinimums } from "./usage-minimum";
 
 const log = createLogger("billing.usage");
@@ -44,36 +50,7 @@ const CLAIM_CONCURRENCY = 50;
 /** At most this many Polar events per ingest call. */
 const EVENTS_PER_BATCH = 480;
 
-/**
- * Add-ons metered in parallel with `running` / `hibernated`, from the
- * catalog (v5 B2: Static IP, state `static_ip`, record fields
- * `minutesStaticIp` / `reportedMinutesStaticIp` / `inflightMinutesStaticIp`).
- */
-export interface MeteredAddon {
-	handler: AddonHandler;
-	id: string;
-	/** `inflightMinutes<key>`: frozen total of the segment being ingested. */
-	inflightField: string;
-	/** `minutes<key>`: minutes metered in the bucket. */
-	minutesField: string;
-	/** `reportedMinutes<key>`: minutes Polar acknowledged. */
-	reportedField: string;
-	/** `metadata.state` of its `gameserver.runtime` events. */
-	state: UsageMeterState;
-}
-
-export const METERED_ADDONS: readonly MeteredAddon[] = ADDON_HANDLERS.map(
-	(handler) => ({
-		handler,
-		id: handler.addon.id,
-		inflightField: `inflightMinutes${handler.meter.recordKey}`,
-		minutesField: `minutes${handler.meter.recordKey}`,
-		reportedField: `reportedMinutes${handler.meter.recordKey}`,
-		state: handler.addon.meterState as UsageMeterState,
-	})
-);
-
-/** Running + hibernated + one per add-on (v5 B2: 3), so at most 480 events per call. */
+/** Running + hibernated + one per add-on, so at most 480 events per call. */
 const RECORDS_PER_BATCH = Math.floor(
 	EVENTS_PER_BATCH / (2 + METERED_ADDONS.length)
 );
@@ -92,98 +69,6 @@ function addonFields(
 function recordNumber(record: object, field: string): number | null {
 	const value = (record as Record<string, unknown>)[field];
 	return typeof value === "number" ? value : null;
-}
-
-/** Add-on ids billed for a server's minute (each handler's own rule). */
-export function billedAddonIds(server: AddonServerRecord): string[] {
-	return METERED_ADDONS.filter((addon) =>
-		addon.handler.meter.billed(server)
-	).map((addon) => addon.id);
-}
-
-/**
- * A journaled advance. `addonUnits` is new (add-ons sold by quantity,
- * extra storage: GB per minute); `billing.pendingMeter` is a Mixed field,
- * so it is stored as it is. Absent on older journals: 1 unit.
- */
-export type JournaledMeter = PendingUsageMeter & {
-	addonUnits?: Record<string, number>;
-};
-
-/** Units per minute of the billed add-ons sold by quantity (extra storage: GB). */
-export function billedAddonUnits(
-	server: AddonServerRecord,
-	billed: readonly string[]
-): Record<string, number> {
-	const units: Record<string, number> = {};
-	for (const addon of METERED_ADDONS) {
-		const unitsOf = addon.handler.meter.units;
-		if (unitsOf && billed.includes(addon.id)) {
-			units[addon.id] = unitsOf(server);
-		}
-	}
-	return units;
-}
-
-/** Units per minute a journaled advance bills for an add-on (1 when not sold by quantity). */
-export function journaledAddonUnits(
-	pending: Pick<JournaledMeter, "addonUnits">,
-	addon: Pick<MeteredAddon, "id">
-): number {
-	const units = pending.addonUnits?.[addon.id];
-	return typeof units === "number" && Number.isFinite(units) && units >= 0
-		? units
-		: 1;
-}
-
-/**
- * Journal fields of the billed add-ons: `addons`, plus the flag older
- * builds read (`staticIp`), so a rollback replays the same minutes, plus
- * `addonUnits` when an add-on is sold by quantity.
- */
-export function journalAddonFields(
-	billed: readonly string[],
-	units: Record<string, number> = {}
-): Pick<JournaledMeter, "addonUnits" | "addons" | "staticIp"> {
-	const fields: Pick<JournaledMeter, "addonUnits" | "addons" | "staticIp"> = {
-		addons: [...billed],
-		...(Object.keys(units).length > 0 ? { addonUnits: { ...units } } : {}),
-	};
-	for (const addon of METERED_ADDONS) {
-		const key = addon.handler.meter.legacyJournalKey;
-		if (key) {
-			fields[key] = billed.includes(addon.id);
-		}
-	}
-	return fields;
-}
-
-/** Whether a journaled advance bills an add-on (`addons`, else the legacy flag). */
-export function journaledAddonOn(
-	pending: Pick<PendingUsageMeter, "addons" | "staticIp">,
-	addon: MeteredAddon
-): boolean {
-	if (Array.isArray(pending.addons)) {
-		return pending.addons.includes(addon.id);
-	}
-	const key = addon.handler.meter.legacyJournalKey;
-	return key ? Boolean(pending[key]) : false;
-}
-/** Outbox retry backoff: 5 min · 2^attempts, capped at 6 h. */
-const BACKOFF_BASE_MS = 5 * 60_000;
-const BACKOFF_MAX_MS = 6 * 60 * 60_000;
-/** A record rejected alone (4xx) this many times is dead-lettered. */
-export const MAX_REJECTED_ATTEMPTS = 10;
-
-/** Delay before the next ingest attempt after `attempts` failures. */
-export function usageBackoffMs(attempts: number): number {
-	return Math.min(BACKOFF_BASE_MS * 2 ** Math.max(0, attempts), BACKOFF_MAX_MS);
-}
-
-/** Polar answered 4xx (validation): retrying the same payload will not help. */
-export function isClientRejection(error: unknown): boolean {
-	const status = (error as { statusCode?: unknown } | null)?.statusCode;
-	return typeof status === "number" && status >= 400 && status < 500;
 }
 
 /** Statuses in which a VM exists (billed at the running rate). */
@@ -232,6 +117,8 @@ export class UsageMeter {
 	private running = false;
 	private migrated = false;
 	readonly instanceId: string;
+	/** Reporters run under the usage lease after the server buckets. */
+	private readonly reporters: ((now: Date) => Promise<number>)[] = [];
 
 	/**
 	 * `since`: when minutes of servers seen for the first time start
@@ -357,7 +244,7 @@ export class UsageMeter {
 				// What each add-on's billing rule reads (v5 B2: staticIp, trial).
 				...Object.assign(
 					{},
-					...METERED_ADDONS.map((addon) => addon.handler.meter.select)
+					...METERED_ADDONS.map((addon) => addon.meter.select)
 				),
 			})
 			.lean()
@@ -404,6 +291,15 @@ export class UsageMeter {
 		await applyVmRoundUps();
 	}
 
+	/**
+	 * Adds a reporter run under the usage lease on every tick, after the
+	 * server buckets (account add-ons, `billing/account-addon-meter.ts`).
+	 * A failing reporter is logged and does not stop the others.
+	 */
+	reportAlso(reporter: (now: Date) => Promise<number>): void {
+		this.reporters.push(reporter);
+	}
+
 	/** `report()` under the platform-wide usage lease; 0 while another instance holds it. */
 	private async reportUnderLease(now: Date): Promise<number> {
 		if (
@@ -418,6 +314,13 @@ export class UsageMeter {
 		}
 		try {
 			const sent = await this.report(now);
+			let extra = 0;
+			for (const reporter of this.reporters) {
+				extra += await reporter(now).catch((error) => {
+					log.error("usage reporter failed", { error: errorMessage(error) });
+					return 0;
+				});
+			}
 			// v5: monthly minimum of usage-billed accounts.
 			const minimums = await settleAndReportMinimums(this.polar, now).catch(
 				(error) => {
@@ -427,7 +330,7 @@ export class UsageMeter {
 					return 0;
 				}
 			);
-			return sent + minimums;
+			return sent + extra + minimums;
 		} finally {
 			await releasePlatformLock(USAGE_LOCK, this.instanceId).catch(
 				() => undefined
@@ -460,54 +363,27 @@ export class UsageMeter {
 		for (let i = 0; i < records.length; i += RECORDS_PER_BATCH) {
 			const batch = records.slice(i, i + RECORDS_PER_BATCH);
 			await freezeInflight(batch);
-			const events = batch.flatMap((record) => usageEvents(record, now));
-			if (events.length === 0) {
-				await markSent(batch, now);
-				continue;
-			}
-			try {
-				await this.polar.events.ingest({ events });
-				await markSent(batch, now);
-				sent += events.length;
-				continue;
-			} catch (error) {
-				if (!isClientRejection(error) || batch.length === 1) {
+			const result = await reportBatch(batch, {
+				failed: (failing, error, rejectedAlone) => {
 					log.error("polar usage ingest failed", {
 						error: errorMessage(error),
-						events: events.length,
+						records: failing.length,
 					});
-					await markFailed(batch, error, now);
-					if (!isClientRejection(error)) {
-						// Polar unreachable: stop for this tick, retry after the backoff.
-						break;
+					return markFailed(failing, error, now, rejectedAlone);
+				},
+				send: async (sending) => {
+					const events = sending.flatMap((record) => usageEvents(record, now));
+					if (events.length > 0) {
+						await this.polar.events.ingest({ events });
 					}
-					continue;
-				}
-			}
-			sent += await this.reportIndividually(batch, now);
-		}
-		return sent;
-	}
-
-	/** Per-record ingest after a batch was rejected (isolates the poison record). */
-	private async reportIndividually(
-		batch: UsageRecordLean[],
-		now: Date
-	): Promise<number> {
-		let sent = 0;
-		for (const record of batch) {
-			const events = usageEvents(record, now);
-			try {
-				if (events.length > 0) {
-					await this.polar.events.ingest({ events });
-				}
-				await markSent([record], now);
-				sent += events.length;
-			} catch (error) {
-				await markFailed([record], error, now);
-				if (!isClientRejection(error)) {
-					break;
-				}
+					await markSent(sending, now);
+					return events.length;
+				},
+			});
+			sent += result.sent;
+			if (result.unreachable) {
+				// Polar unreachable: stop for this tick, retry after the backoff.
+				break;
 			}
 		}
 		return sent;
@@ -946,14 +822,14 @@ async function markSent(records: UsageRecordLean[], now: Date): Promise<void> {
 async function markFailed(
 	records: UsageRecordLean[],
 	error: unknown,
-	now: Date
+	now: Date,
+	rejectedAlone: boolean
 ): Promise<void> {
 	const message = errorMessage(error).slice(0, 500);
-	const rejectedAlone = records.length === 1 && isClientRejection(error);
 	await UsageRecord.bulkWrite(
 		records.map((record) => {
 			const attempts = (record.attempts ?? 0) + 1;
-			if (rejectedAlone && attempts >= MAX_REJECTED_ATTEMPTS) {
+			if (writtenOff(record.attempts ?? 0, rejectedAlone)) {
 				log.error("usage record dead-lettered after repeated rejections", {
 					attempts,
 					error: message,

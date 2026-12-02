@@ -6,6 +6,7 @@ import {
 	getCatalogEntry,
 } from "@alchemy/shared/addon-catalog";
 import {
+	ADDON_UNAVAILABLE_PLAN_TYPE,
 	ADDONS,
 	addonOfferedOnServer,
 	type CatalogAddonDto,
@@ -13,6 +14,7 @@ import {
 } from "@alchemy/shared/addons";
 
 import { extraStorageHandler } from "./extra-storage";
+import { planCharge } from "./plan-billing";
 import { staticIpHandler } from "./static-ip";
 import type {
 	AddonCatalogConfig,
@@ -112,28 +114,60 @@ export function offeredAddonIds(config: AddonConfig): string[] {
 }
 
 /**
+ * Whether the server's billing cannot carry a switched add-on that the
+ * platform would sell under usage billing: subscription billing refuses
+ * add-ons paid with the plan (`planCharge`), and the switched add-ons have
+ * no other way of paying. Trials and platform limits have their own
+ * refusals, so they are never reported as this.
+ */
+function refusedByPlanType(
+	handler: AddonHandler,
+	server: AddonServerRecord,
+	config: AddonConfig | undefined
+): boolean {
+	if (!config || server.trial?.active === true) {
+		return false;
+	}
+	return (
+		planCharge(config.billingMode, server.billing?.mode ?? null) ===
+			"refused" && handler.offered({ ...config, billingMode: "usage" })
+	);
+}
+
+/**
  * The one answer to "which add-ons are on for this server": per catalog
  * entry, on / pending (from the record) and available (the platform sells
  * it and the catalog offers it on this server). `offered` comes from
  * {@link offeredAddonIds}. Add-ons registered with
  * {@link registerAddonStatus} follow the handler add-ons, with their
- * count as `quantity`.
+ * count as `quantity`. With `config`, a switched add-on the server's kind
+ * of billing cannot carry (subscription billing) is unavailable with
+ * `unavailableReason` {@link ADDON_UNAVAILABLE_PLAN_TYPE}; registered
+ * add-ons can still be paid with credits there, and a purchase with the
+ * plan answers 409 `addon_plan_type_unavailable`.
  */
 export function serverAddons(
 	server: AddonServerRecord,
-	offered: readonly string[]
+	offered: readonly string[],
+	config?: AddonConfig
 ): ServerAddonDto[] {
 	const trial = server.trial?.active === true;
-	const handled = ADDON_HANDLERS.map((handler) => ({
-		available:
-			offered.includes(handler.addon.id) &&
-			addonOfferedOnServer(handler.addon, { trial }),
-		id: handler.addon.id,
-		on: handler.isOn(server),
-		pending: handler.isPending(server),
-		// Add-ons sold by quantity (extra storage): `quantity`, `dataDiskGb`.
-		...handler.dtoFields?.(server),
-	}));
+	const handled = ADDON_HANDLERS.map((handler) => {
+		const planType = refusedByPlanType(handler, server, config);
+		return {
+			available:
+				!planType &&
+				offered.includes(handler.addon.id) &&
+				addonOfferedOnServer(handler.addon, { trial }),
+			id: handler.addon.id,
+			on: handler.isOn(server),
+			// No add-on waits for a checkout of its own any more.
+			pending: false,
+			// Add-ons sold by quantity (extra storage): `quantity`, `dataDiskGb`.
+			...handler.dtoFields?.(server),
+			...(planType ? { unavailableReason: ADDON_UNAVAILABLE_PLAN_TYPE } : {}),
+		};
+	});
 	const registered = statusSources().map(([entry, source]) => {
 		const { count, on } = source.status(server);
 		return {

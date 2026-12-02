@@ -43,13 +43,6 @@ import {
 	networkOnlyStableIpError,
 	readGameServerInputs,
 } from "../src/game-server";
-import type { FetchLike } from "../src/hetzner-api";
-import {
-	HetznerApiError,
-	hetznerGet,
-	hetznerList,
-	hetznerPost,
-} from "../src/hetzner-api";
 import {
 	collectApiEnv,
 	collectWebEnv,
@@ -77,6 +70,7 @@ import {
 	resolveWakerNodes,
 	zoneWakerLocations,
 } from "../src/wakers";
+import { fakeFetch } from "./fake-fetch";
 
 const repoRoot = resolve(import.meta.dir, "../../..");
 const PLATFORM_TOKEN_ENV =
@@ -102,27 +96,6 @@ const ruleKeys = (rules: { port?: string; protocol: string }[]) =>
 	rules.map((rule) => `${rule.protocol}/${rule.port ?? "-"}`);
 
 /** A fake fetch serving JSON bodies by path (query ignored) and recording URLs. */
-const fakeFetch = (
-	routes: Record<string, unknown[] | unknown>,
-	seen: string[] = []
-): FetchLike => {
-	const pages = new Map<string, number>();
-	return (input) => {
-		seen.push(input);
-		const url = new URL(input);
-		const route = routes[url.pathname];
-		if (route === undefined) {
-			return Promise.resolve(new Response("not found", { status: 404 }));
-		}
-		if (Array.isArray(route)) {
-			const index = pages.get(url.pathname) ?? 0;
-			pages.set(url.pathname, index + 1);
-			return Promise.resolve(Response.json(route[index]));
-		}
-		return Promise.resolve(Response.json(route));
-	};
-};
-
 describe("B4: shared game firewalls (CustomerBase)", () => {
 	test("CustomerBase declares one labelled Firewall per catalog game with the game rules", () => {
 		const plan = customerBasePlan(GAME_LIST, ["10.0.0.1/32"]);
@@ -970,70 +943,5 @@ describe("GS_NETWORK_ONLY: a network job never replaces the VM", () => {
 			gameServerVmUserData(host, undefined)
 		);
 		expect(gameServerVmUserData(host, "203.0.113.5")).toContain("203.0.113.5");
-	});
-});
-
-describe("Hetzner API client", () => {
-	test("follows pagination and sends the token", async () => {
-		const seen: string[] = [];
-		const items = await hetznerList<{ id: number }>("/servers", "servers", {
-			fetch: fakeFetch(
-				{
-					"/v1/servers": [
-						{ meta: { pagination: { next_page: 2 } }, servers: [{ id: 1 }] },
-						{ meta: { pagination: { next_page: null } }, servers: [{ id: 2 }] },
-					],
-				},
-				seen
-			),
-			token: "t",
-		});
-		expect(items).toEqual([{ id: 1 }, { id: 2 }]);
-		expect(seen[1]).toContain("page=2");
-	});
-
-	test("POST sends a JSON body and the token", async () => {
-		const seen: { init: unknown; url: string }[] = [];
-		await hetznerPost(
-			"/firewalls/1/actions/apply_to_resources",
-			{
-				fetch: (url, init) => {
-					seen.push({ init, url });
-					return Promise.resolve(Response.json({}));
-				},
-				token: "t",
-			},
-			{ a: 1 }
-		);
-		expect(seen[0]?.init).toMatchObject({
-			body: '{"a":1}',
-			headers: { Authorization: "Bearer t" },
-			method: "POST",
-		});
-		await expect(
-			hetznerPost(
-				"/x",
-				{
-					fetch: () => Promise.resolve(new Response("nope", { status: 422 })),
-					token: "t",
-				},
-				{}
-			)
-		).rejects.toThrow("422");
-		await expect(hetznerPost("/x", { token: "" }, {})).rejects.toThrow(
-			"token is required"
-		);
-	});
-
-	test("errors carry the status; a token is required", async () => {
-		const failing: FetchLike = () =>
-			Promise.resolve(new Response("nope", { status: 403 }));
-		const error = await hetznerGet("/pricing", {
-			fetch: failing,
-			token: "t",
-		}).catch((caught: unknown) => caught);
-		expect(error).toBeInstanceOf(HetznerApiError);
-		expect((error as HetznerApiError).status).toBe(403);
-		expect(hetznerGet("/pricing", { token: "" })).rejects.toThrow("token");
 	});
 });

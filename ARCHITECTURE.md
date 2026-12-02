@@ -384,7 +384,8 @@ and `fs-search` in `hello.features`; `GameServerDto.lastCrash` and
 existing schedule routes. Older agents never get `fs.search` (the route answers
 `409 agent_outdated`) and send crash events without a report; older clients
 ignore the new fields. The contract is pinned by
-`packages/shared/src/v7-contract.test.ts`.
+`packages/shared/src/v7-contract.test.ts` (schedule templates by
+`v7-schedule-templates.test.ts`).
 
 **Crash incidents (P1).** On the transition to `crashed` (and on giving up in a
 crash loop) an agent with `crash-report` looks for the newest

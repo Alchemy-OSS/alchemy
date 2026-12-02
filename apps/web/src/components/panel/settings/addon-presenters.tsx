@@ -8,15 +8,11 @@ import {
 	staticIpRestartQueued,
 	type UpdateServerInput,
 } from "@alchemy/shared/api";
-import type { ComponentType } from "react";
 
-import { StaticIpCheckoutButton } from "@/components/static-ip-checkout-button";
 import type { BillingMode } from "@/lib/plans-view";
 import {
-	STATIC_IP_PENDING_NOTE,
 	staticIpBillingNote,
 	staticIpChangeRestarts,
-	staticIpCheckoutPending,
 	staticIpConfirmText,
 	WITHOUT_STATIC_IP_NOTE,
 } from "@/lib/static-ip";
@@ -34,8 +30,6 @@ export interface AddonPresenter {
 	anchor: string;
 	/** Fine print under the price: how it is billed. */
 	billingNote: (mode: BillingMode) => string;
-	/** Opens the add-on's own checkout when it is still unpaid. */
-	CheckoutButton: ComponentType<{ disabled: boolean; serverId: string }>;
 	/** Text of the confirm dialog. */
 	confirmText: (input: {
 		billingNote: string;
@@ -55,12 +49,8 @@ export interface AddonPresenter {
 	legacyOn: (server: GameServerDto) => boolean;
 	/** Older APIs (no `addons`): the PATCH body that switches it. */
 	legacyPatch: (enable: boolean) => UpdateServerInput;
-	/** Older APIs (no `addons`): whether its checkout is still unpaid. */
-	legacyPending: (server: GameServerDto) => boolean;
 	/** Added to the sentence while it is off. */
 	offNote: string;
-	/** Added to the sentence while its checkout is unpaid. */
-	pendingNote: string;
 	/** Toast after a switch. */
 	successText: (enable: boolean, next: GameServerDto) => string;
 }
@@ -70,7 +60,6 @@ const STATIC_IP_PRESENTER: AddonPresenter = {
 	actionLabel: (enable) => (enable ? "Add static IP" : "Remove static IP"),
 	anchor: "static-ip",
 	billingNote: staticIpBillingNote,
-	CheckoutButton: StaticIpCheckoutButton,
 	confirmText: ({ billingNote, enable, server }) =>
 		staticIpConfirmText({
 			billingNote,
@@ -86,10 +75,7 @@ const STATIC_IP_PRESENTER: AddonPresenter = {
 		features.staticIpAddon === true,
 	legacyOn: hasStaticIp,
 	legacyPatch: (enable) => ({ staticIp: enable }),
-	legacyPending: (server) =>
-		!hasStaticIp(server) && staticIpCheckoutPending(server),
 	offNote: WITHOUT_STATIC_IP_NOTE,
-	pendingNote: STATIC_IP_PENDING_NOTE,
 	successText: (enable, next) => {
 		const restart = staticIpRestartQueued(next)
 			? " It restarts to apply the change."

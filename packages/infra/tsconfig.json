@@ -2,7 +2,10 @@
   "extends": "@alchemy/config/tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "types": ["bun"]
+    "types": ["bun"],
+    "paths": {
+      "@amajorai/alchemy-sdk": ["../sdk/src/index.ts"]
+    }
   },
   "include": [
     "src/**/*.ts",

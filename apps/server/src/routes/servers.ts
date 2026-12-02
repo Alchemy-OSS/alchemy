@@ -41,6 +41,7 @@ import { formatExtraPortsEnv, validateExtraPorts } from "@alchemy/shared/ports";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type AddonHandler, type AddonUpdate, addonHandler } from "../addons";
+import { addonPlanTypeUnavailable, planCharge } from "../addons/plan-billing";
 import { staticIpHandler } from "../addons/static-ip";
 import { applyRuntimeConfig } from "../lib/apply-config";
 import { clientIp } from "../lib/client-ip";
@@ -817,14 +818,11 @@ export function resolveCreateInput(
 			throw staticIpUnavailable("trial");
 		}
 		assertStaticIpAllowed({ trial: null }, config);
-		if (
-			billing.enabled &&
-			billing.mode === "subscription" &&
-			!billing.staticIpProductId()
-		) {
-			throw badRequest(
-				"The Static IP add-on is not available for purchase right now"
-			);
+		// The add-on goes on the new server's own bill; subscription billing
+		// cannot carry it (no add-on has a checkout of its own).
+		const serverMode = billing.mode === "disabled" ? "free" : billing.mode;
+		if (planCharge(billing.mode, serverMode) === "refused") {
+			throw addonPlanTypeUnavailable();
 		}
 	}
 	const issues = validateVariables(game, input.variables);
@@ -843,8 +841,8 @@ export function resolveCreateInput(
 
 /**
  * Fields of a new server (v4 F10 trials run free and auto-hibernate fast;
- * v5 B2 the Static IP add-on is opt-in, bought after the plan in
- * subscription mode; v5 B7 the EULA was accepted with the create).
+ * v5 B2 the Static IP add-on is opt-in, on the server's own bill; v5 B7
+ * the EULA was accepted with the create).
  */
 function newServerFields(
 	input: CreateInput,
@@ -855,19 +853,15 @@ function newServerFields(
 ): { fields: NewServerFields; paid: boolean } {
 	const staticIp = !input.trial && input.staticIp === true;
 	const paid = billing.enabled && !input.trial;
-	const addonCheckoutLater =
-		paid && staticIp && billing.mode === "subscription";
-	const staticIpNow = staticIp && !addonCheckoutLater;
 	const fields: NewServerFields = {
 		autoHibernate: input.trial
 			? { enabled: true, idleMinutes: TRIAL.idleMinutes }
 			: undefined,
 		// More games: a game without a wake protocol never has auto-wake
 		// (its static IP still works).
-		autoWake: { enabled: staticIpNow && game.wakeOnConnect },
+		autoWake: { enabled: staticIp && game.wakeOnConnect },
 		billing: {
 			mode: input.trial || billing.mode === "disabled" ? "free" : billing.mode,
-			...(addonCheckoutLater ? { staticIpRequested: true } : {}),
 		},
 		desiredState: "running",
 		...(game.eula
@@ -877,7 +871,7 @@ function newServerFields(
 		location: input.location,
 		name: input.name,
 		planId: plan.id,
-		staticIp: staticIpNow,
+		staticIp,
 		status: paid ? "pending_payment" : "queued",
 		statusMessage: paid ? "Waiting for payment" : "Queued for provisioning",
 		userId,
@@ -957,7 +951,6 @@ async function insertWithUniqueSlug(
 		autoWake: { enabled: boolean };
 		billing: {
 			mode: GameServerFields["billing"]["mode"];
-			staticIpRequested?: boolean;
 		};
 		gameId: GameServerFields["gameId"];
 		variables: Record<string, string>;

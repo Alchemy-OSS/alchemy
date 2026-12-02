@@ -8,6 +8,7 @@ import {
 	javaRuntimeAtLeast,
 	javaRuntimeForMajor,
 } from "./java-runtime";
+import { NOT_RESPONDING_SIGNATURE } from "./unresponsive";
 
 /**
  * v7 P1: crash incidents. When the agent reports the `crashed` power state
@@ -202,7 +203,11 @@ export const CRASH_SIGNATURE_IDS: readonly string[] = CRASH_SIGNATURES.map(
 );
 
 export function getCrashSignature(id: string): CrashSignature | undefined {
-	return CRASH_SIGNATURES.find((signature) => signature.id === id);
+	return (
+		CRASH_SIGNATURES.find((signature) => signature.id === id) ??
+		// Hung server detection: set by the control plane, not by console lines.
+		(id === NOT_RESPONDING_SIGNATURE.id ? NOT_RESPONDING_SIGNATURE : undefined)
+	);
 }
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: matches ANSI escape sequences

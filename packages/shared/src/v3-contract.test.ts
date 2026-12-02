@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
+import { AGENT_FEATURES, hasAgentFeature } from "./agent-features";
 
 import {
 	GameServerStackEnvSchema,
@@ -38,7 +39,6 @@ import {
 import { PLAN_LIST, PLANS, planSupportsGame } from "./plans";
 import { PLAYERS_MAX, PlayersSnapshotSchema } from "./players";
 import {
-	AGENT_FEATURES,
 	AGENT_MAX_PAYLOAD_BYTES,
 	AGENT_MAX_RPC_RESULT_BYTES,
 	AgentToControlMessageSchema,
@@ -49,7 +49,6 @@ import {
 	diskLevelFor,
 	ERROR_MESSAGE_MAX_CHARS,
 	GameRuntimeConfigSchema,
-	hasAgentFeature,
 	RpcErrorCodeSchema,
 	RpcMethods,
 	TEXT_FILE_MAX_BYTES,

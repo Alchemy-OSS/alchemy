@@ -14,11 +14,8 @@ import {
 	packet,
 	parseStatusResponse,
 } from "../src/query/minecraft";
-import {
-	PullProgress,
-	parseDockerSize,
-	parseDockerStats,
-} from "../src/runtime/docker";
+import { parseDockerSize, parseDockerStats } from "../src/runtime/docker-args";
+import { PullProgress } from "../src/runtime/docker-pull";
 
 function infoPacket(players: number, max: number, bots: number): Uint8Array {
 	const enc = new TextEncoder();

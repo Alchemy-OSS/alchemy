@@ -20,6 +20,7 @@ import { join, resolve } from "node:path";
 import { ensureEgressPolicy, hardenUnitDir } from "@alchemy/agent/service";
 import { GAMES } from "@alchemy/shared/games";
 import { spawnSync } from "bun";
+import { SHELL_HELPERS } from "../src/boot-shell";
 import {
 	buildBunBundle,
 	bundleCacheKey,
@@ -37,12 +38,11 @@ import {
 	bunInstallerScript,
 	controlPlaneUserData,
 	dockerDaemonConfig,
-	egressScript,
 	gameServerUserData,
-	SHELL_HELPERS,
 	wakerUserData,
 } from "../src/cloud-init";
 import { buildGameServerCommand } from "../src/commands";
+import { egressScript } from "../src/egress-policy";
 import { platformWarnings, readPlatformInputs } from "../src/platform";
 import { PLATFORM_BUNDLE_CACHE_DIR } from "../src/platform-paths";
 import {

@@ -3,7 +3,6 @@ import { buildGameServerCommand, stageForSlug } from "@alchemy/infra/commands";
 import type { GameServerStackEnv } from "@alchemy/shared/api";
 import {
 	HOST_KEY_FINGERPRINT_OUTPUT,
-	HOST_KEY_MISMATCH_CODE,
 	HostKeyFingerprintSchema,
 } from "@alchemy/shared/fleet";
 import { volumeFloorGb } from "@alchemy/shared/plans";
@@ -14,6 +13,12 @@ import { createLogger } from "../../lib/logger";
 import { sftpActive } from "../../lib/runtime-config";
 import { stripAnsi } from "../job-log";
 import { startsVm } from "../lifecycle";
+import {
+	CliFailure,
+	hostKeyMismatchMessage,
+	isHostKeyMismatch,
+	isSshNotReady,
+} from "./cli-failure";
 import { pipeLines } from "./process-output";
 import {
 	type DriverContext,
@@ -27,56 +32,6 @@ const log = createLogger("provisioner.alchemy");
 export const ALCHEMY_TIMEOUT_MS = 30 * 60_000;
 /** v5 H13: wait before rerunning a deploy whose SSH was not up yet. */
 export const SSH_RETRY_DELAY_MS = 30_000;
-const SSH_NOT_READY =
-	/ssh exited (?:with code )?255|Connection refused|banner/i;
-/** v7 L5b: the patched Alchemy SSH refused the VM's host key. */
-const HOST_KEY_MISMATCH = new RegExp(
-	`${HOST_KEY_MISMATCH_CODE}|Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED`,
-	"i"
-);
-
-/** v7 L5: whether a failed deploy's output reports a pinned host key mismatch. */
-export function isHostKeyMismatch(output: string): boolean {
-	return HOST_KEY_MISMATCH.test(stripAnsi(output));
-}
-
-/**
- * v5 H13: whether a failed deploy's output says SSH was not up yet. Never
- * for a host key mismatch (v7 L5): ssh also exits 255 there, but retrying
- * a possibly hijacked host is exactly what pinning must prevent.
- */
-export function isSshNotReady(output: string): boolean {
-	return !isHostKeyMismatch(output) && SSH_NOT_READY.test(stripAnsi(output));
-}
-
-/**
- * v7 L5: the job error for a host key mismatch, `host_key_mismatch: <ssh
- * line>` (the worker fails it without retry and alerts operators).
- */
-export function hostKeyMismatchMessage(output: string): string {
-	const line =
-		stripAnsi(output)
-			.split("\n")
-			.map((entry) => entry.trim())
-			.find((entry) => HOST_KEY_MISMATCH.test(entry)) ??
-		"Host key verification failed";
-	const detail = line.startsWith(`${HOST_KEY_MISMATCH_CODE}:`)
-		? line.slice(HOST_KEY_MISMATCH_CODE.length + 1).trim()
-		: line;
-	return `${HOST_KEY_MISMATCH_CODE}: ${detail}`;
-}
-
-/** A failed CLI run, with its output (for the SSH retry). */
-export class CliFailure extends Error {
-	readonly output: string;
-
-	constructor(message: string, output: string) {
-		super(message);
-		this.name = "CliFailure";
-		this.output = output;
-	}
-}
-
 function abortableDelay(ms: number, signal: AbortSignal): Promise<void> {
 	return new Promise((resolve) => {
 		const timer = setTimeout(done, ms);
@@ -322,6 +277,20 @@ export class AlchemyDriver implements ProvisionDriver {
 		}
 	}
 
+	/**
+	 * The waker and the shared Firewall of a deploy. Independent lookups, so
+	 * they run together instead of one after the other.
+	 */
+	async deployLookups(
+		ctx: DriverContext
+	): Promise<{ firewallId: string | null; wakerServerId: string | null }> {
+		const [wakerServerId, firewallId] = await Promise.all([
+			this.wakerFor(ctx),
+			this.firewallFor(ctx),
+		]);
+		return { firewallId, wakerServerId };
+	}
+
 	stackEnv(
 		ctx: DriverContext,
 		wakerServerId: string | null = null,
@@ -406,10 +375,10 @@ export class AlchemyDriver implements ProvisionDriver {
 	async run(ctx: DriverContext): Promise<DriverResult> {
 		const cliAction = ctx.action === "destroy" ? "destroy" : "deploy";
 		const stage = stageForSlug(ctx.server.slug);
-		const wakerServerId =
-			cliAction === "deploy" ? await this.wakerFor(ctx) : null;
-		const firewallId =
-			cliAction === "deploy" ? await this.firewallFor(ctx) : null;
+		const { firewallId, wakerServerId } =
+			cliAction === "deploy"
+				? await this.deployLookups(ctx)
+				: { firewallId: null, wakerServerId: null };
 		const command = this.command(ctx, wakerServerId, firewallId);
 		ctx.log(
 			`$ alchemy ${cliAction} --stage ${stage} (GS_RUNNING=${command.env.GS_RUNNING ?? "-"}${wakerServerId ? `, waker ${wakerServerId}` : ""})`

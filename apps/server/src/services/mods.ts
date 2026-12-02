@@ -1,38 +1,34 @@
-import { createHash } from "node:crypto";
-
 import { toObjectId } from "@alchemy/db/ids";
 import type { GameServerFields } from "@alchemy/db/models/game-server.model";
 import {
 	InstalledModRecord,
 	type InstalledModRecordFields,
 } from "@alchemy/db/models/installed-mod.model";
+import { DATAPACK_PATH } from "@alchemy/shared/datapacks";
 import { GAMES } from "@alchemy/shared/games";
 import {
 	type InstalledMod,
-	isAllowedModDownloadUrl,
 	isSafeJarName,
-	MAX_MOD_FILE_BYTES,
 	type ModTarget,
 	type ModVersion,
 	modTargetFor,
 	type PluginSource,
 	primaryModFile,
 } from "@alchemy/shared/mods";
-import { FILE_CHUNK_BYTES, type FileEntry } from "@alchemy/shared/protocol";
 
-import { ApiHttpError, badRequest, conflict, notFound } from "../lib/errors";
-import { createLogger, errorMessage } from "../lib/logger";
+import { badRequest, conflict } from "../lib/errors";
 import type { TunnelHub } from "../tunnel/hub";
-import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
+import { rpcTimeoutFor } from "../tunnel/rpc";
 import type { ModrinthClient } from "./modrinth";
-
-const log = createLogger("mods");
+import {
+	assertModrinthDownload,
+	chooseVersion,
+	identifyBySha1,
+	listFolder,
+} from "./modrinth-files";
 
 const JAR_SUFFIX = /\.jar(\.disabled)?$/;
 const DISABLED_SUFFIX = /\.disabled$/;
-/** Unknown jars up to this size are identified by sha1 (best effort). */
-const IDENTIFY_MAX_BYTES = 50 * 1024 * 1024;
-const IDENTIFY_MAX_FILES = 10;
 
 type ServerVariables = Pick<GameServerFields, "gameId" | "variables">;
 
@@ -117,39 +113,20 @@ export async function planModInstall(
 	input: { projectId: string; versionId?: string }
 ): Promise<ModInstallPlan> {
 	const project = await modrinth.project(input.projectId);
-	let version: ModVersion;
-	if (input.versionId) {
-		version = await modrinth.version(input.versionId);
-		if (version.projectId !== project.id) {
-			throw badRequest("That version belongs to a different project");
-		}
-		if (!isCompatible(version, target)) {
-			throw badRequest(
-				`That version does not support ${target.loaders[0]}${target.gameVersion ? ` ${target.gameVersion}` : ""}`
-			);
-		}
-	} else {
-		const versions = await modrinth.versions(project.id, target);
-		const [newest] = versions;
-		if (!newest) {
-			throw notFound(
-				`No version of ${project.title} supports this server (${target.loaders.join("/")}${target.gameVersion ? ` ${target.gameVersion}` : ""})`
-			);
-		}
-		version = newest;
-	}
+	const mcVersion = target.gameVersion ? ` ${target.gameVersion}` : "";
+	const version = await chooseVersion(modrinth, project.id, input.versionId, {
+		fits: (candidate) => isCompatible(candidate, target),
+		misfit: `That version does not support ${target.loaders[0]}${mcVersion}`,
+		newest: async () => (await modrinth.versions(project.id, target))[0],
+		none: `No version of ${project.title} supports this server (${target.loaders.join("/")}${mcVersion})`,
+	});
 	const file = primaryModFile(version);
 	if (!file) {
 		throw badRequest("That version has no downloadable file");
 	}
-	if (!isAllowedModDownloadUrl(file.url)) {
-		throw badRequest("Only files hosted on cdn.modrinth.com can be installed");
-	}
+	assertModrinthDownload(file);
 	if (!isSafeJarName(file.filename)) {
 		throw badRequest("Only .jar files can be installed");
-	}
-	if (file.size > MAX_MOD_FILE_BYTES) {
-		throw new ApiHttpError(413, "too_large", "That file is too large");
 	}
 	return {
 		file,
@@ -203,30 +180,6 @@ export async function installMod(
 	};
 }
 
-/** sha1 of a file on the VM, streamed with `fs.readChunk`. */
-export async function remoteSha1(
-	hub: Pick<TunnelHub, "call">,
-	serverId: string,
-	path: string
-): Promise<string> {
-	const hash = createHash("sha1");
-	let offset = 0;
-	for (;;) {
-		const chunk = await hub.call(serverId, "fs.readChunk", {
-			length: FILE_CHUNK_BYTES,
-			offset,
-			path,
-		});
-		const bytes = Buffer.from(chunk.data, "base64");
-		hash.update(bytes);
-		offset += bytes.byteLength;
-		if (chunk.eof || bytes.byteLength === 0) {
-			break;
-		}
-	}
-	return hash.digest("hex");
-}
-
 type RecordLean = InstalledModRecordFields & { _id: unknown };
 
 /** Installed jars of the target directory joined with install records. */
@@ -238,17 +191,7 @@ export async function listInstalledMods(
 	},
 	target: ModTarget
 ): Promise<InstalledMod[]> {
-	let entries: FileEntry[];
-	try {
-		({ entries } = await deps.hub.call(deps.serverId, "fs.list", {
-			path: target.directory,
-		}));
-	} catch (error) {
-		if (error instanceof RpcError && error.code === "not_found") {
-			return [];
-		}
-		throw error;
-	}
+	const entries = await listFolder(deps.hub, deps.serverId, target.directory);
 	const jars = entries.filter(
 		(entry) => entry.type === "file" && JAR_SUFFIX.test(entry.name)
 	);
@@ -287,51 +230,25 @@ export async function listInstalledMods(
 				: null,
 		};
 	});
-	await identifyUnknown(deps, mods);
+	await identifyBySha1(
+		deps,
+		mods.filter((mod) => !(mod.modrinth || mod.source))
+	);
 	return mods.sort((a, b) => a.fileName.localeCompare(b.fileName));
 }
 
-/** Best effort: identify up to 10 unknown jars by sha1 via Modrinth. */
-async function identifyUnknown(
-	deps: {
-		hub: Pick<TunnelHub, "call">;
-		modrinth: ModrinthClient;
-		serverId: string;
-	},
-	mods: InstalledMod[]
-): Promise<void> {
-	const unknown = mods
-		.filter(
-			(mod) =>
-				!(mod.modrinth || mod.source) && mod.sizeBytes <= IDENTIFY_MAX_BYTES
-		)
-		.slice(0, IDENTIFY_MAX_FILES);
-	if (unknown.length === 0) {
-		return;
-	}
-	try {
-		const hashes = new Map<string, InstalledMod>();
-		for (const mod of unknown) {
-			hashes.set(await remoteSha1(deps.hub, deps.serverId, mod.path), mod);
-		}
-		const versions = await deps.modrinth.versionsByHash([...hashes.keys()]);
-		for (const [sha1, version] of Object.entries(versions)) {
-			const mod = hashes.get(sha1);
-			if (!mod) {
-				continue;
-			}
-			const project = await deps.modrinth.project(version.projectId);
-			mod.modrinth = {
-				projectId: version.projectId,
-				title: project.title,
-				versionId: version.id,
-				versionNumber: version.versionNumber,
-			};
-		}
-	} catch (error) {
-		log.debug("jar identification skipped", {
-			error: errorMessage(error),
-			serverId: deps.serverId,
-		});
-	}
+/**
+ * Install records of the mods and plugins from Modrinth (at most `limit`):
+ * datapacks share the collection but are not mods, so they are left out
+ * (verify-B datapacks 4).
+ */
+export function modrinthModRecords(serverId: string, limit: number) {
+	return InstalledModRecord.find({
+		path: { $not: DATAPACK_PATH },
+		serverId: toObjectId(serverId),
+		source: { $in: ["modrinth", null] },
+	})
+		.limit(limit)
+		.lean()
+		.exec();
 }

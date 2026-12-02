@@ -15,7 +15,7 @@
  * Side-effect free: the supervisor (runtime) and the Platform stack (plan
  * time) both import it, and so does `scripts/platform-backup.ts`.
  */
-import { SHELL_HELPERS } from "./cloud-init";
+import { SHELL_HELPERS } from "./boot-shell";
 import {
 	PLATFORM_CURRENT_DIR,
 	PLATFORM_SHARED_DIR,

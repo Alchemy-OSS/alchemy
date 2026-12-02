@@ -1,29 +1,16 @@
-import { afterAll, beforeAll, beforeEach, describe, expect } from "bun:test";
-import { closeDb, createDb, syncIndexes } from "@alchemy/db";
-import { ActivityLog } from "@alchemy/db/models/activity-log.model";
+import { describe, expect } from "bun:test";
 import { GameServer } from "@alchemy/db/models/game-server.model";
-import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
-import type { Backup } from "@alchemy/shared/protocol";
-import {
-	SCHEDULE_LOG_MAX_CHARS,
-	type ScheduleStep,
-} from "@alchemy/shared/schedules";
+import { SCHEDULE_LOG_MAX_CHARS } from "@alchemy/shared/schedules";
 
-import { JobQueue } from "../src/provisioner/queue";
-import { ServerBus } from "../src/realtime/bus";
-import {
-	appendLog,
-	type RunnableSchedule,
-	type RunOutcome,
-	runSteps,
-	type StepDeps,
-	type StepTimings,
-} from "../src/scheduler/steps";
-import { ServerStore } from "../src/services/server-store";
-import { RpcError } from "../src/tunnel/rpc";
+import { appendLog } from "../src/scheduler/steps";
 import { createGameServer } from "./helpers/app";
-import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";
-import { waitFor } from "./helpers/wait";
+import {
+	backup,
+	fake,
+	finishJob,
+	run,
+	schedulerMongoTest,
+} from "./helpers/scheduler-steps-world";
 
 /**
  * v7 M12: `runSteps` (unattended cron code) with a StepDeps fake and tiny
@@ -31,152 +18,7 @@ import { waitFor } from "./helpers/wait";
  * agent waits and interruption. Asserts the outcome and the run log.
  */
 
-let mongo: TestMongo | null = null;
-
-beforeAll(async () => {
-	mongo = await startTestMongo();
-	if (mongo) {
-		await createDb({ DATABASE_URL: mongo.uri });
-		await syncIndexes();
-	}
-}, 300_000);
-
-afterAll(async () => {
-	if (mongo) {
-		await closeDb();
-		await mongo.stop();
-	}
-});
-
-beforeEach(async () => {
-	if (mongo) {
-		await Promise.all([
-			GameServer.deleteMany({}),
-			ProvisionJob.deleteMany({}),
-			ActivityLog.deleteMany({}),
-		]);
-	}
-});
-
-const itMongo = mongoTest(() => mongo);
-
-const TINY: StepTimings = {
-	agentWaitMs: 50,
-	backupWaitMs: 60,
-	jobPollMs: 5,
-	jobWaitMs: 2000,
-};
-
-type Handler = (params: Record<string, unknown>) => unknown;
-
-interface Fake {
-	calls: { method: string; params: Record<string, unknown> }[];
-	connected: boolean;
-	deps: StepDeps;
-	features: Set<string>;
-	handlers: Record<string, Handler>;
-	online: boolean;
-}
-
-function fake(overrides: Partial<StepDeps> = {}): Fake {
-	const bus = new ServerBus();
-	const state: Fake = {
-		calls: [],
-		connected: true,
-		deps: undefined as unknown as StepDeps,
-		features: new Set(["disk-events", "players"]),
-		handlers: {},
-		online: true,
-	};
-	const hub: StepDeps["hub"] = {
-		call: ((_id: string, method: string, params: Record<string, unknown>) => {
-			state.calls.push({ method, params });
-			if (!state.connected) {
-				return Promise.reject(
-					new RpcError("agent_offline", "Agent is not connected")
-				);
-			}
-			const handler = state.handlers[method];
-			try {
-				return Promise.resolve(handler ? handler(params) : { ok: true });
-			} catch (error) {
-				return Promise.reject(error);
-			}
-		}) as StepDeps["hub"]["call"],
-		hasFeature: (_id, feature) =>
-			state.connected && state.features.has(feature),
-		isConnected: () => state.connected,
-		waitForConnection: () => Promise.resolve(state.online),
-	};
-	state.deps = {
-		billing: { canRun: () => true },
-		bus,
-		hub,
-		queue: new JobQueue(),
-		store: new ServerStore(bus, { dnsZone: null }),
-		...overrides,
-	};
-	return state;
-}
-
-function backup(fields: Partial<Backup> = {}): Backup {
-	return {
-		createdAt: Date.now(),
-		id: "b-new",
-		name: "Nightly",
-		sizeBytes: 3 * 1024 * 1024,
-		status: "ready",
-		...fields,
-	} as Backup;
-}
-
-async function run(
-	f: Fake,
-	serverId: string,
-	steps: ScheduleStep[],
-	options: {
-		id?: string;
-		onlyWhenEmpty?: boolean;
-		signal?: AbortSignal;
-		timings?: Partial<StepTimings>;
-	} = {}
-): Promise<{ lines: string[]; outcome: RunOutcome }> {
-	const lines: string[] = [];
-	const schedule: RunnableSchedule = {
-		...(options.id ? { id: options.id } : {}),
-		name: "Nightly",
-		onlyWhenEmpty: options.onlyWhenEmpty ?? false,
-		serverId,
-		steps,
-		timezone: "UTC",
-	};
-	const outcome = await runSteps(
-		{
-			deps: f.deps,
-			log: (line) => lines.push(line),
-			signal: options.signal ?? new AbortController().signal,
-			timings: { ...TINY, ...options.timings },
-		},
-		schedule
-	);
-	return { lines, outcome };
-}
-
-/** Mark the server's newest job of `action` finished once it is queued. */
-async function finishJob(
-	serverId: string,
-	action: "hibernate" | "wake",
-	status: "failed" | "succeeded",
-	error: string | null = null
-): Promise<void> {
-	await waitFor(() => ProvisionJob.exists({ action, serverId }), {
-		message: `${action} job`,
-	});
-	await ProvisionJob.updateMany(
-		{ action, serverId },
-		{ $set: { error, status } }
-	).exec();
-}
+const itMongo = schedulerMongoTest();
 
 describe("v7 M12: scheduler steps", () => {
 	itMongo("backup waits for the ready event, then rotates", async () => {
@@ -250,63 +92,6 @@ describe("v7 M12: scheduler steps", () => {
 		expect(outcome.status).toBe("failed");
 		expect(lines[0]).toBe(
 			'[1/1] backup: failed: Backup "Nightly" failed: disk full'
-		);
-	});
-
-	itMongo("offsite copy: success, failure and not configured", async () => {
-		const server = await createGameServer("owner");
-		const serverId = server._id.toString();
-		const uploads: unknown[] = [];
-		const ok = fake({
-			offsite: {
-				enabled: true,
-				rotateSchedule: () => Promise.resolve(1),
-				upload: (...args: unknown[]) => {
-					uploads.push(args);
-					return Promise.resolve({}) as never;
-				},
-			} as unknown as StepDeps["offsite"],
-		});
-		ok.handlers["backup.create"] = () => backup();
-		ok.handlers["backup.list"] = () => ({ backups: [] });
-		const copied = await run(
-			ok,
-			serverId,
-			[{ keepLast: 3, nameTemplate: "Nightly", offsite: true, type: "backup" }],
-			{ id: "sched-2" }
-		);
-		expect(copied.outcome.status).toBe("succeeded");
-		expect(copied.lines[0]).toBe(
-			"[1/1] backup: Nightly (3 MiB); copied offsite (removed 1 older offsite copy)"
-		);
-		expect(uploads).toEqual([
-			[serverId, "b-new", { reason: "schedule", scheduleId: "sched-2" }],
-		]);
-
-		const failing = fake({
-			offsite: {
-				enabled: true,
-				rotateSchedule: () => Promise.resolve(0),
-				// A plain Error maps to the generic message (no internals in run logs).
-				upload: () => Promise.reject(new Error("bucket unreachable")),
-			} as unknown as StepDeps["offsite"],
-		});
-		failing.handlers["backup.create"] = () => backup();
-		const failed = await run(failing, serverId, [
-			{ nameTemplate: "Nightly", offsite: true, type: "backup" },
-		]);
-		expect(failed.outcome.status).toBe("failed");
-		expect(failed.lines[0]).toBe(
-			"[1/1] backup: failed: Offsite copy failed: Internal server error"
-		);
-
-		const off = fake();
-		off.handlers["backup.create"] = () => backup();
-		const disabled = await run(off, serverId, [
-			{ nameTemplate: "Nightly", offsite: true, type: "backup" },
-		]);
-		expect(disabled.lines[0]).toBe(
-			"[1/1] backup: failed: Offsite backups are not configured on this platform"
 		);
 	});
 

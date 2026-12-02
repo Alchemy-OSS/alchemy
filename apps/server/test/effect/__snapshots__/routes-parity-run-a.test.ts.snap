@@ -80,8 +80,8 @@ exports[`crashes GET /:id/crashes: access errors, empty, one incident 6`] = `
 
 exports[`openapi GET /api/openapi.json 1`] = `
 {
-  "bodyLength": 291984,
-  "bodySha256": "ae0ba824e8e06065b628e8c8af84ccf40b8b9896bf42fdcaf47350ba62f2101d",
+  "bodyLength": 319540,
+  "bodySha256": "3f32a4e56c3bfa77f392737a2150019298fee761fbb19d47dce76106594ed477",
   "cacheControl": "public, max-age=3600",
   "contentType": "application/json; charset=utf-8",
   "location": null,
@@ -1257,6 +1257,11 @@ exports[`game-content versions POST /:id/version 12`] = `
         "query": "minecraft",
         "startedPattern": "Done \\([\\d.]+s\\)! For help, type "help"",
         "stopCommand": "stop",
+        "unresponsive": {
+          "action": "notify",
+          "failedChecks": 5,
+          "windowMs": 120000,
+        },
       },
       "restart": true,
     },
@@ -1662,6 +1667,11 @@ exports[`game-content worlds POST activate, reset, import: body first, then acce
         "query": "minecraft",
         "startedPattern": "Done \\([\\d.]+s\\)! For help, type "help"",
         "stopCommand": "stop",
+        "unresponsive": {
+          "action": "notify",
+          "failedChecks": 5,
+          "windowMs": 120000,
+        },
       },
       "restart": false,
     },
@@ -2322,6 +2332,11 @@ exports[`game-content modpacks POST preflight and install 12`] = `
         "query": "minecraft",
         "startedPattern": "Done \\([\\d.]+s\\)! For help, type "help"",
         "stopCommand": "stop",
+        "unresponsive": {
+          "action": "notify",
+          "failedChecks": 5,
+          "windowMs": 120000,
+        },
       },
       "restart": false,
     },
@@ -2394,6 +2409,11 @@ exports[`game-content modpacks POST preflight and install 12`] = `
         "query": "minecraft",
         "startedPattern": "Done \\([\\d.]+s\\)! For help, type "help"",
         "stopCommand": "stop",
+        "unresponsive": {
+          "action": "notify",
+          "failedChecks": 5,
+          "windowMs": 120000,
+        },
       },
       "restart": false,
     },

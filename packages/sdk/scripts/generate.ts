@@ -22,6 +22,7 @@ import {
 } from "@alchemy/shared/openapi";
 import openapiTS, { astToString } from "openapi-typescript";
 import { z } from "zod";
+import { ROUTES_OUTPUT, writeRoutes } from "./generate-routes";
 
 type Json = Record<string, unknown>;
 type Direction = "input" | "output";
@@ -354,4 +355,7 @@ if (import.meta.main) {
 	const source = await generateApiTypes();
 	writeFileSync(OUTPUT, source);
 	console.log(`Wrote ${OUTPUT} (${source.split("\n").length} lines)`);
+	// The typed route methods (src/generated/routes.ts) use the types above.
+	const routes = writeRoutes();
+	console.log(`Wrote ${ROUTES_OUTPUT} (${routes.split("\n").length} lines)`);
 }

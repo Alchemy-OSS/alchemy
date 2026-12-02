@@ -58,6 +58,9 @@ export const panelKeys = {
 	/** Dashboard card player count (U10). */
 	statsSummary: (id: string) =>
 		[...queryKeys.server(id), "stats-summary"] as const,
+	/** Hung server detection setting [settings]. */
+	unresponsive: (id: string) =>
+		[...queryKeys.server(id), "unresponsive"] as const,
 	version: (id: string) => [...queryKeys.server(id), "version"] as const,
 	worlds: (id: string) => [...queryKeys.server(id), "worlds"] as const,
 };

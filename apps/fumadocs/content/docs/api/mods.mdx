@@ -30,6 +30,29 @@ plugin servers (`target.kind === "plugin"`); their `projectId` is `<owner>/<slug
 (Hangar) or the numeric resource id (Spiget). Installs only download from the
 source's own host (`cdn.modrinth.com`, `hangarcdn.papermc.io`, `cdn.spiget.org`).
 
+## Datapacks
+
+Modrinth datapacks for the active world's `datapacks/` folder, on any Minecraft
+Java server type. Same `mods` permission. Other games get
+`409 datapacks_unsupported`, and the list route answers `target: null` with a
+`reason`.
+Types come from `@alchemy/shared/datapacks`.
+
+| Method | Path | Body | Response |
+| --- | --- | --- | --- |
+| GET | `/api/servers/:id/datapacks` | | `InstalledDatapacksResponse` |
+| GET | `/api/servers/:id/datapacks/search?query=&offset=&limit=&sort=` | | `DatapackSearchResponse` |
+| GET | `/api/servers/:id/datapacks/projects/:projectId/versions` | | `{ versions: ModVersion[] }` |
+| POST | `/api/servers/:id/datapacks/install` | `{ projectId, versionId?, replaces? }` | `{ datapack: InstalledDatapack, reloadRequired: boolean }` |
+| POST | `/api/servers/:id/datapacks/remove` | `{ fileName }` | `{ ok: true }` |
+
+Without `versionId` the newest version for the server's Minecraft version is
+installed. `replaces` names an installed file in the same folder that the new
+one replaces (an update); it is deleted only after the new file is in place.
+The download is checked against Modrinth's sha1 before it gets its final name;
+a mismatch answers `502 download_mismatch` and installs nothing. Files Modrinth
+publishes without a sha1 are refused with `400`.
+
 ## Modpacks
 
 | Method | Path | Body | Response | Permission |

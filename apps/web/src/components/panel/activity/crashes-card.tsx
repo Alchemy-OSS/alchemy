@@ -29,8 +29,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useCallback } from "react";
 
-import { ApiRequestError, api } from "@/lib/api";
-import { errorMessage } from "@/lib/errors";
+import { api } from "@/lib/api";
+import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
 import {
 	assistantAvailable,
 	CRASHES_ANCHOR,
@@ -44,15 +44,6 @@ import { panelKeys } from "@/lib/panel/queries";
 import { useFeatures } from "@/lib/use-billing";
 
 import { usePanel } from "../panel-context";
-
-/** Older APIs have no crashes route: the card is hidden instead of erroring. */
-function isMissingRoute(error: unknown): boolean {
-	return (
-		error instanceof ApiRequestError &&
-		(error.status === 404 || error.status === 501) &&
-		error.code !== "server_not_found"
-	);
-}
 
 function SignatureRow({
 	match,
@@ -243,10 +234,10 @@ export function CrashesCard() {
 		enabled: allowed,
 		queryFn: () => api.crashes(server.id),
 		queryKey: panelKeys.crashes(server.id),
-		retry: (count, error) => !isMissingRoute(error) && count < 2,
+		retry: (count, error) => !isUnsupportedRoute(error) && count < 2,
 	});
 	const onRefresh = useCallback(() => query.refetch(), [query]);
-	if (!allowed || isMissingRoute(query.error)) {
+	if (!allowed || isUnsupportedRoute(query.error)) {
 		return null;
 	}
 	const incidents = query.data?.incidents ?? [];
