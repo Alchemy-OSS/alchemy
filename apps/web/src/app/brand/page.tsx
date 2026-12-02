@@ -194,7 +194,7 @@ export default function BrandPage() {
 
 			<Part
 				id="logo"
-				lead="A slime in the shape of an A. It has two states, like the servers it stands for: awake, and asleep when nobody is playing. Use the logo with the name first, and the mark alone where space is tight."
+				lead="A slime with a bubble floating above it. It has two states, like the servers it stands for: awake, and asleep when nobody is playing. Use the logo with the name first, and the mark alone where space is tight."
 				title="Logo"
 			>
 				<div className="grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-12">
@@ -250,7 +250,7 @@ export default function BrandPage() {
 
 			<Part
 				id="space"
-				lead="Give the mark room to breathe, and keep it large enough for its eyes to stay open."
+				lead="Give the mark room to float, and keep it large enough for its eyes to stay open."
 				title="Space and size"
 			>
 				<div className="grid gap-x-3 gap-y-8 sm:grid-cols-2">
@@ -261,7 +261,7 @@ export default function BrandPage() {
 						<figcaption className="px-1 pt-3 text-sm">
 							<span className="font-medium">Clear space.</span>{" "}
 							<span className="text-muted-foreground">
-								The height of one eye on every side, free of text and other logos.
+								One bubble on every side, free of text and other logos.
 							</span>
 						</figcaption>
 					</figure>

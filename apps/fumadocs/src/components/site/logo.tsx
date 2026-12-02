@@ -2,7 +2,7 @@ import { BRAND_MARK_PATH, BRAND_MARK_VIEWBOX } from "@alchemy/shared/brand";
 
 import { cn } from "@/lib/cn";
 
-/** The Alchemy mark: a slime in the shape of an A. Same mark as the main site. */
+/** The Alchemy mark: a flask with a crescent moon. Same mark as the main site. */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg
