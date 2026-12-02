@@ -11,7 +11,7 @@ import { Bot, ServerCrash, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-
+import { BRAND } from "@/lib/branding";
 import {
 	addDismissed,
 	assistantAvailable,
@@ -22,7 +22,6 @@ import {
 } from "@/lib/panel/crashes";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { useFeatures } from "@/lib/use-billing";
-
 import { usePanel } from "./panel-context";
 
 /** Re-render cadence of the "2 minutes ago" text and the banner window. */
@@ -120,7 +119,7 @@ export function CrashBanner() {
 						size="xs"
 						variant="ghost"
 					>
-						<Bot /> Explain with assistant
+						<Bot /> Ask {BRAND.name} why
 					</Button>
 				) : null}
 			</AlertDescription>

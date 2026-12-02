@@ -1,3 +1,5 @@
+import { BRAND } from "@/lib/branding";
+
 /**
  * The sections of the server panel, in the order the tab strip shows them,
  * and the helpers that move between them: "g then a letter" shortcuts and
@@ -23,7 +25,7 @@ export const PANEL_SECTIONS: readonly PanelSection[] = [
 	{ key: "b", label: "Backups", more: false, segment: "backups" },
 	{ key: "t", label: "Schedules", more: true, segment: "schedules" },
 	{ key: "a", label: "Activity", more: true, segment: "activity" },
-	{ key: "i", label: "Assistant", more: true, segment: "assistant" },
+	{ key: "i", label: `Ask ${BRAND.name}`, more: true, segment: "assistant" },
 	{ key: "d", label: "Add-ons", more: true, segment: "addons" },
 	{ key: "s", label: "Settings", more: false, segment: "settings" },
 ];

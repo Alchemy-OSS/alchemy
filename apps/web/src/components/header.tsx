@@ -54,7 +54,7 @@ const PANEL_LINKS = [
 	["Mods and plugins", "/docs/panel/mods"],
 	["Backups", "/docs/panel/backups"],
 	["Schedules", "/docs/panel/schedules"],
-	["AI assistant", "/docs/panel/ai-assistant"],
+	[`Ask ${BRAND.name}`, "/docs/panel/ai-assistant"],
 ] as const;
 
 const PLATFORM_LINKS = [

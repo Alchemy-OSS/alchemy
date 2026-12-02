@@ -83,7 +83,10 @@ const PANEL_FEATURES = [
 	{ href: docsHref("/docs/panel/files"), label: "File manager" },
 	{ href: docsHref("/docs/panel/mods"), label: "Mods and plugins" },
 	{ href: docsHref("/docs/panel/players"), label: "Players" },
-	{ href: docsHref("/docs/panel/ai-assistant"), label: "AI assistant" },
+	{
+		href: docsHref("/docs/panel/ai-assistant"),
+		label: `Ask ${BRAND.name}`,
+	},
 ] as const;
 
 const SLEEP_FEATURES = [

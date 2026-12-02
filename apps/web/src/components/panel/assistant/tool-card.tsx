@@ -18,7 +18,7 @@ import {
 	Wrench,
 } from "lucide-react";
 import { useCallback, useState } from "react";
-
+import { BRAND } from "@/lib/branding";
 import { stripAnsi } from "@/lib/panel/ansi";
 import { formatBytes, formatPercent } from "@/lib/panel/format";
 
@@ -242,7 +242,7 @@ function ApprovalPrompt({
 			) : null}
 			<div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
 				<span className="text-muted-foreground">
-					The assistant needs your approval.
+					{BRAND.name} needs your approval.
 				</span>
 				<div className="flex shrink-0 gap-1.5">
 					<Button

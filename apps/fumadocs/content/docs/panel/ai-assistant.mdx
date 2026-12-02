@@ -1,10 +1,11 @@
 ---
-title: AI assistant
-description: A server-admin assistant that reads your console, files and stats, and can fix things for you.
+title: Ask Alchemy
+description: Alchemy is the AI in every server panel. It reads your console, files and stats, and can fix things for you.
 icon: Bot
 ---
 
-Every server has an **AI assistant** tab. It already knows your game, plan, status,
+Every server has an **Ask Alchemy** tab, where you chat with **Alchemy**, the
+built-in AI. It already knows your game, plan, status,
 config file locations and startup variables. It can use tools to look at the live
 server before it answers.
 
@@ -24,7 +25,7 @@ server before it answers.
 | `listSchedules` | Read the server's scheduled tasks | Schedules |
 | `searchMods` | Search Modrinth for compatible plugins and mods (read-only) | Mods |
 
-On a [shared server](/docs/panel/members), the assistant only gets the tools the
+On a [shared server](/docs/panel/members), Alchemy only gets the tools the
 member's permissions allow. Tools they lack are never offered to the model, and it
 tells the member which capabilities are turned off.
 
@@ -47,7 +48,7 @@ It never repeats secrets it finds in files, such as RCON passwords or tokens.
 - Tool calls go through the same rate limits as the panel (console commands and file
   operations per user).
 - Files larger than about 60,000 characters are truncated when read.
-- Everything the assistant does is recorded in the **Activity** log, just like your
+- Everything Alchemy does is recorded in the **Activity** log, just like your
   own actions.
 - The assistant is available when the platform has an AI provider configured
   (`GOOGLE_GENERATIVE_AI_API_KEY`). Without one, the tab shows that it's unavailable.
