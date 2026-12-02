@@ -4,18 +4,22 @@
   "description": "Automate your servers over REST and WebSocket.",
   "icon": "Braces",
   "pages": [
+    "---Getting started---",
     "index",
     "api-keys",
     "sdk",
+    "---Servers---",
     "servers",
     "files",
     "backups",
-    "members",
     "schedules",
     "players",
     "mods",
+    "---Team and events---",
+    "members",
     "notifications",
     "websocket",
+    "---All endpoints---",
     "reference"
   ]
 }

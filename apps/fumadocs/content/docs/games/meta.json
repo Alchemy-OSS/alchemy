@@ -5,17 +5,20 @@
   "icon": "Gamepad2",
   "pages": [
     "index",
-    "minecraft-java",
-    "minecraft-bedrock",
-    "tf2",
+    "---Shooters---",
     "cs2",
-    "gmod",
+    "tf2",
     "l4d2",
+    "---Survival---",
     "rust",
     "valheim",
+    "project-zomboid",
     "palworld",
+    "---Sandbox---",
+    "minecraft-java",
+    "minecraft-bedrock",
     "terraria",
     "satisfactory",
-    "project-zomboid"
+    "gmod"
   ]
 }

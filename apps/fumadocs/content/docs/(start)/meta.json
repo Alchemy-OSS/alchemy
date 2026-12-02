@@ -3,5 +3,11 @@
   "title": "Get started",
   "description": "Deploy your first server in a few minutes.",
   "icon": "Rocket",
-  "pages": ["index", "quickstart", "regions"]
+  "pages": [
+    "---Start here---",
+    "index",
+    "quickstart",
+    "---Before you deploy---",
+    "regions"
+  ]
 }
