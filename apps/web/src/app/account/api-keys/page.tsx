@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
 
 import { ApiKeysView } from "@/components/account/api-keys-view";
+import { ConnectAgentCard } from "@/components/account/connect-agent-card";
 
 export const metadata: Metadata = { title: "API keys" };
 
 export default function ApiKeysPage() {
-	return <ApiKeysView />;
+	return (
+		<div className="grid gap-12">
+			<ApiKeysView />
+			<ConnectAgentCard />
+		</div>
+	);
 }

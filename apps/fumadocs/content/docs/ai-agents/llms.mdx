@@ -1,0 +1,40 @@
+---
+title: llms.txt and Markdown docs
+description: Every docs page as plain Markdown, an llms.txt index, the full docs in one file, and the setup guide written for agents.
+icon: FileText
+---
+
+Agents read Markdown better than web pages. These docs serve every page in
+both forms, at addresses an agent can find on its own.
+
+| Address | What it is |
+| --- | --- |
+| `/llms.txt` | A short summary of Alchemy and a list of every docs page with its description, in the [llms.txt](https://llmstxt.org) format. Start here. |
+| `/llms-full.txt` | Every docs page in one Markdown file. |
+| `/docs/<page>.md` | One page as Markdown, for example `/docs/quickstart.md`. |
+| `/docs/<page>` with `Accept: text/markdown` | The same Markdown, for agents that ask for it in the request header. |
+| `/setup.md` | A setup guide written for the agent: how to connect, read-only first, and asking you before any purchase. |
+
+All addresses are on the docs site, the one you are reading now.
+
+## On every page
+
+Above each page you find two buttons:
+
+- **Copy Markdown** copies the page as Markdown, ready to paste into a chat.
+- **Open** opens the page in ChatGPT, Claude, Cursor or Scira AI with a prompt
+  to read it, or shows the Markdown in a new tab.
+
+## The API document
+
+The API itself describes every route in an OpenAPI 3.1 document at
+`/api/openapi.json` on your API address. It needs no sign-in. See
+[OpenAPI](/docs/api/api-keys#openapi).
+
+## Crawlers
+
+When the public site and docs are open to search engines, they also allow
+the AI crawlers and AI search crawlers (such as GPTBot, OAI-SearchBot,
+ChatGPT-User, ClaudeBot, Claude-SearchBot, Claude-User, PerplexityBot,
+Perplexity-User, Google-Extended and Applebot-Extended) on public pages. The
+dashboard, the server panel and the API are never open to any crawler.

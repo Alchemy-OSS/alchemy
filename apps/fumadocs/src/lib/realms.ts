@@ -24,6 +24,7 @@ export const REALM_IDS = [
   "account",
   "help",
   "api",
+  "ai-agents",
   "self-hosting",
 ] as const;
 
