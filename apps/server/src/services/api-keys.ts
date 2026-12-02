@@ -9,6 +9,7 @@ import {
 	MAX_API_KEYS_PER_USER,
 	type UpdateApiKeyInput,
 } from "@alchemy/shared/api-keys";
+import { PERMISSIONS } from "@alchemy/shared/permissions";
 
 import { ApiHttpError, badRequest, conflict, notFound } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
@@ -100,13 +101,60 @@ function parseMetadata(metadata: unknown): unknown {
 	}
 }
 
+/**
+ * Stamp written next to `scope` in a key's metadata since the `members`
+ * permission exists. A key without it was stored when there were twelve
+ * permissions (see {@link upgradeLegacyScope}).
+ */
+export const SCOPE_PERMISSIONS_VERSION = 2;
+
+/** Every permission that existed before `members`. */
+const LEGACY_PERMISSIONS = PERMISSIONS.filter(
+	(permission) => permission !== "members"
+);
+
+/** Metadata of a key written now: the scope and the stamp. */
+function scopeMetadata(scope: unknown) {
+	return { permissionsVersion: SCOPE_PERMISSIONS_VERSION, scope };
+}
+
+/**
+ * An owner key acts as the owner only while it holds every permission.
+ * Owner keys stored before `members` existed hold the twelve permissions
+ * of that time, so without this they would silently stop being owner keys.
+ * Such a key (no stamp, owner key, all twelve) is read as also holding
+ * `members`: exactly the access it had, which included managing members.
+ * Stamped keys are read as stored.
+ */
+export function upgradeLegacyScope(
+	scope: ApiKeyScope,
+	stamped: boolean
+): ApiKeyScope {
+	if (stamped || !scope.ownerKey || scope.permissions.includes("members")) {
+		return scope;
+	}
+	if (!LEGACY_PERMISSIONS.every((p) => scope.permissions.includes(p))) {
+		return scope;
+	}
+	return { ...scope, permissions: [...PERMISSIONS] };
+}
+
 /** The scope stored on a key, or null when it is missing / malformed (the key is then unusable). */
 export function keyScope(
 	key: Pick<StoredApiKey, "metadata">
 ): ApiKeyScope | null {
-	const metadata = parseMetadata(key.metadata) as { scope?: unknown } | null;
+	const metadata = parseMetadata(key.metadata) as {
+		permissionsVersion?: unknown;
+		scope?: unknown;
+	} | null;
 	const parsed = ApiKeyScopeSchema.safeParse(metadata?.scope);
-	return parsed.success ? parsed.data : null;
+	if (!parsed.success) {
+		return null;
+	}
+	const stamped =
+		typeof metadata?.permissionsVersion === "number" &&
+		metadata.permissionsVersion >= SCOPE_PERMISSIONS_VERSION;
+	return upgradeLegacyScope(parsed.data, stamped);
 }
 
 export function toApiKeyDto(key: StoredApiKey): ApiKeyDto | null {
@@ -186,14 +234,14 @@ export class ApiKeyService {
 				expiresIn: input.expiresInDays
 					? input.expiresInDays * DAY_SECONDS
 					: null,
-				metadata: { scope: input.scope },
+				metadata: scopeMetadata(input.scope),
 				name: input.name,
 				userId,
 			},
 		});
 		const apiKey = toApiKeyDto({
 			...created,
-			metadata: { scope: input.scope },
+			metadata: scopeMetadata(input.scope),
 		});
 		if (!apiKey) {
 			throw new ApiHttpError(500, "internal", "The key could not be created");
@@ -227,10 +275,10 @@ export class ApiKeyService {
 				userId,
 				...(input.enabled === undefined ? {} : { enabled: input.enabled }),
 				...(input.name === undefined ? {} : { name: input.name }),
-				...(input.scope ? { metadata: { scope } } : {}),
+				...(input.scope ? { metadata: scopeMetadata(scope) } : {}),
 			},
 		});
-		const dto = toApiKeyDto({ ...updated, metadata: { scope } });
+		const dto = toApiKeyDto({ ...updated, metadata: scopeMetadata(scope) });
 		if (!dto) {
 			throw new ApiHttpError(500, "internal", "The key could not be updated");
 		}

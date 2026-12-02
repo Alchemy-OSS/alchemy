@@ -34,6 +34,12 @@ export const PERMISSIONS = [
 	"players",
 	/** Modrinth search / install / remove, workshop variables. */
 	"mods",
+	/**
+	 * Manage members: list members and invites, invite, revoke an invite,
+	 * change a member's permissions, remove a member. Limited by the guard
+	 * rails of {@link canGrantPermissions} and {@link canManageMember}.
+	 */
+	"members",
 	/** Plan change, checkout, subscription. Owner only, never grantable. */
 	"billing",
 	/** Delete the server. Owner only, never grantable. */
@@ -62,6 +68,7 @@ export const GRANTABLE_PERMISSIONS = [
 	"schedules",
 	"players",
 	"mods",
+	"members",
 ] as const satisfies readonly Exclude<Permission, OwnerOnlyPermission>[];
 
 export const GrantablePermissionSchema = z.enum(GRANTABLE_PERMISSIONS);
@@ -106,6 +113,10 @@ export const PERMISSION_LABELS: Record<
 	"files.write": {
 		description: "Edit, upload and delete files",
 		label: "Edit files",
+	},
+	members: {
+		description: "Invite and remove members and change what they can do",
+		label: "Manage members",
 	},
 	mods: {
 		description: "Install and remove mods, plugins and maps",
@@ -201,6 +212,100 @@ export function hasAllPermissions(
 	return permissions.every((permission) => hasPermission(access, permission));
 }
 
+// ---------------------------------------------------------------------------
+// Manage members (`members`): who may grant what to whom
+// ---------------------------------------------------------------------------
+
+/**
+ * Permissions `access` may hand out. The owner: every grantable one. A
+ * member holding `members`: the grantable ones they hold themselves.
+ * Anyone else: none. `billing` and `delete` are never in the result.
+ */
+export function grantablePermissionsFor(
+	access: ServerAccess | null | undefined
+): GrantablePermission[] {
+	if (!access) {
+		return [];
+	}
+	if (access.role === "owner") {
+		return [...GRANTABLE_PERMISSIONS];
+	}
+	if (!access.permissions.includes("members")) {
+		return [];
+	}
+	const held = new Set<string>(access.permissions);
+	return GRANTABLE_PERMISSIONS.filter((permission) => held.has(permission));
+}
+
+/**
+ * Whether `access` may grant `requested` (an invite, or a member's new
+ * permissions): every requested permission, with the ones it implies,
+ * must be grantable by `access`. An empty request and one that names
+ * anything not grantable (`billing`, `delete`, unknown names) are refused.
+ */
+export function canGrantPermissions(
+	access: ServerAccess | null | undefined,
+	requested: readonly string[]
+): boolean {
+	const grantable = new Set<string>(GRANTABLE_PERMISSIONS);
+	if (requested.some((permission) => !grantable.has(permission))) {
+		return false;
+	}
+	const normalized = normalizePermissions(requested);
+	if (normalized.length === 0) {
+		return false;
+	}
+	const allowed = new Set<string>(grantablePermissionsFor(access));
+	return normalized.every((permission) => allowed.has(permission));
+}
+
+/**
+ * Whether `access` may edit or remove a member (or revoke an invite)
+ * holding `targetPermissions`: the owner always, a holder of `members`
+ * only when the target's permissions are a subset of their own.
+ */
+export function canManageMember(
+	access: ServerAccess | null | undefined,
+	targetPermissions: readonly string[]
+): boolean {
+	if (!access) {
+		return false;
+	}
+	if (access.role === "owner") {
+		return true;
+	}
+	if (!access.permissions.includes("members")) {
+		return false;
+	}
+	const allowed = new Set<string>(grantablePermissionsFor(access));
+	return normalizePermissions(targetPermissions).every((permission) =>
+		allowed.has(permission)
+	);
+}
+
+/**
+ * `access` as a client that does not know the `members` permission can
+ * parse it (see the `members-admin` client capability in `api.ts`).
+ */
+export function accessWithoutMembers(access: ServerAccess): ServerAccess {
+	if (!access.permissions.includes("members")) {
+		return access;
+	}
+	return {
+		...access,
+		permissions: access.permissions.filter(
+			(permission) => permission !== "members"
+		),
+	};
+}
+
+/** `permissions` without `members`, for clients that cannot parse it. */
+export function withoutMembersPermission<T extends string>(
+	permissions: readonly T[]
+): T[] {
+	return permissions.filter((permission) => permission !== "members");
+}
+
 /** `access` of a DTO from an older API that predates sub-users is the owner's. */
 export function serverAccess(server: {
 	access?: ServerAccess | undefined;
@@ -245,7 +350,7 @@ export const INVITE_WEB_PATH = "/invite";
 /**
  * `:memberId` alias for the caller's own membership, so a member can leave
  * (`DELETE /api/servers/:id/members/me`) without listing the members, which
- * is owner only.
+ * needs the owner or the `members` permission.
  */
 export const SELF_MEMBER_ID = "me";
 
@@ -257,6 +362,11 @@ export const MemberDtoSchema = z.object({
 	/** Membership id (not the user id). */
 	id: z.string(),
 	image: z.string().nullable(),
+	/**
+	 * Whether the caller may edit or remove this entry. Absent from older
+	 * APIs, where only the owner sees the list (read as true for members).
+	 */
+	manageable: z.boolean().optional(),
 	name: z.string(),
 	permissions: z.array(GrantablePermissionSchema),
 	role: MemberRoleSchema,
@@ -279,12 +389,19 @@ export const InviteDtoSchema = z.object({
 	id: z.string(),
 	/** Name of the user who sent it. */
 	invitedBy: z.string(),
+	/** Whether the caller may revoke it. Absent from older APIs (read as true). */
+	manageable: z.boolean().optional(),
 	permissions: z.array(GrantablePermissionSchema),
 	status: InviteStatusSchema,
 });
 export type InviteDto = z.infer<typeof InviteDtoSchema>;
 
 export const MembersResponseSchema = z.object({
+	/**
+	 * Permissions the caller may hand out. Absent from older APIs, where
+	 * only the owner sees the list (read as every grantable permission).
+	 */
+	grantable: z.array(GrantablePermissionSchema).optional(),
 	invites: z.array(InviteDtoSchema),
 	/** The owner first, then accepted members by createdAt. */
 	members: z.array(MemberDtoSchema),
@@ -334,3 +451,62 @@ export const AcceptInviteResponseSchema = z.object({
 	serverId: z.string(),
 });
 export type AcceptInviteResponse = z.infer<typeof AcceptInviteResponseSchema>;
+
+// ---------------------------------------------------------------------------
+// Ownership transfer
+// ---------------------------------------------------------------------------
+
+/** A pending transfer expires like an invite (7 days). */
+export const TRANSFER_TTL_MS = INVITE_TTL_MS;
+/** Last path segment of the transfer routes (never a membership id). */
+export const TRANSFER_SEGMENT = "transfer";
+
+/**
+ * The owner hands the server to an accepted member, who accepts while
+ * signed in. Until then nothing changes and the owner can cancel. The old
+ * owner becomes a member with every grantable permission.
+ *
+ *   GET    /api/servers/:id/members/transfer         -> OwnershipTransferResponse (owner and target see it)
+ *   POST   /api/servers/:id/members/transfer         StartTransferInput -> OwnershipTransferResponse (owner, session only)
+ *   DELETE /api/servers/:id/members/transfer         -> { ok } (owner cancels, target declines)
+ *   POST   /api/servers/:id/members/transfer/accept  -> AcceptTransferResponse (target, session only)
+ */
+export const OwnershipTransferDtoSchema = z.object({
+	expiresAt: z.string(),
+	/** Name of the owner who started it. */
+	fromName: z.string(),
+	fromUserId: z.string(),
+	startedAt: z.string(),
+	toEmail: z.string(),
+	toName: z.string(),
+	toUserId: z.string(),
+});
+export type OwnershipTransferDto = z.infer<typeof OwnershipTransferDtoSchema>;
+
+export const OwnershipTransferResponseSchema = z.object({
+	/**
+	 * Owner only: why this server cannot be handed over right now (for
+	 * example it is paid with the owner's subscription). Null when it can.
+	 */
+	blocked: z.string().nullable().optional(),
+	/** The pending transfer, for the owner and the target; null otherwise. */
+	transfer: OwnershipTransferDtoSchema.nullable(),
+});
+export type OwnershipTransferResponse = z.infer<
+	typeof OwnershipTransferResponseSchema
+>;
+
+export const StartTransferInputSchema = z.object({
+	/** The server's name, typed by the owner to confirm. */
+	confirmName: z.string().max(200),
+	/** Membership id of the accepted member who receives the server. */
+	memberId: z.string().min(1).max(64),
+});
+export type StartTransferInput = z.infer<typeof StartTransferInputSchema>;
+
+export const AcceptTransferResponseSchema = z.object({
+	serverId: z.string(),
+});
+export type AcceptTransferResponse = z.infer<
+	typeof AcceptTransferResponseSchema
+>;
