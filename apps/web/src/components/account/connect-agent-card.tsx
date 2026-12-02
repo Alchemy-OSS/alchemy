@@ -53,7 +53,7 @@ export function ConnectAgentCard() {
 					) : null}
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="grid gap-4">
+			<CardContent className="grid grid-cols-1 gap-4">
 				<div className="grid gap-1">
 					<span className="text-[13px] text-muted-foreground">API address</span>
 					<div className="flex items-center gap-1 rounded-md border px-3 py-2">
@@ -64,7 +64,7 @@ export function ConnectAgentCard() {
 					</div>
 				</div>
 				<Tabs defaultValue={AGENT_CLIENTS[0]}>
-					<TabsList className="max-w-full overflow-x-auto">
+					<TabsList className="max-w-full justify-start overflow-x-auto">
 						{SNIPPETS.map((snippet) => (
 							<TabsTrigger key={snippet.client} value={snippet.client}>
 								{snippet.label}

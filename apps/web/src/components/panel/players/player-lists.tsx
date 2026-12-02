@@ -468,7 +468,7 @@ export function PlayerLists({
 	} else {
 		body = (
 			<Tabs onValueChange={onTab} value={open}>
-				<TabsList className="max-w-full overflow-x-auto">
+				<TabsList className="max-w-full justify-start overflow-x-auto">
 					{lists.map((list) => (
 						<TabsTrigger key={list.key} value={list.key}>
 							{list.label}
