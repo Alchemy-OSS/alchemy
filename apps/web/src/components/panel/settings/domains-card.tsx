@@ -31,7 +31,7 @@ import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { cn } from "@alchemy/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, RefreshCw, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { CopyButton } from "@/components/copy-button";
@@ -47,20 +47,12 @@ import {
 import { panelKeys } from "@/lib/panel/queries";
 import { queryKeys } from "@/lib/query-keys";
 import { useFeatures } from "@/lib/use-billing";
+import { useDebounced } from "@/lib/use-debounced";
 
 import { usePanel } from "../panel-context";
 import { useServerUpdate } from "./use-server-update";
 
 const AVAILABILITY_DEBOUNCE_MS = 400;
-
-function useDebounced<T>(value: T, delayMs: number): T {
-	const [debounced, setDebounced] = useState(value);
-	useEffect(() => {
-		const timer = window.setTimeout(() => setDebounced(value), delayMs);
-		return () => window.clearTimeout(timer);
-	}, [delayMs, value]);
-	return debounced;
-}
 
 function SubdomainStatus({
 	check,
