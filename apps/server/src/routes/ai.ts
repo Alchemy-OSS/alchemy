@@ -181,7 +181,7 @@ export function createAiRoutes(deps: AppDeps) {
 	}) => {
 		if (!google) {
 			throw serviceUnavailable(
-				"The AI assistant is not configured (set GOOGLE_GENERATIVE_AI_API_KEY on the API server)",
+				`Ask ${serverBrand().name} is not configured (set GOOGLE_GENERATIVE_AI_API_KEY on the API server)`,
 				"ai_unavailable"
 			);
 		}
@@ -210,7 +210,10 @@ export function createAiRoutes(deps: AppDeps) {
 
 	/** General chat (native app "General" tab; no tools). Signed-in users only. */
 	app.post("/ai", requireUser(deps), async (c) => {
-		assertAccountScope(c.var.principal?.scope, "use the general AI assistant");
+		assertAccountScope(
+			c.var.principal?.scope,
+			`use the general Ask ${serverBrand().name} chat`
+		);
 		const wait = chatLimiter.take(`user:${c.var.user.id}`);
 		if (wait > 0) {
 			throw tooManyRequests(wait);

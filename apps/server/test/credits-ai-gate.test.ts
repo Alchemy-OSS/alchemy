@@ -23,7 +23,7 @@ const DAY = "2026-12-01";
 const HOLD_MICRO_USD = 50_000;
 
 function start(accountId = ACCOUNT, model = TEST_MODEL) {
-	return { accountId, label: "AI assistant", model, serverId: "srv-1" };
+	return { accountId, label: "Ask Alchemy", model, serverId: "srv-1" };
 }
 
 function step(
@@ -235,7 +235,7 @@ describe("AI gate: metering an answer", () => {
 			at: clock.now().toISOString(),
 			credits: 0.6,
 			kind: "ai",
-			label: "AI assistant",
+			label: "Ask Alchemy",
 			pending: true,
 			serverId: "srv-1",
 		});

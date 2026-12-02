@@ -325,11 +325,11 @@ function Chat({ server }: { server: GameServerDto | null }) {
 								/>
 							</Surface>
 							<Text className="text-center font-semibold text-foreground text-xl">
-								{server ? `Ask about ${server.name}` : "Ask the assistant"}
+								{server ? `Ask about ${server.name}` : "Ask Alchemy"}
 							</Text>
 							<Text className="text-center text-muted text-sm leading-5">
 								{server
-									? "The server assistant can read the console, files and stats and run actions for you."
+									? "Alchemy can read the console, files and stats and run actions for you."
 									: "General questions about hosting, games and billing."}
 							</Text>
 						</View>

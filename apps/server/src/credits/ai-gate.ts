@@ -8,6 +8,7 @@ import {
 } from "@alchemy/shared/credits";
 import type { CreditsConfig } from "@alchemy/shared/credits-config";
 
+import { serverBrand } from "../lib/brand";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { OpsEvent } from "../services/platform-watchdog";
 import {
@@ -35,7 +36,7 @@ export interface AiGateOptions {
 export interface AiCallStart {
 	/** The wallet that pays (the server owner, or the caller of the general chat). */
 	accountId: string;
-	/** Shown on the charge, e.g. "AI assistant". */
+	/** Shown on the charge, e.g. "Ask Alchemy". */
 	label: string;
 	model: string;
 	serverId: string | null;
@@ -117,7 +118,7 @@ export class AiGate {
 			const spent = ((record?.spentMicroUsd ?? 0) / 1_000_000).toFixed(2);
 			await alert({
 				key: `ai_daily_cap:${day}`,
-				message: `The AI assistant used $${spent} of its $${config.aiDailyCapUsd.toFixed(2)} daily provider budget on ${day} (UTC). Every AI request is refused until midnight UTC. If this is expected use, raise aiDailyCapUsd in packages/shared/src/credits-config.ts.`,
+				message: `Ask ${serverBrand().name} used $${spent} of its $${config.aiDailyCapUsd.toFixed(2)} daily provider budget on ${day} (UTC). Every AI request is refused until midnight UTC. If this is expected use, raise aiDailyCapUsd in packages/shared/src/credits-config.ts.`,
 				title: "AI daily cap reached",
 			});
 		} catch (error) {

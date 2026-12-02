@@ -19,7 +19,7 @@ function charge(id: string, credits: number, at: Date) {
 		at,
 		id,
 		kind: "ai" as const,
-		label: "AI assistant",
+		label: "Ask Alchemy",
 		serverId: null,
 	};
 }
@@ -203,7 +203,7 @@ describe("credits wallet: spending rules", () => {
 				credits: 0.6,
 				id: "ai:1",
 				kind: "ai",
-				label: "AI assistant",
+				label: "Ask Alchemy",
 				pending: true,
 				serverId: null,
 			},

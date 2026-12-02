@@ -195,7 +195,7 @@ export const WalletChargeDtoSchema = z.object({
 	id: z.string(),
 	/** A plain string so older clients still parse a newer kind ({@link WALLET_CHARGE_KINDS}). */
 	kind: z.string(),
-	/** Short text for people, e.g. "AI assistant". */
+	/** Short text for people, e.g. "Ask Alchemy". */
 	label: z.string(),
 	/** True while Polar has not counted the charge yet. */
 	pending: z.boolean(),

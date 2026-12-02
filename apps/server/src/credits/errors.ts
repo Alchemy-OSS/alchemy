@@ -5,6 +5,7 @@ import type {
 } from "@alchemy/shared/credits";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
+import { serverBrand } from "../lib/brand";
 import { ApiHttpError } from "../lib/errors";
 
 function walletError(
@@ -42,7 +43,7 @@ export function aiDailyCap(details: AiDailyCapDetails): ApiHttpError {
 	return walletError(
 		503,
 		"ai_daily_cap",
-		"The AI assistant has reached today's limit. It is back after midnight UTC.",
+		`Ask ${serverBrand().name} has reached today's limit. It is back after midnight UTC.`,
 		details
 	);
 }

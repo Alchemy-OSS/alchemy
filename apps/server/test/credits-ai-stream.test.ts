@@ -85,7 +85,7 @@ async function fundedMeter() {
 	testCredits.polar?.grant(ACCOUNT, 100);
 	const meter = await testCredits.credits.ai.begin({
 		accountId: ACCOUNT,
-		label: "AI assistant",
+		label: "Ask Alchemy",
 		model: TEST_MODEL,
 		serverId: null,
 	});
