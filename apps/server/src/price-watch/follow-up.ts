@@ -4,7 +4,7 @@ import {
 	SEED_PRICE_BOOK,
 } from "@alchemy/shared/price-book";
 
-import type { BillingMode } from "../config";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { errorMessage } from "../lib/logger";
 import type { OpsEvent } from "../services/platform-watchdog";
 import { failureAlert, liveAlert } from "./alerts";

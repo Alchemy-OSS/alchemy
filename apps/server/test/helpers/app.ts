@@ -9,7 +9,7 @@ import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import mongoose from "mongoose";
 import { createApp } from "../../src/app";
 import { BillingService } from "../../src/billing/service";
-import type { AppConfig, BillingMode } from "../../src/config";
+import type { AppConfig } from "../../src/config";
 import { type CreditsServices, createCreditsServices } from "../../src/credits";
 import { createFeatureServices } from "../../src/feature-services";
 import { createLimits } from "../../src/lib/limits";

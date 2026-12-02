@@ -4,7 +4,7 @@ import {
 	millicreditsToCredits,
 } from "@alchemy/shared/credits";
 
-import { MAX_REJECTED_ATTEMPTS, usageBackoffMs } from "../billing/usage";
+import { MAX_REJECTED_ATTEMPTS, usageBackoffMs } from "../billing/polar-report";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { OpsEvent } from "../services/platform-watchdog";
 import type { LoopSource } from "../types";

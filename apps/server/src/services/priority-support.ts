@@ -11,13 +11,12 @@ import {
 
 import {
 	type AddonCreditsStore,
-	type AddonPayer,
-	AddonPayment,
 	type CreditsSubscription,
 	MemoryAddonCreditsStore,
-	NotConnectedWallet,
-	type Wallet,
-} from "../addons/payment";
+} from "../addons/credits-renewal";
+import { AddonPayment } from "../addons/payment";
+import type { AddonPayer } from "../addons/quote";
+import { NotConnectedWallet, type Wallet } from "../addons/wallet";
 import { conflict } from "../lib/errors";
 import {
 	type AccountAddonRecord,

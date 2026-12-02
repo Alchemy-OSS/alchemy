@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { MAX_REJECTED_ATTEMPTS } from "../src/billing/usage";
+import { MAX_REJECTED_ATTEMPTS } from "../src/billing/polar-report";
 import { CREDITS_OUTBOX_BATCH } from "../src/credits/usage-outbox";
 import { createTestCredits, polarError } from "./helpers/credits-fakes";
 
