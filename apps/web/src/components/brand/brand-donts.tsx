@@ -2,11 +2,8 @@ import { BRAND_MARK_PATH, BRAND_MARK_VIEWBOX } from "@alchemy/shared/brand";
 import { cn } from "@alchemy/ui/lib/utils";
 import { X } from "lucide-react";
 
-/** The mark without its bubble: every part of the path but the last. */
-const NO_BUBBLE_PATH = BRAND_MARK_PATH.slice(
-	0,
-	BRAND_MARK_PATH.lastIndexOf("M")
-);
+/** The mark without its eyes: the body, the first part of the path. */
+const NO_EYES_PATH = BRAND_MARK_PATH.slice(0, BRAND_MARK_PATH.indexOf("Z") + 1);
 
 /** A loud backdrop, to show what the mark must not sit on. */
 const BUSY_BACKDROP = {
@@ -89,10 +86,10 @@ const DONTS: readonly {
 	{
 		art: (
 			<Mark>
-				<path d={NO_BUBBLE_PATH} fill="currentColor" fillRule="evenodd" />
+				<path d={NO_EYES_PATH} fill="currentColor" />
 			</Mark>
 		),
-		rule: "Drop the bubble",
+		rule: "Take its eyes away",
 	},
 	{
 		art: <Mark className="text-white">{WHOLE}</Mark>,

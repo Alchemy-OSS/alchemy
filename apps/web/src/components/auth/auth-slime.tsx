@@ -13,9 +13,9 @@ import {
 
 import "./auth-slime.css";
 
-/** The body of the mark, without its eyes and bubble (packages/shared brand.ts). */
+/** The body of the mark, without its eyes (packages/shared brand.ts). */
 const BODY =
-	"M6 46C6 28 18 18 32 18C46 18 58 28 58 46C58 53 53 57 46 57H18C11 57 6 53 6 46Z";
+	"M32 5C41 5 51.35 20.85 56.5 36C59.24 44.05 59 55 51 55L43 55C38.8 55 39 46 32 46C25 46 25.2 55 21 55L13 55C5 55 4.76 44.05 7.5 36C12.65 20.85 23 5 32 5Z";
 
 /** Nobody touched the page for this long: the slime falls asleep. */
 const SLEEP_AFTER_MS = 30_000;
@@ -73,7 +73,8 @@ function isNewError(record: MutationRecord): boolean {
  * - Follows the pointer, and what you type in a text field.
  * - Shuts its eyes while a password is typed, and peeks when it is shown.
  * - Shakes its head at an error.
- * - `bubbles` of `steps` are blown as a new account gets filled in.
+ * - `bubbles` of `steps` are blown as a new account gets filled in. The
+ *   mark itself has no bubble; these only show on the create-account form.
  */
 export function AuthSlime({
 	bubbles = 0,
@@ -253,34 +254,33 @@ export function AuthSlime({
 					<g className="auth-slime-eyes">
 						<rect
 							className="auth-slime-eye"
-							height="11"
-							rx="3.25"
-							width="6.5"
-							x="21"
-							y="34"
+							height="11.5"
+							rx="3.5"
+							width="7"
+							x="21.6"
+							y="29.5"
 						/>
 						<rect
 							className="auth-slime-eye"
-							height="11"
-							rx="3.25"
-							width="6.5"
-							x="36.5"
-							y="34"
+							height="11.5"
+							rx="3.5"
+							width="7"
+							x="35.4"
+							y="29.5"
 						/>
 						{/* Closed: asleep, or smiling. */}
 						<path
 							className="auth-slime-lid auth-slime-lid-closed"
-							d="M21 39.17A4 4 0 0 1 27.5 39.17M36.5 39.17A4 4 0 0 1 43 39.17"
+							d="M21.68 34.66A4.2 4.2 0 0 1 28.52 34.66M35.48 34.66A4.2 4.2 0 0 1 42.32 34.66"
 						/>
 						{/* Squeezed shut: not looking at your password. */}
 						<path
 							className="auth-slime-lid auth-slime-lid-shut"
-							d="M21.6 35.6L27 39.6L21.6 43.6M42.4 35.6L37 39.6L42.4 43.6"
+							d="M22.4 31.3L27.8 35.3L22.4 39.3M41.6 31.3L36.2 35.3L41.6 39.3"
 						/>
 					</g>
 				</g>
 			</svg>
-			<span className="auth-slime-bubble auth-slime-bubble-own" />
 			{Array.from({ length: steps }, (_, index) => (
 				<span
 					className="auth-slime-bubble auth-slime-bubble-extra"
