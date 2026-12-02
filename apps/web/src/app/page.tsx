@@ -211,7 +211,24 @@ export default async function Home() {
 						className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
 					/>
 				</a>
-				<h1 className={cn(DISPLAY_H1, "max-w-[13ch]")}>{TAGLINE}</h1>
+				<h1
+					className={cn(
+						DISPLAY_H1,
+						"max-w-[13ch] xl:text-[length:clamp(48px,4.4vw,64px)]"
+					)}
+				>
+					{/* Hyphenated words stay whole: never "Open-" / "source". */}
+					{TAGLINE.split(" ").map((word, i) => (
+						<span key={word}>
+							{i > 0 && " "}
+							{word.includes("-") ? (
+								<span className="whitespace-nowrap">{word}</span>
+							) : (
+								word
+							)}
+						</span>
+					))}
+				</h1>
 				<p className="mt-6 max-w-md text-lg text-muted-foreground leading-snug tracking-[-0.02em] sm:text-xl">
 					One click builds every part of your server, and it sleeps when nobody
 					plays so you only pay for the hours you play
