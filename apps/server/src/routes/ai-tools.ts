@@ -8,6 +8,7 @@ import { modTargetFor } from "@alchemy/shared/mods";
 import { tool } from "ai";
 import { z } from "zod";
 
+import { serverBrand } from "../lib/brand";
 import {
 	NO_CONSOLE_INPUT_MESSAGE,
 	takesConsoleCommands,
@@ -350,7 +351,7 @@ export function createServerAiTools(
 				}
 				await hub.call(serverId, "fs.writeText", { content: restored, path });
 				await logActivity({
-					message: `AI assistant edited ${path}`,
+					message: `${serverBrand().name} AI edited ${path}`,
 					metadata: { path, size: content.length, via: "ai" },
 					serverId,
 					type: "files.write",

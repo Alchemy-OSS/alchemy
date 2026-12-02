@@ -56,7 +56,7 @@ function charge(id: string, amount: number) {
 		at: NOW,
 		id,
 		kind: "ai" as const,
-		label: "AI assistant",
+		label: "Ask Alchemy",
 		serverId: null,
 	};
 }

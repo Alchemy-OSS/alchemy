@@ -208,7 +208,7 @@ describe("POST /ai refusals (before any model call)", () => {
 		for (let i = 0; i < 20; i += 1) {
 			await credits.ai.begin({
 				accountId: "someone-else",
-				label: "AI assistant",
+				label: "Ask Alchemy",
 				model: TEST_MODEL,
 				serverId: null,
 			});
