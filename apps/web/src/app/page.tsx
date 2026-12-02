@@ -240,8 +240,8 @@ export default async function Home() {
 					))}
 				</h1>
 				<p className="mt-6 max-w-md text-lg text-muted-foreground leading-snug tracking-[-0.02em] sm:text-xl">
-					One click builds every part of your server, and it sleeps when nobody
-					plays so you only pay for the hours you play
+					Build servers with one click, the API or your AI agent. Each one
+					sleeps when nobody plays, so you only pay for the hours you play
 				</p>
 				{AGENT_SETUP_GUIDE && AGENT_PROMPT ? (
 					<HeroAudience

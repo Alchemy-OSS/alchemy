@@ -10,7 +10,7 @@ export const GITHUB_REPO_API_URL = `https://api.github.com/repos/${GITHUB_REPO}`
  * What Alchemy is, in one line: the home page headline, word for word, with no
  * full stop. The site, the docs, their tab titles and share cards say it.
  */
-export const TAGLINE = "Open-source game serverless hosting platform";
+export const TAGLINE = "Programmable game server infrastructure";
 
 /** The license of the public repository, as its LICENSE file names it. */
 export const LICENSE_NAME = "AGPL-3.0";
