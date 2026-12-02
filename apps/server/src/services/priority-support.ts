@@ -102,6 +102,8 @@ export interface PrioritySupportDeps {
 	billingMode?: BillingMode;
 	/** Credit-paid subscriptions (default: in memory, like the foundation). */
 	credits?: AddonCreditsStore;
+	/** One change at a time per account (default: shared MongoDB lease). */
+	lock?: AddonChangeLock;
 	/** Injected clock (tests). */
 	now?: () => Date;
 	/** Whether the platform sells it (default: the catalog entry is available). */
@@ -136,7 +138,7 @@ export class PrioritySupportService {
 				deps.billingMode
 			),
 			credits: this.credits,
-			lock: new AddonChangeLock(PLATFORM_LOCK_CLAIMS),
+			lock: deps.lock ?? new AddonChangeLock(PLATFORM_LOCK_CLAIMS),
 			now: () => this.now(),
 			switchHandlerAddon: () =>
 				Promise.reject(new Error("Account add-ons have no switch handler")),

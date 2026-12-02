@@ -43,7 +43,7 @@ interface SeenElement {
 /** Every element of some HTML with its attributes, as an HTML parser sees them. */
 function elementsOf(html: string): SeenElement[] {
 	const seen: SeenElement[] = [];
-	new globalThis.HTMLRewriter()
+	new HTMLRewriter()
 		.on("*", {
 			element(element) {
 				seen.push({

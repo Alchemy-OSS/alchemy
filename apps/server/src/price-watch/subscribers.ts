@@ -63,6 +63,9 @@ export function subscriptionRefs(server: ServerRecord): SubscriptionRef[] {
 	}
 	if (billing.mode === "subscription") {
 		for (const handler of ADDON_HANDLERS) {
+			if (!handler.subscription) {
+				continue;
+			}
 			const { subscriptionId } = handler.subscription.read(server);
 			if (subscriptionId) {
 				refs.push({
@@ -117,9 +120,11 @@ const LIVE = { deletedAt: null } as const;
 /** The MongoDB directory (`gameservers`, Better Auth `user`). */
 export const mongoSubscriptions: SubscriptionDirectory = {
 	async all() {
-		const paths = ADDON_HANDLERS.map((handler) => ({
-			[handler.subscription.paths.subscriptionId]: { $type: "string" },
-		}));
+		const paths = ADDON_HANDLERS.flatMap((handler) =>
+			handler.subscription
+				? [{ [handler.subscription.paths.subscriptionId]: { $type: "string" } }]
+				: []
+		);
 		const servers = await GameServer.find({
 			...LIVE,
 			$or: [{ "billing.subscriptionId": { $type: "string" } }, ...paths],
@@ -129,9 +134,11 @@ export const mongoSubscriptions: SubscriptionDirectory = {
 		return servers.flatMap((server) => subscriptionRefs(server));
 	},
 	async find(subscriptionId) {
-		const paths = ADDON_HANDLERS.map((handler) => ({
-			[handler.subscription.paths.subscriptionId]: subscriptionId,
-		}));
+		const paths = ADDON_HANDLERS.flatMap((handler) =>
+			handler.subscription
+				? [{ [handler.subscription.paths.subscriptionId]: subscriptionId }]
+				: []
+		);
 		const server = await GameServer.findOne({
 			...LIVE,
 			$or: [{ "billing.subscriptionId": subscriptionId }, ...paths],

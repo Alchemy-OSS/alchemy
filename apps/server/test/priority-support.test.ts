@@ -6,6 +6,7 @@ import {
 import type { ApiKeyScope } from "@alchemy/shared/api-keys";
 import { isPriorityMarked } from "@alchemy/shared/priority-support";
 
+import { AddonChangeLock, memoryLockClaims } from "../src/addons/change-lock";
 import type { AddonBillingState } from "../src/addons/plan-billing";
 import type { Wallet, WalletDebitResult } from "../src/addons/wallet";
 import { ApiHttpError } from "../src/lib/errors";
@@ -114,6 +115,7 @@ function setup(
 	const store = new MemoryAccountAddonStore();
 	const service = new PrioritySupportService({
 		billingEnabled: options.billingEnabled ?? false,
+		lock: new AddonChangeLock(memoryLockClaims()),
 		now: () => clock.now,
 		offered: () => options.offered ?? true,
 		store,
