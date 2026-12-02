@@ -87,7 +87,7 @@ function asStatus(
 export function sortJobs<T extends Pick<JobSummaryDto, "createdAt">>(
 	jobs: readonly T[]
 ): T[] {
-	return [...jobs].sort(
+	return jobs.toSorted(
 		(a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
 	);
 }

@@ -173,7 +173,7 @@ export function sortPlayers(
 	sort: PlayerSort
 ): Player[] {
 	const flip = sort.descending ? -1 : 1;
-	return [...players].sort((a, b) => {
+	return players.toSorted((a, b) => {
 		if (sort.key === "name") {
 			return flip * a.name.localeCompare(b.name, "en", { sensitivity: "base" });
 		}

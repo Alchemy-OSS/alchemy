@@ -27,7 +27,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-
+import { isImeComposing } from "@/lib/ime";
 import {
 	advanceConsoleTotal,
 	type ConsoleSearchOptions,
@@ -45,7 +45,6 @@ import {
 } from "@/lib/panel/console-view";
 import { newLinesLabel } from "@/lib/panel/console-view-pause";
 import type { ConsoleListener } from "@/lib/panel/use-console-buffer";
-
 import type { ConsoleSearchResults } from "./xterm-view";
 
 function filterLabel(value: ConsoleViewFilter): string {
@@ -145,6 +144,9 @@ export function ConsoleSearchBar({
 				onClose();
 			} else if (event.key === "Enter") {
 				event.preventDefault();
+				if (isImeComposing(event)) {
+					return;
+				}
 				if (event.shiftKey) {
 					onPrevious();
 				} else {

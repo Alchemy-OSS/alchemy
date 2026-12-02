@@ -40,9 +40,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Keys } from "@/components/keys";
+import { isImeComposing } from "@/lib/ime";
 import type { QuickFile } from "@/lib/panel/files-ops";
 import { basename, dirname, filesHref, pathSegments } from "@/lib/panel/paths";
-
 import { DirLink } from "./dir-navigation";
 import { DROP_PATH_ATTR } from "./file-table";
 
@@ -69,7 +69,9 @@ function PathInput({
 		(event: React.KeyboardEvent<HTMLInputElement>) => {
 			if (event.key === "Enter") {
 				event.preventDefault();
-				onGo(value);
+				if (!isImeComposing(event)) {
+					onGo(value);
+				}
 			} else if (event.key === "Escape") {
 				event.preventDefault();
 				onCancel();

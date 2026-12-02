@@ -31,7 +31,7 @@ export function sortEntries(
 	sort: SortState
 ): FileEntry[] {
 	const factor = sort.direction === "asc" ? 1 : -1;
-	return [...entries].sort((a, b) => {
+	return entries.toSorted((a, b) => {
 		const aDir = a.type === "directory" ? 0 : 1;
 		const bDir = b.type === "directory" ? 0 : 1;
 		if (aDir !== bDir) {

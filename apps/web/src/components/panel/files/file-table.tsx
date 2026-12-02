@@ -19,11 +19,10 @@ import {
 import { cn } from "@alchemy/ui/lib/utils";
 import { ArrowDown, ArrowUp, CornerLeftUp, MoreHorizontal } from "lucide-react";
 import { memo, type ReactNode, useCallback, useRef, useState } from "react";
-
+import { isImeComposing } from "@/lib/ime";
 import type { ListSelection, SortKey, SortState } from "@/lib/panel/files-list";
 import { formatAgo, formatBytes, formatDateTime } from "@/lib/panel/format";
 import { dirname, modeToString, validateFileName } from "@/lib/panel/paths";
-
 import { useDirWarmup } from "./dir-navigation";
 import { type EntryActionKey, EntryMenuItems } from "./file-actions";
 import { FileIcon } from "./file-icon";
@@ -161,7 +160,9 @@ function RenameInput({
 			event.stopPropagation();
 			if (event.key === "Enter") {
 				event.preventDefault();
-				commit(false);
+				if (!isImeComposing(event)) {
+					commit(false);
+				}
 			} else if (event.key === "Escape") {
 				event.preventDefault();
 				settled.current = true;

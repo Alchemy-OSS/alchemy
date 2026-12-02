@@ -146,7 +146,7 @@ export function InstalledDatapacks({
 		}
 		setConfirm(null);
 	}, [confirm, onRemove]);
-	const sorted = [...datapacks].sort((a, b) =>
+	const sorted = datapacks.toSorted((a, b) =>
 		datapackTitle(a).localeCompare(datapackTitle(b))
 	);
 	return (

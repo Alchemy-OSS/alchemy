@@ -46,8 +46,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
+import { isImeComposing } from "@/lib/ime";
 import { suggestedPrompts } from "@/lib/panel/game-helpers";
-
 import { usePanel } from "../panel-context";
 import { ToolCard } from "./tool-card";
 
@@ -237,11 +237,7 @@ export function AssistantTab() {
 	);
 	const onKeyDown = useCallback(
 		(event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-			if (
-				event.key === "Enter" &&
-				!event.shiftKey &&
-				!event.nativeEvent.isComposing
-			) {
+			if (event.key === "Enter" && !event.shiftKey && !isImeComposing(event)) {
 				event.preventDefault();
 				event.currentTarget.form?.requestSubmit();
 			}
