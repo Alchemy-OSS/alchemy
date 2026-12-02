@@ -125,10 +125,12 @@ export function HeroDeploy({
 				"flex flex-col xl:min-h-[min(100svh_-_3.5rem,60rem)]"
 			)}
 		>
-			<div className="grid flex-1 items-center gap-x-6 gap-y-6 pt-14 pb-10 sm:pt-20 lg:grid-cols-12 xl:py-12">
-				<div className="lg:col-span-5 xl:col-span-4">{children}</div>
+			{/* The drawing's labels sit outside its box, so it needs side room:
+			    stacked under the headline up to xl, side by side from xl. */}
+			<div className="grid flex-1 items-center gap-x-6 gap-y-6 pt-14 pb-10 sm:pt-20 xl:grid-cols-12 xl:py-12">
+				<div className="xl:col-span-4">{children}</div>
 				<HeroAnatomy
-					className="py-6 sm:px-10 sm:py-14 lg:col-span-7 lg:px-0 xl:col-span-8 xl:pr-20 xl:pl-28"
+					className="py-6 sm:px-10 sm:py-14 md:pt-20 md:pr-16 md:pl-32 lg:mx-auto lg:w-full lg:max-w-240 xl:col-span-8 xl:mx-0 xl:max-w-none xl:pt-14 xl:pr-20 xl:pl-28"
 					parts={heroParts(game, plan)}
 					replayKey={game.id}
 				/>
