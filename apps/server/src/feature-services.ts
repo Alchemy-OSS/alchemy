@@ -21,6 +21,7 @@ import { TrialService } from "./services/trial";
 import { TurnstileVerifier } from "./services/turnstile";
 import { VersionCatalog } from "./services/versions";
 import { wakerLoads } from "./services/wakers";
+import { XpromoService } from "./services/xpromo";
 import type { AgentHookObservers } from "./tunnel/agent-hooks";
 import type { AppDeps } from "./types";
 
@@ -40,10 +41,14 @@ export type FeatureServices = Pick<
 	| "trial"
 	| "turnstile"
 	| "versions"
+	| "xpromo"
 >;
 
 export interface FeatureServiceOptions {
-	/** Upstream fetch (version lists, modpack / plugin search, Turnstile). */
+	/**
+	 * Upstream fetch (version lists, modpack / plugin search, Turnstile,
+	 * Renown's tentpole calendar).
+	 */
 	fetch?: typeof fetch;
 	/**
 	 * v5: Hetzner API requests (availability, capacity gauge). Only used
@@ -184,5 +189,9 @@ export function createFeatureServices(
 		trial,
 		turnstile,
 		versions: new VersionCatalog({ fetch: options.fetch, userAgent }),
+		xpromo: new XpromoService({
+			fetch: options.fetch,
+			renownApiUrl: config.renownApiUrl,
+		}),
 	};
 }

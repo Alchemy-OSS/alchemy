@@ -8,6 +8,8 @@ const HOUR_SECONDS = 3600;
 const AUTH_FAILURES_PER_MINUTE = 10;
 /** v4 F5: subdomain availability checks per user and minute. */
 const SUBDOMAIN_CHECKS_PER_MINUTE = 30;
+/** Renown cross-promo clicks per user and minute. */
+const XPROMO_CLICKS_PER_MINUTE = 20;
 
 /** Per-key token buckets (in-memory; one API instance). */
 export function createLimits(): AppDeps["limits"] {
@@ -43,6 +45,10 @@ export function createLimits(): AppDeps["limits"] {
 		wake: new TokenBucketLimiter({
 			capacity: WAKE_REQUESTS_PER_MINUTE,
 			refillPerSecond: WAKE_REQUESTS_PER_MINUTE / 60,
+		}),
+		xpromoClicks: new TokenBucketLimiter({
+			capacity: XPROMO_CLICKS_PER_MINUTE,
+			refillPerSecond: XPROMO_CLICKS_PER_MINUTE / 60,
 		}),
 	};
 }

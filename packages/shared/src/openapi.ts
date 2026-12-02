@@ -140,6 +140,13 @@ import {
 	ResetWorldInputSchema,
 	WorldsResponseSchema,
 } from "./worlds";
+import {
+	XpromoClickInputSchema,
+	XpromoClickTotalsQuerySchema,
+	XpromoClickTotalsResponseSchema,
+	XpromoQuerySchema,
+	XpromoResponseSchema,
+} from "./xpromo";
 
 /**
  * Machine-readable route registry (v4 F3). Every public REST route of
@@ -1179,6 +1186,44 @@ export const V6_ROUTES: readonly ApiRoute[] = [
 ];
 
 /**
+ * Renown cross-promo routes (`./xpromo.ts`): the resolved promo per
+ * surface, click counting and the operator totals. Listed before
+ * {@link V7_ROUTES}, which the v7 contract keeps last.
+ */
+export const XPROMO_ROUTES: readonly ApiRoute[] = [
+	route({
+		auth: "session",
+		method: "GET",
+		path: "/api/xpromo",
+		query: XpromoQuerySchema,
+		response: XpromoResponseSchema,
+		since: "v7",
+		summary: "The Renown promo one Alchemy surface shows now",
+		tag: "Cross-promo",
+	}),
+	route({
+		auth: "session",
+		body: XpromoClickInputSchema,
+		method: "POST",
+		path: "/api/xpromo/clicks",
+		response: Ok,
+		since: "v7",
+		summary: "Count a promo click (per UTC day, surface and campaign only)",
+		tag: "Cross-promo",
+	}),
+	route({
+		auth: "operator",
+		method: "GET",
+		path: "/api/admin/xpromo/clicks",
+		query: XpromoClickTotalsQuerySchema,
+		response: XpromoClickTotalsResponseSchema,
+		since: "v7",
+		summary: "Promo click counters per day and totals",
+		tag: "Operator",
+	}),
+];
+
+/**
  * Add-ons wave: priority support, an account add-on
  * (`@alchemy/shared/priority-support`). Listed before {@link V7_ROUTES},
  * which stay last in {@link API_ROUTES}.
@@ -1306,7 +1351,7 @@ export const PRIORITY_SUPPORT_ROUTES: readonly ApiRoute[] = [
 	}),
 ];
 
-/** Every route of the API (the v1–v4 routes, then {@link V5_ROUTES}, {@link V6_ROUTES}, the credits wallet's and {@link V7_ROUTES}). */
+/** Every route of the API (the v1–v4 routes, then {@link V5_ROUTES}, {@link V6_ROUTES}, the credits wallet's {@link XPROMO_ROUTES} and {@link V7_ROUTES}). */
 export const API_ROUTES: readonly ApiRoute[] = [
 	...PRE_V5_ROUTES,
 	...V5_ROUTES,
@@ -1315,6 +1360,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
 	...STEAM_UPDATE_ROUTES,
 	// Before V7_ROUTES: the v7 contract test expects those last.
 	...WALLET_ROUTES,
+	...XPROMO_ROUTES,
 	...V7_ROUTES,
 ];
 

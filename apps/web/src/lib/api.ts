@@ -167,6 +167,11 @@ import type {
 	ResetWorldInput,
 	WorldsResponse,
 } from "@alchemy/shared/worlds";
+import type {
+	AlchemyXpromoSurface,
+	XpromoClickInput,
+	XpromoResponse,
+} from "@alchemy/shared/xpromo";
 
 import { auditQueryString } from "@/lib/account-security";
 import { normalizeBackups, normalizeCreatedBackup } from "@/lib/panel/backups";
@@ -1030,5 +1035,12 @@ export const api = {
 				`/servers/${id}/worlds/reset`,
 				input as Json
 			),
+	},
+	/** Renown cross-promo: the promo one surface shows, and click counting. */
+	xpromo: {
+		click: (input: XpromoClickInput) =>
+			request<{ ok: true }>("POST", "/xpromo/clicks", input as Json),
+		get: (surface: AlchemyXpromoSurface) =>
+			request<XpromoResponse>("GET", `/xpromo${queryString({ surface })}`),
 	},
 };

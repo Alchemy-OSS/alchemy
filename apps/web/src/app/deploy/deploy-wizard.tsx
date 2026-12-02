@@ -35,6 +35,7 @@ import { toast } from "sonner";
 
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { WaitlistForm } from "@/components/waitlist-form";
+import { XpromoCard } from "@/components/xpromo";
 import { api } from "@/lib/api";
 import {
 	capacityMessage,
@@ -56,6 +57,7 @@ import {
 	useFeatures,
 	usePlanAvailability,
 } from "@/lib/use-billing";
+import { showsTf2Promo } from "@/lib/xpromo";
 
 import {
 	buildCreateInput,
@@ -619,6 +621,9 @@ export function DeployWizard() {
 							</Button>
 						) : null}
 					</div>
+					{showsTf2Promo(game?.id) ? (
+						<XpromoCard className="mt-8" surface="alchemy-tf2-wizard" />
+					) : null}
 				</form>
 
 				<DeploySummary

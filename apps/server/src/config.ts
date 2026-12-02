@@ -140,6 +140,11 @@ export interface AppConfig {
 	publicApiUrl: string;
 	/** Public base URL of the web app (invite links). */
 	publicWebUrl: string;
+	/**
+	 * Base URL of the Renown API (RENOWN_API_URL) that serves the
+	 * cross-promo tentpole calendar; null = the bundled calendar only.
+	 */
+	renownApiUrl: string | null;
 	repoRoot: string;
 	/** Resend API key for invitation emails; null = links are copied by hand. */
 	resendApiKey: string | null;
@@ -475,6 +480,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 			TRAILING_SLASHES,
 			""
 		),
+		renownApiUrl: blank(env.RENOWN_API_URL),
 		repoRoot,
 		resendApiKey: blank(env.RESEND_API_KEY),
 		runtimeSecret: runtimeSecretFor(

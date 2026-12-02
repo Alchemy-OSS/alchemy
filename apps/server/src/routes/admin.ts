@@ -4,6 +4,7 @@ import {
 	EgressStatusSchema,
 	FleetRedeployInputSchema,
 } from "@alchemy/shared/fleet";
+import { XpromoClickTotalsQuerySchema } from "@alchemy/shared/xpromo";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod";
 
@@ -15,6 +16,7 @@ import { listPriorityAccounts } from "../services/priority-support";
 import { liftQuarantine, quarantineServer } from "../services/quarantine";
 import { requireUser } from "../services/session";
 import { eraseWaitlistEmail, waitlistOverview } from "../services/waitlist";
+import { xpromoClickTotals } from "../services/xpromo";
 import type { AppDeps, AppEnv } from "../types";
 import { isOperator } from "./account";
 import { mountPriceWatch } from "./admin-price-watch";
@@ -97,7 +99,10 @@ const QuarantineInputSchema = z.object({
 });
 const SERVER_ID = /^[a-f\d]{24}$/i;
 
-/** v5 operator routes: waitlist (B3/M5), capacity gauge (B5), quarantine (M4). */
+/**
+ * v5 operator routes: waitlist (B3/M5), capacity gauge (B5), quarantine
+ * (M4); plus the Renown cross-promo click counters.
+ */
 function mountPlatform<E extends AppEnv | { Variables: { operator: string } }>(
 	app: Hono<E>,
 	deps: AppDeps,
@@ -105,6 +110,10 @@ function mountPlatform<E extends AppEnv | { Variables: { operator: string } }>(
 ) {
 	app.get("/waitlist", async (c) => c.json(await waitlistOverview()));
 	mountPriceWatch(app, deps, actor);
+	app.get("/xpromo/clicks", async (c) => {
+		const { days } = readQuery(c, XpromoClickTotalsQuerySchema);
+		return c.json(await xpromoClickTotals(days));
+	});
 	app.get("/capacity", async (c) =>
 		c.json(await deps.capacity.gauge({ fresh: c.req.query("fresh") === "1" }))
 	);
