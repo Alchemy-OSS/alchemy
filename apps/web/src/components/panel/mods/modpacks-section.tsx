@@ -34,21 +34,13 @@ import {
 import { formatCount } from "@/lib/panel/mods";
 import { panelKeys } from "@/lib/panel/queries";
 import { useFeatures } from "@/lib/use-billing";
+import { useDebounced } from "@/lib/use-debounced";
 
 import { usePanel } from "../panel-context";
 import { ModpackInstallDialog } from "./modpack-install-dialog";
 
 const PAGE_SIZE = 12;
 const DEBOUNCE_MS = 300;
-
-function useDebounced<T>(value: T, delayMs: number): T {
-	const [debounced, setDebounced] = useState(value);
-	useEffect(() => {
-		const timer = window.setTimeout(() => setDebounced(value), delayMs);
-		return () => window.clearTimeout(timer);
-	}, [delayMs, value]);
-	return debounced;
-}
 
 function PackIcon({ hit }: { hit: ModpackHit }) {
 	if (hit.iconUrl) {
