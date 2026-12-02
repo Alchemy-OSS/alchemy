@@ -4,6 +4,7 @@ import type { DatapackTarget } from "@alchemy/shared/datapacks";
 import { datapackFacets } from "@alchemy/shared/datapacks";
 
 import {
+	datapackInstallTimeoutMs,
 	datapackTargetOf,
 	datapackVersions,
 	installDatapack,
@@ -13,6 +14,7 @@ import {
 	requireDatapackTarget,
 } from "../src/services/datapacks";
 import { ModrinthClient } from "../src/services/modrinth";
+import { rpcTimeoutFor } from "../src/tunnel/rpc";
 import { AgentRpcFailure } from "./helpers/fake-agent";
 import { MemoryVm } from "./helpers/memory-vm";
 
@@ -291,5 +293,20 @@ describe("datapack replaced in place", () => {
 		);
 		expect(vm.files.get(path)).toEqual(OLD);
 		expect(vm.paths()).toEqual([path, part]);
+	});
+
+	test("the install request stays open long enough to hash a large zip", async () => {
+		const { client } = fakeModrinth(terralith);
+		const plan = await planDatapackInstall(client, target, {
+			projectId: "TERRA",
+		});
+		const small = datapackInstallTimeoutMs(plan);
+		const large = datapackInstallTimeoutMs({
+			...plan,
+			file: { ...plan.file, size: 512 * 1024 * 1024 },
+		});
+		expect(small).toBeGreaterThanOrEqual(rpcTimeoutFor("fs.pull"));
+		// 1024 chunks of 512 KB read one after another.
+		expect(large - small).toBeGreaterThanOrEqual(1023 * 1000);
 	});
 });

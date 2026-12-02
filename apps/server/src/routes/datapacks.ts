@@ -13,6 +13,7 @@ import { readJson, readQuery } from "../lib/validate";
 import { serverFor } from "../services/access";
 import { logActivity } from "../services/activity";
 import {
+	datapackInstallTimeoutMs,
 	datapackTargetOf,
 	datapackVersions,
 	installDatapack,
@@ -22,7 +23,6 @@ import {
 	requireDatapackTarget,
 } from "../services/datapacks";
 import { requireUser } from "../services/session";
-import { rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps, AppEnv } from "../types";
 
 const PROJECT_PARAM = /^[\w.-]{1,64}$/;
@@ -87,7 +87,7 @@ export function createDatapackRoutes(deps: AppDeps) {
 			throw tooManyRequests(wait);
 		}
 		const plan = await planDatapackInstall(modrinth, target, input);
-		extendRequestTimeout(c, rpcTimeoutFor("fs.pull"));
+		extendRequestTimeout(c, datapackInstallTimeoutMs(plan));
 		const datapack = await installDatapack(
 			{ hub, serverId, userId: user.id },
 			plan
