@@ -17,6 +17,7 @@ if (docsProblem) {
 
 const nextConfig: NextConfig = {
 	reactCompiler: true,
+	turbopack: { root: "D:/wt" },
 	transpilePackages: ["shiki", "@alchemy/shared", "@alchemy/ui"],
 	typedRoutes: true,
 };
