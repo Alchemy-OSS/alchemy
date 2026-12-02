@@ -42,9 +42,9 @@ import {
 	type ConsoleViewFilter,
 	consoleViewEntries,
 	isConsoleViewFilter,
-	newLinesLabel,
 } from "@/lib/panel/console-view";
-import type { ConsoleListener } from "@/lib/panel/use-server-socket";
+import { newLinesLabel } from "@/lib/panel/console-view-pause";
+import type { ConsoleListener } from "@/lib/panel/use-console-buffer";
 
 import type { ConsoleSearchResults } from "./xterm-view";
 
