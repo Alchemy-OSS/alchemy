@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { createPlayerKeys } from "@/lib/panel/players-pro";
+import { createPlayerKeys } from "@/lib/panel/players-pro-rows";
 import { isTypingTarget } from "@/lib/panel/sections";
 
 /**

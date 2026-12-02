@@ -81,14 +81,13 @@ import {
 	membershipOf,
 	nextPlayerSort,
 	onlineRowActions,
-	PLAYER_ACTION_SHORT,
 	type PlayerSort,
 	type PlayerSortKey,
-	selectionState,
 	sortPlayers,
 	supportsPrivateMessage,
-	toggleSelected,
 } from "@/lib/panel/players-pro";
+import { PLAYER_ACTION_SHORT } from "@/lib/panel/players-pro-actions";
+import { selectionState, toggleSelected } from "@/lib/panel/players-pro-rows";
 import { panelKeys } from "@/lib/panel/queries";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { shortcutStore } from "@/lib/shortcuts";
