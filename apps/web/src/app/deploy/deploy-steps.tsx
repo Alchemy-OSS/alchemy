@@ -23,7 +23,6 @@ import {
 	salePausedMessage,
 } from "@alchemy/shared/sale-pauses";
 import { Badge } from "@alchemy/ui/components/badge";
-import { Button } from "@alchemy/ui/components/button";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
 import {
@@ -35,13 +34,12 @@ import {
 } from "@alchemy/ui/components/select";
 import { Switch } from "@alchemy/ui/components/switch";
 import { cn } from "@alchemy/ui/lib/utils";
-import { BellRing, Check, ChevronDown, Eye, EyeOff, Lock } from "lucide-react";
+import { Check, ChevronDown, Eye, EyeOff, Lock } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 
 import { BetaBadge } from "@/components/beta-badge";
 import { ChoiceCard } from "@/components/choice-card";
 import { GameIcon } from "@/components/game-icon";
-import { LocationName } from "@/components/location-flag";
 import {
 	planPlainLine,
 	STATIC_IP_PLAIN,
@@ -51,13 +49,7 @@ import {
 import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { PriceTag } from "@/components/price-tag";
 import { PublicPlayAlert } from "@/components/public-play-alert";
-import { WaitlistForm } from "@/components/waitlist-form";
-import {
-	comingSoonSummary,
-	planInStockAnywhere,
-	planStock,
-	regionGroups,
-} from "@/lib/availability";
+import { planInStockAnywhere, planStock } from "@/lib/availability";
 import {
 	BILLED_PER_STARTED_HOUR,
 	firstBootText,
@@ -70,7 +62,6 @@ import {
 	type BillingMode,
 	isFreeBilling,
 	isRecommendedPlan,
-	shortPlanName,
 } from "@/lib/plans-view";
 import {
 	gameWakesOnConnect,
@@ -83,7 +74,7 @@ import { useLivePrices } from "@/lib/use-billing";
 
 import { STEP_HEADING_ID } from "./deploy-state";
 
-function StepHeading({
+export function StepHeading({
 	title,
 	description,
 }: {
@@ -293,213 +284,6 @@ export function StepPlan({
 			) : null}
 			<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
 		</fieldset>
-	);
-}
-
-export function StepRegion({
-	availability,
-	gameId,
-	plan,
-	selected,
-	onSelect,
-	onSwitchPlan,
-}: {
-	availability: PlanAvailabilityResponse | undefined;
-	gameId: GameDefinition["id"] | undefined;
-	plan: Plan | undefined;
-	selected: string | null;
-	onSelect: (id: string) => void;
-	onSwitchPlan: () => void;
-}) {
-	const { comingSoon, open, unavailable } = regionGroups(plan, availability);
-	const available = open.filter((option) => option.stock === "available");
-	const soldOut = open.filter((option) => option.stock === "sold_out");
-	return (
-		<fieldset>
-			<legend className="contents">
-				<StepHeading
-					description="Pick the location closest to your players."
-					title="Choose a region"
-				/>
-			</legend>
-			{available.length > 0 ? (
-				<div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-					{available.map(({ location }) => (
-						<RegionCard
-							checked={selected === location.id}
-							key={location.id}
-							location={location}
-							onSelect={onSelect}
-						/>
-					))}
-				</div>
-			) : (
-				<p className="text-muted-foreground text-sm">
-					{plan
-						? `${shortPlanName(plan)} is sold out in every open region right now. Join a waitlist below or switch plan.`
-						: "No region is available right now."}
-				</p>
-			)}
-			{plan && soldOut.length > 0 ? (
-				<RegionWaitlistGroup
-					description={`${shortPlanName(plan)} is sold out here right now. We'll email you when it's back.`}
-					gameId={gameId}
-					locations={soldOut.map((option) => option.location)}
-					planId={plan.id}
-					reason="sold_out"
-					title="Sold out right now"
-				/>
-			) : null}
-			{plan && unavailable.length > 0 ? (
-				<div className="mt-8 pt-6">
-					<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-						<p className="text-muted-foreground text-sm">
-							Not available on {shortPlanName(plan)}
-						</p>
-						<Button
-							onClick={onSwitchPlan}
-							size="sm"
-							type="button"
-							variant="link"
-						>
-							Switch plan
-						</Button>
-					</div>
-					<div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-						{unavailable.map((loc) => (
-							<RegionCard
-								checked={false}
-								disabledReason={`${shortPlanName(plan)} isn't offered in ${loc.city}. Switch to a plan sold in this region to deploy here.`}
-								key={loc.id}
-								location={loc}
-								onSelect={onSelect}
-							/>
-						))}
-					</div>
-				</div>
-			) : null}
-			{comingSoon.length > 0 ? (
-				<RegionWaitlistGroup
-					description={`${comingSoonSummary()} are coming soon. We'll email you when a region opens.`}
-					gameId={gameId}
-					locations={comingSoon}
-					reason="region_coming_soon"
-					title="US & Asia: coming soon"
-				/>
-			) : null}
-		</fieldset>
-	);
-}
-
-function RegionWaitlistGroup({
-	title,
-	description,
-	locations,
-	reason,
-	planId,
-	gameId,
-}: {
-	title: string;
-	description: string;
-	locations: LocationInfo[];
-	reason: "sold_out" | "region_coming_soon";
-	planId?: Plan["id"];
-	gameId: GameDefinition["id"] | undefined;
-}) {
-	return (
-		<section aria-label={title} className="mt-8 pt-6">
-			<h3 className="font-medium text-sm">{title}</h3>
-			<p className="mt-1 mb-2 text-[13px] text-muted-foreground">
-				{description}
-			</p>
-			<div className="divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4">
-				{locations.map((location) => (
-					<WaitlistRegionCard
-						gameId={gameId}
-						key={location.id}
-						location={location}
-						planId={planId}
-						reason={reason}
-					/>
-				))}
-			</div>
-		</section>
-	);
-}
-
-/** A region that can't be picked (sold out / coming soon) with an inline waitlist. */
-function WaitlistRegionCard({
-	location,
-	reason,
-	planId,
-	gameId,
-}: {
-	location: LocationInfo;
-	reason: "sold_out" | "region_coming_soon";
-	planId?: Plan["id"];
-	gameId: GameDefinition["id"] | undefined;
-}) {
-	const [open, setOpen] = useState(false);
-	const show = useCallback(() => setOpen(true), []);
-	return (
-		<div className="flex flex-col gap-3 py-3 sm:flex-row sm:items-start sm:justify-between">
-			<p className="flex flex-wrap items-center text-sm">
-				<LocationName className="font-medium" location={location} />
-				<span className="whitespace-pre text-muted-foreground">
-					{" "}
-					· {location.country} ·{" "}
-					{reason === "sold_out" ? "Sold out" : "Coming soon"}
-				</span>
-			</p>
-			<div className="sm:max-w-xs">
-				{open ? (
-					<WaitlistForm
-						focusOnMount
-						gameId={gameId}
-						location={location.id}
-						planId={planId}
-						reason={reason}
-						title={
-							reason === "sold_out"
-								? `Notify me when it's back in ${location.city}`
-								: undefined
-						}
-					/>
-				) : (
-					<Button onClick={show} size="sm" type="button" variant="outline">
-						<BellRing /> Notify me
-					</Button>
-				)}
-			</div>
-		</div>
-	);
-}
-
-function RegionCard({
-	location,
-	checked,
-	disabledReason,
-	onSelect,
-}: {
-	location: LocationInfo;
-	checked: boolean;
-	disabledReason?: string;
-	onSelect: (id: string) => void;
-}) {
-	return (
-		<ChoiceCard
-			checked={checked}
-			disabled={Boolean(disabledReason)}
-			disabledReason={disabledReason}
-			name="location"
-			onSelect={onSelect}
-			value={location.id}
-		>
-			<LocationName className="font-medium text-sm" location={location} />
-			<span className="pl-[27px] text-[13px] text-muted-foreground">
-				{location.country}
-			</span>
-		</ChoiceCard>
 	);
 }
 
