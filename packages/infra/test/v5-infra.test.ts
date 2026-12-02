@@ -574,12 +574,16 @@ describe("B8: production wiring", () => {
 			STATUS_PAGE_URL: "https://status.example.com",
 			SUPPORT_DISCORD_URL: "https://discord.gg/example",
 			SUPPORT_EMAIL: "support@example.com",
+			USESEND_API_KEY: "us_123",
+			USESEND_URL: "https://send.example.com",
 		};
 		const apiEnv = collectApiEnv({ ...platformEnv, ...optionalEnv }, hosts);
 		for (const [key, value] of Object.entries(optionalEnv)) {
 			expect(apiEnv[key]).toBe(value);
 		}
-		expect(collectApiEnv(platformEnv, hosts).RESEND_API_KEY).toBeUndefined();
+		const bare = collectApiEnv(platformEnv, hosts);
+		expect(bare.RESEND_API_KEY).toBeUndefined();
+		expect(bare.USESEND_API_KEY).toBeUndefined();
 	});
 
 	test("test-only seams can never reach the production API", () => {
@@ -665,6 +669,21 @@ describe("B8: production wiring", () => {
 				w.includes("RESEND_API_KEY")
 			)
 		).toBe(true);
+	});
+
+	test("a useSend key alone satisfies the email warning", () => {
+		const wakers = { nodes: [], token: undefined };
+		const useSendOnly = launchWarnings(
+			{ ...platformEnv, EMAIL_FROM: "a@b.c", USESEND_API_KEY: "us_x" },
+			{ docsHost: "docs.example.com", wakers }
+		);
+		expect(useSendOnly).toEqual([]);
+		const noSender = launchWarnings(
+			{ ...platformEnv, USESEND_API_KEY: "us_x" },
+			{ docsHost: "docs.example.com", wakers }
+		);
+		expect(noSender).toHaveLength(1);
+		expect(noSender[0]).toContain("EMAIL_FROM");
 	});
 
 	test("Caddy serves the docs host on its own local port", () => {

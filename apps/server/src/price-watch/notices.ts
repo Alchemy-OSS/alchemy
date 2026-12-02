@@ -112,7 +112,9 @@ async function sendNotice(
 	now: Date
 ): Promise<Step> {
 	if (!deps.email) {
-		throw new Error("Email is not configured (RESEND_API_KEY, EMAIL_FROM)");
+		throw new Error(
+			"Email is not configured (USESEND_API_KEY or RESEND_API_KEY, EMAIL_FROM)"
+		);
 	}
 	const to = (await deps.subscriptions.owners([notice.userId])).get(
 		notice.userId

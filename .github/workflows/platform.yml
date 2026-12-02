@@ -49,8 +49,9 @@ name: Platform
 #   ADMIN_EMAILS, TRIAL_ENABLED, PROVISIONER_GLOBAL_CONCURRENCY, GS_DNS_ZONE
 #   (vanity subdomains + SRV records for game servers)
 # v5 (B8 production wiring; the plan warns while email or docs are missing):
-#   secrets RESEND_API_KEY (sign-up verification email; required to launch);
-#   variables EMAIL_FROM, PLATFORM_DOCS_HOST (docs.<domain>: deploys apps/fumadocs
+#   secrets USESEND_API_KEY or RESEND_API_KEY (sign-up verification email; one
+#   is required to launch, useSend wins when both are set);
+#   variables EMAIL_FROM, USESEND_URL (self-hosted useSend), PLATFORM_DOCS_HOST (docs.<domain>: deploys apps/fumadocs
 #   and points the web's NEXT_PUBLIC_DOCS_URL at it), NEXT_PUBLIC_DOCS_URL
 #   (external docs instead), NEXT_PUBLIC_SITE_URL, SUPPORT_EMAIL,
 #   SECURITY_CONTACT_EMAIL (v6 OPS-2: the web's /.well-known/security.txt),
@@ -200,6 +201,7 @@ jobs:
       GS_SSH_ALLOWED_CIDRS: ${{ vars.GS_SSH_ALLOWED_CIDRS }}
       PLATFORM_WAKER_SERVER_TYPE: ${{ vars.PLATFORM_WAKER_SERVER_TYPE }}
       EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+      USESEND_URL: ${{ vars.USESEND_URL }}
       PLATFORM_DOCS_HOST: ${{ vars.PLATFORM_DOCS_HOST }}
       NEXT_PUBLIC_DOCS_URL: ${{ vars.NEXT_PUBLIC_DOCS_URL }}
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
@@ -296,6 +298,7 @@ jobs:
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
           ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          USESEND_API_KEY: ${{ secrets.USESEND_API_KEY }}
           OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
           AXIOM_TOKEN: ${{ secrets.AXIOM_TOKEN }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}

@@ -125,6 +125,7 @@ const platformSecrets = [
 	config.polarAccessToken,
 	config.polarWebhookSecret,
 	config.resendApiKey,
+	config.useSendApiKey,
 	config.googleApiKey,
 	config.backupS3?.secretAccessKey,
 	config.curseforgeApiKey,

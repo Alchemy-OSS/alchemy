@@ -468,12 +468,14 @@ v5 B8 production wiring: with `PLATFORM_DOCS_HOST` (e.g. `docs.yourdomain.com`)
 the docs site (`apps/fumadocs`, `DocsSite "Docs"`, unit on :4000) is
 deployed, Caddy serves the host, and the web gets
 `NEXT_PUBLIC_DOCS_URL=https://<docs host>` unless it is set explicitly.
-`RESEND_API_KEY`, `EMAIL_FROM`, `SUPPORT_EMAIL`, `SUPPORT_DISCORD_URL`,
+`USESEND_API_KEY`, `USESEND_URL`, `RESEND_API_KEY`, `EMAIL_FROM`,
+`SUPPORT_EMAIL`, `SUPPORT_DISCORD_URL`,
 `STATUS_PAGE_URL`, `LEGAL_*` and `HETZNER_LIMIT_*` pass through to the API;
 `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_DOCS_URL` and `LEGAL_*` to the web
 build. `SECURITY_CONTACT_EMAIL` and `SUPPORT_EMAIL` also reach the web (v6
 OPS-2): `/.well-known/security.txt` lists `SECURITY_CONTACT_EMAIL`, falling
-back to `SUPPORT_EMAIL`, then the API catalog's support email. The plan warns while `RESEND_API_KEY`/`EMAIL_FROM` or the docs are
+back to `SUPPORT_EMAIL`, then the API catalog's support email. The plan warns while an email key (`USESEND_API_KEY` or
+`RESEND_API_KEY`), `EMAIL_FROM` or the docs are
 missing, and refuses `E2E_*` / `NOTIFY_ALLOW_PRIVATE_HOSTS` on the API. It
 also checks that `GS_DNS_ZONE` exists in the customer project.
 

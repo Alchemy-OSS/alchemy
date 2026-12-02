@@ -648,12 +648,12 @@ export function createAuth(
 	const requireTermsConsent = options.requireTermsConsent ?? true;
 	if (options.nodeEnv === "production" && !sendVerificationEmail) {
 		throw new Error(
-			"Email verification is required in production: configure RESEND_API_KEY and EMAIL_FROM"
+			"Email verification is required in production: configure USESEND_API_KEY (or RESEND_API_KEY) and EMAIL_FROM"
 		);
 	}
 	if (options.nodeEnv === "production" && !sendResetPassword) {
 		throw new Error(
-			"Password reset mail is required in production: configure RESEND_API_KEY and EMAIL_FROM"
+			"Password reset mail is required in production: configure USESEND_API_KEY (or RESEND_API_KEY) and EMAIL_FROM"
 		);
 	}
 	const config = {

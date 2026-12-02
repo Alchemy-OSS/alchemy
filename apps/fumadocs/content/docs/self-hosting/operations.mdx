@@ -266,7 +266,7 @@ bun packages/infra/node_modules/alchemy/bin/cli.js deploy --config alchemy.run.t
 | [`WAKER_TOKEN`](#waker_token) | None | Nothing |
 | [`HCLOUD_TOKEN`](#hcloud_token) | Provisioning pauses for the deploy | Nothing |
 | [`POLAR_WEBHOOK_SECRET`](#polar_webhook_secret) | Webhooks fail for a few minutes; Polar retries them | Nothing |
-| [`RESEND_API_KEY`](#resend_api_key) | Emails fail between revoking and deploying | Possibly a delayed email |
+| [`USESEND_API_KEY` / `RESEND_API_KEY`](#usesend_api_key-or-resend_api_key) | Emails fail between revoking and deploying | Possibly a delayed email |
 
 ### BETTER_AUTH_SECRET
 
@@ -407,10 +407,12 @@ signatures fail.
 Rotate `POLAR_ACCESS_TOKEN` the same way as `HCLOUD_TOKEN`: create a new token,
 deploy, then revoke the old one.
 
-### RESEND_API_KEY
+### USESEND_API_KEY or RESEND_API_KEY
 
-1. Create a new API key in Resend (sending access for your domain).
-2. Set `PLATFORM_API_ENV_RESEND_API_KEY` and deploy.
+1. Create a new API key in useSend or Resend, whichever you use (sending access
+   for your domain).
+2. Set `PLATFORM_API_ENV_USESEND_API_KEY` (or `PLATFORM_API_ENV_RESEND_API_KEY`)
+   and deploy.
 3. Revoke the old key. Emails sent between revoking and the deploy fail; the
    notifier retries notification emails, and users can request verification and
    reset emails again.
