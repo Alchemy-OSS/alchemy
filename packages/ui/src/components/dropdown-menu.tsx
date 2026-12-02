@@ -40,7 +40,7 @@ function DropdownMenuContent({
 			>
 				<MenuPrimitive.Popup
 					className={cn(
-						"cn-menu-target cn-menu-translucent data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:fade-in-0 data-open:zoom-in-95 data-closed:fade-out-0 data-closed:zoom-out-95 z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-y-auto overflow-x-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg outline-none duration-100 data-closed:animate-out data-open:animate-in data-closed:overflow-hidden",
+						"cn-menu-target cn-menu-translucent data-[side=bottom]:slide-in-from-top-1 data-[side=inline-end]:slide-in-from-left-1 data-[side=inline-start]:slide-in-from-right-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 data-open:fade-in-0 data-open:zoom-in-97 data-closed:fade-out-0 data-closed:zoom-out-99 z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-y-auto overflow-x-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg outline-none duration-250 ease-smooth data-closed:animate-out data-open:animate-in data-closed:overflow-hidden data-closed:duration-150",
 						className
 					)}
 					data-slot="dropdown-menu-content"
@@ -139,7 +139,7 @@ function DropdownMenuSubContent({
 			align={align}
 			alignOffset={alignOffset}
 			className={cn(
-				"cn-menu-target cn-menu-translucent data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:fade-in-0 data-open:zoom-in-95 data-closed:fade-out-0 data-closed:zoom-out-95 w-auto min-w-[96px] rounded-md border bg-popover text-popover-foreground shadow-lg duration-100 data-closed:animate-out data-open:animate-in",
+				"cn-menu-target cn-menu-translucent data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 data-open:fade-in-0 data-open:zoom-in-97 data-closed:fade-out-0 data-closed:zoom-out-99 w-auto min-w-[96px] rounded-md border bg-popover text-popover-foreground shadow-lg duration-250 ease-smooth data-closed:animate-out data-open:animate-in data-closed:duration-150",
 				className
 			)}
 			data-slot="dropdown-menu-sub-content"
