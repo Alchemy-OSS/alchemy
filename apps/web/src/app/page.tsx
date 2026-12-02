@@ -22,6 +22,7 @@ import { AnatomyFigure } from "@/components/anatomy/anatomy-figure";
 import { BetaBadge } from "@/components/beta-badge";
 import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
+import { AgentSetupButton } from "@/components/marketing/agent-setup-button";
 import { Faq, type FaqItem } from "@/components/marketing/faq";
 import { startingPrice } from "@/components/marketing/game-card";
 import { DeploySteps, HeroDeploy } from "@/components/marketing/hero-deploy";
@@ -37,7 +38,9 @@ import {
 	SectionHeading,
 } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
+import { AGENT_SETUP_GUIDE, agentSetupPrompt } from "@/lib/agent-onboarding";
 import { comingSoonSummary } from "@/lib/availability";
+import { BRAND } from "@/lib/branding";
 import { firstBootText, READY_IN } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { loadLivePrices } from "@/lib/live-prices";
@@ -57,6 +60,9 @@ const OPEN_LOCATIONS = LOCATION_LIST.filter((location) => !location.comingSoon);
 
 /** The address shown in the browser bar of the panel demo. */
 const PANEL_HOST = SITE_URL ? new URL(SITE_URL).host : "alchemy.titan.tf";
+
+/** The one line the hero copies for an AI agent. */
+const AGENT_PROMPT = agentSetupPrompt(BRAND.name, DOCS_URL);
 
 /** Round call-to-action buttons of the marketing pages. */
 const CTA = "h-11 rounded-full px-5 text-[15px]";
@@ -250,6 +256,13 @@ export default async function Home() {
 						See pricing
 					</Link>
 				</div>
+				{AGENT_SETUP_GUIDE && AGENT_PROMPT ? (
+					<AgentSetupButton
+						className="mt-4"
+						guideUrl={AGENT_SETUP_GUIDE}
+						prompt={AGENT_PROMPT}
+					/>
+				) : null}
 			</HeroDeploy>
 
 			<Pillar

@@ -57,6 +57,9 @@ claude mcp add --env ALCHEMY_API_URL=https://api.example.com --env ALCHEMY_API_K
 The person runs it, not you, so the key never passes through the chat. Then
 the person restarts you.
 
+If `npx` reports that the package is not found, it is not published yet. Skip
+to C.
+
 ### B. SDK and CLI
 
 If you can run commands and `ALCHEMY_API_KEY` and `ALCHEMY_API_URL` are set in
@@ -69,6 +72,8 @@ bunx @amajorai/alchemy-sdk status <server> --json
 
 In code, `new Alchemy()` from `@amajorai/alchemy-sdk` reads the same two
 variables.
+
+If the package is not found, skip to C.
 
 ### C. REST API
 
