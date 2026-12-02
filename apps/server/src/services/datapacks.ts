@@ -26,6 +26,7 @@ import {
 	identifyBySha1,
 	listFolder,
 	remoteSha1,
+	remoteSha1TimeoutMs,
 } from "./modrinth-files";
 import { effectiveVariables } from "./mods";
 
@@ -98,6 +99,15 @@ export interface DatapackInstallPlan {
 	/** Path of the file this install replaces (update), when it differs from `path`. */
 	replaces: string | null;
 	version: ModVersion;
+}
+
+/**
+ * How long an install request may run: the download, then reading the
+ * file back through the tunnel to check its sha1 (a large zip is many
+ * sequential chunks).
+ */
+export function datapackInstallTimeoutMs(plan: DatapackInstallPlan): number {
+	return rpcTimeoutFor("fs.pull") + remoteSha1TimeoutMs(plan.file.size);
 }
 
 /** Resolve what to install and validate it before anything reaches the VM. */
