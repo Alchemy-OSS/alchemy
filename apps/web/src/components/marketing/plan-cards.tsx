@@ -15,7 +15,6 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
-import { LocationList } from "@/components/location-flag";
 import { PriceTag } from "@/components/price-tag";
 import { BILLED_PER_STARTED_HOUR, USAGE_MINIMUM_NOTE } from "@/lib/copy";
 import { formatRate, HOURS_PER_MONTH } from "@/lib/format";
@@ -24,14 +23,13 @@ import {
 	FREE_PRICE_NOTE,
 	isFreeBilling,
 	POPULAR_PLAN_ID,
-	planRegions,
-	planRegionsLabel,
 	shortPlanName,
 } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { useCatalog, useLivePrices } from "@/lib/use-billing";
 
 import { planMemoryText } from "./plain-copy";
+import { PlanRegionPrices } from "./plan-region-prices";
 
 type Billing = "monthly" | "usage";
 
@@ -160,15 +158,12 @@ export function PlanCards() {
 										{feature}
 									</li>
 								))}
-								<li className="flex items-start gap-2">
-									<Check className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-									{planRegions(plan).length > 0 ? (
-										<LocationList locations={planRegions(plan)} />
-									) : (
-										planRegionsLabel(plan)
-									)}
-								</li>
 							</ul>
+							<PlanRegionPrices
+								billing={billing}
+								className="mt-6"
+								plan={plan}
+							/>
 							<Link
 								className={cn(
 									buttonVariants({

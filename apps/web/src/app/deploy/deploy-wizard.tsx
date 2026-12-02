@@ -82,13 +82,13 @@ import {
 	StepConfigure,
 	StepGame,
 	StepPlan,
-	StepRegion,
 } from "./deploy-steps";
 import {
 	DeploySummary,
 	type EulaChoice,
 	MobileDeployBar,
 } from "./deploy-summary";
+import { StepRegion } from "./step-region";
 import { Stepper, stepForErrors, stepValues } from "./stepper";
 
 const FORM_ID = "deploy-wizard-form";
@@ -571,6 +571,7 @@ export function DeployWizard() {
 					{step === 2 ? (
 						<StepRegion
 							availability={availability}
+							billingMode={billingMode}
 							gameId={game?.id}
 							onSelect={selectLocation}
 							onSwitchPlan={goToPlan}

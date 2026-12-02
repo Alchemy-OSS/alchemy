@@ -1,15 +1,22 @@
 import type { GameDefinition } from "@alchemy/shared/games";
 import {
+	formatCents,
 	getPlan,
 	LOCATION_LIST,
 	type LocationId,
 	type LocationInfo,
 	type Plan,
 	type PlanId,
+	PRICE_ZONE_LIST,
+	type PriceZone,
+	planAvailableIn,
+	planInLocation,
 	planSellableIn,
 	planSupportsGame,
 	SELLABLE_PLAN_LIST,
 } from "@alchemy/shared/plans";
+
+import { formatRate } from "@/lib/format";
 
 export type BillingMode = "subscription" | "usage" | "free";
 
@@ -64,10 +71,104 @@ export function planRegions(plan: Plan): LocationInfo[] {
 	return LOCATION_LIST.filter((location) => planSellableIn(plan, location.id));
 }
 
-/** Where a plan can be deployed today ("Falkenstein, Helsinki, Nuremberg"). */
+/**
+ * One price zone of a plan ("Europe", "United States", "Singapore"): its
+ * locations, the plan as sold there, and what the zone adds to the Europe
+ * base price. Hetzner charges more outside Europe, so the add-on follows
+ * Hetzner's price for the plan's server in that zone.
+ */
+export interface PlanZonePrice {
+	/** What the zone adds to the base, per running hour, in cents. */
+	extraHourlyCents: number;
+	/** What the zone adds to the base, per month, in cents. */
+	extraMonthlyCents: number;
+	/** Locations of the zone that run this plan (open or coming soon). */
+	locations: LocationInfo[];
+	/** Whether a new server can be deployed in the zone today. */
+	open: boolean;
+	/** The plan with the zone's prices. */
+	plan: Plan;
+	zone: PriceZone;
+}
+
+/**
+ * Where a plan runs, one row per price zone (Europe first), each with its
+ * add-on over the Europe price. Zones whose locations are not open yet
+ * stay in the list with `open: false` so the price is known in advance.
+ */
+export function planZonePrices(plan: Plan): PlanZonePrice[] {
+	return PRICE_ZONE_LIST.flatMap((zone) => {
+		const locations = LOCATION_LIST.filter(
+			(location) =>
+				zone.locations.includes(location.id) &&
+				planAvailableIn(plan, location.id)
+		);
+		const [first] = locations;
+		if (!first) {
+			return [];
+		}
+		const zonePlan = planInLocation(plan, first.id);
+		return [
+			{
+				extraHourlyCents: Math.max(
+					0,
+					zonePlan.priceHourlyCents - plan.priceHourlyCents
+				),
+				extraMonthlyCents: Math.max(
+					0,
+					zonePlan.priceMonthlyCents - plan.priceMonthlyCents
+				),
+				locations,
+				open: locations.some((location) => planSellableIn(plan, location.id)),
+				plan: zonePlan,
+				zone,
+			},
+		];
+	});
+}
+
+/** Where a plan can be deployed today ("Europe and United States"). */
 export function planRegionsLabel(plan: Plan): string {
-	const cities = planRegions(plan).map((location) => location.city);
-	return cities.length ? cities.join(", ") : "Not on sale";
+	const zones = planZonePrices(plan)
+		.filter((row) => row.open)
+		.map((row) => row.zone.name);
+	if (zones.length === 0) {
+		return "Not on sale";
+	}
+	return zones.length === 1
+		? (zones[0] ?? "")
+		: `${zones.slice(0, -1).join(", ")} and ${zones.at(-1)}`;
+}
+
+/**
+ * What a location adds to a plan's Europe price ("+$24.00/mo", "+$0.04/h"),
+ * or "Base price" where it adds nothing. Usage billing shows the hourly
+ * add-on, every other mode the monthly one. Undefined where the plan's
+ * server type is not sold, so no price is promised there.
+ */
+export function locationExtraLabel(
+	plan: Plan,
+	location: LocationId,
+	billing: BillingMode
+): string | undefined {
+	if (!planAvailableIn(plan, location)) {
+		return undefined;
+	}
+	const there = planInLocation(plan, location);
+	if (billing === "usage") {
+		const extra = there.priceHourlyCents - plan.priceHourlyCents;
+		return extra > 0 ? `+${formatRate(extra)}/h` : "Base price";
+	}
+	const extra = there.priceMonthlyCents - plan.priceMonthlyCents;
+	return extra > 0 ? `+${formatCents(extra)}/mo` : "Base price";
+}
+
+/** Cities in a line of text ("Falkenstein, Helsinki and Nuremberg"). */
+export function citiesLabel(locations: readonly Pick<LocationInfo, "city">[]) {
+	const cities = locations.map((location) => location.city);
+	return cities.length <= 1
+		? (cities[0] ?? "")
+		: `${cities.slice(0, -1).join(", ")} and ${cities.at(-1)}`;
 }
 
 /** Short plan name without the "(dedicated vCPU)" suffix ("Large Dedicated"). */

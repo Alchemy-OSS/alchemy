@@ -4,7 +4,6 @@ import {
 } from "@alchemy/shared/flags";
 import type { LocationInfo } from "@alchemy/shared/plans";
 import { cn } from "@alchemy/ui/lib/utils";
-import { Fragment } from "react";
 
 /**
  * The country flag of a region, drawn (Windows shows emoji flags as two
@@ -32,27 +31,6 @@ export function LocationFlag({
 			src={src}
 			width={21}
 		/>
-	);
-}
-
-/** Cities with their flags in a line of text ("🇩🇪 Falkenstein, 🇫🇮 Helsinki"). */
-export function LocationList({
-	locations,
-}: {
-	locations: readonly Pick<LocationInfo, "city" | "flag" | "id">[];
-}) {
-	return (
-		<span>
-			{locations.map((location, i) => (
-				<Fragment key={location.id}>
-					{i > 0 ? ", " : null}
-					<span className="whitespace-nowrap">
-						<LocationFlag className={INLINE_FLAG} location={location} />
-						{location.city}
-					</span>
-				</Fragment>
-			))}
-		</span>
 	);
 }
 
