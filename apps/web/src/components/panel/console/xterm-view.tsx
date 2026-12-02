@@ -11,7 +11,7 @@ import { useEffect, useRef } from "react";
 import {
 	CONSOLE_BUFFER_LINES,
 	type ConsoleListener,
-} from "@/lib/panel/use-server-socket";
+} from "@/lib/panel/use-console-buffer";
 
 const NEWLINES = /\r?\n/g;
 /** ESC c — full terminal reset (clears screen and scrollback). */

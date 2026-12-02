@@ -4,12 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
 	CONSOLE_VIEW_KEY,
-	ConsoleGate,
 	type ConsoleViewPrefs,
 	DEFAULT_CONSOLE_VIEW,
 	parseConsoleViewPrefs,
 } from "@/lib/panel/console-view";
-import type { ConsoleListener } from "@/lib/panel/use-server-socket";
+import { ConsoleGate } from "@/lib/panel/console-view-pause";
+import type { ConsoleListener } from "@/lib/panel/use-console-buffer";
 
 /** Text size, timestamps and line wrap of the console, kept in localStorage. */
 export function useConsoleViewPrefs() {

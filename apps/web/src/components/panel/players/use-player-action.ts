@@ -13,14 +13,14 @@ import { toast } from "sonner";
 import { ApiRequestError, api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { PLAYER_ACTION_LABELS } from "@/lib/panel/players";
+import { inputTarget } from "@/lib/panel/players-pro";
 import {
 	applyActionToLists,
 	batchSummary,
-	inputTarget,
 	PLAYER_ACTION_DONE,
 	retryAfterSeconds,
 	undoInput,
-} from "@/lib/panel/players-pro";
+} from "@/lib/panel/players-pro-actions";
 import { panelKeys } from "@/lib/panel/queries";
 
 import { usePanel } from "../panel-context";
