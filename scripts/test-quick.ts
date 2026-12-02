@@ -1,0 +1,195 @@
+/**
+ * The quick lane (`bun run test:quick`) runs every package's quick unit suite, one after another,
+ * then one summary line per package.
+ *
+ *   bun run test:quick                   every suite
+ *   bun run test:quick --only web,sdk    a subset (names as in the summary)
+ *   bun run test:quick --verbose         stream each suite's output
+ *
+ * The suites are the workspace packages with a `test` script plus the root
+ * `test:scripts` (scripts/test-suites.ts). The quick lane needs no MongoDB,
+ * Docker or browser: it runs with SKIP_MONGO=1, so Mongo-backed tests report
+ * as skipped (run them with `bun run test:mongo` in apps/server and
+ * packages/e2e). Linux-only suites run only on Linux; elsewhere the summary
+ * lists them as "not run" with the reason, so nothing is dropped silently.
+ *
+ * Logs: coverage/quick/<suite>.log at the repository root (git-ignored).
+ * Exit 1 when a suite fails.
+ */
+import { spawn } from "node:child_process";
+import { createWriteStream, mkdirSync } from "node:fs";
+import { join } from "node:path";
+
+import {
+	discoverSuites,
+	notRunReason,
+	type QuickSuite,
+	ROOT,
+	selectSuites,
+} from "./test-suites";
+
+const LOG_DIR = join(ROOT, "coverage", "quick");
+const LOG_TAIL_CHARS = 3000;
+
+export interface SuiteCounts {
+	fail: number;
+	files: number;
+	pass: number;
+	skip: number;
+	todo: number;
+}
+
+export type SuiteResult =
+	| {
+			counts: SuiteCounts | null;
+			exitCode: number;
+			name: string;
+			seconds: number;
+			status: "failed" | "passed";
+	  }
+	| { name: string; reason: string; status: "not run" };
+
+const COUNT_LINE = /^\s*(\d+) (pass|fail|skip|todo)\s*$/gm;
+const RAN_LINE = /^Ran \d+ tests? across (\d+) files?\./m;
+
+/** The counts of `bun test`'s closing summary, or null when there is none. */
+export const parseCounts = (output: string): SuiteCounts | null => {
+	const ran = RAN_LINE.exec(output);
+	if (!ran) {
+		return null;
+	}
+	const counts: SuiteCounts = {
+		fail: 0,
+		files: Number(ran[1]),
+		pass: 0,
+		skip: 0,
+		todo: 0,
+	};
+	for (const match of output.matchAll(COUNT_LINE)) {
+		counts[match[2] as "fail" | "pass" | "skip" | "todo"] = Number(match[1]);
+	}
+	return counts;
+};
+
+/** A suite passes only with exit 0 and a summary without failures. */
+export const suiteStatus = (
+	exitCode: number,
+	counts: SuiteCounts | null
+): "failed" | "passed" =>
+	exitCode === 0 && counts !== null && counts.fail === 0 ? "passed" : "failed";
+
+/** The child env of the quick lane: Mongo tests skip and never start mongod. */
+export const quickEnv = (
+	env: NodeJS.ProcessEnv
+): Record<string, string | undefined> => {
+	const { REQUIRE_MONGO: _required, ...rest } = env;
+	return { ...rest, SKIP_MONGO: "1" };
+};
+
+const describeCounts = (counts: SuiteCounts): string =>
+	[
+		`${counts.pass} pass`,
+		`${counts.fail} fail`,
+		`${counts.skip} skip`,
+		...(counts.todo > 0 ? [`${counts.todo} todo`] : []),
+	].join(", ");
+
+/** One summary line per suite, then the totals. */
+export const formatSummary = (results: readonly SuiteResult[]): string => {
+	const width = Math.max(5, ...results.map((result) => result.name.length));
+	const lines = results.map((result) => {
+		const name = result.name.padEnd(width);
+		if (result.status === "not run") {
+			return `${name}  not run  ${result.reason}`;
+		}
+		const detail = result.counts
+			? `${describeCounts(result.counts)} in ${result.counts.files} files`
+			: `no bun test summary (exit ${result.exitCode})`;
+		return `${name}  ${result.status.padEnd(7)}  ${detail}, ${result.seconds.toFixed(1)}s`;
+	});
+	const ran = results.filter((result) => result.status !== "not run");
+	const failed = ran.filter((result) => result.status === "failed");
+	const notRun = results.filter((result) => result.status === "not run");
+	const failedNames =
+		failed.length > 0 ? ` (${failed.map((r) => r.name).join(", ")})` : "";
+	const notRunNames =
+		notRun.length > 0
+			? `; not run here: ${notRun.map((r) => r.name).join(", ")}`
+			: "";
+	lines.push(
+		`${ran.length} suite(s) run, ${failed.length} failed${failedNames}${notRunNames}`
+	);
+	return lines.join("\n");
+};
+
+const runSuite = (
+	suite: QuickSuite,
+	verbose: boolean
+): Promise<{ exitCode: number; output: string }> => {
+	const log = createWriteStream(join(LOG_DIR, `${suite.name}.log`));
+	const chunks: string[] = [];
+	const child = spawn(process.execPath, suite.args, {
+		cwd: join(ROOT, suite.dir),
+		env: quickEnv(process.env),
+		stdio: ["ignore", "pipe", "pipe"],
+	});
+	const collect = (chunk: Buffer) => {
+		const text = chunk.toString("utf8");
+		chunks.push(text);
+		log.write(text);
+		if (verbose) {
+			process.stdout.write(text);
+		}
+	};
+	child.stdout.on("data", collect);
+	child.stderr.on("data", collect);
+	return new Promise((resolve) => {
+		const finish = (exitCode: number) =>
+			log.end(() => resolve({ exitCode, output: chunks.join("") }));
+		child.once("error", () => finish(1));
+		child.once("close", (code) => finish(code ?? 1));
+	});
+};
+
+const argValue = (
+	args: readonly string[],
+	name: string
+): string | undefined => {
+	const index = args.indexOf(name);
+	return index === -1 ? undefined : args[index + 1];
+};
+
+async function main(): Promise<number> {
+	const args = process.argv.slice(2);
+	const verbose = args.includes("--verbose");
+	const suites = selectSuites(discoverSuites(), argValue(args, "--only"));
+	mkdirSync(LOG_DIR, { recursive: true });
+	const results: SuiteResult[] = [];
+	for (const suite of suites) {
+		const reason = notRunReason(suite.name, process.platform);
+		if (reason) {
+			results.push({ name: suite.name, reason, status: "not run" });
+			process.stdout.write(`[quick] ${suite.name}: not run (${reason})\n`);
+			continue;
+		}
+		process.stdout.write(`[quick] ${suite.name}: ${suite.script}\n`);
+		const started = performance.now();
+		// biome-ignore lint/performance/noAwaitInLoops: one suite at a time on purpose, so suites never compete for the machine.
+		const { exitCode, output } = await runSuite(suite, verbose);
+		const seconds = (performance.now() - started) / 1000;
+		const counts = parseCounts(output);
+		const status = suiteStatus(exitCode, counts);
+		results.push({ counts, exitCode, name: suite.name, seconds, status });
+		if (status === "failed" && !verbose) {
+			process.stderr.write(
+				`[quick] ${suite.name} FAILED; tail of coverage/quick/${suite.name}.log:\n${output.slice(-LOG_TAIL_CHARS)}\n`
+			);
+		}
+	}
+	process.stdout.write(`\n${formatSummary(results)}\n`);
+	return results.some((result) => result.status === "failed") ? 1 : 0;
+}
+
+if (import.meta.main) {
+	process.exitCode = await main();
+}

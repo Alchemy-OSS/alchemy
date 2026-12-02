@@ -17,9 +17,9 @@ bun install && bun run setup                 # once: .env files, mongod binary
 bunx ultracite check                         # lint (as the lint job)
 bun scripts/generate-api-reference.ts --check
 bun scripts/check-env-docs.ts                # env vars documented (M14)
-bun test ./scripts                           # scripts, incl. the sleep budget
+bun run test:quick                           # every quick unit suite, one line per package
 bun run check-types                          # every package
-(cd apps/server && REQUIRE_MONGO=1 bun test) # Mongo tests must run, not skip
+(cd apps/server && bun run test:mongo)       # Mongo tests must run, not skip
 bun run coverage                             # four suites + floors table
 bun run --cwd packages/e2e e2e               # Playwright (core, v5, v6, v7)
 ```
@@ -33,30 +33,59 @@ the pull request ("How it was tested").
 
 ## Suites
 
-Every suite uses `bun test` (Bun 1.4.2). Run a suite from its package
-directory, or all of them from the root with `bunx turbo test` (the `test`
-task is uncached and passes `REQUIRE_MONGO`, `REQUIRE_ROOT_TESTS` and
-`MONGOMS_*` through).
+Every suite uses `bun test` (Bun 1.4.2). Run a suite with `bun run test` in its
+package directory, all of them from the root with `bun run test:quick` (see
+below), or with `bunx turbo test` (the `test` task is uncached and passes
+`REQUIRE_MONGO`, `REQUIRE_ROOT_TESTS`, `SKIP_MONGO` and `MONGOMS_*`
+through).
 
 | Suite | Directory | Command | Notes |
 |---|---|---|---|
-| server | `apps/server` | `bun test` | Mongo-backed integration tests (`mongodb-memory-server`). |
-| agent | `apps/agent` | `bun test --timeout 60000` | Root-only file/SFTP/backup tests skip unless run as uid 0. |
+| server | `apps/server` | `bun run test` (quick), `bun run test:mongo` | With `test` (it sets `SKIP_MONGO=1`) the Mongo-backed tests report as skipped; `test:mongo` runs them with `REQUIRE_MONGO=1` (`mongodb-memory-server`). |
+| agent | `apps/agent` | `bun test --timeout 60000` | Linux only (tar, zip, python3, FIFOs, uids). Root-only file/SFTP/backup tests skip unless run as uid 0. |
 | waker | `apps/waker` | `bun test --timeout 30000` | |
-| web | `apps/web` | `bun test src/lib src/app` | View models and helpers; no browser. |
+| web | `apps/web` | `bun test src` | View models, helpers and component logic; no browser. |
 | native | `apps/native` | `bun test` | |
 | extension | `apps/extension` | `bun test` | |
 | docs | `apps/fumadocs` | `bun test` | Generated tables against `@alchemy/shared`. |
-| infra | `packages/infra` | `bun test` | Cloud-init renders, boot contract (game x plan x static IP). |
+| infra | `packages/infra` | `bun test` | Cloud-init renders, boot contract (game x plan x static IP). Tests that run the VM's shell scripts or need permission bits (`egress-script`, `host-linux`) skip on Windows. |
+| sdk | `packages/sdk` | `bun test` | The TypeScript SDK, including the generated API types. |
+| mcp | `packages/mcp` | `bun test` | The MCP server's tools and safety checks. |
 | shared | `packages/shared` | `bun run test` | The contract, including `v6-contract.test.ts` and `v7-contract.test.ts`. |
-| e2e-stack | `packages/e2e` | `bun test src` | The e2e and dev stacks (env merge, seed idempotency against a real `mongod`, the inbox page), the CI workflow assertions, TOTP and coverage helpers. |
-| scripts | repository root | `bun test ./scripts` | Including `check-env-docs` and `test-sleep-budget`. |
+| e2e-stack | `packages/e2e` | `bun run test` (quick), `bun run test:mongo` | The e2e and dev stacks (env merge, seed idempotency against a real `mongod`, the inbox page), the CI workflow assertions, TOTP and coverage helpers. |
+| scripts | repository root | `bun run test:scripts` | Including `check-env-docs`, `test-sleep-budget` and the quick lane's own checks. |
 | e2e (Playwright) | `packages/e2e` | `bun run e2e` | Browser journeys against the full local stack; see below. |
 
 Typecheck each package with `bun run check-types` (`compile` in
 `apps/extension`, `types:check` in `apps/fumadocs`). Lint and format the
 whole repository with `bunx ultracite check` (`bunx ultracite fix` to apply
 fixes).
+
+## The quick lane (`bun run test:quick`)
+
+`bun run test:quick` (`scripts/test-quick.ts`) runs every package's quick
+unit suite in order and ends with one line per package (pass, fail and skip
+counts, files, seconds) and a total. A suite is each workspace package's
+`test` script plus the root `test:scripts`, so adding a package with a `test`
+script adds it to the lane. `--only web,sdk` runs a subset, `--verbose`
+streams the output, and every suite's log lands in `coverage/quick/`.
+
+The quick lane needs no MongoDB, Docker or browser:
+
+- It sets `SKIP_MONGO=1`. Mongo-backed tests (`mongoTest` in apps/server,
+  the seed tests in packages/e2e) report as **skipped** and no `mongod`
+  starts. Run them with `bun run test:mongo` in apps/server and
+  packages/e2e, which sets `REQUIRE_MONGO=1` so a missing `mongod` fails.
+  The two switches contradict each other; setting both is an error.
+- Linux-only suites run only on Linux. The agent suite needs the tools of
+  the game VMs (tar, zip, python3, FIFOs, uids, POSIX signals), so on
+  Windows and macOS the summary lists it as `not run` with that reason, and
+  it runs on the server or in WSL. Inside other suites, tests that run the
+  VMs' shell scripts or need permission bits skip on Windows (they say so in
+  the skip count) and run on Linux.
+- A test file that no `test` script reaches fails
+  `scripts/test-suites.test.ts`, so a new test folder cannot be left out
+  silently.
 
 ## `REQUIRE_MONGO` and `REQUIRE_ROOT_TESTS`
 

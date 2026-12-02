@@ -13,7 +13,7 @@ import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 
 import { parseAgentConfig, tunnelUrl } from "@alchemy/agent/config";
 import {
@@ -42,6 +42,7 @@ import {
 	HOST_KEY_BOOT_SCRIPT_PATH,
 	hostKeyFromSeed,
 } from "../src/host-keys";
+import { POSIX_HOST } from "./stub-host";
 
 const CONTROL_PLANE_URL = "https://api.example.com";
 const FLOATING_IPV4 = "203.0.113.7";
@@ -195,14 +196,14 @@ describe("boot contract (v6 M11): cloud-init × game × plan → agent config", 
 		expect(config.runtime).toBe("docker");
 		expect(config.processCommand).toBeNull();
 		expect(config.e2ePidFile).toBeNull();
-		// Game data and backups live on the Volume the stack mounts.
-		expect(config.dataDir.startsWith(`${AGENT_VOLUME_MOUNT_PATH}/`)).toBe(true);
-		expect(config.backupDir.startsWith(`${AGENT_VOLUME_MOUNT_PATH}/`)).toBe(
-			true
-		);
+		// Game data and backups live on the Volume the stack mounts. The agent
+		// resolves its paths, so compare resolved paths (the same on Linux).
+		const volume = `${resolve(AGENT_VOLUME_MOUNT_PATH)}${sep}`;
+		expect(config.dataDir.startsWith(volume)).toBe(true);
+		expect(config.backupDir.startsWith(volume)).toBe(true);
 		expect(config.dataDir).not.toBe(config.backupDir);
 		// The state dir is the one cloud-init creates root-only on the root disk.
-		expect(config.stateDir).toBe(DEFAULT_STATE_DIR);
+		expect(config.stateDir).toBe(resolve(DEFAULT_STATE_DIR));
 		expect(userData).toContain(`mkdir -p ${DEFAULT_STATE_DIR}\n`);
 		expect(userData).toContain(`chmod 700 ${DEFAULT_STATE_DIR}\n`);
 		// v3 H5: the agent refuses digest-less images, so the catalog image
@@ -258,26 +259,31 @@ describe("boot contract (v6 M11): cloud-init × game × plan → agent config", 
 		);
 	});
 
-	test("every distinct first-boot script is valid bash", () => {
-		const [plan] = PLAN_LIST;
-		if (!plan) {
-			throw new Error("no plans");
-		}
-		const scripts = new Set<string>();
-		for (const game of GAME_LIST) {
-			for (const stableIp of [true, false]) {
-				scripts.add(
-					renderBoot({ gameId: game.id, planId: plan.id, stableIp }).userData
-				);
+	// Linux only: bash on Windows is Git's MSYS or WSL's launcher, and each
+	// spawn there is slow enough to time this test out (seen 2 runs in 6).
+	test.skipIf(!POSIX_HOST)(
+		"every distinct first-boot script is valid bash",
+		() => {
+			const [plan] = PLAN_LIST;
+			if (!plan) {
+				throw new Error("no plans");
+			}
+			const scripts = new Set<string>();
+			for (const game of GAME_LIST) {
+				for (const stableIp of [true, false]) {
+					scripts.add(
+						renderBoot({ gameId: game.id, planId: plan.id, stableIp }).userData
+					);
+				}
+			}
+			// The plan never reaches the script (only the VM type), so these are
+			// all the distinct scripts of the matrix.
+			for (const bootCase of cases) {
+				expect(scripts.has(renderBoot(bootCase).userData)).toBe(true);
+			}
+			for (const script of scripts) {
+				expect(bashParses(script)).toBe(true);
 			}
 		}
-		// The plan never reaches the script (only the VM type), so these are
-		// all the distinct scripts of the matrix.
-		for (const bootCase of cases) {
-			expect(scripts.has(renderBoot(bootCase).userData)).toBe(true);
-		}
-		for (const script of scripts) {
-			expect(bashParses(script)).toBe(true);
-		}
-	});
+	);
 });

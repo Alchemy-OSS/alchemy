@@ -27,7 +27,7 @@ import { WAKER_VERSION } from "./version";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_ATTEMPTS = 3;
-const BASE_BACKOFF_MS = 500;
+export const BASE_BACKOFF_MS = 500;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_SERVER_ERROR = 500;
 const TRAILING_SLASHES = /\/+$/;
@@ -109,6 +109,8 @@ export interface ControlClientOptions {
 	location: string;
 	/** Hetzner server id of this VM (`0` when unknown, e.g. local dev). */
 	serverId: () => number | null;
+	/** Waits between retries (default: a real timer; tests pass a recorder). */
+	sleep?: (ms: number) => Promise<void>;
 	timeoutMs?: number;
 	token: string;
 }
@@ -183,7 +185,9 @@ export class ControlClient implements ControlApi {
 					break;
 				}
 				const backoff = BASE_BACKOFF_MS * 2 ** (attempt - 1);
-				await sleep(backoff / 2 + Math.random() * backoff);
+				await (this.options.sleep ?? sleep)(
+					backoff / 2 + Math.random() * backoff
+				);
 			}
 		}
 		throw lastError ?? new ControlError("request failed", null, false);

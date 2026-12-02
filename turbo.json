@@ -15,7 +15,12 @@
     },
     "test": {
       "cache": false,
-      "passThroughEnv": ["REQUIRE_MONGO", "REQUIRE_ROOT_TESTS", "MONGOMS_*"]
+      "passThroughEnv": [
+        "REQUIRE_MONGO",
+        "REQUIRE_ROOT_TESTS",
+        "SKIP_MONGO",
+        "MONGOMS_*"
+      ]
     },
     "dev": {
       "cache": false,

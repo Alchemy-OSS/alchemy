@@ -10,7 +10,7 @@
  * scripts/test-sleep-budget.json so it cannot come back.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 
 export const ROOT = join(import.meta.dir, "..");
 export const BUDGET_FILE = join(import.meta.dir, "test-sleep-budget.json");
@@ -63,7 +63,8 @@ export const sleepBudgetFiles = (root: string = ROOT): string[] => {
 			)
 		),
 	];
-	return files.map((file) => relative(root, file)).sort();
+	// Repository paths with "/" on every OS, as the budget report prints them.
+	return files.map((file) => relative(root, file).split(sep).join("/")).sort();
 };
 
 export interface SleepCount {

@@ -48,11 +48,10 @@ describe("bun run coverage", () => {
 		}
 		expect(coverageArgs(web, "/out")).toEqual([
 			"test",
-			"src/lib",
-			"src/app",
+			"src",
 			"--coverage",
 			"--coverage-reporter=lcov",
-			"--coverage-dir=/out/coverage-web",
+			`--coverage-dir=${join("/out", "coverage-web")}`,
 		]);
 	});
 

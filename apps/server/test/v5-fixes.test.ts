@@ -6,7 +6,7 @@ import {
 	expect,
 	test,
 } from "bun:test";
-
+import { join } from "node:path";
 import type { PolarClient } from "@alchemy/auth/lib/payments";
 import { closeDb, createDb, syncIndexes } from "@alchemy/db";
 import { AccountDeletion } from "@alchemy/db/models/account-deletion.model";
@@ -202,12 +202,12 @@ describe("v5 fixes: small seams", () => {
 
 	test("the local driver honours LOCAL_DATA_ROOT", () => {
 		const options = { controlPlaneUrl: "http://x", repoRoot: "/repo" };
-		expect(new LocalDriver(options).dirs("abc").base).toBe(
-			"/repo/.alchemy-local/abc"
+		const dirs = (extra: { dataRoot?: string } = {}) =>
+			new LocalDriver({ ...options, ...extra }).dirs("abc");
+		expect(dirs().base).toBe(join("/repo", ".alchemy-local", "abc"));
+		expect(dirs({ dataRoot: "/data" }).state).toBe(
+			join("/data", "abc", "state")
 		);
-		expect(
-			new LocalDriver({ ...options, dataRoot: "/data" }).dirs("abc").state
-		).toBe("/data/abc/state");
 	});
 });
 

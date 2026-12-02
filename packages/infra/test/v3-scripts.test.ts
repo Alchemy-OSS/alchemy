@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { GAME_LIST, GAMES } from "@alchemy/shared/games";
 import { layer as bunServicesLayer } from "@effect/platform-bun/BunServices";
 import { AlchemyContext } from "alchemy";
@@ -356,7 +356,7 @@ describe("migrate-state (v3 H13)", () => {
 
 	test("CLI arguments", () => {
 		expect(parseMigrateStateArgs([], "/repo")).toEqual({
-			dir: "/repo",
+			dir: resolve("/repo"),
 			dryRun: false,
 			overwrite: false,
 			stacks: [],
@@ -374,7 +374,7 @@ describe("migrate-state (v3 H13)", () => {
 				"/mnt/platform"
 			)
 		).toEqual({
-			dir: "/mnt/platform/shared",
+			dir: resolve("/mnt/platform/shared"),
 			dryRun: true,
 			overwrite: true,
 			stacks: ["GameServer"],

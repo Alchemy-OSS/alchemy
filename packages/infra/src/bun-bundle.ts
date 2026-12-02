@@ -94,7 +94,8 @@ const runBuild = async (
 	}
 	const extra = result.outputs
 		.map((output) => output.path)
-		.filter((path) => !path.endsWith(`/${options.fileName}`));
+		// basename, not a "/" suffix: output paths use "\" on Windows.
+		.filter((path) => basename(path) !== options.fileName);
 	if (extra.length > 0) {
 		throw new Error(
 			`The ${options.label} bundle must be a single file, but Bun also emitted: ${extra.join(", ")}`
