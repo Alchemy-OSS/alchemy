@@ -10,7 +10,8 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HEIGHT, k, projectionFor, WIDTH } from "./parts.mjs";
+import { figureSvg } from "./kit/iso-svg.mjs";
+import { HEIGHT, projectionFor, WIDTH } from "./parts.mjs";
 import * as backups from "./backups.mjs";
 import * as deploy from "./deploy.mjs";
 import * as sleep from "./sleep.mjs";
@@ -45,7 +46,7 @@ const entries = [];
 const built = [];
 for (const figure of FIGURES) {
 	const made = figure.build({ scale: Math.min(fits[FIGURES.indexOf(figure)], shared * 1.33) });
-	const svg = k.figureSvg({ width: WIDTH, height: HEIGHT, label: made.label, body: made.body });
+	const svg = figureSvg({ width: WIDTH, height: HEIGHT, label: made.label, body: made.body });
 	writeFileSync(join(SRC, "assets", "anatomy", `${made.id}.svg`), svg);
 	entries.push(
 		`\t${made.id}: {\n\t\twidth: ${WIDTH},\n\t\theight: ${HEIGHT},\n\t\tlabel: ${JSON.stringify(made.label)},\n\t\tdata: ${json(made.data)},\n\t},`

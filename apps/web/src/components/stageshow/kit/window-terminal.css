@@ -1,0 +1,103 @@
+/* Window chrome, continued (window.tsx): the terminal chrome and its text.
+   Loaded after window.css. */
+
+@layer stageshow {
+  /* chrome="terminal": one dark surface. The bar is the same color as the
+     body with no rule, the title dim and centered on the window; a hairline
+     light edge keeps the frame from melting into a dark stage */
+  .ss-window[data-chrome="terminal"] {
+    --ss-term-bg: #17171a;
+    background: var(--ss-term-bg);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+      var(--ss-shadow-hero, var(--ss-shadow-window));
+  }
+
+  .ss-window[data-chrome="terminal"] > .ss-window__bar {
+    position: relative;
+    background: none;
+    border: 0;
+  }
+
+  .ss-window[data-chrome="terminal"][data-lights="grey"] .ss-window__dot {
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: none;
+  }
+
+  .ss-term__title {
+    position: absolute;
+    left: 50%;
+    translate: -50% 0;
+    color: rgba(255, 255, 255, 0.42);
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  /* Mono at a size that reads, lines with room: output a step dimmer than
+     what was typed, so the command is what the eye finds */
+  .ss-term {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px 16px 16px;
+    overflow: hidden;
+    color: #9d9da6;
+    font: 11.5px/1.65 var(--ss-mono);
+    font-variant-ligatures: none;
+  }
+
+  .ss-term > * + .ss-term__prompt {
+    margin-top: 8px;
+  }
+
+  .ss-term__line,
+  .ss-term > div,
+  .ss-term > p {
+    margin: 0;
+    white-space: pre;
+  }
+
+  /* Terminal colors are tokens with these defaults: set --ss-term-path,
+     --ss-term-sigil, --ss-term-ok, --ss-term-err or --ss-term-dim on the
+     window (or any parent) to match a product's accent */
+  .ss-term__path {
+    color: var(--ss-term-path, #6f8ccf);
+  }
+
+  .ss-term__sigil {
+    margin: 0 7px;
+    color: var(--ss-term-sigil, #6ee7a8);
+  }
+
+  .ss-term__cmd {
+    color: #f1f1f3;
+  }
+
+  /* Status color, sparingly: a pass, a failure, a dim aside */
+  .ss-term .ok { color: var(--ss-term-ok, #6ee7a8); }
+  .ss-term .err { color: var(--ss-term-err, #f87171); }
+  .ss-term .dim { color: var(--ss-term-dim, #63636b); }
+
+  .ss-term__caret {
+    display: inline-block;
+    width: 0.6em;
+    height: 1.2em;
+    margin-left: 1px;
+    vertical-align: -0.22em;
+    background: #e8e8ec;
+    animation: ss-term-blink 1.06s steps(1) infinite;
+  }
+
+  .ss-term__caret[data-still] {
+    animation: none;
+  }
+
+  @keyframes ss-term-blink {
+    50% { opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ss-term__caret { animation: none; }
+  }
+}
