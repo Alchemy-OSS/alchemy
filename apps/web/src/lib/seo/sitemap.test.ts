@@ -39,6 +39,7 @@ describe("sitemap when the site may be indexed", () => {
 			"/pricing",
 			"/support",
 			"/status",
+			"/brand",
 			...GAME_LIST.map((game) => `/games/${game.id}`),
 			...LEGAL_DOCUMENT_LIST.map((doc) => doc.path),
 		];

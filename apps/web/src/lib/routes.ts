@@ -26,6 +26,8 @@ export const routes = {
 	admin: "/admin" as Route,
 	/** Operator price watch: costs, prices, margins and paused items. */
 	adminPrices: "/admin/prices" as Route,
+	/** The brand kit: logo files and the rules for using them. */
+	brand: "/brand" as Route,
 	dashboard: "/dashboard" as Route,
 	deploy: (params?: { game?: string; plan?: string }) => {
 		const search = new URLSearchParams();

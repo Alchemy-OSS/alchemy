@@ -134,6 +134,12 @@ export const SUPPORT_SEO: PageSeo = {
 	title: withSuffix("Game Server Support and Help"),
 };
 
+export const BRAND_SEO: PageSeo = {
+	description: `Download the ${SITE_NAME} logo, mark and app icons as SVG and PNG, with the colours, the typeface and the rules for using them.`,
+	path: routes.brand,
+	title: withSuffix("Brand Kit: Logo and Icon Downloads"),
+};
+
 export const STATUS_SEO: PageSeo = {
 	description: `Live status of the ${SITE_NAME} dashboard, server creation and wake on connect.`,
 	path: routes.platformStatus,

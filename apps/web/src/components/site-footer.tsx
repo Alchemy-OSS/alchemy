@@ -1,3 +1,4 @@
+import { isUpstreamBrand } from "@alchemy/shared/branding";
 import { COMPANY } from "@alchemy/shared/company";
 import { GAME_GROUPS } from "@alchemy/shared/game-groups";
 import { GITHUB_URL, LICENSE_NAME, TAGLINE } from "@alchemy/shared/github";
@@ -92,6 +93,11 @@ function footerColumns(
 				<li>
 					<Link href={routes.dashboard}>Dashboard</Link>
 				</li>
+				{isUpstreamBrand(BRAND) ? (
+					<li>
+						<Link href={routes.brand}>Brand kit</Link>
+					</li>
+				) : null}
 			</>
 		),
 		title: "Product",
