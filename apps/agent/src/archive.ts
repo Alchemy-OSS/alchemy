@@ -6,7 +6,8 @@ import {
 } from "./archive-scan";
 import { AgentError } from "./errors";
 import { createLogger } from "./log";
-import { type OwnerScope, spawnIdentity } from "./owned";
+import { spawnIdentity } from "./owned";
+import type { OwnerScope } from "./owned-ops";
 import type { SafePath } from "./paths";
 import { exec, lastLine, randomId } from "./util";
 

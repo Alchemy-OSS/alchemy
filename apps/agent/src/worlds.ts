@@ -18,13 +18,8 @@ import { AgentError, toAgentError } from "./errors";
 import type { FileManager } from "./fs";
 import { createLogger } from "./log";
 import { levelDatSeed } from "./nbt";
-import {
-	type FsOp,
-	runFsRead,
-	spawnIdentity,
-	type WorldDirScan,
-	type WorldScan,
-} from "./owned";
+import { runFsRead, spawnIdentity } from "./owned";
+import type { FsOp, WorldDirScan, WorldScan } from "./owned-ops";
 import { isInternalName } from "./paths";
 import { lowPriorityPrefix } from "./transfer";
 import { exec, randomId } from "./util";

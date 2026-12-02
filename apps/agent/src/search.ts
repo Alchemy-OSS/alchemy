@@ -12,12 +12,8 @@ import {
 	searchPreview,
 } from "@alchemy/shared/file-search";
 import { toAgentError } from "./errors";
-import {
-	runFsRead,
-	type SearchGrep,
-	type SearchWalk,
-	type SearchWalkFile,
-} from "./owned";
+import { runFsRead } from "./owned";
+import type { SearchGrep, SearchWalk, SearchWalkFile } from "./owned-ops";
 import type { Owner } from "./owner";
 import { INTERNAL_MARKERS, resolveSafePath, type SafePath } from "./paths";
 import type { ParsedParams } from "./rpc";

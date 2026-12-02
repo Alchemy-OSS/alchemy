@@ -7,16 +7,14 @@ import {
 } from "@alchemy/shared/protocol";
 import { compressPaths, extractArchive } from "./archive";
 import { AgentError, isErrno, toAgentError } from "./errors";
-import {
-	dropsTo,
-	type FsOp,
-	type FsOpResult,
-	type OwnedChunk,
-	type OwnedText,
-	runFsOps,
-	runFsRead,
-	type TextSniff,
-} from "./owned";
+import { dropsTo, runFsOps, runFsRead } from "./owned";
+import type {
+	FsOp,
+	FsOpResult,
+	OwnedChunk,
+	OwnedText,
+	TextSniff,
+} from "./owned-ops";
 import type { Owner } from "./owner";
 import {
 	assertNotRoot,

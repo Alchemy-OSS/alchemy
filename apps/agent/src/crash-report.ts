@@ -7,7 +7,8 @@ import {
 	type CrashReport,
 } from "@alchemy/shared/crashes";
 import { createLogger } from "./log";
-import { type OwnedCrashReport, runFsRead } from "./owned";
+import { runFsRead } from "./owned";
+import type { OwnedCrashReport } from "./owned-ops";
 import type { Owner } from "./owner";
 import { withTimeout } from "./util";
 
