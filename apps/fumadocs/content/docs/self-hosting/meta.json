@@ -19,7 +19,6 @@
     "offsite-backups",
     "operations",
     "observability",
-    "disaster-recovery",
-    "launch-runbook"
+    "disaster-recovery"
   ]
 }
