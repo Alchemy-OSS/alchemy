@@ -12,7 +12,11 @@ import {
 	apiKeyAccess,
 	WS_TICKET_QUERY_PARAM,
 } from "@alchemy/shared/api-keys";
-import { hasPermission, type ServerAccess } from "@alchemy/shared/permissions";
+import {
+	accessWithoutMembers,
+	hasPermission,
+	type ServerAccess,
+} from "@alchemy/shared/permissions";
 import { Hono } from "hono";
 import { upgradeWebSocket } from "hono/bun";
 import type { WSContext } from "hono/ws";
@@ -170,6 +174,21 @@ export function filterFrame(
 		default:
 			return message;
 	}
+}
+
+/**
+ * An `access` frame as the socket's client can parse it: clients without
+ * the `members-admin` capability never get the `members` permission.
+ */
+export function accessFrameForClient(
+	message: Extract<ServerSocketMessage, { type: "access" }>,
+	capabilities: ReadonlySet<ClientCapability> = ALL_CLIENT_CAPABILITIES
+): ServerSocketMessage {
+	if (capabilities.has("members-admin") || !message.access) {
+		return message;
+	}
+	const access = accessWithoutMembers(message.access);
+	return access === message.access ? message : { ...message, access };
 }
 
 const TRAILING_SLASHES = /\/+$/;
@@ -530,7 +549,7 @@ export function createSocketRoutes(deps: AppDeps) {
 				}
 				const filtered =
 					message.type === "access"
-						? message
+						? accessFrameForClient(message, capabilities)
 						: filterFrame(message, access, capabilities);
 				if (!filtered) {
 					return;

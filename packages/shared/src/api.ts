@@ -13,6 +13,7 @@ import {
 	NotificationKindSchema,
 } from "./notifications";
 import {
+	accessWithoutMembers,
 	GrantablePermissionSchema,
 	MemberRoleSchema,
 	ServerAccessSchema,
@@ -985,6 +986,8 @@ export const CLIENT_CAPABILITIES_QUERY = "caps";
 export const CLIENT_CAPABILITIES = [
 	/** Parses every v5 plan id (`colossus`). */
 	"plans-v5",
+	/** Parses the `members` permission ("Manage members"). */
+	"members-admin",
 ] as const;
 export const ClientCapabilitySchema = z.enum(CLIENT_CAPABILITIES);
 export type ClientCapability = z.infer<typeof ClientCapabilitySchema>;
@@ -1023,6 +1026,29 @@ export function parseClientCapabilities(
  * apply it to REST responses.
  */
 export function dtoForClient(
+	dto: GameServerDto,
+	capabilities: ReadonlySet<ClientCapability>
+): GameServerDto {
+	return planIdsForClient(membersForClient(dto, capabilities), capabilities);
+}
+
+/**
+ * Without `members-admin`, the `members` permission is left out of
+ * `access.permissions`: older clients parse permissions with a strict enum
+ * and would drop the whole DTO. They only lose the Members card.
+ */
+function membersForClient(
+	dto: GameServerDto,
+	capabilities: ReadonlySet<ClientCapability>
+): GameServerDto {
+	if (capabilities.has("members-admin") || !dto.access) {
+		return dto;
+	}
+	const access = accessWithoutMembers(dto.access);
+	return access === dto.access ? dto : { ...dto, access };
+}
+
+function planIdsForClient(
 	dto: GameServerDto,
 	capabilities: ReadonlySet<ClientCapability>
 ): GameServerDto {
