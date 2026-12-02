@@ -20,3 +20,18 @@ export function agentSetupPrompt(
 export const AGENT_SETUP_GUIDE: string | null = DOCS_URL
 	? `${DOCS_URL}/setup.md`
 	: null;
+
+/** The pages an agent builder reads after the prompt, on the docs site. */
+export function agentLinks(
+	docsUrl: string | null
+): { href: string; label: string }[] {
+	if (!docsUrl) {
+		return [];
+	}
+	return [
+		{ href: `${docsUrl}/docs/ai-agents/mcp`, label: "MCP server" },
+		{ href: `${docsUrl}/docs/api`, label: "API" },
+		{ href: `${docsUrl}/docs/ai-agents`, label: "Agent docs" },
+		{ href: `${docsUrl}/llms.txt`, label: "llms.txt" },
+	];
+}

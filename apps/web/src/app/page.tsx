@@ -22,9 +22,9 @@ import { AnatomyFigure } from "@/components/anatomy/anatomy-figure";
 import { BetaBadge } from "@/components/beta-badge";
 import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
-import { AgentSetupButton } from "@/components/marketing/agent-setup-button";
 import { Faq, type FaqItem } from "@/components/marketing/faq";
 import { startingPrice } from "@/components/marketing/game-card";
+import { HeroAudience } from "@/components/marketing/hero-audience";
 import { DeploySteps, HeroDeploy } from "@/components/marketing/hero-deploy";
 import { PanelDemo } from "@/components/marketing/panel-demo";
 import { PanelScreens } from "@/components/marketing/panel-screens";
@@ -38,7 +38,11 @@ import {
 	SectionHeading,
 } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
-import { AGENT_SETUP_GUIDE, agentSetupPrompt } from "@/lib/agent-onboarding";
+import {
+	AGENT_SETUP_GUIDE,
+	agentLinks,
+	agentSetupPrompt,
+} from "@/lib/agent-onboarding";
 import { comingSoonSummary } from "@/lib/availability";
 import { BRAND } from "@/lib/branding";
 import { firstBootText, READY_IN } from "@/lib/copy";
@@ -239,30 +243,50 @@ export default async function Home() {
 					One click builds every part of your server, and it sleeps when nobody
 					plays so you only pay for the hours you play
 				</p>
-				<div className="mt-8 flex flex-wrap gap-3">
-					<Link
-						className={cn(buttonVariants({ size: "lg" }), CTA)}
-						href={routes.deploy()}
-					>
-						Deploy a server
-					</Link>
-					<Link
-						className={cn(
-							buttonVariants({ size: "lg", variant: "outline" }),
-							CTA
-						)}
-						href={routes.pricing}
-					>
-						See pricing
-					</Link>
-				</div>
 				{AGENT_SETUP_GUIDE && AGENT_PROMPT ? (
-					<AgentSetupButton
-						className="mt-4"
+					<HeroAudience
+						agentLinks={agentLinks(DOCS_URL)}
 						guideUrl={AGENT_SETUP_GUIDE}
+						humans={
+							<div className="flex flex-wrap gap-3">
+								<Link
+									className={cn(buttonVariants({ size: "lg" }), CTA)}
+									href={routes.deploy()}
+								>
+									Deploy a server
+								</Link>
+								<Link
+									className={cn(
+										buttonVariants({ size: "lg", variant: "outline" }),
+										CTA
+									)}
+									href={routes.pricing}
+								>
+									See pricing
+								</Link>
+							</div>
+						}
 						prompt={AGENT_PROMPT}
 					/>
-				) : null}
+				) : (
+					<div className="mt-8 flex flex-wrap gap-3">
+						<Link
+							className={cn(buttonVariants({ size: "lg" }), CTA)}
+							href={routes.deploy()}
+						>
+							Deploy a server
+						</Link>
+						<Link
+							className={cn(
+								buttonVariants({ size: "lg", variant: "outline" }),
+								CTA
+							)}
+							href={routes.pricing}
+						>
+							See pricing
+						</Link>
+					</div>
+				)}
 			</HeroDeploy>
 
 			<Pillar
