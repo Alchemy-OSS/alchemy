@@ -27,7 +27,22 @@ export const IDENTIFY_MAX_BYTES = 50 * 1024 * 1024;
 /** At most this many unknown files are identified per listing. */
 export const IDENTIFY_MAX_FILES = 10;
 
+/**
+ * Time allowed per `fs.readChunk` when a request reads a file back to hash
+ * it: one chunk a second is a slow tunnel (about 4 Mbit/s).
+ */
+const HASH_READ_MS_PER_CHUNK = 1000;
+
 type Hub = Pick<TunnelHub, "call">;
+
+/**
+ * How much longer a request must stay open to hash a file of this size
+ * with {@link remoteSha1}, on top of the download itself.
+ */
+export function remoteSha1TimeoutMs(sizeBytes: number): number {
+	const chunks = Math.max(1, Math.ceil(sizeBytes / FILE_CHUNK_BYTES));
+	return chunks * HASH_READ_MS_PER_CHUNK;
+}
 
 /** sha1 of a file on the VM, streamed with `fs.readChunk`. */
 export async function remoteSha1(

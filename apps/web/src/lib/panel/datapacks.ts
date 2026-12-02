@@ -65,3 +65,24 @@ export function installedVersionIds(
 		)
 	);
 }
+
+/**
+ * What the versions dialog says: the server lists only versions for its
+ * Minecraft version when that is a fixed release, else every version.
+ */
+export function datapackVersionsCopy(
+	gameVersion: string | null,
+	title: string
+): { description: string; empty: string } {
+	const replaces = "Installing one replaces the version already in the world.";
+	if (gameVersion) {
+		return {
+			description: `Only versions for Minecraft ${gameVersion} are listed. ${replaces}`,
+			empty: `${title} has no datapack for Minecraft ${gameVersion}.`,
+		};
+	}
+	return {
+		description: `Versions for every Minecraft version are listed, because this server's version is not a fixed release. ${replaces}`,
+		empty: `${title} has no datapack versions.`,
+	};
+}
