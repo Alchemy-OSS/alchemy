@@ -20,14 +20,15 @@ import { parseOwner } from "../src/owner";
 import { HelperError } from "../src/sftp/helper";
 import { fingerprintOf, generateHostKey } from "../src/sftp/hostkey";
 import {
-	FailureLimiter,
-	ipRateKey,
 	longName,
 	normalizeSftpPath,
+	sftpErrorText,
+} from "../src/sftp/protocol";
+import { FailureLimiter, ipRateKey } from "../src/sftp/rate-limit";
+import {
 	SFTP_AUTH_FAILURES_PER_IP_PER_MINUTE,
 	SFTP_MAX_PENDING_PER_IP,
 	SftpServer,
-	sftpErrorText,
 } from "../src/sftp/server";
 import { rootTestMode, tempDir, waitFor } from "./helpers";
 

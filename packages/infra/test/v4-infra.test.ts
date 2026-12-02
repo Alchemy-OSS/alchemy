@@ -17,7 +17,7 @@ import {
 	PERSISTENT_STATE_DIR,
 	PERSISTENT_STATE_FILES,
 	syncPersistentState,
-} from "@alchemy/agent/service";
+} from "@alchemy/agent/persistent-state";
 import { DNS_RECORD_TTL_SECONDS } from "@alchemy/shared/domains";
 import { GAMES } from "@alchemy/shared/games";
 import { formatExtraPortsEnv } from "@alchemy/shared/ports";
