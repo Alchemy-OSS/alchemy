@@ -163,6 +163,7 @@ export function DatapacksSection() {
 				target={target}
 			/>
 			<DatapackVersionsDialog
+				gameVersion={target.gameVersion}
 				hit={versionsFor}
 				installedVersionIds={versionIds}
 				installingVersionId={installing?.versionId ?? null}

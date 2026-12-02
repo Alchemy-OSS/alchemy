@@ -4,7 +4,7 @@ import { datapackFile } from "@alchemy/shared/datapacks";
 import type { ModSearchHit, ModVersion } from "@alchemy/shared/mods";
 import { useQuery } from "@tanstack/react-query";
 
-import { datapackKeys } from "@/lib/panel/datapacks";
+import { datapackKeys, datapackVersionsCopy } from "@/lib/panel/datapacks";
 import { datapacksApi } from "@/lib/panel/datapacks-api";
 
 import { usePanel } from "../../panel-context";
@@ -20,12 +20,15 @@ function datapackDetails(version: ModVersion): string {
 
 /** Datapack versions of one project for the server's Minecraft version. */
 export function DatapackVersionsDialog({
+	gameVersion,
 	hit,
 	installedVersionIds,
 	installingVersionId,
 	onClose,
 	onInstall,
 }: {
+	/** The server's fixed Minecraft version, or null when it follows the latest. */
+	gameVersion: string | null;
 	hit: ModSearchHit | null;
 	installedVersionIds: ReadonlySet<string>;
 	installingVersionId: string | null;
@@ -40,12 +43,13 @@ export function DatapackVersionsDialog({
 		queryKey: datapackKeys.versions(server.id, projectId),
 		staleTime: VERSIONS_STALE_MS,
 	});
+	const copy = datapackVersionsCopy(gameVersion, hit?.title ?? "This project");
 
 	return (
 		<VersionListDialog
-			description="Only versions for this server's Minecraft version are listed. Installing one replaces the version already in the world."
+			description={copy.description}
 			detailsOf={datapackDetails}
-			empty={`${hit?.title ?? "This project"} has no datapack for this server's Minecraft version.`}
+			empty={copy.empty}
 			fileOf={datapackFile}
 			hit={hit}
 			installedVersionIds={installedVersionIds}
