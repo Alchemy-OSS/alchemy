@@ -13,7 +13,7 @@ import { DOCS_URL, docsHref } from "@/lib/site";
 
 import { BackToTop, FooterColumn } from "./footer-parts";
 import { GithubMark, StarCount } from "./github-link";
-import { SHELL } from "./marketing/section";
+import { BAR_SHELL } from "./marketing/section";
 import { ModeToggle } from "./mode-toggle";
 import { StatusLink } from "./status/status-link";
 
@@ -58,7 +58,7 @@ export async function SiteFooter() {
 	const stars = await getGithubStars();
 	return (
 		<footer className="pt-8 pb-16 md:pt-16">
-			<div className={SHELL}>
+			<div className={BAR_SHELL}>
 				{/* Lead: what Alchemy is, where to get help, where to start. */}
 				<div className="grid gap-8 pb-10 md:pb-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
 					<div className="flex flex-col gap-5">
