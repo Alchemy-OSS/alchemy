@@ -27,20 +27,21 @@ export const BAR_ITEM =
 const MAIN_SLOT = "4.5rem";
 
 /**
- * The fade the bar rests on: a 100px strip at the bottom of the window that
- * fades into the page colour, as the ProgressiveBlur of portfolio-dex
- * (jiaweing.com) that the main site copies. It needs no theme lookup here:
- * the page colour comes from the theme's own variable.
+ * The fade the bar rests on, the same as the main site's: the page colour is
+ * solid behind the icons and labels (64px plus the phone's safe area), so text
+ * scrolling under the bar never shows through them, and fades out over the
+ * 76px above. It needs no theme lookup: the page colour comes from the theme's
+ * own variable.
  */
 function BarFade() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-39 h-[100px] select-none md:hidden print:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-39 select-none md:hidden print:hidden"
       style={{
         background:
-          "linear-gradient(to bottom, transparent, var(--color-fd-background))",
-        maskImage: "linear-gradient(to top, black 50%, transparent)",
+          "linear-gradient(to top, var(--color-fd-background) calc(64px + env(safe-area-inset-bottom)), transparent)",
+        height: "calc(140px + env(safe-area-inset-bottom))",
       }}
     />
   );
