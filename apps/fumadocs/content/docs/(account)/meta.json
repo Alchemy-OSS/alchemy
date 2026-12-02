@@ -3,5 +3,11 @@
   "title": "Account and billing",
   "description": "Plans, invoices, sign-in and your data.",
   "icon": "Wallet",
-  "pages": ["billing", "account", "account-security"]
+  "pages": [
+    "---Billing---",
+    "billing",
+    "---Your account---",
+    "account",
+    "account-security"
+  ]
 }

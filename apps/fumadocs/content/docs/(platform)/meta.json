@@ -3,5 +3,13 @@
   "title": "Platform",
   "description": "Sleep, static IP, add-ons and how servers are kept safe.",
   "icon": "Server",
-  "pages": ["hibernation", "static-ip", "addons", "priority-support", "security"]
+  "pages": [
+    "---How servers run---",
+    "hibernation",
+    "static-ip",
+    "security",
+    "---Add-ons---",
+    "addons",
+    "priority-support"
+  ]
 }

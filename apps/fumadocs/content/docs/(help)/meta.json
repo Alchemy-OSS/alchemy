@@ -3,5 +3,12 @@
   "title": "Help",
   "description": "Fix problems, check status and contact us.",
   "icon": "LifeBuoy",
-  "pages": ["troubleshooting", "status", "support", "legal"]
+  "pages": [
+    "---Fix a problem---",
+    "troubleshooting",
+    "status",
+    "---Contact and legal---",
+    "support",
+    "legal"
+  ]
 }

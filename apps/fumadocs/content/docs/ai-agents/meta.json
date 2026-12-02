@@ -3,5 +3,14 @@
   "title": "AI agents",
   "description": "Let Claude, ChatGPT, Cursor and other agents run your servers.",
   "icon": "Bot",
-  "pages": ["index", "mcp", "build-with-an-agent", "prompts", "skills", "llms"]
+  "pages": [
+    "---Connect an agent---",
+    "index",
+    "mcp",
+    "llms",
+    "---Build with agents---",
+    "build-with-an-agent",
+    "prompts",
+    "skills"
+  ]
 }
