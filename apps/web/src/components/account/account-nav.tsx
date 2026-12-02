@@ -19,7 +19,7 @@ export function AccountNav() {
 	const pathname = usePathname();
 	return (
 		<nav aria-label="Account" className="mt-6 md:hidden">
-			<ul className="flex gap-4 overflow-x-auto">
+			<ul className="flex gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 				{LINKS.map(({ href, label }) => {
 					const active = pathname === href;
 					return (
