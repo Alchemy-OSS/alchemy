@@ -11,6 +11,7 @@ import {
 } from "@alchemy/ui/components/dropdown-menu";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+	Blocks,
 	BookOpen,
 	ChevronsUpDown,
 	CreditCard,
@@ -324,6 +325,14 @@ export function AppSidebar() {
 								href={routes.accountAudit}
 								icon={ScrollText}
 								label="Audit log"
+							/>
+						</li>
+						<li>
+							<NavLink
+								active={at(routes.accountAddons)}
+								href={routes.accountAddons}
+								icon={Blocks}
+								label="Add-ons"
 							/>
 						</li>
 						<li>
