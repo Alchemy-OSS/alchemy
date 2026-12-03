@@ -1,0 +1,12 @@
+{
+  "title": "Databases",
+  "pages": [
+    "get-servers-id-databases",
+    "post-servers-id-databases",
+    "get-servers-id-databases-database-id",
+    "patch-servers-id-databases-database-id",
+    "delete-servers-id-databases-database-id",
+    "post-servers-id-databases-database-id-rotate-password",
+    "post-servers-id-databases-database-id-load-dump"
+  ]
+}

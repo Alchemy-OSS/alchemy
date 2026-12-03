@@ -72,6 +72,12 @@ export const LLMS_AGENT_LINKS: readonly {
   },
   {
     description:
+      "POST /mcp on this docs site: a read-only MCP server to search the docs and read any page as Markdown. No key needed.",
+    title: "Docs MCP server",
+    url: "/docs/ai-agents/llms#docs-mcp-server",
+  },
+  {
+    description:
       "Plans and how billing works. Prices live here, not in this file.",
     title: "Plans and billing",
     url: "/docs/billing",

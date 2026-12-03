@@ -23,6 +23,7 @@ import {
   buildDocsMetadata,
   docsBreadcrumbs,
   gameIdOfDocsPage,
+  isUnindexedDocsPage,
 } from "@/lib/seo";
 import { getPageImageUrl, getPageMarkdownUrl, gitConfig } from "@/lib/shared";
 import { SITE_URL, siteHref, sitePaths } from "@/lib/site";
@@ -152,8 +153,13 @@ export async function generateMetadata(
   const page = source.getPage(params.slug);
   if (!page) notFound();
 
-  return buildDocsMetadata(seoPage(page), {
+  const metadata = buildDocsMetadata(seoPage(page), {
     imagePath: getPageImageUrl(page).url,
     indexable: DOCS_INDEXABLE,
   });
+  // Once the docs are indexed, the endpoint pages still stay out of search
+  // (the reference covers them); before that the layout's noindex applies.
+  return DOCS_INDEXABLE && isUnindexedDocsPage(page.slugs)
+    ? { ...metadata, robots: { follow: true, index: false } }
+    : metadata;
 }

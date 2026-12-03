@@ -1,0 +1,8 @@
+{
+  "title": "Players",
+  "pages": [
+    "get-servers-id-players",
+    "post-servers-id-players-action",
+    "get-servers-id-players-lists"
+  ]
+}
