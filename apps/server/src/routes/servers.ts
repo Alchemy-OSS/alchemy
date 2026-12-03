@@ -55,6 +55,7 @@ import {
 } from "../lib/errors";
 import {
 	assertConsoleInput,
+	assertTemplateGameAllowed,
 	serverVisibleToClient,
 	wakeUnsupported,
 } from "../lib/game-rules";
@@ -808,6 +809,9 @@ export function resolveCreateInput(
 	if (!(game && plan)) {
 		throw badRequest("Unknown game or plan");
 	}
+	// Game templates: community template games are only created where the
+	// simulated stack runs them (the driver refuses them again later).
+	assertTemplateGameAllowed(game.id, config.provisionerDriver);
 	// v5 B1: retired plans stay for existing servers only.
 	if (!plan.sellable) {
 		throw planNotSellable(plan);

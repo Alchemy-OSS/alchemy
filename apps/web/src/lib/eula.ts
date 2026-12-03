@@ -3,8 +3,8 @@ import {
 	type GameDefinition,
 	type GameEula,
 	GameEulaSchema,
-	MINECRAFT_EULA,
 } from "@alchemy/shared/games";
+import { MINECRAFT_EULA } from "@alchemy/shared/games-minecraft";
 import { z } from "zod";
 
 import { ApiRequestError } from "@/lib/api";

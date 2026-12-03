@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { GameId } from "./games";
+import { type CoreGameId, type GameId, withTemplateGames } from "./games";
 
 /**
  * Vanity subdomains and custom domains (v4 F5).
@@ -99,7 +99,7 @@ const LABEL = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
  * plane's `generateSlug`). Lower-case letters and digits only. Never change
  * a prefix: existing slugs and the reserved names below depend on it.
  */
-export const GAME_SLUG_PREFIX: Record<GameId, string> = {
+const CORE_GAME_SLUG_PREFIX: Record<CoreGameId, string> = {
 	cs2: "cs2",
 	gmod: "gmod",
 	l4d2: "l4d2",
@@ -113,6 +113,15 @@ export const GAME_SLUG_PREFIX: Record<GameId, string> = {
 	tf2: "tf2",
 	valheim: "valheim",
 };
+
+/**
+ * The prefix of every game. A template game has no entry above: its prefix
+ * is its id without the hyphens.
+ */
+export const GAME_SLUG_PREFIX: Record<GameId, string> = withTemplateGames(
+	CORE_GAME_SLUG_PREFIX,
+	(game) => game.id.replaceAll("-", "")
+);
 
 /** Default slugs: `<game prefix>-<6 chars>`; never claimable as vanity labels. */
 const DEFAULT_SLUG = new RegExp(

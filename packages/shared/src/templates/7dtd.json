@@ -1,0 +1,78 @@
+{
+  "beta": true,
+  "configFiles": [{ "label": "Server settings", "path": "serverconfig.xml" }],
+  "consoleInput": false,
+  "description": "Open world zombie survival with crafting and base building. A horde attacks every seventh night.",
+  "family": "generic",
+  "firstBootMinutes": 45,
+  "id": "7dtd",
+  "installSizeGb": 15,
+  "joinHint": "In the game choose Join A Game, then Connect To IP, and enter this address and port.",
+  "minMemoryMb": 6144,
+  "name": "7 Days to Die",
+  "ports": [
+    { "name": "game", "port": 26900, "protocol": "udp", "public": true },
+    { "name": "game_tcp", "port": 26900, "protocol": "tcp", "public": true },
+    { "name": "net1", "port": 26901, "protocol": "udp", "public": true },
+    { "name": "net2", "port": 26902, "protocol": "udp", "public": true }
+  ],
+  "query": "a2s",
+  "queryPort": 26900,
+  "recommendedPlan": "ember",
+  "runtime": {
+    "appId": 294420,
+    "env": { "LD_LIBRARY_PATH": "." },
+    "kind": "steam",
+    "launch": [
+      "./7DaysToDieServer.x86_64",
+      "-configfile=serverconfig.xml",
+      "-quit",
+      "-batchmode",
+      "-nographics",
+      "-dedicated",
+      "-ServerPort={{PORT_game}}",
+      "-ServerMaxPlayerCount={{MAX_PLAYERS}}",
+      "-GameDifficulty={{GAME_DIFFICULTY}}",
+      "-ControlPanelEnabled=false",
+      "-TelnetEnabled=false",
+      "-logfile",
+      "/dev/stdout"
+    ]
+  },
+  "shortName": "7DTD",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "7_days_to_die/egg-pterodactyl-7-days-to-die.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "StartGame done|GameServer\\.LogOn successful",
+  "steamAppId": 251570,
+  "stop": { "signal": "TERM" },
+  "stopTimeoutSeconds": 60,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "8",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 64,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    },
+    {
+      "default": "2",
+      "description": "0 is the easiest, 5 the hardest.",
+      "integer": true,
+      "key": "GAME_DIFFICULTY",
+      "label": "Difficulty",
+      "max": 5,
+      "min": 0,
+      "type": "number"
+    }
+  ]
+}

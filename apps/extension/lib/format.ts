@@ -1,11 +1,14 @@
 import type { GameServerDto, ServerStatus } from "@alchemy/shared/api";
-import type { GameId } from "@alchemy/shared/games";
+import type { CoreGameId, GameId } from "@alchemy/shared/games";
 import type { PowerState } from "@alchemy/shared/protocol";
 
 export type Tone = "green" | "yellow" | "red" | "blue" | "gray";
 
-/** Short game labels (kept local so the popup does not bundle zod). */
-const GAME_LABELS: Record<GameId, string> = {
+/**
+ * Short labels of the games defined in code (kept local so the popup does
+ * not bundle zod). A game from a template has no entry and shows its id.
+ */
+const GAME_LABELS: Record<CoreGameId, string> = {
 	cs2: "CS2",
 	gmod: "GMod",
 	l4d2: "L4D2",
@@ -46,7 +49,9 @@ const POWER: Record<PowerState, { label: string; tone: Tone }> = {
 };
 
 export function gameLabel(gameId: GameId): string {
-	return GAME_LABELS[gameId] ?? gameId;
+	return Object.hasOwn(GAME_LABELS, gameId)
+		? GAME_LABELS[gameId as CoreGameId]
+		: gameId;
 }
 
 /** Badge for a server: the power state while online, otherwise the lifecycle status. */

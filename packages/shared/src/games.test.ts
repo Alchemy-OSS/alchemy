@@ -5,24 +5,24 @@ import { matchCrashSignatures } from "./crashes";
 import { GAME_SLUG_PREFIX, isReservedSubdomain } from "./domains";
 import { QUICK_COMMAND_ARG } from "./game-quick-commands";
 import {
+	GAME_LIST as ALL_GAMES,
+	gamesOfFamily as allGamesOfFamily,
+	type CoreGameId,
+	CoreGameIdSchema,
 	composedEnvKeys,
 	DEFAULT_STOP_TIMEOUT_SECONDS,
-	GAME_LIST,
-	GAMES,
 	type GameDefinition,
 	GameDefinitionSchema,
 	type GameFamily,
-	type GameId,
-	GameIdSchema,
 	gameCountsPlayers,
 	gameStopTimeoutSeconds,
-	gamesOfFamily,
 	gameVariableWithRole,
 	generatedVariableKeys,
 	hasPublicRcon,
 	heapMemoryMb,
 	imageRepository,
 	isBetaGame,
+	isCoreGameId,
 	isDigestPinnedImage,
 	isLaunchArgValue,
 	isLegacyGameId,
@@ -44,6 +44,21 @@ import { scheduleTemplatesFor } from "./schedule-templates";
 import { wakerListenPorts } from "./waker";
 
 const SLUG_PREFIX = /^[a-z0-9]+$/;
+
+/**
+ * This file is about the games defined in code. Game templates are in the
+ * registry too since the game-templates work; they have their own tests in
+ * `game-templates.test.ts`, so the lists here leave them out.
+ */
+type GameId = CoreGameId;
+const GAME_LIST = ALL_GAMES.filter((definition) =>
+	isCoreGameId(definition.id)
+) as (GameDefinition & { id: GameId })[];
+const GAMES = Object.fromEntries(
+	GAME_LIST.map((definition) => [definition.id, definition])
+) as Record<GameId, GameDefinition>;
+const gamesOfFamily = (family: GameFamily): GameId[] =>
+	allGamesOfFamily(family).filter((id): id is GameId => isCoreGameId(id));
 
 const NEW_GAMES: GameId[] = [
 	"gmod",
@@ -97,13 +112,15 @@ describe("catalog", () => {
 			}
 			expect(definition.id).toBe(id as GameId);
 		}
-		expect(Object.keys(GAMES).sort()).toEqual([...GameIdSchema.options].sort());
+		expect(Object.keys(GAMES).sort()).toEqual(
+			[...CoreGameIdSchema.options].sort()
+		);
 		expect(GAME_LIST).toHaveLength(12);
 	});
 
 	test("ids are appended after the four first games", () => {
-		expect(GameIdSchema.options.slice(0, 4)).toEqual([...LEGACY_GAME_IDS]);
-		expect(GameIdSchema.options.slice(4)).toEqual(NEW_GAMES);
+		expect(CoreGameIdSchema.options.slice(0, 4)).toEqual([...LEGACY_GAME_IDS]);
+		expect(CoreGameIdSchema.options.slice(4)).toEqual(NEW_GAMES);
 		expect(isLegacyGameId("tf2")).toBe(true);
 		expect(isLegacyGameId("gmod")).toBe(false);
 		expect(isLegacyGameId("nope")).toBe(false);

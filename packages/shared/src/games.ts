@@ -1,14 +1,26 @@
 import { z } from "zod";
 
+import { compileTemplateFiles } from "./game-template-compile";
 import {
-	CS2_QUICK_COMMANDS,
-	MINECRAFT_BEDROCK_QUICK_COMMANDS,
-	MINECRAFT_JAVA_QUICK_COMMANDS,
-	TF2_QUICK_COMMANDS,
-} from "./game-quick-commands";
+	composeLaunchLine,
+	LAUNCH_ARG_MAX_CHARS,
+	launchDefinitionProblems,
+	MAX_LAUNCH_ARGS,
+} from "./game-template-launch";
+import type { TemplateChecks } from "./game-template-rules";
+import { LAUNCH_ARGS_ENV, LAUNCH_ARGS_SEPARATOR } from "./game-template-runner";
+import {
+	GAME_ID_MAX_CHARS,
+	GAME_ID_PATTERN,
+	type GameTier,
+	GameTierSchema,
+	schemaIssueLines,
+} from "./game-template-schema";
+import { LEGACY_SOURCE_GAMES } from "./games-legacy-source";
+import { MINECRAFT_GAMES } from "./games-minecraft";
 import { MORE_GAMES } from "./games-more";
 import { PlanIdSchema } from "./plans";
-import { SOURCE_REGION_FIELDS } from "./source-regions";
+import { GAME_TEMPLATE_FILES, type TemplateGameId } from "./templates/index";
 
 /**
  * Game catalog. Every game is run inside a Docker container on the game VM by
@@ -31,8 +43,11 @@ export const LEGACY_GAME_IDS = [
 export const LegacyGameIdSchema = z.enum(LEGACY_GAME_IDS);
 export type LegacyGameId = z.infer<typeof LegacyGameIdSchema>;
 
-/** Never reorder or remove ids; new games are appended. */
-export const GameIdSchema = z.enum([
+/**
+ * The games that are defined in code (this file and `games-more.ts`).
+ * Never reorder or remove ids; new games are appended.
+ */
+export const CoreGameIdSchema = z.enum([
 	...LEGACY_GAME_IDS,
 	"gmod",
 	"l4d2",
@@ -43,7 +58,42 @@ export const GameIdSchema = z.enum([
 	"satisfactory",
 	"project-zomboid",
 ]);
-export type GameId = z.infer<typeof GameIdSchema>;
+export type CoreGameId = z.infer<typeof CoreGameIdSchema>;
+
+/**
+ * A game id: one of the core games, or the id of a game template
+ * (`templates/<id>.json`, listed by the generated `templates/index.ts`).
+ * A table with one entry per core game is a `Record<CoreGameId, T>`; use
+ * {@link withTemplateGames} to give the template games their entry.
+ */
+export type GameId = CoreGameId | TemplateGameId;
+
+/** Whether a game id is one of the games defined in code. */
+export function isCoreGameId(id: string): id is CoreGameId {
+	return CoreGameIdSchema.safeParse(id).success;
+}
+
+/**
+ * The shape of a game id (see `GAME_ID_PATTERN`), without asking whether
+ * the game exists. Only for the `id` of a definition, which is checked
+ * while the registry is still being built.
+ */
+const GameSlugSchema = z
+	.string()
+	.max(GAME_ID_MAX_CHARS)
+	.regex(GAME_ID_PATTERN) as unknown as z.ZodType<GameId, string>;
+
+/**
+ * A game id the API accepts: a slug that is in the registry ({@link GAMES}),
+ * so a core game or a template game of this build.
+ */
+export const GameIdSchema = z
+	.string()
+	.max(GAME_ID_MAX_CHARS)
+	.regex(GAME_ID_PATTERN)
+	.refine((id) => Object.hasOwn(GAMES, id), {
+		message: "Unknown game",
+	}) as unknown as z.ZodType<GameId, string>;
 
 /** Whether a game id is one clients from before the more-games batch understand. */
 export function isLegacyGameId(id: string): id is LegacyGameId {
@@ -193,6 +243,13 @@ export const GameVariableSchema = z.object({
 			flag: z.string().regex(LAUNCH_FLAG),
 		})
 		.optional(),
+	/**
+	 * The value goes into the launch line of a game with `launchArgs` (every
+	 * variable of such a game has it). It must then fit
+	 * {@link LAUNCH_ARG_VALUE_PATTERN}, which {@link variableValueIssue}
+	 * checks when the value is set.
+	 */
+	launchValue: z.boolean().optional(),
 	/** `type: "number"` only: largest accepted value. */
 	max: z.number().optional(),
 	/** `type: "number"` only: smallest accepted value. */
@@ -321,18 +378,6 @@ export const GameEulaSchema = z.object({
 	url: z.string().url(),
 });
 export type GameEula = z.infer<typeof GameEulaSchema>;
-
-/** The Minecraft EULA (both editions). */
-export const MINECRAFT_EULA: GameEula = {
-	envKey: "EULA",
-	envValue: "TRUE",
-	name: "Minecraft End User License Agreement",
-	url: "https://aka.ms/MinecraftEULA",
-};
-
-/** Mojang's required disclaimer for Minecraft-related services (B7). */
-export const MINECRAFT_DISCLAIMER =
-	"NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.";
 
 // ---------------------------------------------------------------------------
 // Stop grace, extra mounts, quick commands (more-games batch)
@@ -487,7 +532,7 @@ const DefinitionSchema = z.object({
 	 * a generic "under a minute"; update from measured p95s.
 	 */
 	firstBootMinutes: z.number().int().min(1).optional(),
-	id: GameIdSchema,
+	id: GameSlugSchema,
 	/**
 	 * Docker image the agent pulls. v3 H5: a digest-pinned reference
 	 * (`repo@sha256:…`) written by `scripts/resolve-image-digests.ts`; a tag
@@ -507,6 +552,20 @@ const DefinitionSchema = z.object({
 	 * with the address, shown under it on the connect card.
 	 */
 	joinHint: z.string().optional(),
+	/**
+	 * Games that run in our steam runner image (game templates of kind
+	 * `steam`): the launch line as a list of arguments, the program first.
+	 * An argument may contain `{{KEY}}` for a variable of the game,
+	 * `{{PORT_<name>}}`, `{{MEMORY_MB}}` and `{{HEAP_MB}}`. With this field
+	 * set, no variable is an env of its own: {@link resolveGameEnv} writes
+	 * the finished line into the env `LAUNCH_ARGS_ENV`, one argument per
+	 * line, and the runner starts it with `exec` (no shell reads it).
+	 */
+	launchArgs: z
+		.array(z.string().min(1).max(LAUNCH_ARG_MAX_CHARS))
+		.min(1)
+		.max(MAX_LAUNCH_ARGS)
+		.optional(),
 	/** Minimum RAM in MB the plan must offer. */
 	minMemoryMb: z.number().int(),
 	name: z.string(),
@@ -555,6 +614,12 @@ const DefinitionSchema = z.object({
 	 * {@link gameStopTimeoutSeconds}.
 	 */
 	stopTimeoutSeconds: StopTimeoutSecondsSchema.optional(),
+	/**
+	 * What the platform offers for the game (see `GameTier`). Absent means
+	 * `full`, so clients from before game templates keep parsing. Read it
+	 * through {@link gameTier}.
+	 */
+	tier: GameTierSchema.optional(),
 	variables: z.array(GameVariableSchema),
 	/**
 	 * Whether the waker can answer for this game while it sleeps and wake it
@@ -755,6 +820,7 @@ export const GameDefinitionSchema = DefinitionSchema.superRefine(
 			...familyProblems(game),
 			...extraMountProblems(game),
 			...variableSetProblems(game),
+			...launchDefinitionProblems(game, isLaunchArgValue),
 		]) {
 			context.addIssue({ code: "custom", message });
 		}
@@ -762,526 +828,87 @@ export const GameDefinitionSchema = DefinitionSchema.superRefine(
 );
 export type GameDefinition = z.infer<typeof GameDefinitionSchema>;
 
-export const GAMES: Record<GameId, GameDefinition> = {
-	cs2: {
-		configFiles: [
-			{ label: "server.cfg", path: "game/csgo/cfg/server.cfg" },
-			{
-				label: "Competitive overrides",
-				path: "game/csgo/cfg/gamemode_competitive_server.cfg",
-			},
-		],
-		consoleInput: true,
-		dataMountPath: "/home/steam/cs2-dedicated",
-		description:
-			"Competitive, casual, deathmatch or workshop maps with full cfg access.",
-		docsUrl:
-			"https://developer.valvesoftware.com/wiki/Counter-Strike_2/Dedicated_Servers",
-		env: { CS2_PORT: "27015", TV_PORT: "27020" },
-		family: "source",
-		fileOwner: "1000:1000",
-		firstBootMinutes: 30,
-		id: "cs2",
-		image:
-			"joedwards32/cs2@sha256:b902f6f434204b0c8749a1dcc6e6242159a90fd71411f6e61431a1d687ca496d",
-		imageTag: "joedwards32/cs2:latest",
-		installSizeGb: 60,
-		minMemoryMb: 4096,
-		name: "Counter-Strike 2",
-		ports: [
-			{ name: "game", port: 27_015, protocol: "udp", public: true },
-			{ name: "rcon", port: 27_015, protocol: "tcp", public: true },
-			{ name: "sourcetv", port: 27_020, protocol: "udp", public: true },
-		],
-		query: "a2s",
-		quickCommands: CS2_QUICK_COMMANDS,
-		recommendedPlan: "blaze",
-		shortName: "CS2",
-		sourceInfo: { description: "Counter-Strike 2", folder: "csgo" },
-		startedPattern: "GC Connection established|Host activate",
-		steamAppId: 730,
-		stopCommand: "quit",
-		variables: [
-			{
-				default: "Alchemy CS2",
-				key: "CS2_SERVERNAME",
-				label: "Server name",
-				requiresRestart: true,
-				role: "server-name",
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "de_dust2",
-				key: "CS2_STARTMAP",
-				label: "Start map",
-				requiresRestart: true,
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "competitive",
-				key: "CS2_GAMEALIAS",
-				label: "Game mode",
-				options: ["competitive", "casual", "deathmatch", "wingman", "custom"],
-				requiresRestart: true,
-				type: "enum",
-				userEditable: true,
-			},
-			{
-				default: "10",
-				key: "CS2_MAXPLAYERS",
-				label: "Max players",
-				requiresRestart: true,
-				role: "max-players",
-				type: "number",
-				userEditable: true,
-			},
-			{
-				default: "",
-				generate: "random32",
-				key: "CS2_RCONPW",
-				label: "RCON password",
-				requiresRestart: true,
-				role: "rcon-password",
-				type: "secret",
-				userEditable: true,
-			},
-			{
-				default: "",
-				key: "CS2_PW",
-				label: "Join password",
-				requiresRestart: true,
-				type: "secret",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description:
-					"Game Server Login Token (app 730). Without it the server is LAN-only: nobody can join over the internet.",
-				key: "SRCDS_TOKEN",
-				label: "Steam GSLT",
-				requiredForPublicPlay: true,
-				requiresRestart: true,
-				role: "gslt",
-				type: "secret",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description:
-					"Steam Workshop map id loaded on start (overrides Start map). joedwards32/cs2: CS2_HOST_WORKSHOP_MAP.",
-				group: "workshop",
-				key: "CS2_HOST_WORKSHOP_MAP",
-				label: "Workshop map ID",
-				requiresRestart: true,
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description:
-					"Steam Workshop collection id to download; switch maps with ds_workshop_listmaps / ds_workshop_changelevel.",
-				group: "workshop",
-				key: "CS2_HOST_WORKSHOP_COLLECTION",
-				label: "Workshop collection ID",
-				requiresRestart: true,
-				type: "string",
-				userEditable: true,
-			},
-		],
-		wakeOnConnect: true,
-	},
-	"minecraft-bedrock": {
-		configFiles: [
-			{ label: "server.properties", path: "server.properties" },
-			{ label: "Allowlist", path: "allowlist.json" },
-			{ label: "Permissions", path: "permissions.json" },
-		],
-		consoleInput: true,
-		dataMountPath: "/data",
-		description: "Cross-play for console, mobile and Windows players.",
-		docsUrl: "https://github.com/itzg/docker-minecraft-bedrock-server",
-		env: { TZ: "UTC" },
-		eula: MINECRAFT_EULA,
-		family: "minecraft-bedrock",
-		fileOwner: "1000:1000",
-		firstBootMinutes: 5,
-		id: "minecraft-bedrock",
-		image:
-			"itzg/minecraft-bedrock-server@sha256:b6c5dc8c6decfb1e545e95f25da6c442000c1a9c5b46c102a82ea44b25573af0",
-		imageTag: "itzg/minecraft-bedrock-server:latest",
-		installSizeGb: 0.2,
-		minMemoryMb: 1024,
-		name: "Minecraft: Bedrock Edition",
-		ports: [{ name: "game", port: 19_132, protocol: "udp", public: true }],
-		query: "none",
-		quickCommands: MINECRAFT_BEDROCK_QUICK_COMMANDS,
-		recommendedPlan: "spark",
-		shortName: "Bedrock",
-		startedPattern: "Server started\\.",
-		stopCommand: "stop",
-		variables: [
-			{
-				default: "LATEST",
-				key: "VERSION",
-				label: "Bedrock version",
-				requiresRestart: true,
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "Alchemy Bedrock",
-				key: "SERVER_NAME",
-				label: "Server name",
-				requiresRestart: true,
-				role: "server-name",
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "survival",
-				key: "GAMEMODE",
-				label: "Game mode",
-				options: ["survival", "creative", "adventure"],
-				requiresRestart: true,
-				type: "enum",
-				userEditable: true,
-			},
-			{
-				default: "10",
-				key: "MAX_PLAYERS",
-				label: "Max players",
-				requiresRestart: true,
-				role: "max-players",
-				type: "number",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description:
-					'Active world in worlds/ (itzg LEVEL_NAME); empty = "Bedrock level". Managed from the Worlds tab.',
-				key: "LEVEL_NAME",
-				label: "World",
-				requiresRestart: true,
-				type: "string",
-				userEditable: false,
-			},
-		],
-		wakeOnConnect: true,
-	},
-	"minecraft-java": {
-		configFiles: [
-			{ label: "server.properties", path: "server.properties" },
-			{ label: "Operators", path: "ops.json" },
-			{ label: "Whitelist", path: "whitelist.json" },
-		],
-		consoleInput: true,
-		dataMountPath: "/data",
-		description:
-			"Vanilla, Paper, Fabric, Forge or modpacks. Any version, one click.",
-		docsUrl: "https://docker-minecraft-server.readthedocs.io",
-		env: {
-			CREATE_CONSOLE_IN_PIPE: "true",
-			ENABLE_RCON: "true",
-			MEMORY: "{{MEMORY_MB}}M",
-			TZ: "UTC",
-		},
-		eula: MINECRAFT_EULA,
-		family: "minecraft-java",
-		fileOwner: "1000:1000",
-		firstBootMinutes: 6,
-		id: "minecraft-java",
-		image:
-			"itzg/minecraft-server@sha256:e528e38848e1456d683a60c624ce2b1a5ae15d1b221d368108fa05853388285a",
-		imageTag: "itzg/minecraft-server:latest",
-		installSizeGb: 1,
-		minMemoryMb: 2048,
-		name: "Minecraft: Java Edition",
-		ports: [
-			{ name: "game", port: 25_565, protocol: "tcp", public: true },
-			{ name: "rcon", port: 25_575, protocol: "tcp", public: false },
-		],
-		query: "minecraft",
-		quickCommands: MINECRAFT_JAVA_QUICK_COMMANDS,
-		recommendedPlan: "ember",
-		shortName: "Minecraft",
-		startedPattern: String.raw`Done \([\d.]+s\)! For help, type "help"`,
-		stopCommand: "stop",
-		variables: [
-			{
-				default: "PAPER",
-				key: "TYPE",
-				label: "Server type",
-				options: [
-					"VANILLA",
-					"PAPER",
-					"PURPUR",
-					"FABRIC",
-					"FORGE",
-					"NEOFORGE",
-					"QUILT",
-					"MODRINTH",
-					"AUTO_CURSEFORGE",
-					"FTBA",
-				],
-				requiresRestart: true,
-				type: "enum",
-				userEditable: true,
-			},
-			{
-				default: "LATEST",
-				description: "LATEST, SNAPSHOT or an exact version like 1.21.4",
-				key: "VERSION",
-				label: "Minecraft version",
-				requiresRestart: true,
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "An Alchemy server",
-				key: "MOTD",
-				label: "Message of the day",
-				requiresRestart: true,
-				role: "server-name",
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "normal",
-				key: "DIFFICULTY",
-				label: "Difficulty",
-				options: ["peaceful", "easy", "normal", "hard"],
-				requiresRestart: true,
-				type: "enum",
-				userEditable: true,
-			},
-			{
-				default: "20",
-				key: "MAX_PLAYERS",
-				label: "Max players",
-				requiresRestart: true,
-				role: "max-players",
-				type: "number",
-				userEditable: true,
-			},
-			{
-				default: "true",
-				key: "ONLINE_MODE",
-				label: "Online mode",
-				requiresRestart: true,
-				type: "boolean",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description:
-					'Modrinth modpack slug, project id or page URL (used when Server type is MODRINTH), e.g. "cobblemon-fabric".',
-				group: "modpack",
-				key: "MODRINTH_MODPACK",
-				label: "Modrinth modpack",
-				requiresRestart: true,
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description:
-					"Optional modpack version id or number; empty = newest for the Minecraft version.",
-				group: "modpack",
-				key: "MODRINTH_VERSION",
-				label: "Modpack version",
-				requiresRestart: true,
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description:
-					'CurseForge modpack slug (used when Server type is AUTO_CURSEFORGE), e.g. "all-the-mods-10".',
-				group: "modpack",
-				key: "CF_SLUG",
-				label: "CurseForge modpack",
-				requiresRestart: true,
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description: "Optional CurseForge file id; empty = newest.",
-				group: "modpack",
-				key: "CF_FILE_ID",
-				label: "CurseForge file id",
-				requiresRestart: true,
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description:
-					"Feed The Beast modpack id (used when Server type is FTBA), e.g. 126.",
-				group: "modpack",
-				key: "FTB_MODPACK_ID",
-				label: "FTB modpack id",
-				requiresRestart: true,
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description: "Optional FTB version id; empty = newest.",
-				group: "modpack",
-				key: "FTB_MODPACK_VERSION_ID",
-				label: "FTB version id",
-				requiresRestart: true,
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description:
-					'Active world directory (itzg LEVEL); empty = "world". Managed from the Worlds tab.',
-				key: "LEVEL",
-				label: "World",
-				requiresRestart: true,
-				type: "string",
-				userEditable: false,
-			},
-			{
-				default: "auto",
-				description:
-					"Java version the server runs on. auto picks the Java this Minecraft version needs. Applies on the next start.",
-				group: "runtime",
-				key: "JAVA_RUNTIME",
-				label: "Java",
-				options: ["auto", "java8", "java16", "java17", "java21", "java25"],
-				requiresRestart: true,
-				type: "enum",
-				userEditable: true,
-			},
-		],
-		wakeOnConnect: true,
-	},
-	tf2: {
-		configFiles: [
-			{ label: "server.cfg", path: "tf/cfg/server.cfg" },
-			{ label: "Map cycle", path: "tf/cfg/mapcycle.txt" },
-			{ label: "MOTD", path: "tf/cfg/motd.txt" },
-		],
-		consoleInput: true,
-		dataMountPath: "/home/steam/tf-dedicated",
-		description: "Dedicated SRCDS with SourceMod-ready file access and RCON.",
-		docsUrl: "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
-		env: { SRCDS_PORT: "27015", SRCDS_TV_PORT: "27020" },
-		family: "source",
-		fileOwner: "1000:1000",
-		firstBootMinutes: 12,
-		id: "tf2",
-		image:
-			"cm2network/tf2@sha256:39c03ecbee022350a13aec49c7948263c00b5a0d5874b72faf0f4193de863e7b",
-		imageTag: "cm2network/tf2:latest",
-		installSizeGb: 12,
-		minMemoryMb: 2048,
-		name: "Team Fortress 2",
-		ports: [
-			{ name: "game", port: 27_015, protocol: "udp", public: true },
-			{ name: "rcon", port: 27_015, protocol: "tcp", public: true },
-			{ name: "sourcetv", port: 27_020, protocol: "udp", public: true },
-		],
-		query: "a2s",
-		quickCommands: TF2_QUICK_COMMANDS,
-		recommendedPlan: "ember",
-		shortName: "TF2",
-		sourceInfo: { description: "Team Fortress", folder: "tf" },
-		startedPattern:
-			"VAC secure mode is activated|Connection to Steam servers successful",
-		steamAppId: 440,
-		stopCommand: "quit",
-		variables: [
-			{
-				default: "Alchemy TF2",
-				key: "SRCDS_HOSTNAME",
-				label: "Server name",
-				requiresRestart: true,
-				role: "server-name",
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "ctf_2fort",
-				key: "SRCDS_STARTMAP",
-				label: "Start map",
-				requiresRestart: true,
-				type: "string",
-				userEditable: true,
-			},
-			{
-				default: "24",
-				key: "SRCDS_MAXPLAYERS",
-				label: "Max players",
-				requiresRestart: true,
-				role: "max-players",
-				type: "number",
-				userEditable: true,
-			},
-			{
-				default: "3",
-				key: "SRCDS_REGION",
-				requiresRestart: true,
-				userEditable: true,
-				...SOURCE_REGION_FIELDS,
-			},
-			{
-				default: "",
-				generate: "random32",
-				key: "SRCDS_RCONPW",
-				label: "RCON password",
-				requiresRestart: true,
-				role: "rcon-password",
-				type: "secret",
-				userEditable: true,
-			},
-			{
-				default: "",
-				forceEmpty: true,
-				key: "SRCDS_PW",
-				label: "Join password",
-				requiresRestart: true,
-				type: "secret",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description:
-					"Game Server Login Token from steamcommunity.com/dev/managegameservers (app 440)",
-				key: "SRCDS_TOKEN",
-				label: "Steam GSLT",
-				requiresRestart: true,
-				role: "gslt",
-				type: "secret",
-				userEditable: true,
-			},
-			{
-				default: "",
-				description:
-					'Steam Web API key (steamcommunity.com/dev/apikey), required for Workshop maps. Then set Start map to "workshop/<id>".',
-				group: "workshop",
-				key: "SRCDS_WORKSHOP_AUTHKEY",
-				label: "Workshop API key",
-				requiresRestart: true,
-				type: "secret",
-				userEditable: true,
-			},
-		],
-		wakeOnConnect: true,
-	},
+/** Issues {@link GameDefinitionSchema} finds in a definition, one line each. */
+export function gameDefinitionIssues(definition: unknown): string[] {
+	const parsed = GameDefinitionSchema.safeParse(definition);
+	if (parsed.success) {
+		return [];
+	}
+	return schemaIssueLines(parsed.error);
+}
+
+/**
+ * What the game template rules need from this file (see
+ * `./game-template-rules`, which cannot import it at run time).
+ */
+export const GAME_TEMPLATE_CHECKS: TemplateChecks = {
+	defaultCapAdd: DEFAULT_CONTAINER_CAP_ADD,
+	defaultPidsLimit: DEFAULT_CONTAINER_PIDS_LIMIT,
+	definitionIssues: gameDefinitionIssues,
+	isDigestPinnedImage,
+};
+
+/** The games defined in code. {@link GAMES} adds the template games. */
+const CORE_GAMES: Record<CoreGameId, GameDefinition> = {
+	cs2: LEGACY_SOURCE_GAMES.cs2,
+	"minecraft-bedrock": MINECRAFT_GAMES["minecraft-bedrock"],
+	"minecraft-java": MINECRAFT_GAMES["minecraft-java"],
+	tf2: LEGACY_SOURCE_GAMES.tf2,
 	...MORE_GAMES,
+};
+
+/**
+ * The registry: the core games, then every game template in file name
+ * order. A template that fails its schema, a security rule or the
+ * definition rules throws here (a `GameTemplateError` with the file name
+ * and every reason), so the build and the API start stop. Nothing loads
+ * half.
+ */
+export const GAMES: Record<GameId, GameDefinition> = {
+	...CORE_GAMES,
+	...(compileTemplateFiles(
+		GAME_TEMPLATE_FILES,
+		GAME_TEMPLATE_CHECKS,
+		Object.keys(CORE_GAMES)
+	) as Record<TemplateGameId, GameDefinition>),
 };
 
 export const GAME_LIST: GameDefinition[] = Object.values(GAMES);
 
 export function getGame(id: string): GameDefinition | undefined {
-	return GameIdSchema.safeParse(id).success ? GAMES[id as GameId] : undefined;
+	return Object.hasOwn(GAMES, id) ? GAMES[id as GameId] : undefined;
+}
+
+/** What the platform offers for a game, with the default (`full`) applied. */
+export function gameTier(game: Pick<GameDefinition, "tier">): GameTier {
+	return game.tier ?? "full";
+}
+
+/** Whether a game comes from a community template (see `GameTier`). */
+export function isCommunityGame(game: Pick<GameDefinition, "tier">): boolean {
+	return gameTier(game) === "community";
+}
+
+/** The games that come from a template file, in file name order. */
+export function templateGames(): GameDefinition[] {
+	return GAME_LIST.filter((game) => !isCoreGameId(game.id));
+}
+
+/**
+ * A table with one entry per game: the entries of the core games as they
+ * are written, and for every template game what `forTemplate` gives for its
+ * definition. So a table keyed by game id stays total when a template is
+ * added.
+ */
+export function withTemplateGames<T>(
+	core: Record<CoreGameId, T>,
+	forTemplate: (game: GameDefinition) => T
+): Record<GameId, T> {
+	const table: Record<string, T> = { ...core };
+	for (const game of templateGames()) {
+		table[game.id] = forTemplate(game);
+	}
+	return table as Record<GameId, T>;
 }
 
 /** Container hardening limits of a game with the defaults applied (v3 H2). */
@@ -1340,9 +967,13 @@ export function gameVariableWithRole(
  * treated as secret wherever env values are shown or logged.
  */
 export function composedEnvKeys(
-	game: Pick<GameDefinition, "variables">
+	game: Pick<GameDefinition, "launchArgs" | "variables">
 ): string[] {
 	const keys = new Set<string>();
+	// The launch line of a steam runner game holds its variables too.
+	if (game.launchArgs) {
+		keys.add(LAUNCH_ARGS_ENV);
+	}
 	for (const variable of game.variables) {
 		if (variable.launchArg) {
 			keys.add(variable.launchArg.env);
@@ -1442,7 +1073,10 @@ export function variableValueIssue(
 	) {
 		return variable.patternMessage ?? "Has characters that are not allowed";
 	}
-	if (variable.launchArg && !isLaunchArgValue(value)) {
+	if (
+		(variable.launchArg || variable.launchValue) &&
+		!isLaunchArgValue(value)
+	) {
 		return LAUNCH_ARG_VALUE_MESSAGE;
 	}
 	return null;
@@ -1521,7 +1155,10 @@ export function resolveGameEnv(
 		env[game.eula.envKey] = game.eula.envValue;
 	}
 	const launchArgs = new Map<string, string[]>();
-	for (const variable of game.variables) {
+	// A game with `launchArgs` has no variable env: every value goes into
+	// the launch line, built below.
+	const envVariables = game.launchArgs ? [] : game.variables;
+	for (const variable of envVariables) {
 		// Control-plane settings (the Java runtime) never reach the container.
 		if (variable.group === "runtime") {
 			continue;
@@ -1549,12 +1186,42 @@ export function resolveGameEnv(
 			.filter((part) => part !== "")
 			.join(" ");
 	}
+	if (game.launchArgs) {
+		env[LAUNCH_ARGS_ENV] = launchLineEnv(game, game.launchArgs, overrides, ctx);
+	}
 	return Object.fromEntries(
 		Object.entries(env).map(([k, v]) => [
 			k,
 			expandEnvTemplates(game, ctx.memoryMb, v),
 		])
 	);
+}
+
+/**
+ * The value of {@link LAUNCH_ARGS_ENV} for a game with `launchArgs`: the
+ * launch line with the variables filled in, one argument per line. A value
+ * that does not fit {@link LAUNCH_ARG_VALUE_PATTERN} throws a
+ * {@link LaunchArgumentError}: it could otherwise hold a line break, which
+ * ends an argument.
+ */
+function launchLineEnv(
+	game: GameDefinition,
+	launchArgs: readonly string[],
+	overrides: Record<string, string>,
+	ctx: ResolveGameEnvContext
+): string {
+	const values = new Map(
+		game.variables.map((variable) => [
+			variable.key,
+			envValueOf(variable, resolvedVariableValue(variable, overrides, ctx)),
+		])
+	);
+	return composeLaunchLine(launchArgs, values, {
+		isValue: isLaunchArgValue,
+		refuse: (key: string): never => {
+			throw new LaunchArgumentError(game.id, key);
+		},
+	}).join(LAUNCH_ARGS_SEPARATOR);
 }
 
 /** Override or default of a variable, with the generated fallback when empty. */

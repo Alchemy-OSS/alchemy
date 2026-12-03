@@ -1,4 +1,4 @@
-import { GAME_LIST } from "@alchemy/shared/games";
+import { HOSTED_GAME_LIST } from "@alchemy/shared/game-templates";
 import { LEGAL_DOCUMENT_LIST } from "@alchemy/shared/legal";
 import type { MetadataRoute } from "next";
 
@@ -16,7 +16,7 @@ export function publicPages(): { path: string; priority: number }[] {
 	return [
 		{ path: routes.home, priority: 1 },
 		{ path: routes.pricing, priority: 0.9 },
-		...GAME_LIST.map((game) => ({ path: routes.game(game.id), priority: 0.8 })),
+		...HOSTED_GAME_LIST.map((game) => ({ path: routes.game(game.id), priority: 0.8 })),
 		{ path: routes.support, priority: 0.5 },
 		{ path: routes.platformStatus, priority: 0.3 },
 		...LEGAL_DOCUMENT_LIST.map((doc) => ({ path: doc.path, priority: 0.2 })),

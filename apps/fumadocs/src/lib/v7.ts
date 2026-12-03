@@ -3,7 +3,8 @@ import {
   type CrashAction,
   type CrashSignature,
 } from "@alchemy/shared/crashes";
-import { GAME_LIST, GAMES, type GameId } from "@alchemy/shared/games";
+import { HOSTED_GAME_LIST } from "@alchemy/shared/game-templates";
+import { GAMES, type GameId } from "@alchemy/shared/games";
 import {
   SCHEDULE_TEMPLATES,
   type ScheduleDraft,
@@ -84,7 +85,7 @@ function gamesWithout(
     return [];
   }
   const available = template.available;
-  return GAME_LIST.filter(
+  return HOSTED_GAME_LIST.filter(
     (game) =>
       (template.games === "*" || template.games.includes(game.id)) &&
       !available({ ...ctx, gameId: game.id, trial: false }),

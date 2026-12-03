@@ -3,7 +3,8 @@ import { describe, expect, test } from "bun:test";
 
 import type { GameServerDto } from "@alchemy/shared/api";
 import type { PlanAvailabilityResponse } from "@alchemy/shared/availability";
-import { GAMES, MINECRAFT_EULA } from "@alchemy/shared/games";
+import { GAMES } from "@alchemy/shared/games";
+import { MINECRAFT_EULA } from "@alchemy/shared/games-minecraft";
 import {
 	LEGAL_DOCUMENT_IDS,
 	LEGAL_PROCESSORS,

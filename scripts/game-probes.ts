@@ -25,11 +25,7 @@ import {
 	buildUnconnectedPing,
 	parsePong,
 } from "../apps/waker/src/protocols/raknet";
-import {
-	buildInfoRequest,
-	parseChallengeReply,
-	parseInfoReply,
-} from "../apps/waker/src/protocols/source";
+import { buildInfoRequest, parseChallengeReply, parseInfoReply } from "../apps/waker/src/protocols/source-client";
 
 import type { GameDefinition } from "../packages/shared/src/games";
 import { WAKER_TEXT } from "../packages/shared/src/waker";

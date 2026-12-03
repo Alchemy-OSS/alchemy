@@ -1,11 +1,18 @@
 import { describe, expect, test } from "bun:test";
 
-import { GAME_LIST, GAMES } from "../packages/shared/src/games";
+import {
+	GAME_LIST,
+	GAMES,
+	isCoreGameId,
+	templateGames,
+} from "../packages/shared/src/games";
 import { gameHasProbe, gamePort, probeGame, probePort } from "./game-probes";
 
 describe("game probes", () => {
 	test("which games can be probed from outside", () => {
-		const probed = GAME_LIST.filter(gameHasProbe)
+		const probed = GAME_LIST.filter(
+			(game) => isCoreGameId(game.id) && gameHasProbe(game)
+		)
 			.map((game) => game.id)
 			.sort();
 		expect<string[]>(probed).toEqual(
@@ -23,6 +30,10 @@ describe("game probes", () => {
 		);
 		for (const id of ["palworld", "satisfactory", "terraria"] as const) {
 			expect(gameHasProbe(GAMES[id])).toBe(false);
+		}
+		// A game template is probed exactly when it names a query protocol.
+		for (const game of templateGames()) {
+			expect(gameHasProbe(game)).toBe(game.query !== "none");
 		}
 	});
 

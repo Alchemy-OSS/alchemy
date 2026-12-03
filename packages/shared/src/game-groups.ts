@@ -1,10 +1,12 @@
-import { GAME_LIST, type GameDefinition, type GameId } from "./games";
+import { HOSTED_GAME_LIST } from "./game-templates";
+import type { GameDefinition, GameId } from "./games";
 
 /**
- * The games sorted into a few short groups, so the menus and the footer list
- * them in sections instead of one long column. Every game sits in exactly one
- * group (game-groups.test.ts checks it); a game missing from these lists still
- * shows, in a last "More games" group, until it is placed.
+ * The hosted games (`HOSTED_GAME_LIST`) sorted into a few short groups, so
+ * the menus and the footer list them in sections instead of one long column.
+ * Every hosted game sits in exactly one group (game-groups.test.ts checks
+ * it); a game missing from these lists still shows, in a last "More games"
+ * group, until it is placed.
  */
 const GROUPS: readonly {
 	games: GameId[];
@@ -48,7 +50,7 @@ export interface GameGroup {
 }
 
 function resolve(): GameGroup[] {
-	const byId = new Map(GAME_LIST.map((game) => [game.id, game]));
+	const byId = new Map(HOSTED_GAME_LIST.map((game) => [game.id, game]));
 	const placed = new Set<string>();
 	const groups: GameGroup[] = GROUPS.map((group) => ({
 		games: group.games.flatMap((id) => {
@@ -63,7 +65,7 @@ function resolve(): GameGroup[] {
 		longTitle: group.longTitle,
 		title: group.title,
 	})).filter((group) => group.games.length > 0);
-	const rest = GAME_LIST.filter((game) => !placed.has(game.id));
+	const rest = HOSTED_GAME_LIST.filter((game) => !placed.has(game.id));
 	if (rest.length > 0) {
 		groups.push({
 			games: rest,

@@ -28,40 +28,43 @@ import { join } from "node:path";
 import { spawnSync } from "bun";
 
 import type { GameDefinition } from "../packages/shared/src/games";
-import { GAME_LIST, pinImageDigest } from "../packages/shared/src/games";
+import {
+	GAME_LIST,
+	isCoreGameId,
+	pinImageDigest,
+} from "../packages/shared/src/games";
 import { JAVA_RUNTIME_LIST } from "../packages/shared/src/java-runtime";
 
-export const GAMES_FILE = join(
-	import.meta.dir,
-	"..",
-	"packages",
-	"shared",
-	"src",
-	"games.ts"
-);
+const sharedSource = (file: string): string =>
+	join(import.meta.dir, "..", "packages", "shared", "src", file);
+
+/** Counter-Strike 2 and Team Fortress 2 (two of the first four games). */
+export const LEGACY_SOURCE_GAMES_FILE = sharedSource("games-legacy-source.ts");
+/** Minecraft Java and Bedrock (two of the first four games). */
+export const MINECRAFT_GAMES_FILE = sharedSource("games-minecraft.ts");
 /** The definitions of the more-games batch. */
-export const MORE_GAMES_FILE = join(
-	import.meta.dir,
-	"..",
-	"packages",
-	"shared",
-	"src",
-	"games-more.ts"
+export const MORE_GAMES_FILE = sharedSource("games-more.ts");
+/**
+ * The games whose image this script pins: the games defined in code. A game
+ * template of kind "steam" runs the steam runner image, whose reference is
+ * one constant (`STEAM_RUNNER_IMAGE_PLACEHOLDER` in
+ * packages/shared/src/game-template-runner.ts) that Infra pins when it
+ * builds that image. It has no tag to resolve here.
+ */
+export const PINNED_GAMES: readonly GameDefinition[] = GAME_LIST.filter(
+	(game) => isCoreGameId(game.id)
 );
 /** Every source file that holds game definitions with an `image`. */
-export const GAMES_FILES: readonly string[] = [GAMES_FILE, MORE_GAMES_FILE];
+export const GAMES_FILES: readonly string[] = [
+	LEGACY_SOURCE_GAMES_FILE,
+	MINECRAFT_GAMES_FILE,
+	MORE_GAMES_FILE,
+];
 /**
  * pt-java: the Minecraft Java runtimes (itzg Java tags) are pinned the same
  * way, `image` directly before `imageTag`, so this script bumps them too.
  */
-export const JAVA_RUNTIME_FILE = join(
-	import.meta.dir,
-	"..",
-	"packages",
-	"shared",
-	"src",
-	"java-runtime.ts"
-);
+export const JAVA_RUNTIME_FILE = sharedSource("java-runtime.ts");
 const DOCKER_HUB = "registry-1.docker.io";
 const REQUIRED_PLATFORM = { architecture: "amd64", os: "linux" } as const;
 const MANIFEST_ACCEPT = [
@@ -286,7 +289,7 @@ export type PinnedImage = Pick<GameDefinition, "image" | "imageTag"> & {
  * throws.
  */
 export async function planUpdates(
-	games: readonly PinnedImage[] = GAME_LIST,
+	games: readonly PinnedImage[] = PINNED_GAMES,
 	fetchImpl: Fetch = fetch,
 	onSkip?: (skipped: SkippedImage) => void
 ): Promise<DigestUpdate[]> {
@@ -367,7 +370,7 @@ export function applyUpdatesToFiles(
 export async function main(argv: readonly string[]): Promise<number> {
 	const mode = argv[0] ?? "--write";
 	if (mode === "--list") {
-		for (const pinned of [...GAME_LIST, ...JAVA_RUNTIME_LIST]) {
+		for (const pinned of [...PINNED_GAMES, ...JAVA_RUNTIME_LIST]) {
 			console.log(pinned.image);
 		}
 		return 0;
@@ -385,7 +388,7 @@ export async function main(argv: readonly string[]): Promise<number> {
 			`${entry.gameId}: skipped, ${entry.imageTag} could not be resolved (${entry.reason}). Its current pin is kept.`
 		);
 	};
-	const updates = await planUpdates(GAME_LIST, fetch, onSkip);
+	const updates = await planUpdates(PINNED_GAMES, fetch, onSkip);
 	const javaUpdates = await planUpdates(JAVA_RUNTIME_LIST, fetch, onSkip);
 	const isChanged = (update: DigestUpdate) => update.current !== update.image;
 	const changed = updates.filter(isChanged);

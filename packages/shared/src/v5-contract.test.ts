@@ -54,10 +54,10 @@ import {
 	GAME_LIST,
 	GAMES,
 	gameRequiresEula,
-	MINECRAFT_EULA,
 	missingPublicPlayVariables,
 	resolveGameEnv,
 } from "./games";
+import { MINECRAFT_EULA } from "./games-minecraft";
 import {
 	consentStatus,
 	LEGAL_DOCUMENT_LIST,

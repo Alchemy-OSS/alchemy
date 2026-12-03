@@ -20,8 +20,10 @@ import {
 } from "@/lib/auth-slime";
 import { READY_IN } from "@/lib/copy";
 import { routes } from "@/lib/routes";
+import { verificationCallbackURL } from "@/lib/verify-email";
 
 import { AUTH_BUTTON, AUTH_LINK, AuthShell } from "./auth/auth-shell";
+import { VerifyEmailNotice } from "./auth/verify-email-notice";
 import { AuthField, FormError } from "./auth-field";
 
 const submitSelector = (state: {
@@ -142,7 +144,10 @@ export default function SignUpForm({
 			await authClient.signUp.email(
 				{
 					// Where the verification link lands (signed in) when verification is on.
-					callbackURL: `${window.location.origin}${redirectTo}`,
+					callbackURL: verificationCallbackURL(
+						window.location.origin,
+						redirectTo
+					),
 					email: value.email,
 					name: value.name,
 					password: value.password,
@@ -156,7 +161,9 @@ export default function SignUpForm({
 					onSuccess: (context) => {
 						const data = context.data as { token?: string | null } | null;
 						if (!data?.token) {
-							// No session yet: the account exists but must be verified first.
+							// No session yet: the address must be verified first. A
+							// repeat sign-up of an unverified address lands here too,
+							// and the API sends that address a new link.
 							setVerifyEmail(value.email);
 							return;
 						}
@@ -183,33 +190,22 @@ export default function SignUpForm({
 		},
 		[form]
 	);
+	const onChangeEmail = useCallback(() => setVerifyEmail(null), []);
 
 	if (verifyEmail) {
 		return (
-			<AuthShell
+			<VerifyEmailNotice
 				bubbles={SIGN_UP_STEPS}
-				description={
-					<>
-						We sent a verification link to{" "}
-						<span className="break-all text-foreground">{verifyEmail}</span>.
-						Open it to finish creating your account. You will be signed in
-						automatically.
-					</>
-				}
-				footer={
-					<>
-						Already verified?{" "}
-						<Link className={AUTH_LINK} href={signInHref}>
-							Sign in
-						</Link>
-					</>
-				}
-				happy
+				callbackURL={verificationCallbackURL(
+					window.location.origin,
+					redirectTo
+				)}
+				description="We sent a verification link to"
+				email={verifyEmail}
+				onChangeEmail={onChangeEmail}
+				signIn={signInHref}
 				steps={SIGN_UP_STEPS}
-				title="Check your email"
-			>
-				{null}
-			</AuthShell>
+			/>
 		);
 	}
 
