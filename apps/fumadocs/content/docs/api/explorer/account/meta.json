@@ -1,0 +1,27 @@
+{
+  "title": "Account",
+  "pages": [
+    "get-account",
+    "get-account-trial",
+    "get-account-api-keys",
+    "post-account-api-keys",
+    "patch-account-api-keys-key-id",
+    "delete-account-api-keys-key-id",
+    "get-account-sftp",
+    "post-account-sftp",
+    "delete-account-sftp",
+    "post-ws-ticket",
+    "post-account-consent",
+    "get-account-export",
+    "get-account-deletion",
+    "post-account-deletion",
+    "delete-account-deletion",
+    "get-account-sessions",
+    "delete-account-sessions-session-id",
+    "post-account-sessions-revoke-others",
+    "get-account-audit",
+    "get-account-addons-priority-support",
+    "delete-account-addons-priority-support",
+    "put-account-addons-priority-support"
+  ]
+}

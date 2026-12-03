@@ -1,0 +1,7 @@
+{
+  "title": "Wallet",
+  "pages": [
+    "get-wallet",
+    "get-wallet-charges"
+  ]
+}

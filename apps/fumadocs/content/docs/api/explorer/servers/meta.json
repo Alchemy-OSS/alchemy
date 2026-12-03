@@ -1,0 +1,18 @@
+{
+  "title": "Servers",
+  "pages": [
+    "get-servers",
+    "post-servers",
+    "get-servers-id",
+    "patch-servers-id",
+    "delete-servers-id",
+    "post-servers-id-addons-addon-id",
+    "delete-servers-id-addons-addon-id",
+    "get-servers-id-jobs",
+    "get-servers-id-jobs-job-id",
+    "get-servers-id-activity",
+    "post-servers-id-eula",
+    "get-servers-id-unresponsive",
+    "put-servers-id-unresponsive"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "title": "Files",
+  "pages": [
+    "get-servers-id-files",
+    "get-servers-id-files-content",
+    "put-servers-id-files-content",
+    "post-servers-id-files-mkdir",
+    "post-servers-id-files-rename",
+    "post-servers-id-files-copy",
+    "post-servers-id-files-delete",
+    "post-servers-id-files-chmod",
+    "post-servers-id-files-compress",
+    "post-servers-id-files-extract",
+    "post-servers-id-files-pull",
+    "post-servers-id-files-upload",
+    "get-servers-id-files-download",
+    "get-servers-id-sftp",
+    "get-servers-id-files-search"
+  ]
+}

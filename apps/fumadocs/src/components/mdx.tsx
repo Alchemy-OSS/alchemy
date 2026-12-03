@@ -8,6 +8,7 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import { Accordion, Accordions } from "@/components/accordions";
 import { AnatomyFigure } from "@/components/anatomy-figure";
+import { APIPage } from "@/components/api-page";
 import {
   BackupSlotsTable,
   Fact,
@@ -50,6 +51,8 @@ export function getMDXComponents(components?: MDXComponents) {
     LogDrainTable,
     Mermaid,
     MetricsTable,
+    // The generated endpoint pages (`api/explorer`) render through this.
+    OpenAPIPage: APIPage,
     PlanTable,
     PlatformAlertsTable,
     ScheduleTemplatesTable,
