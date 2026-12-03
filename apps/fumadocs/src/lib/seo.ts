@@ -48,6 +48,16 @@ export function gameIdOfDocsPage(slugs: string[]): string | null {
   return getGame(id)?.id ?? null;
 }
 
+/**
+ * The generated endpoint pages (`api/explorer/<tag>/<route>`, one per API
+ * route). The reference pages cover the same routes in search, so these stay
+ * out of it: no index, not in the sitemap, and not held to the front matter
+ * rules of `front-matter.test.ts`. The explorer's own index page is indexed.
+ */
+export function isUnindexedDocsPage(slugs: readonly string[]): boolean {
+  return slugs[0] === "api" && slugs[1] === "explorer" && slugs.length > 2;
+}
+
 const SERVER_WORD = /\bserver\b/i;
 const API_WORD = /\bAPI\b/;
 

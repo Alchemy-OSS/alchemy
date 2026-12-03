@@ -1,0 +1,12 @@
+{
+  "title": "Members",
+  "pages": [
+    "get-servers-id-members",
+    "post-servers-id-members-invites",
+    "delete-servers-id-members-invites-invite-id",
+    "patch-servers-id-members-member-id",
+    "delete-servers-id-members-member-id",
+    "get-invites-token",
+    "post-invites-token-accept"
+  ]
+}

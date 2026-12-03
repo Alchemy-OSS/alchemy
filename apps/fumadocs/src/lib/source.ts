@@ -1,9 +1,12 @@
-import { llms, loader } from "fumadocs-core/source";
+import { type InferPageType, llms, loader } from "fumadocs-core/source";
 import { lucideIconsPlugin } from "fumadocs-core/source/lucide-icons";
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
 import { defineDocs } from "fumadocs-mdx/macro";
+import { z } from "zod";
 
 import { docsMdxOptions } from "./mdx-options";
+import { openapi } from "./openapi";
+import { endpointMarkdown } from "./openapi-markdown";
 import { docsRoute } from "./shared";
 
 const docs = defineDocs({
@@ -13,7 +16,13 @@ const docs = defineDocs({
     // The date of the page's last commit, for the sitemap and JSON-LD. Unset
     // when the build has no git history.
     lastModified: true,
-    schema: pageSchema,
+    schema: pageSchema.extend({
+      // Written into the generated endpoint pages (`api/explorer`) by
+      // fumadocs-openapi: the method badge of the sidebar and the schema the
+      // page preloads. An open record on purpose: the schema strips unknown
+      // keys, so a precise shape would drop what the generator adds later.
+      _openapi: z.record(z.string(), z.unknown()).optional(),
+    }),
     postprocess: {
       includeProcessedMarkdown: true,
     },
@@ -27,11 +36,22 @@ const docs = defineDocs({
 export const source = loader({
   baseUrl: docsRoute,
   source: docs.toFumadocsSource(),
-  plugins: [lucideIconsPlugin()],
+  // `openapi.loaderPlugin()` puts the HTTP method badge (GET, POST, ...) on
+  // the generated endpoint pages in the sidebar.
+  plugins: [lucideIconsPlugin(), openapi.loaderPlugin()],
 });
 
-export const docsLlms = llms(source, {
-  renderPage: async (page) => `# ${page.data.title} (${page.url})
+export type DocsPage = InferPageType<typeof source>;
 
-${await page.data.getText("processed")}`,
+export const docsLlms = llms(source, {
+  renderPage: async (page) => {
+    // An endpoint page's body is only the generated `<OpenAPIPage>` layout,
+    // so its Markdown copy is the operation itself instead.
+    const endpoint = page.data._openapi
+      ? await endpointMarkdown(page, source)
+      : null;
+    return `# ${page.data.title} (${page.url})
+
+${endpoint ?? (await page.data.getText("processed"))}`;
+  },
 });

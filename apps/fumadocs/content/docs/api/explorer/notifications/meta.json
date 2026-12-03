@@ -1,0 +1,10 @@
+{
+  "title": "Notifications",
+  "pages": [
+    "get-servers-id-notifications",
+    "post-servers-id-notifications",
+    "patch-servers-id-notifications-nid",
+    "delete-servers-id-notifications-nid",
+    "post-servers-id-notifications-nid-test"
+  ]
+}

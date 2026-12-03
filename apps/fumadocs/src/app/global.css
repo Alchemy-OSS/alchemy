@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+/* Classes of the endpoint pages (`api/explorer`); no fonts or colours of its own. */
+@import "fumadocs-openapi/css/preset.css";
 /* The site's own design tokens, the same file the main site imports. */
 @import "../../../../packages/ui/src/styles/tokens.css";
 /* Cards, callouts, tabs, code blocks and tables: fills, not outlines. */

@@ -1,0 +1,10 @@
+{
+  "title": "Catalog",
+  "pages": [
+    "get-catalog",
+    "get-catalog-minecraft-versions",
+    "get-plans-availability",
+    "post-waitlist",
+    "get-legal"
+  ]
+}

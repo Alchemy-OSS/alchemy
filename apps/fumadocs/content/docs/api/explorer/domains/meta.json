@@ -1,0 +1,10 @@
+{
+  "title": "Domains",
+  "pages": [
+    "get-subdomains-label-available",
+    "get-servers-id-domains",
+    "post-servers-id-domains",
+    "post-servers-id-domains-host-verify",
+    "delete-servers-id-domains-host"
+  ]
+}
