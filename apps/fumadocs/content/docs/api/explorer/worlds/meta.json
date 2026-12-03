@@ -1,0 +1,11 @@
+{
+  "title": "Worlds",
+  "pages": [
+    "get-servers-id-worlds",
+    "post-servers-id-worlds-activate",
+    "post-servers-id-worlds-reset",
+    "post-servers-id-worlds-import",
+    "post-servers-id-worlds-download",
+    "delete-servers-id-worlds-name"
+  ]
+}

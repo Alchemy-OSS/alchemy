@@ -2,8 +2,10 @@ name: Docs
 
 # v4 F3: the docs site's API reference (apps/fumadocs/content/docs/api/reference)
 # is generated from the route registry in packages/shared/src/openapi.ts by
-# scripts/generate-api-reference.ts. This job fails when a route or schema
-# changed without regenerating the pages, then builds the docs site.
+# scripts/generate-api-reference.ts, and the endpoint explorer
+# (apps/fumadocs/content/docs/api/explorer) by apps/fumadocs/scripts/generate-openapi.ts.
+# This job fails when a route or schema changed without regenerating the
+# pages, then builds the docs site.
 
 on:
   pull_request:
@@ -35,6 +37,9 @@ jobs:
         run: bun scripts/generate-api-reference.ts --check
       - name: Generator tests
         run: bun test scripts/generate-api-reference.test.ts
+      - name: Generated endpoint explorer is current
+        working-directory: apps/fumadocs
+        run: bun run generate:openapi --check
       - name: Typecheck docs
         working-directory: apps/fumadocs
         run: bun run types:check

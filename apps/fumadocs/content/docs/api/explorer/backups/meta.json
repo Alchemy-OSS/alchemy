@@ -1,0 +1,17 @@
+{
+  "title": "Backups",
+  "pages": [
+    "get-servers-id-backups",
+    "post-servers-id-backups",
+    "post-servers-id-backups-backup-id-offsite",
+    "get-servers-id-backups-backup-id-download",
+    "post-servers-id-backups-backup-id-restore",
+    "delete-servers-id-backups-backup-id",
+    "get-servers-id-backups-exclude",
+    "put-servers-id-backups-exclude",
+    "get-servers-id-backup-storage",
+    "patch-servers-id-backup-storage",
+    "patch-servers-id-backup-storage-quantity",
+    "patch-servers-id-backup-storage-backups-backup-id"
+  ]
+}

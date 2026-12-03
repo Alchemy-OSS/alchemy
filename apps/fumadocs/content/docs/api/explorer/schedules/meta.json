@@ -1,0 +1,10 @@
+{
+  "title": "Schedules",
+  "pages": [
+    "get-servers-id-schedules",
+    "post-servers-id-schedules",
+    "patch-servers-id-schedules-schedule-id",
+    "delete-servers-id-schedules-schedule-id",
+    "post-servers-id-schedules-schedule-id-run"
+  ]
+}

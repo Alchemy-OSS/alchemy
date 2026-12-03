@@ -17,6 +17,21 @@ both forms, at addresses an agent can find on its own.
 
 All addresses are on the docs site, the one you are reading now.
 
+## Docs MCP server
+
+The docs site is also an MCP server, at `/mcp` on the docs address. Add it to
+your MCP client as a remote (HTTP) server. It has three tools:
+
+| Tool | What it does |
+| --- | --- |
+| `search` | Searches the docs, the same search as the search box. |
+| `list_pages` | Lists every docs page with its address, as `/llms.txt` does. |
+| `get_page` | Returns one page as Markdown, by its address (for example `/docs/quickstart`). |
+
+It only reads these docs: no API key, no account, nothing on your servers.
+To run your game servers from an agent, use the
+[Alchemy MCP server](/docs/ai-agents/mcp) instead.
+
 ## On every page
 
 Above each page you find two buttons:
@@ -29,7 +44,9 @@ Above each page you find two buttons:
 
 The API itself describes every route in an OpenAPI 3.1 document at
 `/api/openapi.json` on your API address. It needs no sign-in. See
-[OpenAPI](/docs/api/api-keys#openapi).
+[OpenAPI](/docs/api/api-keys#openapi). The same document draws the
+[endpoint explorer](/docs/api/explorer): one page per route, where you can
+send a test request.
 
 ## Crawlers
 
