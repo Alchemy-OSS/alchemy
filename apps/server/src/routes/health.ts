@@ -2,7 +2,7 @@ import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
 import { WakerNode } from "@alchemy/db/models/waker-node.model";
-import type { HealthLiveDto, HealthReadyDto } from "@alchemy/shared/api";
+import type { HealthLiveDto, HealthReadyDto } from "@alchemy/shared/health";
 import { Effect } from "effect";
 import { Hono } from "hono";
 import mongoose from "mongoose";

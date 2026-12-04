@@ -3,11 +3,11 @@ import {
 	MAX_CRASH_RESTARTS,
 } from "@alchemy/shared/crash-loop";
 import { crashCauseSuffix } from "@alchemy/shared/crashes";
+import { DISK_FULL_PERCENT } from "@alchemy/shared/disk";
 import type {
 	NotificationEvent,
 	NotificationSeverity,
 } from "@alchemy/shared/notifications";
-import { DISK_FULL_PERCENT } from "@alchemy/shared/protocol";
 
 import type { ActivityInput } from "../services/activity";
 import { UNRESPONSIVE_ACTIVITY } from "../services/unresponsive";

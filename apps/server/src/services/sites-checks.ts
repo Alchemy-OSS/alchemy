@@ -7,7 +7,7 @@ import {
 } from "@alchemy/shared/domains";
 import type { SiteUnavailableReason } from "@alchemy/shared/sites";
 
-import type { SiteBlockContext } from "../sites/markdown";
+import type { SiteBlockContext } from "../sites/blocks";
 import type { DomainResolver } from "./domains";
 import type { SiteServerView } from "./sites-repo";
 

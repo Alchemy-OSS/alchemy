@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { accountEventOf, CLIENT_IP_HEADER } from "@alchemy/auth";
-import type { HealthReadyDto } from "@alchemy/shared/api";
+import type { HealthReadyDto } from "@alchemy/shared/health";
 import type { NotificationPayload } from "@alchemy/shared/notifications";
 import {
 	type PlatformAlert,

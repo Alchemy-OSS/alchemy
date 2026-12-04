@@ -15,9 +15,9 @@ import {
 	formatCents,
 	PLANS,
 	STATIC_IP_ADDON,
-	TRIAL,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 } from "@alchemy/shared/plans";
+import { TRIAL } from "@alchemy/shared/trial";
 
 import {
 	CONSENT_BANNER_TEXT,

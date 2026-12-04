@@ -5,7 +5,7 @@ import {
 	releasePlatformLock,
 } from "@alchemy/db/models/platform-lock.model";
 import { PlatformStatusSample } from "@alchemy/db/models/platform-status-sample.model";
-import type { HealthReadyDto } from "@alchemy/shared/api";
+import type { HealthReadyDto } from "@alchemy/shared/health";
 import { escapeSlackText } from "@alchemy/shared/notifications";
 import {
 	PLATFORM_ALERT_CHECK_INTERVAL_MS,

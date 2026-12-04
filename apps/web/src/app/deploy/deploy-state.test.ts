@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { GAMES } from "@alchemy/shared/games";
-import { TRIAL } from "@alchemy/shared/plans";
+import { TRIAL } from "@alchemy/shared/trial";
 
 import {
 	buildCreateInput,

@@ -12,8 +12,8 @@ import {
 	LOCATION_LIST,
 	type LocationId,
 	type PlanId,
-	trialSupportsGame,
 } from "@alchemy/shared/plans";
+import { trialSupportsGame } from "@alchemy/shared/trial";
 import { TURNSTILE_ACTIONS } from "@alchemy/shared/turnstile";
 import {
 	Alert,

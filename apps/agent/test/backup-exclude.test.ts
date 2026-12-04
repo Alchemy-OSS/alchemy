@@ -6,6 +6,7 @@ import {
 	type BackupExcludeSettings,
 } from "@alchemy/shared/backup-exclude";
 import type { AgentEvent, Backup } from "@alchemy/shared/protocol";
+import { BACKUP_FIND_ARGS } from "../src/backup-archive-rules";
 import {
 	EXCLUDE_FILE,
 	ExcludeStreamFilter,
@@ -15,12 +16,13 @@ import {
 	readExcludeSettings,
 	writeExcludeSettings,
 } from "../src/backup-exclude";
-import { BACKUP_FIND_ARGS, BackupManager } from "../src/backups";
+import { BackupManager } from "../src/backups";
 import type { DiskUsage } from "../src/disk";
 import type { GameManager } from "../src/game";
 import { tempDir, waitFor } from "./helpers";
 
 const GIB = 1024 ** 3;
+const TRAILING_SLASH = /\/$/;
 /** `find` and GNU `tar` are only there on the Linux VMs and CI. */
 const hasUnixTools = process.platform !== "win32";
 
@@ -85,8 +87,6 @@ interface RestoreInternals {
 
 const internals = (backups: BackupManager) =>
 	backups as unknown as RestoreInternals;
-
-const TRAILING_SLASH = /\/$/;
 
 const settings = (
 	presets: BackupExcludeSettings["presets"],

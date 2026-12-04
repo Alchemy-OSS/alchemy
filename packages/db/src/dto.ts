@@ -18,7 +18,6 @@ import {
 	type ServerAccess,
 } from "@alchemy/shared/permissions";
 import type { PlanId } from "@alchemy/shared/plans";
-import { TRIAL } from "@alchemy/shared/plans";
 import { scheduleTriggerDtoFields } from "@alchemy/shared/schedule-triggers";
 import {
 	type ScheduleCreator,
@@ -26,6 +25,7 @@ import {
 	type ScheduleStep,
 	ScheduleStepSchema,
 } from "@alchemy/shared/schedules";
+import { TRIAL } from "@alchemy/shared/trial";
 
 import type {
 	GameServerFields,

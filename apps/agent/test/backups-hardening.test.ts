@@ -12,12 +12,14 @@ import {
 import { join } from "node:path";
 import type { AgentEvent, Backup } from "@alchemy/shared/protocol";
 import {
+	backupSpaceNeeded,
+	restoreTarSucceeded,
+} from "../src/backup-archive-rules";
+import {
 	BackupManager,
 	type BackupManagerOptions,
-	backupSpaceNeeded,
 	MAX_BACKUPS,
 	MAX_FAILED_BACKUPS,
-	restoreTarSucceeded,
 } from "../src/backups";
 import type { DiskUsage } from "../src/disk";
 import { AgentError } from "../src/errors";

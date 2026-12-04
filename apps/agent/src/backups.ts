@@ -31,15 +31,17 @@ import {
 	planMultipartParts,
 	UPLOAD_PART_CONCURRENCY,
 } from "@alchemy/shared/backups-offsite";
+import { BACKUP_FREE_SPACE_FACTOR } from "@alchemy/shared/disk";
 import type { AgentEvent, Backup } from "@alchemy/shared/protocol";
-import {
-	BACKUP_FREE_SPACE_FACTOR,
-	BACKUP_MIN_FREE_RATIO,
-	BackupSchema,
-} from "@alchemy/shared/protocol";
+import { BackupSchema } from "@alchemy/shared/protocol";
 import type { FileSink } from "bun";
 import { z } from "zod";
 import { formatBytes } from "./archive-scan";
+import {
+	BACKUP_FIND_ARGS,
+	backupSpaceNeeded,
+	restoreTarSucceeded,
+} from "./backup-archive-rules";
 import {
 	ExcludeStreamFilter,
 	excludeFindArgs,
@@ -92,87 +94,8 @@ const RESTORE_EXTRACTING = ".alchemy-restore-";
 const RESTORE_DONE = ".alchemy-restored-";
 /** Suffix of an archive being downloaded by `backup.fetch` (removed on startup). */
 const FETCH_SUFFIX = ".fetching";
-const TAR_ERROR_LINE = /^tar: /;
-const TAR_EXIT_SUMMARY = /Exiting with failure status/;
-/** Special files an unprivileged restore cannot (and must not) create. */
-const TAR_MKNOD_REFUSED = /Cannot mknod: Operation not permitted/;
 /** `find` complaining about the data root itself (nothing would be archived). */
 const FIND_ROOT_FAILED = /^find: '\.'/m;
-
-/**
- * `find` arguments listing what a backup archives, NUL separated: regular
- * files, directories and symlinks only (device nodes, FIFOs and sockets are
- * skipped, v3 H2), without agent temp files.
- */
-export const BACKUP_FIND_ARGS = [
-	".",
-	"-mindepth",
-	"1",
-	"(",
-	"-name",
-	"*.alchemy-upload-*",
-	"-o",
-	"-name",
-	"*.alchemy-tmp-*",
-	"-o",
-	"-path",
-	"./.alchemy-extract-*",
-	"-o",
-	"-path",
-	"./.alchemy-import-*",
-	")",
-	"-prune",
-	"-o",
-	"(",
-	"-type",
-	"f",
-	"-o",
-	"-type",
-	"d",
-	"-o",
-	"-type",
-	"l",
-	")",
-	"-print0",
-] as const;
-
-/**
- * Whether a restore `tar -x` succeeded. Exit 2 is accepted when the only
- * errors are refused device nodes: they are dropped on purpose (v3 H2).
- */
-export function restoreTarSucceeded(code: number, stderr: string): boolean {
-	if (code === 0) {
-		return true;
-	}
-	if (code !== 2) {
-		return false;
-	}
-	const errors = stderr
-		.split("\n")
-		.map((line) => line.trim())
-		.filter(
-			(line) => TAR_ERROR_LINE.test(line) && !TAR_EXIT_SUMMARY.test(line)
-		);
-	return (
-		errors.length > 0 && errors.every((line) => TAR_MKNOD_REFUSED.test(line))
-	);
-}
-
-/**
- * Free space a new backup needs (v3 H9): 1.2x the last backup, and at
- * least 10% of the Volume.
- */
-export function backupSpaceNeeded(
-	lastBackupBytes: number,
-	totalBytes: number
-): number {
-	return Math.ceil(
-		Math.max(
-			lastBackupBytes * BACKUP_FREE_SPACE_FACTOR,
-			totalBytes * BACKUP_MIN_FREE_RATIO
-		)
-	);
-}
 
 const MetadataSchema = BackupSchema.extend({
 	/** What this backup left out (agent only; restores keep those files). */

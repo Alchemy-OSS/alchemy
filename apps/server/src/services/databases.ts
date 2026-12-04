@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
+import type { AgentFeature } from "@alchemy/shared/agent-features";
 import type { ServerStatus } from "@alchemy/shared/api";
+import { databaseConnection } from "@alchemy/shared/database-snippets";
 import {
 	type CreateDatabaseInput,
 	checkAllowList,
@@ -15,19 +17,13 @@ import {
 	type DatabaseResponse,
 	type DatabaseSecretResponse,
 	type DatabasesResponse,
-	databaseConnection,
 	databaseLimits,
 	databaseUserFor,
 	type LoadDatabaseDumpInput,
 	REDIS_DATABASE_NAME,
 	type UpdateDatabaseInput,
 } from "@alchemy/shared/databases";
-import type { AgentFeature } from "@alchemy/shared/agent-features";
-import type {
-	RpcMethod,
-	RpcParams,
-	RpcResult,
-} from "@alchemy/shared/protocol";
+import type { RpcMethod, RpcParams, RpcResult } from "@alchemy/shared/protocol";
 
 import { ApiHttpError, notFound } from "../lib/errors";
 import type { Logger } from "../lib/logger";
@@ -311,7 +307,9 @@ export class DatabaseService {
 			databases: records.map((record) =>
 				toDto(
 					record,
-					times ? (times.get(`${record.engine}/${record.name}`) ?? null) : undefined
+					times
+						? (times.get(`${record.engine}/${record.name}`) ?? null)
+						: undefined
 				)
 			),
 			engines: this.engines(records),
@@ -356,9 +354,7 @@ export class DatabaseService {
 			);
 		}
 		this.assertAgentReady(server);
-		const name = info.namedDatabases
-			? (input.name ?? "")
-			: REDIS_DATABASE_NAME;
+		const name = info.namedDatabases ? (input.name ?? "") : REDIS_DATABASE_NAME;
 		const used = await this.deps.store.countForEngine(server.id, engine);
 		const { maxDatabases, memoryMb } = this.limits.engines[engine];
 		if (used >= maxDatabases) {
@@ -386,9 +382,7 @@ export class DatabaseService {
 			}
 			throw error;
 		}
-		const password = (
-			this.deps.generatePassword ?? generateDatabasePassword
-		)();
+		const password = (this.deps.generatePassword ?? generateDatabasePassword)();
 		let simulated: boolean;
 		try {
 			if (used === 0) {
@@ -442,9 +436,7 @@ export class DatabaseService {
 	): Promise<DatabaseSecretResponse> {
 		const record = await this.record(server, id);
 		this.assertAgentReady(server);
-		const password = (
-			this.deps.generatePassword ?? generateDatabasePassword
-		)();
+		const password = (this.deps.generatePassword ?? generateDatabasePassword)();
 		const result = await this.callAgent(server, "database.setPassword", {
 			engine: record.engine,
 			name: record.name,

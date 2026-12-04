@@ -1,9 +1,6 @@
 import type { PowerAction } from "@alchemy/shared/api";
-import {
-	DISK_FULL_PERCENT,
-	type DiskLevel,
-	type PowerState,
-} from "@alchemy/shared/protocol";
+import { DISK_FULL_PERCENT, type DiskLevel } from "@alchemy/shared/disk";
+import type { PowerState } from "@alchemy/shared/protocol";
 
 // ---------------------------------------------------------------------------
 // Power action outcome (v3 U4: toast.promise settles on the real state)

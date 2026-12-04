@@ -4,11 +4,11 @@ import { AGENT_FEATURES, hasAgentFeature } from "./agent-features";
 
 import {
 	GameServerStackEnvSchema,
-	HealthReadyDtoSchema,
 	JobDetailDtoSchema,
 	JobSummaryDtoSchema,
 	ServerSocketMessageSchema,
 } from "./api";
+import { DISK_LEVELS, diskLevelFor } from "./disk";
 import {
 	DEFAULT_CONTAINER_CAP_ADD,
 	DEFAULT_CONTAINER_PIDS_LIMIT,
@@ -25,6 +25,7 @@ import {
 	pinImageDigest,
 	resolveGameEnv,
 } from "./games";
+import { HealthReadyDtoSchema } from "./health";
 import {
 	computeWebhookSignature,
 	formatSignatureHeader,
@@ -45,8 +46,6 @@ import {
 	CONSOLE_EVENT_MAX_LINES,
 	CONSOLE_LINE_MAX_CHARS,
 	ControlToAgentMessageSchema,
-	DISK_LEVELS,
-	diskLevelFor,
 	ERROR_MESSAGE_MAX_CHARS,
 	GameRuntimeConfigSchema,
 	RpcErrorCodeSchema,

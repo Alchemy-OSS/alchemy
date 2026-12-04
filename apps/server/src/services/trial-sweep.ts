@@ -6,7 +6,7 @@ import {
 	acquirePlatformLock,
 	releasePlatformLock,
 } from "@alchemy/db/models/platform-lock.model";
-import { TRIAL } from "@alchemy/shared/plans";
+import { TRIAL } from "@alchemy/shared/trial";
 
 import { logActivity } from "./activity";
 import { requestServerDeletion } from "./server-delete";

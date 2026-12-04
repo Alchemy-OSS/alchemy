@@ -1,13 +1,13 @@
 import { toObjectId } from "@alchemy/db/ids";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { ServerMetric } from "@alchemy/db/models/server-metric.model";
-import { MIN_BILLED_RUNNING_MINUTES_PER_VM } from "@alchemy/shared/plans";
 import {
 	BACKUP_FREE_SPACE_FACTOR,
 	BACKUP_MIN_FREE_RATIO,
-	type Backup,
 	DISK_FULL_PERCENT,
-} from "@alchemy/shared/protocol";
+} from "@alchemy/shared/disk";
+import { MIN_BILLED_RUNNING_MINUTES_PER_VM } from "@alchemy/shared/plans";
+import type { Backup } from "@alchemy/shared/protocol";
 import {
 	AUTO_SLEEP_BACKUP_KEEP_LAST,
 	AUTO_SLEEP_BACKUP_SCHEDULE_ID,

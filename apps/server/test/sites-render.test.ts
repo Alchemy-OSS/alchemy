@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { SITE_DEFAULT_ACCENT } from "@alchemy/shared/sites";
-
+import { formatFileSize, renderPage } from "../src/sites/blocks";
 import {
 	previewPolicy,
 	renderSiteDocument,
@@ -10,18 +10,15 @@ import {
 	type SiteDocumentInput,
 } from "../src/sites/document";
 import {
-	formatFileSize,
 	MAX_BLOCKS_PER_PAGE,
 	ownFilePath,
 	renderMarkdown,
-	renderPage,
-	type SiteBlockContext,
 	safeLinkHref,
 	splitPage,
 } from "../src/sites/markdown";
 import { safeAccent, siteCss } from "../src/sites/theme";
 
-const CONTEXT: SiteBlockContext = {
+const CONTEXT: Parameters<typeof renderPage>[1] = {
 	files: [
 		{ name: "de_arena.bsp.bz2", sizeBytes: 12_900_000 },
 		{ name: "rules.pdf", sizeBytes: 2048 },

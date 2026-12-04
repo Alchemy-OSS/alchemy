@@ -22,8 +22,6 @@ import {
 	CreateServerInputSchema,
 	CreateServerResponseSchema,
 	GameServerDtoSchema,
-	HealthLiveDtoSchema,
-	HealthReadyDtoSchema,
 	JobDetailDtoSchema,
 	JobsResponseSchema,
 	NotificationChannelDtoSchema,
@@ -60,6 +58,7 @@ import {
 	FleetResponseSchema,
 	FleetRolloutDtoSchema,
 } from "./fleet";
+import { HealthLiveDtoSchema, HealthReadyDtoSchema } from "./health";
 import { AcceptTermsInputSchema, LegalIndexDtoSchema } from "./legal";
 import { MetricsQuerySchema, MetricsResponseSchema } from "./metrics";
 import {
@@ -85,7 +84,6 @@ import {
 	MembersResponseSchema,
 	UpdateMemberInputSchema,
 } from "./permissions";
-import { TrialStatusDtoSchema } from "./plans";
 import {
 	PlayerActionInputSchema,
 	PlayerActionResponseSchema,
@@ -108,6 +106,7 @@ import {
 	SftpCredentialCreatedDtoSchema,
 	SftpCredentialDtoSchema,
 } from "./sftp";
+import { TrialStatusDtoSchema } from "./trial";
 import {
 	ChangeVersionInputSchema,
 	ChangeVersionResponseSchema,

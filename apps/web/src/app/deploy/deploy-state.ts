@@ -16,9 +16,8 @@ import {
 	type PlanId,
 	planSellableIn,
 	planSupportsGame,
-	TRIAL,
-	trialSupportsGame,
 } from "@alchemy/shared/plans";
+import { TRIAL, trialSupportsGame } from "@alchemy/shared/trial";
 
 import { gameEula } from "@/lib/eula";
 import { defaultPlanFor } from "@/lib/plans-view";

@@ -1,4 +1,4 @@
-import { TRIAL } from "@alchemy/shared/plans";
+import { TRIAL } from "@alchemy/shared/trial";
 
 import type { AppConfig } from "../config";
 import type { EmailTransport } from "../lib/email";

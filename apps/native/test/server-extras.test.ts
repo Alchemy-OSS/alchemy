@@ -6,7 +6,7 @@ import {
 	GameServerDtoSchema,
 	ServerSocketMessageSchema,
 } from "@alchemy/shared/api";
-import { TRIAL } from "@alchemy/shared/plans";
+import { TRIAL } from "@alchemy/shared/trial";
 
 import {
 	formatFreeHours,

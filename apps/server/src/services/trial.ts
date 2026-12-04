@@ -10,7 +10,7 @@ import {
 	TRIAL,
 	type TrialStatusDto,
 	trialSupportsGame,
-} from "@alchemy/shared/plans";
+} from "@alchemy/shared/trial";
 import { TURNSTILE_ACTIONS } from "@alchemy/shared/turnstile";
 
 import { canonicalEmail } from "../lib/canonical-email";

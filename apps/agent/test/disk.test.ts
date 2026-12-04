@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, statfs } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { DiskEvent } from "@alchemy/shared/protocol";
-import { DISK_FULL_PERCENT, DiskEventSchema } from "@alchemy/shared/protocol";
+import type { DiskEvent } from "@alchemy/shared/disk";
+import { DISK_FULL_PERCENT, DiskEventSchema } from "@alchemy/shared/disk";
 import {
 	DiskMonitor,
 	type DiskUsage,

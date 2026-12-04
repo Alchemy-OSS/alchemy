@@ -19,11 +19,8 @@ import {
 import { Schedule } from "@alchemy/db/models/schedule.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
-import type {
-	HealthReadyDto,
-	JobDetailDto,
-	JobsResponse,
-} from "@alchemy/shared/api";
+import type { JobDetailDto, JobsResponse } from "@alchemy/shared/api";
+import type { HealthReadyDto } from "@alchemy/shared/health";
 import { AGENT_PROTOCOL_VERSION, type Backup } from "@alchemy/shared/protocol";
 import type { ScheduleDto } from "@alchemy/shared/schedules";
 import mongoose from "mongoose";

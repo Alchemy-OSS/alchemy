@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import type { GameServerDto } from "@alchemy/shared/api";
-import { TRIAL_LOW_HOURS_THRESHOLD } from "@alchemy/shared/plans";
+import { TRIAL_LOW_HOURS_THRESHOLD } from "@alchemy/shared/trial";
 
 import { wakesOnConnect } from "../lib/api";
 import {

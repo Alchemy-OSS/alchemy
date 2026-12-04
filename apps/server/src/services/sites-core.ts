@@ -7,14 +7,13 @@ import {
 	verificationRecordName,
 	verificationRecordValue,
 } from "@alchemy/shared/domains";
+import { siteFileDelivery, siteFilePath } from "@alchemy/shared/site-files";
 import {
 	type SiteDto,
 	type SiteFileDto,
 	type SitePageDto,
 	type SitePageSummaryDto,
 	type SiteUsageDto,
-	siteFileDelivery,
-	siteFilePath,
 	siteHostname,
 	sitePagePath,
 } from "@alchemy/shared/sites";

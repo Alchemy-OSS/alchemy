@@ -1,6 +1,6 @@
 import type { GameServerDto } from "@alchemy/shared/api";
-import { TRIAL, TRIAL_LOW_HOURS_THRESHOLD } from "@alchemy/shared/plans";
 import { PUBLIC_STATUS_WEB_PATH } from "@alchemy/shared/public-status";
+import { TRIAL, TRIAL_LOW_HOURS_THRESHOLD } from "@alchemy/shared/trial";
 
 import type { Tone } from "@/lib/format";
 

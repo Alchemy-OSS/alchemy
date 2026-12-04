@@ -2,8 +2,8 @@ import {
 	DISK_FULL_PERCENT,
 	type DiskLevel,
 	diskLevelFor,
-	type Stats,
-} from "@alchemy/shared/protocol";
+} from "@alchemy/shared/disk";
+import type { Stats } from "@alchemy/shared/protocol";
 
 /** Latest `disk` WS frame (v3 H9); `level: null` means usage fell back below every threshold. */
 export interface DiskFrame {

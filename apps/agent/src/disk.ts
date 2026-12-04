@@ -1,11 +1,11 @@
 import { statfs } from "node:fs/promises";
-import type { DiskEvent, DiskLevel } from "@alchemy/shared/protocol";
+import type { DiskEvent, DiskLevel } from "@alchemy/shared/disk";
 import {
 	DISK_FULL_PERCENT,
 	DISK_HYSTERESIS_PERCENT,
 	DISK_LEVELS,
 	diskLevelFor,
-} from "@alchemy/shared/protocol";
+} from "@alchemy/shared/disk";
 import { AgentError } from "./errors";
 import type { DiskGuard } from "./fs";
 import { createLogger } from "./log";

@@ -31,8 +31,8 @@ import {
 	planAvailableIn,
 	planSupportsGame,
 	STATIC_IP_ADDON,
-	TRIAL,
 } from "@alchemy/shared/plans";
+import { TRIAL } from "@alchemy/shared/trial";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type AddonHandler, type AddonUpdate, addonHandler } from "../addons";

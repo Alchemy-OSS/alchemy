@@ -23,13 +23,13 @@ import type {
 } from "@alchemy/shared/backups-offsite";
 import type { FleetResponse, FleetRolloutDto } from "@alchemy/shared/fleet";
 import type { MetricsResponse } from "@alchemy/shared/metrics";
-import { TRIAL } from "@alchemy/shared/plans";
 import type { Backup, Stats } from "@alchemy/shared/protocol";
 import type { PublicServerStatusDto } from "@alchemy/shared/public-status";
 import type {
 	SftpCredentialCreatedDto,
 	SftpServerInfoDto,
 } from "@alchemy/shared/sftp";
+import { TRIAL } from "@alchemy/shared/trial";
 import mongoose from "mongoose";
 
 import type {

@@ -7,7 +7,7 @@ import {
 	type TrialAccountFields,
 } from "@alchemy/db/models/trial-account.model";
 import type { ServerStatus } from "@alchemy/shared/api";
-import { TRIAL_LOW_HOURS_THRESHOLD } from "@alchemy/shared/plans";
+import { TRIAL_LOW_HOURS_THRESHOLD } from "@alchemy/shared/trial";
 
 import { createLogger, errorMessage } from "../lib/logger";
 import { logActivity } from "./activity";

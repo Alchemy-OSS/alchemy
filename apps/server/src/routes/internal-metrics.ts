@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 
 import { GameServer } from "@alchemy/db/models/game-server.model";
-import type { HealthReadyDto } from "@alchemy/shared/api";
+import type { HealthReadyDto } from "@alchemy/shared/health";
 import {
 	METRICS_PATH,
 	type MetricFamily,

@@ -22,11 +22,8 @@ import {
 	type AccountSessionsResponse,
 	AUDIT_CSV_COLUMNS,
 } from "@alchemy/shared/account-security";
-import type {
-	AccountDto,
-	ActivityEntryDto,
-	HealthReadyDto,
-} from "@alchemy/shared/api";
+import type { AccountDto, ActivityEntryDto } from "@alchemy/shared/api";
+import type { HealthReadyDto } from "@alchemy/shared/health";
 import { NOTIFICATION_MAX_FAILURES } from "@alchemy/shared/notifications";
 import {
 	METRICS_PATH,

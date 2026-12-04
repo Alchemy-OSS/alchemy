@@ -6,11 +6,11 @@ import {
 	trialDto,
 } from "@alchemy/db/dto";
 import { API_ROUTES } from "@alchemy/shared/openapi";
-import { TRIAL } from "@alchemy/shared/plans";
 import {
 	AGENT_MAX_PENDING_REQUESTS,
 	type GameRuntimeConfig,
 } from "@alchemy/shared/protocol";
+import { TRIAL } from "@alchemy/shared/trial";
 import { Types } from "mongoose";
 
 import { findApiRoute, requiresSession } from "../src/lib/route-registry";

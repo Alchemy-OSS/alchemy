@@ -10,7 +10,8 @@ import {
 } from "@alchemy/shared/fleet";
 import { GAMES } from "@alchemy/shared/games";
 import { PERMISSIONS } from "@alchemy/shared/permissions";
-import { PLANS, TRIAL } from "@alchemy/shared/plans";
+import { PLANS } from "@alchemy/shared/plans";
+import { TRIAL } from "@alchemy/shared/trial";
 import { availableActions } from "@/components/server-power-actions";
 import {
 	buildCreateInput,

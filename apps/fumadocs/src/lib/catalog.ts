@@ -19,7 +19,10 @@ import {
   CAPACITY_REFUSE_RATIO,
 } from "@alchemy/shared/availability";
 import { MIN_SELLABLE_MARGIN } from "@alchemy/shared/economics";
-import { countryCodeFromEmoji, countryFlagDataUrl } from "@alchemy/shared/flags";
+import {
+  countryCodeFromEmoji,
+  countryFlagDataUrl,
+} from "@alchemy/shared/flags";
 import {
   type GameDefinition,
   type GameVariable,
@@ -51,9 +54,9 @@ import {
   planSupportsGame,
   SELLABLE_PLAN_LIST,
   STATIC_IP_ADDON,
-  TRIAL,
   USAGE_MINIMUM_MONTHLY_CENTS,
 } from "@alchemy/shared/plans";
+import { TRIAL } from "@alchemy/shared/trial";
 
 const MB_PER_GB = 1024;
 const PERCENT = 100;

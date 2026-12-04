@@ -1,5 +1,5 @@
 import { TrialAccount } from "@alchemy/db/models/trial-account.model";
-import { TRIAL } from "@alchemy/shared/plans";
+import { TRIAL } from "@alchemy/shared/trial";
 
 /** v5 free-trial allowance (12 h; v4 granted 20 h). */
 const FREE_MINUTES_TOTAL = TRIAL.freeHours * 60;

@@ -3,7 +3,7 @@ import {
 	TRIAL,
 	TRIAL_LOW_HOURS_THRESHOLD,
 	type TrialStatusDto,
-} from "@alchemy/shared/plans";
+} from "@alchemy/shared/trial";
 
 /** Free trial copy and states (v4 F10). */
 

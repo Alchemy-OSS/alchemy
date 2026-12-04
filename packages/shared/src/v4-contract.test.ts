@@ -73,8 +73,6 @@ import {
 	PLANS,
 	planSupportsGame,
 	serverLimits,
-	TRIAL,
-	trialSupportsGame,
 } from "./plans";
 import {
 	EXTRA_PORT_PRESETS,
@@ -99,6 +97,7 @@ import {
 	SFTP_PORT,
 	SftpAuthResultSchema,
 } from "./sftp";
+import { TRIAL, trialSupportsGame } from "./trial";
 import {
 	compareMinecraftVersions,
 	isDowngrade,

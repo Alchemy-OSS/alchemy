@@ -5,7 +5,7 @@ import {
 import { hasAgentFeature } from "@alchemy/shared/agent-features";
 import type { ServerStatus } from "@alchemy/shared/api";
 import { LaunchArgumentError } from "@alchemy/shared/games";
-import { idleHibernateAtMinutes, TRIAL } from "@alchemy/shared/plans";
+import { idleHibernateAtMinutes } from "@alchemy/shared/plans";
 import {
 	type AgentEvent,
 	type AgentRequestMethod,
@@ -13,6 +13,7 @@ import {
 	HEARTBEAT_INTERVAL_MS,
 	type Stats,
 } from "@alchemy/shared/protocol";
+import { TRIAL } from "@alchemy/shared/trial";
 
 import { createLogger, errorMessage } from "../lib/logger";
 import {

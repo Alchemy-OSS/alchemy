@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, readFile, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Backup } from "@alchemy/shared/protocol";
+import { BACKUP_FIND_ARGS } from "../src/backup-archive-rules";
 import {
 	BackupChangeTracker,
 	type ChangeFacts,
@@ -11,7 +12,6 @@ import {
 	FINGERPRINT_REUSE_MS,
 	fingerprintDataDir,
 } from "../src/backup-changes";
-import { BACKUP_FIND_ARGS } from "../src/backups";
 import type { RpcHandlers } from "../src/rpc";
 import { tempDir } from "./helpers";
 

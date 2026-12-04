@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { HealthReadyDto } from "./api";
+import type { HealthReadyDto } from "./health";
 
 /**
  * Platform observability (v6 OBS-1, OBS-2, OBS-3, L12/M16, L13).

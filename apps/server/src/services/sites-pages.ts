@@ -1,3 +1,4 @@
+import { siteFileDelivery } from "@alchemy/shared/site-files";
 import {
 	type CreateSitePageInput,
 	isValidPageSlug,
@@ -6,7 +7,6 @@ import {
 	type SitePageDto,
 	type SitePageSummaryDto,
 	type SitePreviewInput,
-	siteFileDelivery,
 	siteHostname,
 	sitePagePath,
 	slugFromTitle,
@@ -14,8 +14,8 @@ import {
 } from "@alchemy/shared/sites";
 
 import { badRequest, conflict, notFound } from "../lib/errors";
+import { renderPage, type SiteBlockContext } from "../sites/blocks";
 import { renderSiteDocument, reportHref } from "../sites/document";
-import { renderPage, type SiteBlockContext } from "../sites/markdown";
 import { serverState } from "./sites-checks";
 import { SiteCore } from "./sites-core";
 import type {

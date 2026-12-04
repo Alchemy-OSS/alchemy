@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import type { AgentFeature } from "@alchemy/shared/agent-features";
+import { DISK_FULL_PERCENT } from "@alchemy/shared/disk";
 import type {
 	ControlToAgentMessage,
 	GameRuntimeConfig,
@@ -9,7 +10,6 @@ import type {
 import {
 	AGENT_CONNECT_PATH,
 	AGENT_PROTOCOL_VERSION,
-	DISK_FULL_PERCENT,
 	GAME_NETWORK_SUBNET,
 	PLAYERS_POLL_INTERVAL_MS,
 } from "@alchemy/shared/protocol";

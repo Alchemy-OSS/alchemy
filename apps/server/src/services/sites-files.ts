@@ -1,8 +1,5 @@
-import {
-	type SiteFileDto,
-	type SiteFilesResponse,
-	safeSiteFileName,
-} from "@alchemy/shared/sites";
+import { safeSiteFileName } from "@alchemy/shared/site-files";
+import type { SiteFileDto, SiteFilesResponse } from "@alchemy/shared/sites";
 
 import { ApiHttpError, badRequest, conflict, notFound } from "../lib/errors";
 import type { ByteRange, PublicFileBody } from "./public-files/types";

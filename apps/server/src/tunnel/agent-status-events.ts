@@ -1,9 +1,6 @@
 import { GameServer } from "@alchemy/db/models/game-server.model";
-import {
-	type AgentHealthEvent,
-	DISK_FULL_PERCENT,
-	type DiskEvent,
-} from "@alchemy/shared/protocol";
+import { DISK_FULL_PERCENT, type DiskEvent } from "@alchemy/shared/disk";
+import type { AgentHealthEvent } from "@alchemy/shared/protocol";
 
 import { createLogger } from "../lib/logger";
 import type { ServerBus } from "../realtime/bus";

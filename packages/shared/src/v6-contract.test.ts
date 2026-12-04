@@ -15,12 +15,9 @@ import {
 	TotpCodeSchema,
 } from "./account-security";
 import { AGENT_FEATURES } from "./agent-features";
-import {
-	AccountDtoSchema,
-	ActivityEntryDtoSchema,
-	type HealthReadyDto,
-} from "./api";
+import { AccountDtoSchema, ActivityEntryDtoSchema } from "./api";
 import { AgentInfoSchema, SNAT_CHAIN, SNAT_ENV_KEY } from "./fleet";
+import type { HealthReadyDto } from "./health";
 import {
 	DELIVERABLE_NOTIFICATION_KINDS,
 	escapeSlackText,

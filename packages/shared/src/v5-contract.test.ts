@@ -94,12 +94,12 @@ import {
 	STATIC_IP_ADDON,
 	serverLimits,
 	subscriptionMonthlyCents,
-	TRIAL,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 	usageRateCents,
 	validatePlanChange,
 	volumeFloorGb,
 } from "./plans";
+import { TRIAL } from "./trial";
 
 const java = GAMES["minecraft-java"];
 
