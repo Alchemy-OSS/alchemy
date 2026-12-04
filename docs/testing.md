@@ -17,15 +17,15 @@ bun install && bun run setup                 # once: .env files, mongod binary
 bunx ultracite check                         # lint (as the lint job)
 bun run --cwd apps/fumadocs generate:openapi --check
 bun scripts/check-env-docs.ts                # env vars documented (M14)
-bun run test:quick                           # every quick unit suite, one line per package
 bun run check-types                          # every package
-(cd apps/server && bun run test:mongo)       # Mongo tests must run, not skip
+bun run test                                 # the gate: every unit suite, Mongo suites in full, 0 skipped
 bun run coverage                             # four suites + floors table
 bun run --cwd packages/e2e e2e               # Playwright (core, v5, v6, v7)
 ```
 
-For the server suite, check the output: `REQUIRE_MONGO=1` turns a missing
-`mongod` into a failure, and no line may say `MongoDB unavailable`. The
+`bun run test` is the merge gate for unit tests (see "The gate" below): it
+fails when a Mongo suite skips a test or logs `MongoDB unavailable`, so
+the authorization matrix and every other Mongo-backed test really run. The
 agent's root-only tests need `sudo REQUIRE_ROOT_TESTS=1 bun test --timeout 60000`
 in `apps/agent` (or the `oven/bun:1.4.2` container as root, like the
 `agent-root` job). Paste the commands you ran and their summary lines in
@@ -34,14 +34,15 @@ the pull request ("How it was tested").
 ## Suites
 
 Every suite uses `bun test` (Bun 1.4.2). Run a suite with `bun run test` in its
-package directory, all of them from the root with `bun run test:quick` (see
-below), or with `bunx turbo test` (the `test` task is uncached and passes
+package directory (`bun run test:mongo` for server and e2e-stack, which
+have Mongo-backed tests), all of them from the root with `bun run test` (the
+gate) or `bun run test:quick` (see below), or with `bunx turbo test` (the `test` task is uncached and passes
 `REQUIRE_MONGO`, `REQUIRE_ROOT_TESTS`, `SKIP_MONGO` and `MONGOMS_*`
 through).
 
 | Suite | Directory | Command | Notes |
 |---|---|---|---|
-| server | `apps/server` | `bun run test` (quick), `bun run test:mongo` | With `test` (it sets `SKIP_MONGO=1`) the Mongo-backed tests report as skipped; `test:mongo` runs them with `REQUIRE_MONGO=1` (`mongodb-memory-server`). |
+| server | `apps/server` | `bun run test` (quick), `bun run test:mongo` (gate) | With `test` (it sets `SKIP_MONGO=1`) the Mongo-backed tests, the authorization matrix among them, report as skipped; `test:mongo` runs them with `REQUIRE_MONGO=1` against `TEST_MONGO_URL` or a `mongod` it starts (`mongodb-memory-server`). |
 | agent | `apps/agent` | `bun test --timeout 60000` | Linux only (tar, zip, python3, FIFOs, uids). Root-only file/SFTP/backup tests skip unless run as uid 0. |
 | waker | `apps/waker` | `bun test --timeout 30000` | |
 | web | `apps/web` | `bun test src` | View models, helpers and component logic; no browser. |
@@ -52,7 +53,7 @@ through).
 | sdk | `packages/sdk` | `bun test` | The TypeScript SDK, including the generated API types. |
 | mcp | `packages/mcp` | `bun test` | The MCP server's tools and safety checks. |
 | shared | `packages/shared` | `bun run test` | The contract, including `v6-contract.test.ts` and `v7-contract.test.ts`. |
-| e2e-stack | `packages/e2e` | `bun run test` (quick), `bun run test:mongo` | The e2e and dev stacks (env merge, seed idempotency against a real `mongod`, the inbox page), the CI workflow assertions, TOTP and coverage helpers. |
+| e2e-stack | `packages/e2e` | `bun run test` (quick), `bun run test:mongo` (gate) | The e2e and dev stacks (env merge, seed idempotency against a real `mongod`, the inbox page), the CI workflow assertions, TOTP and coverage helpers. |
 | scripts | repository root | `bun run test:scripts` | Including `check-env-docs`, `test-sleep-budget` and the quick lane's own checks. |
 | e2e (Playwright) | `packages/e2e` | `bun run e2e` | Browser journeys against the full local stack; see below. |
 
@@ -60,6 +61,40 @@ Typecheck each package with `bun run check-types` (`compile` in
 `apps/extension`, `types:check` in `apps/fumadocs`). Lint and format the
 whole repository with `bunx ultracite check` (`bunx ultracite fix` to apply
 fixes).
+
+## The gate (`bun run test`) and the Mongo lane (`bun run test:mongo`)
+
+`bun run test` at the root is the unit-test gate a merge needs. It runs
+the same suites as the quick lane below with one difference: a package
+that has a `test:mongo` script (apps/server and packages/e2e) runs that
+script, with `REQUIRE_MONGO=1`, instead of its quick `test`. Such a suite
+**fails** unless it ends with **0 skipped** tests and never logs
+`MongoDB unavailable`, so the authorization matrix (`authz-matrix.test.ts`)
+and every other Mongo-backed test can never pass by skipping.
+`bun run test:mongo` runs only those two suites. Both take `--only` and
+`--verbose` like the quick lane, and the CI Mongo lanes call the same
+runner (`bun scripts/test-quick.ts --mongo --only server`).
+
+MongoDB comes from one of two places:
+
+- `TEST_MONGO_URL` set: the server suite uses that running MongoDB. Each
+  test file gets a database of its own (the URL's database name plus a
+  unique suffix), dropped when the file ends, so files never share
+  documents. Use a free port of your own,
+  never the 27017 or 27018 of a dev or production database:
+
+  ```bash
+  docker run -d --name test-mongo -p 127.0.0.1:27917:27017 mongo:8
+  TEST_MONGO_URL=mongodb://127.0.0.1:27917/alchemy-test bun run test
+  docker rm -f test-mongo
+  ```
+
+- Unset: each server test file and the e2e seed tests start a throwaway
+  `mongod` from the `mongodb-memory-server` binary on a free port (the
+  first run downloads it, see `REQUIRE_MONGO` below).
+
+The e2e seed tests always start their own `mongod` (they restart it to
+test a persistent data directory), so the binary is needed either way.
 
 ## The quick lane (`bun run test:quick`)
 
@@ -74,8 +109,8 @@ The quick lane needs no MongoDB, Docker or browser:
 
 - It sets `SKIP_MONGO=1`. Mongo-backed tests (`mongoTest` in apps/server,
   the seed tests in packages/e2e) report as **skipped** and no `mongod`
-  starts. Run them with `bun run test:mongo` in apps/server and
-  packages/e2e, which sets `REQUIRE_MONGO=1` so a missing `mongod` fails.
+  starts. The gate (`bun run test`) runs them; see above. The quick lane
+  alone is never enough for a merge.
   The two switches contradict each other; setting both is an error.
 - Linux-only suites run only on Linux. The agent suite needs the tools of
   the game VMs (tar, zip, python3, FIFOs, uids, POSIX signals), so on
@@ -94,13 +129,14 @@ missing; in CI that would hide failures, so two switches turn a skip into
 a failure:
 
 - **`REQUIRE_MONGO=1`.** The server helpers (`apps/server/test/helpers/mongo.ts`)
-  throw instead of skipping when `mongod` cannot start. CI also runs
-  `bun packages/e2e/src/ci/require-mongod.ts` first, and fails the job if the
-  log contains `MongoDB unavailable`. Run the server suite this way before
-  you push:
+  and the e2e helper (`packages/e2e/src/stack/mongo.ts`) throw instead of
+  skipping when `mongod` cannot start. The `test:mongo` scripts set it, and
+  the gate runner also fails a Mongo suite on any skipped test or a
+  `MongoDB unavailable` line. CI runs
+  `bun packages/e2e/src/ci/require-mongod.ts` first. Run it before you push:
 
   ```bash
-  REQUIRE_MONGO=1 bun test        # in apps/server
+  bun run test:mongo              # at the root: server and e2e-stack
   ```
 
   The first run downloads a `mongod` binary into `MONGOMS_DOWNLOAD_DIR`

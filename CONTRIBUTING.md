@@ -51,8 +51,10 @@ bun test                    # in the package; keep every existing test green
 `bun run coverage` runs every unit suite with coverage and compares it with the
 committed floors; use it before larger changes while CI is unavailable.
 
-Server tests that need MongoDB run against an in-memory server; set
-`REQUIRE_MONGO=1` to fail instead of skipping when it can't start. See
+Before a merge run `bun run test` at the root: every unit suite, with the
+MongoDB-backed suites (server, e2e-stack) in full through their
+`test:mongo` scripts. It fails if a Mongo suite skips any test, so it needs
+a `mongod` (downloaded on first run) or `TEST_MONGO_URL`. See
 [docs/testing.md](docs/testing.md) for every suite, the e2e stack and the
 required CI checks. Tests must not assert after a fixed sleep: poll for the
 condition with a deadline.
