@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { hardenUnitDir } from "@alchemy/agent/service";
 import { spawnSync } from "bun";
 
-import { SHELL_HELPERS } from "../src/cloud-init";
+import { SHELL_HELPERS } from "../src/boot-shell";
 import {
 	RELEASE_READY_MARKER,
 	releasesToPrune,

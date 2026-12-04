@@ -47,7 +47,6 @@ import type {
 	RuntimeUsage,
 } from "../src/runtime/types";
 import { ZERO_USAGE } from "../src/runtime/types";
-import { queryTarget } from "../src/stats";
 import { configOf } from "./game-config";
 import { rootTestMode, tempDir, waitFor } from "./helpers";
 

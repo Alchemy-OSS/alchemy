@@ -8,28 +8,33 @@ import {
 	writeFile,
 } from "node:fs/promises";
 import { join } from "node:path";
-import {
-	DATABASE_NETWORK_BRIDGE_INTERFACE,
-	DATABASE_NETWORK_NAME,
-	type DatabaseEngineId,
-} from "@alchemy/shared/databases";
-import {
-	DEFAULT_CONTAINER_CAP_ADD,
-	isDigestPinnedImage,
-} from "@alchemy/shared/games";
+import type { DatabaseEngineId } from "@alchemy/shared/databases";
+import { isDigestPinnedImage } from "@alchemy/shared/games";
 
 import { AgentError, isErrno } from "../errors";
 import { createLogger } from "../log";
-import { CONTAINER_NAME as GAME_CONTAINER_NAME } from "../runtime/docker";
 import { lastLine, sleep } from "../util";
+import {
+	type DatabaseCommandOptions,
+	type DatabaseCommandResult,
+	type DatabaseCommandRunner,
+	DEFAULT_TIMEOUT_MS,
+	NO_SUCH,
+	runDatabaseCommand,
+} from "./docker-command";
+import {
+	attachGameToDatabaseNetwork,
+	type DatabaseNetworkTools,
+	ensureDatabaseNetwork,
+} from "./docker-network";
 import type { DatabaseDriver } from "./driver";
 import {
 	type DatabaseEngine,
 	type EngineDatabase,
 	type EngineStep,
-	SECRETS_MOUNT,
 	scrubSecrets,
 } from "./engine";
+import { buildEngineRunArgs, STOP_GRACE_SECONDS } from "./engine-run-args";
 import { DATABASE_IMAGES } from "./images";
 import { mariadbEngine } from "./mariadb";
 import { postgresEngine } from "./postgres";
@@ -46,165 +51,10 @@ export const DATABASE_ENGINE_DEFINITIONS: Record<
 	redis: redisEngine,
 };
 
-export interface DatabaseCommandOptions {
-	/** Text sent on standard input. */
-	stdin?: string;
-	/** Host file sent on standard input. */
-	stdinFile?: string;
-	/** Host file that receives standard output. */
-	stdoutFile?: string;
-	timeoutMs?: number;
-}
-
-export interface DatabaseCommandResult {
-	code: number;
-	stderr: string;
-	stdout: string;
-}
-
-/** Runs a command without a shell. Injected in tests. */
-export type DatabaseCommandRunner = (
-	args: string[],
-	options?: DatabaseCommandOptions
-) => Promise<DatabaseCommandResult>;
-
-const DEFAULT_TIMEOUT_MS = 120_000;
 const PULL_TIMEOUT_MS = 10 * 60_000;
 const TRANSFER_TIMEOUT_MS = 60 * 60_000;
-/** Seconds an engine gets to write its data out before it is killed. */
-const STOP_GRACE_SECONDS = "60";
 export const HEALTH_CHECK_ATTEMPTS = 60;
 export const HEALTH_CHECK_DELAY_MS = 2000;
-/** `--pids-limit` of an engine container. */
-const ENGINE_PIDS_LIMIT = "512";
-/**
- * Chain of the host rules `alchemy-egress` installs
- * (`packages/infra/src/cloud-init.ts`): traffic from a container bridge to
- * the VM itself is dropped unless it answers a connection the VM opened.
- */
-export const HOST_CHAIN = "ALCHEMY-HOST";
-const ALREADY_CONNECTED = /already exists|already connected/i;
-const NO_SUCH = /No such (container|object)/i;
-
-/** Run a command (argument array, no shell), feeding and collecting files. */
-export const runDatabaseCommand: DatabaseCommandRunner = async (
-	args,
-	options = {}
-) => {
-	let stdin: "ignore" | Buffer | ReturnType<typeof Bun.file> = "ignore";
-	if (options.stdin !== undefined) {
-		stdin = Buffer.from(options.stdin, "utf8");
-	} else if (options.stdinFile) {
-		stdin = Bun.file(options.stdinFile);
-	}
-	const proc = Bun.spawn(args, {
-		stderr: "pipe",
-		stdin,
-		stdout: options.stdoutFile ? Bun.file(options.stdoutFile) : "pipe",
-	});
-	const timer = setTimeout(
-		() => proc.kill("SIGKILL"),
-		options.timeoutMs ?? DEFAULT_TIMEOUT_MS
-	);
-	try {
-		const [stdout, stderr, code] = await Promise.all([
-			proc.stdout instanceof ReadableStream
-				? new Response(proc.stdout).text()
-				: Promise.resolve(""),
-			new Response(proc.stderr).text(),
-			proc.exited,
-		]);
-		return { code, stderr, stdout };
-	} finally {
-		clearTimeout(timer);
-	}
-};
-
-/** `docker network create` arguments of the internal database network. */
-export const DATABASE_NETWORK_CREATE_ARGS = [
-	"network",
-	"create",
-	"--driver",
-	"bridge",
-	"--internal",
-	"--opt",
-	`com.docker.network.bridge.name=${DATABASE_NETWORK_BRIDGE_INTERFACE}`,
-	"--label",
-	"alchemy.managed=true",
-	DATABASE_NETWORK_NAME,
-] as const;
-
-/** Match part of the host rule that guards the database bridge. */
-export const HOST_RULE_MATCH = [
-	"INPUT",
-	"-i",
-	DATABASE_NETWORK_BRIDGE_INTERFACE,
-	"-j",
-	HOST_CHAIN,
-] as const;
-
-/**
- * The full `docker run` argument list of an engine container: no
- * capabilities beyond what the image's entrypoint needs to hand the data
- * folder to its own user, no privilege gain, bounded pids and memory, only
- * the internal database network, and no published port.
- */
-export function buildEngineRunArgs(
-	engine: DatabaseEngine,
-	options: {
-		dataDir: string;
-		image: string;
-		memoryMb: number;
-		secretsDir: string;
-	}
-): string[] {
-	const args = [
-		"run",
-		"--detach",
-		"--name",
-		engine.containerName,
-		"--label",
-		"alchemy.managed=true",
-		"--label",
-		`alchemy.database-engine=${engine.id}`,
-		"--restart",
-		"no",
-		"--stop-timeout",
-		STOP_GRACE_SECONDS,
-		"--log-driver",
-		"json-file",
-		"--log-opt",
-		"max-size=10m",
-		"--log-opt",
-		"max-file=2",
-		"--cap-drop",
-		"ALL",
-	];
-	for (const capability of DEFAULT_CONTAINER_CAP_ADD) {
-		args.push("--cap-add", capability);
-	}
-	args.push(
-		"--security-opt",
-		"no-new-privileges:true",
-		"--pids-limit",
-		ENGINE_PIDS_LIMIT,
-		"--network",
-		DATABASE_NETWORK_NAME,
-		"--memory",
-		`${options.memoryMb}m`,
-		"--memory-swap",
-		`${options.memoryMb}m`,
-		"--volume",
-		`${options.dataDir}:${engine.dataMount}`,
-		"--volume",
-		`${options.secretsDir}:${SECRETS_MOUNT}:ro`
-	);
-	for (const [key, value] of Object.entries(engine.env())) {
-		args.push("--env", `${key}=${value}`);
-	}
-	args.push(options.image, ...engine.commandArgs());
-	return args;
-}
 
 export interface DockerDatabaseDriverOptions {
 	docker?: string;
@@ -269,6 +119,15 @@ export class DockerDatabaseDriver implements DatabaseDriver {
 		options?: DatabaseCommandOptions
 	): Promise<DatabaseCommandResult> {
 		return await this.run([this.docker, ...args], options);
+	}
+
+	private networkTools(): DatabaseNetworkTools {
+		return {
+			docker: this.docker,
+			ip6tables: this.options.ip6tables ?? "ip6tables",
+			iptables: this.options.iptables ?? "iptables",
+			run: this.run,
+		};
 	}
 
 	private async containerState(
@@ -338,59 +197,6 @@ export class DockerDatabaseDriver implements DatabaseDriver {
 		}
 	}
 
-	/**
-	 * The internal network and the host rule that guards its bridge. An
-	 * engine never starts without the rule: without it the game container
-	 * could reach services of the VM itself over the new bridge.
-	 */
-	private async ensureNetwork(): Promise<void> {
-		const existing = await this.dockerRun([
-			"network",
-			"inspect",
-			"--format",
-			"{{.Name}}",
-			DATABASE_NETWORK_NAME,
-		]);
-		if (existing.code !== 0) {
-			const created = await this.dockerRun([...DATABASE_NETWORK_CREATE_ARGS]);
-			if (created.code !== 0 && !ALREADY_CONNECTED.test(created.stderr)) {
-				throw new AgentError(
-					"internal",
-					`docker network create failed: ${lastLine(created.stderr)}`
-				);
-			}
-			log.info("created the database network", {
-				network: DATABASE_NETWORK_NAME,
-			});
-		}
-		const iptables = this.options.iptables ?? "iptables";
-		if (!(await this.ensureHostRule(iptables))) {
-			throw new AgentError(
-				"internal",
-				"The host rule for the database network could not be installed; the engine was not started"
-			);
-		}
-		// Like alchemy-egress: IPv6 rules are best effort (the network has no IPv6).
-		const ip6tables = this.options.ip6tables ?? "ip6tables";
-		await this.ensureHostRule(ip6tables).catch(() => false);
-	}
-
-	private async ensureHostRule(binary: string): Promise<boolean> {
-		const check = await this.run([binary, "-w", "-C", ...HOST_RULE_MATCH]);
-		if (check.code === 0) {
-			return true;
-		}
-		const insert = await this.run([
-			binary,
-			"-w",
-			"-I",
-			HOST_RULE_MATCH[0],
-			"1",
-			...HOST_RULE_MATCH.slice(1),
-		]);
-		return insert.code === 0;
-	}
-
 	private async pull(image: string): Promise<void> {
 		const local = await this.dockerRun(["image", "inspect", image]);
 		if (local.code === 0) {
@@ -441,7 +247,7 @@ export class DockerDatabaseDriver implements DatabaseDriver {
 			return;
 		}
 		await this.prepareFiles(engine, context);
-		await this.ensureNetwork();
+		await ensureDatabaseNetwork(this.networkTools());
 		if (state === "stopped") {
 			await this.startContainer(engine);
 			return;
@@ -566,25 +372,7 @@ export class DockerDatabaseDriver implements DatabaseDriver {
 	}
 
 	async attachGame(): Promise<void> {
-		try {
-			const result = await this.dockerRun([
-				"network",
-				"connect",
-				DATABASE_NETWORK_NAME,
-				GAME_CONTAINER_NAME,
-			]);
-			if (
-				result.code !== 0 &&
-				!ALREADY_CONNECTED.test(result.stderr) &&
-				!NO_SUCH.test(result.stderr)
-			) {
-				log.warn("could not connect the game to the database network", {
-					error: lastLine(result.stderr),
-				});
-			}
-		} catch (error) {
-			log.warn("could not connect the game to the database network", error);
-		}
+		await attachGameToDatabaseNetwork(this.networkTools());
 	}
 
 	async createDatabase(

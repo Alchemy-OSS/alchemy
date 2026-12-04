@@ -42,19 +42,8 @@ import {
 const repoRoot = resolve(import.meta.dir, "../../..");
 const javaImage = GAMES["minecraft-java"].image;
 const FLOATING_IPV4 = "203.0.113.7";
-const SNAT_JUMP = `-A POSTROUTING -j ${SNAT_CHAIN}`;
-const DOCKER_MASQUERADE = `-A POSTROUTING -s ${GAME_NETWORK_SUBNET} ! -o alchemy0 -j MASQUERADE`;
-const SNAT_RULE = `-A ${SNAT_CHAIN} -s ${GAME_NETWORK_SUBNET} ! -d ${GAME_NETWORK_SUBNET} -j SNAT --to-source ${FLOATING_IPV4}`;
-const WORKFLOWS = [
-	"platform.yml",
-	"platform-scheduled.yml",
-	"docs.yml",
-	"image-digests.yml",
-] as const;
-const USES = /^\s*-?\s*uses:\s*([^@\s]+)@(\S+)/gm;
-const RUNS_ON = /^\s*runs-on:\s*(\S+)/gm;
-const CRON = /- cron: "([^"]+)"/g;
-const READ_ONLY = /read-only/i;
+// The egress script runs in egress-script.test.ts, the workflow checks in
+// workflow-hardening.test.ts; this file keeps the cloud-init and platform parts.
 const NETPLAN_ADDRESS = /^ {8}- \$\{FLOATING_IPV4\}\/32$/m;
 
 /** The body of a quoted heredoc `cat > <path> <<'<DELIM>'`. */

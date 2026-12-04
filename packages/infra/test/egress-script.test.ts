@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { SNAT_CHAIN, SNAT_ENV_KEY } from "@alchemy/shared/fleet";
 import { GAME_NETWORK_SUBNET } from "@alchemy/shared/protocol";
 
-import { egressScript } from "../src/cloud-init";
+import { egressScript } from "../src/egress-policy";
 import {
 	DOCKER_BRIDGE_STUB,
 	POSIX_HOST,

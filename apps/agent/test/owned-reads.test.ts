@@ -33,6 +33,8 @@ describe("owned reads (v3 H3)", () => {
 		const files = new FileManager(root, () => null);
 		await mkdir(join(root, "world"));
 		await writeFile(join(root, "server.properties"), "motd=hi\n");
+		// A fixed mode, whatever the umask of the user running the tests.
+		await chmod(join(root, "server.properties"), 0o644);
 		await writeFile(join(root, "world/level.dat"), Buffer.from([1, 0, 2, 3]));
 		await writeFile(join(root, "x.alchemy-tmp-abc"), "hidden");
 		await symlink("server.properties", join(root, "link"));

@@ -1,138 +1,26 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { describe, expect, test } from "bun:test";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { DatabaseEngineId } from "@alchemy/shared/databases";
-import type { AgentEvent } from "@alchemy/shared/protocol";
 
 import { ADVERTISED_FEATURES } from "../src/agent";
-import { BackupManager } from "../src/backups";
-import {
-	buildEngineRunArgs,
-	DATABASE_ENGINE_DEFINITIONS,
-	type DatabaseCommandOptions,
-	type DatabaseCommandRunner,
-	DockerDatabaseDriver,
-} from "../src/databases/docker-driver";
+import { DATABASE_ENGINE_DEFINITIONS } from "../src/databases/docker-driver";
 import { scrubSecrets } from "../src/databases/engine";
+import { buildEngineRunArgs } from "../src/databases/engine-run-args";
 import { DATABASE_IMAGES } from "../src/databases/images";
 import {
-	DatabaseManager,
-	dumpPath,
-	ownedDumpFiles,
-} from "../src/databases/manager";
-import { SimulatedDatabaseDriver } from "../src/databases/simulated-driver";
-import { AgentError } from "../src/errors";
-import type { GameManager } from "../src/game";
-import { tempDir, waitFor } from "./helpers";
+	codeOf,
+	commandsOf,
+	dirs,
+	dockerManager,
+	fakeRunner,
+	mysqlDatabase,
+	NEW_PASSWORD,
+	PASSWORD,
+	PINNED,
+	setUpDatabaseDirs,
+} from "./databases-fixtures";
 
-const PASSWORD = "Abcdefghijklmnopqrstuvwxyz012345";
-const NEW_PASSWORD = "Zyxwvutsrqponmlkjihgfedcba543210";
-const DIGEST = `sha256:${"a".repeat(64)}`;
-const PINNED: Record<DatabaseEngineId, string> = {
-	mysql: `mariadb@${DIGEST}`,
-	postgres: `postgres@${DIGEST}`,
-	redis: `redis@${DIGEST}`,
-};
-
-interface Call {
-	args: string[];
-	options?: DatabaseCommandOptions;
-}
-
-type Answer = Partial<{ code: number; stderr: string; stdout: string }>;
-
-/**
- * A command runner that records every call. By default no container and
- * no network exist yet, the image is cached, the host rule is in place and
- * every other command succeeds.
- */
-function fakeRunner(override?: (call: Call) => Answer | undefined) {
-	const calls: Call[] = [];
-	const run: DatabaseCommandRunner = (args, options) => {
-		const call = { args, options };
-		calls.push(call);
-		const custom = override?.(call);
-		if (custom) {
-			return Promise.resolve({ code: 0, stderr: "", stdout: "", ...custom });
-		}
-		const [binary, first, second] = args;
-		const missing =
-			binary === "docker" &&
-			((first === "inspect" && args.includes("container")) ||
-				(first === "network" && second === "inspect"));
-		return Promise.resolve({ code: missing ? 1 : 0, stderr: "", stdout: "" });
-	};
-	return { calls, run };
-}
-
-const commandsOf = (calls: Call[]) =>
-	calls.map((call) => call.args.slice(0, 3).join(" "));
-
-let base = "";
-let dataDir = "";
-let rootDir = "";
-let cleanup: () => Promise<void> = async () => undefined;
-
-beforeEach(async () => {
-	const t = await tempDir("agent-databases-");
-	({ cleanup } = t);
-	base = t.dir;
-	dataDir = join(base, "data");
-	rootDir = join(base, "databases");
-	await mkdir(dataDir);
-});
-afterEach(async () => {
-	await cleanup();
-});
-
-function dockerManager(
-	runner: ReturnType<typeof fakeRunner>,
-	images: Record<DatabaseEngineId, string> = PINNED
-) {
-	return new DatabaseManager({
-		driver: new DockerDatabaseDriver({
-			healthDelayMs: 0,
-			images,
-			rootDir,
-			run: runner.run,
-			sleep: () => Promise.resolve(),
-		}),
-		files: ownedDumpFiles(dataDir, () => null),
-		now: () => 1_800_000_000_000,
-		rootDir,
-	});
-}
-
-function simulatedManager() {
-	const driver = new SimulatedDatabaseDriver({
-		now: () => 1_800_000_000_000,
-		rootDir,
-	});
-	const manager = new DatabaseManager({
-		driver,
-		files: ownedDumpFiles(dataDir, () => null),
-		now: () => 1_800_000_000_000,
-		rootDir,
-	});
-	return { driver, manager };
-}
-
-const mysqlDatabase = {
-	engine: "mysql" as const,
-	memoryMb: 384,
-	name: "luckperms",
-	password: PASSWORD,
-	user: "luckperms",
-};
-
-async function codeOf(promise: Promise<unknown>): Promise<string> {
-	try {
-		await promise;
-		return "resolved";
-	} catch (error) {
-		return error instanceof AgentError ? error.code : "other";
-	}
-}
+setUpDatabaseDirs();
 
 describe("engine commands", () => {
 	test("the agent announces the databases feature", () => {
@@ -378,7 +266,7 @@ describe("engine commands", () => {
 			"redis-server",
 			"/run/secrets/alchemy/redis.conf",
 		]);
-		const config = join(rootDir, "redis", "secrets", "redis.conf");
+		const config = join(dirs.rootDir, "redis", "secrets", "redis.conf");
 		expect(await readFile(config, "utf8")).toContain(`requirepass ${PASSWORD}`);
 
 		runner.calls.length = 0;
@@ -454,14 +342,14 @@ describe("deleting", () => {
 		const runner = fakeRunner();
 		const manager = dockerManager(runner);
 		await manager.create(mysqlDatabase);
-		await writeFile(join(rootDir, "mysql", "data", "ibdata1"), "data");
+		await writeFile(join(dirs.rootDir, "mysql", "data", "ibdata1"), "data");
 		runner.calls.length = 0;
 		const result = await manager.delete({ engine: "mysql", name: "luckperms" });
 		expect(result).toEqual({ engineRemoved: true, ok: true, simulated: false });
 		expect(runner.calls.map((call) => call.args)).toEqual([
 			["docker", "rm", "--force", "--volumes", "alchemy-db-mysql"],
 		]);
-		expect(await readdir(rootDir)).not.toContain("mysql");
+		expect(await readdir(dirs.rootDir)).not.toContain("mysql");
 		expect((await manager.list()).engines).toEqual([]);
 		expect(
 			await codeOf(manager.delete({ engine: "mysql", name: "luckperms" }))
@@ -478,201 +366,5 @@ describe("deleting", () => {
 		expect(await codeOf(manager.create(mysqlDatabase))).toBe("internal");
 		expect(runner.calls.some((call) => call.args[1] === "rm")).toBe(true);
 		expect((await manager.list()).engines).toEqual([]);
-	});
-});
-
-describe("simulated driver", () => {
-	test("create, rotate and delete round trip without storing a password", async () => {
-		const { driver, manager } = simulatedManager();
-		expect(await manager.create(mysqlDatabase)).toEqual({
-			ok: true,
-			simulated: true,
-		});
-		expect((await driver.read()).engines.mysql?.databases.luckperms).toEqual({
-			createdAt: 1_800_000_000_000,
-			passwordVersion: 1,
-			user: "luckperms",
-		});
-		expect(await manager.list()).toEqual({
-			engines: [
-				{
-					databases: [
-						{
-							createdAt: 1_800_000_000_000,
-							dumpAt: null,
-							name: "luckperms",
-							user: "luckperms",
-						},
-					],
-					engine: "mysql",
-				},
-			],
-			simulated: true,
-		});
-		expect(await codeOf(manager.create(mysqlDatabase))).toBe("already_exists");
-
-		await manager.setPassword({
-			engine: "mysql",
-			name: "luckperms",
-			password: NEW_PASSWORD,
-		});
-		expect(
-			(await driver.read()).engines.mysql?.databases.luckperms?.passwordVersion
-		).toBe(2);
-
-		for (const file of await readdir(rootDir)) {
-			const path = join(rootDir, file);
-			if ((await stat(path)).isFile()) {
-				const text = await readFile(path, "utf8");
-				expect(text).not.toContain(PASSWORD);
-				expect(text).not.toContain(NEW_PASSWORD);
-			}
-		}
-
-		expect(
-			await manager.delete({ engine: "mysql", name: "luckperms" })
-		).toEqual({ engineRemoved: true, ok: true, simulated: true });
-		expect((await driver.read()).engines).toEqual({});
-		expect((await manager.list()).engines).toEqual([]);
-		expect(
-			await codeOf(
-				manager.setPassword({
-					engine: "mysql",
-					name: "luckperms",
-					password: PASSWORD,
-				})
-			)
-		).toBe("not_found");
-	});
-
-	test("the limit of databases per engine is enforced on the agent too", async () => {
-		const { manager } = simulatedManager();
-		const limited = new DatabaseManager({
-			driver: new SimulatedDatabaseDriver({ rootDir }),
-			files: ownedDumpFiles(dataDir, () => null),
-			limits: {
-				engines: {
-					mysql: { maxDatabases: 1, memoryMb: 384 },
-					postgres: { maxDatabases: 1, memoryMb: 384 },
-					redis: { maxDatabases: 1, memoryMb: 128 },
-				},
-				outsideAccess: {
-					maxAllowListEntries: 1,
-					minIpv4PrefixBits: 24,
-					minIpv6PrefixBits: 64,
-				},
-			},
-			rootDir,
-		});
-		await manager.create(mysqlDatabase);
-		expect(
-			await codeOf(
-				limited.create({ ...mysqlDatabase, name: "shop", user: "shop" })
-			)
-		).toBe("invalid_params");
-	});
-
-	test("a dump is written, found again and loaded only when it exists", async () => {
-		const { manager } = simulatedManager();
-		await manager.create(mysqlDatabase);
-		expect(
-			await codeOf(manager.loadDump({ engine: "mysql", name: "luckperms" }))
-		).toBe("not_found");
-		await manager.dumpAll();
-		const file = join(dataDir, dumpPath("mysql", "luckperms"));
-		expect(await readFile(file, "utf8")).toContain("luckperms");
-		expect(
-			(await manager.list()).engines[0]?.databases[0]?.dumpAt
-		).toBeGreaterThan(0);
-		expect(
-			await manager.loadDump({ engine: "mysql", name: "luckperms" })
-		).toEqual({ ok: true, simulated: true });
-		// Work files never stay behind.
-		expect(await readdir(join(rootDir, "tmp"))).toEqual([]);
-	});
-});
-
-describe("backups", () => {
-	const game = { config: null, isRunning: false } as unknown as GameManager;
-
-	function backupManager(
-		beforeArchive: () => Promise<void>,
-		events: AgentEvent[]
-	) {
-		return new BackupManager({
-			backupDir: join(base, "backups"),
-			beforeArchive,
-			dataDir,
-			diskUsage: () =>
-				Promise.resolve({
-					freeBytes: 1e12,
-					totalBytes: 1e12,
-					usedBytes: 0,
-					usedPct: 0,
-				}),
-			emit: (event) => events.push(event),
-			game,
-			reserveVolumeShare: false,
-		});
-	}
-
-	const settled = (events: AgentEvent[]) =>
-		events.some(
-			(event) => event.event === "backup" && event.backup.status !== "creating"
-		);
-
-	test("every database is dumped into the data folder before the archive is written", async () => {
-		const { manager } = simulatedManager();
-		await manager.create(mysqlDatabase);
-		const events: AgentEvent[] = [];
-		const seen: { archives: string[]; statuses: string[] }[] = [];
-		const backups = backupManager(async () => {
-			await manager.dumpAll();
-			seen.push({
-				archives: (await readdir(join(base, "backups"))).filter(
-					(name) => !name.endsWith(".json")
-				),
-				statuses: events.flatMap((event) =>
-					event.event === "backup" ? [event.backup.status] : []
-				),
-			});
-		}, events);
-		await backups.create("with databases");
-		await waitFor(() => settled(events), { timeoutMs: 20_000 });
-		// The hook ran once, while the backup was still being created and
-		// before any archive file existed, and the dump was already in place.
-		expect(seen).toEqual([{ archives: [], statuses: ["creating"] }]);
-		expect(
-			await readFile(join(dataDir, dumpPath("mysql", "luckperms")), "utf8")
-		).toContain("Simulated dump");
-	});
-
-	test("a failed dump fails the backup with its reason and writes no archive", async () => {
-		const runner = fakeRunner((call) =>
-			call.args.includes("mariadb-dump")
-				? { code: 2, stderr: "mariadb-dump: Got error: 2002: Can't connect" }
-				: undefined
-		);
-		const manager = dockerManager(runner);
-		await manager.create(mysqlDatabase);
-		const events: AgentEvent[] = [];
-		const backups = backupManager(() => manager.dumpAll(), events);
-		const created = await backups.create("with databases");
-		await waitFor(() => settled(events));
-		const { backups: listed } = await backups.list();
-		expect(listed).toHaveLength(1);
-		expect(listed[0]?.id).toBe(created.id);
-		expect(listed[0]?.status).toBe("failed");
-		expect(listed[0]?.error).toContain(
-			"Database dump failed (mysql luckperms)"
-		);
-		expect(listed[0]?.error).toContain("Can't connect");
-		expect(
-			(await readdir(join(base, "backups"))).filter(
-				(name) => !name.endsWith(".json")
-			)
-		).toEqual([]);
-		// Nothing half written is left for the next backup to pick up.
-		expect(await readdir(dataDir)).toEqual([]);
 	});
 });

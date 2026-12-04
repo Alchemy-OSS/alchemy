@@ -13,28 +13,29 @@ import {
 	GAME_NETWORK_SUBNET,
 	PLAYERS_POLL_INTERVAL_MS,
 } from "@alchemy/shared/protocol";
+import { agentRpcHandlers } from "./agent-rpc";
 import { BackupChangeTracker } from "./backup-changes";
 import { BackupManager } from "./backups";
 import { type AgentConfigShape as AgentConfig, tunnelUrl } from "./config";
 import { findCrashReport } from "./crash-report";
+import { growDataVolume, hardenDataVolume } from "./data-volume";
 import { DockerDatabaseDriver } from "./databases/docker-driver";
-import { DatabaseManager, ownedDumpFiles } from "./databases/manager";
+import { ownedDumpFiles } from "./databases/dump-files";
+import { DatabaseManager } from "./databases/manager";
 import { SimulatedDatabaseDriver } from "./databases/simulated-driver";
 import { DiskMonitor } from "./disk";
 import { FileManager } from "./fs";
 import { GameManager } from "./game";
-import { withGrace } from "./grace";
 import { checkEgress, checkSnat, HealthReporter, readSnatIpv4 } from "./health";
 import { createLogger, registerSecret, setLogLevel } from "./log";
 import { discoverPublicIps } from "./metadata";
 import { parseOwner } from "./owner";
 import { isWithin } from "./paths";
 import { PlayerTracker } from "./players";
-import { dispatchRpc, type RpcHandlers } from "./rpc";
+import { dispatchRpc } from "./rpc";
 import { DockerDriver } from "./runtime/docker";
 import { ProcessDriver } from "./runtime/process";
 import type { RuntimeDriver } from "./runtime/types";
-import { searchFiles } from "./search";
 import { SftpServer } from "./sftp/server";
 import { HostShutdown } from "./shutdown";
 import { StatsCollector } from "./stats";
@@ -42,12 +43,7 @@ import { Tunnel } from "./tunnel";
 import { UnresponsiveDetector } from "./unresponsive";
 import { UploadManager } from "./uploads";
 import { AGENT_BUILD_ID } from "./version";
-import {
-	growVolumeFilesystem,
-	hardenVolumeMounts,
-	VOLUME_MOUNT_PATH,
-	waitForVolume,
-} from "./volume";
+import { VOLUME_MOUNT_PATH, waitForVolume } from "./volume";
 import { WorldManager } from "./worlds";
 
 const log = createLogger("agent");
@@ -91,50 +87,6 @@ export interface Agent {
 	shutdown: () => Promise<void>;
 	readonly tunnel: Tunnel;
 	readonly worlds: WorldManager;
-}
-
-/**
- * After a plan change grew the Volume (F6), grow its filesystem online.
- * Production (docker) VMs only; never fatal.
- */
-async function growDataVolume(config: AgentConfig): Promise<void> {
-	if (
-		config.runtime !== "docker" ||
-		!isWithin(config.dataDir, VOLUME_MOUNT_PATH)
-	) {
-		return;
-	}
-	const result = await growVolumeFilesystem();
-	if (result.grown) {
-		log.info("grew the data volume filesystem", {
-			fromBytes: result.fromBytes,
-			toBytes: result.toBytes,
-		});
-	} else {
-		log.debug("data volume filesystem not grown", { reason: result.reason });
-	}
-}
-
-/**
- * v3 H2: remount the Volume nosuid,nodev and bind the backups dir noexec.
- * Production (docker) VMs only; never fatal.
- */
-async function hardenDataVolume(config: AgentConfig): Promise<void> {
-	if (
-		config.runtime !== "docker" ||
-		!isWithin(config.dataDir, VOLUME_MOUNT_PATH)
-	) {
-		return;
-	}
-	const result = await hardenVolumeMounts({ backupDir: config.backupDir });
-	if (result.actions.length > 0) {
-		log.info("hardened the data volume mounts", { actions: result.actions });
-	}
-	if (result.errors.length > 0) {
-		log.warn("could not fully harden the data volume mounts", {
-			errors: result.errors,
-		});
-	}
 }
 
 /**
@@ -385,75 +337,24 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		state: () => game.state,
 	});
 
-	const ok = { ok: true } as const;
-	const handlers: RpcHandlers = {
-		"backup.changes": (p) => backupChanges.changes(p.scheduleId),
-		"backup.create": (p) => backups.create(p.name, p.scheduleId),
-		"backup.delete": (p) => backups.delete(p.id),
-		"backup.fetch": (p) => backups.fetch(p),
-		"backup.getExclude": () => backups.getExclude(),
-		"backup.list": () => backups.list(),
-		"backup.restore": (p) => withGrace(backups.restore(p.id), "backup.restore"),
-		"backup.setExclude": (p) => backups.setExclude(p.settings),
-		"backup.upload": (p) => backups.upload(p),
-		"config.apply": (p) =>
-			withGrace(game.applyConfig(p.config, p.restart), "config.apply"),
-		"console.command": async (p) => {
-			await game.sendCommand(p.command);
-			players.invalidate();
-			return ok;
-		},
-		"console.history": async (p) => ({ lines: game.console.history(p.lines) }),
-		"database.create": (p) => databaseManager.create(p),
-		"database.delete": (p) => databaseManager.delete(p),
-		"database.list": () => databaseManager.list(),
-		"database.loadDump": (p) => databaseManager.loadDump(p),
-		"database.setPassword": (p) => databaseManager.setPassword(p),
-		"fs.chmod": (p) => files.chmod(p.path, p.mode),
-		"fs.compress": (p) => files.compress(p.paths, p.destination),
-		"fs.copy": (p) => files.copy(p.from, p.to),
-		"fs.delete": (p) => files.delete(p.paths),
-		"fs.extract": (p) => files.extract(p.path, p.destination),
-		"fs.list": (p) => files.list(p.path),
-		"fs.mkdir": (p) => files.mkdir(p.path),
-		"fs.pull": (p) => files.pull(p.path, p.url),
-		"fs.readChunk": (p) => files.readChunk(p.path, p.offset, p.length),
-		"fs.readText": (p) => files.readText(p.path),
-		"fs.rename": (p) => files.rename(p.from, p.to),
-		"fs.search": (p) => searchFiles(files, p),
-		"fs.stat": (p) => files.stat(p.path),
-		"fs.uploadAbort": (p) => uploads.abort(p.uploadId),
-		"fs.uploadBegin": (p) => uploads.begin(p.path, p.size, p.streaming),
-		"fs.uploadChunk": (p) => uploads.chunk(p.uploadId, p.offset, p.data),
-		"fs.uploadEnd": (p) => uploads.end(p.uploadId, p.size),
-		"fs.writeText": (p) => files.writeText(p.path, p.content),
-		"game.reinstall": (p) =>
-			withGrace(game.reinstall(p.wipeData), "game.reinstall"),
-		"host.cancelShutdown": () => shutdown.cancel(),
-		"host.prepareShutdown": (p) => shutdown.prepare(p),
-		"players.list": () => players.list(),
-		"power.kill": async () => {
-			await game.kill();
-			return ok;
-		},
-		"power.restart": () => withGrace(game.restart(), "power.restart"),
-		"power.start": () => withGrace(game.start(), "power.start"),
-		"power.stop": () => withGrace(game.stop(), "power.stop"),
-		"sftp.revoke": async (p) => ({ closed: sftpServer.revoke(p.userIds) }),
-		"sftp.status": async () => sftpServer.status(),
-		"status.get": async () => ({
-			config: game.config,
-			state: game.state,
-			stats: stats.latest,
-		}),
-		"world.activate": (p) => worlds.activate(p.name),
-		"world.delete": (p) => worlds.delete(p.name),
-		"world.import": (p) => worlds.import(p.path, p.name, p.activate),
-		"world.list": (p) => worlds.list(p.sizes),
-		"world.reset": (p) => worlds.reset(p.name, p.seed),
-	};
 	// v6 M1: mutating RPCs answer `busy` while the host is shutting down.
-	const guardedHandlers = shutdown.guard(backupChanges.track(handlers));
+	const guardedHandlers = shutdown.guard(
+		backupChanges.track(
+			agentRpcHandlers({
+				backupChanges,
+				backups,
+				databaseManager,
+				files,
+				game,
+				players,
+				sftpServer,
+				shutdown,
+				stats,
+				uploads,
+				worlds,
+			})
+		)
+	);
 
 	const handleMessage = (message: ControlToAgentMessage) => {
 		switch (message.type) {

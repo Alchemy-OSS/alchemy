@@ -18,7 +18,6 @@ import { join, resolve } from "node:path";
 import { ensureEgressPolicy } from "@alchemy/agent/service";
 import { GAMES } from "@alchemy/shared/games";
 import { spawnSync } from "bun";
-import { SHELL_HELPERS } from "../src/boot-shell";
 import {
 	buildBunBundle,
 	bundleCacheKey,

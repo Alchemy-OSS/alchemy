@@ -126,7 +126,7 @@ class SilentDriver implements RuntimeDriver {
 describe("GameManager: started by the query", () => {
 	let dir = "";
 	let cleanup: () => Promise<void> = async () => undefined;
-	let server: Awaited<ReturnType<typeof Bun.udpSocket>> | null = null;
+	let server: { close: () => void } | null = null;
 	beforeEach(async () => {
 		({ cleanup, dir } = await tempDir());
 	});
@@ -157,7 +157,7 @@ describe("GameManager: started by the query", () => {
 			0x00,
 			0x01,
 		]);
-		server = await Bun.udpSocket({
+		const socket = await Bun.udpSocket({
 			hostname: "127.0.0.1",
 			socket: {
 				data(sock, _data, port, address) {
@@ -165,6 +165,7 @@ describe("GameManager: started by the query", () => {
 				},
 			},
 		});
+		server = socket;
 		const events: AgentEvent[] = [];
 		const game = new GameManager({
 			dataDir: join(dir, "data"),
@@ -174,7 +175,7 @@ describe("GameManager: started by the query", () => {
 			timings: { startedFallbackMs: 60_000, stopCommandTimeoutMs: 50 },
 		});
 		await game.onWelcome(
-			configOf(GAMES.gmod, { queryPort: server.port, startedPattern: "never" })
+			configOf(GAMES.gmod, { queryPort: socket.port, startedPattern: "never" })
 		);
 		expect(game.state).toBe("starting");
 		await waitFor(() => game.state === "running", { timeoutMs: 15_000 });

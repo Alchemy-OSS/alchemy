@@ -1,16 +1,6 @@
+import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import {
-	chmod,
-	copyFile,
-	lstat,
-	mkdir,
-	readFile,
-	rename,
-	rm,
-	writeFile,
-} from "node:fs/promises";
-import { dirname, join } from "node:path";
-import {
-	DATABASE_DUMP_DIR,
 	DATABASE_ENGINES,
 	type DatabaseEngineId,
 	type DatabaseLimits,
@@ -20,11 +10,9 @@ import {
 
 import { AgentError, isErrno } from "../errors";
 import { createLogger } from "../log";
-import { dropsTo, spawnIdentity } from "../owned";
-import type { Owner } from "../owner";
 import { Mutex, randomId } from "../util";
-import { DATABASE_ENGINE_DEFINITIONS } from "./docker-driver";
 import type { DatabaseDriver } from "./driver";
+import { type DumpFiles, dumpPath } from "./dump-files";
 import { assertDatabaseTarget, assertPassword } from "./engine";
 
 const log = createLogger("databases");
@@ -47,94 +35,6 @@ interface StoredState {
 	engines: Partial<Record<DatabaseEngineId, StoredEngine>>;
 }
 
-/**
- * Moves dump files between the root only work folder and the game data
- * folder. The data folder belongs to the game, which could plant a
- * symlink there, so the default implementation reads and writes inside it
- * as the game's own user and never as root.
- */
-export interface DumpFiles {
-	/** Copy a work file into the data folder at `rel`. */
-	put: (workFile: string, rel: string) => Promise<void>;
-	/** Copy `rel` out of the data folder; false when there is no such file. */
-	take: (rel: string, workFile: string) => Promise<boolean>;
-	/** When `rel` was written (ms), or null when it is not a regular file. */
-	time: (rel: string) => Promise<number | null>;
-}
-
-async function spawnOwned(
-	args: string[],
-	owner: Owner,
-	io: { stdin?: string; stdout?: string }
-): Promise<number> {
-	const proc = Bun.spawn(args, {
-		...spawnIdentity(owner),
-		stderr: "ignore",
-		stdin: io.stdin ? Bun.file(io.stdin) : "ignore",
-		stdout: io.stdout ? Bun.file(io.stdout) : "ignore",
-	});
-	return await proc.exited;
-}
-
-/** {@link DumpFiles} on the game data folder, acting as its owner. */
-export function ownedDumpFiles(
-	dataDir: string,
-	owner: () => Owner | null
-): DumpFiles {
-	return {
-		put: async (workFile, rel) => {
-			const target = join(dataDir, rel);
-			const identity = owner();
-			if (!dropsTo(identity)) {
-				await mkdir(dirname(target), { recursive: true });
-				await copyFile(workFile, target);
-				return;
-			}
-			const made = await spawnOwned(
-				["mkdir", "-p", "--", dirname(target)],
-				identity,
-				{}
-			);
-			const copied =
-				made === 0
-					? await spawnOwned(["dd", `of=${target}`, "status=none"], identity, {
-							stdin: workFile,
-						})
-					: made;
-			if (copied !== 0) {
-				throw new Error("Could not write the dump into the data folder");
-			}
-		},
-		take: async (rel, workFile) => {
-			const source = join(dataDir, rel);
-			const identity = owner();
-			if (!dropsTo(identity)) {
-				try {
-					await copyFile(source, workFile);
-					return true;
-				} catch (error) {
-					if (isErrno(error, "ENOENT")) {
-						return false;
-					}
-					throw error;
-				}
-			}
-			const code = await spawnOwned(["cat", "--", source], identity, {
-				stdout: workFile,
-			});
-			return code === 0;
-		},
-		time: async (rel) => {
-			try {
-				const info = await lstat(join(dataDir, rel));
-				return info.isFile() ? Math.round(info.mtimeMs) : null;
-			} catch {
-				return null;
-			}
-		},
-	};
-}
-
 export interface DatabaseManagerOptions {
 	driver: DatabaseDriver;
 	files: DumpFiles;
@@ -142,12 +42,6 @@ export interface DatabaseManagerOptions {
 	now?: () => number;
 	/** Root only folder on the data volume (state, work files, engine folders). */
 	rootDir: string;
-}
-
-/** Path of a database's dump inside the game data folder. */
-export function dumpPath(engine: DatabaseEngineId, name: string): string {
-	const extension = DATABASE_ENGINE_DEFINITIONS[engine].dumpExtension;
-	return `${DATABASE_DUMP_DIR}/${engine}/${name}.${extension}`;
 }
 
 /**
