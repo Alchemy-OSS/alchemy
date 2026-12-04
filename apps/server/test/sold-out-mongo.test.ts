@@ -74,7 +74,7 @@ const priced = (
 });
 
 /** Live stock: ember only in hel1 (closed sin has it too), blaze in fsn1. */
-const STOCK = {
+const STOCK: Record<string, Record<string, boolean>> = {
 	[PLANS.blaze.hetznerServerType]: { fsn1: true, nbg1: false },
 	[PLANS.ember.hetznerServerType]: {
 		fsn1: false,
