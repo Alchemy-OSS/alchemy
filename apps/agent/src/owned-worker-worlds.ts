@@ -9,7 +9,6 @@ import type { FsWorkerSafeFs } from "./owned-worker-safe-fs";
  * globals.
  */
 export function fsWorkerWorlds(
-	fs: typeof import("node:fs"),
 	path: typeof import("node:path"),
 	safeFs: FsWorkerSafeFs
 ) {

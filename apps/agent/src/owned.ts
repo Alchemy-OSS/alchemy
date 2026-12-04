@@ -7,6 +7,9 @@ import type { FileIdentity, FsOp, FsOpResult } from "./owned-ops";
 import { FS_WORKER_SOURCE } from "./owned-worker";
 import type { Owner } from "./owner";
 
+/** The op shape `runFsOps` takes, for callers that build ops themselves. */
+export type { FsOp } from "./owned-ops";
+
 const HELPER_TIMEOUT_MS = HOUR_MS;
 
 const HELPER_SCRIPT = `const fs = require("node:fs");
