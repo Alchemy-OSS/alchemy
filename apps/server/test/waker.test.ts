@@ -1,12 +1,4 @@
-import {
-	afterAll,
-	beforeAll,
-	beforeEach,
-	describe,
-	expect,
-	test,
-} from "bun:test";
-import { closeDb, createDb, syncIndexes } from "@alchemy/db";
+import { describe, expect, test } from "bun:test";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
@@ -34,37 +26,11 @@ import {
 } from "../src/routes/waker";
 import { resolveWakerServerId, wakerLocations } from "../src/services/wakers";
 import { createGameServer, createTestApp } from "./helpers/app";
-import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";
+import { registerMongoSuite } from "./helpers/mongo-suite";
 
-let mongo: TestMongo | null = null;
-
-beforeAll(async () => {
-	mongo = await startTestMongo();
-	if (mongo) {
-		await createDb({ DATABASE_URL: mongo.uri });
-		await syncIndexes();
-	}
-}, 300_000);
-
-afterAll(async () => {
-	if (mongo) {
-		await closeDb();
-		await mongo.stop();
-	}
+const itMongo = registerMongoSuite({
+	models: [GameServer, ProvisionJob, ActivityLog, WakerNode],
 });
-
-beforeEach(async () => {
-	if (mongo) {
-		await Promise.all([
-			GameServer.deleteMany({}),
-			ProvisionJob.deleteMany({}),
-			ActivityLog.deleteMany({}),
-			WakerNode.deleteMany({}),
-		]);
-	}
-});
-
-const itMongo = mongoTest(() => mongo);
 
 const TOKEN = "w".repeat(40);
 const wakerHeaders = (overrides: Record<string, string> = {}) => {
