@@ -266,15 +266,15 @@ describe("runtime config of the new games", () => {
 		expect(configOf("terraria").stopCommand).toBe("exit");
 	});
 
-	test("extra mounts: Garry's Mod only, and only for an agent that applies them", () => {
-		expect(configOf("gmod").extraMounts).toEqual([
-			{
-				source: "garrysmod/data",
-				target: "/home/gmod/server/garrysmod/data",
-			},
-		]);
-		for (const game of NEW_GAMES.filter((g) => g.id !== "gmod")) {
-			expect("extraMounts" in configOf(game.id)).toBe(false);
+	test("extra mounts: as the game declares, only for an agent that applies them", () => {
+		const withMounts = NEW_GAMES.filter((g) => g.extraMounts).map((g) => g.id);
+		expect(withMounts.sort()).toEqual(["gmod", "satisfactory"]);
+		for (const game of NEW_GAMES) {
+			const config = configOf(game.id);
+			expect("extraMounts" in config).toBe(withMounts.includes(game.id));
+			if (game.extraMounts) {
+				expect(config.extraMounts).toEqual(game.extraMounts);
+			}
 		}
 		const stored = fillGeneratedSecrets(GAMES.gmod, {}).variables;
 		// An agent from before the batch would ignore the mount: refused.

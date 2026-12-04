@@ -299,7 +299,7 @@ describe("catalog", () => {
 			{ source: "garrysmod/data", target: "/home/gmod/server/garrysmod/data" },
 		]);
 		for (const id of NEW_GAMES) {
-			if (id !== "gmod") {
+			if (id !== "gmod" && id !== "satisfactory") {
 				expect(game(id).extraMounts).toBeUndefined();
 			}
 		}

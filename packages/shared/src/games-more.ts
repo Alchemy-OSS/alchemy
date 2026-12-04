@@ -226,8 +226,10 @@ export const MORE_GAMES: Record<
 		recommendedPlan: "spark",
 		shortName: "L4D2",
 		sourceInfo: { description: "Left 4 Dead 2", folder: "left4dead2" },
+		// srcds block-buffers stdout without a TTY, so the Steam lines come late;
+		// the stderr breakpad line for app 550 comes once the first map is up.
 		startedPattern:
-			"VAC secure mode is activated|Connection to Steam servers successful",
+			"Setting breakpad minidump AppID = 550$|VAC secure mode is activated|Connection to Steam servers successful",
 		steamAppId: 550,
 		stopCommand: "quit",
 		variables: [
@@ -489,8 +491,10 @@ export const MORE_GAMES: Record<
 		docsUrl: "https://github.com/Danixu/project-zomboid-server-docker",
 		// SERVERNAME names the save and the files above; changing it would
 		// start a new world, so it is fixed. The JVM heap stays under the
-		// container's memory limit.
+		// container's memory limit. sqlite-jdbc unpacks its native library to
+		// /tmp, a noexec tmpfs in the container, so it uses the game folder.
 		env: {
+			JAVA_TOOL_OPTIONS: "-Dorg.sqlite.tmpdir=/home/steam/pz-dedicated",
 			MEMORY: "{{HEAP_MB}}m",
 			PORT: "16261",
 			SERVERNAME: "servertest",
@@ -834,6 +838,9 @@ export const MORE_GAMES: Record<
 			SKIPUPDATE: "false",
 			VMOVERRIDE: "true",
 		},
+		// The image's init chowns /tmp/dumps under set -e and the container's
+		// tmpfs /tmp hides it (exit on start), so the dumps live on the volume.
+		extraMounts: [{ source: "logs/dumps", target: "/tmp/dumps" }],
 		family: "generic",
 		fileOwner: "1000:1000",
 		firstBootMinutes: 10,
