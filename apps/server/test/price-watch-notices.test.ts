@@ -53,7 +53,7 @@ describe("notice terms", () => {
 				mode: "subscription",
 				productKey: "plan:spark",
 			}).map((line) => line.label)
-		).toEqual(["Spark plan, per month"]);
+		).toEqual(["Small plan, per month"]);
 		expect(
 			noticeLines(changes, {
 				addonsOn: ["static-ip"],
@@ -61,7 +61,7 @@ describe("notice terms", () => {
 				productKey: "plan:spark",
 			}).map((line) => line.label)
 		).toEqual([
-			"Spark plan, per hour running",
+			"Small plan, per hour running",
 			"Static IP + wake-on-connect, per hour running",
 		]);
 		expect(
@@ -139,7 +139,7 @@ describe("price notices", () => {
 		expect(emails[0]?.to).toBe("owner@example.com");
 		expect(emails[0]?.subject).toContain("Server srv1");
 		expect(emails[0]?.text).toContain(
-			"Spark plan, per month: $29.99 now, $31.99 from 11 January 2027"
+			"Small plan, per month: $29.99 now, $31.99 from 11 January 2027"
 		);
 		expect(emails[0]?.html).toContain("https://app.test/servers/srv1/settings");
 		expect(activity).toEqual(["billing.price_notice"]);

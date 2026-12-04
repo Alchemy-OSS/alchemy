@@ -16,7 +16,7 @@ const T0 = new Date("2026-12-01T00:00:00.000Z");
 const T1 = new Date("2026-12-01T06:00:00.000Z");
 const ECB = { ok: true as const, value: { date: "2026-11-30", rate: 1.09 } };
 const SPARK_RISE_LINE =
-	/Spark plan, per month in Europe: cost \$\d+\.\d{4} \(was \$\d+\.\d{4}\), price \$29\.99, margin -?\d+\.\d%/;
+	/Small plan, per month in Europe: cost \$\d+\.\d{4} \(was \$\d+\.\d{4}\), price \$29\.99, margin -?\d+\.\d%/;
 
 function twoRuns(factor: number) {
 	const base = evaluatePriceWatch({

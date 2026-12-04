@@ -117,7 +117,7 @@ describe("installPriceBook", () => {
 describe("price wording", () => {
 	it("names a price the way a customer reads it", () => {
 		expect(priceLabel("plan", "spark", "priceHibernatedHourlyCents")).toBe(
-			"Spark plan, per hour asleep"
+			"Small plan, per hour asleep"
 		);
 		expect(priceLabel("addon", "static-ip", "priceMonthlyCents")).toBe(
 			`${STATIC_IP_ADDON.name}, per month`

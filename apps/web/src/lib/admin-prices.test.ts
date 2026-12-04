@@ -30,7 +30,7 @@ const item = (overrides: Partial<PriceWatchItem>): PriceWatchItem => ({
 
 describe("operator price page", () => {
 	test("labels an item the way the price is sold, with its zone", () => {
-		expect(priceItemLabel(item({}))).toBe("Spark plan, per month · Europe");
+		expect(priceItemLabel(item({}))).toBe("Small plan, per month · Europe");
 		expect(
 			priceItemLabel(item({ id: "static-ip", kind: "addon", zone: null }))
 		).toBe("Static IP + wake-on-connect, per month");
