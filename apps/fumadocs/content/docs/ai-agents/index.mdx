@@ -67,7 +67,7 @@ The same package has a command line tool. Add `--json` for output a script or
 an agent can read.
 
 ```bash
-export ALCHEMY_API_URL=https://api.example.com
+export ALCHEMY_API_URL=%API_URL%
 export ALCHEMY_API_KEY=agc_...
 bunx @amajorai/alchemy-sdk servers --json
 bunx @amajorai/alchemy-sdk wake lobby --wait
@@ -87,7 +87,7 @@ The MCP server and the SDK have no built-in address, so your key is only ever
 sent where you point it. The **Connect an AI agent** card on
 **Account, API keys** in the dashboard shows the address to use. If you run
 Alchemy yourself, it is the address your API answers on. The examples in
-these docs use `https://api.example.com` in its place.
+these docs use the hosted address, `%API_URL%`.
 
 ## Docs for agents
 

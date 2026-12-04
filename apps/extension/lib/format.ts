@@ -150,13 +150,14 @@ export function sleepFooter(
 // ---------------------------------------------------------------------------
 
 /**
- * Request header and value announcing the plan and game ids this build parses
+ * Request header and value announcing the plan ids, game ids and permissions
+ * (`members`) this build parses
  * (`CLIENT_CAPABILITIES_HEADER` / `formatClientCapabilities()` in
  * `@alchemy/shared/api`; kept local so the popup does not bundle zod, a
  * test checks they match).
  */
 export const CAPABILITIES_HEADER = "X-Alchemy-Client-Capabilities";
-export const CAPABILITIES_VALUE = "plans-v5,games-v8";
+export const CAPABILITIES_VALUE = "plans-v5,games-v8,members-admin";
 
 /**
  * Hetzner network zone per location (`LOCATIONS[].networkZone` in

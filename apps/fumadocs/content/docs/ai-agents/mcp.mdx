@@ -30,7 +30,8 @@ settings yourself. Never paste it into a chat.
 The MCP server has no built-in address, so it only sends your key where you
 tell it to. The **Connect an AI agent** card on **Account, API keys** shows the
 address, with the snippets below already filled in. The examples here use
-`https://api.example.com` in its place. It must start with `https://`; plain
+the hosted address, `%API_URL%`; if you run Alchemy yourself, put your own
+API address in its place. It must start with `https://`; plain
 `http://` is accepted only for `localhost`.
 
 ## 3. Add it to your agent
@@ -41,7 +42,7 @@ address, with the snippets below already filled in. The examples here use
 Run this once in a terminal, with your own address and key:
 
 ```bash
-claude mcp add --env ALCHEMY_API_URL=https://api.example.com --env ALCHEMY_API_KEY=agc_your_key_here --transport stdio alchemy -- npx -y @amajorai/alchemy-mcp
+claude mcp add --env ALCHEMY_API_URL=%API_URL% --env ALCHEMY_API_KEY=agc_your_key_here --transport stdio alchemy -- npx -y @amajorai/alchemy-mcp
 ```
 
 To keep the key out of your shell history, set it first with
@@ -60,7 +61,7 @@ Open the Claude menu, choose **Settings**, then **Developer**, then
       "command": "npx",
       "args": ["-y", "@amajorai/alchemy-mcp"],
       "env": {
-        "ALCHEMY_API_URL": "https://api.example.com",
+        "ALCHEMY_API_URL": "%API_URL%",
         "ALCHEMY_API_KEY": "agc_your_key_here"
       }
     }
@@ -84,7 +85,7 @@ project) or of one project:
       "command": "npx",
       "args": ["-y", "@amajorai/alchemy-mcp"],
       "env": {
-        "ALCHEMY_API_URL": "https://api.example.com",
+        "ALCHEMY_API_URL": "%API_URL%",
         "ALCHEMY_API_KEY": "agc_your_key_here"
       }
     }
@@ -117,7 +118,7 @@ stores it securely, so it is never written in the file:
       "command": "npx",
       "args": ["-y", "@amajorai/alchemy-mcp"],
       "env": {
-        "ALCHEMY_API_URL": "https://api.example.com",
+        "ALCHEMY_API_URL": "%API_URL%",
         "ALCHEMY_API_KEY": "${input:alchemy-api-key}"
       }
     }
@@ -138,14 +139,14 @@ args = ["-y", "@amajorai/alchemy-mcp"]
 env_vars = ["ALCHEMY_API_KEY"]
 
 [mcp_servers.alchemy.env]
-ALCHEMY_API_URL = "https://api.example.com"
+ALCHEMY_API_URL = "%API_URL%"
 ```
 
 Then set `ALCHEMY_API_KEY` in the shell that starts Codex. Or add it in
 one command:
 
 ```bash
-codex mcp add alchemy --env ALCHEMY_API_URL=https://api.example.com --env ALCHEMY_API_KEY=agc_your_key_here -- npx -y @amajorai/alchemy-mcp
+codex mcp add alchemy --env ALCHEMY_API_URL=%API_URL% --env ALCHEMY_API_KEY=agc_your_key_here -- npx -y @amajorai/alchemy-mcp
 ```
 
 </Tab>
@@ -161,7 +162,7 @@ Add the same block as for Claude Desktop:
       "command": "npx",
       "args": ["-y", "@amajorai/alchemy-mcp"],
       "env": {
-        "ALCHEMY_API_URL": "https://api.example.com",
+        "ALCHEMY_API_URL": "%API_URL%",
         "ALCHEMY_API_KEY": "agc_your_key_here"
       }
     }

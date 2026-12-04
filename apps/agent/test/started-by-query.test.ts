@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { join } from "node:path";
 import { GAMES } from "@alchemy/shared/games";
 import type {
@@ -21,7 +21,7 @@ const INFO: A2sInfo = { bots: 0, max: 16, name: "Alchemy GMod", players: 0 };
 
 /** The GameManager surface the watch reads, with a counted query. */
 function fakeGame(config: GameRuntimeConfig, answerAfter: number) {
-	const calls: { at: number; host: string; port: number }[] = [];
+	const calls: { host: string; port: number }[] = [];
 	const game = {
 		config: config as GameRuntimeConfig | null,
 		markRunning(reason?: string) {
@@ -32,26 +32,46 @@ function fakeGame(config: GameRuntimeConfig, answerAfter: number) {
 		state: "starting" as PowerState,
 	};
 	const query = (host: string, port: number) => {
-		calls.push({ at: performance.now(), host, port });
+		calls.push({ host, port });
 		return Promise.resolve(calls.length >= answerAfter ? INFO : null);
 	};
 	return { calls, game, query };
 }
 
+/** Run the timers due in `ms`, then let the awaited query answers settle. */
+async function advance(ms: number): Promise<void> {
+	jest.advanceTimersByTime(ms);
+	for (let turn = 0; turn < 5; turn += 1) {
+		await Promise.resolve();
+	}
+}
+
 describe("started by the A2S query", () => {
+	beforeEach(() => {
+		jest.useFakeTimers();
+	});
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
 	test("a starting A2S game is running once it answers", async () => {
 		const { calls, game, query } = fakeGame(configOf(GAMES.gmod), 3);
 		new StartedByQuery(game, { intervalMs: 5, query }).watch();
-		await waitFor(() => game.state === "running");
+		for (let tick = 0; tick < 3; tick += 1) {
+			expect(game.state).toBe("starting");
+			await advance(5);
+		}
+		expect(game.state).toBe("running");
 		expect(game.reasons).toEqual([STARTED_BY_QUERY_REASON]);
 		expect(calls).toHaveLength(3);
-		expect(calls[0]).toMatchObject({ host: "127.0.0.1", port: 27_015 });
+		expect(calls[0]).toEqual({ host: "127.0.0.1", port: 27_015 });
 	});
 
 	test("asks the query port, not the game port", async () => {
 		const { calls, game, query } = fakeGame(configOf(GAMES.rust), 1);
 		new StartedByQuery(game, { intervalMs: 5, query }).watch();
-		await waitFor(() => game.state === "running");
+		await advance(5);
+		expect(game.state).toBe("running");
 		expect(calls[0]?.port).toBe(28_017);
 	});
 
@@ -63,7 +83,7 @@ describe("started by the A2S query", () => {
 		]) {
 			const { calls, game, query } = fakeGame(config, 1);
 			new StartedByQuery(game, { intervalMs: 5, query }).watch();
-			await Bun.sleep(40);
+			await advance(50);
 			expect(calls).toEqual([]);
 			expect(game.state).toBe("starting");
 		}
@@ -72,11 +92,12 @@ describe("started by the A2S query", () => {
 	test("stops asking when the run leaves starting another way", async () => {
 		const { calls, game, query } = fakeGame(configOf(GAMES.l4d2), 1000);
 		new StartedByQuery(game, { intervalMs: 5, query }).watch();
-		await waitFor(() => calls.length >= 2);
+		await advance(5);
+		await advance(5);
+		expect(calls).toHaveLength(2);
 		game.state = "running";
-		const asked = calls.length;
-		await Bun.sleep(40);
-		expect(calls.length).toBeLessThanOrEqual(asked + 1);
+		await advance(50);
+		expect(calls).toHaveLength(2);
 		expect(game.reasons).toEqual([]);
 	});
 
@@ -84,14 +105,15 @@ describe("started by the A2S query", () => {
 		const { calls, game, query } = fakeGame(configOf(GAMES.gmod), 1);
 		const watch = new StartedByQuery(game, { intervalMs: 100, query });
 		watch.watch();
-		await Bun.sleep(50);
-		const second = performance.now();
+		await advance(50);
 		watch.watch();
-		// The first loop's tick (100 ms after the first watch) must not ask;
-		// the one question comes from the second loop, 100 ms after its watch.
-		await waitFor(() => game.state === "running", { timeoutMs: 2000 });
+		// The first loop's tick, 100 ms after the first watch, must not ask.
+		await advance(50);
+		expect(calls).toEqual([]);
+		// The one question comes from the second loop, 100 ms after its watch.
+		await advance(50);
 		expect(calls).toHaveLength(1);
-		expect((calls[0]?.at ?? 0) - second).toBeGreaterThanOrEqual(90);
+		expect(game.state).toBe("running");
 		expect(game.reasons).toEqual([STARTED_BY_QUERY_REASON]);
 	});
 });
