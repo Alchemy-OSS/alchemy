@@ -8,7 +8,6 @@ import { GAME_LIST } from "@alchemy/shared/games";
 import {
   buildDocsSitemap,
   docsSeoTitle,
-  isUnindexedDocsPage,
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
   MIN_DESCRIPTION_LENGTH,
@@ -68,9 +67,8 @@ function readPages(): ContentPage[] {
   });
 }
 
-const ALL_PAGES = readPages();
-/** The pages search engines see; the generated endpoint pages are not. */
-const PAGES = ALL_PAGES.filter((page) => !isUnindexedDocsPage(page.slugs));
+/** Every docs page, the generated API reference included. */
+const PAGES = readPages();
 
 /** Values that more than one page uses, with the pages that use them. */
 function duplicates(values: [key: string, file: string][]): string[] {
@@ -90,7 +88,7 @@ describe("docs front matter", () => {
   });
 
   test("every page has a title", () => {
-    const missing = ALL_PAGES.filter(
+    const missing = PAGES.filter(
       (page) => typeof page.title !== "string" || !page.title.trim(),
     ).map((page) => page.file);
     expect(missing).toEqual([]);

@@ -4,8 +4,8 @@ import { openapi, pickOperations } from "@/lib/openapi";
 import { OpenAPIPage } from "./api-page.client";
 
 /**
- * Server component for the `<OpenAPIPage />` of the generated endpoint pages
- * (`content/docs/api/explorer`). It hands the client renderer only the
+ * Server component for the `<OpenAPIPage />` of the generated API reference pages
+ * (`content/docs/api/reference`). It hands the client renderer only the
  * operations of this page, not the whole document.
  *
  * Kept out of `@/lib/openapi` so the UI is only pulled into the page render

@@ -5,7 +5,7 @@ import { createOpenAPI } from "fumadocs-openapi/server";
 import { resolveSiteUrls } from "./site";
 
 /**
- * The schema id the generated endpoint pages name in
+ * The schema id the generated reference pages name in
  * `<APIPage document="alchemy" />`.
  */
 export const OPENAPI_DOCUMENT_ID = "alchemy";
@@ -16,14 +16,35 @@ const DOCUMENT_VERSION = "v4";
 /**
  * The OpenAPI 3.1 document of every route, built from the route registry in
  * `@alchemy/shared/openapi`: the same document the API serves at
- * `/api/openapi.json`, so the endpoint pages cannot drift from the API. The
+ * `/api/openapi.json`, so the reference pages cannot drift from the API. The
  * server address is the API the docs point at (`%API_URL%`).
  */
 export function alchemyOpenApiDocument(): Document {
-  return buildOpenApiDocument(API_ROUTES, {
-    serverUrl: resolveSiteUrls().apiUrl,
-    version: DOCUMENT_VERSION,
-  }) as Document;
+  return {
+    ...buildOpenApiDocument(API_ROUTES, {
+      serverUrl: resolveSiteUrls().apiUrl,
+      version: DOCUMENT_VERSION,
+    }),
+    tags: referenceTags(API_ROUTES),
+  } as Document;
+}
+
+/**
+ * One OpenAPI tag per route group, in registry order, with the description
+ * that becomes the front matter of its reference page
+ * (`content/docs/api/reference/<tag>.mdx`).
+ */
+export function referenceTags(
+  routes: readonly { tag: string }[],
+): { description: string; name: string }[] {
+  const counts = new Map<string, number>();
+  for (const { tag } of routes) {
+    counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+  return [...counts].map(([name, count]) => ({
+    description: `${count === 1 ? "The" : `All ${count}`} ${name} ${count === 1 ? "route" : "routes"} of the Alchemy API: auth, permissions, parameters, schemas and a request playground.`,
+    name,
+  }));
 }
 
 /**

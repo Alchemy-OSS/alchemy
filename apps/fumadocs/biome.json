@@ -15,7 +15,7 @@
       "!.source",
       "!src/components/anatomy",
       "!**/*.generated.ts",
-      "!content/docs/api/explorer",
+      "!content/docs/api/reference",
       "!**/*.excalidraw",
       "!public/diagrams"
     ]

@@ -160,7 +160,7 @@ The full documentation is the site in [`apps/fumadocs`](apps/fumadocs). Run `bun
 | `bun run check` and `bun run fix` | Lint and format with Ultracite (Biome) |
 | `bun test` (in a package) | That package's tests |
 | `bun run coverage` | Every unit suite with coverage, compared with the committed floors |
-| `bun scripts/generate-api-reference.ts` | Regenerate the API reference after changing a route |
+| `bun run --cwd apps/fumadocs generate:openapi` | Regenerate the API reference (fumadocs-openapi) after changing a route |
 | `HCLOUD_TOKEN=… bun scripts/check-unit-economics.ts` | Compare plan prices with Hetzner's live prices; fails below a 10% margin |
 | `HCLOUD_TOKEN=… bun scripts/hetzner-preflight.ts` | Report sold-out server types per location |
 

@@ -51,7 +51,7 @@ export function getMDXComponents(components?: MDXComponents) {
     LogDrainTable,
     Mermaid,
     MetricsTable,
-    // The generated endpoint pages (`api/explorer`) render through this.
+    // The generated API reference pages (`api/reference`) render through this.
     OpenAPIPage: APIPage,
     PlanTable,
     PlatformAlertsTable,

@@ -150,9 +150,10 @@ Token buckets per user:
 
 ## Reference
 
-Every route is also listed with its schemas in the generated
-[reference](/docs/api/reference), built from the OpenAPI document at
-`GET /api/openapi.json`.
+Every route is also in the [reference](/docs/api/reference), rendered by
+Fumadocs' OpenAPI plugin from the document at `GET /api/openapi.json`: its
+auth, permission, parameters, request and response schemas, and a playground
+to send a test request.
 
 <Cards>
   <Card title="API keys" href="/docs/api/api-keys">
@@ -185,7 +186,7 @@ Every route is also listed with its schemas in the generated
   <Card title="WebSocket" href="/docs/api/websocket">
     Live console, stats, power, players, schedules, access changes, disk alerts
   </Card>
-  <Card title="Generated reference" href="/docs/api/reference">
-    Every route with auth, permission and JSON schemas
+  <Card title="Reference" href="/docs/api/reference">
+    Every route from the OpenAPI document, with schemas and a playground
   </Card>
 </Cards>

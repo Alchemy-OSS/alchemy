@@ -70,7 +70,7 @@ For `apps/fumadocs`, also run `bun run build`: the docs tables are generated fro
   them, as `dtoForClient` does for plan ids). Agents in the field are older than the
   control plane: negotiate new abilities through `hello.features`.
 - **Routes:** after changing a route or schema in `packages/shared/src/openapi.ts`,
-  run `bun scripts/generate-api-reference.ts` and commit the regenerated docs
+  run `bun run --cwd apps/fumadocs generate:openapi` and commit the regenerated docs
   reference.
 - **Prices:** never change a price in `packages/shared/src/plans.ts` without running
   `bun scripts/check-unit-economics.ts` against live Hetzner prices. Every price on

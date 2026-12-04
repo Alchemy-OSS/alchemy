@@ -62,20 +62,45 @@ function authLine(security: unknown): string {
   return names.length > 0 ? names.join(" or ") : "None (public)";
 }
 
+/** A schema as a fenced JSON block under a bold label. */
+function schemaBlock(label: string, schema: unknown): string[] {
+  return [
+    "",
+    `**${label}**`,
+    "",
+    "```json",
+    JSON.stringify(schema, null, 2),
+    "```",
+  ];
+}
+
+/** Each media type of a request body or response, with its schema. */
+function contentBlocks(label: string, value: unknown): string[] {
+  const content = isRecord(value) ? value.content : undefined;
+  if (!isRecord(content)) {
+    return [];
+  }
+  return Object.entries(content).flatMap(([type, media]) =>
+    isRecord(media) && media.schema !== undefined
+      ? schemaBlock(`${label} (${type})`, media.schema)
+      : [],
+  );
+}
+
 /**
  * The Markdown of one operation from the OpenAPI document: method, path,
- * summary, access, auth and parameters. Schemas stay on the reference page,
- * which the result links to.
+ * summary, description (permission and version), auth, parameters, and the
+ * request and response schemas in full, for the Markdown copy of the page
+ * and `llms-full.txt`.
  */
 export function renderOperationMarkdown(
   document: unknown,
   { method, path }: EndpointOperation,
-  referenceUrl: string | undefined,
 ): string {
   const paths = isRecord(document) ? document.paths : undefined;
   const item = isRecord(paths) ? paths[path] : undefined;
   const operation = isRecord(item) ? item[method.toLowerCase()] : undefined;
-  const lines = [`\`${method.toUpperCase()} ${path}\``];
+  const lines = [`## \`${method.toUpperCase()} ${path}\``];
   if (!isRecord(operation)) {
     return lines.join("\n");
   }
@@ -86,9 +111,6 @@ export function renderOperationMarkdown(
     lines.push("", operation.description);
   }
   lines.push("", `- Auth: ${authLine(operation.security)}`);
-  if (typeof operation["x-alchemy-since"] === "string") {
-    lines.push(`- Since: ${operation["x-alchemy-since"]}`);
-  }
   if (typeof operation.operationId === "string") {
     lines.push(`- Operation id: \`${operation.operationId}\``);
   }
@@ -101,53 +123,55 @@ export function renderOperationMarkdown(
       typeof parameter.in === "string"
     ) {
       const required = parameter.required === true ? ", required" : "";
+      const type =
+        isRecord(parameter.schema) && typeof parameter.schema.type === "string"
+          ? `${parameter.schema.type}, `
+          : "";
       lines.push(
-        `- Parameter \`${parameter.name}\` (${parameter.in}${required})`,
+        `- Parameter \`${parameter.name}\` (${type}${parameter.in}${required})`,
       );
     }
   }
-  if (isRecord(operation.requestBody)) {
-    lines.push("- Request body: JSON");
-  }
-  if (referenceUrl) {
-    lines.push(
-      "",
-      `Request and response schemas: [API reference](${referenceUrl}).`,
-    );
+  lines.push(...contentBlocks("Request body", operation.requestBody));
+  const responses = isRecord(operation.responses) ? operation.responses : {};
+  for (const [status, response] of Object.entries(responses)) {
+    if (status === "default") {
+      continue;
+    }
+    const blocks = contentBlocks(`Response ${status}`, response);
+    if (blocks.length > 0) {
+      lines.push(...blocks);
+    } else if (isRecord(response) && typeof response.description === "string") {
+      lines.push("", `**Response ${status}**: ${response.description}`);
+    }
   }
   return lines.join("\n");
 }
 
 /**
- * The Markdown copy of a generated endpoint page (`api/explorer/<tag>/...`):
+ * The Markdown copy of a generated reference page (`api/reference/<tag>`):
  * each operation it renders, from the same document as the page. Returns
  * `null` when the page names no operation, so the caller falls back to the
  * processed Markdown.
  */
-export async function endpointMarkdown(
-  page: DocsPage,
-  source: { getPage: (slugs: string[]) => unknown },
-): Promise<string | null> {
+export async function endpointMarkdown(page: DocsPage): Promise<string | null> {
   const operations = parseEndpointOperations(await page.data.getText("raw"));
   if (operations.length === 0) {
     return null;
   }
-  // `api/explorer/<tag>/<file>` -> the tag page `api/reference/<tag>`.
-  const tag = page.slugs.at(-2);
-  const referenceSlugs = ["api", "reference", tag ?? ""];
-  const referenceUrl =
-    tag && source.getPage(referenceSlugs)
-      ? `/docs/${referenceSlugs.join("/")}`
-      : undefined;
   let document: unknown = null;
   try {
     document = (await openapi.getSchema(OPENAPI_DOCUMENT_ID)).bundled;
   } catch {
     document = null;
   }
-  return operations
-    .map((operation) =>
-      renderOperationMarkdown(document, operation, referenceUrl),
-    )
-    .join("\n\n");
+  const intro =
+    typeof page.data.description === "string" ? [page.data.description] : [];
+  return [
+    ...intro,
+    "Errors use the shared `ApiError` body: `{ error: { code, message, details? } }`.",
+    ...operations.map((operation) =>
+      renderOperationMarkdown(document, operation),
+    ),
+  ].join("\n\n");
 }

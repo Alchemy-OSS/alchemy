@@ -50,14 +50,6 @@ import {
 	WaitlistResponseSchema,
 } from "./availability";
 import {
-	CreateDatabaseInputSchema,
-	DatabaseResponseSchema,
-	DatabaseSecretResponseSchema,
-	DatabasesResponseSchema,
-	LoadDatabaseDumpInputSchema,
-	UpdateDatabaseInputSchema,
-} from "./databases";
-import {
 	AddCustomDomainInputSchema,
 	CustomDomainDtoSchema,
 	DomainsResponseSchema,
@@ -75,19 +67,14 @@ import {
 	UpdateNotificationChannelInputSchema,
 } from "./notifications";
 import { PlatformStatusDtoSchema } from "./observability";
+import { PRIORITY_SUPPORT_ROUTES } from "./openapi-addons";
 import { BACKUP_ROUTES } from "./openapi-backups";
 import { FILE_ROUTES } from "./openapi-files";
 import { MOD_ROUTES } from "./openapi-mods";
-import {
-	type ApiRoute,
-	Ok,
-	type RouteAccess,
-	type RouteAuth,
-	route,
-	SERVER_PATH as S,
-} from "./openapi-route";
-import { V7_ROUTES } from "./openapi-v7";
+import { operationOf } from "./openapi-operation";
+import { type ApiRoute, Ok, route, SERVER_PATH as S } from "./openapi-route";
 import { STEAM_UPDATE_ROUTES } from "./openapi-steam-updates";
+import { V7_ROUTES } from "./openapi-v7";
 import { WALLET_ROUTES } from "./openapi-wallet";
 import {
 	AcceptInviteResponseSchema,
@@ -104,11 +91,6 @@ import {
 	PlayerActionResponseSchema,
 	PlayersSnapshotSchema,
 } from "./players";
-import {
-	EnablePrioritySupportInputSchema,
-	PriorityAccountsResponseSchema,
-	PrioritySupportDtoSchema,
-} from "./priority-support";
 import { PowerStateSchema, StatsSchema } from "./protocol";
 import {
 	BadgeQuerySchema,
@@ -153,8 +135,9 @@ import {
  * `apps/server` is listed here with its auth, permission and schemas; the
  * server serves {@link buildOpenApiDocument}(API_ROUTES) at
  * `/api/openapi.json` and a contract test checks that the Hono app and
- * this list agree. The docs site renders a generated reference from the
- * same document (`scripts/generate-api-reference.ts`).
+ * this list agree. The docs site renders its API reference from the same
+ * document with fumadocs-openapi (`apps/fumadocs/scripts/generate-openapi.ts`).
+ * Each operation of the document is built in `openapi-operation.ts`.
  *
  * Paths use OpenAPI templates (`{id}`); Hono's `:id` form is
  * {@link toHonoPath}.
@@ -1223,134 +1206,6 @@ export const XPROMO_ROUTES: readonly ApiRoute[] = [
 	}),
 ];
 
-/**
- * Add-ons wave: priority support, an account add-on
- * (`@alchemy/shared/priority-support`). Listed before {@link V7_ROUTES},
- * which stay last in {@link API_ROUTES}.
- */
-export const PRIORITY_SUPPORT_ROUTES: readonly ApiRoute[] = [
-	route({
-		auth: "user",
-		method: "GET",
-		path: "/api/account/addons/priority-support",
-		response: PrioritySupportDtoSchema,
-		since: "v7",
-		summary:
-			"Priority support of the caller's account: on, paid until, and whether support requests carry the priority mark now",
-		tag: "Account",
-	}),
-	route({
-		auth: "user",
-		body: EnablePrioritySupportInputSchema,
-		method: "PUT",
-		path: "/api/account/addons/priority-support",
-		response: PrioritySupportDtoSchema,
-		since: "v7",
-		summary:
-			"Switch priority support on, paid with the plan or with credits (API keys: owner key on all servers with settings and billing)",
-		tag: "Account",
-	}),
-	route({
-		auth: "user",
-		method: "DELETE",
-		path: "/api/account/addons/priority-support",
-		response: PrioritySupportDtoSchema,
-		since: "v7",
-		summary:
-			"Switch priority support off (no further charges; a month paid with credits keeps the mark until it ends)",
-		tag: "Account",
-	}),
-	route({
-		auth: "operator",
-		method: "GET",
-		path: "/api/admin/priority-support",
-		response: PriorityAccountsResponseSchema,
-		since: "v7",
-		summary: "Accounts whose support requests carry the priority mark now",
-		tag: "Operator",
-	}),
-	// ---- databases add-on (MySQL, PostgreSQL, Redis beside the game) -------
-	route({
-		access: "settings",
-		auth: "user",
-		method: "GET",
-		path: `${S}/databases`,
-		response: DatabasesResponseSchema,
-		since: "v7",
-		summary:
-			"List the server's databases, the limit per engine and the memory each engine uses",
-		tag: "Databases",
-	}),
-	route({
-		access: ["settings", "billing"],
-		auth: "user",
-		body: CreateDatabaseInputSchema,
-		method: "POST",
-		path: `${S}/databases`,
-		response: DatabaseSecretResponseSchema,
-		since: "v7",
-		summary:
-			"Create a MySQL, PostgreSQL or Redis database beside the game; the password is returned once, in this answer only",
-		tag: "Databases",
-	}),
-	route({
-		access: "settings",
-		auth: "user",
-		method: "GET",
-		path: `${S}/databases/{databaseId}`,
-		response: DatabaseResponseSchema,
-		since: "v7",
-		summary: "One database and how the game connects to it (never the password)",
-		tag: "Databases",
-	}),
-	route({
-		access: "settings",
-		auth: "user",
-		body: UpdateDatabaseInputSchema,
-		method: "PATCH",
-		path: `${S}/databases/{databaseId}`,
-		response: DatabaseResponseSchema,
-		since: "v7",
-		summary:
-			"Set the outside access allow-list of a database's engine (turning outside access on is refused for now)",
-		tag: "Databases",
-	}),
-	route({
-		access: ["settings", "billing"],
-		auth: "user",
-		method: "DELETE",
-		path: `${S}/databases/{databaseId}`,
-		response: z.object({ engineRemoved: z.boolean(), ok: z.literal(true) }),
-		since: "v7",
-		summary:
-			"Delete a database, its user and all its data; cannot be undone",
-		tag: "Databases",
-	}),
-	route({
-		access: "settings",
-		auth: "user",
-		method: "POST",
-		path: `${S}/databases/{databaseId}/rotate-password`,
-		response: DatabaseSecretResponseSchema,
-		since: "v7",
-		summary:
-			"Give a database's user a new password; the old one stops working and the new one is returned once",
-		tag: "Databases",
-	}),
-	route({
-		access: "settings",
-		auth: "user",
-		body: LoadDatabaseDumpInputSchema,
-		method: "POST",
-		path: `${S}/databases/{databaseId}/load-dump`,
-		response: Ok,
-		since: "v7",
-		summary:
-			"Load the dump a restored backup put on the server over the live database; replaces its data",
-		tag: "Databases",
-	}),
-];
-
 /** Every route of the API (the v1–v4 routes, then {@link V5_ROUTES}, {@link V6_ROUTES}, the credits wallet's {@link XPROMO_ROUTES} and {@link V7_ROUTES}). */
 export const API_ROUTES: readonly ApiRoute[] = [
 	...PRE_V5_ROUTES,
@@ -1365,7 +1220,6 @@ export const API_ROUTES: readonly ApiRoute[] = [
 ];
 
 const TEMPLATE_PARAM = /\{(\w+)\}/g;
-const NON_WORD_RUN = /[^A-Za-z0-9]+(\w)?/g;
 
 /** `/api/servers/{id}` -> `/api/servers/:id`. */
 export function toHonoPath(path: string): string {
@@ -1377,129 +1231,16 @@ export function pathParams(path: string): string[] {
 	return [...path.matchAll(TEMPLATE_PARAM)].map((match) => match[1] ?? "");
 }
 
-type JsonSchema = Record<string, unknown>;
-
-function jsonSchema(schema: z.ZodType, io: "input" | "output"): JsonSchema {
-	const { $schema: _ignored, ...rest } = z.toJSONSchema(schema, {
-		io,
-		unrepresentable: "any",
-	}) as JsonSchema;
-	return rest;
-}
-
-function queryParameters(schema: z.ZodType): JsonSchema[] {
-	const converted = jsonSchema(schema, "input");
-	const properties = (converted.properties ?? {}) as Record<string, JsonSchema>;
-	const required = new Set((converted.required as string[] | undefined) ?? []);
-	return Object.entries(properties).map(([name, property]) => ({
-		in: "query",
-		name,
-		required: required.has(name),
-		schema: property,
-	}));
-}
-
-function accessDescription(access: RouteAccess | undefined): string | null {
-	if (access === undefined) {
-		return null;
-	}
-	if (access === "owner") {
-		return "Requires the server owner.";
-	}
-	if (access === "member") {
-		return "Requires any access to the server.";
-	}
-	const list = typeof access === "string" ? [access] : [...access];
-	return `Requires permission: ${list.join(", ")}.`;
-}
-
-const SECURITY: Record<RouteAuth, JsonSchema[]> = {
-	operator: [{ session: [] }],
-	public: [],
-	session: [{ session: [] }],
-	user: [{ session: [] }, { apiKey: [] }],
-};
-
 /** Build the OpenAPI 3.1 document served at `/api/openapi.json`. */
 export function buildOpenApiDocument(
 	routes: readonly ApiRoute[],
 	info: { serverUrl: string; version: string }
-): JsonSchema {
-	const paths: Record<string, Record<string, JsonSchema>> = {};
+): Record<string, unknown> {
+	const paths: Record<string, Record<string, unknown>> = {};
 	for (const spec of routes) {
-		const parameters: JsonSchema[] = pathParams(spec.path).map((name) => ({
-			in: "path",
-			name,
-			required: true,
-			schema: { type: "string" },
-		}));
-		if (spec.query) {
-			parameters.push(...queryParameters(spec.query));
-		}
-		const responses: Record<string, JsonSchema> = {};
-		if (spec.responseKind === "redirect") {
-			responses["302"] = { description: "Redirect to a presigned URL" };
-		} else if (spec.responseKind === "websocket") {
-			responses["101"] = { description: "WebSocket upgrade" };
-		} else {
-			responses["200"] = spec.response
-				? {
-						content: {
-							"application/json": {
-								schema: jsonSchema(spec.response, "output"),
-							},
-						},
-						description: "OK",
-					}
-				: { description: "OK" };
-		}
-		responses.default = {
-			content: {
-				"application/json": {
-					schema: {
-						properties: {
-							error: {
-								properties: {
-									code: { type: "string" },
-									details: {},
-									message: { type: "string" },
-								},
-								required: ["code", "message"],
-								type: "object",
-							},
-						},
-						required: ["error"],
-						type: "object",
-					},
-				},
-			},
-			description: "Error (`ApiError`)",
-		};
-		const operation: JsonSchema = {
-			operationId: `${spec.method.toLowerCase()}${spec.path.replace(NON_WORD_RUN, (_, c: string | undefined) => (c ?? "").toUpperCase())}`,
-			parameters,
-			responses,
-			security: SECURITY[spec.auth],
-			summary: spec.summary,
-			tags: [spec.tag],
-			"x-alchemy-since": spec.since,
-		};
-		const description = accessDescription(spec.access);
-		if (description) {
-			operation.description = description;
-		}
-		if (spec.body) {
-			operation.requestBody = {
-				content: {
-					"application/json": { schema: jsonSchema(spec.body, "input") },
-				},
-				required: true,
-			};
-		}
 		paths[spec.path] ??= {};
-		(paths[spec.path] as Record<string, JsonSchema>)[
-			spec.method.toLowerCase()
-		] = operation;
+		(paths[spec.path] as Record<string, unknown>)[spec.method.toLowerCase()] =
+			operationOf(spec, pathParams(spec.path));
 	}
 	return {
 		components: {
