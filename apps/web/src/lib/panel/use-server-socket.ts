@@ -178,7 +178,7 @@ export function useServerSocketConnection(
 	}, []);
 
 	const showPowerState = useCallback(
-		(state: PowerState) => {
+		(state: PowerState | null) => {
 			setPowerState(state);
 			power.notify(state);
 		},
