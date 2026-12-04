@@ -1,8 +1,9 @@
 /**
- * The quick unit suites of the monorepo, read from the package.json files:
- * every workspace package with a `test` script, plus the root
- * `test:scripts`. Used by scripts/test-quick.ts and by its test, which
- * checks that every test file is picked up by its package's script.
+ * The unit suites of the monorepo, read from the package.json files: every
+ * workspace package with a `test` script, plus the root `test:scripts`. In
+ * the Mongo lanes a package's `test:mongo` script replaces its `test`.
+ * Used by scripts/test-quick.ts and by its test, which checks that every
+ * test file is picked up by its package's script.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -41,11 +42,16 @@ export const LINUX_ONLY: Readonly<Record<string, string>> = {
 		"the agent runs on Linux game VMs; its tests use tar, zip, python3, FIFOs, uids and POSIX signals",
 };
 
+/** The package script that runs a suite's Mongo-backed tests for real. */
+export const MONGO_SCRIPT = "test:mongo";
+
 export interface QuickSuite {
 	/** Arguments after `bun`. */
 	args: string[];
 	/** Directory relative to the repository root ("." for the root). */
 	dir: string;
+	/** Runs `test:mongo`: its Mongo tests must run, none may skip. */
+	mongo: boolean;
 	name: string;
 	/** The package.json script the suite runs. */
 	script: string;
@@ -62,11 +68,20 @@ const readScripts = (dir: string): Record<string, string> => {
 	return parsed.scripts ?? {};
 };
 
+export interface DiscoverOptions {
+	/** Run each package's `test:mongo` script instead of `test` where it has one. */
+	mongo?: boolean;
+}
+
 /**
  * Every package with a `test` script (packages first, then apps, each
- * sorted by name), then the root `test:scripts`.
+ * sorted by name), then the root `test:scripts`. With `mongo`, a package
+ * that also has a `test:mongo` script runs that one instead.
  */
-export const discoverSuites = (root: string = ROOT): QuickSuite[] => {
+export const discoverSuites = (
+	root: string = ROOT,
+	options: DiscoverOptions = {}
+): QuickSuite[] => {
 	const suites: QuickSuite[] = [];
 	for (const group of WORKSPACE_DIRS) {
 		const groupDir = join(root, group);
@@ -78,11 +93,14 @@ export const discoverSuites = (root: string = ROOT): QuickSuite[] => {
 			.map((entry) => entry.name)
 			.sort();
 		for (const name of names) {
-			const script = readScripts(join(groupDir, name)).test;
+			const scripts = readScripts(join(groupDir, name));
+			const mongoScript = options.mongo ? scripts[MONGO_SCRIPT] : undefined;
+			const script = mongoScript ?? scripts.test;
 			if (script) {
 				suites.push({
-					args: ["run", "test"],
+					args: ["run", mongoScript ? MONGO_SCRIPT : "test"],
 					dir: `${group}/${name}`,
+					mongo: mongoScript !== undefined,
 					name,
 					script,
 				});
@@ -94,6 +112,7 @@ export const discoverSuites = (root: string = ROOT): QuickSuite[] => {
 		suites.push({
 			args: ["run", "test:scripts"],
 			dir: ".",
+			mongo: false,
 			name: "scripts",
 			script: scripts,
 		});

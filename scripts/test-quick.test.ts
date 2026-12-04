@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	failedTests,
 	formatSummary,
+	mongoEnv,
+	mongoLaneProblem,
 	parseCounts,
 	quickEnv,
 	type SuiteResult,
@@ -49,6 +52,60 @@ describe("suiteStatus", () => {
 		expect(suiteStatus(0, null)).toBe("failed");
 		expect(suiteStatus(0, { ...clean, fail: 1 })).toBe("failed");
 	});
+
+	test("a Mongo lane problem fails an otherwise green run", () => {
+		expect(suiteStatus(0, clean, null)).toBe("passed");
+		expect(suiteStatus(0, clean, "1 skipped")).toBe("failed");
+	});
+});
+
+describe("failedTests", () => {
+	test("names every failed test once, in order, without its duration", () => {
+		const members =
+			'(fail) authz > GET /api/servers/{id}/members ["owner"] [41.55ms]';
+		const notices = "(fail) price notices > emails the owner [0.47ms]";
+		const output = [
+			"(pass) a > ok [0.10ms]",
+			members,
+			notices,
+			"",
+			"2 tests failed:",
+			members,
+			notices,
+		].join("\n");
+		expect(failedTests(output)).toEqual([
+			'authz > GET /api/servers/{id}/members ["owner"]',
+			"price notices > emails the owner",
+		]);
+	});
+
+	test("a green run has none", () => {
+		expect(failedTests(BUN_SUMMARY.replace("(fail)", "(pass)"))).toEqual([]);
+	});
+});
+
+describe("mongoLaneProblem", () => {
+	const counts = { fail: 0, files: 3, pass: 9, skip: 0, todo: 0 };
+
+	test("nothing skipped and no unavailable line is clean", () => {
+		expect(mongoLaneProblem(" 9 pass\n", counts)).toBeNull();
+		expect(mongoLaneProblem("crash", null)).toBeNull();
+	});
+
+	test("any skipped test is a problem", () => {
+		expect(mongoLaneProblem("", { ...counts, skip: 2 })).toBe(
+			"2 skipped (a Mongo suite must skip nothing)"
+		);
+	});
+
+	test("a MongoDB unavailable line is a problem even with no skip", () => {
+		expect(
+			mongoLaneProblem(
+				"[test] MongoDB unavailable, skipping integration tests: x\n",
+				counts
+			)
+		).toBe('logged "MongoDB unavailable"');
+	});
 });
 
 describe("quickEnv", () => {
@@ -57,6 +114,22 @@ describe("quickEnv", () => {
 			PATH: "/bin",
 			SKIP_MONGO: "1",
 			TZ: "UTC",
+		});
+	});
+});
+
+describe("mongoEnv", () => {
+	test("requires Mongo and drops SKIP_MONGO, keeping TEST_MONGO_URL", () => {
+		expect(
+			mongoEnv({
+				PATH: "/bin",
+				SKIP_MONGO: "1",
+				TEST_MONGO_URL: "mongodb://127.0.0.1:27917/t",
+			})
+		).toEqual({
+			PATH: "/bin",
+			REQUIRE_MONGO: "1",
+			TEST_MONGO_URL: "mongodb://127.0.0.1:27917/t",
 		});
 	});
 });
@@ -87,6 +160,23 @@ describe("formatSummary", () => {
 			"agent   not run  Linux only: needs tar",
 			"2 suite(s) run, 1 failed (server); not run here: agent",
 		]);
+	});
+
+	test("a Mongo lane problem is printed after the counts", () => {
+		expect(
+			formatSummary([
+				{
+					counts: { fail: 0, files: 2, pass: 5, skip: 1, todo: 0 },
+					exitCode: 0,
+					name: "e2e",
+					problem: "1 skipped (a Mongo suite must skip nothing)",
+					seconds: 1,
+					status: "failed",
+				},
+			]).split("\n")[0]
+		).toBe(
+			"e2e    failed   5 pass, 0 fail, 1 skip in 2 files; 1 skipped (a Mongo suite must skip nothing), 1.0s"
+		);
 	});
 
 	test("an all-green run says so", () => {

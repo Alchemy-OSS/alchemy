@@ -1,17 +1,23 @@
 /**
- * The quick lane (`bun run test:quick`) runs every package's quick unit suite, one after another,
- * then one summary line per package.
+ * Runs the package unit suites one after another, then one summary line per
+ * package. Two lanes share this runner:
  *
- *   bun run test:quick                   every suite
- *   bun run test:quick --only web,sdk    a subset (names as in the summary)
- *   bun run test:quick --verbose         stream each suite's output
+ *   bun run test:quick                   quick lane: every suite, Mongo tests skipped
+ *   bun run test                         the gate: every suite, Mongo suites in full
+ *   bun run test:mongo                   the Mongo suites only (server, e2e)
+ *   ... --only web,sdk                   a subset (names as in the summary)
+ *   ... --verbose                        stream each suite's output
  *
  * The suites are the workspace packages with a `test` script plus the root
  * `test:scripts` (scripts/test-suites.ts). The quick lane needs no MongoDB,
  * Docker or browser: it runs with SKIP_MONGO=1, so Mongo-backed tests report
- * as skipped (run them with `bun run test:mongo` in apps/server and
- * packages/e2e). Linux-only suites run only on Linux; elsewhere the summary
- * lists them as "not run" with the reason, so nothing is dropped silently.
+ * as skipped. With `--mongo` (the gate) a package with a `test:mongo` script
+ * runs that script with REQUIRE_MONGO=1 instead, and the suite fails unless
+ * it ends with 0 skipped tests and never logs "MongoDB unavailable".
+ * TEST_MONGO_URL (a running MongoDB) is passed through; without it the
+ * suites start their own mongod. Linux-only suites run only on Linux;
+ * elsewhere the summary lists them as "not run" with the reason, so nothing
+ * is dropped silently.
  *
  * Logs: coverage/quick/<suite>.log at the repository root (git-ignored).
  * Exit 1 when a suite fails.
@@ -44,10 +50,15 @@ export type SuiteResult =
 			counts: SuiteCounts | null;
 			exitCode: number;
 			name: string;
+			/** Why a Mongo suite failed despite its exit code (`mongoLaneProblem`). */
+			problem?: string;
 			seconds: number;
 			status: "failed" | "passed";
 	  }
 	| { name: string; reason: string; status: "not run" };
+
+/** What a Mongo suite logs when it skipped its integration tests. */
+const MONGO_UNAVAILABLE = "MongoDB unavailable";
 
 const COUNT_LINE = /^\s*(\d+) (pass|fail|skip|todo)\s*$/gm;
 const RAN_LINE = /^Ran \d+ tests? across (\d+) files?\./m;
@@ -71,12 +82,46 @@ export const parseCounts = (output: string): SuiteCounts | null => {
 	return counts;
 };
 
-/** A suite passes only with exit 0 and a summary without failures. */
+const FAIL_LINE = /^\(fail\) (.+?)(?: \[[\d.]+m?s\])?\s*$/gm;
+
+/**
+ * Every failed test of a run, once each and in order (bun prints a failed
+ * test again in its closing list), so a red suite names all its failures
+ * however long its log is.
+ */
+export const failedTests = (output: string): string[] => [
+	...new Set([...output.matchAll(FAIL_LINE)].map((match) => match[1] ?? "")),
+];
+
+/**
+ * Why a Mongo suite's run does not count even if it passed: a skipped test
+ * or a "MongoDB unavailable" line means Mongo-backed tests did not run.
+ */
+export const mongoLaneProblem = (
+	output: string,
+	counts: SuiteCounts | null
+): string | null => {
+	if (output.includes(MONGO_UNAVAILABLE)) {
+		return `logged "${MONGO_UNAVAILABLE}"`;
+	}
+	if (counts && counts.skip > 0) {
+		return `${counts.skip} skipped (a Mongo suite must skip nothing)`;
+	}
+	return null;
+};
+
+/**
+ * A suite passes only with exit 0 and a summary without failures; a Mongo
+ * suite also needs `mongoLaneProblem` to find nothing.
+ */
 export const suiteStatus = (
 	exitCode: number,
-	counts: SuiteCounts | null
+	counts: SuiteCounts | null,
+	problem: string | null = null
 ): "failed" | "passed" =>
-	exitCode === 0 && counts !== null && counts.fail === 0 ? "passed" : "failed";
+	exitCode === 0 && counts !== null && counts.fail === 0 && problem === null
+		? "passed"
+		: "failed";
 
 /** The child env of the quick lane: Mongo tests skip and never start mongod. */
 export const quickEnv = (
@@ -84,6 +129,14 @@ export const quickEnv = (
 ): Record<string, string | undefined> => {
 	const { REQUIRE_MONGO: _required, ...rest } = env;
 	return { ...rest, SKIP_MONGO: "1" };
+};
+
+/** The child env of a Mongo suite: Mongo tests must run, never skip. */
+export const mongoEnv = (
+	env: NodeJS.ProcessEnv
+): Record<string, string | undefined> => {
+	const { SKIP_MONGO: _skipped, ...rest } = env;
+	return { ...rest, REQUIRE_MONGO: "1" };
 };
 
 const describeCounts = (counts: SuiteCounts): string =>
@@ -102,9 +155,10 @@ export const formatSummary = (results: readonly SuiteResult[]): string => {
 		if (result.status === "not run") {
 			return `${name}  not run  ${result.reason}`;
 		}
-		const detail = result.counts
+		const counted = result.counts
 			? `${describeCounts(result.counts)} in ${result.counts.files} files`
 			: `no bun test summary (exit ${result.exitCode})`;
+		const detail = result.problem ? `${counted}; ${result.problem}` : counted;
 		return `${name}  ${result.status.padEnd(7)}  ${detail}, ${result.seconds.toFixed(1)}s`;
 	});
 	const ran = results.filter((result) => result.status !== "not run");
@@ -130,7 +184,7 @@ const runSuite = (
 	const chunks: string[] = [];
 	const child = spawn(process.execPath, suite.args, {
 		cwd: join(ROOT, suite.dir),
-		env: quickEnv(process.env),
+		env: suite.mongo ? mongoEnv(process.env) : quickEnv(process.env),
 		stdio: ["ignore", "pipe", "pipe"],
 	});
 	const collect = (chunk: Buffer) => {
@@ -162,27 +216,46 @@ const argValue = (
 async function main(): Promise<number> {
 	const args = process.argv.slice(2);
 	const verbose = args.includes("--verbose");
-	const suites = selectSuites(discoverSuites(), argValue(args, "--only"));
+	const mongo = args.includes("--mongo");
+	const tag = mongo ? "[gate]" : "[quick]";
+	const suites = selectSuites(
+		discoverSuites(undefined, { mongo }),
+		argValue(args, "--only")
+	);
 	mkdirSync(LOG_DIR, { recursive: true });
 	const results: SuiteResult[] = [];
 	for (const suite of suites) {
 		const reason = notRunReason(suite.name, process.platform);
 		if (reason) {
 			results.push({ name: suite.name, reason, status: "not run" });
-			process.stdout.write(`[quick] ${suite.name}: not run (${reason})\n`);
+			process.stdout.write(`${tag} ${suite.name}: not run (${reason})\n`);
 			continue;
 		}
-		process.stdout.write(`[quick] ${suite.name}: ${suite.script}\n`);
+		process.stdout.write(`${tag} ${suite.name}: ${suite.script}\n`);
 		const started = performance.now();
 		// biome-ignore lint/performance/noAwaitInLoops: one suite at a time on purpose, so suites never compete for the machine.
 		const { exitCode, output } = await runSuite(suite, verbose);
 		const seconds = (performance.now() - started) / 1000;
 		const counts = parseCounts(output);
-		const status = suiteStatus(exitCode, counts);
-		results.push({ counts, exitCode, name: suite.name, seconds, status });
+		const problem = suite.mongo ? mongoLaneProblem(output, counts) : null;
+		const status = suiteStatus(exitCode, counts, problem);
+		results.push({
+			counts,
+			exitCode,
+			name: suite.name,
+			...(problem ? { problem } : {}),
+			seconds,
+			status,
+		});
 		if (status === "failed" && !verbose) {
 			process.stderr.write(
-				`[quick] ${suite.name} FAILED; tail of coverage/quick/${suite.name}.log:\n${output.slice(-LOG_TAIL_CHARS)}\n`
+				`${tag} ${suite.name} FAILED; tail of coverage/quick/${suite.name}.log:\n${output.slice(-LOG_TAIL_CHARS)}\n`
+			);
+		}
+		const failed = failedTests(output);
+		if (failed.length > 0) {
+			process.stderr.write(
+				`${tag} ${suite.name}: ${failed.length} failed test(s):\n${failed.map((name) => `  - ${name}`).join("\n")}\n`
 			);
 		}
 	}

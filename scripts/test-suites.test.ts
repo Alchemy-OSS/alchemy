@@ -1,5 +1,11 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -9,6 +15,7 @@ import {
 	missedTestFiles,
 	notRunReason,
 	type QuickSuite,
+	ROOT,
 	selectSuites,
 	testFilesWithoutSuite,
 	testFilters,
@@ -49,28 +56,57 @@ describe("discoverSuites", () => {
 			{
 				args: ["run", "test"],
 				dir: "packages/auth",
+				mongo: false,
 				name: "auth",
 				script: "bun test",
 			},
 			{
 				args: ["run", "test"],
 				dir: "packages/shared",
+				mongo: false,
 				name: "shared",
 				script: "bun test",
 			},
 			{
 				args: ["run", "test"],
 				dir: "apps/web",
+				mongo: false,
 				name: "web",
 				script: "bun test src",
 			},
 			{
 				args: ["run", "test:scripts"],
 				dir: ".",
+				mongo: false,
 				name: "scripts",
 				script: "bun test ./scripts",
 			},
 		]);
+	});
+
+	test("the Mongo lane runs test:mongo where a package has one, test elsewhere", () => {
+		const root = repo({
+			"apps/server/package.json": pkg({
+				test: "SKIP_MONGO=1 bun test",
+				"test:mongo": "REQUIRE_MONGO=1 bun test",
+			}),
+			"apps/web/package.json": pkg({ test: "bun test src" }),
+		});
+		const lane = (mongo: boolean) =>
+			discoverSuites(root, { mongo }).map(({ args, mongo: m, script }) => ({
+				args,
+				mongo: m,
+				script,
+			}));
+		expect(lane(true)).toEqual([
+			{
+				args: ["run", "test:mongo"],
+				mongo: true,
+				script: "REQUIRE_MONGO=1 bun test",
+			},
+			{ args: ["run", "test"], mongo: false, script: "bun test src" },
+		]);
+		expect(lane(false).map((suite) => suite.mongo)).toEqual([false, false]);
 	});
 
 	test("a repository without workspaces or scripts has no suites", () => {
@@ -82,6 +118,7 @@ describe("selectSuites", () => {
 	const suites: QuickSuite[] = ["shared", "web", "server"].map((name) => ({
 		args: [],
 		dir: name,
+		mongo: false,
 		name,
 		script: "bun test",
 	}));
@@ -179,5 +216,28 @@ describe("this repository", () => {
 	test("every unit test file is run by its package's test script", () => {
 		const missed = discoverSuites().flatMap((suite) => missedTestFiles(suite));
 		expect([...missed, ...testFilesWithoutSuite()]).toEqual([]);
+	});
+
+	test("the gate's Mongo lanes run every test file too", () => {
+		const missed = discoverSuites(ROOT, { mongo: true }).flatMap((suite) =>
+			missedTestFiles(suite)
+		);
+		expect(missed).toEqual([]);
+	});
+
+	test("root test:mongo names exactly the suites that have a test:mongo script", () => {
+		const scripts = (
+			JSON.parse(readFileSync(`${ROOT}/package.json`, "utf8")) as {
+				scripts: Record<string, string>;
+			}
+		).scripts;
+		const mongoSuites = discoverSuites(ROOT, { mongo: true })
+			.filter((suite) => suite.mongo)
+			.map((suite) => suite.name);
+		expect(mongoSuites).toEqual(["e2e", "server"]);
+		expect(scripts.test).toBe("bun scripts/test-quick.ts --mongo");
+		expect(scripts["test:mongo"]).toBe(
+			`bun scripts/test-quick.ts --mongo --only ${mongoSuites.join(",")}`
+		);
 	});
 });

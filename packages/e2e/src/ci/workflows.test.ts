@@ -280,6 +280,25 @@ describe("v7 M14 / M9 / M12: drift checks and the local coverage runner", () => 
 		expect(lane?.mongo).toBe(true);
 	});
 
+	test("the Mongo lanes run the local gate runner, which fails on any skip", async () => {
+		const ci = await load("ci.yml");
+		const lanes = (ci.jobs.unit?.strategy?.matrix?.include ?? []).filter(
+			(entry) => (entry as MatrixEntry & { mongo?: boolean }).mongo
+		);
+		expect(lanes.map((entry) => [entry.name, entry.dir, entry.cmd])).toEqual([
+			[
+				"server",
+				".",
+				"bun scripts/test-quick.ts --mongo --only server --verbose",
+			],
+			[
+				"e2e-stack",
+				".",
+				"bun scripts/test-quick.ts --mongo --only e2e --verbose",
+			],
+		]);
+	});
+
 	test("the coverage summary prints floors but never enforces them in CI", async () => {
 		const ci = await load("ci.yml");
 		const summary = (ci.jobs["coverage-summary"]?.steps ?? [])

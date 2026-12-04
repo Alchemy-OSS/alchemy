@@ -171,7 +171,7 @@ describe("PriceWatch", () => {
 		const paused = alerts.find((alert) =>
 			alert.title.startsWith("Sales paused")
 		);
-		expect(paused?.message).toContain("Spark plan, per month in Europe");
+		expect(paused?.message).toContain("Small plan, per month in Europe");
 		expect(paused?.message).toContain("srv1");
 
 		expect(notices.records).toHaveLength(1);

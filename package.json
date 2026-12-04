@@ -49,6 +49,8 @@
     "prepare": "husky || true",
     "seed": "bun packages/e2e/src/dev/seed.ts",
     "setup": "bun packages/e2e/src/dev/setup.ts",
+    "test": "bun scripts/test-quick.ts --mongo",
+    "test:mongo": "bun scripts/test-quick.ts --mongo --only e2e,server",
     "test:quick": "bun scripts/test-quick.ts",
     "test:scripts": "bun test ./scripts"
   },

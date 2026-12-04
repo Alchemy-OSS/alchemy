@@ -8,7 +8,7 @@
 
 - [ ] `bunx ultracite check` is clean
 - [ ] Typecheck passes in every package I touched (`bun run check-types`)
-- [ ] Unit tests pass in every package I touched (`bun test`; server with `REQUIRE_MONGO=1`)
+- [ ] `bun run test` passes at the root (every unit suite; server and e2e-stack Mongo suites with 0 skipped)
 - [ ] e2e (`bun run --cwd packages/e2e e2e`) passes, or the PR is labelled `e2e`, when a user journey changed
 
 ## Checklist

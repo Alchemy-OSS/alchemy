@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MongoBinary, MongoMemoryServer } from "mongodb-memory-server";
+import mongoose from "mongoose";
 
 export interface TestMongo {
 	stop: () => Promise<void>;
@@ -70,6 +71,42 @@ async function spawnMongod(): Promise<TestMongo> {
 			rmSync(dbPath, { force: true, recursive: true });
 		},
 		uri: `mongodb://127.0.0.1:${port}/alchemy-test`,
+	};
+}
+
+const MONGO_URL = /^(mongodb(?:\+srv)?:\/\/[^/?]+)(?:\/([^?]*))?(\?.*)?$/;
+
+/**
+ * The URI of a database of its own on the server of `url` (TEST_MONGO_URL):
+ * the URL's database name (default `alchemy-test`) plus a unique suffix, so
+ * test files sharing one MongoDB never see each other's documents, as with
+ * a mongod per file.
+ */
+export function isolatedDatabaseUri(url: string, suffix: string): string {
+	const match = MONGO_URL.exec(url);
+	if (!match) {
+		throw new Error(`TEST_MONGO_URL is not a mongodb:// URL: ${url}`);
+	}
+	const [, hosts, database, options = ""] = match;
+	return `${hosts}/${database || "alchemy-test"}-${suffix}${options}`;
+}
+
+/** A database of its own on TEST_MONGO_URL, dropped on stop. */
+function externalMongo(url: string): TestMongo {
+	const uri = isolatedDatabaseUri(
+		url,
+		`${process.pid}-${crypto.randomUUID().slice(0, 8)}`
+	);
+	return {
+		async stop() {
+			const connection = await mongoose.createConnection(uri).asPromise();
+			try {
+				await connection.dropDatabase();
+			} finally {
+				await connection.close();
+			}
+		},
+		uri,
 	};
 }
 
@@ -142,8 +179,9 @@ export function mongoTest(getMongo: () => TestMongo | null) {
 }
 
 /**
- * Start a throwaway MongoDB (the mongodb-memory-server binary spawned directly,
- * falling back to MongoMemoryServer). Returns null when no mongod can be obtained (e.g.
+ * Start a throwaway MongoDB (a database of its own on TEST_MONGO_URL when
+ * set, else the mongodb-memory-server binary spawned directly, falling back
+ * to MongoMemoryServer). Returns null when no mongod can be obtained (e.g.
  * offline) so integration tests can skip; throws instead with REQUIRE_MONGO=1.
  */
 export async function startTestMongo(): Promise<TestMongo | null> {
@@ -151,7 +189,7 @@ export async function startTestMongo(): Promise<TestMongo | null> {
 		return null;
 	}
 	if (process.env.TEST_MONGO_URL) {
-		return { stop: () => Promise.resolve(), uri: process.env.TEST_MONGO_URL };
+		return externalMongo(process.env.TEST_MONGO_URL);
 	}
 	try {
 		return await spawnMongod();
