@@ -1,23 +1,34 @@
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
 	type PriceBook,
 	priceBookDiff,
 	SEED_PRICE_BOOK,
 } from "@alchemy/shared/price-book";
-
-import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { errorMessage } from "../lib/logger";
 import type { OpsEvent } from "../services/platform-watchdog";
-import { failureAlert, liveAlert } from "./alerts";
+import {
+	failureAlert,
+	heldMovesAlert,
+	heldVersionAlert,
+	liveAlert,
+	unmappedProductsAlert,
+} from "./alerts";
 import type { NoticeStore } from "./notice-store";
 import { createNotices, type NoticeDeps, processNotices } from "./notices";
-import { addProductIds, polarCatalogFor, productSlug } from "./polar-catalog";
+import {
+	addProductIds,
+	type PolarCatalogSpec,
+	polarCatalogFor,
+	productSlug,
+} from "./polar-catalog";
 import {
 	type CatalogIds,
 	type PolarCatalogApi,
 	syncPolarCatalog,
 } from "./polar-sync";
+import { POLAR_WRITE_OFF } from "./polar-write";
 import { alertsAtAttempt, retryDue } from "./retry";
-import type { PriceWatchStore } from "./store";
+import type { BookRecord, PriceWatchStore } from "./store";
 import type { SubscriptionDirectory } from "./subscribers";
 
 /**
@@ -25,7 +36,20 @@ import type { SubscriptionDirectory } from "./subscribers";
  * until it succeeds: bring Polar in line with a new price book version,
  * create the notices of a version that went live, and move every notice
  * one step (emails, Polar moves, applied dates).
+ *
+ * Security PW2: every step that writes Polar runs only with
+ * `polar.write` (`PRICE_WATCH_POLAR_WRITE=1`). Without it the step is
+ * held: recorded once, alerted once, and nothing is sent to Polar.
  */
+
+/** Polar as the price watch reaches it. */
+export interface PriceWatchPolar {
+	/** Already gated by `gatePolarWrites` where it comes from the SDK. */
+	api: PolarCatalogApi;
+	ids: CatalogIds;
+	/** False while `PRICE_WATCH_POLAR_WRITE` is off = read Polar, never write it. */
+	write: boolean;
+}
 
 export interface FollowUpDeps {
 	alert: (event: OpsEvent) => Promise<void>;
@@ -34,7 +58,7 @@ export interface FollowUpDeps {
 	noticeSender: Pick<NoticeDeps, "activity" | "brand" | "email" | "webUrl">;
 	notices: NoticeStore;
 	/** Polar (null: billing off, or no access token). */
-	polar: { api: PolarCatalogApi; ids: CatalogIds } | null;
+	polar: PriceWatchPolar | null;
 	/** `POLAR_PRODUCTS`; ids the sync creates are added for slugs it lacks. */
 	products: Record<string, string>;
 	store: PriceWatchStore;
@@ -63,47 +87,85 @@ export async function loadProductIds(deps: FollowUpDeps): Promise<void> {
 	);
 }
 
+/** Polar writes are off: alert the products on sale that have no Polar id. */
+async function reportUnmappedProducts(
+	deps: FollowUpDeps,
+	polar: PriceWatchPolar,
+	spec: PolarCatalogSpec
+): Promise<void> {
+	const stored = await polar.ids.all();
+	const unmapped = spec.products
+		.filter(
+			(product) => !(deps.products[product.slug] || stored.has(product.key))
+		)
+		.map((product) => product.key);
+	if (unmapped.length > 0) {
+		await deps.alert(unmappedProductsAlert(unmapped));
+	}
+}
+
 /**
  * Create the Polar products and meters of `book` that do not exist yet
  * (Polar has no Alchemy products before the first start). Prices of
  * existing products are left alone: they only change with a new version.
+ * With Polar writes off nothing is created; missing products are alerted.
  */
 export async function ensurePolarCatalog(
 	deps: FollowUpDeps,
 	book: PriceBook
 ): Promise<void> {
-	if (!(deps.polar && polarNeeded(deps))) {
+	const { polar } = deps;
+	if (!(polar && polarNeeded(deps))) {
 		return;
 	}
-	const result = await syncPolarCatalog(
-		polarCatalogFor(book, deps.billingMode),
-		{
-			api: deps.polar.api,
-			createOnly: true,
-			ids: deps.polar.ids,
-			products: deps.products,
-		}
-	);
+	const spec = polarCatalogFor(book, deps.billingMode);
+	if (!polar.write) {
+		await reportUnmappedProducts(deps, polar, spec);
+		return;
+	}
+	const result = await syncPolarCatalog(spec, {
+		api: polar.api,
+		createOnly: true,
+		ids: polar.ids,
+		products: deps.products,
+	});
 	addProductIds(deps.products, Object.entries(result.productIds));
+}
+
+/** Polar writes are off: record the wait on the version and alert it once. */
+async function holdPendingVersion(
+	deps: FollowUpDeps,
+	pending: BookRecord
+): Promise<void> {
+	if (pending.polar.lastError === POLAR_WRITE_OFF) {
+		return;
+	}
+	const { version } = pending.book;
+	await deps.store.updateBook(version, {
+		polar: { ...pending.polar, lastError: POLAR_WRITE_OFF },
+	});
+	await deps.alert(heldVersionAlert(version));
 }
 
 /**
  * Sync the pending version to Polar when its retry is due. Returns its
- * version once it is live; null when there is none, it is not due, or
- * the sync failed (recorded, alerted at the 1st, 4th, 16th... failure).
+ * version once it is live; null when there is none, it is not due, Polar
+ * writes are off (it stays pending), or the sync failed (recorded,
+ * alerted at the 1st, 4th, 16th... failure).
  */
 export async function syncPendingVersion(
 	deps: FollowUpDeps,
 	now: Date
 ): Promise<number | null> {
 	const pending = await deps.store.pendingBook();
-	if (
-		!(
-			pending &&
-			deps.polar &&
-			retryDue(pending.polar.attempts, pending.polar.attemptedAt, now)
-		)
-	) {
+	if (!(pending && deps.polar)) {
+		return null;
+	}
+	if (!deps.polar.write) {
+		await holdPendingVersion(deps, pending);
+		return null;
+	}
+	if (!retryDue(pending.polar.attempts, pending.polar.attemptedAt, now)) {
 		return null;
 	}
 	const { version } = pending.book;
@@ -184,6 +246,7 @@ export async function advanceNotices(
 			...deps.noticeSender,
 			notices: deps.notices,
 			polar: deps.polar?.api ?? null,
+			polarWrite: deps.polar?.write ?? false,
 			productId: (key) => {
 				const slug = productSlug(key);
 				return slug ? (deps.products[slug] ?? null) : null;
@@ -192,6 +255,9 @@ export async function advanceNotices(
 		},
 		now
 	);
+	if (result.held > 0) {
+		await deps.alert(heldMovesAlert(result.held, now));
+	}
 	if (result.failures.length > 0) {
 		await deps.alert(
 			failureAlert(

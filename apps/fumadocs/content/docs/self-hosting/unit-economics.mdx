@@ -92,12 +92,23 @@ that margin, at least <Fact name="minSellableMargin" /> plus 2 points, rounded u
 to the usual steps (monthly prices end in .99). Prices are never lowered
 automatically: a cost decrease is recorded and alerted only.
 
-**Polar follows.** A new version goes live once Polar has it: the watch creates or
-updates the products and meter prices through Polar's API (Polar archives replaced
-prices; existing subscriptions keep theirs). On the first start it also creates any
-missing products and meters from the live version, and stores their ids in
-`polar_catalog`; ids in `POLAR_PRODUCTS` always win. A failing sync retries with a
-growing wait and alerts at the 1st, 4th, 16th failure and so on.
+**Polar follows, only when you allow it.** A new version goes live once Polar has
+it. The watch writes to Polar only with `PRICE_WATCH_POLAR_WRITE=1`; the variable is
+unset by default and the platform stack does not forward it, so every deploy starts
+with it off.
+
+- **Off (the default):** the watch reads Polar and writes nothing. You create the
+  products and meters by hand (see [Polar meters](#polar-meters)) and map them in
+  `POLAR_PRODUCTS`; a sellable plan or add-on with no Polar product is alerted once
+  at start. A repriced version waits as pending, its items stay paused, and operators
+  get one alert naming the version. Nothing changes in Polar until you turn the
+  variable on.
+- **On:** the watch creates or updates the products and meter prices through Polar's
+  API (Polar archives replaced prices; existing subscriptions keep theirs). On the
+  first start it also creates any missing products and meters from the live version,
+  and stores their ids in `polar_catalog`; ids in `POLAR_PRODUCTS` always win. A
+  failing sync retries with a growing wait and alerts at the 1st, 4th, 16th failure
+  and so on.
 
 **Sales pause, never existing servers.** An item below <Fact name="minSellableMargin" />
 (a plan in one price zone, or an add-on) cannot be bought, chosen as a plan change
@@ -113,6 +124,8 @@ then it keeps the old price; in the billing period that ends on that date the wa
 moves the subscription to the new price in Polar from its next period, with no human
 step. Notices are tracked per subscription in `price_notices`. Without an email
 sender configured nothing is sent and no existing price rises; the failure is alerted.
+With `PRICE_WATCH_POLAR_WRITE` off no subscription is moved: the customer keeps the
+old price and operators get one alert.
 
 **Sanity guard.** A fetched price list that looks wrong (a line moving more than 50%
 at once, a line missing, another currency, or a body that cannot be read) is recorded
@@ -188,17 +201,18 @@ version is on the operator price page. Run it:
   gate (see [Hetzner checks in CI](/docs/self-hosting/observability#hetzner-checks-in-ci)).
 
 When it fails, raise the price in `plans.ts`, or stop selling the plan
-(`sellable: false`); in production the price watch has already raised the live
-price by then. Never lower the gate to make it pass.
+(`sellable: false`); in production the price watch has already paused the item and
+published the raised price by then (it is live once Polar has it, see above). Never
+lower the gate to make it pass.
 
 ## Polar meters
 
 In usage mode the API sends `gameserver.runtime` events with `metadata.state`
 (`running`, `hibernated` or `static_ip`) and `metadata.minutes`. Create one Polar
 meter per plan and state, filtering on `metadata.planId` and `metadata.state` and
-summing `metadata.minutes`. The price watch creates these meters and the products
-in Polar by itself (see above); the script prints the same per-minute prices
-(hourly cents ÷ 60, rounded up at Polar's 12 decimals):
+summing `metadata.minutes`. With `PRICE_WATCH_POLAR_WRITE=1` the price watch creates
+these meters and the products in Polar by itself (see above); the script prints the
+same per-minute prices (hourly cents ÷ 60, rounded up at Polar's 12 decimals):
 
 ```
 Polar meter prices (cents per minute):

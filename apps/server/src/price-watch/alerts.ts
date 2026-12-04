@@ -10,6 +10,7 @@ import { problemText } from "@alchemy/shared/price-watch/lines";
 import type { PriceChange } from "@alchemy/shared/price-watch/reprice";
 
 import type { OpsEvent } from "../services/platform-watchdog";
+import { POLAR_WRITE_OFF, PRICE_WATCH_POLAR_WRITE_ENV } from "./polar-write";
 import { countByUnit, type SubscriptionRef, unitsOf } from "./subscribers";
 
 /**
@@ -223,6 +224,39 @@ export function liveAlert(
 		key: `price_watch:live:${version}`,
 		message: `Price book version ${version} (${changes} price change(s)) is live: new purchases pay it now. ${notified} existing subscription(s) get an email notice; their new price starts at their first renewal at least 30 days from the email.`,
 		title: `Price book version ${version} is live; ${notified} customer(s) notified`,
+	};
+}
+
+/** A repriced version waits: Polar writes are off (Security PW2). */
+export function heldVersionAlert(version: number): OpsEvent {
+	return {
+		key: `price_watch:polar_write_off:version:${version}`,
+		message: `Price book version ${version} was not sent to Polar. ${POLAR_WRITE_OFF}.
+
+New purchases keep the old prices and items below the margin floor stay paused. The version goes live at the first check after ${PRICE_WATCH_POLAR_WRITE_ENV} is set to 1.`,
+		title: `Price book version ${version} waits: Polar writes are off`,
+	};
+}
+
+/** Subscriptions whose move to the new price waits: Polar writes are off. */
+export function heldMovesAlert(held: number, at: Date): OpsEvent {
+	return {
+		key: `price_watch:polar_write_off:moves:${at.toISOString()}`,
+		message: `${held} subscription(s) reached the billing period of their price notice and were not moved to the new price. ${POLAR_WRITE_OFF}.
+
+These customers keep the old price. Each is moved at the first check after ${PRICE_WATCH_POLAR_WRITE_ENV} is set to 1, from its next billing period.`,
+		title: `${held} price notice(s) wait: Polar writes are off`,
+	};
+}
+
+/** Sellable items without a Polar product while Polar writes are off. */
+export function unmappedProductsAlert(keys: readonly string[]): OpsEvent {
+	return {
+		key: "price_watch:polar_write_off:unmapped",
+		message: `These items on sale have no Polar product id: ${keys.join(", ")}.
+
+Their checkout is refused. ${POLAR_WRITE_OFF}, so the missing products are not created: create them in Polar and add their ids to POLAR_PRODUCTS.`,
+		title: `${keys.length} item(s) on sale have no Polar product`,
 	};
 }
 

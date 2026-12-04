@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { ADDONS } from "@alchemy/shared/addons";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { EU_LOCATIONS, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 import {
 	currentPriceBook,
@@ -14,10 +15,10 @@ import {
 	isPlanPaused,
 	NO_SALE_PAUSES,
 } from "@alchemy/shared/sale-pauses";
-
-import type { BillingMode } from "@alchemy/shared/billing-mode";
 import type { EmailMessage } from "../src/lib/email";
 import { PRICE_WATCH_EVERY_MS, PriceWatch } from "../src/price-watch/job";
+import { polarCatalogFor } from "../src/price-watch/polar-catalog";
+import { POLAR_WRITE_OFF } from "../src/price-watch/polar-write";
 import type { OpsEvent } from "../src/services/platform-watchdog";
 import {
 	activePrices,
@@ -45,21 +46,33 @@ afterEach(() => {
 	installSalePauses(NO_SALE_PAUSES);
 });
 
+/** What outlives an API process: MongoDB, Polar, the operators' inbox. */
+const freshState = () => ({
+	alerts: [] as OpsEvent[],
+	ids: memoryCatalogIds(),
+	notices: memoryNotices(),
+	polar: fakePolar(),
+	store: memoryStore(),
+});
+
 function setup(
 	options: {
 		billingMode?: BillingMode;
 		email?: boolean;
 		hetzner?: boolean;
 		polar?: boolean;
+		/** `PRICE_WATCH_POLAR_WRITE` (on in the tests of the writes). */
+		polarWrite?: boolean;
+		/** `POLAR_PRODUCTS` of this process. */
+		products?: Record<string, string>;
+		/** The state of an earlier process (a restart). */
+		state?: ReturnType<typeof freshState>;
 	} = {}
 ) {
-	const store = memoryStore();
-	const notices = memoryNotices();
-	const polar = fakePolar();
-	const ids = memoryCatalogIds();
-	const alerts: OpsEvent[] = [];
+	const state = options.state ?? freshState();
+	const { alerts, ids, notices, polar, store } = state;
 	const emails: EmailMessage[] = [];
-	const products: Record<string, string> = {};
+	const products: Record<string, string> = { ...options.products };
 	const fetches = {
 		hetzner: { ok: true, value: pricingBody() } as FetchOutcome<unknown>,
 	};
@@ -94,7 +107,10 @@ function setup(
 				webUrl: "https://app.test",
 			},
 			notices,
-			polar: options.polar === false ? null : { api: polar, ids },
+			polar:
+				options.polar === false
+					? null
+					: { api: polar, ids, write: options.polarWrite ?? true },
 			products,
 			store,
 			subscriptions: memorySubscriptions([subscriber], {
@@ -103,7 +119,17 @@ function setup(
 		},
 		memoryLease()
 	);
-	return { alerts, emails, fetches, notices, polar, products, store, watch };
+	return {
+		alerts,
+		emails,
+		fetches,
+		notices,
+		polar,
+		products,
+		state,
+		store,
+		watch,
+	};
 }
 
 const titles = (alerts: readonly OpsEvent[]) =>
@@ -171,7 +197,7 @@ describe("PriceWatch", () => {
 		const paused = alerts.find((alert) =>
 			alert.title.startsWith("Sales paused")
 		);
-		expect(paused?.message).toContain("Spark plan, per month in Europe");
+		expect(paused?.message).toContain("Small plan, per month in Europe");
 		expect(paused?.message).toContain("srv1");
 
 		expect(notices.records).toHaveLength(1);
@@ -234,6 +260,81 @@ describe("PriceWatch", () => {
 		expect(store.versions[0]?.noticesCreatedAt).toEqual(at(6 * HOUR));
 		// The fake directory still lists the subscriber: it gets its notice.
 		expect(notices.records).toHaveLength(1);
+	});
+
+	it("creates nothing in Polar while PRICE_WATCH_POLAR_WRITE is off and alerts the unmapped products once", async () => {
+		const { alerts, polar, products, watch } = setup({ polarWrite: false });
+		await watch.job?.tick(T0);
+		await watch.job?.tick(at(MINUTE));
+		expect(polar.calls).toEqual([]);
+		expect(polar.products.size).toBe(0);
+		expect(polar.meters.size).toBe(0);
+		expect(products).toEqual({});
+		const unmapped = SELLABLE_PLAN_LIST.length + ADDONS.length;
+		expect(titles(alerts)).toEqual([
+			`${unmapped} item(s) on sale have no Polar product`,
+		]);
+		expect(alerts[0]?.message).toContain("plan:spark");
+		expect(alerts[0]?.message).toContain(POLAR_WRITE_OFF);
+	});
+
+	it("stays silent with writes off when every product on sale is mapped by hand", async () => {
+		const mapped = Object.fromEntries(
+			polarCatalogFor(SEED_PRICE_BOOK, "subscription").products.map(
+				(product) => [product.slug, `prod_hand_${product.slug}`]
+			)
+		);
+		const { alerts, polar, watch } = setup({
+			polarWrite: false,
+			products: mapped,
+		});
+		await watch.job?.tick(T0);
+		expect(polar.calls).toEqual([]);
+		expect(alerts).toEqual([]);
+	});
+
+	it("holds a repriced version while writes are off (pending, paused, one alert, no Polar call), and sends it after a restart with them on", async () => {
+		const off = setup({ polarWrite: false });
+		await off.watch.job?.tick(T0);
+		off.fetches.hetzner = { ok: true, value: SPARK_RISE };
+		await off.watch.job?.tick(at(6 * HOUR));
+		await off.watch.job?.tick(at(6 * HOUR + MINUTE));
+		await off.watch.job?.tick(at(12 * HOUR));
+
+		expect(currentPriceBook().version).toBe(0);
+		expect(sparkPaused()).toBe(true);
+		expect(off.store.versions).toHaveLength(1);
+		expect(off.store.versions[0]?.polar).toMatchObject({
+			attempts: 0,
+			lastError: POLAR_WRITE_OFF,
+			status: "pending",
+			syncedAt: null,
+		});
+		expect(off.watch.summary().pendingVersion).toBe(1);
+		expect(
+			titles(off.alerts).filter((title) =>
+				title.includes("Polar writes are off")
+			)
+		).toEqual(["Price book version 1 waits: Polar writes are off"]);
+		expect(off.polar.calls).toEqual([]);
+		expect(off.notices.records).toEqual([]);
+		expect(off.emails).toEqual([]);
+
+		const on = setup({ polarWrite: true, state: off.state });
+		on.fetches.hetzner = { ok: true, value: SPARK_RISE };
+		await on.watch.job?.tick(at(12 * HOUR + MINUTE));
+		const price = currentPriceBook().plans.spark?.priceMonthlyCents ?? 0;
+		expect(currentPriceBook().version).toBe(1);
+		expect(price).toBeGreaterThan(2999);
+		expect(activePrices(on.polar, "plan:spark")).toEqual([
+			{ amountType: "fixed", isArchived: false, priceAmount: price },
+		]);
+		expect(sparkPaused()).toBe(false);
+		expect(on.store.versions[0]?.polar).toMatchObject({
+			lastError: null,
+			status: "live",
+		});
+		expect(on.notices.records).toHaveLength(1);
 	});
 
 	it("changes nothing on a failed fetch and alerts once when the data is older than 24 hours", async () => {

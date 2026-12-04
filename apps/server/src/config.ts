@@ -21,7 +21,7 @@ import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 
 import { type EmailConfig, parseEmailConfig } from "./config-email";
 import { parseHetznerLimits } from "./config-hetzner";
-import { blank } from "./config-values";
+import { blank, splitList } from "./config-values";
 import type { CoercedEnvSchema } from "./env";
 import { loadServerBrand } from "./lib/brand";
 import type { PlatformSecret } from "./lib/secret-box";
@@ -125,6 +125,11 @@ export interface AppConfig extends EmailConfig {
 	polarSuccessUrl: string;
 	polarWebhookSecret: string | null;
 	port: number;
+	/**
+	 * Security PW2: the price watch may write Polar (products, meters, prices,
+	 * subscription moves) only when PRICE_WATCH_POLAR_WRITE is exactly "1".
+	 */
+	priceWatchPolarWrite: boolean;
 	/** SIGTERM: wait this long for running provision jobs, then abort (v3 H12). */
 	provisionerDrainMs: number;
 	provisionerDriver: ProvisionerDriverName;
@@ -300,13 +305,6 @@ export const DEFAULT_PROVISIONER_DRAIN_MS = 20 * 60_000;
 /** Default of NATIVE_APP_ORIGINS: the native app's scheme. */
 export const DEFAULT_NATIVE_APP_ORIGINS = ["alchemy://"];
 
-function splitList(value: string | undefined | null): string[] {
-	return (value ?? "")
-		.split(",")
-		.map((entry) => entry.trim())
-		.filter(Boolean);
-}
-
 /** v5 M3: provision jobs one API instance runs at once (default). */
 export const DEFAULT_MAX_CONCURRENT_JOBS = 4;
 /** v5 M3: Hetzner requests kept for wakes (of 3600 per hour). */
@@ -317,7 +315,8 @@ const truthy = (value: string | undefined | null): boolean =>
 
 /**
  * Switches that stay off unless set to exactly "1" (TRIAL_ENABLED,
- * ALLOW_UNBILLED_PRODUCTION): a deploy that forgets one gets the safe side.
+ * ALLOW_UNBILLED_PRODUCTION, PRICE_WATCH_POLAR_WRITE): a deploy that
+ * forgets one gets the safe side.
  */
 const exactlyOne = (value: unknown): boolean =>
 	String(value ?? "").trim() === "1";
@@ -459,6 +458,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		polarSuccessUrl: env.POLAR_SUCCESS_URL,
 		polarWebhookSecret: blank(env.POLAR_WEBHOOK_SECRET),
 		port: env.PORT ?? 3000,
+		priceWatchPolarWrite: exactlyOne(env.PRICE_WATCH_POLAR_WRITE),
 		provisionerDrainMs:
 			env.PROVISIONER_DRAIN_MS ?? DEFAULT_PROVISIONER_DRAIN_MS,
 		provisionerDriver: env.PROVISIONER_DRIVER,

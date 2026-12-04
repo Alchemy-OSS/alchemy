@@ -87,6 +87,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		polarSuccessUrl: "https://app.test/success",
 		polarWebhookSecret: null,
 		port: 0,
+		priceWatchPolarWrite: false,
 		provisionerDrainMs: 60_000,
 		provisionerDriver: "local",
 		provisionerGlobalConcurrency: 4,
