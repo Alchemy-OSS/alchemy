@@ -4,7 +4,6 @@ import type { PlanAvailabilityResponse } from "@alchemy/shared/availability";
 import type { GameDefinition, GameVariable } from "@alchemy/shared/games";
 import { optionLabel } from "@alchemy/shared/option-labels";
 import {
-	formatCents,
 	gameMemoryMb,
 	LOCATIONS,
 	type LocationId,
@@ -55,13 +54,14 @@ import {
 	firstBootText,
 	USAGE_MINIMUM_NOTE,
 } from "@/lib/copy";
-import { formatMemory, formatRate } from "@/lib/format";
+import { formatMemory } from "@/lib/format";
 import { PICKER_GAMES } from "@/lib/game-catalog";
 import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
 import {
 	type BillingMode,
 	isFreeBilling,
 	isRecommendedPlan,
+	planPriceLabel,
 } from "@/lib/plans-view";
 import {
 	gameWakesOnConnect,
@@ -268,9 +268,7 @@ export function StepPlan({
 									className="shrink-0 text-right font-medium text-sm tabular-nums"
 									free={free}
 								>
-									{billingMode === "usage"
-										? `${formatRate(plan.priceHourlyCents)}/h`
-										: `${formatCents(plan.priceMonthlyCents)}/mo`}
+									{planPriceLabel(plan, billingMode)}
 								</PriceTag>
 							</div>
 						</ChoiceCard>

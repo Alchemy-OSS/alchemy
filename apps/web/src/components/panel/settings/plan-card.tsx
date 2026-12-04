@@ -2,7 +2,6 @@
 
 import type { GameServerDto } from "@alchemy/shared/api";
 import {
-	formatCents,
 	getPlan,
 	PLAN_LIST,
 	type Plan,
@@ -50,7 +49,7 @@ import { toast } from "sonner";
 
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { formatMemory, formatRate } from "@/lib/format";
+import { formatMemory } from "@/lib/format";
 import {
 	canChangePlanNow,
 	type DiffDirection,
@@ -73,6 +72,7 @@ import {
 	cpuLabel,
 	FREE_PRICE_LABEL,
 	isRecommendedPlan,
+	planPriceLabel,
 	shortPlanName,
 } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";
@@ -125,12 +125,6 @@ function DiffTable({ rows }: { rows: PlanDiffRow[] }) {
 			</TableBody>
 		</Table>
 	);
-}
-
-function planPrice(plan: Plan, mode: GameServerDto["billing"]["mode"]): string {
-	return mode === "usage"
-		? `${formatRate(plan.priceHourlyCents)}/h`
-		: `${formatCents(plan.priceMonthlyCents)}/mo`;
 }
 
 function PlanChoice({
@@ -188,7 +182,7 @@ function PlanChoice({
 				{!current && recommended ? " · Recommended" : null}
 			</span>
 			<span className="text-[13px] tabular-nums">
-				{planPrice(plan, billingMode)}
+				{planPriceLabel(plan, billingMode)}
 			</span>
 			{reason ? (
 				<span className="text-[13px] text-muted-foreground">{reason}</span>

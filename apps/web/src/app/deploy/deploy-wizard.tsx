@@ -4,6 +4,7 @@ import type { CatalogFeatures, CreateServerInput } from "@alchemy/shared/api";
 import type {
 	CapacityUnavailableDetails,
 	PlanAvailabilityResponse,
+	SoldOutAlternative,
 } from "@alchemy/shared/availability";
 import { type GameDefinition, getGame } from "@alchemy/shared/games";
 import {
@@ -21,7 +22,7 @@ import {
 } from "@alchemy/ui/components/alert";
 import { Button } from "@alchemy/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, MailWarning, PackageX } from "lucide-react";
+import { ArrowLeft, ArrowRight, MailWarning } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
 	type Dispatch,
@@ -34,7 +35,6 @@ import {
 import { toast } from "sonner";
 
 import { TurnstileWidget } from "@/components/turnstile-widget";
-import { WaitlistForm } from "@/components/waitlist-form";
 import { XpromoCard } from "@/components/xpromo";
 import { api } from "@/lib/api";
 import {
@@ -88,6 +88,7 @@ import {
 	type EulaChoice,
 	MobileDeployBar,
 } from "./deploy-summary";
+import { CapacityNotice } from "./sold-out-options";
 import { StepRegion } from "./step-region";
 import { Stepper, stepForErrors, stepValues } from "./stepper";
 
@@ -101,39 +102,6 @@ function submitLabelFor(billingMode: BillingMode, trial: boolean): string {
 	return trial || billingMode === "free"
 		? "Deploy server"
 		: "Continue to checkout";
-}
-
-/** The API refused the create for capacity (v5 B3): explain and offer the waitlist. */
-function CapacityNotice({
-	details,
-	gameId,
-}: {
-	details: CapacityUnavailableDetails | null;
-	gameId: GameDefinition["id"];
-}) {
-	if (!details) {
-		return null;
-	}
-	return (
-		<Alert className="mt-8" role="status">
-			<PackageX />
-			<AlertTitle>Not available right now</AlertTitle>
-			<AlertDescription className="grid gap-3">
-				<p>{capacityMessage(details)}</p>
-				<WaitlistForm
-					gameId={gameId}
-					location={details.location}
-					planId={details.reason === "sold_out" ? details.planId : undefined}
-					reason={
-						details.reason === "region_closed"
-							? "region_coming_soon"
-							: "sold_out"
-					}
-					title="Get notified"
-				/>
-			</AlertDescription>
-		</Alert>
-	);
 }
 
 /** Extra checks on the last step of a trial draft: verified email and Turnstile (v4 F10). */
@@ -444,6 +412,19 @@ export function DeployWizard() {
 		setErrors(({ location: _location, ...rest }) => rest);
 	}, []);
 
+	// A sold-out suggestion: the same plan elsewhere, or the next plan up in
+	// the same region. Either way the draft takes its plan and region.
+	const pickAlternative = useCallback(
+		(alternative: SoldOutAlternative) => {
+			if (alternative.kind === "next_plan_here") {
+				selectPlan(alternative.planId);
+			}
+			selectLocation(alternative.location);
+			setCapacityError(null);
+		},
+		[selectLocation, selectPlan]
+	);
+
 	const changeName = useCallback((name: string) => {
 		setNameTouched(true);
 		setDraft((d) => ({ ...d, name }));
@@ -572,7 +553,8 @@ export function DeployWizard() {
 						<StepRegion
 							availability={availability}
 							billingMode={billingMode}
-							gameId={game?.id}
+							game={game}
+							onPick={pickAlternative}
 							onSelect={selectLocation}
 							onSwitchPlan={goToPlan}
 							plan={plan}
@@ -590,7 +572,13 @@ export function DeployWizard() {
 								staticIp={staticIpChoice}
 								variables={draft.variables}
 							/>
-							<CapacityNotice details={capacityError} gameId={game.id} />
+							<CapacityNotice
+								availability={availability}
+								billingMode={billingMode}
+								details={capacityError}
+								game={game}
+								onPick={pickAlternative}
+							/>
 						</>
 					) : null}
 					{step === 3 && isTrial ? (

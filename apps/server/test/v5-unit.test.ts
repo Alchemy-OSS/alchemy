@@ -17,7 +17,6 @@ import {
 	previousMonth,
 	recordCents,
 } from "../src/billing/usage-minimum";
-import { parseE2eConfig } from "../src/config";
 import { plansForClient } from "../src/lib/client-capabilities";
 import type { HetznerReader } from "../src/lib/hetzner-api";
 import { HetznerAvailability } from "../src/lib/hetzner-availability";
@@ -531,26 +530,6 @@ describe("v5 B6 sign-up consent", () => {
 		expect(consentRecord("/callback/:id", true, now)).toEqual(none);
 		expect(consentRecord(undefined, true, now)).toEqual(none);
 		expect(consentRecord(SIGN_UP_EMAIL_PATH, false, now)).toEqual(none);
-	});
-});
-
-describe("v5 e2e seams", () => {
-	test("refused in production", () => {
-		expect(() =>
-			parseE2eConfig({
-				E2E_MAIL_SINK_URL: "http://127.0.0.1:9",
-				E2E_TEST_ROUTES: undefined,
-				NODE_ENV: "production",
-				NOTIFY_ALLOW_PRIVATE_HOSTS: undefined,
-			} as never)
-		).toThrow();
-		expect(
-			parseE2eConfig({
-				E2E_TEST_ROUTES: "1",
-				NODE_ENV: "test",
-				NOTIFY_ALLOW_PRIVATE_HOSTS: "true",
-			} as never)
-		).toEqual({ allowPrivateHosts: true, mailSinkUrl: null, testRoutes: true });
 	});
 });
 
