@@ -2,6 +2,9 @@ import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+/** The uid and gid the root-only tests run game files as. */
+export const OWNER = { gid: 1000, uid: 1000 };
+
 /** Create an isolated temp directory (realpath'd) and a cleanup function. */
 export async function tempDir(prefix = "agent-test-"): Promise<{
 	cleanup: () => Promise<void>;
