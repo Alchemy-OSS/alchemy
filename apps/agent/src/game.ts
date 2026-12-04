@@ -28,6 +28,7 @@ import { createLogger } from "./log";
 import { sanitizeCommand } from "./runtime/env";
 import { stopTimeoutSecondsOf } from "./runtime/mounts";
 import type { GameHandle, RuntimeDriver, RuntimeUsage } from "./runtime/types";
+import { StartedByQuery } from "./started-by-query";
 import { Mutex, withTimeout } from "./util";
 
 const log = createLogger("game");
@@ -114,6 +115,7 @@ export class GameManager {
 	private restartTimer: ReturnType<typeof setTimeout> | null = null;
 	private installAbort: AbortController | null = null;
 	private startedPattern: RegExp | null = null;
+	private readonly startedByQuery = new StartedByQuery(this);
 	private shuttingDown = false;
 	/** v6 M1: the host is about to be deleted (`host.prepareShutdown`). */
 	private hostShutdown = false;
@@ -354,7 +356,8 @@ export class GameManager {
 		}
 	}
 
-	private markRunning(reason?: string): void {
+	/** From `starting` only: the started line, a query answer or the fallback. */
+	markRunning(reason?: string): void {
 		if (this.startedTimer) {
 			clearTimeout(this.startedTimer);
 			this.startedTimer = null;
@@ -479,6 +482,7 @@ export class GameManager {
 			this.startedTimer = null;
 			this.markRunning("started pattern not seen; assuming running");
 		}, this.timings.startedFallbackMs);
+		this.startedByQuery.watch();
 	}
 
 	private async doStop(): Promise<void> {
