@@ -25,6 +25,21 @@ import {
 } from "@alchemy/shared/protocol";
 
 import { createLogger, errorMessage } from "../lib/logger";
+import {
+	AGENT_REQUEST_BURST_SECONDS,
+	AGENT_REQUESTS_PER_SECOND,
+	FLUSH_ALLOWANCE_BYTES,
+	FLUSH_ALLOWANCE_FRAMES,
+	FLUSH_WINDOW_MS,
+	type FlushAllowance,
+	MAX_DROPPED_FRAMES,
+	MAX_OVERSIZED_FRAMES,
+	MAX_PENDING_EVENT_BYTES,
+	MAX_PENDING_EVENTS,
+	spendFlushAllowance,
+	VIOLATION_WINDOW_MS,
+	type ViolationWindow,
+} from "./frame-limits";
 import { RateBucket } from "./rate-bucket";
 import {
 	FeatureMissingError,
@@ -35,60 +50,11 @@ import {
 
 const log = createLogger("tunnel");
 
-/** Events an agent may send between hello and welcome (its offline buffer). */
-const MAX_PENDING_EVENTS = 2000;
-/** ...and at most this many bytes of them (v3 H10). */
-export const MAX_PENDING_EVENT_BYTES = 4 * 1024 * 1024;
-/** Violations (dropped frames) are counted over this sliding window... */
-export const VIOLATION_WINDOW_MS = 10_000;
-/** ...and the tunnel is closed once this many frames were dropped in it... */
-export const MAX_DROPPED_FRAMES = 50;
-/** ...or this many oversized frames arrived in it. */
-export const MAX_OVERSIZED_FRAMES = 3;
-/**
- * Reconnect allowance: right after connecting, an agent flushes the events
- * it buffered while offline (up to 1000 in the agent). Frames within this
- * window and budget are not charged to the rate buckets, so a reconnect
- * after an outage is never mistaken for a flood.
- */
-export const FLUSH_WINDOW_MS = 30_000;
-export const FLUSH_ALLOWANCE_FRAMES = 1500;
-export const FLUSH_ALLOWANCE_BYTES = 64 * 1024 * 1024;
 /** A healthy tunnel answered the last heartbeat (missed at most one). */
 const HEALTHY_MAX_MISSED_BEATS = 1;
 /** Cheap shape check of an oversized `rpc_result` frame (agent key order: id first, type last). */
 const RPC_RESULT_HEAD = /^\{"id":"([^"\\]{1,128})"/;
 const RPC_RESULT_TAIL = '"type":"rpc_result"}';
-
-/** v4: agent `request` frames per connection: sustained rate and burst. */
-export const AGENT_REQUESTS_PER_SECOND = 2;
-const AGENT_REQUEST_BURST_SECONDS = 10;
-
-interface FlushAllowance {
-	bytes: number;
-	frames: number;
-	until: number;
-}
-
-/** Spend the reconnect allowance on a frame; false once it is used up or expired. */
-function spendFlushAllowance(
-	flush: FlushAllowance,
-	bytes: number,
-	now: number
-): boolean {
-	if (now > flush.until || flush.frames < 1 || flush.bytes < bytes) {
-		return false;
-	}
-	flush.frames -= 1;
-	flush.bytes -= bytes;
-	return true;
-}
-
-interface ViolationWindow {
-	dropped: number;
-	oversized: number;
-	startedAt: number;
-}
 
 /** What the hub needs from a server-side WebSocket. */
 export interface AgentSocket {

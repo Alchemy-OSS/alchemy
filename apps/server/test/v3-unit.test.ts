@@ -48,12 +48,10 @@ import { filterFrame } from "../src/routes/socket";
 import { creatorMayRun } from "../src/services/schedule-access";
 import { needsFreshSession } from "../src/services/session";
 import {
-	type AgentSocket,
-	CLOSE_PROTOCOL,
 	MAX_DROPPED_FRAMES,
 	MAX_PENDING_EVENT_BYTES,
-	TunnelHub,
-} from "../src/tunnel/hub";
+} from "../src/tunnel/frame-limits";
+import { type AgentSocket, CLOSE_PROTOCOL, TunnelHub } from "../src/tunnel/hub";
 import { ipBindingDecision } from "../src/tunnel/route";
 
 const SECRET = "s".repeat(32);

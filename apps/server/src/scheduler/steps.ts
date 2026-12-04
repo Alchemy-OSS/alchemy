@@ -2,9 +2,8 @@ import { toObjectId } from "@alchemy/db/ids";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 import type { ProvisionAction } from "@alchemy/shared/api";
-import type { Backup, PowerState } from "@alchemy/shared/protocol";
+import type { PowerState } from "@alchemy/shared/protocol";
 import {
-	MAX_BACKUP_KEEP_LAST,
 	renderBackupName,
 	SCHEDULE_LOG_MAX_CHARS,
 	type ScheduleRunStatus,
@@ -33,8 +32,10 @@ import {
 	finishedRunStatus,
 	skippedBackupCount,
 } from "./backup-changes";
+import { rotateBackups, waitForBackup } from "./backup-wait";
 import { copyBackupOffsite } from "./offsite-copy";
 import { StepFailure, StepSkipped } from "./step-errors";
+import { sleep } from "./step-sleep";
 
 export interface StepDeps {
 	/** Wake gate (`canRun`) shared with every other way of waking. */
@@ -109,12 +110,6 @@ export const SERVER_ASLEEP_MESSAGE =
 	"The server is asleep: nothing changed since it went to sleep";
 
 /** Game process states in which nobody can be connected. */
-/**
- * Backups an agent holds before it refuses `backup.create` (MAX_BACKUPS in
- * apps/agent/src/backups.ts; equal to MAX_BACKUP_KEEP_LAST).
- */
-const AGENT_MAX_BACKUPS = MAX_BACKUP_KEEP_LAST;
-
 const GAME_DOWN_STATES: ReadonlySet<PowerState> = new Set([
 	"crashed",
 	"installing",
@@ -130,24 +125,6 @@ export function appendLog(log: string, line: string): string {
 	const tail = next.slice(next.length - SCHEDULE_LOG_MAX_CHARS + 40);
 	const newline = tail.indexOf("\n");
 	return `[… earlier lines truncated …]\n${newline >= 0 ? tail.slice(newline + 1) : tail}`;
-}
-
-function sleep(ms: number, signal: AbortSignal): Promise<void> {
-	return new Promise((resolve, reject) => {
-		if (signal.aborted) {
-			reject(new StepFailure("Interrupted"));
-			return;
-		}
-		const timer = setTimeout(() => {
-			signal.removeEventListener("abort", onAbort);
-			resolve();
-		}, ms);
-		const onAbort = () => {
-			clearTimeout(timer);
-			reject(new StepFailure("Interrupted"));
-		};
-		signal.addEventListener("abort", onAbort, { once: true });
-	});
 }
 
 function describeError(error: unknown): string {
@@ -253,84 +230,6 @@ async function waitForAgent(ctx: StepContext, serverId: string): Promise<void> {
 				: "The server did not come online in time"
 		);
 	}
-}
-
-/** Wait for a backup to reach ready/failed via `backup` events (+ list polling fallback). */
-async function waitForBackup(
-	ctx: StepContext,
-	serverId: string,
-	start: () => Promise<Backup>
-): Promise<Backup> {
-	const seen = new Map<string, Backup>();
-	let resolveEvent: (() => void) | null = null;
-	const unsubscribe = ctx.deps.bus.subscribe(serverId, (message) => {
-		if (message.type === "backup") {
-			seen.set(message.backup.id, message.backup);
-			resolveEvent?.();
-		}
-	});
-	try {
-		const created = await start();
-		const deadline = Date.now() + ctx.timings.backupWaitMs;
-		let current = seen.get(created.id) ?? created;
-		while (current.status === "creating") {
-			if (Date.now() > deadline) {
-				throw new StepFailure("Timed out waiting for the backup");
-			}
-			await Promise.race([
-				new Promise<void>((resolve) => {
-					resolveEvent = resolve;
-				}),
-				sleep(Math.min(30_000, ctx.timings.backupWaitMs), ctx.signal),
-			]);
-			resolveEvent = null;
-			const fromEvent = seen.get(created.id);
-			if (fromEvent) {
-				current = fromEvent;
-				continue;
-			}
-			if (ctx.deps.hub.isConnected(serverId)) {
-				const { backups } = await ctx.deps.hub.call(
-					serverId,
-					"backup.list",
-					{}
-				);
-				current = backups.find((b) => b.id === created.id) ?? current;
-			}
-		}
-		return current;
-	} finally {
-		unsubscribe();
-	}
-}
-
-/**
- * `keepLast` rotation (v3 H9): delete the oldest ready backups created by
- * this schedule beyond `keepLast`. Backups made by hand or by other
- * schedules are never touched. Returns how many were deleted.
- */
-export async function rotateBackups(
-	deps: Pick<StepDeps, "hub">,
-	serverId: string,
-	scheduleId: string,
-	keepLast: number,
-	options: { onlyWhenFull?: boolean } = {}
-): Promise<number> {
-	const { backups } = await deps.hub.call(serverId, "backup.list", {});
-	if (options.onlyWhenFull && backups.length < AGENT_MAX_BACKUPS) {
-		return 0;
-	}
-	const own = backups
-		.filter(
-			(backup) => backup.scheduleId === scheduleId && backup.status === "ready"
-		)
-		.sort((a, b) => b.createdAt - a.createdAt);
-	let removed = 0;
-	for (const backup of own.slice(keepLast)) {
-		await deps.hub.call(serverId, "backup.delete", { id: backup.id });
-		removed += 1;
-	}
-	return removed;
 }
 
 /** A `backup` step: create, wait, then rotate with `keepLast` (v3 H9). */
