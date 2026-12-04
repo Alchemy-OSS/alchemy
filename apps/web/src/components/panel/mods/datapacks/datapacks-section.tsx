@@ -12,7 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Map as MapIcon, TriangleAlert } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
-import { ApiRequestError } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import {
 	datapackInstallInput,

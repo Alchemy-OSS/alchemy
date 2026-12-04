@@ -35,7 +35,8 @@ import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { CopyButton } from "@/components/copy-button";
-import { ApiRequestError, api } from "@/lib/api";
+import { api } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import { formatAgo } from "@/lib/panel/format";
 import {

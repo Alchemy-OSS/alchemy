@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { ApiRequestError } from "./api";
+import { ApiRequestError } from "./api-request";
 import {
 	editorLine,
 	editorReturnDir,

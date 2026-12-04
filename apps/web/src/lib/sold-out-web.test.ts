@@ -10,7 +10,7 @@ import {
 } from "@alchemy/shared/plans";
 import { NO_SALE_PAUSES } from "@alchemy/shared/sale-pauses";
 
-import { ApiRequestError } from "./api";
+import { ApiRequestError } from "./api-request";
 import {
 	capacityMessage,
 	capacityUnavailable,

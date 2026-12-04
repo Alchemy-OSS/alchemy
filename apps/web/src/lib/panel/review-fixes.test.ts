@@ -1,8 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
-import { ApiRequestError } from "../api";
 import { newKeyDialogMayClose } from "../api-keys-view";
+import { ApiRequestError } from "../api-request";
 import { syncFiltersFromUrl } from "../dashboard";
 import { proxyHeaders, visitorIp } from "../public-status-proxy";
 import {

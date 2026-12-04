@@ -21,7 +21,7 @@ import {
 	type SalePauses,
 } from "@alchemy/shared/sale-pauses";
 
-import { ApiRequestError } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 import { formatMemory, formatRate } from "@/lib/format";
 
 /** Plan change helpers for the Settings → Plan card (F6). */

@@ -17,7 +17,7 @@ import {
 import type { SalePauses } from "@alchemy/shared/sale-pauses";
 import { soldOutAlternatives } from "@alchemy/shared/sold-out";
 
-import { ApiRequestError } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 
 /**
  * Plan × region availability for the deploy wizard (v5 B3 sold out, M5

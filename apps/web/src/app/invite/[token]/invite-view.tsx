@@ -13,7 +13,8 @@ import { toast } from "sonner";
 
 import { GameIcon } from "@/components/game-icon";
 import { PermissionChips } from "@/components/panel/settings/permission-picker";
-import { ApiRequestError, api } from "@/lib/api";
+import { api } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 import { authClient } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/errors";
 import { type InviteViewState, inviteViewState } from "@/lib/invite";

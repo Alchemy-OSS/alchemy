@@ -5,7 +5,7 @@ import type {
 	UpdateBackupStorageInput,
 } from "@alchemy/shared/backup-storage";
 
-import { request } from "@/lib/api";
+import { request } from "@/lib/api-request";
 
 /** Add-on backup space: allowance, usage, retention rule and extra GB; 404 on older APIs. */
 export const backupStorageApi = {

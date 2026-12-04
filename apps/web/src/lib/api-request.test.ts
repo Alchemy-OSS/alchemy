@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { CLIENT_CAPABILITIES_HEADER } from "@alchemy/shared/api";
 
-import { ApiRequestError, api, SERVER_URL } from "./api";
+import { api } from "./api";
+import { ApiRequestError, SERVER_URL } from "./api-request";
 
 /*
  * What every panel call does with the API's answer: a JSON error becomes an

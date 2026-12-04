@@ -21,7 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { HardDrive } from "lucide-react";
 import { useCallback, useState } from "react";
 
-import { ApiRequestError } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 import {
 	addonUnavailableText,
 	backupStorageKey,

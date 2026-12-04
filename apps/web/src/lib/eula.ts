@@ -7,7 +7,7 @@ import {
 import type { GameDefinition } from "@alchemy/shared/games";
 import { z } from "zod";
 
-import { ApiRequestError } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 
 /**
  * Minecraft EULA acceptance (v5 B7): creating a server of a game with an

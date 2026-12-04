@@ -1,4 +1,4 @@
-import { ApiRequestError } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 
 export function errorMessage(
 	error: unknown,

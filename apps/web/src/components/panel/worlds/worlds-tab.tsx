@@ -52,8 +52,8 @@ import {
 } from "lucide-react";
 import { useCallback, useId, useRef, useState } from "react";
 import { toast } from "sonner";
-
-import { ApiRequestError, api } from "@/lib/api";
+import { api } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import { formatAgo, formatBytes } from "@/lib/panel/format";
 import { panelKeys } from "@/lib/panel/queries";

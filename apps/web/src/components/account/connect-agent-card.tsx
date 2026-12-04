@@ -17,7 +17,7 @@ import { BookOpen } from "lucide-react";
 
 import { CopyButton } from "@/components/copy-button";
 import { AGENT_CLIENTS, agentApiUrl, agentSnippet } from "@/lib/agent-connect";
-import { SERVER_URL } from "@/lib/api";
+import { SERVER_URL } from "@/lib/api-request";
 import { docsHref } from "@/lib/site";
 
 const MCP_DOCS_URL = docsHref("/docs/ai-agents/mcp");

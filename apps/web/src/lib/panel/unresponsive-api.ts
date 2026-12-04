@@ -3,7 +3,7 @@ import type {
 	UnresponsiveSettingsInput,
 } from "@alchemy/shared/unresponsive";
 
-import { request } from "@/lib/api";
+import { request } from "@/lib/api-request";
 
 /** Hung server detection: what happens when the server stops answering [settings]; 404 on older APIs. */
 export const unresponsiveApi = {

@@ -70,10 +70,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, KeyRound, Loader2, Plus, Trash2 } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
-
 import { CopyButton } from "@/components/copy-button";
 import { PermissionPicker } from "@/components/panel/settings/permission-picker";
-import { ApiRequestError, api, SERVER_URL } from "@/lib/api";
+import { api } from "@/lib/api";
 import {
 	buildCreateKeyInput,
 	curlExample,
@@ -86,6 +85,7 @@ import {
 	newKeyDialogMayClose,
 	scopeSummary,
 } from "@/lib/api-keys-view";
+import { ApiRequestError, SERVER_URL } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";

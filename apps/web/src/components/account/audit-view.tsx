@@ -46,7 +46,8 @@ import {
 	auditDeviceLabel,
 	auditScopeLabel,
 } from "@/lib/account-security";
-import { ApiRequestError, api } from "@/lib/api";
+import { api } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";

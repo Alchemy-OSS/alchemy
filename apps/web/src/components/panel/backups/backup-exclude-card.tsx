@@ -26,7 +26,8 @@ import { Loader2, Save } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { ApiRequestError, api } from "@/lib/api";
+import { api } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import { panelKeys } from "@/lib/panel/queries";
 

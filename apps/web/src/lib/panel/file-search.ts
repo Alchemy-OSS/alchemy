@@ -3,7 +3,7 @@ import {
 	type FileSearchMatch,
 } from "@alchemy/shared/file-search";
 
-import { ApiRequestError } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 
 import { dirname, filesHref, normalizePath } from "./paths";
 

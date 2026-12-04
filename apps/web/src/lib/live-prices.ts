@@ -4,7 +4,7 @@ import {
 	installCatalogPrices,
 } from "@alchemy/shared/catalog-prices";
 
-import { SERVER_URL } from "@/lib/api";
+import { SERVER_URL } from "@/lib/api-request";
 
 /**
  * Live prices for server-rendered pages (pricing, home, game pages): the

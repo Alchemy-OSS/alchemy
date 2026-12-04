@@ -29,7 +29,8 @@ import {
 } from "react";
 import { toast } from "sonner";
 
-import { ApiRequestError, api } from "@/lib/api";
+import { api } from "@/lib/api";
+import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import {
 	branchChanged,

@@ -7,7 +7,7 @@ import type {
 } from "@alchemy/shared/datapacks";
 import type { ModVersionsResponse } from "@alchemy/shared/mods";
 
-import { queryString, request } from "@/lib/api";
+import { queryString, request } from "@/lib/api-request";
 
 /** Datapacks of the active world (parity gap 21) [mods]; 404 on older APIs. */
 export const datapacksApi = {

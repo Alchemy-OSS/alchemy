@@ -7,7 +7,7 @@ import {
 } from "@alchemy/shared/api";
 import { QueryClient } from "@tanstack/react-query";
 
-import { apiRequestTarget } from "../api";
+import { apiRequestTarget } from "../api-request";
 import { queryKeys } from "../query-keys";
 import {
 	guardShowsPage,

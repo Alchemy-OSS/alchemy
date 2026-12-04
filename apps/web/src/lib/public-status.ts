@@ -7,7 +7,7 @@ import { PUBLIC_STATUS_CACHE_SECONDS } from "@alchemy/shared/public-status";
 import { headers } from "next/headers";
 
 import type { CatalogResponse } from "@/lib/api";
-import { SERVER_URL } from "@/lib/api";
+import { SERVER_URL } from "@/lib/api-request";
 import { READY_IN } from "@/lib/copy";
 import { proxyHeaders, visitorIp } from "@/lib/public-status-proxy";
 

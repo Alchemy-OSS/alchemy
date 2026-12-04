@@ -1,6 +1,6 @@
 import type { ActorType } from "@alchemy/shared/api-keys";
 
-import { ApiRequestError, SERVER_URL } from "@/lib/api";
+import { ApiRequestError, SERVER_URL } from "@/lib/api-request";
 import { queryKeys } from "@/lib/query-keys";
 
 /** Query keys for panel data, nested under the shared server key so invalidating a server clears them all. */

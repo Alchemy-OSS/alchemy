@@ -22,29 +22,16 @@ import {
 	CardTitle,
 } from "@alchemy/ui/components/card";
 import { Checkbox } from "@alchemy/ui/components/checkbox";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@alchemy/ui/components/collapsible";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
 import { Switch } from "@alchemy/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-	ChevronRight,
-	CreditCard,
-	Loader2,
-	Puzzle,
-	RefreshCcw,
-	Trash2,
-} from "lucide-react";
+import { CreditCard, Loader2, Puzzle, RefreshCcw, Trash2 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { CopyButton } from "@/components/copy-button";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { READY_IN } from "@/lib/copy";
@@ -65,6 +52,7 @@ import { useWakerAvailable } from "@/lib/use-billing";
 
 import { agentAvailable, usePanel } from "../panel-context";
 import { AddonsCard } from "./addons-card";
+import { AdvancedRow } from "./advanced-row";
 import { AgentUpdateCard } from "./agent-update-card";
 import { DomainsCard } from "./domains-card";
 import { JavaRuntimeCard } from "./java-runtime-card";
@@ -80,11 +68,11 @@ import {
 } from "./settings-drafts";
 import {
 	SettingsIndex,
-	SettingsNoMatch,
 	SettingsSearchProvider,
 	SettingsSection,
 	useSettingsIndex,
 } from "./settings-index";
+import { SettingsNoMatch } from "./settings-no-match";
 import { SftpCard } from "./sftp-card";
 import { SteamUpdatesCard } from "./steam-updates-card";
 import { useServerUpdate } from "./use-server-update";
@@ -93,32 +81,6 @@ import { VersionCard } from "./version-card";
 
 const MIN_IDLE = 5;
 const MAX_IDLE = 1440;
-
-/** Identifiers support may ask for (v4 U9: out of the main copy). */
-function AdvancedRow() {
-	const { server } = usePanel();
-	return (
-		<Collapsible>
-			<CollapsibleTrigger className="group inline-flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground">
-				<ChevronRight className="size-3 transition-transform group-data-[panel-open]:rotate-90" />
-				Advanced
-			</CollapsibleTrigger>
-			<CollapsibleContent>
-				<dl className="mt-2 grid gap-1 text-xs sm:grid-cols-[7rem_1fr]">
-					<dt className="text-muted-foreground">Server ID</dt>
-					<dd className="flex items-center gap-1">
-						<code className="font-mono">{server.id}</code>
-						<CopyButton label="Copy server ID" value={server.id} />
-					</dd>
-					<dt className="text-muted-foreground">Stage</dt>
-					<dd>
-						<code className="font-mono">gs-{server.slug}</code>
-					</dd>
-				</dl>
-			</CollapsibleContent>
-		</Collapsible>
-	);
-}
 
 function GeneralCard() {
 	const { server } = usePanel();

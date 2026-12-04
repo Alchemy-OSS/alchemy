@@ -31,7 +31,7 @@ import {
 	scheduledDeletion,
 	signUpConsentFields,
 } from "./account-data";
-import { ApiRequestError } from "./api";
+import { ApiRequestError } from "./api-request";
 import {
 	capacityMessage,
 	capacityUnavailable,

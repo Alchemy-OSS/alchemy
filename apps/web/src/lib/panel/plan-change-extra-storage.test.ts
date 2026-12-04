@@ -13,7 +13,7 @@ import {
 	validatePlanChange,
 } from "@alchemy/shared/plans";
 
-import { ApiRequestError } from "../api";
+import { ApiRequestError } from "../api-request";
 import {
 	extraStorageChangedGb,
 	extraStorageChoiceNote,

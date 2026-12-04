@@ -3,7 +3,7 @@ import {
 	PlatformStatusDtoSchema,
 } from "@alchemy/shared/observability";
 
-import { SERVER_URL } from "@/lib/api";
+import { SERVER_URL } from "@/lib/api-request";
 import { STATUS_REVALIDATE_SECONDS } from "@/lib/status";
 
 /**
