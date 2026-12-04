@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdir } from "node:fs/promises";
+import { mkdir, statfs } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DiskEvent } from "@alchemy/shared/protocol";
 import { DISK_FULL_PERCENT, DiskEventSchema } from "@alchemy/shared/protocol";
@@ -152,6 +153,29 @@ describe("disk usage (v3 H9)", () => {
 		const usage = await monitor.sample();
 		expect(usage?.totalBytes).toBeGreaterThan(0);
 		expect(monitor.latest).toEqual(usage);
+	});
+
+	test("the default sample is the statfs of the configured directory", async () => {
+		const t = await tempDir();
+		try {
+			const monitor = new DiskMonitor({ dir: t.dir, emit: () => undefined });
+			const usage = await monitor.sample();
+			const real = diskUsageFrom(await statfs(t.dir));
+			// Free space moves while other processes write; the size does not.
+			expect(usage?.totalBytes).toBe(real.totalBytes);
+			expect(usage?.usedBytes).toBeLessThanOrEqual(real.totalBytes);
+		} finally {
+			await t.cleanup();
+		}
+	});
+
+	test("a directory that does not exist gives no sample, not made-up numbers", async () => {
+		const monitor = new DiskMonitor({
+			dir: join(tmpdir(), "alchemy-disk-test-missing", String(Date.now())),
+			emit: () => undefined,
+		});
+		expect(await monitor.sample()).toBeNull();
+		expect(monitor.latest).toBeNull();
 	});
 });
 
