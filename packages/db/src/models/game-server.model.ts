@@ -1,20 +1,29 @@
 import type { ServerStatus } from "@alchemy/shared/api";
-import type { CustomDomainStatus } from "@alchemy/shared/domains";
-import type { AgentInfo } from "@alchemy/shared/fleet";
 import type { GameId } from "@alchemy/shared/games";
-import type { WakeSource } from "@alchemy/shared/observability";
 import type { LocationId, PlanId } from "@alchemy/shared/plans";
 import type { ExtraPort } from "@alchemy/shared/ports";
 import type { PowerState } from "@alchemy/shared/protocol";
 import type { PublicStatusSettings } from "@alchemy/shared/public-status";
+import type { SteamUpdateSettings } from "@alchemy/shared/steam-updates";
 import {
 	UNRESPONSIVE_ACTIONS,
 	type UnresponsiveAction,
 } from "@alchemy/shared/unresponsive";
-import type { SteamUpdateSettings } from "@alchemy/shared/steam-updates";
 import mongoose, { type HydratedDocument, type Model } from "mongoose";
 
 import { BILLING_MODES, type GameServerBilling } from "./game-server-billing";
+import type {
+	CustomDomainFields,
+	GameServerAgentInfo,
+	GameServerEula,
+	GameServerHetzner,
+	GameServerLastCrash,
+	GameServerOwnershipTransfer,
+	GameServerQuarantine,
+	GameServerTrial,
+	GameServerWakeCapacity,
+	GameServerWakeRequest,
+} from "./game-server-parts";
 
 const { Schema } = mongoose;
 
@@ -46,116 +55,18 @@ const POWER_STATES: readonly PowerState[] = [
 	"crashed",
 ];
 
-/** v5 B7: who accepted the game's EULA (absent on pre-v5 servers = legacy). */
-export interface GameServerEula {
-	acceptedAt: Date | null;
-	acceptedBy: string | null;
-}
-
-/** v5 M4: an operator quarantine of the server's wake address. */
-export interface GameServerQuarantine {
-	at: Date;
-	/** Operator email (or "admin-token"). */
-	by: string;
-	reason: string | null;
-}
-
-/**
- * v5 B3: a wake waiting for Hetzner capacity (retries after 5, 15 and 60
- * minutes, then a CPX fallback). No running minutes are billed meanwhile.
- */
-export interface GameServerWakeCapacity {
-	/** Capacity failures of the current wake. */
-	attempts: number;
-	/** When the owner was notified (`server.wake_failed_capacity`). */
-	notifiedAt: Date | null;
-	/** First capacity failure of the current wake. */
-	since: Date;
-}
-
-export interface GameServerHetzner {
-	firewallId: string | null;
-	/** Floating IPv4 resource id (stack output `floatingIpId`). */
-	floatingIpId: string | null;
-	/**
-	 * v7 L5: SHA256 fingerprint of the VM's pinned SSH host key (stack output
-	 * `hostKeyFingerprint`, INFRA_HOST_KEYS); null / absent when unpinned.
-	 */
-	hostKeyFingerprint?: string | null;
-	serverId: string | null;
-	/** Current data Volume size in GB (stack output `volumeGb`); only grows. */
-	volumeGb: number | null;
-	volumeId: string | null;
-}
-
-/** A customer domain pointing at the server (v4 F5). */
-export interface CustomDomainFields {
-	createdAt: Date;
-	/** Consecutive failed re-checks of a verified domain. */
-	failures: number;
-	/** Lowercase FQDN, unique across servers. */
-	host: string;
-	lastCheckedAt: Date | null;
-	lastError: string | null;
-	status: CustomDomainStatus;
-	verifiedAt: Date | null;
-	/** Random token of the `_alchemy-verify` TXT record. */
-	verifyToken: string;
-}
-
-/** Free-trial state of a server (v4 F10); null for paid servers. */
-export interface GameServerTrial {
-	active: boolean;
-	/** When the inactivity warning was sent (null: not warned for the current idle period). */
-	deletionWarnedAt: Date | null;
-	/** Snapshot of the owner's remaining free minutes (DTO; updated by the meter). */
-	freeMinutesRemaining: number;
-	/** Last running minute (inactivity deletion counts from here). */
-	lastActiveAt: Date | null;
-	/** Running minutes up to here were charged to the owner's free hours. */
-	meteredThrough: Date | null;
-	/** Plan the owner upgrades to through a pending checkout (subscription billing). */
-	upgradePlanId: PlanId | null;
-}
-
-/**
- * A pending ownership transfer: the owner offered the server to the member
- * `toUserId`, who has until `expiresAt` to accept. Cleared when it is
- * accepted (in the same update that changes `userId`), canceled or declined.
- */
-export interface GameServerOwnershipTransfer {
-	expiresAt: Date;
-	startedAt: Date;
-	toUserId: string;
-}
-
-/** v6 L13: an open wake request (see `GameServerFields.wakeRequest`). */
-export interface GameServerWakeRequest {
-	/** When the wake was requested (the wake job was queued). */
-	at: Date;
-	source: WakeSource;
-}
-
-/** v7 P1: `GameServer.lastCrash` (denormalised from the newest `CrashIncident`). */
-export interface GameServerLastCrash {
-	at: Date;
-	/** `CrashIncident` id. */
-	id: string;
-	lastAt: Date;
-	signatureIds: string[];
-	state: "crashed" | "crash_loop";
-}
-
-/** `GameServer.agent` (v4 F4): persisted from the last hello / health event. */
-export type GameServerAgentInfo = Omit<
-	AgentInfo,
-	"connectedAt" | "egressCheckedAt"
-> & {
-	connectedAt: Date;
-	egressCheckedAt: Date | null;
-	/** SFTP host key fingerprint last reported by the agent (F9). */
-	sftpFingerprint?: string | null;
-};
+export type {
+	CustomDomainFields,
+	GameServerAgentInfo,
+	GameServerEula,
+	GameServerHetzner,
+	GameServerLastCrash,
+	GameServerOwnershipTransfer,
+	GameServerQuarantine,
+	GameServerTrial,
+	GameServerWakeCapacity,
+	GameServerWakeRequest,
+} from "./game-server-parts";
 
 export interface GameServerFields {
 	/**

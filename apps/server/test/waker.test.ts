@@ -17,7 +17,7 @@ import type {
 	DriverContext,
 	DriverServer,
 } from "../src/provisioner/drivers/types";
-import { v2SuccessFields } from "../src/provisioner/worker";
+import { v2SuccessFields } from "../src/provisioner/job-outcome";
 import {
 	handleWakeRequest,
 	reassignHibernatedServers,

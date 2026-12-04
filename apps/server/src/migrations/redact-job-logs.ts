@@ -1,4 +1,4 @@
-import { jobLogTail } from "@alchemy/db/dto";
+import { jobLogTail } from "@alchemy/db/job-dto";
 import {
 	FAILED_JOB_RETENTION_MS,
 	ProvisionJob,

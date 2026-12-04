@@ -1,11 +1,7 @@
 import {
 	type GameServerDto,
-	JOB_LOG_TAIL_BYTES,
-	type JobDetailDto,
-	type JobSummaryDto,
 	type NotificationChannelDto,
 	NotificationChannelDtoSchema,
-	type ProvisionJobDto,
 } from "@alchemy/shared/api";
 import {
 	type CrashSummaryDto,
@@ -36,13 +32,13 @@ import type {
 	GameServerLastCrash,
 } from "./models/game-server.model";
 import type { NotificationChannelFields } from "./models/notification-channel.model";
-import type { ProvisionJobFields } from "./models/provision-job.model";
 import type { ScheduleFields } from "./models/schedule.model";
 import type { ServerInviteFields } from "./models/server-invite.model";
 import type { ServerMemberFields } from "./models/server-member.model";
 import { maskVariables } from "./variables";
 
-type WithId<T> = T & { _id: { toString: () => string } };
+/** A stored document or lean object with its id. */
+export type WithId<T> = T & { _id: { toString: () => string } };
 
 export interface ConnectAddressOptions {
 	/** Hetzner DNS zone (GS_DNS_ZONE); when set the address is `<label|slug>.<zone>:<port>`. */
@@ -109,7 +105,7 @@ export function connectAddress(
 	return port ? `${host}:${port}` : host;
 }
 
-const iso = (d: Date | null | undefined): string | null =>
+export const iso = (d: Date | null | undefined): string | null =>
 	d ? new Date(d).toISOString() : null;
 
 /** v7 P1: `GameServerDto.lastCrash` from the stored summary. */
@@ -316,85 +312,6 @@ export function trialDto(
 		freeHoursRemaining:
 			Math.max(0, Math.floor(((trial.freeMinutesRemaining ?? 0) / 60) * 10)) /
 			10,
-	};
-}
-
-export function toProvisionJobDto(
-	job: WithId<ProvisionJobFields>
-): ProvisionJobDto {
-	return {
-		action: job.action,
-		attempts: job.attempts,
-		createdAt: iso(job.createdAt) ?? new Date(0).toISOString(),
-		error: job.error ?? null,
-		finishedAt: iso(job.finishedAt),
-		id: job._id.toString(),
-		log: job.log ?? "",
-		serverId: job.serverId.toString(),
-		startedAt: iso(job.startedAt),
-		status: job.status,
-	};
-}
-
-/** Last `JOB_LOG_TAIL_BYTES` characters of a log, starting at a line boundary. */
-export function jobLogTail(log: string): string {
-	if (log.length <= JOB_LOG_TAIL_BYTES) {
-		return log;
-	}
-	const tail = log.slice(log.length - JOB_LOG_TAIL_BYTES);
-	const newline = tail.indexOf("\n");
-	return newline >= 0 && newline < tail.length - 1
-		? tail.slice(newline + 1)
-		: tail;
-}
-
-export interface JobSummaryOptions {
-	/** Include the redacted log tail (callers with `settings` or the owner, v3 H7). */
-	includeLogTail?: boolean;
-}
-
-/**
- * `GET /jobs` item (v3 H7/H8): no raw log. Works on documents loaded with
- * `.select("-log")` (`logTail` is a separate field; older jobs without it
- * fall back to the tail of `log` when that was loaded).
- */
-export function toJobSummaryDto(
-	job: WithId<
-		Omit<ProvisionJobFields, "log" | "logTail"> & {
-			log?: string;
-			logTail?: string;
-		}
-	>,
-	options: JobSummaryOptions = {}
-): JobSummaryDto {
-	const dto: JobSummaryDto = {
-		action: job.action,
-		attempts: job.attempts,
-		createdAt: iso(job.createdAt) ?? new Date(0).toISOString(),
-		finishedAt: iso(job.finishedAt),
-		id: job._id.toString(),
-		serverId: job.serverId.toString(),
-		startedAt: iso(job.startedAt),
-		status: job.status,
-	};
-	if (job.errorClass) {
-		dto.errorClass = job.errorClass;
-	}
-	if (job.scope === "network") {
-		dto.scope = "network";
-	}
-	if (options.includeLogTail) {
-		dto.logTail = job.logTail || jobLogTail(job.log ?? "");
-	}
-	return dto;
-}
-
-/** `GET /jobs/:jobId` (v3 H7, `settings`): summary + error + full redacted log. */
-export function toJobDetailDto(job: WithId<ProvisionJobFields>): JobDetailDto {
-	return {
-		...toJobSummaryDto(job, { includeLogTail: true }),
-		error: job.error ?? null,
-		log: job.log ?? "",
 	};
 }
 

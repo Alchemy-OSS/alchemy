@@ -1,6 +1,6 @@
 import { hostname } from "node:os";
 
-import { jobLogTail, toJobSummaryDto } from "@alchemy/db/dto";
+import { jobLogTail, toJobSummaryDto } from "@alchemy/db/job-dto";
 import {
 	GameServer,
 	type GameServerFields,
@@ -12,10 +12,7 @@ import {
 	type ProvisionJobDoc,
 } from "@alchemy/db/models/provision-job.model";
 import type { ProvisionAction } from "@alchemy/shared/api";
-import {
-	DEFAULT_PROVISIONER_GLOBAL_CONCURRENCY,
-	HOST_KEY_MISMATCH_CODE,
-} from "@alchemy/shared/fleet";
+import { DEFAULT_PROVISIONER_GLOBAL_CONCURRENCY } from "@alchemy/shared/fleet";
 import type { UpdateQuery } from "mongoose";
 
 import { createLogger, errorMessage } from "../lib/logger";
@@ -41,22 +38,25 @@ import {
 	renewProvisionerSlots,
 } from "./capacity";
 import { ALCHEMY_TIMEOUT_MS } from "./drivers/alchemy";
-import {
-	type DriverResult,
-	type DriverServer,
-	hibernatedForStack,
-	type ProvisionDriver,
+import type {
+	DriverResult,
+	DriverServer,
+	ProvisionDriver,
 } from "./drivers/types";
-import {
-	classifyJobError,
-	isAccountLimitError,
-	isNoStockError,
-} from "./error-class";
+import { classifyJobError, isNoStockError } from "./error-class";
 import { JobLog, Redactor } from "./job-log";
 import {
-	RUNNING_STATUS,
+	accountLimitHit,
+	destroyedFields,
+	driverResultFields,
+	hostKeyMismatchHit,
+	releasedLabel,
+	rotatesToken,
+	runningFields,
+	v2SuccessFields,
+} from "./job-outcome";
+import {
 	retryDelayMs,
-	runningMessage,
 	startsVm,
 	statusAfterFailure,
 	statusAfterSuccess,
@@ -174,151 +174,8 @@ export interface ProvisionerDeps {
 	store: ServerStore;
 }
 
-/**
- * v2 fields set by a successful job: the waker the Floating IP points at
- * (F1; only a hibernate keeps one) and the end of a plan change (F6).
- * Every successful job applies the plan in force (wake / redeploy / deploy
- * boot `planId`'s server type; a hibernate leaves it for the next wake), so
- * only the first hibernate of a plan change keeps `pendingPlanId`. That also
- * clears the marker when a context-less job superseded the change.
- */
-export function v2SuccessFields(
-	job: Pick<ProvisionJobDoc, "action" | "context">,
-	result: DriverResult
-): Record<string, unknown> {
-	const set: Record<string, unknown> = {
-		wakerServerId:
-			job.action === "hibernate" ? (result.wakerServerId ?? null) : null,
-	};
-	const { context } = job;
-	const midPlanChange =
-		context?.reason === PLAN_CHANGE_REASON && context.final !== true;
-	if (!midPlanChange) {
-		set.pendingPlanId = null;
-	}
-	return set;
-}
-
-/**
- * v4: whether a job rotates the agent token. Destroys never do; network
- * jobs only when the stack re-applies a running VM's agent.
- */
-export function rotatesToken(
-	job: Pick<ProvisionJobDoc, "action" | "scope">,
-	server: Pick<DriverServer, "desiredState" | "status">,
-	driver: Pick<ProvisionDriver, "networkJobsRedeployAgent">
-): boolean {
-	if (job.action === "destroy") {
-		return false;
-	}
-	if (job.scope !== "network") {
-		return true;
-	}
-	return (
-		driver.networkJobsRedeployAgent === true && !hibernatedForStack(server)
-	);
-}
-
-/** Server fields while a job runs (a network job keeps the status). */
-function runningFields(
-	job: Pick<ProvisionJobDoc, "action" | "attempts" | "maxAttempts" | "scope">,
-	nextTokenHash: string | null
-): Record<string, unknown> {
-	return {
-		...(nextTokenHash ? { agentTokenHashNext: nextTokenHash } : {}),
-		...(job.scope === "network"
-			? { statusMessage: "Applying network changes" }
-			: {
-					status: RUNNING_STATUS[job.action],
-					statusMessage: runningMessage(
-						job.action,
-						job.attempts,
-						job.maxAttempts
-					),
-				}),
-	};
-}
-
 /** Poll interval of the job queue (health: stale after 3x, v3 H12). */
 export const PROVISIONER_POLL_INTERVAL_MS = POLL_INTERVAL_MS;
-
-/** A destroyed server's vanity label is free again (v4 F5). */
-function releasedLabel(
-	action: ProvisionJobDoc["action"]
-): UpdateQuery<GameServerFields> {
-	return action === "destroy" ? { $unset: { subdomain: "" } } : {};
-}
-
-/**
- * Fields of a destroyed server. v4 F5: the stage (with the label's DNS
- * records) is gone, so its custom domains are released (and the vanity
- * label is unset) for other servers.
- */
-function destroyedFields(now: Date): Record<string, unknown> {
-	return {
-		customDomains: [],
-		deletedAt: now,
-		desiredState: "deleted",
-		localPort: null,
-		"publicStatus.enabled": false,
-	};
-}
-
-/** Address and Hetzner fields a successful job reported. */
-function driverResultFields(result: DriverResult): Record<string, unknown> {
-	const set: Record<string, unknown> = {};
-	for (const key of ["ipv4", "ipv6", "hostname"] as const) {
-		if (result[key] !== undefined) {
-			set[key] = result[key];
-		}
-	}
-	for (const [key, value] of Object.entries(result.hetzner ?? {})) {
-		set[`hetzner.${key}`] = value;
-	}
-	return set;
-}
-
-/**
- * v7 L5: a pinned host key mismatch is never retried (the next attempt
- * would talk to the same host); logged with HOST_KEY_MISMATCH_CODE.
- */
-function hostKeyMismatchHit(
-	job: Pick<ProvisionJobDoc, "action" | "serverId">,
-	jobLog: Pick<JobLog, "line">,
-	message: string
-): boolean {
-	if (!message.includes(HOST_KEY_MISMATCH_CODE)) {
-		return false;
-	}
-	jobLog.line(
-		"SSH host key mismatch: not retrying. Check the VM before redeploying (see the host key runbook)."
-	);
-	log.error("ssh host key mismatch in a provision job", {
-		action: job.action,
-		code: HOST_KEY_MISMATCH_CODE,
-		serverId: job.serverId.toString(),
-	});
-	return true;
-}
-
-/** v5 B3: a hit account limit does not free itself; never retry it. */
-function accountLimitHit(
-	job: Pick<ProvisionJobDoc, "action" | "serverId">,
-	jobLog: Pick<JobLog, "line">,
-	message: string
-): boolean {
-	if (!isAccountLimitError(message)) {
-		return false;
-	}
-	jobLog.line(
-		"Hetzner account limit reached: not retrying (raise the limit, then retry)"
-	);
-	log.error("hetzner account limit hit by a provision job", {
-		action: job.action,
-		serverId: job.serverId.toString(),
-	});
-	return true;
-}
 
 /**
  * v5 H3/B3: VM lifetime fields after a successful job. A VM-starting job

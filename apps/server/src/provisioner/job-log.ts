@@ -1,4 +1,4 @@
-import { jobLogTail } from "@alchemy/db/dto";
+import { jobLogTail } from "@alchemy/db/job-dto";
 import { JOB_LOG_MAX_BYTES } from "@alchemy/db/models/provision-job.model";
 
 const ESC = String.fromCharCode(27);

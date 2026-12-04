@@ -1,7 +1,7 @@
 import { describe, expect, jest, test } from "bun:test";
 import { createAuth, DEV_NATIVE_ORIGINS, trustedOrigins } from "@alchemy/auth";
 import type { Database } from "@alchemy/db";
-import { jobLogTail } from "@alchemy/db/dto";
+import { jobLogTail } from "@alchemy/db/job-dto";
 import { JOB_LOG_MAX_BYTES } from "@alchemy/db/models/provision-job.model";
 import { fillGeneratedSecrets, validateVariables } from "@alchemy/db/variables";
 import type { ServerSocketMessage } from "@alchemy/shared/api";
