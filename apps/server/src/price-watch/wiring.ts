@@ -7,12 +7,33 @@ import { logActivity } from "../services/activity";
 import type { CapacityGauge } from "../services/capacity-gauge";
 import { sendOpsEvent } from "../services/platform-watchdog";
 import type { AppDeps } from "../types";
+import type { PriceWatchPolar } from "./follow-up";
 import { PriceWatch } from "./job";
 import { mongoNoticeStore } from "./notice-store";
-import { mongoCatalogIds, polarCatalogApi } from "./polar-sync";
+import {
+	type CatalogIds,
+	mongoCatalogIds,
+	polarCatalogApi,
+} from "./polar-sync";
+import { gatePolarWrites } from "./polar-write";
 import { fetchEcbRate, fetchHetznerPricing } from "./sources";
 import { mongoPriceWatchStore } from "./store";
 import { mongoSubscriptions } from "./subscribers";
+
+/**
+ * Polar as the price watch gets it (null: no access token). Security PW2:
+ * without `write` (`PRICE_WATCH_POLAR_WRITE=1`) every write is refused in
+ * `gatePolarWrites`, before it reaches the SDK.
+ */
+export function priceWatchPolar(
+	polar: PolarClient | null,
+	write: boolean,
+	ids: CatalogIds = mongoCatalogIds
+): PriceWatchPolar | null {
+	return polar
+		? { api: gatePolarWrites(polarCatalogApi(polar), write), ids, write }
+		: null;
+}
 
 /**
  * The price watch of the API, on MongoDB, the shared Hetzner reader and
@@ -51,9 +72,7 @@ export function createPriceWatch(deps: {
 			webUrl: config.publicWebUrl,
 		},
 		notices: mongoNoticeStore,
-		polar: deps.polar
-			? { api: polarCatalogApi(deps.polar), ids: mongoCatalogIds }
-			: null,
+		polar: priceWatchPolar(deps.polar, config.priceWatchPolarWrite),
 		products: config.polarProducts,
 		store: mongoPriceWatchStore,
 		subscriptions: mongoSubscriptions,

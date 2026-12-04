@@ -116,6 +116,24 @@ describe("launch guard: the Platform plan requires live billing", () => {
 		expect(apiBillingProblems({})).toHaveLength(5);
 	});
 
+	test("Security PW2: the price watch's Polar write switch reaches the API only through the explicit override", () => {
+		const name = "PRICE_WATCH_POLAR_WRITE";
+		const live = { ...baseEnv, ...billingEnv };
+		expect(collectApiEnv(live, hosts)[name]).toBeUndefined();
+		// Set in the deploy environment by mistake: not forwarded, the API stays off.
+		expect(
+			collectApiEnv({ ...live, [name]: "1" }, hosts)[name]
+		).toBeUndefined();
+		expect(
+			collectApiEnv({ ...live, [`PLATFORM_API_ENV_${name}`]: "1" }, hosts)[name]
+		).toBe("1");
+		const workflow = readFileSync(
+			join(repoRoot, ".github/workflows/platform.yml"),
+			"utf8"
+		);
+		expect(workflow).not.toContain(name);
+	});
+
 	test("the deploy workflow passes both variables without a default", () => {
 		const workflow = readFileSync(
 			join(repoRoot, ".github/workflows/platform.yml"),

@@ -10,6 +10,7 @@ import {
 	noticeLines,
 } from "./notice-terms";
 import type { PolarCatalogApi } from "./polar-sync";
+import { POLAR_WRITE_OFF } from "./polar-write";
 import { alertsAtAttempt, retryDue } from "./retry";
 import type { SubscriptionDirectory } from "./subscribers";
 
@@ -28,7 +29,9 @@ import type { SubscriptionDirectory } from "./subscribers";
  *
  * A subscription that ended, or moved to another product, cancels its
  * notice. Without an email transport nothing is sent and nothing is
- * applied: a price never rises without the notice.
+ * applied: a price never rises without the notice. With Polar writes off
+ * (`PRICE_WATCH_POLAR_WRITE`, Security PW2) step 3 is held: the customer
+ * keeps the old price until an operator turns them on.
  */
 
 export interface NoticeDeps {
@@ -46,6 +49,8 @@ export interface NoticeDeps {
 		PolarCatalogApi,
 		"moveToCurrentPrice" | "subscriptionPeriodEnd"
 	> | null;
+	/** False while `PRICE_WATCH_POLAR_WRITE` is off = no subscription is moved. */
+	polarWrite: boolean;
 	/** Polar product id of `plan:<id>` / `addon:<id>` (null: not mapped). */
 	productId: (productKey: string) => string | null;
 	subscriptions: SubscriptionDirectory;
@@ -57,6 +62,8 @@ export interface NoticeRunResult {
 	canceled: number;
 	/** Failures worth an operator alert (first one, then 4th, 16th, ...). */
 	failures: string[];
+	/** Moves that started to wait at this run because Polar writes are off. */
+	held: number;
 	scheduled: number;
 	sent: number;
 }
@@ -103,7 +110,7 @@ export async function createNotices(
 	return created;
 }
 
-type Step = "applied" | "canceled" | "scheduled" | "sent" | null;
+type Step = "applied" | "canceled" | "held" | "scheduled" | "sent" | null;
 
 async function sendNotice(
 	deps: NoticeDeps,
@@ -174,6 +181,13 @@ async function moveSubscription(
 	if (now < addMonthsUtc(notice.effectiveAt, -1)) {
 		return null;
 	}
+	if (!deps.polarWrite) {
+		if (notice.lastError === POLAR_WRITE_OFF) {
+			return null;
+		}
+		await deps.notices.update(notice.id, { lastError: POLAR_WRITE_OFF });
+		return "held";
+	}
 	const productId = deps.productId(notice.productKey);
 	if (!(deps.polar && productId)) {
 		throw new Error(`No Polar product for ${notice.productKey}`);
@@ -227,6 +241,7 @@ export async function processNotices(
 		applied: 0,
 		canceled: 0,
 		failures: [],
+		held: 0,
 		scheduled: 0,
 		sent: 0,
 	};
