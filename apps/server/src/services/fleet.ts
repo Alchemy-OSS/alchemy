@@ -12,8 +12,6 @@ import {
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 import type { ServerStatus } from "@alchemy/shared/api";
 import {
-	FLEET_RECONNECT_TIMEOUT_MS,
-	type FleetAgentDto,
 	type FleetRedeployInput,
 	FleetRedeployInputSchema,
 	type FleetResponse,
@@ -26,26 +24,18 @@ import type { QueryFilter, Types } from "mongoose";
 import type { AppConfig } from "../config";
 import { conflict, notFound } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
-import { hetznerBackoffUntil } from "../provisioner/capacity";
 import type { JobQueue } from "../provisioner/queue";
-import { logActivity } from "./activity";
-import { priorityMarkedUsers } from "./priority-support";
-import { findUsers } from "./users";
+import { isOutdated, type ServerLean, toRolloutDto } from "./fleet-dto";
+import { fleetOverview } from "./fleet-overview";
+import { settleBatch } from "./fleet-settle";
 
 const log = createLogger("fleet");
 
 const ROLLOUT_TICK_MS = 30_000;
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 const ROLLOUT_LEASE_MS = 2 * 60_000;
-const ROLLOUTS_LISTED = 20;
-const FLEET_LIST_LIMIT = 5000;
 /** Only running servers are redeployed (hibernated ones get the new agent on wake). */
 const REDEPLOYABLE: ServerStatus[] = ["active", "installing"];
-
-type ServerLean = GameServerFields & { _id: Types.ObjectId };
-
-const iso = (date: Date | null | undefined): string | null =>
-	date ? new Date(date).toISOString() : null;
 
 /** Fisher-Yates with a CSPRNG (rollout order must not be predictable by tenants). */
 export function shuffle<T>(items: readonly T[]): T[] {
@@ -55,38 +45,6 @@ export function shuffle<T>(items: readonly T[]): T[] {
 		[out[index], out[other]] = [out[other] as T, out[index] as T];
 	}
 	return out;
-}
-
-export function isOutdated(
-	server: Pick<ServerLean, "agent">,
-	current: string | null
-): boolean {
-	return current !== null && (server.agent?.buildId ?? null) !== current;
-}
-
-export function toRolloutDto(rollout: FleetRolloutLean): FleetRolloutDto {
-	return {
-		batches: rollout.batches.map((batch) => ({
-			failed: batch.failed,
-			index: batch.index,
-			runAfter: iso(batch.runAfter),
-			servers: batch.serverIds.length,
-			status: batch.status,
-			succeeded: batch.succeeded,
-		})),
-		createdAt: iso(rollout.createdAt) ?? new Date(0).toISOString(),
-		createdBy: rollout.createdBy,
-		haltedReason: rollout.haltedReason ?? null,
-		id: rollout._id.toString(),
-		input: FleetRedeployInputSchema.parse(rollout.input),
-		status: rollout.status,
-		targetBuildId: rollout.targetBuildId,
-		total: rollout.batches.reduce(
-			(sum, batch) => sum + batch.serverIds.length,
-			0
-		),
-		updatedAt: iso(rollout.updatedAt) ?? new Date(0).toISOString(),
-	};
 }
 
 /**
@@ -118,96 +76,10 @@ export class FleetService {
 		return this.config.agentBuildId;
 	}
 
-	async overview(
+	overview(
 		filters: { egress?: string; outdated?: boolean; q?: string } = {}
 	): Promise<FleetResponse> {
-		const current = this.currentBuildId;
-		const servers = await GameServer.find({ status: { $ne: "deleted" } })
-			.sort({ createdAt: -1 })
-			.limit(FLEET_LIST_LIMIT)
-			.lean<ServerLean[]>()
-			.exec();
-		const owners = await findUsers(servers.map((server) => server.userId));
-		const priority = await priorityMarkedUsers(
-			servers.map((server) => server.userId)
-		);
-		const all: FleetAgentDto[] = servers.map((server) => ({
-			agent: server.agent
-				? {
-						buildId: server.agent.buildId ?? null,
-						connectedAt:
-							iso(server.agent.connectedAt) ?? new Date(0).toISOString(),
-						egress: server.agent.egress ?? null,
-						egressCheckedAt: iso(server.agent.egressCheckedAt),
-						features: [...(server.agent.features ?? [])],
-						hostname: server.agent.hostname ?? "",
-						protocolVersion: server.agent.protocolVersion ?? 0,
-						snat: server.agent.snat ?? null,
-						version: server.agent.version ?? "",
-					}
-				: null,
-			agentConnected: Boolean(server.agentConnected),
-			gameId: server.gameId,
-			// v7 L5: the pinned SSH host key (null when unpinned).
-			hostKeyFingerprint: server.hetzner?.hostKeyFingerprint ?? null,
-			lastSeenAt: iso(server.lastSeenAt),
-			location: server.location,
-			name: server.name,
-			outdated: isOutdated(server, current),
-			ownerEmail: owners.get(server.userId)?.email || null,
-			ownerPriority: priority.has(server.userId),
-			planId: server.planId,
-			serverId: server._id.toString(),
-			slug: server.slug,
-			status: server.status,
-		}));
-		const byBuildId: Record<string, number> = {};
-		for (const agent of all) {
-			if (agent.agent) {
-				const key = agent.agent.buildId ?? "unknown";
-				byBuildId[key] = (byBuildId[key] ?? 0) + 1;
-			}
-		}
-		const q = filters.q?.trim().toLowerCase();
-		const agents = all.filter(
-			(agent) =>
-				(filters.outdated === undefined ||
-					agent.outdated === filters.outdated) &&
-				(!filters.egress || agent.agent?.egress === filters.egress) &&
-				(!q ||
-					agent.name.toLowerCase().includes(q) ||
-					agent.slug.includes(q) ||
-					agent.serverId === q ||
-					(agent.ownerEmail ?? "").toLowerCase().includes(q))
-		);
-		const [running, backoff, rollouts] = await Promise.all([
-			ProvisionJob.countDocuments({ status: "running" }).exec(),
-			hetznerBackoffUntil(),
-			FleetRollout.find()
-				.sort({ createdAt: -1 })
-				.limit(ROLLOUTS_LISTED)
-				.lean<FleetRolloutLean[]>()
-				.exec(),
-		]);
-		return {
-			agents,
-			currentBuildId: current ?? "unknown",
-			provisioner: {
-				concurrency: this.config.provisionerGlobalConcurrency,
-				hetznerBackoffUntil: iso(backoff),
-				running,
-			},
-			rollouts: rollouts.map(toRolloutDto),
-			summary: {
-				byBuildId,
-				connected: all.filter((agent) => agent.agentConnected).length,
-				egressMissing: all.filter((agent) => agent.agent?.egress === "missing")
-					.length,
-				outdated: all.filter((agent) => agent.agentConnected && agent.outdated)
-					.length,
-				total: all.length,
-			},
-		};
+		return fleetOverview(this.config, this.currentBuildId, filters);
 	}
 
 	/** Running servers a rollout would redeploy. */
@@ -470,7 +342,7 @@ export class FleetService {
 		};
 		const active = batches.find((batch) => batch.status === "running");
 		if (active) {
-			await this.settleBatch(rollout, active, batches, input, state, now);
+			await settleBatch(rollout, active, batches, input, state, now);
 		}
 		if (
 			state.status === "running" &&
@@ -494,41 +366,6 @@ export class FleetService {
 		if (written.matchedCount === 0 && !(await this.stillRunning(rollout._id))) {
 			// Jobs this step enqueued after the operator's cancel must not run.
 			await this.cancelQueuedJobs(rollout._id, "Rollout halted");
-		}
-	}
-
-	/** Count the running batch; finished: halt over the threshold or schedule the next. */
-	private async settleBatch(
-		rollout: FleetRolloutLean,
-		active: RolloutBatchFields,
-		batches: RolloutBatchFields[],
-		input: ReturnType<typeof FleetRedeployInputSchema.parse>,
-		state: Pick<FleetRolloutLean, "haltedReason" | "status">,
-		now: Date
-	): Promise<void> {
-		const outcome = await this.settle(rollout, active, now);
-		active.succeeded = outcome.succeeded;
-		active.failed = outcome.failed;
-		if (outcome.pending > 0) {
-			return;
-		}
-		const total = active.serverIds.length;
-		const failedShare = total > 0 ? (outcome.failed / total) * 100 : 0;
-		active.status = outcome.failed > 0 ? "failed" : "succeeded";
-		if (failedShare > input.maxFailurePercent) {
-			state.status = "halted";
-			state.haltedReason = "failure_threshold";
-			await logActivityForRollout(
-				rollout,
-				`Rollout halted: ${outcome.failed}/${total} servers failed in batch ${active.index}`
-			);
-			return;
-		}
-		const next = batches.find((batch) => batch.status === "pending");
-		if (next) {
-			next.runAfter = new Date(
-				now.getTime() + input.batchIntervalSeconds * 1000
-			);
 		}
 	}
 
@@ -561,134 +398,5 @@ export class FleetService {
 				});
 			}
 		}
-	}
-
-	/** Count a running batch's outcomes. */
-	private async settle(
-		rollout: FleetRolloutLean,
-		batch: RolloutBatchFields,
-		now: Date
-	): Promise<{ failed: number; pending: number; succeeded: number }> {
-		const jobs = await ProvisionJob.find({
-			rolloutId: rollout._id,
-			serverId: { $in: batch.serverIds },
-		})
-			.sort({ createdAt: -1 })
-			.select({ finishedAt: 1, serverId: 1, status: 1 })
-			.lean()
-			.exec();
-		const latest = new Map<string, (typeof jobs)[number]>();
-		for (const job of jobs) {
-			const key = job.serverId.toString();
-			if (!latest.has(key)) {
-				latest.set(key, job);
-			}
-		}
-		const servers = await GameServer.find({ _id: { $in: batch.serverIds } })
-			.select({ _id: 1, agent: 1, agentConnected: 1, status: 1 })
-			.lean<Pick<ServerLean, "_id" | "agent" | "agentConnected" | "status">[]>()
-			.exec();
-		const byId = new Map(
-			servers.map((server) => [server._id.toString(), server])
-		);
-		const counts = { failed: 0, pending: 0, succeeded: 0 };
-		for (const serverId of batch.serverIds) {
-			const server = byId.get(serverId);
-			// A server deleted meanwhile is not counted against the rollout.
-			const outcome = server
-				? serverOutcome(
-						latest.get(serverId) ?? null,
-						server,
-						rollout,
-						batch,
-						now
-					)
-				: "succeeded";
-			counts[outcome] += 1;
-		}
-		return counts;
-	}
-}
-
-type ServerOutcome = "failed" | "pending" | "succeeded";
-
-/**
- * Outcome of one batch server from its latest rollout job: failed jobs
- * fail, canceled ones (superseded by the owner) count as done, a finished
- * job succeeds once the agent is back on the target build and fails when
- * it is not after FLEET_RECONNECT_TIMEOUT_MS. Without a rollout job (its
- * enqueue failed) the server is judged by its build ({@link judgeByBuild}).
- */
-function serverOutcome(
-	job: { finishedAt?: Date | null; status: string } | null,
-	server: Pick<ServerLean, "agent" | "agentConnected">,
-	rollout: Pick<FleetRolloutLean, "targetBuildId">,
-	batch: Pick<RolloutBatchFields, "startedAt">,
-	now: Date
-): ServerOutcome {
-	if (!job) {
-		return judgeByBuild(server, rollout, batch, now);
-	}
-	if (job.status === "failed") {
-		return "failed";
-	}
-	if (job.status === "canceled") {
-		return "succeeded";
-	}
-	if (job.status !== "succeeded") {
-		return "pending";
-	}
-	if (
-		server.agentConnected &&
-		server.agent?.buildId === rollout.targetBuildId
-	) {
-		return "succeeded";
-	}
-	return job.finishedAt &&
-		now.getTime() - new Date(job.finishedAt).getTime() >
-			FLEET_RECONNECT_TIMEOUT_MS
-		? "failed"
-		: "pending";
-}
-
-/**
- * Outcome of a batch server without a rollout job: on the target build is
- * a success; otherwise failed once FLEET_RECONNECT_TIMEOUT_MS passed since
- * the batch started, pending before.
- */
-function judgeByBuild(
-	server: Pick<ServerLean, "agent" | "agentConnected">,
-	rollout: Pick<FleetRolloutLean, "targetBuildId">,
-	batch: Pick<RolloutBatchFields, "startedAt">,
-	now: Date
-): ServerOutcome {
-	if (
-		server.agentConnected &&
-		server.agent?.buildId === rollout.targetBuildId
-	) {
-		return "succeeded";
-	}
-	const startedAt = batch.startedAt
-		? new Date(batch.startedAt).getTime()
-		: null;
-	return startedAt !== null &&
-		now.getTime() - startedAt > FLEET_RECONNECT_TIMEOUT_MS
-		? "failed"
-		: "pending";
-}
-
-async function logActivityForRollout(
-	rollout: FleetRolloutLean,
-	message: string
-) {
-	log.warn(message, { rolloutId: rollout._id.toString() });
-	const first = rollout.batches[0]?.serverIds[0];
-	if (first) {
-		await logActivity({
-			message,
-			metadata: { rolloutId: rollout._id.toString() },
-			serverId: first,
-			type: "fleet.rollout_halted",
-		});
 	}
 }
