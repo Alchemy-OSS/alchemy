@@ -264,7 +264,7 @@ describe("v7 M14 / M9 / M12: drift checks and the local coverage runner", () => 
 		);
 		const order = [
 			"bunx ultracite check",
-			"bun scripts/generate-api-reference.ts --check",
+			"bun run --cwd apps/fumadocs generate:openapi --check",
 			"bun scripts/check-env-docs.ts",
 			"bun test ./scripts/test-sleep-budget.test.ts",
 		].map((command) => runs.indexOf(command));

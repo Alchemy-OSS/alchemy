@@ -20,7 +20,6 @@
     "notifications",
     "websocket",
     "---All endpoints---",
-    "reference",
-    "explorer"
+    "reference"
   ]
 }

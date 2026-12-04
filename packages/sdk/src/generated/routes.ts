@@ -920,6 +920,128 @@ export class Routes {
 	}
 
 	/**
+	 * Priority support of the caller's account: on, paid until, and whether support requests carry the priority mark now.
+	 * `GET /api/account/addons/priority-support`
+	 */
+	prioritySupportCallerSAccount(...args: CallArgs<WithoutBodyFields<Operation<"/api/account/addons/priority-support", "get">, Omitted>>) {
+		return this.#http.request("get", "/api/account/addons/priority-support", ...args);
+	}
+
+	/**
+	 * Switch priority support on, paid with the plan or with credits (API keys: owner key on all servers with settings and billing).
+	 * `PUT /api/account/addons/priority-support`
+	 */
+	switchPrioritySupportOnPaid(...args: CallArgs<WithoutBodyFields<Operation<"/api/account/addons/priority-support", "put">, Omitted>>) {
+		return this.#http.request("put", "/api/account/addons/priority-support", ...args);
+	}
+
+	/**
+	 * Switch priority support off (no further charges; a month paid with credits keeps the mark until it ends).
+	 * Cannot be undone.
+	 * `DELETE /api/account/addons/priority-support`
+	 */
+	switchPrioritySupportOff(...args: CallArgs<WithoutBodyFields<Operation<"/api/account/addons/priority-support", "delete">, Omitted>>) {
+		return this.#http.request("delete", "/api/account/addons/priority-support", ...args);
+	}
+
+	/**
+	 * List the server's databases, the limit per engine and the memory each engine uses.
+	 * `GET /api/servers/{id}/databases`
+	 */
+	listServerSDatabasesLimit(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/databases", "get">, Omitted>>) {
+		return this.#http.request("get", "/api/servers/{id}/databases", ...args);
+	}
+
+	/**
+	 * Create a MySQL, PostgreSQL or Redis database beside the game; the password is returned once, in this answer only.
+	 * `POST /api/servers/{id}/databases`
+	 */
+	createMysqlPostgresqlRedisDatabase(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/databases", "post">, Omitted>>) {
+		return this.#http.request("post", "/api/servers/{id}/databases", ...args);
+	}
+
+	/**
+	 * One database and how the game connects to it (never the password).
+	 * `GET /api/servers/{id}/databases/{databaseId}`
+	 */
+	oneDatabaseHowGameConnects(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/databases/{databaseId}", "get">, Omitted>>) {
+		return this.#http.request("get", "/api/servers/{id}/databases/{databaseId}", ...args);
+	}
+
+	/**
+	 * Set the outside access allow-list of a database's engine (turning outside access on is refused for now).
+	 * `PATCH /api/servers/{id}/databases/{databaseId}`
+	 */
+	setOutsideAccessAllowList(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/databases/{databaseId}", "patch">, Omitted>>) {
+		return this.#http.request("patch", "/api/servers/{id}/databases/{databaseId}", ...args);
+	}
+
+	/**
+	 * Delete a database, its user and all its data; cannot be undone.
+	 * Cannot be undone.
+	 * `DELETE /api/servers/{id}/databases/{databaseId}`
+	 */
+	deleteDatabaseItsUserAll(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/databases/{databaseId}", "delete">, Omitted>>) {
+		return this.#http.request("delete", "/api/servers/{id}/databases/{databaseId}", ...args);
+	}
+
+	/**
+	 * Give a database's user a new password; the old one stops working and the new one is returned once.
+	 * `POST /api/servers/{id}/databases/{databaseId}/rotate-password`
+	 */
+	giveDatabaseSUserNew(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/databases/{databaseId}/rotate-password", "post">, Omitted>>) {
+		return this.#http.request("post", "/api/servers/{id}/databases/{databaseId}/rotate-password", ...args);
+	}
+
+	/**
+	 * Load the dump a restored backup put on the server over the live database; replaces its data.
+	 * `POST /api/servers/{id}/databases/{databaseId}/load-dump`
+	 */
+	loadDumpRestoredBackupPut(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/databases/{databaseId}/load-dump", "post">, Omitted>>) {
+		return this.#http.request("post", "/api/servers/{id}/databases/{databaseId}/load-dump", ...args);
+	}
+
+	/**
+	 * Steam game update settings.
+	 * `GET /api/servers/{id}/steam-updates`
+	 */
+	steamGameUpdateSettings(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/steam-updates", "get">, Omitted>>) {
+		return this.#http.request("get", "/api/servers/{id}/steam-updates", ...args);
+	}
+
+	/**
+	 * Change auto update on start and the beta branch.
+	 * `PATCH /api/servers/{id}/steam-updates`
+	 */
+	changeAutoUpdateOnStart(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/steam-updates", "patch">, Omitted>>) {
+		return this.#http.request("patch", "/api/servers/{id}/steam-updates", ...args);
+	}
+
+	/**
+	 * Update the game now (restarts a running server).
+	 * `POST /api/servers/{id}/steam-updates/update`
+	 */
+	updateGameNow(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/steam-updates/update", "post">, Omitted>>) {
+		return this.#http.request("post", "/api/servers/{id}/steam-updates/update", ...args);
+	}
+
+	/**
+	 * Credits wallet: balance, held and pending credits, state.
+	 * `GET /api/wallet`
+	 */
+	creditsWalletBalanceHeldPending(...args: CallArgs<WithoutBodyFields<Operation<"/api/wallet", "get">, Omitted>>) {
+		return this.#http.request("get", "/api/wallet", ...args);
+	}
+
+	/**
+	 * Latest credit charges, newest first.
+	 * `GET /api/wallet/charges`
+	 */
+	latestCreditChargesNewestFirst(...args: CallArgs<WithoutBodyFields<Operation<"/api/wallet/charges", "get">, Omitted>>) {
+		return this.#http.request("get", "/api/wallet/charges", ...args);
+	}
+
+	/**
 	 * Recent crash incidents with matched causes.
 	 * `GET /api/servers/{id}/crashes`
 	 */
@@ -1063,6 +1185,21 @@ export const ROUTE_METHODS: Readonly<Record<string, string>> = {
 	"GET /api/legal": "getLegalDocuments",
 	"POST /api/servers/{id}/eula": "acceptEula",
 	"GET /api/status": "getPlatformStatus",
+	"GET /api/account/addons/priority-support": "prioritySupportCallerSAccount",
+	"PUT /api/account/addons/priority-support": "switchPrioritySupportOnPaid",
+	"DELETE /api/account/addons/priority-support": "switchPrioritySupportOff",
+	"GET /api/servers/{id}/databases": "listServerSDatabasesLimit",
+	"POST /api/servers/{id}/databases": "createMysqlPostgresqlRedisDatabase",
+	"GET /api/servers/{id}/databases/{databaseId}": "oneDatabaseHowGameConnects",
+	"PATCH /api/servers/{id}/databases/{databaseId}": "setOutsideAccessAllowList",
+	"DELETE /api/servers/{id}/databases/{databaseId}": "deleteDatabaseItsUserAll",
+	"POST /api/servers/{id}/databases/{databaseId}/rotate-password": "giveDatabaseSUserNew",
+	"POST /api/servers/{id}/databases/{databaseId}/load-dump": "loadDumpRestoredBackupPut",
+	"GET /api/servers/{id}/steam-updates": "steamGameUpdateSettings",
+	"PATCH /api/servers/{id}/steam-updates": "changeAutoUpdateOnStart",
+	"POST /api/servers/{id}/steam-updates/update": "updateGameNow",
+	"GET /api/wallet": "creditsWalletBalanceHeldPending",
+	"GET /api/wallet/charges": "latestCreditChargesNewestFirst",
 	"GET /api/servers/{id}/crashes": "listCrashes",
 	"GET /api/servers/{id}/files/search": "searchFiles",
 	"GET /api/servers/{id}/unresponsive": "getUnresponsiveSetting",

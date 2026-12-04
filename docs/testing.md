@@ -15,7 +15,7 @@ workflows. On one machine, from the repository root:
 ```bash
 bun install && bun run setup                 # once: .env files, mongod binary
 bunx ultracite check                         # lint (as the lint job)
-bun scripts/generate-api-reference.ts --check
+bun run --cwd apps/fumadocs generate:openapi --check
 bun scripts/check-env-docs.ts                # env vars documented (M14)
 bun run test:quick                           # every quick unit suite, one line per package
 bun run check-types                          # every package
@@ -358,7 +358,7 @@ are not counted.
 Besides Biome, the lint job runs three repository checks that are cheap
 and catch drift nobody sees in review:
 
-- `bun scripts/generate-api-reference.ts --check`: the generated API
+- `bun run --cwd apps/fumadocs generate:openapi --check`: the generated API
   reference matches `API_ROUTES`;
 - `bun scripts/check-env-docs.ts` (M14): every variable in an
   `.env.schema` (and the agent, waker and infra key lists) is documented in

@@ -74,7 +74,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx ultracite check
       - name: API reference is current
-        run: bun scripts/generate-api-reference.ts --check
+        run: bun run --cwd apps/fumadocs generate:openapi --check
       - name: Env docs match the schemas (check-env-docs)
         run: bun scripts/check-env-docs.ts
       - name: Fixed sleeps within the budget (test-sleep-budget)

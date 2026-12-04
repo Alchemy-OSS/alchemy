@@ -14,7 +14,7 @@
 ## Checklist
 
 - [ ] Shared contract changes (`packages/shared`) are additive or optional; old agents and clients keep working (`hello.features`, optional fields)
-- [ ] Route or schema changes: `bun scripts/generate-api-reference.ts` was run and the regenerated reference is committed
+- [ ] Route or schema changes: `bun run --cwd apps/fumadocs generate:openapi` was run and the regenerated reference is committed
 - [ ] New env vars are declared in the app's `.env.schema` and documented
 - [ ] User-visible behaviour is documented in `apps/fumadocs/content/docs`
 - [ ] No secrets, tokens or customer data in the diff, logs or screenshots

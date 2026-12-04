@@ -10,11 +10,42 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The caller's account */
+        /**
+         * The caller's account
+         * @description Added in API v4.
+         */
         get: operations["getApiAccount"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/addons/priority-support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Priority support of the caller's account: on, paid until, and whether support requests carry the priority mark now
+         * @description Added in API v7.
+         */
+        get: operations["getApiAccountAddonsPrioritySupport"];
+        /**
+         * Switch priority support on, paid with the plan or with credits (API keys: owner key on all servers with settings and billing)
+         * @description Added in API v7.
+         */
+        put: operations["putApiAccountAddonsPrioritySupport"];
+        post?: never;
+        /**
+         * Switch priority support off (no further charges; a month paid with credits keeps the mark until it ends)
+         * @description Added in API v7.
+         */
+        delete: operations["deleteApiAccountAddonsPrioritySupport"];
         options?: never;
         head?: never;
         patch?: never;
@@ -27,10 +58,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List API keys */
+        /**
+         * List API keys
+         * @description Session only: API keys get `403 session_required`. Added in API v4.
+         */
         get: operations["getApiAccountApiKeys"];
         put?: never;
-        /** Create an API key (returned once) */
+        /**
+         * Create an API key (returned once)
+         * @description Session only: API keys get `403 session_required`. Added in API v4.
+         */
         post: operations["postApiAccountApiKeys"];
         delete?: never;
         options?: never;
@@ -48,11 +85,17 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Revoke an API key */
+        /**
+         * Revoke an API key
+         * @description Session only: API keys get `403 session_required`. Added in API v4.
+         */
         delete: operations["deleteApiAccountApiKeysKeyId"];
         options?: never;
         head?: never;
-        /** Rename, disable or rescope an API key */
+        /**
+         * Rename, disable or rescope an API key
+         * @description Session only: API keys get `403 session_required`. Added in API v4.
+         */
         patch: operations["patchApiAccountApiKeysKeyId"];
         trace?: never;
     };
@@ -63,7 +106,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Account-wide audit log (JSON, or CSV with format=csv) */
+        /**
+         * Account-wide audit log (JSON, or CSV with format=csv)
+         * @description Session only: API keys get `403 session_required`. Added in API v6.
+         */
         get: operations["getApiAccountAudit"];
         put?: never;
         post?: never;
@@ -82,7 +128,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept the current Terms, Privacy and Acceptable Use policies */
+        /**
+         * Accept the current Terms, Privacy and Acceptable Use policies
+         * @description Session only: API keys get `403 session_required`. Added in API v5.
+         */
         post: operations["postApiAccountConsent"];
         delete?: never;
         options?: never;
@@ -97,12 +146,21 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Account deletion status */
+        /**
+         * Account deletion status
+         * @description Session only: API keys get `403 session_required`. Added in API v5.
+         */
         get: operations["getApiAccountDeletion"];
         put?: never;
-        /** Delete the account (servers torn down now, data purged after the grace period) */
+        /**
+         * Delete the account (servers torn down now, data purged after the grace period)
+         * @description Session only: API keys get `403 session_required`. Added in API v5.
+         */
         post: operations["postApiAccountDeletion"];
-        /** Cancel a pending account deletion */
+        /**
+         * Cancel a pending account deletion
+         * @description Session only: API keys get `403 session_required`. Added in API v5.
+         */
         delete: operations["deleteApiAccountDeletion"];
         options?: never;
         head?: never;
@@ -116,7 +174,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Export all account data as JSON */
+        /**
+         * Export all account data as JSON
+         * @description Session only: API keys get `403 session_required`. Added in API v5.
+         */
         get: operations["getApiAccountExport"];
         put?: never;
         post?: never;
@@ -133,7 +194,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The caller's signed-in sessions */
+        /**
+         * The caller's signed-in sessions
+         * @description Session only: API keys get `403 session_required`. Added in API v6.
+         */
         get: operations["getApiAccountSessions"];
         put?: never;
         post?: never;
@@ -153,7 +217,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Sign out one session */
+        /**
+         * Sign out one session
+         * @description Session only: API keys get `403 session_required`. Added in API v6.
+         */
         delete: operations["deleteApiAccountSessionsSessionId"];
         options?: never;
         head?: never;
@@ -169,7 +236,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sign out every other session */
+        /**
+         * Sign out every other session
+         * @description Session only: API keys get `403 session_required`. Added in API v6.
+         */
         post: operations["postApiAccountSessionsRevokeOthers"];
         delete?: never;
         options?: never;
@@ -184,12 +254,21 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** SFTP credential */
+        /**
+         * SFTP credential
+         * @description Session only: API keys get `403 session_required`. Added in API v4.
+         */
         get: operations["getApiAccountSftp"];
         put?: never;
-        /** Create or rotate the SFTP password (returned once) */
+        /**
+         * Create or rotate the SFTP password (returned once)
+         * @description Session only: API keys get `403 session_required`. Added in API v4.
+         */
         post: operations["postApiAccountSftp"];
-        /** Revoke the SFTP credential */
+        /**
+         * Revoke the SFTP credential
+         * @description Session only: API keys get `403 session_required`. Added in API v4.
+         */
         delete: operations["deleteApiAccountSftp"];
         options?: never;
         head?: never;
@@ -203,7 +282,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Trial status */
+        /**
+         * Trial status
+         * @description Added in API v4.
+         */
         get: operations["getApiAccountTrial"];
         put?: never;
         post?: never;
@@ -220,7 +302,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Hetzner account capacity gauge */
+        /**
+         * Hetzner account capacity gauge
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v5.
+         */
         get: operations["getApiAdminCapacity"];
         put?: never;
         post?: never;
@@ -237,7 +322,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Fleet agents and rollouts */
+        /**
+         * Fleet agents and rollouts
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v4.
+         */
         get: operations["getApiAdminFleet"];
         put?: never;
         post?: never;
@@ -256,7 +344,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start a staged redeploy */
+        /**
+         * Start a staged redeploy
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v4.
+         */
         post: operations["postApiAdminFleetRedeploy"];
         delete?: never;
         options?: never;
@@ -273,7 +364,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel a rollout */
+        /**
+         * Cancel a rollout
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v4.
+         */
         post: operations["postApiAdminFleetRolloutsRolloutIdCancel"];
         delete?: never;
         options?: never;
@@ -290,7 +384,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Halt a rollout */
+        /**
+         * Halt a rollout
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v4.
+         */
         post: operations["postApiAdminFleetRolloutsRolloutIdHalt"];
         delete?: never;
         options?: never;
@@ -307,8 +404,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Resume a halted rollout */
+        /**
+         * Resume a halted rollout
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v4.
+         */
         post: operations["postApiAdminFleetRolloutsRolloutIdResume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/priority-support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts whose support requests carry the priority mark now
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        get: operations["getApiAdminPrioritySupport"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -324,9 +444,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Quarantine a server's wake address (M4: auto-wake off, Floating IP off the waker) */
+        /**
+         * Quarantine a server's wake address (M4: auto-wake off, Floating IP off the waker)
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v5.
+         */
         post: operations["postApiAdminServersServerIdQuarantine"];
-        /** Lift a wake address quarantine */
+        /**
+         * Lift a wake address quarantine
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v5.
+         */
         delete: operations["deleteApiAdminServersServerIdQuarantine"];
         options?: never;
         head?: never;
@@ -340,8 +466,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Waitlist entries and counts */
+        /**
+         * Waitlist entries and counts
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v5.
+         */
         get: operations["getApiAdminWaitlist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/xpromo/clicks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Promo click counters per day and totals
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        get: operations["getApiAdminXpromoClicks"];
         put?: never;
         post?: never;
         delete?: never;
@@ -357,7 +506,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Games, plans, locations and platform features */
+        /**
+         * Games, plans, locations and platform features
+         * @description Added in API v1.
+         */
         get: operations["getApiCatalog"];
         put?: never;
         post?: never;
@@ -374,7 +526,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Minecraft versions per server type */
+        /**
+         * Minecraft versions per server type
+         * @description Added in API v4.
+         */
         get: operations["getApiCatalogMinecraftVersions"];
         put?: never;
         post?: never;
@@ -391,7 +546,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Preview an invite */
+        /**
+         * Preview an invite
+         * @description Session only: API keys get `403 session_required`. Added in API v2.
+         */
         get: operations["getApiInvitesToken"];
         put?: never;
         post?: never;
@@ -410,7 +568,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept an invite */
+        /**
+         * Accept an invite
+         * @description Session only: API keys get `403 session_required`. Added in API v2.
+         */
         post: operations["postApiInvitesTokenAccept"];
         delete?: never;
         options?: never;
@@ -425,7 +586,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Legal documents and their current version */
+        /**
+         * Legal documents and their current version
+         * @description Added in API v5.
+         */
         get: operations["getApiLegal"];
         put?: never;
         post?: never;
@@ -442,7 +606,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Live stock per plan and location */
+        /**
+         * Live stock per plan and location
+         * @description Added in API v5.
+         */
         get: operations["getApiPlansAvailability"];
         put?: never;
         post?: never;
@@ -459,7 +626,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Public server status */
+        /**
+         * Public server status
+         * @description Added in API v4.
+         */
         get: operations["getApiPublicServersLabel"];
         put?: never;
         post?: never;
@@ -476,7 +646,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Status badge */
+        /**
+         * Status badge
+         * @description Added in API v4.
+         */
         get: operations["getApiPublicServersLabelBadgeSvg"];
         put?: never;
         post?: never;
@@ -495,7 +668,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Wake a sleeping public server */
+        /**
+         * Wake a sleeping public server
+         * @description Added in API v4.
+         */
         post: operations["postApiPublicServersLabelWake"];
         delete?: never;
         options?: never;
@@ -510,10 +686,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Owned and shared servers */
+        /**
+         * Owned and shared servers
+         * @description Added in API v1.
+         */
         get: operations["getApiServers"];
         put?: never;
-        /** Create a server */
+        /**
+         * Create a server
+         * @description Added in API v1.
+         */
         post: operations["postApiServers"];
         delete?: never;
         options?: never;
@@ -530,21 +712,21 @@ export interface paths {
         };
         /**
          * Get a server
-         * @description Requires any access to the server.
+         * @description Requires any access to the server. Added in API v1.
          */
         get: operations["getApiServersId"];
         put?: never;
         post?: never;
         /**
          * Delete a server
-         * @description Requires permission: delete.
+         * @description Requires permission: delete. Added in API v1.
          */
         delete: operations["deleteApiServersId"];
         options?: never;
         head?: never;
         /**
          * Update settings, subdomain, ports, SFTP, public status
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v1.
          */
         patch: operations["patchApiServersId"];
         trace?: never;
@@ -558,7 +740,7 @@ export interface paths {
         };
         /**
          * Activity log
-         * @description Requires any access to the server.
+         * @description Requires any access to the server. Added in API v1.
          */
         get: operations["getApiServersIdActivity"];
         put?: never;
@@ -580,12 +762,12 @@ export interface paths {
         put?: never;
         /**
          * Turn an add-on on
-         * @description Requires permission: settings, billing.
+         * @description Requires permission: settings, billing. Added in API v7.
          */
         post: operations["postApiServersIdAddonsAddonId"];
         /**
          * Turn an add-on off
-         * @description Requires permission: settings, billing.
+         * @description Requires permission: settings, billing. Added in API v7.
          */
         delete: operations["deleteApiServersIdAddonsAddonId"];
         options?: never;
@@ -604,7 +786,7 @@ export interface paths {
         put?: never;
         /**
          * Server admin assistant (AI SDK UI message stream)
-         * @description Requires any access to the server.
+         * @description Requires any access to the server. Added in API v1.
          */
         post: operations["postApiServersIdAi"];
         delete?: never;
@@ -622,7 +804,7 @@ export interface paths {
         };
         /**
          * Backup space: allowance, local and offsite usage, retention rule and extra GB
-         * @description Requires permission: backups.
+         * @description Requires permission: backups. Added in API v7.
          */
         get: operations["getApiServersIdBackupStorage"];
         put?: never;
@@ -632,7 +814,7 @@ export interface paths {
         head?: never;
         /**
          * Set the retention rule of offsite copies and whether scheduled backups are copied offsite
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v7.
          */
         patch: operations["patchApiServersIdBackupStorage"];
         trace?: never;
@@ -652,7 +834,7 @@ export interface paths {
         head?: never;
         /**
          * Mark a backup as kept so the retention rule never removes it
-         * @description Requires permission: backups.
+         * @description Requires permission: backups. Added in API v7.
          */
         patch: operations["patchApiServersIdBackupStorageBackupsBackupId"];
         trace?: never;
@@ -672,7 +854,7 @@ export interface paths {
         head?: never;
         /**
          * Buy, change or remove extra backup space (GB a month)
-         * @description Requires permission: settings, billing.
+         * @description Requires permission: settings, billing. Added in API v7.
          */
         patch: operations["patchApiServersIdBackupStorageQuantity"];
         trace?: never;
@@ -686,13 +868,13 @@ export interface paths {
         };
         /**
          * Local and offsite backups
-         * @description Requires permission: backups.
+         * @description Requires permission: backups. Added in API v1.
          */
         get: operations["getApiServersIdBackups"];
         put?: never;
         /**
          * Create a backup
-         * @description Requires permission: backups.
+         * @description Requires permission: backups. Added in API v1.
          */
         post: operations["postApiServersIdBackups"];
         delete?: never;
@@ -713,7 +895,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a backup
-         * @description Requires permission: backups.
+         * @description Requires permission: backups. Added in API v1.
          */
         delete: operations["deleteApiServersIdBackupsBackupId"];
         options?: never;
@@ -730,7 +912,7 @@ export interface paths {
         };
         /**
          * Download an offsite backup (302)
-         * @description Requires permission: backups.
+         * @description Requires permission: backups. Added in API v4.
          */
         get: operations["getApiServersIdBackupsBackupIdDownload"];
         put?: never;
@@ -752,7 +934,7 @@ export interface paths {
         put?: never;
         /**
          * Copy a local backup offsite
-         * @description Requires permission: backups.
+         * @description Requires permission: backups. Added in API v4.
          */
         post: operations["postApiServersIdBackupsBackupIdOffsite"];
         delete?: never;
@@ -772,7 +954,7 @@ export interface paths {
         put?: never;
         /**
          * Restore a backup
-         * @description Requires permission: backups.
+         * @description Requires permission: backups. Added in API v1.
          */
         post: operations["postApiServersIdBackupsBackupIdRestore"];
         delete?: never;
@@ -790,12 +972,12 @@ export interface paths {
         };
         /**
          * What backups leave out
-         * @description Requires permission: backups.
+         * @description Requires permission: backups. Added in API v7.
          */
         get: operations["getApiServersIdBackupsExclude"];
         /**
          * Change what backups leave out
-         * @description Requires permission: backups.
+         * @description Requires permission: backups. Added in API v7.
          */
         put: operations["putApiServersIdBackupsExclude"];
         post?: never;
@@ -816,7 +998,7 @@ export interface paths {
         put?: never;
         /**
          * Reopen the checkout of an unpaid server
-         * @description Requires permission: billing.
+         * @description Requires permission: billing. Added in API v2.
          */
         post: operations["postApiServersIdCheckout"];
         delete?: never;
@@ -836,7 +1018,7 @@ export interface paths {
         put?: never;
         /**
          * Run a console command
-         * @description Requires permission: console.write.
+         * @description Requires permission: console.write. Added in API v1.
          */
         post: operations["postApiServersIdCommand"];
         delete?: never;
@@ -854,7 +1036,7 @@ export interface paths {
         };
         /**
          * Console scrollback
-         * @description Requires permission: console.read.
+         * @description Requires permission: console.read. Added in API v1.
          */
         get: operations["getApiServersIdConsole"];
         put?: never;
@@ -874,11 +1056,103 @@ export interface paths {
         };
         /**
          * Recent crash incidents with matched causes
-         * @description Requires permission: console.read.
+         * @description Requires permission: console.read. Added in API v7.
          */
         get: operations["getApiServersIdCrashes"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/databases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the server's databases, the limit per engine and the memory each engine uses
+         * @description Requires permission: settings. Added in API v7.
+         */
+        get: operations["getApiServersIdDatabases"];
+        put?: never;
+        /**
+         * Create a MySQL, PostgreSQL or Redis database beside the game; the password is returned once, in this answer only
+         * @description Requires permission: settings, billing. Added in API v7.
+         */
+        post: operations["postApiServersIdDatabases"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/databases/{databaseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One database and how the game connects to it (never the password)
+         * @description Requires permission: settings. Added in API v7.
+         */
+        get: operations["getApiServersIdDatabasesDatabaseId"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a database, its user and all its data; cannot be undone
+         * @description Requires permission: settings, billing. Added in API v7.
+         */
+        delete: operations["deleteApiServersIdDatabasesDatabaseId"];
+        options?: never;
+        head?: never;
+        /**
+         * Set the outside access allow-list of a database's engine (turning outside access on is refused for now)
+         * @description Requires permission: settings. Added in API v7.
+         */
+        patch: operations["patchApiServersIdDatabasesDatabaseId"];
+        trace?: never;
+    };
+    "/api/servers/{id}/databases/{databaseId}/load-dump": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Load the dump a restored backup put on the server over the live database; replaces its data
+         * @description Requires permission: settings. Added in API v7.
+         */
+        post: operations["postApiServersIdDatabasesDatabaseIdLoadDump"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/databases/{databaseId}/rotate-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give a database's user a new password; the old one stops working and the new one is returned once
+         * @description Requires permission: settings. Added in API v7.
+         */
+        post: operations["postApiServersIdDatabasesDatabaseIdRotatePassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -894,7 +1168,7 @@ export interface paths {
         };
         /**
          * Installed datapacks of the active world
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         get: operations["getApiServersIdDatapacks"];
         put?: never;
@@ -916,7 +1190,7 @@ export interface paths {
         put?: never;
         /**
          * Install or update a datapack
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         post: operations["postApiServersIdDatapacksInstall"];
         delete?: never;
@@ -934,7 +1208,7 @@ export interface paths {
         };
         /**
          * Datapack versions for the server's Minecraft version
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         get: operations["getApiServersIdDatapacksProjectsProjectIdVersions"];
         put?: never;
@@ -956,7 +1230,7 @@ export interface paths {
         put?: never;
         /**
          * Remove a datapack
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         post: operations["postApiServersIdDatapacksRemove"];
         delete?: never;
@@ -974,7 +1248,7 @@ export interface paths {
         };
         /**
          * Search datapacks
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         get: operations["getApiServersIdDatapacksSearch"];
         put?: never;
@@ -994,13 +1268,13 @@ export interface paths {
         };
         /**
          * Subdomain and custom domains
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v4.
          */
         get: operations["getApiServersIdDomains"];
         put?: never;
         /**
          * Add a custom domain
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v4.
          */
         post: operations["postApiServersIdDomains"];
         delete?: never;
@@ -1021,7 +1295,7 @@ export interface paths {
         post?: never;
         /**
          * Remove a custom domain
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v4.
          */
         delete: operations["deleteApiServersIdDomainsHost"];
         options?: never;
@@ -1040,7 +1314,7 @@ export interface paths {
         put?: never;
         /**
          * Verify a custom domain now
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v4.
          */
         post: operations["postApiServersIdDomainsHostVerify"];
         delete?: never;
@@ -1060,7 +1334,7 @@ export interface paths {
         put?: never;
         /**
          * Accept the game's EULA
-         * @description Requires permission: power.
+         * @description Requires permission: power. Added in API v5.
          */
         post: operations["postApiServersIdEula"];
         delete?: never;
@@ -1078,7 +1352,7 @@ export interface paths {
         };
         /**
          * List a directory
-         * @description Requires permission: files.read.
+         * @description Requires permission: files.read. Added in API v1.
          */
         get: operations["getApiServersIdFiles"];
         put?: never;
@@ -1100,7 +1374,7 @@ export interface paths {
         put?: never;
         /**
          * Change mode
-         * @description Requires permission: files.write.
+         * @description Requires permission: files.write. Added in API v1.
          */
         post: operations["postApiServersIdFilesChmod"];
         delete?: never;
@@ -1120,7 +1394,7 @@ export interface paths {
         put?: never;
         /**
          * Compress into an archive
-         * @description Requires permission: files.write.
+         * @description Requires permission: files.write. Added in API v1.
          */
         post: operations["postApiServersIdFilesCompress"];
         delete?: never;
@@ -1138,12 +1412,12 @@ export interface paths {
         };
         /**
          * Read a text file
-         * @description Requires permission: files.read.
+         * @description Requires permission: files.read. Added in API v1.
          */
         get: operations["getApiServersIdFilesContent"];
         /**
          * Write a text file
-         * @description Requires permission: files.write.
+         * @description Requires permission: files.write. Added in API v1.
          */
         put: operations["putApiServersIdFilesContent"];
         post?: never;
@@ -1164,7 +1438,7 @@ export interface paths {
         put?: never;
         /**
          * Copy
-         * @description Requires permission: files.write.
+         * @description Requires permission: files.write. Added in API v1.
          */
         post: operations["postApiServersIdFilesCopy"];
         delete?: never;
@@ -1184,7 +1458,7 @@ export interface paths {
         put?: never;
         /**
          * Delete
-         * @description Requires permission: files.write.
+         * @description Requires permission: files.write. Added in API v1.
          */
         post: operations["postApiServersIdFilesDelete"];
         delete?: never;
@@ -1202,7 +1476,7 @@ export interface paths {
         };
         /**
          * Download a file
-         * @description Requires permission: files.read.
+         * @description Requires permission: files.read. Added in API v1.
          */
         get: operations["getApiServersIdFilesDownload"];
         put?: never;
@@ -1224,7 +1498,7 @@ export interface paths {
         put?: never;
         /**
          * Extract an archive
-         * @description Requires permission: files.write.
+         * @description Requires permission: files.write. Added in API v1.
          */
         post: operations["postApiServersIdFilesExtract"];
         delete?: never;
@@ -1244,7 +1518,7 @@ export interface paths {
         put?: never;
         /**
          * Create a directory
-         * @description Requires permission: files.write.
+         * @description Requires permission: files.write. Added in API v1.
          */
         post: operations["postApiServersIdFilesMkdir"];
         delete?: never;
@@ -1264,7 +1538,7 @@ export interface paths {
         put?: never;
         /**
          * Download a URL onto the server
-         * @description Requires permission: files.write.
+         * @description Requires permission: files.write. Added in API v1.
          */
         post: operations["postApiServersIdFilesPull"];
         delete?: never;
@@ -1284,7 +1558,7 @@ export interface paths {
         put?: never;
         /**
          * Rename or move
-         * @description Requires permission: files.write.
+         * @description Requires permission: files.write. Added in API v1.
          */
         post: operations["postApiServersIdFilesRename"];
         delete?: never;
@@ -1302,7 +1576,7 @@ export interface paths {
         };
         /**
          * Search files by name and content
-         * @description Requires permission: files.read.
+         * @description Requires permission: files.read. Added in API v7.
          */
         get: operations["getApiServersIdFilesSearch"];
         put?: never;
@@ -1324,7 +1598,7 @@ export interface paths {
         put?: never;
         /**
          * Upload files (multipart field `files`)
-         * @description Requires permission: files.write.
+         * @description Requires permission: files.write. Added in API v1.
          */
         post: operations["postApiServersIdFilesUpload"];
         delete?: never;
@@ -1344,7 +1618,7 @@ export interface paths {
         put?: never;
         /**
          * Hibernate (scale to zero)
-         * @description Requires permission: power.
+         * @description Requires permission: power. Added in API v1.
          */
         post: operations["postApiServersIdHibernate"];
         delete?: never;
@@ -1362,7 +1636,7 @@ export interface paths {
         };
         /**
          * Provisioning jobs (summaries)
-         * @description Requires any access to the server.
+         * @description Requires any access to the server. Added in API v1.
          */
         get: operations["getApiServersIdJobs"];
         put?: never;
@@ -1382,7 +1656,7 @@ export interface paths {
         };
         /**
          * Provisioning job with its log
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v3.
          */
         get: operations["getApiServersIdJobsJobId"];
         put?: never;
@@ -1402,7 +1676,7 @@ export interface paths {
         };
         /**
          * Members and invites
-         * @description Requires the server owner.
+         * @description Requires the server owner. Added in API v2.
          */
         get: operations["getApiServersIdMembers"];
         put?: never;
@@ -1425,14 +1699,14 @@ export interface paths {
         post?: never;
         /**
          * Remove a member (or leave with `me`)
-         * @description Requires any access to the server.
+         * @description Requires any access to the server. Added in API v2.
          */
         delete: operations["deleteApiServersIdMembersMemberId"];
         options?: never;
         head?: never;
         /**
          * Change a member's permissions
-         * @description Requires the server owner.
+         * @description Requires the server owner. Added in API v2.
          */
         patch: operations["patchApiServersIdMembersMemberId"];
         trace?: never;
@@ -1448,7 +1722,7 @@ export interface paths {
         put?: never;
         /**
          * Invite a member
-         * @description Requires the server owner.
+         * @description Requires the server owner. Added in API v2.
          */
         post: operations["postApiServersIdMembersInvites"];
         delete?: never;
@@ -1469,7 +1743,7 @@ export interface paths {
         post?: never;
         /**
          * Revoke an invite
-         * @description Requires the server owner.
+         * @description Requires the server owner. Added in API v2.
          */
         delete: operations["deleteApiServersIdMembersInvitesInviteId"];
         options?: never;
@@ -1486,7 +1760,7 @@ export interface paths {
         };
         /**
          * Metrics history and insights
-         * @description Requires permission: console.read.
+         * @description Requires permission: console.read. Added in API v4.
          */
         get: operations["getApiServersIdMetrics"];
         put?: never;
@@ -1506,7 +1780,7 @@ export interface paths {
         };
         /**
          * Modpack versions
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v4.
          */
         get: operations["getApiServersIdModpacksSourcePackIdVersions"];
         put?: never;
@@ -1528,7 +1802,7 @@ export interface paths {
         put?: never;
         /**
          * Install a modpack
-         * @description Requires permission: mods, power.
+         * @description Requires permission: mods, power. Added in API v4.
          */
         post: operations["postApiServersIdModpacksInstall"];
         delete?: never;
@@ -1548,7 +1822,7 @@ export interface paths {
         put?: never;
         /**
          * Check memory and disk for a modpack
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v4.
          */
         post: operations["postApiServersIdModpacksPreflight"];
         delete?: never;
@@ -1566,7 +1840,7 @@ export interface paths {
         };
         /**
          * Search modpacks
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v4.
          */
         get: operations["getApiServersIdModpacksSearch"];
         put?: never;
@@ -1586,7 +1860,7 @@ export interface paths {
         };
         /**
          * Installed mods and plugins
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v2.
          */
         get: operations["getApiServersIdMods"];
         put?: never;
@@ -1608,7 +1882,7 @@ export interface paths {
         put?: never;
         /**
          * Install a mod or plugin
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v2.
          */
         post: operations["postApiServersIdModsInstall"];
         delete?: never;
@@ -1626,7 +1900,7 @@ export interface paths {
         };
         /**
          * Mod versions
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v2.
          */
         get: operations["getApiServersIdModsProjectsProjectIdVersions"];
         put?: never;
@@ -1648,7 +1922,7 @@ export interface paths {
         put?: never;
         /**
          * Remove a mod or plugin
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v2.
          */
         post: operations["postApiServersIdModsRemove"];
         delete?: never;
@@ -1666,7 +1940,7 @@ export interface paths {
         };
         /**
          * Search mods and plugins
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v2.
          */
         get: operations["getApiServersIdModsSearch"];
         put?: never;
@@ -1686,13 +1960,13 @@ export interface paths {
         };
         /**
          * Notification channels
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v3.
          */
         get: operations["getApiServersIdNotifications"];
         put?: never;
         /**
          * Add a channel
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v3.
          */
         post: operations["postApiServersIdNotifications"];
         delete?: never;
@@ -1713,14 +1987,14 @@ export interface paths {
         post?: never;
         /**
          * Delete a channel
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v3.
          */
         delete: operations["deleteApiServersIdNotificationsNid"];
         options?: never;
         head?: never;
         /**
          * Update a channel
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v3.
          */
         patch: operations["patchApiServersIdNotificationsNid"];
         trace?: never;
@@ -1736,7 +2010,7 @@ export interface paths {
         put?: never;
         /**
          * Send a test notification
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v3.
          */
         post: operations["postApiServersIdNotificationsNidTest"];
         delete?: never;
@@ -1756,7 +2030,7 @@ export interface paths {
         put?: never;
         /**
          * Change plan
-         * @description Requires permission: billing.
+         * @description Requires permission: billing. Added in API v2.
          */
         post: operations["postApiServersIdPlan"];
         delete?: never;
@@ -1774,7 +2048,7 @@ export interface paths {
         };
         /**
          * Online players
-         * @description Requires permission: players.
+         * @description Requires permission: players. Added in API v2.
          */
         get: operations["getApiServersIdPlayers"];
         put?: never;
@@ -1796,7 +2070,7 @@ export interface paths {
         put?: never;
         /**
          * Kick, ban, op, whitelist
-         * @description Requires permission: players.
+         * @description Requires permission: players. Added in API v2.
          */
         post: operations["postApiServersIdPlayersAction"];
         delete?: never;
@@ -1814,7 +2088,7 @@ export interface paths {
         };
         /**
          * Ops, whitelist and ban lists
-         * @description Requires permission: players.
+         * @description Requires permission: players. Added in API v2.
          */
         get: operations["getApiServersIdPlayersLists"];
         put?: never;
@@ -1836,7 +2110,7 @@ export interface paths {
         put?: never;
         /**
          * Start, stop, restart or kill
-         * @description Requires permission: power.
+         * @description Requires permission: power. Added in API v1.
          */
         post: operations["postApiServersIdPower"];
         delete?: never;
@@ -1856,7 +2130,7 @@ export interface paths {
         put?: never;
         /**
          * Redeploy the VM
-         * @description Requires permission: power.
+         * @description Requires permission: power. Added in API v1.
          */
         post: operations["postApiServersIdRedeploy"];
         delete?: never;
@@ -1876,7 +2150,7 @@ export interface paths {
         put?: never;
         /**
          * Reinstall the game
-         * @description Requires permission: power.
+         * @description Requires permission: power. Added in API v1.
          */
         post: operations["postApiServersIdReinstall"];
         delete?: never;
@@ -1894,13 +2168,13 @@ export interface paths {
         };
         /**
          * List schedules
-         * @description Requires permission: schedules.
+         * @description Requires permission: schedules. Added in API v2.
          */
         get: operations["getApiServersIdSchedules"];
         put?: never;
         /**
          * Create a schedule
-         * @description Requires permission: schedules.
+         * @description Requires permission: schedules. Added in API v2.
          */
         post: operations["postApiServersIdSchedules"];
         delete?: never;
@@ -1921,14 +2195,14 @@ export interface paths {
         post?: never;
         /**
          * Delete a schedule
-         * @description Requires permission: schedules.
+         * @description Requires permission: schedules. Added in API v2.
          */
         delete: operations["deleteApiServersIdSchedulesScheduleId"];
         options?: never;
         head?: never;
         /**
          * Update a schedule
-         * @description Requires permission: schedules.
+         * @description Requires permission: schedules. Added in API v2.
          */
         patch: operations["patchApiServersIdSchedulesScheduleId"];
         trace?: never;
@@ -1944,7 +2218,7 @@ export interface paths {
         put?: never;
         /**
          * Run a schedule now
-         * @description Requires permission: schedules.
+         * @description Requires permission: schedules. Added in API v2.
          */
         post: operations["postApiServersIdSchedulesScheduleIdRun"];
         delete?: never;
@@ -1962,7 +2236,7 @@ export interface paths {
         };
         /**
          * SFTP connection details
-         * @description Requires permission: files.read.
+         * @description Requires permission: files.read. Added in API v4.
          */
         get: operations["getApiServersIdSftp"];
         put?: never;
@@ -1982,7 +2256,7 @@ export interface paths {
         };
         /**
          * Plugin framework, plugins and catalog of a Source game
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         get: operations["getApiServersIdSourceMods"];
         put?: never;
@@ -2002,12 +2276,12 @@ export interface paths {
         };
         /**
          * Game admins
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         get: operations["getApiServersIdSourceModsAdmins"];
         /**
          * Save the game admins
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         put: operations["putApiServersIdSourceModsAdmins"];
         post?: never;
@@ -2028,7 +2302,7 @@ export interface paths {
         put?: never;
         /**
          * Install or update a catalog entry
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         post: operations["postApiServersIdSourceModsCatalogInstall"];
         delete?: never;
@@ -2048,7 +2322,7 @@ export interface paths {
         put?: never;
         /**
          * Remove a catalog entry
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         post: operations["postApiServersIdSourceModsCatalogRemove"];
         delete?: never;
@@ -2068,7 +2342,7 @@ export interface paths {
         put?: never;
         /**
          * Install or update the plugin framework
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         post: operations["postApiServersIdSourceModsFrameworkInstall"];
         delete?: never;
@@ -2088,7 +2362,7 @@ export interface paths {
         put?: never;
         /**
          * Remove the plugin framework and its plugins
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         post: operations["postApiServersIdSourceModsFrameworkRemove"];
         delete?: never;
@@ -2108,7 +2382,7 @@ export interface paths {
         put?: never;
         /**
          * Load plugin changes on a running server
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         post: operations["postApiServersIdSourceModsPluginsRefresh"];
         delete?: never;
@@ -2128,7 +2402,7 @@ export interface paths {
         put?: never;
         /**
          * Delete a plugin
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         post: operations["postApiServersIdSourceModsPluginsRemove"];
         delete?: never;
@@ -2148,7 +2422,7 @@ export interface paths {
         put?: never;
         /**
          * Switch a plugin on or off
-         * @description Requires permission: mods.
+         * @description Requires permission: mods. Added in API v7.
          */
         post: operations["postApiServersIdSourceModsPluginsToggle"];
         delete?: never;
@@ -2166,11 +2440,55 @@ export interface paths {
         };
         /**
          * Live stats
-         * @description Requires permission: console.read.
+         * @description Requires permission: console.read. Added in API v1.
          */
         get: operations["getApiServersIdStats"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/steam-updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Steam game update settings
+         * @description Requires permission: settings. Added in API v7.
+         */
+        get: operations["getApiServersIdSteamUpdates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change auto update on start and the beta branch
+         * @description Requires permission: settings. Added in API v7.
+         */
+        patch: operations["patchApiServersIdSteamUpdates"];
+        trace?: never;
+    };
+    "/api/servers/{id}/steam-updates/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update the game now (restarts a running server)
+         * @description Requires permission: power. Added in API v7.
+         */
+        post: operations["postApiServersIdSteamUpdatesUpdate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2186,12 +2504,12 @@ export interface paths {
         };
         /**
          * What happens when the server stops answering
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v7.
          */
         get: operations["getApiServersIdUnresponsive"];
         /**
          * Set what happens when the server stops answering
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v7.
          */
         put: operations["putApiServersIdUnresponsive"];
         post?: never;
@@ -2210,13 +2528,13 @@ export interface paths {
         };
         /**
          * Configured and last-run version
-         * @description Requires permission: settings.
+         * @description Requires permission: settings. Added in API v4.
          */
         get: operations["getApiServersIdVersion"];
         put?: never;
         /**
          * Change software or version
-         * @description Requires permission: settings, power.
+         * @description Requires permission: settings, power. Added in API v4.
          */
         post: operations["postApiServersIdVersion"];
         delete?: never;
@@ -2236,7 +2554,7 @@ export interface paths {
         put?: never;
         /**
          * Wake from hibernation
-         * @description Requires permission: power.
+         * @description Requires permission: power. Added in API v1.
          */
         post: operations["postApiServersIdWake"];
         delete?: never;
@@ -2254,7 +2572,7 @@ export interface paths {
         };
         /**
          * List worlds
-         * @description Requires permission: files.read.
+         * @description Requires permission: files.read. Added in API v4.
          */
         get: operations["getApiServersIdWorlds"];
         put?: never;
@@ -2277,7 +2595,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a world
-         * @description Requires permission: files.write.
+         * @description Requires permission: files.write. Added in API v4.
          */
         delete: operations["deleteApiServersIdWorldsName"];
         options?: never;
@@ -2296,7 +2614,7 @@ export interface paths {
         put?: never;
         /**
          * Switch the active world
-         * @description Requires permission: files.write, power.
+         * @description Requires permission: files.write, power. Added in API v4.
          */
         post: operations["postApiServersIdWorldsActivate"];
         delete?: never;
@@ -2316,7 +2634,7 @@ export interface paths {
         put?: never;
         /**
          * Export a world to a zip
-         * @description Requires permission: files.read, files.write.
+         * @description Requires permission: files.read, files.write. Added in API v4.
          */
         post: operations["postApiServersIdWorldsDownload"];
         delete?: never;
@@ -2336,7 +2654,7 @@ export interface paths {
         put?: never;
         /**
          * Import an uploaded world
-         * @description Requires permission: files.write, power.
+         * @description Requires permission: files.write, power. Added in API v4.
          */
         post: operations["postApiServersIdWorldsImport"];
         delete?: never;
@@ -2356,7 +2674,7 @@ export interface paths {
         put?: never;
         /**
          * Regenerate a world
-         * @description Requires permission: files.write, power.
+         * @description Requires permission: files.write, power. Added in API v4.
          */
         post: operations["postApiServersIdWorldsReset"];
         delete?: never;
@@ -2374,7 +2692,7 @@ export interface paths {
         };
         /**
          * Live console, stats and events (WebSocket; `?ticket=` for non-browser clients)
-         * @description Requires any access to the server.
+         * @description Requires any access to the server. Added in API v1.
          */
         get: operations["getApiServersIdWs"];
         put?: never;
@@ -2392,7 +2710,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Platform status and uptime history */
+        /**
+         * Platform status and uptime history
+         * @description Added in API v6.
+         */
         get: operations["getApiStatus"];
         put?: never;
         post?: never;
@@ -2409,7 +2730,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Check a vanity subdomain */
+        /**
+         * Check a vanity subdomain
+         * @description Added in API v4.
+         */
         get: operations["getApiSubdomainsLabelAvailable"];
         put?: never;
         post?: never;
@@ -2428,8 +2752,51 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Join the waitlist for a sold-out plan or coming-soon region */
+        /**
+         * Join the waitlist for a sold-out plan or coming-soon region
+         * @description Added in API v5.
+         */
         post: operations["postApiWaitlist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Credits wallet: balance, held and pending credits, state
+         * @description Added in API v7.
+         */
+        get: operations["getApiWallet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wallet/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest credit charges, newest first
+         * @description Added in API v7.
+         */
+        get: operations["getApiWalletCharges"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2445,8 +2812,51 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Short-lived WebSocket ticket */
+        /**
+         * Short-lived WebSocket ticket
+         * @description Added in API v4.
+         */
         post: operations["postApiWsTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xpromo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Renown promo one Alchemy surface shows now
+         * @description Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        get: operations["getApiXpromo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xpromo/clicks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count a promo click (per UTC day, surface and campaign only)
+         * @description Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        post: operations["postApiXpromoClicks"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2460,7 +2870,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Liveness */
+        /**
+         * Liveness
+         * @description Added in API v3.
+         */
         get: operations["getHealthLive"];
         put?: never;
         post?: never;
@@ -2477,7 +2890,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Readiness (503 when not ready) */
+        /**
+         * Readiness (503 when not ready)
+         * @description Added in API v3.
+         */
         get: operations["getHealthReady"];
         put?: never;
         post?: never;
@@ -2671,6 +3087,8 @@ export interface components {
             snat?: components["schemas"]["SnatStatus"] | null;
             version: string;
         };
+        /** @enum {string} */
+        AlchemyXpromoSurface: "alchemy-tf2-wizard" | "alchemy-tf2-panel" | "alchemy-dashboard-banner";
         ApiKeyDto: {
             createdAt: string;
             enabled: boolean;
@@ -2927,6 +3345,10 @@ export interface components {
             name: string;
             offsite?: boolean;
         };
+        CreateDatabaseInput: {
+            engine: components["schemas"]["DatabaseEngine"];
+            name?: string;
+        };
         CreateInviteInput: {
             /** Format: email */
             email: string;
@@ -2991,6 +3413,56 @@ export interface components {
             kind: "daily-weekly";
             weeklyWeeks: number;
         };
+        DatabaseConnection: {
+            database: string;
+            engine: components["schemas"]["DatabaseEngine"];
+            host: string;
+            jdbcUrl: string | null;
+            port: number;
+            user: string;
+        };
+        DatabaseDto: {
+            createdAt: string;
+            dumpAt?: string | null;
+            engine: components["schemas"]["DatabaseEngine"];
+            host: string;
+            id: string;
+            name: string;
+            outsideAccess: components["schemas"]["DatabaseOutsideAccess"];
+            port: number;
+            user: string;
+        };
+        /** @enum {string} */
+        DatabaseEngine: "mysql" | "postgres" | "redis";
+        DatabaseEngineDto: {
+            addonId: string;
+            engine: components["schemas"]["DatabaseEngine"];
+            label: string;
+            limit: number;
+            memoryMb: number;
+            used: number;
+        };
+        DatabaseOutsideAccess: {
+            allowList: string[];
+            enabled: boolean;
+        };
+        DatabaseResponse: {
+            database: components["schemas"]["DatabaseDto"];
+            simulated: boolean;
+        };
+        DatabaseSecretResponse: {
+            connection: components["schemas"]["DatabaseConnection"];
+            database: components["schemas"]["DatabaseDto"];
+            password: string;
+            simulated: boolean;
+        };
+        DatabasesResponse: {
+            asleep: boolean;
+            databases: components["schemas"]["DatabaseDto"][];
+            engines: components["schemas"]["DatabaseEngineDto"][];
+            outsideAccessAvailable: boolean;
+            simulated: boolean;
+        };
         DatapackSearchQuery: {
             /** @default 20 */
             limit?: number;
@@ -3030,6 +3502,9 @@ export interface components {
         };
         /** @enum {string} */
         EgressStatus: "active" | "missing" | "unknown";
+        EnablePrioritySupportInput: {
+            payWith: components["schemas"]["PrioritySupportPayWith"];
+        };
         ExtraPort: {
             label: string;
             port: number;
@@ -3086,6 +3561,7 @@ export interface components {
             name: string;
             outdated: boolean;
             ownerEmail: string | null;
+            ownerPriority?: boolean;
             planId: string;
             serverId: string;
             slug: string;
@@ -3213,6 +3689,7 @@ export interface components {
             eula?: components["schemas"]["ServerEulaDto"] | null;
             extraPorts?: components["schemas"]["ExtraPort"][];
             gameId: components["schemas"]["GameId"];
+            group?: string | null;
             hostname: string | null;
             id: string;
             ipv4: string | null;
@@ -3243,7 +3720,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        GrantablePermission: "console.read" | "console.write" | "power" | "files.read" | "files.write" | "backups" | "settings" | "schedules" | "players" | "mods";
+        GrantablePermission: "console.read" | "console.write" | "power" | "files.read" | "files.write" | "backups" | "settings" | "schedules" | "players" | "mods" | "members";
         HealthLiveDto: {
             /** @constant */
             ok: true;
@@ -3386,6 +3863,7 @@ export interface components {
             expiresAt: string;
             id: string;
             invitedBy: string;
+            manageable?: boolean;
             permissions: components["schemas"]["GrantablePermission"][];
             status: components["schemas"]["InviteStatus"];
         };
@@ -3468,6 +3946,9 @@ export interface components {
             version: string;
         };
         LegalVersion: string;
+        LoadDatabaseDumpInput: {
+            confirm: string;
+        };
         /** @enum {string} */
         LocationId: "fsn1" | "nbg1" | "hel1" | "ash" | "hil" | "sin";
         MemberDto: {
@@ -3475,6 +3956,7 @@ export interface components {
             email: string;
             id: string;
             image: string | null;
+            manageable?: boolean;
             name: string;
             permissions: components["schemas"]["GrantablePermission"][];
             role: components["schemas"]["MemberRole"];
@@ -3483,6 +3965,7 @@ export interface components {
         /** @enum {string} */
         MemberRole: "owner" | "member";
         MembersResponse: {
+            grantable?: components["schemas"]["GrantablePermission"][];
             invites: components["schemas"]["InviteDto"][];
             members: components["schemas"]["MemberDto"][];
         };
@@ -3765,7 +4248,7 @@ export interface components {
             slotsUsed: number;
         };
         /** @enum {string} */
-        Permission: "console.read" | "console.write" | "power" | "files.read" | "files.write" | "backups" | "settings" | "schedules" | "players" | "mods" | "billing" | "delete";
+        Permission: "console.read" | "console.write" | "power" | "files.read" | "files.write" | "backups" | "settings" | "schedules" | "players" | "mods" | "members" | "billing" | "delete";
         PlanAvailabilityResponse: {
             checkedAt: string | null;
             plans: {
@@ -3840,6 +4323,26 @@ export interface components {
         PowerAction: "start" | "stop" | "restart" | "kill";
         /** @enum {string} */
         PowerState: "installing" | "starting" | "running" | "stopping" | "stopped" | "crashed";
+        PriorityAccountDto: {
+            email: string | null;
+            name: string | null;
+            paidUntil: string | null;
+            payWith: components["schemas"]["PrioritySupportPayWith"];
+            since: string;
+            userId: string;
+        };
+        PriorityAccountsResponse: {
+            accounts: components["schemas"]["PriorityAccountDto"][];
+        };
+        PrioritySupportDto: {
+            marked: boolean;
+            offered: boolean;
+            on: boolean;
+            paidUntil: string | null;
+            payWith: components["schemas"]["PrioritySupportPayWith"] | null;
+        };
+        /** @enum {string} */
+        PrioritySupportPayWith: "plan" | "credits";
         /** @enum {string} */
         ProvisionAction: "deploy" | "hibernate" | "wake" | "destroy" | "redeploy";
         /** @enum {string} */
@@ -3981,6 +4484,9 @@ export interface components {
             type: "hibernate";
         } | {
             /** @constant */
+            type: "steam_update";
+        } | {
+            /** @constant */
             type: "wake";
         } | {
             seconds: number;
@@ -4006,6 +4512,9 @@ export interface components {
         } | {
             /** @constant */
             type: "hibernate";
+        } | {
+            /** @constant */
+            type: "steam_update";
         } | {
             /** @constant */
             type: "wake";
@@ -4053,6 +4562,7 @@ export interface components {
             required: boolean;
             url: string;
         };
+        ServerGroupInput: string | null;
         ServerSocketMessage: {
             consoleLines: string[];
             server: components["schemas"]["GameServerDto"];
@@ -4241,6 +4751,32 @@ export interface components {
             timestamp: number;
             uptimeSeconds: number;
         };
+        SteamBetaCapability: {
+            /** @constant */
+            kind: "name";
+            publicName: string;
+        } | {
+            branch: string;
+            /** @constant */
+            kind: "switch";
+        };
+        SteamBranch: string;
+        SteamUpdateNowResponse: {
+            restarting: boolean;
+            validates: boolean;
+        };
+        SteamUpdatesDto: {
+            autoUpdateSwitch: boolean;
+            beta: components["schemas"]["SteamBetaCapability"] | null;
+            settings: {
+                autoUpdate: boolean;
+                branch: string;
+            };
+            updatePending: boolean;
+            updateRequestedAt: string | null;
+            /** @enum {string} */
+            validate: "always" | "none" | "once";
+        };
         Subdomain: string;
         SubdomainAvailability: {
             available: boolean;
@@ -4282,6 +4818,12 @@ export interface components {
             autoOffsite?: boolean;
             retention?: components["schemas"]["BackupRetentionRule"];
         };
+        UpdateDatabaseInput: {
+            outsideAccess: {
+                allowList: string[];
+                enabled: boolean;
+            };
+        };
         UpdateMemberInput: {
             permissions: components["schemas"]["GrantablePermission"][];
         };
@@ -4308,6 +4850,7 @@ export interface components {
             };
             autoWake?: components["schemas"]["AutoWake"];
             extraPorts?: components["schemas"]["ExtraPortInput"][];
+            group?: components["schemas"]["ServerGroupInput"];
             name?: string;
             publicStatus?: components["schemas"]["PublicStatusSettingsInput"];
             sftpEnabled?: boolean;
@@ -4316,6 +4859,10 @@ export interface components {
             variables?: {
                 [key: string]: string;
             };
+        };
+        UpdateSteamSettingsInput: {
+            autoUpdate?: boolean;
+            branch?: components["schemas"]["SteamBranch"];
         };
         UptimeDay: {
             date: string;
@@ -4352,6 +4899,33 @@ export interface components {
             serverId: string;
             zone: string;
         };
+        WalletChargeDto: {
+            at: string;
+            credits: number;
+            id: string;
+            kind: string;
+            label: string;
+            pending: boolean;
+            serverId: string | null;
+        };
+        WalletChargesQuery: {
+            /** @default 20 */
+            limit?: number;
+        };
+        WalletChargesResponse: {
+            charges: components["schemas"]["WalletChargeDto"][];
+        };
+        WalletDto: {
+            aiHoldCredits: number;
+            balanceCredits: number | null;
+            billingEnabled: boolean;
+            heldCredits: number;
+            owedCredits: number;
+            pendingCredits: number;
+            refreshedAt: string | null;
+            spendableCredits: number | null;
+            state: string;
+        };
         WorldInfo: {
             active: boolean;
             dimensionPaths: string[];
@@ -4378,6 +4952,46 @@ export interface components {
             ticket: string;
             url: string;
         };
+        XpromoCampaign: string;
+        XpromoClickInput: {
+            campaign: components["schemas"]["XpromoCampaign"];
+            surface: components["schemas"]["AlchemyXpromoSurface"];
+        };
+        XpromoClickTotalsQuery: {
+            /** @default 30 */
+            days?: number;
+        };
+        XpromoClickTotalsResponse: {
+            days: {
+                campaign: string;
+                count: number;
+                day: string;
+                surface: string;
+            }[];
+            since: string;
+            totals: {
+                campaign: string;
+                count: number;
+                surface: string;
+            }[];
+        };
+        XpromoPromoDto: {
+            body: string;
+            campaign: string;
+            cta: string;
+            headline: string;
+            loud: boolean;
+            surface: components["schemas"]["AlchemyXpromoSurface"];
+            url: string;
+        };
+        XpromoQuery: {
+            surface: components["schemas"]["AlchemyXpromoSurface"];
+        };
+        XpromoResponse: {
+            promo: components["schemas"]["XpromoPromoDto"] | null;
+            /** @enum {string} */
+            source: "renown" | "bundled";
+        };
     };
     responses: never;
     parameters: never;
@@ -4403,6 +5017,115 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiAccountAddonsPrioritySupport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrioritySupportDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    putApiAccountAddonsPrioritySupport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnablePrioritySupportInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrioritySupportDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteApiAccountAddonsPrioritySupport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrioritySupportDto"];
                 };
             };
             /** @description Error (`ApiError`) */
@@ -5273,6 +5996,41 @@ export interface operations {
             };
         };
     };
+    getApiAdminPrioritySupport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriorityAccountsResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     postApiAdminServersServerIdQuarantine: {
         parameters: {
             query?: never;
@@ -5369,6 +6127,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaitlistResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiAdminXpromoClicks: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XpromoClickTotalsResponse"];
                 };
             };
             /** @description Error (`ApiError`) */
@@ -5653,12 +6448,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description SVG image */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "image/svg+xml": string;
+                };
             };
             /** @description Error (`ApiError`) */
             default: {
@@ -6037,12 +6834,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description Server-sent event stream */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "text/event-stream": string;
+                };
             };
             /** @description Error (`ApiError`) */
             default: {
@@ -6355,7 +7154,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Redirect to a presigned URL */
+            /** @description Redirect to a short-lived presigned URL */
             302: {
                 headers: {
                     [name: string]: unknown;
@@ -6678,6 +7477,289 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CrashIncidentsResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiServersIdDatabases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabasesResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdDatabases: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDatabaseInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseSecretResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiServersIdDatabasesDatabaseId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                databaseId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteApiServersIdDatabasesDatabaseId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                databaseId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        engineRemoved: boolean;
+                        /** @constant */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    patchApiServersIdDatabasesDatabaseId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                databaseId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDatabaseInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdDatabasesDatabaseIdLoadDump: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                databaseId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoadDatabaseDumpInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdDatabasesDatabaseIdRotatePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                databaseId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatabaseSecretResponse"];
                 };
             };
             /** @description Error (`ApiError`) */
@@ -7422,12 +8504,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
+            /** @description File download (`Content-Disposition: attachment`) */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/octet-stream": string;
+                };
             };
             /** @description Error (`ApiError`) */
             default: {
@@ -7688,7 +8772,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                };
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -9607,6 +10697,121 @@ export interface operations {
             };
         };
     };
+    getApiServersIdSteamUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SteamUpdatesDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    patchApiServersIdSteamUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSteamSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SteamUpdatesDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdSteamUpdatesUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SteamUpdateNowResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     getApiServersIdUnresponsive: {
         parameters: {
             query?: never;
@@ -10187,6 +11392,78 @@ export interface operations {
             };
         };
     };
+    getApiWallet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiWalletCharges: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletChargesResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     postApiWsTicket: {
         parameters: {
             query?: never;
@@ -10207,6 +11484,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WsTicketResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiXpromo: {
+        parameters: {
+            query: {
+                surface: components["schemas"]["AlchemyXpromoSurface"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XpromoResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiXpromoClicks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["XpromoClickInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        ok: true;
+                    };
                 };
             };
             /** @description Error (`ApiError`) */

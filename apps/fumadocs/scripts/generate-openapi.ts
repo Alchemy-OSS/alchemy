@@ -1,16 +1,16 @@
 /**
- * Generate the interactive endpoint pages (`content/docs/api/explorer`) with
- * fumadocs-openapi: one page per route, grouped by tag, each with the request
- * playground. The document is built from the route registry
- * (`@alchemy/shared/openapi`) by `src/lib/openapi.ts`, the same one the API
- * serves at `/api/openapi.json`.
+ * Generate the API reference (`content/docs/api/reference`) with
+ * fumadocs-openapi: one page per route group (OpenAPI tag), each rendering
+ * every route of the group with its auth, parameters, request and response
+ * schemas and a request playground. The document is built from the route
+ * registry (`@alchemy/shared/openapi`) by `src/lib/openapi.ts`, the same one
+ * the API serves at `/api/openapi.json`.
  *
  *   bun run generate:openapi           # (re)write the pages
- *   bun run generate:openapi --check   # exit 1 when a page is stale (CI)
+ *   bun run generate:openapi --check   # exit 1 when a page is stale
  *
- * The per-tag pages of `content/docs/api/reference` (schemas in full) come
- * from `scripts/generate-api-reference.ts` at the repository root. Run both
- * after changing a route.
+ * Run it after changing a route or schema in `packages/shared` and commit the
+ * result.
  */
 import {
   existsSync,
@@ -26,89 +26,92 @@ import { generateFilesOnly } from "fumadocs-openapi";
 
 import { openapi } from "../src/lib/openapi";
 
-export const EXPLORER_DIR = join(
+export const REFERENCE_DIR = join(
   import.meta.dir,
   "..",
   "content",
   "docs",
   "api",
-  "explorer",
+  "reference",
 );
 
-/** `GET /api/servers/{id}/domains` -> `get-servers-id-domains`. */
-export function endpointFileName(method: string, route: string): string {
-  const words = route
-    .replace(/^\/api(?=\/|$)/, "")
-    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+/** `"Cross promo"` -> `"cross-promo"`: the page of a tag. */
+export function tagFileName(tag: string): string {
+  return tag
     .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
-  return [method.toLowerCase(), ...words].join("-");
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
-/** File path (relative to the explorer folder) -> content. */
-export async function generateExplorer(): Promise<Map<string, string>> {
+interface TagPage {
+  file: string;
+  title: string;
+}
+
+/** File path (relative to the reference folder) -> content. */
+export async function generateReference(): Promise<Map<string, string>> {
   const files = await generateFilesOnly({
+    // Each route shows its description (permission, auth note, version);
+    // the tag's description goes into the front matter for the page header
+    // and search.
+    frontmatter: (_title, description) => ({ description }),
     includeDescription: true,
     input: openapi,
-    groupBy: "tag",
     meta: true,
-    name: (output) =>
-      endpointFileName(
-        output.item.method,
-        output.type === "operation" ? output.item.path : output.item.name,
-      ),
-    per: "operation",
+    per: "tag",
+    slugify: tagFileName,
   });
   const out = new Map<string, string>();
   for (const file of files) {
     out.set(file.path.split("\\").join("/"), file.content);
   }
-  // The folder of the sidebar: an index page, then the tags in document order.
+  // The sidebar folder: the index page, then the tags in document order.
   const root = JSON.parse(out.get("meta.json") ?? "{}") as { pages?: string[] };
-  const tags = (root.pages ?? []).flatMap((folder) => {
-    const meta = JSON.parse(out.get(`${folder}/meta.json`) ?? "{}") as {
-      pages?: string[];
-      title?: string;
-    };
-    const first = meta.pages?.[0];
-    return first ? [{ first, folder, title: meta.title ?? folder }] : [];
-  });
+  const tags: TagPage[] = (root.pages ?? []).map((file) => ({
+    file,
+    title: titleOf(out.get(`${file}.mdx`)) ?? file,
+  }));
   out.set(
     "meta.json",
-    jsonFile({ pages: ["index", ...(root.pages ?? [])], title: "Explorer" }),
+    jsonFile({
+      pages: ["index", ...tags.map((tag) => tag.file)],
+      title: "Reference",
+    }),
   );
   out.set("index.mdx", indexPage(tags));
   return out;
+}
+
+const TITLE_LINE = /^title: (.+)$/m;
+
+function titleOf(content: string | undefined): string | null {
+  const title = content ? TITLE_LINE.exec(content)?.[1] : undefined;
+  return title ? title.replace(/^'(.*)'$/, "$1") : null;
 }
 
 function jsonFile(value: unknown): string {
   return `${JSON.stringify(value, null, 2)}\n`;
 }
 
-function indexPage(
-  tags: readonly { first: string; folder: string; title: string }[],
-): string {
+function indexPage(tags: readonly TagPage[]): string {
   const cards = tags.map(
     (tag) =>
-      `  <Card title="${tag.title}" href="/docs/api/explorer/${tag.folder}/${tag.first}" />`,
+      `  <Card title="${tag.title}" href="/docs/api/reference/${tag.file}" />`,
   );
   return `---
-title: Explorer
-description: One page per API route, drawn from the OpenAPI document, with a playground to send a test request.
+title: Reference
+description: Every route of the Alchemy API, generated from its OpenAPI document, with schemas and a playground to send a test request.
 icon: SquareTerminal
 ---
 
 {/* Generated by apps/fumadocs/scripts/generate-openapi.ts. Do not edit by hand. */}
 
-Every route of the API has a page here, built with fumadocs-openapi from the
-same OpenAPI 3.1 document the API serves at \`%API_URL%/api/openapi.json\`.
-Each page shows the parameters, the request body and the responses, and has a
-playground that sends a request from your browser. Paste an
-[API key](/docs/api/api-keys) to call routes that need one.
-
-The [reference](/docs/api/reference) has the same routes one page per group,
-with the auth, permission and version of each.
+Every route of the API is here, one page per group, rendered by
+fumadocs-openapi from the same OpenAPI 3.1 document the API serves at
+\`%API_URL%/api/openapi.json\`. Each route shows who may call it, its
+parameters, its request body and its responses, and has a playground that
+sends a request from your browser. Paste an [API key](/docs/api/api-keys) to
+call routes that need one.
 
 <Cards>
 ${cards.join("\n")}
@@ -129,17 +132,17 @@ function listFiles(dir: string): string[] {
 
 async function main() {
   const check = process.argv.includes("--check");
-  const generated = await generateExplorer();
-  const existing = listFiles(EXPLORER_DIR);
+  const generated = await generateReference();
+  const existing = listFiles(REFERENCE_DIR);
 
   if (check) {
-    const stale = [
-      ...[...generated].filter(
+    const stale = [...generated]
+      .filter(
         ([path, content]) =>
-          !existsSync(join(EXPLORER_DIR, path)) ||
-          readFileSync(join(EXPLORER_DIR, path), "utf8") !== content,
-      ),
-    ].map(([path]) => path);
+          !existsSync(join(REFERENCE_DIR, path)) ||
+          readFileSync(join(REFERENCE_DIR, path), "utf8") !== content,
+      )
+      .map(([path]) => path);
     const extra = existing.filter((path) => !generated.has(path));
     if (stale.length > 0 || extra.length > 0) {
       for (const path of stale) {
@@ -149,21 +152,21 @@ async function main() {
         console.error(`not generated: ${path}`);
       }
       console.error(
-        "The endpoint pages are out of date: run `bun run generate:openapi` in apps/fumadocs and commit the result.",
+        "The API reference is out of date: run `bun run generate:openapi` in apps/fumadocs and commit the result.",
       );
       process.exit(1);
     }
-    console.log(`${generated.size} endpoint files are current.`);
+    console.log(`${generated.size} reference files are current.`);
     return;
   }
 
-  rmSync(EXPLORER_DIR, { force: true, recursive: true });
+  rmSync(REFERENCE_DIR, { force: true, recursive: true });
   for (const [path, content] of generated) {
-    const file = join(EXPLORER_DIR, path);
+    const file = join(REFERENCE_DIR, path);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, content);
   }
-  console.log(`Wrote ${generated.size} files to ${EXPLORER_DIR}`);
+  console.log(`Wrote ${generated.size} files to ${REFERENCE_DIR}`);
 }
 
 if (import.meta.main) {
