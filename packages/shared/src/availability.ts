@@ -23,6 +23,7 @@ import { TurnstileTokenSchema } from "./turnstile";
  * Checkout and create answer 409 `capacity_unavailable` (details:
  * {@link CapacityUnavailableDetails}) before any Polar call when the pair
  * is sold out or the account is at {@link CAPACITY_REFUSE_RATIO} of a limit.
+ * A sold-out answer lists what is in stock instead (`./sold-out`).
  */
 
 // ---------------------------------------------------------------------------
@@ -142,8 +143,29 @@ export function isPlanInStock(
 	return availability.plans[planId]?.includes(location) ?? false;
 }
 
+/** One thing to buy instead of a sold-out plan (`./sold-out`). */
+export const SoldOutAlternativeSchema = z.object({
+	/**
+	 * "same_plan_elsewhere": the same plan in the nearest open region with
+	 * stock; "next_plan_here": the next bigger plan in the same region.
+	 */
+	kind: z.enum(["same_plan_elsewhere", "next_plan_here"]),
+	location: LocationIdSchema,
+	planId: PlanIdSchema,
+	/** The running hour there, in USD cents. */
+	priceHourlyCents: z.number(),
+	/** The flat monthly price there, in USD cents. */
+	priceMonthlyCents: z.number().int(),
+});
+export type SoldOutAlternative = z.infer<typeof SoldOutAlternativeSchema>;
+
 /** 409 `capacity_unavailable` details. */
 export const CapacityUnavailableDetailsSchema = z.object({
+	/**
+	 * With "sold_out": what is in stock instead, best first (absent from
+	 * older APIs and for the other reasons).
+	 */
+	alternatives: z.array(SoldOutAlternativeSchema).optional(),
 	location: LocationIdSchema,
 	planId: PlanIdSchema,
 	/**

@@ -286,6 +286,15 @@ permissions. `.dev/` is git-ignored. Logs: `.dev/logs/<name>.log`.
 For an external MongoDB: `docker compose -f packages/e2e/docker-compose.dev.yml up -d`,
 then `DEV_MONGO_URL=mongodb://127.0.0.1:27017/alchemy-dev bun run dev:stack`.
 
+Sold out in the dev stack: without a Hetzner token every plan is in stock
+(`source: "static"`). `E2E_SOLD_OUT` lists plan and location pairs the API
+reports sold out on top of that, for example
+`E2E_SOLD_OUT=blaze@fsn1,blaze@nbg1 bun run dev:stack`. The wizard's region
+step, `GET /api/plans/availability` and the create's 409
+`capacity_unavailable` (with its `alternatives`) then behave as they do when
+Hetzner runs out. Like the other `E2E_*` seams it is refused when
+`NODE_ENV=production`.
+
 ## Coverage
 
 `bun run coverage` (`packages/e2e/src/ci/coverage-run.ts`) is the local

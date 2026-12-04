@@ -14,6 +14,7 @@ import {
 } from "@alchemy/shared/sale-pauses";
 
 import { ApiHttpError } from "../src/lib/errors";
+import { HetznerAvailability } from "../src/lib/hetzner-availability";
 import {
 	assertAddonOnSale,
 	assertPlanChangeOnSale,
@@ -28,7 +29,8 @@ const SPARK_PAUSED_IN_EUROPE: SalePauses = {
 };
 
 const sellDeps = {
-	availability: { inStock: () => Promise.resolve(true) },
+	// No Hetzner reader: every plan location counts as in stock.
+	availability: new HetznerAvailability(),
 	capacity: { blockingResource: () => Promise.resolve(null) },
 };
 

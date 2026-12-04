@@ -7,6 +7,7 @@ import {
 	type LocationInfo,
 	type Plan,
 	type PlanId,
+	type PlanPrices,
 	PRICE_ZONE_LIST,
 	type PriceZone,
 	planAvailableIn,
@@ -192,3 +193,17 @@ export function isFreeBilling(mode: BillingMode | undefined): boolean {
 export const FREE_PRICE_LABEL = "Billing opens at launch";
 export const FREE_PRICE_NOTE =
 	"These are the prices you will pay, by the hour or by the month. Cancel anytime.";
+
+/**
+ * A plan's price as one short label in the billing mode shown: "$0.035/h"
+ * on usage billing, otherwise "$19.99/mo". Pass the prices of the region
+ * (`planPricesIn`) where a region is chosen.
+ */
+export function planPriceLabel(
+	prices: Pick<PlanPrices, "priceHourlyCents" | "priceMonthlyCents">,
+	billingMode: BillingMode
+): string {
+	return billingMode === "usage"
+		? `${formatRate(prices.priceHourlyCents)}/h`
+		: `${formatCents(prices.priceMonthlyCents)}/mo`;
+}

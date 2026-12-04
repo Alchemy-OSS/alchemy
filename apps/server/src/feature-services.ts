@@ -161,7 +161,10 @@ export function createFeatureServices(
 		)
 	);
 	return {
-		availability: new HetznerAvailability({ reader: hetzner }),
+		availability: new HetznerAvailability({
+			reader: hetzner,
+			soldOut: config.e2e.soldOut,
+		}),
 		capacity: new CapacityGauge({
 			config,
 			email: base.email,

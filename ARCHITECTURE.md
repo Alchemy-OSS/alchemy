@@ -16,7 +16,9 @@ staged agent rollouts. Every third-party service (S3, CurseForge, Turnstile) is
 optional: unset, its feature is hidden (`CatalogFeatures`). v5 is launch
 readiness: a repriced lineup that covers Hetzner's costs (checked by a script),
 the Floating IP as an opt-in **Static IP + wake-on-connect** add-on, live
-Hetzner availability with sold-out and waitlist states, shared per-game
+Hetzner availability with sold-out and waitlist states (a sold-out plan
+offers the same plan in the nearest open region with stock or the next plan up,
+`packages/shared/src/sold-out.ts`), shared per-game
 Firewalls, a capacity gauge, versioned legal consent, explicit Minecraft EULA
 acceptance, and account deletion and data export. v6 hardens the launch:
 password reset, two-factor authentication, a sessions list and an account audit
