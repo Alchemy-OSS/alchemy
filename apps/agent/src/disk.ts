@@ -89,9 +89,9 @@ export interface DiskMonitorOptions {
 	sample?: (dir: string) => Promise<DiskUsage>;
 }
 
-// README screenshots only (never committed): a 40 GB Volume, 3.2 GB used, instead of the dev PC's own drive.
-const statfsSample = async (_dir: string): Promise<DiskUsage> =>
-	diskUsageFrom({ bavail: 9_118_720, bfree: 9_118_720, blocks: 9_957_376, bsize: 4096 });
+/** The real numbers of the filesystem that holds `dir` (the Volume). */
+const statfsSample = async (dir: string): Promise<DiskUsage> =>
+	diskUsageFrom(await statfs(dir));
 
 /**
  * Cheap disk accounting for the Volume (statfs only, no recursive `du`),
