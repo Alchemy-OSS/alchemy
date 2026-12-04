@@ -21,7 +21,8 @@ import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 
 import { type EmailConfig, parseEmailConfig } from "./config-email";
 import { parseHetznerLimits } from "./config-hetzner";
-import { blank } from "./config-values";
+import { type E2eConfig, parseE2eConfig } from "./config-seams";
+import { blank, truthy } from "./config-values";
 import type { CoercedEnvSchema } from "./env";
 import { loadServerBrand } from "./lib/brand";
 import type { PlatformSecret } from "./lib/secret-box";
@@ -64,15 +65,8 @@ export interface AppConfig extends EmailConfig {
 	curseforgeApiKey: string | null;
 	databaseUrl: string;
 	dnsZone: string | null;
-	/**
-	 * v5 e2e seams (H12), refused in production: a JSON mail sink, private
-	 * notification hosts and the `/api/_test/*` routes.
-	 */
-	e2e: {
-		allowPrivateHosts: boolean;
-		mailSinkUrl: string | null;
-		testRoutes: boolean;
-	};
+	/** v5 e2e seams, refused in production (`./config-seams`). */
+	e2e: E2eConfig;
 	/**
 	 * v5 B4: shared game Firewall ids (GS_GAME_FIREWALL_IDS, raw); null =
 	 * looked up by label.
@@ -312,41 +306,12 @@ export const DEFAULT_MAX_CONCURRENT_JOBS = 4;
 /** v5 M3: Hetzner requests kept for wakes (of 3600 per hour). */
 export const DEFAULT_HETZNER_RATE_LIMIT_RESERVE = 300;
 
-const truthy = (value: string | undefined | null): boolean =>
-	["1", "true", "yes"].includes((value ?? "").trim().toLowerCase());
-
 /**
  * Switches that stay off unless set to exactly "1" (TRIAL_ENABLED,
  * ALLOW_UNBILLED_PRODUCTION): a deploy that forgets one gets the safe side.
  */
 const exactlyOne = (value: unknown): boolean =>
 	String(value ?? "").trim() === "1";
-
-/** v5 e2e seams; any of them set in production fails the boot. */
-export function parseE2eConfig(
-	env: Pick<
-		CoercedEnvSchema,
-		| "E2E_MAIL_SINK_URL"
-		| "E2E_TEST_ROUTES"
-		| "NODE_ENV"
-		| "NOTIFY_ALLOW_PRIVATE_HOSTS"
-	>
-): AppConfig["e2e"] {
-	const e2e = {
-		allowPrivateHosts: truthy(env.NOTIFY_ALLOW_PRIVATE_HOSTS),
-		mailSinkUrl: blank(env.E2E_MAIL_SINK_URL),
-		testRoutes: truthy(env.E2E_TEST_ROUTES),
-	};
-	if (
-		env.NODE_ENV === "production" &&
-		(e2e.allowPrivateHosts || e2e.mailSinkUrl || e2e.testRoutes)
-	) {
-		throw new Error(
-			"E2E_MAIL_SINK_URL, NOTIFY_ALLOW_PRIVATE_HOSTS and E2E_TEST_ROUTES are test seams and refused when NODE_ENV=production"
-		);
-	}
-	return e2e;
-}
 
 /**
  * v6 OBS-1: parse LOG_DRAIN. In production an unknown drain or a missing

@@ -7,7 +7,12 @@ import {
 	type PlanAvailabilityResponse,
 	planAvailabilityFromServerTypes,
 } from "@alchemy/shared/availability";
-import { type LocationId, PLAN_LIST, type Plan } from "@alchemy/shared/plans";
+import {
+	type LocationId,
+	PLAN_LIST,
+	type Plan,
+	type PlanId,
+} from "@alchemy/shared/plans";
 
 import type { HetznerReader } from "./hetzner-api";
 import { createLogger, errorMessage } from "./logger";
@@ -17,6 +22,30 @@ const log = createLogger("hetzner-availability");
 interface Snapshot {
 	at: number;
 	response: HetznerServerTypesResponse;
+}
+
+/** A plan in a location (`E2E_SOLD_OUT` lists the pairs reported sold out). */
+export interface StockPair {
+	location: LocationId;
+	planId: PlanId;
+}
+
+/** `plans` without the `soldOut` pairs. */
+function withoutPairs(
+	plans: Record<string, LocationId[]>,
+	soldOut: readonly StockPair[]
+): Record<string, LocationId[]> {
+	return Object.fromEntries(
+		Object.entries(plans).map(([planId, locations]) => [
+			planId,
+			locations.filter(
+				(location) =>
+					!soldOut.some(
+						(pair) => pair.planId === planId && pair.location === location
+					)
+			),
+		])
+	);
 }
 
 function staticAvailability(
@@ -32,12 +61,16 @@ function staticAvailability(
  * `GET /v1/server_types` (`locations[].available`) and cached for
  * `AVAILABILITY_CACHE_MS`. Without a token (local driver) every plan
  * location is reported ("static"); when Hetzner is unreachable the last
- * good read is served ("cached").
+ * good read is served ("cached"). `soldOut` pairs (the `E2E_SOLD_OUT`
+ * test seam, never set in production) are reported sold out on top of
+ * either source, so the dev stack and e2e runs can show real sold-out
+ * answers.
  */
 export class HetznerAvailability {
 	private readonly reader: HetznerReader | null;
 	private readonly now: () => number;
 	private readonly plans: readonly Plan[];
+	private readonly soldOut: readonly StockPair[];
 	private snapshotCache: Snapshot | null = null;
 	private inflight: Promise<Snapshot | null> | null = null;
 
@@ -46,11 +79,13 @@ export class HetznerAvailability {
 			now?: () => number;
 			plans?: readonly Plan[];
 			reader: HetznerReader | null;
+			soldOut?: readonly StockPair[];
 		} = { reader: null }
 	) {
 		this.reader = options.reader;
 		this.now = options.now ?? Date.now;
 		this.plans = options.plans ?? PLAN_LIST;
+		this.soldOut = options.soldOut ?? [];
 	}
 
 	/** Whether stock comes from Hetzner (false: the static plan locations). */
@@ -65,6 +100,14 @@ export class HetznerAvailability {
 
 	/** `GET /api/plans/availability`. */
 	async availability(): Promise<PlanAvailabilityResponse> {
+		const answer = await this.sourceAvailability();
+		return this.soldOut.length === 0
+			? answer
+			: { ...answer, plans: withoutPairs(answer.plans, this.soldOut) };
+	}
+
+	/** Stock as the source reports it (Hetzner, the cache or static). */
+	private async sourceAvailability(): Promise<PlanAvailabilityResponse> {
 		if (!this.reader) {
 			return {
 				checkedAt: null,

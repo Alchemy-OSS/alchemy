@@ -61,7 +61,12 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		curseforgeApiKey: null,
 		databaseUrl: "mongodb://unused",
 		dnsZone: null,
-		e2e: { allowPrivateHosts: false, mailSinkUrl: null, testRoutes: false },
+		e2e: {
+			allowPrivateHosts: false,
+			mailSinkUrl: null,
+			soldOut: [],
+			testRoutes: false,
+		},
 		emailFrom: null,
 		gameFirewallIds: null,
 		googleApiKey: null,

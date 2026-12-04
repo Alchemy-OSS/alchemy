@@ -2,7 +2,10 @@ import type {
 	GameServerDoc,
 	GameServerFields,
 } from "@alchemy/db/models/game-server.model";
-import type { CapacityUnavailableDetails } from "@alchemy/shared/availability";
+import {
+	type CapacityUnavailableDetails,
+	isPlanInStock,
+} from "@alchemy/shared/availability";
 import { type GameDefinition, getGame } from "@alchemy/shared/games";
 import {
 	isLocationOpen,
@@ -10,6 +13,7 @@ import {
 	type LocationId,
 	type Plan,
 } from "@alchemy/shared/plans";
+import { soldOutAlternatives } from "@alchemy/shared/sold-out";
 
 import { ApiHttpError, conflict } from "../lib/errors";
 import type { HetznerAvailability } from "../lib/hetzner-availability";
@@ -33,7 +37,7 @@ export function capacityUnavailable(
 	const messages: Record<CapacityUnavailableDetails["reason"], string> = {
 		account_limit: "We are at capacity right now; please try again later",
 		region_closed: `${city} is not open yet; join the waitlist to hear when it is`,
-		sold_out: `This plan is sold out in ${city} right now; pick another location or join the waitlist`,
+		sold_out: `This plan is sold out in ${city} right now; pick another location or a bigger plan, or join the waitlist`,
 	};
 	return new ApiHttpError(
 		409,
@@ -44,7 +48,7 @@ export function capacityUnavailable(
 }
 
 export interface SellDeps {
-	availability: Pick<HetznerAvailability, "inStock">;
+	availability: Pick<HetznerAvailability, "availability">;
 	capacity: Pick<CapacityGauge, "blockingResource">;
 }
 
@@ -55,7 +59,8 @@ export interface SellDeps {
  * not paused it in the location's zone (409 `sale_paused`), the location is open,
  * Hetzner has stock and the account is below its limits (409
  * `capacity_unavailable` with `region_closed` / `sold_out` /
- * `account_limit`).
+ * `account_limit`). A `sold_out` answer lists what is in stock instead
+ * (`soldOutAlternatives`).
  */
 export async function assertCanSell(
 	deps: SellDeps,
@@ -82,8 +87,8 @@ export async function assertCanSell(
 	}
 	// Stock and the account limits are both (cached) Hetzner reads: asked at
 	// once, then refused in the same order as before (sold out first).
-	const [inStock, blocking] = await Promise.all([
-		deps.availability.inStock(plan.id, location),
+	const [stock, blocking] = await Promise.all([
+		deps.availability.availability(),
 		input.skipCapacity
 			? null
 			: deps.capacity.blockingResource({
@@ -91,8 +96,13 @@ export async function assertCanSell(
 					volumeGb: plan.volumeGb,
 				}),
 	]);
-	if (!inStock) {
+	if (!isPlanInStock(stock, plan.id, location)) {
 		throw capacityUnavailable({
+			alternatives: soldOutAlternatives({
+				availability: stock,
+				location,
+				planId: plan.id,
+			}),
 			location,
 			planId: plan.id,
 			reason: "sold_out",

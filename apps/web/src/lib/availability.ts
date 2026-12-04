@@ -3,6 +3,7 @@ import {
 	CapacityUnavailableDetailsSchema,
 	isPlanInStock,
 	type PlanAvailabilityResponse,
+	type SoldOutAlternative,
 } from "@alchemy/shared/availability";
 import {
 	isLocationOpen,
@@ -13,6 +14,8 @@ import {
 	type Plan,
 	planAvailableIn,
 } from "@alchemy/shared/plans";
+import type { SalePauses } from "@alchemy/shared/sale-pauses";
+import { soldOutAlternatives } from "@alchemy/shared/sold-out";
 
 import { ApiRequestError } from "@/lib/api";
 
@@ -122,6 +125,36 @@ export function comingSoonSummary(): string {
 	return `${cities.slice(0, -1).join(", ")} and ${cities.at(-1)}`;
 }
 
+/**
+ * What to buy instead of a plan that is sold out in a region: the
+ * alternatives of the API's 409 answer when it sent them, otherwise the
+ * same suggestions worked out from the live stock. `plans` are the plans
+ * that run the chosen game, cheapest first. Without stock data nothing is
+ * guessed.
+ */
+export function soldOutSuggestions(input: {
+	availability: Pick<PlanAvailabilityResponse, "plans"> | null | undefined;
+	details?: CapacityUnavailableDetails | null;
+	location: LocationId;
+	planId: string;
+	plans: readonly Plan[];
+	salePauses: SalePauses;
+}): SoldOutAlternative[] {
+	if (input.details?.alternatives) {
+		return input.details.alternatives;
+	}
+	if (!input.availability) {
+		return [];
+	}
+	return soldOutAlternatives({
+		availability: input.availability,
+		location: input.location,
+		planId: input.planId,
+		plans: input.plans,
+		salePauses: input.salePauses,
+	});
+}
+
 /** Details of a 409 `capacity_unavailable` (create/checkout), else null. */
 export function capacityUnavailable(
 	error: unknown
@@ -145,6 +178,6 @@ export function capacityMessage(details: CapacityUnavailableDetails): string {
 		case "account_limit":
 			return "We're at capacity for new servers right now. Please try again later or join the waitlist.";
 		default:
-			return `This plan is sold out in ${city} right now. Pick another region or join the waitlist.`;
+			return `This plan is sold out in ${city} right now. Pick another region or a bigger plan, or join the waitlist.`;
 	}
 }

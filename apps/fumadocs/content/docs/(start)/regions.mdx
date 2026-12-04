@@ -27,10 +27,12 @@ stock, which is refreshed about every 10 minutes, before every checkout and
 every new server:
 
 - On the deploy page, a plan that is out of stock in a location is marked
-  **Sold out** there. Try another location, or join the waitlist for that plan
-  and location.
+  **Sold out** there. **In stock instead** shows what you can deploy right now:
+  the same plan in the nearest open location that has it, and the next plan up
+  in the same location, each with its price. One click switches to it. You can
+  also join the waitlist for that plan and location.
 - If stock runs out between choosing and paying, you get an error **before** any
-  payment is taken.
+  payment is taken, with the same in-stock suggestions.
 - When the platform as a whole is close to its capacity, new servers are refused
   in the same way until more is added.
 
@@ -59,7 +61,10 @@ days after you were notified.
 - The location codes in the table (`fsn1`, `nbg1`, `hel1` and so on) are the
   values of `location` in the [API](/docs/api/servers).
 - A create or checkout that fails for lack of stock answers
-  `capacity_unavailable`. When the platform is at its own limit, the reason is
+  `capacity_unavailable`. When the plan is sold out, the reason is `sold_out`
+  and `details.alternatives` lists what is in stock instead (`kind` is
+  `same_plan_elsewhere` or `next_plan_here`, with `location`, `planId` and the
+  prices there). When the platform is at its own limit, the reason is
   `account_limit`.
 - The notification for a wake that waits for capacity is
   `server.wake_failed_capacity`. See [Notifications](/docs/panel/notifications).
