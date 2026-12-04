@@ -49,12 +49,10 @@ import {
 	planMargin,
 	staticIpMargin,
 } from "./economics";
+import { eulaEnvAllowed, gameRequiresEula, MINECRAFT_EULA } from "./game-eula";
 import {
-	eulaEnvAllowed,
 	GAME_LIST,
 	GAMES,
-	gameRequiresEula,
-	MINECRAFT_EULA,
 	missingPublicPlayVariables,
 	resolveGameEnv,
 } from "./games";

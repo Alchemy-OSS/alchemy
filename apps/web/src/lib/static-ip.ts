@@ -1,10 +1,6 @@
 import { type GameServerDto, hasStaticIp } from "@alchemy/shared/api";
-import {
-	GAME_LIST,
-	GAMES,
-	type GameDefinition,
-	type GameId,
-} from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
+import { GAMES, type GameDefinition, type GameId } from "@alchemy/shared/games";
 import {
 	formatCents,
 	type Plan,
@@ -70,7 +66,7 @@ export function withoutStaticIpNoteFor(game: WakeGame | undefined): string {
  * and L4D2."
  */
 export function wakeGamesNote(
-	games: readonly GameDefinition[] = GAME_LIST
+	games: readonly GameDefinition[] = OFFERED_GAME_LIST
 ): string {
 	const waking = games.filter((game) => gameWakesOnConnect(game));
 	return `Waking by joining is available for ${shortGameNamesSentence(waking, waking.length)}.`;

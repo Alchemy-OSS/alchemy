@@ -1,4 +1,4 @@
-import { GAME_LIST } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
@@ -95,7 +95,7 @@ export default function HomePage() {
 
       <section className={cn(SHELL, "pb-16 sm:pb-24 lg:pb-28")}>
         <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {GAME_LIST.map((game) => (
+          {OFFERED_GAME_LIST.map((game) => (
             <li
               className="flex flex-col rounded-2xl bg-card p-6 sm:p-8"
               key={game.id}

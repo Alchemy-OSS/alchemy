@@ -2,8 +2,8 @@ import { createHmac } from "node:crypto";
 
 import { eulaLegacy, serverStaticIp } from "@alchemy/db/dto";
 import type { GameServerFields } from "@alchemy/db/models/game-server.model";
+import { eulaEnvAllowed } from "@alchemy/shared/game-eula";
 import {
-	eulaEnvAllowed,
 	GAMES,
 	type GameDefinition,
 	type GameVariable,

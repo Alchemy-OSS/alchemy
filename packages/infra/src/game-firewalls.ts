@@ -13,8 +13,9 @@
  * Hetzner's Firewall limit (50) is account-wide, not per project: the
  * platform project's Control and waker Firewalls count against it too.
  */
-import type { GameId } from "@alchemy/shared/games";
-import { GameIdSchema } from "@alchemy/shared/games";
+import { offeredGames } from "@alchemy/shared/game-tier";
+import type { GameDefinition, GameId } from "@alchemy/shared/games";
+import { GAME_LIST, GameIdSchema } from "@alchemy/shared/games";
 
 import type { HetznerClientOptions } from "./hetzner-api";
 import { hetznerList, hetznerPost, labelSelector } from "./hetzner-api";
@@ -38,6 +39,16 @@ export const gameFirewallLabels = (gameId: GameId): Record<string, string> => ({
 /** Logical id of a game's Firewall inside the CustomerBase stack. */
 export const gameFirewallResourceId = (gameId: GameId): string =>
 	`GameFirewall-${gameId}`;
+
+/**
+ * The games that get a shared Firewall: every game that may run on a real
+ * VM. Community games (`@alchemy/shared/game-tier`) are left out: they run
+ * only in the simulated stack until their Security review is done, and
+ * every Firewall takes one of Hetzner's 50.
+ */
+export const sharedFirewallGames = (
+	games: readonly GameDefinition[] = GAME_LIST
+): GameDefinition[] => offeredGames(games);
 
 /** Parse `GS_GAME_FIREWALL_IDS`; throws on unknown games or bad ids. */
 export const parseGameFirewallIdsEnv = (

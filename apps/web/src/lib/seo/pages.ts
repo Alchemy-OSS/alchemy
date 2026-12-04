@@ -1,4 +1,5 @@
-import { GAME_LIST, type GameDefinition } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
+import type { GameDefinition } from "@alchemy/shared/games";
 import { TAGLINE } from "@alchemy/shared/github";
 import {
 	formatCents,
@@ -85,7 +86,7 @@ export function gameSeo(
 
 export function homeSeo(
 	plans: readonly Plan[] = SELLABLE_PLAN_LIST,
-	games: readonly GameDefinition[] = GAME_LIST
+	games: readonly GameDefinition[] = OFFERED_GAME_LIST
 ): PageSeo {
 	const from = fromPrice(plans);
 	const price = from ? ` Plans${from}.` : "";
@@ -105,7 +106,7 @@ export function homeSeo(
 
 export function pricingSeo(
 	plans: readonly Plan[] = SELLABLE_PLAN_LIST,
-	games: readonly GameDefinition[] = GAME_LIST
+	games: readonly GameDefinition[] = OFFERED_GAME_LIST
 ): PageSeo {
 	const cents = lowestMonthlyCents(plans);
 	const lead =

@@ -14,7 +14,8 @@
 import { createHash } from "node:crypto";
 
 import type { HetznerServerTypesResponse } from "@alchemy/shared/availability";
-import { GAME_LIST, isDigestPinnedImage } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
+import { isDigestPinnedImage } from "@alchemy/shared/games";
 import { PLAN_LIST } from "@alchemy/shared/plans";
 import { composeUserData } from "alchemy/Hetzner/Server";
 
@@ -61,9 +62,13 @@ export const GOLDEN_DATE_LABEL = `${LABEL_PREFIX}/golden-date`;
 export const GOLDEN_SNAPSHOT_ROLE = "game";
 export const GOLDEN_BUILDER_ROLE = "builder";
 
-/** The digest-pinned catalog images, sorted and without duplicates. */
+/**
+ * The digest-pinned images of the offered games, sorted and without
+ * duplicates. A community game never runs on a real VM, so its image is
+ * not baked in.
+ */
 export const goldenImages = (
-	images: readonly string[] = GAME_LIST.map((game) => game.image)
+	images: readonly string[] = OFFERED_GAME_LIST.map((game) => game.image)
 ): string[] =>
 	[...new Set(images.filter((image) => isDigestPinnedImage(image)))]
 		.map(checkedDockerImage)

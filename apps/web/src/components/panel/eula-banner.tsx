@@ -1,6 +1,6 @@
 "use client";
 
-import { MINECRAFT_EULA } from "@alchemy/shared/games";
+import { MINECRAFT_EULA } from "@alchemy/shared/game-eula";
 import {
 	Alert,
 	AlertDescription,

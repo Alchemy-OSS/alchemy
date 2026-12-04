@@ -1,4 +1,5 @@
-import { GAME_LIST, type GameDefinition } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
+import type { GameDefinition } from "@alchemy/shared/games";
 import {
 	GITHUB_REPO,
 	GITHUB_URL,
@@ -352,7 +353,7 @@ export default async function Home() {
 					title="Pick your game"
 				/>
 				<ul className="grid gap-5 lg:grid-cols-2">
-					{GAME_LIST.map((game) => (
+					{OFFERED_GAME_LIST.map((game) => (
 						<GameTile game={game} key={game.id} />
 					))}
 				</ul>

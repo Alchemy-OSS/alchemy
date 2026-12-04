@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { chmod, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { MINECRAFT_EULA } from "@alchemy/shared/games";
+import { MINECRAFT_EULA } from "@alchemy/shared/game-eula";
 import {
 	type AgentEvent,
 	type GameRuntimeConfig,
