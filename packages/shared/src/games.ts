@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { GameEulaSchema, MINECRAFT_EULA } from "./game-eula";
 import {
 	CS2_QUICK_COMMANDS,
 	MINECRAFT_BEDROCK_QUICK_COMMANDS,
@@ -68,6 +69,18 @@ export const GameFamilySchema = z.enum([
 	"generic",
 ]);
 export type GameFamily = z.infer<typeof GameFamilySchema>;
+
+/**
+ * What the platform offers for a game.
+ *
+ * - `full`: wake when a player joins (where the protocol allows), the
+ *   settings form, mods and player tools where they exist. Offered on every
+ *   public list (see `OFFERED_GAME_LIST` in `./game-tier`).
+ * - `community`: the game runs from a community template. It is never on a
+ *   public list and gets no shared Firewall or golden image pull.
+ */
+export const GameTierSchema = z.enum(["full", "community"]);
+export type GameTier = z.infer<typeof GameTierSchema>;
 
 export const PortSchema = z.object({
 	/**
@@ -312,28 +325,6 @@ export function isWeakSecret(value: string | undefined): boolean {
 	return (WEAK_SECRETS as readonly string[]).includes(normalized);
 }
 
-export const GameEulaSchema = z.object({
-	/** Env var the container reads, e.g. "EULA". */
-	envKey: z.string(),
-	/** Value that signals acceptance, e.g. "TRUE". */
-	envValue: z.string(),
-	name: z.string(),
-	url: z.string().url(),
-});
-export type GameEula = z.infer<typeof GameEulaSchema>;
-
-/** The Minecraft EULA (both editions). */
-export const MINECRAFT_EULA: GameEula = {
-	envKey: "EULA",
-	envValue: "TRUE",
-	name: "Minecraft End User License Agreement",
-	url: "https://aka.ms/MinecraftEULA",
-};
-
-/** Mojang's required disclaimer for Minecraft-related services (B7). */
-export const MINECRAFT_DISCLAIMER =
-	"NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.";
-
 // ---------------------------------------------------------------------------
 // Stop grace, extra mounts, quick commands (more-games batch)
 // ---------------------------------------------------------------------------
@@ -555,6 +546,8 @@ const DefinitionSchema = z.object({
 	 * {@link gameStopTimeoutSeconds}.
 	 */
 	stopTimeoutSeconds: StopTimeoutSecondsSchema.optional(),
+	/** What the platform offers (`GameTier`); absent = `full`. See `gameTier`. */
+	tier: GameTierSchema.optional(),
 	variables: z.array(GameVariableSchema),
 	/**
 	 * Whether the waker can answer for this game while it sleeps and wake it
@@ -1507,7 +1500,7 @@ export interface ResolveGameEnvContext {
  * throws a {@link LaunchArgumentError}.
  *
  * v5 B7: for a game with an `eula`, `eula.envKey=eula.envValue` is added
- * only when `ctx.eulaAccepted` is true (see {@link eulaEnvAllowed}).
+ * only when `ctx.eulaAccepted` is true (see `eulaEnvAllowed`, `./game-eula`).
  * Omitting `eulaAccepted` keeps the pre-v5 behaviour (accepted) for
  * callers that predate the field.
  */
@@ -1582,28 +1575,6 @@ function expandEnvTemplates(
 		.replace(PORT_TEMPLATE, (_, name: string) =>
 			String(game.ports.find((p) => p.name === name)?.port ?? "")
 		);
-}
-
-/** Whether creating or (re)starting a server of this game needs EULA acceptance (B7). */
-export function gameRequiresEula(game: GameDefinition): boolean {
-	return game.eula !== undefined;
-}
-
-/**
- * Whether the runtime config may carry the EULA env (B7): the game has
- * none, the operator accepted it, or the server predates v5 and has not
- * been restarted or redeployed by a user since (`legacy`; those actions
- * are refused with 409 `eula_required` until accepted).
- */
-export function eulaEnvAllowed(
-	game: GameDefinition,
-	server: { eulaAcceptedAt: Date | string | null | undefined; legacy: boolean }
-): boolean {
-	return (
-		game.eula === undefined ||
-		(server.eulaAcceptedAt !== null && server.eulaAcceptedAt !== undefined) ||
-		server.legacy
-	);
 }
 
 /**

@@ -1,8 +1,5 @@
-import {
-	GAME_LIST,
-	type GameDefinition,
-	type GameId,
-} from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
+import type { GameDefinition, GameId } from "@alchemy/shared/games";
 import { TAGLINE } from "@alchemy/shared/github";
 import {
 	formatCents,
@@ -147,7 +144,7 @@ function joinParts(parts: readonly string[]): string {
  */
 export function rootOgCard(
 	plans: readonly Plan[] = SELLABLE_PLAN_LIST,
-	games: readonly GameDefinition[] = GAME_LIST
+	games: readonly GameDefinition[] = OFFERED_GAME_LIST
 ): OgCardModel {
 	return {
 		colors: ROOT_OG_COLORS,

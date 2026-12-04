@@ -1,6 +1,6 @@
 "use client";
 
-import type { GameEula } from "@alchemy/shared/games";
+import type { GameEula } from "@alchemy/shared/game-eula";
 import { Checkbox } from "@alchemy/ui/components/checkbox";
 import { ExternalLink } from "lucide-react";
 import { useCallback, useId } from "react";

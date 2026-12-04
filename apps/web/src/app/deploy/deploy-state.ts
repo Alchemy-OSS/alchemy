@@ -1,5 +1,6 @@
 import type { CreateServerInput } from "@alchemy/shared/api";
 import { CreateServerInputSchema } from "@alchemy/shared/api";
+import { getOfferedGame } from "@alchemy/shared/game-tier";
 import {
 	type GameDefinition,
 	type GameId,
@@ -302,14 +303,16 @@ function initialLocation(
 
 /**
  * Restore the wizard from its search params. Invalid or incompatible values
- * are dropped; a game without a plan gets its recommended plan preselected
- * (v3 U1) but still lands on the plan step so the choice is visible.
+ * are dropped, and so is a game that is not offered in public (a community
+ * game, see `@alchemy/shared/game-tier`); a game without a plan gets its
+ * recommended plan preselected (v3 U1) but still lands on the plan step so
+ * the choice is visible.
  */
 export function initialDeployState(
 	params: Pick<URLSearchParams, "get">,
 	suggest: (game: GameDefinition) => string = suggestName
 ): InitialDeployState {
-	const game = getGame(params.get("game") ?? "");
+	const game = getOfferedGame(params.get("game") ?? "");
 	const plan = getPlan(params.get("plan") ?? "");
 	const planOk = Boolean(
 		plan?.sellable && (!game || planSupportsGame(plan, game))

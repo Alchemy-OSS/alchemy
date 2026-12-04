@@ -1,5 +1,5 @@
 import { isUpstreamBrand } from "@alchemy/shared/branding";
-import { GAME_LIST } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import { LEGAL_DOCUMENT_LIST } from "@alchemy/shared/legal";
 import type { MetadataRoute } from "next";
 
@@ -18,7 +18,10 @@ export function publicPages(): { path: string; priority: number }[] {
 	return [
 		{ path: routes.home, priority: 1 },
 		{ path: routes.pricing, priority: 0.9 },
-		...GAME_LIST.map((game) => ({ path: routes.game(game.id), priority: 0.8 })),
+		...OFFERED_GAME_LIST.map((game) => ({
+			path: routes.game(game.id),
+			priority: 0.8,
+		})),
 		{ path: routes.support, priority: 0.5 },
 		{ path: routes.platformStatus, priority: 0.3 },
 		// The brand kit is Alchemy's own; a white-label site has no such page.

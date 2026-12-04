@@ -1,4 +1,4 @@
-import { GAME_LIST } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import {
 	gameMemoryMb,
 	type Plan,
@@ -41,7 +41,7 @@ const GOOD_FOR_EXTRA: Partial<Record<Plan["id"], string>> = {
  * general use ("Minecraft: Java, Team Fortress 2, worlds with a few plugins").
  */
 export function planGoodFor(plan: Pick<Plan, "id">): string {
-	const games = GAME_LIST.filter(
+	const games = OFFERED_GAME_LIST.filter(
 		(game) => game.recommendedPlan === plan.id
 	).map((game) => game.shortName);
 	const extra = GOOD_FOR_EXTRA[plan.id];

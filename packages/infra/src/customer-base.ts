@@ -63,7 +63,6 @@
  * ports change; the workflow deploys it after every Platform deploy.
  */
 import type { GameDefinition, GameId } from "@alchemy/shared/games";
-import { GAME_LIST } from "@alchemy/shared/games";
 import type { LocationId } from "@alchemy/shared/plans";
 import { RemovalPolicy, Stack } from "alchemy";
 import { Firewall, type FirewallRule, providers } from "alchemy/Hetzner";
@@ -76,6 +75,7 @@ import {
 	gameFirewallLabels,
 	gameFirewallResourceId,
 	LABEL_PREFIX,
+	sharedFirewallGames,
 } from "./game-firewalls";
 import { NO_NETWORK_EXTRAS } from "./game-network";
 import { gameFirewallRules } from "./game-server";
@@ -154,7 +154,7 @@ export const readCustomerBaseInputs = (
 	return {
 		configuredSshCidrs: configured.length > 0 ? configured : undefined,
 		deleteFirewalls: env.CUSTOMER_BASE_DELETE_FIREWALLS === "true",
-		games: GAME_LIST,
+		games: sharedFirewallGames(),
 		platformToken: env.PLATFORM_HCLOUD_TOKEN?.trim() || undefined,
 		token: env.HCLOUD_TOKEN?.trim() || undefined,
 		wakers: readCustomerWakerInputs(env),

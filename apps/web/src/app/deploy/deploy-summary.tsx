@@ -1,6 +1,7 @@
 "use client";
 
-import type { GameDefinition, GameEula } from "@alchemy/shared/games";
+import type { GameEula } from "@alchemy/shared/game-eula";
+import type { GameDefinition } from "@alchemy/shared/games";
 import {
 	formatCents,
 	type LocationInfo,

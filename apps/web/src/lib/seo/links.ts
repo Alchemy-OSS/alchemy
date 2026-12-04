@@ -1,4 +1,5 @@
-import { GAME_LIST, type GameDefinition } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
+import type { GameDefinition } from "@alchemy/shared/games";
 
 /**
  * Internal links between the public pages, built from the game catalog so
@@ -8,7 +9,7 @@ import { GAME_LIST, type GameDefinition } from "@alchemy/shared/games";
 /** Every game except the one shown, in catalog order. */
 export function otherGames(
 	game: Pick<GameDefinition, "id">,
-	games: readonly GameDefinition[] = GAME_LIST
+	games: readonly GameDefinition[] = OFFERED_GAME_LIST
 ): GameDefinition[] {
 	return games.filter((candidate) => candidate.id !== game.id);
 }

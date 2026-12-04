@@ -1,4 +1,4 @@
-import { GAME_LIST } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import {
 	formatCents,
 	type Plan,
@@ -144,7 +144,7 @@ export default async function PricingPage() {
 								))}
 							</TableRow>
 						))}
-						{GAME_LIST.map((game) => (
+						{OFFERED_GAME_LIST.map((game) => (
 							<TableRow key={game.id}>
 								<TableCell className={STICKY_CELL}>
 									<span className="flex items-center gap-2">

@@ -1,5 +1,5 @@
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import {
-	GAME_LIST,
 	type GameDefinition,
 	isBetaGame,
 	isLegacyGameId,
@@ -15,7 +15,7 @@ import {
  * order, then the newer games by name.
  */
 export function gamesInPickerOrder(
-	games: readonly GameDefinition[] = GAME_LIST
+	games: readonly GameDefinition[] = OFFERED_GAME_LIST
 ): GameDefinition[] {
 	const established = games.filter((game) => isLegacyGameId(game.id));
 	const newer = games

@@ -1,10 +1,10 @@
 import type { GameServerDto } from "@alchemy/shared/api";
 import {
-	type GameDefinition,
 	type GameEula,
 	GameEulaSchema,
 	MINECRAFT_EULA,
-} from "@alchemy/shared/games";
+} from "@alchemy/shared/game-eula";
+import type { GameDefinition } from "@alchemy/shared/games";
 import { z } from "zod";
 
 import { ApiRequestError } from "@/lib/api";

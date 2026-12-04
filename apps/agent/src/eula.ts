@@ -1,4 +1,5 @@
-import { type GameEula, getGame } from "@alchemy/shared/games";
+import type { GameEula } from "@alchemy/shared/game-eula";
+import { getGame } from "@alchemy/shared/games";
 import type { GameRuntimeConfig } from "@alchemy/shared/protocol";
 import { expandEnv } from "./runtime/env";
 
