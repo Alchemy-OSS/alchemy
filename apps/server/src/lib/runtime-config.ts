@@ -18,11 +18,11 @@ import { resolveJavaRuntime } from "@alchemy/shared/java-runtime";
 import { gameMemoryMb, PLANS } from "@alchemy/shared/plans";
 import type { GameRuntimeConfig } from "@alchemy/shared/protocol";
 import { SFTP_PORT } from "@alchemy/shared/sftp";
+import { steamUpdateEnv } from "@alchemy/shared/steam-updates";
 import {
 	unresponsiveAction,
 	unresponsiveRuntime,
 } from "@alchemy/shared/unresponsive";
-import { steamUpdateEnv } from "@alchemy/shared/steam-updates";
 
 /** `startedPattern` printed by apps/agent/src/dev/fake-game.ts. */
 const FAKE_GAME_STARTED_PATTERN = String.raw`Done \([\d.]+s\)! For help, type "help"`;

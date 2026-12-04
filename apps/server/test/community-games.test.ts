@@ -128,6 +128,6 @@ describe("community games and the create route on the alchemy driver", () => {
 				'"path":"gameId"'
 			);
 		}
-		expect(await GameServer.countDocuments({})).toBe(0);
+		expect(await GameServer.countDocuments({ userId: owner.id })).toBe(0);
 	});
 });

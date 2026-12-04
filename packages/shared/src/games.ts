@@ -1,12 +1,12 @@
 import { z } from "zod";
 
+import { GameEulaSchema, MINECRAFT_EULA } from "./game-eula";
 import {
 	CS2_QUICK_COMMANDS,
 	MINECRAFT_BEDROCK_QUICK_COMMANDS,
 	MINECRAFT_JAVA_QUICK_COMMANDS,
 	TF2_QUICK_COMMANDS,
 } from "./game-quick-commands";
-import { GameEulaSchema, MINECRAFT_EULA } from "./game-eula";
 import { MORE_GAMES } from "./games-more";
 import { PlanIdSchema } from "./plans";
 import { SOURCE_REGION_FIELDS } from "./source-regions";
