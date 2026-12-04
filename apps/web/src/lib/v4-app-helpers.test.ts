@@ -9,6 +9,7 @@ import {
 	type FleetRolloutDto,
 } from "@alchemy/shared/fleet";
 import { GAMES } from "@alchemy/shared/games";
+import { PERMISSIONS } from "@alchemy/shared/permissions";
 import { PLANS, TRIAL } from "@alchemy/shared/plans";
 import { availableActions } from "@/components/server-power-actions";
 import {
@@ -359,24 +360,7 @@ describe("API keys (F3)", () => {
 		).toEqual({ permissions: "1 permission", servers: "Castle" });
 		expect(
 			scopeSummary(
-				{
-					ownerKey: true,
-					permissions: [
-						"console.read",
-						"console.write",
-						"power",
-						"files.read",
-						"files.write",
-						"backups",
-						"settings",
-						"schedules",
-						"players",
-						"mods",
-						"billing",
-						"delete",
-					],
-					serverIds: "*",
-				},
+				{ ownerKey: true, permissions: [...PERMISSIONS], serverIds: "*" },
 				names
 			)
 		).toEqual({ permissions: "Full owner access", servers: "All servers" });

@@ -38,6 +38,7 @@ const CAN: Record<GrantablePermission, string> = {
 	"console.write": "run commands",
 	"files.read": "view files",
 	"files.write": "change files",
+	members: "manage members",
 	mods: "manage mods",
 	players: "manage players",
 	power: "start and stop the server",

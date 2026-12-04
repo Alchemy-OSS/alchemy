@@ -29,6 +29,9 @@ describe("settings members", () => {
 		expect(permissionSummary("member", ["console.read", "files.read"])).toBe(
 			"Can view the console and view files."
 		);
+		expect(permissionSummary("member", ["members"])).toBe(
+			"Can manage members."
+		);
 	});
 
 	test("a permission that another one covers is left out", () => {
