@@ -264,7 +264,9 @@ describe("sale pauses on every purchase path (mongo)", () => {
 			installSalePauses(STATIC_IP_PAUSED);
 			const t = createTestApp({ config: { stableIp: true } });
 			const owner = await createUser("owner");
-			const server = await createGameServer(owner.id);
+			// The add-on is off: a server without the stored flag predates v5
+			// and keeps its Static IP, so switching it on would buy nothing.
+			const server = await createGameServer(owner.id, { staticIp: false });
 			await expectSalePaused(
 				await t.request(
 					owner,
