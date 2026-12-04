@@ -12,7 +12,11 @@ import {
 	priceZoneOf,
 	SELLABLE_PLAN_LIST,
 } from "./plans";
-import { currentSalePauses, isPlanPaused, type SalePauses } from "./sale-pauses";
+import {
+	currentSalePauses,
+	isPlanPaused,
+	type SalePauses,
+} from "./sale-pauses";
 
 /**
  * Sold out: when Hetzner has no stock of a plan's server type in a region,

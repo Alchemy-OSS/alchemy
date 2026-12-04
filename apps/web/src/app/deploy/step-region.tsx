@@ -68,21 +68,26 @@ export function StepRegion({
 	const { comingSoon, open, unavailable } = regionGroups(plan, availability);
 	const available = open.filter((option) => option.stock === "available");
 	const soldOut = open.filter((option) => option.stock === "sold_out");
-	const stockOptions = (location: LocationInfo): StockOptions | undefined =>
-		plan
-			? {
-					alternatives: soldOutSuggestions({
-						availability,
-						location: location.id,
-						planId: plan.id,
-						plans: plansForGame(game),
-						salePauses,
-					}),
-					billingMode,
-					onPick,
-					openAtStart: selected === location.id,
-				}
-			: undefined;
+	// What is in stock instead of the plan, per sold-out region.
+	const stockOptions: Partial<Record<string, StockOptions>> = plan
+		? Object.fromEntries(
+				soldOut.map(({ location }) => [
+					location.id,
+					{
+						alternatives: soldOutSuggestions({
+							availability,
+							location: location.id,
+							planId: plan.id,
+							plans: plansForGame(game),
+							salePauses,
+						}),
+						billingMode,
+						onPick,
+						openAtStart: selected === location.id,
+					},
+				])
+			)
+		: {};
 	return (
 		<fieldset>
 			<legend className="contents">
@@ -184,7 +189,7 @@ function RegionWaitlistGroup({
 	planId?: Plan["id"];
 	gameId: GameDefinition["id"] | undefined;
 	/** Sold out: what is in stock instead of the plan in each region. */
-	stockOptions?: (location: LocationInfo) => StockOptions | undefined;
+	stockOptions?: Partial<Record<string, StockOptions>>;
 }) {
 	return (
 		<section aria-label={title} className="mt-8 pt-6">
@@ -201,7 +206,7 @@ function RegionWaitlistGroup({
 						planId={planId}
 						priceNote={priceNotes?.[location.id]}
 						reason={reason}
-						stockOptions={stockOptions?.(location)}
+						stockOptions={stockOptions?.[location.id]}
 					/>
 				))}
 			</div>
@@ -265,19 +270,19 @@ function WaitlistRegionCard({
 						</Button>
 					) : null}
 					{open ? (
-					<WaitlistForm
-						focusOnMount
-						gameId={gameId}
-						location={location.id}
-						planId={planId}
-						reason={reason}
-						title={
-							reason === "sold_out"
-								? `Notify me when it's back in ${location.city}`
-								: undefined
-						}
-					/>
-				) : (
+						<WaitlistForm
+							focusOnMount
+							gameId={gameId}
+							location={location.id}
+							planId={planId}
+							reason={reason}
+							title={
+								reason === "sold_out"
+									? `Notify me when it's back in ${location.city}`
+									: undefined
+							}
+						/>
+					) : (
 						<Button onClick={show} size="sm" type="button" variant="outline">
 							<BellRing /> Notify me
 						</Button>

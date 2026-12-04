@@ -175,7 +175,9 @@ export function CapacityNotice({
 					location={details.location}
 					planId={soldOut ? details.planId : undefined}
 					reason={
-						details.reason === "region_closed" ? "region_coming_soon" : "sold_out"
+						details.reason === "region_closed"
+							? "region_coming_soon"
+							: "sold_out"
 					}
 					title="Get notified"
 				/>

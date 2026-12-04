@@ -22,7 +22,9 @@ export interface E2eConfig {
  * unknown plan or location fails the boot, so a typo never passes as
  * "in stock".
  */
-export function parseSoldOutPairs(value: string | undefined | null): StockPair[] {
+export function parseSoldOutPairs(
+	value: string | undefined | null
+): StockPair[] {
 	return (value ?? "")
 		.split(",")
 		.map((entry) => entry.trim())

@@ -18,6 +18,8 @@ import {
 } from "./availability";
 import { planPriceLabel } from "./plans-view";
 
+const PER_HOUR = /\/h$/;
+
 const blazeOutInNbg: Pick<PlanAvailabilityResponse, "plans"> = {
 	plans: { blaze: ["fsn1", "hel1", "sin"], colossus: ["nbg1"] },
 };
@@ -134,6 +136,6 @@ describe("sold out: what is in stock instead", () => {
 		expect(planPriceLabel(prices, "free")).toBe(
 			`${formatCents(prices.priceMonthlyCents)}/mo`
 		);
-		expect(planPriceLabel(prices, "usage")).toMatch(/\/h$/);
+		expect(planPriceLabel(prices, "usage")).toMatch(PER_HOUR);
 	});
 });
