@@ -82,6 +82,17 @@ export const parseCounts = (output: string): SuiteCounts | null => {
 	return counts;
 };
 
+const FAIL_LINE = /^\(fail\) (.+?)(?: \[[\d.]+m?s\])?\s*$/gm;
+
+/**
+ * Every failed test of a run, once each and in order (bun prints a failed
+ * test again in its closing list), so a red suite names all its failures
+ * however long its log is.
+ */
+export const failedTests = (output: string): string[] => [
+	...new Set([...output.matchAll(FAIL_LINE)].map((match) => match[1] ?? "")),
+];
+
 /**
  * Why a Mongo suite's run does not count even if it passed: a skipped test
  * or a "MongoDB unavailable" line means Mongo-backed tests did not run.
@@ -239,6 +250,12 @@ async function main(): Promise<number> {
 		if (status === "failed" && !verbose) {
 			process.stderr.write(
 				`${tag} ${suite.name} FAILED; tail of coverage/quick/${suite.name}.log:\n${output.slice(-LOG_TAIL_CHARS)}\n`
+			);
+		}
+		const failed = failedTests(output);
+		if (failed.length > 0) {
+			process.stderr.write(
+				`${tag} ${suite.name}: ${failed.length} failed test(s):\n${failed.map((name) => `  - ${name}`).join("\n")}\n`
 			);
 		}
 	}

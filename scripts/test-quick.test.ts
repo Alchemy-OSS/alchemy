@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	failedTests,
 	formatSummary,
 	mongoEnv,
 	mongoLaneProblem,
@@ -55,6 +56,31 @@ describe("suiteStatus", () => {
 	test("a Mongo lane problem fails an otherwise green run", () => {
 		expect(suiteStatus(0, clean, null)).toBe("passed");
 		expect(suiteStatus(0, clean, "1 skipped")).toBe("failed");
+	});
+});
+
+describe("failedTests", () => {
+	test("names every failed test once, in order, without its duration", () => {
+		const members =
+			'(fail) authz > GET /api/servers/{id}/members ["owner"] [41.55ms]';
+		const notices = "(fail) price notices > emails the owner [0.47ms]";
+		const output = [
+			"(pass) a > ok [0.10ms]",
+			members,
+			notices,
+			"",
+			"2 tests failed:",
+			members,
+			notices,
+		].join("\n");
+		expect(failedTests(output)).toEqual([
+			'authz > GET /api/servers/{id}/members ["owner"]',
+			"price notices > emails the owner",
+		]);
+	});
+
+	test("a green run has none", () => {
+		expect(failedTests(BUN_SUMMARY.replace("(fail)", "(pass)"))).toEqual([]);
 	});
 });
 
