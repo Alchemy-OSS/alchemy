@@ -1,4 +1,5 @@
-import { GAME_LIST, type GameDefinition } from "@alchemy/shared/games";
+import { HOSTED_GAME_LIST } from "@alchemy/shared/game-templates";
+import { type GameDefinition } from "@alchemy/shared/games";
 import {
 	formatCents,
 	USAGE_MINIMUM_MONTHLY_CENTS,
@@ -17,7 +18,7 @@ export const READY_IN = "a few minutes";
 
 /** Longest first boot of any game, for game-agnostic copy. */
 export const MAX_FIRST_BOOT_MINUTES = Math.max(
-	...GAME_LIST.map((game) => game.firstBootMinutes ?? 0)
+	...HOSTED_GAME_LIST.map((game) => game.firstBootMinutes ?? 0)
 );
 
 /**
@@ -55,7 +56,7 @@ export const GAME_SENTENCE_MAX_NAMES = 4;
  * and Team Fortress 2", or "A, B, C, D and 8 more" for a longer list.
  */
 export function gameNamesSentence(
-	games: readonly { name: string }[] = GAME_LIST,
+	games: readonly { name: string }[] = HOSTED_GAME_LIST,
 	maxNames: number = GAME_SENTENCE_MAX_NAMES
 ): string {
 	const names = games.map((game) => game.name);
@@ -71,7 +72,7 @@ export function gameNamesSentence(
 
 /** Short names ("Minecraft Java, Bedrock, CS2 and TF2") for tight spaces. */
 export function shortGameNamesSentence(
-	games: readonly { shortName: string }[] = GAME_LIST,
+	games: readonly { shortName: string }[] = HOSTED_GAME_LIST,
 	maxNames: number = GAME_SENTENCE_MAX_NAMES
 ): string {
 	return gameNamesSentence(
@@ -86,7 +87,7 @@ export function shortGameNamesSentence(
  */
 export function shortGameNamesLine(
 	separator: string,
-	games: readonly { shortName: string }[] = GAME_LIST,
+	games: readonly { shortName: string }[] = HOSTED_GAME_LIST,
 	maxNames: number = GAME_SENTENCE_MAX_NAMES
 ): string {
 	const names = games.slice(0, maxNames).map((game) => game.shortName);

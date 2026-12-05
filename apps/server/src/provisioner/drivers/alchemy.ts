@@ -8,7 +8,10 @@ import {
 import { volumeFloorGb } from "@alchemy/shared/plans";
 import { formatExtraPortsEnv } from "@alchemy/shared/ports";
 
-import { supportsWakeOnConnect } from "../../lib/game-rules";
+import {
+	supportsWakeOnConnect,
+	templateGameRefusal,
+} from "../../lib/game-rules";
 import { createLogger } from "../../lib/logger";
 import { sftpActive } from "../../lib/runtime-config";
 import { stripAnsi } from "../job-log";
@@ -96,6 +99,24 @@ export interface AlchemyDriverOptions {
 	/** Platform-wide `GS_STABLE_IP` (false: no Floating IP, so no waker). */
 	stableIp?: boolean;
 	timeoutMs?: number;
+}
+
+/**
+ * Game templates: this driver starts real VMs, so it refuses a community
+ * template game (see `templateGameRefusal`) for every job that would leave
+ * a VM running. A hibernate and a destroy stay possible, so such a server
+ * can always be put away.
+ */
+export function refuseTemplateGame(
+	ctx: Pick<DriverContext, "action" | "scope" | "server">
+): void {
+	if (ctx.action === "destroy" || keepsVmDown(ctx)) {
+		return;
+	}
+	const refusal = templateGameRefusal(ctx.server.gameId, "alchemy");
+	if (refusal) {
+		throw new Error(refusal);
+	}
 }
 
 /**
@@ -373,6 +394,8 @@ export class AlchemyDriver implements ProvisionDriver {
 	}
 
 	async run(ctx: DriverContext): Promise<DriverResult> {
+		// Before anything is looked up or started.
+		refuseTemplateGame(ctx);
 		const cliAction = ctx.action === "destroy" ? "destroy" : "deploy";
 		const stage = stageForSlug(ctx.server.slug);
 		const { firewallId, wakerServerId } =

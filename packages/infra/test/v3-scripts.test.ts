@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { GAME_LIST, GAMES } from "@alchemy/shared/games";
+import { GAMES, templateGames } from "@alchemy/shared/games";
 import { layer as bunServicesLayer } from "@effect/platform-bun/BunServices";
 import { AlchemyContext } from "alchemy";
 import type { PersistedState } from "alchemy/State";
@@ -27,8 +27,9 @@ import {
 	applyUpdates,
 	applyUpdatesToFiles,
 	countGameImages,
-	GAMES_FILE,
 	GAMES_FILES,
+	LEGACY_SOURCE_GAMES_FILE,
+	PINNED_GAMES,
 	parseBearerChallenge,
 	parseImageReference,
 	planUpdates,
@@ -529,24 +530,28 @@ describe("image digest resolver (v3 H5)", () => {
 		const sources = Object.fromEntries(
 			GAMES_FILES.map((file) => [file, readFileSync(file, "utf8")])
 		);
-		expect(GAMES_FILES).toContain(GAMES_FILE);
-		for (const game of GAME_LIST) {
+		expect(GAMES_FILES).toContain(LEGACY_SOURCE_GAMES_FILE);
+		// Template games run the runner image, pinned by Infra, not here.
+		for (const game of templateGames()) {
+			expect(PINNED_GAMES).not.toContain(game);
+		}
+		for (const game of PINNED_GAMES) {
 			expect(game.image).toStartWith(
 				`${game.imageTag.slice(0, game.imageTag.lastIndexOf(":"))}@sha256:`
 			);
 		}
 		// Plan against a fake registry: every game resolves and applies cleanly.
 		const { fetchImpl } = fakeRegistry();
-		const updates = await planUpdates(GAME_LIST, fetchImpl);
-		expect(updates).toHaveLength(GAME_LIST.length);
-		// The definitions live in two files: each update lands in the file
+		const updates = await planUpdates(PINNED_GAMES, fetchImpl);
+		expect(updates).toHaveLength(PINNED_GAMES.length);
+		// The definitions live in three files: each update lands in the file
 		// that defines its game, and every game is in exactly one of them.
 		const written = applyUpdatesToFiles(sources, updates);
 		const next = Object.values({ ...sources, ...written }).join("\n");
 		for (const update of updates) {
 			expect(next).toContain(update.image);
 		}
-		for (const game of GAME_LIST) {
+		for (const game of PINNED_GAMES) {
 			const total = GAMES_FILES.reduce(
 				(sum, file) =>
 					sum + countGameImages(sources[file] ?? "", game.imageTag),
@@ -555,7 +560,9 @@ describe("image digest resolver (v3 H5)", () => {
 			expect(total).toBe(1);
 		}
 		// One file alone no longer holds every game.
-		expect(() => applyUpdates(sources[GAMES_FILE] ?? "", updates)).toThrow(
+		expect(() =>
+			applyUpdates(sources[LEGACY_SOURCE_GAMES_FILE] ?? "", updates)
+		).toThrow(
 			"found 0"
 		);
 	});
@@ -582,14 +589,14 @@ describe("image digest resolver (v3 H5)", () => {
 				? Promise.resolve(new Response("denied", { status: 403 }))
 				: fetchImpl(input, init);
 		const skipped: { gameId: string; reason: string }[] = [];
-		const updates = await planUpdates(GAME_LIST, failing, (entry) =>
+		const updates = await planUpdates(PINNED_GAMES, failing, (entry) =>
 			skipped.push(entry)
 		);
 		expect(skipped.map((entry) => entry.gameId)).toEqual(["valheim"]);
 		expect(skipped[0]?.reason).toContain("403");
-		expect(updates).toHaveLength(GAME_LIST.length - 1);
+		expect(updates).toHaveLength(PINNED_GAMES.length - 1);
 		expect(updates.map((update) => update.gameId)).not.toContain("valheim");
 		// Without a skip handler the failure still throws, as before.
-		await expect(planUpdates(GAME_LIST, failing)).rejects.toThrow("403");
+		await expect(planUpdates(PINNED_GAMES, failing)).rejects.toThrow("403");
 	});
 });

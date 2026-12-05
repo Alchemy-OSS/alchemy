@@ -1,9 +1,5 @@
-import {
-	GAME_LIST,
-	type GameId,
-	getGame,
-	isBetaGame,
-} from "@alchemy/shared/games";
+import { HOSTED_GAME_LIST } from "@alchemy/shared/game-templates";
+import { type GameId, getGame, isBetaGame } from "@alchemy/shared/games";
 import {
 	formatCents,
 	getPlan,
@@ -119,7 +115,7 @@ export interface GameOffer {
  */
 export function recommendedOffers(): GameOffer[] {
 	const offers: GameOffer[] = [];
-	for (const game of GAME_LIST) {
+	for (const game of HOSTED_GAME_LIST) {
 		const plan = recommendedPlanFor(game.id);
 		if (plan) {
 			offers.push({

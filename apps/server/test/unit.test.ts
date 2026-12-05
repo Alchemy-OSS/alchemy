@@ -316,7 +316,11 @@ describe("misc helpers", () => {
 		for (const plan of catalog.plans) {
 			expect(plan.supportedGames.length).toBeGreaterThan(0);
 		}
-		expect(catalog.games).toHaveLength(GAME_LIST.length);
+		// Without a policy the catalog leaves out the community template
+		// games (they run only in the simulated stack).
+		expect(catalog.games).toHaveLength(
+			GAME_LIST.filter((game) => game.tier !== "community").length
+		);
 		expect(catalog.games).toHaveLength(12);
 	});
 

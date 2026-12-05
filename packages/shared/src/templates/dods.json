@@ -1,0 +1,65 @@
+{
+  "beta": true,
+  "configFiles": [
+    { "label": "server.cfg", "path": "dod/cfg/server.cfg" },
+    { "label": "Map cycle", "path": "dod/cfg/mapcycle.txt" }
+  ],
+  "consoleInput": true,
+  "description": "Team based World War II battles on the Source engine. Capture the flags or blow up the objectives.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+  "family": "source",
+  "firstBootMinutes": 10,
+  "id": "dods",
+  "installSizeGb": 2,
+  "minMemoryMb": 1024,
+  "name": "Day of Defeat: Source",
+  "ports": [
+    { "name": "game", "port": 27015, "protocol": "udp", "public": true },
+    { "name": "rcon", "port": 27015, "protocol": "tcp", "public": false }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 232290,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run",
+      "-game",
+      "dod",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart"
+    ]
+  },
+  "shortName": "DoD:S",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "counter_strike/counter_strike_source/egg-pterodactyl-counter--strike--source.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "sourceInfo": { "description": "Day of Defeat: Source", "folder": "dod" },
+  "startedPattern": "gameserver Steam ID",
+  "steamAppId": 300,
+  "stop": { "command": "quit" },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "dod_anzio",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _",
+      "type": "string"
+    }
+  ]
+}

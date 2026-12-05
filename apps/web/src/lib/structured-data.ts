@@ -1,4 +1,4 @@
-import { GAME_LIST } from "@alchemy/shared/games";
+import { HOSTED_GAME_LIST } from "@alchemy/shared/game-templates";
 import type { Plan } from "@alchemy/shared/plans";
 
 import { BRAND } from "@/lib/branding";
@@ -41,7 +41,7 @@ export function plansJsonLd(
 	return {
 		"@context": "https://schema.org",
 		"@type": "Product",
-		description: `Game servers for ${gameNamesSentence(GAME_LIST, GAME_LIST.length)}, each on a machine of its own that sleeps when nobody plays.`,
+		description: `Game servers for ${gameNamesSentence(HOSTED_GAME_LIST, HOSTED_GAME_LIST.length)}, each on a machine of its own that sleeps when nobody plays.`,
 		name: `${BRAND.name} game server hosting`,
 		offers: plans.map((plan) => ({
 			"@type": "Offer",

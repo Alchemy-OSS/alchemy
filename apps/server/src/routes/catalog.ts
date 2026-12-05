@@ -32,7 +32,7 @@ import {
 	currentClientCapabilities,
 	plansForClient,
 } from "../lib/client-capabilities";
-import { gamesForClient } from "../lib/game-rules";
+import { gamesForClient, templateGameRefusal } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
 import { wakerLocations } from "../services/wakers";
 import type { AppDeps, AppEnv } from "../types";
@@ -67,18 +67,27 @@ export interface CatalogResponse {
 	wakerLocations?: LocationId[];
 }
 
-export function buildCatalog(billingMode: BillingMode): CatalogResponse {
+export function buildCatalog(
+	billingMode: BillingMode,
+	// Game templates: a game this deployment would refuse to run is not
+	// offered. Without the name of the provisioner driver that is every
+	// community game (see `templateGameRefusal`).
+	driver = ""
+): CatalogResponse {
+	const games = GAME_LIST.filter(
+		(game) => templateGameRefusal(game.id, driver) === null
+	);
 	const plans = PLAN_LIST.map((plan) => ({
 		...plan,
-		supportedGames: GAME_LIST.filter((game) =>
-			planSupportsGame(plan, game)
-		).map((g) => g.id),
+		supportedGames: games
+			.filter((game) => planSupportsGame(plan, game))
+			.map((g) => g.id),
 	}))
 		.filter((plan) => plan.supportedGames.length > 0)
 		.sort((a, b) => a.priceMonthlyCents - b.priceMonthlyCents);
 	return {
 		billingMode: billingMode === "disabled" ? "free" : billingMode,
-		games: GAME_LIST,
+		games,
 		locations: LOCATION_LIST,
 		plans,
 	};
@@ -131,7 +140,7 @@ export function catalogFeatures(config: CatalogConfig): CatalogFeatures {
 export function createCatalogRoutes(deps: AppDeps) {
 	const { config, versions } = deps;
 	const buildFullCatalog = () => ({
-		...buildCatalog(config.billingMode),
+		...buildCatalog(config.billingMode, config.provisionerDriver),
 		addonCatalog: addonCatalogAnswer(config),
 		addons: catalogAddons(config),
 		features: catalogFeatures(config),

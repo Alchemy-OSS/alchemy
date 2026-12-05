@@ -13,8 +13,12 @@
  * Hetzner's Firewall limit (50) is account-wide, not per project: the
  * platform project's Control and waker Firewalls count against it too.
  */
-import type { GameId } from "@alchemy/shared/games";
-import { GameIdSchema } from "@alchemy/shared/games";
+import type { GameDefinition, GameId } from "@alchemy/shared/games";
+import {
+	GAME_LIST,
+	GameIdSchema,
+	isCommunityGame,
+} from "@alchemy/shared/games";
 
 import type { HetznerClientOptions } from "./hetzner-api";
 import { hetznerList, hetznerPost, labelSelector } from "./hetzner-api";
@@ -38,6 +42,21 @@ export const gameFirewallLabels = (gameId: GameId): Record<string, string> => ({
 /** Logical id of a game's Firewall inside the CustomerBase stack. */
 export const gameFirewallResourceId = (gameId: GameId): string =>
 	`GameFirewall-${gameId}`;
+
+/**
+ * The games that should get a shared Firewall: every game that may run on a
+ * real VM. Games from community templates are left out. They run only in
+ * the simulated stack until the Security review is done, and every
+ * Firewall takes one of Hetzner's 50.
+ *
+ * The caller that declares the Firewalls (`readCustomerBaseInputs` in
+ * ./customer-base.ts) must pass this list instead of `GAME_LIST`. That file
+ * is outside the game templates work: the change is listed for its owner
+ * in the game-templates report.
+ */
+export const sharedFirewallGames = (
+	games: readonly GameDefinition[] = GAME_LIST
+): GameDefinition[] => games.filter((game) => !isCommunityGame(game));
 
 /** Parse `GS_GAME_FIREWALL_IDS`; throws on unknown games or bad ids. */
 export const parseGameFirewallIdsEnv = (

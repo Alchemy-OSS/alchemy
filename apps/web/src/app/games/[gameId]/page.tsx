@@ -1,4 +1,5 @@
-import { GAME_LIST, type GameVariable, getGame } from "@alchemy/shared/games";
+import { HOSTED_GAME_LIST } from "@alchemy/shared/game-templates";
+import { type GameVariable, getGame } from "@alchemy/shared/games";
 import { optionLabel } from "@alchemy/shared/option-labels";
 import {
 	formatCents,
@@ -39,7 +40,7 @@ import { docsHref, SITE_URL } from "@/lib/site";
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-	return GAME_LIST.map((game) => ({ gameId: game.id }));
+	return HOSTED_GAME_LIST.map((game) => ({ gameId: game.id }));
 }
 
 export async function generateMetadata({

@@ -1,9 +1,5 @@
-import {
-	GAME_LIST,
-	type GameDefinition,
-	isBetaGame,
-	isLegacyGameId,
-} from "@alchemy/shared/games";
+import { HOSTED_GAME_LIST } from "@alchemy/shared/game-templates";
+import { type GameDefinition, isBetaGame, isLegacyGameId } from "@alchemy/shared/games";
 
 /**
  * Game order and beta copy for every place that lets a customer pick a
@@ -15,7 +11,7 @@ import {
  * order, then the newer games by name.
  */
 export function gamesInPickerOrder(
-	games: readonly GameDefinition[] = GAME_LIST
+	games: readonly GameDefinition[] = HOSTED_GAME_LIST
 ): GameDefinition[] {
 	const established = games.filter((game) => isLegacyGameId(game.id));
 	const newer = games

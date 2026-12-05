@@ -1,10 +1,7 @@
 "use client";
 
-import {
-	GAME_LIST,
-	type GameDefinition,
-	type GameId,
-} from "@alchemy/shared/games";
+import { HOSTED_GAME_LIST } from "@alchemy/shared/game-templates";
+import { type GameDefinition, type GameId } from "@alchemy/shared/games";
 import { getPlan, type Plan } from "@alchemy/shared/plans";
 import { cn } from "@alchemy/ui/lib/utils";
 import { Check } from "lucide-react";
@@ -85,11 +82,11 @@ function heroParts(game: GameDefinition, plan: Plan | undefined): HeroParts {
 }
 
 function useGamePick() {
-	const [gameId, setGameId] = useState(GAME_LIST[0]?.id ?? "minecraft-java");
-	const game = GAME_LIST.find((g) => g.id === gameId) ?? GAME_LIST[0];
+	const [gameId, setGameId] = useState(HOSTED_GAME_LIST[0]?.id ?? "minecraft-java");
+	const game = HOSTED_GAME_LIST.find((g) => g.id === gameId) ?? HOSTED_GAME_LIST[0];
 	const onPick = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
 		const next = event.currentTarget.value;
-		const match = GAME_LIST.find((g) => g.id === next);
+		const match = HOSTED_GAME_LIST.find((g) => g.id === next);
 		if (match) {
 			setGameId(match.id);
 		}
@@ -162,7 +159,7 @@ function GameStrip({
 	onPick: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
 	const items = (copy: boolean) =>
-		GAME_LIST.map((g) => (
+		HOSTED_GAME_LIST.map((g) => (
 			<li className="shrink-0" key={g.id}>
 				<button
 					aria-pressed={g.id === current}
@@ -238,7 +235,7 @@ export function DeploySteps() {
 				</span>
 				{/* Twelve games do not fit a phone: the row scrolls sideways there, fading at its end. */}
 				<span className="-mr-1 flex min-w-0 items-center gap-1 overflow-x-auto p-1 [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_80%,transparent)]">
-					{GAME_LIST.map((g) => (
+					{HOSTED_GAME_LIST.map((g) => (
 						<button
 							aria-label={`Show ${g.name}`}
 							aria-pressed={g.id === game.id}
