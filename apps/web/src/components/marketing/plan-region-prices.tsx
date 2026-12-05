@@ -1,15 +1,14 @@
-import { formatCents, type Plan } from "@alchemy/shared/plans";
+import type { Plan } from "@alchemy/shared/plans";
 import { cn } from "@alchemy/ui/lib/utils";
 
 import { LocationFlag } from "@/components/location-flag";
-import { formatRate } from "@/lib/format";
-import { citiesLabel, planZonePrices } from "@/lib/plans-view";
+import { citiesLabel, planZonePrices, zonePriceLabel } from "@/lib/plans-view";
 
 /**
  * Where a plan runs, one row per region with what the region adds to the
- * Europe price ("United States +$24.00/mo"). Cities sit in the row's
- * tooltip and in the deploy wizard, so the card stays short as regions
- * are added.
+ * Europe price ("United States +$19.00/mo"), and a short line where the
+ * region's server differs ("3 vCPU (Europe 2)"). Cities sit in the row's
+ * tooltip and in the deploy wizard, so the card stays short.
  */
 export function PlanRegionPrices({
 	plan,
@@ -29,33 +28,23 @@ export function PlanRegionPrices({
 			<p className="pb-1 text-[12px] text-muted-foreground">Regions</p>
 			<ul className="space-y-0.5">
 				{rows.map((row) => {
-					const extra =
-						billing === "monthly"
-							? row.extraMonthlyCents
-							: row.extraHourlyCents;
-					let price = "Base price";
-					if (extra > 0) {
-						price =
-							billing === "monthly"
-								? `+${formatCents(extra)}/mo`
-								: `+${formatRate(extra)}/h`;
-					}
+					const price = zonePriceLabel(row, billing);
 					return (
 						<li
-							className="flex min-h-7 items-center gap-2.5 text-sm"
+							className="flex min-h-7 items-center gap-2.5 py-0.5 text-sm"
 							key={row.zone.id}
 							title={citiesLabel(row.locations)}
 						>
 							<FlagStack locations={row.locations} />
-							<span className={cn(!row.open && "text-muted-foreground")}>
-								{row.zone.name}
+							<span className="flex min-w-0 flex-col">
+								<span>{row.zone.name}</span>
+								{row.specNotes.length > 0 ? (
+									<span className="text-[11.5px] text-muted-foreground leading-tight">
+										{row.specNotes.join(" · ")}
+									</span>
+								) : null}
 							</span>
-							{row.open ? null : (
-								<span className="rounded-full bg-muted px-1.5 py-px text-[11px] text-muted-foreground">
-									Soon
-								</span>
-							)}
-							<span className="ml-auto text-[13px] text-muted-foreground tabular-nums">
+							<span className="ml-auto shrink-0 text-[13px] text-muted-foreground tabular-nums">
 								{price}
 							</span>
 						</li>

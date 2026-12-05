@@ -1,8 +1,12 @@
-import { z } from "zod";
-
 import {
-	EU_LOCATIONS,
-	type LocationId,
+	HETZNER_FLOATING_IPV4_MONTHLY_EUR,
+	HETZNER_IPV4_MONTHLY_EUR,
+	HETZNER_OFFERS,
+	HETZNER_PRICES_AS_OF,
+	HETZNER_VOLUME_GB_MONTHLY_EUR,
+} from "./hetzner-offers";
+import { planInLocation, zoneLocation } from "./location-prices";
+import {
 	PLAN_LIST,
 	type Plan,
 	type PlanId,
@@ -10,7 +14,6 @@ import {
 	type PriceZone,
 	type PriceZoneId,
 	STATIC_IP_ADDON,
-	scalePlanPrices,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 } from "./plans";
 
@@ -20,22 +23,22 @@ import {
  *
  *   HCLOUD_TOKEN=… bun scripts/check-unit-economics.ts
  *
- * parses the response with {@link HetznerPricingResponseSchema}, converts
- * it with {@link costAssumptionsFromPricing} and prints
- * {@link marginReport}; it exits non-zero when {@link marginViolations}
- * finds a sellable plan (or the Static IP add-on) whose margin is below
- * {@link MIN_SELLABLE_MARGIN}. {@link COST_ASSUMPTIONS} is the offline
- * snapshot the unit tests use.
+ * parses the response with `HetznerPricingResponseSchema`, converts it
+ * with `costAssumptionsFromPricing` (both in `hetzner-pricing.ts`) and
+ * prints {@link marginReport}; it exits non-zero when
+ * {@link marginViolations} finds a sellable plan (or the Static IP add-on)
+ * whose margin is below {@link MIN_SELLABLE_MARGIN}.
+ * {@link COST_ASSUMPTIONS} is the offline snapshot the unit tests use.
  *
  * Hetzner's prices differ per location, so the check runs once per price
- * zone (`PRICE_ZONES` in `plans.ts`): each zone's plans at that zone's
- * prices ({@link zonePlans}) against the most expensive location of the
+ * zone (`PRICE_ZONES` in `locations.ts`): each zone's plans as sold there
+ * ({@link zonePlans}) against the most expensive location of the
  * zone ({@link COST_ASSUMPTIONS_BY_ZONE} offline).
  *
  * Definitions (all prices and costs in USD cents, excluding VAT):
  * - gross margin = (price − cost) / price, before payment fees;
- * - net margin = (price × (1 − POLAR_FEE.pct) − POLAR_FEE.fixedCents − cost)
- *   / that same net price, after Polar's fee on a monthly invoice;
+ * - net margin = (price − {@link polarFeeCents}(price) − cost) / (price −
+ *   that fee), after Polar's worst-case fee on one invoice;
  * - a running hour costs the server type's hourly price, its primary IPv4
  *   and the Volume; a hibernated hour costs the Volume only (the Floating
  *   IP is the add-on); a month has {@link HOURS_PER_MONTH} hours and a VM
@@ -45,8 +48,31 @@ import {
 /** Hours in a billing month (365 × 24 / 12). */
 export const HOURS_PER_MONTH = 730;
 
-/** Polar's fee per invoice (v5 backlog: 7% + 50¢). */
-export const POLAR_FEE = { fixedCents: 50, pct: 0.07 } as const;
+/**
+ * Polar's merchant-of-record fee per transaction (Starter plan, read on
+ * polar.sh/docs/merchant-of-record/fees on 2026-12-04): 5% + 50¢, plus
+ * 1.5% for a card issued outside the US. Polar takes the percentage of
+ * the total the customer pays, tax included, while our prices exclude
+ * tax, so the margin gate assumes the highest sales tax Polar collects
+ * for a customer: 27% (Hungary's VAT, the highest in the EU).
+ */
+export const POLAR_FEE = {
+	basePct: 0.05,
+	fixedCents: 50,
+	internationalCardPct: 0.015,
+	/** Highest tax rate on an invoice (EU VAT tops out at 27%). */
+	maxTaxRate: 0.27,
+} as const;
+
+/**
+ * Polar's fee on one invoice of `priceCents` (excluding tax) in the worst
+ * case: a card issued outside the US and the highest tax rate, so
+ * (5% + 1.5%) × 1.27 = 8.255% of our price, plus 50¢.
+ */
+export function polarFeeCents(priceCents: number): number {
+	const pct = POLAR_FEE.basePct + POLAR_FEE.internationalCardPct;
+	return priceCents * (1 + POLAR_FEE.maxTaxRate) * pct + POLAR_FEE.fixedCents;
+}
 
 /** Minimum gross margin of every sellable price (user decision for v5). */
 export const MIN_SELLABLE_MARGIN = 0.1;
@@ -80,67 +106,46 @@ export interface CostAssumptions {
 }
 
 /**
- * Snapshots of Hetzner's `GET /v1/pricing` on 2026-11-28 (net EUR prices
- * × {@link EUR_TO_USD_BUFFERED}; the ECB rate that day was 1.0957), per
- * price zone, the most expensive location of the zone. They include
- * Hetzner's 2026 price rises. IPv4 and Volume prices are the same in every
- * location. Zones without a snapshot sell no current plan (the US only
- * has the first CPX generation). Re-check with the script before creating
- * Polar prices.
- *
- * | type  | Helsinki | Nuremberg, Falkenstein | Singapore | (EUR / month)
- * | cpx22 | 16.49    | 19.49                  | 26.49     |
- * | cpx32 | 29.99    | 35.49                  | 48.99     |
- * | cpx42 | 58.99    | 69.49                  | 93.49     |
- * | cpx62 | 110.49   | 129.99                 | 171.99    |
+ * Offline snapshots of Hetzner's prices per price zone, derived from
+ * `HETZNER_OFFERS` (Hetzner's API on 2026-11-28, the most expensive
+ * location of each zone, net EUR × {@link EUR_TO_USD_BUFFERED}; the ECB
+ * rate that day was 1.0957). They include Hetzner's 2026 price rises.
+ * IPv4 and Volume prices are the same in every location. Re-check with
+ * the script before creating Polar prices.
  */
-export const COST_ASSUMPTIONS_BY_ZONE: Partial<
-	Record<PriceZoneId, CostAssumptions>
-> = {
-	eu: {
-		asOf: "2026-11-28",
-		floatingIpv4MonthlyCents: 357,
-		primaryIpv4MonthlyCents: 59.5,
-		serverTypes: {
-			ccx23: { hourlyCents: 16.3982, monthlyCents: 10_232.81 },
-			ccx33: { hourlyCents: 26.4061, monthlyCents: 16_480.31 },
-			cpx22: { hourlyCents: 3.7128, monthlyCents: 2319.31 },
-			cpx32: { hourlyCents: 6.7711, monthlyCents: 4223.31 },
-			cpx42: { hourlyCents: 13.2566, monthlyCents: 8269.31 },
-			cpx62: { hourlyCents: 24.7877, monthlyCents: 15_468.81 },
-		},
+function snapshotAssumptions(zone: PriceZoneId): CostAssumptions {
+	const cents = (eur: number) => eur * EUR_TO_USD_BUFFERED * 100;
+	const serverTypes: Record<string, ServerTypeCost> = {};
+	for (const offers of Object.values(HETZNER_OFFERS)) {
+		const offer = offers[zone];
+		serverTypes[offer.serverType] = {
+			hourlyCents: cents(offer.hourlyEur),
+			monthlyCents: cents(offer.monthlyEur),
+		};
+	}
+	return {
+		asOf: HETZNER_PRICES_AS_OF,
+		floatingIpv4MonthlyCents: cents(HETZNER_FLOATING_IPV4_MONTHLY_EUR),
+		primaryIpv4MonthlyCents: cents(HETZNER_IPV4_MONTHLY_EUR),
+		serverTypes,
 		source: "snapshot",
-		volumeGbMonthlyCents: 6.8068,
-	},
-	sin: {
-		asOf: "2026-11-28",
-		floatingIpv4MonthlyCents: 357,
-		primaryIpv4MonthlyCents: 59.5,
-		serverTypes: {
-			ccx23: { hourlyCents: 20.6941, monthlyCents: 12_910.31 },
-			ccx33: { hourlyCents: 33.2724, monthlyCents: 20_764.31 },
-			cpx22: { hourlyCents: 5.0575, monthlyCents: 3152.31 },
-			cpx32: { hourlyCents: 9.3415, monthlyCents: 5829.81 },
-			cpx42: { hourlyCents: 17.8262, monthlyCents: 11_125.31 },
-			cpx62: { hourlyCents: 32.7964, monthlyCents: 20_466.81 },
-		},
-		source: "snapshot",
-		volumeGbMonthlyCents: 6.8068,
-	},
-};
-
-const EU_COST_SNAPSHOT = COST_ASSUMPTIONS_BY_ZONE.eu;
-if (!EU_COST_SNAPSHOT) {
-	throw new Error("COST_ASSUMPTIONS_BY_ZONE has no Europe snapshot");
+		volumeGbMonthlyCents: cents(HETZNER_VOLUME_GB_MONTHLY_EUR),
+	};
 }
 
+export const COST_ASSUMPTIONS_BY_ZONE: Record<PriceZoneId, CostAssumptions> = {
+	eu: snapshotAssumptions("eu"),
+	sin: snapshotAssumptions("sin"),
+	us: snapshotAssumptions("us"),
+};
+
 /** The Europe (base price zone) snapshot; the default of every check. */
-export const COST_ASSUMPTIONS: CostAssumptions = EU_COST_SNAPSHOT;
+export const COST_ASSUMPTIONS: CostAssumptions = COST_ASSUMPTIONS_BY_ZONE.eu;
 
 /**
- * The plans a price zone can sell or run, at that zone's prices: every
- * plan whose server type exists in one of the zone's locations, scaled
- * with the zone's multiplier (`scalePlanPrices`).
+ * The plans a price zone can sell or run, as sold there: every plan whose
+ * server type exists in one of the zone's locations, with the zone's
+ * prices, server type and specs (`planInLocation`).
  */
 export function zonePlans(
 	zone: PriceZone,
@@ -150,12 +155,12 @@ export function zonePlans(
 		.filter((plan) =>
 			zone.locations.some((location) => plan.locations.includes(location))
 		)
-		.map((plan) => ({ ...plan, ...scalePlanPrices(plan, zone.multiplier) }));
+		.map((plan) => planInLocation(plan, zoneLocation(zone)));
 }
 
 /**
- * Price zones with at least one sellable plan (Europe and Singapore
- * today), i.e. the zones whose prices the margin gate must hold in.
+ * Price zones with at least one sellable plan (every zone today), i.e.
+ * the zones whose prices the margin gate must hold in.
  */
 export function sellableZones(plans: readonly Plan[] = PLAN_LIST): PriceZone[] {
 	return PRICE_ZONE_LIST.filter((zone) =>
@@ -198,9 +203,9 @@ export function grossMargin(priceCents: number, costCents: number): number {
 		: Number.NEGATIVE_INFINITY;
 }
 
-/** Margin after Polar's fee on one invoice of `priceCents`. */
+/** Margin after Polar's worst-case fee ({@link polarFeeCents}) on one invoice of `priceCents`. */
 export function netMargin(priceCents: number, costCents: number): number {
-	const net = priceCents * (1 - POLAR_FEE.pct) - POLAR_FEE.fixedCents;
+	const net = priceCents - polarFeeCents(priceCents);
 	return net > 0 ? (net - costCents) / net : Number.NEGATIVE_INFINITY;
 }
 
@@ -435,183 +440,14 @@ export function zoneEconomics(
 
 /**
  * The offline gate over every zone with a sellable plan, against
- * {@link COST_ASSUMPTIONS_BY_ZONE}. Throws when such a zone has no
- * snapshot, so a new zone cannot be sold unchecked.
+ * {@link COST_ASSUMPTIONS_BY_ZONE} (one snapshot per zone, built from the
+ * Hetzner offer table, so a zone cannot be sold unchecked).
  */
 export function snapshotZoneEconomics(
 	minimum: number = MIN_SELLABLE_MARGIN,
 	plans: readonly Plan[] = PLAN_LIST
 ): ZoneEconomics[] {
-	return sellableZones(plans).map((zone) => {
-		const assumptions = COST_ASSUMPTIONS_BY_ZONE[zone.id];
-		if (!assumptions) {
-			throw new Error(`No cost snapshot for price zone "${zone.id}"`);
-		}
-		return zoneEconomics(zone, assumptions, minimum, plans);
-	});
-}
-
-// ---------------------------------------------------------------------------
-// Hetzner GET /v1/pricing
-// ---------------------------------------------------------------------------
-
-/** Hetzner returns prices as decimal strings, e.g. "0.0059663865546218". */
-const HetznerPriceSchema = z.looseObject({
-	gross: z.string(),
-	net: z.string(),
-});
-
-const HetznerLocationPriceSchema = z.looseObject({
-	location: z.string(),
-	price_hourly: HetznerPriceSchema.optional(),
-	price_monthly: HetznerPriceSchema,
-});
-
-/** The subset of `GET /v1/pricing` the cost model reads (unknown fields pass). */
-export const HetznerPricingResponseSchema = z.looseObject({
-	pricing: z.looseObject({
-		currency: z.string(),
-		floating_ips: z
-			.array(
-				z.looseObject({
-					prices: z.array(HetznerLocationPriceSchema),
-					type: z.string(),
-				})
-			)
-			.default([]),
-		primary_ips: z
-			.array(
-				z.looseObject({
-					prices: z.array(HetznerLocationPriceSchema),
-					type: z.string(),
-				})
-			)
-			.default([]),
-		server_types: z.array(
-			z.looseObject({
-				name: z.string(),
-				prices: z.array(HetznerLocationPriceSchema),
-			})
-		),
-		volume: z.looseObject({ price_per_gb_month: HetznerPriceSchema }),
-	}),
-});
-export type HetznerPricingResponse = z.infer<
-	typeof HetznerPricingResponseSchema
->;
-
-function toUsdCents(value: string, rate: number): number {
-	const amount = Number(value);
-	if (!Number.isFinite(amount) || amount < 0) {
-		throw new Error(`Invalid Hetzner price "${value}"`);
-	}
-	return amount * rate * 100;
-}
-
-function maxPrice(
-	prices: readonly z.infer<typeof HetznerLocationPriceSchema>[],
-	locations: readonly string[],
-	pick: (price: z.infer<typeof HetznerLocationPriceSchema>) => string | null,
-	rate: number
-): number | null {
-	let best: number | null = null;
-	for (const price of prices) {
-		if (!locations.includes(price.location)) {
-			continue;
-		}
-		const raw = pick(price);
-		if (raw === null) {
-			continue;
-		}
-		const cents = toUsdCents(raw, rate);
-		best = best === null ? cents : Math.max(best, cents);
-	}
-	return best;
-}
-
-/**
- * Convert a live pricing response into {@link CostAssumptions}: net
- * (excl. VAT) prices, the most expensive of `locations` (default: the EU
- * launch locations), converted with `eurToUsd` when the currency is EUR
- * ({@link EUR_TO_USD_BUFFERED} by default; USD prices are taken as is).
- * Throws when a server type used by a plan has no price there. For one
- * price zone, pass the zone's `locations` and `skipPlansElsewhere`.
- */
-export function costAssumptionsFromPricing(
-	response: HetznerPricingResponse,
-	options: {
-		asOf: string;
-		eurToUsd?: number;
-		locations?: readonly LocationId[];
-		plans?: readonly Plan[];
-		/**
-		 * Skip plans whose server type is not sold in any of `locations`
-		 * (a price-zone check); by default such a plan is costed on its own
-		 * locations.
-		 */
-		skipPlansElsewhere?: boolean;
-	}
-): CostAssumptions {
-	const { pricing } = response;
-	const currency = pricing.currency.toUpperCase();
-	const rate =
-		currency === "USD" ? 1 : (options.eurToUsd ?? EUR_TO_USD_BUFFERED);
-	const locations: readonly string[] = options.locations ?? EU_LOCATIONS;
-	const plans = options.plans ?? PLAN_LIST;
-	const serverTypes: Record<string, ServerTypeCost> = {};
-	for (const plan of plans) {
-		const type = pricing.server_types.find(
-			(candidate) => candidate.name === plan.hetznerServerType
-		);
-		const planLocations = locations.filter((location) =>
-			plan.locations.includes(location as LocationId)
-		);
-		if (planLocations.length === 0 && options.skipPlansElsewhere) {
-			continue;
-		}
-		const where = planLocations.length > 0 ? planLocations : plan.locations;
-		const hourly = type
-			? maxPrice(
-					type.prices,
-					where,
-					(price) => price.price_hourly?.net ?? null,
-					rate
-				)
-			: null;
-		const monthly = type
-			? maxPrice(type.prices, where, (price) => price.price_monthly.net, rate)
-			: null;
-		if (hourly === null || monthly === null) {
-			throw new Error(
-				`Hetzner pricing has no ${plan.hetznerServerType} price in ${where.join(", ")}`
-			);
-		}
-		serverTypes[plan.hetznerServerType] = {
-			hourlyCents: hourly,
-			monthlyCents: monthly,
-		};
-	}
-	const ipv4 = (list: typeof pricing.floating_ips) =>
-		maxPrice(
-			list.find((entry) => entry.type === "ipv4")?.prices ?? [],
-			locations,
-			(price) => price.price_monthly.net,
-			rate
-		);
-	const floating = ipv4(pricing.floating_ips);
-	const primary = ipv4(pricing.primary_ips);
-	if (floating === null || primary === null) {
-		throw new Error("Hetzner pricing has no IPv4 price for the locations");
-	}
-	return {
-		asOf: options.asOf,
-		floatingIpv4MonthlyCents: floating,
-		primaryIpv4MonthlyCents: primary,
-		serverTypes,
-		source: "live",
-		volumeGbMonthlyCents: toUsdCents(
-			pricing.volume.price_per_gb_month.net,
-			rate
-		),
-	};
+	return sellableZones(plans).map((zone) =>
+		zoneEconomics(zone, COST_ASSUMPTIONS_BY_ZONE[zone.id], minimum, plans)
+	);
 }

@@ -7,7 +7,9 @@
  * `scripts/hetzner-preflight.ts` compares {@link SERVER_TYPE_MEMORY_MB}
  * with the live `GET /v1/server_types` (`memory`, in GB) so drift shows up.
  */
+import type { GameServerStackEnv } from "@alchemy/shared/api";
 import type { HetznerServerTypesResponse } from "@alchemy/shared/availability";
+import { planServerTypeIn } from "@alchemy/shared/hetzner-offers";
 import type { LocationId, NetworkZone, Plan } from "@alchemy/shared/plans";
 
 const GB = 1024;
@@ -70,6 +72,28 @@ export const serverTypeOverrideError = (
 };
 
 /**
+ * v5 B3: the VM type of a game server stack. `GS_SERVER_TYPE` (a capacity
+ * fallback wake) must be a known type with at least the plan's memory;
+ * absent = the plan's type in the server's location (`planServerTypeIn`:
+ * the US runs cpx21 ... cpx51). Throws a readable error.
+ */
+export const resolveServerType = (
+	env: Pick<GameServerStackEnv, "GS_LOCATION" | "GS_SERVER_TYPE">,
+	plan: Plan
+): string => {
+	const own = planServerTypeIn(plan, env.GS_LOCATION);
+	const serverType = env.GS_SERVER_TYPE ?? own;
+	if (serverType === own) {
+		return serverType;
+	}
+	const error = serverTypeOverrideError(serverType, plan);
+	if (error) {
+		throw new Error(`Invalid game server stack environment:\n  - ${error}`);
+	}
+	return serverType;
+};
+
+/**
  * Shared-vCPU types a capacity fallback may use, in preference order:
  * the current Regular Performance CPX generation (what the plans run on
  * since 2026-11-28), then cost-optimized CX (cheaper and slower, EU only,
@@ -95,13 +119,17 @@ const FALLBACK_PREFERENCE = [
 
 /**
  * v5 B3: shared-vCPU types with exactly the plan's memory, for a wake
- * whose own type is sold out in the server's location (the provisioner
- * passes one as `GS_SERVER_TYPE`). Never used for new servers.
+ * whose own type in `location` (`planServerTypeIn`) is sold out there
+ * (the provisioner passes one as `GS_SERVER_TYPE`). Never used for new
+ * servers. Which of them exist in the location is a stock check.
  */
-export const capacityFallbackServerTypes = (plan: Plan): string[] =>
+export const capacityFallbackServerTypes = (
+	plan: Plan,
+	location: LocationId
+): string[] =>
 	FALLBACK_PREFERENCE.filter(
 		(type) =>
-			type !== plan.hetznerServerType &&
+			type !== planServerTypeIn(plan, location) &&
 			SERVER_TYPE_MEMORY_MB[type] === plan.memoryMb
 	);
 

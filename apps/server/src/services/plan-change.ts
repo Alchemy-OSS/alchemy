@@ -6,11 +6,13 @@ import type { ChangePlanResponse } from "@alchemy/shared/api";
 import { planChangeWithExtraStorage } from "@alchemy/shared/extra-storage";
 import { GAMES } from "@alchemy/shared/games";
 import {
+	type PlanChangeCheck,
+	validatePlanChange,
+} from "@alchemy/shared/plan-change";
+import {
 	getPlan,
 	PLANS,
 	type Plan,
-	type PlanChangeCheck,
-	validatePlanChange,
 	volumeFloorGb,
 } from "@alchemy/shared/plans";
 

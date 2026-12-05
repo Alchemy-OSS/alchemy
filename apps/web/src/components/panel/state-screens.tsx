@@ -5,7 +5,7 @@ import {
 	PERMISSION_LABELS,
 	type Permission,
 } from "@alchemy/shared/permissions";
-import { formatCents, PLANS } from "@alchemy/shared/plans";
+import { formatCents } from "@alchemy/shared/plans";
 import {
 	Alert,
 	AlertDescription,
@@ -37,6 +37,7 @@ import { READY_IN } from "@/lib/copy";
 import { formatRelativeTime } from "@/lib/format";
 import { diskBannerView } from "@/lib/panel/live-state";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
+import { pendingServerPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { PROVISION_STEPS, provisionStepIndex } from "@/lib/server-status";
 import { trialHoursUsedUp } from "@/lib/trial";
@@ -544,9 +545,7 @@ export function AgentGate({ children }: { children: ReactNode }) {
 export function ConnectionBanner() {
 	const { server } = usePanel();
 	const socket = useServerSocket();
-	const pendingPlan = server.pendingPlanId
-		? PLANS[server.pendingPlanId]
-		: undefined;
+	const pendingPlan = pendingServerPlan(server);
 	if (pendingPlan && server.status !== "error") {
 		return (
 			<Alert role="status">

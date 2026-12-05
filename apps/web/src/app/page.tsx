@@ -8,7 +8,6 @@ import {
 import {
 	formatCents,
 	getPlan,
-	LOCATION_LIST,
 	SELLABLE_PLAN_LIST,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
@@ -43,12 +42,11 @@ import {
 	agentLinks,
 	agentSetupPrompt,
 } from "@/lib/agent-onboarding";
-import { comingSoonSummary } from "@/lib/availability";
 import { BRAND } from "@/lib/branding";
 import { firstBootText, READY_IN } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { loadLivePrices } from "@/lib/live-prices";
-import { POPULAR_PLAN_ID } from "@/lib/plans-view";
+import { POPULAR_PLAN_ID, regionCitiesSummary } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { homeAppJsonLd } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -58,9 +56,6 @@ import { wakeGamesNote } from "@/lib/static-ip";
 import { faqJsonLd } from "@/lib/structured-data";
 
 export const metadata: Metadata = pageMetadata(homeSeo());
-
-/** Regions open for new servers (v5: EU first; US and Asia coming soon). */
-const OPEN_LOCATIONS = LOCATION_LIST.filter((location) => !location.comingSoon);
 
 /** The address shown in the browser bar of the panel demo. */
 const PANEL_HOST = SITE_URL ? new URL(SITE_URL).host : "alchemy.titan.tf";
@@ -171,7 +166,7 @@ const FAQ: FaqItem[] = [
 		question: "Can I install mods, plugins and custom maps?",
 	},
 	{
-		answer: `New servers run in Europe: ${OPEN_LOCATIONS.map((l) => l.city).join(", ")}. ${comingSoonSummary()} are coming soon. Join the waitlist when you deploy and we'll email you when they open. If a plan is sold out in one region, pick another region or join its waitlist.`,
+		answer: `Servers run in ${regionCitiesSummary()}. Europe has the base price. The United States and Singapore cost more because the machines there cost us more; the pricing page and the deploy page show each region's price. If a plan is sold out in one region, pick another region or join its waitlist.`,
 		question: "Which regions are available?",
 	},
 	{

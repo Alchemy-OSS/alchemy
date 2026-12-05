@@ -19,8 +19,9 @@ import {
 	journaledAddonOn,
 	METERED_ADDONS,
 } from "../src/billing/metered-addons";
-import { USAGE_EVENT_NAME, usageEvents } from "../src/billing/usage";
+import { usageEvents } from "../src/billing/usage";
 import { recordCents } from "../src/billing/usage-minimum";
+import { USAGE_EVENT_NAME } from "../src/billing/usage-zones";
 import type { AppConfig } from "../src/config";
 import { ApiHttpError } from "../src/lib/errors";
 import { assertCanSwitchAddon, assertCanUpdate } from "../src/routes/servers";

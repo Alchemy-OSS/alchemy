@@ -17,9 +17,9 @@ import {
 import { ApiRequestError } from "@/lib/api";
 
 /**
- * Plan × region availability for the deploy wizard (v5 B3 sold out, M5
- * coming-soon regions). Without an availability response (older API, or
- * the request failed) every open pair counts as in stock; the API still
+ * Plan × region availability for the deploy wizard (v5 B3 sold out).
+ * Every region is open; without an availability response (older API, or
+ * the request failed) every pair counts as in stock, and the API still
  * refuses a sold-out create with 409 `capacity_unavailable`.
  */
 
@@ -28,7 +28,7 @@ export type PlanStock =
 	| "available"
 	/** Open region, but Hetzner has no stock of the type there: waitlist. */
 	| "sold_out"
-	/** The region is not open yet (coming soon): waitlist. */
+	/** The region is not open for new servers (none today). */
 	| "region_closed"
 	/** The plan is retired, or its server type does not exist there. */
 	| "not_offered";
@@ -41,7 +41,7 @@ export function planStock(
 	if (!plan.sellable) {
 		return "not_offered";
 	}
-	if (LOCATIONS[location].comingSoon || !isLocationOpen(location)) {
+	if (!isLocationOpen(location)) {
 		return "region_closed";
 	}
 	if (!planAvailableIn(plan as Plan, location)) {
@@ -69,8 +69,6 @@ export interface RegionOption {
 }
 
 export interface RegionGroups {
-	/** Coming-soon regions (US, Singapore): waitlist only. */
-	comingSoon: LocationInfo[];
 	/** Open regions where the selected plan is offered (available or sold out). */
 	open: RegionOption[];
 	/** Open regions where the selected plan's server type does not exist. */
@@ -82,15 +80,11 @@ export function regionGroups(
 	plan: Pick<Plan, "id" | "locations" | "sellable"> | undefined,
 	availability?: Pick<PlanAvailabilityResponse, "plans"> | null
 ): RegionGroups {
-	const comingSoon = LOCATION_LIST.filter(
-		(location) => location.comingSoon || !isLocationOpen(location.id)
-	);
-	const openLocations = LOCATION_LIST.filter(
-		(location) => !comingSoon.includes(location)
+	const openLocations = LOCATION_LIST.filter((location) =>
+		isLocationOpen(location.id)
 	);
 	if (!plan) {
 		return {
-			comingSoon,
 			open: openLocations.map((location) => ({
 				location,
 				stock: "available",
@@ -108,18 +102,7 @@ export function regionGroups(
 			open.push({ location, stock });
 		}
 	}
-	return { comingSoon, open, unavailable };
-}
-
-/** Readable list of the coming-soon cities ("Ashburn, VA, Hillsboro, OR and Singapore"). */
-export function comingSoonSummary(): string {
-	const cities = LOCATION_LIST.filter((location) => location.comingSoon).map(
-		(location) => location.city
-	);
-	if (cities.length <= 1) {
-		return cities.join("");
-	}
-	return `${cities.slice(0, -1).join(", ")} and ${cities.at(-1)}`;
+	return { open, unavailable };
 }
 
 /** Details of a 409 `capacity_unavailable` (create/checkout), else null. */

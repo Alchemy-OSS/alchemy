@@ -7,8 +7,11 @@ import {
 	UsageRecord,
 	type UsageRecordFields,
 } from "@alchemy/db/models/usage-record.model";
+import { planInLocation, zoneLocation } from "@alchemy/shared/location-prices";
 import {
 	getPlan,
+	PRICE_ZONES,
+	type PriceZoneId,
 	USAGE_MINIMUM_EVENT_NAME,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 	usageRateCents,
@@ -18,6 +21,7 @@ import type { Types } from "mongoose";
 import { ADDON_METERS } from "../addons/meters";
 import { createLogger, errorMessage } from "../lib/logger";
 import { accountAddonCentsByUser } from "./account-addon-store";
+import { bucketZone, serverLocations } from "./usage-zones";
 
 const log = createLogger("billing.usage-minimum");
 
@@ -58,6 +62,7 @@ type RecordLean = Pick<
 	| "planId"
 	| "userId"
 >;
+type RecordWithServer = RecordLean & Pick<UsageRecordFields, "serverId">;
 
 /**
  * `minutes<recordKey>` of each add-on (v5 B2: `minutesStaticIp`; then extra
@@ -69,9 +74,18 @@ const ADDON_MINUTES = ADDON_METERS.map((meter) => ({
 	field: `minutes${meter.recordKey}`,
 }));
 
-/** Metered cents of one usage bucket (running + hibernated + add-ons). */
-export function recordCents(record: RecordLean): number {
-	const plan = record.planId ? getPlan(record.planId) : undefined;
+/**
+ * Metered cents of one usage bucket (running + hibernated + add-ons), at
+ * the prices of the server's price zone (`planInLocation`).
+ */
+export function recordCents(
+	record: RecordLean,
+	zone: PriceZoneId = "eu"
+): number {
+	const base = record.planId ? getPlan(record.planId) : undefined;
+	const plan = base
+		? planInLocation(base, zoneLocation(PRICE_ZONES[zone]))
+		: undefined;
 	let addons = 0;
 	for (const { addon, field } of ADDON_MINUTES) {
 		const minutes = (record as Record<string, unknown>)[field];
@@ -117,15 +131,20 @@ export async function settleUsageMinimums(
 			minutesRunning: 1,
 			...Object.fromEntries(ADDON_MINUTES.map(({ field }) => [field, 1])),
 			planId: 1,
+			serverId: 1,
 			userId: 1,
 		})
-		.lean<RecordLean[]>()
+		.lean<RecordWithServer[]>()
 		.exec();
+	const locations = await serverLocations(
+		records.map((record) => record.serverId)
+	);
 	const byUser = new Map<string, number>();
 	for (const record of records) {
 		byUser.set(
 			record.userId,
-			(byUser.get(record.userId) ?? 0) + recordCents(record)
+			(byUser.get(record.userId) ?? 0) +
+				recordCents(record, bucketZone(locations, record.serverId))
 		);
 	}
 	// Account add-ons (priority support) are on the same invoice: they count

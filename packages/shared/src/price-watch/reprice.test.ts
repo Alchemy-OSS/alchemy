@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import { EUR_TO_USD_BUFFERED, grossMargin } from "../economics";
-import { getPlan, planPricesIn } from "../plans";
+import { planPricesIn } from "../location-prices";
+import { getPlan } from "../plans";
 import { SEED_PRICE_BOOK } from "../price-book";
 import { pricingBody, scaleType } from "./fixtures";
 import { priceItems, pricingZoneEconomics } from "./items";

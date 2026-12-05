@@ -67,8 +67,9 @@ describe("deploy-state", () => {
 
 	test("checks the plan/region pair", () => {
 		expect(isLocationAllowed("spark", "fsn1")).toBe(true);
-		expect(isLocationAllowed("spark", "ash")).toBe(false);
-		// v5: retired plans and coming-soon regions are never offered.
+		expect(isLocationAllowed("spark", "ash")).toBe(true);
+		expect(isLocationAllowed("spark", "sin")).toBe(true);
+		// v5: retired plans are never offered.
 		expect(isLocationAllowed("titan", "ash")).toBe(false);
 		expect(isLocationAllowed("titan", "fsn1")).toBe(false);
 		expect(isLocationAllowed("colossus", "nbg1")).toBe(true);
@@ -80,10 +81,8 @@ describe("deploy-state", () => {
 			planId: "spark",
 			variables: defaultVariables(GAMES.tf2),
 		});
-		expect(result.ok).toBe(false);
-		if (!result.ok) {
-			expect(Object.keys(result.errors)).toEqual(["location"]);
-		}
+		// Singapore sells the plan (at its own price), so the pair is valid.
+		expect(result.ok).toBe(true);
 	});
 
 	test("firstIncompleteStep", () => {
@@ -150,10 +149,10 @@ describe("deploy-state", () => {
 
 	test("invalid URL values are dropped and the step is clamped", () => {
 		const state = initialDeployState(
-			new URLSearchParams("game=tf2&plan=spark&location=ash&step=4"),
+			new URLSearchParams("game=tf2&plan=spark&location=mars1&step=4"),
 			suggest
 		);
-		// spark is not sold in Ashburn, so the region is dropped.
+		// An unknown region is dropped.
 		expect(state.draft.location).toBeNull();
 		expect(state.step).toBe(maxReachableStep(state.draft));
 		expect(state.step).toBe(2);
@@ -176,9 +175,9 @@ describe("deploy-state", () => {
 			new URLSearchParams("game=cs2&plan=titan&location=ash"),
 			suggest
 		);
-		// Titan is retired and Ashburn is coming soon: both dropped.
+		// Titan is retired, so it is dropped; Ashburn sells the default plan.
 		expect(state.draft.planId).toBe("blaze");
-		expect(state.draft.location).toBeNull();
+		expect(state.draft.location).toBe("ash");
 	});
 
 	test("v5 B7: Minecraft needs the EULA accepted", () => {

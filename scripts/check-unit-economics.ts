@@ -5,8 +5,9 @@
  * EUR → USD with the 1.19 buffer) and prints cost vs price and the margin
  * of every plan and the Static IP add-on, plus the per-minute Polar meter
  * prices. Hetzner's prices differ per location, so it checks every price
- * zone that has a sellable plan (Europe, Singapore): the zone's plans at
- * the zone's prices against the most expensive location of the zone.
+ * zone that has a sellable plan (Europe, United States, Singapore): the
+ * zone's plans as sold there (`zonePlans`: server type and prices) against
+ * the most expensive location of the zone.
  * The live check runs the same core as the API's automatic price watch
  * (`pricingZoneEconomics` in `@alchemy/shared/price-watch/items`).
  *
@@ -26,15 +27,19 @@ import { hetznerGet } from "../packages/infra/src/hetzner-api";
 import {
 	type CostAssumptions,
 	EUR_TO_USD_BUFFERED,
-	HetznerPricingResponseSchema,
 	type MarginViolation,
 	MIN_SELLABLE_MARGIN,
 	marginReport,
 	snapshotZoneEconomics,
 	type ZoneEconomics,
+	zonePlans,
 } from "../packages/shared/src/economics";
+import { locationPriceRatio } from "../packages/shared/src/hetzner-offers";
+import { HetznerPricingResponseSchema } from "../packages/shared/src/hetzner-pricing";
+import { zoneLocation } from "../packages/shared/src/location-prices";
 import {
 	PLAN_LIST,
+	PRICE_ZONE_LIST,
 	pricePerMinuteCents,
 	STATIC_IP_ADDON,
 	USAGE_MINIMUM_EVENT_NAME,
@@ -132,15 +137,19 @@ export const formatViolations = (violations: MarginViolation[]): string[] =>
 	);
 
 /**
- * Per-minute meter prices for Polar (cents/60), so its meters match
- * plans.ts. These are the Europe base prices: billing has one meter price
- * per plan and state, so only zones at the base price can be sold.
+ * Per-minute meter prices for Polar (cents/60), so its meters match the
+ * plans as sold in each price zone (`zonePlans`): running minutes have a
+ * meter per zone, asleep minutes cost the same everywhere.
  */
 export const meterPriceLines = (): string[] => [
 	"Polar meter prices (cents per minute):",
-	...PLAN_LIST.filter((plan) => plan.sellable).map(
-		(plan) =>
-			`  ${plan.id.padEnd(9)} running ${pricePerMinuteCents(plan.priceHourlyCents).toFixed(5)}  hibernated ${pricePerMinuteCents(plan.priceHibernatedHourlyCents).toFixed(5)}`
+	...PRICE_ZONE_LIST.flatMap((zone) =>
+		zonePlans(zone, PLAN_LIST)
+			.filter((plan) => plan.sellable)
+			.map(
+				(plan) =>
+					`  ${zone.id.padEnd(4)} ${plan.id.padEnd(9)} running ${pricePerMinuteCents(plan.priceHourlyCents).toFixed(5)}  hibernated ${pricePerMinuteCents(plan.priceHibernatedHourlyCents).toFixed(5)}`
+			)
 	),
 	`  ${STATIC_IP_ADDON.id.padEnd(9)} exists  ${pricePerMinuteCents(STATIC_IP_ADDON.priceHourlyCents).toFixed(5)}`,
 	`  minimum   ${USAGE_MINIMUM_EVENT_NAME} sum(metadata.cents) at 1.00000 per unit`,
@@ -200,13 +209,14 @@ export async function runUnitEconomics(options: {
 					zones: zones.map((zone) => ({
 						assumptions: zone.assumptions,
 						id: zone.zone.id,
-						multiplier: zone.zone.multiplier,
 						plans: zone.plans.map((plan) => ({
 							id: plan.id,
 							priceHibernatedHourlyCents: plan.priceHibernatedHourlyCents,
 							priceHourlyCents: plan.priceHourlyCents,
 							priceMonthlyCents: plan.priceMonthlyCents,
+							ratio: locationPriceRatio(plan, zoneLocation(zone.zone)),
 							sellable: plan.sellable,
+							serverType: plan.hetznerServerType,
 						})),
 						violations: zone.violations,
 					})),
@@ -219,7 +229,7 @@ export async function runUnitEconomics(options: {
 					marginReport(
 						zone.assumptions,
 						zone.plans,
-						`${zone.zone.name} (base price x ${zone.zone.multiplier})`
+						`${zone.zone.name} (Hetzner's price ratio per plan)`
 					),
 					"",
 				]),

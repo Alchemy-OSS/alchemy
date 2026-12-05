@@ -1,16 +1,22 @@
 import type { GameDefinition } from "@alchemy/shared/games";
 import {
+	planInLocation,
+	planPriceRegions,
+} from "@alchemy/shared/location-prices";
+import {
 	formatCents,
 	getPlan,
 	LOCATION_LIST,
+	LOCATIONS,
 	type LocationId,
+	LocationIdSchema,
 	type LocationInfo,
 	type Plan,
 	type PlanId,
 	PRICE_ZONE_LIST,
+	PRICE_ZONES,
 	type PriceZone,
 	planAvailableIn,
-	planInLocation,
 	planSellableIn,
 	planSupportsGame,
 	SELLABLE_PLAN_LIST,
@@ -66,6 +72,27 @@ export function defaultPlanFor(
 	return SELLABLE_PLAN_LIST.find(fits)?.id ?? null;
 }
 
+/**
+ * A server's (or deploy draft's) plan as sold in its location (prices,
+ * server type, vCPU, disk); the Europe plan when the location is unknown.
+ */
+export function serverPlan(server: {
+	location?: string | null;
+	planId: string | null;
+}): Plan | undefined {
+	const plan = server.planId ? getPlan(server.planId) : undefined;
+	const location = LocationIdSchema.safeParse(server.location);
+	return plan && location.success ? planInLocation(plan, location.data) : plan;
+}
+
+/** The plan a server moves to at its renewal, priced in its location. */
+export function pendingServerPlan(server: {
+	location?: string | null;
+	pendingPlanId?: string | null;
+}): Plan | undefined {
+	return serverPlan({ ...server, planId: server.pendingPlanId ?? null });
+}
+
 /** The regions a plan can be deployed in today. */
 export function planRegions(plan: Plan): LocationInfo[] {
 	return LOCATION_LIST.filter((location) => planSellableIn(plan, location.id));
@@ -82,62 +109,102 @@ export interface PlanZonePrice {
 	extraHourlyCents: number;
 	/** What the zone adds to the base, per month, in cents. */
 	extraMonthlyCents: number;
-	/** Locations of the zone that run this plan (open or coming soon). */
+	/** Locations of the zone where the plan is sold. */
 	locations: LocationInfo[];
-	/** Whether a new server can be deployed in the zone today. */
-	open: boolean;
-	/** The plan with the zone's prices. */
+	/** The plan with the zone's prices, server type and specs. */
 	plan: Plan;
+	/** Where the zone's server differs from Europe's ("3 vCPU (Europe 2)"). */
+	specNotes: string[];
 	zone: PriceZone;
 }
 
 /**
- * Where a plan runs, one row per price zone (Europe first), each with its
- * add-on over the Europe price. Zones whose locations are not open yet
- * stay in the list with `open: false` so the price is known in advance.
+ * Where a plan is sold, one row per price zone (Europe, United States,
+ * Singapore), each with its add-on over the Europe price, from the shared
+ * `planPriceRegions`.
  */
 export function planZonePrices(plan: Plan): PlanZonePrice[] {
-	return PRICE_ZONE_LIST.flatMap((zone) => {
-		const locations = LOCATION_LIST.filter(
-			(location) =>
-				zone.locations.includes(location.id) &&
-				planAvailableIn(plan, location.id)
-		);
-		const [first] = locations;
-		if (!first) {
-			return [];
-		}
-		const zonePlan = planInLocation(plan, first.id);
-		return [
-			{
-				extraHourlyCents: Math.max(
-					0,
-					zonePlan.priceHourlyCents - plan.priceHourlyCents
-				),
-				extraMonthlyCents: Math.max(
-					0,
-					zonePlan.priceMonthlyCents - plan.priceMonthlyCents
-				),
-				locations,
-				open: locations.some((location) => planSellableIn(plan, location.id)),
-				plan: zonePlan,
-				zone,
-			},
-		];
-	});
+	return planPriceRegions(plan).map((region) => ({
+		extraHourlyCents: Math.max(
+			0,
+			region.plan.priceHourlyCents - plan.priceHourlyCents
+		),
+		extraMonthlyCents: Math.max(
+			0,
+			region.plan.priceMonthlyCents - plan.priceMonthlyCents
+		),
+		locations: region.locations,
+		plan: region.plan,
+		specNotes: zoneSpecNotes(plan, region.plan),
+		zone: PRICE_ZONES[region.zone],
+	}));
 }
 
-/** Where a plan can be deployed today ("Europe and United States"). */
-export function planRegionsLabel(plan: Plan): string {
-	const zones = planZonePrices(plan)
-		.filter((row) => row.open)
-		.map((row) => row.zone.name);
-	if (zones.length === 0) {
-		return "Not on sale";
+/**
+ * What a zone row of a plan card says: "Base price" in Europe, else the
+ * zone's add-on ("+$19.00/mo" monthly, "+$0.035/h" hourly).
+ */
+export function zonePriceLabel(
+	row: Pick<PlanZonePrice, "extraHourlyCents" | "extraMonthlyCents">,
+	billing: "monthly" | "usage"
+): string {
+	if (billing === "monthly") {
+		return row.extraMonthlyCents > 0
+			? `+${formatCents(row.extraMonthlyCents)}/mo`
+			: "Base price";
 	}
-	return zones.length === 1
-		? (zones[0] ?? "")
-		: `${zones.slice(0, -1).join(", ")} and ${zones.at(-1)}`;
+	return row.extraHourlyCents > 0
+		? `+${formatRate(row.extraHourlyCents)}/h`
+		: "Base price";
+}
+
+/**
+ * The specs of a plan as sold in another zone that differ from Europe's
+ * ("3 vCPU (Europe 2)", "240 GB system disk (Europe 320)"). Memory and the
+ * world storage are the same everywhere; Hetzner's US servers differ in
+ * vCPU and system disk.
+ */
+export function zoneSpecNotes(
+	base: Pick<Plan, "diskGb" | "vcpu">,
+	there: Pick<Plan, "diskGb" | "vcpu">
+): string[] {
+	return [
+		there.vcpu === base.vcpu
+			? null
+			: `${there.vcpu} vCPU (Europe ${base.vcpu})`,
+		there.diskGb === base.diskGb
+			? null
+			: `${there.diskGb} GB system disk (Europe ${base.diskGb})`,
+	].filter((note): note is string => note !== null);
+}
+
+/** Where a plan can be deployed today ("Europe, United States and Singapore"). */
+export function planRegionsLabel(plan: Plan): string {
+	const zones = planZonePrices(plan).map((row) => row.zone.name);
+	return zones.length === 0 ? "Not on sale" : joinList(zones);
+}
+
+/** "a, b and c" (an Oxford-free list for copy). */
+function joinList(items: readonly string[]): string {
+	return items.length <= 1
+		? (items[0] ?? "")
+		: `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
+/**
+ * Every region with its cities, for copy: "Europe (Falkenstein, Nuremberg
+ * and Helsinki), the United States (Ashburn, VA and Hillsboro, OR) and Singapore".
+ */
+export function regionCitiesSummary(): string {
+	return joinList(
+		PRICE_ZONE_LIST.map((zone) => {
+			const cities = zone.locations.map((id) => LOCATIONS[id].city);
+			const name = zone.id === "us" ? `the ${zone.name}` : zone.name;
+			return cities.length === 1 && cities[0] === zone.name
+				? name
+				: `${name} (${joinList(cities)})`;
+		})
+	);
 }
 
 /**

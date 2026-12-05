@@ -69,7 +69,7 @@ Floating IP (SNAT).
                                   wakers only while platform and customers share one project)
  packages/infra/src/customer-base.ts  (CustomerBase stack, customer project: one Firewall per game, wakers)
    per PLATFORM_WAKER_LOCATIONS entry (<loc>, <zone> or <zone>:<n> = n wakers on n
-   locations of the zone; launch: eu-central only):
+   locations of the zone; any of the four network zones):
    Hetzner.Firewall "WakerFirewall-<loc>" (every catalog game port)
    Hetzner.Server   "Waker-<loc>" (cx23 / cpx11)    │
    Hetzner.Service  ── apps/waker ──────────────────┘
@@ -81,7 +81,7 @@ Floating IP (SNAT).
 
 | Path | Owner / purpose |
 | --- | --- |
-| `packages/shared` | **The contract.** `games.ts` (catalog, variable groups, generated secrets, container limits, digest-pinned images, `recommendedPlan`), `plans.ts` (plans → Hetzner server types sorted by price, locations, `validatePlanChange`), `protocol.ts` (agent tunnel frames + RPC methods, `hello.features` + `hasAgentFeature`, tunnel limits, disk events), `api.ts` (REST/WS DTOs, job summary/detail, health, notification DTOs, statuses, every route with its permission, provisioner⇄stack env contract), `permissions.ts` (sub-user permissions), `schedules.ts`, `players.ts`, `mods.ts` (Modrinth targets), `notifications.ts` (events, channel inputs, webhook signing), `waker.ts` (internal waker API); v4 adds `backups-offsite.ts`, `api-keys.ts`, `domains.ts`, `modpacks.ts`, `versions.ts`, `worlds.ts`, `sftp.ts`, `ports.ts`, `metrics.ts`, `public-status.ts`, `turnstile.ts`, `fleet.ts` and `openapi.ts` (route registry behind `/api/openapi.json`); v5 adds `economics.ts` (cost model, margins, live-pricing conversion), `availability.ts` (Hetzner stock, availability DTO, waitlist, capacity gauge), `legal.ts` (documents, placeholders, banner rule, consent versions) and `account-deletion.ts` (deletion flow and DTOs), and extends `plans.ts` (`sellable`, `SELLABLE_PLAN_LIST`, Extra Large, `STATIC_IP_ADDON`, launch and coming-soon locations, network zones, v5 `TRIAL`, whole-hour metering), `games.ts` (`eula`, `requiredForPublicPlay`, `firstBootMinutes`) and `api.ts` (`staticIp`, `eula`, client capabilities and `dtoForClient`, export DTO, new stack env); v6 adds `account-security.ts` (password reset paths and schemas, TOTP/backup-code schemas, sessions DTOs and `describeUserAgent`, audit query/DTOs and `auditCsv`) and `observability.ts` (log drains, `PLATFORM_METRICS` + `renderPrometheus`, watchdog alerts, public platform status), and extends `protocol.ts` (`prepare-shutdown` feature, `host.prepareShutdown`/`host.cancelShutdown`, `hello.snat`/`health.snat`), `fleet.ts` (`SnatStatus`, SNAT env/chain names), `notifications.ts` (Slack: `slackMessageFromPayload`), `api.ts` (`AccountDto.security`, activity `ip`/`userAgent`) and `openapi.ts` (`V6_ROUTES`). Import via subpaths: `@alchemy/shared/games`, etc. Do not change shapes without updating every consumer; new fields are optional or defaulted so older agents and clients keep parsing. |
+| `packages/shared` | **The contract.** `games.ts` (catalog, variable groups, generated secrets, container limits, digest-pinned images, `recommendedPlan`), `plans.ts` (plans sorted by price with their Europe base prices and Europe server types; re-exports `locations.ts` (locations, network zones, price zones), `plan-change.ts` (`validatePlanChange`) and `usage-billing.ts`), `hetzner-offers.ts` (`HETZNER_OFFERS` with the server type, EUR prices, specs and included traffic per plan and price zone; `planServerTypeIn`, `locationPriceRatio`), `location-prices.ts` (`planPricesIn`, `planInLocation`, `planZoneSlug`, `planZoneKey`), `protocol.ts` (agent tunnel frames + RPC methods, `hello.features` + `hasAgentFeature`, tunnel limits, disk events), `api.ts` (REST/WS DTOs, job summary/detail, health, notification DTOs, statuses, every route with its permission, provisioner⇄stack env contract), `permissions.ts` (sub-user permissions), `schedules.ts`, `players.ts`, `mods.ts` (Modrinth targets), `notifications.ts` (events, channel inputs, webhook signing), `waker.ts` (internal waker API); v4 adds `backups-offsite.ts`, `api-keys.ts`, `domains.ts`, `modpacks.ts`, `versions.ts`, `worlds.ts`, `sftp.ts`, `ports.ts`, `metrics.ts`, `public-status.ts`, `turnstile.ts`, `fleet.ts` and `openapi.ts` (route registry behind `/api/openapi.json`); v5 adds `economics.ts` (cost model, margins; the `GET /v1/pricing` schema and live-pricing conversion are now in `hetzner-pricing.ts`), `availability.ts` (Hetzner stock, availability DTO, waitlist, capacity gauge), `legal.ts` (documents, placeholders, banner rule, consent versions) and `account-deletion.ts` (deletion flow and DTOs), and extends `plans.ts` (`sellable`, `SELLABLE_PLAN_LIST`, Extra Large, `STATIC_IP_ADDON`, launch and coming-soon locations, network zones, v5 `TRIAL`, whole-hour metering), `games.ts` (`eula`, `requiredForPublicPlay`, `firstBootMinutes`) and `api.ts` (`staticIp`, `eula`, client capabilities and `dtoForClient`, export DTO, new stack env); v6 adds `account-security.ts` (password reset paths and schemas, TOTP/backup-code schemas, sessions DTOs and `describeUserAgent`, audit query/DTOs and `auditCsv`) and `observability.ts` (log drains, `PLATFORM_METRICS` + `renderPrometheus`, watchdog alerts, public platform status), and extends `protocol.ts` (`prepare-shutdown` feature, `host.prepareShutdown`/`host.cancelShutdown`, `hello.snat`/`health.snat`), `fleet.ts` (`SnatStatus`, SNAT env/chain names), `notifications.ts` (Slack: `slackMessageFromPayload`), `api.ts` (`AccountDto.security`, activity `ip`/`userAgent`) and `openapi.ts` (`V6_ROUTES`). Import via subpaths: `@alchemy/shared/games`, etc. Do not change shapes without updating every consumer; new fields are optional or defaulted so older agents and clients keep parsing. |
 | `scripts` | Operator and CI scripts: `resolve-image-digests.ts` (weekly digest bumps), `platform-backup.ts` / `platform-restore-drill.ts`, `migrate-state.ts`, v5 adds `check-unit-economics.ts` (live Hetzner prices vs plan prices, fails below the margin gate), `hetzner-preflight.ts` (stock per sellable plan × launch location, waker candidates), `heal-game-firewalls.ts` (re-attaches the shared game Firewalls to servers that lost theirs; the platform workflow runs it after every CustomerBase deploy) and `launch-smoke.ts` + `game-probes.ts` (runbook stage 3 against real servers, never in CI). v6 schedules the preflight (daily) and the live unit-economics check (weekly) in `.github/workflows/platform-scheduled.yml`, which opens or closes one `ops-alert` issue per check (`ops-alert-issue.sh`). |
 | `packages/infra` | Alchemy stacks. `src/game-server.ts` — per-customer stack driven by `GS_*` env (see `GameServerStackEnvSchema`). `src/customer-base.ts` — v5 shared resources of the customer project (one Firewall per catalog game, and the waker VMs of `PLATFORM_WAKER_LOCATIONS`: `<loc>`, `<zone>` or `<zone>:<n>`). `src/platform.ts` (root `alchemy.run.ts`) — the control-plane stack on Hetzner, including the docs site (and the wakers only while platform and customers share one project). v6: cloud-init adds the Floating IP with `ip addr replace` + `netplan generate` (no `netplan apply` blip) and writes `ALCHEMY_SNAT_IPV4` for the egress SNAT; the Platform stack passes the observability env and `WAKER_LOCATIONS` to the API and keeps `/internal/metrics` behind a bearer; `test/boot-contract.test.ts` renders every game × plan × static-IP cloud-init and parses the agent config it writes. |
 | `apps/agent` | Daemon on every game VM. `src/main.ts` exports `runAgent(config)` and `loadAgentConfigFromEnv()`. `src/service.ts` is the `Hetzner.Service` wrapper that Alchemy bundles and runs under systemd. Runtimes: `docker` (production) and `process` (local dev/tests: runs a command directly, no Docker). Also reports players (RCON/console `list`, A2S_PLAYER), guards archive extraction against zip bombs, sweeps stale upload temp files and grows the filesystem after a Volume resize. v6: `host.prepareShutdown` / `host.cancelShutdown` (feature `prepare-shutdown`), the SNAT status in `hello`/`health`, and `fs.pull` pinned to the vetted address on every redirect hop with the VM's own addresses blocked. |
@@ -269,8 +269,15 @@ recorded `floatingIpId`), so they never replace the VM.
 Hetzner's `GET /v1/server_types` (10-minute cache); checkout and create answer
 `409 capacity_unavailable` (sold out, region closed, account limit) before any
 Polar call. Wakes retry 5/15/60 minutes, then may use a same-memory CPX type
-(`GS_SERVER_TYPE`) for existing servers only. Launch locations are fsn1, nbg1
-and hel1; ash, hil and sin are coming soon with a waitlist. The capacity gauge
+(`GS_SERVER_TYPE`) for existing servers only. Every location is open and
+billable: fsn1, nbg1, hel1 (price zone Europe), ash, hil (United States) and sin
+(Singapore). Locations, network zones and price zones live in
+`packages/shared/src/locations.ts`. The server type of a plan in a location
+comes from `planServerTypeIn` (`HETZNER_OFFERS` in `hetzner-offers.ts`; the US
+sells only cpx21/31/41/51), and its prices from `planPricesIn` /
+`planInLocation` in `location-prices.ts`, which multiply the Europe base by
+Hetzner's per-plan ratio (`locationPriceRatio`) and keep the asleep price the
+same everywhere. The waitlist remains for sold-out plans. The capacity gauge
 counts resources against `HETZNER_LIMIT_*`: alert at 80%, refuse creates at
 90%. Hetzner limits span the whole account, so the gauge adds the platform
 project's usage (`PLATFORM_HCLOUD_TOKEN` on the API, read-only is enough) to
@@ -515,10 +522,21 @@ excluding VAT.
   the server exists. A month at duty cycle _d_ caps the server at its monthly
   price.
 - **Gross margin** = (price − cost) ÷ price. **Net margin** subtracts Polar's
-  fee (`POLAR_FEE`, 7% + 50¢ per invoice) from the price first.
+  fee (`POLAR_FEE`, `polarFeeCents`) from the price first: Starter plan 5% + 50¢
+  per transaction, +1.5% for cards issued outside the US, charged on the total
+  including tax, so the gate assumes the worst case of 27% tax (EU VAT):
+  (5% + 1.5%) × 1.27 = 8.255% of our net price + 50¢.
 - **Gate:** every sellable price (monthly, running/h, hibernated/h, both add-on
-  prices) needs `MIN_SELLABLE_MARGIN` (10%) gross margin. Unit tests also keep a
-  5% net margin running all month and every usage rate ≥ 1.15 × cost.
+  prices) needs `MIN_SELLABLE_MARGIN` (10%) gross margin, in every price zone
+  (eu, us, sin) with that zone's costs from `HETZNER_OFFERS`. Unit tests also
+  keep a 5% net margin running all month and every usage rate ≥ 1.15 × cost.
+  All zones pass; the lowest full-month net margin is Europe Small (8.2%).
+- **Price zones.** `plans.ts` holds the Europe base prices; other zones multiply
+  them by Hetzner's per-plan ratio, (Hetzner monthly price there + IPv4) ÷
+  (Nuremberg monthly price + IPv4), rounded up to 2 decimals
+  (`locationPriceRatio`). The asleep price does not scale. Singapore includes
+  only 1/2/3/5 TB of traffic a month (Europe 20 TB, US 2/3/4/5 TB) and charges
+  €7.40 per extra TB.
 - **Hour rounding.** Hetzner bills each VM per started hour and every wake
   creates a VM, so usage bills each VM's running time in whole hours
   (`billedRunningMinutes`, ≥ 60) and idle auto-hibernate fires 5 minutes before
@@ -529,9 +547,21 @@ excluding VAT.
   stronger euro erodes margins.
 - **Polar.** Usage meters price per minute (`pricePerMinuteCents`); usage
   invoices have a $3.00 monthly minimum (`USAGE_MINIMUM_MONTHLY_CENTS`).
+  Subscription billing has one fixed-price product per plan and price zone
+  (`POLAR_PRODUCTS` slugs `spark`, `spark-us`, `spark-sin`; catalog keys
+  `plan:spark`, `plan:spark:us`, `plan:spark:sin`; `planZoneSlug` /
+  `planZoneKey` in `location-prices.ts`). Usage billing keeps one usage product
+  per plan with a metered running price per zone: US and Singapore running
+  minutes go out as `gameserver.runtime.us` / `gameserver.runtime.sin` to the
+  meters `meter:<plan>:running:us` / `meter:<plan>:running:sin`; Europe running
+  minutes, asleep minutes and add-on minutes keep `gameserver.runtime` (same
+  price in every zone). The Polar catalog sync creates the new products and
+  meters.
 - **Check:** `HCLOUD_TOKEN=… bun scripts/check-unit-economics.ts` reads
-  `GET /v1/pricing`, prints cost vs price per plan and exits 1 when any sellable
-  price is below the gate (`--snapshot` uses `COST_ASSUMPTIONS` offline). Run it
+  `GET /v1/pricing` (schema and `costAssumptionsFromPricing` in
+  `hetzner-pricing.ts`), prints cost vs price per plan for every price zone and
+  exits 1 when any sellable price is below the gate (`--snapshot` uses
+  `COST_ASSUMPTIONS_BY_ZONE` offline). Run it
   before any Polar price change and on Hetzner price announcements; it also runs
   weekly against live prices in `.github/workflows/platform-scheduled.yml` (next
   to the daily `hetzner-preflight`), which opens an `ops-alert` issue when it

@@ -142,7 +142,10 @@ describe("launch-smoke guard rails", () => {
 
 	test("arguments: launch locations only, known pair labels only", () => {
 		expect(parseSmokeArgs(["--location", "hel1"]).location).toBe("hel1");
-		expect(() => parseSmokeArgs(["--location", "ash"])).toThrow(
+		// Every location is open: the US and Singapore too.
+		expect(parseSmokeArgs(["--location", "ash"]).location).toBe("ash");
+		expect(parseSmokeArgs(["--location", "sin"]).location).toBe("sin");
+		expect(() => parseSmokeArgs(["--location", "mars1"])).toThrow(
 			"launch location"
 		);
 		expect(() => parseSmokeArgs(["--only", "doom-spark"])).toThrow(
