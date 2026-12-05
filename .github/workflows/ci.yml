@@ -60,7 +60,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BUN_VERSION: 1.4.2
+  BUN_VERSION: 1.4.5
   # The mongod binary mongodb-memory-server downloads (cached below).
   MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb-binaries
   REQUIRE_MONGO: "1"
@@ -158,7 +158,7 @@ jobs:
   agent-root:
     runs-on: ubuntu-24.04
     container:
-      image: oven/bun:1.4.2
+      image: oven/bun:1.4.5
       options: --user root
     env:
       REQUIRE_ROOT_TESTS: "1"

@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
-  <img alt="Runtime: Bun 1.4.2" src="https://img.shields.io/badge/bun-1.4.2-black">
+  <img alt="Runtime: Bun 1.4.5" src="https://img.shields.io/badge/bun-1.4.5-black">
 </p>
 
 <p align="center">
@@ -100,7 +100,7 @@ More in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Try it on your computer
 
-You need [Bun](https://bun.sh) 1.4.2 and nothing else. No cloud account, no Docker, no payment provider: game servers run as local stand-ins, so the whole panel works.
+You need [Bun](https://bun.sh) 1.4.5 and nothing else. No cloud account, no Docker, no payment provider: game servers run as local stand-ins, so the whole panel works.
 
 ```bash
 bun install && bun run setup   # .env files with generated secrets, a MongoDB binary, typed env

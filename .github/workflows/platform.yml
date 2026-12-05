@@ -139,7 +139,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - name: Typecheck infra (and scripts/)
         working-directory: packages/infra
@@ -241,7 +241,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
       # Inputs reach the shell only through env, and only known values pass
       # (the choice inputs already limit them; this also covers API dispatches).
       - name: Validate inputs

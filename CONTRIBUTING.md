@@ -25,7 +25,7 @@ you spend time on it.
 
 ## Setup
 
-1. Install [Bun](https://bun.sh) **1.4.2** (the `packageManager` version).
+1. Install [Bun](https://bun.sh) **1.4.5** (the `packageManager` version).
 2. `bun install && bun run setup` at the repository root. `setup` copies each
    app's `.env.example` to `.env` (never replacing one you have), generates
    `BETTER_AUTH_SECRET` and `WAKER_TOKEN`, downloads the `mongod` binary and

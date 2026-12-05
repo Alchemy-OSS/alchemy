@@ -78,7 +78,7 @@ describe("bake user data", () => {
 		expect(verify).toBeGreaterThan(script.lastIndexOf("retry docker pull"));
 		expect(finish).toBeGreaterThan(verify);
 		for (const check of [
-			'[ "$(/usr/local/bin/bun --version 2>/dev/null || true)" = "1.4.2" ]',
+			'[ "$(/usr/local/bin/bun --version 2>/dev/null || true)" = "1.4.5" ]',
 			'process.versions.node.split(".")[0]) < 26',
 			`'${IMAGE_A}' '${IMAGE_B}'`,
 		]) {

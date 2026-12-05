@@ -27,13 +27,13 @@ bun run --cwd packages/e2e e2e               # Playwright (core, v5, v6, v7)
 fails when a Mongo suite skips a test or logs `MongoDB unavailable`, so
 the authorization matrix and every other Mongo-backed test really run. The
 agent's root-only tests need `sudo REQUIRE_ROOT_TESTS=1 bun test --timeout 60000`
-in `apps/agent` (or the `oven/bun:1.4.2` container as root, like the
+in `apps/agent` (or the `oven/bun:1.4.5` container as root, like the
 `agent-root` job). Paste the commands you ran and their summary lines in
 the pull request ("How it was tested").
 
 ## Suites
 
-Every suite uses `bun test` (Bun 1.4.2). Run a suite with `bun run test` in its
+Every suite uses `bun test` (Bun 1.4.5). Run a suite with `bun run test` in its
 package directory (`bun run test:mongo` for server and e2e-stack, which
 have Mongo-backed tests), all of them from the root with `bun run test` (the
 gate) or `bun run test:quick` (see below), or with `bunx turbo test` (the `test` task is uncached and passes
@@ -142,7 +142,7 @@ a failure:
   The first run downloads a `mongod` binary into `MONGOMS_DOWNLOAD_DIR`
   (CI caches it).
 - **`REQUIRE_ROOT_TESTS=1`.** The agent's uid-dropping tests need root. The
-  `agent-root` job runs the agent suite as root in the `oven/bun:1.4.2`
+  `agent-root` job runs the agent suite as root in the `oven/bun:1.4.5`
   container with this flag, and fails if any test is skipped. Locally:
 
   ```bash

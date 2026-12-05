@@ -43,11 +43,11 @@ const SSH_PUBLIC_KEY =
 const AUTHORIZED_KEYS_DELIMITER = "ALCHEMY_AUTHORIZED_KEYS";
 
 /** Bun release installed on every VM (matches the repo's `packageManager`). */
-export const BUN_VERSION = "1.4.2";
+export const BUN_VERSION = "1.4.5";
 /** SHA-256 of the official `bun-linux-<arch>.zip` assets of {@link BUN_VERSION}. */
 export const BUN_SHA256 = {
-	aarch64: "54328bbc2d9c8e0c9f892c544d66c57a83b84139e34909e5ee81758f1ac8fda7",
-	x64: "36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913",
+	aarch64: "18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84",
+	x64: "94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb",
 } as const;
 /**
  * Installer written to every VM by cloud-init. The agent and waker
