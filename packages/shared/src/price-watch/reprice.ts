@@ -1,5 +1,7 @@
 import { MIN_SELLABLE_MARGIN } from "../economics";
-import { getPlan, PRICE_ZONES, type PriceZoneId, planPricesIn } from "../plans";
+import { locationPriceRatio } from "../hetzner-offers";
+import { planPricesIn } from "../location-prices";
+import { getPlan, PRICE_ZONES, type PriceZoneId } from "../plans";
 import {
 	ADDON_PRICE_FIELDS,
 	type AddonPriceField,
@@ -23,8 +25,8 @@ import { type PriceItem, priceItems, snapshotZoneEconomicsFor } from "./items";
  * monthly price). Prices are never lowered automatically.
  *
  * Zone prices are never stored: a plan's price in a zone is always its
- * Europe base price through `planPricesIn` (base × the zone's
- * `PRICE_ZONES` multiplier). A zone that needs more raises the base price
+ * Europe base price through `planPricesIn` (base × Hetzner's price
+ * ratio for the plan there). A zone that needs more raises the base price
  * to the lowest step whose zone price is enough.
  */
 
@@ -109,7 +111,12 @@ function basePriceFor(
 	const base = { ...plan, ...bookPlanPrices(book, plan.id) };
 	const zonePrice = (basePrice: number) =>
 		planPricesIn({ ...base, [item.field]: basePrice }, location)[item.field];
-	let candidate = stepAtLeast(required / zone.multiplier, rounding);
+	// Start at base × ratio and step up (the asleep price does not scale,
+	// and rounding up can make a lower step enough).
+	let candidate = stepAtLeast(
+		required / locationPriceRatio(plan, location),
+		rounding
+	);
 	while (zonePrice(candidate) < required - MARGIN_EPSILON) {
 		candidate = nextPriceStep(candidate, rounding);
 	}

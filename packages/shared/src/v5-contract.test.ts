@@ -38,8 +38,6 @@ import {
 } from "./availability";
 import {
 	COST_ASSUMPTIONS,
-	costAssumptionsFromPricing,
-	HetznerPricingResponseSchema,
 	MIN_FULL_MONTH_NET_MARGIN,
 	MIN_SELLABLE_MARGIN,
 	MIN_USAGE_RATE_MARKUP,
@@ -59,6 +57,10 @@ import {
 	resolveGameEnv,
 } from "./games";
 import {
+	costAssumptionsFromPricing,
+	HetznerPricingResponseSchema,
+} from "./hetzner-pricing";
+import {
 	consentStatus,
 	LEGAL_DOCUMENT_LIST,
 	LEGAL_TEMPLATE_BANNER,
@@ -73,6 +75,7 @@ import {
 } from "./legal";
 import { NOTIFICATION_EVENT_INFO, NOTIFICATION_EVENTS } from "./notifications";
 import { API_ROUTES, buildOpenApiDocument, V5_ROUTES } from "./openapi";
+import { validatePlanChange } from "./plan-change";
 import {
 	billedRunningMinutes,
 	COMING_SOON_LOCATIONS,
@@ -84,7 +87,9 @@ import {
 	LEGACY_PLAN_IDS,
 	LegacyPlanIdSchema,
 	LOCATION_LIST,
+	LocationIdSchema,
 	legacyPlanId,
+	NetworkZoneSchema,
 	networkZoneOf,
 	PLAN_LIST,
 	PLANS,
@@ -99,7 +104,6 @@ import {
 	TRIAL,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 	usageRateCents,
-	validatePlanChange,
 	volumeFloorGb,
 } from "./plans";
 
@@ -198,26 +202,19 @@ describe("v5 plans (B1)", () => {
 		}
 	});
 
-	test("launch is EU-only; other regions are coming soon", () => {
-		expect([...LAUNCH_LOCATIONS]).toEqual(["fsn1", "nbg1", "hel1"]);
+	test("every region is open: Europe, the US and Singapore", () => {
+		expect([...LAUNCH_LOCATIONS]).toEqual([...LocationIdSchema.options]);
 		for (const location of LOCATION_LIST) {
-			expect(location.comingSoon).toBe(!isLocationOpen(location.id));
-			const sellableHere = SELLABLE_PLAN_LIST.some((plan) =>
-				planSellableIn(plan, location.id)
-			);
-			expect(sellableHere).toBe(!location.comingSoon);
+			expect(location.comingSoon).toBe(false);
+			expect(isLocationOpen(location.id)).toBe(true);
+			expect(planSellableIn(PLANS.spark, location.id)).toBe(true);
 		}
-		expect([...COMING_SOON_LOCATIONS].sort()).toEqual(["ash", "hil", "sin"]);
+		expect([...COMING_SOON_LOCATIONS]).toEqual([]);
 		expect(planSellableIn(PLANS.titan, "fsn1")).toBe(false);
-		expect(planSellableIn(PLANS.colossus, "hel1")).toBe(true);
-		expect(planSellableIn(PLANS.colossus, "ash")).toBe(false);
 	});
 
-	test("one EU waker serves every launch location", () => {
-		expect([...LAUNCH_WAKER_NETWORK_ZONES]).toEqual(["eu-central"]);
-		for (const location of LAUNCH_LOCATIONS) {
-			expect(networkZoneOf(location)).toBe("eu-central");
-		}
+	test("a waker runs in every network zone with an open location", () => {
+		expect([...LAUNCH_WAKER_NETWORK_ZONES]).toEqual(NetworkZoneSchema.options);
 		expect(networkZoneOf("sin")).toBe("ap-southeast");
 	});
 
@@ -250,13 +247,13 @@ describe("v5 plans (B1)", () => {
 			target: PLANS.ember,
 		});
 		expect(down.ok ? null : down.code).toBe("volume_shrink");
-		const usOnly = validatePlanChange({
+		const inUs = validatePlanChange({
 			current: PLANS.inferno,
 			game: java,
 			location: "ash",
 			target: PLANS.blaze,
 		});
-		expect(usOnly.ok ? null : usOnly.code).toBe("unavailable_in_location");
+		expect(inUs).toMatchObject({ ok: true, serverTypeChanges: true });
 	});
 
 	test("an existing Volume is never shrunk by the new, smaller plan sizes", () => {

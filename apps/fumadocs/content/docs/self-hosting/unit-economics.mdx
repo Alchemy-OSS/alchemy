@@ -5,9 +5,12 @@ icon: Calculator
 ---
 
 Every price the platform sells must cover what Hetzner charges for it. The cost
-model lives in `packages/shared/src/economics.ts`, the prices in
-`packages/shared/src/plans.ts`, and `scripts/check-unit-economics.ts` compares them
-against Hetzner's **live** prices.
+model lives in `packages/shared/src/economics.ts`, the Europe base prices in
+`packages/shared/src/plans.ts`, what Hetzner sells for each plan in each price
+zone in `packages/shared/src/hetzner-offers.ts`, and the prices per location in
+`packages/shared/src/location-prices.ts`. `scripts/check-unit-economics.ts`
+compares them against Hetzner's **live** prices (read with
+`packages/shared/src/hetzner-pricing.ts`).
 
 ## The current lineup
 
@@ -28,8 +31,12 @@ All amounts are USD cents excluding VAT.
 | Static IP add-on | One Floating IPv4 per month, for every hour the server exists |
 
 - **Gross margin** = (price − cost) ÷ price, before payment fees.
-- **Net margin** = (price × 0.93 − 50¢ − cost) ÷ (price × 0.93 − 50¢): after Polar's
-  fee of 7% + 50¢ per invoice.
+- **Net margin** = (price − fee − cost) ÷ (price − fee), after Polar's fee on one
+  invoice (`POLAR_FEE`, `polarFeeCents`). Polar's Starter plan takes 5% + 50¢ per
+  transaction, plus 1.5% for a card issued outside the US, and takes the
+  percentage of the total **with tax**. The check assumes the worst case, the
+  highest tax rate of 27% (EU VAT), so the fee is (5% + 1.5%) × 1.27 = 8.255% of
+  our price + 50¢.
 - **The gate:** every price **on sale** (each sellable plan's monthly, running and
   hibernated price, and both add-on prices) needs at least
   <Fact name="minSellableMargin" /> gross margin. Retired plans (Large Dedicated, Extra Large Dedicated) are
@@ -48,14 +55,30 @@ Things that make costs move:
   announces a price change.
 - **Exchange rate.** Hetzner bills in EUR. The script converts with a buffered rate of
   1.19 USD per EUR; if EUR/USD rises above that, margins shrink.
-- **Location.** Hetzner's prices differ per location, so plan prices do too. The
-  prices in `plans.ts` are the **Europe base**, costed on the most expensive EU
-  location (Nuremberg and Falkenstein; Helsinki is about 15% cheaper). Other price
-  zones multiply them (`PRICE_ZONES`): Singapore × 1.35, United States × 1.8. The
-  script checks every zone that has a sellable plan against that zone's own costs.
+- **Location.** Hetzner's prices differ per location, so plan prices do too.
+  Locations, network zones and price zones (Europe, United States, Singapore) are
+  in `locations.ts`. The prices in `plans.ts` are the **Europe base**, costed on
+  the most expensive EU location (Nuremberg and Falkenstein; Helsinki is about 15%
+  cheaper). Every other zone multiplies them by Hetzner's own ratio for each plan
+  (`locationPriceRatio`): (Hetzner's monthly price there + IPv4) ÷ (Nuremberg
+  monthly price + IPv4), rounded up to 2 decimals. `planPricesIn` and
+  `planInLocation` apply it. The asleep price does not scale: it covers only the
+  Volume, which costs the same everywhere. The check runs for every zone, against
+  that zone's own costs from the offer table.
 - **Server line.** Since 2026-11-28 every sellable plan runs on Regular Performance
-  CPX (`cpx22`, `cpx32`, `cpx42`, `cpx62`). The cost-optimized CX line is almost
-  never in stock; it costs about a quarter of CPX, which is why the prices rose.
+  CPX (`cpx22`, `cpx32`, `cpx42`, `cpx62` in Europe and Singapore). The
+  cost-optimized CX line is almost never in stock; it costs about a quarter of CPX,
+  which is why the prices rose. The US sells only the first CPX generation: Small
+  is `cpx21` (3 vCPU instead of 2), Medium `cpx31`, Large `cpx41` (240 GB local
+  disk instead of 320 GB) and Extra Large `cpx51` (360 GB instead of 640 GB).
+  `HETZNER_OFFERS` holds the server type, EUR prices, specs and included traffic
+  of every plan in every zone, and `planServerTypeIn(plan, location)` gives the
+  type to create there.
+- **Traffic.** Hetzner includes 20 TB of outgoing traffic a month per server in
+  Europe, 2, 3, 4 and 5 TB (Small to Extra Large) in the US, and only 1, 2, 3 and
+  5 TB in Singapore, where each extra TB costs €7.40. The prices do not cover
+  unlimited traffic in Singapore: Singapore Small breaks even near 1.45 TB a month.
+  `zone-economics.test.ts` keeps every Singapore plan above 0.4 TB of headroom.
 - **Capacity fallbacks.** When a plan's own type is out of stock, a wake of an
   existing server may fall back to another shared type with the same memory (CX in
   the EU, the first CPX generation in the US). Each one is logged and alerted on.
@@ -95,7 +118,8 @@ automatically: a cost decrease is recorded and alerted only.
 **Polar follows.** A new version goes live once Polar has it: the watch creates or
 updates the products and meter prices through Polar's API (Polar archives replaced
 prices; existing subscriptions keep theirs). On the first start it also creates any
-missing products and meters from the live version, and stores their ids in
+missing products and meters from the live version (including the products and
+running meters of the United States and Singapore), and stores their ids in
 `polar_catalog`; ids in `POLAR_PRODUCTS` always win. A failing sync retries with a
 growing wait and alerts at the 1st, 4th, 16th failure and so on.
 
@@ -157,19 +181,26 @@ The script reads `GET https://api.hetzner.cloud/v1/pricing`, converts it to cost
 and prints cost against price for every plan and the add-on, once per price zone:
 
 ```
-Unit economics, Europe (base price x 1) (snapshot prices, 2026-11-28; minimum gross margin 10.0%)
+Unit economics, Europe (Hetzner's price ratio per plan) (snapshot prices, 2026-11-28; minimum gross margin 10.0%)
 plan      sellable  price/mo  cost/mo   gross    net      run/h gross  hib/h gross  net@50%
-spark     yes       $29.99    $24.81    17.3%    9.4%     28.5%        30.1%        45.7%
-ember     yes       $57.99    $44.87    22.6%    16.0%    28.0%        30.1%        49.4%
+spark     yes       $29.99    $24.81    17.3%    8.2%     28.5%        30.1%        45.0%
+ember     yes       $57.99    $44.87    22.6%    14.9%    28.0%        30.1%        48.7%
 …
-static-ip yes       $4.99     $3.57     28.5%    13.8%    30.1%
+static-ip yes       $4.99     $3.57     28.5%    12.5%    30.1%
 
-Unit economics, Singapore (base price x 1.35) (snapshot prices, 2026-11-28; minimum gross margin 10.0%)
+Unit economics, United States (Hetzner's price ratio per plan) (snapshot prices, 2026-11-28; minimum gross margin 10.0%)
 plan      sellable  price/mo  cost/mo   gross    net      run/h gross  hib/h gross  net@50%
-spark     yes       $39.99    $33.14    17.1%    9.7%     28.7%        48.2%        46.1%
+spark     yes       $48.99    $39.68    19.0%    10.7%    29.7%        30.1%        46.9%
+…
+
+Unit economics, Singapore (Hetzner's price ratio per plan) (snapshot prices, 2026-11-28; minimum gross margin 10.0%)
+plan      sellable  price/mo  cost/mo   gross    net      run/h gross  hib/h gross  net@50%
+spark     yes       $40.99    $33.14    19.2%    10.7%    29.6%        30.1%        46.7%
 …
 OK: every sellable price has at least 10.0% gross margin.
 ```
+
+Every zone passes. The lowest full-month net margin is Europe Small at 8.2%.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -196,16 +227,40 @@ price by then. Never lower the gate to make it pass.
 In usage mode the API sends `gameserver.runtime` events with `metadata.state`
 (`running`, `hibernated` or `static_ip`) and `metadata.minutes`. Create one Polar
 meter per plan and state, filtering on `metadata.planId` and `metadata.state` and
-summing `metadata.minutes`. The price watch creates these meters and the products
-in Polar by itself (see above); the script prints the same per-minute prices
-(hourly cents ÷ 60, rounded up at Polar's 12 decimals):
+summing `metadata.minutes`.
+
+Running minutes cost more in the United States and Singapore, so they have their
+own events and meters. Running minutes of a server there are sent as
+`gameserver.runtime.us` or `gameserver.runtime.sin` and counted by the meters
+`meter:<plan>:running:us` and `meter:<plan>:running:sin`, priced at that zone's
+hourly price. Europe running minutes, asleep minutes and add-on minutes keep the
+`gameserver.runtime` event and its meters, because their price is the same in
+every zone. Each plan keeps one usage product (slug `spark` and so on) that
+carries the metered price of every zone.
+
+Subscription billing uses one fixed-price product per plan and price zone: the
+`POLAR_PRODUCTS` slugs `spark` (Europe), `spark-us` and `spark-sin`, and likewise
+for `ember`, `blaze` and `colossus` (`planZoneSlug`). Their Polar catalog keys are
+`plan:spark`, `plan:spark:us` and `plan:spark:sin` (`planZoneKey`).
+
+The price watch creates these meters and the products in Polar by itself (see
+above); the script prints the same per-minute prices (hourly cents ÷ 60, rounded
+up at Polar's 12 decimals), one line per zone and plan:
 
 ```
 Polar meter prices (cents per minute):
-  spark     running 0.09167  hibernated 0.00333
-  ember     running 0.16500  hibernated 0.00667
-  blaze     running 0.32500  hibernated 0.01667
-  colossus  running 0.61500  hibernated 0.03333
+  eu   spark     running 0.09167  hibernated 0.00333
+  eu   ember     running 0.16500  hibernated 0.00667
+  eu   blaze     running 0.32500  hibernated 0.01667
+  eu   colossus  running 0.61500  hibernated 0.03333
+  us   spark     running 0.15000  hibernated 0.00333
+  us   ember     running 0.29167  hibernated 0.00667
+  us   blaze     running 0.56333  hibernated 0.01667
+  us   colossus  running 1.12667  hibernated 0.03333
+  sin  spark     running 0.12500  hibernated 0.00333
+  sin  ember     running 0.22833  hibernated 0.00667
+  sin  blaze     running 0.44000  hibernated 0.01667
+  sin  colossus  running 0.81833  hibernated 0.03333
   static-ip exists  0.01167
   minimum   gameserver.minimum sum(metadata.cents) at 1.00000 per unit
 ```
@@ -219,15 +274,12 @@ the metered usage) once per user for that month, deduplicated by
 Do not set any separate monthly minimum in Polar. The shortfall event already covers
 it, so a Polar minimum would charge the shortfall twice.
 
-The meter prices are the Europe base prices. Billing has one meter price per plan and
-state, so it cannot charge another zone's prices yet. Keep a zone whose multiplier is
-not 1 (Singapore, United States) out of `LAUNCH_LOCATIONS` until billing charges that
-zone's prices; a unit test enforces this.
-
 ## Updating the snapshot
 
 `COST_ASSUMPTIONS_BY_ZONE` in `economics.ts` holds the offline snapshots the unit
-tests use, one per price zone with a sellable plan (`COST_ASSUMPTIONS` is the Europe
-one). When the live check shows different costs, update the snapshots (with their
-`asOf` date) in the same pull request as any price change, so the tests keep guarding
-the real numbers.
+tests use, one per price zone (`COST_ASSUMPTIONS` is the Europe one). They are
+built from `HETZNER_OFFERS` in `hetzner-offers.ts`. When the live check shows
+different costs, update the offer table (with `HETZNER_PRICES_AS_OF`) in the same
+pull request as any price change, so the tests keep guarding the real numbers. The
+offer table also sets the price ratio of every zone, so a change there moves the
+US and Singapore prices too.

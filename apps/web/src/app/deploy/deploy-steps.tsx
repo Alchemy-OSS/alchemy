@@ -2,6 +2,7 @@
 
 import type { PlanAvailabilityResponse } from "@alchemy/shared/availability";
 import type { GameDefinition, GameVariable } from "@alchemy/shared/games";
+import { planInLocation } from "@alchemy/shared/location-prices";
 import { optionLabel } from "@alchemy/shared/option-labels";
 import {
 	formatCents,
@@ -223,7 +224,9 @@ export function StepPlan({
 				</p>
 			) : null}
 			<div className="grid gap-2">
-				{SELLABLE_PLAN_LIST.map((plan) => {
+				{SELLABLE_PLAN_LIST.map((base) => {
+					// With a region chosen, its price and server; else the Europe base.
+					const plan = region ? planInLocation(base, region.id) : base;
 					const supported = planSupportsGame(plan, game);
 					const reason = planReason({
 						availability,
@@ -277,11 +280,14 @@ export function StepPlan({
 					);
 				})}
 			</div>
-			{billingMode === "usage" ? (
-				<p className="mt-3 text-[13px] text-muted-foreground">
-					{BILLED_PER_STARTED_HOUR} {USAGE_MINIMUM_NOTE}
-				</p>
-			) : null}
+			<p className="mt-3 text-[13px] text-muted-foreground">
+				{region
+					? `Prices in ${region.city}.`
+					: "Prices in Europe. The United States and Singapore cost more; the next step shows each region's price."}
+				{billingMode === "usage"
+					? ` ${BILLED_PER_STARTED_HOUR} ${USAGE_MINIMUM_NOTE}`
+					: null}
+			</p>
 			<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
 		</fieldset>
 	);

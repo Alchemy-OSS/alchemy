@@ -1,5 +1,6 @@
 import { EXTRA_STORAGE_ADDON } from "./addons";
-import { formatCents, type Plan, type PlanChangeCheck } from "./plans";
+import type { PlanChangeCheck } from "./plan-change";
+import { formatCents, type Plan } from "./plans";
 
 /**
  * Extra storage (`EXTRA_STORAGE_ADDON` in `./addons`): a server whose data

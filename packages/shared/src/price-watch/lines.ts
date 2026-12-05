@@ -1,7 +1,8 @@
+import { planServerTypes } from "../hetzner-offers";
 import {
 	type HetznerPricingResponse,
 	HetznerPricingResponseSchema,
-} from "../economics";
+} from "../hetzner-pricing";
 import { PLAN_LIST } from "../plans";
 
 /**
@@ -77,7 +78,7 @@ export function priceSetFromPricing(body: unknown): PriceSet {
 	}
 	const { pricing } = parsed.data;
 	const lines: PriceLines = {};
-	const types = new Set(PLAN_LIST.map((plan) => plan.hetznerServerType));
+	const types = new Set(PLAN_LIST.flatMap(planServerTypes));
 	for (const type of pricing.server_types) {
 		if (!types.has(type.name)) {
 			continue;

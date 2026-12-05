@@ -10,7 +10,7 @@ import { useCallback, useState } from "react";
 import { ChoiceCard } from "@/components/choice-card";
 import { LocationName } from "@/components/location-flag";
 import { WaitlistForm } from "@/components/waitlist-form";
-import { comingSoonSummary, regionGroups } from "@/lib/availability";
+import { regionGroups } from "@/lib/availability";
 import {
 	type BillingMode,
 	locationExtraLabel,
@@ -38,7 +38,7 @@ export function StepRegion({
 }) {
 	const priceNote = (location: LocationInfo) =>
 		plan ? locationExtraLabel(plan, location.id, billingMode) : undefined;
-	const { comingSoon, open, unavailable } = regionGroups(plan, availability);
+	const { open, unavailable } = regionGroups(plan, availability);
 	const available = open.filter((option) => option.stock === "available");
 	const soldOut = open.filter((option) => option.stock === "sold_out");
 	return (
@@ -74,7 +74,9 @@ export function StepRegion({
 					gameId={gameId}
 					locations={soldOut.map((option) => option.location)}
 					planId={plan.id}
-					reason="sold_out"
+					priceNotes={Object.fromEntries(
+						soldOut.map(({ location }) => [location.id, priceNote(location)])
+					)}
 					title="Sold out right now"
 				/>
 			) : null}
@@ -106,18 +108,6 @@ export function StepRegion({
 					</div>
 				</div>
 			) : null}
-			{comingSoon.length > 0 ? (
-				<RegionWaitlistGroup
-					description={`${comingSoonSummary()} are coming soon. We'll email you when a region opens.`}
-					gameId={gameId}
-					locations={comingSoon}
-					priceNotes={Object.fromEntries(
-						comingSoon.map((location) => [location.id, priceNote(location)])
-					)}
-					reason="region_coming_soon"
-					title="US & Asia: coming soon"
-				/>
-			) : null}
 		</fieldset>
 	);
 }
@@ -127,7 +117,6 @@ function RegionWaitlistGroup({
 	description,
 	locations,
 	priceNotes,
-	reason,
 	planId,
 	gameId,
 }: {
@@ -136,7 +125,6 @@ function RegionWaitlistGroup({
 	locations: LocationInfo[];
 	/** What each region adds to the plan's Europe price, by location id. */
 	priceNotes?: Partial<Record<string, string>>;
-	reason: "sold_out" | "region_coming_soon";
 	planId?: Plan["id"];
 	gameId: GameDefinition["id"] | undefined;
 }) {
@@ -154,7 +142,6 @@ function RegionWaitlistGroup({
 						location={location}
 						planId={planId}
 						priceNote={priceNotes?.[location.id]}
-						reason={reason}
 					/>
 				))}
 			</div>
@@ -162,27 +149,25 @@ function RegionWaitlistGroup({
 	);
 }
 
-/** A region that can't be picked (sold out / coming soon) with an inline waitlist. */
+/** A region where the plan is sold out, with an inline waitlist. */
 function WaitlistRegionCard({
 	location,
 	priceNote,
-	reason,
 	planId,
 	gameId,
 }: {
 	location: LocationInfo;
 	priceNote?: string;
-	reason: "sold_out" | "region_coming_soon";
 	planId?: Plan["id"];
 	gameId: GameDefinition["id"] | undefined;
 }) {
 	const [open, setOpen] = useState(false);
 	const show = useCallback(() => setOpen(true), []);
 	// Same two lines as an open region card: city, then country, status and
-	// what the region adds to the price ("USA · Coming soon · +$24.00/mo").
+	// what the region adds to the price ("USA · Sold out · +$19.00/mo").
 	const meta = [
 		location.country === location.city ? null : location.country,
-		reason === "sold_out" ? "Sold out" : "Coming soon",
+		"Sold out",
 		priceNote,
 	]
 		.filter(Boolean)
@@ -202,12 +187,8 @@ function WaitlistRegionCard({
 						gameId={gameId}
 						location={location.id}
 						planId={planId}
-						reason={reason}
-						title={
-							reason === "sold_out"
-								? `Notify me when it's back in ${location.city}`
-								: undefined
-						}
+						reason="sold_out"
+						title={`Notify me when it's back in ${location.city}`}
 					/>
 				) : (
 					<Button onClick={show} size="sm" type="button" variant="outline">

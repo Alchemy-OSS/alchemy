@@ -3,7 +3,7 @@
 import type { GameServerDto } from "@alchemy/shared/api";
 import { getGame } from "@alchemy/shared/games";
 import { hasPermission, serverAccess } from "@alchemy/shared/permissions";
-import { formatCents, getPlan, LOCATIONS } from "@alchemy/shared/plans";
+import { formatCents, LOCATIONS } from "@alchemy/shared/plans";
 import type { Stats } from "@alchemy/shared/protocol";
 import { Badge } from "@alchemy/ui/components/badge";
 import { Button, buttonVariants } from "@alchemy/ui/components/button";
@@ -38,6 +38,7 @@ import {
 import { formatMemory, formatRate, formatRelativeTime } from "@/lib/format";
 import { createHoverIntent, prefetchPanelTab } from "@/lib/panel/prefetch";
 import { panelKeys } from "@/lib/panel/queries";
+import { serverPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { DASHBOARD_IDLE_POLL_MS } from "@/lib/server-status";
 import { formatFreeHours } from "@/lib/trial";
@@ -95,7 +96,7 @@ function CardFooterStatus({ server }: { server: GameServerDto }) {
 }
 
 function serverMeta(server: GameServerDto) {
-	const plan = getPlan(server.planId);
+	const plan = serverPlan(server);
 	const location = LOCATIONS[server.location];
 	return {
 		game: getGame(server.gameId),
@@ -109,7 +110,7 @@ function serverMeta(server: GameServerDto) {
 
 /** The server's rate (hourly on usage billing); null when it is free. */
 function priceLabel(server: GameServerDto): string | null {
-	const plan = getPlan(server.planId);
+	const plan = serverPlan(server);
 	if (!plan || server.trial || server.billing.mode === "free") {
 		return null;
 	}
@@ -511,7 +512,10 @@ export function ServerRow({
 									{location ? (
 										<>
 											{" · "}
-											<LocationFlag className={INLINE_FLAG} location={location} />
+											<LocationFlag
+												className={INLINE_FLAG}
+												location={location}
+											/>
 											{location.city}
 										</>
 									) : null}

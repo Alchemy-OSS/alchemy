@@ -2,6 +2,7 @@ import {
 	GameServer,
 	type GameServerFields,
 } from "@alchemy/db/models/game-server.model";
+import { planZoneKey } from "@alchemy/shared/location-prices";
 import { type LocationId, priceZoneOf } from "@alchemy/shared/plans";
 import { addonUnit, planUnit } from "@alchemy/shared/price-watch/items";
 
@@ -24,7 +25,11 @@ export interface SubscriptionRef {
 	currentPeriodEnd: Date | null;
 	location: string;
 	mode: PaidMode;
-	/** `plan:<id>` or `addon:<id>`: the Polar product it pays. */
+	/**
+	 * The Polar product it pays: `plan:<id>` (usage, or a subscription in
+	 * Europe), `plan:<id>:<zone>` (a subscription in another price zone,
+	 * `planZoneKey`) or `addon:<id>`.
+	 */
 	productKey: string;
 	serverId: string;
 	serverName: string;
@@ -57,7 +62,15 @@ export function subscriptionRefs(server: ServerRecord): SubscriptionRef[] {
 		refs.push({
 			...base,
 			addonsOn: billing.mode === "usage" ? billedAddonIds(server) : [],
-			productKey: `plan:${server.planId}`,
+			// Subscription billing sells a product per plan and price zone;
+			// usage billing one per plan (its meters price every zone).
+			productKey:
+				billing.mode === "subscription"
+					? planZoneKey(
+							server.planId,
+							priceZoneOf(server.location as LocationId).id
+						)
+					: `plan:${server.planId}`,
 			subscriptionId: billing.subscriptionId,
 		});
 	}

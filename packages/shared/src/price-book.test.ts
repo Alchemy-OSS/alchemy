@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
 import { STATIC_IP_ADDON } from "./addons";
-import { PLAN_LIST, PLANS, planPricesIn, SELLABLE_PLAN_LIST } from "./plans";
+import { planPricesIn } from "./location-prices";
+import { PLAN_LIST, PLANS, SELLABLE_PLAN_LIST } from "./plans";
 import {
 	bookPlanPrices,
 	currentPriceBook,
@@ -45,7 +46,7 @@ describe("installPriceBook", () => {
 		expect(
 			PLAN_LIST.find((plan) => plan.id === "spark")?.priceHourlyCents
 		).toBe(6.1);
-		expect(planPricesIn(PLANS.spark, "sin").priceMonthlyCents).toBe(4399);
+		expect(planPricesIn(PLANS.spark, "sin").priceMonthlyCents).toBe(4499);
 		expect(currentPriceBook().version).toBe(1);
 	});
 

@@ -2,6 +2,7 @@
 
 import type { GameServerDto } from "@alchemy/shared/api";
 import { GAMES, type GameDefinition } from "@alchemy/shared/games";
+import { planInLocation } from "@alchemy/shared/location-prices";
 import {
 	hasPermission,
 	type Permission,
@@ -51,7 +52,8 @@ export function buildPanelValue(server: GameServerDto): PanelValue {
 		game: GAMES[server.gameId],
 		isOwner: access.role === "owner",
 		location: LOCATIONS[server.location],
-		plan: PLANS[server.planId],
+		// The plan as sold in the server's location: its prices and server.
+		plan: planInLocation(PLANS[server.planId], server.location),
 		server,
 	};
 }

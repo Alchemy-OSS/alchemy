@@ -6,13 +6,16 @@ import {
 	planChangeWithExtraStorage,
 } from "@alchemy/shared/extra-storage";
 import type { GameDefinition } from "@alchemy/shared/games";
+import { planInLocation } from "@alchemy/shared/location-prices";
+import {
+	type PlanChangeCheck,
+	validatePlanChange,
+} from "@alchemy/shared/plan-change";
 import {
 	formatCents,
 	type LocationId,
 	type Plan,
-	type PlanChangeCheck,
 	planBillableIn,
-	validatePlanChange,
 } from "@alchemy/shared/plans";
 
 import {
@@ -88,7 +91,9 @@ export function planOptions(input: {
 	salePauses?: SalePauses;
 }): PlanOption[] {
 	const { extraStorage } = input;
-	return input.plans.map((plan) => {
+	// Targets at the server's location's prices and server type.
+	return input.plans.map((base) => {
+		const plan = planInLocation(base, input.location);
 		const check = validatePlanChange({
 			current: input.current,
 			currentVolumeGb: extraStorage?.dataDiskGb,

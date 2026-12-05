@@ -8,7 +8,7 @@ import {
 import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
 	getPlan,
-	PLAN_LIST,
+	type LocationId,
 	type Plan,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
@@ -19,6 +19,7 @@ import { createLogger, errorMessage } from "../lib/logger";
 import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "../services/activity";
 import type { ServerStore } from "../services/server-store";
+import { planProductId, productPaysForPlan } from "./plan-products";
 
 const log = createLogger("billing");
 
@@ -172,9 +173,9 @@ export class BillingService {
 		return this.options.polar;
 	}
 
-	productIdForPlan(planId: string): string | null {
-		const plan = getPlan(planId);
-		return plan ? (this.options.products[plan.polarSlug] ?? null) : null;
+	/** Polar product of a plan in a location (per price zone, `planProductSlug`). */
+	productIdForPlan(planId: string, location: LocationId): string | null {
+		return planProductId(this.options.products, this.mode, planId, location);
 	}
 
 	/** Polar product of an add-on (`POLAR_PRODUCTS[<polarSlug>]`). */
@@ -233,7 +234,7 @@ export class BillingService {
 
 	/** Create a Polar checkout for a pending server. */
 	async createCheckout(
-		server: Pick<GameServerDoc, "_id" | "planId" | "slug">,
+		server: Pick<GameServerDoc, "_id" | "location" | "planId" | "slug">,
 		user: CheckoutUser
 	): Promise<{ id: string; url: string }> {
 		const { polar } = this.options;
@@ -243,10 +244,10 @@ export class BillingService {
 				"billing_not_configured"
 			);
 		}
-		const productId = this.productIdForPlan(server.planId);
+		const productId = this.productIdForPlan(server.planId, server.location);
 		if (!productId) {
 			throw serviceUnavailable(
-				`No Polar product is configured for plan "${server.planId}" (POLAR_PRODUCTS)`,
+				`No Polar product is configured for plan "${server.planId}" in ${server.location} (POLAR_PRODUCTS)`,
 				"billing_not_configured"
 			);
 		}
@@ -322,10 +323,10 @@ export class BillingService {
 			return { updated: false };
 		}
 		const { polar } = this.options;
-		const productId = this.options.products[target.polarSlug];
+		const productId = this.productIdForPlan(target.id, server.location);
 		if (!(polar && productId)) {
 			throw serviceUnavailable(
-				`No Polar product is configured for plan "${target.id}" (POLAR_PRODUCTS)`,
+				`No Polar product is configured for plan "${target.id}" in ${server.location} (POLAR_PRODUCTS)`,
 				"billing_not_configured"
 			);
 		}
@@ -945,7 +946,9 @@ export class BillingService {
 			? (server.trial.upgradePlanId ?? null)
 			: null;
 		const expected = [server.planId, server.pendingPlanId, upgradePlanId]
-			.map((planId) => (planId ? this.productIdForPlan(planId) : null))
+			.map((planId) =>
+				planId ? this.productIdForPlan(planId, server.location) : null
+			)
 			.filter((id): id is string => Boolean(id));
 		const recordedSub = server.billing?.subscriptionId ?? null;
 		const inFlight = recordedSub
@@ -964,17 +967,9 @@ export class BillingService {
 	 * Static IP product and unknown products, does not.
 	 */
 	private productCoversPlan(server: GameServerDoc, productId: string): boolean {
-		if (this.expectedProducts(server).includes(productId)) {
-			return true;
-		}
-		const serverPlan = getPlan(server.planId);
-		const paidPlan = PLAN_LIST.find(
-			(plan) => this.options.products[plan.polarSlug] === productId
-		);
-		return Boolean(
-			serverPlan &&
-				paidPlan &&
-				paidPlan.priceMonthlyCents >= serverPlan.priceMonthlyCents
+		return (
+			this.expectedProducts(server).includes(productId) ||
+			productPaysForPlan(this.options.products, this.mode, productId, server)
 		);
 	}
 

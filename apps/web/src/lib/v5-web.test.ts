@@ -109,11 +109,13 @@ describe("site URLs (B8, H9)", () => {
 describe("plans on sale (B1, H10)", () => {
 	test("defaults and labels use sellable plans only", () => {
 		expect(defaultPlanFor(GAMES.cs2, "nbg1")).toBe("blaze");
-		expect(defaultPlanFor(GAMES.cs2, "sin")).toBeNull();
+		expect(defaultPlanFor(GAMES.cs2, "sin")).toBe("blaze");
 		expect(cpuLabel(PLANS.spark)).toBe("2 shared vCPU");
 		expect(cpuLabel(PLANS.inferno)).toBe("4 dedicated vCPU");
 		expect(planRegionsLabel(PLANS.titan)).toBe("Not on sale");
-		expect(planRegionsLabel(PLANS.colossus)).not.toContain("Ashburn");
+		expect(planRegionsLabel(PLANS.colossus)).toBe(
+			"Europe, United States and Singapore"
+		);
 	});
 	test("retired plans stay current and point at their successor", () => {
 		const choices = planChoices(PLANS.titan, [PLANS.spark, PLANS.colossus]);
@@ -127,10 +129,17 @@ describe("plans on sale (B1, H10)", () => {
 			retiredPlanSuccessor(PLANS.spark, () => undefined, "fsn1")
 		).toBeNull();
 	});
-	test("no free move offered where the successor is not sold (US/SG)", () => {
+	test("retired plans move to their successor in every region", () => {
 		const lookup = (id: string) => PLANS[id as "blaze" | "colossus"];
-		expect(retiredPlanSuccessor(PLANS.inferno, lookup, "ash")).toBeNull();
-		expect(retiredPlanSuccessor(PLANS.titan, lookup, "sin")).toBeNull();
+		expect(retiredPlanSuccessor(PLANS.inferno, lookup, "ash")?.id).toBe(
+			"blaze"
+		);
+		expect(retiredPlanSuccessor(PLANS.titan, lookup, "sin")?.id).toBe(
+			"colossus"
+		);
+		expect(
+			retiredPlanSuccessor(PLANS.titan, () => undefined, "sin")
+		).toBeNull();
 		const rows = planDiff(PLANS.titan, PLANS.colossus, "subscription", true);
 		expect(rows.find((r) => r.label === "Data volume")?.to).toBe(
 			"200 GB (kept)"
@@ -145,15 +154,20 @@ describe("availability (B3, M5)", () => {
 	test("plan stock per region", () => {
 		expect(planStock(PLANS.blaze, "nbg1")).toBe("available");
 		expect(planStock(PLANS.blaze, "nbg1", soldOutInNbg)).toBe("sold_out");
-		expect(planStock(PLANS.blaze, "ash")).toBe("region_closed");
+		// v6: every region is open, each at its own price.
+		expect(planStock(PLANS.blaze, "ash")).toBe("available");
+		expect(planStock(PLANS.blaze, "sin")).toBe("available");
 		expect(planStock(PLANS.titan, "fsn1")).toBe("not_offered");
 		expect(planInStockAnywhere(PLANS.blaze, { plans: {} })).toBe(false);
 	});
 	test("regions are grouped for the wizard", () => {
 		const groups = regionGroups(PLANS.blaze, soldOutInNbg);
-		expect(groups.comingSoon.map((l) => l.id).sort()).toEqual([
+		expect(groups.open.map((o) => o.location.id).sort()).toEqual([
 			"ash",
+			"fsn1",
+			"hel1",
 			"hil",
+			"nbg1",
 			"sin",
 		]);
 		expect(groups.open.find((o) => o.location.id === "nbg1")?.stock).toBe(

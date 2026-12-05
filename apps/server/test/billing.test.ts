@@ -9,7 +9,8 @@ import {
 	usageBackoffMs,
 } from "../src/billing/polar-report";
 import { BillingService } from "../src/billing/service";
-import { hourBucket, USAGE_EVENT_NAME, UsageMeter } from "../src/billing/usage";
+import { hourBucket, UsageMeter } from "../src/billing/usage";
+import { USAGE_EVENT_NAME } from "../src/billing/usage-zones";
 import { JobQueue } from "../src/provisioner/queue";
 import { ServerBus } from "../src/realtime/bus";
 import { ServerStore } from "../src/services/server-store";
