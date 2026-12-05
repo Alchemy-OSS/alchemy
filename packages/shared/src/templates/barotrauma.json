@@ -1,0 +1,40 @@
+{
+  "beta": true,
+  "configFiles": [{ "label": "Server settings", "path": "serversettings.xml" }],
+  "consoleInput": false,
+  "description": "Co-op submarine survival under the ice of Europa. Run the reactor, fix the leaks and deal with what lives outside.",
+  "family": "generic",
+  "firstBootMinutes": 10,
+  "id": "barotrauma",
+  "installSizeGb": 2,
+  "joinHint": "In the game choose Server Browser, then Direct Join, and enter this address and port.",
+  "minMemoryMb": 2048,
+  "name": "Barotrauma",
+  "ports": [
+    { "name": "game", "port": 27015, "protocol": "udp", "public": true },
+    { "name": "query", "port": 27016, "protocol": "udp", "public": true }
+  ],
+  "query": "a2s",
+  "queryPort": 27016,
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 1026340,
+    "kind": "steam",
+    "launch": ["./DedicatedServer", "-batchmode"]
+  },
+  "shortName": "Barotrauma",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "barotrauma/egg-pterodactyl-barotrauma.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "Server started",
+  "steamAppId": 602960,
+  "stop": { "signal": "INT" },
+  "stopTimeoutSeconds": 30,
+  "tier": "community",
+  "variables": []
+}

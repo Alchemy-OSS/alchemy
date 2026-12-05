@@ -1,7 +1,8 @@
 name: Image digests
 
-# v3 H5: every catalog game image is pinned by digest
-# (packages/shared/src/games.ts `image: repo@sha256:…`). Once a week this
+# v3 H5: every catalog game image is pinned by digest (`image: repo@sha256:…`
+# in the files of PINNED_FILES below, the same list as GAMES_FILES and
+# JAVA_RUNTIME_FILE in scripts/resolve-image-digests.ts). Once a week this
 # job resolves each game's `imageTag` against its registry, smoke-tests the
 # new digests and opens (or updates) a pull request with the bump.
 
@@ -17,6 +18,13 @@ permissions:
 concurrency:
   group: image-digests
   cancel-in-progress: false
+
+env:
+  PINNED_FILES: >-
+    packages/shared/src/games-legacy-source.ts
+    packages/shared/src/games-minecraft.ts
+    packages/shared/src/games-more.ts
+    packages/shared/src/java-runtime.ts
 
 jobs:
   bump:
@@ -40,7 +48,8 @@ jobs:
             echo
             echo "Each new digest was pulled for linux/amd64 and the shared + infra tests passed."
           } | tee digests.md
-          if git diff --quiet -- packages/shared/src/games.ts; then
+          # shellcheck disable=SC2086 # PINNED_FILES is a list of paths
+          if git diff --quiet -- $PINNED_FILES; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -66,13 +75,18 @@ jobs:
           set -euo pipefail
           (cd packages/shared && bun test)
           (cd packages/infra && bun test)
-          bunx biome check packages/shared/src/games.ts
+          # shellcheck disable=SC2086 # PINNED_FILES is a list of paths
+          bunx biome check $PINNED_FILES
 
       - name: Open the pull request
         if: steps.resolve.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v8
         with:
-          add-paths: packages/shared/src/games.ts
+          add-paths: |
+            packages/shared/src/games-legacy-source.ts
+            packages/shared/src/games-minecraft.ts
+            packages/shared/src/games-more.ts
+            packages/shared/src/java-runtime.ts
           branch: chore/image-digests
           commit-message: "chore(games): bump pinned game image digests"
           delete-branch: true

@@ -1,4 +1,8 @@
-import type { GameId } from "@alchemy/shared/games";
+import {
+	type CoreGameId,
+	type GameId,
+	withTemplateGames,
+} from "@alchemy/shared/games";
 import { cn } from "@alchemy/ui/lib/utils";
 import {
 	AxeIcon,
@@ -6,6 +10,7 @@ import {
 	BoxIcon,
 	CrosshairIcon,
 	FactoryIcon,
+	Gamepad2Icon,
 	type LucideIcon,
 	PawPrintIcon,
 	PickaxeIcon,
@@ -40,7 +45,7 @@ interface GameArt {
 	to: string;
 }
 
-export const GAME_ART: Record<GameId, GameArt> = {
+const CORE_GAME_ART: Record<CoreGameId, GameArt> = {
 	cs2: { from: "#f59e0b", glyph: CrosshairIcon, monogram: "CS", to: "#b45309" },
 	gmod: { from: "#60a5fa", glyph: WrenchIcon, monogram: "GM", to: "#1d4ed8" },
 	l4d2: {
@@ -94,6 +99,20 @@ export const GAME_ART: Record<GameId, GameArt> = {
 		to: "#334155",
 	},
 };
+
+/**
+ * Art of every game. A game from a template has no art of its own: it gets
+ * a neutral gamepad glyph and its short name as the code.
+ */
+export const GAME_ART: Record<GameId, GameArt> = withTemplateGames(
+	CORE_GAME_ART,
+	(game) => ({
+		from: "#a3a3a3",
+		glyph: Gamepad2Icon,
+		monogram: game.shortName.slice(0, 2).toUpperCase(),
+		to: "#404040",
+	})
+);
 
 /**
  * Background for a game banner. The design is monochrome, so this is a

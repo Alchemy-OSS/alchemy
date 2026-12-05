@@ -1,0 +1,61 @@
+{
+  "beta": true,
+  "configFiles": [{ "label": "server.cfg", "path": "fof/cfg/server.cfg" }],
+  "consoleInput": true,
+  "description": "A Wild West shooter on the Source engine. Shootouts, team modes and duels with revolvers and rifles.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+  "family": "generic",
+  "firstBootMinutes": 15,
+  "id": "fof",
+  "installSizeGb": 5,
+  "joinHint": "In the game, open the server browser, choose Favorites, then Add a Server, and enter this address.",
+  "minMemoryMb": 1024,
+  "name": "Fistful of Frags",
+  "ports": [
+    { "name": "game", "port": 27015, "protocol": "udp", "public": true },
+    { "name": "rcon", "port": 27015, "protocol": "tcp", "public": false }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 295230,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run",
+      "-game",
+      "fof",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart"
+    ]
+  },
+  "shortName": "FoF",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "fof/egg-pterodactyl-fof.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "gameserver Steam ID",
+  "stop": { "command": "quit" },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "fof_revenge",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,20}$",
+      "patternMessage": "Use only letters, digits and _, at most 20",
+      "type": "string"
+    }
+  ]
+}

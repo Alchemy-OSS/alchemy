@@ -20,6 +20,7 @@ import {
 	type GameId,
 	generatedVariableKeys,
 	heapMemoryMb,
+	isCoreGameId,
 	isLaunchArgValue,
 	isLegacyGameId,
 	LaunchArgumentError,
@@ -57,8 +58,14 @@ import { unsupportedReason } from "../src/services/mods";
 const SECRET = "s".repeat(32);
 const SERVER_ID = "507f1f77bcf86cd799439011";
 const AGENT_FEATURES = ["stop-timeout", "extra-mounts"];
-const NEW_GAMES = GAME_LIST.filter((game) => !isLegacyGameId(game.id));
-const GENERIC_GAMES = GAME_LIST.filter((game) => game.family === "generic");
+// The eight games of the more-games batch. Game templates are in the
+// registry too; they have their own file, test/game-templates.test.ts.
+const NEW_GAMES = GAME_LIST.filter(
+	(game) => isCoreGameId(game.id) && !isLegacyGameId(game.id)
+);
+const GENERIC_GAMES = GAME_LIST.filter(
+	(game) => isCoreGameId(game.id) && game.family === "generic"
+);
 
 /** The plan the definition recommends (it fits the game). */
 const planOf = (gameId: GameId): PlanId => GAMES[gameId].recommendedPlan;
@@ -537,7 +544,7 @@ describe("variable rules through the API validator", () => {
 
 describe("slug prefixes", () => {
 	test("every game has its prefix from the shared table", () => {
-		expect(GAME_SLUG_PREFIX).toEqual({
+		expect(GAME_SLUG_PREFIX).toMatchObject({
 			cs2: "cs2",
 			gmod: "gmod",
 			l4d2: "l4d2",
@@ -598,9 +605,9 @@ describe("player list files by family", () => {
 
 describe("console and wake rules from the definition", () => {
 	test("console commands: refused for games that read no stdin", () => {
-		const without = GAME_LIST.filter((game) => !game.consoleInput).map(
-			(game) => game.id
-		);
+		const without = GAME_LIST.filter(
+			(game) => isCoreGameId(game.id) && !game.consoleInput
+		).map((game) => game.id);
 		expect<string[]>(without.sort()).toEqual(
 			["palworld", "project-zomboid", "rust", "satisfactory", "valheim"].sort()
 		);
@@ -731,7 +738,10 @@ describe("clients from before the batch", () => {
 				.map((game) => game.id)
 				.sort()
 		).toEqual(["cs2", "minecraft-bedrock", "minecraft-java", "tf2"]);
-		expect(gamesForClient(GAME_LIST, ALL_CLIENT_CAPABILITIES)).toHaveLength(12);
+		// The 12 core games and the game templates.
+		expect(gamesForClient(GAME_LIST, ALL_CLIENT_CAPABILITIES)).toHaveLength(
+			GAME_LIST.length
+		);
 	});
 });
 

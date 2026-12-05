@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { GAMES, type GameId } from "./games";
+import {
+	type CoreGameId,
+	GAMES,
+	type GameId,
+	withTemplateGames,
+} from "./games";
 
 /**
  * Players (F3). The agent produces a {@link PlayersSnapshot} for the
@@ -76,8 +81,8 @@ export const PlayerActionSchema = z.enum([
 ]);
 export type PlayerAction = z.infer<typeof PlayerActionSchema>;
 
-/** Actions offered per game (order = UI order). Empty for `generic` games. */
-export const PLAYER_ACTIONS: Record<GameId, readonly PlayerAction[]> = {
+/** Actions offered per core game (order = UI order). Empty for `generic` games. */
+const CORE_PLAYER_ACTIONS: Record<CoreGameId, readonly PlayerAction[]> = {
 	cs2: ["kick", "ban", "pardon"],
 	gmod: ["kick", "ban", "pardon"],
 	l4d2: ["kick", "ban", "pardon"],
@@ -106,9 +111,16 @@ export const PLAYER_ACTIONS: Record<GameId, readonly PlayerAction[]> = {
 	valheim: [],
 };
 
-/** Read-only list files shown in the Players tab (paths relative to the data root). */
-export const PLAYER_LIST_FILES: Record<
-	GameId,
+/**
+ * Actions offered per game. A template game (community tier) has no player
+ * tools yet, whatever its family.
+ */
+export const PLAYER_ACTIONS: Record<GameId, readonly PlayerAction[]> =
+	withTemplateGames(CORE_PLAYER_ACTIONS, () => []);
+
+/** Read-only list files of the core games (paths relative to the data root). */
+const CORE_PLAYER_LIST_FILES: Record<
+	CoreGameId,
 	readonly { key: string; label: string; path: string }[]
 > = {
 	cs2: [
@@ -147,6 +159,12 @@ export const PLAYER_LIST_FILES: Record<
 	],
 	valheim: [],
 };
+
+/** Read-only list files shown in the Players tab. None for a template game. */
+export const PLAYER_LIST_FILES: Record<
+	GameId,
+	readonly { key: string; label: string; path: string }[]
+> = withTemplateGames(CORE_PLAYER_LIST_FILES, () => []);
 
 /** Control characters and double quotes (would break quoting / inject commands). */
 const CONTROL_CHARS = /[\p{Cc}"]/gu;

@@ -2,10 +2,11 @@ import {
 	type ClientCapability,
 	gameVisibleToClient,
 } from "@alchemy/shared/api";
-import { getGame } from "@alchemy/shared/games";
+import { realVmBlocker } from "@alchemy/shared/game-templates";
+import { type GameDefinition, getGame } from "@alchemy/shared/games";
 
 import { currentClientCapabilities } from "./client-capabilities";
-import { ApiHttpError, conflict, notFound } from "./errors";
+import { ApiHttpError, badRequest, conflict, notFound } from "./errors";
 
 /**
  * More games: rules the control plane reads from the game definition
@@ -63,6 +64,67 @@ export function assertServerVisible(
 ): void {
 	if (!serverVisibleToClient(server, capabilities)) {
 		throw notFound("Server not found");
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Game templates: simulated only until the Security review
+// ---------------------------------------------------------------------------
+
+/** The provisioner driver of the simulated stack (`LocalDriver.name`). */
+export const SIMULATED_STACK_DRIVER = "local";
+
+/**
+ * Why a game must not be deployed with the provisioner driver `driver`
+ * (`ProvisionDriver.name`), or null when it may.
+ *
+ * Games from community templates (tier "community") run in our own runner
+ * image from data that was imported from third parties. Until Security has
+ * reviewed the runner, the template checks and the importer, they run only
+ * in the simulated stack (driver "local", which starts a fake game and no
+ * container). Every other driver, also one this code does not know, counts
+ * as real VMs and refuses them. There is no switch to turn this off: letting
+ * them onto real VMs after the review is a change of `realVmBlocker`
+ * (`@alchemy/shared/game-templates`), which the sites and apps read too.
+ *
+ * A game whose image is still the placeholder of the runner image is
+ * refused on real VMs whatever its tier: there is nothing to pull. An
+ * unknown game id is not this rule's business (null).
+ */
+export function templateGameRefusal(
+	gameId: string,
+	driver: string
+): string | null {
+	const game = getGame(gameId);
+	return game ? gameRefusal(game, driver) : null;
+}
+
+/** {@link templateGameRefusal} for a definition. */
+export function gameRefusal(
+	game: Pick<GameDefinition, "image" | "name" | "tier">,
+	driver: string
+): string | null {
+	if (driver === SIMULATED_STACK_DRIVER) {
+		return null;
+	}
+	switch (realVmBlocker(game)) {
+		case "community":
+			return `${game.name} is a community game. Community games run only in the simulated stack until the Security review is done.`;
+		case "runner-image":
+			return `${game.name} cannot run on a real VM yet: its runner image is not built (the catalog holds a placeholder).`;
+		default:
+			return null;
+	}
+}
+
+/** 400 when {@link templateGameRefusal} gives a reason (create path). */
+export function assertTemplateGameAllowed(
+	gameId: string,
+	driver: string
+): void {
+	const refusal = templateGameRefusal(gameId, driver);
+	if (refusal) {
+		throw badRequest(refusal);
 	}
 }
 

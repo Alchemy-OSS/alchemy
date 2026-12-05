@@ -1,5 +1,5 @@
 import { JoinWaitlistResponseSchema } from "@alchemy/shared/availability";
-import { MINECRAFT_EULA } from "@alchemy/shared/games";
+import { MINECRAFT_EULA } from "@alchemy/shared/games-minecraft";
 import { expect } from "@playwright/test";
 
 import { test } from "../../src/fixtures";
