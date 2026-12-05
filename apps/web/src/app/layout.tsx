@@ -1,6 +1,7 @@
 import { DEFAULT_BRAND } from "@alchemy/shared/branding";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import { preconnect } from "react-dom";
 
 import "../index.css";
@@ -32,6 +33,13 @@ const DESCRIPTION = `${TAGLINE}. Deploy ${gameNamesSentence()} servers that are 
 const TITLE = `${BRAND.shortName}: ${TAGLINE}`;
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_SERVER_URL;
+
+// Plausible counts only the production build of alchemy.titan.tf: other
+// stages and white-label deployments set a different site URL.
+const PLAUSIBLE_DOMAIN = "alchemy.titan.tf";
+const LOAD_PLAUSIBLE =
+	process.env.NODE_ENV === "production" &&
+	SITE_URL === `https://${PLAUSIBLE_DOMAIN}`;
 
 export const metadata: Metadata = {
 	applicationName: BRAND.name,
@@ -78,6 +86,16 @@ export default async function RootLayout({
 	}
 	return (
 		<html lang="en" style={brandThemeStyle(BRAND)} suppressHydrationWarning>
+			<head>
+				{LOAD_PLAUSIBLE ? (
+					<Script
+						data-domain={PLAUSIBLE_DOMAIN}
+						defer
+						src="https://data.amajor.ai/js/script.outbound-links.js"
+						strategy="afterInteractive"
+					/>
+				) : null}
+			</head>
 			<body
 				className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}
 			>
