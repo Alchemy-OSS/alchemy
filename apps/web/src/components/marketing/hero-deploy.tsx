@@ -120,10 +120,7 @@ export function HeroDeploy({
 
 	return (
 		<div
-			className={cn(
-				SHELL,
-				"flex flex-col xl:min-h-[min(100svh_-_3.5rem,60rem)]"
-			)}
+			className={cn(SHELL, "flex flex-col xl:min-h-[min(100svh_-_4rem,60rem)]")}
 		>
 			{/* The drawing's labels sit outside its box, so it needs side room:
 			    stacked under the headline up to xl, side by side from xl. */}

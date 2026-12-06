@@ -233,7 +233,7 @@ export default function Header({
 				// the same as the docs header. Only the app (sidebar) centres things.
 				className={cn(
 					BAR_SHELL,
-					"flex h-14 items-center justify-between gap-4"
+					"flex h-16 items-center justify-between gap-4"
 				)}
 			>
 				<div className="flex items-center gap-5">
