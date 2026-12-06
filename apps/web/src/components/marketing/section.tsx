@@ -1,17 +1,23 @@
 import { cn } from "@alchemy/ui/lib/utils";
 
 /**
- * The page shell: content runs edge to edge with a 24px gutter (16px on
- * phones) and stops growing on very wide screens. Every marketing section
- * shares it, so their left edges line up.
+ * The side gutter, growing with the screen so content never sits on the
+ * edge: 24px on phones, 32px from sm, 48px from lg, 64px from xl.
  */
-export const SHELL = "mx-auto w-full max-w-[1760px] px-4 sm:px-6";
+const GUTTER = "px-6 sm:px-8 lg:px-12 xl:px-16";
 
 /**
- * The header and footer: the same gutter as SHELL but no width cap, so they
- * stay full width on very wide screens too.
+ * The page shell: content stops growing at 1536px and centres, with the
+ * gutter above. Every marketing section shares it, so their left edges line
+ * up.
  */
-export const BAR_SHELL = "w-full px-4 sm:px-6";
+export const SHELL = `mx-auto w-full max-w-[1536px] ${GUTTER}`;
+
+/**
+ * The header and footer: the same width and gutter as SHELL, so their edges
+ * line up with the page content. Their backgrounds still span the screen.
+ */
+export const BAR_SHELL = SHELL;
 
 /** Display type for page and section titles. */
 export const DISPLAY_H1 =

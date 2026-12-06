@@ -401,7 +401,10 @@ export default async function Home() {
 			</Section>
 
 			{/* FAQ */}
-			<Section className="grid gap-x-6 gap-y-10 lg:grid-cols-12" id="faq">
+			<Section
+				className="grid grid-cols-1 gap-x-6 gap-y-10 lg:grid-cols-12"
+				id="faq"
+			>
 				<h2 className={cn(DISPLAY_H2, "lg:col-span-4")}>Questions</h2>
 				<div className="lg:col-span-8">
 					<Faq items={FAQ} />

@@ -15,10 +15,10 @@
 		color-scheme: dark;
 	}
 	/* Keep focused / scrolled-to elements clear of sticky bars (WCAG 2.4.11):
-	   the 56px header, or on server panel pages (no header: sidebar / phone
+	   the 64px header, or on server panel pages (no header: sidebar / phone
 	   bar instead) the sticky PanelNav (45px) alone. */
 	html {
-		scroll-padding-top: 4rem;
+		scroll-padding-top: 4.5rem;
 	}
 	html:has([data-panel-nav]) {
 		scroll-padding-top: 3.5rem;
@@ -44,7 +44,7 @@
 	/* A sheet or a dialog takes the screen (the phone's More sheet, the
 	   command menu): the notice steps out until it closes. */
 	html:has([data-slot$="-overlay"])
-		[data-sonner-toast]:has([data-account-notice]) {
+	[data-sonner-toast]:has([data-account-notice]) {
 		visibility: hidden;
 	}
 	/* Below lg the deploy wizard has a fixed bottom bar; toasts sit above it. */

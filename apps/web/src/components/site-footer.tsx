@@ -163,7 +163,7 @@ export async function SiteFooter() {
 	const stars = await getGithubStars();
 	const credits = brandFooterCredits(BRAND);
 	return (
-		<footer className="pt-8 pb-16 md:pt-16">
+		<footer className="pt-16 pb-20 md:pt-24 md:pb-24">
 			<div className={BAR_SHELL}>
 				{/* Lead: what Alchemy is, where to get help, where to start. */}
 				<div className="grid gap-8 pb-10 md:pb-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16">
