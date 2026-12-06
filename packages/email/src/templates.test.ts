@@ -7,7 +7,8 @@ import { EMAIL_SAMPLES } from "./preview/samples";
 import { renderSignInOtp } from "./templates/sign-in-otp";
 import { renderVerifyEmail } from "./templates/verify-email";
 
-const EM_DASH = "—";
+/** U+2014, built from its code so this file holds no em dash itself. */
+const EM_DASH = String.fromCodePoint(0x20_14);
 const ATTRIBUTE_URL = /(?:href|src)="([^"]*)"/g;
 const TEXT_URL = /\bhttps?:\/\/[^\s)]+/g;
 
