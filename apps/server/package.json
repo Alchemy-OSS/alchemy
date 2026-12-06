@@ -17,6 +17,7 @@
     "@ai-sdk/google": "^4.0.64",
     "@alchemy/auth": "workspace:*",
     "@alchemy/db": "workspace:*",
+    "@alchemy/email": "workspace:*",
     "@alchemy/infra": "workspace:*",
     "@alchemy/shared": "workspace:*",
     "@fastify/busboy": "^3.2.4",

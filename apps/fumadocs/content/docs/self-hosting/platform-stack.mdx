@@ -59,6 +59,7 @@ export WAKER_TOKEN=$(openssl rand -hex 32)    # required with wakers
 export PLATFORM_API_ENV_USESEND_API_KEY=us_…  # required in production (or RESEND_API_KEY): verification, invitation and notification emails
 export PLATFORM_API_ENV_USESEND_URL=https://send.yourdomain.com   # self-hosted useSend only
 export PLATFORM_API_ENV_EMAIL_FROM='Alchemy <noreply@yourdomain.com>'
+export PLATFORM_API_ENV_EMAIL_REPLY_TO=support@yourdomain.com          # optional
 export ALCHEMY_STATE=postgres ALCHEMY_STATE_URL='postgres://…'   # production state store
 export PLATFORM_BACKUP_S3_ENDPOINT=https://fsn1.your-objectstorage.com   # optional: platform backups
 export PLATFORM_BACKUP_S3_BUCKET=alchemy-platform-backups
@@ -110,7 +111,7 @@ After it finishes, `https://app.yourdomain.com` serves the web app and
    `AGENT_BUILD_ID`. Each feature stays hidden while its variables are unset; see
    [Configuration](/docs/self-hosting/configuration#v4-features).
 3. `PLATFORM_API_ENV_<NAME>` overrides. Use these for `USESEND_API_KEY`,
-   `USESEND_URL`, `RESEND_API_KEY`, `EMAIL_FROM` and `WAKER_SERVER_IDS`.
+   `USESEND_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` and `WAKER_SERVER_IDS`.
 4. Fixed values: `PORT=3001`, `NODE_ENV=production`, `HCLOUD_TOKEN`,
    `ALCHEMY_REPO_ROOT=/mnt/platform/repo`.
 

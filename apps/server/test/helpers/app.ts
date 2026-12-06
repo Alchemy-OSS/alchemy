@@ -68,6 +68,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 			testRoutes: false,
 		},
 		emailFrom: null,
+		emailReplyTo: null,
 		gameFirewallIds: null,
 		googleApiKey: null,
 		hcloudToken: null,

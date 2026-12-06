@@ -45,11 +45,15 @@ function mockFetch(reply: () => Response | Promise<Response>) {
 const ok = () =>
 	new Response(JSON.stringify({ emailId: "em_1" }), { status: 200 });
 
+/** No real waiting between tries. */
+const NO_WAIT = { sleep: () => Promise.resolve() };
+
 const config = (
 	overrides: Partial<EmailTransportConfig>
 ): EmailTransportConfig => ({
 	e2e: { mailSinkUrl: null },
 	emailFrom: FROM,
+	emailReplyTo: null,
 	resendApiKey: null,
 	useSendApiKey: null,
 	useSendUrl: null,
@@ -92,6 +96,9 @@ describe("useSend transport", () => {
 		expect(request?.method).toBe("POST");
 		expect(request?.headers.Authorization).toBe(`Bearer ${KEY}`);
 		expect(request?.headers["Content-Type"]).toBe("application/json");
+		expect(request?.headers["Idempotency-Key"]).toStartWith(
+			"alchemy-email-v1:"
+		);
 		expect(request?.body).toEqual({
 			from: FROM,
 			html: MESSAGE.html,
@@ -126,7 +133,8 @@ describe("useSend transport", () => {
 			sent = await transport?.send(MESSAGE);
 		});
 		expect(sent).toBe(false);
-		expect(logs).toContain("usesend rejected email");
+		expect(logs).toContain("email provider refused the send");
+		expect(logs).toContain("Domain not verified");
 		expect(logs).not.toContain(KEY);
 	});
 
@@ -135,7 +143,14 @@ describe("useSend transport", () => {
 			Promise.reject(
 				new Error("connect ECONNREFUSED")
 			)) as unknown as typeof fetch;
-		const transport = createUseSendTransport(KEY, null, FROM, fetchImpl);
+		const transport = createUseSendTransport(
+			KEY,
+			null,
+			FROM,
+			fetchImpl,
+			null,
+			NO_WAIT
+		);
 		let sent: boolean | undefined;
 		const logs = await captureLogs(async () => {
 			sent = await transport?.send(MESSAGE);
@@ -143,6 +158,53 @@ describe("useSend transport", () => {
 		expect(sent).toBe(false);
 		expect(logs).toContain("ECONNREFUSED");
 		expect(logs).not.toContain(KEY);
+	});
+
+	test("EMAIL_REPLY_TO is sent as replyTo, and a caller key is hashed", async () => {
+		const { fetchImpl, requests } = mockFetch(ok);
+		const transport = createUseSendTransport(
+			KEY,
+			null,
+			FROM,
+			fetchImpl,
+			"support@titan.tf"
+		);
+		await transport?.send({ ...MESSAGE, idempotencyKey: "verify:u1:abc" });
+		expect(requests[0]?.body.replyTo).toBe("support@titan.tf");
+		const key = requests[0]?.headers["Idempotency-Key"] ?? "";
+		expect(key).toStartWith("alchemy-email-v1:");
+		expect(key).not.toContain("verify:u1");
+	});
+
+	test("a 503 is tried again; a 403 (sender outside the key's domain) is not", async () => {
+		let calls = 0;
+		const flaky = mockFetch(() => {
+			calls += 1;
+			return calls === 1 ? new Response("busy", { status: 503 }) : ok();
+		});
+		const retried = createUseSendTransport(
+			KEY,
+			null,
+			FROM,
+			flaky.fetchImpl,
+			null,
+			NO_WAIT
+		);
+		expect(await retried?.send(MESSAGE)).toBe(true);
+		expect(flaky.requests).toHaveLength(2);
+		const refused = mockFetch(() => new Response("forbidden", { status: 403 }));
+		const final = createUseSendTransport(
+			KEY,
+			null,
+			FROM,
+			refused.fetchImpl,
+			null,
+			NO_WAIT
+		);
+		await captureLogs(async () => {
+			expect(await final?.send(MESSAGE)).toBe(false);
+		});
+		expect(refused.requests).toHaveLength(1);
 	});
 });
 
@@ -204,12 +266,14 @@ describe("email config", () => {
 		expect(
 			parseEmailConfig({
 				EMAIL_FROM: " Alchemy <no-reply@example.com> ",
+				EMAIL_REPLY_TO: "support@titan.tf",
 				RESEND_API_KEY: "",
 				USESEND_API_KEY: "us_key",
 				USESEND_URL: "https://send.example.com",
 			})
 		).toEqual({
 			emailFrom: "Alchemy <no-reply@example.com>",
+			emailReplyTo: "support@titan.tf",
 			resendApiKey: null,
 			useSendApiKey: "us_key",
 			useSendUrl: "https://send.example.com",

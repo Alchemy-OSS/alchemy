@@ -1,0 +1,26 @@
+{
+  "name": "@alchemy/email",
+  "type": "module",
+  "exports": {
+    "./templates/*": "./src/templates/*.tsx",
+    "./components/*": "./src/components/*.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "preview": "bun src/preview/render-previews.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@react-email/components": "1.0.10",
+    "@react-email/render": "2.0.4",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@alchemy/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/react": "^19.2.18",
+    "typescript": "^6.0.3"
+  }
+}
