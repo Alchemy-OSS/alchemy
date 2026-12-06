@@ -1,3 +1,8 @@
+import {
+	createEmailProvider,
+	type EmailProvider,
+	type EmailProviderOptions,
+} from "@alchemy/email/lib/provider";
 import type { Brand } from "@alchemy/shared/branding";
 
 import type { EmailConfig } from "../config-email";
@@ -6,15 +11,20 @@ import { createLogger, errorMessage } from "./logger";
 
 const log = createLogger("email");
 
-const RESEND_URL = "https://api.resend.com/emails";
 /** useSend's hosted API; the `usesend-js` SDK falls back to it too. */
 export const USESEND_DEFAULT_URL = "https://app.usesend.com";
 const SEND_TIMEOUT_MS = 10_000;
-const TRAILING_SLASHES = /\/+$/;
 
 export interface EmailMessage {
 	html: string;
+	/**
+	 * Stable key of this one email (`emailKey` of `@alchemy/email`), so a
+	 * retried send is delivered once. Never a raw token or link.
+	 */
+	idempotencyKey?: string;
 	subject: string;
+	/** Template name for logs. */
+	template?: string;
 	text: string;
 	to: string;
 }
@@ -23,54 +33,40 @@ export interface EmailTransport {
 	send: (message: EmailMessage) => Promise<boolean>;
 }
 
+/** Test seams of the provider (sleep, jitter, deadline). */
+export type ProviderSeams = Pick<
+	EmailProviderOptions,
+	"random" | "sleep" | "timeoutMs"
+>;
+
 /**
- * A provider whose send API takes the Resend request shape: one
- * `POST <endpoint>` with a Bearer key and `{ from, to, subject, text, html }`.
- * Plain `fetch`, no SDK. The key only ever goes into the header, never a log.
+ * An `EmailTransport` over the shared `@alchemy/email` provider: 10 s
+ * deadline, up to 3 tries on network errors, 5xx and 429 (Retry-After
+ * honoured), an Idempotency-Key per email, redacted logs. The key only
+ * ever goes into the header, never a log.
  */
-function createBearerJsonTransport(
-	provider: "resend" | "usesend",
-	endpoint: string,
-	apiKey: string,
-	from: string,
-	fetchImpl: typeof fetch
-): EmailTransport {
-	// BRAND_EMAIL_SENDER_NAME, when set, replaces the display name.
-	const sender = brandedSender(from);
+function providerTransport(provider: EmailProvider): EmailTransport {
 	return {
 		async send(message) {
-			try {
-				const response = await fetchImpl(endpoint, {
-					body: JSON.stringify({
-						from: sender,
-						html: message.html,
-						subject: message.subject,
-						text: message.text,
-						to: [message.to],
-					}),
-					headers: {
-						Authorization: `Bearer ${apiKey}`,
-						"Content-Type": "application/json",
-					},
-					method: "POST",
-					signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-				});
-				if (!response.ok) {
-					log.warn(`${provider} rejected email`, {
-						body: (await response.text()).slice(0, 500),
-						status: response.status,
-					});
-					return false;
-				}
-				return true;
-			} catch (error) {
-				log.warn("email send failed", {
-					error: errorMessage(error),
-					provider,
-				});
-				return false;
-			}
+			const result = await provider.send(message);
+			return result.ok;
 		},
+	};
+}
+
+function providerOptions(
+	from: string,
+	replyTo: string | null,
+	fetchImpl: typeof fetch,
+	seams: ProviderSeams
+): Omit<EmailProviderOptions, "apiKey"> {
+	return {
+		fetch: fetchImpl,
+		// BRAND_EMAIL_SENDER_NAME, when set, replaces the display name.
+		from: brandedSender(from),
+		logger: log,
+		replyTo,
+		...seams,
 	};
 }
 
@@ -81,42 +77,49 @@ function createBearerJsonTransport(
 export function createResendTransport(
 	apiKey: string | null,
 	from: string | null,
-	fetchImpl: typeof fetch = fetch
+	fetchImpl: typeof fetch = fetch,
+	replyTo: string | null = null,
+	seams: ProviderSeams = {}
 ): EmailTransport | null {
 	if (!(apiKey && from)) {
 		return null;
 	}
-	return createBearerJsonTransport(
-		"resend",
-		RESEND_URL,
-		apiKey,
-		from,
-		fetchImpl
+	return providerTransport(
+		createEmailProvider({
+			...providerOptions(from, replyTo, fetchImpl, seams),
+			apiKey,
+			provider: "resend",
+		})
 	);
 }
 
 /**
  * useSend transport (self-hosted, Resend-compatible API), configured like
- * our other projects: USESEND_API_KEY, USESEND_URL and EMAIL_FROM. Sends
- * `POST <USESEND_URL>/api/v1/emails`; success is 200 with `{ emailId }`.
+ * our other projects: USESEND_API_KEY, USESEND_URL, EMAIL_FROM and
+ * EMAIL_REPLY_TO. Sends `POST <USESEND_URL>/api/v1/emails`; success is 200
+ * with `{ emailId }`. Without USESEND_URL it uses useSend's hosted API, the
+ * documented default for self-hosters (the package's own default is A
+ * Major's instance, which a self-hoster's key must never be sent to).
  * Returns null when not configured.
  */
 export function createUseSendTransport(
 	apiKey: string | null,
 	baseUrl: string | null,
 	from: string | null,
-	fetchImpl: typeof fetch = fetch
+	fetchImpl: typeof fetch = fetch,
+	replyTo: string | null = null,
+	seams: ProviderSeams = {}
 ): EmailTransport | null {
 	if (!(apiKey && from)) {
 		return null;
 	}
-	const origin = (baseUrl ?? USESEND_DEFAULT_URL).replace(TRAILING_SLASHES, "");
-	return createBearerJsonTransport(
-		"usesend",
-		`${origin}/api/v1/emails`,
-		apiKey,
-		from,
-		fetchImpl
+	return providerTransport(
+		createEmailProvider({
+			...providerOptions(from, replyTo, fetchImpl, seams),
+			apiKey,
+			provider: "usesend",
+			url: baseUrl ?? USESEND_DEFAULT_URL,
+		})
 	);
 }
 
@@ -132,7 +135,8 @@ export interface EmailTransportConfig extends EmailConfig {
  */
 export function createEmailTransport(
 	config: EmailTransportConfig,
-	fetchImpl: typeof fetch = fetch
+	fetchImpl: typeof fetch = fetch,
+	seams: ProviderSeams = {}
 ): EmailTransport | null {
 	if (config.e2e.mailSinkUrl) {
 		return createMailSinkTransport(config.e2e.mailSinkUrl, fetchImpl);
@@ -142,8 +146,17 @@ export function createEmailTransport(
 			config.useSendApiKey,
 			config.useSendUrl,
 			config.emailFrom,
-			fetchImpl
-		) ?? createResendTransport(config.resendApiKey, config.emailFrom, fetchImpl)
+			fetchImpl,
+			config.emailReplyTo,
+			seams
+		) ??
+		createResendTransport(
+			config.resendApiKey,
+			config.emailFrom,
+			fetchImpl,
+			config.emailReplyTo,
+			seams
+		)
 	);
 }
 
@@ -160,7 +173,12 @@ export function createMailSinkTransport(
 		async send(message) {
 			try {
 				const response = await fetchImpl(url, {
-					body: JSON.stringify(message),
+					body: JSON.stringify({
+						html: message.html,
+						subject: message.subject,
+						text: message.text,
+						to: message.to,
+					}),
 					headers: { "Content-Type": "application/json" },
 					method: "POST",
 					signal: AbortSignal.timeout(SEND_TIMEOUT_MS),

@@ -51,7 +51,7 @@ name: Platform
 # v5 (B8 production wiring; the plan warns while email or docs are missing):
 #   secrets USESEND_API_KEY or RESEND_API_KEY (sign-up verification email; one
 #   is required to launch, useSend wins when both are set);
-#   variables EMAIL_FROM, USESEND_URL (self-hosted useSend), PLATFORM_DOCS_HOST (docs.<domain>: deploys apps/fumadocs
+#   variables EMAIL_FROM, EMAIL_REPLY_TO, USESEND_URL (self-hosted useSend), PLATFORM_DOCS_HOST (docs.<domain>: deploys apps/fumadocs
 #   and points the web's NEXT_PUBLIC_DOCS_URL at it), NEXT_PUBLIC_DOCS_URL
 #   (external docs instead), NEXT_PUBLIC_SITE_URL, SUPPORT_EMAIL,
 #   SECURITY_CONTACT_EMAIL (v6 OPS-2: the web's /.well-known/security.txt),
@@ -202,6 +202,7 @@ jobs:
       PLATFORM_WAKER_SERVER_TYPE: ${{ vars.PLATFORM_WAKER_SERVER_TYPE }}
       EMAIL_FROM: ${{ vars.EMAIL_FROM }}
       USESEND_URL: ${{ vars.USESEND_URL }}
+      EMAIL_REPLY_TO: ${{ vars.EMAIL_REPLY_TO }}
       PLATFORM_DOCS_HOST: ${{ vars.PLATFORM_DOCS_HOST }}
       NEXT_PUBLIC_DOCS_URL: ${{ vars.NEXT_PUBLIC_DOCS_URL }}
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}

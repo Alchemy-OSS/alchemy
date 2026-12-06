@@ -9,6 +9,8 @@ import type { CoercedEnvSchema } from "./env";
 export interface EmailConfig {
 	/** Sender of every email, e.g. "Alchemy <noreply@example.com>". */
 	emailFrom: string | null;
+	/** Reply-to address of every email (EMAIL_REPLY_TO); null = none. */
+	emailReplyTo: string | null;
 	/** Resend API key, used when `useSendApiKey` is unset. */
 	resendApiKey: string | null;
 	/** useSend API key (self-hosted, Resend-compatible API). */
@@ -20,11 +22,16 @@ export interface EmailConfig {
 export function parseEmailConfig(
 	env: Pick<
 		CoercedEnvSchema,
-		"EMAIL_FROM" | "RESEND_API_KEY" | "USESEND_API_KEY" | "USESEND_URL"
+		| "EMAIL_FROM"
+		| "EMAIL_REPLY_TO"
+		| "RESEND_API_KEY"
+		| "USESEND_API_KEY"
+		| "USESEND_URL"
 	>
 ): EmailConfig {
 	return {
 		emailFrom: blank(env.EMAIL_FROM),
+		emailReplyTo: blank(env.EMAIL_REPLY_TO),
 		resendApiKey: blank(env.RESEND_API_KEY),
 		useSendApiKey: blank(env.USESEND_API_KEY),
 		useSendUrl: blank(env.USESEND_URL),
