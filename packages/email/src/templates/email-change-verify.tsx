@@ -22,7 +22,7 @@ export function EmailChangeVerify(props: EmailChangeVerifyProps) {
 			brand={brand}
 			heading="Confirm your new email"
 			preview={`Confirm this address for your ${brand.name} account.`}
-			reason={`You get this email because someone asked to move a ${brand.name} account to this address.`}
+			reason={`You get this email because someone asked to use this address for an account with ${brand.name}.`}
 		>
 			<Greeting name={props.name} />
 			<Paragraph>
