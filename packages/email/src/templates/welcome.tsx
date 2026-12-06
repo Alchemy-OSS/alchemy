@@ -27,7 +27,7 @@ export function Welcome(props: WelcomeProps) {
 				empty server costs a fraction of a running one.
 			</Paragraph>
 			<ActionButton href={props.startUrl}>Start a server</ActionButton>
-			<Muted>Questions? The Help link below reaches a real person.</Muted>
+			<Muted>Questions? Use the Help link below.</Muted>
 		</EmailLayout>
 	);
 }

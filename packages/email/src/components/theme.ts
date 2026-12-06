@@ -52,6 +52,8 @@ export const styles = {
 		letterSpacing: "0.3em",
 		lineHeight: "40px",
 		margin: 0,
+		// Letter spacing also follows the last digit; pad the left to match.
+		paddingLeft: "0.3em",
 		textAlign: "center",
 	},
 	codeBox: {
