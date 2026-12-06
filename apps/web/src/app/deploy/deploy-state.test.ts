@@ -176,7 +176,7 @@ describe("deploy-state", () => {
 			new URLSearchParams("game=cs2&plan=titan&location=ash"),
 			suggest
 		);
-		// Titan is retired and Ashburn is coming soon: both dropped.
+		// Titan is retired and Ashburn is not an open region: both dropped.
 		expect(state.draft.planId).toBe("blaze");
 		expect(state.draft.location).toBeNull();
 	});

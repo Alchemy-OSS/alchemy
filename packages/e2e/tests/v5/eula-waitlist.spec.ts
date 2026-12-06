@@ -69,7 +69,7 @@ test("Minecraft create is refused without the EULA; acceptance is stored", async
 	await api.delete(`/api/servers/${server.id}`);
 });
 
-test("US regions are coming soon: the wizard offers a waitlist, creates are refused", async ({
+test("only Europe is offered: closed regions are not shown, sold, or waitlisted", async ({
 	account: _account,
 	api,
 	page,
@@ -82,15 +82,25 @@ test("US regions are coming soon: the wizard offers a waitlist, creates are refu
 		planId: "spark",
 	});
 	expect(refused.status).toBe(409);
-	expect(JSON.stringify(refused.json)).toContain("capacity_unavailable");
+	expect(JSON.stringify(refused.json)).toContain("region_closed");
+	expect(JSON.stringify(refused.json)).not.toMatch(/waitlist|not open yet/i);
 
-	const joined = await api.post("/api/waitlist", {
-		email: uniqueEmail("waitlist-api"),
+	const closedWaitlist = await api.post("/api/waitlist", {
+		email: uniqueEmail("waitlist-closed"),
 		location: "ash",
-		reason: "region_coming_soon",
+		planId: "spark",
+		reason: "sold_out",
 	});
-	expect(joined.status).toBe(200);
-	JoinWaitlistResponseSchema.parse(joined.json);
+	expect(closedWaitlist.status).toBe(400);
+
+	const soldOutWaitlist = await api.post("/api/waitlist", {
+		email: uniqueEmail("waitlist-api"),
+		location: "fsn1",
+		planId: "spark",
+		reason: "sold_out",
+	});
+	expect(soldOutWaitlist.status).toBe(200);
+	JoinWaitlistResponseSchema.parse(soldOutWaitlist.json);
 
 	await page.goto("/deploy");
 	await page
@@ -108,30 +118,8 @@ test("US regions are coming soon: the wizard offers a waitlist, creates are refu
 		.getByRole("button", { name: /Continue/ })
 		.first()
 		.click();
-	await expect(page.getByText(/coming soon/i).first()).toBeVisible();
-	await expect(page.getByRole("radio", { name: /Ashburn/ })).toHaveCount(0);
-	// The innermost element holding both the city and its "Notify me" button.
-	await page
-		.locator("div")
-		.filter({ has: page.getByText(/^Ashburn/) })
-		.filter({ has: page.getByRole("button", { name: /Notify me/ }) })
-		.last()
-		.getByRole("button", { name: /Notify me/ })
-		.click();
-	const email = page.getByLabel(/Email for the Ashburn/);
-	// The form replaces the button that opened it: focus moves into it.
-	await expect(email).toBeFocused();
-	await email.fill(uniqueEmail("waitlist-ui"));
-	const form = page.locator("form").filter({ has: email });
-	const posted = page.waitForResponse(
-		(response) =>
-			response.url().endsWith("/api/waitlist") &&
-			response.request().method() === "POST"
-	);
-	await form.getByRole("button", { name: "Join waitlist" }).click();
-	expect((await posted).status()).toBe(200);
-	// ...and to the confirmation that replaces the form, not to <body>.
-	await expect(
-		page.getByRole("status").filter({ hasText: /on the list/ })
-	).toBeFocused();
+	await expect(page.getByRole("radio", { name: /Falkenstein/ })).toBeVisible();
+	await expect(page.getByText(/coming soon/i)).toHaveCount(0);
+	await expect(page.getByText(/Ashburn|Hillsboro|Singapore/)).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /Notify me/ })).toHaveCount(0);
 });

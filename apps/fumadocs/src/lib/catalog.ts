@@ -44,8 +44,6 @@ import {
   formatCents,
   gameMemoryMb,
   getPlan,
-  LAUNCH_LOCATIONS,
-  LOCATION_LIST,
   type LocationId,
   type LocationInfo,
   MIN_BILLED_RUNNING_MINUTES_PER_VM,
@@ -53,6 +51,8 @@ import {
   type Plan,
   planSupportsGame,
   SELLABLE_PLAN_LIST,
+  OPEN_LOCATION_LIST,
+  openLocationsOf,
   STATIC_IP_ADDON,
   USAGE_MINIMUM_MONTHLY_CENTS,
 } from "@alchemy/shared/plans";
@@ -108,10 +108,8 @@ export interface PlanRow {
 }
 
 function locationCodes(locations: readonly LocationId[]): string {
-  const open = locations.filter((location) =>
-    (LAUNCH_LOCATIONS as readonly LocationId[]).includes(location),
-  );
-  return open.length > 0 ? open.join(", ") : "none at launch";
+  const open = openLocationsOf(locations);
+  return open.length > 0 ? open.join(", ") : "none";
 }
 
 export function planRow(plan: Plan): PlanRow {
@@ -145,12 +143,12 @@ export interface LocationRow {
   country: string;
   /** The country flag as a data: URL (Windows draws emoji flags as letters). */
   flagSrc: string | null;
-  status: string;
   zone: string;
 }
 
+/** The open regions only (`isLocationOpen`); closed ones are not documented. */
 export function locationRows(
-  locations: readonly LocationInfo[] = LOCATION_LIST,
+  locations: readonly LocationInfo[] = OPEN_LOCATION_LIST,
 ): LocationRow[] {
   return locations.map((location) => ({
     city: location.city,
@@ -160,9 +158,6 @@ export function locationRows(
       const code = countryCodeFromEmoji(location.flag);
       return code ? countryFlagDataUrl(code) : null;
     })(),
-    status: location.comingSoon
-      ? "Coming soon (waitlist)"
-      : "Open for new servers",
     zone: location.networkZone,
   }));
 }

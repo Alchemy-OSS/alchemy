@@ -53,11 +53,15 @@ export const SEED_MEMBER_PERMISSIONS: readonly GrantablePermission[] = [
 	"console.read",
 	"power",
 ];
-/** A coming-soon region, so the entry is valid without any capacity state. */
+/**
+ * A sold-out entry (the waitlist's only use): valid without capacity state,
+ * since the API checks only that the plan exists in the open location.
+ */
 export const SEED_WAITLIST = {
 	email: DEV_WAITLIST_EMAIL,
-	location: "ash",
-	reason: "region_coming_soon",
+	location: "fsn1",
+	planId: "spark",
+	reason: "sold_out",
 } as const;
 
 export interface SeedAccount {

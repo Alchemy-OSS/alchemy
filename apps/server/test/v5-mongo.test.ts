@@ -117,10 +117,12 @@ describe("v5 create rules (B1, B3, B5, B6, B7, B2)", () => {
 				location: "ash",
 			});
 			expect(closed.status).toBe(409);
-			expect(await errorOf(closed)).toMatchObject({
+			const closedError = await errorOf(closed);
+			expect(closedError).toMatchObject({
 				code: "capacity_unavailable",
 				details: { reason: "region_closed" },
 			});
+			expect(closedError.message).not.toMatch(/waitlist|not open yet/i);
 			const { acceptEula: _accepted, ...noEula } = CREATE;
 			const eula = await request(owner, "POST", "/api/servers", noEula);
 			expect(eula.status).toBe(400);
@@ -478,13 +480,14 @@ describe("v5 legal, waitlist and operator routes", () => {
 		});
 		const join = (body: Record<string, unknown>) =>
 			request(null, "POST", "/api/waitlist", body);
-		const region = {
+		const soldOut = {
 			email: " Fan@Example.test ",
-			location: "ash",
-			reason: "region_coming_soon",
+			location: "nbg1",
+			planId: "spark",
+			reason: "sold_out",
 		};
-		expect((await join(region)).status).toBe(200);
-		expect((await join(region)).status).toBe(200);
+		expect((await join(soldOut)).status).toBe(200);
+		expect((await join(soldOut)).status).toBe(200);
 		expect(
 			(
 				await join({
@@ -495,13 +498,28 @@ describe("v5 legal, waitlist and operator routes", () => {
 				})
 			).status
 		).toBe(200);
-		const invalid = await join({
+		// Closed regions have no waitlist, and the old region reason is refused.
+		const closed = await join({
 			email: "fan@example.test",
-			location: "fsn1",
+			location: "ash",
+			planId: "spark",
+			reason: "sold_out",
+		});
+		expect(closed.status).toBe(400);
+		expect((await errorOf(closed)).code).toBe("waitlist_invalid");
+		const comingSoon = await join({
+			email: "fan@example.test",
+			location: "ash",
 			reason: "region_coming_soon",
 		});
-		expect(invalid.status).toBe(400);
-		expect((await errorOf(invalid)).code).toBe("waitlist_invalid");
+		expect(comingSoon.status).toBe(400);
+		const noPlan = await join({
+			email: "fan@example.test",
+			location: "fsn1",
+			reason: "sold_out",
+		});
+		expect(noPlan.status).toBe(400);
+		expect((await errorOf(noPlan)).code).toBe("waitlist_invalid");
 		expect(await WaitlistEntry.countDocuments({})).toBe(2);
 		const overview = await json<{
 			counts: unknown[];

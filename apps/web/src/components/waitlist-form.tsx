@@ -1,9 +1,6 @@
 "use client";
 
-import {
-	JoinWaitlistInputSchema,
-	type WaitlistReason,
-} from "@alchemy/shared/availability";
+import { JoinWaitlistInputSchema } from "@alchemy/shared/availability";
 import type { GameId } from "@alchemy/shared/games";
 import { LOCATIONS, type LocationId, type PlanId } from "@alchemy/shared/plans";
 import { TURNSTILE_ACTIONS } from "@alchemy/shared/turnstile";
@@ -22,7 +19,7 @@ import { isImeComposing } from "@/lib/ime";
 import { useFeatures } from "@/lib/use-billing";
 
 /**
- * Waitlist sign-up (v5 B3 sold-out plans, M5 coming-soon regions). The
+ * Waitlist sign-up for a plan sold out in an open region (v5 B3). The
  * email is prefilled from the session; Turnstile runs when configured.
  * The API answers `{ ok: true }` whether or not the email was listed.
  */
@@ -30,14 +27,13 @@ export function WaitlistForm({
 	location,
 	planId,
 	gameId,
-	reason,
 	title,
 	focusOnMount = false,
 }: {
 	location: LocationId;
-	planId?: PlanId;
+	/** The sold-out plan. */
+	planId: PlanId;
 	gameId?: GameId;
-	reason: WaitlistReason;
 	/** Heading above the form; defaults to the region. */
 	title?: string;
 	/**
@@ -77,7 +73,7 @@ export function WaitlistForm({
 				gameId,
 				location,
 				planId,
-				reason,
+				reason: "sold_out",
 				turnstileToken: token ?? undefined,
 			});
 			if (!parsed.success) {
@@ -91,7 +87,7 @@ export function WaitlistForm({
 			setError(null);
 			join.mutate(parsed.data);
 		},
-		[email, gameId, join, location, planId, reason, siteKey, token]
+		[email, gameId, join, location, planId, siteKey, token]
 	);
 	const onEmailKeyDown = useCallback(
 		(event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -126,8 +122,8 @@ export function WaitlistForm({
 			>
 				<CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0" />
 				<span>
-					You're on the list. We'll email {email.trim()} when{" "}
-					{reason === "sold_out" ? "this plan is back" : `${city} opens`}.
+					You're on the list. We'll email {email.trim()} when this plan is
+					back in {city}.
 				</span>
 			</p>
 		);

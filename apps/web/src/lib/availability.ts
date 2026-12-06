@@ -7,10 +7,10 @@ import {
 } from "@alchemy/shared/availability";
 import {
 	isLocationOpen,
-	LOCATION_LIST,
 	LOCATIONS,
 	type LocationId,
 	type LocationInfo,
+	OPEN_LOCATION_LIST,
 	type Plan,
 	planAvailableIn,
 } from "@alchemy/shared/plans";
@@ -20,8 +20,8 @@ import { soldOutAlternatives } from "@alchemy/shared/sold-out";
 import { ApiRequestError } from "@/lib/api-request";
 
 /**
- * Plan × region availability for the deploy wizard (v5 B3 sold out, M5
- * coming-soon regions). Without an availability response (older API, or
+ * Plan × region availability for the deploy wizard (v5 B3 sold out). Only
+ * the open regions are shown (`isLocationOpen`). Without an availability response (older API, or
  * the request failed) every open pair counts as in stock; the API still
  * refuses a sold-out create with 409 `capacity_unavailable`.
  */
@@ -31,7 +31,7 @@ export type PlanStock =
 	| "available"
 	/** Open region, but Hetzner has no stock of the type there: waitlist. */
 	| "sold_out"
-	/** The region is not open yet (coming soon): waitlist. */
+	/** Not one of the open regions: never offered. */
 	| "region_closed"
 	/** The plan is retired, or its server type does not exist there. */
 	| "not_offered";
@@ -44,7 +44,7 @@ export function planStock(
 	if (!plan.sellable) {
 		return "not_offered";
 	}
-	if (LOCATIONS[location].comingSoon || !isLocationOpen(location)) {
+	if (!isLocationOpen(location)) {
 		return "region_closed";
 	}
 	if (!planAvailableIn(plan as Plan, location)) {
@@ -61,7 +61,7 @@ export function planInStockAnywhere(
 	plan: Pick<Plan, "id" | "locations" | "sellable">,
 	availability?: Pick<PlanAvailabilityResponse, "plans"> | null
 ): boolean {
-	return LOCATION_LIST.some(
+	return OPEN_LOCATION_LIST.some(
 		(location) => planStock(plan, location.id, availability) === "available"
 	);
 }
@@ -72,8 +72,6 @@ export interface RegionOption {
 }
 
 export interface RegionGroups {
-	/** Coming-soon regions (US, Singapore): waitlist only. */
-	comingSoon: LocationInfo[];
 	/** Open regions where the selected plan is offered (available or sold out). */
 	open: RegionOption[];
 	/** Open regions where the selected plan's server type does not exist. */
@@ -85,15 +83,9 @@ export function regionGroups(
 	plan: Pick<Plan, "id" | "locations" | "sellable"> | undefined,
 	availability?: Pick<PlanAvailabilityResponse, "plans"> | null
 ): RegionGroups {
-	const comingSoon = LOCATION_LIST.filter(
-		(location) => location.comingSoon || !isLocationOpen(location.id)
-	);
-	const openLocations = LOCATION_LIST.filter(
-		(location) => !comingSoon.includes(location)
-	);
+	const openLocations = OPEN_LOCATION_LIST;
 	if (!plan) {
 		return {
-			comingSoon,
 			open: openLocations.map((location) => ({
 				location,
 				stock: "available",
@@ -111,14 +103,12 @@ export function regionGroups(
 			open.push({ location, stock });
 		}
 	}
-	return { comingSoon, open, unavailable };
+	return { open, unavailable };
 }
 
-/** Readable list of the coming-soon cities ("Ashburn, VA, Hillsboro, OR and Singapore"). */
-export function comingSoonSummary(): string {
-	const cities = LOCATION_LIST.filter((location) => location.comingSoon).map(
-		(location) => location.city
-	);
+/** Readable list of the open regions' cities ("Falkenstein, Nuremberg and Helsinki"). */
+export function openRegionsSummary(): string {
+	const cities = OPEN_LOCATION_LIST.map((location) => location.city);
 	if (cities.length <= 1) {
 		return cities.join("");
 	}
@@ -174,9 +164,9 @@ export function capacityMessage(details: CapacityUnavailableDetails): string {
 	const { city } = LOCATIONS[details.location];
 	switch (details.reason) {
 		case "region_closed":
-			return `${city} isn't open yet. Join the waitlist and we'll email you when it opens.`;
+			return `New servers can be created in ${openRegionsSummary()}. Pick one of them.`;
 		case "account_limit":
-			return "We're at capacity for new servers right now. Please try again later or join the waitlist.";
+			return "We're at capacity for new servers right now. Please try again in a few minutes.";
 		default:
 			return `This plan is sold out in ${city} right now. Pick another region or a bigger plan, or join the waitlist.`;
 	}

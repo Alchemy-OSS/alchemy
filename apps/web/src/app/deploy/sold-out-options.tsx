@@ -157,30 +157,27 @@ export function CapacityNotice({
 			<AlertDescription className="grid gap-3">
 				<p>{capacityMessage(details)}</p>
 				{soldOut ? (
-					<SoldOutOptions
-						alternatives={soldOutSuggestions({
-							availability,
-							details,
-							location: details.location,
-							planId: details.planId,
-							plans: plansForGame(game),
-							salePauses,
-						})}
-						billingMode={billingMode}
-						onPick={onPick}
-					/>
+					<>
+						<SoldOutOptions
+							alternatives={soldOutSuggestions({
+								availability,
+								details,
+								location: details.location,
+								planId: details.planId,
+								plans: plansForGame(game),
+								salePauses,
+							})}
+							billingMode={billingMode}
+							onPick={onPick}
+						/>
+						<WaitlistForm
+							gameId={game.id}
+							location={details.location}
+							planId={details.planId}
+							title="Get notified"
+						/>
+					</>
 				) : null}
-				<WaitlistForm
-					gameId={game.id}
-					location={details.location}
-					planId={soldOut ? details.planId : undefined}
-					reason={
-						details.reason === "region_closed"
-							? "region_coming_soon"
-							: "sold_out"
-					}
-					title="Get notified"
-				/>
 			</AlertDescription>
 		</Alert>
 	);

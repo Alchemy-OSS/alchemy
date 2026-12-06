@@ -9,7 +9,7 @@ import {
 import {
 	formatCents,
 	getPlan,
-	LOCATION_LIST,
+	OPEN_LOCATION_LIST,
 	SELLABLE_PLAN_LIST,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
@@ -44,7 +44,6 @@ import {
 	agentLinks,
 	agentSetupPrompt,
 } from "@/lib/agent-onboarding";
-import { comingSoonSummary } from "@/lib/availability";
 import { BRAND } from "@/lib/branding";
 import { firstBootText, READY_IN } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
@@ -60,8 +59,6 @@ import { faqJsonLd } from "@/lib/structured-data";
 
 export const metadata: Metadata = pageMetadata(homeSeo());
 
-/** Regions open for new servers (v5: EU first; US and Asia coming soon). */
-const OPEN_LOCATIONS = LOCATION_LIST.filter((location) => !location.comingSoon);
 
 /** The address shown in the browser bar of the panel demo. */
 const PANEL_HOST = SITE_URL ? new URL(SITE_URL).host : "alchemy.titan.tf";
@@ -172,7 +169,7 @@ const FAQ: FaqItem[] = [
 		question: "Can I install mods, plugins and custom maps?",
 	},
 	{
-		answer: `New servers run in Europe: ${OPEN_LOCATIONS.map((l) => l.city).join(", ")}. ${comingSoonSummary()} are coming soon. Join the waitlist when you deploy and we'll email you when they open. If a plan is sold out in one region, pick another region or join its waitlist.`,
+		answer: `New servers run in Europe: ${OPEN_LOCATION_LIST.map((l) => l.city).join(", ")}. If a plan is sold out in one region, pick another region or join that plan's waitlist and we'll email you when it is back.`,
 		question: "Which regions are available?",
 	},
 	{

@@ -11,8 +11,8 @@ import {
 import { TurnstileTokenSchema } from "./turnstile";
 
 /**
- * Capacity (v5 B3, B5, M5): live Hetzner stock per plan × location, the
- * waitlist for sold-out plans and coming-soon regions, and the operator
+ * Capacity (v5 B3, B5): live Hetzner stock per plan × location, the
+ * waitlist for plans sold out in an open region, and the operator
  * capacity gauge against the Hetzner account limits.
  *
  *   GET    /api/plans/availability                -> PlanAvailabilityResponse       (public)
@@ -172,7 +172,7 @@ export const CapacityUnavailableDetailsSchema = z.object({
 	 * "sold_out": Hetzner has no stock of the type there (offer the
 	 * waitlist); "account_limit": the platform's Hetzner account is at
 	 * {@link CAPACITY_REFUSE_RATIO} of a limit (B5); "region_closed": the
-	 * location is not open yet (coming soon).
+	 * location is not one of the open regions (`isLocationOpen`).
 	 */
 	reason: z.enum(["sold_out", "account_limit", "region_closed"]),
 });
@@ -181,20 +181,28 @@ export type CapacityUnavailableDetails = z.infer<
 >;
 
 // ---------------------------------------------------------------------------
-// Waitlist (v5 B3 sold out, M5 coming-soon regions)
+// Waitlist (v5 B3): a plan sold out in an open region
 // ---------------------------------------------------------------------------
 
+/**
+ * Reasons stored on waitlist entries. "region_coming_soon" belongs to
+ * entries written before only Europe was offered (7 Dec 2026); new entries
+ * are always "sold_out" ({@link JoinWaitlistInputSchema}).
+ */
 export const WaitlistReasonSchema = z.enum(["region_coming_soon", "sold_out"]);
 export type WaitlistReason = z.infer<typeof WaitlistReasonSchema>;
 
-/** `POST /api/waitlist` (public; one entry per email × location × plan). */
+/**
+ * `POST /api/waitlist` (public; one entry per email × location × plan):
+ * the plan is sold out in an open region.
+ */
 export const JoinWaitlistInputSchema = z.object({
 	email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
 	gameId: GameIdSchema.optional(),
 	location: LocationIdSchema,
-	/** The sold-out plan; absent for a whole region. */
+	/** The sold-out plan (required; checked by the API). */
 	planId: PlanIdSchema.optional(),
-	reason: WaitlistReasonSchema,
+	reason: z.literal("sold_out"),
 	/** Required when Turnstile is configured. */
 	turnstileToken: TurnstileTokenSchema.optional(),
 });

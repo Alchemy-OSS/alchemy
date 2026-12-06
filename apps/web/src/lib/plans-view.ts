@@ -2,9 +2,9 @@ import type { GameDefinition } from "@alchemy/shared/games";
 import {
 	formatCents,
 	getPlan,
-	LOCATION_LIST,
 	type LocationId,
 	type LocationInfo,
+	OPEN_LOCATION_LIST,
 	type Plan,
 	type PlanId,
 	type PlanPrices,
@@ -69,23 +69,23 @@ export function defaultPlanFor(
 
 /** The regions a plan can be deployed in today. */
 export function planRegions(plan: Plan): LocationInfo[] {
-	return LOCATION_LIST.filter((location) => planSellableIn(plan, location.id));
+	return OPEN_LOCATION_LIST.filter((location) => planSellableIn(plan, location.id));
 }
 
 /**
- * One price zone of a plan ("Europe", "United States", "Singapore"): its
- * locations, the plan as sold there, and what the zone adds to the Europe
- * base price. Hetzner charges more outside Europe, so the add-on follows
- * Hetzner's price for the plan's server in that zone.
+ * One price zone of a plan: its open locations, the plan as sold there,
+ * and what the zone adds to the Europe base price. Hetzner charges more
+ * outside Europe, so the add-on follows Hetzner's price for the plan's
+ * server in that zone.
  */
 export interface PlanZonePrice {
 	/** What the zone adds to the base, per running hour, in cents. */
 	extraHourlyCents: number;
 	/** What the zone adds to the base, per month, in cents. */
 	extraMonthlyCents: number;
-	/** Locations of the zone that run this plan (open or coming soon). */
+	/** Open locations of the zone that run this plan. */
 	locations: LocationInfo[];
-	/** Whether a new server can be deployed in the zone today. */
+	/** Whether a new server of this plan can be deployed in the zone today. */
 	open: boolean;
 	/** The plan with the zone's prices. */
 	plan: Plan;
@@ -94,12 +94,13 @@ export interface PlanZonePrice {
 
 /**
  * Where a plan runs, one row per price zone (Europe first), each with its
- * add-on over the Europe price. Zones whose locations are not open yet
- * stay in the list with `open: false` so the price is known in advance.
+ * add-on over the Europe price. Only open regions count
+ * (`isLocationOpen`): a zone without one is left out. `open` is false
+ * for a retired plan, which is not sold anywhere.
  */
 export function planZonePrices(plan: Plan): PlanZonePrice[] {
 	return PRICE_ZONE_LIST.flatMap((zone) => {
-		const locations = LOCATION_LIST.filter(
+		const locations = OPEN_LOCATION_LIST.filter(
 			(location) =>
 				zone.locations.includes(location.id) &&
 				planAvailableIn(plan, location.id)

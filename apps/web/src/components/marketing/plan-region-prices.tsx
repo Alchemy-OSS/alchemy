@@ -6,8 +6,8 @@ import { formatRate } from "@/lib/format";
 import { citiesLabel, planZonePrices } from "@/lib/plans-view";
 
 /**
- * Where a plan runs, one row per region with what the region adds to the
- * Europe price ("United States +$24.00/mo"). Cities sit in the row's
+ * Where a plan runs, one row per open region with what the region adds to
+ * the Europe price. Cities sit in the row's
  * tooltip and in the deploy wizard, so the card stays short as regions
  * are added.
  */
@@ -50,11 +50,6 @@ export function PlanRegionPrices({
 							<span className={cn(!row.open && "text-muted-foreground")}>
 								{row.zone.name}
 							</span>
-							{row.open ? null : (
-								<span className="rounded-full bg-muted px-1.5 py-px text-[11px] text-muted-foreground">
-									Soon
-								</span>
-							)}
 							<span className="ml-auto text-[13px] text-muted-foreground tabular-nums">
 								{price}
 							</span>

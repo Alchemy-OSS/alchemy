@@ -880,7 +880,7 @@ export const CatalogFeaturesSchema = z.object({
 	turnstileSiteKey: z.string().nullable(),
 	/** GS_DNS_ZONE configured: vanity subdomains + custom domains. */
 	vanityDomains: z.boolean(),
-	/** Sold-out plans and coming-soon regions offer the waitlist (B3/M5). */
+	/** A plan sold out in an open region offers the waitlist (B3). */
 	waitlist: z.boolean().optional(),
 });
 export type CatalogFeatures = z.infer<typeof CatalogFeaturesSchema>;

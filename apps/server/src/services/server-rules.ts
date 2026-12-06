@@ -11,6 +11,7 @@ import {
 	isLocationOpen,
 	LOCATIONS,
 	type LocationId,
+	OPEN_LOCATION_LIST,
 	type Plan,
 } from "@alchemy/shared/plans";
 import { soldOutAlternatives } from "@alchemy/shared/sold-out";
@@ -29,6 +30,14 @@ export const planNotSellable = (plan: Plan) =>
 		{ planId: plan.id, successorPlanId: plan.successorPlanId ?? null }
 	);
 
+/** The open regions' cities ("Falkenstein, Nuremberg and Helsinki"). */
+function openCities(): string {
+	const cities = OPEN_LOCATION_LIST.map((location) => location.city);
+	return cities.length > 1
+		? `${cities.slice(0, -1).join(", ")} and ${cities.at(-1)}`
+		: cities.join("");
+}
+
 /** 409 `capacity_unavailable` with `CapacityUnavailableDetails`. */
 export function capacityUnavailable(
 	details: CapacityUnavailableDetails
@@ -36,7 +45,7 @@ export function capacityUnavailable(
 	const { city } = LOCATIONS[details.location];
 	const messages: Record<CapacityUnavailableDetails["reason"], string> = {
 		account_limit: "We are at capacity right now; please try again later",
-		region_closed: `${city} is not open yet; join the waitlist to hear when it is`,
+		region_closed: `New servers can be created in ${openCities()} only`,
 		sold_out: `This plan is sold out in ${city} right now; pick another location or a bigger plan, or join the waitlist`,
 	};
 	return new ApiHttpError(

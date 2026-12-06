@@ -811,7 +811,7 @@ export function resolveCreateInput(
 	if (!plan.sellable) {
 		throw planNotSellable(plan);
 	}
-	// v5 M5: regions that are not open yet offer the waitlist.
+	// Only the open regions take new servers (`isLocationOpen`).
 	if (!isLocationOpen(input.location)) {
 		throw capacityUnavailable({
 			location: input.location,

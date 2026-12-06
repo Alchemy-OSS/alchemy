@@ -8,8 +8,9 @@ import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { GAME_LIST, type GameDefinition } from "@alchemy/shared/games";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import {
-	LOCATION_LIST,
 	type LocationId,
+	OPEN_LOCATION_LIST,
+	openLocationsOf,
 	PLAN_LIST,
 	type Plan,
 	planSupportsGame,
@@ -56,7 +57,8 @@ export interface CatalogResponse {
 	/** v4: optional platform services (clients hide what is off). */
 	features?: CatalogFeatures;
 	games: GameDefinition[];
-	locations: typeof LOCATION_LIST;
+	/** The open regions only (`isLocationOpen`); closed ones are never listed. */
+	locations: typeof OPEN_LOCATION_LIST;
 	/** Plans that can run at least one game. */
 	plans: (Plan & { supportedGames: string[] })[];
 	/** The live price book (optional, new; clients install it). */
@@ -70,6 +72,8 @@ export interface CatalogResponse {
 export function buildCatalog(billingMode: BillingMode): CatalogResponse {
 	const plans = PLAN_LIST.map((plan) => ({
 		...plan,
+		// Closed regions are not named in the public catalog.
+		locations: openLocationsOf(plan.locations),
 		supportedGames: GAME_LIST.filter((game) =>
 			planSupportsGame(plan, game)
 		).map((g) => g.id),
@@ -79,7 +83,7 @@ export function buildCatalog(billingMode: BillingMode): CatalogResponse {
 	return {
 		billingMode: billingMode === "disabled" ? "free" : billingMode,
 		games: GAME_LIST,
-		locations: LOCATION_LIST,
+		locations: OPEN_LOCATION_LIST,
 		plans,
 	};
 }

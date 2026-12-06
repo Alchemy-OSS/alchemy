@@ -33,7 +33,6 @@ import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { PriceEstimator } from "@/components/marketing/price-estimator";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
-import { comingSoonSummary } from "@/lib/availability";
 import { formatMemory, formatRate } from "@/lib/format";
 import { loadLivePrices } from "@/lib/live-prices";
 import { isRecommendedPlan, planRegionsLabel } from "@/lib/plans-view";
@@ -175,7 +174,7 @@ export default async function PricingPage() {
 				</Table>
 				<p className="mt-4 text-[13px] text-muted-foreground">
 					{SHARED_REGIONS ? `Every plan runs in ${SHARED_REGIONS}. ` : null}
-					{comingSoonSummary()} are coming soon. Prices in USD, excluding tax.
+					Prices in USD, excluding tax.
 				</p>
 				<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
 			</Section>

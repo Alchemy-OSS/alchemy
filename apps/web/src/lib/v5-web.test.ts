@@ -152,11 +152,13 @@ describe("availability (B3, M5)", () => {
 	});
 	test("regions are grouped for the wizard", () => {
 		const groups = regionGroups(PLANS.blaze, soldOutInNbg);
-		expect(groups.comingSoon.map((l) => l.id).sort()).toEqual([
-			"ash",
-			"hil",
-			"sin",
-		]);
+		// Only the open regions are shown (no US, no Singapore).
+		const shown = [
+			...groups.open.map((o) => o.location.id),
+			...groups.unavailable.map((l) => l.id),
+		];
+		expect(shown.sort()).toEqual(["fsn1", "hel1", "nbg1"]);
+		expect("comingSoon" in groups).toBe(false);
 		expect(groups.open.find((o) => o.location.id === "nbg1")?.stock).toBe(
 			"sold_out"
 		);

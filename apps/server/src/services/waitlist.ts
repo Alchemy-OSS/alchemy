@@ -21,18 +21,13 @@ const waitlistInvalid = (message: string) =>
 	new ApiHttpError(400, "waitlist_invalid", message);
 
 /**
- * v5 B3/M5: check that a waitlist request makes sense: a coming-soon
- * region must not be open yet; a sold-out entry names a plan that exists
- * in that location.
+ * v5 B3: check that a waitlist request makes sense: the location is one
+ * of the open regions and the sold-out plan exists there. Closed regions
+ * have no waitlist (they are not offered at all).
  */
 export function validateWaitlistInput(input: JoinWaitlistInput): void {
-	if (input.reason === "region_coming_soon") {
-		if (isLocationOpen(input.location)) {
-			throw waitlistInvalid(
-				`${LOCATIONS[input.location].city} is already open`
-			);
-		}
-		return;
+	if (!isLocationOpen(input.location)) {
+		throw waitlistInvalid("Pick one of the regions on the deploy page");
 	}
 	const plan = input.planId ? getPlan(input.planId) : undefined;
 	if (!plan) {
@@ -51,8 +46,7 @@ export function validateWaitlistInput(input: JoinWaitlistInput): void {
  * told again next time.
  */
 export async function joinWaitlist(input: JoinWaitlistInput): Promise<void> {
-	const planId =
-		input.reason === "region_coming_soon" ? null : (input.planId ?? null);
+	const planId = input.planId ?? null;
 	await WaitlistEntry.updateOne(
 		{ email: input.email, location: input.location, planId },
 		{

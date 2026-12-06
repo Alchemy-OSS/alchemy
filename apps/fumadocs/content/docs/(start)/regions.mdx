@@ -1,6 +1,6 @@
 ---
 title: Regions and availability
-description: Where servers can be created, what "sold out" and "coming soon" mean, and how the waitlist works.
+description: Where servers can be created, what "sold out" means, and how the waitlist works.
 icon: MapPin
 ---
 
@@ -11,14 +11,8 @@ A server never moves to another location.
 
 <LocationList />
 
-- **Open:** new servers can be created there.
-- **Coming soon:** the US and Singapore are not open for new servers yet, because
-  the plans can't be offered there at a sustainable price. Picking one on the
-  deploy page offers the **waitlist** instead of a checkout.
-- Servers that already run in a location keep working there.
-
-Pick the open location closest to your players. Within Europe the difference is
-small.
+New servers can be created in every location in the table. Pick the one closest
+to your players. Within Europe the difference is small.
 
 ## Sold out
 
@@ -51,10 +45,11 @@ See [Sleep and wake](/docs/hibernation) for what a wake does.
 
 ## Waitlist
 
-The waitlist stores your email with the location, and optionally the plan and game
-you wanted. It is used only to tell you when that location or plan opens. Joining
-twice for the same location and plan keeps one entry, and entries are deleted 90
-days after you were notified.
+The waitlist is for a plan that is sold out in a location. It stores your email
+with the location, the plan and optionally the game you wanted, and is used only
+to tell you when that plan is back in stock there. Joining twice for the same
+location and plan keeps one entry, and entries are deleted 90 days after you
+were notified.
 
 ## For developers
 
@@ -68,5 +63,6 @@ days after you were notified.
   `account_limit`.
 - The notification for a wake that waits for capacity is
   `server.wake_failed_capacity`. See [Notifications](/docs/panel/notifications).
-- The waitlist is `POST /api/waitlist`. It is public, and takes a Turnstile token
-  when the platform uses Turnstile. See the [API reference](/docs/api).
+- The waitlist is `POST /api/waitlist` with `reason: "sold_out"` and the
+  `planId`. It is public, and takes a Turnstile token when the platform uses
+  Turnstile. See the [API reference](/docs/api).

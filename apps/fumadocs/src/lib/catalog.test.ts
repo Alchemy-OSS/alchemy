@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import { GAME_LIST, GAMES } from "@alchemy/shared/games";
 import {
-  LOCATION_LIST,
+  OPEN_LOCATION_LIST,
   PLANS,
   SELLABLE_PLAN_LIST,
   STATIC_IP_ADDON,
@@ -74,15 +74,11 @@ describe("formatting", () => {
 });
 
 describe("locations", () => {
-  test("US and Singapore are coming soon, EU is open", () => {
+  test("only the open regions (Europe) are listed", () => {
     const rows = locationRows();
-    expect(rows).toHaveLength(LOCATION_LIST.length);
-    const open = rows
-      .filter((row) => row.status === "Open for new servers")
-      .map((row) => row.code);
-    expect(open.sort()).toEqual(["fsn1", "hel1", "nbg1"]);
-    expect(rows.find((row) => row.code === "sin")?.status).toBe(
-      "Coming soon (waitlist)",
+    expect(rows.map((row) => row.code).sort()).toEqual(["fsn1", "hel1", "nbg1"]);
+    expect(rows.map((row) => row.code)).toEqual(
+      OPEN_LOCATION_LIST.map((location) => location.id),
     );
   });
 });

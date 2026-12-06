@@ -73,7 +73,6 @@ import { NOTIFICATION_EVENT_INFO, NOTIFICATION_EVENTS } from "./notifications";
 import { API_ROUTES, buildOpenApiDocument, V5_ROUTES } from "./openapi";
 import {
 	billedRunningMinutes,
-	COMING_SOON_LOCATIONS,
 	idleHibernateAtMinutes,
 	isLocationOpen,
 	isPlanSellable,
@@ -84,6 +83,8 @@ import {
 	LOCATION_LIST,
 	legacyPlanId,
 	networkZoneOf,
+	OPEN_LOCATION_LIST,
+	openLocationsOf,
 	PLAN_LIST,
 	PLANS,
 	PlanIdSchema,
@@ -196,16 +197,22 @@ describe("v5 plans (B1)", () => {
 		}
 	});
 
-	test("launch is EU-only; other regions are coming soon", () => {
+	test("only Europe is open; closed regions are not listed", () => {
 		expect([...LAUNCH_LOCATIONS]).toEqual(["fsn1", "nbg1", "hel1"]);
 		for (const location of LOCATION_LIST) {
-			expect(location.comingSoon).toBe(!isLocationOpen(location.id));
 			const sellableHere = SELLABLE_PLAN_LIST.some((plan) =>
 				planSellableIn(plan, location.id)
 			);
-			expect(sellableHere).toBe(!location.comingSoon);
+			expect(sellableHere).toBe(isLocationOpen(location.id));
+			expect("comingSoon" in location).toBe(false);
 		}
-		expect([...COMING_SOON_LOCATIONS].sort()).toEqual(["ash", "hil", "sin"]);
+		expect(OPEN_LOCATION_LIST.map((location) => location.id)).toEqual([
+			...LAUNCH_LOCATIONS,
+		]);
+		expect(openLocationsOf(["fsn1", "ash", "sin", "hel1"])).toEqual([
+			"fsn1",
+			"hel1",
+		]);
 		expect(planSellableIn(PLANS.titan, "fsn1")).toBe(false);
 		expect(planSellableIn(PLANS.colossus, "hel1")).toBe(true);
 		expect(planSellableIn(PLANS.colossus, "ash")).toBe(false);
@@ -509,13 +516,23 @@ describe("v5 availability, waitlist and capacity (B3, B5, M5)", () => {
 	test("waitlist input normalizes the email and rejects junk", () => {
 		const input = JoinWaitlistInputSchema.parse({
 			email: "  Player@Example.COM ",
-			location: "ash",
-			reason: "region_coming_soon",
+			location: "fsn1",
+			planId: "spark",
+			reason: "sold_out",
 		});
 		expect(input.email).toBe("player@example.com");
 		expect(
 			JoinWaitlistInputSchema.safeParse({
 				email: "nope",
+				location: "fsn1",
+				planId: "spark",
+				reason: "sold_out",
+			}).success
+		).toBe(false);
+		// The waitlist is only for sold-out plans; closed regions have none.
+		expect(
+			JoinWaitlistInputSchema.safeParse({
+				email: "player@example.com",
 				location: "ash",
 				reason: "region_coming_soon",
 			}).success

@@ -61,7 +61,7 @@ export function PlanTable({ show = "sellable" }: { show?: PlanSelection }) {
   );
 }
 
-/** Every Hetzner location with its launch status and network zone. */
+/** The open locations with their network zone. */
 export function LocationList() {
   return (
     <table>
@@ -71,7 +71,6 @@ export function LocationList() {
           <th>City</th>
           <th>Country</th>
           <th>Network zone</th>
-          <th>Status</th>
         </tr>
       </thead>
       <tbody>
@@ -100,7 +99,6 @@ export function LocationList() {
             <td>
               <code>{row.zone}</code>
             </td>
-            <td>{row.status}</td>
           </tr>
         ))}
       </tbody>

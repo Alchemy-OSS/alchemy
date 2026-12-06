@@ -285,7 +285,7 @@ export interface InitialDeployState {
 	step: DeployStep;
 }
 
-/** A region from the URL, unless it is coming soon (v5 M5) or invalid for the plan. */
+/** A region from the URL, unless it is not an open region or invalid for the plan. */
 function initialLocation(
 	value: string | null,
 	planId: PlanId | null

@@ -1002,7 +1002,7 @@ export const V5_ROUTES: readonly ApiRoute[] = [
 		path: "/api/waitlist",
 		response: JoinWaitlistResponseSchema,
 		since: "v5",
-		summary: "Join the waitlist for a sold-out plan or coming-soon region",
+		summary: "Join the waitlist for a plan sold out in a location",
 		tag: "Catalog",
 	}),
 	route({

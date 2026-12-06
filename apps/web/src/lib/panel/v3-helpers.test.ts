@@ -114,7 +114,7 @@ describe("plans view (U1)", () => {
 	test("defaultPlanFor preselects the recommended plan, else the cheapest fit", () => {
 		expect(defaultPlanFor(GAMES["minecraft-java"])).toBe("ember");
 		expect(defaultPlanFor(GAMES.cs2)).toBe("blaze");
-		// v5: Ashburn is coming soon (waitlist only), so no plan is preselected.
+		// Ashburn is not an open region, so no plan is preselected.
 		expect(defaultPlanFor(GAMES["minecraft-java"], "ash")).toBeNull();
 	});
 

@@ -85,24 +85,26 @@ export const CPX_LOCATIONS = [
 export const ALL_LOCATIONS = LocationIdSchema.options;
 
 /**
- * v5: locations open for new servers at launch (EU only). Plans still list
- * every location their server type exists in (existing servers keep
- * working there); new checkouts and creates are limited to these.
+ * The one source of truth for which regions exist for customers: Europe
+ * only (CEO, 7 Dec 2026). Plans still list every location their server
+ * type exists in (existing servers keep working there), but a location
+ * outside this list is never shown, priced, offered on a waitlist or
+ * sold: the public catalog, the web app and the docs leave it out.
  */
 export const LAUNCH_LOCATIONS = [
 	...EU_LOCATIONS,
 ] as const satisfies readonly LocationId[];
 
-/** v5 M5: shown as "coming soon" with a waitlist instead of being sold. */
-export const COMING_SOON_LOCATIONS = [
-	"ash",
-	"hil",
-	"sin",
-] as const satisfies readonly LocationId[];
-
-/** Whether new servers can be created in a location (v5). */
+/** Whether new servers can be created in a location (and it is shown at all). */
 export function isLocationOpen(location: LocationId): boolean {
 	return (LAUNCH_LOCATIONS as readonly LocationId[]).includes(location);
+}
+
+/** The open locations of a list, in its order (plan locations, catalog). */
+export function openLocationsOf(
+	locations: readonly LocationId[]
+): LocationId[] {
+	return locations.filter(isLocationOpen);
 }
 
 /** Hetzner network zones; a Floating IP can only move within its zone. */
@@ -561,8 +563,6 @@ export function planInLocation(plan: Plan, location: LocationId): Plan {
 
 export interface LocationInfo {
 	city: string;
-	/** v5 M5: not open for new servers yet; the UI offers the waitlist. */
-	comingSoon: boolean;
 	country: string;
 	flag: string;
 	id: LocationId;
@@ -573,7 +573,6 @@ export interface LocationInfo {
 export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	ash: {
 		city: "Ashburn, VA",
-		comingSoon: true,
 		country: "USA",
 		flag: "🇺🇸",
 		id: "ash",
@@ -581,7 +580,6 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	fsn1: {
 		city: "Falkenstein",
-		comingSoon: false,
 		country: "Germany",
 		flag: "🇩🇪",
 		id: "fsn1",
@@ -589,7 +587,6 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	hel1: {
 		city: "Helsinki",
-		comingSoon: false,
 		country: "Finland",
 		flag: "🇫🇮",
 		id: "hel1",
@@ -597,7 +594,6 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	hil: {
 		city: "Hillsboro, OR",
-		comingSoon: true,
 		country: "USA",
 		flag: "🇺🇸",
 		id: "hil",
@@ -605,7 +601,6 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	nbg1: {
 		city: "Nuremberg",
-		comingSoon: false,
 		country: "Germany",
 		flag: "🇩🇪",
 		id: "nbg1",
@@ -613,7 +608,6 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	sin: {
 		city: "Singapore",
-		comingSoon: true,
 		country: "Singapore",
 		flag: "🇸🇬",
 		id: "sin",
@@ -627,6 +621,11 @@ export function networkZoneOf(location: LocationId): NetworkZone {
 }
 
 export const LOCATION_LIST = Object.values(LOCATIONS);
+
+/** The locations customers see and can deploy to ({@link isLocationOpen}). */
+export const OPEN_LOCATION_LIST = LOCATION_LIST.filter((location) =>
+	isLocationOpen(location.id)
+);
 
 export function formatCents(cents: number): string {
 	return `$${(cents / 100).toFixed(2)}`;
