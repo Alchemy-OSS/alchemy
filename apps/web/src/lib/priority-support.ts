@@ -50,7 +50,7 @@ export function prioritySupportStatusText(state: PrioritySupportDto): string {
 	if (state.marked && until) {
 		return `Off. Your requests stay marked priority until ${until}.`;
 	}
-	return state.offered ? "Off." : "Coming soon.";
+	return state.offered ? "Off." : "Not offered on this platform.";
 }
 
 /** Whether the account may switch it on now (offered, and off). */

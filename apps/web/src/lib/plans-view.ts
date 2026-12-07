@@ -49,8 +49,7 @@ export function isRecommendedPlan(
  * The plan preselected in the deploy wizard for `game`: its recommended plan
  * when that plan is on sale, runs the game (and is sold in `location`, if
  * one is chosen), otherwise the cheapest sellable plan that does. Null when
- * nothing fits, e.g. in a coming-soon region (the wizard offers the
- * waitlist there).
+ * no sellable plan runs the game there.
  */
 export function defaultPlanFor(
 	game: GameDefinition,

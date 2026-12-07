@@ -69,7 +69,7 @@ describe("priority support row", () => {
 		).toStartWith("Off. Your requests stay marked priority until ");
 		expect(prioritySupportStatusText(OFF)).toBe("Off.");
 		expect(prioritySupportStatusText({ ...OFF, offered: false })).toBe(
-			"Coming soon."
+			"Not offered on this platform."
 		);
 	});
 
