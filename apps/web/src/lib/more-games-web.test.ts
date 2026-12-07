@@ -8,7 +8,7 @@ import {
 	isLegacyGameId,
 	LAUNCH_ARG_VALUE_MESSAGE,
 } from "@alchemy/shared/games";
-import { PLAYER_ACTIONS } from "@alchemy/shared/players";
+import { gameHasPlayerList, PLAYER_ACTIONS } from "@alchemy/shared/players";
 
 import { validateVariables } from "../app/deploy/deploy-state";
 import {
@@ -36,13 +36,7 @@ import {
 	suggestedPrompts,
 } from "./panel/game-helpers";
 import { supportsMods, workshopDescription, workshopLink } from "./panel/mods";
-import {
-	actionInput,
-	nameFormActions,
-	PLAYER_LIST_UNAVAILABLE,
-	playerListAvailable,
-	rowActions,
-} from "./panel/players";
+import { actionInput, nameFormActions, rowActions } from "./panel/players";
 import { isImportableWorldFile, worldFileAccept } from "./panel/worlds";
 import {
 	autoWakeBlockedReason,
@@ -179,18 +173,18 @@ describe("more games: console", () => {
 describe("more games: players, tabs and worlds", () => {
 	test("generic games have no player list and no actions", () => {
 		for (const game of GENERIC_GAMES) {
-			expect(playerListAvailable(game.id)).toBe(false);
+			expect(gameHasPlayerList(game.id)).toBe(false);
+			// No Players tab at all, so nothing promises a list.
+			expect(gameHasTab(game, "players")).toBe(false);
 			expect(rowActions(game.id)).toEqual([]);
 			expect(nameFormActions(game.id)).toEqual([]);
 		}
-		expect(PLAYER_LIST_UNAVAILABLE).toBe(
-			"Player list is not available for this game yet"
-		);
 	});
 
 	test("new Source games act like TF2", () => {
 		for (const gameId of ["gmod", "l4d2"] as const) {
-			expect(playerListAvailable(gameId)).toBe(true);
+			expect(gameHasPlayerList(gameId)).toBe(true);
+			expect(gameHasTab(GAMES[gameId], "players")).toBe(true);
 			expect(rowActions(gameId)).toEqual(rowActions("tf2"));
 			expect(PLAYER_ACTIONS[gameId]).toEqual(PLAYER_ACTIONS.tf2);
 			const player = { name: "Bob", steamId: null, userId: 3 };
@@ -220,7 +214,8 @@ describe("more games: players, tabs and worlds", () => {
 			expect(gameHasTab(GAMES[gameId], "worlds")).toBe(false);
 		}
 		expect(gameHasTab(GAMES.rust, "console")).toBe(true);
-		expect(gameHasTab(GAMES.rust, "players")).toBe(true);
+		expect(gameHasTab(GAMES.rust, "players")).toBe(false);
+		expect(gameHasTab(GAMES["minecraft-java"], "players")).toBe(true);
 	});
 
 	test("Workshop links come from the Steam app id", () => {

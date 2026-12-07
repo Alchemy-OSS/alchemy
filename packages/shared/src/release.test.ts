@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	ADDON_CATALOG,
+	type AddonCatalogEntry,
 	addonCatalogEntryDto,
+	type CatalogAddonId,
 	PAY_WITH_STATUS,
 	RELEASED_ADDON_CATALOG,
 } from "./addon-catalog";
@@ -11,7 +13,8 @@ import { PUBLISHED_API_ROUTES } from "./openapi-published";
 import { gateOpen, isReleased, releasedRoutes } from "./release";
 
 const PLANNED_IDS = ADDON_CATALOG.filter(
-	(entry) => entry.status === "planned"
+	(entry): entry is AddonCatalogEntry & { id: CatalogAddonId } =>
+		entry.status === "planned"
 ).map((entry) => entry.id);
 
 describe("release gate", () => {

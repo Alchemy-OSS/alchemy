@@ -264,14 +264,11 @@ export function PlayersView({
 	if (error && !snapshot) {
 		emptyTitle = "Couldn't load players";
 		emptyBody = error;
-	} else if (GAMES[server.gameId].family === "generic") {
-		emptyTitle = "Player list unavailable";
-		emptyBody = "Player list is not available for this game yet.";
 	} else if (snapshot && !snapshot.supported) {
 		emptyTitle = "Player list unavailable";
 		emptyBody =
 			server.status === "active"
-				? "The game isn't running, or it doesn't report its players yet."
+				? "The game isn't running, or it has not reported its players."
 				: "The player list is available while the server is online.";
 	}
 

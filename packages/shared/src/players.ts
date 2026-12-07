@@ -21,6 +21,15 @@ import { GAMES, type GameId } from "./games";
  * RPC with the command(s) built by {@link playerActionCommands}.
  */
 
+/**
+ * Whether the game has a player list and player actions: every family but
+ * `generic`. The one switch for the Players tab of the web panel and the
+ * mobile app, which leave the tab out for a game without one.
+ */
+export function gameHasPlayerList(gameId: GameId): boolean {
+	return GAMES[gameId].family !== "generic";
+}
+
 /** Max players in one {@link PlayersSnapshotSchema} (v3 H10 tunnel bound). */
 export const PLAYERS_MAX = 500;
 /** Player names longer than this are truncated (display only; actions validate names strictly). */

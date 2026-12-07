@@ -453,10 +453,10 @@ describe("blocks", () => {
 		);
 	});
 
-	test("the ban list block says it is not available yet", () => {
-		expect(renderPage(":::ban-list", CONTEXT)).toContain(
-			"The ban list is not available yet."
-		);
+	test("the unreleased ban list block stays plain text", () => {
+		const html = renderPage(":::ban-list", CONTEXT);
+		expect(html).toContain(":::ban-list");
+		expect(html).not.toContain("card bans");
 	});
 
 	test("server text is escaped inside blocks", () => {

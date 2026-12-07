@@ -32,7 +32,7 @@ describe("quantity changes", () => {
 			{ at: MID_PERIOD, units: 0 },
 		]);
 		expect(w.recordGb.map((entry) => entry.gb)).toEqual([20, 50, 0]);
-		expect((await w.service.dto(PAID)).addon.payWith).toBeNull();
+		expect((await w.service.dto(PAID)).addon?.payWith).toBeNull();
 	});
 
 	it("with credits: charges the first month, then the difference for the minutes left", async () => {
@@ -104,7 +104,7 @@ describe("quantity changes", () => {
 
 	it("pays with credits only under subscription billing", async () => {
 		const w = world({ billingMode: "subscription" });
-		expect((await w.service.dto(PAID)).addon.payModes).toEqual(["credits"]);
+		expect((await w.service.dto(PAID)).addon?.payModes).toEqual(["credits"]);
 		const error = await refusal(
 			w.service.setQuantity(PAID, { gb: 5, payWith: "plan" }, "owner-1")
 		);
@@ -116,7 +116,7 @@ describe("quantity changes", () => {
 		const result = await w.service.setQuantity(PAID, { gb: 25 }, "owner-1");
 		expect(result).toMatchObject({ chargedCents: 0, refundedCents: 0 });
 		expect(result.storage.allowance.extraGb).toBe(25);
-		expect(result.storage.addon.payWith).toBeNull();
+		expect(result.storage.addon?.payWith).toBeNull();
 		expect(w.billingState.writes).toEqual([]);
 		expect(w.wallet.debits).toEqual([]);
 	});

@@ -8,6 +8,7 @@ import {
 	type Permission,
 	type ServerAccess,
 } from "@alchemy/shared/permissions";
+import { gameHasPlayerList } from "@alchemy/shared/players";
 import { supportsWorlds } from "@alchemy/shared/worlds";
 
 import { supportsMods } from "./mods";
@@ -40,13 +41,16 @@ export function canSeeTab(access: ServerAccess, segment: string): boolean {
 
 /**
  * Whether the game has the content behind a tab: Mods only for games with
- * mod or Workshop support, Worlds only for games with world management.
- * Every other tab exists for every game.
+ * mod or Workshop support, Worlds only for games with world management,
+ * Players only for games with a player list. Every other tab exists for
+ * every game.
  */
 export function gameHasTab(game: GameDefinition, segment: string): boolean {
 	switch (segment) {
 		case "mods":
 			return supportsMods(game);
+		case "players":
+			return gameHasPlayerList(game.id);
 		case "worlds":
 			return supportsWorlds(game.id);
 		default:

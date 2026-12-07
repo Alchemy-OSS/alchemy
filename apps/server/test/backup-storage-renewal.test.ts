@@ -56,7 +56,7 @@ describe("credits renewal of extra backup space", () => {
 		);
 		const dto = await w.service.dto(PAID);
 		expect(dto.allowance.extraGb).toBe(0);
-		expect(dto.addon.payWith).toBeNull();
+		expect(dto.addon?.payWith).toBeNull();
 		expect(w.recordGb.at(-1)).toEqual({ gb: 0, serverId: payer.serverId });
 		expect(w.activity.at(-1)).toMatchObject({
 			metadata: { fromGb: 10, reason: "credits_ran_out", toGb: 0 },

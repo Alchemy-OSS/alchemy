@@ -100,8 +100,9 @@ function renderBlock(
 		case "files":
 			return filesBlock(context.files);
 		default:
-			// ban-list: no stored ban data exists yet (see the report, "Not built").
-			return '<div class="card bans"><p>The ban list is not available yet.</p></div>\n';
+			// ban-list is unreleased (`UNRELEASED_SITE_BLOCKS`): the splitter
+			// keeps it as text, so it never reaches this renderer.
+			return "";
 	}
 }
 

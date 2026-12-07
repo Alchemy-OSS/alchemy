@@ -8,11 +8,6 @@ import {
 } from "@alchemy/shared/api-keys";
 import type { GrantablePermission } from "@alchemy/shared/permissions";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-} from "@alchemy/ui/components/alert";
-import {
 	AlertDialog,
 	AlertDialogAction,
 	AlertDialogCancel,
@@ -67,7 +62,7 @@ import {
 	TableRow,
 } from "@alchemy/ui/components/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, KeyRound, Loader2, Plus, Trash2 } from "lucide-react";
+import { BookOpen, Loader2, Plus, Trash2 } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
@@ -540,17 +535,6 @@ export function ApiKeysView() {
 		setRevoking(null);
 	}, [revoke, revoking]);
 
-	if (keys.error instanceof ApiRequestError && keys.error.status === 404) {
-		return (
-			<Alert>
-				<KeyRound />
-				<AlertTitle>API keys aren't available yet</AlertTitle>
-				<AlertDescription>
-					This deployment doesn't support personal API keys.
-				</AlertDescription>
-			</Alert>
-		);
-	}
 	const list = keys.data?.keys ?? [];
 	const full = list.length >= MAX_API_KEYS_PER_USER;
 

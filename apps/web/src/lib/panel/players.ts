@@ -24,19 +24,6 @@ export const DESTRUCTIVE_ACTIONS: ReadonlySet<PlayerAction> = new Set([
 	"ban",
 ]);
 
-/**
- * Whether the panel can list the game's players and act on them. False
- * for games of the generic family: no player list and no player action
- * (the A2S player count still drives idle sleep where the game answers).
- */
-export function playerListAvailable(gameId: GameId): boolean {
-	return GAMES[gameId].family !== "generic";
-}
-
-/** Shown on the Players tab of a game without a player list. */
-export const PLAYER_LIST_UNAVAILABLE =
-	"Player list is not available for this game yet";
-
 /** Actions offered on an online player's row (pardon makes no sense there). */
 export function rowActions(gameId: GameId): PlayerAction[] {
 	return PLAYER_ACTIONS[gameId].filter((action) => action !== "pardon");

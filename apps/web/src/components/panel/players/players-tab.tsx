@@ -54,20 +54,20 @@ import {
 	UserPlus,
 	X,
 } from "lucide-react";
+import { redirect } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Keys } from "@/components/keys";
 import { api } from "@/lib/api";
 import { type PaletteCommand, paletteStore } from "@/lib/command-palette";
 import { errorMessage } from "@/lib/errors";
+import { gameHasTab } from "@/lib/panel/access";
 import {
 	actionInput,
 	avatarUrl,
 	DESTRUCTIVE_ACTIONS,
 	formatConnected,
 	PLAYER_ACTION_LABELS,
-	PLAYER_LIST_UNAVAILABLE,
-	playerListAvailable,
 	rowActions,
 } from "@/lib/panel/players";
 import {
@@ -995,31 +995,15 @@ function PlayersView() {
 	);
 }
 
-/** Games without a player list (generic family): no list and no actions. */
-function PlayersUnavailable() {
-	const { game } = usePanel();
-	return (
-		<Empty className="py-16">
-			<EmptyHeader>
-				<EmptyTitle>{PLAYER_LIST_UNAVAILABLE}</EmptyTitle>
-				<EmptyDescription>
-					Alchemy cannot read who is online in {game.shortName} yet, so there
-					are no player actions here.
-				</EmptyDescription>
-			</EmptyHeader>
-		</Empty>
-	);
-}
-
-/** Players tab (F3): online players, actions and the ops/whitelist/ban lists. */
+/**
+ * Players tab (F3): online players, actions and the ops/whitelist/ban lists.
+ * A game without a player list has no Players tab (`gameHasTab`); its URL
+ * leads to the Overview.
+ */
 export function PlayersTab() {
-	const { server } = usePanel();
-	if (!playerListAvailable(server.gameId)) {
-		return (
-			<PermissionGate permission="players">
-				<PlayersUnavailable />
-			</PermissionGate>
-		);
+	const { basePath, game } = usePanel();
+	if (!gameHasTab(game, "players")) {
+		redirect(basePath);
 	}
 	return (
 		<PermissionGate permission="players">

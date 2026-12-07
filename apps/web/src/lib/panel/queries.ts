@@ -82,21 +82,15 @@ export interface ActivityEntry {
 	userId?: string | null;
 }
 
-/**
- * GET /api/servers/:id/activity. Returns null when the endpoint does not exist
- * (older API servers) so the tab can render an empty state instead of an error.
- */
+/** GET /api/servers/:id/activity; any failure is an `ApiRequestError`. */
 export async function fetchActivity(
 	id: string,
 	limit = 200
-): Promise<ActivityEntry[] | null> {
+): Promise<ActivityEntry[]> {
 	const res = await fetch(
 		`${SERVER_URL}/api/servers/${encodeURIComponent(id)}/activity?limit=${limit}`,
 		{ credentials: "include" }
 	);
-	if (res.status === 404 || res.status === 501) {
-		return null;
-	}
 	if (!res.ok) {
 		let message = `${res.status} ${res.statusText}`;
 		let code = "http_error";

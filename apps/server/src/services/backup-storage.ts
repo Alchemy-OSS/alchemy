@@ -13,6 +13,7 @@ import {
 import {
 	allowanceFull,
 	type BackupAllowance,
+	type BackupStorageAddon,
 	type BackupStorageDto,
 	type BackupStorageQuantityResponse,
 	type BackupUsage,
@@ -203,7 +204,7 @@ export class BackupStorageService {
 		const measured = await this.measure(server);
 		const { allowance, settings, usage } = measured;
 		const trial = server.trial?.active === true;
-		let reason: BackupStorageDto["addon"]["reason"] = null;
+		let reason: BackupStorageAddon["reason"] = null;
 		if (trial) {
 			reason = "trial";
 		} else if (!this.offered()) {

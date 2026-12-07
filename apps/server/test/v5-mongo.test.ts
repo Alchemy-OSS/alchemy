@@ -84,12 +84,11 @@ const itMongo = mongoTest(() => mongo);
 
 const json = async <T>(response: Response): Promise<T> =>
 	(await response.json()) as T;
+interface ApiErrorBody {
+	error: { code: string; details?: Record<string, unknown>; message: string };
+}
 const errorOf = async (response: Response) =>
-	(
-		await json<{ error: { code: string; details?: Record<string, unknown> } }>(
-			response
-		)
-	).error;
+	(await json<ApiErrorBody>(response)).error;
 
 const CREATE = {
 	acceptEula: true,

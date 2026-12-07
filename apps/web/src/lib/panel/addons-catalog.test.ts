@@ -220,7 +220,8 @@ describe("button", () => {
 	test("offers no button for what cannot be opened", () => {
 		expect(addonActionLabel("off")).toBe("Add");
 		expect(addonActionLabel("on")).toBe("Manage");
-		expect(addonActionLabel("coming-soon")).toBeNull();
+		expect(addonActionLabel("included")).toBe("Manage");
+		expect(addonActionLabel("plan-type")).toBeNull();
 		expect(addonActionLabel("unavailable")).toBeNull();
 	});
 });

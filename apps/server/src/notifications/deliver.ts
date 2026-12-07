@@ -430,7 +430,10 @@ export async function deliver(
 			}
 			return;
 		}
-		default:
-			throw new DeliveryError(`${channel.kind} delivery is not available yet`);
+		default: {
+			// Every kind of NOTIFICATION_KINDS is delivered above.
+			const unknownKind: never = channel.kind;
+			throw new DeliveryError(`Unknown channel kind ${String(unknownKind)}`);
+		}
 	}
 }

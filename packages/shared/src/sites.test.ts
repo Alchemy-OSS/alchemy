@@ -181,6 +181,8 @@ describe("blocks", () => {
 		expect(isSiteBlockName("server-status")).toBe(true);
 		expect(isSiteBlockName("script")).toBe(false);
 		expect(isSiteBlockName("iframe")).toBe(false);
+		// Unreleased: not a block until it is built.
+		expect(isSiteBlockName("ban-list")).toBe(false);
 	});
 });
 

@@ -31,7 +31,7 @@ import {
 } from "@alchemy/ui/components/card";
 import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HardDriveUpload, KeyRound, Loader2, ShieldOff } from "lucide-react";
+import { KeyRound, Loader2, ShieldOff } from "lucide-react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
@@ -145,17 +145,6 @@ export function SftpView() {
 		setConfirmRevoke(false);
 	}, [revoke]);
 
-	if (query.error instanceof ApiRequestError && query.error.status === 404) {
-		return (
-			<Alert>
-				<HardDriveUpload />
-				<AlertTitle>SFTP isn't available yet</AlertTitle>
-				<AlertDescription>
-					This deployment doesn't offer SFTP access.
-				</AlertDescription>
-			</Alert>
-		);
-	}
 	return (
 		<Card variant="plain">
 			<CardHeader>

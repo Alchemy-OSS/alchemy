@@ -189,7 +189,8 @@ export const SitePageBodySchema = z
  * The fixed set of blocks a page can use. A block is written on its own
  * lines: `:::callout warning`, the text, then `:::`. Blocks without text
  * (`server-status`, `how-to-join`, `files`, `ban-list`) are one line,
- * `:::server-status`. Any other name is shown as plain text.
+ * `:::server-status`. Any other name, and an unreleased block
+ * ({@link UNRELEASED_SITE_BLOCKS}), is shown as plain text.
  */
 export const SITE_BLOCKS = [
 	"callout",
@@ -210,8 +211,19 @@ export const SITE_CONTAINER_BLOCKS: readonly SiteBlockName[] = [
 export const SITE_CALLOUT_KINDS = ["info", "warning", "success"] as const;
 export type SiteCalloutKind = (typeof SITE_CALLOUT_KINDS)[number];
 
+/**
+ * Blocks still being built. Until one is released it is not a block at all:
+ * `:::ban-list` stays plain text. The ban list needs stored ban data, which
+ * does not exist.
+ */
+export const UNRELEASED_SITE_BLOCKS: readonly SiteBlockName[] = ["ban-list"];
+
+/** Whether `name` is a block a page can use now (released ones only). */
 export function isSiteBlockName(name: string): name is SiteBlockName {
-	return (SITE_BLOCKS as readonly string[]).includes(name);
+	return (
+		(SITE_BLOCKS as readonly string[]).includes(name) &&
+		!(UNRELEASED_SITE_BLOCKS as readonly string[]).includes(name)
+	);
 }
 
 // ---------------------------------------------------------------------------

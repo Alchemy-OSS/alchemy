@@ -364,17 +364,6 @@ export function ActivityTab() {
 				Couldn't load activity: {errorMessage(query.error)}
 			</p>
 		);
-	} else if (query.data === null) {
-		body = (
-			<Empty>
-				<EmptyHeader>
-					<EmptyTitle>Activity log unavailable</EmptyTitle>
-					<EmptyDescription>
-						This API server doesn't expose an activity feed yet.
-					</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
-		);
 	} else if (groups.length === 0) {
 		body = (
 			<Empty>

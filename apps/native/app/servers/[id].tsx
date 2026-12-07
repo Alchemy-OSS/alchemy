@@ -74,27 +74,12 @@ import {
 	planName,
 } from "@/lib/format";
 import type { JobRow } from "@/lib/jobs";
+import {
+	SERVER_TAB_LABELS,
+	type ServerTab,
+	visibleTabs,
+} from "@/lib/server-tabs";
 import { hibernatedAddressLine } from "@/lib/v5";
-
-type Tab = "overview" | "console" | "players";
-
-const TAB_LABELS: Record<Tab, string> = {
-	console: "Console",
-	overview: "Overview",
-	players: "Players",
-};
-
-/** Tabs the user may open: Console needs console.read, Players needs players. */
-function visibleTabs(server: GameServerDto): Tab[] {
-	const tabs: Tab[] = ["overview"];
-	if (can(server, "console.read")) {
-		tabs.push("console");
-	}
-	if (can(server, "players")) {
-		tabs.push("players");
-	}
-	return tabs;
-}
 
 const POLL_MS = 8000;
 const scrollContentStyle = { gap: 16, padding: 16 };
@@ -121,8 +106,8 @@ function TabButton({
 	value,
 }: {
 	active: boolean;
-	onSelect: (tab: Tab) => void;
-	value: Tab;
+	onSelect: (tab: ServerTab) => void;
+	value: ServerTab;
 }) {
 	const press = useCallback(() => onSelect(value), [onSelect, value]);
 	return (
@@ -141,7 +126,7 @@ function TabButton({
 					active ? "text-foreground" : "text-muted"
 				)}
 			>
-				{TAB_LABELS[value]}
+				{SERVER_TAB_LABELS[value]}
 			</Text>
 		</Pressable>
 	);
@@ -612,7 +597,7 @@ export default function ServerDetailScreen() {
 	const [server, setServer] = useState<GameServerDto | null>(null);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [refreshing, setRefreshing] = useState(false);
-	const [tab, setTab] = useState<Tab>("overview");
+	const [tab, setTab] = useState<ServerTab>("overview");
 	const controllerRef = useRef<AbortController | null>(null);
 
 	const load = useCallback(

@@ -564,7 +564,7 @@ export class DatabaseService {
 			if (!this.outside.available(record.engine)) {
 				throw databaseRefusal(
 					"outside_access_unavailable",
-					"Outside access is not available yet. The database can be reached from the game server only."
+					"Outside access is not offered on this platform. The database can be reached from the game server only."
 				);
 			}
 			if (checked.allowList.length === 0) {
