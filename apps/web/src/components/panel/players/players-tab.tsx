@@ -54,6 +54,7 @@ import {
 	UserPlus,
 	X,
 } from "lucide-react";
+import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -996,14 +997,13 @@ function PlayersView() {
 }
 
 /**
- * Players tab (F3): online players, actions and the ops/whitelist/ban lists.
- * A game without a player list has no Players tab (`gameHasTab`); its URL
- * leads to the Overview.
+ * Players tab (F3): online players, actions and ops/whitelist/ban lists. A
+ * game without a player list has no tab (`gameHasTab`); its URL leads home.
  */
 export function PlayersTab() {
 	const { basePath, game } = usePanel();
 	if (!gameHasTab(game, "players")) {
-		redirect(basePath);
+		redirect(basePath as Route);
 	}
 	return (
 		<PermissionGate permission="players">
