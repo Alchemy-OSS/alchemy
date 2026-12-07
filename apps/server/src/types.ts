@@ -1,6 +1,6 @@
-import type { ReleaseFeature } from "@alchemy/shared/release";
 import type { Auth } from "@alchemy/auth";
 import type { ApiKeyScope } from "@alchemy/shared/api-keys";
+import type { ReleaseFeature } from "@alchemy/shared/release";
 import type { EvlogVariables } from "evlog/hono";
 
 import type { BillingService } from "./billing/service";

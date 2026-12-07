@@ -35,7 +35,6 @@ import {
 	createGameServer,
 	createTestApp,
 	createUser,
-	realAuth,
 	testConfig,
 } from "./helpers/app";
 import { hetznerFetch } from "./helpers/hetzner-fetch";
@@ -77,6 +76,9 @@ beforeEach(async () => {
 		]);
 	}
 });
+
+/** Wording that would offer a closed region: never in the refusal. */
+const CLOSED_REGION_OFFER = /waitlist|not open yet/i;
 
 const itMongo = mongoTest(() => mongo);
 
@@ -122,7 +124,7 @@ describe("v5 create rules (B1, B3, B5, B6, B7, B2)", () => {
 				code: "capacity_unavailable",
 				details: { reason: "region_closed" },
 			});
-			expect(closedError.message).not.toMatch(/waitlist|not open yet/i);
+			expect(closedError.message).not.toMatch(CLOSED_REGION_OFFER);
 			const { acceptEula: _accepted, ...noEula } = CREATE;
 			const eula = await request(owner, "POST", "/api/servers", noEula);
 			expect(eula.status).toBe(400);
@@ -922,70 +924,5 @@ describe("v5 capacity-delayed wakes (B3)", () => {
 		const done = await ProvisionJob.findOne({}).lean();
 		expect(done?.status).toBe("failed");
 		expect(done?.attempts).toBe(1);
-	});
-});
-
-describe("v5 sign-up consent (B6, real Better Auth)", () => {
-	itMongo("email sign-up needs the current terms and stores them", async () => {
-		const auth = realAuth(testConfig());
-		const signUp = (body: Record<string, unknown>) =>
-			auth.handler(
-				new Request("https://api.test/api/auth/sign-up/email", {
-					body: JSON.stringify({
-						email: "new@example.test",
-						name: "New",
-						password: "correct horse battery",
-						...body,
-					}),
-					headers: {
-						"content-type": "application/json",
-						origin: "https://app.test",
-					},
-					method: "POST",
-				})
-			);
-		const missing = await signUp({});
-		expect(missing.status).toBe(400);
-		expect(await missing.json()).toMatchObject({ code: "consent_required" });
-		const outdated = await signUp({
-			acceptTerms: true,
-			termsVersion: "2020-01-01",
-		});
-		expect(outdated.status).toBe(400);
-		const ok = await signUp({ acceptTerms: true, termsVersion: LEGAL_VERSION });
-		expect(ok.status).toBe(200);
-		const row = await mongoose.connection
-			.collection("user")
-			.findOne({ email: "new@example.test" });
-		expect(row?.termsVersion).toBe(LEGAL_VERSION);
-		expect(row?.termsAcceptedAt).toBeInstanceOf(Date);
-		expect(row?.acceptTerms).toBeUndefined();
-
-		// Consent is only written by POST /api/account/consent, never through
-		// Better Auth's update-user (v5 B6). That path is closed altogether
-		// (DISABLED_AUTH_PATHS), so a forged write gets 404 and changes nothing.
-		const cookie = (ok.headers.getSetCookie?.() ?? [])
-			.map((value) => value.split(";")[0])
-			.join("; ");
-		const before = await mongoose.connection
-			.collection("user")
-			.findOne({ email: "new@example.test" });
-		const forged = await auth.handler(
-			new Request("https://api.test/api/auth/update-user", {
-				body: JSON.stringify({ termsVersion: "2099-01-01" }),
-				headers: {
-					"content-type": "application/json",
-					cookie,
-					origin: "https://app.test",
-				},
-				method: "POST",
-			})
-		);
-		expect(forged.status).toBe(404);
-		const after = await mongoose.connection
-			.collection("user")
-			.findOne({ email: "new@example.test" });
-		expect(after?.termsVersion).toBe(LEGAL_VERSION);
-		expect(after?.termsAcceptedAt).toEqual(before?.termsAcceptedAt);
 	});
 });

@@ -15,11 +15,8 @@
 import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-	PUBLISHED_API_ROUTES,
-	type ApiRoute,
-	buildOpenApiDocument,
-} from "@alchemy/shared/openapi";
+import { type ApiRoute, buildOpenApiDocument } from "@alchemy/shared/openapi";
+import { PUBLISHED_API_ROUTES } from "@alchemy/shared/openapi-published";
 import openapiTS, { astToString } from "openapi-typescript";
 import { z } from "zod";
 import { ROUTES_OUTPUT, writeRoutes } from "./generate-routes";

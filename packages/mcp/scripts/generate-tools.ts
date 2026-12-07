@@ -24,7 +24,8 @@ import {
 	summarySentence,
 	toolKind,
 } from "@alchemy/shared/agent-routes";
-import { PUBLISHED_API_ROUTES, type ApiRoute, pathParams } from "@alchemy/shared/openapi";
+import { type ApiRoute, pathParams } from "@alchemy/shared/openapi";
+import { PUBLISHED_API_ROUTES } from "@alchemy/shared/openapi-published";
 import { HAND_WRITTEN_ROUTES } from "../src/hand-written";
 import {
 	agentInputSchema,

@@ -3,8 +3,8 @@ import {
 	CLIENT_CAPABILITIES_HEADER,
 	CLIENT_CAPABILITIES_QUERY,
 } from "@alchemy/shared/api";
-import { gateOpen, type ReleaseGate } from "@alchemy/shared/release";
 import { API_KEY_HEADER } from "@alchemy/shared/api-keys";
+import { gateOpen, type ReleaseGate } from "@alchemy/shared/release";
 import type { BetterAuthInstance } from "evlog/better-auth";
 import { createAuthMiddleware } from "evlog/better-auth";
 import { createFsDrain } from "evlog/fs";
@@ -32,8 +32,8 @@ import { createBackupStorageRoutes } from "./routes/backup-storage";
 import { createBackupRoutes } from "./routes/backups";
 import { createCatalogRoutes } from "./routes/catalog";
 import { createCrashRoutes } from "./routes/crashes";
-import { createDatapackRoutes } from "./routes/datapacks";
 import { createDatabaseRoutes } from "./routes/databases";
+import { createDatapackRoutes } from "./routes/datapacks";
 import { createE2eRoutes } from "./routes/e2e";
 import { createFileRoutes } from "./routes/files";
 import { createGameContentRoutes } from "./routes/game-content";
@@ -54,12 +54,12 @@ import { createServerRoutes } from "./routes/servers";
 import { createSocketRoutes, isAllowedOrigin } from "./routes/socket";
 import { createSourceModRoutes } from "./routes/source-mods";
 import { createStatusRoutes } from "./routes/status";
-import { createUnresponsiveRoutes } from "./routes/unresponsive";
 import { createSteamUpdateRoutes } from "./routes/steam-updates";
+import { createUnresponsiveRoutes } from "./routes/unresponsive";
 import { createWakerRoutes } from "./routes/waker";
-import { needsFreshSession, presentedApiKey } from "./services/session";
 import { createWalletRoutes } from "./routes/wallet";
 import { createXpromoRoutes } from "./routes/xpromo";
+import { needsFreshSession, presentedApiKey } from "./services/session";
 import { createTunnelRoutes } from "./tunnel/route";
 import type { AppDeps, AppEnv } from "./types";
 

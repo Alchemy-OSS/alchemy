@@ -72,8 +72,7 @@ export function backupStorageOffered(
 	input: { catalogAvailable?: boolean; price?: AddonPrice } = {}
 ): boolean {
 	const available =
-		input.catalogAvailable ??
-		isAddonReleased(BACKUP_STORAGE_ADDON_ID);
+		input.catalogAvailable ?? isAddonReleased(BACKUP_STORAGE_ADDON_ID);
 	return (
 		available && includedBackupGb(input.price ?? backupStoragePrice()) !== null
 	);

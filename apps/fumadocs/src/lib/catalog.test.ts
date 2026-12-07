@@ -76,7 +76,11 @@ describe("formatting", () => {
 describe("locations", () => {
   test("only the open regions (Europe) are listed", () => {
     const rows = locationRows();
-    expect(rows.map((row) => row.code).sort()).toEqual(["fsn1", "hel1", "nbg1"]);
+    expect(rows.map((row) => row.code).sort()).toEqual([
+      "fsn1",
+      "hel1",
+      "nbg1",
+    ]);
     expect(rows.map((row) => row.code)).toEqual(
       OPEN_LOCATION_LIST.map((location) => location.id),
     );

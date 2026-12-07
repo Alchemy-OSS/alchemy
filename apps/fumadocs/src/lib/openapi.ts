@@ -1,4 +1,5 @@
-import { PUBLISHED_API_ROUTES, buildOpenApiDocument } from "@alchemy/shared/openapi";
+import { buildOpenApiDocument } from "@alchemy/shared/openapi";
+import { PUBLISHED_API_ROUTES } from "@alchemy/shared/openapi-published";
 import type { Document } from "fumadocs-openapi";
 import { createOpenAPI } from "fumadocs-openapi/server";
 

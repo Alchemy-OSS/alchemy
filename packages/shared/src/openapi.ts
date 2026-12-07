@@ -75,7 +75,6 @@ import { type ApiRoute, Ok, route, SERVER_PATH as S } from "./openapi-route";
 import { STEAM_UPDATE_ROUTES } from "./openapi-steam-updates";
 import { V7_ROUTES } from "./openapi-v7";
 import { WALLET_ROUTES } from "./openapi-wallet";
-import { releasedRoutes } from "./release";
 import {
 	AcceptInviteResponseSchema,
 	CreateInviteInputSchema,
@@ -1218,15 +1217,6 @@ export const API_ROUTES: readonly ApiRoute[] = [
 	...XPROMO_ROUTES,
 	...V7_ROUTES,
 ];
-
-/**
- * The routes customers may see: {@link API_ROUTES} without those of
- * unreleased features (`./release`). The OpenAPI document, the docs
- * reference, the SDK and the MCP tools are built from this list; the
- * API's own registry keeps every route.
- */
-export const PUBLISHED_API_ROUTES: readonly ApiRoute[] =
-	releasedRoutes(API_ROUTES);
 
 const TEMPLATE_PARAM = /\{(\w+)\}/g;
 

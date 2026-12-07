@@ -58,9 +58,9 @@ describe("add-on state for a server", () => {
 		};
 		expect(addonViewState(entry, planType)).toBe("plan-type");
 		expect(addonActionLabel("plan-type")).toBeNull();
-		expect(visibleAddonEntries([entry, dto("extra-storage")], planType)).toEqual(
-			[{ entry: dto("extra-storage"), state: "off" }]
-		);
+		expect(
+			visibleAddonEntries([entry, dto("extra-storage")], planType)
+		).toEqual([{ entry: dto("extra-storage"), state: "off" }]);
 		expect(addonStateLabel("unavailable")).toBe("Not available");
 		// A reason this client does not know reads as not available.
 		expect(

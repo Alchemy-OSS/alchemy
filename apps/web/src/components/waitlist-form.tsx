@@ -122,8 +122,8 @@ export function WaitlistForm({
 			>
 				<CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0" />
 				<span>
-					You're on the list. We'll email {email.trim()} when this plan is
-					back in {city}.
+					You're on the list. We'll email {email.trim()} when this plan is back
+					in {city}.
 				</span>
 			</p>
 		);

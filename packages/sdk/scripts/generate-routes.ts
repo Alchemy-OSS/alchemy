@@ -23,7 +23,8 @@ import {
 	sdkMethodName,
 	summarySentence,
 } from "@alchemy/shared/agent-routes";
-import { PUBLISHED_API_ROUTES, type ApiRoute } from "@alchemy/shared/openapi";
+import type { ApiRoute } from "@alchemy/shared/openapi";
+import { PUBLISHED_API_ROUTES } from "@alchemy/shared/openapi-published";
 
 export const ROUTES_OUTPUT = fileURLToPath(
 	new URL("../src/generated/routes.ts", import.meta.url)

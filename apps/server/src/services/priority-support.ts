@@ -9,13 +9,12 @@ import {
 	type PrioritySupportDto,
 	type PrioritySupportPayWith,
 } from "@alchemy/shared/priority-support";
-
+import { AddonChangeLock, PLATFORM_LOCK_CLAIMS } from "../addons/change-lock";
 import {
 	type AddonCreditsStore,
 	type CreditsSubscription,
 	MemoryAddonCreditsStore,
 } from "../addons/credits-renewal";
-import { AddonChangeLock, PLATFORM_LOCK_CLAIMS } from "../addons/change-lock";
 import { AddonPayment } from "../addons/payment";
 import type { AddonPayer } from "../addons/quote";
 import { NotConnectedWallet, type Wallet } from "../addons/wallet";
@@ -151,9 +150,7 @@ export class PrioritySupportService {
 	}
 
 	private offered(): boolean {
-		return (
-			this.deps.offered?.() ?? isAddonReleased(ADDON_ID)
-		);
+		return this.deps.offered?.() ?? isAddonReleased(ADDON_ID);
 	}
 
 	private dto(record: AccountAddonRecord | null): PrioritySupportDto {

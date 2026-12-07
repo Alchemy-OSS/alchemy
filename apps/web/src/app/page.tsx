@@ -59,7 +59,6 @@ import { faqJsonLd } from "@/lib/structured-data";
 
 export const metadata: Metadata = pageMetadata(homeSeo());
 
-
 /** The address shown in the browser bar of the panel demo. */
 const PANEL_HOST = SITE_URL ? new URL(SITE_URL).host : "alchemy.titan.tf";
 

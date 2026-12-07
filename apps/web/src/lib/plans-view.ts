@@ -69,7 +69,9 @@ export function defaultPlanFor(
 
 /** The regions a plan can be deployed in today. */
 export function planRegions(plan: Plan): LocationInfo[] {
-	return OPEN_LOCATION_LIST.filter((location) => planSellableIn(plan, location.id));
+	return OPEN_LOCATION_LIST.filter((location) =>
+		planSellableIn(plan, location.id)
+	);
 }
 
 /**

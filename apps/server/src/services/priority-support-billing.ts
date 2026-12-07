@@ -1,7 +1,7 @@
 import type { BillingMode } from "@alchemy/shared/billing-mode";
-import {
-	type AddonCreditsStore,
-	type CreditsSubscription,
+import type {
+	AddonCreditsStore,
+	CreditsSubscription,
 } from "../addons/credits-renewal";
 import {
 	type AddonBillingState,

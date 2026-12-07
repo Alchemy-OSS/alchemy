@@ -28,9 +28,7 @@ type CatalogWithAddons = CatalogResponse & {
 	addonCatalog?: AddonCatalogEntryDto[];
 };
 
-function stateVariant(
-	state: AddonEntryView["state"]
-): "outline" | "secondary" {
+function stateVariant(state: AddonEntryView["state"]): "outline" | "secondary" {
 	return state === "on" || state === "included" ? "secondary" : "outline";
 }
 
