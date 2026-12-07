@@ -118,7 +118,7 @@ export function isPlanAllowed(
 /**
  * Whether a new server of the plan can be created in the location (both
  * chosen): the plan is on sale, its server type exists there and the
- * region is open (v5 M5: coming-soon regions only offer the waitlist).
+ * region is open (`isLocationOpen`; closed regions are not offered).
  * Live stock is checked separately (`@/lib/availability`).
  */
 export function isLocationAllowed(

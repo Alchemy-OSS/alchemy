@@ -6,7 +6,8 @@ import mongoose, { type Model } from "mongoose";
 const { Schema } = mongoose;
 
 /**
- * v5 B3/M5: an email waiting for a sold-out plan or a coming-soon region.
+ * v5 B3: an email waiting for a plan sold out in an open region (entries
+ * from before 7 Dec 2026 may name a closed region with `planId` null).
  * One entry per email × location × plan (`planId` null = the whole
  * region); joining again only refreshes it. Entries are deleted
  * `WAITLIST_RETENTION_DAYS` after they were notified, and with the

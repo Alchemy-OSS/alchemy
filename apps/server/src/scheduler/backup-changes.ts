@@ -57,7 +57,7 @@ export async function checkBackupChanges(
 		!hub.hasFeature(serverId, "backup-changes")
 	) {
 		return {
-			note: "this server cannot check for changes yet, backed up as usual",
+			note: "this server's agent cannot check for changes, backed up as usual",
 			skip: false,
 		};
 	}

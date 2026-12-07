@@ -111,7 +111,7 @@ export class SiteService extends SiteHosts {
 		}
 		if (billed.status === "not_connected" && !this.settings.billingDisabled) {
 			throw conflict(
-				"The website add-on cannot be bought yet",
+				"The website add-on is not offered on this platform",
 				"billing_not_connected"
 			);
 		}

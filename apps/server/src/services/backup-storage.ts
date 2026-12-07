@@ -312,7 +312,7 @@ export class BackupStorageService {
 			const settings = await this.deps.store.get(serverId);
 			if (input.gb > settings.extraGb && !this.offered()) {
 				throw conflict(
-					"Extra backup storage is not offered on this platform yet",
+					"Extra backup storage is not offered on this platform",
 					"addon_not_offered"
 				);
 			}

@@ -906,7 +906,7 @@ export const api = {
 		get: (id: string) =>
 			request<ServerVersionDto>("GET", `/servers/${id}/version`),
 	},
-	/** v5 B3/M5: join the waitlist of a sold-out plan or coming-soon region (public). */
+	/** v5 B3: join the waitlist of a plan sold out in an open region (public). */
 	waitlist: (input: JoinWaitlistInput) =>
 		request<JoinWaitlistResponse>("POST", "/waitlist", input as Json, {
 			credentials: "omit",

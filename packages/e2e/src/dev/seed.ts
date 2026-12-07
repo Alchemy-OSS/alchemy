@@ -9,7 +9,7 @@
  *   with the member holding `console.read` and `power`;
  * - an email notification channel "Dev inbox" on that server (its emails
  *   land in the dev inbox);
- * - a waitlist entry for a coming-soon region.
+ * - a waitlist entry for a sold-out plan.
  *
  * Everything goes through the product's own API (sign-up with consent and
  * email verification through the dev inbox, server creation through the

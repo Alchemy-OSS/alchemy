@@ -44,12 +44,17 @@ export function staticIpTitleFor(game: WakeGame | undefined): string {
 	return gameWakesOnConnect(game) ? STATIC_IP_TITLE : "Static IP";
 }
 
+/** The plain fact for a game that does not wake on connect. */
+export function noJoinWakeText(game: Pick<WakeGame, "shortName">): string {
+	return `${game.shortName} servers don't wake when a player joins.`;
+}
+
 /** Add-on description for a game (the wake promise only where it holds). */
 export function staticIpDescriptionFor(game: WakeGame | undefined): string {
 	if (!game || gameWakesOnConnect(game)) {
 		return STATIC_IP_DESCRIPTION;
 	}
-	return `Keeps the same IP address while the server sleeps. Waking by joining is not available for ${game.shortName} yet.`;
+	return `Keeps the same IP address while the server sleeps. ${noJoinWakeText(game)}`;
 }
 
 /** What happens without the add-on, for a game. */
@@ -173,7 +178,7 @@ export function autoWakeBlockedReason(
 ): string | null {
 	const game = server.gameId ? GAMES[server.gameId] : undefined;
 	if (game && !gameWakesOnConnect(game)) {
-		return `Waking by joining is not available for ${game.shortName} yet.`;
+		return noJoinWakeText(game);
 	}
 	if (server.trial) {
 		return "Free trial servers don't wake on connect. Upgrade to add a static IP.";

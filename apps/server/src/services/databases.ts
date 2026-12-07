@@ -244,7 +244,7 @@ export class DatabaseService {
 			if (error instanceof RpcError && error.code === "unsupported") {
 				throw databaseRefusal(
 					"engine_unavailable",
-					"This database engine is not available on this server yet"
+					"This server cannot run this database engine"
 				);
 			}
 			throw error;
@@ -350,7 +350,7 @@ export class DatabaseService {
 		if (!(billing.connected || this.deps.simulated)) {
 			throw databaseRefusal(
 				"addon_unavailable",
-				"Databases are not on sale yet"
+				"Databases are not offered on this platform"
 			);
 		}
 		this.assertAgentReady(server);

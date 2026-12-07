@@ -327,14 +327,14 @@ describe("more games: wake-on-connect copy", () => {
 		for (const game of GENERIC_GAMES) {
 			const text = staticIpDescriptionFor(game);
 			expect(text).toBe(
-				`Keeps the same IP address while the server sleeps. Waking by joining is not available for ${game.shortName} yet.`
+				`Keeps the same IP address while the server sleeps. ${game.shortName} servers don't wake when a player joins.`
 			);
 			expect(text.toLowerCase()).not.toContain("hibernat");
 			expect(staticIpTitleFor(game)).toBe("Static IP");
 			expect(withoutStaticIpNoteFor(game)).not.toContain("wake on connect");
 			expect(
 				autoWakeBlockedReason({ gameId: game.id, staticIp: undefined })
-			).toContain("not available");
+			).toBe(`${game.shortName} servers don't wake when a player joins.`);
 		}
 	});
 

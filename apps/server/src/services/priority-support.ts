@@ -199,7 +199,7 @@ export class PrioritySupportService {
 	): Promise<PrioritySupportDto> {
 		if (!this.offered()) {
 			throw conflict(
-				"Priority support is not offered yet",
+				"Priority support is not offered on this platform",
 				"addon_not_offered"
 			);
 		}

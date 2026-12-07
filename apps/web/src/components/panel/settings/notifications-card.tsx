@@ -63,7 +63,7 @@ import { toast } from "sonner";
 
 import { CopyButton } from "@/components/copy-button";
 import { api } from "@/lib/api";
-import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
+import { errorMessage } from "@/lib/errors";
 import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import {
 	type ChannelDraft,
@@ -657,20 +657,6 @@ export function NotificationsCard() {
 		}
 		setDeleting(null);
 	}, [deleting, removeChannel]);
-
-	if (query.isError && isUnsupportedRoute(query.error)) {
-		return (
-			<Card>
-				<CardHeader>
-					<CardTitle>Notifications</CardTitle>
-					<CardDescription>
-						Notifications need a newer control plane. Ask your operator to
-						update the API.
-					</CardDescription>
-				</CardHeader>
-			</Card>
-		);
-	}
 
 	const channels = query.data?.channels ?? [];
 	const full = channels.length >= MAX_NOTIFICATION_CHANNELS_PER_SERVER;
