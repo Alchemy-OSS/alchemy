@@ -5,9 +5,7 @@ description: Create a new game server on Alchemy (Minecraft Java, Minecraft Bedr
 
 # Deploy a game server on Alchemy
 
-Needs the setup from the `alchemy-setup` skill. If you have the
-`plan_game_server` tool, use the `alchemy-buy-and-build` skill instead: it
-handles add-ons, quotes and approval in one flow.
+Needs the setup from the `alchemy-setup` skill.
 
 ## Billing in one line
 

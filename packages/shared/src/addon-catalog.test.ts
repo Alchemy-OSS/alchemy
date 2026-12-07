@@ -156,7 +156,7 @@ describe("catalog answer entries", () => {
 		expect(addonCatalogEntryDto(staticIp, false).offered).toBe(false);
 	});
 
-	it("sends price, credits, unit and limits from the price file", () => {
+	it("sends price, unit and limits from the price file; no credits while credits are hidden", () => {
 		const entry = getCatalogEntry("database-redis");
 		if (!entry) {
 			throw new Error("missing database-redis");
@@ -164,11 +164,12 @@ describe("catalog answer entries", () => {
 		const dto = addonCatalogEntryDto(entry, true);
 		const price = ADDON_PRICES["database-redis"];
 		expect(dto).toMatchObject({
-			creditsMonthly: price.monthlyCents,
 			limits: price.limits,
 			priceMonthlyCents: price.monthlyCents,
 			unit: price.unit,
 		});
+		expect(dto.creditsMonthly).toBeUndefined();
+		expect(dto.payWith).toEqual(["plan"]);
 		expect(AddonCatalogEntryDtoSchema.safeParse(dto).success).toBe(true);
 	});
 

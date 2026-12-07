@@ -54,12 +54,6 @@ export const LLMS_AGENT_LINKS: readonly {
   },
   {
     description:
-      "Plan, quote, approve, apply and wait: how an agent buys and builds a server while the person keeps control of money.",
-    title: "Let an agent build your server",
-    url: "/docs/ai-agents/build-with-an-agent",
-  },
-  {
-    description:
       "Agent Skills in the skills/ folder of the Alchemy repository, and how to install them.",
     title: "Agent Skills",
     url: "/docs/ai-agents/skills",

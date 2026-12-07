@@ -99,6 +99,13 @@ describe("add-on state for a server", () => {
 	test("included entries show as included only where the platform provides them", () => {
 		expect(addonViewState(dto("custom-domain", true), {})).toBe("included");
 		expect(addonViewState(dto("custom-domain", false), {})).toBe("unavailable");
+		// The page leaves out an included service the platform has not set up.
+		expect(
+			visibleAddonEntries(
+				[dto("custom-domain", false), dto("server-address", true)],
+				{}
+			)
+		).toEqual([{ entry: dto("server-address", true), state: "included" }]);
 	});
 });
 

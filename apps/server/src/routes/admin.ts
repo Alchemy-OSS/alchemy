@@ -4,6 +4,7 @@ import {
 	EgressStatusSchema,
 	FleetRedeployInputSchema,
 } from "@alchemy/shared/fleet";
+import { gateOpen } from "@alchemy/shared/release";
 import { XpromoClickTotalsQuerySchema } from "@alchemy/shared/xpromo";
 import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod";
@@ -118,9 +119,12 @@ function mountPlatform<E extends AppEnv | { Variables: { operator: string } }>(
 		c.json(await deps.capacity.gauge({ fresh: c.req.query("fresh") === "1" }))
 	);
 	// Add-ons wave: accounts whose support requests carry the priority mark.
-	app.get("/priority-support", async (c) =>
-		c.json(await listPriorityAccounts())
-	);
+	// Mounted only once priority support is released (404 until then).
+	if (gateOpen("priority-support", deps.released)) {
+		app.get("/priority-support", async (c) =>
+			c.json(await listPriorityAccounts())
+		);
+	}
 	app.post("/servers/:serverId/quarantine", async (c) => {
 		const serverId = c.req.param("serverId");
 		if (!SERVER_ID.test(serverId)) {

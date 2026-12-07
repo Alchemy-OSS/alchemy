@@ -9,7 +9,6 @@
     "static-ip",
     "security",
     "---Add-ons---",
-    "addons",
-    "priority-support"
+    "addons"
   ]
 }

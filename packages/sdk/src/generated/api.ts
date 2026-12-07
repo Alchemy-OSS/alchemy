@@ -23,34 +23,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/account/addons/priority-support": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Priority support of the caller's account: on, paid until, and whether support requests carry the priority mark now
-         * @description Added in API v7.
-         */
-        get: operations["getApiAccountAddonsPrioritySupport"];
-        /**
-         * Switch priority support on, paid with the plan or with credits (API keys: owner key on all servers with settings and billing)
-         * @description Added in API v7.
-         */
-        put: operations["putApiAccountAddonsPrioritySupport"];
-        post?: never;
-        /**
-         * Switch priority support off (no further charges; a month paid with credits keeps the mark until it ends)
-         * @description Added in API v7.
-         */
-        delete: operations["deleteApiAccountAddonsPrioritySupport"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/account/api-keys": {
         parameters: {
             query?: never;
@@ -409,26 +381,6 @@ export interface paths {
          * @description Operator session only (`ADMIN_EMAILS`). Added in API v4.
          */
         post: operations["postApiAdminFleetRolloutsRolloutIdResume"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/priority-support": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Accounts whose support requests carry the priority mark now
-         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
-         */
-        get: operations["getApiAdminPrioritySupport"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -839,26 +791,6 @@ export interface paths {
         patch: operations["patchApiServersIdBackupStorageBackupsBackupId"];
         trace?: never;
     };
-    "/api/servers/{id}/backup-storage/quantity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /**
-         * Buy, change or remove extra backup space (GB a month)
-         * @description Requires permission: settings, billing. Added in API v7.
-         */
-        patch: operations["patchApiServersIdBackupStorageQuantity"];
-        trace?: never;
-    };
     "/api/servers/{id}/backups": {
         parameters: {
             query?: never;
@@ -1061,98 +993,6 @@ export interface paths {
         get: operations["getApiServersIdCrashes"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/servers/{id}/databases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List the server's databases, the limit per engine and the memory each engine uses
-         * @description Requires permission: settings. Added in API v7.
-         */
-        get: operations["getApiServersIdDatabases"];
-        put?: never;
-        /**
-         * Create a MySQL, PostgreSQL or Redis database beside the game; the password is returned once, in this answer only
-         * @description Requires permission: settings, billing. Added in API v7.
-         */
-        post: operations["postApiServersIdDatabases"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/servers/{id}/databases/{databaseId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * One database and how the game connects to it (never the password)
-         * @description Requires permission: settings. Added in API v7.
-         */
-        get: operations["getApiServersIdDatabasesDatabaseId"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete a database, its user and all its data; cannot be undone
-         * @description Requires permission: settings, billing. Added in API v7.
-         */
-        delete: operations["deleteApiServersIdDatabasesDatabaseId"];
-        options?: never;
-        head?: never;
-        /**
-         * Set the outside access allow-list of a database's engine (turning outside access on is refused for now)
-         * @description Requires permission: settings. Added in API v7.
-         */
-        patch: operations["patchApiServersIdDatabasesDatabaseId"];
-        trace?: never;
-    };
-    "/api/servers/{id}/databases/{databaseId}/load-dump": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Load the dump a restored backup put on the server over the live database; replaces its data
-         * @description Requires permission: settings. Added in API v7.
-         */
-        post: operations["postApiServersIdDatabasesDatabaseIdLoadDump"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/servers/{id}/databases/{databaseId}/rotate-password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Give a database's user a new password; the old one stops working and the new one is returned once
-         * @description Requires permission: settings. Added in API v7.
-         */
-        post: operations["postApiServersIdDatabasesDatabaseIdRotatePassword"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2753,50 +2593,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Join the waitlist for a sold-out plan or coming-soon region
+         * Join the waitlist for a plan sold out in a location
          * @description Added in API v5.
          */
         post: operations["postApiWaitlist"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/wallet": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Credits wallet: balance, held and pending credits, state
-         * @description Added in API v7.
-         */
-        get: operations["getApiWallet"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/wallet/charges": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Latest credit charges, newest first
-         * @description Added in API v7.
-         */
-        get: operations["getApiWalletCharges"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3185,7 +2985,7 @@ export interface components {
             totalGb: number | null;
         };
         BackupStorageDto: {
-            addon: components["schemas"]["BackupStorageAddon"];
+            addon?: components["schemas"]["BackupStorageAddon"];
             allowance: components["schemas"]["BackupStorageAllowance"];
             autoOffsite: boolean;
             full: boolean;
@@ -3207,11 +3007,6 @@ export interface components {
                     count: number;
                 };
             };
-        };
-        BackupStorageQuantityResponse: {
-            chargedCents: number;
-            refundedCents: number;
-            storage: components["schemas"]["BackupStorageDto"];
         };
         /** @enum {string} */
         BackupStorageUnavailable: "trial" | "not_offered";
@@ -3345,10 +3140,6 @@ export interface components {
             name: string;
             offsite?: boolean;
         };
-        CreateDatabaseInput: {
-            engine: components["schemas"]["DatabaseEngine"];
-            name?: string;
-        };
         CreateInviteInput: {
             /** Format: email */
             email: string;
@@ -3413,56 +3204,6 @@ export interface components {
             kind: "daily-weekly";
             weeklyWeeks: number;
         };
-        DatabaseConnection: {
-            database: string;
-            engine: components["schemas"]["DatabaseEngine"];
-            host: string;
-            jdbcUrl: string | null;
-            port: number;
-            user: string;
-        };
-        DatabaseDto: {
-            createdAt: string;
-            dumpAt?: string | null;
-            engine: components["schemas"]["DatabaseEngine"];
-            host: string;
-            id: string;
-            name: string;
-            outsideAccess: components["schemas"]["DatabaseOutsideAccess"];
-            port: number;
-            user: string;
-        };
-        /** @enum {string} */
-        DatabaseEngine: "mysql" | "postgres" | "redis";
-        DatabaseEngineDto: {
-            addonId: string;
-            engine: components["schemas"]["DatabaseEngine"];
-            label: string;
-            limit: number;
-            memoryMb: number;
-            used: number;
-        };
-        DatabaseOutsideAccess: {
-            allowList: string[];
-            enabled: boolean;
-        };
-        DatabaseResponse: {
-            database: components["schemas"]["DatabaseDto"];
-            simulated: boolean;
-        };
-        DatabaseSecretResponse: {
-            connection: components["schemas"]["DatabaseConnection"];
-            database: components["schemas"]["DatabaseDto"];
-            password: string;
-            simulated: boolean;
-        };
-        DatabasesResponse: {
-            asleep: boolean;
-            databases: components["schemas"]["DatabaseDto"][];
-            engines: components["schemas"]["DatabaseEngineDto"][];
-            outsideAccessAvailable: boolean;
-            simulated: boolean;
-        };
         DatapackSearchQuery: {
             /** @default 20 */
             limit?: number;
@@ -3502,9 +3243,6 @@ export interface components {
         };
         /** @enum {string} */
         EgressStatus: "active" | "missing" | "unknown";
-        EnablePrioritySupportInput: {
-            payWith: components["schemas"]["PrioritySupportPayWith"];
-        };
         ExtraPort: {
             label: string;
             port: number;
@@ -3918,7 +3656,8 @@ export interface components {
             gameId?: components["schemas"]["GameId"];
             location: components["schemas"]["LocationId"];
             planId?: components["schemas"]["PlanId"];
-            reason: components["schemas"]["WaitlistReason"];
+            /** @constant */
+            reason: "sold_out";
             turnstileToken?: components["schemas"]["TurnstileToken"];
         };
         JoinWaitlistResponse: {
@@ -3946,9 +3685,6 @@ export interface components {
             version: string;
         };
         LegalVersion: string;
-        LoadDatabaseDumpInput: {
-            confirm: string;
-        };
         /** @enum {string} */
         LocationId: "fsn1" | "nbg1" | "hel1" | "ash" | "hil" | "sin";
         MemberDto: {
@@ -4323,26 +4059,6 @@ export interface components {
         PowerAction: "start" | "stop" | "restart" | "kill";
         /** @enum {string} */
         PowerState: "installing" | "starting" | "running" | "stopping" | "stopped" | "crashed";
-        PriorityAccountDto: {
-            email: string | null;
-            name: string | null;
-            paidUntil: string | null;
-            payWith: components["schemas"]["PrioritySupportPayWith"];
-            since: string;
-            userId: string;
-        };
-        PriorityAccountsResponse: {
-            accounts: components["schemas"]["PriorityAccountDto"][];
-        };
-        PrioritySupportDto: {
-            marked: boolean;
-            offered: boolean;
-            on: boolean;
-            paidUntil: string | null;
-            payWith: components["schemas"]["PrioritySupportPayWith"] | null;
-        };
-        /** @enum {string} */
-        PrioritySupportPayWith: "plan" | "credits";
         /** @enum {string} */
         ProvisionAction: "deploy" | "hibernate" | "wake" | "destroy" | "redeploy";
         /** @enum {string} */
@@ -4638,10 +4354,6 @@ export interface components {
         };
         /** @enum {string} */
         SessionClient: "web" | "native" | "extension" | "unknown";
-        SetBackupStorageQuantityInput: {
-            gb: number;
-            payWith?: components["schemas"]["AddonPayWith"];
-        };
         SftpCredentialCreatedDto: {
             credential: components["schemas"]["SftpCredentialDto"];
             password: string;
@@ -4818,12 +4530,6 @@ export interface components {
             autoOffsite?: boolean;
             retention?: components["schemas"]["BackupRetentionRule"];
         };
-        UpdateDatabaseInput: {
-            outsideAccess: {
-                allowList: string[];
-                enabled: boolean;
-            };
-        };
         UpdateMemberInput: {
             permissions: components["schemas"]["GrantablePermission"][];
         };
@@ -4898,33 +4604,6 @@ export interface components {
             override: boolean;
             serverId: string;
             zone: string;
-        };
-        WalletChargeDto: {
-            at: string;
-            credits: number;
-            id: string;
-            kind: string;
-            label: string;
-            pending: boolean;
-            serverId: string | null;
-        };
-        WalletChargesQuery: {
-            /** @default 20 */
-            limit?: number;
-        };
-        WalletChargesResponse: {
-            charges: components["schemas"]["WalletChargeDto"][];
-        };
-        WalletDto: {
-            aiHoldCredits: number;
-            balanceCredits: number | null;
-            billingEnabled: boolean;
-            heldCredits: number;
-            owedCredits: number;
-            pendingCredits: number;
-            refreshedAt: string | null;
-            spendableCredits: number | null;
-            state: string;
         };
         WorldInfo: {
             active: boolean;
@@ -5017,115 +4696,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountDto"];
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    getApiAccountAddonsPrioritySupport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrioritySupportDto"];
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    putApiAccountAddonsPrioritySupport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EnablePrioritySupportInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrioritySupportDto"];
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    deleteApiAccountAddonsPrioritySupport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PrioritySupportDto"];
                 };
             };
             /** @description Error (`ApiError`) */
@@ -5977,41 +5547,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FleetRolloutDto"];
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    getApiAdminPrioritySupport: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PriorityAccountsResponse"];
                 };
             };
             /** @description Error (`ApiError`) */
@@ -6980,47 +6515,6 @@ export interface operations {
             };
         };
     };
-    patchApiServersIdBackupStorageQuantity: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetBackupStorageQuantityInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BackupStorageQuantityResponse"];
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
     getApiServersIdBackups: {
         parameters: {
             query?: never;
@@ -7477,289 +6971,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CrashIncidentsResponse"];
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    getApiServersIdDatabases: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatabasesResponse"];
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    postApiServersIdDatabases: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateDatabaseInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatabaseSecretResponse"];
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    getApiServersIdDatabasesDatabaseId: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                databaseId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatabaseResponse"];
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    deleteApiServersIdDatabasesDatabaseId: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                databaseId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        engineRemoved: boolean;
-                        /** @constant */
-                        ok: true;
-                    };
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    patchApiServersIdDatabasesDatabaseId: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                databaseId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateDatabaseInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatabaseResponse"];
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    postApiServersIdDatabasesDatabaseIdLoadDump: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                databaseId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LoadDatabaseDumpInput"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        ok: true;
-                    };
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    postApiServersIdDatabasesDatabaseIdRotatePassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                databaseId: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DatabaseSecretResponse"];
                 };
             };
             /** @description Error (`ApiError`) */
@@ -11373,78 +10584,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JoinWaitlistResponse"];
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    getApiWallet: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WalletDto"];
-                };
-            };
-            /** @description Error (`ApiError`) */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        error: {
-                            code: string;
-                            details?: unknown;
-                            message: string;
-                        };
-                    };
-                };
-            };
-        };
-    };
-    getApiWalletCharges: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WalletChargesResponse"];
                 };
             };
             /** @description Error (`ApiError`) */

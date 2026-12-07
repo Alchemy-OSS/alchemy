@@ -3,12 +3,22 @@ import {
 	prioritySupportSubject,
 } from "@alchemy/shared/priority-support";
 
+import { isReleased } from "@alchemy/shared/release";
+
 import { formatDateTime } from "@/lib/panel/format";
 
 /**
  * Pure helpers of the Priority support row (Account > Add-ons) and of the
  * support contact, which carries the priority mark for a marked account.
  */
+
+/**
+ * Whether priority support is released (catalog status, read through
+ * `@alchemy/shared/release`). Until it is, the account Add-ons page, its
+ * nav links, the operator card and the priority mark are not shown, and
+ * nothing asks the API about it.
+ */
+export const PRIORITY_SUPPORT_RELEASED = isReleased("priority-support");
 
 /** Subject of a support e-mail written from the support page. */
 export const SUPPORT_EMAIL_SUBJECT = "Support request";

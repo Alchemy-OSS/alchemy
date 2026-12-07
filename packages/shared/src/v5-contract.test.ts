@@ -206,9 +206,10 @@ describe("v5 plans (B1)", () => {
 			expect(sellableHere).toBe(isLocationOpen(location.id));
 			expect("comingSoon" in location).toBe(false);
 		}
-		expect(OPEN_LOCATION_LIST.map((location) => location.id)).toEqual([
-			...LAUNCH_LOCATIONS,
-		]);
+		// Same set as LAUNCH_LOCATIONS, in the order of the location list.
+		expect(OPEN_LOCATION_LIST.map((location) => location.id).sort()).toEqual(
+			[...LAUNCH_LOCATIONS].sort()
+		);
 		expect(openLocationsOf(["fsn1", "ash", "sin", "hel1"])).toEqual([
 			"fsn1",
 			"hel1",

@@ -55,6 +55,7 @@ import {
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatRelativeTime } from "@/lib/format";
+import { PRIORITY_SUPPORT_RELEASED } from "@/lib/priority-support";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { useAccount } from "@/lib/use-billing";
@@ -485,7 +486,7 @@ export function AdminView() {
 					<FleetTable fleet={fleet.data} />
 				</>
 			) : null}
-			<PriorityAccountsCard />
+			{PRIORITY_SUPPORT_RELEASED ? <PriorityAccountsCard /> : null}
 			<RedeployDialog onOpenChange={setRedeploying} open={redeploying} />
 		</div>
 	);

@@ -117,8 +117,8 @@ local development.
 **Checkout.** Creating a server returns a Polar checkout URL for the plan's product.
 Add-ons never have a checkout of their own: in usage mode the Static IP add-on (and
 every add-on paid with the plan) is metered with the server, on the same invoice, so
-there is nothing more to pay up front. In subscription mode add-ons paid with the
-plan are not available yet: creating a server with `staticIp: true`, or
+there is nothing more to pay up front. In subscription mode a server cannot carry
+add-ons paid with the plan: creating a server with `staticIp: true`, or
 `PATCH /api/servers/:id { staticIp: true }`, answers 409
 `addon_plan_type_unavailable` with `details.reason = "plan_type"`, and the server's
 `addons[]` entry carries `unavailableReason: "plan_type"`. Add-on subscriptions

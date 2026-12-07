@@ -7,6 +7,7 @@ import {
 	TOOL_NAMES,
 } from "@alchemy/shared/agent-routes";
 import { API_ROUTES, type ApiRoute } from "@alchemy/shared/openapi";
+import { PUBLISHED_API_ROUTES } from "@alchemy/shared/openapi-published";
 import { generateRoutesSource, planMethods } from "../scripts/generate-routes";
 import { Alchemy, ROUTE_METHODS } from "../src/index";
 
@@ -66,7 +67,8 @@ describe("generated route methods", () => {
 		);
 		for (const route of API_ROUTES) {
 			const key = routeKey(route);
-			if (agentStatus(route).kind !== "generated") {
+			const published = PUBLISHED_API_ROUTES.includes(route);
+			if (!published || agentStatus(route).kind !== "generated") {
 				expect(ROUTE_METHODS[key]).toBeUndefined();
 				continue;
 			}

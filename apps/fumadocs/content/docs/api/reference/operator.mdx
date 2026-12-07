@@ -1,6 +1,6 @@
 ---
 title: Operator
-description: 'All 11 Operator routes of the Alchemy API: auth, permissions,
+description: 'All 10 Operator routes of the Alchemy API: auth, permissions,
   parameters, schemas and a request playground.'
 full: true
 _openapi:
@@ -36,9 +36,6 @@ _openapi:
       title: Lift a wake address quarantine
       url: '#lift-a-wake-address-quarantine'
     - depth: 2
-      title: Accounts whose support requests carry the priority mark now
-      url: '#accounts-whose-support-requests-carry-the-priority-mark-now'
-    - depth: 2
       title: Promo click counters per day and totals
       url: '#promo-click-counters-per-day-and-totals'
   structuredData:
@@ -62,8 +59,6 @@ _openapi:
         id: quarantine-a-servers-wake-address-m4-auto-wake-off-floating-ip-off-the-waker
       - content: Lift a wake address quarantine
         id: lift-a-wake-address-quarantine
-      - content: Accounts whose support requests carry the priority mark now
-        id: accounts-whose-support-requests-carry-the-priority-mark-now
       - content: Promo click counters per day and totals
         id: promo-click-counters-per-day-and-totals
     contents:
@@ -86,8 +81,6 @@ _openapi:
       - content: Operator session only (`ADMIN_EMAILS`). Added in API v5.
         heading: lift-a-wake-address-quarantine
       - content: Operator session only (`ADMIN_EMAILS`). Added in API v7.
-        heading: accounts-whose-support-requests-carry-the-priority-mark-now
-      - content: Operator session only (`ADMIN_EMAILS`). Added in API v7.
         heading: promo-click-counters-per-day-and-totals
 ---
 
@@ -98,7 +91,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/admin/fleet","method":"get"},{"path":"/api/admin/fleet/redeploy","method":"post"},{"path":"/api/admin/fleet/rollouts/{rolloutId}/halt","method":"post"},{"path":"/api/admin/fleet/rollouts/{rolloutId}/resume","method":"post"},{"path":"/api/admin/fleet/rollouts/{rolloutId}/cancel","method":"post"},{"path":"/api/admin/waitlist","method":"get"},{"path":"/api/admin/capacity","method":"get"},{"path":"/api/admin/servers/{serverId}/quarantine","method":"post"},{"path":"/api/admin/servers/{serverId}/quarantine","method":"delete"},{"path":"/api/admin/priority-support","method":"get"},{"path":"/api/admin/xpromo/clicks","method":"get"}]} showTitle showDescription />
+      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/admin/fleet","method":"get"},{"path":"/api/admin/fleet/redeploy","method":"post"},{"path":"/api/admin/fleet/rollouts/{rolloutId}/halt","method":"post"},{"path":"/api/admin/fleet/rollouts/{rolloutId}/resume","method":"post"},{"path":"/api/admin/fleet/rollouts/{rolloutId}/cancel","method":"post"},{"path":"/api/admin/waitlist","method":"get"},{"path":"/api/admin/capacity","method":"get"},{"path":"/api/admin/servers/{serverId}/quarantine","method":"post"},{"path":"/api/admin/servers/{serverId}/quarantine","method":"delete"},{"path":"/api/admin/xpromo/clicks","method":"get"}]} showTitle showDescription />
     </>
   );
 }

@@ -126,22 +126,6 @@ export class Backups extends Resource {
 		});
 	}
 
-	/**
-	 * Buy, change or remove extra backup space (GB a month). This spends
-	 * money: the key needs the billing permission.
-	 */
-	setStorageQuantity(
-		id: string,
-		body: Schemas["SetBackupStorageQuantityInput"],
-		options?: RequestOptions
-	) {
-		return this.http.request(
-			"patch",
-			"/api/servers/{id}/backup-storage/quantity",
-			{ ...options, body, params: { id } }
-		);
-	}
-
 	/** Mark an offsite copy as kept, so the retention rule never removes it. */
 	keep(
 		id: string,

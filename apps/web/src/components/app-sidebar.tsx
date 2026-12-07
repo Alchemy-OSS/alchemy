@@ -40,6 +40,7 @@ import { useCallback } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { PRIORITY_SUPPORT_RELEASED } from "@/lib/priority-support";
 import { routes } from "@/lib/routes";
 import { DOCS_URL } from "@/lib/site";
 import { useAccount, useBillingEnabled, useFeatures } from "@/lib/use-billing";
@@ -327,14 +328,16 @@ export function AppSidebar() {
 								label="Audit log"
 							/>
 						</li>
-						<li>
-							<NavLink
-								active={at(routes.accountAddons)}
-								href={routes.accountAddons}
-								icon={Blocks}
-								label="Add-ons"
-							/>
-						</li>
+						{PRIORITY_SUPPORT_RELEASED ? (
+							<li>
+								<NavLink
+									active={at(routes.accountAddons)}
+									href={routes.accountAddons}
+									icon={Blocks}
+									label="Add-ons"
+								/>
+							</li>
+						) : null}
 						<li>
 							<NavLink
 								active={at(routes.accountData)}

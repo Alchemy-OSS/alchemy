@@ -100,12 +100,6 @@ fails:
   backup, write a file) needs `ALCHEMY_MCP_ACTIONS=1` and a request from the
   person for that change. Most clients ask the person before each call; never
   ask them to turn that off.
-- Building a new server: plan first (`plan_game_server`), show the quote, wait
-  for a yes, then `apply_plan` and `wait_for_server`. If Alchemy answers that
-  approval is required, give the person the approval link and wait; do not
-  retry the purchase. Buying also needs `ALCHEMY_MCP_PURCHASES=1` and the key's
-  `billing.purchase` permission, which are off until the person turns them on.
-  Guide: /docs/ai-agents/build-with-an-agent.md.
 - You cannot delete servers or backups, restore backups, or manage members or
   API keys. Send the person to the dashboard for those.
 

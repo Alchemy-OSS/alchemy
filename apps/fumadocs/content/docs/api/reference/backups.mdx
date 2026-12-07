@@ -1,6 +1,6 @@
 ---
 title: Backups
-description: 'All 12 Backups routes of the Alchemy API: auth, permissions,
+description: 'All 11 Backups routes of the Alchemy API: auth, permissions,
   parameters, schemas and a request playground.'
 full: true
 _openapi:
@@ -40,9 +40,6 @@ _openapi:
         are copied offsite
       url: '#set-the-retention-rule-of-offsite-copies-and-whether-scheduled-backups-are-copied-offsite'
     - depth: 2
-      title: Buy, change or remove extra backup space (GB a month)
-      url: '#buy-change-or-remove-extra-backup-space-gb-a-month'
-    - depth: 2
       title: Mark a backup as kept so the retention rule never removes it
       url: '#mark-a-backup-as-kept-so-the-retention-rule-never-removes-it'
   structuredData:
@@ -69,8 +66,6 @@ _openapi:
       - content: Set the retention rule of offsite copies and whether scheduled backups
           are copied offsite
         id: set-the-retention-rule-of-offsite-copies-and-whether-scheduled-backups-are-copied-offsite
-      - content: Buy, change or remove extra backup space (GB a month)
-        id: buy-change-or-remove-extra-backup-space-gb-a-month
       - content: Mark a backup as kept so the retention rule never removes it
         id: mark-a-backup-as-kept-so-the-retention-rule-never-removes-it
     contents:
@@ -94,8 +89,6 @@ _openapi:
         heading: backup-space-allowance-local-and-offsite-usage-retention-rule-and-extra-gb
       - content: 'Requires permission: settings. Added in API v7.'
         heading: set-the-retention-rule-of-offsite-copies-and-whether-scheduled-backups-are-copied-offsite
-      - content: 'Requires permission: settings, billing. Added in API v7.'
-        heading: buy-change-or-remove-extra-backup-space-gb-a-month
       - content: 'Requires permission: backups. Added in API v7.'
         heading: mark-a-backup-as-kept-so-the-retention-rule-never-removes-it
 ---
@@ -107,7 +100,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/servers/{id}/backups","method":"get"},{"path":"/api/servers/{id}/backups","method":"post"},{"path":"/api/servers/{id}/backups/{backupId}/offsite","method":"post"},{"path":"/api/servers/{id}/backups/{backupId}/download","method":"get"},{"path":"/api/servers/{id}/backups/{backupId}/restore","method":"post"},{"path":"/api/servers/{id}/backups/{backupId}","method":"delete"},{"path":"/api/servers/{id}/backups/exclude","method":"get"},{"path":"/api/servers/{id}/backups/exclude","method":"put"},{"path":"/api/servers/{id}/backup-storage","method":"get"},{"path":"/api/servers/{id}/backup-storage","method":"patch"},{"path":"/api/servers/{id}/backup-storage/quantity","method":"patch"},{"path":"/api/servers/{id}/backup-storage/backups/{backupId}","method":"patch"}]} showTitle showDescription />
+      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/servers/{id}/backups","method":"get"},{"path":"/api/servers/{id}/backups","method":"post"},{"path":"/api/servers/{id}/backups/{backupId}/offsite","method":"post"},{"path":"/api/servers/{id}/backups/{backupId}/download","method":"get"},{"path":"/api/servers/{id}/backups/{backupId}/restore","method":"post"},{"path":"/api/servers/{id}/backups/{backupId}","method":"delete"},{"path":"/api/servers/{id}/backups/exclude","method":"get"},{"path":"/api/servers/{id}/backups/exclude","method":"put"},{"path":"/api/servers/{id}/backup-storage","method":"get"},{"path":"/api/servers/{id}/backup-storage","method":"patch"},{"path":"/api/servers/{id}/backup-storage/backups/{backupId}","method":"patch"}]} showTitle showDescription />
     </>
   );
 }

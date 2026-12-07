@@ -11,7 +11,6 @@ YAML front matter (`name`, `description`) and the instructions, plus optional
 | [alchemy-setup](alchemy-setup/SKILL.md) | Get an API key, connect the MCP server or the SDK, check it with a read-only call. |
 | [alchemy-deploy-server](alchemy-deploy-server/SKILL.md) | Choose game, plan and region, create the server, wait until it is ready, hand back the address. |
 | [alchemy-manage-server](alchemy-manage-server/SKILL.md) | Start, stop, sleep, wake, console commands, backups, schedules, files and mods. |
-| [alchemy-buy-and-build](alchemy-buy-and-build/SKILL.md) | Plan a server with add-ons, show the quote, get approval, apply the plan, wait for it. |
 | [alchemy-troubleshoot](alchemy-troubleshoot/SKILL.md) | Crashes, logs, players who cannot join, error codes. |
 | [alchemy-self-host](alchemy-self-host/SKILL.md) | Run Alchemy yourself, locally or on Hetzner. |
 

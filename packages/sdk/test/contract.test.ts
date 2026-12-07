@@ -8,7 +8,7 @@ import {
 	SIGNATURE_HEADER as SERVER_SIGNATURE_HEADER,
 	SIGNATURE_TOLERANCE_SECONDS as SERVER_TOLERANCE,
 } from "@alchemy/shared/notifications";
-import { API_ROUTES } from "@alchemy/shared/openapi";
+import { PUBLISHED_API_ROUTES } from "@alchemy/shared/openapi-published";
 import { generateApiTypes } from "../scripts/generate";
 import {
 	DELIVERY_HEADER,
@@ -39,6 +39,10 @@ const REQUEST_ONLY = new Set([
 	"POST /api/waitlist",
 	"GET /api/legal",
 	"GET /api/account/trial",
+	// Steam game updates: covered by the generated `client.routes` methods.
+	"GET /api/servers/{id}/steam-updates",
+	"PATCH /api/servers/{id}/steam-updates",
+	"POST /api/servers/{id}/steam-updates/update",
 	"GET /health/live",
 	"GET /health/ready",
 ]);
@@ -70,11 +74,14 @@ describe("contract", () => {
 				([, method, path]) => `${method?.toUpperCase()} ${path}`
 			)
 		);
-		const known = new Set(API_ROUTES.map((r) => `${r.method} ${r.path}`));
-		// Every call in the client is a real route.
+		// Routes of unreleased features are not in the client.
+		const known = new Set(
+			PUBLISHED_API_ROUTES.map((r) => `${r.method} ${r.path}`)
+		);
+		// Every call in the client is a real, published route.
 		expect([...called].filter((route) => !known.has(route))).toEqual([]);
 		// Session and operator routes refuse API keys by design.
-		const reachable = API_ROUTES.filter(
+		const reachable = PUBLISHED_API_ROUTES.filter(
 			(r) => r.auth === "user" || r.auth === "public"
 		).map((r) => `${r.method} ${r.path}`);
 		const missing = reachable.filter(

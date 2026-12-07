@@ -4,6 +4,7 @@ import { cn } from "@alchemy/ui/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { PRIORITY_SUPPORT_RELEASED } from "@/lib/priority-support";
 import { routes } from "@/lib/routes";
 
 const LINKS = [
@@ -11,9 +12,12 @@ const LINKS = [
 	{ href: routes.accountApiKeys, label: "API keys" },
 	{ href: routes.accountSftp, label: "SFTP" },
 	{ href: routes.accountAudit, label: "Audit log" },
-	{ href: routes.accountAddons, label: "Add-ons" },
+	// Account add-ons: priority support only, shown once it is released.
+	...(PRIORITY_SUPPORT_RELEASED
+		? [{ href: routes.accountAddons, label: "Add-ons" }]
+		: []),
 	{ href: routes.accountData, label: "Data & deletion" },
-] as const;
+];
 
 export function AccountNav() {
 	const pathname = usePathname();

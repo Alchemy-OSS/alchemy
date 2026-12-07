@@ -154,9 +154,9 @@ export interface AddonEntryView {
 }
 
 /**
- * The entries a server's Add-ons page lists, with their state. An add-on
- * the server's kind of billing cannot carry is left out, not shown as a
- * dead entry.
+ * The entries a server's Add-ons page lists, with their state. Left out,
+ * never shown as a dead entry: an add-on the server's kind of billing
+ * cannot carry, and an included service the platform has not set up.
  */
 export function visibleAddonEntries(
 	entries: readonly AddonCatalogEntryDto[],
@@ -164,7 +164,9 @@ export function visibleAddonEntries(
 ): AddonEntryView[] {
 	return entries.flatMap((entry) => {
 		const state = addonViewState(entry, server);
-		return state === "plan-type" ? [] : [{ entry, state }];
+		const hidden =
+			state === "plan-type" || (entry.included && state === "unavailable");
+		return hidden ? [] : [{ entry, state }];
 	});
 }
 

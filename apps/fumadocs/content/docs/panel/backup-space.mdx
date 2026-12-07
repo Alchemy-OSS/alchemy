@@ -1,6 +1,6 @@
 ---
 title: Backup space
-description: How much room your offsite backup copies have, which older copies are removed, and how to add more space.
+description: How much room your offsite backup copies have and which older copies are removed.
 icon: HardDrive
 ---
 
@@ -53,25 +53,7 @@ When a new offsite copy would not fit, it is not made:
   reason.
 - Local backups keep working, and nothing is deleted to make room.
 
-To make room, add backup space, remove an offsite copy, or pick a rule that keeps
-fewer copies.
-
-## Getting more backup space
-
-Choose **Get more backup space** in the card and enter the extra GB you want on top
-of your plan. You pay for it with your plan or with credits, per GB a month; see
-[Plans and billing](/docs/billing) for prices.
-
-- The change counts from the minute you save it. With credits, the difference for
-  the rest of the month is charged or refunded right away, and the next monthly
-  charge is for the new amount.
-- The way of paying is chosen with the first GB. To switch it, set the extra space
-  to 0 and add it again.
-- Set it to 0 to remove the extra space; new copies must then fit what your plan
-  includes. You can lower the extra space only as far as your offsite copies
-  use: remove copies first to go lower.
-
-Extra backup space is not offered on servers without a paid plan.
+To make room, remove an offsite copy or pick a rule that keeps fewer copies.
 
 ## Who can change what
 
@@ -79,13 +61,11 @@ Extra backup space is not offered on servers without a paid plan.
 | --- | --- |
 | See backup space and mark copies to keep | Backups |
 | Change the rule and the automatic copies | Settings |
-| Add, change or remove extra backup space | Settings and Billing |
 
 ## API
 
 | Method and path | What it does |
 | --- | --- |
-| `GET /api/servers/{id}/backup-storage` | Allowance, usage, rule and extra GB |
+| `GET /api/servers/{id}/backup-storage` | Allowance, usage and rule |
 | `PATCH /api/servers/{id}/backup-storage` | Change the rule or the automatic copies |
-| `PATCH /api/servers/{id}/backup-storage/quantity` | Add, change or remove extra GB |
 | `PATCH /api/servers/{id}/backup-storage/backups/{backupId}` | Mark or unmark a copy to keep |
