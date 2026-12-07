@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import { isKeyCallable, routeKey } from "../packages/shared/src/agent-routes";
 import { API_ROUTES, type ApiRoute } from "../packages/shared/src/openapi";
+import { PUBLISHED_API_ROUTES } from "../packages/shared/src/openapi-published";
+import { gateOpen } from "../packages/shared/src/release";
 import {
 	type CoverageInput,
 	checkAgentCoverage,
@@ -57,10 +59,18 @@ describe("agent coverage", () => {
 		expect([...kinds].sort()).toEqual(["covered", "denied", "hand-written"]);
 		// Session and operator routes (API keys, sign-in, account deletion)
 		// are never offered.
-		const sessionOnly = API_ROUTES.filter((item) => !isKeyCallable(item));
+		const sessionOnly = PUBLISHED_API_ROUTES.filter(
+			(item) => !isKeyCallable(item)
+		);
 		expect(report.sessionOnly).toBe(sessionOnly.length);
 		const rows = new Set(report.rows.map((row) => row.route));
 		for (const item of sessionOnly) {
+			expect(rows.has(routeKey(item))).toBe(false);
+		}
+		// Routes of unreleased features (`release`) are not mounted, so they
+		// are neither tools nor SDK methods, nor gaps.
+		const hidden = API_ROUTES.filter((item) => !gateOpen(item.release));
+		for (const item of hidden) {
 			expect(rows.has(routeKey(item))).toBe(false);
 		}
 	});

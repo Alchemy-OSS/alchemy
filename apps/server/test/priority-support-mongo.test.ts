@@ -71,11 +71,16 @@ type MarkCase = [string, Pick<AccountAddonRecord, "paidUntil" | "status">];
 const json = async <T>(response: Response): Promise<T> =>
 	(await response.json()) as T;
 
-/** The app, plus the add-on routes with the catalog entry offered. */
+/**
+ * The app with the add-on's routes mounted (its release gate opened; hidden
+ * by default, see release-hidden-mongo.test.ts), plus the add-on routes
+ * with the catalog entry offered.
+ */
 function setup(billingMode: "disabled" | "usage" = "disabled") {
 	const testApp = createTestApp({
 		billingMode,
 		config: { adminEmails: new Set([OPS_EMAIL]) },
+		released: () => true,
 	});
 	const offeredRoutes = createPrioritySupportRoutes(
 		testApp.deps,

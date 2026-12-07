@@ -90,7 +90,7 @@ const json = async <T>(response: Response): Promise<T> =>
 
 describe("v4 contract", () => {
 	test("every registry route is mounted and every /api route is listed", () => {
-		const { app } = createTestApp();
+		const { app } = createTestApp({ released: () => true }); // every gate open
 		const mounted = new Set(
 			app.routes
 				.filter((r) => r.method !== "ALL")

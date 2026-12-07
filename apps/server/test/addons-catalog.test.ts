@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { ADDON_CATALOG } from "@alchemy/shared/addon-catalog";
+import {
+	ADDON_CATALOG,
+	RELEASED_ADDON_CATALOG,
+} from "@alchemy/shared/addon-catalog";
 import { ADDON_PRICES } from "@alchemy/shared/addon-prices";
 
 import {
@@ -40,10 +43,12 @@ function entryOf(config: AddonCatalogConfig, id: string) {
 }
 
 describe("catalog answer (addonCatalog)", () => {
-	test("lists every catalog entry in catalog order", () => {
-		expect(addonCatalogAnswer(BASE).map((entry) => entry.id)).toEqual(
-			ADDON_CATALOG.map((entry) => entry.id)
-		);
+	test("lists every released catalog entry in catalog order, never a planned one", () => {
+		const ids = addonCatalogAnswer(BASE).map((entry) => entry.id);
+		expect(ids).toEqual(RELEASED_ADDON_CATALOG.map((entry) => entry.id));
+		for (const entry of ADDON_CATALOG) {
+			expect(ids.includes(entry.id)).toBe(entry.status === "available");
+		}
 	});
 
 	test("offers a switched add-on exactly when its handler sells it", () => {
@@ -92,19 +97,16 @@ describe("catalog answer (addonCatalog)", () => {
 		).toBe(false);
 	});
 
-	test("sends the price file's numbers and the credits price for sold entries", () => {
-		const mysql = entryOf(BASE, "database-mysql");
-		expect(mysql).toMatchObject({
-			creditsMonthly: ADDON_PRICES["database-mysql"].monthlyCents,
-			payWith: ["plan", "credits"],
-			priceMonthlyCents: ADDON_PRICES["database-mysql"].monthlyCents,
-			unit: "database",
-		});
+	test("sends the price file's numbers for sold entries; no credits while credits are hidden", () => {
 		expect(entryOf(BASE, "static-ip")).toMatchObject({
-			creditsMonthly: 499,
-			priceHourlyCents: 0.7,
+			payWith: ["plan"],
+			priceHourlyCents: ADDON_PRICES["static-ip"].hourlyCents,
 			priceMonthlyCents: 499,
 		});
+		for (const entry of addonCatalogAnswer(WITH_SERVICES)) {
+			expect(entry.creditsMonthly).toBeUndefined();
+			expect(entry.payWith).not.toContain("credits");
+		}
 	});
 });
 
@@ -118,8 +120,9 @@ describe("registerAddonStatus", () => {
 		expect(() => registerAddonStatus("database-mysql", source)).toThrow();
 	});
 
-	test("adds the add-on to a server's answer after the handler add-ons, with its count", () => {
-		const before = serverAddons({ staticIp: true }, ["static-ip"]);
+	test("a source of an unreleased add-on is never named in a server's answer", () => {
+		const record = { databaseCount: 2, staticIp: true } as never;
+		const before = serverAddons(record, offeredAddonIds(BASE));
 		cleanups.push(
 			registerAddonStatus("database-mysql", {
 				offered: () => true,
@@ -129,35 +132,25 @@ describe("registerAddonStatus", () => {
 				}),
 			})
 		);
-		const record = { databaseCount: 2, staticIp: true } as never;
-		const after = serverAddons(record, offeredAddonIds(BASE));
-		// The handler add-ons answer exactly as before.
-		expect(after.slice(0, before.length)).toEqual(
-			serverAddons({ staticIp: true }, offeredAddonIds(BASE)).slice(
-				0,
-				before.length
+		// Still "planned" in the catalog: hidden, so the answer is unchanged.
+		expect(serverAddons(record, offeredAddonIds(BASE))).toEqual(before);
+		expect(
+			serverAddons(record, offeredAddonIds(BASE)).some(
+				(entry) => entry.id === "database-mysql"
 			)
-		);
-		expect(after.at(-1)).toEqual({
-			// Still "planned" in the catalog: not sold yet, so not available.
-			available: false,
-			id: "database-mysql",
-			on: true,
-			pending: false,
-			quantity: 2,
-		});
+		).toBe(false);
 		expect(offeredAddonIds(BASE)).not.toContain("database-mysql");
-		expect(entryOf(BASE, "database-mysql").offered).toBe(false);
+		expect(
+			addonCatalogAnswer(BASE).some((entry) => entry.id === "database-mysql")
+		).toBe(false);
 	});
 
-	test("removing the source takes the add-on out of the answer", () => {
-		const remove = registerAddonStatus("website", {
-			status: () => ({ on: false }),
-		});
-		expect(serverAddons({}, []).some((entry) => entry.id === "website")).toBe(
-			true
-		);
+	test("removing the source frees the id for a new one", () => {
+		const source = { status: () => ({ on: false }) };
+		const remove = registerAddonStatus("website", source);
+		expect(() => registerAddonStatus("website", source)).toThrow();
 		remove();
+		cleanups.push(registerAddonStatus("website", source));
 		expect(serverAddons({}, []).some((entry) => entry.id === "website")).toBe(
 			false
 		);

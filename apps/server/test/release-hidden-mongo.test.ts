@@ -1,10 +1,19 @@
-import { afterAll, beforeAll, beforeEach, describe, expect } from "bun:test";
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	test,
+} from "bun:test";
 import { closeDb, createDb, syncIndexes } from "@alchemy/db";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import {
 	ADDON_CATALOG,
 	type AddonCatalogEntryDto,
 } from "@alchemy/shared/addon-catalog";
+import { API_ROUTES, toHonoPath } from "@alchemy/shared/openapi";
+import { gateOpen } from "@alchemy/shared/release";
 import mongoose from "mongoose";
 
 import { createGameServer, createTestApp, createUser } from "./helpers/app";
@@ -79,6 +88,21 @@ async function operatorWithServer() {
 }
 
 describe("hidden features", () => {
+	test("by default no gated route is mounted and every other registry route is", () => {
+		const { app } = createTestApp();
+		const mounted = new Set(
+			app.routes
+				.filter((r) => r.method !== "ALL")
+				.map((r) => `${r.method} ${r.path}`)
+		);
+		const key = (r: (typeof API_ROUTES)[number]) =>
+			`${r.method} ${toHonoPath(r.path)}`;
+		const open = API_ROUTES.filter((r) => gateOpen(r.release)).map(key);
+		const gated = API_ROUTES.filter((r) => !gateOpen(r.release)).map(key);
+		expect(gated.filter((r) => mounted.has(r))).toEqual([]);
+		expect(open.filter((r) => !mounted.has(r))).toEqual([]);
+	});
+
 	itMongo("every gated route answers 404 by default", async () => {
 		const t = createTestApp({
 			config: { adminEmails: new Set([OPS_EMAIL]) },

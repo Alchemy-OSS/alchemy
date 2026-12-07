@@ -4,8 +4,9 @@
  *
  *   bun scripts/check-agent-coverage.ts     prints the table; exit 1 on a gap
  *
- * Sources: `API_ROUTES` (packages/shared/src/openapi.ts) with its optional
- * `agent` field, the generated MCP tools (packages/mcp/src/generated/tools.ts),
+ * Sources: `PUBLISHED_API_ROUTES` (packages/shared/src/openapi-published.ts:
+ * `API_ROUTES` without the routes of unreleased features, which are not
+ * mounted and get no tool or method) with its optional `agent` field, the generated MCP tools (packages/mcp/src/generated/tools.ts),
  * the routes hand-written MCP tools cover (packages/mcp/src/hand-written.ts)
  * and the generated SDK methods (packages/sdk/src/generated/routes.ts).
  *
@@ -21,7 +22,8 @@ import { HAND_WRITTEN_ROUTES } from "../packages/mcp/src/hand-written";
 import { READ_TOOLS } from "../packages/mcp/src/read-tools";
 import { ROUTE_METHODS } from "../packages/sdk/src/generated/routes";
 import { agentStatus, routeKey } from "../packages/shared/src/agent-routes";
-import { API_ROUTES, type ApiRoute } from "../packages/shared/src/openapi";
+import type { ApiRoute } from "../packages/shared/src/openapi";
+import { PUBLISHED_API_ROUTES } from "../packages/shared/src/openapi-published";
 
 export type CoverageKind = "covered" | "denied" | "hand-written";
 
@@ -197,7 +199,7 @@ export function runAgentCoverageCheck(): CoverageReport {
 		handWrittenToolNames: [...READ_TOOLS, ...ACTION_TOOLS].map(
 			(tool) => tool.name
 		),
-		routes: API_ROUTES,
+		routes: PUBLISHED_API_ROUTES,
 		sdkMethods: ROUTE_METHODS,
 		toolsByRoute: new Map(
 			ROUTE_TOOL_SPECS.map((spec) => [

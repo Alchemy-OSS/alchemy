@@ -117,6 +117,9 @@ beforeAll(async () => {
 				new Response("{}", { status: 503 })
 			)) as unknown as typeof fetch,
 		notifier,
+		// Every registry route is checked, also those of unreleased features
+		// (`@alchemy/shared/release`), whose code is kept behind the gate.
+		released: () => true,
 		resolver: {
 			resolve4: () => Promise.resolve([]),
 			resolveCname: () => Promise.resolve([]),
