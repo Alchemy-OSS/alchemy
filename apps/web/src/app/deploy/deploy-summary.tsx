@@ -229,7 +229,7 @@ function SummaryRow({
 	);
 }
 
-/** Short price for the mobile bar ("$14.99/mo", "$0.022/h · $3.00/mo min", "Billing opens at launch"). */
+/** Short price for the mobile bar ("$14.99/mo", "$0.022/h · $3.00/mo min", "Free during the preview"). */
 function shortPrice(
 	plan: Plan,
 	billingMode: BillingMode,

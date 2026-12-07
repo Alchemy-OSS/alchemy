@@ -187,14 +187,13 @@ export function cpuLabel(plan: Pick<Plan, "dedicatedCpu" | "vcpu">): string {
 	return `${plan.vcpu} ${plan.dedicatedCpu ? "dedicated" : "shared"} vCPU`;
 }
 
-/** Whether billing is still off, so prices carry the "Billing opens at launch" note. */
+/** Whether billing is still off, so prices carry the "Free during the preview" note. */
 export function isFreeBilling(mode: BillingMode | undefined): boolean {
 	return mode === "free";
 }
 
-export const FREE_PRICE_LABEL = "Billing opens at launch";
-export const FREE_PRICE_NOTE =
-	"These are the prices you will pay, by the hour or by the month. Cancel anytime.";
+export const FREE_PRICE_LABEL = "Free during the preview";
+export const FREE_PRICE_NOTE = "No card needed.";
 
 /**
  * A plan's price as one short label in the billing mode shown: "$0.035/h"

@@ -133,7 +133,7 @@ export function staticIpPriceLabel(billingMode: BillingMode): string {
 /** Fine print under the price: how the add-on is billed. */
 export function staticIpBillingNote(billingMode: BillingMode): string {
 	if (billingMode === "free") {
-		return "Billing opens at launch.";
+		return "Free during the preview.";
 	}
 	if (billingMode === "usage") {
 		return "Billed for every hour the server exists, running or hibernated.";
