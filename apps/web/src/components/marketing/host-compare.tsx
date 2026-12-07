@@ -34,8 +34,6 @@ import {
 	type Support,
 	USD_PER_EUR,
 } from "@/lib/host-compare";
-import { isFreeBilling } from "@/lib/plans-view";
-import { useCatalog } from "@/lib/use-billing";
 
 import { Section } from "./section";
 
@@ -96,7 +94,6 @@ function SupportCell({ note, support }: { note?: string; support: Support }) {
  * then what each host's own pages say it can do.
  */
 export function HostCompare() {
-	const catalog = useCatalog();
 	const [hours, setHours] = useState<CompareHours>(START_HOURS);
 	const [size, setSize] = useState<CompareSize>(START_SIZE);
 	const onHoursClick = useCallback(
@@ -113,8 +110,7 @@ export function HostCompare() {
 	);
 
 	const plan = PLANS.get(size);
-	// With billing switched off (a preview or a self-hosted copy) there is no price to compare.
-	if (!plan || isFreeBilling(catalog.data?.billingMode)) {
+	if (!plan) {
 		return null;
 	}
 

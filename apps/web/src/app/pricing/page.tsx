@@ -96,15 +96,7 @@ export default async function PricingPage() {
 				<PlanCards />
 			</Section>
 
-			<Section className="pt-0 pb-12 sm:pt-0 sm:pb-16" id="estimate">
-				<h2 className="mb-2 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
-					What will it cost me?
-				</h2>
-				<p className="mb-8 max-w-xl text-muted-foreground">
-					Pick a plan, then drag to how many hours a day your server is online.
-				</p>
-				<PriceEstimator />
-			</Section>
+			<PriceEstimator />
 
 			<HostCompare />
 

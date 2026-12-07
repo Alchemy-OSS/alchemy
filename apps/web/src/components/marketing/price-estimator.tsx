@@ -16,14 +16,14 @@ import {
 
 import { BILLED_PER_STARTED_HOUR, USAGE_MINIMUM_NOTE } from "@/lib/copy";
 import { formatMemory, HOURS_PER_MONTH } from "@/lib/format";
-import { isFreeBilling, POPULAR_PLAN_ID } from "@/lib/plans-view";
+import { POPULAR_PLAN_ID } from "@/lib/plans-view";
 import {
 	axisTopCents,
 	breakEvenHoursPerDay,
 	HOURS_PER_DAY,
 	usageEstimate,
 } from "@/lib/price-estimate";
-import { useCatalog } from "@/lib/use-billing";
+import { Section } from "./section";
 
 /** Hours a day the slider starts on: one long evening. */
 const START_HOURS = 3;
@@ -117,7 +117,6 @@ function Row({
  */
 export function PriceEstimator() {
 	const sliderId = useId();
-	const catalog = useCatalog();
 	const [planId, setPlanId] = useState<string>(POPULAR_PLAN_ID);
 	const [hours, setHours] = useState(START_HOURS);
 
@@ -185,8 +184,7 @@ export function PriceEstimator() {
 		};
 	}, [plan]);
 
-	// With billing switched off (a preview or a self-hosted copy) there is nothing to estimate.
-	if (!(plan && chart) || isFreeBilling(catalog.data?.billingMode)) {
+	if (!(plan && chart)) {
 		return null;
 	}
 
@@ -211,220 +209,230 @@ export function PriceEstimator() {
 			: `${(usageY + chart.monthlyY) / 2}%`;
 
 	return (
-		<div className="grid gap-x-6 gap-y-10 lg:grid-cols-12 lg:items-end">
-			<div className="min-w-0 lg:col-span-8">
-				<fieldset className="mb-6 flex flex-wrap gap-1.5">
-					<legend className="sr-only">Plan</legend>
-					{PLANS.map((entry) => (
-						<button
-							aria-pressed={entry.id === plan.id}
-							className={cn(
-								"h-9 rounded-full px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-								entry.id === plan.id
-									? "bg-foreground text-background"
-									: "text-muted-foreground hover:bg-subtle hover:text-foreground"
-							)}
-							data-plan={entry.id}
-							key={entry.id}
-							onClick={onPlanClick}
-							type="button"
-						>
-							{entry.name}
-							<span className="ml-1.5 opacity-60">{entry.memory}</span>
-						</button>
-					))}
-				</fieldset>
+		<Section className="pt-0 pb-12 sm:pt-0 sm:pb-16" id="estimate">
+			<h2 className="mb-2 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
+				What will it cost me?
+			</h2>
+			<p className="mb-8 max-w-xl text-muted-foreground">
+				Pick a plan, then drag to how many hours a day your server is online.
+			</p>
+			<div className="grid gap-x-6 gap-y-10 lg:grid-cols-12 lg:items-end">
+				<div className="min-w-0 lg:col-span-8">
+					<fieldset className="mb-6 flex flex-wrap gap-1.5">
+						<legend className="sr-only">Plan</legend>
+						{PLANS.map((entry) => (
+							<button
+								aria-pressed={entry.id === plan.id}
+								className={cn(
+									"h-9 rounded-full px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+									entry.id === plan.id
+										? "bg-foreground text-background"
+										: "text-muted-foreground hover:bg-subtle hover:text-foreground"
+								)}
+								data-plan={entry.id}
+								key={entry.id}
+								onClick={onPlanClick}
+								type="button"
+							>
+								{entry.name}
+								<span className="ml-1.5 opacity-60">{entry.memory}</span>
+							</button>
+						))}
+					</fieldset>
 
-				<p className="mb-7 flex flex-wrap justify-end gap-x-4 gap-y-1 text-muted-foreground text-xs">
-					<span className="flex items-center gap-1.5">
-						<span className="h-0.5 w-4 rounded-full bg-foreground" />
-						By the hour
-					</span>
-					<span className="flex items-center gap-1.5">
-						<span className="w-4 border-muted-foreground border-t-2 border-dashed" />
-						Flat monthly
-					</span>
-					<span className="flex items-center gap-1.5">
-						<span className="size-2.5 rounded-[3px] bg-success/40" />
-						What you save by the hour
-					</span>
-				</p>
+					<p className="mb-7 flex flex-wrap justify-end gap-x-4 gap-y-1 text-muted-foreground text-xs">
+						<span className="flex items-center gap-1.5">
+							<span className="h-0.5 w-4 rounded-full bg-foreground" />
+							By the hour
+						</span>
+						<span className="flex items-center gap-1.5">
+							<span className="w-4 border-muted-foreground border-t-2 border-dashed" />
+							Flat monthly
+						</span>
+						<span className="flex items-center gap-1.5">
+							<span className="size-2.5 rounded-[3px] bg-success/40" />
+							What you save by the hour
+						</span>
+					</p>
 
-				{/* The chart. Lines are SVG stretched to the box; labels and dots are HTML, so they stay crisp. */}
-				<div
-					aria-hidden
-					className="relative h-56 sm:h-72"
-					style={{ marginInline: HANDLE_PX / 2 }}
-				>
-					{[1, 0.5, 0].map((share) => (
-						<div
-							className="absolute inset-x-0 border-t border-dashed"
-							key={share}
-							style={{ top: `${100 - share * 100}%` }}
-						>
-							{share === 1 || (share > 0 && midLabelFits) ? (
-								<span className="absolute -top-5 left-0 text-muted-foreground text-xs tabular-nums">
-									{axisLabel(chart.top * share)}
-								</span>
-							) : null}
-						</div>
-					))}
-					<svg
-						className="absolute inset-0 size-full overflow-visible"
-						preserveAspectRatio="none"
-						viewBox="0 0 100 100"
+					{/* The chart. Lines are SVG stretched to the box; labels and dots are HTML, so they stay crisp. */}
+					<div
+						aria-hidden
+						className="relative h-56 sm:h-72"
+						style={{ marginInline: HANDLE_PX / 2 }}
 					>
-						<title>Monthly cost by hours online per day</title>
-						<polygon className="fill-foreground/[0.06]" points={chart.area} />
-						<polygon className="fill-success/20" points={chart.saving} />
-						<line
-							className="stroke-muted-foreground"
-							strokeDasharray="5 5"
-							strokeWidth="1.5"
-							vectorEffect="non-scaling-stroke"
-							x1="0"
-							x2="100"
-							y1={chart.monthlyY}
-							y2={chart.monthlyY}
-						/>
-						<polyline
-							className="fill-none stroke-foreground"
-							points={chart.usage}
-							strokeLinejoin="round"
-							strokeWidth="2"
-							vectorEffect="non-scaling-stroke"
-						/>
-					</svg>
-					{breakEvenX === null ? null : (
+						{[1, 0.5, 0].map((share) => (
+							<div
+								className="absolute inset-x-0 border-t border-dashed"
+								key={share}
+								style={{ top: `${100 - share * 100}%` }}
+							>
+								{share === 1 || (share > 0 && midLabelFits) ? (
+									<span className="absolute -top-5 left-0 text-muted-foreground text-xs tabular-nums">
+										{axisLabel(chart.top * share)}
+									</span>
+								) : null}
+							</div>
+						))}
+						<svg
+							className="absolute inset-0 size-full overflow-visible"
+							preserveAspectRatio="none"
+							viewBox="0 0 100 100"
+						>
+							<title>Monthly cost by hours online per day</title>
+							<polygon className="fill-foreground/[0.06]" points={chart.area} />
+							<polygon className="fill-success/20" points={chart.saving} />
+							<line
+								className="stroke-muted-foreground"
+								strokeDasharray="5 5"
+								strokeWidth="1.5"
+								vectorEffect="non-scaling-stroke"
+								x1="0"
+								x2="100"
+								y1={chart.monthlyY}
+								y2={chart.monthlyY}
+							/>
+							<polyline
+								className="fill-none stroke-foreground"
+								points={chart.usage}
+								strokeLinejoin="round"
+								strokeWidth="2"
+								vectorEffect="non-scaling-stroke"
+							/>
+						</svg>
+						{breakEvenX === null ? null : (
+							<div
+								className="absolute bottom-0 w-px bg-border"
+								style={{
+									left: `${breakEvenX}%`,
+									top: `${chart.monthlyY}%`,
+								}}
+							/>
+						)}
+						{/* Where the slider is, and what the two ways of paying differ by there. */}
 						<div
-							className="absolute bottom-0 w-px bg-border"
+							className={cn(
+								"absolute w-[3px] -translate-x-1/2 rounded-full transition-[left,top,height] duration-150 ease-out motion-reduce:transition-none",
+								usageCheaper ? "bg-success" : "bg-muted-foreground"
+							)}
 							style={{
-								left: `${breakEvenX}%`,
-								top: `${chart.monthlyY}%`,
+								height: `${Math.abs(chart.y(estimate.totalCents) - chart.monthlyY)}%`,
+								left: `${at}%`,
+								top: `${Math.min(chart.y(estimate.totalCents), chart.monthlyY)}%`,
 							}}
 						/>
-					)}
-					{/* Where the slider is, and what the two ways of paying differ by there. */}
-					<div
-						className={cn(
-							"absolute w-[3px] -translate-x-1/2 rounded-full transition-[left,top,height] duration-150 ease-out motion-reduce:transition-none",
-							usageCheaper ? "bg-success" : "bg-muted-foreground"
-						)}
-						style={{
-							height: `${Math.abs(chart.y(estimate.totalCents) - chart.monthlyY)}%`,
-							left: `${at}%`,
-							top: `${Math.min(chart.y(estimate.totalCents), chart.monthlyY)}%`,
-						}}
-					/>
-					<span
-						className={cn(
-							"absolute -translate-y-1/2 whitespace-nowrap rounded-full bg-secondary px-2 py-0.5 font-medium text-xs tabular-nums transition-[left,top] duration-150 ease-out motion-reduce:transition-none",
-							at > 60 ? "-translate-x-[calc(100%+10px)]" : "translate-x-[10px]",
-							!usageCheaper && "text-muted-foreground"
-						)}
-						style={{
-							left: `${at}%`,
-							top: labelTop,
-						}}
-					>
-						{usageCheaper
-							? `Save ${formatCents(Math.round(plan.monthlyCents - estimate.totalCents))}`
-							: `${formatCents(Math.round(estimate.totalCents - plan.monthlyCents))} more by the hour`}
-					</span>
-					<div
-						className="absolute inset-y-0 w-px bg-foreground/25 transition-[left] duration-150 ease-out motion-reduce:transition-none"
-						style={{ left: `${at}%` }}
-					/>
-					<span
-						className={cn(
-							"absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground transition-[left,top] duration-150 ease-out motion-reduce:transition-none",
-							usageCheaper ? "bg-foreground" : "bg-background"
-						)}
-						style={{
-							left: `${at}%`,
-							top: `${chart.y(estimate.totalCents)}%`,
-						}}
-					/>
-					<span
-						className={cn(
-							"absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-muted-foreground transition-[left] duration-150 ease-out motion-reduce:transition-none",
-							usageCheaper ? "bg-background" : "bg-muted-foreground"
-						)}
-						style={{ left: `${at}%`, top: `${chart.monthlyY}%` }}
-					/>
-				</div>
-
-				<label className="sr-only" htmlFor={sliderId}>
-					Hours a day the server is online
-				</label>
-				<input
-					aria-valuetext={hoursText(hours)}
-					className={cn(
-						// touch-pan-y: a sideways drag moves the handle and never turns into the browser's swipe back.
-						"mt-3 block h-11 w-full cursor-pointer touch-pan-y appearance-none bg-transparent outline-none",
-						"[&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--foreground)_var(--at),var(--border)_var(--at))]",
-						"[&::-moz-range-progress]:h-1.5 [&::-moz-range-progress]:rounded-full [&::-moz-range-progress]:bg-foreground [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-border",
-						"[&::-webkit-slider-thumb]:-mt-[11px] [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-foreground [&::-webkit-slider-thumb]:bg-background [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:transition-transform active:[&::-webkit-slider-thumb]:scale-110",
-						"[&::-moz-range-thumb]:size-[22px] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-foreground [&::-moz-range-thumb]:bg-background",
-						"focus-visible:[&::-moz-range-thumb]:ring-4 focus-visible:[&::-moz-range-thumb]:ring-ring/40 focus-visible:[&::-webkit-slider-thumb]:ring-4 focus-visible:[&::-webkit-slider-thumb]:ring-ring/40"
-					)}
-					id={sliderId}
-					max={HOURS_PER_DAY}
-					min={0}
-					onChange={onHoursChange}
-					step={1}
-					style={{ "--at": `${at}%` } as CSSProperties}
-					type="range"
-					value={hours}
-				/>
-				<div
-					aria-hidden
-					className="relative h-5 text-muted-foreground text-xs tabular-nums"
-					style={{ marginInline: HANDLE_PX / 2 }}
-				>
-					{HOUR_MARKS.map((mark) => (
 						<span
-							className="absolute -translate-x-1/2 whitespace-nowrap first:translate-x-0 last:-translate-x-full"
-							key={mark}
-							style={{ left: `${chart.x(mark)}%` }}
+							className={cn(
+								"absolute -translate-y-1/2 whitespace-nowrap rounded-full bg-secondary px-2 py-0.5 font-medium text-xs tabular-nums transition-[left,top] duration-150 ease-out motion-reduce:transition-none",
+								at > 60
+									? "-translate-x-[calc(100%+10px)]"
+									: "translate-x-[10px]",
+								!usageCheaper && "text-muted-foreground"
+							)}
+							style={{
+								left: `${at}%`,
+								top: labelTop,
+							}}
 						>
-							{mark === 0 ? "Asleep" : null}
-							{mark === HOURS_PER_DAY ? "Always on" : null}
-							{mark > 0 && mark < HOURS_PER_DAY ? `${mark} h` : null}
+							{usageCheaper
+								? `Save ${formatCents(Math.round(plan.monthlyCents - estimate.totalCents))}`
+								: `${formatCents(Math.round(estimate.totalCents - plan.monthlyCents))} more by the hour`}
 						</span>
-					))}
+						<div
+							className="absolute inset-y-0 w-px bg-foreground/25 transition-[left] duration-150 ease-out motion-reduce:transition-none"
+							style={{ left: `${at}%` }}
+						/>
+						<span
+							className={cn(
+								"absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-foreground transition-[left,top] duration-150 ease-out motion-reduce:transition-none",
+								usageCheaper ? "bg-foreground" : "bg-background"
+							)}
+							style={{
+								left: `${at}%`,
+								top: `${chart.y(estimate.totalCents)}%`,
+							}}
+						/>
+						<span
+							className={cn(
+								"absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-muted-foreground transition-[left] duration-150 ease-out motion-reduce:transition-none",
+								usageCheaper ? "bg-background" : "bg-muted-foreground"
+							)}
+							style={{ left: `${at}%`, top: `${chart.monthlyY}%` }}
+						/>
+					</div>
+
+					<label className="sr-only" htmlFor={sliderId}>
+						Hours a day the server is online
+					</label>
+					<input
+						aria-valuetext={hoursText(hours)}
+						className={cn(
+							// touch-pan-y: a sideways drag moves the handle and never turns into the browser's swipe back.
+							"mt-3 block h-11 w-full cursor-pointer touch-pan-y appearance-none bg-transparent outline-none",
+							"[&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--foreground)_var(--at),var(--border)_var(--at))]",
+							"[&::-moz-range-progress]:h-1.5 [&::-moz-range-progress]:rounded-full [&::-moz-range-progress]:bg-foreground [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-border",
+							"[&::-webkit-slider-thumb]:-mt-[11px] [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-foreground [&::-webkit-slider-thumb]:bg-background [&::-webkit-slider-thumb]:shadow-sm [&::-webkit-slider-thumb]:transition-transform active:[&::-webkit-slider-thumb]:scale-110",
+							"[&::-moz-range-thumb]:size-[22px] [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-foreground [&::-moz-range-thumb]:bg-background",
+							"focus-visible:[&::-moz-range-thumb]:ring-4 focus-visible:[&::-moz-range-thumb]:ring-ring/40 focus-visible:[&::-webkit-slider-thumb]:ring-4 focus-visible:[&::-webkit-slider-thumb]:ring-ring/40"
+						)}
+						id={sliderId}
+						max={HOURS_PER_DAY}
+						min={0}
+						onChange={onHoursChange}
+						step={1}
+						style={{ "--at": `${at}%` } as CSSProperties}
+						type="range"
+						value={hours}
+					/>
+					<div
+						aria-hidden
+						className="relative h-5 text-muted-foreground text-xs tabular-nums"
+						style={{ marginInline: HANDLE_PX / 2 }}
+					>
+						{HOUR_MARKS.map((mark) => (
+							<span
+								className="absolute -translate-x-1/2 whitespace-nowrap first:translate-x-0 last:-translate-x-full"
+								key={mark}
+								style={{ left: `${chart.x(mark)}%` }}
+							>
+								{mark === 0 ? "Asleep" : null}
+								{mark === HOURS_PER_DAY ? "Always on" : null}
+								{mark > 0 && mark < HOURS_PER_DAY ? `${mark} h` : null}
+							</span>
+						))}
+					</div>
+				</div>
+
+				<div aria-live="polite" className="lg:col-span-4 lg:pl-6">
+					<p className="text-muted-foreground text-sm">
+						{plan.name}, {plan.memory} memory
+					</p>
+					<p className="mt-1 font-[450] text-4xl tracking-[-0.05em] sm:text-5xl">
+						{hoursText(hours)}
+					</p>
+					<p className="mt-2 mb-6 text-muted-foreground text-sm">
+						About {Math.round(estimate.onlineHours)} hours online and{" "}
+						{Math.round(estimate.asleepHours)} asleep in a month.
+					</p>
+					<Row
+						cheaper={usageCheaper}
+						detail="Only the hours it is online, less while asleep"
+						label="By the hour"
+						price={formatCents(Math.round(estimate.totalCents))}
+					/>
+					<Row
+						cheaper={!usageCheaper}
+						detail="One price, however much you play"
+						label="Flat monthly"
+						price={formatCents(plan.monthlyCents)}
+					/>
+					<p className="pt-4 text-sm">{verdict(chart.breakEven)}</p>
+					<p className="mt-3 text-muted-foreground text-xs leading-relaxed">
+						An estimate for one server. {BILLED_PER_STARTED_HOUR}{" "}
+						{USAGE_MINIMUM_NOTE} Add-ons are not included.
+					</p>
 				</div>
 			</div>
-
-			<div aria-live="polite" className="lg:col-span-4 lg:pl-6">
-				<p className="text-muted-foreground text-sm">
-					{plan.name}, {plan.memory} memory
-				</p>
-				<p className="mt-1 font-[450] text-4xl tracking-[-0.05em] sm:text-5xl">
-					{hoursText(hours)}
-				</p>
-				<p className="mt-2 mb-6 text-muted-foreground text-sm">
-					About {Math.round(estimate.onlineHours)} hours online and{" "}
-					{Math.round(estimate.asleepHours)} asleep in a month.
-				</p>
-				<Row
-					cheaper={usageCheaper}
-					detail="Only the hours it is online, less while asleep"
-					label="By the hour"
-					price={formatCents(Math.round(estimate.totalCents))}
-				/>
-				<Row
-					cheaper={!usageCheaper}
-					detail="One price, however much you play"
-					label="Flat monthly"
-					price={formatCents(plan.monthlyCents)}
-				/>
-				<p className="pt-4 text-sm">{verdict(chart.breakEven)}</p>
-				<p className="mt-3 text-muted-foreground text-xs leading-relaxed">
-					An estimate for one server. {BILLED_PER_STARTED_HOUR}{" "}
-					{USAGE_MINIMUM_NOTE} Add-ons are not included.
-				</p>
-			</div>
-		</div>
+		</Section>
 	);
 }
