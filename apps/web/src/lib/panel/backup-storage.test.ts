@@ -1,8 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import {
-	type BackupStorageDto,
-	BYTES_PER_GB,
-} from "@alchemy/shared/backup-storage";
+import { BYTES_PER_GB } from "@alchemy/shared/backup-storage";
 
 import {
 	addonUnavailableText,
@@ -11,12 +8,16 @@ import {
 	quantityProblem,
 	retentionDraft,
 	ruleFromDraft,
+	type SellableBackupStorage,
+	sellableStorage,
 	usageView,
 } from "./backup-storage";
 
 const GB = BYTES_PER_GB;
 
-function dto(overrides: Partial<BackupStorageDto> = {}): BackupStorageDto {
+function dto(
+	overrides: Partial<SellableBackupStorage> = {}
+): SellableBackupStorage {
 	return {
 		addon: {
 			available: true,
@@ -207,5 +208,13 @@ describe("extra GB dialog", () => {
 			"Extra backup space needs a paid plan. Upgrade the plan first."
 		);
 		expect(addonUnavailableText(null)).toBeNull();
+		// A platform that does not sell it says nothing about it.
+		expect(addonUnavailableText("not_offered")).toBeNull();
+	});
+
+	it("sells extra space only when the answer has the add-on section", () => {
+		expect(sellableStorage(dto())?.addon.available).toBe(true);
+		const { addon: _hidden, ...withoutAddon } = dto();
+		expect(sellableStorage(withoutAddon)).toBeNull();
 	});
 });

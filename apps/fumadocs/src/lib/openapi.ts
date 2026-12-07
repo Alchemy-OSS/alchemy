@@ -1,4 +1,4 @@
-import { API_ROUTES, buildOpenApiDocument } from "@alchemy/shared/openapi";
+import { PUBLISHED_API_ROUTES, buildOpenApiDocument } from "@alchemy/shared/openapi";
 import type { Document } from "fumadocs-openapi";
 import { createOpenAPI } from "fumadocs-openapi/server";
 
@@ -21,11 +21,11 @@ const DOCUMENT_VERSION = "v4";
  */
 export function alchemyOpenApiDocument(): Document {
   return {
-    ...buildOpenApiDocument(API_ROUTES, {
+    ...buildOpenApiDocument(PUBLISHED_API_ROUTES, {
       serverUrl: resolveSiteUrls().apiUrl,
       version: DOCUMENT_VERSION,
     }),
-    tags: referenceTags(API_ROUTES),
+    tags: referenceTags(PUBLISHED_API_ROUTES),
   } as Document;
 }
 

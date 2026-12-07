@@ -25,6 +25,7 @@ import { ApiRequestError } from "@/lib/api-request";
 import {
 	addonUnavailableText,
 	backupStorageKey,
+	sellableStorage,
 	usageView,
 } from "@/lib/panel/backup-storage";
 import { backupStorageApi } from "@/lib/panel/backup-storage-api";
@@ -88,8 +89,12 @@ export function BackupStorageCard() {
 		return null;
 	}
 	const dto = query.data;
-	const canBuy = can("settings") && can("billing") && dto.addon.available;
-	const unavailable = addonUnavailableText(dto.addon.reason);
+	const sellable = sellableStorage(dto);
+	const canBuy =
+		can("settings") && can("billing") && sellable?.addon.available === true;
+	const unavailable = sellable
+		? addonUnavailableText(sellable.addon.reason)
+		: null;
 	return (
 		<Card>
 			<CardHeader>
@@ -113,12 +118,15 @@ export function BackupStorageCard() {
 						<AlertTitle>Backup space is full</AlertTitle>
 						<AlertDescription>
 							The next offsite copy will not be made. Local backups keep
-							working. Get more backup space, or let fewer copies be kept.
+							working.{" "}
+							{canBuy
+								? "Get more backup space, or let fewer copies be kept."
+								: "Let fewer copies be kept to make room."}
 						</AlertDescription>
 					</Alert>
 				) : null}
 				<UsageSection dto={dto} />
-				{unavailable && dto.addon.reason !== "not_offered" ? (
+				{unavailable ? (
 					<p className="text-muted-foreground text-xs">{unavailable}</p>
 				) : null}
 				{dto.allowance.keptBackups > 0 && can("settings") ? (
@@ -126,8 +134,12 @@ export function BackupStorageCard() {
 				) : null}
 				{dto.allowance.keptBackups > 0 ? <KeptBackupsList dto={dto} /> : null}
 			</CardContent>
-			{buying ? (
-				<BackupSpaceDialog dto={dto} onOpenChange={setBuying} open={buying} />
+			{buying && sellable ? (
+				<BackupSpaceDialog
+					dto={sellable}
+					onOpenChange={setBuying}
+					open={buying}
+				/>
 			) : null}
 		</Card>
 	);

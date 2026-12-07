@@ -144,6 +144,7 @@ export const BACKUP_ROUTES: readonly ApiRoute[] = [
 		body: SetBackupStorageQuantityInputSchema,
 		method: "PATCH",
 		path: `${S}/backup-storage/quantity`,
+		release: "backup-storage",
 		response: BackupStorageQuantityResponseSchema,
 		since: "v7",
 		summary: "Buy, change or remove extra backup space (GB a month)",

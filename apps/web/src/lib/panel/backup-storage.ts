@@ -5,6 +5,7 @@ import {
 	retentionRuleProblem,
 } from "@alchemy/shared/backup-retention";
 import {
+	type BackupStorageAddon,
 	type BackupStorageDto,
 	BYTES_PER_GB,
 	backupStorageInUseMessage,
@@ -71,17 +72,17 @@ export function usageView(dto: BackupStorageDto): UsageView {
 	};
 }
 
-/** Why extra backup space cannot be bought here, in plain words. */
+/**
+ * Why extra backup space cannot be bought on this server, in plain words;
+ * null when there is nothing to tell (a platform that does not sell it
+ * says nothing about it).
+ */
 export function addonUnavailableText(
-	reason: BackupStorageDto["addon"]["reason"]
+	reason: BackupStorageAddon["reason"]
 ): string | null {
-	if (reason === "trial") {
-		return "Extra backup space needs a paid plan. Upgrade the plan first.";
-	}
-	if (reason === "not_offered") {
-		return "Extra backup space is not available yet.";
-	}
-	return null;
+	return reason === "trial"
+		? "Extra backup space needs a paid plan. Upgrade the plan first."
+		: null;
 }
 
 // ---------------------------------------------------------------------------
@@ -174,14 +175,28 @@ export const PAY_WITH_LABELS: Record<AddonPayWith, string> = {
 	plan: "With my plan",
 };
 
+/** A backup storage answer that sells extra GB (the add-on is released). */
+export type SellableBackupStorage = BackupStorageDto & {
+	addon: BackupStorageAddon;
+};
+
+/** The answer when it sells extra GB, else null (add-on not released). */
+export function sellableStorage(
+	dto: BackupStorageDto
+): SellableBackupStorage | null {
+	return dto.addon ? { ...dto, addon: dto.addon } : null;
+}
+
 /** The way of paying the dialog starts with. */
-export function initialPayWith(dto: BackupStorageDto): AddonPayWith | null {
+export function initialPayWith(
+	dto: SellableBackupStorage
+): AddonPayWith | null {
 	return dto.addon.payWith ?? dto.addon.payModes[0] ?? null;
 }
 
 /** Why the typed GB cannot be saved, or null. */
 export function quantityProblem(
-	dto: BackupStorageDto,
+	dto: SellableBackupStorage,
 	text: string,
 	payWith: AddonPayWith | null
 ): string | null {
@@ -205,7 +220,7 @@ export function quantityProblem(
 
 /** One sentence about what the typed GB cost, or null when it cannot be read. */
 export function quantityPreview(
-	dto: BackupStorageDto,
+	dto: SellableBackupStorage,
 	text: string
 ): string | null {
 	const gb = whole(text);

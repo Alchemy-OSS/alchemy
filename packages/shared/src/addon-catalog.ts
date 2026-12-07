@@ -16,8 +16,10 @@ import { type AddonExclusion, getAddon } from "./addons";
  * `./addons` keeps the two add-ons that are switched and billed through
  * the add-on handlers today (Static IP and extra storage). This catalog
  * lists those two as well and every add-on still being built, which start
- * as "planned": a planned entry is shown as "Coming soon" and needs no
- * handler in the API server.
+ * as "planned". `status` is the one switch that releases an add-on: a
+ * planned entry is never listed, priced or named to customers (catalog
+ * answer, server answers, OpenAPI document, web app, docs) and its API
+ * routes are not mounted, so they answer 404 like an unknown route.
  *
  * The ids of the sold add-ons are fixed (billing meters filter on them):
  * never rename one.
@@ -64,7 +66,7 @@ export type AddonCategory = (typeof ADDON_CATEGORIES)[number];
  */
 export type AddonKind = "quantity" | "resource" | "switch";
 
-/** "planned" entries are shown as coming soon and cannot be bought yet. */
+/** "planned" entries are hidden everywhere and cannot be bought. */
 export type AddonStatus = "available" | "planned";
 
 /**
@@ -73,6 +75,29 @@ export type AddonStatus = "available" | "planned";
  */
 export const AddonPayWithSchema = z.enum(["plan", "credits"]);
 export type AddonPayWith = z.infer<typeof AddonPayWithSchema>;
+
+/**
+ * Release status of each way to pay, the one switch for paying with
+ * credits: "planned" while no wallet adapter is connected to add-on
+ * payments, so no answer or page offers credits and the credits routes are
+ * not mounted.
+ */
+export const PAY_WITH_STATUS: Readonly<Record<AddonPayWith, AddonStatus>> = {
+	credits: "planned",
+	plan: "available",
+};
+
+/** Whether a way to pay is offered at all ({@link PAY_WITH_STATUS}). */
+export function payWithReleased(mode: AddonPayWith): boolean {
+	return PAY_WITH_STATUS[mode] === "available";
+}
+
+/** The released ways of a list, in its order. */
+export function releasedPayWith(
+	modes: readonly AddonPayWith[]
+): AddonPayWith[] {
+	return modes.filter(payWithReleased);
+}
 
 /** Where the add-on is managed in the panel. */
 export interface AddonPage {
@@ -319,6 +344,15 @@ export function getCatalogEntry(id: string): AddonCatalogEntry | undefined {
 	return ADDON_CATALOG.find((entry) => entry.id === id);
 }
 
+/** Whether a catalog entry is released (status "available"); unknown ids: false. */
+export function isAddonReleased(id: string): boolean {
+	return getCatalogEntry(id)?.status === "available";
+}
+
+/** The released entries, in catalog order: all a customer may see. */
+export const RELEASED_ADDON_CATALOG: readonly AddonCatalogEntry[] =
+	ADDON_CATALOG.filter((entry) => entry.status === "available");
+
 /** The price row of a sold entry (included entries have none). */
 export function catalogEntryPrice(
 	entry: Pick<AddonCatalogEntry, "id" | "included">
@@ -344,10 +378,7 @@ export const AddonCatalogEntryDtoSchema = z.object({
 	limits: z.record(z.string(), z.number()).optional(),
 	name: z.string(),
 	notOfferedOn: z.array(z.string()),
-	/**
-	 * The platform sells it (or, when included, provides it) now. Always
-	 * false for "planned" entries.
-	 */
+	/** The platform sells it (or, when included, provides it) now. */
 	offered: z.boolean(),
 	page: z
 		.object({ area: z.enum(["account", "server"]), path: z.string() })
@@ -364,12 +395,16 @@ export const AddonCatalogEntryDtoSchema = z.object({
 });
 export type AddonCatalogEntryDto = z.infer<typeof AddonCatalogEntryDtoSchema>;
 
-/** One entry as the catalog answer sends it. */
+/**
+ * One entry as the catalog answer sends it. Ways to pay that are not
+ * released are left out, and so is the credits price while credits are.
+ */
 export function addonCatalogEntryDto(
 	entry: AddonCatalogEntry,
 	offeredNow: boolean
 ): AddonCatalogEntryDto {
 	const price = catalogEntryPrice(entry);
+	const credits = payWithReleased("credits");
 	return {
 		category: entry.category,
 		description: entry.description,
@@ -381,12 +416,12 @@ export function addonCatalogEntryDto(
 		notOfferedOn: [...entry.notOfferedOn],
 		offered: entry.status === "available" && offeredNow,
 		page: entry.page ? { ...entry.page } : null,
-		payWith: [...entry.payWith],
+		payWith: releasedPayWith(entry.payWith),
 		scope: entry.scope,
 		status: entry.status,
 		...(price
 			? {
-					creditsMonthly: addonCredits(price),
+					...(credits ? { creditsMonthly: addonCredits(price) } : {}),
 					priceHourlyCents: addonHourlyCents(price),
 					priceMonthlyCents: price.monthlyCents,
 					...(price.limits ? { limits: { ...price.limits } } : {}),

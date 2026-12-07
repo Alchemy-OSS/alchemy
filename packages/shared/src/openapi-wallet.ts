@@ -9,7 +9,7 @@ import type { ApiRoute } from "./openapi";
  * Credits wallet routes (30 Nov 2026), listed in `API_ROUTES` so the
  * OpenAPI document, the generated MCP tools and the SDK cover them. Both
  * take a session, or an owner API key scoped to all servers that holds the
- * `billing` permission.
+ * `billing` permission. Hidden with paying by credits (`release`).
  */
 export const WALLET_ROUTES: readonly ApiRoute[] = [
 	{
@@ -17,6 +17,7 @@ export const WALLET_ROUTES: readonly ApiRoute[] = [
 		method: "GET",
 		path: "/api/wallet",
 		response: WalletDtoSchema,
+		release: "credits",
 		since: "v7",
 		summary: "Credits wallet: balance, held and pending credits, state",
 		tag: "Wallet",
@@ -27,6 +28,7 @@ export const WALLET_ROUTES: readonly ApiRoute[] = [
 		path: "/api/wallet/charges",
 		query: WalletChargesQuerySchema,
 		response: WalletChargesResponseSchema,
+		release: "credits",
 		since: "v7",
 		summary: "Latest credit charges, newest first",
 		tag: "Wallet",

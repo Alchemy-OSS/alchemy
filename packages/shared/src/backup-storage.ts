@@ -318,8 +318,14 @@ export const BackupStorageAddonSchema = z.object({
 	reason: BackupStorageUnavailableSchema.nullable(),
 });
 
+export type BackupStorageAddon = z.infer<typeof BackupStorageAddonSchema>;
+
 export const BackupStorageDtoSchema = z.object({
-	addon: BackupStorageAddonSchema,
+	/**
+	 * Buying extra GB (add-on `backup-storage`); absent while the add-on is
+	 * not released (`@alchemy/shared/release`).
+	 */
+	addon: BackupStorageAddonSchema.optional(),
 	allowance: BackupStorageAllowanceSchema,
 	/** Scheduled backups are copied offsite automatically. */
 	autoOffsite: z.boolean(),

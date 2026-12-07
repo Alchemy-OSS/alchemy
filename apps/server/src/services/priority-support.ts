@@ -1,5 +1,5 @@
 import { GameServer } from "@alchemy/db/models/game-server.model";
-import { getCatalogEntry } from "@alchemy/shared/addon-catalog";
+import { isAddonReleased } from "@alchemy/shared/addon-catalog";
 import type { ServerStatus } from "@alchemy/shared/api";
 import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
@@ -152,7 +152,7 @@ export class PrioritySupportService {
 
 	private offered(): boolean {
 		return (
-			this.deps.offered?.() ?? getCatalogEntry(ADDON_ID)?.status === "available"
+			this.deps.offered?.() ?? isAddonReleased(ADDON_ID)
 		);
 	}
 
@@ -193,7 +193,7 @@ export class PrioritySupportService {
 	 * the plan. Refuses 409 `addon_not_offered` while the catalog does not
 	 * sell it or the account only has trial servers, and 409
 	 * `addon_already_on` when it is on with the other way of paying. The
-	 * port's own refusals pass through (`wallet_unavailable`,
+	 * port's own refusals pass through (404 `not_found`,
 	 * `wallet_insufficient`, `addon_billing_unavailable`).
 	 */
 	async enable(

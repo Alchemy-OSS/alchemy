@@ -35,7 +35,7 @@ import type { Wallet } from "./wallet";
  *   per unit (see `plan-billing.ts` for the rule per kind of billing).
  * - "credits": from the account's wallet, one charge a month for the
  *   whole quantity. The wallet lives on another branch (eng/credits-wallet);
- *   until it is connected, `NotConnectedWallet` answers `wallet_unavailable`.
+ *   until it is connected, `NotConnectedWallet` answers 404 `not_found`.
  *
  * Every price is per unit: a quantity of 5 costs 5 times the unit price in
  * either way. Whether an add-on may be bought at all (catalog status, trial

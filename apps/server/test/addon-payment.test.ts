@@ -231,11 +231,11 @@ describe("per unit pricing (contract for resource add-ons)", () => {
 });
 
 describe("paying with credits", () => {
-	test("answers wallet_unavailable until the wallet is connected and keeps nothing", async () => {
+	test("answers 404 not_found until the wallet is connected and keeps nothing", async () => {
 		const { credits, payment } = setup(new NotConnectedWallet());
 		expect(
 			await refusal(() => payment.start(PAYER, "database-mysql", 1, "credits"))
-		).toBe("503 wallet_unavailable");
+		).toBe("404 not_found");
 		expect(await credits.find(PAYER, "database-mysql")).toBeNull();
 	});
 

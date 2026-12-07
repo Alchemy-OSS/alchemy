@@ -1,5 +1,5 @@
 import { GameServer } from "@alchemy/db/models/game-server.model";
-import { getCatalogEntry } from "@alchemy/shared/addon-catalog";
+import { isAddonReleased } from "@alchemy/shared/addon-catalog";
 import type { AddonPrice } from "@alchemy/shared/addon-prices";
 import {
 	BACKUP_STORAGE_ADDON_ID,
@@ -73,7 +73,7 @@ export function backupStorageOffered(
 ): boolean {
 	const available =
 		input.catalogAvailable ??
-		getCatalogEntry(BACKUP_STORAGE_ADDON_ID)?.status === "available";
+		isAddonReleased(BACKUP_STORAGE_ADDON_ID);
 	return (
 		available && includedBackupGb(input.price ?? backupStoragePrice()) !== null
 	);

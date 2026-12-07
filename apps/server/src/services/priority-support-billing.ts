@@ -30,7 +30,7 @@ function accountPlanBillingUnavailable(): ApiHttpError {
 	return new ApiHttpError(
 		503,
 		"addon_billing_unavailable",
-		"This add-on cannot be paid with the plan yet"
+		"This add-on cannot be paid with the plan on this platform"
 	);
 }
 

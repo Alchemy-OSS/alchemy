@@ -5,6 +5,7 @@ import {
 	ADDON_CATALOG,
 	type AddonCatalogEntryDto,
 	addonCatalogEntryDto,
+	RELEASED_ADDON_CATALOG,
 } from "@alchemy/shared/addon-catalog";
 
 import {
@@ -16,6 +17,7 @@ import {
 	addonStateLabel,
 	addonViewState,
 	groupAddonsByCategory,
+	visibleAddonEntries,
 } from "./addons-catalog";
 
 function dto(id: string, offered = true): AddonCatalogEntryDto {
@@ -27,15 +29,11 @@ function dto(id: string, offered = true): AddonCatalogEntryDto {
 }
 
 describe("add-on state for a server", () => {
-	test("planned add-ons are coming soon, even when the server lists them", () => {
-		expect(
-			addonViewState(dto("database-mysql"), {
-				addons: [
-					{ available: true, id: "database-mysql", on: true, pending: false },
-				],
-			})
-		).toBe("coming-soon");
-		expect(addonStateLabel("coming-soon")).toBe("Coming soon");
+	test("planned add-ons are never shown, even when an older API lists them", () => {
+		const entries = addonCatalogEntries({
+			addonCatalog: [dto("database-mysql"), dto("static-ip")],
+		});
+		expect(entries.map((entry) => entry.id)).toEqual(["static-ip"]);
 	});
 
 	test("the server's own answer decides on, off and not available", () => {
@@ -46,7 +44,7 @@ describe("add-on state for a server", () => {
 		expect(addonViewState(entry, own(true, true))).toBe("on");
 		expect(addonViewState(entry, own(false, true))).toBe("off");
 		expect(addonViewState(entry, own(false, false))).toBe("unavailable");
-		// The server's billing cannot carry it yet: said in plain words.
+		// The server's billing cannot carry it: the entry is left out.
 		const planType = {
 			addons: [
 				{
@@ -59,10 +57,11 @@ describe("add-on state for a server", () => {
 			],
 		};
 		expect(addonViewState(entry, planType)).toBe("plan-type");
-		expect(addonStateLabel("plan-type")).toBe(
-			"Not available with this plan type yet"
-		);
 		expect(addonActionLabel("plan-type")).toBeNull();
+		expect(visibleAddonEntries([entry, dto("extra-storage")], planType)).toEqual(
+			[{ entry: dto("extra-storage"), state: "off" }]
+		);
+		expect(addonStateLabel("unavailable")).toBe("Not available");
 		// A reason this client does not know reads as not available.
 		expect(
 			addonViewState(entry, {
@@ -104,15 +103,22 @@ describe("add-on state for a server", () => {
 });
 
 describe("price text", () => {
-	test("names the price a month and per unit, and the same number in credits", () => {
+	test("names the price a month and per unit; no credits while credits are hidden", () => {
 		const mysql = dto("database-mysql");
 		const cents = mysql.priceMonthlyCents ?? 0;
 		expect(addonPriceText(mysql)).toBe(
 			`$${(cents / 100).toFixed(2)} a month per database`
 		);
-		expect(addonCreditsText(mysql)).toBe(
-			`${cents} credits a month per database`
-		);
+		expect(mysql.payWith).toEqual(["plan"]);
+		expect(mysql.creditsMonthly).toBeUndefined();
+		// Even an older API's credits price is not shown.
+		expect(
+			addonCreditsText({
+				...mysql,
+				creditsMonthly: cents,
+				payWith: ["plan", "credits"],
+			})
+		).toBeNull();
 		expect(addonPriceText(dto("extra-storage"))).toBe("$0.10 a month per GB");
 		expect(addonPriceText(dto("static-ip"))).toBe("$4.99 a month");
 	});
@@ -164,8 +170,8 @@ describe("grouping", () => {
 
 describe("catalog source", () => {
 	test("uses the API's catalog when it sends one", () => {
-		const sent = [dto("website")];
-		expect(addonCatalogEntries({ addonCatalog: sent })).toBe(sent);
+		const sent = [dto("static-ip"), dto("server-address")];
+		expect(addonCatalogEntries({ addonCatalog: sent })).toEqual(sent);
 	});
 
 	test("older APIs: the built-in catalog, offered from the older add-on list and features", () => {
@@ -186,7 +192,8 @@ describe("catalog source", () => {
 		});
 		const offered = (id: string) =>
 			entries.find((entry) => entry.id === id)?.offered;
-		expect(entries).toHaveLength(ADDON_CATALOG.length);
+		expect(entries).toHaveLength(RELEASED_ADDON_CATALOG.length);
+		expect(entries.some((entry) => entry.id === "website")).toBe(false);
 		expect(offered("static-ip")).toBe(true);
 		expect(offered("extra-storage")).toBe(false);
 		expect(offered("custom-domain")).toBe(true);

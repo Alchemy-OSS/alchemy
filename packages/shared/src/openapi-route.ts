@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { Permission } from "./permissions";
+import type { ReleaseGate } from "./release";
 
 /**
  * Route types and the helpers every route list of the API registry uses
@@ -63,6 +64,12 @@ export interface ApiRoute {
 	readonly method: HttpMethod;
 	readonly path: string;
 	readonly query?: z.ZodType;
+	/**
+	 * The unfinished feature the route belongs to (`./release`): until it is
+	 * released the route is not mounted and is left out of the OpenAPI
+	 * document, the SDK, the MCP tools and the docs.
+	 */
+	readonly release?: ReleaseGate;
 	/** JSON response body (2xx). */
 	readonly response?: z.ZodType;
 	readonly responseKind?: RouteResponseKind;

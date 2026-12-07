@@ -9,15 +9,15 @@ import Link from "next/link";
 
 import type { CatalogResponse } from "@/lib/api";
 import {
-	type AddonViewState,
+	type AddonEntryView,
 	addonActionLabel,
 	addonCatalogEntries,
 	addonCreditsText,
 	addonHref,
 	addonPriceText,
 	addonStateLabel,
-	addonViewState,
 	groupAddonsByCategory,
+	visibleAddonEntries,
 } from "@/lib/panel/addons-catalog";
 import { useCatalog } from "@/lib/use-billing";
 
@@ -28,7 +28,9 @@ type CatalogWithAddons = CatalogResponse & {
 	addonCatalog?: AddonCatalogEntryDto[];
 };
 
-function stateVariant(state: AddonViewState): "outline" | "secondary" {
+function stateVariant(
+	state: AddonEntryView["state"]
+): "outline" | "secondary" {
 	return state === "on" || state === "included" ? "secondary" : "outline";
 }
 
@@ -40,7 +42,7 @@ function AddonEntry({
 }: {
 	basePath: string;
 	entry: AddonCatalogEntryDto;
-	state: AddonViewState;
+	state: AddonEntryView["state"];
 }) {
 	const price = addonPriceText(entry);
 	const credits = addonCreditsText(entry);
@@ -83,9 +85,9 @@ function AddonEntry({
 }
 
 /**
- * Server → Add-ons: every add-on of the catalog, grouped by category, with
- * its price a month and in credits and its state for this server (On,
- * Off, Included, Coming soon). Each button opens the add-on's own page or
+ * Server → Add-ons: every released add-on of the catalog, grouped by
+ * category, with its price and its state for this server (On, Off,
+ * Included, Not available). Each button opens the add-on's own page or
  * the existing switch in Settings; nothing is bought on this page.
  */
 export function AddonsTab() {
@@ -99,8 +101,12 @@ export function AddonsTab() {
 			</div>
 		);
 	}
-	const entries = addonCatalogEntries(catalog.data as CatalogWithAddons);
-	const groups = groupAddonsByCategory(entries);
+	const views = visibleAddonEntries(
+		addonCatalogEntries(catalog.data as CatalogWithAddons),
+		server
+	);
+	const states = new Map(views.map((view) => [view.entry.id, view.state]));
+	const groups = groupAddonsByCategory(views.map((view) => view.entry));
 	return (
 		<div className="grid gap-8">
 			<div className="grid gap-1">
@@ -120,7 +126,7 @@ export function AddonsTab() {
 								basePath={basePath}
 								entry={entry}
 								key={entry.id}
-								state={addonViewState(entry, server)}
+								state={states.get(entry.id) ?? "unavailable"}
 							/>
 						))}
 					</ul>

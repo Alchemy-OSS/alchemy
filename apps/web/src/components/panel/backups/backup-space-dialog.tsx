@@ -1,7 +1,6 @@
 "use client";
 
 import type { AddonPayWith } from "@alchemy/shared/addon-catalog";
-import type { BackupStorageDto } from "@alchemy/shared/backup-storage";
 import { Button } from "@alchemy/ui/components/button";
 import {
 	Dialog,
@@ -31,6 +30,7 @@ import {
 	PAY_WITH_LABELS,
 	quantityPreview,
 	quantityProblem,
+	type SellableBackupStorage,
 } from "@/lib/panel/backup-storage";
 import { backupStorageApi } from "@/lib/panel/backup-storage-api";
 
@@ -42,7 +42,7 @@ export function BackupSpaceDialog({
 	onOpenChange,
 	open,
 }: {
-	dto: BackupStorageDto;
+	dto: SellableBackupStorage;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 }) {

@@ -1,8 +1,10 @@
 import {
-	ADDON_CATALOG,
 	ADDON_CATEGORIES,
 	type AddonCatalogEntryDto,
 	addonCatalogEntryDto,
+	isAddonReleased,
+	payWithReleased,
+	RELEASED_ADDON_CATALOG,
 } from "@alchemy/shared/addon-catalog";
 import {
 	ADDON_UNAVAILABLE_PLAN_TYPE,
@@ -14,36 +16,41 @@ import { formatCents } from "@alchemy/shared/plans";
 
 /**
  * Pure logic of the server's Add-ons page: which catalog entries to show,
- * grouped by category, with their price text, state and button.
+ * grouped by category, with their price text, state and button. Only
+ * released add-ons are shown (`@alchemy/shared/release`).
  */
 
 /** What a person sees on an entry. */
 export type AddonViewState =
-	| "coming-soon"
 	| "included"
 	| "off"
 	| "on"
-	/** The server's kind of billing cannot carry it yet (subscription billing). */
+	/**
+	 * The server's kind of billing cannot carry it (subscription billing):
+	 * the entry is left out for this server ({@link visibleAddonEntries}).
+	 */
 	| "plan-type"
 	| "unavailable";
 
-const STATE_LABELS: Record<AddonViewState, string> = {
-	"coming-soon": "Coming soon",
+const STATE_LABELS: Record<Exclude<AddonViewState, "plan-type">, string> = {
 	included: "Included",
 	off: "Off",
 	on: "On",
-	"plan-type": "Not available with this plan type yet",
 	unavailable: "Not available",
 };
 
-export function addonStateLabel(state: AddonViewState): string {
+export function addonStateLabel(
+	state: Exclude<AddonViewState, "plan-type">
+): string {
 	return STATE_LABELS[state];
 }
 
 /**
- * The catalog entries to show: the API's `addonCatalog` when it sends one,
- * else (older APIs) the catalog built into this client, with "offered"
- * taken from the older `addons` list and the platform features.
+ * The released catalog entries to show: the API's `addonCatalog` when it
+ * sends one, else (older APIs) the catalog built into this client, with
+ * "offered" taken from the older `addons` list and the platform features.
+ * An entry this client does not count as released is never shown, even
+ * when an older API lists it.
  */
 export function addonCatalogEntries(catalog: {
 	addonCatalog?: AddonCatalogEntryDto[];
@@ -51,9 +58,9 @@ export function addonCatalogEntries(catalog: {
 	features?: Pick<CatalogFeatures, "offsiteBackups" | "vanityDomains">;
 }): AddonCatalogEntryDto[] {
 	if (catalog.addonCatalog) {
-		return catalog.addonCatalog;
+		return catalog.addonCatalog.filter((entry) => isAddonReleased(entry.id));
 	}
-	return ADDON_CATALOG.map((entry) => {
+	return RELEASED_ADDON_CATALOG.map((entry) => {
 		let offered = catalog.addons?.find(
 			(addon) => addon.id === entry.id
 		)?.offered;
@@ -79,9 +86,6 @@ export function addonViewState(
 		trial?: unknown;
 	}
 ): AddonViewState {
-	if (entry.status === "planned") {
-		return "coming-soon";
-	}
 	if (entry.included) {
 		return entry.offered ? "included" : "unavailable";
 	}
@@ -134,13 +138,34 @@ export function addonCreditsText(entry: AddonCatalogEntryDto): string | null {
 	if (
 		entry.included ||
 		entry.creditsMonthly === undefined ||
-		!entry.payWith.includes("credits")
+		!(payWithReleased("credits") && entry.payWith.includes("credits"))
 	) {
 		return null;
 	}
 	const credits = entry.creditsMonthly;
 	const word = credits === 1 ? "credit" : "credits";
 	return `${credits.toLocaleString("en-US")} ${word} a month${perUnit(entry.unit)}`;
+}
+
+/** An entry with its state for one server. */
+export interface AddonEntryView {
+	entry: AddonCatalogEntryDto;
+	state: Exclude<AddonViewState, "plan-type">;
+}
+
+/**
+ * The entries a server's Add-ons page lists, with their state. An add-on
+ * the server's kind of billing cannot carry is left out, not shown as a
+ * dead entry.
+ */
+export function visibleAddonEntries(
+	entries: readonly AddonCatalogEntryDto[],
+	server: Parameters<typeof addonViewState>[1]
+): AddonEntryView[] {
+	return entries.flatMap((entry) => {
+		const state = addonViewState(entry, server);
+		return state === "plan-type" ? [] : [{ entry, state }];
+	});
 }
 
 export interface AddonCategoryGroup {

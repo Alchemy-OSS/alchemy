@@ -1,9 +1,9 @@
 import {
-	ADDON_CATALOG,
 	type AddonCatalogEntry,
 	type AddonCatalogEntryDto,
 	addonCatalogEntryDto,
 	getCatalogEntry,
+	RELEASED_ADDON_CATALOG,
 } from "@alchemy/shared/addon-catalog";
 import {
 	ADDON_UNAVAILABLE_PLAN_TYPE,
@@ -83,9 +83,12 @@ export function registerAddonStatus(
 	};
 }
 
-/** Registered status sources, in catalog order. */
+/**
+ * Registered status sources of released add-ons, in catalog order. An
+ * unreleased add-on is not named in any server's answer.
+ */
 function statusSources(): [AddonCatalogEntry, AddonStatusSource][] {
-	return ADDON_CATALOG.flatMap((entry) => {
+	return RELEASED_ADDON_CATALOG.flatMap((entry) => {
 		const source = STATUS_SOURCES.get(entry.id);
 		return source
 			? [[entry, source] as [AddonCatalogEntry, AddonStatusSource]]
@@ -231,14 +234,14 @@ export function catalogEntryOffered(
 }
 
 /**
- * `CatalogResponse.addonCatalog` (optional, new): every catalog entry with
- * its price, credits price, status, how it can be paid and whether the
+ * `CatalogResponse.addonCatalog` (optional, new): every released catalog
+ * entry with its price, status, how it can be paid and whether the
  * platform offers it now. Older clients ignore it.
  */
 export function addonCatalogAnswer(
 	config: AddonCatalogConfig
 ): AddonCatalogEntryDto[] {
-	return ADDON_CATALOG.map((entry) =>
+	return RELEASED_ADDON_CATALOG.map((entry) =>
 		addonCatalogEntryDto(entry, catalogEntryOffered(entry, config))
 	);
 }

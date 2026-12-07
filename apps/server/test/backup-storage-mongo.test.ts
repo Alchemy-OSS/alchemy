@@ -134,9 +134,28 @@ describe("backup storage routes", () => {
 	});
 
 	itMongo(
-		"refuses buying GB while the add-on is not sold, accepts 0",
+		"hides buying GB while the add-on is not released: 404 and no add-on section",
 		async () => {
 			const t = createTestApp();
+			const { owner, path } = await paidServer();
+			const quantity = await t.request(owner, "PATCH", `${path}/quantity`, {
+				gb: 5,
+			});
+			expect(quantity.status).toBe(404);
+			const { error } = (await quantity.json()) as { error: { code: string } };
+			expect(error.code).toBe("not_found");
+			const dto = (await (
+				await t.request(owner, "GET", path)
+			).json()) as BackupStorageDto;
+			expect(dto.addon).toBeUndefined();
+			expect(JSON.stringify(dto)).not.toContain("centsPerGbMonth");
+		}
+	);
+
+	itMongo(
+		"refuses buying GB while the add-on is not sold, accepts 0",
+		async () => {
+			const t = createTestApp({ released: () => true });
 			const { owner, path } = await paidServer();
 			const refused = await t.request(owner, "PATCH", `${path}/quantity`, {
 				gb: 5,
@@ -154,7 +173,7 @@ describe("backup storage routes", () => {
 	);
 
 	itMongo("refuses every change on a trial server", async () => {
-		const t = createTestApp();
+		const t = createTestApp({ released: () => true });
 		const owner = await createUser("trial-owner");
 		const server = await createGameServer(owner.id, {
 			planId: "spark",

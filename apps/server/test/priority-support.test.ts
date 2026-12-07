@@ -164,7 +164,7 @@ describe("priority support paid with credits", () => {
 	test("is refused while the wallet is not connected", async () => {
 		const { marked, service, store } = setup();
 		expect(await refusal(() => service.enable(USER, "credits"))).toBe(
-			"503 wallet_unavailable"
+			"404 not_found"
 		);
 		expect(store.rows.size).toBe(0);
 		expect(await marked()).toBe(false);

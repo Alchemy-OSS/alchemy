@@ -16,7 +16,7 @@ import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-	API_ROUTES,
+	PUBLISHED_API_ROUTES,
 	type ApiRoute,
 	buildOpenApiDocument,
 } from "@alchemy/shared/openapi";
@@ -279,7 +279,7 @@ function applySchemas(
 
 /** The OpenAPI document with named component schemas. */
 export async function buildNamedDocument(
-	routes: readonly ApiRoute[] = API_ROUTES
+	routes: readonly ApiRoute[] = PUBLISHED_API_ROUTES
 ): Promise<Json> {
 	const named = await loadNamedSchemas();
 	const converter = new Converter(named);

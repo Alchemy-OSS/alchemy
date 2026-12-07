@@ -162,6 +162,8 @@ export interface TestAppOptions {
 	notifier?: Notifier | null;
 	polar?: PolarClient | null;
 	products?: Record<string, string>;
+	/** Open unreleased features (`AppDeps.released`); default: the catalog's rule. */
+	released?: AppDeps["released"];
 	/** v4 F5: DNS lookups of the domain verifier. */
 	resolver?: DomainResolver;
 	/** v4 F2: bucket requests. */
@@ -285,6 +287,7 @@ export function createTestApp(options: TestAppOptions = {}) {
 		modrinth: new ModrinthClient({ fetch: options.fetch }),
 		notifier: options.notifier ?? null,
 		queue,
+		released: options.released,
 		scheduler: new Scheduler({
 			billing,
 			bus,

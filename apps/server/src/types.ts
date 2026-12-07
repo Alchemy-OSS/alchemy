@@ -1,3 +1,4 @@
+import type { ReleaseFeature } from "@alchemy/shared/release";
 import type { Auth } from "@alchemy/auth";
 import type { ApiKeyScope } from "@alchemy/shared/api-keys";
 import type { EvlogVariables } from "evlog/hono";
@@ -119,6 +120,12 @@ export interface AppDeps {
 	 */
 	priceWatch?: PriceWatch;
 	queue: JobQueue;
+	/**
+	 * Which unfinished features are released; absent means the catalog's
+	 * rule (`@alchemy/shared/release`), the only one production uses. Tests
+	 * open hidden features to exercise their code.
+	 */
+	released?: (feature: ReleaseFeature) => boolean;
 	/** Process-level state for /health/ready (v3 H12); set by index.ts. */
 	runtime?: RuntimeState;
 	/** Scheduled tasks (F2); set once the services are wired. */

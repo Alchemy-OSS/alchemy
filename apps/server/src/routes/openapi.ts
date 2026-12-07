@@ -1,4 +1,4 @@
-import { API_ROUTES, buildOpenApiDocument } from "@alchemy/shared/openapi";
+import { PUBLISHED_API_ROUTES, buildOpenApiDocument } from "@alchemy/shared/openapi";
 import { Effect } from "effect";
 import { Hono } from "hono";
 
@@ -16,7 +16,7 @@ export const API_DOCUMENT_VERSION = "4.0.0";
  * gets the config, as before).
  */
 export function createOpenApiRoutes(config: Pick<AppConfig, "publicApiUrl">) {
-	const document = buildOpenApiDocument(API_ROUTES, {
+	const document = buildOpenApiDocument(PUBLISHED_API_ROUTES, {
 		serverUrl: config.publicApiUrl,
 		version: API_DOCUMENT_VERSION,
 	});

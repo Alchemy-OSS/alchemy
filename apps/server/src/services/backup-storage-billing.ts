@@ -108,7 +108,7 @@ const CREDITS_RENEWAL_LEASE_MS = 10 * 60_000;
 
 /**
  * The default wiring: the server record for plan billing, the wallet port
- * (answers `wallet_unavailable` until the credits wallet is connected) and
+ * (answers 404 `not_found` until the credits wallet is connected) and
  * the MongoDB store of credit-paid add-ons, renewed by the maintenance loop.
  */
 export function defaultBackupStorageBilling(

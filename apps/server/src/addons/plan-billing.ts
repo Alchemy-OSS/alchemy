@@ -27,9 +27,9 @@ import type { AddonServerRecord } from "./types";
  *   buckets, account add-ons through `billing/account-addon-meter.ts`).
  * - Subscription billing: Polar's subscription update can switch the
  *   product or the seat count, nothing else, so an add-on line cannot be
- *   added with confirmed fields yet. Refused with
- *   `addon_plan_type_unavailable` (the panel says "not available with this
- *   plan type yet"); never a free add-on.
+ *   added with confirmed fields. Refused with
+ *   `addon_plan_type_unavailable` (the panel leaves the add-on out for
+ *   such a server); never a free add-on.
  * - Billing disabled (self-hosted, nothing is billed anywhere): allowed,
  *   nothing to charge.
  */
@@ -59,12 +59,12 @@ export function planCharge(
 /** API error code of the refusal (the panel maps it to its sentence). */
 export const PLAN_TYPE_UNAVAILABLE_CODE = "addon_plan_type_unavailable";
 
-/** 409: this kind of billing cannot carry the add-on yet. */
+/** 409: this kind of billing cannot carry the add-on. */
 export function addonPlanTypeUnavailable(): ApiHttpError {
 	return new ApiHttpError(
 		409,
 		PLAN_TYPE_UNAVAILABLE_CODE,
-		"This add-on is not available with this plan type yet",
+		"This add-on can only be added to a server billed by the running hour",
 		{ reason: ADDON_UNAVAILABLE_PLAN_TYPE }
 	);
 }
@@ -73,7 +73,7 @@ function billingStateUnavailable(): ApiHttpError {
 	return new ApiHttpError(
 		503,
 		"addon_billing_unavailable",
-		"This add-on cannot be billed with the plan yet"
+		"This add-on cannot be billed with the plan on this platform"
 	);
 }
 

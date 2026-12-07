@@ -3,6 +3,7 @@ import {
 	CLIENT_CAPABILITIES_HEADER,
 	CLIENT_CAPABILITIES_QUERY,
 } from "@alchemy/shared/api";
+import { gateOpen, type ReleaseGate } from "@alchemy/shared/release";
 import { API_KEY_HEADER } from "@alchemy/shared/api-keys";
 import type { BetterAuthInstance } from "evlog/better-auth";
 import { createAuthMiddleware } from "evlog/better-auth";
@@ -158,6 +159,7 @@ export function redactSecretPath(path: string): string {
 /** Build the Hono application (no side effects; boot lives in index.ts). */
 export function createApp(deps: AppDeps) {
 	const { auth, config } = deps;
+	const released = (gate: ReleaseGate) => gateOpen(gate, deps.released);
 	const app = new Hono<AppEnv>();
 	const nativeProtocols = allowedNativeProtocols(config);
 
@@ -399,9 +401,16 @@ export function createApp(deps: AppDeps) {
 	app.route("/", createStatusRoutes(deps));
 	app.route("/", createPublicRoutes(deps));
 	app.route("/", createAccountRoutes(deps));
-	app.route("/", createPrioritySupportRoutes(deps));
-	// Credits wallet (30 Nov 2026).
-	app.route("/", createWalletRoutes(deps));
+	// Unfinished features are mounted only once released
+	// (`@alchemy/shared/release`); until then they answer 404 like any
+	// unknown route.
+	if (released("priority-support")) {
+		app.route("/", createPrioritySupportRoutes(deps));
+	}
+	// Credits wallet (30 Nov 2026): hidden while paying with credits is.
+	if (released("credits")) {
+		app.route("/", createWalletRoutes(deps));
+	}
 	// Renown cross-promo (signed-in users).
 	app.route("/", createXpromoRoutes(deps));
 	app.route("/api/admin", createAdminRoutes(deps));
@@ -412,14 +421,21 @@ export function createApp(deps: AppDeps) {
 	app.route("/api/servers", createFileRoutes(deps));
 	app.route("/api/servers", createBackupRoutes(deps));
 	app.route("/api/servers", createBackupExcludeRoutes(deps));
-	// Add-on backup storage: allowance, retention, extra GB.
-	app.route("/api/servers", createBackupStorageRoutes(deps));
+	// Backup storage: allowance, retention; extra GB once the add-on is released.
+	app.route(
+		"/api/servers",
+		createBackupStorageRoutes(deps, {
+			sellExtraSpace: released("backup-storage"),
+		})
+	);
 	// v7 P1: crash incidents.
 	app.route("/api/servers", createCrashRoutes(deps));
 	// Hung server detection setting.
 	app.route("/api/servers", createUnresponsiveRoutes(deps));
 	// Databases add-on: MySQL, PostgreSQL and Redis beside the game.
-	app.route("/api/servers", createDatabaseRoutes(deps));
+	if (released(["database-mysql", "database-postgres", "database-redis"])) {
+		app.route("/api/servers", createDatabaseRoutes(deps));
+	}
 	app.route("/api/servers", createMemberRoutes(deps));
 	app.route("/api/servers", createScheduleRoutes(deps));
 	app.route("/api/servers", createPlayerRoutes(deps));
