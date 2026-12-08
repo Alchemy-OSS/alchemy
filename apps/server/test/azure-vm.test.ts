@@ -1,21 +1,23 @@
 import { describe, expect, test } from "bun:test";
 import { createPublicKey } from "node:crypto";
 
+import { ArmError } from "../src/nodes/arm-client";
 import {
 	AZURE_MANAGED_TAG,
 	AzureVms,
 	azureNames,
 	COMPUTE_API_VERSION,
 	NETWORK_API_VERSION,
-	nsgRules,
 	throwawaySshPublicKey,
 } from "../src/nodes/azure-vm";
 import type { NodeSpec } from "../src/nodes/node-spec";
+import { INTERNET_SOURCE, nsgRules } from "../src/nodes/nsg-rules";
 import { FakeArm, testAzureConfig } from "./helpers/fake-arm";
 
 /**
- * AzureVms against a fake ARM (helpers/fake-arm.ts): the resources a node
- * gets, their bodies, the VM actions and a delete that leaves nothing.
+ * AzureVms against Azure faked at the HTTP boundary (helpers/fake-arm.ts,
+ * the real ARM client on top): the resources a node gets, their bodies,
+ * the VM actions and a delete that leaves nothing.
  */
 
 const SPEC: NodeSpec = {
@@ -23,10 +25,11 @@ const SPEC: NodeSpec = {
 	kind: "ryu_node",
 	ports: [
 		{ port: 443, protocol: "tcp" },
-		{ port: 27_015, protocol: "udp", sources: ["10.0.0.0/8"] },
+		{ port: 27_015, protocol: "udp" },
 		{ port: 443, protocol: "tcp" },
 	],
 	size: "Standard_B2ats_v2",
+	sources: ["10.20.0.0/24"],
 };
 const BOOT = {
 	customData: "#!/bin/bash\necho boot\n",
@@ -37,7 +40,7 @@ const fromBase64 = (value: unknown) =>
 
 const world = () => {
 	const arm = new FakeArm();
-	return { arm, vms: new AzureVms(arm, testAzureConfig()) };
+	return { arm, vms: new AzureVms(arm.client(), testAzureConfig()) };
 };
 
 describe("names and rules", () => {
@@ -54,12 +57,14 @@ describe("names and rules", () => {
 		);
 	});
 
-	test("one rule per port (duplicates dropped), sources kept, ICMP last", () => {
+	test("one rule per port (duplicates dropped), open to the named sources only", () => {
 		const rules = nsgRules(SPEC);
 		expect(rules.map((rule) => rule.name)).toEqual([
 			"in-tcp-443",
 			"in-udp-27015",
-			"in-icmp",
+			"out-deny-tcp-25",
+			"out-deny-tcp-465",
+			"out-deny-tcp-587",
 		]);
 		expect(rules[0]?.properties).toMatchObject({
 			access: "Allow",
@@ -67,22 +72,52 @@ describe("names and rules", () => {
 			direction: "Inbound",
 			priority: 1000,
 			protocol: "Tcp",
-			sourceAddressPrefix: "*",
+			sourceAddressPrefix: "10.20.0.0/24",
 		});
 		expect(rules[1]?.properties).toMatchObject({
 			priority: 1010,
 			protocol: "Udp",
-			sourceAddressPrefixes: ["10.0.0.0/8"],
+			sourceAddressPrefix: "10.20.0.0/24",
 		});
-		expect(rules[1]?.properties).not.toHaveProperty("sourceAddressPrefix");
-		expect(rules[2]?.properties).toMatchObject({
-			priority: 4000,
-			protocol: "Icmp",
+		const two = nsgRules({ ...SPEC, sources: ["10.20.0.0/24", "10.30.0.4"] });
+		expect(two[0]?.properties).toMatchObject({
+			sourceAddressPrefixes: ["10.20.0.0/24", "10.30.0.4"],
 		});
-		// SSH is never opened by the rules.
+		expect(two[0]?.properties).not.toHaveProperty("sourceAddressPrefix");
+		// Nothing is ever open to anywhere, and SSH and ICMP are never opened.
+		const inbound = [...rules, ...two].filter(
+			(rule) => rule.properties.direction === "Inbound"
+		);
+		expect(inbound).toHaveLength(4);
+		for (const rule of inbound) {
+			expect(rule.properties.access).toBe("Allow");
+			expect(rule.properties.sourceAddressPrefix).not.toBe("*");
+			expect(rule.properties.destinationPortRange).not.toBe("22");
+			expect(rule.properties.protocol).not.toBe("Icmp");
+		}
+	});
+
+	test("no source named: no inbound rule at all, the mail ports still denied", () => {
+		const rules = nsgRules({ ...SPEC, sources: [] });
 		expect(
-			rules.some((rule) => rule.properties.destinationPortRange === "22")
-		).toBe(false);
+			rules.every((rule) => rule.properties.direction === "Outbound")
+		).toBe(true);
+		expect(rules.map((rule) => rule.properties)).toEqual(
+			[25, 465, 587].map((port, index) =>
+				expect.objectContaining({
+					access: "Deny",
+					destinationAddressPrefix: "Internet",
+					destinationPortRange: String(port),
+					priority: 100 + index * 10,
+					protocol: "Tcp",
+				})
+			)
+		);
+	});
+
+	test("a game server's player ports are open to the internet tag", () => {
+		const rules = nsgRules({ ...SPEC, sources: [INTERNET_SOURCE] });
+		expect(rules[0]?.properties.sourceAddressPrefix).toBe("Internet");
 	});
 
 	test("the admin key Azure requires is a valid OpenSSH RSA key, fresh each time", () => {
@@ -119,7 +154,7 @@ describe("AzureVms", () => {
 	test("create: NSG, static IP, NIC in the subnet, then the VM", async () => {
 		const { arm, vms } = world();
 		await vms.create(SPEC, BOOT);
-		const id = SPEC.id;
+		const { id } = SPEC;
 		expect(arm.log()).toEqual([
 			`PUT nsg alch-ryu-${id}-nsg`,
 			`PUT ip alch-ryu-${id}-ip`,
@@ -219,9 +254,8 @@ describe("AzureVms", () => {
 		await vms.setUserData(SPEC, "AGENT_TOKEN=t2\n");
 		const patch = arm.calls.at(-1);
 		expect(patch?.method).toBe("PATCH");
-		expect(
-			Object.keys((patch?.body as { properties: object }).properties)
-		).toEqual(["userData"]);
+		const sent = patch?.body as { properties: object } | undefined;
+		expect(Object.keys(sent?.properties ?? {})).toEqual(["userData"]);
 		const vm = arm.resource("-vm")?.properties as Record<string, unknown>;
 		expect(fromBase64(vm.userData)).toBe("AGENT_TOKEN=t2\n");
 		expect(
@@ -236,7 +270,12 @@ describe("AzureVms", () => {
 		const rules = arm.resource("-nsg")?.properties?.securityRules as {
 			name: string;
 		}[];
-		expect(rules.map((rule) => rule.name)).toEqual(["in-tcp-8080", "in-icmp"]);
+		expect(rules.map((rule) => rule.name)).toEqual([
+			"in-tcp-8080",
+			"out-deny-tcp-25",
+			"out-deny-tcp-465",
+			"out-deny-tcp-587",
+		]);
 	});
 
 	test("delete leaves nothing, and deleting again is a no-op", async () => {
@@ -246,15 +285,13 @@ describe("AzureVms", () => {
 		await vms.delete(SPEC);
 		expect(arm.resources.size).toBe(0);
 		const deletes = arm.calls.filter((call) => call.method === "DELETE");
-		expect(deletes.map((call) => call.notFoundOk)).toEqual([
-			true,
-			true,
-			true,
-			true,
-			true,
-		]);
+		expect(deletes).toHaveLength(5);
 		expect(deletes[0]?.path).toEndWith("-vm");
+		// Everything is gone already: every DELETE answers 404, none throws.
 		await vms.delete(SPEC);
+		expect(arm.calls.filter((call) => call.method === "DELETE")).toHaveLength(
+			10
+		);
 		expect(await vms.exists(SPEC)).toBe(false);
 		expect(await vms.powerState(SPEC)).toBeNull();
 		expect(await vms.publicIpv4(SPEC)).toBeNull();
@@ -264,12 +301,25 @@ describe("AzureVms", () => {
 		const { arm, vms } = world();
 		arm.failWith = (request) =>
 			request.path.endsWith("-vm") && request.method === "PUT"
-				? new Error("SkuNotAvailable")
+				? new ArmError(409, "SkuNotAvailable", "no capacity")
 				: null;
 		await expect(vms.create(SPEC, BOOT)).rejects.toThrow("SkuNotAvailable");
 		expect(arm.resources.size).toBe(3);
 		arm.failWith = null;
 		await vms.delete(SPEC);
 		expect(arm.resources.size).toBe(0);
+	});
+
+	test("long-running operations: every write waits for its operation to succeed", async () => {
+		const { arm, vms } = world();
+		arm.asyncOperations = true;
+		await vms.create(SPEC, BOOT);
+		await vms.deallocate(SPEC);
+		expect(await vms.powerState(SPEC)).toBe("deallocated");
+		await vms.delete(SPEC);
+		expect(arm.resources.size).toBe(0);
+		// Each PUT is read back once its operation ended.
+		const gets = arm.calls.filter((call) => call.method === "GET");
+		expect(gets.length).toBeGreaterThanOrEqual(4);
 	});
 });

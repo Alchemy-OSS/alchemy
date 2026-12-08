@@ -69,6 +69,8 @@ const MAX_RETRIES = 5;
 const DEFAULT_OPERATION_TIMEOUT_MS = 20 * 60_000;
 const MIN_POLL_MS = 2000;
 const MAX_POLL_MS = 30_000;
+/** What stands in for a secret in an error. */
+export const REDACTED = "[redacted]";
 /** Renew the token this long before it expires. */
 const TOKEN_MARGIN_MS = 5 * 60_000;
 
@@ -234,7 +236,37 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 		response.headers.has("azure-asyncoperation") ||
 		(response.status === 201 && response.headers.has("location"));
 
+	/**
+	 * The error without the client secret or a bearer token in its text
+	 * (Azure echoes request details in some errors; job logs and node
+	 * errors carry the message).
+	 */
+	function redacted(error: unknown): unknown {
+		if (!(error instanceof Error)) {
+			return error;
+		}
+		const secrets = [options.clientSecret, token?.value].filter(
+			(value): value is string => Boolean(value && value.length >= 8)
+		);
+		const scrub = (text: string | undefined) =>
+			secrets.reduce(
+				(clean, secret) => clean.split(secret).join(REDACTED),
+				text ?? ""
+			);
+		error.message = scrub(error.message);
+		error.stack = scrub(error.stack);
+		return error;
+	}
+
 	async function call<T>(request: ArmRequest): Promise<T | null> {
+		try {
+			return await callOnce<T>(request);
+		} catch (error) {
+			throw redacted(error);
+		}
+	}
+
+	async function callOnce<T>(request: ArmRequest): Promise<T | null> {
 		const query = new URLSearchParams({
 			"api-version": request.apiVersion,
 			...request.query,
@@ -253,7 +285,7 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 			await settle(response);
 			const updated = request.method === "PUT" || request.method === "PATCH";
 			return updated
-				? await call<T>({
+				? await callOnce<T>({
 						apiVersion: request.apiVersion,
 						method: "GET",
 						path: request.path,

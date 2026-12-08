@@ -5,25 +5,32 @@ import type { NodeKind, NodePort } from "@alchemy/shared/nodes";
 
 import { sftpActive } from "../lib/runtime-config";
 import type { DriverServer } from "../provisioner/drivers/types";
+import { INTERNET_SOURCE } from "./nsg-rules";
 
 /**
  * What a cloud driver needs to know about a node, whatever it runs: its
- * id (the agent dials as it), its kind, its inbound ports and its size.
- * A game server's game-only fields (game, extra ports, SFTP) are mapped to
- * this here, once; a Ryu node's spec comes straight from its request.
+ * id (the agent dials as it), its kind, its inbound ports, who may reach
+ * them and its size. A game server's game-only fields (game, extra ports,
+ * SFTP) are mapped to this here, once; a Ryu node's spec is its request
+ * plus the config's gateway sources.
  */
 export interface NodeSpec {
 	id: string;
 	kind: NodeKind;
 	ports: NodePort[];
 	size: string;
+	/**
+	 * Sources the ports are open to (IPv4 CIDRs or an Azure service tag);
+	 * empty: no inbound rule at all.
+	 */
+	sources: readonly string[];
 }
 
 /**
  * A game server as a node: the game's public ports, its extra ports and
  * SFTP when the agent runs it (the same rules as its Hetzner Firewall,
- * `gameFirewallRules`), without SSH (nothing deploys over SSH on Azure)
- * and without ICMP (every node allows it, see `nsgRules`).
+ * `gameFirewallRules`), open to players on the internet, without SSH
+ * (nothing deploys over SSH on Azure) and without ICMP.
  */
 export function gameServerNodeSpec(
 	server: Pick<
@@ -51,5 +58,11 @@ export function gameServerNodeSpec(
 			ports.push({ port: Number(rule.port), protocol: rule.protocol });
 		}
 	}
-	return { id: server._id.toString(), kind: "game_server", ports, size };
+	return {
+		id: server._id.toString(),
+		kind: "game_server",
+		ports,
+		size,
+		sources: [INTERNET_SOURCE],
+	};
 }

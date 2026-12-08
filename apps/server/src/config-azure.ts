@@ -1,6 +1,7 @@
 import {
 	AZURE_REGION_PATTERN,
 	AZURE_VM_SIZE_PATTERN,
+	IPV4_CIDR,
 } from "@alchemy/shared/nodes";
 
 import { blank, splitList } from "./config-values";
@@ -24,6 +25,7 @@ export const AZURE_ENV = {
 	clientSecret: "AZURE_CLIENT_SECRET",
 	image: "AZURE_VM_IMAGE",
 	location: "AZURE_LOCATION",
+	nodeInboundSources: "AZURE_NODE_INBOUND_SOURCES",
 	resourceGroup: "AZURE_RESOURCE_GROUP",
 	sizes: "AZURE_VM_SIZES",
 	subnetId: "AZURE_SUBNET_ID",
@@ -66,6 +68,11 @@ export interface AzureConfig {
 	image: AzureImage;
 	/** Region of every node (`southeastasia`). */
 	location: string;
+	/**
+	 * IPv4 CIDRs of the gateway a Ryu node's ports are open to (nothing
+	 * else reaches a Ryu node); empty: a Ryu node has no inbound rule.
+	 */
+	nodeInboundSources: readonly string[];
 	resourceGroup: string;
 	/** Sizes a node request may ask for (the default size included). */
 	sizes: readonly string[];
@@ -135,6 +142,7 @@ export function parseAzureConfig(
 		clientSecret: read("clientSecret"),
 		image: parseImage(value("image") ?? DEFAULT_AZURE_IMAGE),
 		location: read("location").toLowerCase(),
+		nodeInboundSources: splitList(text(env[AZURE_ENV.nodeInboundSources])),
 		resourceGroup: read("resourceGroup"),
 		sizes: [],
 		subnetId: read("subnetId"),
@@ -172,6 +180,13 @@ export function parseAzureConfig(
 			AZURE_VM_SIZE_PATTERN.test(size),
 			`${AZURE_ENV.vmSize} / ${AZURE_ENV.sizes}`,
 			`has an invalid size "${size}"`
+		);
+	}
+	for (const source of config.nodeInboundSources) {
+		check(
+			IPV4_CIDR.test(source) && !source.endsWith("/0"),
+			AZURE_ENV.nodeInboundSources,
+			`has "${source}", not a gateway IPv4 address or CIDR (never /0)`
 		);
 	}
 	check(

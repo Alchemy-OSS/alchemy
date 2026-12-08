@@ -1,16 +1,23 @@
 import type { AzureConfig } from "../../src/config-azure";
 import {
+	ARM_BASE_URL,
 	type ArmClient,
 	ArmError,
+	type ArmMethod,
 	type ArmRequest,
+	createArmClient,
+	LOGIN_BASE_URL,
 } from "../../src/nodes/arm-client";
 
 /**
- * Azure faked at the ARM boundary ({@link ArmClient}): an in-memory
- * resource group that answers the calls AzureVms makes the way ARM does
- * (PUT creates or replaces, PATCH merges, POST runs a VM action, DELETE
- * removes, 404 unless `notFoundOk`). A VM PUT also makes its OS disk; a
- * VM DELETE takes its NIC and disk with it (deleteOption Delete).
+ * Azure faked at the HTTP boundary: `fetch` answers the Entra token
+ * endpoint and the ARM REST calls AzureVms makes, the way Azure does,
+ * from an in-memory resource group (PUT creates or replaces, PATCH
+ * merges, POST runs a VM action, DELETE removes, 404 for what is not
+ * there). A VM PUT also makes its OS disk; a VM DELETE takes its NIC and
+ * disk with it (deleteOption Delete). `client()` is the real ARM client
+ * (arm-client.ts) on top of it, so the tests run the production code from
+ * AzureVms down to the HTTP requests.
  */
 
 export const TEST_SUBSCRIPTION = "00000000-0000-4000-8000-000000000001";
@@ -32,6 +39,7 @@ export function testAzureConfig(
 			version: "latest",
 		},
 		location: "southeastasia",
+		nodeInboundSources: ["10.20.0.0/24"],
 		resourceGroup: TEST_GROUP,
 		sizes: ["Standard_B2ats_v2", "Standard_B2s"],
 		subnetId: `${GROUP_PATH}/providers/Microsoft.Network/virtualNetworks/alchemy-vnet/subnets/nodes`,
@@ -70,14 +78,63 @@ export function describeCall(request: ArmRequest): string {
 	return `${request.method} ${kind} ${rest}`;
 }
 
-export class FakeArm implements ArmClient {
+/** The bearer token the fake Entra endpoint hands out. */
+export const TEST_BEARER = "fake-bearer-token-0123456789";
+const OPERATIONS_PATH = "/fake-operations/";
+
+const json = (
+	status: number,
+	body: unknown,
+	headers?: Record<string, string>
+) =>
+	new Response(JSON.stringify(body), {
+		headers: { "content-type": "application/json", ...headers },
+		status,
+	});
+
+const armErrorResponse = (error: unknown): Response => {
+	if (error instanceof ArmError) {
+		return json(error.status, {
+			error: { code: error.code, message: error.message },
+		});
+	}
+	const message = error instanceof Error ? error.message : String(error);
+	return json(400, { error: { code: message, message } });
+};
+
+export class FakeArm {
+	/** The ARM calls (token requests and operation polls left out). */
 	readonly calls: ArmRequest[] = [];
 	readonly resources = new Map<string, Resource>();
 	readonly powerStates = new Map<string, string>();
+	/** Authorization headers the ARM calls carried. */
+	readonly authorizations: string[] = [];
+	tokenRequests = 0;
 	/** Public IPv4 ARM assigns to the next public IP created. */
 	nextIpv4 = "20.40.60.80";
 	/** Return an error to make a call fail (after it is recorded). */
 	failWith: ((request: ArmRequest) => Error | null) | null = null;
+	/** Answer writes as long-running operations (202 and a status URL polled twice). */
+	asyncOperations = false;
+	/** Answer the token request with this status and body instead. */
+	tokenFailure: { body: unknown; status: number } | null = null;
+	private readonly operations = new Map<string, number>();
+	private readonly config: AzureConfig;
+
+	constructor(config: AzureConfig = testAzureConfig()) {
+		this.config = config;
+	}
+
+	/** The real ARM client of the test service principal, over this fake. */
+	client(): ArmClient {
+		return createArmClient({
+			clientId: this.config.clientId,
+			clientSecret: this.config.clientSecret,
+			fetch: this.fetch as typeof fetch,
+			sleep: () => Promise.resolve(),
+			tenantId: this.config.tenantId,
+		});
+	}
 
 	/** The calls in their short form ({@link describeCall}). */
 	log(): string[] {
@@ -94,23 +151,98 @@ export class FakeArm implements ArmClient {
 		return undefined;
 	}
 
-	call = <T = unknown>(request: ArmRequest): Promise<T | null> => {
-		this.calls.push(request);
-		const failure = this.failWith?.(request) ?? null;
-		if (failure) {
-			return Promise.reject(failure);
-		}
+	fetch = (
+		input: Request | string | URL,
+		init: RequestInit = {}
+	): Promise<Response> => {
 		try {
-			return Promise.resolve(this.answer(request) as T | null);
+			return Promise.resolve(this.http(input, init));
 		} catch (error) {
 			return Promise.reject(error);
 		}
 	};
 
-	private missing(request: ArmRequest): null {
-		if (request.notFoundOk) {
-			return null;
+	private http(input: Request | string | URL, init: RequestInit): Response {
+		const url = new URL(String(input));
+		if (url.origin === LOGIN_BASE_URL) {
+			return this.token(url, init);
 		}
+		if (url.origin !== ARM_BASE_URL) {
+			throw new Error(`unexpected host ${url.origin}`);
+		}
+		const authorization = new Headers(init.headers).get("authorization") ?? "";
+		this.authorizations.push(authorization);
+		if (authorization !== `Bearer ${TEST_BEARER}`) {
+			return json(401, {
+				error: { code: "InvalidAuthenticationToken", message: "bad token" },
+			});
+		}
+		if (url.pathname.startsWith(OPERATIONS_PATH)) {
+			return this.poll(url.pathname);
+		}
+		const text = typeof init.body === "string" ? init.body : "";
+		const request: ArmRequest = {
+			apiVersion: url.searchParams.get("api-version") ?? "",
+			method: (init.method ?? "GET") as ArmMethod,
+			path: url.pathname,
+			...(text ? { body: JSON.parse(text) } : {}),
+		};
+		this.calls.push(request);
+		const failure = this.failWith?.(request) ?? null;
+		if (failure) {
+			return armErrorResponse(failure);
+		}
+		let answer: unknown;
+		try {
+			answer = this.answer(request);
+		} catch (error) {
+			return armErrorResponse(error);
+		}
+		if (this.asyncOperations && request.method !== "GET") {
+			const id = `${OPERATIONS_PATH}${this.operations.size + 1}`;
+			this.operations.set(id, 0);
+			return new Response(null, {
+				headers: {
+					"azure-asyncoperation": `${ARM_BASE_URL}${id}`,
+					"retry-after": "1",
+				},
+				status: request.method === "PUT" ? 201 : 202,
+			});
+		}
+		if (answer === null || answer === undefined) {
+			return new Response(null, {
+				status: request.method === "DELETE" ? 200 : 204,
+			});
+		}
+		return json(200, answer);
+	}
+
+	private token(url: URL, init: RequestInit): Response {
+		this.tokenRequests += 1;
+		if (this.tokenFailure) {
+			return json(this.tokenFailure.status, this.tokenFailure.body);
+		}
+		const form = new URLSearchParams(String(init.body ?? ""));
+		const ok =
+			url.pathname === `/${this.config.tenantId}/oauth2/v2.0/token` &&
+			form.get("client_id") === this.config.clientId &&
+			form.get("client_secret") === this.config.clientSecret &&
+			form.get("grant_type") === "client_credentials";
+		return ok
+			? json(200, { access_token: TEST_BEARER, expires_in: 3599 })
+			: json(401, { error: "invalid_client" });
+	}
+
+	private poll(path: string): Response {
+		const seen = this.operations.get(path);
+		if (seen === undefined) {
+			return json(404, { error: { code: "NotFound", message: path } });
+		}
+		this.operations.set(path, seen + 1);
+		return json(200, { status: seen === 0 ? "InProgress" : "Succeeded" });
+	}
+
+	private missing(request: ArmRequest): never {
 		throw new ArmError(404, "ResourceNotFound", `${request.path} not found`);
 	}
 

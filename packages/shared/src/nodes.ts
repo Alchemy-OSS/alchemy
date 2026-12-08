@@ -17,8 +17,9 @@ export type NodeKind = z.infer<typeof NodeKindSchema>;
 /**
  * Lifecycle of a requested node: `requested` (stored, nothing created
  * yet), `provisioning` (cloud resources being created), `running` (VM up
- * with its public IP), `failed` (provisioning gave up; `error` says why,
- * release still cleans up), `releasing` (deletion in progress), `released`
+ * with its public IP; `agentConnectedAt` is set once its agent dials
+ * in), `failed` (provisioning gave up; `error` says why, release still
+ * cleans up), `releasing` (deletion in progress), `released`
  * (every cloud resource deleted; the record is kept for the idempotency
  * key and the audit trail).
  */
@@ -47,19 +48,24 @@ export const NODE_PROVIDERS = ["azure"] as const;
 export type NodeProvider = (typeof NODE_PROVIDERS)[number];
 
 /** An IPv4 CIDR (`203.0.113.0/24`) or a single IPv4 address. */
-const IPV4_CIDR =
+export const IPV4_CIDR =
 	/^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\/(?:3[0-2]|[12]?\d))?$/;
 
-/** One inbound port of a node (an NSG rule). */
-export const NodePortSchema = z.object({
-	port: z.number().int().min(1).max(65_535),
-	protocol: z.enum(["tcp", "udp"]),
-	/** Allowed sources (IPv4 CIDRs); absent or empty = anywhere. */
-	sources: z.array(z.string().regex(IPV4_CIDR)).max(16).optional(),
-});
+/**
+ * One inbound port of a node. A Ryu node's port is reachable only from
+ * the operator's gateway addresses (`AZURE_NODE_INBOUND_SOURCES`), never
+ * from the internet: the caller names the port, the config names who may
+ * reach it.
+ */
+export const NodePortSchema = z
+	.object({
+		port: z.number().int().min(1).max(65_535),
+		protocol: z.enum(["tcp", "udp"]),
+	})
+	.strict();
 export type NodePort = z.infer<typeof NodePortSchema>;
 
-/** Ports a node may open (SSH stays closed: break-glass is the provider's console). */
+/** Ports a node may open to the gateway (SSH stays closed: break-glass is the provider's console). */
 export const NODE_MAX_PORTS = 20;
 
 /** An Azure VM size name (`Standard_B2ats_v2`). */
@@ -101,6 +107,8 @@ export const NodeListQuerySchema = z.object({
 /** A node as the internal API returns it. */
 export const NodeViewSchema = z.object({
 	accountId: z.string(),
+	/** When the node's agent last opened its tunnel; null until it has connected. */
+	agentConnectedAt: z.string().nullable(),
 	createdAt: z.string(),
 	error: z.string().nullable(),
 	id: z.string(),

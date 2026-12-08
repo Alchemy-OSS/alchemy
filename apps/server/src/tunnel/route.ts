@@ -9,6 +9,11 @@ import { errorBody } from "../lib/errors";
 import { createLogger } from "../lib/logger";
 import type { TokenBucketLimiter } from "../lib/rate-limit";
 import { matchTokenHash } from "../lib/tokens";
+import {
+	authenticateNodeAgent,
+	type NodeAgentAuth,
+	nodeAgentSocket,
+} from "../nodes/node-agent";
 import type { AgentConnection, TunnelHub } from "./hub";
 
 const log = createLogger("tunnel.route");
@@ -96,6 +101,41 @@ export interface TunnelRouteOptions {
 	authFailures?: TokenBucketLimiter;
 	/** AGENT_IP_BINDING. */
 	ipBinding?: boolean;
+	/** Accept the agents of Ryu nodes too (the internal node API is on). */
+	nodeAgents?: boolean;
+}
+
+/** Seconds this address is still blocked for after failed authentications. */
+function blockedFor(options: TunnelRouteOptions, ip: string): number {
+	return ip ? (options.authFailures?.peek(rateLimitKey(ip)) ?? 0) : 0;
+}
+
+/** A game server's agent, else (when accepted) a Ryu node's agent. */
+async function authenticateAny(
+	headers: Headers,
+	nodeAgents: boolean
+): Promise<{ auth: AgentAuth | null; nodeAuth: NodeAgentAuth | null }> {
+	const auth = await authenticateAgent(headers);
+	const nodeAuth =
+		!auth && nodeAgents ? await authenticateNodeAgent(headers) : null;
+	return { auth, nodeAuth };
+}
+
+/** AGENT_IP_BINDING refuses this connection (logged). */
+function boundElsewhere(hub: TunnelHub, auth: AgentAuth, ip: string): boolean {
+	const decision = ipBindingDecision({
+		auth,
+		healthyTunnel: hub.hasHealthyConnection(auth.serverId),
+		remoteIp: ip,
+	});
+	if (decision !== "reject") {
+		return false;
+	}
+	log.warn("agent connection from an unbound address refused", {
+		ip,
+		serverId: auth.serverId,
+	});
+	return true;
 }
 
 /** `GET /agent/v1/connect` — agent tunnel (auth checked before the upgrade). */
@@ -104,7 +144,11 @@ export function createTunnelRoutes(
 	options: TunnelRouteOptions = {}
 ) {
 	const app = new Hono<{
-		Variables: { agentAuth: AgentAuth; agentIp: string };
+		Variables: {
+			agentAuth: AgentAuth;
+			agentIp: string;
+			nodeAuth: NodeAgentAuth | null;
+		};
 	}>();
 	app.get(
 		AGENT_CONNECT_PATH,
@@ -116,9 +160,7 @@ export function createTunnelRoutes(
 				);
 			}
 			const ip = clientIp(c);
-			const blocked = ip
-				? (options.authFailures?.peek(rateLimitKey(ip)) ?? 0)
-				: 0;
+			const blocked = blockedFor(options, ip);
 			if (blocked > 0) {
 				c.header("Retry-After", String(blocked));
 				return c.json(
@@ -129,7 +171,14 @@ export function createTunnelRoutes(
 					429
 				);
 			}
-			const auth = await authenticateAgent(c.req.raw.headers);
+			const { auth, nodeAuth } = await authenticateAny(
+				c.req.raw.headers,
+				options.nodeAgents === true
+			);
+			if (nodeAuth) {
+				c.set("nodeAuth", nodeAuth);
+				return await next();
+			}
 			if (!auth) {
 				if (ip) {
 					options.authFailures?.take(rateLimitKey(ip));
@@ -143,18 +192,7 @@ export function createTunnelRoutes(
 					401
 				);
 			}
-			if (
-				options.ipBinding &&
-				ipBindingDecision({
-					auth,
-					healthyTunnel: hub.hasHealthyConnection(auth.serverId),
-					remoteIp: ip,
-				}) === "reject"
-			) {
-				log.warn("agent connection from an unbound address refused", {
-					ip,
-					serverId: auth.serverId,
-				});
+			if (options.ipBinding && boundElsewhere(hub, auth, ip)) {
 				return c.json(
 					errorBody(
 						"forbidden",
@@ -165,9 +203,20 @@ export function createTunnelRoutes(
 			}
 			c.set("agentAuth", auth);
 			c.set("agentIp", ip);
+			c.set("nodeAuth", null);
 			await next();
 		},
 		upgradeWebSocket((c) => {
+			const nodeAuth = c.get("nodeAuth") as NodeAgentAuth | null;
+			if (nodeAuth) {
+				const node = nodeAgentSocket(nodeAuth);
+				return {
+					onClose: node.onClose,
+					onError: node.onError,
+					onOpen: (_event, ws) =>
+						node.onOpen({ send: (data) => ws.send(data) }),
+				};
+			}
 			const auth = c.get("agentAuth") as AgentAuth;
 			const remoteIp = (c.get("agentIp") as string | undefined) || null;
 			let conn: AgentConnection | null = null;

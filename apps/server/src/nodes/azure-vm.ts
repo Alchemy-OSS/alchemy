@@ -3,10 +3,12 @@ import { generateKeyPairSync } from "node:crypto";
 import type { AzureConfig } from "../config-azure";
 import type { ArmClient } from "./arm-client";
 import type { NodeSpec } from "./node-spec";
+import { nsgRules } from "./nsg-rules";
 
 /**
  * The Azure resources of one node, created and removed through ARM
- * ({@link ArmClient}): a network security group with the node's ports, a
+ * ({@link ArmClient}): a network security group (./nsg-rules.ts: closed
+ * unless the config names a source, mail ports denied outbound), a
  * static Standard public IPv4, a NIC in the configured subnet and the VM
  * (Ubuntu, OS disk deleted with it). Names derive from the node id, so
  * every call is idempotent and nothing but the id has to be stored.
@@ -20,9 +22,6 @@ export const DISK_API_VERSION = "2024-03-02";
 /** Tag every node resource carries (Infra's budget sweep and cleanup find them by it). */
 export const AZURE_MANAGED_TAG = "alchemy-managed";
 const ADMIN_USER = "alchemy";
-/** First NSG rule priority (Azure: 100 to 4096, lower wins). */
-const FIRST_RULE_PRIORITY = 1000;
-const ICMP_RULE_PRIORITY = 4000;
 /** The top bit of an SSH mpint's first byte (set = negative, so a zero byte is prepended). */
 const SIGN_BIT = 0x80;
 
@@ -63,51 +62,6 @@ const POWER_STATES = new Set<string>([
 	"stopped",
 	"stopping",
 ]);
-
-interface NsgRule {
-	name: string;
-	properties: Record<string, unknown>;
-}
-
-/** The node's inbound rules: one per port (first one wins), plus ICMP (ping, PMTU). */
-export function nsgRules(spec: Pick<NodeSpec, "ports">): NsgRule[] {
-	const seen = new Set<string>();
-	const ports = spec.ports.filter((port) => {
-		const key = `${port.protocol}/${port.port}`;
-		const fresh = !seen.has(key);
-		seen.add(key);
-		return fresh;
-	});
-	const rules: NsgRule[] = ports.map((port, index) => ({
-		name: `in-${port.protocol}-${port.port}`,
-		properties: {
-			access: "Allow",
-			destinationAddressPrefix: "*",
-			destinationPortRange: String(port.port),
-			direction: "Inbound",
-			priority: FIRST_RULE_PRIORITY + index * 10,
-			protocol: port.protocol === "tcp" ? "Tcp" : "Udp",
-			sourcePortRange: "*",
-			...(port.sources && port.sources.length > 0
-				? { sourceAddressPrefixes: port.sources }
-				: { sourceAddressPrefix: "*" }),
-		},
-	}));
-	rules.push({
-		name: "in-icmp",
-		properties: {
-			access: "Allow",
-			destinationAddressPrefix: "*",
-			destinationPortRange: "*",
-			direction: "Inbound",
-			priority: ICMP_RULE_PRIORITY,
-			protocol: "Icmp",
-			sourceAddressPrefix: "*",
-			sourcePortRange: "*",
-		},
-	});
-	return rules;
-}
 
 /**
  * A fresh RSA public key in OpenSSH form. Azure requires an admin key on a
@@ -176,7 +130,7 @@ export class AzureVms {
 		};
 	}
 
-	/** Create or update the node's NSG (its rules are the node's ports). */
+	/** Create or update the node's NSG (./nsg-rules.ts). */
 	async ensureNsg(spec: NodeSpec): Promise<string> {
 		const path = this.networkPath(
 			"networkSecurityGroups",

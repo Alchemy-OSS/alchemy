@@ -66,6 +66,7 @@ export function requestHash(body: NodeRequest): string {
 export function nodeView(node: NodeLean): NodeView {
 	return {
 		accountId: node.accountId,
+		agentConnectedAt: node.agentConnectedAt?.toISOString() ?? null,
 		createdAt: node.createdAt.toISOString(),
 		error: node.error,
 		id: node._id.toString(),
@@ -74,9 +75,6 @@ export function nodeView(node: NodeLean): NodeView {
 		ports: node.ports.map((port) => ({
 			port: port.port,
 			protocol: port.protocol,
-			...(port.sources && port.sources.length > 0
-				? { sources: [...port.sources] }
-				: {}),
 		})),
 		provider: node.provider,
 		readyAt: node.readyAt?.toISOString() ?? null,
@@ -87,11 +85,13 @@ export function nodeView(node: NodeLean): NodeView {
 	};
 }
 
-const specOf = (node: NodeLean): NodeSpec => ({
+/** A Ryu node's spec: its ports, open to the configured gateway sources only. */
+const specOf = (node: NodeLean, azure: AzureConfig): NodeSpec => ({
 	id: node._id.toString(),
 	kind: node.kind,
 	ports: node.ports,
 	size: node.size,
+	sources: azure.nodeInboundSources,
 });
 
 /**
@@ -291,7 +291,7 @@ export class NodeService {
 		if (!claimed) {
 			return;
 		}
-		const spec = specOf(claimed);
+		const spec = specOf(claimed, this.options.azure);
 		const { azure, controlPlaneUrl, sshKeys, vms } = this.options;
 		const started = Date.now();
 		try {
@@ -338,7 +338,7 @@ export class NodeService {
 			return;
 		}
 		try {
-			await this.options.vms.delete(specOf(node));
+			await this.options.vms.delete(specOf(node, this.options.azure));
 		} catch (error) {
 			const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
 			log.error("node release failed; retried at the next boot", {

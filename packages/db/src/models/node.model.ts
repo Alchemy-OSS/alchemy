@@ -24,6 +24,8 @@ const { Schema } = mongoose;
 export interface NodeFields {
 	/** The caller's account the node belongs to (counts against its cap). */
 	accountId: string;
+	/** When the node's agent last opened its tunnel (null until it has). */
+	agentConnectedAt: Date | null;
 	/** sha256 of the node's agent token (the plain token only goes to the VM). */
 	agentTokenHash: string | null;
 	createdAt: Date;
@@ -51,7 +53,6 @@ const portSchema = new Schema<NodePort>(
 	{
 		port: { required: true, type: Number },
 		protocol: { enum: ["tcp", "udp"], required: true, type: String },
-		sources: { default: undefined, type: [String] },
 	},
 	{ _id: false }
 );
@@ -59,6 +60,7 @@ const portSchema = new Schema<NodePort>(
 const nodeSchema = new Schema<NodeFields>(
 	{
 		accountId: { required: true, type: String },
+		agentConnectedAt: { default: null, type: Date },
 		agentTokenHash: { default: null, type: String },
 		error: { default: null, type: String },
 		idempotencyKey: { required: true, type: String },
