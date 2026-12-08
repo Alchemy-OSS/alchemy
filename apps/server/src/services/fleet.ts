@@ -24,6 +24,7 @@ import type { QueryFilter, Types } from "mongoose";
 import type { AppConfig } from "../config";
 import { conflict, notFound } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
+import { assertStartsAllowed } from "../lib/starts-paused";
 import type { JobQueue } from "../provisioner/queue";
 import { isOutdated, type ServerLean, toRolloutDto } from "./fleet-dto";
 import { fleetOverview } from "./fleet-overview";
@@ -156,6 +157,9 @@ export class FleetService {
 				updatedAt: now,
 			});
 		}
+		// Starts paused: a rollout restarts every game it redeploys (503
+		// `starts_paused`); a dry run above still plans.
+		assertStartsAllowed(this.queue);
 		const rollout = await FleetRollout.create({
 			batches: batchDocs,
 			createdBy,
