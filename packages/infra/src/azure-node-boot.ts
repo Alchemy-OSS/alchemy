@@ -122,8 +122,16 @@ export function azureNodeCustomData(options: AzureNodeBootOptions): string {
 # Alchemy agent: the bundle (sha256 checked), the env script and the unit.
 install -d -m 755 ${AZURE_AGENT_DIR}
 install -d -m 700 ${AZURE_NODE_DATA_ROOT} ${AZURE_NODE_DATA_ROOT}/data ${AZURE_NODE_DATA_ROOT}/backups
-retry curl -fsSL --proto '=https' --tlsv1.2 -o ${AZURE_AGENT_DIR}/agent.js.new ${shellQuote(options.agentBundleUrl)}
-echo ${shellQuote(`${options.agentBundleSha256}  ${AZURE_AGENT_DIR}/agent.js.new`)} | sha256sum -c - >/dev/null
+# The script runs without -e: a failed download or checksum stops it here.
+if ! retry curl -fsSL --proto '=https' --tlsv1.2 -o ${AZURE_AGENT_DIR}/agent.js.new ${shellQuote(options.agentBundleUrl)}; then
+  log "agent bundle download failed; the agent is not installed"
+  exit 1
+fi
+if ! echo ${shellQuote(`${options.agentBundleSha256}  ${AZURE_AGENT_DIR}/agent.js.new`)} | sha256sum -c - >/dev/null; then
+  log "agent bundle sha256 mismatch; the agent is not installed"
+  rm -f ${AZURE_AGENT_DIR}/agent.js.new
+  exit 1
+fi
 mv -f ${AZURE_AGENT_DIR}/agent.js.new ${AZURE_AGENT_DIR}/agent.js
 cat > ${AZURE_AGENT_ENV_SCRIPT} <<'ALCHEMYNODEENV'
 ${envScript()}ALCHEMYNODEENV
