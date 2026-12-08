@@ -1,8 +1,6 @@
-import {
-	azureAgentEnv,
-	azureNodeCustomData,
-} from "@alchemy/infra/azure-node-boot";
+import { azureNodeCustomData } from "@alchemy/infra/azure-node-boot";
 import { splitList } from "@alchemy/infra/boot-shell";
+import { nodeAgentEnv } from "@alchemy/infra/node-agent-boot";
 
 import type { AzureConfig } from "../../config-azure";
 import {
@@ -90,7 +88,7 @@ export class AzureDriver implements ProvisionDriver {
 	/** Create or start the VM with this job's agent token, then wait for the agent. */
 	private async up(ctx: DriverContext, spec: NodeSpec): Promise<DriverResult> {
 		const { azure, controlPlaneUrl, vms } = this.options;
-		const userData = azureAgentEnv({
+		const userData = nodeAgentEnv({
 			controlPlaneUrl,
 			nodeId: spec.id,
 			token: ctx.agentToken,

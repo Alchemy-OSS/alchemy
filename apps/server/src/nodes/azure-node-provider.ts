@@ -1,8 +1,6 @@
-import {
-	azureAgentEnv,
-	azureNodeCustomData,
-} from "@alchemy/infra/azure-node-boot";
+import { azureNodeCustomData } from "@alchemy/infra/azure-node-boot";
 import { splitList } from "@alchemy/infra/boot-shell";
+import { nodeAgentEnv } from "@alchemy/infra/node-agent-boot";
 
 import type { AzureConfig } from "../config-azure";
 import type { AzureVms } from "./azure-vm";
@@ -78,7 +76,7 @@ export class AzureNodeProvider implements NodeProvisioner {
 	}
 
 	private agentEnv(node: ProviderNode, boot: ProviderBoot): string {
-		return azureAgentEnv({
+		return nodeAgentEnv({
 			controlPlaneUrl: this.options.controlPlaneUrl,
 			nodeId: node.id,
 			role: "node",

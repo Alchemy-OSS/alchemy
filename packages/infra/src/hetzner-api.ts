@@ -53,7 +53,7 @@ const buildUrl = (
 	return url.toString();
 };
 
-type HetznerMethod = "DELETE" | "GET" | "POST";
+type HetznerMethod = "DELETE" | "GET" | "POST" | "PUT";
 
 /**
  * One request with the token; throws {@link HetznerApiError} on non-2xx.
@@ -116,6 +116,15 @@ export function hetznerPost(
 	body: unknown
 ): Promise<unknown> {
 	return hetznerRequest("POST", path, options, { body });
+}
+
+/** `PUT <path>` with a JSON body (an update); throws {@link HetznerApiError} on non-2xx. */
+export function hetznerPut(
+	path: string,
+	options: HetznerClientOptions,
+	body: unknown
+): Promise<unknown> {
+	return hetznerRequest("PUT", path, options, { body });
 }
 
 /**

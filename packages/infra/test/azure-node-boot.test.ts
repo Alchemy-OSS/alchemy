@@ -6,15 +6,17 @@ import { join } from "node:path";
 
 import { spawnSync } from "bun";
 import {
-	AZURE_AGENT_DIR,
-	AZURE_AGENT_ENV_FILE,
 	AZURE_AGENT_ENV_SCRIPT,
-	AZURE_AGENT_UNIT,
-	AZURE_NODE_DATA_ROOT,
 	AZURE_USER_DATA_URL,
-	azureAgentEnv,
 	azureNodeCustomData,
 } from "../src/azure-node-boot";
+import {
+	NODE_AGENT_DIR,
+	NODE_AGENT_ENV_FILE,
+	NODE_AGENT_UNIT,
+	NODE_DATA_ROOT,
+	nodeAgentEnv,
+} from "../src/node-agent-boot";
 import { BASH, bashSandbox, shellPath } from "./bash-sandbox";
 
 /**
@@ -70,9 +72,9 @@ const readOrNull = (path: string): string | null => {
 	}
 };
 
-describe("azureAgentEnv", () => {
+describe("nodeAgentEnv", () => {
 	test("AGENT_* lines with the node id, the token and docker", () => {
-		const env = azureAgentEnv(ENV);
+		const env = nodeAgentEnv(ENV);
 		const lines = env.trimEnd().split(NL);
 		expect(env.endsWith(NL)).toBe(true);
 		expect(lines).toContain("AGENT_CONTROL_PLANE_URL=https://api.example.com");
@@ -94,16 +96,16 @@ describe("azureAgentEnv", () => {
 			"$(id)",
 			"a'b",
 		]) {
-			expect(() => azureAgentEnv({ ...ENV, token })).toThrow(TOKEN_REFUSED);
+			expect(() => nodeAgentEnv({ ...ENV, token })).toThrow(TOKEN_REFUSED);
 		}
 		expect(() =>
-			azureAgentEnv({
+			nodeAgentEnv({
 				...ENV,
 				controlPlaneUrl: `https://x.example${NL}EVIL=1`,
 			})
 		).toThrow(URL_REFUSED);
 		// The error names the variable, never the value.
-		expect(() => azureAgentEnv({ ...ENV, token: "secret value" })).not.toThrow(
+		expect(() => nodeAgentEnv({ ...ENV, token: "secret value" })).not.toThrow(
 			"secret value"
 		);
 	});
@@ -114,16 +116,16 @@ describe("azureNodeCustomData", () => {
 		const script = azureNodeCustomData(BOOT);
 		expect(script.startsWith("#!/bin/bash")).toBe(true);
 		expect(script).toContain(BOOT.agentBundleUrl);
-		expect(script).toContain(`${SHA}  ${AZURE_AGENT_DIR}/agent.js.new`);
-		expect(script).toContain(`systemctl enable --now ${AZURE_AGENT_UNIT}`);
+		expect(script).toContain(`${SHA}  ${NODE_AGENT_DIR}/agent.js.new`);
+		expect(script).toContain(`systemctl enable --now ${NODE_AGENT_UNIT}`);
 		expect(script).toContain(BOOT.authorizedKeys[0] as string);
 		// Docker and the egress policy come from the game VM steps.
 		expect(script).toContain("alchemy-egress");
 		const unit = heredoc(script, "ALCHEMYAGENTUNIT");
 		expect(unit).toContain(`ExecStartPre=${AZURE_AGENT_ENV_SCRIPT}`);
-		expect(unit).toContain(`EnvironmentFile=${AZURE_AGENT_ENV_FILE}`);
+		expect(unit).toContain(`EnvironmentFile=${NODE_AGENT_ENV_FILE}`);
 		expect(unit).toContain(
-			`ExecStart=/usr/local/bin/bun ${AZURE_AGENT_DIR}/agent.js`
+			`ExecStart=/usr/local/bin/bun ${NODE_AGENT_DIR}/agent.js`
 		);
 	});
 
@@ -176,8 +178,8 @@ describe("the bundle install (first boot)", () => {
 				script.indexOf("# Alchemy agent:"),
 				script.indexOf(`cat > ${AZURE_AGENT_ENV_SCRIPT}`)
 			)
-			.replaceAll(AZURE_AGENT_DIR, `${root}/opt/agent`)
-			.replaceAll(AZURE_NODE_DATA_ROOT, `${root}/node`);
+			.replaceAll(NODE_AGENT_DIR, `${root}/opt/agent`)
+			.replaceAll(NODE_DATA_ROOT, `${root}/node`);
 		const served = join(box.dir, "bundle.js");
 		writeFileSync(served, bundle);
 		box.stub(
@@ -226,7 +228,7 @@ describe("the env script (ExecStartPre)", () => {
 		const box = bashSandbox();
 		const envFile = `${shellPath(box.dir)}/etc/alchemy-agent/env`;
 		const script = heredoc(azureNodeCustomData(BOOT), "ALCHEMYNODEENV")
-			.replaceAll(AZURE_AGENT_ENV_FILE, envFile)
+			.replaceAll(NODE_AGENT_ENV_FILE, envFile)
 			.replace(SHEBANG, "");
 		const served = join(box.dir, "user-data.b64");
 		writeFileSync(served, Buffer.from(userData).toString("base64"));
@@ -248,9 +250,9 @@ describe("the env script (ExecStartPre)", () => {
 	test(
 		"writes the AGENT_* lines of the userData, from the metadata service",
 		() => {
-			const { env, run } = runEnvScript(azureAgentEnv(ENV));
+			const { env, run } = runEnvScript(nodeAgentEnv(ENV));
 			expect(run.exitCode).toBe(0);
-			expect(env).toBe(azureAgentEnv(ENV));
+			expect(env).toBe(nodeAgentEnv(ENV));
 			expect(run.calls.join(NL)).toContain(AZURE_USER_DATA_URL);
 			expect(run.calls.join(NL)).toContain("Metadata:true");
 		},
