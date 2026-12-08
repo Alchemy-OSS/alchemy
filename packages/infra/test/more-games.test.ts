@@ -128,6 +128,12 @@ describe("shared game Firewalls of the new games", () => {
 				sftpEnabled: true,
 			})
 		).toEqual([]);
+		expect(
+			extrasFirewallRules(GAMES.cs2, {
+				extraPorts: [{ port: 27_015, protocol: "udp" }],
+				sftpEnabled: false,
+			})
+		).toEqual([]);
 		const extras = extrasFirewallRules(GAMES.rust, {
 			extraPorts: [{ port: 28_082, protocol: "tcp" }],
 			sftpEnabled: false,

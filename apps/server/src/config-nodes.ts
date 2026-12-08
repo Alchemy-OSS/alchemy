@@ -18,10 +18,10 @@ export interface NodeApiConfig {
 	keys: ReadonlyMap<string, string>;
 	/** Upper bounds (and defaults) of a workload's caps. */
 	limitMax: NodeLimits;
-	/** Live nodes one account of one service may hold. */
-	maxPerAccount: number;
 	/** Live nodes of one service: its own entry, else the default. */
 	maxLive: { byService: ReadonlyMap<string, number>; fallback: number };
+	/** Live nodes one account of one service may hold. */
+	maxPerAccount: number;
 	/** A workload not healthy this long after its VM is up (or its image changed) fails the node. */
 	workloadDeadlineMs: number;
 }

@@ -20,7 +20,13 @@ import {
 	workloadRun,
 } from "../src/node/workload-args";
 import { tempDir } from "./helpers";
-import { SECRET_ENV, SIDECAR_SECRET, testAgentWorkload } from "./node-fakes";
+import {
+	SECRET_ENV,
+	SIDECAR_IMAGE,
+	SIDECAR_SECRET,
+	testAgentWorkload,
+	WORKLOAD_IMAGE,
+} from "./node-fakes";
 
 /**
  * The pure parts of a Ryu node's agent (N-1, N-4): the container
@@ -32,7 +38,7 @@ describe("workload containers", () => {
 	test("the main container: restart always, the slice, the data volume, no env on the command line", () => {
 		const run = workloadRun(testAgentWorkload());
 		expect(run.name).toBe(WORKLOAD_CONTAINER);
-		expect(run.command).toEqual([testAgentWorkload().image]);
+		expect(run.command).toEqual([WORKLOAD_IMAGE]);
 		const args = run.args.join(" ");
 		expect(args).toContain("--restart always");
 		expect(args).toContain(`--cgroup-parent ${WORKLOAD_SLICE}`);
@@ -47,7 +53,7 @@ describe("workload containers", () => {
 	});
 
 	test("the port is published only for the protocols listed", () => {
-		const args = workloadRun(testAgentWorkload({ publish: ["tcp"] })).args;
+		const { args } = workloadRun(testAgentWorkload({ publish: ["tcp"] }));
 		expect(args.join(" ")).toContain("--publish 7980:7980/tcp");
 		expect(args.join(" ")).not.toContain("/udp");
 	});
@@ -80,7 +86,7 @@ describe("workload containers", () => {
 		const [sidecar] = sidecarRuns(testAgentWorkload({ publish: ["tcp"] }));
 		expect(sidecar?.name).toBe("alchemy-sidecar-tunnel");
 		expect(sidecar?.command).toEqual([
-			testAgentWorkload().sidecars[0]?.image,
+			SIDECAR_IMAGE,
 			"tunnel",
 			"--no-autoupdate",
 			"run",

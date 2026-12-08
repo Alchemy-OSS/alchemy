@@ -19,6 +19,9 @@ export const SIDECAR_SECRET = "tunnel-value-not-real-0002";
 export const pinned = (repo: string, hex: string) =>
 	`ghcr.io/example/${repo}@sha256:${hex.repeat(64 / hex.length)}`;
 
+export const WORKLOAD_IMAGE = pinned("ryu-core", "a");
+export const SIDECAR_IMAGE = pinned("cloudflared", "c");
+
 /** A Ryu-like workload as the control plane sends it. */
 export function testAgentWorkload(
 	overrides: Partial<NodeAgentWorkload> = {}
@@ -28,7 +31,7 @@ export function testAgentWorkload(
 		env: { RYU_BOOTSTRAP_KEY: SECRET_ENV, RYU_NODE_NAME: "trial-1" },
 		generation: 1,
 		healthPath: "/healthz",
-		image: pinned("ryu-core", "a"),
+		image: WORKLOAD_IMAGE,
 		limits: {
 			cpuPercent: 50,
 			egressGbPerMonth: 100,
@@ -41,7 +44,7 @@ export function testAgentWorkload(
 			{
 				args: ["tunnel", "--no-autoupdate", "run"],
 				env: { TUNNEL_TOKEN: SIDECAR_SECRET },
-				image: pinned("cloudflared", "c"),
+				image: SIDECAR_IMAGE,
 				name: "tunnel",
 			},
 		],
@@ -71,6 +74,8 @@ const fail = (stderr: string): ExecResult => ({
 	stdout: "",
 	timedOut: false,
 });
+
+const DIGITS = /^\d+$/;
 
 const after = (cmd: readonly string[], flag: string): string | undefined => {
 	const index = cmd.indexOf(flag);
@@ -143,7 +148,7 @@ export class FakeHostCommands {
 			return ok();
 		}
 		const specStart =
-			op === "-I" && /^\d+$/.test(args[opIndex + 2] ?? "") ? 3 : 2;
+			op === "-I" && DIGITS.test(args[opIndex + 2] ?? "") ? 3 : 2;
 		const key = `${table} ${chain} ${args.slice(opIndex + specStart).join(" ")}`;
 		if (op === "-C") {
 			return this.rules.has(key) ? ok() : fail("Bad rule");
@@ -201,18 +206,20 @@ export class FakeHostCommands {
 		const envFilePath = after(args, "--env-file") ?? "";
 		const labels = args
 			.map((arg, index) => (args[index - 1] === "--label" ? arg : null))
-			.filter((label): label is string => label !== null);
+			.filter((entry): entry is string => entry !== null);
 		const label = (key: string) =>
 			labels
 				.find((entry) => entry.startsWith(`${key}=`))
 				?.slice(key.length + 1);
 		const envIndex = args.indexOf("--env-file");
 		const envFile = await readFile(envFilePath, "utf8");
+		const ip = `172.29.0.${this.nextIp}`;
+		this.nextIp += 1;
 		this.containers.set(name, {
 			envFile,
 			hash: label(HASH_LABEL) ?? "",
 			image: args[envIndex + 2] ?? "",
-			ip: `172.29.0.${this.nextIp++}`,
+			ip,
 			restarts: 0,
 			role: label(ROLE_LABEL) ?? "",
 			running: true,

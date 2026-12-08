@@ -261,15 +261,17 @@ GB), read on 8 December 2026.
 
 ## Live test
 
-`apps/server/test/azure-live.test.ts` creates one real node through the same
+`apps/server/test/azure-live.live.ts` creates one real node through the same
 provider the node API uses, stops, deallocates and starts it, deletes it and
 checks that nothing tagged with its id is left in the resource group. It
 prints how long the create, the start and the delete took. It costs money,
-so it runs only with `AZURE_LIVE_TEST=1` and the `AZURE_*` variables set
-(`AZURE_LIVE_TEST_SIZE` picks the size, default `AZURE_VM_SIZE`); otherwise
-it is skipped and says why:
+so it is not a `*.test.ts` file (the test suites and the gate never run it)
+and runs only with `AZURE_LIVE_TEST=1` and the `AZURE_*` variables set
+(`AZURE_LIVE_TEST_SIZE` picks the size, default `AZURE_VM_SIZE`); without
+them it is skipped and says why. `bun run live:azure` sets
+`AZURE_LIVE_TEST=1`:
 
 ```sh
 cd apps/server
-AZURE_LIVE_TEST=1 bun test test/azure-live.test.ts
+bun run live:azure
 ```

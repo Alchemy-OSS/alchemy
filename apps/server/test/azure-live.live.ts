@@ -12,7 +12,9 @@ import { waitFor } from "./helpers/wait";
  * One real node on Azure, created and deleted through the same provider
  * the node API uses: create (NSG, IP, NIC, VM with the agent's
  * cloud-init), stop, deallocate, start, delete, and then nothing of it
- * left in the resource group. It costs money, so it runs only on purpose:
+ * left in the resource group. It costs money, so it runs only on purpose
+ * (`bun run live:azure` in apps/server; not a `*.test.ts` file, so no
+ * suite or gate runs it):
  *
  *   AZURE_LIVE_TEST=1 plus every required AZURE_* variable (the service
  *   principal of Infra's resource group), optionally AZURE_LIVE_TEST_SIZE

@@ -9,11 +9,11 @@ import { testAzureConfig } from "./helpers/fake-arm";
 import { registerMongoSuite } from "./helpers/mongo-suite";
 import {
 	AGENT_TOKEN_LINE,
+	decoded,
 	OTHER_KEY,
 	RYU_KEY,
-	azureWorld as world,
-	decoded,
 	sha,
+	azureWorld as world,
 } from "./helpers/node-world";
 
 /**

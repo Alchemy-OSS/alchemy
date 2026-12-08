@@ -39,9 +39,9 @@ export interface NodeWorkloadFields {
 	dataPath: string;
 	/** Bumped on every image change; the agent's reports name theirs. */
 	generation: number;
+	healthPath: string;
 	/** First passing health check of the current generation (agent's clock). */
 	healthyAt: Date | null;
-	healthPath: string;
 	image: string;
 	port: number;
 	restarts: number;

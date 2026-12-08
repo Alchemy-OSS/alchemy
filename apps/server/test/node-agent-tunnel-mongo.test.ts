@@ -38,11 +38,11 @@ const itMongo = registerMongoSuite({ models: [Node] });
 const TOKEN = "n".repeat(43);
 const sealer = new WorkloadSealer(TEST_SECRETS);
 
-const nodeDoc = (status: NodeStatus, withWorkload = true) =>
+const nodeDoc = (nodeStatus: NodeStatus, withWorkload = true) =>
 	Node.create({
 		accountId: "a1",
 		agentTokenHash: hashToken(TOKEN),
-		idempotencyKey: `idem-tunnel-${status}-${withWorkload}`,
+		idempotencyKey: `idem-tunnel-${nodeStatus}-${withWorkload}`,
 		kind: "ryu_node",
 		limits: withWorkload ? DEFAULT_LIMIT_MAX : null,
 		ports: [],
@@ -53,7 +53,7 @@ const nodeDoc = (status: NodeStatus, withWorkload = true) =>
 		runningSince: new Date(),
 		service: "ryu",
 		size: "Standard_B2ats_v2",
-		status,
+		status: nodeStatus,
 		workload: withWorkload ? sealer.stored(testWorkload()) : null,
 	});
 
@@ -92,8 +92,7 @@ const serve = (withNodes: boolean) => {
 				headers: { Authorization: `Bearer ${TOKEN}`, "X-Server-Id": id },
 			} as unknown as string[]
 		);
-		const frames: { type?: string; workload?: NodeAgentWorkload | null }[] =
-			[];
+		const frames: { type?: string; workload?: NodeAgentWorkload | null }[] = [];
 		ws.addEventListener("message", (event) =>
 			frames.push(JSON.parse(String(event.data)))
 		);
@@ -105,9 +104,7 @@ const serve = (withNodes: boolean) => {
 	return { advance, connect, http, nodeAgents, upgrade };
 };
 
-const status = (
-	overrides: Partial<NodeAgentStatus> = {}
-): NodeAgentStatus => ({
+const status = (overrides: Partial<NodeAgentStatus> = {}): NodeAgentStatus => ({
 	failure: null,
 	generation: 0,
 	healthyAt: null,
@@ -191,9 +188,7 @@ describe("node agents on the agent tunnel (mongo)", () => {
 				);
 				const healthyAt = Date.UTC(2026, 11, 8, 9);
 				ws.send(
-					JSON.stringify(
-						status({ healthyAt, limitHit: "egress", restarts: 2 })
-					)
+					JSON.stringify(status({ healthyAt, limitHit: "egress", restarts: 2 }))
 				);
 				const after = await waitFor(async () => {
 					const doc = await stored(id);
@@ -261,10 +256,7 @@ describe("node agents on the agent tunnel (mongo)", () => {
 		async () => {
 			const node = await nodeDoc("running");
 			const id = node._id.toString();
-			await Node.updateOne(
-				{ _id: id },
-				{ $set: { "workload.generation": 3 } }
-			);
+			await Node.updateOne({ _id: id }, { $set: { "workload.generation": 3 } });
 			const { connect, http } = serve(true);
 			const { frames, ws } = connect(id);
 			try {
@@ -299,9 +291,9 @@ describe("node agents on the agent tunnel (mongo)", () => {
 				for (const [bearer, id] of cases) {
 					expect((await upgrade(bearer, id)).status).toBe(401);
 				}
-				expect(
-					(await stored(running._id.toString()))?.agentConnectedAt
-				).toBe(null);
+				expect((await stored(running._id.toString()))?.agentConnectedAt).toBe(
+					null
+				);
 			} finally {
 				await http.stop(true);
 			}

@@ -67,9 +67,9 @@ describe("internal node API: workload", () => {
 				doc as NonNullable<typeof doc>
 			);
 			expect(opened?.env.RYU_BOOTSTRAP_KEY).toBe(SECRET_VALUE);
-			expect((await view(await call("GET", `/nodes/${created.id}`))).status).toBe(
-				"running"
-			);
+			expect(
+				(await view(await call("GET", `/nodes/${created.id}`))).status
+			).toBe("running");
 		}
 	);
 
@@ -104,24 +104,21 @@ describe("internal node API: workload", () => {
 		}
 	);
 
-	itMongo(
-		"the workload is part of the idempotency hash",
-		async () => {
-			const { nodes, request } = azureWorld();
-			const body = { ports: [], workload: testWorkload() };
-			expect((await request("a1", "idem-wlh-0001", body)).status).toBe(201);
-			expect((await request("a1", "idem-wlh-0001", body)).status).toBe(200);
-			const other = {
-				ports: [],
-				workload: {
-					...testWorkload(),
-					env: { RYU_BOOTSTRAP_KEY: "another-secret-value" },
-				},
-			};
-			expect((await request("a1", "idem-wlh-0001", other)).status).toBe(409);
-			await nodes.settle();
-		}
-	);
+	itMongo("the workload is part of the idempotency hash", async () => {
+		const { nodes, request } = azureWorld();
+		const body = { ports: [], workload: testWorkload() };
+		expect((await request("a1", "idem-wlh-0001", body)).status).toBe(201);
+		expect((await request("a1", "idem-wlh-0001", body)).status).toBe(200);
+		const other = {
+			ports: [],
+			workload: {
+				...testWorkload(),
+				env: { RYU_BOOTSTRAP_KEY: "another-secret-value" },
+			},
+		};
+		expect((await request("a1", "idem-wlh-0001", other)).status).toBe(409);
+		await nodes.settle();
+	});
 
 	itMongo("limits above the config's maximum are a 422", async () => {
 		const { request, view } = azureWorld();
@@ -209,7 +206,7 @@ describe("internal node API: tags, regions, public IP, service cap", () => {
 			const { arm, nodes, request, view } = azureWorld();
 			const node = await view(
 				await request("a1", "idem-tags-0001", {
-					tags: { "ryu-basis": "trial", "ryu-account": "a1" },
+					tags: { "ryu-account": "a1", "ryu-basis": "trial" },
 				})
 			);
 			expect(node.tags).toEqual({ "ryu-account": "a1", "ryu-basis": "trial" });

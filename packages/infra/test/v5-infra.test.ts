@@ -20,7 +20,7 @@ import {
 	resolveSshSources,
 } from "../src/customer-base";
 import { DOCS_PORT } from "../src/docs-site";
-import * as fw from "../src/game-firewall-rules";
+import { gameFirewallRules } from "../src/game-firewall-rules";
 import {
 	appliedServerIds,
 	LABEL_PREFIX as FIREWALL_LABEL_PREFIX,
@@ -108,7 +108,7 @@ describe("B4: shared game firewalls (CustomerBase)", () => {
 				"alchemy-game-cloud/role": "game-firewall",
 			});
 			expect(entry.rules).toEqual(
-				fw.gameFirewallRules(GAMES[entry.gameId], ["10.0.0.1/32"], {
+				gameFirewallRules(GAMES[entry.gameId], ["10.0.0.1/32"], {
 					extraPorts: [],
 					sftpEnabled: true,
 				})
@@ -298,19 +298,13 @@ describe("B4: shared game firewalls (CustomerBase)", () => {
 			planFor({ GS_FIREWALL_ID: "4711", GS_SFTP_ENABLED: "1" }).firewall
 		).toBeNull();
 		expect(plan.firewall?.labels).toEqual(planFor().firewall?.labels);
-		expect(
-			fw.extrasFirewallRules(GAMES.cs2, {
-				extraPorts: [{ port: 27_015, protocol: "udp" }],
-				sftpEnabled: false,
-			})
-		).toEqual([]);
 	});
 
 	test("without GS_FIREWALL_ID the pre-v5 per-server Firewall is unchanged", () => {
 		const plan = planFor();
 		expect(plan.sharedFirewall).toBeNull();
 		expect(plan.firewall?.rules).toEqual(
-			fw.gameFirewallRules(GAMES["minecraft-java"], ["0.0.0.0/0", "::/0"])
+			gameFirewallRules(GAMES["minecraft-java"], ["0.0.0.0/0", "::/0"])
 		);
 		expect(() => planFor({ GS_FIREWALL_ID: "abc" })).toThrow("GS_FIREWALL_ID");
 	});

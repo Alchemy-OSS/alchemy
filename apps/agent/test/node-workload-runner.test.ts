@@ -12,9 +12,13 @@ import {
 	FakeHostCommands,
 	pinned,
 	SECRET_ENV,
+	SIDECAR_IMAGE,
 	SIDECAR_SECRET,
 	testAgentWorkload,
+	WORKLOAD_IMAGE,
 } from "./node-fakes";
+
+const PROBE_URL = /^http:\/\/172\.29\.0\.\d+:7980\/healthz$/;
 
 /**
  * A Ryu node's workload runner (N-1, N-4) on a host faked at the command
@@ -87,10 +91,7 @@ describe("WorkloadRunner", () => {
 		expect(first("systemctl restart alchemy-egress.service")).toBeLessThan(
 			first("docker run")
 		);
-		expect(host.pulled).toEqual([
-			testAgentWorkload().image,
-			testAgentWorkload().sidecars[0]?.image,
-		]);
+		expect(host.pulled).toEqual([WORKLOAD_IMAGE, SIDECAR_IMAGE]);
 		expect([...host.containers.keys()].sort()).toEqual(
 			[SIDECAR, WORKLOAD_CONTAINER].sort()
 		);
@@ -107,7 +108,7 @@ describe("WorkloadRunner", () => {
 		}
 		expect(await readdir(join(dir, "env"))).toEqual([]);
 		// Healthy: running, with the time of the first passing probe.
-		expect(probes[0]).toMatch(/^http:\/\/172\.29\.0\.\d+:7980\/healthz$/);
+		expect(probes[0]).toMatch(PROBE_URL);
 		const last = reports.at(-1);
 		expect(last).toMatchObject({
 			failure: null,
@@ -177,9 +178,7 @@ describe("WorkloadRunner", () => {
 		expect(last?.failure?.message).not.toContain(SIDECAR_SECRET);
 		expect(last?.state).toBe("running");
 		expect(last?.healthyAt).toBeNull();
-		expect(host.containers.get(WORKLOAD_CONTAINER)?.image).toBe(
-			testAgentWorkload().image
-		);
+		expect(host.containers.get(WORKLOAD_CONTAINER)?.image).toBe(WORKLOAD_IMAGE);
 	});
 
 	test("the monthly egress cap cuts the workload off and says so", async () => {

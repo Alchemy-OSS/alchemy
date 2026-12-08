@@ -102,7 +102,7 @@
   "packages/infra/src/platform.ts": 966,
   "packages/infra/test/v3-scripts.test.ts": 595,
   "packages/infra/test/v4-infra.test.ts": 701,
-  "packages/infra/test/v5-infra.test.ts": 966,
+  "packages/infra/test/v5-infra.test.ts": 959,
   "packages/shared/src/api.ts": 1186,
   "packages/shared/src/backup-exclude.ts": 520,
   "packages/shared/src/config-forms/cs2.ts": 736,
