@@ -287,6 +287,8 @@ export class WorkloadRunner {
 			for (const run of changed) {
 				await host.start(run);
 			}
+			// Pulled and started: the health check decides from here.
+			this.state = "pending";
 		}
 		const wanted = new Set(runs.map((run) => run.name));
 		for (const name of await host.managed()) {

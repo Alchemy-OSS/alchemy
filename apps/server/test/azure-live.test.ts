@@ -16,7 +16,8 @@ import { waitFor } from "./helpers/wait";
  *
  *   AZURE_LIVE_TEST=1 plus every required AZURE_* variable (the service
  *   principal of Infra's resource group), optionally AZURE_LIVE_TEST_SIZE
- *   (default AZURE_VM_SIZE; it must be allowed by AZURE_VM_SIZES).
+ *   (default AZURE_VM_SIZE; it must be allowed by AZURE_VM_SIZES) and
+ *   AZURE_LIVE_TEST_REGION (default AZURE_LOCATION; one of AZURE_REGIONS).
  *
  * It prints how long the create and the delete took, never an address or
  * a credential. Without the env it is skipped with the reason.
@@ -59,13 +60,15 @@ describe.skipIf(skipReason !== null)("Azure live: one real node", () => {
 				vms,
 			});
 			const placement = provider.placement(
-				process.env.AZURE_LIVE_TEST_SIZE?.trim() || undefined
+				process.env.AZURE_LIVE_TEST_SIZE?.trim() || undefined,
+				process.env.AZURE_LIVE_TEST_REGION?.trim() || undefined
 			);
 			const node: ProviderNode = {
 				id: randomBytes(12).toString("hex"),
 				kind: "ryu_node",
 				ports: [{ port: 8443, protocol: "tcp" }],
 				...placement,
+				tags: { "live-test": "1" },
 			};
 			const log = (line: string) =>
 				process.stdout.write(`[azure-live] ${line}\n`);
@@ -80,10 +83,13 @@ describe.skipIf(skipReason !== null)("Azure live: one real node", () => {
 				expect(await vms.powerState(node)).toBe("running");
 				await vms.stop(node);
 				expect(await vms.powerState(node)).toBe("stopped");
-				await vms.deallocate(node);
+				// The node API's stop and start (N-2): deallocate, then a fresh token.
+				await provider.stop(node);
 				expect(await vms.powerState(node)).toBe("deallocated");
 				const restart = Date.now();
-				await vms.start(node);
+				await provider.start(node, {
+					agentToken: randomBytes(32).toString("base64url"),
+				});
 				log(`start from deallocated took ${seconds(restart)} s`);
 				expect(await vms.powerState(node)).toBe("running");
 			} finally {

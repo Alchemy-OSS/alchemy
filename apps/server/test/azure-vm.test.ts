@@ -28,8 +28,10 @@ const SPEC: NodeSpec = {
 		{ port: 27_015, protocol: "udp" },
 		{ port: 443, protocol: "tcp" },
 	],
+	publicIp: true,
 	size: "Standard_B2ats_v2",
 	sources: ["10.20.0.0/24"],
+	tags: {},
 };
 const BOOT = {
 	customData: "#!/bin/bash\necho boot\n",
@@ -221,6 +223,60 @@ describe("AzureVms", () => {
 		expect(await vms.publicIpv4(SPEC)).toBe("20.40.60.80");
 		expect(await vms.exists(SPEC)).toBe(true);
 		expect(await vms.powerState(SPEC)).toBe("running");
+	});
+
+	test("without a public IP: no IP resource, the NIC has none; caller tags on every resource, Alchemy's win", async () => {
+		const { arm, vms } = world();
+		const spec: NodeSpec = {
+			...SPEC,
+			publicIp: false,
+			tags: { "alchemy-node-kind": "spoofed", "ryu-basis": "trial" },
+		};
+		await vms.create(spec, BOOT);
+		const { id } = SPEC;
+		expect(arm.log()).toEqual([
+			`PUT nsg alch-ryu-${id}-nsg`,
+			`PUT nic alch-ryu-${id}-nic`,
+			`PUT vm alch-ryu-${id}-vm`,
+		]);
+		for (const call of arm.calls) {
+			expect((call.body as { tags: Record<string, string> }).tags).toEqual({
+				[AZURE_MANAGED_TAG]: "true",
+				"alchemy-node-id": id,
+				"alchemy-node-kind": "ryu_node",
+				"ryu-basis": "trial",
+			});
+		}
+		const nic = arm.resource("-nic")?.properties as {
+			ipConfigurations: { properties: Record<string, unknown> }[];
+		};
+		expect(nic.ipConfigurations[0]?.properties.publicIPAddress).toBeUndefined();
+		expect(await vms.publicIpv4(spec)).toBeNull();
+		await vms.delete(spec);
+		expect(arm.resources.size).toBe(0);
+	});
+
+	test("a region of AZURE_REGIONS puts the resources there and the NIC in its subnet", async () => {
+		const arm = new FakeArm();
+		const base = testAzureConfig();
+		const euSubnet = base.subnetId.replace("/subnets/nodes", "/subnets/eu");
+		const vms = new AzureVms(
+			arm.client(),
+			testAzureConfig({
+				regions: new Map([
+					[base.location, base.subnetId],
+					["westeurope", euSubnet],
+				]),
+			})
+		);
+		await vms.create({ ...SPEC, region: "westeurope" }, BOOT);
+		for (const call of arm.calls) {
+			expect((call.body as { location: string }).location).toBe("westeurope");
+		}
+		const nic = arm.resource("-nic")?.properties as {
+			ipConfigurations: { properties: { subnet: { id: string } } }[];
+		};
+		expect(nic.ipConfigurations[0]?.properties.subnet.id).toBe(euSubnet);
 	});
 
 	test("create again (a resumed half-done create) keeps the IP and changes nothing else", async () => {

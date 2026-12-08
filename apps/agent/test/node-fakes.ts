@@ -1,0 +1,222 @@
+import { readFile } from "node:fs/promises";
+import type { NodeAgentWorkload } from "@alchemy/shared/nodes";
+
+import type { Run } from "../src/node/node-host";
+import { HASH_LABEL, ROLE_LABEL } from "../src/node/workload-args";
+import type { ExecResult } from "../src/util";
+
+/**
+ * A Ryu node's host faked at the command line: `FakeHostCommands.run`
+ * answers the docker, iptables, tc, ip and systemctl commands NodeHost
+ * runs the way the real tools do, from in-memory state, and records each
+ * one. `docker run` reads the env file it is given (so a test can check
+ * what Docker would get, and that no value is on a command line).
+ */
+
+export const SECRET_ENV = "bootstrap-value-not-real-0001";
+export const SIDECAR_SECRET = "tunnel-value-not-real-0002";
+
+export const pinned = (repo: string, hex: string) =>
+	`ghcr.io/example/${repo}@sha256:${hex.repeat(64 / hex.length)}`;
+
+/** A Ryu-like workload as the control plane sends it. */
+export function testAgentWorkload(
+	overrides: Partial<NodeAgentWorkload> = {}
+): NodeAgentWorkload {
+	return {
+		dataPath: "/var/lib/ryu",
+		env: { RYU_BOOTSTRAP_KEY: SECRET_ENV, RYU_NODE_NAME: "trial-1" },
+		generation: 1,
+		healthPath: "/healthz",
+		image: pinned("ryu-core", "a"),
+		limits: {
+			cpuPercent: 50,
+			egressGbPerMonth: 100,
+			egressMbps: 20,
+			memoryMb: 1024,
+		},
+		port: 7980,
+		publish: [],
+		sidecars: [
+			{
+				args: ["tunnel", "--no-autoupdate", "run"],
+				env: { TUNNEL_TOKEN: SIDECAR_SECRET },
+				image: pinned("cloudflared", "c"),
+				name: "tunnel",
+			},
+		],
+		...overrides,
+	};
+}
+
+interface FakeContainer {
+	envFile: string;
+	hash: string;
+	image: string;
+	ip: string;
+	restarts: number;
+	role: string;
+	running: boolean;
+}
+
+const ok = (stdout = ""): ExecResult => ({
+	code: 0,
+	stderr: "",
+	stdout,
+	timedOut: false,
+});
+const fail = (stderr: string): ExecResult => ({
+	code: 1,
+	stderr,
+	stdout: "",
+	timedOut: false,
+});
+
+const after = (cmd: readonly string[], flag: string): string | undefined => {
+	const index = cmd.indexOf(flag);
+	return index >= 0 ? cmd[index + 1] : undefined;
+};
+
+export class FakeHostCommands {
+	readonly commands: string[][] = [];
+	readonly containers = new Map<string, FakeContainer>();
+	readonly rules = new Set<string>();
+	readonly chains = new Set<string>();
+	readonly pulled: string[] = [];
+	/** Images whose pull fails, with the registry's error text. */
+	readonly pullFailures = new Map<string, string>();
+	network = false;
+	/** Whether the egress policy unit puts its jump on the bridge when restarted. */
+	egressPolicyWorks = true;
+	/** Bytes the counting rule reports. */
+	counterBytes = 0;
+	private nextIp = 2;
+
+	/** Each recorded command as one line. */
+	lines(): string[] {
+		return this.commands.map((cmd) => cmd.join(" "));
+	}
+
+	run: Run = async (cmd) => {
+		this.commands.push([...cmd]);
+		const [tool, ...rest] = cmd;
+		switch (tool) {
+			case "docker":
+				return await this.docker(rest);
+			case "iptables":
+				return this.iptables(rest);
+			case "ip":
+				return ok("default via 10.0.0.1 dev eth0 proto dhcp src 10.0.0.4\n");
+			case "systemctl":
+				if (rest[0] === "restart" && this.egressPolicyWorks) {
+					this.rules.add(
+						"filter DOCKER-USER -i alchemynode0 -j ALCHEMY-EGRESS"
+					);
+				}
+				return ok();
+			case "tc":
+				return ok();
+			default:
+				return fail(`unknown command ${tool}`);
+		}
+	};
+
+	private iptables(args: string[]): ExecResult {
+		const table = after(args, "-t") ?? "filter";
+		const opIndex = args.findIndex((arg) =>
+			["-A", "-C", "-D", "-I", "-N", "-L"].includes(arg)
+		);
+		const op = args[opIndex];
+		const chain = args[opIndex + 1] ?? "";
+		if (op === "-L") {
+			if (!this.chains.has(`${table} ${chain}`)) {
+				return fail("No chain/target/match by that name.");
+			}
+			return args.includes("-v")
+				? ok(
+						`Chain ${chain} (1 references)\n    pkts      bytes target     prot opt in     out     source               destination\n      10 ${this.counterBytes}            all  --  alchemynode0 !alchemynode0  0.0.0.0/0            0.0.0.0/0            /* alchemy-node-egress */\n`
+					)
+				: ok();
+		}
+		if (op === "-N") {
+			this.chains.add(`${table} ${chain}`);
+			return ok();
+		}
+		const specStart =
+			op === "-I" && /^\d+$/.test(args[opIndex + 2] ?? "") ? 3 : 2;
+		const key = `${table} ${chain} ${args.slice(opIndex + specStart).join(" ")}`;
+		if (op === "-C") {
+			return this.rules.has(key) ? ok() : fail("Bad rule");
+		}
+		if (op === "-D") {
+			return this.rules.delete(key) ? ok() : fail("Bad rule");
+		}
+		this.rules.add(key);
+		return ok();
+	}
+
+	private async docker(args: string[]): Promise<ExecResult> {
+		const [sub] = args;
+		if (sub === "network") {
+			if (args[1] === "inspect") {
+				return this.network ? ok("[]") : fail("network not found");
+			}
+			this.network = true;
+			return ok();
+		}
+		if (sub === "pull") {
+			const image = args.at(-1) ?? "";
+			const failure = this.pullFailures.get(image);
+			if (failure) {
+				return fail(failure);
+			}
+			this.pulled.push(image);
+			return ok();
+		}
+		if (sub === "inspect") {
+			const container = this.containers.get(args.at(-1) ?? "");
+			return container
+				? ok(
+						`${container.running}|${container.restarts}|${container.hash}|${container.ip}\n`
+					)
+				: fail("No such object");
+		}
+		if (sub === "ps") {
+			return ok(
+				[...this.containers.keys()].map((name) => `${name}\n`).join("")
+			);
+		}
+		if (sub === "rm") {
+			this.containers.delete(args.at(-1) ?? "");
+			return ok();
+		}
+		if (sub === "run") {
+			return await this.dockerRun(args);
+		}
+		return fail(`unknown docker ${sub}`);
+	}
+
+	private async dockerRun(args: string[]): Promise<ExecResult> {
+		const name = after(args, "--name") ?? "";
+		const envFilePath = after(args, "--env-file") ?? "";
+		const labels = args
+			.map((arg, index) => (args[index - 1] === "--label" ? arg : null))
+			.filter((label): label is string => label !== null);
+		const label = (key: string) =>
+			labels
+				.find((entry) => entry.startsWith(`${key}=`))
+				?.slice(key.length + 1);
+		const envIndex = args.indexOf("--env-file");
+		const envFile = await readFile(envFilePath, "utf8");
+		this.containers.set(name, {
+			envFile,
+			hash: label(HASH_LABEL) ?? "",
+			image: args[envIndex + 2] ?? "",
+			ip: `172.29.0.${this.nextIp++}`,
+			restarts: 0,
+			role: label(ROLE_LABEL) ?? "",
+			running: true,
+		});
+		return ok("container-id\n");
+	}
+}

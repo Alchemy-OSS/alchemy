@@ -77,6 +77,8 @@ export const testWorkload = () => ({
 
 export interface AzureWorldOptions {
 	api?: NodeApiConfig;
+	/** Share the fake Azure of another world (a second API process). */
+	arm?: FakeArm;
 	azure?: AzureConfig;
 	paused?: boolean;
 }
@@ -85,7 +87,7 @@ export function azureWorld(options: AzureWorldOptions = {}) {
 	const azure = options.azure ?? testAzureConfig();
 	const api = options.api ?? testNodeApi();
 	const paused = options.paused ?? false;
-	const arm = new FakeArm(azure);
+	const arm = options.arm ?? new FakeArm(azure);
 	const nodes = createNodeService(
 		{
 			azure,
@@ -155,7 +157,10 @@ export class MemoryProvider implements NodeProvisioner {
 		this.name = name;
 	}
 
-	placement(size: string | undefined, region: string | undefined): NodePlacement {
+	placement(
+		size: string | undefined,
+		region: string | undefined
+	): NodePlacement {
 		if (size && size !== "small" && size !== "large") {
 			throw nodeNotAllowed(`Size ${size} is not allowed`);
 		}

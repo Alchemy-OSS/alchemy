@@ -74,10 +74,15 @@ export class NodeService {
 		return this.operations.resume(now);
 	}
 
+	/** One sweep now (see {@link NodeOperations.sweep}). */
+	sweep(now = new Date()): Promise<number> {
+		return this.operations.sweep(now);
+	}
+
 	/** Start the periodic sweep (deadlines, stale steps). */
 	startSweeper(intervalMs = SWEEP_INTERVAL_MS): void {
 		this.sweeper ??= setInterval(() => {
-			this.operations.sweep().catch(() => undefined);
+			this.sweep().catch(() => undefined);
 		}, intervalMs);
 	}
 

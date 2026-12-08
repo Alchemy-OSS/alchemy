@@ -27,22 +27,29 @@ const GROUP_PATH = `/subscriptions/${TEST_SUBSCRIPTION}/resourceGroups/${TEST_GR
 export function testAzureConfig(
 	overrides: Partial<AzureConfig> = {}
 ): AzureConfig {
+	const location = overrides.location ?? "southeastasia";
+	const subnetId =
+		overrides.subnetId ??
+		`${GROUP_PATH}/providers/Microsoft.Network/virtualNetworks/alchemy-vnet/subnets/nodes`;
 	return {
 		agentBundleSha256: "b".repeat(64),
 		agentBundleUrl: "https://downloads.example.com/agent/agent.js",
 		clientId: "00000000-0000-4000-8000-000000000002",
 		clientSecret: "test-client-secret-not-real",
+		devArmUrl: null,
 		image: {
 			offer: "ubuntu-24_04-lts",
 			publisher: "Canonical",
 			sku: "server",
 			version: "latest",
 		},
-		location: "southeastasia",
+		location,
 		nodeInboundSources: ["10.20.0.0/24"],
+		nodePublicIp: true,
+		regions: new Map([[location, subnetId]]),
 		resourceGroup: TEST_GROUP,
 		sizes: ["Standard_B2ats_v2", "Standard_B2s"],
-		subnetId: `${GROUP_PATH}/providers/Microsoft.Network/virtualNetworks/alchemy-vnet/subnets/nodes`,
+		subnetId,
 		subscriptionId: TEST_SUBSCRIPTION,
 		tenantId: "00000000-0000-4000-8000-000000000003",
 		vmSize: "Standard_B2ats_v2",
