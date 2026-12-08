@@ -28,16 +28,13 @@ import mongoose from "mongoose";
 import { UsageMeter } from "../src/billing/usage";
 import { migrateRconPasswords } from "../src/migrations/rcon-passwords";
 import { migrateJobLogs } from "../src/migrations/redact-job-logs";
+import { claimCandidatesQuery } from "../src/provisioner/claim-scan";
 import type {
 	DriverContext,
 	DriverResult,
 	ProvisionDriver,
 } from "../src/provisioner/drivers/types";
-import {
-	claimCandidatesQuery,
-	JobQueue,
-	jobListQuery,
-} from "../src/provisioner/queue";
+import { JobQueue, jobListQuery } from "../src/provisioner/queue";
 import { ProvisionerWorker } from "../src/provisioner/worker";
 import { ServerBus } from "../src/realtime/bus";
 import { rotateBackups } from "../src/scheduler/backup-wait";

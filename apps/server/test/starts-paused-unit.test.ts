@@ -24,13 +24,14 @@ import {
 	startRpcKind,
 	startsPausedError,
 } from "../src/lib/starts-paused";
+import { orderClaimCandidates } from "../src/provisioner/claim-scan";
 import { LocalDriver } from "../src/provisioner/drivers/local";
 import type { DriverServer } from "../src/provisioner/drivers/types";
 import {
 	heldWhileStartsPaused,
 	startsGame,
 } from "../src/provisioner/lifecycle";
-import { JobQueue, orderClaimCandidates } from "../src/provisioner/queue";
+import { JobQueue } from "../src/provisioner/queue";
 import { catalogFeatures } from "../src/routes/catalog";
 import { toAssignment } from "../src/routes/waker";
 import { staticIpChangeRestarts } from "../src/services/network";

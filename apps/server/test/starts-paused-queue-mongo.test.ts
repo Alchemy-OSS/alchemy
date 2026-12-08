@@ -13,6 +13,7 @@ import { createJobQueue } from "../src/provisioner/held-starts";
 import type { JobQueue } from "../src/provisioner/queue";
 import {
 	announceHeldStarts,
+	HALT_FAILED_MESSAGE,
 	recoverDriverServers,
 	STARTS_PAUSED_BOOT_REASON,
 } from "../src/provisioner/recover";
@@ -219,6 +220,7 @@ describe("boot under the local driver", () => {
 			const vmCreatedAt = new Date(Date.now() - 90 * 60_000);
 			const server = await createGameServer("owner", {
 				agentConnected: true,
+				agentTokenHash: "old",
 				billing: { mode: "usage" },
 				powerState: "running",
 				vmCreatedAt,
@@ -237,6 +239,9 @@ describe("boot under the local driver", () => {
 				statusMessage: PAUSE_TEXT,
 				vmCreatedAt: null,
 			});
+			// G1: a token nobody holds, so the old agent cannot connect again.
+			expect(kept?.agentTokenHash).not.toBe("old");
+			expect(kept?.agentTokenHashNext ?? null).toBeNull();
 			// Its running time is metered up to now, as after a hibernate job.
 			expect(kept?.billing.vmRoundUps).toHaveLength(1);
 			expect(kept?.billing.vmRoundUps?.[0]).toMatchObject({
@@ -262,9 +267,15 @@ describe("boot under the local driver", () => {
 	);
 
 	itMongo(
-		"paused: a halt that fails still records the server as down",
+		"paused: a halt that fails records an error (still metered), takes the token and queues the held wake",
 		async () => {
-			const server = await createGameServer("owner");
+			const vmCreatedAt = new Date(Date.now() - 30 * 60_000);
+			const server = await createGameServer("owner", {
+				agentTokenHash: "old",
+				billing: { mode: "usage" },
+				vmCreatedAt,
+			});
+			const serverId = server._id.toString();
 			const failing: Pick<ProvisionDriver, "halt" | "recover"> = {
 				halt: () => Promise.reject(new Error("no such process")),
 				recover: () => Promise.reject(new Error("must not respawn")),
@@ -272,7 +283,17 @@ describe("boot under the local driver", () => {
 			expect(
 				await recoverDriverServers({ driver: failing, ...world(true) })
 			).toBe(1);
-			expect((await stored(server._id.toString()))?.status).toBe("hibernated");
+			const after = await stored(serverId);
+			expect(after).toMatchObject({
+				agentConnected: false,
+				desiredState: "running",
+				status: "error",
+				statusMessage: HALT_FAILED_MESSAGE,
+				vmCreatedAt,
+			});
+			expect(after?.agentTokenHash).not.toBe("old");
+			expect(after?.billing.vmRoundUps ?? []).toHaveLength(0);
+			expect(await jobsOf(serverId)).toEqual(["wake:queued"]);
 		}
 	);
 

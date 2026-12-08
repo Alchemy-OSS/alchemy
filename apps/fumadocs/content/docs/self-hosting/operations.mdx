@@ -98,11 +98,28 @@ While it is on:
 - Wakers get `startsPaused: true` with their assignments and every sleeping
   server as `disabled`: they ask for no wake and show players the pause text
   where the game's protocol has room for one.
+- Agents get the runtime config (at connect and with every config push) with
+  `startsPaused: true` and `autoStart: false`. An agent that has the field
+  starts nothing by itself: no autostart, no restart after a crash or after
+  the game's own stop command, no restart of a hung game and no restart for a
+  config change (the new config applies at the next start). An older agent
+  without the field still sees `autoStart: false`.
+- A network change (DNS, firewall, ports) is queued only for a server that is
+  active or asleep. For any other server (an error after a failed deploy, one
+  still starting or unreachable) applying the stack could create its VM, so
+  nothing is queued, and such a job queued before the pause is canceled when
+  the provisioner picks it up. The saved settings apply with the server's next
+  deploy or wake.
+- Held jobs never block the queue: when the oldest 500 queued jobs all wait,
+  the provisioner reads on past them to the first job that can run.
 
 With the `local` driver (`PROVISIONER_DRIVER=local`) agents are child
 processes of the API and stop when it stops. An API that boots with the switch
-on does not start them again: each server that was running is recorded as
-hibernated with the pause text, and a wake is queued for it. Those wakes run by
+on does not start them again: it stops any agent the previous process left,
+gives each server a new agent token (an old agent can no longer connect),
+records it as hibernated with the pause text, and queues a wake for it. A
+server whose old agent could not be stopped is recorded as `error` with a
+status message that says so, and is logged as an error. Those wakes run by
 themselves at the first boot without the switch, so the servers come back
 without anyone pressing Start.
 

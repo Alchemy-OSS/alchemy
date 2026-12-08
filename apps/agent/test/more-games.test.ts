@@ -21,13 +21,13 @@ import {
 } from "@alchemy/shared/protocol";
 import { ADVERTISED_FEATURES } from "../src/agent";
 import { AgentError } from "../src/errors";
+import { GameManager } from "../src/game";
 import {
-	GameManager,
 	STOP_BUDGET_MS,
 	STOP_COMMAND_TIMEOUT_MS,
 	stopCommandWaitMs,
 	TERMINATE_MARGIN_MS,
-} from "../src/game";
+} from "../src/game-timing";
 import {
 	buildRunArgs,
 	configHash,

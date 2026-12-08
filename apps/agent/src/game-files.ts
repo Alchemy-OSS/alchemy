@@ -55,11 +55,22 @@ export async function loadPersistedState(
 	return parsed.data;
 }
 
-/** Write the game's host pid for the e2e tests (temp file, then rename). */
-export async function writePidFile(file: string, pid: number): Promise<void> {
+/**
+ * Write the game's host pid for the e2e tests (temp file, then rename),
+ * unless there is no file, no pid, or the run is over (`current`).
+ */
+export async function writePidFile(
+	file: string | null | undefined,
+	pid: () => Promise<number | null | undefined>,
+	current: () => boolean
+): Promise<void> {
+	const value = file ? await pid() : null;
+	if (!(file && value && current())) {
+		return;
+	}
 	await mkdir(dirname(file), { recursive: true });
 	const temp = `${file}.tmp`;
-	await writeFile(temp, String(pid));
+	await writeFile(temp, String(value));
 	await rename(temp, file);
 }
 

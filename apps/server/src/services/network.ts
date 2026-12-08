@@ -2,6 +2,7 @@ import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import { STATIC_IP_RESTART_MESSAGE } from "@alchemy/shared/api";
 
 import { createLogger } from "../lib/logger";
+import { hibernatedForStack } from "../provisioner/drivers/types";
 import type { AppDeps } from "../types";
 
 const log = createLogger("network");
@@ -10,21 +11,45 @@ const log = createLogger("network");
 const NO_STACK = new Set(["pending_payment", "deleting", "deleted"]);
 
 /**
+ * Starts paused: whether a network redeploy of this server could bring a
+ * VM up. Its stack declares the VM running unless the server is asleep
+ * ({@link hibernatedForStack}), and only an active server is known to have
+ * that VM already; for any other (an error after a failed deploy, a
+ * server still starting or unreachable) the apply could create it.
+ */
+export function networkRedeployMayStart(
+	server: Pick<GameServerDoc, "desiredState" | "status">
+): boolean {
+	return !(hibernatedForStack(server) || server.status === "active");
+}
+
+/**
  * Queue a network-only redeploy (v4: DNS, firewall, extra ports, SFTP
  * port): a `redeploy` job with `scope: "network"` that keeps the VM's
  * running state. Skipped while no stack exists, and merged into an
- * already queued full job (which applies the whole stack anyway).
- * Returns whether a job is pending for the change.
+ * already queued full job (which applies the whole stack anyway). While
+ * starts are paused it is also skipped when it could bring a VM up
+ * ({@link networkRedeployMayStart}); the saved settings apply with the
+ * server's next deploy or wake. Returns whether a job is pending for the
+ * change.
  */
 export async function queueNetworkRedeploy(
-	deps: Pick<AppDeps, "queue">,
-	server: Pick<GameServerDoc, "_id" | "status">,
+	deps: { queue: Pick<AppDeps["queue"], "enqueue" | "startsPaused"> },
+	server: Pick<GameServerDoc, "_id" | "desiredState" | "status">,
 	reason: string
 ): Promise<boolean> {
 	if (NO_STACK.has(server.status)) {
 		return false;
 	}
 	const serverId = server._id.toString();
+	if (deps.queue.startsPaused && networkRedeployMayStart(server)) {
+		log.info("starts paused: network redeploy not queued", {
+			reason,
+			serverId,
+			status: server.status,
+		});
+		return false;
+	}
 	const job = await deps.queue.enqueue(serverId, "redeploy", {
 		context: { reason },
 		scope: "network",

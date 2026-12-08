@@ -1,4 +1,5 @@
 import type {
+	GameRuntimeConfig,
 	PowerState,
 	RpcMethod,
 	RpcParams,
@@ -103,10 +104,26 @@ export function startRpcKind(
 }
 
 /**
+ * The runtime config as an agent may receive it. While paused it says so
+ * (`startsPaused`, which agents with it obey: no autostart, no crash
+ * restart, no hung-server restart) and `autoStart` is false, so an agent
+ * without the field does not autostart either. Every config an agent gets
+ * passes here: the `welcome` and `config.apply` ({@link callAgentRpc}).
+ */
+export function agentRuntimeConfig<
+	C extends Pick<GameRuntimeConfig, "autoStart" | "startsPaused">,
+>(config: StartsSwitch, runtime: C): C {
+	return config.startsPaused
+		? { ...runtime, autoStart: false, startsPaused: true }
+		: runtime;
+}
+
+/**
  * The tunnel choke point: every control plane to agent RPC goes through
  * here. While paused, a start RPC is refused with {@link startsPausedError}
  * and nothing is sent; a restart RPC is sent only when the agent reports
- * the game down (asked with `status.get`).
+ * the game down (asked with `status.get`); a config is sent paused
+ * ({@link agentRuntimeConfig}).
  */
 export async function callAgentRpc<M extends RpcMethod>(
 	config: StartsSwitch,
@@ -123,5 +140,15 @@ export async function callAgentRpc<M extends RpcMethod>(
 		const status = await rpc.call("status.get", {}, { timeoutMs: 10_000 });
 		assertRestartAllowed(config, status.state);
 	}
-	return await rpc.call(method, params, options);
+	const sent =
+		method === "config.apply"
+			? ({
+					...params,
+					config: agentRuntimeConfig(
+						config,
+						(params as RpcParams<"config.apply">).config
+					),
+				} as RpcParams<M>)
+			: params;
+	return await rpc.call(method, sent, options);
 }

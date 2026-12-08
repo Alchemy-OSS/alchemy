@@ -7,6 +7,7 @@ import type {
 	GameRuntimeConfig,
 	PowerState,
 } from "@alchemy/shared/protocol";
+import { STARTS_PAUSED_MESSAGE } from "@alchemy/shared/starts-paused";
 import { ConsoleBuffer } from "./console";
 import { CrashLoop, crashLoopLine } from "./crash-loop";
 import { AgentError } from "./errors";
@@ -24,6 +25,13 @@ import {
 	removePidFile,
 	writePidFile,
 } from "./game-files";
+import {
+	CRASH_RESTART_DELAY_MS,
+	STARTED_FALLBACK_MS,
+	STOP_COMMAND_TIMEOUT_MS,
+	stopCommandWaitMs,
+	TERMINATE_MARGIN_MS,
+} from "./game-timing";
 import { createLogger } from "./log";
 import { sanitizeCommand } from "./runtime/env";
 import { stopTimeoutSecondsOf } from "./runtime/mounts";
@@ -32,32 +40,6 @@ import { StartedByQuery } from "./started-by-query";
 import { Mutex, withTimeout } from "./util";
 
 const log = createLogger("game");
-
-export const STOP_COMMAND_TIMEOUT_MS = 30_000;
-/**
- * How much longer than the stop grace the agent waits for the exit after
- * SIGTERM before it kills (the runtime needs a moment to report the exit).
- */
-export const TERMINATE_MARGIN_MS = 5000;
-/**
- * The stop command wait and the stop grace together stay below this, so a
- * whole stop fits the control plane's `host.prepareShutdown` timeout
- * (`PREPARE_SHUTDOWN_TIMEOUT_MS`, 180 s) with room for the kill.
- */
-export const STOP_BUDGET_MS = 160_000;
-
-/** Wait for the stop command, cut short when the stop grace is long. */
-export function stopCommandWaitMs(
-	stopCommandTimeoutMs: number,
-	graceSeconds: number
-): number {
-	return Math.min(
-		stopCommandTimeoutMs,
-		Math.max(0, STOP_BUDGET_MS - graceSeconds * 1000)
-	);
-}
-export const STARTED_FALLBACK_MS = 5 * 60 * 1000;
-const CRASH_RESTART_DELAY_MS = 5000;
 
 type StateEvent = Extract<AgentEvent, { event: "state" }>;
 
@@ -246,6 +228,10 @@ export class GameManager {
 
 	private setConfig(config: GameRuntimeConfig | null): void {
 		this._config = config;
+		// Starts paused: a scheduled crash restart is dropped.
+		if (config?.startsPaused) {
+			this.cancelPendingRestart();
+		}
 		if (this.eulaBlocked && config) {
 			const eula = runtimeEula(config);
 			// Accepted since (or no longer an EULA game): autostart may resume.
@@ -270,9 +256,16 @@ export class GameManager {
 		}
 	}
 
+	/** The control plane pauses starts: no autostart, crash or hung restart. */
+	get startsPaused(): boolean {
+		return this._config?.startsPaused === true;
+	}
+
 	private shouldAutoStart(): boolean {
 		return (
-			this._config !== null && (this.desiredRunning ?? this._config.autoStart)
+			this._config !== null &&
+			!this.startsPaused &&
+			(this.desiredRunning ?? this._config.autoStart)
 		);
 	}
 
@@ -326,20 +319,13 @@ export class GameManager {
 			(code) => this.onExit(handle, code),
 			() => this.onExit(handle, null)
 		);
-		this.recordPid(handle).catch((error: unknown) =>
+		writePidFile(
+			this.options.pidFile,
+			async () => handle.pid ?? (await this.driver.hostPid?.()),
+			() => this.handle === handle
+		).catch((error: unknown) =>
 			log.warn("could not write the e2e pid file", error)
 		);
-	}
-
-	private async recordPid(handle: GameHandle): Promise<void> {
-		const file = this.options.pidFile;
-		if (!file) {
-			return;
-		}
-		const pid = handle.pid ?? (await this.driver.hostPid?.());
-		if (this.handle === handle && pid) {
-			await writePidFile(file, pid);
-		}
 	}
 
 	private onLine(line: string): void {
@@ -400,6 +386,10 @@ export class GameManager {
 		const reason = `Game exited unexpectedly (exit code ${code ?? "unknown"})`;
 		this.systemLine(reason);
 		this.setState("crashed", reason);
+		if (this.startsPaused) {
+			this.systemLine(`${STARTS_PAUSED_MESSAGE}; not restarting.`);
+			return;
+		}
 		const attempt = this.crashLoop.next();
 		if (attempt === null) {
 			this.gaveUp = true;
@@ -578,18 +568,23 @@ export class GameManager {
 	 * Hung server detection: restart a running game that stopped answering.
 	 * Counts toward the crash-loop limit like a crash restart. `decide` runs
 	 * first with "restarting" or "restart_limit" (then nothing restarts).
-	 * Resolves false without calling `decide` when the game is not running
-	 * or another power operation holds the lock.
+	 * Resolves false without calling `decide` when the game is not running,
+	 * starts are paused or another power operation holds the lock.
 	 */
 	async restartUnresponsive(
 		decide: (outcome: "restarting" | "restart_limit") => void
 	): Promise<boolean> {
-		const idle = !(this.lock.locked || this.shuttingDown || this.hostShutdown);
+		const idle = !(
+			this.lock.locked ||
+			this.shuttingDown ||
+			this.hostShutdown ||
+			this.startsPaused
+		);
 		if (!(idle && this.handle && this._state === "running")) {
 			return false;
 		}
 		return await this.lock.run(async () => {
-			if (!this.handle || this._state !== "running") {
+			if (!this.handle || this._state !== "running" || this.startsPaused) {
 				return false;
 			}
 			const attempt = this.crashLoop.next();
@@ -664,7 +659,7 @@ export class GameManager {
 		await this.lock.run(async () => {
 			this.setConfig(config);
 			await this.persist();
-			if (restart && this.handle) {
+			if (restart && this.handle && !config.startsPaused) {
 				this.systemLine("Configuration changed; restarting...");
 				await this.doStop();
 				await this.doStart();

@@ -10,6 +10,7 @@ import { JOB_PRIORITY } from "@alchemy/shared/fleet";
 import type { Types } from "mongoose";
 
 import type { StartsSwitch } from "../lib/starts-paused";
+import { CLAIM_SCAN_LIMIT, scanClaimable } from "./claim-scan";
 import { heldWhileStartsPaused, startsGame } from "./lifecycle";
 
 /** A job loaded without its log (`list`). */
@@ -50,93 +51,28 @@ export function jobListQuery(serverId: string, limit: number) {
 		.select({ log: 0 });
 }
 
-/** `claimNext()`'s candidate query (uses the {status, createdAt} index). */
-export function claimCandidatesQuery(busy: readonly Types.ObjectId[]) {
-	return ProvisionJob.find({
-		serverId: { $nin: busy },
-		status: "queued",
-	})
-		.sort({ createdAt: 1 })
-		.limit(500)
-		.select({
-			_id: 1,
-			action: 1,
-			createdAt: 1,
-			priority: 1,
-			runAfter: 1,
-			scope: 1,
-			serverId: 1,
-		});
-}
-
-interface ClaimCandidate {
-	_id: Types.ObjectId;
-	action?: ProvisionAction;
-	createdAt: Date;
-	priority?: number | null;
-	runAfter: Date;
-	scope?: "network" | null;
-	serverId: Types.ObjectId;
-}
-
-/**
- * v4 F4: the head (oldest queued job) of every server, runnable now, in
- * claim order `{priority, runAfter, createdAt}`. Per-server order is kept:
- * only heads are eligible. With `holdStarts` (starts paused) a head that
- * is held ({@link heldWhileStartsPaused}) is not runnable; it keeps its
- * place, so the jobs queued behind it wait with it (a user hibernate, a
- * suspension and a delete cancel their server's queued jobs first and so
- * never wait behind a held start).
- */
-export function orderClaimCandidates(
-	candidates: readonly ClaimCandidate[],
-	now: Date,
-	/** v5 M3: only heads with these actions (null = all). */
-	actions: readonly ProvisionAction[] | null = null,
-	holdStarts = false
-): ClaimCandidate[] {
-	const heads = new Map<string, ClaimCandidate>();
-	/** The job queued right behind each head (candidates are oldest first). */
-	const seconds = new Map<string, ClaimCandidate>();
-	for (const candidate of candidates) {
-		const key = candidate.serverId.toString();
-		if (!heads.has(key)) {
-			heads.set(key, candidate);
-		} else if (!seconds.has(key)) {
-			seconds.set(key, candidate);
-		}
-	}
-	return [...heads.entries()]
-		.filter(
-			([key, candidate]) =>
-				!(holdStarts && heldWhileStartsPaused(candidate, seconds.get(key)))
-		)
-		.map(([, candidate]) => candidate)
-		.filter(
-			(candidate) =>
-				candidate.runAfter <= now &&
-				(actions === null ||
-					(candidate.action !== undefined &&
-						actions.includes(candidate.action)))
-		)
-		.sort(
-			(a, b) =>
-				(a.priority ?? 0) - (b.priority ?? 0) ||
-				a.runAfter.getTime() - b.runAfter.getTime() ||
-				a.createdAt.getTime() - b.createdAt.getTime()
-		);
-}
-
 /** v5 H3: `context.reason` of a hibernate queued by idle auto-hibernate. */
 export const IDLE_HIBERNATE_REASON = "idle_hibernate";
 
 export interface JobQueueOptions extends StartsSwitch {
 	/**
+	 * Starts paused: whether a network redeploy of this server could bring
+	 * its VM up now (wired to `networkRedeployMayStart` on the stored
+	 * server). Such a job is dropped when claimed ({@link JobQueue.holdBack}).
+	 */
+	networkJobMayStart?: (serverId: string) => Promise<boolean>;
+	/**
 	 * Starts paused: a start job was queued for this server and is held
 	 * (wired to set the server's status message to the pause text).
 	 */
 	onStartHeld?: (serverId: string) => Promise<unknown>;
+	/** Queued jobs one scan of `claimNext()` reads (tests lower it). */
+	scanLimit?: number;
 }
+
+/** `error` of a network redeploy dropped while starts are paused. */
+export const NETWORK_JOB_DROPPED_REASON =
+	"Starts are paused and this network change could start the server; it applies with the next deploy or wake";
 
 /** Mongo-backed provision job queue. Jobs for one server are strictly serialized. */
 export class JobQueue implements StartsSwitch {
@@ -145,12 +81,16 @@ export class JobQueue implements StartsSwitch {
 	 * claimed again once the switch is off. Other jobs run as always.
 	 */
 	readonly startsPaused: boolean;
+	private readonly networkJobMayStart: JobQueueOptions["networkJobMayStart"];
 	private readonly onStartHeld: JobQueueOptions["onStartHeld"];
 	private readonly queuedListeners = new Set<() => void>();
+	private readonly scanLimit: number;
 
 	constructor(options: JobQueueOptions = {}) {
 		this.startsPaused = options.startsPaused ?? false;
+		this.networkJobMayStart = options.networkJobMayStart;
 		this.onStartHeld = options.onStartHeld;
+		this.scanLimit = options.scanLimit ?? CLAIM_SCAN_LIMIT;
 	}
 
 	/**
@@ -316,15 +256,11 @@ export class JobQueue implements StartsSwitch {
 		const busy = await ProvisionJob.distinct("serverId", {
 			status: "running",
 		}).exec();
-		const candidates = await claimCandidatesQuery(busy)
-			.lean<ClaimCandidate[]>()
-			.exec();
-		for (const candidate of orderClaimCandidates(
-			candidates,
-			now,
+		for (const candidate of await scanClaimable(busy, now, {
 			actions,
-			this.startsPaused
-		)) {
+			holdStarts: this.startsPaused,
+			limit: this.scanLimit,
+		})) {
 			const claimed = await ProvisionJob.findOneAndUpdate(
 				{ _id: candidate._id, status: "queued" },
 				{
@@ -376,14 +312,32 @@ export class JobQueue implements StartsSwitch {
 
 	/**
 	 * Starts paused: a claimed job the queue holds ({@link heldWhileStartsPaused})
-	 * goes back to the queue untouched before anything of it runs. Returns
-	 * whether the job was held.
+	 * goes back to the queue untouched before anything of it runs, and a
+	 * network redeploy that could bring its VM up (`networkJobMayStart`) is
+	 * canceled with {@link NETWORK_JOB_DROPPED_REASON}. Returns whether the
+	 * job must not run.
 	 */
 	async holdBack(
 		job: Pick<ProvisionJobDoc, "_id" | "action" | "scope" | "serverId">
 	): Promise<boolean> {
 		if (!this.startsPaused) {
 			return false;
+		}
+		if (
+			job.scope === "network" &&
+			(await this.networkJobMayStart?.(job.serverId.toString()))
+		) {
+			await ProvisionJob.updateOne(
+				{ _id: job._id, status: "running" },
+				{
+					$set: {
+						error: NETWORK_JOB_DROPPED_REASON,
+						finishedAt: new Date(),
+						status: "canceled",
+					},
+				}
+			).exec();
+			return true;
 		}
 		const next = await ProvisionJob.findOne({
 			_id: { $ne: job._id },

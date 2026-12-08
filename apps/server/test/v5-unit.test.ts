@@ -25,6 +25,7 @@ import {
 	buildRuntimeConfig,
 	cs2PublicAddressArgs,
 } from "../src/lib/runtime-config";
+import { orderClaimCandidates } from "../src/provisioner/claim-scan";
 import {
 	AlchemyDriver,
 	stackHasStableIp,
@@ -40,7 +41,6 @@ import {
 	isAccountLimitError,
 	isNoStockError,
 } from "../src/provisioner/error-class";
-import { orderClaimCandidates } from "../src/provisioner/queue";
 import { vmLifetimeFields } from "../src/provisioner/vm-lifetime";
 import {
 	CAPACITY_WAKE_DELAYS_MS,

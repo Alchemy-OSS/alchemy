@@ -24,7 +24,11 @@ import {
 } from "@alchemy/shared/protocol";
 
 import { createLogger, errorMessage } from "../lib/logger";
-import { callAgentRpc, type StartsSwitch } from "../lib/starts-paused";
+import {
+	agentRuntimeConfig,
+	callAgentRpc,
+	type StartsSwitch,
+} from "../lib/starts-paused";
 import {
 	AGENT_REQUEST_BURST_SECONDS,
 	AGENT_REQUESTS_PER_SECOND,
@@ -644,7 +648,7 @@ export class TunnelHub implements StartsSwitch {
 		}
 		conn.socket.send(
 			JSON.stringify({
-				config,
+				config: agentRuntimeConfig(this, config),
 				controlFeatures: [...CONTROL_FEATURES],
 				protocolVersion: AGENT_PROTOCOL_VERSION,
 				type: "welcome",

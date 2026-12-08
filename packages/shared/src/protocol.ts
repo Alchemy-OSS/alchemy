@@ -265,10 +265,8 @@ export const ContainerSettingsSchema = z.object({
 export type ContainerSettings = z.infer<typeof ContainerSettingsSchema>;
 
 /**
- * v3 H2/H4: the user-defined Docker bridge network every game container joins
- * (agents with feature "hardened-runtime" create it when missing, with
- * inter-container communication disabled). Host egress rules (nftables in
- * the DOCKER-USER chain) match its Linux bridge interface by name.
+ * v3 H2/H4: the Docker bridge every game container joins ("hardened-runtime" agents create it,
+ * no inter-container traffic); host egress rules in DOCKER-USER match its bridge by name.
  */
 export const GAME_NETWORK_NAME = "alchemy";
 /** Linux interface name of the {@link GAME_NETWORK_NAME} bridge. */
@@ -307,6 +305,8 @@ export const GameRuntimeConfigSchema = z.object({
 	 */
 	sftp: SftpRuntimeSchema.optional(),
 	startedPattern: z.string(),
+	/** SERVER_STARTS_PAUSED: no autostart, crash or hung restart (older agents ignore it). */
+	startsPaused: z.boolean().optional(),
 	stopCommand: z.string(),
 	/**
 	 * More games (feature "stop-timeout"): seconds the game gets to save and

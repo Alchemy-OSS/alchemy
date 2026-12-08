@@ -1,6 +1,7 @@
 import { STARTS_PAUSED_MESSAGE } from "@alchemy/shared/starts-paused";
 
 import type { StartsSwitch } from "../lib/starts-paused";
+import { networkRedeployMayStart } from "../services/network";
 import type { ServerStore } from "../services/server-store";
 import { JobQueue } from "./queue";
 
@@ -9,13 +10,19 @@ import { JobQueue } from "./queue";
  * While paused the queue holds start jobs; a server whose start job is
  * queued then (a paid create, a paid suspension, a paid plan upgrade) gets
  * the pause text as its status message in place of the usual "queued" text,
- * so its owner sees why it does not start.
+ * so its owner sees why it does not start. A network redeploy claimed then
+ * is dropped when the stored server says it could bring the VM up
+ * (`networkRedeployMayStart`; a server that is gone counts as not).
  */
 export function createJobQueue(
 	config: StartsSwitch,
-	store: Pick<ServerStore, "update">
+	store: Pick<ServerStore, "findById" | "update">
 ): JobQueue {
 	return new JobQueue({
+		networkJobMayStart: async (serverId) => {
+			const server = await store.findById(serverId);
+			return server !== null && networkRedeployMayStart(server);
+		},
 		onStartHeld: (serverId) =>
 			store.update(serverId, {
 				$set: { statusMessage: STARTS_PAUSED_MESSAGE },

@@ -19,12 +19,12 @@ import {
 	hetznerBackoffMs,
 	rateLimitDelayMs,
 } from "../src/provisioner/capacity";
+import { orderClaimCandidates } from "../src/provisioner/claim-scan";
 import { AlchemyDriver, keepsVmDown } from "../src/provisioner/drivers/alchemy";
 import type {
 	DriverContext,
 	DriverServer,
 } from "../src/provisioner/drivers/types";
-import { orderClaimCandidates } from "../src/provisioner/queue";
 import { publicState, renderBadge } from "../src/routes/public";
 import {
 	checkDomain,

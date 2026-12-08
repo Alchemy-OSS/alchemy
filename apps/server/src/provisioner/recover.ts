@@ -37,12 +37,17 @@ export interface RecoverDeps {
  *
  * Starts paused: respawning an agent starts its game, so nothing is
  * respawned and a process left by the previous API process is stopped
- * (`ProvisionDriver.halt`). Each such server is recorded as what it now
- * is, hibernated (no process, data kept, not metered as running), with the
- * pause text as its status message and its `desiredState` left at
- * "running"; a wake job is queued for it, which the queue holds until the
- * switch is off. So the servers come back by themselves at the first boot
- * without the switch. Returns how many servers were respawned or kept down.
+ * (`ProvisionDriver.halt`). Each such server gets a new agent token that
+ * nobody holds (a leftover agent can never connect again) and is recorded
+ * as what it now is, hibernated (no process, data kept, not metered as
+ * running), with the pause text as its status message and its
+ * `desiredState` left at "running". A server whose process could not be
+ * stopped is recorded as "error" with {@link HALT_FAILED_MESSAGE} instead
+ * (still metered) and logged as an error for the operator. Either way a
+ * wake job is queued, which the queue holds until the switch is off (it
+ * stops what is left before it starts), so the servers come back by
+ * themselves at the first boot without the switch. Returns how many
+ * servers were respawned or kept down.
  */
 export async function recoverDriverServers(deps: RecoverDeps): Promise<number> {
 	const { driver, queue } = deps;
@@ -60,11 +65,13 @@ export async function recoverDriverServers(deps: RecoverDeps): Promise<number> {
 		}
 	}
 	if (queue.startsPaused) {
+		let failed = 0;
 		for (const server of eligible) {
-			await keepDown(deps, server);
+			failed += (await keepDown(deps, server)) ? 0 : 1;
 		}
 		log.info("starts paused: local agents not respawned", {
 			count: eligible.length,
+			failed,
 		});
 		return eligible.length;
 	}
@@ -79,36 +86,57 @@ export async function recoverDriverServers(deps: RecoverDeps): Promise<number> {
 	return eligible.length;
 }
 
+/** Status message of a server whose leftover process the pause could not stop. */
+export const HALT_FAILED_MESSAGE = `${STARTS_PAUSED_MESSAGE}. This server's previous process could not be stopped.`;
+
+/** Stop what is left of a server; false (logged as an error) when that failed. */
+async function halted(
+	driver: RecoverDeps["driver"],
+	server: DriverServer
+): Promise<boolean> {
+	try {
+		await driver.halt?.(server);
+		return true;
+	} catch (error) {
+		log.error("starts paused: a leftover local agent could not be stopped", {
+			error: errorMessage(error),
+			serverId: server._id.toString(),
+		});
+		return false;
+	}
+}
+
 /**
- * Stop what is left of a server the pause keeps down, record it as
- * hibernated (with the usage round-up of its ended lifetime, as a
- * hibernate job does) and queue the wake that brings it back.
+ * Stop what is left of a server the pause keeps down, take its agent
+ * token away, record it as hibernated (with the usage round-up of its
+ * ended lifetime, as a hibernate job does) or, when it could not be
+ * stopped, as "error", and queue the wake that brings it back. Returns
+ * whether the stop succeeded.
  */
 async function keepDown(
 	deps: RecoverDeps,
 	server: DriverServer
-): Promise<void> {
+): Promise<boolean> {
 	const serverId = server._id.toString();
-	await deps.driver.halt?.(server).catch((error: unknown) =>
-		log.warn("starts paused: could not stop a leftover local agent", {
-			error: errorMessage(error),
-			serverId,
-		})
-	);
-	const ended = vmLifetimeFields(
-		{ action: "hibernate", scope: null, startedAt: null },
-		server
-	);
+	const stopped = await halted(deps.driver, server);
+	const ended = stopped
+		? vmLifetimeFields(
+				{ action: "hibernate", scope: null, startedAt: null },
+				server
+			)
+		: { roundUp: null, set: {} };
 	const kept = await deps.store.update(
 		serverId,
 		{
 			$set: {
 				...ended.set,
 				agentConnected: false,
+				// A token nobody holds: a leftover agent cannot connect again.
+				agentTokenHash: hashToken(generateAgentToken()),
 				agentTokenHashNext: null,
 				powerState: null,
-				status: "hibernated",
-				statusMessage: STARTS_PAUSED_MESSAGE,
+				status: stopped ? "hibernated" : "error",
+				statusMessage: stopped ? STARTS_PAUSED_MESSAGE : HALT_FAILED_MESSAGE,
 				wakeRequest: null,
 			},
 			...(ended.roundUp
@@ -117,11 +145,21 @@ async function keepDown(
 		},
 		{ desiredState: "running", status: { $in: SHOULD_BE_UP } }
 	);
-	if (kept) {
-		await deps.queue.enqueue(serverId, "wake", {
-			context: { reason: STARTS_PAUSED_BOOT_REASON },
-		});
+	if (!kept) {
+		return stopped;
 	}
+	await deps.queue.enqueue(serverId, "wake", {
+		context: { reason: STARTS_PAUSED_BOOT_REASON },
+	});
+	if (!stopped) {
+		// The held wake wrote the plain pause text; this one says more.
+		await deps.store.update(
+			serverId,
+			{ $set: { statusMessage: HALT_FAILED_MESSAGE } },
+			{ status: "error" }
+		);
+	}
+	return stopped;
 }
 
 /**
