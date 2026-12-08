@@ -1,0 +1,141 @@
+---
+title: Azure nodes
+description: Azure VMs as nodes for game servers (PROVISIONER_DRIVER=azure) and for Ryu (the internal node API), with their setup, routes, limits and costs.
+icon: Cloud
+---
+
+A **node** is one cloud VM that runs the Alchemy agent. Its `kind` says what it
+is for: `game_server` (a game server's VM) or `ryu_node` (a compute node Ryu
+asks for). On Azure every node is the same set of resources in one resource
+group, named after the node id:
+
+| Resource | Name | Notes |
+| --- | --- | --- |
+| Network security group | `alch-<gs or ryu>-<id>-nsg` | One inbound rule per port of the node, plus ICMP. SSH is not opened |
+| Public IPv4 | `alch-...-ip` | Standard SKU, static: it stays the same across stop and start |
+| NIC | `alch-...-nic` | In `AZURE_SUBNET_ID`, with the NSG and the public IP |
+| VM | `alch-...-vm` | `AZURE_VM_SIZE` (or the requested size), Ubuntu 24.04, boot diagnostics on |
+| OS disk | `alch-...-osdisk` | Standard SSD, deleted with the VM |
+
+Every resource is tagged `alchemy-managed=true`, `alchemy-node-id` and
+`alchemy-node-kind`, so budget alerts and cleanup scripts can find them.
+
+## Setup
+
+1. A resource group, a virtual network with a subnet for the nodes, and a
+   service principal with **Contributor** on that resource group (it creates
+   and deletes VMs, disks, NICs, public IPs and NSGs there, nothing else).
+2. The agent bundle, built from the commit the API runs and served over HTTPS:
+
+   ```sh
+   bun -e 'import { Effect } from "effect"; import { buildAgentBundle } from "./packages/infra/src/agent-bundle.ts"; console.log(await Effect.runPromise(buildAgentBundle))'
+   # prints the directory that holds agent.js
+   sha256sum <dir>/agent.js
+   ```
+
+   Upload `agent.js` where the nodes can download it (for example a bucket
+   with public read) and set `AZURE_AGENT_BUNDLE_URL` and
+   `AZURE_AGENT_BUNDLE_SHA256`. A node whose download does not match the hash
+   never starts its agent.
+3. The `AZURE_*` variables of [Configuration](/docs/self-hosting/configuration#azure-nodes).
+
+### How a node boots
+
+The VM's `customData` (cloud-init, first boot only) is the game VM boot
+script without the Hetzner parts: key-only SSH, Docker, the container egress
+policy, Bun, then the agent bundle (sha256 checked) and an
+`alchemy-agent.service` unit. The agent's settings and token are **not** in
+`customData`: they are the VM's `userData`, which the control plane replaces
+before every start. The unit reads it from the instance metadata service each
+time it starts, keeps only `AGENT_*` lines and writes a root-only env file.
+Game containers cannot reach the metadata service (the egress policy drops
+link-local destinations).
+
+The admin SSH key Azure requires is generated per VM and its private half is
+thrown away. Operator keys from `GS_SSH_KEYS` go to root, but port 22 stays
+closed: open it in the node's NSG for a break-glass session, or use the
+serial console.
+
+## Game servers on Azure
+
+With `PROVISIONER_DRIVER=azure` the provisioner runs game servers as Azure
+nodes:
+
+| Job | What happens |
+| --- | --- |
+| deploy | The node is created (NSG with the game's ports, extra ports and SFTP, IP, NIC, VM) with this job's agent token |
+| wake | The VM gets the new token (`userData`) and is started |
+| redeploy | The VM gets the new token and is rebooted (started when it was off) |
+| hibernate | The VM is deallocated: no compute charge, disk and IP kept |
+| destroy | Every resource of the node is deleted |
+| network redeploy | The NSG rules are updated; the VM is not touched |
+
+Game data lives on the OS disk (no separate Volume). This driver gives game
+servers no DNS name and no wake-on-connect: players connect to the static
+public IP.
+
+## Internal node API
+
+The API another service (Ryu) calls to get nodes. Mounted at
+`/internal/nodes/v1` only when `NODE_API_KEYS` and the `AZURE_*` variables are
+set. Every request needs `Authorization: Bearer <key>`, where the sha256 of
+the key is listed for a service in `NODE_API_KEYS`:
+
+```sh
+KEY="$(openssl rand -base64 32)"            # give this to the calling service
+printf '%s' "$KEY" | sha256sum              # NODE_API_KEYS=ryu=<this hex>
+```
+
+A wrong key answers `401`; ten failures per minute from one address answer
+`429`. A service only ever sees and releases its own nodes (another
+service's node answers `404`).
+
+| Method and path | Body or query | Answer |
+| --- | --- | --- |
+| `POST /internal/nodes/v1/nodes` | Header `Idempotency-Key` (8 to 128 of `A-Z a-z 0-9 _ . : -`). Body `{ "accountId", "kind": "ryu_node", "ports"?: [{ "port", "protocol": "tcp" or "udp", "sources"?: [IPv4 CIDRs] }], "size"? }` | `201 { node }` when created, `200 { node }` for a repeat of the same key and body |
+| `GET /internal/nodes/v1/nodes?accountId=` | | `200 { nodes }`, newest first (at most 100) |
+| `GET /internal/nodes/v1/nodes/{id}` | | `200 { node }` |
+| `DELETE /internal/nodes/v1/nodes/{id}` | | `202 { node }` with status `releasing` (or `released` when it already is) |
+
+A node is `{ id, kind, accountId, status, provider, region, size, ports,
+ipv4, error, createdAt, readyAt, releasedAt }`. Its `status` moves
+`requested`, `provisioning`, `running`; or `failed` (with `error`); and after
+a release `releasing`, `released`. Creation and deletion run in the
+background of the API, so poll `GET .../nodes/{id}` until `running` (or
+`released`). A process that stops mid-way is picked up at the next boot:
+`requested` nodes are created, `provisioning` ones older than 30 minutes are
+created again (every Azure call is idempotent) and `releasing` ones are
+deleted.
+
+Errors use the usual `{ "error": { "code", "message" } }` body:
+
+| Status and code | When |
+| --- | --- |
+| `400 bad_request` | Missing or malformed `Idempotency-Key`, or an invalid body |
+| `409 idempotency_conflict` | The key was used before with a different body |
+| `409 node_cap_reached` | The account already holds `NODE_API_MAX_PER_ACCOUNT` nodes that are not released (failed nodes count until they are released) |
+| `422 node_not_allowed` | A size that is neither `AZURE_VM_SIZE` nor in `AZURE_VM_SIZES` |
+| `503 starts_paused` | [Starts are paused](/docs/self-hosting/operations#pausing-starts): no new node is created (a repeat of an existing key still answers its node, and releases keep working) |
+
+A Ryu node's agent is installed and started with its own token (stored as a
+sha256 on the node). The agent tunnel accepts game server agents only, so a
+Ryu node's agent is refused at connect and retries with backoff (at most every
+30 seconds) until node agents get their own connect path; the node's `running`
+status comes from Azure (VM provisioned, public IP assigned), not from the
+agent.
+
+## Starts paused
+
+`SERVER_STARTS_PAUSED=1` covers Azure too: game server start jobs are held in
+the queue as with every driver (and the Azure driver refuses one that would
+still reach it), `POST /internal/nodes/v1/nodes` answers `503 starts_paused`,
+and nodes left `requested` are not created at boot until the switch is off.
+Hibernate, destroy, network jobs and node releases keep working.
+
+## Costs
+
+Southeast Asia, Linux pay-as-you-go list prices (December 2026): a
+`Standard_B2ats_v2` (2 vCPU, 1 GiB) is about USD 8.61 a month while it runs,
+plus about 2.40 for the 30 GiB OS disk (billed as a 32 GiB E4 Standard SSD) and 3.65 for the static IPv4,
+which are charged even while the VM is deallocated. Egress past 100 GB a
+month is about USD 0.12 per GB.

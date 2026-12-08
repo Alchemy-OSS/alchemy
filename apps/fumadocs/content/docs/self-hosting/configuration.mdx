@@ -19,7 +19,7 @@ Environment variables are declared with [varlock](https://varlock.dev) in each a
 | `CORS_EXTRA_ORIGINS` | – | Comma-separated extra origins, e.g. `chrome-extension://<id>` |
 | `DATABASE_URL` | required | MongoDB connection string |
 | `PUBLIC_API_URL` | `$BETTER_AUTH_URL` | URL agents dial; must be reachable from Hetzner |
-| `PROVISIONER_DRIVER` | `local` | `local` (child processes) or `alchemy` (Hetzner). `local` is refused when `NODE_ENV=production` |
+| `PROVISIONER_DRIVER` | `local` | `local` (child processes), `alchemy` (Hetzner) or `azure` ([Azure nodes](/docs/self-hosting/azure-nodes), needs the `AZURE_*` variables). `local` is refused when `NODE_ENV=production` |
 | `PROVISIONER_DRAIN_MS` | `1200000` (20 min) | On SIGTERM, how long running provision jobs may finish before they are aborted and requeued. See [graceful drain](/docs/self-hosting/operations#releases-and-graceful-drain) |
 | `AGENT_IP_BINDING` | `false` | `true` binds each agent token to its VM: tunnels must come from the server's recorded IPv4, IPv6 /64 or Floating IP. A freshly provisioned VM is always accepted, and a healthy tunnel is never replaced from another address |
 | `MAX_SERVERS_PER_USER` | `5` | |
@@ -126,6 +126,30 @@ them.
 | `METRICS_TOKEN` | – | Sensitive, 32+ characters. Bearer token for [`/internal/metrics`](/docs/self-hosting/observability#metrics). Unset: the route answers `404` |
 | `OPS_ALERT_WEBHOOK_URL` | – | Sensitive. Discord or Slack incoming webhook for [watchdog alerts](/docs/self-hosting/observability#watchdog-alerts), in addition to the email to `ADMIN_EMAILS` |
 | `WAKER_LOCATIONS` | – | Comma-separated locations that must have a polling [waker](/docs/self-hosting/wakers), e.g. `fsn1`. The Platform stack sets it from the wakers it deploys. A listed location whose waker never polled raises a `waker_stale` alert |
+
+### Azure nodes
+
+All optional; set every `AZURE_*` variable except `AZURE_VM_SIZES` and
+`AZURE_VM_IMAGE`, or none (the API refuses to start with only some). They
+serve `PROVISIONER_DRIVER=azure` and the internal node API. See
+[Azure nodes](/docs/self-hosting/azure-nodes).
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `AZURE_TENANT_ID` | – | Entra tenant (GUID) of the service principal |
+| `AZURE_CLIENT_ID` | – | Application (client) id (GUID) of the service principal |
+| `AZURE_CLIENT_SECRET` | – | Sensitive. Client secret of the service principal. Redacted from job logs |
+| `AZURE_SUBSCRIPTION_ID` | – | Subscription (GUID) the nodes are created in |
+| `AZURE_RESOURCE_GROUP` | – | Resource group of every node resource (VM, OS disk, NIC, public IP, NSG) |
+| `AZURE_LOCATION` | – | Region of every node, for example `southeastasia` |
+| `AZURE_SUBNET_ID` | – | Resource id of the subnet node NICs join (`/subscriptions/.../virtualNetworks/<vnet>/subnets/<subnet>`) |
+| `AZURE_VM_SIZE` | – | Default VM size: game servers, and node requests that name none (for example `Standard_B2ats_v2`) |
+| `AZURE_VM_SIZES` | – | Comma-separated further sizes a node request may ask for |
+| `AZURE_VM_IMAGE` | `Canonical:ubuntu-24_04-lts:server:latest` | Marketplace image as `publisher:offer:sku:version` |
+| `AZURE_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each node downloads at first boot |
+| `AZURE_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the node does not start its agent |
+| `NODE_API_KEYS` | – | Sensitive. Callers of the [internal node API](/docs/self-hosting/azure-nodes#internal-node-api): `"<service>=<sha256 hex of its key>,..."`. Only hashes are set here. Unset: the routes are not mounted. Needs the `AZURE_*` variables |
+| `NODE_API_MAX_PER_ACCOUNT` | `3` | Live nodes (not released) one account of one service may hold |
 
 ### v7 secret rotation and host keys
 

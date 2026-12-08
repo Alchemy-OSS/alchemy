@@ -15,12 +15,15 @@ import { wakerListenPorts } from "@alchemy/shared/waker";
 
 import { customerBasePlan } from "../src/customer-base";
 import {
+	extrasFirewallRules,
+	gameFirewallRules,
+} from "../src/game-firewall-rules";
+import {
 	formatGameFirewallIdsEnv,
 	gameFirewallLabels,
 	gameFirewallResourceId,
 	parseGameFirewallIdsEnv,
 } from "../src/game-firewalls";
-import { extrasFirewallRules, gameFirewallRules } from "../src/game-server";
 
 /** Hetzner's account-wide Firewall limit (all projects count). */
 const HETZNER_FIREWALL_LIMIT = 50;

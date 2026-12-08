@@ -39,6 +39,7 @@ import { createFileRoutes } from "./routes/files";
 import { createGameContentRoutes } from "./routes/game-content";
 import { createHealthRoutes } from "./routes/health";
 import { createInternalMetricsRoutes } from "./routes/internal-metrics";
+import { createInternalNodeRoutes } from "./routes/internal-nodes";
 import { createInviteRoutes } from "./routes/invites";
 import { createMemberRoutes } from "./routes/members";
 import { createModRoutes } from "./routes/mods";
@@ -217,6 +218,8 @@ export function createApp(deps: AppDeps) {
 	app.route("/", createInternalMetricsRoutes(deps));
 	// v4 F4: operator scripts (ADMIN_TOKEN; not mounted without it).
 	app.route("/", createInternalAdminRoutes(deps));
+	// Ryu's compute nodes (NODE_API_KEYS and AZURE_*; not mounted without them).
+	app.route("/", createInternalNodeRoutes(deps));
 
 	// Speed: Server-Timing and gzip for JSON on the panel and public API
 	// (the agent tunnel, waker API and probes above stay as they are).

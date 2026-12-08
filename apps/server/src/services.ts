@@ -16,6 +16,7 @@ import {
 import { createLimits } from "./lib/limits";
 import { createLogger, errorMessage } from "./lib/logger";
 import { UploadSlots } from "./lib/upload-slots";
+import { azureVmsFor, createNodeService } from "./nodes/azure-services";
 import { Notifier } from "./notifications/notifier";
 import { createPriceWatch } from "./price-watch/wiring";
 import { createJobQueue } from "./provisioner/held-starts";
@@ -164,10 +165,12 @@ export async function createServices(
 		// wallet refuses every paid AI answer with `credits_unavailable`.
 		polar: null,
 	});
+	const azureVms = config.azure ? azureVmsFor(config.azure) : null;
 	return {
 		...features,
 		apiKeys,
 		auth,
+		azureVms,
 		billing,
 		bus,
 		config,
@@ -178,6 +181,7 @@ export async function createServices(
 		modrinth: new ModrinthClient({
 			userAgent: `alchemy-game-cloud/2.0 (${config.publicWebUrl})`,
 		}),
+		nodes: createNodeService(config, azureVms),
 		notifier: new Notifier({
 			allowPrivateHosts: config.e2e.allowPrivateHosts,
 			email,

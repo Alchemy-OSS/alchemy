@@ -31,6 +31,7 @@ import {
 } from "../src/bun-bundle";
 import { buildGameServerCommand } from "../src/commands";
 import type { ResolvedZone } from "../src/dns";
+import { gameFirewallRules } from "../src/game-firewall-rules";
 import {
 	gameDnsRecords,
 	ipv6HostAddress,
@@ -39,7 +40,6 @@ import {
 } from "../src/game-network";
 import {
 	agentUnitEnv,
-	gameFirewallRules,
 	gameServerPlan,
 	readGameServerInputs,
 } from "../src/game-server";

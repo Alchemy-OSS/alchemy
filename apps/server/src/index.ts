@@ -17,6 +17,7 @@ import { migrateRconPasswords } from "./migrations/rcon-passwords";
 import { migrateJobLogs } from "./migrations/redact-job-logs";
 import { migrateTrialAllowance } from "./migrations/trial-allowance";
 import { AlchemyDriver } from "./provisioner/drivers/alchemy";
+import { AzureDriver } from "./provisioner/drivers/azure";
 import { LocalDriver } from "./provisioner/drivers/local";
 import type { ProvisionDriver } from "./provisioner/drivers/types";
 import { ProvisionerWorker } from "./provisioner/worker";
@@ -88,32 +89,46 @@ const wakerFor = (location: string, serverId?: string) =>
 		},
 		serverId: serverId ?? null,
 	});
-const driver: ProvisionDriver =
-	config.provisionerDriver === "alchemy"
-		? new AlchemyDriver({
-				controlPlaneUrl: config.publicApiUrl,
-				dnsZone: config.dnsZone,
-				hcloudToken: config.hcloudToken ?? "",
-				hostKeys: config.infraHostKeys,
-				repoRoot: config.repoRoot,
-				resolveGameFirewallId: (gameId) => gameFirewalls.idFor(gameId),
-				resolveWakerServerId: wakerFor,
-				sshKeys: config.sshKeys,
-				stableIp: config.stableIp,
-			})
-		: new LocalDriver({
-				// Local agents run from source: report the build the API compares against.
-				agentBuildId: () => config.agentBuildId,
-				controlPlaneUrl: config.publicApiUrl,
-				dataRoot: config.localDataRoot,
-				e2ePidFile: config.e2e.testRoutes,
-				repoRoot: config.repoRoot,
-				resolveWakerServerId: wakerFor,
-			});
+/** The provisioner's driver (PROVISIONER_DRIVER). */
+function selectDriver(): ProvisionDriver {
+	if (config.provisionerDriver === "alchemy") {
+		return new AlchemyDriver({
+			controlPlaneUrl: config.publicApiUrl,
+			dnsZone: config.dnsZone,
+			hcloudToken: config.hcloudToken ?? "",
+			hostKeys: config.infraHostKeys,
+			repoRoot: config.repoRoot,
+			resolveGameFirewallId: (gameId) => gameFirewalls.idFor(gameId),
+			resolveWakerServerId: wakerFor,
+			sshKeys: config.sshKeys,
+			stableIp: config.stableIp,
+		});
+	}
+	if (config.provisionerDriver === "azure" && config.azure && deps.azureVms) {
+		return new AzureDriver({
+			azure: config.azure,
+			controlPlaneUrl: config.publicApiUrl,
+			sshKeys: config.sshKeys,
+			startsPaused: config.startsPaused,
+			vms: deps.azureVms,
+		});
+	}
+	return new LocalDriver({
+		// Local agents run from source: report the build the API compares against.
+		agentBuildId: () => config.agentBuildId,
+		controlPlaneUrl: config.publicApiUrl,
+		dataRoot: config.localDataRoot,
+		e2ePidFile: config.e2e.testRoutes,
+		repoRoot: config.repoRoot,
+		resolveWakerServerId: wakerFor,
+	});
+}
+const driver = selectDriver();
 
 /** v3 H7: never stream or store these in job logs. */
 const platformSecrets = [
 	config.hcloudToken,
+	config.azure?.clientSecret,
 	process.env.PROVISIONER_HCLOUD_TOKEN,
 	process.env.PLATFORM_HCLOUD_TOKEN,
 	config.databaseUrl,
@@ -286,6 +301,17 @@ setTimeout(() => {
 			log.error("provisioner failed to start", { error: errorMessage(error) })
 		);
 }, 250);
+// Ryu nodes a stopped process left mid-operation (internal node API).
+deps.nodes
+	?.resume()
+	.then((count) => {
+		if (count > 0) {
+			log.info("nodes picked up at boot", { count });
+		}
+	})
+	.catch((error) =>
+		log.error("node resume failed", { error: errorMessage(error) })
+	);
 
 log.info("control plane ready", {
 	billing: config.billingMode,

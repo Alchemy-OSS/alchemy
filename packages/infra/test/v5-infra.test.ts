@@ -20,6 +20,7 @@ import {
 	resolveSshSources,
 } from "../src/customer-base";
 import { DOCS_PORT } from "../src/docs-site";
+import * as fw from "../src/game-firewall-rules";
 import {
 	appliedServerIds,
 	LABEL_PREFIX as FIREWALL_LABEL_PREFIX,
@@ -33,9 +34,7 @@ import {
 	parseGameFirewallIdsEnv,
 } from "../src/game-firewalls";
 import {
-	extrasFirewallRules,
 	GAME_SERVER_IMAGE,
-	gameFirewallRules,
 	gameServerPlan,
 	gameServerVmProps,
 	gameServerVmUserData,
@@ -109,7 +108,7 @@ describe("B4: shared game firewalls (CustomerBase)", () => {
 				"alchemy-game-cloud/role": "game-firewall",
 			});
 			expect(entry.rules).toEqual(
-				gameFirewallRules(GAMES[entry.gameId], ["10.0.0.1/32"], {
+				fw.gameFirewallRules(GAMES[entry.gameId], ["10.0.0.1/32"], {
 					extraPorts: [],
 					sftpEnabled: true,
 				})
@@ -300,7 +299,7 @@ describe("B4: shared game firewalls (CustomerBase)", () => {
 		).toBeNull();
 		expect(plan.firewall?.labels).toEqual(planFor().firewall?.labels);
 		expect(
-			extrasFirewallRules(GAMES.cs2, {
+			fw.extrasFirewallRules(GAMES.cs2, {
 				extraPorts: [{ port: 27_015, protocol: "udp" }],
 				sftpEnabled: false,
 			})
@@ -311,7 +310,7 @@ describe("B4: shared game firewalls (CustomerBase)", () => {
 		const plan = planFor();
 		expect(plan.sharedFirewall).toBeNull();
 		expect(plan.firewall?.rules).toEqual(
-			gameFirewallRules(GAMES["minecraft-java"], ["0.0.0.0/0", "::/0"])
+			fw.gameFirewallRules(GAMES["minecraft-java"], ["0.0.0.0/0", "::/0"])
 		);
 		expect(() => planFor({ GS_FIREWALL_ID: "abc" })).toThrow("GS_FIREWALL_ID");
 	});

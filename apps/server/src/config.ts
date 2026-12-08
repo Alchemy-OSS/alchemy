@@ -19,6 +19,13 @@ import {
 } from "@alchemy/shared/observability";
 import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 
+import {
+	type AzureConfig,
+	assertAzureConfig,
+	type NodeApiConfig,
+	parseAzureConfig,
+	parseNodeApiConfig,
+} from "./config-azure";
 import { type EmailConfig, parseEmailConfig } from "./config-email";
 import { parseHetznerLimits } from "./config-hetzner";
 import { type E2eConfig, parseE2eConfig } from "./config-seams";
@@ -28,7 +35,7 @@ import { loadServerBrand } from "./lib/brand";
 import type { PlatformSecret } from "./lib/secret-box";
 import { assertProductionConfig } from "./production-guard";
 
-export type ProvisionerDriverName = "local" | "alchemy";
+export type ProvisionerDriverName = "local" | "alchemy" | "azure";
 
 export interface AppConfig extends EmailConfig {
 	/** v4 F4: operators (ADMIN_EMAILS, lower-cased); empty = no /admin. */
@@ -48,6 +55,8 @@ export interface AppConfig extends EmailConfig {
 	alchemyState: { kind: string; url: string | null };
 	/** SameSite of the Better Auth session cookies (v3 H14). */
 	authCookieSameSite: "lax" | "none" | "strict";
+	/** AZURE_* (config-azure.ts); null when Azure is not configured. */
+	azure: AzureConfig | null;
 	/** v4 F2: offsite backup bucket; null disables offsite backups. */
 	backupS3: BackupS3Config | null;
 	/** Legacy single platform secret (BETTER_AUTH_SECRET); see `platformSecrets`. */
@@ -94,6 +103,8 @@ export interface AppConfig extends EmailConfig {
 	metricsToken: string | null;
 	/** Native app schemes trusted by Better Auth (v3 H14, NATIVE_APP_ORIGINS). */
 	nativeAppOrigins: string[];
+	/** NODE_API_KEYS (config-azure.ts); null: the internal node API is off. */
+	nodeApi: NodeApiConfig | null;
 	nodeEnv: "development" | "production" | "test";
 	/** v6 OBS-3: Discord or Slack webhook for watchdog alerts; null = mail only. */
 	opsAlertWebhookUrl: string | null;
@@ -354,6 +365,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		env.BETTER_AUTH_SECRETS,
 		env.BETTER_AUTH_SECRET
 	);
+	const rawEnv = env as unknown as Record<string, unknown>;
 	const config: AppConfig = {
 		adminEmails: parseAdminEmails(env.ADMIN_EMAILS),
 		adminToken: blank(env.ADMIN_TOKEN),
@@ -365,6 +377,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 			url: blank(env.ALCHEMY_STATE_URL),
 		},
 		authCookieSameSite: env.AUTH_COOKIE_SAME_SITE ?? "lax",
+		azure: parseAzureConfig(rawEnv),
 		backupS3: parseBackupS3Config({
 			BACKUP_S3_ACCESS_KEY_ID: env.BACKUP_S3_ACCESS_KEY_ID,
 			BACKUP_S3_BUCKET: env.BACKUP_S3_BUCKET,
@@ -378,7 +391,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		betterAuthSecret: env.BETTER_AUTH_SECRET,
 		betterAuthUrl: env.BETTER_AUTH_URL,
 		billingMode: env.BILLING_MODE,
-		brand: loadServerBrand(env as unknown as Record<string, unknown>),
+		brand: loadServerBrand(rawEnv),
 		corsOrigins: [env.CORS_ORIGIN, ...extraOrigins],
 		curseforgeApiKey: blank(env.CF_API_KEY),
 		databaseUrl: env.DATABASE_URL,
@@ -388,9 +401,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		gameFirewallIds: blank(env.GS_GAME_FIREWALL_IDS),
 		googleApiKey: blank(env.GOOGLE_GENERATIVE_AI_API_KEY),
 		hcloudToken: blank(env.HCLOUD_TOKEN),
-		hetznerLimits: parseHetznerLimits(
-			env as unknown as Record<string, unknown>
-		),
+		hetznerLimits: parseHetznerLimits(rawEnv),
 		hetznerRateLimitReserve:
 			env.HETZNER_RATE_LIMIT_RESERVE ?? DEFAULT_HETZNER_RATE_LIMIT_RESERVE,
 		infraHostKeys: truthy(String(env.INFRA_HOST_KEYS)),
@@ -411,6 +422,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 			nativeAppOrigins.length > 0
 				? nativeAppOrigins
 				: DEFAULT_NATIVE_APP_ORIGINS,
+		nodeApi: parseNodeApiConfig(rawEnv),
 		nodeEnv: env.NODE_ENV,
 		opsAlertWebhookUrl: blank(env.OPS_ALERT_WEBHOOK_URL),
 		platformHcloudToken: separateToken(
@@ -472,6 +484,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		exactlyOne(env.ALLOW_UNBILLED_PRODUCTION),
 		(message) => process.stderr.write(`[config] WARNING ${message}\n`)
 	);
+	assertAzureConfig(config);
 	if (config.provisionerDriver === "alchemy" && !config.hcloudToken) {
 		throw new Error(
 			'HCLOUD_TOKEN is required when PROVISIONER_DRIVER="alchemy"'
