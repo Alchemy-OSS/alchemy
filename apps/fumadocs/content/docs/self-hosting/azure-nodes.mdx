@@ -124,10 +124,10 @@ The request body:
 | `accountId` | 1 to 128 of `A-Z a-z 0-9 _ . : -` |
 | `kind` | `"ryu_node"` |
 | `ports`? | At most 20 `{ "port", "protocol": "tcp" or "udp" }`, opened to `AZURE_NODE_INBOUND_SOURCES` only. With a workload only `workload.port` may be named; `[]` keeps every port closed |
-| `provider`? | `"azure"`; absent = the default provider |
-| `region`? | A region of the provider's allow-list (Azure: `AZURE_LOCATION` and the `AZURE_REGIONS` entries, each with its own subnet); absent = the default region |
-| `size`? | The provider's size name (Azure: `AZURE_VM_SIZE` or one of `AZURE_VM_SIZES`); absent = the default size |
-| `tags`? | Up to 5 `name: value` pairs (names `a-z` first, then `a-z 0-9 _ . -`, never starting with `alchemy`; values up to 128 of `A-Z a-z 0-9 space _ . : = + @ -`), copied onto every cloud resource of the node next to `alchemy-managed` |
+| `provider`? | `"azure"` or `"hetzner"` (one that is configured); absent = the default provider (Azure when both are configured) |
+| `region`? | A region of the provider's allow-list (Azure: `AZURE_LOCATION` and the `AZURE_REGIONS` entries, each with its own subnet; Hetzner: `NODE_HETZNER_LOCATION` and `NODE_HETZNER_LOCATIONS`); absent = the default region |
+| `size`? | The provider's size name (Azure: `AZURE_VM_SIZE` or one of `AZURE_VM_SIZES`; Hetzner: `NODE_HETZNER_SERVER_TYPE` or one of `NODE_HETZNER_SERVER_TYPES`); absent = the default size |
+| `tags`? | Up to 5 `name: value` pairs (names `a-z` first, then `a-z 0-9 _ . -`, never starting with `alchemy`; values up to 128 of `A-Z a-z 0-9 space _ . : = + @ -`), copied onto every Azure resource of the node next to `alchemy-managed` (Hetzner label values refuse some of these characters, so Hetzner resources carry only Alchemy's own labels; the tags stay on the node) |
 | `limits`? | `{ cpuPercent, memoryMb, egressMbps, egressGbPerMonth }`, each at most its `NODE_LIMIT_MAX_*`; a missing one is that maximum. Enforced on the VM for the workload and its sidecars together |
 | `workload`? | `{ image, env, port, dataPath, healthPath, sidecars }`, see below |
 
@@ -167,7 +167,7 @@ own message (never a secret); decide on `errorCode` and show users that:
 
 | `errorCode` | When |
 | --- | --- |
-| `quota_exceeded` | Azure refused for quota (cores, public IPs) |
+| `quota_exceeded` | The provider refused for quota (Azure: cores, public IPs; Hetzner: the project's resource limits) |
 | `capacity_unavailable` | The size is not available in the region now |
 | `image_pull_failed` | The agent could not pull an image (the message has every env value scrubbed) |
 | `workload_unhealthy` | The agent connected but the workload did not pass its health check within `NODE_WORKLOAD_DEADLINE_MINUTES` of the VM coming up |
@@ -190,9 +190,10 @@ size), an idempotent create that installs and starts the agent with the
 node's token and answers the public IPv4, a stop that ends the compute charge
 and keeps the disk, a start with a fresh token, and an idempotent delete of
 everything that bills. Each node stores its `provider`, and its release goes
-back to that provider. Azure is the only provider today; another cloud is a
-new implementation registered in `apps/server/src/nodes/node-wiring.ts`, with
-no change to the node service or to this API's routes.
+back to that provider. Two are implemented, Azure and
+[Hetzner](#hetzner-nodes); another cloud is a new implementation registered in
+`apps/server/src/nodes/node-wiring.ts`, with no change to the node service or
+to this API's routes.
 
 Errors use the usual `{ "error": { "code", "message" } }` body:
 
@@ -277,3 +278,44 @@ them it is skipped and says why. `bun run live:azure` sets
 cd apps/server
 bun run live:azure
 ```
+
+## Hetzner nodes
+
+The second node provider (`"provider": "hetzner"`), configured with the
+`NODE_HETZNER_*` variables ([configuration](/docs/self-hosting/configuration#hetzner-nodes)).
+Use a Hetzner project of its own for the token, so nodes never share the API
+budget or the resource limits of the game servers.
+
+Each node has a server, a Volume (`NODE_HETZNER_VOLUME_GB`, ext4), a Primary
+IPv4 and a Firewall, all labelled `alchemy-node-id=<node id>` and found by
+that label, so every step is idempotent. The Firewall opens the node's ports
+to `NODE_HETZNER_INBOUND_SOURCES` only; unset, it has no inbound rule and
+nothing reaches the node. SSH and ICMP are never open.
+
+Hetzner bills a server that is powered off, so the provider's stop and start
+differ from Azure's deallocate:
+
+- **Stop** shuts the server down and deletes it. The Volume and the Primary
+  IPv4 stay; they cost cents a month, the server nothing.
+- **Start** creates a new server from `NODE_HETZNER_IMAGE` with the same Volume
+  and address, in the Primary IP's datacenter. Its first boot installs Docker,
+  the egress policy, Bun and the agent again (a few minutes), and the images
+  are pulled again.
+- The agent's env, its token included, is the server's `user_data`: each server
+  gets its own token, so the token of the previous server is dead with it.
+  `user_data` is readable from the server's metadata service by root only;
+  containers cannot reach it (the egress policy drops link-local addresses).
+- The Volume is mounted on `/var/lib/alchemy-node` (in fstab; the agent unit
+  needs the mount). The agent's data dir, its state (`AGENT_STATE_DIR`, with
+  the workload state and the month's egress count) and the workload's data
+  volume live there, so they survive a stop and a start.
+- A create that is called again (a retry after a failure) replaces a server
+  left from the earlier attempt, so the node always runs with the token of the
+  last attempt.
+- **Delete** removes the server, then the Volume, the Primary IPv4 and the
+  Firewall.
+
+Hetzner's `resource_limit_exceeded` and `rate_limit_exceeded` are reported as
+`errorCode` `quota_exceeded`, `resource_unavailable` and `placement_error` as
+`capacity_unavailable`; anything else is `internal`, with Hetzner's code in
+`error`.

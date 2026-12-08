@@ -61,6 +61,30 @@ export interface HetznerNodesOptions {
 	sleep?: (ms: number) => Promise<void>;
 }
 
+/** A Hetzner action that ended in `error`, with Hetzner's code. */
+export class HetznerActionError extends Error {
+	readonly code: string;
+
+	constructor(code: string, message: string) {
+		super(message);
+		this.name = "HetznerActionError";
+		this.code = code;
+	}
+}
+
+const ERROR_CODE = /"code"\s*:\s*"([a-z_]+)"/;
+
+/** Hetzner's error code of a failed request or action; null for anything else. */
+export function hetznerErrorCode(error: unknown): string | null {
+	if (error instanceof HetznerActionError) {
+		return error.code;
+	}
+	if (error instanceof HetznerApiError) {
+		return ERROR_CODE.exec(error.message)?.[1] ?? null;
+	}
+	return null;
+}
+
 /** The label every node resource carries with its node id. */
 export const HETZNER_NODE_ID_LABEL = "alchemy-node-id";
 const POLL_MS = 2000;
@@ -140,8 +164,10 @@ export class HetznerNodes {
 			current = body.action;
 		}
 		if (current.status === "error") {
-			throw new Error(
-				`Hetzner action ${current.id} failed: ${current.error?.code ?? "error"} ${current.error?.message ?? ""}`.trim()
+			const code = current.error?.code ?? "error";
+			throw new HetznerActionError(
+				code,
+				`Hetzner action ${current.id} failed: ${code} ${current.error?.message ?? ""}`.trim()
 			);
 		}
 	}

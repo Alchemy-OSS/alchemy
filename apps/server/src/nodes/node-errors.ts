@@ -2,11 +2,12 @@ import type { NodeErrorCode } from "@alchemy/shared/nodes";
 
 import { errorMessage } from "../lib/logger";
 import { ArmError } from "./arm-client";
+import { hetznerErrorCode } from "./hetzner-nodes";
 
 /**
  * The machine-readable reason (`errorCode`) of a provider failure, next to
- * its text (`error`). Azure's codes are matched here, once; every other
- * failure is `internal`. A second provider adds its own codes here.
+ * its text (`error`). Azure's and Hetzner's codes are matched here, once;
+ * every other failure is `internal`.
  */
 
 const QUOTA_TEXT = /quota/i;
@@ -35,9 +36,29 @@ export interface NodeFailure {
 	message: string;
 }
 
+/** Hetzner codes of "the project may not have more of this". */
+const HETZNER_QUOTA_CODES = new Set([
+	"resource_limit_exceeded",
+	"rate_limit_exceeded",
+]);
+/** Hetzner codes of "the location has no room for this type now". */
+const HETZNER_CAPACITY_CODES = new Set([
+	"resource_unavailable",
+	"placement_error",
+]);
+
 /** The code and bounded text of a provider failure. */
 export function nodeFailureOf(error: unknown): NodeFailure {
 	const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
+	const hetznerCode = hetznerErrorCode(error);
+	if (hetznerCode !== null) {
+		if (HETZNER_CAPACITY_CODES.has(hetznerCode)) {
+			return { code: "capacity_unavailable", message };
+		}
+		if (HETZNER_QUOTA_CODES.has(hetznerCode)) {
+			return { code: "quota_exceeded", message };
+		}
+	}
 	if (error instanceof ArmError) {
 		if (CAPACITY_CODES.has(error.code)) {
 			return { code: "capacity_unavailable", message };
