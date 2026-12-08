@@ -45,6 +45,22 @@ const world = () => {
 	return { arm, vms: new AzureVms(arm.client(), testAzureConfig()) };
 };
 
+describe("Arm64 sizes (N-8)", () => {
+	test("an Arm64 size boots the Arm64 image; the rest stays the same", async () => {
+		const { arm, vms } = world();
+		await vms.create({ ...SPEC, size: "Standard_B2pts_v2" }, BOOT);
+		const vm = arm.resource("-vm")?.properties as Record<string, any>;
+		expect(vm.hardwareProfile).toEqual({ vmSize: "Standard_B2pts_v2" });
+		expect(vm.storageProfile.imageReference).toEqual({
+			offer: "ubuntu-24_04-lts",
+			publisher: "Canonical",
+			sku: "server-arm64",
+			version: "latest",
+		});
+		expect(fromBase64(vm.userData)).toBe(BOOT.userData);
+	});
+});
+
 describe("names and rules", () => {
 	test("names derive from the kind and the id", () => {
 		expect(azureNames(SPEC)).toEqual({

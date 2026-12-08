@@ -30,6 +30,12 @@ export function testAzureConfig(
 			sku: "server",
 			version: "latest",
 		},
+		imageArm64: {
+			offer: "ubuntu-24_04-lts",
+			publisher: "Canonical",
+			sku: "server-arm64",
+			version: "latest",
+		},
 		location,
 		nodeInboundSources: ["10.20.0.0/24"],
 		nodePublicIp: true,
