@@ -406,7 +406,9 @@ describe("local driver halt (boot while paused)", () => {
 			expect(leftover.exitCode).toBeNull();
 			await driver.halt(server);
 			await leftover.exited;
-			expect(leftover.exitCode).not.toBeNull();
+			// Ended by the halt's signal: Linux reports it as signalCode
+			// (SIGTERM) with a null exitCode, Windows as an exit code.
+			expect(leftover.signalCode ?? leftover.exitCode).not.toBeNull();
 			// Nothing left to stop: a second halt is a no-op.
 			await driver.halt(server);
 		} finally {
