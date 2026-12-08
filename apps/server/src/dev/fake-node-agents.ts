@@ -189,9 +189,13 @@ export class FakeNodeAgents {
 			send({ agentVersion: "fake-azure", type: "node.hello" });
 		});
 		ws.addEventListener("message", (event) => {
-			const parsed = ControlToNodeAgentSchema.safeParse(
-				JSON.parse(String(event.data))
-			);
+			let frame: unknown = null;
+			try {
+				frame = JSON.parse(String(event.data));
+			} catch {
+				// Not JSON: the control plane never sends that; ignore it.
+			}
+			const parsed = ControlToNodeAgentSchema.safeParse(frame);
 			if (parsed.success) {
 				this.handle(path, parsed.data, send);
 			}
