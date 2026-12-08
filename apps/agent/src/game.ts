@@ -286,7 +286,10 @@ export class GameManager {
 				this.setState("running", "re-attached after agent restart");
 				return;
 			}
-			if (this.shouldAutoStart()) {
+			// F1: `startsPaused` is sent only while paused, so a saved config
+			// without it may predate a pause begun while this agent was offline.
+			// The autostart then waits for the first welcome (onWelcome).
+			if (this._config.startsPaused === false && this.shouldAutoStart()) {
 				this.start().catch((error) => log.error("autostart failed", error));
 			}
 		}

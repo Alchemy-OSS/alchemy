@@ -102,8 +102,21 @@ While it is on:
   `startsPaused: true` and `autoStart: false`. An agent that has the field
   starts nothing by itself: no autostart, no restart after a crash or after
   the game's own stop command, no restart of a hung game and no restart for a
-  config change (the new config applies at the next start). An older agent
-  without the field still sees `autoStart: false`.
+  config change (the new config applies at the next start). An agent of this
+  version that boots while the control plane is unreachable does not
+  autostart from a saved config that lacks `startsPaused` (the pause may have
+  begun while it was down); it waits for the first connect.
+- An older agent without the field is held back only in part. It autostarts
+  when its owner last started the game (that intent is kept on the agent, so
+  `autoStart: false` does not override it), and it still restarts a crashed or
+  hung game. Only the start requests from the panel and API are refused for it.
+
+<Callout type="warn">
+`GET /health` answering `startsPaused: true` means the API holds every start.
+The pause is complete only when every agent runs a version with
+`startsPaused` support (the version that ships with this switch or later).
+Check the agent versions of the fleet before you rely on the pause.
+</Callout>
 - A network change (DNS, firewall, ports) is queued only for a server that is
   active or asleep. For any other server (an error after a failed deploy, one
   still starting or unreachable) applying the stack could create its VM, so

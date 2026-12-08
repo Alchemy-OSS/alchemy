@@ -7,6 +7,7 @@ import {
 import { STARTS_PAUSED_MESSAGE } from "@alchemy/shared/starts-paused";
 import { UNRESPONSIVE_FAILED_CHECKS } from "@alchemy/shared/unresponsive";
 import { GameManager } from "../src/game";
+import { persistState } from "../src/game-files";
 import type {
 	GameHandle,
 	RuntimeDriver,
@@ -160,6 +161,38 @@ describe("starts paused: the agent starts nothing by itself", () => {
 		await game.init();
 		expect(game.config?.startsPaused).toBe(true);
 		expect(driver.launches).toBe(0);
+	});
+
+	test("F1: a saved config without the key does not autostart on boot; the first welcome decides", async () => {
+		// Saved before a pause that began while this agent was offline.
+		await persistState(join(dir, "state"), {
+			config: OPEN,
+			desiredRunning: true,
+		});
+		const driver = new StubDriver();
+		const game = manager(driver);
+		await game.init();
+		expect(driver.launches).toBe(0);
+		expect(game.state).toBe("stopped");
+		await game.onWelcome(PAUSED);
+		expect(driver.launches).toBe(0);
+		await game.onWelcome(OPEN);
+		await waitFor(() => game.state === "running");
+		expect(driver.launches).toBe(1);
+		await game.stop();
+	});
+
+	test("F1: a saved config that says not paused autostarts on boot", async () => {
+		await persistState(join(dir, "state"), {
+			config: { ...OPEN, startsPaused: false },
+			desiredRunning: true,
+		});
+		const driver = new StubDriver();
+		const game = manager(driver);
+		await game.init();
+		await waitFor(() => game.state === "running");
+		expect(driver.launches).toBe(1);
+		await game.stop();
 	});
 
 	test("a running game stays up when the pause arrives", async () => {

@@ -10,7 +10,7 @@ import { AGENT_CONNECT_PATH } from "@alchemy/shared/protocol";
 import type { Server, ServerWebSocket, Subprocess } from "bun";
 import { Client } from "ssh2";
 import { ADVERTISED_FEATURES } from "../src/agent";
-import { tempDir, waitFor } from "./helpers";
+import { tempDir } from "./helpers";
 
 const AGENT_DIR = resolve(import.meta.dir, "..");
 const TOKEN = "test-token-0123456789abcdef0123456789";
@@ -575,20 +575,13 @@ describe("agent integration (process runtime + fake game)", () => {
 		expect(leftovers.stdout.toString().trim()).toBe("");
 		expect(output()).not.toContain(TOKEN);
 
-		// "Reboot": a fresh agent with the same state dir autostarts the game from
-		// the persisted config before any welcome arrives.
+		// "Reboot": a fresh agent with the same state dir does not autostart
+		// from a saved config without `startsPaused` (a pause may have begun
+		// while it was down, Security F1); the first welcome starts it.
 		const rebooted = await launch(first.base);
 		await rebooted.cp.waitFor((m) => m.type === "hello");
-		let state = "";
-		await waitFor(
-			async () => {
-				const status = await rebooted.cp.rpc("status.get", {});
-				({ state } = status.result as { state: string });
-				return state === "running";
-			},
-			{ intervalMs: 100, timeoutMs: 20_000 }
-		);
-		expect(state).toBe("running");
+		const before = await rebooted.cp.rpc("status.get", {});
+		expect((before.result as { state: string }).state).toBe("stopped");
 		// Events are held until the control plane has welcomed the agent (it
 		// drops events before that), then the buffered ones are flushed.
 		expect(rebooted.cp.messages.some((m) => m.type === "event")).toBe(false);
