@@ -163,12 +163,14 @@ describe("parseNodeApiConfig", () => {
 
 	test("the node API needs a node provider", () => {
 		const nodeApi = parseNodeApiConfig({ [NODE_API_ENV.keys]: `ryu=${hash}` });
-		expect(() => assertNodeApiConfig({ azure: null, nodeApi })).toThrow(
-			"node provider"
-		);
-		expect(() => assertNodeApiConfig({ azure: {}, nodeApi })).not.toThrow();
 		expect(() =>
-			assertNodeApiConfig({ azure: null, nodeApi: null })
+			assertNodeApiConfig({ azure: null, hetznerNodes: null, nodeApi })
+		).toThrow("node provider");
+		expect(() =>
+			assertNodeApiConfig({ azure: {}, hetznerNodes: null, nodeApi })
+		).not.toThrow();
+		expect(() =>
+			assertNodeApiConfig({ azure: null, hetznerNodes: null, nodeApi: null })
 		).not.toThrow();
 	});
 });

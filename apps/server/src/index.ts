@@ -129,6 +129,7 @@ const driver = selectDriver();
 const platformSecrets = [
 	config.hcloudToken,
 	config.azure?.clientSecret,
+	config.hetznerNodes?.token,
 	process.env.PROVISIONER_HCLOUD_TOKEN,
 	process.env.PLATFORM_HCLOUD_TOKEN,
 	config.databaseUrl,

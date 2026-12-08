@@ -91,13 +91,14 @@ export function azureWorld(options: AzureWorldOptions = {}) {
 	const nodes = createNodeService(
 		{
 			azure,
+			hetznerNodes: null,
 			nodeApi: api,
 			platformSecrets: TEST_SECRETS,
 			publicApiUrl: "https://api.example.com",
 			sshKeys: null,
 			startsPaused: paused,
 		},
-		{ azureVms: new AzureVms(arm.client(), azure) }
+		{ azureVms: new AzureVms(arm.client(), azure), hetznerNodes: null }
 	) as NodeService;
 	const t = createTestApp({
 		config: { azure, nodeApi: api, startsPaused: paused },

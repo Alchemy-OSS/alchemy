@@ -74,6 +74,7 @@ describe("NodeProviders", () => {
 
 	test("the wiring registers Azure when it is configured, and nothing otherwise", () => {
 		const base = {
+			hetznerNodes: null,
 			nodeApi: testNodeApi(),
 			platformSecrets: TEST_SECRETS,
 			publicApiUrl: "https://api.example.com",
@@ -81,12 +82,15 @@ describe("NodeProviders", () => {
 			startsPaused: false,
 		};
 		expect(
-			createNodeService({ ...base, azure: null }, { azureVms: null })
+			createNodeService(
+				{ ...base, azure: null },
+				{ azureVms: null, hetznerNodes: null }
+			)
 		).toBe(null);
 		expect(
 			createNodeService(
 				{ ...base, azure: testAzureConfig(), nodeApi: null },
-				{ azureVms: null }
+				{ azureVms: null, hetznerNodes: null }
 			)
 		).toBe(null);
 	});

@@ -6,6 +6,10 @@ import {
 	parseAzureConfig,
 } from "./config-azure";
 import {
+	type HetznerNodeConfig,
+	parseHetznerNodeConfig,
+} from "./config-hetzner-nodes";
+import {
 	checkEnv as check,
 	SHA256_HEX,
 	splitList,
@@ -188,26 +192,30 @@ export function parseNodeApiConfig(
 
 /**
  * The internal node API needs at least one node provider to create nodes
- * on (today Azure, `AZURE_*`).
+ * on (Azure, `AZURE_*`, or Hetzner, `NODE_HETZNER_*`).
  */
 export function assertNodeApiConfig(config: {
 	azure: unknown;
+	hetznerNodes: unknown;
 	nodeApi: NodeApiConfig | null;
 }): void {
-	if (config.nodeApi && !config.azure) {
+	if (config.nodeApi && !config.azure && !config.hetznerNodes) {
 		throw new Error(
-			"NODE_API_KEYS needs a node provider to create nodes on (AZURE_*)"
+			"NODE_API_KEYS needs a node provider to create nodes on (AZURE_* or NODE_HETZNER_*)"
 		);
 	}
 }
 
 /**
- * Config of requested nodes: the clouds they can live on (today Azure,
- * config-azure.ts) and the internal node API that requests them.
+ * Config of requested nodes: the clouds they can live on (Azure,
+ * config-azure.ts; Hetzner, config-hetzner-nodes.ts) and the internal node
+ * API that requests them.
  */
 export interface NodeConfig {
 	/** AZURE_* (config-azure.ts); null when Azure is not configured. */
 	azure: AzureConfig | null;
+	/** NODE_HETZNER_* (config-hetzner-nodes.ts); null when Hetzner nodes are not configured. */
+	hetznerNodes: HetznerNodeConfig | null;
 	/** NODE_API_KEYS; null: the internal node API is off. */
 	nodeApi: NodeApiConfig | null;
 }
@@ -215,6 +223,7 @@ export interface NodeConfig {
 export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
 	return {
 		azure: parseAzureConfig(env),
+		hetznerNodes: parseHetznerNodeConfig(env),
 		nodeApi: parseNodeApiConfig(env),
 	};
 }

@@ -149,7 +149,7 @@ serve `PROVISIONER_DRIVER=azure` and the internal node API. See
 | `AZURE_VM_IMAGE` | `Canonical:ubuntu-24_04-lts:server:latest` | Marketplace image as `publisher:offer:sku:version` |
 | `AZURE_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each node downloads at first boot |
 | `AZURE_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the node does not start its agent |
-| `NODE_API_KEYS` | – | Sensitive. Callers of the [internal node API](/docs/self-hosting/azure-nodes#internal-node-api): `"<service>=<sha256 hex of its key>,..."`. Only hashes are set here. Unset: the routes are not mounted. Needs the `AZURE_*` variables |
+| `NODE_API_KEYS` | – | Sensitive. Callers of the [internal node API](/docs/self-hosting/azure-nodes#internal-node-api): `"<service>=<sha256 hex of its key>,..."`. Only hashes are set here. Unset: the routes are not mounted. Needs a node provider: the `AZURE_*` or the `NODE_HETZNER_*` variables |
 | `NODE_API_MAX_PER_ACCOUNT` | `3` | Live nodes (not released) one account of one service may hold |
 | `NODE_API_MAX_LIVE` | `20` | Live nodes (stopped ones included) one service may hold: `"<n>"` for every service or `"<service>=<n>,..."`. Past it a request is a `409 service_cap_reached` |
 | `NODE_LIMIT_MAX_CPU_PERCENT` | `100` | Highest `limits.cpuPercent` a node request may ask for (share of the whole VM), and the cap of a request that names none |
@@ -160,6 +160,27 @@ serve `PROVISIONER_DRIVER=azure` and the internal node API. See
 | `AZURE_REGIONS` | – | Further regions a node request may name: `"<region>=<subnet resource id>,..."`, one subnet per region. `AZURE_LOCATION` with `AZURE_SUBNET_ID` is always allowed |
 | `AZURE_NODE_PUBLIC_IP` | `true` | `false`: Ryu nodes get no public IPv4 and reach out through the subnet's NAT gateway, which must be attached. Game servers always get one |
 | `AZURE_DEV_ARM_URL` | – | Dev only: the loopback URL of `bun run dev:fake-azure`, which fakes ARM and Entra. Refused when `NODE_ENV=production` |
+
+### Hetzner nodes
+
+The second node provider of the internal node API (`"provider": "hetzner"`
+in a request). Set all of `NODE_HETZNER_TOKEN`, `NODE_HETZNER_LOCATION`,
+`NODE_HETZNER_SERVER_TYPE`, `NODE_HETZNER_AGENT_BUNDLE_URL` and
+`NODE_HETZNER_AGENT_BUNDLE_SHA256`, or none. See
+[Hetzner nodes](/docs/self-hosting/azure-nodes#hetzner-nodes).
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `NODE_HETZNER_TOKEN` | – | Sensitive. API token (Read & Write) of the Hetzner project the nodes live in; use a project of their own, not the one of `HCLOUD_TOKEN` |
+| `NODE_HETZNER_LOCATION` | – | Default location of a node, for example `nbg1` |
+| `NODE_HETZNER_LOCATIONS` | – | Comma-separated further locations a node request may name |
+| `NODE_HETZNER_SERVER_TYPE` | – | Default server type, for example `cx22` |
+| `NODE_HETZNER_SERVER_TYPES` | – | Comma-separated further server types a node request may ask for |
+| `NODE_HETZNER_IMAGE` | `ubuntu-24.04` | Image of every node server |
+| `NODE_HETZNER_VOLUME_GB` | `10` | Size of each node's Volume (10 to 1000 GB), which keeps the workload data and the agent state while the node is stopped |
+| `NODE_HETZNER_INBOUND_SOURCES` | – | Comma-separated gateway IPv4 addresses or CIDRs (never `/0`) a node's ports are open to; unset, a node accepts no inbound traffic |
+| `NODE_HETZNER_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each node server downloads at first boot |
+| `NODE_HETZNER_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the server does not start its agent |
 
 ### v7 secret rotation and host keys
 

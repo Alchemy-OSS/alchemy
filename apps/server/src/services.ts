@@ -17,6 +17,7 @@ import { createLimits } from "./lib/limits";
 import { createLogger, errorMessage } from "./lib/logger";
 import { UploadSlots } from "./lib/upload-slots";
 import { azureVmsFor } from "./nodes/azure-services";
+import { HetznerNodes } from "./nodes/hetzner-nodes";
 import { createNodeService } from "./nodes/node-wiring";
 import { Notifier } from "./notifications/notifier";
 import { createPriceWatch } from "./price-watch/wiring";
@@ -182,7 +183,12 @@ export async function createServices(
 		modrinth: new ModrinthClient({
 			userAgent: `alchemy-game-cloud/2.0 (${config.publicWebUrl})`,
 		}),
-		nodes: createNodeService(config, { azureVms }),
+		nodes: createNodeService(config, {
+			azureVms,
+			hetznerNodes: config.hetznerNodes
+				? new HetznerNodes({ client: { token: config.hetznerNodes.token } })
+				: null,
+		}),
 		notifier: new Notifier({
 			allowPrivateHosts: config.e2e.allowPrivateHosts,
 			email,

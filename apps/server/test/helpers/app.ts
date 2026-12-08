@@ -74,6 +74,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		googleApiKey: null,
 		hcloudToken: null,
 		hetznerLimits: {},
+		hetznerNodes: null,
 		hetznerRateLimitReserve: 300,
 		infraHostKeys: false,
 		legal: {},

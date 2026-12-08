@@ -53,13 +53,14 @@ function devWorld() {
 	const nodes = createNodeService(
 		{
 			azure,
+			hetznerNodes: null,
 			nodeApi,
 			platformSecrets: TEST_SECRETS,
 			publicApiUrl,
 			sshKeys: null,
 			startsPaused: false,
 		},
-		{ azureVms: azureVmsFor(azure) }
+		{ azureVms: azureVmsFor(azure), hetznerNodes: null }
 	);
 	if (!nodes) {
 		throw new Error("no node service");
