@@ -1,0 +1,125 @@
+import { createHash, randomBytes } from "node:crypto";
+
+import { AZURE_ENV } from "../config-azure";
+import { FakeArm, type FakeArmAccount } from "./fake-arm";
+import { FakeNodeAgents, type FakeVmView } from "./fake-node-agents";
+
+/**
+ * `bun run dev:fake-azure`: Azure on this machine for the internal node
+ * API, with no Azure account. It serves the fake ARM and Entra
+ * (./fake-arm.ts) on one loopback port, runs a fake node agent for every
+ * running node VM (./fake-node-agents.ts) and prints the server env that
+ * points the API at it (`AZURE_DEV_ARM_URL` and fake `AZURE_*` values,
+ * plus a `NODE_API_KEYS` entry and the key to call it with). Put those
+ * lines in apps/server/.env and start the API (`bun run dev:server` or
+ * `bun run dev:stack`): POST /internal/nodes/v1/nodes then creates a fake
+ * VM, its agent connects and gets the workload, and the node runs.
+ *
+ * `GET <url>/_fake/vms` answers every fake VM: its power state, tags,
+ * agent connection and the workload its agent was given (env included;
+ * only fake values belong here). The API refuses `AZURE_DEV_ARM_URL` when
+ * NODE_ENV=production, and only a loopback URL is accepted.
+ */
+
+/** Path of the fake's own read-out (not an ARM path). */
+export const FAKE_VMS_PATH = "/_fake/vms";
+export const FAKE_AZURE_DEFAULT_PORT = 7790;
+
+/** The fake service principal and resource group (not real Azure values). */
+export const FAKE_AZURE_ACCOUNT: FakeArmAccount = {
+	clientId: "00000000-0000-4000-8000-00000000fa02",
+	clientSecret: "fake-azure-client-secret-not-real",
+	resourceGroup: "alchemy-dev-nodes",
+	subscriptionId: "00000000-0000-4000-8000-00000000fa01",
+	tenantId: "00000000-0000-4000-8000-00000000fa03",
+};
+const FAKE_LOCATION = "southeastasia";
+
+export interface FakeAzure {
+	agents: FakeNodeAgents;
+	arm: FakeArm;
+	/** The `AZURE_*` env that points the API at this fake. */
+	env: Record<string, string>;
+	stop: () => Promise<void>;
+	url: string;
+}
+
+/** The server env of a fake at `url` (every required `AZURE_*` name). */
+export function fakeAzureEnv(url: string): Record<string, string> {
+	const account = FAKE_AZURE_ACCOUNT;
+	return {
+		[AZURE_ENV.agentBundleSha256]: "0".repeat(64),
+		[AZURE_ENV.agentBundleUrl]: "https://downloads.invalid/agent.js",
+		[AZURE_ENV.clientId]: account.clientId,
+		[AZURE_ENV.clientSecret]: account.clientSecret,
+		[AZURE_ENV.devArmUrl]: url,
+		[AZURE_ENV.location]: FAKE_LOCATION,
+		[AZURE_ENV.resourceGroup]: account.resourceGroup,
+		[AZURE_ENV.subnetId]: `/subscriptions/${account.subscriptionId}/resourceGroups/${account.resourceGroup}/providers/Microsoft.Network/virtualNetworks/dev-vnet/subnets/nodes`,
+		[AZURE_ENV.subscriptionId]: account.subscriptionId,
+		[AZURE_ENV.tenantId]: account.tenantId,
+		[AZURE_ENV.vmSize]: "Standard_B2ats_v2",
+	};
+}
+
+/** Serve the fake on 127.0.0.1 (`port` 0: any free port). */
+export function startFakeAzure(port = FAKE_AZURE_DEFAULT_PORT): FakeAzure {
+	let fake: { agents: FakeNodeAgents; arm: FakeArm; origin: string } | null =
+		null;
+	const server = Bun.serve({
+		fetch: async (request) => {
+			if (!fake) {
+				return new Response("starting", { status: 503 });
+			}
+			const url = new URL(request.url);
+			if (request.method === "GET" && url.pathname === FAKE_VMS_PATH) {
+				const vms: FakeVmView[] = fake.agents.vms();
+				return Response.json({ vms });
+			}
+			const body =
+				request.method === "GET" || request.method === "HEAD"
+					? undefined
+					: await request.text();
+			return await fake.arm.fetch(
+				`${fake.origin}${url.pathname}${url.search}`,
+				{ body, headers: request.headers, method: request.method }
+			);
+		},
+		hostname: "127.0.0.1",
+		port,
+	});
+	const origin = `http://127.0.0.1:${server.port}`;
+	const arm = new FakeArm(FAKE_AZURE_ACCOUNT, { baseUrl: origin });
+	const agents = new FakeNodeAgents(arm);
+	fake = { agents, arm, origin };
+	return {
+		agents,
+		arm,
+		env: fakeAzureEnv(origin),
+		stop: async () => {
+			agents.stop();
+			await server.stop(true);
+		},
+		url: origin,
+	};
+}
+
+if (import.meta.main) {
+	const port = Number(process.env.FAKE_AZURE_PORT ?? FAKE_AZURE_DEFAULT_PORT);
+	const fake = startFakeAzure(port);
+	const key = `dev-node-key-${randomBytes(16).toString("hex")}`;
+	const keyHash = createHash("sha256").update(key).digest("hex");
+	const lines = [
+		...Object.entries(fake.env).map(([name, value]) => `${name}=${value}`),
+		`NODE_API_KEYS=ryu=${keyHash}`,
+	];
+	process.stdout.write(
+		[
+			`Fake Azure on ${fake.url} (VMs and their workloads: ${fake.url}${FAKE_VMS_PATH})`,
+			"Add to apps/server/.env, then start the API:",
+			...lines.map((line) => `  ${line}`),
+			`Call the node API with: Authorization: Bearer ${key}`,
+			"",
+		].join("\n")
+	);
+}

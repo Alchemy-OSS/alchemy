@@ -151,6 +151,15 @@ serve `PROVISIONER_DRIVER=azure` and the internal node API. See
 | `AZURE_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the node does not start its agent |
 | `NODE_API_KEYS` | – | Sensitive. Callers of the [internal node API](/docs/self-hosting/azure-nodes#internal-node-api): `"<service>=<sha256 hex of its key>,..."`. Only hashes are set here. Unset: the routes are not mounted. Needs the `AZURE_*` variables |
 | `NODE_API_MAX_PER_ACCOUNT` | `3` | Live nodes (not released) one account of one service may hold |
+| `NODE_API_MAX_LIVE` | `20` | Live nodes (stopped ones included) one service may hold: `"<n>"` for every service or `"<service>=<n>,..."`. Past it a request is a `409 service_cap_reached` |
+| `NODE_LIMIT_MAX_CPU_PERCENT` | `100` | Highest `limits.cpuPercent` a node request may ask for (share of the whole VM), and the cap of a request that names none |
+| `NODE_LIMIT_MAX_MEMORY_MB` | `768` | Highest `limits.memoryMb` of a node's workload, and its default |
+| `NODE_LIMIT_MAX_EGRESS_MBPS` | `50` | Highest `limits.egressMbps` of a node's workload, and its default |
+| `NODE_LIMIT_MAX_EGRESS_GB_PER_MONTH` | `20` | Highest `limits.egressGbPerMonth` of a node's workload, and its default; at the cap its outbound traffic is cut until the month ends |
+| `NODE_WORKLOAD_DEADLINE_MINUTES` | `15` | Minutes a node's agent may take to connect, and its workload to pass its health check, before the node is `failed` (`agent_never_connected` or `workload_unhealthy`) |
+| `AZURE_REGIONS` | – | Further regions a node request may name: `"<region>=<subnet resource id>,..."`, one subnet per region. `AZURE_LOCATION` with `AZURE_SUBNET_ID` is always allowed |
+| `AZURE_NODE_PUBLIC_IP` | `true` | `false`: Ryu nodes get no public IPv4 and reach out through the subnet's NAT gateway, which must be attached. Game servers always get one |
+| `AZURE_DEV_ARM_URL` | – | Dev only: the loopback URL of `bun run dev:fake-azure`, which fakes ARM and Entra. Refused when `NODE_ENV=production` |
 
 ### v7 secret rotation and host keys
 

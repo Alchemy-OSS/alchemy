@@ -36,6 +36,7 @@
     "check-types": "turbo run check-types",
     "coverage": "bun packages/e2e/src/ci/coverage-run.ts",
     "dev": "turbo run dev",
+    "dev:fake-azure": "bun apps/server/src/dev/fake-azure.ts",
     "dev:native": "turbo run dev -F native --",
     "dev:server": "turbo run dev -F server --",
     "dev:stack": "bun packages/e2e/src/dev/stack.ts",

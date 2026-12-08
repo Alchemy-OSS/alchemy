@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-
+import { FAKE_ARM_BEARER as TEST_BEARER } from "../src/dev/fake-arm";
 import { ArmError, createArmClient, REDACTED } from "../src/nodes/arm-client";
-import { FakeArm, TEST_BEARER, testAzureConfig } from "./helpers/fake-arm";
+import { FakeArm, testAzureConfig } from "./helpers/fake-arm";
 
 /**
  * The ARM REST client (arm-client.ts) at the HTTP boundary: the service
