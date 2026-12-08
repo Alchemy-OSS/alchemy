@@ -1,8 +1,10 @@
 import type { AppConfig } from "../config";
 import { AzureNodeProvider } from "./azure-node-provider";
 import type { AzureVms } from "./azure-vm";
+import { NodeAgentHub } from "./node-agent-hub";
 import { NodeProviders, type NodeProvisioner } from "./node-provider";
 import { NodeService } from "./node-service";
+import { WorkloadSealer } from "./node-workload";
 
 /**
  * The configured node providers, the default first. A new cloud is
@@ -27,11 +29,20 @@ export function nodeProvidersFor(
 	return providers;
 }
 
-/** The node service of the internal node API; null unless it and a provider are configured. */
+/**
+ * The node service of the internal node API, with the hub of its node
+ * agents and the sealer of workload env (the platform secrets); null
+ * unless the API and a provider are configured.
+ */
 export function createNodeService(
 	config: Pick<
 		AppConfig,
-		"azure" | "nodeApi" | "publicApiUrl" | "sshKeys" | "startsPaused"
+		| "azure"
+		| "nodeApi"
+		| "platformSecrets"
+		| "publicApiUrl"
+		| "sshKeys"
+		| "startsPaused"
 	>,
 	clouds: { azureVms: AzureVms | null }
 ): NodeService | null {
@@ -39,9 +50,12 @@ export function createNodeService(
 	if (!config.nodeApi || providers.length === 0) {
 		return null;
 	}
+	const sealer = new WorkloadSealer(config.platformSecrets);
 	return new NodeService({
+		agents: new NodeAgentHub({ sealer }),
 		api: config.nodeApi,
 		providers: new NodeProviders(providers),
+		sealer,
 		startsPaused: config.startsPaused,
 	});
 }

@@ -1,117 +1,94 @@
-import { createHash } from "node:crypto";
-
 import { isObjectIdString, toObjectId } from "@alchemy/db/ids";
 import { Node, type NodeLean } from "@alchemy/db/models/node.model";
 import {
 	NODE_API_ERRORS,
 	NODE_LIVE_STATUSES,
+	type NodePatch,
 	type NodeRequest,
 	type NodeStatus,
-	type NodeView,
 } from "@alchemy/shared/nodes";
 
-import type { NodeApiConfig } from "../config-nodes";
+import { maxLiveOf, type NodeApiConfig } from "../config-nodes";
 import { conflict, notFound } from "../lib/errors";
-import { createLogger, errorMessage } from "../lib/logger";
+import { createLogger } from "../lib/logger";
 import { isDuplicateKeyError } from "../lib/mongo-errors";
 import { assertStartsAllowed, type StartsSwitch } from "../lib/starts-paused";
-import { generateAgentToken, hashToken } from "../lib/tokens";
-import type { NodeProviders, ProviderNode } from "./node-provider";
+import type { NodeAgentHub } from "./node-agent-hub";
+import { NodeOperations } from "./node-operations";
+import type { NodeProviders } from "./node-provider";
+import { requestHash } from "./node-view";
+import { effectiveLimits, type WorkloadSealer } from "./node-workload";
 
 const log = createLogger("nodes");
 
-/** A node left mid-operation this long ago was dropped by a stopped API. */
-export const STALE_OPERATION_MS = 30 * 60_000;
-/** Longest `error` kept on a node. */
-const ERROR_MAX_CHARS = 500;
+export { STALE_OPERATION_MS } from "./node-operations";
+export { nodeView, requestHash } from "./node-view";
+
+/** How often the deadline and stale-operation sweep runs. */
+export const SWEEP_INTERVAL_MS = 60_000;
 
 export interface NodeServiceOptions extends StartsSwitch {
+	/** The node agents connected to this process (workload pushes, disconnects). */
+	agents: NodeAgentHub;
 	api: NodeApiConfig;
 	/** The configured clouds (./node-provider.ts); the service knows no other. */
 	providers: NodeProviders;
+	sealer: WorkloadSealer;
 }
 
-/** Canonical JSON (sorted keys) of a request body, hashed. */
-export function requestHash(body: NodeRequest): string {
-	const canonical = (value: unknown): unknown => {
-		if (Array.isArray(value)) {
-			return value.map(canonical);
-		}
-		if (value && typeof value === "object") {
-			return Object.fromEntries(
-				Object.entries(value as Record<string, unknown>)
-					.filter(([, entry]) => entry !== undefined)
-					.sort(([a], [b]) => a.localeCompare(b))
-					.map(([key, entry]) => [key, canonical(entry)])
-			);
-		}
-		return value;
-	};
-	return createHash("sha256")
-		.update(JSON.stringify(canonical(body)))
-		.digest("hex");
-}
-
-/** A node as the internal API answers it. */
-export function nodeView(node: NodeLean): NodeView {
-	return {
-		accountId: node.accountId,
-		agentConnectedAt: node.agentConnectedAt?.toISOString() ?? null,
-		createdAt: node.createdAt.toISOString(),
-		error: node.error,
-		id: node._id.toString(),
-		ipv4: node.ipv4,
-		kind: node.kind,
-		ports: node.ports.map((port) => ({
-			port: port.port,
-			protocol: port.protocol,
-		})),
-		provider: node.provider,
-		readyAt: node.readyAt?.toISOString() ?? null,
-		region: node.region,
-		releasedAt: node.releasedAt?.toISOString() ?? null,
-		size: node.size,
-		status: node.status,
-	};
-}
-
-/** A stored node as its provider sees it. */
-const providerNode = (node: NodeLean): ProviderNode => ({
-	id: node._id.toString(),
-	kind: node.kind,
-	ports: node.ports,
-	region: node.region,
-	size: node.size,
-});
+const stateConflict = (message: string) =>
+	conflict(message, NODE_API_ERRORS.stateConflict);
 
 /**
- * Ryu nodes on the configured providers, for the internal node API: an idempotent request
- * (one node per service and idempotency key, refused past the account's
- * cap and while starts are paused), reads, and an idempotent release.
- * Creating and deleting the cloud resources runs in the background of
- * the API process; `resume` picks up what a stopped process left.
+ * Ryu nodes on the configured providers, for the internal node API: an
+ * idempotent request (one node per service and idempotency key, refused
+ * past the service and account caps and while starts are paused), reads,
+ * stop and start, an image change, and an idempotent release. The cloud
+ * steps run in the background ({@link NodeOperations}); `resume` picks up
+ * what a stopped process left and `startSweeper` runs the periodic sweep.
  */
 export class NodeService {
 	private readonly options: NodeServiceOptions;
-	private readonly running = new Set<Promise<void>>();
+	readonly operations: NodeOperations;
+	private sweeper: ReturnType<typeof setInterval> | null = null;
 
 	constructor(options: NodeServiceOptions) {
 		this.options = options;
+		this.operations = new NodeOperations({
+			disconnect: (id) => options.agents.disconnect(id),
+			providers: options.providers,
+			startsPaused: options.startsPaused,
+			workloadDeadlineMs: options.api.workloadDeadlineMs,
+		});
 	}
 
-	/** Resolves when every background operation started so far has ended (tests, shutdown). */
-	async settle(): Promise<void> {
-		while (this.running.size > 0) {
-			await Promise.allSettled([...this.running]);
+	/** The node agents connected to this process (the agent tunnel serves them). */
+	get agents(): NodeAgentHub {
+		return this.options.agents;
+	}
+
+	/** Resolves when every background step started so far has ended (tests, shutdown). */
+	settle(): Promise<void> {
+		return this.operations.settle();
+	}
+
+	/** Picks up what a stopped process left (see {@link NodeOperations.resume}). */
+	resume(now = new Date()): Promise<number> {
+		return this.operations.resume(now);
+	}
+
+	/** Start the periodic sweep (deadlines, stale steps). */
+	startSweeper(intervalMs = SWEEP_INTERVAL_MS): void {
+		this.sweeper ??= setInterval(() => {
+			this.operations.sweep().catch(() => undefined);
+		}, intervalMs);
+	}
+
+	stopSweeper(): void {
+		if (this.sweeper) {
+			clearInterval(this.sweeper);
+			this.sweeper = null;
 		}
-	}
-
-	private background(work: () => Promise<void>): void {
-		const task = work().catch((error: unknown) =>
-			log.error("node operation failed", { error: errorMessage(error) })
-		);
-		this.running.add(task);
-		task.finally(() => this.running.delete(task));
 	}
 
 	/**
@@ -129,26 +106,20 @@ export class NodeService {
 			return { created: false, node: replay };
 		}
 		assertStartsAllowed(this.options);
-		const { api, providers } = this.options;
+		const { api, providers, sealer } = this.options;
 		const provider = providers.forRequest(body.provider);
-		const { region, size } = provider.placement(body.size);
-		const live = await Node.countDocuments({
-			accountId: body.accountId,
-			service,
-			status: { $in: NODE_LIVE_STATUSES },
-		}).exec();
-		if (live >= api.maxPerAccount) {
-			throw conflict(
-				`Account ${body.accountId} already has ${live} nodes (limit ${api.maxPerAccount}); release one first`,
-				NODE_API_ERRORS.capReached
-			);
-		}
+		const { region, size } = provider.placement(body.size, body.region);
+		const limits = body.workload
+			? effectiveLimits(api.limitMax, body.limits)
+			: null;
+		await this.assertCaps(service, body.accountId);
 		let node: NodeLean;
 		try {
 			const created = await Node.create({
 				accountId: body.accountId,
 				idempotencyKey,
 				kind: body.kind,
+				limits,
 				ports: body.ports,
 				provider: provider.name,
 				region,
@@ -156,6 +127,8 @@ export class NodeService {
 				service,
 				size,
 				status: "requested",
+				tags: body.tags ?? {},
+				workload: body.workload ? sealer.stored(body.workload) : null,
 			});
 			node = created.toObject() as NodeLean;
 		} catch (error) {
@@ -170,8 +143,35 @@ export class NodeService {
 		}
 		const id = node._id.toString();
 		log.info("node requested", { accountId: body.accountId, id, service });
-		this.background(() => this.provision(id));
+		this.operations.background(id, () => this.operations.provision(id));
 		return { created: true, node };
+	}
+
+	/** 409 past the service's live cap, then past the account's. */
+	private async assertCaps(service: string, accountId: string): Promise<void> {
+		const { api } = this.options;
+		const serviceMax = maxLiveOf(api, service);
+		const serviceLive = await Node.countDocuments({
+			service,
+			status: { $in: NODE_LIVE_STATUSES },
+		}).exec();
+		if (serviceLive >= serviceMax) {
+			throw conflict(
+				`The service already has ${serviceLive} live nodes (limit ${serviceMax})`,
+				NODE_API_ERRORS.serviceCapReached
+			);
+		}
+		const live = await Node.countDocuments({
+			accountId,
+			service,
+			status: { $in: NODE_LIVE_STATUSES },
+		}).exec();
+		if (live >= api.maxPerAccount) {
+			throw conflict(
+				`Account ${accountId} already has ${live} nodes (limit ${api.maxPerAccount}); release one first`,
+				NODE_API_ERRORS.capReached
+			);
+		}
 	}
 
 	private async replay(
@@ -213,152 +213,158 @@ export class NodeService {
 			.exec();
 	}
 
+	/** Move a node on from the status it was read in; null when it moved meanwhile. */
+	private claim(
+		node: NodeLean,
+		set: Record<string, unknown>
+	): Promise<NodeLean | null> {
+		return Node.findOneAndUpdate(
+			{ _id: node._id, status: node.status },
+			{ $set: set },
+			{ returnDocument: "after" }
+		)
+			.lean<NodeLean>()
+			.exec();
+	}
+
 	/**
 	 * Release a node: its cloud resources are deleted in the background
-	 * (status `releasing`, then `released`). A node being created is
-	 * deleted as soon as its creation ends. Releasing again is a no-op.
+	 * (status `releasing`, then `released`) and its workload env is dropped
+	 * now. A node in the middle of a create, stop or start is deleted as
+	 * soon as that step ends. Releasing again is a no-op. Works while
+	 * starts are paused.
 	 */
 	async release(service: string, id: string): Promise<NodeLean> {
 		const node = await this.get(service, id);
 		if (node.status === "released" || node.status === "releasing") {
 			return node;
 		}
-		const before = await Node.findOneAndUpdate(
-			{ _id: node._id, status: node.status },
-			{ $set: { status: "releasing" } }
-		)
-			.lean<NodeLean>()
-			.exec();
-		if (!before) {
-			// It moved on meanwhile (its creation ended): try again from there.
+		const after = await this.claim(node, {
+			status: "releasing",
+			...(node.workload ? { "workload.sealedEnv": null } : {}),
+		});
+		if (!after) {
 			return await this.release(service, id);
 		}
 		log.info("node release requested", { id, service });
-		if (before.status !== "provisioning") {
-			this.background(() => this.teardown(id));
+		const busy: readonly NodeStatus[] = ["provisioning", "stopping", "starting"];
+		if (!busy.includes(node.status)) {
+			this.operations.background(id, () => this.operations.teardown(id));
 		}
-		return { ...before, status: "releasing" };
+		return after;
 	}
 
-	private async setStatus(
-		id: string,
-		from: NodeStatus,
-		set: Record<string, unknown>
-	): Promise<boolean> {
-		const result = await Node.updateOne(
-			{ _id: toObjectId(id), status: from },
-			{ $set: set }
-		).exec();
-		return result.modifiedCount === 1;
+	/**
+	 * Stop a node: its VM is deallocated (no compute billed), its disk and
+	 * data stay; `stopping`, then `stopped`. Idempotent; a stop that failed
+	 * runs again. Works while starts are paused. 409 `node_state_conflict`
+	 * while the node is being created, started or released.
+	 */
+	async stop(service: string, id: string): Promise<NodeLean> {
+		const node = await this.get(service, id);
+		if (node.status === "stopped") {
+			return node;
+		}
+		if (node.status === "stopping") {
+			if (node.error) {
+				this.operations.background(id, () => this.operations.deallocate(id));
+			}
+			return node;
+		}
+		const stoppable =
+			node.status === "running" ||
+			(node.status === "failed" && node.readyAt !== null);
+		if (!stoppable) {
+			throw stateConflict(`A ${node.status} node cannot be stopped`);
+		}
+		const after = await this.claim(node, { status: "stopping" });
+		if (!after) {
+			return await this.stop(service, id);
+		}
+		log.info("node stop requested", { id, service });
+		this.operations.background(id, () => this.operations.deallocate(id));
+		return after;
 	}
 
-	/** Create the node's VM; claimed atomically, so one process does it. */
-	async provision(id: string, from: NodeStatus = "requested"): Promise<void> {
-		if (this.options.startsPaused) {
-			log.info("starts paused: node left requested", { id });
-			return;
+	/**
+	 * Start a stopped node with a fresh agent token, the same workload and
+	 * the same data; `starting`, then `running`. Idempotent (a starting or
+	 * running node answers as it is). 503 `starts_paused` while starts are
+	 * paused; 409 `node_state_conflict` from any other status.
+	 */
+	async start(service: string, id: string): Promise<NodeLean> {
+		const node = await this.get(service, id);
+		if (node.status === "starting" || node.status === "running") {
+			return node;
 		}
-		const token = generateAgentToken();
-		const claimed = await Node.findOneAndUpdate(
-			{ _id: toObjectId(id), status: from },
+		if (node.status !== "stopped") {
+			throw stateConflict(`A ${node.status} node cannot be started`);
+		}
+		assertStartsAllowed(this.options);
+		const after = await this.claim(node, {
+			error: null,
+			errorCode: null,
+			status: "starting",
+		});
+		if (!after) {
+			return await this.start(service, id);
+		}
+		log.info("node start requested", { id, service });
+		this.operations.background(id, () => this.operations.boot(id));
+		return after;
+	}
+
+	/**
+	 * Move the workload to a new image digest; the data volume stays. The
+	 * same image again is a no-op. A running (or workload-failed) node's
+	 * agent gets it now; a stopped one runs it at its next start. 503
+	 * `starts_paused` while starts are paused (the change restarts the
+	 * workload); 409 `node_state_conflict` without a workload or once
+	 * released.
+	 */
+	async patch(service: string, id: string, patch: NodePatch): Promise<NodeLean> {
+		const node = await this.get(service, id);
+		const { workload } = node;
+		if (!workload) {
+			throw stateConflict("This node has no workload");
+		}
+		if (node.status === "releasing" || node.status === "released") {
+			throw stateConflict(`A ${node.status} node cannot change its image`);
+		}
+		if (workload.image === patch.workload.image) {
+			return node;
+		}
+		assertStartsAllowed(this.options);
+		const vmUp = node.status === "running" || node.status === "failed";
+		const after = await Node.findOneAndUpdate(
+			{
+				_id: node._id,
+				status: node.status,
+				"workload.generation": workload.generation,
+			},
 			{
 				$set: {
-					agentTokenHash: hashToken(token),
-					error: null,
-					status: "provisioning",
+					"workload.generation": workload.generation + 1,
+					"workload.healthyAt": null,
+					"workload.image": patch.workload.image,
+					"workload.restarts": 0,
+					"workload.since": vmUp ? new Date() : null,
+					"workload.state": "pending",
 				},
 			},
 			{ returnDocument: "after" }
 		)
 			.lean<NodeLean>()
 			.exec();
-		if (!claimed) {
-			return;
+		if (!after) {
+			return await this.patch(service, id, patch);
 		}
-		const started = Date.now();
-		try {
-			const { ipv4 } = await this.options.providers
-				.of(claimed.provider)
-				.create(providerNode(claimed), { agentToken: token });
-			const ready = await this.setStatus(id, "provisioning", {
-				ipv4,
-				readyAt: new Date(),
-				status: "running",
-			});
-			log.info("node running", {
-				id,
-				ipv4,
-				seconds: (Date.now() - started) / 1000,
-			});
-			if (!ready) {
-				// Released while it was being created.
-				await this.teardown(id);
-			}
-		} catch (error) {
-			const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
-			log.error("node provisioning failed", { error: message, id });
-			const failed = await this.setStatus(id, "provisioning", {
-				error: message,
-				status: "failed",
-			});
-			if (!failed) {
-				await this.teardown(id);
-			}
-		}
-	}
-
-	/** Delete the node's cloud resources and mark it released. */
-	async teardown(id: string): Promise<void> {
-		const node = await Node.findById(id).lean<NodeLean>().exec();
-		if (node?.status !== "releasing") {
-			return;
-		}
-		try {
-			await this.options.providers.of(node.provider).delete(providerNode(node));
-		} catch (error) {
-			const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
-			log.error("node release failed; retried at the next boot", {
-				error: message,
-				id,
-			});
-			await this.setStatus(id, "releasing", { error: message });
-			return;
-		}
-		await this.setStatus(id, "releasing", {
-			agentTokenHash: null,
-			ipv4: null,
-			releasedAt: new Date(),
-			status: "released",
+		log.info("node image changed", {
+			generation: workload.generation + 1,
+			id,
+			service,
 		});
-		log.info("node released", { id });
-	}
-
-	/**
-	 * At boot: create the nodes still `requested` (not while starts are
-	 * paused), create again the ones a stopped process left `provisioning`
-	 * (every ARM call is idempotent) and delete the ones left `releasing`.
-	 * Returns how many nodes it picked up.
-	 */
-	async resume(now = new Date()): Promise<number> {
-		const stale = new Date(now.getTime() - STALE_OPERATION_MS);
-		const nodes = await Node.find({
-			$or: [
-				{ status: "requested" },
-				{ status: "releasing" },
-				{ status: "provisioning", updatedAt: { $lt: stale } },
-			],
-		})
-			.select({ _id: 1, status: 1 })
-			.lean<Pick<NodeLean, "_id" | "status">[]>()
-			.exec();
-		for (const node of nodes) {
-			const id = node._id.toString();
-			if (node.status === "releasing") {
-				this.background(() => this.teardown(id));
-			} else {
-				this.background(() => this.provision(id, node.status));
-			}
-		}
-		return nodes.length;
+		await this.options.agents.push(id);
+		return after;
 	}
 }

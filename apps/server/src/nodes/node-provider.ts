@@ -24,6 +24,8 @@ export interface ProviderNode {
 	ports: readonly NodePort[];
 	region: string;
 	size: string;
+	/** Caller tags, copied onto every resource next to the provider's own. */
+	tags: Readonly<Record<string, string>>;
 }
 
 /** What the node's VM boots with besides its spec. */
@@ -50,17 +52,34 @@ export interface NodeProvisioner {
 	) => Promise<{ ipv4: string | null }>;
 	/** Delete every resource of the node that can bill. Idempotent. */
 	delete: (node: ProviderNode) => Promise<void>;
+	/**
+	 * Stop the VM and release its compute (no compute billed); its disk,
+	 * and the data on it, stay. Idempotent.
+	 */
+	stop: (node: ProviderNode) => Promise<void>;
+	/**
+	 * Start a stopped VM with a fresh agent token (`boot.agentToken`; the
+	 * old one is dead). The disk is the same, so the workload's data is
+	 * there. Idempotent. Answers the node's public IPv4.
+	 */
+	start: (
+		node: ProviderNode,
+		boot: ProviderBoot
+	) => Promise<{ ipv4: string | null }>;
 	/** The provider name stored on each of its nodes. */
 	readonly name: NodeProvider;
 	/**
-	 * The placement of a new node: the size asked for (absent: the
-	 * provider's default) in the provider's region. Throws
-	 * {@link nodeNotAllowed} for a size the provider does not allow.
+	 * The placement of a new node: the size and region asked for (absent:
+	 * the provider's defaults). Throws {@link nodeNotAllowed} for a size or
+	 * region the provider does not allow.
 	 */
-	placement: (size: string | undefined) => NodePlacement;
+	placement: (
+		size: string | undefined,
+		region: string | undefined
+	) => NodePlacement;
 }
 
-/** 422 `node_not_allowed`: a size or provider the config does not allow. */
+/** 422 `node_not_allowed`: a size, region, limit or provider the config does not allow. */
 export const nodeNotAllowed = (message: string) =>
 	new ApiHttpError(422, NODE_API_ERRORS.notAllowed, message);
 

@@ -10,6 +10,7 @@ import {
 	SNAT_CHAIN,
 	SNAT_ENV_KEY,
 } from "@alchemy/shared/fleet";
+import { NODE_WORKLOAD_BRIDGE } from "@alchemy/shared/nodes";
 import {
 	GAME_NETWORK_BRIDGE_INTERFACE,
 	GAME_NETWORK_NAME,
@@ -48,8 +49,9 @@ export interface EgressOptions {
 /**
  * `/usr/local/sbin/alchemy-egress` (v3 H4): the container egress policy,
  * applied with iptables (nf_tables backend on Ubuntu 24.04, the same
- * backend Docker uses) to traffic entering from the game bridges
- * (`docker0` and the `alchemy` network's bridge):
+ * backend Docker uses) to traffic entering from the container bridges
+ * (`docker0`, the `alchemy` network's bridge and, on a Ryu node, the
+ * workload network's bridge `alchemynode0`, which its agent creates):
  *
  * - forwarded (DOCKER-USER): drop link-local destinations (169.254.0.0/16,
  *   the Hetzner metadata service with the VM's user data), drop SMTP unless
@@ -99,7 +101,7 @@ if [ -z "$BRIDGE" ] || [ "$BRIDGE" = "<no value>" ]; then
   ID="$(docker network inspect -f '{{.Id}}' "$NETWORK" 2>/dev/null || true)"
   BRIDGE="\${ID:+br-\${ID:0:12}}"
 fi
-IFACES="docker0 \${BRIDGE:-}"
+IFACES="docker0 \${BRIDGE:-} ${NODE_WORKLOAD_BRIDGE}"
 
 apply() {
   local ipt="$1" link_local="$2" iface

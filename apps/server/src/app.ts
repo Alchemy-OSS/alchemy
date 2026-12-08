@@ -210,7 +210,7 @@ export function createApp(deps: AppDeps) {
 		createTunnelRoutes(deps.hub, {
 			authFailures: deps.limits.authFailures,
 			ipBinding: config.agentIpBinding,
-			nodeAgents: Boolean(deps.nodes),
+			nodeAgents: deps.nodes?.agents ?? null,
 		})
 	);
 	app.route("/", createWakerRoutes(deps));

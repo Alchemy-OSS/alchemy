@@ -301,7 +301,9 @@ setTimeout(() => {
 			log.error("provisioner failed to start", { error: errorMessage(error) })
 		);
 }, 250);
-// Ryu nodes a stopped process left mid-operation (internal node API).
+// Ryu nodes a stopped process left mid-operation (internal node API), and
+// the minute sweep of node deadlines and stale steps.
+deps.nodes?.startSweeper();
 deps.nodes
 	?.resume()
 	.then((count) => {
@@ -336,6 +338,8 @@ const runtime: Runtime = {
 		await worker.stop();
 		await deps.notifier?.stop();
 		deps.hub.stop();
+		deps.nodes?.stopSweeper();
+		await deps.nodes?.settle();
 		await driver.shutdown?.();
 		await logDrains.flush();
 		await disposeAppRuntime(deps).catch(() => undefined);

@@ -26,9 +26,13 @@ export interface AzureNodeProviderOptions {
 
 /**
  * Requested nodes on Azure: one VM each in `AZURE_RESOURCE_GROUP`, in
- * `AZURE_LOCATION`, sized from `AZURE_VM_SIZE` / `AZURE_VM_SIZES`, its
- * ports open to `AZURE_NODE_INBOUND_SOURCES` only, the agent installed
- * by cloud-init (customData) with its token in userData.
+ * `AZURE_LOCATION` or a region of `AZURE_REGIONS` (each with its subnet),
+ * sized from `AZURE_VM_SIZE` / `AZURE_VM_SIZES`, its ports open to
+ * `AZURE_NODE_INBOUND_SOURCES` only, a public IPv4 unless
+ * `AZURE_NODE_PUBLIC_IP=false`, the agent installed by cloud-init
+ * (customData) with its role and token in userData. Stop deallocates
+ * (disk kept, no compute billed); start writes a fresh token to userData
+ * first, so the old token is dead before the VM runs again.
  */
 export class AzureNodeProvider implements NodeProvisioner {
 	readonly name = "azure" as const;
@@ -38,7 +42,7 @@ export class AzureNodeProvider implements NodeProvisioner {
 		this.options = options;
 	}
 
-	placement(size: string | undefined): NodePlacement {
+	placement(size: string | undefined, region: string | undefined): NodePlacement {
 		const { azure } = this.options;
 		const chosen = size ?? azure.vmSize;
 		if (!azure.sizes.includes(chosen)) {
@@ -46,25 +50,44 @@ export class AzureNodeProvider implements NodeProvisioner {
 				`Size ${chosen} is not allowed (allowed: ${azure.sizes.join(", ")})`
 			);
 		}
-		return { region: azure.location, size: chosen };
+		const where = region ?? azure.location;
+		if (!azure.regions.has(where)) {
+			throw nodeNotAllowed(
+				`Region ${where} is not allowed (allowed: ${[...azure.regions.keys()].join(", ")})`
+			);
+		}
+		return { region: where, size: chosen };
 	}
 
 	/** The node's Azure spec: its ports, open to the configured gateway sources only. */
 	private spec(node: ProviderNode): NodeSpec {
+		const { azure } = this.options;
 		return {
 			id: node.id,
 			kind: node.kind,
 			ports: [...node.ports],
+			publicIp: azure.nodePublicIp,
+			region: node.region,
 			size: node.size,
-			sources: this.options.azure.nodeInboundSources,
+			sources: azure.nodeInboundSources,
+			tags: node.tags,
 		};
+	}
+
+	private agentEnv(node: ProviderNode, boot: ProviderBoot): string {
+		return azureAgentEnv({
+			controlPlaneUrl: this.options.controlPlaneUrl,
+			nodeId: node.id,
+			role: "node",
+			token: boot.agentToken,
+		});
 	}
 
 	async create(
 		node: ProviderNode,
 		boot: ProviderBoot
 	): Promise<{ ipv4: string | null }> {
-		const { azure, controlPlaneUrl, sshKeys, vms } = this.options;
+		const { azure, sshKeys, vms } = this.options;
 		const spec = this.spec(node);
 		await vms.create(spec, {
 			customData: azureNodeCustomData({
@@ -72,13 +95,24 @@ export class AzureNodeProvider implements NodeProvisioner {
 				agentBundleUrl: azure.agentBundleUrl,
 				authorizedKeys: splitList(sshKeys ?? undefined),
 			}),
-			userData: azureAgentEnv({
-				controlPlaneUrl,
-				nodeId: node.id,
-				token: boot.agentToken,
-			}),
+			userData: this.agentEnv(node, boot),
 		});
-		return { ipv4: await vms.publicIpv4(spec) };
+		return { ipv4: spec.publicIp ? await vms.publicIpv4(spec) : null };
+	}
+
+	stop(node: ProviderNode): Promise<void> {
+		return this.options.vms.deallocate(this.spec(node));
+	}
+
+	async start(
+		node: ProviderNode,
+		boot: ProviderBoot
+	): Promise<{ ipv4: string | null }> {
+		const { vms } = this.options;
+		const spec = this.spec(node);
+		await vms.setUserData(spec, this.agentEnv(node, boot));
+		await vms.start(spec);
+		return { ipv4: spec.publicIp ? await vms.publicIpv4(spec) : null };
 	}
 
 	delete(node: ProviderNode): Promise<void> {

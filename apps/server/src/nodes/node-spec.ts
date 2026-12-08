@@ -18,12 +18,18 @@ export interface NodeSpec {
 	id: string;
 	kind: NodeKind;
 	ports: NodePort[];
+	/** Whether the node gets its own public IPv4 (game servers always do). */
+	publicIp: boolean;
+	/** Region of the node; absent: the provider's default. */
+	region?: string;
 	size: string;
 	/**
 	 * Sources the ports are open to (IPv4 CIDRs or an Azure service tag);
 	 * empty: no inbound rule at all.
 	 */
 	sources: readonly string[];
+	/** Caller tags copied onto every resource (next to Alchemy's own). */
+	tags: Readonly<Record<string, string>>;
 }
 
 /**
@@ -62,7 +68,9 @@ export function gameServerNodeSpec(
 		id: server._id.toString(),
 		kind: "game_server",
 		ports,
+		publicIp: true,
 		size,
 		sources: [INTERNET_SOURCE],
+		tags: {},
 	};
 }

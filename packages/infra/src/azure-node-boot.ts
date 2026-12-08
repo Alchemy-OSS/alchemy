@@ -36,6 +36,11 @@ export interface AzureAgentEnvInput {
 	controlPlaneUrl: string;
 	/** Id the agent dials as (`x-server-id`): the game server or the node. */
 	nodeId: string;
+	/**
+	 * `node`: the agent of a Ryu node (runs the node's workload, apps/agent
+	 * src/node); absent or `game`: a game server's agent.
+	 */
+	role?: "game" | "node";
 	/** Plain agent token of this start (only its sha256 is stored). */
 	token: string;
 }
@@ -50,6 +55,7 @@ export function azureAgentEnv(input: AzureAgentEnvInput): string {
 		// Not a Hetzner VM: no Hetzner metadata lookup.
 		"AGENT_METADATA_URL=",
 		"AGENT_REQUIRE_IMAGE_DIGEST=true",
+		`AGENT_ROLE=${input.role ?? "game"}`,
 		"AGENT_RUNTIME=docker",
 		`AGENT_SERVER_ID=${input.nodeId}`,
 		// AGENT_STATE_DIR: the agent's default (/var/lib/alchemy-agent, made by the boot script).

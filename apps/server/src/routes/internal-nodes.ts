@@ -4,6 +4,7 @@ import {
 	NODE_IDEMPOTENCY_HEADER,
 	NodeIdempotencyKeySchema,
 	NodeListQuerySchema,
+	NodePatchSchema,
 	NodeRequestSchema,
 } from "@alchemy/shared/nodes";
 import { Hono, type MiddlewareHandler } from "hono";
@@ -46,9 +47,12 @@ export function serviceForKey(
 
 /**
  * The internal node API another service (Ryu) calls to get compute nodes:
- * request, read, list and release, each with `Authorization: Bearer <key>`
- * of a `NODE_API_KEYS` service. A caller only ever sees its own nodes.
- * Not mounted unless the node API and a node provider are configured.
+ * request, read, list, stop, start, change the workload image and
+ * release, each with `Authorization: Bearer <key>` of a `NODE_API_KEYS`
+ * service. A caller only ever sees its own nodes. While starts are paused
+ * (`SERVER_STARTS_PAUSED=1`) request, start and image change answer 503
+ * `starts_paused`; reads, stop and release keep working. Not mounted
+ * unless the node API and a node provider are configured.
  */
 export function createInternalNodeRoutes(
 	deps: Pick<AppDeps, "config" | "limits" | "nodes">
@@ -107,6 +111,32 @@ export function createInternalNodeRoutes(
 		c.json({
 			node: nodeView(await nodes.get(c.get("service"), c.req.param("id"))),
 		})
+	);
+	routes.patch("/nodes/:id", async (c) => {
+		const patch = await readJson(c, NodePatchSchema);
+		return c.json({
+			node: nodeView(
+				await nodes.patch(c.get("service"), c.req.param("id"), patch)
+			),
+		});
+	});
+	routes.post("/nodes/:id/stop", async (c) =>
+		c.json(
+			{
+				node: nodeView(await nodes.stop(c.get("service"), c.req.param("id"))),
+			},
+			202
+		)
+	);
+	routes.post("/nodes/:id/start", async (c) =>
+		c.json(
+			{
+				node: nodeView(
+					await nodes.start(c.get("service"), c.req.param("id"))
+				),
+			},
+			202
+		)
 	);
 	routes.delete("/nodes/:id", async (c) =>
 		c.json(

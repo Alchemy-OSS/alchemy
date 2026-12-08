@@ -24,9 +24,13 @@ export const AZURE_ENV = {
 	agentBundleUrl: "AZURE_AGENT_BUNDLE_URL",
 	clientId: "AZURE_CLIENT_ID",
 	clientSecret: "AZURE_CLIENT_SECRET",
+	/** Dev only (refused in production): a loopback fake of ARM and Entra (`bun run dev:fake-azure`). */
+	devArmUrl: "AZURE_DEV_ARM_URL",
 	image: "AZURE_VM_IMAGE",
 	location: "AZURE_LOCATION",
 	nodeInboundSources: "AZURE_NODE_INBOUND_SOURCES",
+	nodePublicIp: "AZURE_NODE_PUBLIC_IP",
+	regions: "AZURE_REGIONS",
 	resourceGroup: "AZURE_RESOURCE_GROUP",
 	sizes: "AZURE_VM_SIZES",
 	subnetId: "AZURE_SUBNET_ID",
@@ -66,6 +70,8 @@ export interface AzureConfig {
 	agentBundleUrl: string;
 	clientId: string;
 	clientSecret: string;
+	/** `AZURE_DEV_ARM_URL`: where ARM and Entra are faked (never in production); null = Azure itself. */
+	devArmUrl: string | null;
 	image: AzureImage;
 	/** Region of every node (`southeastasia`). */
 	location: string;
@@ -74,6 +80,18 @@ export interface AzureConfig {
 	 * else reaches a Ryu node); empty: a Ryu node has no inbound rule.
 	 */
 	nodeInboundSources: readonly string[];
+	/**
+	 * Whether a Ryu node gets its own static public IPv4 (default true).
+	 * False: its NIC has none and outbound goes through the subnet's NAT
+	 * gateway (which the operator must have attached). Game servers always
+	 * get one: players reach them on it.
+	 */
+	nodePublicIp: boolean;
+	/**
+	 * Regions a node request may name, each with the subnet its NICs join;
+	 * `location` with `subnetId` is always the first.
+	 */
+	regions: ReadonlyMap<string, string>;
 	resourceGroup: string;
 	/** Sizes a node request may ask for (the default size included). */
 	sizes: readonly string[];
@@ -90,6 +108,7 @@ const SUBNET_ID =
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RESOURCE_GROUP = /^[\w.()-]{1,90}$/;
 const IMAGE_PART = /^[A-Za-z0-9._-]{1,64}$/;
+const LOOPBACK_URL = /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$/;
 
 function parseImage(value: string): AzureImage {
 	const parts = value.split(":");
@@ -134,9 +153,12 @@ export function parseAzureConfig(
 		agentBundleUrl: read("agentBundleUrl"),
 		clientId: read("clientId"),
 		clientSecret: read("clientSecret"),
+		devArmUrl: value("devArmUrl"),
 		image: parseImage(value("image") ?? DEFAULT_AZURE_IMAGE),
 		location: read("location").toLowerCase(),
 		nodeInboundSources: splitList(text(env[AZURE_ENV.nodeInboundSources])),
+		nodePublicIp: value("nodePublicIp")?.toLowerCase() !== "false",
+		regions: new Map(),
 		resourceGroup: read("resourceGroup"),
 		sizes: [],
 		subnetId: read("subnetId"),
@@ -183,6 +205,25 @@ export function parseAzureConfig(
 			`has "${source}", not a gateway IPv4 address or CIDR (never /0)`
 		);
 	}
+	config.regions = parseRegions(
+		text(env[AZURE_ENV.regions]),
+		config.location,
+		config.subnetId
+	);
+	check(
+		["true", "false", null].includes(
+			value("nodePublicIp")?.toLowerCase() ?? null
+		),
+		AZURE_ENV.nodePublicIp,
+		'must be "true" or "false"'
+	);
+	check(
+		config.devArmUrl === null ||
+			(LOOPBACK_URL.test(config.devArmUrl) &&
+				text(env.NODE_ENV) !== "production"),
+		AZURE_ENV.devArmUrl,
+		"is a dev-only fake (http://127.0.0.1:<port>) and is refused when NODE_ENV=production"
+	);
 	check(
 		config.agentBundleUrl.startsWith("https://"),
 		AZURE_ENV.agentBundleUrl,
@@ -194,6 +235,36 @@ export function parseAzureConfig(
 		"must be 64 hex digits"
 	);
 	return config;
+}
+
+/**
+ * `AZURE_REGIONS="<region>=<subnet id>,..."`: further regions a node may be
+ * placed in, each with its own subnet (a NIC must join a subnet of the
+ * VM's region). The default region (`AZURE_LOCATION`, `AZURE_SUBNET_ID`)
+ * is always allowed.
+ */
+function parseRegions(
+	raw: string | null,
+	location: string,
+	subnetId: string
+): Map<string, string> {
+	const regions = new Map([[location, subnetId]]);
+	for (const entry of splitList(raw)) {
+		const index = entry.indexOf("=");
+		const region = entry.slice(0, index).trim().toLowerCase();
+		const subnet = entry.slice(index + 1).trim();
+		const known = regions.get(region);
+		check(
+			index > 0 &&
+				AZURE_REGION_PATTERN.test(region) &&
+				SUBNET_ID.test(subnet) &&
+				(known === undefined || (region === location && known === subnet)),
+			AZURE_ENV.regions,
+			'entries are "<region>=<subnet resource id>", one per region'
+		);
+		regions.set(region, subnet);
+	}
+	return regions;
 }
 
 /** `PROVISIONER_DRIVER=azure` has its Azure settings. */

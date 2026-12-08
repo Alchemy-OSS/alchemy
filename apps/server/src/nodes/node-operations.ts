@@ -1,0 +1,373 @@
+import { toObjectId } from "@alchemy/db/ids";
+import { Node, type NodeLean } from "@alchemy/db/models/node.model";
+import type { NodeErrorCode, NodeStatus } from "@alchemy/shared/nodes";
+
+import { createLogger, errorMessage } from "../lib/logger";
+import type { StartsSwitch } from "../lib/starts-paused";
+import { generateAgentToken, hashToken } from "../lib/tokens";
+import { ERROR_MAX_CHARS, nodeFailureOf } from "./node-errors";
+import type { NodeProviders } from "./node-provider";
+import { providerNode } from "./node-view";
+
+const log = createLogger("nodes");
+
+/** A node left mid-operation this long ago was dropped by a stopped API. */
+export const STALE_OPERATION_MS = 30 * 60_000;
+
+/** Statuses of an operation in flight (picked up again once stale). */
+const IN_FLIGHT: readonly NodeStatus[] = [
+	"provisioning",
+	"stopping",
+	"starting",
+	"releasing",
+];
+
+export interface NodeOperationsOptions extends StartsSwitch {
+	/** Close the node's agent tunnel (its VM stopped or is going away). */
+	disconnect: (id: string) => void;
+	providers: NodeProviders;
+	/** A workload not healthy this long after its VM is up fails the node. */
+	workloadDeadlineMs: number;
+}
+
+/** `$set` of a node becoming `running` now: fresh agent and workload clocks. */
+function runningSet(
+	node: NodeLean,
+	ipv4: string | null,
+	now: Date
+): Record<string, unknown> {
+	return {
+		agentConnectedAt: null,
+		error: null,
+		errorCode: null,
+		ipv4,
+		readyAt: node.readyAt ?? now,
+		runningSince: now,
+		status: "running",
+		...(node.workload
+			? {
+					"workload.healthyAt": null,
+					"workload.since": now,
+					"workload.state": "pending",
+				}
+			: {}),
+	};
+}
+
+/**
+ * The cloud side of the node lifecycle, run in the background of the API
+ * process: create, stop (deallocate), start, delete, the boot pickup of
+ * what a stopped process left, and the periodic sweep (stale operations,
+ * the agent and workload deadlines). Each step claims the node with a
+ * status compare-and-set, so one process does it; a step that finds the
+ * node released meanwhile deletes what it made.
+ */
+export class NodeOperations {
+	private readonly options: NodeOperationsOptions;
+	private readonly running = new Set<Promise<void>>();
+	/** Nodes with a step running in this process (the sweep leaves them alone). */
+	private readonly busy = new Set<string>();
+
+	constructor(options: NodeOperationsOptions) {
+		this.options = options;
+	}
+
+	/** Resolves when every background step started so far has ended (tests, shutdown). */
+	async settle(): Promise<void> {
+		while (this.running.size > 0) {
+			await Promise.allSettled([...this.running]);
+		}
+	}
+
+	/** Run a step in the background, at most one per node in this process. */
+	background(id: string, work: () => Promise<void>): void {
+		if (this.busy.has(id)) {
+			return;
+		}
+		this.busy.add(id);
+		const task = work()
+			.catch((error: unknown) =>
+				log.error("node operation failed", { error: errorMessage(error), id })
+			)
+			.finally(() => {
+				this.busy.delete(id);
+				this.running.delete(task);
+			});
+		this.running.add(task);
+	}
+
+	private async setStatus(
+		id: string,
+		from: NodeStatus,
+		set: Record<string, unknown>
+	): Promise<boolean> {
+		const result = await Node.updateOne(
+			{ _id: toObjectId(id), status: from },
+			{ $set: set }
+		).exec();
+		return result.modifiedCount === 1;
+	}
+
+	/** Create the node's VM; claimed atomically, so one process does it. */
+	async provision(id: string, from: NodeStatus = "requested"): Promise<void> {
+		if (this.options.startsPaused) {
+			log.info("starts paused: node left requested", { id });
+			return;
+		}
+		const token = generateAgentToken();
+		const claimed = await Node.findOneAndUpdate(
+			{ _id: toObjectId(id), status: from },
+			{
+				$set: {
+					agentTokenHash: hashToken(token),
+					error: null,
+					errorCode: null,
+					status: "provisioning",
+				},
+			},
+			{ returnDocument: "after" }
+		)
+			.lean<NodeLean>()
+			.exec();
+		if (!claimed) {
+			return;
+		}
+		const started = Date.now();
+		try {
+			const { ipv4 } = await this.options.providers
+				.of(claimed.provider)
+				.create(providerNode(claimed), { agentToken: token });
+			const ready = await this.setStatus(
+				id,
+				"provisioning",
+				runningSet(claimed, ipv4, new Date())
+			);
+			log.info("node running", {
+				id,
+				ipv4,
+				seconds: (Date.now() - started) / 1000,
+			});
+			if (!ready) {
+				// Released while it was being created.
+				await this.teardown(id);
+			}
+		} catch (error) {
+			const failure = nodeFailureOf(error);
+			log.error("node provisioning failed", {
+				code: failure.code,
+				error: failure.message,
+				id,
+			});
+			const failed = await this.setStatus(id, "provisioning", {
+				error: failure.message,
+				errorCode: failure.code,
+				status: "failed",
+			});
+			if (!failed) {
+				await this.teardown(id);
+			}
+		}
+	}
+
+	/** Deallocate the node's VM (disk kept); `stopping` -> `stopped`. */
+	async deallocate(id: string): Promise<void> {
+		const node = await Node.findById(id).lean<NodeLean>().exec();
+		if (node?.status !== "stopping") {
+			return;
+		}
+		try {
+			await this.options.providers.of(node.provider).stop(providerNode(node));
+		} catch (error) {
+			const failure = nodeFailureOf(error);
+			log.error("node stop failed; retried by the next stop or the sweep", {
+				error: failure.message,
+				id,
+			});
+			await this.setStatus(id, "stopping", {
+				error: failure.message,
+				errorCode: failure.code,
+			});
+			return;
+		}
+		const stopped = await this.setStatus(id, "stopping", {
+			agentConnectedAt: null,
+			// The VM is off: its token is dead, start writes a new one.
+			agentTokenHash: null,
+			error: null,
+			errorCode: null,
+			status: "stopped",
+			...(node.workload ? { "workload.state": "exited" } : {}),
+		});
+		this.options.disconnect(id);
+		if (stopped) {
+			log.info("node stopped", { id });
+		} else {
+			await this.teardown(id);
+		}
+	}
+
+	/**
+	 * Start the deallocated VM with a fresh agent token (written to the VM
+	 * before it starts); `starting` -> `running`. A failure leaves it
+	 * `stopped` with `errorCode` set (start can be asked again).
+	 */
+	async boot(id: string): Promise<void> {
+		const node = await Node.findById(id).lean<NodeLean>().exec();
+		if (node?.status !== "starting") {
+			return;
+		}
+		if (this.options.startsPaused) {
+			await this.setStatus(id, "starting", { status: "stopped" });
+			log.info("starts paused: node left stopped", { id });
+			return;
+		}
+		const token = generateAgentToken();
+		if (
+			!(await this.setStatus(id, "starting", {
+				agentTokenHash: hashToken(token),
+			}))
+		) {
+			return await this.teardown(id);
+		}
+		try {
+			const { ipv4 } = await this.options.providers
+				.of(node.provider)
+				.start(providerNode(node), { agentToken: token });
+			const ready = await this.setStatus(
+				id,
+				"starting",
+				runningSet(node, ipv4, new Date())
+			);
+			if (ready) {
+				log.info("node started", { id, ipv4 });
+			} else {
+				await this.teardown(id);
+			}
+		} catch (error) {
+			const failure = nodeFailureOf(error);
+			log.error("node start failed", {
+				code: failure.code,
+				error: failure.message,
+				id,
+			});
+			const back = await this.setStatus(id, "starting", {
+				agentTokenHash: null,
+				error: failure.message,
+				errorCode: failure.code,
+				status: "stopped",
+			});
+			if (!back) {
+				await this.teardown(id);
+			}
+		}
+	}
+
+	/** Delete the node's cloud resources and mark it released. */
+	async teardown(id: string): Promise<void> {
+		const node = await Node.findById(id).lean<NodeLean>().exec();
+		if (node?.status !== "releasing") {
+			return;
+		}
+		this.options.disconnect(id);
+		try {
+			await this.options.providers.of(node.provider).delete(providerNode(node));
+		} catch (error) {
+			const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
+			log.error("node release failed; retried by the sweep", {
+				error: message,
+				id,
+			});
+			await this.setStatus(id, "releasing", { error: message });
+			return;
+		}
+		await this.setStatus(id, "releasing", {
+			agentTokenHash: null,
+			ipv4: null,
+			releasedAt: new Date(),
+			status: "released",
+		});
+		log.info("node released", { id });
+	}
+
+	/** Run the step a node in `status` is waiting for. */
+	private pickUp(id: string, status: NodeStatus): void {
+		const step: Partial<Record<NodeStatus, () => Promise<void>>> = {
+			provisioning: () => this.provision(id, "provisioning"),
+			releasing: () => this.teardown(id),
+			requested: () => this.provision(id, "requested"),
+			starting: () => this.boot(id),
+			stopping: () => this.deallocate(id),
+		};
+		const work = step[status];
+		if (work) {
+			this.background(id, work);
+		}
+	}
+
+	/**
+	 * At boot: create the nodes still `requested` (not while starts are
+	 * paused), delete the ones left `releasing`, and run again the steps a
+	 * stopped process left in flight for {@link STALE_OPERATION_MS} (every
+	 * provider call is idempotent). Returns how many nodes it picked up.
+	 */
+	async resume(now = new Date()): Promise<number> {
+		const stale = new Date(now.getTime() - STALE_OPERATION_MS);
+		const nodes = await Node.find({
+			$or: [
+				{ status: { $in: ["requested", "releasing"] } },
+				{ status: { $in: IN_FLIGHT }, updatedAt: { $lt: stale } },
+			],
+		})
+			.select({ _id: 1, status: 1 })
+			.lean<Pick<NodeLean, "_id" | "status">[]>()
+			.exec();
+		for (const node of nodes) {
+			this.pickUp(node._id.toString(), node.status);
+		}
+		return nodes.length;
+	}
+
+	/**
+	 * The periodic sweep: steps left in flight for {@link STALE_OPERATION_MS}
+	 * (another process stopped, or a failed delete or stop) run again, and
+	 * running nodes past the deadline fail: no agent connection since the
+	 * VM came up (`agent_never_connected`), or a workload generation not
+	 * healthy since it was handed over (`workload_unhealthy`).
+	 */
+	async sweep(now = new Date()): Promise<number> {
+		const stale = new Date(now.getTime() - STALE_OPERATION_MS);
+		const left = await Node.find({
+			status: { $in: IN_FLIGHT },
+			updatedAt: { $lt: stale },
+		})
+			.select({ _id: 1, status: 1 })
+			.lean<Pick<NodeLean, "_id" | "status">[]>()
+			.exec();
+		for (const node of left) {
+			this.pickUp(node._id.toString(), node.status);
+		}
+		const { workloadDeadlineMs } = this.options;
+		const cutoff = new Date(now.getTime() - workloadDeadlineMs);
+		const minutes = Math.round(workloadDeadlineMs / 60_000);
+		const fail = (filter: Record<string, unknown>, code: NodeErrorCode, error: string) =>
+			Node.updateMany(
+				{ status: "running", ...filter },
+				{ $set: { error, errorCode: code, status: "failed" } }
+			).exec();
+		const silent = await fail(
+			{ agentConnectedAt: null, runningSince: { $lt: cutoff } },
+			"agent_never_connected",
+			`The node's agent did not connect within ${minutes} minutes of the VM starting`
+		);
+		const unhealthy = await fail(
+			{ "workload.healthyAt": null, "workload.since": { $lt: cutoff } },
+			"workload_unhealthy",
+			`The workload did not pass its health check within ${minutes} minutes`
+		);
+		const failed = silent.modifiedCount + unhealthy.modifiedCount;
+		if (failed > 0) {
+			log.warn("nodes failed their deadline", { count: failed });
+		}
+		return left.length + failed;
+	}
+}

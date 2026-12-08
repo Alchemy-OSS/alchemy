@@ -9,9 +9,11 @@ import { nsgRules } from "./nsg-rules";
  * The Azure resources of one node, created and removed through ARM
  * ({@link ArmClient}): a network security group (./nsg-rules.ts: closed
  * unless the config names a source, mail ports denied outbound), a
- * static Standard public IPv4, a NIC in the configured subnet and the VM
- * (Ubuntu, OS disk deleted with it). Names derive from the node id, so
- * every call is idempotent and nothing but the id has to be stored.
+ * static Standard public IPv4 (unless the spec has none), a NIC in the
+ * subnet of the node's region and the VM (Ubuntu, OS disk deleted with
+ * it). Names derive from the node id, so every call is idempotent and
+ * nothing but the id has to be stored. Every resource carries
+ * `alchemy-managed` and the node's caller tags.
  */
 
 export const NETWORK_API_VERSION = "2024-05-01";
@@ -122,12 +124,28 @@ export class AzureVms {
 		return `${this.group()}/providers/Microsoft.Compute/virtualMachines/${azureNames(spec).vm}`;
 	}
 
-	private tags(spec: Pick<NodeSpec, "id" | "kind">): Record<string, string> {
+	/** Caller tags first, so Alchemy's own tags always win. */
+	private tags(spec: NodeSpec): Record<string, string> {
 		return {
+			...spec.tags,
 			[AZURE_MANAGED_TAG]: "true",
 			"alchemy-node-id": spec.id,
 			"alchemy-node-kind": spec.kind,
 		};
+	}
+
+	/** The node's region (the config's default location when the spec names none). */
+	private location(spec: NodeSpec): string {
+		return spec.region ?? this.config.location;
+	}
+
+	/** The subnet of the node's region (`AZURE_REGIONS`, else `AZURE_SUBNET_ID`). */
+	private subnet(spec: NodeSpec): string {
+		const subnet = this.config.regions.get(this.location(spec));
+		if (!subnet) {
+			throw new Error(`Region ${this.location(spec)} has no subnet configured`);
+		}
+		return subnet;
 	}
 
 	/** Create or update the node's NSG (./nsg-rules.ts). */
@@ -139,7 +157,7 @@ export class AzureVms {
 		await this.arm.call({
 			apiVersion: NETWORK_API_VERSION,
 			body: {
-				location: this.config.location,
+				location: this.location(spec),
 				properties: { securityRules: nsgRules(spec) },
 				tags: this.tags(spec),
 			},
@@ -154,7 +172,7 @@ export class AzureVms {
 		await this.arm.call({
 			apiVersion: NETWORK_API_VERSION,
 			body: {
-				location: this.config.location,
+				location: this.location(spec),
 				properties: {
 					publicIPAddressVersion: "IPv4",
 					publicIPAllocationMethod: "Static",
@@ -171,21 +189,21 @@ export class AzureVms {
 	private async ensureNic(
 		spec: NodeSpec,
 		nsgId: string,
-		ipId: string
+		ipId: string | null
 	): Promise<string> {
 		const path = this.networkPath("networkInterfaces", azureNames(spec).nic);
 		await this.arm.call({
 			apiVersion: NETWORK_API_VERSION,
 			body: {
-				location: this.config.location,
+				location: this.location(spec),
 				properties: {
 					ipConfigurations: [
 						{
 							name: "primary",
 							properties: {
 								privateIPAllocationMethod: "Dynamic",
-								publicIPAddress: { id: ipId },
-								subnet: { id: this.config.subnetId },
+								...(ipId ? { publicIPAddress: { id: ipId } } : {}),
+								subnet: { id: this.subnet(spec) },
 							},
 						},
 					],
@@ -213,14 +231,14 @@ export class AzureVms {
 	/** Create the network resources and the VM; resolves once it is provisioned. */
 	async create(spec: NodeSpec, boot: NodeBoot): Promise<void> {
 		const nsgId = await this.ensureNsg(spec);
-		const ipId = await this.ensurePublicIp(spec);
+		const ipId = spec.publicIp ? await this.ensurePublicIp(spec) : null;
 		const nicId = await this.ensureNic(spec, nsgId, ipId);
 		const names = azureNames(spec);
 		const { image } = this.config;
 		await this.arm.call({
 			apiVersion: COMPUTE_API_VERSION,
 			body: {
-				location: this.config.location,
+				location: this.location(spec),
 				properties: {
 					diagnosticsProfile: { bootDiagnostics: { enabled: true } },
 					hardwareProfile: { vmSize: spec.size },

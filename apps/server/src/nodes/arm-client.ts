@@ -57,6 +57,11 @@ export interface ArmCredentials {
 }
 
 export interface ArmClientOptions extends ArmCredentials {
+	/**
+	 * Where ARM and Entra answer instead of Azure: only the dev fake
+	 * (`AZURE_DEV_ARM_URL`, refused in production by the config).
+	 */
+	baseUrl?: string;
 	fetch?: typeof fetch;
 	/** Give up waiting for one long-running operation after this long. */
 	operationTimeoutMs?: number;
@@ -110,6 +115,8 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 	const doFetch = options.fetch ?? fetch;
 	const wait = options.sleep ?? defaultSleep;
 	const timeoutMs = options.operationTimeoutMs ?? DEFAULT_OPERATION_TIMEOUT_MS;
+	const armBase = options.baseUrl ?? ARM_BASE_URL;
+	const loginBase = options.baseUrl ?? LOGIN_BASE_URL;
 	let token: Token | null = null;
 
 	async function bearer(): Promise<string> {
@@ -117,7 +124,7 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 			return token.value;
 		}
 		const response = await doFetch(
-			`${LOGIN_BASE_URL}/${encodeURIComponent(options.tenantId)}/oauth2/v2.0/token`,
+			`${loginBase}/${encodeURIComponent(options.tenantId)}/oauth2/v2.0/token`,
 			{
 				body: new URLSearchParams({
 					client_id: options.clientId,
@@ -215,6 +222,14 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 		if (!pollUrl) {
 			return;
 		}
+		// The bearer token goes only to ARM itself, never to another host.
+		if (!pollUrl.startsWith(`${armBase}/`)) {
+			throw new ArmError(
+				502,
+				"UnexpectedOperationHost",
+				"operation status URL is not on the ARM host"
+			);
+		}
 		const deadline = Date.now() + timeoutMs;
 		let delay = retryAfterMs(response, MIN_POLL_MS);
 		for (;;) {
@@ -271,7 +286,7 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 			"api-version": request.apiVersion,
 			...request.query,
 		});
-		const url = `${ARM_BASE_URL}${request.path}?${query}`;
+		const url = `${armBase}${request.path}?${query}`;
 		const response = await send(url, request.method, request.body);
 		if (response.status === 404 && request.notFoundOk) {
 			await response.body?.cancel();

@@ -9,11 +9,8 @@ import { errorBody } from "../lib/errors";
 import { createLogger } from "../lib/logger";
 import type { TokenBucketLimiter } from "../lib/rate-limit";
 import { matchTokenHash } from "../lib/tokens";
-import {
-	authenticateNodeAgent,
-	type NodeAgentAuth,
-	nodeAgentSocket,
-} from "../nodes/node-agent";
+import { authenticateNodeAgent, type NodeAgentAuth } from "../nodes/node-agent";
+import type { NodeAgentHub } from "../nodes/node-agent-hub";
 import type { AgentConnection, TunnelHub } from "./hub";
 
 const log = createLogger("tunnel.route");
@@ -101,8 +98,8 @@ export interface TunnelRouteOptions {
 	authFailures?: TokenBucketLimiter;
 	/** AGENT_IP_BINDING. */
 	ipBinding?: boolean;
-	/** Accept the agents of Ryu nodes too (the internal node API is on). */
-	nodeAgents?: boolean;
+	/** The hub of Ryu node agents: given, their agents are accepted too (the internal node API is on). */
+	nodeAgents?: NodeAgentHub | null;
 }
 
 /** Seconds this address is still blocked for after failed authentications. */
@@ -173,7 +170,7 @@ export function createTunnelRoutes(
 			}
 			const { auth, nodeAuth } = await authenticateAny(
 				c.req.raw.headers,
-				options.nodeAgents === true
+				Boolean(options.nodeAgents)
 			);
 			if (nodeAuth) {
 				c.set("nodeAuth", nodeAuth);
@@ -208,13 +205,24 @@ export function createTunnelRoutes(
 		},
 		upgradeWebSocket((c) => {
 			const nodeAuth = c.get("nodeAuth") as NodeAgentAuth | null;
-			if (nodeAuth) {
-				const node = nodeAgentSocket(nodeAuth);
+			if (nodeAuth && options.nodeAgents) {
+				const node = options.nodeAgents.handlers(nodeAuth);
 				return {
 					onClose: node.onClose,
-					onError: node.onError,
+					onError: node.onClose,
+					onMessage: (event) => {
+						const { data } = event;
+						node.onMessage(
+							typeof data === "string"
+								? data
+								: new TextDecoder().decode(data as ArrayBuffer)
+						);
+					},
 					onOpen: (_event, ws) =>
-						node.onOpen({ send: (data) => ws.send(data) }),
+						node.onOpen({
+							close: (code, reason) => ws.close(code, reason),
+							send: (data) => ws.send(data),
+						}),
 				};
 			}
 			const auth = c.get("agentAuth") as AgentAuth;
