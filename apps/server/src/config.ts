@@ -19,15 +19,13 @@ import {
 } from "@alchemy/shared/observability";
 import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 
-import {
-	type AzureConfig,
-	assertAzureConfig,
-	type NodeApiConfig,
-	parseAzureConfig,
-	parseNodeApiConfig,
-} from "./config-azure";
 import { type EmailConfig, parseEmailConfig } from "./config-email";
 import { parseHetznerLimits } from "./config-hetzner";
+import {
+	assertNodeConfig,
+	type NodeConfig,
+	parseNodeConfig,
+} from "./config-nodes";
 import { type E2eConfig, parseE2eConfig } from "./config-seams";
 import { blank, splitList, truthy } from "./config-values";
 import type { CoercedEnvSchema } from "./env";
@@ -37,7 +35,7 @@ import { assertProductionConfig } from "./production-guard";
 
 export type ProvisionerDriverName = "local" | "alchemy" | "azure";
 
-export interface AppConfig extends EmailConfig {
+export interface AppConfig extends EmailConfig, NodeConfig {
 	/** v4 F4: operators (ADMIN_EMAILS, lower-cased); empty = no /admin. */
 	adminEmails: ReadonlySet<string>;
 	/** v4 F4: bearer token of /internal/admin/v1/fleet/*; null = not mounted. */
@@ -55,8 +53,6 @@ export interface AppConfig extends EmailConfig {
 	alchemyState: { kind: string; url: string | null };
 	/** SameSite of the Better Auth session cookies (v3 H14). */
 	authCookieSameSite: "lax" | "none" | "strict";
-	/** AZURE_* (config-azure.ts); null when Azure is not configured. */
-	azure: AzureConfig | null;
 	/** v4 F2: offsite backup bucket; null disables offsite backups. */
 	backupS3: BackupS3Config | null;
 	/** Legacy single platform secret (BETTER_AUTH_SECRET); see `platformSecrets`. */
@@ -103,8 +99,6 @@ export interface AppConfig extends EmailConfig {
 	metricsToken: string | null;
 	/** Native app schemes trusted by Better Auth (v3 H14, NATIVE_APP_ORIGINS). */
 	nativeAppOrigins: string[];
-	/** NODE_API_KEYS (config-azure.ts); null: the internal node API is off. */
-	nodeApi: NodeApiConfig | null;
 	nodeEnv: "development" | "production" | "test";
 	/** v6 OBS-3: Discord or Slack webhook for watchdog alerts; null = mail only. */
 	opsAlertWebhookUrl: string | null;
@@ -377,7 +371,6 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 			url: blank(env.ALCHEMY_STATE_URL),
 		},
 		authCookieSameSite: env.AUTH_COOKIE_SAME_SITE ?? "lax",
-		azure: parseAzureConfig(rawEnv),
 		backupS3: parseBackupS3Config({
 			BACKUP_S3_ACCESS_KEY_ID: env.BACKUP_S3_ACCESS_KEY_ID,
 			BACKUP_S3_BUCKET: env.BACKUP_S3_BUCKET,
@@ -398,6 +391,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		dnsZone: blank(env.GS_DNS_ZONE),
 		e2e: parseE2eConfig(env),
 		...parseEmailConfig(env),
+		...parseNodeConfig(rawEnv),
 		gameFirewallIds: blank(env.GS_GAME_FIREWALL_IDS),
 		googleApiKey: blank(env.GOOGLE_GENERATIVE_AI_API_KEY),
 		hcloudToken: blank(env.HCLOUD_TOKEN),
@@ -422,7 +416,6 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 			nativeAppOrigins.length > 0
 				? nativeAppOrigins
 				: DEFAULT_NATIVE_APP_ORIGINS,
-		nodeApi: parseNodeApiConfig(rawEnv),
 		nodeEnv: env.NODE_ENV,
 		opsAlertWebhookUrl: blank(env.OPS_ALERT_WEBHOOK_URL),
 		platformHcloudToken: separateToken(
@@ -484,7 +477,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		exactlyOne(env.ALLOW_UNBILLED_PRODUCTION),
 		(message) => process.stderr.write(`[config] WARNING ${message}\n`)
 	);
-	assertAzureConfig(config);
+	assertNodeConfig(config);
 	if (config.provisionerDriver === "alchemy" && !config.hcloudToken) {
 		throw new Error(
 			'HCLOUD_TOKEN is required when PROVISIONER_DRIVER="alchemy"'

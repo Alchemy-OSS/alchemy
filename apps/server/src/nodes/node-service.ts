@@ -3,11 +3,6 @@ import { createHash } from "node:crypto";
 import { isObjectIdString, toObjectId } from "@alchemy/db/ids";
 import { Node, type NodeLean } from "@alchemy/db/models/node.model";
 import {
-	azureAgentEnv,
-	azureNodeCustomData,
-} from "@alchemy/infra/azure-node-boot";
-import { splitList } from "@alchemy/infra/boot-shell";
-import {
 	NODE_API_ERRORS,
 	NODE_LIVE_STATUSES,
 	type NodeRequest,
@@ -15,14 +10,13 @@ import {
 	type NodeView,
 } from "@alchemy/shared/nodes";
 
-import type { AzureConfig, NodeApiConfig } from "../config-azure";
-import { ApiHttpError, conflict, notFound } from "../lib/errors";
+import type { NodeApiConfig } from "../config-nodes";
+import { conflict, notFound } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { isDuplicateKeyError } from "../lib/mongo-errors";
 import { assertStartsAllowed, type StartsSwitch } from "../lib/starts-paused";
 import { generateAgentToken, hashToken } from "../lib/tokens";
-import type { AzureVms } from "./azure-vm";
-import type { NodeSpec } from "./node-spec";
+import type { NodeProviders, ProviderNode } from "./node-provider";
 
 const log = createLogger("nodes");
 
@@ -33,12 +27,8 @@ const ERROR_MAX_CHARS = 500;
 
 export interface NodeServiceOptions extends StartsSwitch {
 	api: NodeApiConfig;
-	azure: AzureConfig;
-	/** The agents' control plane URL (`PUBLIC_API_URL`). */
-	controlPlaneUrl: string;
-	/** Operator break-glass keys (GS_SSH_KEYS). */
-	sshKeys: string | null;
-	vms: AzureVms;
+	/** The configured clouds (./node-provider.ts); the service knows no other. */
+	providers: NodeProviders;
 }
 
 /** Canonical JSON (sorted keys) of a request body, hashed. */
@@ -85,17 +75,17 @@ export function nodeView(node: NodeLean): NodeView {
 	};
 }
 
-/** A Ryu node's spec: its ports, open to the configured gateway sources only. */
-const specOf = (node: NodeLean, azure: AzureConfig): NodeSpec => ({
+/** A stored node as its provider sees it. */
+const providerNode = (node: NodeLean): ProviderNode => ({
 	id: node._id.toString(),
 	kind: node.kind,
 	ports: node.ports,
+	region: node.region,
 	size: node.size,
-	sources: azure.nodeInboundSources,
 });
 
 /**
- * Ryu nodes on Azure, for the internal node API: an idempotent request
+ * Ryu nodes on the configured providers, for the internal node API: an idempotent request
  * (one node per service and idempotency key, refused past the account's
  * cap and while starts are paused), reads, and an idempotent release.
  * Creating and deleting the cloud resources runs in the background of
@@ -139,15 +129,9 @@ export class NodeService {
 			return { created: false, node: replay };
 		}
 		assertStartsAllowed(this.options);
-		const { api, azure } = this.options;
-		const size = body.size ?? azure.vmSize;
-		if (!azure.sizes.includes(size)) {
-			throw new ApiHttpError(
-				422,
-				NODE_API_ERRORS.notAllowed,
-				`Size ${size} is not allowed (allowed: ${azure.sizes.join(", ")})`
-			);
-		}
+		const { api, providers } = this.options;
+		const provider = providers.forRequest(body.provider);
+		const { region, size } = provider.placement(body.size);
 		const live = await Node.countDocuments({
 			accountId: body.accountId,
 			service,
@@ -166,8 +150,8 @@ export class NodeService {
 				idempotencyKey,
 				kind: body.kind,
 				ports: body.ports,
-				provider: "azure",
-				region: azure.location,
+				provider: provider.name,
+				region,
 				requestHash: hash,
 				service,
 				size,
@@ -291,19 +275,11 @@ export class NodeService {
 		if (!claimed) {
 			return;
 		}
-		const spec = specOf(claimed, this.options.azure);
-		const { azure, controlPlaneUrl, sshKeys, vms } = this.options;
 		const started = Date.now();
 		try {
-			await vms.create(spec, {
-				customData: azureNodeCustomData({
-					agentBundleSha256: azure.agentBundleSha256,
-					agentBundleUrl: azure.agentBundleUrl,
-					authorizedKeys: splitList(sshKeys ?? undefined),
-				}),
-				userData: azureAgentEnv({ controlPlaneUrl, nodeId: id, token }),
-			});
-			const ipv4 = await vms.publicIpv4(spec);
+			const { ipv4 } = await this.options.providers
+				.of(claimed.provider)
+				.create(providerNode(claimed), { agentToken: token });
 			const ready = await this.setStatus(id, "provisioning", {
 				ipv4,
 				readyAt: new Date(),
@@ -338,7 +314,7 @@ export class NodeService {
 			return;
 		}
 		try {
-			await this.options.vms.delete(specOf(node, this.options.azure));
+			await this.options.providers.of(node.provider).delete(providerNode(node));
 		} catch (error) {
 			const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
 			log.error("node release failed; retried at the next boot", {

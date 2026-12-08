@@ -4,11 +4,12 @@ import {
 	IPV4_CIDR,
 } from "@alchemy/shared/nodes";
 
-import { blank, splitList } from "./config-values";
-
-/** An env value as trimmed text (coerced numbers included); null when unset or blank. */
-const text = (value: unknown): string | null =>
-	value === undefined || value === null ? null : blank(String(value));
+import {
+	checkEnv as check,
+	SHA256_HEX,
+	splitList,
+	envText as text,
+} from "./config-values";
 
 /**
  * Azure configuration of the provisioner (`PROVISIONER_DRIVER=azure` for
@@ -87,7 +88,6 @@ export interface AzureConfig {
 const SUBNET_ID =
 	/^\/subscriptions\/[0-9a-f-]{36}\/resourceGroups\/[\w.()-]{1,90}\/providers\/Microsoft\.Network\/virtualNetworks\/[\w.-]{2,64}\/subnets\/[\w.-]{1,80}$/i;
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SHA256_HEX = /^[0-9a-f]{64}$/;
 const RESOURCE_GROUP = /^[\w.()-]{1,90}$/;
 const IMAGE_PART = /^[A-Za-z0-9._-]{1,64}$/;
 
@@ -105,12 +105,6 @@ function parseImage(value: string): AzureImage {
 		string,
 	];
 	return { offer, publisher, sku, version };
-}
-
-function check(ok: boolean, name: string, rule: string): void {
-	if (!ok) {
-		throw new Error(`${name} ${rule}`);
-	}
 }
 
 /**
@@ -202,75 +196,12 @@ export function parseAzureConfig(
 	return config;
 }
 
-/** The internal node API (`/internal/nodes/v1`, Ryu). */
-export interface NodeApiConfig {
-	/** sha256 (hex) of each caller's API key, by service name. */
-	keys: ReadonlyMap<string, string>;
-	/** Live nodes one account of one service may hold. */
-	maxPerAccount: number;
-}
-
-export const NODE_API_ENV = {
-	keys: "NODE_API_KEYS",
-	maxPerAccount: "NODE_API_MAX_PER_ACCOUNT",
-} as const;
-
-/** Default of `NODE_API_MAX_PER_ACCOUNT`. */
-export const DEFAULT_NODES_PER_ACCOUNT = 3;
-
-const SERVICE_NAME = /^[a-z][a-z0-9-]{1,31}$/;
-
-/**
- * `NODE_API_KEYS="<service>=<sha256 hex of its key>,..."` (only hashes in
- * the environment). Null when unset: the routes are not mounted.
- */
-export function parseNodeApiConfig(
-	env: Record<string, unknown>
-): NodeApiConfig | null {
-	const entries = splitList(text(env[NODE_API_ENV.keys]));
-	if (entries.length === 0) {
-		return null;
-	}
-	const keys = new Map<string, string>();
-	for (const entry of entries) {
-		const [service, hash, ...rest] = entry.split("=");
-		if (
-			!(
-				service &&
-				hash &&
-				rest.length === 0 &&
-				SERVICE_NAME.test(service) &&
-				SHA256_HEX.test(hash.toLowerCase())
-			) ||
-			keys.has(service)
-		) {
-			throw new Error(
-				`${NODE_API_ENV.keys} entries are "<service>=<sha256 hex>", one per service`
-			);
-		}
-		keys.set(service, hash.toLowerCase());
-	}
-	const rawMax = text(env[NODE_API_ENV.maxPerAccount]);
-	const maxPerAccount =
-		rawMax === null ? DEFAULT_NODES_PER_ACCOUNT : Number(rawMax);
-	check(
-		Number.isInteger(maxPerAccount) && maxPerAccount >= 1,
-		NODE_API_ENV.maxPerAccount,
-		"must be a whole number of at least 1"
-	);
-	return { keys, maxPerAccount };
-}
-
-/** The Azure settings the rest of the config depends on are present. */
+/** `PROVISIONER_DRIVER=azure` has its Azure settings. */
 export function assertAzureConfig(config: {
 	azure: AzureConfig | null;
-	nodeApi: NodeApiConfig | null;
 	provisionerDriver: string;
 }): void {
 	if (config.provisionerDriver === "azure" && !config.azure) {
 		throw new Error('AZURE_* is required when PROVISIONER_DRIVER="azure"');
-	}
-	if (config.nodeApi && !config.azure) {
-		throw new Error("NODE_API_KEYS needs Azure (AZURE_*) to create nodes");
 	}
 }

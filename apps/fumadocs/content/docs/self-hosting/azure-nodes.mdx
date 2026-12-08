@@ -92,8 +92,8 @@ public IP.
 ## Internal node API
 
 The API another service (Ryu) calls to get nodes. Mounted at
-`/internal/nodes/v1` only when `NODE_API_KEYS` and the `AZURE_*` variables are
-set. Every request needs `Authorization: Bearer <key>`, where the sha256 of
+`/internal/nodes/v1` only when `NODE_API_KEYS` and at least one node provider
+(today Azure: the `AZURE_*` variables) are set. Every request needs `Authorization: Bearer <key>`, where the sha256 of
 the key is listed for a service in `NODE_API_KEYS`:
 
 ```sh
@@ -107,7 +107,7 @@ service's node answers `404`).
 
 | Method and path | Body or query | Answer |
 | --- | --- | --- |
-| `POST /internal/nodes/v1/nodes` | Header `Idempotency-Key` (8 to 128 of `A-Z a-z 0-9 _ . : -`). Body `{ "accountId", "kind": "ryu_node", "ports"?: [{ "port", "protocol": "tcp" or "udp" }], "size"? }` | `201 { node }` when created, `200 { node }` for a repeat of the same key and body |
+| `POST /internal/nodes/v1/nodes` | Header `Idempotency-Key` (8 to 128 of `A-Z a-z 0-9 _ . : -`). Body `{ "accountId", "kind": "ryu_node", "ports"?: [{ "port", "protocol": "tcp" or "udp" }], "provider"?: "azure", "size"? }` | `201 { node }` when created, `200 { node }` for a repeat of the same key and body |
 | `GET /internal/nodes/v1/nodes?accountId=` | | `200 { nodes }`, newest first (at most 100) |
 | `GET /internal/nodes/v1/nodes/{id}` | | `200 { node }` |
 | `DELETE /internal/nodes/v1/nodes/{id}` | | `202 { node }` with status `releasing` (or `released` when it already is) |
@@ -122,6 +122,24 @@ background of the API, so poll `GET .../nodes/{id}` until `running` (or
 created again (every Azure call is idempotent) and `releasing` ones are
 deleted.
 
+`accountId` is 1 to 128 of `A-Z a-z 0-9 _ . : -`; at most 20 ports. A
+request without `provider` goes to the default provider (today the only one,
+`azure`); `size` is in the provider's terms (Azure: a VM size such as
+`Standard_B2ats_v2`) and defaults to the provider's default size. The node's
+`region` is the provider's (Azure: `AZURE_LOCATION`). A repeat must send the
+same body, `provider` and `size` included, or it is a conflict.
+
+### Node providers
+
+The node service and these routes talk to one small provider interface
+(`apps/server/src/nodes/node-provider.ts`): a placement (region and allowed
+size), an idempotent create that installs and starts the agent with the
+node's token and answers the public IPv4, and an idempotent delete of
+everything that bills. Each node stores its `provider`, and its release goes
+back to that provider. Azure is the only provider today; another cloud is a
+new implementation registered in `apps/server/src/nodes/node-wiring.ts`, with
+no change to the node service or to this API's routes.
+
 Errors use the usual `{ "error": { "code", "message" } }` body:
 
 | Status and code | When |
@@ -129,7 +147,7 @@ Errors use the usual `{ "error": { "code", "message" } }` body:
 | `400 bad_request` | Missing or malformed `Idempotency-Key`, or an invalid body |
 | `409 idempotency_conflict` | The key was used before with a different body |
 | `409 node_cap_reached` | The account already holds `NODE_API_MAX_PER_ACCOUNT` nodes that are not released (failed nodes count until they are released) |
-| `422 node_not_allowed` | A size that is neither `AZURE_VM_SIZE` nor in `AZURE_VM_SIZES` |
+| `422 node_not_allowed` | A size the provider does not allow (Azure: neither `AZURE_VM_SIZE` nor in `AZURE_VM_SIZES`), or a `provider` that is not configured |
 | `503 starts_paused` | [Starts are paused](/docs/self-hosting/operations#pausing-starts): no new node is created (a repeat of an existing key still answers its node, and releases keep working) |
 
 A Ryu node's agent is installed and started with its own token (stored as a

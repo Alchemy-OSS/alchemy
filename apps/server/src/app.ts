@@ -219,7 +219,7 @@ export function createApp(deps: AppDeps) {
 	app.route("/", createInternalMetricsRoutes(deps));
 	// v4 F4: operator scripts (ADMIN_TOKEN; not mounted without it).
 	app.route("/", createInternalAdminRoutes(deps));
-	// Ryu's compute nodes (NODE_API_KEYS and AZURE_*; not mounted without them).
+	// Ryu's compute nodes (NODE_API_KEYS and a node provider; not mounted without them).
 	app.route("/", createInternalNodeRoutes(deps));
 
 	// Speed: Server-Timing and gzip for JSON on the panel and public API

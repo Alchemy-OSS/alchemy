@@ -48,7 +48,7 @@ export function serviceForKey(
  * The internal node API another service (Ryu) calls to get compute nodes:
  * request, read, list and release, each with `Authorization: Bearer <key>`
  * of a `NODE_API_KEYS` service. A caller only ever sees its own nodes.
- * Not mounted unless both the node API and Azure are configured.
+ * Not mounted unless the node API and a node provider are configured.
  */
 export function createInternalNodeRoutes(
 	deps: Pick<AppDeps, "config" | "limits" | "nodes">

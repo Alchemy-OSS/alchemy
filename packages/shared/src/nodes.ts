@@ -43,9 +43,13 @@ export const NODE_LIVE_STATUSES: readonly NodeStatus[] = [
 	"releasing",
 ];
 
-/** Cloud providers a node can live on. */
+/**
+ * Cloud providers a node can live on; each is one implementation of the
+ * server's node provider interface (apps/server/src/nodes/node-provider.ts).
+ */
 export const NODE_PROVIDERS = ["azure"] as const;
-export type NodeProvider = (typeof NODE_PROVIDERS)[number];
+export const NodeProviderSchema = z.enum(NODE_PROVIDERS);
+export type NodeProvider = z.infer<typeof NodeProviderSchema>;
 
 /** An IPv4 CIDR (`203.0.113.0/24`) or a single IPv4 address. */
 export const IPV4_CIDR =
@@ -68,6 +72,8 @@ export type NodePort = z.infer<typeof NodePortSchema>;
 /** Ports a node may open to the gateway (SSH stays closed: break-glass is the provider's console). */
 export const NODE_MAX_PORTS = 20;
 
+/** A provider's size name in a node request (`Standard_B2ats_v2` on Azure). */
+export const NODE_SIZE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$/;
 /** An Azure VM size name (`Standard_B2ats_v2`). */
 export const AZURE_VM_SIZE_PATTERN = /^Standard_[A-Za-z0-9_]{2,40}$/;
 /** An Azure region name (`southeastasia`). */
@@ -94,8 +100,13 @@ export const NodeRequestSchema = z.object({
 	/** Only Ryu nodes are requested through the API; game servers have their own routes. */
 	kind: z.literal("ryu_node"),
 	ports: z.array(NodePortSchema).max(NODE_MAX_PORTS).default([]),
-	/** VM size; absent = `AZURE_VM_SIZE`. Must be in `AZURE_VM_SIZES`. The region is `AZURE_LOCATION`. */
-	size: z.string().regex(AZURE_VM_SIZE_PATTERN).optional(),
+	/** Provider to create the node on; absent = the default configured one. */
+	provider: NodeProviderSchema.optional(),
+	/**
+	 * Size in the provider's terms; absent = its default. Azure: one of
+	 * `AZURE_VM_SIZES` (default `AZURE_VM_SIZE`), region `AZURE_LOCATION`.
+	 */
+	size: z.string().regex(NODE_SIZE_PATTERN).optional(),
 });
 export type NodeRequest = z.infer<typeof NodeRequestSchema>;
 
@@ -115,7 +126,7 @@ export const NodeViewSchema = z.object({
 	ipv4: z.string().nullable(),
 	kind: NodeKindSchema,
 	ports: z.array(NodePortSchema),
-	provider: z.enum(NODE_PROVIDERS),
+	provider: NodeProviderSchema,
 	readyAt: z.string().nullable(),
 	region: z.string(),
 	releasedAt: z.string().nullable(),
@@ -130,6 +141,6 @@ export const NODE_API_ERRORS = {
 	capReached: "node_cap_reached",
 	/** The same idempotency key came with a different body. */
 	idempotencyConflict: "idempotency_conflict",
-	/** A size outside the configured allow-list (`AZURE_VM_SIZES`). */
+	/** A size outside the provider's allow-list (Azure: `AZURE_VM_SIZES`) or a provider that is not configured. */
 	notAllowed: "node_not_allowed",
 } as const;
