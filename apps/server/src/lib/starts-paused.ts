@@ -105,10 +105,20 @@ export function startRpcKind(
 
 /**
  * The runtime config as an agent may receive it. While paused it says so
- * (`startsPaused`, which agents with it obey: no autostart, no crash
- * restart, no hung-server restart) and `autoStart` is false, so an agent
- * without the field does not autostart either. Every config an agent gets
- * passes here: the `welcome` and `config.apply` ({@link callAgentRpc}).
+ * (`startsPaused`, which agents of this version obey: no autostart, no
+ * crash restart, no hung-server restart) and `autoStart` is false. Every
+ * config an agent gets passes here: the `welcome` and `config.apply`
+ * ({@link callAgentRpc}). The key is sent only while paused; an agent
+ * whose saved config lacks it waits for the first `welcome` before it
+ * autostarts (apps/agent/src/game.ts `init`).
+ *
+ * An older agent without the field is held back only in part: it
+ * autostarts on `desiredRunning ?? autoStart`, so a game its owner last
+ * started (`desiredRunning` true, kept on the agent and not in the
+ * protocol) still autostarts at the welcome, and it still restarts a
+ * crashed or hung game. The tunnel refuses only the start RPCs. The pause
+ * is complete only when every agent runs a version with `startsPaused`
+ * (docs: self-hosting/operations, "Pausing starts").
  */
 export function agentRuntimeConfig<
 	C extends Pick<GameRuntimeConfig, "autoStart" | "startsPaused">,

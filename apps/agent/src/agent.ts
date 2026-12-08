@@ -442,7 +442,8 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 	await backups.init();
 	// Engines first, so a plugin finds its database when the game starts.
 	await databaseManager.init();
-	// Autostart from the persisted config before the tunnel is even up.
+	// Re-attach to a surviving game; the autostart waits for the first
+	// welcome unless the saved config says starts are not paused (F1).
 	await game.init();
 	tunnel.start();
 	health.start();
