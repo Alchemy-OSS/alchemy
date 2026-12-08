@@ -170,25 +170,29 @@ describe("an agent that connects", () => {
 		"paused: a game left stopped after a wake is not started",
 		async () => {
 			const ctx = await seedPath({ agent: "stopped", ...waking }, true);
-			// The hook answers the hello at once; with the switch off the start
-			// follows within a few milliseconds (next test).
+			// The ready hook sends the start before the console seed (next
+			// test), so once the seed is seen the start was decided.
 			await waitFor(() => rpcs(ctx).includes("console.history"));
-			await Bun.sleep(100);
 			expect(rpcs(ctx)).not.toContain("power.start");
 		}
 	);
 
-	itMongo("switch off: it is started, as before", async () => {
+	itMongo("switch off: it is started, before the console seed", async () => {
 		const ctx = await seedPath({ agent: "stopped", ...waking }, false);
-		await waitFor(() => rpcs(ctx).includes("power.start"), {
-			message: "power.start after the wake",
+		await waitFor(() => rpcs(ctx).includes("console.history"), {
+			message: "console.history after the wake",
 		});
+		const sent = rpcs(ctx);
+		expect(sent.indexOf("power.start")).toBeGreaterThan(-1);
+		expect(sent.indexOf("power.start")).toBeLessThan(
+			sent.indexOf("console.history")
+		);
 	});
 
 	itMongo("paused: a running game stays up (nothing stops it)", async () => {
 		const ctx = await seedPath(running, true);
+		// The console seed is the last RPC the ready hook sends.
 		await waitFor(() => rpcs(ctx).includes("console.history"));
-		await Bun.sleep(100);
 		for (const method of ["power.stop", "power.kill", "power.restart"]) {
 			expect(rpcs(ctx)).not.toContain(method);
 		}

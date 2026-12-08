@@ -126,11 +126,11 @@ describe("v4 contract", () => {
 			assistant: false,
 			curseforge: false,
 			dnsZone: "play.test",
-			// v5 (optional) features.
 			legalVersion: LEGAL_VERSION,
 			offsiteBackups: false,
 			publicStatus: true,
 			sftp: true,
+			startsPaused: false,
 			staticIpAddon: true,
 			statusPageUrl: null,
 			supportDiscordUrl: null,
