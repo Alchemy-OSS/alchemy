@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 
-import type { AzureConfig } from "../config-azure";
+import { type AzureConfig, azureImageFor } from "../config-azure";
 import type { ArmClient } from "./arm-client";
 import type { NodeSpec } from "./node-spec";
 import { nsgRules } from "./nsg-rules";
@@ -234,7 +234,7 @@ export class AzureVms {
 		const ipId = spec.publicIp ? await this.ensurePublicIp(spec) : null;
 		const nicId = await this.ensureNic(spec, nsgId, ipId);
 		const names = azureNames(spec);
-		const { image } = this.config;
+		const image = azureImageFor(this.config, spec.size);
 		await this.arm.call({
 			apiVersion: COMPUTE_API_VERSION,
 			body: {

@@ -130,7 +130,8 @@ them.
 ### Azure nodes
 
 All optional; set every `AZURE_*` variable except `AZURE_VM_SIZES`,
-`AZURE_VM_IMAGE` and `AZURE_NODE_INBOUND_SOURCES`, or none (the API refuses to start with only some). They
+`AZURE_VM_IMAGE`, `AZURE_VM_IMAGE_ARM64`, `AZURE_REGIONS`, `AZURE_NODE_PUBLIC_IP`,
+`AZURE_DEV_ARM_URL` and `AZURE_NODE_INBOUND_SOURCES`, or none (the API refuses to start with only some). They
 serve `PROVISIONER_DRIVER=azure` and the internal node API. See
 [Azure nodes](/docs/self-hosting/azure-nodes).
 
@@ -146,7 +147,8 @@ serve `PROVISIONER_DRIVER=azure` and the internal node API. See
 | `AZURE_VM_SIZE` | – | Default VM size: game servers, and node requests that name none (for example `Standard_B2ats_v2`) |
 | `AZURE_VM_SIZES` | – | Comma-separated further sizes a node request may ask for |
 | `AZURE_NODE_INBOUND_SOURCES` | – | Comma-separated gateway IPv4 addresses or CIDRs (never `/0`) a Ryu node's ports are open to; unset, a Ryu node accepts no inbound traffic |
-| `AZURE_VM_IMAGE` | `Canonical:ubuntu-24_04-lts:server:latest` | Marketplace image as `publisher:offer:sku:version` |
+| `AZURE_VM_IMAGE` | `Canonical:ubuntu-24_04-lts:server:latest` | Marketplace image of x64 sizes as `publisher:offer:sku:version` |
+| `AZURE_VM_IMAGE_ARM64` | `Canonical:ubuntu-24_04-lts:server-arm64:latest` | Image of Arm64 sizes: Azure marks them with a `p` among the feature letters (`Standard_B2pts_v2`, `Standard_D2ps_v5`). A workload on such a node needs a `linux/arm64` image |
 | `AZURE_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each node downloads at first boot |
 | `AZURE_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the node does not start its agent |
 | `NODE_API_KEYS` | – | Sensitive. Callers of the [internal node API](/docs/self-hosting/azure-nodes#internal-node-api): `"<service>=<sha256 hex of its key>,..."`. Only hashes are set here. Unset: the routes are not mounted. Needs the `AZURE_*` variables |

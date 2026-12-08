@@ -14,7 +14,7 @@ group, named after the node id:
 | Network security group | `alch-<gs or ryu>-<id>-nsg` | Closed by default, see [Inbound and outbound rules](#inbound-and-outbound-rules) |
 | Public IPv4 | `alch-...-ip` | Standard SKU, static: it stays the same across stop and start |
 | NIC | `alch-...-nic` | In `AZURE_SUBNET_ID`, with the NSG and the public IP |
-| VM | `alch-...-vm` | `AZURE_VM_SIZE` (or the requested size), Ubuntu 24.04, boot diagnostics on |
+| VM | `alch-...-vm` | `AZURE_VM_SIZE` (or the requested size), Ubuntu 24.04 (the Arm64 image `AZURE_VM_IMAGE_ARM64` for Arm64 sizes such as `Standard_B2pts_v2`), boot diagnostics on |
 | OS disk | `alch-...-osdisk` | Standard SSD, deleted with the VM |
 
 Every resource is tagged `alchemy-managed=true`, `alchemy-node-id` and

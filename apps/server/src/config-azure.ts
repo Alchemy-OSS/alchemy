@@ -27,6 +27,7 @@ export const AZURE_ENV = {
 	/** Dev only (refused in production): a loopback fake of ARM and Entra (`bun run dev:fake-azure`). */
 	devArmUrl: "AZURE_DEV_ARM_URL",
 	image: "AZURE_VM_IMAGE",
+	imageArm64: "AZURE_VM_IMAGE_ARM64",
 	location: "AZURE_LOCATION",
 	nodeInboundSources: "AZURE_NODE_INBOUND_SOURCES",
 	nodePublicIp: "AZURE_NODE_PUBLIC_IP",
@@ -53,8 +54,20 @@ const REQUIRED = [
 	"agentBundleSha256",
 ] as const;
 
-/** Marketplace image of every node: Ubuntu 24.04 LTS (`publisher:offer:sku:version`). */
+/** Marketplace image of every x64 node: Ubuntu 24.04 LTS (`publisher:offer:sku:version`). */
 export const DEFAULT_AZURE_IMAGE = "Canonical:ubuntu-24_04-lts:server:latest";
+/** Marketplace image of every Arm64 node (sizes such as `Standard_B2pts_v2`). */
+export const DEFAULT_AZURE_IMAGE_ARM64 =
+	"Canonical:ubuntu-24_04-lts:server-arm64:latest";
+
+/**
+ * Azure's size names mark an Arm64 processor with a lower-case `p` among
+ * the feature letters after the vCPU count (`Standard_D2ps_v5`,
+ * `Standard_B2pts_v2`, `Standard_E4-2pds_v5`).
+ */
+const SIZE_FEATURES = /^Standard_[A-Z]+\d+(?:-\d+)?([a-z]*)(?:_|$)/;
+export const isArm64Size = (size: string): boolean =>
+	SIZE_FEATURES.exec(size)?.[1]?.includes("p") ?? false;
 
 export interface AzureImage {
 	offer: string;
@@ -72,7 +85,10 @@ export interface AzureConfig {
 	clientSecret: string;
 	/** `AZURE_DEV_ARM_URL`: where ARM and Entra are faked (never in production); null = Azure itself. */
 	devArmUrl: string | null;
+	/** Image of x64 sizes. */
 	image: AzureImage;
+	/** Image of Arm64 sizes ({@link isArm64Size}). */
+	imageArm64: AzureImage;
 	/** Region of every node (`southeastasia`). */
 	location: string;
 	/**
@@ -110,11 +126,11 @@ const RESOURCE_GROUP = /^[\w.()-]{1,90}$/;
 const IMAGE_PART = /^[A-Za-z0-9._-]{1,64}$/;
 const LOOPBACK_URL = /^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$/;
 
-function parseImage(value: string): AzureImage {
+function parseImage(value: string, name: string): AzureImage {
 	const parts = value.split(":");
 	if (parts.length !== 4 || !parts.every((part) => IMAGE_PART.test(part))) {
 		throw new Error(
-			`${AZURE_ENV.image} must be "publisher:offer:sku:version", got "${value}"`
+			`${name} must be "publisher:offer:sku:version", got "${value}"`
 		);
 	}
 	const [publisher, offer, sku, version] = parts as [
@@ -154,7 +170,11 @@ export function parseAzureConfig(
 		clientId: read("clientId"),
 		clientSecret: read("clientSecret"),
 		devArmUrl: value("devArmUrl"),
-		image: parseImage(value("image") ?? DEFAULT_AZURE_IMAGE),
+		image: parseImage(value("image") ?? DEFAULT_AZURE_IMAGE, AZURE_ENV.image),
+		imageArm64: parseImage(
+			value("imageArm64") ?? DEFAULT_AZURE_IMAGE_ARM64,
+			AZURE_ENV.imageArm64
+		),
 		location: read("location").toLowerCase(),
 		nodeInboundSources: splitList(text(env[AZURE_ENV.nodeInboundSources])),
 		nodePublicIp: value("nodePublicIp")?.toLowerCase() !== "false",
@@ -266,6 +286,10 @@ function parseRegions(
 	}
 	return regions;
 }
+
+/** The image a VM of `size` boots: the Arm64 one for an Arm64 size. */
+export const azureImageFor = (config: AzureConfig, size: string): AzureImage =>
+	isArm64Size(size) ? config.imageArm64 : config.image;
 
 /** `PROVISIONER_DRIVER=azure` has its Azure settings. */
 export function assertAzureConfig(config: {

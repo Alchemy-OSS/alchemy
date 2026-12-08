@@ -4,7 +4,10 @@ import { createHash } from "node:crypto";
 import {
 	AZURE_ENV,
 	assertAzureConfig,
+	azureImageFor,
 	DEFAULT_AZURE_IMAGE,
+	DEFAULT_AZURE_IMAGE_ARM64,
+	isArm64Size,
 	parseAzureConfig,
 } from "../src/config-azure";
 import {
@@ -73,6 +76,44 @@ describe("parseAzureConfig", () => {
 			version: "latest",
 		});
 		expect(parseAzureConfig(fullEnv())?.nodeInboundSources).toEqual([]);
+	});
+
+	test("Arm64 sizes boot the Arm64 image (N-8)", () => {
+		const config = parseAzureConfig(fullEnv());
+		if (!config) {
+			throw new Error("no config");
+		}
+		expect(DEFAULT_AZURE_IMAGE_ARM64).toBe(
+			"Canonical:ubuntu-24_04-lts:server-arm64:latest"
+		);
+		for (const size of [
+			"Standard_B2pts_v2",
+			"Standard_B2pls_v2",
+			"Standard_D2ps_v5",
+			"Standard_E4-2pds_v5",
+			"Standard_D4pds_v6",
+		]) {
+			expect([size, isArm64Size(size)]).toEqual([size, true]);
+			expect(azureImageFor(config, size).sku).toBe("server-arm64");
+		}
+		for (const size of [
+			"Standard_B2ats_v2",
+			"Standard_B2s",
+			"Standard_D2s_v5",
+			"Standard_D2as_v5",
+			"Standard_F2s_v2",
+		]) {
+			expect([size, isArm64Size(size)]).toEqual([size, false]);
+			expect(azureImageFor(config, size).sku).toBe("server");
+		}
+		const custom = parseAzureConfig({
+			...fullEnv(),
+			[AZURE_ENV.imageArm64]: "Canonical:ubuntu-24_04-lts:minimal-arm64:latest",
+		});
+		expect(custom?.imageArm64.sku).toBe("minimal-arm64");
+		expect(failure({ ...fullEnv(), [AZURE_ENV.imageArm64]: "x:y" })).toContain(
+			AZURE_ENV.imageArm64
+		);
 	});
 
 	test("a partial set names what is missing and not the secret", () => {
