@@ -6,7 +6,7 @@ import type {
 	WakerAssignment,
 } from "@alchemy/shared/waker";
 import { WAKER_TEXT } from "@alchemy/shared/waker";
-
+import { sleepReasonOf } from "../src/assignment";
 import { concatBytes } from "../src/bytes";
 import {
 	buildHandshake,
@@ -32,7 +32,7 @@ import {
 } from "../src/protocols/source";
 import { AssignmentRegistry } from "../src/registry";
 import { ASLEEP_MOTD, disabledText } from "../src/texts";
-import { disabledReasonOf, Waker } from "../src/waker";
+import { Waker } from "../src/waker";
 
 const javaLogin = (session: MinecraftJavaSession): string => {
 	const step = session.push(
@@ -158,8 +158,8 @@ describe("disabled reasons (v4 F10)", () => {
 			serverId: "s1",
 			state: "disabled",
 		};
-		expect(disabledReasonOf(base)).toBe("trial_exhausted");
-		expect(disabledReasonOf({ ...base, state: "hibernated" })).toBeUndefined();
+		expect(sleepReasonOf(base)).toBe("trial_exhausted");
+		expect(sleepReasonOf({ ...base, state: "hibernated" })).toBeUndefined();
 	});
 });
 

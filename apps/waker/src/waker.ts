@@ -4,9 +4,9 @@
  * a sleeping server and asks the control plane to wake a server when a
  * player tries to join it.
  */
-import { GAMES, type GameId } from "@alchemy/shared/games";
+import { GAMES } from "@alchemy/shared/games";
+import { STARTS_PAUSED_CODE } from "@alchemy/shared/starts-paused";
 import type {
-	WakeDisabledReason,
 	WakeReason,
 	WakeRequest,
 	WakerAssignment,
@@ -19,8 +19,9 @@ import {
 
 import type { IpCommand } from "./addresses";
 import { reconcileAddresses } from "./addresses";
+import { gamePort, portRole, servesPort, sleepReasonOf } from "./assignment";
 import { randomUint64 } from "./bytes";
-import type { ControlApi } from "./control";
+import { type ControlApi, ControlError } from "./control";
 import type { TcpConnectionHandler, TcpConnectionInfo } from "./listeners/tcp";
 import { TcpListeners } from "./listeners/tcp";
 import type { Datagram, UdpEndpoint } from "./listeners/udp";
@@ -103,63 +104,6 @@ export interface WakerOptions {
 	tcpHostname?: string;
 }
 
-type PortRole = "game" | "rcon" | "sourcetv" | "other";
-
-/** Role of a port for a game, from the catalog (`game`, `rcon`, …). */
-export function portRole(
-	gameId: GameId,
-	port: number,
-	protocol: "tcp" | "udp"
-): PortRole {
-	const entry = GAMES[gameId].ports.find(
-		(p) => p.port === port && p.protocol === protocol
-	);
-	if (!entry) {
-		return "other";
-	}
-	if (
-		entry.name === "game" ||
-		entry.name === "rcon" ||
-		entry.name === "sourcetv"
-	) {
-		return entry.name;
-	}
-	return "other";
-}
-
-/**
- * Whether the waker answers for an assignment's port. Never for a game
- * without a wake protocol (`wakeOnConnect: false`, the `generic` family):
- * the control plane does not assign those, and if one arrives anyway it
- * gets no socket and no reply.
- */
-const servesPort = (
-	assignment: WakerAssignment,
-	port: number,
-	protocol: "tcp" | "udp"
-): boolean =>
-	GAMES[assignment.gameId].wakeOnConnect &&
-	assignment.ports.some((p) => p.port === port && p.protocol === protocol);
-
-/**
- * The reason a player is shown for a `disabled` assignment; undefined while
- * the server wakes on join (or when an older control plane sent none).
- */
-export const disabledReasonOf = (
-	assignment: WakerAssignment
-): WakeDisabledReason | undefined =>
-	assignment.state === "disabled" ? assignment.disabledReason : undefined;
-
-/** Public game port of an assignment for a protocol (advertised in replies). */
-const gamePort = (
-	assignment: WakerAssignment,
-	protocol: "tcp" | "udp",
-	fallback: number
-): number =>
-	GAMES[assignment.gameId].ports.find(
-		(p) => p.name === "game" && p.protocol === protocol
-	)?.port ?? fallback;
-
 export class Waker {
 	readonly registry: AssignmentRegistry;
 	readonly stats: WakerStats = {
@@ -192,6 +136,8 @@ export class Waker {
 	private lastPollOk = false;
 	private lastPollAt: number | null = null;
 	private lastPollOkAt: number | null = null;
+	/** The control plane pauses starts: ask for no wake, show the pause text. */
+	private startsPaused = false;
 
 	constructor(options: WakerOptions) {
 		this.options = options;
@@ -310,6 +256,7 @@ export class Waker {
 				);
 				this.pollIntervalMs = seconds * 1000;
 			}
+			this.startsPaused = response.startsPaused === true;
 			const change = this.registry.replace(response.assignments);
 			if (
 				change.added.length + change.changed.length + change.removed.length >
@@ -410,7 +357,7 @@ export class Waker {
 			return null;
 		}
 		const session = new MinecraftJavaSession({
-			disabledReason: disabledReasonOf(assignment),
+			disabledReason: sleepReasonOf(assignment, this.startsPaused),
 			maxPlayers: assignment.maxPlayers,
 			state: assignment.state,
 		});
@@ -491,7 +438,7 @@ export class Waker {
 			const result = handleSourceDatagram(data, {
 				challenges: this.challenges,
 				info: {
-					disabledReason: disabledReasonOf(assignment),
+					disabledReason: sleepReasonOf(assignment, this.startsPaused),
 					gameId: assignment.gameId,
 					gamePort: gamePort(assignment, "udp", port),
 					maxPlayers: assignment.maxPlayers,
@@ -506,7 +453,7 @@ export class Waker {
 		}
 		if (family === "minecraft-bedrock") {
 			const result = handleRaknetDatagram(data, {
-				disabledReason: disabledReasonOf(assignment),
+				disabledReason: sleepReasonOf(assignment, this.startsPaused),
 				gamePort: gamePort(assignment, "udp", port),
 				maxPlayers: assignment.maxPlayers,
 				name: assignment.name,
@@ -533,7 +480,7 @@ export class Waker {
 		if (!assignment) {
 			return;
 		}
-		if (!this.registry.claimWake(ip)) {
+		if (this.startsPaused || !this.registry.claimWake(ip)) {
 			this.stats.wakesSuppressed += 1;
 			return;
 		}
@@ -584,6 +531,15 @@ export class Waker {
 			})
 			.catch((error: unknown) => {
 				this.registry.releaseWake(ip);
+				if (
+					error instanceof ControlError &&
+					error.code === STARTS_PAUSED_CODE
+				) {
+					// Paused since the last poll: no more wake requests until a poll
+					// says otherwise, and poll now for the assignments as they are.
+					this.startsPaused = true;
+					this.schedule(0);
+				}
 				const message = error instanceof Error ? error.message : String(error);
 				this.options.onWake?.({ error: message, ip, reason });
 				log.warn(`wake request for ${ip} failed`, message);

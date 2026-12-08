@@ -278,6 +278,13 @@ export class LocalDriver implements ProvisionDriver {
 		}
 	}
 
+	/** Stop this server's agent and game, also ones a previous API process left. */
+	async halt(server: DriverServer): Promise<void> {
+		await this.stopAgent(server, (line) =>
+			log.info("halt", { line, slug: server.slug })
+		);
+	}
+
 	async shutdown(): Promise<void> {
 		await Promise.all(
 			[...registry.entries()].map(async ([id, child]) => {

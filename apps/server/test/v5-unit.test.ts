@@ -41,10 +41,10 @@ import {
 	isNoStockError,
 } from "../src/provisioner/error-class";
 import { orderClaimCandidates } from "../src/provisioner/queue";
+import { vmLifetimeFields } from "../src/provisioner/vm-lifetime";
 import {
 	CAPACITY_WAKE_DELAYS_MS,
 	capacityRetryDelayMs,
-	vmLifetimeFields,
 } from "../src/provisioner/worker";
 import { filterFrame } from "../src/routes/socket";
 import { GameFirewallResolver } from "../src/services/game-firewalls";

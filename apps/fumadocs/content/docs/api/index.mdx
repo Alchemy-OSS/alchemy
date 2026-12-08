@@ -121,8 +121,14 @@ Non-2xx responses always have this body:
 | 429 | `rate_limited` (see the `Retry-After` header), `upload_limit` |
 | 507 | `disk_full` (the server's disk is at 98% or more; free up space first) |
 | 502 | `internal` (agent error) |
-| 503 | `agent_offline`, `unavailable`, `billing_not_configured` |
+| 503 | `agent_offline`, `unavailable`, `billing_not_configured`, `starts_paused` (the operator paused starts; see below) |
 | 504 | `timeout` |
+
+`starts_paused` means the operator has paused starting servers
+(`features.startsPaused` in the [catalog](/docs/api/servers) is `true`). Create,
+start, restart, wake, reinstall and redeploy answer it, as does any change that
+would restart a running game. Nothing was changed, and a retry will not help
+until the pause ends. Stop, hibernate, files and backups keep working.
 
 `agent_offline` means the VM isn't connected. That happens when the server is
 hibernated, provisioning or unreachable. Wake the server or wait, then retry.

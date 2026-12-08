@@ -40,6 +40,12 @@ export interface DriverResult {
 }
 
 export interface ProvisionDriver {
+	/**
+	 * Stop a server's driver-managed process outside a job (local driver):
+	 * with starts paused, a process left by the previous API process must
+	 * not keep running a game the control plane records as down.
+	 */
+	halt?: (server: DriverServer) => Promise<void>;
 	readonly name: "local" | "alchemy";
 	/**
 	 * v4: whether a network-scope job of a running server re-applies the

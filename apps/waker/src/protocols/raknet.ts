@@ -10,11 +10,10 @@
  * the first packet of a join, so it wakes the server (no reply: the client
  * shows "Unable to connect" and the player retries once it is up).
  */
-import type { WakeDisabledReason } from "@alchemy/shared/waker";
 import { WAKER_TEXT } from "@alchemy/shared/waker";
 
 import { ByteReader, ByteWriter, utf8 } from "../bytes";
-import { disabledText } from "../texts";
+import { disabledText, type SleepReason } from "../texts";
 
 export const RAKNET_MAGIC = Uint8Array.from([
 	0x00, 0xff, 0xff, 0x00, 0xfe, 0xfe, 0xfe, 0xfe, 0xfd, 0xfd, 0xfd, 0xfd, 0x12,
@@ -33,7 +32,7 @@ export interface BedrockServerInfo {
 	 * v4: set for a `disabled` server; its MOTD then says why it will not
 	 * wake (Bedrock has no join-time message, the MOTD is the only text).
 	 */
-	disabledReason?: WakeDisabledReason;
+	disabledReason?: SleepReason;
 	/** Public IPv4 game port (advertised in the MOTD). */
 	gamePort: number;
 	maxPlayers: number;

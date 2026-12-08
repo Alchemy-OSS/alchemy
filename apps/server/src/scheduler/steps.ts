@@ -16,6 +16,7 @@ import {
 	NO_CONSOLE_INPUT_MESSAGE,
 	takesConsoleCommands,
 } from "../lib/game-rules";
+import { isStartsPausedError } from "../lib/starts-paused";
 import type { JobQueue } from "../provisioner/queue";
 import type { ServerBus } from "../realtime/bus";
 import type { OffsiteBackupService } from "../services/offsite-backups";
@@ -34,7 +35,6 @@ import {
 } from "./backup-changes";
 import { rotateBackups, waitForBackup } from "./backup-wait";
 import { copyBackupOffsite } from "./offsite-copy";
-import { isStartsPausedError } from "../lib/starts-paused";
 import { StepFailure, StepSkipped } from "./step-errors";
 import { sleep } from "./step-sleep";
 

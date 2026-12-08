@@ -17,8 +17,8 @@ import {
 
 import { type ApplyConfigDeps, applyRuntimeConfig } from "../lib/apply-config";
 import { badRequest, conflict, notFound, paymentRequired } from "../lib/errors";
-import { assertRestartAllowed } from "../lib/starts-paused";
 import { createLogger, errorMessage } from "../lib/logger";
+import { assertRestartAllowed } from "../lib/starts-paused";
 import type { ServerStore } from "./server-store";
 
 /**

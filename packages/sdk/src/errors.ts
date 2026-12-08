@@ -4,6 +4,14 @@ export class AlchemyError extends Error {
 }
 
 /**
+ * `code` of the 503 the API answers while starting servers is paused
+ * (`SERVER_STARTS_PAUSED` on the API): create, start, restart, wake,
+ * reinstall and redeploy are refused; stop, hibernate, files and backups
+ * keep working.
+ */
+export const STARTS_PAUSED_CODE = "starts_paused";
+
+/**
  * The API answered with a non-2xx status. `code` is the machine-readable
  * error code of the API (`not_found`, `rate_limited`, `agent_offline`, ...).
  */
@@ -40,6 +48,11 @@ export class ApiError extends AlchemyError {
 	/** True when the server is asleep, still starting or unreachable. */
 	get agentOffline(): boolean {
 		return this.code === "agent_offline";
+	}
+
+	/** True when the API refused to start a server because starts are paused. */
+	get startsPaused(): boolean {
+		return this.code === STARTS_PAUSED_CODE;
 	}
 }
 

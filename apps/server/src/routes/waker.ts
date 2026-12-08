@@ -181,7 +181,8 @@ export function assignmentState(
 
 export function toAssignment(
 	server: GameServerDoc,
-	billing: Pick<BillingService, "canRun">
+	billing: Pick<BillingService, "canRun">,
+	paused = false
 ): WakerAssignment | null {
 	const game = GAMES[server.gameId];
 	// More games: a game without a wake protocol is never assigned (its
@@ -189,7 +190,9 @@ export function toAssignment(
 	if (!(game?.wakeOnConnect && server.ipv4)) {
 		return null;
 	}
-	const state = assignmentState(server, billing);
+	const live = assignmentState(server, billing);
+	// Starts paused: sent as disabled, so no waker (old or new) asks to wake.
+	const state = paused && live === "hibernated" ? "disabled" : live;
 	const disabledReason =
 		state === "disabled" ? wakeDisabledReason(server, billing) : null;
 	return {
@@ -586,7 +589,7 @@ export function createWakerRoutes(deps: AppDeps) {
 			wakerServerId: waker.serverId,
 		}).exec();
 		const assignments = servers
-			.map((server) => toAssignment(server, billing))
+			.map((server) => toAssignment(server, billing, config.startsPaused))
 			.filter((a): a is WakerAssignment => a !== null);
 		return c.json({
 			assignments,
@@ -596,8 +599,7 @@ export function createWakerRoutes(deps: AppDeps) {
 	});
 
 	app.post(`${WAKER_API_PREFIX}/wake`, async (c) => {
-		// Starts paused: 503 before the address is looked up or rate limited.
-		assertStartsAllowed(config);
+		assertStartsAllowed(config); // starts paused: 503 before any lookup
 		const waker = c.get("waker");
 		let body: unknown;
 		try {

@@ -5,6 +5,10 @@
  * the {@link WAKER_HEADERS}. Requests time out after 10s and transient
  * failures (network, 5xx, 429) are retried with jittered backoff.
  */
+import {
+	isStartsPausedError,
+	STARTS_PAUSED_CODE,
+} from "@alchemy/shared/starts-paused";
 import type {
 	WakeRequest,
 	WakeResponse,
@@ -67,7 +71,7 @@ const field = (item: unknown, key: string): unknown =>
 export const LenientAssignmentsResponseSchema =
 	WakerAssignmentsResponseSchema.extend({
 		assignments: z.array(z.unknown()),
-	}).transform(({ assignments, pollIntervalSeconds }) => {
+	}).transform(({ assignments, pollIntervalSeconds, startsPaused }) => {
 		const valid: WakerAssignment[] = [];
 		for (const item of assignments) {
 			const parsed = WakerAssignmentSchema.safeParse(item);
@@ -81,7 +85,7 @@ export const LenientAssignmentsResponseSchema =
 				});
 			}
 		}
-		return { assignments: valid, pollIntervalSeconds };
+		return { assignments: valid, pollIntervalSeconds, startsPaused };
 	});
 
 /** What the waker needs from the control plane (the dev tool fakes it). */
@@ -91,12 +95,20 @@ export interface ControlApi {
 }
 
 export class ControlError extends Error {
+	/** `error.code` of the control plane's answer, when it sent one. */
+	readonly code: string | null;
 	readonly retryable: boolean;
 	readonly status: number | null;
 
-	constructor(message: string, status: number | null, retryable: boolean) {
+	constructor(
+		message: string,
+		status: number | null,
+		retryable: boolean,
+		code: string | null = null
+	) {
 		super(message);
 		this.name = "ControlError";
+		this.code = code;
 		this.status = status;
 		this.retryable = retryable;
 	}
@@ -231,14 +243,18 @@ export class ControlClient implements ControlApi {
 		) {
 			return parsed.data;
 		}
+		// Starts paused (503 `starts_paused`) is a state, not an outage: no retry.
+		const paused = isStartsPausedError(json);
 		const retryable =
-			response.status >= HTTP_SERVER_ERROR ||
-			response.status === HTTP_TOO_MANY_REQUESTS;
+			!paused &&
+			(response.status >= HTTP_SERVER_ERROR ||
+				response.status === HTTP_TOO_MANY_REQUESTS);
 		if (!response.ok) {
 			throw new ControlError(
 				`${method} ${path} answered ${response.status}: ${text.slice(0, 200)}`,
 				response.status,
-				retryable
+				retryable,
+				paused ? STARTS_PAUSED_CODE : null
 			);
 		}
 		throw new ControlError(

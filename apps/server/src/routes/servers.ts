@@ -54,11 +54,11 @@ import {
 	wakeUnsupported,
 } from "../lib/game-rules";
 import { extendRequestTimeout } from "../lib/request-timeout";
+import { generateSlug } from "../lib/slug";
 import {
 	assertRestartAllowed,
 	assertStartsAllowed,
 } from "../lib/starts-paused";
-import { generateSlug } from "../lib/slug";
 import { readJson, readQuery } from "../lib/validate";
 import {
 	assertAddonOnSale,
@@ -77,6 +77,7 @@ import { assertGameChange } from "../services/game-ops";
 import { queueNetworkRedeploy } from "../services/network";
 import {
 	assertPlanChangeValid,
+	assertPlanRestartAllowed,
 	changeServerPlan,
 } from "../services/plan-change";
 import {
@@ -497,6 +498,8 @@ export function createServerRoutes(deps: AppDeps) {
 		const { user } = c.var;
 		const { access, server: current } = await serverFor(c, "billing");
 		const { extraStorageGb, planId } = await readJson(c, ChangePlanInputSchema);
+		// Starts paused: refused before a trial ends or a checkout opens.
+		assertPlanRestartAllowed(config, current);
 		// v5 B6: a plan change changes what the owner pays.
 		await assertConsent(user.id);
 		// The price watch paused new sales of the target plan in this zone.
@@ -540,6 +543,8 @@ export function createServerRoutes(deps: AppDeps) {
 	/** F7c: reopen (or refresh) the Polar checkout of an unpaid server. */
 	app.post("/:id/checkout", async (c) => {
 		const { user } = c.var;
+		// Starts paused: no payment is taken for a server that cannot start.
+		assertStartsAllowed(config);
 		const { access, server, serverId } = await serverFor(c, "billing");
 		if (!billing.enabled) {
 			throw conflict("Billing is disabled", "billing_disabled");

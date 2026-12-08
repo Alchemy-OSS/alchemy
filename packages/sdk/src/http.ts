@@ -2,6 +2,7 @@ import {
 	AlchemyError,
 	ApiError,
 	ConnectionError,
+	STARTS_PAUSED_CODE,
 	TimeoutError,
 } from "./errors";
 import type {
@@ -25,7 +26,11 @@ const MAX_RETRY_AFTER_SECONDS = 30;
 const BACKOFF_BASE_MS = 250;
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 /** 5xx codes that describe the server's state: a retry cannot fix them. */
-const NOT_TRANSIENT = new Set(["agent_offline", "billing_not_configured"]);
+const NOT_TRANSIENT = new Set([
+	"agent_offline",
+	"billing_not_configured",
+	STARTS_PAUSED_CODE,
+]);
 const TRANSIENT_STATUS = new Set([502, 503, 504]);
 const TRAILING_SLASHES = /\/+$/;
 const PATH_PARAM = /\{(\w+)\}/g;

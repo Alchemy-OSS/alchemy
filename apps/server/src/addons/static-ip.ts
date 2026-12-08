@@ -1,9 +1,8 @@
 import { serverStaticIp } from "@alchemy/db/dto";
 import { getAddon, STATIC_IP_ADDON } from "@alchemy/shared/addons";
-
+import { assertStartsAllowed } from "../lib/starts-paused";
 import { assertConsent } from "../services/account-state";
 import { logActivity } from "../services/activity";
-import { assertStartsAllowed } from "../lib/starts-paused";
 import {
 	applyStaticIpToStack,
 	staticIpChangeRestarts,

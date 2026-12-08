@@ -69,6 +69,48 @@ When the API is stopped (SIGTERM), it **drains** instead of dying mid-deploy:
 systemd waits the drain time plus 60 seconds before it kills the API, so a release
 never leaves half-created Hetzner resources behind.
 
+## Pausing starts
+
+Set `SERVER_STARTS_PAUSED=1` on the API and restart it to stop every game start
+while you fix or replace something, without taking the panel down. Only `1`
+turns the switch on; unset or `0` is off, and it is read once at boot.
+
+While it is on:
+
+- Every request that would start a game answers `503` with the code
+  `starts_paused` and the text "Starting new servers is paused for
+  maintenance": creating a server, power start and restart, wake (panel, API,
+  public status page, wake-on-connect), reinstall, redeploy, a modpack install,
+  and any change that restarts a running game (version, world, restore, plan,
+  Static IP, a settings change that needs a restart, "Update now").
+- Stop, kill, hibernate, delete, files, backups and backup downloads keep
+  working, and running servers keep running. A change that needs no restart
+  still applies, and a change to a stopped game applies at its next start.
+- The provisioner holds queued start jobs (deploy, wake, redeploy) and runs
+  them once the switch is off. A server that is paid for during the pause, or
+  whose suspension is lifted, waits in the queue with the pause text as its
+  status message. Fleet rollout batches wait too.
+- Schedules skip the steps that would start a game (power start or restart,
+  wake) and log the pause text; other steps run as always.
+- Clients learn the state from `features.startsPaused` of `GET /api/catalog`
+  and show the same sentence in place of Start, Create and Wake. `GET /health`
+  reports `startsPaused` too.
+- Wakers get `startsPaused: true` with their assignments and every sleeping
+  server as `disabled`: they ask for no wake and show players the pause text
+  where the game's protocol has room for one.
+
+With the `local` driver (`PROVISIONER_DRIVER=local`) agents are child
+processes of the API and stop when it stops. An API that boots with the switch
+on does not start them again: each server that was running is recorded as
+hibernated with the pause text, and a wake is queued for it. Those wakes run by
+themselves at the first boot without the switch, so the servers come back
+without anyone pressing Start.
+
+To end the pause, unset the variable (or set `0`) and restart the API. On a
+Platform stack deploy the variable is `PLATFORM_API_ENV_SERVER_STARTS_PAUSED`
+(the stack forwards it only under that name): set it to `1` and deploy to
+pause, unset it and deploy again to end the pause.
+
 ## Image digests
 
 Every catalog game image is pinned by digest in

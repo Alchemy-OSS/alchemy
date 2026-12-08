@@ -9,11 +9,10 @@
  * TCP client sent and it returns the bytes to answer with, whether to close
  * and whether the client tried to join (→ wake).
  */
-import type { WakeDisabledReason } from "@alchemy/shared/waker";
 import { WAKER_TEXT } from "@alchemy/shared/waker";
 
 import { ByteWriter, concatBytes, fromUtf8, utf8 } from "../bytes";
-import { ASLEEP_MOTD, disabledText } from "../texts";
+import { ASLEEP_MOTD, disabledText, type SleepReason } from "../texts";
 
 /** Read at most this many bytes from one connection before giving up. */
 export const JAVA_MAX_INPUT_BYTES = 2048;
@@ -100,7 +99,7 @@ function readString(
 
 export interface JavaServerInfo {
 	/** v4: why a `disabled` server will not wake (picks the texts). */
-	disabledReason?: WakeDisabledReason;
+	disabledReason?: SleepReason;
 	maxPlayers: number;
 	state: "hibernated" | "waking" | "disabled";
 }
@@ -130,7 +129,7 @@ export function javaStatusJson(info: JavaServerInfo): string {
 /** Login-state Disconnect reason for a joining player. */
 export function javaDisconnectText(
 	state: JavaServerInfo["state"],
-	disabledReason?: WakeDisabledReason
+	disabledReason?: SleepReason
 ): string {
 	if (state !== "disabled") {
 		return WAKER_TEXT.javaDisconnect;

@@ -15,6 +15,7 @@ export {
 	ApiError,
 	ConnectionError,
 	isApiError,
+	STARTS_PAUSED_CODE,
 	TimeoutError,
 	userLinkOf,
 	WebhookVerificationError,

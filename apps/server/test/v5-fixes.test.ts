@@ -31,7 +31,7 @@ import { vmRoundUpMinutes } from "../src/billing/usage";
 import { migrateTrialAllowance } from "../src/migrations/trial-allowance";
 import { LocalDriver } from "../src/provisioner/drivers/local";
 import { IDLE_HIBERNATE_REASON } from "../src/provisioner/queue";
-import { vmLifetimeFields } from "../src/provisioner/worker";
+import { vmLifetimeFields } from "../src/provisioner/vm-lifetime";
 import { validChannelTarget } from "../src/routes/notifications";
 import {
 	PURGED_USER_ID,

@@ -33,6 +33,7 @@ import { clientIp, rateLimitKey } from "../lib/client-ip";
 import { ApiHttpError, notFound, tooManyRequests } from "../lib/errors";
 import { LruCache } from "../lib/lru-cache";
 import { TokenBucketLimiter } from "../lib/rate-limit";
+import { assertStartsAllowed } from "../lib/starts-paused";
 import { effectiveVariables } from "../services/mods";
 import { queueWake } from "../services/power";
 import type { AppDeps, AppEnv } from "../types";
@@ -255,6 +256,9 @@ export function createPublicRoutes(deps: AppDeps) {
 		routes.handle(
 			Effect.gen(function* () {
 				const c = yield* HonoContext;
+				// Starts paused: 503 before the limiter, Turnstile or any lookup
+				// (the "rejected" answers below are 200 and would hide it).
+				yield* attemptSync(() => assertStartsAllowed(config));
 				const ip = yield* attemptSync(() => limit(c, wakes));
 				const label = yield* attemptSync(() => labelOf(c));
 				const input = yield* jsonBody(PublicWakeInputSchema);

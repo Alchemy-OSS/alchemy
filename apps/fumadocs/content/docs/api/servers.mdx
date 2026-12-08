@@ -54,6 +54,7 @@ interface CatalogFeatures {
   sftp: boolean;                   // SFTP on paid plans
   trial: boolean;                  // free trials offered (always false on Alchemy's hosted service)
   turnstileSiteKey: string | null; // Cloudflare Turnstile widget key
+  startsPaused?: boolean;          // starts are paused: show the pause text, not Start or Create
 }
 ```
 

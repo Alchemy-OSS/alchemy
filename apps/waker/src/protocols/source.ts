@@ -30,11 +30,10 @@
  * be used for reflection.
  */
 import { GAMES, type GameId } from "@alchemy/shared/games";
-import type { WakeDisabledReason } from "@alchemy/shared/waker";
 import { WAKER_TEXT } from "@alchemy/shared/waker";
 
 import { ByteReader, ByteWriter, randomInt32, truncateUtf8 } from "../bytes";
-import { disabledText } from "../texts";
+import { disabledText, type SleepReason } from "../texts";
 
 export const CONNECTIONLESS_HEADER = -1;
 export const A2S_INFO = 0x54;
@@ -75,7 +74,7 @@ export type SourceGameId = GameId;
 
 export interface SourceServerInfo {
 	/** v4: set for a `disabled` server; the connect reject then says why. */
-	disabledReason?: WakeDisabledReason;
+	disabledReason?: SleepReason;
 	gameId: SourceGameId;
 	/** Public game port (advertised in the EDF). */
 	gamePort: number;
@@ -233,7 +232,7 @@ export function emptyRulesReply(): Uint8Array {
 
 export function connectRejectReply(
 	clientChallenge: number,
-	disabledReason?: WakeDisabledReason
+	disabledReason?: SleepReason
 ): Uint8Array {
 	return header()
 		.u8(S2C_CONNREJECT)

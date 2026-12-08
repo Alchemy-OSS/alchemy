@@ -20,9 +20,9 @@ import {
 	serverExtraStorageGb,
 } from "../addons/extra-storage";
 import { ApiHttpError, badRequest, conflict } from "../lib/errors";
-import { assertStartsAllowed } from "../lib/starts-paused";
 import { takesConsoleCommands } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
+import { assertStartsAllowed, type StartsSwitch } from "../lib/starts-paused";
 import type { AppDeps } from "../types";
 import { logActivity } from "./activity";
 
@@ -194,6 +194,21 @@ export function keptVolumeSet(
 }
 
 /**
+ * Starts paused: a server that is not asleep restarts (hibernate + wake)
+ * to change plan, so a user's request is refused (503 `starts_paused`)
+ * before a trial ends, a checkout opens or billing moves. An asleep
+ * server changes plan as always: nothing starts.
+ */
+export function assertPlanRestartAllowed(
+	pause: StartsSwitch,
+	server: Pick<GameServerDoc, "status">
+): void {
+	if (server.status !== "hibernated") {
+		assertStartsAllowed(pause);
+	}
+}
+
+/**
  * Change a server's plan (F6): validate, move the subscription, persist
  * `planId` + `pendingPlanId`, then apply. Hibernated servers apply on the
  * next wake (a hibernate job re-applies the stack first when the Volume
@@ -230,12 +245,10 @@ export async function changeServerPlan(
 			"invalid_state"
 		);
 	}
-	// Starts paused: a server that is not asleep restarts (hibernate + wake)
-	// to change plan, so a user's request is refused before billing moves. A
-	// paid trial upgrade goes on: the queue holds its restart until the
-	// switch is off, and the game keeps running until then.
-	if (!options.skipBilling && server.status !== "hibernated") {
-		assertStartsAllowed(deps.queue);
+	// A paid trial upgrade goes on while starts are paused: the queue holds
+	// its restart until the switch is off, and the game keeps running.
+	if (!options.skipBilling) {
+		assertPlanRestartAllowed(deps.queue, server);
 	}
 	const { check, current, dataDiskGb, extraStorageGb, refusal, target } =
 		assertPlanChangeValid(server, targetPlanId, {

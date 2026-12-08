@@ -567,6 +567,7 @@ provisioner first).
 | `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | – (off) | v4 F10/F12 Cloudflare Turnstile; the site key also goes to the web build |
 | `ADMIN_EMAILS`, `ADMIN_TOKEN` | – (off) | v4 F4 operator `/admin` page and internal fleet routes |
 | `TRIAL_ENABLED` | off | v4 F10: free trials. Keep it off (`0` or unset): the product has no free trial |
+| `PLATFORM_API_ENV_SERVER_STARTS_PAUSED` | off | Pause switch for starts, not forwarded under its plain name: `1` makes every game start answer `503 starts_paused` and holds queued start jobs; running servers keep running |
 | `PROVISIONER_GLOBAL_CONCURRENCY` | `4` | v4 F4 platform-wide provisioner slots (via the `PROVISIONER_*` prefix) |
 | `AGENT_BUILD_ID` | computed | override of the current agent build id the API compares agents against |
 | `GS_DNS_ZONE` | – (off) | game-server DNS zone (via the `GS_*` prefix): slug, vanity and SRV records |

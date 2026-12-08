@@ -1,4 +1,4 @@
-import { userLinkOf } from "@amajorai/alchemy-sdk";
+import { STARTS_PAUSED_CODE, userLinkOf } from "@amajorai/alchemy-sdk";
 
 import { RefusedError } from "./refusal";
 import { cleanLine, LIMITS, redact, UNTRUSTED_WARNING } from "./safety";
@@ -60,9 +60,19 @@ export const NEXT_BY_CODE: Record<string, string> = {
 	rate_limited: "Wait a moment, then try again.",
 	session_required:
 		"Only a person signed in to the Alchemy panel can do this. Send the user there.",
+	[STARTS_PAUSED_CODE]:
+		"Do not try again now: tell the user that starting servers is paused. Stopping, hibernating, files and backups still work.",
 	wallet_insufficient:
 		"Give the user the link in this answer to add credit or approve the payment.",
 };
+
+/**
+ * What the assistant reads for a refused start. The same sentence as the
+ * API's (`STARTS_PAUSED_MESSAGE` in `@alchemy/shared/starts-paused`; a test
+ * keeps the two equal), fixed here so it is not passed on as untrusted text.
+ */
+export const STARTS_PAUSED_TEXT =
+	"Starting new servers is paused for maintenance";
 
 const NEXT_BY_STATUS: Record<number, string> = {
 	404: "Check the id with list_servers.",
@@ -116,6 +126,9 @@ export function describeError(error: unknown): ErrorText {
 				"The server is asleep or cannot be reached right now. Wake it first, or try again in a moment.",
 			...extra,
 		};
+	}
+	if (code === STARTS_PAUSED_CODE) {
+		return { code, message: STARTS_PAUSED_TEXT, ...extra };
 	}
 	const known =
 		(fields.status === null ? undefined : STATUS_MESSAGES[fields.status]) ??

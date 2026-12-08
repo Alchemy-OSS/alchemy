@@ -74,6 +74,7 @@ in every client (`GET /api/catalog` → `features`) and its routes answer `409` 
 | `TURNSTILE_SECRET_KEY` | – | Sensitive. Cloudflare Turnstile secret; when set, free-trial sign-ups and public "Wake now" need a valid token |
 | `TURNSTILE_SITE_KEY` | – | Turnstile site key, served to clients as `features.turnstileSiteKey` |
 | `TRIAL_ENABLED` | `0` | [Free trials](/docs/self-hosting/free-trials) are off. Only `1` turns them on |
+| `SERVER_STARTS_PAUSED` | `0` | [Pause switch for starts](/docs/self-hosting/operations#pausing-starts). Only `1` turns it on: every request that would start a game answers `503 starts_paused`, queued start jobs wait, running servers keep running. The platform stack does not forward this variable: set `PLATFORM_API_ENV_SERVER_STARTS_PAUSED=1` and deploy to pause, unset it and deploy to end the pause |
 | `ADMIN_EMAILS` | – | Comma-separated **verified** emails of operators who can open [`/admin`](/docs/self-hosting/operations#fleet-and-agent-rollouts). Unset: no operators, every admin route answers `404` |
 | `ADMIN_TOKEN` | – | Sensitive, 32+ characters. Bearer token for the scriptable `/internal/admin/v1/fleet/*` routes; unset: not mounted |
 | `AGENT_BUILD_ID` | computed | Build id of the current agent bundle. By default the API computes it from the agent sources at boot, like the infra package does; agents reporting another id count as outdated |
