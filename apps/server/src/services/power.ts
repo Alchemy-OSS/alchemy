@@ -5,6 +5,7 @@ import type { WakeSource } from "@alchemy/shared/observability";
 import type { BillingService } from "../billing/service";
 import { currentActor } from "../lib/actor-context";
 import { conflict, paymentRequired } from "../lib/errors";
+import { assertStartsAllowed } from "../lib/starts-paused";
 import type { TunnelHub } from "../tunnel/hub";
 import type { AppDeps } from "../types";
 import { logActivity } from "./activity";
@@ -19,6 +20,8 @@ export interface PowerResult {
 
 const WAKEABLE = new Set(["hibernated", "hibernating"]);
 const HIBERNATABLE = new Set(["active", "installing", "unreachable", "error"]);
+/** Statuses a full redeploy applies to (a stuck start too, see `queueRedeploy`). */
+const REDEPLOYABLE = new Set(["active", "installing", "unreachable", "error"]);
 /** VM is up but the agent never said hello; recoverable once no job is pending. */
 export const STUCK_STARTING = new Set(["provisioning", "waking"]);
 
@@ -67,6 +70,8 @@ export async function queueWake(
 		type?: string;
 	} = {}
 ): Promise<GameServerDoc> {
+	// Starts paused: refused before anything is canceled, saved or queued.
+	assertStartsAllowed(deps.queue);
 	assertNotDeleting(server);
 	if (server.suspendedAt || server.status === "suspended") {
 		throw paymentRequired(
@@ -157,7 +162,12 @@ export async function queueHibernate(
 	options: { message?: string; reason?: string } = {}
 ): Promise<HibernateResult> {
 	if (server.status === "hibernated" || server.status === "hibernating") {
-		return { queued: false, server };
+		return {
+			queued: false,
+			server: deps.queue.startsPaused
+				? await callOffHeldWake(deps, server, userId)
+				: server,
+		};
 	}
 	assertNotDeleting(server);
 	const serverId = server._id.toString();
@@ -186,6 +196,78 @@ export async function queueHibernate(
 	return { queued: true, server: updated ?? server };
 }
 
+/**
+ * Starts paused: an asleep server whose wake the queue holds (queued by a
+ * payment or just before the switch came on) stays asleep when its user
+ * hibernates it. The held wake is canceled, so the server does not wake
+ * by itself once the switch is off.
+ */
+async function callOffHeldWake(
+	deps: Pick<AppDeps, "queue" | "store">,
+	server: GameServerDoc,
+	userId: string | null
+): Promise<GameServerDoc> {
+	if (server.desiredState !== "running") {
+		return server;
+	}
+	const serverId = server._id.toString();
+	const [, updated] = await Promise.all([
+		deps.queue.cancelQueued(serverId, "Superseded by hibernate"),
+		deps.store.update(serverId, {
+			$set: {
+				desiredState: "hibernated",
+				statusMessage: null,
+				wakeRequest: null,
+			},
+		}),
+		logActivity({
+			message: "Hibernation requested",
+			serverId,
+			type: "server.hibernate",
+			userId,
+		}),
+	]);
+	return updated ?? server;
+}
+
+/**
+ * Queue a full redeploy (POST /redeploy): re-run the infrastructure
+ * deploy of a running server, e.g. after an infra or agent update.
+ */
+export async function queueRedeploy(
+	deps: Pick<AppDeps, "queue" | "store">,
+	server: GameServerDoc,
+	userId: string
+): Promise<GameServerDoc> {
+	// Starts paused: a redeploy stops the game and starts it again.
+	assertStartsAllowed(deps.queue);
+	assertEulaAccepted(server);
+	const serverId = server._id.toString();
+	const stuck =
+		STUCK_STARTING.has(server.status) &&
+		!(await deps.queue.hasPendingJob(serverId));
+	if (
+		!(REDEPLOYABLE.has(server.status) || stuck) ||
+		server.desiredState !== "running"
+	) {
+		throw conflict(
+			`Cannot redeploy a server that is ${server.status}`,
+			"invalid_state"
+		);
+	}
+	await deps.queue.enqueue(serverId, "redeploy");
+	await logActivity({
+		message: "Redeploy requested",
+		serverId,
+		type: "server.redeploy",
+		userId,
+	});
+	const updated = await deps.store.update(serverId, {
+		$set: { statusMessage: "Redeploy queued" },
+	});
+	return updated ?? server;
+}
+
 /** Power action via the tunnel; "start" on a hibernated server queues a wake instead. */
 export async function performPower(
 	deps: WakeDeps & { hub: Pick<TunnelHub, "call"> },
@@ -193,6 +275,11 @@ export async function performPower(
 	action: PowerAction,
 	userId: string | null
 ): Promise<PowerResult> {
+	// Starts paused: stop and kill go on; a start or restart is refused
+	// before anything is sent or queued.
+	if (action === "start" || action === "restart") {
+		assertStartsAllowed(deps.queue);
+	}
 	assertNotDeleting(server);
 	// v5 B7: a user (re)start needs the game's EULA accepted; automatic
 	// starts (schedules: no user) keep a pre-v5 server's behaviour.

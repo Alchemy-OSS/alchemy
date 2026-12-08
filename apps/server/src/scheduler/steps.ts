@@ -34,6 +34,7 @@ import {
 } from "./backup-changes";
 import { rotateBackups, waitForBackup } from "./backup-wait";
 import { copyBackupOffsite } from "./offsite-copy";
+import { isStartsPausedError } from "../lib/starts-paused";
 import { StepFailure, StepSkipped } from "./step-errors";
 import { sleep } from "./step-sleep";
 
@@ -382,10 +383,12 @@ function stepStopped(
 	error: unknown,
 	remaining: number
 ): RunOutcome {
-	const asleep = error instanceof StepSkipped;
+	// Starts paused: a step that would start the game skips the run, with
+	// the pause text in the run log and no failure alert.
+	const asleep = error instanceof StepSkipped || isStartsPausedError(error);
 	ctx.log(
 		asleep
-			? `${prefix}: skipped: ${error.message}`
+			? `${prefix}: skipped: ${(error as Error).message}`
 			: `${prefix}: failed: ${describeError(error)}`
 	);
 	if (remaining > 0) {

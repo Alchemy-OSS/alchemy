@@ -229,6 +229,8 @@ export function createHealthRoutes(deps: AppDeps) {
 					draining: runtime?.draining ?? false,
 					ok: true,
 					provisioner: config.provisionerDriver,
+					// SERVER_STARTS_PAUSED: every game start answers 503 starts_paused.
+					startsPaused: config.startsPaused,
 					// Last check, status and paused items (no token, no raw response).
 					...(priceWatch ? { priceWatch: priceWatch.summary() } : {}),
 				});

@@ -5,6 +5,7 @@ import { AccountSecurityDtoSchema } from "./account-security";
 import { ServerAddonDtoSchema } from "./addons";
 import { ActorTypeSchema, ApiKeyDtoSchema } from "./api-keys";
 import { BackupRecordDtoSchema } from "./backups-offsite";
+import { CatalogFeaturesSchema as catalogFeaturesSchema } from "./catalog-features";
 import { CrashSummaryDtoSchema } from "./crashes";
 import { DiskLevelSchema } from "./disk";
 import { SubdomainSchema } from "./domains";
@@ -841,48 +842,8 @@ export type NotificationTestResponse = z.infer<
 // Platform features and account (v4)
 // ---------------------------------------------------------------------------
 
-/**
- * `CatalogResponse.features` (v4): which optional platform services are
- * configured, so clients hide what is unavailable. Absent from older APIs
- * (= every v4 feature off).
- */
-export const CatalogFeaturesSchema = z.object({
-	/**
-	 * v7: the AI assistant is configured (GOOGLE_GENERATIVE_AI_API_KEY set).
-	 * Absent from older APIs (= unknown; clients keep the assistant visible
-	 * and surface its `ai_unavailable` error).
-	 */
-	assistant: z.boolean().optional(),
-	/** CF_API_KEY is set: CurseForge modpack search. */
-	curseforge: z.boolean(),
-	/** `<label>.<zone>` suffix shown in the subdomain field; null without a zone. */
-	dnsZone: z.string().nullable(),
-	// ---- v5 (optional: absent from older APIs) -----------------------------
-	/** `LEGAL_VERSION` users must have accepted (B6, `@alchemy/shared/legal`). */
-	legalVersion: z.string().optional(),
-	/** BACKUP_S3_* complete. */
-	offsiteBackups: z.boolean(),
-	/** Public status pages (needs a DNS zone for labels). */
-	publicStatus: z.boolean(),
-	/** SFTP available on paid plans. */
-	sftp: z.boolean(),
-	/** The Static IP add-on can be bought (B2); false when wakers are off. */
-	staticIpAddon: z.boolean().optional(),
-	/** Public platform status page (M16), e.g. https://status.example.com. */
-	statusPageUrl: z.string().url().nullable().optional(),
-	/** H8: SUPPORT_DISCORD_URL. */
-	supportDiscordUrl: z.string().url().nullable().optional(),
-	/** H8: SUPPORT_EMAIL. */
-	supportEmail: z.string().nullable().optional(),
-	/** Free trials are offered (`TRIAL_ENABLED` is "1"; off by default). */
-	trial: z.boolean(),
-	/** NEXT_PUBLIC_TURNSTILE_SITE_KEY-equivalent served by the API (null = no widget). */
-	turnstileSiteKey: z.string().nullable(),
-	/** GS_DNS_ZONE configured: vanity subdomains + custom domains. */
-	vanityDomains: z.boolean(),
-	/** A plan sold out in an open region offers the waitlist (B3). */
-	waitlist: z.boolean().optional(),
-});
+/** `CatalogResponse.features` (v4); the schema is defined in `./catalog-features`. */
+export const CatalogFeaturesSchema = catalogFeaturesSchema;
 export type CatalogFeatures = z.infer<typeof CatalogFeaturesSchema>;
 
 /** `GET /api/account`. */

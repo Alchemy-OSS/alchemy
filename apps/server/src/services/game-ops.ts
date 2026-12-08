@@ -5,9 +5,14 @@ import type { Backup } from "@alchemy/shared/protocol";
 import { ApiHttpError } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { sleep } from "../lib/sleep";
+import {
+	assertRestartAllowed,
+	assertStartsAllowed,
+} from "../lib/starts-paused";
 import { stopGameGracefully } from "../provisioner/vm-shutdown";
 import { rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps } from "../types";
+import { assertEulaAccepted } from "./server-rules";
 
 const log = createLogger("game-ops");
 
@@ -79,7 +84,31 @@ export async function createSafetyBackup(
 	}
 }
 
-/** Stop the game if it runs; returns whether it was running (to start it again). */
+/**
+ * The gate of a user change that starts the game ("start": reinstall,
+ * modpack install) or restarts it when it runs ("restart": version, world):
+ * the game's EULA is accepted (v5 B7) and, while starts are paused, nothing
+ * of the change happens (503 `starts_paused`). A "restart" change of a game
+ * that is down still applies: it starts nothing.
+ */
+export function assertGameChange(
+	deps: Pick<AppDeps, "config">,
+	server: Pick<GameServerDoc, "eula" | "gameId" | "powerState">,
+	change: "restart" | "start"
+): void {
+	assertEulaAccepted(server);
+	if (change === "start") {
+		assertStartsAllowed(deps.config);
+	} else {
+		assertRestartAllowed(deps.config, server.powerState);
+	}
+}
+
+/**
+ * Stop the game if it runs; returns whether it was running (to start it
+ * again). Starts paused: a running game is not stopped (503 `starts_paused`),
+ * because it could not be started again.
+ */
 export async function stopIfRunning(
 	deps: Pick<AppDeps, "hub">,
 	server: GameServerDoc
@@ -94,6 +123,7 @@ export async function stopIfRunning(
 	if (!RUNNING_STATES.has(status.state)) {
 		return false;
 	}
+	assertStartsAllowed(deps.hub);
 	const stopped = await stopGameGracefully(
 		deps.hub,
 		serverId,

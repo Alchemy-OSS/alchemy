@@ -3,7 +3,11 @@ import { getAddon, STATIC_IP_ADDON } from "@alchemy/shared/addons";
 
 import { assertConsent } from "../services/account-state";
 import { logActivity } from "../services/activity";
-import { applyStaticIpToStack } from "../services/network";
+import { assertStartsAllowed } from "../lib/starts-paused";
+import {
+	applyStaticIpToStack,
+	staticIpChangeRestarts,
+} from "../services/network";
 import {
 	assertStaticIpAllowed,
 	capacityUnavailable,
@@ -51,6 +55,11 @@ const planStaticIp: AddonHandler["plan"] = async (
 	};
 	if (enabled === undefined || enabled === current) {
 		return out;
+	}
+	// Starts paused: the switch restarts a running server (hibernate + wake),
+	// so it is refused before anything is saved or billed.
+	if (staticIpChangeRestarts(server)) {
+		assertStartsAllowed(deps.config);
 	}
 	if (!enabled) {
 		out.on = false;

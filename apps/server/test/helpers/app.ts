@@ -15,7 +15,7 @@ import { createFeatureServices } from "../../src/feature-services";
 import { createLimits } from "../../src/lib/limits";
 import { UploadSlots } from "../../src/lib/upload-slots";
 import type { Notifier } from "../../src/notifications/notifier";
-import { JobQueue } from "../../src/provisioner/queue";
+import { createJobQueue } from "../../src/provisioner/held-starts";
 import { ServerBus } from "../../src/realtime/bus";
 import { Scheduler } from "../../src/scheduler/scheduler";
 import { ApiKeyService } from "../../src/services/api-keys";
@@ -106,6 +106,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		runtimeSecret: platformSecrets.at(-1)?.value ?? betterAuthSecret,
 		sshKeys: null,
 		stableIp: true,
+		startsPaused: false,
 		support: { discordUrl: null, email: null, statusPageUrl: null },
 		trialEnabled: true,
 		turnstile: { secretKey: null, siteKey: null },
@@ -232,7 +233,7 @@ export function createTestApp(options: TestAppOptions = {}) {
 		agentBuildId: config.agentBuildId,
 		dnsZone: config.dnsZone,
 	});
-	const queue = new JobQueue();
+	const queue = createJobQueue(config, store);
 	let realHub: TunnelHub | null = null;
 	const observers: AgentHookObservers = {};
 	realHub =
@@ -245,7 +246,8 @@ export function createTestApp(options: TestAppOptions = {}) {
 				queue,
 				secret: config.runtimeSecret,
 				store,
-			})
+			}),
+			{ startsPaused: config.startsPaused }
 		);
 	const hub = realHub;
 	const billing = new BillingService({

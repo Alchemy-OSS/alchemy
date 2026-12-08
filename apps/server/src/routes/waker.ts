@@ -16,6 +16,7 @@ import {
 	networkZoneOf,
 } from "@alchemy/shared/plans";
 import {
+	WAKE_REJECT_MESSAGES,
 	WAKER_API_PREFIX,
 	WAKER_HEADERS,
 	WAKER_POLL_INTERVAL_SECONDS,
@@ -34,6 +35,7 @@ import type { BillingService } from "../billing/service";
 import { clientIp, rateLimitKey } from "../lib/client-ip";
 import { errorBody, toApiHttpError } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
+import { assertStartsAllowed } from "../lib/starts-paused";
 import { countWakerAuthPrevious } from "../observability/counters";
 import { logActivity } from "../services/activity";
 import { effectiveVariables } from "../services/mods";
@@ -59,13 +61,6 @@ const ASSIGNED_STATUSES: ServerStatus[] = [
 	"suspended",
 ];
 const WAKE_JOBS = ["wake", "deploy", "redeploy"] as const;
-
-const WAKE_REJECT_MESSAGES: Record<WakeDisabledReason, string> = {
-	auto_wake_off: "Auto-wake is disabled",
-	billing: "Billing does not allow waking",
-	suspended: "The server is suspended",
-	trial_exhausted: "Free trial hours are used up",
-};
 
 /** A real Hetzner server id: positive, no leading zero ("0" means unknown). */
 export const HETZNER_SERVER_ID = /^[1-9]\d{0,11}$/;
@@ -596,10 +591,13 @@ export function createWakerRoutes(deps: AppDeps) {
 		return c.json({
 			assignments,
 			pollIntervalSeconds: WAKER_POLL_INTERVAL_SECONDS,
+			startsPaused: config.startsPaused,
 		});
 	});
 
 	app.post(`${WAKER_API_PREFIX}/wake`, async (c) => {
+		// Starts paused: 503 before the address is looked up or rate limited.
+		assertStartsAllowed(config);
 		const waker = c.get("waker");
 		let body: unknown;
 		try {

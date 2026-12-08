@@ -33,6 +33,43 @@ export function startsVm(action: ProvisionAction): boolean {
 	return action === "deploy" || action === "wake" || action === "redeploy";
 }
 
+/** What the start hold reads of a job. */
+export interface JobKind {
+	action?: ProvisionAction;
+	scope?: "network" | null;
+}
+
+/**
+ * Whether a job starts a game: it brings a VM up, unless it is a redeploy
+ * of scope "network" (DNS, firewall and ports only).
+ */
+export function startsGame(job: JobKind): boolean {
+	return (
+		job.action !== undefined && startsVm(job.action) && job.scope !== "network"
+	);
+}
+
+/**
+ * Whether the queue holds a server's oldest queued job while starts are
+ * paused (`JobQueue.claimNext`): a job that starts a game, and the
+ * hibernate half of a restart (a hibernate with a start job queued right
+ * behind it: plan change, Static IP change), so a running game is never
+ * stopped by a restart that could not start it again. Any other hibernate,
+ * every destroy and every network redeploy run as always.
+ */
+export function heldWhileStartsPaused(
+	head: JobKind,
+	next: JobKind | null | undefined
+): boolean {
+	return (
+		startsGame(head) ||
+		(head.action === "hibernate" &&
+			next !== null &&
+			next !== undefined &&
+			startsGame(next))
+	);
+}
+
 export interface SuccessContext {
 	agentConnected: boolean;
 	powerState: PowerState | null;

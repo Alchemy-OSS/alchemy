@@ -1,5 +1,4 @@
 import {
-	AGENT_FEATURES,
 	type AgentFeature,
 	CONTROL_FEATURES,
 } from "@alchemy/shared/agent-features";
@@ -25,6 +24,7 @@ import {
 } from "@alchemy/shared/protocol";
 
 import { createLogger, errorMessage } from "../lib/logger";
+import { callAgentRpc, type StartsSwitch } from "../lib/starts-paused";
 import {
 	AGENT_REQUEST_BURST_SECONDS,
 	AGENT_REQUESTS_PER_SECOND,
@@ -40,6 +40,7 @@ import {
 	VIOLATION_WINDOW_MS,
 	type ViolationWindow,
 } from "./frame-limits";
+import { parseFeatures } from "./hello-features";
 import { RateBucket } from "./rate-bucket";
 import {
 	FeatureMissingError,
@@ -74,17 +75,6 @@ export interface ConnectionMeta {
 	remoteIp?: string | null;
 	/** True when the agent authenticated with the freshly rotated (pending) token. */
 	usedNextToken: boolean;
-}
-
-const KNOWN_FEATURES = new Set<string>(AGENT_FEATURES);
-
-/** Keep only features this control plane knows. */
-export function parseFeatures(
-	features: readonly string[] | undefined
-): AgentFeature[] {
-	return (features ?? []).filter((feature): feature is AgentFeature =>
-		KNOWN_FEATURES.has(feature)
-	);
 }
 
 export interface AgentConnection {
@@ -148,7 +138,7 @@ export interface TunnelHooks {
 	onViolation?: (serverId: string, reason: string) => Promise<void> | void;
 }
 
-export interface TunnelHubOptions {
+export interface TunnelHubOptions extends StartsSwitch {
 	heartbeatMs?: number;
 	maxMissedBeats?: number;
 }
@@ -163,7 +153,9 @@ export const CLOSE_PROTOCOL = 4002;
  * Registry of live agent tunnels (one per server; a new connection replaces
  * the old one), typed RPC over them, heartbeats and event dispatch.
  */
-export class TunnelHub {
+export class TunnelHub implements StartsSwitch {
+	/** Starts paused: the start RPCs are refused (`callAgentRpc`). */
+	readonly startsPaused: boolean;
 	private readonly connections = new Map<string, AgentConnection>();
 	private readonly waiters = new Map<string, Set<() => void>>();
 	private heartbeat: ReturnType<typeof setInterval> | null = null;
@@ -175,6 +167,7 @@ export class TunnelHub {
 		this.hooks = hooks;
 		this.heartbeatMs = options.heartbeatMs ?? HEARTBEAT_INTERVAL_MS;
 		this.maxMissed = options.maxMissedBeats ?? 3;
+		this.startsPaused = options.startsPaused ?? false;
 	}
 
 	start(): void {
@@ -581,7 +574,9 @@ export class TunnelHub {
 		if (feature && !(conn.meta.features ?? []).includes(feature)) {
 			return Promise.reject(new FeatureMissingError(feature));
 		}
-		return conn.rpc.call(method, params, options);
+		return this.startsPaused
+			? callAgentRpc(this, conn.rpc, method, params, options)
+			: conn.rpc.call(method, params, options);
 	}
 
 	/** Resolve true once the server's agent is connected and welcomed (false on timeout). */

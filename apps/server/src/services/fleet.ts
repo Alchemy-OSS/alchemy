@@ -374,6 +374,15 @@ export class FleetService {
 		batch: RolloutBatchFields,
 		now: Date
 	): Promise<void> {
+		if (this.queue.startsPaused) {
+			// Starts paused: a rollout redeploy restarts every game of the
+			// batch. The batch stays pending and starts once the switch is off.
+			log.info("starts paused: rollout batch not started", {
+				rolloutId: rollout._id.toString(),
+				servers: batch.serverIds.length,
+			});
+			return;
+		}
 		batch.status = "running";
 		batch.startedAt = now;
 		for (const serverId of batch.serverIds) {

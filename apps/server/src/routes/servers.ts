@@ -54,6 +54,10 @@ import {
 	wakeUnsupported,
 } from "../lib/game-rules";
 import { extendRequestTimeout } from "../lib/request-timeout";
+import {
+	assertRestartAllowed,
+	assertStartsAllowed,
+} from "../lib/starts-paused";
 import { generateSlug } from "../lib/slug";
 import { readJson, readQuery } from "../lib/validate";
 import {
@@ -69,6 +73,7 @@ import {
 } from "../services/access";
 import { assertConsent } from "../services/account-state";
 import { listActivity, logActivity } from "../services/activity";
+import { assertGameChange } from "../services/game-ops";
 import { queueNetworkRedeploy } from "../services/network";
 import {
 	assertPlanChangeValid,
@@ -77,8 +82,8 @@ import {
 import {
 	performPower,
 	queueHibernate,
+	queueRedeploy,
 	queueWake,
-	STUCK_STARTING,
 } from "../services/power";
 import { requestServerDeletion } from "../services/server-delete";
 import { planServerGroup } from "../services/server-group";
@@ -102,7 +107,6 @@ import {
 	type UpdateInput,
 } from "./server-network-update";
 
-const REDEPLOYABLE = new Set(["active", "installing", "unreachable", "error"]);
 const MAX_SLUG_ATTEMPTS = 5;
 /** Variable groups a member with only `mods` may edit (workshop maps, modpacks). */
 const MOD_VARIABLE_GROUPS = new Set<string>(["workshop", "modpack"]);
@@ -153,6 +157,8 @@ export function createServerRoutes(deps: AppDeps) {
 
 	app.post("/", async (c) => {
 		const { user } = c.var;
+		// Starts paused: no server is created (or paid for) that cannot start.
+		assertStartsAllowed(config);
 		assertAccountScope(c.var.principal?.scope, "create servers");
 		const input = await readJson(c, CreateServerInputSchema);
 		// v5 B6: creating (and paying for) servers needs the current terms.
@@ -367,37 +373,15 @@ export function createServerRoutes(deps: AppDeps) {
 	/** Additive: re-run the infrastructure deploy (e.g. after an infra/agent update). */
 	app.post("/:id/redeploy", async (c) => {
 		const { user } = c.var;
-		const { access, server, serverId } = await serverFor(c, "power");
-		assertEulaAccepted(server);
-		const stuck =
-			STUCK_STARTING.has(server.status) &&
-			!(await queue.hasPendingJob(serverId));
-		if (
-			!(REDEPLOYABLE.has(server.status) || stuck) ||
-			server.desiredState !== "running"
-		) {
-			throw conflict(
-				`Cannot redeploy a server that is ${server.status}`,
-				"invalid_state"
-			);
-		}
-		await queue.enqueue(serverId, "redeploy");
-		await logActivity({
-			message: "Redeploy requested",
-			serverId,
-			type: "server.redeploy",
-			userId: user.id,
-		});
-		const updated = await store.update(serverId, {
-			$set: { statusMessage: "Redeploy queued" },
-		});
-		return c.json(store.toDto(updated ?? server, access));
+		const { access, server } = await serverFor(c, "power");
+		const updated = await queueRedeploy(deps, server, user.id);
+		return c.json(store.toDto(updated, access));
 	});
 
 	app.post("/:id/reinstall", async (c) => {
 		const { user } = c.var;
 		const { server, serverId } = await serverFor(c, "power");
-		assertEulaAccepted(server);
+		assertGameChange(deps, server, "start");
 		const { wipeData } = await readJson(
 			c,
 			z.object({ wipeData: z.boolean().default(false) })
@@ -760,6 +744,11 @@ async function updateServer(
 		input,
 		staticIp
 	);
+	// Starts paused: a variable change restarts a running game, so it is
+	// refused before anything is saved.
+	if (variablesChanged && !runtimeOnly && deps.hub.isConnected(serverId)) {
+		assertRestartAllowed(deps.config, server.powerState);
+	}
 	changes.unshift(...addon.changes);
 	Object.assign(set, addon.set);
 	const network = await planNetworkUpdate(server, game, input, deps.config);

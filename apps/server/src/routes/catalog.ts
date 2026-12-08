@@ -97,6 +97,7 @@ type CatalogConfig = Pick<
 	| "googleApiKey"
 	| "polarProducts"
 	| "stableIp"
+	| "startsPaused"
 	| "support"
 	| "trialEnabled"
 	| "turnstile"
@@ -115,6 +116,8 @@ export function catalogFeatures(config: CatalogConfig): CatalogFeatures {
 		offsiteBackups: config.backupS3 !== null,
 		publicStatus: config.dnsZone !== null,
 		sftp: true,
+		// SERVER_STARTS_PAUSED: clients show the pause text, not Start or Create.
+		startsPaused: config.startsPaused,
 		staticIpAddon: staticIpAddonOffered(config),
 		statusPageUrl: config.support.statusPageUrl,
 		supportDiscordUrl: config.support.discordUrl,

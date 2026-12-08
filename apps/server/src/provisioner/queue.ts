@@ -9,6 +9,9 @@ import type { ProvisionAction } from "@alchemy/shared/api";
 import { JOB_PRIORITY } from "@alchemy/shared/fleet";
 import type { Types } from "mongoose";
 
+import type { StartsSwitch } from "../lib/starts-paused";
+import { heldWhileStartsPaused, startsGame } from "./lifecycle";
+
 /** A job loaded without its log (`list`). */
 export type ProvisionJobLean = Omit<ProvisionJobFields, "log"> & {
 	_id: Types.ObjectId;
@@ -61,6 +64,7 @@ export function claimCandidatesQuery(busy: readonly Types.ObjectId[]) {
 			createdAt: 1,
 			priority: 1,
 			runAfter: 1,
+			scope: 1,
 			serverId: 1,
 		});
 }
@@ -71,28 +75,43 @@ interface ClaimCandidate {
 	createdAt: Date;
 	priority?: number | null;
 	runAfter: Date;
+	scope?: "network" | null;
 	serverId: Types.ObjectId;
 }
 
 /**
  * v4 F4: the head (oldest queued job) of every server, runnable now, in
  * claim order `{priority, runAfter, createdAt}`. Per-server order is kept:
- * only heads are eligible.
+ * only heads are eligible. With `holdStarts` (starts paused) a head that
+ * is held ({@link heldWhileStartsPaused}) is not runnable; it keeps its
+ * place, so the jobs queued behind it wait with it (a user hibernate, a
+ * suspension and a delete cancel their server's queued jobs first and so
+ * never wait behind a held start).
  */
 export function orderClaimCandidates(
 	candidates: readonly ClaimCandidate[],
 	now: Date,
 	/** v5 M3: only heads with these actions (null = all). */
-	actions: readonly ProvisionAction[] | null = null
+	actions: readonly ProvisionAction[] | null = null,
+	holdStarts = false
 ): ClaimCandidate[] {
 	const heads = new Map<string, ClaimCandidate>();
+	/** The job queued right behind each head (candidates are oldest first). */
+	const seconds = new Map<string, ClaimCandidate>();
 	for (const candidate of candidates) {
 		const key = candidate.serverId.toString();
 		if (!heads.has(key)) {
 			heads.set(key, candidate);
+		} else if (!seconds.has(key)) {
+			seconds.set(key, candidate);
 		}
 	}
-	return [...heads.values()]
+	return [...heads.entries()]
+		.filter(
+			([key, candidate]) =>
+				!(holdStarts && heldWhileStartsPaused(candidate, seconds.get(key)))
+		)
+		.map(([, candidate]) => candidate)
 		.filter(
 			(candidate) =>
 				candidate.runAfter <= now &&
@@ -111,9 +130,28 @@ export function orderClaimCandidates(
 /** v5 H3: `context.reason` of a hibernate queued by idle auto-hibernate. */
 export const IDLE_HIBERNATE_REASON = "idle_hibernate";
 
+export interface JobQueueOptions extends StartsSwitch {
+	/**
+	 * Starts paused: a start job was queued for this server and is held
+	 * (wired to set the server's status message to the pause text).
+	 */
+	onStartHeld?: (serverId: string) => Promise<unknown>;
+}
+
 /** Mongo-backed provision job queue. Jobs for one server are strictly serialized. */
-export class JobQueue {
+export class JobQueue implements StartsSwitch {
+	/**
+	 * Starts paused (`SERVER_STARTS_PAUSED`): start jobs stay queued and are
+	 * claimed again once the switch is off. Other jobs run as always.
+	 */
+	readonly startsPaused: boolean;
+	private readonly onStartHeld: JobQueueOptions["onStartHeld"];
 	private readonly queuedListeners = new Set<() => void>();
+
+	constructor(options: JobQueueOptions = {}) {
+		this.startsPaused = options.startsPaused ?? false;
+		this.onStartHeld = options.onStartHeld;
+	}
 
 	/**
 	 * Call `listener` each time this queue stores a job that may run now
@@ -157,6 +195,9 @@ export class JobQueue {
 		options: EnqueueOptions = {}
 	): Promise<ProvisionJobDoc> {
 		const scope = options.scope ?? null;
+		if (this.startsPaused && startsGame({ action, scope })) {
+			await this.onStartHeld?.(serverId);
+		}
 		// A queued full job applies the whole stack, network settings included.
 		const existing = await ProvisionJob.findOne(
 			scope === "network"
@@ -278,7 +319,12 @@ export class JobQueue {
 		const candidates = await claimCandidatesQuery(busy)
 			.lean<ClaimCandidate[]>()
 			.exec();
-		for (const candidate of orderClaimCandidates(candidates, now, actions)) {
+		for (const candidate of orderClaimCandidates(
+			candidates,
+			now,
+			actions,
+			this.startsPaused
+		)) {
 			const claimed = await ProvisionJob.findOneAndUpdate(
 				{ _id: candidate._id, status: "queued" },
 				{
@@ -304,23 +350,55 @@ export class JobQueue {
 				status: "running",
 			}).exec();
 			if (other) {
-				await ProvisionJob.updateOne(
-					{ _id: claimed._id, status: "running" },
-					{
-						$inc: { attempts: -1 },
-						$set: {
-							lockedAt: null,
-							lockedBy: null,
-							startedAt: null,
-							status: "queued",
-						},
-					}
-				).exec();
+				await this.unclaim(claimed._id);
 				continue;
 			}
 			return claimed;
 		}
 		return null;
+	}
+
+	/** Put a claimed job back in the queue as if it had not been claimed. */
+	private async unclaim(jobId: Types.ObjectId): Promise<void> {
+		await ProvisionJob.updateOne(
+			{ _id: jobId, status: "running" },
+			{
+				$inc: { attempts: -1 },
+				$set: {
+					lockedAt: null,
+					lockedBy: null,
+					startedAt: null,
+					status: "queued",
+				},
+			}
+		).exec();
+	}
+
+	/**
+	 * Starts paused: a claimed job the queue holds ({@link heldWhileStartsPaused})
+	 * goes back to the queue untouched before anything of it runs. Returns
+	 * whether the job was held.
+	 */
+	async holdBack(
+		job: Pick<ProvisionJobDoc, "_id" | "action" | "scope" | "serverId">
+	): Promise<boolean> {
+		if (!this.startsPaused) {
+			return false;
+		}
+		const next = await ProvisionJob.findOne({
+			_id: { $ne: job._id },
+			serverId: job.serverId,
+			status: "queued",
+		})
+			.sort({ createdAt: 1 })
+			.select({ action: 1, scope: 1 })
+			.lean<{ action?: ProvisionAction; scope?: "network" | null }>()
+			.exec();
+		if (!heldWhileStartsPaused(job, next)) {
+			return false;
+		}
+		await this.unclaim(job._id);
+		return true;
 	}
 
 	/**

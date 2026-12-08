@@ -17,6 +17,7 @@ import {
 
 import { type ApplyConfigDeps, applyRuntimeConfig } from "../lib/apply-config";
 import { badRequest, conflict, notFound, paymentRequired } from "../lib/errors";
+import { assertRestartAllowed } from "../lib/starts-paused";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { ServerStore } from "./server-store";
 
@@ -152,6 +153,10 @@ export async function requestSteamUpdate(
 			"This server is suspended until the subscription is paid"
 		);
 	}
+	// Starts paused: "Update now" restarts a running game, so it is refused
+	// before the request is saved. A game that is down takes the update at
+	// its next start.
+	assertRestartAllowed(deps.config, server.powerState);
 	const updated = await setSettingsFields(deps, server, {
 		updateRequestedAt: now,
 	});

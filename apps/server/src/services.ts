@@ -18,7 +18,7 @@ import { createLogger, errorMessage } from "./lib/logger";
 import { UploadSlots } from "./lib/upload-slots";
 import { Notifier } from "./notifications/notifier";
 import { createPriceWatch } from "./price-watch/wiring";
-import { JobQueue } from "./provisioner/queue";
+import { createJobQueue } from "./provisioner/held-starts";
 import { ServerBus } from "./realtime/bus";
 import { Scheduler } from "./scheduler/scheduler";
 import { revokeAccountCredentials } from "./services/account-deletion";
@@ -60,7 +60,7 @@ export async function createServices(
 		agentBuildId: config.agentBuildId,
 		dnsZone: config.dnsZone,
 	});
-	const queue = new JobQueue();
+	const queue = createJobQueue(config, store);
 	const polar = config.polarAccessToken
 		? createPolarClient({
 				POLAR_ACCESS_TOKEN: config.polarAccessToken,
@@ -131,7 +131,8 @@ export async function createServices(
 			// v7 L3a: generated fallbacks stay stable across a rotation.
 			secret: config.runtimeSecret,
 			store,
-		})
+		}),
+		{ startsPaused: config.startsPaused }
 	);
 	const features = createFeatureServices(
 		{ billing, bus, config, email, hub, queue, store },

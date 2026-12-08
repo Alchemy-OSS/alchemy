@@ -62,6 +62,7 @@ import {
 	statusAfterSuccess,
 } from "./lifecycle";
 import { IDLE_HIBERNATE_REASON, type JobQueue } from "./queue";
+import { recoverDriverServers } from "./recover";
 import {
 	cancelVmShutdown,
 	type PrepareShutdownOutcome,
@@ -299,7 +300,7 @@ export class ProvisionerWorker {
 		if (recovered > 0) {
 			log.warn("requeued interrupted provision jobs", { count: recovered });
 		}
-		await this.recoverDriver();
+		await recoverDriverServers(this.deps);
 		const tickLogged = () => {
 			this.tick().catch((error) =>
 				log.error("tick failed", { error: errorMessage(error) })
@@ -575,6 +576,10 @@ export class ProvisionerWorker {
 	}
 
 	async runJob(job: ProvisionJobDoc, signal: AbortSignal): Promise<void> {
+		// Starts paused: a start job never reaches the driver (nor its server).
+		if (await this.deps.queue.holdBack(job)) {
+			return;
+		}
 		const { bus, driver, hub, store } = this.deps;
 		const jobId = job._id.toString();
 		const serverId = job.serverId.toString();
@@ -1254,34 +1259,6 @@ export class ProvisionerWorker {
 		log.info("provision job finished", {
 			...toJobSummaryDto(updated),
 			error: updated.error,
-		});
-	}
-
-	/** Re-attach driver-managed processes (local driver) after an API restart. */
-	private async recoverDriver(): Promise<void> {
-		const { driver, queue } = this.deps;
-		if (!driver.recover) {
-			return;
-		}
-		const servers = await GameServer.find({
-			desiredState: "running",
-			status: {
-				$in: ["active", "installing", "unreachable", "provisioning", "waking"],
-			},
-		}).exec();
-		const eligible: DriverServer[] = [];
-		for (const server of servers) {
-			if (!(await queue.hasPendingJob(server._id.toString()))) {
-				eligible.push(server.toObject() as DriverServer);
-			}
-		}
-		await driver.recover(eligible, async (server) => {
-			const token = generateAgentToken();
-			await GameServer.updateOne(
-				{ _id: server._id },
-				{ $set: { agentTokenHash: hashToken(token), agentTokenHashNext: null } }
-			).exec();
-			return token;
 		});
 	}
 }

@@ -78,6 +78,14 @@ export const WakeDisabledReasonSchema = z.enum([
 ]);
 export type WakeDisabledReason = z.infer<typeof WakeDisabledReasonSchema>;
 
+/** `WakeResponse.message` of a wake rejected for a {@link WakeDisabledReason}. */
+export const WAKE_REJECT_MESSAGES: Record<WakeDisabledReason, string> = {
+	auto_wake_off: "Auto-wake is disabled",
+	billing: "Billing does not allow waking",
+	suspended: "The server is suspended",
+	trial_exhausted: "Free trial hours are used up",
+};
+
 export const WakerPortSchema = z.object({
 	port: z.number().int().min(1).max(65_535),
 	protocol: z.enum(["tcp", "udp"]),
@@ -113,6 +121,12 @@ export type WakerAssignment = z.infer<typeof WakerAssignmentSchema>;
 export const WakerAssignmentsResponseSchema = z.object({
 	assignments: z.array(WakerAssignmentSchema),
 	pollIntervalSeconds: z.number().int().min(5).max(300),
+	/**
+	 * `SERVER_STARTS_PAUSED` is on: `POST /wake` answers 503 `starts_paused`
+	 * (`./starts-paused`), so the waker asks for no wake and shows players
+	 * the pause text. Absent from older control planes (= not paused).
+	 */
+	startsPaused: z.boolean().optional(),
 });
 export type WakerAssignmentsResponse = z.infer<
 	typeof WakerAssignmentsResponseSchema

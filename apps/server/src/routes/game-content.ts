@@ -61,6 +61,7 @@ import {
 } from "../services/access";
 import { logActivity } from "../services/activity";
 import {
+	assertGameChange,
 	createSafetyBackup,
 	setServerVariables,
 	startAgain,
@@ -68,7 +69,6 @@ import {
 } from "../services/game-ops";
 import { modpackPreflight } from "../services/modpacks";
 import { effectiveVariables, modrinthModRecords } from "../services/mods";
-import { assertEulaAccepted } from "../services/server-rules";
 import { requireUser } from "../services/session";
 import { RpcError, rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps, AppEnv } from "../types";
@@ -200,7 +200,7 @@ export function createGameContentRoutes(deps: AppDeps) {
 					requireJava(server, "versions_unsupported", "Version changes")
 				);
 				// v5 B7: a version change restarts the game.
-				yield* attemptSync(() => assertEulaAccepted(server));
+				yield* attemptSync(() => assertGameChange(deps, server, "restart"));
 				const input = yield* jsonBody(ChangeVersionInputSchema);
 				const { target, version } = yield* attempt(() =>
 					resolveTargetVersion(versions, input)
@@ -345,7 +345,7 @@ export function createGameContentRoutes(deps: AppDeps) {
 			const { access, server, serverId } = yield* worldsServer("files.write");
 			yield* attemptSync(() => assertPermission(access, "power"));
 			// v5 B7: a world change restarts the game (when it was running).
-			yield* attemptSync(() => assertEulaAccepted(server));
+			yield* attemptSync(() => assertGameChange(deps, server, "restart"));
 			extendRequestTimeout(c, CHANGE_TIMEOUT_MS);
 			if (options.backup) {
 				yield* attempt(() =>
@@ -684,7 +684,7 @@ export function createGameContentRoutes(deps: AppDeps) {
 					requireJava(server, "modpacks_unsupported", "Modpacks")
 				);
 				// v5 B7: a modpack install reinstalls the game.
-				yield* attemptSync(() => assertEulaAccepted(server));
+				yield* attemptSync(() => assertGameChange(deps, server, "start"));
 				const input = yield* jsonBody(InstallModpackInputSchema);
 				// pt-java: no CurseForge pack on Java 8 or 16 (before any backup or wipe).
 				const javaIssue = javaRuntimeIssue(GAMES["minecraft-java"], {

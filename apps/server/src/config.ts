@@ -157,6 +157,8 @@ export interface AppConfig extends EmailConfig {
 	 * Floating IPs (and with them the Static IP add-on) for every server.
 	 */
 	stableIp: boolean;
+	/** SERVER_STARTS_PAUSED is exactly "1": every game start is refused (`lib/starts-paused`). */
+	startsPaused: boolean;
 	/** v5 H8: support channels and status page shown in the catalog. */
 	support: {
 		discordUrl: string | null;
@@ -306,8 +308,8 @@ export const DEFAULT_HETZNER_RATE_LIMIT_RESERVE = 300;
 
 /**
  * Switches that stay off unless set to exactly "1" (TRIAL_ENABLED,
- * ALLOW_UNBILLED_PRODUCTION, PRICE_WATCH_POLAR_WRITE): a deploy that
- * forgets one gets the safe side.
+ * ALLOW_UNBILLED_PRODUCTION, PRICE_WATCH_POLAR_WRITE, SERVER_STARTS_PAUSED):
+ * a deploy that forgets one gets the documented default.
  */
 const exactlyOne = (value: unknown): boolean =>
 	String(value ?? "").trim() === "1";
@@ -448,6 +450,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		),
 		sshKeys: blank(env.GS_SSH_KEYS),
 		stableIp: (process.env.GS_STABLE_IP ?? "").trim() !== "false",
+		startsPaused: exactlyOne(env.SERVER_STARTS_PAUSED),
 		support: {
 			discordUrl: blank(env.SUPPORT_DISCORD_URL),
 			email: blank(env.SUPPORT_EMAIL),

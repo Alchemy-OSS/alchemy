@@ -60,6 +60,11 @@ export interface StaticIpApplied {
 	server: GameServerDoc;
 }
 
+/** Whether applying a Static IP change restarts the server (hibernate + wake). */
+export const staticIpChangeRestarts = (
+	server: Pick<GameServerDoc, "desiredState" | "status">
+): boolean => VM_UP.has(server.status) && server.desiredState === "running";
+
 /**
  * v5 B2: apply a saved Static IP change (`staticIp` on / off) to the stack.
  * The Floating IP is part of the VM's boot config, so a running (or
@@ -74,8 +79,7 @@ export async function applyStaticIpToStack(
 	reason: string
 ): Promise<StaticIpApplied> {
 	const serverId = server._id.toString();
-	const running = VM_UP.has(server.status) && server.desiredState === "running";
-	if (!running) {
+	if (!staticIpChangeRestarts(server)) {
 		const queued = await queueNetworkRedeploy(deps, server, reason);
 		return { apply: queued ? "network" : "none", server };
 	}
