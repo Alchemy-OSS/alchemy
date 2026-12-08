@@ -349,7 +349,11 @@ export class NodeOperations {
 		const { workloadDeadlineMs } = this.options;
 		const cutoff = new Date(now.getTime() - workloadDeadlineMs);
 		const minutes = Math.round(workloadDeadlineMs / 60_000);
-		const fail = (filter: Record<string, unknown>, code: NodeErrorCode, error: string) =>
+		const fail = (
+			filter: Record<string, unknown>,
+			code: NodeErrorCode,
+			error: string
+		) =>
 			Node.updateMany(
 				{ status: "running", ...filter },
 				{ $set: { error, errorCode: code, status: "failed" } }

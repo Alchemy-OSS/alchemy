@@ -107,14 +107,21 @@ export const NodeImageSchema = z
 		"must be registry/repository@sha256:<64 hex> (a tag alone is refused)"
 	);
 
-/** Workload env: names, value size and count (the values are secret). */
+/**
+ * Workload env: names, value size and count (the values are secret). One
+ * line each (no CR, LF or NUL): the agent hands them to Docker in a
+ * root-only env file.
+ */
 export const NODE_ENV_NAME_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/;
 export const NODE_ENV_MAX_ENTRIES = 32;
 export const NODE_ENV_MAX_VALUE_CHARS = 4096;
 export const NodeEnvSchema = z
 	.record(
 		z.string().regex(NODE_ENV_NAME_PATTERN),
-		z.string().max(NODE_ENV_MAX_VALUE_CHARS)
+		z
+			.string()
+			.max(NODE_ENV_MAX_VALUE_CHARS)
+			.regex(/^[^\r\n\0]*$/, "must be one line")
 	)
 	.refine((env) => Object.keys(env).length <= NODE_ENV_MAX_ENTRIES, {
 		message: `at most ${NODE_ENV_MAX_ENTRIES} entries`,
@@ -124,7 +131,8 @@ export type NodeEnv = z.infer<typeof NodeEnvSchema>;
 /** An absolute container path without `..` (not `/` itself). */
 export const NODE_DATA_PATH_PATTERN = /^(?:\/[A-Za-z0-9_.-]+)+$/;
 /** An HTTP path (and optional query) on the workload's port. */
-export const NODE_HEALTH_PATH_PATTERN = /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/?-]{0,255}$/;
+export const NODE_HEALTH_PATH_PATTERN =
+	/^\/[A-Za-z0-9._~!$&'()*+,;=:@%/?-]{0,255}$/;
 
 /** Name the sidecars reach the main container by (`http://workload:<port>`). */
 export const NODE_WORKLOAD_HOSTNAME = "workload";

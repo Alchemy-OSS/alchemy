@@ -42,7 +42,10 @@ export class AzureNodeProvider implements NodeProvisioner {
 		this.options = options;
 	}
 
-	placement(size: string | undefined, region: string | undefined): NodePlacement {
+	placement(
+		size: string | undefined,
+		region: string | undefined
+	): NodePlacement {
 		const { azure } = this.options;
 		const chosen = size ?? azure.vmSize;
 		if (!azure.sizes.includes(chosen)) {

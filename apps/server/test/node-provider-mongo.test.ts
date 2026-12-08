@@ -4,18 +4,18 @@ import type { NodeProvider } from "@alchemy/shared/nodes";
 
 import { ApiHttpError } from "../src/lib/errors";
 import { hashToken } from "../src/lib/tokens";
-import {
-	type NodePlacement,
-	NodeProviders,
-	type NodeProvisioner,
-	nodeNotAllowed,
-	type ProviderBoot,
-	type ProviderNode,
-} from "../src/nodes/node-provider";
+import { NodeAgentHub } from "../src/nodes/node-agent-hub";
+import { NodeProviders } from "../src/nodes/node-provider";
 import { NodeService } from "../src/nodes/node-service";
 import { createNodeService } from "../src/nodes/node-wiring";
+import { WorkloadSealer } from "../src/nodes/node-workload";
 import { testAzureConfig } from "./helpers/fake-arm";
 import { registerMongoSuite } from "./helpers/mongo-suite";
+import {
+	MemoryProvider,
+	TEST_SECRETS,
+	testNodeApi,
+} from "./helpers/node-world";
 
 /**
  * The node service talks only to the provider interface: a provider that
@@ -28,44 +28,14 @@ import { registerMongoSuite } from "./helpers/mongo-suite";
 
 const itMongo = registerMongoSuite({ models: [Node] });
 
-class MemoryProvider implements NodeProvisioner {
-	readonly name: NodeProvider;
-	readonly created: { boot: ProviderBoot; node: ProviderNode }[] = [];
-	readonly deleted: ProviderNode[] = [];
-	fail: string | null = null;
-
-	constructor(name = "azure" as NodeProvider) {
-		this.name = name;
-	}
-
-	placement(size: string | undefined): NodePlacement {
-		if (size && size !== "small" && size !== "large") {
-			throw nodeNotAllowed(`Size ${size} is not allowed`);
-		}
-		return { region: "test-region", size: size ?? "small" };
-	}
-
-	create(node: ProviderNode, boot: ProviderBoot) {
-		if (this.fail) {
-			return Promise.reject(new Error(this.fail));
-		}
-		this.created.push({ boot, node });
-		return Promise.resolve({ ipv4: "198.51.100.7" });
-	}
-
-	delete(node: ProviderNode) {
-		this.deleted.push(node);
-		return Promise.resolve();
-	}
-}
-
-const API = { keys: new Map([["ryu", "a".repeat(64)]]), maxPerAccount: 2 };
-
 const world = (paused = false) => {
 	const provider = new MemoryProvider();
+	const sealer = new WorkloadSealer(TEST_SECRETS);
 	const nodes = new NodeService({
-		api: API,
+		agents: new NodeAgentHub({ sealer }),
+		api: testNodeApi(),
 		providers: new NodeProviders([provider]),
+		sealer,
 		startsPaused: paused,
 	});
 	return { nodes, provider };
@@ -104,7 +74,8 @@ describe("NodeProviders", () => {
 
 	test("the wiring registers Azure when it is configured, and nothing otherwise", () => {
 		const base = {
-			nodeApi: API,
+			nodeApi: testNodeApi(),
+			platformSecrets: TEST_SECRETS,
 			publicApiUrl: "https://api.example.com",
 			sshKeys: null,
 			startsPaused: false,
@@ -178,7 +149,7 @@ describe("NodeService on any provider (mongo)", () => {
 		"a failed create is stored as failed; release deletes through the provider",
 		async () => {
 			const { nodes, provider } = world();
-			provider.fail = "capacity";
+			provider.fail = new Error("capacity");
 			const { node } = await nodes.request("ryu", "idem-mem-0003", {
 				accountId: "a1",
 				kind: "ryu_node",

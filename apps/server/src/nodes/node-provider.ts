@@ -52,20 +52,6 @@ export interface NodeProvisioner {
 	) => Promise<{ ipv4: string | null }>;
 	/** Delete every resource of the node that can bill. Idempotent. */
 	delete: (node: ProviderNode) => Promise<void>;
-	/**
-	 * Stop the VM and release its compute (no compute billed); its disk,
-	 * and the data on it, stay. Idempotent.
-	 */
-	stop: (node: ProviderNode) => Promise<void>;
-	/**
-	 * Start a stopped VM with a fresh agent token (`boot.agentToken`; the
-	 * old one is dead). The disk is the same, so the workload's data is
-	 * there. Idempotent. Answers the node's public IPv4.
-	 */
-	start: (
-		node: ProviderNode,
-		boot: ProviderBoot
-	) => Promise<{ ipv4: string | null }>;
 	/** The provider name stored on each of its nodes. */
 	readonly name: NodeProvider;
 	/**
@@ -77,6 +63,20 @@ export interface NodeProvisioner {
 		size: string | undefined,
 		region: string | undefined
 	) => NodePlacement;
+	/**
+	 * Start a stopped VM with a fresh agent token (`boot.agentToken`; the
+	 * old one is dead). The disk is the same, so the workload's data is
+	 * there. Idempotent. Answers the node's public IPv4.
+	 */
+	start: (
+		node: ProviderNode,
+		boot: ProviderBoot
+	) => Promise<{ ipv4: string | null }>;
+	/**
+	 * Stop the VM and release its compute (no compute billed); its disk,
+	 * and the data on it, stay. Idempotent.
+	 */
+	stop: (node: ProviderNode) => Promise<void>;
 }
 
 /** 422 `node_not_allowed`: a size, region, limit or provider the config does not allow. */

@@ -142,9 +142,7 @@ export class WorkloadSealer {
 		const env = JSON.parse(opened) as SealedEnv;
 		const secrets = [
 			...Object.values(env.env),
-			...Object.values(env.sidecars).flatMap((values) =>
-				Object.values(values)
-			),
+			...Object.values(env.sidecars).flatMap((values) => Object.values(values)),
 		]
 			.filter((value) => value.length >= 4)
 			.sort((a, b) => b.length - a.length);

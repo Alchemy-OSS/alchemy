@@ -1,101 +1,31 @@
 import { describe, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
 import { Node } from "@alchemy/db/models/node.model";
-import { NODE_IDEMPOTENCY_HEADER, type NodeView } from "@alchemy/shared/nodes";
 
-import type { AzureConfig } from "../src/config-azure";
-import type { NodeApiConfig } from "../src/config-nodes";
 import { hashToken } from "../src/lib/tokens";
-import { AzureVms } from "../src/nodes/azure-vm";
-import {
-	authenticateNodeAgent,
-	recordNodeAgentConnect,
-} from "../src/nodes/node-agent";
-import type { NodeService } from "../src/nodes/node-service";
-import { createNodeService } from "../src/nodes/node-wiring";
+import { authenticateNodeAgent } from "../src/nodes/node-agent";
 import { INTERNAL_NODES_PATH } from "../src/routes/internal-nodes";
 import { createTestApp } from "./helpers/app";
-import { FakeArm, testAzureConfig } from "./helpers/fake-arm";
+import { testAzureConfig } from "./helpers/fake-arm";
 import { registerMongoSuite } from "./helpers/mongo-suite";
+import {
+	AGENT_TOKEN_LINE,
+	OTHER_KEY,
+	RYU_KEY,
+	azureWorld as world,
+	decoded,
+	sha,
+} from "./helpers/node-world";
 
 /**
  * The internal node API Ryu calls (`/internal/nodes/v1`), end to end with
  * Azure faked at the HTTP boundary: auth, the idempotent request, the
  * per-account cap, the pause switch, provisioning and release (nothing
  * left billing, also after a failed create), the boot content, and the
- * node agent's tunnel auth.
+ * node agent's tunnel auth. Workloads, stop and start, caps and the
+ * deadlines: node-workload-mongo and node-lifecycle-mongo.
  */
 
 const itMongo = registerMongoSuite({ models: [Node] });
-
-const RYU_KEY = "ryu-test-key-0123456789abcdef";
-const OTHER_KEY = "other-test-key-0123456789abcdef";
-const sha = (text: string) => createHash("sha256").update(text).digest("hex");
-const API: NodeApiConfig = {
-	keys: new Map([
-		["ryu", sha(RYU_KEY)],
-		["other", sha(OTHER_KEY)],
-	]),
-	maxPerAccount: 2,
-};
-
-const world = (options: { azure?: AzureConfig; paused?: boolean } = {}) => {
-	const azure = options.azure ?? testAzureConfig();
-	const arm = new FakeArm(azure);
-	const nodes = createNodeService(
-		{
-			azure,
-			nodeApi: API,
-			publicApiUrl: "https://api.example.com",
-			sshKeys: null,
-			startsPaused: options.paused ?? false,
-		},
-		{ azureVms: new AzureVms(arm.client(), azure) }
-	) as NodeService;
-	const t = createTestApp({
-		config: { azure, nodeApi: API, startsPaused: options.paused ?? false },
-		nodes,
-	});
-	const call = (
-		method: string,
-		path: string,
-		init: { body?: unknown; key?: string | null; idem?: string } = {}
-	) => {
-		const headers: Record<string, string> = {
-			"content-type": "application/json",
-		};
-		const key = init.key === undefined ? RYU_KEY : init.key;
-		if (key) {
-			headers.authorization = `Bearer ${key}`;
-		}
-		if (init.idem) {
-			headers[NODE_IDEMPOTENCY_HEADER] = init.idem;
-		}
-		return t.app.request(`${INTERNAL_NODES_PATH}${path}`, {
-			body: init.body === undefined ? undefined : JSON.stringify(init.body),
-			headers,
-			method,
-		});
-	};
-	const request = (accountId: string, idem: string, extra = {}) =>
-		call("POST", "/nodes", {
-			body: {
-				accountId,
-				kind: "ryu_node",
-				ports: [{ port: 8443, protocol: "tcp" }],
-				...extra,
-			},
-			idem,
-		});
-	const view = async (response: Response) =>
-		((await response.json()) as { node: NodeView }).node;
-	return { arm, call, nodes, request, view };
-};
-
-const AGENT_TOKEN_LINE = /^AGENT_TOKEN=(.+)$/m;
-
-const decoded = (value: unknown) =>
-	Buffer.from(String(value), "base64").toString("utf8");
 
 describe("internal node API: auth", () => {
 	test("not mounted without NODE_API_KEYS and Azure", async () => {
@@ -400,9 +330,6 @@ describe("node agent tunnel auth", () => {
 			expect(
 				await authenticateNodeAgent(headers(token, "65f0000000000000000000ff"))
 			).toBeNull();
-			await recordNodeAgentConnect(node.id);
-			const connected = await view(await call("GET", `/nodes/${node.id}`));
-			expect(connected.agentConnectedAt).not.toBeNull();
 			await call("DELETE", `/nodes/${node.id}`);
 			await nodes.settle();
 			expect(await authenticateNodeAgent(headers(token))).toBeNull();

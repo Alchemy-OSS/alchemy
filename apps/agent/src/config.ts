@@ -40,6 +40,11 @@ const EnvObject = z.object({
 	 * (`repo@sha256:…`) and never fall back to a cached tag.
 	 */
 	AGENT_REQUIRE_IMAGE_DIGEST: BooleanFlag,
+	/**
+	 * `game` (default): a game server's agent. `node`: a Ryu node's agent,
+	 * which runs only the node's workload (./node/node-agent.ts).
+	 */
+	AGENT_ROLE: z.enum(["game", "node"]).default("game"),
 	AGENT_RUNTIME: z.enum(["docker", "process"]).default("docker"),
 	AGENT_SERVER_ID: z.string().min(1),
 	/**
@@ -99,6 +104,8 @@ export interface AgentConfigShape {
 	processCommand: string | null;
 	/** Refuse images that are not pinned by digest (v3 H5, production). */
 	requireImageDigest: boolean;
+	/** `node`: the agent of a Ryu node (workload only); `game`: a game server's. */
+	role: "game" | "node";
 	runtime: "docker" | "process";
 	serverId: string;
 	/** Absolute directory of the SFTP host key (v4 F9). */
@@ -154,6 +161,7 @@ export function parseAgentConfig(
 				: e.AGENT_METADATA_URL.replace(TRAILING_SLASHES, ""),
 		processCommand: e.AGENT_PROCESS_COMMAND?.trim() || null,
 		requireImageDigest: e.AGENT_REQUIRE_IMAGE_DIGEST,
+		role: e.AGENT_ROLE,
 		runtime: e.AGENT_RUNTIME,
 		serverId: e.AGENT_SERVER_ID,
 		sftpHostKeyDir,

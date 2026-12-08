@@ -21,9 +21,6 @@ import { effectiveLimits, type WorkloadSealer } from "./node-workload";
 
 const log = createLogger("nodes");
 
-export { STALE_OPERATION_MS } from "./node-operations";
-export { nodeView, requestHash } from "./node-view";
-
 /** How often the deadline and stale-operation sweep runs. */
 export const SWEEP_INTERVAL_MS = 60_000;
 
@@ -247,7 +244,11 @@ export class NodeService {
 			return await this.release(service, id);
 		}
 		log.info("node release requested", { id, service });
-		const busy: readonly NodeStatus[] = ["provisioning", "stopping", "starting"];
+		const busy: readonly NodeStatus[] = [
+			"provisioning",
+			"stopping",
+			"starting",
+		];
 		if (!busy.includes(node.status)) {
 			this.operations.background(id, () => this.operations.teardown(id));
 		}
@@ -322,7 +323,11 @@ export class NodeService {
 	 * workload); 409 `node_state_conflict` without a workload or once
 	 * released.
 	 */
-	async patch(service: string, id: string, patch: NodePatch): Promise<NodeLean> {
+	async patch(
+		service: string,
+		id: string,
+		patch: NodePatch
+	): Promise<NodeLean> {
 		const node = await this.get(service, id);
 		const { workload } = node;
 		if (!workload) {

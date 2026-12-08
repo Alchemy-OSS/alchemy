@@ -1,6 +1,7 @@
 import { type Agent, startAgent } from "./agent";
 import { type AgentConfigShape, parseAgentConfig } from "./config";
 import { createLogger } from "./log";
+import { startNodeAgent } from "./node/node-agent";
 
 /** Agent configuration (see `loadAgentConfigFromEnv` for the env var mapping). */
 export interface AgentConfig extends AgentConfigShape {}
@@ -39,7 +40,7 @@ export async function runAgent(config: AgentConfig): Promise<never> {
 		log.error("uncaught exception", error);
 	});
 
-	let agent: Agent | null = null;
+	let agent: Pick<Agent, "shutdown"> | null = null;
 	let stopping = false;
 	let firstSignal: { at: number; signal: NodeJS.Signals } | null = null;
 	const onSignal = (signal: NodeJS.Signals) => {
@@ -67,7 +68,10 @@ export async function runAgent(config: AgentConfig): Promise<never> {
 	process.on("SIGINT", onSignal);
 	process.on("SIGHUP", onSignal);
 
-	agent = await startAgent(config);
+	agent =
+		config.role === "node"
+			? await startNodeAgent(config)
+			: await startAgent(config);
 	if (stopping) {
 		await agent.shutdown();
 		process.exit(0);

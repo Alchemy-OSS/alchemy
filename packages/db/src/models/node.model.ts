@@ -158,7 +158,11 @@ const nodeSchema = new Schema<NodeFields>(
 		agentLastSeenAt: { default: null, type: Date },
 		agentTokenHash: { default: null, type: String },
 		error: { default: null, type: String },
-		errorCode: { default: null, enum: [...NODE_ERROR_CODES, null], type: String },
+		errorCode: {
+			default: null,
+			enum: [...NODE_ERROR_CODES, null],
+			type: String,
+		},
 		idempotencyKey: { required: true, type: String },
 		ipv4: { default: null, type: String },
 		kind: { enum: NODE_KINDS, required: true, type: String },

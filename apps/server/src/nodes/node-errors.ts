@@ -9,6 +9,8 @@ import { ArmError } from "./arm-client";
  * failure is `internal`. A second provider adds its own codes here.
  */
 
+const QUOTA_TEXT = /quota/i;
+
 /** Longest `error` kept on a node. */
 export const ERROR_MAX_CHARS = 500;
 
@@ -42,7 +44,7 @@ export function nodeFailureOf(error: unknown): NodeFailure {
 		}
 		if (
 			QUOTA_CODES.has(error.code) &&
-			(error.code !== "OperationNotAllowed" || /quota/i.test(error.message))
+			(error.code !== "OperationNotAllowed" || QUOTA_TEXT.test(error.message))
 		) {
 			return { code: "quota_exceeded", message };
 		}

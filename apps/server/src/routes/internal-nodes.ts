@@ -12,7 +12,7 @@ import { Hono, type MiddlewareHandler } from "hono";
 import { clientIp, rateLimitKey } from "../lib/client-ip";
 import { badRequest, tooManyRequests } from "../lib/errors";
 import { readJson, readQuery } from "../lib/validate";
-import { nodeView } from "../nodes/node-service";
+import { nodeView } from "../nodes/node-view";
 import type { AppDeps } from "../types";
 
 /** Base path of the internal node API. */
@@ -131,9 +131,7 @@ export function createInternalNodeRoutes(
 	routes.post("/nodes/:id/start", async (c) =>
 		c.json(
 			{
-				node: nodeView(
-					await nodes.start(c.get("service"), c.req.param("id"))
-				),
+				node: nodeView(await nodes.start(c.get("service"), c.req.param("id"))),
 			},
 			202
 		)
