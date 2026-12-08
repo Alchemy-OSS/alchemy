@@ -11,7 +11,7 @@ group, named after the node id:
 
 | Resource | Name | Notes |
 | --- | --- | --- |
-| Network security group | `alch-<gs or ryu>-<id>-nsg` | One inbound rule per port of the node, plus ICMP. SSH is not opened |
+| Network security group | `alch-<gs or ryu>-<id>-nsg` | Closed by default, see [Inbound and outbound rules](#inbound-and-outbound-rules) |
 | Public IPv4 | `alch-...-ip` | Standard SKU, static: it stays the same across stop and start |
 | NIC | `alch-...-nic` | In `AZURE_SUBNET_ID`, with the NSG and the public IP |
 | VM | `alch-...-vm` | `AZURE_VM_SIZE` (or the requested size), Ubuntu 24.04, boot diagnostics on |
@@ -19,6 +19,21 @@ group, named after the node id:
 
 Every resource is tagged `alchemy-managed=true`, `alchemy-node-id` and
 `alchemy-node-kind`, so budget alerts and cleanup scripts can find them.
+
+## Inbound and outbound rules
+
+Nothing reaches a node unless the config names who may. Azure's default rules
+deny inbound traffic from the internet, and the node's NSG adds one allow
+rule per port of the node, from these sources only:
+
+| Node | Sources of its ports |
+| --- | --- |
+| `ryu_node` | `AZURE_NODE_INBOUND_SOURCES` (the gateway's addresses). Unset: no inbound rule at all, the node accepts nothing |
+| `game_server` | The `Internet` service tag (players), for the game's ports, extra ports and SFTP only |
+
+SSH and ICMP are never opened. Outbound TCP 25, 465 and 587 (mail) are denied
+on every node; Azure itself blocks 25 on sponsorship subscriptions. A node
+request cannot name its own sources.
 
 ## Setup
 
@@ -92,13 +107,13 @@ service's node answers `404`).
 
 | Method and path | Body or query | Answer |
 | --- | --- | --- |
-| `POST /internal/nodes/v1/nodes` | Header `Idempotency-Key` (8 to 128 of `A-Z a-z 0-9 _ . : -`). Body `{ "accountId", "kind": "ryu_node", "ports"?: [{ "port", "protocol": "tcp" or "udp", "sources"?: [IPv4 CIDRs] }], "size"? }` | `201 { node }` when created, `200 { node }` for a repeat of the same key and body |
+| `POST /internal/nodes/v1/nodes` | Header `Idempotency-Key` (8 to 128 of `A-Z a-z 0-9 _ . : -`). Body `{ "accountId", "kind": "ryu_node", "ports"?: [{ "port", "protocol": "tcp" or "udp" }], "size"? }` | `201 { node }` when created, `200 { node }` for a repeat of the same key and body |
 | `GET /internal/nodes/v1/nodes?accountId=` | | `200 { nodes }`, newest first (at most 100) |
 | `GET /internal/nodes/v1/nodes/{id}` | | `200 { node }` |
 | `DELETE /internal/nodes/v1/nodes/{id}` | | `202 { node }` with status `releasing` (or `released` when it already is) |
 
 A node is `{ id, kind, accountId, status, provider, region, size, ports,
-ipv4, error, createdAt, readyAt, releasedAt }`. Its `status` moves
+ipv4, error, createdAt, readyAt, agentConnectedAt, releasedAt }`. Its `status` moves
 `requested`, `provisioning`, `running`; or `failed` (with `error`); and after
 a release `releasing`, `released`. Creation and deletion run in the
 background of the API, so poll `GET .../nodes/{id}` until `running` (or
@@ -118,11 +133,13 @@ Errors use the usual `{ "error": { "code", "message" } }` body:
 | `503 starts_paused` | [Starts are paused](/docs/self-hosting/operations#pausing-starts): no new node is created (a repeat of an existing key still answers its node, and releases keep working) |
 
 A Ryu node's agent is installed and started with its own token (stored as a
-sha256 on the node). The agent tunnel accepts game server agents only, so a
-Ryu node's agent is refused at connect and retries with backoff (at most every
-30 seconds) until node agents get their own connect path; the node's `running`
-status comes from Azure (VM provisioned, public IP assigned), not from the
-agent.
+sha256 on the node). It dials the usual agent tunnel with the node id as
+`x-server-id`; the control plane accepts it while the node is `provisioning`
+or `running`, records the time in `agentConnectedAt` and keeps the tunnel
+alive with pings, and sends it nothing else (no game commands). `running`
+comes from Azure (VM provisioned, public IP assigned); a caller that needs the
+agent waits for `agentConnectedAt` as well. A released node's token no longer
+connects.
 
 ## Starts paused
 
