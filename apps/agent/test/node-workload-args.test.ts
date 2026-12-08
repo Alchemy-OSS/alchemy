@@ -6,6 +6,7 @@ import { CpuWindow, EgressMeter, monthKey } from "../src/node/usage";
 import {
 	countRule,
 	cutRule,
+	dataVolumeCreateArgs,
 	envFileContent,
 	HASH_LABEL,
 	iptablesArgs,
@@ -50,6 +51,27 @@ describe("workload containers", () => {
 		expect(args).not.toContain("--publish");
 		expect(args).not.toContain(SECRET_ENV);
 		expect(run.env).toEqual(testAgentWorkload().env);
+	});
+
+	test("the data volume is a named volume bound to the data dir", () => {
+		expect(dataVolumeCreateArgs("/var/lib/alchemy-node/data/workload")).toEqual(
+			[
+				"volume",
+				"create",
+				"--driver",
+				"local",
+				"--opt",
+				"type=none",
+				"--opt",
+				"o=bind",
+				"--opt",
+				"device=/var/lib/alchemy-node/data/workload",
+				NODE_WORKLOAD_VOLUME,
+			]
+		);
+		for (const bad of ["relative/dir", "/a,o=x", "/a\nb"]) {
+			expect(() => dataVolumeCreateArgs(bad)).toThrow("absolute path");
+		}
 	});
 
 	test("the port is published only for the protocols listed", () => {

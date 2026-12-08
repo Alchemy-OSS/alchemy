@@ -20,6 +20,7 @@
  *   DROP rule in front of it until the month ends (UTC).
  */
 import { createHash } from "node:crypto";
+import { isAbsolute } from "node:path";
 import {
 	NODE_ENV_NAME_PATTERN,
 	NODE_WORKLOAD_BRIDGE,
@@ -62,6 +63,33 @@ const ROUTE_DEV = /\bdev\s+(\S+)/;
 /** The container name of a sidecar. */
 export const sidecarContainer = (name: string): string =>
 	`alchemy-sidecar-${name}`;
+
+/**
+ * The `docker volume create` arguments of the workload's data volume: a
+ * named volume bound to `dir` on the host, so the data lives where the
+ * agent's data dir is (on a Hetzner node, the node's Volume, which outlives
+ * the server between a stop and a start). Docker still copies the image's
+ * content and owner into the volume while it is empty, as for any named
+ * volume.
+ */
+export function dataVolumeCreateArgs(dir: string): string[] {
+	if (!isAbsolute(dir) || MULTI_LINE.test(dir) || dir.includes(",")) {
+		throw new Error("The workload data dir must be an absolute path");
+	}
+	return [
+		"volume",
+		"create",
+		"--driver",
+		"local",
+		"--opt",
+		"type=none",
+		"--opt",
+		"o=bind",
+		"--opt",
+		`device=${dir}`,
+		NODE_WORKLOAD_VOLUME,
+	];
+}
 
 /** The `docker network create` arguments of the workload network. */
 export function networkCreateArgs(): string[] {

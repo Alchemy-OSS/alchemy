@@ -218,6 +218,7 @@ export class WorkloadRunner {
 			if (!(await this.options.host.ensureNetwork())) {
 				throw new Error("the egress policy is not on the workload bridge");
 			}
+			await this.options.host.ensureDataVolume();
 			return true;
 		} catch (error) {
 			// Never run the workload without its caps and egress policy.

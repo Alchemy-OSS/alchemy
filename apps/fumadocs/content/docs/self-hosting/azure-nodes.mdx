@@ -137,8 +137,10 @@ a tag without a digest is a `400`. `env` is up to 32 entries, names
 secret: it is sealed at rest with the platform secret, sent only to the node's
 agent over its tunnel, never answered, logged or put in `error`, and deleted
 when the node is released. `port` is the container port, `healthPath` an HTTP
-path on it, and `dataPath` a container path backed by a Docker volume on the
-node's disk that survives stop, start, reboot and an image change. `sidecars`
+path on it, and `dataPath` a container path backed by a Docker volume
+(`alchemy-workload-data`, bound to `workload` under the agent's
+`AGENT_DATA_DIR`) on the node's disk that survives stop, start, reboot and an
+image change. `sidecars`
 is up to 2 `{ name, image, args, env }` (up to 16 args of up to 512
 characters) on one private container network with the main container, which
 they reach as `http://workload:<port>`; they have no data volume and no

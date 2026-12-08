@@ -91,6 +91,8 @@ export class FakeHostCommands {
 	/** Images whose pull fails, with the registry's error text. */
 	readonly pullFailures = new Map<string, string>();
 	network = false;
+	/** The bind device of the workload's data volume, once created. */
+	dataVolumeDevice: string | null = null;
 	/** Whether the egress policy unit puts its jump on the bridge when restarted. */
 	egressPolicyWorks = true;
 	/** Bytes the counting rule reports. */
@@ -169,6 +171,9 @@ export class FakeHostCommands {
 			this.network = true;
 			return ok();
 		}
+		if (sub === "volume") {
+			return this.dockerVolume(args);
+		}
 		if (sub === "pull") {
 			const image = args.at(-1) ?? "";
 			const failure = this.pullFailures.get(image);
@@ -199,6 +204,15 @@ export class FakeHostCommands {
 			return await this.dockerRun(args);
 		}
 		return fail(`unknown docker ${sub}`);
+	}
+
+	private dockerVolume(args: string[]): ExecResult {
+		if (args[1] === "inspect") {
+			return this.dataVolumeDevice ? ok("[]") : fail("no such volume");
+		}
+		const device = args.find((arg) => arg.startsWith("device="));
+		this.dataVolumeDevice = device?.slice("device=".length) ?? "";
+		return ok();
 	}
 
 	private async dockerRun(args: string[]): Promise<ExecResult> {

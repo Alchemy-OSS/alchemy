@@ -106,6 +106,7 @@ describe("node agent", () => {
 		const host = new FakeHostCommands();
 		const config = parseAgentConfig({
 			AGENT_CONTROL_PLANE_URL: cp.url,
+			AGENT_DATA_DIR: join(dir, "data"),
 			AGENT_ROLE: "node",
 			AGENT_SERVER_ID: NODE_ID,
 			AGENT_STATE_DIR: join(dir, "state"),

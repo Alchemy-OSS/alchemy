@@ -58,6 +58,7 @@ describe("WorkloadRunner", () => {
 					envDir: join(dir, "env"),
 					run: host.run,
 					sliceUnitPath: join(dir, "alchemy_workload.slice"),
+					workloadDataDir: join(dir, "data", "workload"),
 				}),
 				meter: new EgressMeter({
 					bootId: async () => "boot-1",
@@ -91,6 +92,9 @@ describe("WorkloadRunner", () => {
 		expect(first("systemctl restart alchemy-egress.service")).toBeLessThan(
 			first("docker run")
 		);
+		// The data volume is bound to the data dir (a Hetzner node's Volume) before the run.
+		expect(host.dataVolumeDevice).toBe(join(dir, "data", "workload"));
+		expect(first("docker volume create")).toBeLessThan(first("docker run"));
 		expect(host.pulled).toEqual([WORKLOAD_IMAGE, SIDECAR_IMAGE]);
 		expect([...host.containers.keys()].sort()).toEqual(
 			[SIDECAR, WORKLOAD_CONTAINER].sort()
@@ -221,6 +225,7 @@ describe("WorkloadRunner", () => {
 				envDir: join(dir, "env"),
 				run: host.run,
 				sliceUnitPath: join(dir, "alchemy_workload.slice"),
+				workloadDataDir: join(dir, "data", "workload"),
 			}),
 			meter: new EgressMeter({
 				bootId: async () => "boot-2",

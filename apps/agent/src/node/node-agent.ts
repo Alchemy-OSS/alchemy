@@ -12,6 +12,8 @@ const log = createLogger("node");
 
 /** Root-only tmpfs directory of the env files (gone at every reboot). */
 export const NODE_ENV_DIR = "/run/alchemy-node";
+/** The workload's data, under the agent's data dir (`AGENT_DATA_DIR`). */
+export const NODE_WORKLOAD_DATA_SUBDIR = "workload";
 
 export interface NodeAgent {
 	/** Close the tunnel and stop the loops; the workload keeps running. */
@@ -38,7 +40,11 @@ export async function startNodeAgent(
 ): Promise<NodeAgent> {
 	setLogLevel(config.logLevel);
 	registerSecret(config.token);
-	const host = new NodeHost({ envDir: NODE_ENV_DIR, ...seams.host });
+	const host = new NodeHost({
+		envDir: NODE_ENV_DIR,
+		workloadDataDir: join(config.dataDir, NODE_WORKLOAD_DATA_SUBDIR),
+		...seams.host,
+	});
 	let tunnel: NodeTunnel | null = null;
 	const workload = new WorkloadRunner({
 		host,

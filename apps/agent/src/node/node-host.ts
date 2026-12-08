@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
 	NODE_WORKLOAD_BRIDGE,
 	NODE_WORKLOAD_NETWORK,
+	NODE_WORKLOAD_VOLUME,
 	type NodeLimits,
 } from "@alchemy/shared/nodes";
 
@@ -14,6 +15,7 @@ import {
 	type ContainerRun,
 	countRule,
 	cutRule,
+	dataVolumeCreateArgs,
 	envFileContent,
 	HASH_LABEL,
 	type IptablesRule,
@@ -67,6 +69,8 @@ export interface NodeHostOptions {
 	run?: Run;
 	/** Where the slice unit is written (tests point it at a temp dir). */
 	sliceUnitPath?: string;
+	/** Host directory of the workload's data volume (under the agent's data dir). */
+	workloadDataDir: string;
 }
 
 /**
@@ -139,6 +143,22 @@ export class NodeHost {
 			timeoutMs: COMMAND_TIMEOUT_MS,
 		});
 		return await this.ok(policy);
+	}
+
+	/**
+	 * The workload's data volume, bound to the workload data dir. A new
+	 * server of a node whose disk was kept (a Hetzner start) finds the data
+	 * where the previous one left it.
+	 */
+	async ensureDataVolume(): Promise<void> {
+		if (await this.ok(["docker", "volume", "inspect", NODE_WORKLOAD_VOLUME])) {
+			return;
+		}
+		await mkdir(this.options.workloadDataDir, { mode: 0o755, recursive: true });
+		await this.must([
+			"docker",
+			...dataVolumeCreateArgs(this.options.workloadDataDir),
+		]);
 	}
 
 	private async ensureRule(
