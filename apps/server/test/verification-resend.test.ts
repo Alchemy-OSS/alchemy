@@ -24,6 +24,7 @@ import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import mongoose from "mongoose";
 
 import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";
+import { waitFor } from "./helpers/wait";
 
 /**
  * "Check your email" never dead-ends: a repeat sign-up of an unverified
@@ -114,9 +115,10 @@ function signUp(email = EMAIL) {
 
 /** The repeat sign-up mail is sent in the background. */
 async function waitForMails(count: number) {
-	for (let i = 0; i < 50 && sent.length < count; i += 1) {
-		await Bun.sleep(20);
-	}
+	await waitFor(() => sent.length >= count, {
+		message: `${count} verification mail(s)`,
+		timeoutMs: 1000,
+	});
 	return sent;
 }
 
@@ -150,8 +152,13 @@ describe("verification mail resend (auth instance, mongo)", () => {
 			.updateOne({ email: EMAIL }, { $set: { emailVerified: true } });
 		sent.length = 0;
 		expect((await signUp()).status).toBe(200);
-		await Bun.sleep(200);
-		expect(sent).toHaveLength(0);
+		// A later sign-up of a new address mails in the background too: once
+		// that mail is in, any mail for the verified address would be as well.
+		expect((await signUp("grace@example.test")).status).toBe(200);
+		const mails = await waitForMails(1);
+		expect(mails.map((mail) => mail.user.email)).toEqual([
+			"grace@example.test",
+		]);
 	});
 
 	itMongo("signing in before verifying sends a new link", async () => {
@@ -271,7 +278,10 @@ describe("verification mail is not awaited", () => {
 				})
 			).resolves.toBeUndefined();
 			expect(calls).toHaveLength(1);
-			await Bun.sleep(0);
+			await waitFor(() => quiet.mock.calls.length > 0, {
+				message: "the failure log line",
+				timeoutMs: 1000,
+			});
 			expect(quiet).toHaveBeenCalledTimes(1);
 			expect(String(quiet.mock.calls[0])).not.toContain(EMAIL);
 		} finally {
