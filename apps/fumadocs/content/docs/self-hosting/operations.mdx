@@ -102,10 +102,13 @@ While it is on:
   `startsPaused: true` and `autoStart: false`. An agent that has the field
   starts nothing by itself: no autostart, no restart after a crash or after
   the game's own stop command, no restart of a hung game and no restart for a
-  config change (the new config applies at the next start). An agent of this
-  version that boots while the control plane is unreachable does not
-  autostart from a saved config that lacks `startsPaused` (the pause may have
-  begun while it was down); it waits for the first connect.
+  config change (the new config applies at the next start).
+- An agent of this version never starts its game by itself at boot, paused or
+  not: it waits for its first connect, and the control plane's welcome then
+  decides with the same rule as any start. So a self-hosted agent that reboots
+  while the control plane is unreachable keeps its game stopped until it
+  connects again, even when no pause is on. This is on purpose: a pause may
+  have begun while the agent was down, and only the control plane knows.
 - An older agent without the field is held back only in part. It autostarts
   when its owner last started the game (that intent is kept on the agent, so
   `autoStart: false` does not override it), and it still restarts a crashed or
