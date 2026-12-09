@@ -17,12 +17,7 @@ import {
 	shortGameNamesLine,
 	shortGameNamesSentence,
 } from "./copy";
-import {
-	BETA_GAME_NOTE,
-	gamesInPickerOrder,
-	PICKER_GAMES,
-	showsBetaBadge,
-} from "./game-catalog";
+import { gamesInPickerOrder, PICKER_GAMES } from "./game-catalog";
 import { gsltAppId, hasGsltHelper, publicPlayWarnings } from "./gslt";
 import { gameHasTab } from "./panel/access";
 import { connectHint, connectView } from "./panel/connect";
@@ -306,14 +301,11 @@ describe("more games: copy", () => {
 		).toBe(true);
 	});
 
-	test("Beta badge for every new game, never for the old four", () => {
-		for (const game of GAME_LIST) {
-			expect(showsBetaBadge(game)).toBe(!isLegacyGameId(game.id));
-		}
+	test("no game carries a beta label, the eight new ones included", () => {
 		expect(NEW_GAMES).toHaveLength(8);
-		expect(BETA_GAME_NOTE).toBe(
-			"Beta: this game is new on Alchemy. Tell us if something does not work."
-		);
+		for (const game of GAME_LIST) {
+			expect("beta" in game).toBe(false);
+		}
 	});
 });
 

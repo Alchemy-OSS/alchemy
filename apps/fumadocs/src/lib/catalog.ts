@@ -28,7 +28,6 @@ import {
   type GameVariable,
   gameStopTimeoutSeconds,
   getGame,
-  isBetaGame,
 } from "@alchemy/shared/games";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import { SLACK_SECTION_MAX_CHARS } from "@alchemy/shared/notifications";
@@ -298,12 +297,6 @@ export function gameFactRows(game: GameDefinition): FactRow[] {
         : "no, wake it from the panel, the app or the API",
     },
   ];
-  if (isBetaGame(game)) {
-    rows.unshift({
-      label: "Status",
-      value: "Beta: built from the image's documentation, not yet run widely",
-    });
-  }
   if (game.firstBootMinutes) {
     rows.push({
       label: "First boot",

@@ -427,12 +427,6 @@ export type SourceInfo = z.infer<typeof SourceInfoSchema>;
 
 const DefinitionSchema = z.object({
 	/**
-	 * The game is new on the platform and its definition has not run on a
-	 * real VM yet: the UI shows a "Beta" badge wherever games are picked or
-	 * listed. Absent = false.
-	 */
-	beta: z.boolean().optional(),
-	/**
 	 * Capabilities added back after `--cap-drop ALL` (v3 H2); defaults to
 	 * {@link DEFAULT_CONTAINER_CAP_ADD}. Read through {@link gameContainerLimits}.
 	 */
@@ -1298,11 +1292,6 @@ export function generatedVariableKeys(game: GameDefinition): string[] {
 /** Whether the game exposes RCON on a public port (weak RCON secrets are then refused, v3 H1). */
 export function hasPublicRcon(game: GameDefinition): boolean {
 	return game.ports.some((port) => port.name === "rcon" && port.public);
-}
-
-/** Whether the UI shows the "Beta" badge for a game. */
-export function isBetaGame(game: Pick<GameDefinition, "beta">): boolean {
-	return game.beta === true;
 }
 
 /** Ids of the games of a family, in catalog order. */

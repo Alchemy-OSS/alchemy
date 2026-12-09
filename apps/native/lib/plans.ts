@@ -1,5 +1,5 @@
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
-import { type GameId, getGame, isBetaGame } from "@alchemy/shared/games";
+import { type GameId, getGame } from "@alchemy/shared/games";
 import {
 	formatCents,
 	getPlan,
@@ -102,8 +102,6 @@ export function planSpecs(plan: Plan): string {
 }
 
 export interface GameOffer {
-	/** New on Alchemy: the list shows a small "Beta" label. */
-	beta: boolean;
 	gameId: GameId;
 	gameName: string;
 	plan: Plan;
@@ -119,7 +117,6 @@ export function recommendedOffers(): GameOffer[] {
 		const plan = recommendedPlanFor(game.id);
 		if (plan) {
 			offers.push({
-				beta: isBetaGame(game),
 				gameId: game.id,
 				gameName: game.name,
 				plan,

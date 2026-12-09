@@ -12,7 +12,6 @@ import { ArrowRight, ChevronDown, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BetaBadge } from "@/components/beta-badge";
 import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
 import { Faq } from "@/components/marketing/faq";
@@ -25,7 +24,6 @@ import { OtherGames } from "@/components/seo/other-games";
 import { SiteFooter } from "@/components/site-footer";
 import { firstBootText } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
-import { BETA_GAME_NOTE, showsBetaBadge } from "@/lib/game-catalog";
 import { loadLivePrices } from "@/lib/live-prices";
 import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
 import { isRecommendedPlan } from "@/lib/plans-view";
@@ -137,15 +135,9 @@ export default async function GamePage({
 		<>
 			<Breadcrumbs className="mb-8" crumbs={gameBreadcrumbs(game)} />
 			<GameIcon className="mb-8 size-16 sm:size-20" gameId={game.id} />
-			<BetaBadge className="mb-4" game={game} />
 			<h1 className={cn(DISPLAY_H1, "game-display max-w-[20ch]")}>
 				{game.name} servers, online in {firstBootText(game)}
 			</h1>
-			{showsBetaBadge(game) ? (
-				<p className="mt-4 max-w-2xl text-muted-foreground text-sm">
-					{BETA_GAME_NOTE}
-				</p>
-			) : null}
 			<p className="mt-5 max-w-2xl text-base text-muted-foreground sm:text-lg">
 				{game.description}
 			</p>

@@ -126,34 +126,28 @@ describe("games", () => {
     expect(plans?.value).toBe("Large, Extra Large");
   });
 
-  test("every game has facts, and beta games say so", () => {
+  test("every game has facts, and none carries a beta status", () => {
     for (const game of GAME_LIST) {
       const labels = gameFactRows(game).map((row) => row.label);
       expect(labels).toContain("Wake on connect");
-      expect(labels.includes("Status")).toBe(game.beta === true);
+      expect(labels).not.toContain("Status");
     }
-    expect(gameFactRows(GAMES.tf2).map((row) => row.label)).not.toContain(
-      "Status",
-    );
   });
 
-  test("the eight beta games are in the catalog the docs render", () => {
-    const beta = GAME_LIST.filter((game) => game.beta === true)
-      .map((game) => game.id)
-      .sort();
-    expect<string[]>(beta).toEqual(
-      [
-        "gmod",
-        "l4d2",
-        "rust",
-        "valheim",
-        "palworld",
-        "terraria",
-        "satisfactory",
-        "project-zomboid",
-      ].sort(),
-    );
-    for (const id of beta) {
+  test("the eight newer games are in the catalog the docs render", () => {
+    const newer = [
+      "gmod",
+      "l4d2",
+      "rust",
+      "valheim",
+      "palworld",
+      "terraria",
+      "satisfactory",
+      "project-zomboid",
+    ];
+    const ids = GAME_LIST.map((game): string => game.id);
+    for (const id of newer) {
+      expect(ids).toContain(id);
       expect(requireGame(id).id).toBe(id);
     }
   });

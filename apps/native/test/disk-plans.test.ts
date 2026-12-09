@@ -95,6 +95,7 @@ describe("plans", () => {
 		);
 		const [first] = GAME_LIST;
 		expect(offers[0]?.gameName).toBe(getGame(first?.id ?? "")?.name ?? "");
+		expect(offers.some((offer) => "beta" in offer)).toBe(false);
 	});
 
 	test("prices follow the billing mode", () => {

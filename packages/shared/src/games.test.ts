@@ -22,7 +22,6 @@ import {
 	hasPublicRcon,
 	heapMemoryMb,
 	imageRepository,
-	isBetaGame,
 	isDigestPinnedImage,
 	isLaunchArgValue,
 	isLegacyGameId,
@@ -109,11 +108,10 @@ describe("catalog", () => {
 		expect(isLegacyGameId("nope")).toBe(false);
 	});
 
-	test("families, beta and wake-on-connect", () => {
+	test("families, no beta label and wake-on-connect", () => {
 		for (const definition of GAME_LIST) {
 			expect(definition.family).toBe(FAMILIES[definition.id]);
-			const isNew = NEW_GAMES.includes(definition.id);
-			expect(isBetaGame(definition)).toBe(isNew);
+			expect("beta" in definition).toBe(false);
 			expect(definition.wakeOnConnect).toBe(definition.family !== "generic");
 		}
 		expect(gamesOfFamily("source").sort()).toEqual([
@@ -198,7 +196,6 @@ describe("catalog", () => {
 	test("four first games keep their behaviour", () => {
 		for (const id of LEGACY_GAME_IDS) {
 			const definition = game(id);
-			expect(definition.beta).toBeUndefined();
 			expect(definition.consoleInput).toBe(true);
 			expect(definition.extraMounts).toBeUndefined();
 			expect(definition.stopTimeoutSeconds).toBeUndefined();

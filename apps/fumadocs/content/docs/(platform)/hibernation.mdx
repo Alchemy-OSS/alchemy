@@ -130,8 +130,8 @@ the same Hetzner network zone (one EU waker serves fsn1, nbg1 and hel1). The wak
 | Minecraft Bedrock | Server list: **Sleeping - join to wake** | Clicking the server. The client shows "Unable to connect"; retry after a minute |
 | TF2 | Server browser: **[Sleeping] &lt;name&gt;** on map `sleeping` | `connect <address>`. The client is rejected with "Server is waking up, retry in ~60s" |
 | CS2 | Server browser: **[Sleeping] &lt;name&gt;** | `connect <address>`. The connection times out; retry after a minute |
-| Garry's Mod, Left 4 Dead 2 (Beta) | Server browser: **[Sleeping] &lt;name&gt;** on map `sleeping` | `connect <address>`. The client is rejected with "Server is waking up, retry in ~60s" |
-| Rust, Valheim, Palworld, Terraria, Satisfactory, Project Zomboid (Beta) | Nothing answers while the server sleeps | Joining does not wake them. Wake it from the panel, the mobile app, the API or a schedule |
+| Garry's Mod, Left 4 Dead 2 | Server browser: **[Sleeping] &lt;name&gt;** on map `sleeping` | `connect <address>`. The client is rejected with "Server is waking up, retry in ~60s" |
+| Rust, Valheim, Palworld, Terraria, Satisfactory, Project Zomboid | Nothing answers while the server sleeps | Joining does not wake them. Wake it from the panel, the mobile app, the API or a schedule |
 
 Server-list pings, A2S queries and master-server crawlers **never** wake a server.
 Only a real join attempt does.
@@ -205,7 +205,7 @@ Under **Settings → Auto-sleep**, turn it on and pick an idle time between
   stopped or crashed game doesn't count as idle.
 - **Bedrock** doesn't report players to the status query, so Bedrock servers never
   auto-sleep.
-- Of the beta games, **Garry's Mod** and **Left 4 Dead 2** report players through
+- **Garry's Mod** and **Left 4 Dead 2** report players through
   the Steam A2S query, like TF2. **Rust**, **Valheim** and **Project Zomboid** do
   too, but this has not been tested on Alchemy yet, so check that the player count
   in the panel looks right first. Valheim only reports players while

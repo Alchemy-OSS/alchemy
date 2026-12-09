@@ -241,7 +241,7 @@ import { TurnstileTokenSchema } from "./turnstile";
  * errorClass "internal" and the log code `host_key_mismatch`, L5).
  *
  * ---- More games (v8) -----------------------------------------------------
- *   Eight new game ids (`@alchemy/shared/games`, all `beta: true`). Clients
+ *   Eight new game ids (`@alchemy/shared/games`). Clients
  *   send the `games-v8` capability; see {@link gameVisibleToClient}.
  *   POST /api/servers and PATCH /api/servers/:id refuse `autoWake.enabled:
  *   true` for a game without `wakeOnConnect` with `wake_unsupported` (409);

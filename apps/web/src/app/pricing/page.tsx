@@ -18,7 +18,6 @@ import { cn } from "@alchemy/ui/lib/utils";
 import { Check, Minus } from "lucide-react";
 import type { Metadata } from "next";
 
-import { BetaBadge } from "@/components/beta-badge";
 import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
 import { Faq } from "@/components/marketing/faq";
@@ -144,7 +143,6 @@ export default async function PricingPage() {
 											gameId={game.id}
 										/>
 										{game.name}
-										<BetaBadge game={game} />
 									</span>
 								</TableCell>
 								{SELLABLE_PLAN_LIST.map((plan) => {

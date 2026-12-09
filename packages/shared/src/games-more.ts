@@ -6,9 +6,8 @@ import type { GameDefinition, GameId, LegacyGameId } from "./games";
 import { SOURCE_REGION_FIELDS } from "./source-regions";
 
 /**
- * The games added by the more-games batch. All are `beta: true`: the
- * definitions are built from the images' documentation (fact sheets of
- * 2026-11-27) and have not run on a real VM yet.
+ * The games added by the more-games batch. The definitions are built from
+ * the images' documentation (fact sheets of 2026-11-27).
  *
  * Rules every definition here follows:
  *
@@ -43,7 +42,6 @@ export const MORE_GAMES: Record<
 	GameDefinition
 > = {
 	gmod: {
-		beta: true,
 		configFiles: [{ label: "server.cfg", path: "garrysmod/cfg/server.cfg" }],
 		consoleInput: true,
 		dataMountPath: "/home/gmod/server",
@@ -195,7 +193,6 @@ export const MORE_GAMES: Record<
 		wakeOnConnect: true,
 	},
 	l4d2: {
-		beta: true,
 		// server.cfg is outside the data mount: it is set by the startup
 		// variables and resets on recreate.
 		configFiles: [],
@@ -319,7 +316,6 @@ export const MORE_GAMES: Record<
 		wakeOnConnect: true,
 	},
 	palworld: {
-		beta: true,
 		// PalWorldSettings.ini is rewritten from the startup variables on
 		// every start, so it is not offered as an editable file.
 		configFiles: [],
@@ -478,7 +474,6 @@ export const MORE_GAMES: Record<
 		wakeOnConnect: false,
 	},
 	"project-zomboid": {
-		beta: true,
 		configFiles: [
 			{ label: "Server options", path: "Server/servertest.ini" },
 			{ label: "Sandbox rules", path: "Server/servertest_SandboxVars.lua" },
@@ -634,7 +629,6 @@ export const MORE_GAMES: Record<
 		wakeOnConnect: false,
 	},
 	rust: {
-		beta: true,
 		configFiles: [
 			{ label: "server.cfg", path: "server/server/cfg/server.cfg" },
 			{ label: "Owners and moderators", path: "server/server/cfg/users.cfg" },
@@ -812,7 +806,6 @@ export const MORE_GAMES: Record<
 		wakeOnConnect: false,
 	},
 	satisfactory: {
-		beta: true,
 		configFiles: [
 			{
 				label: "Game.ini",
@@ -929,7 +922,6 @@ export const MORE_GAMES: Record<
 		wakeOnConnect: false,
 	},
 	terraria: {
-		beta: true,
 		// The image rewrites its config from the startup variables on every
 		// start, so there is no config file to edit.
 		configFiles: [],
@@ -1058,7 +1050,6 @@ export const MORE_GAMES: Record<
 		wakeOnConnect: false,
 	},
 	valheim: {
-		beta: true,
 		configFiles: [
 			{ label: "Admins", path: "adminlist.txt" },
 			{ label: "Banned players", path: "bannedlist.txt" },

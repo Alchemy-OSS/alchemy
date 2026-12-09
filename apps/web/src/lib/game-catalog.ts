@@ -1,13 +1,9 @@
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
-import {
-	type GameDefinition,
-	isBetaGame,
-	isLegacyGameId,
-} from "@alchemy/shared/games";
+import { type GameDefinition, isLegacyGameId } from "@alchemy/shared/games";
 
 /**
- * Game order and beta copy for every place that lets a customer pick a
- * game or lists games with detail (deploy wizard, game page, pricing).
+ * Game order for every place that lets a customer pick a game or lists
+ * games with detail (deploy wizard, game page, pricing).
  */
 
 /**
@@ -26,15 +22,3 @@ export function gamesInPickerOrder(
 
 /** The picker order of the whole catalog, computed once. */
 export const PICKER_GAMES: readonly GameDefinition[] = gamesInPickerOrder();
-
-/** Text of the small badge next to a beta game's name. */
-export const BETA_BADGE_LABEL = "Beta";
-
-/** One sentence under the title of a beta game's page. */
-export const BETA_GAME_NOTE =
-	"Beta: this game is new on Alchemy. Tell us if something does not work.";
-
-/** Whether a game shows the "Beta" badge. */
-export function showsBetaBadge(game: Pick<GameDefinition, "beta">): boolean {
-	return isBetaGame(game);
-}

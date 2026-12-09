@@ -36,7 +36,6 @@ import { cn } from "@alchemy/ui/lib/utils";
 import { Check, ChevronDown, Eye, EyeOff, Lock } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 
-import { BetaBadge } from "@/components/beta-badge";
 import { ChoiceCard } from "@/components/choice-card";
 import { GameIcon } from "@/components/game-icon";
 import {
@@ -127,7 +126,6 @@ export function StepGame({
 								gameId={game.id}
 							/>
 							{game.name}
-							<BetaBadge game={game} />
 						</p>
 						<p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
 							Needs {formatMemory(game.minMemoryMb)} memory · online in{" "}

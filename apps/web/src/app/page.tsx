@@ -20,7 +20,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AnatomyFigure } from "@/components/anatomy/anatomy-figure";
-import { BetaBadge } from "@/components/beta-badge";
 import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
 import { Faq, type FaqItem } from "@/components/marketing/faq";
@@ -132,7 +131,6 @@ function GameTile({ game }: { game: GameDefinition }) {
 						>
 							{game.name}
 						</Link>
-						<BetaBadge className="ml-2 align-middle" game={game} />
 					</h3>
 					<p className="mt-1.5 max-w-md text-muted-foreground">
 						{game.description}
