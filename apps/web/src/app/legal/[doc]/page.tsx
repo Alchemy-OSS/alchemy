@@ -173,7 +173,7 @@ export default async function LegalPage({
 						<div className="mt-6">
 							<LegalActions markdown={legalMarkdown(view)} />
 						</div>
-						<details className="group/contents mt-6 text-sm xl:hidden">
+						<details className="motion-details group/contents mt-6 text-sm xl:hidden">
 							<summary className="cursor-pointer list-none font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
 								<span className="inline-block transition-transform group-open/contents:rotate-90">
 									›

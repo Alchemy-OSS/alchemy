@@ -312,7 +312,7 @@ export default async function GamePage({
 									{game.shortName} setup guide in the docs
 								</a>
 							) : null}
-							<details className="group/details mt-3 [&_summary::-webkit-details-marker]:hidden">
+							<details className="motion-details group/details mt-3 [&_summary::-webkit-details-marker]:hidden">
 								<summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-sm text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:underline">
 									<span className="group-open/details:hidden">
 										Show technical details

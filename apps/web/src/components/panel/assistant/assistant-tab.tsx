@@ -118,7 +118,10 @@ function MessageParts({
 				}
 				if (part.type === "reasoning" && part.text) {
 					return (
-						<details className="text-muted-foreground text-xs" key={key}>
+						<details
+							className="motion-details text-muted-foreground text-xs"
+							key={key}
+						>
 							<summary className="cursor-pointer select-none">
 								Reasoning
 							</summary>

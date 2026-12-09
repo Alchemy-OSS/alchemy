@@ -1,0 +1,42 @@
+/*
+ * Fold-outs: a hand-rolled <details> with the `motion-details` class opens
+ * and closes on the springs of beui's bouncy accordion (springs.css), the
+ * same motion as the BouncyAccordion, while it keeps its own look. The
+ * browser animates ::details-content to its `auto` height
+ * (interpolate-size); the content clips only while it moves. Browsers
+ * without interpolate-size (Firefox, older Safari) open and close it at
+ * once, as before. Closed content stays content-visibility: hidden, so
+ * find-in-page still finds it. Reduced motion makes every spring instant.
+ */
+@supports (interpolate-size: allow-keywords) {
+	@layer components {
+		.motion-details {
+			interpolate-size: allow-keywords;
+		}
+
+		/* flow-root keeps the content's top margin (`mt-3` and the like)
+		   inside the moving box, so it grows with it instead of jumping. */
+		.motion-details::details-content {
+			display: flow-root;
+			block-size: 0;
+			overflow-y: clip;
+			opacity: 0;
+			transition:
+				block-size var(--spring-close-dur) var(--spring-close),
+				opacity var(--spring-fade-dur) var(--spring-fade),
+				overflow var(--spring-close-dur) step-start allow-discrete,
+				content-visibility var(--spring-close-dur) allow-discrete;
+		}
+
+		.motion-details[open]::details-content {
+			block-size: auto;
+			overflow-y: visible;
+			opacity: 1;
+			transition:
+				block-size var(--spring-open-dur) var(--spring-open),
+				opacity var(--spring-fade-dur) var(--spring-fade),
+				overflow var(--spring-open-dur) step-end allow-discrete,
+				content-visibility var(--spring-open-dur) allow-discrete;
+		}
+	}
+}

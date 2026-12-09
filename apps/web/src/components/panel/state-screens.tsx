@@ -406,7 +406,7 @@ export function ErrorScreen() {
 /** A small fold with the raw detail support needs, kept out of the main text. */
 function TechnicalDetails({ lines }: { lines: readonly string[] }) {
 	return (
-		<details className="mt-4 text-[13px] text-muted-foreground">
+		<details className="motion-details mt-4 text-[13px] text-muted-foreground">
 			<summary className="cursor-pointer select-none rounded-sm outline-none hover:text-foreground focus-visible:underline">
 				Technical details
 			</summary>

@@ -283,7 +283,7 @@ export function ScanStep({
 			<div className="flex flex-col items-center gap-3">
 				<TotpQr uri={totpURI} />
 				{secret ? (
-					<details className="w-full text-center text-muted-foreground text-xs">
+					<details className="motion-details w-full text-center text-muted-foreground text-xs">
 						<summary className="cursor-pointer rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
 							Can't scan it? Enter this key instead
 						</summary>
