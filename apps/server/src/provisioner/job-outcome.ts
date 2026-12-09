@@ -4,6 +4,7 @@ import { HOST_KEY_MISMATCH_CODE } from "@alchemy/shared/fleet";
 import type { UpdateQuery } from "mongoose";
 
 import { createLogger } from "../lib/logger";
+import { providerRefusalOf } from "../nodes/provider-refusal";
 import { PLAN_CHANGE_REASON } from "../services/plan-change";
 import {
 	type DriverResult,
@@ -144,6 +145,32 @@ export function hostKeyMismatchHit(
 	log.error("ssh host key mismatch in a provision job", {
 		action: job.action,
 		code: HOST_KEY_MISMATCH_CODE,
+		serverId: job.serverId.toString(),
+	});
+	return true;
+}
+
+/**
+ * A provider's refusal (its cost guard has stopped the resource group, or
+ * the VM was removed outside Alchemy) is never retried: the queue must not
+ * start or recreate by itself what the guard stopped. Only a new request
+ * asks the provider again, and meets the same check.
+ */
+export function providerRefusalHit(
+	job: Pick<ProvisionJobDoc, "action" | "serverId">,
+	jobLog: Pick<JobLog, "line">,
+	error: unknown
+): boolean {
+	const refusal = providerRefusalOf(error);
+	if (!refusal) {
+		return false;
+	}
+	jobLog.line(
+		`Refused by the provider (${refusal.code}): not retrying. Nothing is started or recreated until it is asked for again.`
+	);
+	log.warn("provider refused a provision job", {
+		action: job.action,
+		code: refusal.code,
 		serverId: job.serverId.toString(),
 	});
 	return true;
