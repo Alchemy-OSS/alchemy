@@ -39,6 +39,14 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { bearer, twoFactor } from "better-auth/plugins";
 
 import { createPolarClient, type PolarServer } from "./lib/payments";
+import {
+	emailVerificationConfig,
+	type ResendVerification,
+	repeatSignUpConfig,
+	type VerificationEmail,
+} from "./lib/verification";
+
+export type { VerificationEmail } from "./lib/verification";
 
 /** v7 L3a: one entry of the versioned platform secret keyring. */
 export interface VersionedSecret {
@@ -90,12 +98,6 @@ export const PASSWORD_RESET_REQUEST_LIMIT = {
 
 /** Polar webhook handlers the API server injects (all optional). */
 export type PolarWebhookHandlers = Omit<WebhooksOptions, "secret">;
-
-/** Verification mail to deliver (the link verifies the address and signs in). */
-export interface VerificationEmail {
-	url: string;
-	user: { email: string; name: string };
-}
 
 /** v6 U6: password reset mail to deliver (the link lands on the web reset page). */
 export interface PasswordResetEmail {
@@ -646,6 +648,8 @@ export function createAuth(
 	const { onAccountEvent, sendResetPassword, sendVerificationEmail } = options;
 	const { onPasswordReplaced } = options;
 	const requireTermsConsent = options.requireTermsConsent ?? true;
+	// Set once the instance below exists; a repeat sign-up comes much later.
+	let resendVerification: ResendVerification = () => Promise.resolve();
 	if (options.nodeEnv === "production" && !sendVerificationEmail) {
 		throw new Error(
 			"Email verification is required in production: configure USESEND_API_KEY (or RESEND_API_KEY) and EMAIL_FROM"
@@ -691,6 +695,9 @@ export function createAuth(
 			enabled: true,
 			maxPasswordLength: PASSWORD_MAX_LENGTH,
 			minPasswordLength: PASSWORD_MIN_LENGTH,
+			...repeatSignUpConfig(sendVerificationEmail, (email, callbackURL) =>
+				resendVerification(email, callbackURL)
+			),
 			// v6 U6: the reset link signs every device out.
 			onPasswordReset: async (
 				{ user }: { user: { id: string } },
@@ -741,26 +748,7 @@ export function createAuth(
 					}
 				: {}),
 		},
-		...(sendVerificationEmail
-			? {
-					emailVerification: {
-						autoSignInAfterVerification: true,
-						sendOnSignUp: true,
-						sendVerificationEmail: async ({
-							url,
-							user,
-						}: {
-							url: string;
-							user: { email: string; name: string };
-						}) => {
-							await sendVerificationEmail({
-								url,
-								user: { email: user.email, name: user.name },
-							});
-						},
-					},
-				}
-			: {}),
+		...emailVerificationConfig(sendVerificationEmail, env.CORS_ORIGIN),
 		hooks: { before: consentHook(requireTermsConsent) },
 		plugins: [
 			...polarPlugins(env, options),
@@ -792,7 +780,10 @@ export function createAuth(
 		trustedOrigins: trustedOrigins(env, options),
 		user: { additionalFields: USER_CONSENT_FIELDS },
 	} satisfies BetterAuthOptions;
-	return betterAuth(config);
+	const auth = betterAuth(config);
+	resendVerification = (email, callbackURL) =>
+		auth.api.sendVerificationEmail({ body: { callbackURL, email } });
+	return auth;
 }
 
 /**
