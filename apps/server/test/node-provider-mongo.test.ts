@@ -115,7 +115,8 @@ describe("NodeService on any provider (mongo)", () => {
 			expect(provider.created).toHaveLength(1);
 			const [call] = provider.created;
 			expect(call?.node).toMatchObject({
-				https: false,
+				// No HTTPS name asked for: the provider opens no 443.
+				https: null,
 				id: node._id.toString(),
 				kind: "ryu_node",
 				ports: [{ port: 8443, protocol: "tcp" }],

@@ -249,6 +249,53 @@ and by a periodic sweep: `requested` nodes are created, steps left in flight
 for 30 minutes run again (every Azure call is idempotent) and `releasing`
 ones are deleted.
 
+### Node HTTPS names
+
+Off by default, twice: without `NODE_HTTPS_DOMAIN` no node has a name, no DNS
+call is made and no 443 rule or front exists (a request with `https: true` is
+a `422`); with it, only a node whose request says `https: true` (with a
+workload) is named. A node reached through its workload's own outbound tunnel
+(a `cloudflared` sidecar with `ports: []`, as Ryu's nodes are) needs no name.
+The [configuration](/docs/self-hosting/configuration#node-https-names) lists
+the variables. A named node gets:
+
+- The name `<node id>.<NODE_HTTPS_DOMAIN>`, answered as `publicUrl`.
+- A DNS A record to its public IPv4 when `NODE_HTTPS_CLOUDFLARE_TOKEN` and
+  `NODE_HTTPS_CLOUDFLARE_ZONE_ID` are set (otherwise the records are the
+  operator's, for example a wildcard). The record is written once the VM has
+  its address and before the node is reported `running`, again at every
+  start, and removed at release before the address is given back to the
+  cloud. A record Alchemy did not make (no `alchemy node` comment) is never
+  touched. A write is tried three times; then a create ends `failed` and a
+  start ends `stopped` (VM deallocated again), both with `https_unavailable`.
+  While the record cannot be removed the release keeps the address, stops
+  the VM, and the sweep tries again, so the name never points at an address
+  Azure or Hetzner could give to someone else.
+- An HTTPS front on the node: a Caddy container (`NODE_HTTPS_PROXY_IMAGE`,
+  pinned by digest) that the agent runs next to the workload, which
+  terminates TLS on 443 (TCP, HTTP/1.1 and HTTP/2) and forwards to
+  `workload:<port>`. Nothing listens on port 80. A changed setting or
+  certificate recreates the front only; a workload without `https` has none.
+  A `provided` certificate and key are files in a root-only directory, never
+  on a command line or in an env file.
+- With `AZURE_NODE_NSG=node` (or on Hetzner) the node's own NSG or firewall
+  opens 443 to `NODE_HTTPS_SOURCES`; with `AZURE_NODE_NSG=subnet` the
+  operator's subnet NSG must allow 443, and nothing in Alchemy opens it.
+
+With `NODE_HTTPS_TLS=acme` each node gets its own certificate through the
+TLS-ALPN challenge on 443 only: the records must be DNS-only and 443 open to
+everyone, so the workload must check its own credentials on every route. If
+the agent sees no successful handshake on the name within
+`NODE_WORKLOAD_DEADLINE_MINUTES` of a healthy workload, the node fails with
+`https_unavailable` and recovers once the name answers.
+
+Cloudflare proxied records (`NODE_HTTPS_CLOUDFLARE_PROXIED=true`, with
+`provided` or `internal`) on a Free zone: Universal SSL covers only names one
+label below the zone, so `<id>.node.example.com` gets no edge certificate.
+Set `NODE_HTTPS_DOMAIN` to the zone itself (`example.com`, names
+`<id>.example.com`) or use an Advanced certificate for the deeper name.
+DNS-only `acme` names have no such limit.
+
 ### Node providers
 
 The node service and these routes talk to one small provider interface
