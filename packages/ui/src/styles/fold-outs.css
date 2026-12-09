@@ -40,3 +40,41 @@
 		}
 	}
 }
+
+/*
+ * The shared Collapsible (@alchemy/ui/components/collapsible, Base UI) on the
+ * same springs: "Show specs", crash details, schedules, advanced settings.
+ * Base UI measures the panel into --collapsible-panel-height and marks the
+ * first and last frame with data-starting-style / data-ending-style. Padding
+ * belongs on a child, not on the panel, so the panel can close to 0.
+ */
+@layer components {
+	/* The trigger's chevron turns on the accordion's chevron spring. */
+	[data-slot="collapsible-trigger"] svg {
+		--tw-duration: var(--spring-chevron-dur);
+		--tw-ease: var(--spring-chevron);
+	}
+
+	/* flow-root keeps a child's top margin inside the measured height. */
+	[data-slot="collapsible-content"] {
+		display: flow-root;
+		height: var(--collapsible-panel-height);
+		overflow: clip;
+		overflow-clip-margin: 4px;
+		transition:
+			height var(--spring-open-dur) var(--spring-open),
+			opacity var(--spring-fade-dur) var(--spring-fade);
+	}
+
+	[data-slot="collapsible-content"][data-ending-style] {
+		transition:
+			height var(--spring-close-dur) var(--spring-close),
+			opacity var(--spring-fade-dur) var(--spring-fade);
+	}
+
+	[data-slot="collapsible-content"][data-starting-style],
+	[data-slot="collapsible-content"][data-ending-style] {
+		height: 0;
+		opacity: 0;
+	}
+}

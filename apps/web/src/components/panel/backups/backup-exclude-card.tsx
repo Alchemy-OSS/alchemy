@@ -236,7 +236,7 @@ export function BackupExcludeCard() {
 		);
 	}
 	return (
-		<Card>
+		<Card variant="plain">
 			<CardHeader>
 				<CardTitle>What to leave out</CardTitle>
 				<CardDescription>
