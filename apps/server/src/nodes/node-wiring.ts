@@ -4,6 +4,7 @@ import type { AzureVms } from "./azure-vm";
 import { HetznerNodeProvider } from "./hetzner-node-provider";
 import type { HetznerNodes } from "./hetzner-nodes";
 import { NodeAgentHub } from "./node-agent-hub";
+import { nodeDnsFor } from "./node-https";
 import { NodeProviders, type NodeProvisioner } from "./node-provider";
 import { NodeService } from "./node-service";
 import { WorkloadSealer } from "./node-workload";
@@ -52,8 +53,9 @@ export function nodeProvidersFor(
 
 /**
  * The node service of the internal node API, with the hub of its node
- * agents and the sealer of workload env (the platform secrets); null
- * unless the API and a provider are configured.
+ * agents, the sealer of workload env (the platform secrets) and, with
+ * `NODE_HTTPS_*`, the HTTPS names of its nodes; null unless the API and a
+ * provider are configured.
  */
 export function createNodeService(
 	config: Pick<
@@ -61,6 +63,7 @@ export function createNodeService(
 		| "azure"
 		| "hetznerNodes"
 		| "nodeApi"
+		| "nodeHttps"
 		| "platformSecrets"
 		| "publicApiUrl"
 		| "sshKeys"
@@ -74,8 +77,10 @@ export function createNodeService(
 	}
 	const sealer = new WorkloadSealer(config.platformSecrets);
 	return new NodeService({
-		agents: new NodeAgentHub({ sealer }),
+		agents: new NodeAgentHub({ https: config.nodeHttps, sealer }),
 		api: config.nodeApi,
+		dns: nodeDnsFor(config.nodeHttps),
+		https: config.nodeHttps,
 		providers: new NodeProviders(providers),
 		sealer,
 		startsPaused: config.startsPaused,

@@ -42,6 +42,8 @@ export interface NodeWorkloadFields {
 	healthPath: string;
 	/** First passing health check of the current generation (agent's clock). */
 	healthyAt: Date | null;
+	/** First TLS handshake the agent completed on the node's HTTPS name since the VM came up. */
+	httpsReadyAt: Date | null;
 	image: string;
 	port: number;
 	restarts: number;
@@ -69,9 +71,13 @@ export interface NodeFields {
 	/** sha256 of the node's agent token (the plain token only goes to the VM). */
 	agentTokenHash: string | null;
 	createdAt: Date;
+	/** Whether the control plane holds a DNS record for `hostname` (removed before the node's address is released). */
+	dnsRecord: boolean;
 	/** Last failure, safe to show to the caller (never cloud or workload secrets). */
 	error: string | null;
 	errorCode: NodeErrorCode | null;
+	/** The node's HTTPS name (`<id>.<NODE_HTTPS_DOMAIN>` at request time); null: none. */
+	hostname: string | null;
 	/** Caller-chosen key of the request that created the node. */
 	idempotencyKey: string;
 	ipv4: string | null;
@@ -140,6 +146,7 @@ const workloadSchema = new Schema<NodeWorkloadFields>(
 		generation: { default: 0, type: Number },
 		healthPath: { required: true, type: String },
 		healthyAt: { default: null, type: Date },
+		httpsReadyAt: { default: null, type: Date },
 		image: { required: true, type: String },
 		port: { required: true, type: Number },
 		restarts: { default: 0, type: Number },
@@ -157,12 +164,14 @@ const nodeSchema = new Schema<NodeFields>(
 		agentConnectedAt: { default: null, type: Date },
 		agentLastSeenAt: { default: null, type: Date },
 		agentTokenHash: { default: null, type: String },
+		dnsRecord: { default: false, type: Boolean },
 		error: { default: null, type: String },
 		errorCode: {
 			default: null,
 			enum: [...NODE_ERROR_CODES, null],
 			type: String,
 		},
+		hostname: { default: null, type: String },
 		idempotencyKey: { required: true, type: String },
 		ipv4: { default: null, type: String },
 		kind: { enum: NODE_KINDS, required: true, type: String },

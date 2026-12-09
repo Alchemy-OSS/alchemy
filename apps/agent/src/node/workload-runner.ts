@@ -9,6 +9,12 @@ import type {
 import { NODE_STATUS_INTERVAL_MS } from "@alchemy/shared/nodes";
 
 import { createLogger, registerSecret } from "../log";
+import {
+	httpsKey,
+	httpsRun,
+	type TlsProbe,
+	tlsProbe as tlsHandshake,
+} from "./https-front";
 import type { NodeHost } from "./node-host";
 import { CpuWindow, type EgressMeter } from "./usage";
 import {
@@ -67,23 +73,29 @@ export interface WorkloadRunnerOptions {
 	probe?: Probe;
 	/** Where the caps of the last workload are kept (no env), to apply them at boot. */
 	stateFile: string;
+	/** Says whether the node's HTTPS name answers (./https-front.ts; tests answer). */
+	tlsProbe?: TlsProbe;
 }
 
 /**
  * Runs a Ryu node's workload: applies its caps, pulls its images by
  * digest, (re)creates its containers when their config changed (the data
- * volume stays), probes its health and meters its usage, and reports. One
- * reconcile at a time; a failed one is tried again after {@link RETRY_MS}.
+ * volume stays), probes its health and meters its usage, and reports. With
+ * an HTTPS front (./https-front.ts) it runs that container too and reports
+ * when the node's name first answers. One reconcile at a time; a failed
+ * one is tried again after {@link RETRY_MS}.
  * Stopping the agent leaves the containers running (Docker restarts them;
  * the next agent takes over).
  */
 export class WorkloadRunner {
 	private readonly options: WorkloadRunnerOptions;
 	private readonly probe: Probe;
+	private readonly tlsProbe: TlsProbe;
 	private readonly cpu = new CpuWindow();
 	private desired: NodeAgentWorkload | null = null;
 	private state: NodeWorkloadState = "pending";
 	private healthyAt: number | null = null;
+	private httpsReadyAt: number | null = null;
 	private restarts = 0;
 	private failure: NodeAgentStatus["failure"] = null;
 	private usage = { cpuSecondsLast24h: 0, egressBytesThisMonth: 0 };
@@ -95,6 +107,7 @@ export class WorkloadRunner {
 	constructor(options: WorkloadRunnerOptions) {
 		this.options = options;
 		this.probe = options.probe ?? httpProbe;
+		this.tlsProbe = options.tlsProbe ?? tlsHandshake;
 	}
 
 	/** The report of now. */
@@ -103,6 +116,7 @@ export class WorkloadRunner {
 			failure: this.failure,
 			generation: this.desired?.generation ?? 0,
 			healthyAt: this.healthyAt,
+			httpsReadyAt: this.httpsReadyAt,
 			limitHit: this.limitHit,
 			restarts: this.restarts,
 			state: this.state,
@@ -160,10 +174,20 @@ export class WorkloadRunner {
 			for (const secret of secretsOf(workload)) {
 				registerSecret(secret);
 			}
+			if (workload.https?.keyPem) {
+				registerSecret(workload.https.keyPem);
+			}
 		}
 		if (workload?.generation !== this.desired?.generation) {
 			this.healthyAt = null;
 			this.failure = null;
+		}
+		// Another front (a new name, certificate or CA) has to answer anew.
+		if (
+			httpsKey(workload?.https ?? null) !==
+			httpsKey(this.desired?.https ?? null)
+		) {
+			this.httpsReadyAt = null;
 		}
 		this.desired = workload;
 		this.reconciling = this.reconciling
@@ -266,12 +290,18 @@ export class WorkloadRunner {
 			for (const name of await host.managed()) {
 				await host.remove(name);
 			}
+			await host.clearHttpsConfig();
 			return;
 		}
 		if (!(await this.prepare(workload))) {
 			return;
 		}
-		const runs = [workloadRun(workload), ...sidecarRuns(workload)];
+		const front = httpsRun(workload, host.httpsDirs);
+		const runs = [
+			workloadRun(workload),
+			...sidecarRuns(workload),
+			...(front ? [front] : []),
+		];
 		const current = await host.status(WORKLOAD_CONTAINER);
 		const changed: ContainerRun[] = [];
 		for (const run of runs) {
@@ -297,16 +327,46 @@ export class WorkloadRunner {
 				await host.remove(name);
 			}
 		}
+		if (!front) {
+			// No front (any more): its certificate key does not stay on the disk.
+			await host.clearHttpsConfig();
+		}
 		this.failure = null;
 		await this.checkHealth();
 		this.report();
+	}
+
+	/** The health of the workload, then of its HTTPS front. */
+	async checkHealth(): Promise<void> {
+		await this.checkWorkload();
+		await this.checkHttps();
+	}
+
+	/**
+	 * Probe the node's HTTPS name until it answers once: `httpsReadyAt` is
+	 * the first handshake with a certificate for the name since this front
+	 * was handed over.
+	 */
+	private async checkHttps(): Promise<void> {
+		const https = this.desired?.https;
+		if (!https || this.httpsReadyAt !== null || this.state === "pulling") {
+			return;
+		}
+		if (await this.tlsProbe(https)) {
+			// The front may have been replaced while the probe ran.
+			if (this.desired?.https && httpsKey(this.desired.https) === httpsKey(https)) {
+				this.httpsReadyAt = Date.now();
+				log.info("the node's HTTPS name answers", { host: https.host });
+				this.report();
+			}
+		}
 	}
 
 	/**
 	 * Probe the main container: running and healthy, unhealthy, or exited.
 	 * `healthyAt` is the first passing probe of the current generation.
 	 */
-	async checkHealth(): Promise<void> {
+	private async checkWorkload(): Promise<void> {
 		const workload = this.desired;
 		if (!workload || this.state === "pulling") {
 			return;

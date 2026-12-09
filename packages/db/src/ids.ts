@@ -10,3 +10,8 @@ export function isObjectIdString(id: string): boolean {
 export function toObjectId(id: string): mongoose.Types.ObjectId {
 	return new mongoose.Types.ObjectId(id);
 }
+
+/** A fresh id, for a document that must know its own id before it is stored. */
+export function newObjectId(): mongoose.Types.ObjectId {
+	return new mongoose.Types.ObjectId();
+}

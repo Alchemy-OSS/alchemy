@@ -78,6 +78,7 @@ export class WorkloadSealer {
 			generation: 0,
 			healthPath: workload.healthPath,
 			healthyAt: null,
+			httpsReadyAt: null,
 			image: workload.image,
 			port: workload.port,
 			restarts: 0,
@@ -113,6 +114,8 @@ export class WorkloadSealer {
 			env: env.env,
 			generation: workload.generation,
 			healthPath: workload.healthPath,
+			// The HTTPS front is the operator's config: ./node-https.ts adds it.
+			https: null,
 			image: workload.image,
 			limits,
 			port: workload.port,

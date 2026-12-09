@@ -2,10 +2,13 @@ import { toObjectId } from "@alchemy/db/ids";
 import { Node, type NodeLean } from "@alchemy/db/models/node.model";
 import type { NodeErrorCode, NodeStatus } from "@alchemy/shared/nodes";
 
+import type { NodeHttpsConfig } from "../config-node-https";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { StartsSwitch } from "../lib/starts-paused";
 import { generateAgentToken, hashToken } from "../lib/tokens";
 import { ERROR_MAX_CHARS, nodeFailureOf } from "./node-errors";
+import type { NodeDns } from "./node-https";
+import { NodeNames } from "./node-names";
 import type { NodeProviders } from "./node-provider";
 import { providerNode } from "./node-view";
 
@@ -25,6 +28,10 @@ const IN_FLIGHT: readonly NodeStatus[] = [
 export interface NodeOperationsOptions extends StartsSwitch {
 	/** Close the node's agent tunnel (its VM stopped or is going away). */
 	disconnect: (id: string) => void;
+	/** Where node names are kept; null: the control plane touches no DNS. */
+	dns: NodeDns | null;
+	/** HTTPS names of nodes (`NODE_HTTPS_*`); null: none. */
+	https: NodeHttpsConfig | null;
 	providers: NodeProviders;
 	/** A workload not healthy this long after its VM is up fails the node. */
 	workloadDeadlineMs: number;
@@ -47,6 +54,7 @@ function runningSet(
 		...(node.workload
 			? {
 					"workload.healthyAt": null,
+					"workload.httpsReadyAt": null,
 					"workload.since": now,
 					"workload.state": "pending",
 				}
@@ -58,18 +66,27 @@ function runningSet(
  * The cloud side of the node lifecycle, run in the background of the API
  * process: create, stop (deallocate), start, delete, the boot pickup of
  * what a stopped process left, and the periodic sweep (stale operations,
- * the agent and workload deadlines). Each step claims the node with a
- * status compare-and-set, so one process does it; a step that finds the
- * node released meanwhile deletes what it made.
+ * the agent, workload and HTTPS name deadlines). Each step claims the node
+ * with a status compare-and-set, so one process does it; a step that finds
+ * the node released meanwhile deletes what it made. A named node's DNS
+ * record follows its address ({@link NodeNames}): written once the VM has
+ * one, removed before the address is given back.
  */
 export class NodeOperations {
 	private readonly options: NodeOperationsOptions;
 	private readonly running = new Set<Promise<void>>();
 	/** Nodes with a step running in this process (the sweep leaves them alone). */
 	private readonly busy = new Set<string>();
+	private readonly names: NodeNames;
 
 	constructor(options: NodeOperationsOptions) {
 		this.options = options;
+		this.names = new NodeNames(options.dns);
+	}
+
+	/** The node as its provider sees it under the current HTTPS config. */
+	private cloud(node: NodeLean) {
+		return providerNode(node, this.options.https);
 	}
 
 	/** Resolves when every background step started so far has ended (tests, shutdown). */
@@ -136,7 +153,8 @@ export class NodeOperations {
 		try {
 			const { ipv4 } = await this.options.providers
 				.of(claimed.provider)
-				.create(providerNode(claimed), { agentToken: token });
+				.create(this.cloud(claimed), { agentToken: token });
+			await this.names.point(claimed, ipv4);
 			const ready = await this.setStatus(
 				id,
 				"provisioning",
@@ -176,7 +194,7 @@ export class NodeOperations {
 			return;
 		}
 		try {
-			await this.options.providers.of(node.provider).stop(providerNode(node));
+			await this.options.providers.of(node.provider).stop(this.cloud(node));
 		} catch (error) {
 			const failure = nodeFailureOf(error);
 			log.error("node stop failed; retried by the next stop or the sweep", {
@@ -232,7 +250,8 @@ export class NodeOperations {
 		try {
 			const { ipv4 } = await this.options.providers
 				.of(node.provider)
-				.start(providerNode(node), { agentToken: token });
+				.start(this.cloud(node), { agentToken: token });
+			await this.names.point(node, ipv4);
 			const ready = await this.setStatus(
 				id,
 				"starting",
@@ -262,7 +281,12 @@ export class NodeOperations {
 		}
 	}
 
-	/** Delete the node's cloud resources and mark it released. */
+	/**
+	 * Delete the node's cloud resources and mark it released. Its DNS record
+	 * goes first: the address is only given back to the cloud once no name
+	 * of ours points at it (whoever gets the address next must not be able
+	 * to answer, or get a certificate, for the node's name).
+	 */
 	async teardown(id: string): Promise<void> {
 		const node = await Node.findById(id).lean<NodeLean>().exec();
 		if (node?.status !== "releasing") {
@@ -270,7 +294,8 @@ export class NodeOperations {
 		}
 		this.options.disconnect(id);
 		try {
-			await this.options.providers.of(node.provider).delete(providerNode(node));
+			await this.names.forget(node);
+			await this.options.providers.of(node.provider).delete(this.cloud(node));
 		} catch (error) {
 			const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
 			log.error("node release failed; retried by the sweep", {
@@ -331,8 +356,9 @@ export class NodeOperations {
 	 * The periodic sweep: steps left in flight for {@link STALE_OPERATION_MS}
 	 * (another process stopped, or a failed delete or stop) run again, and
 	 * running nodes past the deadline fail: no agent connection since the
-	 * VM came up (`agent_never_connected`), or a workload generation not
-	 * healthy since it was handed over (`workload_unhealthy`).
+	 * VM came up (`agent_never_connected`), a workload generation not
+	 * healthy since it was handed over (`workload_unhealthy`), or a healthy
+	 * workload whose HTTPS name never answered (`https_unavailable`).
 	 */
 	async sweep(now = new Date()): Promise<number> {
 		const stale = new Date(now.getTime() - STALE_OPERATION_MS);
@@ -368,7 +394,21 @@ export class NodeOperations {
 			"workload_unhealthy",
 			`The workload did not pass its health check within ${minutes} minutes`
 		);
-		const failed = silent.modifiedCount + unhealthy.modifiedCount;
+		// A healthy workload whose name never answered: no certificate, or DNS.
+		const unnamed = this.options.https
+			? await fail(
+					{
+						hostname: { $ne: null },
+						"workload.healthyAt": { $ne: null },
+						"workload.httpsReadyAt": null,
+						"workload.since": { $lt: cutoff },
+					},
+					"https_unavailable",
+					`The node's HTTPS name did not answer within ${minutes} minutes (certificate or DNS)`
+				)
+			: { modifiedCount: 0 };
+		const failed =
+			silent.modifiedCount + unhealthy.modifiedCount + unnamed.modifiedCount;
 		if (failed > 0) {
 			log.warn("nodes failed their deadline", { count: failed });
 		}

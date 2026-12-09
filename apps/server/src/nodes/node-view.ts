@@ -1,8 +1,11 @@
 import { createHash } from "node:crypto";
 
 import type { NodeLean } from "@alchemy/db/models/node.model";
+import { nodePublicUrl } from "@alchemy/shared/node-https";
 import type { NodeRequest, NodeView } from "@alchemy/shared/nodes";
 
+import type { NodeHttpsConfig } from "../config-node-https";
+import { httpsInbound } from "./node-https";
 import type { ProviderNode } from "./node-provider";
 
 /** Canonical JSON (sorted keys) of a request body, hashed (env values included, never stored in clear). */
@@ -56,6 +59,8 @@ export function nodeView(node: NodeLean): NodeView {
 			protocol: port.protocol,
 		})),
 		provider: node.provider,
+		publicUrl: node.hostname ? nodePublicUrl(node.hostname) : null,
+		publicUrlReadyAt: iso(workload?.httpsReadyAt),
 		readyAt: iso(node.readyAt),
 		region: node.region,
 		releasedAt: iso(node.releasedAt),
@@ -79,8 +84,12 @@ export function nodeView(node: NodeLean): NodeView {
 	};
 }
 
-/** A stored node as its provider sees it. */
-export const providerNode = (node: NodeLean): ProviderNode => ({
+/** A stored node as its provider sees it (its HTTPS port under the current config). */
+export const providerNode = (
+	node: NodeLean,
+	https: NodeHttpsConfig | null
+): ProviderNode => ({
+	https: httpsInbound(https, node),
 	id: node._id.toString(),
 	kind: node.kind,
 	ports: node.ports,

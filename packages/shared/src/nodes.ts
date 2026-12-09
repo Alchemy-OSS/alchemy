@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import { NodeAgentHttpsSchema } from "./node-https";
+import { NodeImageSchema } from "./node-image";
+
+export { NODE_IMAGE_PATTERN, NodeImageSchema } from "./node-image";
+
 /**
  * General compute nodes (CEO decision, 8 Dec 2026: Ryu provisions its nodes
  * through Alchemy). A node is one VM that runs the Alchemy agent; its
@@ -97,17 +102,6 @@ export const NodeIdempotencyKeySchema = z
 	.min(8)
 	.max(128)
 	.regex(/^[A-Za-z0-9_.:-]+$/);
-
-/** A container image pinned by digest: `registry/repository@sha256:<64 hex>`. */
-export const NODE_IMAGE_PATTERN =
-	/^[a-z0-9]+(?:[._-][a-z0-9]+)*(?::\d{1,5})?(?:\/[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*)+@sha256:[0-9a-f]{64}$/;
-export const NodeImageSchema = z
-	.string()
-	.max(400)
-	.regex(
-		NODE_IMAGE_PATTERN,
-		"must be registry/repository@sha256:<64 hex> (a tag alone is refused)"
-	);
 
 /**
  * Workload env: names, value size and count (the values are secret). One
@@ -291,6 +285,7 @@ export const NODE_ERROR_CODES = [
 	"image_pull_failed",
 	"workload_unhealthy",
 	"agent_never_connected",
+	"https_unavailable",
 	"internal",
 ] as const;
 export const NodeErrorCodeSchema = z.enum(NODE_ERROR_CODES);
@@ -324,6 +319,10 @@ export const NodeViewSchema = z.object({
 	limits: NodeLimitsSchema.nullable(),
 	ports: z.array(NodePortSchema),
 	provider: NodeProviderSchema,
+	/** `https://<id>.<NODE_HTTPS_DOMAIN>`: where the workload is served; null without an HTTPS name. */
+	publicUrl: z.string().nullable(),
+	/** When the node's agent first saw a TLS handshake succeed on that name since the VM came up. */
+	publicUrlReadyAt: z.string().nullable(),
 	readyAt: z.string().nullable(),
 	region: z.string(),
 	releasedAt: z.string().nullable(),
@@ -381,6 +380,8 @@ export const NodeAgentWorkloadSchema = z.object({
 	/** Bumped on every change (PATCH); the agent's reports name the one they are about. */
 	generation: z.number().int().nonnegative(),
 	healthPath: z.string(),
+	/** The node's HTTPS front; null (or absent, from an older control plane): none. */
+	https: NodeAgentHttpsSchema.nullable().default(null),
 	image: NodeImageSchema,
 	limits: NodeLimitsSchema,
 	port: z.number().int().min(1).max(65_535),
@@ -418,6 +419,8 @@ export const NodeAgentStatusSchema = z.object({
 	generation: z.number().int().nonnegative(),
 	/** Epoch ms of the first passing health check of this generation. */
 	healthyAt: z.number().nullable(),
+	/** Epoch ms of the first TLS handshake the agent completed on the HTTPS name (null: not yet, or no front). */
+	httpsReadyAt: z.number().nullable().default(null),
 	limitHit: NodeLimitHitSchema,
 	restarts: z.number().int().nonnegative(),
 	state: NodeWorkloadStateSchema,

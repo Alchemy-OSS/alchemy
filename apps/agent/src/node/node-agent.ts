@@ -14,6 +14,8 @@ const log = createLogger("node");
 export const NODE_ENV_DIR = "/run/alchemy-node";
 /** The workload's data, under the agent's data dir (`AGENT_DATA_DIR`). */
 export const NODE_WORKLOAD_DATA_SUBDIR = "workload";
+/** The HTTPS front's storage under the data dir, and its config under the state dir. */
+export const NODE_HTTPS_SUBDIR = "https";
 
 export interface NodeAgent {
 	/** Close the tunnel and stop the loops; the workload keeps running. */
@@ -25,6 +27,7 @@ export interface NodeAgent {
 export interface NodeAgentSeams {
 	host?: Partial<NodeHostOptions>;
 	probe?: WorkloadRunnerOptions["probe"];
+	tlsProbe?: WorkloadRunnerOptions["tlsProbe"];
 }
 
 /**
@@ -42,6 +45,8 @@ export async function startNodeAgent(
 	registerSecret(config.token);
 	const host = new NodeHost({
 		envDir: NODE_ENV_DIR,
+		httpsConfigDir: join(config.stateDir, NODE_HTTPS_SUBDIR),
+		httpsDataDir: join(config.dataDir, NODE_HTTPS_SUBDIR),
 		workloadDataDir: join(config.dataDir, NODE_WORKLOAD_DATA_SUBDIR),
 		...seams.host,
 	});
@@ -54,6 +59,7 @@ export async function startNodeAgent(
 		},
 		probe: seams.probe,
 		stateFile: join(config.stateDir, "node-workload.json"),
+		tlsProbe: seams.tlsProbe,
 	});
 	tunnel = new NodeTunnel({
 		agentVersion: config.agentVersion,

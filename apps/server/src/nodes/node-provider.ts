@@ -6,6 +6,7 @@ import {
 } from "@alchemy/shared/nodes";
 
 import { ApiHttpError } from "../lib/errors";
+import type { HttpsInbound } from "./node-https";
 
 /**
  * The cloud side of a requested node, behind one small interface. The node
@@ -18,6 +19,11 @@ import { ApiHttpError } from "../lib/errors";
 
 /** A node as its provider sees it: what to create, and what to delete. */
 export interface ProviderNode {
+	/**
+	 * The node's HTTPS port and who may reach it (the operator's
+	 * `NODE_HTTPS_SOURCES`, not the gateway sources of `ports`); null: closed.
+	 */
+	https: HttpsInbound | null;
 	id: string;
 	kind: NodeKind;
 	/** Inbound ports; who may reach them is the provider's config, never the caller's. */

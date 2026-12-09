@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { cpus } from "node:os";
 import { join } from "node:path";
 import {
@@ -11,6 +11,7 @@ import {
 
 import { createLogger } from "../log";
 import { type ExecOptions, type ExecResult, exec } from "../util";
+import type { HttpsDirs } from "./https-front";
 import {
 	type ContainerRun,
 	countRule,
@@ -49,6 +50,8 @@ const EGRESS_CHAIN = "ALCHEMY-EGRESS";
 /** Timeout of a `docker pull` (big images on a small VM). */
 const PULL_TIMEOUT_MS = 15 * 60_000;
 const COMMAND_TIMEOUT_MS = 60_000;
+/** A file of a container's config directory: a plain name, no path. */
+const CONFIG_FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
 export interface ContainerStatus {
 	/** The config hash label it was created with. */
@@ -66,6 +69,10 @@ export interface NodeHostOptions {
 	cpus?: number;
 	/** Root-only directory for env files, deleted right after `docker run` (tmpfs). */
 	envDir: string;
+	/** Root-only directory of the HTTPS front's config, certificate and key (under the agent's state dir). */
+	httpsConfigDir: string;
+	/** The HTTPS front's own storage (under the agent's data dir, so it outlives a new server). */
+	httpsDataDir: string;
 	run?: Run;
 	/** Where the slice unit is written (tests point it at a temp dir). */
 	sliceUnitPath?: string;
@@ -299,8 +306,51 @@ export class NodeHost {
 		});
 	}
 
-	/** Create and start a container; its env goes through a root-only file deleted right after. */
+	/** Where the HTTPS front's files live on this host. */
+	get httpsDirs(): HttpsDirs {
+		return {
+			config: this.options.httpsConfigDir,
+			data: this.options.httpsDataDir,
+		};
+	}
+
+	/** Delete the HTTPS front's config directory (its certificate key with it). */
+	async clearHttpsConfig(): Promise<void> {
+		await rm(this.options.httpsConfigDir, { force: true, recursive: true });
+	}
+
+	/**
+	 * Replace the content of a container's config directory: root-only, and
+	 * nothing of the previous config (an older key) is left in it.
+	 */
+	private async writeConfig(
+		config: NonNullable<ContainerRun["config"]>
+	): Promise<void> {
+		for (const name of Object.keys(config.files)) {
+			if (!CONFIG_FILE_NAME.test(name)) {
+				throw new Error(`Refusing config file ${name}: not a plain file name`);
+			}
+		}
+		await rm(config.dir, { force: true, recursive: true });
+		await mkdir(config.dir, { mode: 0o700, recursive: true });
+		await chmod(config.dir, 0o700);
+		for (const [name, content] of Object.entries(config.files)) {
+			await writeFile(join(config.dir, name), content, { mode: 0o600 });
+		}
+	}
+
+	/**
+	 * Create and start a container; its env goes through a root-only file
+	 * deleted right after, its config directory is rewritten first.
+	 */
 	async start(container: ContainerRun): Promise<void> {
+		await this.remove(container.name);
+		if (container.config) {
+			await this.writeConfig(container.config);
+		}
+		if (container.dataDir) {
+			await mkdir(container.dataDir, { mode: 0o700, recursive: true });
+		}
 		await mkdir(this.options.envDir, { mode: 0o700, recursive: true });
 		const file = join(
 			this.options.envDir,
@@ -308,7 +358,6 @@ export class NodeHost {
 		);
 		await writeFile(file, envFileContent(container.env), { mode: 0o600 });
 		try {
-			await this.remove(container.name);
 			await this.must([
 				"docker",
 				...container.args,

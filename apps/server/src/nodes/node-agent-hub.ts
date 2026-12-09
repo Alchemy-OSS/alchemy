@@ -7,8 +7,10 @@ import {
 } from "@alchemy/shared/nodes";
 import { HEARTBEAT_INTERVAL_MS } from "@alchemy/shared/protocol";
 
+import type { NodeHttpsConfig } from "../config-node-https";
 import { createLogger, errorMessage } from "../lib/logger";
 import { CONNECTABLE, type NodeAgentAuth } from "./node-agent";
+import { withHttps } from "./node-https";
 import type { WorkloadSealer } from "./node-workload";
 
 const log = createLogger("nodes.agent");
@@ -19,6 +21,7 @@ export const LAST_SEEN_WRITE_MS = 15_000;
 const RECOVERABLE: readonly NodeErrorCode[] = [
 	"image_pull_failed",
 	"workload_unhealthy",
+	"https_unavailable",
 ];
 
 export interface NodeSocket {
@@ -27,6 +30,8 @@ export interface NodeSocket {
 }
 
 export interface NodeAgentHubOptions {
+	/** HTTPS names of nodes (`NODE_HTTPS_*`): the front each named node's agent runs; null: none. */
+	https: NodeHttpsConfig | null;
 	/** Ping interval (the agent drops a silent tunnel); tests shorten it. */
 	intervalMs?: number;
 	now?: () => Date;
@@ -44,8 +49,9 @@ export interface NodeAgentHandlers {
  * The control plane's side of the node agent tunnels: which node agents
  * are connected to this process, what each is told (its workload, after
  * every connect, hello and PATCH, with the env opened only for that
- * frame) and what each reports (heartbeats into `agentLastSeenAt`, the
- * workload's state, usage and caps). An agent that reports an older
+ * frame, and with the HTTPS front of a named node, ./node-https.ts) and
+ * what each reports (heartbeats into `agentLastSeenAt`, the workload's
+ * state, usage and caps, and when its HTTPS name first answered). An agent that reports an older
  * generation gets its workload again, so a PATCH served by another API
  * process still reaches it within one report interval.
  */
@@ -96,7 +102,11 @@ export class NodeAgentHub {
 		}
 		let workload: ReturnType<WorkloadSealer["forAgent"]>;
 		try {
-			workload = this.options.sealer.forAgent(node);
+			workload = withHttps(
+				this.options.sealer.forAgent(node),
+				node,
+				this.options.https
+			);
 		} catch (error) {
 			log.error("node workload not sent", { error: errorMessage(error), id });
 			return;
@@ -247,6 +257,9 @@ export class NodeAgentHub {
 			if (status.healthyAt !== null && !workload.healthyAt) {
 				set["workload.healthyAt"] = new Date(status.healthyAt);
 			}
+			if (status.httpsReadyAt !== null && !workload.httpsReadyAt) {
+				set["workload.httpsReadyAt"] = new Date(status.httpsReadyAt);
+			}
 			if (status.failure && node.status === "running") {
 				set.status = "failed";
 				set.errorCode = status.failure.code;
@@ -257,7 +270,9 @@ export class NodeAgentHub {
 				RECOVERABLE.includes(node.errorCode) &&
 				!status.failure &&
 				status.state === "running" &&
-				status.healthyAt !== null
+				status.healthyAt !== null &&
+				(node.errorCode !== "https_unavailable" ||
+					status.httpsReadyAt !== null)
 			) {
 				set.status = "running";
 				set.error = null;

@@ -10,6 +10,11 @@ import {
 	parseHetznerNodeConfig,
 } from "./config-hetzner-nodes";
 import {
+	assertNodeHttpsConfig,
+	type NodeHttpsConfig,
+	parseNodeHttpsConfig,
+} from "./config-node-https";
+import {
 	checkEnv as check,
 	SHA256_HEX,
 	splitList,
@@ -208,8 +213,8 @@ export function assertNodeApiConfig(config: {
 
 /**
  * Config of requested nodes: the clouds they can live on (Azure,
- * config-azure.ts; Hetzner, config-hetzner-nodes.ts) and the internal node
- * API that requests them.
+ * config-azure.ts; Hetzner, config-hetzner-nodes.ts), the internal node
+ * API that requests them and their HTTPS names (config-node-https.ts).
  */
 export interface NodeConfig {
 	/** AZURE_* (config-azure.ts); null when Azure is not configured. */
@@ -218,6 +223,8 @@ export interface NodeConfig {
 	hetznerNodes: HetznerNodeConfig | null;
 	/** NODE_API_KEYS; null: the internal node API is off. */
 	nodeApi: NodeApiConfig | null;
+	/** NODE_HTTPS_* (config-node-https.ts); null: nodes get no HTTPS name. */
+	nodeHttps: NodeHttpsConfig | null;
 }
 
 export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
@@ -225,6 +232,7 @@ export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
 		azure: parseAzureConfig(env),
 		hetznerNodes: parseHetznerNodeConfig(env),
 		nodeApi: parseNodeApiConfig(env),
+		nodeHttps: parseNodeHttpsConfig(env),
 	};
 }
 
@@ -234,4 +242,5 @@ export function assertNodeConfig(
 ): void {
 	assertAzureConfig(config);
 	assertNodeApiConfig(config);
+	assertNodeHttpsConfig(config);
 }

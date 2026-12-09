@@ -130,16 +130,23 @@ export interface ContainerRun {
 	args: string[];
 	/** The image and its arguments, after the options. */
 	command: string[];
+	/**
+	 * A root-only host directory the container reads its config from: the
+	 * host replaces its content with these files before the run.
+	 */
+	config?: { dir: string; files: Readonly<Record<string, string>> };
+	/** A root-only host directory the container keeps its own data in (created when missing). */
+	dataDir?: string;
 	env: Readonly<Record<string, string>>;
 	hash: string;
 	name: string;
 }
 
-const hashOf = (value: unknown): string =>
+export const hashOf = (value: unknown): string =>
 	createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
-/** Arguments every workload container shares. */
-function commonArgs(name: string, role: string, hash: string): string[] {
+/** Arguments every container of a node shares (the workload, its sidecars, the HTTPS front). */
+export function commonArgs(name: string, role: string, hash: string): string[] {
 	return [
 		"run",
 		"--detach",

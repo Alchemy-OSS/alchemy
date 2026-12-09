@@ -1,4 +1,4 @@
-import { isObjectIdString, toObjectId } from "@alchemy/db/ids";
+import { isObjectIdString, newObjectId, toObjectId } from "@alchemy/db/ids";
 import { Node, type NodeLean } from "@alchemy/db/models/node.model";
 import {
 	NODE_API_ERRORS,
@@ -8,12 +8,14 @@ import {
 	type NodeStatus,
 } from "@alchemy/shared/nodes";
 
+import type { NodeHttpsConfig } from "../config-node-https";
 import { maxLiveOf, type NodeApiConfig } from "../config-nodes";
 import { conflict, notFound } from "../lib/errors";
 import { createLogger } from "../lib/logger";
 import { isDuplicateKeyError } from "../lib/mongo-errors";
 import { assertStartsAllowed, type StartsSwitch } from "../lib/starts-paused";
 import type { NodeAgentHub } from "./node-agent-hub";
+import { hostnameForRequest, type NodeDns } from "./node-https";
 import { NodeOperations } from "./node-operations";
 import type { NodeProviders } from "./node-provider";
 import { requestHash } from "./node-view";
@@ -28,6 +30,10 @@ export interface NodeServiceOptions extends StartsSwitch {
 	/** The node agents connected to this process (workload pushes, disconnects). */
 	agents: NodeAgentHub;
 	api: NodeApiConfig;
+	/** Where node names are kept; null: the control plane touches no DNS. */
+	dns: NodeDns | null;
+	/** HTTPS names of nodes (`NODE_HTTPS_*`); null: none. */
+	https: NodeHttpsConfig | null;
 	/** The configured clouds (./node-provider.ts); the service knows no other. */
 	providers: NodeProviders;
 	sealer: WorkloadSealer;
@@ -53,6 +59,8 @@ export class NodeService {
 		this.options = options;
 		this.operations = new NodeOperations({
 			disconnect: (id) => options.agents.disconnect(id),
+			dns: options.dns,
+			https: options.https,
 			providers: options.providers,
 			startsPaused: options.startsPaused,
 			workloadDeadlineMs: options.api.workloadDeadlineMs,
@@ -108,17 +116,21 @@ export class NodeService {
 			return { created: false, node: replay };
 		}
 		assertStartsAllowed(this.options);
-		const { api, providers, sealer } = this.options;
+		const { api, https, providers, sealer } = this.options;
 		const provider = providers.forRequest(body.provider);
 		const { region, size } = provider.placement(body.size, body.region);
 		const limits = body.workload
 			? effectiveLimits(api.limitMax, body.limits)
 			: null;
+		const _id = newObjectId();
+		const hostname = hostnameForRequest(https, _id.toString(), body);
 		await this.assertCaps(service, body.accountId);
 		let node: NodeLean;
 		try {
 			const created = await Node.create({
+				_id,
 				accountId: body.accountId,
+				hostname,
 				idempotencyKey,
 				kind: body.kind,
 				limits,

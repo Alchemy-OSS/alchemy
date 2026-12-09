@@ -5,6 +5,7 @@ import type { NodeKind, NodePort } from "@alchemy/shared/nodes";
 
 import { sftpActive } from "../lib/runtime-config";
 import type { DriverServer } from "../provisioner/drivers/types";
+import type { HttpsInbound } from "./node-https";
 import { INTERNET_SOURCE } from "./nsg-rules";
 
 /**
