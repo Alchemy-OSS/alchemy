@@ -1,6 +1,6 @@
 import type { ActorType } from "@alchemy/shared/api-keys";
 
-import { ApiRequestError, SERVER_URL } from "@/lib/api-request";
+import { apiErrorFromBody, SERVER_URL } from "@/lib/api-request";
 import { queryKeys } from "@/lib/query-keys";
 
 /** Query keys for panel data, nested under the shared server key so invalidating a server clears them all. */
@@ -92,18 +92,7 @@ export async function fetchActivity(
 		{ credentials: "include" }
 	);
 	if (!res.ok) {
-		let message = `${res.status} ${res.statusText}`;
-		let code = "http_error";
-		try {
-			const body = (await res.json()) as {
-				error?: { code?: string; message?: string };
-			};
-			message = body.error?.message ?? message;
-			code = body.error?.code ?? code;
-		} catch {
-			// non-JSON body
-		}
-		throw new ApiRequestError(res.status, code, message);
+		throw apiErrorFromBody(res.status, await res.text().catch(() => ""));
 	}
 	const body = (await res.json()) as { activity?: ActivityEntry[] };
 	return Array.isArray(body.activity) ? body.activity : [];

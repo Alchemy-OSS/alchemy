@@ -134,8 +134,13 @@ curl -X POST %API_URL%/api/servers \
 ```
 
 Redirect the user to `checkoutUrl`. When billing is disabled, `checkoutUrl` is
-`null` and the server is already `queued`. Validation rules:
+`null` and the server is already `queued`. In usage billing the first server of an
+account opens a checkout; later servers join the account's usage subscription, so
+`checkoutUrl` is `null` and the server is `queued` (`402 payment_required` while the
+account has an unpaid usage invoice, `409 payment_pending` while another new server
+still waits for its first payment). Validation rules:
 
+- `location` is optional: without it the server is created in Helsinki (`hel1`).
 - `name` is 2–48 characters.
 - The plan must support the game (enough RAM and Volume space). For example, CS2
   needs Large or larger.

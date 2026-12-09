@@ -1,9 +1,13 @@
 import {
-	type ApiError,
 	CLIENT_CAPABILITIES_HEADER,
 	CLIENT_CAPABILITIES_QUERY,
 	formatClientCapabilities,
 } from "@alchemy/shared/api";
+import {
+	clientApiError,
+	NETWORK_ERROR_CODE,
+	NETWORK_ERROR_TEXT,
+} from "@alchemy/shared/client-errors";
 
 export const SERVER_URL =
 	process.env.NEXT_PUBLIC_SERVER_URL ?? "http://localhost:3000";
@@ -27,6 +31,20 @@ export class ApiRequestError extends Error {
 		this.code = code;
 		this.details = details;
 	}
+}
+
+/**
+ * The error of a non-2xx answer with body `text`: an `ApiError` keeps its
+ * code, `starts_paused` shows the pause sentence, and any other body (an
+ * HTML page from Cloudflare or a proxy) shows a plain sentence, never the
+ * page (`@alchemy/shared/client-errors`).
+ */
+export function apiErrorFromBody(
+	status: number,
+	text: string
+): ApiRequestError {
+	const { code, details, message } = clientApiError(text);
+	return new ApiRequestError(status, code, message, details);
 }
 
 export type Json = Record<string, unknown> | unknown[];
@@ -61,30 +79,29 @@ export async function request<T>(
 	init?: RequestInit
 ): Promise<T> {
 	const target = apiRequestTarget(method, path);
-	const res = await fetch(target.url, {
-		body: body ? JSON.stringify(body) : undefined,
-		credentials: "include",
-		method,
-		...init,
-		headers: {
-			...target.headers,
-			...(body ? { "Content-Type": "application/json" } : {}),
-			...(init?.headers as Record<string, string> | undefined),
-		},
-	});
-	if (!res.ok) {
-		let payload: ApiError | undefined;
-		try {
-			payload = (await res.json()) as ApiError;
-		} catch {
-			// non-JSON error body
+	let res: Response;
+	try {
+		res = await fetch(target.url, {
+			body: body ? JSON.stringify(body) : undefined,
+			credentials: "include",
+			method,
+			...init,
+			headers: {
+				...target.headers,
+				...(body ? { "Content-Type": "application/json" } : {}),
+				...(init?.headers as Record<string, string> | undefined),
+			},
+		});
+	} catch (error) {
+		// A canceled query stays a cancel; anything else never got an answer
+		// (offline, DNS, or an edge page without CORS headers).
+		if (error instanceof Error && error.name === "AbortError") {
+			throw error;
 		}
-		throw new ApiRequestError(
-			res.status,
-			payload?.error.code ?? "http_error",
-			payload?.error.message ?? `${res.status} ${res.statusText}`,
-			payload?.error.details
-		);
+		throw new ApiRequestError(0, NETWORK_ERROR_CODE, NETWORK_ERROR_TEXT);
+	}
+	if (!res.ok) {
+		throw apiErrorFromBody(res.status, await res.text().catch(() => ""));
 	}
 	if (res.status === 204) {
 		return undefined as T;

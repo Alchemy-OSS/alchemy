@@ -11,6 +11,7 @@ import {
 } from "@alchemy/shared/unresponsive";
 import mongoose, { type HydratedDocument, type Model } from "mongoose";
 
+<<<<<<< HEAD
 import { BILLING_MODES, type GameServerBilling } from "./game-server-billing";
 import type {
 	CustomDomainFields,
@@ -24,6 +25,12 @@ import type {
 	GameServerWakeCapacity,
 	GameServerWakeRequest,
 } from "./game-server-parts";
+=======
+import {
+	type GameServerBillingReview,
+	gameServerBillingReviewPaths,
+} from "./game-server-billing";
+>>>>>>> origin/eng/money-billing
 
 const { Schema } = mongoose;
 
@@ -46,6 +53,12 @@ export const SERVER_STATUSES: readonly ServerStatus[] = [
 	"error",
 ];
 
+/** Statuses of a server that is gone or going (its resources are freed). */
+export const GONE_SERVER_STATUSES: readonly ServerStatus[] = [
+	"deleting",
+	"deleted",
+];
+
 const POWER_STATES: readonly PowerState[] = [
 	"installing",
 	"starting",
@@ -55,6 +68,7 @@ const POWER_STATES: readonly PowerState[] = [
 	"crashed",
 ];
 
+<<<<<<< HEAD
 export type {
 	CustomDomainFields,
 	GameServerAgentInfo,
@@ -67,6 +81,189 @@ export type {
 	GameServerWakeCapacity,
 	GameServerWakeRequest,
 } from "./game-server-parts";
+=======
+/** A metered interval not yet confirmed in the usage buckets (v3 H11). */
+export interface PendingUsageMeter {
+	/**
+	 * Ids of the add-ons (`@alchemy/shared/addons`) billed for these
+	 * minutes, each metered in parallel under its own meter state. Absent
+	 * on advances journaled before the add-on catalog (read `staticIp`).
+	 */
+	addons?: string[];
+	/**
+	 * Money review #3: minutes of this advance over the monthly cap, per
+	 * meter state (the last minutes of the advance); kept for audit, never
+	 * sent to Polar. Absent: nothing capped.
+	 */
+	capped?: Record<string, number>;
+	from: Date;
+	/** `${serverId}:${to}`; recorded on each bucket it was applied to. */
+	id: string;
+	minutes: number;
+	planId: string | null;
+	state: "running" | "hibernated";
+	/**
+	 * v5 B2: the Static IP add-on was on for these minutes (metered as
+	 * `static_ip` in parallel). Absent on advances journaled before v5.
+	 */
+	staticIp?: boolean;
+	userId: string;
+}
+
+/**
+ * v5 H3: a VM lifetime that ended (hibernate, destroy) whose round-up to
+ * whole billed hours (`billedRunningMinutes`) the usage meter has not
+ * applied yet. `id` is `${serverId}:vm:${createdAt}`.
+ */
+export interface VmRoundUp {
+	/** Money review #3: round-up minutes over the monthly cap (set once). */
+	capped?: number;
+	createdAt: Date;
+	endedAt: Date;
+	id: string;
+	planId: string;
+	userId: string;
+}
+
+export interface GameServerBilling extends GameServerBillingReview {
+	checkoutId: string | null;
+	currentPeriodEnd: Date | null;
+	/**
+	 * Usage billing (v3 H11): minutes up to here have been metered into
+	 * usage buckets. Advanced atomically (compare-and-set) by the meter, so
+	 * concurrent meters never bill a minute twice; null while not billed.
+	 */
+	meteredThrough: Date | null;
+	mode: ServerBillingMode;
+	/**
+	 * Usage billing (v3 H11): the minutes of the latest `meteredThrough`
+	 * advance, written in the same compare-and-set and cleared once they are
+	 * in the usage buckets. A meter that dies in between leaves it set; the
+	 * next tick replays it (idempotently), so minutes are never lost.
+	 */
+	pendingMeter?: PendingUsageMeter | null;
+	/**
+	 * v5: a paid trial upgrade whose plan change could not apply when the
+	 * payment arrived (a job was running, the server was waking...). The
+	 * billing mode already switched; the maintenance loop retries the
+	 * change and clears this.
+	 */
+	pendingUpgradePlanId?: string | null;
+	polarCustomerId: string | null;
+	/** v5 B2 (subscription mode): open Polar checkout of the Static IP add-on. */
+	staticIpCheckoutId?: string | null;
+	/**
+	 * v5 B2 (subscription mode): the add-on was asked for at create; the
+	 * panel offers its checkout once the plan is paid.
+	 */
+	staticIpRequested?: boolean;
+	/** v5 B2 (subscription mode): the Static IP add-on's own Polar subscription. */
+	staticIpSubscriptionId?: string | null;
+	subscriptionId: string | null;
+	/** v5 H3: ended VM lifetimes waiting for their whole-hour round-up. */
+	vmRoundUps?: VmRoundUp[];
+}
+
+/** v5 B7: who accepted the game's EULA (absent on pre-v5 servers = legacy). */
+export interface GameServerEula {
+	acceptedAt: Date | null;
+	acceptedBy: string | null;
+}
+
+/** v5 M4: an operator quarantine of the server's wake address. */
+export interface GameServerQuarantine {
+	at: Date;
+	/** Operator email (or "admin-token"). */
+	by: string;
+	reason: string | null;
+}
+
+/**
+ * v5 B3: a wake waiting for Hetzner capacity (retries after 5, 15 and 60
+ * minutes, then a CPX fallback). No running minutes are billed meanwhile.
+ */
+export interface GameServerWakeCapacity {
+	/** Capacity failures of the current wake. */
+	attempts: number;
+	/** When the owner was notified (`server.wake_failed_capacity`). */
+	notifiedAt: Date | null;
+	/** First capacity failure of the current wake. */
+	since: Date;
+}
+
+export interface GameServerHetzner {
+	firewallId: string | null;
+	/** Floating IPv4 resource id (stack output `floatingIpId`). */
+	floatingIpId: string | null;
+	/**
+	 * v7 L5: SHA256 fingerprint of the VM's pinned SSH host key (stack output
+	 * `hostKeyFingerprint`, INFRA_HOST_KEYS); null / absent when unpinned.
+	 */
+	hostKeyFingerprint?: string | null;
+	serverId: string | null;
+	/** Current data Volume size in GB (stack output `volumeGb`); only grows. */
+	volumeGb: number | null;
+	volumeId: string | null;
+}
+
+/** A customer domain pointing at the server (v4 F5). */
+export interface CustomDomainFields {
+	createdAt: Date;
+	/** Consecutive failed re-checks of a verified domain. */
+	failures: number;
+	/** Lowercase FQDN, unique across servers. */
+	host: string;
+	lastCheckedAt: Date | null;
+	lastError: string | null;
+	status: CustomDomainStatus;
+	verifiedAt: Date | null;
+	/** Random token of the `_alchemy-verify` TXT record. */
+	verifyToken: string;
+}
+
+/** Free-trial state of a server (v4 F10); null for paid servers. */
+export interface GameServerTrial {
+	active: boolean;
+	/** When the inactivity warning was sent (null: not warned for the current idle period). */
+	deletionWarnedAt: Date | null;
+	/** Snapshot of the owner's remaining free minutes (DTO; updated by the meter). */
+	freeMinutesRemaining: number;
+	/** Last running minute (inactivity deletion counts from here). */
+	lastActiveAt: Date | null;
+	/** Running minutes up to here were charged to the owner's free hours. */
+	meteredThrough: Date | null;
+	/** Plan the owner upgrades to through a pending checkout (subscription billing). */
+	upgradePlanId: PlanId | null;
+}
+
+/** v6 L13: an open wake request (see `GameServerFields.wakeRequest`). */
+export interface GameServerWakeRequest {
+	/** When the wake was requested (the wake job was queued). */
+	at: Date;
+	source: WakeSource;
+}
+
+/** v7 P1: `GameServer.lastCrash` (denormalised from the newest `CrashIncident`). */
+export interface GameServerLastCrash {
+	at: Date;
+	/** `CrashIncident` id. */
+	id: string;
+	lastAt: Date;
+	signatureIds: string[];
+	state: "crashed" | "crash_loop";
+}
+
+/** `GameServer.agent` (v4 F4): persisted from the last hello / health event. */
+export type GameServerAgentInfo = Omit<
+	AgentInfo,
+	"connectedAt" | "egressCheckedAt"
+> & {
+	connectedAt: Date;
+	egressCheckedAt: Date | null;
+	/** SFTP host key fingerprint last reported by the agent (F9). */
+	sftpFingerprint?: string | null;
+};
+>>>>>>> origin/eng/money-billing
 
 export interface GameServerFields {
 	/**
@@ -278,7 +475,9 @@ const gameServerSchema = new Schema<GameServerFields>(
 			checkoutId: { default: null, type: String },
 			currentPeriodEnd: { default: null, type: Date },
 			meteredThrough: { default: null, type: Date },
-			mode: { default: "free", enum: BILLING_MODES, type: String },
+			// Money review #13: no default (it was "free", a trial leftover). The
+			// create route always names the mode (`serverBillingMode`).
+			mode: { enum: BILLING_MODES, required: true, type: String },
 			pendingMeter: { default: null, type: Schema.Types.Mixed },
 			pendingUpgradePlanId: { default: null, type: String },
 			polarCustomerId: { default: null, type: String },
@@ -287,6 +486,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 			staticIpSubscriptionId: { default: null, type: String },
 			subscriptionId: { default: null, type: String },
 			vmRoundUps: { default: () => [], type: [Schema.Types.Mixed] },
+			...gameServerBillingReviewPaths,
 		},
 		configApplyPending: { default: false, type: Boolean },
 		customDomains: { default: () => [], type: [customDomainSchema] },
@@ -389,6 +589,14 @@ gameServerSchema.index(
 		partialFilterExpression: {
 			"billing.staticIpSubscriptionId": { $type: "string" },
 		},
+	}
+);
+/** Money review #2: the unpaid-server grace sweep. */
+gameServerSchema.index(
+	{ "billing.unpaidSince": 1 },
+	{
+		name: "unpaid_since",
+		partialFilterExpression: { "billing.unpaidSince": { $type: "date" } },
 	}
 );
 /** v4 F5: one server per vanity label. */

@@ -1,6 +1,10 @@
 import type { CreateServerInput } from "@alchemy/shared/api";
 import { CreateServerInputSchema } from "@alchemy/shared/api";
+<<<<<<< HEAD
 import { getOfferedGame } from "@alchemy/shared/game-tier";
+=======
+import { DEFAULT_LOCATION } from "@alchemy/shared/default-location";
+>>>>>>> origin/eng/money-billing
 import {
 	type GameDefinition,
 	type GameId,
@@ -301,6 +305,23 @@ function initialLocation(
 }
 
 /**
+ * Money review #3: a link that names no region preselects Helsinki
+ * (`DEFAULT_LOCATION`) when the plan is sold there. A region the link names
+ * is never replaced (dropped when invalid, as before).
+ */
+function defaultLocation(
+	value: string | null,
+	planId: PlanId | null
+): LocationId | null {
+	if (value !== null || !isLocationOpen(DEFAULT_LOCATION)) {
+		return null;
+	}
+	return planId && !isLocationAllowed(planId, DEFAULT_LOCATION)
+		? null
+		: DEFAULT_LOCATION;
+}
+
+/**
  * Restore the wizard from its search params. Invalid or incompatible values
  * are dropped, and so is a game that is not offered in public (a community
  * game, see `@alchemy/shared/game-tier`); a game without a plan gets its
@@ -335,13 +356,18 @@ export function initialDeployState(
 	if (game && !planId) {
 		planId = defaultPlanFor(game, location);
 	}
+	const chosenLocation =
+		location ?? defaultLocation(params.get("location"), planId);
 	const trial =
 		params.get("trial") === "1" &&
 		game !== undefined &&
 		trialSupportsGame(game.id);
-	const draft = trial
-		? withTrial({ ...draftBeforeDefaults, planId }, true)
-		: { ...draftBeforeDefaults, planId };
+	const defaulted = {
+		...draftBeforeDefaults,
+		location: chosenLocation,
+		planId,
+	};
+	const draft = trial ? withTrial(defaulted, true) : defaulted;
 	const requested = parseStep(params.get("step"));
 	const step =
 		requested === null
