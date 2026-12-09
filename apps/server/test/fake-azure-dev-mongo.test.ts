@@ -5,7 +5,12 @@ import type { Hono } from "hono";
 import { websocket } from "hono/bun";
 
 import { parseAzureConfig } from "../src/config-azure";
-import { FAKE_VMS_PATH, startFakeAzure } from "../src/dev/fake-azure";
+import { parseNodeHttpsConfig } from "../src/config-node-https";
+import {
+	FAKE_GROUP_TAGS_PATH,
+	FAKE_VMS_PATH,
+	startFakeAzure,
+} from "../src/dev/fake-azure";
 import type { FakeVmView } from "../src/dev/fake-node-agents";
 import { azureVmsFor } from "../src/nodes/azure-services";
 import { createNodeService } from "../src/nodes/node-wiring";
@@ -29,12 +34,14 @@ import { waitFor } from "./helpers/wait";
  * request makes a fake VM whose agent dials the API's agent tunnel, gets
  * its workload and reports it healthy, so the node runs. The fake answers
  * the workload each VM was given; stop hangs the agent up, start dials
- * with the fresh token, release deletes the VM.
+ * with the fresh token, release deletes the VM. The fake's group tags
+ * close and open the cost guard, and with the two optional `NODE_HTTPS_*`
+ * lines a node gets its HTTPS name.
  */
 
 const itMongo = registerMongoSuite({ models: [Node] });
 
-function devWorld() {
+function devWorld(env: Record<string, string> = {}) {
 	const fake = startFakeAzure(0);
 	let app: Hono | null = null;
 	const api = Bun.serve({
@@ -55,7 +62,7 @@ function devWorld() {
 			azure,
 			hetznerNodes: null,
 			nodeApi,
-			nodeHttps: null,
+			nodeHttps: parseNodeHttpsConfig(env),
 			platformSecrets: TEST_SECRETS,
 			publicApiUrl,
 			sshKeys: null,
@@ -70,7 +77,12 @@ function devWorld() {
 		config: { azure, nodeApi, publicApiUrl, startsPaused: false },
 		nodes,
 	}).app as unknown as Hono;
-	const call = async (method: string, path: string, body?: unknown) => {
+	const call = async (
+		method: string,
+		path: string,
+		body?: unknown,
+		idem = "idem-fake-azure-0001"
+	) => {
 		const response = await fetch(
 			`${publicApiUrl}${INTERNAL_NODES_PATH}${path}`,
 			{
@@ -78,13 +90,18 @@ function devWorld() {
 				headers: {
 					authorization: `Bearer ${RYU_KEY}`,
 					"content-type": "application/json",
-					[NODE_IDEMPOTENCY_HEADER]: "idem-fake-azure-0001",
+					[NODE_IDEMPOTENCY_HEADER]: idem,
 				},
 				method,
 			}
 		);
+		const answer = (await response.json()) as {
+			error?: { code: string };
+			node: NodeView;
+		};
 		return {
-			node: ((await response.json()) as { node: NodeView }).node,
+			code: answer.error?.code ?? null,
+			node: answer.node,
 			status: response.status,
 		};
 	};
@@ -173,6 +190,74 @@ describe("dev:fake-azure (N-9)", () => {
 				expect((await call("GET", `/nodes/${id}`)).node.status).toBe(
 					"released"
 				);
+			} finally {
+				await world.stop();
+			}
+		}
+	);
+
+	itMongo("the fake's group tags close and open the cost guard", async () => {
+		const world = devWorld();
+		const { call, fake, nodes } = world;
+		const tags = (body?: unknown) =>
+			fetch(`${fake.url}${FAKE_GROUP_TAGS_PATH}`, {
+				body: body === undefined ? undefined : JSON.stringify(body),
+				method: body === undefined ? "GET" : "PUT",
+			});
+		const request = { accountId: "acct-dev", kind: "ryu_node", ports: [] };
+		try {
+			expect(await (await tags()).json()).toEqual({ tags: {} });
+			expect((await tags(["not", "tags"])).status).toBe(400);
+			expect((await tags({ "ryu-guard-state": "stopped" })).status).toBe(200);
+			const refused = await call("POST", "/nodes", request);
+			expect(refused).toMatchObject({ code: "guard_stopped", status: 503 });
+			expect(await world.vms()).toEqual([]);
+			expect(await (await tags({})).json()).toEqual({ tags: {} });
+			const created = await call("POST", "/nodes", request);
+			expect(created.status).toBe(201);
+			await nodes.settle();
+			expect(await world.vms()).toHaveLength(1);
+			await call("DELETE", `/nodes/${created.node.id}`);
+		} finally {
+			await world.stop();
+		}
+	});
+
+	itMongo(
+		"with NODE_HTTPS_DOMAIN and NODE_HTTPS_TLS=internal a node gets its name and the fake agent says it answers",
+		async () => {
+			const world = devWorld({
+				NODE_HTTPS_DOMAIN: "node.localtest.me",
+				NODE_HTTPS_TLS: "internal",
+			});
+			const { call, nodes, vms } = world;
+			try {
+				const created = await call("POST", "/nodes", {
+					accountId: "acct-dev",
+					kind: "ryu_node",
+					ports: [],
+					workload: testWorkload(),
+				});
+				expect(created.status).toBe(201);
+				const { id } = created.node;
+				expect(created.node.publicUrl).toBe(`https://${id}.node.localtest.me`);
+				await nodes.settle();
+				const named = await waitFor(
+					async () => {
+						const { node } = await call("GET", `/nodes/${id}`);
+						return node.publicUrlReadyAt ? node : null;
+					},
+					{ message: "a node whose name answers", timeoutMs: 10_000 }
+				);
+				expect(named.status).toBe("running");
+				const [vm] = await vms();
+				expect(vm?.workload?.https).toMatchObject({
+					certPem: null,
+					host: `${id}.node.localtest.me`,
+					keyPem: null,
+					tls: "internal",
+				});
+				await call("DELETE", `/nodes/${id}`);
 			} finally {
 				await world.stop();
 			}

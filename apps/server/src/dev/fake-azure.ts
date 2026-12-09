@@ -17,12 +17,20 @@ import { FakeNodeAgents, type FakeVmView } from "./fake-node-agents";
  *
  * `GET <url>/_fake/vms` answers every fake VM: its power state, tags,
  * agent connection and the workload its agent was given (env included;
- * only fake values belong here). The API refuses `AZURE_DEV_ARM_URL` when
- * NODE_ENV=production, and only a loopback URL is accepted.
+ * only fake values belong here). `GET` and `PUT <url>/_fake/group-tags`
+ * read and replace the tags of the fake resource group, which is where the
+ * cost guard's state lives: `{"ryu-guard-state":"stopped"}` makes every
+ * create and start answer 503 `guard_stopped`, `{}` opens it again. The API
+ * refuses `AZURE_DEV_ARM_URL` when NODE_ENV=production, and only a loopback
+ * URL is accepted.
  */
 
 /** Path of the fake's own read-out (not an ARM path). */
 export const FAKE_VMS_PATH = "/_fake/vms";
+/** Path of the fake resource group's tags (the cost guard's state). */
+export const FAKE_GROUP_TAGS_PATH = "/_fake/group-tags";
+/** Azure allows 50 tags on a resource group. */
+const MAX_GROUP_TAGS = 50;
 export const FAKE_AZURE_DEFAULT_PORT = 7790;
 
 /** The fake service principal and resource group (not real Azure values). */
@@ -62,6 +70,45 @@ export function fakeAzureEnv(url: string): Record<string, string> {
 	};
 }
 
+/** The tags a `PUT /_fake/group-tags` body names; null when it is not a map of strings. */
+function groupTagsOf(body: string): Record<string, string> | null {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(body);
+	} catch {
+		return null;
+	}
+	if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+		return null;
+	}
+	const entries = Object.entries(parsed);
+	return entries.length <= MAX_GROUP_TAGS &&
+		entries.every(([, value]) => typeof value === "string")
+		? (Object.fromEntries(entries) as Record<string, string>)
+		: null;
+}
+
+/** The fake's own answer for the resource group's tags (GET reads, PUT replaces). */
+function groupTagsResponse(
+	arm: FakeArm,
+	method: string,
+	body: string | undefined
+): Response {
+	if (method === "PUT") {
+		const tags = groupTagsOf(body ?? "");
+		if (!tags) {
+			return Response.json(
+				{ error: "the body must be a JSON object of string tags" },
+				{ status: 400 }
+			);
+		}
+		arm.groupTags = tags;
+	} else if (method !== "GET") {
+		return new Response(null, { status: 405 });
+	}
+	return Response.json({ tags: arm.groupTags });
+}
+
 /** Serve the fake on 127.0.0.1 (`port` 0: any free port). */
 export function startFakeAzure(port = FAKE_AZURE_DEFAULT_PORT): FakeAzure {
 	let fake: { agents: FakeNodeAgents; arm: FakeArm; origin: string } | null =
@@ -80,6 +127,9 @@ export function startFakeAzure(port = FAKE_AZURE_DEFAULT_PORT): FakeAzure {
 				request.method === "GET" || request.method === "HEAD"
 					? undefined
 					: await request.text();
+			if (url.pathname === FAKE_GROUP_TAGS_PATH) {
+				return groupTagsResponse(fake.arm, request.method, body);
+			}
 			return await fake.arm.fetch(
 				`${fake.origin}${url.pathname}${url.search}`,
 				{ body, headers: request.headers, method: request.method }
@@ -119,6 +169,10 @@ if (import.meta.main) {
 			"Add to apps/server/.env, then start the API:",
 			...lines.map((line) => `  ${line}`),
 			`Call the node API with: Authorization: Bearer ${key}`,
+			"Optional, for nodes with an HTTPS name (no DNS and no certificate authority are used):",
+			"  NODE_HTTPS_DOMAIN=node.localtest.me",
+			"  NODE_HTTPS_TLS=internal",
+			`Cost guard: curl -X PUT ${fake.url}${FAKE_GROUP_TAGS_PATH} -d '{"ryu-guard-state":"stopped"}' refuses creates and starts; -d '{}' opens it again`,
 			"",
 		].join("\n")
 	);

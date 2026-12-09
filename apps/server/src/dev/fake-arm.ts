@@ -58,6 +58,8 @@ const VM_ACTIONS: Record<string, string> = {
 const TOKEN_PATH = /^\/[^/]+\/oauth2\/v2\.0\/token$/;
 
 const GROUP_PATH = /^\/subscriptions\/[^/]+\/resourceGroups\/[^/]+$/i;
+/** The one `$filter` the resource list is asked with. */
+const TAG_FILTER = /^tagName eq '([^']+)' and tagValue eq '([^']*)'$/;
 
 /** The short form of a call, for asserting order: `PUT nsg alch-ryu-x-nsg`, `GET group`. */
 export function describeCall(request: ArmRequest): string {
@@ -213,11 +215,15 @@ export class FakeArm {
 	/** One ARM call: recorded, answered from the resource group, maybe as an operation. */
 	private armCall(url: URL, init: RequestInit): Response {
 		const text = typeof init.body === "string" ? init.body : "";
+		const query = Object.fromEntries(
+			[...url.searchParams].filter(([name]) => name !== "api-version")
+		);
 		const request: ArmRequest = {
 			apiVersion: url.searchParams.get("api-version") ?? "",
 			method: (init.method ?? "GET") as ArmMethod,
 			path: url.pathname,
 			...(text ? { body: JSON.parse(text) } : {}),
+			...(Object.keys(query).length > 0 ? { query } : {}),
 		};
 		this.calls.push(request);
 		const failure = this.failWith?.(request) ?? null;
@@ -307,6 +313,12 @@ export class FakeArm {
 				tags: { ...this.groupTags },
 			};
 		}
+		if (
+			method === "GET" &&
+			path.toLowerCase() === `${this.groupPath}/resources`.toLowerCase()
+		) {
+			return { value: this.listed(request.query?.$filter) };
+		}
 		if (method === "PUT") {
 			return this.put(path, request.body as FakeArmResource);
 		}
@@ -347,6 +359,20 @@ export class FakeArm {
 		}
 		this.delete(path);
 		return null;
+	}
+
+	/**
+	 * The resource group's own list (`GET <group>/resources`), all of it or
+	 * what a `tagName eq '<name>' and tagValue eq '<value>'` filter names.
+	 */
+	private listed(filter: string | undefined): { id: string; name: string }[] {
+		const tag = TAG_FILTER.exec(filter ?? "");
+		return [...this.resources]
+			.filter(([, resource]) => {
+				const tags = (resource.tags ?? {}) as Record<string, string>;
+				return !tag || tags[tag[1] as string] === tag[2];
+			})
+			.map(([id]) => ({ id, name: id.slice(id.lastIndexOf("/") + 1) }));
 	}
 
 	private diskPath(name: string): string {
