@@ -96,7 +96,7 @@ export function BackupStorageCard() {
 		? addonUnavailableText(sellable.addon.reason)
 		: null;
 	return (
-		<Card>
+		<Card variant="plain">
 			<CardHeader>
 				<CardTitle>Backup space</CardTitle>
 				<CardDescription>

@@ -595,7 +595,7 @@ function BackupsBody({
 		.map((backup) => backup.id);
 	const allState = selectAllState(selected, selectable);
 	return (
-		<Table containerClassName="rounded-xl bg-card [&_tr]:border-border/50">
+		<Table containerClassName="[&_tr]:border-0 [&_tbody_tr>*:first-child]:rounded-l-lg [&_tbody_tr>*:last-child]:rounded-r-lg">
 			<TableHeader>
 				<TableRow>
 					<TableHead className="w-8 pr-0">

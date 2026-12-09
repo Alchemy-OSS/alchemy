@@ -49,12 +49,13 @@ export function PlanSpecs({
 				<ChevronDown
 					aria-hidden
 					className={cn(
-						"size-3.5 transition-transform duration-200",
+						"size-3.5 transition-transform",
 						open && "rotate-180"
 					)}
 				/>
 			</CollapsibleTrigger>
-			<CollapsibleContent className="pt-3 text-[13px]">
+			<CollapsibleContent className="text-[13px]">
+				<div className="pt-3">
 				<table className="@max-xl:hidden w-full text-left tabular-nums [&_tbody_tr>*:first-child]:rounded-l-lg [&_tbody_tr>*:last-child]:rounded-r-lg [&_tr>*:first-child]:pl-3">
 					<thead>
 						<tr className="text-muted-foreground">
@@ -112,6 +113,7 @@ export function PlanSpecs({
 						<li key={note}>{note}</li>
 					))}
 				</ul>
+				</div>
 			</CollapsibleContent>
 		</Collapsible>
 	);
