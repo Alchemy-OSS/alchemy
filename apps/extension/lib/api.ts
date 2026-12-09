@@ -1,9 +1,12 @@
 import type {
-	ApiError,
 	CheckoutResponse,
 	GameServerDto,
 	PowerAction,
 } from "@alchemy/shared/api";
+import {
+	clientApiError,
+	NETWORK_ERROR_TEXT,
+} from "@alchemy/shared/client-errors";
 import type { Permission } from "@alchemy/shared/permissions";
 
 import type { CatalogBody } from "./catalog";
@@ -31,15 +34,6 @@ export interface SessionUser {
 	id: string;
 	image?: string | null;
 	name: string;
-}
-
-function isApiError(value: unknown): value is ApiError {
-	return (
-		typeof value === "object" &&
-		value !== null &&
-		"error" in value &&
-		typeof (value as ApiError).error?.message === "string"
-	);
 }
 
 /**
@@ -70,12 +64,19 @@ export async function apiFetch<T>(
 			method: init.method ?? "GET",
 		});
 	} catch (error) {
-		throw new ApiRequestError(`Cannot reach ${apiUrl}`, {
+		throw new ApiRequestError(NETWORK_ERROR_TEXT, {
 			cause: error,
 			status: 0,
 		});
 	}
 	const text = await response.text();
+	if (!response.ok) {
+		// An HTML page from Cloudflare or a proxy never reaches the popup:
+		// clientApiError turns it into one plain sentence.
+		throw new ApiRequestError(clientApiError(text).message, {
+			status: response.status,
+		});
+	}
 	let json: unknown = null;
 	if (text) {
 		try {
@@ -83,12 +84,6 @@ export async function apiFetch<T>(
 		} catch {
 			json = null;
 		}
-	}
-	if (!response.ok) {
-		const message = isApiError(json)
-			? json.error.message
-			: `Request failed (${response.status})`;
-		throw new ApiRequestError(message, { status: response.status });
 	}
 	return json as T;
 }

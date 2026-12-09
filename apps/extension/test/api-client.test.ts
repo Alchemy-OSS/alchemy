@@ -1,5 +1,14 @@
 /// <reference types="bun" />
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import {
+	NETWORK_ERROR_TEXT,
+	STARTS_PAUSED_TEXT,
+	UNREADABLE_ERROR_TEXT,
+} from "@alchemy/shared/client-errors";
+import {
+	STARTS_PAUSED_CODE,
+	STARTS_PAUSED_MESSAGE,
+} from "@alchemy/shared/starts-paused";
 
 import {
 	ApiRequestError,
@@ -108,7 +117,7 @@ describe("apiFetch failures", () => {
 		answer(() => Promise.reject(new TypeError("Failed to fetch")));
 		const error = await failure(apiFetch("/api/servers"));
 		expect(error.status).toBe(0);
-		expect(error.message).toBe(`Cannot reach ${API_URL}`);
+		expect(error.message).toBe(NETWORK_ERROR_TEXT);
 		expect(error.cause).toBeInstanceOf(TypeError);
 	});
 
@@ -123,7 +132,23 @@ describe("apiFetch failures", () => {
 		expect([error.status, error.message]).toEqual([403, "You cannot do that"]);
 	});
 
-	test("an error without a JSON body names the status", async () => {
+	test("a paused start shows the pause sentence, read from the code", async () => {
+		answer(() =>
+			Response.json(
+				{
+					error: {
+						code: STARTS_PAUSED_CODE,
+						message: STARTS_PAUSED_MESSAGE,
+					},
+				},
+				{ status: 503 }
+			)
+		);
+		const error = await failure(powerServer("s1", "start"));
+		expect([error.status, error.message]).toEqual([503, STARTS_PAUSED_TEXT]);
+	});
+
+	test("an error without an ApiError body shows one plain sentence, never the page", async () => {
 		const bodies = ["", "<html>502</html>", '{"error":"x"}'];
 		const sent = answer(
 			() => new Response(bodies[sent.length - 1], { status: 502 })
@@ -135,7 +160,7 @@ describe("apiFetch failures", () => {
 				(await failure(apiFetch(`/api/servers?body=${body.length}`))).message
 			);
 		}
-		expect(messages).toEqual(bodies.map(() => "Request failed (502)"));
+		expect(messages).toEqual(bodies.map(() => UNREADABLE_ERROR_TEXT));
 	});
 
 	test("an empty success body is null, not a crash", async () => {

@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { CLIENT_CAPABILITIES_HEADER } from "@alchemy/shared/api";
+import {
+	NETWORK_ERROR_TEXT,
+	STARTS_PAUSED_TEXT,
+	UNREADABLE_ERROR_TEXT,
+} from "@alchemy/shared/client-errors";
+import {
+	STARTS_PAUSED_CODE,
+	STARTS_PAUSED_MESSAGE,
+} from "@alchemy/shared/starts-paused";
 
 import { api } from "./api";
 import { ApiRequestError, SERVER_URL } from "./api-request";
@@ -73,7 +82,7 @@ describe("API errors reach the UI", () => {
 		expect(error.details).toEqual({ limit: 3 });
 	});
 
-	test("a non-JSON error (a proxy's HTML page) still becomes an error", async () => {
+	test("a non-JSON error (a proxy's HTML page) shows a plain sentence, not the page", async () => {
 		answer(
 			() =>
 				new Response("<html>Bad Gateway</html>", {
@@ -84,8 +93,56 @@ describe("API errors reach the UI", () => {
 		const error = await failure(api.getServer("s1"));
 		expect(error.status).toBe(502);
 		expect(error.code).toBe("http_error");
-		expect(error.message).toBe("502 Bad Gateway");
+		expect(error.message).toBe(UNREADABLE_ERROR_TEXT);
 		expect(error.details).toBeUndefined();
+	});
+
+	test("an edge block page on a start (403 text/html) shows a plain sentence", async () => {
+		answer(
+			() =>
+				new Response(
+					"<!DOCTYPE html><title>Attention Required! | Cloudflare</title>",
+					{ headers: { "Content-Type": "text/html" }, status: 403 }
+				)
+		);
+		const error = await failure(api.power("s1", "start"));
+		expect([error.status, error.code]).toEqual([403, "http_error"]);
+		expect(error.message).toBe(UNREADABLE_ERROR_TEXT);
+	});
+
+	test("starts_paused shows the pause sentence, read from the code", async () => {
+		answer(() =>
+			Response.json(
+				{
+					error: { code: STARTS_PAUSED_CODE, message: STARTS_PAUSED_MESSAGE },
+				},
+				{ status: 503 }
+			)
+		);
+		const error = await failure(api.power("s1", "start"));
+		expect([error.status, error.code]).toEqual([503, STARTS_PAUSED_CODE]);
+		expect(error.message).toBe(STARTS_PAUSED_TEXT);
+	});
+
+	test("a request that gets no answer shows the network sentence", async () => {
+		globalThis.fetch = (() =>
+			Promise.reject(new TypeError("Failed to fetch"))) as unknown as typeof fetch;
+		const error = await failure(api.wake("s1"));
+		expect([error.status, error.code]).toEqual([0, "network_error"]);
+		expect(error.message).toBe(NETWORK_ERROR_TEXT);
+	});
+
+	test("a canceled request stays a cancel", async () => {
+		globalThis.fetch = (() =>
+			Promise.reject(
+				new DOMException("The operation was aborted.", "AbortError")
+			)) as unknown as typeof fetch;
+		const error = await api.getServer("s1").then(
+			() => null,
+			(reason: unknown) => reason
+		);
+		expect(error).toBeInstanceOf(DOMException);
+		expect((error as DOMException).name).toBe("AbortError");
 	});
 
 	test("a 404 for a server that is gone is an error, not empty data", async () => {

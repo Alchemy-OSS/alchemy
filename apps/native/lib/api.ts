@@ -1,7 +1,6 @@
 import type { AccountDeletionStatusDto } from "@alchemy/shared/account-deletion";
 import {
 	type AccountDto,
-	type ApiError,
 	type CatalogFeatures,
 	type CheckoutResponse,
 	type GameServerDto,
@@ -10,6 +9,12 @@ import {
 	type ServerStatus,
 } from "@alchemy/shared/api";
 import type { BackupRecordDto } from "@alchemy/shared/backups-offsite";
+import {
+	clientApiError,
+	HTTP_ERROR_CODE,
+	NETWORK_ERROR_CODE,
+	NETWORK_ERROR_TEXT,
+} from "@alchemy/shared/client-errors";
 import { GAMES } from "@alchemy/shared/games";
 import { installCatalogPrices } from "@alchemy/shared/catalog-prices";
 import {
@@ -75,15 +80,6 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
 	return cookie ? { Cookie: cookie } : {};
 }
 
-function isApiError(value: unknown): value is ApiError {
-	return (
-		typeof value === "object" &&
-		value !== null &&
-		"error" in value &&
-		typeof (value as ApiError).error?.message === "string"
-	);
-}
-
 /**
  * Raw authenticated request (v5: with the `plans-v5` capability header);
  * throws `ApiRequestError` for network errors and non-2xx responses.
@@ -116,10 +112,11 @@ async function apiRequest(
 		if (error instanceof Error && error.name === "AbortError") {
 			throw error;
 		}
-		throw new ApiRequestError(
-			"Could not reach the server. Check your connection.",
-			{ cause: error, code: "network_error", status: 0 }
-		);
+		throw new ApiRequestError(NETWORK_ERROR_TEXT, {
+			cause: error,
+			code: NETWORK_ERROR_CODE,
+			status: 0,
+		});
 	}
 	const text = await response.text();
 	if (!response.ok) {
@@ -130,28 +127,14 @@ async function apiRequest(
 
 /** The `ApiRequestError` for a non-2xx response with body `text`. */
 export function apiErrorFrom(status: number, text: string): ApiRequestError {
-	let json: unknown = null;
-	try {
-		json = text ? JSON.parse(text) : null;
-	} catch {
-		json = null;
+	const error = clientApiError(text);
+	if (error.code === HTTP_ERROR_CODE && status === 401) {
+		return new ApiRequestError(
+			"Your session has expired. Please sign in again.",
+			{ code: "unauthorized", status }
+		);
 	}
-	if (isApiError(json)) {
-		return new ApiRequestError(json.error.message, {
-			code: json.error.code,
-			status,
-		});
-	}
-	const unauthorized = status === 401;
-	return new ApiRequestError(
-		unauthorized
-			? "Your session has expired. Please sign in again."
-			: `Request failed (${status})`,
-		{
-			code: unauthorized ? "unauthorized" : "http_error",
-			status,
-		}
-	);
+	return new ApiRequestError(error.message, { code: error.code, status });
 }
 
 /**
@@ -192,10 +175,10 @@ export async function resolveRedirect(path: string): Promise<string> {
 			}
 			if (xhr.status === 0) {
 				reject(
-					new ApiRequestError(
-						"Could not reach the server. Check your connection.",
-						{ code: "network_error", status: 0 }
-					)
+					new ApiRequestError(NETWORK_ERROR_TEXT, {
+						code: NETWORK_ERROR_CODE,
+						status: 0,
+					})
 				);
 				return;
 			}
