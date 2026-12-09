@@ -1,4 +1,6 @@
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { NodeAgentHttps } from "@alchemy/shared/node-https";
 import type { NodeAgentWorkload } from "@alchemy/shared/nodes";
 
 import type { Run } from "../src/node/node-host";
@@ -21,6 +23,34 @@ export const pinned = (repo: string, hex: string) =>
 
 export const WORKLOAD_IMAGE = pinned("ryu-core", "a");
 export const SIDECAR_IMAGE = pinned("cloudflared", "c");
+export const PROXY_IMAGE = pinned("caddy", "e");
+
+/** The directories a test's NodeHost keeps under its temp dir. */
+export const testHostDirs = (dir: string) => ({
+	cgroupDir: join(dir, "cgroup"),
+	cpus: 2,
+	envDir: join(dir, "env"),
+	httpsConfigDir: join(dir, "state", "https"),
+	httpsDataDir: join(dir, "data", "https"),
+	sliceUnitPath: join(dir, "alchemy_workload.slice"),
+	workloadDataDir: join(dir, "data", "workload"),
+});
+
+/** A node's HTTPS front as the control plane sends it (`acme`, no CA, no email). */
+export function testAgentHttps(
+	overrides: Partial<NodeAgentHttps> = {}
+): NodeAgentHttps {
+	return {
+		acmeCa: null,
+		acmeEmail: null,
+		certPem: null,
+		host: "6753a1b2c3d4e5f601234567.node.example.com",
+		image: PROXY_IMAGE,
+		keyPem: null,
+		tls: "acme",
+		...overrides,
+	};
+}
 
 /** A Ryu-like workload as the control plane sends it. */
 export function testAgentWorkload(
@@ -31,6 +61,7 @@ export function testAgentWorkload(
 		env: { RYU_BOOTSTRAP_KEY: SECRET_ENV, RYU_NODE_NAME: "trial-1" },
 		generation: 1,
 		healthPath: "/healthz",
+		https: null,
 		image: WORKLOAD_IMAGE,
 		limits: {
 			cpuPercent: 50,

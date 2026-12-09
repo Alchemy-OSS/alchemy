@@ -6,11 +6,13 @@ import type { NodeKind } from "./nodes";
 /*
  * HTTPS name of a node (decision of 8 Dec 2026: a page on an https://
  * origin cannot call a node on http://<ip>). When the operator sets
- * `NODE_HTTPS_DOMAIN`, every node with a workload gets the name
- * `<id>.<domain>`: a DNS record to its address, and an HTTPS front on the
- * node (a reverse proxy container its agent runs) that terminates TLS on
- * 443 and forwards to the workload's port. Who issues the certificate and
- * who may reach 443 is the operator's config (apps/server
+ * `NODE_HTTPS_DOMAIN`, a node whose request asks for it (`https: true`,
+ * with a workload) gets the name `<id>.<domain>`: a DNS record to its
+ * address, and an HTTPS front on the node (a reverse proxy container its
+ * agent runs) that terminates TLS on 443 and forwards to the workload's
+ * port. Every other node has no name, no record and no front: a workload
+ * reached through its own outbound tunnel needs none. Who issues the
+ * certificate and who may reach 443 is the operator's config (apps/server
  * config-node-https.ts), never the caller's.
  */
 

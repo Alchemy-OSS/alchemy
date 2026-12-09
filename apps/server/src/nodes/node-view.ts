@@ -8,8 +8,13 @@ import type { NodeHttpsConfig } from "../config-node-https";
 import { httpsInbound } from "./node-https";
 import type { ProviderNode } from "./node-provider";
 
-/** Canonical JSON (sorted keys) of a request body, hashed (env values included, never stored in clear). */
-export function requestHash(body: NodeRequest): string {
+/**
+ * Canonical JSON (sorted keys) of a request body, hashed (env values
+ * included, never stored in clear). `https: false` is left out, so a
+ * request stored before the field existed still answers its key.
+ */
+export function requestHash(request: NodeRequest): string {
+	const body = { ...request, https: request.https || undefined };
 	const canonical = (value: unknown): unknown => {
 		if (Array.isArray(value)) {
 			return value.map(canonical);

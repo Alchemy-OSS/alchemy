@@ -172,6 +172,7 @@ if (import.meta.main) {
 			"Optional, for nodes with an HTTPS name (no DNS and no certificate authority are used):",
 			"  NODE_HTTPS_DOMAIN=node.localtest.me",
 			"  NODE_HTTPS_TLS=internal",
+			'  (a node gets its name only when its request says "https": true)',
 			`Cost guard: curl -X PUT ${fake.url}${FAKE_GROUP_TAGS_PATH} -d '{"ryu-guard-state":"stopped"}' refuses creates and starts; -d '{}' opens it again`,
 			"",
 		].join("\n")

@@ -70,6 +70,7 @@ export class HetznerNodeProvider implements NodeProvisioner {
 	private spec(node: ProviderNode): HetznerNodeSpec {
 		const { hetzner } = this.options;
 		return {
+			https: node.https,
 			id: node.id,
 			image: hetzner.image,
 			kind: node.kind,

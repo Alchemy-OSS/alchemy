@@ -49,17 +49,25 @@ export interface HttpsInbound {
 }
 
 /**
- * The name of a new node: every node with a workload gets one while HTTPS
- * names are configured. 422 when the request publishes the HTTPS port
- * itself (the front owns it).
+ * The name of a new node, or null: only a request that asks for one
+ * (`https: true`, which the schema ties to a workload) gets a name, so a
+ * node reached through its workload's own outbound tunnel has no record
+ * and no front even while HTTPS names are configured. 422 when a name is
+ * asked for and none are configured, or when the request publishes the
+ * HTTPS port itself (the front owns it).
  */
 export function hostnameForRequest(
 	https: NodeHttpsConfig | null,
 	id: string,
-	body: Pick<NodeRequest, "ports" | "workload">
+	body: Pick<NodeRequest, "https" | "ports" | "workload">
 ): string | null {
-	if (!(https && body.workload)) {
+	if (!(body.https && body.workload)) {
 		return null;
+	}
+	if (!https) {
+		throw nodeNotAllowed(
+			"HTTPS names are not configured on this service: request the node without https"
+		);
 	}
 	if (
 		body.ports.some(

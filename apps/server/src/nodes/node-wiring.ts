@@ -4,7 +4,7 @@ import type { AzureVms } from "./azure-vm";
 import { HetznerNodeProvider } from "./hetzner-node-provider";
 import type { HetznerNodes } from "./hetzner-nodes";
 import { NodeAgentHub } from "./node-agent-hub";
-import { nodeDnsFor } from "./node-https";
+import { type NodeDns, nodeDnsFor } from "./node-https";
 import { NodeProviders, type NodeProvisioner } from "./node-provider";
 import { NodeService } from "./node-service";
 import { WorkloadSealer } from "./node-workload";
@@ -12,6 +12,10 @@ import { WorkloadSealer } from "./node-workload";
 /** The cloud clients of the configured node providers (null: not configured). */
 export interface NodeClouds {
 	azureVms: AzureVms | null;
+	/** Where node names are kept; absent: what the config names (tests pass their own). */
+	dns?: NodeDns | null;
+	/** Waits between the tries of a DNS write (tests shorten them). */
+	dnsRetryDelaysMs?: readonly number[];
 	hetznerNodes: HetznerNodes | null;
 }
 
@@ -79,7 +83,8 @@ export function createNodeService(
 	return new NodeService({
 		agents: new NodeAgentHub({ https: config.nodeHttps, sealer }),
 		api: config.nodeApi,
-		dns: nodeDnsFor(config.nodeHttps),
+		dns: clouds.dns === undefined ? nodeDnsFor(config.nodeHttps) : clouds.dns,
+		dnsRetryDelaysMs: clouds.dnsRetryDelaysMs,
 		https: config.nodeHttps,
 		providers: new NodeProviders(providers),
 		sealer,

@@ -6,7 +6,11 @@ import {
 	parseHetznerNodeConfig,
 } from "../src/config-hetzner-nodes";
 import { HetznerNodeProvider } from "../src/nodes/hetzner-node-provider";
-import { HetznerActionError, HetznerNodes } from "../src/nodes/hetzner-nodes";
+import {
+	HetznerActionError,
+	HetznerNodes,
+	hetznerNodeFirewallRules,
+} from "../src/nodes/hetzner-nodes";
 import { nodeFailureOf } from "../src/nodes/node-errors";
 import type { ProviderNode } from "../src/nodes/node-provider";
 import { nodeProvidersFor } from "../src/nodes/node-wiring";
@@ -196,6 +200,46 @@ describe("HetznerNodeProvider", () => {
 		});
 		await provider.create(node, { agentToken: "token-one" });
 		expect(only(hetzner.firewalls).rules).toEqual([]);
+	});
+
+	test("a named node's Firewall opens 443 to the HTTPS sources, next to the gateway's ports; single addresses become /32", async () => {
+		const { hetzner, node, provider } = world({
+			NODE_HETZNER_INBOUND_SOURCES: "198.51.100.7",
+		});
+		const https = { port: 443, sources: ["0.0.0.0/0"] };
+		await provider.create({ ...node, https }, { agentToken: "token-one" });
+		expect(only(hetzner.firewalls).rules).toEqual([
+			{
+				description: "node https 443",
+				direction: "in",
+				port: "443",
+				protocol: "tcp",
+				source_ips: ["0.0.0.0/0"],
+			},
+			{
+				description: "node tcp 7980",
+				direction: "in",
+				port: "7980",
+				protocol: "tcp",
+				source_ips: [GATEWAY],
+			},
+		]);
+		// The front's rule does not depend on the gateway's sources, and a narrowed 443 is kept narrow.
+		expect(
+			hetznerNodeFirewallRules({
+				https: { port: 443, sources: ["203.0.113.0/24", "198.51.100.9"] },
+				ports: node.ports,
+				sources: [],
+			})
+		).toEqual([
+			{
+				description: "node https 443",
+				direction: "in",
+				port: "443",
+				protocol: "tcp",
+				source_ips: ["203.0.113.0/24", "198.51.100.9/32"],
+			},
+		]);
 	});
 
 	test("stop deletes the server and keeps the Volume and the address; start brings both back with a new token", async () => {

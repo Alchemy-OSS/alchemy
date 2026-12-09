@@ -15,6 +15,7 @@ import {
 	SIDECAR_IMAGE,
 	SIDECAR_SECRET,
 	testAgentWorkload,
+	testHostDirs,
 	WORKLOAD_IMAGE,
 } from "./node-fakes";
 
@@ -52,14 +53,7 @@ describe("WorkloadRunner", () => {
 		const state = { healthy: options.healthy ?? true };
 		const make = () =>
 			new WorkloadRunner({
-				host: new NodeHost({
-					cgroupDir: join(dir, "cgroup"),
-					cpus: 2,
-					envDir: join(dir, "env"),
-					run: host.run,
-					sliceUnitPath: join(dir, "alchemy_workload.slice"),
-					workloadDataDir: join(dir, "data", "workload"),
-				}),
+				host: new NodeHost({ ...testHostDirs(dir), run: host.run }),
 				meter: new EgressMeter({
 					bootId: async () => "boot-1",
 					file: join(dir, "state", "node-egress.json"),
@@ -219,14 +213,7 @@ describe("WorkloadRunner", () => {
 		first.runner.stop();
 		const host = new FakeHostCommands();
 		const rebooted = new WorkloadRunner({
-			host: new NodeHost({
-				cgroupDir: join(dir, "cgroup"),
-				cpus: 2,
-				envDir: join(dir, "env"),
-				run: host.run,
-				sliceUnitPath: join(dir, "alchemy_workload.slice"),
-				workloadDataDir: join(dir, "data", "workload"),
-			}),
+			host: new NodeHost({ ...testHostDirs(dir), run: host.run }),
 			meter: new EgressMeter({
 				bootId: async () => "boot-2",
 				file: join(dir, "state", "node-egress.json"),

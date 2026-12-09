@@ -266,13 +266,14 @@ export class NodeAgentHub {
 				set.error = this.options.sealer.scrub(workload, status.failure.message);
 			} else if (
 				node.status === "failed" &&
+				// A node that never ran (its create failed) does not recover.
+				node.readyAt !== null &&
 				node.errorCode !== null &&
 				RECOVERABLE.includes(node.errorCode) &&
 				!status.failure &&
 				status.state === "running" &&
 				status.healthyAt !== null &&
-				(node.errorCode !== "https_unavailable" ||
-					status.httpsReadyAt !== null)
+				(node.errorCode !== "https_unavailable" || status.httpsReadyAt !== null)
 			) {
 				set.status = "running";
 				set.error = null;

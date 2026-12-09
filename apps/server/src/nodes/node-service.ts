@@ -34,6 +34,8 @@ export interface NodeServiceOptions extends StartsSwitch {
 	api: NodeApiConfig;
 	/** Where node names are kept; null: the control plane touches no DNS. */
 	dns: NodeDns | null;
+	/** Waits between the tries of a DNS write (tests shorten them). */
+	dnsRetryDelaysMs?: readonly number[];
 	/** HTTPS names of nodes (`NODE_HTTPS_*`); null: none. */
 	https: NodeHttpsConfig | null;
 	/** The configured clouds (./node-provider.ts); the service knows no other. */
@@ -88,6 +90,7 @@ export class NodeService {
 		this.operations = new NodeOperations({
 			disconnect: (id) => options.agents.disconnect(id),
 			dns: options.dns,
+			dnsRetryDelaysMs: options.dnsRetryDelaysMs,
 			https: options.https,
 			providers: options.providers,
 			startsPaused: options.startsPaused,

@@ -106,6 +106,7 @@ describe("NodeService on any provider (mongo)", () => {
 			const { nodes, provider } = world();
 			const { node } = await nodes.request("ryu", "idem-mem-0001", {
 				accountId: "a1",
+				https: false,
 				kind: "ryu_node",
 				ports: [{ port: 8443, protocol: "tcp" }],
 				size: "large",
@@ -114,6 +115,7 @@ describe("NodeService on any provider (mongo)", () => {
 			expect(provider.created).toHaveLength(1);
 			const [call] = provider.created;
 			expect(call?.node).toMatchObject({
+				https: false,
 				id: node._id.toString(),
 				kind: "ryu_node",
 				ports: [{ port: 8443, protocol: "tcp" }],
@@ -141,6 +143,7 @@ describe("NodeService on any provider (mongo)", () => {
 			const refused = await nodes
 				.request("ryu", "idem-mem-0002", {
 					accountId: "a1",
+					https: false,
 					kind: "ryu_node",
 					ports: [],
 					size: "huge",
@@ -159,6 +162,7 @@ describe("NodeService on any provider (mongo)", () => {
 			provider.fail = new Error("capacity");
 			const { node } = await nodes.request("ryu", "idem-mem-0003", {
 				accountId: "a1",
+				https: false,
 				kind: "ryu_node",
 				ports: [],
 			});
@@ -177,6 +181,7 @@ describe("NodeService on any provider (mongo)", () => {
 		const live = world();
 		const { node } = await live.nodes.request("ryu", "idem-mem-0004", {
 			accountId: "a1",
+			https: false,
 			kind: "ryu_node",
 			ports: [],
 		});

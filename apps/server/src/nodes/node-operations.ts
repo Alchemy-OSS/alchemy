@@ -12,7 +12,7 @@ import {
 	nodeFailureOf,
 } from "./node-errors";
 import type { NodeDns } from "./node-https";
-import { NodeNames } from "./node-names";
+import { NodeNameError, NodeNames } from "./node-names";
 import type { NodeProviders } from "./node-provider";
 import { providerNode } from "./node-view";
 
@@ -34,6 +34,8 @@ export interface NodeOperationsOptions extends StartsSwitch {
 	disconnect: (id: string) => void;
 	/** Where node names are kept; null: the control plane touches no DNS. */
 	dns: NodeDns | null;
+	/** Waits between the tries of a DNS write (tests shorten them). */
+	dnsRetryDelaysMs?: readonly number[];
 	/** HTTPS names of nodes (`NODE_HTTPS_*`); null: none. */
 	https: NodeHttpsConfig | null;
 	providers: NodeProviders;
@@ -74,7 +76,10 @@ function runningSet(
  * with a status compare-and-set, so one process does it; a step that finds
  * the node released meanwhile deletes what it made. A named node's DNS
  * record follows its address ({@link NodeNames}): written once the VM has
- * one, removed before the address is given back.
+ * one and before the node is reported running, removed before the address
+ * is given back. A node whose record could not be written is never
+ * reported running (`https_unavailable`: a create ends `failed`, a start
+ * ends `stopped` with its VM deallocated again).
  */
 export class NodeOperations {
 	private readonly options: NodeOperationsOptions;
@@ -85,7 +90,7 @@ export class NodeOperations {
 
 	constructor(options: NodeOperationsOptions) {
 		this.options = options;
-		this.names = new NodeNames(options.dns);
+		this.names = new NodeNames(options.dns, options.dnsRetryDelaysMs);
 	}
 
 	/** The node as its provider sees it under the current HTTPS config. */
@@ -196,13 +201,19 @@ export class NodeOperations {
 		}
 	}
 
-	/** Deallocate the node's VM (disk kept); `stopping` -> `stopped`. */
-	async deallocate(id: string): Promise<void> {
+	/**
+	 * Deallocate the node's VM (disk kept); `stopping` -> `stopped`.
+	 * `reason`: why Alchemy itself stops it, kept on the stopped node.
+	 */
+	async deallocate(
+		id: string,
+		reason: NodeFailure | null = null
+	): Promise<void> {
 		const node = await Node.findById(id).lean<NodeLean>().exec();
 		if (node?.status !== "stopping") {
 			return;
 		}
-		let gone: NodeFailure | null = null;
+		let gone = reason;
 		try {
 			await this.options.providers.of(node.provider).stop(this.cloud(node));
 		} catch (error) {
@@ -245,7 +256,9 @@ export class NodeOperations {
 	 * before it starts); `starting` -> `running`. A failure leaves it
 	 * `stopped` with `errorCode` set (start can be asked again), and so does
 	 * a refusal of the provider (its cost guard is stopped, or the VM is
-	 * gone): nothing here retries, only a caller's next start does.
+	 * gone): nothing here retries, only a caller's next start does. A VM
+	 * that started but whose name could not be pointed at it is deallocated
+	 * again ({@link unstart}).
 	 */
 	async boot(id: string): Promise<void> {
 		const node = await Node.findById(id).lean<NodeLean>().exec();
@@ -287,6 +300,9 @@ export class NodeOperations {
 				error: failure.message,
 				id,
 			});
+			if (error instanceof NodeNameError) {
+				return await this.unstart(id, failure);
+			}
 			const back = await this.setStatus(id, "starting", {
 				agentTokenHash: null,
 				error: failure.message,
@@ -300,10 +316,29 @@ export class NodeOperations {
 	}
 
 	/**
+	 * The VM started but its name could not be pointed at it: deallocate it
+	 * again, so no node runs (and is billed) behind a name that may not lead
+	 * to it. `starting` -> `stopping` -> `stopped`, the reason kept.
+	 */
+	private async unstart(id: string, failure: NodeFailure): Promise<void> {
+		const moved = await this.setStatus(id, "starting", {
+			error: failure.message,
+			errorCode: failure.code,
+			status: "stopping",
+		});
+		if (!moved) {
+			return await this.teardown(id);
+		}
+		await this.deallocate(id, failure);
+	}
+
+	/**
 	 * Delete the node's cloud resources and mark it released. Its DNS record
 	 * goes first: the address is only given back to the cloud once no name
 	 * of ours points at it (whoever gets the address next must not be able
-	 * to answer, or get a certificate, for the node's name).
+	 * to answer, or get a certificate, for the node's name). While the
+	 * record cannot be removed the address is kept, but the VM is stopped
+	 * (best effort), so the wait is not billed as compute.
 	 */
 	async teardown(id: string): Promise<void> {
 		const node = await Node.findById(id).lean<NodeLean>().exec();
@@ -311,9 +346,13 @@ export class NodeOperations {
 			return;
 		}
 		this.options.disconnect(id);
+		const provider = this.options.providers.of(node.provider);
 		try {
-			await this.names.forget(node);
-			await this.options.providers.of(node.provider).delete(this.cloud(node));
+			await this.names.forget(node).catch(async (error: unknown) => {
+				await provider.stop(this.cloud(node)).catch(() => undefined);
+				throw error;
+			});
+			await provider.delete(this.cloud(node));
 		} catch (error) {
 			const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
 			log.error("node release failed; retried by the sweep", {

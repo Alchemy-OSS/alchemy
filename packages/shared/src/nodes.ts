@@ -230,6 +230,13 @@ export type NodeTags = z.infer<typeof NodeTagsSchema>;
 export const NodeRequestSchema = z
 	.object({
 		accountId: NodeAccountIdSchema,
+		/**
+		 * Ask for the node's HTTPS name (`https://<id>.<NODE_HTTPS_DOMAIN>`,
+		 * ./node-https.ts): a DNS record and an HTTPS front on port 443 of
+		 * the node. Off unless asked for; needs a workload, and an operator
+		 * who configured HTTPS names (422 `node_not_allowed` otherwise).
+		 */
+		https: z.boolean().default(false),
 		/** Only Ryu nodes are requested through the API; game servers have their own routes. */
 		kind: z.literal("ryu_node"),
 		limits: NodeLimitsSchema.partial().optional(),
@@ -251,6 +258,13 @@ export const NodeRequestSchema = z
 				code: "custom",
 				message: "with a workload, ports may only name workload.port",
 				path: ["ports"],
+			});
+		}
+		if (body.https && !workload) {
+			ctx.addIssue({
+				code: "custom",
+				message: "an HTTPS name serves a workload: https needs workload",
+				path: ["https"],
 			});
 		}
 	});
@@ -321,7 +335,7 @@ export const NodeViewSchema = z.object({
 	limits: NodeLimitsSchema.nullable(),
 	ports: z.array(NodePortSchema),
 	provider: NodeProviderSchema,
-	/** `https://<id>.<NODE_HTTPS_DOMAIN>`: where the workload is served; null without an HTTPS name. */
+	/** `https://<id>.<NODE_HTTPS_DOMAIN>`: where the workload is served; null unless the request asked for an HTTPS name (`https: true`). */
 	publicUrl: z.string().nullable(),
 	/** When the node's agent first saw a TLS handshake succeed on that name since the VM came up. */
 	publicUrlReadyAt: z.string().nullable(),
@@ -354,7 +368,7 @@ export const NODE_API_ERRORS = {
 	guardStopped: "guard_stopped",
 	/** The same idempotency key came with a different body. */
 	idempotencyConflict: "idempotency_conflict",
-	/** A size, region or limit outside the config's allow-list, or a provider that is not configured. */
+	/** A size, region or limit outside the config's allow-list, a provider that is not configured, or an HTTPS name where none are. */
 	notAllowed: "node_not_allowed",
 	/** The service already has `NODE_API_MAX_LIVE` live nodes, or the provider its own cap (`AZURE_MAX_NODES`). */
 	serviceCapReached: "service_cap_reached",

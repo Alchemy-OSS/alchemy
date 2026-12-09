@@ -224,7 +224,7 @@ describe("dev:fake-azure (N-9)", () => {
 	});
 
 	itMongo(
-		"with NODE_HTTPS_DOMAIN and NODE_HTTPS_TLS=internal a node gets its name and the fake agent says it answers",
+		"with NODE_HTTPS_DOMAIN and NODE_HTTPS_TLS=internal a node that asks (https: true) gets its name and the fake agent says it answers",
 		async () => {
 			const world = devWorld({
 				NODE_HTTPS_DOMAIN: "node.localtest.me",
@@ -234,6 +234,7 @@ describe("dev:fake-azure (N-9)", () => {
 			try {
 				const created = await call("POST", "/nodes", {
 					accountId: "acct-dev",
+					https: true,
 					kind: "ryu_node",
 					ports: [],
 					workload: testWorkload(),

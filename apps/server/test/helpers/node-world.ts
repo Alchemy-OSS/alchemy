@@ -9,6 +9,7 @@ import type { AzureConfig } from "../../src/config-azure";
 import type { NodeHttpsConfig } from "../../src/config-node-https";
 import { DEFAULT_LIMIT_MAX, type NodeApiConfig } from "../../src/config-nodes";
 import { AzureVms } from "../../src/nodes/azure-vm";
+import type { NodeDns } from "../../src/nodes/node-https";
 import {
 	type NodePlacement,
 	type NodeProvisioner,
@@ -81,6 +82,8 @@ export interface AzureWorldOptions {
 	/** Share the fake Azure of another world (a second API process). */
 	arm?: FakeArm;
 	azure?: AzureConfig;
+	/** Where the world's node names are kept; absent: what `https` names. */
+	dns?: NodeDns | null;
 	/** HTTPS names of the world's nodes (`NODE_HTTPS_*`); absent: none. */
 	https?: NodeHttpsConfig | null;
 	paused?: boolean;
@@ -102,7 +105,12 @@ export function azureWorld(options: AzureWorldOptions = {}) {
 			sshKeys: null,
 			startsPaused: paused,
 		},
-		{ azureVms: new AzureVms(arm.client(), azure), hetznerNodes: null }
+		{
+			azureVms: new AzureVms(arm.client(), azure),
+			dns: options.dns,
+			dnsRetryDelaysMs: [1, 1],
+			hetznerNodes: null,
+		}
 	) as NodeService;
 	const t = createTestApp({
 		config: { azure, nodeApi: api, startsPaused: paused },

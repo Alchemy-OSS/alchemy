@@ -16,18 +16,25 @@ import {
 } from "./config-values";
 
 /**
- * HTTPS names of requested nodes (`NODE_HTTPS_*`). With `NODE_HTTPS_DOMAIN`
- * set, every node with a workload is served on `https://<id>.<domain>`:
- * the control plane keeps a DNS record for it (Cloudflare, when the token
- * and zone are set; otherwise the operator's own wildcard or records), its
- * provider opens 443 to `NODE_HTTPS_SOURCES`, and its agent runs a reverse
- * proxy container that terminates TLS and forwards to the workload.
+ * HTTPS names of requested nodes (`NODE_HTTPS_*`). Off by default twice:
+ * without `NODE_HTTPS_DOMAIN` nothing here exists (no name, no DNS call,
+ * no front), and with it only a node whose request says `https: true` is
+ * served on `https://<id>.<domain>`. For such a node the control plane
+ * keeps a DNS record (Cloudflare, when the token and zone are set;
+ * otherwise the operator's own wildcard or records), its provider opens
+ * 443 to `NODE_HTTPS_SOURCES` where the provider keeps the node's
+ * firewall (with `AZURE_NODE_NSG=subnet` the operator's subnet NSG
+ * decides, and nothing here waits for a rule), and its agent runs a
+ * reverse proxy container that terminates TLS and forwards to the
+ * workload.
  *
  * The DNS and TLS design is the operator's, in three settings:
  * - `NODE_HTTPS_TLS=acme` (default): DNS-only records, each node gets its
- *   own certificate from an ACME CA (TLS-ALPN challenge on 443, which is
- *   therefore open to the internet). No certificate secret exists anywhere
- *   but on the node it belongs to.
+ *   own certificate from an ACME CA (TLS-ALPN challenge on 443 alone:
+ *   port 80 is never used, there is no HTTP challenge and no redirect
+ *   listener). 443 is therefore open to the internet, so the workload
+ *   behind the front must ask for its own credentials on every route. No
+ *   certificate secret exists anywhere but on the node it belongs to.
  * - `NODE_HTTPS_TLS=provided` with `NODE_HTTPS_CERT` and `NODE_HTTPS_KEY`:
  *   the operator's certificate (a Cloudflare Origin CA wildcard behind
  *   proxied records, or a public wildcard) on every node.

@@ -3,13 +3,15 @@ import type { NodeErrorCode } from "@alchemy/shared/nodes";
 import { errorMessage } from "../lib/logger";
 import { ArmError } from "./arm-client";
 import { hetznerErrorCode } from "./hetzner-nodes";
+import { NodeNameError } from "./node-names";
 import { providerRefusalOf } from "./provider-refusal";
 
 /**
  * The machine-readable reason (`errorCode`) of a provider failure, next to
  * its text (`error`). A provider's refusal (./provider-refusal.ts) keeps
- * its own code; Azure's and Hetzner's codes are matched here, once; every
- * other failure is `internal`.
+ * its own code; a name that could not be pointed at its node
+ * (./node-names.ts) is `https_unavailable`; Azure's and Hetzner's codes
+ * are matched here, once; every other failure is `internal`.
  */
 
 const QUOTA_TEXT = /quota/i;
@@ -55,6 +57,9 @@ export function nodeFailureOf(error: unknown): NodeFailure {
 	const refusal = providerRefusalOf(error);
 	if (refusal) {
 		return { code: refusal.code, message };
+	}
+	if (error instanceof NodeNameError) {
+		return { code: "https_unavailable", message };
 	}
 	const hetznerCode = hetznerErrorCode(error);
 	if (hetznerCode !== null) {

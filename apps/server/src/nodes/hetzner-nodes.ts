@@ -19,6 +19,8 @@ import type { NodeKind, NodePort } from "@alchemy/shared/nodes";
  */
 
 export interface HetznerNodeSpec {
+	/** The node's HTTPS front and who may reach it; null or absent: no such rule. */
+	https?: { port: number; sources: readonly string[] } | null;
 	id: string;
 	image: string;
 	kind: NodeKind;
@@ -103,20 +105,43 @@ const toServer = (server: ApiServer): HetznerServer => ({
 	status: server.status,
 });
 
-/** The Firewall rules of a node: each port open to the gateway only. */
+/** Hetzner takes sources in CIDR notation only: a single address is its /32. */
+const cidrs = (sources: readonly string[]): string[] =>
+	sources.map((source) => (source.includes("/") ? source : `${source}/32`));
+
+/**
+ * The Firewall rules of a node: each port open to the gateway only, and
+ * the HTTPS front of a named node (TCP 443) open to `NODE_HTTPS_SOURCES`.
+ */
 export function hetznerNodeFirewallRules(
-	spec: Pick<HetznerNodeSpec, "ports" | "sources">
+	spec: Pick<HetznerNodeSpec, "https" | "ports" | "sources">
 ): Record<string, unknown>[] {
+	const { https } = spec;
+	const front =
+		https && https.sources.length > 0
+			? [
+					{
+						description: `node https ${https.port}`,
+						direction: "in",
+						port: String(https.port),
+						protocol: "tcp",
+						source_ips: cidrs(https.sources),
+					},
+				]
+			: [];
 	if (spec.sources.length === 0) {
-		return [];
+		return front;
 	}
-	return spec.ports.map((port) => ({
-		description: `node ${port.protocol} ${port.port}`,
-		direction: "in",
-		port: String(port.port),
-		protocol: port.protocol,
-		source_ips: [...spec.sources],
-	}));
+	return [
+		...front,
+		...spec.ports.map((port) => ({
+			description: `node ${port.protocol} ${port.port}`,
+			direction: "in",
+			port: String(port.port),
+			protocol: port.protocol,
+			source_ips: cidrs(spec.sources),
+		})),
+	];
 }
 
 export class HetznerNodes {
