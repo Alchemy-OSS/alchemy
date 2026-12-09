@@ -1,0 +1,43 @@
+import { renderAccountDeleted } from "./templates/account-deleted";
+import { renderEmailChangeNotice } from "./templates/email-change-notice";
+import { renderEmailChangeVerify } from "./templates/email-change-verify";
+import { renderMagicLink } from "./templates/magic-link";
+import { renderNewSignIn } from "./templates/new-sign-in";
+import { renderPasswordChanged } from "./templates/password-changed";
+import { renderPasswordReset } from "./templates/password-reset";
+import { renderSignInOtp } from "./templates/sign-in-otp";
+import { renderTwoFactorOtp } from "./templates/two-factor-otp";
+import { renderVerifyEmail } from "./templates/verify-email";
+import { renderVerifyEmailOtp } from "./templates/verify-email-otp";
+
+/**
+ * The mail of each Better Auth flow, for phase B to wire: one renderer per
+ * flow, so a new flow cannot fall back to an unrelated message. Keys follow
+ * Better Auth's callback names.
+ */
+export const AUTH_EMAILS = {
+	/** `deleteUser` purge done (the API's 14 day grace, not Better Auth's). */
+	accountDeleted: renderAccountDeleted,
+	/** `user.changeEmail.sendChangeEmailConfirmation`, to the old address. */
+	changeEmailNotice: renderEmailChangeNotice,
+	/** `user.changeEmail` verification, to the new address. */
+	changeEmailVerify: renderEmailChangeVerify,
+	/** `magicLink({ sendMagicLink })`. */
+	magicLink: renderMagicLink,
+	/** After a sign-in from an unknown device. */
+	newSignIn: renderNewSignIn,
+	/** After `/change-password` or `/reset-password`. */
+	passwordChanged: renderPasswordChanged,
+	/** `emailAndPassword.sendResetPassword`. */
+	resetPassword: renderPasswordReset,
+	/** `emailOTP({ sendVerificationOTP })` with type "sign-in". */
+	signInOtp: renderSignInOtp,
+	/** `twoFactor({ otpOptions: { sendOTP } })`. */
+	twoFactorOtp: renderTwoFactorOtp,
+	/** `emailVerification.sendVerificationEmail`. */
+	verifyEmail: renderVerifyEmail,
+	/** `emailOTP({ sendVerificationOTP })` with type "email-verification". */
+	verifyEmailOtp: renderVerifyEmailOtp,
+} as const;
+
+export type AuthEmail = keyof typeof AUTH_EMAILS;

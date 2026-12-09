@@ -11,6 +11,7 @@ export const EMAIL_PASSTHROUGH = [
 	"USESEND_URL",
 	"RESEND_API_KEY",
 	"EMAIL_FROM",
+	"EMAIL_REPLY_TO",
 ] as const;
 
 const set = (env: NodeJS.ProcessEnv, name: string): boolean =>

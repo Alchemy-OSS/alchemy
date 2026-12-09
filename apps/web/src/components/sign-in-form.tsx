@@ -13,13 +13,17 @@ import { needsTwoFactor, twoFactorPath } from "@/lib/account-security";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage, firstInvalidField } from "@/lib/auth-form";
 import { routes } from "@/lib/routes";
-
+import {
+	isEmailNotVerified,
+	verificationCallbackURL,
+} from "@/lib/verify-email";
 import {
 	AUTH_BUTTON,
 	AUTH_LINK,
 	AUTH_QUIET_LINK,
 	AuthShell,
 } from "./auth/auth-shell";
+import { VerifyEmailNotice } from "./auth/verify-email-notice";
 import { AuthField, FormError } from "./auth-field";
 
 const submitSelector = (state: {
@@ -55,14 +59,22 @@ export default function SignInForm({
 	const { isPending } = authClient.useSession();
 	/** Server-side failure shown inline above the submit button (v3 U6). */
 	const [formError, setFormError] = useState<string | null>(null);
+	/** Set when the address is not verified yet (the API sent a new link). */
+	const [verifyEmail, setVerifyEmail] = useState<string | null>(null);
 
 	const form = useForm({
 		defaultValues: { email: "", password: "" },
 		onSubmit: async ({ value }) => {
+			// No callbackURL: on success it would make the client reload the
+			// page. The API points the new verification link at the dashboard.
 			await authClient.signIn.email(
 				{ email: value.email, password: value.password },
 				{
 					onError: (error) => {
+						if (isEmailNotVerified(error.error)) {
+							setVerifyEmail(value.email);
+							return;
+						}
 						setFormError(authErrorMessage(error.error));
 					},
 					onSuccess: (context) => {
@@ -94,6 +106,21 @@ export default function SignInForm({
 		},
 		[form]
 	);
+	const onBackToForm = useCallback(() => setVerifyEmail(null), []);
+
+	if (verifyEmail) {
+		return (
+			<VerifyEmailNotice
+				callbackURL={verificationCallbackURL(
+					window.location.origin,
+					redirectTo
+				)}
+				description="Your email is not verified yet. We sent a new verification link to"
+				email={verifyEmail}
+				signIn={onBackToForm}
+			/>
+		);
+	}
 
 	return (
 		<AuthShell
