@@ -6,6 +6,7 @@ import {
 } from "@alchemy/shared/nodes";
 
 import type { AzureConfig } from "../../src/config-azure";
+import type { NodeHttpsConfig } from "../../src/config-node-https";
 import { DEFAULT_LIMIT_MAX, type NodeApiConfig } from "../../src/config-nodes";
 import { AzureVms } from "../../src/nodes/azure-vm";
 import {
@@ -80,6 +81,8 @@ export interface AzureWorldOptions {
 	/** Share the fake Azure of another world (a second API process). */
 	arm?: FakeArm;
 	azure?: AzureConfig;
+	/** HTTPS names of the world's nodes (`NODE_HTTPS_*`); absent: none. */
+	https?: NodeHttpsConfig | null;
 	paused?: boolean;
 }
 
@@ -93,6 +96,7 @@ export function azureWorld(options: AzureWorldOptions = {}) {
 			azure,
 			hetznerNodes: null,
 			nodeApi: api,
+			nodeHttps: options.https ?? null,
 			platformSecrets: TEST_SECRETS,
 			publicApiUrl: "https://api.example.com",
 			sshKeys: null,

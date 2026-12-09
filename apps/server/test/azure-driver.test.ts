@@ -1,20 +1,28 @@
 import { describe, expect, test } from "bun:test";
 import type { ProvisionAction } from "@alchemy/shared/api";
-
+import type { AzureConfig } from "../src/config-azure";
 import { isStartsPausedError } from "../src/lib/starts-paused";
 import { AzureVms } from "../src/nodes/azure-vm";
+import { ProviderRefusal } from "../src/nodes/provider-refusal";
 import { AzureDriver } from "../src/provisioner/drivers/azure";
 import type {
 	DriverContext,
 	DriverServer,
 } from "../src/provisioner/drivers/types";
-import { FakeArm, testAzureConfig } from "./helpers/fake-arm";
+import {
+	FakeArm,
+	nodeNsgAzureConfig,
+	testAzureConfig,
+} from "./helpers/fake-arm";
 
 /**
  * PROVISIONER_DRIVER=azure: game servers as Azure nodes, with Azure faked
  * at the HTTP boundary. Deploy creates the VM, wake starts it, hibernate
  * deallocates it, destroy leaves nothing billing, a failed create is torn
- * down by the destroy, and nothing starts while starts are paused.
+ * down by the destroy, and nothing starts while starts are paused or while
+ * the cost guard says stopped; a VM that is gone is never recreated by a
+ * wake or a redeploy. Most cases run with the node's own NSG
+ * (`AZURE_NODE_NSG=node`), which carries the game ports.
  */
 
 const SERVER_ID = "65f0000000000000000000bb";
@@ -28,9 +36,16 @@ const SERVER = {
 } as unknown as DriverServer;
 const VM = `alch-gs-${SERVER_ID}-vm`;
 
-const world = (options: { agentConnects?: boolean; paused?: boolean } = {}) => {
-	const arm = new FakeArm();
-	const config = testAzureConfig();
+const world = (
+	options: {
+		agentConnects?: boolean;
+		azure?: AzureConfig;
+		paused?: boolean;
+		server?: Partial<DriverServer>;
+	} = {}
+) => {
+	const config = options.azure ?? nodeNsgAzureConfig();
+	const arm = new FakeArm(config);
 	const driver = new AzureDriver({
 		agentConnectTimeoutMs: 1000,
 		azure: config,
@@ -49,7 +64,7 @@ const world = (options: { agentConnects?: boolean; paused?: boolean } = {}) => {
 		agentToken: `tok_${action}_0123456789`,
 		log: (line) => lines.push(line),
 		scope,
-		server: SERVER,
+		server: { ...SERVER, ...options.server } as DriverServer,
 		signal: new AbortController().signal,
 		updateServer: (patch) => {
 			updates.push(patch);
@@ -174,5 +189,82 @@ describe("AzureDriver", () => {
 		const paused = world({ paused: true });
 		await paused.driver.run(paused.ctx("redeploy", "network"));
 		expect(paused.arm.log()).toEqual([`GET vm ${VM}`]);
+	});
+
+	test("AZURE_NODE_NSG=subnet: no NSG is made, a network job writes nothing and says who opens ports", async () => {
+		const { arm, ctx, driver, lines } = world({ azure: testAzureConfig() });
+		await driver.run(ctx("deploy"));
+		expect(arm.resources.size).toBe(4);
+		expect(arm.resource("-nsg")).toBeUndefined();
+		const before = arm.calls.length;
+		await driver.run(ctx("redeploy", "network"));
+		expect(arm.log().slice(before)).toEqual([`GET vm ${VM}`]);
+		expect(lines.at(-1)).toContain("AZURE_NODE_NSG=subnet");
+		await driver.run(ctx("destroy"));
+		expect(arm.resources.size).toBe(0);
+	});
+
+	test("cost guard stopped: no deploy, wake or redeploy writes anything; hibernate and destroy still run", async () => {
+		const { arm, ctx, driver } = world();
+		await driver.run(ctx("deploy"));
+		await driver.run(ctx("hibernate"));
+		arm.groupTags = { "ryu-guard-state": "stopped" };
+		arm.calls.length = 0;
+		for (const action of ["deploy", "wake", "redeploy"] as const) {
+			const error = await driver
+				.run(ctx(action))
+				.catch((caught: unknown) => caught);
+			expect(error).toBeInstanceOf(ProviderRefusal);
+			expect((error as ProviderRefusal).code).toBe("guard_stopped");
+		}
+		expect(arm.writes()).toEqual([]);
+		const fresh = world();
+		fresh.arm.groupTags = { "ryu-guard-state": "stopped" };
+		await expect(fresh.driver.run(fresh.ctx("deploy"))).rejects.toThrow(
+			"ryu-guard-state=stopped"
+		);
+		expect(fresh.arm.resources.size).toBe(0);
+		// Stopping and deleting only reduce cost: never refused.
+		await driver.run(ctx("hibernate"));
+		await driver.run(ctx("destroy"));
+		expect(arm.resources.size).toBe(0);
+	});
+
+	test("a VM removed outside Alchemy is not recreated by a wake or a redeploy; only a deploy creates", async () => {
+		const first = world();
+		await first.driver.run(first.ctx("deploy"));
+		// The guard deleted the VM (its NIC, disk and address went with it).
+		const path = [...first.arm.resources.keys()].find((key) =>
+			key.endsWith(VM)
+		);
+		await first.arm.client().call({
+			apiVersion: "2024-07-01",
+			method: "DELETE",
+			path: path as string,
+		});
+		// The server record still has the address the VM had.
+		const { arm, ctx, driver } = world({ server: { ipv4: "20.40.60.80" } });
+		for (const action of ["wake", "redeploy"] as const) {
+			const error = await driver
+				.run(ctx(action))
+				.catch((caught: unknown) => caught);
+			expect(error).toBeInstanceOf(ProviderRefusal);
+			expect((error as ProviderRefusal).code).toBe("resource_gone");
+		}
+		expect(arm.writes()).toEqual([]);
+		expect(arm.resources.size).toBe(0);
+		await driver.run(ctx("deploy"));
+		expect(arm.resource(VM)).toBeDefined();
+	});
+
+	test("every call of the driver stays inside the resource group", async () => {
+		const { arm, ctx, driver } = world();
+		await driver.run(ctx("deploy"));
+		await driver.run(ctx("redeploy", "network"));
+		await driver.run(ctx("redeploy"));
+		await driver.run(ctx("hibernate"));
+		await driver.run(ctx("wake"));
+		await driver.run(ctx("destroy"));
+		expect(arm.outOfScope).toEqual([]);
 	});
 });

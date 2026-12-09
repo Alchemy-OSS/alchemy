@@ -2,24 +2,26 @@ import { isObjectIdString, newObjectId, toObjectId } from "@alchemy/db/ids";
 import { Node, type NodeLean } from "@alchemy/db/models/node.model";
 import {
 	NODE_API_ERRORS,
-	NODE_LIVE_STATUSES,
 	type NodePatch,
 	type NodeRequest,
 	type NodeStatus,
 } from "@alchemy/shared/nodes";
 
 import type { NodeHttpsConfig } from "../config-node-https";
-import { maxLiveOf, type NodeApiConfig } from "../config-nodes";
-import { conflict, notFound } from "../lib/errors";
+import type { NodeApiConfig } from "../config-nodes";
+import { conflict, notFound, serviceUnavailable } from "../lib/errors";
 import { createLogger } from "../lib/logger";
 import { isDuplicateKeyError } from "../lib/mongo-errors";
 import { assertStartsAllowed, type StartsSwitch } from "../lib/starts-paused";
 import type { NodeAgentHub } from "./node-agent-hub";
+import { admitUnderCaps } from "./node-caps";
+import { ERROR_MAX_CHARS } from "./node-errors";
 import { hostnameForRequest, type NodeDns } from "./node-https";
 import { NodeOperations } from "./node-operations";
-import type { NodeProviders } from "./node-provider";
+import type { NodeProviders, NodeProvisioner } from "./node-provider";
 import { requestHash } from "./node-view";
 import { effectiveLimits, type WorkloadSealer } from "./node-workload";
+import { type ProviderRefusal, providerRefusalOf } from "./provider-refusal";
 
 const log = createLogger("nodes");
 
@@ -42,10 +44,36 @@ export interface NodeServiceOptions extends StartsSwitch {
 const stateConflict = (message: string) =>
 	conflict(message, NODE_API_ERRORS.stateConflict);
 
+/** 503 `guard_stopped`: the provider's cost guard takes no create or start. */
+const guardStopped = (refusal: ProviderRefusal) =>
+	serviceUnavailable(refusal.message, NODE_API_ERRORS.guardStopped);
+
+/**
+ * The provider's early answer for a caller's create or start
+ * (`NodeProvisioner.admit`); the refusal itself when there is one. The
+ * provider checks again inside its own create and start.
+ */
+async function refusalOf(
+	provider: NodeProvisioner,
+	action: "create" | "start"
+): Promise<ProviderRefusal | null> {
+	try {
+		await provider.admit?.(action);
+		return null;
+	} catch (error) {
+		const refusal = providerRefusalOf(error);
+		if (!refusal) {
+			throw error;
+		}
+		return refusal;
+	}
+}
+
 /**
  * Ryu nodes on the configured providers, for the internal node API: an
  * idempotent request (one node per service and idempotency key, refused
- * past the service and account caps and while starts are paused), reads,
+ * past the service, provider and account caps, while starts are paused
+ * and while the provider's cost guard is stopped), reads,
  * stop and start, an image change, and an idempotent release. The cloud
  * steps run in the background ({@link NodeOperations}); `resume` picks up
  * what a stopped process left and `startSweeper` runs the periodic sweep.
@@ -124,26 +152,34 @@ export class NodeService {
 			: null;
 		const _id = newObjectId();
 		const hostname = hostnameForRequest(https, _id.toString(), body);
-		await this.assertCaps(service, body.accountId);
+		const refusal = await refusalOf(provider, "create");
+		if (refusal) {
+			throw guardStopped(refusal);
+		}
 		let node: NodeLean;
 		try {
-			const created = await Node.create({
-				_id,
-				accountId: body.accountId,
-				hostname,
-				idempotencyKey,
-				kind: body.kind,
-				limits,
-				ports: body.ports,
-				provider: provider.name,
-				region,
-				requestHash: hash,
-				service,
-				size,
-				status: "requested",
-				tags: body.tags ?? {},
-				workload: body.workload ? sealer.stored(body.workload) : null,
-			});
+			const created = await admitUnderCaps(
+				api,
+				{ accountId: body.accountId, provider, service },
+				() =>
+					Node.create({
+						_id,
+						accountId: body.accountId,
+						hostname,
+						idempotencyKey,
+						kind: body.kind,
+						limits,
+						ports: body.ports,
+						provider: provider.name,
+						region,
+						requestHash: hash,
+						service,
+						size,
+						status: "requested",
+						tags: body.tags ?? {},
+						workload: body.workload ? sealer.stored(body.workload) : null,
+					})
+			);
 			node = created.toObject() as NodeLean;
 		} catch (error) {
 			// Two requests with one key at once: the other one created it.
@@ -159,33 +195,6 @@ export class NodeService {
 		log.info("node requested", { accountId: body.accountId, id, service });
 		this.operations.background(id, () => this.operations.provision(id));
 		return { created: true, node };
-	}
-
-	/** 409 past the service's live cap, then past the account's. */
-	private async assertCaps(service: string, accountId: string): Promise<void> {
-		const { api } = this.options;
-		const serviceMax = maxLiveOf(api, service);
-		const serviceLive = await Node.countDocuments({
-			service,
-			status: { $in: NODE_LIVE_STATUSES },
-		}).exec();
-		if (serviceLive >= serviceMax) {
-			throw conflict(
-				`The service already has ${serviceLive} live nodes (limit ${serviceMax})`,
-				NODE_API_ERRORS.serviceCapReached
-			);
-		}
-		const live = await Node.countDocuments({
-			accountId,
-			service,
-			status: { $in: NODE_LIVE_STATUSES },
-		}).exec();
-		if (live >= api.maxPerAccount) {
-			throw conflict(
-				`Account ${accountId} already has ${live} nodes (limit ${api.maxPerAccount}); release one first`,
-				NODE_API_ERRORS.capReached
-			);
-		}
 	}
 
 	private async replay(
@@ -308,7 +317,9 @@ export class NodeService {
 	 * Start a stopped node with a fresh agent token, the same workload and
 	 * the same data; `starting`, then `running`. Idempotent (a starting or
 	 * running node answers as it is). 503 `starts_paused` while starts are
-	 * paused; 409 `node_state_conflict` from any other status.
+	 * paused; 503 `guard_stopped` while the provider's cost guard is stopped
+	 * (the reason is kept on the node, which stays stopped); 409
+	 * `node_state_conflict` from any other status.
 	 */
 	async start(service: string, id: string): Promise<NodeLean> {
 		const node = await this.get(service, id);
@@ -319,6 +330,17 @@ export class NodeService {
 			throw stateConflict(`A ${node.status} node cannot be started`);
 		}
 		assertStartsAllowed(this.options);
+		const refusal = await refusalOf(
+			this.options.providers.of(node.provider),
+			"start"
+		);
+		if (refusal) {
+			await this.claim(node, {
+				error: refusal.message.slice(0, ERROR_MAX_CHARS),
+				errorCode: refusal.code,
+			});
+			throw guardStopped(refusal);
+		}
 		const after = await this.claim(node, {
 			error: null,
 			errorCode: null,

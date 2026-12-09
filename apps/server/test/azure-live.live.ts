@@ -66,6 +66,7 @@ describe.skipIf(skipReason !== null)("Azure live: one real node", () => {
 				process.env.AZURE_LIVE_TEST_REGION?.trim() || undefined
 			);
 			const node: ProviderNode = {
+				https: null,
 				id: randomBytes(12).toString("hex"),
 				kind: "ryu_node",
 				ports: [{ port: 8443, protocol: "tcp" }],

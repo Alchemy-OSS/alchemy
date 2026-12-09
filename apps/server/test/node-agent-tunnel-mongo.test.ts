@@ -60,6 +60,7 @@ const nodeDoc = (nodeStatus: NodeStatus, withWorkload = true) =>
 const serve = (withNodes: boolean) => {
 	let now = Date.now();
 	const nodeAgents = new NodeAgentHub({
+		https: null,
 		now: () => new Date(now),
 		sealer,
 	});
@@ -108,6 +109,7 @@ const status = (overrides: Partial<NodeAgentStatus> = {}): NodeAgentStatus => ({
 	failure: null,
 	generation: 0,
 	healthyAt: null,
+	httpsReadyAt: null,
 	limitHit: null,
 	restarts: 0,
 	state: "running",

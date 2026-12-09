@@ -58,6 +58,7 @@ function world(env: Record<string, unknown> = {}) {
 		sshKeys: null,
 	});
 	const node: ProviderNode = {
+		https: null,
 		id: "65f0000000000000000000aa",
 		kind: "ryu_node",
 		ports: [{ port: 7980, protocol: "tcp" }],

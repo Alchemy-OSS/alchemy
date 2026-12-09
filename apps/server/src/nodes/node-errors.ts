@@ -3,11 +3,13 @@ import type { NodeErrorCode } from "@alchemy/shared/nodes";
 import { errorMessage } from "../lib/logger";
 import { ArmError } from "./arm-client";
 import { hetznerErrorCode } from "./hetzner-nodes";
+import { providerRefusalOf } from "./provider-refusal";
 
 /**
  * The machine-readable reason (`errorCode`) of a provider failure, next to
- * its text (`error`). Azure's and Hetzner's codes are matched here, once;
- * every other failure is `internal`.
+ * its text (`error`). A provider's refusal (./provider-refusal.ts) keeps
+ * its own code; Azure's and Hetzner's codes are matched here, once; every
+ * other failure is `internal`.
  */
 
 const QUOTA_TEXT = /quota/i;
@@ -50,6 +52,10 @@ const HETZNER_CAPACITY_CODES = new Set([
 /** The code and bounded text of a provider failure. */
 export function nodeFailureOf(error: unknown): NodeFailure {
 	const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
+	const refusal = providerRefusalOf(error);
+	if (refusal) {
+		return { code: refusal.code, message };
+	}
 	const hetznerCode = hetznerErrorCode(error);
 	if (hetznerCode !== null) {
 		if (HETZNER_CAPACITY_CODES.has(hetznerCode)) {

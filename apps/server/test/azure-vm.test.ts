@@ -1,23 +1,27 @@
 import { describe, expect, test } from "bun:test";
-import { createPublicKey } from "node:crypto";
 
 import { ArmError } from "../src/nodes/arm-client";
 import {
 	AZURE_MANAGED_TAG,
-	AzureVms,
-	azureNames,
 	COMPUTE_API_VERSION,
 	NETWORK_API_VERSION,
-	throwawaySshPublicKey,
-} from "../src/nodes/azure-vm";
+	OS_DISK_GB,
+} from "../src/nodes/azure-resources";
+import { AzureVms } from "../src/nodes/azure-vm";
 import type { NodeSpec } from "../src/nodes/node-spec";
-import { INTERNET_SOURCE, nsgRules } from "../src/nodes/nsg-rules";
-import { FakeArm, testAzureConfig } from "./helpers/fake-arm";
+import {
+	FakeArm,
+	nodeNsgAzureConfig,
+	testAzureConfig,
+} from "./helpers/fake-arm";
 
 /**
  * AzureVms against Azure faked at the HTTP boundary (helpers/fake-arm.ts,
- * the real ARM client on top): the resources a node gets, their bodies,
- * the VM actions and a delete that leaves nothing.
+ * the real ARM client on top): the resources a node gets in both NSG
+ * modes, their bodies and tags, the VM actions, and a delete that leaves
+ * nothing. The cost guard and the resource group scope have their own
+ * file (azure-guard.test.ts), the names and the NSG rules too
+ * (azure-resources.test.ts).
  */
 
 const SPEC: NodeSpec = {
@@ -40,10 +44,13 @@ const BOOT = {
 const fromBase64 = (value: unknown) =>
 	Buffer.from(String(value), "base64").toString("utf8");
 
-const world = () => {
-	const arm = new FakeArm();
-	return { arm, vms: new AzureVms(arm.client(), testAzureConfig()) };
+const world = (config = testAzureConfig()) => {
+	const arm = new FakeArm(config);
+	return { arm, config, vms: new AzureVms(arm.client(), config) };
 };
+/** The bodies of the PUTs a create sent, in order. */
+const puts = (arm: FakeArm) =>
+	arm.calls.filter((call) => call.method === "PUT");
 
 describe("Arm64 sizes (N-8)", () => {
 	test("an Arm64 size boots the Arm64 image; the rest stays the same", async () => {
@@ -61,132 +68,24 @@ describe("Arm64 sizes (N-8)", () => {
 	});
 });
 
-describe("names and rules", () => {
-	test("names derive from the kind and the id", () => {
-		expect(azureNames(SPEC)).toEqual({
-			ip: "alch-ryu-65f0000000000000000000aa-ip",
-			nic: "alch-ryu-65f0000000000000000000aa-nic",
-			nsg: "alch-ryu-65f0000000000000000000aa-nsg",
-			osDisk: "alch-ryu-65f0000000000000000000aa-osdisk",
-			vm: "alch-ryu-65f0000000000000000000aa-vm",
-		});
-		expect(azureNames({ id: "x1", kind: "game_server" }).vm).toBe(
-			"alch-gs-x1-vm"
-		);
-	});
-
-	test("one rule per port (duplicates dropped), open to the named sources only", () => {
-		const rules = nsgRules(SPEC);
-		expect(rules.map((rule) => rule.name)).toEqual([
-			"in-tcp-443",
-			"in-udp-27015",
-			"out-deny-tcp-25",
-			"out-deny-tcp-465",
-			"out-deny-tcp-587",
-		]);
-		expect(rules[0]?.properties).toMatchObject({
-			access: "Allow",
-			destinationPortRange: "443",
-			direction: "Inbound",
-			priority: 1000,
-			protocol: "Tcp",
-			sourceAddressPrefix: "10.20.0.0/24",
-		});
-		expect(rules[1]?.properties).toMatchObject({
-			priority: 1010,
-			protocol: "Udp",
-			sourceAddressPrefix: "10.20.0.0/24",
-		});
-		const two = nsgRules({ ...SPEC, sources: ["10.20.0.0/24", "10.30.0.4"] });
-		expect(two[0]?.properties).toMatchObject({
-			sourceAddressPrefixes: ["10.20.0.0/24", "10.30.0.4"],
-		});
-		expect(two[0]?.properties).not.toHaveProperty("sourceAddressPrefix");
-		// Nothing is ever open to anywhere, and SSH and ICMP are never opened.
-		const inbound = [...rules, ...two].filter(
-			(rule) => rule.properties.direction === "Inbound"
-		);
-		expect(inbound).toHaveLength(4);
-		for (const rule of inbound) {
-			expect(rule.properties.access).toBe("Allow");
-			expect(rule.properties.sourceAddressPrefix).not.toBe("*");
-			expect(rule.properties.destinationPortRange).not.toBe("22");
-			expect(rule.properties.protocol).not.toBe("Icmp");
-		}
-	});
-
-	test("no source named: no inbound rule at all, the mail ports still denied", () => {
-		const rules = nsgRules({ ...SPEC, sources: [] });
-		expect(
-			rules.every((rule) => rule.properties.direction === "Outbound")
-		).toBe(true);
-		expect(rules.map((rule) => rule.properties)).toEqual(
-			[25, 465, 587].map((port, index) =>
-				expect.objectContaining({
-					access: "Deny",
-					destinationAddressPrefix: "Internet",
-					destinationPortRange: String(port),
-					priority: 100 + index * 10,
-					protocol: "Tcp",
-				})
-			)
-		);
-	});
-
-	test("a game server's player ports are open to the internet tag", () => {
-		const rules = nsgRules({ ...SPEC, sources: [INTERNET_SOURCE] });
-		expect(rules[0]?.properties.sourceAddressPrefix).toBe("Internet");
-	});
-
-	test("the admin key Azure requires is a valid OpenSSH RSA key, fresh each time", () => {
-		const key = throwawaySshPublicKey();
-		const [type, blob, comment] = key.split(" ");
-		expect(type).toBe("ssh-rsa");
-		expect(comment).toBe("alchemy-node-throwaway");
-		const raw = Buffer.from(blob as string, "base64");
-		const fields: Buffer[] = [];
-		for (let offset = 0; offset < raw.length; ) {
-			const length = raw.readUInt32BE(offset);
-			fields.push(raw.subarray(offset + 4, offset + 4 + length));
-			offset += 4 + length;
-		}
-		expect(fields).toHaveLength(3);
-		expect(fields[0]?.toString()).toBe("ssh-rsa");
-		// The modulus as a JWK gives back a 3072-bit RSA key.
-		const unsigned = (field: Buffer) =>
-			(field[0] === 0 ? field.subarray(1) : field).toString("base64url");
-		const parsed = createPublicKey({
-			format: "jwk",
-			key: {
-				e: unsigned(fields[1] as Buffer),
-				kty: "RSA",
-				n: unsigned(fields[2] as Buffer),
-			},
-		});
-		expect(parsed.asymmetricKeyDetails?.modulusLength).toBe(3072);
-		expect(throwawaySshPublicKey()).not.toBe(key);
-	});
-});
-
 describe("AzureVms", () => {
-	test("create: NSG, static IP, NIC in the subnet, then the VM", async () => {
-		const { arm, vms } = world();
+	test("create (default, AZURE_NODE_NSG=subnet): static IP, NIC without an NSG, then the VM; no NSG is made", async () => {
+		const { arm, config, vms } = world();
 		await vms.create(SPEC, BOOT);
 		const { id } = SPEC;
 		expect(arm.log()).toEqual([
-			`PUT nsg alch-ryu-${id}-nsg`,
+			"GET group",
 			`PUT ip alch-ryu-${id}-ip`,
 			`PUT nic alch-ryu-${id}-nic`,
+			"GET group",
 			`PUT vm alch-ryu-${id}-vm`,
 		]);
-		expect(arm.calls.map((call) => call.apiVersion)).toEqual([
-			NETWORK_API_VERSION,
+		expect(puts(arm).map((call) => call.apiVersion)).toEqual([
 			NETWORK_API_VERSION,
 			NETWORK_API_VERSION,
 			COMPUTE_API_VERSION,
 		]);
-		const config = testAzureConfig();
-		for (const call of arm.calls) {
+		for (const call of puts(arm)) {
 			const body = call.body as {
 				location: string;
 				tags: Record<string, string>;
@@ -203,19 +102,23 @@ describe("AzureVms", () => {
 				"alchemy-node-kind": "ryu_node",
 			});
 		}
-		const ip = arm.resource("-ip")?.properties;
-		expect(ip).toMatchObject({ publicIPAllocationMethod: "Static" });
+		expect(arm.resource("-nsg")).toBeUndefined();
+		const ip = arm.resource("-ip");
+		expect(ip?.properties).toMatchObject({
+			publicIPAddressVersion: "IPv4",
+			publicIPAllocationMethod: "Static",
+		});
+		expect(ip?.sku).toEqual({ name: "Standard", tier: "Regional" });
 		const nic = arm.resource("-nic")?.properties as {
-			ipConfigurations: { properties: Record<string, { id: string }> }[];
-			networkSecurityGroup: { id: string };
+			ipConfigurations: { properties: Record<string, any> }[];
+			networkSecurityGroup?: unknown;
 		};
+		expect(nic.networkSecurityGroup).toBeUndefined();
 		expect(nic.ipConfigurations[0]?.properties.subnet?.id).toBe(
 			config.subnetId
 		);
-		expect(nic.ipConfigurations[0]?.properties.publicIPAddress?.id).toEndWith(
-			`alch-ryu-${id}-ip`
-		);
-		expect(nic.networkSecurityGroup.id).toEndWith(`alch-ryu-${id}-nsg`);
+		const address = nic.ipConfigurations[0]?.properties.publicIPAddress;
+		expect(address.id).toEndWith(`alch-ryu-${id}-ip`);
 		const vm = arm.resource("-vm")?.properties as Record<string, any>;
 		expect(vm.hardwareProfile).toEqual({ vmSize: "Standard_B2ats_v2" });
 		expect(fromBase64(vm.osProfile.customData)).toBe(BOOT.customData);
@@ -229,16 +132,75 @@ describe("AzureVms", () => {
 			sku: "server",
 			version: "latest",
 		});
-		expect(vm.storageProfile.osDisk).toMatchObject({
-			deleteOption: "Delete",
-			name: `alch-ryu-${id}-osdisk`,
-		});
-		expect(vm.networkProfile.networkInterfaces[0].properties.deleteOption).toBe(
-			"Delete"
-		);
 		expect(await vms.publicIpv4(SPEC)).toBe("20.40.60.80");
 		expect(await vms.exists(SPEC)).toBe(true);
 		expect(await vms.powerState(SPEC)).toBe("running");
+	});
+
+	test("deleteOption Delete on the NIC, the OS disk and the public IP; the disk is a 32 GiB Standard SSD", async () => {
+		const { arm, vms } = world();
+		await vms.create(SPEC, BOOT);
+		const vm = arm.resource("-vm")?.properties as Record<string, any>;
+		expect(vm.networkProfile.networkInterfaces[0].properties.deleteOption).toBe(
+			"Delete"
+		);
+		expect(OS_DISK_GB).toBe(32);
+		expect(vm.storageProfile.osDisk).toEqual({
+			createOption: "FromImage",
+			deleteOption: "Delete",
+			diskSizeGB: 32,
+			managedDisk: { storageAccountType: "StandardSSD_LRS" },
+			name: `alch-ryu-${SPEC.id}-osdisk`,
+		});
+		const nic = arm.resource("-nic")?.properties as {
+			ipConfigurations: { properties: Record<string, any> }[];
+		};
+		expect(
+			nic.ipConfigurations[0]?.properties.publicIPAddress.properties
+		).toEqual({ deleteOption: "Delete" });
+		expect(arm.resource("-osdisk")).toMatchObject({
+			properties: { diskSizeGB: 32 },
+			sku: { name: "StandardSSD_LRS" },
+		});
+		// The fake deletes with a VM only what the VM marks: a VM removed by
+		// hand (or by the cost guard) therefore leaves nothing billing.
+		expect(arm.resources.size).toBe(4);
+		const path = [...arm.resources.keys()].find((key) => key.endsWith("-vm"));
+		await arm.client().call({
+			apiVersion: COMPUTE_API_VERSION,
+			method: "DELETE",
+			path: path as string,
+		});
+		expect([...arm.resources.keys()]).toEqual([]);
+	});
+
+	test("AZURE_NODE_NSG=node: the node's own NSG first, attached to the NIC", async () => {
+		const { arm, vms } = world(nodeNsgAzureConfig());
+		await vms.create(SPEC, BOOT);
+		const { id } = SPEC;
+		expect(arm.writes()).toEqual([
+			`PUT nsg alch-ryu-${id}-nsg`,
+			`PUT ip alch-ryu-${id}-ip`,
+			`PUT nic alch-ryu-${id}-nic`,
+			`PUT vm alch-ryu-${id}-vm`,
+		]);
+		const nic = arm.resource("-nic")?.properties as {
+			networkSecurityGroup: { id: string };
+		};
+		expect(nic.networkSecurityGroup.id).toEndWith(`alch-ryu-${id}-nsg`);
+		const rules = arm.resource("-nsg")?.properties?.securityRules as {
+			name: string;
+		}[];
+		expect(rules.map((rule) => rule.name)).toEqual([
+			"in-tcp-443",
+			"in-udp-27015",
+			"out-deny-tcp-25",
+			"out-deny-tcp-465",
+			"out-deny-tcp-587",
+		]);
+		expect(arm.resources.size).toBe(5);
+		await vms.delete(SPEC);
+		expect(arm.resources.size).toBe(0);
 	});
 
 	test("without a public IP: no IP resource, the NIC has none; caller tags on every resource, Alchemy's win", async () => {
@@ -250,12 +212,11 @@ describe("AzureVms", () => {
 		};
 		await vms.create(spec, BOOT);
 		const { id } = SPEC;
-		expect(arm.log()).toEqual([
-			`PUT nsg alch-ryu-${id}-nsg`,
+		expect(arm.writes()).toEqual([
 			`PUT nic alch-ryu-${id}-nic`,
 			`PUT vm alch-ryu-${id}-vm`,
 		]);
-		for (const call of arm.calls) {
+		for (const call of puts(arm)) {
 			expect((call.body as { tags: Record<string, string> }).tags).toEqual({
 				[AZURE_MANAGED_TAG]: "true",
 				"alchemy-node-id": id,
@@ -272,12 +233,44 @@ describe("AzureVms", () => {
 		expect(arm.resources.size).toBe(0);
 	});
 
+	test("operator tags (AZURE_RESOURCE_TAGS, AZURE_NODE_ID_TAG) on every resource: they win over caller tags, Alchemy's win over both", async () => {
+		const { arm, vms } = world(
+			nodeNsgAzureConfig({
+				nodeIdTag: "fleet-node-id",
+				resourceTags: { "managed-by": "alchemy", Owner: "ops-guard" },
+			})
+		);
+		const { id } = SPEC;
+		await vms.create(
+			{
+				...SPEC,
+				tags: {
+					"alchemy-managed": "false",
+					basis: "trial",
+					"fleet-node-id": "spoofed",
+					owner: "caller",
+				},
+			},
+			BOOT
+		);
+		expect(puts(arm)).toHaveLength(4);
+		for (const call of puts(arm)) {
+			expect((call.body as { tags: Record<string, string> }).tags).toEqual({
+				[AZURE_MANAGED_TAG]: "true",
+				"alchemy-node-id": id,
+				"alchemy-node-kind": "ryu_node",
+				basis: "trial",
+				"fleet-node-id": id,
+				"managed-by": "alchemy",
+				Owner: "ops-guard",
+			});
+		}
+	});
+
 	test("a region of AZURE_REGIONS puts the resources there and the NIC in its subnet", async () => {
-		const arm = new FakeArm();
 		const base = testAzureConfig();
 		const euSubnet = base.subnetId.replace("/subnets/nodes", "/subnets/eu");
-		const vms = new AzureVms(
-			arm.client(),
+		const { arm, vms } = world(
 			testAzureConfig({
 				regions: new Map([
 					[base.location, base.subnetId],
@@ -286,7 +279,7 @@ describe("AzureVms", () => {
 			})
 		);
 		await vms.create({ ...SPEC, region: "westeurope" }, BOOT);
-		for (const call of arm.calls) {
+		for (const call of puts(arm)) {
 			expect((call.body as { location: string }).location).toBe("westeurope");
 		}
 		const nic = arm.resource("-nic")?.properties as {
@@ -301,7 +294,7 @@ describe("AzureVms", () => {
 		arm.nextIpv4 = "20.0.0.99";
 		await vms.create(SPEC, BOOT);
 		expect(await vms.publicIpv4(SPEC)).toBe("20.40.60.80");
-		expect(arm.resources.size).toBe(5);
+		expect(arm.resources.size).toBe(4);
 	});
 
 	test("stop, deallocate, start, restart and the power state", async () => {
@@ -320,6 +313,22 @@ describe("AzureVms", () => {
 		expect(actions).toEqual(["powerOff", "deallocate", "start", "restart"]);
 	});
 
+	test("start with a boot writes the new agent env first, then starts", async () => {
+		const { arm, vms } = world();
+		await vms.create(SPEC, BOOT);
+		await vms.deallocate(SPEC);
+		const before = arm.calls.length;
+		await vms.start(SPEC, { userData: "AGENT_TOKEN=t3\n" });
+		expect(arm.log().slice(before)).toEqual([
+			"GET group",
+			`PATCH vm alch-ryu-${SPEC.id}-vm`,
+			"GET group",
+			`POST vm alch-ryu-${SPEC.id}-vm/start`,
+		]);
+		const vm = arm.resource("-vm")?.properties as Record<string, unknown>;
+		expect(fromBase64(vm.userData)).toBe("AGENT_TOKEN=t3\n");
+	});
+
 	test("setUserData replaces the agent env only", async () => {
 		const { arm, vms } = world();
 		await vms.create(SPEC, BOOT);
@@ -335,10 +344,15 @@ describe("AzureVms", () => {
 		).toBe(BOOT.customData);
 	});
 
-	test("ensureNsg rewrites the rules from the spec", async () => {
-		const { arm, vms } = world();
+	test("ensureNsg rewrites the rules from the spec (node mode); in subnet mode it writes nothing", async () => {
+		const { arm, vms } = world(nodeNsgAzureConfig());
 		await vms.create(SPEC, BOOT);
-		await vms.ensureNsg({ ...SPEC, ports: [{ port: 8080, protocol: "tcp" }] });
+		expect(
+			await vms.ensureNsg({
+				...SPEC,
+				ports: [{ port: 8080, protocol: "tcp" }],
+			})
+		).toEndWith(`alch-ryu-${SPEC.id}-nsg`);
 		const rules = arm.resource("-nsg")?.properties?.securityRules as {
 			name: string;
 		}[];
@@ -348,15 +362,19 @@ describe("AzureVms", () => {
 			"out-deny-tcp-465",
 			"out-deny-tcp-587",
 		]);
+		const subnet = world();
+		expect(await subnet.vms.ensureNsg(SPEC)).toBeNull();
+		expect(subnet.arm.calls).toEqual([]);
 	});
 
 	test("delete leaves nothing, and deleting again is a no-op", async () => {
 		const { arm, vms } = world();
 		await vms.create(SPEC, BOOT);
-		expect(arm.resources.size).toBe(5);
+		expect(arm.resources.size).toBe(4);
 		await vms.delete(SPEC);
 		expect(arm.resources.size).toBe(0);
 		const deletes = arm.calls.filter((call) => call.method === "DELETE");
+		// VM, NIC, disk, IP and the NSG an older node may have.
 		expect(deletes).toHaveLength(5);
 		expect(deletes[0]?.path).toEndWith("-vm");
 		// Everything is gone already: every DELETE answers 404, none throws.
@@ -369,6 +387,14 @@ describe("AzureVms", () => {
 		expect(await vms.publicIpv4(SPEC)).toBeNull();
 	});
 
+	test("a node created with its own NSG is deleted whole after the config went back to subnet", async () => {
+		const arm = new FakeArm();
+		await new AzureVms(arm.client(), nodeNsgAzureConfig()).create(SPEC, BOOT);
+		expect(arm.resource("-nsg")).toBeDefined();
+		await new AzureVms(arm.client(), testAzureConfig()).delete(SPEC);
+		expect([...arm.resources.keys()]).toEqual([]);
+	});
+
 	test("a half-created node (no VM) is cleaned up too", async () => {
 		const { arm, vms } = world();
 		arm.failWith = (request) =>
@@ -376,7 +402,7 @@ describe("AzureVms", () => {
 				? new ArmError(409, "SkuNotAvailable", "no capacity")
 				: null;
 		await expect(vms.create(SPEC, BOOT)).rejects.toThrow("SkuNotAvailable");
-		expect(arm.resources.size).toBe(3);
+		expect(arm.resources.size).toBe(2);
 		arm.failWith = null;
 		await vms.delete(SPEC);
 		expect(arm.resources.size).toBe(0);

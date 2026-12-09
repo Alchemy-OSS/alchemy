@@ -24,6 +24,7 @@ export function testAzureConfig(
 		clientId: "00000000-0000-4000-8000-000000000002",
 		clientSecret: "test-client-secret-not-real",
 		devArmUrl: null,
+		guardTag: "ryu-guard-state",
 		image: {
 			offer: "ubuntu-24_04-lts",
 			publisher: "Canonical",
@@ -37,10 +38,14 @@ export function testAzureConfig(
 			version: "latest",
 		},
 		location,
-		nodeInboundSources: ["10.20.0.0/24"],
+		maxNodes: 10,
+		nodeIdTag: null,
+		nodeInboundSources: [],
+		nodeNsg: "subnet",
 		nodePublicIp: true,
 		regions: new Map([[location, subnetId]]),
 		resourceGroup: TEST_GROUP,
+		resourceTags: {},
 		sizes: ["Standard_B2ats_v2", "Standard_B2s"],
 		subnetId,
 		subscriptionId: TEST_SUBSCRIPTION,
@@ -49,6 +54,19 @@ export function testAzureConfig(
 		...overrides,
 	};
 }
+
+/**
+ * The config of the driver's opt-in mode: one NSG per node
+ * (`AZURE_NODE_NSG=node`), its ports open to the test gateway.
+ */
+export const nodeNsgAzureConfig = (
+	overrides: Partial<AzureConfig> = {}
+): AzureConfig =>
+	testAzureConfig({
+		nodeInboundSources: ["10.20.0.0/24"],
+		nodeNsg: "node",
+		...overrides,
+	});
 
 /** The fake Azure of one test, for the test config unless another is given. */
 export class FakeArm extends DevFakeArm {

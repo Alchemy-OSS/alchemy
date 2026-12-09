@@ -32,8 +32,10 @@ const world = (paused = false) => {
 	const provider = new MemoryProvider();
 	const sealer = new WorkloadSealer(TEST_SECRETS);
 	const nodes = new NodeService({
-		agents: new NodeAgentHub({ sealer }),
+		agents: new NodeAgentHub({ https: null, sealer }),
 		api: testNodeApi(),
+		dns: null,
+		https: null,
 		providers: new NodeProviders([provider]),
 		sealer,
 		startsPaused: paused,
@@ -76,6 +78,7 @@ describe("NodeProviders", () => {
 		const base = {
 			hetznerNodes: null,
 			nodeApi: testNodeApi(),
+			nodeHttps: null,
 			platformSecrets: TEST_SECRETS,
 			publicApiUrl: "https://api.example.com",
 			sshKeys: null,

@@ -233,6 +233,8 @@ export class FakeNodeAgents {
 			failure: null,
 			generation: message.workload.generation,
 			healthyAt: Date.now(),
+			// A named node's front "answers" at once: nothing listens here.
+			httpsReadyAt: message.workload.https ? Date.now() : null,
 			limitHit: null,
 			restarts: 0,
 			state: "running",

@@ -14,10 +14,17 @@ import {
  * endpoint and the ARM REST calls AzureVms makes, the way Azure does,
  * from an in-memory resource group (PUT creates or replaces, PATCH
  * merges, POST runs a VM action, DELETE removes, 404 for what is not
- * there). A VM PUT also makes its OS disk; a VM DELETE takes its NIC and
- * disk with it (deleteOption Delete). `client()` is the real ARM client
+ * there). A VM PUT also makes its OS disk; a VM DELETE takes with it
+ * exactly what the VM's `deleteOption: Delete` settings name: its NIC, its
+ * OS disk and the NIC's public IP. `client()` is the real ARM client
  * (arm-client.ts) on top of it, so the code from AzureVms down to the
  * HTTP requests is the production code.
+ *
+ * The fake's service principal has rights on its one resource group only,
+ * as the operator's has: the group itself can be read (its tags carry the
+ * cost guard's state, {@link FakeArm.groupTags}), and every call outside
+ * it, or a write of the group itself, answers 403 and is kept in
+ * {@link FakeArm.outOfScope}, so a test can assert that none was sent.
  *
  * The unit tests use it on Azure's own hosts (no `baseUrl`, `fetch`
  * passed to the client). `bun run dev:fake-azure` (./fake-azure.ts)
@@ -50,8 +57,13 @@ const VM_ACTIONS: Record<string, string> = {
 };
 const TOKEN_PATH = /^\/[^/]+\/oauth2\/v2\.0\/token$/;
 
-/** The short form of a call, for asserting order: `PUT nsg alch-ryu-x-nsg`. */
+const GROUP_PATH = /^\/subscriptions\/[^/]+\/resourceGroups\/[^/]+$/i;
+
+/** The short form of a call, for asserting order: `PUT nsg alch-ryu-x-nsg`, `GET group`. */
 export function describeCall(request: ArmRequest): string {
+	if (GROUP_PATH.test(request.path)) {
+		return `${request.method} group`;
+	}
 	const parts = request.path.split("/");
 	const kinds: Record<string, string> = {
 		disks: "disk",
@@ -108,6 +120,12 @@ export class FakeArm {
 	tokenFailure: { body: unknown; status: number } | null = null;
 	/** Called after every write that changed the resource group. */
 	onChange: (() => void) | null = null;
+	/** Tags of the resource group itself (the cost guard's state lives here). */
+	groupTags: Record<string, string> = {};
+	/** False: the resource group is gone, every call in it answers 404 `ResourceGroupNotFound`. */
+	groupExists = true;
+	/** Calls outside the resource group, and writes of the group itself (each answered 403). */
+	readonly outOfScope: ArmRequest[] = [];
 	private readonly operations = new Map<string, number>();
 	private readonly account: FakeArmAccount;
 	private readonly armBase: string;
@@ -136,6 +154,18 @@ export class FakeArm {
 	/** The calls in their short form ({@link describeCall}). */
 	log(): string[] {
 		return this.calls.map(describeCall);
+	}
+
+	/** The calls that change something (everything but GET), in their short form. */
+	writes(): string[] {
+		return this.calls.filter((call) => call.method !== "GET").map(describeCall);
+	}
+
+	/** Whether `path` is the resource group or inside it (names compare case-insensitively, as in ARM). */
+	private inGroup(path: string): boolean {
+		const lower = path.toLowerCase();
+		const group = this.groupPath.toLowerCase();
+		return lower === group || lower.startsWith(`${group}/`);
 	}
 
 	/** The body a PUT sent to a path ending in `suffix`. */
@@ -253,6 +283,30 @@ export class FakeArm {
 
 	private answer(request: ArmRequest): unknown {
 		const { method, path } = request;
+		const isGroup = path.toLowerCase() === this.groupPath.toLowerCase();
+		if (!this.inGroup(path) || (isGroup && method !== "GET")) {
+			this.outOfScope.push(request);
+			throw new ArmError(
+				403,
+				"AuthorizationFailed",
+				`The client does not have authorization to perform ${method} over scope ${path}`
+			);
+		}
+		if (!this.groupExists) {
+			throw new ArmError(
+				404,
+				"ResourceGroupNotFound",
+				`Resource group '${this.account.resourceGroup}' could not be found.`
+			);
+		}
+		if (isGroup) {
+			return {
+				id: this.groupPath,
+				name: this.account.resourceGroup,
+				properties: { provisioningState: "Succeeded" },
+				tags: { ...this.groupTags },
+			};
+		}
 		if (method === "PUT") {
 			return this.put(path, request.body as FakeArmResource);
 		}
@@ -310,11 +364,19 @@ export class FakeArm {
 		}
 		if (path.includes(VM_SEGMENT)) {
 			const storage = resource.properties?.storageProfile as {
-				osDisk?: { name?: string };
+				osDisk?: {
+					diskSizeGB?: number;
+					managedDisk?: { storageAccountType?: string };
+					name?: string;
+				};
 			};
 			const disk = storage?.osDisk?.name;
 			if (disk) {
-				this.resources.set(this.diskPath(disk), { name: disk });
+				this.resources.set(this.diskPath(disk), {
+					name: disk,
+					properties: { diskSizeGB: storage.osDisk?.diskSizeGB },
+					sku: { name: storage.osDisk?.managedDisk?.storageAccountType },
+				});
 			}
 			if (!this.powerStates.has(path)) {
 				this.powerStates.set(path, "running");
@@ -331,16 +393,45 @@ export class FakeArm {
 		if (!path.includes(VM_SEGMENT)) {
 			return;
 		}
+		// Only what the VM names with deleteOption Delete goes with it.
 		const properties = resource?.properties as {
-			networkProfile?: { networkInterfaces?: { id: string }[] };
-			storageProfile?: { osDisk?: { name?: string } };
+			networkProfile?: {
+				networkInterfaces?: {
+					id: string;
+					properties?: { deleteOption?: string };
+				}[];
+			};
+			storageProfile?: { osDisk?: { deleteOption?: string; name?: string } };
 		};
 		for (const nic of properties?.networkProfile?.networkInterfaces ?? []) {
-			this.resources.delete(nic.id);
+			if (nic.properties?.deleteOption === "Delete") {
+				this.deleteNicWithIps(nic.id);
+			}
 		}
-		const disk = properties?.storageProfile?.osDisk?.name;
-		if (disk) {
-			this.resources.delete(this.diskPath(disk));
+		const osDisk = properties?.storageProfile?.osDisk;
+		if (osDisk?.name && osDisk.deleteOption === "Delete") {
+			this.resources.delete(this.diskPath(osDisk.name));
 		}
+	}
+
+	/** A NIC deleted with its VM takes the public IPs it marks deleteOption Delete. */
+	private deleteNicWithIps(nicId: string): void {
+		const nic = this.resources.get(nicId)?.properties as {
+			ipConfigurations?: {
+				properties?: {
+					publicIPAddress?: {
+						id?: string;
+						properties?: { deleteOption?: string };
+					};
+				};
+			}[];
+		};
+		for (const config of nic?.ipConfigurations ?? []) {
+			const ip = config.properties?.publicIPAddress;
+			if (ip?.id && ip.properties?.deleteOption === "Delete") {
+				this.resources.delete(ip.id);
+			}
+		}
+		this.resources.delete(nicId);
 	}
 }

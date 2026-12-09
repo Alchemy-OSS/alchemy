@@ -5,7 +5,7 @@ import { hashToken } from "../src/lib/tokens";
 import { authenticateNodeAgent } from "../src/nodes/node-agent";
 import { INTERNAL_NODES_PATH } from "../src/routes/internal-nodes";
 import { createTestApp } from "./helpers/app";
-import { testAzureConfig } from "./helpers/fake-arm";
+import { nodeNsgAzureConfig, testAzureConfig } from "./helpers/fake-arm";
 import { registerMongoSuite } from "./helpers/mongo-suite";
 import {
 	AGENT_TOKEN_LINE,
@@ -87,8 +87,21 @@ describe("internal node API: request and release", () => {
 			const node = await view(await call("GET", `/nodes/${created.id}`));
 			expect(node).toMatchObject({ ipv4: "20.40.60.80", status: "running" });
 			expect(node.readyAt).not.toBeNull();
+			// Default (AZURE_NODE_NSG=subnet): IP, NIC, VM and disk; no NSG of
+			// the node's own, the subnet's decides what reaches it.
+			expect(arm.resources.size).toBe(4);
+			expect(arm.resource("-nsg")).toBeUndefined();
+			expect(arm.outOfScope).toEqual([]);
+		}
+	);
+
+	itMongo(
+		"AZURE_NODE_NSG=node: the node's own NSG opens its port to the gateway only",
+		async () => {
+			const { arm, nodes, request } = world({ azure: nodeNsgAzureConfig() });
+			expect((await request("a1", "idem-create-0002")).status).toBe(201);
+			await nodes.settle();
 			expect(arm.resources.size).toBe(5);
-			// The port is open to the gateway only.
 			const rules = arm.resource("-nsg")?.properties?.securityRules as {
 				properties: Record<string, unknown>;
 			}[];
@@ -183,7 +196,7 @@ describe("internal node API: request and release", () => {
 	);
 
 	itMongo(
-		"a size outside AZURE_VM_SIZES and a per-port source are refused",
+		"a size outside AZURE_ALLOWED_VM_SIZES and a per-port source are refused",
 		async () => {
 			const { request } = world();
 			const size = await request("a1", "idem-size-0001", {
@@ -235,7 +248,7 @@ describe("internal node API: request and release", () => {
 			const failed = await view(await call("GET", `/nodes/${node.id}`));
 			expect(failed.status).toBe("failed");
 			expect(failed.error).toContain("SkuNotAvailable");
-			expect(arm.resources.size).toBe(3);
+			expect(arm.resources.size).toBe(2);
 			arm.failWith = null;
 			await call("DELETE", `/nodes/${node.id}`);
 			await nodes.settle();

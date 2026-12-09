@@ -7,6 +7,8 @@ import {
 	assertStartsAllowed,
 	type StartsSwitch,
 } from "../../lib/starts-paused";
+import { vmGone } from "../../nodes/azure-guard";
+import { azureNames } from "../../nodes/azure-resources";
 import type { AzureVms } from "../../nodes/azure-vm";
 import { gameServerNodeSpec, type NodeSpec } from "../../nodes/node-spec";
 import { startsGame } from "../lifecycle";
@@ -31,10 +33,18 @@ export interface AzureDriverOptions extends StartsSwitch {
  * agent token (its userData) and starts it; a redeploy does the same and
  * reboots a running VM so the agent picks the token up; a hibernate
  * deallocates the VM (disk and static IP kept, compute not billed); a
- * destroy deletes every resource; a network job updates the NSG only.
+ * destroy deletes every resource; a network job updates the node's NSG
+ * only (`AZURE_NODE_NSG=node`; by default the subnet's NSG, the operator's,
+ * carries the game ports and the job changes nothing).
  * The game's data lives on the OS disk (no separate Volume), and the
  * server gets no DNS name or wake-on-connect from this driver: players use
  * the static public IP.
+ *
+ * Cost guard: every create, start and reboot asks the guard inside
+ * {@link AzureVms} first. A VM that existed and is gone (removed outside
+ * Alchemy) is never recreated by a wake or a redeploy: only a deploy
+ * creates, and a server that had an address is refused with
+ * `resource_gone` instead.
  */
 export class AzureDriver implements ProvisionDriver {
 	readonly name = "azure" as const;
@@ -54,8 +64,12 @@ export class AzureDriver implements ProvisionDriver {
 		const scope = ctx.scope ?? null;
 		if (scope === "network") {
 			if (await vms.exists(spec)) {
-				await vms.ensureNsg(spec);
-				ctx.log(`Azure: inbound rules updated (${spec.ports.length} ports).`);
+				const own = await vms.ensureNsg(spec);
+				ctx.log(
+					own
+						? `Azure: inbound rules updated (${spec.ports.length} ports).`
+						: "Azure: the subnet's network security group decides the ports (AZURE_NODE_NSG=subnet); nothing to update."
+				);
 			} else {
 				ctx.log("Azure: no VM yet; its ports apply when it is created.");
 			}
@@ -94,17 +108,22 @@ export class AzureDriver implements ProvisionDriver {
 			token: ctx.agentToken,
 		});
 		if (await vms.exists(spec)) {
+			// The guard goes first: nothing is written while it says stopped.
+			await vms.assertGuardOpen("start a VM");
 			await vms.ensureNsg(spec);
-			await vms.setUserData(spec, userData);
 			const state = await vms.powerState(spec);
 			if (state === "running" || state === "starting") {
 				ctx.log("Azure: rebooting the VM so the agent takes its new token...");
-				await vms.restart(spec);
+				await vms.restart(spec, { userData });
 			} else {
 				ctx.log(`Azure: starting the VM (${state ?? "unknown"})...`);
-				await vms.start(spec);
+				await vms.start(spec, { userData });
 			}
 		} else {
+			// A server that had its VM and lost it is not recreated by itself.
+			if (ctx.action !== "deploy" && ctx.server.ipv4) {
+				throw vmGone(azureNames(spec).vm);
+			}
 			ctx.log(
 				`Azure: creating a ${spec.size} VM in ${azure.location} with ${spec.ports.length} open ports...`
 			);

@@ -208,6 +208,17 @@ function certSettings(value: Read, tls: NodeHttpsTls): NodeHttpsConfig["cert"] {
 		NODE_HTTPS_ENV.key,
 		"must be the base64 of a PEM private key (needed by NODE_HTTPS_TLS=provided)"
 	);
+	// A node's agent refuses a longer one: say so at boot, not on the node.
+	for (const [name, pem] of [
+		[NODE_HTTPS_ENV.cert, certPem],
+		[NODE_HTTPS_ENV.key, keyPem],
+	] as const) {
+		check(
+			(pem ?? "").length <= NODE_HTTPS_PEM_MAX_CHARS,
+			name,
+			`is over ${NODE_HTTPS_PEM_MAX_CHARS} characters of PEM`
+		);
+	}
 	return { certPem: certPem as string, keyPem: keyPem as string };
 }
 

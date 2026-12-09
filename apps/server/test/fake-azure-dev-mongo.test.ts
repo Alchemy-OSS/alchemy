@@ -55,6 +55,7 @@ function devWorld() {
 			azure,
 			hetznerNodes: null,
 			nodeApi,
+			nodeHttps: null,
 			platformSecrets: TEST_SECRETS,
 			publicApiUrl,
 			sshKeys: null,

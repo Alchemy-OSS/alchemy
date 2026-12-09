@@ -5,11 +5,14 @@ import {
 	AZURE_ENV,
 	assertAzureConfig,
 	azureImageFor,
+	DEFAULT_AZURE_GUARD_TAG,
 	DEFAULT_AZURE_IMAGE,
 	DEFAULT_AZURE_IMAGE_ARM64,
+	DEFAULT_AZURE_MAX_NODES,
 	isArm64Size,
 	parseAzureConfig,
 } from "../src/config-azure";
+import { azureTagValue, mergeAzureTags } from "../src/config-azure-tags";
 import {
 	assertNodeApiConfig,
 	DEFAULT_NODES_PER_ACCOUNT,
@@ -56,14 +59,16 @@ describe("parseAzureConfig", () => {
 	test("a full set is parsed, with defaults and the default size allowed", () => {
 		const config = parseAzureConfig({
 			...fullEnv(),
-			[AZURE_ENV.sizes]: "Standard_B2s, Standard_B2ats_v2",
+			[AZURE_ENV.allowedSizes]: "Standard_B2als_v2, Standard_B2ats_v2",
 			[AZURE_ENV.nodeInboundSources]: "203.0.113.4, 198.51.100.0/28",
+			[AZURE_ENV.nodeNsg]: "node",
 		});
 		expect(config).toMatchObject({
 			agentBundleSha256: "c".repeat(64),
 			location: "southeastasia",
 			nodeInboundSources: ["203.0.113.4", "198.51.100.0/28"],
-			sizes: ["Standard_B2ats_v2", "Standard_B2s"],
+			nodeNsg: "node",
+			sizes: ["Standard_B2ats_v2", "Standard_B2als_v2"],
 			vmSize: "Standard_B2ats_v2",
 		});
 		expect(DEFAULT_AZURE_IMAGE).toBe(
@@ -133,16 +138,168 @@ describe("parseAzureConfig", () => {
 			[AZURE_ENV.subnetId, "/subnets/x", AZURE_ENV.subnetId],
 			[AZURE_ENV.agentBundleUrl, "http://x.example/agent.js", "https://"],
 			[AZURE_ENV.agentBundleSha256, "abc", AZURE_ENV.agentBundleSha256],
-			[AZURE_ENV.sizes, "B2s", "invalid size"],
+			[AZURE_ENV.allowedSizes, "B2s", "invalid size"],
+			[AZURE_ENV.maxNodes, "0", AZURE_ENV.maxNodes],
+			[AZURE_ENV.maxNodes, "2.5", AZURE_ENV.maxNodes],
+			[AZURE_ENV.maxNodes, "ten", AZURE_ENV.maxNodes],
+			[AZURE_ENV.nodeNsg, "vm", "subnet, node"],
+			[AZURE_ENV.guardTag, "a/b", AZURE_ENV.guardTag],
+			[AZURE_ENV.nodeIdTag, "alchemy-node-id", AZURE_ENV.nodeIdTag],
+			[AZURE_ENV.nodeIdTag, "microsoft-id", "reserved by Azure"],
+			[AZURE_ENV.resourceTags, "owner", '"<name>=<value>"'],
+			[AZURE_ENV.resourceTags, "=x", '"<name>=<value>"'],
+			[AZURE_ENV.resourceTags, "a<b=1", AZURE_ENV.resourceTags],
+			[AZURE_ENV.resourceTags, "alchemy-managed=false", "Alchemy's own"],
+			[AZURE_ENV.resourceTags, "Owner=a,owner=b", "twice"],
+			[AZURE_ENV.resourceTags, `owner=${"v".repeat(257)}`, "256"],
+			[
+				AZURE_ENV.resourceTags,
+				Array.from({ length: 11 }, (_, index) => `t${index}=1`).join(","),
+				"at most 10",
+			],
 			[AZURE_ENV.image, "Canonical:ubuntu", AZURE_ENV.image],
 			[AZURE_ENV.nodeInboundSources, "0.0.0.0/0", "never /0"],
 			[AZURE_ENV.nodeInboundSources, "gateway.example.com", "never /0"],
 		];
 		for (const [name, value, expected] of cases) {
-			const message = failure({ ...fullEnv(), [name]: value });
+			const message = failure({
+				...fullEnv(),
+				[AZURE_ENV.nodeNsg]: "node",
+				[name]: value,
+			});
 			expect(message).toContain(expected);
 			expect(message).not.toContain(SECRET);
 		}
+	});
+
+	test("the contract names: allowed sizes, the node cap, the NSG mode, the tags and the guard tag", () => {
+		const plain = parseAzureConfig(fullEnv());
+		// Unset: only AZURE_VM_SIZE is allowed, 10 nodes, no NSG of the node's own.
+		expect(plain).toMatchObject({
+			guardTag: "ryu-guard-state",
+			maxNodes: 10,
+			nodeIdTag: null,
+			nodeNsg: "subnet",
+			resourceTags: {},
+			sizes: ["Standard_B2ats_v2"],
+		});
+		expect(DEFAULT_AZURE_MAX_NODES).toBe(10);
+		expect(DEFAULT_AZURE_GUARD_TAG).toBe("ryu-guard-state");
+		const full = parseAzureConfig({
+			...fullEnv(),
+			[AZURE_ENV.allowedSizes]: "Standard_B2ats_v2,Standard_B2als_v2",
+			[AZURE_ENV.guardTag]: "budget-state",
+			[AZURE_ENV.maxNodes]: "25",
+			[AZURE_ENV.nodeIdTag]: "ryu-node-id",
+			[AZURE_ENV.nodeNsg]: "SUBNET",
+			[AZURE_ENV.resourceTags]: "owner=ryu-guard, managed-by=alchemy, note=",
+		});
+		expect(full).toMatchObject({
+			guardTag: "budget-state",
+			maxNodes: 25,
+			nodeIdTag: "ryu-node-id",
+			nodeNsg: "subnet",
+			resourceTags: { "managed-by": "alchemy", note: "", owner: "ryu-guard" },
+			sizes: ["Standard_B2ats_v2", "Standard_B2als_v2"],
+		});
+		// The old name is not an alias: it is not read at all.
+		expect(
+			parseAzureConfig({ ...fullEnv(), AZURE_VM_SIZES: "Standard_B2s" })?.sizes
+		).toEqual(["Standard_B2ats_v2"]);
+	});
+
+	test("AZURE_NODE_INBOUND_SOURCES without AZURE_NODE_NSG=node fails the boot: it would open nothing", () => {
+		for (const mode of [undefined, "subnet"]) {
+			const message = failure({
+				...fullEnv(),
+				[AZURE_ENV.nodeInboundSources]: "203.0.113.4",
+				...(mode ? { [AZURE_ENV.nodeNsg]: mode } : {}),
+			});
+			expect(message).toContain(AZURE_ENV.nodeInboundSources);
+			expect(message).toContain("AZURE_NODE_NSG=subnet");
+			expect(message).toContain("AZURE_NODE_NSG=node");
+		}
+	});
+
+	test("AZURE_NODE_ID_TAG may not repeat a tag of AZURE_RESOURCE_TAGS", () => {
+		expect(
+			failure({
+				...fullEnv(),
+				[AZURE_ENV.nodeIdTag]: "Node-Id",
+				[AZURE_ENV.resourceTags]: "node-id=x",
+			})
+		).toContain(AZURE_ENV.nodeIdTag);
+	});
+
+	test("every subnet must sit in the subscription and resource group (the principal's only scope)", () => {
+		const elsewhere = `/subscriptions/${SUB}/resourceGroups/network-rg/providers/Microsoft.Network/virtualNetworks/vnet/subnets/nodes`;
+		const otherSub =
+			"/subscriptions/00000000-0000-4000-8000-0000000000ff/resourceGroups/alchemy-nodes/providers/Microsoft.Network/virtualNetworks/vnet/subnets/nodes";
+		for (const subnet of [elsewhere, otherSub]) {
+			const message = failure({ ...fullEnv(), [AZURE_ENV.subnetId]: subnet });
+			expect(message).toContain(AZURE_ENV.subnetId);
+			expect(message).toContain(AZURE_ENV.resourceGroup);
+			expect(
+				failure({
+					...fullEnv(),
+					[AZURE_ENV.regions]: `westeurope=${subnet}`,
+				})
+			).toContain(AZURE_ENV.regions);
+		}
+		// Azure compares resource group names without case.
+		const inGroup = `/subscriptions/${SUB.toUpperCase()}/resourceGroups/Alchemy-Nodes/providers/Microsoft.Network/virtualNetworks/vnet/subnets/eu`;
+		expect(
+			parseAzureConfig({
+				...fullEnv(),
+				[AZURE_ENV.regions]: `westeurope=${inGroup}`,
+			})?.regions.get("westeurope")
+		).toBe(inGroup);
+	});
+
+	test("each optional name alone, without the required block, fails with the missing names and no secret", () => {
+		const optional = [
+			[AZURE_ENV.allowedSizes, "Standard_B2als_v2"],
+			[AZURE_ENV.maxNodes, "10"],
+			[AZURE_ENV.nodeNsg, "subnet"],
+			[AZURE_ENV.resourceTags, "owner=ryu-guard"],
+			[AZURE_ENV.nodeIdTag, "ryu-node-id"],
+			[AZURE_ENV.guardTag, "ryu-guard-state"],
+			[AZURE_ENV.clientSecret, SECRET],
+		] as const;
+		for (const [name, value] of optional) {
+			const message = failure({ [name]: value });
+			expect(message).toContain("partly configured");
+			for (const required of [
+				AZURE_ENV.tenantId,
+				AZURE_ENV.clientId,
+				AZURE_ENV.subscriptionId,
+				AZURE_ENV.resourceGroup,
+				AZURE_ENV.location,
+				AZURE_ENV.subnetId,
+				AZURE_ENV.vmSize,
+				AZURE_ENV.agentBundleUrl,
+				AZURE_ENV.agentBundleSha256,
+			]) {
+				expect(message).toContain(required);
+			}
+			expect(message).not.toContain(SECRET);
+		}
+		// The whole block with the secret missing names only the secret's variable.
+		const { [AZURE_ENV.clientSecret]: _secret, ...withoutSecret } = fullEnv();
+		expect(failure(withoutSecret)).toBe(
+			`Azure is partly configured; also set ${AZURE_ENV.clientSecret}`
+		);
+	});
+
+	test("tag helpers compare names the way Azure does (without case)", () => {
+		expect(
+			mergeAzureTags({ basis: "trial", owner: "caller" }, { Owner: "ops" })
+		).toEqual({ basis: "trial", Owner: "ops" });
+		expect(
+			azureTagValue({ "Ryu-Guard-State": "stopped" }, "ryu-guard-state")
+		).toBe("stopped");
+		expect(azureTagValue({ other: "x" }, "ryu-guard-state")).toBeNull();
+		expect(azureTagValue(null, "ryu-guard-state")).toBeNull();
 	});
 
 	test("PROVISIONER_DRIVER=azure needs Azure", () => {

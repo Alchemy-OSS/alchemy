@@ -1,51 +1,51 @@
-import { generateKeyPairSync } from "node:crypto";
-
 import { type AzureConfig, azureImageFor } from "../config-azure";
-import type { ArmClient } from "./arm-client";
+import type { ArmClient, ArmRequest } from "./arm-client";
+import {
+	AzureGuard,
+	isArmNotFound,
+	isGroupNotFound,
+	vmGone,
+} from "./azure-guard";
+import {
+	type AzurePlace,
+	azureNames,
+	azureNodeTags,
+	base64,
+	COMPUTE_API_VERSION,
+	DISK_API_VERSION,
+	NETWORK_API_VERSION,
+	type NodeBoot,
+	nicBody,
+	nsgBody,
+	publicIpBody,
+	vmBody,
+} from "./azure-resources";
+import { azureGroupPath, scopedArmClient } from "./azure-scope";
 import type { NodeSpec } from "./node-spec";
-import { nsgRules } from "./nsg-rules";
+import { ProviderRefusal } from "./provider-refusal";
 
 /**
  * The Azure resources of one node, created and removed through ARM
- * ({@link ArmClient}): a network security group (./nsg-rules.ts: closed
- * unless the config names a source, mail ports denied outbound), a
- * static Standard public IPv4 (unless the spec has none), a NIC in the
- * subnet of the node's region and the VM (Ubuntu, OS disk deleted with
- * it). Names derive from the node id, so every call is idempotent and
- * nothing but the id has to be stored. Every resource carries
- * `alchemy-managed` and the node's caller tags.
+ * ({@link ArmClient}): a static Standard public IPv4 (unless the spec has
+ * none), a NIC in the subnet of the node's region and the VM (Ubuntu, a
+ * 32 GiB Standard SSD OS disk). With `AZURE_NODE_NSG=node` the node also
+ * gets its own network security group (./nsg-rules.ts: closed unless the
+ * config names a source, mail ports denied outbound); by default it has
+ * none and the subnet's NSG, the operator's, decides what reaches it.
+ * The NIC, the OS disk and the public IP are deleted with the VM
+ * (`deleteOption: Delete`), so a VM removed by hand or by a cost guard
+ * leaves nothing billing. Names derive from the node id, so every call is
+ * idempotent and nothing but the id has to be stored. Every resource
+ * carries the node's caller tags, the operator's tags
+ * (`AZURE_RESOURCE_TAGS`, `AZURE_NODE_ID_TAG`) and Alchemy's own. The
+ * names, tags and bodies are in ./azure-resources.ts; this file sends them.
+ *
+ * Every call stays inside the configured resource group
+ * (./azure-scope.ts), and no VM is created or started without asking the
+ * cost guard first (./azure-guard.ts): `create`, `start` and `restart` are
+ * the only methods that can begin a compute charge, and each reads the
+ * resource group before it writes.
  */
-
-export const NETWORK_API_VERSION = "2024-05-01";
-export const COMPUTE_API_VERSION = "2024-07-01";
-/** Managed disks have their own API versions. */
-export const DISK_API_VERSION = "2024-03-02";
-
-/** Tag every node resource carries (Infra's budget sweep and cleanup find them by it). */
-export const AZURE_MANAGED_TAG = "alchemy-managed";
-const ADMIN_USER = "alchemy";
-/** The top bit of an SSH mpint's first byte (set = negative, so a zero byte is prepended). */
-const SIGN_BIT = 0x80;
-
-export interface AzureNames {
-	ip: string;
-	nic: string;
-	nsg: string;
-	osDisk: string;
-	vm: string;
-}
-
-/** Resource names of a node (`alch-gs-<id>-vm`, `alch-ryu-<id>-nsg`, ...). */
-export function azureNames(spec: Pick<NodeSpec, "id" | "kind">): AzureNames {
-	const prefix = `alch-${spec.kind === "game_server" ? "gs" : "ryu"}-${spec.id}`;
-	return {
-		ip: `${prefix}-ip`,
-		nic: `${prefix}-nic`,
-		nsg: `${prefix}-nsg`,
-		osDisk: `${prefix}-osdisk`,
-		vm: `${prefix}-vm`,
-	};
-}
 
 export type AzurePowerState =
 	| "deallocated"
@@ -65,55 +65,51 @@ const POWER_STATES = new Set<string>([
 	"stopping",
 ]);
 
-/**
- * A fresh RSA public key in OpenSSH form. Azure requires an admin key on a
- * Linux VM; its private half is never kept, so nobody logs in with it
- * (operator break-glass keys, GS_SSH_KEYS, go to root through cloud-init).
- */
-export function throwawaySshPublicKey(): string {
-	const { publicKey } = generateKeyPairSync("rsa", { modulusLength: 3072 });
-	const jwk = publicKey.export({ format: "jwk" }) as { e: string; n: string };
-	const field = (bytes: Buffer) => {
-		const length = Buffer.alloc(4);
-		length.writeUInt32BE(bytes.length);
-		return Buffer.concat([length, bytes]);
-	};
-	/** An SSH mpint: big-endian, a leading zero when the top bit is set. */
-	const mpint = (base64url: string) => {
-		const raw = Buffer.from(base64url, "base64url");
-		const negative = (raw[0] ?? 0) >= SIGN_BIT;
-		return field(negative ? Buffer.concat([Buffer.alloc(1), raw]) : raw);
-	};
-	const blob = Buffer.concat([
-		field(Buffer.from("ssh-rsa")),
-		mpint(jwk.e),
-		mpint(jwk.n),
-	]);
-	return `ssh-rsa ${blob.toString("base64")} alchemy-node-throwaway`;
-}
-
-export interface NodeBoot {
-	/** First-boot script (`customData`, base64-encoded here). */
-	customData: string;
-	/** The agent env lines (`userData`, base64-encoded here). */
+/** The agent env a start or restart hands the VM before it runs. */
+export interface NodeRestartBoot {
 	userData: string;
 }
-
-const base64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
 
 /** ARM operations on the resources of nodes, in one resource group. */
 export class AzureVms {
 	private readonly arm: ArmClient;
 	private readonly config: AzureConfig;
+	private readonly guard: AzureGuard;
+	private readonly groupPath: string;
 
 	constructor(arm: ArmClient, config: AzureConfig) {
-		this.arm = arm;
+		this.groupPath = azureGroupPath(config);
+		this.arm = scopedArmClient(arm, this.groupPath);
 		this.config = config;
+		this.guard = new AzureGuard(this.arm, this.groupPath, config);
 	}
 
 	private group(): string {
-		const { resourceGroup, subscriptionId } = this.config;
-		return `/subscriptions/${subscriptionId}/resourceGroups/${resourceGroup}`;
+		return this.groupPath;
+	}
+
+	/**
+	 * Throws a {@link ProviderRefusal} while the cost guard has the resource
+	 * group stopped (or its state cannot be read). `create`, `start` and
+	 * `restart` ask it themselves; this is for an early answer to a caller.
+	 */
+	assertGuardOpen(action: string): Promise<void> {
+		return this.guard.assertOpen(action);
+	}
+
+	/** A write of a create: a resource group that is gone is a refusal, not a failure to retry. */
+	private async write<T>(request: ArmRequest): Promise<T | null> {
+		try {
+			return await this.arm.call<T>(request);
+		} catch (error) {
+			if (isGroupNotFound(error)) {
+				throw new ProviderRefusal(
+					"resource_gone",
+					`The resource group ${this.config.resourceGroup} does not exist in Azure: it was removed outside Alchemy (the cost guard does this). Nothing is created`
+				);
+			}
+			throw error;
+		}
 	}
 
 	private networkPath(type: string, name: string): string {
@@ -124,19 +120,17 @@ export class AzureVms {
 		return `${this.group()}/providers/Microsoft.Compute/virtualMachines/${azureNames(spec).vm}`;
 	}
 
-	/** Caller tags first, so Alchemy's own tags always win. */
-	private tags(spec: NodeSpec): Record<string, string> {
-		return {
-			...spec.tags,
-			[AZURE_MANAGED_TAG]: "true",
-			"alchemy-node-id": spec.id,
-			"alchemy-node-kind": spec.kind,
-		};
-	}
-
 	/** The node's region (the config's default location when the spec names none). */
 	private location(spec: NodeSpec): string {
 		return spec.region ?? this.config.location;
+	}
+
+	/** Where the node's resources go and what they are tagged with. */
+	private place(spec: NodeSpec): AzurePlace {
+		return {
+			location: this.location(spec),
+			tags: azureNodeTags(this.config, spec),
+		};
 	}
 
 	/** The subnet of the node's region (`AZURE_REGIONS`, else `AZURE_SUBNET_ID`). */
@@ -148,19 +142,21 @@ export class AzureVms {
 		return subnet;
 	}
 
-	/** Create or update the node's NSG (./nsg-rules.ts). */
-	async ensureNsg(spec: NodeSpec): Promise<string> {
+	/**
+	 * Create or update the node's own NSG (./nsg-rules.ts) and answer its
+	 * id; null with `AZURE_NODE_NSG=subnet`, where the driver makes none.
+	 */
+	async ensureNsg(spec: NodeSpec): Promise<string | null> {
+		if (this.config.nodeNsg !== "node") {
+			return null;
+		}
 		const path = this.networkPath(
 			"networkSecurityGroups",
 			azureNames(spec).nsg
 		);
-		await this.arm.call({
+		await this.write({
 			apiVersion: NETWORK_API_VERSION,
-			body: {
-				location: this.location(spec),
-				properties: { securityRules: nsgRules(spec) },
-				tags: this.tags(spec),
-			},
+			body: nsgBody(this.place(spec), spec),
 			method: "PUT",
 			path,
 		});
@@ -169,17 +165,9 @@ export class AzureVms {
 
 	private async ensurePublicIp(spec: NodeSpec): Promise<string> {
 		const path = this.networkPath("publicIPAddresses", azureNames(spec).ip);
-		await this.arm.call({
+		await this.write({
 			apiVersion: NETWORK_API_VERSION,
-			body: {
-				location: this.location(spec),
-				properties: {
-					publicIPAddressVersion: "IPv4",
-					publicIPAllocationMethod: "Static",
-				},
-				sku: { name: "Standard", tier: "Regional" },
-				tags: this.tags(spec),
-			},
+			body: publicIpBody(this.place(spec)),
 			method: "PUT",
 			path,
 		});
@@ -188,29 +176,17 @@ export class AzureVms {
 
 	private async ensureNic(
 		spec: NodeSpec,
-		nsgId: string,
+		nsgId: string | null,
 		ipId: string | null
 	): Promise<string> {
 		const path = this.networkPath("networkInterfaces", azureNames(spec).nic);
-		await this.arm.call({
+		await this.write({
 			apiVersion: NETWORK_API_VERSION,
-			body: {
-				location: this.location(spec),
-				properties: {
-					ipConfigurations: [
-						{
-							name: "primary",
-							properties: {
-								privateIPAllocationMethod: "Dynamic",
-								...(ipId ? { publicIPAddress: { id: ipId } } : {}),
-								subnet: { id: this.subnet(spec) },
-							},
-						},
-					],
-					networkSecurityGroup: { id: nsgId },
-				},
-				tags: this.tags(spec),
-			},
+			body: nicBody(this.place(spec), {
+				ipId,
+				nsgId,
+				subnetId: this.subnet(spec),
+			}),
 			method: "PUT",
 			path,
 		});
@@ -228,71 +204,72 @@ export class AzureVms {
 		return vm !== null;
 	}
 
-	/** Create the network resources and the VM; resolves once it is provisioned. */
+	/**
+	 * The cost guard, asked again once the network resources exist and right
+	 * before the VM is written (they take a while to create). A refusal here
+	 * removes what this create made, unless a VM of an earlier attempt is
+	 * there (then nothing new was made and nothing is touched).
+	 */
+	private async guardVmWrite(spec: NodeSpec): Promise<void> {
+		try {
+			await this.guard.assertOpen("create a VM");
+		} catch (error) {
+			const kept = await this.exists(spec).catch(() => true);
+			if (!kept) {
+				await this.delete(spec).catch(() => undefined);
+			}
+			throw error;
+		}
+	}
+
+	/**
+	 * Create the network resources and the VM; resolves once it is
+	 * provisioned. Refused by the cost guard before the first write
+	 * ({@link AzureGuard}), so a refused create leaves nothing behind.
+	 */
 	async create(spec: NodeSpec, boot: NodeBoot): Promise<void> {
+		await this.guard.assertOpen("create a VM");
 		const nsgId = await this.ensureNsg(spec);
 		const ipId = spec.publicIp ? await this.ensurePublicIp(spec) : null;
 		const nicId = await this.ensureNic(spec, nsgId, ipId);
-		const names = azureNames(spec);
-		const image = azureImageFor(this.config, spec.size);
-		await this.arm.call({
+		await this.guardVmWrite(spec);
+		await this.write({
 			apiVersion: COMPUTE_API_VERSION,
-			body: {
-				location: this.location(spec),
-				properties: {
-					diagnosticsProfile: { bootDiagnostics: { enabled: true } },
-					hardwareProfile: { vmSize: spec.size },
-					networkProfile: {
-						networkInterfaces: [
-							{
-								id: nicId,
-								properties: { deleteOption: "Delete", primary: true },
-							},
-						],
-					},
-					osProfile: {
-						adminUsername: ADMIN_USER,
-						computerName: names.vm,
-						customData: base64(boot.customData),
-						linuxConfiguration: {
-							disablePasswordAuthentication: true,
-							ssh: {
-								publicKeys: [
-									{
-										keyData: throwawaySshPublicKey(),
-										path: `/home/${ADMIN_USER}/.ssh/authorized_keys`,
-									},
-								],
-							},
-						},
-					},
-					storageProfile: {
-						imageReference: {
-							offer: image.offer,
-							publisher: image.publisher,
-							sku: image.sku,
-							version: image.version,
-						},
-						osDisk: {
-							createOption: "FromImage",
-							deleteOption: "Delete",
-							managedDisk: { storageAccountType: "StandardSSD_LRS" },
-							name: names.osDisk,
-						},
-					},
-					userData: base64(boot.userData),
-				},
-				tags: this.tags(spec),
-			},
+			body: vmBody(this.place(spec), {
+				boot,
+				image: azureImageFor(this.config, spec.size),
+				nicId,
+				spec,
+			}),
 			method: "PUT",
 			path: this.vmPath(spec),
 		});
 	}
 
+	/** A call on an existing VM: a 404 means it was removed outside Alchemy. */
+	private async onVm<T>(
+		spec: Pick<NodeSpec, "id" | "kind">,
+		request: Omit<ArmRequest, "apiVersion">
+	): Promise<T | null> {
+		try {
+			return await this.arm.call<T>({
+				apiVersion: COMPUTE_API_VERSION,
+				...request,
+			});
+		} catch (error) {
+			if (isArmNotFound(error)) {
+				throw vmGone(azureNames(spec).vm);
+			}
+			throw error;
+		}
+	}
+
 	/** Replace the agent env the VM reads at its next agent start. */
-	async setUserData(spec: NodeSpec, userData: string): Promise<void> {
-		await this.arm.call({
-			apiVersion: COMPUTE_API_VERSION,
+	async setUserData(
+		spec: Pick<NodeSpec, "id" | "kind">,
+		userData: string
+	): Promise<void> {
+		await this.onVm(spec, {
 			body: { properties: { userData: base64(userData) } },
 			method: "PATCH",
 			path: this.vmPath(spec),
@@ -303,20 +280,45 @@ export class AzureVms {
 		spec: Pick<NodeSpec, "id" | "kind">,
 		name: "deallocate" | "powerOff" | "restart" | "start"
 	): Promise<void> {
-		await this.arm.call({
-			apiVersion: COMPUTE_API_VERSION,
+		await this.onVm(spec, {
 			method: "POST",
 			path: `${this.vmPath(spec)}/${name}`,
 		});
 	}
 
-	start(spec: Pick<NodeSpec, "id" | "kind">): Promise<void> {
-		return this.action(spec, "start");
+	/**
+	 * The two actions that make a VM run: the cost guard is asked first
+	 * (nothing is sent on a refusal), then the VM gets its new agent env,
+	 * then the guard is asked once more right before the action itself.
+	 */
+	private async run(
+		spec: Pick<NodeSpec, "id" | "kind">,
+		name: "restart" | "start",
+		boot?: NodeRestartBoot
+	): Promise<void> {
+		const action = `${name} a VM`;
+		await this.guard.assertOpen(action);
+		if (boot) {
+			await this.setUserData(spec, boot.userData);
+			await this.guard.assertOpen(action);
+		}
+		await this.action(spec, name);
+	}
+
+	/** Start a stopped or deallocated VM, with `boot.userData` written first when given. */
+	start(
+		spec: Pick<NodeSpec, "id" | "kind">,
+		boot?: NodeRestartBoot
+	): Promise<void> {
+		return this.run(spec, "start", boot);
 	}
 
 	/** Reboot (the agent restarts and reads the new userData). */
-	restart(spec: Pick<NodeSpec, "id" | "kind">): Promise<void> {
-		return this.action(spec, "restart");
+	restart(
+		spec: Pick<NodeSpec, "id" | "kind">,
+		boot?: NodeRestartBoot
+	): Promise<void> {
+		return this.run(spec, "restart", boot);
 	}
 
 	/** Stop the VM but keep its compute allocated (still billed). */
@@ -365,9 +367,12 @@ export class AzureVms {
 	}
 
 	/**
-	 * Delete everything of the node: the VM (its OS disk and NIC go with
-	 * it), then whatever is left (a NIC or disk of a half-created node), the
-	 * public IP and the NSG. Each step tolerates what is already gone.
+	 * Delete everything of the node: the VM (its NIC, OS disk and public IP
+	 * go with it), then whatever is left (a NIC, disk or address of a
+	 * half-created node) and the node's own NSG, also when the config makes
+	 * none now (a node created under `AZURE_NODE_NSG=node` has one). Each
+	 * step tolerates what is already gone, a missing resource group too.
+	 * Never asks the cost guard: a delete only reduces cost.
 	 */
 	async delete(spec: Pick<NodeSpec, "id" | "kind">): Promise<void> {
 		const names = azureNames(spec);

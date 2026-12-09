@@ -86,6 +86,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		// "production" keeps the evlog fs drain off in tests.
 		nodeApi: null,
 		nodeEnv: "production",
+		nodeHttps: null,
 		opsAlertWebhookUrl: null,
 		platformHcloudToken: null,
 		platformSecrets,

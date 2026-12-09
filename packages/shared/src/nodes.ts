@@ -286,6 +286,8 @@ export const NODE_ERROR_CODES = [
 	"workload_unhealthy",
 	"agent_never_connected",
 	"https_unavailable",
+	"guard_stopped",
+	"resource_gone",
 	"internal",
 ] as const;
 export const NodeErrorCodeSchema = z.enum(NODE_ERROR_CODES);
@@ -345,11 +347,16 @@ export type NodeView = z.infer<typeof NodeViewSchema>;
 export const NODE_API_ERRORS = {
 	/** The account already has `NODE_API_MAX_PER_ACCOUNT` live nodes. */
 	capReached: "node_cap_reached",
+	/**
+	 * The provider's cost guard stopped its resource group, or its state
+	 * could not be read (503): nothing is created or started.
+	 */
+	guardStopped: "guard_stopped",
 	/** The same idempotency key came with a different body. */
 	idempotencyConflict: "idempotency_conflict",
 	/** A size, region or limit outside the config's allow-list, or a provider that is not configured. */
 	notAllowed: "node_not_allowed",
-	/** The service already has `NODE_API_MAX_LIVE` live nodes. */
+	/** The service already has `NODE_API_MAX_LIVE` live nodes, or the provider its own cap (`AZURE_MAX_NODES`). */
 	serviceCapReached: "service_cap_reached",
 	/** The action does not fit the node's status (start while stopping, PATCH without a workload). */
 	stateConflict: "node_state_conflict",

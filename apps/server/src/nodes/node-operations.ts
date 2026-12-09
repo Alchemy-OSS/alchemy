@@ -6,7 +6,11 @@ import type { NodeHttpsConfig } from "../config-node-https";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { StartsSwitch } from "../lib/starts-paused";
 import { generateAgentToken, hashToken } from "../lib/tokens";
-import { ERROR_MAX_CHARS, nodeFailureOf } from "./node-errors";
+import {
+	ERROR_MAX_CHARS,
+	type NodeFailure,
+	nodeFailureOf,
+} from "./node-errors";
 import type { NodeDns } from "./node-https";
 import { NodeNames } from "./node-names";
 import type { NodeProviders } from "./node-provider";
@@ -125,7 +129,12 @@ export class NodeOperations {
 		return result.modifiedCount === 1;
 	}
 
-	/** Create the node's VM; claimed atomically, so one process does it. */
+	/**
+	 * Create the node's VM; claimed atomically, so one process does it. A
+	 * failure, a provider's refusal included (its cost guard is stopped, its
+	 * resource group is gone), leaves the node `failed`: no sweep and no
+	 * boot picks a failed node up again.
+	 */
 	async provision(id: string, from: NodeStatus = "requested"): Promise<void> {
 		if (this.options.startsPaused) {
 			log.info("starts paused: node left requested", { id });
@@ -193,26 +202,33 @@ export class NodeOperations {
 		if (node?.status !== "stopping") {
 			return;
 		}
+		let gone: NodeFailure | null = null;
 		try {
 			await this.options.providers.of(node.provider).stop(this.cloud(node));
 		} catch (error) {
 			const failure = nodeFailureOf(error);
-			log.error("node stop failed; retried by the next stop or the sweep", {
-				error: failure.message,
-				id,
-			});
-			await this.setStatus(id, "stopping", {
-				error: failure.message,
-				errorCode: failure.code,
-			});
-			return;
+			if (failure.code !== "resource_gone") {
+				log.error("node stop failed; retried by the next stop or the sweep", {
+					error: failure.message,
+					id,
+				});
+				await this.setStatus(id, "stopping", {
+					error: failure.message,
+					errorCode: failure.code,
+				});
+				return;
+			}
+			// Removed outside Alchemy: there is nothing left to stop, and
+			// nothing is recreated. The node stays, stopped, and says why.
+			log.warn("node stop found its VM gone", { error: failure.message, id });
+			gone = failure;
 		}
 		const stopped = await this.setStatus(id, "stopping", {
 			agentConnectedAt: null,
 			// The VM is off: its token is dead, start writes a new one.
 			agentTokenHash: null,
-			error: null,
-			errorCode: null,
+			error: gone?.message ?? null,
+			errorCode: gone?.code ?? null,
 			status: "stopped",
 			...(node.workload ? { "workload.state": "exited" } : {}),
 		});
@@ -227,7 +243,9 @@ export class NodeOperations {
 	/**
 	 * Start the deallocated VM with a fresh agent token (written to the VM
 	 * before it starts); `starting` -> `running`. A failure leaves it
-	 * `stopped` with `errorCode` set (start can be asked again).
+	 * `stopped` with `errorCode` set (start can be asked again), and so does
+	 * a refusal of the provider (its cost guard is stopped, or the VM is
+	 * gone): nothing here retries, only a caller's next start does.
 	 */
 	async boot(id: string): Promise<void> {
 		const node = await Node.findById(id).lean<NodeLean>().exec();

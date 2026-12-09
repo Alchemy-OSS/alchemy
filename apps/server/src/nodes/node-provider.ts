@@ -48,6 +48,13 @@ export interface NodePlacement {
 
 export interface NodeProvisioner {
 	/**
+	 * An early answer for a caller's request: throws a `ProviderRefusal`
+	 * (./provider-refusal.ts) while the provider takes no create or start
+	 * (Azure: its cost guard). Absent: the provider has no such state. It is
+	 * never the only check: `create` and `start` refuse by themselves.
+	 */
+	admit?: (action: "create" | "start") => Promise<void>;
+	/**
 	 * Create the node's VM and everything it needs, with the agent installed
 	 * and started with `boot.agentToken`. Idempotent: calling it again for a
 	 * half-created node completes it. Answers the node's public IPv4.
@@ -58,6 +65,11 @@ export interface NodeProvisioner {
 	) => Promise<{ ipv4: string | null }>;
 	/** Delete every resource of the node that can bill. Idempotent. */
 	delete: (node: ProviderNode) => Promise<void>;
+	/**
+	 * Live nodes (every status but released) the provider may hold, every
+	 * service and account together; absent: no cap of its own.
+	 */
+	readonly maxLive?: number;
 	/** The provider name stored on each of its nodes. */
 	readonly name: NodeProvider;
 	/**

@@ -25,12 +25,17 @@ export interface AzureNodeProviderOptions {
 /**
  * Requested nodes on Azure: one VM each in `AZURE_RESOURCE_GROUP`, in
  * `AZURE_LOCATION` or a region of `AZURE_REGIONS` (each with its subnet),
- * sized from `AZURE_VM_SIZE` / `AZURE_VM_SIZES`, its ports open to
- * `AZURE_NODE_INBOUND_SOURCES` only, a public IPv4 unless
+ * sized from `AZURE_VM_SIZE` / `AZURE_ALLOWED_VM_SIZES`, at most
+ * `AZURE_MAX_NODES` of them, a public IPv4 unless
  * `AZURE_NODE_PUBLIC_IP=false`, the agent installed by cloud-init
- * (customData) with its role and token in userData. Stop deallocates
- * (disk kept, no compute billed); start writes a fresh token to userData
- * first, so the old token is dead before the VM runs again.
+ * (customData) with its role and token in userData. What reaches a node
+ * is the subnet NSG's business by default; with `AZURE_NODE_NSG=node` the
+ * node's own NSG opens its ports to `AZURE_NODE_INBOUND_SOURCES` and its
+ * HTTPS port to `NODE_HTTPS_SOURCES`. Stop deallocates (disk kept, no
+ * compute billed); start writes a fresh token to userData first, so the
+ * old token is dead before the VM runs again. Create and start are
+ * refused by the cost guard inside {@link AzureVms}; `admit` only gives a
+ * caller that answer early.
  */
 export class AzureNodeProvider implements NodeProvisioner {
 	readonly name = "azure" as const;
@@ -38,6 +43,14 @@ export class AzureNodeProvider implements NodeProvisioner {
 
 	constructor(options: AzureNodeProviderOptions) {
 		this.options = options;
+	}
+
+	get maxLive(): number {
+		return this.options.azure.maxNodes;
+	}
+
+	admit(action: "create" | "start"): Promise<void> {
+		return this.options.vms.assertGuardOpen(`${action} a VM`);
 	}
 
 	placement(
@@ -64,6 +77,7 @@ export class AzureNodeProvider implements NodeProvisioner {
 	private spec(node: ProviderNode): NodeSpec {
 		const { azure } = this.options;
 		return {
+			https: node.https,
 			id: node.id,
 			kind: node.kind,
 			ports: [...node.ports],
@@ -111,8 +125,7 @@ export class AzureNodeProvider implements NodeProvisioner {
 	): Promise<{ ipv4: string | null }> {
 		const { vms } = this.options;
 		const spec = this.spec(node);
-		await vms.setUserData(spec, this.agentEnv(node, boot));
-		await vms.start(spec);
+		await vms.start(spec, { userData: this.agentEnv(node, boot) });
 		return { ipv4: spec.publicIp ? await vms.publicIpv4(spec) : null };
 	}
 
