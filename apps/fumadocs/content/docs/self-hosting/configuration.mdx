@@ -129,11 +129,16 @@ them.
 
 ### Azure nodes
 
-All optional; set every `AZURE_*` variable except `AZURE_VM_SIZES`,
-`AZURE_VM_IMAGE`, `AZURE_VM_IMAGE_ARM64`, `AZURE_REGIONS`, `AZURE_NODE_PUBLIC_IP`,
-`AZURE_DEV_ARM_URL` and `AZURE_NODE_INBOUND_SOURCES`, or none (the API refuses to start with only some). They
-serve `PROVISIONER_DRIVER=azure` and the internal node API. See
-[Azure nodes](/docs/self-hosting/azure-nodes).
+All optional. Set all of `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`,
+`AZURE_CLIENT_SECRET`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`,
+`AZURE_LOCATION`, `AZURE_SUBNET_ID`, `AZURE_VM_SIZE`, `AZURE_AGENT_BUNDLE_URL`
+and `AZURE_AGENT_BUNDLE_SHA256`, or no `AZURE_*` variable at all: with none the
+Azure driver is off and the API runs as without it; with only some the API
+refuses to start and names the missing ones (never a value). The others have
+defaults. They serve `PROVISIONER_DRIVER=azure` and the internal node API. See
+[Azure nodes](/docs/self-hosting/azure-nodes). `AZURE_MAX_NODES` and the cost
+guard (`AZURE_GUARD_TAG`) apply to the Azure provider only; Hetzner nodes have
+neither.
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -141,12 +146,17 @@ serve `PROVISIONER_DRIVER=azure` and the internal node API. See
 | `AZURE_CLIENT_ID` | – | Application (client) id (GUID) of the service principal |
 | `AZURE_CLIENT_SECRET` | – | Sensitive. Client secret of the service principal. Redacted from job logs |
 | `AZURE_SUBSCRIPTION_ID` | – | Subscription (GUID) the nodes are created in |
-| `AZURE_RESOURCE_GROUP` | – | Resource group of every node resource (VM, OS disk, NIC, public IP, NSG) |
+| `AZURE_RESOURCE_GROUP` | – | Resource group of every node resource (VM, OS disk, NIC, public IP, and the NSG with `AZURE_NODE_NSG=node`). The service principal needs rights on this group only: every call stays inside it |
 | `AZURE_LOCATION` | – | Region of every node, for example `southeastasia` |
 | `AZURE_SUBNET_ID` | – | Resource id of the subnet node NICs join (`/subscriptions/.../virtualNetworks/<vnet>/subnets/<subnet>`) |
 | `AZURE_VM_SIZE` | – | Default VM size: game servers, and node requests that name none (for example `Standard_B2ats_v2`) |
-| `AZURE_VM_SIZES` | – | Comma-separated further sizes a node request may ask for |
-| `AZURE_NODE_INBOUND_SOURCES` | – | Comma-separated gateway IPv4 addresses or CIDRs (never `/0`) a Ryu node's ports are open to; unset, a Ryu node accepts no inbound traffic |
+| `AZURE_ALLOWED_VM_SIZES` | – | Comma-separated further sizes a node request may ask for. Unset: only `AZURE_VM_SIZE` |
+| `AZURE_MAX_NODES` | `10` | Azure only. Live nodes (not released) of the node API that Azure may hold, every service and account together (1 to 10000). Past it a request is a `409 service_cap_reached` |
+| `AZURE_NODE_NSG` | `subnet` | Who filters a node's inbound traffic. `subnet`: the driver creates no network security group and attaches none to the NIC; the NSG on the subnet (the operator's) decides what reaches a node. `node`: the driver creates one NSG per node from `AZURE_NODE_INBOUND_SOURCES` and `NODE_HTTPS_SOURCES` |
+| `AZURE_NODE_INBOUND_SOURCES` | – | `AZURE_NODE_NSG=node` only: comma-separated gateway IPv4 addresses or CIDRs (never `/0`) a Ryu node's ports are open to; unset, a Ryu node accepts no inbound traffic. Set with `AZURE_NODE_NSG=subnet` it would do nothing, so the API refuses to start |
+| `AZURE_RESOURCE_TAGS` | – | Tags on every resource the driver creates: `"<name>=<value>,..."`, at most 10, Azure's tag rules (names without `< > % & \ ? /`, not starting with `azure`, `microsoft`, `windows` or `alchemy`; values up to 256 characters). They win over a request's tags; Alchemy's own tags win over both |
+| `AZURE_NODE_ID_TAG` | – | Name of a tag the driver sets to the node id on every resource (for example `ryu-node-id`). Unset: none (the `alchemy-node-id` tag is always there) |
+| `AZURE_GUARD_TAG` | `ryu-guard-state` | Azure only. Name of the resource group tag the operator's cost guard sets. While its value is `stopped` (any case, spaces trimmed) no VM is created or started; see [Cost guard](/docs/self-hosting/azure-nodes#cost-guard) |
 | `AZURE_VM_IMAGE` | `Canonical:ubuntu-24_04-lts:server:latest` | Marketplace image of x64 sizes as `publisher:offer:sku:version` |
 | `AZURE_VM_IMAGE_ARM64` | `Canonical:ubuntu-24_04-lts:server-arm64:latest` | Image of Arm64 sizes: Azure marks them with a `p` among the feature letters (`Standard_B2pts_v2`, `Standard_D2ps_v5`). A workload on such a node needs a `linux/arm64` image |
 | `AZURE_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each node downloads at first boot |
@@ -183,6 +193,30 @@ in a request). Set all of `NODE_HETZNER_TOKEN`, `NODE_HETZNER_LOCATION`,
 | `NODE_HETZNER_INBOUND_SOURCES` | – | Comma-separated gateway IPv4 addresses or CIDRs (never `/0`) a node's ports are open to; unset, a node accepts no inbound traffic |
 | `NODE_HETZNER_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each node server downloads at first boot |
 | `NODE_HETZNER_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the server does not start its agent |
+
+### Node HTTPS names
+
+All optional and off by default. Without `NODE_HTTPS_DOMAIN` no node has a
+name and every other `NODE_HTTPS_*` variable is refused at boot; with it, a
+node whose request says `"https": true` is served on
+`https://<node id>.<NODE_HTTPS_DOMAIN>`. Needs a node provider and nodes with a
+public IPv4 (not with `AZURE_NODE_PUBLIC_IP=false`). See
+[Node HTTPS names](/docs/self-hosting/azure-nodes#node-https-names).
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `NODE_HTTPS_DOMAIN` | – | DNS name the nodes are named under, for example `node.example.com` (a node is `<id>.node.example.com`) |
+| `NODE_HTTPS_TLS` | `acme` | Where a node's certificate comes from. `acme`: each node gets its own from an ACME CA with the TLS-ALPN challenge on 443 (nothing on port 80; the records must be DNS-only and 443 open to everyone). `provided`: `NODE_HTTPS_CERT` and `NODE_HTTPS_KEY` on every node. `internal`: self-signed on the node, for a proxy in front that does not check it |
+| `NODE_HTTPS_ACME_CA` | Let's Encrypt production | `acme` only: `https://` URL of the ACME directory |
+| `NODE_HTTPS_ACME_EMAIL` | – | `acme` only: contact address of the nodes' ACME accounts |
+| `NODE_HTTPS_CERT` | – | `provided` only, required there: base64 of the PEM certificate chain every node serves (at most 32768 PEM characters) |
+| `NODE_HTTPS_KEY` | – | Sensitive. `provided` only, required there: base64 of the PEM private key of `NODE_HTTPS_CERT`. Sent only to the nodes' agents over their tunnel, written root-only on the node, never logged |
+| `NODE_HTTPS_CLOUDFLARE_TOKEN` | – | Sensitive. Cloudflare API token with DNS edit on the one zone; the API then keeps each node's A record. Set it with `NODE_HTTPS_CLOUDFLARE_ZONE_ID`, or neither (then the records are yours, for example a wildcard) |
+| `NODE_HTTPS_CLOUDFLARE_ZONE_ID` | – | Cloudflare zone id (32 hex digits) of `NODE_HTTPS_DOMAIN` |
+| `NODE_HTTPS_CLOUDFLARE_PROXIED` | `false` | `true`: the records go through Cloudflare's proxy. Refused with `NODE_HTTPS_TLS=acme` (the CA must reach the node itself) |
+| `NODE_HTTPS_SOURCES` | `0.0.0.0/0` | Comma-separated IPv4 addresses or CIDRs a node's own NSG (`AZURE_NODE_NSG=node`) or Hetzner firewall opens 443 to. With `acme` only `0.0.0.0/0` is accepted. With `AZURE_NODE_NSG=subnet` it is not used: the subnet's NSG decides |
+| `NODE_HTTPS_CORS_ORIGINS` | – | Comma-separated browser origins (`https://...`) a node's workload allows; set as the workload's CORS env (`RYU_CORS_ORIGINS` on a Ryu node) unless the request's env names it |
+| `NODE_HTTPS_PROXY_IMAGE` | official Caddy image by digest | The reverse proxy each named node runs, pinned by digest |
 
 ### v7 secret rotation and host keys
 
