@@ -4,6 +4,7 @@ import {
 	beforeEach,
 	describe,
 	expect,
+	spyOn,
 	test,
 } from "bun:test";
 
@@ -14,6 +15,7 @@ import {
 	type VerificationEmail,
 } from "@alchemy/auth";
 import {
+	emailVerificationOptions,
 	resendOnRepeatSignUp,
 	withLanding,
 } from "@alchemy/auth/lib/verification";
@@ -250,5 +252,30 @@ describe("verification link destination", () => {
 	test("a real destination is kept", () => {
 		const url = link(`${ORIGIN}/deploy`);
 		expect(withLanding(url, `${ORIGIN}/dashboard`)).toBe(url);
+	});
+});
+
+describe("verification mail is not awaited", () => {
+	test("a slow or failing send does not change the answer", async () => {
+		const quiet = spyOn(console, "error").mockImplementation(() => undefined);
+		try {
+			const calls: VerificationEmail[] = [];
+			const { sendVerificationEmail } = emailVerificationOptions((email) => {
+				calls.push(email);
+				return Promise.reject(new Error("provider down"));
+			}, `${ORIGIN}/dashboard`);
+			await expect(
+				sendVerificationEmail({
+					url: `${BASE}/api/auth/verify-email?token=t`,
+					user: { email: EMAIL, name: "Ada" },
+				})
+			).resolves.toBeUndefined();
+			expect(calls).toHaveLength(1);
+			await Bun.sleep(0);
+			expect(quiet).toHaveBeenCalledTimes(1);
+			expect(String(quiet.mock.calls[0])).not.toContain(EMAIL);
+		} finally {
+			quiet.mockRestore();
+		}
 	});
 });

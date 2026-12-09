@@ -27,6 +27,11 @@ export const REPEAT_SIGN_UP_RESEND_MS = 60_000;
  * Auth puts `/`, the API's own root) lands on `landingURL` instead: the web
  * sign-in form sends none, because a `callbackURL` on a successful sign-in
  * makes the Better Auth client reload the page.
+ *
+ * The mail is not awaited. Better Auth calls this only for an unverified
+ * account, so waiting for a slow or failing send (with its retries) would
+ * make those addresses answer slower, or with an error, than unknown or
+ * verified ones. A failed send is logged without the address.
  */
 export function emailVerificationOptions(
 	send: (email: VerificationEmail) => Promise<void>,
@@ -36,17 +41,23 @@ export function emailVerificationOptions(
 		autoSignInAfterVerification: true,
 		sendOnSignIn: true,
 		sendOnSignUp: true,
-		sendVerificationEmail: async ({
+		sendVerificationEmail: ({
 			url,
 			user,
 		}: {
 			url: string;
 			user: { email: string; name: string };
-		}) => {
-			await send({
+		}): Promise<void> => {
+			send({
 				url: withLanding(url, landingURL),
 				user: { email: user.email, name: user.name },
+			}).catch((error: unknown) => {
+				console.error(
+					"[auth] verification mail failed:",
+					error instanceof Error ? error.message : String(error)
+				);
 			});
+			return Promise.resolve();
 		},
 	};
 }
