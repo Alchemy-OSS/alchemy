@@ -70,6 +70,7 @@ import { dashboardPollInterval } from "@/lib/server-status";
 import { shortcutStore } from "@/lib/shortcuts";
 import { useBillingEnabled } from "@/lib/use-billing";
 
+import { statsSummaryQuery } from "./card-footer-status";
 import {
 	BulkBar,
 	FleetConfirmDialog,
@@ -84,7 +85,6 @@ import {
 import { FleetOverview } from "./fleet-overview";
 import { FleetToolbar } from "./fleet-toolbar";
 import { ServerCollection } from "./server-collection";
-import { statsSummaryQuery } from "./server-items";
 import { dashboardPrefsStore, useDashboardPrefs } from "./use-dashboard-prefs";
 import { useGreeting } from "./use-greeting";
 
