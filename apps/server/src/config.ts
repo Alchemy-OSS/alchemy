@@ -13,11 +13,11 @@ import {
 	parseAdminEmails,
 } from "@alchemy/shared/fleet";
 import { type LegalConfig, legalConfigFromEnv } from "@alchemy/shared/legal";
+import type { PriceZoneId } from "@alchemy/shared/locations";
 import {
 	type LogDrainConfig,
 	parseLogDrains,
 } from "@alchemy/shared/observability";
-import type { PriceZoneId } from "@alchemy/shared/locations";
 import { parseOpenZones } from "@alchemy/shared/open-locations";
 import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 

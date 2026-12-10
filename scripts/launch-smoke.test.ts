@@ -13,11 +13,7 @@ import {
 	type SmokeContext,
 	selectPairs,
 } from "./launch-smoke";
-import {
-	CONFIRM_FLAG,
-	parseSmokeArgs,
-	SMOKE_PAIRS,
-} from "./launch-smoke-args";
+import { CONFIRM_FLAG, parseSmokeArgs, SMOKE_PAIRS } from "./launch-smoke-args";
 
 const ENV = {
 	SMOKE_API_KEY: "agc_internal",

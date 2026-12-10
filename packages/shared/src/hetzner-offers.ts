@@ -192,7 +192,10 @@ export function planOfferInZone(
  * Europe monthly caps are costed on it since pricing v3.
  */
 export const HETZNER_LOCATION_PRICES: Partial<
-	Record<LocationId, Record<PlanId, Pick<HetznerOffer, "hourlyEur" | "monthlyEur">>>
+	Record<
+		LocationId,
+		Record<PlanId, Pick<HetznerOffer, "hourlyEur" | "monthlyEur">>
+	>
 > = {
 	hel1: {
 		blaze: { hourlyEur: 0.0945, monthlyEur: 58.99 },

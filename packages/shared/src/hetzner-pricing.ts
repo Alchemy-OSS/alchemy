@@ -192,8 +192,7 @@ export function costAssumptionsFromPricing(
 		primaryIpv4MonthlyCents: primary,
 		serverTypes,
 		source: "live",
-		spotFactor:
-			currency === "USD" ? 1 : (options.spotEurToUsd ?? rate) / rate,
+		spotFactor: currency === "USD" ? 1 : (options.spotEurToUsd ?? rate) / rate,
 		volumeGbMonthlyCents: toUsdCents(
 			pricing.volume.price_per_gb_month.net,
 			rate

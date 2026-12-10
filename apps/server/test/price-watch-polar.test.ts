@@ -254,7 +254,12 @@ describe("syncPolarCatalog", () => {
 		for (const taxBehavior of ["location", "inclusive", null]) {
 			expect(
 				pricesMatch(
-					[{ ...(spark ?? { amountType: "fixed", isArchived: false }), taxBehavior }],
+					[
+						{
+							...(spark ?? { amountType: "fixed", isArchived: false }),
+							taxBehavior,
+						},
+					],
 					[
 						{
 							amountType: "fixed",
@@ -275,9 +280,7 @@ describe("syncPolarCatalog", () => {
 			products: {},
 		});
 		expect(result.updatedProducts).toEqual(["plan:spark"]);
-		expect(activePrices(polar, "plan:spark")[0]?.taxBehavior).toBe(
-			"exclusive"
-		);
+		expect(activePrices(polar, "plan:spark")[0]?.taxBehavior).toBe("exclusive");
 	});
 
 	it("leaves prices alone in create-only mode and never reports an env product id as created", async () => {

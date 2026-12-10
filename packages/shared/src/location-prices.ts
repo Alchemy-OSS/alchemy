@@ -85,7 +85,5 @@ export function zoneLocation(zone: Pick<PriceZone, "locations">): LocationId {
  * meters), `plan:spark:sin` and `plan:spark:us` otherwise.
  */
 export function planZoneKey(planId: string, zone: PriceZoneId): string {
-	return zone === BASE_PRICE_ZONE
-		? `plan:${planId}`
-		: `plan:${planId}:${zone}`;
+	return zone === BASE_PRICE_ZONE ? `plan:${planId}` : `plan:${planId}:${zone}`;
 }

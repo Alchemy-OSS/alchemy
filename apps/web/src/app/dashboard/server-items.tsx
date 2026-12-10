@@ -58,7 +58,6 @@ export interface ServerItemProps {
 const LIST_COLUMNS =
 	"md:grid-cols-[minmax(0,1fr)_180px_110px_auto] lg:grid-cols-[minmax(0,1fr)_200px_110px_64px_96px_auto]";
 
-
 function serverMeta(server: GameServerDto) {
 	const plan = serverPlan(server);
 	const location = LOCATIONS[server.location];

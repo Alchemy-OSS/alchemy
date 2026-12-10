@@ -361,9 +361,9 @@ describe("pausedUnits", () => {
 		expect(pausedUnits([cap("plan:spark:eu", 0.04)], [], new Set())).toEqual(
 			[]
 		);
-		expect(pausedUnits([cap("plan:spark:eu", 0.019)], [], new Set())).toEqual(
-			["plan:spark:eu"]
-		);
+		expect(pausedUnits([cap("plan:spark:eu", 0.019)], [], new Set())).toEqual([
+			"plan:spark:eu",
+		]);
 		expect(
 			pausedUnits([cap("plan:spark:eu", 0.025)], ["plan:spark:eu"], new Set())
 		).toEqual(["plan:spark:eu"]);

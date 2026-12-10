@@ -508,12 +508,7 @@ export function zoneEconomics(
 	return {
 		assumptions,
 		plans: scaled,
-		violations: marginViolations(
-			assumptions,
-			minimum,
-			scaled,
-			capMinimum
-		).map(
+		violations: marginViolations(assumptions, minimum, scaled, capMinimum).map(
 			(violation) => ({ ...violation, zone: zone.id })
 		),
 		zone,

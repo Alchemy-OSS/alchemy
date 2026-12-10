@@ -180,8 +180,7 @@ export class BillingService {
 		}
 		const usage = this.usageProductId();
 		return (
-			usage ??
-			planProductId(this.options.products, this.mode, planId, location)
+			usage ?? planProductId(this.options.products, this.mode, planId, location)
 		);
 	}
 

@@ -18,9 +18,7 @@ const catalogIds = (keys: string[]) => {
 	return {
 		all: () => {
 			reads += 1;
-			return Promise.resolve(
-				new Map(keys.map((key) => [key, `id_${key}`]))
-			);
+			return Promise.resolve(new Map(keys.map((key) => [key, `id_${key}`])));
 		},
 		reads: () => reads,
 	};
@@ -28,9 +26,7 @@ const catalogIds = (keys: string[]) => {
 
 /** The running meter keys of every sellable plan in a zone. */
 const runningMeters = (zone: "sin" | "us") =>
-	SELLABLE_PLAN_LIST.map((plan) =>
-		runningMeterKey(plan.id, PRICE_ZONES[zone])
-	);
+	SELLABLE_PLAN_LIST.map((plan) => runningMeterKey(plan.id, PRICE_ZONES[zone]));
 
 afterEach(() => {
 	installOpenLocations(LAUNCH_LOCATIONS);

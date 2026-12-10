@@ -1,9 +1,6 @@
 import { z } from "zod";
 
-import {
-	EUR_TO_USD_BUFFERED,
-	type ZoneEconomics,
-} from "../economics";
+import { EUR_TO_USD_BUFFERED, type ZoneEconomics } from "../economics";
 import { planServerTypeIn } from "../hetzner-offers";
 import { LocationIdSchema, PLANS, type PlanId, priceZoneOf } from "../plans";
 import type { PriceBook } from "../price-book";

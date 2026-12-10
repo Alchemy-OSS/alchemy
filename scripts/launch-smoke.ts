@@ -66,7 +66,6 @@ import {
 	type SmokePair,
 } from "./launch-smoke-args";
 
-
 const API_KEY_PREFIX = "agc_";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const POLL_MS = 10_000;

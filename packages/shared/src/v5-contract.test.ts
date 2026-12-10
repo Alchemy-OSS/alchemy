@@ -154,9 +154,11 @@ describe("v5 plans (B1)", () => {
 			expect("comingSoon" in location).toBe(false);
 		}
 		// Same set as the open locations, in the order of the location list.
-		expect(openLocationList().map((location) => location.id).sort()).toEqual(
-			[...currentOpenLocations()].sort()
-		);
+		expect(
+			openLocationList()
+				.map((location) => location.id)
+				.sort()
+		).toEqual([...currentOpenLocations()].sort());
 		expect(openLocationsOf(["fsn1", "ash", "sin", "hel1"])).toEqual(["hel1"]);
 		expect(planSellableIn(PLANS.spark, "fsn1")).toBe(false);
 		expect(planSellableIn(PLANS.titan, "hel1")).toBe(false);

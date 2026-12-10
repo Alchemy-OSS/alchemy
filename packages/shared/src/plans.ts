@@ -78,8 +78,8 @@ export {
 	type PriceZone,
 	type PriceZoneId,
 	PriceZoneIdSchema,
-	priceZoneOf,
 	planZoneSlug,
+	priceZoneOf,
 	zoneLocationIds,
 } from "./locations";
 export {
@@ -435,8 +435,7 @@ export function planAvailableIn(plan: Plan, location: LocationId): boolean {
  */
 export function planBillableIn(plan: Plan, location: LocationId): boolean {
 	return (
-		planAvailableIn(plan, location) &&
-		isPriceZoneOpen(priceZoneOf(location).id)
+		planAvailableIn(plan, location) && isPriceZoneOpen(priceZoneOf(location).id)
 	);
 }
 

@@ -1,11 +1,7 @@
 "use client";
 
 import type { GameServerDto } from "@alchemy/shared/api";
-import {
-	getPlan,
-	type Plan,
-	SELLABLE_PLAN_LIST,
-} from "@alchemy/shared/plans";
+import { getPlan, type Plan, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 import { salePausedMessage } from "@alchemy/shared/sale-pauses";
 import {
 	Alert,
@@ -71,8 +67,8 @@ import {
 	cpuLabel,
 	FREE_PRICE_LABEL,
 	isRecommendedPlan,
-	planPriceLabel,
 	pendingServerPlan,
+	planPriceLabel,
 	shortPlanName,
 } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";

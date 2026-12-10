@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { GAMES } from "@alchemy/shared/games";
 import { LAUNCH_LOCATIONS } from "@alchemy/shared/locations";
 import {
 	installOpenLocations,
 	openZoneLocations,
 } from "@alchemy/shared/open-locations";
-import { GAMES } from "@alchemy/shared/games";
 import { PLANS, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 
 import {
@@ -111,9 +111,9 @@ describe("pricing card region rows", () => {
 		installOpenLocations(LAUNCH_LOCATIONS);
 		try {
 			expect(regionCitiesSummary()).toBe("Europe (Helsinki)");
-			expect(
-				planZonePrices(PLANS.spark).map((row) => row.zone.id)
-			).toEqual(["eu"]);
+			expect(planZonePrices(PLANS.spark).map((row) => row.zone.id)).toEqual([
+				"eu",
+			]);
 		} finally {
 			installOpenLocations(openZoneLocations(["eu", "us", "sin"]));
 		}
@@ -196,8 +196,8 @@ describe("plans once the US and Singapore open", () => {
 		expect(planStepPriceNote({ city: "Ashburn, VA" }, "subscription")).toBe(
 			"Prices in Ashburn, VA."
 		);
-		expect(planStepPriceNote({ city: "Singapore" }, "usage")).toMatch(
-			/^Prices in Singapore\. Billed per started hour/
+		expect(planStepPriceNote({ city: "Singapore" }, "usage")).toStartWith(
+			"Prices in Singapore. Billed per started hour"
 		);
 		installOpenLocations(openZoneLocations(["eu", "us"]));
 		try {
