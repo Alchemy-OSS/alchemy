@@ -13,7 +13,11 @@ import { BrandSlime } from "@/components/brand/brand-slime";
 import { ClearSpace, SmallSizes } from "@/components/brand/brand-space";
 import { BrandColors, CopyValue } from "@/components/brand/copy-value";
 import { DISPLAY_H1, Section } from "@/components/marketing/section";
-import { type MediaItem, MediaThumb, MediaViewer } from "@/components/media-viewer";
+import {
+	type MediaItem,
+	MediaThumb,
+	MediaViewer,
+} from "@/components/media-viewer";
 import { SiteFooter } from "@/components/site-footer";
 import {
 	BRAND_COLORS,
@@ -407,38 +411,38 @@ export default function BrandPage() {
 				title="Pictures"
 			>
 				<MediaViewer items={PICTURE_ITEMS}>
-				<div className="grid grid-cols-1 gap-x-3 gap-y-8 sm:grid-cols-6">
-					{PICTURES.map(([file, label], index) => (
-						<figure
-							className={index < 2 ? "sm:col-span-3" : "sm:col-span-2"}
-							key={file}
-						>
-							<MediaThumb
-								className="rounded-2xl bg-card"
-								item={PICTURE_ITEMS[index] as MediaItem}
-								sizes="(min-width: 1024px) 36vw, (min-width: 640px) 50vw, 100vw"
-							/>
-							<TileCaption title={label}>
-								<a
-									aria-label={`${label}, light`}
-									className={PILL}
-									download={`alchemy-${file}-light.webp`}
-									href={`/screens/${file}-light.webp`}
-								>
-									Light
-								</a>
-								<a
-									aria-label={`${label}, dark`}
-									className={PILL}
-									download={`alchemy-${file}-dark.webp`}
-									href={`/screens/${file}-dark.webp`}
-								>
-									Dark
-								</a>
-							</TileCaption>
-						</figure>
-					))}
-				</div>
+					<div className="grid grid-cols-1 gap-x-3 gap-y-8 sm:grid-cols-6">
+						{PICTURES.map(([file, label], index) => (
+							<figure
+								className={index < 2 ? "sm:col-span-3" : "sm:col-span-2"}
+								key={file}
+							>
+								<MediaThumb
+									className="rounded-2xl bg-card"
+									item={PICTURE_ITEMS[index] as MediaItem}
+									sizes="(min-width: 1024px) 36vw, (min-width: 640px) 50vw, 100vw"
+								/>
+								<TileCaption title={label}>
+									<a
+										aria-label={`${label}, light`}
+										className={PILL}
+										download={`alchemy-${file}-light.webp`}
+										href={`/screens/${file}-light.webp`}
+									>
+										Light
+									</a>
+									<a
+										aria-label={`${label}, dark`}
+										className={PILL}
+										download={`alchemy-${file}-dark.webp`}
+										href={`/screens/${file}-dark.webp`}
+									>
+										Dark
+									</a>
+								</TileCaption>
+							</figure>
+						))}
+					</div>
 				</MediaViewer>
 			</Part>
 

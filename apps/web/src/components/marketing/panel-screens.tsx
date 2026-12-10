@@ -203,96 +203,98 @@ export function PanelScreens() {
 			onIndexChange={pick}
 			onOpenChange={onViewerOpen}
 		>
-		<div className="grid gap-x-6 gap-y-4 lg:grid-cols-12 lg:items-end">
-			<div
-				aria-label="Panel screens"
-				className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:order-2 lg:col-span-3 lg:flex-col lg:gap-0 lg:overflow-visible lg:pb-2"
-				onKeyDown={onKeyDown}
-				ref={tablist}
-				role="tablist"
-			>
-				{SCREENS.map((screen, index) => (
-					<button
-						aria-controls={`panel-screen-${screen.id}`}
-						aria-selected={index === active}
-						className={cn(
-							"shrink-0 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-							// Phones and tablets: a row of pills.
-							"h-9 rounded-full px-3.5 text-sm",
-							// Desktop: a list, one screen per row, with what it is for.
-							"lg:h-auto lg:rounded-xl lg:px-4 lg:py-4 lg:text-left",
-							index === active
-								? "bg-foreground text-background lg:bg-card lg:text-foreground"
-								: "text-muted-foreground hover:bg-subtle hover:text-foreground lg:hover:bg-card/60"
-						)}
-						data-index={index}
-						id={`panel-tab-${screen.id}`}
-						key={screen.id}
-						onClick={onTabClick}
-						role="tab"
-						tabIndex={index === active ? 0 : -1}
-						type="button"
-					>
-						<span className="lg:flex lg:items-center lg:gap-2.5 lg:font-medium lg:text-xl lg:tracking-[-0.03em]">
-							<span
-								aria-hidden
-								className={cn(
-									"hidden size-1.5 rounded-full bg-foreground transition-opacity lg:block",
-									index === active ? "opacity-100" : "opacity-0"
-								)}
-							/>
-							{screen.label}
-						</span>
-						<span
+			<div className="grid gap-x-6 gap-y-4 lg:grid-cols-12 lg:items-end">
+				<div
+					aria-label="Panel screens"
+					className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:order-2 lg:col-span-3 lg:flex-col lg:gap-0 lg:overflow-visible lg:pb-2"
+					onKeyDown={onKeyDown}
+					ref={tablist}
+					role="tablist"
+				>
+					{SCREENS.map((screen, index) => (
+						<button
+							aria-controls={`panel-screen-${screen.id}`}
+							aria-selected={index === active}
 							className={cn(
-								"mt-1 hidden max-w-xs pl-4 font-normal text-sm lg:block",
+								"shrink-0 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+								// Phones and tablets: a row of pills.
+								"h-9 rounded-full px-3.5 text-sm",
+								// Desktop: a list, one screen per row, with what it is for.
+								"lg:h-auto lg:rounded-xl lg:px-4 lg:py-4 lg:text-left",
 								index === active
-									? "text-muted-foreground"
-									: "text-muted-foreground/70"
+									? "bg-foreground text-background lg:bg-card lg:text-foreground"
+									: "text-muted-foreground hover:bg-subtle hover:text-foreground lg:hover:bg-card/60"
 							)}
-						>
-							{screen.note}
-						</span>
-					</button>
-				))}
-			</div>
-			<div
-				className="relative mx-auto aspect-[390/780] w-full max-w-[390px] overflow-hidden rounded-xl bg-card sm:aspect-[1280/800] sm:max-w-none lg:order-1 lg:col-span-9"
-				ref={frame}
-			>
-				{SCREENS.map((screen, index) =>
-					// The next screen is loaded ahead, so it can fade in at once.
-					seen.includes(index) || index === (active + 1) % SCREENS.length ? (
-						<div
-							aria-labelledby={`panel-tab-${screen.id}`}
-							className={cn(
-								"absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none",
-								index === active ? "opacity-100" : "pointer-events-none opacity-0"
-							)}
-							id={`panel-screen-${screen.id}`}
-							inert={index !== active}
+							data-index={index}
+							id={`panel-tab-${screen.id}`}
 							key={screen.id}
-							role="tabpanel"
+							onClick={onTabClick}
+							role="tab"
+							tabIndex={index === active ? 0 : -1}
+							type="button"
 						>
-							<div className="sm:hidden">
-								<MediaThumb
-									className="rounded-xl"
-									item={PHONE_ITEMS[index] as MediaItem}
-									sizes="100vw"
+							<span className="lg:flex lg:items-center lg:gap-2.5 lg:font-medium lg:text-xl lg:tracking-[-0.03em]">
+								<span
+									aria-hidden
+									className={cn(
+										"hidden size-1.5 rounded-full bg-foreground transition-opacity lg:block",
+										index === active ? "opacity-100" : "opacity-0"
+									)}
 								/>
+								{screen.label}
+							</span>
+							<span
+								className={cn(
+									"mt-1 hidden max-w-xs pl-4 font-normal text-sm lg:block",
+									index === active
+										? "text-muted-foreground"
+										: "text-muted-foreground/70"
+								)}
+							>
+								{screen.note}
+							</span>
+						</button>
+					))}
+				</div>
+				<div
+					className="relative mx-auto aspect-[390/780] w-full max-w-[390px] overflow-hidden rounded-xl bg-card sm:aspect-[1280/800] sm:max-w-none lg:order-1 lg:col-span-9"
+					ref={frame}
+				>
+					{SCREENS.map((screen, index) =>
+						// The next screen is loaded ahead, so it can fade in at once.
+						seen.includes(index) || index === (active + 1) % SCREENS.length ? (
+							<div
+								aria-labelledby={`panel-tab-${screen.id}`}
+								className={cn(
+									"absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none",
+									index === active
+										? "opacity-100"
+										: "pointer-events-none opacity-0"
+								)}
+								id={`panel-screen-${screen.id}`}
+								inert={index !== active}
+								key={screen.id}
+								role="tabpanel"
+							>
+								<div className="sm:hidden">
+									<MediaThumb
+										className="rounded-xl"
+										item={PHONE_ITEMS[index] as MediaItem}
+										sizes="100vw"
+									/>
+								</div>
+								<div className="hidden sm:block">
+									<MediaThumb
+										className="rounded-xl"
+										item={DESKTOP_ITEMS[index] as MediaItem}
+										sizes={DESKTOP_SIZES}
+									/>
+								</div>
 							</div>
-							<div className="hidden sm:block">
-								<MediaThumb
-									className="rounded-xl"
-									item={DESKTOP_ITEMS[index] as MediaItem}
-									sizes={DESKTOP_SIZES}
-								/>
-							</div>
-						</div>
-					) : null
-				)}
+						) : null
+					)}
+				</div>
 			</div>
-		</div>
 		</MediaViewer>
 	);
 }

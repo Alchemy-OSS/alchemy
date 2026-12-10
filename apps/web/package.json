@@ -17,6 +17,7 @@
     "@monaco-editor/react": "^4.7.0",
     "@polar-sh/better-auth": "catalog:",
     "@polar-sh/sdk": "catalog:",
+    "@ramka/react": "0.1.1",
     "@swc/helpers": "^0.5.23",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "^5.104.5",

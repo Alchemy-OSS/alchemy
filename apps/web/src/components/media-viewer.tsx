@@ -13,6 +13,7 @@
  */
 
 import { cn } from "@alchemy/ui/lib/utils";
+// biome-ignore lint/performance/noNamespaceImport: ramka is built to be used as a namespace; its flat subpath still lets the bundler drop unused parts.
 import * as Lightbox from "@ramka/react/lightbox";
 import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
 import Image from "next/image";
@@ -180,7 +181,10 @@ export function MediaViewer({
 					data-many={many || undefined}
 				>
 					<div className="mv-top mv-chrome">
-						<Lightbox.ZoomOut aria-label={LABELS.zoomOut} className="mv-control">
+						<Lightbox.ZoomOut
+							aria-label={LABELS.zoomOut}
+							className="mv-control"
+						>
 							<Minus aria-hidden />
 						</Lightbox.ZoomOut>
 						<Lightbox.ZoomIn aria-label={LABELS.zoomIn} className="mv-control">
