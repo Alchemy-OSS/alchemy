@@ -1,3 +1,7 @@
+import mongoose from "mongoose";
+
+const { Schema } = mongoose;
+
 /** Billing state of a game server (`GameServer.billing`) and its journals. */
 
 export const BILLING_MODES = ["subscription", "usage", "free"] as const;
@@ -11,6 +15,12 @@ export interface PendingUsageMeter {
 	 * on advances journaled before the add-on catalog (read `staticIp`).
 	 */
 	addons?: string[];
+	/**
+	 * Money review #3: minutes of this advance over the monthly cap, per
+	 * meter state (the last minutes of the advance); kept for audit, never
+	 * sent to Polar. Absent: nothing capped.
+	 */
+	capped?: Record<string, number>;
 	from: Date;
 	/** `${serverId}:${to}`; recorded on each bucket it was applied to. */
 	id: string;
@@ -31,6 +41,8 @@ export interface PendingUsageMeter {
  * applied yet. `id` is `${serverId}:vm:${createdAt}`.
  */
 export interface VmRoundUp {
+	/** Money review #3: round-up minutes over the monthly cap (set once). */
+	capped?: number;
 	createdAt: Date;
 	endedAt: Date;
 	id: string;
@@ -38,7 +50,39 @@ export interface VmRoundUp {
 	userId: string;
 }
 
-export interface GameServerBilling {
+/**
+ * Billing fields of a game server added by the money review (30 Nov
+ * 2026), kept here so `game-server.model.ts` only lists them. Every field
+ * is optional: records written before it read as "not set".
+ */
+
+/** Money review #2: the final offsite backup of an unpaid server. */
+export interface UnpaidFinalBackup {
+	/** Agent backup id once `backup.create` answered; null while waking. */
+	backupId: string | null;
+	/** When the final backup step started (the wake was queued). */
+	startedAt: Date;
+}
+
+export interface GameServerBillingReview {
+	/**
+	 * Money review #5: when the owner of a server created before the Static
+	 * IP add-on was told that its Floating IP will be billed; billing starts
+	 * `STATIC_IP_NOTICE_DAYS` later. Null / absent: not told yet.
+	 */
+	staticIpNoticeAt?: Date | null;
+	/** Money review #2: the final backup step of an unpaid server. */
+	unpaidFinalBackup?: UnpaidFinalBackup | null;
+	/**
+	 * Money review #2: when the server was suspended because billing lapsed;
+	 * it is deleted `UNPAID_GRACE_DAYS` later. Cleared by a payment.
+	 */
+	unpaidSince?: Date | null;
+	/** Money review #2: warning days (0, 7, 13) already emailed. */
+	unpaidWarnings?: number[];
+}
+
+export interface GameServerBilling extends GameServerBillingReview {
 	checkoutId: string | null;
 	currentPeriodEnd: Date | null;
 	/**
@@ -76,3 +120,11 @@ export interface GameServerBilling {
 	/** v5 H3: ended VM lifetimes waiting for their whole-hour round-up. */
 	vmRoundUps?: VmRoundUp[];
 }
+
+/** Schema paths of {@link GameServerBillingReview} (spread into `billing`). */
+export const gameServerBillingReviewPaths = {
+	staticIpNoticeAt: { default: null, type: Date },
+	unpaidFinalBackup: { default: null, type: Schema.Types.Mixed },
+	unpaidSince: { default: null, type: Date },
+	unpaidWarnings: { default: () => [], type: [Number] },
+};

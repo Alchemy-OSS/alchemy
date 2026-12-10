@@ -10,7 +10,7 @@ import type { GameServerDto } from "@alchemy/shared/api";
 import { HetznerServerTypesResponseSchema } from "@alchemy/shared/availability";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import { PLAN_LIST, PLANS } from "@alchemy/shared/plans";
-import { vmRoundUpMinutes } from "../src/billing/usage";
+import { vmRoundUpMinutes } from "../src/billing/usage-apply";
 import {
 	minimumShortfallCents,
 	monthRange,

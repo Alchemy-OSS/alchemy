@@ -101,6 +101,7 @@ async function pinServers(
 	await GameServer.insertMany(
 		Array.from({ length: count }, (_, i) => ({
 			autoWake: { enabled: true },
+			billing: { mode: "free" },
 			desiredState: "hibernated",
 			gameId: "minecraft-java",
 			ipv4: `203.0.113.${i + 1}`,
@@ -271,17 +272,15 @@ describe("B. migration: re-hibernate servers pinned to old waker ids", () => {
 });
 
 /** `count` servers whose hibernate is in flight (no waker stored yet). */
-async function hibernatingServers(
-	count: number,
-	location: LocationId = "fsn1"
-): Promise<string[]> {
+async function hibernatingServers(count: number): Promise<string[]> {
 	const docs = await GameServer.insertMany(
 		Array.from({ length: count }, (_, i) => ({
 			autoWake: { enabled: true },
+			billing: { mode: "free" },
 			desiredState: "hibernated",
 			gameId: "minecraft-java",
 			ipv4: `198.51.100.${i + 1}`,
-			location,
+			location: "fsn1",
 			name: `Hibernating ${i}`,
 			planId: "ember",
 			slug: `mc-hib-${i}-${Math.random().toString(36).slice(2, 8)}`,
@@ -313,8 +312,7 @@ describe("A2. concurrent hibernates reserve their waker", () => {
 			const counts = await wakerAssignmentCounts(["1001", "1002"]);
 			expect(counts.get("1001")).toBe(MAX_IPS_PER_WAKER);
 			// The job ended: the slot is free again (a failure stored nothing).
-			const winner = ids[picks.indexOf("1001")] ?? "";
-			await releaseWakerReservation(winner);
+			await releaseWakerReservation(ids[picks.indexOf("1001")] ?? "");
 			expect((await wakerAssignmentCounts(["1001"])).get("1001")).toBe(
 				MAX_IPS_PER_WAKER - 1
 			);

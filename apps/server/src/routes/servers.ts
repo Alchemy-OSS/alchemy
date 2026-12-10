@@ -38,6 +38,7 @@ import { z } from "zod";
 import { type AddonHandler, type AddonUpdate, addonHandler } from "../addons";
 import { addonPlanTypeUnavailable, planCharge } from "../addons/plan-billing";
 import { staticIpHandler } from "../addons/static-ip";
+import { serverBillingMode } from "../billing/server-billing-mode";
 import { applyRuntimeConfig } from "../lib/apply-config";
 import { clientIp } from "../lib/client-ip";
 import {
@@ -182,11 +183,7 @@ export function createServerRoutes(deps: AppDeps) {
 		const staticIp = !input.trial && input.staticIp === true;
 		// v5 B1/B3/B5: sellable, open, in stock and below the account limits,
 		// all before any Polar call.
-		await assertCanSell(deps, {
-			location: input.location,
-			plan,
-			staticIp,
-		});
+		await assertCanSell(deps, { location: input.location, plan, staticIp });
 		const { fields, paid } = newServerFields(
 			input,
 			game,
@@ -210,6 +207,13 @@ export function createServerRoutes(deps: AppDeps) {
 			return c.json({ checkoutUrl: null, server: store.toDto(server) }, 201);
 		}
 		try {
+			// Money review #4: later usage servers join the account's usage
+			// subscription (one invoice per account) instead of a checkout.
+			if (await billing.joinUsageAccount(server)) {
+				await logCreated(server, game, plan, input, user.id);
+				const joined = (await store.findById(serverId)) ?? server;
+				return c.json({ checkoutUrl: null, server: store.toDto(joined) }, 201);
+			}
 			// The activity is written while Polar makes the checkout.
 			const [checkout] = await Promise.all([
 				billing.createCheckout(server, {
@@ -887,7 +891,8 @@ function newServerFields(
 		// (its static IP still works).
 		autoWake: { enabled: staticIp && game.wakeOnConnect },
 		billing: {
-			mode: input.trial || billing.mode === "disabled" ? "free" : billing.mode,
+			// Money review #13: the deploy's mode; "free" only on operator paths.
+			mode: serverBillingMode(input, billing.mode),
 		},
 		desiredState: "running",
 		...(game.eula

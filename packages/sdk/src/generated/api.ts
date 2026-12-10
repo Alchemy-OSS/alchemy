@@ -3169,7 +3169,8 @@ export interface components {
             /** @constant */
             acceptEula?: true;
             gameId: components["schemas"]["GameId"];
-            location: components["schemas"]["LocationId"];
+            /** @default hel1 */
+            location?: components["schemas"]["LocationId"];
             name: string;
             planId: components["schemas"]["PlanId"];
             staticIp?: boolean;

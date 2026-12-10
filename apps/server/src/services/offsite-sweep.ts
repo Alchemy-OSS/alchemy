@@ -56,16 +56,20 @@ export async function sweepOffsiteStorage(
 		.lean()
 		.exec();
 	for (const server of deleted) {
-		const records = await BackupRecord.find({ serverId: server._id })
-			.lean<RecordLean[]>()
-			.exec();
+		// Money review #2: the final backup of a server deleted for
+		// non-payment stays until its retention ends (`expiresAt`).
+		const owned = {
+			$nor: [{ expiresAt: { $gt: now }, keepAfterServerDeleted: true }],
+			serverId: server._id,
+		};
+		const records = await BackupRecord.find(owned).lean<RecordLean[]>().exec();
 		for (const record of records) {
 			if (record.s3Key) {
 				await s3.deleteObject(record.s3Key).catch(() => undefined);
 				result.orphaned += 1;
 			}
 		}
-		await BackupRecord.deleteMany({ serverId: server._id }).exec();
+		await BackupRecord.deleteMany(owned).exec();
 	}
 	const staleBefore = now.getTime() - STALE_MULTIPART_UPLOAD_HOURS * HOUR_MS;
 	// Copies interrupted by a restart: back to ready (their upload is aborted below).

@@ -23,7 +23,8 @@ import { LEGAL_VERSION, LegalIndexDtoSchema } from "@alchemy/shared/legal";
 import { PLANS, USAGE_MINIMUM_MONTHLY_CENTS } from "@alchemy/shared/plans";
 import mongoose from "mongoose";
 
-import { hourBucket, UsageMeter } from "../src/billing/usage";
+import { UsageMeter } from "../src/billing/usage";
+import { hourBucket } from "../src/billing/usage-apply";
 import { settleUsageMinimums } from "../src/billing/usage-minimum";
 import { JobQueue } from "../src/provisioner/queue";
 import { ProvisionerWorker } from "../src/provisioner/worker";
@@ -755,8 +756,7 @@ describe("v5 usage metering (B2, H3, minimum)", () => {
 				},
 				status: "deleted",
 			});
-			const meter = new UsageMeter(polar, start);
-			await meter.tick(new Date(start + 5 * 60_000));
+			await new UsageMeter(polar, start).tick(new Date(start + 5 * 60_000));
 			const states = ingested.flatMap((call) =>
 				call.events.map((event) => event.metadata.state)
 			);

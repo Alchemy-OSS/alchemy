@@ -7,7 +7,8 @@ import type { AddonServerRecord } from "../addons/types";
 /**
  * The add-ons the usage meter bills next to `running` / `hibernated`: which
  * are billed for a server's minute, with how many units, and how an advance
- * journals them (`billing.pendingMeter`). Used by `./usage`.
+ * journals them (`billing.pendingMeter`). Used by `./usage`,
+ * `./usage-apply` and `./usage-cap`.
  */
 
 /**
@@ -40,6 +41,16 @@ export const METERED_ADDONS: readonly MeteredAddon[] = ADDON_METERS.map(
 		state: meter.state,
 	})
 );
+
+/** `{ <field of each add-on>: value(addon) }`, for bucket updates. */
+export function addonFields(
+	field: "inflightField" | "minutesField" | "reportedField",
+	value: (addon: MeteredAddon) => unknown
+): Record<string, unknown> {
+	return Object.fromEntries(
+		METERED_ADDONS.map((addon) => [addon[field], value(addon)])
+	);
+}
 
 /** Add-on ids billed for a server's minute (each handler's own rule). */
 export function billedAddonIds(server: AddonServerRecord): string[] {

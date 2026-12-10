@@ -19,6 +19,19 @@ import { createLogger, errorMessage } from "../lib/logger";
 import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "../services/activity";
 import type { ServerStore } from "../services/server-store";
+import {
+	type PaymentEvent,
+	paymentBindingFields,
+	verifyBinding,
+} from "./payment-binding";
+import { liftSuspension, serversSharing, suspendServer } from "./suspension";
+import {
+	boundServer,
+	endUsageSubscription,
+	failedUsageOrder,
+	joinUsageAccount,
+	USAGE_PRODUCT_SLUG,
+} from "./usage-account";
 
 const log = createLogger("billing");
 
@@ -34,18 +47,17 @@ const LAPSED_STATUSES = new Set([
 const PAYMENT_FAILED_STATUSES = new Set(["past_due", "unpaid"]);
 
 /**
- * Proration of a plan change made through the app (`changePlan`). Polar's
- * `invoice` applies the change now and settles the prorated difference at
- * once: an upgrade is charged immediately, and Polar rejects the update
- * (nothing changes) when that charge fails, so a larger VM is never
- * delivered before it is paid. A downgrade uses the same value on purpose:
- * the smaller VM applies now, so the subscription must move now as well
- * (`next_period` would keep charging the old price for the smaller VM), and
- * the difference becomes a credit on the customer's Polar balance, which is
- * never paid back to the card. Passed explicitly so the result does not
- * depend on the organisation's proration default.
+ * Proration of a plan change made through the app (`changePlan`), passed
+ * explicitly so the result does not depend on the organisation's default.
+ * Money review #14: `prorate` applies the new product now and adds the
+ * prorated difference to the subscription's next invoice, instead of
+ * `invoice`, which charged every upgrade at once as its own order with its
+ * own payment fee. An upgrade is delivered before its difference is paid;
+ * if the next invoice fails, the subscription goes past due and the
+ * server is suspended and enters the unpaid grace period like any other
+ * failed payment. A downgrade becomes a credit on that next invoice.
  */
-export const PLAN_CHANGE_PRORATION = "invoice" as const;
+export const PLAN_CHANGE_PRORATION = "prorate" as const;
 
 /**
  * How long a plan change sent to Polar by the app counts as in flight:
@@ -62,9 +74,6 @@ const PRODUCT_MISMATCH_REASON =
 
 /** Lapse reason of an add-on subscription moved off the add-on product. */
 const ADDON_SWAP_REASON = "its subscription was moved to another product";
-
-/** How `verifyBinding` judged a payment event. */
-type BindingVerdict = "ok" | "product_mismatch" | "rejected";
 
 export interface BillingServiceOptions {
 	mode: BillingMode;
@@ -84,20 +93,6 @@ export interface CheckoutUser {
 	email: string;
 	id: string;
 	name?: string | null;
-}
-
-/** Fields of an order/subscription webhook used to bind a payment to a server. */
-interface PaymentEvent {
-	/** The checkout metadata marks the Static IP add-on (`STATIC_IP_METADATA`). */
-	addon?: boolean;
-	checkoutId?: string | null;
-	currentPeriodEnd?: Date | null;
-	customerId?: string | null;
-	/** Polar customer `externalId` (our user id, set at checkout creation). */
-	externalCustomerId?: string | null;
-	productId?: string | null;
-	serverId: string | null;
-	subscriptionId?: string | null;
 }
 
 type MetadataValue = string | number | boolean | Date | null | undefined;
@@ -174,7 +169,36 @@ export class BillingService {
 
 	productIdForPlan(planId: string): string | null {
 		const plan = getPlan(planId);
-		return plan ? (this.options.products[plan.polarSlug] ?? null) : null;
+		if (!plan) {
+			return null;
+		}
+		// Money review #4: usage billing sells every plan through the one
+		// metered product of the account's subscription.
+		const usage = this.usageProductId();
+		return usage ?? this.options.products[plan.polarSlug] ?? null;
+	}
+
+	/** Usage billing: `POLAR_PRODUCTS["usage"]`; null in other modes or unset. */
+	usageProductId(): string | null {
+		return this.mode === "usage"
+			? (this.options.products[USAGE_PRODUCT_SLUG] ?? null)
+			: null;
+	}
+
+	/**
+	 * Usage billing: bind a new server to its account's usage subscription
+	 * and queue it (true), or false when it needs its own checkout.
+	 */
+	joinUsageAccount(server: GameServerDoc): Promise<boolean> {
+		return joinUsageAccount(
+			{
+				polar: this.options.polar,
+				queue: this.options.queue,
+				store: this.options.store,
+				usageProductId: this.usageProductId(),
+			},
+			server
+		);
 	}
 
 	/** Polar product of an add-on (`POLAR_PRODUCTS[<polarSlug>]`). */
@@ -305,11 +329,10 @@ export class BillingService {
 
 	/**
 	 * Move the server's Polar subscription to the target plan's product
-	 * (F6), settling the prorated difference at once
+	 * (F6), the prorated difference on the next invoice
 	 * (`PLAN_CHANGE_PRORATION`). No-op outside subscription billing.
 	 * Throws 503 without a product mapping and 502 `billing_failed` when
-	 * Polar rejects the change, which includes a failed charge for an
-	 * upgrade (nothing is changed then).
+	 * Polar rejects the change (nothing is changed then).
 	 */
 	async changePlan(
 		server: GameServerDoc,
@@ -412,7 +435,12 @@ export class BillingService {
 		return checkout;
 	}
 
-	/** Revoke the server's subscription immediately (on delete). Never throws. */
+	/**
+	 * End the server's subscription on delete. Never throws. Subscription
+	 * billing revokes it at once; usage billing (money review #4) keeps it
+	 * for the account's other servers, or ends it at the period end so the
+	 * final usage is still invoiced.
+	 */
 	async cancel(server: GameServerDoc): Promise<void> {
 		// Add-on subscriptions first (v5 B2), then the plan's.
 		for (const handler of ADDON_HANDLERS) {
@@ -421,6 +449,10 @@ export class BillingService {
 		const subscriptionId = server.billing?.subscriptionId;
 		const { polar } = this.options;
 		if (!(subscriptionId && polar)) {
+			return;
+		}
+		if (server.billing.mode === "usage") {
+			await endUsageSubscription(polar, server);
 			return;
 		}
 		try {
@@ -451,7 +483,7 @@ export class BillingService {
 				// portal) never binds as the add-on: it is a product mismatch of
 				// the plan, handled in `markPlanPaid`.
 				const planServer = input.subscriptionId
-					? await this.findBoundServer(input.subscriptionId)
+					? await boundServer(input.subscriptionId)
 					: null;
 				if (!planServer) {
 					await this.markAddonPaid(handler, input);
@@ -530,23 +562,20 @@ export class BillingService {
 			return;
 		}
 		if (server.status === "deleted" || server.status === "deleting") {
-			await this.revokeOrphan(server, input.subscriptionId ?? null);
+			// Money review #4: a usage subscription the deleted server was
+			// bound to ends at the period end (its final usage is invoiced);
+			// only a checkout paid after the delete is an orphan.
+			const boundBefore =
+				server.billing?.mode === "usage" &&
+				Boolean(input.subscriptionId) &&
+				server.billing.subscriptionId === input.subscriptionId;
+			if (!boundBefore) {
+				await this.revokeOrphan(server, input.subscriptionId ?? null);
+			}
 			return;
 		}
 		const serverId = server._id.toString();
-		const set: Record<string, unknown> = {};
-		if (input.subscriptionId) {
-			set["billing.subscriptionId"] = input.subscriptionId;
-		}
-		if (input.customerId) {
-			set["billing.polarCustomerId"] = input.customerId;
-		}
-		if (input.checkoutId) {
-			set["billing.checkoutId"] = input.checkoutId;
-		}
-		if (input.currentPeriodEnd) {
-			set["billing.currentPeriodEnd"] = input.currentPeriodEnd;
-		}
+		const set = paymentBindingFields(input);
 		if (Object.keys(set).length > 0) {
 			await GameServer.updateOne({ _id: server._id }, { $set: set }).exec();
 		}
@@ -575,32 +604,18 @@ export class BillingService {
 			});
 			return;
 		}
-		if (server.suspendedAt) {
-			// Webhooks may arrive late or out of order (retries); only lift a
-			// suspension when Polar says the subscription is active right now.
-			if (!(await this.subscriptionIsLive(server, input.subscriptionId))) {
-				return;
-			}
-			const lifted = await this.options.store.update(
-				serverId,
-				{
-					$set: {
-						desiredState: "running",
-						statusMessage: "Payment received, waking up",
-						suspendedAt: null,
-						...(server.status === "suspended" ? { status: "hibernated" } : {}),
-					},
-				},
-				{ suspendedAt: { $ne: null } }
-			);
-			if (lifted) {
-				await this.options.queue.enqueue(serverId, "wake");
-				await logActivity({
-					message: "Payment received; suspension lifted",
-					serverId,
-					type: "billing.reactivated",
-				});
-			}
+		const suspended = await serversSharing(server, input.subscriptionId);
+		const toLift = suspended.filter((each) => each.suspendedAt);
+		if (toLift.length === 0) {
+			return;
+		}
+		// Webhooks may arrive late or out of order (retries); only lift a
+		// suspension when Polar says the subscription is active right now.
+		if (!(await this.subscriptionIsLive(server, input.subscriptionId))) {
+			return;
+		}
+		for (const each of toLift) {
+			await liftSuspension(this.options, each);
 		}
 	}
 
@@ -786,39 +801,15 @@ export class BillingService {
 			});
 			return;
 		}
-		if (
-			!server ||
-			["deleted", "deleting", "suspended"].includes(server.status) ||
-			server.suspendedAt
-		) {
+		if (!server) {
 			return;
 		}
-		const serverId = server._id.toString();
-		if (server.status === "pending_payment") {
-			return;
+		// Money review #4: a lapsed usage subscription suspends every server
+		// of the account bound to it.
+		const lapse = { paymentFailed, reason, subscriptionId };
+		for (const each of await serversSharing(server, subscriptionId)) {
+			await suspendServer(this.options, each, lapse);
 		}
-		const alreadyHibernated = server.status === "hibernated";
-		await this.options.store.update(serverId, {
-			$set: {
-				desiredState: "hibernated",
-				statusMessage: `Suspended: ${reason}`,
-				suspendedAt: new Date(),
-				...(alreadyHibernated ? { status: "suspended" } : {}),
-			},
-		});
-		if (!alreadyHibernated) {
-			await this.options.queue.cancelQueued(
-				serverId,
-				"Superseded by billing suspension"
-			);
-			await this.options.queue.enqueue(serverId, "hibernate");
-		}
-		await logActivity({
-			message: `Server suspended: ${reason}`,
-			metadata: { paymentFailed, subscriptionId },
-			serverId,
-			type: "billing.suspended",
-		});
 	}
 
 	/** Better Auth Polar `webhooks` plugin handlers. */
@@ -839,6 +830,20 @@ export class BillingService {
 					subscriptionId: order.subscriptionId,
 				});
 			},
+			// Money review #4: a usage invoice Polar gave up on suspends the
+			// account's usage servers like a failed subscription payment.
+			onOrderUpdated: async (payload) => {
+				const order = payload.data;
+				if (!failedUsageOrder(order, this.mode)) {
+					return;
+				}
+				await this.suspend(
+					metadataServerId(order.subscription?.metadata),
+					order.subscriptionId,
+					"usage invoice not paid",
+					true
+				);
+			},
 			onSubscriptionActive: async (payload) => {
 				const sub = payload.data;
 				await this.markPaid({
@@ -854,12 +859,13 @@ export class BillingService {
 			},
 			onSubscriptionCanceled: async (payload) => {
 				const sub = payload.data;
-				const server = await this.findBoundServer(sub.id);
+				const server = await boundServer(sub.id);
 				if (!server) {
 					return;
 				}
-				await GameServer.updateOne(
-					{ _id: server._id },
+				// Every server bound to it (money review #4: shared in usage billing).
+				await GameServer.updateMany(
+					{ "billing.subscriptionId": sub.id },
 					{ $set: { "billing.currentPeriodEnd": sub.currentPeriodEnd } }
 				).exec();
 				await logActivity({
@@ -881,7 +887,7 @@ export class BillingService {
 			},
 			onSubscriptionUncanceled: async (payload) => {
 				const sub = payload.data;
-				const server = await this.findBoundServer(sub.id);
+				const server = await boundServer(sub.id);
 				if (server) {
 					await logActivity({
 						message: "Subscription renewed",
@@ -947,6 +953,13 @@ export class BillingService {
 		const expected = [server.planId, server.pendingPlanId, upgradePlanId]
 			.map((planId) => (planId ? this.productIdForPlan(planId) : null))
 			.filter((id): id is string => Boolean(id));
+		// Money review #4: usage servers paid before the account product keep
+		// their plan's own product until that subscription ends.
+		const ownPlanProduct =
+			this.options.products[getPlan(server.planId)?.polarSlug ?? ""];
+		if (this.mode === "usage" && ownPlanProduct) {
+			expected.push(ownPlanProduct);
+		}
 		const recordedSub = server.billing?.subscriptionId ?? null;
 		const inFlight = recordedSub
 			? this.inFlightPlanChanges.get(recordedSub)
@@ -979,63 +992,6 @@ export class BillingService {
 	}
 
 	/**
-	 * Check that a payment event really belongs to this server: the product must
-	 * be the server's plan product, the paying customer its owner, and the
-	 * subscription/checkout the ones recorded for it. Metadata alone never binds.
-	 * `product_mismatch`: everything fits but the product, on the subscription
-	 * already recorded for the server (`resolveProductMismatch`).
-	 */
-	private verifyBinding(
-		server: GameServerDoc,
-		ev: PaymentEvent
-	): BindingVerdict {
-		const expected = this.expectedProducts(server);
-		const recordedSub = server.billing?.subscriptionId ?? null;
-		const recordedCheckout = server.billing?.checkoutId ?? null;
-		const productMatches = Boolean(
-			ev.productId && expected.includes(ev.productId)
-		);
-		const ownerMatches = ev.externalCustomerId === server.userId.toString();
-		if (
-			!productMatches &&
-			ownerMatches &&
-			recordedSub !== null &&
-			ev.subscriptionId === recordedSub
-		) {
-			return "product_mismatch";
-		}
-		let reason: string | null = null;
-		if (!productMatches) {
-			reason = "product does not match the server's plan";
-		} else if (!ownerMatches) {
-			reason = "customer is not the server owner";
-		} else if (
-			recordedSub &&
-			ev.subscriptionId &&
-			recordedSub !== ev.subscriptionId
-		) {
-			reason = "subscription does not match";
-		} else if (
-			recordedCheckout &&
-			ev.checkoutId &&
-			recordedCheckout !== ev.checkoutId
-		) {
-			reason = "checkout does not match";
-		}
-		if (reason) {
-			log.warn("billing event does not match server", {
-				checkoutId: ev.checkoutId,
-				productId: ev.productId,
-				reason,
-				serverId: server._id.toString(),
-				subscriptionId: ev.subscriptionId,
-			});
-			return "rejected";
-		}
-		return "ok";
-	}
-
-	/**
 	 * Whether a plan payment event may change this server: `verifyBinding`
 	 * accepts it, or its only fault is the product and `resolveProductMismatch`
 	 * lets it continue.
@@ -1044,7 +1000,7 @@ export class BillingService {
 		server: GameServerDoc,
 		ev: PaymentEvent
 	): Promise<boolean> {
-		const verdict = this.verifyBinding(server, ev);
+		const verdict = verifyBinding(server, ev, this.expectedProducts(server));
 		if (verdict === "product_mismatch") {
 			return await this.resolveProductMismatch(server, ev);
 		}
@@ -1234,22 +1190,13 @@ export class BillingService {
 		}
 	}
 
-	/** The server whose recorded subscription is `subscriptionId` (no metadata fallback). */
-	private findBoundServer(
-		subscriptionId: string
-	): Promise<GameServerDoc | null> {
-		return GameServer.findOne({
-			"billing.subscriptionId": subscriptionId,
-		}).exec();
-	}
-
 	private async findServer(
 		serverId: string | null,
 		subscriptionId: string | null
 	): Promise<GameServerDoc | null> {
 		// A stored subscription binding always wins over the metadata hint.
 		if (subscriptionId) {
-			const bySubscription = await this.findBoundServer(subscriptionId);
+			const bySubscription = await boundServer(subscriptionId);
 			if (bySubscription) {
 				return bySubscription;
 			}

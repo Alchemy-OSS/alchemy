@@ -83,7 +83,7 @@ export const ROUTE_TOOL_SPECS: readonly RouteToolSpec[] = [
 		input: {
 			"acceptEula": z.literal(true).optional(),
 			"gameId": z.enum(["minecraft-java","minecraft-bedrock","tf2","cs2","gmod","l4d2","rust","valheim","palworld","terraria","satisfactory","project-zomboid"]),
-			"location": z.enum(["fsn1","nbg1","hel1","ash","hil","sin"]),
+			"location": z.enum(["fsn1","nbg1","hel1","ash","hil","sin"]).optional().describe("Default \"hel1\"."),
 			"name": z.string().min(2).max(48),
 			"planId": z.enum(["spark","ember","blaze","inferno","titan","colossus"]),
 			"variables": z.record(z.string(), z.string()).optional().describe("Default {}."),
