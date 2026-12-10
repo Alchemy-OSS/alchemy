@@ -1,0 +1,129 @@
+import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
+import {
+	type GameServerPlanAddons,
+	NO_SERVER_PLAN_ADDONS,
+} from "@alchemy/db/models/game-server-plan-addons";
+import {
+	extraMemoryMonthlyCentsPerGb,
+	extraServerMonthlyCents,
+} from "@alchemy/shared/plan-addons";
+import { PLANS } from "@alchemy/shared/plans";
+
+import type { PlanAddonPayments } from "../../src/billing/plan-addon-polar";
+import { PlanAddonsService } from "../../src/services/plan-addons";
+import type {
+	ExtraServerRow,
+	PlanAddonsStore,
+} from "../../src/services/plan-addons-store";
+
+export const NOW = new Date("2026-12-11T12:00:00.000Z");
+/** Half of the month between 26 Nov and 26 Dec is still to run. */
+export const PERIOD_END = new Date("2026-12-26T12:00:00.000Z");
+export const SPARK = PLANS.spark;
+export const GB = extraMemoryMonthlyCentsPerGb();
+export const SERVER_CENTS = extraServerMonthlyCents(SPARK, "hel1");
+
+export class FakeStore implements PlanAddonsStore {
+	record: GameServerPlanAddons;
+	extra: ExtraServerRow[];
+
+	constructor(
+		record: Partial<GameServerPlanAddons> = {},
+		extra: ExtraServerRow[] = []
+	) {
+		this.record = { ...NO_SERVER_PLAN_ADDONS, ...record };
+		this.extra = extra;
+	}
+
+	get() {
+		return Promise.resolve(this.record);
+	}
+
+	patch(_id: string, patch: Partial<GameServerPlanAddons>) {
+		this.record = { ...this.record, ...patch };
+		return Promise.resolve();
+	}
+
+	extraServers() {
+		return Promise.resolve(this.extra);
+	}
+}
+
+export function fakePayments() {
+	const calls: unknown[][] = [];
+	const payments: PlanAddonPayments = {
+		checkout: (input) => {
+			calls.push(["checkout", input.addonId, input.quantity]);
+			return Promise.resolve({ id: "co_1", url: "https://pay.test/co_1" });
+		},
+		end: (id, refund) => {
+			calls.push(["end", id, refund]);
+			return Promise.resolve();
+		},
+		setSeats: (id, seats) => {
+			calls.push(["setSeats", id, seats]);
+			return Promise.resolve();
+		},
+	};
+	return { calls, payments };
+}
+
+export function fakeServer(
+	overrides: Record<string, unknown> = {}
+): GameServerDoc {
+	return {
+		_id: { toString: () => "507f1f77bcf86cd799439011" },
+		billing: { mode: "subscription" },
+		desiredState: "running",
+		location: "hel1",
+		name: "Main",
+		planId: "spark",
+		status: "active",
+		trial: null,
+		...overrides,
+	} as unknown as GameServerDoc;
+}
+
+export function setup(
+	options: {
+		mode?: "disabled" | "subscription" | "usage";
+		payments?: PlanAddonPayments | null;
+		store?: FakeStore;
+		pendingJob?: boolean;
+		startsPaused?: boolean;
+	} = {}
+) {
+	const store = options.store ?? new FakeStore();
+	const paid = fakePayments();
+	const jobs: string[] = [];
+	const deleted: string[] = [];
+	const updates: unknown[] = [];
+	const service = new PlanAddonsService({
+		deleteExtraServer: (id) => {
+			deleted.push(id);
+			return Promise.resolve();
+		},
+		now: () => NOW,
+		payments: options.payments === undefined ? paid.payments : options.payments,
+		platformMode: options.mode ?? "subscription",
+		queue: {
+			enqueue: (_id: string, action: string) => {
+				jobs.push(action);
+				return Promise.resolve({} as never);
+			},
+			hasPendingJob: () => Promise.resolve(options.pendingJob === true),
+		},
+		record: () => Promise.resolve(),
+		serverStore: {
+			update: (...args: unknown[]) => {
+				updates.push(args);
+				return Promise.resolve(null);
+			},
+		},
+		startsPaused: { startsPaused: options.startsPaused === true },
+		store,
+	});
+	return { deleted, jobs, paid, service, store, updates };
+}
+
+export const CALLER = { email: "o@example.com", id: "u1" };

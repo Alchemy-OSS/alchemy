@@ -1,4 +1,5 @@
 import {
+	type AddonStatus,
 	type CatalogAddonId,
 	isAddonReleased,
 	payWithReleased,
@@ -6,13 +7,23 @@ import {
 
 /**
  * Features that stay hidden until they are finished: a catalog add-on
- * (released by its `status` in `./addon-catalog`) or paying with credits
- * (released by `PAY_WITH_STATUS`). Nothing else decides it: the API
- * mounts a gated route group only when its feature is released, and the
- * OpenAPI document, SDK, MCP tools and docs list only released routes
+ * (released by its `status` in `./addon-catalog`), paying with credits
+ * (released by `PAY_WITH_STATUS`) or the plan add-ons ({@link
+ * PLAN_ADDONS_STATUS}). Nothing else decides it: the API mounts a gated
+ * route group only when its feature is released, and the OpenAPI
+ * document, SDK, MCP tools and docs list only released routes
  * ({@link releasedRoutes}).
  */
-export type ReleaseFeature = CatalogAddonId | "credits";
+export type ReleaseFeature = CatalogAddonId | "credits" | "plan-addons";
+
+/**
+ * Release status of the plan add-ons (extra memory and extra servers,
+ * `./plan-addons`), the one switch that opens their routes. They are not
+ * catalog add-ons (they belong to a server's plan), so they have their own
+ * entry here. "planned" until the owner has created their Polar products
+ * and releases them.
+ */
+export const PLAN_ADDONS_STATUS: AddonStatus = "planned";
 
 /**
  * What a gated route belongs to: one feature, or several of which any
@@ -23,9 +34,13 @@ export type ReleaseGate = ReleaseFeature | readonly ReleaseFeature[];
 
 /** Whether a feature is released. */
 export function isReleased(feature: ReleaseFeature): boolean {
-	return feature === "credits"
-		? payWithReleased("credits")
-		: isAddonReleased(feature);
+	if (feature === "credits") {
+		return payWithReleased("credits");
+	}
+	if (feature === "plan-addons") {
+		return PLAN_ADDONS_STATUS === "available";
+	}
+	return isAddonReleased(feature);
 }
 
 /** Whether a gate is open under a release rule (default: the catalog's). */

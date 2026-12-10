@@ -24,6 +24,8 @@ import {
 	unresponsiveRuntime,
 } from "@alchemy/shared/unresponsive";
 
+import { deliveredExtraMemoryMb } from "./server-type";
+
 /** `startedPattern` printed by apps/agent/src/dev/fake-game.ts. */
 const FAKE_GAME_STARTED_PATTERN = String.raw`Done \([\d.]+s\)! For help, type "help"`;
 
@@ -37,6 +39,9 @@ type ServerLike = Pick<
 			| "eula"
 			| "extraPorts"
 			| "ipv4"
+			| "location"
+			| "planAddons"
+			| "serverTypeOverride"
 			| "sftpEnabled"
 			| "staticIp"
 			| "trial"
@@ -233,7 +238,8 @@ export function buildRuntimeConfig(
 			`Unknown game "${server.gameId}" or plan "${server.planId}"`
 		);
 	}
-	const memoryMb = gameMemoryMb(plan);
+	// Extra memory (a plan add-on) goes to the game, as far as the VM has it.
+	const memoryMb = gameMemoryMb(plan) + deliveredExtraMemoryMb(server);
 	const extraMounts = game.extraMounts ?? [];
 	// More games: an agent that would ignore the extra mounts must not run
 	// the game (only checked when the agent's features are known, and never

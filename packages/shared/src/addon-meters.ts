@@ -57,9 +57,19 @@ export const SERVER_ADDON_METERS = [
 	{ id: "voice-mumble", meterState: "voice_mumble", recordKey: "VoiceMumble" },
 ] as const satisfies readonly ServerAddonMeter[];
 
-/** Record keys of the server add-on meters (usage record field names). */
+/**
+ * Plan add-ons (`./plan-addons`) billed per unit-minute in the server's
+ * usage buckets: extra memory, per GB and minute while a VM runs. Not in
+ * the add-ons catalog, so kept apart from {@link SERVER_ADDON_METERS}.
+ */
+export const PLAN_ADDON_METERS = [
+	{ id: "extra-memory", meterState: "extra_memory", recordKey: "ExtraMemory" },
+] as const satisfies readonly ServerAddonMeter[];
+
+/** Record keys of the server and plan add-on meters (usage record field names). */
 export type ServerAddonRecordKey =
-	(typeof SERVER_ADDON_METERS)[number]["recordKey"];
+	| (typeof PLAN_ADDON_METERS)[number]["recordKey"]
+	| (typeof SERVER_ADDON_METERS)[number]["recordKey"];
 
 /**
  * Account add-ons billed per unit-minute on the account's own usage
@@ -73,12 +83,17 @@ export const ACCOUNT_ADDON_METERS = [
 /** Meter state of an add-on without a switch handler. */
 export type ResourceAddonMeterState =
 	| (typeof ACCOUNT_ADDON_METERS)[number]["meterState"]
+	| (typeof PLAN_ADDON_METERS)[number]["meterState"]
 	| (typeof SERVER_ADDON_METERS)[number]["meterState"];
 
-/** Meter states of every add-on without a switch handler (for `UsageMeterStateSchema`). */
+/**
+ * Meter states of every add-on without a switch handler (for
+ * `UsageMeterStateSchema`); new states go last (existing Polar meters).
+ */
 export const RESOURCE_ADDON_METER_STATES: readonly ResourceAddonMeterState[] = [
 	...SERVER_ADDON_METERS.map((meter) => meter.meterState),
 	...ACCOUNT_ADDON_METERS.map((meter) => meter.meterState),
+	...PLAN_ADDON_METERS.map((meter) => meter.meterState),
 ];
 
 /** The server add-on meter of a catalog id, if it has one. */

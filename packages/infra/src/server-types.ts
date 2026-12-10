@@ -1,6 +1,7 @@
 /**
  * Hetzner server type facts the stacks need without an API call: memory
- * per type (to validate a `GS_SERVER_TYPE` override, v5 B3), the types
+ * per type (to validate a `GS_SERVER_TYPE` override, v5 B3), the larger
+ * type of a server with extra memory (a plan add-on), the types
  * a capacity fallback wake may use, and the waker type candidates per
  * location (v5 H5). Pure; import via `@alchemy/infra/server-types`.
  *
@@ -91,6 +92,40 @@ export const resolveServerType = (
 		throw new Error(`Invalid game server stack environment:\n  - ${error}`);
 	}
 	return serverType;
+};
+
+const SERVER_TYPE_FAMILY_RE = /^([a-z]+)\d*(\d)$/;
+
+/** Family and generation of a type: "cpx2" for cpx12 ... cpx62, "ccx3" for ccx13 ... ccx63. */
+const serverTypeFamily = (type: string): string => {
+	const match = SERVER_TYPE_FAMILY_RE.exec(type.toLowerCase());
+	return match ? `${match[1]}${match[2]}` : type;
+};
+
+/**
+ * The VM type of a server with extra memory (a plan add-on): the smallest
+ * type of the same family and generation as the plan's own type in the
+ * location with at least the plan's memory plus `extraGb`. Null without
+ * extra memory, or when the family has no type that large (the plan's
+ * own type then runs, and the game gets no extra memory).
+ */
+export const extraMemoryServerType = (
+	plan: Plan,
+	location: LocationId,
+	extraGb: number
+): string | null => {
+	if (!(extraGb > 0)) {
+		return null;
+	}
+	const family = serverTypeFamily(planServerTypeIn(plan, location));
+	const needMb = plan.memoryMb + extraGb * GB;
+	const fits = Object.entries(SERVER_TYPE_MEMORY_MB)
+		.filter(
+			([type, memoryMb]) =>
+				serverTypeFamily(type) === family && memoryMb >= needMb
+		)
+		.sort((a, b) => a[1] - b[1]);
+	return fits[0]?.[0] ?? null;
 };
 
 /**

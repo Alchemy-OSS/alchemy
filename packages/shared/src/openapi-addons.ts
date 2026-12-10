@@ -8,6 +8,7 @@ import {
 	LoadDatabaseDumpInputSchema,
 	UpdateDatabaseInputSchema,
 } from "./databases";
+import { PLAN_ADDON_ROUTES } from "./openapi-plan-addons";
 import { type ApiRoute, Ok, route, SERVER_PATH as S } from "./openapi-route";
 import {
 	EnablePrioritySupportInputSchema,
@@ -160,4 +161,10 @@ export const PRIORITY_SUPPORT_ROUTES: readonly ApiRoute[] = [
 			"Load the dump a restored backup put on the server over the live database; replaces its data",
 		tag: "Databases",
 	}),
+];
+
+/** Routes of the add-on products: the per-server ones and the plan add-ons. */
+export const ADDON_ROUTES: readonly ApiRoute[] = [
+	...PRIORITY_SUPPORT_ROUTES,
+	...PLAN_ADDON_ROUTES,
 ];

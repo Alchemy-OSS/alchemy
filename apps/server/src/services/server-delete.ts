@@ -13,6 +13,7 @@ import { ServerInvite } from "@alchemy/db/models/server-invite.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import { TrialAccount } from "@alchemy/db/models/trial-account.model";
 
+import { revokeAddonSubscription } from "../billing/plan-addon-polar";
 import { meterServerUntilNow } from "../billing/usage";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
@@ -119,6 +120,7 @@ export async function requestServerDeletion(
 		);
 	}
 	await billing.cancel(server);
+	await endPlanAddons(deps, server);
 	deps.bus.publishPublicStatusChange([server.subdomain]);
 	await queue.cancelQueued(serverId, "Server deleted");
 	await removeCollaboration(deps, serverId);
@@ -158,4 +160,33 @@ export async function requestServerDeletion(
 	});
 	await queue.enqueue(serverId, "destroy", { maxAttempts: 5 });
 	return updated ?? server;
+}
+
+/**
+ * The plan add-ons of a deleted server end with it: their subscriptions
+ * are revoked and its extra servers are deleted too.
+ */
+async function endPlanAddons(
+	deps: Pick<AppDeps, "billing" | "bus" | "queue" | "store">,
+	server: GameServerDoc
+): Promise<void> {
+	const addons = server.planAddons;
+	if (!addons) {
+		return;
+	}
+	await revokeAddonSubscription(
+		deps.billing.polar,
+		addons?.memorySubscriptionId
+	);
+	await revokeAddonSubscription(
+		deps.billing.polar,
+		addons?.serversSubscriptionId
+	);
+	const extra = await GameServer.find({
+		extraServerOf: server._id.toString(),
+		status: { $nin: ["deleted", "deleting"] },
+	}).exec();
+	for (const doc of extra) {
+		await requestServerDeletion(deps, doc, null, "Main server deleted");
+	}
 }

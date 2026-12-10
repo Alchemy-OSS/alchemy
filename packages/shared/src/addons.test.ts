@@ -62,6 +62,7 @@ describe("add-on catalog", () => {
 			"discord_bot",
 			"voice_mumble",
 			"priority_support",
+			"extra_memory",
 		]);
 		expect(UsageMeterStateSchema.options.slice(0, 4)).toEqual([
 			"running",

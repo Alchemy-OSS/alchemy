@@ -66,7 +66,7 @@ import {
 	UpdateNotificationChannelInputSchema,
 } from "./notifications";
 import { PlatformStatusDtoSchema } from "./observability";
-import { PRIORITY_SUPPORT_ROUTES } from "./openapi-addons";
+import { ADDON_ROUTES } from "./openapi-addons";
 import { BACKUP_ROUTES } from "./openapi-backups";
 import { FILE_ROUTES } from "./openapi-files";
 import { MEMBER_ROUTES } from "./openapi-members";
@@ -1133,7 +1133,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
 	...PRE_V5_ROUTES,
 	...V5_ROUTES,
 	...V6_ROUTES,
-	...PRIORITY_SUPPORT_ROUTES,
+	...ADDON_ROUTES,
 	...STEAM_UPDATE_ROUTES,
 	// Before V7_ROUTES: the v7 contract test expects those last.
 	...WALLET_ROUTES,

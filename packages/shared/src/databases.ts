@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { ADDON_PRICES } from "./addon-prices";
+
 /**
  * Databases add-on: a MySQL (MariaDB), PostgreSQL or Redis database that
  * runs beside the game on the server's own VM, for plugins such as
@@ -95,31 +97,33 @@ export interface DatabaseLimits {
 }
 
 /**
- * Limits of the databases add-ons. Every number marked PLACEHOLDER is the
- * owner's to decide and moves to `addon-prices.ts` (`ADDON_PRICES`) when
- * this branch is stacked on the add-ons catalog; nothing else holds them.
+ * Limits of the databases add-ons. The number of databases per engine and
+ * the Redis memory are the add-on's limits in `addon-prices.ts`
+ * (`ADDON_PRICES`); the comment on each other line says what it is based
+ * on. An engine's memory comes out of the server's own RAM.
  */
 export function databaseLimits(): DatabaseLimits {
 	return {
 		engines: {
 			mysql: {
-				maxDatabases: 5, // PLACEHOLDER: owner decides, moves to addon-prices.ts
-				memoryMb: 384, // PLACEHOLDER: owner decides, moves to addon-prices.ts
+				maxDatabases: ADDON_PRICES["database-mysql"].limits.maxPerServer,
+				memoryMb: 384, // smallest MariaDB that runs plugin loads (small buffer pool); $1.65 a month of memory
 			},
 			postgres: {
-				maxDatabases: 5, // PLACEHOLDER: owner decides, moves to addon-prices.ts
-				memoryMb: 384, // PLACEHOLDER: owner decides, moves to addon-prices.ts
+				maxDatabases: ADDON_PRICES["database-postgres"].limits.maxPerServer,
+				memoryMb: 384, // smallest PostgreSQL that runs plugin loads (small shared buffers); $1.65 a month of memory
 			},
 			redis: {
-				// Not a placeholder: Redis is one instance with one password.
+				// Redis is one instance with one password.
 				maxDatabases: 1,
-				memoryMb: 128, // PLACEHOLDER: owner decides, moves to addon-prices.ts
+				// Same memory as the Redis price is costed on.
+				memoryMb: ADDON_PRICES["database-redis"].limits.memoryMb,
 			},
 		},
 		outsideAccess: {
-			maxAllowListEntries: 10, // PLACEHOLDER: owner decides, moves to addon-prices.ts
-			minIpv4PrefixBits: 24, // PLACEHOLDER: owner decides, moves to addon-prices.ts
-			minIpv6PrefixBits: 64, // PLACEHOLDER: owner decides, moves to addon-prices.ts
+			maxAllowListEntries: 10, // a security limit, not a cost: a few home or office addresses
+			minIpv4PrefixBits: 24, // a security limit: no range wider than 256 addresses
+			minIpv6PrefixBits: 64, // a security limit: no range wider than one home network
 		},
 	};
 }

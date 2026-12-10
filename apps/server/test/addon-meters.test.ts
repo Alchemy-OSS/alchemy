@@ -28,6 +28,7 @@ describe("server add-on meters", () => {
 			"static-ip",
 			"extra-storage",
 			...SERVER_ADDON_METERS.map((meter) => meter.id),
+			"extra-memory",
 		]);
 		const mysql = METERED_ADDONS.find((addon) => addon.id === "database-mysql");
 		expect(mysql).toMatchObject({
@@ -64,6 +65,34 @@ describe("server add-on meters", () => {
 			"database-redis": 3,
 		});
 		expect(billedAddonIds({})).toEqual([]);
+	});
+
+	test("bill extra memory per GB only while a VM runs", () => {
+		const running = {
+			planAddons: { extraMemoryGb: 2, extraServers: 0 },
+			status: "active",
+		} as never;
+		const billed = billedAddonIds(running);
+		expect(billed).toEqual(["extra-memory"]);
+		expect(billedAddonUnits(running, billed)).toEqual({ "extra-memory": 2 });
+		for (const status of ["hibernated", "suspended", "queued"]) {
+			expect(
+				billedAddonIds({
+					planAddons: { extraMemoryGb: 2, extraServers: 0 },
+					status,
+				} as never)
+			).toEqual([]);
+		}
+		expect(
+			billedAddonIds({
+				planAddons: { extraMemoryGb: 2, extraServers: 0 },
+				status: "waking",
+				wakeCapacity: { since: new Date() },
+			} as never)
+		).toEqual([]);
+		const memory = ADDON_METERS.find((meter) => meter.id === "extra-memory");
+		expect(memory?.priceHourlyCents).toBe(549 / 730);
+		expect(memory?.priceMonthlyCents).toBe(549);
 	});
 
 	test("send the unit-minutes as their own event on the server's invoice", () => {

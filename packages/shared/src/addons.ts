@@ -2,10 +2,19 @@ import { z } from "zod";
 
 import {
 	ACCOUNT_ADDON_METERS,
+	PLAN_ADDON_METERS,
 	RESOURCE_ADDON_METER_STATES,
 	SERVER_ADDON_METERS,
 } from "./addon-meters";
-import { ADDON_PRICES, addonHourlyCents, addonPrice } from "./addon-prices";
+import {
+	ADDON_PRICES,
+	addonHourlyCents,
+	addonPrice,
+	EXTRA_MEMORY_PRICE,
+} from "./addon-prices";
+
+/** Meter state of extra memory, a plan add-on (`./plan-addons`). */
+const EXTRA_MEMORY_METER_STATE = PLAN_ADDON_METERS[0].meterState;
 
 /**
  * Server add-ons: optional extras a server owner switches on and pays for
@@ -136,6 +145,9 @@ export function addonMeterHourlyCents(state: string): number {
 	const handled = addonForMeterState(state);
 	if (handled) {
 		return handled.priceHourlyCents;
+	}
+	if (state === EXTRA_MEMORY_METER_STATE) {
+		return addonHourlyCents(EXTRA_MEMORY_PRICE);
 	}
 	const meter = [...SERVER_ADDON_METERS, ...ACCOUNT_ADDON_METERS].find(
 		(entry) => entry.meterState === state

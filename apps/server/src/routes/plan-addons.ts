@@ -1,0 +1,112 @@
+import {
+	CreateExtraServerInputSchema,
+	PlanAddonsApplyInputSchema,
+	PlanAddonsInputSchema,
+} from "@alchemy/shared/plan-addons";
+import { Hono } from "hono";
+
+import { PolarPlanAddonPayments } from "../billing/plan-addon-polar";
+
+import { notFound } from "../lib/errors";
+import { readJson } from "../lib/validate";
+import { serverFor } from "../services/access";
+import { assertConsent } from "../services/account-state";
+import { createExtraServer } from "../services/extra-servers";
+import { PlanAddonsService } from "../services/plan-addons";
+import {
+	MongoPlanAddonsStore,
+	type PlanAddonsStore,
+} from "../services/plan-addons-store";
+import { requestServerDeletion } from "../services/server-delete";
+import { requireUser } from "../services/session";
+import type { AppDeps, AppEnv } from "../types";
+
+/**
+ * Plan add-ons of a server, owner only (`@alchemy/shared/plan-addons`):
+ * the state, the quote of a change, the change itself (extra memory and
+ * extra servers, pro rata) and the creation of a paid extra server.
+ * Mounted only once the `plan-addons` feature is released.
+ */
+/** The service as the app wires it (MongoDB records, Polar payments). */
+export function defaultPlanAddons(deps: AppDeps): {
+	records: PlanAddonsStore;
+	service: PlanAddonsService;
+} {
+	const records = new MongoPlanAddonsStore();
+	const { polar } = deps.billing;
+	const service = new PlanAddonsService({
+		deleteExtraServer: async (serverId, userId) => {
+			const doc = await deps.store.findById(serverId);
+			if (!doc) {
+				throw notFound("Server not found");
+			}
+			await requestServerDeletion(deps, doc, userId, "Extra server removed");
+		},
+		payments: polar
+			? new PolarPlanAddonPayments({
+					polar,
+					products: deps.config.polarProducts,
+					successUrl: deps.config.polarSuccessUrl,
+				})
+			: null,
+		platformMode: deps.config.billingMode,
+		queue: deps.queue,
+		serverStore: deps.store,
+		startsPaused: deps.config,
+		store: records,
+	});
+	return { records, service };
+}
+
+export function createPlanAddonsRoutes(
+	deps: AppDeps,
+	{ records, service } = defaultPlanAddons(deps)
+) {
+	const app = new Hono<AppEnv>();
+	app.use("*", requireUser(deps));
+
+	app.get("/:id/plan-addons", async (c) => {
+		const { server } = await serverFor(c, "owner");
+		return c.json(await service.state(server));
+	});
+
+	app.post("/:id/plan-addons/quote", async (c) => {
+		const { server } = await serverFor(c, "owner");
+		const input = await readJson(c, PlanAddonsInputSchema);
+		return c.json(await service.quote(server, input));
+	});
+
+	app.put("/:id/plan-addons", async (c) => {
+		const { user } = c.var;
+		const { server } = await serverFor(c, "owner");
+		await assertConsent(user.id);
+		const input = await readJson(c, PlanAddonsApplyInputSchema);
+		return c.json(
+			await service.apply(server, input, {
+				email: user.email,
+				id: user.id,
+				name: user.name,
+			})
+		);
+	});
+
+	app.post("/:id/plan-addons/servers", async (c) => {
+		const { user } = c.var;
+		const { server } = await serverFor(c, "owner");
+		await assertConsent(user.id);
+		const input = await readJson(c, CreateExtraServerInputSchema);
+		const created = await createExtraServer(
+			{ queue: deps.queue, store: records },
+			server,
+			input,
+			user.id
+		);
+		deps.capacity.invalidate();
+		return c.json(
+			{ checkoutUrl: null, server: deps.store.toDto(created) },
+			201
+		);
+	});
+
+	return app;
+}

@@ -78,6 +78,22 @@ function gatedCalls(serverId: string): [string, string, unknown?][] {
 		["POST", `${databases}/db1/rotate-password`],
 		["POST", `${databases}/db1/load-dump`],
 		["PATCH", `/api/servers/${serverId}/backup-storage/quantity`, { gb: 5 }],
+		["GET", `/api/servers/${serverId}/plan-addons`],
+		[
+			"POST",
+			`/api/servers/${serverId}/plan-addons/quote`,
+			{ extraMemoryGb: 1, extraServers: 0 },
+		],
+		[
+			"PUT",
+			`/api/servers/${serverId}/plan-addons`,
+			{ acceptedDueNowCents: 0, extraMemoryGb: 1, extraServers: 0 },
+		],
+		[
+			"POST",
+			`/api/servers/${serverId}/plan-addons/servers`,
+			{ gameId: "minecraft-java", name: "Extra" },
+		],
 	];
 }
 

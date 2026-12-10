@@ -1,6 +1,10 @@
-import { SERVER_ADDON_METERS } from "@alchemy/shared/addon-meters";
-import { addonPrice } from "@alchemy/shared/addon-prices";
+import {
+	PLAN_ADDON_METERS,
+	SERVER_ADDON_METERS,
+} from "@alchemy/shared/addon-meters";
+import { addonPrice, EXTRA_MEMORY_PRICE } from "@alchemy/shared/addon-prices";
 import { addonMeterHourlyCents } from "@alchemy/shared/addons";
+import type { ServerStatus } from "@alchemy/shared/api";
 import type { UsageMeterState } from "@alchemy/shared/plans";
 
 import { ADDON_HANDLERS } from "./index";
@@ -71,8 +75,56 @@ function resourceMeter(
 	};
 }
 
-/** Handler add-ons first (their order is pinned by existing records), then the rest. */
+/**
+ * Statuses in which the server's VM exists (the usage meter's "running"
+ * rate): extra memory is only billed while it is in use.
+ */
+const VM_STATUSES: ReadonlySet<string> = new Set<ServerStatus>([
+	"provisioning",
+	"installing",
+	"active",
+	"waking",
+	"unreachable",
+	"hibernating",
+]);
+
+/** GB of extra memory on a server record (0: none). */
+export function serverExtraMemoryGb(server: AddonServerRecord): number {
+	const value = server.planAddons?.extraMemoryGb;
+	return typeof value === "number" && Number.isFinite(value) && value > 0
+		? Math.floor(value)
+		: 0;
+}
+
+/**
+ * Extra memory (a plan add-on): GB-minutes while a VM runs, at US$5.49 /
+ * 730 per GB hour. Asleep there is no VM and nothing to bill; a wake
+ * waiting for capacity has no VM either.
+ */
+function extraMemoryMeter(
+	meter: (typeof PLAN_ADDON_METERS)[number]
+): AddonMeter {
+	return {
+		billed: (server) =>
+			serverExtraMemoryGb(server) > 0 &&
+			!server.wakeCapacity &&
+			VM_STATUSES.has(server.status ?? ""),
+		id: meter.id,
+		priceHourlyCents: addonMeterHourlyCents(meter.meterState),
+		priceMonthlyCents: EXTRA_MEMORY_PRICE.monthlyCents,
+		recordKey: meter.recordKey,
+		select: { "planAddons.extraMemoryGb": 1, status: 1, wakeCapacity: 1 },
+		state: meter.meterState,
+		units: serverExtraMemoryGb,
+	};
+}
+
+/**
+ * Handler add-ons first (their order is pinned by existing records), then
+ * the catalog add-ons, then the plan add-ons.
+ */
 export const ADDON_METERS: readonly AddonMeter[] = [
 	...ADDON_HANDLERS.map(handlerMeter),
 	...SERVER_ADDON_METERS.map(resourceMeter),
+	...PLAN_ADDON_METERS.map(extraMemoryMeter),
 ];

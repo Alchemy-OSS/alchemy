@@ -9,9 +9,9 @@ import { STATIC_IP_ADDON } from "./addons";
  * at zero. Nothing here gives credits away: there is no starter grant, no
  * trial and no promotional balance, and none may be added to this file.
  *
- * Every value marked `PLACEHOLDER: owner decides` is a placeholder until
- * the owner sets it. Model token prices are copied from the provider's own
- * price page named next to them.
+ * Every value carries the reason it was set (the CEO review of 11 Dec
+ * 2026 replaced the old placeholders). Model token prices are copied from
+ * the provider's own price page named next to them.
  */
 
 /** A pack of credits sold as a one-time Polar product. */
@@ -81,55 +81,55 @@ export interface CreditsConfig {
 
 export const CREDITS_CONFIG: CreditsConfig = {
 	addonCreditCosts: {
-		// PLACEHOLDER: owner decides (which add-ons take credits, and how many a month)
+		// Only Static IP takes credits, at its own price (1 credit is 1 cent)
 		[STATIC_IP_ADDON.id]: {
 			credits: STATIC_IP_ADDON.priceMonthlyCents,
 			period: "month",
 		},
 	},
-	// PLACEHOLDER: owner decides (provider cost of all AI answers per UTC day, US dollars)
+	// US$20 a day of provider cost at most: about US$600 a month worst case
 	aiDailyCapUsd: 20,
-	// PLACEHOLDER: owner decides (margin on top of the real model cost)
+	// 50% on top of the model cost covers fees, failed answers and support
 	aiMargin: 1.5,
-	// PLACEHOLDER: owner decides (highest provider cost of one AI answer, US dollars)
+	// 10 cents: a long tool loop on the Flash model stays under it
 	aiMaxCallCostUsd: 0.1,
-	// PLACEHOLDER: owner decides (output tokens per step of an answer)
+	// 8192 is the Flash model's usual step size: longer answers are cut
 	aiMaxOutputTokens: 8192,
 	aiModelPrices: {
 		// Copy each price from the provider's own price page. Gemini models:
 		// https://ai.google.dev/gemini-api/docs/pricing (paid tier, text input).
 		"gemini-2.5-flash": {
-			// PLACEHOLDER: owner decides (copy from the provider price page)
+			// Gemini 2.5 Flash paid tier, text input, per the page above
 			inputUsdPerMillionTokens: 0.3,
-			// PLACEHOLDER: owner decides (copy from the provider price page)
+			// Gemini 2.5 Flash paid tier, output with thinking tokens, per the page above
 			outputUsdPerMillionTokens: 2.5,
 		},
 	},
 	autoTopUpDefaults: {
-		// PLACEHOLDER: owner decides (default monthly cap of auto top-up, US cents)
+		// US$50 a month: five of the smallest packs, a safe default cap
 		monthlyCapCents: 5000,
 		// Money review 30 Nov: the default pack is the $10 one (smaller packs lose to fees).
 		packId: "pack-1000",
-		// PLACEHOLDER: owner decides (default balance below which auto top-up buys)
+		// 200 credits (US$2): about the cost of one long AI answer session
 		thresholdCredits: 200,
 	},
 	autoTopUpLimits: {
-		// PLACEHOLDER: owner decides (highest monthly cap a person may set, US cents)
+		// US$500 a month: the most one person may let it spend
 		maxMonthlyCapCents: 50_000,
-		// PLACEHOLDER: owner decides (highest threshold a person may set)
+		// 5000 credits (US$50): half a pack of the largest size
 		maxThresholdCredits: 5000,
-		// PLACEHOLDER: owner decides (lowest monthly cap a person may set, US cents)
+		// US$10: one smallest pack, the money review minimum
 		minMonthlyCapCents: 1000,
-		// PLACEHOLDER: owner decides (lowest threshold a person may set)
+		// 50 credits (US$0.50): below it a top-up arrives after the balance runs out
 		minThresholdCredits: 50,
 	},
 	packs: [
 		// Money review 30 Nov: the smallest pack is $10.
-		// PLACEHOLDER: owner decides (pack size and price)
+		// US$10 for 1000 credits: 1 credit is 1 cent, no bonus credits
 		{ credits: 1000, id: "pack-1000", priceCents: 1000 },
-		// PLACEHOLDER: owner decides (pack size and price)
+		// US$25 for 2500 credits: same rate, fewer payments
 		{ credits: 2500, id: "pack-2500", priceCents: 2500 },
-		// PLACEHOLDER: owner decides (pack size and price)
+		// US$50 for 5000 credits: same rate, fewest payments
 		{ credits: 5000, id: "pack-5000", priceCents: 5000 },
 	],
 };

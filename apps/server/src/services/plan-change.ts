@@ -210,6 +210,17 @@ export function assertPlanRestartAllowed(
 	}
 }
 
+/** The price and limits of plan add-ons follow the plan: remove them first. */
+function assertNoPlanAddons(server: Pick<GameServerDoc, "planAddons">): void {
+	const addons = server.planAddons;
+	if ((addons?.extraMemoryGb ?? 0) > 0 || (addons?.extraServers ?? 0) > 0) {
+		throw conflict(
+			"Remove the extra memory and extra servers before changing the plan",
+			"plan_addons_active"
+		);
+	}
+}
+
 /**
  * Change a server's plan (F6): validate, move the subscription, persist
  * `planId` + `pendingPlanId`, then apply. Hibernated servers apply on the
@@ -241,6 +252,7 @@ export async function changeServerPlan(
 			"invalid_state"
 		);
 	}
+	assertNoPlanAddons(server);
 	if (await deps.queue.hasPendingJob(serverId, [...BLOCKING_JOBS])) {
 		throw conflict(
 			"Wait for the running infrastructure job to finish, then retry",

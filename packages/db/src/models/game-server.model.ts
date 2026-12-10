@@ -28,6 +28,10 @@ import type {
 	GameServerWakeCapacity,
 	GameServerWakeRequest,
 } from "./game-server-parts";
+import {
+	type GameServerPlanAddons,
+	gameServerPlanAddonsSchema,
+} from "./game-server-plan-addons";
 
 const { Schema } = mongoose;
 
@@ -131,6 +135,8 @@ export interface GameServerFields {
 	eula?: GameServerEula;
 	/** v4 F13: extra public ports. */
 	extraPorts: ExtraPort[];
+	/** Plan add-ons: id of the main server this one is an extra server of. */
+	extraServerOf?: string | null;
 	/**
 	 * GB of extra storage billed (the data disk above what the plan
 	 * includes, kept on a move to a smaller plan). Absent or 0: off. Only a
@@ -160,6 +166,8 @@ export interface GameServerFields {
 	ownershipTransfer?: GameServerOwnershipTransfer | null;
 	/** Target plan of an in-progress plan change (F6); cleared when applied. */
 	pendingPlanId: PlanId | null;
+	/** Plan add-ons (extra memory, extra servers); absent: none. */
+	planAddons?: GameServerPlanAddons | null;
 	planId: PlanId;
 	powerState: PowerState | null;
 	/** v4 F12: public status page settings (off by default). */
@@ -317,6 +325,8 @@ const gameServerSchema = new Schema<GameServerFields>(
 			),
 		},
 		extraPorts: { default: () => [], type: [extraPortSchema] },
+		// No default: the partial index only covers extra servers.
+		extraServerOf: { type: String },
 		// No default: absent means no extra storage.
 		extraStorageGb: { min: 0, type: Number },
 		gameId: { required: true, type: String },
@@ -346,6 +356,8 @@ const gameServerSchema = new Schema<GameServerFields>(
 		},
 		ownershipTransfer: { default: null, type: Schema.Types.Mixed },
 		pendingPlanId: { default: null, type: String },
+		// No default: absent means none (most servers).
+		planAddons: { type: gameServerPlanAddonsSchema },
 		planId: { required: true, type: String },
 		powerState: { default: null, enum: [...POWER_STATES, null], type: String },
 		publicStatus: {
@@ -428,6 +440,14 @@ gameServerSchema.index(
 		name: "custom_domain_unique",
 		partialFilterExpression: { "customDomains.host": { $type: "string" } },
 		unique: true,
+	}
+);
+/** Plan add-ons: the extra servers of a server. */
+gameServerSchema.index(
+	{ extraServerOf: 1 },
+	{
+		name: "extra_server_of",
+		partialFilterExpression: { extraServerOf: { $type: "string" } },
 	}
 );
 /** v4 F4: fleet views by agent build. */

@@ -1,4 +1,5 @@
 import {
+	PLAN_ADDON_METERS,
 	SERVER_ADDON_METERS,
 	type ServerAddonRecordKey,
 	usageRecordFieldNames,
@@ -17,8 +18,9 @@ export type UsageRecordStatus = (typeof USAGE_RECORD_STATUSES)[number];
 /**
  * Unit-minutes of each add-on paid with the plan that has no switch
  * handler (`@alchemy/shared/addon-meters`: 2 databases for 60 minutes count
- * 120), with the same reported and in-flight counters as Static IP. Absent
- * on older records (read as 0).
+ * 120), and of the plan add-ons (extra memory, GB-minutes), with the same
+ * reported and in-flight counters as Static IP. Absent on older records
+ * (read as 0).
  */
 export type ServerAddonMeterFields = {
 	[K in ServerAddonRecordKey as `minutes${K}` | `reportedMinutes${K}`]?: number;
@@ -84,7 +86,7 @@ export interface UsageRecordFields extends ServerAddonMeterFields {
 
 /** Schema paths of {@link ServerAddonMeterFields}, from the shared meter list. */
 const serverAddonMeterPaths = Object.fromEntries(
-	SERVER_ADDON_METERS.flatMap(({ recordKey }) => {
+	[...SERVER_ADDON_METERS, ...PLAN_ADDON_METERS].flatMap(({ recordKey }) => {
 		const names = usageRecordFieldNames(recordKey);
 		return [
 			[names.inflight, { default: null, type: Number }],

@@ -3,6 +3,10 @@ import { createPolarClient } from "@alchemy/auth/lib/payments";
 import { createDb, syncIndexes } from "@alchemy/db";
 import { agentBuildId } from "@alchemy/infra/bundle-hash";
 import { MAX_CONCURRENT_UPLOADS_PER_USER } from "@alchemy/shared/api";
+import {
+	PlanAddonWebhooks,
+	withPlanAddonWebhooks,
+} from "./billing/plan-addon-webhooks";
 import { BillingService } from "./billing/service";
 import { type AppConfig, loadConfig } from "./config";
 import { createCreditsServices } from "./credits";
@@ -121,7 +125,10 @@ export async function createServices(
 			polarProducts: config.polarProducts,
 			...(sendResetPassword ? { sendResetPassword } : {}),
 			...(sendVerificationEmail ? { sendVerificationEmail } : {}),
-			webhooks: billing.webhookHandlers(),
+			webhooks: withPlanAddonWebhooks(
+				billing.webhookHandlers(),
+				new PlanAddonWebhooks({ queue, store })
+			),
 		}
 	);
 	let hub: TunnelHub | null = null;

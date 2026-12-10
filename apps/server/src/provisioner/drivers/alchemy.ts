@@ -11,6 +11,7 @@ import { formatExtraPortsEnv } from "@alchemy/shared/ports";
 import { supportsWakeOnConnect } from "../../lib/game-rules";
 import { createLogger } from "../../lib/logger";
 import { sftpActive } from "../../lib/runtime-config";
+import { stackServerType } from "../../lib/server-type";
 import { stripAnsi } from "../job-log";
 import { startsVm } from "../lifecycle";
 import {
@@ -113,8 +114,6 @@ export function keepsVmDown(
 
 /** A real Hetzner server id: positive, no leading zero (rejects "0"). */
 const NUMERIC_ID = /^[1-9]\d{0,11}$/;
-/** A Hetzner server type name (`cpx31`), as `GS_SERVER_TYPE` accepts it. */
-const SERVER_TYPE = /^[a-z]{2,4}\d{1,3}$/;
 
 /**
  * v5 B1 shrank plan Volumes: a Volume that exists without a recorded size
@@ -297,7 +296,6 @@ export class AlchemyDriver implements ProvisionDriver {
 		firewallId: string | null = null
 	): GameServerStackEnv {
 		const { server } = ctx;
-		const override = server.serverTypeOverride ?? null;
 		const down = keepsVmDown(ctx);
 		const extraPorts = formatExtraPortsEnv(server.extraPorts ?? []);
 		const label =
@@ -319,9 +317,9 @@ export class AlchemyDriver implements ProvisionDriver {
 			GS_PLAN_ID: server.planId,
 			GS_RUNNING: down ? "false" : "true",
 			GS_SERVER_ID: server._id.toString(),
-			// v5 B3: a capacity fallback wake runs on a CPX type with the same RAM.
-			GS_SERVER_TYPE:
-				override && SERVER_TYPE.test(override) && !down ? override : undefined,
+			// v5 B3: a capacity fallback wake runs on a CPX type with the same RAM;
+			// extra memory (a plan add-on) runs on a larger type of the same family.
+			GS_SERVER_TYPE: down ? undefined : stackServerType(server),
 			// v4 F9: 2022/tcp only once the agent runs the SFTP server.
 			GS_SFTP_ENABLED: sftpActive(server, server.agent?.features)
 				? "1"

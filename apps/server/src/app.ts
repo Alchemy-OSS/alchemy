@@ -45,6 +45,7 @@ import { createMemberRoutes } from "./routes/members";
 import { createModRoutes } from "./routes/mods";
 import { createNotificationRoutes } from "./routes/notifications";
 import { createOpenApiRoutes } from "./routes/openapi";
+import { createPlanAddonsRoutes } from "./routes/plan-addons";
 import { createPlatformRoutes } from "./routes/platform";
 import { createPlayerRoutes } from "./routes/players";
 import { createPrioritySupportRoutes } from "./routes/priority-support";
@@ -432,6 +433,10 @@ export function createApp(deps: AppDeps) {
 			sellExtraSpace: released("backup-storage"),
 		})
 	);
+	// Plan add-ons (extra memory, extra servers): mounted once released.
+	if (released("plan-addons")) {
+		app.route("/api/servers", createPlanAddonsRoutes(deps));
+	}
 	// v7 P1: crash incidents.
 	app.route("/api/servers", createCrashRoutes(deps));
 	// Hung server detection setting.

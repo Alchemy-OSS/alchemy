@@ -111,16 +111,22 @@ describe("add-on prices", () => {
 		expect(addonHourlyCents({ hourlyCents: 0.7, monthlyCents: 499 })).toBe(0.7);
 	});
 
-	it("marks every number except the two existing prices as a placeholder", () => {
+	it("has no placeholder left and states a cost basis on every number", () => {
 		const source = readFileSync(
 			new URL("./addon-prices.ts", import.meta.url),
 			"utf8"
 		);
+		const databases = readFileSync(
+			new URL("./databases.ts", import.meta.url),
+			"utf8"
+		);
+		expect(source).not.toContain("PLACEHOLDER");
+		expect(databases).not.toContain("PLACEHOLDER");
 		const start = source.indexOf("export const ADDON_PRICES");
 		const end = source.indexOf("} as const satisfies", start);
 		const table = source.slice(start, end).split("\n");
 		let current = "";
-		const unmarked: string[] = [];
+		const unexplained: string[] = [];
 		for (const line of table) {
 			const [, key] = line.match(PRICE_ROW_KEY) ?? [];
 			if (key) {
@@ -128,16 +134,17 @@ describe("add-on prices", () => {
 				continue;
 			}
 			const number = NUMBER_VALUE.test(line);
+			// The two existing prices explain themselves on the line above.
 			const existing = current === "static-ip" || current === "extra-storage";
-			if (number && !existing && !line.includes("PLACEHOLDER: owner decides")) {
-				unmarked.push(`${current}: ${line.trim()}`);
+			if (number && !existing && !line.includes("// ")) {
+				unexplained.push(`${current}: ${line.trim()}`);
 			}
 		}
-		expect(unmarked).toEqual([]);
+		expect(unexplained).toEqual([]);
 		const grace = source
 			.split("\n")
 			.find((line) => line.startsWith("export const ADDON_CREDITS_GRACE_DAYS"));
-		expect(grace).toContain("PLACEHOLDER: owner decides");
+		expect(grace).toContain("// ");
 	});
 });
 

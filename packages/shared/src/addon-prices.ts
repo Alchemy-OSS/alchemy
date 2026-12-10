@@ -6,9 +6,13 @@
  * Prices are in US cents. 1 credit is 1 US cent, so the credit price of an
  * add-on is the same number as its cents price (see {@link addonCredits}).
  *
- * Every number the owner has not decided yet is marked
- * `// PLACEHOLDER: owner decides`. The two existing prices (Static IP and
- * extra storage) are the prices in production and are not placeholders.
+ * Each price and limit is our cost plus a margin; the comment on its line
+ * says what it was costed on. Costs (2026-12, Helsinki, Hetzner's prices
+ * times 1.19 for euros to dollars with a buffer): memory on a shared CPX
+ * server about $4.39 per GB a month (cpx42, EUR 58.99 for 16 GB), one
+ * vCPU about $8.77 a month (same server, 8 vCPU), a Volume $0.068 per GB
+ * a month, object storage under 1 cent per GB a month, extra traffic
+ * $0.0012 per GB. Payment fees take about 8% of a sale on top.
  *
  * This file imports nothing, so `./addons` (imported by `./plans`) can read
  * it without an import cycle.
@@ -60,7 +64,7 @@ export interface AddonPrice {
  * credits. The add-on shows "payment needed" during these days and is
  * removed after them.
  */
-export const ADDON_CREDITS_GRACE_DAYS = 7; // PLACEHOLDER: owner decides
+export const ADDON_CREDITS_GRACE_DAYS = 7; // keeping the data a week costs cents
 
 /**
  * The price table, keyed by add-on id (the fixed ids of the add-ons wave).
@@ -70,40 +74,40 @@ export const ADDON_CREDITS_GRACE_DAYS = 7; // PLACEHOLDER: owner decides
 export const ADDON_PRICES = {
 	"backup-storage": {
 		limits: {
-			maxGbPerServer: 1000, // PLACEHOLDER: owner decides
+			maxGbPerServer: 1000, // at most about $6 of object storage a month
 		},
-		monthlyCents: 5, // PLACEHOLDER: owner decides
+		monthlyCents: 5, // object storage under 1 cent per GB, so 80% or more margin
 		unit: "gb",
 	},
 	"database-mysql": {
 		limits: {
-			maxPerServer: 5, // PLACEHOLDER: owner decides
+			maxPerServer: 5, // databases share one engine, so more cost no memory; 5 bounds backups
 		},
-		monthlyCents: 199, // PLACEHOLDER: owner decides
+		monthlyCents: 199, // the engine's 384 MB of memory costs $1.65 a month: 17% margin
 		unit: "database",
 	},
 	"database-postgres": {
 		limits: {
-			maxPerServer: 5, // PLACEHOLDER: owner decides
+			maxPerServer: 5, // databases share one engine, so more cost no memory; 5 bounds backups
 		},
-		monthlyCents: 199, // PLACEHOLDER: owner decides
+		monthlyCents: 199, // the engine's 384 MB of memory costs $1.65 a month: 17% margin
 		unit: "database",
 	},
 	"database-redis": {
 		limits: {
-			maxPerServer: 1, // PLACEHOLDER: owner decides
-			memoryMb: 256, // PLACEHOLDER: owner decides
+			maxPerServer: 1, // one instance with one password
+			memoryMb: 256, // enough for plugin caches; costs $1.10 a month
 		},
-		monthlyCents: 149, // PLACEHOLDER: owner decides
+		monthlyCents: 149, // 256 MB at $1.10 a month: 26% margin
 		unit: "instance",
 	},
 	"discord-bot": {
 		limits: {
-			cpuPercent: 25, // PLACEHOLDER: owner decides
-			maxPerServer: 1, // PLACEHOLDER: owner decides
-			memoryMb: 256, // PLACEHOLDER: owner decides
+			cpuPercent: 25, // a quarter vCPU, about $2.19 a month at most
+			maxPerServer: 1, // one bot per server
+			memoryMb: 256, // enough for a Node or Python bot
 		},
-		monthlyCents: 299, // PLACEHOLDER: owner decides
+		monthlyCents: 399, // 256 MB ($1.10) and a quarter vCPU ($2.19) at full load: 17% margin
 		unit: "bot",
 	},
 	"extra-storage": {
@@ -114,7 +118,7 @@ export const ADDON_PRICES = {
 	},
 	"priority-support": {
 		// Requests are answered first; no reply time is promised.
-		monthlyCents: 999, // PLACEHOLDER: owner decides
+		monthlyCents: 999, // about 10 minutes of staff time a month
 	},
 	"static-ip": {
 		// Existing price (v5 B2), not a placeholder.
@@ -123,22 +127,35 @@ export const ADDON_PRICES = {
 	},
 	"voice-mumble": {
 		limits: {
-			maxPerServer: 1, // PLACEHOLDER: owner decides
-			slots: 25, // PLACEHOLDER: owner decides
+			maxPerServer: 1, // one voice server per game server
+			slots: 25, // 25 voice users use about 2 Mbit/s, covered by included traffic
 		},
-		monthlyCents: 199, // PLACEHOLDER: owner decides
+		monthlyCents: 199, // about 64 MB ($0.28) and traffic Hetzner includes: margin covers support
 		unit: "voice-server",
 	},
 	website: {
 		limits: {
-			maxPerServer: 1, // PLACEHOLDER: owner decides
-			storageMb: 1024, // PLACEHOLDER: owner decides
-			trafficGbPerMonth: 100, // PLACEHOLDER: owner decides
+			maxPerServer: 1, // one site per server
+			storageMb: 1024, // 1 GB on the Volume costs $0.07 a month
+			trafficGbPerMonth: 100, // 100 GB of traffic costs at most $0.12 a month
 		},
-		monthlyCents: 299, // PLACEHOLDER: owner decides
+		monthlyCents: 299, // about $0.75 of memory, storage and traffic: margin covers support
 		unit: "site",
 	},
 } as const satisfies Record<string, AddonPrice>;
+
+/**
+ * Extra memory, a plan add-on (`./plan-addons`): sold per GB a month on a
+ * server's plan; hourly billing charges monthly / 730 per GB and running
+ * hour. Kept out of {@link ADDON_PRICES} because it is not in the add-ons
+ * catalog: it belongs to the plan. US$5.49 is just above the per-GB price
+ * of the 16 GB plan ($84.99, $5.31) and the 32 GB plan ($159.99, $5.00),
+ * so a bigger plan stays the better deal.
+ */
+export const EXTRA_MEMORY_PRICE = {
+	monthlyCents: 549, // memory costs about $4.39 per GB a month: 20% margin
+	unit: "gb",
+} as const satisfies AddonPrice;
 
 /** Ids that have a price row. */
 export type PricedAddonId = keyof typeof ADDON_PRICES;

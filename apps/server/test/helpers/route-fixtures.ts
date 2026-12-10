@@ -170,6 +170,14 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	},
 	"POST /api/servers/{id}/notifications/{nid}/test": NO_BODY,
 	"POST /api/servers/{id}/plan": { planId: "blaze" },
+	"POST /api/servers/{id}/plan-addons/quote": {
+		extraMemoryGb: 1,
+		extraServers: 0,
+	},
+	"POST /api/servers/{id}/plan-addons/servers": {
+		gameId: "minecraft-java",
+		name: "Fixture extra",
+	},
 	"POST /api/servers/{id}/players/action": { action: "kick", name: "Steve" },
 	"POST /api/servers/{id}/power": { action: "restart" },
 	"POST /api/servers/{id}/redeploy": NO_BODY,
@@ -207,6 +215,11 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"POST /api/servers/{id}/worlds/reset": {},
 	"PUT /api/servers/{id}/backups/exclude": { presets: ["logs"] },
 	"PUT /api/servers/{id}/files/content": { content: "x", path: "a.txt" },
+	"PUT /api/servers/{id}/plan-addons": {
+		acceptedDueNowCents: 0,
+		extraMemoryGb: 1,
+		extraServers: 0,
+	},
 	"PUT /api/servers/{id}/source-mods/admins": { admins: [] },
 	"PUT /api/servers/{id}/unresponsive": { action: "restart" },
 };
