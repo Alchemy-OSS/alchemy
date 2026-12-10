@@ -9,6 +9,17 @@
 @import "./surfaces.css";
 
 /*
+ * The sidebar and the page outline sit on the canvas, like the site's own
+ * navigation: no tinted panel and no vertical rules. Their text lines up with
+ * the 24px gutter of the header and the footer. Spacing alone sets them apart
+ * from the page.
+ */
+#nd-sidebar {
+  background-color: transparent;
+  border-inline-end-width: 0;
+}
+
+/*
  * The docs wear the main site's design. Fumadocs reads its own `fd` tokens,
  * so every one of them points at a site token from tokens.css, including the
  * ones its stock theme sets for callouts, overlays and the dark sidebar.
@@ -52,17 +63,6 @@
   --fd-layout-width: 1760px;
 }
 
-/*
- * The sidebar and the page outline sit on the canvas, like the site's own
- * navigation: no tinted panel and no vertical rules. Their text lines up with
- * the 24px gutter of the header and the footer. Spacing alone sets them apart
- * from the page.
- */
-#nd-sidebar {
-  background-color: transparent;
-  border-inline-end-width: 0;
-}
-
 /* No rules inside the sidebar either: not above its footer, not along the
  * edge of the phone drawer (its shadow is the edge). */
 :is(#nd-sidebar, #nd-sidebar-mobile) .border-t {
@@ -99,6 +99,33 @@
  */
 :is(#nd-toc, [data-toc-popover-content]) .stroke-fd-foreground\/10 {
   stroke: transparent;
+}
+
+/*
+ * Inks of the Mermaid charts (scripts/render-diagrams.ts). They follow the
+ * theme, so one drawing serves light and dark.
+ */
+.diagram {
+  --dg-surface: var(--color-fd-background);
+  --dg-fill: var(--color-fd-card);
+  --dg-fill-2: var(--color-fd-muted);
+  --dg-text: var(--color-fd-foreground);
+  --dg-muted: var(--color-fd-muted-foreground);
+  --dg-border: color-mix(in oklch, var(--color-fd-foreground) 26%, transparent);
+  --dg-line: color-mix(in oklch, var(--color-fd-foreground) 55%, transparent);
+  --dg-accent: var(--color-fd-foreground);
+}
+
+/*
+ * A chart fills the column up to its drawn size (`--dg-w`, set by the Mermaid
+ * component). It never shrinks below 72% of it, where the text would get too
+ * small to read: on a narrow screen it scrolls sideways instead.
+ */
+.diagram > svg {
+  display: block;
+  height: auto;
+  margin-inline: auto;
+  min-width: calc(var(--dg-w, 0px) * 0.72);
 }
 
 /*
@@ -291,33 +318,6 @@ html > body[data-scroll-locked] {
  */
 [data-toc-popover][data-closed] > header {
   border-bottom-width: 0;
-}
-
-/*
- * Inks of the Mermaid charts (scripts/render-diagrams.ts). They follow the
- * theme, so one drawing serves light and dark.
- */
-.diagram {
-  --dg-surface: var(--color-fd-background);
-  --dg-fill: var(--color-fd-card);
-  --dg-fill-2: var(--color-fd-muted);
-  --dg-text: var(--color-fd-foreground);
-  --dg-muted: var(--color-fd-muted-foreground);
-  --dg-border: color-mix(in oklch, var(--color-fd-foreground) 26%, transparent);
-  --dg-line: color-mix(in oklch, var(--color-fd-foreground) 55%, transparent);
-  --dg-accent: var(--color-fd-foreground);
-}
-
-/*
- * A chart fills the column up to its drawn size (`--dg-w`, set by the Mermaid
- * component). It never shrinks below 72% of it, where the text would get too
- * small to read: on a narrow screen it scrolls sideways instead.
- */
-.diagram > svg {
-  display: block;
-  height: auto;
-  margin-inline: auto;
-  min-width: calc(var(--dg-w, 0px) * 0.72);
 }
 
 /* Excalidraw's own dark mode: the sketch is inverted, hues kept. */
