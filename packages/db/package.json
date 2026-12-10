@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@alchemy/shared": "workspace:*",
-    "mongoose": "^9.9.5"
+    "mongoose": "^9.13.4"
   },
   "devDependencies": {
     "@alchemy/config": "workspace:*",
