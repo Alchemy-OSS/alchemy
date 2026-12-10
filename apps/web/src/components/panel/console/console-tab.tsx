@@ -10,7 +10,6 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@alchemy/ui/components/dropdown-menu";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import {
 	Copy,
@@ -26,8 +25,10 @@ import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SkeletonBox } from "skullet/react";
 import { toast } from "sonner";
 
+import { SKULLET_BLOCK } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -80,13 +81,16 @@ import {
 import { useConsolePins } from "./saved-commands";
 import { useConsoleRegistrations } from "./use-console-registrations";
 import { useConsoleStream, useConsoleViewPrefs } from "./use-console-stream";
+import { useNarrowViewport } from "./use-narrow-viewport";
 import type {
 	ConsoleSearchController,
 	ConsoleSearchResults,
 } from "./xterm-view";
 
 const XtermView = dynamic(() => import("./xterm-view"), {
-	loading: () => <Skeleton className="h-full w-full rounded-none" />,
+	loading: () => (
+		<SkeletonBox height="var(--console-h,55vh)" radius={0} width="100%" />
+	),
 	ssr: false,
 });
 
@@ -99,21 +103,6 @@ const EMPTY_SEARCH: ConsoleSearchState = {
 	regex: false,
 	term: "",
 };
-
-const NARROW_QUERY = "(max-width: 639px)";
-
-/** True below the `sm` breakpoint (phones). */
-function useNarrowViewport(): boolean {
-	const [narrow, setNarrow] = useState(false);
-	useEffect(() => {
-		const media = window.matchMedia(NARROW_QUERY);
-		const update = () => setNarrow(media.matches);
-		update();
-		media.addEventListener("change", update);
-		return () => media.removeEventListener("change", update);
-	}, []);
-	return narrow;
-}
 
 /** Plain-text console for screen readers (U5): one list item per line, polite live region. */
 function ScreenReaderLog({
@@ -368,7 +357,7 @@ function ConsoleOutput({
 		return <ScreenReaderLog fontSize={view.fontSize} subscribe={subscribe} />;
 	}
 	return (
-		<div aria-label="Server console output" role="log">
+		<div aria-label="Server console output" role="log" {...SKULLET_BLOCK}>
 			<XtermView
 				className="h-[var(--console-h,55vh)] min-h-72 w-full overflow-hidden bg-black p-2 sm:p-3"
 				fontSize={view.fontSize}

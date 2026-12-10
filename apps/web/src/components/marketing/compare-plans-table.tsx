@@ -1,0 +1,110 @@
+"use client";
+
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@alchemy/ui/components/table";
+import { cn } from "@alchemy/ui/lib/utils";
+import { useCallback, useState } from "react";
+
+export interface ComparePlan {
+	id: string;
+	name: string;
+}
+
+export interface CompareRow {
+	/** One cell per plan, in the same order as `plans`. */
+	cells: React.ReactNode[];
+	key: string;
+	label: React.ReactNode;
+	/** Plain-number rows line their digits up. */
+	numeric?: boolean;
+}
+
+const TOGGLE =
+	"h-9 rounded-full px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
+const TOGGLE_ON = "bg-foreground text-background";
+const TOGGLE_OFF =
+	"text-muted-foreground hover:bg-subtle hover:text-foreground";
+
+/**
+ * Every plan side by side. From `md` up all plan columns share the width and
+ * long text wraps, so the table never scrolls sideways. Below `md` it shows
+ * the labels and one plan at a time, picked with the toggles above it.
+ */
+export function ComparePlansTable({
+	plans,
+	rows,
+}: {
+	plans: ComparePlan[];
+	rows: CompareRow[];
+}) {
+	const [active, setActive] = useState(0);
+	const onPick = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
+		setActive(Number(event.currentTarget.dataset.index));
+	}, []);
+	const hiddenOnPhone = (index: number) => index !== active && "max-md:hidden";
+
+	return (
+		<>
+			<fieldset className="mb-4 flex flex-wrap gap-1.5 md:hidden">
+				<legend className="sr-only">Plan to show</legend>
+				{plans.map((plan, index) => (
+					<button
+						aria-pressed={index === active}
+						className={cn(TOGGLE, index === active ? TOGGLE_ON : TOGGLE_OFF)}
+						data-index={index}
+						key={plan.id}
+						onClick={onPick}
+						type="button"
+					>
+						{plan.name}
+					</button>
+				))}
+			</fieldset>
+			<Table className="lg:table-fixed">
+				<TableHeader>
+					<TableRow>
+						<TableHead className="w-[45%] text-muted-foreground md:w-auto lg:w-56">
+							Plan
+						</TableHead>
+						{plans.map((plan, index) => (
+							<TableHead
+								className={cn(
+									"py-4 font-[450] text-foreground text-lg tracking-[-0.03em]",
+									hiddenOnPhone(index)
+								)}
+								key={plan.id}
+							>
+								{plan.name}
+							</TableHead>
+						))}
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{rows.map((row) => (
+						<TableRow key={row.key}>
+							<TableCell className="whitespace-normal">{row.label}</TableCell>
+							{row.cells.map((cell, index) => (
+								<TableCell
+									className={cn(
+										"whitespace-normal",
+										row.numeric && "tabular-nums",
+										hiddenOnPhone(index)
+									)}
+									key={plans[index]?.id ?? index}
+								>
+									{cell}
+								</TableCell>
+							))}
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</>
+	);
+}

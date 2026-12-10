@@ -1,14 +1,15 @@
 "use client";
 
+import type { FsSearchResult } from "@alchemy/shared/file-search";
 import { Button } from "@alchemy/ui/components/button";
 import { Input } from "@alchemy/ui/components/input";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { FileSearch, FolderOpen, TriangleAlert, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
 
+import { SkeletonOf, useIsSample } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { isImeComposing } from "@/lib/ime";
 import {
@@ -25,6 +26,7 @@ import {
 import { formatBytes } from "@/lib/panel/format";
 import { dirname, filesHref } from "@/lib/panel/paths";
 import { panelKeys } from "@/lib/panel/queries";
+import { SAMPLE_CONTENT_SEARCH, SAMPLE_NAME_SEARCH } from "./skeleton-samples";
 
 /** Results are cached briefly so going back and forth stays instant. */
 const SEARCH_STALE_MS = 30_000;
@@ -161,6 +163,8 @@ function ResultGroup({
 }) {
 	const nameNeedle = request.name ?? "";
 	const contentNeedle = request.content ?? "";
+	// The skeleton's sample rows must not prefetch their made-up paths.
+	const prefetch = useIsSample() ? false : undefined;
 	return (
 		<li className="grid gap-1 py-2">
 			<div className="flex min-w-0 items-center gap-2">
@@ -169,6 +173,7 @@ function ResultGroup({
 					href={
 						searchResultHref(base, group.path, group.lines[0]?.line) as Route
 					}
+					prefetch={prefetch}
 				>
 					<Highlighted
 						caseSensitive={false}
@@ -183,6 +188,7 @@ function ResultGroup({
 					aria-label={`Show ${group.path} in its folder`}
 					className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
 					href={filesHref(base, { path: dirname(group.path) }) as Route}
+					prefetch={prefetch}
 					title="Show in folder"
 				>
 					<FolderOpen className="size-3.5" />
@@ -195,6 +201,7 @@ function ResultGroup({
 							<Link
 								className="flex gap-3 rounded-md px-2 py-1 font-mono text-xs hover:bg-foreground/[0.05]"
 								href={searchResultHref(base, group.path, item.line) as Route}
+								prefetch={prefetch}
 							>
 								{/* Name = "<path>, line <N> <preview>": the preview tells matches apart. */}
 								<span className="sr-only">{`${group.path}, line `}</span>
@@ -214,6 +221,44 @@ function ResultGroup({
 				</ul>
 			) : null}
 		</li>
+	);
+}
+
+function SearchResultList({
+	base,
+	request,
+	result,
+}: {
+	base: string;
+	request: FileSearchRequest;
+	result: FsSearchResult;
+}) {
+	const groups = groupSearchMatches(result.matches);
+	return (
+		<>
+			{groups.length === 0 ? (
+				<p className="px-3 py-6 text-center text-muted-foreground text-sm">
+					No matches.
+				</p>
+			) : (
+				<ul className="px-3">
+					{groups.map((group) => (
+						<ResultGroup
+							base={base}
+							group={group}
+							key={group.path}
+							request={request}
+						/>
+					))}
+				</ul>
+			)}
+			{result.truncated ? (
+				<p className="px-3 py-2 text-muted-foreground text-xs">
+					Results truncated after scanning {result.scanned} entries. Search a
+					smaller folder or use a more specific term.
+				</p>
+			) : null}
+		</>
 	);
 }
 
@@ -265,14 +310,6 @@ export function FileSearchResults({
 				Keep typing to search file names, or press Enter to search inside files.
 			</p>
 		);
-	} else if (query.isPending) {
-		body = (
-			<div className="space-y-2 p-3">
-				{["a", "b", "c"].map((key) => (
-					<Skeleton className="h-8 bg-background" key={key} />
-				))}
-			</div>
-		);
 	} else if (query.isError) {
 		body = (
 			<p
@@ -284,32 +321,18 @@ export function FileSearchResults({
 			</p>
 		);
 	} else {
-		const groups = groupSearchMatches(query.data.matches);
 		body = (
-			<>
-				{groups.length === 0 ? (
-					<p className="px-3 py-6 text-center text-muted-foreground text-sm">
-						No matches.
-					</p>
-				) : (
-					<ul className="px-3">
-						{groups.map((group) => (
-							<ResultGroup
-								base={base}
-								group={group}
-								key={group.path}
-								request={request}
-							/>
-						))}
-					</ul>
+			<SkeletonOf
+				className="[--skullet-base:var(--background)]"
+				data={query.data}
+				id="panel-file-search"
+				label="Searching files"
+				sample={request.content ? SAMPLE_CONTENT_SEARCH : SAMPLE_NAME_SEARCH}
+			>
+				{(result) => (
+					<SearchResultList base={base} request={request} result={result} />
 				)}
-				{query.data.truncated ? (
-					<p className="px-3 py-2 text-muted-foreground text-xs">
-						Results truncated after scanning {query.data.scanned} entries.
-						Search a smaller folder or use a more specific term.
-					</p>
-				) : null}
-			</>
+			</SkeletonOf>
 		);
 	}
 

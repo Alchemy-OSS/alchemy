@@ -1,15 +1,15 @@
 "use client";
 
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import type { BeforeMount, OnMount } from "@monaco-editor/react";
 import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useRef } from "react";
+import { SkeletonBox } from "skullet/react";
 
 import { languageForPath } from "@/lib/panel/paths";
 
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
-	loading: () => <Skeleton className="h-full w-full rounded-none" />,
+	loading: () => <SkeletonBox height="100%" radius={0} width="100%" />,
 	ssr: false,
 });
 

@@ -13,11 +13,11 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@alchemy/ui/components/select";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useId } from "react";
 import { toast } from "sonner";
 
+import { SkeletonOf } from "@/components/skullet";
 import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
 import { panelKeys } from "@/lib/panel/queries";
 import {
@@ -29,6 +29,7 @@ import {
 import { unresponsiveApi } from "@/lib/panel/unresponsive-api";
 
 import { usePanel } from "../panel-context";
+import { SAMPLE_UNRESPONSIVE } from "./skeleton-samples";
 
 function optionLabel(value: UnresponsiveAction): string {
 	return unresponsiveOption(value).label;
@@ -117,9 +118,7 @@ export function UnresponsiveSetting() {
 		return null;
 	}
 	let body: React.ReactNode;
-	if (query.isPending) {
-		body = <Skeleton className="h-16" />;
-	} else if (query.isError) {
+	if (query.isError) {
 		body = (
 			<p className="text-muted-foreground text-sm">
 				Couldn't load this setting: {errorMessage(query.error)}
@@ -127,11 +126,20 @@ export function UnresponsiveSetting() {
 		);
 	} else {
 		body = (
-			<SettingBody
-				onChange={onChange}
-				saving={save.isPending}
-				settings={query.data}
-			/>
+			<SkeletonOf
+				data={query.data}
+				id="panel-unresponsive"
+				label="Loading this setting"
+				sample={SAMPLE_UNRESPONSIVE}
+			>
+				{(settings) => (
+					<SettingBody
+						onChange={onChange}
+						saving={save.isPending}
+						settings={settings}
+					/>
+				)}
+			</SkeletonOf>
 		);
 	}
 	return <CardContent className="border-t py-4">{body}</CardContent>;

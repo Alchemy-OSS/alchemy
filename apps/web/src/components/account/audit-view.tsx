@@ -26,7 +26,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@alchemy/ui/components/select";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import {
 	Table,
 	TableBody,
@@ -40,6 +39,7 @@ import { Download, Loader2 } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
 
 import { activityIcon } from "@/components/activity/activity-meta";
+import { SkeletonOf } from "@/components/skullet";
 import {
 	AUDIT_PAGE_SIZE,
 	auditActorLabel,
@@ -51,6 +51,8 @@ import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
+
+import { SAMPLE_AUDIT } from "./skeleton-samples";
 
 const ALL_SERVERS = "all";
 
@@ -106,6 +108,61 @@ function AuditRow({ entry }: { entry: AccountAuditEntryDto }) {
 	);
 }
 
+/** The loaded entries: the table with its "Load older" button, or the empty state. */
+function AuditEntries({
+	entries,
+	hasMore,
+	loadingMore,
+	onMore,
+}: {
+	entries: AccountAuditEntryDto[];
+	hasMore: boolean;
+	loadingMore: boolean;
+	onMore: () => void;
+}) {
+	if (entries.length === 0) {
+		return (
+			<Empty>
+				<EmptyHeader>
+					<EmptyTitle>No activity yet</EmptyTitle>
+					<EmptyDescription>
+						Sign-ins, security changes and actions on your servers show up here.
+					</EmptyDescription>
+				</EmptyHeader>
+			</Empty>
+		);
+	}
+	return (
+		<div className="grid gap-4">
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead>When</TableHead>
+						<TableHead>Event</TableHead>
+						<TableHead>Where</TableHead>
+						<TableHead>Who</TableHead>
+						<TableHead>IP address</TableHead>
+						<TableHead>Device</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{entries.map((entry) => (
+						<AuditRow entry={entry} key={entry.id} />
+					))}
+				</TableBody>
+			</Table>
+			{hasMore ? (
+				<div className="flex justify-center">
+					<Button disabled={loadingMore} onClick={onMore} variant="outline">
+						{loadingMore ? <Loader2 className="animate-spin" /> : null}
+						Load older entries
+					</Button>
+				</div>
+			) : null}
+		</div>
+	);
+}
+
 /**
  * Account → Audit log (v6 L8): the caller's own actions, everything on
  * servers they own and account security events, newest first, with a
@@ -157,66 +214,29 @@ export function AuditView() {
 				the API.
 			</p>
 		);
-	} else if (query.isPending) {
-		body = (
-			<div className="grid gap-2">
-				{["a", "b", "c", "d"].map((key) => (
-					<Skeleton className="h-10" key={key} />
-				))}
-			</div>
-		);
 	} else if (query.isError) {
 		body = (
 			<p className="text-muted-foreground text-sm">
 				Couldn't load the audit log: {errorMessage(query.error)}
 			</p>
 		);
-	} else if (entries.length === 0) {
-		body = (
-			<Empty>
-				<EmptyHeader>
-					<EmptyTitle>No activity yet</EmptyTitle>
-					<EmptyDescription>
-						Sign-ins, security changes and actions on your servers show up here.
-					</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
-		);
 	} else {
 		body = (
-			<div className="grid gap-4">
-				<Table>
-					<TableHeader>
-						<TableRow>
-							<TableHead>When</TableHead>
-							<TableHead>Event</TableHead>
-							<TableHead>Where</TableHead>
-							<TableHead>Who</TableHead>
-							<TableHead>IP address</TableHead>
-							<TableHead>Device</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{entries.map((entry) => (
-							<AuditRow entry={entry} key={entry.id} />
-						))}
-					</TableBody>
-				</Table>
-				{query.hasNextPage ? (
-					<div className="flex justify-center">
-						<Button
-							disabled={query.isFetchingNextPage}
-							onClick={onMore}
-							variant="outline"
-						>
-							{query.isFetchingNextPage ? (
-								<Loader2 className="animate-spin" />
-							) : null}
-							Load older entries
-						</Button>
-					</div>
-				) : null}
-			</div>
+			<SkeletonOf
+				data={query.data ? entries : undefined}
+				id="account-audit"
+				label="Loading the audit log"
+				sample={SAMPLE_AUDIT}
+			>
+				{(rows) => (
+					<AuditEntries
+						entries={rows}
+						hasMore={query.hasNextPage}
+						loadingMore={query.isFetchingNextPage}
+						onMore={onMore}
+					/>
+				)}
+			</SkeletonOf>
 		);
 	}
 

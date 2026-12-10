@@ -148,6 +148,18 @@ describe("deploy-state", () => {
 		expect(state.step).toBe(1);
 	});
 
+	test("money review #3: a link without a region preselects Helsinki", () => {
+		const state = initialDeployState(new URLSearchParams("game=cs2"), suggest);
+		expect(state.draft.location).toBe("hel1");
+		// Still lands on the plan step, where the region is shown.
+		expect(state.step).toBe(1);
+		const picked = initialDeployState(
+			new URLSearchParams("game=cs2&location=fsn1"),
+			suggest
+		);
+		expect(picked.draft.location).toBe("fsn1");
+	});
+
 	test("invalid URL values are dropped and the step is clamped", () => {
 		const state = initialDeployState(
 			new URLSearchParams("game=tf2&plan=spark&location=ash&step=4"),

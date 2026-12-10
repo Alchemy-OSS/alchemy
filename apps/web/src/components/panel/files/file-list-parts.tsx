@@ -1,18 +1,60 @@
 "use client";
 
 import { Button } from "@alchemy/ui/components/button";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { FolderUp, RefreshCw } from "lucide-react";
+import { SkeletonOf } from "@/components/skullet";
 import { errorMessage } from "@/lib/errors";
+import { DEFAULT_SORT, EMPTY_SELECTION } from "@/lib/panel/files-list";
 import type { ShortcutGroup } from "@/lib/shortcuts";
+import { FileTable, type FileTableHandlers } from "./file-table";
+import { SAMPLE_FILE_ENTRIES } from "./skeleton-samples";
 
+const noop = () => undefined;
+
+/** The skeleton's table is inert: nothing in it can be clicked. */
+const SAMPLE_HANDLERS: FileTableHandlers = {
+	onAction: noop,
+	onContext: noop,
+	onCursor: noop,
+	onDragEnd: noop,
+	onDragStart: noop,
+	onOpen: noop,
+	onRange: noop,
+	onRenameCancel: noop,
+	onRenameCommit: () => Promise.resolve(false),
+	onSort: noop,
+	onToggle: noop,
+	onToggleAll: noop,
+	onUp: noop,
+};
+
+const NO_PATHS: ReadonlySet<string> = new Set();
+
+/** The file table's own shape while the folder is listed. */
 export function ListSkeleton() {
 	return (
-		<div className="space-y-2 p-3">
-			{["a", "b", "c", "d", "e"].map((k) => (
-				<Skeleton className="h-8 bg-background" key={k} />
-			))}
-		</div>
+		<SkeletonOf
+			className="[--skullet-base:var(--background)]"
+			data={null}
+			id="panel-files-list"
+			label="Loading files"
+			sample={SAMPLE_FILE_ENTRIES}
+		>
+			{(entries) => (
+				<FileTable
+					canWrite={false}
+					cutPaths={NO_PATHS}
+					dir=""
+					dropTarget={null}
+					entries={entries}
+					handlers={SAMPLE_HANDLERS}
+					renaming={null}
+					selection={EMPTY_SELECTION}
+					showParent={false}
+					sort={DEFAULT_SORT}
+				/>
+			)}
+		</SkeletonOf>
 	);
 }
 

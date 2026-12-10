@@ -9,6 +9,7 @@ import { useState } from "react";
 import { makeQueryClient } from "@/lib/query-client";
 import { TOAST_MOBILE_OFFSET, TOAST_OFFSET } from "@/lib/toast-offset";
 
+import { SiteSkullet } from "./skullet";
 import { ThemeProvider } from "./theme-provider";
 
 /**
@@ -37,7 +38,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 		>
 			<QueryClientProvider client={queryClient}>
 				<TooltipProvider>
-					{children}
+					<SiteSkullet>{children}</SiteSkullet>
 					<AppToaster />
 				</TooltipProvider>
 			</QueryClientProvider>

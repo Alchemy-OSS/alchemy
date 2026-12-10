@@ -6,26 +6,21 @@ import {
 	PopoverTrigger,
 } from "@alchemy/ui/components/popover";
 import { cn } from "@alchemy/ui/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CopyButton } from "@/components/copy-button";
 import { ServerStatusBadge } from "@/components/server-status-badge";
-import { canSeeTab, gameHasTab } from "@/lib/panel/access";
 import { ADDRESS_COPIED_EVENT } from "@/lib/panel/getting-started";
-import {
-	createHoverIntent,
-	panelTabSegment,
-	prefetchPanelTab,
-} from "@/lib/panel/prefetch";
-import { PANEL_SECTIONS, sectionHref } from "@/lib/panel/sections";
+import type { SectionTab } from "@/lib/panel/sections";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 
 import { GuardedLink } from "./navigation-guard";
 import { usePanel } from "./panel-context";
 import { CompactPowerControls } from "./power-controls";
+import { ServerTabBar } from "./server-tab-bar";
+import { usePanelSectionTabs, useTabWarmup } from "./use-panel-tabs";
 
 const TAB_LINK =
 	"relative flex h-11 items-center whitespace-nowrap text-muted-foreground text-sm outline-none transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:underline focus-visible:underline-offset-4";
@@ -137,14 +132,7 @@ function edgeMask(edges: { end: boolean; start: boolean }): string | undefined {
 	return `linear-gradient(to right, ${start}, ${end})`;
 }
 
-interface NavTab {
-	active: boolean;
-	href: string;
-	label: string;
-	more: boolean;
-}
-
-function MoreTabs({ tabs }: { tabs: NavTab[] }) {
+function MoreTabs({ tabs }: { tabs: SectionTab[] }) {
 	const [open, setOpen] = useState(false);
 	const pathname = usePathname();
 	const activeTab = tabs.find((tab) => tab.active);
@@ -196,72 +184,13 @@ function MoreTabs({ tabs }: { tabs: NavTab[] }) {
 	);
 }
 
-/**
- * Loads a tab's data when its link is focused or touched, or when the pointer
- * rests on it, so the tab opens with its content instead of a skeleton.
- * Spread the result on the link. The links also carry `prefetch`: the tab
- * pages are tiny, and loading them whole ahead of time means a click needs
- * no round trip to the web server either.
- */
-function useTabWarmup() {
-	const { server } = usePanel();
-	const queryClient = useQueryClient();
-	const serverRef = useRef(server);
-	useEffect(() => {
-		serverRef.current = server;
-	}, [server]);
-	const intent = useMemo(
-		() =>
-			createHoverIntent((link: HTMLAnchorElement) => {
-				if (link.getAttribute("aria-current") === "page") {
-					return;
-				}
-				const { current } = serverRef;
-				const segment = panelTabSegment(
-					link.getAttribute("href") ?? "",
-					current.id
-				);
-				prefetchPanelTab(queryClient, current.id, segment, current);
-			}),
-		[queryClient]
-	);
-	useEffect(() => intent.cancel, [intent]);
-	return useMemo(
-		() => ({
-			onFocus: (event: React.SyntheticEvent<HTMLAnchorElement>) =>
-				intent.now(event.currentTarget),
-			onPointerEnter: (event: React.SyntheticEvent<HTMLAnchorElement>) =>
-				intent.enter(event.currentTarget),
-			onPointerLeave: intent.cancel,
-			onTouchStart: (event: React.SyntheticEvent<HTMLAnchorElement>) =>
-				intent.now(event.currentTarget),
-		}),
-		[intent]
-	);
-}
-
 export function PanelNav() {
-	const { access, basePath, game } = usePanel();
 	const warm = useTabWarmup();
-	const pathname = usePathname();
 	const scrollerRef = useRef<HTMLElement>(null);
 	const sentinelRef = useRef<HTMLDivElement>(null);
 	const stuck = useStuck(sentinelRef);
 	const { edges, update } = useEdgeFades(scrollerRef);
-	const allowed = useMemo(
-		() =>
-			PANEL_SECTIONS.filter(
-				(tab) => canSeeTab(access, tab.segment) && gameHasTab(game, tab.segment)
-			),
-		[access, game]
-	);
-	const tabs: NavTab[] = allowed.map((tab) => {
-		const href = sectionHref(basePath, tab.segment);
-		const active = tab.segment
-			? pathname === href || pathname.startsWith(`${href}/`)
-			: pathname === basePath;
-		return { active, href, label: tab.label, more: tab.more };
-	});
+	const tabs = usePanelSectionTabs();
 	const overflow = tabs.filter((tab) => tab.more);
 	const activeHref = tabs.find((tab) => tab.active)?.href;
 
@@ -283,8 +212,10 @@ export function PanelNav() {
 	return (
 		<>
 			<div aria-hidden className="h-0" ref={sentinelRef} />
+			{/* Below md the bar along the bottom edge (ServerTabBar) holds every
+			    section instead. */}
 			<div
-				className="sticky top-0 z-30 -mx-4 mt-0! flex items-center bg-background sm:mx-0"
+				className="sticky top-0 z-30 -mx-4 mt-0! flex items-center bg-background max-md:hidden sm:mx-0"
 				data-panel-nav=""
 				data-stuck={stuck ? "" : undefined}
 			>
@@ -323,6 +254,7 @@ export function PanelNav() {
 				</nav>
 				{stuck ? <StuckActions /> : null}
 			</div>
+			<ServerTabBar />
 		</>
 	);
 }

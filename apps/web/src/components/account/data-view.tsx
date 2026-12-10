@@ -28,6 +28,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Download, Loader2, RotateCcw, Trash2 } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
+import { SkeletonOf } from "@/components/skullet";
 import {
 	deletionBannerText,
 	deletionConfirmed,
@@ -41,6 +42,8 @@ import { formatDateTime } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { useAccount } from "@/lib/use-billing";
+
+import { SAMPLE_ACCOUNT } from "./skeleton-samples";
 
 function downloadJson(data: unknown, fileName: string): void {
 	const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -284,10 +287,7 @@ function DeleteAccountCard({ email }: { email: string }) {
 /** Account → Data: export and deletion (v5 H7). */
 export function AccountDataView() {
 	const account = useAccount();
-	if (account.isPending) {
-		return <Loader2 aria-label="Loading" className="animate-spin" />;
-	}
-	if (!account.data) {
+	if (!(account.isPending || account.data)) {
 		return (
 			<p className="text-muted-foreground text-sm">
 				Account data is not available on this server version. Contact{" "}
@@ -298,12 +298,22 @@ export function AccountDataView() {
 			</p>
 		);
 	}
-	const scheduled = scheduledDeletion(account.data) !== null;
 	return (
-		<div className="grid gap-4">
-			<ScheduledDeletionCard account={account.data} />
-			<ExportCard userId={account.data.user.id} />
-			{scheduled ? null : <DeleteAccountCard email={account.data.user.email} />}
-		</div>
+		<SkeletonOf
+			data={account.data}
+			id="account-data"
+			label="Loading your account data"
+			sample={SAMPLE_ACCOUNT}
+		>
+			{(data) => (
+				<div className="grid gap-4">
+					<ScheduledDeletionCard account={data} />
+					<ExportCard userId={data.user.id} />
+					{scheduledDeletion(data) === null ? (
+						<DeleteAccountCard email={data.user.email} />
+					) : null}
+				</div>
+			)}
+		</SkeletonOf>
 	);
 }

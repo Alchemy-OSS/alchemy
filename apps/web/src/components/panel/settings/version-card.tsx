@@ -1,6 +1,9 @@
 "use client";
 
-import type { ChangeVersionResponse } from "@alchemy/shared/versions";
+import type {
+	ChangeVersionResponse,
+	ServerVersionDto,
+} from "@alchemy/shared/versions";
 import {
 	MINECRAFT_SERVER_TYPES,
 	type MinecraftServerType,
@@ -28,12 +31,12 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@alchemy/ui/components/select";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, TriangleAlert } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 
+import { LoadingPart, SkeletonOf, useIsSample } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
@@ -51,6 +54,7 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 
 import { usePanel } from "../panel-context";
+import { SAMPLE_SERVER_VERSION } from "./skeleton-samples";
 
 function typeLabel(value: MinecraftServerType): string {
 	return SERVER_TYPE_LABELS[value] ?? value;
@@ -87,8 +91,10 @@ function VersionForm({
 	);
 	const [confirmDowngrade, setConfirmDowngrade] = useState(false);
 	const [backup, setBackup] = useState(true);
+	const isSample = useIsSample();
 
 	const versions = useQuery({
+		enabled: !isSample,
 		queryFn: () => api.minecraftVersions(type),
 		queryKey: queryKeys.minecraftVersions(type, false),
 		staleTime: MINECRAFT_VERSIONS_FRESH_MS,
@@ -177,9 +183,11 @@ function VersionForm({
 					</div>
 					<div className="grid gap-1.5">
 						<Label htmlFor={versionId}>Minecraft version</Label>
-						{versions.isPending ? (
-							<Skeleton className="h-8" />
-						) : (
+						<LoadingPart
+							id="panel-minecraft-versions"
+							label="Loading versions"
+							loading={versions.isPending}
+						>
 							<Select onValueChange={onVersion} value={version}>
 								<SelectTrigger className="w-full" id={versionId}>
 									<SelectValue>{versionLabel}</SelectValue>
@@ -196,7 +204,7 @@ function VersionForm({
 									))}
 								</SelectContent>
 							</Select>
-						)}
+						</LoadingPart>
 						{versions.isError ? (
 							<p className="text-destructive text-xs">
 								Couldn't load versions: {errorMessage(versions.error)}
@@ -295,8 +303,7 @@ export function VersionCard() {
 	if (game.family !== "minecraft-java" || query.isError) {
 		return null;
 	}
-	const modpack = query.data && !asServerType(query.data.type);
-	return (
+	const renderCard = (current: ServerVersionDto) => (
 		<Card>
 			<CardHeader>
 				<CardTitle>Version</CardTitle>
@@ -305,25 +312,29 @@ export function VersionCard() {
 					first.
 				</CardDescription>
 			</CardHeader>
-			{query.isPending ? (
-				<CardContent className="py-4">
-					<Skeleton className="h-20" />
-				</CardContent>
-			) : null}
-			{query.data && modpack ? (
-				<CardContent className="py-4 text-muted-foreground text-sm">
-					This server runs a modpack ({query.data.type}), which picks its own
-					version. Change the pack in the Mods tab.
-				</CardContent>
-			) : null}
-			{query.data && !modpack ? (
+			{asServerType(current.type) ? (
 				<VersionForm
-					current={query.data}
+					current={current}
 					incompatible={incompatible}
-					key={`${query.data.type}-${query.data.configured}`}
+					key={`${current.type}-${current.configured}`}
 					onChanged={setIncompatible}
 				/>
-			) : null}
+			) : (
+				<CardContent className="py-4 text-muted-foreground text-sm">
+					This server runs a modpack ({current.type}), which picks its own
+					version. Change the pack in the Mods tab.
+				</CardContent>
+			)}
 		</Card>
+	);
+	return (
+		<SkeletonOf
+			data={query.data}
+			id="panel-version"
+			label="Loading version"
+			sample={SAMPLE_SERVER_VERSION}
+		>
+			{renderCard}
+		</SkeletonOf>
 	);
 }
