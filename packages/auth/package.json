@@ -16,7 +16,7 @@
     "@polar-sh/better-auth": "catalog:",
     "@polar-sh/sdk": "catalog:",
     "better-auth": "catalog:",
-    "mongodb": "^7.10.0",
+    "mongodb": "~7.9.1",
     "zod": "catalog:"
   },
   "devDependencies": {
