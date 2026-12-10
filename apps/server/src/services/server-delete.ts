@@ -12,9 +12,11 @@ import { ServerDatabase } from "@alchemy/db/models/server-database.model";
 import { ServerInvite } from "@alchemy/db/models/server-invite.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import { TrialAccount } from "@alchemy/db/models/trial-account.model";
+import type { Types } from "mongoose";
 
 import { revokeAddonSubscription } from "../billing/plan-addon-polar";
 import { meterServerUntilNow } from "../billing/usage";
+import { serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
 import { logActivity } from "./activity";
@@ -54,6 +56,53 @@ export async function releaseDeletedServerNames(): Promise<number> {
 		).exec(),
 	]);
 	return deleted.modifiedCount + deleting.modifiedCount;
+}
+
+/** Tries of the final usage meter before a delete. */
+export const FINAL_METER_TRIES = 3;
+/** Wait after a failed try, times the try number (1 s, then 2 s). */
+const FINAL_METER_RETRY_MS = 1000;
+
+/**
+ * Money review #4 and Security LOW: bill a usage server up to now before it
+ * is deleted. Once deleting, it leaves the billed statuses and the minutes
+ * since the last tick could never be claimed again, so a failure is tried
+ * again here and, if every try fails, the delete is refused (503) instead
+ * of dropping those minutes. The caller tries again: the user, the unpaid
+ * and trial sweeps on their next run, account deletion's stuck-teardown
+ * retry. A claimed advance that was not finished is replayed by the next
+ * meter tick.
+ */
+export async function meterBeforeDelete(
+	serverId: Types.ObjectId,
+	options: {
+		meter?: typeof meterServerUntilNow;
+		sleep?: (ms: number) => Promise<void>;
+	} = {}
+): Promise<void> {
+	const meter = options.meter ?? meterServerUntilNow;
+	const sleep =
+		options.sleep ??
+		((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+	for (let attempt = 1; ; attempt += 1) {
+		try {
+			await meter(serverId);
+			return;
+		} catch (error) {
+			log.error("final usage meter failed", {
+				attempt,
+				error: errorMessage(error),
+				serverId: serverId.toString(),
+			});
+			if (attempt >= FINAL_METER_TRIES) {
+				throw serviceUnavailable(
+					"The server's usage could not be billed up to now, so it was not deleted. Try again in a minute.",
+					"usage_meter_failed"
+				);
+			}
+			await sleep(FINAL_METER_RETRY_MS * attempt);
+		}
+	}
 }
 
 /** Remove members, invites, schedules, mod records, notification channels and crash incidents of a deleted server. */
@@ -109,15 +158,11 @@ export async function requestServerDeletion(
 		return server;
 	}
 	// Money review #4: bill usage up to the delete; the buckets stay and the
-	// outbox reports them after the server is gone. A failure never blocks
-	// the delete: a claimed advance is replayed by the next meter tick.
+	// outbox reports them after the server is gone. Tried again on a
+	// failure; when every try fails the delete is refused, not the minutes
+	// dropped (`meterBeforeDelete`).
 	if (server.billing?.mode === "usage") {
-		await meterServerUntilNow(server._id).catch((error: unknown) =>
-			log.error("final usage meter failed", {
-				error: errorMessage(error),
-				serverId,
-			})
-		);
+		await meterBeforeDelete(server._id);
 	}
 	await billing.cancel(server);
 	await endPlanAddons(deps, server);
