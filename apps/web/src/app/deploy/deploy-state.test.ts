@@ -2,6 +2,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { GAMES } from "@alchemy/shared/games";
+import { installOpenLocations } from "@alchemy/shared/open-locations";
+import { LAUNCH_LOCATIONS } from "@alchemy/shared/plans";
 import { TRIAL } from "@alchemy/shared/trial";
 
 import {
@@ -154,11 +156,23 @@ describe("deploy-state", () => {
 		expect(state.draft.location).toBe("hel1");
 		// Still lands on the plan step, where the region is shown.
 		expect(state.step).toBe(1);
-		const picked = initialDeployState(
+		// A region the link names is kept while it is open.
+		installOpenLocations(["hel1", "sin"]);
+		try {
+			const picked = initialDeployState(
+				new URLSearchParams("game=cs2&location=sin"),
+				suggest
+			);
+			expect(picked.draft.location).toBe("sin");
+		} finally {
+			installOpenLocations(LAUNCH_LOCATIONS);
+		}
+		// A closed one (Falkenstein, since pricing v3) is dropped.
+		const closed = initialDeployState(
 			new URLSearchParams("game=cs2&location=fsn1"),
 			suggest
 		);
-		expect(picked.draft.location).toBe("fsn1");
+		expect(closed.draft.location).toBeNull();
 	});
 
 	test("invalid URL values are dropped and the step is clamped", () => {
