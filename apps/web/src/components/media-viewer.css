@@ -317,12 +317,12 @@
 }
 
 .mv-trigger:focus-visible::after {
-	content: "";
 	position: absolute;
 	inset: 0;
+	pointer-events: none;
+	content: "";
 	border-radius: inherit;
 	box-shadow: inset 0 0 0 2px var(--ring);
-	pointer-events: none;
 }
 
 /* Touch screens of any width get 44 px tap areas. */
