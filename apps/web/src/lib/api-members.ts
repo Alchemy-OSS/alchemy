@@ -27,7 +27,10 @@ export const membersApi = {
 	remove: (id: string, memberId: string) =>
 		request<{ ok: true }>("DELETE", `/servers/${id}/members/${memberId}`),
 	revokeInvite: (id: string, inviteId: string) =>
-		request<{ ok: true }>("DELETE", `/servers/${id}/members/invites/${inviteId}`),
+		request<{ ok: true }>(
+			"DELETE",
+			`/servers/${id}/members/invites/${inviteId}`
+		),
 	/**
 	 * Ownership transfer: the owner offers the server to a member and can
 	 * cancel; that member accepts or declines. Billing can block it

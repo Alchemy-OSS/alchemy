@@ -159,7 +159,9 @@ function OfferDialog({
 						<AlertDialogTitle>Transfer {server.name}?</AlertDialogTitle>
 						<AlertDialogDescription render={<div />}>
 							<ul className="list-disc space-y-1 pl-4 text-left">
-								<li>The new owner manages billing and can delete the server.</li>
+								<li>
+									The new owner manages billing and can delete the server.
+								</li>
 								<li>
 									You stay on as a member with every permission except billing
 									and deleting.
@@ -269,7 +271,11 @@ export function OwnerTransfer({ members }: { members: MemberDto[] }) {
 				</>
 			);
 			action = (
-				<Button disabled={cancel.isPending} onClick={onCancel} variant="outline">
+				<Button
+					disabled={cancel.isPending}
+					onClick={onCancel}
+					variant="outline"
+				>
 					{cancel.isPending ? <Loader2 className="animate-spin" /> : null}
 					Cancel offer
 				</Button>
@@ -295,11 +301,7 @@ export function OwnerTransfer({ members }: { members: MemberDto[] }) {
 				<p className="text-muted-foreground text-xs">{text}</p>
 			</div>
 			{action}
-			<OfferDialog
-				candidates={candidates}
-				onOpenChange={setOpen}
-				open={open}
-			/>
+			<OfferDialog candidates={candidates} onOpenChange={setOpen} open={open} />
 		</div>
 	);
 }
@@ -395,7 +397,9 @@ export function TransferOffer() {
 			<AlertDialog onOpenChange={onOpenChange} open={open}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Become the owner of {server.name}?</AlertDialogTitle>
+						<AlertDialogTitle>
+							Become the owner of {server.name}?
+						</AlertDialogTitle>
 						<AlertDialogDescription>
 							You take over billing and deleting the server. {transfer.fromName}{" "}
 							stays on as a member with every permission except billing and

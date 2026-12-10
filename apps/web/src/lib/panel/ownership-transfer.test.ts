@@ -47,19 +47,21 @@ describe("ownership transfer: what the owner sees", () => {
 	});
 
 	test("a pending offer always shows, with the billing block if any", () => {
-		expect(ownerTransferState({ blocked: null, transfer: TRANSFER }, 1)).toEqual(
-			{ blocked: null, kind: "pending", transfer: TRANSFER }
-		);
+		expect(
+			ownerTransferState({ blocked: null, transfer: TRANSFER }, 1)
+		).toEqual({ blocked: null, kind: "pending", transfer: TRANSFER });
 		expect(
 			ownerTransferState({ blocked: BLOCKED, transfer: TRANSFER }, 0).kind
 		).toBe("pending");
 	});
 
 	test("billing that blocks it replaces the button with the reason", () => {
-		expect(ownerTransferState({ blocked: BLOCKED, transfer: null }, 3)).toEqual({
-			kind: "blocked",
-			reason: BLOCKED,
-		});
+		expect(ownerTransferState({ blocked: BLOCKED, transfer: null }, 3)).toEqual(
+			{
+				kind: "blocked",
+				reason: BLOCKED,
+			}
+		);
 	});
 
 	test("without members there is nobody to offer it to", () => {
