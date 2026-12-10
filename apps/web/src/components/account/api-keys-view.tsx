@@ -17,7 +17,6 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@alchemy/ui/components/alert-dialog";
-import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
 import {
 	Card,
@@ -36,12 +35,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@alchemy/ui/components/dialog";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@alchemy/ui/components/empty";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
 import {
@@ -51,22 +44,13 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@alchemy/ui/components/select";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
-import { Switch } from "@alchemy/ui/components/switch";
-import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from "@alchemy/ui/components/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Loader2, Plus, Trash2 } from "lucide-react";
+import { BookOpen, Loader2, Plus } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CopyButton } from "@/components/copy-button";
 import { PermissionPicker } from "@/components/panel/settings/permission-picker";
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import {
 	buildCreateKeyInput,
@@ -75,16 +59,17 @@ import {
 	EXPIRY_OPTIONS,
 	type ExpiryChoice,
 	type KeyDraft,
-	keyStatus,
-	maskedKey,
 	newKeyDialogMayClose,
-	scopeSummary,
 } from "@/lib/api-keys-view";
 import { ApiRequestError, SERVER_URL } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
 import { docsHref } from "@/lib/site";
+
+import { ApiKeysTable } from "./api-keys-table";
+import { SAMPLE_API_KEYS, SAMPLE_SCOPE_SERVERS } from "./skeleton-samples";
+
+type ScopeServer = Pick<GameServerDto, "id" | "name">;
 
 const API_DOCS_URL = docsHref("/docs/api");
 
@@ -104,7 +89,7 @@ function ServerScope({
 	value,
 	onChange,
 }: {
-	servers: GameServerDto[];
+	servers: ScopeServer[];
 	value: "*" | string[];
 	onChange: (next: "*" | string[]) => void;
 }) {
@@ -146,7 +131,7 @@ function ServerOption({
 	selected,
 	onChange,
 }: {
-	server: GameServerDto;
+	server: ScopeServer;
 	selected: string[];
 	onChange: (next: string[]) => void;
 }) {
@@ -291,15 +276,20 @@ function CreateKeyDialog({
 							</Select>
 						</div>
 					</div>
-					{servers.isPending ? (
-						<Skeleton className="h-16" />
-					) : (
-						<ServerScope
-							onChange={onServers}
-							servers={ownedServers}
-							value={draft.servers}
-						/>
-					)}
+					<SkeletonOf
+						data={servers.isPending ? undefined : ownedServers}
+						id="account-api-key-servers"
+						label="Loading your servers"
+						sample={SAMPLE_SCOPE_SERVERS}
+					>
+						{(list) => (
+							<ServerScope
+								onChange={onServers}
+								servers={list}
+								value={draft.servers}
+							/>
+						)}
+					</SkeletonOf>
 					<div className="grid gap-2">
 						<p className="font-medium text-sm">Permissions</p>
 						<PermissionPicker
@@ -401,89 +391,6 @@ function NewKeyDialog({
 	);
 }
 
-function KeyRow({
-	apiKey,
-	serverNames,
-	onRevoke,
-}: {
-	apiKey: ApiKeyDto;
-	serverNames: ReadonlyMap<string, string>;
-	onRevoke: (key: ApiKeyDto) => void;
-}) {
-	const queryClient = useQueryClient();
-	const toggle = useMutation({
-		mutationFn: (enabled: boolean) =>
-			api.apiKeys.update(apiKey.id, { enabled }),
-		onError: (error) => toast.error(`Could not update: ${errorMessage(error)}`),
-		onSuccess: (next) =>
-			queryClient.setQueryData<ApiKeysResponse>(queryKeys.apiKeys, (prev) =>
-				prev
-					? { keys: prev.keys.map((k) => (k.id === next.id ? next : k)) }
-					: prev
-			),
-	});
-	const onToggle = useCallback(
-		(enabled: boolean) => toggle.mutate(enabled),
-		[toggle]
-	);
-	const revoke = useCallback(() => onRevoke(apiKey), [apiKey, onRevoke]);
-	const summary = scopeSummary(apiKey.scope, serverNames);
-	const status = keyStatus(apiKey);
-	return (
-		<TableRow>
-			<TableCell className="max-w-0">
-				<div className="flex items-center gap-2">
-					<span className="truncate font-medium">{apiKey.name}</span>
-					{status === "active" ? null : (
-						<Badge variant={status === "expired" ? "destructive" : "secondary"}>
-							{status === "expired" ? "Expired" : "Disabled"}
-						</Badge>
-					)}
-				</div>
-				<code className="font-mono text-muted-foreground text-xs">
-					{maskedKey(apiKey.start)}
-				</code>
-			</TableCell>
-			<TableCell className="hidden text-xs md:table-cell">
-				<div>{summary.servers}</div>
-				<div className="text-muted-foreground">{summary.permissions}</div>
-			</TableCell>
-			<TableCell
-				className="hidden text-muted-foreground text-xs sm:table-cell"
-				title={
-					apiKey.lastUsedAt ? formatDateTime(apiKey.lastUsedAt) : undefined
-				}
-			>
-				{apiKey.lastUsedAt ? formatAgo(apiKey.lastUsedAt) : "Never used"}
-				<div>
-					{apiKey.expiresAt
-						? `Expires ${formatDateTime(apiKey.expiresAt)}`
-						: "No expiry"}
-				</div>
-			</TableCell>
-			<TableCell className="text-right">
-				<div className="flex items-center justify-end gap-2">
-					<Switch
-						aria-label={`${apiKey.enabled ? "Disable" : "Enable"} ${apiKey.name}`}
-						checked={apiKey.enabled}
-						disabled={toggle.isPending || status === "expired"}
-						onCheckedChange={onToggle}
-						size="sm"
-					/>
-					<Button
-						aria-label={`Revoke ${apiKey.name}`}
-						onClick={revoke}
-						size="icon-xs"
-						variant="ghost"
-					>
-						<Trash2 />
-					</Button>
-				</div>
-			</TableCell>
-		</TableRow>
-	);
-}
-
 /** Account → API keys (v4 F3). Keys need a browser session to manage. */
 export function ApiKeysView() {
 	const queryClient = useQueryClient();
@@ -535,55 +442,28 @@ export function ApiKeysView() {
 		setRevoking(null);
 	}, [revoke, revoking]);
 
-	const list = keys.data?.keys ?? [];
-	const full = list.length >= MAX_API_KEYS_PER_USER;
+	const full = (keys.data?.keys.length ?? 0) >= MAX_API_KEYS_PER_USER;
 
-	let body: React.ReactNode;
-	if (keys.isPending) {
-		body = <Skeleton className="h-24" />;
-	} else if (keys.isError) {
-		body = (
-			<p className="text-muted-foreground text-sm">
-				Couldn't load your keys: {errorMessage(keys.error)}
-			</p>
-		);
-	} else if (list.length === 0) {
-		body = (
-			<Empty>
-				<EmptyHeader>
-					<EmptyTitle>No API keys</EmptyTitle>
-					<EmptyDescription>
-						Create a key to control your servers from scripts, bots or CI.
-					</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
-		);
-	} else {
-		body = (
-			<Table>
-				<TableHeader>
-					<TableRow>
-						<TableHead>Key</TableHead>
-						<TableHead className="hidden md:table-cell">Scope</TableHead>
-						<TableHead className="hidden sm:table-cell">Last used</TableHead>
-						<TableHead className="text-right">
-							<span className="sr-only">Actions</span>
-						</TableHead>
-					</TableRow>
-				</TableHeader>
-				<TableBody>
-					{list.map((key) => (
-						<KeyRow
-							apiKey={key}
-							key={key.id}
-							onRevoke={setRevoking}
-							serverNames={serverNames}
-						/>
-					))}
-				</TableBody>
-			</Table>
-		);
-	}
+	const body = keys.isError ? (
+		<p className="text-muted-foreground text-sm">
+			Couldn't load your keys: {errorMessage(keys.error)}
+		</p>
+	) : (
+		<SkeletonOf
+			data={keys.data?.keys}
+			id="account-api-keys"
+			label="Loading your API keys"
+			sample={SAMPLE_API_KEYS}
+		>
+			{(list) => (
+				<ApiKeysTable
+					keys={list}
+					onRevoke={setRevoking}
+					serverNames={serverNames}
+				/>
+			)}
+		</SkeletonOf>
+	);
 
 	return (
 		<Card variant="plain">

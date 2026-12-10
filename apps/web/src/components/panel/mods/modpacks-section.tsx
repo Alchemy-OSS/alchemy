@@ -11,7 +11,6 @@ import {
 	CardTitle,
 } from "@alchemy/ui/components/card";
 import { Input } from "@alchemy/ui/components/input";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@alchemy/ui/components/tabs";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
@@ -24,6 +23,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
@@ -39,6 +39,7 @@ import { useDebounced } from "@/lib/use-debounced";
 
 import { usePanel } from "../panel-context";
 import { ModpackInstallDialog } from "./modpack-install-dialog";
+import { SAMPLE_MODPACK_HITS } from "./skeleton-samples";
 
 const PAGE_SIZE = 12;
 const DEBOUNCE_MS = 300;
@@ -181,41 +182,43 @@ export function ModpacksSection() {
 	const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
 	let body: React.ReactNode;
-	if (search.isPending) {
-		body = (
-			<div className="grid gap-3 md:grid-cols-2">
-				{["a", "b", "c", "d"].map((key) => (
-					<Skeleton className="h-44 rounded-xl" key={key} />
-				))}
-			</div>
-		);
-	} else if (search.isError) {
+	if (search.isError) {
 		body = (
 			<p className="text-muted-foreground text-sm">
 				Search failed: {errorMessage(search.error)}
 			</p>
 		);
-	} else if (!search.data || search.data.hits.length === 0) {
-		body = (
-			<p className="py-8 text-center text-muted-foreground text-sm">
-				No modpacks match{query ? ` "${query}"` : ""}.
-			</p>
-		);
 	} else {
 		body = (
-			<ul className="grid gap-3 md:grid-cols-2">
-				{search.data.hits.map((hit) => (
-					<PackCard
-						current={
-							current?.source === hit.source &&
-							(current.packId === hit.packId || current.packId === hit.slug)
-						}
-						hit={hit}
-						key={`${hit.source}:${hit.packId}`}
-						onInstall={setInstalling}
-					/>
-				))}
-			</ul>
+			<SkeletonOf
+				data={search.data?.hits}
+				id="panel-modpacks"
+				label="Loading modpacks"
+				sample={SAMPLE_MODPACK_HITS}
+			>
+				{(hits) =>
+					hits.length === 0 ? (
+						<p className="py-8 text-center text-muted-foreground text-sm">
+							No modpacks match{query ? ` "${query}"` : ""}.
+						</p>
+					) : (
+						<ul className="grid gap-3 md:grid-cols-2">
+							{hits.map((hit) => (
+								<PackCard
+									current={
+										current?.source === hit.source &&
+										(current.packId === hit.packId ||
+											current.packId === hit.slug)
+									}
+									hit={hit}
+									key={`${hit.source}:${hit.packId}`}
+									onInstall={setInstalling}
+								/>
+							))}
+						</ul>
+					)
+				}
+			</SkeletonOf>
 		);
 	}
 

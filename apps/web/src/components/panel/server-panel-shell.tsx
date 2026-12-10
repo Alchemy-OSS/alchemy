@@ -2,13 +2,13 @@
 
 import type { GameServerDto } from "@alchemy/shared/api";
 import { Button } from "@alchemy/ui/components/button";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, SearchX, ServerCrash } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 
+import { SKULLET_BLOCK, SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
@@ -33,6 +33,7 @@ import { PanelCommands } from "./panel-commands";
 import { buildPanelValue, PanelContext } from "./panel-context";
 import { PanelHeader } from "./panel-header";
 import { PanelNav } from "./panel-nav";
+import { SAMPLE_PANEL } from "./skeleton-samples";
 import { ConnectionBanner, DiskBanner } from "./state-screens";
 import { TrialBanner } from "./trial-banner";
 
@@ -64,27 +65,28 @@ function fatalStatus(error: unknown): number | null {
 	return null;
 }
 
+/**
+ * The header drawn from a sample server; the tab bar and the tab, whose
+ * shape depends on the server, as one block each.
+ */
 export function PanelSkeleton() {
 	return (
-		<div className="space-y-4">
-			<div className="space-y-4">
-				<div className="flex items-center gap-3">
-					<Skeleton className="size-10 rounded-[22%]" />
-					<div className="space-y-2">
-						<Skeleton className="h-6 w-48" />
-						<Skeleton className="h-4 w-72 max-w-full" />
+		<SkeletonOf
+			data={null}
+			id="panel-shell"
+			label="Loading server"
+			sample={SAMPLE_PANEL}
+		>
+			{(panel) => (
+				<PanelContext.Provider value={panel}>
+					<div className="space-y-4">
+						<PanelHeader />
+						<div className="h-11 w-full" {...SKULLET_BLOCK} />
+						<div className="h-80 w-full" {...SKULLET_BLOCK} />
 					</div>
-				</div>
-				<div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
-					<Skeleton className="h-8" />
-					<Skeleton className="h-8" />
-					<Skeleton className="h-8" />
-					<Skeleton className="h-8" />
-				</div>
-			</div>
-			<Skeleton className="h-11 w-full" />
-			<Skeleton className="h-80 w-full" />
-		</div>
+				</PanelContext.Provider>
+			)}
+		</SkeletonOf>
 	);
 }
 

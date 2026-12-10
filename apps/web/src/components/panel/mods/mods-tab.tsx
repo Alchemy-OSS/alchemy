@@ -18,7 +18,6 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@alchemy/ui/components/empty";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import {
 	ExternalLink,
@@ -31,6 +30,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -51,6 +51,7 @@ import { DatapacksSection } from "./datapacks/datapacks-section";
 import { InstalledMods } from "./installed-mods";
 import { ModSearch } from "./mod-search";
 import { ModpacksSection } from "./modpacks-section";
+import { SAMPLE_INSTALLED_MODS } from "./skeleton-samples";
 import { SourceModsSection } from "./source-mods-section";
 import { useModActions } from "./use-mod-actions";
 
@@ -141,9 +142,6 @@ function ModrinthSection() {
 			</Alert>
 		);
 	}
-	if (query.isPending) {
-		return <Skeleton className="h-64 w-full rounded-md" />;
-	}
 	if (query.isError) {
 		return (
 			<Alert variant="destructive">
@@ -153,43 +151,53 @@ function ModrinthSection() {
 			</Alert>
 		);
 	}
-	const { target, mods, reason } = query.data;
-	if (!target) {
-		return (
-			<Alert>
-				<Puzzle />
-				<AlertTitle>This server type can't load plugins or mods</AlertTitle>
-				<AlertDescription>
-					{reason ??
-						"Switch Server type to Paper (plugins) or Fabric (mods) in Settings."}{" "}
-					<Link
-						className="underline underline-offset-2"
-						href={`${basePath}/settings` as Route}
-					>
-						Open settings
-					</Link>
-				</AlertDescription>
-			</Alert>
-		);
-	}
 	return (
-		<div className="grid gap-12">
-			{restartNeeded ? <RestartBanner onDismiss={dismiss} /> : null}
-			<InstalledMods
-				busy={remove.isPending || update.isPending}
-				mods={mods}
-				onRemove={onRemove}
-				onUpdate={onUpdate}
-				removing={remove.isPending}
-				target={target}
-			/>
-			<ModSearch
-				installed={mods}
-				installingProjectId={installingProjectId}
-				onInstall={onInstall}
-				target={target}
-			/>
-		</div>
+		<SkeletonOf
+			data={query.data}
+			id="panel-mods-installed"
+			label="Loading mods"
+			sample={SAMPLE_INSTALLED_MODS}
+		>
+			{({ target, mods, reason }, isSample) =>
+				target ? (
+					<div className="grid gap-12">
+						{restartNeeded ? <RestartBanner onDismiss={dismiss} /> : null}
+						<InstalledMods
+							busy={remove.isPending || update.isPending}
+							mods={mods}
+							onRemove={onRemove}
+							onUpdate={onUpdate}
+							removing={remove.isPending}
+							target={target}
+						/>
+						{/* The search runs its own query: never from a sample. */}
+						{isSample ? null : (
+							<ModSearch
+								installed={mods}
+								installingProjectId={installingProjectId}
+								onInstall={onInstall}
+								target={target}
+							/>
+						)}
+					</div>
+				) : (
+					<Alert>
+						<Puzzle />
+						<AlertTitle>This server type can't load plugins or mods</AlertTitle>
+						<AlertDescription>
+							{reason ??
+								"Switch Server type to Paper (plugins) or Fabric (mods) in Settings."}{" "}
+							<Link
+								className="underline underline-offset-2"
+								href={`${basePath}/settings` as Route}
+							>
+								Open settings
+							</Link>
+						</AlertDescription>
+					</Alert>
+				)
+			}
+		</SkeletonOf>
 	);
 }
 

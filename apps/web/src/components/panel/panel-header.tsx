@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { GameIcon } from "@/components/game-icon";
 import { INLINE_FLAG, LocationFlag } from "@/components/location-flag";
 import { ServerStatusBadge } from "@/components/server-status-badge";
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatMemory } from "@/lib/format";
@@ -45,6 +46,7 @@ import { AreaChart, MeterBar } from "./charts";
 import { GuardedLink } from "./navigation-guard";
 import { usePanel } from "./panel-context";
 import { PowerControls } from "./power-controls";
+import { SAMPLE_SWITCHER_SERVERS } from "./skeleton-samples";
 
 function announceAddressCopied() {
 	window.dispatchEvent(new Event(ADDRESS_COPIED_EVENT));
@@ -124,7 +126,6 @@ function ServerSwitcher() {
 		}
 	}, [pathname]);
 
-	const list = servers.data ?? [server];
 	return (
 		<Popover onOpenChange={onOpenChange} open={open}>
 			<PopoverTrigger
@@ -141,40 +142,49 @@ function ServerSwitcher() {
 				<ChevronsUpDown />
 			</PopoverTrigger>
 			<PopoverContent align="start" className="w-72 gap-0 p-1">
-				<ul
-					aria-label="Your servers"
-					className="flex max-h-72 flex-col overflow-y-auto"
+				<SkeletonOf
+					data={servers.isError ? [server] : servers.data}
+					id="panel-server-switcher"
+					label="Loading your servers"
+					sample={SAMPLE_SWITCHER_SERVERS}
 				>
-					{list.map((entry) => (
-						<li key={entry.id}>
-							<GuardedLink
-								aria-current={entry.id === server.id ? "page" : undefined}
-								className={SWITCHER_ROW}
-								href={switchServerHref(pathname, server.id, entry.id)}
-								onClick={close}
-							>
-								<GameIcon className="size-5" gameId={entry.gameId} />
-								<span className="min-w-0 flex-1 truncate">{entry.name}</span>
-								{entry.id === server.id ? (
-									<Check aria-hidden className="size-4 text-muted-foreground" />
-								) : (
-									<ServerStatusBadge
-										className="text-xs"
-										live={false}
-										powerState={entry.powerState}
-										status={entry.status}
-									/>
-								)}
-							</GuardedLink>
-						</li>
-					))}
-					{servers.isPending && open ? (
-						<li className="flex h-9 items-center gap-2 px-2 text-muted-foreground text-sm">
-							<Loader2 aria-hidden className="size-3.5 animate-spin" />
-							Loading your servers…
-						</li>
-					) : null}
-				</ul>
+					{(list, isSample) => (
+						<ul
+							aria-label="Your servers"
+							className="flex max-h-72 flex-col overflow-y-auto"
+						>
+							{list.map((entry) => (
+								<li key={entry.id}>
+									<GuardedLink
+										aria-current={entry.id === server.id ? "page" : undefined}
+										className={SWITCHER_ROW}
+										href={switchServerHref(pathname, server.id, entry.id)}
+										onClick={close}
+										prefetch={isSample ? false : undefined}
+									>
+										<GameIcon className="size-5" gameId={entry.gameId} />
+										<span className="min-w-0 flex-1 truncate">
+											{entry.name}
+										</span>
+										{entry.id === server.id ? (
+											<Check
+												aria-hidden
+												className="size-4 text-muted-foreground"
+											/>
+										) : (
+											<ServerStatusBadge
+												className="text-xs"
+												live={false}
+												powerState={entry.powerState}
+												status={entry.status}
+											/>
+										)}
+									</GuardedLink>
+								</li>
+							))}
+						</ul>
+					)}
+				</SkeletonOf>
 				<div className="mt-1.5">
 					<GuardedLink
 						className={cn(SWITCHER_ROW, "text-muted-foreground")}

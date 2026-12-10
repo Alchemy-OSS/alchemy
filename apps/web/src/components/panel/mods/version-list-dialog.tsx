@@ -10,13 +10,15 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@alchemy/ui/components/dialog";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { Download, Loader2 } from "lucide-react";
 import { useCallback } from "react";
 
+import { SkeletonOf } from "@/components/skullet";
 import { errorMessage } from "@/lib/errors";
 import { formatBytes, formatDateTime } from "@/lib/panel/format";
 import { formatCount, sortVersions } from "@/lib/panel/mods";
+
+import { SAMPLE_MOD_VERSIONS } from "./skeleton-samples";
 
 /**
  * The version picker that mods, plugins and datapacks share: one row per
@@ -126,7 +128,6 @@ export function VersionListDialog({
 		data: { versions: ModVersion[] } | undefined;
 		error: unknown;
 		isError: boolean;
-		isPending: boolean;
 	};
 }) {
 	const onOpenChange = useCallback(
@@ -145,42 +146,39 @@ export function VersionListDialog({
 		},
 		[hit, onInstall]
 	);
-	const versions = sortVersions(query.data?.versions ?? []);
-
-	let body: React.ReactNode;
-	if (query.isPending) {
-		body = (
-			<div className="space-y-2">
-				<Skeleton className="h-14" />
-				<Skeleton className="h-14" />
-				<Skeleton className="h-14" />
-			</div>
-		);
-	} else if (query.isError) {
-		body = (
-			<p className="text-muted-foreground text-sm">
-				Couldn't load versions: {errorMessage(query.error)}
-			</p>
-		);
-	} else if (versions.length === 0) {
-		body = <p className="text-muted-foreground text-sm">{empty}</p>;
-	} else {
-		body = (
-			<ul className="grid max-h-[55vh] gap-1.5 overflow-y-auto pr-1">
-				{versions.map((version) => (
-					<VersionRow
-						details={detailsOf(version)}
-						file={fileOf(version)}
-						installed={installedVersionIds.has(version.id)}
-						installing={installingVersionId === version.id}
-						key={version.id}
-						onInstall={install}
-						version={version}
-					/>
-				))}
-			</ul>
-		);
-	}
+	const body = query.isError ? (
+		<p className="text-muted-foreground text-sm">
+			Couldn't load versions: {errorMessage(query.error)}
+		</p>
+	) : (
+		<SkeletonOf
+			data={query.data?.versions}
+			id="panel-mod-versions"
+			label="Loading versions"
+			sample={SAMPLE_MOD_VERSIONS}
+		>
+			{(list) => {
+				const versions = sortVersions(list);
+				return versions.length === 0 ? (
+					<p className="text-muted-foreground text-sm">{empty}</p>
+				) : (
+					<ul className="grid max-h-[55vh] gap-1.5 overflow-y-auto pr-1">
+						{versions.map((version) => (
+							<VersionRow
+								details={detailsOf(version)}
+								file={fileOf(version)}
+								installed={installedVersionIds.has(version.id)}
+								installing={installingVersionId === version.id}
+								key={version.id}
+								onInstall={install}
+								version={version}
+							/>
+						))}
+					</ul>
+				);
+			}}
+		</SkeletonOf>
+	);
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={hit !== null}>

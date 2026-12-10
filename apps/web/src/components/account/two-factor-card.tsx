@@ -1,5 +1,6 @@
 "use client";
 
+import type { AccountSecurityDto } from "@alchemy/shared/account-security";
 import {
 	Alert,
 	AlertDescription,
@@ -22,12 +23,12 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@alchemy/ui/components/dialog";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useQueryClient } from "@tanstack/react-query";
 import { ShieldAlert, ShieldCheck, ShieldOff } from "lucide-react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
+import { SkeletonOf } from "@/components/skullet";
 import {
 	backupCodesRemainingLabel,
 	LOW_BACKUP_CODES,
@@ -36,7 +37,38 @@ import { queryKeys } from "@/lib/query-keys";
 import { useAccount } from "@/lib/use-billing";
 
 import { BackupCodes } from "./backup-codes";
+import { SAMPLE_SECURITY } from "./skeleton-samples";
 import { type Flow, PasswordStep, ScanStep } from "./two-factor-steps";
+
+/** Whether two-factor is on, and a warning when backup codes run low. */
+function TwoFactorStatus({ security }: { security: AccountSecurityDto }) {
+	if (!security.twoFactorEnabled) {
+		return (
+			<p className="text-muted-foreground text-sm">
+				Two-factor is off. Add a code from your phone to every sign-in.
+			</p>
+		);
+	}
+	const remaining = security.backupCodesRemaining;
+	const low = remaining !== null && remaining <= LOW_BACKUP_CODES;
+	return (
+		<div className="grid gap-3">
+			<p className="text-muted-foreground text-sm">
+				<span className="text-foreground">Two-factor is on</span> ·
+				Authenticator app · {backupCodesRemainingLabel(remaining)}
+			</p>
+			{low ? (
+				<Alert>
+					<ShieldAlert />
+					<AlertTitle>Running low on backup codes</AlertTitle>
+					<AlertDescription>
+						Generate a new set so you can still sign in if you lose your phone.
+					</AlertDescription>
+				</Alert>
+			) : null}
+		</div>
+	);
+}
 
 /**
  * Account → Security → Two-factor authentication (v6 L8): enable with an
@@ -93,44 +125,22 @@ export function TwoFactorCard() {
 		[]
 	);
 
-	let body: React.ReactNode;
-	if (account.isPending) {
-		body = <Skeleton className="h-12" />;
-	} else if (!security) {
-		body = (
+	const body =
+		account.isPending || security ? (
+			<SkeletonOf
+				data={security}
+				id="account-two-factor"
+				label="Loading two-factor authentication"
+				sample={SAMPLE_SECURITY}
+			>
+				{(value) => <TwoFactorStatus security={value} />}
+			</SkeletonOf>
+		) : (
 			<p className="text-muted-foreground text-sm">
 				Two-factor authentication needs a newer control plane. Ask your operator
 				to update the API.
 			</p>
 		);
-	} else if (security.twoFactorEnabled) {
-		const remaining = security.backupCodesRemaining;
-		const low = remaining !== null && remaining <= LOW_BACKUP_CODES;
-		body = (
-			<div className="grid gap-3">
-				<p className="text-muted-foreground text-sm">
-					<span className="text-foreground">Two-factor is on</span> ·
-					Authenticator app · {backupCodesRemainingLabel(remaining)}
-				</p>
-				{low ? (
-					<Alert>
-						<ShieldAlert />
-						<AlertTitle>Running low on backup codes</AlertTitle>
-						<AlertDescription>
-							Generate a new set so you can still sign in if you lose your
-							phone.
-						</AlertDescription>
-					</Alert>
-				) : null}
-			</div>
-		);
-	} else {
-		body = (
-			<p className="text-muted-foreground text-sm">
-				Two-factor is off. Add a code from your phone to every sign-in.
-			</p>
-		);
-	}
 
 	let footer: React.ReactNode = null;
 	if (security?.twoFactorEnabled) {

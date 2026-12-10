@@ -10,7 +10,6 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@alchemy/ui/components/dropdown-menu";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useQueryClient } from "@tanstack/react-query";
 import {
 	CreditCard,
@@ -24,6 +23,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback } from "react";
+import { SkeletonBox } from "skullet/react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
@@ -73,7 +73,7 @@ export default function UserMenu() {
 	}, [queryClient, router]);
 
 	if (isPending) {
-		return <Skeleton className="size-8 rounded-full" />;
+		return <SkeletonBox height={32} radius="50%" width={32} />;
 	}
 
 	if (!session) {

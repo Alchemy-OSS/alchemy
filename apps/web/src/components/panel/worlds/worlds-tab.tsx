@@ -39,8 +39,7 @@ import {
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
 import { Progress } from "@alchemy/ui/components/progress";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
 	Check,
 	Download,
@@ -52,6 +51,8 @@ import {
 } from "lucide-react";
 import { useCallback, useId, useRef, useState } from "react";
 import { toast } from "sonner";
+
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
@@ -65,10 +66,11 @@ import {
 	worldFileAccept,
 	worldNameFromFile,
 } from "@/lib/panel/worlds";
-import { queryKeys } from "@/lib/query-keys";
 
 import { usePanel } from "../panel-context";
 import { AgentGate, PermissionGate } from "../state-screens";
+import { SAMPLE_WORLDS } from "./skeleton-samples";
+import { useWorldsMutation } from "./use-worlds-mutation";
 
 type Action =
 	| { kind: "activate"; world: WorldInfo }
@@ -81,27 +83,6 @@ const LAYOUT_LABELS: Record<WorldsResponse["layout"], string> = {
 	"java-split": "Paper layout",
 	"java-vanilla": "Vanilla layout",
 };
-
-function useWorldsMutation<TInput>(
-	run: (input: TInput) => Promise<WorldsResponse>,
-	success: (input: TInput) => string
-) {
-	const { server } = usePanel();
-	const queryClient = useQueryClient();
-	return useMutation({
-		mutationFn: run,
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: (data, input) => {
-			queryClient.setQueryData(panelKeys.worlds(server.id), data);
-			queryClient.invalidateQueries({ queryKey: panelKeys.backups(server.id) });
-			queryClient.invalidateQueries({
-				exact: true,
-				queryKey: queryKeys.server(server.id),
-			});
-			toast.success(success(input));
-		},
-	});
-}
 
 function WorldRow({
 	world,
@@ -424,9 +405,6 @@ function WorldsPanel() {
 			</Alert>
 		);
 	}
-	if (query.isPending) {
-		return <Skeleton className="h-48 rounded-md" />;
-	}
 	if (query.isError) {
 		return (
 			<Alert variant="destructive">
@@ -436,53 +414,61 @@ function WorldsPanel() {
 			</Alert>
 		);
 	}
-	const { data } = query;
-	const names = data.worlds.map((world) => world.name);
+	const names = query.data?.worlds.map((world) => world.name) ?? [];
 	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>Worlds</CardTitle>
-				<CardDescription>
-					{LAYOUT_LABELS[data.layout]} · active:{" "}
-					{data.active ?? "none yet (generated on start)"}
-				</CardDescription>
-				{canWrite && can("power") ? (
-					<CardAction>
-						<ImportButton worldNames={names} />
-					</CardAction>
-				) : null}
-			</CardHeader>
-			<CardContent>
-				{data.worlds.length === 0 ? (
-					<Empty>
-						<EmptyHeader>
-							<EmptyTitle>No worlds yet</EmptyTitle>
-							<EmptyDescription>
-								Start the server to generate one, or import a world archive.
-							</EmptyDescription>
-						</EmptyHeader>
-					</Empty>
-				) : (
-					<ul className="grid gap-1.5">
-						{data.worlds.map((world) => (
-							<WorldRow
-								busy={action !== null}
-								canWrite={canWrite}
-								key={world.name}
-								onAction={setAction}
-								world={world}
-							/>
-						))}
-					</ul>
-				)}
-			</CardContent>
-			<ActionDialog
-				action={action}
-				key={action ? `${action.kind}-${action.world.name}` : "none"}
-				onClose={close}
-				worldNames={names}
-			/>
-		</Card>
+		<SkeletonOf
+			data={query.data}
+			id="panel-worlds"
+			label="Loading worlds"
+			sample={SAMPLE_WORLDS}
+		>
+			{(data) => (
+				<Card>
+					<CardHeader>
+						<CardTitle>Worlds</CardTitle>
+						<CardDescription>
+							{LAYOUT_LABELS[data.layout]} · active:{" "}
+							{data.active ?? "none yet (generated on start)"}
+						</CardDescription>
+						{canWrite && can("power") ? (
+							<CardAction>
+								<ImportButton worldNames={names} />
+							</CardAction>
+						) : null}
+					</CardHeader>
+					<CardContent>
+						{data.worlds.length === 0 ? (
+							<Empty>
+								<EmptyHeader>
+									<EmptyTitle>No worlds yet</EmptyTitle>
+									<EmptyDescription>
+										Start the server to generate one, or import a world archive.
+									</EmptyDescription>
+								</EmptyHeader>
+							</Empty>
+						) : (
+							<ul className="grid gap-1.5">
+								{data.worlds.map((world) => (
+									<WorldRow
+										busy={action !== null}
+										canWrite={canWrite}
+										key={world.name}
+										onAction={setAction}
+										world={world}
+									/>
+								))}
+							</ul>
+						)}
+					</CardContent>
+					<ActionDialog
+						action={action}
+						key={action ? `${action.kind}-${action.world.name}` : "none"}
+						onClose={close}
+						worldNames={names}
+					/>
+				</Card>
+			)}
+		</SkeletonOf>
 	);
 }
 

@@ -29,18 +29,20 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Loader2, ShieldOff } from "lucide-react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
 import { CopyButton } from "@/components/copy-button";
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
+
+import { SAMPLE_SFTP } from "./skeleton-samples";
 
 function PasswordReveal({ password }: { password: string }) {
 	return (
@@ -156,13 +158,20 @@ export function SftpView() {
 			</CardHeader>
 			<CardContent className="grid gap-4 py-4">
 				{password ? <PasswordReveal password={password} /> : null}
-				{query.isPending ? <Skeleton className="h-20" /> : null}
 				{query.isError ? (
 					<p className="text-muted-foreground text-sm">
 						Couldn't load your credential: {errorMessage(query.error)}
 					</p>
-				) : null}
-				{query.data ? <CredentialDetails credential={query.data} /> : null}
+				) : (
+					<SkeletonOf
+						data={query.data}
+						id="account-sftp"
+						label="Loading your SFTP password"
+						sample={SAMPLE_SFTP}
+					>
+						{(credential) => <CredentialDetails credential={credential} />}
+					</SkeletonOf>
+				)}
 			</CardContent>
 			<CardFooter className="justify-between gap-2">
 				{exists ? (

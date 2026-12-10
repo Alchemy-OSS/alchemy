@@ -17,17 +17,10 @@ import {
 } from "@alchemy/ui/components/alert-dialog";
 import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@alchemy/ui/components/collapsible";
 import { Input } from "@alchemy/ui/components/input";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { Switch } from "@alchemy/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-	ChevronRight,
 	Copy,
 	Loader2,
 	Pause,
@@ -44,14 +37,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Keys } from "@/components/keys";
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { type PaletteCommand, paletteStore } from "@/lib/command-palette";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import { panelKeys } from "@/lib/panel/queries";
 import {
 	mergeSchedule,
-	RUN_STATUS_VARIANT,
 	scheduleCreatorLabel,
 	scheduleDisabledReason,
 	stepSummary,
@@ -66,6 +58,7 @@ import { shortcutStore } from "@/lib/shortcuts";
 import { usePageKeys } from "../backups/use-page-keys";
 import { usePanel } from "../panel-context";
 import { PermissionGate } from "../state-screens";
+import { LastRun } from "./last-run";
 import { useNow } from "./next-runs";
 import {
 	ScheduleEditor,
@@ -73,6 +66,7 @@ import {
 	templateSelection,
 } from "./schedule-editor";
 import { ScheduleWhen } from "./schedule-when";
+import { SAMPLE_SCHEDULES } from "./skeleton-samples";
 import { TemplateList, useTemplateOptions } from "./template-picker";
 
 type Editor = {
@@ -89,58 +83,6 @@ const SHORTCUTS = {
 	],
 	order: 100,
 } as const;
-
-function LastRun({ schedule }: { schedule: ScheduleDto }) {
-	const run = schedule.lastRun;
-	if (!run) {
-		return <span className="text-muted-foreground text-xs">Never run</span>;
-	}
-	return (
-		<Collapsible>
-			<div className="flex flex-wrap items-center gap-2 text-xs">
-				<Badge className="capitalize" variant={RUN_STATUS_VARIANT[run.status]}>
-					{run.status === "running" ? (
-						<Loader2 className="animate-spin" />
-					) : null}
-					{run.status}
-				</Badge>
-				<span
-					className="text-muted-foreground"
-					title={formatDateTime(run.startedAt)}
-				>
-					{run.trigger === "manual" ? "Run manually" : "Ran"}{" "}
-					{formatAgo(run.startedAt)}
-				</span>
-				{run.reason === "creator_lost_permission" ? (
-					<span className="text-muted-foreground">
-						· skipped: creator lost permission
-					</span>
-				) : null}
-				{run.log ? (
-					<CollapsibleTrigger
-						render={
-							<Button
-								className="group/log h-6 px-1.5"
-								size="xs"
-								variant="ghost"
-							/>
-						}
-					>
-						<ChevronRight className="transition-transform group-data-[panel-open]/log:rotate-90" />
-						Log
-					</CollapsibleTrigger>
-				) : null}
-			</div>
-			{run.log ? (
-				<CollapsibleContent>
-					<pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-md bg-black p-3 font-mono text-[11px] text-neutral-200 leading-relaxed">
-						{run.log}
-					</pre>
-				</CollapsibleContent>
-			) : null}
-		</Collapsible>
-	);
-}
 
 function ScheduleItem({
 	canDuplicate,
@@ -536,20 +478,13 @@ function SchedulesPanel() {
 	);
 
 	let body: React.ReactNode;
-	if (query.isPending) {
-		body = (
-			<div className="space-y-3">
-				<Skeleton className="h-20" />
-				<Skeleton className="h-20" />
-			</div>
-		);
-	} else if (query.isError) {
+	if (query.isError) {
 		body = (
 			<p className="text-muted-foreground text-sm">
 				Couldn't load schedules: {errorMessage(query.error)}
 			</p>
 		);
-	} else if (schedules.length === 0) {
+	} else if (query.data && schedules.length === 0) {
 		body = (
 			<div className="space-y-8">
 				<div>
@@ -561,7 +496,7 @@ function SchedulesPanel() {
 				<TemplateList onPick={onTemplate} options={templates} />
 			</div>
 		);
-	} else if (shown.length === 0) {
+	} else if (query.data && shown.length === 0) {
 		body = (
 			<div className="rounded-xl bg-card py-8 text-center">
 				<p className="font-medium text-sm">No schedules match your search</p>
@@ -580,23 +515,32 @@ function SchedulesPanel() {
 		);
 	} else {
 		body = (
-			<ul className="grid gap-2">
-				{shown.map((schedule) => (
-					<ScheduleItem
-						canDuplicate={!full}
-						duplicating={
-							duplicate.isPending && duplicate.variables?.id === schedule.id
-						}
-						key={schedule.id}
-						nameOf={nameOf}
-						now={now}
-						onDelete={onDelete}
-						onDuplicate={onDuplicate}
-						onEdit={onEdit}
-						schedule={schedule}
-					/>
-				))}
-			</ul>
+			<SkeletonOf
+				data={query.data ? shown : undefined}
+				id="panel-schedules"
+				label="Loading schedules"
+				sample={SAMPLE_SCHEDULES}
+			>
+				{(rows) => (
+					<ul className="grid gap-2">
+						{rows.map((schedule) => (
+							<ScheduleItem
+								canDuplicate={!full}
+								duplicating={
+									duplicate.isPending && duplicate.variables?.id === schedule.id
+								}
+								key={schedule.id}
+								nameOf={nameOf}
+								now={now}
+								onDelete={onDelete}
+								onDuplicate={onDuplicate}
+								onEdit={onEdit}
+								schedule={schedule}
+							/>
+						))}
+					</ul>
+				)}
+			</SkeletonOf>
 		);
 	}
 

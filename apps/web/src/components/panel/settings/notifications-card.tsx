@@ -44,7 +44,6 @@ import {
 } from "@alchemy/ui/components/dialog";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { Switch } from "@alchemy/ui/components/switch";
 import { cn } from "@alchemy/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -61,7 +60,7 @@ import {
 import { useCallback, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { CopyButton } from "@/components/copy-button";
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatAgo, formatDateTime } from "@/lib/panel/format";
@@ -81,6 +80,8 @@ import {
 import { panelKeys } from "@/lib/panel/queries";
 
 import { usePanel } from "../panel-context";
+import { type FinalFocus, SigningSecretDialog } from "./signing-secret-dialog";
+import { SAMPLE_NOTIFICATION_CHANNELS } from "./skeleton-samples";
 import { UnresponsiveSetting } from "./unresponsive-setting";
 
 const KIND_ICONS: Record<NotificationKind, typeof Bell> = {
@@ -203,9 +204,6 @@ function EventOption({
 		</div>
 	);
 }
-
-/** Where focus goes when a dialog closes (Base UI `finalFocus`). */
-type FinalFocus = React.ComponentProps<typeof DialogContent>["finalFocus"];
 
 function ChannelDialog({
 	editor,
@@ -415,48 +413,6 @@ function ChannelDialog({
 	);
 }
 
-/** Shown once after creating a webhook channel: its signing secret. */
-function SigningSecretDialog({
-	secret,
-	finalFocus,
-	onClose,
-}: {
-	secret: string;
-	finalFocus?: FinalFocus;
-	onClose: () => void;
-}) {
-	const onOpenChange = useCallback(
-		(open: boolean) => {
-			if (!open) {
-				onClose();
-			}
-		},
-		[onClose]
-	);
-	return (
-		<Dialog onOpenChange={onOpenChange} open>
-			<DialogContent className="sm:max-w-lg" finalFocus={finalFocus}>
-				<DialogHeader>
-					<DialogTitle>Save your signing secret</DialogTitle>
-					<DialogDescription>
-						Use it to verify the X-Alchemy-Signature header of each delivery. It
-						is shown only once.
-					</DialogDescription>
-				</DialogHeader>
-				<div className="flex items-center gap-1 rounded-md bg-card p-2 dark:bg-background">
-					<code className="min-w-0 flex-1 break-all font-mono text-xs">
-						{secret}
-					</code>
-					<CopyButton label="Copy signing secret" value={secret} />
-				</div>
-				<DialogFooter>
-					<Button onClick={onClose}>Done</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
-	);
-}
-
 function ChannelRow({
 	channel,
 	onEdit,
@@ -661,37 +617,44 @@ export function NotificationsCard() {
 	const channels = query.data?.channels ?? [];
 	const full = channels.length >= MAX_NOTIFICATION_CHANNELS_PER_SERVER;
 	let body: React.ReactNode;
-	if (query.isPending) {
-		body = <Skeleton className="h-16" />;
-	} else if (query.isError) {
+	if (query.isError) {
 		body = (
 			<p className="text-muted-foreground text-sm">
 				Couldn't load notification channels: {errorMessage(query.error)}
 			</p>
 		);
-	} else if (channels.length === 0) {
-		body = (
-			<div className="flex flex-col items-start gap-3">
-				<p className="text-muted-foreground text-sm">
-					No channels yet. Add a webhook or an email address.
-				</p>
-				<Button onClick={openNew} size="sm" variant="outline">
-					<Bell /> Add channel
-				</Button>
-			</div>
-		);
 	} else {
 		body = (
-			<ul className="grid gap-2">
-				{channels.map((channel) => (
-					<ChannelRow
-						channel={channel}
-						key={channel.id}
-						onDelete={onDelete}
-						onEdit={onEdit}
-					/>
-				))}
-			</ul>
+			<SkeletonOf
+				data={query.data?.channels}
+				id="panel-notification-channels"
+				label="Loading notification channels"
+				sample={SAMPLE_NOTIFICATION_CHANNELS}
+			>
+				{(rows) =>
+					rows.length === 0 ? (
+						<div className="flex flex-col items-start gap-3">
+							<p className="text-muted-foreground text-sm">
+								No channels yet. Add a webhook or an email address.
+							</p>
+							<Button onClick={openNew} size="sm" variant="outline">
+								<Bell /> Add channel
+							</Button>
+						</div>
+					) : (
+						<ul className="grid gap-2">
+							{rows.map((channel) => (
+								<ChannelRow
+									channel={channel}
+									key={channel.id}
+									onDelete={onDelete}
+									onEdit={onEdit}
+								/>
+							))}
+						</ul>
+					)
+				}
+			</SkeletonOf>
 		);
 	}
 

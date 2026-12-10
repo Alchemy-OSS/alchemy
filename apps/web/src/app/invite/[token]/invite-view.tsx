@@ -3,7 +3,6 @@
 import { getGame } from "@alchemy/shared/games";
 import type { InvitePreview } from "@alchemy/shared/permissions";
 import { Button } from "@alchemy/ui/components/button";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
@@ -13,6 +12,7 @@ import { toast } from "sonner";
 
 import { GameIcon } from "@/components/game-icon";
 import { PermissionChips } from "@/components/panel/settings/permission-picker";
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { authClient } from "@/lib/auth-client";
@@ -21,6 +21,8 @@ import { type InviteViewState, inviteViewState } from "@/lib/invite";
 import { formatAgo } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
+
+import { SAMPLE_INVITE } from "./skeleton-samples";
 
 function Frame({ children }: { children: ReactNode }) {
 	return (
@@ -243,6 +245,30 @@ function AcceptActions({
 	);
 }
 
+/** The invitation once it is known: its card, or why it can't be accepted. */
+function Invitation({
+	isSample,
+	preview,
+	sessionEmail,
+	token,
+}: {
+	/** Drawn for the loading skeleton: always the card with its buttons. */
+	isSample: boolean;
+	preview: InvitePreview;
+	sessionEmail: string | undefined;
+	token: string;
+}) {
+	const state = isSample ? "ready" : inviteViewState(preview, sessionEmail);
+	if (state !== "ready" && state !== "wrong_email") {
+		return <StateNotice preview={preview} state={state} />;
+	}
+	return (
+		<PreviewCard preview={preview}>
+			<AcceptActions preview={preview} state={state} token={token} />
+		</PreviewCard>
+	);
+}
+
 /** /invite/[token]: preview, sign-in redirect and accept (F5). */
 export function InviteView({ token }: { token: string }) {
 	const { data: session, isPending: sessionPending } = authClient.useSession();
@@ -253,27 +279,29 @@ export function InviteView({ token }: { token: string }) {
 		queryKey: ["invite", token],
 		retry: false,
 	});
+	const loading = sessionPending || (signedIn && preview.isPending);
 
-	if (sessionPending || (signedIn && preview.isPending)) {
-		return (
-			<Frame>
-				<Skeleton className="h-72 w-full rounded-md" />
-			</Frame>
-		);
-	}
-	if (!signedIn) {
+	if (!(loading || signedIn)) {
 		return <SignedOut token={token} />;
 	}
-	if (preview.isError || !preview.data) {
+	if (!loading && (preview.isError || !preview.data)) {
 		return <InvalidInvite error={preview.error} />;
 	}
-	const state = inviteViewState(preview.data, session?.user.email);
-	if (state !== "ready" && state !== "wrong_email") {
-		return <StateNotice preview={preview.data} state={state} />;
-	}
 	return (
-		<PreviewCard preview={preview.data}>
-			<AcceptActions preview={preview.data} state={state} token={token} />
-		</PreviewCard>
+		<SkeletonOf
+			data={loading ? undefined : preview.data}
+			id="invite-preview"
+			label="Loading invitation"
+			sample={SAMPLE_INVITE}
+		>
+			{(invite, isSample) => (
+				<Invitation
+					isSample={isSample}
+					preview={invite}
+					sessionEmail={session?.user.email}
+					token={token}
+				/>
+			)}
+		</SkeletonOf>
 	);
 }
