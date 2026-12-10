@@ -82,6 +82,16 @@
 	display: none;
 }
 
+/* The track takes focus for the arrow keys; its ring sits inside the edge. */
+.mv-slides:focus {
+	outline: none;
+}
+
+.mv-slides:focus-visible {
+	outline: 2px solid var(--mv-accent);
+	outline-offset: -2px;
+}
+
 .mv-slide {
 	flex: 0 0 100%;
 	min-width: 100%;
