@@ -41,7 +41,7 @@ route, that ends in `DROP`:
 
 | Node | What may reach it |
 | --- | --- |
-| `ryu_node` | Each of the node's ports from `OVH_NODE_INBOUND_SOURCES` (the gateway's IPv4 addresses, never `/0`), and for a named node TCP 443 from `NODE_HTTPS_SOURCES`, on IPv4 only. Unset sources: no port is open, the node accepts nothing (its HTTPS front still follows `NODE_HTTPS_SOURCES`). Nothing on IPv6 |
+| `ryu_node` | Each of the node's ports from `OVH_NODE_INBOUND_SOURCES` (the gateway's IPv4 addresses, never wider than `/8`), and for a named node TCP 443 from `NODE_HTTPS_SOURCES`, on IPv4 only. Unset sources: no port is open, the node accepts nothing (its HTTPS front still follows `NODE_HTTPS_SOURCES`). Nothing on IPv6 |
 | `game_server` | The game's ports, extra ports and SFTP from everyone, on IPv4 and IPv6, as the Hetzner game Firewall opens them |
 
 Besides those, only replies to the VM's own connections, DHCP (UDP 67 to

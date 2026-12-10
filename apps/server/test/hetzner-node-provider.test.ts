@@ -92,6 +92,9 @@ describe("Hetzner node config", () => {
 		expect(config.locations).toEqual(["nbg1", "fsn1"]);
 		expect(config.serverTypes).toEqual(["cx22", "cpx21"]);
 		expect(config.inboundSources).toEqual([GATEWAY]);
+		expect(
+			testConfig({ NODE_HETZNER_INBOUND_SOURCES: "10.0.0.0/8" }).inboundSources
+		).toEqual(["10.0.0.0/8"]);
 		expect(testConfig({ NODE_HETZNER_VOLUME_GB: 40 }).volumeGb).toBe(40);
 	});
 
@@ -101,7 +104,8 @@ describe("Hetzner node config", () => {
 			[{ NODE_HETZNER_SERVER_TYPES: "big one" }, "NODE_HETZNER_SERVER_TYPE"],
 			[{ NODE_HETZNER_VOLUME_GB: "5" }, "NODE_HETZNER_VOLUME_GB"],
 			[{ NODE_HETZNER_VOLUME_GB: "10.5" }, "NODE_HETZNER_VOLUME_GB"],
-			[{ NODE_HETZNER_INBOUND_SOURCES: "0.0.0.0/0" }, "never /0"],
+			[{ NODE_HETZNER_INBOUND_SOURCES: "0.0.0.0/0" }, "never wider than /8"],
+			[{ NODE_HETZNER_INBOUND_SOURCES: "8.0.0.0/7" }, "never wider than /8"],
 			[{ NODE_HETZNER_AGENT_BUNDLE_URL: "http://x.example/a" }, "https"],
 			[{ NODE_HETZNER_AGENT_BUNDLE_SHA256: "abc" }, "64 hex"],
 			[{ NODE_HETZNER_IMAGE: "Ubuntu 24" }, "NODE_HETZNER_IMAGE"],

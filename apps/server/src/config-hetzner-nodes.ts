@@ -1,7 +1,6 @@
-import { IPV4_CIDR } from "@alchemy/shared/nodes";
-
 import {
 	checkEnv as check,
+	checkGatewaySources,
 	SHA256_HEX,
 	splitList,
 	envText as text,
@@ -151,13 +150,7 @@ export function parseHetznerNodeConfig(
 		HETZNER_NODE_ENV.volumeGb,
 		`must be a whole number of GB from ${DEFAULT_HETZNER_NODE_VOLUME_GB} to ${MAX_VOLUME_GB}`
 	);
-	for (const source of config.inboundSources) {
-		check(
-			IPV4_CIDR.test(source) && !source.endsWith("/0"),
-			HETZNER_NODE_ENV.inboundSources,
-			`has "${source}", not a gateway IPv4 address or CIDR (never /0)`
-		);
-	}
+	checkGatewaySources(config.inboundSources, HETZNER_NODE_ENV.inboundSources);
 	check(
 		config.agentBundleUrl.startsWith("https://"),
 		HETZNER_NODE_ENV.agentBundleUrl,

@@ -158,8 +158,9 @@ describe("parseAzureConfig", () => {
 				"at most 10",
 			],
 			[AZURE_ENV.image, "Canonical:ubuntu", AZURE_ENV.image],
-			[AZURE_ENV.nodeInboundSources, "0.0.0.0/0", "never /0"],
-			[AZURE_ENV.nodeInboundSources, "gateway.example.com", "never /0"],
+			[AZURE_ENV.nodeInboundSources, "0.0.0.0/0", "never wider than /8"],
+			[AZURE_ENV.nodeInboundSources, "10.0.0.0/7", "never wider than /8"],
+			[AZURE_ENV.nodeInboundSources, "gateway.example.com", "never wider"],
 		];
 		for (const [name, value, expected] of cases) {
 			const message = failure({
@@ -218,6 +219,30 @@ describe("parseAzureConfig", () => {
 			expect(message).toContain(AZURE_ENV.nodeInboundSources);
 			expect(message).toContain("AZURE_NODE_NSG=subnet");
 			expect(message).toContain("AZURE_NODE_NSG=node");
+		}
+	});
+
+	test("a gateway source is never wider than /8, with no switch to allow it", () => {
+		const sources = (value: string) =>
+			parseAzureConfig({
+				...fullEnv(),
+				[AZURE_ENV.nodeInboundSources]: value,
+				[AZURE_ENV.nodeNsg]: "node",
+			})?.nodeInboundSources;
+		expect(sources("10.0.0.0/8, 203.0.113.4/32, 198.51.100.7")).toEqual([
+			"10.0.0.0/8",
+			"203.0.113.4/32",
+			"198.51.100.7",
+		]);
+		for (const wide of ["0.0.0.0/1", "128.0.0.0/4", "8.0.0.0/7"]) {
+			const message = failure({
+				...fullEnv(),
+				[AZURE_ENV.nodeInboundSources]: `203.0.113.4, ${wide}`,
+				[AZURE_ENV.nodeNsg]: "node",
+			});
+			expect(message).toBe(
+				`${AZURE_ENV.nodeInboundSources} has "${wide}", not a gateway IPv4 address or CIDR (never wider than /8)`
+			);
 		}
 	});
 

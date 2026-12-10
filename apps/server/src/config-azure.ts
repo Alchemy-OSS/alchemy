@@ -1,12 +1,12 @@
 import {
 	AZURE_REGION_PATTERN,
 	AZURE_VM_SIZE_PATTERN,
-	IPV4_CIDR,
 } from "@alchemy/shared/nodes";
 
 import { parseAzureResourceTags, parseAzureTagName } from "./config-azure-tags";
 import {
 	checkEnv as check,
+	checkGatewaySources,
 	SHA256_HEX,
 	splitList,
 	envText as text,
@@ -278,13 +278,7 @@ export function parseAzureConfig(
 		AZURE_ENV.nodeInboundSources,
 		`does nothing with ${AZURE_ENV.nodeNsg}=subnet (the subnet's NSG decides what reaches a node); unset it or set ${AZURE_ENV.nodeNsg}=node`
 	);
-	for (const source of config.nodeInboundSources) {
-		check(
-			IPV4_CIDR.test(source) && !source.endsWith("/0"),
-			AZURE_ENV.nodeInboundSources,
-			`has "${source}", not a gateway IPv4 address or CIDR (never /0)`
-		);
-	}
+	checkGatewaySources(config.nodeInboundSources, AZURE_ENV.nodeInboundSources);
 	config.regions = parseRegions(
 		text(env[AZURE_ENV.regions]),
 		config.location,

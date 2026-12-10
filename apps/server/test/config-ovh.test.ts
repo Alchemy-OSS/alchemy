@@ -82,12 +82,26 @@ describe("OVH config", () => {
 		}
 	});
 
-	test("the gateway sources are IPv4 addresses or CIDRs, never /0", () => {
-		for (const source of ["0.0.0.0/0", "::/0", "gateway", "198.51.100.7/33"]) {
+	test("the gateway sources are IPv4 addresses or CIDRs, never wider than /8", () => {
+		for (const source of [
+			"0.0.0.0/0",
+			"0.0.0.0/1",
+			"8.0.0.0/7",
+			"::/0",
+			"gateway",
+			"198.51.100.7/33",
+		]) {
 			expect(failure({ OVH_NODE_INBOUND_SOURCES: source })).toContain(
 				"OVH_NODE_INBOUND_SOURCES"
 			);
 		}
+		expect(failure({ OVH_NODE_INBOUND_SOURCES: "8.0.0.0/7" })).toContain(
+			"never wider than /8"
+		);
+		expect(
+			parse({ OVH_NODE_INBOUND_SOURCES: "10.0.0.0/8, 198.51.100.7" })
+				?.inboundSources
+		).toEqual(["10.0.0.0/8", "198.51.100.7"]);
 		expect(parse({ OVH_NODE_INBOUND_SOURCES: "" })?.inboundSources).toEqual([]);
 	});
 

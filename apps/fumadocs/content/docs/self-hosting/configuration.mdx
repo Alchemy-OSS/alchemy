@@ -155,7 +155,7 @@ neither.
 | `AZURE_ALLOWED_VM_SIZES` | – | Comma-separated further sizes a node request may ask for. Unset: only `AZURE_VM_SIZE` |
 | `AZURE_MAX_NODES` | `10` | Azure only. Live nodes (not released) of the node API that Azure may hold, every service and account together (1 to 10000). Past it a request is a `409 service_cap_reached` |
 | `AZURE_NODE_NSG` | `subnet` | Who filters a node's inbound traffic. `subnet`: the driver creates no network security group and attaches none to the NIC; the NSG on the subnet (the operator's) decides what reaches a node. `node`: the driver creates one NSG per node from `AZURE_NODE_INBOUND_SOURCES` and `NODE_HTTPS_SOURCES` |
-| `AZURE_NODE_INBOUND_SOURCES` | – | `AZURE_NODE_NSG=node` only: comma-separated gateway IPv4 addresses or CIDRs (never `/0`) a Ryu node's ports are open to; unset, a Ryu node accepts no inbound traffic. Set with `AZURE_NODE_NSG=subnet` it would do nothing, so the API refuses to start |
+| `AZURE_NODE_INBOUND_SOURCES` | – | `AZURE_NODE_NSG=node` only: comma-separated gateway IPv4 addresses or CIDRs (never wider than `/8`) a Ryu node's ports are open to; unset, a Ryu node accepts no inbound traffic. Set with `AZURE_NODE_NSG=subnet` it would do nothing, so the API refuses to start |
 | `AZURE_RESOURCE_TAGS` | – | Tags on every resource the driver creates: `"<name>=<value>,..."`, at most 10, Azure's tag rules (names without `< > % & \ ? /`, not starting with `azure`, `microsoft`, `windows` or `alchemy`; values up to 256 characters). They win over a request's tags; Alchemy's own tags win over both |
 | `AZURE_NODE_ID_TAG` | – | Name of a tag the driver sets to the node id on every resource (for example `ryu-node-id`). Unset: none (the `alchemy-node-id` tag is always there) |
 | `AZURE_GUARD_TAG` | `ryu-guard-state` | Azure only. Name of the resource group tag the operator's cost guard sets. While its value is `stopped` (any case, spaces trimmed) no VM is created or started; see [Cost guard](/docs/self-hosting/azure-nodes#cost-guard) |
@@ -192,7 +192,7 @@ in a request). Set all of `NODE_HETZNER_TOKEN`, `NODE_HETZNER_LOCATION`,
 | `NODE_HETZNER_SERVER_TYPES` | – | Comma-separated further server types a node request may ask for |
 | `NODE_HETZNER_IMAGE` | `ubuntu-24.04` | Image of every node server |
 | `NODE_HETZNER_VOLUME_GB` | `10` | Size of each node's Volume (10 to 1000 GB), which keeps the workload data and the agent state while the node is stopped |
-| `NODE_HETZNER_INBOUND_SOURCES` | – | Comma-separated gateway IPv4 addresses or CIDRs (never `/0`) a node's ports are open to; unset, a node accepts no inbound traffic |
+| `NODE_HETZNER_INBOUND_SOURCES` | – | Comma-separated gateway IPv4 addresses or CIDRs (never wider than `/8`) a node's ports are open to; unset, a node accepts no inbound traffic |
 | `NODE_HETZNER_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each node server downloads at first boot |
 | `NODE_HETZNER_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the server does not start its agent |
 
@@ -219,7 +219,7 @@ at all: with only some the API refuses to start and names the missing ones
 | `OVH_NODE_FLAVORS` | – | Comma-separated further flavors a node request may ask for |
 | `OVH_IMAGE` | `Ubuntu 24.04` | Image name of every VM |
 | `OVH_NODE_VOLUME_GB` | `10` | Size of each node's volume (10 to 1000 GB), which keeps the workload data and the agent state while the node is stopped |
-| `OVH_NODE_INBOUND_SOURCES` | – | Comma-separated gateway IPv4 addresses or CIDRs (never `/0`) a node's ports are open to; unset, a node's ports accept nothing |
+| `OVH_NODE_INBOUND_SOURCES` | – | Comma-separated gateway IPv4 addresses or CIDRs (never wider than `/8`) a node's ports are open to; unset, a node's ports accept nothing |
 | `OVH_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each VM downloads at first boot |
 | `OVH_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the VM does not start its agent |
 

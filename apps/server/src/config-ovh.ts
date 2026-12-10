@@ -1,7 +1,8 @@
-import { IPV4_CIDR, NODE_REGION_PATTERN } from "@alchemy/shared/nodes";
+import { NODE_REGION_PATTERN } from "@alchemy/shared/nodes";
 
 import {
 	checkEnv as check,
+	checkGatewaySources,
 	SHA256_HEX,
 	splitList,
 	envText as text,
@@ -182,13 +183,7 @@ export function parseOvhConfig(env: Record<string, unknown>): OvhConfig | null {
 		OVH_ENV.nodeVolumeGb,
 		`must be a whole number of GB from ${DEFAULT_OVH_NODE_VOLUME_GB} to ${MAX_VOLUME_GB}`
 	);
-	for (const source of config.inboundSources) {
-		check(
-			IPV4_CIDR.test(source) && !source.endsWith("/0"),
-			OVH_ENV.inboundSources,
-			`has "${source}", not a gateway IPv4 address or CIDR (never /0)`
-		);
-	}
+	checkGatewaySources(config.inboundSources, OVH_ENV.inboundSources);
 	check(
 		config.agentBundleUrl.startsWith("https://"),
 		OVH_ENV.agentBundleUrl,
