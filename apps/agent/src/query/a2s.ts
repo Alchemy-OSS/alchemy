@@ -16,7 +16,7 @@ const PAYLOAD = new TextEncoder().encode("Source Engine Query\0");
 const NO_CHALLENGE = Uint8Array.from([0xff, 0xff, 0xff, 0xff]);
 const MAX_CHALLENGES = 3;
 
-/** Reassembly limits (docs/v2-spec.md, F3 wire table). */
+/** Reassembly limits for split A2S replies. */
 export const SPLIT_MAX_PARTS = 16;
 export const SPLIT_TIMEOUT_MS = 2000;
 /** Bit 31 of the split id: the payload is bzip2 compressed (not supported). */

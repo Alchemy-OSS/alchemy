@@ -98,8 +98,7 @@ For `apps/fumadocs`, also run `bun run build`: the docs tables are generated fro
 
 - Keep pull requests focused on one change, with a description of what changed, why,
   and how you tested it.
-- Reference the backlog item (for example `B7` or `H8` from `docs/v5-backlog.md`,
-  or `L8` from `docs/v6-plan.md`) when there is one.
+- Link the issue the change fixes when there is one.
 - No CI runs on this repository at the moment. Run the checks above yourself and
   paste their result in the pull request; a maintainer runs them again before
   merging.
