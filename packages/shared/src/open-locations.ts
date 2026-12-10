@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { BillingMode } from "./billing-mode";
 import {
 	BASE_PRICE_ZONE,
-	EU_LOCATIONS,
+	LAUNCH_LOCATIONS,
 	LOCATION_LIST,
 	type LocationId,
 	LocationIdSchema,
@@ -22,7 +22,10 @@ import {
  * while servers already running there keep working.
  *
  * Europe (the base price zone) is always open, and since 7 Dec 2026 it is
- * the only open zone. Another price zone opens only when the operator
+ * the only open zone. Within Europe only the launch locations
+ * (`LAUNCH_LOCATIONS`: Helsinki since pricing v3, whose lower Hetzner
+ * prices the Europe caps are costed on) take new servers; Nuremberg and
+ * Falkenstein stay closed. Another price zone opens only when the operator
  * lists it in `OPEN_PRICE_ZONES` (`sin`, `us`) and billing can charge that
  * zone's own prices (`location-prices.ts`):
  *
@@ -39,7 +42,7 @@ import {
  * locations and carries them as `openLocations`, and clients install them
  * the same way (`installCatalogPrices`), so every {@link isLocationOpen}
  * check, on the API and in the apps, follows the API. Until something is
- * installed only Europe is open.
+ * installed only the launch locations are open.
  */
 
 /**
@@ -117,15 +120,21 @@ export function openPriceZones(billing: ZoneBilling): PriceZoneId[] {
 	).map((zone) => zone.id);
 }
 
-/** The locations open for new servers under a configuration. */
+/**
+ * The locations open for new servers under a configuration: the launch
+ * locations of Europe and every location of the other open zones.
+ */
 export function openLocationsFor(billing: ZoneBilling): LocationId[] {
-	return zoneLocationIds(openPriceZones(billing));
+	const others = openPriceZones(billing).filter(
+		(zone) => zone !== BASE_PRICE_ZONE
+	);
+	return [...LAUNCH_LOCATIONS, ...zoneLocationIds(others)];
 }
 
 /** `CatalogResponse.openLocations` (optional; older APIs send none). */
 export const OpenLocationsSchema = z.array(LocationIdSchema).min(1);
 
-let installed: readonly LocationId[] = [...EU_LOCATIONS];
+let installed: readonly LocationId[] = [...LAUNCH_LOCATIONS];
 
 /** Make `locations` the open locations; returns them. */
 export function installOpenLocations(
@@ -135,7 +144,7 @@ export function installOpenLocations(
 	return installed;
 }
 
-/** The installed open locations (Europe until something is installed). */
+/** The installed open locations (Helsinki until something is installed). */
 export function currentOpenLocations(): readonly LocationId[] {
 	return installed;
 }

@@ -4,7 +4,7 @@ import {
 	currentOpenLocations,
 	installOpenLocations,
 } from "@alchemy/shared/open-locations";
-import { EU_LOCATIONS, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
+import { LAUNCH_LOCATIONS, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 
 import { runningMeterKey } from "../src/price-watch/polar-catalog";
 import {
@@ -33,17 +33,17 @@ const runningMeters = (zone: "sin" | "us") =>
 	);
 
 afterEach(() => {
-	installOpenLocations(EU_LOCATIONS);
+	installOpenLocations(LAUNCH_LOCATIONS);
 });
 
 describe("open locations on the API", () => {
-	it("opens only Europe when OPEN_PRICE_ZONES is empty, without reading Polar ids", async () => {
+	it("opens only Helsinki when OPEN_PRICE_ZONES is empty, without reading Polar ids", async () => {
 		const ids = catalogIds([]);
 		const open = await refreshOpenLocations(
 			{ billingMode: "usage", openPriceZones: [], polarProducts: {} },
 			ids
 		);
-		expect(open).toEqual(["fsn1", "hel1", "nbg1"]);
+		expect(open).toEqual(["hel1"]);
 		expect(ids.reads()).toBe(0);
 	});
 
@@ -62,7 +62,7 @@ describe("open locations on the API", () => {
 			},
 			catalogIds([])
 		);
-		expect(open).toEqual(["fsn1", "hel1", "nbg1", "sin"]);
+		expect(open).toEqual(["hel1", "sin"]);
 		expect(currentOpenLocations()).toEqual(open);
 	});
 
@@ -73,14 +73,10 @@ describe("open locations on the API", () => {
 			polarProducts: {},
 		};
 		const someMeters = catalogIds(runningMeters("us").slice(1));
-		expect(await refreshOpenLocations(config, someMeters)).toEqual([
-			"fsn1",
-			"hel1",
-			"nbg1",
-		]);
+		expect(await refreshOpenLocations(config, someMeters)).toEqual(["hel1"]);
 		expect(
 			await refreshOpenLocations(config, catalogIds(runningMeters("us")))
-		).toEqual(["ash", "fsn1", "hel1", "hil", "nbg1"]);
+		).toEqual(["hel1", "ash", "hil"]);
 	});
 
 	it("builds the billing view from the config", () => {

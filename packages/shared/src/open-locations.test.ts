@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { EU_LOCATIONS } from "./locations";
+import { LAUNCH_LOCATIONS } from "./locations";
 import {
 	currentOpenLocations,
 	installOpenLocations,
@@ -26,7 +26,7 @@ const billing = (overrides: Partial<ZoneBilling> = {}): ZoneBilling => ({
 });
 
 afterEach(() => {
-	installOpenLocations(EU_LOCATIONS);
+	installOpenLocations(LAUNCH_LOCATIONS);
 });
 
 describe("OPEN_PRICE_ZONES", () => {
@@ -46,19 +46,19 @@ describe("OPEN_PRICE_ZONES", () => {
 });
 
 describe("which zones are open", () => {
-	test("Europe is always open; nothing else unless listed", () => {
+	test("Europe (Helsinki) is always open; nothing else unless listed", () => {
 		expect(zoneClosedReason("eu", billing())).toBeNull();
 		expect(zoneClosedReason("us", billing())).toBe(
 			'price zone "us" is not in OPEN_PRICE_ZONES'
 		);
 		expect(openPriceZones(billing())).toEqual(["eu"]);
-		expect(openLocationsFor(billing())).toEqual(["fsn1", "hel1", "nbg1"]);
+		expect(openLocationsFor(billing())).toEqual(["hel1"]);
 	});
 
 	test("with billing disabled the listing is enough", () => {
 		const open = billing({ openZones: ["sin"] });
 		expect(openPriceZones(open)).toEqual(["eu", "sin"]);
-		expect(openLocationsFor(open)).toEqual(["fsn1", "hel1", "nbg1", "sin"]);
+		expect(openLocationsFor(open)).toEqual(["hel1", "sin"]);
 	});
 
 	test("subscription billing needs the zone product of every sellable plan", () => {
@@ -78,13 +78,7 @@ describe("which zones are open", () => {
 			products: { "ember-us": "prod_2", "spark-us": "prod_1" },
 		});
 		expect(openPriceZones(complete)).toEqual(["eu", "us"]);
-		expect(openLocationsFor(complete)).toEqual([
-			"ash",
-			"fsn1",
-			"hel1",
-			"hil",
-			"nbg1",
-		]);
+		expect(openLocationsFor(complete)).toEqual(["hel1", "ash", "hil"]);
 	});
 
 	test("usage billing needs the zone's running meters", () => {
@@ -101,15 +95,12 @@ describe("which zones are open", () => {
 });
 
 describe("installed open locations", () => {
-	test("only Europe until something is installed", () => {
-		expect(currentOpenLocations()).toEqual(EU_LOCATIONS);
+	test("only Helsinki until something is installed", () => {
+		expect(currentOpenLocations()).toEqual(LAUNCH_LOCATIONS);
 		expect(isLocationOpen("hel1")).toBe(true);
 		expect(isLocationOpen("ash")).toBe(false);
-		expect(openLocationList().map((location) => location.id)).toEqual([
-			"fsn1",
-			"hel1",
-			"nbg1",
-		]);
+		expect(openLocationList().map((location) => location.id)).toEqual(["hel1"]);
+		expect(isLocationOpen("nbg1")).toBe(false);
 	});
 
 	test("an installed list decides every check, without repeats", () => {

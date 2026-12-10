@@ -1,5 +1,6 @@
 import {
 	BASE_PRICE_ZONE,
+	LAUNCH_LOCATIONS,
 	type LocationId,
 	type PriceZoneId,
 	priceZoneOf,
@@ -16,8 +17,10 @@ import type { Plan, PlanId } from "./plans";
  * pricing notes as `alchemy-pricing/hetzner-api-prices-2026-12-02.md`.
  * EUR, excluding VAT, server only; the primary IPv4 is
  * {@link HETZNER_IPV4_MONTHLY_EUR} more in every location. Europe is
- * Nuremberg and Falkenstein (Helsinki is cheaper; Europe stays one price
- * zone at the Nuremberg cost). The US does not sell the current CPX
+ * Nuremberg and Falkenstein; Helsinki sells the same server types for
+ * less ({@link HETZNER_LOCATION_PRICES}) and is, since pricing v3, the
+ * only EU location new servers are placed in. Europe stays one price zone.
+ * The US does not sell the current CPX
  * generation, only the first one (cpx21 ... cpx51), whose sizes differ:
  * the 4 GB server has 3 vCPU and the two largest have smaller local
  * disks (game data lives on the Volume, the same size everywhere).
@@ -182,12 +185,33 @@ export function planOfferInZone(
 	return HETZNER_OFFERS[plan.id][zone];
 }
 
-/** The Hetzner offer of a plan in a location. */
+/**
+ * Locations whose server prices differ from their price zone's offer, per
+ * plan (EUR excluding VAT, Hetzner's API on {@link HETZNER_PRICES_AS_OF}).
+ * Helsinki is about 15% cheaper than Nuremberg and Falkenstein; the
+ * Europe monthly caps are costed on it since pricing v3.
+ */
+export const HETZNER_LOCATION_PRICES: Partial<
+	Record<LocationId, Record<PlanId, Pick<HetznerOffer, "hourlyEur" | "monthlyEur">>>
+> = {
+	hel1: {
+		blaze: { hourlyEur: 0.0945, monthlyEur: 58.99 },
+		colossus: { hourlyEur: 0.1771, monthlyEur: 110.49 },
+		ember: { hourlyEur: 0.0481, monthlyEur: 29.99 },
+		inferno: { hourlyEur: 0.117, monthlyEur: 72.99 },
+		spark: { hourlyEur: 0.0264, monthlyEur: 16.49 },
+		titan: { hourlyEur: 0.1883, monthlyEur: 117.49 },
+	},
+};
+
+/** The Hetzner offer of a plan in a location (its zone's, at the location's own price). */
 export function planOfferIn(
 	plan: Pick<Plan, "id">,
 	location: LocationId
 ): HetznerOffer {
-	return planOfferInZone(plan, priceZoneOf(location).id);
+	const offer = planOfferInZone(plan, priceZoneOf(location).id);
+	const prices = HETZNER_LOCATION_PRICES[location]?.[plan.id];
+	return prices ? { ...offer, ...prices } : offer;
 }
 
 /**
@@ -204,29 +228,51 @@ export function planServerTypeIn(
 }
 
 /**
- * Factor on a plan's Europe prices in a price zone: Hetzner's own price
- * ratio for the plan's server there, the zone's monthly server price over
- * the Nuremberg one, exact (1 in Europe). Customer prices round up from
- * base × ratio (`planPricesIn` in `location-prices.ts`), so a zone is
- * never sold below Hetzner's ratio.
+ * The Europe base price a zone price scales from: the monthly cap
+ * (`priceMonthlyCents`, costed on Helsinki since pricing v3) or the
+ * running hourly rate (`priceHourlyCents`, still the v2 rate costed on
+ * Nuremberg and Falkenstein).
+ */
+export type ScaledPriceField = "priceHourlyCents" | "priceMonthlyCents";
+
+/**
+ * Factor on a plan's Europe base price in a price zone: Hetzner's own
+ * price ratio for the plan's server there against the Europe location
+ * that base price is costed on, exact (1 in Europe). The monthly cap
+ * scales with the zone's monthly server price over the most expensive
+ * launch location's (Helsinki, `LAUNCH_LOCATIONS`); the hourly rate with
+ * the zone's hourly price over the Nuremberg one. Customer prices round
+ * up from base × ratio (`planPricesIn` in `location-prices.ts`), so a
+ * zone is never sold below Hetzner's ratio and a zone cap keeps at least
+ * the Helsinki cap's margin.
  */
 export function zonePriceRatio(
 	plan: Pick<Plan, "id">,
-	zone: PriceZoneId
+	zone: PriceZoneId,
+	field: ScaledPriceField = "priceMonthlyCents"
 ): number {
 	if (zone === BASE_PRICE_ZONE) {
 		return 1;
 	}
 	const offers = HETZNER_OFFERS[plan.id];
-	return offers[zone].monthlyEur / offers[BASE_PRICE_ZONE].monthlyEur;
+	if (field === "priceHourlyCents") {
+		return offers[zone].hourlyEur / offers[BASE_PRICE_ZONE].hourlyEur;
+	}
+	const launchMonthly = Math.max(
+		...LAUNCH_LOCATIONS.map(
+			(location) => planOfferIn(plan, location).monthlyEur
+		)
+	);
+	return offers[zone].monthlyEur / launchMonthly;
 }
 
 /** {@link zonePriceRatio} of a location's price zone. */
 export function locationPriceRatio(
 	plan: Pick<Plan, "id">,
-	location: LocationId
+	location: LocationId,
+	field: ScaledPriceField = "priceMonthlyCents"
 ): number {
-	return zonePriceRatio(plan, priceZoneOf(location).id);
+	return zonePriceRatio(plan, priceZoneOf(location).id, field);
 }
 
 /** Every server type a plan runs on, across all locations (Europe first). */

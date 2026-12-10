@@ -5,7 +5,7 @@ import {
 	installCatalogPrices,
 	subscribeCatalogPrices,
 } from "./catalog-prices";
-import { EU_LOCATIONS } from "./locations";
+import { LAUNCH_LOCATIONS } from "./locations";
 import {
 	currentOpenLocations,
 	installOpenLocations,
@@ -38,7 +38,7 @@ const raisedBook = {
 afterEach(() => {
 	installPriceBook(SEED_PRICE_BOOK);
 	installSalePauses(NO_SALE_PAUSES);
-	installOpenLocations(EU_LOCATIONS);
+	installOpenLocations(LAUNCH_LOCATIONS);
 });
 
 describe("installCatalogPrices", () => {
@@ -66,7 +66,7 @@ describe("installCatalogPrices", () => {
 		installCatalogPrices({ billingMode: "subscription", plans: [] });
 		expect(PLANS.spark.priceMonthlyCents).toBe(2399);
 		expect(currentSalePauses()).toEqual(NO_SALE_PAUSES);
-		expect(currentOpenLocations()).toEqual(EU_LOCATIONS);
+		expect(currentOpenLocations()).toEqual(LAUNCH_LOCATIONS);
 	});
 
 	it("installs the open locations the API reports", () => {
@@ -85,7 +85,7 @@ describe("installCatalogPrices", () => {
 	it("keeps the open locations when the list is empty or unknown", () => {
 		installCatalogPrices({ openLocations: [] });
 		installCatalogPrices({ openLocations: ["fsn1", "mars"] });
-		expect(currentOpenLocations()).toEqual(EU_LOCATIONS);
+		expect(currentOpenLocations()).toEqual(LAUNCH_LOCATIONS);
 	});
 
 	it("ignores a malformed price book instead of installing it", () => {

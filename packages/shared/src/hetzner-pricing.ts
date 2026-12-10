@@ -6,7 +6,7 @@ import {
 	type ServerTypeCost,
 } from "./economics";
 import { planServerTypeIn } from "./hetzner-offers";
-import { EU_LOCATIONS, type LocationId } from "./locations";
+import { LAUNCH_LOCATIONS, type LocationId } from "./locations";
 import { PLAN_LIST, type Plan } from "./plans";
 
 /**
@@ -124,11 +124,14 @@ function serverTypeCost(
 
 /**
  * Convert a live pricing response into {@link CostAssumptions}: net
- * (excl. VAT) prices, the most expensive of `locations` (default: the EU
- * launch locations), converted with `eurToUsd` when the currency is EUR
- * ({@link EUR_TO_USD_BUFFERED} by default; USD prices are taken as is).
- * Throws when a server type used by a plan has no price there. For one
- * price zone, pass the zone's `locations` and `skipPlansElsewhere`.
+ * (excl. VAT) prices, the most expensive of `locations` (default: the
+ * launch locations, Helsinki since pricing v3), converted with `eurToUsd`
+ * when the currency is EUR ({@link EUR_TO_USD_BUFFERED} by default; USD
+ * prices are taken as is). `spotEurToUsd` (the ECB rate) sets the spot
+ * factor the monthly caps are checked at; without it the caps are checked
+ * at `eurToUsd`. Throws when a server type used by a plan has no price
+ * there. For one price zone, pass `zoneCostLocations` (`economics.ts`)
+ * and `skipPlansElsewhere`.
  */
 export function costAssumptionsFromPricing(
 	response: HetznerPricingResponse,
@@ -137,6 +140,7 @@ export function costAssumptionsFromPricing(
 		eurToUsd?: number;
 		locations?: readonly LocationId[];
 		plans?: readonly Plan[];
+		spotEurToUsd?: number;
 		/**
 		 * Skip plans whose server type is not sold in any of `locations`
 		 * (a price-zone check); by default such a plan is costed on its own
@@ -149,7 +153,7 @@ export function costAssumptionsFromPricing(
 	const currency = pricing.currency.toUpperCase();
 	const rate =
 		currency === "USD" ? 1 : (options.eurToUsd ?? EUR_TO_USD_BUFFERED);
-	const locations: readonly string[] = options.locations ?? EU_LOCATIONS;
+	const locations: readonly string[] = options.locations ?? LAUNCH_LOCATIONS;
 	const plans = options.plans ?? PLAN_LIST;
 	const serverTypes: Record<string, ServerTypeCost> = {};
 	for (const plan of plans) {
@@ -188,6 +192,8 @@ export function costAssumptionsFromPricing(
 		primaryIpv4MonthlyCents: primary,
 		serverTypes,
 		source: "live",
+		spotFactor:
+			currency === "USD" ? 1 : (options.spotEurToUsd ?? rate) / rate,
 		volumeGbMonthlyCents: toUsdCents(
 			pricing.volume.price_per_gb_month.net,
 			rate
