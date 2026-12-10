@@ -253,8 +253,8 @@ describe("plan change", () => {
 			location: "ash",
 			target: PLANS.blaze,
 		});
-		// The US sells Large on cpx41 since its regions opened.
-		expect(cx).toMatchObject({ ok: true, serverTypeChanges: true });
+		// The US is closed (Europe only), so no plan can move there.
+		expect(cx.ok ? null : cx.code).toBe("unavailable_in_location");
 		const same = validatePlanChange({
 			current: PLANS.spark,
 			game,
