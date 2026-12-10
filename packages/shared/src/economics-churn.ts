@@ -1,13 +1,11 @@
 import {
 	COST_ASSUMPTIONS,
 	type CostAssumptions,
-	EUR_TO_USD_BUFFERED,
 	grossMargin,
 	HOURS_PER_MONTH,
 	type MarginPair,
 	MIN_SELLABLE_MARGIN,
 	netMargin,
-	type ServerTypeCost,
 } from "./economics";
 import type { Plan, PlanId } from "./plans";
 
@@ -25,6 +23,9 @@ import type { Plan, PlanId } from "./plans";
  * started hour ({@link EXPECTED_ROUND_UP_HOURS}); the worst case is close
  * to a whole hour per wake. With no wakes it is one VM all month, at
  * Hetzner's monthly price. The Volume exists all month either way.
+ *
+ * Costs come from the snapshot passed in: `COST_ASSUMPTIONS` (Europe) holds
+ * Helsinki's prices since pricing v3, where new Europe servers are placed.
  */
 
 /** Wakes a day the review asked for (0, 4, 12 and 24). */
@@ -37,44 +38,6 @@ export const EXPECTED_ROUND_UP_HOURS = 0.5;
 export const WORST_ROUND_UP_HOURS = 1;
 
 const DAYS_PER_MONTH = HOURS_PER_MONTH / 24;
-
-const CENTS_PER_UNIT = 100;
-
-/** One Hetzner server type priced in net EUR, in buffered USD cents. */
-const helsinkiType = (
-	monthlyEur: number,
-	hourlyEur: number
-): ServerTypeCost => ({
-	hourlyCents: hourlyEur * EUR_TO_USD_BUFFERED * CENTS_PER_UNIT,
-	monthlyCents: monthlyEur * EUR_TO_USD_BUFFERED * CENTS_PER_UNIT,
-});
-
-/**
- * Helsinki (hel1) prices of `GET /v1/pricing` on 2026-11-28, net EUR ×
- * `EUR_TO_USD_BUFFERED` like the Europe snapshot, which holds Nuremberg
- * and Falkenstein (the most expensive EU locations). Helsinki sells the
- * same plans at the same prices. IPv4 and Volume prices are the same in
- * every location.
- *
- * | type  | EUR / month | EUR / hour |
- * | cpx22 | 16.49       | 0.0264     |
- * | cpx32 | 29.99       | 0.0481     |
- * | cpx42 | 58.99       | 0.0945     |
- * | cpx62 | 110.49      | 0.1771     |
- */
-export const HELSINKI_COST_SNAPSHOT: CostAssumptions = {
-	asOf: "2026-11-28",
-	floatingIpv4MonthlyCents: COST_ASSUMPTIONS.floatingIpv4MonthlyCents,
-	primaryIpv4MonthlyCents: COST_ASSUMPTIONS.primaryIpv4MonthlyCents,
-	serverTypes: {
-		cpx22: helsinkiType(16.49, 0.0264),
-		cpx32: helsinkiType(29.99, 0.0481),
-		cpx42: helsinkiType(58.99, 0.0945),
-		cpx62: helsinkiType(110.49, 0.1771),
-	},
-	source: "snapshot",
-	volumeGbMonthlyCents: COST_ASSUMPTIONS.volumeGbMonthlyCents,
-};
 
 /** VM hours Hetzner bills in the modelled month. */
 export function billedVmHours(

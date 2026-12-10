@@ -324,7 +324,7 @@ describe("java worlds", () => {
 				"utf8"
 			)
 		).toBe("e");
-		expect(await readdir(join(root, "imported"))).toEqual([
+		expect((await readdir(join(root, "imported"))).sort()).toEqual([
 			"level.dat",
 			"region",
 		]);

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	COST_ASSUMPTIONS,
+	EUR_TO_USD_BUFFERED,
 	grossMargin,
 	MIN_SELLABLE_MARGIN,
 	planCosts,
@@ -10,7 +11,6 @@ import {
 	billedVmHours,
 	capChurnMargins,
 	cappedMonthCostCents,
-	HELSINKI_COST_SNAPSHOT,
 	minimumCapCents,
 	WAKES_PER_DAY_SCENARIOS,
 	WORST_ROUND_UP_HOURS,
@@ -44,11 +44,24 @@ describe("margin at the usage cap with VM churn (money review #3)", () => {
 		}
 	});
 
-	test("Helsinki costs less than Nuremberg and Falkenstein at every wake count", () => {
-		const eu = capChurnMargins(SELLABLE, COST_ASSUMPTIONS);
-		const helsinki = capChurnMargins(SELLABLE, HELSINKI_COST_SNAPSHOT);
-		for (const [index, margin] of eu.entries()) {
-			expect(helsinki[index]?.costCents).toBeLessThan(margin.costCents);
+	test("the Europe costs are Helsinki's prices, where new servers are placed (pricing v3)", () => {
+		// Helsinki (hel1) net EUR per month and hour of `GET /v1/pricing`.
+		const helsinki = {
+			cpx22: [16.49, 0.0264],
+			cpx32: [29.99, 0.0481],
+			cpx42: [58.99, 0.0945],
+			cpx62: [110.49, 0.1771],
+		} as const;
+		for (const [type, [monthlyEur, hourlyEur]] of Object.entries(helsinki)) {
+			const cost = COST_ASSUMPTIONS.serverTypes[type];
+			expect(cost?.monthlyCents).toBeCloseTo(
+				monthlyEur * EUR_TO_USD_BUFFERED * 100,
+				2
+			);
+			expect(cost?.hourlyCents).toBeCloseTo(
+				hourlyEur * EUR_TO_USD_BUFFERED * 100,
+				3
+			);
 		}
 	});
 
