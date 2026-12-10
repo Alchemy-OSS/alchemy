@@ -1,8 +1,19 @@
 "use client";
 
 import { cn } from "@alchemy/ui/lib/utils";
-import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
+
+import {
+	type MediaItem,
+	MediaThumb,
+	MediaViewer,
+} from "@/components/media-viewer";
 
 /**
  * Screens of the real panel, taken from a running server and stored in
@@ -57,40 +68,41 @@ const KEY_STEPS: Record<string, number> = {
 	ArrowUp: -1,
 };
 
-function Take({
-	alt,
-	file,
-	phone,
-}: {
-	alt: string;
-	file: string;
-	phone: boolean;
-}) {
+/** The screens as pictures for the viewer, desktop takes or phone takes. */
+function screenItems(phone: boolean): MediaItem[] {
 	const size = phone ? PHONE : DESKTOP;
-	const sizes = phone
-		? "100vw"
-		: "(min-width: 1760px) 1290px, (min-width: 1024px) 75vw, 100vw";
-	return (
-		<>
-			<Image
-				alt={alt}
-				className="block h-auto w-full dark:hidden"
-				height={size.height}
-				loading="lazy"
-				sizes={sizes}
-				src={`/screens/${file}-light.webp`}
-				width={size.width}
-			/>
-			<Image
-				alt={alt}
-				className="hidden h-auto w-full dark:block"
-				height={size.height}
-				loading="lazy"
-				sizes={sizes}
-				src={`/screens/${file}-dark.webp`}
-				width={size.width}
-			/>
-		</>
+	const suffix = phone ? "-phone" : "";
+	return SCREENS.map((screen) => ({
+		alt: screen.alt,
+		caption: screen.note,
+		darkSrc: `/screens/${screen.id}${suffix}-dark.webp`,
+		height: size.height,
+		id: `${screen.id}${suffix}`,
+		src: `/screens/${screen.id}${suffix}-light.webp`,
+		width: size.width,
+	}));
+}
+
+const DESKTOP_ITEMS = screenItems(false);
+const PHONE_ITEMS = screenItems(true);
+
+const DESKTOP_SIZES =
+	"(min-width: 1760px) 1290px, (min-width: 1024px) 75vw, 100vw";
+
+/** From `sm` up the frame shows the desktop takes (as its classes do). */
+const WIDE_QUERY = "(min-width: 40rem)";
+
+function subscribeWide(onChange: () => void) {
+	const query = window.matchMedia(WIDE_QUERY);
+	query.addEventListener("change", onChange);
+	return () => query.removeEventListener("change", onChange);
+}
+
+function useWide() {
+	return useSyncExternalStore(
+		subscribeWide,
+		() => window.matchMedia(WIDE_QUERY).matches,
+		() => true
 	);
 }
 
@@ -175,7 +187,22 @@ export function PanelScreens() {
 		[pick]
 	);
 
+	// Opening a screen stops the stepping; moving through the screens in the
+	// viewer moves the frame along, so closing lands on the screen shown.
+	const onViewerOpen = useCallback((open: boolean) => {
+		if (open) {
+			setAuto(false);
+		}
+	}, []);
+
+	const wide = useWide();
+
 	return (
+		<MediaViewer
+			items={wide ? DESKTOP_ITEMS : PHONE_ITEMS}
+			onIndexChange={pick}
+			onOpenChange={onViewerOpen}
+		>
 		<div className="grid gap-x-6 gap-y-4 lg:grid-cols-12 lg:items-end">
 			<div
 				aria-label="Panel screens"
@@ -237,26 +264,35 @@ export function PanelScreens() {
 					// The next screen is loaded ahead, so it can fade in at once.
 					seen.includes(index) || index === (active + 1) % SCREENS.length ? (
 						<div
-							aria-hidden={index !== active}
 							aria-labelledby={`panel-tab-${screen.id}`}
 							className={cn(
 								"absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none",
-								index === active ? "opacity-100" : "opacity-0"
+								index === active ? "opacity-100" : "pointer-events-none opacity-0"
 							)}
 							id={`panel-screen-${screen.id}`}
+							inert={index !== active}
 							key={screen.id}
 							role="tabpanel"
 						>
 							<div className="sm:hidden">
-								<Take alt={screen.alt} file={`${screen.id}-phone`} phone />
+								<MediaThumb
+									className="rounded-xl"
+									item={PHONE_ITEMS[index] as MediaItem}
+									sizes="100vw"
+								/>
 							</div>
 							<div className="hidden sm:block">
-								<Take alt={screen.alt} file={screen.id} phone={false} />
+								<MediaThumb
+									className="rounded-xl"
+									item={DESKTOP_ITEMS[index] as MediaItem}
+									sizes={DESKTOP_SIZES}
+								/>
 							</div>
 						</div>
 					) : null
 				)}
 			</div>
 		</div>
+		</MediaViewer>
 	);
 }

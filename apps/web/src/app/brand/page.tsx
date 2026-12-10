@@ -13,6 +13,7 @@ import { BrandSlime } from "@/components/brand/brand-slime";
 import { ClearSpace, SmallSizes } from "@/components/brand/brand-space";
 import { BrandColors, CopyValue } from "@/components/brand/copy-value";
 import { DISPLAY_H1, Section } from "@/components/marketing/section";
+import { type MediaItem, MediaThumb, MediaViewer } from "@/components/media-viewer";
 import { SiteFooter } from "@/components/site-footer";
 import {
 	BRAND_COLORS,
@@ -42,6 +43,17 @@ const PICTURES = [
 	["files", "Files"],
 	["backups", "Backups"],
 ] as const;
+
+/** The same pictures for the viewer. */
+const PICTURE_ITEMS: MediaItem[] = PICTURES.map(([file, label]) => ({
+	alt: `The ${label} page of the panel`,
+	caption: label,
+	darkSrc: `/screens/${file}-dark.webp`,
+	height: 1600,
+	id: file,
+	src: `/screens/${file}-light.webp`,
+	width: 2560,
+}));
 
 const TYPE_WEIGHTS = [
 	["font-normal", "Regular 400", "Headlines"],
@@ -394,30 +406,18 @@ export default function BrandPage() {
 				lead="The real panel, in light and dark. Each picture is 2560 by 1600 pixels."
 				title="Pictures"
 			>
+				<MediaViewer items={PICTURE_ITEMS}>
 				<div className="grid grid-cols-1 gap-x-3 gap-y-8 sm:grid-cols-6">
 					{PICTURES.map(([file, label], index) => (
 						<figure
 							className={index < 2 ? "sm:col-span-3" : "sm:col-span-2"}
 							key={file}
 						>
-							<div className="overflow-hidden rounded-2xl bg-card">
-								<Image
-									alt={`The ${label} page of the panel`}
-									className="block h-auto w-full dark:hidden"
-									height={1600}
-									sizes="(min-width: 1024px) 36vw, (min-width: 640px) 50vw, 100vw"
-									src={`/screens/${file}-light.webp`}
-									width={2560}
-								/>
-								<Image
-									alt={`The ${label} page of the panel`}
-									className="hidden h-auto w-full dark:block"
-									height={1600}
-									sizes="(min-width: 1024px) 36vw, (min-width: 640px) 50vw, 100vw"
-									src={`/screens/${file}-dark.webp`}
-									width={2560}
-								/>
-							</div>
+							<MediaThumb
+								className="rounded-2xl bg-card"
+								item={PICTURE_ITEMS[index] as MediaItem}
+								sizes="(min-width: 1024px) 36vw, (min-width: 640px) 50vw, 100vw"
+							/>
 							<TileCaption title={label}>
 								<a
 									aria-label={`${label}, light`}
@@ -439,6 +439,7 @@ export default function BrandPage() {
 						</figure>
 					))}
 				</div>
+				</MediaViewer>
 			</Part>
 
 			<Part

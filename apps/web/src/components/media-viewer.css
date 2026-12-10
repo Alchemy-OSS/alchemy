@@ -1,0 +1,353 @@
+/*
+ * The look of the picture viewer (media-viewer.tsx, ramka). The viewer is
+ * dark in both themes: its backdrop is the site's darkest surface (#0a0a0a,
+ * the ink of light mode and the cards of dark mode), its accent the light
+ * ink of the dark theme. Tokens come from packages/ui/src/styles/tokens.css.
+ */
+.mv-portal {
+	--mv-backdrop: var(--foreground);
+	--mv-accent: var(--primary-foreground);
+	--mv-font: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+	/* rounded-xl, the corners of the panel screens on the page. */
+	--mv-radius: calc(var(--radius) + 4px);
+	--mv-ease: cubic-bezier(0.16, 1, 0.3, 1);
+	--mv-fade: 240ms;
+	--mv-inset: 24px;
+	--mv-top: calc(72px + env(safe-area-inset-top, 0px));
+	--mv-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+	font-family: var(--mv-font);
+}
+
+.dark .mv-portal {
+	--mv-backdrop: var(--card);
+	--mv-accent: var(--primary);
+}
+
+/*
+ * Thumbnail on the page: a zoom-in cursor and a 2% scale on hover. The
+ * preflight already resets the button; corners and fill come from the
+ * page's own classes.
+ */
+.mv-trigger {
+	display: block;
+	width: 100%;
+	cursor: zoom-in;
+	overflow: hidden;
+}
+
+.mv-trigger img {
+	transition: transform 240ms var(--mv-ease, ease-out);
+}
+
+.mv-trigger:hover img {
+	transform: scale(1.02);
+}
+
+.mv-trigger:focus {
+	outline: none;
+}
+
+.mv-trigger:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 2px;
+}
+
+/* Backdrop: the darkest surface at 93%, no blur. Pull to close fades it. */
+.mv-backdrop {
+	position: fixed;
+	inset: 0;
+	background: color-mix(in oklab, var(--mv-backdrop) 93%, transparent);
+	opacity: 0;
+	transition: opacity var(--lightbox-pull-snap-duration, var(--mv-fade))
+		var(--lightbox-pull-snap-easing, var(--mv-ease));
+}
+
+.mv-backdrop[data-open] {
+	opacity: calc(1 - var(--lightbox-pull-progress, 0) * 0.7);
+}
+
+.mv-backdrop[data-pulling] {
+	transition: none;
+}
+
+@starting-style {
+	.mv-backdrop[data-open] {
+		opacity: 0;
+	}
+}
+
+.mv-content {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	outline: none;
+	overscroll-behavior: contain;
+	color: rgb(255 255 255 / 0.8);
+	opacity: 0;
+	transition: opacity var(--mv-fade) var(--mv-ease);
+}
+
+.mv-content[data-open] {
+	opacity: 1;
+}
+
+@starting-style {
+	.mv-content[data-open] {
+		opacity: 0;
+	}
+}
+
+/* Slides: a full-bleed track; the room around the picture is slide padding. */
+.mv-slides {
+	flex: 1;
+	scrollbar-width: none;
+}
+
+.mv-slides::-webkit-scrollbar {
+	display: none;
+}
+
+.mv-slide {
+	flex: 0 0 100%;
+	min-width: 100%;
+	height: 100%;
+	padding: var(--mv-top) var(--mv-inset) var(--mv-bottom);
+}
+
+.mv-content:not([data-many]) .mv-slide {
+	--mv-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+}
+
+.mv-content:has(.mv-thumbs) .mv-slide {
+	--mv-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+}
+
+.mv-media {
+	border-radius: var(--mv-radius);
+	overflow: hidden;
+}
+
+.mv-media img {
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+/* The chrome hides while pulling to close, the bottom row while zoomed. */
+.mv-chrome {
+	transition:
+		opacity 200ms,
+		visibility 0s linear 0s;
+}
+
+.mv-content:is([data-pulling], [data-pull-dismissing]) .mv-chrome,
+.mv-content[data-zoomed] .mv-bottom {
+	opacity: 0;
+	visibility: hidden;
+	transition:
+		opacity 200ms,
+		visibility 0s linear 200ms;
+}
+
+/* Controls: round 40 px, white at 12% (20% on hover), no border. */
+.mv-control {
+	display: inline-flex;
+	width: 40px;
+	height: 40px;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 9999px;
+	background: rgb(255 255 255 / 0.12);
+	color: #fff;
+	cursor: pointer;
+	transition:
+		background-color 150ms ease-out,
+		opacity 150ms ease-out;
+}
+
+.mv-control svg {
+	width: 20px;
+	height: 20px;
+}
+
+.mv-control:hover {
+	background: rgb(255 255 255 / 0.2);
+}
+
+.mv-control:focus {
+	outline: none;
+}
+
+.mv-control:focus-visible {
+	outline: 2px solid var(--mv-accent);
+	outline-offset: 2px;
+}
+
+.mv-control:disabled,
+.mv-control[data-disabled] {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.mv-control:disabled:hover,
+.mv-control[data-disabled]:hover {
+	background: rgb(255 255 255 / 0.12);
+}
+
+.mv-top {
+	position: absolute;
+	z-index: 3;
+	top: calc(16px + env(safe-area-inset-top, 0px));
+	right: 16px;
+	display: flex;
+	gap: 8px;
+}
+
+.mv-nav {
+	position: absolute;
+	z-index: 2;
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+.mv-prev {
+	left: 16px;
+}
+
+.mv-next {
+	right: 16px;
+}
+
+.mv-nav[data-disabled] {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.mv-bottom {
+	position: absolute;
+	z-index: 1;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px));
+	pointer-events: none;
+	text-align: center;
+	font-size: 14px;
+	line-height: 1.4;
+	color: rgb(255 255 255 / 0.8);
+}
+
+.mv-caption {
+	max-width: min(100%, 72ch);
+	pointer-events: auto;
+	user-select: text;
+}
+
+.mv-caption:not([data-has-caption]) {
+	display: none;
+}
+
+.mv-counter {
+	font-variant-numeric: tabular-nums;
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+
+/* Thumbnails: 4 or more items, desktop only. */
+.mv-thumbs {
+	display: flex;
+	gap: 8px;
+	max-width: 100%;
+	margin-top: 10px;
+	padding-bottom: 4px;
+	overflow-x: auto;
+	scrollbar-width: none;
+	pointer-events: auto;
+}
+
+.mv-thumb {
+	flex: none;
+	height: 56px;
+	padding: 0 0 4px;
+	border: 0;
+	border-bottom: 2px solid transparent;
+	background: none;
+	cursor: pointer;
+	opacity: 0.55;
+	transition: opacity 150ms ease-out;
+}
+
+.mv-thumb img {
+	display: block;
+	width: auto;
+	height: 50px;
+	max-width: 120px;
+	object-fit: cover;
+	border-radius: 6px;
+}
+
+.mv-thumb:hover {
+	opacity: 0.8;
+}
+
+.mv-thumb[data-active] {
+	opacity: 1;
+	border-bottom-color: var(--mv-accent);
+}
+
+.mv-thumb:focus {
+	outline: none;
+}
+
+.mv-thumb:focus-visible {
+	outline: 2px solid var(--mv-accent);
+	outline-offset: 2px;
+}
+
+/* Phone: the picture edge to edge, 44 px tap areas, no arrows or thumbnails. */
+@media (max-width: 767px) {
+	.mv-portal {
+		--mv-inset: 0px;
+	}
+
+	.mv-control {
+		width: 44px;
+		height: 44px;
+	}
+
+	.mv-nav,
+	.mv-thumbs {
+		display: none;
+	}
+
+	.mv-content:has(.mv-thumbs) .mv-slide {
+		--mv-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+	}
+
+	.mv-content[data-zoomed] .mv-top {
+		opacity: 0;
+		visibility: hidden;
+	}
+}
+
+/* Reduced motion: a plain 120 ms fade; ramka drops the morph by itself. */
+@media (prefers-reduced-motion: reduce) {
+	.mv-portal {
+		--mv-fade: 120ms;
+	}
+
+	.mv-trigger img {
+		transition: none;
+	}
+
+	.mv-trigger:hover img {
+		transform: none;
+	}
+}
