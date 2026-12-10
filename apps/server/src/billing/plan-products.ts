@@ -1,15 +1,12 @@
 import type { BillingMode } from "@alchemy/shared/billing-mode";
-import {
-	planInLocation,
-	planZoneSlug,
-	zoneLocation,
-} from "@alchemy/shared/location-prices";
+import { planInLocation, zoneLocation } from "@alchemy/shared/location-prices";
 import {
 	getPlan,
 	type LocationId,
 	PLAN_LIST,
 	type Plan,
 	PRICE_ZONE_LIST,
+	planZoneSlug,
 	priceZoneOf,
 } from "@alchemy/shared/plans";
 

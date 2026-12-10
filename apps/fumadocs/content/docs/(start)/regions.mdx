@@ -1,10 +1,6 @@
 ---
 title: Regions and availability
-<<<<<<< a627ddc0
 description: Where servers can be created, what "sold out" means, and how the waitlist works.
-=======
-description: Where servers can be created, what each region costs, what "sold out" means, and how the waitlist works.
->>>>>>> 6a64a865
 icon: MapPin
 ---
 
@@ -15,38 +11,18 @@ A server never moves to another location.
 
 <LocationList />
 
-<<<<<<< a627ddc0
 New servers can be created in every location in the table. Pick the one closest
 to your players. Within Europe the difference is small.
-=======
-Every location is open for new servers: Falkenstein, Nuremberg and Helsinki in
-Europe, Ashburn and Hillsboro in the United States, and Singapore.
-
-Pick the location closest to your players. Within Europe the difference is
-small.
->>>>>>> 6a64a865
 
 ## Prices by region
 
 Hetzner charges a different price for the same machine in each region, so each
-region has its own prices:
-
-- **Europe** has the base prices.
-- **United States** and **Singapore** cost more. Each plan follows Hetzner's own
-  price for that plan there, so the difference is not the same for every plan.
-- The **asleep** price is the same everywhere. A sleeping server only keeps its
-  Volume, and Hetzner charges the same for that in every region.
-
-See [Plans and billing](/docs/billing#prices-by-region) for every plan in every
-region.
-
-In the US, Hetzner only sells its first generation of these machines, so the
-plans there differ a little:
-
-- **Small** has 3 vCPU instead of 2.
-- **Large** and **Extra Large** have a smaller local disk (240 GB and 360 GB
-  instead of 320 GB and 640 GB). Memory and your Volume, where your game data
-  lives, are the same as in Europe.
+region has its own prices. Every location in the table is in Europe, which has
+the base prices shown in [Plans and billing](/docs/billing). If a region outside
+Europe opens, its prices follow Hetzner's own price for each plan there, and the
+deploy page shows what it adds to the Europe price. The **asleep** price is the
+same everywhere: a sleeping server only keeps its Volume, and Hetzner charges the
+same for that in every region.
 
 ## Sold out
 
@@ -79,18 +55,11 @@ See [Sleep and wake](/docs/hibernation) for what a wake does.
 
 ## Waitlist
 
-<<<<<<< a627ddc0
 The waitlist is for a plan that is sold out in a location. It stores your email
 with the location, the plan and optionally the game you wanted, and is used only
 to tell you when that plan is back in stock there. Joining twice for the same
 location and plan keeps one entry, and entries are deleted 90 days after you
 were notified.
-=======
-The waitlist stores your email with the location, and optionally the plan and game
-you wanted. It is used only to tell you when that plan is back in stock there. Joining
-twice for the same location and plan keeps one entry, and entries are deleted 90
-days after you were notified.
->>>>>>> 6a64a865
 
 ## For developers
 

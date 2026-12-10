@@ -83,6 +83,30 @@ Things that make costs move:
   existing server may fall back to another shared type with the same memory (CX in
   the EU, the first CPX generation in the US). Each one is logged and alerted on.
 
+## Price zones
+
+Every location belongs to one price zone: `eu` (Falkenstein, Nuremberg, Helsinki),
+`us` (Ashburn, Hillsboro) and `sin` (Singapore). Europe is always open. Since
+7 Dec 2026 it is the only zone customers see: a closed zone is not listed in the
+catalog, the web app or the docs, and nothing can be created there, while servers
+that already run there keep working.
+
+A zone opens when `OPEN_PRICE_ZONES` lists it (`us`, `sin` or `us,sin`) **and**
+billing can charge its own prices:
+
+- `BILLING_MODE=disabled`: the listing is enough.
+- Usage billing: the zone's running meters exist in Polar (the price watch's Polar
+  sync creates them, see [Polar meters](#polar-meters)).
+- Subscription billing: every sellable plan also has the zone's product in
+  `POLAR_PRODUCTS` (`spark-us`, `spark-sin` and so on). One missing product keeps
+  the zone closed.
+
+The API logs every listed zone that stays closed, with the reason, at start.
+`GET /api/catalog` lists only the open locations and carries them as
+`openLocations`; the web app and the other clients install that list, so they show
+exactly the regions the API sells. An unknown zone in `OPEN_PRICE_ZONES` stops the
+API at boot.
+
 ## The automatic price watch
 
 The API watches Hetzner's prices by itself, so a price change at Hetzner never
@@ -115,7 +139,6 @@ that margin, at least <Fact name="minSellableMargin" /> plus 2 points, rounded u
 to the usual steps (monthly prices end in .99). Prices are never lowered
 automatically: a cost decrease is recorded and alerted only.
 
-<<<<<<< a627ddc0
 **Polar follows, only when you allow it.** A new version goes live once Polar has
 it. The watch writes to Polar only with `PRICE_WATCH_POLAR_WRITE=1`; the variable is
 unset by default and the platform stack does not forward it, so every deploy starts
@@ -130,18 +153,12 @@ with it off.
 - **On:** the watch creates or updates the products and meter prices through Polar's
   API (Polar archives replaced prices; existing subscriptions keep theirs). On the
   first start it also creates any missing products and meters from the live version,
-  and stores their ids in `polar_catalog`; ids in `POLAR_PRODUCTS` always win. A
+  including the products and running meters of every price zone (a zone outside
+  Europe still stays closed until `OPEN_PRICE_ZONES` lists it, see
+  [Price zones](#price-zones)), and stores their ids in `polar_catalog`; ids in
+  `POLAR_PRODUCTS` always win. A
   failing sync retries with a growing wait and alerts at the 1st, 4th, 16th failure
   and so on.
-=======
-**Polar follows.** A new version goes live once Polar has it: the watch creates or
-updates the products and meter prices through Polar's API (Polar archives replaced
-prices; existing subscriptions keep theirs). On the first start it also creates any
-missing products and meters from the live version (including the products and
-running meters of the United States and Singapore), and stores their ids in
-`polar_catalog`; ids in `POLAR_PRODUCTS` always win. A failing sync retries with a
-growing wait and alerts at the 1st, 4th, 16th failure and so on.
->>>>>>> 6a64a865
 
 **Sales pause, never existing servers.** An item below <Fact name="minSellableMargin" />
 (a plan in one price zone, or an add-on) cannot be bought, chosen as a plan change
@@ -250,11 +267,6 @@ lower the gate to make it pass.
 In usage mode the API sends `gameserver.runtime` events with `metadata.state`
 (`running`, `hibernated` or `static_ip`) and `metadata.minutes`. Create one Polar
 meter per plan and state, filtering on `metadata.planId` and `metadata.state` and
-<<<<<<< a627ddc0
-summing `metadata.minutes`. With `PRICE_WATCH_POLAR_WRITE=1` the price watch creates
-these meters and the products in Polar by itself (see above); the script prints the
-same per-minute prices (hourly cents ÷ 60, rounded up at Polar's 12 decimals):
-=======
 summing `metadata.minutes`.
 
 Running minutes cost more in the United States and Singapore, so they have their
@@ -271,10 +283,10 @@ Subscription billing uses one fixed-price product per plan and price zone: the
 for `ember`, `blaze` and `colossus` (`planZoneSlug`). Their Polar catalog keys are
 `plan:spark`, `plan:spark:us` and `plan:spark:sin` (`planZoneKey`).
 
-The price watch creates these meters and the products in Polar by itself (see
-above); the script prints the same per-minute prices (hourly cents ÷ 60, rounded
-up at Polar's 12 decimals), one line per zone and plan:
->>>>>>> 6a64a865
+With `PRICE_WATCH_POLAR_WRITE=1` the price watch creates these meters and the
+products in Polar by itself (see above); the script prints the same per-minute
+prices (hourly cents ÷ 60, rounded up at Polar's 12 decimals), one line per zone
+and plan:
 
 ```
 Polar meter prices (cents per minute):

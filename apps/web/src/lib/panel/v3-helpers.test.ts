@@ -114,13 +114,8 @@ describe("plans view (U1)", () => {
 	test("defaultPlanFor preselects the recommended plan, else the cheapest fit", () => {
 		expect(defaultPlanFor(GAMES["minecraft-java"])).toBe("ember");
 		expect(defaultPlanFor(GAMES.cs2)).toBe("blaze");
-<<<<<<< a627ddc0
 		// Ashburn is not an open region, so no plan is preselected.
 		expect(defaultPlanFor(GAMES["minecraft-java"], "ash")).toBeNull();
-=======
-		// Ashburn sells every plan (at its own price).
-		expect(defaultPlanFor(GAMES["minecraft-java"], "ash")).toBe("ember");
->>>>>>> 6a64a865
 	});
 
 	test("free billing", () => {

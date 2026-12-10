@@ -2,7 +2,6 @@ import { ADDONS, getAddon } from "@alchemy/shared/addons";
 import {
 	planPricesIn,
 	planZoneKey,
-	planZoneSlug,
 	zoneLocation,
 } from "@alchemy/shared/location-prices";
 import {
@@ -12,6 +11,7 @@ import {
 	PRICE_ZONE_LIST,
 	type PriceZone,
 	PriceZoneIdSchema,
+	planZoneSlug,
 	pricePerMinuteCents,
 	SELLABLE_PLAN_LIST,
 	USAGE_MINIMUM_EVENT_NAME,

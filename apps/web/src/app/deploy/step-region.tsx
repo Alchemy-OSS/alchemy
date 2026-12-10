@@ -13,11 +13,7 @@ import { useCallback, useState } from "react";
 import { ChoiceCard } from "@/components/choice-card";
 import { LocationName } from "@/components/location-flag";
 import { WaitlistForm } from "@/components/waitlist-form";
-<<<<<<< a627ddc0
 import { regionGroups, soldOutSuggestions } from "@/lib/availability";
-=======
-import { regionGroups } from "@/lib/availability";
->>>>>>> 6a64a865
 import {
 	type BillingMode,
 	locationExtraLabel,
@@ -121,13 +117,10 @@ export function StepRegion({
 					gameId={gameId}
 					locations={soldOut.map((option) => option.location)}
 					planId={plan.id}
-<<<<<<< a627ddc0
-					stockOptions={stockOptions}
-=======
 					priceNotes={Object.fromEntries(
 						soldOut.map(({ location }) => [location.id, priceNote(location)])
 					)}
->>>>>>> 6a64a865
+					stockOptions={stockOptions}
 					title="Sold out right now"
 				/>
 			) : null}
@@ -167,24 +160,17 @@ function RegionWaitlistGroup({
 	title,
 	description,
 	locations,
-<<<<<<< a627ddc0
-=======
-	priceNotes,
->>>>>>> 6a64a865
 	planId,
 	gameId,
+	priceNotes,
 	stockOptions,
 }: {
 	title: string;
 	description: string;
 	locations: LocationInfo[];
-<<<<<<< a627ddc0
 	planId: Plan["id"];
-=======
 	/** What each region adds to the plan's Europe price, by location id. */
 	priceNotes?: Partial<Record<string, string>>;
-	planId?: Plan["id"];
->>>>>>> 6a64a865
 	gameId: GameDefinition["id"] | undefined;
 	/** Sold out: what is in stock instead of the plan in each region. */
 	stockOptions?: Partial<Record<string, StockOptions>>;
@@ -202,11 +188,8 @@ function RegionWaitlistGroup({
 						key={location.id}
 						location={location}
 						planId={planId}
-<<<<<<< a627ddc0
-						stockOptions={stockOptions?.[location.id]}
-=======
 						priceNote={priceNotes?.[location.id]}
->>>>>>> 6a64a865
+						stockOptions={stockOptions?.[location.id]}
 					/>
 				))}
 			</div>
@@ -214,58 +197,40 @@ function RegionWaitlistGroup({
 	);
 }
 
-<<<<<<< a627ddc0
 /**
  * An open region where the plan is sold out, with an inline waitlist and
  * what is in stock instead.
  */
 function WaitlistRegionCard({
 	location,
-=======
-/** A region where the plan is sold out, with an inline waitlist. */
-function WaitlistRegionCard({
-	location,
-	priceNote,
->>>>>>> 6a64a865
 	planId,
 	gameId,
+	priceNote,
 	stockOptions,
 }: {
 	location: LocationInfo;
-<<<<<<< a627ddc0
 	planId: Plan["id"];
-=======
+	/** What the region adds to the plan's Europe price ("+$19.00/mo"). */
 	priceNote?: string;
-	planId?: Plan["id"];
->>>>>>> 6a64a865
 	gameId: GameDefinition["id"] | undefined;
 	stockOptions?: StockOptions;
 }) {
 	const [open, setOpen] = useState(false);
 	const show = useCallback(() => setOpen(true), []);
-<<<<<<< a627ddc0
 	const [optionsOpen, setOptionsOpen] = useState(
 		stockOptions?.openAtStart ?? false
 	);
 	const toggleOptions = useCallback(() => setOptionsOpen((was) => !was), []);
-	// Same two lines as an open region card: city, then country and status
-	// ("Germany · Sold out").
-	const meta = [
-		location.country === location.city ? null : location.country,
-		"Sold out",
-=======
 	// Same two lines as an open region card: city, then country, status and
 	// what the region adds to the price ("USA · Sold out · +$19.00/mo").
 	const meta = [
 		location.country === location.city ? null : location.country,
 		"Sold out",
 		priceNote,
->>>>>>> 6a64a865
 	]
 		.filter(Boolean)
 		.join(" · ");
 	return (
-<<<<<<< a627ddc0
 		<div className="py-3">
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 				<p className="flex flex-col text-sm">
@@ -300,30 +265,6 @@ function WaitlistRegionCard({
 						</Button>
 					)}
 				</div>
-=======
-		<div className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-			<p className="flex flex-col text-sm">
-				<LocationName className="font-medium" location={location} />
-				<span className="pl-[27px] text-[13px] text-muted-foreground">
-					{meta}
-				</span>
-			</p>
-			<div className="sm:max-w-xs">
-				{open ? (
-					<WaitlistForm
-						focusOnMount
-						gameId={gameId}
-						location={location.id}
-						planId={planId}
-						reason="sold_out"
-						title={`Notify me when it's back in ${location.city}`}
-					/>
-				) : (
-					<Button onClick={show} size="sm" type="button" variant="outline">
-						<BellRing /> Notify me
-					</Button>
-				)}
->>>>>>> 6a64a865
 			</div>
 			{stockOptions && optionsOpen ? (
 				<div className="mt-3 pl-[27px]">

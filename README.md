@@ -123,7 +123,7 @@ Production needs MongoDB 7 or newer, a Hetzner Cloud account with two projects, 
 3. [Hetzner limits](apps/fumadocs/content/docs/self-hosting/hetzner-limits.mdx)
 4. [Logs, metrics and alerts](apps/fumadocs/content/docs/self-hosting/observability.mdx)
 
-Plans and prices are yours to set in [`packages/shared/src/plans.ts`](packages/shared/src/plans.ts). Those are the Europe prices; the United States and Singapore follow Hetzner's own price for each plan there ([`packages/shared/src/hetzner-offers.ts`](packages/shared/src/hetzner-offers.ts)). `bun scripts/check-unit-economics.ts` compares them with Hetzner's live prices and fails when a plan would lose money.
+Plans and prices are yours to set in [`packages/shared/src/plans.ts`](packages/shared/src/plans.ts). Those are the Europe prices; the other price zones (the United States and Singapore, closed unless `OPEN_PRICE_ZONES` opens them) follow Hetzner's own price for each plan there ([`packages/shared/src/hetzner-offers.ts`](packages/shared/src/hetzner-offers.ts)). `bun scripts/check-unit-economics.ts` compares them with Hetzner's live prices and fails when a plan would lose money.
 
 The full documentation is the site in [`apps/fumadocs`](apps/fumadocs). Run `bun run dev` in that folder and open http://localhost:4000.
 

@@ -1,15 +1,11 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { ADDONS } from "@alchemy/shared/addons";
 import type { BillingMode } from "@alchemy/shared/billing-mode";
-<<<<<<< a627ddc0
-import { EU_LOCATIONS, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
-=======
 import {
 	EU_LOCATIONS,
 	PRICE_ZONE_LIST,
 	SELLABLE_PLAN_LIST,
 } from "@alchemy/shared/plans";
->>>>>>> 6a64a865
 import {
 	currentPriceBook,
 	installPriceBook,

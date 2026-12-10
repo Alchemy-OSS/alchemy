@@ -31,14 +31,9 @@ import type { GameServerStackEnv } from "@alchemy/shared/api";
 import { GameServerStackEnvSchema } from "@alchemy/shared/api";
 import type { GameDefinition } from "@alchemy/shared/games";
 import { GAMES } from "@alchemy/shared/games";
-<<<<<<< a627ddc0
+import { planServerTypeIn } from "@alchemy/shared/hetzner-offers";
 import type { Plan } from "@alchemy/shared/plans";
 import { PLANS, planAvailableIn } from "@alchemy/shared/plans";
-=======
-import { planServerTypeIn } from "@alchemy/shared/hetzner-offers";
-import { PLANS, type Plan, planAvailableIn } from "@alchemy/shared/plans";
-import { SFTP_PORT } from "@alchemy/shared/sftp";
->>>>>>> 6a64a865
 import { RemovalPolicy, Stack } from "alchemy";
 import {
 	Firewall,

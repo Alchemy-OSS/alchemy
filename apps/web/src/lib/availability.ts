@@ -10,7 +10,7 @@ import {
 	LOCATIONS,
 	type LocationId,
 	type LocationInfo,
-	OPEN_LOCATION_LIST,
+	openLocationList,
 	type Plan,
 	planAvailableIn,
 } from "@alchemy/shared/plans";
@@ -20,15 +20,11 @@ import { soldOutAlternatives } from "@alchemy/shared/sold-out";
 import { ApiRequestError } from "@/lib/api-request";
 
 /**
-<<<<<<< a627ddc0
  * Plan × region availability for the deploy wizard (v5 B3 sold out). Only
- * the open regions are shown (`isLocationOpen`). Without an availability response (older API, or
- * the request failed) every open pair counts as in stock; the API still
-=======
- * Plan × region availability for the deploy wizard (v5 B3 sold out).
- * Every region is open; without an availability response (older API, or
- * the request failed) every pair counts as in stock, and the API still
->>>>>>> 6a64a865
+ * the open regions are shown (`isLocationOpen`, as installed from the
+ * catalog: Europe unless the API opens more). Without an availability
+ * response (older API, or the request failed) every open pair counts as
+ * in stock; the API still
  * refuses a sold-out create with 409 `capacity_unavailable`.
  */
 
@@ -37,11 +33,7 @@ export type PlanStock =
 	| "available"
 	/** Open region, but Hetzner has no stock of the type there: waitlist. */
 	| "sold_out"
-<<<<<<< a627ddc0
 	/** Not one of the open regions: never offered. */
-=======
-	/** The region is not open for new servers (none today). */
->>>>>>> 6a64a865
 	| "region_closed"
 	/** The plan is retired, or its server type does not exist there. */
 	| "not_offered";
@@ -71,7 +63,7 @@ export function planInStockAnywhere(
 	plan: Pick<Plan, "id" | "locations" | "sellable">,
 	availability?: Pick<PlanAvailabilityResponse, "plans"> | null
 ): boolean {
-	return OPEN_LOCATION_LIST.some(
+	return openLocationList().some(
 		(location) => planStock(plan, location.id, availability) === "available"
 	);
 }
@@ -93,13 +85,7 @@ export function regionGroups(
 	plan: Pick<Plan, "id" | "locations" | "sellable"> | undefined,
 	availability?: Pick<PlanAvailabilityResponse, "plans"> | null
 ): RegionGroups {
-<<<<<<< a627ddc0
-	const openLocations = OPEN_LOCATION_LIST;
-=======
-	const openLocations = LOCATION_LIST.filter((location) =>
-		isLocationOpen(location.id)
-	);
->>>>>>> 6a64a865
+	const openLocations = openLocationList();
 	if (!plan) {
 		return {
 			open: openLocations.map((location) => ({
@@ -120,18 +106,15 @@ export function regionGroups(
 		}
 	}
 	return { open, unavailable };
-<<<<<<< a627ddc0
 }
 
 /** Readable list of the open regions' cities ("Falkenstein, Nuremberg and Helsinki"). */
 export function openRegionsSummary(): string {
-	const cities = OPEN_LOCATION_LIST.map((location) => location.city);
+	const cities = openLocationList().map((location) => location.city);
 	if (cities.length <= 1) {
 		return cities.join("");
 	}
 	return `${cities.slice(0, -1).join(", ")} and ${cities.at(-1)}`;
-=======
->>>>>>> 6a64a865
 }
 
 /**

@@ -26,6 +26,7 @@ import { readiness } from "./routes/health";
 import { createServices } from "./services";
 import { GameFirewallResolver } from "./services/game-firewalls";
 import { MaintenanceLoop } from "./services/maintenance";
+import { refreshOpenLocations } from "./services/open-locations";
 import { PlatformWatchdog, sendOpsEvent } from "./services/platform-watchdog";
 import { releaseDeletedServerNames } from "./services/server-delete";
 import { SleepBackupService } from "./services/sleep-backup";
@@ -54,6 +55,8 @@ initLogger({
 if (logDrains.kinds.length > 0) {
 	log.info("log drains enabled", { drains: logDrains.kinds });
 }
+// Open locations (OPEN_PRICE_ZONES and the Polar zone products) before any route answers.
+refreshOpenLocations(config);
 const deps = await createServices(config);
 const runtimeState: RuntimeState = {
 	draining: false,
@@ -294,6 +297,8 @@ await deps.priceWatch?.refresh().catch((error) =>
 		error: errorMessage(error),
 	})
 );
+// The price watch's Polar sync may have added the zone products a listed zone waited for.
+refreshOpenLocations(config);
 deps.priceWatch?.start();
 watchdog.start();
 // The worker starts after the HTTP server is listening (local agents dial back immediately).

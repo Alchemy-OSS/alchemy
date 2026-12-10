@@ -5,17 +5,10 @@ import { LocationFlag } from "@/components/location-flag";
 import { citiesLabel, planZonePrices, zonePriceLabel } from "@/lib/plans-view";
 
 /**
-<<<<<<< a627ddc0
  * Where a plan runs, one row per open region with what the region adds to
- * the Europe price. Cities sit in the row's
- * tooltip and in the deploy wizard, so the card stays short as regions
- * are added.
-=======
- * Where a plan runs, one row per region with what the region adds to the
- * Europe price ("United States +$19.00/mo"), and a short line where the
+ * the Europe price ("United States +$19.00/mo"), and a short line where the
  * region's server differs ("3 vCPU (Europe 2)"). Cities sit in the row's
  * tooltip and in the deploy wizard, so the card stays short.
->>>>>>> 6a64a865
  */
 export function PlanRegionPrices({
 	plan,
@@ -44,18 +37,16 @@ export function PlanRegionPrices({
 						>
 							<FlagStack locations={row.locations} />
 							<span className="flex min-w-0 flex-col">
-								<span>{row.zone.name}</span>
+								<span className={cn(!row.open && "text-muted-foreground")}>
+									{row.zone.name}
+								</span>
 								{row.specNotes.length > 0 ? (
 									<span className="text-[11.5px] text-muted-foreground leading-tight">
 										{row.specNotes.join(" · ")}
 									</span>
 								) : null}
 							</span>
-<<<<<<< a627ddc0
-							<span className="ml-auto text-[13px] text-muted-foreground tabular-nums">
-=======
 							<span className="ml-auto shrink-0 text-[13px] text-muted-foreground tabular-nums">
->>>>>>> 6a64a865
 								{price}
 							</span>
 						</li>

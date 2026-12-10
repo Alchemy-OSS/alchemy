@@ -1,25 +1,16 @@
 import type { GameDefinition } from "@alchemy/shared/games";
-import {
-	planInLocation,
-	planPriceRegions,
-} from "@alchemy/shared/location-prices";
+import { planInLocation } from "@alchemy/shared/location-prices";
+import { openLocationList } from "@alchemy/shared/open-locations";
 import {
 	formatCents,
 	getPlan,
-<<<<<<< a627ddc0
-=======
-	LOCATION_LIST,
-	LOCATIONS,
->>>>>>> 6a64a865
 	type LocationId,
 	LocationIdSchema,
 	type LocationInfo,
-	OPEN_LOCATION_LIST,
 	type Plan,
 	type PlanId,
 	type PlanPrices,
 	PRICE_ZONE_LIST,
-	PRICE_ZONES,
 	type PriceZone,
 	planAvailableIn,
 	planSellableIn,
@@ -99,7 +90,7 @@ export function pendingServerPlan(server: {
 
 /** The regions a plan can be deployed in today. */
 export function planRegions(plan: Plan): LocationInfo[] {
-	return OPEN_LOCATION_LIST.filter((location) =>
+	return openLocationList().filter((location) =>
 		planSellableIn(plan, location.id)
 	);
 }
@@ -115,17 +106,11 @@ export interface PlanZonePrice {
 	extraHourlyCents: number;
 	/** What the zone adds to the base, per month, in cents. */
 	extraMonthlyCents: number;
-<<<<<<< a627ddc0
 	/** Open locations of the zone that run this plan. */
 	locations: LocationInfo[];
 	/** Whether a new server of this plan can be deployed in the zone today. */
 	open: boolean;
-	/** The plan with the zone's prices. */
-=======
-	/** Locations of the zone where the plan is sold. */
-	locations: LocationInfo[];
 	/** The plan with the zone's prices, server type and specs. */
->>>>>>> 6a64a865
 	plan: Plan;
 	/** Where the zone's server differs from Europe's ("3 vCPU (Europe 2)"). */
 	specNotes: string[];
@@ -133,15 +118,16 @@ export interface PlanZonePrice {
 }
 
 /**
-<<<<<<< a627ddc0
  * Where a plan runs, one row per price zone (Europe first), each with its
- * add-on over the Europe price. Only open regions count
- * (`isLocationOpen`): a zone without one is left out. `open` is false
- * for a retired plan, which is not sold anywhere.
+ * add-on over the Europe price and its specs there. Only open regions
+ * count (`isLocationOpen`, read at call time so a catalog install changes
+ * it): a zone without one is left out. `open` is false for a retired
+ * plan, which is not sold anywhere.
  */
 export function planZonePrices(plan: Plan): PlanZonePrice[] {
+	const open = openLocationList();
 	return PRICE_ZONE_LIST.flatMap((zone) => {
-		const locations = OPEN_LOCATION_LIST.filter(
+		const locations = open.filter(
 			(location) =>
 				zone.locations.includes(location.id) &&
 				planAvailableIn(plan, location.id)
@@ -164,31 +150,11 @@ export function planZonePrices(plan: Plan): PlanZonePrice[] {
 				locations,
 				open: locations.some((location) => planSellableIn(plan, location.id)),
 				plan: zonePlan,
+				specNotes: zoneSpecNotes(plan, zonePlan),
 				zone,
 			},
 		];
 	});
-=======
- * Where a plan is sold, one row per price zone (Europe, United States,
- * Singapore), each with its add-on over the Europe price, from the shared
- * `planPriceRegions`.
- */
-export function planZonePrices(plan: Plan): PlanZonePrice[] {
-	return planPriceRegions(plan).map((region) => ({
-		extraHourlyCents: Math.max(
-			0,
-			region.plan.priceHourlyCents - plan.priceHourlyCents
-		),
-		extraMonthlyCents: Math.max(
-			0,
-			region.plan.priceMonthlyCents - plan.priceMonthlyCents
-		),
-		locations: region.locations,
-		plan: region.plan,
-		specNotes: zoneSpecNotes(plan, region.plan),
-		zone: PRICE_ZONES[region.zone],
-	}));
->>>>>>> 6a64a865
 }
 
 /**
@@ -229,9 +195,11 @@ export function zoneSpecNotes(
 	].filter((note): note is string => note !== null);
 }
 
-/** Where a plan can be deployed today ("Europe, United States and Singapore"). */
+/** Where a plan can be deployed today ("Europe and United States"). */
 export function planRegionsLabel(plan: Plan): string {
-	const zones = planZonePrices(plan).map((row) => row.zone.name);
+	const zones = planZonePrices(plan)
+		.filter((row) => row.open)
+		.map((row) => row.zone.name);
 	return zones.length === 0 ? "Not on sale" : joinList(zones);
 }
 
@@ -242,14 +210,26 @@ function joinList(items: readonly string[]): string {
 		: `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }
 
+/** The price zones with an open location, Europe first. */
+export function openPriceZones(): PriceZone[] {
+	const open = openLocationList();
+	return PRICE_ZONE_LIST.filter((zone) =>
+		open.some((location) => zone.locations.includes(location.id))
+	);
+}
+
 /**
- * Every region with its cities, for copy: "Europe (Falkenstein, Nuremberg
- * and Helsinki), the United States (Ashburn, VA and Hillsboro, OR) and Singapore".
+ * Every open region with its open cities, for copy: "Europe (Falkenstein,
+ * Nuremberg and Helsinki)", and once more regions open "..., the United
+ * States (Ashburn, VA and Hillsboro, OR) and Singapore".
  */
 export function regionCitiesSummary(): string {
+	const open = openLocationList();
 	return joinList(
-		PRICE_ZONE_LIST.map((zone) => {
-			const cities = zone.locations.map((id) => LOCATIONS[id].city);
+		openPriceZones().map((zone) => {
+			const cities = open
+				.filter((location) => zone.locations.includes(location.id))
+				.map((location) => location.city);
 			const name = zone.id === "us" ? `the ${zone.name}` : zone.name;
 			return cities.length === 1 && cities[0] === zone.name
 				? name
@@ -283,10 +263,7 @@ export function locationExtraLabel(
 
 /** Cities in a line of text ("Falkenstein, Helsinki and Nuremberg"). */
 export function citiesLabel(locations: readonly Pick<LocationInfo, "city">[]) {
-	const cities = locations.map((location) => location.city);
-	return cities.length <= 1
-		? (cities[0] ?? "")
-		: `${cities.slice(0, -1).join(", ")} and ${cities.at(-1)}`;
+	return joinList(locations.map((location) => location.city));
 }
 
 /** Short plan name without the "(dedicated vCPU)" suffix ("Large Dedicated"). */

@@ -112,7 +112,7 @@ Always declared (they survive hibernation):
 
 Only when `GS_RUNNING=true`:
 
-- `Server "Vm"` — `GS_SERVER_TYPE` or the plan's type in the location
+- `Server "Vm"`: `GS_SERVER_TYPE` or the plan's type in the location
   (`planServerTypeIn`, which gives cpx21/31/41/51 in the US), `ubuntu-24.04`, `GS_LOCATION`,
   labels `alchemy-game-cloud/{server-id,game,plan,slug}`, the Firewall, the SSH
   keys, the Volume, and cloud-init (`src/cloud-init.ts`): sshd hardening,

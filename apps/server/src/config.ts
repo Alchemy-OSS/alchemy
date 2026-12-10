@@ -17,6 +17,8 @@ import {
 	type LogDrainConfig,
 	parseLogDrains,
 } from "@alchemy/shared/observability";
+import type { PriceZoneId } from "@alchemy/shared/locations";
+import { parseOpenZones } from "@alchemy/shared/open-locations";
 import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 
 import { type EmailConfig, parseEmailConfig } from "./config-email";
@@ -100,6 +102,8 @@ export interface AppConfig extends EmailConfig, NodeConfig {
 	/** Native app schemes trusted by Better Auth (v3 H14, NATIVE_APP_ORIGINS). */
 	nativeAppOrigins: string[];
 	nodeEnv: "development" | "production" | "test";
+	/** Price zones opened besides Europe (OPEN_PRICE_ZONES; `open-locations`). */
+	openPriceZones: PriceZoneId[];
 	/** v6 OBS-3: Discord or Slack webhook for watchdog alerts; null = mail only. */
 	opsAlertWebhookUrl: string | null;
 	/**
@@ -417,6 +421,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 				? nativeAppOrigins
 				: DEFAULT_NATIVE_APP_ORIGINS,
 		nodeEnv: env.NODE_ENV,
+		openPriceZones: parseOpenZones(env.OPEN_PRICE_ZONES),
 		opsAlertWebhookUrl: blank(env.OPS_ALERT_WEBHOOK_URL),
 		platformHcloudToken: separateToken(
 			blank(env.PLATFORM_HCLOUD_TOKEN),

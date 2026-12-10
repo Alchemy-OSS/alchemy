@@ -34,7 +34,11 @@ import { Section, SectionHeading } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
 import { formatMemory, formatRate } from "@/lib/format";
 import { loadLivePrices } from "@/lib/live-prices";
-import { isRecommendedPlan, planRegionsLabel } from "@/lib/plans-view";
+import {
+	isRecommendedPlan,
+	openPriceZones,
+	planRegionsLabel,
+} from "@/lib/plans-view";
 import { pricingFaq } from "@/lib/seo/faq";
 import { faqPageJsonLd, pricingJsonLd } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -67,13 +71,20 @@ const ROWS: Row[] = [
 	{ label: "Storage for your world", value: (p) => `${p.volumeGb} GB` },
 ];
 
-/** Regions as one note when every plan is sold in the same places. */
-const REGION_LABELS = new Set(SELLABLE_PLAN_LIST.map(planRegionsLabel));
-const SHARED_REGIONS =
-	REGION_LABELS.size === 1 ? ([...REGION_LABELS][0] ?? null) : null;
-const COMPARE_ROWS: Row[] = SHARED_REGIONS
-	? ROWS
-	: [...ROWS, { label: "Regions", value: (p) => planRegionsLabel(p) }];
+/**
+ * Regions as one note when every plan is sold in the same places, else a
+ * "Regions" row. Read at render: the open regions follow the live catalog.
+ */
+function compareRows(): { rows: Row[]; sharedRegions: string | null } {
+	const labels = new Set(SELLABLE_PLAN_LIST.map(planRegionsLabel));
+	const sharedRegions = labels.size === 1 ? ([...labels][0] ?? null) : null;
+	return {
+		rows: sharedRegions
+			? ROWS
+			: [...ROWS, { label: "Regions", value: (p) => planRegionsLabel(p) }],
+		sharedRegions,
+	};
+}
 
 /** First column stays put while the plan columns scroll on phones. */
 const STICKY_CELL = "sticky left-0 z-10 bg-background";
@@ -83,6 +94,8 @@ export const revalidate = 300;
 
 export default async function PricingPage() {
 	await loadLivePrices();
+	const { rows: compare, sharedRegions } = compareRows();
+	const zones = openPriceZones();
 	return (
 		<>
 			<Section className="pb-12 sm:pb-16">
@@ -122,7 +135,7 @@ export default async function PricingPage() {
 						</TableRow>
 					</TableHeader>
 					<TableBody>
-						{COMPARE_ROWS.map((row) => (
+						{compare.map((row) => (
 							<TableRow key={row.label}>
 								<TableCell className={cn(STICKY_CELL, "text-muted-foreground")}>
 									{row.label}
@@ -163,13 +176,14 @@ export default async function PricingPage() {
 					</TableBody>
 				</Table>
 				<p className="mt-4 text-[13px] text-muted-foreground">
-					{SHARED_REGIONS ? `Every plan runs in ${SHARED_REGIONS}. ` : null}
-<<<<<<< a627ddc0
+					{sharedRegions ? `Every plan runs in ${sharedRegions}. ` : null}
+					{zones.length > 1
+						? `Europe is the base price; each plan lists what ${zones
+								.slice(1)
+								.map((zone) => zone.name)
+								.join(" and ")} add. `
+						: null}
 					Prices in USD, excluding tax.
-=======
-					Europe is the base price; each plan lists what the United States and
-					Singapore add. Prices in USD, excluding tax.
->>>>>>> 6a64a865
 				</p>
 				<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
 			</Section>

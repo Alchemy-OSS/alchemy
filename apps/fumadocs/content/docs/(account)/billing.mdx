@@ -21,11 +21,8 @@ reserved for you. Prices are in USD and exclude VAT.
   month or mostly sleeps.
 - **Running / h** and **Asleep / h** are the usage-mode rates (see below).
   Time asleep covers the Volume only.
-- The table shows the **Europe** prices. The United States and Singapore have
-  their own prices (see below). The **Hetzner type** column names the machine in
-  Europe and, where it differs, in other regions.
-- New servers can be created in every location. See
-  [Regions and availability](/docs/regions).
+- The table shows the **Europe** prices. New servers can be created in the EU
+  locations. See [Regions and availability](/docs/regions).
 - Plans the game can't run (not enough memory, or a Volume too small for the
   install) are disabled in the wizard. CS2's 60 GB install needs Large or Extra Large.
   Palworld and Satisfactory need Large or larger; Rust, Valheim
@@ -35,28 +32,10 @@ reserved for you. Prices are in USD and exclude VAT.
 ## Prices by region
 
 Hetzner charges a different price for the same machine in each region, so each
-plan follows Hetzner's own price for it there. Europe has the base prices. The
-asleep price is the same in every region.
-
-| Plan | Region | Monthly | Running / h | Asleep / h |
-| --- | --- | --- | --- | --- |
-| Small | Europe | $29.99 | 5.5¢ | 0.2¢ |
-| Small | United States | $48.99 | 9¢ | 0.2¢ |
-| Small | Singapore | $40.99 | 7.5¢ | 0.2¢ |
-| Medium | Europe | $57.99 | 9.9¢ | 0.4¢ |
-| Medium | United States | $102.99 | 17.5¢ | 0.4¢ |
-| Medium | Singapore | $80.99 | 13.7¢ | 0.4¢ |
-| Large | Europe | $107.99 | 19.5¢ | 1¢ |
-| Large | United States | $186.99 | 33.8¢ | 1¢ |
-| Large | Singapore | $145.99 | 26.4¢ | 1¢ |
-| Extra Large | Europe | $199.99 | 36.9¢ | 2¢ |
-| Extra Large | United States | $365.99 | 67.6¢ | 2¢ |
-| Extra Large | Singapore | $265.99 | 49.1¢ | 2¢ |
-
-Europe is Falkenstein, Nuremberg and Helsinki. The United States is Ashburn and
-Hillsboro. In the US, Small has 3 vCPU instead of 2, and Large and Extra Large
-have a smaller local disk (240 GB and 360 GB). Memory and the Volume are the same
-everywhere. See [Regions and availability](/docs/regions).
+region has its own prices: each plan follows Hetzner's own price for it there.
+Europe, where every location open today is, has the base prices in the table
+above. The asleep price is the same in every region. See
+[Regions and availability](/docs/regions).
 
 ## Static IP + wake-on-connect add-on
 
@@ -122,10 +101,10 @@ is on.
 
 The API server sends Polar usage events named `gameserver.runtime` with
 `metadata.state` set to `running`, `hibernated` or `static_ip`, and
-`metadata.minutes`. Running minutes of a server in the United States or
-Singapore are sent as `gameserver.runtime.us` or `gameserver.runtime.sin`
-instead, so they are priced at that region's running rate. Operators turn these
-into prices with Polar meters (see
+`metadata.minutes`. Running minutes of a server outside Europe are sent as
+`gameserver.runtime.<zone>` instead (the server's price zone), so they are priced
+at that region's running rate. Operators turn these into prices with Polar meters
+(see
 [Unit economics](/docs/self-hosting/unit-economics#polar-meters)).
 
 Minutes are also stored in hourly buckets in MongoDB (`UsageRecord`) for auditing.
@@ -255,16 +234,19 @@ web app); see [Legal](/docs/legal).
 | `BILLING_MODE` | `subscription`, `usage` or `disabled` |
 | `POLAR_ACCESS_TOKEN` | Polar organization access token |
 | `POLAR_SERVER` | `sandbox` or `production` |
-| `POLAR_PRODUCTS` | JSON map from slug to Polar product id, e.g. `{"spark":"prod_…","spark-us":"prod_…","spark-sin":"prod_…","static-ip":"prod_…"}` |
+| `POLAR_PRODUCTS` | JSON map from slug to Polar product id, e.g. `{"spark":"prod_…","static-ip":"prod_…"}`; a price zone outside Europe adds `spark-us` and so on |
 | `POLAR_WEBHOOK_SECRET` | Enables the webhook endpoint at `/api/auth/polar/webhooks` |
 | `POLAR_SUCCESS_URL` | Where Polar sends customers after checkout; `?serverId=…` is appended |
 
-Create one **recurring product per sellable plan and price zone** in Polar. Europe
-uses the slugs `spark`, `ember`, `blaze` and `colossus`; the United States adds
-`-us` (`spark-us`) and Singapore adds `-sin` (`spark-sin`). Add one for the
-add-on with the slug `static-ip`. Keep the `inferno` and `titan` products for
-existing subscribers. The price watch's Polar sync creates any missing products
-and meters by itself (see
+Create one **recurring product per sellable plan** in Polar, using the slugs
+`spark`, `ember`, `blaze` and `colossus`, plus one for the add-on with the slug
+`static-ip`. Keep the `inferno` and `titan` products for existing subscribers.
+Opening a price zone outside Europe (`OPEN_PRICE_ZONES`) with subscription billing
+also needs that zone's product for every sellable plan: the slug plus the zone
+(`spark-us`, `spark-sin`; see
+[Unit economics](/docs/self-hosting/unit-economics#price-zones)). With
+`PRICE_WATCH_POLAR_WRITE=1` the price watch's Polar sync creates any missing
+products and meters by itself (see
 [Unit economics](/docs/self-hosting/unit-economics#the-automatic-price-watch)).
 Then point a Polar webhook at `https://<api-host>/api/auth/polar/webhooks` with at
 least the `order.paid` and `subscription.*` events.

@@ -32,11 +32,7 @@ import {
 import { planServerTypeIn } from "@alchemy/shared/hetzner-offers";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import { zoneLocation } from "@alchemy/shared/location-prices";
-import {
-  EU_LOCATIONS,
-  isLocationOpen,
-  PRICE_ZONE_LIST,
-} from "@alchemy/shared/locations";
+import { EU_LOCATIONS, PRICE_ZONE_LIST } from "@alchemy/shared/locations";
 import { SLACK_SECTION_MAX_CHARS } from "@alchemy/shared/notifications";
 import {
   PLATFORM_ALERT_CHECK_INTERVAL_MS,
@@ -50,15 +46,11 @@ import {
   formatCents,
   gameMemoryMb,
   getPlan,
-<<<<<<< a627ddc0
-=======
-  LOCATION_LIST,
->>>>>>> 6a64a865
+  isLocationOpen,
   type LocationId,
   type LocationInfo,
   MIN_BILLED_RUNNING_MINUTES_PER_VM,
-  OPEN_LOCATION_LIST,
-  openLocationsOf,
+  openLocationList,
   PLAN_LIST,
   type Plan,
   planSupportsGame,
@@ -123,11 +115,6 @@ export interface PlanRow {
   volume: string;
 }
 
-<<<<<<< a627ddc0
-function locationCodes(locations: readonly LocationId[]): string {
-  const open = openLocationsOf(locations);
-  return open.length > 0 ? open.join(", ") : "none";
-=======
 function euLocationCodes(plan: Plan): string {
   const open = EU_LOCATIONS.filter(
     (location: LocationId) =>
@@ -155,7 +142,6 @@ export function planServerTypes(plan: Plan): string {
   return differing.length > 0
     ? `${europe.type} (${differing.join(", ")})`
     : europe.type;
->>>>>>> 6a64a865
 }
 
 export function planRow(plan: Plan): PlanRow {
@@ -194,7 +180,7 @@ export interface LocationRow {
 
 /** The open regions only (`isLocationOpen`); closed ones are not documented. */
 export function locationRows(
-  locations: readonly LocationInfo[] = OPEN_LOCATION_LIST,
+  locations: readonly LocationInfo[] = openLocationList(),
 ): LocationRow[] {
   return locations.map((location) => ({
     city: location.city,
@@ -204,12 +190,6 @@ export function locationRows(
       const code = countryCodeFromEmoji(location.flag);
       return code ? countryFlagDataUrl(code) : null;
     })(),
-<<<<<<< a627ddc0
-=======
-    status: isLocationOpen(location.id)
-      ? "Open for new servers"
-      : "Not open for new servers",
->>>>>>> 6a64a865
     zone: location.networkZone,
   }));
 }

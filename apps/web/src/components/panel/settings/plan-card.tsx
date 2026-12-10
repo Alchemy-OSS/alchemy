@@ -71,11 +71,8 @@ import {
 	cpuLabel,
 	FREE_PRICE_LABEL,
 	isRecommendedPlan,
-<<<<<<< a627ddc0
 	planPriceLabel,
-=======
 	pendingServerPlan,
->>>>>>> 6a64a865
 	shortPlanName,
 } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";

@@ -14,15 +14,10 @@
 import { createHash } from "node:crypto";
 
 import type { HetznerServerTypesResponse } from "@alchemy/shared/availability";
-<<<<<<< a627ddc0
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import { isDigestPinnedImage } from "@alchemy/shared/games";
-import { PLAN_LIST } from "@alchemy/shared/plans";
-=======
-import { GAME_LIST, isDigestPinnedImage } from "@alchemy/shared/games";
 import { planServerTypeIn } from "@alchemy/shared/hetzner-offers";
 import { ALL_LOCATIONS, PLAN_LIST } from "@alchemy/shared/plans";
->>>>>>> 6a64a865
 import { composeUserData } from "alchemy/Hetzner/Server";
 
 import {
