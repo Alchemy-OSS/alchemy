@@ -217,11 +217,17 @@ interface FakeProduct {
 
 const view = (price: PolarPriceInput): PolarPriceView =>
 	price.amountType === "fixed"
-		? { amountType: "fixed", isArchived: false, priceAmount: price.priceAmount }
+		? {
+				amountType: "fixed",
+				isArchived: false,
+				priceAmount: price.priceAmount,
+				taxBehavior: price.taxBehavior,
+			}
 		: {
 				amountType: "metered_unit",
 				isArchived: false,
 				meterId: price.meterId,
+				taxBehavior: price.taxBehavior,
 				unitAmount: price.unitAmount,
 			};
 

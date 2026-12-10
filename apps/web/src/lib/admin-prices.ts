@@ -36,12 +36,19 @@ export function formatMargin(margin: number): string {
 
 export type MarginTone = "danger" | "warning" | "default";
 
-/** Below the floor: danger; within 5 points above it: warning. */
-export function marginTone(margin: number): MarginTone {
-	if (margin < MIN_SELLABLE_MARGIN) {
+/**
+ * Below the item's floor: danger; within 5 points above it: warning. The
+ * floor is the item's own (2% for a monthly cap since pricing v3), else
+ * the 10% gross floor (items stored before floors were reported).
+ */
+export function marginTone(
+	margin: number,
+	floor: number = MIN_SELLABLE_MARGIN
+): MarginTone {
+	if (margin < floor) {
 		return "danger";
 	}
-	return margin < MIN_SELLABLE_MARGIN + NEAR_FLOOR_BAND ? "warning" : "default";
+	return margin < floor + NEAR_FLOOR_BAND ? "warning" : "default";
 }
 
 /** Paused items first, then the lowest margin first; retired plans last. */

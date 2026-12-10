@@ -71,7 +71,7 @@ describe("v5 fixes: subscription Static IP at create", () => {
 			const created = await request(owner, "POST", "/api/servers", {
 				acceptEula: true,
 				gameId: "minecraft-java",
-				location: "fsn1",
+				location: "hel1",
 				name: "Paid",
 				planId: "spark",
 				staticIp: true,

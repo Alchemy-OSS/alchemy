@@ -181,7 +181,8 @@ function PriceBlock({
 					</p>
 				) : null}
 				<p className="mt-2 text-[13px] text-muted-foreground">
-					Billed through Polar. {BILLED_PER_STARTED_HOUR} {USAGE_MINIMUM_NOTE}
+					Billed through Polar, plus local tax. {BILLED_PER_STARTED_HOUR}{" "}
+					{USAGE_MINIMUM_NOTE}
 				</p>
 			</>
 		);
@@ -204,7 +205,7 @@ function PriceBlock({
 				</p>
 			) : null}
 			<p className="mt-1 text-[13px] text-muted-foreground">
-				Billed monthly through Polar. Cancel any time.
+				Billed monthly through Polar, plus local tax. Cancel any time.
 			</p>
 		</>
 	);

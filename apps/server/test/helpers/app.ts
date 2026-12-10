@@ -347,7 +347,7 @@ export function createGameServer(
 		// v5 B7: test servers accepted their game's EULA unless told otherwise.
 		eula: { acceptedAt: new Date(), acceptedBy: userId },
 		gameId: "minecraft-java",
-		location: "fsn1",
+		location: "hel1",
 		name: "Test server",
 		planId: "ember",
 		slug: `mc-${Math.random().toString(36).slice(2, 10)}`,

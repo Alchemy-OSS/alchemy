@@ -8,7 +8,11 @@ import {
 	polarCatalogFor,
 	productSlug,
 } from "../src/price-watch/polar-catalog";
-import { syncPolarCatalog } from "../src/price-watch/polar-sync";
+import {
+	POLAR_TAX_BEHAVIOR,
+	pricesMatch,
+	syncPolarCatalog,
+} from "../src/price-watch/polar-sync";
 import {
 	activePrices,
 	fakePolar,
@@ -127,8 +131,68 @@ describe("syncPolarCatalog", () => {
 		);
 		expect(result.updatedProducts).toEqual(["plan:spark"]);
 		expect(activePrices(polar, "plan:spark")).toEqual([
-			{ amountType: "fixed", isArchived: false, priceAmount: 3199 },
+			{
+				amountType: "fixed",
+				isArchived: false,
+				priceAmount: 3199,
+				taxBehavior: "exclusive",
+			},
 		]);
+	});
+
+	it("creates every price tax-exclusive, in both billing modes", async () => {
+		expect(POLAR_TAX_BEHAVIOR).toBe("exclusive");
+		for (const mode of ["subscription", "usage"] as const) {
+			const polar = fakePolar();
+			const spec = polarCatalogFor(SEED_PRICE_BOOK, mode);
+			await syncPolarCatalog(spec, {
+				api: polar,
+				ids: memoryCatalogIds(),
+				products: {},
+			});
+			const prices = spec.products.flatMap((product) =>
+				activePrices(polar, product.key)
+			);
+			expect(prices.length).toBeGreaterThan(0);
+			for (const price of prices) {
+				expect(price.taxBehavior).toBe("exclusive");
+			}
+		}
+	});
+
+	it("replaces a price that is not tax-exclusive, even at the same amount", async () => {
+		const polar = fakePolar();
+		const ids = memoryCatalogIds();
+		const spec = polarCatalogFor(SEED_PRICE_BOOK, "subscription");
+		await syncPolarCatalog(spec, { api: polar, ids, products: {} });
+		const [spark] = activePrices(polar, "plan:spark");
+		for (const taxBehavior of ["location", "inclusive", null]) {
+			expect(
+				pricesMatch(
+					[{ ...(spark ?? { amountType: "fixed", isArchived: false }), taxBehavior }],
+					[
+						{
+							amountType: "fixed",
+							priceAmount: spark?.priceAmount ?? 0,
+							taxBehavior: "exclusive",
+						},
+					]
+				)
+			).toBe(false);
+		}
+		const product = polar.products.get(ids.entries.get("plan:spark") ?? "");
+		for (const price of product?.prices ?? []) {
+			price.taxBehavior = "location";
+		}
+		const result = await syncPolarCatalog(spec, {
+			api: polar,
+			ids,
+			products: {},
+		});
+		expect(result.updatedProducts).toEqual(["plan:spark"]);
+		expect(activePrices(polar, "plan:spark")[0]?.taxBehavior).toBe(
+			"exclusive"
+		);
 	});
 
 	it("leaves prices alone in create-only mode and never reports an env product id as created", async () => {
@@ -148,7 +212,9 @@ describe("syncPolarCatalog", () => {
 		);
 		expect(polar.calls).toEqual([]);
 		expect(result.productIds[sparkSlug]).toBeUndefined();
-		expect(activePrices(polar, "plan:spark")[0]?.priceAmount).toBe(2999);
+		expect(activePrices(polar, "plan:spark")[0]?.priceAmount).toBe(
+			SEED_PRICE_BOOK.plans.spark?.priceMonthlyCents
+		);
 	});
 
 	it("continues after a failure without creating a product twice", async () => {

@@ -49,7 +49,8 @@ describe("hetzner-preflight", () => {
 		expect(report.soldOut).toEqual([]);
 		expect(report.plansWithoutStock).toEqual([]);
 		expect(report.memoryDrift).toEqual([]);
-		expect(report.available.spark).toEqual(["fsn1", "nbg1", "hel1"]);
+		// Pricing v3: Helsinki is the one launch location.
+		expect(report.available.spark).toEqual(["hel1"]);
 		expect(report.wakers).toEqual([
 			{
 				candidates: ["cx23", "cpx12", "cpx22"],
@@ -61,25 +62,33 @@ describe("hetzner-preflight", () => {
 		expect(preflightExitCode(report, true)).toBe(0);
 	});
 
-	test("a sold-out pair is reported with its wake fallback; --strict fails on it", () => {
+	test("a sold-out pair is reported with its wake fallback and fails", () => {
+		// Germany's stock does not count: Helsinki is the one launch location.
 		const report = preflightReport(
-			fixture({ cpx42: { nbg1: false }, cx43: { nbg1: true } }),
+			fixture({ cpx42: { hel1: false }, cx43: { hel1: true } }),
 			NOW
 		);
 		expect(report.soldOut).toEqual([
 			{
 				fallbackInStock: ["cx43"],
-				location: "nbg1",
+				location: "hel1",
 				planId: "blaze",
 				serverType: "cpx42",
 			},
 		]);
-		expect(report.available.blaze).toEqual(["fsn1", "hel1"]);
-		expect(preflightExitCode(report, false)).toBe(0);
+		expect(report.available.blaze).toEqual([]);
+		expect(report.plansWithoutStock).toEqual(["blaze"]);
+		expect(preflightExitCode(report, false)).toBe(1);
 		expect(preflightExitCode(report, true)).toBe(1);
 		expect(formatPreflight(report)).toContain(
-			"blaze     nbg1  cpx42  wake fallback in stock: cx43"
+			"blaze     hel1  cpx42  wake fallback in stock: cx43"
 		);
+	});
+
+	test("a pair sold out outside the launch location is ignored", () => {
+		const report = preflightReport(fixture({ cpx42: { nbg1: false } }), NOW);
+		expect(report.soldOut).toEqual([]);
+		expect(preflightExitCode(report, true)).toBe(0);
 	});
 
 	test("a sellable plan with no EU stock at all, or no waker type, fails", () => {

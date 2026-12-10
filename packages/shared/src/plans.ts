@@ -86,13 +86,18 @@ export const ALL_LOCATIONS = LocationIdSchema.options;
 
 /**
  * The one source of truth for which regions exist for customers: Europe
- * only (CEO, 7 Dec 2026). Plans still list every location their server
- * type exists in (existing servers keep working there), but a location
- * outside this list is never shown, priced, offered on a waitlist or
- * sold: the public catalog, the web app and the docs leave it out.
+ * only (CEO, 7 Dec 2026), and in Europe Helsinki only (pricing v3,
+ * 10 Dec 2026): the monthly caps are costed on Helsinki, the cheapest EU
+ * location, and would lose money in Nuremberg or Falkenstein. When
+ * Helsinki has no stock of a plan's server type, that plan is sold out in
+ * Europe (waitlist); it is never placed in another EU location instead.
+ * Plans still list every location their server type exists in (existing
+ * servers keep working there), but a location outside this list is never
+ * shown, priced, offered on a waitlist or sold: the public catalog, the
+ * web app and the docs leave it out.
  */
 export const LAUNCH_LOCATIONS = [
-	...EU_LOCATIONS,
+	"hel1",
 ] as const satisfies readonly LocationId[];
 
 /** Whether new servers can be created in a location (and it is shown at all). */
@@ -185,12 +190,19 @@ export const SYSTEM_RESERVED_MEMORY_MB = 768;
  * CX (cx23 … cx53, almost never in stock) to Regular Performance CPX
  * (cpx22 / cpx32 / cpx42 / cpx62), which costs about 3.5 to 4.4 times as
  * much, so every price rose with it. The prices here are the Europe base
- * prices, costed on the most expensive EU location (Nuremberg and
- * Falkenstein) at Hetzner's prices of 2026-11-28, which include its 2026
- * price rises; other locations multiply them (see {@link PRICE_ZONES} and
- * {@link planInLocation}). `priceMonthlyCents` is the flat monthly price.
- * Re-check with `bun scripts/check-unit-economics.ts` before creating
- * Polar prices.
+ * prices; other locations multiply them (see {@link PRICE_ZONES} and
+ * {@link planInLocation}). The running and asleep hourly rates are still
+ * the v2 rates, costed on Nuremberg and Falkenstein.
+ *
+ * 2026-12-10 (pricing v3, phase 1): `priceMonthlyCents`, the flat monthly
+ * price (the cap of an always-on server), was lowered to a thin margin
+ * costed on Helsinki at Hetzner's prices of 2026-12-02: $23.99, $42.99,
+ * $84.99 and $159.99 (were $29.99, $57.99, $107.99, $199.99). New servers
+ * are placed in Helsinki only ({@link LAUNCH_LOCATIONS}), and the unit
+ * economics gate (`MIN_MONTHLY_CAP_MARGIN` in `economics.ts`) holds every
+ * cap at 2% or more there after every fee of a sale in the worst case
+ * (`WORST_CASE_SALE_FEES`). Re-check with `bun scripts/check-unit-economics.ts`
+ * before creating Polar prices.
  *
  * Volumes shrank for new servers in v5 B1 (Small 20 → 15, Medium 40 → 30,
  * Large 100 → 80); an existing Volume never shrinks because the
@@ -212,7 +224,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		polarSlug: "blaze",
 		priceHibernatedHourlyCents: 1,
 		priceHourlyCents: 19.5,
-		priceMonthlyCents: 10_799,
+		priceMonthlyCents: 8499,
 		recommendedFor: ["minecraft-java", "cs2"],
 		sellable: true,
 		vcpu: 8,
@@ -233,7 +245,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		polarSlug: "colossus",
 		priceHibernatedHourlyCents: 2,
 		priceHourlyCents: 36.9,
-		priceMonthlyCents: 19_999,
+		priceMonthlyCents: 15_999,
 		recommendedFor: ["minecraft-java", "cs2"],
 		sellable: true,
 		vcpu: 16,
@@ -254,7 +266,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		polarSlug: "ember",
 		priceHibernatedHourlyCents: 0.4,
 		priceHourlyCents: 9.9,
-		priceMonthlyCents: 5799,
+		priceMonthlyCents: 4299,
 		recommendedFor: ["minecraft-java", "tf2"],
 		sellable: true,
 		vcpu: 4,
@@ -297,7 +309,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		polarSlug: "spark",
 		priceHibernatedHourlyCents: 0.2,
 		priceHourlyCents: 5.5,
-		priceMonthlyCents: 2999,
+		priceMonthlyCents: 2399,
 		recommendedFor: ["minecraft-java", "minecraft-bedrock", "tf2"],
 		sellable: true,
 		vcpu: 2,
@@ -448,11 +460,14 @@ export interface PriceZone {
 
 /**
  * Hetzner charges different prices per location, so plan prices follow:
- * the prices in {@link PLANS} are the Europe base (costed on Nuremberg and
- * Falkenstein, the most expensive EU location; Helsinki is about 15%
- * cheaper for us), and every other zone multiplies them. Hetzner's CPX
- * prices on 2026-11-28: Singapore is 1.32 to 1.38 times Nuremberg; the US
- * sells only the first CPX generation at 1.64 to 1.83 times.
+ * the prices in {@link PLANS} are the Europe base (monthly caps costed on
+ * Helsinki, the only EU location new servers are placed in since pricing
+ * v3; Nuremberg and Falkenstein cost about 18% more), and every other zone
+ * multiplies them. Hetzner's CPX prices on 2026-11-28: Singapore is 1.32
+ * to 1.38 times Nuremberg; the US sells only the first CPX generation at
+ * 1.64 to 1.83 times. At the v3 caps, Singapore × 1.35 is below its cost:
+ * it needs its own prices before it opens (the margin gate checks every
+ * zone with an open location).
  *
  * Billing charges the base prices only (one Polar meter price per plan
  * and state), so a zone with a multiplier other than 1 must stay out of

@@ -65,7 +65,7 @@ const terms: LegalTemplate = {
 		{
 			heading: "5. Payment",
 			paragraphs: [
-				"Prices are shown in USD excluding tax. Monthly plans renew until cancelled. Usage billing charges each started hour a server's machine runs, plus the asleep rate and add-ons as listed on the pricing page, with a monthly minimum where stated. Payments are processed by Polar, which acts as the merchant of record.",
+				"Prices are shown in USD, plus local tax added at checkout. Monthly plans renew until cancelled. Usage billing charges each started hour a server's machine runs, plus the asleep rate and add-ons as listed on the pricing page, with a monthly minimum where stated. Payments are processed by Polar, which acts as the merchant of record.",
 				"We may change prices with at least 30 days' notice. Changes apply from your next billing period.",
 			],
 		},

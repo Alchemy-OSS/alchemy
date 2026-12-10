@@ -57,7 +57,7 @@ describe("installCatalogPrices", () => {
 
 	it("keeps the seed prices and no pauses for an older API's catalog", () => {
 		installCatalogPrices({ billingMode: "subscription", plans: [] });
-		expect(PLANS.spark.priceMonthlyCents).toBe(2999);
+		expect(PLANS.spark.priceMonthlyCents).toBe(2399);
 		expect(currentSalePauses()).toEqual(NO_SALE_PAUSES);
 	});
 
@@ -65,6 +65,6 @@ describe("installCatalogPrices", () => {
 		installCatalogPrices({
 			priceBook: { ...raisedBook, plans: { spark: { priceMonthlyCents: -1 } } },
 		});
-		expect(PLANS.spark.priceMonthlyCents).toBe(2999);
+		expect(PLANS.spark.priceMonthlyCents).toBe(2399);
 	});
 });

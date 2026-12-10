@@ -24,29 +24,24 @@ describe("sold-out alternatives", () => {
 		expect(nearestLocations("ash")[0]).toBe("hil");
 	});
 
-	test("same plan in the nearest open region with stock, then the next plan up here, each priced there", () => {
+	test("the next plan up here, priced there; never the same plan in a closed region", () => {
+		// Pricing v3: Helsinki is the one open region, so Germany's stock
+		// is never offered (its costs are above the Helsinki caps).
 		const alternatives = soldOutAlternatives({
 			availability: stock({
-				blaze: ["fsn1"],
-				ember: ["sin", "hel1"],
+				blaze: ["hel1"],
+				ember: ["sin", "fsn1", "nbg1"],
 			}),
-			location: "fsn1",
+			location: "hel1",
 			planId: "ember",
 		});
 		expect(alternatives).toEqual([
 			{
-				kind: "same_plan_elsewhere",
-				location: "hel1",
-				planId: "ember",
-				priceHourlyCents: planPricesIn(PLANS.ember, "hel1").priceHourlyCents,
-				priceMonthlyCents: planPricesIn(PLANS.ember, "hel1").priceMonthlyCents,
-			},
-			{
 				kind: "next_plan_here",
-				location: "fsn1",
+				location: "hel1",
 				planId: "blaze",
-				priceHourlyCents: planPricesIn(PLANS.blaze, "fsn1").priceHourlyCents,
-				priceMonthlyCents: planPricesIn(PLANS.blaze, "fsn1").priceMonthlyCents,
+				priceHourlyCents: planPricesIn(PLANS.blaze, "hel1").priceHourlyCents,
+				priceMonthlyCents: planPricesIn(PLANS.blaze, "hel1").priceMonthlyCents,
 			},
 		]);
 	});
@@ -54,23 +49,27 @@ describe("sold-out alternatives", () => {
 	test("a closed region is never offered, even when it has stock", () => {
 		expect(
 			soldOutAlternatives({
-				availability: stock({ ember: ["sin", "ash", "hil"] }),
-				location: "nbg1",
+				availability: stock({ ember: ["sin", "ash", "hil", "fsn1", "nbg1"] }),
+				location: "hel1",
 				planId: "ember",
 			})
 		).toEqual([]);
-		// Asked about a closed region itself: nothing bigger is sold there.
+		// Asked about a closed region itself: nothing bigger is sold there,
+		// the same plan in the open region is.
 		expect(
 			soldOutAlternatives({
-				availability: stock({ blaze: ["sin"], ember: ["nbg1"] }),
+				availability: stock({ blaze: ["sin"], ember: ["hel1"] }),
 				location: "sin",
 				planId: "ember",
 			})
 		).toEqual([
-			expect.objectContaining({
+			{
 				kind: "same_plan_elsewhere",
-				location: "nbg1",
-			}),
+				location: "hel1",
+				planId: "ember",
+				priceHourlyCents: planPricesIn(PLANS.ember, "hel1").priceHourlyCents,
+				priceMonthlyCents: planPricesIn(PLANS.ember, "hel1").priceMonthlyCents,
+			},
 		]);
 	});
 
@@ -84,11 +83,11 @@ describe("sold-out alternatives", () => {
 		};
 		const alternatives = soldOutAlternatives({
 			availability: stock({
-				blaze: ["fsn1"],
-				colossus: ["fsn1"],
-				ember: ["nbg1"],
+				blaze: ["hel1"],
+				colossus: ["hel1"],
+				ember: ["fsn1"],
 			}),
-			location: "fsn1",
+			location: "hel1",
 			planId: "ember",
 			salePauses: pauses,
 		});
@@ -100,8 +99,8 @@ describe("sold-out alternatives", () => {
 		try {
 			expect(
 				soldOutAlternatives({
-					availability: stock({ ember: ["nbg1"] }),
-					location: "fsn1",
+					availability: stock({ ember: ["hel1"] }),
+					location: "sin",
 					planId: "ember",
 				})
 			).toEqual([]);
@@ -112,16 +111,16 @@ describe("sold-out alternatives", () => {
 
 	test("skips sold-out bigger plans and plans outside the offered list", () => {
 		const colossusUp = soldOutAlternatives({
-			availability: stock({ colossus: ["nbg1"] }),
-			location: "nbg1",
+			availability: stock({ colossus: ["hel1"] }),
+			location: "hel1",
 			planId: "spark",
 		});
 		expect(colossusUp).toEqual([
 			expect.objectContaining({ kind: "next_plan_here", planId: "colossus" }),
 		]);
 		const limited = soldOutAlternatives({
-			availability: stock({ colossus: ["nbg1"] }),
-			location: "nbg1",
+			availability: stock({ colossus: ["hel1"] }),
+			location: "hel1",
 			planId: "spark",
 			plans: SELLABLE_PLAN_LIST.filter((plan) => plan.id !== "colossus"),
 		});

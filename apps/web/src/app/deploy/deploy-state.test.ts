@@ -28,7 +28,7 @@ describe("deploy-state", () => {
 		const game = GAMES.tf2;
 		const result = buildCreateInput({
 			gameId: "tf2",
-			location: "fsn1",
+			location: "hel1",
 			name: "  My TF2  ",
 			planId: "spark",
 			variables: {
@@ -66,12 +66,15 @@ describe("deploy-state", () => {
 	});
 
 	test("checks the plan/region pair", () => {
-		expect(isLocationAllowed("spark", "fsn1")).toBe(true);
+		expect(isLocationAllowed("spark", "hel1")).toBe(true);
+		// Pricing v3: new servers go to Helsinki only.
+		expect(isLocationAllowed("spark", "fsn1")).toBe(false);
 		expect(isLocationAllowed("spark", "ash")).toBe(false);
 		// v5: retired plans and coming-soon regions are never offered.
 		expect(isLocationAllowed("titan", "ash")).toBe(false);
-		expect(isLocationAllowed("titan", "fsn1")).toBe(false);
-		expect(isLocationAllowed("colossus", "nbg1")).toBe(true);
+		expect(isLocationAllowed("titan", "hel1")).toBe(false);
+		expect(isLocationAllowed("colossus", "hel1")).toBe(true);
+		expect(isLocationAllowed("colossus", "nbg1")).toBe(false);
 		expect(isLocationAllowed(null, "ash")).toBe(false);
 		const result = buildCreateInput({
 			gameId: "tf2",
@@ -110,13 +113,13 @@ describe("deploy-state", () => {
 	test("URL state round-trips (U7)", () => {
 		const state = initialDeployState(
 			new URLSearchParams(
-				"game=cs2&plan=blaze&location=fsn1&name=Scrims&step=4"
+				"game=cs2&plan=blaze&location=hel1&name=Scrims&step=4"
 			),
 			suggest
 		);
 		expect(state.draft).toMatchObject({
 			gameId: "cs2",
-			location: "fsn1",
+			location: "hel1",
 			name: "Scrims",
 			planId: "blaze",
 		});
@@ -124,7 +127,7 @@ describe("deploy-state", () => {
 		expect(state.nameFromUrl).toBe(true);
 		const params = deploySearchParams(state.draft, state.step);
 		expect(params.toString()).toBe(
-			"game=cs2&plan=blaze&location=fsn1&name=Scrims&step=4"
+			"game=cs2&plan=blaze&location=hel1&name=Scrims&step=4"
 		);
 	});
 
@@ -184,7 +187,7 @@ describe("deploy-state", () => {
 	test("v5 B7: Minecraft needs the EULA accepted", () => {
 		const draft = {
 			gameId: "minecraft-java" as const,
-			location: "nbg1" as const,
+			location: "hel1" as const,
 			name: "Survival",
 			planId: "ember" as const,
 			variables: defaultVariables(GAMES["minecraft-java"]),
@@ -204,7 +207,7 @@ describe("deploy-state", () => {
 		const tf2 = buildCreateInput({
 			acceptEula: true,
 			gameId: "tf2",
-			location: "fsn1",
+			location: "hel1",
 			name: "Pubs",
 			planId: "spark",
 			variables: defaultVariables(GAMES.tf2),
@@ -217,7 +220,7 @@ describe("deploy-state", () => {
 		const draft = {
 			acceptEula: true,
 			gameId: "minecraft-java" as const,
-			location: "nbg1" as const,
+			location: "hel1" as const,
 			name: "Survival",
 			planId: "ember" as const,
 			staticIp: true,

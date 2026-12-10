@@ -16,7 +16,11 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 
 import { PriceTag } from "@/components/price-tag";
-import { BILLED_PER_STARTED_HOUR, USAGE_MINIMUM_NOTE } from "@/lib/copy";
+import {
+	BILLED_PER_STARTED_HOUR,
+	PLUS_LOCAL_TAX,
+	USAGE_MINIMUM_NOTE,
+} from "@/lib/copy";
 import { formatRate, HOURS_PER_MONTH } from "@/lib/format";
 import {
 	FREE_PRICE_LABEL,
@@ -179,11 +183,12 @@ export function PlanCards() {
 					);
 				})}
 			</div>
-			{billing === "usage" ? (
-				<p className="mt-4 text-[13px] text-muted-foreground">
-					{BILLED_PER_STARTED_HOUR} {USAGE_MINIMUM_NOTE}
-				</p>
-			) : null}
+			<p className="mt-4 text-[13px] text-muted-foreground">
+				{billing === "usage"
+					? `${BILLED_PER_STARTED_HOUR} ${USAGE_MINIMUM_NOTE} `
+					: null}
+				{PLUS_LOCAL_TAX}
+			</p>
 		</div>
 	);
 }

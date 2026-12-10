@@ -56,7 +56,7 @@ describe("sale pauses at the API", () => {
 		installSalePauses(SPARK_PAUSED_IN_EUROPE);
 		const error = await refusal(() =>
 			assertCanSell(sellDeps, {
-				location: "fsn1",
+				location: "hel1",
 				plan: PLANS.spark,
 				staticIp: false,
 			})
@@ -64,7 +64,7 @@ describe("sale pauses at the API", () => {
 		expect(error?.status).toBe(409);
 		expect(error?.code).toBe(SALE_PAUSED_CODE);
 		expect(error?.message).toContain("Small plan is temporarily unavailable");
-		expect(error?.details).toEqual({ location: "fsn1", planId: "spark" });
+		expect(error?.details).toEqual({ location: "hel1", planId: "spark" });
 	});
 
 	it("still sells a plan paused in another price zone, and other plans in the paused zone", async () => {
@@ -75,7 +75,7 @@ describe("sale pauses at the API", () => {
 		expect(
 			await refusal(() =>
 				assertCanSell(sellDeps, {
-					location: "fsn1",
+					location: "hel1",
 					plan: PLANS.spark,
 					staticIp: false,
 				})
@@ -85,7 +85,7 @@ describe("sale pauses at the API", () => {
 		expect(
 			await refusal(() =>
 				assertCanSell(sellDeps, {
-					location: "fsn1",
+					location: "hel1",
 					plan: PLANS.blaze,
 					staticIp: false,
 				})

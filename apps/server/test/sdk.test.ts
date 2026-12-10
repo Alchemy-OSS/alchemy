@@ -194,7 +194,7 @@ describe("SDK against the API", () => {
 			.create({
 				acceptEula: true,
 				gameId: "minecraft-java",
-				location: "fsn1",
+				location: "hel1",
 				name: "Not allowed",
 				planId: "spark",
 			})
@@ -223,7 +223,7 @@ describe("SDK against the API", () => {
 		const { checkoutUrl, server } = await sdk.servers.create({
 			acceptEula: true,
 			gameId: "minecraft-java",
-			location: "fsn1",
+			location: "hel1",
 			name: "Made by SDK",
 			planId: "spark",
 		});

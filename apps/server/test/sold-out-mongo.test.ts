@@ -52,7 +52,7 @@ const itMongo = mongoTest(() => mongo);
 const CREATE = {
 	acceptEula: true,
 	gameId: "minecraft-java",
-	location: "fsn1",
+	location: "hel1",
 	name: "Castle",
 	planId: "ember",
 } as const;
@@ -64,7 +64,7 @@ interface Refusal {
 const priced = (
 	kind: "next_plan_here" | "same_plan_elsewhere",
 	planId: "blaze" | "colossus" | "ember",
-	location: "fsn1" | "hel1" | "nbg1"
+	location: "hel1"
 ) => ({
 	kind,
 	location,
@@ -73,20 +73,23 @@ const priced = (
 	priceMonthlyCents: planPricesIn(PLANS[planId], location).priceMonthlyCents,
 });
 
-/** Live stock: ember only in hel1 (closed sin has it too), blaze in fsn1. */
+/**
+ * Live stock: ember is out in hel1 but in stock in the closed German
+ * regions (and closed sin); blaze is in stock in hel1.
+ */
 const STOCK: Record<string, Record<string, boolean>> = {
-	[PLANS.blaze.hetznerServerType]: { fsn1: true, nbg1: false },
+	[PLANS.blaze.hetznerServerType]: { fsn1: true, hel1: true, nbg1: false },
 	[PLANS.ember.hetznerServerType]: {
-		fsn1: false,
-		hel1: true,
-		nbg1: false,
+		fsn1: true,
+		hel1: false,
+		nbg1: true,
 		sin: true,
 	},
 };
 
 describe("sold out: the 409 lists what is in stock instead", () => {
 	itMongo(
-		"same plan in the nearest open region, then the next plan up here, each with its price; picking one deploys",
+		"the next plan up here with its price; never the same plan in a closed region; picking it deploys",
 		async () => {
 			const app = createTestApp({
 				config: { hcloudToken: "token" },
@@ -98,11 +101,8 @@ describe("sold out: the 409 lists what is in stock instead", () => {
 			const { error } = (await refused.json()) as Refusal;
 			expect(error.code).toBe("capacity_unavailable");
 			expect(error.details).toEqual({
-				alternatives: [
-					priced("same_plan_elsewhere", "ember", "hel1"),
-					priced("next_plan_here", "blaze", "fsn1"),
-				],
-				location: "fsn1",
+				alternatives: [priced("next_plan_here", "blaze", "hel1")],
+				location: "hel1",
 				planId: "ember",
 				reason: "sold_out",
 			});
@@ -111,13 +111,17 @@ describe("sold out: the 409 lists what is in stock instead", () => {
 				planId: "blaze",
 			});
 			expect(bigger.status).toBe(201);
-			const elsewhere = await app.request(owner, "POST", "/api/servers", {
+			// Germany has ember stock, but Europe is sold in Helsinki only.
+			const germany = await app.request(owner, "POST", "/api/servers", {
 				...CREATE,
-				location: "hel1",
+				location: "nbg1",
 				name: "Elsewhere",
 			});
-			expect(elsewhere.status).toBe(201);
-			expect(await GameServer.countDocuments({})).toBe(2);
+			expect(germany.status).toBe(409);
+			expect(((await germany.json()) as Refusal).error.details).toMatchObject({
+				reason: "region_closed",
+			});
+			expect(await GameServer.countDocuments({})).toBe(1);
 		}
 	);
 
@@ -136,9 +140,7 @@ describe("sold out: the 409 lists what is in stock instead", () => {
 			const refused = await app.request(owner, "POST", "/api/servers", CREATE);
 			expect(refused.status).toBe(409);
 			const { error } = (await refused.json()) as Refusal;
-			expect(error.details?.alternatives).toEqual([
-				priced("same_plan_elsewhere", "ember", "hel1"),
-			]);
+			expect(error.details?.alternatives).toEqual([]);
 			const closed = await app.request(owner, "POST", "/api/servers", {
 				...CREATE,
 				location: "sin",
@@ -160,7 +162,7 @@ describe("sold out: the 409 lists what is in stock instead", () => {
 				config: {
 					e2e: {
 						...testConfig().e2e,
-						soldOut: [{ location: "fsn1", planId: "ember" }],
+						soldOut: [{ location: "hel1", planId: "ember" }],
 					},
 				},
 			});
@@ -169,13 +171,12 @@ describe("sold out: the 409 lists what is in stock instead", () => {
 				await app.request(null, "GET", "/api/plans/availability")
 			).json()) as { plans: Record<string, string[]>; source: string };
 			expect(availability.source).toBe("static");
-			expect(availability.plans.ember).not.toContain("fsn1");
+			expect(availability.plans.ember).not.toContain("hel1");
 			const refused = await app.request(owner, "POST", "/api/servers", CREATE);
 			expect(refused.status).toBe(409);
 			const { error } = (await refused.json()) as Refusal;
 			expect(error.details?.alternatives).toEqual([
-				priced("same_plan_elsewhere", "ember", "nbg1"),
-				priced("next_plan_here", "blaze", "fsn1"),
+				priced("next_plan_here", "blaze", "hel1"),
 			]);
 		}
 	);

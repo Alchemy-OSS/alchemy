@@ -13,12 +13,20 @@
  *   HCLOUD_TOKEN=… bun scripts/check-unit-economics.ts
  *   bun scripts/check-unit-economics.ts --snapshot        # offline, COST_ASSUMPTIONS
  *   bun scripts/check-unit-economics.ts --json            # machine-readable
- *   … --eur-to-usd 1.12 --min-margin 0.15
+ *   … --eur-to-usd 1.12 --min-margin 0.15 --cap-eur-to-usd 1.10 --cap-margin 0.03
  *
- * Exits 1 when any SELLABLE price (monthly, running/h, hibernated/h, both
- * add-on prices) in any zone has a gross margin, (price − cost) / price,
- * below `MIN_SELLABLE_MARGIN` (10%) or `--min-margin`; 2 on a usage or
- * API error. Non-sellable (retired) plans are reported but never fail it.
+ * Two gates (pricing v3):
+ * - Monthly caps: margin after worst-case sale fees (`capMargin`: 10.8% of
+ *   the price + 50¢, server cost x 1.02) at least `MIN_MONTHLY_CAP_MARGIN`
+ *   (2%) or `--cap-margin`. Costs are converted at the higher of today's
+ *   ECB rate and the rate the caps were costed at (`capRate`), or at
+ *   `--cap-eur-to-usd`.
+ * - Every other SELLABLE price (running/h, hibernated/h, both add-on
+ *   prices): gross margin, (price − cost) / price, at least
+ *   `MIN_SELLABLE_MARGIN` (10%) or `--min-margin`, at the buffered rate.
+ *
+ * Exits 1 when a sellable price in any zone is below its gate; 2 on a usage
+ * or API error. Non-sellable (retired) plans are reported but never fail it.
  */
 
 import type { FetchLike } from "../packages/infra/src/hetzner-api";
@@ -28,6 +36,7 @@ import {
 	EUR_TO_USD_BUFFERED,
 	HetznerPricingResponseSchema,
 	type MarginViolation,
+	MIN_MONTHLY_CAP_MARGIN,
 	MIN_SELLABLE_MARGIN,
 	marginReport,
 	snapshotZoneEconomics,
@@ -40,9 +49,18 @@ import {
 	USAGE_MINIMUM_EVENT_NAME,
 } from "../packages/shared/src/plans";
 import { currentPriceBook } from "../packages/shared/src/price-book";
+import {
+	capRate,
+	ECB_DAILY_RATES_URL,
+	parseEcbUsdRate,
+} from "../packages/shared/src/price-watch/fx";
 import { pricingZoneEconomics } from "../packages/shared/src/price-watch/items";
 
 export interface UnitEconomicsArgs {
+	/** Least margin after worst-case sale fees for a monthly cap. */
+	capMargin: number;
+	/** Rate for the monthly caps; null: today's ECB rate (`capRate`). */
+	capEurToUsd: number | null;
 	eurToUsd: number;
 	json: boolean;
 	minMargin: number;
@@ -50,7 +68,8 @@ export interface UnitEconomicsArgs {
 }
 
 const USAGE =
-	"Usage: bun scripts/check-unit-economics.ts [--snapshot] [--json] [--eur-to-usd <rate>] [--min-margin <fraction>]";
+	"Usage: bun scripts/check-unit-economics.ts [--snapshot] [--json] [--eur-to-usd <rate>] [--min-margin <fraction>] [--cap-eur-to-usd <rate>] [--cap-margin <fraction>]";
+
 
 const readNumber = (flag: string, value: string | undefined): number => {
 	const number = Number(value);
@@ -60,8 +79,18 @@ const readNumber = (flag: string, value: string | undefined): number => {
 	return number;
 };
 
+const readFraction = (flag: string, value: string | undefined): number => {
+	const number = readNumber(flag, value);
+	if (number >= 1) {
+		throw new Error(`${flag} is a fraction (0.10 = 10%)\n${USAGE}`);
+	}
+	return number;
+};
+
 export function parseUnitEconomicsArgs(argv: string[]): UnitEconomicsArgs {
 	const args: UnitEconomicsArgs = {
+		capEurToUsd: null,
+		capMargin: MIN_MONTHLY_CAP_MARGIN,
 		eurToUsd: EUR_TO_USD_BUFFERED,
 		json: false,
 		minMargin: MIN_SELLABLE_MARGIN,
@@ -78,10 +107,13 @@ export function parseUnitEconomicsArgs(argv: string[]): UnitEconomicsArgs {
 			args.eurToUsd = readNumber(flag, argv[i]);
 		} else if (flag === "--min-margin") {
 			i += 1;
-			args.minMargin = readNumber(flag, argv[i]);
-			if (args.minMargin >= 1) {
-				throw new Error(`--min-margin is a fraction (0.10 = 10%)\n${USAGE}`);
-			}
+			args.minMargin = readFraction(flag, argv[i]);
+		} else if (flag === "--cap-eur-to-usd") {
+			i += 1;
+			args.capEurToUsd = readNumber(flag, argv[i]);
+		} else if (flag === "--cap-margin") {
+			i += 1;
+			args.capMargin = readFraction(flag, argv[i]);
 		} else {
 			throw new Error(`Unknown argument "${flag}"\n${USAGE}`);
 		}
@@ -94,6 +126,8 @@ export function parseUnitEconomicsArgs(argv: string[]): UnitEconomicsArgs {
  * has a sellable plan, each costed on the zone's most expensive location.
  */
 export async function fetchLiveZoneEconomics(options: {
+	capEurToUsd: number;
+	capMargin: number;
 	eurToUsd: number;
 	fetch?: FetchLike;
 	minMargin: number;
@@ -116,9 +150,25 @@ export async function fetchLiveZoneEconomics(options: {
 	return pricingZoneEconomics(parsed.data, {
 		asOf: (options.now ?? new Date()).toISOString().slice(0, 10),
 		book: currentPriceBook(),
+		capEurToUsd: options.capEurToUsd,
+		capMinimum: options.capMargin,
 		eurToUsd: options.eurToUsd,
 		minimum: options.minMargin,
 	});
+}
+
+/** Today's ECB USD per EUR, or null when the ECB cannot be read. */
+export async function fetchEcbUsdRate(
+	fetchImpl: FetchLike = fetch
+): Promise<{ date: string; rate: number } | null> {
+	try {
+		const response = await fetchImpl(ECB_DAILY_RATES_URL, {
+			headers: { Accept: "application/xml, text/xml" },
+		});
+		return response.ok ? parseEcbUsdRate(await response.text()) : null;
+	} catch {
+		return null;
+	}
 }
 
 const percent = (value: number): string =>
@@ -146,6 +196,10 @@ export const meterPriceLines = (): string[] => [
 	`  minimum   ${USAGE_MINIMUM_EVENT_NAME} sum(metadata.cents) at 1.00000 per unit`,
 ];
 
+/** "monthly caps 2.0% after fees, other prices 10.0% gross". */
+const gateText = (args: UnitEconomicsArgs): string =>
+	`monthly caps ${percent(args.capMargin)} after fees, other prices ${percent(args.minMargin)} gross`;
+
 export interface UnitEconomicsResult {
 	/** The Europe (base price zone) costs. */
 	assumptions: CostAssumptions;
@@ -166,8 +220,10 @@ export async function runUnitEconomics(options: {
 }): Promise<UnitEconomicsResult> {
 	const args = parseUnitEconomicsArgs(options.argv);
 	let zones: ZoneEconomics[];
+	let capRateNote: string;
 	if (args.snapshot) {
-		zones = snapshotZoneEconomics(args.minMargin);
+		zones = snapshotZoneEconomics(args.minMargin, undefined, args.capMargin);
+		capRateNote = "the snapshot rate";
 	} else {
 		const token = options.env.HCLOUD_TOKEN?.trim();
 		if (!token) {
@@ -175,7 +231,20 @@ export async function runUnitEconomics(options: {
 				"HCLOUD_TOKEN is required (a read-only token is enough); use --snapshot to check the committed COST_ASSUMPTIONS offline"
 			);
 		}
+		const ecb =
+			args.capEurToUsd === null
+				? await fetchEcbUsdRate(options.fetch ?? fetch)
+				: null;
+		const capEurToUsd = args.capEurToUsd ?? capRate(ecb?.rate ?? null);
+		capRateNote =
+			args.capEurToUsd !== null
+				? `1 EUR = ${capEurToUsd} USD (--cap-eur-to-usd)`
+				: ecb
+					? `1 EUR = ${capEurToUsd} USD (the higher of the ECB rate of ${ecb.date}, ${ecb.rate}, and the costing rate)`
+					: `1 EUR = ${capEurToUsd} USD (ECB rate unavailable: the costing rate)`;
 		zones = await fetchLiveZoneEconomics({
+			capEurToUsd,
+			capMargin: args.capMargin,
 			eurToUsd: args.eurToUsd,
 			fetch: options.fetch,
 			minMargin: args.minMargin,
@@ -194,6 +263,7 @@ export async function runUnitEconomics(options: {
 		? JSON.stringify(
 				{
 					assumptions,
+					capMargin: args.capMargin,
 					minMargin: args.minMargin,
 					ok: exitCode === 0,
 					violations,
@@ -219,18 +289,21 @@ export async function runUnitEconomics(options: {
 					marginReport(
 						zone.assumptions,
 						zone.plans,
-						`${zone.zone.name} (base price x ${zone.zone.multiplier})`
+						`${zone.zone.name} (base price x ${zone.zone.multiplier})`,
+						{ cap: args.capMargin, gross: args.minMargin }
 					),
 					"",
 				]),
+				`Monthly caps checked at ${capRateNote}.`,
+				"",
 				...meterPriceLines(),
 				"",
 				violations.length > 0
 					? [
-							`FAIL: ${violations.length} sellable price(s) below the ${percent(args.minMargin)} gross margin:`,
+							`FAIL: ${violations.length} sellable price(s) below the gate (${gateText(args)}):`,
 							...formatViolations(violations).map((line) => `  ${line}`),
 						].join("\n")
-					: `OK: every sellable price has at least ${percent(args.minMargin)} gross margin.`,
+					: `OK: every sellable price clears the gate (${gateText(args)}).`,
 			].join("\n");
 	return { assumptions, exitCode, output, violations, zones };
 }

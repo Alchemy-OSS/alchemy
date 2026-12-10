@@ -93,7 +93,7 @@ const errorOf = async (response: Response) =>
 const CREATE = {
 	acceptEula: true,
 	gameId: "minecraft-java",
-	location: "fsn1",
+	location: "hel1",
 	name: "Castle",
 	planId: "ember",
 } as const;
@@ -181,7 +181,7 @@ describe("v5 create rules (B1, B3, B5, B6, B7, B2)", () => {
 			const soldOut = createTestApp({
 				config: { hcloudToken: "token" },
 				hetznerFetch: hetznerFetch({
-					[PLANS.ember.hetznerServerType]: { fsn1: false, nbg1: true },
+					[PLANS.ember.hetznerServerType]: { hel1: false, nbg1: true },
 				}),
 			});
 			const owner = await createUser("stock");
@@ -194,22 +194,24 @@ describe("v5 create rules (B1, B3, B5, B6, B7, B2)", () => {
 			expect(refused.status).toBe(409);
 			expect(await errorOf(refused)).toMatchObject({
 				code: "capacity_unavailable",
-				details: { location: "fsn1", planId: "ember", reason: "sold_out" },
+				details: { location: "hel1", planId: "ember", reason: "sold_out" },
 			});
 			const availability = await json<{
 				plans: Record<string, string[]>;
 				source: string;
 			}>(await soldOut.request(null, "GET", "/api/plans/availability"));
 			expect(availability.source).toBe("live");
+			// Availability is raw Hetzner stock; Europe is sold in Helsinki only,
+			// so Nuremberg stock still does not make a sale (below).
 			expect(availability.plans.ember).toEqual(["nbg1"]);
-			expect(
-				(
-					await soldOut.request(owner, "POST", "/api/servers", {
-						...CREATE,
-						location: "nbg1",
-					})
-				).status
-			).toBe(201);
+			const elsewhere = await soldOut.request(owner, "POST", "/api/servers", {
+				...CREATE,
+				location: "nbg1",
+			});
+			expect(elsewhere.status).toBe(409);
+			expect(await errorOf(elsewhere)).toMatchObject({
+				details: { reason: "region_closed" },
+			});
 
 			const full = createTestApp({ config: { hetznerLimits: { servers: 2 } } });
 			await createGameServer(owner.id);
@@ -483,7 +485,7 @@ describe("v5 legal, waitlist and operator routes", () => {
 			request(null, "POST", "/api/waitlist", body);
 		const soldOut = {
 			email: " Fan@Example.test ",
-			location: "nbg1",
+			location: "hel1",
 			planId: "spark",
 			reason: "sold_out",
 		};
@@ -493,7 +495,7 @@ describe("v5 legal, waitlist and operator routes", () => {
 			(
 				await join({
 					email: "fan@example.test",
-					location: "fsn1",
+					location: "hel1",
 					planId: "ember",
 					reason: "sold_out",
 				})
@@ -516,7 +518,7 @@ describe("v5 legal, waitlist and operator routes", () => {
 		expect(comingSoon.status).toBe(400);
 		const noPlan = await join({
 			email: "fan@example.test",
-			location: "fsn1",
+			location: "hel1",
 			reason: "sold_out",
 		});
 		expect(noPlan.status).toBe(400);

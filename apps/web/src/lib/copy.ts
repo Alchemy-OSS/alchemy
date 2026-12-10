@@ -35,6 +35,13 @@ export function firstBootText(
 	return `up to ${minutes} minute${minutes === 1 ? "" : "s"}`;
 }
 
+/**
+ * Tax note (pricing v3): every Polar price is tax-exclusive, so local tax
+ * (VAT or sales tax) is added on top at checkout. Shown wherever a price
+ * leads to a purchase.
+ */
+export const PLUS_LOCAL_TAX = "Prices in USD, plus local tax.";
+
 /** Usage billing rounding (v5 H3): Hetzner bills each VM per started hour. */
 export const BILLED_PER_STARTED_HOUR =
 	"Billed per started hour: each wake counts at least one full running hour.";
