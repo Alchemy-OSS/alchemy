@@ -15,6 +15,7 @@
     "shared-firewalls",
     "wakers",
     "azure-nodes",
+    "ovh-nodes",
     "---Capacity and costs---",
     "hetzner-limits",
     "unit-economics",
