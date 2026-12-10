@@ -74,7 +74,7 @@ function server(partial: Partial<GameServerDto>): GameServerDto {
 		ipv4: "1.2.3.4",
 		ipv6: null,
 		lastSeenAt: null,
-		location: "fsn1",
+		location: "hel1",
 		name: "Castle",
 		planId: "ember",
 		powerState: "running",
@@ -288,7 +288,7 @@ describe("trial (F10)", () => {
 		const built = buildCreateInput({
 			...trial,
 			acceptEula: true,
-			location: "fsn1",
+			location: "hel1",
 		});
 		expect(built.ok && built.input.trial).toBe(true);
 		expect(
@@ -383,7 +383,7 @@ describe("operator fleet (F4)", () => {
 		agentConnected: true,
 		gameId: "minecraft-java",
 		lastSeenAt: null,
-		location: "fsn1",
+		location: "hel1",
 		name: "Castle",
 		outdated: false,
 		ownerEmail: "jay@example.com",

@@ -13,7 +13,7 @@ export const STARTED_BY_QUERY_REASON = "the game answered its server query";
 /** What the watch needs of the GameManager. */
 export interface StartingGame {
 	readonly config: GameRuntimeConfig | null;
-	markRunning(reason?: string): void;
+	markRunning: (reason?: string) => void;
 	readonly state: PowerState;
 }
 
@@ -58,10 +58,10 @@ export class StartedByQuery {
 	 */
 	watch(): void {
 		this.run += 1;
-		const run = this.run;
+		const { run } = this;
 		const current = () => run === this.run && this.game.state === "starting";
 		const tick = async () => {
-			const config = this.game.config;
+			const { config } = this.game;
 			const port = config?.query === "a2s" ? queryTarget(config) : null;
 			if (!current() || port === null) {
 				return;

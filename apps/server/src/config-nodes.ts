@@ -14,6 +14,7 @@ import {
 	type NodeHttpsConfig,
 	parseNodeHttpsConfig,
 } from "./config-node-https";
+import { assertOvhConfig, type OvhConfig, parseOvhConfig } from "./config-ovh";
 import {
 	checkEnv as check,
 	SHA256_HEX,
@@ -197,24 +198,26 @@ export function parseNodeApiConfig(
 
 /**
  * The internal node API needs at least one node provider to create nodes
- * on (Azure, `AZURE_*`, or Hetzner, `NODE_HETZNER_*`).
+ * on (Azure, `AZURE_*`; Hetzner, `NODE_HETZNER_*`; or OVH, `OVH_*`).
  */
 export function assertNodeApiConfig(config: {
 	azure: unknown;
 	hetznerNodes: unknown;
 	nodeApi: NodeApiConfig | null;
+	ovh?: unknown;
 }): void {
-	if (config.nodeApi && !config.azure && !config.hetznerNodes) {
+	if (config.nodeApi && !(config.azure || config.hetznerNodes || config.ovh)) {
 		throw new Error(
-			"NODE_API_KEYS needs a node provider to create nodes on (AZURE_* or NODE_HETZNER_*)"
+			"NODE_API_KEYS needs a node provider to create nodes on (AZURE_*, NODE_HETZNER_* or OVH_*)"
 		);
 	}
 }
 
 /**
  * Config of requested nodes: the clouds they can live on (Azure,
- * config-azure.ts; Hetzner, config-hetzner-nodes.ts), the internal node
- * API that requests them and their HTTPS names (config-node-https.ts).
+ * config-azure.ts; Hetzner, config-hetzner-nodes.ts; OVH, config-ovh.ts),
+ * the internal node API that requests them and their HTTPS names
+ * (config-node-https.ts).
  */
 export interface NodeConfig {
 	/** AZURE_* (config-azure.ts); null when Azure is not configured. */
@@ -225,6 +228,8 @@ export interface NodeConfig {
 	nodeApi: NodeApiConfig | null;
 	/** NODE_HTTPS_* (config-node-https.ts); null: nodes get no HTTPS name. */
 	nodeHttps: NodeHttpsConfig | null;
+	/** OVH_* (config-ovh.ts); null when OVH is not configured. */
+	ovh: OvhConfig | null;
 }
 
 export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
@@ -233,6 +238,7 @@ export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
 		hetznerNodes: parseHetznerNodeConfig(env),
 		nodeApi: parseNodeApiConfig(env),
 		nodeHttps: parseNodeHttpsConfig(env),
+		ovh: parseOvhConfig(env),
 	};
 }
 
@@ -241,6 +247,7 @@ export function assertNodeConfig(
 	config: NodeConfig & { provisionerDriver: string }
 ): void {
 	assertAzureConfig(config);
+	assertOvhConfig(config);
 	assertNodeApiConfig(config);
 	assertNodeHttpsConfig(config);
 }

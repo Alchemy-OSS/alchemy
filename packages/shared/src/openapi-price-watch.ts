@@ -1,0 +1,49 @@
+import { z } from "zod";
+
+import { type ApiRoute, route } from "./openapi-route";
+import {
+	PriceWatchAdminSchema,
+	PriceWatchSummarySchema,
+} from "./price-watch/dto";
+
+/** The answer of a run: the watch's summary afterwards. */
+const PriceWatchRunResponseSchema = z.object({
+	summary: PriceWatchSummarySchema,
+});
+
+/**
+ * Operator price watch (`apps/server/src/routes/admin-price-watch.ts`):
+ * Hetzner costs against Alchemy's prices, run on demand. Listed before
+ * `V7_ROUTES`, which stay last in `API_ROUTES` (`openapi.ts`).
+ */
+export const PRICE_WATCH_ROUTES: readonly ApiRoute[] = [
+	route({
+		auth: "operator",
+		method: "GET",
+		path: "/api/admin/price-watch",
+		response: PriceWatchAdminSchema,
+		since: "v7",
+		summary:
+			"Price watch: every item's cost, price and margin, what is paused, FX and notices",
+		tag: "Operator",
+	}),
+	route({
+		auth: "operator",
+		method: "POST",
+		path: "/api/admin/price-watch/run",
+		response: PriceWatchRunResponseSchema,
+		since: "v7",
+		summary: "Run the price watch now",
+		tag: "Operator",
+	}),
+	route({
+		auth: "operator",
+		method: "POST",
+		path: "/api/admin/price-watch/accept",
+		response: PriceWatchRunResponseSchema,
+		since: "v7",
+		summary:
+			"Run the price watch now and accept the fetched Hetzner prices past the sanity guard",
+		tag: "Operator",
+	}),
+];

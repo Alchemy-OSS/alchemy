@@ -16,18 +16,38 @@ import type {
  * `notices.ts`), so only new purchases pay the new price at once.
  */
 
+/**
+ * The tax behavior of every Alchemy Polar price (pricing v3, CEO, 10 Dec
+ * 2026): VAT is added on top at checkout. Polar's default ("location")
+ * makes EU prices tax-inclusive, so up to 27% VAT would come out of our
+ * price and every EU sale would lose money; "inclusive" does the same
+ * everywhere. Never anything but "exclusive".
+ */
+export const POLAR_TAX_BEHAVIOR = "exclusive" as const;
+
 /** A price as Polar returns it (the fields the sync compares). */
 export interface PolarPriceView {
 	amountType: string;
 	isArchived: boolean;
 	meterId?: string;
 	priceAmount?: number;
+	/** null: the organization's default (not necessarily exclusive). */
+	taxBehavior?: string | null;
 	unitAmount?: string;
 }
 
 export type PolarPriceInput =
-	| { amountType: "fixed"; priceAmount: number }
-	| { amountType: "metered_unit"; meterId: string; unitAmount: string };
+	| {
+			amountType: "fixed";
+			priceAmount: number;
+			taxBehavior: typeof POLAR_TAX_BEHAVIOR;
+	  }
+	| {
+			amountType: "metered_unit";
+			meterId: string;
+			taxBehavior: typeof POLAR_TAX_BEHAVIOR;
+			unitAmount: string;
+	  };
 
 /** The Polar calls the price watch makes (a fake one in tests). */
 export interface PolarCatalogApi {
@@ -126,7 +146,12 @@ export function polarCatalogApi(polar: PolarClient): PolarCatalogApi {
 
 const AMOUNT_TOLERANCE = 1e-9;
 
-/** Whether a product's active prices are exactly `wanted`. */
+/**
+ * Whether a product's active prices are exactly `wanted`, tax behavior
+ * included: a price that is not {@link POLAR_TAX_BEHAVIOR} (e.g. created
+ * before pricing v3 with the organization's default) never matches, so the
+ * sync replaces it.
+ */
 export function pricesMatch(
 	current: readonly PolarPriceView[],
 	wanted: readonly PolarPriceInput[]
@@ -136,13 +161,16 @@ export function pricesMatch(
 		return false;
 	}
 	return wanted.every((want) =>
-		active.some((price) =>
-			want.amountType === "fixed"
-				? price.amountType === "fixed" && price.priceAmount === want.priceAmount
-				: price.amountType === "metered_unit" &&
-					price.meterId === want.meterId &&
-					Math.abs(Number(price.unitAmount) - Number(want.unitAmount)) <
-						AMOUNT_TOLERANCE
+		active.some(
+			(price) =>
+				price.taxBehavior === want.taxBehavior &&
+				(want.amountType === "fixed"
+					? price.amountType === "fixed" &&
+						price.priceAmount === want.priceAmount
+					: price.amountType === "metered_unit" &&
+						price.meterId === want.meterId &&
+						Math.abs(Number(price.unitAmount) - Number(want.unitAmount)) <
+							AMOUNT_TOLERANCE)
 		)
 	);
 }
@@ -200,10 +228,15 @@ async function priceInputs(
 	for (const price of prices) {
 		inputs.push(
 			price.kind === "fixed"
-				? { amountType: "fixed", priceAmount: price.amountCents }
+				? {
+						amountType: "fixed",
+						priceAmount: price.amountCents,
+						taxBehavior: POLAR_TAX_BEHAVIOR,
+					}
 				: {
 						amountType: "metered_unit",
 						meterId: await meterId(price.meterKey),
+						taxBehavior: POLAR_TAX_BEHAVIOR,
 						unitAmount: price.unitAmount,
 					}
 		);

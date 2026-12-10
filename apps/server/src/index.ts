@@ -19,6 +19,8 @@ import { migrateTrialAllowance } from "./migrations/trial-allowance";
 import { AlchemyDriver } from "./provisioner/drivers/alchemy";
 import { AzureDriver } from "./provisioner/drivers/azure";
 import { LocalDriver } from "./provisioner/drivers/local";
+import { OvhDriver } from "./provisioner/drivers/ovh";
+import { ovhGameDnsFor } from "./provisioner/drivers/ovh-game-dns";
 import type { ProvisionDriver } from "./provisioner/drivers/types";
 import { ProvisionerWorker } from "./provisioner/worker";
 import { MAX_UPLOAD_BYTES } from "./routes/files";
@@ -114,6 +116,16 @@ function selectDriver(): ProvisionDriver {
 			vms: deps.azureVms,
 		});
 	}
+	if (config.provisionerDriver === "ovh" && config.ovh && deps.ovhNodes) {
+		return new OvhDriver({
+			cloud: deps.ovhNodes,
+			controlPlaneUrl: config.publicApiUrl,
+			dns: ovhGameDnsFor(config),
+			ovh: config.ovh,
+			sshKeys: config.sshKeys,
+			startsPaused: config.startsPaused,
+		});
+	}
 	return new LocalDriver({
 		// Local agents run from source: report the build the API compares against.
 		agentBuildId: () => config.agentBuildId,
@@ -131,6 +143,9 @@ const platformSecrets = [
 	config.hcloudToken,
 	config.azure?.clientSecret,
 	config.hetznerNodes?.token,
+	config.ovh?.applicationKey,
+	config.ovh?.applicationSecret,
+	config.ovh?.consumerKey,
 	config.nodeHttps?.cloudflare?.token,
 	config.nodeHttps?.cert?.keyPem,
 	process.env.PROVISIONER_HCLOUD_TOKEN,

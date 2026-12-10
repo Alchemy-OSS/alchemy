@@ -59,9 +59,18 @@ export class NodeAgentHub {
 	private readonly options: NodeAgentHubOptions;
 	private readonly sockets = new Map<string, NodeSocket>();
 	private readonly lastSeenWrites = new Map<string, number>();
+	/** Frames received and not yet applied (each is applied in the background). */
+	private readonly inFlight = new Set<Promise<void>>();
 
 	constructor(options: NodeAgentHubOptions) {
 		this.options = options;
+	}
+
+	/** Resolves once every frame received so far has been applied. */
+	async settled(): Promise<void> {
+		while (this.inFlight.size > 0) {
+			await Promise.allSettled([...this.inFlight]);
+		}
 	}
 
 	private now(): Date {
@@ -136,12 +145,17 @@ export class NodeAgentHub {
 		return {
 			onClose: stop,
 			onMessage: (text) => {
-				this.receive(id, text).catch((error: unknown) =>
-					log.warn("node agent frame not handled", {
-						error: errorMessage(error),
-						id,
-					})
-				);
+				const handled: Promise<void> = this.receive(id, text)
+					.catch((error: unknown) =>
+						log.warn("node agent frame not handled", {
+							error: errorMessage(error),
+							id,
+						})
+					)
+					.finally(() => {
+						this.inFlight.delete(handled);
+					});
+				this.inFlight.add(handled);
 			},
 			onOpen: (socket) => {
 				const previous = this.sockets.get(id);

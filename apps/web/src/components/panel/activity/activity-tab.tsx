@@ -23,53 +23,40 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@alchemy/ui/components/select";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import {
-	ArrowUpRight,
-	Copy,
-	Download,
-	RefreshCw,
-	Search,
-	X,
-} from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
+import { Download, RefreshCw, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { activityIcon, actorVia } from "@/components/activity/activity-meta";
 import { Keys } from "@/components/keys";
+import { SkeletonOf } from "@/components/skullet";
 import { type PaletteCommand, paletteStore } from "@/lib/command-palette";
 import { errorMessage } from "@/lib/errors";
-import { canSeeTab } from "@/lib/panel/access";
 import {
 	ACTIVITY_CATEGORY_LABELS,
 	type ActivityCategoryId,
 	type ActivityFilter,
-	activityCategory,
 	activityCsv,
 	activityDetails,
 	activityFacets,
-	activityTarget,
 	filterActivity,
 	groupByDay,
 	isFiltering,
 	NO_ACTIVITY_FILTER,
 } from "@/lib/panel/activity-pro";
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import {
 	type ActivityEntry,
 	fetchActivity,
 	panelKeys,
 } from "@/lib/panel/queries";
-import { sectionHref } from "@/lib/panel/sections";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { shortcutStore } from "@/lib/shortcuts";
 
 import { usePageKeys } from "../backups/use-page-keys";
 import { usePanel } from "../panel-context";
+import { ActivityItem } from "./activity-item";
 import { CrashesCard } from "./crashes-card";
+import { SAMPLE_ACTIVITY_GROUPS } from "./skeleton-samples";
 
 const ALL = "all";
 /** Entries loaded at first, and the most the API hands out in one call. */
@@ -86,94 +73,6 @@ const SHORTCUTS = {
 	],
 	order: 100,
 } as const;
-
-const CLOCK = new Intl.DateTimeFormat("en-GB", {
-	hour: "2-digit",
-	hourCycle: "h23",
-	minute: "2-digit",
-});
-
-function clockTime(iso: string): string {
-	const date = new Date(iso);
-	return Number.isNaN(date.getTime()) ? "" : CLOCK.format(date);
-}
-
-function ActivityItem({
-	entry,
-	onCopy,
-}: {
-	entry: ActivityEntry;
-	onCopy: (entry: ActivityEntry) => void;
-}) {
-	const { access, basePath } = usePanel();
-	const Icon = activityIcon(entry);
-	const copy = useCallback(() => onCopy(entry), [entry, onCopy]);
-	const target = activityTarget(entry.type);
-	const link = target && canSeeTab(access, target.segment) ? target : null;
-	return (
-		<li className="group/entry -mx-2 flex items-start gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-card">
-			<Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-			<div className="min-w-0 flex-1">
-				<p className="break-words text-sm">{entry.message}</p>
-				<p className="text-muted-foreground text-xs">
-					<time
-						dateTime={entry.createdAt}
-						title={formatDateTime(entry.createdAt)}
-					>
-						<span className="tabular-nums">{clockTime(entry.createdAt)}</span>
-						{" · "}
-						{formatAgo(entry.createdAt)}
-					</time>
-					{entry.actor ? (
-						<>
-							{" · "}
-							<span title={entry.actor.email ?? undefined}>
-								{entry.actor.name}
-							</span>
-						</>
-					) : null}
-					{actorVia(entry) ? <> · {actorVia(entry)}</> : null}
-					{" · "}
-					<span title={ACTIVITY_CATEGORY_LABELS[activityCategory(entry.type)]}>
-						{entry.type}
-					</span>
-					{entry.ip ? (
-						<>
-							{" · "}
-							<span title={entry.userAgent ?? undefined}>{entry.ip}</span>
-						</>
-					) : null}
-				</p>
-			</div>
-			<div className="flex shrink-0 items-center gap-0.5">
-				{link ? (
-					<Button
-						aria-label={`${link.label} (${entry.message})`}
-						nativeButton={false}
-						render={
-							<Link href={sectionHref(basePath, link.segment) as Route} />
-						}
-						size="xs"
-						title={link.label}
-						variant="ghost"
-					>
-						<span className="hidden md:inline">{link.label}</span>
-						<ArrowUpRight />
-					</Button>
-				) : null}
-				<Button
-					aria-label={`Copy details (${entry.message})`}
-					onClick={copy}
-					size="icon-xs"
-					title="Copy details"
-					variant="ghost"
-				>
-					<Copy />
-				</Button>
-			</div>
-		</li>
-	);
-}
 
 const ACTIVITY_POLL_MS = 30_000;
 
@@ -350,21 +249,13 @@ export function ActivityTab() {
 	);
 
 	let body: React.ReactNode;
-	if (query.isPending) {
-		body = (
-			<div className="space-y-3">
-				{["a", "b", "c", "d"].map((k) => (
-					<Skeleton className="h-10" key={k} />
-				))}
-			</div>
-		);
-	} else if (query.isError) {
+	if (query.isError) {
 		body = (
 			<p className="text-muted-foreground text-sm">
 				Couldn't load activity: {errorMessage(query.error)}
 			</p>
 		);
-	} else if (groups.length === 0) {
+	} else if (query.data && groups.length === 0) {
 		body = (
 			<Empty>
 				<EmptyHeader>
@@ -386,35 +277,48 @@ export function ActivityTab() {
 		);
 	} else {
 		body = (
-			<div className="space-y-4">
-				{groups.map((group) => (
-					<section key={group.label}>
-						<h3 className="sticky top-0 z-10 flex items-baseline gap-2 bg-background py-1 font-medium text-muted-foreground text-xs">
-							{group.label}
-							<span className="font-normal tabular-nums">
-								{group.entries.length}
-							</span>
-						</h3>
-						<ul>
-							{group.entries.map((entry) => (
-								<ActivityItem entry={entry} key={entry.id} onCopy={onCopy} />
-							))}
-						</ul>
-					</section>
-				))}
-				{all.length >= limit && limit < MAX_ENTRIES ? (
-					<div className="flex justify-center">
-						<Button
-							disabled={query.isFetching}
-							onClick={showMore}
-							size="sm"
-							variant="outline"
-						>
-							Show older entries
-						</Button>
+			<SkeletonOf
+				data={query.data ? groups : undefined}
+				id="panel-activity"
+				label="Loading activity"
+				sample={SAMPLE_ACTIVITY_GROUPS}
+			>
+				{(days) => (
+					<div className="space-y-4">
+						{days.map((group) => (
+							<section key={group.label}>
+								<h3 className="sticky top-0 z-10 flex items-baseline gap-2 bg-background py-1 font-medium text-muted-foreground text-xs">
+									{group.label}
+									<span className="font-normal tabular-nums">
+										{group.entries.length}
+									</span>
+								</h3>
+								<ul>
+									{group.entries.map((entry) => (
+										<ActivityItem
+											entry={entry}
+											key={entry.id}
+											onCopy={onCopy}
+										/>
+									))}
+								</ul>
+							</section>
+						))}
+						{all.length >= limit && limit < MAX_ENTRIES ? (
+							<div className="flex justify-center">
+								<Button
+									disabled={query.isFetching}
+									onClick={showMore}
+									size="sm"
+									variant="outline"
+								>
+									Show older entries
+								</Button>
+							</div>
+						) : null}
 					</div>
-				) : null}
-			</div>
+				)}
+			</SkeletonOf>
 		);
 	}
 

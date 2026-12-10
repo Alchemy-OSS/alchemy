@@ -17,8 +17,7 @@ possible.
 | While asleep | Nothing answers on the address | Players see the server as **Sleeping** |
 | Steam server favourites (TF2, CS2) | May break after a wake | Keep working |
 | Rust, Valheim, Palworld, Terraria, Satisfactory, Project Zomboid | Wake from the panel, app, extension, API or a schedule | The address stays the same, but a join attempt doesn't wake the server yet and nothing answers while it sleeps |
-| Price (subscription) | – | Not available with this plan type yet |
-| Price (usage) | – | <Fact name="staticIpHourly" /> per hour the server exists |
+| Price | – | <Fact name="staticIpHourly" /> per hour the server exists, on servers billed by the running hour |
 
 ## When you need it
 
@@ -48,7 +47,7 @@ off.
 
 ## Who can have it
 
-- Every plan.
+- Every plan, on servers billed by the running hour.
 - The operator must run a waker in the server's network zone for wake-on-connect.
   One waker serves every location of a zone; every EU location shares the
   `eu-central` waker.
@@ -62,8 +61,8 @@ off.
 
 | Mode | What you pay |
 | --- | --- |
-| Subscription | Not available with this plan type yet: add-ons are billed on the server's own bill, which subscription billing cannot carry yet. A Static IP bought earlier keeps its own subscription until it ends |
 | Usage | <Fact name="staticIpHourly" /> for every hour the Floating IP exists, running or asleep (meter state `static_ip`) |
+| Subscription | Add-ons are a line on the server's own usage bill, so a server on a monthly subscription does not offer the add-on. A Static IP bought earlier keeps its own subscription until it ends |
 | Disabled | Free |
 
 See [Plans and billing](/docs/billing).

@@ -259,9 +259,10 @@ export function unlistedNames(
 	return problems;
 }
 
-/** Every SKILL.md under skills/, as [folder, text]. */
+/** Every SKILL.md under skills/, as [folder, text], by folder name. */
 export function readSkills(dir = SKILLS_DIR): [string, string][] {
 	return readdirSync(dir)
+		.sort()
 		.filter((entry) => statSync(join(dir, entry)).isDirectory())
 		.filter((entry) => existsSync(join(dir, entry, "SKILL.md")))
 		.map((entry) => [

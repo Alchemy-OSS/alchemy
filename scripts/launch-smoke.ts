@@ -8,7 +8,7 @@
  *   SMOKE_API_URL=https://api.example.com \
  *   SMOKE_API_KEY=agc_… \                  # API key of the internal account
  *   SMOKE_CS2_GSLT=… \                     # optional: CS2 is skipped without it
- *   bun scripts/launch-smoke.ts --confirm-real-servers [--location nbg1]
+ *   bun scripts/launch-smoke.ts --confirm-real-servers [--location hel1]
  *     [--only java-spark,tf2-ember] [--keep] [--no-hibernate] [--no-probe]
  *     [--timeout-minutes 45]
  *
@@ -176,14 +176,14 @@ export interface SmokeArgs {
 	timeoutMs: number;
 }
 
-const USAGE = `Usage: bun scripts/launch-smoke.ts ${CONFIRM_FLAG} [--location nbg1] [--only <label,…>] [--keep] [--no-hibernate] [--no-probe] [--timeout-minutes 45]`;
+const USAGE = `Usage: bun scripts/launch-smoke.ts ${CONFIRM_FLAG} [--location hel1] [--only <label,…>] [--keep] [--no-hibernate] [--no-probe] [--timeout-minutes 45]`;
 
 export function parseSmokeArgs(argv: string[]): SmokeArgs {
 	const args: SmokeArgs = {
 		confirmed: false,
 		hibernate: true,
 		keep: false,
-		location: "nbg1",
+		location: "hel1",
 		only: null,
 		probe: true,
 		timeoutMs: 45 * 60_000,

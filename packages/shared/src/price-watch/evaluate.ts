@@ -2,13 +2,12 @@ import { z } from "zod";
 
 import {
 	EUR_TO_USD_BUFFERED,
-	MIN_SELLABLE_MARGIN,
 	type ZoneEconomics,
 } from "../economics";
 import { planServerTypeIn } from "../hetzner-offers";
 import { LocationIdSchema, PLANS, type PlanId, priceZoneOf } from "../plans";
 import type { PriceBook } from "../price-book";
-import { costRate, type FxRate, fxAboveBuffer } from "./fx";
+import { type CostRates, costRates, type FxRate, fxAboveBuffer } from "./fx";
 import {
 	ADDON_HETZNER_COSTS,
 	addonUnit,
@@ -26,12 +25,7 @@ import {
 	priceSetProblems,
 	pricingFromPriceSet,
 } from "./lines";
-import {
-	MARGIN_EPSILON,
-	RESUME_MARGIN_BAND,
-	type Reprice,
-	repriceBook,
-} from "./reprice";
+import { MARGIN_EPSILON, type Reprice, repriceBook } from "./reprice";
 
 /**
  * One price watch run, as a pure function: the fetched Hetzner prices and
@@ -46,9 +40,11 @@ import {
  * - A fetched set that looks wrong (unreadable, currency changed, a line
  *   missing or moving more than 50%) is recorded but not used: no reprice,
  *   and the items it touches are paused until a trusted set arrives.
- * - An item below {@link MIN_SELLABLE_MARGIN} pauses its unit (a plan in a
- *   zone, or an add-on); a paused unit resumes only at the floor plus
- *   {@link RESUME_MARGIN_BAND}. Retired plans never pause.
+ * - An item below its floor pauses its unit (a plan in a zone, or an
+ *   add-on): `MIN_SELLABLE_MARGIN` gross for an hourly rate or an
+ *   add-on price, `MIN_MONTHLY_CAP_MARGIN` after every fee for a
+ *   monthly cap. A paused unit resumes only when every item is at its
+ *   `resumeAt` (floor plus a band). Retired plans never pause.
  */
 
 /** Data older than this is alerted as stale. */
@@ -160,7 +156,7 @@ type ZonesRead =
 function zonesFor(
 	set: PriceSet,
 	book: PriceBook,
-	rate: number,
+	rates: CostRates,
 	now: Date
 ): ZonesRead {
 	try {
@@ -168,7 +164,8 @@ function zonesFor(
 			zones: pricingZoneEconomics(pricingFromPriceSet(set), {
 				asOf: asOf(now),
 				book,
-				eurToUsd: rate,
+				capEurToUsd: rates.cap,
+				eurToUsd: rates.cost,
 			}),
 		};
 	} catch (error) {
@@ -206,39 +203,23 @@ function unitsTouched(
 		.map((item) => item.unit);
 }
 
-function minMarginByUnit(items: readonly PriceItem[]): Map<string, number> {
-	const margins = new Map<string, number>();
-	for (const item of items) {
-		if (item.sellable) {
-			margins.set(
-				item.unit,
-				Math.min(
-					margins.get(item.unit) ?? Number.POSITIVE_INFINITY,
-					item.margin
-				)
-			);
-		}
-	}
-	return margins;
-}
-
-/** The pause list after this run (with the resume band). */
+/** The pause list after this run (with each item's resume band). */
 export function pausedUnits(
 	items: readonly PriceItem[],
 	previous: readonly string[],
 	guard: ReadonlySet<string>
 ): string[] {
-	const paused: string[] = [];
-	for (const [unit, margin] of minMarginByUnit(items)) {
-		const wasPaused = previous.includes(unit);
-		const floor = wasPaused
-			? MIN_SELLABLE_MARGIN + RESUME_MARGIN_BAND
-			: MIN_SELLABLE_MARGIN;
-		if (guard.has(unit) || margin < floor - MARGIN_EPSILON) {
-			paused.push(unit);
+	const paused = new Set<string>();
+	for (const item of items) {
+		if (!item.sellable) {
+			continue;
+		}
+		const floor = previous.includes(item.unit) ? item.resumeAt : item.floor;
+		if (guard.has(item.unit) || item.margin < floor - MARGIN_EPSILON) {
+			paused.add(item.unit);
 		}
 	}
-	return paused.sort();
+	return [...paused].sort();
 }
 
 function statusOf(evaluation: {
@@ -270,7 +251,7 @@ function repriceFrom(input: {
 	items: PriceItem[];
 	now: Date;
 	pending?: PriceBook | null;
-	rate: number;
+	rates: CostRates;
 	seeds?: ReadonlyMap<string, number>;
 }): Reprice | null {
 	const { pending } = input;
@@ -278,7 +259,7 @@ function repriceFrom(input: {
 		return repriceBook(input);
 	}
 	const zones = input.accepted
-		? zonesFor(input.accepted, pending, input.rate, input.now).zones
+		? zonesFor(input.accepted, pending, input.rates, input.now).zones
 		: undefined;
 	return zones
 		? repriceBook({
@@ -297,7 +278,7 @@ function acceptFetched(input: {
 	fetched: PriceSet | null;
 	now: Date;
 	problems: PriceSetProblem[];
-	rate: number;
+	rates: CostRates;
 	trustFetched: boolean;
 }): {
 	accepted: PriceSet | null;
@@ -305,14 +286,14 @@ function acceptFetched(input: {
 	trusted: boolean;
 	zones: ZoneEconomics[] | undefined;
 } {
-	const { book, fetched, now, rate } = input;
+	const { book, fetched, now, rates } = input;
 	const problems = [...input.problems];
 	const kept = {
 		accepted: input.accepted,
 		problems,
 		trusted: false,
 		zones: input.accepted
-			? zonesFor(input.accepted, book, rate, now).zones
+			? zonesFor(input.accepted, book, rates, now).zones
 			: undefined,
 	};
 	if (!fetched) {
@@ -324,7 +305,7 @@ function acceptFetched(input: {
 	if (problems.length > 0) {
 		return kept;
 	}
-	const fresh = zonesFor(fetched, book, rate, now);
+	const fresh = zonesFor(fetched, book, rates, now);
 	if (fresh.error !== undefined) {
 		problems.push({ kind: "parse_failed", message: fresh.error });
 		return kept;
@@ -337,7 +318,7 @@ function fxReport(input: {
 	ecb: FetchOutcome<FxRate> | null;
 	liveFx: FxRate | null;
 	previous: WatchState | null;
-	rate: number;
+	rates: CostRates;
 }): Evaluation["fx"] {
 	const { ecb, liveFx } = input;
 	const aboveBuffer = fxAboveBuffer(liveFx?.rate ?? null);
@@ -348,7 +329,7 @@ function fxReport(input: {
 		date: liveFx?.date ?? null,
 		error: ecb && !ecb.ok ? ecb.error : null,
 		live: liveFx?.rate ?? null,
-		used: input.rate,
+		used: input.rates.cost,
 	};
 }
 
@@ -374,7 +355,7 @@ export function evaluatePriceWatch(input: {
 }): Evaluation {
 	const { book, ecb, now, previous } = input;
 	const liveFx = ecb?.ok ? ecb.value : (previous?.liveFx ?? null);
-	const rate = costRate(liveFx?.rate ?? null);
+	const rates = costRates(liveFx?.rate ?? null);
 	const read = readFetched(input.hetzner);
 	const { accepted, problems, trusted, zones } = acceptFetched({
 		accepted: previous?.accepted ?? null,
@@ -382,11 +363,16 @@ export function evaluatePriceWatch(input: {
 		fetched: read.fetched,
 		now,
 		problems: read.problems,
-		rate,
+		rates,
 		trustFetched: input.trustFetched === true,
 	});
 	const items = priceItems(
-		zones ?? snapshotZoneEconomicsFor(book, rate / EUR_TO_USD_BUFFERED),
+		zones ??
+			snapshotZoneEconomicsFor(
+				book,
+				rates.cost / EUR_TO_USD_BUFFERED,
+				rates.cap
+			),
 		book
 	);
 	const touched = problems.flatMap((problem) => unitsTouched(problem, items));
@@ -408,13 +394,13 @@ export function evaluatePriceWatch(input: {
 		changes,
 		fetchError: read.fetchError,
 		fetched: read.fetched,
-		fx: fxReport({ ecb, liveFx, previous, rate }),
+		fx: fxReport({ ecb, liveFx, previous, rates }),
 		guardUnits,
 		items,
 		newlyPaused: paused.filter((unit) => !before.includes(unit)),
 		paused,
 		problems,
-		reprice: trusted ? repriceFrom({ ...input, accepted, items, rate }) : null,
+		reprice: trusted ? repriceFrom({ ...input, accepted, items, rates }) : null,
 		resumed: before.filter((unit) => !paused.includes(unit)),
 		staleAlert: stale && !previous?.stale,
 		staleSince,

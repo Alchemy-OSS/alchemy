@@ -228,7 +228,7 @@ describe("H1 RCON passwords", () => {
 			const owner = await createUser("owner");
 			const created = await t.request(owner, "POST", "/api/servers", {
 				gameId: "cs2",
-				location: "fsn1",
+				location: "hel1",
 				name: "Frags",
 				planId: "blaze",
 				variables: {},

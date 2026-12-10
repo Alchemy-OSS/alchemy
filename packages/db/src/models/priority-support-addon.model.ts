@@ -3,10 +3,12 @@ import mongoose, { type Model } from "mongoose";
 const { Schema } = mongoose;
 
 export const PRIORITY_ADDON_STATUSES = ["on", "off"] as const;
-export type PrioritySupportAddonStatus = (typeof PRIORITY_ADDON_STATUSES)[number];
+export type PrioritySupportAddonStatus =
+	(typeof PRIORITY_ADDON_STATUSES)[number];
 
 export const PRIORITY_ADDON_PAY_WITH = ["plan", "credits"] as const;
-export type PrioritySupportAddonPayWith = (typeof PRIORITY_ADDON_PAY_WITH)[number];
+export type PrioritySupportAddonPayWith =
+	(typeof PRIORITY_ADDON_PAY_WITH)[number];
 
 /**
  * An add-on of the whole account (add-ons wave: `priority-support`), one
@@ -56,5 +58,10 @@ prioritySupportAddonSchema.index(
 );
 
 export const PrioritySupportAddon: Model<PrioritySupportAddonFields> =
-	(mongoose.models.PrioritySupportAddon as Model<PrioritySupportAddonFields> | undefined) ??
-	mongoose.model<PrioritySupportAddonFields>("PrioritySupportAddon", prioritySupportAddonSchema);
+	(mongoose.models.PrioritySupportAddon as
+		| Model<PrioritySupportAddonFields>
+		| undefined) ??
+	mongoose.model<PrioritySupportAddonFields>(
+		"PrioritySupportAddon",
+		prioritySupportAddonSchema
+	);

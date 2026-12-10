@@ -1,5 +1,6 @@
 import { serverStaticIp } from "@alchemy/db/dto";
 import { getAddon, STATIC_IP_ADDON } from "@alchemy/shared/addons";
+import { legacyStaticIpBilled } from "@alchemy/shared/static-ip-notice";
 import { assertStartsAllowed } from "../lib/starts-paused";
 import { assertConsent } from "../services/account-state";
 import { logActivity } from "../services/activity";
@@ -136,11 +137,13 @@ export const staticIpHandler: AddonHandler = {
 	label: "Static IP",
 	meter: {
 		// Billed in every state while on. Pre-v5 servers (no stored flag)
-		// keep their Floating IP free.
-		billed: (server) => server.staticIp === true && serverStaticIp(server),
+		// are billed once their owner's notice period is over (money review #5).
+		billed: (server) =>
+			(server.staticIp === true && serverStaticIp(server)) ||
+			legacyStaticIpBilled(server, new Date()),
 		legacyJournalKey: "staticIp",
 		recordKey: "StaticIp",
-		select: { staticIp: 1, trial: 1 },
+		select: { "billing.staticIpNoticeAt": 1, staticIp: 1, trial: 1 },
 	},
 	offered: staticIpAddonOffered,
 	plan: planStaticIp,

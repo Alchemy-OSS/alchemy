@@ -22,13 +22,13 @@ import {
 	CollapsibleContent,
 	CollapsibleTrigger,
 } from "@alchemy/ui/components/collapsible";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Bot, ChevronRight, RefreshCw } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useCallback } from "react";
 
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { BRAND } from "@/lib/branding";
 import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
@@ -44,6 +44,7 @@ import { incidentJavaSwitch, javaSwitchHref } from "@/lib/panel/java-runtime";
 import { panelKeys } from "@/lib/panel/queries";
 import { useFeatures } from "@/lib/use-billing";
 import { usePanel } from "../panel-context";
+import { SAMPLE_CRASHES } from "./skeleton-samples";
 
 function SignatureRow({
 	match,
@@ -240,33 +241,39 @@ export function CrashesCard() {
 	if (!allowed || isUnsupportedRoute(query.error)) {
 		return null;
 	}
-	const incidents = query.data?.incidents ?? [];
 	let body: React.ReactNode;
-	if (query.isPending) {
-		body = <Skeleton className="h-16" />;
-	} else if (query.isError) {
+	if (query.isError) {
 		body = (
 			<p className="text-muted-foreground text-sm">
 				Couldn't load crashes: {errorMessage(query.error)}
 			</p>
 		);
-	} else if (incidents.length === 0) {
-		body = (
-			<p className="text-muted-foreground text-sm">
-				No crashes in the last 30 days.
-			</p>
-		);
 	} else {
 		body = (
-			<ul className="grid gap-2">
-				{incidents.map((incident) => (
-					<IncidentItem
-						explain={assistantAvailable(features)}
-						incident={incident}
-						key={incident.id}
-					/>
-				))}
-			</ul>
+			<SkeletonOf
+				data={query.data?.incidents}
+				id="panel-crashes"
+				label="Loading crashes"
+				sample={SAMPLE_CRASHES}
+			>
+				{(incidents) =>
+					incidents.length === 0 ? (
+						<p className="text-muted-foreground text-sm">
+							No crashes in the last 30 days.
+						</p>
+					) : (
+						<ul className="grid gap-2">
+							{incidents.map((incident) => (
+								<IncidentItem
+									explain={assistantAvailable(features)}
+									incident={incident}
+									key={incident.id}
+								/>
+							))}
+						</ul>
+					)
+				}
+			</SkeletonOf>
 		);
 	}
 	return (

@@ -127,7 +127,7 @@ export async function connectAgent(world: World, id: string) {
 		};
 		handlers.onMessage(JSON.stringify(frame));
 		// The hub applies a report in the background: wait until it is stored.
-		await Bun.sleep(40);
+		await world.nodes.agents.settled();
 	};
 	return { close: () => handlers.onClose(), report, workload: first };
 }

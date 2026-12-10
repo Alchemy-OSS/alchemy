@@ -15,6 +15,7 @@ import { CopyButton } from "@/components/copy-button";
 import { GameIcon } from "@/components/game-icon";
 import { LocationName } from "@/components/location-flag";
 import { ServerStatusBadge } from "@/components/server-status-badge";
+import { SkeletonOf, useIsSample } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { firstBootText } from "@/lib/copy";
 import { errorMessage } from "@/lib/errors";
@@ -22,6 +23,8 @@ import { inlineJobLog } from "@/lib/panel/jobs";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { PROVISION_STEPS, provisionStepIndex } from "@/lib/server-status";
+
+import { SAMPLE_NEW_SERVER } from "./skeleton-samples";
 
 const POLL_MS = 3000;
 /** After this long in pending_payment, explain that the webhook may be delayed. */
@@ -181,18 +184,6 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 				: POLL_MS,
 	});
 
-	if (server.isPending) {
-		return (
-			<div className="flex justify-center py-24" role="status">
-				<Loader2
-					aria-hidden
-					className="size-4 animate-spin text-muted-foreground"
-				/>
-				<span className="sr-only">Loading server</span>
-			</div>
-		);
-	}
-
 	if (server.isError) {
 		return (
 			<div className="mx-auto max-w-xl px-4 py-24 text-center">
@@ -212,7 +203,30 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 		);
 	}
 
-	const { data } = server;
+	return (
+		<SkeletonOf
+			data={server.data}
+			id="success-progress"
+			label="Loading server"
+			sample={SAMPLE_NEW_SERVER}
+		>
+			{(data) => (
+				<ProgressBody data={data} waitedMs={now - startedAt.current} />
+			)}
+		</SkeletonOf>
+	);
+}
+
+/** The setup progress of a server once it is known. */
+function ProgressBody({
+	data,
+	waitedMs,
+}: {
+	data: GameServerDto;
+	/** How long this page has been open. */
+	waitedMs: number;
+}) {
+	const isSample = useIsSample();
 	const game = getGame(data.gameId);
 	const location = LOCATIONS[data.location];
 	const stepIndex = provisionStepIndex(data.status);
@@ -221,8 +235,7 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 	const provisioning =
 		data.status !== "pending_payment" && !DONE_STATUSES.has(data.status);
 	const slowPayment =
-		data.status === "pending_payment" &&
-		now - startedAt.current > SLOW_PAYMENT_MS;
+		data.status === "pending_payment" && waitedMs > SLOW_PAYMENT_MS;
 	const copy = progressCopy(data, game, slowPayment);
 
 	return (
@@ -277,7 +290,10 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 						);
 					})}
 				</ol>
-				<ProvisioningLog enabled={provisioning} serverId={serverId} />
+				<ProvisioningLog
+					enabled={provisioning && !isSample}
+					serverId={data.id}
+				/>
 				{ready && data.connectAddress ? (
 					<div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-3">
 						<span className="text-[13px] text-muted-foreground">
@@ -299,6 +315,7 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 						variant: ready ? "default" : "outline",
 					})}
 					href={routes.server(data.id)}
+					prefetch={isSample ? false : undefined}
 				>
 					Open server panel
 				</Link>

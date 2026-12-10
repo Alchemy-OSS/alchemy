@@ -1,7 +1,7 @@
 "use client";
 
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { Suspense } from "react";
+import { SkeletonBox } from "skullet/react";
 
 import { AgentGate } from "../state-screens";
 import { FileManager } from "./file-manager";
@@ -9,7 +9,7 @@ import { FileManager } from "./file-manager";
 export function FilesTab() {
 	return (
 		<AgentGate>
-			<Suspense fallback={<Skeleton className="h-96 w-full" />}>
+			<Suspense fallback={<SkeletonBox height="24rem" width="100%" />}>
 				<FileManager />
 			</Suspense>
 		</AgentGate>

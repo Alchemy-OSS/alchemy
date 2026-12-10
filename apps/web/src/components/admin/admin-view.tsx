@@ -20,7 +20,6 @@ import { Checkbox } from "@alchemy/ui/components/checkbox";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
 import { Progress } from "@alchemy/ui/components/progress";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import {
 	Table,
 	TableBody,
@@ -45,6 +44,7 @@ import Link from "next/link";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PriorityBadge } from "@/components/priority-badge";
+import { LoadingPart, SkeletonOf, useIsSample } from "@/components/skullet";
 import {
 	filterAgents,
 	haltedReasonText,
@@ -60,69 +60,13 @@ import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { useAccount } from "@/lib/use-billing";
 
+import { SummaryStrip } from "./fleet-summary";
 import { NotAnOperator } from "./not-an-operator";
 import { PriorityAccountsCard } from "./priority-accounts-card";
 import { RedeployDialog } from "./redeploy-dialog";
+import { SAMPLE_FLEET } from "./skeleton-samples";
 
 const FLEET_POLL_MS = 30_000;
-
-function Stat({
-	label,
-	value,
-	tone = "default",
-}: {
-	label: string;
-	value: string | number;
-	tone?: "default" | "warning";
-}) {
-	return (
-		<div className="min-w-0">
-			<span className="block text-[13px] text-muted-foreground">{label}</span>
-			<span
-				className={cn(
-					"mt-0.5 block font-semibold text-lg tabular-nums tracking-tight",
-					tone === "warning" && "text-warning"
-				)}
-			>
-				{value}
-			</span>
-		</div>
-	);
-}
-
-function SummaryStrip({ fleet }: { fleet: FleetResponse }) {
-	const { summary, provisioner } = fleet;
-	const backoff =
-		provisioner.hetznerBackoffUntil &&
-		Date.parse(provisioner.hetznerBackoffUntil) > Date.now()
-			? formatRelativeTime(provisioner.hetznerBackoffUntil)
-			: null;
-	return (
-		<div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
-			<Stat label="Servers" value={summary.total} />
-			<Stat label="Connected" value={summary.connected} />
-			<Stat
-				label="Outdated"
-				tone={summary.outdated > 0 ? "warning" : "default"}
-				value={summary.outdated}
-			/>
-			<Stat
-				label="Egress missing"
-				tone={summary.egressMissing > 0 ? "warning" : "default"}
-				value={summary.egressMissing}
-			/>
-			<Stat
-				label="Jobs running"
-				value={`${provisioner.running} / ${provisioner.concurrency}`}
-			/>
-			<Stat
-				label="Provider backoff"
-				tone={backoff ? "warning" : "default"}
-				value={backoff ? `until ${backoff}` : "none"}
-			/>
-		</div>
-	);
-}
 
 function AgentRow({
 	agent,
@@ -131,6 +75,7 @@ function AgentRow({
 	agent: FleetAgentDto;
 	currentBuildId: string;
 }) {
+	const isSample = useIsSample();
 	const game = getGame(agent.gameId);
 	const egress = agent.agent?.egress ?? null;
 	return (
@@ -139,6 +84,7 @@ function AgentRow({
 				<Link
 					className="block truncate font-medium hover:underline"
 					href={routes.server(agent.serverId)}
+					prefetch={isSample ? false : undefined}
 				>
 					{agent.name}
 				</Link>
@@ -424,48 +370,46 @@ export function AdminView() {
 	const openRedeploy = useCallback(() => setRedeploying(true), []);
 	const refresh = useCallback(() => fleet.refetch(), [fleet]);
 
-	if (account.isPending) {
-		return (
-			<div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-				<Skeleton className="h-64 rounded-md" />
-			</div>
-		);
-	}
-	if (!isAdmin) {
+	if (!(account.isPending || isAdmin)) {
 		return <NotAnOperator />;
 	}
 	return (
 		<div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-10 sm:px-6">
-			<div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-				<div>
-					<h1 className="font-semibold text-2xl tracking-tight">Fleet</h1>
-					<p className="mt-1 text-muted-foreground text-sm">
-						Agent builds, egress rules and staged redeploys.{" "}
-						<Link className="underline" href={routes.adminPrices}>
-							Prices
-						</Link>
-					</p>
+			<LoadingPart
+				id="admin-fleet-header"
+				label="Loading the fleet"
+				loading={account.isPending}
+			>
+				<div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+					<div>
+						<h1 className="font-semibold text-2xl tracking-tight">Fleet</h1>
+						<p className="mt-1 text-muted-foreground text-sm">
+							Agent builds, egress rules and staged redeploys.{" "}
+							<Link className="underline" href={routes.adminPrices}>
+								Prices
+							</Link>
+						</p>
+					</div>
+					<div className="flex gap-2">
+						<Button
+							aria-label="Refresh"
+							disabled={fleet.isFetching}
+							onClick={refresh}
+							size="icon-sm"
+							variant="outline"
+						>
+							{fleet.isFetching ? (
+								<Loader2 className="animate-spin" />
+							) : (
+								<RefreshCw />
+							)}
+						</Button>
+						<Button onClick={openRedeploy} size="sm">
+							<Rocket /> Redeploy fleet
+						</Button>
+					</div>
 				</div>
-				<div className="flex gap-2">
-					<Button
-						aria-label="Refresh"
-						disabled={fleet.isFetching}
-						onClick={refresh}
-						size="icon-sm"
-						variant="outline"
-					>
-						{fleet.isFetching ? (
-							<Loader2 className="animate-spin" />
-						) : (
-							<RefreshCw />
-						)}
-					</Button>
-					<Button onClick={openRedeploy} size="sm">
-						<Rocket /> Redeploy fleet
-					</Button>
-				</div>
-			</div>
-			{fleet.isPending ? <Skeleton className="h-64 rounded-md" /> : null}
+			</LoadingPart>
 			{fleet.isError ? (
 				<Card>
 					<CardHeader>
@@ -479,15 +423,26 @@ export function AdminView() {
 					</CardHeader>
 				</Card>
 			) : null}
-			{fleet.data ? (
-				<>
-					<SummaryStrip fleet={fleet.data} />
-					<RolloutsCard rollouts={fleet.data.rollouts} />
-					<FleetTable fleet={fleet.data} />
-				</>
+			{fleet.isError && !fleet.data ? null : (
+				<SkeletonOf
+					data={fleet.data}
+					id="admin-fleet"
+					label="Loading the fleet"
+					sample={SAMPLE_FLEET}
+				>
+					{(data) => (
+						<div className="space-y-6">
+							<SummaryStrip fleet={data} />
+							<RolloutsCard rollouts={data.rollouts} />
+							<FleetTable fleet={data} />
+						</div>
+					)}
+				</SkeletonOf>
+			)}
+			{isAdmin && PRIORITY_SUPPORT_RELEASED ? <PriorityAccountsCard /> : null}
+			{isAdmin ? (
+				<RedeployDialog onOpenChange={setRedeploying} open={redeploying} />
 			) : null}
-			{PRIORITY_SUPPORT_RELEASED ? <PriorityAccountsCard /> : null}
-			<RedeployDialog onOpenChange={setRedeploying} open={redeploying} />
 		</div>
 	);
 }

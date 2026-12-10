@@ -2,6 +2,7 @@ import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import { getGame } from "@alchemy/shared/games";
 import {
 	getPlan,
+	isLocationOpen,
 	planAvailableIn,
 	planSupportsGame,
 } from "@alchemy/shared/plans";
@@ -13,6 +14,10 @@ import type { AppDeps } from "../types";
 /**
  * v5 B3: a plan change boots the target's server type in the server's
  * location; refuse it (409 `capacity_unavailable`) while that is sold out.
+ * Pricing v3: the monthly caps are costed on the open locations only
+ * (Helsinki in Europe), so a server elsewhere keeps its plan and is
+ * refused a new one (`region_closed`) rather than sold a cap that loses
+ * money there.
  * Unknown or non-sellable targets are left to `validatePlanChange`.
  */
 export async function assertPlanInStock(
@@ -23,6 +28,13 @@ export async function assertPlanInStock(
 	const target = getPlan(planId);
 	if (!(target?.sellable && target.id !== server.planId)) {
 		return;
+	}
+	if (!isLocationOpen(server.location)) {
+		throw capacityUnavailable({
+			location: server.location,
+			planId: target.id,
+			reason: "region_closed",
+		});
 	}
 	if (
 		planAvailableIn(target, server.location) &&

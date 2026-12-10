@@ -16,7 +16,6 @@ import {
 } from "@alchemy/ui/components/card";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { Switch } from "@alchemy/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, RefreshCw } from "lucide-react";
@@ -29,6 +28,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
@@ -44,6 +44,7 @@ import {
 } from "@/lib/panel/steam-updates";
 
 import { usePanel } from "../panel-context";
+import { SAMPLE_STEAM_UPDATES } from "./skeleton-samples";
 
 function SwitchRow({
 	checked,
@@ -246,22 +247,21 @@ export function SteamUpdatesCard() {
 		return null;
 	}
 	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>Game updates</CardTitle>
-				<CardDescription>
-					{query.data
-						? updateScheduleText(query.data)
-						: "Keep the game on the newest version."}
-				</CardDescription>
-			</CardHeader>
-			{query.data ? (
-				<SteamUpdatesForm dto={query.data} key={query.data.settings.branch} />
-			) : (
-				<CardContent className="py-4">
-					<Skeleton className="h-16" />
-				</CardContent>
+		<SkeletonOf
+			data={query.data}
+			id="panel-steam-updates"
+			label="Loading game update settings"
+			sample={SAMPLE_STEAM_UPDATES}
+		>
+			{(dto) => (
+				<Card>
+					<CardHeader>
+						<CardTitle>Game updates</CardTitle>
+						<CardDescription>{updateScheduleText(dto)}</CardDescription>
+					</CardHeader>
+					<SteamUpdatesForm dto={dto} key={dto.settings.branch} />
+				</Card>
 			)}
-		</Card>
+		</SkeletonOf>
 	);
 }

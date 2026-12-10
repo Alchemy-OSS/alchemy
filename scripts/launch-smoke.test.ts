@@ -149,6 +149,9 @@ describe("launch-smoke guard rails", () => {
 		expect(() => parseSmokeArgs(["--location", "mars1"])).toThrow(
 			"--location must be a location"
 		);
+		expect(() => parseSmokeArgs(["--location", "nbg1"])).toThrow(
+			"launch location"
+		);
 		expect(() => parseSmokeArgs(["--only", "doom-spark"])).toThrow(
 			"pair labels"
 		);
@@ -247,7 +250,7 @@ describe("launch-smoke flow (fake API)", () => {
 		expect(create).toMatchObject({
 			acceptEula: true,
 			gameId: "minecraft-bedrock",
-			location: "nbg1",
+			location: "hel1",
 			planId: "spark",
 			staticIp: true,
 		});

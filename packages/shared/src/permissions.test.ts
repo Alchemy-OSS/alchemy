@@ -7,6 +7,11 @@ import {
 	parseClientCapabilities,
 } from "./api";
 import {
+	OwnershipTransferResponseSchema,
+	StartTransferInputSchema,
+	TRANSFER_TTL_MS,
+} from "./ownership-transfer";
+import {
 	AI_TOOL_PERMISSIONS,
 	accessFor,
 	accessWithoutMembers,
@@ -22,11 +27,8 @@ import {
 	normalizePermissions,
 	OWNER_ACCESS,
 	OWNER_ONLY_PERMISSIONS,
-	OwnershipTransferResponseSchema,
 	PERMISSION_LABELS,
 	PERMISSIONS,
-	StartTransferInputSchema,
-	TRANSFER_TTL_MS,
 	UpdateMemberInputSchema,
 	withoutMembersPermission,
 } from "./permissions";

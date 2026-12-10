@@ -1,5 +1,6 @@
 import {
 	EUR_TO_USD_BUFFERED,
+	MIN_MONTHLY_CAP_MARGIN,
 	MIN_SELLABLE_MARGIN,
 } from "@alchemy/shared/economics";
 import { PRICE_ZONES, type PriceZoneId } from "@alchemy/shared/plans";
@@ -52,7 +53,7 @@ export function losingSubscriptions(
 ): string {
 	const losing = new Set(
 		items
-			.filter((item) => item.sellable && item.margin < MIN_SELLABLE_MARGIN)
+			.filter((item) => item.sellable && item.margin < item.floor)
 			.map((item) => item.unit)
 	);
 	if (losing.size === 0) {
@@ -74,7 +75,7 @@ export function losingSubscriptions(
 			? `- ${unit}: no subscriptions`
 			: `- ${unit}: ${count} subscription(s), servers ${listed.join(", ")}${more}`;
 	});
-	return `Existing subscriptions now earning below the ${percent(MIN_SELLABLE_MARGIN)} floor (they keep their price until a notice applies):\n${rows.join("\n")}`;
+	return `Existing subscriptions now earning below the margin floor (${percent(MIN_SELLABLE_MARGIN)} gross, ${percent(MIN_MONTHLY_CAP_MARGIN)} after fees for a monthly cap; they keep their price until a notice applies):\n${rows.join("\n")}`;
 }
 
 /** Items whose cost moved against the previous run, with the old cost. */

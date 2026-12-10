@@ -27,7 +27,17 @@ import {
 } from "./availability";
 import {
 	COST_ASSUMPTIONS,
+<<<<<<< origin/port/regions-1210
 	MIN_FULL_MONTH_NET_MARGIN,
+||||||| a627ddc0
+	costAssumptionsFromPricing,
+	HetznerPricingResponseSchema,
+	MIN_FULL_MONTH_NET_MARGIN,
+=======
+	costAssumptionsFromPricing,
+	HetznerPricingResponseSchema,
+	MIN_MONTHLY_CAP_MARGIN,
+>>>>>>> origin/merge/alchemy-1210
 	MIN_SELLABLE_MARGIN,
 	MIN_USAGE_RATE_MARKUP,
 	marginReport,
@@ -93,11 +103,11 @@ describe("v5 plans (B1)", () => {
 			plan.sellable,
 		]);
 		expect(table).toEqual([
-			["spark", "cpx22", 15, 2999, 5.5, 0.2, true],
-			["ember", "cpx32", 30, 5799, 9.9, 0.4, true],
-			["blaze", "cpx42", 80, 10_799, 19.5, 1, true],
+			["spark", "cpx22", 15, 2399, 5.5, 0.2, true],
+			["ember", "cpx32", 30, 4299, 9.9, 0.4, true],
+			["blaze", "cpx42", 80, 8499, 19.5, 1, true],
 			["inferno", "ccx23", 100, 14_999, 25, 1.1, false],
-			["colossus", "cpx62", 160, 19_999, 36.9, 2, true],
+			["colossus", "cpx62", 160, 15_999, 36.9, 2, true],
 			["titan", "ccx33", 200, 24_999, 41, 2.6, false],
 		]);
 		expect(PLANS.colossus).toMatchObject({ memoryMb: 32_768, vcpu: 16 });
@@ -144,8 +154,16 @@ describe("v5 plans (B1)", () => {
 		}
 	});
 
+<<<<<<< origin/port/regions-1210
 	test("only Europe is open; closed regions are not listed", () => {
 		expect([...currentOpenLocations()]).toEqual(["fsn1", "nbg1", "hel1"]);
+||||||| a627ddc0
+	test("only Europe is open; closed regions are not listed", () => {
+		expect([...LAUNCH_LOCATIONS]).toEqual(["fsn1", "nbg1", "hel1"]);
+=======
+	test("only Helsinki is open; closed regions are not listed", () => {
+		expect([...LAUNCH_LOCATIONS]).toEqual(["hel1"]);
+>>>>>>> origin/merge/alchemy-1210
 		for (const location of LOCATION_LIST) {
 			const sellableHere = SELLABLE_PLAN_LIST.some((plan) =>
 				planSellableIn(plan, location.id)
@@ -157,11 +175,9 @@ describe("v5 plans (B1)", () => {
 		expect(openLocationList().map((location) => location.id).sort()).toEqual(
 			[...currentOpenLocations()].sort()
 		);
-		expect(openLocationsOf(["fsn1", "ash", "sin", "hel1"])).toEqual([
-			"fsn1",
-			"hel1",
-		]);
-		expect(planSellableIn(PLANS.titan, "fsn1")).toBe(false);
+		expect(openLocationsOf(["fsn1", "ash", "sin", "hel1"])).toEqual(["hel1"]);
+		expect(planSellableIn(PLANS.spark, "fsn1")).toBe(false);
+		expect(planSellableIn(PLANS.titan, "hel1")).toBe(false);
 		expect(planSellableIn(PLANS.colossus, "hel1")).toBe(true);
 		expect(planSellableIn(PLANS.colossus, "ash")).toBe(false);
 	});
@@ -262,10 +278,10 @@ describe("v5 static IP, trial and usage (B2, H3)", () => {
 			priceMonthlyCents: 499,
 		});
 		expect(subscriptionMonthlyCents(PLANS.spark, { staticIp: true })).toBe(
-			3498
+			2898
 		);
 		expect(subscriptionMonthlyCents(PLANS.spark, { staticIp: false })).toBe(
-			2999
+			2399
 		);
 		expect(usageRateCents(PLANS.ember, "static_ip")).toBe(0.7);
 		expect(usageRateCents(PLANS.ember, "running")).toBe(9.9);
@@ -320,12 +336,7 @@ describe("v5 unit economics (H4)", () => {
 		for (const plan of SELLABLE_PLAN_LIST) {
 			const margin = planMargin(plan);
 			const costs = planCosts(plan, COST_ASSUMPTIONS);
-			expect(margin.subscription.net).toBeGreaterThanOrEqual(
-				MIN_FULL_MONTH_NET_MARGIN
-			);
-			expect(margin.subscription.gross).toBeGreaterThanOrEqual(
-				MIN_SELLABLE_MARGIN
-			);
+			expect(margin.cap).toBeGreaterThanOrEqual(MIN_MONTHLY_CAP_MARGIN);
 			expect(plan.priceHourlyCents).toBeGreaterThanOrEqual(
 				costs.runningHourlyCents * MIN_USAGE_RATE_MARKUP
 			);
@@ -352,11 +363,11 @@ describe("v5 unit economics (H4)", () => {
 			PLANS.titan,
 		]);
 		expect(violations.map((v) => [v.subject, v.metric])).toEqual([
-			["spark", "subscription_gross"],
+			["spark", "monthly_cap"],
 		]);
 	});
 
-	test("live pricing is converted (net, EUR→USD, most expensive location)", () => {
+	test("live pricing is converted (net, EUR→USD, most expensive open location)", () => {
 		const price = (location: string, hourly: string, monthly: string) => ({
 			location,
 			price_hourly: { gross: "0", net: hourly },
@@ -365,9 +376,9 @@ describe("v5 unit economics (H4)", () => {
 		const response = HetznerPricingResponseSchema.parse({
 			pricing: {
 				currency: "EUR",
-				floating_ips: [{ prices: [price("fsn1", "0", "3.00")], type: "ipv4" }],
+				floating_ips: [{ prices: [price("hel1", "0", "3.00")], type: "ipv4" }],
 				primary_ips: [
-					{ prices: [price("nbg1", "0.0008", "0.50")], type: "ipv4" },
+					{ prices: [price("hel1", "0.0008", "0.50")], type: "ipv4" },
 				],
 				server_types: PLAN_LIST.map((plan) => ({
 					name: plan.hetznerServerType,

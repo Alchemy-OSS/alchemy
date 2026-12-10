@@ -102,11 +102,7 @@ function readEnv(name: string): string | undefined {
 }
 
 function parseUrl(raw: string): URL | undefined {
-	try {
-		return new URL(raw);
-	} catch {
-		return;
-	}
+	return URL.canParse(raw) ? new URL(raw) : undefined;
 }
 
 /**

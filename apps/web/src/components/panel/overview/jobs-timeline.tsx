@@ -10,7 +10,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { cn } from "@alchemy/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -22,7 +21,9 @@ import {
 	XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SkeletonBox } from "skullet/react";
 
+import { SkeletonOf, useIsSample } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
@@ -40,6 +41,7 @@ import {
 import { panelKeys } from "@/lib/panel/queries";
 
 import { usePanel } from "../panel-context";
+import { SAMPLE_JOBS } from "./skeleton-samples";
 
 const VISIBLE_JOBS = 5;
 const ACTIVE_POLL_MS = 15_000;
@@ -113,7 +115,9 @@ function isAccessDenied(error: unknown): boolean {
 /** Full log of an expanded v3 job, fetched on demand (v3 H7/H8). */
 function JobDetailLog({ job }: { job: JobListItem }) {
 	const { server } = usePanel();
+	const isSample = useIsSample();
 	const detail = useQuery({
+		enabled: !isSample,
 		queryFn: () => api.jobDetail(server.id, job.id),
 		queryKey: panelKeys.jobDetail(server.id, job.id),
 		// Live frames append to the cached log; no polling needed.
@@ -134,7 +138,7 @@ function JobDetailLog({ job }: { job: JobListItem }) {
 		return tail ? (
 			<JobLog log={tail} />
 		) : (
-			<Skeleton className="h-24 rounded-md bg-background" />
+			<SkeletonBox height="6rem" width="100%" />
 		);
 	}
 	return (
@@ -249,6 +253,52 @@ function CollapsedSummary({ job }: { job: JobListItem }) {
 	);
 }
 
+function TimelineBody({
+	expanded,
+	jobs,
+	onToggleAll,
+	showAll,
+}: {
+	expanded: boolean | null;
+	jobs: JobListItem[];
+	onToggleAll: () => void;
+	showAll: boolean;
+}) {
+	const sorted = sortJobs(jobs);
+	const [latest] = sorted;
+	const collapsed = timelineCollapsedByDefault(sorted) && expanded !== true;
+	if (sorted.length === 0) {
+		return <p className="text-muted-foreground text-sm">No deployments yet.</p>;
+	}
+	if (collapsed && latest) {
+		return <CollapsedSummary job={latest} />;
+	}
+	const visible = showAll ? sorted : sorted.slice(0, VISIBLE_JOBS);
+	return (
+		<>
+			<ul className="rounded-xl bg-card px-3 py-1">
+				{visible.map((job) => (
+					<JobRow
+						defaultOpen={jobStartsOpen(job, latest?.id)}
+						job={job}
+						key={job.id}
+					/>
+				))}
+			</ul>
+			{sorted.length > VISIBLE_JOBS ? (
+				<Button
+					className="mt-2"
+					onClick={onToggleAll}
+					size="xs"
+					variant="ghost"
+				>
+					{showAll ? "Show fewer" : `Show all ${sorted.length} jobs`}
+				</Button>
+			) : null}
+		</>
+	);
+}
+
 /** Deploy / hibernate / wake history with on-demand logs and a live tail. */
 export function JobsTimeline() {
 	const { server } = usePanel();
@@ -267,59 +317,12 @@ export function JobsTimeline() {
 	/** null: follow the default (collapsed while the latest job succeeded). */
 	const [expanded, setExpanded] = useState<boolean | null>(null);
 	const toggleAll = useCallback(() => setShowAll((v) => !v), []);
-	const sorted = sortJobs(query.data?.jobs ?? []);
-	const [latest] = sorted;
-	const collapsible = timelineCollapsedByDefault(sorted);
+	const collapsible = timelineCollapsedByDefault(query.data?.jobs ?? []);
 	const collapsed = collapsible && expanded !== true;
 	const toggleExpanded = useCallback(
 		() => setExpanded(collapsed ? true : null),
 		[collapsed]
 	);
-	const visible = showAll ? sorted : sorted.slice(0, VISIBLE_JOBS);
-
-	let body: React.ReactNode = null;
-	if (query.isPending) {
-		body = (
-			<div className="space-y-2">
-				<Skeleton className="h-10" />
-				<Skeleton className="h-10" />
-			</div>
-		);
-	} else if (query.isError) {
-		body = (
-			<p className="text-muted-foreground text-sm">
-				Couldn't load deployments: {errorMessage(query.error)}
-			</p>
-		);
-	} else if (sorted.length === 0) {
-		body = <p className="text-muted-foreground text-sm">No deployments yet.</p>;
-	} else if (collapsed && latest) {
-		body = <CollapsedSummary job={latest} />;
-	} else {
-		body = (
-			<>
-				<ul className="rounded-xl bg-card px-3 py-1">
-					{visible.map((job) => (
-						<JobRow
-							defaultOpen={jobStartsOpen(job, latest?.id)}
-							job={job}
-							key={job.id}
-						/>
-					))}
-				</ul>
-				{sorted.length > VISIBLE_JOBS ? (
-					<Button
-						className="mt-2"
-						onClick={toggleAll}
-						size="xs"
-						variant="ghost"
-					>
-						{showAll ? "Show fewer" : `Show all ${sorted.length} jobs`}
-					</Button>
-				) : null}
-			</>
-		);
-	}
 
 	return (
 		<Card variant="plain">
@@ -338,7 +341,29 @@ export function JobsTimeline() {
 					</CardAction>
 				) : null}
 			</CardHeader>
-			<CardContent>{body}</CardContent>
+			<CardContent>
+				{query.isError ? (
+					<p className="text-muted-foreground text-sm">
+						Couldn't load deployments: {errorMessage(query.error)}
+					</p>
+				) : (
+					<SkeletonOf
+						data={query.data?.jobs}
+						id="panel-jobs"
+						label="Loading deployments"
+						sample={SAMPLE_JOBS}
+					>
+						{(jobs) => (
+							<TimelineBody
+								expanded={expanded}
+								jobs={jobs}
+								onToggleAll={toggleAll}
+								showAll={showAll}
+							/>
+						)}
+					</SkeletonOf>
+				)}
+			</CardContent>
 		</Card>
 	);
 }

@@ -14,7 +14,11 @@ import {
 	useState,
 } from "react";
 
-import { BILLED_PER_STARTED_HOUR, USAGE_MINIMUM_NOTE } from "@/lib/copy";
+import {
+	BILLED_PER_STARTED_HOUR,
+	PLUS_LOCAL_TAX,
+	USAGE_MINIMUM_NOTE,
+} from "@/lib/copy";
 import { formatMemory, HOURS_PER_MONTH } from "@/lib/format";
 import { POPULAR_PLAN_ID } from "@/lib/plans-view";
 import {
@@ -429,7 +433,7 @@ export function PriceEstimator() {
 					<p className="pt-4 text-sm">{verdict(chart.breakEven)}</p>
 					<p className="mt-3 text-muted-foreground text-xs leading-relaxed">
 						An estimate for one server. {BILLED_PER_STARTED_HOUR}{" "}
-						{USAGE_MINIMUM_NOTE} Add-ons are not included.
+						{USAGE_MINIMUM_NOTE} Add-ons are not included. {PLUS_LOCAL_TAX}
 					</p>
 				</div>
 			</div>

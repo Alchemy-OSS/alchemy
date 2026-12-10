@@ -21,7 +21,7 @@ const item = (overrides: Partial<PriceWatchItem>): PriceWatchItem => ({
 	kind: "plan",
 	margin: 0.7,
 	paused: false,
-	priceCents: 2999,
+	priceCents: 2399,
 	sellable: true,
 	unit: "plan:spark:eu",
 	zone: "eu",
@@ -34,7 +34,7 @@ describe("operator price page", () => {
 		expect(
 			priceItemLabel(item({ id: "static-ip", kind: "addon", zone: null }))
 		).toBe("Static IP + wake-on-connect, per month");
-		expect(formatItemPrice(item({}))).toBe("$29.99");
+		expect(formatItemPrice(item({}))).toBe("$23.99");
 	});
 
 	test("lists paused items first, then the thinnest margins, retired plans last", () => {
@@ -56,6 +56,9 @@ describe("operator price page", () => {
 		expect(marginTone(0.05)).toBe("danger");
 		expect(marginTone(0.12)).toBe("warning");
 		expect(marginTone(0.4)).toBe("default");
+		// A monthly cap is measured against its own 2% floor after fees.
+		expect(marginTone(0.015, 0.02)).toBe("danger");
+		expect(marginTone(0.04, 0.02)).not.toBe("danger");
 	});
 });
 

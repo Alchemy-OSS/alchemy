@@ -7,11 +7,11 @@ import {
 	AlertDescription,
 	AlertTitle,
 } from "@alchemy/ui/components/alert";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Map as MapIcon, TriangleAlert } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
+import { SkeletonOf } from "@/components/skullet";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -23,6 +23,7 @@ import {
 import { datapacksApi } from "@/lib/panel/datapacks-api";
 
 import { agentAvailable, usePanel } from "../../panel-context";
+import { SAMPLE_INSTALLED_DATAPACKS } from "../skeleton-samples";
 import { DatapackSearch } from "./datapack-search";
 import { DatapackVersionsDialog } from "./datapack-versions-dialog";
 import { InstalledDatapacks } from "./installed-datapacks";
@@ -115,9 +116,6 @@ export function DatapacksSection() {
 			</Alert>
 		);
 	}
-	if (query.isPending) {
-		return <Skeleton className="h-40 w-full rounded-md" />;
-	}
 	if (query.isError) {
 		// An older API without datapack routes: hide the section.
 		if (
@@ -134,42 +132,53 @@ export function DatapacksSection() {
 			</Alert>
 		);
 	}
-	const { target, reason } = query.data;
-	if (!target) {
-		return (
-			<Alert>
-				<MapIcon />
-				<AlertTitle>Datapacks aren't available here</AlertTitle>
-				<AlertDescription>{reason}</AlertDescription>
-			</Alert>
-		);
-	}
 	return (
-		<div className="grid gap-4">
-			{changed ? <ReloadNotice onDismiss={dismiss} /> : null}
-			<InstalledDatapacks
-				busy={install.isPending || remove.isPending}
-				datapacks={installed}
-				onRemove={onRemove}
-				onUpdate={onUpdate}
-				removing={remove.isPending}
-				target={target}
-			/>
-			<DatapackSearch
-				installedProjectIds={projectIds}
-				installingProjectId={installing?.projectId ?? null}
-				onInstall={onInstallHit}
-				onVersions={setVersionsFor}
-				target={target}
-			/>
-			<DatapackVersionsDialog
-				gameVersion={target.gameVersion}
-				hit={versionsFor}
-				installedVersionIds={versionIds}
-				installingVersionId={installing?.versionId ?? null}
-				onClose={closeVersions}
-				onInstall={onInstallHit}
-			/>
-		</div>
+		<SkeletonOf
+			data={query.data}
+			id="panel-datapacks"
+			label="Loading datapacks"
+			sample={SAMPLE_INSTALLED_DATAPACKS}
+		>
+			{({ datapacks, reason, target }, isSample) =>
+				target ? (
+					<div className="grid gap-4">
+						{changed ? <ReloadNotice onDismiss={dismiss} /> : null}
+						<InstalledDatapacks
+							busy={install.isPending || remove.isPending}
+							datapacks={datapacks}
+							onRemove={onRemove}
+							onUpdate={onUpdate}
+							removing={remove.isPending}
+							target={target}
+						/>
+						{isSample ? null : (
+							<>
+								<DatapackSearch
+									installedProjectIds={projectIds}
+									installingProjectId={installing?.projectId ?? null}
+									onInstall={onInstallHit}
+									onVersions={setVersionsFor}
+									target={target}
+								/>
+								<DatapackVersionsDialog
+									gameVersion={target.gameVersion}
+									hit={versionsFor}
+									installedVersionIds={versionIds}
+									installingVersionId={installing?.versionId ?? null}
+									onClose={closeVersions}
+									onInstall={onInstallHit}
+								/>
+							</>
+						)}
+					</div>
+				) : (
+					<Alert>
+						<MapIcon />
+						<AlertTitle>Datapacks aren't available here</AlertTitle>
+						<AlertDescription>{reason}</AlertDescription>
+					</Alert>
+				)
+			}
+		</SkeletonOf>
 	);
 }

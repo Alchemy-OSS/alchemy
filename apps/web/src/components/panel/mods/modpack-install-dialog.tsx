@@ -29,7 +29,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@alchemy/ui/components/select";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { cn } from "@alchemy/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, TriangleAlert } from "lucide-react";
@@ -38,6 +37,7 @@ import Link from "next/link";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 
+import { LoadingPart, SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
@@ -52,6 +52,7 @@ import { panelKeys } from "@/lib/panel/queries";
 import { queryKeys } from "@/lib/query-keys";
 
 import { usePanel } from "../panel-context";
+import { SAMPLE_MODPACK_PREFLIGHT } from "./skeleton-samples";
 
 const NEWEST = "newest";
 
@@ -256,9 +257,11 @@ export function ModpackInstallDialog({
 				<div className="grid gap-4">
 					<div className="grid gap-1.5">
 						<Label htmlFor={versionId}>Version</Label>
-						{versions.isPending ? (
-							<Skeleton className="h-8" />
-						) : (
+						<LoadingPart
+							id="panel-modpack-versions"
+							label="Loading versions"
+							loading={versions.isPending}
+						>
 							<Select onValueChange={onVersion} value={version}>
 								<SelectTrigger id={versionId}>
 									<SelectValue>{versionText}</SelectValue>
@@ -272,15 +275,23 @@ export function ModpackInstallDialog({
 									))}
 								</SelectContent>
 							</Select>
-						)}
+						</LoadingPart>
 					</div>
-					{preflight.isPending ? <Skeleton className="h-20" /> : null}
 					{preflight.isError ? (
 						<p className="text-destructive text-sm">
 							Couldn't check the requirements: {errorMessage(preflight.error)}
 						</p>
 					) : null}
-					{preflight.data ? <PreflightView preflight={preflight.data} /> : null}
+					{preflight.data || preflight.isPending ? (
+						<SkeletonOf
+							data={preflight.data}
+							id="panel-modpack-preflight"
+							label="Checking the requirements"
+							sample={SAMPLE_MODPACK_PREFLIGHT}
+						>
+							{(data) => <PreflightView preflight={data} />}
+						</SkeletonOf>
+					) : null}
 					{preflight.data && !preflight.data.memory.ok ? (
 						<div className="flex items-start gap-2">
 							<Checkbox

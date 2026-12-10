@@ -217,7 +217,7 @@ describe("jobs start without waiting for the poll", () => {
 		const created = await app.request(owner, "POST", "/api/servers", {
 			acceptEula: true,
 			gameId: "minecraft-java",
-			location: "fsn1",
+			location: "hel1",
 			name: "Castle",
 			planId: "ember",
 		});

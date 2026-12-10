@@ -11,7 +11,11 @@ import {
 } from "@alchemy/shared/unresponsive";
 import mongoose, { type HydratedDocument, type Model } from "mongoose";
 
-import { BILLING_MODES, type GameServerBilling } from "./game-server-billing";
+import {
+	BILLING_MODES,
+	type GameServerBilling,
+	gameServerBillingReviewPaths,
+} from "./game-server-billing";
 import type {
 	CustomDomainFields,
 	GameServerAgentInfo,
@@ -44,6 +48,12 @@ export const SERVER_STATUSES: readonly ServerStatus[] = [
 	"deleting",
 	"deleted",
 	"error",
+];
+
+/** Statuses of a server that is gone or going (its resources are freed). */
+export const GONE_SERVER_STATUSES: readonly ServerStatus[] = [
+	"deleting",
+	"deleted",
 ];
 
 const POWER_STATES: readonly PowerState[] = [
@@ -278,7 +288,9 @@ const gameServerSchema = new Schema<GameServerFields>(
 			checkoutId: { default: null, type: String },
 			currentPeriodEnd: { default: null, type: Date },
 			meteredThrough: { default: null, type: Date },
-			mode: { default: "free", enum: BILLING_MODES, type: String },
+			// Money review #13: no default (it was "free", a trial leftover). The
+			// create route always names the mode (`serverBillingMode`).
+			mode: { enum: BILLING_MODES, required: true, type: String },
 			pendingMeter: { default: null, type: Schema.Types.Mixed },
 			pendingUpgradePlanId: { default: null, type: String },
 			polarCustomerId: { default: null, type: String },
@@ -287,6 +299,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 			staticIpSubscriptionId: { default: null, type: String },
 			subscriptionId: { default: null, type: String },
 			vmRoundUps: { default: () => [], type: [Schema.Types.Mixed] },
+			...gameServerBillingReviewPaths,
 		},
 		configApplyPending: { default: false, type: Boolean },
 		customDomains: { default: () => [], type: [customDomainSchema] },
@@ -389,6 +402,14 @@ gameServerSchema.index(
 		partialFilterExpression: {
 			"billing.staticIpSubscriptionId": { $type: "string" },
 		},
+	}
+);
+/** Money review #2: the unpaid-server grace sweep. */
+gameServerSchema.index(
+	{ "billing.unpaidSince": 1 },
+	{
+		name: "unpaid_since",
+		partialFilterExpression: { "billing.unpaidSince": { $type: "date" } },
 	}
 );
 /** v4 F5: one server per vanity label. */

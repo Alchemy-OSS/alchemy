@@ -1,4 +1,3 @@
-import { MIN_SELLABLE_MARGIN } from "@alchemy/shared/economics";
 import {
 	currentPriceBook,
 	installPriceBook,
@@ -104,7 +103,7 @@ function snapshotRecord(input: {
 }
 
 const belowFloor = (items: readonly PriceItem[]) =>
-	items.some((item) => item.sellable && item.margin < MIN_SELLABLE_MARGIN);
+	items.some((item) => item.sellable && item.margin < item.floor);
 
 /**
  * The live Hetzner price watch (see `@alchemy/shared/price-watch/evaluate`

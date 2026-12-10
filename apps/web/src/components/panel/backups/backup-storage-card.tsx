@@ -16,11 +16,11 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { HardDrive } from "lucide-react";
 import { useCallback, useState } from "react";
 
+import { SkeletonOf } from "@/components/skullet";
 import { ApiRequestError } from "@/lib/api-request";
 import {
 	addonUnavailableText,
@@ -36,6 +36,7 @@ import { usePanel } from "../panel-context";
 import { BackupRetentionForm } from "./backup-retention-form";
 import { BackupSpaceDialog } from "./backup-space-dialog";
 import { KeptBackupsList } from "./kept-backups-list";
+import { SAMPLE_BACKUP_STORAGE } from "./skeleton-samples";
 
 /** Not-found answers come from servers older than the add-on: show nothing. */
 function olderApi(error: unknown): boolean {
@@ -82,65 +83,73 @@ export function BackupStorageCard() {
 		retry: (count, error) => !olderApi(error) && count < 2,
 	});
 	const openDialog = useCallback(() => setBuying(true), []);
-	if (query.isPending) {
-		return <Skeleton className="h-40" />;
-	}
-	if (!query.data) {
+	if (query.isError && !query.data) {
 		return null;
 	}
-	const dto = query.data;
-	const sellable = sellableStorage(dto);
-	const canBuy =
-		can("settings") && can("billing") && sellable?.addon.available === true;
-	const unavailable = sellable
-		? addonUnavailableText(sellable.addon.reason)
-		: null;
+	const renderCard = (dto: BackupStorageDto) => {
+		const sellable = sellableStorage(dto);
+		const canBuy =
+			can("settings") && can("billing") && sellable?.addon.available === true;
+		const unavailable = sellable
+			? addonUnavailableText(sellable.addon.reason)
+			: null;
+		return (
+			<Card variant="plain">
+				<CardHeader>
+					<CardTitle>Backup space</CardTitle>
+					<CardDescription>
+						Offsite copies keep your backups safe in a second location.{" "}
+						{retentionRuleLabel(dto.retention)}.
+					</CardDescription>
+					{canBuy ? (
+						<CardAction>
+							<Button onClick={openDialog} size="sm" variant="outline">
+								<HardDrive /> Get more backup space
+							</Button>
+						</CardAction>
+					) : null}
+				</CardHeader>
+				<CardContent className="grid gap-5">
+					{dto.full ? (
+						<Alert>
+							<HardDrive />
+							<AlertTitle>Backup space is full</AlertTitle>
+							<AlertDescription>
+								The next offsite copy will not be made. Local backups keep
+								working.{" "}
+								{canBuy
+									? "Get more backup space, or let fewer copies be kept."
+									: "Let fewer copies be kept to make room."}
+							</AlertDescription>
+						</Alert>
+					) : null}
+					<UsageSection dto={dto} />
+					{unavailable ? (
+						<p className="text-muted-foreground text-xs">{unavailable}</p>
+					) : null}
+					{dto.allowance.keptBackups > 0 && can("settings") ? (
+						<BackupRetentionForm dto={dto} />
+					) : null}
+					{dto.allowance.keptBackups > 0 ? <KeptBackupsList dto={dto} /> : null}
+				</CardContent>
+				{buying && sellable ? (
+					<BackupSpaceDialog
+						dto={sellable}
+						onOpenChange={setBuying}
+						open={buying}
+					/>
+				) : null}
+			</Card>
+		);
+	};
 	return (
-		<Card variant="plain">
-			<CardHeader>
-				<CardTitle>Backup space</CardTitle>
-				<CardDescription>
-					Offsite copies keep your backups safe in a second location.{" "}
-					{retentionRuleLabel(dto.retention)}.
-				</CardDescription>
-				{canBuy ? (
-					<CardAction>
-						<Button onClick={openDialog} size="sm" variant="outline">
-							<HardDrive /> Get more backup space
-						</Button>
-					</CardAction>
-				) : null}
-			</CardHeader>
-			<CardContent className="grid gap-5">
-				{dto.full ? (
-					<Alert>
-						<HardDrive />
-						<AlertTitle>Backup space is full</AlertTitle>
-						<AlertDescription>
-							The next offsite copy will not be made. Local backups keep
-							working.{" "}
-							{canBuy
-								? "Get more backup space, or let fewer copies be kept."
-								: "Let fewer copies be kept to make room."}
-						</AlertDescription>
-					</Alert>
-				) : null}
-				<UsageSection dto={dto} />
-				{unavailable ? (
-					<p className="text-muted-foreground text-xs">{unavailable}</p>
-				) : null}
-				{dto.allowance.keptBackups > 0 && can("settings") ? (
-					<BackupRetentionForm dto={dto} />
-				) : null}
-				{dto.allowance.keptBackups > 0 ? <KeptBackupsList dto={dto} /> : null}
-			</CardContent>
-			{buying && sellable ? (
-				<BackupSpaceDialog
-					dto={sellable}
-					onOpenChange={setBuying}
-					open={buying}
-				/>
-			) : null}
-		</Card>
+		<SkeletonOf
+			data={query.data}
+			id="panel-backup-storage"
+			label="Loading backup space"
+			sample={SAMPLE_BACKUP_STORAGE}
+		>
+			{renderCard}
+		</SkeletonOf>
 	);
 }

@@ -19,7 +19,7 @@ Environment variables are declared with [varlock](https://varlock.dev) in each a
 | `CORS_EXTRA_ORIGINS` | – | Comma-separated extra origins, e.g. `chrome-extension://<id>` |
 | `DATABASE_URL` | required | MongoDB connection string |
 | `PUBLIC_API_URL` | `$BETTER_AUTH_URL` | URL agents dial; must be reachable from Hetzner |
-| `PROVISIONER_DRIVER` | `local` | `local` (child processes), `alchemy` (Hetzner) or `azure` ([Azure nodes](/docs/self-hosting/azure-nodes), needs the `AZURE_*` variables). `local` is refused when `NODE_ENV=production` |
+| `PROVISIONER_DRIVER` | `local` | `local` (child processes), `alchemy` (Hetzner), `azure` ([Azure nodes](/docs/self-hosting/azure-nodes), needs the `AZURE_*` variables) or `ovh` ([OVH nodes](/docs/self-hosting/ovh-nodes), needs the `OVH_*` variables). `local` is refused when `NODE_ENV=production` |
 | `PROVISIONER_DRAIN_MS` | `1200000` (20 min) | On SIGTERM, how long running provision jobs may finish before they are aborted and requeued. See [graceful drain](/docs/self-hosting/operations#releases-and-graceful-drain) |
 | `AGENT_IP_BINDING` | `false` | `true` binds each agent token to its VM: tunnels must come from the server's recorded IPv4, IPv6 /64 or Floating IP. A freshly provisioned VM is always accepted, and a healthy tunnel is never replaced from another address |
 | `MAX_SERVERS_PER_USER` | `5` | |
@@ -163,7 +163,7 @@ neither.
 | `AZURE_VM_IMAGE_ARM64` | `Canonical:ubuntu-24_04-lts:server-arm64:latest` | Image of Arm64 sizes: Azure marks them with a `p` among the feature letters (`Standard_B2pts_v2`, `Standard_D2ps_v5`). A workload on such a node needs a `linux/arm64` image |
 | `AZURE_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each node downloads at first boot |
 | `AZURE_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the node does not start its agent |
-| `NODE_API_KEYS` | – | Sensitive. Callers of the [internal node API](/docs/self-hosting/azure-nodes#internal-node-api): `"<service>=<sha256 hex of its key>,..."`. Only hashes are set here. Unset: the routes are not mounted. Needs a node provider: the `AZURE_*` or the `NODE_HETZNER_*` variables |
+| `NODE_API_KEYS` | – | Sensitive. Callers of the [internal node API](/docs/self-hosting/azure-nodes#internal-node-api): `"<service>=<sha256 hex of its key>,..."`. Only hashes are set here. Unset: the routes are not mounted. Needs a node provider: the `AZURE_*`, the `NODE_HETZNER_*` or the `OVH_*` variables |
 | `NODE_API_MAX_PER_ACCOUNT` | `3` | Live nodes (not released) one account of one service may hold |
 | `NODE_API_MAX_LIVE` | `20` | Live nodes (stopped ones included) one service may hold: `"<n>"` for every service or `"<service>=<n>,..."`. Past it a request is a `409 service_cap_reached` |
 | `NODE_LIMIT_MAX_CPU_PERCENT` | `100` | Highest `limits.cpuPercent` a node request may ask for (share of the whole VM), and the cap of a request that names none |
@@ -196,6 +196,33 @@ in a request). Set all of `NODE_HETZNER_TOKEN`, `NODE_HETZNER_LOCATION`,
 | `NODE_HETZNER_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each node server downloads at first boot |
 | `NODE_HETZNER_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the server does not start its agent |
 
+### OVH nodes
+
+The third node provider of the internal node API (`"provider": "ovh"` in a
+request), and the cloud of `PROVISIONER_DRIVER=ovh`. Set all of
+`OVH_ENDPOINT`, `OVH_APPLICATION_KEY`, `OVH_APPLICATION_SECRET`,
+`OVH_CONSUMER_KEY`, `OVH_CLOUD_PROJECT_SERVICE`, `OVH_REGION`,
+`OVH_AGENT_BUNDLE_URL` and `OVH_AGENT_BUNDLE_SHA256`, or no `OVH_*` variable
+at all: with only some the API refuses to start and names the missing ones
+(never a value). See [OVH nodes](/docs/self-hosting/ovh-nodes).
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `OVH_ENDPOINT` | – | OVH API of the account: `eu`, `ca` or `us` |
+| `OVH_APPLICATION_KEY` | – | Sensitive. Application key of the OVH API application. Redacted from job logs |
+| `OVH_APPLICATION_SECRET` | – | Sensitive. Application secret of the OVH API application. Redacted from job logs |
+| `OVH_CONSUMER_KEY` | – | Sensitive. Consumer key granted to the application, with rights on `/cloud/project/<project id>/*` only. Redacted from job logs |
+| `OVH_CLOUD_PROJECT_SERVICE` | – | Public Cloud project id (the `serviceName` of the API paths) |
+| `OVH_REGION` | – | Default region of a node and the region of every game server, for example `gra11`. Changing it while game servers exist strands their volumes in the old region |
+| `OVH_REGIONS` | – | Comma-separated further regions a node request may name |
+| `OVH_NODE_FLAVOR` | `b2-7` | Default flavor of a node |
+| `OVH_NODE_FLAVORS` | – | Comma-separated further flavors a node request may ask for |
+| `OVH_IMAGE` | `Ubuntu 24.04` | Image name of every VM |
+| `OVH_NODE_VOLUME_GB` | `10` | Size of each node's volume (10 to 1000 GB), which keeps the workload data and the agent state while the node is stopped |
+| `OVH_NODE_INBOUND_SOURCES` | – | Comma-separated gateway IPv4 addresses or CIDRs (never `/0`) a node's ports are open to; unset, a node's ports accept nothing |
+| `OVH_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each VM downloads at first boot |
+| `OVH_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the VM does not start its agent |
+
 ### Node HTTPS names
 
 All optional and off by default. Without `NODE_HTTPS_DOMAIN` no node has a
@@ -207,7 +234,7 @@ public IPv4 (not with `AZURE_NODE_PUBLIC_IP=false`). See
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `NODE_HTTPS_DOMAIN` | – | DNS name the nodes are named under, for example `node.example.com` (a node is `<id>.node.example.com`) |
+| `NODE_HTTPS_DOMAIN` | – | DNS name the nodes are named under, for example `node.yourdomain.com` (a node is `<id>.node.yourdomain.com`) |
 | `NODE_HTTPS_TLS` | `acme` | Where a node's certificate comes from. `acme`: each node gets its own from an ACME CA with the TLS-ALPN challenge on 443 (nothing on port 80; the records must be DNS-only and 443 open to everyone). `provided`: `NODE_HTTPS_CERT` and `NODE_HTTPS_KEY` on every node. `internal`: self-signed on the node, for a proxy in front that does not check it |
 | `NODE_HTTPS_ACME_CA` | Let's Encrypt production | `acme` only: `https://` URL of the ACME directory |
 | `NODE_HTTPS_ACME_EMAIL` | – | `acme` only: contact address of the nodes' ACME accounts |

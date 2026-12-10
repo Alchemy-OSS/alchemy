@@ -1,4 +1,5 @@
 import { SERVER_ADDON_METERS } from "@alchemy/shared/addon-meters";
+import { addonPrice } from "@alchemy/shared/addon-prices";
 import { addonMeterHourlyCents } from "@alchemy/shared/addons";
 import type { UsageMeterState } from "@alchemy/shared/plans";
 
@@ -23,6 +24,8 @@ export interface AddonMeter {
 	legacyJournalKey?: "staticIp";
 	/** Usage price per unit and hour in cents (monthly minimum). */
 	priceHourlyCents: number;
+	/** Price per unit and month in cents (the add-on's monthly usage cap). */
+	priceMonthlyCents: number;
 	/** Usage record fields `minutes<key>`, `reportedMinutes<key>`, `inflightMinutes<key>`. */
 	recordKey: string;
 	/** Server fields `billed` and `units` read (meter projection). */
@@ -42,6 +45,9 @@ function handlerMeter(handler: AddonHandler): AddonMeter {
 		get priceHourlyCents() {
 			return handler.addon.priceHourlyCents;
 		},
+		get priceMonthlyCents() {
+			return handler.addon.priceMonthlyCents;
+		},
 		recordKey,
 		select,
 		state: handler.addon.meterState as UsageMeterState,
@@ -57,6 +63,7 @@ function resourceMeter(
 		billed: (server) => resourceAddonUnits(server, meter.id) > 0,
 		id: meter.id,
 		priceHourlyCents: addonMeterHourlyCents(meter.meterState),
+		priceMonthlyCents: addonPrice(meter.id)?.monthlyCents ?? 0,
 		recordKey: meter.recordKey,
 		select: { [ADDON_UNITS_FIELD]: 1 },
 		state: meter.meterState,

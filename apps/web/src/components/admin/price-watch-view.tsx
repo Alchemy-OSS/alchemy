@@ -23,7 +23,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import {
 	Table,
 	TableBody,
@@ -39,6 +38,7 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
+import { LoadingPart, SkeletonOf } from "@/components/skullet";
 import {
 	formatCost,
 	formatItemPrice,
@@ -57,6 +57,7 @@ import { routes } from "@/lib/routes";
 import { useAccount } from "@/lib/use-billing";
 
 import { NotAnOperator } from "./not-an-operator";
+import { SAMPLE_PRICE_WATCH } from "./skeleton-samples";
 
 const POLL_MS = 60_000;
 const TONE_CLASS = {
@@ -165,7 +166,7 @@ function ItemsTable({ view }: { view: PriceWatchAdmin }) {
 								<TableCell
 									className={cn(
 										"text-right tabular-nums",
-										TONE_CLASS[marginTone(item.margin)]
+										TONE_CLASS[marginTone(item.margin, item.floor)]
 									)}
 								>
 									{formatMargin(item.margin)}
@@ -276,76 +277,80 @@ export function PriceWatchView() {
 	}, [run]);
 	const refresh = useCallback(() => view.refetch(), [view]);
 
-	if (account.isPending) {
-		return (
-			<div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-				<Skeleton className="h-64 rounded-md" />
-			</div>
-		);
-	}
-	if (!isAdmin) {
+	if (!(account.isPending || isAdmin)) {
 		return <NotAnOperator />;
 	}
 	const { data } = view;
 	return (
 		<div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-10 sm:px-6">
-			<div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-				<div>
-					<h1 className="font-semibold text-2xl tracking-tight">Prices</h1>
-					<p className="mt-1 text-muted-foreground text-sm">
-						Hetzner costs against our prices, checked every 6 hours.{" "}
-						<Link className="underline" href={routes.admin}>
-							Fleet
-						</Link>
-					</p>
-				</div>
-				<div className="flex gap-2">
-					<Button
-						aria-label="Refresh"
-						disabled={view.isFetching}
-						onClick={refresh}
-						size="icon-sm"
-						variant="outline"
-					>
-						<RefreshCw className={cn(view.isFetching && "animate-spin")} />
-					</Button>
-					<Button disabled={run.isPending} onClick={runNow} variant="outline">
-						{run.isPending ? <Loader2 className="animate-spin" /> : <Play />}
-						Run now
-					</Button>
-					{data?.summary.status === "suspect" ? (
-						<Button disabled={run.isPending} onClick={openAccept}>
-							Accept Hetzner's prices
+			<LoadingPart
+				id="admin-prices-header"
+				label="Loading prices"
+				loading={account.isPending}
+			>
+				<div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+					<div>
+						<h1 className="font-semibold text-2xl tracking-tight">Prices</h1>
+						<p className="mt-1 text-muted-foreground text-sm">
+							Hetzner costs against our prices, checked every 6 hours.{" "}
+							<Link className="underline" href={routes.admin}>
+								Fleet
+							</Link>
+						</p>
+					</div>
+					<div className="flex gap-2">
+						<Button
+							aria-label="Refresh"
+							disabled={view.isFetching}
+							onClick={refresh}
+							size="icon-sm"
+							variant="outline"
+						>
+							<RefreshCw className={cn(view.isFetching && "animate-spin")} />
 						</Button>
-					) : null}
-					<AlertDialog onOpenChange={setAccepting} open={accepting}>
-						<AlertDialogContent>
-							<AlertDialogHeader>
-								<AlertDialogTitle>Accept Hetzner's prices?</AlertDialogTitle>
-								<AlertDialogDescription>
-									Check the new prices in the Hetzner console first. Accepting
-									uses what Hetzner returns now, raises our prices where the
-									margin needs it and resumes paused sales once they are live.
-								</AlertDialogDescription>
-							</AlertDialogHeader>
-							<AlertDialogFooter>
-								<AlertDialogCancel>Cancel</AlertDialogCancel>
-								<AlertDialogAction onClick={accept}>Accept</AlertDialogAction>
-							</AlertDialogFooter>
-						</AlertDialogContent>
-					</AlertDialog>
+						<Button disabled={run.isPending} onClick={runNow} variant="outline">
+							{run.isPending ? <Loader2 className="animate-spin" /> : <Play />}
+							Run now
+						</Button>
+						{data?.summary.status === "suspect" ? (
+							<Button disabled={run.isPending} onClick={openAccept}>
+								Accept Hetzner's prices
+							</Button>
+						) : null}
+						<AlertDialog onOpenChange={setAccepting} open={accepting}>
+							<AlertDialogContent>
+								<AlertDialogHeader>
+									<AlertDialogTitle>Accept Hetzner's prices?</AlertDialogTitle>
+									<AlertDialogDescription>
+										Check the new prices in the Hetzner console first. Accepting
+										uses what Hetzner returns now, raises our prices where the
+										margin needs it and resumes paused sales once they are live.
+									</AlertDialogDescription>
+								</AlertDialogHeader>
+								<AlertDialogFooter>
+									<AlertDialogCancel>Cancel</AlertDialogCancel>
+									<AlertDialogAction onClick={accept}>Accept</AlertDialogAction>
+								</AlertDialogFooter>
+							</AlertDialogContent>
+						</AlertDialog>
+					</div>
 				</div>
-			</div>
-			{data ? (
-				<>
-					<Summary view={data} />
-					<Problems view={data} />
-					<ItemsTable view={data} />
-					<VersionsTable versions={data.versions} />
-				</>
-			) : (
-				<Skeleton className="h-64 rounded-md" />
-			)}
+			</LoadingPart>
+			<SkeletonOf
+				data={data}
+				id="admin-prices"
+				label="Loading prices"
+				sample={SAMPLE_PRICE_WATCH}
+			>
+				{(value) => (
+					<div className="space-y-6">
+						<Summary view={value} />
+						<Problems view={value} />
+						<ItemsTable view={value} />
+						<VersionsTable versions={value.versions} />
+					</div>
+				)}
+			</SkeletonOf>
 		</div>
 	);
 }

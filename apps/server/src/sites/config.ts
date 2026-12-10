@@ -130,7 +130,8 @@ export function sitesSettings(
 		// In production the API and the sites process run in different
 		// containers, so files on a local disk would not be shared: a bucket
 		// is needed there.
-		enabled: zone !== null && (s3 !== null || platform.nodeEnv !== "production"),
+		enabled:
+			zone !== null && (s3 !== null || platform.nodeEnv !== "production"),
 		port: parsePort(blank(env.SITES_PORT)),
 		s3,
 		zone,

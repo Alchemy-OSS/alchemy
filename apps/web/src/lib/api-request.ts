@@ -24,9 +24,10 @@ export class ApiRequestError extends Error {
 		status: number,
 		code: string,
 		message: string,
-		details?: unknown
+		details?: unknown,
+		options?: ErrorOptions
 	) {
-		super(message);
+		super(message, options);
 		this.status = status;
 		this.code = code;
 		this.details = details;
@@ -45,6 +46,20 @@ export function apiErrorFromBody(
 ): ApiRequestError {
 	const { code, details, message } = clientApiError(text);
 	return new ApiRequestError(status, code, message, details);
+}
+
+/**
+ * The error of a request that never got an answer (offline, DNS, or an edge
+ * page without CORS headers). `cause` keeps what `fetch` threw.
+ */
+function networkError(cause: unknown): ApiRequestError {
+	return new ApiRequestError(
+		0,
+		NETWORK_ERROR_CODE,
+		NETWORK_ERROR_TEXT,
+		undefined,
+		{ cause }
+	);
 }
 
 export type Json = Record<string, unknown> | unknown[];
@@ -98,7 +113,7 @@ export async function request<T>(
 		if (error instanceof Error && error.name === "AbortError") {
 			throw error;
 		}
-		throw new ApiRequestError(0, NETWORK_ERROR_CODE, NETWORK_ERROR_TEXT);
+		throw networkError(error);
 	}
 	if (!res.ok) {
 		throw apiErrorFromBody(res.status, await res.text().catch(() => ""));

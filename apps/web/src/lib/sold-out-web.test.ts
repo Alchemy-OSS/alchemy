@@ -20,35 +20,36 @@ import { planPriceLabel } from "./plans-view";
 
 const PER_HOUR = /\/h$/;
 
-const blazeOutInNbg: Pick<PlanAvailabilityResponse, "plans"> = {
-	plans: { blaze: ["fsn1", "hel1", "sin"], colossus: ["nbg1"] },
+/** Blaze has stock only outside Helsinki, the one open region (pricing v3). */
+const blazeOutInHel: Pick<PlanAvailabilityResponse, "plans"> = {
+	plans: { blaze: ["fsn1", "nbg1", "sin"], colossus: ["hel1"] },
 };
 
 describe("sold out: what is in stock instead", () => {
-	test("suggestions are worked out from live stock, nearest open region first", () => {
+	test("suggestions are worked out from live stock, never in a closed region", () => {
 		const options = soldOutSuggestions({
-			availability: blazeOutInNbg,
-			location: "nbg1",
+			availability: blazeOutInHel,
+			location: "hel1",
 			planId: "blaze",
 			plans: SELLABLE_PLAN_LIST,
 			salePauses: NO_SALE_PAUSES,
 		});
+		// Germany has Blaze stock but is closed: only the bigger plan here.
 		expect(options.map((option) => [option.kind, option.location])).toEqual([
-			["same_plan_elsewhere", "fsn1"],
-			["next_plan_here", "nbg1"],
+			["next_plan_here", "hel1"],
 		]);
-		const [, bigger] = options;
+		const [bigger] = options;
 		expect(bigger?.planId).toBe("colossus");
 		expect(bigger?.priceMonthlyCents).toBe(
-			planPricesIn(PLANS.colossus, "nbg1").priceMonthlyCents
+			planPricesIn(PLANS.colossus, "hel1").priceMonthlyCents
 		);
 	});
 
 	test("a plan paused by the price watch is left out", () => {
 		expect(
 			soldOutSuggestions({
-				availability: blazeOutInNbg,
-				location: "nbg1",
+				availability: blazeOutInHel,
+				location: "hel1",
 				planId: "blaze",
 				plans: SELLABLE_PLAN_LIST,
 				salePauses: {
@@ -56,28 +57,28 @@ describe("sold out: what is in stock instead", () => {
 					plans: [{ planId: "colossus", zone: "eu" }],
 				},
 			}).map((option) => option.planId)
-		).toEqual(["blaze"]);
+		).toEqual([]);
 	});
 
 	test("the API's own alternatives win; without stock data nothing is guessed", () => {
 		const fromApi = [
 			{
 				kind: "next_plan_here" as const,
-				location: "nbg1" as const,
+				location: "hel1" as const,
 				planId: "colossus" as const,
-				...planPricesIn(PLANS.colossus, "nbg1"),
+				...planPricesIn(PLANS.colossus, "hel1"),
 			},
 		];
 		expect(
 			soldOutSuggestions({
-				availability: blazeOutInNbg,
+				availability: blazeOutInHel,
 				details: {
 					alternatives: fromApi,
-					location: "nbg1",
+					location: "hel1",
 					planId: "blaze",
 					reason: "sold_out",
 				},
-				location: "nbg1",
+				location: "hel1",
 				planId: "blaze",
 				plans: SELLABLE_PLAN_LIST,
 				salePauses: NO_SALE_PAUSES,
@@ -86,7 +87,7 @@ describe("sold out: what is in stock instead", () => {
 		expect(
 			soldOutSuggestions({
 				availability: undefined,
-				location: "nbg1",
+				location: "hel1",
 				planId: "blaze",
 				plans: SELLABLE_PLAN_LIST,
 				salePauses: NO_SALE_PAUSES,

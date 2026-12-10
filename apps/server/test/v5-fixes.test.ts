@@ -27,7 +27,7 @@ import {
 import { wakerNodeToken } from "@alchemy/shared/waker-token";
 import mongoose from "mongoose";
 
-import { vmRoundUpMinutes } from "../src/billing/usage";
+import { vmRoundUpMinutes } from "../src/billing/usage-apply";
 import { migrateTrialAllowance } from "../src/migrations/trial-allowance";
 import { LocalDriver } from "../src/provisioner/drivers/local";
 import { IDLE_HIBERNATE_REASON } from "../src/provisioner/queue";
@@ -93,7 +93,7 @@ const errorOf = async (response: Response) =>
 const TRIAL_INPUT = {
 	acceptEula: true,
 	gameId: "minecraft-java",
-	location: "fsn1",
+	location: "hel1",
 	name: "Free one",
 	planId: "spark",
 	trial: true,

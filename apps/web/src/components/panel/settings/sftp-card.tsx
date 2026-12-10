@@ -11,7 +11,6 @@ import {
 	CardTitle,
 } from "@alchemy/ui/components/card";
 import { Label } from "@alchemy/ui/components/label";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { Switch } from "@alchemy/ui/components/switch";
 import { useQuery } from "@tanstack/react-query";
 import { KeyRound } from "lucide-react";
@@ -19,6 +18,7 @@ import Link from "next/link";
 import { useCallback, useId } from "react";
 
 import { CopyButton } from "@/components/copy-button";
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { panelKeys } from "@/lib/panel/queries";
@@ -26,6 +26,7 @@ import { routes } from "@/lib/routes";
 import { useFeatures } from "@/lib/use-billing";
 
 import { usePanel } from "../panel-context";
+import { SAMPLE_SFTP_INFO } from "./skeleton-samples";
 import { useServerUpdate } from "./use-server-update";
 
 const REASON_TEXT: Record<NonNullable<SftpServerInfoDto["reason"]>, string> = {
@@ -63,24 +64,7 @@ function DetailRow({
 	);
 }
 
-function ConnectionDetails() {
-	const { server } = usePanel();
-	const query = useQuery({
-		queryFn: () => api.sftp.server(server.id),
-		queryKey: panelKeys.sftp(server.id),
-		retry: false,
-	});
-	if (query.isPending) {
-		return <Skeleton className="h-28" />;
-	}
-	if (query.isError) {
-		return (
-			<p className="text-muted-foreground text-xs">
-				Connection details are unavailable: {errorMessage(query.error)}
-			</p>
-		);
-	}
-	const info = query.data;
+function ConnectionInfo({ info }: { info: SftpServerInfoDto }) {
 	return (
 		<div className="grid gap-3">
 			{info.reason ? (
@@ -114,6 +98,32 @@ function ConnectionDetails() {
 				</Button>
 			</p>
 		</div>
+	);
+}
+
+function ConnectionDetails() {
+	const { server } = usePanel();
+	const query = useQuery({
+		queryFn: () => api.sftp.server(server.id),
+		queryKey: panelKeys.sftp(server.id),
+		retry: false,
+	});
+	if (query.isError) {
+		return (
+			<p className="text-muted-foreground text-xs">
+				Connection details are unavailable: {errorMessage(query.error)}
+			</p>
+		);
+	}
+	return (
+		<SkeletonOf
+			data={query.data}
+			id="panel-sftp-details"
+			label="Loading connection details"
+			sample={SAMPLE_SFTP_INFO}
+		>
+			{(info) => <ConnectionInfo info={info} />}
+		</SkeletonOf>
 	);
 }
 

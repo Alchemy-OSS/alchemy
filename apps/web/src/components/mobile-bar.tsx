@@ -1,7 +1,6 @@
 "use client";
 
 import { GAME_GROUPS } from "@alchemy/shared/game-groups";
-import { GITHUB_URL } from "@alchemy/shared/github";
 import {
 	Sheet,
 	SheetContent,
@@ -10,32 +9,21 @@ import {
 	SheetTitle,
 } from "@alchemy/ui/components/sheet";
 import { cn } from "@alchemy/ui/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
 import {
 	BookOpen,
-	CreditCard,
 	Gamepad2,
-	HardDriveUpload,
 	House,
-	KeyRound,
-	LayoutDashboard,
-	LifeBuoy,
-	LogIn,
-	LogOut,
 	type LucideIcon,
 	Menu,
 	Plus,
 	Search,
 	Server,
-	Shield,
-	ShieldCheck,
 	Tag,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { paletteStore } from "@/lib/command-palette";
@@ -45,15 +33,19 @@ import {
 	type MobileBarMode,
 	mobileBarMode,
 	publicBarItems,
-	signInHref,
 } from "@/lib/mobile-bar";
 import { routes } from "@/lib/routes";
 import { DOCS_URL } from "@/lib/site";
-import { useAccount, useBillingEnabled, useFeatures } from "@/lib/use-billing";
 
 import { GameIcon } from "./game-icon";
-import { GithubMark, StarCount } from "./github-link";
-import { ThemeSwitch } from "./mobile-theme-switch";
+import {
+	BAR_NAV,
+	BarItemBody,
+	BAR_ITEM as ITEM,
+	SHEET_ROW as ROW,
+	BOTTOM_SHEET as SHEET,
+} from "./mobile-bar-parts";
+import { MoreContent } from "./mobile-more-content";
 
 /*
  * The bottom bar that takes the header's place on phones (below `md`, where
@@ -61,6 +53,10 @@ import { ThemeSwitch } from "./mobile-theme-switch";
  * decided in lib/mobile-bar.ts. Everything the header offers stays within
  * reach: the command palette through "Jump to", and the account, support,
  * GitHub, the theme and signing in or out in the "More" sheet.
+ *
+ * A panel with sections of its own (the operator panel, a server panel)
+ * puts its tab bar (panel-tab-bar.tsx) in this bar's place: the bar steps
+ * aside while one is on the page.
  *
  * The bar's height is published as `--mobile-bar-height` (see
  * packages/ui/src/styles/globals.css); the page and anything resting on the
@@ -77,17 +73,6 @@ const ICONS: Record<string, LucideIcon> = {
 	pricing: Tag,
 	servers: Server,
 };
-
-/** One place in the bar: 56px high and a fifth of the bar wide. */
-const ITEM =
-	"relative flex h-14 w-full flex-col items-center justify-center gap-0.5 rounded-md text-[11px] text-muted-foreground leading-4 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-expanded:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground";
-
-/** A row of a sheet: 48px high, icon first. */
-const ROW =
-	"flex min-h-12 w-full items-center gap-3 rounded-md px-2 text-left text-[15px] outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:font-medium [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
-
-const SHEET =
-	"max-h-[85svh] gap-0 overflow-y-auto rounded-t-xl pb-[max(env(safe-area-inset-bottom),1rem)]";
 
 type OpenSheet = "games" | "more" | null;
 
@@ -116,20 +101,13 @@ function BarFade() {
 	);
 }
 
-/** Icon and label; the current page reads in full colour and a bolder line. */
 function ItemBody({ item }: { item: MobileBarItem }) {
-	const Icon = ICONS[item.id] ?? Menu;
 	return (
-		<>
-			<span className="flex h-7 w-12 items-center justify-center">
-				<Icon
-					aria-hidden
-					className="size-5"
-					strokeWidth={item.active ? 2 : 1.75}
-				/>
-			</span>
-			<span>{item.label}</span>
-		</>
+		<BarItemBody
+			active={item.active}
+			icon={ICONS[item.id] ?? Menu}
+			label={item.label}
+		/>
 	);
 }
 
@@ -296,174 +274,6 @@ function GamesSheet({
 	);
 }
 
-function Divider() {
-	return <div className="mx-2 my-2 border-t" />;
-}
-
-/**
- * What the header's account menu, phone menu and theme switch held. The
- * account rows mirror components/user-menu.tsx; keep the two in step.
- */
-function MoreContent({
-	githubStars,
-	mode,
-}: {
-	githubStars: number | null;
-	mode: MobileBarMode;
-}) {
-	const router = useRouter();
-	const pathname = usePathname();
-	const queryClient = useQueryClient();
-	const { data: session } = authClient.useSession();
-	const billingEnabled = useBillingEnabled();
-	const account = useAccount(Boolean(session));
-	const features = useFeatures();
-	const signIn = signInHref(pathname);
-	const page = (href: string) => (pathname === href ? "page" : undefined);
-
-	const openBillingPortal = useCallback(async () => {
-		try {
-			const { error } = await authClient.customer.portal();
-			if (error) {
-				toast.error(error.message ?? "Could not open the billing portal");
-			}
-		} catch {
-			toast.error("Could not open the billing portal");
-		}
-	}, []);
-
-	const signOut = useCallback(() => {
-		authClient.signOut({
-			fetchOptions: {
-				onSuccess: () => {
-					queryClient.clear();
-					router.push(routes.home);
-				},
-			},
-		});
-	}, [queryClient, router]);
-
-	return (
-		<div className="px-2">
-			{session ? (
-				<>
-					<div className="px-2 pb-1">
-						<p className="truncate font-medium text-[15px]">
-							{session.user.name}
-						</p>
-						<p className="truncate text-[13px] text-muted-foreground">
-							{session.user.email}
-						</p>
-					</div>
-					<Divider />
-					<Link
-						aria-current={page(routes.dashboard)}
-						className={ROW}
-						href={routes.dashboard}
-					>
-						<LayoutDashboard aria-hidden /> Dashboard
-					</Link>
-					{billingEnabled ? (
-						<button className={ROW} onClick={openBillingPortal} type="button">
-							<CreditCard aria-hidden /> Billing
-						</button>
-					) : null}
-					{account.data ? (
-						<>
-							<Link
-								aria-current={page(routes.accountSecurity)}
-								className={ROW}
-								href={routes.accountSecurity}
-							>
-								<ShieldCheck aria-hidden /> Security
-							</Link>
-							<Link
-								aria-current={page(routes.accountApiKeys)}
-								className={ROW}
-								href={routes.accountApiKeys}
-							>
-								<KeyRound aria-hidden /> API keys
-							</Link>
-						</>
-					) : null}
-					{account.data && features.sftp ? (
-						<Link
-							aria-current={page(routes.accountSftp)}
-							className={ROW}
-							href={routes.accountSftp}
-						>
-							<HardDriveUpload aria-hidden /> SFTP
-						</Link>
-					) : null}
-					{account.data?.isAdmin ? (
-						<Link
-							aria-current={page(routes.admin)}
-							className={ROW}
-							href={routes.admin}
-						>
-							<Shield aria-hidden /> Operator
-						</Link>
-					) : null}
-					<Divider />
-				</>
-			) : null}
-			{!session && signIn ? (
-				<Link className={ROW} href={signIn as Route}>
-					<LogIn aria-hidden /> Sign in
-				</Link>
-			) : null}
-			{mode === "app" ? (
-				<>
-					<Link className={ROW} href={routes.home}>
-						<House aria-hidden /> Home
-					</Link>
-					<Link className={ROW} href={routes.pricing}>
-						<Tag aria-hidden /> Pricing
-					</Link>
-				</>
-			) : null}
-			{mode === "public" && DOCS_URL ? (
-				<a className={ROW} href={DOCS_URL}>
-					<BookOpen aria-hidden /> Docs
-				</a>
-			) : null}
-			<Link
-				aria-current={page(routes.support)}
-				className={ROW}
-				href={routes.support}
-			>
-				<LifeBuoy aria-hidden /> Support
-			</Link>
-			<a
-				className={cn(ROW, "group")}
-				href={GITHUB_URL}
-				rel="noopener"
-				target="_blank"
-			>
-				<GithubMark className="size-5 shrink-0 text-foreground" />
-				<span className="flex-1">GitHub</span>
-				<span className="text-[13px] text-muted-foreground">
-					<StarCount stars={githubStars} />
-				</span>
-			</a>
-			<Divider />
-			<ThemeSwitch />
-			{session ? (
-				<>
-					<Divider />
-					<button
-						className={cn(ROW, "text-destructive [&>svg]:text-destructive")}
-						onClick={signOut}
-						type="button"
-					>
-						<LogOut aria-hidden /> Sign out
-					</button>
-				</>
-			) : null}
-		</div>
-	);
-}
-
 function MoreSheet({
 	githubStars,
 	mode,
@@ -524,9 +334,10 @@ export default function MobileBar({
 	return (
 		<>
 			<BarFade />
+			{/* A panel's tab bar (data-panel-tab-bar) takes this bar's place. */}
 			<nav
 				aria-label="Main"
-				className="fixed inset-x-0 bottom-0 z-40 pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
+				className={cn(BAR_NAV, "[html:has([data-panel-tab-bar])_&]:hidden")}
 				data-mobile-bar=""
 			>
 				<BarItems items={items} onOpen={setOpen} open={open} />

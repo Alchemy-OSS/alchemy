@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
 import { GAME_LIST, GAMES } from "@alchemy/shared/games";
-import { ALL_LOCATIONS, EU_LOCATIONS } from "@alchemy/shared/locations";
+import { ALL_LOCATIONS, LAUNCH_LOCATIONS } from "@alchemy/shared/locations";
 import { installOpenLocations } from "@alchemy/shared/open-locations";
 import {
   openLocationList,
@@ -28,7 +28,7 @@ import {
 
 describe("plan tables", () => {
   afterEach(() => {
-    installOpenLocations(EU_LOCATIONS);
+    installOpenLocations(LAUNCH_LOCATIONS);
   });
 
   test("the default table lists exactly the sellable plans, cheapest first", () => {
@@ -52,13 +52,13 @@ describe("plan tables", () => {
       cpu: "2 shared",
       hibernated: "0.2¢",
       memory: "4 GB",
-      monthly: "$29.99",
+      monthly: "$23.99",
       running: "5.5¢",
       serverType: "cpx22",
       status: "Sold",
       volume: "15 GB",
     });
-    expect(planRow(PLANS.colossus).monthly).toBe("$199.99");
+    expect(planRow(PLANS.colossus).monthly).toBe("$159.99");
     expect(planRow(PLANS.titan).cpu).toBe("8 dedicated");
   });
 
@@ -78,9 +78,9 @@ describe("plan tables", () => {
     expect(planServerTypes(PLANS.inferno)).toBe("ccx23");
   });
 
-  test("the plan table lists the EU locations of the Europe prices", () => {
-    expect(planRow(PLANS.inferno).locations).toBe("fsn1, nbg1, hel1");
-    expect(planRow(PLANS.spark).locations).toBe("fsn1, nbg1, hel1");
+  test("the plan table lists the open EU locations (Helsinki, pricing v3)", () => {
+    expect(planRow(PLANS.inferno).locations).toBe("hel1");
+    expect(planRow(PLANS.spark).locations).toBe("hel1");
   });
 });
 
@@ -98,13 +98,9 @@ describe("formatting", () => {
 });
 
 describe("locations", () => {
-  test("only the open regions (Europe) are listed", () => {
+  test("only the open region (Helsinki) is listed", () => {
     const rows = locationRows();
-    expect(rows.map((row) => row.code).sort()).toEqual([
-      "fsn1",
-      "hel1",
-      "nbg1",
-    ]);
+    expect(rows.map((row) => row.code)).toEqual(["hel1"]);
     expect(rows.map((row) => row.code)).toEqual(
       openLocationList().map((location) => location.id),
     );
@@ -172,7 +168,7 @@ describe("games", () => {
     const ids = GAME_LIST.map((game): string => game.id);
     for (const id of newer) {
       expect(ids).toContain(id);
-      expect(requireGame(id).id).toBe(id);
+      expect(requireGame(id).id as string).toBe(id);
     }
   });
 

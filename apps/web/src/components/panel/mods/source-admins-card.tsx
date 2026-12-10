@@ -25,7 +25,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@alchemy/ui/components/select";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import {
@@ -37,6 +36,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { panelKeys } from "@/lib/panel/queries";
@@ -51,6 +51,7 @@ import {
 } from "@/lib/panel/source-mods";
 
 import { usePanel } from "../panel-context";
+import { SAMPLE_SOURCE_ADMINS } from "./skeleton-samples";
 
 function RoleSelect({
 	label,
@@ -351,22 +352,29 @@ export function SourceAdminsCard({ target }: { target: SourceModTarget }) {
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="grid gap-4 py-4">
-				{query.isPending ? (
-					<Skeleton className="h-24 w-full rounded-md" />
-				) : null}
 				{query.isError ? (
 					<p className="text-destructive text-sm">
 						{errorMessage(query.error)}
 					</p>
-				) : null}
-				{query.isSuccess ? (
-					<AdminsEditor
-						path={query.data.path}
-						saved={query.data.admins}
-						target={target}
-						unmanaged={query.data.unmanaged}
-					/>
-				) : null}
+				) : (
+					<SkeletonOf
+						data={query.data}
+						id="panel-source-admins"
+						label="Loading admins"
+						sample={SAMPLE_SOURCE_ADMINS}
+					>
+						{(data) => (
+							<div className="grid gap-4">
+								<AdminsEditor
+									path={data.path}
+									saved={data.admins}
+									target={target}
+									unmanaged={data.unmanaged}
+								/>
+							</div>
+						)}
+					</SkeletonOf>
+				)}
 			</CardContent>
 		</Card>
 	);

@@ -4,17 +4,22 @@ import { errorMessage } from "../lib/logger";
 import { ArmError } from "./arm-client";
 import { hetznerErrorCode } from "./hetzner-nodes";
 import { NodeNameError } from "./node-names";
+import { OvhApiError } from "./ovh-api";
+import { OvhCapacityError } from "./ovh-nodes";
 import { providerRefusalOf } from "./provider-refusal";
 
 /**
  * The machine-readable reason (`errorCode`) of a provider failure, next to
  * its text (`error`). A provider's refusal (./provider-refusal.ts) keeps
  * its own code; a name that could not be pointed at its node
- * (./node-names.ts) is `https_unavailable`; Azure's and Hetzner's codes
- * are matched here, once; every other failure is `internal`.
+ * (./node-names.ts) is `https_unavailable`; Azure's, Hetzner's and OVH's
+ * codes are matched here, once; every other failure is `internal`.
  */
 
 const QUOTA_TEXT = /quota/i;
+/** OVH's words for "the region has no room for this flavor now". */
+const OVH_CAPACITY_TEXT =
+	/out of stock|(insufficient|not enough) (capacity|resources)/i;
 
 /** Longest `error` kept on a node. */
 export const ERROR_MAX_CHARS = 500;
@@ -68,6 +73,17 @@ export function nodeFailureOf(error: unknown): NodeFailure {
 		}
 		if (HETZNER_QUOTA_CODES.has(hetznerCode)) {
 			return { code: "quota_exceeded", message };
+		}
+	}
+	if (error instanceof OvhCapacityError) {
+		return { code: error.code, message };
+	}
+	if (error instanceof OvhApiError) {
+		if (error.status === 429 || QUOTA_TEXT.test(error.message)) {
+			return { code: "quota_exceeded", message };
+		}
+		if (OVH_CAPACITY_TEXT.test(error.message)) {
+			return { code: "capacity_unavailable", message };
 		}
 	}
 	if (error instanceof ArmError) {

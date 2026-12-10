@@ -31,6 +31,7 @@ All amounts are USD cents excluding VAT.
 | Static IP add-on | One Floating IPv4 per month, for every hour the server exists |
 
 - **Gross margin** = (price − cost) ÷ price, before payment fees.
+<<<<<<< origin/port/regions-1210
 - **Net margin** = (price − fee − cost) ÷ (price − fee), after Polar's fee on one
   invoice (`POLAR_FEE`, `polarFeeCents`). Polar's Starter plan takes 5% + 50¢ per
   transaction, plus 1.5% for a card issued outside the US, and takes the
@@ -43,6 +44,47 @@ All amounts are USD cents excluding VAT.
   reported but never fail the check.
 - The unit tests also require every sellable plan to keep at least 5% **net** margin
   running all month, and every usage rate to be at least 1.15 × its cost.
+||||||| a627ddc0
+- **Net margin** = (price × 0.93 − 50¢ − cost) ÷ (price × 0.93 − 50¢): after Polar's
+  fee of 7% + 50¢ per invoice.
+- **The gate:** every price **on sale** (each sellable plan's monthly, running and
+  hibernated price, and both add-on prices) needs at least
+  <Fact name="minSellableMargin" /> gross margin. Retired plans (Large Dedicated, Extra Large Dedicated) are
+  reported but never fail the check.
+- The unit tests also require every sellable plan to keep at least 5% **net** margin
+  running all month, and every usage rate to be at least 1.15 × its cost.
+=======
+- **Net margin** = (price × 0.93 − 50¢ − cost) ÷ (price × 0.93 − 50¢): after Polar's
+  fee of 7% + 50¢ per invoice.
+- **Cap margin** = (price − sale fees − cost × 1.02) ÷ price, for a monthly price.
+  The sale fees are the worst case of one sale: 10.8% of the price + 50¢ per invoice.
+  The cost is the month at the **spot** rate (below), plus 2% for drift.
+- **The gate has two floors.** Each sellable plan's monthly price is a cap on an
+  always-on month and carries a thin margin on purpose: it needs at least 2%
+  **cap margin**. Every other price **on sale** (running and hibernated rates, both
+  add-on prices) needs at least <Fact name="minSellableMargin" /> gross margin.
+  Retired plans (Large Dedicated, Extra Large Dedicated) are reported but never fail
+  the check.
+- The unit tests also require every usage rate to be at least 1.15 × its cost.
+
+### Worst-case sale fees
+
+Polar takes its fee from the total the customer pays, tax included. Prices are
+tax-exclusive, so tax is added on top and the fee grows with it. The check assumes
+the worst case for every sale:
+
+| Fee | Of the price |
+| --- | --- |
+| Polar, 5%, on the total with the highest EU VAT (27%) | 6.35% |
+| Non-US card, 1.5%, on the same total | 1.905% |
+| Payouts and currency exchange | 1.5% |
+| Refunds and disputes reserve | 1% |
+| **Total, rounded up** | **10.8%**, plus 50¢ per invoice |
+
+Every Polar price Alchemy creates is **tax-exclusive** (`tax_behavior: "exclusive"`):
+local tax is added at checkout and never comes out of the price. The price watch
+creates prices that way and replaces any price that is not, even at the same amount.
+>>>>>>> origin/merge/alchemy-1210
 
 Things that make costs move:
 
@@ -53,6 +95,7 @@ Things that make costs move:
   already exist. Because wakes, plan changes and some redeploys create new VMs, the
   platform always pays the **current** price list. Re-run the check whenever Hetzner
   announces a price change.
+<<<<<<< origin/port/regions-1210
 - **Exchange rate.** Hetzner bills in EUR. The script converts with a buffered rate of
   1.19 USD per EUR; if EUR/USD rises above that, margins shrink.
 - **Location.** Hetzner's prices differ per location, so plan prices do too.
@@ -65,6 +108,29 @@ Things that make costs move:
   `planInLocation` apply it. The asleep price does not scale: it covers only the
   Volume, which costs the same everywhere. The check runs for every zone, against
   that zone's own costs from the offer table.
+||||||| a627ddc0
+- **Exchange rate.** Hetzner bills in EUR. The script converts with a buffered rate of
+  1.19 USD per EUR; if EUR/USD rises above that, margins shrink.
+- **Location.** Hetzner's prices differ per location, so plan prices do too. The
+  prices in `plans.ts` are the **Europe base**, costed on the most expensive EU
+  location (Nuremberg and Falkenstein; Helsinki is about 15% cheaper). Other price
+  zones multiply them (`PRICE_ZONES`): Singapore × 1.35, United States × 1.8. The
+  script checks every zone that has a sellable plan against that zone's own costs.
+=======
+- **Exchange rate.** Hetzner bills in EUR. Running and asleep rates and add-ons are
+  converted with a buffered rate of 1.19 USD per EUR. Monthly caps are converted at
+  the **spot** rate: the higher of today's ECB reference rate and 1.0957, the rate
+  the caps were set at. A euro above 1.0957 shows in the cap margin at once.
+- **Location.** Hetzner's prices differ per location, so plan prices do too. The
+  prices in `plans.ts` are the **Europe base**, costed on Helsinki (`hel1`), the
+  only location open for new servers (`LAUNCH_LOCATIONS`). Nuremberg and
+  Falkenstein cost more, so a plan sold out in Helsinki is shown as unavailable for
+  Europe and never placed there instead; a plan change of a server outside Helsinki
+  is refused the same way. Other price zones multiply the base (`PRICE_ZONES`):
+  Singapore × 1.35, United States × 1.8. The script checks every zone with an open
+  location against that zone's own costs; Singapore needs its own prices before it
+  opens, since × 1.35 is below its cost at these caps.
+>>>>>>> origin/merge/alchemy-1210
 - **Server line.** Since 2026-11-28 every sellable plan runs on Regular Performance
   CPX (`cpx22`, `cpx32`, `cpx42`, `cpx62` in Europe and Singapore). The
   cost-optimized CX line is almost never in stock; it costs about a quarter of CPX,
@@ -120,9 +186,10 @@ it as `not_applicable` and the prices in `plans.ts` stay in use.
 `platform_locks` lease) reads `GET /v1/pricing` through the customer project's
 request budget (it skips the read while the budget is at its reserve, so wakes
 come first) and the ECB daily EUR to USD reference rate. Costs are converted at the
-higher of the live rate and the buffered 1.19. It then costs every price on sale
+higher of the live rate and the buffered 1.19, and monthly caps at the spot rate
+(the higher of the live rate and 1.0957). It then costs every price on sale
 with the same core as the script: each sellable plan's monthly, running and asleep
-price in every sellable price zone, against the zone's most expensive location, and
+price in every sellable price zone, against the zone's most expensive open location, and
 every add-on with a Hetzner cost (the Static IP). A price field or add-on added to
 the tables in `plans.ts` or `addons.ts` is picked up without extra code. Every run
 is stored in MongoDB (`price_snapshots`) with the fetched prices and the diff
@@ -135,10 +202,11 @@ version: the API installs it at start and after each change, and `GET /api/catal
 carries it (`priceBook`, with the pause list in `salePauses`) for the panel, the
 pricing pages and other clients.
 
-**Automatic price rises.** When a cost (or the euro above the buffer) puts a price
-below the margin it had in version 0, the watch publishes a new version that restores
-that margin, at least <Fact name="minSellableMargin" /> plus 2 points, rounded up
-to the usual steps (monthly prices end in .99). Prices are never lowered
+**Automatic price rises.** When a cost (or the euro) puts a price below the margin it
+had in version 0, the watch publishes a new version that restores that margin, and
+at least its floor plus a band: <Fact name="minSellableMargin" /> plus 2 points for
+a rate or add-on, 2% plus 1 point of cap margin for a monthly cap. Prices are rounded
+up to the usual steps (monthly prices end in .99). Prices are never lowered
 automatically: a cost decrease is recorded and alerted only.
 
 **Polar follows, only when you allow it.** A new version goes live once Polar has
@@ -162,9 +230,10 @@ with it off.
   failing sync retries with a growing wait and alerts at the 1st, 4th, 16th failure
   and so on.
 
-**Sales pause, never existing servers.** An item below <Fact name="minSellableMargin" />
-(a plan in one price zone, or an add-on) cannot be bought, chosen as a plan change
-target or switched on until its margin is back at least 2 points above the floor:
+**Sales pause, never existing servers.** An item below its floor
+(<Fact name="minSellableMargin" /> gross, or 2% cap margin for a monthly cap; a plan
+in one price zone, or an add-on) cannot be bought, chosen as a plan change target or
+switched on until its margin is back above the floor by the same band:
 the API answers 409 `sale_paused` and the purchase screen, pricing page and add-on
 card show it as temporarily unavailable. Running servers and existing subscriptions
 keep working unchanged. A pause lasts until the new price is live in Polar.
@@ -204,6 +273,45 @@ the floor.
   `POST /internal/admin/v1/price-watch/run` and `POST /internal/admin/v1/price-watch/accept`
   with `Authorization: Bearer $ADMIN_TOKEN`.
 
+## The usage cap and VM churn
+
+In usage billing a server never pays more than its plan's monthly price in a UTC
+calendar month (each add-on at most its own monthly price). After a plan change the
+cap is the sum, over the days of the month, of the highest plan price that day,
+divided by the days in the month. The meter records the time past the cap but does
+not send it to Polar.
+
+The cap has to cover a server that sleeps and wakes often. Hetzner caps one VM at
+its monthly price, but every wake creates a new VM, billed per started hour, so a
+server that wakes all month never reaches Hetzner's monthly cap. The model in
+`packages/shared/src/economics-churn.ts` takes the most a capped customer can use:
+the server is on all month, split into N sessions a day, each a new VM ending on
+average half way into a started hour (with no wakes, one VM at Hetzner's monthly
+price). Gross margin at the cap (the plan's monthly price, snapshot of 2026-11-28):
+
+| Plan | Location | 0 wakes/day | 4 | 12 | 24 |
+| --- | --- | --- | --- | --- | --- |
+| Spark | Nuremberg, Falkenstein | 17.3% | −3.5% | −18.9% | −41.9% |
+| Ember | Nuremberg, Falkenstein | 22.6% | 3.0% | −11.4% | −32.9% |
+| Blaze | Nuremberg, Falkenstein | 17.8% | −2.7% | −17.7% | −40.3% |
+| Colossus | Nuremberg, Falkenstein | 16.9% | −3.8% | −18.9% | −41.6% |
+| Spark | Helsinki | 29.2% | 11.6% | −1.5% | −21.1% |
+| Ember | Helsinki | 33.9% | 17.3% | 5.1% | −13.1% |
+| Blaze | Helsinki | 29.4% | 12.0% | −0.8% | −19.9% |
+| Colossus | Helsinki | 28.5% | 10.9% | −2.0% | −21.3% |
+
+A server that runs all month and wakes 4 or more times a day costs more than the cap
+earns in Nuremberg and Falkenstein. Until the cap is reached the customer pays the
+started hours like Hetzner does, so only months at the cap are at risk. New servers
+default to Helsinki when the customer does not pick a location. The fix (higher
+monthly prices, or keeping a capped server's VM instead of putting it to sleep) is a
+pricing decision; `check-unit-economics.ts` does not gate on this table.
+
+Several asleep servers on one account: an asleep Spark earns
+$1.46 a month against about $1.02 for its Volume. With
+one Polar invoice per account (usage billing has one subscription per account), only
+Polar's 7% applies to it, not a second 50¢ fee, which leaves about 25% net margin.
+
 ## Checking prices against Hetzner by hand
 
 ```bash
@@ -213,22 +321,47 @@ HCLOUD_TOKEN=… bun scripts/check-unit-economics.ts
 # offline, against the COST_ASSUMPTIONS snapshot in economics.ts
 bun scripts/check-unit-economics.ts --snapshot
 
-# machine-readable, or with another FX rate / gate
+# machine-readable, or with other FX rates / floors
 bun scripts/check-unit-economics.ts --json
 bun scripts/check-unit-economics.ts --eur-to-usd 1.12 --min-margin 0.15
+bun scripts/check-unit-economics.ts --cap-eur-to-usd 1.12 --cap-margin 0.03
 ```
 
-The script reads `GET https://api.hetzner.cloud/v1/pricing`, converts it to costs,
-and prints cost against price for every plan and the add-on, once per price zone:
+The script reads `GET https://api.hetzner.cloud/v1/pricing` and today's ECB rate,
+converts them to costs, and prints cost against price for every plan and the add-on,
+once per price zone with an open location (`spot/mo` and `cap` are the monthly cap's
+cost and margin after fees; the other columns use the buffered rate):
 
 ```
+<<<<<<< origin/port/regions-1210
 Unit economics, Europe (Hetzner's price ratio per plan) (snapshot prices, 2026-11-28; minimum gross margin 10.0%)
 plan      sellable  price/mo  cost/mo   gross    net      run/h gross  hib/h gross  net@50%
 spark     yes       $29.99    $24.81    17.3%    8.2%     28.5%        30.1%        45.0%
 ember     yes       $57.99    $44.87    22.6%    14.9%    28.0%        30.1%        48.7%
+||||||| a627ddc0
+Unit economics, Europe (base price x 1) (snapshot prices, 2026-11-28; minimum gross margin 10.0%)
+plan      sellable  price/mo  cost/mo   gross    net      run/h gross  hib/h gross  net@50%
+spark     yes       $29.99    $24.81    17.3%    9.4%     28.5%        30.1%        45.7%
+ember     yes       $57.99    $44.87    22.6%    16.0%    28.0%        30.1%        49.4%
+=======
+Unit economics, Europe (base price x 1) (snapshot prices, 2026-12-02; minimum cap margin 2.0%, minimum gross margin 10.0%)
+plan      sellable  price/mo  spot/mo   cap      cost/mo   gross    net      run/h gross  hib/h gross  net@50%
+spark     yes       $23.99    $19.56    4.0%     $21.24    11.5%    2.6%     38.9%        30.1%        41.4%
+ember     yes       $42.99    $35.29    4.3%     $38.33    10.9%    2.9%     38.5%        30.1%        41.2%
+blaze     yes       $84.99    $70.20    4.4%     $76.24    10.3%    2.9%     38.1%        25.4%        40.4%
+>>>>>>> origin/merge/alchemy-1210
 …
+<<<<<<< origin/port/regions-1210
 static-ip yes       $4.99     $3.57     28.5%    12.5%    30.1%
+||||||| a627ddc0
+static-ip yes       $4.99     $3.57     28.5%    13.8%    30.1%
+=======
+colossus  yes       $159.99   $131.64   5.0%     $142.97   10.6%    3.6%     38.6%        25.4%        40.6%
+…
+static-ip yes       $4.99                        $3.57     28.5%    13.8%    30.1%
+>>>>>>> origin/merge/alchemy-1210
 
+<<<<<<< origin/port/regions-1210
 Unit economics, United States (Hetzner's price ratio per plan) (snapshot prices, 2026-11-28; minimum gross margin 10.0%)
 plan      sellable  price/mo  cost/mo   gross    net      run/h gross  hib/h gross  net@50%
 spark     yes       $48.99    $39.68    19.0%    10.7%    29.7%        30.1%        46.9%
@@ -237,16 +370,23 @@ spark     yes       $48.99    $39.68    19.0%    10.7%    29.7%        30.1%    
 Unit economics, Singapore (Hetzner's price ratio per plan) (snapshot prices, 2026-11-28; minimum gross margin 10.0%)
 plan      sellable  price/mo  cost/mo   gross    net      run/h gross  hib/h gross  net@50%
 spark     yes       $40.99    $33.14    19.2%    10.7%    29.6%        30.1%        46.7%
+||||||| a627ddc0
+Unit economics, Singapore (base price x 1.35) (snapshot prices, 2026-11-28; minimum gross margin 10.0%)
+plan      sellable  price/mo  cost/mo   gross    net      run/h gross  hib/h gross  net@50%
+spark     yes       $39.99    $33.14    17.1%    9.7%     28.7%        48.2%        46.1%
+=======
+Monthly caps checked at the snapshot rate.
+>>>>>>> origin/merge/alchemy-1210
 …
-OK: every sellable price has at least 10.0% gross margin.
+OK: every sellable price clears the gate (monthly caps 2.0% after fees, other prices 10.0% gross).
 ```
 
 Every zone passes. The lowest full-month net margin is Europe Small at 8.2%.
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | Every sellable price clears the gate |
-| `1` | At least one sellable price is below the gate; the offending prices are listed |
+| `0` | Every sellable price clears its floor |
+| `1` | At least one sellable price is below its floor; the offending prices are listed |
 | `2` | Usage error, or the Hetzner API failed |
 
 The script checks the static prices (version 0 of the price book); the live
@@ -267,6 +407,7 @@ lower the gate to make it pass.
 ## Polar meters
 
 In usage mode the API sends `gameserver.runtime` events with `metadata.state`
+<<<<<<< origin/port/regions-1210
 (`running`, `hibernated` or `static_ip`) and `metadata.minutes`. Create one Polar
 meter per plan and state, filtering on `metadata.planId` and `metadata.state` and
 summing `metadata.minutes`.
@@ -289,6 +430,26 @@ With `PRICE_WATCH_POLAR_WRITE=1` the price watch creates these meters and the
 products in Polar by itself (see above); the script prints the same per-minute
 prices (hourly cents ÷ 60, rounded up at Polar's 12 decimals), one line per zone
 and plan:
+||||||| a627ddc0
+(`running`, `hibernated` or `static_ip`) and `metadata.minutes`. Create one Polar
+meter per plan and state, filtering on `metadata.planId` and `metadata.state` and
+summing `metadata.minutes`. With `PRICE_WATCH_POLAR_WRITE=1` the price watch creates
+these meters and the products in Polar by itself (see above); the script prints the
+same per-minute prices (hourly cents ÷ 60, rounded up at Polar's 12 decimals):
+=======
+(`running`, `hibernated` or `static_ip`), `metadata.minutes` and `metadata.serverId`.
+Create one Polar meter per plan and state, filtering on `metadata.planId` and
+`metadata.state` and summing `metadata.minutes`. A meter aggregates a customer's
+events of all their servers: never filter or aggregate on the server or the server
+count (`metadata.serverId` is for audits and the per-server monthly cap, which the
+API applies before it sends anything). Put **every** meter on one metered product
+with the slug `usage` (`POLAR_PRODUCTS["usage"]`): each account has one
+subscription to it, so each minute is billed once. With one subscription per server,
+each subscription carrying a meter could bill the customer's whole usage of that
+meter again. With `PRICE_WATCH_POLAR_WRITE=1` the price watch creates these meters
+and the products in Polar by itself (see above); the script prints the same
+per-minute prices (hourly cents ÷ 60, rounded up at Polar's 12 decimals):
+>>>>>>> origin/merge/alchemy-1210
 
 ```
 Polar meter prices (cents per minute):
@@ -317,6 +478,20 @@ the metered usage) once per user for that month, deduplicated by
 Do not set any separate monthly minimum in Polar. The shortfall event already covers
 it, so a Polar minimum would charge the shortfall twice.
 
+<<<<<<< origin/port/regions-1210
+||||||| a627ddc0
+The meter prices are the Europe base prices. Billing has one meter price per plan and
+state, so it cannot charge another zone's prices yet. Keep a zone whose multiplier is
+not 1 (Singapore, United States) out of `LAUNCH_LOCATIONS` until billing charges that
+zone's prices; a unit test enforces this.
+
+=======
+The meter prices are the Europe base prices. Billing has one meter price per plan and
+state, so it cannot charge another zone's prices yet. Keep a zone whose multiplier is
+not 1 (Singapore, United States) out of `LAUNCH_LOCATIONS` until billing charges that
+zone's prices; a unit test enforces this. Each meter price is tax-exclusive too.
+
+>>>>>>> origin/merge/alchemy-1210
 ## Updating the snapshot
 
 `COST_ASSUMPTIONS_BY_ZONE` in `economics.ts` holds the offline snapshots the unit

@@ -77,7 +77,8 @@ export function addonCatalogEntries(catalog: {
  * The state of an entry for one server. The server's own answer
  * (`GameServerDto.addons`) wins when it lists the add-on; otherwise the
  * catalog's "offered" decides between Off and Not available. An add-on
- * the server's kind of billing cannot carry yet says so ("plan-type").
+ * the server's kind of billing cannot carry is "plan-type", which
+ * {@link visibleAddonEntries} leaves out.
  */
 export function addonViewState(
 	entry: AddonCatalogEntryDto,

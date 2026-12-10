@@ -352,13 +352,15 @@ export class WorkloadRunner {
 		if (!https || this.httpsReadyAt !== null || this.state === "pulling") {
 			return;
 		}
-		if (await this.tlsProbe(https)) {
-			// The front may have been replaced while the probe ran.
-			if (this.desired?.https && httpsKey(this.desired.https) === httpsKey(https)) {
-				this.httpsReadyAt = Date.now();
-				log.info("the node's HTTPS name answers", { host: https.host });
-				this.report();
-			}
+		// The front may have been replaced while the probe ran.
+		if (
+			(await this.tlsProbe(https)) &&
+			this.desired?.https &&
+			httpsKey(this.desired.https) === httpsKey(https)
+		) {
+			this.httpsReadyAt = Date.now();
+			log.info("the node's HTTPS name answers", { host: https.host });
+			this.report();
 		}
 	}
 

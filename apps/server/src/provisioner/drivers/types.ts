@@ -46,7 +46,7 @@ export interface ProvisionDriver {
 	 * not keep running a game the control plane records as down.
 	 */
 	halt?: (server: DriverServer) => Promise<void>;
-	readonly name: "local" | "alchemy" | "azure";
+	readonly name: "local" | "alchemy" | "azure" | "ovh";
 	/**
 	 * v4: whether a network-scope job of a running server re-applies the
 	 * agent (and so needs a rotated token). False: network jobs never touch

@@ -19,6 +19,7 @@ import { UploadSlots } from "./lib/upload-slots";
 import { azureVmsFor } from "./nodes/azure-services";
 import { HetznerNodes } from "./nodes/hetzner-nodes";
 import { createNodeService } from "./nodes/node-wiring";
+import { ovhNodesFor } from "./nodes/ovh-nodes";
 import { Notifier } from "./notifications/notifier";
 import { createPriceWatch } from "./price-watch/wiring";
 import { createJobQueue } from "./provisioner/held-starts";
@@ -168,6 +169,7 @@ export async function createServices(
 		polar: null,
 	});
 	const azureVms = config.azure ? azureVmsFor(config.azure) : null;
+	const ovhNodes = config.ovh ? ovhNodesFor(config.ovh) : null;
 	return {
 		...features,
 		apiKeys,
@@ -188,6 +190,7 @@ export async function createServices(
 			hetznerNodes: config.hetznerNodes
 				? new HetznerNodes({ client: { token: config.hetznerNodes.token } })
 				: null,
+			ovhNodes,
 		}),
 		notifier: new Notifier({
 			allowPrivateHosts: config.e2e.allowPrivateHosts,
@@ -196,6 +199,7 @@ export async function createServices(
 			secret: config.platformSecrets,
 			webUrl: config.publicWebUrl,
 		}),
+		ovhNodes,
 		// Live Hetzner price watch: price book, sale pauses, Polar sync, notices.
 		priceWatch: createPriceWatch({
 			capacity: features.capacity,

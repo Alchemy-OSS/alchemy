@@ -32,6 +32,20 @@ export const EU_LOCATIONS = [
 /** Every location. */
 export const ALL_LOCATIONS = LocationIdSchema.options;
 
+/**
+ * The locations of the base price zone (Europe) that take new servers:
+ * Helsinki only since pricing v3 (10 Dec 2026). The monthly caps are
+ * costed on Helsinki, the cheapest EU location, and would lose money in
+ * Nuremberg or Falkenstein. When Helsinki has no stock of a plan's server
+ * type, that plan is sold out in Europe (waitlist); it is never placed in
+ * another EU location instead. Servers already running in Nuremberg or
+ * Falkenstein keep working there. Other price zones open on top of this
+ * per `OPEN_PRICE_ZONES` (`open-locations.ts`).
+ */
+export const LAUNCH_LOCATIONS = [
+	"hel1",
+] as const satisfies readonly LocationId[];
+
 /** Hetzner network zones; a Floating IP can only move within its zone. */
 export const NetworkZoneSchema = z.enum([
 	"eu-central",

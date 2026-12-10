@@ -209,7 +209,7 @@ describe("NODE_HTTPS_* config", () => {
 			try {
 				parse({ [E[key]]: values[key] });
 			} catch (error) {
-				message = (error as Error).message;
+				({ message } = error as Error);
 			}
 			expect(message).toBe(`${E[key]} is set without ${E.domain}`);
 			expect(message).not.toContain(TOKEN);

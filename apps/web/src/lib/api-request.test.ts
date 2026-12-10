@@ -126,7 +126,9 @@ describe("API errors reach the UI", () => {
 
 	test("a request that gets no answer shows the network sentence", async () => {
 		globalThis.fetch = (() =>
-			Promise.reject(new TypeError("Failed to fetch"))) as unknown as typeof fetch;
+			Promise.reject(
+				new TypeError("Failed to fetch")
+			)) as unknown as typeof fetch;
 		const error = await failure(api.wake("s1"));
 		expect([error.status, error.code]).toEqual([0, "network_error"]);
 		expect(error.message).toBe(NETWORK_ERROR_TEXT);

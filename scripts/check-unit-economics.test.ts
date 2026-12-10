@@ -7,6 +7,8 @@ import {
 	COST_ASSUMPTIONS_BY_ZONE,
 	type CostAssumptions,
 	EUR_TO_USD_BUFFERED,
+	EUR_TO_USD_SNAPSHOT,
+	MIN_MONTHLY_CAP_MARGIN,
 	MIN_SELLABLE_MARGIN,
 } from "../packages/shared/src/economics";
 import {
@@ -118,7 +120,7 @@ const fetchJson =
 	};
 
 describe("check-unit-economics", () => {
-	test("live prices equal to the snapshot pass the 10% gate", async () => {
+	test("live prices equal to the snapshot pass both gates", async () => {
 		const seen: string[] = [];
 		const result = await runUnitEconomics({
 			argv: [],
@@ -138,6 +140,7 @@ describe("check-unit-economics", () => {
 			cpx22Monthly(COST_ASSUMPTIONS),
 			3
 		);
+<<<<<<< origin/port/regions-1210
 		// One check per price zone with a sellable plan, each on its own costs.
 		expect(result.zones.map((zone) => zone.zone.id)).toEqual([
 			"eu",
@@ -158,6 +161,29 @@ describe("check-unit-economics", () => {
 		expect(result.output).toContain("United States");
 		expect(seen[0]).toContain("https://api.hetzner.cloud/v1/pricing");
 		expect(seen[0]).toContain("Bearer read-only");
+||||||| a627ddc0
+		// One check per price zone with a sellable plan, each on its own costs.
+		expect(result.zones.map((zone) => zone.zone.id)).toEqual(["eu", "sin"]);
+		const [, singapore] = result.zones;
+		expect(
+			cpx22Monthly(singapore?.assumptions ?? COST_ASSUMPTIONS)
+		).toBeCloseTo(cpx22Monthly(SIN_COST_ASSUMPTIONS), 3);
+		expect(result.output).toContain("Singapore (base price x 1.35)");
+		expect(seen[0]).toContain("https://api.hetzner.cloud/v1/pricing");
+		expect(seen[0]).toContain("Bearer read-only");
+=======
+		// One check per price zone with an open location: Europe (Helsinki).
+		// Singapore and the US are closed, so they are not gated yet.
+		expect(result.zones.map((zone) => zone.zone.id)).toEqual(["eu"]);
+		expect(result.output).toContain("Europe (base price x 1)");
+		const hetzner = seen.find((line) => line.includes("api.hetzner.cloud"));
+		expect(hetzner).toContain("https://api.hetzner.cloud/v1/pricing");
+		expect(hetzner).toContain("Bearer read-only");
+		// The fake answers the ECB with JSON: the caps fall back to the costing rate.
+		expect(result.output).toContain(
+			`Monthly caps checked at 1 EUR = ${EUR_TO_USD_SNAPSHOT} USD (ECB rate unavailable`
+		);
+>>>>>>> origin/merge/alchemy-1210
 		expect(result.output).toContain("spark");
 		expect(result.output).toContain("OK: every sellable price");
 		expect(result.output).toContain("Polar meter prices");
@@ -167,13 +193,50 @@ describe("check-unit-economics", () => {
 		const result = await runUnitEconomics({
 			argv: [],
 			env: { HCLOUD_TOKEN: "t" },
-			// cpx22 at $28.50/month: Spark ($29.99 in Europe) is well under 10%.
+			// cpx22 at $28.50/month: the Spark cap ($23.99 in Europe) is below cost.
 			fetch: fetchJson(pricingFixture({ cpx22: 2850 })),
 		});
 		expect(result.exitCode).toBe(1);
 		expect(result.violations.map((v) => v.subject)).toContain("spark");
 		expect(result.output).toContain("FAIL:");
 		expect(formatViolations(result.violations)[0]).toContain("eu: spark");
+	});
+
+	test("a monthly cap is checked at today's ECB rate when the euro is up", async () => {
+		const ecbXml = `<Cube time='2026-12-09'><Cube currency='USD' rate='1.3'/></Cube>`;
+		const result = await runUnitEconomics({
+			argv: [],
+			env: { HCLOUD_TOKEN: "t" },
+			fetch: (input, init) =>
+				input.includes("ecb.europa.eu")
+					? Promise.resolve(new Response(ecbXml))
+					: fetchJson(pricingFixture())(input, init),
+		});
+		// At 1.30 USD per EUR every thin cap is under 2% after fees.
+		expect(result.output).toContain("ECB rate of 2026-12-09, 1.3");
+		expect(result.exitCode).toBe(1);
+		expect(
+			result.violations.filter((v) => v.metric === "monthly_cap").length
+		).toBeGreaterThan(0);
+		expect(
+			result.violations.every((v) => v.metric === "monthly_cap")
+		).toBe(true);
+	});
+
+	test("--cap-eur-to-usd and --cap-margin set the cap gate", async () => {
+		const calm = await runUnitEconomics({
+			argv: ["--cap-eur-to-usd", String(EUR_TO_USD_SNAPSHOT)],
+			env: { HCLOUD_TOKEN: "t" },
+			fetch: fetchJson(pricingFixture()),
+		});
+		expect(calm.exitCode).toBe(0);
+		expect(calm.output).toContain("(--cap-eur-to-usd)");
+		const strict = await runUnitEconomics({
+			argv: ["--snapshot", "--cap-margin", "0.2"],
+			env: {},
+		});
+		expect(strict.exitCode).toBe(1);
+		expect(strict.violations.map((v) => v.metric)).toContain("monthly_cap");
 	});
 
 	test("retired plans never fail the gate", async () => {
@@ -193,11 +256,13 @@ describe("check-unit-economics", () => {
 		});
 		expect(result.exitCode).toBe(0);
 		const parsed = JSON.parse(result.output) as {
+			capMargin: number;
 			minMargin: number;
 			ok: boolean;
 		};
 		expect(parsed.ok).toBe(true);
 		expect(parsed.minMargin).toBe(MIN_SELLABLE_MARGIN);
+		expect(parsed.capMargin).toBe(MIN_MONTHLY_CAP_MARGIN);
 		const strict = await runUnitEconomics({
 			argv: ["--snapshot", "--min-margin", "0.5"],
 			env: {},
@@ -211,6 +276,10 @@ describe("check-unit-economics", () => {
 			"fraction"
 		);
 		expect(parseUnitEconomicsArgs(["--eur-to-usd", "1.1"]).eurToUsd).toBe(1.1);
+		expect(() => parseUnitEconomicsArgs(["--cap-margin", "2"])).toThrow(
+			"fraction"
+		);
+		expect(parseUnitEconomicsArgs([]).capEurToUsd).toBeNull();
 		await expect(runUnitEconomics({ argv: [], env: {} })).rejects.toThrow(
 			"HCLOUD_TOKEN"
 		);

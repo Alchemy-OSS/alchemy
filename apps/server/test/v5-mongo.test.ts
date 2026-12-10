@@ -9,7 +9,6 @@ import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import { TrialAccount } from "@alchemy/db/models/trial-account.model";
 import { TrialClaim } from "@alchemy/db/models/trial-claim.model";
-import { UsageMinimum } from "@alchemy/db/models/usage-minimum.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
 import { WaitlistEntry } from "@alchemy/db/models/waitlist-entry.model";
 import { ACCOUNT_DELETION_GRACE_DAYS } from "@alchemy/shared/account-deletion";
@@ -20,11 +19,9 @@ import {
 	type GameServerDto,
 } from "@alchemy/shared/api";
 import { LEGAL_VERSION, LegalIndexDtoSchema } from "@alchemy/shared/legal";
-import { PLANS, USAGE_MINIMUM_MONTHLY_CENTS } from "@alchemy/shared/plans";
+import { PLANS } from "@alchemy/shared/plans";
 import mongoose from "mongoose";
 
-import { hourBucket, UsageMeter } from "../src/billing/usage";
-import { settleUsageMinimums } from "../src/billing/usage-minimum";
 import { JobQueue } from "../src/provisioner/queue";
 import { ProvisionerWorker } from "../src/provisioner/worker";
 import { ServerBus } from "../src/realtime/bus";
@@ -68,7 +65,6 @@ beforeEach(async () => {
 			TrialAccount.deleteMany({}),
 			TrialClaim.deleteMany({}),
 			UsageRecord.deleteMany({}),
-			UsageMinimum.deleteMany({}),
 			WaitlistEntry.deleteMany({}),
 			AccountDeletion.deleteMany({}),
 			mongoose.connection.collection("user").deleteMany({}),
@@ -93,7 +89,7 @@ const errorOf = async (response: Response) =>
 const CREATE = {
 	acceptEula: true,
 	gameId: "minecraft-java",
-	location: "fsn1",
+	location: "hel1",
 	name: "Castle",
 	planId: "ember",
 } as const;
@@ -181,7 +177,7 @@ describe("v5 create rules (B1, B3, B5, B6, B7, B2)", () => {
 			const soldOut = createTestApp({
 				config: { hcloudToken: "token" },
 				hetznerFetch: hetznerFetch({
-					[PLANS.ember.hetznerServerType]: { fsn1: false, nbg1: true },
+					[PLANS.ember.hetznerServerType]: { hel1: false, nbg1: true },
 				}),
 			});
 			const owner = await createUser("stock");
@@ -194,22 +190,24 @@ describe("v5 create rules (B1, B3, B5, B6, B7, B2)", () => {
 			expect(refused.status).toBe(409);
 			expect(await errorOf(refused)).toMatchObject({
 				code: "capacity_unavailable",
-				details: { location: "fsn1", planId: "ember", reason: "sold_out" },
+				details: { location: "hel1", planId: "ember", reason: "sold_out" },
 			});
 			const availability = await json<{
 				plans: Record<string, string[]>;
 				source: string;
 			}>(await soldOut.request(null, "GET", "/api/plans/availability"));
 			expect(availability.source).toBe("live");
+			// Availability is raw Hetzner stock; Europe is sold in Helsinki only,
+			// so Nuremberg stock still does not make a sale (below).
 			expect(availability.plans.ember).toEqual(["nbg1"]);
-			expect(
-				(
-					await soldOut.request(owner, "POST", "/api/servers", {
-						...CREATE,
-						location: "nbg1",
-					})
-				).status
-			).toBe(201);
+			const elsewhere = await soldOut.request(owner, "POST", "/api/servers", {
+				...CREATE,
+				location: "nbg1",
+			});
+			expect(elsewhere.status).toBe(409);
+			expect(await errorOf(elsewhere)).toMatchObject({
+				details: { reason: "region_closed" },
+			});
 
 			const full = createTestApp({ config: { hetznerLimits: { servers: 2 } } });
 			await createGameServer(owner.id);
@@ -483,7 +481,7 @@ describe("v5 legal, waitlist and operator routes", () => {
 			request(null, "POST", "/api/waitlist", body);
 		const soldOut = {
 			email: " Fan@Example.test ",
-			location: "nbg1",
+			location: "hel1",
 			planId: "spark",
 			reason: "sold_out",
 		};
@@ -493,7 +491,7 @@ describe("v5 legal, waitlist and operator routes", () => {
 			(
 				await join({
 					email: "fan@example.test",
-					location: "fsn1",
+					location: "hel1",
 					planId: "ember",
 					reason: "sold_out",
 				})
@@ -516,7 +514,7 @@ describe("v5 legal, waitlist and operator routes", () => {
 		expect(comingSoon.status).toBe(400);
 		const noPlan = await join({
 			email: "fan@example.test",
-			location: "fsn1",
+			location: "hel1",
 			reason: "sold_out",
 		});
 		expect(noPlan.status).toBe(400);
@@ -707,113 +705,6 @@ describe("v5 client gating on REST", () => {
 		// An unknown value is ignored, as with the header.
 		const unknown = await request(owner, "GET", `${path}?caps=nope`);
 		expect((await json<GameServerDto>(unknown)).planId).toBe("titan");
-	});
-});
-
-describe("v5 usage metering (B2, H3, minimum)", () => {
-	const ingested: {
-		events: { metadata: { state: string; minutes: number } }[];
-	}[] = [];
-	const polar = {
-		events: {
-			ingest: (args: (typeof ingested)[number]) => {
-				ingested.push(args);
-				return Promise.resolve({});
-			},
-		},
-	} as unknown as PolarClient;
-
-	itMongo(
-		"the add-on is metered; pre-v5 Floating IPs stay free; VM hours round up",
-		async () => {
-			ingested.length = 0;
-			const owner = await createUser("meter");
-			const start = hourBucket(new Date()).getTime();
-			const withIp = await createGameServer(owner.id, {
-				billing: { mode: "usage" },
-				staticIp: true,
-				status: "hibernated",
-			});
-			await createGameServer(owner.id, {
-				billing: { mode: "usage" },
-				status: "hibernated",
-			});
-			await createGameServer(owner.id, {
-				billing: {
-					mode: "usage",
-					vmRoundUps: [
-						{
-							createdAt: new Date(start),
-							endedAt: new Date(start + 10 * 60_000),
-							id: "x:vm:1",
-							planId: "ember",
-							userId: owner.id,
-						},
-					],
-				},
-				status: "deleted",
-			});
-			const meter = new UsageMeter(polar, start);
-			await meter.tick(new Date(start + 5 * 60_000));
-			const states = ingested.flatMap((call) =>
-				call.events.map((event) => event.metadata.state)
-			);
-			expect(states.filter((state) => state === "static_ip")).toHaveLength(1);
-			const ipRecord = await UsageRecord.findOne({
-				serverId: withIp._id,
-			}).lean();
-			expect(ipRecord?.minutesStaticIp).toBe(5);
-			const roundUp = ingested
-				.flatMap((call) => call.events)
-				.find((event) => event.metadata.state === "running");
-			expect(roundUp?.metadata.minutes).toBe(50);
-			expect(
-				(await GameServer.findOne({ status: "deleted" }).lean())?.billing
-					.vmRoundUps
-			).toEqual([]);
-		}
-	);
-
-	itMongo(
-		"a waking server waiting for capacity bills Volume time only",
-		async () => {
-			ingested.length = 0;
-			const owner = await createUser("waiting");
-			await createGameServer(owner.id, {
-				billing: { mode: "usage" },
-				status: "waking",
-				wakeCapacity: { attempts: 1, notifiedAt: null, since: new Date() },
-			});
-			const start = hourBucket(new Date()).getTime();
-			await new UsageMeter(polar, start).tick(new Date(start + 5 * 60_000));
-			const record = await UsageRecord.findOne({}).lean();
-			expect(record?.minutesRunning).toBe(0);
-			expect(record?.minutesHibernated).toBe(5);
-		}
-	);
-
-	itMongo("months below the minimum get one shortfall row", async () => {
-		const owner = await createUser("small");
-		const server = await createGameServer(owner.id, {
-			billing: { mode: "usage" },
-		});
-		await UsageRecord.create({
-			minutesHibernated: 0,
-			minutesRunning: 60,
-			periodStart: new Date("2026-08-10T10:00:00Z"),
-			planId: "spark",
-			serverId: server._id,
-			status: "sent",
-			userId: owner.id,
-		});
-		const now = new Date("2026-09-02T00:00:00Z");
-		expect(await settleUsageMinimums(now)).toBe(1);
-		expect(await settleUsageMinimums(now)).toBe(0);
-		const row = await UsageMinimum.findOne({ userId: owner.id }).lean();
-		expect(row?.month).toBe("2026-08");
-		expect(row?.shortfallCents).toBe(
-			Math.ceil(USAGE_MINIMUM_MONTHLY_CENTS - PLANS.spark.priceHourlyCents)
-		);
 	});
 });
 

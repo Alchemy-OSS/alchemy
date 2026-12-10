@@ -1,3 +1,5 @@
+import { forgetShapes } from "skullet";
+
 import { clearPlanHints } from "@/lib/panel/plan-hint";
 
 /**
@@ -43,10 +45,14 @@ export function writeSignedInHint(
 	}
 }
 
-/** Signed out: drop the hint and what this browser remembered of the user's servers. */
+/**
+ * Signed out: drop the hint, what this browser remembered of the user's
+ * servers and the loading shapes Skullet traced from their pages.
+ */
 export function forgetSignedIn(): void {
 	writeSignedInHint(false);
 	clearPlanHints();
+	forgetShapes();
 }
 
 /**

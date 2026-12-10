@@ -15,7 +15,6 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@alchemy/ui/components/alert-dialog";
-import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
 import {
 	Card,
@@ -27,20 +26,16 @@ import {
 } from "@alchemy/ui/components/card";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
-import { cn } from "@alchemy/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, RefreshCw, Trash2, X } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 
-import { CopyButton } from "@/components/copy-button";
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo } from "@/lib/panel/format";
 import {
-	DOMAIN_STATUS_LABELS,
 	normalizeSubdomainInput,
 	subdomainCheck,
 	subdomainReleaseNotice,
@@ -51,6 +46,8 @@ import { useFeatures } from "@/lib/use-billing";
 import { useDebounced } from "@/lib/use-debounced";
 
 import { usePanel } from "../panel-context";
+import { DomainRow } from "./domain-row";
+import { SAMPLE_CUSTOM_DOMAINS } from "./skeleton-samples";
 import { useServerUpdate } from "./use-server-update";
 
 const AVAILABILITY_DEBOUNCE_MS = 400;
@@ -220,148 +217,6 @@ function SubdomainField() {
 	);
 }
 
-const STATUS_VARIANT: Record<
-	CustomDomainDto["status"],
-	"default" | "secondary" | "outline" | "destructive"
-> = {
-	failed: "destructive",
-	misconfigured: "secondary",
-	pending: "outline",
-	verified: "default",
-};
-
-function DomainRow({
-	domain,
-	onRemove,
-}: {
-	domain: CustomDomainDto;
-	onRemove: (domain: CustomDomainDto) => void;
-}) {
-	const { server } = usePanel();
-	const queryClient = useQueryClient();
-	const key = panelKeys.domains(server.id);
-	const verify = useMutation({
-		mutationFn: () => api.domains.verify(server.id, domain.host),
-		onError: (error) => toast.error(`Check failed: ${errorMessage(error)}`),
-		onSuccess: (next) => {
-			queryClient.setQueryData<DomainsResponse>(key, (prev) =>
-				prev
-					? {
-							...prev,
-							domains: prev.domains.map((d) =>
-								d.host === next.host ? next : d
-							),
-						}
-					: prev
-			);
-			if (next.status === "verified") {
-				toast.success(`${next.host} is verified`);
-				queryClient.invalidateQueries({
-					exact: true,
-					queryKey: queryKeys.server(server.id),
-				});
-			} else {
-				toast.message(next.lastError ?? DOMAIN_STATUS_LABELS[next.status]);
-			}
-		},
-	});
-	const onVerify = useCallback(() => verify.mutate(), [verify]);
-	const remove = useCallback(() => onRemove(domain), [domain, onRemove]);
-	return (
-		<li className="grid gap-3 rounded-lg bg-background p-3">
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<div className="flex min-w-0 items-center gap-2">
-					<code className="truncate font-mono text-sm">{domain.host}</code>
-					<Badge variant={STATUS_VARIANT[domain.status]}>
-						{DOMAIN_STATUS_LABELS[domain.status]}
-					</Badge>
-				</div>
-				<div className="flex gap-1">
-					{domain.status === "verified" ? null : (
-						<Button
-							disabled={verify.isPending}
-							onClick={onVerify}
-							size="xs"
-							variant="outline"
-						>
-							{verify.isPending ? (
-								<Loader2 className="animate-spin" />
-							) : (
-								<RefreshCw />
-							)}
-							Verify now
-						</Button>
-					)}
-					<Button
-						aria-label={`Remove ${domain.host}`}
-						onClick={remove}
-						size="icon-xs"
-						variant="ghost"
-					>
-						<Trash2 />
-					</Button>
-				</div>
-			</div>
-			{domain.status === "verified" ? null : (
-				<div className="grid gap-1.5">
-					<p className="text-muted-foreground text-xs">
-						{domain.status === "misconfigured"
-							? "The TXT record is right, but the domain doesn't point at the server yet. Point the CNAME at the value below (the server's platform address, not its subdomain):"
-							: "Create these records at your DNS provider:"}
-					</p>
-					<div className="overflow-x-auto rounded-md bg-card">
-						<table className="w-full text-left font-mono text-xs">
-							<thead className="text-muted-foreground">
-								<tr>
-									<th className="px-2 py-1.5 font-normal" scope="col">
-										Type
-									</th>
-									<th className="px-2 py-1.5 font-normal" scope="col">
-										Name
-									</th>
-									<th className="px-2 py-1.5 font-normal" scope="col">
-										Value
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								{domain.records.map((record) => (
-									<tr key={`${record.type}-${record.name}`}>
-										<td className="px-2 py-1.5">{record.type}</td>
-										<td className="px-2 py-1.5">
-											<span className="inline-flex items-center gap-1">
-												<span className="break-all">{record.name}</span>
-												<CopyButton label="Copy name" value={record.name} />
-											</span>
-										</td>
-										<td className="px-2 py-1.5">
-											<span className="inline-flex items-center gap-1">
-												<span className="break-all">{record.value}</span>
-												<CopyButton label="Copy value" value={record.value} />
-											</span>
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
-				</div>
-			)}
-			<p
-				className={cn(
-					"text-xs",
-					domain.lastError ? "text-destructive" : "text-muted-foreground"
-				)}
-			>
-				{domain.lastError ??
-					(domain.lastCheckedAt
-						? `Last checked ${formatAgo(domain.lastCheckedAt)}`
-						: "Not checked yet")}
-			</p>
-		</li>
-	);
-}
-
 function CustomDomains() {
 	const { server } = usePanel();
 	const queryClient = useQueryClient();
@@ -439,9 +294,6 @@ function CustomDomains() {
 		setRemoving(null);
 	}, [remove, removing]);
 
-	if (query.isPending) {
-		return <Skeleton className="h-24" />;
-	}
 	if (query.isError) {
 		return (
 			<p className="text-muted-foreground text-xs">
@@ -449,71 +301,82 @@ function CustomDomains() {
 			</p>
 		);
 	}
-	const { domains } = query.data;
-	const full = domains.length >= MAX_CUSTOM_DOMAINS_PER_SERVER;
-	return (
-		<div className="grid gap-3 pt-4">
-			<div>
-				<p className="font-medium text-sm">Custom domains</p>
-				<p className="text-muted-foreground text-xs">
-					Use your own domain, like play.example.com. Add up to{" "}
-					{MAX_CUSTOM_DOMAINS_PER_SERVER}; a verified domain becomes the address
-					shown to players.
-				</p>
+	const renderDomains = (domains: CustomDomainDto[]) => {
+		const full = domains.length >= MAX_CUSTOM_DOMAINS_PER_SERVER;
+		return (
+			<div className="grid gap-3 pt-4">
+				<div>
+					<p className="font-medium text-sm">Custom domains</p>
+					<p className="text-muted-foreground text-xs">
+						Use your own domain, like play.example.com. Add up to{" "}
+						{MAX_CUSTOM_DOMAINS_PER_SERVER}; a verified domain becomes the
+						address shown to players.
+					</p>
+				</div>
+				{domains.length > 0 ? (
+					<ul className="grid gap-2">
+						{domains.map((domain) => (
+							<DomainRow
+								domain={domain}
+								key={domain.host}
+								onRemove={setRemoving}
+							/>
+						))}
+					</ul>
+				) : null}
+				<form className="flex flex-col gap-2 sm:flex-row" onSubmit={onAdd}>
+					<Label className="sr-only" htmlFor={inputId}>
+						Domain
+					</Label>
+					<Input
+						autoCapitalize="off"
+						autoComplete="off"
+						className="font-mono"
+						disabled={full}
+						id={inputId}
+						onChange={onHost}
+						placeholder="play.example.com"
+						spellCheck={false}
+						value={host}
+					/>
+					<Button
+						disabled={!host || full || add.isPending}
+						type="submit"
+						variant="outline"
+					>
+						{add.isPending ? <Loader2 className="animate-spin" /> : null}
+						Add domain
+					</Button>
+				</form>
+				<AlertDialog onOpenChange={onOpenChange} open={removing !== null}>
+					<AlertDialogContent>
+						<AlertDialogHeader>
+							<AlertDialogTitle>Remove {removing?.host}?</AlertDialogTitle>
+							<AlertDialogDescription>
+								Players using this domain can no longer connect through it once
+								you delete its DNS records.
+							</AlertDialogDescription>
+						</AlertDialogHeader>
+						<AlertDialogFooter>
+							<AlertDialogCancel>Cancel</AlertDialogCancel>
+							<AlertDialogAction onClick={confirmRemove} variant="destructive">
+								Remove
+							</AlertDialogAction>
+						</AlertDialogFooter>
+					</AlertDialogContent>
+				</AlertDialog>
 			</div>
-			{domains.length > 0 ? (
-				<ul className="grid gap-2">
-					{domains.map((domain) => (
-						<DomainRow
-							domain={domain}
-							key={domain.host}
-							onRemove={setRemoving}
-						/>
-					))}
-				</ul>
-			) : null}
-			<form className="flex flex-col gap-2 sm:flex-row" onSubmit={onAdd}>
-				<Label className="sr-only" htmlFor={inputId}>
-					Domain
-				</Label>
-				<Input
-					autoCapitalize="off"
-					autoComplete="off"
-					className="font-mono"
-					disabled={full}
-					id={inputId}
-					onChange={onHost}
-					placeholder="play.example.com"
-					spellCheck={false}
-					value={host}
-				/>
-				<Button
-					disabled={!host || full || add.isPending}
-					type="submit"
-					variant="outline"
-				>
-					{add.isPending ? <Loader2 className="animate-spin" /> : null}
-					Add domain
-				</Button>
-			</form>
-			<AlertDialog onOpenChange={onOpenChange} open={removing !== null}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>Remove {removing?.host}?</AlertDialogTitle>
-						<AlertDialogDescription>
-							Players using this domain can no longer connect through it once
-							you delete its DNS records.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={confirmRemove} variant="destructive">
-							Remove
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
-		</div>
+		);
+	};
+	return (
+		<SkeletonOf
+			data={query.data?.domains}
+			id="panel-custom-domains"
+			label="Loading custom domains"
+			sample={SAMPLE_CUSTOM_DOMAINS}
+		>
+			{renderDomains}
+		</SkeletonOf>
 	);
 }
 

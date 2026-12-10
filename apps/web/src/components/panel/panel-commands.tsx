@@ -2,23 +2,13 @@
 
 import { supportsWorlds } from "@alchemy/shared/worlds";
 import {
-	Activity,
-	Archive,
-	Bot,
-	CalendarClock,
 	Copy,
-	Folder,
 	Gauge,
-	Globe,
-	type LucideIcon,
 	Play,
-	Puzzle,
 	RotateCw,
-	Settings,
 	Square,
 	SquareTerminal,
 	Sunrise,
-	Users,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo } from "react";
@@ -41,21 +31,8 @@ import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { type ShortcutGroup, shortcutStore } from "@/lib/shortcuts";
 
 import { agentAvailable, usePanel, usePanelNavigation } from "./panel-context";
+import { SECTION_ICONS } from "./section-icons";
 import { usePanelActions } from "./use-panel-actions";
-
-const SECTION_ICONS: Record<string, LucideIcon> = {
-	"": Gauge,
-	activity: Activity,
-	assistant: Bot,
-	backups: Archive,
-	console: SquareTerminal,
-	files: Folder,
-	mods: Puzzle,
-	players: Users,
-	schedules: CalendarClock,
-	settings: Settings,
-	worlds: Globe,
-};
 
 const POWER_COMMANDS = {
 	restart: { icon: RotateCw, label: "Restart the server" },

@@ -8,6 +8,8 @@ import { type NodeDns, nodeDnsFor } from "./node-https";
 import { NodeProviders, type NodeProvisioner } from "./node-provider";
 import { NodeService } from "./node-service";
 import { WorkloadSealer } from "./node-workload";
+import { OvhNodeProvider } from "./ovh-node-provider";
+import type { OvhNodes } from "./ovh-nodes";
 
 /** The cloud clients of the configured node providers (null: not configured). */
 export interface NodeClouds {
@@ -17,18 +19,25 @@ export interface NodeClouds {
 	/** Waits between the tries of a DNS write (tests shorten them). */
 	dnsRetryDelaysMs?: readonly number[];
 	hetznerNodes: HetznerNodes | null;
+	/** OVH's client; absent or null: OVH is not configured. */
+	ovhNodes?: OvhNodes | null;
 }
 
+/** The config of the node providers (`ovh` absent: OVH is not configured). */
+type ProviderConfig = Pick<
+	AppConfig,
+	"azure" | "hetznerNodes" | "publicApiUrl" | "sshKeys"
+> &
+	Partial<Pick<AppConfig, "ovh">>;
+
 /**
- * The configured node providers, the default first (Azure, then Hetzner).
+ * The configured node providers, the default first (Azure, then Hetzner,
+ * then OVH).
  * A new cloud is registered here (its config and its `NodeProvisioner`);
  * the node service and the internal node API do not change.
  */
 export function nodeProvidersFor(
-	config: Pick<
-		AppConfig,
-		"azure" | "hetznerNodes" | "publicApiUrl" | "sshKeys"
-	>,
+	config: ProviderConfig,
 	clouds: NodeClouds
 ): NodeProvisioner[] {
 	const providers: NodeProvisioner[] = [];
@@ -52,6 +61,16 @@ export function nodeProvidersFor(
 			})
 		);
 	}
+	if (config.ovh && clouds.ovhNodes) {
+		providers.push(
+			new OvhNodeProvider({
+				cloud: clouds.ovhNodes,
+				controlPlaneUrl: config.publicApiUrl,
+				ovh: config.ovh,
+				sshKeys: config.sshKeys,
+			})
+		);
+	}
 	return providers;
 }
 
@@ -62,17 +81,11 @@ export function nodeProvidersFor(
  * provider are configured.
  */
 export function createNodeService(
-	config: Pick<
-		AppConfig,
-		| "azure"
-		| "hetznerNodes"
-		| "nodeApi"
-		| "nodeHttps"
-		| "platformSecrets"
-		| "publicApiUrl"
-		| "sshKeys"
-		| "startsPaused"
-	>,
+	config: ProviderConfig &
+		Pick<
+			AppConfig,
+			"nodeApi" | "nodeHttps" | "platformSecrets" | "startsPaused"
+		>,
 	clouds: NodeClouds
 ): NodeService | null {
 	const providers = nodeProvidersFor(config, clouds);

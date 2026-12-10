@@ -39,7 +39,6 @@ describe("the skills in this repository", () => {
 		const result = runSkillsCheck();
 		expect(result.problems).toEqual([]);
 		expect(result.skills).toEqual([
-			"alchemy-buy-and-build",
 			"alchemy-deploy-server",
 			"alchemy-manage-server",
 			"alchemy-self-host",
