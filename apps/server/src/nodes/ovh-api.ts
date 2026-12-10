@@ -5,7 +5,8 @@ import { createHash } from "node:crypto";
  * bound to one project (`/cloud/project/{serviceName}`) and one API
  * endpoint (`OVH_ENDPOINT`). Every request is signed with the application
  * secret and the consumer key; the signature uses OVH's clock, so the
- * offset to it is read once from `GET /auth/time`. The types carry the
+ * offset to it is read once from `GET /auth/time` (an offset of more than
+ * five minutes is refused, not used). The types carry the
  * fields Alchemy reads (models of `https://eu.api.ovh.com/1.0/cloud.json`).
  * Used by ./ovh-nodes.ts (node provider and `PROVISIONER_DRIVER=ovh`).
  */
@@ -145,6 +146,14 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 const READ_TRIES = 3;
 const READ_RETRY_MS = 2000;
 const ERROR_TEXT_LIMIT = 300;
+/**
+ * The furthest OVH's clock may be from ours, in seconds. An NTP-synced
+ * host is within a second or two of OVH; five minutes is the clock skew
+ * other signed APIs allow (AWS SigV4, Kerberos), so a larger offset is a
+ * broken host clock or a broken or hostile `/auth/time`, and no request is
+ * signed with it.
+ */
+const MAX_CLOCK_OFFSET_SECONDS = 300;
 
 type Method = "DELETE" | "GET" | "POST";
 
@@ -209,7 +218,17 @@ export class OvhApi {
 					status: response.status,
 				});
 			}
-			this.offsetSeconds = Number(await response.json()) - this.nowSeconds();
+			const offset = Number(await response.json()) - this.nowSeconds();
+			// Not kept: the next request reads OVH's time again.
+			if (
+				!Number.isSafeInteger(offset) ||
+				Math.abs(offset) > MAX_CLOCK_OFFSET_SECONDS
+			) {
+				throw new Error(
+					`OVH GET /auth/time is not within ${MAX_CLOCK_OFFSET_SECONDS} s of this host's clock: check the host's time (NTP) and OVH_ENDPOINT`
+				);
+			}
+			this.offsetSeconds = offset;
 		}
 		return this.nowSeconds() + this.offsetSeconds;
 	}
