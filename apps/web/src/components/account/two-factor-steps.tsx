@@ -9,7 +9,6 @@ import {
 	DialogTitle,
 } from "@alchemy/ui/components/dialog";
 import { Input } from "@alchemy/ui/components/input";
-import { Label } from "@alchemy/ui/components/label";
 import { Loader2 } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -22,6 +21,8 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-form";
 import { qrSvg } from "@/lib/qr";
+
+import { DialogField, describedBy } from "./dialog-field";
 
 type PasswordAction = "disable" | "enable" | "regenerate";
 
@@ -54,46 +55,6 @@ const PASSWORD_COPY: Record<
 		title: "Generate new backup codes?",
 	},
 };
-
-/** Field + inline error, wired with `aria-describedby`. */
-function DialogField({
-	id,
-	label,
-	error,
-	children,
-	hint,
-}: {
-	id: string;
-	label: string;
-	error: string | null;
-	hint?: string;
-	children: React.ReactNode;
-}) {
-	return (
-		<div className="grid gap-2">
-			<Label htmlFor={id}>{label}</Label>
-			{children}
-			{hint ? (
-				<p className="text-muted-foreground text-xs" id={`${id}-hint`}>
-					{hint}
-				</p>
-			) : null}
-			{error ? (
-				<p className="text-destructive text-xs" id={`${id}-error`} role="alert">
-					{error}
-				</p>
-			) : null}
-		</div>
-	);
-}
-
-function describedBy(id: string, error: string | null, hint?: boolean) {
-	return (
-		[hint ? `${id}-hint` : null, error ? `${id}-error` : null]
-			.filter(Boolean)
-			.join(" ") || undefined
-	);
-}
 
 export function PasswordStep({
 	action,
