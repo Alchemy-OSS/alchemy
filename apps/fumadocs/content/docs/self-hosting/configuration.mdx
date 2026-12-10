@@ -173,7 +173,8 @@ neither.
 | `NODE_WORKLOAD_DEADLINE_MINUTES` | `15` | Minutes a node's agent may take to connect, and its workload to pass its health check, before the node is `failed` (`agent_never_connected` or `workload_unhealthy`) |
 | `AZURE_REGIONS` | – | Further regions a node request may name: `"<region>=<subnet resource id>,..."`, one subnet per region. `AZURE_LOCATION` with `AZURE_SUBNET_ID` is always allowed |
 | `AZURE_NODE_PUBLIC_IP` | `true` | `false`: Ryu nodes get no public IPv4 and reach out through the subnet's NAT gateway, which must be attached. Game servers always get one |
-| `AZURE_DEV_ARM_URL` | – | Dev only: the loopback URL of `bun run dev:fake-azure`, which fakes ARM and Entra. Refused when `NODE_ENV=production` |
+| `AZURE_DEV_ARM_URL` | – | Dev only: the loopback URL of `bun run dev:fake-azure`, which fakes ARM and Entra. Needs `AZURE_DEV_FAKE=1`. Refused when `NODE_ENV=production` |
+| `AZURE_DEV_FAKE` | – | Dev only: `1`, the explicit switch `AZURE_DEV_ARM_URL` needs (`bun run dev:fake-azure` prints both). Either one without the other fails the boot. Refused when `NODE_ENV=production` |
 
 ### Hetzner nodes
 

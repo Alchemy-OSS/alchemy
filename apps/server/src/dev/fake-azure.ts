@@ -9,8 +9,9 @@ import { FakeNodeAgents, type FakeVmView } from "./fake-node-agents";
  * API, with no Azure account. It serves the fake ARM and Entra
  * (./fake-arm.ts) on one loopback port, runs a fake node agent for every
  * running node VM (./fake-node-agents.ts) and prints the server env that
- * points the API at it (`AZURE_DEV_ARM_URL` and fake `AZURE_*` values,
- * plus a `NODE_API_KEYS` entry and the key to call it with). Put those
+ * points the API at it (`AZURE_DEV_ARM_URL` with its switch
+ * `AZURE_DEV_FAKE=1` and fake `AZURE_*` values, plus a `NODE_API_KEYS`
+ * entry and the key to call it with). Put those
  * lines in apps/server/.env and start the API (`bun run dev:server` or
  * `bun run dev:stack`): POST /internal/nodes/v1/nodes then creates a fake
  * VM, its agent connects and gets the workload, and the node runs.
@@ -21,8 +22,8 @@ import { FakeNodeAgents, type FakeVmView } from "./fake-node-agents";
  * read and replace the tags of the fake resource group, which is where the
  * cost guard's state lives: `{"ryu-guard-state":"stopped"}` makes every
  * create and start answer 503 `guard_stopped`, `{}` opens it again. The API
- * refuses `AZURE_DEV_ARM_URL` when NODE_ENV=production, and only a loopback
- * URL is accepted.
+ * takes `AZURE_DEV_ARM_URL` only with `AZURE_DEV_FAKE=1` and a loopback
+ * URL, and refuses both when NODE_ENV=production.
  */
 
 /** Path of the fake's own read-out (not an ARM path). */
@@ -61,6 +62,7 @@ export function fakeAzureEnv(url: string): Record<string, string> {
 		[AZURE_ENV.clientId]: account.clientId,
 		[AZURE_ENV.clientSecret]: account.clientSecret,
 		[AZURE_ENV.devArmUrl]: url,
+		[AZURE_ENV.devFake]: "1",
 		[AZURE_ENV.location]: FAKE_LOCATION,
 		[AZURE_ENV.resourceGroup]: account.resourceGroup,
 		[AZURE_ENV.subnetId]: `/subscriptions/${account.subscriptionId}/resourceGroups/${account.resourceGroup}/providers/Microsoft.Network/virtualNetworks/dev-vnet/subnets/nodes`,

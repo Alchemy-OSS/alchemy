@@ -246,6 +246,53 @@ describe("parseAzureConfig", () => {
 		}
 	});
 
+	test("AZURE_DEV_ARM_URL needs the explicit AZURE_DEV_FAKE=1 and a loopback URL, and neither is taken in production", () => {
+		const dev = {
+			...fullEnv(),
+			[AZURE_ENV.devArmUrl]: "http://127.0.0.1:7790",
+			[AZURE_ENV.devFake]: "1",
+		};
+		expect(parseAzureConfig(dev)?.devArmUrl).toBe("http://127.0.0.1:7790");
+		expect(
+			parseAzureConfig({ ...dev, NODE_ENV: "development" })?.devArmUrl
+		).toBe("http://127.0.0.1:7790");
+		expect(parseAzureConfig(fullEnv())?.devArmUrl).toBeNull();
+
+		const { [AZURE_ENV.devFake]: _flag, ...urlOnly } = dev;
+		const withoutFlag = failure(urlOnly);
+		expect(withoutFlag).toContain(AZURE_ENV.devFake);
+		expect(withoutFlag).toContain(AZURE_ENV.devArmUrl);
+		for (const flag of ["true", "yes", "0"]) {
+			expect(failure({ ...dev, [AZURE_ENV.devFake]: flag })).toContain(
+				`${AZURE_ENV.devFake} must be "1"`
+			);
+		}
+
+		const { [AZURE_ENV.devArmUrl]: _url, ...flagOnly } = dev;
+		expect(failure(flagOnly)).toBe(
+			`${AZURE_ENV.devFake} does nothing without ${AZURE_ENV.devArmUrl}; unset it`
+		);
+
+		for (const url of [
+			"https://management.azure.com",
+			"http://10.0.0.5:7790",
+			"http://127.0.0.1:7790/path",
+		]) {
+			expect(failure({ ...dev, [AZURE_ENV.devArmUrl]: url })).toContain(
+				`${AZURE_ENV.devArmUrl} must be the loopback URL`
+			);
+		}
+
+		for (const env of [dev, urlOnly]) {
+			expect(failure({ ...env, NODE_ENV: "production" })).toBe(
+				`${AZURE_ENV.devArmUrl} is dev only and refused when NODE_ENV=production`
+			);
+		}
+		expect(failure({ ...flagOnly, NODE_ENV: "production" })).toBe(
+			`${AZURE_ENV.devFake} is dev only and refused when NODE_ENV=production`
+		);
+	});
+
 	test("AZURE_NODE_ID_TAG may not repeat a tag of AZURE_RESOURCE_TAGS", () => {
 		expect(
 			failure({

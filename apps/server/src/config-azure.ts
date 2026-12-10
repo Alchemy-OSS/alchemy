@@ -28,6 +28,8 @@ export const AZURE_ENV = {
 	clientSecret: "AZURE_CLIENT_SECRET",
 	/** Dev only (refused in production): a loopback fake of ARM and Entra (`bun run dev:fake-azure`). */
 	devArmUrl: "AZURE_DEV_ARM_URL",
+	/** Dev only (refused in production): "1", the explicit switch `AZURE_DEV_ARM_URL` needs. */
+	devFake: "AZURE_DEV_FAKE",
 	guardTag: "AZURE_GUARD_TAG",
 	image: "AZURE_VM_IMAGE",
 	imageArm64: "AZURE_VM_IMAGE_ARM64",
@@ -103,7 +105,7 @@ export interface AzureConfig {
 	agentBundleUrl: string;
 	clientId: string;
 	clientSecret: string;
-	/** `AZURE_DEV_ARM_URL`: where ARM and Entra are faked (never in production); null = Azure itself. */
+	/** `AZURE_DEV_ARM_URL` (with `AZURE_DEV_FAKE=1`): where ARM and Entra are faked (never in production); null = Azure itself. */
 	devArmUrl: string | null;
 	/**
 	 * Name of the resource group tag the cost guard sets (`AZURE_GUARD_TAG`).
@@ -300,13 +302,7 @@ export function parseAzureConfig(
 		AZURE_ENV.nodePublicIp,
 		'must be "true" or "false"'
 	);
-	check(
-		config.devArmUrl === null ||
-			(LOOPBACK_URL.test(config.devArmUrl) &&
-				text(env.NODE_ENV) !== "production"),
-		AZURE_ENV.devArmUrl,
-		"is a dev-only fake (http://127.0.0.1:<port>) and is refused when NODE_ENV=production"
-	);
+	checkDevFake(value("devFake"), config.devArmUrl, text(env.NODE_ENV));
 	check(
 		config.agentBundleUrl.startsWith("https://"),
 		AZURE_ENV.agentBundleUrl,
@@ -329,6 +325,43 @@ function subnetInGroup(
 	return (
 		match?.[1]?.toLowerCase() === config.subscriptionId &&
 		match[2]?.toLowerCase() === config.resourceGroup.toLowerCase()
+	);
+}
+
+/**
+ * `AZURE_DEV_ARM_URL` sends every ARM and Entra call (the client secret
+ * included) to a fake, so it takes an explicit switch as well
+ * (`AZURE_DEV_FAKE=1`, which `bun run dev:fake-azure` prints with it), a
+ * loopback URL, and never NODE_ENV=production. Either name without the
+ * other fails the boot.
+ */
+function checkDevFake(
+	devFake: string | null,
+	devArmUrl: string | null,
+	nodeEnv: string | null
+): void {
+	if (devFake === null && devArmUrl === null) {
+		return;
+	}
+	check(
+		nodeEnv !== "production",
+		devArmUrl === null ? AZURE_ENV.devFake : AZURE_ENV.devArmUrl,
+		"is dev only and refused when NODE_ENV=production"
+	);
+	check(
+		devArmUrl !== null,
+		AZURE_ENV.devFake,
+		`does nothing without ${AZURE_ENV.devArmUrl}; unset it`
+	);
+	check(
+		devFake === "1",
+		AZURE_ENV.devFake,
+		`must be "1" to use ${AZURE_ENV.devArmUrl} (the dev fake's explicit switch)`
+	);
+	check(
+		LOOPBACK_URL.test(devArmUrl ?? ""),
+		AZURE_ENV.devArmUrl,
+		"must be the loopback URL of the dev fake (http://127.0.0.1:<port>)"
 	);
 }
 

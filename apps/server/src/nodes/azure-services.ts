@@ -4,8 +4,8 @@ import { AzureVms } from "./azure-vm";
 
 /**
  * The Azure VM operations of the configured service principal (against
- * the dev fake when `AZURE_DEV_ARM_URL` is set, which the config refuses
- * in production).
+ * the dev fake when `AZURE_DEV_ARM_URL` is set, which the config takes
+ * only with `AZURE_DEV_FAKE=1` and refuses in production).
  */
 export function azureVmsFor(azure: AzureConfig): AzureVms {
 	return new AzureVms(
