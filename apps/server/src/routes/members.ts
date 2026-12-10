@@ -1,288 +1,56 @@
 import { randomBytes } from "node:crypto";
 
-import {
-	inviteStatus,
-	ownerMemberDto,
-	toInviteDto,
-	toMemberDto,
-	type UserSummary,
-} from "@alchemy/db/dto";
+import { ownerMemberDto, toInviteDto, toMemberDto } from "@alchemy/db/dto";
 import { isObjectIdString, toObjectId } from "@alchemy/db/ids";
-import {
-	GameServer,
-	type GameServerDoc,
-} from "@alchemy/db/models/game-server.model";
-import {
-	ServerInvite,
-	type ServerInviteFields,
-} from "@alchemy/db/models/server-invite.model";
-import {
-	ServerMember,
-	type ServerMemberFields,
-} from "@alchemy/db/models/server-member.model";
+import { GameServer } from "@alchemy/db/models/game-server.model";
+import { ServerInvite } from "@alchemy/db/models/server-invite.model";
+import { ServerMember } from "@alchemy/db/models/server-member.model";
 import {
 	accessFor,
 	CreateInviteInputSchema,
-	canManageMember,
-	type GrantablePermission,
 	grantablePermissionsFor,
 	INVITE_TOKEN_BYTES,
 	INVITE_TTL_MS,
 	INVITE_WEB_PATH,
-	type InviteDto,
-	MAX_MEMBERS_PER_SERVER,
-	type MemberDto,
 	normalizePermissions,
 	SELF_MEMBER_ID,
-	type ServerAccess,
-	StartTransferInputSchema,
-	TRANSFER_SEGMENT,
 	UpdateMemberInputSchema,
-	withoutMembersPermission,
 } from "@alchemy/shared/permissions";
 import { Hono } from "hono";
 
-import { currentClientCapabilities } from "../lib/client-capabilities";
-import { inviteEmail, transferEmail } from "../lib/email";
-import {
-	badRequest,
-	conflict,
-	forbidden,
-	notFound,
-	tooManyRequests,
-} from "../lib/errors";
+import { inviteEmail } from "../lib/email";
+import { badRequest, conflict, notFound, tooManyRequests } from "../lib/errors";
 import { hashToken } from "../lib/tokens";
 import { readJson } from "../lib/validate";
 import { assertAccountScope, serverFor } from "../services/access";
-import { assertConsent, deletionPending } from "../services/account-state";
 import { logActivity } from "../services/activity";
+import {
+	assertNotAlreadyIn,
+	assertSeatFree,
+	type InviteLean,
+	type MemberLean,
+	pendingInviteFilter,
+	replacePendingInvites,
+	revokeInvitesOf,
+} from "../services/member-invites";
 import {
 	actorRole,
 	assertCanGrant,
 	assertCanManage,
 	assertCanRevokeInvite,
-	invitesToRevoke,
 	isManageable,
 } from "../services/member-rules";
-import { disableChannelsOnRevoke } from "../services/notification-access";
 import {
-	applyOwnershipTransfer,
-	assertBelowServerLimit,
-	invalidTransferTarget,
-	memberRowsFilter,
-	nameConfirmed,
-	newTransfer,
-	noTransferForCaller,
-	pendingTransfer,
-	toTransferDto,
-	transferableStatus,
-	transferBillingDecision,
-	transferBlocked,
-	transferUnavailable,
-} from "../services/ownership-transfer";
+	inviteForClient,
+	memberForClient,
+	permissionsForClient,
+} from "../services/member-views";
+import { disableChannelsOnRevoke } from "../services/notification-access";
 import { disableSchedulesOnRevoke } from "../services/schedule-access";
-import { requireUser, sessionRequired } from "../services/session";
-import { findUser, findUserByEmail, findUsers } from "../services/users";
+import { requireUser } from "../services/session";
+import { findUsers } from "../services/users";
 import type { AppDeps, AppEnv } from "../types";
-
-type MemberLean = ServerMemberFields & { _id: { toString: () => string } };
-type InviteLean = ServerInviteFields & { _id: { toString: () => string } };
-
-/** Pending, unexpired invites of a server. */
-function pendingInviteFilter(serverId: string, now = new Date()) {
-	return {
-		expiresAt: { $gt: now },
-		serverId: toObjectId(serverId),
-		status: "pending" as const,
-	};
-}
-
-/** Whether the calling client parses the `members` permission. */
-function clientKnowsMembers(): boolean {
-	return currentClientCapabilities().has("members-admin");
-}
-
-/** A permission list as the calling client can parse it. */
-function permissionsForClient(
-	permissions: GrantablePermission[]
-): GrantablePermission[] {
-	return clientKnowsMembers()
-		? permissions
-		: withoutMembersPermission(permissions);
-}
-
-function memberForClient(dto: MemberDto, manageable: boolean): MemberDto {
-	return {
-		...dto,
-		manageable,
-		permissions: permissionsForClient(dto.permissions),
-	};
-}
-
-function inviteForClient(dto: InviteDto, access: ServerAccess): InviteDto {
-	return {
-		...dto,
-		// Checked on the stored permissions, before any are hidden.
-		manageable: canManageMember(access, dto.permissions),
-		permissions: permissionsForClient(dto.permissions),
-	};
-}
-
-/**
- * Revoke the pending invites `inviterId` sent that they could no longer
- * send with `access` (null: they were removed). Returns how many.
- */
-async function revokeInvitesOf(input: {
-	access: ServerAccess | null;
-	actorId: string;
-	inviterId: string;
-	serverId: string;
-}): Promise<number> {
-	const pending = await ServerInvite.find({
-		invitedBy: input.inviterId,
-		serverId: toObjectId(input.serverId),
-		status: "pending",
-	})
-		.lean<InviteLean[]>()
-		.exec();
-	const stale = invitesToRevoke(input.access, pending);
-	if (stale.length === 0) {
-		return 0;
-	}
-	const inviteIds = stale.map((invite) => invite._id.toString());
-	await ServerInvite.updateMany(
-		{ _id: { $in: inviteIds }, status: "pending" },
-		{ $set: { status: "revoked" } }
-	).exec();
-	await logActivity({
-		message: `Revoked ${stale.length} pending invite${stale.length === 1 ? "" : "s"} sent by a member who can no longer give those permissions`,
-		metadata: {
-			inviteIds,
-			inviterId: input.inviterId,
-			reason: "inviter_lost_permission",
-		},
-		serverId: input.serverId,
-		type: "members.invite_revoked",
-		userId: input.actorId,
-	});
-	return stale.length;
-}
-
-/** Throw when the address belongs to the owner or to a member already. */
-async function assertNotAlreadyIn(
-	serverId: string,
-	ownerId: string,
-	email: string
-): Promise<void> {
-	const existingUser = await findUserByEmail(email);
-	if (!existingUser) {
-		return;
-	}
-	if (existingUser.id === ownerId) {
-		throw badRequest("That user owns this server");
-	}
-	const isMember = await ServerMember.exists({
-		serverId: toObjectId(serverId),
-		userId: existingUser.id,
-	}).exec();
-	if (isMember) {
-		throw conflict("That user is already a member", "already_member");
-	}
-}
-
-/**
- * A new invite for the same address replaces (revokes) the old one, which
- * a holder of `members` may only do to an invite they could revoke.
- */
-async function replacePendingInvites(
-	access: ServerAccess,
-	serverId: string,
-	email: string,
-	now: Date
-): Promise<void> {
-	const filter = {
-		email,
-		serverId: toObjectId(serverId),
-		status: "pending" as const,
-	};
-	const replaced = await ServerInvite.find(filter).lean<InviteLean[]>().exec();
-	for (const old of replaced) {
-		if (inviteStatus(old, now) === "pending") {
-			assertCanRevokeInvite(access, old.permissions);
-		}
-	}
-	if (replaced.length === 0) {
-		return;
-	}
-	// Only the invites that were checked, never one created in between.
-	await ServerInvite.updateMany(
-		{ ...filter, _id: { $in: replaced.map((old) => old._id) } },
-		{ $set: { status: "revoked" } }
-	).exec();
-}
-
-/** The cap of 20 members and pending invites per server. */
-async function assertSeatFree(
-	server: { _id: GameServerDoc["_id"]; userId: string },
-	now: Date
-): Promise<void> {
-	const [members, invites] = await Promise.all([
-		ServerMember.countDocuments(memberRowsFilter(server)).exec(),
-		ServerInvite.countDocuments(
-			pendingInviteFilter(server._id.toString(), now)
-		).exec(),
-	]);
-	if (members + invites >= MAX_MEMBERS_PER_SERVER) {
-		throw forbidden(
-			`A server can have at most ${MAX_MEMBERS_PER_SERVER} members and pending invites`
-		);
-	}
-}
-
-/**
- * The accepted member a transfer is started for, with their account. 404
- * for an unknown membership, 409 for someone who cannot receive a server.
- */
-async function findTransferTarget(
-	serverId: string,
-	ownerId: string,
-	memberId: string
-): Promise<{ member: MemberLean; target: UserSummary }> {
-	if (!isObjectIdString(memberId)) {
-		throw notFound("Member not found");
-	}
-	const member = await ServerMember.findOne({
-		_id: memberId,
-		serverId: toObjectId(serverId),
-	})
-		.lean<MemberLean>()
-		.exec();
-	if (!member) {
-		throw notFound("Member not found");
-	}
-	if (member.userId === ownerId) {
-		throw invalidTransferTarget("You already own this server");
-	}
-	const target = await findUser(member.userId);
-	if (!target) {
-		throw invalidTransferTarget("That member's account no longer exists");
-	}
-	if (await deletionPending(member.userId)) {
-		throw invalidTransferTarget(
-			"That member's account is scheduled for deletion"
-		);
-	}
-	return { member, target };
-}
-
-/** Session only: API keys never start or accept an ownership transfer. */
-function assertSession(c: {
-	var: { principal?: { keyId: string | null } | undefined };
-}): void {
-	if (c.var.principal?.keyId) {
-		throw sessionRequired();
-	}
-}
+import { createMemberTransferRoutes } from "./member-transfer";
 
 /**
  * `GET/POST/PATCH/DELETE /api/servers/:id/members*` (F5). The owner, or a
@@ -446,184 +214,8 @@ export function createMemberRoutes(deps: AppDeps) {
 		return c.json({ ok: true });
 	});
 
-	// ---- ownership transfer (registered before `/:id/members/:memberId`) ----
-
-	app.get(`/:id/members/${TRANSFER_SEGMENT}`, async (c) => {
-		const { user } = c.var;
-		const { access, server } = await serverFor(c, null);
-		const transfer = pendingTransfer(server);
-		const isOwner = access.role === "owner";
-		if (!(isOwner || transfer?.toUserId === user.id)) {
-			return c.json({ transfer: null });
-		}
-		const decision = transferBillingDecision(deps.billing.mode, server);
-		const blocked = decision.allowed ? null : decision.message;
-		if (!transfer) {
-			return c.json({ ...(isOwner ? { blocked } : {}), transfer: null });
-		}
-		const users = await findUsers([server.userId, transfer.toUserId]);
-		return c.json({
-			...(isOwner ? { blocked } : {}),
-			transfer: toTransferDto(
-				transfer,
-				{ id: server.userId, user: users.get(server.userId) ?? null },
-				users.get(transfer.toUserId) ?? null
-			),
-		});
-	});
-
-	app.post(`/:id/members/${TRANSFER_SEGMENT}`, async (c) => {
-		const { user } = c.var;
-		assertSession(c);
-		const { server, serverId } = await serverFor(c, "owner");
-		const input = await readJson(c, StartTransferInputSchema);
-		if (!nameConfirmed(server.name, input.confirmName)) {
-			throw badRequest("Type the server's name to confirm");
-		}
-		if (!transferableStatus(server)) {
-			throw conflict("This server is being deleted", "invalid_state");
-		}
-		const decision = transferBillingDecision(deps.billing.mode, server);
-		if (!decision.allowed) {
-			throw transferBlocked(decision.message);
-		}
-		const { member, target } = await findTransferTarget(
-			serverId,
-			server.userId,
-			input.memberId
-		);
-		const wait = deps.limits.invites.take(user.id);
-		if (wait > 0) {
-			throw tooManyRequests(wait);
-		}
-		const now = new Date();
-		const transfer = newTransfer(member.userId, now);
-		const updated = await GameServer.findOneAndUpdate(
-			{
-				_id: server._id,
-				status: { $nin: ["deleted", "deleting"] },
-				userId: user.id,
-			},
-			{ $set: { ownershipTransfer: transfer } },
-			{ returnDocument: "after" }
-		).exec();
-		if (!updated) {
-			throw transferUnavailable("This server can no longer be handed over");
-		}
-		const emailed = deps.email
-			? await deps.email.send(
-					transferEmail({
-						ownerName: user.name || user.email,
-						serverName: server.name,
-						to: target.email,
-						url: `${config.publicWebUrl}/servers/${serverId}/settings`,
-					})
-				)
-			: false;
-		await logActivity({
-			message: `Offered ownership of the server to ${target.email}`,
-			metadata: {
-				emailed,
-				expiresAt: transfer.expiresAt.toISOString(),
-				toUserId: member.userId,
-			},
-			serverId,
-			type: "ownership.transfer_started",
-			userId: user.id,
-		});
-		return c.json(
-			{
-				blocked: null,
-				transfer: toTransferDto(
-					transfer,
-					{ id: user.id, user: await findUser(user.id) },
-					target
-				),
-			},
-			201
-		);
-	});
-
-	app.delete(`/:id/members/${TRANSFER_SEGMENT}`, async (c) => {
-		const { user } = c.var;
-		const { access, server, serverId } = await serverFor(c, null);
-		// Also an expired one: canceling it only tidies up.
-		const stored = server.ownershipTransfer ?? null;
-		const isOwner = access.role === "owner";
-		const isTarget = stored?.toUserId === user.id;
-		if (!(isOwner || isTarget)) {
-			// The same answer whether or not it is offered to someone else.
-			throw noTransferForCaller();
-		}
-		if (!stored) {
-			throw transferUnavailable("There is no pending handover");
-		}
-		if (!isOwner) {
-			assertAccountScope(c.var.principal?.scope, "decline a handover");
-		}
-		await GameServer.updateOne(
-			{ _id: server._id, "ownershipTransfer.toUserId": stored.toUserId },
-			{ $set: { ownershipTransfer: null } }
-		).exec();
-		const users = await findUsers([stored.toUserId]);
-		const targetEmail = users.get(stored.toUserId)?.email ?? "a member";
-		await logActivity({
-			message: isOwner
-				? `Canceled the offer to hand the server to ${targetEmail}`
-				: `${targetEmail} declined ownership of the server`,
-			metadata: { toUserId: stored.toUserId },
-			serverId,
-			type: isOwner
-				? "ownership.transfer_canceled"
-				: "ownership.transfer_declined",
-			userId: user.id,
-		});
-		return c.json({ ok: true });
-	});
-
-	app.post(`/:id/members/${TRANSFER_SEGMENT}/accept`, async (c) => {
-		const { user } = c.var;
-		assertSession(c);
-		const { server, serverId } = await serverFor(c, null);
-		const stored = server.ownershipTransfer ?? null;
-		if (stored?.toUserId !== user.id) {
-			// The same answer whether or not it is offered to someone else.
-			throw noTransferForCaller();
-		}
-		if (!pendingTransfer(server)) {
-			throw transferUnavailable("This handover has expired");
-		}
-		// As for invites: the address must be proven before a server changes hands.
-		if (!user.emailVerified) {
-			throw forbidden("Verify your email address to accept this server");
-		}
-		if (!transferableStatus(server)) {
-			throw transferUnavailable("This server is being deleted");
-		}
-		// Its servers are deleted with the account: none changes hands now.
-		if (await deletionPending(server.userId)) {
-			throw transferUnavailable(
-				"The owner's account is being deleted, so this server cannot be handed over"
-			);
-		}
-		const decision = transferBillingDecision(deps.billing.mode, server);
-		if (!decision.allowed) {
-			throw transferBlocked(decision.message);
-		}
-		// The same conditions as for creating a server.
-		await assertConsent(user.id);
-		await assertBelowServerLimit(user.id, config.maxServersPerUser);
-		const previousOwnerId = server.userId;
-		await applyOwnershipTransfer(deps, server, user.id);
-		await logActivity({
-			message: `${user.email} accepted ownership of the server`,
-			metadata: { fromUserId: previousOwnerId, toUserId: user.id },
-			serverId,
-			type: "ownership.transferred",
-			userId: user.id,
-		});
-		return c.json({ serverId });
-	});
+	// Registered before `/:id/members/:memberId` (`transfer` is no membership id).
+	app.route("/", createMemberTransferRoutes(deps));
 
 	// ---- members -------------------------------------------------------------
 

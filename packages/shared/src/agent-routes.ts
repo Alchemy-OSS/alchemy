@@ -36,6 +36,7 @@ export const TOOL_NAMES: Readonly<Record<string, string>> = {
 	"DELETE /api/servers/{id}/domains/{host}": "remove_custom_domain",
 	"DELETE /api/servers/{id}/members/{memberId}": "remove_member",
 	"DELETE /api/servers/{id}/members/invites/{inviteId}": "revoke_invite",
+	"DELETE /api/servers/{id}/members/transfer": "cancel_ownership_transfer",
 	"DELETE /api/servers/{id}/notifications/{nid}": "delete_notification_channel",
 	"DELETE /api/servers/{id}/schedules/{scheduleId}": "delete_schedule",
 	"DELETE /api/servers/{id}/worlds/{name}": "delete_world",
@@ -64,6 +65,7 @@ export const TOOL_NAMES: Readonly<Record<string, string>> = {
 	"GET /api/servers/{id}/jobs": "list_jobs",
 	"GET /api/servers/{id}/jobs/{jobId}": "get_job",
 	"GET /api/servers/{id}/members": "list_members",
+	"GET /api/servers/{id}/members/transfer": "get_ownership_transfer",
 	"GET /api/servers/{id}/metrics": "get_metrics",
 	"GET /api/servers/{id}/modpacks/{source}/{packId}/versions":
 		"list_modpack_versions",

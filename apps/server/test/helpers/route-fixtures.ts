@@ -146,6 +146,13 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 		email: "invitee@example.test",
 		permissions: ["members"],
 	},
+	// The fixture server keeps `createGameServer`'s name; the target is an
+	// accepted member.
+	"POST /api/servers/{id}/members/transfer": {
+		confirmName: "Test server",
+		memberId: FIXTURE_IDS.targetMembership.toString(),
+	},
+	"POST /api/servers/{id}/members/transfer/accept": NO_BODY,
 	"POST /api/servers/{id}/modpacks/install": {
 		packId: "fixture-pack",
 		source: "modrinth",

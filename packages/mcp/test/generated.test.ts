@@ -94,6 +94,8 @@ const EXPECTED = [
 	"revoke_invite action destructive",
 	"update_member action",
 	"remove_member action destructive",
+	"get_ownership_transfer read",
+	"cancel_ownership_transfer action destructive",
 	"list_notification_channels read",
 	"create_notification_channel action secret",
 	"update_notification_channel action",
