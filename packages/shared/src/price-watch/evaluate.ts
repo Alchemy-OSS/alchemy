@@ -5,6 +5,7 @@ import {
 	MIN_SELLABLE_MARGIN,
 	type ZoneEconomics,
 } from "../economics";
+import { planServerTypeIn } from "../hetzner-offers";
 import { LocationIdSchema, PLANS, type PlanId, priceZoneOf } from "../plans";
 import type { PriceBook } from "../price-book";
 import { costRate, type FxRate, fxAboveBuffer } from "./fx";
@@ -199,7 +200,8 @@ function unitsTouched(
 			(item) =>
 				item.zone === zone &&
 				(kind === "primary_ip" ||
-					PLANS[item.id as PlanId]?.hetznerServerType === name)
+					(location.success &&
+						planServerTypeIn(PLANS[item.id as PlanId], location.data) === name))
 		)
 		.map((item) => item.unit);
 }

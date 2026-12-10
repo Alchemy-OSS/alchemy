@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+import type { LocationId } from "./locations";
+import {
+	currentOpenLocations,
+	installOpenLocations,
+	OpenLocationsSchema,
+} from "./open-locations";
 import {
 	currentPriceBook,
 	installPriceBook,
@@ -14,21 +20,24 @@ import {
 } from "./sale-pauses";
 
 /**
- * The live prices and sale pauses as `GET /api/catalog` carries them
- * (`priceBook`, `salePauses`; both optional, older APIs send neither).
- * Clients install them with {@link installCatalogPrices}, so every price
- * reader (the shared plan and add-on tables) and every pause check follows
- * the API. React views subscribe with {@link subscribeCatalogPrices} to
- * re-render when they change.
+ * The live prices, sale pauses and open locations as `GET /api/catalog`
+ * carries them (`priceBook`, `salePauses`, `openLocations`; all optional,
+ * older APIs send none). Clients install them with
+ * {@link installCatalogPrices}, so every price reader (the shared plan and
+ * add-on tables), every pause check and every open-location check
+ * (`isLocationOpen`) follows the API. React views subscribe with
+ * {@link subscribeCatalogPrices} to re-render when they change.
  */
 
 export const CatalogPricesSchema = z.object({
+	openLocations: OpenLocationsSchema.optional(),
 	priceBook: PriceBookSchema.optional(),
 	salePauses: SalePausesSchema.optional(),
 });
 export type CatalogPrices = z.infer<typeof CatalogPricesSchema>;
 
 export interface InstalledCatalogPrices {
+	openLocations: readonly LocationId[];
 	priceBook: PriceBook;
 	salePauses: SalePauses;
 }
@@ -36,27 +45,42 @@ export interface InstalledCatalogPrices {
 const listeners = new Set<() => void>();
 let stamp = 0;
 
-/** The installed prices and pauses. */
+/** The installed prices, pauses and open locations. */
 export function currentCatalogPrices(): InstalledCatalogPrices {
-	return { priceBook: currentPriceBook(), salePauses: currentSalePauses() };
+	return {
+		openLocations: currentOpenLocations(),
+		priceBook: currentPriceBook(),
+		salePauses: currentSalePauses(),
+	};
 }
 
 function samePauses(a: SalePauses, b: SalePauses): boolean {
 	return JSON.stringify(a) === JSON.stringify(b);
 }
 
+function sameLocations(
+	a: readonly LocationId[],
+	b: readonly LocationId[]
+): boolean {
+	return (
+		a.every((location) => b.includes(location)) &&
+		b.every((location) => a.includes(location))
+	);
+}
+
 /**
- * Install the prices and pauses of a catalog answer. Fields it lacks or
- * that do not validate leave the installed ones in place (an older API
- * keeps the seed prices and no pauses). Listeners hear about a change
- * only; installing the same answer again is a no-op.
+ * Install the prices, pauses and open locations of a catalog answer.
+ * Fields it lacks or that do not validate leave the installed ones in
+ * place (an older API keeps the seed prices, no pauses and Europe only).
+ * Listeners hear about a change only; installing the same answer again is
+ * a no-op.
  */
 export function installCatalogPrices(body: unknown): InstalledCatalogPrices {
 	const parsed = CatalogPricesSchema.safeParse(body);
 	if (!parsed.success) {
 		return currentCatalogPrices();
 	}
-	const { priceBook, salePauses } = parsed.data;
+	const { openLocations, priceBook, salePauses } = parsed.data;
 	let changed = false;
 	if (
 		priceBook &&
@@ -70,6 +94,10 @@ export function installCatalogPrices(body: unknown): InstalledCatalogPrices {
 		installSalePauses(salePauses);
 		changed = true;
 	}
+	if (openLocations && !sameLocations(openLocations, currentOpenLocations())) {
+		installOpenLocations(openLocations);
+		changed = true;
+	}
 	if (changed) {
 		stamp += 1;
 		for (const listener of listeners) {
@@ -79,7 +107,7 @@ export function installCatalogPrices(body: unknown): InstalledCatalogPrices {
 	return currentCatalogPrices();
 }
 
-/** Call `listener` after each change of the installed prices or pauses. */
+/** Call `listener` after each change of the installed catalog values. */
 export function subscribeCatalogPrices(listener: () => void): () => void {
 	listeners.add(listener);
 	return () => {
@@ -87,7 +115,7 @@ export function subscribeCatalogPrices(listener: () => void): () => void {
 	};
 }
 
-/** A number that changes with every change of the installed prices or pauses. */
+/** A number that changes with every change of the installed catalog values. */
 export function catalogPricesStamp(): number {
 	return stamp;
 }

@@ -1,11 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-	type LocationId,
-	PLANS,
-	planPricesIn,
-	SELLABLE_PLAN_LIST,
-} from "./plans";
+import { planPricesIn } from "./location-prices";
+import { type LocationId, PLANS, SELLABLE_PLAN_LIST } from "./plans";
 import { installSalePauses, NO_SALE_PAUSES } from "./sale-pauses";
 import { nearestLocations, soldOutAlternatives } from "./sold-out";
 

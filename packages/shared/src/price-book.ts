@@ -18,8 +18,8 @@ import {
  * One accessor for every reader: {@link installPriceBook} writes the book's
  * prices into the shared plan and add-on tables (`PLANS`, `PLAN_LIST`,
  * `SELLABLE_PLAN_LIST`, `ADDONS`, `STATIC_IP_ADDON`), so every existing
- * reader, and the zone prices of `planPricesIn` / `planInLocation` (Europe
- * base × `PRICE_ZONES` multiplier), follow the current book without a
+ * reader, and the location prices of `planPricesIn` / `planInLocation`
+ * (Europe base × Hetzner's ratio there), follow the current book without a
  * second price table. {@link currentPriceBook} returns the installed book.
  * The API installs the live book at boot and after each publish; the web
  * app installs the one `GET /api/catalog` returns.

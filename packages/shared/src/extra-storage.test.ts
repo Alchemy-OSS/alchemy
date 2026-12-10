@@ -10,7 +10,8 @@ import {
 	planChangeWithExtraStorage,
 } from "./extra-storage";
 import { GAMES } from "./games";
-import { PLANS, type Plan, usageRateCents, validatePlanChange } from "./plans";
+import { validatePlanChange } from "./plan-change";
+import { PLANS, type Plan, usageRateCents } from "./plans";
 
 /** A plan with only the fields the helpers read (sizes are not hard-coded). */
 function sized(volumeGb: number, name = "Small"): Plan {

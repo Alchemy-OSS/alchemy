@@ -1,0 +1,82 @@
+import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
+import { getGame } from "@alchemy/shared/games";
+import {
+	getPlan,
+	planAvailableIn,
+	planSupportsGame,
+} from "@alchemy/shared/plans";
+
+import { badRequest } from "../lib/errors";
+import { assertCanSell, capacityUnavailable } from "../services/server-rules";
+import type { AppDeps } from "../types";
+
+/**
+ * v5 B3: a plan change boots the target's server type in the server's
+ * location; refuse it (409 `capacity_unavailable`) while that is sold out.
+ * Unknown or non-sellable targets are left to `validatePlanChange`.
+ */
+export async function assertPlanInStock(
+	deps: AppDeps,
+	server: GameServerDoc,
+	planId: string
+): Promise<void> {
+	const target = getPlan(planId);
+	if (!(target?.sellable && target.id !== server.planId)) {
+		return;
+	}
+	if (
+		planAvailableIn(target, server.location) &&
+		!(await deps.availability.inStock(target.id, server.location))
+	) {
+		throw capacityUnavailable({
+			location: server.location,
+			planId: target.id,
+			reason: "sold_out",
+		});
+	}
+}
+
+/**
+ * Checkout for upgrading a trial server (subscription billing): remembers
+ * the target plan; `BillingService.markPaid` ends the trial and applies it.
+ */
+export async function startTrialUpgradeCheckout(
+	deps: AppDeps,
+	server: GameServerDoc,
+	planId: string,
+	user: { email: string; id: string; name: string }
+): Promise<{ id: string; url: string }> {
+	const target = getPlan(planId);
+	const game = getGame(server.gameId);
+	if (!(target && game && planSupportsGame(target, game))) {
+		throw badRequest("That plan cannot run this game");
+	}
+	if (!planAvailableIn(target, server.location)) {
+		throw badRequest(
+			`The ${target.name} plan is not available in this location`
+		);
+	}
+	// v5 B1/B3: no checkout for a retired, closed or sold-out plan.
+	await assertCanSell(deps, {
+		location: server.location,
+		plan: target,
+		skipCapacity: true,
+		staticIp: false,
+	});
+	const checkout = await deps.billing.createCheckout(
+		{
+			_id: server._id,
+			location: server.location,
+			planId: target.id,
+			slug: server.slug,
+		},
+		{ email: user.email, id: user.id, name: user.name }
+	);
+	await deps.store.update(server._id.toString(), {
+		$set: {
+			"billing.checkoutId": checkout.id,
+			"trial.upgradePlanId": target.id,
+		},
+	});
+	return checkout;
+}

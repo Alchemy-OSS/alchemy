@@ -9,7 +9,10 @@ import {
 import {
 	formatCents,
 	getPlan,
+<<<<<<< a627ddc0
 	OPEN_LOCATION_LIST,
+=======
+>>>>>>> 6a64a865
 	SELLABLE_PLAN_LIST,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
@@ -47,7 +50,7 @@ import { BRAND } from "@/lib/branding";
 import { firstBootText, READY_IN } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { loadLivePrices } from "@/lib/live-prices";
-import { POPULAR_PLAN_ID } from "@/lib/plans-view";
+import { POPULAR_PLAN_ID, regionCitiesSummary } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { homeAppJsonLd } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -166,7 +169,11 @@ const FAQ: FaqItem[] = [
 		question: "Can I install mods, plugins and custom maps?",
 	},
 	{
+<<<<<<< a627ddc0
 		answer: `New servers run in Europe: ${OPEN_LOCATION_LIST.map((l) => l.city).join(", ")}. If a plan is sold out in one region, pick another region or join that plan's waitlist and we'll email you when it is back.`,
+=======
+		answer: `Servers run in ${regionCitiesSummary()}. Europe has the base price. The United States and Singapore cost more because the machines there cost us more; the pricing page and the deploy page show each region's price. If a plan is sold out in one region, pick another region or join its waitlist.`,
+>>>>>>> 6a64a865
 		question: "Which regions are available?",
 	},
 	{

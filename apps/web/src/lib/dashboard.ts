@@ -2,13 +2,13 @@ import type { GameServerDto } from "@alchemy/shared/api";
 import { getGame } from "@alchemy/shared/games";
 import { serverAccess } from "@alchemy/shared/permissions";
 import {
-	getPlan,
 	STATIC_IP_ADDON,
 	subscriptionMonthlyCents,
 } from "@alchemy/shared/plans";
 
 import { matchesGroupFilter, parseGroupFilter } from "@/lib/dashboard-groups";
 import { HOURS_PER_MONTH } from "@/lib/format";
+import { serverPlan } from "@/lib/plans-view";
 import { TRANSITIONAL_STATUSES } from "@/lib/server-status";
 import { trialHoursUsedUp } from "@/lib/trial";
 
@@ -222,9 +222,10 @@ export function estimatedMonthlyCents(
 	server: Pick<
 		GameServerDto,
 		"billing" | "planId" | "status" | "trial" | "staticIp"
-	>
+	> &
+		Partial<Pick<GameServerDto, "location">>
 ): number {
-	const plan = getPlan(server.planId);
+	const plan = serverPlan(server);
 	if (!plan || server.trial || server.billing.mode === "free") {
 		return 0;
 	}

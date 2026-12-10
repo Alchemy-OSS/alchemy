@@ -31,8 +31,14 @@ import type { GameServerStackEnv } from "@alchemy/shared/api";
 import { GameServerStackEnvSchema } from "@alchemy/shared/api";
 import type { GameDefinition } from "@alchemy/shared/games";
 import { GAMES } from "@alchemy/shared/games";
+<<<<<<< a627ddc0
 import type { Plan } from "@alchemy/shared/plans";
 import { PLANS, planAvailableIn } from "@alchemy/shared/plans";
+=======
+import { planServerTypeIn } from "@alchemy/shared/hetzner-offers";
+import { PLANS, type Plan, planAvailableIn } from "@alchemy/shared/plans";
+import { SFTP_PORT } from "@alchemy/shared/sftp";
+>>>>>>> 6a64a865
 import { RemovalPolicy, Stack } from "alchemy";
 import {
 	Firewall,
@@ -80,7 +86,7 @@ import {
 	hostKeyOutputs,
 	hostPublicKeyOf,
 } from "./host-keys";
-import { serverTypeOverrideError } from "./server-types";
+import { resolveServerType } from "./server-types";
 import { stateLayer } from "./state";
 
 export const GAME_SERVER_STACK_NAME = "GameServer";
@@ -197,22 +203,6 @@ export const toLabelValue = (value: string): string =>
 		.slice(0, 63)
 		.replace(LABEL_VALUE_EDGES, "");
 
-/**
- * v5 B3: the VM type. `GS_SERVER_TYPE` (a capacity fallback wake) must be
- * a known type with at least the plan's memory; absent = the plan's type.
- */
-const resolveServerType = (env: GameServerStackEnv, plan: Plan): string => {
-	const serverType = env.GS_SERVER_TYPE ?? plan.hetznerServerType;
-	if (serverType === plan.hetznerServerType) {
-		return serverType;
-	}
-	const error = serverTypeOverrideError(serverType, plan);
-	if (error) {
-		throw new Error(`Invalid game server stack environment:\n  - ${error}`);
-	}
-	return serverType;
-};
-
 /** Parse + validate the stack inputs. Throws a readable error. */
 export const readGameServerInputs = (
 	source: NodeJS.ProcessEnv = process.env
@@ -231,7 +221,7 @@ export const readGameServerInputs = (
 	const plan = PLANS[env.GS_PLAN_ID];
 	if (!planAvailableIn(plan, env.GS_LOCATION)) {
 		throw new Error(
-			`Plan "${plan.id}" (${plan.hetznerServerType}) is not available in location "${env.GS_LOCATION}"`
+			`Plan "${plan.id}" (${planServerTypeIn(plan, env.GS_LOCATION)}) is not available in location "${env.GS_LOCATION}"`
 		);
 	}
 

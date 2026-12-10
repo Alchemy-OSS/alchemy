@@ -5,12 +5,12 @@ import { EXTRA_STORAGE_ADDON } from "@alchemy/shared/addons";
 import type { GameServerDto } from "@alchemy/shared/api";
 import { extraStorageMonthlyCents } from "@alchemy/shared/extra-storage";
 import { GAMES } from "@alchemy/shared/games";
+import { validatePlanChange } from "@alchemy/shared/plan-change";
 import {
 	formatCents,
 	PLAN_LIST,
 	PLANS,
 	type Plan,
-	validatePlanChange,
 } from "@alchemy/shared/plans";
 
 import { ApiRequestError } from "../api-request";

@@ -33,6 +33,7 @@ import {
 	HetznerServerTypesResponseSchema,
 	planAvailabilityFromServerTypes,
 } from "../packages/shared/src/availability";
+import { planServerTypeIn } from "../packages/shared/src/hetzner-offers";
 import {
 	LAUNCH_LOCATIONS,
 	LAUNCH_WAKER_NETWORK_ZONES,
@@ -120,12 +121,12 @@ export function preflightReport(
 				continue;
 			}
 			soldOut.push({
-				fallbackInStock: capacityFallbackServerTypes(plan).filter((type) =>
-					serverTypeInStock(response, type, location, now)
+				fallbackInStock: capacityFallbackServerTypes(plan, location).filter(
+					(type) => serverTypeInStock(response, type, location, now)
 				),
 				location,
 				planId: plan.id,
-				serverType: plan.hetznerServerType,
+				serverType: planServerTypeIn(plan, location),
 			});
 		}
 	}

@@ -1,5 +1,5 @@
 import { COST_ASSUMPTIONS_BY_ZONE, EUR_TO_USD_BUFFERED } from "../economics";
-import { PRICE_ZONES, type PriceZoneId } from "../plans";
+import { PRICE_ZONE_LIST } from "../plans";
 import { type PriceSet, pricingFromPriceSet } from "./lines";
 
 /**
@@ -9,19 +9,14 @@ import { type PriceSet, pricingFromPriceSet } from "./lines";
  * shared and API server price watch tests.
  */
 
-const SNAPSHOT_ZONES: readonly PriceZoneId[] = ["eu", "sin"];
-
 const eur = (usdCents: number) => usdCents / 100 / EUR_TO_USD_BUFFERED;
 
 /** The snapshot as a price set (EUR net amounts per line). */
 export function snapshotPriceSet(): PriceSet {
 	const lines: Record<string, number> = {};
-	for (const zoneId of SNAPSHOT_ZONES) {
-		const costs = COST_ASSUMPTIONS_BY_ZONE[zoneId];
-		if (!costs) {
-			continue;
-		}
-		for (const location of PRICE_ZONES[zoneId].locations) {
+	for (const zone of PRICE_ZONE_LIST) {
+		const costs = COST_ASSUMPTIONS_BY_ZONE[zone.id];
+		for (const location of zone.locations) {
 			for (const [type, cost] of Object.entries(costs.serverTypes)) {
 				lines[`server_type:${type}:${location}:hourly`] = eur(cost.hourlyCents);
 				lines[`server_type:${type}:${location}:monthly`] = eur(

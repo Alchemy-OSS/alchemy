@@ -18,6 +18,7 @@ import {
   isFactName,
   locationRows,
   planRow,
+  planServerTypes,
   requireGame,
   selectPlans,
   variableRows,
@@ -47,7 +48,7 @@ describe("plan tables", () => {
       memory: "4 GB",
       monthly: "$29.99",
       running: "5.5¢",
-      serverType: "cpx22",
+      serverType: "cpx22 (United States: cpx21)",
       status: "Sold",
       volume: "15 GB",
     });
@@ -55,8 +56,19 @@ describe("plan tables", () => {
     expect(planRow(PLANS.titan).cpu).toBe("8 dedicated");
   });
 
-  test("only launch locations are listed for plans sold everywhere", () => {
+  test("the server type column shows each price zone's own type", () => {
+    expect(planServerTypes(PLANS.ember)).toBe("cpx32 (United States: cpx31)");
+    expect(planServerTypes(PLANS.blaze)).toBe("cpx42 (United States: cpx41)");
+    expect(planServerTypes(PLANS.colossus)).toBe(
+      "cpx62 (United States: cpx51)",
+    );
+    // Same type in every zone: no zone list.
+    expect(planServerTypes(PLANS.inferno)).toBe("ccx23");
+  });
+
+  test("the plan table lists the EU locations of the Europe prices", () => {
     expect(planRow(PLANS.inferno).locations).toBe("fsn1, nbg1, hel1");
+    expect(planRow(PLANS.spark).locations).toBe("fsn1, nbg1, hel1");
   });
 });
 
@@ -74,6 +86,7 @@ describe("formatting", () => {
 });
 
 describe("locations", () => {
+<<<<<<< a627ddc0
   test("only the open regions (Europe) are listed", () => {
     const rows = locationRows();
     expect(rows.map((row) => row.code).sort()).toEqual([
@@ -84,6 +97,15 @@ describe("locations", () => {
     expect(rows.map((row) => row.code)).toEqual(
       OPEN_LOCATION_LIST.map((location) => location.id),
     );
+=======
+  test("every location is open, in Europe, the US and Singapore", () => {
+    const rows = locationRows();
+    expect(rows).toHaveLength(LOCATION_LIST.length);
+    const open = rows
+      .filter((row) => row.status === "Open for new servers")
+      .map((row) => row.code);
+    expect(open.sort()).toEqual(["ash", "fsn1", "hel1", "hil", "nbg1", "sin"]);
+>>>>>>> 6a64a865
   });
 });
 

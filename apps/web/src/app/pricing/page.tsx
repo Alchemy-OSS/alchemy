@@ -164,7 +164,12 @@ export default async function PricingPage() {
 				</Table>
 				<p className="mt-4 text-[13px] text-muted-foreground">
 					{SHARED_REGIONS ? `Every plan runs in ${SHARED_REGIONS}. ` : null}
+<<<<<<< a627ddc0
 					Prices in USD, excluding tax.
+=======
+					Europe is the base price; each plan lists what the United States and
+					Singapore add. Prices in USD, excluding tax.
+>>>>>>> 6a64a865
 				</p>
 				<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
 			</Section>

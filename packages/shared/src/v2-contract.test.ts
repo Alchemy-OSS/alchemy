@@ -16,7 +16,8 @@ import {
 	OWNER_ACCESS,
 	serverAccess,
 } from "./permissions";
-import { PLANS, validatePlanChange } from "./plans";
+import { validatePlanChange } from "./plan-change";
+import { PLANS } from "./plans";
 import { PlayerActionError, playerActionCommands } from "./players";
 import {
 	CreateScheduleInputSchema,
@@ -252,7 +253,8 @@ describe("plan change", () => {
 			location: "ash",
 			target: PLANS.blaze,
 		});
-		expect(cx.ok ? null : cx.code).toBe("unavailable_in_location");
+		// The US sells Large on cpx41 since its regions opened.
+		expect(cx).toMatchObject({ ok: true, serverTypeChanges: true });
 		const same = validatePlanChange({
 			current: PLANS.spark,
 			game,

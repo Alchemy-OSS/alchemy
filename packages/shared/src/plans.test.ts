@@ -1,7 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 
 import {
-	COST_ASSUMPTIONS_BY_ZONE,
 	MIN_FULL_MONTH_NET_MARGIN,
 	MIN_SELLABLE_MARGIN,
 	MIN_USAGE_RATE_MARKUP,
@@ -9,27 +8,22 @@ import {
 	planMargin,
 	sellableZones,
 	snapshotZoneEconomics,
-	zonePlans,
 } from "./economics";
 import { GAMES } from "./games";
+import { planServerTypeIn } from "./hetzner-offers";
+import { installOpenLocations, isLocationOpen } from "./open-locations";
+import { validatePlanChange } from "./plan-change";
 import {
-	CPX_LOCATIONS,
+	ALL_LOCATIONS,
 	EU_LOCATIONS,
-	LAUNCH_LOCATIONS,
 	LOCATION_LIST,
-	locationPriceMultiplier,
 	PLAN_LIST,
 	PLANS,
 	PRICE_ZONE_LIST,
-	PRICE_ZONES,
 	planAvailableIn,
 	planBillableIn,
-	planInLocation,
-	planPricesIn,
 	priceZoneOf,
 	SELLABLE_PLAN_LIST,
-	scalePlanPrices,
-	validatePlanChange,
 } from "./plans";
 
 describe("plan locations", () => {
@@ -45,18 +39,27 @@ describe("plan locations", () => {
 		}
 	});
 
-	test("every sellable plan runs on a current CPX type, where CPX is sold", () => {
+	test("every sellable plan runs on a current CPX type in Europe and Singapore, the first generation in the US", () => {
 		expect(
-			SELLABLE_PLAN_LIST.map((plan) => [plan.id, plan.hetznerServerType])
+			SELLABLE_PLAN_LIST.map((plan) => [
+				plan.id,
+				plan.hetznerServerType,
+				planServerTypeIn(plan, "sin"),
+				planServerTypeIn(plan, "ash"),
+				planServerTypeIn(plan, "hil"),
+			])
 		).toEqual([
-			["spark", "cpx22"],
-			["ember", "cpx32"],
-			["blaze", "cpx42"],
-			["colossus", "cpx62"],
+			["spark", "cpx22", "cpx22", "cpx21", "cpx21"],
+			["ember", "cpx32", "cpx32", "cpx31", "cpx31"],
+			["blaze", "cpx42", "cpx42", "cpx41", "cpx41"],
+			["colossus", "cpx62", "cpx62", "cpx51", "cpx51"],
 		]);
 		for (const plan of SELLABLE_PLAN_LIST) {
-			expect(plan.locations).toEqual([...CPX_LOCATIONS]);
+			expect(plan.locations).toEqual([...ALL_LOCATIONS]);
 			expect(plan.dedicatedCpu).toBe(false);
+			for (const location of EU_LOCATIONS) {
+				expect(planServerTypeIn(plan, location)).toBe(plan.hetznerServerType);
+			}
 		}
 	});
 
@@ -68,15 +71,19 @@ describe("plan locations", () => {
 		}
 	});
 
-	test("planAvailableIn", () => {
-		expect(planAvailableIn(PLANS.spark, "fsn1")).toBe(true);
-		expect(planAvailableIn(PLANS.spark, "sin")).toBe(true);
-		expect(planAvailableIn(PLANS.spark, "ash")).toBe(false);
-		expect(planAvailableIn(PLANS.inferno, "sin")).toBe(true);
+	test("planAvailableIn: every plan runs in every location", () => {
+		for (const location of ALL_LOCATIONS) {
+			expect(planAvailableIn(PLANS.spark, location)).toBe(true);
+			expect(planAvailableIn(PLANS.inferno, location)).toBe(true);
+		}
 	});
 });
 
-describe("price zones (pricing v2)", () => {
+describe("price zones", () => {
+	afterEach(() => {
+		installOpenLocations(EU_LOCATIONS);
+	});
+
 	test("every location is in exactly one zone", () => {
 		for (const location of LOCATION_LIST) {
 			const zones = PRICE_ZONE_LIST.filter((zone) =>
@@ -85,17 +92,14 @@ describe("price zones (pricing v2)", () => {
 			expect(zones).toHaveLength(1);
 			expect(priceZoneOf(location.id).id).toBe(zones[0]?.id ?? "eu");
 		}
-		expect(locationPriceMultiplier("nbg1")).toBe(1);
-		expect(locationPriceMultiplier("hel1")).toBe(1);
-		expect(locationPriceMultiplier("sin")).toBe(1.35);
-		expect(locationPriceMultiplier("ash")).toBe(1.8);
+		expect(PRICE_ZONE_LIST.map((zone) => zone.name)).toEqual([
+			"Europe",
+			"United States",
+			"Singapore",
+		]);
 	});
 
-	test("Europe is the base: its prices are the ones in PLANS", () => {
-		expect(PRICE_ZONES.eu.multiplier).toBe(1);
-		for (const plan of PLAN_LIST) {
-			expect(planInLocation(plan, "fsn1")).toEqual(plan);
-		}
+	test("Europe base prices are the ones in PLANS", () => {
 		expect(
 			SELLABLE_PLAN_LIST.map((plan) => [
 				plan.priceHourlyCents,
@@ -110,39 +114,13 @@ describe("price zones (pricing v2)", () => {
 		]);
 	});
 
-	test("Singapore prices are the base x 1.35, rounded as on the price sheet", () => {
-		expect(
-			SELLABLE_PLAN_LIST.map((plan) => {
-				const prices = planPricesIn(plan, "sin");
-				return [
-					prices.priceHourlyCents,
-					prices.priceHibernatedHourlyCents,
-					prices.priceMonthlyCents,
-				];
-			})
-		).toEqual([
-			[7.4, 0.27, 3999],
-			[13.4, 0.54, 7799],
-			[26.3, 1.35, 14_499],
-			[49.8, 2.7, 26_999],
-		]);
-		expect(scalePlanPrices(PLANS.spark, 1.8).priceMonthlyCents).toBe(5299);
-	});
-
-	test("billing charges base prices only, so only base-price locations are open", () => {
-		for (const location of LAUNCH_LOCATIONS) {
-			expect(locationPriceMultiplier(location)).toBe(1);
+	test("only open locations are billable: Europe until a zone is opened", () => {
+		for (const location of ALL_LOCATIONS) {
+			expect(planBillableIn(PLANS.colossus, location)).toBe(
+				isLocationOpen(location)
+			);
 		}
-	});
-
-	test("a server cannot move to a plan where billing cannot charge the zone's price", () => {
-		// cpx62 exists in Singapore, but only the Europe base price can be billed.
-		expect(planAvailableIn(PLANS.colossus, "sin")).toBe(true);
 		expect(planBillableIn(PLANS.colossus, "sin")).toBe(false);
-		expect(planBillableIn(PLANS.colossus, "ash")).toBe(false);
-		for (const location of EU_LOCATIONS) {
-			expect(planBillableIn(PLANS.colossus, location)).toBe(true);
-		}
 		expect(
 			validatePlanChange({
 				current: PLANS.titan,
@@ -151,20 +129,36 @@ describe("price zones (pricing v2)", () => {
 				target: PLANS.colossus,
 			})
 		).toMatchObject({ code: "unavailable_in_location", ok: false });
+	});
+
+	test("every open location is billable, so plans can move anywhere they are sold", () => {
+		installOpenLocations(ALL_LOCATIONS);
+		for (const location of ALL_LOCATIONS) {
+			expect(planBillableIn(PLANS.colossus, location)).toBe(true);
+		}
 		expect(
 			validatePlanChange({
 				current: PLANS.titan,
 				game: GAMES.cs2,
-				location: "nbg1",
+				location: "sin",
 				target: PLANS.colossus,
 			}).ok
 		).toBe(true);
+		// The US runs cpx31 / cpx41: the VM is replaced on a plan change.
+		expect(
+			validatePlanChange({
+				current: PLANS.ember,
+				game: GAMES.cs2,
+				location: "ash",
+				target: PLANS.blaze,
+			})
+		).toMatchObject({ ok: true, serverTypeChanges: true });
 	});
 
-	test("every zone with a sellable plan has a cost snapshot and clears the margin gates", () => {
-		expect(sellableZones().map((zone) => zone.id)).toEqual(["eu", "sin"]);
+	test("every zone sells plans, has a cost snapshot and clears the margin gates", () => {
+		expect(sellableZones().map((zone) => zone.id)).toEqual(["eu", "us", "sin"]);
 		const checks = snapshotZoneEconomics();
-		expect(checks.map((check) => check.zone.id)).toEqual(["eu", "sin"]);
+		expect(checks.map((check) => check.zone.id)).toEqual(["eu", "us", "sin"]);
 		for (const check of checks) {
 			expect(check.violations).toEqual([]);
 			for (const plan of check.plans.filter((item) => item.sellable)) {
@@ -174,6 +168,9 @@ describe("price zones (pricing v2)", () => {
 					MIN_SELLABLE_MARGIN
 				);
 				expect(margin.subscription.net).toBeGreaterThanOrEqual(
+					MIN_FULL_MONTH_NET_MARGIN
+				);
+				expect(margin.usage.net).toBeGreaterThanOrEqual(
 					MIN_FULL_MONTH_NET_MARGIN
 				);
 				expect(plan.priceHourlyCents).toBeGreaterThanOrEqual(
@@ -186,8 +183,10 @@ describe("price zones (pricing v2)", () => {
 		}
 	});
 
-	test("the US zone has no sellable plan and no snapshot yet", () => {
-		expect(zonePlans(PRICE_ZONES.us).some((plan) => plan.sellable)).toBe(false);
-		expect(COST_ASSUMPTIONS_BY_ZONE.us).toBeUndefined();
+	test("US plans are costed on the US server types", () => {
+		const us = snapshotZoneEconomics().find((check) => check.zone.id === "us");
+		expect(
+			us?.plans.filter((plan) => plan.sellable).map((p) => p.hetznerServerType)
+		).toEqual(["cpx21", "cpx31", "cpx41", "cpx51"]);
 	});
 });

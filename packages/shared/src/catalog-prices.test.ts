@@ -5,6 +5,12 @@ import {
 	installCatalogPrices,
 	subscribeCatalogPrices,
 } from "./catalog-prices";
+import { EU_LOCATIONS } from "./locations";
+import {
+	currentOpenLocations,
+	installOpenLocations,
+	isLocationOpen,
+} from "./open-locations";
 import { PLANS } from "./plans";
 import { installPriceBook, SEED_PRICE_BOOK } from "./price-book";
 import {
@@ -32,6 +38,7 @@ const raisedBook = {
 afterEach(() => {
 	installPriceBook(SEED_PRICE_BOOK);
 	installSalePauses(NO_SALE_PAUSES);
+	installOpenLocations(EU_LOCATIONS);
 });
 
 describe("installCatalogPrices", () => {
@@ -59,6 +66,26 @@ describe("installCatalogPrices", () => {
 		installCatalogPrices({ billingMode: "subscription", plans: [] });
 		expect(PLANS.spark.priceMonthlyCents).toBe(2999);
 		expect(currentSalePauses()).toEqual(NO_SALE_PAUSES);
+		expect(currentOpenLocations()).toEqual(EU_LOCATIONS);
+	});
+
+	it("installs the open locations the API reports", () => {
+		let calls = 0;
+		const stop = subscribeCatalogPrices(() => {
+			calls += 1;
+		});
+		installCatalogPrices({ openLocations: ["fsn1", "nbg1", "hel1", "sin"] });
+		installCatalogPrices({ openLocations: ["sin", "hel1", "nbg1", "fsn1"] });
+		stop();
+		expect(isLocationOpen("sin")).toBe(true);
+		expect(isLocationOpen("ash")).toBe(false);
+		expect(calls).toBe(1);
+	});
+
+	it("keeps the open locations when the list is empty or unknown", () => {
+		installCatalogPrices({ openLocations: [] });
+		installCatalogPrices({ openLocations: ["fsn1", "mars"] });
+		expect(currentOpenLocations()).toEqual(EU_LOCATIONS);
 	});
 
 	it("ignores a malformed price book instead of installing it", () => {

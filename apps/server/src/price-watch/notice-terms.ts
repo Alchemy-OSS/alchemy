@@ -1,4 +1,10 @@
 import type { PriceNoticeLine } from "@alchemy/db/models/price-notice.model";
+import { planPricesIn } from "@alchemy/shared/location-prices";
+import {
+	getPlan,
+	LocationIdSchema,
+	type PlanPrices,
+} from "@alchemy/shared/plans";
 import { formatPrice, priceLabel } from "@alchemy/shared/price-book";
 
 import { escapeHtml } from "../lib/email";
@@ -59,14 +65,35 @@ const FIELDS_BY_MODE: Record<"subscription" | "usage", readonly string[]> = {
 };
 
 /**
+ * A plan price change as the server's location pays it: the book holds
+ * the Europe base, other locations pay base × Hetzner's ratio
+ * (`planPricesIn`). Add-on prices are the same everywhere.
+ */
+function centsIn(
+	change: NoticeChange,
+	cents: number,
+	location: string | undefined
+): number {
+	const plan = change.kind === "plan" ? getPlan(change.id) : undefined;
+	const where = LocationIdSchema.safeParse(location);
+	if (!(plan && where.success && change.field in plan)) {
+		return cents;
+	}
+	const field = change.field as keyof PlanPrices;
+	return planPricesIn({ ...plan, [field]: cents }, where.data)[field];
+}
+
+/**
  * The lines of a version's changes a subscription pays: its plan's (or
- * add-on's) fields of its billing mode. A usage plan subscription also
- * meters the add-ons that are on (`addonsOn`).
+ * add-on's) fields of its billing mode, at the prices of the server's
+ * location. A usage plan subscription also meters the add-ons that are on
+ * (`addonsOn`).
  */
 export function noticeLines(
 	changes: readonly NoticeChange[],
 	subscription: {
 		addonsOn: readonly string[];
+		location?: string;
 		mode: "subscription" | "usage";
 		productKey: string;
 	}
@@ -87,13 +114,19 @@ export function noticeLines(
 			subscription.addonsOn.includes(change.id)
 		);
 	};
-	return changes.filter(pays).map((change) => ({
-		field: change.field,
-		kind: change.kind,
-		label: priceLabel(change.kind, change.id, change.field),
-		newCents: change.newCents,
-		oldCents: change.oldCents,
-	}));
+	return (
+		changes
+			.filter(pays)
+			.map((change) => ({
+				field: change.field,
+				kind: change.kind,
+				label: priceLabel(change.kind, change.id, change.field),
+				newCents: centsIn(change, change.newCents, subscription.location),
+				oldCents: centsIn(change, change.oldCents, subscription.location),
+			}))
+			// A base change can round to the same price in another location.
+			.filter((line) => line.newCents !== line.oldCents)
+	);
 }
 
 /**

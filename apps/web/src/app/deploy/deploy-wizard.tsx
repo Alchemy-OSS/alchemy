@@ -45,7 +45,7 @@ import {
 import { firstBootText } from "@/lib/copy";
 import { errorMessage } from "@/lib/errors";
 import { eulaRequiredError, gameEula } from "@/lib/eula";
-import { type BillingMode, defaultPlanFor } from "@/lib/plans-view";
+import { type BillingMode, defaultPlanFor, serverPlan } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { rememberServer } from "@/lib/server-cache";
@@ -310,6 +310,8 @@ export function DeployWizard() {
 	const game = draft.gameId ? getGame(draft.gameId) : undefined;
 	const plan = draft.planId ? getPlan(draft.planId) : undefined;
 	const location = LOCATION_LIST.find((l) => l.id === draft.location);
+	// The summary and checkout total charge the chosen location's price.
+	const pricedPlan = serverPlan(draft);
 
 	// A successful create always navigates away; stay busy until it does so a
 	// second click during the (slow) redirect cannot create a duplicate server.
@@ -624,7 +626,7 @@ export function DeployWizard() {
 					name={draft.name}
 					onSubmit={submit}
 					pending={busy}
-					plan={plan}
+					plan={pricedPlan}
 					staticIp={staticIp}
 					submitLabel={submitLabel}
 				/>
@@ -636,7 +638,7 @@ export function DeployWizard() {
 				game={game}
 				isLastStep={step === 3}
 				pending={busy}
-				plan={plan}
+				plan={pricedPlan}
 				staticIp={staticIp === true}
 				submitLabel={submitLabel}
 			/>

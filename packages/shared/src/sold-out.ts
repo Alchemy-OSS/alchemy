@@ -3,11 +3,11 @@ import {
 	type PlanAvailabilityResponse,
 	type SoldOutAlternative,
 } from "./availability";
+import { planPricesIn } from "./location-prices";
 import {
 	LOCATION_LIST,
 	type LocationId,
 	type Plan,
-	planPricesIn,
 	planSellableIn,
 	priceZoneOf,
 	SELLABLE_PLAN_LIST,
