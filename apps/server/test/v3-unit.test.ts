@@ -19,11 +19,8 @@ import {
 } from "@alchemy/shared/protocol";
 
 import { allowedNativeProtocols } from "../src/app";
-import {
-	hourSlices,
-	MAX_METERED_MINUTES,
-	meterAdvance,
-} from "../src/billing/usage";
+import { MAX_METERED_MINUTES, meterAdvance } from "../src/billing/usage";
+import { hourSlices } from "../src/billing/usage-apply";
 import { ipMatches, ipv6Prefix64, normalizeIp } from "../src/lib/client-ip";
 import { assertPublicUrl, isPrivateAddress } from "../src/lib/public-host";
 import { TokenBucketLimiter } from "../src/lib/rate-limit";

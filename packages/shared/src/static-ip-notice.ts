@@ -71,8 +71,7 @@ export function staticIpNoticeText(input: StaticIpNoticeInput): {
 	text: string;
 } {
 	const day = input.startsAt.toISOString().slice(0, 10);
-	const names = input.serverNames.map((name) => `- ${name}`).join("
-");
+	const names = input.serverNames.map((name) => `- ${name}`).join("\n");
 	if (input.mode === "usage") {
 		const price = `${STATIC_IP_ADDON.priceHourlyCents} cents per hour (at most ${formatCents(STATIC_IP_ADDON.priceMonthlyCents)} a month)`;
 		return {
@@ -82,9 +81,7 @@ export function staticIpNoticeText(input: StaticIpNoticeInput): {
 				names,
 				`From ${day} (UTC) it is billed at ${price} with the rest of your usage. Nothing changes on your side. If you do not need a static address, turn it off under Settings, Static IP and nothing is billed.`,
 				`Server settings: ${input.settingsUrl}`,
-			].join("
-
-"),
+			].join("\n\n"),
 		};
 	}
 	return {
@@ -94,8 +91,6 @@ export function staticIpNoticeText(input: StaticIpNoticeInput): {
 			names,
 			`On ${day} (UTC) the free static address ends. The Static IP add-on is billed by the running hour, which a monthly subscription cannot carry, so from that day each of these servers gets a new address every time it wakes, and wake-on-connect turns off. Nothing is charged for it.`,
 			`Server settings: ${input.settingsUrl}`,
-		].join("
-
-"),
+		].join("\n\n"),
 	};
 }

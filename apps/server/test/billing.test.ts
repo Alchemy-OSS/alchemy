@@ -9,7 +9,7 @@ import {
 	usageBackoffMs,
 } from "../src/billing/polar-report";
 import { BillingService } from "../src/billing/service";
-import { hourBucket, USAGE_EVENT_NAME, UsageMeter } from "../src/billing/usage";
+import { USAGE_EVENT_NAME, UsageMeter } from "../src/billing/usage";
 import { JobQueue } from "../src/provisioner/queue";
 import { ServerBus } from "../src/realtime/bus";
 import { ServerStore } from "../src/services/server-store";
@@ -360,7 +360,7 @@ describe("billing (mongo)", () => {
 				status: "pending_payment",
 			});
 			// Pinned to the top of the hour so every tick lands in one bucket.
-			const start = hourBucket(FIXED_HOUR).getTime();
+			const start = FIXED_HOUR.getTime();
 			const meter = new UsageMeter(fakePolar, start);
 			const sent = await meter.tick(new Date(start + 5 * 60_000));
 			expect(sent).toBe(2);
@@ -389,7 +389,7 @@ describe("billing (mongo)", () => {
 		calls.length = 0;
 		await pendingServer({ billing: { mode: "usage" }, status: "active" });
 		// Pinned to the top of the hour so every tick lands in one bucket.
-		const start = hourBucket(FIXED_HOUR).getTime();
+		const start = FIXED_HOUR.getTime();
 		const meter = new UsageMeter(fakePolar, start);
 		failIngest = true;
 		try {
@@ -445,7 +445,7 @@ describe("billing (mongo)", () => {
 		async () => {
 			calls.length = 0;
 			// Pinned to the top of the hour so both ticks land in one bucket.
-			const hour = hourBucket(FIXED_HOUR);
+			const hour = FIXED_HOUR;
 			const server = await pendingServer({
 				billing: { mode: "usage" },
 				status: "active",
@@ -481,7 +481,7 @@ describe("billing (mongo)", () => {
 			calls.length = 0;
 			await pendingServer({ billing: { mode: "usage" }, status: "active" });
 			// Pinned to the top of the hour so every tick lands in one bucket.
-			const start = hourBucket(FIXED_HOUR).getTime();
+			const start = FIXED_HOUR.getTime();
 			const meter = new UsageMeter(fakePolar, start);
 			failIngest = true;
 			try {
@@ -537,7 +537,7 @@ describe("billing (mongo)", () => {
 		};
 		try {
 			// Pinned to the top of the hour so every tick lands in one bucket.
-			const start = hourBucket(FIXED_HOUR).getTime();
+			const start = FIXED_HOUR.getTime();
 			const meter = new UsageMeter(fakePolar, start);
 			expect(await meter.tick(new Date(start + 5 * 60_000))).toBe(1);
 			const goodRecord = await UsageRecord.findOne({
@@ -576,7 +576,7 @@ describe("billing (mongo)", () => {
 		};
 		try {
 			// Pinned to the top of the hour so every tick lands in one bucket.
-			const start = hourBucket(FIXED_HOUR).getTime();
+			const start = FIXED_HOUR.getTime();
 			const meter = new UsageMeter(fakePolar, start);
 			await meter.tick(new Date(start + 5 * 60_000));
 		} finally {

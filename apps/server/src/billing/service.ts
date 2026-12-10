@@ -19,13 +19,17 @@ import { createLogger, errorMessage } from "../lib/logger";
 import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "../services/activity";
 import type { ServerStore } from "../services/server-store";
-import { UNPAID_CLOCK_CLEARED, unpaidClockStart } from "./unpaid-grace";
+import {
+	type PaymentEvent,
+	paymentBindingFields,
+	verifyBinding,
+} from "./payment-binding";
+import { liftSuspension, serversSharing, suspendServer } from "./suspension";
 import {
 	boundServer,
 	endUsageSubscription,
 	failedUsageOrder,
 	joinUsageAccount,
-	liveBoundServers,
 	USAGE_PRODUCT_SLUG,
 } from "./usage-account";
 
@@ -71,9 +75,6 @@ const PRODUCT_MISMATCH_REASON =
 /** Lapse reason of an add-on subscription moved off the add-on product. */
 const ADDON_SWAP_REASON = "its subscription was moved to another product";
 
-/** How `verifyBinding` judged a payment event. */
-type BindingVerdict = "ok" | "product_mismatch" | "rejected";
-
 export interface BillingServiceOptions {
 	mode: BillingMode;
 	/**
@@ -92,20 +93,6 @@ export interface CheckoutUser {
 	email: string;
 	id: string;
 	name?: string | null;
-}
-
-/** Fields of an order/subscription webhook used to bind a payment to a server. */
-interface PaymentEvent {
-	/** The checkout metadata marks the Static IP add-on (`STATIC_IP_METADATA`). */
-	addon?: boolean;
-	checkoutId?: string | null;
-	currentPeriodEnd?: Date | null;
-	customerId?: string | null;
-	/** Polar customer `externalId` (our user id, set at checkout creation). */
-	externalCustomerId?: string | null;
-	productId?: string | null;
-	serverId: string | null;
-	subscriptionId?: string | null;
 }
 
 type MetadataValue = string | number | boolean | Date | null | undefined;
@@ -141,17 +128,6 @@ function withServerId(url: string, serverId: string): string {
 /** Mongo filter / update on a record path an add-on handler names. */
 function byPath(path: string, value: unknown): Record<string, unknown> {
 	return { [path]: value };
-}
-
-/** The Polar ids and period end a paid event binds to its server record. */
-function paymentBindingFields(input: PaymentEvent): Record<string, unknown> {
-	const fields: [string, unknown][] = [
-		["billing.subscriptionId", input.subscriptionId],
-		["billing.polarCustomerId", input.customerId],
-		["billing.checkoutId", input.checkoutId],
-		["billing.currentPeriodEnd", input.currentPeriodEnd],
-	];
-	return Object.fromEntries(fields.filter(([, value]) => Boolean(value)));
 }
 
 /** Polar checkout, subscription lifecycle webhooks and cancellation. */
@@ -507,7 +483,7 @@ export class BillingService {
 				// portal) never binds as the add-on: it is a product mismatch of
 				// the plan, handled in `markPlanPaid`.
 				const planServer = input.subscriptionId
-					? await this.findBoundServer(input.subscriptionId)
+					? await boundServer(input.subscriptionId)
 					: null;
 				if (!planServer) {
 					await this.markAddonPaid(handler, input);
@@ -628,7 +604,7 @@ export class BillingService {
 			});
 			return;
 		}
-		const suspended = await this.serversSharing(server, input.subscriptionId);
+		const suspended = await serversSharing(server, input.subscriptionId);
 		const toLift = suspended.filter((each) => each.suspendedAt);
 		if (toLift.length === 0) {
 			return;
@@ -639,49 +615,7 @@ export class BillingService {
 			return;
 		}
 		for (const each of toLift) {
-			await this.liftSuspension(each);
-		}
-	}
-
-	/**
-	 * The servers a subscription event acts on: in usage billing every live
-	 * server bound to the account's subscription (money review #4), else
-	 * the server alone.
-	 */
-	private async serversSharing(
-		server: GameServerDoc,
-		subscriptionId: string | null | undefined
-	): Promise<GameServerDoc[]> {
-		if (server.billing?.mode !== "usage" || !subscriptionId) {
-			return [server];
-		}
-		const bound = await liveBoundServers(subscriptionId);
-		return bound.length > 0 ? bound : [server];
-	}
-
-	/** A payment unlocks a suspended server and stops its unpaid clock. */
-	private async liftSuspension(server: GameServerDoc): Promise<void> {
-		const serverId = server._id.toString();
-		const lifted = await this.options.store.update(
-			serverId,
-			{
-				$set: {
-					desiredState: "running",
-					statusMessage: "Payment received, waking up",
-					suspendedAt: null,
-					...(server.status === "suspended" ? { status: "hibernated" } : {}),
-					...UNPAID_CLOCK_CLEARED,
-				},
-			},
-			{ suspendedAt: { $ne: null } }
-		);
-		if (lifted) {
-			await this.options.queue.enqueue(serverId, "wake");
-			await logActivity({
-				message: "Payment received; suspension lifted",
-				serverId,
-				type: "billing.reactivated",
-			});
+			await liftSuspension(this.options, each);
 		}
 	}
 
@@ -872,52 +806,10 @@ export class BillingService {
 		}
 		// Money review #4: a lapsed usage subscription suspends every server
 		// of the account bound to it.
-		for (const each of await this.serversSharing(server, subscriptionId)) {
-			await this.suspendServer(each, subscriptionId, reason, paymentFailed);
+		const lapse = { paymentFailed, reason, subscriptionId };
+		for (const each of await serversSharing(server, subscriptionId)) {
+			await suspendServer(this.options, each, lapse);
 		}
-	}
-
-	/** Suspend and hibernate one server whose billing lapsed. */
-	private async suspendServer(
-		server: GameServerDoc,
-		subscriptionId: string | null,
-		reason: string,
-		paymentFailed: boolean
-	): Promise<void> {
-		if (
-			["deleted", "deleting", "suspended", "pending_payment"].includes(
-				server.status
-			) ||
-			server.suspendedAt
-		) {
-			return;
-		}
-		const serverId = server._id.toString();
-		const alreadyHibernated = server.status === "hibernated";
-		const now = new Date();
-		await this.options.store.update(serverId, {
-			$set: {
-				desiredState: "hibernated",
-				statusMessage: `Suspended: ${reason}`,
-				suspendedAt: now,
-				...(alreadyHibernated ? { status: "suspended" } : {}),
-				// Money review #2: deleted after the grace period unless paid.
-				...unpaidClockStart(now),
-			},
-		});
-		if (!alreadyHibernated) {
-			await this.options.queue.cancelQueued(
-				serverId,
-				"Superseded by billing suspension"
-			);
-			await this.options.queue.enqueue(serverId, "hibernate");
-		}
-		await logActivity({
-			message: `Server suspended: ${reason}`,
-			metadata: { paymentFailed, subscriptionId },
-			serverId,
-			type: "billing.suspended",
-		});
 	}
 
 	/** Better Auth Polar `webhooks` plugin handlers. */
@@ -967,7 +859,7 @@ export class BillingService {
 			},
 			onSubscriptionCanceled: async (payload) => {
 				const sub = payload.data;
-				const server = await this.findBoundServer(sub.id);
+				const server = await boundServer(sub.id);
 				if (!server) {
 					return;
 				}
@@ -995,7 +887,7 @@ export class BillingService {
 			},
 			onSubscriptionUncanceled: async (payload) => {
 				const sub = payload.data;
-				const server = await this.findBoundServer(sub.id);
+				const server = await boundServer(sub.id);
 				if (server) {
 					await logActivity({
 						message: "Subscription renewed",
@@ -1100,63 +992,6 @@ export class BillingService {
 	}
 
 	/**
-	 * Check that a payment event really belongs to this server: the product must
-	 * be the server's plan product, the paying customer its owner, and the
-	 * subscription/checkout the ones recorded for it. Metadata alone never binds.
-	 * `product_mismatch`: everything fits but the product, on the subscription
-	 * already recorded for the server (`resolveProductMismatch`).
-	 */
-	private verifyBinding(
-		server: GameServerDoc,
-		ev: PaymentEvent
-	): BindingVerdict {
-		const expected = this.expectedProducts(server);
-		const recordedSub = server.billing?.subscriptionId ?? null;
-		const recordedCheckout = server.billing?.checkoutId ?? null;
-		const productMatches = Boolean(
-			ev.productId && expected.includes(ev.productId)
-		);
-		const ownerMatches = ev.externalCustomerId === server.userId.toString();
-		if (
-			!productMatches &&
-			ownerMatches &&
-			recordedSub !== null &&
-			ev.subscriptionId === recordedSub
-		) {
-			return "product_mismatch";
-		}
-		let reason: string | null = null;
-		if (!productMatches) {
-			reason = "product does not match the server's plan";
-		} else if (!ownerMatches) {
-			reason = "customer is not the server owner";
-		} else if (
-			recordedSub &&
-			ev.subscriptionId &&
-			recordedSub !== ev.subscriptionId
-		) {
-			reason = "subscription does not match";
-		} else if (
-			recordedCheckout &&
-			ev.checkoutId &&
-			recordedCheckout !== ev.checkoutId
-		) {
-			reason = "checkout does not match";
-		}
-		if (reason) {
-			log.warn("billing event does not match server", {
-				checkoutId: ev.checkoutId,
-				productId: ev.productId,
-				reason,
-				serverId: server._id.toString(),
-				subscriptionId: ev.subscriptionId,
-			});
-			return "rejected";
-		}
-		return "ok";
-	}
-
-	/**
 	 * Whether a plan payment event may change this server: `verifyBinding`
 	 * accepts it, or its only fault is the product and `resolveProductMismatch`
 	 * lets it continue.
@@ -1165,7 +1000,7 @@ export class BillingService {
 		server: GameServerDoc,
 		ev: PaymentEvent
 	): Promise<boolean> {
-		const verdict = this.verifyBinding(server, ev);
+		const verdict = verifyBinding(server, ev, this.expectedProducts(server));
 		if (verdict === "product_mismatch") {
 			return await this.resolveProductMismatch(server, ev);
 		}
@@ -1355,24 +1190,13 @@ export class BillingService {
 		}
 	}
 
-	/**
-	 * The server whose recorded subscription is `subscriptionId` (no metadata
-	 * fallback); a live one first, since a usage subscription is shared by
-	 * the account's servers (money review #4).
-	 */
-	private findBoundServer(
-		subscriptionId: string
-	): Promise<GameServerDoc | null> {
-		return boundServer(subscriptionId);
-	}
-
 	private async findServer(
 		serverId: string | null,
 		subscriptionId: string | null
 	): Promise<GameServerDoc | null> {
 		// A stored subscription binding always wins over the metadata hint.
 		if (subscriptionId) {
-			const bySubscription = await this.findBoundServer(subscriptionId);
+			const bySubscription = await boundServer(subscriptionId);
 			if (bySubscription) {
 				return bySubscription;
 			}

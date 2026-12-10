@@ -38,8 +38,6 @@ import {
 	RESOURCE_BILLED_STATUSES,
 } from "./usage-state";
 
-export { hourBucket, hourSlices, vmRoundUpMinutes } from "./usage-apply";
-
 const log = createLogger("billing.usage");
 
 export const USAGE_TICK_MS = 5 * 60_000;

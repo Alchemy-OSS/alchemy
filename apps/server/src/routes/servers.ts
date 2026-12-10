@@ -183,11 +183,7 @@ export function createServerRoutes(deps: AppDeps) {
 		const staticIp = !input.trial && input.staticIp === true;
 		// v5 B1/B3/B5: sellable, open, in stock and below the account limits,
 		// all before any Polar call.
-		await assertCanSell(deps, {
-			location: input.location,
-			plan,
-			staticIp,
-		});
+		await assertCanSell(deps, { location: input.location, plan, staticIp });
 		const { fields, paid } = newServerFields(
 			input,
 			game,

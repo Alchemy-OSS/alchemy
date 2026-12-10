@@ -314,8 +314,7 @@ describe("A2. concurrent hibernates reserve their waker", () => {
 			const counts = await wakerAssignmentCounts(["1001", "1002"]);
 			expect(counts.get("1001")).toBe(MAX_IPS_PER_WAKER);
 			// The job ended: the slot is free again (a failure stored nothing).
-			const winner = ids[picks.indexOf("1001")] ?? "";
-			await releaseWakerReservation(winner);
+			await releaseWakerReservation(ids[picks.indexOf("1001")] ?? "");
 			expect((await wakerAssignmentCounts(["1001"])).get("1001")).toBe(
 				MAX_IPS_PER_WAKER - 1
 			);
