@@ -46,7 +46,10 @@ describe("installPriceBook", () => {
 		expect(
 			PLAN_LIST.find((plan) => plan.id === "spark")?.priceHourlyCents
 		).toBe(6.1);
-		expect(planPricesIn(PLANS.spark, "sin").priceMonthlyCents).toBe(4499);
+		// Singapore's cap scales from the book's cap by Hetzner's cpx22 price
+		// there over Helsinki's (26.49 / 16.49), rounded up to x.99.
+		expect(planPricesIn(PLANS.spark, "sin").priceMonthlyCents).toBe(5399);
+		expect(planPricesIn(PLANS.spark, "sin").priceHourlyCents).toBe(8.4);
 		expect(currentPriceBook().version).toBe(1);
 	});
 

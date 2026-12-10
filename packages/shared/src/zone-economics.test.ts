@@ -88,26 +88,37 @@ describe("the margin gate per price zone", () => {
 				return Math.round(net * 1000) / 10;
 			}),
 		]);
+		// Pricing v3: the Europe caps are a thin margin costed on Helsinki;
+		// the other zones scale them by Hetzner's price there over Helsinki's.
 		expect(table).toEqual([
-			["eu", 8.2, 14.9, 10, 9.2],
-			["us", 12.5, 18.1, 13.1, 12.3],
-			["sin", 10.7, 17.4, 12.1, 10.9],
+			["eu", 1.3, 1.6, 1.6, 2.3],
+			["us", 6.9, 6.2, 6.1, 6.7],
+			["sin", 6, 5.7, 4.9, 5.5],
 		]);
 	});
 
-	test("Singapore's small included traffic: a full month still covers 0.4 TB beyond it", () => {
+	test("Singapore's small included traffic: the TB beyond it a full month still covers", () => {
+		// The margin gate does not count traffic, so this is the number to
+		// re-read before Singapore opens. Pricing v3's thin caps cut Small's
+		// cover from 0.4 TB to 0.24 TB.
 		const zone = PRICE_ZONES.sin;
 		const costs = COST_ASSUMPTIONS_BY_ZONE.sin;
 		const tbCents =
 			HETZNER_TRAFFIC_OVERAGE_EUR_PER_TB.sin * EUR_TO_USD_BUFFERED * 100;
-		for (const base of SELLABLE_PLAN_LIST) {
+		const covered = SELLABLE_PLAN_LIST.map((base) => {
 			const plan = planInLocation(base, zoneLocation(zone));
 			expect(plan.includedTrafficTb).toBeGreaterThanOrEqual(1);
 			const profit =
 				plan.priceMonthlyCents -
 				polarFeeCents(plan.priceMonthlyCents) -
 				planMargin(plan, costs).costs.monthlyCents;
-			expect(profit / tbCents).toBeGreaterThanOrEqual(0.4);
+			return profit / tbCents;
+		});
+		expect(covered.map((tb) => Math.round(tb * 100) / 100)).toEqual([
+			0.24, 0.42, 0.69, 1.44,
+		]);
+		for (const tb of covered) {
+			expect(tb).toBeGreaterThanOrEqual(0.2);
 		}
 	});
 });

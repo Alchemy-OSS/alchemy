@@ -132,10 +132,12 @@ describe("price zones", () => {
 		}
 	});
 
-	test("only open locations are billable: Helsinki until a zone is opened", () => {
+	test("only open price zones are billable: Europe until a zone is opened", () => {
+		// Existing servers in Nuremberg and Falkenstein are still billed at
+		// Europe's prices; the API refuses their plan changes as region_closed.
 		for (const location of ALL_LOCATIONS) {
 			expect(planBillableIn(PLANS.colossus, location)).toBe(
-				isLocationOpen(location)
+				priceZoneOf(location).id === "eu"
 			);
 		}
 		expect(planBillableIn(PLANS.colossus, "sin")).toBe(false);

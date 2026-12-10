@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { MIN_SELLABLE_MARGIN } from "./economics";
 import {
 	HETZNER_IPV4_MONTHLY_EUR,
+	HETZNER_OFFERS,
 	HETZNER_VOLUME_GB_MONTHLY_EUR,
 	locationPriceRatio,
 	planOfferIn,
@@ -16,9 +17,12 @@ import {
 } from "./location-prices";
 import {
 	ALL_LOCATIONS,
+	LAUNCH_LOCATIONS,
 	type LocationId,
 	PRICE_ZONES,
 	planZoneSlug,
+	priceZoneOf,
+	zoneLocationIds,
 } from "./locations";
 import { PLAN_LIST, PLANS, type Plan, SELLABLE_PLAN_LIST } from "./plans";
 
@@ -48,8 +52,13 @@ function margins(plan: Plan, location: LocationId) {
 	};
 }
 
+/**
+ * Pricing v3 costs the Europe monthly caps on Helsinki and keeps the
+ * running hourly rates costed on Nuremberg, so a zone's cap scales from
+ * Helsinki's monthly server price and its hourly rate from Nuremberg's.
+ */
 describe("location price ratios", () => {
-	test("are Hetzner's monthly server price ratio per plan", () => {
+	test("are Hetzner's monthly server price ratio per plan, against Helsinki", () => {
 		const rounded = (ratio: number) => Math.round(ratio * 10_000) / 10_000;
 		expect(
 			SELLABLE_PLAN_LIST.map((plan) => [
@@ -61,24 +70,35 @@ describe("location price ratios", () => {
 				rounded(locationPriceRatio(plan, "hil")),
 			])
 		).toEqual([
-			["spark", 1, 1, 1.3592, 1.6414, 1.6414],
-			["ember", 1, 1, 1.3804, 1.7608, 1.7608],
-			["blaze", 1, 1, 1.3454, 1.7339, 1.7339],
-			["colossus", 1, 1, 1.3231, 1.8308, 1.8308],
+			["spark", 1, 1, 1.6064, 1.94, 1.94],
+			["ember", 1, 1, 1.6335, 2.0837, 2.0837],
+			["blaze", 1, 1, 1.5848, 2.0425, 2.0425],
+			["colossus", 1, 1, 1.5566, 2.154, 2.154],
 		]);
 	});
 
-	test("equal the zone's monthly server price over the Europe one", () => {
+	test("equal the zone's server price over Helsinki's monthly and Nuremberg's hourly one", () => {
 		for (const plan of PLAN_LIST) {
-			const eu = planOfferIn(plan, "nbg1");
-			for (const location of ALL_LOCATIONS) {
-				const here = planOfferIn(plan, location);
-				expect(locationPriceRatio(plan, location)).toBeCloseTo(
-					here.monthlyEur / eu.monthlyEur,
+			const helsinki = planOfferIn(plan, "hel1");
+			const nuremberg = planOfferIn(plan, "nbg1");
+			for (const zone of ["sin", "us"] as const) {
+				const offer = HETZNER_OFFERS[plan.id][zone];
+				expect(zonePriceRatio(plan, zone)).toBeCloseTo(
+					offer.monthlyEur / helsinki.monthlyEur,
+					12
+				);
+				expect(zonePriceRatio(plan, zone, "priceHourlyCents")).toBeCloseTo(
+					offer.hourlyEur / nuremberg.hourlyEur,
 					12
 				);
 			}
+			for (const location of ALL_LOCATIONS) {
+				expect(locationPriceRatio(plan, location)).toBe(
+					zonePriceRatio(plan, priceZoneOf(location).id)
+				);
+			}
 			expect(zonePriceRatio(plan, "eu")).toBe(1);
+			expect(zonePriceRatio(plan, "eu", "priceHourlyCents")).toBe(1);
 		}
 	});
 });
@@ -103,16 +123,16 @@ describe("plans as sold in a location", () => {
 				];
 			});
 		expect(table("sin")).toEqual([
-			[4099, 7.5, 0.2],
-			[8099, 13.7, 0.4],
-			[14_599, 26.3, 1],
-			[26_499, 48.9, 2],
+			[3899, 7.5, 0.2],
+			[7099, 13.7, 0.4],
+			[13_499, 26.3, 1],
+			[24_999, 48.9, 2],
 		]);
 		expect(table("ash")).toEqual([
-			[4999, 9.1, 0.2],
-			[10_299, 17.5, 0.4],
-			[18_799, 33.9, 1],
-			[36_699, 67.6, 2],
+			[4699, 9.1, 0.2],
+			[8999, 17.5, 0.4],
+			[17_399, 33.9, 1],
+			[34_499, 67.6, 2],
 		]);
 		expect(table("hil")).toEqual(table("ash"));
 	});
@@ -122,12 +142,17 @@ describe("plans as sold in a location", () => {
 			for (const location of ALL_LOCATIONS) {
 				const prices = planPricesIn(plan, location);
 				const ratio = locationPriceRatio(plan, location);
+				const hourlyRatio = locationPriceRatio(
+					plan,
+					location,
+					"priceHourlyCents"
+				);
 				expect(prices.priceMonthlyCents % 100).toBe(99);
 				expect(prices.priceMonthlyCents).toBeGreaterThanOrEqual(
 					plan.priceMonthlyCents * ratio
 				);
 				expect(prices.priceHourlyCents).toBeGreaterThanOrEqual(
-					plan.priceHourlyCents * ratio - 1e-9
+					plan.priceHourlyCents * hourlyRatio - 1e-9
 				);
 				// A sleeping server costs only its Volume, priced the same everywhere.
 				expect(prices.priceHibernatedHourlyCents).toBe(
@@ -169,15 +194,29 @@ describe("plans as sold in a location", () => {
 		]);
 	});
 
-	test("every location keeps at least the plan's EU gross margin, and at least 10%", () => {
+	test("every location keeps at least the gross margin of the Europe location its price is costed on, and at least 10%", () => {
+		// The caps are costed on Helsinki, so every location that sells a cap
+		// (the launch locations and the other zones) keeps Helsinki's margin;
+		// the hourly rates are costed on Nuremberg, so every location keeps
+		// Nuremberg's hourly margin.
+		const capLocations = [
+			...LAUNCH_LOCATIONS,
+			...zoneLocationIds(["sin", "us"]),
+		];
 		for (const plan of SELLABLE_PLAN_LIST) {
-			const eu = margins(plan, "nbg1");
-			expect(eu.monthly).toBeGreaterThanOrEqual(MIN_SELLABLE_MARGIN);
-			expect(eu.hourly).toBeGreaterThanOrEqual(MIN_SELLABLE_MARGIN);
+			const helsinki = margins(plan, "hel1");
+			const nuremberg = margins(plan, "nbg1");
+			expect(helsinki.monthly).toBeGreaterThanOrEqual(MIN_SELLABLE_MARGIN);
+			expect(nuremberg.hourly).toBeGreaterThanOrEqual(MIN_SELLABLE_MARGIN);
+			for (const location of capLocations) {
+				expect(margins(plan, location).monthly).toBeGreaterThanOrEqual(
+					helsinki.monthly - 1e-9
+				);
+			}
 			for (const location of ALL_LOCATIONS) {
-				const here = margins(plan, location);
-				expect(here.monthly).toBeGreaterThanOrEqual(eu.monthly - 1e-9);
-				expect(here.hourly).toBeGreaterThanOrEqual(eu.hourly - 1e-9);
+				expect(margins(plan, location).hourly).toBeGreaterThanOrEqual(
+					nuremberg.hourly - 1e-9
+				);
 			}
 		}
 	});

@@ -2,8 +2,13 @@ import { z } from "zod";
 
 import type { GameDefinition } from "./games";
 import { HETZNER_OFFERS } from "./hetzner-offers";
-import { ALL_LOCATIONS, type LocationId, LocationIdSchema } from "./locations";
-import { isLocationOpen } from "./open-locations";
+import {
+	ALL_LOCATIONS,
+	type LocationId,
+	LocationIdSchema,
+	priceZoneOf,
+} from "./locations";
+import { isLocationOpen, isPriceZoneOpen } from "./open-locations";
 
 /**
  * Hosting plans. Each plan maps 1:1 onto a Hetzner Cloud server type per
@@ -79,6 +84,7 @@ export {
 } from "./locations";
 export {
 	isLocationOpen,
+	isPriceZoneOpen,
 	openLocationList,
 	openLocationsOf,
 } from "./open-locations";
@@ -421,12 +427,17 @@ export function planAvailableIn(plan: Plan, location: LocationId): boolean {
 /**
  * Whether a server may MOVE to this plan in this location (plan change,
  * free move off a retired plan, upgrade hint): the plan's server type for
- * that location exists there and the location is open. Billing charges
- * every location's own prices (usage meters per price zone, subscription
- * products per plan and zone), so every open location is billable.
+ * that location exists there and billing can charge the location's price
+ * zone ({@link isPriceZoneOpen}: Europe always, another zone once opened).
+ * A server in a closed Europe location (Nuremberg, Falkenstein) still
+ * passes here; the API refuses its plan change as `region_closed`
+ * (pricing v3: the caps are costed on Helsinki).
  */
 export function planBillableIn(plan: Plan, location: LocationId): boolean {
-	return planAvailableIn(plan, location) && isLocationOpen(location);
+	return (
+		planAvailableIn(plan, location) &&
+		isPriceZoneOpen(priceZoneOf(location).id)
+	);
 }
 
 export function formatCents(cents: number): string {

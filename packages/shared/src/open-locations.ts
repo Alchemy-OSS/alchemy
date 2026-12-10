@@ -160,6 +160,19 @@ export function isLocationOpen(location: LocationId): boolean {
 	return installed.includes(location);
 }
 
+/**
+ * Whether billing can charge a price zone: Europe always, another zone
+ * once one of its locations is open. Existing servers in a closed location
+ * of an open zone (Nuremberg and Falkenstein in Europe) are still billed
+ * at the zone's prices.
+ */
+export function isPriceZoneOpen(zone: PriceZoneId): boolean {
+	return (
+		zone === BASE_PRICE_ZONE ||
+		zoneLocationIds([zone]).some((location) => isLocationOpen(location))
+	);
+}
+
 /** The open locations of a list, in its order (plan locations, catalog). */
 export function openLocationsOf(
 	locations: readonly LocationId[]
