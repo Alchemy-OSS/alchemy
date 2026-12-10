@@ -70,6 +70,10 @@ export const viewport: Viewport = {
 		{ color: "#ffffff", media: "(prefers-color-scheme: light)" },
 		{ color: "#000000", media: "(prefers-color-scheme: dark)" },
 	],
+	// The page runs under the notch and the home bar, so the phone's bottom
+	// bars can pad for the home bar (env(safe-area-inset-bottom) is 0
+	// otherwise). globals.css keeps the content clear of the sides.
+	viewportFit: "cover",
 };
 
 export default async function RootLayout({

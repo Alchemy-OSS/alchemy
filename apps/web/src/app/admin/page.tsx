@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { AdminView } from "@/components/admin/admin-view";
+import { OperatorTabBar } from "@/components/admin/operator-tab-bar";
 import { AuthGuard } from "@/components/auth-guard";
 import Loader from "@/components/loader";
 
@@ -15,6 +16,7 @@ export default function AdminPage() {
 		<Suspense fallback={<Loader />}>
 			<AuthGuard>
 				<AdminView />
+				<OperatorTabBar />
 			</AuthGuard>
 		</Suspense>
 	);
