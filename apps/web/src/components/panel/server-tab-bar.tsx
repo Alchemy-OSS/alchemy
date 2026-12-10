@@ -47,8 +47,8 @@ export function ServerTabBar() {
 	return (
 		<PanelTabBar
 			description="The other sections of this server, then account, support and theme."
-			label="Server sections"
 			LinkComponent={ServerTabLink}
+			label="Server sections"
 			primary={PHONE_BAR_SECTIONS}
 			tabs={tabs}
 			title={server.name}

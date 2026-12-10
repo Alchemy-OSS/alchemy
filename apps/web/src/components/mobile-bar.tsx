@@ -39,11 +39,11 @@ import { DOCS_URL } from "@/lib/site";
 
 import { GameIcon } from "./game-icon";
 import {
-	BAR_ITEM as ITEM,
 	BAR_NAV,
 	BarItemBody,
-	BOTTOM_SHEET as SHEET,
+	BAR_ITEM as ITEM,
 	SHEET_ROW as ROW,
+	BOTTOM_SHEET as SHEET,
 } from "./mobile-bar-parts";
 import { MoreContent } from "./mobile-more-content";
 

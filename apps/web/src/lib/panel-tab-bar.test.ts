@@ -59,12 +59,7 @@ describe("splitPanelTabs", () => {
 			tabs(["overview", "players", "mods", "backups", "settings"]),
 			{ primary: ["overview", "console", "files", "settings"] }
 		);
-		expect(ids(split.bar)).toEqual([
-			"overview",
-			"players",
-			"mods",
-			"settings",
-		]);
+		expect(ids(split.bar)).toEqual(["overview", "players", "mods", "settings"]);
 		expect(ids(split.more)).toEqual(["backups"]);
 	});
 
@@ -122,9 +117,7 @@ describe("server panel on phones", () => {
 		const list = sectionTabs(PANEL_SECTIONS, base, base);
 		expect(list).toHaveLength(PANEL_SECTIONS.length);
 		expect(list[0]).toMatchObject({ href: base, id: "overview" });
-		expect(list.find((tab) => tab.id === "files")?.href).toBe(
-			`${base}/files`
-		);
+		expect(list.find((tab) => tab.id === "files")?.href).toBe(`${base}/files`);
 		expect(new Set(ids(list)).size).toBe(list.length);
 	});
 

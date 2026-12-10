@@ -30,7 +30,7 @@ import { DOCS_URL } from "@/lib/site";
 import { useAccount, useBillingEnabled, useFeatures } from "@/lib/use-billing";
 
 import { GithubMark, StarCount } from "./github-link";
-import { SHEET_ROW as ROW, SheetDivider as Divider } from "./mobile-bar-parts";
+import { SheetDivider as Divider, SHEET_ROW as ROW } from "./mobile-bar-parts";
 import { ThemeSwitch } from "./mobile-theme-switch";
 
 /**
