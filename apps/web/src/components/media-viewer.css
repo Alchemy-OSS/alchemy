@@ -104,22 +104,6 @@
 	user-select: none;
 }
 
-/* The chrome hides while pulling to close, the bottom row while zoomed. */
-.mv-chrome {
-	transition:
-		opacity 200ms,
-		visibility 0s linear 0s;
-}
-
-.mv-content:is([data-pulling], [data-pull-dismissing]) .mv-chrome,
-.mv-content[data-zoomed] .mv-bottom {
-	visibility: hidden;
-	opacity: 0;
-	transition:
-		opacity 200ms,
-		visibility 0s linear 200ms;
-}
-
 /* Controls: round 40 px, white at 12% (20% on hover), no border. */
 .mv-control {
 	display: inline-flex;
@@ -280,6 +264,23 @@
 .mv-thumb:focus-visible {
 	outline: 2px solid var(--mv-accent);
 	outline-offset: 2px;
+}
+
+/* The chrome hides while pulling to close, the bottom row while zoomed. */
+.mv-chrome {
+	transition:
+		background-color 150ms ease-out,
+		opacity 200ms,
+		visibility 0s linear 0s;
+}
+
+.mv-content:is([data-pulling], [data-pull-dismissing]) .mv-chrome,
+.mv-content[data-zoomed] .mv-bottom {
+	visibility: hidden;
+	opacity: 0;
+	transition:
+		opacity 200ms,
+		visibility 0s linear 200ms;
 }
 
 /*
