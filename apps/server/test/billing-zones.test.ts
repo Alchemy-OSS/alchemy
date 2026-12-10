@@ -15,6 +15,7 @@ import { subscriptionRefs } from "../src/price-watch/subscribers";
 import { JobQueue } from "../src/provisioner/queue";
 import { ServerBus } from "../src/realtime/bus";
 import { ServerStore } from "../src/services/server-store";
+import { memoryUnpaidInvoices } from "./helpers/unpaid-invoices";
 
 /** Every plan product per price zone, as the Polar sync maps them. */
 const PRODUCTS = {
@@ -52,6 +53,7 @@ function makeBilling(mode: "subscription" | "usage") {
 		queue: new JobQueue(),
 		store: new ServerStore(new ServerBus(), { dnsZone: null }),
 		successUrl: "https://app.test/success",
+		unpaidInvoices: memoryUnpaidInvoices(),
 	});
 	return { billing, calls };
 }

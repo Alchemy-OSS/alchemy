@@ -43,6 +43,7 @@ import "./models/site-file.model";
 import "./models/site-page.model";
 import "./models/trial-account.model";
 import "./models/trial-claim.model";
+import "./models/unpaid-invoice.model";
 import "./models/usage-minimum.model";
 import "./models/waitlist-entry.model";
 import "./models/ws-ticket.model";

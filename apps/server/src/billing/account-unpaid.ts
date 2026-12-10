@@ -1,0 +1,185 @@
+import type { PolarClient } from "@alchemy/auth/lib/payments";
+import { UnpaidInvoice } from "@alchemy/db/models/unpaid-invoice.model";
+
+import { paymentRequired } from "../lib/errors";
+import { createLogger, errorMessage } from "../lib/logger";
+
+/**
+ * Security review (main d9902997, MEDIUM): an account with an unpaid usage
+ * invoice could open a new usage subscription once its suspended servers
+ * were deleted, because the suspension lives on the servers. The account
+ * now carries its own "unpaid" flag: one open `UnpaidInvoice` row per
+ * unpaid usage invoice, set when the payment fails (a usage subscription
+ * goes past due, or Polar voids a usage order) and cleared only when that
+ * invoice is paid (the order is paid, or Polar reports the past-due
+ * subscription active again, which it does once all its open orders are
+ * paid). `BillingService` refuses joining a usage subscription and every
+ * checkout while the account has an open row.
+ */
+
+const log = createLogger("billing.account-unpaid");
+
+/** What the user reads when the account is refused (402 `payment_required`). */
+export const UNPAID_ACCOUNT_MESSAGE =
+	"Pay your open invoice first. Open Billing from the account menu to pay it, then try again. If it can no longer be paid there, contact support.";
+
+/** Polar subscription statuses that mean its open orders are paid. */
+const RECOVERED_STATUSES = new Set(["active", "trialing"]);
+
+/** One unpaid usage invoice of an account. */
+export interface UnpaidInvoiceInput {
+	/** The unpaid order; null = the past-due subscription's open renewal order. */
+	orderId: string | null;
+	reason: string;
+	subscriptionId: string;
+	userId: string;
+}
+
+/** Storage of the flag (Mongo in production, a fake in unit tests). */
+export interface UnpaidInvoicePort {
+	/** Whether the account has an invoice that is still open. */
+	hasOpen: (userId: string) => Promise<boolean>;
+	/** Whether the subscription has an open past-due row (`orderId` null). */
+	hasOpenPastDue: (subscriptionId: string) => Promise<boolean>;
+	/** Records (or reopens) an unpaid invoice. */
+	open: (input: UnpaidInvoiceInput) => Promise<void>;
+	/** Marks the rows of a paid order paid; returns how many. */
+	settleOrder: (orderId: string, now: Date) => Promise<number>;
+	/** Marks the past-due row of a recovered subscription paid; returns how many. */
+	settlePastDue: (subscriptionId: string, now: Date) => Promise<number>;
+}
+
+/** The production store: the `unpaid_invoices` collection. */
+export const mongoUnpaidInvoices: UnpaidInvoicePort = {
+	hasOpen: async (userId) =>
+		Boolean(await UnpaidInvoice.exists({ paidAt: null, userId }).exec()),
+	hasOpenPastDue: async (subscriptionId) =>
+		Boolean(
+			await UnpaidInvoice.exists({
+				orderId: null,
+				paidAt: null,
+				subscriptionId,
+			}).exec()
+		),
+	open: async (input) => {
+		await UnpaidInvoice.updateOne(
+			{ orderId: input.orderId, subscriptionId: input.subscriptionId },
+			{
+				$set: { paidAt: null, reason: input.reason, userId: input.userId },
+				$setOnInsert: { createdAt: new Date() },
+			},
+			{ upsert: true }
+		).exec();
+	},
+	settleOrder: async (orderId, now) => {
+		const result = await UnpaidInvoice.updateMany(
+			{ orderId, paidAt: null },
+			{ $set: { paidAt: now } }
+		).exec();
+		return result.modifiedCount;
+	},
+	settlePastDue: async (subscriptionId, now) => {
+		const result = await UnpaidInvoice.updateMany(
+			{ orderId: null, paidAt: null, subscriptionId },
+			{ $set: { paidAt: now } }
+		).exec();
+		return result.modifiedCount;
+	},
+};
+
+/** What the flag reads and writes. */
+export interface AccountUnpaidDeps {
+	invoices: UnpaidInvoicePort;
+	polar: PolarClient | null;
+}
+
+/** Join and checkout gate: 402 while the account has an open invoice. */
+export async function assertAccountPaid(
+	invoices: UnpaidInvoicePort,
+	userId: string
+): Promise<void> {
+	if (await invoices.hasOpen(userId)) {
+		throw paymentRequired(UNPAID_ACCOUNT_MESSAGE);
+	}
+}
+
+/**
+ * A usage subscription's payment failed (past due / unpaid): flag the
+ * account. A late event of a subscription Polar already reports active
+ * again (webhooks arrive out of order) does not; a failed lookup flags
+ * (fail closed: the next active event clears it).
+ */
+export async function flagPastDueSubscription(
+	deps: AccountUnpaidDeps,
+	input: Omit<UnpaidInvoiceInput, "orderId">
+): Promise<void> {
+	const { polar } = deps;
+	if (polar) {
+		try {
+			const live = await polar.subscriptions.get({ id: input.subscriptionId });
+			if (RECOVERED_STATUSES.has(live.status)) {
+				return;
+			}
+		} catch (error) {
+			log.warn("subscription lookup failed; flagging the account", {
+				error: errorMessage(error),
+				subscriptionId: input.subscriptionId,
+			});
+		}
+	}
+	await deps.invoices.open({ ...input, orderId: null });
+	log.info("account flagged unpaid", {
+		subscriptionId: input.subscriptionId,
+		userId: input.userId,
+	});
+}
+
+/** A usage order Polar gave up on (voided unpaid): flag the account. */
+export async function flagUnpaidOrder(
+	invoices: UnpaidInvoicePort,
+	input: UnpaidInvoiceInput & { orderId: string }
+): Promise<void> {
+	await invoices.open(input);
+	log.info("account flagged unpaid", {
+		orderId: input.orderId,
+		subscriptionId: input.subscriptionId,
+		userId: input.userId,
+	});
+}
+
+/**
+ * A paid order clears its own row, and the subscription's past-due row
+ * once Polar reports the subscription active again (all open orders paid).
+ */
+export async function settlePaidOrder(
+	deps: AccountUnpaidDeps,
+	order: { id: string; subscriptionId: string | null },
+	now = new Date()
+): Promise<void> {
+	if (order.id) {
+		await deps.invoices.settleOrder(order.id, now);
+	}
+	if (order.subscriptionId) {
+		await settleRecoveredSubscription(deps, order.subscriptionId, now);
+	}
+}
+
+/**
+ * Clears the past-due row of a subscription once Polar reports it active
+ * right now (an "active" event can be a late one from before the failure).
+ * A failed lookup throws, so Polar retries the webhook.
+ */
+export async function settleRecoveredSubscription(
+	deps: AccountUnpaidDeps,
+	subscriptionId: string,
+	now = new Date()
+): Promise<void> {
+	const { invoices, polar } = deps;
+	if (!(polar && (await invoices.hasOpenPastDue(subscriptionId)))) {
+		return;
+	}
+	const live = await polar.subscriptions.get({ id: subscriptionId });
+	if (RECOVERED_STATUSES.has(live.status)) {
+		await invoices.settlePastDue(subscriptionId, now);
+	}
+}

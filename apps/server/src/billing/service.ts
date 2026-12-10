@@ -20,6 +20,16 @@ import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "../services/activity";
 import type { ServerStore } from "../services/server-store";
 import {
+	type AccountUnpaidDeps,
+	assertAccountPaid,
+	flagPastDueSubscription,
+	flagUnpaidOrder,
+	mongoUnpaidInvoices,
+	settlePaidOrder,
+	settleRecoveredSubscription,
+	type UnpaidInvoicePort,
+} from "./account-unpaid";
+import {
 	type PaymentEvent,
 	paymentBindingFields,
 	verifyBinding,
@@ -88,6 +98,8 @@ export interface BillingServiceOptions {
 	queue: JobQueue;
 	store: ServerStore;
 	successUrl: string;
+	/** The account "unpaid" flag (`account-unpaid.ts`); Mongo by default. */
+	unpaidInvoices?: UnpaidInvoicePort;
 }
 
 export interface CheckoutUser {
@@ -168,6 +180,14 @@ export class BillingService {
 		return this.options.polar;
 	}
 
+	/** The account "unpaid" flag and the Polar client it checks against. */
+	private get unpaid(): AccountUnpaidDeps {
+		return {
+			invoices: this.options.unpaidInvoices ?? mongoUnpaidInvoices,
+			polar: this.options.polar,
+		};
+	}
+
 	/**
 	 * Polar product of a plan in a location. Usage billing sells every plan
 	 * through the one metered product of the account's subscription (money
@@ -198,6 +218,7 @@ export class BillingService {
 	joinUsageAccount(server: GameServerDoc): Promise<boolean> {
 		return joinUsageAccount(
 			{
+				invoices: this.unpaid.invoices,
 				polar: this.options.polar,
 				queue: this.options.queue,
 				store: this.options.store,
@@ -261,7 +282,10 @@ export class BillingService {
 		return this.cancelAddon(staticIpHandler, server);
 	}
 
-	/** Create a Polar checkout for a pending server. */
+	/**
+	 * Create a Polar checkout for a pending server. Refused (402) while the
+	 * account has an unpaid invoice, even with no server left.
+	 */
 	async createCheckout(
 		server: Pick<GameServerDoc, "_id" | "location" | "planId" | "slug">,
 		user: CheckoutUser
@@ -273,6 +297,7 @@ export class BillingService {
 				"billing_not_configured"
 			);
 		}
+		await assertAccountPaid(this.unpaid.invoices, user.id);
 		const productId = this.productIdForPlan(server.planId, server.location);
 		if (!productId) {
 			throw serviceUnavailable(
@@ -403,6 +428,8 @@ export class BillingService {
 		if (!(this.enabled && polar)) {
 			throw conflict("Billing is disabled", "billing_disabled");
 		}
+		// Also before reusing an open checkout (`createCheckout` checks too).
+		await assertAccountPaid(this.unpaid.invoices, user.id);
 		const checkoutId = server.billing?.checkoutId;
 		if (checkoutId) {
 			try {
@@ -810,6 +837,15 @@ export class BillingService {
 		if (!server) {
 			return;
 		}
+		// Security review: a failed usage payment flags the account itself,
+		// so deleting the suspended servers does not clear it.
+		if (paymentFailed && subscriptionId && server.billing?.mode === "usage") {
+			await flagPastDueSubscription(this.unpaid, {
+				reason,
+				subscriptionId,
+				userId: server.userId.toString(),
+			});
+		}
 		// Money review #4: a lapsed usage subscription suspends every server
 		// of the account bound to it.
 		const lapse = { paymentFailed, reason, subscriptionId };
@@ -835,13 +871,26 @@ export class BillingService {
 						metadataServerId(order.subscription?.metadata),
 					subscriptionId: order.subscriptionId,
 				});
+				// Paying the invoice clears the account's unpaid flag.
+				await settlePaidOrder(this.unpaid, order);
 			},
 			// Money review #4: a usage invoice Polar gave up on suspends the
 			// account's usage servers like a failed subscription payment.
 			onOrderUpdated: async (payload) => {
 				const order = payload.data;
-				if (!failedUsageOrder(order, this.mode)) {
+				if (!(failedUsageOrder(order, this.mode) && order.subscriptionId)) {
 					return;
+				}
+				// Security review: and flags the account until it is paid.
+				const owner = await boundServer(order.subscriptionId);
+				const userId = owner?.userId.toString() ?? order.customer?.externalId;
+				if (userId && order.id) {
+					await flagUnpaidOrder(this.unpaid.invoices, {
+						orderId: order.id,
+						reason: "usage invoice not paid",
+						subscriptionId: order.subscriptionId,
+						userId,
+					});
 				}
 				await this.suspend(
 					metadataServerId(order.subscription?.metadata),
@@ -862,6 +911,7 @@ export class BillingService {
 					serverId: metadataServerId(sub.metadata),
 					subscriptionId: sub.id,
 				});
+				await settleRecoveredSubscription(this.unpaid, sub.id);
 			},
 			onSubscriptionCanceled: async (payload) => {
 				const sub = payload.data;
@@ -925,6 +975,8 @@ export class BillingService {
 						serverId,
 						subscriptionId: sub.id,
 					});
+					// Active again = its open orders are paid (Polar re-checked).
+					await settleRecoveredSubscription(this.unpaid, sub.id);
 				}
 			},
 		};

@@ -103,9 +103,9 @@
 }
 
 .mv-media img {
-	object-fit: contain;
 	-webkit-user-select: none;
 	user-select: none;
+	object-fit: contain;
 }
 
 /* Controls: round 40 px, white at 12% (20% on hover), no border. */

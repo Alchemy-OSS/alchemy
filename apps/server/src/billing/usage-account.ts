@@ -12,6 +12,7 @@ import { createLogger, errorMessage } from "../lib/logger";
 import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "../services/activity";
 import type { ServerStore } from "../services/server-store";
+import { assertAccountPaid, type UnpaidInvoicePort } from "./account-unpaid";
 
 /**
  * Money review #4 and #12: usage billing has one Polar subscription per
@@ -162,6 +163,8 @@ export async function findAccountUsageSubscription(
 }
 
 export interface UsageAccountDeps {
+	/** The account "unpaid" flag (`account-unpaid.ts`). */
+	invoices: UnpaidInvoicePort;
 	polar: PolarClient | null;
 	queue: JobQueue;
 	store: ServerStore;
@@ -173,9 +176,10 @@ export interface UsageAccountDeps {
  * Usage billing: bind a new server (still `pending_payment`) to its
  * account's live usage subscription and queue its deploy, without a new
  * checkout. Returns false when the account has none it can join (the
- * caller opens a checkout). Refuses (402) while the account's servers are
- * suspended for an unpaid invoice: the new server would only be another
- * unpaid one.
+ * caller opens a checkout). Refuses (402) while the account has an unpaid
+ * invoice (security review: the account flag, which deleting the
+ * suspended servers does not clear) or its servers are suspended: the new
+ * server would only be another unpaid one.
  */
 export async function joinUsageAccount(
 	deps: UsageAccountDeps,
@@ -185,6 +189,7 @@ export async function joinUsageAccount(
 	if (!(polar && usageProductId) || server.billing?.mode !== "usage") {
 		return false;
 	}
+	await assertAccountPaid(deps.invoices, server.userId.toString());
 	const account = await findAccountUsageSubscription(
 		server.userId.toString(),
 		server._id
