@@ -54,7 +54,7 @@ export const NODE_LIVE_STATUSES: readonly NodeStatus[] = NODE_STATUSES.filter(
  * Cloud providers a node can live on; each is one implementation of the
  * server's node provider interface (apps/server/src/nodes/node-provider.ts).
  */
-export const NODE_PROVIDERS = ["azure", "hetzner"] as const;
+export const NODE_PROVIDERS = ["azure", "hetzner", "ovh"] as const;
 export const NodeProviderSchema = z.enum(NODE_PROVIDERS);
 export type NodeProvider = z.infer<typeof NodeProviderSchema>;
 
@@ -85,7 +85,7 @@ export const NODE_SIZE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$/;
 export const AZURE_VM_SIZE_PATTERN = /^Standard_[A-Za-z0-9_]{2,40}$/;
 /** An Azure region name (`southeastasia`). */
 export const AZURE_REGION_PATTERN = /^[a-z][a-z0-9]{2,30}$/;
-/** A provider's region name in a node request (`southeastasia` on Azure, `nbg1` on Hetzner). */
+/** A provider's region name in a node request (`southeastasia` on Azure, `nbg1` on Hetzner, `gra11` on OVH). */
 export const NODE_REGION_PATTERN = /^[a-z][a-z0-9-]{1,30}$/;
 
 /** The caller's account a node belongs to (Ryu's account or user id). */
