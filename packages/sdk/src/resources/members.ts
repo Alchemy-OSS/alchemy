@@ -50,4 +50,24 @@ export class Members extends Resource {
 			params: { id, memberId },
 		});
 	}
+
+	/** The pending ownership transfer, seen by the owner and by the member it is offered to. */
+	transfer(id: string, options?: RequestOptions) {
+		return this.http.request("get", "/api/servers/{id}/members/transfer", {
+			...options,
+			params: { id },
+		});
+	}
+
+	/**
+	 * Cancel the pending ownership transfer (the owner) or decline it (the
+	 * member it is offered to). Starting and accepting a transfer need a
+	 * signed-in session, so they are not on the client.
+	 */
+	cancelTransfer(id: string, options?: RequestOptions) {
+		return this.http.request("delete", "/api/servers/{id}/members/transfer", {
+			...options,
+			params: { id },
+		});
+	}
 }
