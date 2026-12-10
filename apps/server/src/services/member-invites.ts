@@ -25,8 +25,12 @@ import { findUserByEmail } from "./users";
  * invites, the seat cap, and the invites a member can no longer send.
  */
 
-export type MemberLean = ServerMemberFields & { _id: { toString: () => string } };
-export type InviteLean = ServerInviteFields & { _id: { toString: () => string } };
+export type MemberLean = ServerMemberFields & {
+	_id: { toString: () => string };
+};
+export type InviteLean = ServerInviteFields & {
+	_id: { toString: () => string };
+};
 
 /** Pending, unexpired invites of a server. */
 export function pendingInviteFilter(serverId: string, now = new Date()) {

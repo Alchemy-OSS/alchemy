@@ -781,6 +781,23 @@ export class Routes {
 	}
 
 	/**
+	 * The pending ownership transfer (the owner and the member it is offered to).
+	 * `GET /api/servers/{id}/members/transfer`
+	 */
+	getOwnershipTransfer(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/members/transfer", "get">, Omitted>>) {
+		return this.#http.request("get", "/api/servers/{id}/members/transfer", ...args);
+	}
+
+	/**
+	 * Cancel an ownership transfer (the owner) or decline it (the member it is offered to).
+	 * Cannot be undone.
+	 * `DELETE /api/servers/{id}/members/transfer`
+	 */
+	cancelOwnershipTransfer(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/members/transfer", "delete">, Omitted>>) {
+		return this.#http.request("delete", "/api/servers/{id}/members/transfer", ...args);
+	}
+
+	/**
 	 * Notification channels.
 	 * `GET /api/servers/{id}/notifications`
 	 */
@@ -1062,6 +1079,8 @@ export const ROUTE_METHODS: Readonly<Record<string, string>> = {
 	"DELETE /api/servers/{id}/members/invites/{inviteId}": "revokeInvite",
 	"PATCH /api/servers/{id}/members/{memberId}": "updateMember",
 	"DELETE /api/servers/{id}/members/{memberId}": "removeMember",
+	"GET /api/servers/{id}/members/transfer": "getOwnershipTransfer",
+	"DELETE /api/servers/{id}/members/transfer": "cancelOwnershipTransfer",
 	"GET /api/servers/{id}/notifications": "listNotificationChannels",
 	"POST /api/servers/{id}/notifications": "createNotificationChannel",
 	"PATCH /api/servers/{id}/notifications/{nid}": "updateNotificationChannel",

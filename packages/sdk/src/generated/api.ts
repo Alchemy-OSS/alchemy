@@ -387,6 +387,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/price-watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Price watch: every item's cost, price and margin, what is paused, FX and notices
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        get: operations["getApiAdminPriceWatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/price-watch/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run the price watch now and accept the fetched Hetzner prices past the sanity guard
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        post: operations["postApiAdminPriceWatchAccept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/price-watch/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run the price watch now
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        post: operations["postApiAdminPriceWatchRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/servers/{serverId}/quarantine": {
         parameters: {
             query?: never;
@@ -1516,7 +1576,7 @@ export interface paths {
         };
         /**
          * Members and invites
-         * @description Requires the server owner. Added in API v2.
+         * @description Requires permission: members. Added in API v2.
          */
         get: operations["getApiServersIdMembers"];
         put?: never;
@@ -1546,7 +1606,7 @@ export interface paths {
         head?: never;
         /**
          * Change a member's permissions
-         * @description Requires the server owner. Added in API v2.
+         * @description Requires permission: members. Added in API v2.
          */
         patch: operations["patchApiServersIdMembersMemberId"];
         trace?: never;
@@ -1562,7 +1622,7 @@ export interface paths {
         put?: never;
         /**
          * Invite a member
-         * @description Requires the server owner. Added in API v2.
+         * @description Requires permission: members. Added in API v2.
          */
         post: operations["postApiServersIdMembersInvites"];
         delete?: never;
@@ -1583,9 +1643,57 @@ export interface paths {
         post?: never;
         /**
          * Revoke an invite
-         * @description Requires the server owner. Added in API v2.
+         * @description Requires permission: members. Added in API v2.
          */
         delete: operations["deleteApiServersIdMembersInvitesInviteId"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/members/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The pending ownership transfer (the owner and the member it is offered to)
+         * @description Requires any access to the server. Added in API v7.
+         */
+        get: operations["getApiServersIdMembersTransfer"];
+        put?: never;
+        /**
+         * Offer ownership of the server to a member
+         * @description Requires the server owner. Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        post: operations["postApiServersIdMembersTransfer"];
+        /**
+         * Cancel an ownership transfer (the owner) or decline it (the member it is offered to)
+         * @description Requires any access to the server. Added in API v7.
+         */
+        delete: operations["deleteApiServersIdMembersTransfer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/members/transfer/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept ownership of the server
+         * @description Requires any access to the server. Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        post: operations["postApiServersIdMembersTransferAccept"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2717,6 +2825,9 @@ export interface components {
         AcceptTermsInput: {
             version: components["schemas"]["LegalVersion"];
         };
+        AcceptTransferResponse: {
+            serverId: string;
+        };
         AccountAuditEntryDto: {
             actor: {
                 email: string | null;
@@ -2876,6 +2987,10 @@ export interface components {
         };
         /** @enum {string} */
         AddonPayWith: "plan" | "credits";
+        AddonPrices: {
+            priceHourlyCents: number;
+            priceMonthlyCents: number;
+        };
         AgentInfo: {
             buildId: string | null;
             connectedAt: string;
@@ -3984,6 +4099,19 @@ export interface components {
             slots: number;
             slotsUsed: number;
         };
+        OwnershipTransferDto: {
+            expiresAt: string;
+            fromName: string;
+            fromUserId: string;
+            startedAt: string;
+            toEmail: string;
+            toName: string;
+            toUserId: string;
+        };
+        OwnershipTransferResponse: {
+            blocked?: string | null;
+            transfer: components["schemas"]["OwnershipTransferDto"] | null;
+        };
         /** @enum {string} */
         Permission: "console.read" | "console.write" | "power" | "files.read" | "files.write" | "backups" | "settings" | "schedules" | "players" | "mods" | "members" | "billing" | "delete";
         PlanAvailabilityResponse: {
@@ -3996,6 +4124,11 @@ export interface components {
         };
         /** @enum {string} */
         PlanId: "spark" | "ember" | "blaze" | "inferno" | "titan" | "colossus";
+        PlanPrices: {
+            priceHibernatedHourlyCents: number;
+            priceHourlyCents: number;
+            priceMonthlyCents: number;
+        };
         PlatformComponentDto: {
             id: components["schemas"]["PlatformComponentId"];
             label: string;
@@ -4060,6 +4193,16 @@ export interface components {
         PowerAction: "start" | "stop" | "restart" | "kill";
         /** @enum {string} */
         PowerState: "installing" | "starting" | "running" | "stopping" | "stopped" | "crashed";
+        PriceBook: {
+            addons: {
+                [key: string]: components["schemas"]["AddonPrices"];
+            };
+            plans: {
+                [key: string]: components["schemas"]["PlanPrices"];
+            };
+            publishedAt: string;
+            version: number;
+        };
         /** @enum {string} */
         ProvisionAction: "deploy" | "hibernate" | "wake" | "destroy" | "redeploy";
         /** @enum {string} */
@@ -4448,6 +4591,10 @@ export interface components {
         };
         SourcePluginNameInput: {
             name: string;
+        };
+        StartTransferInput: {
+            confirmName: string;
+            memberId: string;
         };
         Stats: {
             cpuPercent: number;
@@ -5548,6 +5695,205 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FleetRolloutDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiAdminPriceWatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        acceptedAt: string | null;
+                        fetchError: string | null;
+                        fx: {
+                            aboveBuffer: boolean;
+                            buffered: number;
+                            date: string | null;
+                            error: string | null;
+                            live: number | null;
+                            used: number;
+                        };
+                        items: {
+                            costCents: number;
+                            field: string;
+                            floor?: number;
+                            id: string;
+                            key: string;
+                            /** @enum {string} */
+                            kind: "plan" | "addon";
+                            margin: number;
+                            paused: boolean;
+                            priceCents: number;
+                            sellable: boolean;
+                            unit: string;
+                            zone: string | null;
+                        }[];
+                        notices: {
+                            [key: string]: number;
+                        };
+                        pending: {
+                            book: components["schemas"]["PriceBook"];
+                            changes: {
+                                field: string;
+                                id: string;
+                                /** @enum {string} */
+                                kind: "plan" | "addon";
+                                newCents: number;
+                                oldCents: number;
+                            }[];
+                            noticesSent: number;
+                            polar: {
+                                attempts: number;
+                                lastError: string | null;
+                                /** @enum {string} */
+                                status: "pending" | "live" | "superseded";
+                                syncedAt: string | null;
+                            };
+                        } | null;
+                        problems: string[];
+                        summary: {
+                            bookVersion: number;
+                            checkedAt: string | null;
+                            paused: string[];
+                            pendingVersion: number | null;
+                            /** @enum {string} */
+                            status: "ok" | "paused" | "suspect" | "stale" | "fetch_failed" | "not_applicable" | "not_run";
+                        };
+                        versions: {
+                            book: components["schemas"]["PriceBook"];
+                            changes: {
+                                field: string;
+                                id: string;
+                                /** @enum {string} */
+                                kind: "plan" | "addon";
+                                newCents: number;
+                                oldCents: number;
+                            }[];
+                            noticesSent: number;
+                            polar: {
+                                attempts: number;
+                                lastError: string | null;
+                                /** @enum {string} */
+                                status: "pending" | "live" | "superseded";
+                                syncedAt: string | null;
+                            };
+                        }[];
+                    };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiAdminPriceWatchAccept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        summary: {
+                            bookVersion: number;
+                            checkedAt: string | null;
+                            paused: string[];
+                            pendingVersion: number | null;
+                            /** @enum {string} */
+                            status: "ok" | "paused" | "suspect" | "stale" | "fetch_failed" | "not_applicable" | "not_run";
+                        };
+                    };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiAdminPriceWatchRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        summary: {
+                            bookVersion: number;
+                            checkedAt: string | null;
+                            paused: string[];
+                            pendingVersion: number | null;
+                            /** @enum {string} */
+                            status: "ok" | "paused" | "suspect" | "stale" | "fetch_failed" | "not_applicable" | "not_run";
+                        };
+                    };
                 };
             };
             /** @description Error (`ApiError`) */
@@ -8317,6 +8663,161 @@ export interface operations {
                         /** @constant */
                         ok: true;
                     };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiServersIdMembersTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipTransferResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdMembersTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartTransferInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipTransferResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    deleteApiServersIdMembersTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdMembersTransferAccept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptTransferResponse"];
                 };
             };
             /** @description Error (`ApiError`) */

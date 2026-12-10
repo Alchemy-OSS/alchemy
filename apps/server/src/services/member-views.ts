@@ -29,7 +29,10 @@ export function permissionsForClient(
 		: withoutMembersPermission(permissions);
 }
 
-export function memberForClient(dto: MemberDto, manageable: boolean): MemberDto {
+export function memberForClient(
+	dto: MemberDto,
+	manageable: boolean
+): MemberDto {
 	return {
 		...dto,
 		manageable,
@@ -37,7 +40,10 @@ export function memberForClient(dto: MemberDto, manageable: boolean): MemberDto 
 	};
 }
 
-export function inviteForClient(dto: InviteDto, access: ServerAccess): InviteDto {
+export function inviteForClient(
+	dto: InviteDto,
+	access: ServerAccess
+): InviteDto {
 	return {
 		...dto,
 		// Checked on the stored permissions, before any are hidden.
