@@ -19,6 +19,7 @@ import {
 	addProductIds,
 	type PolarCatalogSpec,
 	polarCatalogFor,
+	productOnSale,
 	productSlug,
 } from "./polar-catalog";
 import {
@@ -96,7 +97,9 @@ async function reportUnmappedProducts(
 	const stored = await polar.ids.all();
 	const unmapped = spec.products
 		.filter(
-			(product) => !(deps.products[product.slug] || stored.has(product.key))
+			(product) =>
+				productOnSale(product.key) &&
+				!(deps.products[product.slug] || stored.has(product.key))
 		)
 		.map((product) => product.key);
 	if (unmapped.length > 0) {

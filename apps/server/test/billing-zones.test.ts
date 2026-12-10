@@ -91,7 +91,7 @@ describe("subscription billing: a product per plan and price zone", () => {
 				id: "sub_1",
 				subscriptionUpdate: {
 					productId: "prod_ember_sin",
-					prorationBehavior: "invoice",
+					prorationBehavior: "prorate",
 				},
 			},
 			method: "subscriptions.update",
@@ -106,13 +106,13 @@ describe("subscription billing: a product per plan and price zone", () => {
 					productCoversPlan: (s: GameServerDoc, p: string) => boolean;
 				}
 			).productCoversPlan(doc, productId);
-		// US Medium ($102.99) and Europe Medium ($57.99) both cost more than
-		// US Small ($48.99), so either pays for it.
+		// US Medium ($89.99) pays for US Small ($46.99); Europe Medium
+		// ($42.99) costs less than US Small under pricing v3, so it does not.
 		expect(covers(server("ash"), "prod_ember_us")).toBe(true);
-		expect(covers(server("ash"), "prod_ember")).toBe(true);
-		// Europe Small ($29.99) never pays for US Small ($48.99).
+		expect(covers(server("ash"), "prod_ember")).toBe(false);
+		// Europe Small ($23.99) never pays for US Small.
 		expect(covers(server("ash"), "prod_spark")).toBe(false);
-		// Singapore Small ($40.99) does not pay for US Small either.
+		// Singapore Small ($38.99) does not pay for US Small either.
 		expect(covers(server("ash"), "prod_spark_sin")).toBe(false);
 		expect(covers(server("nbg1"), "prod_spark_sin")).toBe(true);
 	});
@@ -244,7 +244,8 @@ describe("price notices per zone", () => {
 				productKey: "plan:spark",
 			}).map((line) => [line.oldCents, line.newCents]);
 		expect(lines("nbg1")).toEqual([[2999, 3199]]);
-		expect(lines("ash")).toEqual([[4899, 5299]]);
-		expect(lines("sin")).toEqual([[4099, 4399]]);
+		// Pricing v3: zone caps scale from Helsinki's monthly server price.
+		expect(lines("ash")).toEqual([[5899, 6299]]);
+		expect(lines("sin")).toEqual([[4899, 5199]]);
 	});
 });

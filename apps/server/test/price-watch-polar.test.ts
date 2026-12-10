@@ -1,7 +1,9 @@
-import { describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it } from "bun:test";
 import { ADDONS } from "@alchemy/shared/addons";
 import { planPricesIn } from "@alchemy/shared/location-prices";
+import { installOpenLocations } from "@alchemy/shared/open-locations";
 import {
+	LAUNCH_LOCATIONS,
 	PLANS,
 	PRICE_ZONE_LIST,
 	SELLABLE_PLAN_LIST,
@@ -11,6 +13,7 @@ import { type PriceBook, SEED_PRICE_BOOK } from "@alchemy/shared/price-book";
 import {
 	perMinuteAmount,
 	polarCatalogFor,
+	productOnSale,
 	productSlug,
 } from "../src/price-watch/polar-catalog";
 import {
@@ -69,11 +72,12 @@ describe("polarCatalogFor", () => {
 				},
 			]);
 		}
+		// Pricing v3: zone caps scale from Helsinki's monthly server price.
 		expect(product("plan:spark:us")?.prices).toEqual([
-			{ amountCents: 5299, kind: "fixed" },
+			{ amountCents: 6299, kind: "fixed" },
 		]);
 		expect(product("plan:colossus:sin")?.prices).toEqual([
-			{ amountCents: 26_599, kind: "fixed" },
+			{ amountCents: 24_999, kind: "fixed" },
 		]);
 	});
 
@@ -163,6 +167,23 @@ describe("polarCatalogFor", () => {
 		expect(productSlug("addon:static-ip")).toBe("static-ip");
 		expect(productSlug("meter:spark:running")).toBeNull();
 		expect(productSlug("plan:nope")).toBeNull();
+	});
+});
+
+describe("productOnSale", () => {
+	afterEach(() => {
+		installOpenLocations(LAUNCH_LOCATIONS);
+	});
+
+	it("sells add-ons and Europe's plans always, another zone's plans only while it is open", () => {
+		expect(productOnSale("plan:spark")).toBe(true);
+		expect(productOnSale("addon:static-ip")).toBe(true);
+		expect(productOnSale("plan:spark:us")).toBe(false);
+		expect(productOnSale("plan:spark:sin")).toBe(false);
+		expect(productOnSale("plan:spark:mars")).toBe(false);
+		installOpenLocations([...LAUNCH_LOCATIONS, "ash"]);
+		expect(productOnSale("plan:spark:us")).toBe(true);
+		expect(productOnSale("plan:spark:sin")).toBe(false);
 	});
 });
 

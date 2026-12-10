@@ -4,6 +4,7 @@ import {
 	planZoneKey,
 	zoneLocation,
 } from "@alchemy/shared/location-prices";
+import { isPriceZoneOpen } from "@alchemy/shared/open-locations";
 import {
 	getPlan,
 	type Plan,
@@ -256,6 +257,22 @@ export function productSlug(key: string): string | null {
 		return plan && zoneId.success ? planZoneSlug(plan, zoneId.data) : null;
 	}
 	return kind === "addon" ? (getAddon(id)?.polarSlug ?? null) : null;
+}
+
+/**
+ * Whether a catalog product is on sale now: add-ons and Europe's plan
+ * products always, another zone's plan product only while that zone is
+ * open. The sync still keeps every zone's product in Polar so a zone can
+ * open; a closed zone refuses checkout, and `refreshOpenLocations` logs
+ * why a zone listed in `OPEN_PRICE_ZONES` stays closed.
+ */
+export function productOnSale(key: string): boolean {
+	const [kind, , zone] = key.split(":");
+	if (kind !== "plan" || zone === undefined) {
+		return true;
+	}
+	const zoneId = PriceZoneIdSchema.safeParse(zone);
+	return zoneId.success && isPriceZoneOpen(zoneId.data);
 }
 
 /**
