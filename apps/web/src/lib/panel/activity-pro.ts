@@ -173,7 +173,9 @@ export interface ActivityFacets {
 }
 
 /** The categories and people that occur, most frequent first. */
-export function activityFacets(entries: readonly ActivityLike[]): ActivityFacets {
+export function activityFacets(
+	entries: readonly ActivityLike[]
+): ActivityFacets {
 	const categories = new Map<ActivityCategoryId, number>();
 	const people = new Map<string, Facet>();
 	for (const entry of entries) {

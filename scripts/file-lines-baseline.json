@@ -115,7 +115,7 @@
   "packages/shared/src/java-runtime.test.ts": 539,
   "packages/shared/src/notifications.ts": 507,
   "packages/shared/src/observability.ts": 628,
-  "packages/shared/src/openapi.ts": 1266,
+  "packages/shared/src/openapi.ts": 1190,
   "packages/shared/src/plans.ts": 880,
   "packages/shared/src/protocol.ts": 865,
   "packages/shared/src/schedule-triggers.test.ts": 574,

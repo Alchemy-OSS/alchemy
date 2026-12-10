@@ -40,7 +40,8 @@ import {
  *   anonymous                          -> 401
  *   signed-in stranger                 -> 404 (ids cannot be probed)
  *   member lacking a required grant    -> 403 forbidden
- *   API key scoped to another server   -> 404
+ *   API key scoped to another server   -> 404 (403 session_required on a
+ *                                         session/operator route)
  *   API key on a session/operator route-> 403 session_required
  *   member holding exactly the access  -> anything but 401 / 403 / 404
  *   owner session, owner API key       -> anything but 401 / 403 / 404
@@ -241,12 +242,21 @@ async function checkRoute(w: World, route: ApiRoute): Promise<Violation[]> {
 		"404",
 		(r) => r.status === 404
 	);
+	// A session/operator route refuses every API key before the server is
+	// looked up, so a key learns nothing about ids there either.
+	const sessionOnly = requiresSession(
+		route.method,
+		fixturePath(route).split("?")[0] ?? ""
+	);
 	await expectThat(
 		{ key: keys.other, name: "key for another server" },
-		"404",
-		(r) => r.status === 404
+		sessionOnly ? "403 session_required" : "404",
+		(r) =>
+			sessionOnly
+				? r.status === 403 && r.code === "session_required"
+				: r.status === 404
 	);
-	if (requiresSession(route.method, fixturePath(route).split("?")[0] ?? "")) {
+	if (sessionOnly) {
 		await expectThat(
 			{ key: keys.owner, name: "owner API key" },
 			"403 session_required",

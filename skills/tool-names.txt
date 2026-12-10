@@ -37,11 +37,6 @@ tool send_console_command eng/sdk@7d41534
 tool create_backup eng/sdk@7d41534
 tool write_file eng/sdk@7d41534
 
-# MCP tools being built by agent-coverage (tasks/agent-first.md decision 4)
-tool plan_game_server pending:packages/mcp/src/generated
-tool apply_plan pending:packages/mcp/src/generated
-tool wait_for_server pending:packages/mcp/src/generated
-
 # Environment (eng/sdk packages/mcp/src/config.ts, packages/sdk/src/http.ts)
 env ALCHEMY_API_KEY eng/sdk@7d41534
 env ALCHEMY_API_URL eng/sdk@7d41534

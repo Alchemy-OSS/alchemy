@@ -5,8 +5,8 @@ import type { GameServerDto } from "@alchemy/shared/api";
 import { availableActions } from "@/components/server-power-actions";
 
 import {
-	fleetBucket,
 	filterServers,
+	fleetBucket,
 	matchesInOtherStatuses,
 	statusCounts,
 } from "./dashboard";
@@ -379,7 +379,7 @@ describe("sorting", () => {
 	});
 
 	test("players: most first, servers without a count last either way", () => {
-		const online: Record<string, number> = { smp10: 12, smp2: 3 };
+		const online: Record<string, number> = { smp2: 3, smp10: 12 };
 		const playersOnline = (id: string) => online[id] ?? null;
 		const desc = ids(
 			sortServers(FLEET, { dir: "desc", key: "players", playersOnline })
@@ -467,7 +467,17 @@ describe("grouping", () => {
 
 	test("collapsed groups leave the rows on screen", () => {
 		const groups = groupServers(sorted, "game");
-		expect(visibleRowIds(groups, "game", [])).toEqual(ids(sorted.slice(0, 0)).concat(["cs", "boot", "new", "smp2", "smp10", "tf", "tfcrash"]));
+		expect(visibleRowIds(groups, "game", [])).toEqual(
+			ids(sorted.slice(0, 0)).concat([
+				"cs",
+				"boot",
+				"new",
+				"smp2",
+				"smp10",
+				"tf",
+				"tfcrash",
+			])
+		);
 		expect(
 			visibleRowIds(groups, "game", [collapseKey("game", "minecraft-java")])
 		).toEqual(["cs", "tf", "tfcrash"]);
@@ -549,7 +559,10 @@ describe("row details", () => {
 
 	test("memory and players as short text", () => {
 		expect(
-			memoryUseText({ memoryBytes: 1.25 * 1024 ** 3, memoryLimitBytes: 4 * 1024 ** 3 })
+			memoryUseText({
+				memoryBytes: 1.25 * 1024 ** 3,
+				memoryLimitBytes: 4 * 1024 ** 3,
+			})
 		).toBe("1.3 / 4 GB");
 		expect(memoryUseText({ memoryBytes: 5, memoryLimitBytes: 0 })).toBeNull();
 		expect(memoryUseText(null)).toBeNull();
@@ -568,12 +581,12 @@ describe("bulk power actions", () => {
 		const stop = bulkTargets(selection, "stop", availableActions);
 		expect(ids(stop.targets)).toEqual(["smp10", "smp2"]);
 		expect(ids(stop.skipped)).toEqual(["cs", "tf", "new"]);
-		expect(ids(bulkTargets(selection, "start", availableActions).targets)).toEqual(
-			["cs"]
-		);
-		expect(ids(bulkTargets(selection, "wake", availableActions).targets)).toEqual(
-			["tf"]
-		);
+		expect(
+			ids(bulkTargets(selection, "start", availableActions).targets)
+		).toEqual(["cs"]);
+		expect(
+			ids(bulkTargets(selection, "wake", availableActions).targets)
+		).toEqual(["tf"]);
 	});
 
 	test("the buttons show how many servers each action reaches", () => {
@@ -678,9 +691,13 @@ describe("bulk power actions", () => {
 			Promise.reject("nope")
 		);
 		expect(outcome.failed[0]?.error).toBe("Something went wrong");
-		const custom = await runBulk([{ name: "a" }], () => Promise.reject("nope"), {
-			describeError: () => "Try again",
-		});
+		const custom = await runBulk(
+			[{ name: "a" }],
+			() => Promise.reject("nope"),
+			{
+				describeError: () => "Try again",
+			}
+		);
 		expect(custom.failed[0]?.error).toBe("Try again");
 	});
 

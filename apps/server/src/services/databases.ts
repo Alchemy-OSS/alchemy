@@ -395,7 +395,7 @@ export class DatabaseService {
 				password,
 				user,
 			});
-			simulated = result.simulated;
+			({ simulated } = result);
 		} catch (error) {
 			// Nothing was created: remove the record and stop the charge.
 			await this.deps.store.delete(server.id, record.id);

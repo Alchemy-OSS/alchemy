@@ -206,7 +206,7 @@ public IPv4 (not with `AZURE_NODE_PUBLIC_IP=false`). See
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `NODE_HTTPS_DOMAIN` | – | DNS name the nodes are named under, for example `node.example.com` (a node is `<id>.node.example.com`) |
+| `NODE_HTTPS_DOMAIN` | – | DNS name the nodes are named under, for example `node.yourdomain.com` (a node is `<id>.node.yourdomain.com`) |
 | `NODE_HTTPS_TLS` | `acme` | Where a node's certificate comes from. `acme`: each node gets its own from an ACME CA with the TLS-ALPN challenge on 443 (nothing on port 80; the records must be DNS-only and 443 open to everyone). `provided`: `NODE_HTTPS_CERT` and `NODE_HTTPS_KEY` on every node. `internal`: self-signed on the node, for a proxy in front that does not check it |
 | `NODE_HTTPS_ACME_CA` | Let's Encrypt production | `acme` only: `https://` URL of the ACME directory |
 | `NODE_HTTPS_ACME_EMAIL` | – | `acme` only: contact address of the nodes' ACME accounts |

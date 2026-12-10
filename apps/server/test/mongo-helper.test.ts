@@ -17,7 +17,10 @@ describe("isolatedDatabaseUri (TEST_MONGO_URL)", () => {
 			isolatedDatabaseUri("mongodb://h1:1,h2:2/?replicaSet=rs0", "x")
 		).toBe("mongodb://h1:1,h2:2/alchemy-test-x?replicaSet=rs0");
 		expect(
-			isolatedDatabaseUri("mongodb+srv://u:p@db.example/t?retryWrites=true", "x")
+			isolatedDatabaseUri(
+				"mongodb+srv://u:p@db.example/t?retryWrites=true",
+				"x"
+			)
 		).toBe("mongodb+srv://u:p@db.example/t-x?retryWrites=true");
 	});
 

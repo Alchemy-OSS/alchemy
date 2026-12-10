@@ -18,6 +18,8 @@ import {
  */
 
 const FAST = { intervalMs: 1, timeoutMs: 1000 };
+/** The path of a node's network security group; group 1 is the node id. */
+const NSG_PATH = /alch-ryu-([0-9a-f]+)-nsg$/;
 
 const world = (config = testAzureConfig()) => {
 	const arm = new FakeArm(config);
@@ -103,7 +105,7 @@ describe("the real Azure run, on the fake ARM", () => {
 		const { arm, lines, run } = world();
 		// Something tagged with the node's id that no delete of the node names.
 		arm.failWith = (request) => {
-			const nsg = /alch-ryu-([0-9a-f]+)-nsg$/.exec(request.path);
+			const nsg = NSG_PATH.exec(request.path);
 			if (request.method === "DELETE" && nsg) {
 				arm.resources.set(`${request.path}-extra`, {
 					tags: { "alchemy-node-id": nsg[1] as string },

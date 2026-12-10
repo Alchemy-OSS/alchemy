@@ -69,21 +69,14 @@ import { PlatformStatusDtoSchema } from "./observability";
 import { PRIORITY_SUPPORT_ROUTES } from "./openapi-addons";
 import { BACKUP_ROUTES } from "./openapi-backups";
 import { FILE_ROUTES } from "./openapi-files";
+import { MEMBER_ROUTES } from "./openapi-members";
 import { MOD_ROUTES } from "./openapi-mods";
 import { operationOf } from "./openapi-operation";
+import { PRICE_WATCH_ROUTES } from "./openapi-price-watch";
 import { type ApiRoute, Ok, route, SERVER_PATH as S } from "./openapi-route";
 import { STEAM_UPDATE_ROUTES } from "./openapi-steam-updates";
 import { V7_ROUTES } from "./openapi-v7";
 import { WALLET_ROUTES } from "./openapi-wallet";
-import {
-	AcceptInviteResponseSchema,
-	CreateInviteInputSchema,
-	CreateInviteResponseSchema,
-	InvitePreviewSchema,
-	MemberDtoSchema,
-	MembersResponseSchema,
-	UpdateMemberInputSchema,
-} from "./permissions";
 import {
 	PlayerActionInputSchema,
 	PlayerActionResponseSchema,
@@ -716,77 +709,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		summary: "Run a schedule now",
 		tag: "Schedules",
 	}),
-	route({
-		access: "owner",
-		auth: "user",
-		method: "GET",
-		path: `${S}/members`,
-		response: MembersResponseSchema,
-		since: "v2",
-		summary: "Members and invites",
-		tag: "Members",
-	}),
-	route({
-		access: "owner",
-		agent: { secretFields: ["inviteUrl"] },
-		auth: "user",
-		body: CreateInviteInputSchema,
-		method: "POST",
-		path: `${S}/members/invites`,
-		response: CreateInviteResponseSchema,
-		since: "v2",
-		summary: "Invite a member",
-		tag: "Members",
-	}),
-	route({
-		access: "owner",
-		auth: "user",
-		method: "DELETE",
-		path: `${S}/members/invites/{inviteId}`,
-		response: Ok,
-		since: "v2",
-		summary: "Revoke an invite",
-		tag: "Members",
-	}),
-	route({
-		access: "owner",
-		auth: "user",
-		body: UpdateMemberInputSchema,
-		method: "PATCH",
-		path: `${S}/members/{memberId}`,
-		response: MemberDtoSchema,
-		since: "v2",
-		summary: "Change a member's permissions",
-		tag: "Members",
-	}),
-	route({
-		access: "member",
-		auth: "user",
-		method: "DELETE",
-		path: `${S}/members/{memberId}`,
-		response: Ok,
-		since: "v2",
-		summary: "Remove a member (or leave with `me`)",
-		tag: "Members",
-	}),
-	route({
-		auth: "session",
-		method: "GET",
-		path: "/api/invites/{token}",
-		response: InvitePreviewSchema,
-		since: "v2",
-		summary: "Preview an invite",
-		tag: "Members",
-	}),
-	route({
-		auth: "session",
-		method: "POST",
-		path: "/api/invites/{token}/accept",
-		response: AcceptInviteResponseSchema,
-		since: "v2",
-		summary: "Accept an invite",
-		tag: "Members",
-	}),
+	...MEMBER_ROUTES,
 	route({
 		access: "settings",
 		auth: "user",
@@ -1215,6 +1138,7 @@ export const API_ROUTES: readonly ApiRoute[] = [
 	// Before V7_ROUTES: the v7 contract test expects those last.
 	...WALLET_ROUTES,
 	...XPROMO_ROUTES,
+	...PRICE_WATCH_ROUTES,
 	...V7_ROUTES,
 ];
 
