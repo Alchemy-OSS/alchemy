@@ -76,10 +76,10 @@ function ovhFailureCode(error: unknown): NodeErrorCode | null {
 	if (!(error instanceof OvhApiError)) {
 		return null;
 	}
-	if (error.status === 429 || QUOTA_TEXT.test(error.message)) {
+	if (error.status === 429 || QUOTA_TEXT.test(error.detail)) {
 		return "quota_exceeded";
 	}
-	return OVH_CAPACITY_TEXT.test(error.message) ? "capacity_unavailable" : null;
+	return OVH_CAPACITY_TEXT.test(error.detail) ? "capacity_unavailable" : null;
 }
 
 /** Azure's (ARM's) capacity or quota failure. */

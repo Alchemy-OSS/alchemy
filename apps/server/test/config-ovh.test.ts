@@ -32,7 +32,9 @@ describe("OVH config", () => {
 		expect(parseOvhConfig({})).toBeNull();
 		expect(parseOvhConfig({ OVH_ENDPOINT: " ", OVH_REGION: "" })).toBeNull();
 		expect(() =>
-			parseOvhConfig({ OVH_APPLICATION_SECRET: FAKE_OVH_KEYS.applicationSecret })
+			parseOvhConfig({
+				OVH_APPLICATION_SECRET: FAKE_OVH_KEYS.applicationSecret,
+			})
 		).toThrow(
 			"OVH is partly configured; also set OVH_ENDPOINT, OVH_APPLICATION_KEY, OVH_CONSUMER_KEY, OVH_CLOUD_PROJECT_SERVICE, OVH_REGION, OVH_AGENT_BUNDLE_URL, OVH_AGENT_BUNDLE_SHA256"
 		);
@@ -69,7 +71,10 @@ describe("OVH config", () => {
 			[{ OVH_NODE_VOLUME_GB: "9" }, "OVH_NODE_VOLUME_GB"],
 			[{ OVH_NODE_VOLUME_GB: "1001" }, "OVH_NODE_VOLUME_GB"],
 			[{ OVH_NODE_VOLUME_GB: "20.5" }, "OVH_NODE_VOLUME_GB"],
-			[{ OVH_AGENT_BUNDLE_URL: "http://downloads.example.com/a.js" }, "OVH_AGENT_BUNDLE_URL"],
+			[
+				{ OVH_AGENT_BUNDLE_URL: "http://downloads.example.com/a.js" },
+				"OVH_AGENT_BUNDLE_URL",
+			],
 			[{ OVH_AGENT_BUNDLE_SHA256: "abc" }, "OVH_AGENT_BUNDLE_SHA256"],
 		];
 		for (const [env, name] of cases) {

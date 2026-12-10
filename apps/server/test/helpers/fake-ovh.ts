@@ -92,7 +92,9 @@ export class FakeOvh {
 		Promise.resolve(this.handle(input, init));
 
 	/** An `OvhNodes` on this fake, with a clock that never waits. */
-	nodes(keys: Partial<typeof FAKE_OVH_KEYS> = {}): OvhNodes {
+	nodes(
+		keys: Partial<Record<keyof typeof FAKE_OVH_KEYS, string>> = {}
+	): OvhNodes {
 		let now = 0;
 		const clock: OvhClock = {
 			now: () => now,
@@ -159,10 +161,18 @@ export class FakeOvh {
 		}
 		const path = url.pathname.slice(PROJECT_PREFIX.length);
 		const raw = init.body ?? "";
-		const body = raw === "" ? null : (JSON.parse(raw) as Record<string, unknown>);
-		this.calls.push({ body, method: init.method, path: `${path}${url.search}` });
+		const body =
+			raw === "" ? null : (JSON.parse(raw) as Record<string, unknown>);
+		this.calls.push({
+			body,
+			method: init.method,
+			path: `${path}${url.search}`,
+		});
 		if (!this.signed(input, init, raw)) {
-			return json(403, { class: "Client::Forbidden", message: "Invalid signature" });
+			return json(403, {
+				class: "Client::Forbidden",
+				message: "Invalid signature",
+			});
 		}
 		const failure = [...this.failures.entries()].find(([key]) =>
 			`${init.method} ${path}`.startsWith(key)
@@ -283,7 +293,9 @@ export class FakeOvh {
 			found.attachedTo = [...found.attachedTo, instanceId];
 			found.status = "in-use";
 		} else if (action === "detach") {
-			found.attachedTo = found.attachedTo.filter((entry) => entry !== instanceId);
+			found.attachedTo = found.attachedTo.filter(
+				(entry) => entry !== instanceId
+			);
 			found.status = found.attachedTo.length > 0 ? "in-use" : "available";
 		} else if (action === "upsize") {
 			found.size = Number(body.size);

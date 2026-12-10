@@ -152,7 +152,9 @@ export class OvhDriver implements ProvisionDriver {
 			server.hetzner?.serverId
 		);
 		if (existing) {
-			ctx.log(`OVH: replacing VM ${existing.id} (a full job installs a new agent)...`);
+			ctx.log(
+				`OVH: replacing VM ${existing.id} (a full job installs a new agent)...`
+			);
 			const attached = await cloud.findVolume(
 				place.region,
 				place.names.volume,
@@ -161,7 +163,10 @@ export class OvhDriver implements ProvisionDriver {
 			await cloud.removeInstance(existing, attached?.id ?? null, ctx.signal);
 		}
 		const volume = await this.ensureVolume(ctx, place);
-		const choice = await cloud.pickFlavor(place.region, ovhFlavorsFor(server.planId));
+		const choice = await cloud.pickFlavor(
+			place.region,
+			ovhFlavorsFor(server.planId)
+		);
 		if (choice.fallback) {
 			ctx.log(
 				`OVH: the plan's flavor is out of stock in ${place.region}; using ${choice.flavor.name}`
@@ -264,7 +269,10 @@ export class OvhDriver implements ProvisionDriver {
 	}
 
 	/** redeploy with scope "network": the records of a running server; the VM stays. */
-	private async network(ctx: DriverContext, place: Place): Promise<DriverResult> {
+	private async network(
+		ctx: DriverContext,
+		place: Place
+	): Promise<DriverResult> {
 		const { cloud, dns } = this.options;
 		const { server } = ctx;
 		if (hibernatedForStack(server)) {
@@ -277,7 +285,9 @@ export class OvhDriver implements ProvisionDriver {
 			server.hetzner?.serverId
 		);
 		if (!instance) {
-			ctx.log("OVH: no VM yet; its ports and records apply when it is created.");
+			ctx.log(
+				"OVH: no VM yet; its ports and records apply when it is created."
+			);
 			return {};
 		}
 		ctx.log(
@@ -291,7 +301,10 @@ export class OvhDriver implements ProvisionDriver {
 	}
 
 	/** destroy: the VM, the records and the volume. */
-	private async destroy(ctx: DriverContext, place: Place): Promise<DriverResult> {
+	private async destroy(
+		ctx: DriverContext,
+		place: Place
+	): Promise<DriverResult> {
 		const { cloud } = this.options;
 		const { server } = ctx;
 		const volume = await cloud.findVolume(
@@ -325,7 +338,10 @@ export class OvhDriver implements ProvisionDriver {
 	 * The server's volume, grown to the plan's floor while detached. Only a
 	 * deploy creates one: a server whose volume is gone is refused.
 	 */
-	private async ensureVolume(ctx: DriverContext, place: Place): Promise<OvhVolume> {
+	private async ensureVolume(
+		ctx: DriverContext,
+		place: Place
+	): Promise<OvhVolume> {
 		const { cloud } = this.options;
 		const { server } = ctx;
 		const found = await cloud.findVolume(
@@ -358,7 +374,10 @@ export class OvhDriver implements ProvisionDriver {
 	}
 
 	/** Grows a detached volume to the plan's floor (plan change); never shrinks. */
-	private async grow(ctx: DriverContext, volume: OvhVolume): Promise<OvhVolume> {
+	private async grow(
+		ctx: DriverContext,
+		volume: OvhVolume
+	): Promise<OvhVolume> {
 		const floor = Math.max(volumeFloorFor(ctx), MIN_VOLUME_GB);
 		if (volume.size >= floor) {
 			return volume;

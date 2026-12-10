@@ -98,10 +98,13 @@ describe("ovhNodeUserData", () => {
 		expect(() =>
 			ovhNodeUserData({ ...BOOT, agentEnv: "AGENT_RUNTIME=docker\n" })
 		).toThrow("no token");
-		for (const volumeId of ["", "short", "a b c d e f g h", "$(reboot)-volume"]) {
-			expect(() => ovhNodeUserData({ ...BOOT, volumeId })).toThrow(
-				"volume id"
-			);
+		for (const volumeId of [
+			"",
+			"short",
+			"a b c d e f g h",
+			"$(reboot)-volume",
+		]) {
+			expect(() => ovhNodeUserData({ ...BOOT, volumeId })).toThrow("volume id");
 		}
 		expect(() =>
 			ovhNodeUserData({ ...BOOT, agentBundleUrl: "http://x.example/a" })

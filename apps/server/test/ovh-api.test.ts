@@ -114,7 +114,10 @@ describe("OVH failures as node error codes", () => {
 			[apiError(429, "Too many requests"), "quota_exceeded"],
 			[apiError(400, "Quota exceeded for cores"), "quota_exceeded"],
 			[apiError(400, "Flavor b3-16 is out of stock"), "capacity_unavailable"],
-			[apiError(400, "Insufficient resources in region"), "capacity_unavailable"],
+			[
+				apiError(400, "Insufficient resources in region"),
+				"capacity_unavailable",
+			],
 			[apiError(400, "Invalid image"), "internal"],
 			[
 				new OvhApiError({

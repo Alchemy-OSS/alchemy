@@ -9,9 +9,9 @@ import {
 	ovhNodeNames,
 } from "../src/nodes/ovh-node-provider";
 import {
-	FAKE_OVH_GATEWAY as GATEWAY,
 	FAKE_OVH_KEYS,
 	FakeOvh,
+	FAKE_OVH_GATEWAY as GATEWAY,
 	OVH_TEST_ENV,
 } from "./helpers/fake-ovh";
 
@@ -151,7 +151,9 @@ describe("OVH node provider", () => {
 		});
 		await expect(
 			provider.create(node, { agentToken: "tok-ovh-1" })
-		).rejects.toThrow("OVH POST /volume/volume-00000001-0000-0000/attach failed");
+		).rejects.toThrow(
+			"OVH POST /volume/volume-00000001-0000-0000/attach failed"
+		);
 		expect(only(ovh.instances).userData).toContain("tok-ovh-1");
 
 		await provider.create(node, { agentToken: "tok-ovh-2" });
@@ -244,13 +246,17 @@ describe("OVH node wiring", () => {
 		const config = testConfig();
 		const clouds = { azureVms: null, hetznerNodes: null };
 		expect(
-			nodeProvidersFor({ ...base, ovh: config }, { ...clouds, ovhNodes: ovh.nodes() }).map(
-				(provider) => provider.name
-			)
+			nodeProvidersFor(
+				{ ...base, ovh: config },
+				{ ...clouds, ovhNodes: ovh.nodes() }
+			).map((provider) => provider.name)
 		).toEqual(["ovh"]);
 		expect(nodeProvidersFor({ ...base, ovh: config }, clouds)).toEqual([]);
 		expect(
-			nodeProvidersFor({ ...base, ovh: null }, { ...clouds, ovhNodes: ovh.nodes() })
+			nodeProvidersFor(
+				{ ...base, ovh: null },
+				{ ...clouds, ovhNodes: ovh.nodes() }
+			)
 		).toEqual([]);
 	});
 });

@@ -221,8 +221,9 @@ export class OvhNodes {
 		}
 		const listed = await this.api.listVolumes(region);
 		return (
-			listed.find((volume) => volume.name === name && volume.status !== "deleted") ??
-			null
+			listed.find(
+				(volume) => volume.name === name && volume.status !== "deleted"
+			) ?? null
 		);
 	}
 
@@ -268,7 +269,12 @@ export class OvhNodes {
 	/** Refuses a create the project quota of the region cannot hold. */
 	async assertQuota(
 		region: string,
-		needs: { cores: number; instances: number; volumeGb: number; volumes: number }
+		needs: {
+			cores: number;
+			instances: number;
+			volumeGb: number;
+			volumes: number;
+		}
 	): Promise<void> {
 		const quota = (await this.api.listQuotas()).find(
 			(entry) => entry.region === ovhApiRegion(region)
@@ -276,7 +282,10 @@ export class OvhNodes {
 		const over: string[] = [];
 		const instance = quota?.instance;
 		const volume = quota?.volume;
-		if (instance && instance.usedInstances + needs.instances > instance.maxInstances) {
+		if (
+			instance &&
+			instance.usedInstances + needs.instances > instance.maxInstances
+		) {
 			over.push(`instances ${instance.usedInstances}/${instance.maxInstances}`);
 		}
 		if (instance && instance.usedCores + needs.cores > instance.maxCores) {
@@ -298,7 +307,12 @@ export class OvhNodes {
 
 	/** A new blank volume (quota checked), available when this returns. */
 	async createVolume(
-		input: { description: string; name: string; region: string; sizeGb: number },
+		input: {
+			description: string;
+			name: string;
+			region: string;
+			sizeGb: number;
+		},
 		signal: AbortSignal = NEVER_ABORTED
 	): Promise<OvhVolume> {
 		await this.assertQuota(input.region, {

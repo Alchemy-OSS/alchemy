@@ -67,7 +67,8 @@ const assertRule = (rule: OvhInboundRule): void => {
 			throw new Error(`Refusing inbound source "${source}"`);
 		}
 	}
-	const everyone = rule.sources.length === 1 && rule.sources[0] === EVERYONE_IPV4;
+	const everyone =
+		rule.sources.length === 1 && rule.sources[0] === EVERYONE_IPV4;
 	if (rule.ipv6Everyone && !everyone) {
 		throw new Error(
 			`Inbound port ${rule.port} is open to everyone on IPv6 but not on IPv4`
