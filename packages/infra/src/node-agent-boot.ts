@@ -2,10 +2,11 @@ import { shellQuote } from "./boot-shell";
 
 /**
  * The parts of a node VM's first boot that every cloud shares (Azure:
- * ./azure-node-boot.ts, Hetzner: ./hetzner-node-boot.ts): the agent's env
- * lines, the download of the agent bundle checked against its pinned
- * sha256, and the agent's systemd unit. Each cloud adds how the env file
- * gets onto the VM and where the node's data lives.
+ * ./azure-node-boot.ts, Hetzner: ./hetzner-node-boot.ts, OVH:
+ * ./ovh-node-boot.ts): the agent's env lines, the download of the agent
+ * bundle checked against its pinned sha256, and the agent's systemd unit.
+ * Each cloud adds how the env file gets onto the VM and where the node's
+ * data lives.
  */
 
 /** Where the agent bundle and its unit live on a node. */
@@ -63,6 +64,27 @@ export function nodeAgentEnv(input: NodeAgentEnvInput): string {
 		}
 	}
 	return `${lines.join("\n")}\n`;
+}
+
+/**
+ * Shell lines that write the agent's env (its token included) to the
+ * root-only {@link NODE_AGENT_ENV_FILE}, for clouds whose first-boot
+ * script carries the env (Hetzner and OVH: each server boots with its own
+ * token). Throws when the env has no token or contains the heredoc marker.
+ */
+export function agentEnvFileSection(agentEnv: string): string {
+	if (!agentEnv.includes("AGENT_TOKEN=")) {
+		throw new Error("The agent env has no token");
+	}
+	if (agentEnv.includes("ALCHEMYAGENTENV")) {
+		throw new Error("The agent env must not contain the heredoc marker");
+	}
+	return `
+install -d -m 700 "$(dirname ${NODE_AGENT_ENV_FILE})"
+( umask 077; cat > ${NODE_AGENT_ENV_FILE} <<'ALCHEMYAGENTENV'
+${agentEnv}ALCHEMYAGENTENV
+)
+`;
 }
 
 export interface AgentBundleOptions {

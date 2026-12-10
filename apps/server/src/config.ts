@@ -33,7 +33,7 @@ import { loadServerBrand } from "./lib/brand";
 import type { PlatformSecret } from "./lib/secret-box";
 import { assertProductionConfig } from "./production-guard";
 
-export type ProvisionerDriverName = "local" | "alchemy" | "azure";
+export type ProvisionerDriverName = "local" | "alchemy" | "azure" | "ovh";
 
 export interface AppConfig extends EmailConfig, NodeConfig {
 	/** v4 F4: operators (ADMIN_EMAILS, lower-cased); empty = no /admin. */

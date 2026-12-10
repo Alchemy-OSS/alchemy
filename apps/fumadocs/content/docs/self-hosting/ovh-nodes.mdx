@@ -1,0 +1,130 @@
+---
+title: OVH nodes
+description: OVHcloud Public Cloud VMs as nodes for game servers (PROVISIONER_DRIVER=ovh) and for Ryu (the internal node API), with their setup, rules and errors.
+icon: Cloud
+---
+
+OVHcloud Public Cloud is the third node provider, next to
+[Azure and Hetzner](/docs/self-hosting/azure-nodes). It serves Ryu nodes of
+the [internal node API](/docs/self-hosting/azure-nodes#internal-node-api)
+(`"provider": "ovh"` in a request) and game servers with
+`PROVISIONER_DRIVER=ovh`. It is configured with the `OVH_*` variables
+([configuration](/docs/self-hosting/configuration#ovh-nodes)) and stays off
+while none of them is set.
+
+Every node is one instance and one block storage volume in one Public Cloud
+project (`OVH_CLOUD_PROJECT_SERVICE`), found by their fixed names, so every
+step is idempotent:
+
+| Resource | Name | Notes |
+| --- | --- | --- |
+| Instance | `alchemy-node-<id>` (Ryu) or the server's stage name (game) | Hourly billed, `OVH_NODE_FLAVOR` or the requested flavor (game servers: the plan's flavor), image `OVH_IMAGE` (default `Ubuntu 24.04`), OVH's public network (IPv4, and IPv6 where the region has it) |
+| Volume | `<instance name>-data` | `high-speed` block storage, `OVH_NODE_VOLUME_GB` (Ryu) or the plan's disk floor (game), ext4, mounted on `/var/lib/alchemy-node` |
+
+Every OVH call stays below `/cloud/project/<OVH_CLOUD_PROJECT_SERVICE>`,
+apart from `GET /auth/time` (the clock offset the request signature needs).
+The API client never logs or returns the application secret or the consumer
+key; its errors name the method, the path below the project and OVH's
+message.
+
+## Inbound and outbound rules
+
+OVH Public Cloud has no network firewall in front of an instance, so each VM
+filters its own inbound traffic. The first boot writes
+`/usr/local/sbin/alchemy-inbound` and runs it before the agent starts (the
+agent unit has it as `ExecStartPre`, so a VM whose filter did not load never
+runs the agent). It loads an `ALCHEMY-INBOUND` chain for IPv4 and IPv6 into
+`INPUT` and into Docker's `DOCKER-USER`, on the interface of the default
+route, that ends in `DROP`:
+
+| Node | What may reach it |
+| --- | --- |
+| `ryu_node` | Each of the node's ports from `OVH_NODE_INBOUND_SOURCES` (the gateway's IPv4 addresses, never `/0`), and for a named node TCP 443 from `NODE_HTTPS_SOURCES`, on IPv4 only. Unset sources: no port is open, the node accepts nothing (its HTTPS front still follows `NODE_HTTPS_SOURCES`). Nothing on IPv6 |
+| `game_server` | The game's ports, extra ports and SFTP from everyone, on IPv4 and IPv6, as the Hetzner game Firewall opens them |
+
+Besides those, only replies to the VM's own connections, DHCP (UDP 67 to
+68) and DHCPv6 (UDP 547 to 546) replies, and link-local IPv6 neighbour and
+router discovery (hop limit 255) are accepted. SSH and ICMP echo are never
+open: setup goes through the instance's user data (cloud-init). Outbound mail
+(TCP 25, 465 and 587) is denied by the container egress policy, as on every
+node. A node request cannot name its own sources.
+
+## Setup
+
+1. A Public Cloud project, and an OVH API application (application key and
+   secret) for the account's API (`OVH_ENDPOINT`: `eu`, `ca` or `us`).
+2. A consumer key for that application with `GET`, `POST` and `DELETE` on
+   `/cloud/project/<project id>/*` only. Nothing else is called, apart from
+   `GET /auth/time`, which needs no rights.
+3. The agent bundle, built and uploaded as for
+   [Azure nodes](/docs/self-hosting/azure-nodes#setup), with its URL and
+   sha256 in `OVH_AGENT_BUNDLE_URL` and `OVH_AGENT_BUNDLE_SHA256`.
+4. The `OVH_*` variables of
+   [Configuration](/docs/self-hosting/configuration#ovh-nodes). Keep the
+   application secret and the consumer key in the secret store; they are
+   redacted from job logs.
+
+## Stop, start and delete
+
+OVH bills an instance that is shut off, so stop and start work as on
+Hetzner:
+
+- **Stop** detaches the volume and deletes the instance. The volume stays;
+  it costs cents a month, the instance nothing.
+- **Start** creates a new instance with the same volume. Its first boot
+  installs Docker, the egress policy, the inbound filter, Bun and the agent
+  again (a few minutes). OVH keeps no address for a deleted instance, so a
+  node gets a new public IPv4 at every start.
+- The agent's env, its token included, is the instance's user data: each
+  instance gets its own token, so the token of the previous one is dead with
+  it. Containers cannot read the user data from the metadata service (the
+  egress policy drops link-local addresses).
+- The volume is formatted only while it is blank and is mounted on
+  `/var/lib/alchemy-node` (in fstab; the agent unit needs the mount). The
+  agent's data, its state and the workload's data live there, so they
+  survive a stop and a start.
+- A create that is called again replaces an instance left from the earlier
+  attempt, so the node runs with the token of the last attempt.
+- **Delete** removes the instance, then the volume.
+
+OVH instances carry no labels: a request's `tags` are kept in Alchemy only.
+
+## Game servers on OVH
+
+With `PROVISIONER_DRIVER=ovh` the provisioner runs game servers in
+`OVH_REGION`. Each plan has a primary flavor and a fallback (`b2`, general
+purpose) used when the primary is out of stock in the region; the job log
+says so.
+
+| Job | What happens |
+| --- | --- |
+| deploy | The volume is created at the plan's disk floor, then an instance with this job's agent token, the volume and the game's inbound rules |
+| wake, redeploy | An instance left from an earlier job is deleted, the volume grows to the plan's floor while detached, and a new instance starts with the new token |
+| hibernate | The instance is deleted and the DNS records removed: no compute charge, the volume is kept |
+| destroy | The instance, the DNS records and the volume are deleted |
+| network redeploy | The DNS records follow the VM. Changed ports reach the VM's filter at its next start: there is no network firewall to update in place |
+
+A wake or a redeploy of a server whose volume was removed outside Alchemy is
+refused with `resource_gone`: no blank volume is created in its place.
+Delete the server to clean up.
+
+With `GS_DNS_ZONE` and `HCLOUD_TOKEN` set, the server's records (the same
+ones the Hetzner stack declares: A and SRV for the slug, and the vanity
+label's) are kept in that Hetzner DNS zone and point at the VM's new address
+at every start. Without them a server has no DNS name and players connect
+to its public IP. This driver has no wake-on-connect.
+
+`OVH_REGION` is where every game server lives: changing it while servers
+exist strands their volumes in the old region.
+
+## Errors
+
+Before an instance is created the driver checks the project's quota in the
+region (instances and cores) and the flavor's availability:
+
+| `errorCode` | When |
+| --- | --- |
+| `quota_exceeded` | The project's quota has no room for the instance, OVH answered 429, or its message names a quota |
+| `capacity_unavailable` | No flavor of the request (or neither of the plan's two) is available in the region, or OVH says it is out of stock |
+| `resource_gone` | Game servers only: the server's volume was removed outside Alchemy |
+| `internal` | Anything else, with OVH's message in `error` |

@@ -318,14 +318,15 @@ export function assertNodeHttpsConfig(config: {
 	azure: { nodePublicIp: boolean } | null;
 	hetznerNodes: unknown;
 	nodeHttps: NodeHttpsConfig | null;
+	ovh?: unknown;
 }): void {
 	if (!config.nodeHttps) {
 		return;
 	}
 	check(
-		Boolean(config.azure || config.hetznerNodes),
+		Boolean(config.azure || config.hetznerNodes || config.ovh),
 		NODE_HTTPS_ENV.domain,
-		"needs a node provider (AZURE_* or NODE_HETZNER_*)"
+		"needs a node provider (AZURE_*, NODE_HETZNER_* or OVH_*)"
 	);
 	check(
 		!config.azure || config.azure.nodePublicIp,

@@ -14,6 +14,7 @@ import type { TokenBucketLimiter } from "./lib/rate-limit";
 import type { UploadSlots } from "./lib/upload-slots";
 import type { AzureVms } from "./nodes/azure-vm";
 import type { NodeService } from "./nodes/node-service";
+import type { OvhNodes } from "./nodes/ovh-nodes";
 import type { Notifier } from "./notifications/notifier";
 import type { PriceWatch } from "./price-watch/job";
 import type { JobQueue } from "./provisioner/queue";
@@ -118,6 +119,8 @@ export interface AppDeps {
 	notifier: Notifier | null;
 	/** v4 F2: backup records and offsite copies (disabled without BACKUP_S3_*). */
 	offsite: OffsiteBackupService;
+	/** OVH VM operations (OVH_*); absent or null when OVH is not configured. */
+	ovhNodes?: OvhNodes | null;
 	/** v4 F6: Hangar / Spiget plugin sources. */
 	plugins: PluginSources;
 	/**

@@ -148,3 +148,12 @@ export const lookupZone = (
 				: resolveByName(normalized, token);
 		},
 	}).pipe(Effect.orDie);
+
+/**
+ * {@link lookupZone} as a promise, for callers outside an Effect (the
+ * game DNS records of the OVH driver, apps/server).
+ */
+export const resolveZone = (
+	domain: string,
+	options: { token?: string; zoneIdOverride?: string } = {}
+): Promise<ResolvedZone> => Effect.runPromise(lookupZone(domain, options));

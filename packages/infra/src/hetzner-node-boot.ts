@@ -3,9 +3,9 @@ import { nodeBaseUserData } from "./cloud-init";
 import {
 	type AgentBundleOptions,
 	agentBundleSection,
+	agentEnvFileSection,
 	agentUnitSection,
 	assertAgentBundle,
-	NODE_AGENT_ENV_FILE,
 	NODE_DATA_ROOT,
 } from "./node-agent-boot";
 
@@ -60,30 +60,17 @@ install -d -m 700 ${HETZNER_NODE_STATE_DIR}
 `;
 };
 
-const envSection = (agentEnv: string): string => `
-install -d -m 700 "$(dirname ${NODE_AGENT_ENV_FILE})"
-( umask 077; cat > ${NODE_AGENT_ENV_FILE} <<'ALCHEMYAGENTENV'
-${agentEnv}ALCHEMYAGENTENV
-)
-`;
-
 /** The first-boot script (`user_data`) of one server of a Hetzner node. */
 export function hetznerNodeUserData(options: HetznerNodeBootOptions): string {
 	assertAgentBundle(options);
 	if (!Number.isSafeInteger(options.volumeId) || options.volumeId <= 0) {
 		throw new Error("The node's Volume id must be a positive integer");
 	}
-	if (!options.agentEnv.includes("AGENT_TOKEN=")) {
-		throw new Error("The agent env has no token");
-	}
-	if (options.agentEnv.includes("ALCHEMYAGENTENV")) {
-		throw new Error("The agent env must not contain the heredoc marker");
-	}
 	return [
 		nodeBaseUserData({ authorizedKeys: options.authorizedKeys }),
 		volumeSection(options.volumeId),
 		agentBundleSection(options),
-		envSection(options.agentEnv),
+		agentEnvFileSection(options.agentEnv),
 		agentUnitSection({ cloud: "Hetzner", requiresMountsFor: NODE_DATA_ROOT }),
 	].join("");
 }
