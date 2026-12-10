@@ -109,7 +109,8 @@ describe("site URLs (B8, H9)", () => {
 
 describe("plans on sale (B1, H10)", () => {
 	test("defaults and labels use sellable plans only", () => {
-		expect(defaultPlanFor(GAMES.cs2, "nbg1")).toBe("blaze");
+		expect(defaultPlanFor(GAMES.cs2, "hel1")).toBe("blaze");
+		expect(defaultPlanFor(GAMES.cs2, "nbg1")).toBeNull();
 		expect(defaultPlanFor(GAMES.cs2, "sin")).toBeNull();
 		expect(cpuLabel(PLANS.spark)).toBe("2 shared vCPU");
 		expect(cpuLabel(PLANS.inferno)).toBe("4 dedicated vCPU");
@@ -121,11 +122,11 @@ describe("plans on sale (B1, H10)", () => {
 		expect(choices.map((p) => p.id)).toEqual(["titan", "spark", "colossus"]);
 		expect(planChoices(PLANS.spark, [PLANS.spark]).length).toBe(1);
 		expect(
-			retiredPlanSuccessor(PLANS.inferno, (id) => PLANS[id as "blaze"], "fsn1")
+			retiredPlanSuccessor(PLANS.inferno, (id) => PLANS[id as "blaze"], "hel1")
 				?.id
 		).toBe("blaze");
 		expect(
-			retiredPlanSuccessor(PLANS.spark, () => undefined, "fsn1")
+			retiredPlanSuccessor(PLANS.spark, () => undefined, "hel1")
 		).toBeNull();
 	});
 	test("no free move offered where the successor is not sold (US/SG)", () => {
@@ -140,26 +141,28 @@ describe("plans on sale (B1, H10)", () => {
 });
 
 describe("availability (B3, M5)", () => {
-	const soldOutInNbg: Pick<PlanAvailabilityResponse, "plans"> = {
-		plans: { blaze: ["fsn1", "hel1"] },
+	const soldOutInHel: Pick<PlanAvailabilityResponse, "plans"> = {
+		plans: { blaze: ["fsn1", "nbg1"] },
 	};
 	test("plan stock per region", () => {
-		expect(planStock(PLANS.blaze, "nbg1")).toBe("available");
-		expect(planStock(PLANS.blaze, "nbg1", soldOutInNbg)).toBe("sold_out");
+		expect(planStock(PLANS.blaze, "hel1")).toBe("available");
+		expect(planStock(PLANS.blaze, "hel1", soldOutInHel)).toBe("sold_out");
 		expect(planStock(PLANS.blaze, "ash")).toBe("region_closed");
-		expect(planStock(PLANS.titan, "fsn1")).toBe("not_offered");
+		// Pricing v3: Germany is closed to new servers, even with stock.
+		expect(planStock(PLANS.blaze, "nbg1", soldOutInHel)).toBe("region_closed");
+		expect(planStock(PLANS.titan, "hel1")).toBe("not_offered");
 		expect(planInStockAnywhere(PLANS.blaze, { plans: {} })).toBe(false);
 	});
 	test("regions are grouped for the wizard", () => {
-		const groups = regionGroups(PLANS.blaze, soldOutInNbg);
-		// Only the open regions are shown (no US, no Singapore).
+		const groups = regionGroups(PLANS.blaze, soldOutInHel);
+		// Only the open region is shown (Helsinki; no Germany, US, Singapore).
 		const shown = [
 			...groups.open.map((o) => o.location.id),
 			...groups.unavailable.map((l) => l.id),
 		];
-		expect(shown.sort()).toEqual(["fsn1", "hel1", "nbg1"]);
+		expect(shown.sort()).toEqual(["hel1"]);
 		expect("comingSoon" in groups).toBe(false);
-		expect(groups.open.find((o) => o.location.id === "nbg1")?.stock).toBe(
+		expect(groups.open.find((o) => o.location.id === "hel1")?.stock).toBe(
 			"sold_out"
 		);
 		expect(regionGroups(undefined).unavailable).toEqual([]);
@@ -182,7 +185,7 @@ describe("static IP add-on (B2)", () => {
 		expect(staticIpPriceLabel("subscription")).toBe("+$4.99/mo");
 		expect(staticIpPriceLabel("usage")).toBe("+$0.007/h");
 		expect(monthlyTotalCents(PLANS.spark, true)).toBe(
-			2999 + STATIC_IP_ADDON.priceMonthlyCents
+			2399 + STATIC_IP_ADDON.priceMonthlyCents
 		);
 		expect(runningHourlyCents(PLANS.spark, false)).toBe(5.5);
 		expect(staticIpOffered({ addonAvailable: true, trial: true })).toBe(false);
@@ -228,8 +231,8 @@ describe("static IP add-on (B2)", () => {
 			planId: "spark",
 			status: "active",
 		} as const;
-		expect(estimatedMonthlyCents(server)).toBe(2999);
-		expect(estimatedMonthlyCents({ ...server, staticIp: true })).toBe(3498);
+		expect(estimatedMonthlyCents(server)).toBe(2399);
+		expect(estimatedMonthlyCents({ ...server, staticIp: true })).toBe(2898);
 	});
 });
 
@@ -410,7 +413,7 @@ describe("support, SEO and copy (H8, H9, H10)", () => {
 		const offers = plansJsonLd([PLANS.spark], "https://x.test").offers as {
 			price: string;
 		}[];
-		expect(offers[0]?.price).toBe("29.99");
+		expect(offers[0]?.price).toBe("23.99");
 	});
 	test("first-boot times replace 'under a minute'", () => {
 		expect(firstBootText(GAMES.cs2)).toBe("up to 30 minutes");

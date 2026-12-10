@@ -93,7 +93,7 @@ const errorOf = async (response: Response) =>
 const TRIAL_INPUT = {
 	acceptEula: true,
 	gameId: "minecraft-java",
-	location: "fsn1",
+	location: "hel1",
 	name: "Free one",
 	planId: "spark",
 	trial: true,

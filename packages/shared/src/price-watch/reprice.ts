@@ -1,4 +1,4 @@
-import { MIN_SELLABLE_MARGIN } from "../economics";
+import { GROSS_RESUME_MARGIN_BAND, MIN_SELLABLE_MARGIN } from "../economics";
 import { getPlan, PRICE_ZONES, type PriceZoneId, planPricesIn } from "../plans";
 import {
 	ADDON_PRICE_FIELDS,
@@ -13,14 +13,20 @@ import {
 	roundPriceUp,
 	SEED_PRICE_BOOK,
 } from "../price-book";
-import { type PriceItem, priceItems, snapshotZoneEconomicsFor } from "./items";
+import {
+	type PriceItem,
+	priceForMargin,
+	priceItems,
+	snapshotZoneEconomicsFor,
+} from "./items";
 
 /**
  * Automatic repricing on a cost rise. An item below its target margin
  * gets a new price that restores the margin it had in the seed (the
- * static prices against the committed cost snapshot), never below
- * {@link REPRICE_MIN_MARGIN}, rounded up to the field's step (x.99 for a
- * monthly price). Prices are never lowered automatically.
+ * static prices against the committed cost snapshot), never below the
+ * item's `resumeAt` (its floor plus the band: {@link REPRICE_MIN_MARGIN}
+ * for a gross item, 3% for a monthly cap), rounded up to the field's step
+ * (x.99 for a monthly price). Prices are never lowered automatically.
  *
  * Zone prices are never stored: a plan's price in a zone is always its
  * Europe base price through `planPricesIn` (base × the zone's
@@ -28,10 +34,10 @@ import { type PriceItem, priceItems, snapshotZoneEconomicsFor } from "./items";
  * to the lowest step whose zone price is enough.
  */
 
-/** Margin points above the floor an item needs to resume sales (no flapping). */
-export const RESUME_MARGIN_BAND = 0.02;
+/** Margin points above the floor a gross item needs to resume sales (no flapping). */
+export const RESUME_MARGIN_BAND = GROSS_RESUME_MARGIN_BAND;
 
-/** The lowest margin a repriced item gets (the floor plus the band). */
+/** The lowest margin a repriced gross item gets (the floor plus the band). */
 export const REPRICE_MIN_MARGIN = MIN_SELLABLE_MARGIN + RESUME_MARGIN_BAND;
 
 /** Float tolerance for margin and price comparisons. */
@@ -67,12 +73,12 @@ export function seedMargins(): Map<string, number> {
 	return seedMarginCache;
 }
 
-/** The margin an item is repriced to: its seed margin, at least the minimum. */
+/** The margin an item is repriced to: its seed margin, at least its `resumeAt`. */
 export function targetMargin(
-	item: Pick<PriceItem, "key">,
+	item: Pick<PriceItem, "key" | "resumeAt">,
 	seeds: ReadonlyMap<string, number> = seedMargins()
 ): number {
-	return Math.max(seeds.get(item.key) ?? 0, REPRICE_MIN_MARGIN);
+	return Math.max(seeds.get(item.key) ?? 0, item.resumeAt);
 }
 
 /** Whether a sellable item is below its target margin. */
@@ -144,7 +150,7 @@ export function repriceBook(input: {
 		const candidate = raisedPrice(
 			input.book,
 			item,
-			item.costCents / (1 - target)
+			priceForMargin(item, target)
 		);
 		const current: Record<string, number> =
 			item.kind === "plan"

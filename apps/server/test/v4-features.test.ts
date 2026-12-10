@@ -469,7 +469,7 @@ describe("v4 trial", () => {
 			const create = await request(owner, "POST", "/api/servers", {
 				acceptEula: true,
 				gameId: "minecraft-java",
-				location: "fsn1",
+				location: "hel1",
 				name: "Free one",
 				planId: "spark",
 				trial: true,
@@ -485,7 +485,7 @@ describe("v4 trial", () => {
 			const second = await request(owner, "POST", "/api/servers", {
 				acceptEula: true,
 				gameId: "minecraft-java",
-				location: "fsn1",
+				location: "hel1",
 				name: "Free two",
 				planId: "spark",
 				trial: true,
@@ -503,7 +503,7 @@ describe("v4 trial", () => {
 					await request(unverified, "POST", "/api/servers", {
 						acceptEula: true,
 						gameId: "minecraft-java",
-						location: "fsn1",
+						location: "hel1",
 						name: "x1",
 						planId: "spark",
 						trial: true,

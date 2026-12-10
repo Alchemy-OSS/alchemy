@@ -29,6 +29,7 @@ import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { PriceEstimator } from "@/components/marketing/price-estimator";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
+import { PLUS_LOCAL_TAX } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { loadLivePrices } from "@/lib/live-prices";
 import { isRecommendedPlan, planRegionsLabel } from "@/lib/plans-view";
@@ -140,7 +141,7 @@ export default async function PricingPage() {
 				<ComparePlansTable plans={COMPARE_PLANS} rows={compareTableRows()} />
 				<p className="mt-4 text-[13px] text-muted-foreground">
 					{SHARED_REGIONS ? `Every plan runs in ${SHARED_REGIONS}. ` : null}
-					Prices in USD, excluding tax.
+					{PLUS_LOCAL_TAX}
 				</p>
 				<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
 			</Section>

@@ -178,10 +178,15 @@ describe("PriceWatch", () => {
 		const book = currentPriceBook();
 		expect(book.version).toBe(1);
 		const price = book.plans.spark?.priceMonthlyCents ?? 0;
-		expect(price).toBeGreaterThan(2999);
+		expect(price).toBeGreaterThan(2399);
 		expect(price % 100).toBe(99);
 		expect(activePrices(polar, "plan:spark")).toEqual([
-			{ amountType: "fixed", isArchived: false, priceAmount: price },
+			{
+				amountType: "fixed",
+				isArchived: false,
+				priceAmount: price,
+				taxBehavior: "exclusive",
+			},
 		]);
 		expect(sparkPaused()).toBe(false);
 		expect(store.versions[0]?.polar.status).toBe("live");
@@ -204,7 +209,7 @@ describe("PriceWatch", () => {
 		expect(notices.records[0]?.status).toBe("notified");
 		expect(emails).toHaveLength(1);
 		expect(emails[0]?.to).toBe("owner@example.com");
-		expect(emails[0]?.text).toContain("$29.99 now");
+		expect(emails[0]?.text).toContain("$23.99 now");
 		expect(emails[0]?.text).toContain(`$${(price / 100).toFixed(2)} from`);
 		const [notice] = notices.records;
 		expect(
@@ -325,9 +330,14 @@ describe("PriceWatch", () => {
 		await on.watch.job?.tick(at(12 * HOUR + MINUTE));
 		const price = currentPriceBook().plans.spark?.priceMonthlyCents ?? 0;
 		expect(currentPriceBook().version).toBe(1);
-		expect(price).toBeGreaterThan(2999);
+		expect(price).toBeGreaterThan(2399);
 		expect(activePrices(on.polar, "plan:spark")).toEqual([
-			{ amountType: "fixed", isArchived: false, priceAmount: price },
+			{
+				amountType: "fixed",
+				isArchived: false,
+				priceAmount: price,
+				taxBehavior: "exclusive",
+			},
 		]);
 		expect(sparkPaused()).toBe(false);
 		expect(on.store.versions[0]?.polar).toMatchObject({

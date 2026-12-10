@@ -131,7 +131,7 @@ export const START_PATHS: StartPath[] = [
 			t.request(owner, "POST", "/api/servers", {
 				acceptEula: true,
 				gameId: "minecraft-java",
-				location: "fsn1",
+				location: "hel1",
 				name: "Castle",
 				planId: "ember",
 			}),

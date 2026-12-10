@@ -205,7 +205,7 @@ describe("sale pauses on every purchase path (mongo)", () => {
 		await expectSalePaused(
 			await t.request(owner, "POST", "/api/servers", {
 				gameId: "cs2",
-				location: "fsn1",
+				location: "hel1",
 				name: "Frags",
 				planId: "blaze",
 				variables: {},

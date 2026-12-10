@@ -166,7 +166,7 @@ function ItemsTable({ view }: { view: PriceWatchAdmin }) {
 								<TableCell
 									className={cn(
 										"text-right tabular-nums",
-										TONE_CLASS[marginTone(item.margin)]
+										TONE_CLASS[marginTone(item.margin, item.floor)]
 									)}
 								>
 									{formatMargin(item.margin)}

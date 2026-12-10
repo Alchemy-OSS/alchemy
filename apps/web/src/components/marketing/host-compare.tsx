@@ -301,7 +301,7 @@ export function HostCompare() {
 				first-month discounts. Shockbyte's is its "30% off for life" price for
 				monthly billing, since that is what it charges every month; its lower
 				yearly price means paying a year up front. Euro prices are converted at
-				1 EUR = {USD_PER_EUR} USD. A dash means the host does not offer it, or
+				1 EUR = {USD_PER_EUR} USD. Alchemy's prices are plus local tax. A dash means the host does not offer it, or
 				its pages do not say. Other hosts change their prices; check theirs
 				before you choose.
 			</p>

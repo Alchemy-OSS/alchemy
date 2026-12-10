@@ -73,7 +73,7 @@ describe("evaluatePriceWatch", () => {
 		const change = rise.reprice?.changes.find(
 			(entry) => entry.id === "spark" && entry.field === "priceMonthlyCents"
 		);
-		expect(change?.oldCents).toBe(2999);
+		expect(change?.oldCents).toBe(2399);
 		expect((change?.newCents ?? 0) % 100).toBe(99);
 		expect(rise.reprice?.book.version).toBe(1);
 		expect(
@@ -233,8 +233,9 @@ describe("evaluatePriceWatch", () => {
 });
 
 describe("evaluatePriceWatch across runs", () => {
+	// Helsinki: the Europe prices are costed there (pricing v3).
 	const jumpBody = () =>
-		pricingBody({ factor: scaleType("cpx42", ["nbg1"], 1.6) });
+		pricingBody({ factor: scaleType("cpx42", ["hel1"], 1.6) });
 
 	it("keeps guard pauses through a failed fetch until a trusted set arrives", () => {
 		const base = run(pricingBody());
@@ -330,17 +331,45 @@ describe("evaluatePriceWatch across runs", () => {
 });
 
 describe("pausedUnits", () => {
+	/** An hourly rate (10% gross floor, resumes at 12%). */
 	const item = (unit: string, margin: number, sellable = true): PriceItem => ({
 		costCents: 1,
-		field: "priceMonthlyCents",
+		field: "priceHourlyCents",
+		floor: 0.1,
 		id: unit.split(":")[1] ?? "",
-		key: `${unit}:priceMonthlyCents`,
+		key: `${unit}:priceHourlyCents`,
 		kind: "plan",
 		margin,
+		metric: "gross",
 		priceCents: 1,
+		resumeAt: 0.12,
 		sellable,
 		unit,
 		zone: "eu",
+	});
+	/** A monthly cap (2% after fees, resumes at 3%). */
+	const cap = (unit: string, margin: number): PriceItem => ({
+		...item(unit, margin),
+		field: "priceMonthlyCents",
+		floor: 0.02,
+		key: `${unit}:priceMonthlyCents`,
+		metric: "cap",
+		resumeAt: 0.03,
+	});
+
+	it("pauses a monthly cap under 2% after fees, resumes it at 3%", () => {
+		expect(pausedUnits([cap("plan:spark:eu", 0.04)], [], new Set())).toEqual(
+			[]
+		);
+		expect(pausedUnits([cap("plan:spark:eu", 0.019)], [], new Set())).toEqual(
+			["plan:spark:eu"]
+		);
+		expect(
+			pausedUnits([cap("plan:spark:eu", 0.025)], ["plan:spark:eu"], new Set())
+		).toEqual(["plan:spark:eu"]);
+		expect(
+			pausedUnits([cap("plan:spark:eu", 0.03)], ["plan:spark:eu"], new Set())
+		).toEqual([]);
 	});
 
 	it("pauses below the 10% floor", () => {
