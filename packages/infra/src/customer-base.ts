@@ -70,6 +70,7 @@ import { RandomProvider } from "alchemy/Random";
 import { Effect, Layer } from "effect";
 
 import { normalizeDomain } from "./dns";
+import { gameFirewallRules } from "./game-firewall-rules";
 import {
 	fetchGameFirewallTargets,
 	gameFirewallLabels,
@@ -78,7 +79,6 @@ import {
 	sharedFirewallGames,
 } from "./game-firewalls";
 import { NO_NETWORK_EXTRAS } from "./game-network";
-import { gameFirewallRules } from "./game-server";
 import type { HetznerClientOptions } from "./hetzner-api";
 import { hetznerList, labelSelector } from "./hetzner-api";
 import { declareHostKeySeed, hostKeysEnabled } from "./host-keys";

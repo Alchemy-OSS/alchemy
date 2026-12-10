@@ -1,0 +1,16 @@
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+	skip_install_trust
+	servers {
+		protocols h1 h2
+	}
+}
+
+https://6753a1b2c3d4e5f601234567.node.example.com {
+	tls internal
+	reverse_proxy workload:7980 {
+		flush_interval -1
+	}
+}

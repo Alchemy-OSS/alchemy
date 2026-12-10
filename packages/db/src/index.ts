@@ -28,6 +28,8 @@ import "./models/backup-record.model";
 import "./models/backup-storage.model";
 import "./models/credit-wallet.model";
 import "./models/fleet-rollout.model";
+// General nodes (Ryu nodes through the internal node API).
+import "./models/node.model";
 import "./models/platform-status-sample.model";
 import "./models/polar-catalog.model";
 import "./models/price-book.model";

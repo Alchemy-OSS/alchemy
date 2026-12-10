@@ -8,6 +8,15 @@
 export const shellQuote = (value: string): string =>
 	`'${value.replaceAll("'", `'"'"'`)}'`;
 
+const LIST_SEPARATOR = /[,\n]/;
+
+/** The trimmed entries of a comma or newline separated value (GS_SSH_KEYS, CIDR lists). */
+export const splitList = (value: string | undefined): string[] =>
+	(value ?? "")
+		.split(LIST_SEPARATOR)
+		.map((item) => item.trim())
+		.filter((item) => item.length > 0);
+
 /** Start of every non-empty line. */
 const LINE_START = /^(?=.)/gm;
 

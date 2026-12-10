@@ -342,6 +342,23 @@ export const gameServerUserData = (options: GameUserDataOptions): string =>
 		`\nlog "first-boot setup finished"\n`,
 	].join("");
 
+/**
+ * First-boot base of a node VM outside Hetzner (Azure nodes,
+ * ./azure-node-boot.ts): the game VM script without the Floating IP and the
+ * image pre-pull. The caller appends how its agent is installed.
+ */
+export const nodeBaseUserData = (
+	options: Omit<GameUserDataOptions, "floatingIpv4" | "image">
+): string =>
+	[
+		GAME_HEADER,
+		authorizedKeysSection(options.authorizedKeys ?? []),
+		dockerSection(options),
+		egressSection({ allowSmtp: options.allowSmtp }),
+		BUN_SECTION,
+		GAME_TUNING_SECTION,
+	].join("");
+
 /** First-boot script for the control-plane VM (git, Bun, Caddy). */
 export const controlPlaneUserData = (): string =>
 	[

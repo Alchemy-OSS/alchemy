@@ -1,0 +1,480 @@
+---
+title: Azure nodes
+description: Azure VMs as nodes for game servers (PROVISIONER_DRIVER=azure) and for Ryu (the internal node API), with their setup, routes, limits and costs.
+icon: Cloud
+---
+
+A **node** is one cloud VM that runs the Alchemy agent. Its `kind` says what it
+is for: `game_server` (a game server's VM) or `ryu_node` (a compute node Ryu
+asks for). On Azure every node is the same set of resources in one resource
+group, named after the node id:
+
+| Resource | Name | Notes |
+| --- | --- | --- |
+| Public IPv4 | `alch-<gs or ryu>-<id>-ip` | Standard SKU, static, IPv4: it stays the same across stop and start. None for a Ryu node with `AZURE_NODE_PUBLIC_IP=false` |
+| NIC | `alch-...-nic` | In `AZURE_SUBNET_ID` (or the region's subnet of `AZURE_REGIONS`), with the public IP |
+| VM | `alch-...-vm` | `AZURE_VM_SIZE` (or the requested size), Ubuntu 24.04 (the Arm64 image `AZURE_VM_IMAGE_ARM64` for Arm64 sizes such as `Standard_B2pts_v2`), boot diagnostics on |
+| OS disk | `alch-...-osdisk` | Standard SSD (`StandardSSD_LRS`), 32 GiB |
+| Network security group | `alch-...-nsg` | Only with `AZURE_NODE_NSG=node`, see [Inbound and outbound rules](#inbound-and-outbound-rules) |
+
+The NIC, the OS disk and the public IP are set to be deleted with the VM
+(`deleteOption: Delete`), so a VM removed by hand or by a cost guard leaves
+nothing that bills. Every resource carries, in this order of precedence
+(a later one wins over an earlier tag of the same name, whatever its case):
+the request's `tags`, the operator's `AZURE_RESOURCE_TAGS` and
+`AZURE_NODE_ID_TAG=<node id>`, and Alchemy's own `alchemy-managed=true`,
+`alchemy-node-id` and `alchemy-node-kind`, so budget alerts and cleanup
+scripts can find them.
+
+Every Azure call stays inside `/subscriptions/<AZURE_SUBSCRIPTION_ID>/resourceGroups/<AZURE_RESOURCE_GROUP>`,
+apart from the Entra token request: the driver never creates a resource
+group and never lists anything subscription-wide (sizes, locations,
+providers, usages). A service principal with rights on that one resource
+group is enough. Every subnet (`AZURE_SUBNET_ID`, `AZURE_REGIONS`) must sit in
+that subscription and resource group, or the API refuses to start.
+
+## Inbound and outbound rules
+
+Nothing reaches a node unless someone opens it. `AZURE_NODE_NSG` says who:
+
+| `AZURE_NODE_NSG` | Who opens ports |
+| --- | --- |
+| `subnet` (default) | The operator. The driver creates no NSG and attaches none to the NIC; the NSG on the subnet decides what reaches every node. A Standard public IP with no NSG at all lets nothing in, so a subnet without an NSG keeps every node closed |
+| `node` | The driver. Each node gets its own NSG with one allow rule per port of the node, from the sources below only, and (for a named node) 443 from `NODE_HTTPS_SOURCES`. Delete removes it; it also removes the NSG an older node left after a switch to `subnet` |
+
+The sources of a node NSG's rules:
+
+| Node | Sources of its ports |
+| --- | --- |
+| `ryu_node` | `AZURE_NODE_INBOUND_SOURCES` (the gateway's addresses). Unset: no inbound rule at all, the node accepts nothing. Set with `AZURE_NODE_NSG=subnet` it would do nothing, so the API refuses to start |
+| `game_server` | The `Internet` service tag (players), for the game's ports, extra ports and SFTP only |
+
+SSH and ICMP are never opened by the driver: setup goes through
+`customData` (cloud-init), and no node needs an inbound port besides the
+ones its request names (and 443 for an HTTPS name). Outbound TCP 25, 465 and
+587 (mail) are denied by the node NSG and by the container egress policy on
+the node in both modes; Azure itself blocks 25 on sponsorship subscriptions.
+A node request cannot name its own sources.
+
+## Setup
+
+1. A resource group, a virtual network with a subnet for the nodes (with an
+   NSG on the subnet when `AZURE_NODE_NSG=subnet`), and a service principal
+   (client secret) with **Contributor** on that resource group only (it
+   creates and deletes VMs, disks, NICs, public IPs and, in `node` mode, NSGs
+   there, and reads the group's tags for the [cost guard](#cost-guard);
+   nothing else).
+2. The agent bundle, built from the commit the API runs and served over HTTPS:
+
+   ```sh
+   bun -e 'import { Effect } from "effect"; import { buildAgentBundle } from "./packages/infra/src/agent-bundle.ts"; console.log(await Effect.runPromise(buildAgentBundle))'
+   # prints the directory that holds agent.js
+   sha256sum <dir>/agent.js
+   ```
+
+   Upload `agent.js` where the nodes can download it (for example a bucket
+   with public read) and set `AZURE_AGENT_BUNDLE_URL` and
+   `AZURE_AGENT_BUNDLE_SHA256`. A node whose download does not match the hash
+   never starts its agent.
+3. The `AZURE_*` variables of [Configuration](/docs/self-hosting/configuration#azure-nodes).
+
+### Worked example: one resource group with a subnet NSG
+
+The layout the Ryu nodes use. The operator creates, once: resource group
+`ryu-nodes-sea` in `southeastasia`; virtual network `ryu-nodes-vnet`
+(`10.60.0.0/16`) with subnet `nodes` (`10.60.0.0/20`); one NSG
+`ryu-nodes-nsg` on that subnet that lets in TCP 80 and 443 only; a service
+principal with Contributor on `ryu-nodes-sea`. The API's env file then holds
+(values of the secret ones are the operator's, never in the repo or the
+image):
+
+```sh
+AZURE_TENANT_ID=<tenant GUID>
+AZURE_CLIENT_ID=<application GUID>
+AZURE_CLIENT_SECRET=<client secret>
+AZURE_SUBSCRIPTION_ID=<subscription GUID>
+AZURE_RESOURCE_GROUP=ryu-nodes-sea
+AZURE_LOCATION=southeastasia
+AZURE_SUBNET_ID=/subscriptions/<subscription GUID>/resourceGroups/ryu-nodes-sea/providers/Microsoft.Network/virtualNetworks/ryu-nodes-vnet/subnets/nodes
+AZURE_VM_SIZE=Standard_B2ats_v2
+AZURE_ALLOWED_VM_SIZES=Standard_B2als_v2
+AZURE_MAX_NODES=10
+AZURE_NODE_NSG=subnet
+AZURE_RESOURCE_TAGS=owner=ryu-guard,managed-by=alchemy
+AZURE_NODE_ID_TAG=ryu-node-id
+AZURE_GUARD_TAG=ryu-guard-state
+AZURE_AGENT_BUNDLE_URL=https://<bucket>/agent.js
+AZURE_AGENT_BUNDLE_SHA256=<64 hex>
+```
+
+Each node then is a VM, a NIC, a 32 GiB Standard SSD OS disk and one static
+Standard IPv4 in `ryu-nodes-sea`, with no NSG of its own: the subnet's NSG
+lets in 80 and 443, and nothing else reaches a node. `Standard_B2ats_v2`
+(2 vCPU, 1 GiB) is the default size and `Standard_B2als_v2` (2 vCPU, 4 GiB)
+the only other one a request may ask for. No GPU size is allowed unless it is
+listed.
+
+### How a node boots
+
+The VM's `customData` (cloud-init, first boot only) is the game VM boot
+script without the Hetzner parts: key-only SSH, Docker, the container egress
+policy, Bun, then the agent bundle (sha256 checked) and an
+`alchemy-agent.service` unit. The agent's settings and token are **not** in
+`customData`: they are the VM's `userData`, which the control plane replaces
+before every start. The unit reads it from the instance metadata service each
+time it starts, keeps only `AGENT_*` lines and writes a root-only env file.
+Game containers cannot reach the metadata service (the egress policy drops
+link-local destinations).
+
+The admin SSH key Azure requires is generated per VM and its private half is
+thrown away. Operator keys from `GS_SSH_KEYS` go to root, but port 22 stays
+closed: open it in the node's NSG for a break-glass session, or use the
+serial console.
+
+## Game servers on Azure
+
+With `PROVISIONER_DRIVER=azure` the provisioner runs game servers as Azure
+nodes:
+
+| Job | What happens |
+| --- | --- |
+| deploy | The node is created (NSG with the game's ports, extra ports and SFTP, IP, NIC, VM) with this job's agent token |
+| wake | The VM gets the new token (`userData`) and is started |
+| redeploy | The VM gets the new token and is rebooted (started when it was off) |
+| hibernate | The VM is deallocated: no compute charge, disk and IP kept |
+| destroy | Every resource of the node is deleted |
+| network redeploy | The NSG rules are updated; the VM is not touched |
+
+Game data lives on the OS disk (no separate Volume). This driver gives game
+servers no DNS name and no wake-on-connect: players connect to the static
+public IP.
+
+## Internal node API
+
+The API another service (Ryu) calls to get nodes. Mounted at
+`/internal/nodes/v1` only when `NODE_API_KEYS` and at least one node provider
+(the `AZURE_*` or the `NODE_HETZNER_*` variables) are set. Every request needs `Authorization: Bearer <key>`, where the sha256 of
+the key is listed for a service in `NODE_API_KEYS`:
+
+```sh
+KEY="$(openssl rand -base64 32)"            # give this to the calling service
+printf '%s' "$KEY" | sha256sum              # NODE_API_KEYS=ryu=<this hex>
+```
+
+A wrong key answers `401`; ten failures per minute from one address answer
+`429`. A service only ever sees and releases its own nodes (another
+service's node answers `404`).
+
+| Method and path | Body or query | Answer |
+| --- | --- | --- |
+| `POST /internal/nodes/v1/nodes` | Header `Idempotency-Key` (8 to 128 of `A-Z a-z 0-9 _ . : -`) and the request body below | `201 { node }` when created, `200 { node }` for a repeat of the same key and body |
+| `GET /internal/nodes/v1/nodes?accountId=` | | `200 { nodes }`, newest first (at most 100) |
+| `GET /internal/nodes/v1/nodes/{id}` | | `200 { node }` |
+| `PATCH /internal/nodes/v1/nodes/{id}` | `{ "workload": { "image" } }` | `200 { node }`: the workload moves to the new image digest, its data volume stays |
+| `POST /internal/nodes/v1/nodes/{id}/stop` | | `202 { node }`: `stopping`, then `stopped` (VM deallocated, disk and data kept, no compute charge) |
+| `POST /internal/nodes/v1/nodes/{id}/start` | | `202 { node }`: `starting`, then `running`, with a fresh agent token, the same workload and the same data |
+| `DELETE /internal/nodes/v1/nodes/{id}` | | `202 { node }` with status `releasing` (or `released` when it already is) |
+
+Stop, start and release are idempotent: a repeat answers the node as it is.
+
+The request body:
+
+| Field | Rules |
+| --- | --- |
+| `accountId` | 1 to 128 of `A-Z a-z 0-9 _ . : -` |
+| `kind` | `"ryu_node"` |
+| `https`? | `true`: the node gets an [HTTPS name](#node-https-names). Default `false`. Needs `workload` (else `400`) and HTTPS names configured (else `422 node_not_allowed`) |
+| `ports`? | At most 20 `{ "port", "protocol": "tcp" or "udp" }`, opened by a node NSG to `AZURE_NODE_INBOUND_SOURCES` only (with `AZURE_NODE_NSG=subnet` the subnet's NSG decides). With a workload only `workload.port` may be named; `[]` keeps every port closed. With `https` the port may not be 443/tcp (`422`) |
+| `provider`? | `"azure"` or `"hetzner"` (one that is configured); absent = the default provider (Azure when both are configured) |
+| `region`? | A region of the provider's allow-list (Azure: `AZURE_LOCATION` and the `AZURE_REGIONS` entries, each with its own subnet; Hetzner: `NODE_HETZNER_LOCATION` and `NODE_HETZNER_LOCATIONS`); absent = the default region |
+| `size`? | The provider's size name (Azure: `AZURE_VM_SIZE` or one of `AZURE_ALLOWED_VM_SIZES`; Hetzner: `NODE_HETZNER_SERVER_TYPE` or one of `NODE_HETZNER_SERVER_TYPES`); absent = the default size |
+| `tags`? | Up to 5 `name: value` pairs (names `a-z` first, then `a-z 0-9 _ . -`, never starting with `alchemy`; values up to 128 of `A-Z a-z 0-9 space _ . : = + @ -`), copied onto every Azure resource of the node next to `alchemy-managed` (Hetzner label values refuse some of these characters, so Hetzner resources carry only Alchemy's own labels; the tags stay on the node) |
+| `limits`? | `{ cpuPercent, memoryMb, egressMbps, egressGbPerMonth }`, each at most its `NODE_LIMIT_MAX_*`; a missing one is that maximum. Enforced on the VM for the workload and its sidecars together |
+| `workload`? | `{ image, env, port, dataPath, healthPath, sidecars }`, see below |
+
+`workload.image` (and each sidecar's) is `registry/repository@sha256:<64 hex>`:
+a tag without a digest is a `400`. `env` is up to 32 entries, names
+`^[A-Z][A-Z0-9_]{0,63}$`, values one line of up to 4096 characters. The env is
+secret: it is sealed at rest with the platform secret, sent only to the node's
+agent over its tunnel, never answered, logged or put in `error`, and deleted
+when the node is released. `port` is the container port, `healthPath` an HTTP
+path on it, and `dataPath` a container path backed by a Docker volume
+(`alchemy-workload-data`, bound to `workload` under the agent's
+`AGENT_DATA_DIR`) on the node's disk that survives stop, start, reboot and an
+image change. `sidecars`
+is up to 2 `{ name, image, args, env }` (up to 16 args of up to 512
+characters) on one private container network with the main container, which
+they reach as `http://workload:<port>`; they have no data volume and no
+published port. Every container runs with restart always under the node's
+container egress policy. The whole body, workload included, is part of the
+idempotency hash: a repeat must send the same body, or it is a conflict.
+
+A node is `{ id, kind, accountId, status, provider, region, size, ports, tags,
+ipv4, publicUrl, publicUrlReadyAt, limits, workload, usage, limitHit, error,
+errorCode, createdAt, readyAt, agentConnectedAt, agentLastSeenAt, releasedAt }`
+(times are ISO strings or null). `publicUrl` is `https://<id>.<NODE_HTTPS_DOMAIN>`
+for a node requested with `https: true` (null otherwise), and
+`publicUrlReadyAt` when its agent first completed a TLS handshake on that name
+since the VM came up. `workload` is `{ image, state, healthyAt, restarts }` (never the env),
+with `state` one of `pending`, `pulling`, `running`, `unhealthy`, `exited`.
+`usage` is `{ egressBytesThisMonth, cpuSecondsLast24h }` as the agent last
+reported it, and `limitHit` is `"egress"` once the month's egress cap cut the
+workload's outbound traffic (null otherwise). `agentConnectedAt` is when the
+agent first opened its tunnel since the last (re)start, `agentLastSeenAt` its
+last message (heartbeats included), so "up now" is told from "was up once".
+
+`status` moves `requested`, `provisioning`, `running`; `stopping`, `stopped`
+and `starting`, `running` again; or `failed`; and after a release `releasing`,
+`released`. A failed node has a machine-readable `errorCode` next to the
+free-text `error`. `error` is for operators and may quote the provider's
+own message (never a secret); decide on `errorCode` and show users that:
+
+| `errorCode` | When |
+| --- | --- |
+| `quota_exceeded` | The provider refused for quota (Azure: cores, public IPs; Hetzner: the project's resource limits) |
+| `capacity_unavailable` | The size is not available in the region now |
+| `image_pull_failed` | The agent could not pull an image (the message has every env value scrubbed) |
+| `workload_unhealthy` | The agent connected but the workload did not pass its health check within `NODE_WORKLOAD_DEADLINE_MINUTES` of the VM coming up |
+| `agent_never_connected` | No agent connection within `NODE_WORKLOAD_DEADLINE_MINUTES` of the VM coming up |
+| `https_unavailable` | The node's HTTPS name could not be pointed at it (DNS write failed: a create ends `failed`, a start ends `stopped` with the VM deallocated again), or the name did not answer within `NODE_WORKLOAD_DEADLINE_MINUTES` of a healthy workload (certificate or DNS) |
+| `guard_stopped` | Azure only: the [cost guard](#cost-guard) refused the create or start (also when its state could not be read). A create ends `failed`; a start leaves the node `stopped` |
+| `resource_gone` | Azure only: the VM or its resource group no longer exists (removed outside Alchemy, as the cost guard does). A create ends `failed`, a stop or start ends `stopped`; nothing is recreated. Release the node |
+| `internal` | Anything else |
+
+Creation, stop, start and deletion run in the background of the API, so poll
+`GET .../nodes/{id}`: until `running` with `workload.state` `running` (or
+`agentConnectedAt` set for a node without a workload), until `stopped`, or
+until `released`. A process that stops mid-way is picked up at the next boot
+and by a periodic sweep: `requested` nodes are created, steps left in flight
+for 30 minutes run again (every Azure call is idempotent) and `releasing`
+ones are deleted.
+
+### Node HTTPS names
+
+Off by default, twice: without `NODE_HTTPS_DOMAIN` no node has a name, no DNS
+call is made and no 443 rule or front exists (a request with `https: true` is
+a `422`); with it, only a node whose request says `https: true` (with a
+workload) is named. A node reached through its workload's own outbound tunnel
+(a `cloudflared` sidecar with `ports: []`, as Ryu's nodes are) needs no name.
+The [configuration](/docs/self-hosting/configuration#node-https-names) lists
+the variables. A named node gets:
+
+- The name `<node id>.<NODE_HTTPS_DOMAIN>`, answered as `publicUrl`.
+- A DNS A record to its public IPv4 when `NODE_HTTPS_CLOUDFLARE_TOKEN` and
+  `NODE_HTTPS_CLOUDFLARE_ZONE_ID` are set (otherwise the records are the
+  operator's, for example a wildcard). The record is written once the VM has
+  its address and before the node is reported `running`, again at every
+  start, and removed at release before the address is given back to the
+  cloud. A record Alchemy did not make (no `alchemy node` comment) is never
+  touched. A write is tried three times; then a create ends `failed` and a
+  start ends `stopped` (VM deallocated again), both with `https_unavailable`.
+  While the record cannot be removed the release keeps the address, stops
+  the VM, and the sweep tries again, so the name never points at an address
+  Azure or Hetzner could give to someone else.
+- An HTTPS front on the node: a Caddy container (`NODE_HTTPS_PROXY_IMAGE`,
+  pinned by digest) that the agent runs next to the workload, which
+  terminates TLS on 443 (TCP, HTTP/1.1 and HTTP/2) and forwards to
+  `workload:<port>`. Nothing listens on port 80. A changed setting or
+  certificate recreates the front only; a workload without `https` has none.
+  A `provided` certificate and key are files in a root-only directory, never
+  on a command line or in an env file.
+- With `AZURE_NODE_NSG=node` (or on Hetzner) the node's own NSG or firewall
+  opens 443 to `NODE_HTTPS_SOURCES`; with `AZURE_NODE_NSG=subnet` the
+  operator's subnet NSG must allow 443, and nothing in Alchemy opens it.
+
+With `NODE_HTTPS_TLS=acme` each node gets its own certificate through the
+TLS-ALPN challenge on 443 only: the records must be DNS-only and 443 open to
+everyone, so the workload must check its own credentials on every route. If
+the agent sees no successful handshake on the name within
+`NODE_WORKLOAD_DEADLINE_MINUTES` of a healthy workload, the node fails with
+`https_unavailable` and recovers once the name answers.
+
+Cloudflare proxied records (`NODE_HTTPS_CLOUDFLARE_PROXIED=true`, with
+`provided` or `internal`) on a Free zone: Universal SSL covers only names one
+label below the zone, so `<id>.node.example.com` gets no edge certificate.
+Set `NODE_HTTPS_DOMAIN` to the zone itself (`example.com`, names
+`<id>.example.com`) or use an Advanced certificate for the deeper name.
+DNS-only `acme` names have no such limit.
+
+### Node providers
+
+The node service and these routes talk to one small provider interface
+(`apps/server/src/nodes/node-provider.ts`): a placement (allowed region and
+size), an idempotent create that installs and starts the agent with the
+node's token and answers the public IPv4, a stop that ends the compute charge
+and keeps the disk, a start with a fresh token, and an idempotent delete of
+everything that bills. Each node stores its `provider`, and its release goes
+back to that provider. Two are implemented, Azure and
+[Hetzner](#hetzner-nodes); another cloud is a new implementation registered in
+`apps/server/src/nodes/node-wiring.ts`, with no change to the node service or
+to this API's routes.
+
+Errors use the usual `{ "error": { "code", "message" } }` body:
+
+| Status and code | When |
+| --- | --- |
+| `400 bad_request` | Missing or malformed `Idempotency-Key`, or an invalid body |
+| `409 idempotency_conflict` | The key was used before with a different body |
+| `409 node_cap_reached` | The account already holds `NODE_API_MAX_PER_ACCOUNT` nodes that are not released (stopped and failed nodes count until they are released) |
+| `409 service_cap_reached` | The service already holds its `NODE_API_MAX_LIVE` nodes that are not released, or (Azure only) Azure already holds `AZURE_MAX_NODES` nodes that are not released, every service and account together |
+| `409 node_state_conflict` | The action does not fit the node's status (start of a node that is not stopped, stop while it is created or released, PATCH of a node without a workload or once released) |
+| `422 node_not_allowed` | A size, region or limit outside the config (Azure: sizes `AZURE_VM_SIZE` and `AZURE_ALLOWED_VM_SIZES`, regions `AZURE_LOCATION` and `AZURE_REGIONS`, limits `NODE_LIMIT_MAX_*`), a `provider` that is not configured, or `https` where no HTTPS names are configured or with port 443/tcp in `ports` |
+| `503 starts_paused` | [Starts are paused](/docs/self-hosting/operations#pausing-starts): no node is created or started and no image changed (a repeat of an existing key still answers its node; reads, stop and release keep working) |
+| `503 guard_stopped` | Azure only: the [cost guard](#cost-guard) has the resource group stopped, or its state could not be read. No node is created (nothing is stored, the key is not used up) and a stopped node is not started (its `errorCode` says `guard_stopped`) |
+| `503 unavailable` | Node requests are busy (the cap check waited 10 s for its lease); send the same request again with the same key |
+
+A Ryu node's agent (`AGENT_ROLE=node`, apps/agent/src/node) is installed and
+started with its own token (stored as a sha256 on the node, replaced at every
+start). It dials the usual agent tunnel with the node id as `x-server-id`;
+the control plane accepts it while the node's VM is up, records
+`agentConnectedAt` and `agentLastSeenAt`, pings it, and sends it the workload
+(again after every connect and every PATCH). The agent pulls the images by
+digest, runs the containers, checks `healthPath`, enforces the limits (CPU
+and memory on the containers, rate and monthly volume on their traffic) and
+reports state and usage. It runs no game. A released node's token no longer
+connects.
+
+### Local development against a fake Azure
+
+`bun run dev:fake-azure` serves a fake of ARM and Entra on
+`http://127.0.0.1:7790` (`FAKE_AZURE_PORT` changes it) and prints the server
+env that points the API at it: `AZURE_DEV_ARM_URL`, fake `AZURE_*` values and
+a `NODE_API_KEYS` entry with the key to call it with. Add those lines to
+`apps/server/.env` and start the API (`bun run dev:server` or
+`bun run dev:stack`). The API runs its production Azure code against the
+fake: a node request makes a fake VM, a fake node agent dials the API's agent
+tunnel with that VM's token, gets the workload and reports it running and
+healthy, so the node reaches `running`. Stop hangs the fake agent up, start
+dials again with the fresh token, release deletes the VM. Nothing is pulled
+or run.
+
+`GET http://127.0.0.1:7790/_fake/vms` answers every fake VM with its power
+state, tags, agent connection and the workload its agent was given (env
+included, so use fake values only). The API refuses `AZURE_DEV_ARM_URL` when
+`NODE_ENV=production`, and only a loopback URL is accepted.
+`apps/server/test/fake-azure-dev-mongo.test.ts` runs this whole path.
+
+## Starts paused
+
+`SERVER_STARTS_PAUSED=1` covers Azure too: game server start jobs are held in
+the queue as with every driver (and the Azure driver refuses one that would
+still reach it), `POST /internal/nodes/v1/nodes` answers `503 starts_paused`,
+and nodes left `requested` are not created at boot until the switch is off.
+`POST .../start` and `PATCH` answer `503 starts_paused` too, and neither the
+sweep nor the boot pickup sends a create or start to a provider while paused
+(a stale `starting` node goes back to `stopped`). Hibernate, destroy, network
+jobs, node stops and node releases keep working.
+
+## Cost guard
+
+Azure only (Hetzner nodes have no guard). The operator's cost guard protects
+the subscription's budget: when spending must stop it sets the tag
+`AZURE_GUARD_TAG` (default `ryu-guard-state`) on the resource group to
+`stopped`, then stops or removes the VMs. The driver guarantees:
+
+1. **(a) No create or start while the guard is stopped.** Before every VM
+   create and every VM start (and every game server restart), in the one
+   place that sends the ARM write (`AzureVms`, apps/server/src/nodes/azure-vm.ts),
+   the driver reads the resource group and refuses while the tag says
+   `stopped` (trimmed, any case). It asks before the first write of a create,
+   so a refused create leaves nothing behind, and asks again right before the
+   VM itself is written or started. The check fails closed: any answer but a
+   clean 200 (an error, a timeout, a 500) refuses. The caller gets
+   `503 guard_stopped`; a node already being created ends `failed` with
+   `errorCode` `guard_stopped`, a start leaves it `stopped`.
+2. **(b) A 404 means the guard removed it.** A missing resource group or VM,
+   on any call (a create step, start, stop, the sweep), is `resource_gone`:
+   the node is marked `failed` (create) or `stopped` (stop, start), with the
+   reason in `error`, and is never created or started again by Alchemy
+   itself. Only a new request of a caller (a new `POST`, or a start that
+   meets the guard check again) can act.
+3. **(c) No background start.** Nothing in the API starts or recreates a VM
+   without a caller's request in hand: the sweep and the boot pickup run a
+   stale create or start through the same guard check and stop for good on a
+   refusal or a 404, a provider refusal is never retried by the job queue,
+   and no timer starts a deallocated VM.
+
+Stop, deallocate and delete never ask the guard: they only reduce cost and
+keep working while the guard is stopped and while starts are paused. The
+guard needs no tag on single resources; the driver still tags each one (see
+the top of this page) so costs can be read per node.
+
+## Costs
+
+Southeast Asia, Linux pay-as-you-go list prices (December 2026): a
+`Standard_B2ats_v2` (2 vCPU, 1 GiB) is about USD 8.61 a month while it runs,
+plus about 2.40 for the 32 GiB OS disk (an E4 Standard SSD) and 3.65 for the static IPv4,
+which are charged even while the VM is deallocated. A `Standard_B2als_v2`
+(2 vCPU, 4 GiB) is about USD 34.46 a month while it runs. With
+`AZURE_NODE_PUBLIC_IP=false` Ryu nodes have no IPv4 of their own and reach out
+through a NAT gateway on their subnet instead: about USD 0.045 an hour (32.85
+a month) plus 0.045 per GB it carries, and the gateway's own static IPv4
+(3.65), whatever the number of nodes. That is cheaper than one IPv4 per node
+from about ten nodes on, before the per-GB charge. Egress past 100 GB a
+month is about USD 0.12 per GB. The VM, disk and IP figures are the Azure
+Retail Prices API list prices (USD 0.0118 an hour for the VM, 0.005 an hour
+for the IP, 2.40 a month for the disk, NAT gateway 0.045 an hour and 0.045 per
+GB), read on 8 December 2026.
+
+## Live test
+
+`apps/server/test/azure-live.live.ts` creates one real node through the same
+provider the node API uses, checks it reaches running, stops (deallocates)
+and starts it, deletes it and checks that none of its resources is left and
+that nothing tagged with its id is in the resource group's list. It asks the
+cost guard first (a stopped group refuses the run before anything is
+written) and sends nothing outside the resource group. It prints how long
+each step took, never an address or a credential. It costs money, so it is
+not a `*.test.ts` file (the test suites and the gate never run it) and runs
+only with `AZURE_LIVE_TEST=1` and the `AZURE_*` variables set
+(`AZURE_LIVE_TEST_SIZE` picks the size, default `Standard_B2ats_v2`, which
+must be allowed; `AZURE_LIVE_TEST_REGION` the region, default
+`AZURE_LOCATION`); without them it is skipped and says why. The same steps
+run against the fake ARM in `apps/server/test/azure-live-run.test.ts`.
+`bun run live:azure` sets `AZURE_LIVE_TEST=1`:
+
+```sh
+cd apps/server
+bun run live:azure
+```
+
+## Hetzner nodes
+
+The second node provider (`"provider": "hetzner"`), configured with the
+`NODE_HETZNER_*` variables ([configuration](/docs/self-hosting/configuration#hetzner-nodes)).
+Use a Hetzner project of its own for the token, so nodes never share the API
+budget or the resource limits of the game servers.
+
+Each node has a server, a Volume (`NODE_HETZNER_VOLUME_GB`, ext4), a Primary
+IPv4 and a Firewall, all labelled `alchemy-node-id=<node id>` and found by
+that label, so every step is idempotent. The Firewall opens the node's ports
+to `NODE_HETZNER_INBOUND_SOURCES` only; unset, it has no inbound rule and
+nothing reaches the node. SSH and ICMP are never open.
+
+Hetzner bills a server that is powered off, so the provider's stop and start
+differ from Azure's deallocate:
+
+- **Stop** shuts the server down and deletes it. The Volume and the Primary
+  IPv4 stay; they cost cents a month, the server nothing.
+- **Start** creates a new server from `NODE_HETZNER_IMAGE` with the same Volume
+  and address, in the Primary IP's datacenter. Its first boot installs Docker,
+  the egress policy, Bun and the agent again (a few minutes), and the images
+  are pulled again.
+- The agent's env, its token included, is the server's `user_data`: each server
+  gets its own token, so the token of the previous server is dead with it.
+  `user_data` is readable from the server's metadata service by root only;
+  containers cannot reach it (the egress policy drops link-local addresses).
+- The Volume is mounted on `/var/lib/alchemy-node` (in fstab; the agent unit
+  needs the mount). The agent's data dir, its state (`AGENT_STATE_DIR`, with
+  the workload state and the month's egress count) and the workload's data
+  volume live there, so they survive a stop and a start.
+- A create that is called again (a retry after a failure) replaces a server
+  left from the earlier attempt, so the node always runs with the token of the
+  last attempt.
+- **Delete** removes the server, then the Volume, the Primary IPv4 and the
+  Firewall.
+
+Hetzner's `resource_limit_exceeded` and `rate_limit_exceeded` are reported as
+`errorCode` `quota_exceeded`, `resource_unavailable` and `placement_error` as
+`capacity_unavailable`; anything else is `internal`, with Hetzner's code in
+`error`.

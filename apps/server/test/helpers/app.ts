@@ -14,6 +14,7 @@ import { type CreditsServices, createCreditsServices } from "../../src/credits";
 import { createFeatureServices } from "../../src/feature-services";
 import { createLimits } from "../../src/lib/limits";
 import { UploadSlots } from "../../src/lib/upload-slots";
+import type { NodeService } from "../../src/nodes/node-service";
 import type { Notifier } from "../../src/notifications/notifier";
 import { createJobQueue } from "../../src/provisioner/held-starts";
 import { ServerBus } from "../../src/realtime/bus";
@@ -53,6 +54,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		aiModel: "test",
 		alchemyState: { kind: "local", url: null },
 		authCookieSameSite: "lax",
+		azure: null,
 		backupS3: null,
 		betterAuthSecret,
 		betterAuthUrl: "https://api.test",
@@ -73,6 +75,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		googleApiKey: null,
 		hcloudToken: null,
 		hetznerLimits: {},
+		hetznerNodes: null,
 		hetznerRateLimitReserve: 300,
 		infraHostKeys: false,
 		legal: {},
@@ -82,7 +85,9 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		metricsToken: null,
 		nativeAppOrigins: ["alchemy://"],
 		// "production" keeps the evlog fs drain off in tests.
+		nodeApi: null,
 		nodeEnv: "production",
+		nodeHttps: null,
 		opsAlertWebhookUrl: null,
 		platformHcloudToken: null,
 		platformSecrets,
@@ -160,6 +165,8 @@ export interface TestAppOptions {
 	hetznerFetch?: typeof fetch;
 	/** Replace the tunnel hub (e.g. a scripted fake agent). */
 	hub?: TunnelHub;
+	/** Ryu nodes of the internal node API (needs `config.nodeApi`). */
+	nodes?: NodeService | null;
 	/** Event notifications (v3 F1); null disables the routes. */
 	notifier?: Notifier | null;
 	polar?: PolarClient | null;
@@ -288,6 +295,7 @@ export function createTestApp(options: TestAppOptions = {}) {
 		hub,
 		limits: createLimits(),
 		modrinth: new ModrinthClient({ fetch: options.fetch }),
+		nodes: options.nodes ?? null,
 		notifier: options.notifier ?? null,
 		queue,
 		released: options.released,

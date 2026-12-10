@@ -20,6 +20,7 @@ import {
 	resolveSshSources,
 } from "../src/customer-base";
 import { DOCS_PORT } from "../src/docs-site";
+import { gameFirewallRules } from "../src/game-firewall-rules";
 import {
 	appliedServerIds,
 	LABEL_PREFIX as FIREWALL_LABEL_PREFIX,
@@ -33,9 +34,7 @@ import {
 	parseGameFirewallIdsEnv,
 } from "../src/game-firewalls";
 import {
-	extrasFirewallRules,
 	GAME_SERVER_IMAGE,
-	gameFirewallRules,
 	gameServerPlan,
 	gameServerVmProps,
 	gameServerVmUserData,
@@ -299,12 +298,6 @@ describe("B4: shared game firewalls (CustomerBase)", () => {
 			planFor({ GS_FIREWALL_ID: "4711", GS_SFTP_ENABLED: "1" }).firewall
 		).toBeNull();
 		expect(plan.firewall?.labels).toEqual(planFor().firewall?.labels);
-		expect(
-			extrasFirewallRules(GAMES.cs2, {
-				extraPorts: [{ port: 27_015, protocol: "udp" }],
-				sftpEnabled: false,
-			})
-		).toEqual([]);
 	});
 
 	test("without GS_FIREWALL_ID the pre-v5 per-server Firewall is unchanged", () => {

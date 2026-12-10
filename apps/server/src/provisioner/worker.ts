@@ -49,6 +49,7 @@ import {
 	destroyedFields,
 	driverResultFields,
 	hostKeyMismatchHit,
+	providerRefusalHit,
 	releasedLabel,
 	rotatesToken,
 	runningFields,
@@ -873,8 +874,12 @@ export class ProvisionerWorker {
 		}
 		const hostKeyMismatch = hostKeyMismatchHit(job, jobLog, message);
 		const willRetry =
-			!(aborted || hostKeyMismatch || accountLimitHit(job, jobLog, message)) &&
-			job.attempts < job.maxAttempts;
+			!(
+				aborted ||
+				hostKeyMismatch ||
+				providerRefusalHit(job, jobLog, error) ||
+				accountLimitHit(job, jobLog, message)
+			) && job.attempts < job.maxAttempts;
 		if (hostKeyMismatch) {
 			await this.deps
 				.onHostKeyMismatch?.({

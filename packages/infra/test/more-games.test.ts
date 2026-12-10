@@ -15,12 +15,15 @@ import { wakerListenPorts } from "@alchemy/shared/waker";
 
 import { customerBasePlan } from "../src/customer-base";
 import {
+	extrasFirewallRules,
+	gameFirewallRules,
+} from "../src/game-firewall-rules";
+import {
 	formatGameFirewallIdsEnv,
 	gameFirewallLabels,
 	gameFirewallResourceId,
 	parseGameFirewallIdsEnv,
 } from "../src/game-firewalls";
-import { extrasFirewallRules, gameFirewallRules } from "../src/game-server";
 
 /** Hetzner's account-wide Firewall limit (all projects count). */
 const HETZNER_FIREWALL_LIMIT = 50;
@@ -123,6 +126,12 @@ describe("shared game Firewalls of the new games", () => {
 			extrasFirewallRules(GAMES.rust, {
 				extraPorts: [{ port: 28_017, protocol: "udp" }],
 				sftpEnabled: true,
+			})
+		).toEqual([]);
+		expect(
+			extrasFirewallRules(GAMES.cs2, {
+				extraPorts: [{ port: 27_015, protocol: "udp" }],
+				sftpEnabled: false,
 			})
 		).toEqual([]);
 		const extras = extrasFirewallRules(GAMES.rust, {

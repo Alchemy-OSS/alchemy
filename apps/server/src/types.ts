@@ -12,6 +12,8 @@ import type { HetznerAvailability } from "./lib/hetzner-availability";
 import type { HetznerBudget } from "./lib/hetzner-budget";
 import type { TokenBucketLimiter } from "./lib/rate-limit";
 import type { UploadSlots } from "./lib/upload-slots";
+import type { AzureVms } from "./nodes/azure-vm";
+import type { NodeService } from "./nodes/node-service";
 import type { Notifier } from "./notifications/notifier";
 import type { PriceWatch } from "./price-watch/job";
 import type { JobQueue } from "./provisioner/queue";
@@ -62,6 +64,8 @@ export interface AppDeps {
 	auth: Auth;
 	/** v5 B3: live Hetzner stock per plan × location. */
 	availability: HetznerAvailability;
+	/** Azure VM operations (AZURE_*); absent or null when Azure is not configured. */
+	azureVms?: AzureVms | null;
 	billing: BillingService;
 	bus: ServerBus;
 	/** v5 B5: Hetzner account limits gauge. */
@@ -108,6 +112,8 @@ export interface AppDeps {
 	/** v4 F6: modpack search proxies (Modrinth, CurseForge, FTB). */
 	modpacks: ModpackService;
 	modrinth: ModrinthClient;
+	/** Ryu nodes of the internal node API; absent or null when it is not configured. */
+	nodes?: NodeService | null;
 	/** Event notifications (v3 F1); null disables the notification routes. */
 	notifier: Notifier | null;
 	/** v4 F2: backup records and offsite copies (disabled without BACKUP_S3_*). */

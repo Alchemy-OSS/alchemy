@@ -33,7 +33,6 @@ import type { GameDefinition } from "@alchemy/shared/games";
 import { GAMES } from "@alchemy/shared/games";
 import type { Plan } from "@alchemy/shared/plans";
 import { PLANS, planAvailableIn } from "@alchemy/shared/plans";
-import { SFTP_PORT } from "@alchemy/shared/sftp";
 import { RemovalPolicy, Stack } from "alchemy";
 import {
 	Firewall,
@@ -55,14 +54,20 @@ import { RandomProvider } from "alchemy/Random";
 import { Effect, Layer } from "effect";
 
 import { buildAgentBundle } from "./agent-bundle";
+import { splitList } from "./boot-shell";
 import { gameServerUserData } from "./cloud-init";
 import type { ResolvedZone } from "./dns";
 import { lookupZone, normalizeDomain } from "./dns";
+import {
+	ANY_IPV4,
+	ANY_IPV6,
+	extrasFirewallRules,
+	gameFirewallRules,
+} from "./game-firewall-rules";
 import type { DnsRecordValue, GameNetworkOptions } from "./game-network";
 import {
 	gameDnsRecords,
 	ipv6HostAddress,
-	NO_NETWORK_EXTRAS,
 	platformHostname,
 	readGameNetwork,
 } from "./game-network";
@@ -85,8 +90,6 @@ export const LABEL_PREFIX = "alchemy-game-cloud";
 const LABEL_VALUE_INVALID = /[^a-zA-Z0-9._-]/g;
 const LABEL_VALUE_EDGES = /^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g;
 const CIDR = /^[0-9a-fA-F:.]+\/\d{1,3}$/;
-const ANY_IPV4 = "0.0.0.0/0";
-const ANY_IPV6 = "::/0";
 
 /**
  * Optional knobs that are NOT part of the shared contract (additive, all
@@ -186,14 +189,6 @@ const assignmentServer = (
 /** Data Volume size: the plan's, never below the floor (or Hetzner's 10 GB minimum). */
 export const volumeSizeGb = (plan: Plan, volumeGbFloor: number): number =>
 	Math.max(plan.volumeGb, volumeGbFloor, 10);
-
-const LIST_SEPARATOR = /[,\n]/;
-
-const splitList = (value: string | undefined): string[] =>
-	(value ?? "")
-		.split(LIST_SEPARATOR)
-		.map((item) => item.trim())
-		.filter((item) => item.length > 0);
 
 /** Hetzner label values: <=63 chars, alphanumeric at both ends, `[a-z0-9._-]`. */
 export const toLabelValue = (value: string): string =>
@@ -300,106 +295,6 @@ export const readGameServerInputs = (
 		plan,
 		wakerServerId,
 	};
-};
-
-/** `protocol/port` keys of the game's public ports (what the shared Firewall opens). */
-const gamePortKeys = (game: GameDefinition): Set<string> =>
-	new Set(
-		game.ports
-			.filter((port) => port.public)
-			.map((port) => `${port.protocol}/${port.port}`)
-	);
-
-/**
- * v5 B4: rules of the small per-server Firewall that sits next to the
- * game's shared one: only the extra ports (v4 F13) the shared Firewall
- * does not already open. SFTP (v4 F9) is open on every shared Firewall
- * (CustomerBase), so it never needs one. Empty = no per-server Firewall,
- * so Hetzner's account-wide limit of 50 Firewalls is only spent on
- * servers with extra ports.
- */
-export const extrasFirewallRules = (
-	game: GameDefinition,
-	network: GameNetworkOptions
-): FirewallRule[] => {
-	const shared = gamePortKeys(game);
-	shared.add(`tcp/${SFTP_PORT}`);
-	return gameFirewallRules(game, [], network).filter(
-		(rule) =>
-			rule.protocol !== "icmp" &&
-			rule.port !== "22" &&
-			!shared.has(`${rule.protocol}/${rule.port}`)
-	);
-};
-
-/**
- * Inbound rules: the game's public ports, the extra ports (v4 F13), SFTP
- * when enabled (v4 F9), ICMP, and SSH for deploys/operators.
- */
-export const gameFirewallRules = (
-	game: GameDefinition,
-	sshAllowedCidrs: string[],
-	network: GameNetworkOptions = NO_NETWORK_EXTRAS
-): FirewallRule[] => {
-	const anywhere = [ANY_IPV4, ANY_IPV6];
-	const seen = new Set<string>();
-	const rules: FirewallRule[] = [];
-	for (const port of game.ports) {
-		const key = `${port.protocol}/${port.port}`;
-		if (!port.public || seen.has(key)) {
-			continue;
-		}
-		seen.add(key);
-		rules.push({
-			description: `${game.shortName} ${port.name}`.slice(0, 255),
-			direction: "in",
-			port: String(port.port),
-			protocol: port.protocol,
-			sourceIps: anywhere,
-		});
-	}
-	for (const extra of network.extraPorts) {
-		const key = `${extra.protocol}/${extra.port}`;
-		if (seen.has(key)) {
-			continue;
-		}
-		seen.add(key);
-		rules.push({
-			description: `extra port ${key}`,
-			direction: "in",
-			port: String(extra.port),
-			protocol: extra.protocol,
-			sourceIps: anywhere,
-		});
-	}
-	if (network.sftpEnabled && !seen.has(`tcp/${SFTP_PORT}`)) {
-		seen.add(`tcp/${SFTP_PORT}`);
-		rules.push({
-			description: "SFTP (agent, password auth via the control plane)",
-			direction: "in",
-			port: String(SFTP_PORT),
-			protocol: "tcp",
-			sourceIps: anywhere,
-		});
-	}
-	rules.push({
-		description: "ICMP (ping, PMTU)",
-		direction: "in",
-		protocol: "icmp",
-		sourceIps: anywhere,
-	});
-	// Alchemy deploys and updates the agent unit over SSH (root + the
-	// Server's Alchemy-managed deploy key), so tcp/22 must be reachable from
-	// the control plane whether or not operator keys (GS_SSH_KEYS) are set.
-	// Password auth is disabled; restrict sources with GS_SSH_ALLOWED_CIDRS.
-	rules.push({
-		description: "SSH (alchemy deploys, operator break-glass)",
-		direction: "in",
-		port: "22",
-		protocol: "tcp",
-		sourceIps: sshAllowedCidrs,
-	});
-	return rules;
 };
 
 /** Hetzner labels of every resource of a game server stage. */

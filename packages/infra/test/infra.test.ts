@@ -13,8 +13,8 @@ import {
 	stageForSlug,
 } from "../src/commands";
 import { recordName, zoneCandidates } from "../src/dns";
+import { gameFirewallRules } from "../src/game-firewall-rules";
 import {
-	gameFirewallRules,
 	ipAssignmentTarget,
 	readGameServerInputs,
 	toLabelValue,

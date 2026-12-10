@@ -8,6 +8,7 @@
     "compile": "bun build --compile --no-compile-autoload-dotenv --minify --sourcemap --bytecode ./src/index.ts --outfile server",
     "dev": "bun run --hot src/index.ts",
     "env:generate": "varlock codegen",
+    "live:azure": "AZURE_LIVE_TEST=1 bun test ./test/azure-live.live.ts",
     "start": "bun run dist/index.mjs",
     "test": "SKIP_MONGO=1 bun test",
     "test:mongo": "REQUIRE_MONGO=1 bun test"

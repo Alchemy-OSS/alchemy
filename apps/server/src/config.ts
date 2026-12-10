@@ -21,6 +21,11 @@ import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 
 import { type EmailConfig, parseEmailConfig } from "./config-email";
 import { parseHetznerLimits } from "./config-hetzner";
+import {
+	assertNodeConfig,
+	type NodeConfig,
+	parseNodeConfig,
+} from "./config-nodes";
 import { type E2eConfig, parseE2eConfig } from "./config-seams";
 import { blank, splitList, truthy } from "./config-values";
 import type { CoercedEnvSchema } from "./env";
@@ -28,9 +33,9 @@ import { loadServerBrand } from "./lib/brand";
 import type { PlatformSecret } from "./lib/secret-box";
 import { assertProductionConfig } from "./production-guard";
 
-export type ProvisionerDriverName = "local" | "alchemy";
+export type ProvisionerDriverName = "local" | "alchemy" | "azure";
 
-export interface AppConfig extends EmailConfig {
+export interface AppConfig extends EmailConfig, NodeConfig {
 	/** v4 F4: operators (ADMIN_EMAILS, lower-cased); empty = no /admin. */
 	adminEmails: ReadonlySet<string>;
 	/** v4 F4: bearer token of /internal/admin/v1/fleet/*; null = not mounted. */
@@ -354,6 +359,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		env.BETTER_AUTH_SECRETS,
 		env.BETTER_AUTH_SECRET
 	);
+	const rawEnv = env as unknown as Record<string, unknown>;
 	const config: AppConfig = {
 		adminEmails: parseAdminEmails(env.ADMIN_EMAILS),
 		adminToken: blank(env.ADMIN_TOKEN),
@@ -378,19 +384,18 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		betterAuthSecret: env.BETTER_AUTH_SECRET,
 		betterAuthUrl: env.BETTER_AUTH_URL,
 		billingMode: env.BILLING_MODE,
-		brand: loadServerBrand(env as unknown as Record<string, unknown>),
+		brand: loadServerBrand(rawEnv),
 		corsOrigins: [env.CORS_ORIGIN, ...extraOrigins],
 		curseforgeApiKey: blank(env.CF_API_KEY),
 		databaseUrl: env.DATABASE_URL,
 		dnsZone: blank(env.GS_DNS_ZONE),
 		e2e: parseE2eConfig(env),
 		...parseEmailConfig(env),
+		...parseNodeConfig(rawEnv),
 		gameFirewallIds: blank(env.GS_GAME_FIREWALL_IDS),
 		googleApiKey: blank(env.GOOGLE_GENERATIVE_AI_API_KEY),
 		hcloudToken: blank(env.HCLOUD_TOKEN),
-		hetznerLimits: parseHetznerLimits(
-			env as unknown as Record<string, unknown>
-		),
+		hetznerLimits: parseHetznerLimits(rawEnv),
 		hetznerRateLimitReserve:
 			env.HETZNER_RATE_LIMIT_RESERVE ?? DEFAULT_HETZNER_RATE_LIMIT_RESERVE,
 		infraHostKeys: truthy(String(env.INFRA_HOST_KEYS)),
@@ -472,6 +477,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		exactlyOne(env.ALLOW_UNBILLED_PRODUCTION),
 		(message) => process.stderr.write(`[config] WARNING ${message}\n`)
 	);
+	assertNodeConfig(config);
 	if (config.provisionerDriver === "alchemy" && !config.hcloudToken) {
 		throw new Error(
 			'HCLOUD_TOKEN is required when PROVISIONER_DRIVER="alchemy"'
