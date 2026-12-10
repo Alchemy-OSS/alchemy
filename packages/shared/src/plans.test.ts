@@ -1,36 +1,15 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
 import {
-<<<<<<< origin/port/regions-1210
-	MIN_FULL_MONTH_NET_MARGIN,
-	MIN_SELLABLE_MARGIN,
-||||||| a627ddc0
-	COST_ASSUMPTIONS_BY_ZONE,
-	MIN_FULL_MONTH_NET_MARGIN,
-	MIN_SELLABLE_MARGIN,
-=======
 	COST_ASSUMPTIONS,
-	COST_ASSUMPTIONS_BY_ZONE,
-	capMargin,
-	capPriceFor,
 	MIN_MONTHLY_CAP_MARGIN,
->>>>>>> origin/merge/alchemy-1210
 	MIN_USAGE_RATE_MARKUP,
 	marginViolations,
 	planCosts,
 	planMargin,
-	saleFeeCents,
 	sellableZones,
 	snapshotZoneEconomics,
-<<<<<<< origin/port/regions-1210
-||||||| a627ddc0
-	zonePlans,
-=======
 	spotCostCents,
-	WORST_CASE_SALE_FEES,
-	worstCaseFeePct,
-	zonePlans,
->>>>>>> origin/merge/alchemy-1210
 } from "./economics";
 import { GAMES } from "./games";
 import { planServerTypeIn } from "./hetzner-offers";
@@ -39,13 +18,7 @@ import { validatePlanChange } from "./plan-change";
 import {
 	ALL_LOCATIONS,
 	EU_LOCATIONS,
-<<<<<<< origin/port/regions-1210
-||||||| a627ddc0
 	LAUNCH_LOCATIONS,
-=======
-	isLocationOpen,
-	LAUNCH_LOCATIONS,
->>>>>>> origin/merge/alchemy-1210
 	LOCATION_LIST,
 	PLAN_LIST,
 	PLANS,
@@ -55,6 +28,13 @@ import {
 	priceZoneOf,
 	SELLABLE_PLAN_LIST,
 } from "./plans";
+import {
+	capMargin,
+	capPriceFor,
+	saleFeeCents,
+	WORST_CASE_SALE_FEES,
+	worstCaseFeePct,
+} from "./sale-fees";
 
 describe("plan locations", () => {
 	test("cost-optimized CX plans are only offered in EU locations", () => {
@@ -111,7 +91,7 @@ describe("plan locations", () => {
 
 describe("price zones", () => {
 	afterEach(() => {
-		installOpenLocations(EU_LOCATIONS);
+		installOpenLocations(LAUNCH_LOCATIONS);
 	});
 
 	test("every location is in exactly one zone", () => {
@@ -144,55 +124,6 @@ describe("price zones", () => {
 		]);
 	});
 
-<<<<<<< origin/port/regions-1210
-	test("only open locations are billable: Europe until a zone is opened", () => {
-		for (const location of ALL_LOCATIONS) {
-			expect(planBillableIn(PLANS.colossus, location)).toBe(
-				isLocationOpen(location)
-			);
-||||||| a627ddc0
-	test("Singapore prices are the base x 1.35, rounded as on the price sheet", () => {
-		expect(
-			SELLABLE_PLAN_LIST.map((plan) => {
-				const prices = planPricesIn(plan, "sin");
-				return [
-					prices.priceHourlyCents,
-					prices.priceHibernatedHourlyCents,
-					prices.priceMonthlyCents,
-				];
-			})
-		).toEqual([
-			[7.4, 0.27, 3999],
-			[13.4, 0.54, 7799],
-			[26.3, 1.35, 14_499],
-			[49.8, 2.7, 26_999],
-		]);
-		expect(scalePlanPrices(PLANS.spark, 1.8).priceMonthlyCents).toBe(5299);
-	});
-
-	test("billing charges base prices only, so only base-price locations are open", () => {
-		for (const location of LAUNCH_LOCATIONS) {
-			expect(locationPriceMultiplier(location)).toBe(1);
-=======
-	test("Singapore prices are the base x 1.35, rounded as on the price sheet", () => {
-		expect(
-			SELLABLE_PLAN_LIST.map((plan) => {
-				const prices = planPricesIn(plan, "sin");
-				return [
-					prices.priceHourlyCents,
-					prices.priceHibernatedHourlyCents,
-					prices.priceMonthlyCents,
-				];
-			})
-		).toEqual([
-			[7.4, 0.27, 3199],
-			[13.4, 0.54, 5799],
-			[26.3, 1.35, 11_399],
-			[49.8, 2.7, 21_599],
-		]);
-		expect(scalePlanPrices(PLANS.spark, 1.8).priceMonthlyCents).toBe(4299);
-	});
-
 	test("Europe sells in Helsinki only, the location the caps are costed on", () => {
 		expect([...LAUNCH_LOCATIONS]).toEqual(["hel1"]);
 		expect(isLocationOpen("hel1")).toBe(true);
@@ -201,10 +132,11 @@ describe("price zones", () => {
 		}
 	});
 
-	test("billing charges base prices only, so only base-price locations are open", () => {
-		for (const location of LAUNCH_LOCATIONS) {
-			expect(locationPriceMultiplier(location)).toBe(1);
->>>>>>> origin/merge/alchemy-1210
+	test("only open locations are billable: Helsinki until a zone is opened", () => {
+		for (const location of ALL_LOCATIONS) {
+			expect(planBillableIn(PLANS.colossus, location)).toBe(
+				isLocationOpen(location)
+			);
 		}
 		expect(planBillableIn(PLANS.colossus, "sin")).toBe(false);
 		expect(
@@ -241,49 +173,24 @@ describe("price zones", () => {
 		).toMatchObject({ ok: true, serverTypeChanges: true });
 	});
 
-<<<<<<< origin/port/regions-1210
-	test("every zone sells plans, has a cost snapshot and clears the margin gates", () => {
-		expect(sellableZones().map((zone) => zone.id)).toEqual(["eu", "us", "sin"]);
-||||||| a627ddc0
-	test("every zone with a sellable plan has a cost snapshot and clears the margin gates", () => {
-		expect(sellableZones().map((zone) => zone.id)).toEqual(["eu", "sin"]);
-=======
-	test("every zone with an open location has a cost snapshot and clears the margin gates", () => {
+	test("only zones with an open location are gated: Europe today", () => {
 		expect(sellableZones().map((zone) => zone.id)).toEqual(["eu"]);
->>>>>>> origin/merge/alchemy-1210
+		expect(snapshotZoneEconomics().map((check) => check.zone.id)).toEqual([
+			"eu",
+		]);
+	});
+
+	test("every zone, once opened, has a cost snapshot and clears the margin gates", () => {
+		installOpenLocations(ALL_LOCATIONS);
+		expect(sellableZones().map((zone) => zone.id)).toEqual(["eu", "us", "sin"]);
 		const checks = snapshotZoneEconomics();
-<<<<<<< origin/port/regions-1210
 		expect(checks.map((check) => check.zone.id)).toEqual(["eu", "us", "sin"]);
-||||||| a627ddc0
-		expect(checks.map((check) => check.zone.id)).toEqual(["eu", "sin"]);
-=======
-		expect(checks.map((check) => check.zone.id)).toEqual(["eu"]);
->>>>>>> origin/merge/alchemy-1210
 		for (const check of checks) {
 			expect(check.violations).toEqual([]);
 			for (const plan of check.plans.filter((item) => item.sellable)) {
 				const margin = planMargin(plan, check.assumptions);
 				const costs = planCosts(plan, check.assumptions);
-<<<<<<< origin/port/regions-1210
-				expect(margin.subscription.gross).toBeGreaterThanOrEqual(
-					MIN_SELLABLE_MARGIN
-				);
-				expect(margin.subscription.net).toBeGreaterThanOrEqual(
-					MIN_FULL_MONTH_NET_MARGIN
-				);
-				expect(margin.usage.net).toBeGreaterThanOrEqual(
-					MIN_FULL_MONTH_NET_MARGIN
-				);
-||||||| a627ddc0
-				expect(margin.subscription.gross).toBeGreaterThanOrEqual(
-					MIN_SELLABLE_MARGIN
-				);
-				expect(margin.subscription.net).toBeGreaterThanOrEqual(
-					MIN_FULL_MONTH_NET_MARGIN
-				);
-=======
 				expect(margin.cap).toBeGreaterThanOrEqual(MIN_MONTHLY_CAP_MARGIN);
->>>>>>> origin/merge/alchemy-1210
 				expect(plan.priceHourlyCents).toBeGreaterThanOrEqual(
 					costs.runningHourlyCents * MIN_USAGE_RATE_MARKUP
 				);
@@ -295,6 +202,7 @@ describe("price zones", () => {
 	});
 
 	test("US plans are costed on the US server types", () => {
+		installOpenLocations(ALL_LOCATIONS);
 		const us = snapshotZoneEconomics().find((check) => check.zone.id === "us");
 		expect(
 			us?.plans.filter((plan) => plan.sellable).map((p) => p.hetznerServerType)
@@ -339,7 +247,7 @@ describe("monthly caps (pricing v3)", () => {
 	});
 
 	test("the gate blocks a cap under 2% after fees", () => {
-		const spark = PLANS.spark;
+		const { spark } = PLANS;
 		const spot = spotCostCents(
 			planCosts(spark, COST_ASSUMPTIONS).monthlyCents,
 			COST_ASSUMPTIONS

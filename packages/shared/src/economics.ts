@@ -26,16 +26,6 @@ import {
 } from "./plans";
 import { capMargin, polarFeeCents } from "./sale-fees";
 
-export {
-	capMargin,
-	capPriceFor,
-	POLAR_FEE,
-	polarFeeCents,
-	saleFeeCents,
-	WORST_CASE_SALE_FEES,
-	worstCaseFeePct,
-} from "./sale-fees";
-
 /**
  * Unit economics (v5 H4). Every price in `plans.ts` must be re-checkable
  * against Hetzner's live `GET /v1/pricing`:
@@ -63,7 +53,7 @@ export {
  *   that fee), after Polar's worst-case fee on a monthly invoice;
  * - cap margin = (price − every fee of a sale in the worst case − cost at
  *   the spot EUR→USD rate × the card FX markup) / price: the profit share
- *   of a monthly cap ({@link capMargin}, {@link WORST_CASE_SALE_FEES});
+ *   of a monthly cap ({@link capMargin}, `WORST_CASE_SALE_FEES`);
  * - a running hour costs the server type's hourly price, its primary IPv4
  *   and the Volume; a hibernated hour costs the Volume only (the Floating
  *   IP is the add-on); a month has {@link HOURS_PER_MONTH} hours and a VM
@@ -85,7 +75,7 @@ export const MIN_SELLABLE_MARGIN = 0.1;
  * later, never lose money on a sale, Polar and other fees included): the
  * lowest {@link capMargin} of a sellable plan's monthly cap, i.e. its
  * profit after every fee of a sale in the worst case
- * ({@link WORST_CASE_SALE_FEES}), in the location new servers are placed in.
+ * (`WORST_CASE_SALE_FEES`), in the location new servers are placed in.
  */
 export const MIN_MONTHLY_CAP_MARGIN = 0.02;
 

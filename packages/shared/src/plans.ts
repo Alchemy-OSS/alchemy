@@ -53,12 +53,12 @@ export function isLegacyPlanId(id: string): id is LegacyPlanId {
  * rule for which of them are open in `./open-locations`; they are
  * re-exported here because most callers import them with the plans.
  */
-<<<<<<< origin/port/regions-1210
 // biome-ignore lint/performance/noBarrelFile: `@alchemy/shared/plans` stays the one import for plan facts; the moved location, open-location, plan change, limits and usage sections keep their old import path.
 export {
 	ALL_LOCATIONS,
 	BASE_PRICE_ZONE,
 	EU_LOCATIONS,
+	LAUNCH_LOCATIONS,
 	LAUNCH_WAKER_NETWORK_ZONES,
 	LOCATION_LIST,
 	LOCATIONS,
@@ -82,134 +82,6 @@ export {
 	openLocationList,
 	openLocationsOf,
 } from "./open-locations";
-||||||| a627ddc0
-export const EU_LOCATIONS = [
-	"fsn1",
-	"nbg1",
-	"hel1",
-] as const satisfies readonly LocationId[];
-
-/**
- * Locations that sell the current Regular Performance CPX generation
- * (cpx22 … cpx62), which every sellable plan runs on since 2026-11-28
- * (CX is almost never in stock). The US locations (ash, hil) only sell
- * the first CPX generation (cpx21 …), with different sizes and prices.
- */
-export const CPX_LOCATIONS = [
-	...EU_LOCATIONS,
-	"sin",
-] as const satisfies readonly LocationId[];
-
-/** Every location (for server types sold everywhere, e.g. CCX). */
-export const ALL_LOCATIONS = LocationIdSchema.options;
-
-/**
- * The one source of truth for which regions exist for customers: Europe
- * only (CEO, 7 Dec 2026). Plans still list every location their server
- * type exists in (existing servers keep working there), but a location
- * outside this list is never shown, priced, offered on a waitlist or
- * sold: the public catalog, the web app and the docs leave it out.
- */
-export const LAUNCH_LOCATIONS = [
-	...EU_LOCATIONS,
-] as const satisfies readonly LocationId[];
-
-/** Whether new servers can be created in a location (and it is shown at all). */
-export function isLocationOpen(location: LocationId): boolean {
-	return (LAUNCH_LOCATIONS as readonly LocationId[]).includes(location);
-}
-
-/** The open locations of a list, in its order (plan locations, catalog). */
-export function openLocationsOf(
-	locations: readonly LocationId[]
-): LocationId[] {
-	return locations.filter(isLocationOpen);
-}
-
-/** Hetzner network zones; a Floating IP can only move within its zone. */
-export const NetworkZoneSchema = z.enum([
-	"eu-central",
-	"us-east",
-	"us-west",
-	"ap-southeast",
-]);
-export type NetworkZone = z.infer<typeof NetworkZoneSchema>;
-
-/**
- * v5 H5: zones that run a waker at launch. One EU waker serves every
- * eu-central location; US and Singapore wakers are deployed only once the
- * zone has a paid static-IP server.
- */
-export const LAUNCH_WAKER_NETWORK_ZONES = [
-	"eu-central",
-] as const satisfies readonly NetworkZone[];
-=======
-export const EU_LOCATIONS = [
-	"fsn1",
-	"nbg1",
-	"hel1",
-] as const satisfies readonly LocationId[];
-
-/**
- * Locations that sell the current Regular Performance CPX generation
- * (cpx22 … cpx62), which every sellable plan runs on since 2026-11-28
- * (CX is almost never in stock). The US locations (ash, hil) only sell
- * the first CPX generation (cpx21 …), with different sizes and prices.
- */
-export const CPX_LOCATIONS = [
-	...EU_LOCATIONS,
-	"sin",
-] as const satisfies readonly LocationId[];
-
-/** Every location (for server types sold everywhere, e.g. CCX). */
-export const ALL_LOCATIONS = LocationIdSchema.options;
-
-/**
- * The one source of truth for which regions exist for customers: Europe
- * only (CEO, 7 Dec 2026), and in Europe Helsinki only (pricing v3,
- * 10 Dec 2026): the monthly caps are costed on Helsinki, the cheapest EU
- * location, and would lose money in Nuremberg or Falkenstein. When
- * Helsinki has no stock of a plan's server type, that plan is sold out in
- * Europe (waitlist); it is never placed in another EU location instead.
- * Plans still list every location their server type exists in (existing
- * servers keep working there), but a location outside this list is never
- * shown, priced, offered on a waitlist or sold: the public catalog, the
- * web app and the docs leave it out.
- */
-export const LAUNCH_LOCATIONS = [
-	"hel1",
-] as const satisfies readonly LocationId[];
-
-/** Whether new servers can be created in a location (and it is shown at all). */
-export function isLocationOpen(location: LocationId): boolean {
-	return (LAUNCH_LOCATIONS as readonly LocationId[]).includes(location);
-}
-
-/** The open locations of a list, in its order (plan locations, catalog). */
-export function openLocationsOf(
-	locations: readonly LocationId[]
-): LocationId[] {
-	return locations.filter(isLocationOpen);
-}
-
-/** Hetzner network zones; a Floating IP can only move within its zone. */
-export const NetworkZoneSchema = z.enum([
-	"eu-central",
-	"us-east",
-	"us-west",
-	"ap-southeast",
-]);
-export type NetworkZone = z.infer<typeof NetworkZoneSchema>;
-
-/**
- * v5 H5: zones that run a waker at launch. One EU waker serves every
- * eu-central location; US and Singapore wakers are deployed only once the
- * zone has a paid static-IP server.
- */
-export const LAUNCH_WAKER_NETWORK_ZONES = [
-	"eu-central",
-] as const satisfies readonly NetworkZone[];
->>>>>>> origin/merge/alchemy-1210
 
 export const PlanSchema = z.object({
 	/** Days a remote (offsite) backup is kept before the nightly sweep deletes it (v4 F2). */
@@ -311,37 +183,20 @@ function europeServer(
  * CX (cx23 … cx53, almost never in stock) to Regular Performance CPX
  * (cpx22 / cpx32 / cpx42 / cpx62), which costs about 3.5 to 4.4 times as
  * much, so every price rose with it. The prices here are the Europe base
-<<<<<<< origin/port/regions-1210
- * prices, costed on the most expensive EU location (Nuremberg and
- * Falkenstein) at Hetzner's prices of 2026-11-28, which include its 2026
- * price rises. Other locations multiply them by Hetzner's own price ratio
- * for the plan there (`locationPriceRatio` in `hetzner-offers.ts`, applied
- * by `planInLocation` in `location-prices.ts`). `priceMonthlyCents` is the
- * flat monthly price.
- * Re-check with `bun scripts/check-unit-economics.ts` before creating
- * Polar prices.
-||||||| a627ddc0
- * prices, costed on the most expensive EU location (Nuremberg and
- * Falkenstein) at Hetzner's prices of 2026-11-28, which include its 2026
- * price rises; other locations multiply them (see {@link PRICE_ZONES} and
- * {@link planInLocation}). `priceMonthlyCents` is the flat monthly price.
- * Re-check with `bun scripts/check-unit-economics.ts` before creating
- * Polar prices.
-=======
- * prices; other locations multiply them (see {@link PRICE_ZONES} and
- * {@link planInLocation}). The running and asleep hourly rates are still
- * the v2 rates, costed on Nuremberg and Falkenstein.
+ * prices; other locations multiply them by Hetzner's own price ratio for
+ * the plan there (`locationPriceRatio` in `hetzner-offers.ts`, applied by
+ * `planInLocation` in `location-prices.ts`). The running and asleep hourly
+ * rates are still the v2 rates, costed on Nuremberg and Falkenstein.
  *
  * 2026-12-10 (pricing v3, phase 1): `priceMonthlyCents`, the flat monthly
  * price (the cap of an always-on server), was lowered to a thin margin
  * costed on Helsinki at Hetzner's prices of 2026-12-02: $23.99, $42.99,
  * $84.99 and $159.99 (were $29.99, $57.99, $107.99, $199.99). New servers
- * are placed in Helsinki only ({@link LAUNCH_LOCATIONS}), and the unit
+ * are placed in Helsinki only in Europe (`LAUNCH_LOCATIONS`), and the unit
  * economics gate (`MIN_MONTHLY_CAP_MARGIN` in `economics.ts`) holds every
  * cap at 2% or more there after every fee of a sale in the worst case
  * (`WORST_CASE_SALE_FEES`). Re-check with `bun scripts/check-unit-economics.ts`
  * before creating Polar prices.
->>>>>>> origin/merge/alchemy-1210
  *
  * Volumes shrank for new servers in v5 B1 (Small 20 → 15, Medium 40 → 30,
  * Large 100 → 80); an existing Volume never shrinks because the
@@ -563,221 +418,6 @@ export function planAvailableIn(plan: Plan, location: LocationId): boolean {
 	return plan.locations.includes(location);
 }
 
-<<<<<<< origin/port/regions-1210
-||||||| a627ddc0
-// ---------------------------------------------------------------------------
-// Price zones (pricing v2, 2026-11-28)
-// ---------------------------------------------------------------------------
-
-export const PriceZoneIdSchema = z.enum(["eu", "sin", "us"]);
-export type PriceZoneId = z.infer<typeof PriceZoneIdSchema>;
-
-export interface PriceZone {
-	id: PriceZoneId;
-	/** Locations billed at this zone's prices. */
-	locations: readonly LocationId[];
-	/** Factor on the Europe base prices in {@link PLANS}. */
-	multiplier: number;
-	name: string;
-}
-
-/**
- * Hetzner charges different prices per location, so plan prices follow:
- * the prices in {@link PLANS} are the Europe base (costed on Nuremberg and
- * Falkenstein, the most expensive EU location; Helsinki is about 15%
- * cheaper for us), and every other zone multiplies them. Hetzner's CPX
- * prices on 2026-11-28: Singapore is 1.32 to 1.38 times Nuremberg; the US
- * sells only the first CPX generation at 1.64 to 1.83 times.
- *
- * Billing charges the base prices only (one Polar meter price per plan
- * and state), so a zone with a multiplier other than 1 must stay out of
- * {@link LAUNCH_LOCATIONS} until billing charges its prices; `plans.test`
- * enforces this.
- */
-export const PRICE_ZONES: Record<PriceZoneId, PriceZone> = {
-	eu: {
-		id: "eu",
-		locations: EU_LOCATIONS,
-		multiplier: 1,
-		name: "Europe",
-	},
-	sin: {
-		id: "sin",
-		locations: ["sin"],
-		multiplier: 1.35,
-		name: "Singapore",
-	},
-	us: {
-		id: "us",
-		locations: ["ash", "hil"],
-		multiplier: 1.8,
-		name: "United States",
-	},
-};
-
-export const PRICE_ZONE_LIST: PriceZone[] = Object.values(PRICE_ZONES);
-
-/** The price zone of a location (every location is in exactly one). */
-export function priceZoneOf(location: LocationId): PriceZone {
-	const zone = PRICE_ZONE_LIST.find((candidate) =>
-		candidate.locations.includes(location)
-	);
-	if (!zone) {
-		throw new Error(`Location "${location}" has no price zone`);
-	}
-	return zone;
-}
-
-/** Factor on the Europe base prices for a location (1 in the EU). */
-export function locationPriceMultiplier(location: LocationId): number {
-	return priceZoneOf(location).multiplier;
-}
-
-/** The three customer prices of a plan, in USD cents. */
-export type PlanPrices = Pick<
-	Plan,
-	"priceHibernatedHourlyCents" | "priceHourlyCents" | "priceMonthlyCents"
->;
-
-const roundTo = (value: number, decimals: number): number => {
-	const factor = 10 ** decimals;
-	return Math.round(value * factor) / factor;
-};
-
-/**
- * A plan's prices at a price factor: the running rate rounded to 0.1¢,
- * the asleep rate to 0.01¢, and the monthly price down to the nearest
- * `x.99` (2999 × 1.35 = 4048.65 → 3999). A factor of 1 returns the base
- * prices unchanged.
- */
-export function scalePlanPrices(plan: Plan, multiplier: number): PlanPrices {
-	if (multiplier === 1) {
-		return {
-			priceHibernatedHourlyCents: plan.priceHibernatedHourlyCents,
-			priceHourlyCents: plan.priceHourlyCents,
-			priceMonthlyCents: plan.priceMonthlyCents,
-		};
-	}
-	const monthly = Math.round(plan.priceMonthlyCents * multiplier);
-	return {
-		priceHibernatedHourlyCents: roundTo(
-			plan.priceHibernatedHourlyCents * multiplier,
-			2
-		),
-		priceHourlyCents: roundTo(plan.priceHourlyCents * multiplier, 1),
-		priceMonthlyCents: Math.floor((monthly + 1) / 100) * 100 - 1,
-	};
-}
-
-=======
-// ---------------------------------------------------------------------------
-// Price zones (pricing v2, 2026-11-28)
-// ---------------------------------------------------------------------------
-
-export const PriceZoneIdSchema = z.enum(["eu", "sin", "us"]);
-export type PriceZoneId = z.infer<typeof PriceZoneIdSchema>;
-
-export interface PriceZone {
-	id: PriceZoneId;
-	/** Locations billed at this zone's prices. */
-	locations: readonly LocationId[];
-	/** Factor on the Europe base prices in {@link PLANS}. */
-	multiplier: number;
-	name: string;
-}
-
-/**
- * Hetzner charges different prices per location, so plan prices follow:
- * the prices in {@link PLANS} are the Europe base (monthly caps costed on
- * Helsinki, the only EU location new servers are placed in since pricing
- * v3; Nuremberg and Falkenstein cost about 18% more), and every other zone
- * multiplies them. Hetzner's CPX prices on 2026-11-28: Singapore is 1.32
- * to 1.38 times Nuremberg; the US sells only the first CPX generation at
- * 1.64 to 1.83 times. At the v3 caps, Singapore × 1.35 is below its cost:
- * it needs its own prices before it opens (the margin gate checks every
- * zone with an open location).
- *
- * Billing charges the base prices only (one Polar meter price per plan
- * and state), so a zone with a multiplier other than 1 must stay out of
- * {@link LAUNCH_LOCATIONS} until billing charges its prices; `plans.test`
- * enforces this.
- */
-export const PRICE_ZONES: Record<PriceZoneId, PriceZone> = {
-	eu: {
-		id: "eu",
-		locations: EU_LOCATIONS,
-		multiplier: 1,
-		name: "Europe",
-	},
-	sin: {
-		id: "sin",
-		locations: ["sin"],
-		multiplier: 1.35,
-		name: "Singapore",
-	},
-	us: {
-		id: "us",
-		locations: ["ash", "hil"],
-		multiplier: 1.8,
-		name: "United States",
-	},
-};
-
-export const PRICE_ZONE_LIST: PriceZone[] = Object.values(PRICE_ZONES);
-
-/** The price zone of a location (every location is in exactly one). */
-export function priceZoneOf(location: LocationId): PriceZone {
-	const zone = PRICE_ZONE_LIST.find((candidate) =>
-		candidate.locations.includes(location)
-	);
-	if (!zone) {
-		throw new Error(`Location "${location}" has no price zone`);
-	}
-	return zone;
-}
-
-/** Factor on the Europe base prices for a location (1 in the EU). */
-export function locationPriceMultiplier(location: LocationId): number {
-	return priceZoneOf(location).multiplier;
-}
-
-/** The three customer prices of a plan, in USD cents. */
-export type PlanPrices = Pick<
-	Plan,
-	"priceHibernatedHourlyCents" | "priceHourlyCents" | "priceMonthlyCents"
->;
-
-const roundTo = (value: number, decimals: number): number => {
-	const factor = 10 ** decimals;
-	return Math.round(value * factor) / factor;
-};
-
-/**
- * A plan's prices at a price factor: the running rate rounded to 0.1¢,
- * the asleep rate to 0.01¢, and the monthly price down to the nearest
- * `x.99` (2999 × 1.35 = 4048.65 → 3999). A factor of 1 returns the base
- * prices unchanged.
- */
-export function scalePlanPrices(plan: Plan, multiplier: number): PlanPrices {
-	if (multiplier === 1) {
-		return {
-			priceHibernatedHourlyCents: plan.priceHibernatedHourlyCents,
-			priceHourlyCents: plan.priceHourlyCents,
-			priceMonthlyCents: plan.priceMonthlyCents,
-		};
-	}
-	const monthly = Math.round(plan.priceMonthlyCents * multiplier);
-	return {
-		priceHibernatedHourlyCents: roundTo(
-			plan.priceHibernatedHourlyCents * multiplier,
-			2
-		),
-		priceHourlyCents: roundTo(plan.priceHourlyCents * multiplier, 1),
-		priceMonthlyCents: Math.floor((monthly + 1) / 100) * 100 - 1,
-	};
-}
-
->>>>>>> origin/merge/alchemy-1210
 /**
  * Whether a server may MOVE to this plan in this location (plan change,
  * free move off a retired plan, upgrade hint): the plan's server type for

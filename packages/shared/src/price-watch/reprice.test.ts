@@ -1,17 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-<<<<<<< origin/port/regions-1210
-import { EUR_TO_USD_BUFFERED, grossMargin } from "../economics";
+import { EUR_TO_USD_BUFFERED } from "../economics";
 import { planPricesIn } from "../location-prices";
 import { getPlan } from "../plans";
-||||||| a627ddc0
-import { EUR_TO_USD_BUFFERED, grossMargin } from "../economics";
-import { getPlan, planPricesIn } from "../plans";
-=======
-import { capMargin, EUR_TO_USD_BUFFERED } from "../economics";
-import { getPlan, planPricesIn } from "../plans";
->>>>>>> origin/merge/alchemy-1210
 import { SEED_PRICE_BOOK } from "../price-book";
+import { capMargin } from "../sale-fees";
 import { pricingBody, scaleType } from "./fixtures";
 import { priceItems, pricingZoneEconomics } from "./items";
 import { priceSetFromPricing, pricingFromPriceSet } from "./lines";

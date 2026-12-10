@@ -27,17 +27,7 @@ import {
 } from "./availability";
 import {
 	COST_ASSUMPTIONS,
-<<<<<<< origin/port/regions-1210
-	MIN_FULL_MONTH_NET_MARGIN,
-||||||| a627ddc0
-	costAssumptionsFromPricing,
-	HetznerPricingResponseSchema,
-	MIN_FULL_MONTH_NET_MARGIN,
-=======
-	costAssumptionsFromPricing,
-	HetznerPricingResponseSchema,
 	MIN_MONTHLY_CAP_MARGIN,
->>>>>>> origin/merge/alchemy-1210
 	MIN_SELLABLE_MARGIN,
 	MIN_USAGE_RATE_MARKUP,
 	marginReport,
@@ -154,16 +144,8 @@ describe("v5 plans (B1)", () => {
 		}
 	});
 
-<<<<<<< origin/port/regions-1210
-	test("only Europe is open; closed regions are not listed", () => {
-		expect([...currentOpenLocations()]).toEqual(["fsn1", "nbg1", "hel1"]);
-||||||| a627ddc0
-	test("only Europe is open; closed regions are not listed", () => {
-		expect([...LAUNCH_LOCATIONS]).toEqual(["fsn1", "nbg1", "hel1"]);
-=======
 	test("only Helsinki is open; closed regions are not listed", () => {
-		expect([...LAUNCH_LOCATIONS]).toEqual(["hel1"]);
->>>>>>> origin/merge/alchemy-1210
+		expect([...currentOpenLocations()]).toEqual(["hel1"]);
 		for (const location of LOCATION_LIST) {
 			const sellableHere = SELLABLE_PLAN_LIST.some((plan) =>
 				planSellableIn(plan, location.id)

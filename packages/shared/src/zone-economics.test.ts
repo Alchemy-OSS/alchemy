@@ -4,18 +4,18 @@ import {
 	COST_ASSUMPTIONS_BY_ZONE,
 	EUR_TO_USD_BUFFERED,
 	netMargin,
-	POLAR_FEE,
 	planMargin,
-	polarFeeCents,
 } from "./economics";
 import {
 	HETZNER_IPV4_MONTHLY_EUR,
 	HETZNER_OFFERS,
 	HETZNER_TRAFFIC_OVERAGE_EUR_PER_TB,
 	HETZNER_VOLUME_GB_MONTHLY_EUR,
+	planOfferIn,
 } from "./hetzner-offers";
 import { planInLocation, zoneLocation } from "./location-prices";
 import { PRICE_ZONE_LIST, PRICE_ZONES, SELLABLE_PLAN_LIST } from "./plans";
+import { POLAR_FEE, polarFeeCents } from "./sale-fees";
 
 describe("Polar fee", () => {
 	test("Starter plan: 5% + 1.5% for non-US cards, on the total with up to 27% tax, + 50c", () => {
@@ -49,7 +49,7 @@ describe("Polar fee", () => {
 });
 
 describe("the margin gate per price zone", () => {
-	test("every zone's cost snapshot is the Hetzner offer table converted to USD", () => {
+	test("every zone's cost snapshot is the Hetzner offer table converted to USD, Europe at Helsinki", () => {
 		for (const zone of PRICE_ZONE_LIST) {
 			const costs = COST_ASSUMPTIONS_BY_ZONE[zone.id];
 			const cents = (eur: number) => eur * EUR_TO_USD_BUFFERED * 100;
@@ -62,7 +62,11 @@ describe("the margin gate per price zone", () => {
 				8
 			);
 			for (const plan of SELLABLE_PLAN_LIST) {
-				const offer = HETZNER_OFFERS[plan.id][zone.id];
+				// Europe is costed on Helsinki, where its new servers are placed.
+				const offer =
+					zone.id === "eu"
+						? planOfferIn(plan, "hel1")
+						: HETZNER_OFFERS[plan.id][zone.id];
 				expect(costs.serverTypes[offer.serverType]?.monthlyCents).toBeCloseTo(
 					cents(offer.monthlyEur),
 					8

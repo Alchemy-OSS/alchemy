@@ -1,15 +1,7 @@
-<<<<<<< origin/port/regions-1210
-import { MIN_SELLABLE_MARGIN } from "../economics";
+import { GROSS_RESUME_MARGIN_BAND, MIN_SELLABLE_MARGIN } from "../economics";
 import { locationPriceRatio } from "../hetzner-offers";
 import { planPricesIn } from "../location-prices";
 import { getPlan, PRICE_ZONES, type PriceZoneId } from "../plans";
-||||||| a627ddc0
-import { MIN_SELLABLE_MARGIN } from "../economics";
-import { getPlan, PRICE_ZONES, type PriceZoneId, planPricesIn } from "../plans";
-=======
-import { GROSS_RESUME_MARGIN_BAND, MIN_SELLABLE_MARGIN } from "../economics";
-import { getPlan, PRICE_ZONES, type PriceZoneId, planPricesIn } from "../plans";
->>>>>>> origin/merge/alchemy-1210
 import {
 	ADDON_PRICE_FIELDS,
 	type AddonPriceField,
