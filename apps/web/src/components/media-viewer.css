@@ -190,8 +190,8 @@
 .mv-bottom {
 	position: relative;
 	z-index: 1;
-	flex: none;
 	display: flex;
+	flex: none;
 	flex-direction: column;
 	gap: 6px;
 	align-items: center;
@@ -205,11 +205,11 @@
 
 .mv-caption {
 	display: -webkit-box;
-	overflow: hidden;
 	-webkit-box-orient: vertical;
+	max-width: min(100%, 72ch);
+	overflow: hidden;
 	-webkit-line-clamp: 3;
 	line-clamp: 3;
-	max-width: min(100%, 72ch);
 	pointer-events: auto;
 	user-select: text;
 }
