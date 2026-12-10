@@ -31,10 +31,12 @@ message.
 
 OVH Public Cloud has no network firewall in front of an instance, so each VM
 filters its own inbound traffic. The first boot writes
-`/usr/local/sbin/alchemy-inbound` and runs it before the agent starts (the
-agent unit has it as `ExecStartPre`, so a VM whose filter did not load never
-runs the agent). It loads an `ALCHEMY-INBOUND` chain for IPv4 and IPv6 into
-`INPUT` and into Docker's `DOCKER-USER`, on the interface of the default
+`/usr/local/sbin/alchemy-inbound` and runs it; at every later boot the
+`alchemy-inbound` unit runs it before Docker (Docker requires the unit), and
+the agent unit runs it again as `ExecStartPre`. A VM whose filter did not
+load never runs the agent or a container. It loads an `ALCHEMY-INBOUND`
+chain for IPv4 and IPv6 into `INPUT` and into Docker's `DOCKER-USER` (made
+before Docker starts, which keeps it), on the interface of the default
 route, that ends in `DROP`:
 
 | Node | What may reach it |
