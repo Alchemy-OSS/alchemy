@@ -107,10 +107,7 @@ const isEndpoint = (value: string): value is OvhEndpoint =>
 	Object.hasOwn(OVH_API_URLS, value);
 
 const lowerList = (first: string, rest: string | null): string[] => [
-	...new Set([
-		first,
-		...splitList(rest).map((entry) => entry.toLowerCase()),
-	]),
+	...new Set([first, ...splitList(rest).map((entry) => entry.toLowerCase())]),
 ];
 
 /**

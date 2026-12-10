@@ -56,45 +56,73 @@ const HETZNER_CAPACITY_CODES = new Set([
 	"placement_error",
 ]);
 
+/** Hetzner's code of a capacity or quota failure; null for any other error. */
+function hetznerFailureCode(error: unknown): NodeErrorCode | null {
+	const code = hetznerErrorCode(error);
+	if (code === null) {
+		return null;
+	}
+	if (HETZNER_CAPACITY_CODES.has(code)) {
+		return "capacity_unavailable";
+	}
+	return HETZNER_QUOTA_CODES.has(code) ? "quota_exceeded" : null;
+}
+
+/** OVH's capacity or quota failure (its own check or the API's answer). */
+function ovhFailureCode(error: unknown): NodeErrorCode | null {
+	if (error instanceof OvhCapacityError) {
+		return error.code;
+	}
+	if (!(error instanceof OvhApiError)) {
+		return null;
+	}
+	if (error.status === 429 || QUOTA_TEXT.test(error.detail)) {
+		return "quota_exceeded";
+	}
+	return OVH_CAPACITY_TEXT.test(error.detail) ? "capacity_unavailable" : null;
+}
+
+/** Azure's (ARM's) capacity or quota failure. */
+function azureFailureCode(error: unknown): NodeErrorCode | null {
+	if (!(error instanceof ArmError)) {
+		return null;
+	}
+	if (CAPACITY_CODES.has(error.code)) {
+		return "capacity_unavailable";
+	}
+	const quota =
+		QUOTA_CODES.has(error.code) &&
+		(error.code !== "OperationNotAllowed" || QUOTA_TEXT.test(error.message));
+	return quota ? "quota_exceeded" : null;
+}
+
+/** The provider codes, one cloud each; the first that knows the error wins. */
+const PROVIDER_FAILURE_CODES = [
+	hetznerFailureCode,
+	ovhFailureCode,
+	azureFailureCode,
+] as const;
+
+/** The code of a failure Alchemy raised itself (a refusal, a name). */
+function ownFailureCode(error: unknown): NodeErrorCode | null {
+	const refusal = providerRefusalOf(error);
+	if (refusal) {
+		return refusal.code;
+	}
+	return error instanceof NodeNameError ? "https_unavailable" : null;
+}
+
 /** The code and bounded text of a provider failure. */
 export function nodeFailureOf(error: unknown): NodeFailure {
 	const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
-	const refusal = providerRefusalOf(error);
-	if (refusal) {
-		return { code: refusal.code, message };
+	const own = ownFailureCode(error);
+	if (own) {
+		return { code: own, message };
 	}
-	if (error instanceof NodeNameError) {
-		return { code: "https_unavailable", message };
-	}
-	const hetznerCode = hetznerErrorCode(error);
-	if (hetznerCode !== null) {
-		if (HETZNER_CAPACITY_CODES.has(hetznerCode)) {
-			return { code: "capacity_unavailable", message };
-		}
-		if (HETZNER_QUOTA_CODES.has(hetznerCode)) {
-			return { code: "quota_exceeded", message };
-		}
-	}
-	if (error instanceof OvhCapacityError) {
-		return { code: error.code, message };
-	}
-	if (error instanceof OvhApiError) {
-		if (error.status === 429 || QUOTA_TEXT.test(error.message)) {
-			return { code: "quota_exceeded", message };
-		}
-		if (OVH_CAPACITY_TEXT.test(error.message)) {
-			return { code: "capacity_unavailable", message };
-		}
-	}
-	if (error instanceof ArmError) {
-		if (CAPACITY_CODES.has(error.code)) {
-			return { code: "capacity_unavailable", message };
-		}
-		if (
-			QUOTA_CODES.has(error.code) &&
-			(error.code !== "OperationNotAllowed" || QUOTA_TEXT.test(error.message))
-		) {
-			return { code: "quota_exceeded", message };
+	for (const codeOf of PROVIDER_FAILURE_CODES) {
+		const code = codeOf(error);
+		if (code) {
+			return { code, message };
 		}
 	}
 	return { code: "internal", message };

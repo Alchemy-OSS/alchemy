@@ -113,6 +113,8 @@ export interface OvhApiOptions {
  * OVH's text, never a credential, a signature or a request body.
  */
 export class OvhApiError extends Error {
+	/** OVH's own text of the failure, without the operation. */
+	readonly detail: string;
 	/** OVH's error class (`Client::NotFound`), when the body has one. */
 	readonly errorClass: string | null;
 	/** `<METHOD> <path>` below the project, e.g. `POST /instance`. */
@@ -127,6 +129,7 @@ export class OvhApiError extends Error {
 	}) {
 		super(`OVH ${input.operation} failed: ${input.status} ${input.message}`);
 		this.name = "OvhApiError";
+		this.detail = input.message;
 		this.errorClass = input.errorClass;
 		this.operation = input.operation;
 		this.status = input.status;
@@ -276,7 +279,12 @@ export class OvhApi {
 		attempt = 1
 	): Promise<T> {
 		try {
-			return (await this.send(method, path, input.body, input.query ?? {})) as T;
+			return (await this.send(
+				method,
+				path,
+				input.body,
+				input.query ?? {}
+			)) as T;
 		} catch (error) {
 			const tries = method === "GET" ? READ_TRIES : 1;
 			if (attempt >= tries || !retryable(error)) {
@@ -284,7 +292,8 @@ export class OvhApi {
 			}
 			const sleep =
 				this.options.sleep ??
-				((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+				((ms: number) =>
+					new Promise<void>((resolve) => setTimeout(resolve, ms)));
 			await sleep(READ_RETRY_MS * attempt);
 			return this.request(method, path, input, attempt + 1);
 		}
@@ -309,7 +318,11 @@ export class OvhApi {
 		userData: string;
 	}): Promise<OvhInstance> {
 		return this.request("POST", "/instance", {
-			body: { ...body, monthlyBilling: false, region: ovhApiRegion(body.region) },
+			body: {
+				...body,
+				monthlyBilling: false,
+				region: ovhApiRegion(body.region),
+			},
 		});
 	}
 

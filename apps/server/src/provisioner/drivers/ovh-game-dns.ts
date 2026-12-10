@@ -104,7 +104,9 @@ export class OvhGameDns {
 			zone,
 		});
 		const existing = await this.listFor(zone, target.serverId);
-		const wanted = new Set(desired.map((record) => key(record.name, record.type)));
+		const wanted = new Set(
+			desired.map((record) => key(record.name, record.type))
+		);
 		await Promise.all(
 			existing
 				.filter((rrset) => !wanted.has(key(rrset.name, rrset.type)))

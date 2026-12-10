@@ -11,22 +11,25 @@ import { IPV4_CIDR } from "@alchemy/shared/nodes";
  *
  * The rules are fixed when the VM is created (every start of an OVH node
  * or game server creates a new VM), written to
- * {@link OVH_INBOUND_SCRIPT_PATH} and applied before the agent starts: at
- * first boot and before every start of the agent's unit. Both the host
+ * {@link OVH_INBOUND_SCRIPT_PATH} and applied at first boot, at every later
+ * boot before Docker starts ({@link OVH_INBOUND_UNIT}, which Docker
+ * requires) and before every start of the agent's unit. Both the host
  * (INPUT) and Docker's published ports (DOCKER-USER, after Docker's DNAT,
- * hence `--ctorigdstport`) jump to the one chain. The script fails (and so
- * does the agent's start) when the rules or their jumps cannot be
- * installed: a VM never runs its agent without its filter.
+ * hence `--ctorigdstport`) jump to the one chain; the script makes
+ * DOCKER-USER when Docker has not yet (Docker keeps an existing one and its
+ * rules). The script fails (and so do Docker's and the agent's start) when
+ * the rules or their jumps cannot be installed: a VM never runs a
+ * container or its agent without its filter.
  */
 
 /** The filter script on the VM. */
 export const OVH_INBOUND_SCRIPT_PATH = "/usr/local/sbin/alchemy-inbound";
+/** The unit that applies the filter at every boot, before Docker. */
+export const OVH_INBOUND_UNIT = "alchemy-inbound.service";
 /** The filter's chain, in the filter table of iptables and ip6tables. */
 export const OVH_INBOUND_CHAIN = "ALCHEMY-INBOUND";
 /** The IPv4 source that means everyone. */
 export const EVERYONE_IPV4 = "0.0.0.0/0";
-/** How long the script waits for Docker's DOCKER-USER chain (2 s rounds). */
-const DOCKER_WAIT_ROUNDS = 60;
 /**
  * ICMPv6 neighbor discovery (router solicitation and advertisement,
  * neighbor solicitation and advertisement): without it IPv6 does not work
@@ -64,7 +67,8 @@ const assertRule = (rule: OvhInboundRule): void => {
 			throw new Error(`Refusing inbound source "${source}"`);
 		}
 	}
-	const everyone = rule.sources.length === 1 && rule.sources[0] === EVERYONE_IPV4;
+	const everyone =
+		rule.sources.length === 1 && rule.sources[0] === EVERYONE_IPV4;
 	if (rule.ipv6Everyone && !everyone) {
 		throw new Error(
 			`Inbound port ${rule.port} is open to everyone on IPv6 but not on IPv4`
@@ -132,24 +136,18 @@ if [ -z "$IFACE" ]; then
   log "no default route; the inbound filter is not applied"
   exit 1
 fi
-for _ in $(seq 1 ${DOCKER_WAIT_ROUNDS}); do
-  iptables -w -nL DOCKER-USER >/dev/null 2>&1 && break
-  sleep 2
-done
-
-# Jumps from INPUT (always) and DOCKER-USER (when Docker manages the tool).
+# Jumps from INPUT and from DOCKER-USER, made here when Docker has not
+# started yet (at boot this runs before Docker, which keeps the chain).
 attach() {
-  local ipt="$1" chain
+  local ipt="$1"
   "$ipt" -w -C INPUT -i "$IFACE" -j ${OVH_INBOUND_CHAIN} 2>/dev/null \\
     || "$ipt" -w -I INPUT 1 -i "$IFACE" -j ${OVH_INBOUND_CHAIN} \\
     || return 1
-  chain=DOCKER-USER
-  if ! "$ipt" -w -nL "$chain" >/dev/null 2>&1; then
-    log "$ipt: no $chain chain; host rules only"
-    return 0
-  fi
-  "$ipt" -w -C "$chain" -i "$IFACE" -j ${OVH_INBOUND_CHAIN} 2>/dev/null \\
-    || "$ipt" -w -I "$chain" 1 -i "$IFACE" -j ${OVH_INBOUND_CHAIN} \\
+  "$ipt" -w -nL DOCKER-USER >/dev/null 2>&1 \\
+    || "$ipt" -w -N DOCKER-USER \\
+    || return 1
+  "$ipt" -w -C DOCKER-USER -i "$IFACE" -j ${OVH_INBOUND_CHAIN} 2>/dev/null \\
+    || "$ipt" -w -I DOCKER-USER 1 -i "$IFACE" -j ${OVH_INBOUND_CHAIN} \\
     || return 1
 }
 
@@ -172,15 +170,42 @@ fi
 log "inbound filter applied on $IFACE"
 `;
 
+/**
+ * The unit that applies the filter at every boot before Docker starts:
+ * Docker requires it, so a boot whose filter fails starts no container.
+ */
+export const ovhInboundUnit = (): string => `[Unit]
+Description=Alchemy inbound filter (OVH VM)
+Wants=network-online.target
+After=network-online.target
+Before=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=${OVH_INBOUND_SCRIPT_PATH}
+
+[Install]
+RequiredBy=docker.service
+WantedBy=multi-user.target
+`;
+
 /** Shell lines of the first-boot script that install and apply the filter. */
 export const ovhInboundSection = (rules: readonly OvhInboundRule[]): string => `
-# Inbound filter (OVH has no network firewall): applied now, and again
-# before every start of the agent.
+# Inbound filter (OVH has no network firewall): applied now, at every boot
+# before Docker, and again before every start of the agent.
 cat > ${OVH_INBOUND_SCRIPT_PATH} <<'ALCHEMYINBOUND'
 ${ovhInboundScript(rules)}ALCHEMYINBOUND
 chmod 755 ${OVH_INBOUND_SCRIPT_PATH}
 if ! ${OVH_INBOUND_SCRIPT_PATH}; then
   log "the inbound filter did not apply; the agent is not installed"
+  exit 1
+fi
+cat > /etc/systemd/system/${OVH_INBOUND_UNIT} <<'ALCHEMYINBOUNDUNIT'
+${ovhInboundUnit()}ALCHEMYINBOUNDUNIT
+systemctl daemon-reload
+if ! systemctl enable ${OVH_INBOUND_UNIT}; then
+  log "the inbound filter unit did not enable; the agent is not installed"
   exit 1
 fi
 `;
