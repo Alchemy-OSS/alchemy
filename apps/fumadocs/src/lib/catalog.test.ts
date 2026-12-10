@@ -1,9 +1,11 @@
 /// <reference types="bun" />
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 
 import { GAME_LIST, GAMES } from "@alchemy/shared/games";
+import { ALL_LOCATIONS, LAUNCH_LOCATIONS } from "@alchemy/shared/locations";
+import { installOpenLocations } from "@alchemy/shared/open-locations";
 import {
-  OPEN_LOCATION_LIST,
+  openLocationList,
   PLANS,
   SELLABLE_PLAN_LIST,
   STATIC_IP_ADDON,
@@ -18,12 +20,17 @@ import {
   isFactName,
   locationRows,
   planRow,
+  planServerTypes,
   requireGame,
   selectPlans,
   variableRows,
 } from "./catalog";
 
 describe("plan tables", () => {
+  afterEach(() => {
+    installOpenLocations(LAUNCH_LOCATIONS);
+  });
+
   test("the default table lists exactly the sellable plans, cheapest first", () => {
     const ids = selectPlans("sellable").map((plan) => plan.id);
     expect(ids).toEqual(SELLABLE_PLAN_LIST.map((plan) => plan.id));
@@ -55,8 +62,25 @@ describe("plan tables", () => {
     expect(planRow(PLANS.titan).cpu).toBe("8 dedicated");
   });
 
-  test("only launch locations are listed for plans sold everywhere", () => {
+  test("only Europe is open by default, so no other zone is named", () => {
+    expect(planServerTypes(PLANS.spark)).toBe("cpx22");
+    expect(planServerTypes(PLANS.colossus)).toBe("cpx62");
+  });
+
+  test("the server type column shows each open price zone's own type", () => {
+    installOpenLocations(ALL_LOCATIONS);
+    expect(planServerTypes(PLANS.ember)).toBe("cpx32 (United States: cpx31)");
+    expect(planServerTypes(PLANS.blaze)).toBe("cpx42 (United States: cpx41)");
+    expect(planServerTypes(PLANS.colossus)).toBe(
+      "cpx62 (United States: cpx51)",
+    );
+    // Same type in every zone: no zone list.
+    expect(planServerTypes(PLANS.inferno)).toBe("ccx23");
+  });
+
+  test("the plan table lists the open EU locations (Helsinki, pricing v3)", () => {
     expect(planRow(PLANS.inferno).locations).toBe("hel1");
+    expect(planRow(PLANS.spark).locations).toBe("hel1");
   });
 });
 
@@ -78,7 +102,7 @@ describe("locations", () => {
     const rows = locationRows();
     expect(rows.map((row) => row.code)).toEqual(["hel1"]);
     expect(rows.map((row) => row.code)).toEqual(
-      OPEN_LOCATION_LIST.map((location) => location.id),
+      openLocationList().map((location) => location.id),
     );
   });
 });

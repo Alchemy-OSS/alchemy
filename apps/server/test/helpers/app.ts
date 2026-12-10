@@ -88,6 +88,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		nodeApi: null,
 		nodeEnv: "production",
 		nodeHttps: null,
+		openPriceZones: [],
 		opsAlertWebhookUrl: null,
 		ovh: null,
 		platformHcloudToken: null,

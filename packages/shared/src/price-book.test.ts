@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "bun:test";
 
 import { STATIC_IP_ADDON } from "./addons";
-import { PLAN_LIST, PLANS, planPricesIn, SELLABLE_PLAN_LIST } from "./plans";
+import { planPricesIn } from "./location-prices";
+import { PLAN_LIST, PLANS, SELLABLE_PLAN_LIST } from "./plans";
 import {
 	bookPlanPrices,
 	currentPriceBook,
@@ -45,7 +46,10 @@ describe("installPriceBook", () => {
 		expect(
 			PLAN_LIST.find((plan) => plan.id === "spark")?.priceHourlyCents
 		).toBe(6.1);
-		expect(planPricesIn(PLANS.spark, "sin").priceMonthlyCents).toBe(4399);
+		// Singapore's cap scales from the book's cap by Hetzner's cpx22 price
+		// there over Helsinki's (26.49 / 16.49), rounded up to x.99.
+		expect(planPricesIn(PLANS.spark, "sin").priceMonthlyCents).toBe(5399);
+		expect(planPricesIn(PLANS.spark, "sin").priceHourlyCents).toBe(8.4);
 		expect(currentPriceBook().version).toBe(1);
 	});
 

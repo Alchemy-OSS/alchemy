@@ -16,7 +16,8 @@ import {
 	OWNER_ACCESS,
 	serverAccess,
 } from "./permissions";
-import { PLANS, validatePlanChange } from "./plans";
+import { validatePlanChange } from "./plan-change";
+import { PLANS } from "./plans";
 import { PlayerActionError, playerActionCommands } from "./players";
 import {
 	CreateScheduleInputSchema,
@@ -252,6 +253,7 @@ describe("plan change", () => {
 			location: "ash",
 			target: PLANS.blaze,
 		});
+		// The US is closed (Europe only), so no plan can move there.
 		expect(cx.ok ? null : cx.code).toBe("unavailable_in_location");
 		const same = validatePlanChange({
 			current: PLANS.spark,

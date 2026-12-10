@@ -28,6 +28,7 @@ import { readiness } from "./routes/health";
 import { createServices } from "./services";
 import { GameFirewallResolver } from "./services/game-firewalls";
 import { MaintenanceLoop } from "./services/maintenance";
+import { refreshOpenLocations } from "./services/open-locations";
 import { PlatformWatchdog, sendOpsEvent } from "./services/platform-watchdog";
 import { releaseDeletedServerNames } from "./services/server-delete";
 import { SleepBackupService } from "./services/sleep-backup";
@@ -306,6 +307,13 @@ await releaseDeletedServerNames().catch((error) =>
 // price; then the price watch (startup run, every 6 hours, follow-ups).
 await deps.priceWatch?.refresh().catch((error) =>
 	log.error("price book load failed; seed prices in use", {
+		error: errorMessage(error),
+	})
+);
+// Open locations (OPEN_PRICE_ZONES, the Polar zone products and meters)
+// before the HTTP server answers; on a failure only Europe stays open.
+await refreshOpenLocations(config).catch((error) =>
+	log.error("open locations refresh failed; only Europe is open", {
 		error: errorMessage(error),
 	})
 );

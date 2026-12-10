@@ -1,4 +1,7 @@
-import { capacityFallbackServerTypes } from "@alchemy/infra/server-types";
+import {
+	capacityFallbackServerTypes,
+	serverTypeInStock,
+} from "@alchemy/infra/server-types";
 import {
 	AVAILABILITY_CACHE_MS,
 	type HetznerServerTypesResponse,
@@ -160,24 +163,13 @@ export class HetznerAvailability {
 			return null;
 		}
 		const now = new Date(this.now());
-		// Infra's preference order; each must exist and be in stock here.
-		for (const name of capacityFallbackServerTypes(plan)) {
-			const type = snapshot.response.server_types.find(
-				(candidate) => candidate.name === name
-			);
-			if (!type) {
-				continue;
-			}
-			const stock = planAvailabilityFromServerTypes(
-				{ server_types: [type] },
-				now,
-				[{ ...plan, hetznerServerType: name, locations: [location] }]
-			);
-			if ((stock[plan.id] ?? []).includes(location)) {
-				return name;
-			}
-		}
-		return null;
+		// Infra's preference order (never the plan's own type in this
+		// location); the first one sold and in stock here wins.
+		return (
+			capacityFallbackServerTypes(plan, location).find((name) =>
+				serverTypeInStock(snapshot.response, name, location, now)
+			) ?? null
+		);
 	}
 
 	private isFresh(snapshot: Snapshot | null): snapshot is Snapshot {

@@ -43,13 +43,11 @@ import {
 	CLIENT_CAPABILITIES_HEADER,
 	formatClientCapabilities,
 } from "../packages/shared/src/api";
-import type { GameId } from "../packages/shared/src/games";
 import { GAMES } from "../packages/shared/src/games";
-import type { LocationId, PlanId } from "../packages/shared/src/plans";
+import { planPricesIn } from "../packages/shared/src/location-prices";
+import type { LocationId } from "../packages/shared/src/plans";
 import {
 	formatCents,
-	LAUNCH_LOCATIONS,
-	LocationIdSchema,
 	PLANS,
 	STATIC_IP_ADDON,
 } from "../packages/shared/src/plans";
@@ -60,103 +58,14 @@ import {
 	probeGame,
 	probePort,
 } from "./game-probes";
+import {
+	CONFIRM_FLAG,
+	parseSmokeArgs,
+	SMOKE_PAIRS,
+	type SmokeArgs,
+	type SmokePair,
+} from "./launch-smoke-args";
 
-export interface SmokePair {
-	gameId: GameId;
-	label: string;
-	/**
-	 * Only run when named in `--only`. Set for the beta games of the
-	 * more-games batch, so the default run costs what it did before.
-	 */
-	optIn?: boolean;
-	planId: PlanId;
-	staticIp: boolean;
-}
-
-/** Runbook stage 3 pairs. */
-export const SMOKE_PAIRS: readonly SmokePair[] = [
-	{
-		gameId: "minecraft-java",
-		label: "java-spark",
-		planId: "spark",
-		staticIp: true,
-	},
-	{
-		gameId: "minecraft-bedrock",
-		label: "bedrock-spark",
-		planId: "spark",
-		staticIp: true,
-	},
-	{ gameId: "tf2", label: "tf2-ember", planId: "ember", staticIp: true },
-	{ gameId: "cs2", label: "cs2-blaze", planId: "blaze", staticIp: true },
-	{
-		gameId: "minecraft-java",
-		label: "java-spark-dynamic-ip",
-		planId: "spark",
-		staticIp: false,
-	},
-	// More games (beta), each on the smallest plan that fits it. The two
-	// Source games take the Static IP add-on so the waker is checked too;
-	// the others have no wake on connect.
-	{
-		gameId: "gmod",
-		label: "gmod-spark",
-		optIn: true,
-		planId: "spark",
-		staticIp: true,
-	},
-	{
-		gameId: "l4d2",
-		label: "l4d2-spark",
-		optIn: true,
-		planId: "spark",
-		staticIp: true,
-	},
-	{
-		gameId: "rust",
-		label: "rust-ember",
-		optIn: true,
-		planId: "ember",
-		staticIp: false,
-	},
-	{
-		gameId: "valheim",
-		label: "valheim-ember",
-		optIn: true,
-		planId: "ember",
-		staticIp: false,
-	},
-	{
-		gameId: "palworld",
-		label: "palworld-blaze",
-		optIn: true,
-		planId: "blaze",
-		staticIp: false,
-	},
-	{
-		gameId: "terraria",
-		label: "terraria-spark",
-		optIn: true,
-		planId: "spark",
-		staticIp: false,
-	},
-	{
-		gameId: "satisfactory",
-		label: "satisfactory-blaze",
-		optIn: true,
-		planId: "blaze",
-		staticIp: false,
-	},
-	{
-		gameId: "project-zomboid",
-		label: "zomboid-ember",
-		optIn: true,
-		planId: "ember",
-		staticIp: false,
-	},
-];
-
-export const CONFIRM_FLAG = "--confirm-real-servers";
 const API_KEY_PREFIX = "agc_";
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const POLL_MS = 10_000;
@@ -165,90 +74,6 @@ const JAVA_LOGIN_STATE = 2;
 const TRAILING_SLASHES = /\/+$/;
 const BRACKETED_ADDRESS = /^\[([^\]]+)\](?::(\d+))?$/;
 const ERROR_STATUSES = new Set(["error", "deleted", "suspended"]);
-
-export interface SmokeArgs {
-	confirmed: boolean;
-	hibernate: boolean;
-	keep: boolean;
-	location: LocationId;
-	only: string[] | null;
-	probe: boolean;
-	timeoutMs: number;
-}
-
-const USAGE = `Usage: bun scripts/launch-smoke.ts ${CONFIRM_FLAG} [--location hel1] [--only <label,…>] [--keep] [--no-hibernate] [--no-probe] [--timeout-minutes 45]`;
-
-export function parseSmokeArgs(argv: string[]): SmokeArgs {
-	const args: SmokeArgs = {
-		confirmed: false,
-		hibernate: true,
-		keep: false,
-		location: "hel1",
-		only: null,
-		probe: true,
-		timeoutMs: 45 * 60_000,
-	};
-	for (let i = 0; i < argv.length; i += 1) {
-		const flag = argv[i];
-		const value = argv[i + 1];
-		switch (flag) {
-			case CONFIRM_FLAG:
-				args.confirmed = true;
-				break;
-			case "--keep":
-				args.keep = true;
-				break;
-			case "--no-hibernate":
-				args.hibernate = false;
-				break;
-			case "--no-probe":
-				args.probe = false;
-				break;
-			case "--location": {
-				const location = LocationIdSchema.safeParse(value);
-				if (
-					!(
-						location.success &&
-						(LAUNCH_LOCATIONS as readonly string[]).includes(location.data)
-					)
-				) {
-					throw new Error(
-						`--location must be a launch location (${LAUNCH_LOCATIONS.join(", ")})\n${USAGE}`
-					);
-				}
-				args.location = location.data;
-				i += 1;
-				break;
-			}
-			case "--only": {
-				const labels = (value ?? "").split(",").filter(Boolean);
-				const unknown = labels.filter(
-					(label) => !SMOKE_PAIRS.some((pair) => pair.label === label)
-				);
-				if (labels.length === 0 || unknown.length > 0) {
-					throw new Error(
-						`--only takes pair labels (${SMOKE_PAIRS.map((pair) => pair.label).join(", ")})\n${USAGE}`
-					);
-				}
-				args.only = labels;
-				i += 1;
-				break;
-			}
-			case "--timeout-minutes": {
-				const minutes = Number(value);
-				if (!(Number.isFinite(minutes) && minutes > 0)) {
-					throw new Error(`--timeout-minutes needs a number\n${USAGE}`);
-				}
-				args.timeoutMs = minutes * 60_000;
-				i += 1;
-				break;
-			}
-			default:
-				throw new Error(`Unknown argument "${flag}"\n${USAGE}`);
-		}
-	}
-	return args;
-}
 
 export interface SmokeConfig {
 	apiKey: string;
@@ -308,7 +133,7 @@ export function describePlan(
 	const lines = pairs.map((pair) => {
 		const plan = PLANS[pair.planId];
 		const rate =
-			plan.priceHourlyCents +
+			planPricesIn(plan, location).priceHourlyCents +
 			(pair.staticIp ? STATIC_IP_ADDON.priceHourlyCents : 0);
 		hourlyCents += rate;
 		return `  ${pair.label.padEnd(22)} ${GAMES[pair.gameId].name} on ${plan.name} in ${location}${pair.staticIp ? " + Static IP" : ""} (list price ${rate.toFixed(1)}¢/h)`;
@@ -689,7 +514,7 @@ export function formatResults(results: readonly PairResult[]): string {
 			const timings = Object.entries(result.timings)
 				.map(([step, value]) => `${step} ${value}s`)
 				.join(", ");
-			return `  ${result.error ? "FAIL" : "ok  "} ${result.label.padEnd(22)} ${timings}${result.error ? ` — ${result.error}` : ""}`;
+			return `  ${result.error ? "FAIL" : "ok  "} ${result.label.padEnd(22)} ${timings}${result.error ? `: ${result.error}` : ""}`;
 		}),
 	].join("\n");
 }

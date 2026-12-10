@@ -1,8 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
-import { capMargin, EUR_TO_USD_BUFFERED } from "../economics";
-import { getPlan, planPricesIn } from "../plans";
+import { EUR_TO_USD_BUFFERED } from "../economics";
+import { planPricesIn } from "../location-prices";
+import { getPlan } from "../plans";
 import { SEED_PRICE_BOOK } from "../price-book";
+import { capMargin } from "../sale-fees";
 import { pricingBody, scaleType } from "./fixtures";
 import { priceItems, pricingZoneEconomics } from "./items";
 import { priceSetFromPricing, pricingFromPriceSet } from "./lines";

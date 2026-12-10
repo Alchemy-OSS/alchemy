@@ -27,13 +27,21 @@ reserved for you. Prices are in USD, plus local tax (VAT or sales tax), which is
   month or mostly sleeps.
 - **Running / h** and **Asleep / h** are the usage-mode rates (see below).
   Time asleep covers the Volume only.
-- New servers can be created in Helsinki only for now. See
-  [Regions and availability](/docs/regions).
+- The table shows the **Europe** prices. In Europe new servers are created in
+  Helsinki only. See [Regions and availability](/docs/regions).
 - Plans the game can't run (not enough memory, or a Volume too small for the
   install) are disabled in the wizard. CS2's 60 GB install needs Large or Extra Large.
   Palworld and Satisfactory need Large or larger; Rust, Valheim
   and Project Zomboid need Medium or larger; Garry's Mod, Left 4 Dead 2 and Terraria
   run on every plan.
+
+## Prices by region
+
+Hetzner charges a different price for the same machine in each region, so each
+region has its own prices: each plan follows Hetzner's own price for it there.
+Europe, where every location open today is, has the base prices in the table
+above. The asleep price is the same in every region. See
+[Regions and availability](/docs/regions).
 
 ## Static IP + wake-on-connect add-on
 
@@ -77,14 +85,16 @@ The operator picks a platform-wide mode with `BILLING_MODE`:
 <Tabs items={["subscription", "usage", "disabled"]}>
 <Tab value="subscription">
 
-**One monthly subscription per server**, at the plan's monthly price from the table
-above. Add-ons paid with the plan are not available with this mode yet.
+**One monthly subscription per server**, at the plan's monthly price in the
+server's region (see the tables above). Add-ons paid with the plan are not
+available with this mode yet.
 
 </Tab>
 <Tab value="usage">
 
-You pay for the time the server exists, at the plan's **running** and
-**asleep** hourly rates, plus the add-on's hourly rate while it is on.
+You pay for the time the server exists, at the plan's **running** rate in the
+server's region and its **asleep** rate, plus the add-on's hourly rate while it
+is on.
 
 - **Billed per started hour.** Hetzner bills us for every started hour of a VM,
   and every wake creates a new VM. So each time the server runs, the running time
@@ -127,7 +137,10 @@ You pay for the time the server exists, at the plan's **running** and
 
 The API server sends Polar usage events named `gameserver.runtime` with
 `metadata.state` set to `running`, `hibernated` or `static_ip`, and
-`metadata.minutes`. Operators turn these into prices with Polar meters (see
+`metadata.minutes`. Running minutes of a server outside Europe are sent as
+`gameserver.runtime.<zone>` instead (the server's price zone), so they are priced
+at that region's running rate. Operators turn these into prices with Polar meters
+(see
 [Unit economics](/docs/self-hosting/unit-economics#polar-meters)).
 
 Minutes are also stored in hourly buckets in MongoDB (`UsageRecord`) for auditing.
@@ -277,7 +290,7 @@ web app); see [Legal](/docs/legal).
 | `BILLING_MODE` | `subscription`, `usage` or `disabled` |
 | `POLAR_ACCESS_TOKEN` | Polar organization access token |
 | `POLAR_SERVER` | `sandbox` or `production` |
-| `POLAR_PRODUCTS` | JSON map from slug to Polar product id, e.g. `{"spark":"prod_…","static-ip":"prod_…"}`; usage billing also needs `"usage"` |
+| `POLAR_PRODUCTS` | JSON map from slug to Polar product id, e.g. `{"spark":"prod_…","static-ip":"prod_…"}`; usage billing also needs `"usage"`; a price zone outside Europe adds `spark-us` and so on |
 | `POLAR_WEBHOOK_SECRET` | Enables the webhook endpoint at `/api/auth/polar/webhooks` |
 | `POLAR_SUCCESS_URL` | Where Polar sends customers after checkout; `?serverId=…` is appended |
 
@@ -288,9 +301,17 @@ For usage billing create **one** metered recurring product with the slug `usage`
 that carries every meter (each plan and state, the Static IP and the minimum, see
 [Polar meters](/docs/self-hosting/unit-economics#polar-meters)); every server of an
 account is billed through one subscription to it. Servers that already pay through a
-plan's product keep it until that subscription ends. Then point a Polar webhook at
-`https://<api-host>/api/auth/polar/webhooks` with at least the `order.paid`,
-`order.updated` and `subscription.*` events.
+plan's product keep it until that subscription ends.
+Opening a price zone outside Europe (`OPEN_PRICE_ZONES`) with subscription billing
+also needs that zone's product for every sellable plan: the slug plus the zone
+(`spark-us`, `spark-sin`; see
+[Unit economics](/docs/self-hosting/unit-economics#price-zones)). With usage
+billing the zone's running meters must be on the `usage` product too. With
+`PRICE_WATCH_POLAR_WRITE=1` the price watch's Polar sync creates any missing
+products and meters by itself (see
+[Unit economics](/docs/self-hosting/unit-economics#the-automatic-price-watch)).
+Then point a Polar webhook at `https://<api-host>/api/auth/polar/webhooks` with at
+least the `order.paid`, `order.updated` and `subscription.*` events.
 
 Two settings in the Polar dashboard belong to this setup: turn **Enable subscription
 plan changes** off under **Settings → Customer Portal**, and set the proration

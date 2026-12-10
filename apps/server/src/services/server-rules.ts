@@ -11,7 +11,7 @@ import {
 	isLocationOpen,
 	LOCATIONS,
 	type LocationId,
-	OPEN_LOCATION_LIST,
+	openLocationList,
 	type Plan,
 } from "@alchemy/shared/plans";
 import { soldOutAlternatives } from "@alchemy/shared/sold-out";
@@ -32,7 +32,7 @@ export const planNotSellable = (plan: Plan) =>
 
 /** The open regions' cities ("Falkenstein, Nuremberg and Helsinki"). */
 function openCities(): string {
-	const cities = OPEN_LOCATION_LIST.map((location) => location.city);
+	const cities = openLocationList().map((location) => location.city);
 	return cities.length > 1
 		? `${cities.slice(0, -1).join(", ")} and ${cities.at(-1)}`
 		: cities.join("");

@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import { ADDONS } from "@alchemy/shared/addons";
 import type { BillingMode } from "@alchemy/shared/billing-mode";
-import { EU_LOCATIONS, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
+import {
+	EU_LOCATIONS,
+	PRICE_ZONE_LIST,
+	SELLABLE_PLAN_LIST,
+} from "@alchemy/shared/plans";
 import {
 	currentPriceBook,
 	installPriceBook,
@@ -142,9 +146,14 @@ describe("PriceWatch", () => {
 		expect(await watch.job?.tick(T0)).toBe(true);
 		expect(store.snapshots).toHaveLength(1);
 		expect(store.snapshots[0]?.status).toBe("ok");
-		expect(polar.products.size).toBe(SELLABLE_PLAN_LIST.length + ADDONS.length);
+		// Subscription billing: a product per plan and price zone, and per add-on.
+		expect(polar.products.size).toBe(
+			SELLABLE_PLAN_LIST.length * PRICE_ZONE_LIST.length + ADDONS.length
+		);
 		expect(polar.calls).not.toContain("replaceProductPrices");
 		expect(products.spark).toBeDefined();
+		expect(products["spark-us"]).toBeDefined();
+		expect(products["spark-sin"]).toBeDefined();
 		expect(alerts).toEqual([]);
 		expect(watch.summary()).toMatchObject({
 			bookVersion: 0,

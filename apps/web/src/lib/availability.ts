@@ -10,7 +10,7 @@ import {
 	LOCATIONS,
 	type LocationId,
 	type LocationInfo,
-	OPEN_LOCATION_LIST,
+	openLocationList,
 	type Plan,
 	planAvailableIn,
 } from "@alchemy/shared/plans";
@@ -21,8 +21,10 @@ import { ApiRequestError } from "@/lib/api-request";
 
 /**
  * Plan × region availability for the deploy wizard (v5 B3 sold out). Only
- * the open regions are shown (`isLocationOpen`). Without an availability response (older API, or
- * the request failed) every open pair counts as in stock; the API still
+ * the open regions are shown (`isLocationOpen`, as installed from the
+ * catalog: Europe unless the API opens more). Without an availability
+ * response (older API, or the request failed) every open pair counts as
+ * in stock; the API still
  * refuses a sold-out create with 409 `capacity_unavailable`.
  */
 
@@ -61,7 +63,7 @@ export function planInStockAnywhere(
 	plan: Pick<Plan, "id" | "locations" | "sellable">,
 	availability?: Pick<PlanAvailabilityResponse, "plans"> | null
 ): boolean {
-	return OPEN_LOCATION_LIST.some(
+	return openLocationList().some(
 		(location) => planStock(plan, location.id, availability) === "available"
 	);
 }
@@ -83,7 +85,7 @@ export function regionGroups(
 	plan: Pick<Plan, "id" | "locations" | "sellable"> | undefined,
 	availability?: Pick<PlanAvailabilityResponse, "plans"> | null
 ): RegionGroups {
-	const openLocations = OPEN_LOCATION_LIST;
+	const openLocations = openLocationList();
 	if (!plan) {
 		return {
 			open: openLocations.map((location) => ({
@@ -108,7 +110,7 @@ export function regionGroups(
 
 /** Readable list of the open regions' cities ("Falkenstein, Nuremberg and Helsinki"). */
 export function openRegionsSummary(): string {
-	const cities = OPEN_LOCATION_LIST.map((location) => location.city);
+	const cities = openLocationList().map((location) => location.city);
 	if (cities.length <= 1) {
 		return cities.join("");
 	}

@@ -1,12 +1,7 @@
 "use client";
 
 import type { GameServerDto } from "@alchemy/shared/api";
-import {
-	getPlan,
-	PLAN_LIST,
-	type Plan,
-	SELLABLE_PLAN_LIST,
-} from "@alchemy/shared/plans";
+import { getPlan, type Plan, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 import { salePausedMessage } from "@alchemy/shared/sale-pauses";
 import {
 	Alert,
@@ -72,6 +67,7 @@ import {
 	cpuLabel,
 	FREE_PRICE_LABEL,
 	isRecommendedPlan,
+	pendingServerPlan,
 	planPriceLabel,
 	shortPlanName,
 } from "@/lib/plans-view";
@@ -297,9 +293,7 @@ export function PlanCard() {
 	}, [mutation, targetOption]);
 	const clear = useCallback(() => setTarget(null), []);
 
-	const pendingPlan = server.pendingPlanId
-		? PLAN_LIST.find((p) => p.id === server.pendingPlanId)
-		: undefined;
+	const pendingPlan = pendingServerPlan(server);
 	const changeable = canChangePlanNow(server);
 	const { mode } = server.billing;
 	const needsCheckout = Boolean(server.trial) && mode === "subscription";

@@ -27,8 +27,6 @@ import {
 } from "./availability";
 import {
 	COST_ASSUMPTIONS,
-	costAssumptionsFromPricing,
-	HetznerPricingResponseSchema,
 	MIN_MONTHLY_CAP_MARGIN,
 	MIN_SELLABLE_MARGIN,
 	MIN_USAGE_RATE_MARKUP,
@@ -39,23 +37,31 @@ import {
 	staticIpMargin,
 } from "./economics";
 import { GAME_LIST, GAMES } from "./games";
+import {
+	costAssumptionsFromPricing,
+	HetznerPricingResponseSchema,
+} from "./hetzner-pricing";
 import { LEGAL_VERSION } from "./legal";
 import { NOTIFICATION_EVENT_INFO, NOTIFICATION_EVENTS } from "./notifications";
+import {
+	currentOpenLocations,
+	isLocationOpen,
+	openLocationList,
+	openLocationsOf,
+} from "./open-locations";
 import { API_ROUTES, buildOpenApiDocument, V5_ROUTES } from "./openapi";
+import { validatePlanChange } from "./plan-change";
 import {
 	billedRunningMinutes,
+	EU_LOCATIONS,
 	idleHibernateAtMinutes,
-	isLocationOpen,
 	isPlanSellable,
-	LAUNCH_LOCATIONS,
 	LAUNCH_WAKER_NETWORK_ZONES,
 	LEGACY_PLAN_IDS,
 	LegacyPlanIdSchema,
 	LOCATION_LIST,
 	legacyPlanId,
 	networkZoneOf,
-	OPEN_LOCATION_LIST,
-	openLocationsOf,
 	PLAN_LIST,
 	PLANS,
 	PlanIdSchema,
@@ -68,7 +74,6 @@ import {
 	subscriptionMonthlyCents,
 	USAGE_MINIMUM_MONTHLY_CENTS,
 	usageRateCents,
-	validatePlanChange,
 	volumeFloorGb,
 } from "./plans";
 import { TRIAL } from "./trial";
@@ -140,7 +145,7 @@ describe("v5 plans (B1)", () => {
 	});
 
 	test("only Helsinki is open; closed regions are not listed", () => {
-		expect([...LAUNCH_LOCATIONS]).toEqual(["hel1"]);
+		expect([...currentOpenLocations()]).toEqual(["hel1"]);
 		for (const location of LOCATION_LIST) {
 			const sellableHere = SELLABLE_PLAN_LIST.some((plan) =>
 				planSellableIn(plan, location.id)
@@ -148,10 +153,12 @@ describe("v5 plans (B1)", () => {
 			expect(sellableHere).toBe(isLocationOpen(location.id));
 			expect("comingSoon" in location).toBe(false);
 		}
-		// Same set as LAUNCH_LOCATIONS, in the order of the location list.
-		expect(OPEN_LOCATION_LIST.map((location) => location.id).sort()).toEqual(
-			[...LAUNCH_LOCATIONS].sort()
-		);
+		// Same set as the open locations, in the order of the location list.
+		expect(
+			openLocationList()
+				.map((location) => location.id)
+				.sort()
+		).toEqual([...currentOpenLocations()].sort());
 		expect(openLocationsOf(["fsn1", "ash", "sin", "hel1"])).toEqual(["hel1"]);
 		expect(planSellableIn(PLANS.spark, "fsn1")).toBe(false);
 		expect(planSellableIn(PLANS.titan, "hel1")).toBe(false);
@@ -161,7 +168,7 @@ describe("v5 plans (B1)", () => {
 
 	test("one EU waker serves every launch location", () => {
 		expect([...LAUNCH_WAKER_NETWORK_ZONES]).toEqual(["eu-central"]);
-		for (const location of LAUNCH_LOCATIONS) {
+		for (const location of EU_LOCATIONS) {
 			expect(networkZoneOf(location)).toBe("eu-central");
 		}
 		expect(networkZoneOf("sin")).toBe("ap-southeast");

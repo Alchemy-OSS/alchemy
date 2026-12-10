@@ -2,6 +2,11 @@
 import { describe, expect, test } from "bun:test";
 
 import { GAMES } from "@alchemy/shared/games";
+import {
+	installOpenLocations,
+	openZoneLocations,
+} from "@alchemy/shared/open-locations";
+import { LAUNCH_LOCATIONS } from "@alchemy/shared/plans";
 import { TRIAL } from "@alchemy/shared/trial";
 
 import {
@@ -83,9 +88,27 @@ describe("deploy-state", () => {
 			planId: "spark",
 			variables: defaultVariables(GAMES.tf2),
 		});
+		// Singapore is closed until its zone opens.
 		expect(result.ok).toBe(false);
 		if (!result.ok) {
 			expect(Object.keys(result.errors)).toEqual(["location"]);
+		}
+		// Once opened it sells the plan (at its own price): the pair is valid.
+		installOpenLocations(openZoneLocations(["eu", "sin"]));
+		try {
+			expect(isLocationAllowed("spark", "sin")).toBe(true);
+			expect(isLocationAllowed("spark", "fsn1")).toBe(false);
+			expect(
+				buildCreateInput({
+					gameId: "tf2",
+					location: "sin",
+					name: "My TF2",
+					planId: "spark",
+					variables: defaultVariables(GAMES.tf2),
+				}).ok
+			).toBe(true);
+		} finally {
+			installOpenLocations(LAUNCH_LOCATIONS);
 		}
 	});
 
@@ -156,19 +179,31 @@ describe("deploy-state", () => {
 		expect(state.draft.location).toBe("hel1");
 		// Still lands on the plan step, where the region is shown.
 		expect(state.step).toBe(1);
-		const picked = initialDeployState(
+		// A region the link names is kept while it is open.
+		installOpenLocations(["hel1", "sin"]);
+		try {
+			const picked = initialDeployState(
+				new URLSearchParams("game=cs2&location=sin"),
+				suggest
+			);
+			expect(picked.draft.location).toBe("sin");
+		} finally {
+			installOpenLocations(LAUNCH_LOCATIONS);
+		}
+		// A closed one (Falkenstein, since pricing v3) is dropped.
+		const closed = initialDeployState(
 			new URLSearchParams("game=cs2&location=fsn1"),
 			suggest
 		);
-		expect(picked.draft.location).toBe("fsn1");
+		expect(closed.draft.location).toBeNull();
 	});
 
 	test("invalid URL values are dropped and the step is clamped", () => {
 		const state = initialDeployState(
-			new URLSearchParams("game=tf2&plan=spark&location=ash&step=4"),
+			new URLSearchParams("game=tf2&plan=spark&location=mars1&step=4"),
 			suggest
 		);
-		// spark is not sold in Ashburn, so the region is dropped.
+		// An unknown region is dropped.
 		expect(state.draft.location).toBeNull();
 		expect(state.step).toBe(maxReachableStep(state.draft));
 		expect(state.step).toBe(2);

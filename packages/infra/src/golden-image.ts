@@ -16,7 +16,8 @@ import { createHash } from "node:crypto";
 import type { HetznerServerTypesResponse } from "@alchemy/shared/availability";
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import { isDigestPinnedImage } from "@alchemy/shared/games";
-import { PLAN_LIST } from "@alchemy/shared/plans";
+import { planServerTypeIn } from "@alchemy/shared/hetzner-offers";
+import { ALL_LOCATIONS, PLAN_LIST } from "@alchemy/shared/plans";
 import { composeUserData } from "alchemy/Hetzner/Server";
 
 import {
@@ -162,16 +163,19 @@ export const goldenSnapshotLabels = (
 });
 
 /**
- * Every server type a game VM can run on: each plan's type and its capacity
- * fallback types (v5 B3). The snapshot must fit the smallest of their disks.
+ * Every server type a game VM can run on: each plan's type in every
+ * location (`planServerTypeIn`) and its capacity fallback types there
+ * (v5 B3). The snapshot must fit the smallest of their disks.
  */
 export const gameServerTypes = (): string[] =>
 	[
 		...new Set(
-			PLAN_LIST.flatMap((plan) => [
-				plan.hetznerServerType,
-				...capacityFallbackServerTypes(plan),
-			])
+			PLAN_LIST.flatMap((plan) =>
+				ALL_LOCATIONS.flatMap((location) => [
+					planServerTypeIn(plan, location),
+					...capacityFallbackServerTypes(plan, location),
+				])
+			)
 		),
 	].sort();
 

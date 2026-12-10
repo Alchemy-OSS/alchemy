@@ -11,8 +11,11 @@ import {
 	MIN_MONTHLY_CAP_MARGIN,
 	MIN_SELLABLE_MARGIN,
 } from "../packages/shared/src/economics";
+import { installOpenLocations } from "../packages/shared/src/open-locations";
 import {
-	EU_LOCATIONS,
+	ALL_LOCATIONS,
+	LAUNCH_LOCATIONS,
+	PRICE_ZONE_LIST,
 	USAGE_MINIMUM_EVENT_NAME,
 } from "../packages/shared/src/plans";
 import {
@@ -29,33 +32,45 @@ const eur = (usdCents: number) => {
 };
 
 const SIN_COST_ASSUMPTIONS = COST_ASSUMPTIONS_BY_ZONE.sin;
-if (!SIN_COST_ASSUMPTIONS) {
-	throw new Error("COST_ASSUMPTIONS_BY_ZONE has no Singapore snapshot");
-}
 
-/** One price entry per location of both sellable zones (Europe, Singapore). */
+/** Every location with the cost snapshot of its price zone. */
+const LOCATION_COSTS = PRICE_ZONE_LIST.flatMap((zone) =>
+	zone.locations.map((location) => ({
+		costs: COST_ASSUMPTIONS_BY_ZONE[zone.id],
+		location,
+	}))
+);
+
+/** One price entry per location (every price zone). */
 const locationPrices = (
 	monthlyUsdCents: (zone: CostAssumptions) => number,
-	hourlyUsdCents?: (zone: CostAssumptions) => number
+	hourlyUsdCents?: (zone: CostAssumptions) => number,
+	where: (zone: CostAssumptions) => boolean = () => true
 ) =>
-	[
-		...EU_LOCATIONS.map((location) => ({
+	LOCATION_COSTS.filter(({ costs }) => where(costs)).map(
+		({ location, costs }) => ({
 			location,
-			zone: COST_ASSUMPTIONS,
-		})),
-		{ location: "sin", zone: SIN_COST_ASSUMPTIONS },
-	].map(({ location, zone }) => ({
-		location,
-		...(hourlyUsdCents === undefined
-			? {}
-			: { price_hourly: eur(hourlyUsdCents(zone)) }),
-		price_monthly: eur(monthlyUsdCents(zone)),
-	}));
+			...(hourlyUsdCents === undefined
+				? {}
+				: { price_hourly: eur(hourlyUsdCents(costs)) }),
+			price_monthly: eur(monthlyUsdCents(costs)),
+		})
+	);
+
+/** Every server type of every zone's snapshot (the US adds cpx21 ... cpx51). */
+const SERVER_TYPES = [
+	...new Set(
+		Object.values(COST_ASSUMPTIONS_BY_ZONE).flatMap((zone) =>
+			Object.keys(zone.serverTypes)
+		)
+	),
+];
 
 /**
  * A `GET /v1/pricing` body whose prices equal the committed snapshots
- * (Europe and Singapore). An override is a monthly price in USD cents for
- * one server type in every location.
+ * (every price zone; a type is listed only where Hetzner sells it). An
+ * override is a monthly price in USD cents for one server type in every
+ * location that sells it.
  */
 const pricingFixture = (overrides: Record<string, number> = {}) => ({
 	pricing: {
@@ -75,7 +90,7 @@ const pricingFixture = (overrides: Record<string, number> = {}) => ({
 				type: "ipv4",
 			},
 		],
-		server_types: Object.keys(COST_ASSUMPTIONS.serverTypes).map((name) => {
+		server_types: SERVER_TYPES.map((name) => {
 			const override = overrides[name];
 			const cost = (zone: CostAssumptions) => {
 				const snapshot = zone.serverTypes[name];
@@ -90,7 +105,8 @@ const pricingFixture = (overrides: Record<string, number> = {}) => ({
 				prices: locationPrices(
 					(zone) => override ?? cost(zone).monthlyCents,
 					(zone) =>
-						override === undefined ? cost(zone).hourlyCents : override / 600
+						override === undefined ? cost(zone).hourlyCents : override / 600,
+					(zone) => name in zone.serverTypes
 				),
 			};
 		}),
@@ -130,7 +146,7 @@ describe("check-unit-economics", () => {
 		// One check per price zone with an open location: Europe (Helsinki).
 		// Singapore and the US are closed, so they are not gated yet.
 		expect(result.zones.map((zone) => zone.zone.id)).toEqual(["eu"]);
-		expect(result.output).toContain("Europe (base price x 1)");
+		expect(result.output).toContain("Europe (Hetzner's price ratio per plan)");
 		const hetzner = seen.find((line) => line.includes("api.hetzner.cloud"));
 		expect(hetzner).toContain("https://api.hetzner.cloud/v1/pricing");
 		expect(hetzner).toContain("Bearer read-only");
@@ -141,6 +157,43 @@ describe("check-unit-economics", () => {
 		expect(result.output).toContain("spark");
 		expect(result.output).toContain("OK: every sellable price");
 		expect(result.output).toContain("Polar meter prices");
+	});
+
+	test("every opened zone is checked on its own costs and server types", async () => {
+		installOpenLocations(ALL_LOCATIONS);
+		try {
+			const result = await runUnitEconomics({
+				argv: [],
+				env: { HCLOUD_TOKEN: "read-only" },
+				fetch: fetchJson(pricingFixture()),
+			});
+			expect(result.exitCode).toBe(0);
+			expect(result.zones.map((zone) => zone.zone.id)).toEqual([
+				"eu",
+				"us",
+				"sin",
+			]);
+			const [, us, singapore] = result.zones;
+			const sinCpx22 = singapore?.assumptions.serverTypes.cpx22;
+			expect(sinCpx22?.monthlyCents ?? Number.NaN).toBeCloseTo(
+				SIN_COST_ASSUMPTIONS.serverTypes.cpx22?.monthlyCents ?? Number.NaN,
+				3
+			);
+			// The US is costed on its own server types.
+			const sellable = us?.plans.filter((plan) => plan.sellable) ?? [];
+			expect(sellable.map((plan) => plan.hetznerServerType)).toEqual([
+				"cpx21",
+				"cpx31",
+				"cpx41",
+				"cpx51",
+			]);
+			expect(result.output).toContain(
+				"Singapore (Hetzner's price ratio per plan)"
+			);
+			expect(result.output).toContain("United States");
+		} finally {
+			installOpenLocations(LAUNCH_LOCATIONS);
+		}
 	});
 
 	test("a price rise below the margin fails with the offending prices", async () => {
@@ -172,9 +225,9 @@ describe("check-unit-economics", () => {
 		expect(
 			result.violations.filter((v) => v.metric === "monthly_cap").length
 		).toBeGreaterThan(0);
-		expect(
-			result.violations.every((v) => v.metric === "monthly_cap")
-		).toBe(true);
+		expect(result.violations.every((v) => v.metric === "monthly_cap")).toBe(
+			true
+		);
 	});
 
 	test("--cap-eur-to-usd and --cap-margin set the cap gate", async () => {

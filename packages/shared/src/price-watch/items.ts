@@ -1,16 +1,12 @@
 import { ADDONS, type AddonId } from "../addons";
 import {
 	CAP_RESUME_MARGIN_BAND,
-	capMargin,
-	capPriceFor,
 	COST_ASSUMPTIONS_BY_ZONE,
 	type CostAssumptions,
-	costAssumptionsFromPricing,
 	EUR_TO_USD_BUFFERED,
 	EUR_TO_USD_SNAPSHOT,
 	GROSS_RESUME_MARGIN_BAND,
 	grossMargin,
-	type HetznerPricingResponse,
 	HOURS_PER_MONTH,
 	MIN_MONTHLY_CAP_MARGIN,
 	MIN_SELLABLE_MARGIN,
@@ -22,6 +18,10 @@ import {
 	zoneCostLocations,
 	zoneEconomics,
 } from "../economics";
+import {
+	costAssumptionsFromPricing,
+	type HetznerPricingResponse,
+} from "../hetzner-pricing";
 import { PLAN_LIST, type Plan, type PriceZoneId } from "../plans";
 import {
 	type AddonPriceField,
@@ -31,6 +31,7 @@ import {
 	PRICE_FIELD_LIST,
 	type PriceBook,
 } from "../price-book";
+import { capMargin, capPriceFor } from "../sale-fees";
 
 /**
  * Price watch items: every price we sell, each with its Hetzner cost,
@@ -161,8 +162,6 @@ export function scaleAssumptions(
 ): CostAssumptions {
 	const scaled: CostAssumptions = {
 		...assumptions,
-		// The spot cost does not move with a scale of the buffered costs.
-		spotFactor: (assumptions.spotFactor ?? 1) / factor,
 		serverTypes: Object.fromEntries(
 			Object.entries(assumptions.serverTypes).map(([name, cost]) => [
 				name,
@@ -172,6 +171,8 @@ export function scaleAssumptions(
 				},
 			])
 		),
+		// The spot cost does not move with a scale of the buffered costs.
+		spotFactor: (assumptions.spotFactor ?? 1) / factor,
 	};
 	for (const field of CENT_FIELDS) {
 		scaled[field] = assumptions[field] * factor;

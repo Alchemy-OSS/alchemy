@@ -8,7 +8,8 @@ import {
 } from "bun:test";
 import { closeDb, createDb, syncIndexes } from "@alchemy/db";
 import { GameServer } from "@alchemy/db/models/game-server.model";
-import { PLANS, planPricesIn } from "@alchemy/shared/plans";
+import { planPricesIn } from "@alchemy/shared/location-prices";
+import { PLANS } from "@alchemy/shared/plans";
 import { installSalePauses, NO_SALE_PAUSES } from "@alchemy/shared/sale-pauses";
 import mongoose from "mongoose";
 

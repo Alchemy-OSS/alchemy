@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { PlanId } from "./plans";
+import type { Plan, PlanId } from "./plans";
 
 /** Free sleeping tier (v4 F10): the trial rules, per-server limits with trial overrides, and the trial status DTO. */
 
@@ -66,6 +66,45 @@ export const TRIAL_LOW_HOURS_THRESHOLD = 2;
 /** Whether a game can be deployed as a trial. */
 export function trialSupportsGame(gameId: string): boolean {
 	return (TRIAL.games as readonly string[]).includes(gameId);
+}
+
+/** Per-server limits derived from the plan, with trial overrides. */
+export interface ServerLimits {
+	backupRetentionDays: number;
+	backupSlots: number;
+	/** Auto-hibernate is forced on with this idle time (trial); null = user setting. */
+	forcedIdleMinutes: number | null;
+	maxExtraPorts: number;
+	metricsRetentionDays: number;
+	sftp: boolean;
+	/** v5 B2: the Static IP add-on (and with it auto-wake) can be enabled. */
+	staticIpAllowed: boolean;
+}
+
+/** Extra ports allowed on paid plans (see `@alchemy/shared/ports`). */
+const PAID_MAX_EXTRA_PORTS = 5;
+
+export function serverLimits(plan: Plan, trial: boolean): ServerLimits {
+	if (trial) {
+		return {
+			backupRetentionDays: 0,
+			backupSlots: TRIAL.backupSlots,
+			forcedIdleMinutes: TRIAL.idleMinutes,
+			maxExtraPorts: 0,
+			metricsRetentionDays: TRIAL.metricsRetentionDays,
+			sftp: false,
+			staticIpAllowed: TRIAL.staticIp,
+		};
+	}
+	return {
+		backupRetentionDays: plan.backupRetentionDays,
+		backupSlots: plan.backupSlots,
+		forcedIdleMinutes: null,
+		maxExtraPorts: PAID_MAX_EXTRA_PORTS,
+		metricsRetentionDays: plan.metricsRetentionDays,
+		sftp: true,
+		staticIpAllowed: true,
+	};
 }
 
 export const TrialStatusDtoSchema = z.object({

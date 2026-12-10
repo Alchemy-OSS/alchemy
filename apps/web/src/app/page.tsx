@@ -9,7 +9,6 @@ import {
 import {
 	formatCents,
 	getPlan,
-	OPEN_LOCATION_LIST,
 	SELLABLE_PLAN_LIST,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
@@ -47,7 +46,11 @@ import { BRAND } from "@/lib/branding";
 import { firstBootText, READY_IN } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { loadLivePrices } from "@/lib/live-prices";
-import { POPULAR_PLAN_ID } from "@/lib/plans-view";
+import {
+	openPriceZones,
+	POPULAR_PLAN_ID,
+	regionCitiesSummary,
+} from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { homeAppJsonLd } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
@@ -166,7 +169,14 @@ const FAQ: FaqItem[] = [
 		question: "Can I install mods, plugins and custom maps?",
 	},
 	{
-		answer: `New servers run in Europe: ${OPEN_LOCATION_LIST.map((l) => l.city).join(", ")}. If a plan is sold out in one region, pick another region or join that plan's waitlist and we'll email you when it is back.`,
+		// Read at render: the open regions follow the live catalog.
+		get answer() {
+			const more =
+				openPriceZones().length > 1
+					? " Europe has the base price; the other regions cost more because the machines there cost us more, and the pricing and deploy pages show each region's price."
+					: "";
+			return `New servers run in ${regionCitiesSummary()}.${more} If a plan is sold out in one region, pick another region or join that plan's waitlist and we'll email you when it is back.`;
+		},
 		question: "Which regions are available?",
 	},
 	{

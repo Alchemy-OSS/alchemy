@@ -117,6 +117,9 @@ export function StepRegion({
 					gameId={gameId}
 					locations={soldOut.map((option) => option.location)}
 					planId={plan.id}
+					priceNotes={Object.fromEntries(
+						soldOut.map(({ location }) => [location.id, priceNote(location)])
+					)}
 					stockOptions={stockOptions}
 					title="Sold out right now"
 				/>
@@ -159,12 +162,15 @@ function RegionWaitlistGroup({
 	locations,
 	planId,
 	gameId,
+	priceNotes,
 	stockOptions,
 }: {
 	title: string;
 	description: string;
 	locations: LocationInfo[];
 	planId: Plan["id"];
+	/** What each region adds to the plan's Europe price, by location id. */
+	priceNotes?: Partial<Record<string, string>>;
 	gameId: GameDefinition["id"] | undefined;
 	/** Sold out: what is in stock instead of the plan in each region. */
 	stockOptions?: Partial<Record<string, StockOptions>>;
@@ -182,6 +188,7 @@ function RegionWaitlistGroup({
 						key={location.id}
 						location={location}
 						planId={planId}
+						priceNote={priceNotes?.[location.id]}
 						stockOptions={stockOptions?.[location.id]}
 					/>
 				))}
@@ -198,10 +205,13 @@ function WaitlistRegionCard({
 	location,
 	planId,
 	gameId,
+	priceNote,
 	stockOptions,
 }: {
 	location: LocationInfo;
 	planId: Plan["id"];
+	/** What the region adds to the plan's Europe price ("+$19.00/mo"). */
+	priceNote?: string;
 	gameId: GameDefinition["id"] | undefined;
 	stockOptions?: StockOptions;
 }) {
@@ -211,11 +221,12 @@ function WaitlistRegionCard({
 		stockOptions?.openAtStart ?? false
 	);
 	const toggleOptions = useCallback(() => setOptionsOpen((was) => !was), []);
-	// Same two lines as an open region card: city, then country and status
-	// ("Germany · Sold out").
+	// Same two lines as an open region card: city, then country, status and
+	// what the region adds to the price ("USA · Sold out · +$19.00/mo").
 	const meta = [
 		location.country === location.city ? null : location.country,
 		"Sold out",
+		priceNote,
 	]
 		.filter(Boolean)
 		.join(" · ");

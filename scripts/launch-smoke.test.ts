@@ -1,20 +1,19 @@
 import { describe, expect, test } from "bun:test";
 
 import { GAMES } from "../packages/shared/src/games";
+import { planPricesIn } from "../packages/shared/src/location-prices";
 import { PLANS, planSupportsGame } from "../packages/shared/src/plans";
 import {
-	CONFIRM_FLAG,
 	describePlan,
 	parseAddress,
-	parseSmokeArgs,
 	readSmokeConfig,
 	runPair,
 	runSmoke,
-	SMOKE_PAIRS,
 	SmokeApi,
 	type SmokeContext,
 	selectPairs,
 } from "./launch-smoke";
+import { CONFIRM_FLAG, parseSmokeArgs, SMOKE_PAIRS } from "./launch-smoke-args";
 
 const ENV = {
 	SMOKE_API_KEY: "agc_internal",
@@ -140,10 +139,13 @@ describe("launch-smoke guard rails", () => {
 		expect(readSmokeConfig(ENV).apiUrl).toBe("https://api.example.com");
 	});
 
-	test("arguments: launch locations only, known pair labels only", () => {
+	test("arguments: known locations only, known pair labels only", () => {
 		expect(parseSmokeArgs(["--location", "hel1"]).location).toBe("hel1");
-		expect(() => parseSmokeArgs(["--location", "ash"])).toThrow(
-			"launch location"
+		// A location outside Europe parses; the API refuses it unless its zone is open.
+		expect(parseSmokeArgs(["--location", "ash"]).location).toBe("ash");
+		expect(parseSmokeArgs(["--location", "sin"]).location).toBe("sin");
+		expect(() => parseSmokeArgs(["--location", "mars1"])).toThrow(
+			"--location must be a location"
 		);
 		expect(() => parseSmokeArgs(["--location", "nbg1"])).toThrow(
 			"launch location"
@@ -177,6 +179,23 @@ describe("launch-smoke guard rails", () => {
 		);
 		expect(withGslt.pairs.some((candidate) => candidate.optIn)).toBe(false);
 		expect(describePlan(withGslt.pairs, "nbg1")).toContain("+ Static IP");
+	});
+
+	test("the printed cost uses the zone prices of the chosen location", () => {
+		const [dynamicSpark] = SMOKE_PAIRS.filter(
+			(candidate) => candidate.planId === "spark" && !candidate.staticIp
+		);
+		if (!dynamicSpark) {
+			throw new Error("no Spark pair without a Static IP");
+		}
+		const rate = (location: "ash" | "nbg1" | "sin") =>
+			planPricesIn(PLANS.spark, location).priceHourlyCents.toFixed(1);
+		for (const location of ["nbg1", "sin", "ash"] as const) {
+			expect(describePlan([dynamicSpark], location)).toContain(
+				`list price ${rate(location)}¢/h`
+			);
+		}
+		expect(rate("ash")).not.toBe(rate("nbg1"));
 	});
 
 	test("connect addresses: host:port, bracketed IPv6, bare host", () => {

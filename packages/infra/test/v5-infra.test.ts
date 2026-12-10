@@ -54,9 +54,7 @@ import {
 	WEB_PORT,
 } from "../src/platform-supervisor";
 import {
-	capacityFallbackServerTypes,
 	pickServerType,
-	SERVER_TYPE_MEMORY_MB,
 	serverTypeOverrideError,
 	WAKER_SERVER_TYPE_CANDIDATES,
 	ZONE_WAKER_LOCATION,
@@ -395,22 +393,6 @@ describe("B3/H2: GS_SERVER_TYPE and GS_IMAGE", () => {
 		);
 		expect(() => planFor({ GS_SERVER_TYPE: "zz99" })).toThrow("not a known");
 		expect(serverTypeOverrideError("cpx32", PLANS.spark)).toBeNull();
-	});
-
-	test("capacity fallbacks are shared types with exactly the plan's memory", () => {
-		expect(capacityFallbackServerTypes(PLANS.spark)).toEqual(["cx23", "cpx21"]);
-		expect(capacityFallbackServerTypes(PLANS.colossus)).toEqual([
-			"cx53",
-			"cpx51",
-		]);
-		expect(capacityFallbackServerTypes(PLANS.inferno)).toEqual([
-			"cpx42",
-			"cx43",
-			"cpx41",
-		]);
-		for (const plan of Object.values(PLANS)) {
-			expect(SERVER_TYPE_MEMORY_MB[plan.hetznerServerType]).toBe(plan.memoryMb);
-		}
 	});
 
 	test("GS_IMAGE selects the VM image (golden snapshot), default ubuntu-24.04", () => {

@@ -55,7 +55,7 @@ Validated with `GameServerStackEnvSchema` (`@alchemy/shared/api`) from
 
 | Var | |
 | --- | --- |
-| `GS_SERVER_ID`, `GS_SLUG`, `GS_GAME_ID`, `GS_PLAN_ID`, `GS_LOCATION` | identity, catalog game, plan (→ `hetznerServerType`, `volumeGb`), location |
+| `GS_SERVER_ID`, `GS_SLUG`, `GS_GAME_ID`, `GS_PLAN_ID`, `GS_LOCATION` | identity, catalog game, plan (→ `planServerTypeIn(plan, GS_LOCATION)`, `volumeGb`), location |
 | `GS_AGENT_TOKEN`, `GS_CONTROL_PLANE_URL` | agent credentials / tunnel base URL |
 | `GS_RUNNING` | `"true"` = VM up, `"false"` = hibernated |
 | `GS_WAKER_SERVER_ID` | optional, hibernate only: Hetzner id of the waker VM of **this server's location**; the Floating IP is routed to it while hibernated (wake-on-connect, see below). Ignored while running and without a Floating IP. |
@@ -112,7 +112,8 @@ Always declared (they survive hibernation):
 
 Only when `GS_RUNNING=true`:
 
-- `Server "Vm"` — `plan.hetznerServerType`, `ubuntu-24.04`, `GS_LOCATION`,
+- `Server "Vm"`: `GS_SERVER_TYPE` or the plan's type in the location
+  (`planServerTypeIn`, which gives cpx21/31/41/51 in the US), `ubuntu-24.04`, `GS_LOCATION`,
   labels `alchemy-game-cloud/{server-id,game,plan,slug}`, the Firewall, the SSH
   keys, the Volume, and cloud-init (`src/cloud-init.ts`): sshd hardening,
   `curl tar zip unzip jq`, Docker (see "Host hardening"), the container
@@ -618,7 +619,9 @@ one server. `PLATFORM_WAKER_LOCATIONS` takes locations, zone names
 zone, default location first: `eu-central:2` = nbg1 + fsn1); the control
 plane spreads hibernated servers over the live wakers of a zone. Launch
 with `PLATFORM_WAKER_LOCATIONS=eu-central` only (a waker outside
-`LAUNCH_WAKER_NETWORK_ZONES` warns about its fixed cost). An existing waker
+`LAUNCH_WAKER_NETWORK_ZONES` warns about its fixed cost). Only Europe is
+open unless `OPEN_PRICE_ZONES` opens more; add another zone's waker once
+that zone is open and has paid static-IP servers. An existing waker
 keeps the type it runs (a type change would replace the VM), a new one
 gets the first in-stock type of `WAKER_SERVER_TYPE_CANDIDATES`;
 `PLATFORM_WAKER_SERVER_TYPE` always wins.
@@ -657,7 +660,7 @@ monitor.
 | `scripts/migrate-state.ts` | copies `.alchemy/state` into Postgres (`ALCHEMY_STATE_URL`); copy-only, reports conflicts, `--dry-run`, `--overwrite` |
 | `scripts/platform-backup.ts` | one backup run (`state` or `mongo`), started by the backup timers |
 | `scripts/platform-restore-drill.ts` | quarterly restore drill against the newest snapshots |
-| `scripts/check-unit-economics.ts` | v5 H4: Hetzner `GET /v1/pricing` (`HCLOUD_TOKEN`, read-only is enough) → cost vs price and margin per plan and the Static IP add-on; exits 1 when any sellable price has < 10% gross margin. `--snapshot` checks the committed `COST_ASSUMPTIONS` offline, `--json`. |
+| `scripts/check-unit-economics.ts` | v5 H4: Hetzner `GET /v1/pricing` (`HCLOUD_TOKEN`, read-only is enough) → cost vs price and margin per plan and the Static IP add-on, once per price zone (Europe, United States, Singapore); exits 1 when any sellable price has < 10% gross margin. `--snapshot` checks the committed `COST_ASSUMPTIONS_BY_ZONE` offline, `--json`. |
 | `scripts/hetzner-preflight.ts` | v5 B3: `GET /v1/server_types` → every sellable plan × launch location without stock (with in-stock CPX wake fallbacks), the EU waker type, memory-table drift. Exits 1 on a plan with no EU stock at all, no waker type or drift (`--strict`: any sold-out pair). |
 | `scripts/launch-smoke.ts` | Runbook stage 3: creates ONE REAL server per game through the API (`SMOKE_API_URL`, `SMOKE_API_KEY` of an internal account, `SMOKE_CS2_GSLT`), probes it as a player, hibernates, checks the waker, wakes and deletes it. Refuses to run without `--confirm-real-servers`; never run in CI. |
 | `scripts/game-probes.ts` | Player-side status probes (Minecraft SLP, A2S, RakNet) used by the smoke test. |

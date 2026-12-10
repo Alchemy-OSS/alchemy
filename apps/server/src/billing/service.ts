@@ -8,7 +8,7 @@ import {
 import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
 	getPlan,
-	PLAN_LIST,
+	type LocationId,
 	type Plan,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
@@ -24,6 +24,7 @@ import {
 	paymentBindingFields,
 	verifyBinding,
 } from "./payment-binding";
+import { planProductId, productPaysForPlan } from "./plan-products";
 import { liftSuspension, serversSharing, suspendServer } from "./suspension";
 import {
 	boundServer,
@@ -167,15 +168,20 @@ export class BillingService {
 		return this.options.polar;
 	}
 
-	productIdForPlan(planId: string): string | null {
-		const plan = getPlan(planId);
-		if (!plan) {
+	/**
+	 * Polar product of a plan in a location. Usage billing sells every plan
+	 * through the one metered product of the account's subscription (money
+	 * review #4), whose meters price every open zone; without it, the plan's
+	 * own product per price zone (`planProductSlug`).
+	 */
+	productIdForPlan(planId: string, location: LocationId): string | null {
+		if (!getPlan(planId)) {
 			return null;
 		}
-		// Money review #4: usage billing sells every plan through the one
-		// metered product of the account's subscription.
 		const usage = this.usageProductId();
-		return usage ?? this.options.products[plan.polarSlug] ?? null;
+		return (
+			usage ?? planProductId(this.options.products, this.mode, planId, location)
+		);
 	}
 
 	/** Usage billing: `POLAR_PRODUCTS["usage"]`; null in other modes or unset. */
@@ -257,7 +263,7 @@ export class BillingService {
 
 	/** Create a Polar checkout for a pending server. */
 	async createCheckout(
-		server: Pick<GameServerDoc, "_id" | "planId" | "slug">,
+		server: Pick<GameServerDoc, "_id" | "location" | "planId" | "slug">,
 		user: CheckoutUser
 	): Promise<{ id: string; url: string }> {
 		const { polar } = this.options;
@@ -267,10 +273,10 @@ export class BillingService {
 				"billing_not_configured"
 			);
 		}
-		const productId = this.productIdForPlan(server.planId);
+		const productId = this.productIdForPlan(server.planId, server.location);
 		if (!productId) {
 			throw serviceUnavailable(
-				`No Polar product is configured for plan "${server.planId}" (POLAR_PRODUCTS)`,
+				`No Polar product is configured for plan "${server.planId}" in ${server.location} (POLAR_PRODUCTS)`,
 				"billing_not_configured"
 			);
 		}
@@ -345,10 +351,10 @@ export class BillingService {
 			return { updated: false };
 		}
 		const { polar } = this.options;
-		const productId = this.options.products[target.polarSlug];
+		const productId = this.productIdForPlan(target.id, server.location);
 		if (!(polar && productId)) {
 			throw serviceUnavailable(
-				`No Polar product is configured for plan "${target.id}" (POLAR_PRODUCTS)`,
+				`No Polar product is configured for plan "${target.id}" in ${server.location} (POLAR_PRODUCTS)`,
 				"billing_not_configured"
 			);
 		}
@@ -951,7 +957,9 @@ export class BillingService {
 			? (server.trial.upgradePlanId ?? null)
 			: null;
 		const expected = [server.planId, server.pendingPlanId, upgradePlanId]
-			.map((planId) => (planId ? this.productIdForPlan(planId) : null))
+			.map((planId) =>
+				planId ? this.productIdForPlan(planId, server.location) : null
+			)
 			.filter((id): id is string => Boolean(id));
 		// Money review #4: usage servers paid before the account product keep
 		// their plan's own product until that subscription ends.
@@ -977,17 +985,9 @@ export class BillingService {
 	 * Static IP product and unknown products, does not.
 	 */
 	private productCoversPlan(server: GameServerDoc, productId: string): boolean {
-		if (this.expectedProducts(server).includes(productId)) {
-			return true;
-		}
-		const serverPlan = getPlan(server.planId);
-		const paidPlan = PLAN_LIST.find(
-			(plan) => this.options.products[plan.polarSlug] === productId
-		);
-		return Boolean(
-			serverPlan &&
-				paidPlan &&
-				paidPlan.priceMonthlyCents >= serverPlan.priceMonthlyCents
+		return (
+			this.expectedProducts(server).includes(productId) ||
+			productPaysForPlan(this.options.products, this.mode, productId, server)
 		);
 	}
 

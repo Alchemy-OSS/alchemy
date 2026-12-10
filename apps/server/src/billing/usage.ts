@@ -11,7 +11,7 @@ import {
 	type UsageRecordFields,
 } from "@alchemy/db/models/usage-record.model";
 import type { ServerStatus } from "@alchemy/shared/api";
-import type { UsageMeterState } from "@alchemy/shared/plans";
+import type { PriceZoneId, UsageMeterState } from "@alchemy/shared/plans";
 import { nextMonthStart } from "@alchemy/shared/usage-cap";
 import type { Types } from "mongoose";
 
@@ -37,11 +37,16 @@ import {
 	errorUsageState,
 	RESOURCE_BILLED_STATUSES,
 } from "./usage-state";
+import {
+	bucketZone,
+	serverLocations,
+	USAGE_EVENT_NAME,
+	usageEventName,
+} from "./usage-zones";
 
 const log = createLogger("billing.usage");
 
 export const USAGE_TICK_MS = 5 * 60_000;
-export const USAGE_EVENT_NAME = "gameserver.runtime";
 const MINUTE_MS = 60_000;
 /**
  * Longest gap billed in one advance (7 days). A longer gap (an outage of
@@ -280,6 +285,10 @@ export class UsageMeter {
 			.sort({ periodStart: 1 })
 			.lean<UsageRecordLean[]>()
 			.exec();
+		// Running minutes are reported per price zone (`usageEventName`).
+		const locations = await serverLocations(
+			records.map((record) => record.serverId)
+		);
 		let sent = 0;
 		for (let i = 0; i < records.length; i += RECORDS_PER_BATCH) {
 			const batch = records.slice(i, i + RECORDS_PER_BATCH);
@@ -293,7 +302,9 @@ export class UsageMeter {
 					return markFailed(failing, error, now, rejectedAlone);
 				},
 				send: async (sending) => {
-					const events = sending.flatMap((record) => usageEvents(record, now));
+					const events = sending.flatMap((record) =>
+						usageEvents(record, now, bucketZone(locations, record.serverId))
+					);
 					if (events.length > 0) {
 						await this.polar.events.ingest({ events });
 					}
@@ -730,10 +741,16 @@ async function markFailed(
  * Events of a record's in-flight segment. The id is deterministic per
  * (server, bucket, plan, state, segment total), so resends dedupe in Polar;
  * the plan segment keeps two plan buckets of one hour from colliding.
- * Exported for the test that pins the event shape existing Polar meters
- * and unreported records depend on.
+ * Running minutes outside Europe go under the zone's event name and carry
+ * the zone (`usageEventName`); everything else is unchanged. Exported for
+ * the test that pins the event shape existing Polar meters and unreported
+ * records depend on.
  */
-export function usageEvents(record: UsageRecordLean, now: Date) {
+export function usageEvents(
+	record: UsageRecordLean,
+	now: Date,
+	zone: PriceZoneId = "eu"
+) {
 	const serverId = record.serverId.toString();
 	const bucket = record.periodStart.toISOString();
 	const scope = record.planScopedIds
@@ -763,18 +780,22 @@ export function usageEvents(record: UsageRecordLean, now: Date) {
 	];
 	return pending
 		.filter(([, , minutes]) => minutes > 0)
-		.map(([state, total, minutes]) => ({
-			externalCustomerId: record.userId,
-			externalId: `${scope}:${state}:${total}`,
-			metadata: {
-				minutes,
-				planId: record.planId ?? "",
-				serverId,
-				state,
-			},
-			name: USAGE_EVENT_NAME,
-			timestamp: now,
-		}));
+		.map(([state, total, minutes]) => {
+			const name = usageEventName(state, zone);
+			return {
+				externalCustomerId: record.userId,
+				externalId: `${scope}:${state}:${total}`,
+				metadata: {
+					minutes,
+					planId: record.planId ?? "",
+					serverId,
+					state,
+					...(name === USAGE_EVENT_NAME ? {} : { zone }),
+				},
+				name,
+				timestamp: now,
+			};
+		});
 }
 
 /**

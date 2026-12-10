@@ -6,7 +6,7 @@ import { createLogger, errorMessage } from "../lib/logger";
 import type { AccountAddonRow, AccountAddonStore } from "./account-addon-store";
 import { usageServersGoneAt } from "./account-paid-servers";
 import { reportBatch, usageBackoffMs, writtenOff } from "./polar-report";
-import { USAGE_EVENT_NAME } from "./usage";
+import { USAGE_EVENT_NAME } from "./usage-zones";
 
 const log = createLogger("billing.account-addons");
 

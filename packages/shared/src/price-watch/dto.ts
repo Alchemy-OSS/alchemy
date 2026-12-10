@@ -36,14 +36,14 @@ export type PriceWatchSummary = z.infer<typeof PriceWatchSummarySchema>;
 export const PriceWatchItemSchema = z.object({
 	costCents: z.number(),
 	field: z.string(),
-	id: z.string(),
-	key: z.string(),
 	/**
 	 * The margin below which the item pauses its unit: 2% after every fee
 	 * for a monthly cap, 10% gross otherwise (absent on items stored before
 	 * pricing v3: 10%).
 	 */
 	floor: z.number().optional(),
+	id: z.string(),
+	key: z.string(),
 	kind: z.enum(["plan", "addon"]),
 	margin: z.number(),
 	/** Whether its unit is paused for new sales. */

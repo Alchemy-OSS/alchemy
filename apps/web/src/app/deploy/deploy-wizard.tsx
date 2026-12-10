@@ -14,15 +14,9 @@ import {
 	type PlanId,
 } from "@alchemy/shared/plans";
 import { trialSupportsGame } from "@alchemy/shared/trial";
-import { TURNSTILE_ACTIONS } from "@alchemy/shared/turnstile";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-} from "@alchemy/ui/components/alert";
 import { Button } from "@alchemy/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, MailWarning } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
 	type Dispatch,
@@ -34,7 +28,6 @@ import {
 } from "react";
 import { toast } from "sonner";
 
-import { TurnstileWidget } from "@/components/turnstile-widget";
 import { XpromoCard } from "@/components/xpromo";
 import { api } from "@/lib/api";
 import {
@@ -45,7 +38,7 @@ import {
 import { firstBootText } from "@/lib/copy";
 import { errorMessage } from "@/lib/errors";
 import { eulaRequiredError, gameEula } from "@/lib/eula";
-import { type BillingMode, defaultPlanFor } from "@/lib/plans-view";
+import { type BillingMode, defaultPlanFor, serverPlan } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { rememberServer } from "@/lib/server-cache";
@@ -91,6 +84,7 @@ import {
 import { CapacityNotice } from "./sold-out-options";
 import { StepRegion } from "./step-region";
 import { Stepper, stepForErrors, stepValues } from "./stepper";
+import { TrialChecks } from "./trial-checks";
 
 const FORM_ID = "deploy-wizard-form";
 
@@ -102,42 +96,6 @@ function submitLabelFor(billingMode: BillingMode, trial: boolean): string {
 	return trial || billingMode === "free"
 		? "Deploy server"
 		: "Continue to checkout";
-}
-
-/** Extra checks on the last step of a trial draft: verified email and Turnstile (v4 F10). */
-function TrialChecks({
-	emailVerified,
-	siteKey,
-	onToken,
-	resetKey,
-}: {
-	emailVerified: boolean;
-	siteKey: string | null;
-	onToken: (token: string | null) => void;
-	resetKey: number;
-}) {
-	return (
-		<div className="mt-8 grid gap-4 pt-6">
-			<h3 className="font-medium text-sm">Verification</h3>
-			{emailVerified ? null : (
-				<Alert>
-					<MailWarning />
-					<AlertTitle>Verify your email first</AlertTitle>
-					<AlertDescription>
-						Open the link we sent you, then come back to deploy.
-					</AlertDescription>
-				</Alert>
-			)}
-			{siteKey ? (
-				<TurnstileWidget
-					action={TURNSTILE_ACTIONS.createServer}
-					onToken={onToken}
-					resetKey={resetKey}
-					siteKey={siteKey}
-				/>
-			) : null}
-		</div>
-	);
 }
 
 /** Toast for a draft that failed validation. */
@@ -310,6 +268,8 @@ export function DeployWizard() {
 	const game = draft.gameId ? getGame(draft.gameId) : undefined;
 	const plan = draft.planId ? getPlan(draft.planId) : undefined;
 	const location = LOCATION_LIST.find((l) => l.id === draft.location);
+	// The summary and checkout total charge the chosen location's price.
+	const pricedPlan = serverPlan(draft);
 
 	// A successful create always navigates away; stay busy until it does so a
 	// second click during the (slow) redirect cannot create a duplicate server.
@@ -624,7 +584,7 @@ export function DeployWizard() {
 					name={draft.name}
 					onSubmit={submit}
 					pending={busy}
-					plan={plan}
+					plan={pricedPlan}
 					staticIp={staticIp}
 					submitLabel={submitLabel}
 				/>
@@ -636,7 +596,7 @@ export function DeployWizard() {
 				game={game}
 				isLastStep={step === 3}
 				pending={busy}
-				plan={plan}
+				plan={pricedPlan}
 				staticIp={staticIp === true}
 				submitLabel={submitLabel}
 			/>

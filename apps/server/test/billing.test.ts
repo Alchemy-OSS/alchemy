@@ -9,7 +9,7 @@ import {
 	usageBackoffMs,
 } from "../src/billing/polar-report";
 import { BillingService } from "../src/billing/service";
-import { USAGE_EVENT_NAME, UsageMeter } from "../src/billing/usage";
+import { UsageMeter } from "../src/billing/usage";
 import { JobQueue } from "../src/provisioner/queue";
 import { ServerBus } from "../src/realtime/bus";
 import { ServerStore } from "../src/services/server-store";
@@ -368,7 +368,7 @@ describe("billing (mongo)", () => {
 				args: { events: { name: string; metadata: { state: string } }[] };
 			};
 			const { events } = ingest.args;
-			expect(events.every((e) => e.name === USAGE_EVENT_NAME)).toBe(true);
+			expect(events.every((e) => e.name === "gameserver.runtime")).toBe(true);
 			expect(events.map((e) => e.metadata.state).sort()).toEqual([
 				"hibernated",
 				"running",

@@ -7,10 +7,14 @@ import {
 import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { GAME_LIST, type GameDefinition } from "@alchemy/shared/games";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
+import type { LocationInfo } from "@alchemy/shared/locations";
+import {
+	currentOpenLocations,
+	openLocationList,
+	openLocationsOf,
+} from "@alchemy/shared/open-locations";
 import {
 	type LocationId,
-	OPEN_LOCATION_LIST,
-	openLocationsOf,
 	PLAN_LIST,
 	type Plan,
 	planSupportsGame,
@@ -58,7 +62,13 @@ export interface CatalogResponse {
 	features?: CatalogFeatures;
 	games: GameDefinition[];
 	/** The open regions only (`isLocationOpen`); closed ones are never listed. */
-	locations: typeof OPEN_LOCATION_LIST;
+	locations: LocationInfo[];
+	/**
+	 * The ids of the open locations (`openLocationsFor` at API start;
+	 * optional, new): clients install them (`installCatalogPrices`), so their
+	 * `isLocationOpen` follows the API.
+	 */
+	openLocations?: LocationId[];
 	/** Plans that can run at least one game. */
 	plans: (Plan & { supportedGames: string[] })[];
 	/** The live price book (optional, new; clients install it). */
@@ -83,7 +93,8 @@ export function buildCatalog(billingMode: BillingMode): CatalogResponse {
 	return {
 		billingMode: billingMode === "disabled" ? "free" : billingMode,
 		games: GAME_LIST,
-		locations: OPEN_LOCATION_LIST,
+		locations: openLocationList(),
+		openLocations: [...currentOpenLocations()],
 		plans,
 	};
 }
@@ -143,16 +154,18 @@ export function createCatalogRoutes(deps: AppDeps) {
 		addons: catalogAddons(config),
 		features: catalogFeatures(config),
 	});
-	// Rebuilt when the price book changes (the plan and add-on prices
-	// follow the live book; see `@alchemy/shared/price-book`).
+	// Rebuilt when the price book or the open locations change (the plan
+	// and add-on prices follow the live book; see `@alchemy/shared/price-book`).
 	let built: {
 		book: PriceBook;
 		catalog: ReturnType<typeof buildFullCatalog>;
+		open: readonly LocationId[];
 	} | null = null;
 	const currentCatalog = () => {
 		const book = currentPriceBook();
-		if (!built || built.book !== book) {
-			built = { book, catalog: buildFullCatalog() };
+		const open = currentOpenLocations();
+		if (!built || built.book !== book || built.open !== open) {
+			built = { book, catalog: buildFullCatalog(), open };
 		}
 		return built.catalog;
 	};

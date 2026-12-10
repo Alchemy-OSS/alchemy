@@ -29,7 +29,10 @@ import {
   gameStopTimeoutSeconds,
   getGame,
 } from "@alchemy/shared/games";
+import { planServerTypeIn } from "@alchemy/shared/hetzner-offers";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
+import { zoneLocation } from "@alchemy/shared/location-prices";
+import { EU_LOCATIONS, PRICE_ZONE_LIST } from "@alchemy/shared/locations";
 import { SLACK_SECTION_MAX_CHARS } from "@alchemy/shared/notifications";
 import {
   PLATFORM_ALERT_CHECK_INTERVAL_MS,
@@ -43,11 +46,11 @@ import {
   formatCents,
   gameMemoryMb,
   getPlan,
+  isLocationOpen,
   type LocationId,
   type LocationInfo,
   MIN_BILLED_RUNNING_MINUTES_PER_VM,
-  OPEN_LOCATION_LIST,
-  openLocationsOf,
+  openLocationList,
   PLAN_LIST,
   type Plan,
   planSupportsGame,
@@ -91,24 +94,57 @@ export function selectPlans(selection: PlanSelection): Plan[] {
   }
 }
 
+/**
+ * A plan as sold in Europe: the base prices, vCPU and EU locations. Other
+ * locations multiply the prices by Hetzner's ratio there (`planPricesIn`).
+ */
 export interface PlanRow {
   cpu: string;
   hibernated: string;
   id: string;
+  /** The open EU locations that sell the plan. */
   locations: string;
   memory: string;
   monthly: string;
   name: string;
   running: string;
+  /** "cpx22 (United States: cpx21)": each open price zone's own server type. */
   serverType: string;
   /** "Sold" or "Existing servers only (move to Large for free)". */
   status: string;
   volume: string;
 }
 
-function locationCodes(locations: readonly LocationId[]): string {
-  const open = openLocationsOf(locations);
+function euLocationCodes(plan: Plan): string {
+  const open = EU_LOCATIONS.filter(
+    (location: LocationId) =>
+      plan.locations.includes(location) && isLocationOpen(location),
+  );
   return open.length > 0 ? open.join(", ") : "none";
+}
+
+/**
+ * The Hetzner server type of a plan in every open price zone: "cpx22" when
+ * it is the same everywhere, otherwise the Europe type followed by the open
+ * zones that differ, "cpx22 (United States: cpx21)". A closed zone (no open
+ * location) is left out, so the docs never name a region nobody can use.
+ */
+export function planServerTypes(plan: Plan): string {
+  const [europe, ...others] = PRICE_ZONE_LIST.filter((zone) =>
+    zone.locations.some(isLocationOpen),
+  ).map((zone) => ({
+    name: zone.name,
+    type: planServerTypeIn(plan, zoneLocation(zone)),
+  }));
+  if (!europe) {
+    return plan.hetznerServerType;
+  }
+  const differing = others
+    .filter((zone) => zone.type !== europe.type)
+    .map((zone) => `${zone.name}: ${zone.type}`);
+  return differing.length > 0
+    ? `${europe.type} (${differing.join(", ")})`
+    : europe.type;
 }
 
 export function planRow(plan: Plan): PlanRow {
@@ -125,12 +161,12 @@ export function planRow(plan: Plan): PlanRow {
     cpu: `${plan.vcpu} ${plan.dedicatedCpu ? "dedicated" : "shared"}`,
     hibernated: formatHourlyCents(plan.priceHibernatedHourlyCents),
     id: plan.id,
-    locations: locationCodes(plan.locations),
+    locations: euLocationCodes(plan),
     memory: formatMemoryGb(plan.memoryMb),
     monthly: formatCents(plan.priceMonthlyCents),
     name: plan.name,
     running: formatHourlyCents(plan.priceHourlyCents),
-    serverType: plan.hetznerServerType,
+    serverType: planServerTypes(plan),
     status,
     volume: `${plan.volumeGb} GB`,
   };
@@ -147,7 +183,7 @@ export interface LocationRow {
 
 /** The open regions only (`isLocationOpen`); closed ones are not documented. */
 export function locationRows(
-  locations: readonly LocationInfo[] = OPEN_LOCATION_LIST,
+  locations: readonly LocationInfo[] = openLocationList(),
 ): LocationRow[] {
   return locations.map((location) => ({
     city: location.city,

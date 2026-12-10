@@ -74,9 +74,11 @@ For `apps/fumadocs`, also run `bun run build`: the docs tables are generated fro
 - **Routes:** after changing a route or schema in `packages/shared/src/openapi.ts`,
   run `bun run --cwd apps/fumadocs generate:openapi` and commit the regenerated docs
   reference.
-- **Prices:** never change a price in `packages/shared/src/plans.ts` without running
-  `bun scripts/check-unit-economics.ts` against live Hetzner prices. Every price on
-  sale must keep at least a 10% margin.
+- **Prices:** never change a price in `packages/shared/src/plans.ts` or the Hetzner
+  offer table in `packages/shared/src/hetzner-offers.ts` (which sets the US and
+  Singapore prices) without running `bun scripts/check-unit-economics.ts` against
+  live Hetzner prices. Every price on sale must keep at least a 10% margin, in
+  every price zone.
 - **Legal text:** a material change to the Terms, Privacy, Acceptable Use or Refund
   templates needs counsel's review and a bump of `LEGAL_VERSION` in
   `packages/shared/src/legal.ts`.
