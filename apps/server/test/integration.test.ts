@@ -93,7 +93,10 @@ function makeWorld() {
 function createServer(
 	fields: Partial<Record<string, unknown>> = {}
 ): Promise<GameServerDoc> {
+	const { billing, ...rest } = fields;
 	return GameServer.create({
+		// Money review #13: no default mode on the record; free unless named.
+		billing: { mode: "free", ...(billing as Record<string, unknown>) },
 		desiredState: "running",
 		gameId: "minecraft-java",
 		location: "fsn1",
@@ -102,7 +105,7 @@ function createServer(
 		slug: `mc-${Math.random().toString(36).slice(2, 10)}`,
 		status: "queued",
 		userId: "user-1",
-		...fields,
+		...rest,
 	});
 }
 

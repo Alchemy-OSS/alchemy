@@ -995,6 +995,61 @@ export class OffsiteBackupService {
 			return await sweepOffsiteStorage(s3, now, (serverId, record) =>
 				this.deleteRemote(serverId, record)
 			);
+<<<<<<< HEAD
+=======
+			const deleted = await GameServer.find({
+				deletedAt: { $lte: cutoff },
+				status: "deleted",
+			})
+				.select({ _id: 1 })
+				.lean()
+				.exec();
+			for (const server of deleted) {
+				// Money review #2: the final backup of a server deleted for
+				// non-payment stays until its retention ends (`expiresAt`).
+				const owned = {
+					$nor: [{ expiresAt: { $gt: now }, keepAfterServerDeleted: true }],
+					serverId: server._id,
+				};
+				const records = await BackupRecord.find(owned)
+					.lean<RecordLean[]>()
+					.exec();
+				for (const record of records) {
+					if (record.s3Key) {
+						await s3.deleteObject(record.s3Key).catch(() => undefined);
+						result.orphaned += 1;
+					}
+				}
+				await BackupRecord.deleteMany(owned).exec();
+			}
+			const staleBefore =
+				now.getTime() - STALE_MULTIPART_UPLOAD_HOURS * HOUR_MS;
+			// Copies interrupted by a restart: back to ready (their upload is aborted below).
+			await BackupRecord.updateMany(
+				{
+					status: { $in: ["uploading", "fetching"] },
+					updatedAt: { $lte: new Date(staleBefore) },
+				},
+				{ $set: { status: "ready", uploadId: null } }
+			).exec();
+			const uploads = await s3.listMultipartUploads(s3.config.prefix);
+			for (const upload of uploads) {
+				if (upload.initiated.getTime() > staleBefore) {
+					continue;
+				}
+				const tracked = await BackupRecord.exists({
+					status: "uploading",
+					uploadId: upload.uploadId,
+				}).exec();
+				if (!tracked) {
+					await s3
+						.abortMultipartUpload(upload.key, upload.uploadId)
+						.catch(() => undefined);
+					result.aborted += 1;
+				}
+			}
+			log.info("backup sweep finished", result);
+>>>>>>> origin/eng/money-billing
 		} finally {
 			await releasePlatformLock(SWEEP_LOCK, this.instanceId).catch(
 				() => undefined

@@ -1,6 +1,15 @@
 import { serverStaticIp } from "@alchemy/db/dto";
 import { getAddon, STATIC_IP_ADDON } from "@alchemy/shared/addons";
+<<<<<<< HEAD
 import { assertStartsAllowed } from "../lib/starts-paused";
+=======
+import {
+	isLegacyStaticIp,
+	legacyStaticIpBilled,
+} from "@alchemy/shared/static-ip-notice";
+
+import { ApiHttpError } from "../lib/errors";
+>>>>>>> origin/eng/money-billing
 import { assertConsent } from "../services/account-state";
 import { logActivity } from "../services/activity";
 import {
@@ -52,7 +61,15 @@ const planStaticIp: AddonHandler["plan"] = async (
 		on: current,
 		set: {},
 	};
-	if (enabled === undefined || enabled === current) {
+	// Money review #5: a pre-v5 server keeps its Floating IP by buying the
+	// add-on (subscription billing), although it reads as on already.
+	const buyLegacy =
+		enabled === true &&
+		isLegacyStaticIp(server) &&
+		server.billing?.mode === "subscription" &&
+		deps.billing.enabled &&
+		!server.billing?.staticIpSubscriptionId;
+	if (enabled === undefined || (enabled === current && !buyLegacy)) {
 		return out;
 	}
 	// Starts paused: the switch restarts a running server (hibernate + wake),
@@ -71,7 +88,8 @@ const planStaticIp: AddonHandler["plan"] = async (
 	}
 	assertStaticIpAllowed(server, deps.config);
 	await assertConsent(user.id);
-	if (await deps.capacity.blockingNeeded({ floating_ips: 1 })) {
+	// A pre-v5 server already has its Floating IP.
+	if (!buyLegacy && (await deps.capacity.blockingNeeded({ floating_ips: 1 }))) {
 		throw capacityUnavailable({
 			location: server.location,
 			planId: server.planId,
@@ -136,11 +154,13 @@ export const staticIpHandler: AddonHandler = {
 	label: "Static IP",
 	meter: {
 		// Billed in every state while on. Pre-v5 servers (no stored flag)
-		// keep their Floating IP free.
-		billed: (server) => server.staticIp === true && serverStaticIp(server),
+		// are billed once their owner's notice period is over (money review #5).
+		billed: (server) =>
+			(server.staticIp === true && serverStaticIp(server)) ||
+			legacyStaticIpBilled(server, new Date()),
 		legacyJournalKey: "staticIp",
 		recordKey: "StaticIp",
-		select: { staticIp: 1, trial: 1 },
+		select: { "billing.staticIpNoticeAt": 1, staticIp: 1, trial: 1 },
 	},
 	offered: staticIpAddonOffered,
 	plan: planStaticIp,
@@ -171,12 +191,12 @@ export const staticIpHandler: AddonHandler = {
 		},
 		/** v5 B2: the add-on was paid: queue the redeploy that creates the Floating IP. */
 		onPaid: async (deps, updated, subscriptionId) => {
-			const applied = await applyStaticIpToStack(
-				deps,
-				updated,
-				"static IP enabled"
-			);
-			const restart = applied.apply === "restart";
+			// Money review #5: a pre-v5 server that bought the add-on already
+			// has its Floating IP: nothing to apply, no restart.
+			const applied = updated.hetzner?.floatingIpId
+				? null
+				: await applyStaticIpToStack(deps, updated, "static IP enabled");
+			const restart = applied?.apply === "restart";
 			await logActivity({
 				message: restart
 					? "Static IP add-on enabled; the server restarts (hibernate + wake) to apply it"

@@ -176,7 +176,9 @@ export const EXTRA_STORAGE_ADDON: AddonDefinition & {
 /**
  * `ServerAddonDto.unavailableReason` (and the `reason` detail of the 409
  * `addon_plan_type_unavailable`): the server's kind of billing cannot
- * carry an add-on paid with the plan yet (subscription billing).
+ * carry an add-on paid with the plan (subscription billing: Polar bills a
+ * meter per customer, not per subscription, see `plan-billing.ts` in the
+ * API server). Clients leave such an add-on out.
  */
 export const ADDON_UNAVAILABLE_PLAN_TYPE = "plan_type";
 
@@ -204,7 +206,7 @@ export const ServerAddonDtoSchema = z.object({
 	/**
 	 * Why it cannot be added here when `available` is false (optional,
 	 * new): {@link ADDON_UNAVAILABLE_PLAN_TYPE} when the server's kind of
-	 * billing cannot carry the add-on yet (subscription billing). A plain
+	 * billing cannot carry the add-on (subscription billing). A plain
 	 * string so older clients parse newer reasons.
 	 */
 	unavailableReason: z.string().optional(),
