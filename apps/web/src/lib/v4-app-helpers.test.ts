@@ -10,11 +10,6 @@ import {
 } from "@alchemy/shared/fleet";
 import { GAMES } from "@alchemy/shared/games";
 import { PERMISSIONS } from "@alchemy/shared/permissions";
-import { LAUNCH_LOCATIONS } from "@alchemy/shared/locations";
-import {
-	installOpenLocations,
-	openZoneLocations,
-} from "@alchemy/shared/open-locations";
 import { PLANS } from "@alchemy/shared/plans";
 import { TRIAL } from "@alchemy/shared/trial";
 import { availableActions } from "@/components/server-power-actions";
@@ -287,16 +282,8 @@ describe("trial (F10)", () => {
 		};
 		const trial = withTrial(draft, true);
 		expect(trial.planId).toBe(TRIAL.planId);
-		// Ashburn is closed until the US zone opens: the pick is cleared.
+		// The trial plan is not sold in every region: incompatible picks are cleared.
 		expect(trial.location).toBeNull();
-		// The trial plan is sold in every open region: once the US opens,
-		// the pick is kept.
-		installOpenLocations(openZoneLocations(["eu", "us"]));
-		try {
-			expect(withTrial(draft, true).location).toBe("ash");
-		} finally {
-			installOpenLocations(LAUNCH_LOCATIONS);
-		}
 		// v5 B7: Minecraft also needs the EULA accepted.
 		const built = buildCreateInput({
 			...trial,

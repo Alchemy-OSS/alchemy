@@ -49,11 +49,7 @@ import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { PriceTag } from "@/components/price-tag";
 import { PublicPlayAlert } from "@/components/public-play-alert";
 import { planInStockAnywhere, planStock } from "@/lib/availability";
-import {
-	BILLED_PER_STARTED_HOUR,
-	firstBootText,
-	USAGE_MINIMUM_NOTE,
-} from "@/lib/copy";
+import { firstBootText } from "@/lib/copy";
 import { formatMemory } from "@/lib/format";
 import { PICKER_GAMES } from "@/lib/game-catalog";
 import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
@@ -62,6 +58,7 @@ import {
 	isFreeBilling,
 	isRecommendedPlan,
 	planPriceLabel,
+	planStepPriceNote,
 } from "@/lib/plans-view";
 import {
 	gameWakesOnConnect,
@@ -277,12 +274,7 @@ export function StepPlan({
 				})}
 			</div>
 			<p className="mt-3 text-[13px] text-muted-foreground">
-				{region
-					? `Prices in ${region.city}.`
-					: "Prices in Europe. The United States and Singapore cost more; the next step shows each region's price."}
-				{billingMode === "usage"
-					? ` ${BILLED_PER_STARTED_HOUR} ${USAGE_MINIMUM_NOTE}`
-					: null}
+				{planStepPriceNote(region, billingMode)}
 			</p>
 			<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
 		</fieldset>

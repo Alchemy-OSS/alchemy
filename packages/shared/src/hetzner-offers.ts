@@ -209,9 +209,9 @@ export function planOfferIn(
 	plan: Pick<Plan, "id">,
 	location: LocationId
 ): HetznerOffer {
-	const offer = planOfferInZone(plan, priceZoneOf(location).id);
+	const zoneOffer = planOfferInZone(plan, priceZoneOf(location).id);
 	const prices = HETZNER_LOCATION_PRICES[location]?.[plan.id];
-	return prices ? { ...offer, ...prices } : offer;
+	return prices ? { ...zoneOffer, ...prices } : zoneOffer;
 }
 
 /**

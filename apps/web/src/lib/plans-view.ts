@@ -2,6 +2,7 @@ import type { GameDefinition } from "@alchemy/shared/games";
 import { planInLocation } from "@alchemy/shared/location-prices";
 import { openLocationList } from "@alchemy/shared/open-locations";
 import {
+	BASE_PRICE_ZONE,
 	formatCents,
 	getPlan,
 	type LocationId,
@@ -18,6 +19,7 @@ import {
 	SELLABLE_PLAN_LIST,
 } from "@alchemy/shared/plans";
 
+import { BILLED_PER_STARTED_HOUR, USAGE_MINIMUM_NOTE } from "@/lib/copy";
 import { formatRate } from "@/lib/format";
 
 export type BillingMode = "subscription" | "usage" | "free";
@@ -236,6 +238,32 @@ export function regionCitiesSummary(): string {
 				: `${name} (${joinList(cities)})`;
 		})
 	);
+}
+
+/**
+ * The deploy plan step's price line. With a region chosen, its prices; with
+ * none yet, the Europe base, naming only the open regions that cost more
+ * (none at launch, when Europe sells in Helsinki alone). Usage billing adds
+ * the hourly rule and the monthly minimum.
+ */
+export function planStepPriceNote(
+	region: Pick<LocationInfo, "city"> | undefined,
+	billing: BillingMode
+): string {
+	const pricier = openPriceZones()
+		.filter((zone) => zone.id !== BASE_PRICE_ZONE)
+		.map((zone) => (zone.id === "us" ? `the ${zone.name}` : zone.name));
+	let note = "Prices in Europe.";
+	if (region) {
+		note = `Prices in ${region.city}.`;
+	} else if (pricier.length > 0) {
+		const names = joinList(pricier);
+		const verb = pricier.length === 1 ? "costs" : "cost";
+		note = `${note} ${names.charAt(0).toUpperCase()}${names.slice(1)} ${verb} more; the next step shows each region's price.`;
+	}
+	return billing === "usage"
+		? `${note} ${BILLED_PER_STARTED_HOUR} ${USAGE_MINIMUM_NOTE}`
+		: note;
 }
 
 /**

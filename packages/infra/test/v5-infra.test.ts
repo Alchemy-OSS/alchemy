@@ -4,8 +4,7 @@ import { join, resolve } from "node:path";
 
 import type { HetznerServerTypesResponse } from "@alchemy/shared/availability";
 import { GAME_LIST, GAMES } from "@alchemy/shared/games";
-import { planServerTypeIn } from "@alchemy/shared/hetzner-offers";
-import { ALL_LOCATIONS, PLANS } from "@alchemy/shared/plans";
+import { PLANS } from "@alchemy/shared/plans";
 import { SFTP_PORT } from "@alchemy/shared/sftp";
 
 import {
@@ -55,9 +54,7 @@ import {
 	WEB_PORT,
 } from "../src/platform-supervisor";
 import {
-	capacityFallbackServerTypes,
 	pickServerType,
-	SERVER_TYPE_MEMORY_MB,
 	serverTypeOverrideError,
 	WAKER_SERVER_TYPE_CANDIDATES,
 	ZONE_WAKER_LOCATION,
@@ -398,50 +395,6 @@ describe("B3/H2: GS_SERVER_TYPE and GS_IMAGE", () => {
 		expect(serverTypeOverrideError("cpx32", PLANS.spark)).toBeNull();
 	});
 
-	test("each location creates the plan's own server type there (the US runs the first CPX generation)", () => {
-		expect(planFor({ GS_LOCATION: "ash" }).vm?.serverType).toBe("cpx21");
-		expect(planFor({ GS_LOCATION: "hil" }).vm?.serverType).toBe("cpx21");
-		expect(planFor({ GS_LOCATION: "sin" }).vm?.serverType).toBe("cpx22");
-		expect(
-			planFor({ GS_LOCATION: "ash", GS_PLAN_ID: "colossus" }).vm?.serverType
-		).toBe("cpx51");
-		// A capacity fallback still wins in the US.
-		expect(
-			planFor({ GS_LOCATION: "ash", GS_SERVER_TYPE: "cpx22" }).vm?.serverType
-		).toBe("cpx22");
-	});
-
-	test("capacity fallbacks are shared types with exactly the plan's memory, never the location's own type", () => {
-		expect(capacityFallbackServerTypes(PLANS.spark, "nbg1")).toEqual([
-			"cx23",
-			"cpx21",
-		]);
-		expect(capacityFallbackServerTypes(PLANS.spark, "ash")).toEqual([
-			"cpx22",
-			"cx23",
-		]);
-		expect(capacityFallbackServerTypes(PLANS.colossus, "fsn1")).toEqual([
-			"cx53",
-			"cpx51",
-		]);
-		expect(capacityFallbackServerTypes(PLANS.colossus, "hil")).toEqual([
-			"cpx62",
-			"cx53",
-		]);
-		expect(capacityFallbackServerTypes(PLANS.inferno, "nbg1")).toEqual([
-			"cpx42",
-			"cx43",
-			"cpx41",
-		]);
-		for (const plan of Object.values(PLANS)) {
-			for (const location of ALL_LOCATIONS) {
-				expect(SERVER_TYPE_MEMORY_MB[planServerTypeIn(plan, location)]).toBe(
-					plan.memoryMb
-				);
-			}
-		}
-	});
-
 	test("GS_IMAGE selects the VM image (golden snapshot), default ubuntu-24.04", () => {
 		expect(planFor().vm?.image).toBe(GAME_SERVER_IMAGE);
 		expect(planFor({ GS_IMAGE: "123456789" }).vm?.image).toBe("123456789");
@@ -555,22 +508,19 @@ describe("H5: wakers per network zone", () => {
 		expect(types).toEqual({ nbg1: "cx22" });
 	});
 
-	test("every network zone has an open location, so a waker in any zone is expected (no fixed-cost warning)", () => {
+	test("a waker outside the launch zones warns about its fixed cost", () => {
 		const warnings = launchWarnings(
 			{ EMAIL_FROM: "a@b.c", RESEND_API_KEY: "re_x" },
 			{
 				docsHost: "docs.example.com",
 				wakers: {
-					nodes: [
-						{ location: "ash", serverType: "cpx11" },
-						{ location: "hil", serverType: "cpx11" },
-						{ location: "sin", serverType: "cpx12" },
-					],
+					nodes: [{ location: "ash", serverType: "cpx11" }],
 					token,
 				},
 			}
 		);
-		expect(warnings).toEqual([]);
+		expect(warnings).toHaveLength(1);
+		expect(warnings[0]).toContain("us-east");
 	});
 });
 

@@ -4,10 +4,19 @@ import {
 	installOpenLocations,
 	openZoneLocations,
 } from "@alchemy/shared/open-locations";
+import { GAMES } from "@alchemy/shared/games";
 import { PLANS, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 
-import { estimatedMonthlyCents } from "@/lib/dashboard";
 import {
+	type DeployDraft,
+	defaultVariables,
+	withTrial,
+} from "@/app/deploy/deploy-state";
+import { estimatedMonthlyCents } from "@/lib/dashboard";
+import { retiredPlanSuccessor } from "@/lib/panel/plan-change";
+import {
+	planRegionsLabel,
+	planStepPriceNote,
 	planZonePrices,
 	regionCitiesSummary,
 	serverPlan,
@@ -142,5 +151,70 @@ describe("a server's price follows its location", () => {
 		};
 		expect(estimatedMonthlyCents({ ...server, location: "ash" })).toBe(4699);
 		expect(estimatedMonthlyCents({ ...server, location: "fsn1" })).toBe(2399);
+	});
+});
+
+describe("plans once the US and Singapore open", () => {
+	test("a plan lists every open region", () => {
+		expect(planRegionsLabel(PLANS.colossus)).toBe(
+			"Europe, United States and Singapore"
+		);
+	});
+
+	test("retired plans move to their successor in every open price zone", () => {
+		const lookup = (id: string) => PLANS[id as "blaze" | "colossus"];
+		// Europe is always billable, its closed locations included.
+		expect(retiredPlanSuccessor(PLANS.inferno, lookup, "fsn1")?.id).toBe(
+			"blaze"
+		);
+		expect(retiredPlanSuccessor(PLANS.inferno, lookup, "ash")?.id).toBe(
+			"blaze"
+		);
+		expect(retiredPlanSuccessor(PLANS.titan, lookup, "sin")?.id).toBe(
+			"colossus"
+		);
+		expect(
+			retiredPlanSuccessor(PLANS.titan, () => undefined, "sin")
+		).toBeNull();
+	});
+
+	test("a trial draft keeps an open US pick", () => {
+		const draft: DeployDraft = {
+			gameId: "minecraft-java",
+			location: "ash",
+			name: "My trial",
+			planId: "blaze",
+			variables: defaultVariables(GAMES["minecraft-java"]),
+		};
+		expect(withTrial(draft, true).location).toBe("ash");
+	});
+
+	test("the plan step names the open regions that cost more", () => {
+		expect(planStepPriceNote(undefined, "subscription")).toBe(
+			"Prices in Europe. The United States and Singapore cost more; the next step shows each region's price."
+		);
+		expect(planStepPriceNote({ city: "Ashburn, VA" }, "subscription")).toBe(
+			"Prices in Ashburn, VA."
+		);
+		expect(planStepPriceNote({ city: "Singapore" }, "usage")).toMatch(
+			/^Prices in Singapore\. Billed per started hour/
+		);
+		installOpenLocations(openZoneLocations(["eu", "us"]));
+		try {
+			expect(planStepPriceNote(undefined, "free")).toBe(
+				"Prices in Europe. The United States costs more; the next step shows each region's price."
+			);
+		} finally {
+			installOpenLocations(openZoneLocations(["eu", "us", "sin"]));
+		}
+		// At launch Europe sells in Helsinki alone: no other region to name.
+		installOpenLocations(LAUNCH_LOCATIONS);
+		try {
+			expect(planStepPriceNote(undefined, "subscription")).toBe(
+				"Prices in Europe."
+			);
+		} finally {
+			installOpenLocations(openZoneLocations(["eu", "us", "sin"]));
+		}
 	});
 });
