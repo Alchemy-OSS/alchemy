@@ -14,6 +14,8 @@ const BILLING_STARTS = new Date(
 	NOTICE.getTime() + STATIC_IP_NOTICE_DAYS * DAY_MS
 );
 const legacy = { billing: { staticIpNoticeAt: NOTICE } };
+/** Subscription text must not offer the add-on or a monthly price. */
+const OFFERS_ADDON = /add the Static IP|a month/;
 
 describe("pre-v5 Floating IPs (money review #5)", () => {
 	test("only servers without the stored flag and not on a trial are pre-v5", () => {
@@ -64,6 +66,6 @@ describe("pre-v5 Floating IPs (money review #5)", () => {
 		);
 		expect(subscription.text).toContain("- Castle");
 		expect(subscription.text).toContain("wake-on-connect turns off");
-		expect(subscription.text).not.toMatch(/add the Static IP|a month/);
+		expect(subscription.text).not.toMatch(OFFERS_ADDON);
 	});
 });

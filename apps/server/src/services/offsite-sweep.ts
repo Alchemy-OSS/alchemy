@@ -62,9 +62,7 @@ export async function sweepOffsiteStorage(
 			$nor: [{ expiresAt: { $gt: now }, keepAfterServerDeleted: true }],
 			serverId: server._id,
 		};
-		const records = await BackupRecord.find(owned)
-			.lean<RecordLean[]>()
-			.exec();
+		const records = await BackupRecord.find(owned).lean<RecordLean[]>().exec();
 		for (const record of records) {
 			if (record.s3Key) {
 				await s3.deleteObject(record.s3Key).catch(() => undefined);

@@ -24,6 +24,8 @@ import { MemoryAccountAddonStore } from "./helpers/memory-account-addon-store";
 
 const SERVER_PAYER: AddonPayer = { accountId: "acct_1", serverId: "srv_1" };
 const ACCOUNT_PAYER: AddonPayer = { accountId: "acct_1", serverId: null };
+/** Words that would promise the add-on later instead of refusing it. */
+const NOT_FINAL = /\byet\b|not available|coming|soon|later|unavailable/i;
 
 async function refusalOf(
 	run: () => Promise<unknown>
@@ -88,9 +90,7 @@ describe("which billing carries an add-on paid with the plan", () => {
 		expect(error.message).toBe(
 			"This add-on can only be added to a server billed by the running hour"
 		);
-		expect(error.message).not.toMatch(
-			/\byet\b|not available|coming|soon|later|unavailable/i
-		);
+		expect(error.message).not.toMatch(NOT_FINAL);
 	});
 });
 
