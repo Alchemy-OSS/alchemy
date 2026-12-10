@@ -27,8 +27,9 @@ import {
  * zone's own prices (`location-prices.ts`):
  *
  * - `BILLING_MODE=disabled`: nothing is billed, the listing is enough.
- * - Usage billing: the listing says the zone's running meters exist in
- *   Polar (the price watch's Polar catalog creates one per plan and zone).
+ * - Usage billing: every sellable plan also needs the zone's running
+ *   meter in Polar (the price watch's Polar sync creates one per plan and
+ *   zone and records it in `polar_catalog`), or the zone stays closed.
  * - Subscription billing: every sellable plan also needs the zone's
  *   product in `POLAR_PRODUCTS` (`spark-sin`, `spark-us`, see
  *   `planZoneSlug`), or the zone stays closed.
@@ -70,6 +71,11 @@ export function parseOpenZones(
 
 /** What the open-location rule reads from the API configuration. */
 export interface ZoneBilling {
+	/**
+	 * Usage billing: the zones whose running meter exists in Polar for every
+	 * sellable plan (ignored in the other modes).
+	 */
+	meteredZones: readonly PriceZoneId[];
 	mode: BillingMode;
 	/** Zones the operator opened (`OPEN_PRICE_ZONES`). */
 	openZones: readonly PriceZoneId[];
@@ -97,6 +103,9 @@ export function zoneClosedReason(
 		if (missing.length > 0) {
 			return `POLAR_PRODUCTS has no product for ${missing.join(", ")}`;
 		}
+	}
+	if (billing.mode === "usage" && !billing.meteredZones.includes(zone)) {
+		return `Polar has no running meters for price zone "${zone}" yet (the price watch's Polar sync creates them)`;
 	}
 	return null;
 }

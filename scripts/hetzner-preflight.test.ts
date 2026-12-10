@@ -5,6 +5,7 @@ import type { HetznerServerTypesResponse } from "../packages/shared/src/availabi
 import {
 	formatPreflight,
 	preflightExitCode,
+	preflightLocations,
 	preflightReport,
 	runPreflight,
 } from "./hetzner-preflight";
@@ -55,12 +56,46 @@ const fixture = (
 	],
 });
 
+/** Every zone opened (`OPEN_PRICE_ZONES=us,sin`). */
+const ALL_OPEN = { locations: preflightLocations("us,sin") };
+
+const EU_WAKER = {
+	candidates: ["cx23", "cpx12", "cpx22"],
+	inStock: "cx23",
+	location: "nbg1",
+	zone: "eu-central",
+};
+
 describe("hetzner-preflight", () => {
-	test("everything in stock passes", () => {
+	test("only Europe is checked unless OPEN_PRICE_ZONES opens more", () => {
+		expect(preflightLocations(undefined)).toEqual(["fsn1", "nbg1", "hel1"]);
+		expect(preflightLocations("")).toEqual(["fsn1", "nbg1", "hel1"]);
+		expect(preflightLocations("sin")).toEqual(["fsn1", "nbg1", "hel1", "sin"]);
+		expect(ALL_OPEN.locations).toEqual([
+			"fsn1",
+			"nbg1",
+			"hel1",
+			"ash",
+			"hil",
+			"sin",
+		]);
+		expect(() => preflightLocations("mars")).toThrow("unknown price zone");
+	});
+
+	test("everything in stock passes (Europe only)", () => {
 		const report = preflightReport(fixture(), NOW);
 		expect(report.soldOut).toEqual([]);
 		expect(report.plansWithoutStock).toEqual([]);
 		expect(report.memoryDrift).toEqual([]);
+		expect(report.available.spark).toEqual(["fsn1", "nbg1", "hel1"]);
+		expect(report.wakers).toEqual([EU_WAKER]);
+		expect(preflightExitCode(report, true)).toBe(0);
+	});
+
+	test("every opened zone is checked, with a waker per network zone", () => {
+		const report = preflightReport(fixture(), NOW, ALL_OPEN);
+		expect(report.soldOut).toEqual([]);
+		expect(report.plansWithoutStock).toEqual([]);
 		expect(report.available.spark).toEqual([
 			"fsn1",
 			"nbg1",
@@ -70,12 +105,7 @@ describe("hetzner-preflight", () => {
 			"sin",
 		]);
 		expect(report.wakers).toEqual([
-			{
-				candidates: ["cx23", "cpx12", "cpx22"],
-				inStock: "cx23",
-				location: "nbg1",
-				zone: "eu-central",
-			},
+			EU_WAKER,
 			{
 				candidates: ["cpx11", "cpx21"],
 				inStock: "cpx11",
@@ -111,13 +141,7 @@ describe("hetzner-preflight", () => {
 				serverType: "cpx42",
 			},
 		]);
-		expect(report.available.blaze).toEqual([
-			"fsn1",
-			"hel1",
-			"ash",
-			"hil",
-			"sin",
-		]);
+		expect(report.available.blaze).toEqual(["fsn1", "hel1"]);
 		expect(preflightExitCode(report, false)).toBe(0);
 		expect(preflightExitCode(report, true)).toBe(1);
 		expect(formatPreflight(report)).toContain(
@@ -125,19 +149,20 @@ describe("hetzner-preflight", () => {
 		);
 	});
 
-	test("a sellable plan with no EU stock at all, or no waker type, fails", () => {
-		const noColossus = preflightReport(
-			fixture({
-				cpx51: { ash: false, hil: false },
-				cpx62: { fsn1: false, hel1: false, nbg1: false, sin: false },
-			}),
-			NOW
-		);
+	test("a sellable plan with no stock in any open location, or no waker type, fails", () => {
+		const noEuColossus = fixture({
+			cpx62: { fsn1: false, hel1: false, nbg1: false, sin: false },
+		});
+		const noColossus = preflightReport(noEuColossus, NOW);
 		expect(noColossus.plansWithoutStock).toEqual(["colossus"]);
 		expect(preflightExitCode(noColossus, false)).toBe(1);
 		expect(formatPreflight(noColossus)).toContain(
-			"FAIL: no stock in any launch location for: colossus"
+			"FAIL: no stock in any open location for: colossus"
 		);
+		// With the US open, its cpx51 still sells Colossus.
+		const usOpen = preflightReport(noEuColossus, NOW, ALL_OPEN);
+		expect(usOpen.plansWithoutStock).toEqual([]);
+		expect(usOpen.available.colossus).toEqual(["ash", "hil"]);
 
 		const noWaker = preflightReport(
 			fixture({
@@ -154,7 +179,8 @@ describe("hetzner-preflight", () => {
 	test("the US is checked on its own server types (cpx21 ...), with their fallbacks", () => {
 		const report = preflightReport(
 			fixture({ cpx21: { ash: false }, cpx22: { ash: true } }),
-			NOW
+			NOW,
+			ALL_OPEN
 		);
 		expect(report.soldOut).toEqual([
 			{
@@ -179,7 +205,7 @@ describe("hetzner-preflight", () => {
 				unavailable_after: "2026-10-01T00:00:00Z",
 			};
 		}
-		const report = preflightReport(response, NOW);
+		const report = preflightReport(response, NOW, ALL_OPEN);
 		expect(report.plansWithoutStock).toContain("spark");
 	});
 
@@ -222,6 +248,22 @@ describe("hetzner-preflight", () => {
 		expect(seen[0]).toContain("/v1/server_types");
 		expect(seen[0]).toContain("Bearer read-only");
 		expect(JSON.parse(result.output).ok).toBe(true);
+		expect(result.report.available.spark).toEqual(["fsn1", "nbg1", "hel1"]);
+
+		page = 0;
+		const opened = await runPreflight({
+			argv: [],
+			env: { HCLOUD_TOKEN: "read-only", OPEN_PRICE_ZONES: "us" },
+			fetch: fetchPages,
+			now: NOW,
+		});
+		expect(opened.report.available.spark).toEqual([
+			"fsn1",
+			"nbg1",
+			"hel1",
+			"ash",
+			"hil",
+		]);
 
 		await expect(runPreflight({ argv: [], env: {} })).rejects.toThrow(
 			"HCLOUD_TOKEN is required"

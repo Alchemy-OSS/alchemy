@@ -617,10 +617,11 @@ waker serves a whole zone, but Hetzner routes at most 20 Floating IPs to
 one server. `PLATFORM_WAKER_LOCATIONS` takes locations, zone names
 (`eu-central` = nbg1) or `<zone>:<n>` (n wakers, one per location of the
 zone, default location first: `eu-central:2` = nbg1 + fsn1); the control
-plane spreads hibernated servers over the live wakers of a zone. Every
-location is open, so `LAUNCH_WAKER_NETWORK_ZONES` covers all four network
-zones (a waker outside it would warn about its fixed cost); add a zone's
-waker once that zone has paid static-IP servers. An existing waker
+plane spreads hibernated servers over the live wakers of a zone. Launch
+with `PLATFORM_WAKER_LOCATIONS=eu-central` only (a waker outside
+`LAUNCH_WAKER_NETWORK_ZONES` warns about its fixed cost). Only Europe is
+open unless `OPEN_PRICE_ZONES` opens more; add another zone's waker once
+that zone is open and has paid static-IP servers. An existing waker
 keeps the type it runs (a type change would replace the VM), a new one
 gets the first in-stock type of `WAKER_SERVER_TYPE_CANDIDATES`;
 `PLATFORM_WAKER_SERVER_TYPE` always wins.

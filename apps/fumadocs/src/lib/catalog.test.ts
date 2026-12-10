@@ -1,7 +1,9 @@
 /// <reference types="bun" />
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 
 import { GAME_LIST, GAMES } from "@alchemy/shared/games";
+import { ALL_LOCATIONS, EU_LOCATIONS } from "@alchemy/shared/locations";
+import { installOpenLocations } from "@alchemy/shared/open-locations";
 import {
   openLocationList,
   PLANS,
@@ -25,6 +27,10 @@ import {
 } from "./catalog";
 
 describe("plan tables", () => {
+  afterEach(() => {
+    installOpenLocations(EU_LOCATIONS);
+  });
+
   test("the default table lists exactly the sellable plans, cheapest first", () => {
     const ids = selectPlans("sellable").map((plan) => plan.id);
     expect(ids).toEqual(SELLABLE_PLAN_LIST.map((plan) => plan.id));
@@ -48,7 +54,7 @@ describe("plan tables", () => {
       memory: "4 GB",
       monthly: "$29.99",
       running: "5.5¢",
-      serverType: "cpx22 (United States: cpx21)",
+      serverType: "cpx22",
       status: "Sold",
       volume: "15 GB",
     });
@@ -56,7 +62,13 @@ describe("plan tables", () => {
     expect(planRow(PLANS.titan).cpu).toBe("8 dedicated");
   });
 
-  test("the server type column shows each price zone's own type", () => {
+  test("only Europe is open by default, so no other zone is named", () => {
+    expect(planServerTypes(PLANS.spark)).toBe("cpx22");
+    expect(planServerTypes(PLANS.colossus)).toBe("cpx62");
+  });
+
+  test("the server type column shows each open price zone's own type", () => {
+    installOpenLocations(ALL_LOCATIONS);
     expect(planServerTypes(PLANS.ember)).toBe("cpx32 (United States: cpx31)");
     expect(planServerTypes(PLANS.blaze)).toBe("cpx42 (United States: cpx41)");
     expect(planServerTypes(PLANS.colossus)).toBe(

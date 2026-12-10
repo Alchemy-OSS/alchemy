@@ -3,19 +3,22 @@
  * CI job). Reads `GET /v1/server_types` (the datacenter endpoints return
  * 410 since 2026-10-01) and reports:
  *
- *   - every sellable plan × launch location (fsn1, nbg1, hel1 where the
- *     plan's type exists) with no stock: new checkouts there are sold out;
+ *   - every sellable plan × open location (Europe: fsn1, nbg1, hel1, plus
+ *     the locations of the zones in `OPEN_PRICE_ZONES`, where the plan's
+ *     type exists; the US runs the first CPX generation) with no stock: new
+ *     checkouts there are sold out;
  *   - for each sold-out pair, the other shared types with the plan's memory
  *     that are in stock (only a wake of an EXISTING server may fall back to
  *     them; plans run on CPX, so in the EU that is the CX type);
- *   - for each launch waker zone, the first in-stock waker candidate;
+ *   - for each network zone of those locations, the first in-stock waker
+ *     candidate;
  *   - drift between the memory table in packages/infra/src/server-types.ts
  *     and Hetzner's.
  *
- *   HCLOUD_TOKEN=… bun scripts/hetzner-preflight.ts [--json] [--strict]
+ *   HCLOUD_TOKEN=… [OPEN_PRICE_ZONES=us,sin] bun scripts/hetzner-preflight.ts [--json] [--strict]
  *
- * Exits 1 when a sellable plan is in stock in no launch location, a launch
- * waker zone has no in-stock candidate, or the memory table drifted
+ * Exits 1 when a sellable plan is in stock in no open location, a waker
+ * zone has no in-stock candidate, or the memory table drifted
  * (`--strict`: also on any sold-out plan × location); 2 on a usage or API
  * error. Read-only; a read-only token is enough.
  */
@@ -34,12 +37,17 @@ import {
 	planAvailabilityFromServerTypes,
 } from "../packages/shared/src/availability";
 import { planServerTypeIn } from "../packages/shared/src/hetzner-offers";
+import { parseOpenZones } from "../packages/shared/src/open-locations";
 import {
-	LAUNCH_LOCATIONS,
+	ALL_LOCATIONS,
+	BASE_PRICE_ZONE,
+	EU_LOCATIONS,
 	LAUNCH_WAKER_NETWORK_ZONES,
 	type LocationId,
 	type NetworkZone,
+	networkZoneOf,
 	type Plan,
+	priceZoneOf,
 	SELLABLE_PLAN_LIST,
 } from "../packages/shared/src/plans";
 
@@ -67,19 +75,36 @@ export interface MemoryDrift {
 }
 
 export interface PreflightReport {
-	/** Plan id -> launch locations in stock. */
+	/** Plan id -> open locations in stock. */
 	available: Record<string, LocationId[]>;
 	checkedAt: string;
 	memoryDrift: MemoryDrift[];
-	/** Sellable plans in stock in no launch location. */
+	/** Sellable plans in stock in no open location. */
 	plansWithoutStock: string[];
 	soldOut: SoldOutPair[];
 	wakers: WakerZoneReport[];
 }
 
-/** Launch locations a plan is sold in (its type exists there). */
-const launchLocationsOf = (plan: Plan): LocationId[] =>
-	LAUNCH_LOCATIONS.filter((location) => plan.locations.includes(location));
+/**
+ * The locations to check: Europe plus the zones `OPEN_PRICE_ZONES` lists
+ * (the API opens such a zone once billing can charge its prices).
+ */
+export const preflightLocations = (
+	openPriceZones: string | undefined
+): LocationId[] => {
+	const zones = [BASE_PRICE_ZONE, ...parseOpenZones(openPriceZones)];
+	return ALL_LOCATIONS.filter((location) =>
+		zones.includes(priceZoneOf(location).id)
+	);
+};
+
+/** The launch waker zones plus the network zone of every checked location. */
+const wakerZonesOf = (locations: readonly LocationId[]): NetworkZone[] => [
+	...new Set<NetworkZone>([
+		...LAUNCH_WAKER_NETWORK_ZONES,
+		...locations.map(networkZoneOf),
+	]),
+];
 
 const memoryDrift = (response: HetznerServerTypesResponse): MemoryDrift[] => {
 	const drift: MemoryDrift[] = [];
@@ -101,22 +126,27 @@ const memoryDrift = (response: HetznerServerTypesResponse): MemoryDrift[] => {
 export function preflightReport(
 	response: HetznerServerTypesResponse,
 	now: Date,
-	plans: readonly Plan[] = SELLABLE_PLAN_LIST
+	{
+		locations = EU_LOCATIONS,
+		plans = SELLABLE_PLAN_LIST,
+	}: { locations?: readonly LocationId[]; plans?: readonly Plan[] } = {}
 ): PreflightReport {
 	const availability = planAvailabilityFromServerTypes(response, now, plans);
 	const available: Record<string, LocationId[]> = {};
 	const soldOut: SoldOutPair[] = [];
 	const plansWithoutStock: string[] = [];
 	for (const plan of plans) {
-		const launch = launchLocationsOf(plan);
+		const sold = locations.filter((location) =>
+			plan.locations.includes(location)
+		);
 		const inStock = (availability[plan.id] ?? []).filter((location) =>
-			launch.includes(location)
+			sold.includes(location)
 		);
 		available[plan.id] = inStock;
 		if (inStock.length === 0) {
 			plansWithoutStock.push(plan.id);
 		}
-		for (const location of launch) {
+		for (const location of sold) {
 			if (inStock.includes(location)) {
 				continue;
 			}
@@ -130,7 +160,7 @@ export function preflightReport(
 			});
 		}
 	}
-	const wakers = LAUNCH_WAKER_NETWORK_ZONES.map((zone): WakerZoneReport => {
+	const wakers = wakerZonesOf(locations).map((zone): WakerZoneReport => {
 		const location = ZONE_WAKER_LOCATION[zone];
 		const candidates = WAKER_SERVER_TYPE_CANDIDATES[location];
 		return {
@@ -187,7 +217,7 @@ export function formatPreflight(report: PreflightReport): string {
 			`  ${pair.planId.padEnd(9)} ${pair.location.padEnd(5)} ${pair.serverType.padEnd(6)} ${fallback}`
 		);
 	}
-	lines.push("", "Wakers (one per launch network zone):");
+	lines.push("", "Wakers (one per open network zone):");
 	for (const waker of report.wakers) {
 		lines.push(
 			`  ${waker.zone.padEnd(12)} ${waker.location.padEnd(5)} ${waker.inStock ?? `NONE of ${waker.candidates.join(", ")} in stock`}`
@@ -204,7 +234,7 @@ export function formatPreflight(report: PreflightReport): string {
 	if (report.plansWithoutStock.length > 0) {
 		lines.push(
 			"",
-			`FAIL: no stock in any launch location for: ${report.plansWithoutStock.join(", ")}`
+			`FAIL: no stock in any open location for: ${report.plansWithoutStock.join(", ")}`
 		);
 	}
 	return lines.join("\n");
@@ -247,7 +277,9 @@ export async function runPreflight(options: {
 		throw new Error("HCLOUD_TOKEN is required (a read-only token is enough)");
 	}
 	const response = await fetchServerTypes({ fetch: options.fetch, token });
-	const report = preflightReport(response, options.now ?? new Date());
+	const report = preflightReport(response, options.now ?? new Date(), {
+		locations: preflightLocations(options.env.OPEN_PRICE_ZONES),
+	});
 	const exitCode = preflightExitCode(report, strict);
 	return {
 		exitCode,

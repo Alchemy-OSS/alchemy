@@ -45,10 +45,10 @@ import {
 } from "../packages/shared/src/api";
 import type { GameId } from "../packages/shared/src/games";
 import { GAMES } from "../packages/shared/src/games";
+import { planPricesIn } from "../packages/shared/src/location-prices";
 import type { LocationId, PlanId } from "../packages/shared/src/plans";
 import {
 	formatCents,
-	LAUNCH_LOCATIONS,
 	LocationIdSchema,
 	PLANS,
 	STATIC_IP_ADDON,
@@ -205,15 +205,11 @@ export function parseSmokeArgs(argv: string[]): SmokeArgs {
 				args.probe = false;
 				break;
 			case "--location": {
+				// Any known location; the API refuses one that is not open.
 				const location = LocationIdSchema.safeParse(value);
-				if (
-					!(
-						location.success &&
-						(LAUNCH_LOCATIONS as readonly string[]).includes(location.data)
-					)
-				) {
+				if (!location.success) {
 					throw new Error(
-						`--location must be a launch location (${LAUNCH_LOCATIONS.join(", ")})\n${USAGE}`
+						`--location must be a location (${LocationIdSchema.options.join(", ")})\n${USAGE}`
 					);
 				}
 				args.location = location.data;
@@ -308,7 +304,7 @@ export function describePlan(
 	const lines = pairs.map((pair) => {
 		const plan = PLANS[pair.planId];
 		const rate =
-			plan.priceHourlyCents +
+			planPricesIn(plan, location).priceHourlyCents +
 			(pair.staticIp ? STATIC_IP_ADDON.priceHourlyCents : 0);
 		hourlyCents += rate;
 		return `  ${pair.label.padEnd(22)} ${GAMES[pair.gameId].name} on ${plan.name} in ${location}${pair.staticIp ? " + Static IP" : ""} (list price ${rate.toFixed(1)}¢/h)`;

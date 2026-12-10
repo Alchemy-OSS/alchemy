@@ -55,8 +55,6 @@ initLogger({
 if (logDrains.kinds.length > 0) {
 	log.info("log drains enabled", { drains: logDrains.kinds });
 }
-// Open locations (OPEN_PRICE_ZONES and the Polar zone products) before any route answers.
-refreshOpenLocations(config);
 const deps = await createServices(config);
 const runtimeState: RuntimeState = {
 	draining: false,
@@ -297,8 +295,13 @@ await deps.priceWatch?.refresh().catch((error) =>
 		error: errorMessage(error),
 	})
 );
-// The price watch's Polar sync may have added the zone products a listed zone waited for.
-refreshOpenLocations(config);
+// Open locations (OPEN_PRICE_ZONES, the Polar zone products and meters)
+// before the HTTP server answers; on a failure only Europe stays open.
+await refreshOpenLocations(config).catch((error) =>
+	log.error("open locations refresh failed; only Europe is open", {
+		error: errorMessage(error),
+	})
+);
 deps.priceWatch?.start();
 watchdog.start();
 // The worker starts after the HTTP server is listening (local agents dial back immediately).

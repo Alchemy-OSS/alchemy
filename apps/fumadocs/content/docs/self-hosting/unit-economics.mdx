@@ -95,8 +95,10 @@ A zone opens when `OPEN_PRICE_ZONES` lists it (`us`, `sin` or `us,sin`) **and**
 billing can charge its own prices:
 
 - `BILLING_MODE=disabled`: the listing is enough.
-- Usage billing: the zone's running meters exist in Polar (the price watch's Polar
-  sync creates them, see [Polar meters](#polar-meters)).
+- Usage billing: the zone's running meter of every sellable plan exists in Polar
+  (the price watch's Polar sync creates them and records them in `polar_catalog`,
+  see [Polar meters](#polar-meters)). The API checks this at start, so a zone whose
+  meters the running sync just created opens on the next restart.
 - Subscription billing: every sellable plan also has the zone's product in
   `POLAR_PRODUCTS` (`spark-us`, `spark-sin` and so on). One missing product keeps
   the zone closed.

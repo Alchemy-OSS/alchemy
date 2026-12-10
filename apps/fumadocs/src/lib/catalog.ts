@@ -108,7 +108,7 @@ export interface PlanRow {
   monthly: string;
   name: string;
   running: string;
-  /** "cpx22 (United States: cpx21)": each price zone's own server type. */
+  /** "cpx22 (United States: cpx21)": each open price zone's own server type. */
   serverType: string;
   /** "Sold" or "Existing servers only (move to Large for free)". */
   status: string;
@@ -124,12 +124,15 @@ function euLocationCodes(plan: Plan): string {
 }
 
 /**
- * The Hetzner server type of a plan in every price zone: "cpx22" when it is
- * the same everywhere, otherwise the Europe type followed by the zones that
- * differ, "cpx22 (United States: cpx21)".
+ * The Hetzner server type of a plan in every open price zone: "cpx22" when
+ * it is the same everywhere, otherwise the Europe type followed by the open
+ * zones that differ, "cpx22 (United States: cpx21)". A closed zone (no open
+ * location) is left out, so the docs never name a region nobody can use.
  */
 export function planServerTypes(plan: Plan): string {
-  const [europe, ...others] = PRICE_ZONE_LIST.map((zone) => ({
+  const [europe, ...others] = PRICE_ZONE_LIST.filter((zone) =>
+    zone.locations.some(isLocationOpen),
+  ).map((zone) => ({
     name: zone.name,
     type: planServerTypeIn(plan, zoneLocation(zone)),
   }));
