@@ -165,11 +165,12 @@ export function pricesMatch(
 			(price) =>
 				price.taxBehavior === want.taxBehavior &&
 				(want.amountType === "fixed"
-				? price.amountType === "fixed" && price.priceAmount === want.priceAmount
-				: price.amountType === "metered_unit" &&
-					price.meterId === want.meterId &&
-					Math.abs(Number(price.unitAmount) - Number(want.unitAmount)) <
-						AMOUNT_TOLERANCE)
+					? price.amountType === "fixed" &&
+						price.priceAmount === want.priceAmount
+					: price.amountType === "metered_unit" &&
+						price.meterId === want.meterId &&
+						Math.abs(Number(price.unitAmount) - Number(want.unitAmount)) <
+							AMOUNT_TOLERANCE)
 		)
 	);
 }

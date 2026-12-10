@@ -9,7 +9,6 @@ import {
 } from "./economics";
 import {
 	billedVmHours,
-	capChurnMargins,
 	cappedMonthCostCents,
 	minimumCapCents,
 	WAKES_PER_DAY_SCENARIOS,

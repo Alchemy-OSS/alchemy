@@ -83,4 +83,5 @@ export const FLEET: GameServerDto[] = [
 	}),
 ];
 
-export const ids = (list: readonly { id: string }[]) => list.map((entry) => entry.id);
+export const ids = (list: readonly { id: string }[]) =>
+	list.map((entry) => entry.id);
