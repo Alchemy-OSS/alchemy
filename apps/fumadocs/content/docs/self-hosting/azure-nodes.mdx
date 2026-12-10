@@ -291,9 +291,9 @@ the agent sees no successful handshake on the name within
 
 Cloudflare proxied records (`NODE_HTTPS_CLOUDFLARE_PROXIED=true`, with
 `provided` or `internal`) on a Free zone: Universal SSL covers only names one
-label below the zone, so `<id>.node.example.com` gets no edge certificate.
-Set `NODE_HTTPS_DOMAIN` to the zone itself (`example.com`, names
-`<id>.example.com`) or use an Advanced certificate for the deeper name.
+label below the zone, so `<id>.node.yourdomain.com` gets no edge certificate.
+Set `NODE_HTTPS_DOMAIN` to the zone itself (`yourdomain.com`, names
+`<id>.yourdomain.com`) or use an Advanced certificate for the deeper name.
 DNS-only `acme` names have no such limit.
 
 ### Node providers

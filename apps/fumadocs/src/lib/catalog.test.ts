@@ -148,7 +148,7 @@ describe("games", () => {
     const ids = GAME_LIST.map((game): string => game.id);
     for (const id of newer) {
       expect(ids).toContain(id);
-      expect(requireGame(id).id).toBe(id);
+      expect<string>(requireGame(id).id).toBe(id);
     }
   });
 

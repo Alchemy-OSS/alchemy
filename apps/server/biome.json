@@ -19,6 +19,6 @@
     "globals": ["Bun"]
   },
   "files": {
-    "includes": ["**", "!src/env.ts"]
+    "includes": ["**", "!src/env.ts", "!dist"]
   }
 }
