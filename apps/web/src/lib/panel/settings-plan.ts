@@ -33,9 +33,7 @@ export function planPlainLine(
  * retired plans that do not are shown as a plain count.
  */
 export function planCpuSpec(plan: Pick<Plan, "dedicatedCpu" | "vcpu">): string {
-	return plan.dedicatedCpu
-		? `${plan.vcpu} vCPU`
-		: `${plan.vcpu} shared vCPU`;
+	return plan.dedicatedCpu ? `${plan.vcpu} vCPU` : `${plan.vcpu} shared vCPU`;
 }
 
 /** "2 shared vCPU · 40 GB system disk", shown only with "Show specs". */

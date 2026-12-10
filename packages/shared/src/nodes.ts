@@ -3,8 +3,6 @@ import { z } from "zod";
 import { NodeAgentHttpsSchema } from "./node-https";
 import { NodeImageSchema } from "./node-image";
 
-export { NODE_IMAGE_PATTERN, NodeImageSchema } from "./node-image";
-
 /**
  * General compute nodes (CEO decision, 8 Dec 2026: Ryu provisions its nodes
  * through Alchemy). A node is one VM that runs the Alchemy agent; its

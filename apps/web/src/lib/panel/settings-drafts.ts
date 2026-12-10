@@ -50,8 +50,7 @@ export function summarizeDrafts(drafts: readonly DraftState[]): DraftSummary {
 		pending: drafts.some((draft) => draft.pending),
 		restarts,
 		saveLabel: restarts ? "Save and restart" : "Save",
-		where:
-			labels.length > 3 ? `${labels.length} sections` : joinWords(labels),
+		where: labels.length > 3 ? `${labels.length} sections` : joinWords(labels),
 	};
 }
 

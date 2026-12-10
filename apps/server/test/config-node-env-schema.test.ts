@@ -14,13 +14,14 @@ import { NODE_API_ENV } from "../src/config-nodes";
  * would silently be off. Every name of the node config must be declared.
  */
 
+const LINE_BREAK = /\r?\n/;
 const schema = readFileSync(join(import.meta.dir, "../.env.schema"), "utf8");
 const declared = new Set(
 	[...schema.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1])
 );
 /** The comment block right above a name's line. */
 const commentOf = (name: string): string => {
-	const lines = schema.split(/\r?\n/);
+	const lines = schema.split(LINE_BREAK);
 	const index = lines.findIndex((line) => line.startsWith(`${name}=`));
 	const block: string[] = [];
 	for (let at = index - 1; at >= 0 && lines[at]?.startsWith("#"); at -= 1) {

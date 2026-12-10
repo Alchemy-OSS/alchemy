@@ -1,22 +1,149 @@
 {
   "elements": [
     { "type": "text", "x": 0, "y": 0, "text": "Awake", "fontSize": 28 },
-    { "type": "ellipse", "id": "players-awake", "x": 0, "y": 70, "width": 130, "height": 64, "label": { "text": "Players", "fontSize": 18 } },
-    { "type": "arrow", "x": 136, "y": 102, "width": 68, "height": 0, "points": [[0, 0], [68, 0]] },
-    { "type": "rectangle", "id": "vm-awake", "x": 210, "y": 60, "width": 210, "height": 84, "roundness": { "type": 3 }, "backgroundColor": "#ebfbee", "fillStyle": "solid", "label": { "text": "Game VM", "fontSize": 20 } },
-    { "type": "line", "x": 315, "y": 148, "width": 0, "height": 40, "points": [[0, 0], [0, 40]] },
-    { "type": "text", "x": 326, "y": 158, "text": "attached", "fontSize": 14, "strokeColor": "#868e96" },
-    { "type": "rectangle", "id": "volume-awake", "x": 210, "y": 192, "width": 210, "height": 72, "roundness": { "type": 3 }, "backgroundColor": "#fff9db", "fillStyle": "solid", "label": { "text": "Volume", "fontSize": 20 } },
-    { "type": "text", "x": 0, "y": 296, "text": "The VM runs the game\nwith the Volume attached.", "fontSize": 16, "strokeColor": "#868e96" },
+    {
+      "type": "ellipse",
+      "id": "players-awake",
+      "x": 0,
+      "y": 70,
+      "width": 130,
+      "height": 64,
+      "label": { "text": "Players", "fontSize": 18 }
+    },
+    {
+      "type": "arrow",
+      "x": 136,
+      "y": 102,
+      "width": 68,
+      "height": 0,
+      "points": [[0, 0], [68, 0]]
+    },
+    {
+      "type": "rectangle",
+      "id": "vm-awake",
+      "x": 210,
+      "y": 60,
+      "width": 210,
+      "height": 84,
+      "roundness": { "type": 3 },
+      "backgroundColor": "#ebfbee",
+      "fillStyle": "solid",
+      "label": { "text": "Game VM", "fontSize": 20 }
+    },
+    {
+      "type": "line",
+      "x": 315,
+      "y": 148,
+      "width": 0,
+      "height": 40,
+      "points": [[0, 0], [0, 40]]
+    },
+    {
+      "type": "text",
+      "x": 326,
+      "y": 158,
+      "text": "attached",
+      "fontSize": 14,
+      "strokeColor": "#868e96"
+    },
+    {
+      "type": "rectangle",
+      "id": "volume-awake",
+      "x": 210,
+      "y": 192,
+      "width": 210,
+      "height": 72,
+      "roundness": { "type": 3 },
+      "backgroundColor": "#fff9db",
+      "fillStyle": "solid",
+      "label": { "text": "Volume", "fontSize": 20 }
+    },
+    {
+      "type": "text",
+      "x": 0,
+      "y": 296,
+      "text": "The VM runs the game\nwith the Volume attached.",
+      "fontSize": 16,
+      "strokeColor": "#868e96"
+    },
 
-    { "type": "line", "x": 470, "y": 0, "width": 0, "height": 340, "points": [[0, 0], [0, 340]], "strokeStyle": "dotted", "strokeColor": "#ced4da" },
+    {
+      "type": "line",
+      "x": 470,
+      "y": 0,
+      "width": 0,
+      "height": 340,
+      "points": [[0, 0], [0, 340]],
+      "strokeStyle": "dotted",
+      "strokeColor": "#ced4da"
+    },
 
     { "type": "text", "x": 520, "y": 0, "text": "Asleep", "fontSize": 28 },
-    { "type": "ellipse", "id": "players-asleep", "x": 520, "y": 70, "width": 130, "height": 64, "label": { "text": "Players", "fontSize": 18 } },
-    { "type": "arrow", "x": 656, "y": 102, "width": 68, "height": 0, "points": [[0, 0], [68, 0]], "strokeStyle": "dashed" },
-    { "type": "rectangle", "id": "waker", "x": 730, "y": 60, "width": 210, "height": 84, "roundness": { "type": 3 }, "backgroundColor": "#e7f5ff", "fillStyle": "solid", "label": { "text": "Waker\nwith the add-on", "fontSize": 18 } },
-    { "type": "rectangle", "id": "vm-asleep", "x": 970, "y": 60, "width": 190, "height": 84, "roundness": { "type": 3 }, "strokeStyle": "dashed", "strokeColor": "#adb5bd", "label": { "text": "Game VM\ndeleted", "fontSize": 18, "strokeColor": "#868e96" } },
-    { "type": "rectangle", "id": "volume-asleep", "x": 730, "y": 192, "width": 210, "height": 72, "roundness": { "type": 3 }, "backgroundColor": "#fff9db", "fillStyle": "solid", "label": { "text": "Volume, kept", "fontSize": 20 } },
-    { "type": "text", "x": 520, "y": 296, "text": "The VM is deleted.\nThe Volume and the address stay.", "fontSize": 16, "strokeColor": "#868e96" }
+    {
+      "type": "ellipse",
+      "id": "players-asleep",
+      "x": 520,
+      "y": 70,
+      "width": 130,
+      "height": 64,
+      "label": { "text": "Players", "fontSize": 18 }
+    },
+    {
+      "type": "arrow",
+      "x": 656,
+      "y": 102,
+      "width": 68,
+      "height": 0,
+      "points": [[0, 0], [68, 0]],
+      "strokeStyle": "dashed"
+    },
+    {
+      "type": "rectangle",
+      "id": "waker",
+      "x": 730,
+      "y": 60,
+      "width": 210,
+      "height": 84,
+      "roundness": { "type": 3 },
+      "backgroundColor": "#e7f5ff",
+      "fillStyle": "solid",
+      "label": { "text": "Waker\nwith the add-on", "fontSize": 18 }
+    },
+    {
+      "type": "rectangle",
+      "id": "vm-asleep",
+      "x": 970,
+      "y": 60,
+      "width": 190,
+      "height": 84,
+      "roundness": { "type": 3 },
+      "strokeStyle": "dashed",
+      "strokeColor": "#adb5bd",
+      "label": {
+        "text": "Game VM\ndeleted",
+        "fontSize": 18,
+        "strokeColor": "#868e96"
+      }
+    },
+    {
+      "type": "rectangle",
+      "id": "volume-asleep",
+      "x": 730,
+      "y": 192,
+      "width": 210,
+      "height": 72,
+      "roundness": { "type": 3 },
+      "backgroundColor": "#fff9db",
+      "fillStyle": "solid",
+      "label": { "text": "Volume, kept", "fontSize": 20 }
+    },
+    {
+      "type": "text",
+      "x": 520,
+      "y": 296,
+      "text": "The VM is deleted.\nThe Volume and the address stay.",
+      "fontSize": 16,
+      "strokeColor": "#868e96"
+    }
   ]
 }

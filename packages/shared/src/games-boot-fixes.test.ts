@@ -7,7 +7,8 @@ import { GAMES } from "./games";
  * copied from that run (docker logs of the agent's container flags, no TTY).
  */
 
-const started = (id: keyof typeof GAMES) => new RegExp(GAMES[id].startedPattern);
+const started = (id: keyof typeof GAMES) =>
+	new RegExp(GAMES[id].startedPattern);
 
 describe("boot test fixes", () => {
 	test("Left 4 Dead 2: started once the first map is up, from stderr", () => {
@@ -16,7 +17,7 @@ describe("boot test fixes", () => {
 		for (const line of [
 			"Setting breakpad minidump AppID = 222860",
 			"[0mSuccess! App '222860' fully installed.",
-			"#Game_srv.so loaded for \"Left 4 Dead 2\"",
+			'#Game_srv.so loaded for "Left 4 Dead 2"',
 			"Server is hibernating",
 		]) {
 			expect(pattern.test(line)).toBe(false);

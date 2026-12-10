@@ -12,9 +12,8 @@ import { Progress } from "@alchemy/ui/components/progress";
 import { ExternalLink } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-
-import { hasMetricsHistory } from "@/lib/panel/metrics";
 import { XpromoCard } from "@/components/xpromo";
+import { hasMetricsHistory } from "@/lib/panel/metrics";
 import { dirname, filesHref } from "@/lib/panel/paths";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { showsTf2Promo } from "@/lib/xpromo";

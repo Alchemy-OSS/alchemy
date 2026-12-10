@@ -16,7 +16,7 @@
     }
   },
   "javascript": {
-    "globals": ["Bun"]
+    "globals": ["Bun", "HTMLRewriter"]
   },
   "files": {
     "includes": ["**", "!src/env.ts", "!dist"]

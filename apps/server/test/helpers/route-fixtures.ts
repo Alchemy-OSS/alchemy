@@ -104,8 +104,8 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	},
 	"PATCH /api/servers/{id}/notifications/{nid}": { name: "Renamed" },
 	"PATCH /api/servers/{id}/schedules/{scheduleId}": { name: "Renamed" },
-	"POST /api/servers/{id}/addons/{addonId}": NO_BODY,
 	"PATCH /api/servers/{id}/steam-updates": { autoUpdate: true },
+	"POST /api/servers/{id}/addons/{addonId}": NO_BODY,
 	"POST /api/servers/{id}/ai": {
 		messages: [
 			{ id: "m1", parts: [{ text: "hi", type: "text" }], role: "user" },
@@ -116,13 +116,13 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"POST /api/servers/{id}/backups/{backupId}/restore": NO_BODY,
 	"POST /api/servers/{id}/checkout": NO_BODY,
 	"POST /api/servers/{id}/command": { command: "list" },
-	"POST /api/servers/{id}/datapacks/install": { projectId: "AABBCCDD" },
-	"POST /api/servers/{id}/datapacks/remove": { fileName: "fixture.zip" },
 	"POST /api/servers/{id}/databases": { engine: "mysql", name: "new_fixture" },
 	"POST /api/servers/{id}/databases/{databaseId}/load-dump": {
 		confirm: "fixture_db",
 	},
 	"POST /api/servers/{id}/databases/{databaseId}/rotate-password": NO_BODY,
+	"POST /api/servers/{id}/datapacks/install": { projectId: "AABBCCDD" },
+	"POST /api/servers/{id}/datapacks/remove": { fileName: "fixture.zip" },
 	"POST /api/servers/{id}/domains": { host: "new.fixture.example.com" },
 	"POST /api/servers/{id}/domains/{host}/verify": NO_BODY,
 	"POST /api/servers/{id}/eula": { accept: true },
@@ -199,8 +199,6 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	},
 	"POST /api/servers/{id}/worlds/reset": {},
 	"PUT /api/servers/{id}/backups/exclude": { presets: ["logs"] },
-	// Add-ons wave: account add-on (no path parameters).
-	"PUT /api/account/addons/priority-support": { payWith: "plan" },
 	"PUT /api/servers/{id}/files/content": { content: "x", path: "a.txt" },
 	"PUT /api/servers/{id}/source-mods/admins": { admins: [] },
 	"PUT /api/servers/{id}/unresponsive": { action: "restart" },

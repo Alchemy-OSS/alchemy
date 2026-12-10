@@ -5,6 +5,7 @@ import {
 	type ServerSocketMessage,
 } from "@alchemy/shared/api";
 import { type ApiKeyScope, apiKeyAccess } from "@alchemy/shared/api-keys";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
 	accessFor,
 	GRANTABLE_PERMISSIONS,
@@ -14,8 +15,6 @@ import {
 	PERMISSIONS,
 	type ServerAccess,
 } from "@alchemy/shared/permissions";
-
-import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { transferEmail } from "../src/lib/email";
 import { ApiHttpError } from "../src/lib/errors";
 import { accessFrameForClient, filterFrame } from "../src/routes/socket";
@@ -30,8 +29,8 @@ import {
 	assertCanGrant,
 	assertCanManage,
 	assertCanRevokeInvite,
-	invitesToRevoke,
 	inviterMayStillInvite,
+	invitesToRevoke,
 	isManageable,
 	manageRefusal,
 	notGrantable,
@@ -162,9 +161,9 @@ describe("members: who may edit or remove whom", () => {
 				)
 			).toBeNull();
 		}
-		expect(isManageable(admin, { permissions: [], userId: OTHER }, context)).toBe(
-			true
-		);
+		expect(
+			isManageable(admin, { permissions: [], userId: OTHER }, context)
+		).toBe(true);
 	});
 
 	test("a holder cannot edit or remove a member who holds more", () => {
@@ -196,9 +195,9 @@ describe("members: who may edit or remove whom", () => {
 				)
 			).toBe("The owner cannot be changed or removed");
 		}
-		expect(isManageable(admin, { permissions: [], userId: OWNER }, context)).toBe(
-			false
-		);
+		expect(
+			isManageable(admin, { permissions: [], userId: OWNER }, context)
+		).toBe(false);
 	});
 
 	test("never their own entry through the edit route", () => {
@@ -495,7 +494,9 @@ describe("ownership transfer: billing decides", () => {
 			expect(refusal(mode, { ...free, trial: { active: true } })).toBe("trial");
 		}
 		// An ended trial does not block by itself.
-		expect(refusal("disabled", { ...free, trial: { active: false } })).toBeNull();
+		expect(
+			refusal("disabled", { ...free, trial: { active: false } })
+		).toBeNull();
 	});
 
 	test("billing off but a payer is still recorded: refused", () => {
@@ -539,9 +540,9 @@ describe("ownership transfer: billing decides", () => {
 			})
 		).toBe("payer_bound");
 		// Locked for a missed payment.
-		expect(
-			refusal("disabled", { ...free, suspendedAt: new Date(0) })
-		).toBe("payer_bound");
+		expect(refusal("disabled", { ...free, suspendedAt: new Date(0) })).toBe(
+			"payer_bound"
+		);
 		// An empty list of round-ups binds nobody.
 		expect(
 			refusal("disabled", { billing: { ...free.billing, vmRoundUps: [] } })
@@ -583,9 +584,7 @@ describe("ownership transfer: states", () => {
 	test("no transfer, a cleared one and a broken one read as none", () => {
 		expect(pendingTransfer({}, now)).toBeNull();
 		expect(pendingTransfer({ ownershipTransfer: null }, now)).toBeNull();
-		expect(
-			pendingTransfer({ ownershipTransfer: {} as never }, now)
-		).toBeNull();
+		expect(pendingTransfer({ ownershipTransfer: {} as never }, now)).toBeNull();
 	});
 
 	test("the typed name must match the server's name", () => {

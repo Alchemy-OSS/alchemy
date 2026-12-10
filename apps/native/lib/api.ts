@@ -9,6 +9,7 @@ import {
 	type ServerStatus,
 } from "@alchemy/shared/api";
 import type { BackupRecordDto } from "@alchemy/shared/backups-offsite";
+import { installCatalogPrices } from "@alchemy/shared/catalog-prices";
 import {
 	clientApiError,
 	HTTP_ERROR_CODE,
@@ -16,7 +17,6 @@ import {
 	NETWORK_ERROR_TEXT,
 } from "@alchemy/shared/client-errors";
 import { GAMES } from "@alchemy/shared/games";
-import { installCatalogPrices } from "@alchemy/shared/catalog-prices";
 import {
 	hasPermission,
 	type Permission,

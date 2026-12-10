@@ -35,6 +35,7 @@
       "!apps/web/src/env.ts",
       "!apps/web/anatomy",
       "!apps/web/src/assets/anatomy",
+      "!apps/web/public/brand",
       "!apps/web/src/components/stageshow/kit",
       "!packages/shared/src/tentpoles.ts",
       "!**/*.generated.ts"

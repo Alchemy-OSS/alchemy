@@ -87,7 +87,9 @@ export function roleChoices(): string[] {
 }
 
 /** Permissions of a role choice; null for "Custom" (the user picks them). */
-export function permissionsForRole(label: string): GrantablePermission[] | null {
+export function permissionsForRole(
+	label: string
+): GrantablePermission[] | null {
 	const preset = INVITE_PRESETS.find((item) => item.label === label);
 	return preset ? [...preset.permissions] : null;
 }

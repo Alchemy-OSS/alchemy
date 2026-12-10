@@ -6,7 +6,8 @@ import {
 	NODE_HTTPS_TLS_MODES,
 	type NodeHttpsTls,
 } from "@alchemy/shared/node-https";
-import { IPV4_CIDR, NODE_IMAGE_PATTERN } from "@alchemy/shared/nodes";
+import { NODE_IMAGE_PATTERN } from "@alchemy/shared/node-image";
+import { IPV4_CIDR } from "@alchemy/shared/nodes";
 
 import {
 	checkEnv as check,

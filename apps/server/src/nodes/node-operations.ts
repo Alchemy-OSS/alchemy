@@ -346,13 +346,9 @@ export class NodeOperations {
 			return;
 		}
 		this.options.disconnect(id);
-		const provider = this.options.providers.of(node.provider);
 		try {
-			await this.names.forget(node).catch(async (error: unknown) => {
-				await provider.stop(this.cloud(node)).catch(() => undefined);
-				throw error;
-			});
-			await provider.delete(this.cloud(node));
+			await this.forgetName(node);
+			await this.options.providers.of(node.provider).delete(this.cloud(node));
 		} catch (error) {
 			const message = errorMessage(error).slice(0, ERROR_MAX_CHARS);
 			log.error("node release failed; retried by the sweep", {
@@ -369,6 +365,22 @@ export class NodeOperations {
 			status: "released",
 		});
 		log.info("node released", { id });
+	}
+
+	/**
+	 * Remove the node's DNS record. While it cannot be removed the address
+	 * is kept, so stop the VM (best effort) before passing the error on.
+	 */
+	private async forgetName(node: NodeLean): Promise<void> {
+		try {
+			await this.names.forget(node);
+		} catch (error) {
+			await this.options.providers
+				.of(node.provider)
+				.stop(this.cloud(node))
+				.catch(() => undefined);
+			throw error;
+		}
 	}
 
 	/** Run the step a node in `status` is waiting for. */

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect } from "bun:test";
 
 import { closeDb, createDb, syncIndexes } from "@alchemy/db";
-import { PrioritySupportAddon as AccountAddon } from "@alchemy/db/models/priority-support-addon.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
+import { PrioritySupportAddon as AccountAddon } from "@alchemy/db/models/priority-support-addon.model";
 import { getCatalogEntry } from "@alchemy/shared/addon-catalog";
 import type { FleetResponse } from "@alchemy/shared/fleet";
 import {

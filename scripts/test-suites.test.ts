@@ -226,11 +226,9 @@ describe("this repository", () => {
 	});
 
 	test("root test:mongo names exactly the suites that have a test:mongo script", () => {
-		const scripts = (
-			JSON.parse(readFileSync(`${ROOT}/package.json`, "utf8")) as {
-				scripts: Record<string, string>;
-			}
-		).scripts;
+		const { scripts } = JSON.parse(
+			readFileSync(`${ROOT}/package.json`, "utf8")
+		) as { scripts: Record<string, string> };
 		const mongoSuites = discoverSuites(ROOT, { mongo: true })
 			.filter((suite) => suite.mongo)
 			.map((suite) => suite.name);
