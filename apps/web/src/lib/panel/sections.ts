@@ -40,6 +40,54 @@ export function sectionHref(basePath: string, segment: string): string {
 	return segment ? `${basePath}/${segment}` : basePath;
 }
 
+/** A section as a link of the panel's navigation, the strip or the phone bar. */
+export interface SectionTab {
+	active: boolean;
+	href: string;
+	/** The segment, or "overview" for the Overview (whose segment is ""). */
+	id: string;
+	label: string;
+	more: boolean;
+	segment: string;
+}
+
+/**
+ * The links for `sections` on the server at `basePath`. A section is current
+ * on its own page and the pages below it; the Overview only on its own.
+ */
+export function sectionTabs(
+	sections: readonly PanelSection[],
+	basePath: string,
+	pathname: string
+): SectionTab[] {
+	return sections.map((section) => {
+		const href = sectionHref(basePath, section.segment);
+		const active = section.segment
+			? pathname === href || pathname.startsWith(`${href}/`)
+			: pathname === basePath;
+		return {
+			active,
+			href,
+			id: section.segment || "overview",
+			label: section.label,
+			more: section.more,
+			segment: section.segment,
+		};
+	});
+}
+
+/**
+ * The sections that keep a place in the phone's bottom bar, when the
+ * visitor may open them: the server at a glance, its console, its files and
+ * its settings. Ids as in `sectionTabs`.
+ */
+export const PHONE_BAR_SECTIONS: readonly string[] = [
+	"overview",
+	"console",
+	"files",
+	"settings",
+];
+
 /** The section a "g then <key>" shortcut points at, if any. */
 export function sectionForKey(key: string): PanelSection | null {
 	const lower = key.toLowerCase();
