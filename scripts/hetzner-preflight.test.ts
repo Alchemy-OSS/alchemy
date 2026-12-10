@@ -8,6 +8,7 @@ import {
 	preflightLocations,
 	preflightReport,
 	runPreflight,
+	type WakerZoneReport,
 } from "./hetzner-preflight";
 
 const NOW = new Date("2026-10-24T12:00:00Z");
@@ -59,7 +60,7 @@ const fixture = (
 /** Every zone opened (`OPEN_PRICE_ZONES=us,sin`). */
 const ALL_OPEN = { locations: preflightLocations("us,sin") };
 
-const EU_WAKER = {
+const EU_WAKER: WakerZoneReport = {
 	candidates: ["cx23", "cpx12", "cpx22"],
 	inStock: "cx23",
 	location: "nbg1",
@@ -243,7 +244,8 @@ describe("hetzner-preflight", () => {
 		expect(seen[0]).toContain("/v1/server_types");
 		expect(seen[0]).toContain("Bearer read-only");
 		expect(JSON.parse(result.output).ok).toBe(true);
-		expect(result.report.available.spark).toEqual(["fsn1", "nbg1", "hel1"]);
+		// Pricing v3: Helsinki is the one launch location.
+		expect(result.report.available.spark).toEqual(["hel1"]);
 
 		page = 0;
 		const opened = await runPreflight({
@@ -252,13 +254,7 @@ describe("hetzner-preflight", () => {
 			fetch: fetchPages,
 			now: NOW,
 		});
-		expect(opened.report.available.spark).toEqual([
-			"fsn1",
-			"nbg1",
-			"hel1",
-			"ash",
-			"hil",
-		]);
+		expect(opened.report.available.spark).toEqual(["hel1", "ash", "hil"]);
 
 		await expect(runPreflight({ argv: [], env: {} })).rejects.toThrow(
 			"HCLOUD_TOKEN is required"

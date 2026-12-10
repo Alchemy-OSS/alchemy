@@ -1,4 +1,9 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { LAUNCH_LOCATIONS } from "@alchemy/shared/locations";
+import {
+	installOpenLocations,
+	openZoneLocations,
+} from "@alchemy/shared/open-locations";
 import { PLANS, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 
 import { estimatedMonthlyCents } from "@/lib/dashboard";
@@ -20,30 +25,43 @@ function cardRows(planId: keyof typeof PLANS) {
 	]);
 }
 
+/**
+ * The zone rows as they look once the operator opens the US and Singapore
+ * (`OPEN_PRICE_ZONES=sin,us`): Europe still sells in Helsinki only, the
+ * location its caps are costed on (pricing v3).
+ */
+beforeAll(() => {
+	installOpenLocations(openZoneLocations(["eu", "us", "sin"]));
+});
+
+afterAll(() => {
+	installOpenLocations(LAUNCH_LOCATIONS);
+});
+
 describe("pricing card region rows", () => {
 	test("Europe is the base; the US and Singapore show their add-on in both modes", () => {
 		expect(cardRows("spark")).toEqual([
 			["Europe", "Base price", "Base price", ""],
-			["United States", "+$19.00/mo", "+$0.035/h", "3 vCPU (Europe 2)"],
-			["Singapore", "+$11.00/mo", "+$0.02/h", ""],
+			["United States", "+$23.00/mo", "+$0.036/h", "3 vCPU (Europe 2)"],
+			["Singapore", "+$15.00/mo", "+$0.02/h", ""],
 		]);
 		expect(cardRows("ember")).toEqual([
 			["Europe", "Base price", "Base price", ""],
-			["United States", "+$45.00/mo", "+$0.076/h", ""],
-			["Singapore", "+$23.00/mo", "+$0.038/h", ""],
+			["United States", "+$47.00/mo", "+$0.076/h", ""],
+			["Singapore", "+$28.00/mo", "+$0.038/h", ""],
 		]);
 	});
 
 	test("the US rows of the two largest plans note their smaller disks", () => {
 		expect(cardRows("blaze")[1]).toEqual([
 			"United States",
-			"+$79.00/mo",
-			"+$0.143/h",
+			"+$89.00/mo",
+			"+$0.144/h",
 			"240 GB system disk (Europe 320)",
 		]);
 		expect(cardRows("colossus")[1]).toEqual([
 			"United States",
-			"+$166.00/mo",
+			"+$185.00/mo",
 			"+$0.307/h",
 			"360 GB system disk (Europe 640)",
 		]);
@@ -54,7 +72,7 @@ describe("pricing card region rows", () => {
 			const rows = planZonePrices(plan);
 			expect(rows.map((row) => row.zone.id)).toEqual(["eu", "us", "sin"]);
 			expect(rows.map((row) => row.locations.map((l) => l.id))).toEqual([
-				["fsn1", "hel1", "nbg1"],
+				["hel1"],
 				["ash", "hil"],
 				["sin"],
 			]);
@@ -77,27 +95,36 @@ describe("pricing card region rows", () => {
 		]);
 	});
 
-	test("the regions FAQ names every city", () => {
+	test("the regions FAQ names every open city", () => {
 		expect(regionCitiesSummary()).toBe(
-			"Europe (Falkenstein, Nuremberg and Helsinki), the United States (Ashburn, VA and Hillsboro, OR) and Singapore"
+			"Europe (Helsinki), the United States (Ashburn, VA and Hillsboro, OR) and Singapore"
 		);
+		installOpenLocations(LAUNCH_LOCATIONS);
+		try {
+			expect(regionCitiesSummary()).toBe("Europe (Helsinki)");
+			expect(
+				planZonePrices(PLANS.spark).map((row) => row.zone.id)
+			).toEqual(["eu"]);
+		} finally {
+			installOpenLocations(openZoneLocations(["eu", "us", "sin"]));
+		}
 	});
 });
 
 describe("a server's price follows its location", () => {
 	test("serverPlan prices the plan where the server runs", () => {
 		expect(serverPlan({ location: "ash", planId: "spark" })).toMatchObject({
-			priceMonthlyCents: 4899,
+			priceMonthlyCents: 4699,
 			vcpu: 3,
 		});
 		expect(
 			serverPlan({ location: "sin", planId: "spark" })?.priceMonthlyCents
-		).toBe(4099);
+		).toBe(3899);
 		expect(
 			serverPlan({ location: "nbg1", planId: "spark" })?.priceMonthlyCents
-		).toBe(2999);
+		).toBe(2399);
 		// Unknown location: the Europe plan.
-		expect(serverPlan({ planId: "spark" })?.priceMonthlyCents).toBe(2999);
+		expect(serverPlan({ planId: "spark" })?.priceMonthlyCents).toBe(2399);
 		expect(serverPlan({ location: "ash", planId: "nope" })).toBeUndefined();
 	});
 
@@ -113,7 +140,7 @@ describe("a server's price follows its location", () => {
 			status: "active",
 			trial: null,
 		};
-		expect(estimatedMonthlyCents({ ...server, location: "ash" })).toBe(4899);
-		expect(estimatedMonthlyCents({ ...server, location: "fsn1" })).toBe(2999);
+		expect(estimatedMonthlyCents({ ...server, location: "ash" })).toBe(4699);
+		expect(estimatedMonthlyCents({ ...server, location: "fsn1" })).toBe(2399);
 	});
 });

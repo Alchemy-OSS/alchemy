@@ -4,18 +4,20 @@ import { GAMES } from "../packages/shared/src/games";
 import { planPricesIn } from "../packages/shared/src/location-prices";
 import { PLANS, planSupportsGame } from "../packages/shared/src/plans";
 import {
-	CONFIRM_FLAG,
 	describePlan,
 	parseAddress,
-	parseSmokeArgs,
 	readSmokeConfig,
 	runPair,
 	runSmoke,
-	SMOKE_PAIRS,
 	SmokeApi,
 	type SmokeContext,
 	selectPairs,
 } from "./launch-smoke";
+import {
+	CONFIRM_FLAG,
+	parseSmokeArgs,
+	SMOKE_PAIRS,
+} from "./launch-smoke-args";
 
 const ENV = {
 	SMOKE_API_KEY: "agc_internal",

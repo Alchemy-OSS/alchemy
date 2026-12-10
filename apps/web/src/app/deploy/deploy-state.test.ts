@@ -2,7 +2,10 @@
 import { describe, expect, test } from "bun:test";
 
 import { GAMES } from "@alchemy/shared/games";
-import { installOpenLocations } from "@alchemy/shared/open-locations";
+import {
+	installOpenLocations,
+	openZoneLocations,
+} from "@alchemy/shared/open-locations";
 import { LAUNCH_LOCATIONS } from "@alchemy/shared/plans";
 import { TRIAL } from "@alchemy/shared/trial";
 
@@ -85,8 +88,28 @@ describe("deploy-state", () => {
 			planId: "spark",
 			variables: defaultVariables(GAMES.tf2),
 		});
-		// Singapore sells the plan (at its own price), so the pair is valid.
-		expect(result.ok).toBe(true);
+		// Singapore is closed until its zone opens.
+		expect(result.ok).toBe(false);
+		if (!result.ok) {
+			expect(Object.keys(result.errors)).toEqual(["location"]);
+		}
+		// Once opened it sells the plan (at its own price): the pair is valid.
+		installOpenLocations(openZoneLocations(["eu", "sin"]));
+		try {
+			expect(isLocationAllowed("spark", "sin")).toBe(true);
+			expect(isLocationAllowed("spark", "fsn1")).toBe(false);
+			expect(
+				buildCreateInput({
+					gameId: "tf2",
+					location: "sin",
+					name: "My TF2",
+					planId: "spark",
+					variables: defaultVariables(GAMES.tf2),
+				}).ok
+			).toBe(true);
+		} finally {
+			installOpenLocations(LAUNCH_LOCATIONS);
+		}
 	});
 
 	test("firstIncompleteStep", () => {
@@ -205,7 +228,7 @@ describe("deploy-state", () => {
 		);
 		// Titan is retired and Ashburn is not an open region: both dropped.
 		expect(state.draft.planId).toBe("blaze");
-		expect(state.draft.location).toBe("ash");
+		expect(state.draft.location).toBeNull();
 	});
 
 	test("v5 B7: Minecraft needs the EULA accepted", () => {

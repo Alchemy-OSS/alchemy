@@ -11,6 +11,11 @@ import {
 	LEGAL_TEMPLATE_BANNER,
 	LEGAL_VERSION,
 } from "@alchemy/shared/legal";
+import { LAUNCH_LOCATIONS } from "@alchemy/shared/locations";
+import {
+	installOpenLocations,
+	openZoneLocations,
+} from "@alchemy/shared/open-locations";
 import {
 	formatCents,
 	PLANS,
@@ -115,9 +120,15 @@ describe("plans on sale (B1, H10)", () => {
 		expect(cpuLabel(PLANS.spark)).toBe("2 shared vCPU");
 		expect(cpuLabel(PLANS.inferno)).toBe("4 dedicated vCPU");
 		expect(planRegionsLabel(PLANS.titan)).toBe("Not on sale");
-		expect(planRegionsLabel(PLANS.colossus)).toBe(
-			"Europe, United States and Singapore"
-		);
+		expect(planRegionsLabel(PLANS.colossus)).toBe("Europe");
+		installOpenLocations(openZoneLocations(["eu", "us", "sin"]));
+		try {
+			expect(planRegionsLabel(PLANS.colossus)).toBe(
+				"Europe, United States and Singapore"
+			);
+		} finally {
+			installOpenLocations(LAUNCH_LOCATIONS);
+		}
 	});
 	test("retired plans stay current and point at their successor", () => {
 		const choices = planChoices(PLANS.titan, [PLANS.spark, PLANS.colossus]);
@@ -131,17 +142,28 @@ describe("plans on sale (B1, H10)", () => {
 			retiredPlanSuccessor(PLANS.spark, () => undefined, "hel1")
 		).toBeNull();
 	});
-	test("retired plans move to their successor in every region", () => {
+	test("retired plans move to their successor in every open price zone", () => {
 		const lookup = (id: string) => PLANS[id as "blaze" | "colossus"];
-		expect(retiredPlanSuccessor(PLANS.inferno, lookup, "ash")?.id).toBe(
+		// Europe is always billable, its closed locations included.
+		expect(retiredPlanSuccessor(PLANS.inferno, lookup, "fsn1")?.id).toBe(
 			"blaze"
 		);
-		expect(retiredPlanSuccessor(PLANS.titan, lookup, "sin")?.id).toBe(
-			"colossus"
-		);
-		expect(
-			retiredPlanSuccessor(PLANS.titan, () => undefined, "sin")
-		).toBeNull();
+		// The US and Singapore only once opened.
+		expect(retiredPlanSuccessor(PLANS.inferno, lookup, "ash")).toBeNull();
+		installOpenLocations(openZoneLocations(["eu", "us", "sin"]));
+		try {
+			expect(retiredPlanSuccessor(PLANS.inferno, lookup, "ash")?.id).toBe(
+				"blaze"
+			);
+			expect(retiredPlanSuccessor(PLANS.titan, lookup, "sin")?.id).toBe(
+				"colossus"
+			);
+			expect(
+				retiredPlanSuccessor(PLANS.titan, () => undefined, "sin")
+			).toBeNull();
+		} finally {
+			installOpenLocations(LAUNCH_LOCATIONS);
+		}
 		const rows = planDiff(PLANS.titan, PLANS.colossus, "subscription", true);
 		expect(rows.find((r) => r.label === "Data volume")?.to).toBe(
 			"200 GB (kept)"
