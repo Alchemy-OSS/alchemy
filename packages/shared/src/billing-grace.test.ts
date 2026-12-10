@@ -54,7 +54,7 @@ describe("unpaid grace period (money review #2)", () => {
 		expect(text).toContain("deleted for good");
 		expect(text).toContain("keep it for 14 days");
 		expect(text).toContain("https://app.test/servers/s1/settings");
-		expect(text).not.toContain("—");
+		expect(text).not.toContain("\u2014");
 	});
 
 	test("without a final backup the warning says the files go with it", () => {

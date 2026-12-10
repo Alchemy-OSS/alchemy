@@ -2,21 +2,16 @@ import { hostname } from "node:os";
 
 import type { PolarClient } from "@alchemy/auth/lib/payments";
 import { GameServer } from "@alchemy/db/models/game-server.model";
-import type { VmRoundUp } from "@alchemy/db/models/game-server-billing";
 import {
 	acquirePlatformLock,
 	releasePlatformLock,
 } from "@alchemy/db/models/platform-lock.model";
-import { UsageMonth } from "@alchemy/db/models/usage-month.model";
 import {
 	UsageRecord,
 	type UsageRecordFields,
 } from "@alchemy/db/models/usage-record.model";
 import type { ServerStatus } from "@alchemy/shared/api";
-import {
-	billedRunningMinutes,
-	type UsageMeterState,
-} from "@alchemy/shared/plans";
+import type { UsageMeterState } from "@alchemy/shared/plans";
 import { nextMonthStart } from "@alchemy/shared/usage-cap";
 import type { Types } from "mongoose";
 
@@ -33,7 +28,6 @@ import { reportBatch, usageBackoffMs, writtenOff } from "./polar-report";
 import {
 	applyMeters,
 	applyVmRoundUps,
-	type PendingApply,
 	replayPendingMeters,
 } from "./usage-apply";
 import { capAdvances } from "./usage-cap";
@@ -51,7 +45,6 @@ const log = createLogger("billing.usage");
 export const USAGE_TICK_MS = 5 * 60_000;
 export const USAGE_EVENT_NAME = "gameserver.runtime";
 const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
 /**
  * Longest gap billed in one advance (7 days). A longer gap (an outage of
  * the API) is billed in further advances, one per tick, until the meter

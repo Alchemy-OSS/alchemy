@@ -1,13 +1,9 @@
-import {
-	GameServer,
-	type PendingUsageMeter,
-	type VmRoundUp,
-} from "@alchemy/db/models/game-server.model";
+import { GameServer } from "@alchemy/db/models/game-server.model";
+import type { VmRoundUp } from "@alchemy/db/models/game-server-billing";
 import {
 	UsageMonth,
 	type UsageMonthFields,
 } from "@alchemy/db/models/usage-month.model";
-import { getAddon } from "@alchemy/shared/addons";
 import { getPlan, usageRateCents } from "@alchemy/shared/plans";
 import {
 	billableMinutes,
@@ -21,15 +17,27 @@ import {
 } from "@alchemy/shared/usage-cap";
 import type { AnyBulkWriteOperation, Types } from "mongoose";
 
+import {
+	type JournaledMeter,
+	journaledAddonUnits,
+	METERED_ADDONS,
+	type MeteredAddon,
+} from "./metered-addons";
+
 /**
  * Money review #3: the monthly cap of usage billing, applied when the
  * meter claims an advance. The minutes over the cap are journaled with the
  * advance (`pendingMeter.capped`), kept on the hourly bucket for audit
  * (`cappedMinutes.<state>`) and never sent to Polar. The rule itself is in
- * `@alchemy/shared/usage-cap`.
+ * `@alchemy/shared/usage-cap`. An add-on sold by quantity (extra storage,
+ * databases) is capped at its monthly price per unit times its units.
  */
 
-/** Minutes over the cap per meter state (`running`, `hibernated`, add-on states). */
+/**
+ * Minutes over the cap per meter state (`running`, `hibernated`, add-on
+ * states). Journaled as wall minutes; the bucket's audit counter of an
+ * add-on counts unit-minutes, like its billed field.
+ */
 export type CappedMinutes = Record<string, number>;
 
 /** Applied ids kept per ledger (one advance per tick, about 9,000 a month). */
@@ -39,6 +47,8 @@ const APPLIED_KEPT = 50;
 export interface CapAdvance {
 	/** Add-on ids billed for these minutes. */
 	addons: readonly string[];
+	/** Units per minute of add-ons sold by quantity (absent: 1). */
+	addonUnits?: Record<string, number>;
 	from: Date;
 	id: string;
 	minutes: number;
@@ -56,10 +66,20 @@ function ledgerKey(serverId: Types.ObjectId, month: string): string {
 	return `${serverId.toString()}:${month}`;
 }
 
+/** A billed add-on of an advance with its units (unknown ids are skipped). */
+function advanceAddons(
+	advance: CapAdvance
+): { addon: MeteredAddon; units: number }[] {
+	return METERED_ADDONS.filter((addon) =>
+		advance.addons.includes(addon.id)
+	).map((addon) => ({ addon, units: journaledAddonUnits(advance, addon) }));
+}
+
 /** The advance a journal entry describes. */
-export function journaledAdvance(pending: PendingUsageMeter): CapAdvance {
+export function journaledAdvance(pending: JournaledMeter): CapAdvance {
 	return {
 		addons: pending.addons ?? [],
+		...(pending.addonUnits ? { addonUnits: pending.addonUnits } : {}),
 		from: new Date(pending.from),
 		id: pending.id,
 		minutes: pending.minutes,
@@ -72,7 +92,8 @@ export function journaledAdvance(pending: PendingUsageMeter): CapAdvance {
 /**
  * Minutes of an advance over the cap, given what the month billed so far:
  * the plan cap for running and asleep minutes, each add-on's own monthly
- * price for its minutes. Empty when nothing is capped.
+ * price (per unit, times its units) for its minutes. Empty when nothing is
+ * capped.
  */
 export function capSplit(
 	advance: CapAdvance,
@@ -100,19 +121,15 @@ export function capSplit(
 			capped[advance.state] = advance.minutes - billable;
 		}
 	}
-	for (const addonId of advance.addons) {
-		const addon = getAddon(addonId);
-		if (!addon) {
-			continue;
-		}
+	for (const { addon, units } of advanceAddons(advance)) {
 		const billable = billableMinutes({
-			billedCents: ledger?.addonCents?.[addonId] ?? 0,
-			capCents: addon.priceMonthlyCents,
-			hourlyCents: addon.priceHourlyCents,
+			billedCents: ledger?.addonCents?.[addon.id] ?? 0,
+			capCents: addon.meter.priceMonthlyCents * units,
+			hourlyCents: addon.meter.priceHourlyCents * units,
 			minutes: advance.minutes,
 		});
 		if (billable < advance.minutes) {
-			capped[addon.meterState] = advance.minutes - billable;
+			capped[addon.state] = advance.minutes - billable;
 		}
 	}
 	return capped;
@@ -147,7 +164,7 @@ async function loadLedgers(
  * they are written: the claim and its split are stored in one write.
  */
 export async function capAdvances(
-	claims: { pending: PendingUsageMeter; serverId: Types.ObjectId }[]
+	claims: { pending: JournaledMeter; serverId: Types.ObjectId }[]
 ): Promise<void> {
 	const ledgers = await loadLedgers(
 		claims.map(({ pending, serverId }) => ({
@@ -188,6 +205,24 @@ export function sliceCaps(
 	return perSlice;
 }
 
+/**
+ * Capped minutes of a slice as the bucket counts them: an add-on's in
+ * unit-minutes (its units per minute times the capped minutes).
+ */
+export function cappedUnitMinutes(
+	capped: CappedMinutes,
+	pending: Pick<JournaledMeter, "addonUnits">
+): CappedMinutes {
+	const scaled: CappedMinutes = { ...capped };
+	for (const addon of METERED_ADDONS) {
+		const minutes = capped[addon.state];
+		if (minutes !== undefined) {
+			scaled[addon.state] = minutes * journaledAddonUnits(pending, addon);
+		}
+	}
+	return scaled;
+}
+
 /** `$inc` of a bucket's audit counters (`cappedMinutes.<state>`). */
 export function cappedIncrements(
 	capped: CappedMinutes
@@ -223,14 +258,11 @@ export function ledgerOp(
 			max[`dayPrices.${day}`] = plan.priceMonthlyCents;
 		}
 	}
-	for (const addonId of advance.addons) {
-		const addon = getAddon(addonId);
-		if (addon) {
-			inc[`addonCents.${addonId}`] = minutesCents(
-				advance.minutes - (cut[addon.meterState] ?? 0),
-				addon.priceHourlyCents
-			);
-		}
+	for (const { addon, units } of advanceAddons(advance)) {
+		inc[`addonCents.${addon.id}`] = minutesCents(
+			advance.minutes - (cut[addon.state] ?? 0),
+			addon.meter.priceHourlyCents * units
+		);
 	}
 	return {
 		updateOne: {
