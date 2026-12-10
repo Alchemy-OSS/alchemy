@@ -31,7 +31,7 @@ describe("isChecked", () => {
 	});
 
 	test("skips docs, data, declarations and vendored folders", () => {
-		expect(isChecked("docs/v2-spec.md")).toBe(false);
+		expect(isChecked("docs/testing.md")).toBe(false);
 		expect(isChecked("apps/fumadocs/content/docs/a.mdx")).toBe(false);
 		expect(isChecked("bun.lock")).toBe(false);
 		expect(isChecked("apps/web/next-env.d.ts")).toBe(false);

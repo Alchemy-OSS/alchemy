@@ -10,8 +10,7 @@
   },
   "dependencies": {
     "@alchemy/shared": "workspace:*",
-    "mongoose": "^9.9.5",
-    "zod": "catalog:"
+    "mongoose": "^9.9.5"
   },
   "devDependencies": {
     "@alchemy/config": "workspace:*",

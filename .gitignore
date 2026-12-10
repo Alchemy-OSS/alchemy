@@ -65,3 +65,34 @@ temp
 
 # One-command local dev state (v7 M17)
 .dev/
+
+# Agent tooling: installed per developer, never committed
+.agents/
+.claude/
+.codex/
+.cursor/
+.windsurf/
+.gemini/
+.mcp.json
+skills-lock.json
+/apps/*/AGENTS.md
+/apps/*/CLAUDE.md
+
+# Agent notes, plans and report dumps
+/HANDOFF*.md
+/NOTES*.md
+/PLAN*.md
+/STATUS*.md
+/TRAIN*.md
+/WAVE*.md
+*-report.md
+/docs/*-backlog.md
+/docs/*-plan.md
+/docs/*-spec.md
+
+# Stray merge and editor leftovers, test output
+*.bak
+*.orig
+*.rej
+test-results/
+playwright-report/

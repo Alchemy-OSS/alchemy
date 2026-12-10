@@ -797,7 +797,7 @@ local hibernate with auto-wake routes a per-server loopback address
 on that address, port 35565, wakes the server. `WAKER_DEV_ASSIGNMENTS` serves static
 assignments without a control plane.
 
-The full v2 implementation spec is in `docs/v2-spec.md`; the v4 contract, research and per-component tasks are in `docs/v4-spec.md`; the v5 launch backlog, staged launch runbook and contract are in `docs/v5-backlog.md`; the v6 plan, lane tasks and contract are in `docs/v6-plan.md`; the v7 plan is in `docs/v7-plan.md`. How to run every test suite is in `docs/testing.md`. Security reports: see `SECURITY.md`.
+How to run every test suite is in `docs/testing.md`. Security reports: see `SECURITY.md`.
 
 After changing a route or schema in `packages/shared/src/openapi.ts` (or the
 schemas it references), run `bun run --cwd apps/fumadocs generate:openapi` and commit the

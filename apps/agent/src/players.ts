@@ -22,7 +22,7 @@ const log = createLogger("players");
 
 /** Snapshots younger than this are served from cache. */
 export const PLAYERS_CACHE_MS = 5000;
-/** Console reply windows (docs/v2-spec.md, F3 / agent). */
+/** Console reply windows. */
 const LIST_CAPTURE_MS = 3000;
 const STATUS_CAPTURE_MS = 2000;
 const STATUS_IDLE_MS = 300;
