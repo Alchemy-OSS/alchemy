@@ -42,3 +42,4 @@ export function CardFooterStatus({ server }: { server: GameServerDto }) {
 					: `Created ${formatRelativeTime(server.createdAt)}`)}
 		</span>
 	);
+}
