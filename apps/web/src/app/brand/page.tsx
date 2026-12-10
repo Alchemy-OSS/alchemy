@@ -12,6 +12,7 @@ import { BrandDonts } from "@/components/brand/brand-donts";
 import { BrandSlime } from "@/components/brand/brand-slime";
 import { ClearSpace, SmallSizes } from "@/components/brand/brand-space";
 import { BrandColors, CopyValue } from "@/components/brand/copy-value";
+import { SCREENS } from "@/components/marketing/panel-screens-data";
 import { DISPLAY_H1, Section } from "@/components/marketing/section";
 import {
 	type MediaItem,
@@ -48,9 +49,14 @@ const PICTURES = [
 	["backups", "Backups"],
 ] as const;
 
+/** The real descriptions of each screen, shared with the home page. */
+const SCREEN_ALT = new Map<string, string>(
+	SCREENS.map((screen) => [screen.id, screen.alt])
+);
+
 /** The same pictures for the viewer. */
 const PICTURE_ITEMS: MediaItem[] = PICTURES.map(([file, label]) => ({
-	alt: `The ${label} page of the panel`,
+	alt: SCREEN_ALT.get(file) ?? label,
 	caption: label,
 	darkSrc: `/screens/${file}-dark.webp`,
 	height: 1600,

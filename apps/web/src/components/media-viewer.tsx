@@ -242,6 +242,7 @@ export function MediaViewer({
 							>
 								{items.map((item, index) => (
 									<Lightbox.Thumbnail
+										aria-label={`${index + 1} of ${items.length}`}
 										className="mv-thumb"
 										index={index}
 										key={item.id}
