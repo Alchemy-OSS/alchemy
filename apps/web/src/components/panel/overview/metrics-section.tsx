@@ -2,11 +2,11 @@
 
 import type { MetricsRange } from "@alchemy/shared/metrics";
 import { Button } from "@alchemy/ui/components/button";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
 import { replaceAddress } from "@/lib/panel/address";
@@ -27,6 +27,7 @@ import { usePanel } from "../panel-context";
 import { ChartCard } from "./chart-card";
 import { MetricCharts } from "./history-charts";
 import { MetricsInsightCards } from "./metrics-insights";
+import { SAMPLE_METRICS } from "./skeleton-samples";
 
 /** Live charts from the socket's stats frames (older APIs without /metrics). */
 export function LiveCharts() {
@@ -156,41 +157,38 @@ export function MetricsSection({ live }: { live: boolean }) {
 		return live ? <LiveCharts /> : null;
 	}
 	const { data } = query;
-	let charts: React.ReactNode;
-	if (query.isPending) {
-		charts = (
-			<div className="grid gap-x-8 gap-y-6 md:grid-cols-2 xl:grid-cols-4">
-				{["cpu", "memory", "players", "network"].map((key) => (
-					<Skeleton className="h-32 rounded-md" key={key} />
-				))}
-			</div>
-		);
-	} else if (!data) {
-		charts = (
+	const charts =
+		query.isError && !data ? (
 			<p className="text-muted-foreground text-sm">
 				Couldn't load metrics: {errorMessage(query.error)}
 			</p>
-		);
-	} else if (hasEnoughSamples(data.sampleCount)) {
-		// While another range loads, the charts of the last one stay, dimmed.
-		charts = (
-			<div
-				className={
-					query.isPlaceholderData
-						? "opacity-50 transition-opacity"
-						: "transition-opacity"
-				}
+		) : (
+			<SkeletonOf
+				data={data}
+				id="panel-metrics"
+				label="Loading metrics"
+				sample={SAMPLE_METRICS}
 			>
-				<MetricCharts data={data} key={data.range} />
-			</div>
+				{(metrics) =>
+					hasEnoughSamples(metrics.sampleCount) ? (
+						// While another range loads, the charts of the last one stay, dimmed.
+						<div
+							className={
+								query.isPlaceholderData
+									? "opacity-50 transition-opacity"
+									: "transition-opacity"
+							}
+						>
+							<MetricCharts data={metrics} key={metrics.range} />
+						</div>
+					) : (
+						<p className="text-muted-foreground text-sm">
+							Charts appear once the server has been running for a few minutes.
+						</p>
+					)
+				}
+			</SkeletonOf>
 		);
-	} else {
-		charts = (
-			<p className="text-muted-foreground text-sm">
-				Charts appear once the server has been running for a few minutes.
-			</p>
-		);
-	}
 
 	return (
 		<section aria-labelledby="metrics-heading" className="grid gap-4">

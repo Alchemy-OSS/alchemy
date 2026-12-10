@@ -118,13 +118,28 @@ html [data-sonner-toast] {
 }
 
 /*
+ * The page runs under a phone's notch and home bar (viewport-fit=cover in
+ * apps/web/src/app/layout.tsx), so the bottom bars can pad for the home bar
+ * with env(safe-area-inset-bottom). Turned sideways, the page and the
+ * sidebar keep their content clear of the notch. Every inset is 0 on a
+ * computer, where nothing moves.
+ */
+[data-app-root] {
+	padding-right: env(safe-area-inset-right, 0px);
+	padding-left: env(safe-area-inset-left, 0px);
+}
+[data-app-sidebar] {
+	padding-left: calc(0.75rem + env(safe-area-inset-left, 0px));
+}
+
+/*
  * The signed-in app from md up: a sidebar replaces the header
  * (apps/web/src/components/app-sidebar.tsx). The page, with the account
  * notices on top of it, moves right by the sidebar's width.
  */
 @media (width >= 48rem) {
 	html:has([data-app-sidebar]) {
-		--app-sidebar-width: 15rem;
+		--app-sidebar-width: calc(15rem + env(safe-area-inset-left, 0px));
 	}
 	html:has([data-app-sidebar]) [data-app-root] {
 		padding-left: var(--app-sidebar-width);

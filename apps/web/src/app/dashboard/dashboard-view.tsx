@@ -2,17 +2,8 @@
 
 import type { GameServerDto } from "@alchemy/shared/api";
 import { serverAccess } from "@alchemy/shared/permissions";
-import { LOCATIONS, type LocationId } from "@alchemy/shared/plans";
 import type { Stats } from "@alchemy/shared/protocol";
 import { Button, buttonVariants } from "@alchemy/ui/components/button";
-import {
-	Empty,
-	EmptyContent,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@alchemy/ui/components/empty";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { cn } from "@alchemy/ui/lib/utils";
 import {
 	type UseQueryResult,
@@ -31,7 +22,6 @@ import { availableActions } from "@/components/server-power-actions";
 import { XpromoBanner } from "@/components/xpromo";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
-import { READY_IN, shortGameNamesSentence } from "@/lib/copy";
 import {
 	type DashboardFilters,
 	dashboardQueryString,
@@ -56,7 +46,6 @@ import {
 	groupServers,
 	moveCursor,
 	pruneSelected,
-	type ServerGroup,
 	type SortDir,
 	type SortKey,
 	selectionState,
@@ -94,14 +83,8 @@ import {
 } from "./fleet-groups";
 import { FleetOverview } from "./fleet-overview";
 import { FleetToolbar } from "./fleet-toolbar";
-import { GroupHeader } from "./group-header";
-import {
-	ListHeader,
-	ServerCard,
-	type ServerItemProps,
-	ServerRow,
-	statsSummaryQuery,
-} from "./server-items";
+import { ServerCollection } from "./server-collection";
+import { statsSummaryQuery } from "./server-items";
 import { dashboardPrefsStore, useDashboardPrefs } from "./use-dashboard-prefs";
 import { useGreeting } from "./use-greeting";
 
@@ -150,184 +133,6 @@ function useFleetStats(
 		});
 		return map;
 	}, [ids, list]);
-}
-
-interface CollectionProps {
-	collapsed: readonly string[];
-	cursor: string | null;
-	data: GameServerDto[] | undefined;
-	error: Error | null;
-	groupKey: GroupKey;
-	/** `data` after search and status filters, sorted and grouped. */
-	groups: ServerGroup<GameServerDto>[];
-	onClearFilters: () => void;
-	onPin: (id: string) => void;
-	onRetry: () => void;
-	onSelect: (id: string, range: boolean) => void;
-	onSelectAll: () => void;
-	onShowAllStatuses: () => void;
-	onSort: (sort: { sortDir: SortDir; sortKey: SortKey }) => void;
-	onToggleGroup: (groupId: string) => void;
-	/** Servers the search finds under other statuses (0 without a status filter). */
-	otherStatusMatches: number;
-	pending: boolean;
-	pinned: ReadonlySet<string>;
-	selected: ReadonlySet<string>;
-	selection: "all" | "some" | "none";
-	sort: { sortDir: SortDir; sortKey: SortKey };
-	stats: ReadonlyMap<string, Stats>;
-	view: DashboardViewMode;
-}
-
-function GroupBody({
-	servers,
-	props,
-}: {
-	servers: GameServerDto[];
-	props: CollectionProps;
-}) {
-	const item = (server: GameServerDto): ServerItemProps => ({
-		cursor: props.cursor === server.id,
-		onPin: props.onPin,
-		onSelect: props.onSelect,
-		pinned: props.pinned.has(server.id),
-		selected: props.selected.has(server.id),
-		server,
-	});
-	if (props.view === "grid") {
-		return (
-			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-				{servers.map((server) => (
-					<ServerCard key={server.id} {...item(server)} />
-				))}
-			</div>
-		);
-	}
-	return (
-		<div className="divide-y divide-background overflow-hidden rounded-xl bg-card">
-			{servers.map((server) => (
-				<ServerRow
-					compact={props.view === "compact"}
-					key={server.id}
-					stats={props.stats.get(server.id) ?? null}
-					{...item(server)}
-				/>
-			))}
-		</div>
-	);
-}
-
-function ServerCollection(props: CollectionProps) {
-	const { pending, error, data, groups, groupKey, view } = props;
-	if (pending) {
-		return (
-			<div className="divide-y divide-background overflow-hidden rounded-xl bg-card">
-				{[0, 1, 2].map((i) => (
-					<div className="px-3 py-4" key={i}>
-						<Skeleton className="h-5 w-full" />
-					</div>
-				))}
-			</div>
-		);
-	}
-	if (error || !data) {
-		return (
-			<Empty>
-				<EmptyHeader>
-					<EmptyTitle>Couldn't load your servers</EmptyTitle>
-					<EmptyDescription>{errorMessage(error)}</EmptyDescription>
-				</EmptyHeader>
-				<EmptyContent>
-					<Button onClick={props.onRetry} variant="outline">
-						Try again
-					</Button>
-				</EmptyContent>
-			</Empty>
-		);
-	}
-	if (data.length === 0) {
-		return (
-			<Empty className="py-20">
-				<EmptyHeader>
-					<EmptyTitle>No servers yet</EmptyTitle>
-					<EmptyDescription>
-						Pick from {shortGameNamesSentence()}. Ready in {READY_IN}.
-					</EmptyDescription>
-				</EmptyHeader>
-				<EmptyContent>
-					<Link className={buttonVariants()} href={routes.deploy()}>
-						<Plus /> Deploy a server
-					</Link>
-				</EmptyContent>
-			</Empty>
-		);
-	}
-	if (groups.length === 0) {
-		const others = props.otherStatusMatches;
-		return (
-			<Empty className="py-16">
-				<EmptyHeader>
-					<EmptyTitle>No servers match</EmptyTitle>
-					<EmptyDescription>
-						{others > 0
-							? `${others} server${others === 1 ? " matches" : "s match"} under other statuses.`
-							: "Try another search or filter."}
-					</EmptyDescription>
-				</EmptyHeader>
-				<EmptyContent>
-					{others > 0 ? (
-						<Button onClick={props.onShowAllStatuses} variant="outline">
-							Show all statuses
-						</Button>
-					) : (
-						<Button onClick={props.onClearFilters} variant="outline">
-							Clear filters
-						</Button>
-					)}
-				</EmptyContent>
-			</Empty>
-		);
-	}
-	return (
-		<div className={cn(view === "grid" ? null : "-mx-2")}>
-			{view === "grid" ? null : (
-				<ListHeader
-					onSelectAll={props.onSelectAll}
-					onSort={props.onSort}
-					selection={props.selection}
-					sort={props.sort}
-				/>
-			)}
-			<div className={groupKey === "none" ? undefined : "space-y-4"}>
-				{groups.map((group) => {
-					const folded =
-						groupKey !== "none" &&
-						props.collapsed.includes(collapseKey(groupKey, group.id));
-					return (
-						<section aria-label={group.label || undefined} key={group.id}>
-							{groupKey === "none" ? null : (
-								<GroupHeader
-									collapsed={folded}
-									count={group.servers.length}
-									id={group.id}
-									label={group.label}
-									location={
-										groupKey === "location"
-											? LOCATIONS[group.id as LocationId]
-											: undefined
-									}
-									onToggle={props.onToggleGroup}
-								/>
-							)}
-							{folded ? null : (
-								<GroupBody props={props} servers={group.servers} />
-							)}
-						</section>
-					);
-				})}
-			</div>
-		</div>
-	);
 }
 
 /** Search and status from the URL, kept in step with it. */

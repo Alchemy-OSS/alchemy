@@ -16,8 +16,9 @@ export const MOBILE_BAR_HEIGHT_VAR = "--mobile-bar-height";
 
 /**
  * Which bar a page gets: the destinations of the signed-in app or the public
- * site. A server panel keeps its own tab strip at the top and gets the app's
- * bar like every other signed-in page.
+ * site. A panel with sections of its own (the operator panel, a server
+ * panel) shows its tab bar in this bar's place (lib/panel-tab-bar.ts); its
+ * "More" sheet is the app's.
  */
 export type MobileBarMode = "app" | "public";
 

@@ -25,12 +25,12 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import {
@@ -42,6 +42,8 @@ import { canSwitchOn, prioritySupportStatusText } from "@/lib/priority-support";
 import { queryKeys } from "@/lib/query-keys";
 import { useCatalog } from "@/lib/use-billing";
 import { usePrioritySupport } from "@/lib/use-priority-support";
+
+import { SAMPLE_PRIORITY_SUPPORT } from "./skeleton-samples";
 
 /** "$9.99 a month or 999 credits a month", from the catalog answer. */
 function usePriceText(): string | null {
@@ -142,13 +144,20 @@ export function PrioritySupportCard() {
 			</CardHeader>
 			<CardContent className="grid gap-1 text-sm">
 				{price ? <p className="text-muted-foreground">{price}</p> : null}
-				{state.isPending ? <Skeleton className="h-5 w-64" /> : null}
-				{state.data ? <p>{prioritySupportStatusText(state.data)}</p> : null}
 				{state.isError ? (
 					<p className="text-muted-foreground">
 						Priority support could not be loaded. Try again later.
 					</p>
-				) : null}
+				) : (
+					<SkeletonOf
+						data={state.data}
+						id="account-priority-support"
+						label="Loading priority support"
+						sample={SAMPLE_PRIORITY_SUPPORT}
+					>
+						{(value) => <p>{prioritySupportStatusText(value)}</p>}
+					</SkeletonOf>
+				)}
 			</CardContent>
 			{state.data && (canSwitchOn(state.data) || state.data.on) ? (
 				<CardFooter className="flex flex-wrap gap-2">

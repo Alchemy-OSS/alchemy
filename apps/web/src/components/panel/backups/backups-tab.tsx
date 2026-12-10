@@ -25,15 +25,8 @@ import {
 	CardTitle,
 } from "@alchemy/ui/components/card";
 import { Checkbox } from "@alchemy/ui/components/checkbox";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@alchemy/ui/components/empty";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import {
 	Table,
 	TableBody,
@@ -68,6 +61,7 @@ import {
 import { toast } from "sonner";
 
 import { Keys } from "@/components/keys";
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { type PaletteCommand, paletteStore } from "@/lib/command-palette";
 import { errorMessage } from "@/lib/errors";
@@ -110,6 +104,8 @@ import {
 } from "./backup-dialogs";
 import { BackupExcludeCard } from "./backup-exclude-card";
 import { BackupStorageCard } from "./backup-storage-card";
+import { BackupsEmpty } from "./backups-empty";
+import { SAMPLE_BACKUPS } from "./skeleton-samples";
 import { usePageKeys } from "./use-page-keys";
 
 type Confirm =
@@ -526,7 +522,6 @@ function BackupsBody({
 	onSelect,
 	onSelectAll,
 	onSort,
-	pending,
 	searching,
 	selected,
 	showLocation,
@@ -543,109 +538,93 @@ function BackupsBody({
 	onSelect: (id: string, on: boolean) => void;
 	onSelectAll: (on: boolean) => void;
 	onSort: (key: BackupSortKey) => void;
-	pending: boolean;
 	searching: boolean;
 	selected: ReadonlySet<string>;
 	showLocation: boolean;
 	sort: BackupSort;
 	view: BackupsResponse | undefined;
 }) {
-	if (pending) {
-		return (
-			<div className="space-y-2">
-				<Skeleton className="h-10" />
-				<Skeleton className="h-10" />
-			</div>
-		);
-	}
-	if (!view) {
+	if (error && !view) {
 		return (
 			<p className="text-muted-foreground text-sm">
 				Couldn't load backups: {errorMessage(error)}
 			</p>
 		);
 	}
-	if (backups.length === 0) {
-		return searching ? (
-			<Empty>
-				<EmptyHeader>
-					<EmptyTitle>No backups match your search</EmptyTitle>
-					<EmptyDescription>
-						Search looks at the name, who made it, where it is kept and its
-						status.
-					</EmptyDescription>
-				</EmptyHeader>
-				<Button onClick={onClearSearch} size="sm" variant="outline">
-					Clear search
-				</Button>
-			</Empty>
-		) : (
-			<Empty>
-				<EmptyHeader>
-					<EmptyTitle>No backups yet</EmptyTitle>
-					<EmptyDescription>
-						Full snapshots of your data folder.
-					</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
-		);
-	}
-	const selectable = backups
-		.filter((backup) => canDeleteBackup(backup, view))
-		.map((backup) => backup.id);
-	const allState = selectAllState(selected, selectable);
-	return (
-		<Table containerClassName="[&_tr]:border-0 [&_tbody_tr>*:first-child]:rounded-l-lg [&_tbody_tr>*:last-child]:rounded-r-lg">
-			<TableHeader>
-				<TableRow>
-					<TableHead className="w-8 pr-0">
-						<Checkbox
-							aria-label="Select all backups"
-							checked={allState === "all"}
-							disabled={selectable.length === 0}
-							indeterminate={allState === "some"}
-							onCheckedChange={onSelectAll}
+	const renderList = (shown: BackupsResponse, isSample: boolean) => {
+		const rows = isSample ? shown.backups : backups;
+		if (rows.length === 0) {
+			return (
+				<BackupsEmpty onClearSearch={onClearSearch} searching={searching} />
+			);
+		}
+		const selectable = rows
+			.filter((backup) => canDeleteBackup(backup, shown))
+			.map((backup) => backup.id);
+		const allState = selectAllState(selected, selectable);
+		return (
+			<Table containerClassName="[&_tr]:border-0 [&_tbody_tr>*:first-child]:rounded-l-lg [&_tbody_tr>*:last-child]:rounded-r-lg">
+				<TableHeader>
+					<TableRow>
+						<TableHead className="w-8 pr-0">
+							<Checkbox
+								aria-label="Select all backups"
+								checked={allState === "all"}
+								disabled={selectable.length === 0}
+								indeterminate={allState === "some"}
+								onCheckedChange={onSelectAll}
+							/>
+						</TableHead>
+						<SortHead label="Name" onSort={onSort} sort={sort} sortKey="name" />
+						{showLocation ? <TableHead>Location</TableHead> : null}
+						<TableHead>Status</TableHead>
+						<SortHead
+							className="hidden text-right sm:table-cell"
+							label="Size"
+							onSort={onSort}
+							sort={sort}
+							sortKey="size"
 						/>
-					</TableHead>
-					<SortHead label="Name" onSort={onSort} sort={sort} sortKey="name" />
-					{showLocation ? <TableHead>Location</TableHead> : null}
-					<TableHead>Status</TableHead>
-					<SortHead
-						className="hidden text-right sm:table-cell"
-						label="Size"
-						onSort={onSort}
-						sort={sort}
-						sortKey="size"
-					/>
-					<SortHead
-						className="hidden md:table-cell"
-						label="Created"
-						onSort={onSort}
-						sort={sort}
-						sortKey="created"
-					/>
-					<TableHead className="text-right">
-						<span className="sr-only">Actions</span>
-					</TableHead>
-				</TableRow>
-			</TableHeader>
-			<TableBody>
-				{backups.map((backup) => (
-					<BackupRow
-						backup={backup}
-						busy={busy}
-						copying={copyingId === backup.id}
-						key={backup.id}
-						onConfirm={onConfirm}
-						onCopyOffsite={onCopyOffsite}
-						onSelect={onSelect}
-						selected={selected.has(backup.id)}
-						showLocation={showLocation}
-						view={view}
-					/>
-				))}
-			</TableBody>
-		</Table>
+						<SortHead
+							className="hidden md:table-cell"
+							label="Created"
+							onSort={onSort}
+							sort={sort}
+							sortKey="created"
+						/>
+						<TableHead className="text-right">
+							<span className="sr-only">Actions</span>
+						</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{rows.map((backup) => (
+						<BackupRow
+							backup={backup}
+							busy={busy}
+							copying={copyingId === backup.id}
+							key={backup.id}
+							onConfirm={onConfirm}
+							onCopyOffsite={onCopyOffsite}
+							onSelect={onSelect}
+							selected={selected.has(backup.id)}
+							showLocation={showLocation}
+							view={shown}
+						/>
+					))}
+				</TableBody>
+			</Table>
+		);
+	};
+	return (
+		<SkeletonOf
+			data={view}
+			id="panel-backups"
+			label="Loading backups"
+			sample={SAMPLE_BACKUPS}
+		>
+			{renderList}
+		</SkeletonOf>
 	);
 }
 
@@ -1068,7 +1047,6 @@ function BackupsPanel() {
 						onSelect={onSelect}
 						onSelectAll={onSelectAll}
 						onSort={onSort}
-						pending={query.isPending}
 						searching={search.trim().length > 0}
 						selected={selected}
 						showLocation={showLocation}

@@ -14,8 +14,7 @@ import {
 } from "@alchemy/ui/components/alert-dialog";
 import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
-import type { BeforeMount, OnMount } from "@monaco-editor/react";
+import type { OnMount } from "@monaco-editor/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	ArrowLeft,
@@ -29,7 +28,9 @@ import {
 import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SkeletonBox } from "skullet/react";
 import { toast } from "sonner";
+import { LoadingPart, SKULLET_BLOCK } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
@@ -41,47 +42,15 @@ import { panelKeys } from "@/lib/panel/queries";
 import { ConfigFormEditor } from "../config-form/config-form-editor";
 import { useUnsavedChangesGuard } from "../navigation-guard";
 import { usePanel } from "../panel-context";
+import { defineEditorThemes } from "./editor-themes";
 
 /** Whole-line highlight of an "open at line" target (packages/ui globals.css). */
 const TARGET_LINE_CLASS = "alchemy-target-line";
 /** How long the target line stays highlighted if the caret doesn't move. */
 const TARGET_LINE_CUE_MS = 2500;
 
-/** Pure-black dark theme (vs-dark base) and a clean white light theme. */
-const defineEditorThemes: BeforeMount = (monaco) => {
-	monaco.editor.defineTheme("alchemy-dark", {
-		base: "vs-dark",
-		colors: {
-			"editor.background": "#000000",
-			"editor.lineHighlightBackground": "#0a0a0a",
-			"editor.lineHighlightBorder": "#00000000",
-			"editor.selectionBackground": "#ffffff33",
-			"editorCursor.foreground": "#ffffff",
-			"editorGutter.background": "#000000",
-			"editorLineNumber.activeForeground": "#e5e5e5",
-			"editorLineNumber.foreground": "#525252",
-			"editorWidget.background": "#0a0a0a",
-			"editorWidget.border": "#262626",
-			"scrollbarSlider.background": "#ffffff14",
-			"scrollbarSlider.hoverBackground": "#ffffff24",
-		},
-		inherit: true,
-		rules: [],
-	});
-	monaco.editor.defineTheme("alchemy-light", {
-		base: "vs",
-		colors: {
-			"editor.background": "#ffffff",
-			"editor.lineHighlightBackground": "#fafafa",
-			"editor.lineHighlightBorder": "#00000000",
-		},
-		inherit: true,
-		rules: [],
-	});
-};
-
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
-	loading: () => <Skeleton className="h-full w-full rounded-none" />,
+	loading: () => <SkeletonBox height="100%" radius={0} width="100%" />,
 	ssr: false,
 });
 
@@ -112,7 +81,7 @@ function EditorFrame({
 	meta?: React.ReactNode;
 }) {
 	return (
-		<div className="flex flex-col overflow-hidden rounded-xl bg-card [&_[data-slot=skeleton]]:bg-background">
+		<div className="flex flex-col overflow-hidden rounded-xl bg-card [--skullet-base:var(--background)]">
 			<div className="flex flex-wrap items-center gap-2 px-2 py-2">
 				<Button
 					aria-label="Back to files"
@@ -556,7 +525,11 @@ export function FileEditor({
 			);
 			break;
 		default:
-			body = <Skeleton className="h-[65vh] min-h-80 w-full rounded-none" />;
+			body = (
+				<LoadingPart id="panel-file-editor" label="Loading file" loading>
+					<div className="h-[65vh] min-h-80 w-full" {...SKULLET_BLOCK} />
+				</LoadingPart>
+			);
 	}
 	return (
 		<EditorFrame onBack={onClose} path={path}>

@@ -1,11 +1,10 @@
 "use client";
 
-import {
-	REFRESH_PLUGINS_COMMAND,
-	type SourceCatalogItem,
-	type SourceModsResponse,
-	type SourceModTarget,
-	type SourcePlugin,
+import type {
+	SourceCatalogItem,
+	SourceModsResponse,
+	SourceModTarget,
+	SourcePlugin,
 } from "@alchemy/shared/source-mods";
 import {
 	Alert,
@@ -31,7 +30,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { Switch } from "@alchemy/ui/components/switch";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -39,12 +37,12 @@ import {
 	Loader2,
 	Package,
 	Puzzle,
-	RotateCw,
 	Trash2,
 	TriangleAlert,
 } from "lucide-react";
 import { useCallback, useState } from "react";
 
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatAgo, formatBytes } from "@/lib/panel/format";
@@ -60,9 +58,10 @@ import {
 } from "@/lib/panel/source-mods";
 
 import { agentAvailable, usePanel } from "../panel-context";
-import { usePanelActions } from "../use-panel-actions";
 import { PluginUpload } from "./plugin-upload";
+import { SAMPLE_SOURCE_MODS } from "./skeleton-samples";
 import { SourceAdminsCard } from "./source-admins-card";
+import { ChangeNotice } from "./source-change-notice";
 import {
 	type SourceModChange,
 	useSourceModActions,
@@ -70,82 +69,6 @@ import {
 
 type Framework = NonNullable<SourceModsResponse["framework"]>;
 type Actions = ReturnType<typeof useSourceModActions>;
-
-/** Shown after a change: it loads on the next start (or on a plugin reload). */
-function ChangeNotice({
-	actions,
-	change,
-	onDismiss,
-	target,
-}: {
-	actions: Actions;
-	change: SourceModChange;
-	onDismiss: () => void;
-	target: SourceModTarget;
-}) {
-	const { server, can } = usePanel();
-	const { power } = usePanelActions(server);
-	const restart = useCallback(() => {
-		power.mutate("restart", { onSuccess: onDismiss });
-	}, [onDismiss, power]);
-	const reload = useCallback(() => {
-		actions.refresh.mutate(undefined, { onSuccess: onDismiss });
-	}, [actions.refresh, onDismiss]);
-	const running = server.powerState === "running";
-	const canReload =
-		change.pluginsOnly &&
-		running &&
-		REFRESH_PLUGINS_COMMAND[target.framework] !== undefined;
-	return (
-		<Alert>
-			<RotateCw />
-			<AlertTitle>Restart to load the changes</AlertTitle>
-			<AlertDescription className="grid gap-2">
-				<span>
-					{running
-						? "The game picks up the changes the next time it starts."
-						: "The game picks up the changes when it starts."}
-				</span>
-				{change.notes.length > 0 ? (
-					<ul className="list-disc pl-4">
-						{change.notes.map((note) => (
-							<li key={note}>{note}</li>
-						))}
-					</ul>
-				) : null}
-				<span className="flex flex-wrap items-center gap-2">
-					{can("power") && running ? (
-						<Button
-							disabled={power.isPending}
-							onClick={restart}
-							size="xs"
-							variant="outline"
-						>
-							{power.isPending ? <Loader2 className="animate-spin" /> : null}
-							Restart now
-						</Button>
-					) : null}
-					{canReload ? (
-						<Button
-							disabled={actions.refresh.isPending}
-							onClick={reload}
-							size="xs"
-							variant="outline"
-						>
-							{actions.refresh.isPending ? (
-								<Loader2 className="animate-spin" />
-							) : null}
-							Load plugins without a restart
-						</Button>
-					) : null}
-					<Button onClick={onDismiss} size="xs" variant="ghost">
-						Dismiss
-					</Button>
-				</span>
-			</AlertDescription>
-		</Alert>
-	);
-}
 
 function FrameworkCard({
 	actions,
@@ -504,9 +427,6 @@ export function SourceModsSection() {
 			</Alert>
 		);
 	}
-	if (query.isPending) {
-		return <Skeleton className="h-64 w-full rounded-md" />;
-	}
 	if (query.isError) {
 		return (
 			<Alert variant="destructive">
@@ -516,39 +436,50 @@ export function SourceModsSection() {
 			</Alert>
 		);
 	}
-	const { catalog, framework, plugins, reason, target } = query.data;
-	if (!(target && framework)) {
-		return (
-			<Alert>
-				<Puzzle />
-				<AlertTitle>No plugin framework for this game</AlertTitle>
-				<AlertDescription>{reason}</AlertDescription>
-			</Alert>
-		);
-	}
 	return (
-		<div className="grid gap-4">
-			{change ? (
-				<ChangeNotice
-					actions={actions}
-					change={change}
-					onDismiss={dismiss}
-					target={target}
-				/>
-			) : null}
-			<FrameworkCard actions={actions} framework={framework} target={target} />
-			{framework.installed ? (
-				<>
-					<PluginsCard
-						actions={actions}
-						onChanged={setChange}
-						plugins={plugins}
-						target={target}
-					/>
-					<CatalogCard actions={actions} catalog={catalog} />
-					<SourceAdminsCard target={target} />
-				</>
-			) : null}
-		</div>
+		<SkeletonOf
+			data={query.data}
+			id="panel-source-mods"
+			label="Loading plugins"
+			sample={SAMPLE_SOURCE_MODS}
+		>
+			{({ catalog, framework, plugins, reason, target }, isSample) =>
+				target && framework ? (
+					<div className="grid gap-4">
+						{change ? (
+							<ChangeNotice
+								actions={actions}
+								change={change}
+								onDismiss={dismiss}
+								target={target}
+							/>
+						) : null}
+						<FrameworkCard
+							actions={actions}
+							framework={framework}
+							target={target}
+						/>
+						{framework.installed ? (
+							<>
+								<PluginsCard
+									actions={actions}
+									onChanged={setChange}
+									plugins={plugins}
+									target={target}
+								/>
+								<CatalogCard actions={actions} catalog={catalog} />
+								{isSample ? null : <SourceAdminsCard target={target} />}
+							</>
+						) : null}
+					</div>
+				) : (
+					<Alert>
+						<Puzzle />
+						<AlertTitle>No plugin framework for this game</AlertTitle>
+						<AlertDescription>{reason}</AlertDescription>
+					</Alert>
+				)
+			}
+		</SkeletonOf>
 	);
 }

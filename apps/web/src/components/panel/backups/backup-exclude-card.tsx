@@ -19,19 +19,20 @@ import {
 } from "@alchemy/ui/components/card";
 import { Checkbox } from "@alchemy/ui/components/checkbox";
 import { Label } from "@alchemy/ui/components/label";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { Textarea } from "@alchemy/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Save } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import { panelKeys } from "@/lib/panel/queries";
 
 import { usePanel } from "../panel-context";
+import { SAMPLE_BACKUP_EXCLUDE } from "./skeleton-samples";
 
 const excludeKey = (serverId: string) =>
 	[...panelKeys.backups(serverId), "exclude"] as const;
@@ -218,8 +219,6 @@ export function BackupExcludeCard() {
 				then backups keep everything.
 			</p>
 		);
-	} else if (query.isPending) {
-		body = <Skeleton className="h-32" />;
 	} else if (query.isError) {
 		body = (
 			<p className="text-muted-foreground text-sm">
@@ -227,12 +226,20 @@ export function BackupExcludeCard() {
 			</p>
 		);
 	} else {
-		const { settings } = query.data;
 		body = (
-			<ExcludeForm
-				initial={settings}
-				key={`${settings.presets.join(",")}|${settings.patterns.join("\n")}`}
-			/>
+			<SkeletonOf
+				data={query.data?.settings}
+				id="panel-backup-exclude"
+				label="Loading the list"
+				sample={SAMPLE_BACKUP_EXCLUDE}
+			>
+				{(settings) => (
+					<ExcludeForm
+						initial={settings}
+						key={`${settings.presets.join(",")}|${settings.patterns.join("\n")}`}
+					/>
+				)}
+			</SkeletonOf>
 		);
 	}
 	return (

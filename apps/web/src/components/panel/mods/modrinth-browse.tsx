@@ -11,7 +11,6 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@alchemy/ui/components/select";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import {
 	ChevronLeft,
 	ChevronRight,
@@ -24,9 +23,14 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import { SkeletonOf } from "@/components/skullet";
 import { errorMessage } from "@/lib/errors";
 import { formatCount, projectPageUrl } from "@/lib/panel/mods";
 import { useDebounced } from "@/lib/use-debounced";
+
+import { SAMPLE_SEARCH_HITS } from "./skeleton-samples";
+
+const noop = () => undefined;
 
 /**
  * The parts of a Modrinth style search card that mods, plugins and
@@ -253,12 +257,30 @@ export function SearchResults({
 	isPending: boolean;
 }) {
 	if (isPending) {
+		// The cards come from the caller, so the skeleton draws sample cards.
 		return (
-			<div className="grid gap-3 md:grid-cols-2">
-				{["a", "b", "c", "d"].map((k) => (
-					<Skeleton className="h-40 rounded-xl" key={k} />
-				))}
-			</div>
+			<SkeletonOf
+				data={null}
+				id="panel-mod-search-results"
+				label="Loading results"
+				sample={SAMPLE_SEARCH_HITS}
+			>
+				{(hits) => (
+					<ul className="grid gap-3 md:grid-cols-2">
+						{hits.map((hit) => (
+							<SearchResultCard
+								categories={hit.categories}
+								hit={hit}
+								installed={false}
+								installing={false}
+								key={hit.projectId}
+								onInstall={noop}
+								onVersions={noop}
+							/>
+						))}
+					</ul>
+				)}
+			</SkeletonOf>
 		);
 	}
 	if (isError) {

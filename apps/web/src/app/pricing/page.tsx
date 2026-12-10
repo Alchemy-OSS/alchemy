@@ -6,20 +6,17 @@ import {
 	SELLABLE_PLAN_LIST,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
-import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from "@alchemy/ui/components/table";
-import { cn } from "@alchemy/ui/lib/utils";
 import { Check, Minus } from "lucide-react";
 import type { Metadata } from "next";
+import { Fragment } from "react";
 
 import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
+import {
+	type ComparePlan,
+	ComparePlansTable,
+	type CompareRow,
+} from "@/components/marketing/compare-plans-table";
 import { Faq } from "@/components/marketing/faq";
 import { HostCompare } from "@/components/marketing/host-compare";
 import {
@@ -76,8 +73,45 @@ const COMPARE_ROWS: Row[] = SHARED_REGIONS
 	? ROWS
 	: [...ROWS, { label: "Regions", value: (p) => planRegionsLabel(p) }];
 
-/** First column stays put while the plan columns scroll on phones. */
-const STICKY_CELL = "sticky left-0 z-10 bg-background";
+const COMPARE_PLANS: ComparePlan[] = SELLABLE_PLAN_LIST.map((plan) => ({
+	id: plan.id,
+	name: plan.name,
+}));
+
+/** The plan facts, then one row per game, ready for the compare table. */
+function compareTableRows(): CompareRow[] {
+	const facts: CompareRow[] = COMPARE_ROWS.map((row) => ({
+		cells: SELLABLE_PLAN_LIST.map((plan) => (
+			<Fragment key={plan.id}>{row.value(plan)}</Fragment>
+		)),
+		key: row.label,
+		label: <span className="text-muted-foreground">{row.label}</span>,
+		numeric: true,
+	}));
+	const games: CompareRow[] = OFFERED_GAME_LIST.map((game) => ({
+		cells: SELLABLE_PLAN_LIST.map((plan) => {
+			const supported = planSupportsGame(plan, game);
+			return (
+				<SupportCell
+					key={plan.id}
+					recommended={supported && isRecommendedPlan(plan, game)}
+					supported={supported}
+				/>
+			);
+		}),
+		key: game.id,
+		label: (
+			<span className="flex items-center gap-2">
+				<GameIcon
+					className="size-5 shrink-0 text-muted-foreground"
+					gameId={game.id}
+				/>
+				{game.name}
+			</span>
+		),
+	}));
+	return [...facts, ...games];
+}
 
 /** Live prices from the API (see `@/lib/live-prices`). */
 export const revalidate = 300;
@@ -104,65 +138,7 @@ export default async function PricingPage() {
 				<h2 className="mb-6 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
 					Compare plans
 				</h2>
-				<Table className="min-w-[640px]">
-					<TableHeader>
-						<TableRow>
-							<TableHead
-								className={cn(STICKY_CELL, "min-w-36 text-muted-foreground")}
-							>
-								Plan
-							</TableHead>
-							{SELLABLE_PLAN_LIST.map((plan) => (
-								<TableHead
-									className="min-w-28 py-4 font-[450] text-foreground text-lg tracking-[-0.03em]"
-									key={plan.id}
-								>
-									{plan.name}
-								</TableHead>
-							))}
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{COMPARE_ROWS.map((row) => (
-							<TableRow key={row.label}>
-								<TableCell className={cn(STICKY_CELL, "text-muted-foreground")}>
-									{row.label}
-								</TableCell>
-								{SELLABLE_PLAN_LIST.map((plan) => (
-									<TableCell className="tabular-nums" key={plan.id}>
-										{row.value(plan)}
-									</TableCell>
-								))}
-							</TableRow>
-						))}
-						{OFFERED_GAME_LIST.map((game) => (
-							<TableRow key={game.id}>
-								<TableCell className={STICKY_CELL}>
-									<span className="flex items-center gap-2">
-										<GameIcon
-											className="size-5 text-muted-foreground"
-											gameId={game.id}
-										/>
-										{game.name}
-									</span>
-								</TableCell>
-								{SELLABLE_PLAN_LIST.map((plan) => {
-									const supported = planSupportsGame(plan, game);
-									const recommended =
-										supported && isRecommendedPlan(plan, game);
-									return (
-										<TableCell key={plan.id}>
-											<SupportCell
-												recommended={recommended}
-												supported={supported}
-											/>
-										</TableCell>
-									);
-								})}
-							</TableRow>
-						))}
-					</TableBody>
-				</Table>
+				<ComparePlansTable plans={COMPARE_PLANS} rows={compareTableRows()} />
 				<p className="mt-4 text-[13px] text-muted-foreground">
 					{SHARED_REGIONS ? `Every plan runs in ${SHARED_REGIONS}. ` : null}
 					{PLUS_LOCAL_TAX}

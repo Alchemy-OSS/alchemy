@@ -1,6 +1,9 @@
 "use client";
 
-import { PRIORITY_SUBJECT_PREFIX } from "@alchemy/shared/priority-support";
+import {
+	PRIORITY_SUBJECT_PREFIX,
+	type PriorityAccountDto,
+} from "@alchemy/shared/priority-support";
 import {
 	Card,
 	CardContent,
@@ -8,13 +11,15 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 
+import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatDateTime } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
+
+import { SAMPLE_PRIORITY_ACCOUNTS } from "./skeleton-samples";
 
 /**
  * Accounts with priority support now (add-ons wave). Support staff check
@@ -39,43 +44,56 @@ export function PriorityAccountsCard() {
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
-				{accounts.isPending ? <Skeleton className="h-16 rounded-md" /> : null}
 				{accounts.isError ? (
 					<p className="text-muted-foreground text-sm">
 						{errorMessage(accounts.error)}
 					</p>
-				) : null}
-				{accounts.data?.accounts.length === 0 ? (
-					<p className="text-muted-foreground text-sm">
-						No account has priority support.
-					</p>
-				) : null}
-				{accounts.data && accounts.data.accounts.length > 0 ? (
-					<ul className="divide-y text-sm">
-						{accounts.data.accounts.map((account) => (
-							<li
-								className="flex flex-wrap items-center justify-between gap-2 py-2"
-								key={account.userId}
-							>
-								<span className="min-w-0 truncate">
-									{account.email ?? account.userId}
-									{account.name ? (
-										<span className="text-muted-foreground">
-											{" · "}
-											{account.name}
-										</span>
-									) : null}
-								</span>
-								<span className="text-muted-foreground text-xs">
-									{account.payWith === "credits" && account.paidUntil
-										? `Credits, paid until ${formatDateTime(account.paidUntil)}`
-										: "With the plan"}
-								</span>
-							</li>
-						))}
-					</ul>
-				) : null}
+				) : (
+					<SkeletonOf
+						data={accounts.data?.accounts}
+						id="admin-priority-accounts"
+						label="Loading priority support accounts"
+						sample={SAMPLE_PRIORITY_ACCOUNTS}
+					>
+						{(list) => <PriorityAccountList accounts={list} />}
+					</SkeletonOf>
+				)}
 			</CardContent>
 		</Card>
+	);
+}
+
+function PriorityAccountList({ accounts }: { accounts: PriorityAccountDto[] }) {
+	if (accounts.length === 0) {
+		return (
+			<p className="text-muted-foreground text-sm">
+				No account has priority support.
+			</p>
+		);
+	}
+	return (
+		<ul className="divide-y text-sm">
+			{accounts.map((account) => (
+				<li
+					className="flex flex-wrap items-center justify-between gap-2 py-2"
+					key={account.userId}
+				>
+					<span className="min-w-0 truncate">
+						{account.email ?? account.userId}
+						{account.name ? (
+							<span className="text-muted-foreground">
+								{" · "}
+								{account.name}
+							</span>
+						) : null}
+					</span>
+					<span className="text-muted-foreground text-xs">
+						{account.payWith === "credits" && account.paidUntil
+							? `Credits, paid until ${formatDateTime(account.paidUntil)}`
+							: "With the plan"}
+					</span>
+				</li>
+			))}
+		</ul>
 	);
 }

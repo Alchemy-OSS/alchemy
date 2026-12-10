@@ -26,6 +26,7 @@ import { GameIcon } from "@/components/game-icon";
 import { INLINE_FLAG, LocationFlag } from "@/components/location-flag";
 import { ServerPowerActions } from "@/components/server-power-actions";
 import { ServerStatusBadge } from "@/components/server-status-badge";
+import { useIsSample } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { cardFooterText, wantsPlayerCount } from "@/lib/dashboard";
 import {
@@ -74,11 +75,9 @@ const LIST_COLUMNS =
 /** Player count (U10): one cheap stats read per running card, refreshed slowly. */
 function CardFooterStatus({ server }: { server: GameServerDto }) {
 	const wakerAvailable = useWakerAvailable(server.location);
-	const wanted = wantsPlayerCount(server);
-	const stats = useQuery({
-		...statsSummaryQuery(server.id),
-		enabled: wanted,
-	});
+	const isSample = useIsSample();
+	const wanted = !isSample && wantsPlayerCount(server);
+	const stats = useQuery({ ...statsSummaryQuery(server.id), enabled: wanted });
 	const text = cardFooterText(
 		server,
 		wanted ? (stats.data?.stats?.players ?? null) : null,
@@ -245,6 +244,7 @@ function ServerLink({
 	server: GameServerDto;
 }) {
 	const queryClient = useQueryClient();
+	const isSample = useIsSample();
 	const intent = useMemo(
 		() =>
 			createHoverIntent((target: GameServerDto) =>
@@ -264,7 +264,7 @@ function ServerLink({
 			onPointerLeave={intent.cancel}
 			onTouchStart={warmNow}
 			// The whole panel page, so the click needs no trip to the web server.
-			prefetch
+			prefetch={!isSample}
 		>
 			{server.name}
 		</Link>
@@ -511,7 +511,10 @@ export function ServerRow({
 									{location ? (
 										<>
 											{" · "}
-											<LocationFlag className={INLINE_FLAG} location={location} />
+											<LocationFlag
+												className={INLINE_FLAG}
+												location={location}
+											/>
 											{location.city}
 										</>
 									) : null}

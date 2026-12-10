@@ -20,13 +20,13 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Globe, LogOut, Monitor, Puzzle, Smartphone } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { SkeletonOf } from "@/components/skullet";
 import {
 	otherSessionCount,
 	type SessionRow,
@@ -39,6 +39,8 @@ import { errorMessage } from "@/lib/errors";
 import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
+
+import { SAMPLE_SESSIONS } from "./skeleton-samples";
 
 const CLIENT_ICONS: Record<SessionClient, typeof Monitor> = {
 	extension: Puzzle,
@@ -183,13 +185,6 @@ export function SessionsCard() {
 				update the API.
 			</p>
 		);
-	} else if (query.isPending) {
-		body = (
-			<div className="grid gap-2">
-				<Skeleton className="h-12" />
-				<Skeleton className="h-12" />
-			</div>
-		);
 	} else if (query.isError) {
 		body = (
 			<p className="text-muted-foreground text-sm">
@@ -198,19 +193,28 @@ export function SessionsCard() {
 		);
 	} else {
 		body = (
-			<ul
-				aria-label="Signed-in sessions"
-				className="divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4"
+			<SkeletonOf
+				data={query.data ? rows : undefined}
+				id="account-sessions"
+				label="Loading sessions"
+				sample={SAMPLE_SESSIONS}
 			>
-				{rows.map((row) => (
-					<SessionItem
-						key={row.id}
-						onRevoke={onRevoke}
-						pending={revoke.isPending}
-						row={row}
-					/>
-				))}
-			</ul>
+				{(list) => (
+					<ul
+						aria-label="Signed-in sessions"
+						className="divide-y divide-background overflow-hidden rounded-xl bg-card *:px-4"
+					>
+						{list.map((row) => (
+							<SessionItem
+								key={row.id}
+								onRevoke={onRevoke}
+								pending={revoke.isPending}
+								row={row}
+							/>
+						))}
+					</ul>
+				)}
+			</SkeletonOf>
 		);
 	}
 
