@@ -5,9 +5,10 @@
  * EUR → USD with the 1.19 buffer) and prints cost vs price and the margin
  * of every plan and the Static IP add-on, plus the per-minute Polar meter
  * prices. Hetzner's prices differ per location, so it checks every price
- * zone that has a sellable plan (Europe, United States, Singapore): the
- * zone's plans as sold there (`zonePlans`: server type and prices) against
- * the most expensive location of the zone.
+ * zone with an open location and a sellable plan (Europe today; Singapore
+ * and the United States once opened): the zone's plans as sold there
+ * (`zonePlans`: server type and prices) against the most expensive open
+ * location of the zone (`zoneCostLocations`: Helsinki for Europe).
  * The live check runs the same core as the API's automatic price watch
  * (`pricingZoneEconomics` in `@alchemy/shared/price-watch/items`).
  *
@@ -62,10 +63,10 @@ import {
 import { pricingZoneEconomics } from "../packages/shared/src/price-watch/items";
 
 export interface UnitEconomicsArgs {
-	/** Least margin after worst-case sale fees for a monthly cap. */
-	capMargin: number;
 	/** Rate for the monthly caps; null: today's ECB rate (`capRate`). */
 	capEurToUsd: number | null;
+	/** Least margin after worst-case sale fees for a monthly cap. */
+	capMargin: number;
 	eurToUsd: number;
 	json: boolean;
 	minMargin: number;
@@ -74,7 +75,6 @@ export interface UnitEconomicsArgs {
 
 const USAGE =
 	"Usage: bun scripts/check-unit-economics.ts [--snapshot] [--json] [--eur-to-usd <rate>] [--min-margin <fraction>] [--cap-eur-to-usd <rate>] [--cap-margin <fraction>]";
-
 
 const readNumber = (flag: string, value: string | undefined): number => {
 	const number = Number(value);
@@ -127,8 +127,9 @@ export function parseUnitEconomicsArgs(argv: string[]): UnitEconomicsArgs {
 }
 
 /**
- * Live margin checks from one `GET /v1/pricing`: one per price zone that
- * has a sellable plan, each costed on the zone's most expensive location.
+ * Live margin checks from one `GET /v1/pricing`: one per price zone with
+ * an open location and a sellable plan, each costed on the zone's most
+ * expensive open location.
  */
 export async function fetchLiveZoneEconomics(options: {
 	capEurToUsd: number;
@@ -209,6 +210,21 @@ export const meterPriceLines = (): string[] => [
 const gateText = (args: UnitEconomicsArgs): string =>
 	`monthly caps ${percent(args.capMargin)} after fees, other prices ${percent(args.minMargin)} gross`;
 
+/** Where the monthly caps' EUR to USD rate came from, for the report. */
+const capRateText = (
+	rate: number,
+	fromFlag: boolean,
+	ecb: { date: string; rate: number } | null
+): string => {
+	if (fromFlag) {
+		return `1 EUR = ${rate} USD (--cap-eur-to-usd)`;
+	}
+	if (ecb) {
+		return `1 EUR = ${rate} USD (the higher of the ECB rate of ${ecb.date}, ${ecb.rate}, and the costing rate)`;
+	}
+	return `1 EUR = ${rate} USD (ECB rate unavailable: the costing rate)`;
+};
+
 export interface UnitEconomicsResult {
 	/** The Europe (base price zone) costs. */
 	assumptions: CostAssumptions;
@@ -216,7 +232,7 @@ export interface UnitEconomicsResult {
 	output: string;
 	/** Every zone's violations. */
 	violations: MarginViolation[];
-	/** One check per price zone with a sellable plan, Europe first. */
+	/** One check per open price zone with a sellable plan, Europe first. */
 	zones: ZoneEconomics[];
 }
 
@@ -245,12 +261,7 @@ export async function runUnitEconomics(options: {
 				? await fetchEcbUsdRate(options.fetch ?? fetch)
 				: null;
 		const capEurToUsd = args.capEurToUsd ?? capRate(ecb?.rate ?? null);
-		capRateNote =
-			args.capEurToUsd !== null
-				? `1 EUR = ${capEurToUsd} USD (--cap-eur-to-usd)`
-				: ecb
-					? `1 EUR = ${capEurToUsd} USD (the higher of the ECB rate of ${ecb.date}, ${ecb.rate}, and the costing rate)`
-					: `1 EUR = ${capEurToUsd} USD (ECB rate unavailable: the costing rate)`;
+		capRateNote = capRateText(capEurToUsd, args.capEurToUsd !== null, ecb);
 		zones = await fetchLiveZoneEconomics({
 			capEurToUsd,
 			capMargin: args.capMargin,
@@ -299,14 +310,8 @@ export async function runUnitEconomics(options: {
 					marginReport(
 						zone.assumptions,
 						zone.plans,
-<<<<<<< origin/port/regions-1210
-						`${zone.zone.name} (Hetzner's price ratio per plan)`
-||||||| a627ddc0
-						`${zone.zone.name} (base price x ${zone.zone.multiplier})`
-=======
-						`${zone.zone.name} (base price x ${zone.zone.multiplier})`,
+						`${zone.zone.name} (Hetzner's price ratio per plan)`,
 						{ cap: args.capMargin, gross: args.minMargin }
->>>>>>> origin/merge/alchemy-1210
 					),
 					"",
 				]),

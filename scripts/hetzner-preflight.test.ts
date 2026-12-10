@@ -67,28 +67,21 @@ const EU_WAKER = {
 };
 
 describe("hetzner-preflight", () => {
-	test("only Europe is checked unless OPEN_PRICE_ZONES opens more", () => {
-		expect(preflightLocations(undefined)).toEqual(["fsn1", "nbg1", "hel1"]);
-		expect(preflightLocations("")).toEqual(["fsn1", "nbg1", "hel1"]);
-		expect(preflightLocations("sin")).toEqual(["fsn1", "nbg1", "hel1", "sin"]);
-		expect(ALL_OPEN.locations).toEqual([
-			"fsn1",
-			"nbg1",
-			"hel1",
-			"ash",
-			"hil",
-			"sin",
-		]);
+	test("only Helsinki is checked unless OPEN_PRICE_ZONES opens more", () => {
+		expect(preflightLocations(undefined)).toEqual(["hel1"]);
+		expect(preflightLocations("")).toEqual(["hel1"]);
+		expect(preflightLocations("sin")).toEqual(["hel1", "sin"]);
+		expect(ALL_OPEN.locations).toEqual(["hel1", "ash", "hil", "sin"]);
 		expect(() => preflightLocations("mars")).toThrow("unknown price zone");
 	});
 
-	test("everything in stock passes (Europe only)", () => {
+	test("everything in stock passes (Helsinki only)", () => {
 		const report = preflightReport(fixture(), NOW);
 		expect(report.soldOut).toEqual([]);
 		expect(report.plansWithoutStock).toEqual([]);
 		expect(report.memoryDrift).toEqual([]);
-<<<<<<< origin/port/regions-1210
-		expect(report.available.spark).toEqual(["fsn1", "nbg1", "hel1"]);
+		// Pricing v3: Helsinki is the one launch location.
+		expect(report.available.spark).toEqual(["hel1"]);
 		expect(report.wakers).toEqual([EU_WAKER]);
 		expect(preflightExitCode(report, true)).toBe(0);
 	});
@@ -97,20 +90,7 @@ describe("hetzner-preflight", () => {
 		const report = preflightReport(fixture(), NOW, ALL_OPEN);
 		expect(report.soldOut).toEqual([]);
 		expect(report.plansWithoutStock).toEqual([]);
-		expect(report.available.spark).toEqual([
-			"fsn1",
-			"nbg1",
-			"hel1",
-			"ash",
-			"hil",
-			"sin",
-		]);
-||||||| a627ddc0
-		expect(report.available.spark).toEqual(["fsn1", "nbg1", "hel1"]);
-=======
-		// Pricing v3: Helsinki is the one launch location.
-		expect(report.available.spark).toEqual(["hel1"]);
->>>>>>> origin/merge/alchemy-1210
+		expect(report.available.spark).toEqual(["hel1", "ash", "hil", "sin"]);
 		expect(report.wakers).toEqual([
 			EU_WAKER,
 			{
@@ -158,31 +138,17 @@ describe("hetzner-preflight", () => {
 		);
 	});
 
-<<<<<<< origin/port/regions-1210
-	test("a sellable plan with no stock in any open location, or no waker type, fails", () => {
-		const noEuColossus = fixture({
-			cpx62: { fsn1: false, hel1: false, nbg1: false, sin: false },
-		});
-		const noColossus = preflightReport(noEuColossus, NOW);
-||||||| a627ddc0
-	test("a sellable plan with no EU stock at all, or no waker type, fails", () => {
-		const noColossus = preflightReport(
-			fixture({ cpx62: { fsn1: false, hel1: false, nbg1: false } }),
-			NOW
-		);
-=======
 	test("a pair sold out outside the launch location is ignored", () => {
 		const report = preflightReport(fixture({ cpx42: { nbg1: false } }), NOW);
 		expect(report.soldOut).toEqual([]);
 		expect(preflightExitCode(report, true)).toBe(0);
 	});
 
-	test("a sellable plan with no EU stock at all, or no waker type, fails", () => {
-		const noColossus = preflightReport(
-			fixture({ cpx62: { fsn1: false, hel1: false, nbg1: false } }),
-			NOW
-		);
->>>>>>> origin/merge/alchemy-1210
+	test("a sellable plan with no stock in any open location, or no waker type, fails", () => {
+		const noEuColossus = fixture({
+			cpx62: { fsn1: false, hel1: false, nbg1: false, sin: false },
+		});
+		const noColossus = preflightReport(noEuColossus, NOW);
 		expect(noColossus.plansWithoutStock).toEqual(["colossus"]);
 		expect(preflightExitCode(noColossus, false)).toBe(1);
 		expect(formatPreflight(noColossus)).toContain(

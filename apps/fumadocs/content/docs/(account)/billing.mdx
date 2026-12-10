@@ -27,16 +27,8 @@ reserved for you. Prices are in USD, plus local tax (VAT or sales tax), which is
   month or mostly sleeps.
 - **Running / h** and **Asleep / h** are the usage-mode rates (see below).
   Time asleep covers the Volume only.
-<<<<<<< origin/port/regions-1210
-- The table shows the **Europe** prices. New servers can be created in the EU
-  locations. See [Regions and availability](/docs/regions).
-||||||| a627ddc0
-- New servers can be created in the EU locations only for now. See
-  [Regions and availability](/docs/regions).
-=======
-- New servers can be created in Helsinki only for now. See
-  [Regions and availability](/docs/regions).
->>>>>>> origin/merge/alchemy-1210
+- The table shows the **Europe** prices. In Europe new servers can be created in
+  Helsinki only for now. See [Regions and availability](/docs/regions).
 - Plans the game can't run (not enough memory, or a Volume too small for the
   install) are disabled in the wizard. CS2's 60 GB install needs Large or Extra Large.
   Palworld and Satisfactory need Large or larger; Rust, Valheim
@@ -298,41 +290,28 @@ web app); see [Legal](/docs/legal).
 | `BILLING_MODE` | `subscription`, `usage` or `disabled` |
 | `POLAR_ACCESS_TOKEN` | Polar organization access token |
 | `POLAR_SERVER` | `sandbox` or `production` |
-<<<<<<< origin/port/regions-1210
-| `POLAR_PRODUCTS` | JSON map from slug to Polar product id, e.g. `{"spark":"prod_…","static-ip":"prod_…"}`; a price zone outside Europe adds `spark-us` and so on |
-||||||| a627ddc0
-| `POLAR_PRODUCTS` | JSON map from slug to Polar product id, e.g. `{"spark":"prod_…","static-ip":"prod_…"}` |
-=======
-| `POLAR_PRODUCTS` | JSON map from slug to Polar product id, e.g. `{"spark":"prod_…","static-ip":"prod_…"}`; usage billing also needs `"usage"` |
->>>>>>> origin/merge/alchemy-1210
+| `POLAR_PRODUCTS` | JSON map from slug to Polar product id, e.g. `{"spark":"prod_…","static-ip":"prod_…"}`; usage billing also needs `"usage"`; a price zone outside Europe adds `spark-us` and so on |
 | `POLAR_WEBHOOK_SECRET` | Enables the webhook endpoint at `/api/auth/polar/webhooks` |
 | `POLAR_SUCCESS_URL` | Where Polar sends customers after checkout; `?serverId=…` is appended |
 
 Create one **recurring product per sellable plan** in Polar, using the slugs
 `spark`, `ember`, `blaze` and `colossus`, plus one for the add-on with the slug
 `static-ip`. Keep the `inferno` and `titan` products for existing subscribers.
-<<<<<<< origin/port/regions-1210
-Opening a price zone outside Europe (`OPEN_PRICE_ZONES`) with subscription billing
-also needs that zone's product for every sellable plan: the slug plus the zone
-(`spark-us`, `spark-sin`; see
-[Unit economics](/docs/self-hosting/unit-economics#price-zones)). With
-`PRICE_WATCH_POLAR_WRITE=1` the price watch's Polar sync creates any missing
-products and meters by itself (see
-[Unit economics](/docs/self-hosting/unit-economics#the-automatic-price-watch)).
-Then point a Polar webhook at `https://<api-host>/api/auth/polar/webhooks` with at
-least the `order.paid` and `subscription.*` events.
-||||||| a627ddc0
-Then point a Polar webhook at `https://<api-host>/api/auth/polar/webhooks` with at
-least the `order.paid` and `subscription.*` events.
-=======
 For usage billing create **one** metered recurring product with the slug `usage`
 that carries every meter (each plan and state, the Static IP and the minimum, see
 [Polar meters](/docs/self-hosting/unit-economics#polar-meters)); every server of an
 account is billed through one subscription to it. Servers that already pay through a
-plan's product keep it until that subscription ends. Then point a Polar webhook at
-`https://<api-host>/api/auth/polar/webhooks` with at least the `order.paid`,
-`order.updated` and `subscription.*` events.
->>>>>>> origin/merge/alchemy-1210
+plan's product keep it until that subscription ends.
+Opening a price zone outside Europe (`OPEN_PRICE_ZONES`) with subscription billing
+also needs that zone's product for every sellable plan: the slug plus the zone
+(`spark-us`, `spark-sin`; see
+[Unit economics](/docs/self-hosting/unit-economics#price-zones)). With usage
+billing the zone's running meters must be on the `usage` product too. With
+`PRICE_WATCH_POLAR_WRITE=1` the price watch's Polar sync creates any missing
+products and meters by itself (see
+[Unit economics](/docs/self-hosting/unit-economics#the-automatic-price-watch)).
+Then point a Polar webhook at `https://<api-host>/api/auth/polar/webhooks` with at
+least the `order.paid`, `order.updated` and `subscription.*` events.
 
 Two settings in the Polar dashboard belong to this setup: turn **Enable subscription
 plan changes** off under **Settings → Customer Portal**, and set the proration

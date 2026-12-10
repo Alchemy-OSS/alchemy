@@ -3,8 +3,9 @@
  * CI job). Reads `GET /v1/server_types` (the datacenter endpoints return
  * 410 since 2026-10-01) and reports:
  *
- *   - every sellable plan × open location (Europe: fsn1, nbg1, hel1, plus
- *     the locations of the zones in `OPEN_PRICE_ZONES`, where the plan's
+ *   - every sellable plan × open location (Europe: hel1, the launch
+ *     location since pricing v3, plus the locations of the zones in
+ *     `OPEN_PRICE_ZONES`, where the plan's
  *     type exists; the US runs the first CPX generation) with no stock: new
  *     checkouts there are sold out;
  *   - for each sold-out pair, the other shared types with the plan's memory
@@ -37,17 +38,18 @@ import {
 	planAvailabilityFromServerTypes,
 } from "../packages/shared/src/availability";
 import { planServerTypeIn } from "../packages/shared/src/hetzner-offers";
-import { parseOpenZones } from "../packages/shared/src/open-locations";
 import {
-	ALL_LOCATIONS,
+	openZoneLocations,
+	parseOpenZones,
+} from "../packages/shared/src/open-locations";
+import {
 	BASE_PRICE_ZONE,
-	EU_LOCATIONS,
+	LAUNCH_LOCATIONS,
 	LAUNCH_WAKER_NETWORK_ZONES,
 	type LocationId,
 	type NetworkZone,
 	networkZoneOf,
 	type Plan,
-	priceZoneOf,
 	SELLABLE_PLAN_LIST,
 } from "../packages/shared/src/plans";
 
@@ -86,17 +88,14 @@ export interface PreflightReport {
 }
 
 /**
- * The locations to check: Europe plus the zones `OPEN_PRICE_ZONES` lists
- * (the API opens such a zone once billing can charge its prices).
+ * The locations to check: Europe's launch locations plus every location of
+ * the zones `OPEN_PRICE_ZONES` lists (the API opens such a zone once
+ * billing can charge its prices).
  */
 export const preflightLocations = (
 	openPriceZones: string | undefined
-): LocationId[] => {
-	const zones = [BASE_PRICE_ZONE, ...parseOpenZones(openPriceZones)];
-	return ALL_LOCATIONS.filter((location) =>
-		zones.includes(priceZoneOf(location).id)
-	);
-};
+): LocationId[] =>
+	openZoneLocations([BASE_PRICE_ZONE, ...parseOpenZones(openPriceZones)]);
 
 /** The launch waker zones plus the network zone of every checked location. */
 const wakerZonesOf = (locations: readonly LocationId[]): NetworkZone[] => [
@@ -127,7 +126,7 @@ export function preflightReport(
 	response: HetznerServerTypesResponse,
 	now: Date,
 	{
-		locations = EU_LOCATIONS,
+		locations = LAUNCH_LOCATIONS,
 		plans = SELLABLE_PLAN_LIST,
 	}: { locations?: readonly LocationId[]; plans?: readonly Plan[] } = {}
 ): PreflightReport {

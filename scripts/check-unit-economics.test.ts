@@ -11,7 +11,10 @@ import {
 	MIN_MONTHLY_CAP_MARGIN,
 	MIN_SELLABLE_MARGIN,
 } from "../packages/shared/src/economics";
+import { installOpenLocations } from "../packages/shared/src/open-locations";
 import {
+	ALL_LOCATIONS,
+	LAUNCH_LOCATIONS,
 	PRICE_ZONE_LIST,
 	USAGE_MINIMUM_EVENT_NAME,
 } from "../packages/shared/src/plans";
@@ -140,42 +143,10 @@ describe("check-unit-economics", () => {
 			cpx22Monthly(COST_ASSUMPTIONS),
 			3
 		);
-<<<<<<< origin/port/regions-1210
-		// One check per price zone with a sellable plan, each on its own costs.
-		expect(result.zones.map((zone) => zone.zone.id)).toEqual([
-			"eu",
-			"us",
-			"sin",
-		]);
-		const [, us, singapore] = result.zones;
-		expect(
-			cpx22Monthly(singapore?.assumptions ?? COST_ASSUMPTIONS)
-		).toBeCloseTo(cpx22Monthly(SIN_COST_ASSUMPTIONS), 3);
-		// The US is costed on its own server types.
-		expect(
-			us?.plans.filter((plan) => plan.sellable).map((p) => p.hetznerServerType)
-		).toEqual(["cpx21", "cpx31", "cpx41", "cpx51"]);
-		expect(result.output).toContain(
-			"Singapore (Hetzner's price ratio per plan)"
-		);
-		expect(result.output).toContain("United States");
-		expect(seen[0]).toContain("https://api.hetzner.cloud/v1/pricing");
-		expect(seen[0]).toContain("Bearer read-only");
-||||||| a627ddc0
-		// One check per price zone with a sellable plan, each on its own costs.
-		expect(result.zones.map((zone) => zone.zone.id)).toEqual(["eu", "sin"]);
-		const [, singapore] = result.zones;
-		expect(
-			cpx22Monthly(singapore?.assumptions ?? COST_ASSUMPTIONS)
-		).toBeCloseTo(cpx22Monthly(SIN_COST_ASSUMPTIONS), 3);
-		expect(result.output).toContain("Singapore (base price x 1.35)");
-		expect(seen[0]).toContain("https://api.hetzner.cloud/v1/pricing");
-		expect(seen[0]).toContain("Bearer read-only");
-=======
 		// One check per price zone with an open location: Europe (Helsinki).
 		// Singapore and the US are closed, so they are not gated yet.
 		expect(result.zones.map((zone) => zone.zone.id)).toEqual(["eu"]);
-		expect(result.output).toContain("Europe (base price x 1)");
+		expect(result.output).toContain("Europe (Hetzner's price ratio per plan)");
 		const hetzner = seen.find((line) => line.includes("api.hetzner.cloud"));
 		expect(hetzner).toContain("https://api.hetzner.cloud/v1/pricing");
 		expect(hetzner).toContain("Bearer read-only");
@@ -183,10 +154,46 @@ describe("check-unit-economics", () => {
 		expect(result.output).toContain(
 			`Monthly caps checked at 1 EUR = ${EUR_TO_USD_SNAPSHOT} USD (ECB rate unavailable`
 		);
->>>>>>> origin/merge/alchemy-1210
 		expect(result.output).toContain("spark");
 		expect(result.output).toContain("OK: every sellable price");
 		expect(result.output).toContain("Polar meter prices");
+	});
+
+	test("every opened zone is checked on its own costs and server types", async () => {
+		installOpenLocations(ALL_LOCATIONS);
+		try {
+			const result = await runUnitEconomics({
+				argv: [],
+				env: { HCLOUD_TOKEN: "read-only" },
+				fetch: fetchJson(pricingFixture()),
+			});
+			expect(result.exitCode).toBe(0);
+			expect(result.zones.map((zone) => zone.zone.id)).toEqual([
+				"eu",
+				"us",
+				"sin",
+			]);
+			const [, us, singapore] = result.zones;
+			const sinCpx22 = singapore?.assumptions.serverTypes.cpx22;
+			expect(sinCpx22?.monthlyCents ?? Number.NaN).toBeCloseTo(
+				SIN_COST_ASSUMPTIONS.serverTypes.cpx22?.monthlyCents ?? Number.NaN,
+				3
+			);
+			// The US is costed on its own server types.
+			const sellable = us?.plans.filter((plan) => plan.sellable) ?? [];
+			expect(sellable.map((plan) => plan.hetznerServerType)).toEqual([
+				"cpx21",
+				"cpx31",
+				"cpx41",
+				"cpx51",
+			]);
+			expect(result.output).toContain(
+				"Singapore (Hetzner's price ratio per plan)"
+			);
+			expect(result.output).toContain("United States");
+		} finally {
+			installOpenLocations(LAUNCH_LOCATIONS);
+		}
 	});
 
 	test("a price rise below the margin fails with the offending prices", async () => {
@@ -218,9 +225,9 @@ describe("check-unit-economics", () => {
 		expect(
 			result.violations.filter((v) => v.metric === "monthly_cap").length
 		).toBeGreaterThan(0);
-		expect(
-			result.violations.every((v) => v.metric === "monthly_cap")
-		).toBe(true);
+		expect(result.violations.every((v) => v.metric === "monthly_cap")).toBe(
+			true
+		);
 	});
 
 	test("--cap-eur-to-usd and --cap-margin set the cap gate", async () => {

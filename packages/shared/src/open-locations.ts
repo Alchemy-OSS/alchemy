@@ -121,14 +121,20 @@ export function openPriceZones(billing: ZoneBilling): PriceZoneId[] {
 }
 
 /**
+ * The locations of a set of open price zones: the launch locations of
+ * Europe (always open) and every location of the other zones listed.
+ */
+export function openZoneLocations(zones: readonly PriceZoneId[]): LocationId[] {
+	const others = zones.filter((zone) => zone !== BASE_PRICE_ZONE);
+	return [...LAUNCH_LOCATIONS, ...zoneLocationIds(others)];
+}
+
+/**
  * The locations open for new servers under a configuration: the launch
  * locations of Europe and every location of the other open zones.
  */
 export function openLocationsFor(billing: ZoneBilling): LocationId[] {
-	const others = openPriceZones(billing).filter(
-		(zone) => zone !== BASE_PRICE_ZONE
-	);
-	return [...LAUNCH_LOCATIONS, ...zoneLocationIds(others)];
+	return openZoneLocations(openPriceZones(billing));
 }
 
 /** `CatalogResponse.openLocations` (optional; older APIs send none). */

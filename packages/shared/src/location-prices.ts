@@ -13,21 +13,22 @@ import { PLAN_PRICE_FIELDS, roundPriceUp } from "./price-book";
  * specs and included traffic. The prices in `PLANS` (and the live price
  * book) are the Europe base; every other location multiplies them by
  * Hetzner's own price ratio for the plan's server there
- * (`locationPriceRatio`), so the price watch, the repricer and billing
+ * (`locationPriceRatio`, per price), so the price watch, the repricer and billing
  * all follow a base price change without a second price table.
  */
 
 /**
  * A plan's customer prices in a location: the running hourly price and
- * the monthly price are the base times the location's exact ratio,
- * rounded up (hourly to its 0.1 cent step, monthly to the next x.99), so
- * a zone is never sold below Hetzner's own ratio. The asleep price does
- * not scale: a hibernated server costs only its Volume, which Hetzner
- * prices the same everywhere.
+ * the monthly price are the base times the location's exact ratio for
+ * that price (`locationPriceRatio`), rounded up (hourly to its 0.1 cent
+ * step, monthly to the next x.99), so a zone is never sold below
+ * Hetzner's own ratio. The asleep price does not scale: a hibernated
+ * server costs only its Volume, which Hetzner prices the same everywhere.
  */
 export function planPricesIn(plan: Plan, location: LocationId): PlanPrices {
-	const ratio = locationPriceRatio(plan, location);
-	if (ratio === 1) {
+	const hourlyRatio = locationPriceRatio(plan, location, "priceHourlyCents");
+	const monthlyRatio = locationPriceRatio(plan, location, "priceMonthlyCents");
+	if (hourlyRatio === 1 && monthlyRatio === 1) {
 		return {
 			priceHibernatedHourlyCents: plan.priceHibernatedHourlyCents,
 			priceHourlyCents: plan.priceHourlyCents,
@@ -37,11 +38,11 @@ export function planPricesIn(plan: Plan, location: LocationId): PlanPrices {
 	return {
 		priceHibernatedHourlyCents: plan.priceHibernatedHourlyCents,
 		priceHourlyCents: roundPriceUp(
-			plan.priceHourlyCents * ratio,
+			plan.priceHourlyCents * hourlyRatio,
 			PLAN_PRICE_FIELDS.priceHourlyCents
 		),
 		priceMonthlyCents: roundPriceUp(
-			plan.priceMonthlyCents * ratio,
+			plan.priceMonthlyCents * monthlyRatio,
 			PLAN_PRICE_FIELDS.priceMonthlyCents
 		),
 	};
