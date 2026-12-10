@@ -1,6 +1,5 @@
-import type { ServerBillingMode } from "@alchemy/db/models/game-server.model";
-
-import type { BillingMode } from "../config";
+import type { ServerBillingMode } from "@alchemy/db/models/game-server-billing";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 
 /**
  * Money review #13: the billing mode of a new server. A server is paid by

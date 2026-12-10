@@ -272,17 +272,15 @@ describe("B. migration: re-hibernate servers pinned to old waker ids", () => {
 });
 
 /** `count` servers whose hibernate is in flight (no waker stored yet). */
-async function hibernatingServers(
-	count: number,
-	location: LocationId = "fsn1"
-): Promise<string[]> {
+async function hibernatingServers(count: number): Promise<string[]> {
 	const docs = await GameServer.insertMany(
 		Array.from({ length: count }, (_, i) => ({
 			autoWake: { enabled: true },
+			billing: { mode: "free" },
 			desiredState: "hibernated",
 			gameId: "minecraft-java",
 			ipv4: `198.51.100.${i + 1}`,
-			location,
+			location: "fsn1",
 			name: `Hibernating ${i}`,
 			planId: "ember",
 			slug: `mc-hib-${i}-${Math.random().toString(36).slice(2, 8)}`,

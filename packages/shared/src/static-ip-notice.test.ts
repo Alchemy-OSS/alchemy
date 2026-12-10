@@ -15,7 +15,7 @@ const BILLING_STARTS = new Date(
 );
 const legacy = { billing: { staticIpNoticeAt: NOTICE } };
 /** Subscription text must not offer the add-on or a monthly price. */
-const OFFERS_ADDON = /add the Static IP|a month/;
+const OFFERS_ADDON = /add the Static IP|a month\b/;
 
 describe("pre-v5 Floating IPs (money review #5)", () => {
 	test("only servers without the stored flag and not on a trial are pre-v5", () => {

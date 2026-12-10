@@ -4,9 +4,9 @@ import {
 	type GameServerDoc,
 	GONE_SERVER_STATUSES,
 } from "@alchemy/db/models/game-server.model";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import type { Types } from "mongoose";
 
-import type { BillingMode } from "../config";
 import { ApiHttpError, conflict, paymentRequired } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { JobQueue } from "../provisioner/queue";
