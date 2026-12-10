@@ -104,14 +104,17 @@ export function createMemberTransferRoutes(deps: AppDeps) {
 		if (!(isOwner || transfer?.toUserId === user.id)) {
 			return c.json({ transfer: null });
 		}
+		// The owner and the member it is offered to both see why billing
+		// blocks it, so the panel explains it instead of offering a button
+		// that can only fail (accepting returns the same message).
 		const decision = transferBillingDecision(deps.billing.mode, server);
 		const blocked = decision.allowed ? null : decision.message;
 		if (!transfer) {
-			return c.json({ ...(isOwner ? { blocked } : {}), transfer: null });
+			return c.json({ blocked, transfer: null });
 		}
 		const users = await findUsers([server.userId, transfer.toUserId]);
 		return c.json({
-			...(isOwner ? { blocked } : {}),
+			blocked,
 			transfer: toTransferDto(
 				transfer,
 				{ id: server.userId, user: users.get(server.userId) ?? null },

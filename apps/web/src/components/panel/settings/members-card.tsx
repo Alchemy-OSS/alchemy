@@ -62,39 +62,14 @@ import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 
 import { usePanel } from "../panel-context";
+import { MemberAvatar } from "./member-avatar";
 import { PermissionChips, PermissionPicker } from "./permission-picker";
+import { OwnerTransfer, TransferOffer } from "./transfer-ownership";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DEFAULT_PERMISSIONS: GrantablePermission[] = [
 	...(INVITE_PRESETS[0]?.permissions ?? ["console.read"]),
 ];
-
-function initialOf(name: string, email: string): string {
-	return (name.trim()[0] ?? email[0] ?? "?").toUpperCase();
-}
-
-function MemberAvatar({ member }: { member: MemberDto }) {
-	if (member.image) {
-		return (
-			// biome-ignore lint/performance/noImgElement: user avatars come from arbitrary OAuth hosts not configured for next/image.
-			<img
-				alt=""
-				className="size-8 shrink-0 rounded-full border object-cover"
-				height={32}
-				src={member.image}
-				width={32}
-			/>
-		);
-	}
-	return (
-		<span
-			aria-hidden
-			className="flex size-8 shrink-0 items-center justify-center rounded-full border font-medium text-xs"
-		>
-			{initialOf(member.name, member.email)}
-		</span>
-	);
-}
 
 function EditMemberDialog({
 	member,
@@ -505,6 +480,7 @@ export function MembersCard() {
 					) : null}
 					<InviteForm disabled={full} onCreated={setLastInvite} />
 				</div>
+				{query.isSuccess ? <OwnerTransfer members={members} /> : null}
 			</CardContent>
 			<EditMemberDialog
 				key={editing?.id ?? "none"}
@@ -575,7 +551,8 @@ export function MembershipCard() {
 					change what you're allowed to do.
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="py-4">
+			<CardContent className="grid gap-4 py-4">
+				<TransferOffer />
 				<PermissionChips permissions={access.permissions} />
 			</CardContent>
 			<CardFooter className="justify-end">

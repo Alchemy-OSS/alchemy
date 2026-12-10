@@ -20,7 +20,7 @@ import {
 /**
  * Ownership transfer rules that need no database: who billing lets
  * receive a server, and how a pending transfer ages. The routes are
- * covered by `members-admin-mongo.test.ts`.
+ * covered by `members-transfer-mongo.test.ts`.
  */
 
 const OWNER = "u-owner";

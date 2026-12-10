@@ -31,8 +31,9 @@ export type OwnershipTransferDto = z.infer<typeof OwnershipTransferDtoSchema>;
 
 export const OwnershipTransferResponseSchema = z.object({
 	/**
-	 * Owner only: why this server cannot be handed over right now (for
-	 * example it is paid with the owner's subscription). Null when it can.
+	 * For the owner and the target: why this server cannot be handed over
+	 * right now (for example it is paid with the owner's subscription).
+	 * Null when it can. Absent for anyone else.
 	 */
 	blocked: z.string().nullable().optional(),
 	/** The pending transfer, for the owner and the target; null otherwise. */

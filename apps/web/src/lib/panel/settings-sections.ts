@@ -14,7 +14,7 @@ export interface SettingsSection {
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 	{
 		id: "access",
-		keywords: "permissions leave membership shared",
+		keywords: "permissions leave membership shared transfer ownership owner",
 		label: "Your access",
 	},
 	{
@@ -82,7 +82,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 	},
 	{
 		id: "members",
-		keywords: "invite team staff roles permissions users access revoke resend",
+		keywords:
+			"invite team staff roles permissions users access revoke resend transfer ownership owner",
 		label: "Members",
 	},
 	{

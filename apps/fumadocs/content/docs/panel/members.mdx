@@ -73,12 +73,38 @@ same time.
 
 Members can leave a server themselves with **Leave server** on the Settings tab.
 
+## Transfer ownership
+
+The owner can hand the server to a member who has already joined.
+
+1. Open **Settings → Members** and click **Transfer**.
+2. Pick the new owner, type the server's name to confirm and click **Send offer**.
+   The member gets an email.
+3. The member opens the server's **Settings** tab, where **Your access** shows the
+   offer, and clicks **Accept** or **Decline**.
+
+Nothing changes until they accept. The offer expires after **7 days**, and the
+owner can cancel it from the Members card until then. Once accepted, the new
+owner manages billing and can delete the server. The old owner stays on as a
+member with every permission except billing and delete. The new owner must be
+signed in with a verified email address and below their own server limit.
+
+<Callout title="Paid servers can't be transferred yet">
+  Billing has to stay with one person, so a server can only change owner when
+  nobody pays for it. A free trial, a server on a subscription or billed by the
+  hour, and a server still linked to the owner's payment details can't be
+  transferred. The Members card shows the reason instead of the **Transfer**
+  button.
+</Callout>
+
 ## Activity
 
 The Activity log shows **who** did each action, so you can tell members apart.
 Invitations, acceptances, permission changes, removals and members leaving are
 logged too (`members.invited`, `members.accepted`, `members.updated`,
-`members.removed`, `members.left`).
+`members.removed`, `members.left`), and so are ownership transfers
+(`ownership.transfer_started`, `ownership.transfer_canceled`,
+`ownership.transfer_declined`, `ownership.transferred`).
 
 ## Billing
 

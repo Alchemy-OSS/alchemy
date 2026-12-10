@@ -58,6 +58,9 @@ export const panelKeys = {
 	/** Dashboard card player count (U10). */
 	statsSummary: (id: string) =>
 		[...queryKeys.server(id), "stats-summary"] as const,
+	/** The pending ownership transfer; under `members`, so it refreshes with them. */
+	transfer: (id: string) =>
+		[...queryKeys.server(id), "members", "transfer"] as const,
 	/** Hung server detection setting [settings]. */
 	unresponsive: (id: string) =>
 		[...queryKeys.server(id), "unresponsive"] as const,

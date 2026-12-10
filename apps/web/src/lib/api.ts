@@ -93,12 +93,7 @@ import type {
 } from "@alchemy/shared/notifications";
 import type {
 	AcceptInviteResponse,
-	CreateInviteInput,
-	CreateInviteResponse,
-	GrantablePermission,
 	InvitePreview,
-	MemberDto,
-	MembersResponse,
 } from "@alchemy/shared/permissions";
 import type {
 	LOCATION_LIST,
@@ -172,6 +167,7 @@ import type {
 } from "@alchemy/shared/xpromo";
 
 import { auditQueryString } from "@/lib/account-security";
+import { membersApi } from "@/lib/api-members";
 import {
 	ApiRequestError,
 	CLIENT_CAPABILITIES,
@@ -576,33 +572,8 @@ export const api = {
 
 	listServers: () => request<{ servers: GameServerDto[] }>("GET", "/servers"),
 
-	/** Sub-users (F5). */
-	members: {
-		invite: (id: string, input: CreateInviteInput) =>
-			request<CreateInviteResponse>(
-				"POST",
-				`/servers/${id}/members/invites`,
-				input
-			),
-		list: (id: string) =>
-			request<MembersResponse>("GET", `/servers/${id}/members`),
-		/** Remove a member; a member removing their own row leaves the server. */
-		remove: (id: string, memberId: string) =>
-			request<{ ok: true }>("DELETE", `/servers/${id}/members/${memberId}`),
-		revokeInvite: (id: string, inviteId: string) =>
-			request<{ ok: true }>(
-				"DELETE",
-				`/servers/${id}/members/invites/${inviteId}`
-			),
-		update: (
-			id: string,
-			memberId: string,
-			permissions: GrantablePermission[]
-		) =>
-			request<MemberDto>("PATCH", `/servers/${id}/members/${memberId}`, {
-				permissions,
-			}),
-	},
+	/** Sub-users (F5) and the ownership transfer (`./api-members.ts`). */
+	members: membersApi,
 
 	/** Metrics history (F11) [console.read]. */
 	metrics: (
