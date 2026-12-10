@@ -154,38 +154,44 @@ const activityCount = (type: string) =>
 	ActivityLog.countDocuments({ type }).exec();
 
 describe("plan change proration (mongo)", () => {
-	itMongo("an upgrade is charged at once (invoice)", async () => {
-		const { billing } = makeBilling();
-		const server = await paidServer("ember");
-		const result = await billing.changePlan(server, PLANS.blaze);
-		expect(result).toEqual({ updated: true });
-		expect(PLAN_CHANGE_PRORATION).toBe("invoice");
-		expect(calls).toEqual([
-			{
-				args: {
-					id: "sub_1",
-					subscriptionUpdate: {
-						productId: "prod_blaze",
-						prorationBehavior: "invoice",
+	itMongo(
+		"an upgrade adds the difference to the next invoice (prorate)",
+		async () => {
+			const { billing } = makeBilling();
+			const server = await paidServer("ember");
+			const result = await billing.changePlan(server, PLANS.blaze);
+			expect(result).toEqual({ updated: true });
+			expect(PLAN_CHANGE_PRORATION).toBe("prorate");
+			expect(calls).toEqual([
+				{
+					args: {
+						id: "sub_1",
+						subscriptionUpdate: {
+							productId: "prod_blaze",
+							prorationBehavior: "prorate",
+						},
 					},
+					method: "subscriptions.update",
 				},
-				method: "subscriptions.update",
-			},
-		]);
-	});
+			]);
+		}
+	);
 
-	itMongo("a downgrade moves the subscription at once too", async () => {
-		const { billing } = makeBilling();
-		const server = await paidServer("blaze");
-		await billing.changePlan(server, PLANS.ember);
-		expect(calls[0]?.args).toEqual({
-			id: "sub_1",
-			subscriptionUpdate: {
-				productId: "prod_ember",
-				prorationBehavior: "invoice",
-			},
-		});
-	});
+	itMongo(
+		"a downgrade moves the subscription at once, credited on the next invoice",
+		async () => {
+			const { billing } = makeBilling();
+			const server = await paidServer("blaze");
+			await billing.changePlan(server, PLANS.ember);
+			expect(calls[0]?.args).toEqual({
+				id: "sub_1",
+				subscriptionUpdate: {
+					productId: "prod_ember",
+					prorationBehavior: "prorate",
+				},
+			});
+		}
+	);
 });
 
 describe("subscription product mismatch (mongo)", () => {

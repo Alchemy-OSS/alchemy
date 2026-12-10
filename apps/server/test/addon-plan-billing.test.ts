@@ -6,6 +6,7 @@ import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
 	AccountBillingState,
 	type AddonBillingState,
+	addonPlanTypeUnavailable,
 	PlanBillingState,
 	planCharge,
 	resourceAddonUnits,
@@ -57,6 +58,39 @@ describe("which billing carries an add-on paid with the plan", () => {
 				`${platform}/${server}: ${expected}`
 			);
 		}
+	});
+
+	test("never free: only a platform without billing charges nothing, and a subscription server is never metered", () => {
+		const platforms: BillingMode[] = ["usage", "subscription", "disabled"];
+		const servers: (ServerBillingMode | null)[] = [
+			"usage",
+			"subscription",
+			"free",
+			null,
+		];
+		for (const platform of platforms) {
+			for (const server of servers) {
+				const charge = planCharge(platform, server);
+				expect(`${platform}/${server}: ${charge === "none"}`).toBe(
+					`${platform}/${server}: ${platform === "disabled"}`
+				);
+				if (server === "subscription") {
+					expect(charge).not.toBe("metered");
+				}
+			}
+		}
+	});
+
+	test("the refusal a customer can receive is plain and final", () => {
+		const error = addonPlanTypeUnavailable();
+		expect(error.status).toBe(409);
+		expect(error.code).toBe("addon_plan_type_unavailable");
+		expect(error.message).toBe(
+			"This add-on can only be added to a server billed by the running hour"
+		);
+		expect(error.message).not.toMatch(
+			/\byet\b|not available|coming|soon|later|unavailable/i
+		);
 	});
 });
 

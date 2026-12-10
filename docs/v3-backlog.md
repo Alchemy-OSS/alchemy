@@ -505,7 +505,7 @@ I checked a few claims against the repo (read-only). Confirmed: `MAX_BACKUPS = 2
 | L8 | Account security: 2FA, sessions list, account-wide audit log with CSV export, `actorType`/IP/UA on ActivityLog | S–M |
 | L9 | Managed MariaDB sidecar add-on | M |
 | L10 | Clone a server and save templates (needs F2) | M |
-| L11 | Referral credits and promo codes | S |
+| L11 | Referral codes (no free credits) | S |
 | L12 | Platform status page, uptime history, DDoS/SLA docs | S |
 | L13 | Prometheus-style `/internal/metrics`, including wake-to-ready time | M |
 | L14 | Bound and evict per-server bus caches on hibernate; use a true circular buffer | S |

@@ -152,6 +152,45 @@ the floor.
   `POST /internal/admin/v1/price-watch/run` and `POST /internal/admin/v1/price-watch/accept`
   with `Authorization: Bearer $ADMIN_TOKEN`.
 
+## The usage cap and VM churn
+
+In usage billing a server never pays more than its plan's monthly price in a UTC
+calendar month (each add-on at most its own monthly price). After a plan change the
+cap is the sum, over the days of the month, of the highest plan price that day,
+divided by the days in the month. The meter records the time past the cap but does
+not send it to Polar.
+
+The cap has to cover a server that sleeps and wakes often. Hetzner caps one VM at
+its monthly price, but every wake creates a new VM, billed per started hour, so a
+server that wakes all month never reaches Hetzner's monthly cap. The model in
+`packages/shared/src/economics-churn.ts` takes the most a capped customer can use:
+the server is on all month, split into N sessions a day, each a new VM ending on
+average half way into a started hour (with no wakes, one VM at Hetzner's monthly
+price). Gross margin at the cap (the plan's monthly price, snapshot of 2026-11-28):
+
+| Plan | Location | 0 wakes/day | 4 | 12 | 24 |
+| --- | --- | --- | --- | --- | --- |
+| Spark | Nuremberg, Falkenstein | 17.3% | −3.5% | −18.9% | −41.9% |
+| Ember | Nuremberg, Falkenstein | 22.6% | 3.0% | −11.4% | −32.9% |
+| Blaze | Nuremberg, Falkenstein | 17.8% | −2.7% | −17.7% | −40.3% |
+| Colossus | Nuremberg, Falkenstein | 16.9% | −3.8% | −18.9% | −41.6% |
+| Spark | Helsinki | 29.2% | 11.6% | −1.5% | −21.1% |
+| Ember | Helsinki | 33.9% | 17.3% | 5.1% | −13.1% |
+| Blaze | Helsinki | 29.4% | 12.0% | −0.8% | −19.9% |
+| Colossus | Helsinki | 28.5% | 10.9% | −2.0% | −21.3% |
+
+A server that runs all month and wakes 4 or more times a day costs more than the cap
+earns in Nuremberg and Falkenstein. Until the cap is reached the customer pays the
+started hours like Hetzner does, so only months at the cap are at risk. New servers
+default to Helsinki when the customer does not pick a location. The fix (higher
+monthly prices, or keeping a capped server's VM instead of putting it to sleep) is a
+pricing decision; `check-unit-economics.ts` does not gate on this table.
+
+Several asleep servers on one account: an asleep Spark earns
+$1.46 a month against about $1.02 for its Volume. With
+one Polar invoice per account (usage billing has one subscription per account), only
+Polar's 7% applies to it, not a second 50¢ fee, which leaves about 25% net margin.
+
 ## Checking prices against Hetzner by hand
 
 ```bash
@@ -208,11 +247,18 @@ lower the gate to make it pass.
 ## Polar meters
 
 In usage mode the API sends `gameserver.runtime` events with `metadata.state`
-(`running`, `hibernated` or `static_ip`) and `metadata.minutes`. Create one Polar
-meter per plan and state, filtering on `metadata.planId` and `metadata.state` and
-summing `metadata.minutes`. With `PRICE_WATCH_POLAR_WRITE=1` the price watch creates
-these meters and the products in Polar by itself (see above); the script prints the
-same per-minute prices (hourly cents ÷ 60, rounded up at Polar's 12 decimals):
+(`running`, `hibernated` or `static_ip`), `metadata.minutes` and `metadata.serverId`.
+Create one Polar meter per plan and state, filtering on `metadata.planId` and
+`metadata.state` and summing `metadata.minutes`. A meter aggregates a customer's
+events of all their servers: never filter or aggregate on the server or the server
+count (`metadata.serverId` is for audits and the per-server monthly cap, which the
+API applies before it sends anything). Put **every** meter on one metered product
+with the slug `usage` (`POLAR_PRODUCTS["usage"]`): each account has one
+subscription to it, so each minute is billed once. With one subscription per server,
+each subscription carrying a meter could bill the customer's whole usage of that
+meter again. With `PRICE_WATCH_POLAR_WRITE=1` the price watch creates these meters
+and the products in Polar by itself (see above); the script prints the same
+per-minute prices (hourly cents ÷ 60, rounded up at Polar's 12 decimals):
 
 ```
 Polar meter prices (cents per minute):

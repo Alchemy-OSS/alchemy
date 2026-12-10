@@ -24,6 +24,12 @@ export interface BackupRecordFields {
 	error: string | null;
 	/** Remote copy is deleted by the nightly sweep after this; null = kept. */
 	expiresAt: Date | null;
+	/**
+	 * Money review #2: the final backup of a server deleted for non-payment.
+	 * The sweep keeps it until `expiresAt` (the plan's retention) instead of
+	 * removing it with the deleted server's other copies.
+	 */
+	keepAfterServerDeleted?: boolean;
 	/** When the agent last listed the local copy; null = not on the VM. */
 	localVerifiedAt: Date | null;
 	location: BackupLocation;
@@ -50,6 +56,7 @@ const backupRecordSchema = new Schema<BackupRecordFields>(
 		createdBy: { default: null, type: String },
 		error: { default: null, type: String },
 		expiresAt: { default: null, type: Date },
+		keepAfterServerDeleted: { default: false, type: Boolean },
 		localVerifiedAt: { default: null, type: Date },
 		location: { default: "local", type: String },
 		name: { required: true, type: String },

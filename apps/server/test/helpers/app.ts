@@ -349,8 +349,12 @@ export function createGameServer(
 	userId: string,
 	fields: Record<string, unknown> = {}
 ): Promise<GameServerDoc> {
+	const { billing, ...rest } = fields;
 	return GameServer.create({
 		autoWake: { enabled: true },
+		// Money review #13: the record has no default mode any more; test
+		// servers are free unless a test names the mode.
+		billing: { mode: "free", ...(billing as Record<string, unknown>) },
 		desiredState: "running",
 		// v5 B7: test servers accepted their game's EULA unless told otherwise.
 		eula: { acceptedAt: new Date(), acceptedBy: userId },
@@ -361,6 +365,6 @@ export function createGameServer(
 		slug: `mc-${Math.random().toString(36).slice(2, 10)}`,
 		status: "active",
 		userId,
-		...fields,
+		...rest,
 	});
 }
