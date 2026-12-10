@@ -289,6 +289,11 @@ the agent sees no successful handshake on the name within
 `NODE_WORKLOAD_DEADLINE_MINUTES` of a healthy workload, the node fails with
 `https_unavailable` and recovers once the name answers.
 
+`NODE_HTTPS_TLS=provided` sends the same certificate and private key to every
+named node, so a node that is taken over can serve as any other. The API takes
+it only with `NODE_HTTPS_SHARED_CERT=1`; prefer `acme`, or `internal` behind a
+proxy, which give each node a key of its own.
+
 Cloudflare proxied records (`NODE_HTTPS_CLOUDFLARE_PROXIED=true`, with
 `provided` or `internal`) on a Free zone: Universal SSL covers only names one
 label below the zone, so `<id>.node.yourdomain.com` gets no edge certificate.

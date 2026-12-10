@@ -236,11 +236,12 @@ public IPv4 (not with `AZURE_NODE_PUBLIC_IP=false`). See
 | Variable | Default | Description |
 | --- | --- | --- |
 | `NODE_HTTPS_DOMAIN` | – | DNS name the nodes are named under, for example `node.yourdomain.com` (a node is `<id>.node.yourdomain.com`) |
-| `NODE_HTTPS_TLS` | `acme` | Where a node's certificate comes from. `acme`: each node gets its own from an ACME CA with the TLS-ALPN challenge on 443 (nothing on port 80; the records must be DNS-only and 443 open to everyone). `provided`: `NODE_HTTPS_CERT` and `NODE_HTTPS_KEY` on every node. `internal`: self-signed on the node, for a proxy in front that does not check it |
+| `NODE_HTTPS_TLS` | `acme` | Where a node's certificate comes from. `acme`: each node gets its own from an ACME CA with the TLS-ALPN challenge on 443 (nothing on port 80; the records must be DNS-only and 443 open to everyone). `provided`: `NODE_HTTPS_CERT` and `NODE_HTTPS_KEY` on every node, so one private key shared by all of them; it needs `NODE_HTTPS_SHARED_CERT=1`. `internal`: self-signed on the node, for a proxy in front that does not check it |
 | `NODE_HTTPS_ACME_CA` | Let's Encrypt production | `acme` only: `https://` URL of the ACME directory |
 | `NODE_HTTPS_ACME_EMAIL` | – | `acme` only: contact address of the nodes' ACME accounts |
 | `NODE_HTTPS_CERT` | – | `provided` only, required there: base64 of the PEM certificate chain every node serves (at most 32768 PEM characters) |
 | `NODE_HTTPS_KEY` | – | Sensitive. `provided` only, required there: base64 of the PEM private key of `NODE_HTTPS_CERT`. Sent only to the nodes' agents over their tunnel, written root-only on the node, never logged |
+| `NODE_HTTPS_SHARED_CERT` | – | `provided` only, required there: `1` accepts that every node holds the same private key, so a node that is taken over can serve as any other. Prefer `acme` (a certificate per node) or `internal` (a self-signed key per node behind a proxy); refused with them |
 | `NODE_HTTPS_CLOUDFLARE_TOKEN` | – | Sensitive. Cloudflare API token with DNS edit on the one zone; the API then keeps each node's A record. Set it with `NODE_HTTPS_CLOUDFLARE_ZONE_ID`, or neither (then the records are yours, for example a wildcard) |
 | `NODE_HTTPS_CLOUDFLARE_ZONE_ID` | – | Cloudflare zone id (32 hex digits) of `NODE_HTTPS_DOMAIN` |
 | `NODE_HTTPS_CLOUDFLARE_PROXIED` | `false` | `true`: the records go through Cloudflare's proxy. Refused with `NODE_HTTPS_TLS=acme` (the CA must reach the node itself) |
