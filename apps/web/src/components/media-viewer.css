@@ -26,11 +26,11 @@
 	--mv-accent: var(--primary);
 }
 
-/* Backdrop: the darkest surface at 93%, no blur. Pull to close fades it. */
+/* Backdrop: the darkest surface, no blur. Pull to close fades it. */
 .mv-backdrop {
 	position: fixed;
 	inset: 0;
-	background: color-mix(in oklab, var(--mv-backdrop) 93%, transparent);
+	background: var(--mv-backdrop);
 	opacity: 0;
 	transition: opacity var(--lightbox-pull-snap-duration, var(--mv-fade))
 		var(--lightbox-pull-snap-easing, var(--mv-ease));
@@ -103,6 +103,7 @@
 }
 
 .mv-media img {
+	object-fit: contain;
 	-webkit-user-select: none;
 	user-select: none;
 }
