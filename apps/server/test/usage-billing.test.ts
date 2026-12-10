@@ -4,9 +4,10 @@ import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import { type AddonDefinition, getAddon } from "@alchemy/shared/addons";
 import { PLANS } from "@alchemy/shared/plans";
 
+import { METERED_ADDONS } from "../src/billing/metered-addons";
 import { BillingService } from "../src/billing/service";
 import { MAX_METERED_MINUTES, meterAdvance } from "../src/billing/usage";
-import { capSplit, sliceCaps } from "../src/billing/usage-cap";
+import { capSplit, knownPrice, sliceCaps } from "../src/billing/usage-cap";
 import {
 	STALE_USAGE_KEY,
 	type StaleUsage,
@@ -92,10 +93,54 @@ describe("monthly cap split (money review #3)", () => {
 		});
 	});
 
-	test("a server without a known plan is not capped", () => {
-		expect(
-			capSplit({ ...advance, planId: "gone" }, { billedCents: 1_000_000 })
-		).toEqual({});
+	test("a server without a known plan is capped in full (fails closed)", () => {
+		for (const planId of ["gone", null]) {
+			expect(capSplit({ ...advance, planId }, { billedCents: 0 })).toEqual({
+				running: 5,
+			});
+			expect(
+				capSplit({ ...advance, planId, state: "hibernated" }, undefined)
+			).toEqual({ hibernated: 5 });
+		}
+	});
+
+	test("an add-on without a price is capped in full; the plan is still billed", () => {
+		// An add-on paid with the plan: its prices come from the price file.
+		const metered = METERED_ADDONS.find((addon) => !getAddon(addon.id));
+		if (!metered) {
+			throw new Error("No add-on paid with the plan is metered");
+		}
+		const { meter } = metered;
+		const saved = {
+			hourly: meter.priceHourlyCents,
+			monthly: meter.priceMonthlyCents,
+		};
+		const withAddon = { ...advance, addons: [metered.id] };
+		try {
+			expect(capSplit(withAddon, undefined)).toEqual({});
+			for (const [hourly, monthly] of [
+				[0, saved.monthly],
+				[Number.NaN, saved.monthly],
+				[saved.hourly, 0],
+				[saved.hourly, Number.NaN],
+			] as const) {
+				meter.priceHourlyCents = hourly;
+				meter.priceMonthlyCents = monthly;
+				expect(capSplit(withAddon, undefined)).toEqual({
+					[metered.state]: 5,
+				});
+			}
+		} finally {
+			meter.priceHourlyCents = saved.hourly;
+			meter.priceMonthlyCents = saved.monthly;
+		}
+	});
+
+	test("only a finite price above zero is a known price", () => {
+		expect(knownPrice(5.5)).toBe(true);
+		for (const cents of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+			expect(knownPrice(cents)).toBe(false);
+		}
 	});
 
 	test("the capped minutes are the last ones of the advance", () => {

@@ -139,6 +139,22 @@ describe("usage cap: billable minutes (money review #3)", () => {
 		).toBe(5);
 	});
 
+	test("a missing cap or price bills nothing (fails closed)", () => {
+		for (const input of [
+			{ capCents: Number.NaN, hourlyCents: 5.5 },
+			{ capCents: 2999, hourlyCents: Number.NaN },
+			{ capCents: Number.POSITIVE_INFINITY, hourlyCents: 5.5 },
+			{ billedCents: Number.NaN, capCents: 2999, hourlyCents: 1 },
+		]) {
+			const billable = billableMinutes({
+				billedCents: 0,
+				minutes: 5,
+				...input,
+			});
+			expect(billable).toBe(0);
+		}
+	});
+
 	test("the capped minutes are the last ones of an advance", () => {
 		expect(cappedFromEnd([10, 60, 20], 30)).toEqual([0, 10, 20]);
 		expect(cappedFromEnd([10, 60], 0)).toEqual([0, 0]);

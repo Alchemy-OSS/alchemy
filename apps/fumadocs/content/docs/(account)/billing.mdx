@@ -151,7 +151,10 @@ hours) for as long as it takes, and every event carries an idempotent external i
 so retries never double-bill. Operators get an alert when a bucket is still unsent
 after 3 days. Minutes past the monthly cap are kept on the bucket
 (`cappedMinutes`) and never sent; what each server billed in a month is in
-`usage_month`. After an outage of the API, the missed time is billed in steps of up
+`usage_month`. The cap fails closed: if a server's plan or a price is missing (an
+unknown plan, a price that is not above zero, an add-on absent from the price
+file), all the minutes of that meter are kept as capped minutes, not billed, and
+the API logs an error. After an outage of the API, the missed time is billed in steps of up
 to 7 days per tick until the meter has caught up, so no time is dropped.
 
 </Tab>

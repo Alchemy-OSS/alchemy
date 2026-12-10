@@ -88,7 +88,9 @@ export function minutesCents(minutes: number, hourlyCents: number): number {
 /**
  * How many of `minutes` can still be billed at `hourlyCents` before
  * `billedCents` reaches `capCents`. Partial minutes are not billed, so the
- * total stays at or under the cap.
+ * total stays at or under the cap. A cap, price or billed total that is not
+ * a number (a missing price read as NaN) bills nothing: the cap fails
+ * closed.
  */
 export function billableMinutes(input: {
 	billedCents: number;
@@ -96,6 +98,15 @@ export function billableMinutes(input: {
 	hourlyCents: number;
 	minutes: number;
 }): number {
+	if (
+		!(
+			Number.isFinite(input.capCents) &&
+			Number.isFinite(input.hourlyCents) &&
+			Number.isFinite(input.billedCents)
+		)
+	) {
+		return 0;
+	}
 	if (input.hourlyCents <= 0) {
 		return input.minutes;
 	}
