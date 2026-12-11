@@ -36,6 +36,7 @@ import { Platform } from "react-native";
 
 import { authClient } from "@/lib/auth-client";
 import { downloadTarget } from "@/lib/backups";
+import { cookieHeaders } from "@/lib/session-cookie";
 import {
 	capabilityHeaders,
 	wakerServes,
@@ -74,14 +75,14 @@ export function getServerUrl(): string {
 /**
  * Headers that authenticate a request as the signed-in user. On native the
  * Better Auth Expo plugin keeps the session cookie in SecureStore and we send
- * it explicitly; on web the browser attaches it (`credentials: "include"`).
+ * it explicitly (none when the store can't be read); on web the browser
+ * attaches it (`credentials: "include"`).
  */
 export async function getAuthHeaders(): Promise<Record<string, string>> {
 	if (Platform.OS === "web") {
 		return {};
 	}
-	const cookie = await authClient.getCookie();
-	return cookie ? { Cookie: cookie } : {};
+	return await cookieHeaders(() => authClient.getCookie());
 }
 
 /**
