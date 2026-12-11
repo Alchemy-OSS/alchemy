@@ -8,6 +8,10 @@ import {
 } from "@alchemy/shared/ownership-transfer";
 import { Hono } from "hono";
 
+import {
+	acceptPaidTransfer,
+	transferPaymentQuote,
+} from "../billing/transfer-checkout";
 import { transferEmail } from "../lib/email";
 import {
 	badRequest,
@@ -33,11 +37,16 @@ import {
 	transferableStatus,
 	transferBillingDecision,
 	transferBlocked,
+	transferOutcome,
 	transferUnavailable,
 } from "../services/ownership-transfer";
 import { sessionRequired } from "../services/session";
+import { lastTransferOutcome } from "../services/transfer-outcome";
 import { findUser, findUsers } from "../services/users";
 import type { AppDeps, AppEnv } from "../types";
+
+const AWAITING_PAYMENT =
+	"This handover is waiting for the new owner's payment. Cancel it before offering the server again";
 
 /**
  * The accepted member a transfer is started for, with their account. 404
@@ -102,7 +111,9 @@ export function createMemberTransferRoutes(deps: AppDeps) {
 		const transfer = pendingTransfer(server);
 		const isOwner = access.role === "owner";
 		if (!(isOwner || transfer?.toUserId === user.id)) {
-			return c.json({ transfer: null });
+			// The old owner and the target of a finished transfer see its end.
+			const outcome = await lastTransferOutcome(server, user.id);
+			return c.json({ transfer: null, ...(outcome ? { outcome } : {}) });
 		}
 		// The owner and the member it is offered to both see why billing
 		// blocks it, so the panel explains it instead of offering a button
@@ -110,7 +121,12 @@ export function createMemberTransferRoutes(deps: AppDeps) {
 		const decision = transferBillingDecision(deps.billing.mode, server);
 		const blocked = decision.allowed ? null : decision.message;
 		if (!transfer) {
-			return c.json({ blocked, transfer: null });
+			const outcome = await lastTransferOutcome(server, user.id);
+			return c.json({
+				blocked,
+				transfer: null,
+				...(outcome ? { outcome } : {}),
+			});
 		}
 		const users = await findUsers([server.userId, transfer.toUserId]);
 		return c.json({
@@ -118,7 +134,8 @@ export function createMemberTransferRoutes(deps: AppDeps) {
 			transfer: toTransferDto(
 				transfer,
 				{ id: server.userId, user: users.get(server.userId) ?? null },
-				users.get(transfer.toUserId) ?? null
+				users.get(transfer.toUserId) ?? null,
+				transferPaymentQuote(deps.billing.mode, server, transfer)
 			),
 		});
 	});
@@ -138,6 +155,15 @@ export function createMemberTransferRoutes(deps: AppDeps) {
 		if (!decision.allowed) {
 			throw transferBlocked(decision.message);
 		}
+		if (server.ownershipTransferSettlement) {
+			throw transferUnavailable(
+				"The previous handover of this server is still being finished. Try again in a few minutes"
+			);
+		}
+		// Security LOW 1: a new offer would orphan the target's open checkout.
+		if (pendingTransfer(server)?.status === "awaiting_payment") {
+			throw transferUnavailable(AWAITING_PAYMENT);
+		}
 		const { member, target } = await findTransferTarget(
 			serverId,
 			server.userId,
@@ -152,6 +178,13 @@ export function createMemberTransferRoutes(deps: AppDeps) {
 		const updated = await GameServer.findOneAndUpdate(
 			{
 				_id: server._id,
+				// The checks above, again in the write (a payment, an accept or
+				// a settlement may have come in between).
+				$or: [
+					{ "ownershipTransfer.status": { $ne: "awaiting_payment" } },
+					{ "ownershipTransfer.expiresAt": { $lte: now } },
+				],
+				ownershipTransferSettlement: null,
 				status: { $nin: ["deleted", "deleting"] },
 				userId: user.id,
 			},
@@ -172,7 +205,8 @@ export function createMemberTransferRoutes(deps: AppDeps) {
 				)
 			: false;
 		await logActivity({
-			message: `Offered ownership of the server to ${target.email}`,
+			// Security LOW 5: no address in the text every member reads.
+			message: "Offered ownership of the server to a member",
 			metadata: {
 				emailed,
 				expiresAt: transfer.expiresAt.toISOString(),
@@ -188,7 +222,8 @@ export function createMemberTransferRoutes(deps: AppDeps) {
 				transfer: toTransferDto(
 					transfer,
 					{ id: user.id, user: await findUser(user.id) },
-					target
+					target,
+					transferPaymentQuote(deps.billing.mode, updated, transfer)
 				),
 			},
 			201
@@ -212,16 +247,27 @@ export function createMemberTransferRoutes(deps: AppDeps) {
 		if (!isOwner) {
 			assertAccountScope(c.var.principal?.scope, "decline a handover");
 		}
-		await GameServer.updateOne(
+		const cleared = await GameServer.updateOne(
 			{ _id: server._id, "ownershipTransfer.toUserId": stored.toUserId },
-			{ $set: { ownershipTransfer: null } }
+			{
+				$set: {
+					ownershipTransfer: null,
+					ownershipTransferOutcome: transferOutcome(
+						isOwner ? "canceled" : "declined",
+						{ fromUserId: server.userId, toUserId: stored.toUserId }
+					),
+				},
+			}
 		).exec();
-		const users = await findUsers([stored.toUserId]);
-		const targetEmail = users.get(stored.toUserId)?.email ?? "a member";
+		if (cleared.matchedCount === 0) {
+			// The payment moved it in between.
+			throw transferUnavailable("This handover has already been completed");
+		}
 		await logActivity({
+			// The actor is shown with the entry; no address in the text.
 			message: isOwner
-				? `Canceled the offer to hand the server to ${targetEmail}`
-				: `${targetEmail} declined ownership of the server`,
+				? "Canceled the offer to hand the server over"
+				: "Declined ownership of the server",
 			metadata: { toUserId: stored.toUserId },
 			serverId,
 			type: isOwner
@@ -265,9 +311,23 @@ export function createMemberTransferRoutes(deps: AppDeps) {
 		await assertConsent(user.id);
 		await assertBelowServerLimit(user.id, config.maxServersPerUser);
 		const previousOwnerId = server.userId;
+		if (decision.payment !== "none") {
+			// A paid server moves once the target pays with their own billing.
+			const paid = await acceptPaidTransfer(deps, server, user);
+			if (paid.status === "awaiting_payment") {
+				await logActivity({
+					message: "Opened a checkout to take over the server",
+					metadata: { fromUserId: previousOwnerId, toUserId: user.id },
+					serverId,
+					type: "ownership.transfer_payment_started",
+					userId: user.id,
+				});
+			}
+			return c.json(paid);
+		}
 		await applyOwnershipTransfer(deps, server, user.id);
 		await logActivity({
-			message: `${user.email} accepted ownership of the server`,
+			message: "Accepted ownership of the server",
 			metadata: { fromUserId: previousOwnerId, toUserId: user.id },
 			serverId,
 			type: "ownership.transferred",

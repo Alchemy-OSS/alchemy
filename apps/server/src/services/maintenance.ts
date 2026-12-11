@@ -4,6 +4,7 @@ import { PLAN_LIST, PLANS, type PlanId } from "@alchemy/shared/plans";
 
 import { runLegacyStaticIp } from "../addons/static-ip-legacy";
 import { legacyStaticIpDeps } from "../addons/static-ip-legacy-store";
+import { settleOwnershipTransfers } from "../billing/transfer-settlement";
 import { runUnpaidGrace } from "../billing/unpaid-grace";
 import { unpaidGraceDeps } from "../billing/unpaid-grace-store";
 import { staleUsageAlert, staleUsageDeps } from "../billing/usage-stale";
@@ -144,6 +145,11 @@ export class MaintenanceLoop {
 			],
 			["account purge", () => purgeDueAccountDeletions(deps)],
 			["paid trial upgrades", () => retryPendingTrialUpgrades(deps)],
+			// The old owner's billing of a server handed over, when ending it failed.
+			[
+				"ownership transfer settlements",
+				() => settleOwnershipTransfers(deps.billing.polar),
+			],
 			// Add-ons paid with credits: the monthly charge, then removal when unpaid.
 			[
 				"add-on credits renewal",

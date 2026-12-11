@@ -2930,7 +2930,10 @@ export interface components {
             version: components["schemas"]["LegalVersion"];
         };
         AcceptTransferResponse: {
+            checkoutUrl?: string;
             serverId: string;
+            /** @enum {string} */
+            status?: "completed" | "awaiting_payment";
         };
         AccountAuditEntryDto: {
             actor: {
@@ -4258,6 +4261,7 @@ export interface components {
             expiresAt: string;
             fromName: string;
             fromUserId: string;
+            payment?: components["schemas"]["TransferPayment"];
             startedAt: string;
             toEmail: string;
             toName: string;
@@ -4265,6 +4269,7 @@ export interface components {
         };
         OwnershipTransferResponse: {
             blocked?: string | null;
+            outcome?: components["schemas"]["TransferOutcome"];
             transfer: components["schemas"]["OwnershipTransferDto"] | null;
         };
         /** @enum {string} */
@@ -4880,6 +4885,24 @@ export interface components {
             disabled: boolean;
             name: string;
         };
+        TransferOutcome: {
+            at: string;
+            /** @enum {string} */
+            status: "completed" | "canceled" | "declined" | "expired";
+            toName: string;
+            toUserId: string;
+        };
+        TransferPayment: {
+            amountCents: number;
+            /** @enum {string} */
+            interval: "month" | "hour";
+            kind: components["schemas"]["TransferPaymentKind"];
+            status: components["schemas"]["TransferPaymentStatus"];
+        };
+        /** @enum {string} */
+        TransferPaymentKind: "subscription" | "usage";
+        /** @enum {string} */
+        TransferPaymentStatus: "offered" | "awaiting_payment";
         TrialStatusDto: {
             eligible: boolean;
             freeHoursRemaining: number;

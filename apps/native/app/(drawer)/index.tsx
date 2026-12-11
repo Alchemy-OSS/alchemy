@@ -16,8 +16,11 @@ import { RecommendedPlans } from "@/components/recommended-plans";
 import { ServerCard } from "@/components/server-card";
 import { SignIn } from "@/components/sign-in";
 import { SignUp } from "@/components/sign-up";
+import { SignupsPaused } from "@/components/signups-paused";
 import { useServers } from "@/hooks/use-servers";
+import { useCatalogSignups } from "@/hooks/use-waker-locations";
 import { authClient } from "@/lib/auth-client";
+import { introText } from "@/lib/signups";
 
 const listContentStyle = { flexGrow: 1, gap: 12, padding: 16 };
 const keyExtractor = (server: GameServerDto) => server.id;
@@ -44,19 +47,27 @@ function Centered({ children }: { children: React.ReactNode }) {
 	);
 }
 
+const INTRO = introText();
+
+/**
+ * Sign in, and create an account unless sign-ups are paused
+ * (`features.signupsPaused`), when the waitlist takes the form's place.
+ */
 function SignedOut() {
+	const signups = useCatalogSignups();
 	return (
 		<Container className="p-6">
 			<View className="mb-6 py-4">
 				<Text className="mb-2 font-bold text-3xl text-foreground">Alchemy</Text>
-				<Text className="text-base text-muted">
-					Minecraft, TF2 and CS2 servers on dedicated Hetzner VMs. Sign in to
-					manage your servers, watch the console and control power on the go.
-				</Text>
+				<Text className="text-base text-muted">{INTRO}</Text>
 			</View>
 			<View className="gap-4">
 				<SignIn />
-				<SignUp />
+				{signups.view === "paused" ? (
+					<SignupsPaused signups={signups} />
+				) : (
+					<SignUp held={signups.view === "checking"} />
+				)}
 			</View>
 		</Container>
 	);

@@ -1,5 +1,6 @@
 "use client";
 
+import type { OwnershipTransferResponse } from "@alchemy/shared/ownership-transfer";
 import type { MemberDto } from "@alchemy/shared/permissions";
 import {
 	AlertDialog,
@@ -22,7 +23,7 @@ import {
 	SelectValue,
 } from "@alchemy/ui/components/select";
 import { Skeleton } from "@alchemy/ui/components/skeleton";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Loader2 } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
@@ -31,48 +32,22 @@ import { api } from "@/lib/api";
 import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
 import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import {
+	awaitingTransferPayment,
 	isTransferBlocked,
-	isTransferGone,
 	offerForMe,
+	offerPaymentText,
+	ownerPendingText,
 	ownerTransferState,
 	transferCandidates,
 	transferNameMatches,
+	transferOutcomeText,
+	transferPriceLabel,
 } from "@/lib/panel/ownership-transfer";
 import { panelKeys } from "@/lib/panel/queries";
 import { queryKeys } from "@/lib/query-keys";
 
 import { usePanel } from "../panel-context";
-
-/** The pending transfer of the panel's server, for its owner or its target. */
-function useTransfer() {
-	const { server } = usePanel();
-	return useQuery({
-		queryFn: () => api.members.transfer.get(server.id),
-		queryKey: panelKeys.transfer(server.id),
-	});
-}
-
-/**
- * After a refused call: a billing block or a gone offer changes what the
- * panel shows, so it reloads the transfer before saying why.
- */
-function useTransferError(prefix: string) {
-	const { server } = usePanel();
-	const queryClient = useQueryClient();
-	return useCallback(
-		(error: unknown) => {
-			if (isTransferBlocked(error) || isTransferGone(error)) {
-				queryClient.invalidateQueries({
-					queryKey: panelKeys.transfer(server.id),
-				});
-				toast.error(errorMessage(error));
-				return;
-			}
-			toast.error(`${prefix}: ${errorMessage(error)}`);
-		},
-		[prefix, queryClient, server.id]
-	);
-}
+import { useTransfer, useTransferError } from "./use-transfer";
 
 function OfferDialog({
 	candidates,
@@ -221,6 +196,27 @@ function OfferDialog({
 	);
 }
 
+/** How the last handover ended, while no offer is pending. */
+function OutcomeLine({
+	className,
+	data,
+	view,
+}: {
+	className: string;
+	data: OwnershipTransferResponse | undefined;
+	view: "owner" | "member";
+}) {
+	const outcome = data && !data.transfer ? data.outcome : undefined;
+	if (!outcome) {
+		return null;
+	}
+	return (
+		<p className={className} title={formatDateTime(outcome.at)}>
+			{transferOutcomeText(outcome, view, formatAgo(outcome.at))}
+		</p>
+	);
+}
+
 /**
  * Owner view, inside the Members card: offer the server to a member, see
  * the pending offer and cancel it. A billing block replaces the button
@@ -262,8 +258,7 @@ export function OwnerTransfer({ members }: { members: MemberDto[] }) {
 			const { transfer } = state;
 			text = (
 				<>
-					Waiting for {transfer.toName} ({transfer.toEmail}) to accept. The
-					offer{" "}
+					{ownerPendingText(transfer)} The offer{" "}
 					<span title={formatDateTime(transfer.expiresAt)}>
 						expires {formatAgo(transfer.expiresAt)}
 					</span>
@@ -299,6 +294,11 @@ export function OwnerTransfer({ members }: { members: MemberDto[] }) {
 			<div>
 				<p className="font-medium text-sm">Transfer ownership</p>
 				<p className="text-muted-foreground text-xs">{text}</p>
+				<OutcomeLine
+					className="text-muted-foreground text-xs"
+					data={query.data}
+					view="owner"
+				/>
 			</div>
 			{action}
 			<OfferDialog candidates={candidates} onOpenChange={setOpen} open={open} />
@@ -324,8 +324,13 @@ export function TransferOffer() {
 			setOpen(false);
 			onAcceptError(error);
 		},
-		onSuccess: () => {
+		onSuccess: (data) => {
 			setOpen(false);
+			if (data.checkoutUrl) {
+				// A paid server: it moves once this checkout is paid.
+				window.location.assign(data.checkoutUrl);
+				return;
+			}
 			// The server reloads with the new owner, which turns this tab
 			// into the owner's.
 			queryClient.invalidateQueries({ queryKey: queryKeys.server(server.id) });
@@ -359,10 +364,24 @@ export function TransferOffer() {
 	const onDecline = useCallback(() => decline.mutate(), [decline]);
 	const offer = offerForMe(query.data);
 	if (!offer) {
-		return null;
+		return (
+			<OutcomeLine
+				className="text-[13px] text-muted-foreground"
+				data={query.data}
+				view="member"
+			/>
+		);
 	}
 	const { blocked, transfer } = offer;
+	const { payment } = transfer;
+	const awaiting = awaitingTransferPayment(transfer);
 	const busy = accept.isPending || decline.isPending;
+	let acceptLabel = "Accept";
+	if (awaiting) {
+		acceptLabel = "Continue to payment";
+	} else if (payment) {
+		acceptLabel = "Pay and accept";
+	}
 	return (
 		<div className="grid gap-3 rounded-lg bg-background p-3">
 			<div className="grid gap-1">
@@ -377,6 +396,11 @@ export function TransferOffer() {
 					</span>
 					.
 				</p>
+				{payment && !blocked ? (
+					<p className="text-[13px] text-muted-foreground">
+						{offerPaymentText(payment)}
+					</p>
+				) : null}
 				{blocked ? (
 					<p className="text-[13px] text-muted-foreground">
 						You can't accept it yet: {blocked}.
@@ -389,8 +413,13 @@ export function TransferOffer() {
 					Decline
 				</Button>
 				{blocked ? null : (
-					<Button disabled={busy} onClick={openDialog}>
-						<KeyRound /> Accept
+					<Button disabled={busy} onClick={awaiting ? onAccept : openDialog}>
+						{awaiting && accept.isPending ? (
+							<Loader2 className="animate-spin" />
+						) : (
+							<KeyRound />
+						)}{" "}
+						{acceptLabel}
 					</Button>
 				)}
 			</div>
@@ -404,6 +433,9 @@ export function TransferOffer() {
 							You take over billing and deleting the server. {transfer.fromName}{" "}
 							stays on as a member with every permission except billing and
 							deleting.
+							{payment
+								? ` Next you pay ${transferPriceLabel(payment)} with your own billing; the server becomes yours once the payment goes through.`
+								: null}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
@@ -412,7 +444,7 @@ export function TransferOffer() {
 						</AlertDialogCancel>
 						<AlertDialogAction disabled={accept.isPending} onClick={onAccept}>
 							{accept.isPending ? <Loader2 className="animate-spin" /> : null}
-							Accept
+							{acceptLabel}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

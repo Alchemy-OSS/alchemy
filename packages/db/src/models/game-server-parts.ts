@@ -88,8 +88,24 @@ export interface GameServerTrial {
  * accepted (in the same update that changes `userId`), canceled or declined.
  */
 export interface GameServerOwnershipTransfer {
+	/**
+	 * Paid server: the target's checkout (`metadata.kind = "transfer"`). The
+	 * webhook moves the server only for a payment of this checkout by the
+	 * target. Absent until the target accepts.
+	 */
+	checkoutId?: string | null;
+	/** Paid server: the open checkout's page, offered again on a retry. */
+	checkoutUrl?: string | null;
 	expiresAt: Date;
+	/** Random id of this offer (paid servers; the checkout's metadata names it). */
+	id?: string;
+	/** Paid server: how the target pays (absent: free, moves on accept). */
+	payment?: "subscription" | "usage";
+	/** Paid server: the plan the target's checkout pays for. */
+	planId?: string;
 	startedAt: Date;
+	/** `awaiting_payment` once the target's checkout is open. */
+	status?: "offered" | "awaiting_payment";
 	toUserId: string;
 }
 
