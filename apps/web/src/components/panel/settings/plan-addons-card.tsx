@@ -199,11 +199,7 @@ function AddonRow({ dto, row }: { dto: PlanAddonsDto; row: PlanAddonRow }) {
 					>
 						<Plus />
 					</Button>
-					<Button
-						disabled={draft === current}
-						onClick={review}
-						size="sm"
-					>
+					<Button disabled={draft === current} onClick={review} size="sm">
 						Review change
 					</Button>
 				</div>
@@ -214,11 +210,7 @@ function AddonRow({ dto, row }: { dto: PlanAddonsDto; row: PlanAddonRow }) {
 				</p>
 			) : null}
 			{row === "servers" ? (
-				<ExtraServerList
-					dto={dto}
-					onCreate={create}
-					slots={slots}
-				/>
+				<ExtraServerList dto={dto} onCreate={create} slots={slots} />
 			) : null}
 			{reviewing ? (
 				<PlanAddonsReview

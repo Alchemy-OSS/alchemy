@@ -124,12 +124,7 @@ export function ExtraServerDialog({
 					</DialogHeader>
 					<div className="grid gap-1.5">
 						<Label htmlFor={nameId}>Name</Label>
-						<Input
-							id={nameId}
-							maxLength={48}
-							onChange={onName}
-							value={name}
-						/>
+						<Input id={nameId} maxLength={48} onChange={onName} value={name} />
 					</div>
 					<div className="grid gap-1.5">
 						<Label htmlFor={gameId}>Game</Label>
@@ -159,11 +154,7 @@ export function ExtraServerDialog({
 						</p>
 					) : null}
 					<DialogFooter>
-						<Button
-							onClick={close}
-							type="button"
-							variant="outline"
-						>
+						<Button onClick={close} type="button" variant="outline">
 							Cancel
 						</Button>
 						<Button disabled={create.isPending} type="submit">

@@ -178,10 +178,7 @@ export function PlanAddonsReview({
 					<Button onClick={close} variant="outline">
 						Cancel
 					</Button>
-					<Button
-						disabled={!quote.data || apply.isPending}
-						onClick={confirm}
-					>
+					<Button disabled={!quote.data || apply.isPending} onClick={confirm}>
 						{apply.isPending ? <Loader2 className="animate-spin" /> : null}
 						{quote.data ? confirmLabel(quote.data) : "Confirm change"}
 					</Button>

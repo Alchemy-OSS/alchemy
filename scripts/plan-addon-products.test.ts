@@ -168,21 +168,21 @@ describe("CLI", () => {
 });
 
 const PAGE_ONE = {
-						items: [
-							{
-								id: "prod_a",
-								metadata: { alchemyKey: "plan-addon:extra-memory" },
-								prices: [
-									{
-										amount_type: "seat_based",
-										seat_tiers: { tiers: [{ price_per_seat: 549 }] },
-									},
-									{ amount_type: "fixed", is_archived: true },
-								],
-							},
-						],
-						pagination: { max_page: 2 },
-					};
+	items: [
+		{
+			id: "prod_a",
+			metadata: { alchemyKey: "plan-addon:extra-memory" },
+			prices: [
+				{
+					amount_type: "seat_based",
+					seat_tiers: { tiers: [{ price_per_seat: 549 }] },
+				},
+				{ amount_type: "fixed", is_archived: true },
+			],
+		},
+	],
+	pagination: { max_page: 2 },
+};
 
 describe("polarProductsApi", () => {
 	test("lists every page and creates a seat-based monthly product", async () => {

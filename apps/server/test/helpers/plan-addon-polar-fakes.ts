@@ -54,7 +54,9 @@ const polar = {
 		list: (args: Record<string, unknown>) => {
 			calls.push({ args, method: "orders.list" });
 			return Promise.resolve({
-				result: { items: [{ id: "ord_last", netAmount: polarOrder.netAmount }] },
+				result: {
+					items: [{ id: "ord_last", netAmount: polarOrder.netAmount }],
+				},
 			});
 		},
 	},
@@ -65,7 +67,9 @@ const polar = {
 	},
 } as unknown as PolarClient;
 
-export function testApp(billingMode: "disabled" | "subscription" = "subscription") {
+export function testApp(
+	billingMode: "disabled" | "subscription" = "subscription"
+) {
 	const test = createTestApp({
 		billingMode,
 		config: { polarProducts: PRODUCTS },
