@@ -21,7 +21,7 @@ import {
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import { GAME_LIST, type GameId, GAMES } from "@alchemy/shared/games";
 import { PASSED_GAME_IDS } from "@alchemy/shared/games-passed";
-import { GAME_TEMPLATE_IDS } from "@alchemy/shared/templates";
+import { GAME_TEMPLATE_IDS } from "@alchemy/shared/templates/index";
 
 import { ApiHttpError } from "../src/lib/errors";
 import {

@@ -5,11 +5,12 @@ import { matchCrashSignatures } from "./crashes";
 import { GAME_SLUG_PREFIX, isReservedSubdomain } from "./domains";
 import { QUICK_COMMAND_ARG } from "./game-quick-commands";
 import {
+	GAME_LIST as ALL_GAMES,
 	type CoreGameId,
 	CoreGameIdSchema,
 	composedEnvKeys,
 	DEFAULT_STOP_TIMEOUT_SECONDS,
-	GAME_LIST as ALL_GAMES,
+	gamesOfFamily as familyGames,
 	GAMES,
 	type GameDefinition,
 	GameDefinitionSchema,
@@ -18,7 +19,6 @@ import {
 	GameIdSchema,
 	gameCountsPlayers,
 	gameStopTimeoutSeconds,
-	gamesOfFamily as familyGames,
 	gameVariableWithRole,
 	generatedVariableKeys,
 	hasPublicRcon,

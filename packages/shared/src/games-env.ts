@@ -1,8 +1,5 @@
 import { composeLaunchLine } from "./game-template-launch";
-import {
-	LAUNCH_ARGS_ENV,
-	LAUNCH_ARGS_SEPARATOR,
-} from "./game-template-runner";
+import { LAUNCH_ARGS_ENV, LAUNCH_ARGS_SEPARATOR } from "./game-template-runner";
 import {
 	type GameDefinition,
 	type GameVariable,
@@ -190,15 +187,7 @@ export function resolveGameEnv(
 		}
 		const value = resolvedVariableValue(variable, overrides, ctx);
 		if (variable.launchArg) {
-			if (value === "") {
-				continue;
-			}
-			if (!isLaunchArgValue(value)) {
-				throw new LaunchArgumentError(game.id, variable.key);
-			}
-			const parts = launchArgs.get(variable.launchArg.env) ?? [];
-			parts.push(`${variable.launchArg.flag} ${value}`);
-			launchArgs.set(variable.launchArg.env, parts);
+			addLaunchArg(launchArgs, game, variable, value);
 			continue;
 		}
 		const mapped = envValueOf(variable, value);
@@ -220,6 +209,27 @@ export function resolveGameEnv(
 			expandEnvTemplates(game, ctx.memoryMb, v),
 		])
 	);
+}
+
+/**
+ * Queue `<flag> <value>` of a variable with `launchArg` for the env it
+ * names; an empty value adds nothing.
+ */
+function addLaunchArg(
+	launchArgs: Map<string, string[]>,
+	game: GameDefinition,
+	variable: GameVariable,
+	value: string
+): void {
+	if (!variable.launchArg || value === "") {
+		return;
+	}
+	if (!isLaunchArgValue(value)) {
+		throw new LaunchArgumentError(game.id, variable.key);
+	}
+	const parts = launchArgs.get(variable.launchArg.env) ?? [];
+	parts.push(`${variable.launchArg.flag} ${value}`);
+	launchArgs.set(variable.launchArg.env, parts);
 }
 
 /**
