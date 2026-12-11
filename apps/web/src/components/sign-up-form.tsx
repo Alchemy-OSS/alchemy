@@ -149,35 +149,35 @@ export default function SignUpForm({
 			// makes the client throw: the form says so instead of going quiet.
 			await authClient.signUp
 				.email(
-				{
-					// Where the verification link lands (signed in) when verification is on.
-					callbackURL: verificationCallbackURL(
-						window.location.origin,
-						redirectTo
-					),
-					email: value.email,
-					name: value.name,
-					password: value.password,
-					// v5 B6: the API stores the accepted legal version and time.
-					...signUpConsentFields(),
-				},
-				{
-					onError: (error) => {
-						setFormError(signUpFailureText(error.error));
+					{
+						// Where the verification link lands (signed in) when verification is on.
+						callbackURL: verificationCallbackURL(
+							window.location.origin,
+							redirectTo
+						),
+						email: value.email,
+						name: value.name,
+						password: value.password,
+						// v5 B6: the API stores the accepted legal version and time.
+						...signUpConsentFields(),
 					},
-					onSuccess: (context) => {
-						const data = context.data as { token?: string | null } | null;
-						if (!data?.token) {
-							// No session yet: the address must be verified first. A
-							// repeat sign-up of an unverified address lands here too,
-							// and the API sends that address a new link.
-							setVerifyEmail(value.email);
-							return;
-						}
-						router.push(redirectTo);
-						toast.success("Account created");
-					},
-				}
+					{
+						onError: (error) => {
+							setFormError(signUpFailureText(error.error));
+						},
+						onSuccess: (context) => {
+							const data = context.data as { token?: string | null } | null;
+							if (!data?.token) {
+								// No session yet: the address must be verified first. A
+								// repeat sign-up of an unverified address lands here too,
+								// and the API sends that address a new link.
+								setVerifyEmail(value.email);
+								return;
+							}
+							router.push(redirectTo);
+							toast.success("Account created");
+						},
+					}
 				)
 				.catch(() => setFormError(signUpFailureText(null)));
 		},

@@ -51,7 +51,12 @@ describe("createFailureText", () => {
 			409,
 			"capacity_unavailable",
 			"Sold out",
-			{ alternatives: [], location: "fsn1", planId: "spark", reason: "sold_out" }
+			{
+				alternatives: [],
+				location: "fsn1",
+				planId: "spark",
+				reason: "sold_out",
+			}
 		);
 		const eula = new ApiRequestError(400, "eula_required", "Accept the EULA");
 		expect(createFailureText(capacity)).toBeNull();

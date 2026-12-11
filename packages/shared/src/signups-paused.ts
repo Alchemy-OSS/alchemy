@@ -10,8 +10,7 @@
 export const SIGNUPS_PAUSED_CODE = "signups_paused";
 
 /** `error.message` of a refused sign-up, and the line the sign-up page shows. */
-export const SIGNUPS_PAUSED_MESSAGE =
-	"Sign-ups are closed during the preview.";
+export const SIGNUPS_PAUSED_MESSAGE = "Sign-ups are closed during the preview.";
 
 /** HTTP status of a refused sign-up. */
 export const SIGNUPS_PAUSED_STATUS = 403;

@@ -312,18 +312,20 @@ export function MobileDeployBar({
 					<Button
 						className="shrink-0"
 						disabled={isLastStep ? pending : !canContinue}
-					form={formId}
-					type="submit"
-				>
-					{isLastStep && pending ? <Loader2 className="animate-spin" /> : null}
-					{isLastStep ? (
-						submitLabel
-					) : (
-						<>
-							Continue <ArrowRight />
-						</>
-					)}
-				</Button>
+						form={formId}
+						type="submit"
+					>
+						{isLastStep && pending ? (
+							<Loader2 className="animate-spin" />
+						) : null}
+						{isLastStep ? (
+							submitLabel
+						) : (
+							<>
+								Continue <ArrowRight />
+							</>
+						)}
+					</Button>
 				)}
 			</div>
 		</div>

@@ -3927,8 +3927,8 @@ export interface components {
             gameId?: components["schemas"]["GameId"];
             location: components["schemas"]["LocationId"];
             planId?: components["schemas"]["PlanId"];
-            /** @constant */
-            reason: "sold_out";
+            /** @enum {string} */
+            reason: "sold_out" | "signups_paused";
             turnstileToken?: components["schemas"]["TurnstileToken"];
         };
         JoinWaitlistResponse: {
@@ -4967,7 +4967,7 @@ export interface components {
             reason: components["schemas"]["WaitlistReason"];
         };
         /** @enum {string} */
-        WaitlistReason: "region_coming_soon" | "sold_out";
+        WaitlistReason: "region_coming_soon" | "signups_paused" | "sold_out";
         WaitlistResponse: {
             counts: {
                 count: number;

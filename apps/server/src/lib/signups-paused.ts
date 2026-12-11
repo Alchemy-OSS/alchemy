@@ -10,10 +10,11 @@ import type { AppConfig } from "../config";
 import { errorBody } from "./errors";
 
 const SIGN_UP_ROUTE = `/api/auth${SIGN_UP_PATH}`;
+const TRAILING_SLASHES = /\/+$/;
 
 /** Whether `path` is the sign-up route (any case, trailing slashes ignored). */
 export function isSignUpPath(path: string): boolean {
-	return path.replace(/\/+$/, "").toLowerCase() === SIGN_UP_ROUTE;
+	return path.replace(TRAILING_SLASHES, "").toLowerCase() === SIGN_UP_ROUTE;
 }
 
 /**

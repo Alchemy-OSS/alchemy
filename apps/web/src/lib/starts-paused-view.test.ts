@@ -13,9 +13,9 @@ import {
 describe("starts paused", () => {
 	test("the switch applies to platform servers, not complimentary ones", () => {
 		expect(startsPausedFor({ startsPaused: true })).toBe(true);
-		expect(startsPausedFor({ startsPaused: true }, { complimentary: null })).toBe(
-			true
-		);
+		expect(
+			startsPausedFor({ startsPaused: true }, { complimentary: null })
+		).toBe(true);
 		expect(
 			startsPausedFor({ startsPaused: true }, { complimentary: { by: "a" } })
 		).toBe(false);

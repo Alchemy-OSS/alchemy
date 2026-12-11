@@ -1,6 +1,10 @@
 "use client";
 
-import { hasStaticIp, type PowerAction } from "@alchemy/shared/api";
+import {
+	type GameServerDto,
+	hasStaticIp,
+	type PowerAction,
+} from "@alchemy/shared/api";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -160,6 +164,46 @@ export function CompactPowerControls() {
 	);
 }
 
+/** A sleeping or suspended server: Wake, or the pause sentence in its place. */
+function AsleepControls({
+	server,
+	paused,
+	pending,
+	onWake,
+	wakeRef,
+}: {
+	server: GameServerDto;
+	paused: boolean;
+	pending: boolean;
+	onWake: () => void;
+	wakeRef: (node: HTMLButtonElement | null) => void;
+}) {
+	if (server.status === "hibernated" && paused) {
+		return (
+			<div className="flex flex-wrap items-center gap-1.5">
+				<PausedNote />
+				<GetHelp />
+			</div>
+		);
+	}
+	const exhausted = trialHoursUsedUp(server);
+	return (
+		<div className="flex flex-wrap items-center gap-1.5">
+			<Button
+				disabled={pending || server.status === "suspended" || exhausted}
+				onClick={onWake}
+				ref={wakeRef}
+				size="sm"
+				title={exhausted ? "Free hours used up: upgrade to wake" : undefined}
+			>
+				{pending ? <Loader2 className="animate-spin" /> : <Sunrise />}
+				Wake
+			</Button>
+			<GetHelp />
+		</div>
+	);
+}
+
 /** Start or Restart + Stop, an overflow menu (Sleep, Force kill), and Wake. */
 export function PowerControls() {
 	const { server, can } = usePanel();
@@ -232,38 +276,15 @@ export function PowerControls() {
 		return <GetHelp />;
 	}
 
-	if (server.status === "hibernated" && paused) {
-		return (
-			<div className="flex flex-wrap items-center gap-1.5">
-				<PausedNote />
-				<GetHelp />
-			</div>
-		);
-	}
-
 	if (server.status === "hibernated" || server.status === "suspended") {
 		return (
-			<div className="flex flex-wrap items-center gap-1.5">
-				<Button
-					disabled={
-						wake.isPending ||
-						server.status === "suspended" ||
-						trialHoursUsedUp(server)
-					}
-					onClick={onWake}
-					ref={wakeRef}
-					size="sm"
-					title={
-						trialHoursUsedUp(server)
-							? "Free hours used up: upgrade to wake"
-							: undefined
-					}
-				>
-					{wake.isPending ? <Loader2 className="animate-spin" /> : <Sunrise />}
-					Wake
-				</Button>
-				<GetHelp />
-			</div>
+			<AsleepControls
+				onWake={onWake}
+				paused={paused}
+				pending={wake.isPending}
+				server={server}
+				wakeRef={wakeRef}
+			/>
 		);
 	}
 
