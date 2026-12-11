@@ -17,6 +17,18 @@ const SKETCH_MIN_SCALE = 0.6;
 /** Third number of an SVG's `viewBox`: its width. */
 const VIEW_BOX_WIDTH = /viewBox="[\d.-]+ [\d.-]+ ([\d.]+) [\d.]+"/;
 
+/**
+ * A production build never ships a diagram's source with a "run the script"
+ * hint: it stops here instead. Development shows the hint.
+ */
+function notDrawn(what: string): void {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      `${what} is not drawn: run \`bun scripts/render-diagrams.ts\` in apps/fumadocs and commit the result`,
+    );
+  }
+}
+
 function Caption({ children }: { children?: ReactNode }) {
   if (!children) {
     return null;
@@ -38,7 +50,8 @@ function Caption({ children }: { children?: ReactNode }) {
  *
  * `bun scripts/render-diagrams.ts` draws every chart of the docs once and
  * stores the result; this component inlines it, in the colours of the theme.
- * A chart that has not been drawn yet shows its source.
+ * A chart that has not been drawn yet shows its source in development and
+ * fails the production build (src/diagrams/diagrams.test.ts fails too).
  */
 export function Mermaid({
   chart,
@@ -54,6 +67,7 @@ export function Mermaid({
 }) {
   const svg = MERMAID[chartKey(chart)];
   if (!svg) {
+    notDrawn(`Mermaid chart "${alt}"`);
     return (
       <figure className="not-prose my-8">
         <pre className="overflow-x-auto rounded-xl bg-fd-card p-4 text-sm">
@@ -107,6 +121,7 @@ export function Sketch({
 }) {
   const size = SKETCHES[name];
   if (!size) {
+    notDrawn(`Sketch "${name}"`);
     return (
       <figure className="not-prose my-8 rounded-xl bg-fd-card p-4 text-fd-muted-foreground text-sm">
         Sketch “{name}” is not exported yet: run{" "}

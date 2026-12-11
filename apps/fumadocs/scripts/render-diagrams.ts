@@ -369,23 +369,22 @@ function lean(svgText) {
         kept.push(rule.cssText);
         continue;
       }
-      let used = false;
-      try {
-        used = host.querySelector(rule.selectorText) !== null;
-      } catch {
-        used = true;
-      }
+      let used = true;
+      try { used = host.querySelector(rule.selectorText) !== null; } catch {}
       if (used) kept.push(rule.cssText);
     }
     style.textContent = kept.join("");
   }
-  // Curved shapes come as paths with fourteen decimals; two are plenty.
-  for (const path of host.querySelectorAll("path[d]")) {
-    path.setAttribute(
-      "d",
-      path.getAttribute("d").replace(/-?\\d*\\.\\d{3,}/g, (number) => String(Math.round(Number(number) * 100) / 100)),
-    );
-  }
+  // Sequence charts carry icon symbols (computer, database, clock) even when no participant uses them.
+  const refs = [...host.querySelectorAll("use")].map((use) => use.getAttribute("href") ?? use.getAttribute("xlink:href"));
+  for (const symbol of host.querySelectorAll("symbol[id]")) if (!refs.includes("#" + symbol.id)) symbol.remove();
+  // Curved shapes come as paths with fourteen decimals; two are plenty. Minified paths run numbers
+  // together (".258.001"), so a rounded number keeps a space from its neighbours ("12.26 0", not "12.260").
+  const round = (number, at, whole) => {
+    const out = String(Math.round(Number(number) * 100) / 100);
+    return (/[\\d.]/.test(whole[at - 1] ?? "") && out[0] !== "-" ? " " : "") + out + (whole[at + number.length] === "." && !out.includes(".") ? " " : "");
+  };
+  for (const path of host.querySelectorAll("path[d]")) path.setAttribute("d", path.getAttribute("d").replace(/-?\\d*\\.\\d{3,}/g, round));
   const result = host.innerHTML;
   host.remove();
   return result;
