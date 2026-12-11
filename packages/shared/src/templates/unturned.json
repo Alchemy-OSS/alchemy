@@ -1,0 +1,84 @@
+{
+  "configFiles": [
+    { "label": "Commands", "path": "Servers/Unturned/Server/Commands.dat" }
+  ],
+  "consoleInput": true,
+  "description": "Free zombie survival sandbox with blocky looks. Scavenge, build and fight with friends on your own map.",
+  "family": "generic",
+  "firstBootMinutes": 15,
+  "id": "unturned",
+  "installSizeGb": 4,
+  "joinHint": "In the game choose Play, then Connect, and enter this address and port.",
+  "minMemoryMb": 2048,
+  "name": "Unturned",
+  "ports": [
+    { "name": "game", "port": 27015, "protocol": "udp", "public": true },
+    { "name": "game2", "port": 27016, "protocol": "udp", "public": true }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 1110390,
+    "env": { "LD_LIBRARY_PATH": "./Unturned_Headless_Data/Plugins/x86_64/" },
+    "kind": "steam",
+    "launch": [
+      "./Unturned_Headless.x86_64",
+      "-batchmode",
+      "-nographics",
+      "-bind",
+      "0.0.0.0",
+      "-port",
+      "{{PORT_game}}",
+      "-GSLT",
+      "{{GSLT}}",
+      "-Name",
+      "{{SRV_NAME}}",
+      "-Password",
+      "{{SRV_PW}}",
+      "+InternetServer/Unturned"
+    ]
+  },
+  "shortName": "Unturned",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "unturned/egg-pterodactyl-unturned.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "Loading level: 100%",
+  "steamAppId": 304930,
+  "stop": { "command": "shutdown" },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "",
+      "description": "Game Server Login Token from steamcommunity.com/dev/managegameservers (app 304930). Without it the server is not shown in the internet server list.",
+      "key": "GSLT",
+      "label": "Steam GSLT",
+      "pattern": "^[A-Za-z0-9]{32}$",
+      "patternMessage": "A token has 32 letters and digits",
+      "role": "gslt",
+      "type": "secret"
+    },
+    {
+      "default": "Alchemy",
+      "description": "One word without spaces. A longer name can be set in the Commands file.",
+      "key": "SRV_NAME",
+      "label": "Server name",
+      "pattern": "^[A-Za-z0-9_.-]{1,50}$",
+      "patternMessage": "Use letters, digits, _ . and - without spaces, at most 50",
+      "role": "server-name",
+      "type": "string"
+    },
+    {
+      "default": "",
+      "key": "SRV_PW",
+      "label": "Join password",
+      "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+      "patternMessage": "Use letters, digits, _ . and - without spaces",
+      "type": "secret"
+    }
+  ]
+}

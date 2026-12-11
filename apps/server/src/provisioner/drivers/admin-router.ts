@@ -1,5 +1,7 @@
 import type { AdminServerProvider } from "@alchemy/shared/admin-servers";
 
+import { realVmRefusal } from "../../lib/game-rules";
+import { keepsVmDown } from "./alchemy";
 import type {
 	DriverContext,
 	DriverResult,
@@ -83,9 +85,34 @@ export class AdminRoutedDriver implements ProvisionDriver {
 		return provider ? (this.admin[provider] ?? null) : null;
 	}
 
-	/** An unconfigured provider rejects (fails the job), never throws. */
+	/**
+	 * An unconfigured provider rejects (fails the job), never throws. So
+	 * does a game that may not start on the driver's VMs
+	 * ({@link refuseOnRealVm}).
+	 */
 	async run(ctx: DriverContext): Promise<DriverResult> {
-		return await this.driverFor(ctx.server).run(ctx);
+		const driver = this.driverFor(ctx.server);
+		refuseOnRealVm(ctx, driver.name);
+		return await driver.run(ctx);
+	}
+}
+
+/**
+ * Throws before a job that would leave a VM running a game that must not
+ * run on real VMs (`realVmRefusal`: off the passed list, or a placeholder
+ * image). A destroy and a hibernate stay possible, so such a server can
+ * always be put away.
+ */
+export function refuseOnRealVm(
+	ctx: Pick<DriverContext, "action" | "scope" | "server">,
+	driver: string
+): void {
+	if (ctx.action === "destroy" || keepsVmDown(ctx)) {
+		return;
+	}
+	const refusal = realVmRefusal(ctx.server.gameId, driver);
+	if (refusal) {
+		throw new Error(refusal);
 	}
 }
 

@@ -1,8 +1,8 @@
 import {
 	type GameDefinition,
 	gameVariableWithRole,
-	missingPublicPlayVariables,
 } from "@alchemy/shared/games";
+import { missingPublicPlayVariables } from "@alchemy/shared/games-env";
 
 /**
  * Steam Game Server Login Token warnings (v5 B10). Variables marked

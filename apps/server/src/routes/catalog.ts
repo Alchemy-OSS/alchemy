@@ -5,7 +5,8 @@ import {
 	CLIENT_CAPABILITIES_HEADER,
 } from "@alchemy/shared/api";
 import type { BillingMode } from "@alchemy/shared/billing-mode";
-import { GAME_LIST, type GameDefinition } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
+import type { GameDefinition } from "@alchemy/shared/games";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import type { LocationInfo } from "@alchemy/shared/locations";
 import {
@@ -85,7 +86,7 @@ export function buildCatalog(billingMode: BillingMode): CatalogResponse {
 		...plan,
 		// Closed regions are not named in the public catalog.
 		locations: openLocationsOf(plan.locations),
-		supportedGames: GAME_LIST.filter((game) =>
+		supportedGames: OFFERED_GAME_LIST.filter((game) =>
 			planSupportsGame(plan, game)
 		).map((g) => g.id),
 	}))
@@ -93,7 +94,7 @@ export function buildCatalog(billingMode: BillingMode): CatalogResponse {
 		.sort((a, b) => a.priceMonthlyCents - b.priceMonthlyCents);
 	return {
 		billingMode: billingMode === "disabled" ? "free" : billingMode,
-		games: GAME_LIST,
+		games: [...OFFERED_GAME_LIST],
 		locations: openLocationList(),
 		openLocations: [...currentOpenLocations()],
 		plans,

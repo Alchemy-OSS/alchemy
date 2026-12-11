@@ -23,8 +23,8 @@ import {
 	isDigestPinnedImage,
 	isWeakSecret,
 	pinImageDigest,
-	resolveGameEnv,
 } from "./games";
+import { resolveGameEnv } from "./games-env";
 import { HealthReadyDtoSchema } from "./health";
 import {
 	computeWebhookSignature,
@@ -331,7 +331,7 @@ describe("games: images (H5)", () => {
 			expect(isDigestPinnedImage(game.imageTag)).toBe(false);
 			const limits = gameContainerLimits(game);
 			expect(limits.pidsLimit).toBeGreaterThan(0);
-			expect(limits.capAdd.length).toBeGreaterThan(0);
+			expect(limits.capAdd.length > 0).toBe(game.capAdd?.length !== 0);
 		}
 	});
 });

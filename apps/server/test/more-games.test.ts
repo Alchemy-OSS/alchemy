@@ -14,17 +14,16 @@ import {
 import type { ClientCapability } from "@alchemy/shared/api";
 import { GAME_SLUG_PREFIX } from "@alchemy/shared/domains";
 import {
+	CORE_GAMES,
 	composedEnvKeys,
-	GAME_LIST,
 	GAMES,
 	type GameId,
 	generatedVariableKeys,
-	heapMemoryMb,
 	isLaunchArgValue,
 	isLegacyGameId,
-	LaunchArgumentError,
 	launchSafeSecret,
 } from "@alchemy/shared/games";
+import { heapMemoryMb, LaunchArgumentError } from "@alchemy/shared/games-env";
 import { gameMemoryMb, PLANS, type PlanId } from "@alchemy/shared/plans";
 import { GameRuntimeConfigSchema } from "@alchemy/shared/protocol";
 
@@ -57,6 +56,7 @@ import { unsupportedReason } from "../src/services/mods";
 const SECRET = "s".repeat(32);
 const SERVER_ID = "507f1f77bcf86cd799439011";
 const AGENT_FEATURES = ["stop-timeout", "extra-mounts"];
+const GAME_LIST = Object.values(CORE_GAMES);
 const NEW_GAMES = GAME_LIST.filter((game) => !isLegacyGameId(game.id));
 const GENERIC_GAMES = GAME_LIST.filter((game) => game.family === "generic");
 
@@ -537,7 +537,7 @@ describe("variable rules through the API validator", () => {
 
 describe("slug prefixes", () => {
 	test("every game has its prefix from the shared table", () => {
-		expect(GAME_SLUG_PREFIX).toEqual({
+		expect(GAME_SLUG_PREFIX).toMatchObject({
 			cs2: "cs2",
 			gmod: "gmod",
 			l4d2: "l4d2",

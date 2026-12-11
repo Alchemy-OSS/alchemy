@@ -1,0 +1,64 @@
+{
+  "configFiles": [
+    { "label": "server.cfg", "path": "hl2mp/cfg/server.cfg" },
+    { "label": "Map cycle", "path": "hl2mp/cfg/mapcycle.txt" }
+  ],
+  "consoleInput": true,
+  "description": "Fast deathmatch with the weapons and the gravity gun of Half-Life 2. Small download, light on memory.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+  "family": "source",
+  "firstBootMinutes": 10,
+  "id": "hl2dm",
+  "installSizeGb": 2,
+  "minMemoryMb": 1024,
+  "name": "Half-Life 2: Deathmatch",
+  "ports": [
+    { "name": "game", "port": 27015, "protocol": "udp", "public": true },
+    { "name": "rcon", "port": 27015, "protocol": "tcp", "public": false }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 232370,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run",
+      "-game",
+      "hl2mp",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart"
+    ]
+  },
+  "shortName": "HL2DM",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "counter_strike/counter_strike_source/egg-pterodactyl-counter--strike--source.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "sourceInfo": { "description": "Deathmatch", "folder": "hl2mp" },
+  "startedPattern": "gameserver Steam ID",
+  "steamAppId": 320,
+  "stop": { "command": "quit" },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "dm_lockdown",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _",
+      "type": "string"
+    }
+  ]
+}

@@ -4,6 +4,7 @@
  * Hetzner's account-wide limit.
  */
 import { describe, expect, test } from "bun:test";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import {
 	GAME_LIST,
 	GAMES,
@@ -94,8 +95,8 @@ describe("shared game Firewalls of the new games", () => {
 	});
 
 	test("CustomerBase declares one Firewall per game, with valid labels and ids", () => {
-		const plan = customerBasePlan(GAME_LIST, SSH);
-		expect(plan).toHaveLength(GAME_LIST.length);
+		const plan = customerBasePlan(OFFERED_GAME_LIST, SSH);
+		expect(plan).toHaveLength(OFFERED_GAME_LIST.length);
 		expect(plan).toHaveLength(12);
 		expect(new Set(plan.map((entry) => entry.id)).size).toBe(12);
 		for (const entry of plan) {
@@ -113,7 +114,7 @@ describe("shared game Firewalls of the new games", () => {
 	test("the Firewall count stays far below Hetzner's limit of 50", () => {
 		// One per game, one for the control plane, one per waker location,
 		// plus one per server that has extra ports.
-		const games = customerBasePlan(GAME_LIST, SSH).length;
+		const games = customerBasePlan(OFFERED_GAME_LIST, SSH).length;
 		const fixed = games + 1;
 		expect(fixed).toBe(13);
 		// With a waker in each of six locations there is still room for 31

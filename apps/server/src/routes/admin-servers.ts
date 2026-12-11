@@ -9,11 +9,11 @@ import {
 	AdminCreateServerInputSchema,
 	type AdminServerOptions,
 } from "@alchemy/shared/admin-servers";
-import { getGame } from "@alchemy/shared/games";
 import { planSupportsGame } from "@alchemy/shared/plans";
 import type { Hono } from "hono";
 
 import { badRequest, conflict } from "../lib/errors";
+import { gameForNewServer } from "../lib/game-rules";
 import { readJson } from "../lib/validate";
 import { assertAccountScope } from "../services/access";
 import { assertConsent } from "../services/account-state";
@@ -66,7 +66,7 @@ export function mountAdminServers(app: Hono<AppEnv>, deps: AppDeps): void {
 		}
 		await assertUnderAdminServersMax(deps.config.adminServers.max);
 		const choice = await catalog.choose(input);
-		const game = getGame(input.gameId);
+		const game = gameForNewServer(input.gameId);
 		if (!game) {
 			throw badRequest("Unknown game");
 		}

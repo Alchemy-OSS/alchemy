@@ -16,7 +16,7 @@ import type { ConfigFormSchema } from "./types";
  * property from SERVER_NAME, GAMEMODE, MAX_PLAYERS and LEVEL_NAME
  * (https://github.com/itzg/docker-minecraft-bedrock-server, which also says
  * not to set ports in server.properties). Alchemy always passes the first
- * three (`resolveGameEnv` in games.ts); the world is chosen on the Worlds tab.
+ * three (`resolveGameEnv` in games-env.ts); the world is chosen on the Worlds tab.
  */
 
 const NETWORK = { managedBy: { kind: "network" } } as const;

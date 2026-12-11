@@ -1,4 +1,4 @@
-import { getGame } from "@alchemy/shared/games";
+import { getOfferedGame } from "@alchemy/shared/game-tier";
 
 import { ogCardResponse } from "@/components/seo/og-card";
 import { SITE_NAME } from "@/lib/seo/metadata";
@@ -18,6 +18,6 @@ export default async function GameOpengraphImage({
 }: {
 	params: Promise<{ gameId: string }>;
 }) {
-	const game = getGame((await params).gameId);
+	const game = getOfferedGame((await params).gameId);
 	return ogCardResponse(game ? gameOgCard(game) : rootOgCard());
 }

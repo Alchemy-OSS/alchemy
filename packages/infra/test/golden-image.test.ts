@@ -8,7 +8,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import type { HetznerServerTypesResponse } from "@alchemy/shared/availability";
-import { GAMES } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import { spawnSync } from "bun";
 import {
 	BUN_INSTALLER_PATH,
@@ -42,7 +42,7 @@ const IMAGE_B = `cm2network/tf2@${digest("b")}`;
 
 describe("bake user data", () => {
 	test("bakes every digest-pinned catalog image, once, sorted", () => {
-		const catalog = Object.values(GAMES).map((game) => game.image);
+		const catalog = OFFERED_GAME_LIST.map((game) => game.image);
 		expect(goldenImages()).toEqual([...new Set(catalog)].sort());
 		expect(
 			goldenImages([IMAGE_B, "itzg/minecraft-server:latest", IMAGE_B])

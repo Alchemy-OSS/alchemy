@@ -1,93 +1,147 @@
 /**
- * Community games stay off real VMs (B5 game templates port).
+ * Games off the passed list (`@alchemy/shared/games-passed`) stay off the
+ * live site and real VMs.
  *
- * The ten community templates of eng/game-templates wait for the server
- * gate, the launch line rules and the steam runner image (Security run).
- * Until those land, no community game is registered on main, so none can
- * be created, listed in the catalog or started on a real provisioner
- * driver. These tests prove that through the real catalog, the real create
- * route on the `alchemy` driver and the runtime config every start sends.
+ * The template games are registered (the agent can run them with the
+ * steam runner image), but until a game passes its boot test and its id is
+ * added to the passed list, it is not listed in the catalog, a new server
+ * of it is refused with 400 `game_not_offered`, and no provisioner driver
+ * but the simulated stack's starts it. These tests prove that through the
+ * real catalog, the real create route on the `alchemy` driver, the driver
+ * gate and the runtime config every start sends.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { closeDb, createDb, syncIndexes } from "@alchemy/db";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { CreateServerInputSchema } from "@alchemy/shared/api";
-import { isCommunityGame, OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
-import { GAME_LIST, type GameId } from "@alchemy/shared/games";
+import {
+	isPlaceholderImage,
+	STEAM_RUNNER_ENV,
+} from "@alchemy/shared/game-template-runner";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
+import { GAME_LIST, GAMES, type GameId } from "@alchemy/shared/games";
+import { PASSED_GAME_IDS } from "@alchemy/shared/games-passed";
+import { GAME_TEMPLATE_IDS } from "@alchemy/shared/templates/index";
 
+import { ApiHttpError } from "../src/lib/errors";
+import {
+	GAME_NOT_OFFERED,
+	gameForNewServer,
+	realVmRefusal,
+} from "../src/lib/game-rules";
 import { buildRuntimeConfig } from "../src/lib/runtime-config";
+import { refuseOnRealVm } from "../src/provisioner/drivers/admin-router";
+import type { DriverServer } from "../src/provisioner/drivers/types";
 import { buildCatalog } from "../src/routes/catalog";
 import { createTestApp, createUser } from "./helpers/app";
 import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";
-
-/** Ids of the community templates on eng/game-templates (b71934f). */
-const COMMUNITY_TEMPLATE_IDS = [
-	"7dtd",
-	"barotrauma",
-	"black-mesa",
-	"css",
-	"dods",
-	"fof",
-	"hl2dm",
-	"l4d",
-	"nmrih",
-	"unturned",
-] as const;
 
 const createBody = (gameId: string) => ({
 	acceptEula: true,
 	gameId,
 	location: "fsn1",
-	name: "Community",
+	name: "Template game",
 	planId: "spark",
 });
 
-describe("community games stay off real VMs", () => {
-	test("the registry holds no community game", () => {
-		expect(GAME_LIST.filter((game) => isCommunityGame(game))).toEqual([]);
-		expect(OFFERED_GAME_LIST).toEqual(GAME_LIST);
-		const ids = new Set<string>(GAME_LIST.map((game) => game.id));
-		for (const id of COMMUNITY_TEMPLATE_IDS) {
-			expect(ids.has(id)).toBe(false);
+/** The error `fn` throws (fails the test when it throws nothing). */
+function thrown(fn: () => unknown): unknown {
+	try {
+		fn();
+	} catch (error) {
+		return error;
+	}
+	throw new Error("expected a throw");
+}
+
+const DIGITS = /^\d+$/;
+
+describe("games off the passed list", () => {
+	test("the template games are registered but not offered", () => {
+		expect(GAME_TEMPLATE_IDS.length).toBeGreaterThan(0);
+		const offered = new Set<string>(OFFERED_GAME_LIST.map((game) => game.id));
+		for (const id of GAME_TEMPLATE_IDS) {
+			expect(GAMES[id].id).toBe(id);
+			expect(offered.has(id)).toBe(false);
 		}
+		expect([...offered].sort()).toEqual([...PASSED_GAME_IDS].sort());
+		expect(GAME_LIST.length).toBe(
+			PASSED_GAME_IDS.length + GAME_TEMPLATE_IDS.length
+		);
 	});
 
-	test("the catalog lists no community game and no template id", () => {
+	test("the catalog lists the passed games only", () => {
 		const catalog = buildCatalog("disabled");
-		expect(catalog.games.some((game) => isCommunityGame(game))).toBe(false);
-		const listed = new Set<string>([
-			...catalog.games.map((game) => game.id),
-			...catalog.plans.flatMap((plan) => plan.supportedGames),
-		]);
-		for (const id of COMMUNITY_TEMPLATE_IDS) {
+		expect(catalog.games.map((game) => game.id).sort()).toEqual(
+			[...PASSED_GAME_IDS].sort()
+		);
+		const listed = new Set<string>(
+			catalog.plans.flatMap((plan) => plan.supportedGames)
+		);
+		for (const id of GAME_TEMPLATE_IDS) {
 			expect(listed.has(id)).toBe(false);
 		}
 	});
 
-	test("the create input refuses every template id", () => {
-		for (const id of COMMUNITY_TEMPLATE_IDS) {
-			const parsed = CreateServerInputSchema.safeParse(createBody(id));
-			expect(parsed.success).toBe(false);
-			expect(
-				parsed.error?.issues.some((issue) => issue.path[0] === "gameId")
-			).toBe(true);
+	test("a new server of a template game is refused with game_not_offered", () => {
+		for (const id of GAME_TEMPLATE_IDS) {
+			// The id parses (old servers and the agent know it) ...
+			expect(CreateServerInputSchema.safeParse(createBody(id)).success).toBe(
+				true
+			);
+			// ... but no server of it can be created.
+			const error = thrown(() => gameForNewServer(id));
+			expect(error).toBeInstanceOf(ApiHttpError);
+			expect((error as ApiHttpError).status).toBe(400);
+			expect((error as ApiHttpError).code).toBe(GAME_NOT_OFFERED);
 		}
-		expect(
-			CreateServerInputSchema.safeParse(createBody("minecraft-java")).success
-		).toBe(true);
+		for (const id of PASSED_GAME_IDS) {
+			expect(gameForNewServer(id)).toBe(GAMES[id]);
+		}
+		expect(gameForNewServer("nope")).toBeUndefined();
 	});
 
-	test("no runtime config can be built for a template id, so no agent starts one", () => {
-		for (const id of COMMUNITY_TEMPLATE_IDS) {
-			expect(() =>
-				buildRuntimeConfig({
-					desiredState: "running",
-					gameId: id as GameId,
-					localPort: null,
-					planId: "spark",
-					variables: new Map(),
-				})
-			).toThrow(`Unknown game "${id}"`);
+	test("no real driver starts a template game; the simulated stack may", () => {
+		for (const id of GAME_TEMPLATE_IDS) {
+			expect(realVmRefusal(id, "alchemy")).toContain("not offered");
+			expect(realVmRefusal(id, "azure")).toContain("not offered");
+			expect(realVmRefusal(id, "local")).toBeNull();
+		}
+		for (const id of PASSED_GAME_IDS) {
+			expect(realVmRefusal(id, "alchemy")).toBeNull();
+		}
+		expect(realVmRefusal("nope", "alchemy")).toBeNull();
+	});
+
+	test("the driver gate lets a template game server be put away", () => {
+		const server = { gameId: "css" } as DriverServer;
+		expect(() =>
+			refuseOnRealVm({ action: "deploy", scope: null, server }, "alchemy")
+		).toThrow("not offered");
+		expect(() =>
+			refuseOnRealVm({ action: "wake", scope: null, server }, "hetzner")
+		).toThrow("not offered");
+		refuseOnRealVm({ action: "destroy", scope: null, server }, "alchemy");
+		refuseOnRealVm({ action: "hibernate", scope: null, server }, "alchemy");
+		refuseOnRealVm({ action: "deploy", scope: null, server }, "local");
+		refuseOnRealVm(
+			{ action: "deploy", scope: null, server: { gameId: "tf2" } as never },
+			"alchemy"
+		);
+	});
+
+	test("the runtime config of a template game runs the steam runner", () => {
+		for (const id of GAME_TEMPLATE_IDS) {
+			const config = buildRuntimeConfig({
+				desiredState: "running",
+				gameId: id as GameId,
+				localPort: null,
+				planId: "spark",
+				variables: new Map(),
+			});
+			expect(isPlaceholderImage(config.image)).toBe(true);
+			expect(config.env[STEAM_RUNNER_ENV.appId]).toMatch(DIGITS);
+			expect(config.env[STEAM_RUNNER_ENV.launch]).toBeTruthy();
 		}
 	});
 });
@@ -111,23 +165,27 @@ afterAll(async () => {
 
 const itMongo = mongoTest(() => mongo);
 
-describe("community games and the create route on the alchemy driver", () => {
-	itMongo("POST /api/servers refuses every template id with 400", async () => {
-		const app = createTestApp({ config: { provisionerDriver: "alchemy" } });
-		const owner = await createUser("community-owner");
-		for (const id of COMMUNITY_TEMPLATE_IDS) {
-			const response = await app.request(
-				owner,
-				"POST",
-				"/api/servers",
-				createBody(id)
-			);
-			expect(response.status).toBe(400);
-			// Refused by the game id check, before anything else is looked at.
-			expect(JSON.stringify(await response.json())).toContain(
-				'"path":"gameId"'
-			);
+describe("the create route on the alchemy driver", () => {
+	itMongo(
+		"POST /api/servers refuses every template game with 400 game_not_offered",
+		async () => {
+			const app = createTestApp({ config: { provisionerDriver: "alchemy" } });
+			const owner = await createUser("template-owner");
+			for (const id of GAME_TEMPLATE_IDS) {
+				const response = await app.request(
+					owner,
+					"POST",
+					"/api/servers",
+					createBody(id)
+				);
+				expect(response.status).toBe(400);
+				const body = (await response.json()) as {
+					error: { code: string; message: string };
+				};
+				expect(body.error.code).toBe(GAME_NOT_OFFERED);
+				expect(body.error.message).toContain("not offered");
+			}
+			expect(await GameServer.countDocuments({ userId: owner.id })).toBe(0);
 		}
-		expect(await GameServer.countDocuments({ userId: owner.id })).toBe(0);
-	});
+	);
 });

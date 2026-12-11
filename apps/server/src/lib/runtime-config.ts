@@ -12,8 +12,8 @@ import {
 	hasPublicRcon,
 	isWeakSecret,
 	launchSafeSecret,
-	resolveGameEnv,
 } from "@alchemy/shared/games";
+import { resolveGameEnv } from "@alchemy/shared/games-env";
 import { resolveJavaRuntime } from "@alchemy/shared/java-runtime";
 import { gameMemoryMb, PLANS } from "@alchemy/shared/plans";
 import type { GameRuntimeConfig } from "@alchemy/shared/protocol";

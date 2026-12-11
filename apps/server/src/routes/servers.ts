@@ -51,6 +51,7 @@ import {
 } from "../lib/errors";
 import {
 	assertConsoleInput,
+	gameForNewServer,
 	serverVisibleToClient,
 	wakeUnsupported,
 } from "../lib/game-rules";
@@ -745,7 +746,7 @@ export function resolveCreateInput(
 	billing: AppDeps["billing"],
 	config: AppDeps["config"]
 ) {
-	const game = getGame(input.gameId);
+	const game = gameForNewServer(input.gameId);
 	const plan = getPlan(input.planId);
 	if (!(game && plan)) {
 		throw badRequest("Unknown game or plan");
@@ -783,8 +784,7 @@ export function resolveCreateInput(
 		assertStaticIpAllowed({ trial: null }, config);
 		// The price watch paused new sales of the add-on.
 		assertAddonOnSale(STATIC_IP_ADDON);
-		// The add-on goes on the new server's own bill; subscription billing
-		// cannot carry it (no add-on has a checkout of its own).
+		// Subscription billing cannot carry the add-on (it has no checkout).
 		const serverMode = billing.mode === "disabled" ? "free" : billing.mode;
 		if (planCharge(billing.mode, serverMode) === "refused") {
 			throw addonPlanTypeUnavailable();

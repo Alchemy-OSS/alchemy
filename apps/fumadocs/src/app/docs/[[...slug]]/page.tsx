@@ -1,4 +1,4 @@
-import { getGame } from "@alchemy/shared/games";
+import { getOfferedGame } from "@alchemy/shared/game-tier";
 import {
   DocsBody,
   DocsDescription,
@@ -41,7 +41,7 @@ function seoPage(page: NonNullable<ReturnType<typeof source.getPage>>) {
 /** The page of the main site that sells the game a docs page is about. */
 function gameSiteLink(slugs: string[]) {
   const gameId = gameIdOfDocsPage(slugs);
-  const game = gameId ? getGame(gameId) : undefined;
+  const game = gameId ? getOfferedGame(gameId) : undefined;
   const href = game ? siteHref(sitePaths.game(game.id)) : null;
   return game && href ? { href, name: game.name } : null;
 }

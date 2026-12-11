@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
 import { GAME_GROUPS, GROUPED_GAME_IDS } from "./game-groups";
-import { GAME_LIST } from "./games";
+import { OFFERED_GAME_LIST } from "./game-tier";
 
 describe("game groups", () => {
-	test("every game is placed in exactly one group", () => {
-		const ids = GAME_LIST.map((game) => game.id).sort();
+	test("every offered game is placed in exactly one group", () => {
+		const ids = OFFERED_GAME_LIST.map((game) => game.id).sort();
 		expect([...GROUPED_GAME_IDS].sort()).toEqual(ids);
 	});
 

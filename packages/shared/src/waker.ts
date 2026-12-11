@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { GAME_LIST, GameIdSchema } from "./games";
+import { OFFERED_GAME_LIST } from "./game-tier";
+import { GameIdSchema } from "./games";
 import { LocationIdSchema } from "./plans";
 
 /**
@@ -191,7 +192,7 @@ export const WakerEnvSchema = z.object({
 export type WakerEnv = z.infer<typeof WakerEnvSchema>;
 
 /**
- * Every public game port of the games the waker can answer for
+ * Every public game port of the offered games the waker can answer for
  * (`GameDefinition.wakeOnConnect`), deduplicated. The waker listens on all
  * of them, and the waker VM's firewall opens exactly these. Games without a
  * wake protocol (the `generic` family) add no port: nothing would answer.
@@ -199,7 +200,7 @@ export type WakerEnv = z.infer<typeof WakerEnvSchema>;
 export function wakerListenPorts(): WakerPort[] {
 	const seen = new Set<string>();
 	const ports: WakerPort[] = [];
-	for (const game of GAME_LIST) {
+	for (const game of OFFERED_GAME_LIST) {
 		if (!game.wakeOnConnect) {
 			continue;
 		}

@@ -9,12 +9,8 @@ import {
 	javaSwitchSuggestion,
 	matchCrashSignatures,
 } from "./crashes";
-import {
-	GAMES,
-	imageRepository,
-	isDigestPinnedImage,
-	resolveGameEnv,
-} from "./games";
+import { GAMES, imageRepository, isDigestPinnedImage } from "./games";
+import { resolveGameEnv } from "./games-env";
 import {
 	AUTOMATIC_JAVA_RUNTIME,
 	automaticJavaMajor,

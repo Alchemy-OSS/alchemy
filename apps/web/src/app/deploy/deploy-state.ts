@@ -2,12 +2,8 @@ import type { CreateServerInput } from "@alchemy/shared/api";
 import { CreateServerInputSchema } from "@alchemy/shared/api";
 import { DEFAULT_LOCATION } from "@alchemy/shared/default-location";
 import { getOfferedGame } from "@alchemy/shared/game-tier";
-import {
-	type GameDefinition,
-	type GameId,
-	getGame,
-	variableValueIssue,
-} from "@alchemy/shared/games";
+import type { GameDefinition, GameId } from "@alchemy/shared/games";
+import { variableValueIssue } from "@alchemy/shared/games-env";
 import {
 	getPlan,
 	isLocationOpen,
@@ -112,7 +108,7 @@ export function isPlanAllowed(
 		return false;
 	}
 	const plan = getPlan(planId);
-	const game = getGame(gameId);
+	const game = getOfferedGame(gameId);
 	return Boolean(plan?.sellable && game && planSupportsGame(plan, game));
 }
 
@@ -195,7 +191,7 @@ function issueErrors(
 }
 
 export function buildCreateInput(draft: DeployDraft): BuildResult {
-	const game = draft.gameId ? getGame(draft.gameId) : undefined;
+	const game = draft.gameId ? getOfferedGame(draft.gameId) : undefined;
 	if (!game) {
 		return { errors: { gameId: "Choose a game" }, ok: false };
 	}

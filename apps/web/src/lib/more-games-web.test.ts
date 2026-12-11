@@ -1,8 +1,8 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
+import { OFFERED_GAME_LIST as GAME_LIST } from "@alchemy/shared/game-tier";
 import {
-	GAME_LIST,
 	GAMES,
 	type GameId,
 	isLegacyGameId,

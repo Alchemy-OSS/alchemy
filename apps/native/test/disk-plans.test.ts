@@ -1,6 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import { GAME_LIST, getGame } from "@alchemy/shared/games";
 import { PLAN_LIST } from "@alchemy/shared/plans";
 
@@ -91,9 +92,9 @@ describe("plans", () => {
 	test("one offer per game", () => {
 		const offers = recommendedOffers();
 		expect(offers.map((offer) => offer.gameId)).toEqual(
-			GAME_LIST.map((game) => game.id)
+			OFFERED_GAME_LIST.map((game) => game.id)
 		);
-		const [first] = GAME_LIST;
+		const [first] = OFFERED_GAME_LIST;
 		expect(offers[0]?.gameName).toBe(getGame(first?.id ?? "")?.name ?? "");
 		expect(offers.some((offer) => "beta" in offer)).toBe(false);
 	});

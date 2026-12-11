@@ -65,8 +65,8 @@ export const GOLDEN_BUILDER_ROLE = "builder";
 
 /**
  * The digest-pinned images of the offered games, sorted and without
- * duplicates. A community game never runs on a real VM, so its image is
- * not baked in.
+ * duplicates. A game off the passed list never runs on a real VM, so its
+ * image is not baked in.
  */
 export const goldenImages = (
 	images: readonly string[] = OFFERED_GAME_LIST.map((game) => game.image)

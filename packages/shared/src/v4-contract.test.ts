@@ -42,7 +42,8 @@ import {
 	verificationRecordValue,
 } from "./domains";
 import { parseAdminEmails, planRolloutBatches } from "./fleet";
-import { GAMES, resolveGameEnv } from "./games";
+import { GAMES } from "./games";
+import { resolveGameEnv } from "./games-env";
 import {
 	MetricsQuerySchema,
 	memoryPressureMinutes,
@@ -664,16 +665,14 @@ describe("modpacks and plugin sources", () => {
 	test("the catalog declares every modpack and world variable without changing default env", () => {
 		const java = GAMES["minecraft-java"];
 		const keys = java.variables.map((v) => v.key);
+		const env = resolveGameEnv(java, {}, { memoryMb: 2048 });
 		for (const key of [...MODPACK_VARIABLE_KEYS, "LEVEL"]) {
 			expect(keys).toContain(key);
+			expect(env[key]).toBeUndefined();
 		}
 		expect(java.variables.find((v) => v.key === "TYPE")?.options).toEqual(
 			expect.arrayContaining(["AUTO_CURSEFORGE", "FTBA"])
 		);
-		const env = resolveGameEnv(java, {}, { memoryMb: 2048 });
-		for (const key of [...MODPACK_VARIABLE_KEYS, "LEVEL"]) {
-			expect(env[key]).toBeUndefined();
-		}
 		expect(
 			resolveGameEnv(GAMES["minecraft-bedrock"], {}, { memoryMb: 1024 })
 				.LEVEL_NAME

@@ -13,12 +13,8 @@ import {
 	CreateServerInputSchema,
 } from "./api";
 import { eulaEnvAllowed, gameRequiresEula, MINECRAFT_EULA } from "./game-eula";
-import {
-	GAME_LIST,
-	GAMES,
-	missingPublicPlayVariables,
-	resolveGameEnv,
-} from "./games";
+import { GAME_LIST, GAMES } from "./games";
+import { missingPublicPlayVariables, resolveGameEnv } from "./games-env";
 import {
 	consentStatus,
 	LEGAL_DOCUMENT_LIST,

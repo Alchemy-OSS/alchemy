@@ -1,11 +1,11 @@
 import type { GameServerDto, ServerStatus } from "@alchemy/shared/api";
-import type { GameId } from "@alchemy/shared/games";
+import type { CoreGameId, GameId } from "@alchemy/shared/games";
 import type { PowerState } from "@alchemy/shared/protocol";
 
 export type Tone = "green" | "yellow" | "red" | "blue" | "gray";
 
 /** Short game labels (kept local so the popup does not bundle zod). */
-const GAME_LABELS: Record<GameId, string> = {
+const GAME_LABELS: Partial<Record<GameId, string>> = {
 	cs2: "CS2",
 	gmod: "GMod",
 	l4d2: "L4D2",
@@ -18,7 +18,7 @@ const GAME_LABELS: Record<GameId, string> = {
 	terraria: "Terraria",
 	tf2: "TF2",
 	valheim: "Valheim",
-};
+} satisfies Record<CoreGameId, string>;
 
 const STATUS: Record<ServerStatus, { label: string; tone: Tone }> = {
 	active: { label: "Online", tone: "green" },
