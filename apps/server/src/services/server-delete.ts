@@ -197,17 +197,34 @@ export async function requestServerDeletion(
 	if (!claimed) {
 		return await claimMissed(serverId, server);
 	}
-	await billing.cancel(server);
-	await endPlanAddons(deps, server, extras, meterOptions);
-	deps.bus.publishPublicStatusChange([server.subdomain]);
-	await queue.cancelQueued(serverId, "Server deleted");
-	await removeCollaboration(deps, serverId);
-	await logActivity({
-		message,
-		serverId,
-		type: "server.deleted",
-		userId,
-	});
+	try {
+		await billing.cancel(server);
+		await endPlanAddons(deps, server, extras, meterOptions);
+		deps.bus.publishPublicStatusChange([server.subdomain]);
+		await queue.cancelQueued(serverId, "Server deleted");
+		await removeCollaboration(deps, serverId);
+		await logActivity({
+			message,
+			serverId,
+			type: "server.deleted",
+			userId,
+		});
+	} catch (error) {
+		// Released, so a retry (the account deletion sweep) runs it again.
+		await store.update(
+			serverId,
+			{
+				$set: {
+					customDomains: server.customDomains ?? [],
+					desiredState: server.desiredState,
+					status: server.status,
+					statusMessage: server.statusMessage ?? null,
+				},
+			},
+			{ status: "deleting", userId: server.userId }
+		);
+		throw error;
+	}
 	if (neverProvisioned) {
 		// Never provisioned: no DNS records exist, so the names are free now.
 		const deleted = await store.update(serverId, {
