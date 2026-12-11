@@ -14,6 +14,7 @@ import {
 	calls,
 	DAY,
 	GB,
+	errorCode,
 	json,
 	paidServer,
 	polarOrder,
@@ -206,7 +207,7 @@ describe("plan add-ons with Polar (MongoDB)", () => {
 			{ acceptedDueNowCents: GB, extraMemoryGb: 2, extraServers: 0 }
 		);
 		expect(response.status).toBe(409);
-		expect(((await response.json()) as { code: string }).code).toBe(
+		expect(await errorCode(response)).toBe(
 			"quote_changed"
 		);
 		expect(calls).toEqual([]);

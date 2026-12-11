@@ -13,6 +13,7 @@ import {
 	addonsOf,
 	calls,
 	DAY,
+	errorCode,
 	json,
 	paidServer,
 	resetPolarCalls,
@@ -152,7 +153,7 @@ describe("plan add-ons with Polar: failures (MongoDB)", () => {
 		] as const) {
 			const response = await request(owner, method, path, body);
 			expect({
-				code: ((await response.json()) as { code: string }).code,
+				code: await errorCode(response),
 				path,
 			}).toEqual({
 				code: "capacity_unavailable",
@@ -192,7 +193,7 @@ describe("plan add-ons with Polar: failures (MongoDB)", () => {
 				}
 			);
 			expect(response.status).toBe(409);
-			expect(((await response.json()) as { code: string }).code).toBe(
+			expect(await errorCode(response)).toBe(
 				"plan_addon_not_offered"
 			);
 			expect(calls).toEqual([]);

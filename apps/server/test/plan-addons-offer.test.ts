@@ -81,7 +81,7 @@ describe("PlanAddonsService: what is sold", () => {
 			.catch((cause: unknown) => cause);
 		expect(error).toBeInstanceOf(ApiHttpError);
 		expect((error as ApiHttpError).code).toBe("plan_addon_not_offered");
-		expect((error as ApiHttpError).message).toContain("Spark plan in");
+		expect((error as ApiHttpError).message).toContain("Small plan in");
 		expect(paid.calls).toEqual([]);
 	});
 

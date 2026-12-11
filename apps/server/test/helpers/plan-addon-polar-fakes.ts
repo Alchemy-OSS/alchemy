@@ -109,6 +109,12 @@ export async function json<T>(response: Response, status: number): Promise<T> {
 	return body;
 }
 
+/** The error code of a refused request (`{ error: { code } }`). */
+export async function errorCode(response: Response): Promise<string> {
+	const body = (await response.json()) as { error?: { code?: string } };
+	return body.error?.code ?? `no code (HTTP ${response.status})`;
+}
+
 export function subscriptionEvent(
 	id: string,
 	serverId: string,
