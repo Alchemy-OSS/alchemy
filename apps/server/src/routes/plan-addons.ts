@@ -1,8 +1,10 @@
+import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import {
 	CreateExtraServerInputSchema,
 	PlanAddonsApplyInputSchema,
 	PlanAddonsInputSchema,
 } from "@alchemy/shared/plan-addons";
+import { getPlan } from "@alchemy/shared/plans";
 import { Hono } from "hono";
 
 import { PolarPlanAddonPayments } from "../billing/plan-addon-polar";
@@ -13,13 +15,36 @@ import { serverFor } from "../services/access";
 import { assertConsent } from "../services/account-state";
 import { createExtraServer } from "../services/extra-servers";
 import { PlanAddonsService } from "../services/plan-addons";
+import { planAddonOffered } from "../services/plan-addons-offer";
 import {
 	MongoPlanAddonsStore,
 	type PlanAddonsStore,
 } from "../services/plan-addons-store";
 import { requestServerDeletion } from "../services/server-delete";
+import { assertCanSell } from "../services/server-rules";
 import { requireUser } from "../services/session";
 import type { AppDeps, AppEnv } from "../types";
+
+/**
+ * Room for one more server of the server's plan in its region: the same
+ * check as creating a server (sellable, not paused, region open, Hetzner
+ * stock, account limits), before anything is charged.
+ */
+export function assertRoomFor(
+	deps: Pick<AppDeps, "availability" | "capacity">
+): (server: GameServerDoc) => Promise<void> {
+	return async (server) => {
+		const plan = getPlan(server.planId);
+		if (!plan) {
+			throw notFound("Plan not found");
+		}
+		await assertCanSell(deps, {
+			location: server.location,
+			plan,
+			staticIp: false,
+		});
+	};
+}
 
 /**
  * Plan add-ons of a server, owner only (`@alchemy/shared/plan-addons`):
@@ -35,6 +60,7 @@ export function defaultPlanAddons(deps: AppDeps): {
 	const records = new MongoPlanAddonsStore();
 	const { polar } = deps.billing;
 	const service = new PlanAddonsService({
+		assertRoom: assertRoomFor(deps),
 		deleteExtraServer: async (serverId, userId) => {
 			const doc = await deps.store.findById(serverId);
 			if (!doc) {
@@ -49,6 +75,8 @@ export function defaultPlanAddons(deps: AppDeps): {
 					successUrl: deps.config.polarSuccessUrl,
 				})
 			: null,
+		offered: (addonId, server) =>
+			planAddonOffered(deps.config, addonId, server),
 		platformMode: deps.config.billingMode,
 		queue: deps.queue,
 		serverStore: deps.store,
@@ -96,7 +124,7 @@ export function createPlanAddonsRoutes(
 		await assertConsent(user.id);
 		const input = await readJson(c, CreateExtraServerInputSchema);
 		const created = await createExtraServer(
-			{ queue: deps.queue, store: records },
+			{ assertRoom: assertRoomFor(deps), queue: deps.queue, store: records },
 			server,
 			input,
 			user.id

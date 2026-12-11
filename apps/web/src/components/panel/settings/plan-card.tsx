@@ -75,6 +75,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { useLivePrices } from "@/lib/use-billing";
 
 import { usePanel } from "../panel-context";
+import { PlanAddonsCard } from "./plan-addons-card";
 
 const ARROWS: Record<DiffDirection, typeof ArrowUp> = {
 	down: ArrowDown,
@@ -216,7 +217,15 @@ function ExtraStorageConfirm({
  */
 export function PlanCard() {
 	const { server } = usePanel();
-	return server.complimentary ? null : <PlanChangeCard />;
+	if (server.complimentary) {
+		return null;
+	}
+	return (
+		<>
+			<PlanChangeCard />
+			<PlanAddonsCard />
+		</>
+	);
 }
 
 function PlanChangeCard() {

@@ -86,7 +86,9 @@ export function fakeServer(
 
 export function setup(
 	options: {
+		assertRoom?: (server: GameServerDoc) => Promise<void>;
 		mode?: "disabled" | "subscription" | "usage";
+		offered?: (addonId: string, server: GameServerDoc) => boolean;
 		payments?: PlanAddonPayments | null;
 		store?: FakeStore;
 		pendingJob?: boolean;
@@ -99,6 +101,8 @@ export function setup(
 	const deleted: string[] = [];
 	const updates: unknown[] = [];
 	const service = new PlanAddonsService({
+		...(options.assertRoom ? { assertRoom: options.assertRoom } : {}),
+		...(options.offered ? { offered: options.offered } : {}),
 		deleteExtraServer: (id) => {
 			deleted.push(id);
 			return Promise.resolve();

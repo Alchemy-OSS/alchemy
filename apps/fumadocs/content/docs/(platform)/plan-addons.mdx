@@ -1,0 +1,113 @@
+---
+title: Plan add-ons
+description: Extra memory and extra servers on top of a plan, what they cost, how mid-month changes are charged pro rata, and how to add or remove them.
+icon: PackagePlus
+---
+
+Plan add-ons grow a server without moving it to a bigger plan:
+
+- **Extra memory**: more RAM for the server, in steps of
+  <PlanAddonFact name="extraMemoryStep" />.
+- **Extra servers**: up to <PlanAddonFact name="maxExtraServers" /> more servers on
+  the same plan, in the same location, each with its own game, console and files.
+
+They are sold only where the platform takes payments. When billing is switched off
+the panel shows no add-ons at all, and an operator can sell one add-on and not the
+other (see [For operators](#for-operators)).
+
+## Prices
+
+| Add-on | Monthly billing | Usage billing |
+| --- | --- | --- |
+| Extra memory | <PlanAddonFact name="extraMemoryMonthly" /> per GB a month | <PlanAddonFact name="extraMemoryHourly" /> per GB for each hour the server runs; nothing while it sleeps |
+| Extra server | The plan's own monthly price in the server's region, per extra server | Not sold: create another server instead, billed by its own running hours |
+
+Extra memory has a cap per plan, so the plan plus its extra memory always costs less
+and has less memory than the next larger plan, which stays the better deal from there.
+The largest plan takes none: there is no larger machine to grow into.
+
+<PlanAddonsTable />
+
+VAT is added at checkout where it applies, as for plans.
+
+## How a change is charged
+
+Each add-on is its own Polar subscription, renewed monthly from the day you first
+paid for it. Before you confirm a change the panel shows its exact price:
+
+- **First unit**: the first GB of extra memory, or the first extra server, starts a
+  new monthly subscription. You pay the full month at checkout, and the add-on is
+  turned on once Polar confirms the payment.
+- **More or fewer units mid-month**: the difference is charged **pro rata** for the
+  days left until the add-on renews, on your next invoice. Adding units adds the
+  charge; removing some (but not all) takes a credit off the next invoice. For
+  example, going from 1 GB to 2 GB of extra memory halfway through the month adds
+  <PlanAddonFact name="extraMemoryHalfMonth" /> to the next invoice (half of
+  <PlanAddonFact name="extraMemoryMonthly" />), then the full price each month after.
+- **Removing the last unit** ends the add-on's subscription. The unused days are
+  refunded at once to the card that paid, up to what the last payment was.
+- **Usage billing**: extra memory has no checkout and no pro rata. It is metered by
+  the minute while the server runs, at the hourly rate above.
+
+The amount is computed from the time left to the second: the share of the current
+month still to run times the change in the monthly price, rounded to the cent. If
+the price changes between showing it and confirming (for example the month renewed),
+the panel asks you to confirm the new amount; nothing is charged in between.
+
+If an add-on's renewal fails, or you cancel its subscription in the Polar customer
+portal, the add-on ends: extra memory is removed (a running server restarts without
+it) and the extra servers are suspended with their files kept. Adding the add-on again on the card (a new checkout) brings the memory back and
+lifts the suspension. The main server is not affected.
+
+## Adding and removing
+
+Only the server's owner can change add-ons.
+
+1. Open the server, then **Settings → Plan**. The **Plan add-ons** card is under the
+   plan.
+2. Use **+** or **-** next to the add-on, then **Review change**.
+3. Read the charge: what is due now (or the credit or refund), and what the add-ons
+   cost each month after the change. Confirm. The first unit opens Polar's checkout;
+   later changes apply at once.
+
+Changing the memory of a running server restarts it to apply the new size; an
+asleep server gets it on its next wake.
+
+### Extra servers
+
+After paying for an extra server, choose **Create extra server** on the card, then
+pick its name and game. It is created on the main server's plan and in its region,
+and shows on your server list like any other server, with a link back to the main
+server in its Settings.
+
+Adding an extra server first checks that the region has room for one more. If it is
+full, the change is refused before anything is charged; try again later or ask
+support.
+
+To remove extra servers, lower the count and choose which of them to delete. They
+are deleted with their files, as when you delete a server yourself, so download
+anything you want to keep first.
+
+## For operators
+
+Plan add-ons are offered per add-on, from what is configured:
+
+| Billing mode | Extra memory is sold when | Extra servers are sold when |
+| --- | --- | --- |
+| `subscription` | `POLAR_PRODUCTS` has `extra-memory` | `POLAR_PRODUCTS` has `extra-server-<plan>` (Europe) or `extra-server-<plan>-<zone>` for the server's plan and region, e.g. `extra-server-spark-us` |
+| `usage` | `POLAR_LIVE_ADDON_METERS` has `extra_memory` (the meter exists in Polar) | Never |
+| `disabled` | Never | Never |
+
+The products are seat based: one seat is one GB of extra memory or one extra server,
+at the prices above. `scripts/plan-addon-products.ts` creates them from the code's
+price table and prints the `POLAR_PRODUCTS` entries to add. It is a dry run unless
+given `--apply`, never creates a product twice and reports, without changing, one
+whose price differs:
+
+```sh
+bun scripts/plan-addon-products.ts
+POLAR_ACCESS_TOKEN=… bun scripts/plan-addon-products.ts --server sandbox --apply
+```
+
+Plan add-on payments arrive on the same webhook endpoint as plans
+(`POLAR_WEBHOOK_SECRET`).

@@ -9,6 +9,7 @@
     "static-ip",
     "security",
     "---Add-ons---",
-    "addons"
+    "addons",
+    "plan-addons"
   ]
 }
