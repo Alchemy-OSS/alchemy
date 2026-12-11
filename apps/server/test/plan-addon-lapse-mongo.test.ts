@@ -193,9 +193,7 @@ describe("plan add-ons with Polar: failures (MongoDB)", () => {
 				}
 			);
 			expect(response.status).toBe(409);
-			expect(await errorCode(response)).toBe(
-				"plan_addon_not_offered"
-			);
+			expect(await errorCode(response)).toBe("plan_addon_not_offered");
 			expect(calls).toEqual([]);
 		}
 	);
