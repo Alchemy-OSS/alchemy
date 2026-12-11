@@ -14,8 +14,8 @@ import {
 import type { ClientCapability } from "@alchemy/shared/api";
 import { GAME_SLUG_PREFIX } from "@alchemy/shared/domains";
 import {
-	composedEnvKeys,
 	CORE_GAMES,
+	composedEnvKeys,
 	GAMES,
 	type GameId,
 	generatedVariableKeys,

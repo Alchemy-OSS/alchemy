@@ -239,7 +239,11 @@ describe("the launch line the runner gets", () => {
 			{ memoryMb: 4096 }
 		);
 		expect(Object.keys(env).sort()).toEqual(
-			[STEAM_RUNNER_ENV.appId, STEAM_RUNNER_ENV.platform, LAUNCH_ARGS_ENV].sort()
+			[
+				STEAM_RUNNER_ENV.appId,
+				STEAM_RUNNER_ENV.platform,
+				LAUNCH_ARGS_ENV,
+			].sort()
 		);
 		expect(env[LAUNCH_ARGS_ENV]).toContain("-maxplayers=12");
 		expect(composedEnvKeys(game())).toEqual([LAUNCH_ARGS_ENV]);

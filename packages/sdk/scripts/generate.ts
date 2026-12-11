@@ -119,11 +119,17 @@ class Converter {
 		input: new Map(),
 		output: new Map(),
 	};
-	readonly #registry = z.registry<{ id: string }>();
+	readonly #registry = z.registry<{ enum?: unknown[]; id: string }>();
 
 	constructor(named: Map<string, z.ZodType>) {
 		for (const [id, schema] of named) {
-			this.#registry.add(schema, { id });
+			// A published enum narrower than the schema (the game ids: only the
+			// games of the passed list) is kept, as in the OpenAPI document.
+			const published = z.globalRegistry.get(schema)?.enum;
+			this.#registry.add(
+				schema,
+				Array.isArray(published) ? { enum: published, id } : { id }
+			);
 		}
 	}
 
