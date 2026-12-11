@@ -1,3 +1,6 @@
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+
 import type { PlayerCount } from "./minecraft";
 
 /**
@@ -19,6 +22,10 @@ const MAX_CHALLENGES = 3;
 /** Reassembly limits for split A2S replies. */
 export const SPLIT_MAX_PARTS = 16;
 export const SPLIT_TIMEOUT_MS = 2000;
+/** Split replies (ids) reassembled at once; parts of a further id are dropped. */
+export const SPLIT_MAX_IDS = 4;
+/** Payload bytes buffered across every pending split; parts past it are dropped. */
+export const SPLIT_MAX_BYTES = 1024 * 1024;
 /** Bit 31 of the split id: the payload is bzip2 compressed (not supported). */
 const SPLIT_COMPRESSED = 0x80_00_00_00;
 /** Source split header: FE FF FF FF + id(4) + total(1) + number(1) + size(2). */
@@ -144,6 +151,7 @@ interface SplitEntry {
 export class SplitReassembler {
 	private readonly entries = new Map<number, SplitEntry>();
 	private readonly timeoutMs: number;
+	private bytes = 0;
 
 	constructor(timeoutMs = SPLIT_TIMEOUT_MS) {
 		this.timeoutMs = timeoutMs;
@@ -151,8 +159,8 @@ export class SplitReassembler {
 
 	/**
 	 * Feed one datagram. Single packets are returned as-is; split parts return
-	 * null until the reply is complete; invalid or compressed splits are
-	 * dropped (null).
+	 * null until the reply is complete; invalid or compressed splits, a
+	 * fifth split id and parts past {@link SPLIT_MAX_BYTES} are dropped (null).
 	 */
 	push(datagram: Uint8Array, now = Date.now()): Uint8Array | null {
 		if (startsWith(datagram, HEADER)) {
@@ -179,20 +187,18 @@ export class SplitReassembler {
 		if (total < 1 || total > SPLIT_MAX_PARTS || index >= total) {
 			return null;
 		}
-		let entry = this.entries.get(id);
-		if (!entry || entry.total !== total) {
-			entry = {
-				parts: new Array(total).fill(undefined),
-				startedAt: now,
-				total,
-			};
-			this.entries.set(id, entry);
-		}
-		entry.parts[index] = datagram.slice(SPLIT_HEADER_BYTES);
-		if (entry.parts.some((part) => part === undefined)) {
+		const entry = this.entryFor(id, total, now);
+		const part = datagram.slice(SPLIT_HEADER_BYTES);
+		const replaced = entry?.parts[index]?.length ?? 0;
+		if (!entry || this.bytes - replaced + part.length > SPLIT_MAX_BYTES) {
 			return null;
 		}
-		this.entries.delete(id);
+		entry.parts[index] = part;
+		this.bytes += part.length - replaced;
+		if (entry.parts.some((slot) => slot === undefined)) {
+			return null;
+		}
+		this.drop(id);
 		const parts = entry.parts as Uint8Array[];
 		const size = parts.reduce((n, part) => n + part.length, 0);
 		const out = new Uint8Array(size);
@@ -204,10 +210,41 @@ export class SplitReassembler {
 		return startsWith(out, HEADER) ? out : null;
 	}
 
+	/** The entry of `id` (new when unknown or its total changed); null past {@link SPLIT_MAX_IDS}. */
+	private entryFor(id: number, total: number, now: number): SplitEntry | null {
+		const known = this.entries.get(id);
+		if (known?.total === total) {
+			return known;
+		}
+		if (known) {
+			this.drop(id);
+		} else if (this.entries.size >= SPLIT_MAX_IDS) {
+			return null;
+		}
+		const entry: SplitEntry = {
+			parts: new Array(total).fill(undefined),
+			startedAt: now,
+			total,
+		};
+		this.entries.set(id, entry);
+		return entry;
+	}
+
+	private drop(id: number): void {
+		const entry = this.entries.get(id);
+		if (!entry) {
+			return;
+		}
+		this.entries.delete(id);
+		for (const part of entry.parts) {
+			this.bytes -= part?.length ?? 0;
+		}
+	}
+
 	private expire(now: number): void {
 		for (const [id, entry] of this.entries) {
 			if (now - entry.startedAt > this.timeoutMs) {
-				this.entries.delete(id);
+				this.drop(id);
 			}
 		}
 	}
@@ -215,9 +252,39 @@ export class SplitReassembler {
 	get pending(): number {
 		return this.entries.size;
 	}
+
+	/** Payload bytes held by incomplete splits. */
+	get bufferedBytes(): number {
+		return this.bytes;
+	}
 }
 
 type Expected = "info" | "players";
+
+const IPV4_MAPPED = "::ffff:";
+
+/** An address without its IPv4-mapped IPv6 prefix (`::ffff:127.0.0.1`), lower case. */
+const plainAddress = (address: string): string => {
+	const lower = address.toLowerCase();
+	return lower.startsWith(IPV4_MAPPED) && isIP(lower.slice(IPV4_MAPPED.length)) === 4
+		? lower.slice(IPV4_MAPPED.length)
+		: lower;
+};
+
+/**
+ * Whether a datagram came from the queried server: the same port and the
+ * same address (a reply from another host on the right port is ignored).
+ */
+export const isReplyFrom = (
+	target: { address: string; port: number },
+	sender: { address: string; port: number }
+): boolean =>
+	sender.port === target.port &&
+	plainAddress(sender.address) === plainAddress(target.address);
+
+/** `host` as an IP address (a name is looked up once). */
+const addressOf = async (host: string): Promise<string> =>
+	isIP(host) === 0 ? (await lookup(host)).address : host;
 
 /**
  * Send a request, answer S2C_CHALLENGE by re-sending with the challenge, and
@@ -240,10 +307,12 @@ async function a2sRequest(
 	let socket: Bun.udp.Socket<"buffer"> | null = null;
 	const timer = setTimeout(() => resolveFn(null), timeoutMs);
 	try {
+		const address = await addressOf(host);
+		const target = { address, port };
 		const sock = await Bun.udpSocket({
 			socket: {
-				data(udp, data, remotePort) {
-					if (remotePort !== port) {
+				data(udp, data, remotePort, remoteAddress) {
+					if (!isReplyFrom(target, { address: remoteAddress, port: remotePort })) {
 						return;
 					}
 					try {
@@ -261,7 +330,7 @@ async function a2sRequest(
 								resolveFn(null);
 								return;
 							}
-							udp.send(build(parsed.challenge), port, host);
+							udp.send(build(parsed.challenge), port, address);
 							return;
 						}
 						if (parsed.type === expected) {
@@ -278,7 +347,7 @@ async function a2sRequest(
 			},
 		});
 		socket = sock;
-		sock.send(build(), port, host);
+		sock.send(build(), port, address);
 		return await result;
 	} catch {
 		return null;

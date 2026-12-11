@@ -150,7 +150,8 @@ export async function requestServerDeletion(
 	deps: Pick<AppDeps, "billing" | "bus" | "queue" | "store">,
 	server: GameServerDoc,
 	userId: string | null,
-	message = "Server deletion requested"
+	message = "Server deletion requested",
+	meterOptions: Parameters<typeof meterBeforeDelete>[1] = {}
 ): Promise<GameServerDoc> {
 	const { billing, queue, store } = deps;
 	const serverId = server._id.toString();
@@ -160,12 +161,17 @@ export async function requestServerDeletion(
 	// Money review #4: bill usage up to the delete; the buckets stay and the
 	// outbox reports them after the server is gone. Tried again on a
 	// failure; when every try fails the delete is refused, not the minutes
-	// dropped (`meterBeforeDelete`).
-	if (server.billing?.mode === "usage") {
-		await meterBeforeDelete(server._id);
+	// dropped (`meterBeforeDelete`). INFO-1: the main server and every extra
+	// server are metered before anything is cancelled, revoked or deleted,
+	// so a failed meter leaves all of them billed and in place.
+	const extras = await liveExtraServers(server);
+	for (const doc of [server, ...extras]) {
+		if (doc.billing?.mode === "usage") {
+			await meterBeforeDelete(doc._id, meterOptions);
+		}
 	}
 	await billing.cancel(server);
-	await endPlanAddons(deps, server);
+	await endPlanAddons(deps, server, extras, meterOptions);
 	deps.bus.publishPublicStatusChange([server.subdomain]);
 	await queue.cancelQueued(serverId, "Server deleted");
 	await removeCollaboration(deps, serverId);
@@ -207,13 +213,25 @@ export async function requestServerDeletion(
 	return updated ?? server;
 }
 
+/** The extra servers (plan add-on) of `server` that are not deleted or deleting. */
+const liveExtraServers = (server: GameServerDoc): Promise<GameServerDoc[]> =>
+	server.planAddons
+		? GameServer.find({
+				extraServerOf: server._id.toString(),
+				status: { $nin: ["deleted", "deleting"] },
+			}).exec()
+		: Promise.resolve([]);
+
 /**
  * The plan add-ons of a deleted server end with it: their subscriptions
- * are revoked and its extra servers are deleted too.
+ * are revoked and its extra servers (`extra`, already metered) are
+ * deleted too.
  */
 async function endPlanAddons(
 	deps: Pick<AppDeps, "billing" | "bus" | "queue" | "store">,
-	server: GameServerDoc
+	server: GameServerDoc,
+	extra: GameServerDoc[],
+	meterOptions: Parameters<typeof meterBeforeDelete>[1]
 ): Promise<void> {
 	const addons = server.planAddons;
 	if (!addons) {
@@ -227,11 +245,13 @@ async function endPlanAddons(
 		deps.billing.polar,
 		addons?.serversSubscriptionId
 	);
-	const extra = await GameServer.find({
-		extraServerOf: server._id.toString(),
-		status: { $nin: ["deleted", "deleting"] },
-	}).exec();
 	for (const doc of extra) {
-		await requestServerDeletion(deps, doc, null, "Main server deleted");
+		await requestServerDeletion(
+			deps,
+			doc,
+			null,
+			"Main server deleted",
+			meterOptions
+		);
 	}
 }

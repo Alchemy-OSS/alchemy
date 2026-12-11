@@ -33,7 +33,16 @@ export interface AgentBundleHostOptions {
 	baseUrl: string;
 	/** Builds the bundle and returns its file (tests pass a fixed one). */
 	build?: () => Promise<Uint8Array>;
+	/** Clock of the failed-build pause (tests pass a fake one). */
+	now?: () => number;
 }
+
+/**
+ * A failed build is remembered this long: callers in that window get the
+ * same error at once instead of starting another build (a burst of
+ * bundle downloads must not rebuild in a loop).
+ */
+export const FAILED_BUILD_RETRY_MS = 60_000;
 
 interface Built {
 	bytes: Uint8Array;
@@ -57,6 +66,7 @@ const buildFromSource = async (): Promise<Uint8Array> => {
  */
 export class AgentBundleHost implements AgentBundleSource {
 	private built: Promise<Built> | null = null;
+	private failed: { error: unknown; until: number } | null = null;
 	private readonly options: AgentBundleHostOptions;
 
 	constructor(options: AgentBundleHostOptions) {
@@ -64,18 +74,28 @@ export class AgentBundleHost implements AgentBundleSource {
 	}
 
 	private bundle(): Promise<Built> {
-		if (!this.built) {
-			const build = this.options.build ?? buildFromSource;
-			this.built = build().then((bytes) => ({
-				bytes,
-				sha256: createHash("sha256").update(bytes).digest("hex"),
-			}));
-			// A failed build is retried by the next caller.
-			this.built.catch(() => {
-				this.built = null;
-			});
+		if (this.built) {
+			return this.built;
 		}
-		return this.built;
+		const now = this.options.now ?? Date.now;
+		if (this.failed && now() < this.failed.until) {
+			return Promise.reject(this.failed.error);
+		}
+		this.failed = null;
+		const build = this.options.build ?? buildFromSource;
+		const built = build().then((bytes) => ({
+			bytes,
+			sha256: createHash("sha256").update(bytes).digest("hex"),
+		}));
+		this.built = built;
+		// A failed build is retried by a caller after FAILED_BUILD_RETRY_MS.
+		built.catch((error: unknown) => {
+			if (this.built === built) {
+				this.built = null;
+				this.failed = { error, until: now() + FAILED_BUILD_RETRY_MS };
+			}
+		});
+		return built;
 	}
 
 	async resolve(): Promise<AgentBundleRef> {

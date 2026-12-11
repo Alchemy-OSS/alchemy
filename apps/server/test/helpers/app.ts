@@ -48,7 +48,12 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 	];
 	return {
 		adminEmails: new Set<string>(),
-		adminServers: { agentApiUrl: null, azureSizes: [], hetzner: null },
+		adminServers: {
+			agentApiUrl: null,
+			azureSizes: [],
+			hetzner: null,
+			max: 5,
+		},
 		adminToken: null,
 		agentBuildId: null,
 		agentIpBinding: false,

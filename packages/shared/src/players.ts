@@ -41,13 +41,24 @@ export const PLAYERS_MAX = 500;
 /** Player names longer than this are truncated (display only; actions validate names strictly). */
 export const PLAYER_NAME_MAX_CHARS = 64;
 
-const PlayerNameSchema = z
-	.string()
-	.transform((value) =>
-		value.length > PLAYER_NAME_MAX_CHARS
-			? value.slice(0, PLAYER_NAME_MAX_CHARS)
-			: value
-	);
+/**
+ * Control characters (C0, DEL, C1) and Unicode bidi controls (marks,
+ * embeddings, overrides, isolates): a player name with them could reorder
+ * or hide the text around it in the panel, logs and emails.
+ */
+const UNSAFE_NAME_CHARS =
+	/[\p{Cc}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
+
+/** A player name without control or bidi characters, cut to {@link PLAYER_NAME_MAX_CHARS}. */
+export function cleanPlayerName(value: string): string {
+	const clean = value.replace(UNSAFE_NAME_CHARS, "");
+	return clean.length > PLAYER_NAME_MAX_CHARS
+		? clean.slice(0, PLAYER_NAME_MAX_CHARS)
+		: clean;
+}
+
+/** Stored and shown cleaned (agent events, RPC results). */
+const PlayerNameSchema = z.string().transform(cleanPlayerName);
 
 export const PlayerSchema = z.object({
 	/** Seconds connected (A2S only). */

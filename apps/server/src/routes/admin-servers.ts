@@ -8,11 +8,12 @@ import {
 	AdminCreateServerInputSchema,
 	type AdminServerOptions,
 } from "@alchemy/shared/admin-servers";
+import { GameServer } from "@alchemy/db/models/game-server.model";
 import { getGame } from "@alchemy/shared/games";
 import { planSupportsGame } from "@alchemy/shared/plans";
 import type { Hono } from "hono";
 
-import { badRequest } from "../lib/errors";
+import { badRequest, conflict } from "../lib/errors";
 import { readJson } from "../lib/validate";
 import { assertAccountScope } from "../services/access";
 import { assertConsent } from "../services/account-state";
@@ -22,6 +23,23 @@ import type { AppDeps, AppEnv } from "../types";
 import { assertJavaRuntimeUsable, insertWithUniqueSlug } from "./servers";
 
 const NONE: AdminServerOptions = { providers: [] };
+
+/** Code of the 409 a create gets at the `ADMIN_SERVERS_MAX` cap. */
+export const ADMIN_SERVERS_MAX_CODE = "admin_servers_max";
+
+/** 409 when `max` complimentary servers (not deleted) already exist. */
+export async function assertUnderAdminServersMax(max: number): Promise<void> {
+	const live = await GameServer.countDocuments({
+		complimentary: { $ne: null },
+		status: { $ne: "deleted" },
+	}).exec();
+	if (live >= max) {
+		throw conflict(
+			`${live} complimentary servers exist and ADMIN_SERVERS_MAX allows ${max}. Delete one before creating another.`,
+			ADMIN_SERVERS_MAX_CODE
+		);
+	}
+}
 
 /**
  * Complimentary servers, on the operator-only `/api/admin` routes (403 for
@@ -46,6 +64,7 @@ export function mountAdminServers(app: Hono<AppEnv>, deps: AppDeps): void {
 		if (!catalog) {
 			throw badRequest("No provider is set up for complimentary servers");
 		}
+		await assertUnderAdminServersMax(deps.config.adminServers.max);
 		const choice = await catalog.choose(input);
 		const game = getGame(input.gameId);
 		if (!game) {

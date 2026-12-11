@@ -63,7 +63,7 @@ export async function authenticateApiKey(
 
 /**
  * Routes that must see a revoked session immediately (v3 H14): billing,
- * deletion and membership. Everything else may use the 5-minute session
+ * deletion, membership and the operator routes. Everything else may use the 5-minute session
  * cookie cache.
  */
 const FRESH_SESSION_ROUTES: readonly [method: string, pattern: RegExp][] = [
@@ -81,6 +81,9 @@ const FRESH_SESSION_ROUTES: readonly [method: string, pattern: RegExp][] = [
 	["POST", /^\/api\/account\/(?:api-keys|sftp)\/?$/],
 	["PATCH", /^\/api\/account\/api-keys\/[^/]+\/?$/],
 	["POST", /^\/api\/ws-ticket\/?$/],
+	// Operator routes (complimentary servers, fleet): a revoked session or a
+	// removed operator email must not act from the cookie cache.
+	["*", /^\/api\/admin(?:\/|$)/],
 ];
 
 export function needsFreshSession(method: string, path: string): boolean {

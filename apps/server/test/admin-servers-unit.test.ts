@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { planForMemoryMb } from "@alchemy/shared/admin-servers";
 
-import { parseAdminServersConfig } from "../src/config-admin-servers";
+import {
+	DEFAULT_ADMIN_SERVERS_MAX,
+	parseAdminServersConfig,
+} from "../src/config-admin-servers";
 import { ApiHttpError } from "../src/lib/errors";
 import { createHetznerReader } from "../src/lib/hetzner-api";
 import { startsSwitchFor } from "../src/lib/starts-paused";
@@ -134,9 +137,48 @@ describe("complimentary servers: config", () => {
 		).toThrow("ADMIN_AZURE_SIZES");
 	});
 
+	test("Hetzner is off unless ADMIN_SERVERS_HETZNER_ENABLED is exactly 1", () => {
+		const tokens = {
+			ADMIN_HETZNER_TOKEN: "admin-token-not-real",
+			HCLOUD_TOKEN: "platform-token-not-real",
+		};
+		expect(parseAdminServersConfig(tokens).hetzner).toBeNull();
+		expect(
+			parseAdminServersConfig({ HCLOUD_TOKEN: "platform-token-not-real" })
+				.hetzner
+		).toBeNull();
+		expect(
+			parseAdminServersConfig({ ...tokens, ADMIN_SERVERS_HETZNER_ENABLED: "0" })
+				.hetzner
+		).toBeNull();
+		expect(
+			parseAdminServersConfig({ ADMIN_SERVERS_HETZNER_ENABLED: "1" }).hetzner
+		).toBeNull();
+		expect(
+			parseAdminServersConfig({ ...tokens, ADMIN_SERVERS_HETZNER_ENABLED: "1" })
+				.hetzner
+		).not.toBeNull();
+		expect(() =>
+			parseAdminServersConfig({ ...tokens, ADMIN_SERVERS_HETZNER_ENABLED: "true" })
+		).toThrow("ADMIN_SERVERS_HETZNER_ENABLED");
+	});
+
+	test("ADMIN_SERVERS_MAX defaults to 5 and must be a whole number", () => {
+		expect(parseAdminServersConfig({}).max).toBe(DEFAULT_ADMIN_SERVERS_MAX);
+		expect(DEFAULT_ADMIN_SERVERS_MAX).toBe(5);
+		expect(parseAdminServersConfig({ ADMIN_SERVERS_MAX: " 2 " }).max).toBe(2);
+		expect(parseAdminServersConfig({ ADMIN_SERVERS_MAX: "0" }).max).toBe(0);
+		for (const bad of ["-1", "2.5", "many"]) {
+			expect(() => parseAdminServersConfig({ ADMIN_SERVERS_MAX: bad })).toThrow(
+				"ADMIN_SERVERS_MAX"
+			);
+		}
+	});
+
 	test("Hetzner needs a token; ADMIN_HETZNER_TOKEN wins over HCLOUD_TOKEN", () => {
 		const config = parseAdminServersConfig({
 			ADMIN_HETZNER_LOCATIONS: "FSN1, hel1",
+			ADMIN_SERVERS_HETZNER_ENABLED: "1",
 			ADMIN_HETZNER_TOKEN: "admin-token-not-real",
 			HCLOUD_TOKEN: "platform-token-not-real",
 		});
@@ -149,12 +191,14 @@ describe("complimentary servers: config", () => {
 			parseAdminServersConfig({
 				ADMIN_HETZNER_LOCATIONS: "mars1",
 				ADMIN_HETZNER_TOKEN: "admin-token-not-real",
+				ADMIN_SERVERS_HETZNER_ENABLED: "1",
 			})
 		).toThrow("ADMIN_HETZNER_LOCATIONS");
 		expect(() =>
 			parseAdminServersConfig({
 				ADMIN_HETZNER_SERVER_TYPES: "big one",
 				ADMIN_HETZNER_TOKEN: "admin-token-not-real",
+				ADMIN_SERVERS_HETZNER_ENABLED: "1",
 			})
 		).toThrow("ADMIN_HETZNER_SERVER_TYPES");
 	});
