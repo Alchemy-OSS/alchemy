@@ -209,8 +209,17 @@ function ExtraStorageConfirm({
 	);
 }
 
-/** Settings → Plan: resize the server to another plan (F6, owner only). */
+/**
+ * Settings → Plan: resize the server to another plan (F6, owner only).
+ * Complimentary servers keep the size they were created with (the API
+ * answers 409 `complimentary_server`), so they get no plan picker.
+ */
 export function PlanCard() {
+	const { server } = usePanel();
+	return server.complimentary ? null : <PlanChangeCard />;
+}
+
+function PlanChangeCard() {
 	const { server, plan, game } = usePanel();
 	const queryClient = useQueryClient();
 	const [target, setTarget] = useState<Plan | null>(null);

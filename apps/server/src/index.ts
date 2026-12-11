@@ -16,6 +16,7 @@ import { createLogger, errorMessage } from "./lib/logger";
 import { migrateRconPasswords } from "./migrations/rcon-passwords";
 import { migrateJobLogs } from "./migrations/redact-job-logs";
 import { migrateTrialAllowance } from "./migrations/trial-allowance";
+import { AdminRoutedDriver } from "./provisioner/drivers/admin-router";
 import { AlchemyDriver } from "./provisioner/drivers/alchemy";
 import { AzureDriver } from "./provisioner/drivers/azure";
 import { LocalDriver } from "./provisioner/drivers/local";
@@ -26,6 +27,7 @@ import { ProvisionerWorker } from "./provisioner/worker";
 import { MAX_UPLOAD_BYTES } from "./routes/files";
 import { readiness } from "./routes/health";
 import { createServices } from "./services";
+import { adminDriversFor } from "./services/admin-server-wiring";
 import { GameFirewallResolver } from "./services/game-firewalls";
 import { MaintenanceLoop } from "./services/maintenance";
 import { refreshOpenLocations } from "./services/open-locations";
@@ -136,13 +138,19 @@ function selectDriver(): ProvisionDriver {
 		resolveWakerServerId: wakerFor,
 	});
 }
-const driver = selectDriver();
+const platformDriver = selectDriver();
+// Complimentary servers (`POST /api/admin/servers`) run on their own cloud.
+const driver = new AdminRoutedDriver(
+	platformDriver,
+	adminDriversFor(config, deps.adminServers ?? null, deps.azureVms ?? null)
+);
 
 /** v3 H7: never stream or store these in job logs. */
 const platformSecrets = [
 	config.hcloudToken,
 	config.azure?.clientSecret,
 	config.hetznerNodes?.token,
+	config.adminServers.hetzner?.token,
 	config.ovh?.applicationKey,
 	config.ovh?.applicationSecret,
 	config.ovh?.consumerKey,
@@ -407,8 +415,8 @@ const shutdown = (signal: "SIGINT" | "SIGTERM") => {
 };
 process.once("SIGINT", () => shutdown("SIGINT"));
 process.once("SIGTERM", () => shutdown("SIGTERM"));
-if (driver instanceof LocalDriver) {
-	process.once("exit", () => driver.killAllSync());
+if (platformDriver instanceof LocalDriver) {
+	process.once("exit", () => platformDriver.killAllSync());
 }
 
 export default {

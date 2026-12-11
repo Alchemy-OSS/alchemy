@@ -60,6 +60,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { useAccount } from "@/lib/use-billing";
 
+import { ComplimentaryServerLink } from "./complimentary-server-link";
 import { SummaryStrip } from "./fleet-summary";
 import { NotAnOperator } from "./not-an-operator";
 import { PriorityAccountsCard } from "./priority-accounts-card";
@@ -390,7 +391,7 @@ export function AdminView() {
 							</Link>
 						</p>
 					</div>
-					<div className="flex gap-2">
+					<div className="flex flex-wrap gap-2">
 						<Button
 							aria-label="Refresh"
 							disabled={fleet.isFetching}
@@ -404,6 +405,7 @@ export function AdminView() {
 								<RefreshCw />
 							)}
 						</Button>
+						<ComplimentaryServerLink />
 						<Button onClick={openRedeploy} size="sm">
 							<Rocket /> Redeploy fleet
 						</Button>

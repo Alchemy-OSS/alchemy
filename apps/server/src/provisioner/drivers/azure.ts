@@ -2,7 +2,7 @@ import { azureNodeCustomData } from "@alchemy/infra/azure-node-boot";
 import { splitList } from "@alchemy/infra/boot-shell";
 import { nodeAgentEnv } from "@alchemy/infra/node-agent-boot";
 
-import type { AzureConfig } from "../../config-azure";
+import { type AzureConfig, azureAgentBundle } from "../../config-azure";
 import {
 	assertStartsAllowed,
 	type StartsSwitch,
@@ -11,6 +11,10 @@ import { vmGone } from "../../nodes/azure-guard";
 import { azureNames } from "../../nodes/azure-resources";
 import type { AzureVms } from "../../nodes/azure-vm";
 import { gameServerNodeSpec, type NodeSpec } from "../../nodes/node-spec";
+import {
+	type AgentBundleSource,
+	staticAgentBundle,
+} from "../../services/agent-bundle-host";
 import { startsGame } from "../lifecycle";
 import type { DriverContext, DriverResult, ProvisionDriver } from "./types";
 
@@ -20,6 +24,11 @@ export const AZURE_AGENT_CONNECT_TIMEOUT_MS = 15 * 60_000;
 export interface AzureDriverOptions extends StartsSwitch {
 	agentConnectTimeoutMs?: number;
 	azure: AzureConfig;
+	/**
+	 * Where new VMs download the agent; default the operator's
+	 * `AZURE_AGENT_BUNDLE_URL` (admin servers: the bundle this API serves).
+	 */
+	bundle?: AgentBundleSource;
 	/** The agents' control plane URL (`PUBLIC_API_URL`). */
 	controlPlaneUrl: string;
 	/** Operator break-glass keys (GS_SSH_KEYS, comma separated). */
@@ -54,8 +63,29 @@ export class AzureDriver implements ProvisionDriver {
 		this.options = options;
 	}
 
+	/**
+	 * The server's node: `AZURE_VM_SIZE` in `AZURE_LOCATION`, or the size
+	 * and region an operator chose for a complimentary server.
+	 */
 	private spec(ctx: DriverContext): NodeSpec {
-		return gameServerNodeSpec(ctx.server, this.options.azure.vmSize);
+		const { azure } = this.options;
+		const chosen =
+			ctx.server.complimentary?.provider === "azure"
+				? ctx.server.complimentary
+				: null;
+		const spec = gameServerNodeSpec(ctx.server, chosen?.size ?? azure.vmSize);
+		return chosen ? { ...spec, region: chosen.region } : spec;
+	}
+
+	private bundle(): AgentBundleSource {
+		if (this.options.bundle) {
+			return this.options.bundle;
+		}
+		const own = azureAgentBundle(this.options.azure);
+		if (!own) {
+			throw new Error("No agent bundle: set AZURE_AGENT_BUNDLE_URL");
+		}
+		return staticAgentBundle(own);
 	}
 
 	async run(ctx: DriverContext): Promise<DriverResult> {
@@ -124,13 +154,14 @@ export class AzureDriver implements ProvisionDriver {
 			if (ctx.action !== "deploy" && ctx.server.ipv4) {
 				throw vmGone(azureNames(spec).vm);
 			}
+			const bundle = await this.bundle().resolve();
 			ctx.log(
-				`Azure: creating a ${spec.size} VM in ${azure.location} with ${spec.ports.length} open ports...`
+				`Azure: creating a ${spec.size} VM in ${spec.region ?? azure.location} with ${spec.ports.length} open ports...`
 			);
 			await vms.create(spec, {
 				customData: azureNodeCustomData({
-					agentBundleSha256: azure.agentBundleSha256,
-					agentBundleUrl: azure.agentBundleUrl,
+					agentBundleSha256: bundle.sha256,
+					agentBundleUrl: bundle.url,
 					authorizedKeys: splitList(this.options.sshKeys ?? undefined),
 				}),
 				userData,

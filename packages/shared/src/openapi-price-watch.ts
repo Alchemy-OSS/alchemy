@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ADMIN_SERVER_ROUTES } from "./openapi-admin-servers";
 import { type ApiRoute, route } from "./openapi-route";
 import {
 	PriceWatchAdminSchema,
@@ -46,4 +47,6 @@ export const PRICE_WATCH_ROUTES: readonly ApiRoute[] = [
 			"Run the price watch now and accept the fetched Hetzner prices past the sanity guard",
 		tag: "Operator",
 	}),
+	// The other operator routes of v7 ride along (`openapi.ts` is at its size cap).
+	...ADMIN_SERVER_ROUTES,
 ];

@@ -17,6 +17,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { ComplimentaryServerLink } from "@/components/admin/complimentary-server-link";
 import { Keys } from "@/components/keys";
 import { availableActions } from "@/components/server-power-actions";
 import { XpromoBanner } from "@/components/xpromo";
@@ -553,11 +554,15 @@ export function DashboardView() {
 							: "Your servers will show here."}
 					</p>
 				</div>
-				{hasServers ? (
-					<Link className={buttonVariants()} href={routes.deploy()}>
-						<Plus /> New server
-					</Link>
-				) : null}
+				<div className="flex flex-wrap gap-2">
+					{/* Operators only, once a cloud is set up for it. */}
+					<ComplimentaryServerLink size="default" />
+					{hasServers ? (
+						<Link className={buttonVariants()} href={routes.deploy()}>
+							<Plus /> New server
+						</Link>
+					) : null}
+				</div>
 			</div>
 
 			<XpromoBanner className="mt-6" />

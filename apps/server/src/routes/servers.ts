@@ -59,6 +59,7 @@ import { generateSlug } from "../lib/slug";
 import {
 	assertRestartAllowed,
 	assertStartsAllowed,
+	startsSwitchFor,
 } from "../lib/starts-paused";
 import { readJson, readQuery } from "../lib/validate";
 import {
@@ -92,6 +93,7 @@ import { planServerGroup } from "../services/server-group";
 import {
 	assertCanSell,
 	assertEulaAccepted,
+	assertNotComplimentary,
 	assertStaticIpAllowed,
 	capacityUnavailable,
 	eulaRequired,
@@ -287,6 +289,7 @@ export function createServerRoutes(deps: AppDeps) {
 		}
 		assertCanSwitchAddon(access, handler);
 		if (enabled && !handler.isOn(server)) {
+			assertNotComplimentary(server, "take add-ons");
 			handler.assertAvailable(server, config);
 		}
 		const game = getGame(server.gameId);
@@ -505,6 +508,7 @@ export function createServerRoutes(deps: AppDeps) {
 	app.post("/:id/plan", async (c) => {
 		const { user } = c.var;
 		const { access, server: current } = await serverFor(c, "billing");
+		assertNotComplimentary(current, "change plans");
 		const { extraStorageGb, planId } = await readJson(c, ChangePlanInputSchema);
 		// Starts paused: refused before a trial ends or a checkout opens.
 		assertPlanRestartAllowed(config, current);
@@ -694,7 +698,10 @@ async function updateServer(
 	// Starts paused: a variable change restarts a running game, so it is
 	// refused before anything is saved.
 	if (variablesChanged && !runtimeOnly && deps.hub.isConnected(serverId)) {
-		assertRestartAllowed(deps.config, server.powerState);
+		assertRestartAllowed(
+			startsSwitchFor(deps.config, server),
+			server.powerState
+		);
 	}
 	changes.unshift(...addon.changes);
 	Object.assign(set, addon.set);
@@ -905,7 +912,7 @@ async function createServerDoc(
 }
 
 /** Insert a server, retrying on (unlikely) slug collisions. */
-async function insertWithUniqueSlug(
+export async function insertWithUniqueSlug(
 	fields: Omit<
 		Partial<GameServerFields>,
 		"autoHibernate" | "autoWake" | "billing" | "slug" | "variables"

@@ -3,7 +3,7 @@ import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import type { AppDeps } from "../types";
 import { createLogger, errorMessage } from "./logger";
 import { buildRuntimeConfig } from "./runtime-config";
-import type { StartsSwitch } from "./starts-paused";
+import { type StartsSwitch, startsSwitchFor } from "./starts-paused";
 
 const log = createLogger("apply-config");
 
@@ -33,7 +33,8 @@ export async function applyRuntimeConfig(
 	const restart =
 		options.restart ??
 		(server.powerState === "running" || server.powerState === "starting");
-	const held = restart && deps.config.startsPaused === true;
+	const held =
+		restart && startsSwitchFor(deps.config, server).startsPaused === true;
 	if (held) {
 		log.info("starts paused: config applied without the restart", {
 			serverId,

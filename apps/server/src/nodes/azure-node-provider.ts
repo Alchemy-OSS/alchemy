@@ -2,7 +2,7 @@ import { azureNodeCustomData } from "@alchemy/infra/azure-node-boot";
 import { splitList } from "@alchemy/infra/boot-shell";
 import { nodeAgentEnv } from "@alchemy/infra/node-agent-boot";
 
-import type { AzureConfig } from "../config-azure";
+import { AZURE_ENV, type AzureConfig, azureAgentBundle } from "../config-azure";
 import type { AzureVms } from "./azure-vm";
 import {
 	type NodePlacement,
@@ -104,10 +104,16 @@ export class AzureNodeProvider implements NodeProvisioner {
 	): Promise<{ ipv4: string | null }> {
 		const { azure, sshKeys, vms } = this.options;
 		const spec = this.spec(node);
+		const bundle = azureAgentBundle(azure);
+		if (!bundle) {
+			throw new Error(
+				`Ryu nodes on Azure need ${AZURE_ENV.agentBundleUrl} and ${AZURE_ENV.agentBundleSha256}`
+			);
+		}
 		await vms.create(spec, {
 			customData: azureNodeCustomData({
-				agentBundleSha256: azure.agentBundleSha256,
-				agentBundleUrl: azure.agentBundleUrl,
+				agentBundleSha256: bundle.sha256,
+				agentBundleUrl: bundle.url,
 				authorizedKeys: splitList(sshKeys ?? undefined),
 			}),
 			userData: this.agentEnv(node, boot),

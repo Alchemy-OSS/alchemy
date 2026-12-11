@@ -19,6 +19,7 @@ import {
 import type {
 	CustomDomainFields,
 	GameServerAgentInfo,
+	GameServerComplimentary,
 	GameServerEula,
 	GameServerHetzner,
 	GameServerLastCrash,
@@ -72,6 +73,7 @@ const POWER_STATES: readonly PowerState[] = [
 export type {
 	CustomDomainFields,
 	GameServerAgentInfo,
+	GameServerComplimentary,
 	GameServerEula,
 	GameServerHetzner,
 	GameServerLastCrash,
@@ -116,6 +118,8 @@ export interface GameServerFields {
 	 */
 	autoWake: { enabled: boolean };
 	billing: GameServerBilling;
+	/** Operator-created, outside billing (`admin-servers.ts`); null / absent otherwise. */
+	complimentary?: GameServerComplimentary | null;
 	/**
 	 * The stored config changed while the game was running (e.g. the v3 H1
 	 * RCON password migration); the next tunnel `ready` pushes `config.apply`
@@ -309,6 +313,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 			vmRoundUps: { default: () => [], type: [Schema.Types.Mixed] },
 			...gameServerBillingReviewPaths,
 		},
+		complimentary: { default: null, type: Schema.Types.Mixed },
 		configApplyPending: { default: false, type: Boolean },
 		customDomains: { default: () => [], type: [customDomainSchema] },
 		deletedAt: { default: null, type: Date },

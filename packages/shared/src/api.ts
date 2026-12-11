@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AccountDeletionStatusDtoSchema } from "./account-deletion";
 import { AccountSecurityDtoSchema } from "./account-security";
 import { ServerAddonDtoSchema } from "./addons";
+import { ComplimentaryServerDtoSchema } from "./admin-servers";
 import { ActorTypeSchema, ApiKeyDtoSchema } from "./api-keys";
 import { BackupRecordDtoSchema } from "./backups-offsite";
 import { CatalogFeaturesSchema as catalogFeaturesSchema } from "./catalog-features";
@@ -355,6 +356,8 @@ export const GameServerDtoSchema = z.object({
 		mode: z.enum(["subscription", "usage", "free"]),
 		subscriptionId: z.string().nullable(),
 	}),
+	/** Admin-created server outside billing (`admin-servers.ts`); null or absent otherwise. */
+	complimentary: ComplimentaryServerDtoSchema.nullable().optional(),
 	/** Public address players connect to, e.g. "mc-abc123.play.example.com:25565" or "1.2.3.4:25565". */
 	connectAddress: z.string().nullable(),
 	createdAt: z.string(),

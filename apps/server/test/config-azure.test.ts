@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import {
 	AZURE_ENV,
 	assertAzureConfig,
+	azureAgentBundle,
 	azureImageFor,
 	DEFAULT_AZURE_GUARD_TAG,
 	DEFAULT_AZURE_IMAGE,
@@ -349,11 +350,11 @@ describe("parseAzureConfig", () => {
 				AZURE_ENV.location,
 				AZURE_ENV.subnetId,
 				AZURE_ENV.vmSize,
-				AZURE_ENV.agentBundleUrl,
-				AZURE_ENV.agentBundleSha256,
 			]) {
 				expect(message).toContain(required);
 			}
+			// The agent bundle is optional (admin servers use the API's own).
+			expect(message).not.toContain(AZURE_ENV.agentBundleUrl);
 			expect(message).not.toContain(SECRET);
 		}
 		// The whole block with the secret missing names only the secret's variable.
@@ -380,6 +381,42 @@ describe("parseAzureConfig", () => {
 		).toThrow("AZURE_* is required");
 		expect(() =>
 			assertAzureConfig({ azure: null, provisionerDriver: "local" })
+		).not.toThrow();
+	});
+
+	test("the agent bundle is optional, but its two variables go together", () => {
+		const {
+			[AZURE_ENV.agentBundleUrl]: _url,
+			[AZURE_ENV.agentBundleSha256]: _sha,
+			...withoutBundle
+		} = fullEnv();
+		const config = parseAzureConfig(withoutBundle);
+		expect(config?.agentBundleUrl).toBeNull();
+		expect(config?.agentBundleSha256).toBeNull();
+		expect(config && azureAgentBundle(config)).toBeNull();
+		expect(
+			failure({
+				...withoutBundle,
+				[AZURE_ENV.agentBundleUrl]: "https://x.example/agent.js",
+			})
+		).toContain(AZURE_ENV.agentBundleSha256);
+		expect(
+			failure({
+				...withoutBundle,
+				[AZURE_ENV.agentBundleSha256]: "a".repeat(64),
+			})
+		).toContain(AZURE_ENV.agentBundleUrl);
+		const full = parseAzureConfig(fullEnv());
+		expect(full && azureAgentBundle(full)).toEqual({
+			sha256: "c".repeat(64),
+			url: "https://downloads.example.com/agent.js",
+		});
+		// The platform driver still needs the operator's bundle.
+		expect(() =>
+			assertAzureConfig({ azure: config, provisionerDriver: "azure" })
+		).toThrow(AZURE_ENV.agentBundleUrl);
+		expect(() =>
+			assertAzureConfig({ azure: full, provisionerDriver: "azure" })
 		).not.toThrow();
 	});
 });

@@ -61,6 +61,11 @@ export interface ProvisionJobFields {
 	/** Last JOB_LOG_TAIL_BYTES of `log`, returned with job summaries (v3 H8). */
 	logTail: string;
 	maxAttempts: number;
+	/**
+	 * The job of a complimentary server (`POST /api/admin/servers`): never
+	 * held while starts are paused. Absent on every other job.
+	 */
+	pauseExempt?: boolean;
 	/** v4 F4: lower runs first (`JOB_PRIORITY`: interactive 0, background 1, fleet 2). */
 	priority: number;
 	/** v4 F4: the fleet rollout that queued the job; null otherwise. */
@@ -89,6 +94,7 @@ const provisionJobSchema = new Schema<ProvisionJobFields>(
 		logTail: { default: "", type: String },
 		maxAttempts: { default: 3, type: Number },
 		priority: { default: 0, type: Number },
+		pauseExempt: { type: Boolean },
 		rolloutId: { default: null, type: Schema.Types.ObjectId },
 		runAfter: { default: Date.now, type: Date },
 		serverId: {

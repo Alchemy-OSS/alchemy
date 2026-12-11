@@ -64,11 +64,15 @@ function under(pathname: string, prefix: string): boolean {
 }
 
 /**
- * The operator panel: the fleet and the price watch, its two pages, and the
- * way back to the servers. Fleet is current on `/admin` only, so it is not
- * lit on the prices page below it.
+ * The operator panel: the fleet and the price watch, the complimentary
+ * server form when a cloud is set up for it, and the way back to the
+ * servers. Fleet is current on `/admin` only, so it is not lit on the pages
+ * below it.
  */
-export function operatorTabItems(pathname: string): PanelTabItem[] {
+export function operatorTabItems(
+	pathname: string,
+	{ complimentary = false }: { complimentary?: boolean } = {}
+): PanelTabItem[] {
 	return [
 		{
 			active: pathname === routes.admin,
@@ -82,6 +86,16 @@ export function operatorTabItems(pathname: string): PanelTabItem[] {
 			id: "prices",
 			label: "Prices",
 		},
+		...(complimentary
+			? [
+					{
+						active: under(pathname, routes.adminServers),
+						href: routes.adminServers,
+						id: "complimentary",
+						label: "Comp server",
+					},
+				]
+			: []),
 		{
 			active: false,
 			href: routes.dashboard,

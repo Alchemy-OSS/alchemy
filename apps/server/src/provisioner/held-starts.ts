@@ -13,6 +13,7 @@ import { JobQueue } from "./queue";
  * so its owner sees why it does not start. A network redeploy claimed then
  * is dropped when the stored server says it could bring the VM up
  * (`networkRedeployMayStart`; a server that is gone counts as not).
+ * Complimentary servers' jobs are never held (`startsSwitchFor`).
  */
 export function createJobQueue(
 	config: StartsSwitch,
@@ -27,6 +28,8 @@ export function createJobQueue(
 			store.update(serverId, {
 				$set: { statusMessage: STARTS_PAUSED_MESSAGE },
 			}),
+		pauseExempt: async (serverId) =>
+			Boolean((await store.findById(serverId))?.complimentary),
 		startsPaused: config.startsPaused,
 	});
 }

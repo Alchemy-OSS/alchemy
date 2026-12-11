@@ -20,6 +20,7 @@ import type { PriceWatch } from "./price-watch/job";
 import type { JobQueue } from "./provisioner/queue";
 import type { ServerBus } from "./realtime/bus";
 import type { Scheduler } from "./scheduler/scheduler";
+import type { AdminServerWiring } from "./services/admin-server-wiring";
 import type { ApiKeyService } from "./services/api-keys";
 import type { CapacityGauge } from "./services/capacity-gauge";
 import type { DomainService } from "./services/domains";
@@ -60,6 +61,12 @@ export interface AppEnv {
 }
 
 export interface AppDeps {
+	/**
+	 * Complimentary servers (`/api/admin/servers`): the providers an operator
+	 * may pick and the agent bundle their VMs download; absent or null when
+	 * none is configured.
+	 */
+	adminServers?: AdminServerWiring | null;
 	/** v4 F3: personal API keys (Better Auth apiKey plugin). */
 	apiKeys: ApiKeyService;
 	auth: Auth;

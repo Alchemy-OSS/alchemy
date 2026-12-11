@@ -1,6 +1,10 @@
 import type { NodeLimits } from "@alchemy/shared/nodes";
 
 import {
+	type AdminServersConfig,
+	parseAdminServersConfig,
+} from "./config-admin-servers";
+import {
 	type AzureConfig,
 	assertAzureConfig,
 	parseAzureConfig,
@@ -220,6 +224,8 @@ export function assertNodeApiConfig(config: {
  * (config-node-https.ts).
  */
 export interface NodeConfig {
+	/** ADMIN_SERVERS_* / ADMIN_HETZNER_* (config-admin-servers.ts): complimentary servers. */
+	adminServers: AdminServersConfig;
 	/** AZURE_* (config-azure.ts); null when Azure is not configured. */
 	azure: AzureConfig | null;
 	/** NODE_HETZNER_* (config-hetzner-nodes.ts); null when Hetzner nodes are not configured. */
@@ -234,6 +240,7 @@ export interface NodeConfig {
 
 export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
 	return {
+		adminServers: parseAdminServersConfig(env),
 		azure: parseAzureConfig(env),
 		hetznerNodes: parseHetznerNodeConfig(env),
 		nodeApi: parseNodeApiConfig(env),

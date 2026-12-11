@@ -36,6 +36,8 @@ export function startsVm(action: ProvisionAction): boolean {
 /** What the start hold reads of a job. */
 export interface JobKind {
 	action?: ProvisionAction;
+	/** The job of a complimentary server: never held while starts are paused. */
+	pauseExempt?: boolean | null;
 	scope?: "network" | null;
 }
 
@@ -61,6 +63,9 @@ export function heldWhileStartsPaused(
 	head: JobKind,
 	next: JobKind | null | undefined
 ): boolean {
+	if (head.pauseExempt) {
+		return false;
+	}
 	return (
 		startsGame(head) ||
 		(head.action === "hibernate" &&

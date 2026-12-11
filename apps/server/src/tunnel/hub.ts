@@ -70,13 +70,12 @@ export interface AgentSocket {
 export type HelloMessage = Extract<AgentToControlMessage, { type: "hello" }>;
 
 export interface ConnectionMeta {
-	/**
-	 * Capabilities from `hello.features` (unknown entries dropped). Empty for
-	 * pre-v2 agents and until the hello was processed.
-	 */
+	/** Capabilities from `hello.features` (unknown dropped); empty before the hello and for pre-v2 agents. */
 	features?: AgentFeature[];
 	/** Remote address of the tunnel (trusted X-Forwarded-For only from loopback). */
 	remoteIp?: string | null;
+	/** Complimentary server (`helloUpdate`): starts are never paused for it. */
+	startsExempt?: boolean;
 	/** True when the agent authenticated with the freshly rotated (pending) token. */
 	usedNextToken: boolean;
 }
@@ -578,7 +577,7 @@ export class TunnelHub implements StartsSwitch {
 		if (feature && !(conn.meta.features ?? []).includes(feature)) {
 			return Promise.reject(new FeatureMissingError(feature));
 		}
-		return this.startsPaused
+		return this.startsPaused && !conn.meta.startsExempt
 			? callAgentRpc(this, conn.rpc, method, params, options)
 			: conn.rpc.call(method, params, options);
 	}
@@ -648,7 +647,7 @@ export class TunnelHub implements StartsSwitch {
 		}
 		conn.socket.send(
 			JSON.stringify({
-				config: agentRuntimeConfig(this, config),
+				config: agentRuntimeConfig(this, config, conn.meta.startsExempt),
 				controlFeatures: [...CONTROL_FEATURES],
 				protocolVersion: AGENT_PROTOCOL_VERSION,
 				type: "welcome",

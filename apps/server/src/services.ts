@@ -31,6 +31,7 @@ import { ServerBus } from "./realtime/bus";
 import { Scheduler } from "./scheduler/scheduler";
 import { revokeAccountCredentials } from "./services/account-deletion";
 import { recordAccountAuthEvent } from "./services/account-security";
+import { adminServersFor } from "./services/admin-server-wiring";
 import { ApiKeyService } from "./services/api-keys";
 import { ModrinthClient } from "./services/modrinth";
 import { sendOpsEvent } from "./services/platform-watchdog";
@@ -179,6 +180,7 @@ export async function createServices(
 	const ovhNodes = config.ovh ? ovhNodesFor(config.ovh) : null;
 	return {
 		...features,
+		adminServers: adminServersFor(config, azureVms),
 		apiKeys,
 		auth,
 		azureVms,

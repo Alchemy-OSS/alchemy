@@ -447,6 +447,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a complimentary server (no checkout, no billing, no plan limits)
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        post: operations["postApiAdminServers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/servers/{serverId}/quarantine": {
         parameters: {
             query?: never;
@@ -466,6 +486,26 @@ export interface paths {
          * @description Operator session only (`ADMIN_EMAILS`). Added in API v5.
          */
         delete: operations["deleteApiAdminServersServerIdQuarantine"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/servers/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Providers, regions and sizes a complimentary server can be created in
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        get: operations["getApiAdminServersOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2991,6 +3031,41 @@ export interface components {
             priceHourlyCents: number;
             priceMonthlyCents: number;
         };
+        AdminCreateServerInput: {
+            /** @constant */
+            acceptEula?: true;
+            gameId: components["schemas"]["GameId"];
+            name: string;
+            provider: components["schemas"]["AdminServerProvider"];
+            region: string;
+            size: string;
+            /** @default {} */
+            variables?: {
+                [key: string]: string;
+            };
+        };
+        AdminServerOptions: {
+            providers: components["schemas"]["AdminServerProviderOptions"][];
+        };
+        /** @enum {string} */
+        AdminServerProvider: "azure" | "hetzner";
+        AdminServerProviderOptions: {
+            id: components["schemas"]["AdminServerProvider"];
+            label: string;
+            regions: components["schemas"]["AdminServerRegion"][];
+            sizes: components["schemas"]["AdminServerSize"][];
+        };
+        AdminServerRegion: {
+            id: string;
+            label: string;
+            sizes: string[];
+        };
+        AdminServerSize: {
+            id: string;
+            memoryMb: number;
+            planId: string;
+            vcpu: number;
+        };
         AgentInfo: {
             buildId: string | null;
             connectedAt: string;
@@ -3192,6 +3267,11 @@ export interface components {
         } | {
             /** @constant */
             type: "ping";
+        };
+        ComplimentaryServerDto: {
+            provider: components["schemas"]["AdminServerProvider"];
+            region: string;
+            size: string;
         };
         /** @enum {string} */
         ComponentStatus: "operational" | "degraded" | "outage";
@@ -3538,6 +3618,7 @@ export interface components {
                 mode: "subscription" | "usage" | "free";
                 subscriptionId: string | null;
             };
+            complimentary?: components["schemas"]["ComplimentaryServerDto"] | null;
             connectAddress: string | null;
             createdAt: string;
             eula?: components["schemas"]["ServerEulaDto"] | null;
@@ -5913,6 +5994,45 @@ export interface operations {
             };
         };
     };
+    postApiAdminServers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCreateServerInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateServerResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     postApiAdminServersServerIdQuarantine: {
         parameters: {
             query?: never;
@@ -5974,6 +6094,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GameServerDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiAdminServersOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminServerOptions"];
                 };
             };
             /** @description Error (`ApiError`) */

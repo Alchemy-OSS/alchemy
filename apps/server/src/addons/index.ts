@@ -158,8 +158,9 @@ export function serverAddons(
 	const handled = ADDON_HANDLERS.map((handler) => {
 		const planType = refusedByPlanType(handler, server, config);
 		return {
+			// Complimentary servers take no switched add-on (`assertNotComplimentary`).
 			available:
-				!planType &&
+				!(planType || server.complimentary) &&
 				offered.includes(handler.addon.id) &&
 				addonOfferedOnServer(handler.addon, { trial }),
 			id: handler.addon.id,

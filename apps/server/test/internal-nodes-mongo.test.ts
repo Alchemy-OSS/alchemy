@@ -126,8 +126,8 @@ describe("internal node API: request and release", () => {
 			};
 			const customData = decoded(vm.osProfile.customData);
 			const userData = decoded(vm.userData);
-			expect(customData).toContain(azure.agentBundleUrl);
-			expect(customData).toContain(azure.agentBundleSha256);
+			expect(customData).toContain(azure.agentBundleUrl ?? "no bundle URL");
+			expect(customData).toContain(azure.agentBundleSha256 ?? "no bundle hash");
 			expect(customData).toContain("systemctl enable --now alchemy-agent");
 			const token = AGENT_TOKEN_LINE.exec(userData)?.[1] ?? "";
 			expect(token.length).toBeGreaterThan(20);

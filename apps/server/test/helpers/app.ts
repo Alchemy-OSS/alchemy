@@ -48,6 +48,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 	];
 	return {
 		adminEmails: new Set<string>(),
+		adminServers: { agentApiUrl: null, azureSizes: [], hetzner: null },
 		adminToken: null,
 		agentBuildId: null,
 		agentIpBinding: false,
@@ -158,6 +159,8 @@ export async function createUser(
 }
 
 export interface TestAppOptions {
+	/** Complimentary servers' catalog and drivers (`POST /api/admin/servers`). */
+	adminServers?: AppDeps["adminServers"];
 	billingMode?: BillingMode;
 	config?: Partial<AppConfig>;
 	/** Credits wallet; defaults to the MongoDB stores with no Polar credits port. */
@@ -280,6 +283,7 @@ export function createTestApp(options: TestAppOptions = {}) {
 	);
 	const deps: AppDeps = {
 		...features,
+		...(options.adminServers ? { adminServers: options.adminServers } : {}),
 		// API keys use a real Better Auth instance (apiKey plugin) on the test Mongo.
 		apiKeys: ApiKeyService.fromAuth(() => realAuth(config)),
 		auth,

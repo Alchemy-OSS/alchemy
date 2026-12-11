@@ -165,6 +165,13 @@ export function toGameServerDto(
 			mode: server.billing?.mode ?? "free",
 			subscriptionId: server.billing?.subscriptionId ?? null,
 		},
+		complimentary: server.complimentary
+			? {
+					provider: server.complimentary.provider,
+					region: server.complimentary.region,
+					size: server.complimentary.size,
+				}
+			: null,
 		connectAddress: connectAddress(server, options),
 		createdAt: iso(server.createdAt) ?? new Date(0).toISOString(),
 		// v5 B7.

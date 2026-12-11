@@ -58,8 +58,6 @@ const REQUIRED = [
 	"location",
 	"subnetId",
 	"vmSize",
-	"agentBundleUrl",
-	"agentBundleSha256",
 ] as const;
 
 /** Default of `AZURE_MAX_NODES`. */
@@ -99,10 +97,17 @@ export interface AzureImage {
 }
 
 export interface AzureConfig {
-	/** sha256 (hex) the downloaded agent bundle must match. */
-	agentBundleSha256: string;
-	/** HTTPS URL of the agent Bun bundle (`agent.js`) the VMs download. */
-	agentBundleUrl: string;
+	/**
+	 * sha256 (hex) the downloaded agent bundle must match; null with
+	 * `agentBundleUrl` (both or neither are set).
+	 */
+	agentBundleSha256: string | null;
+	/**
+	 * HTTPS URL of the agent Bun bundle (`agent.js`) the VMs download. Null:
+	 * Ryu nodes and `PROVISIONER_DRIVER=azure` are refused, and admin servers
+	 * download the bundle this API serves (`ADMIN_SERVERS_AGENT_API_URL`).
+	 */
+	agentBundleUrl: string | null;
 	clientId: string;
 	clientSecret: string;
 	/** `AZURE_DEV_ARM_URL` (with `AZURE_DEV_FAKE=1`): where ARM and Entra are faked (never in production); null = Azure itself. */
@@ -202,8 +207,8 @@ export function parseAzureConfig(
 	}
 	const read = (key: (typeof REQUIRED)[number]) => value(key) as string;
 	const config: AzureConfig = {
-		agentBundleSha256: read("agentBundleSha256").toLowerCase(),
-		agentBundleUrl: read("agentBundleUrl"),
+		agentBundleSha256: value("agentBundleSha256")?.toLowerCase() ?? null,
+		agentBundleUrl: value("agentBundleUrl"),
 		clientId: read("clientId"),
 		clientSecret: read("clientSecret"),
 		devArmUrl: value("devArmUrl"),
@@ -303,17 +308,30 @@ export function parseAzureConfig(
 		'must be "true" or "false"'
 	);
 	checkDevFake(value("devFake"), config.devArmUrl, text(env.NODE_ENV));
+	checkAgentBundle(config);
+	return config;
+}
+
+/** The agent bundle is optional, but both of its variables go together. */
+function checkAgentBundle(
+	config: Pick<AzureConfig, "agentBundleSha256" | "agentBundleUrl">
+): void {
+	const { agentBundleSha256: sha256, agentBundleUrl: url } = config;
 	check(
-		config.agentBundleUrl.startsWith("https://"),
+		(url === null) === (sha256 === null),
+		url === null ? AZURE_ENV.agentBundleUrl : AZURE_ENV.agentBundleSha256,
+		`goes with ${url === null ? AZURE_ENV.agentBundleSha256 : AZURE_ENV.agentBundleUrl}: set both or neither`
+	);
+	check(
+		url === null || url.startsWith("https://"),
 		AZURE_ENV.agentBundleUrl,
 		"must be an https:// URL"
 	);
 	check(
-		SHA256_HEX.test(config.agentBundleSha256),
+		sha256 === null || SHA256_HEX.test(sha256),
 		AZURE_ENV.agentBundleSha256,
 		"must be 64 hex digits"
 	);
-	return config;
 }
 
 /** Whether the subnet id sits in the config's subscription and resource group. */
@@ -430,4 +448,17 @@ export function assertAzureConfig(config: {
 	if (config.provisionerDriver === "azure" && !config.azure) {
 		throw new Error('AZURE_* is required when PROVISIONER_DRIVER="azure"');
 	}
+	if (config.provisionerDriver === "azure" && !config.azure?.agentBundleUrl) {
+		throw new Error(
+			`${AZURE_ENV.agentBundleUrl} and ${AZURE_ENV.agentBundleSha256} are required when PROVISIONER_DRIVER="azure"`
+		);
+	}
 }
+
+/** The operator-hosted agent bundle of the Azure config; null when unset. */
+export const azureAgentBundle = (
+	azure: Pick<AzureConfig, "agentBundleSha256" | "agentBundleUrl">
+): { sha256: string; url: string } | null =>
+	azure.agentBundleUrl && azure.agentBundleSha256
+		? { sha256: azure.agentBundleSha256, url: azure.agentBundleUrl }
+		: null;

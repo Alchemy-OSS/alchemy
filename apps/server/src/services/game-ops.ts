@@ -8,6 +8,7 @@ import { sleep } from "../lib/sleep";
 import {
 	assertRestartAllowed,
 	assertStartsAllowed,
+	startsSwitchFor,
 } from "../lib/starts-paused";
 import { stopGameGracefully } from "../provisioner/vm-shutdown";
 import { rpcTimeoutFor } from "../tunnel/rpc";
@@ -93,14 +94,18 @@ export async function createSafetyBackup(
  */
 export function assertGameChange(
 	deps: Pick<AppDeps, "config">,
-	server: Pick<GameServerDoc, "eula" | "gameId" | "powerState">,
+	server: Pick<
+		GameServerDoc,
+		"complimentary" | "eula" | "gameId" | "powerState"
+	>,
 	change: "restart" | "start"
 ): void {
 	assertEulaAccepted(server);
+	const starts = startsSwitchFor(deps.config, server);
 	if (change === "start") {
-		assertStartsAllowed(deps.config);
+		assertStartsAllowed(starts);
 	} else {
-		assertRestartAllowed(deps.config, server.powerState);
+		assertRestartAllowed(starts, server.powerState);
 	}
 }
 

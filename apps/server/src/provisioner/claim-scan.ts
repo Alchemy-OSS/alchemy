@@ -27,6 +27,7 @@ export function claimCandidatesQuery(
 			_id: 1,
 			action: 1,
 			createdAt: 1,
+			pauseExempt: 1,
 			priority: 1,
 			runAfter: 1,
 			scope: 1,
@@ -38,6 +39,7 @@ export interface ClaimCandidate {
 	_id: Types.ObjectId;
 	action?: ProvisionAction;
 	createdAt: Date;
+	pauseExempt?: boolean | null;
 	priority?: number | null;
 	runAfter: Date;
 	scope?: "network" | null;

@@ -135,8 +135,9 @@ export function MetricsInsightCards({
 }: {
 	insights: MetricsInsights;
 }) {
-	const { can } = usePanel();
-	const { upgrade } = insights;
+	const { can, server } = usePanel();
+	// Complimentary servers keep their size: no upgrade to suggest.
+	const upgrade = server.complimentary ? null : insights.upgrade;
 	const quiet = can("schedules") ? insights.hibernateSchedule : null;
 	if (!(upgrade || quiet)) {
 		return null;

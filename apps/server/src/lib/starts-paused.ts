@@ -33,6 +33,20 @@ export interface StartsSwitch {
 	readonly startsPaused?: boolean;
 }
 
+/** The switch while it is off. */
+const NOT_PAUSED: StartsSwitch = { startsPaused: false };
+
+/**
+ * The switch as it applies to one server. A complimentary server
+ * (`POST /api/admin/servers`) is never paused: an operator created it on
+ * its own cloud (the Azure credit subscription, the admin Hetzner
+ * project), outside the platform fleet and billing the pause guards.
+ */
+export const startsSwitchFor = (
+	config: StartsSwitch,
+	server: { complimentary?: unknown } | null | undefined
+): StartsSwitch => (server?.complimentary ? NOT_PAUSED : config);
+
 /** The one error of a refused start: 503 `starts_paused`. */
 export const startsPausedError = (): ApiHttpError =>
 	serviceUnavailable(STARTS_PAUSED_MESSAGE, STARTS_PAUSED_CODE);
@@ -122,8 +136,8 @@ export function startRpcKind(
  */
 export function agentRuntimeConfig<
 	C extends Pick<GameRuntimeConfig, "autoStart" | "startsPaused">,
->(config: StartsSwitch, runtime: C): C {
-	return config.startsPaused
+>(config: StartsSwitch, runtime: C, exempt = false): C {
+	return config.startsPaused && !exempt
 		? { ...runtime, autoStart: false, startsPaused: true }
 		: runtime;
 }

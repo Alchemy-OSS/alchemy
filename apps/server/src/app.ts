@@ -26,6 +26,7 @@ import { findApiRoute } from "./lib/route-registry";
 import { countHttpRequest } from "./observability/counters";
 import { createAccountRoutes } from "./routes/account";
 import { createAdminRoutes, createInternalAdminRoutes } from "./routes/admin";
+import { createAgentBundleRoutes } from "./routes/agent-bundle";
 import { createAiRoutes } from "./routes/ai";
 import { createBackupExcludeRoutes } from "./routes/backup-exclude";
 import { createBackupStorageRoutes } from "./routes/backup-storage";
@@ -222,6 +223,7 @@ export function createApp(deps: AppDeps) {
 	app.route("/", createInternalAdminRoutes(deps));
 	// Ryu's compute nodes (NODE_API_KEYS and a node provider; not mounted without them).
 	app.route("/", createInternalNodeRoutes(deps));
+	app.route("/", createAgentBundleRoutes(deps));
 
 	// Speed: Server-Timing and gzip for JSON on the panel and public API
 	// (the agent tunnel, waker API and probes above stay as they are).

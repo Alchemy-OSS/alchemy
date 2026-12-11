@@ -133,11 +133,15 @@ them.
 
 All optional. Set all of `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`,
 `AZURE_CLIENT_SECRET`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`,
-`AZURE_LOCATION`, `AZURE_SUBNET_ID`, `AZURE_VM_SIZE`, `AZURE_AGENT_BUNDLE_URL`
-and `AZURE_AGENT_BUNDLE_SHA256`, or no `AZURE_*` variable at all: with none the
-Azure driver is off and the API runs as without it; with only some the API
-refuses to start and names the missing ones (never a value). The others have
-defaults. They serve `PROVISIONER_DRIVER=azure` and the internal node API. See
+`AZURE_LOCATION`, `AZURE_SUBNET_ID` and `AZURE_VM_SIZE`, or no `AZURE_*`
+variable at all: with none the Azure driver is off and the API runs as without
+it; with only some the API refuses to start and names the missing ones (never
+a value). The others have defaults. `AZURE_AGENT_BUNDLE_URL` and
+`AZURE_AGENT_BUNDLE_SHA256` go together; Ryu nodes and
+`PROVISIONER_DRIVER=azure` need them, [complimentary
+servers](#complimentary-servers) download the bundle from this API instead.
+They serve `PROVISIONER_DRIVER=azure`, complimentary servers and the internal
+node API. See
 [Azure nodes](/docs/self-hosting/azure-nodes). `AZURE_MAX_NODES` and the cost
 guard (`AZURE_GUARD_TAG`) apply to the Azure provider only; Hetzner nodes have
 neither.
@@ -161,8 +165,8 @@ neither.
 | `AZURE_GUARD_TAG` | `ryu-guard-state` | Azure only. Name of the resource group tag the operator's cost guard sets. While its value is `stopped` (any case, spaces trimmed) no VM is created or started; see [Cost guard](/docs/self-hosting/azure-nodes#cost-guard) |
 | `AZURE_VM_IMAGE` | `Canonical:ubuntu-24_04-lts:server:latest` | Marketplace image of x64 sizes as `publisher:offer:sku:version` |
 | `AZURE_VM_IMAGE_ARM64` | `Canonical:ubuntu-24_04-lts:server-arm64:latest` | Image of Arm64 sizes: Azure marks them with a `p` among the feature letters (`Standard_B2pts_v2`, `Standard_D2ps_v5`). A workload on such a node needs a `linux/arm64` image |
-| `AZURE_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each node downloads at first boot |
-| `AZURE_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the node does not start its agent |
+| `AZURE_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each Ryu node and `PROVISIONER_DRIVER=azure` game server downloads at first boot. Set with `AZURE_AGENT_BUNDLE_SHA256`, or neither |
+| `AZURE_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the VM does not start its agent |
 | `NODE_API_KEYS` | – | Sensitive. Callers of the [internal node API](/docs/self-hosting/azure-nodes#internal-node-api): `"<service>=<sha256 hex of its key>,..."`. Only hashes are set here. Unset: the routes are not mounted. Needs a node provider: the `AZURE_*`, the `NODE_HETZNER_*` or the `OVH_*` variables |
 | `NODE_API_MAX_PER_ACCOUNT` | `3` | Live nodes (not released) one account of one service may hold |
 | `NODE_API_MAX_LIVE` | `20` | Live nodes (stopped ones included) one service may hold: `"<n>"` for every service or `"<service>=<n>,..."`. Past it a request is a `409 service_cap_reached` |
@@ -175,6 +179,30 @@ neither.
 | `AZURE_NODE_PUBLIC_IP` | `true` | `false`: Ryu nodes get no public IPv4 and reach out through the subnet's NAT gateway, which must be attached. Game servers always get one |
 | `AZURE_DEV_ARM_URL` | – | Dev only: the loopback URL of `bun run dev:fake-azure`, which fakes ARM and Entra. Needs `AZURE_DEV_FAKE=1`. Refused when `NODE_ENV=production` |
 | `AZURE_DEV_FAKE` | – | Dev only: `1`, the explicit switch `AZURE_DEV_ARM_URL` needs (`bun run dev:fake-azure` prints both). Either one without the other fails the boot. Refused when `NODE_ENV=production` |
+
+### Complimentary servers
+
+Operators (`ADMIN_EMAILS`) can create game servers from **Admin → Servers**
+without checkout, a subscription or plan limits, on Azure or Hetzner. Such a
+server is marked complimentary: it is never billed, cannot change plans or
+take add-ons, and its owner stops and deletes it like any other server. The
+feature is on when the API has an HTTPS URL the VMs reach
+(`ADMIN_SERVERS_AGENT_API_URL`, else an `https://` `PUBLIC_API_URL`) and at
+least one provider: Azure through the [`AZURE_*` variables](#azure-nodes)
+(Azure servers use the platform image only, so nothing runs outside the
+subscription's credit), Hetzner through a token. A provider that is not set
+up is not offered. The VMs download the agent bundle of the running build
+from `GET /agent-bundle/<sha256>.js` on this API. The API checks the
+operator itself: anyone else gets 403 from `/api/admin/servers`.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `ADMIN_SERVERS_AGENT_API_URL` | `PUBLIC_API_URL` when `https://` | HTTPS origin of this API that complimentary servers' agents dial and download their bundle from |
+| `ADMIN_AZURE_SIZES` | `Standard_B2als_v2,Standard_B2as_v2,Standard_B4als_v2,Standard_B4as_v2` | Comma-separated Azure sizes an operator may pick, in `AZURE_LOCATION` and every `AZURE_REGIONS` region. Each size maps to the plan of its memory |
+| `ADMIN_HETZNER_TOKEN` | `HCLOUD_TOKEN` | Sensitive. Hetzner project token (Read & Write) of complimentary servers. Redacted from job logs |
+| `ADMIN_HETZNER_LOCATIONS` | `fsn1,nbg1,hel1,ash,hil,sin` | Comma-separated Hetzner locations an operator may pick; a location is offered while Hetzner sells one of the types there |
+| `ADMIN_HETZNER_SERVER_TYPES` | `cpx22,cpx32,cpx42,cpx62,cpx21,cpx31,cpx41,cpx51` | Comma-separated x64 server types an operator may pick; a type is offered where Hetzner has it in stock |
+| `ADMIN_HETZNER_IMAGE` | `ubuntu-24.04` | Image of every complimentary Hetzner server |
 
 ### Hetzner nodes
 

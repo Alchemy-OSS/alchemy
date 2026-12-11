@@ -246,6 +246,12 @@ export class HetznerNodes {
 		return body.volume.id;
 	}
 
+	/** The id of the node's Volume, if it has one. */
+	async findVolume(id: string): Promise<number | null> {
+		const [volume] = await this.list<{ id: number }>("/volumes", "volumes", id);
+		return volume?.id ?? null;
+	}
+
 	/** The node's server, if it has one. */
 	async findServer(id: string): Promise<HetznerServer | null> {
 		const [server] = await this.list<ApiServer>("/servers", "servers", id);

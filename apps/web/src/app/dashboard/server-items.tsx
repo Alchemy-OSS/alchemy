@@ -28,6 +28,10 @@ import { ServerPowerActions } from "@/components/server-power-actions";
 import { ServerStatusBadge } from "@/components/server-status-badge";
 import { useIsSample } from "@/components/skullet";
 import {
+	complimentaryBadgeText,
+	complimentaryPlace,
+} from "@/lib/admin-servers";
+import {
 	memoryUseText,
 	nextSort,
 	playersText,
@@ -314,14 +318,31 @@ export function ServerCard({
  */
 function CardBadges({ server }: { server: GameServerDto }) {
 	const shared = serverAccess(server).role === "member";
-	if (!(shared || server.trial)) {
+	if (!(shared || server.trial || server.complimentary)) {
 		return null;
 	}
 	return (
 		<div className="mt-1 flex flex-wrap gap-1">
 			<SharedBadge server={server} />
 			<TrialBadge server={server} />
+			<ComplimentaryBadge server={server} />
 		</div>
+	);
+}
+
+/** An operator's complimentary server: where it runs, never billed. */
+function ComplimentaryBadge({ server }: { server: GameServerDto }) {
+	if (!server.complimentary) {
+		return null;
+	}
+	return (
+		<Badge
+			className="shrink-0"
+			title={`Complimentary, never billed: ${complimentaryPlace(server.complimentary)}, ${server.complimentary.size}`}
+			variant="outline"
+		>
+			{complimentaryBadgeText(server.complimentary)}
+		</Badge>
 	);
 }
 
@@ -462,6 +483,7 @@ export function ServerRow({
 								server={server}
 							/>
 							<SharedBadge server={server} />
+							<ComplimentaryBadge server={server} />
 							{compact ? (
 								<span className="hidden shrink-0 text-[13px] text-muted-foreground lg:inline">
 									{gameLabel}

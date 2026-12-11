@@ -9,6 +9,10 @@ import type {
 	RevokeOtherSessionsResponse,
 } from "@alchemy/shared/account-security";
 import type { CatalogAddonDto } from "@alchemy/shared/addons";
+import type {
+	AdminCreateServerInput,
+	AdminServerOptions,
+} from "@alchemy/shared/admin-servers";
 import {
 	type AccountDto,
 	type AccountExportDto,
@@ -297,6 +301,9 @@ export const api = {
 				"POST",
 				`/admin/fleet/rollouts/${enc(rolloutId)}/cancel`
 			),
+		/** A complimentary server: no checkout, never billed. */
+		createServer: (input: AdminCreateServerInput) =>
+			request<CreateServerResponse>("POST", "/admin/servers", input as Json),
 		fleet: (
 			filters: { egress?: string; outdated?: boolean; q?: string } = {}
 		) => request<FleetResponse>("GET", `/admin/fleet${queryString(filters)}`),
@@ -320,6 +327,9 @@ export const api = {
 		/** Run the price watch now. */
 		runPriceWatch: () =>
 			request<{ summary: PriceWatchSummary }>("POST", "/admin/price-watch/run"),
+		/** Providers, regions and sizes of complimentary servers (configured only). */
+		serverOptions: () =>
+			request<AdminServerOptions>("GET", "/admin/servers/options"),
 	},
 
 	aiUrl: (id: string) => `${SERVER_URL}/api/servers/${id}/ai`,

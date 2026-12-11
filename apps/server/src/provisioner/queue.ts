@@ -66,6 +66,11 @@ export interface JobQueueOptions extends StartsSwitch {
 	 * (wired to set the server's status message to the pause text).
 	 */
 	onStartHeld?: (serverId: string) => Promise<unknown>;
+	/**
+	 * Starts paused: whether this server's jobs are never held (wired to
+	 * the stored server being complimentary, `startsSwitchFor`).
+	 */
+	pauseExempt?: (serverId: string) => Promise<boolean>;
 	/** Queued jobs one scan of `claimNext()` reads (tests lower it). */
 	scanLimit?: number;
 }
@@ -83,6 +88,7 @@ export class JobQueue implements StartsSwitch {
 	readonly startsPaused: boolean;
 	private readonly networkJobMayStart: JobQueueOptions["networkJobMayStart"];
 	private readonly onStartHeld: JobQueueOptions["onStartHeld"];
+	private readonly pauseExempt: JobQueueOptions["pauseExempt"];
 	private readonly queuedListeners = new Set<() => void>();
 	private readonly scanLimit: number;
 
@@ -90,6 +96,7 @@ export class JobQueue implements StartsSwitch {
 		this.startsPaused = options.startsPaused ?? false;
 		this.networkJobMayStart = options.networkJobMayStart;
 		this.onStartHeld = options.onStartHeld;
+		this.pauseExempt = options.pauseExempt;
 		this.scanLimit = options.scanLimit ?? CLAIM_SCAN_LIMIT;
 	}
 
@@ -135,7 +142,8 @@ export class JobQueue implements StartsSwitch {
 		options: EnqueueOptions = {}
 	): Promise<ProvisionJobDoc> {
 		const scope = options.scope ?? null;
-		if (this.startsPaused && startsGame({ action, scope })) {
+		const pauseExempt = await this.isPauseExempt(serverId);
+		if (this.startsPaused && !pauseExempt && startsGame({ action, scope })) {
 			await this.onStartHeld?.(serverId);
 		}
 		// A queued full job applies the whole stack, network settings included.
@@ -171,6 +179,7 @@ export class JobQueue implements StartsSwitch {
 			action,
 			context: options.context ?? null,
 			maxAttempts: options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
+			...(pauseExempt ? { pauseExempt: true } : {}),
 			priority: options.priority ?? defaultJobPriority(action, scope),
 			rolloutId: options.rolloutId ?? null,
 			runAfter: options.runAfter ?? new Date(),
@@ -310,6 +319,14 @@ export class JobQueue implements StartsSwitch {
 		).exec();
 	}
 
+	/** Only read while paused: whether the server's jobs skip the hold. */
+	private async isPauseExempt(serverId: string): Promise<boolean> {
+		if (!this.startsPaused) {
+			return false;
+		}
+		return (await this.pauseExempt?.(serverId)) ?? false;
+	}
+
 	/**
 	 * Starts paused: a claimed job the queue holds ({@link heldWhileStartsPaused})
 	 * goes back to the queue untouched before anything of it runs, and a
@@ -318,9 +335,12 @@ export class JobQueue implements StartsSwitch {
 	 * job must not run.
 	 */
 	async holdBack(
-		job: Pick<ProvisionJobDoc, "_id" | "action" | "scope" | "serverId">
+		job: Pick<
+			ProvisionJobDoc,
+			"_id" | "action" | "pauseExempt" | "scope" | "serverId"
+		>
 	): Promise<boolean> {
-		if (!this.startsPaused) {
+		if (!this.startsPaused || job.pauseExempt) {
 			return false;
 		}
 		if (

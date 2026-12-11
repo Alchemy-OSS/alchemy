@@ -97,11 +97,13 @@ function Bar({ label, bar }: { label: string; bar: PreflightBar }) {
 }
 
 function PreflightView({ preflight }: { preflight: ModpackPreflight }) {
-	const { basePath, can } = usePanel();
+	const { basePath, can, server } = usePanel();
 	const disk = diskBar(preflight);
-	const suggested = preflight.memory.suggestedPlanId
-		? getPlan(preflight.memory.suggestedPlanId)
-		: undefined;
+	// Complimentary servers keep their size: no plan to suggest.
+	const suggested =
+		preflight.memory.suggestedPlanId && !server.complimentary
+			? getPlan(preflight.memory.suggestedPlanId)
+			: undefined;
 	return (
 		<div className="grid gap-3 rounded-md bg-muted p-3">
 			<Bar bar={memoryBar(preflight)} label="Memory" />

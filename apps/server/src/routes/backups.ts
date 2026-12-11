@@ -21,7 +21,7 @@ import {
 import { AgentTunnel, Deps } from "../effect/services";
 import { agentOutdated, conflict, notFound } from "../lib/errors";
 import { extendRequestTimeout } from "../lib/request-timeout";
-import { assertRestartAllowed } from "../lib/starts-paused";
+import { assertRestartAllowed, startsSwitchFor } from "../lib/starts-paused";
 import { logActivity } from "../services/activity";
 import { offsiteDisabled } from "../services/offsite-backups";
 import { requireUser } from "../services/session";
@@ -199,7 +199,10 @@ export function createBackupRoutes(deps: AppDeps) {
 				const backupId = yield* backupIdParam;
 				// Starts paused: a restore stops a running game and starts it again.
 				yield* attemptSync(() =>
-					assertRestartAllowed(config, server.powerState)
+					assertRestartAllowed(
+						startsSwitchFor(config, server),
+						server.powerState
+					)
 				);
 				extendRequestTimeout(
 					c,

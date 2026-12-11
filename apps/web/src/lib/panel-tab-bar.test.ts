@@ -101,10 +101,21 @@ describe("operatorTabItems", () => {
 
 	test("marks the page you are on, and only that one", () => {
 		const active = (pathname: string) =>
-			ids(operatorTabItems(pathname).filter((item) => item.active));
+			ids(
+				operatorTabItems(pathname, { complimentary: true }).filter(
+					(item) => item.active
+				)
+			);
 		expect(active("/admin")).toEqual(["fleet"]);
 		expect(active("/admin/prices")).toEqual(["prices"]);
+		expect(active("/admin/servers")).toEqual(["complimentary"]);
 		expect(active("/admin/pricesx")).toEqual([]);
+	});
+
+	test("the complimentary server form only when a cloud is set up for it", () => {
+		const items = operatorTabItems("/admin", { complimentary: true });
+		expect(ids(items)).toEqual(["fleet", "prices", "complimentary", "servers"]);
+		expect(items[2]?.href).toBe("/admin/servers");
 	});
 });
 

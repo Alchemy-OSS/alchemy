@@ -168,6 +168,23 @@ export const staticIpRequired = () =>
 		"static_ip_required"
 	);
 
+/**
+ * 409 `complimentary_server`: an operator's complimentary server is sized
+ * by its provider's VM size and never billed, so it takes no plan change
+ * and no add-on.
+ */
+export function assertNotComplimentary(
+	server: { complimentary?: unknown },
+	action: "change plans" | "take add-ons"
+): void {
+	if (server.complimentary) {
+		throw conflict(
+			`Complimentary servers cannot ${action}`,
+			"complimentary_server"
+		);
+	}
+}
+
 /** 409 `static_ip_unavailable`: trial servers (or the platform) have none (B2). */
 export const staticIpUnavailable = (reason: "platform" | "trial") =>
 	conflict(
@@ -183,9 +200,10 @@ export const staticIpUnavailable = (reason: "platform" | "trial") =>
  * IPs (`GS_STABLE_IP=false`).
  */
 export function assertStaticIpAllowed(
-	server: { trial?: { active?: boolean } | null },
+	server: { complimentary?: unknown; trial?: { active?: boolean } | null },
 	config: { stableIp: boolean }
 ): void {
+	assertNotComplimentary(server, "take add-ons");
 	if (server.trial?.active) {
 		throw staticIpUnavailable("trial");
 	}

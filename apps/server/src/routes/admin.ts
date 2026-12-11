@@ -10,7 +10,12 @@ import { type Context, Hono, type MiddlewareHandler } from "hono";
 import { z } from "zod";
 
 import { clientIp, rateLimitKey } from "../lib/client-ip";
-import { notFound, tooManyRequests } from "../lib/errors";
+import {
+	type ApiHttpError,
+	forbidden,
+	notFound,
+	tooManyRequests,
+} from "../lib/errors";
 import { createLogger } from "../lib/logger";
 import { readJson, readQuery } from "../lib/validate";
 import { listPriorityAccounts } from "../services/priority-support";
@@ -21,6 +26,7 @@ import { xpromoClickTotals } from "../services/xpromo";
 import type { AppDeps, AppEnv } from "../types";
 import { isOperator } from "./account";
 import { mountPriceWatch } from "./admin-price-watch";
+import { mountAdminServers } from "./admin-servers";
 
 const log = createLogger("admin");
 const BEARER = /^Bearer\s+(.+)$/i;
@@ -77,21 +83,39 @@ function mountFleet<E extends AppEnv | { Variables: { operator: string } }>(
 	);
 }
 
+/** Lets only verified ADMIN_EMAILS sessions through; everyone else gets `refuse()`. */
+function operatorsOnly(
+	deps: AppDeps,
+	refuse: () => ApiHttpError
+): MiddlewareHandler<AppEnv> {
+	return async (c, next) => {
+		if (!isOperator(deps.config, c.var.user)) {
+			throw refuse();
+		}
+		await next();
+	};
+}
+
 /**
  * v4 F4 operator routes: `/api/admin/fleet*` for verified ADMIN_EMAILS
  * sessions (404 for everyone else, so the routes are not discoverable).
+ * The complimentary server routes (`/api/admin/servers`, `.../options`)
+ * answer 403 instead, so a non-admin who opens `/admin/servers` is told
+ * why.
  */
 export function createAdminRoutes(deps: AppDeps) {
 	const app = new Hono<AppEnv>();
 	app.use("*", requireUser(deps));
-	app.use("*", async (c, next) => {
-		if (!isOperator(deps.config, c.var.user)) {
-			throw notFound();
-		}
-		await next();
-	});
+	const adminOnly = operatorsOnly(deps, () =>
+		forbidden("Only Alchemy admins can create complimentary servers")
+	);
+	app.use("/servers", adminOnly);
+	app.use("/servers/options", adminOnly);
+	app.use("*", operatorsOnly(deps, notFound));
 	mountFleet(app, deps, (c) => c.var.user.email || c.var.user.id);
 	mountPlatform(app, deps, (c) => c.var.user.email || c.var.user.id);
+	// Session only: a complimentary server is owned by the operator.
+	mountAdminServers(app, deps);
 	return app;
 }
 

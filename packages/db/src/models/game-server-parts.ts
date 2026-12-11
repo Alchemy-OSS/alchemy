@@ -1,3 +1,4 @@
+import type { AdminServerProvider } from "@alchemy/shared/admin-servers";
 import type { CustomDomainStatus } from "@alchemy/shared/domains";
 import type { AgentInfo } from "@alchemy/shared/fleet";
 import type { WakeSource } from "@alchemy/shared/observability";
@@ -119,3 +120,19 @@ export type GameServerAgentInfo = Omit<
 	/** SFTP host key fingerprint last reported by the agent (F9). */
 	sftpFingerprint?: string | null;
 };
+
+/**
+ * An operator-created server outside checkout and billing
+ * (`POST /api/admin/servers`): runs on `provider`'s `region` and `size`
+ * instead of the plan's Hetzner server type.
+ */
+export interface GameServerComplimentary {
+	createdAt: Date;
+	/** Email of the operator who created it. */
+	createdBy: string;
+	provider: AdminServerProvider;
+	/** Azure region (`southeastasia`) or Hetzner location (`hel1`). */
+	region: string;
+	/** Azure VM size or Hetzner server type. */
+	size: string;
+}

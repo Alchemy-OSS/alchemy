@@ -20,6 +20,8 @@ export function helloUpdate(
 	hello: HelloMessage,
 	meta: ConnectionMeta
 ): Record<string, unknown> {
+	// Complimentary servers: starts are never paused (`startsSwitchFor`).
+	meta.startsExempt = Boolean(server.complimentary);
 	const set: Record<string, unknown> = {
 		// v4 F4: what the fleet view shows; health events refresh egress.
 		agent: {

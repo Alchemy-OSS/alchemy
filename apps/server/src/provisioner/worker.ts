@@ -36,6 +36,7 @@ import {
 	releaseProvisionerSlot,
 	renewProvisionerSlots,
 } from "./capacity";
+import { serverDriverTraits } from "./drivers/admin-router";
 import { ALCHEMY_TIMEOUT_MS } from "./drivers/alchemy";
 import type {
 	DriverResult,
@@ -540,7 +541,11 @@ export class ProvisionerWorker {
 		}
 
 		const network = job.scope === "network";
-		const rotate = rotatesToken(job, server, driver);
+		const rotate = rotatesToken(
+			job,
+			server,
+			serverDriverTraits(driver, server.toObject() as DriverServer)
+		);
 		const running = await store.update(serverId, {
 			$set: runningFields(job, rotate ? hashToken(token) : null),
 		});
