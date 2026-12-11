@@ -20,10 +20,12 @@ export type ReleaseFeature = CatalogAddonId | "credits" | "plan-addons";
  * Release status of the plan add-ons (extra memory and extra servers,
  * `./plan-addons`), the one switch that opens their routes. They are not
  * catalog add-ons (they belong to a server's plan), so they have their own
- * entry here. "planned" until the owner has created their Polar products
- * and releases them.
+ * entry here. Released: the routes are mounted and documented, but an
+ * add-on is sold only where billing can charge it (billing on and its
+ * Polar product or meter configured, see the API's `planAddonOffered`);
+ * with billing off nothing is sold and the panel shows nothing.
  */
-export const PLAN_ADDONS_STATUS: AddonStatus = "planned";
+export const PLAN_ADDONS_STATUS: AddonStatus = "available";
 
 /**
  * What a gated route belongs to: one feature, or several of which any

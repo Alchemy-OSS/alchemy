@@ -2027,6 +2027,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/servers/{id}/plan-addons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The server's extra memory and extra servers, what they cost and what can be added
+         * @description Requires the server owner. Added in API v7.
+         */
+        get: operations["getApiServersIdPlanAddons"];
+        /**
+         * Set the extra memory and the number of extra servers; the owner confirms the quoted amount (a checkout URL is returned for the first unit)
+         * @description Requires the server owner. Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        put: operations["putApiServersIdPlanAddons"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/plan-addons/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What a change of extra memory and extra servers costs now, prorated to the end of the billing period; nothing is changed
+         * @description Requires the server owner. Added in API v7.
+         */
+        post: operations["postApiServersIdPlanAddonsQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/servers/{id}/plan-addons/servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create one of the extra servers the server has paid for, on the same plan and location
+         * @description Requires the server owner. Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        post: operations["postApiServersIdPlanAddonsServers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/servers/{id}/players": {
         parameters: {
             query?: never;
@@ -3335,6 +3399,16 @@ export interface components {
             name: string;
             offsite?: boolean;
         };
+        CreateExtraServerInput: {
+            /** @constant */
+            acceptEula?: true;
+            gameId: components["schemas"]["GameId"];
+            name: string;
+            /** @default {} */
+            variables?: {
+                [key: string]: string;
+            };
+        };
         CreateInviteInput: {
             /** Format: email */
             email: string;
@@ -4195,6 +4269,82 @@ export interface components {
         };
         /** @enum {string} */
         Permission: "console.read" | "console.write" | "power" | "files.read" | "files.write" | "backups" | "settings" | "schedules" | "players" | "mods" | "members" | "billing" | "delete";
+        /** @enum {string} */
+        PlanAddonChargeKind: "none" | "free" | "hourly" | "checkout" | "next_invoice" | "refund";
+        PlanAddonQuoteLine: {
+            /** @enum {string} */
+            addonId: "extra-memory" | "extra-servers";
+            afterQuantity: number;
+            beforeQuantity: number;
+            dueNowCents: number;
+            kind: components["schemas"]["PlanAddonChargeKind"];
+            monthlyChangeCents: number;
+            periodEnd: string | null;
+        };
+        PlanAddonsApplyInput: {
+            acceptedDueNowCents: number;
+            extraMemoryGb: number;
+            extraServers: number;
+            /** @default [] */
+            removeServerIds?: string[];
+        };
+        PlanAddonsApplyResult: {
+            checkoutUrl: string | null;
+            state: components["schemas"]["PlanAddonsDto"];
+        };
+        PlanAddonsDto: {
+            /** @enum {string} */
+            billing: "subscription" | "usage" | "none";
+            extraMemory: {
+                available: boolean;
+                gb: number;
+                hourlyCentsPerGb: number;
+                maxGb: number;
+                monthlyCentsPerGb: number;
+                offered?: boolean;
+                periodEnd: string | null;
+                stepGb: number;
+                unavailableReason: string | null;
+            };
+            extraServerOf: string | null;
+            extraServers: {
+                available: boolean;
+                count: number;
+                max: number;
+                monthlyCentsEach: number;
+                offered?: boolean;
+                periodEnd: string | null;
+                servers: {
+                    id: string;
+                    name: string;
+                    status: string;
+                }[];
+                unavailableReason: string | null;
+            };
+            monthlyCents: number;
+            pendingCheckout: boolean;
+        };
+        PlanAddonsInput: {
+            extraMemoryGb: number;
+            extraServers: number;
+            /** @default [] */
+            removeServerIds?: string[];
+        };
+        PlanAddonsQuote: {
+            after: {
+                extraMemoryGb: number;
+                extraServers: number;
+                monthlyCents: number;
+            };
+            before: {
+                extraMemoryGb: number;
+                extraServers: number;
+                monthlyCents: number;
+            };
+            dueNowCents: number;
+            hourlyCents: number;
+            lines: components["schemas"]["PlanAddonQuoteLine"][];
+        };
         PlanAvailabilityResponse: {
             checkedAt: string | null;
             plans: {
@@ -9621,6 +9771,166 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChangePlanResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiServersIdPlanAddons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanAddonsDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    putApiServersIdPlanAddons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanAddonsApplyInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanAddonsApplyResult"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdPlanAddonsQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanAddonsInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanAddonsQuote"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiServersIdPlanAddonsServers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExtraServerInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateServerResponse"];
                 };
             };
             /** @description Error (`ApiError`) */

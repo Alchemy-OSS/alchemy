@@ -43,6 +43,9 @@ const REQUEST_ONLY = new Set([
 	"GET /api/servers/{id}/steam-updates",
 	"PATCH /api/servers/{id}/steam-updates",
 	"POST /api/servers/{id}/steam-updates/update",
+	// Plan add-ons: covered by the generated `client.routes` methods.
+	"GET /api/servers/{id}/plan-addons",
+	"POST /api/servers/{id}/plan-addons/quote",
 	"GET /health/live",
 	"GET /health/ready",
 ]);

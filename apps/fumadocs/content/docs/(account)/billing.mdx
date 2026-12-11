@@ -318,6 +318,8 @@ billing the zone's running meters must be on the `usage` product too. With
 `PRICE_WATCH_POLAR_WRITE=1` the price watch's Polar sync creates any missing
 products and meters by itself (see
 [Unit economics](/docs/self-hosting/unit-economics#the-automatic-price-watch)).
+The products of the [plan add-ons](/docs/plan-addons#for-operators) (extra memory
+and extra servers) have their own slugs and script.
 Then point a Polar webhook at `https://<api-host>/api/auth/polar/webhooks` with at
 least the `order.paid`, `order.updated` and `subscription.*` events.
 

@@ -3,11 +3,14 @@ import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
 	EXTRA_MEMORY_ADDON_ID,
 	EXTRA_MEMORY_STEP_GB,
+	EXTRA_SERVERS_ADDON_ID,
 	extraMemoryHourlyCentsPerGb,
 	extraMemoryMaxGb,
 	extraMemoryMonthlyCentsPerGb,
 	extraServerMonthlyCents,
 	MAX_EXTRA_SERVERS,
+	type PlanAddonId,
+	type PlanAddonRefusal,
 	type PlanAddons,
 	type PlanAddonsApplyInput,
 	type PlanAddonsApplyResult,
@@ -17,7 +20,7 @@ import {
 	planAddonsMonthlyCents,
 	planAddonsRefusal,
 } from "@alchemy/shared/plan-addons";
-import { PLANS, type Plan } from "@alchemy/shared/plans";
+import { LOCATIONS, PLANS, type Plan } from "@alchemy/shared/plans";
 
 import type { PlanAddonPayments } from "../billing/plan-addon-polar";
 import {
@@ -45,9 +48,20 @@ const BLOCKING_JOBS = [
 ] as const;
 
 export interface PlanAddonsServiceDeps {
+	/**
+	 * Refuses (409 `capacity_unavailable`, `sale_paused`, ...) when the
+	 * server's region has no room for one more server of its plan: checked
+	 * when a change adds extra servers, before any quote or payment.
+	 */
+	assertRoom?: (server: GameServerDoc) => Promise<void>;
 	/** Deletes one extra server (the delete flow of a server). */
 	deleteExtraServer: (serverId: string, userId: string) => Promise<void>;
 	now?: () => Date;
+	/**
+	 * Whether the platform sells the add-on for this server
+	 * (`planAddonOffered`); absent: every add-on is sold.
+	 */
+	offered?: (addonId: PlanAddonId, server: GameServerDoc) => boolean;
 	/** Null without Polar: only billing-off and hourly changes work. */
 	payments: PlanAddonPayments | null;
 	platformMode: BillingMode;
@@ -107,10 +121,52 @@ export class PlanAddonsService {
 		};
 	}
 
+	private offered(addonId: PlanAddonId, server: GameServerDoc): boolean {
+		return this.deps.offered?.(addonId, server) ?? true;
+	}
+
 	private refusal(
 		server: GameServerDoc,
 		target: PlanAddons,
 		current = this.current(server)
+	): PlanAddonRefusal | null {
+		return (
+			this.rulesRefusal(server, target, current) ??
+			this.notOffered(server, target, current)
+		);
+	}
+
+	/** An add-on the platform cannot charge for this server is not sold. */
+	private notOffered(
+		server: GameServerDoc,
+		target: PlanAddons,
+		current: PlanAddons
+	): PlanAddonRefusal | null {
+		if (
+			target.extraMemoryGb > current.extraMemoryGb &&
+			!this.offered(EXTRA_MEMORY_ADDON_ID, server)
+		) {
+			return {
+				code: "plan_addon_not_offered",
+				message: "Extra memory is not sold on this platform",
+			};
+		}
+		if (
+			target.extraServers > current.extraServers &&
+			!this.offered(EXTRA_SERVERS_ADDON_ID, server)
+		) {
+			return {
+				code: "plan_addon_not_offered",
+				message: `Extra servers are not sold for the ${planOf(server).name} plan in ${LOCATIONS[server.location].city}`,
+			};
+		}
+		return null;
+	}
+
+	private rulesRefusal(
+		server: GameServerDoc,
+		target: PlanAddons,
+		current: PlanAddons
 	) {
 		return planAddonsRefusal({
 			current,
@@ -158,6 +214,7 @@ export class PlanAddonsService {
 				hourlyCentsPerGb: extraMemoryHourlyCentsPerGb(),
 				maxGb: extraMemoryMaxGb(plan, server.location),
 				monthlyCentsPerGb: extraMemoryMonthlyCentsPerGb(),
+				offered: this.offered(EXTRA_MEMORY_ADDON_ID, server),
 				periodEnd: stored.memoryPeriodEnd?.toISOString() ?? null,
 				stepGb: EXTRA_MEMORY_STEP_GB,
 				unavailableReason: memoryRefusal?.message ?? null,
@@ -168,6 +225,7 @@ export class PlanAddonsService {
 				count: stored.extraServers,
 				max: MAX_EXTRA_SERVERS,
 				monthlyCentsEach: extraServerMonthlyCents(plan, server.location),
+				offered: this.offered(EXTRA_SERVERS_ADDON_ID, server),
 				periodEnd: stored.serversPeriodEnd?.toISOString() ?? null,
 				servers: extra,
 				unavailableReason: serversRefusal?.message ?? null,
@@ -199,6 +257,10 @@ export class PlanAddonsService {
 			throw new ApiHttpError(409, refusal.code, refusal.message);
 		}
 		const removals = await this.removals(server, target, input.removeServerIds);
+		if (target.extraServers > current.extraServers) {
+			// Room in the region first: nothing is quoted or charged without it.
+			await this.deps.assertRoom?.(server);
+		}
 		const quote = quotePlanAddons({
 			after: target,
 			before: current,

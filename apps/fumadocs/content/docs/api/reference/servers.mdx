@@ -1,6 +1,6 @@
 ---
 title: Servers
-description: 'All 13 Servers routes of the Alchemy API: auth, permissions,
+description: 'All 17 Servers routes of the Alchemy API: auth, permissions,
   parameters, schemas and a request playground.'
 full: true
 _openapi:
@@ -41,6 +41,22 @@ _openapi:
       title: Accept the game's EULA
       url: '#accept-the-games-eula'
     - depth: 2
+      title: The server's extra memory and extra servers, what they cost and what can
+        be added
+      url: '#the-servers-extra-memory-and-extra-servers-what-they-cost-and-what-can-be-added'
+    - depth: 2
+      title: Set the extra memory and the number of extra servers; the owner confirms
+        the quoted amount (a checkout URL is returned for the first unit)
+      url: '#set-the-extra-memory-and-the-number-of-extra-servers-the-owner-confirms-the-quoted-amount-a-checkout-url-is-returned-for-the-first-unit'
+    - depth: 2
+      title: What a change of extra memory and extra servers costs now, prorated to
+        the end of the billing period; nothing is changed
+      url: '#what-a-change-of-extra-memory-and-extra-servers-costs-now-prorated-to-the-end-of-the-billing-period-nothing-is-changed'
+    - depth: 2
+      title: Create one of the extra servers the server has paid for, on the same plan
+        and location
+      url: '#create-one-of-the-extra-servers-the-server-has-paid-for-on-the-same-plan-and-location'
+    - depth: 2
       title: What happens when the server stops answering
       url: '#what-happens-when-the-server-stops-answering'
     - depth: 2
@@ -70,6 +86,19 @@ _openapi:
         id: activity-log
       - content: Accept the game's EULA
         id: accept-the-games-eula
+      - content: The server's extra memory and extra servers, what they cost and what
+          can be added
+        id: the-servers-extra-memory-and-extra-servers-what-they-cost-and-what-can-be-added
+      - content: Set the extra memory and the number of extra servers; the owner
+          confirms the quoted amount (a checkout URL is returned for the first
+          unit)
+        id: set-the-extra-memory-and-the-number-of-extra-servers-the-owner-confirms-the-quoted-amount-a-checkout-url-is-returned-for-the-first-unit
+      - content: What a change of extra memory and extra servers costs now, prorated to
+          the end of the billing period; nothing is changed
+        id: what-a-change-of-extra-memory-and-extra-servers-costs-now-prorated-to-the-end-of-the-billing-period-nothing-is-changed
+      - content: Create one of the extra servers the server has paid for, on the same
+          plan and location
+        id: create-one-of-the-extra-servers-the-server-has-paid-for-on-the-same-plan-and-location
       - content: What happens when the server stops answering
         id: what-happens-when-the-server-stops-answering
       - content: Set what happens when the server stops answering
@@ -97,6 +126,16 @@ _openapi:
         heading: activity-log
       - content: 'Requires permission: power. Added in API v5.'
         heading: accept-the-games-eula
+      - content: Requires the server owner. Added in API v7.
+        heading: the-servers-extra-memory-and-extra-servers-what-they-cost-and-what-can-be-added
+      - content: 'Requires the server owner. Session only: API keys get `403
+          session_required`. Added in API v7.'
+        heading: set-the-extra-memory-and-the-number-of-extra-servers-the-owner-confirms-the-quoted-amount-a-checkout-url-is-returned-for-the-first-unit
+      - content: Requires the server owner. Added in API v7.
+        heading: what-a-change-of-extra-memory-and-extra-servers-costs-now-prorated-to-the-end-of-the-billing-period-nothing-is-changed
+      - content: 'Requires the server owner. Session only: API keys get `403
+          session_required`. Added in API v7.'
+        heading: create-one-of-the-extra-servers-the-server-has-paid-for-on-the-same-plan-and-location
       - content: 'Requires permission: settings. Added in API v7.'
         heading: what-happens-when-the-server-stops-answering
       - content: 'Requires permission: settings. Added in API v7.'
@@ -110,7 +149,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/servers","method":"get"},{"path":"/api/servers","method":"post"},{"path":"/api/servers/{id}","method":"get"},{"path":"/api/servers/{id}","method":"patch"},{"path":"/api/servers/{id}","method":"delete"},{"path":"/api/servers/{id}/addons/{addonId}","method":"post"},{"path":"/api/servers/{id}/addons/{addonId}","method":"delete"},{"path":"/api/servers/{id}/jobs","method":"get"},{"path":"/api/servers/{id}/jobs/{jobId}","method":"get"},{"path":"/api/servers/{id}/activity","method":"get"},{"path":"/api/servers/{id}/eula","method":"post"},{"path":"/api/servers/{id}/unresponsive","method":"get"},{"path":"/api/servers/{id}/unresponsive","method":"put"}]} showTitle showDescription />
+      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/servers","method":"get"},{"path":"/api/servers","method":"post"},{"path":"/api/servers/{id}","method":"get"},{"path":"/api/servers/{id}","method":"patch"},{"path":"/api/servers/{id}","method":"delete"},{"path":"/api/servers/{id}/addons/{addonId}","method":"post"},{"path":"/api/servers/{id}/addons/{addonId}","method":"delete"},{"path":"/api/servers/{id}/jobs","method":"get"},{"path":"/api/servers/{id}/jobs/{jobId}","method":"get"},{"path":"/api/servers/{id}/activity","method":"get"},{"path":"/api/servers/{id}/eula","method":"post"},{"path":"/api/servers/{id}/plan-addons","method":"get"},{"path":"/api/servers/{id}/plan-addons","method":"put"},{"path":"/api/servers/{id}/plan-addons/quote","method":"post"},{"path":"/api/servers/{id}/plan-addons/servers","method":"post"},{"path":"/api/servers/{id}/unresponsive","method":"get"},{"path":"/api/servers/{id}/unresponsive","method":"put"}]} showTitle showDescription />
     </>
   );
 }

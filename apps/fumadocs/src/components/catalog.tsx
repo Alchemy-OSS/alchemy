@@ -11,6 +11,13 @@ import {
   selectPlans,
   variableRows,
 } from "@/lib/catalog";
+import {
+  isPlanAddonFact,
+  PLAN_ADDON_FACTS,
+  type PlanAddonFactName,
+  planAddonRows,
+  planAddonZones,
+} from "@/lib/plan-addons-docs";
 
 /**
  * MDX components rendering tables straight from `@alchemy/shared` (v5 M13).
@@ -210,6 +217,45 @@ export function BackupSlotsTable() {
             <td>{row.name}</td>
             <td>{row.slots}</td>
             <td>{row.retention}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** A plan add-on value in prose, e.g. `<PlanAddonFact name="extraMemoryMonthly" />`. */
+export function PlanAddonFact({ name }: { name: PlanAddonFactName | string }) {
+  if (!isPlanAddonFact(name)) {
+    throw new Error(`Unknown plan add-on fact: ${name}`);
+  }
+  return <>{PLAN_ADDON_FACTS[name]}</>;
+}
+
+/** Extra server price per plan and price zone, and the extra memory cap. */
+export function PlanAddonsTable() {
+  const zones = planAddonZones();
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Plan</th>
+          {zones.map((zone) => (
+            <th key={zone.id}>Extra server, {zone.name} (a month)</th>
+          ))}
+          <th>Extra memory, up to</th>
+        </tr>
+      </thead>
+      <tbody>
+        {planAddonRows().map((row) => (
+          <tr key={row.name}>
+            <td>
+              <strong>{row.name}</strong>
+            </td>
+            {row.extraServer.map((price, index) => (
+              <td key={zones[index]?.id ?? index}>{price}</td>
+            ))}
+            <td>{row.maxMemory}</td>
           </tr>
         ))}
       </tbody>

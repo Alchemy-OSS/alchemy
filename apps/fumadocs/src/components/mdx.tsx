@@ -16,6 +16,8 @@ import {
   GamePorts,
   GameVariables,
   LocationList,
+  PlanAddonFact,
+  PlanAddonsTable,
   PlanTable,
 } from "@/components/catalog";
 import { Mermaid, Screen, Sketch } from "@/components/diagrams";
@@ -53,6 +55,8 @@ export function getMDXComponents(components?: MDXComponents) {
     MetricsTable,
     // The generated API reference pages (`api/reference`) render through this.
     OpenAPIPage: APIPage,
+    PlanAddonFact,
+    PlanAddonsTable,
     PlanTable,
     PlatformAlertsTable,
     ScheduleTemplatesTable,

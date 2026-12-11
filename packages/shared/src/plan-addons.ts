@@ -366,6 +366,13 @@ export type PlanAddonsQuote = z.infer<typeof PlanAddonsQuoteSchema>;
 
 const AddonAvailabilitySchema = z.object({
 	available: z.boolean(),
+	/**
+	 * The platform sells this add-on for the server's plan and region (its
+	 * Polar product or meter exists, billing is on). The panel lists only
+	 * offered add-ons and ones the server already has. Absent from older
+	 * APIs (= offered).
+	 */
+	offered: z.boolean().optional(),
 	/** Plain sentence when it cannot be added; null when it can. */
 	unavailableReason: z.string().nullable(),
 });

@@ -28,6 +28,8 @@ const MAX_SLUG_ATTEMPTS = 5;
 export type ExtraServerInput = z.output<typeof CreateExtraServerInputSchema>;
 
 export interface ExtraServersDeps {
+	/** Refuses when the region has no room for the server (`assertCanSell`). */
+	assertRoom?: (main: GameServerDoc) => Promise<void>;
 	queue: Pick<JobQueue, "enqueue">;
 	store: PlanAddonsStore;
 }
@@ -81,6 +83,8 @@ export async function createExtraServer(
 			"plan_addon_no_slot"
 		);
 	}
+	// The region must still have room for one more server of the plan.
+	await deps.assertRoom?.(main);
 	const server = await insert({
 		autoWake: { enabled: false },
 		billing: { mode: "free" },

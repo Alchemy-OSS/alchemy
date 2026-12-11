@@ -112,6 +112,8 @@ const EXPECTED = [
 	"get_legal_documents read",
 	"accept_eula action",
 	"get_platform_status read",
+	"get_plan_addons read",
+	"quote_plan_addons action",
 	"steam_game_update_settings read",
 	"change_auto_update_on_start action",
 	"update_game_now action",

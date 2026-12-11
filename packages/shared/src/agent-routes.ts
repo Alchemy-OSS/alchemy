@@ -75,6 +75,7 @@ export const TOOL_NAMES: Readonly<Record<string, string>> = {
 		"list_mod_versions",
 	"GET /api/servers/{id}/mods/search": "search_mods",
 	"GET /api/servers/{id}/notifications": "list_notification_channels",
+	"GET /api/servers/{id}/plan-addons": "get_plan_addons",
 	"GET /api/servers/{id}/players": "list_players",
 	"GET /api/servers/{id}/players/lists": "get_player_lists",
 	"GET /api/servers/{id}/schedules": "list_schedules",
@@ -128,6 +129,7 @@ export const TOOL_NAMES: Readonly<Record<string, string>> = {
 	"POST /api/servers/{id}/notifications/{nid}/test":
 		"test_notification_channel",
 	"POST /api/servers/{id}/plan": "change_plan",
+	"POST /api/servers/{id}/plan-addons/quote": "quote_plan_addons",
 	"POST /api/servers/{id}/players/action": "player_action",
 	"POST /api/servers/{id}/power": "set_power",
 	"POST /api/servers/{id}/redeploy": "redeploy_server",

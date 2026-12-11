@@ -39,6 +39,7 @@ import {
 } from "../lib/client-capabilities";
 import { gamesForClient } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
+import { planAddonsOffered } from "../services/plan-addons-offer";
 import { wakerLocations } from "../services/wakers";
 import type { AppDeps, AppEnv } from "../types";
 
@@ -106,6 +107,7 @@ type CatalogConfig = Pick<
 	| "curseforgeApiKey"
 	| "dnsZone"
 	| "googleApiKey"
+	| "polarLiveAddonMeters"
 	| "polarProducts"
 	| "stableIp"
 	| "startsPaused"
@@ -139,6 +141,8 @@ export function catalogFeatures(config: CatalogConfig): CatalogFeatures {
 			: null,
 		vanityDomains: config.dnsZone !== null,
 		waitlist: true,
+		// Plan add-ons: only where billing can charge them (absent with billing off).
+		...(planAddonsOffered(config) ? { planAddons: true } : {}),
 	};
 }
 
