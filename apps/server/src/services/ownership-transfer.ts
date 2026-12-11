@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { UserSummary } from "@alchemy/db/dto";
 import { toObjectId } from "@alchemy/db/ids";
 import {
@@ -6,12 +7,14 @@ import {
 	type GameServerFields,
 	type GameServerOwnershipTransfer,
 } from "@alchemy/db/models/game-server.model";
+import type { GameServerTransferOutcome } from "@alchemy/db/models/game-server-transfer";
 import { NotificationChannel } from "@alchemy/db/models/notification-channel.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import type { BillingMode } from "@alchemy/shared/billing-mode";
 import {
 	type OwnershipTransferDto,
 	TRANSFER_TTL_MS,
+	type TransferPayment as TransferPaymentDto,
 } from "@alchemy/shared/ownership-transfer";
 import {
 	accessFor,
@@ -28,15 +31,22 @@ import type { AppDeps } from "../types";
  * update that changes the owner and clears the offer together. Until that
  * update nothing changes.
  *
- * Billing decides who may receive a server ({@link transferBillingDecision}):
- * a server is never left owned by one person and paid by another.
+ * Billing decides who may receive a server and how
+ * ({@link transferBillingDecision}): a server is never left owned by one
+ * person and paid by another. A paid server moves only once the new owner
+ * pays for it with their own payment account (`billing/transfer-*.ts`).
  */
 
 export type TransferBlockReason =
+	| "addons"
+	| "extra_server"
 	| "payer_bound"
-	| "subscription"
+	| "plan_change"
 	| "trial"
-	| "usage";
+	| "unpaid";
+
+/** How the new owner pays: nothing (free) or their own Polar billing. */
+export type TransferPayment = "none" | "subscription" | "usage";
 
 export type TransferBillingDecision =
 	| {
@@ -44,20 +54,25 @@ export type TransferBillingDecision =
 			/**
 			 * Conditions the decision relied on, repeated in the filter of the
 			 * update that changes the owner, so the owner never changes after a
-			 * payer was bound in between.
+			 * payer was bound (or the billing changed) in between.
 			 */
 			filter: Record<string, unknown>;
+			payment: TransferPayment;
 	  }
 	| { allowed: false; message: string; reason: TransferBlockReason };
 
 const BLOCK_MESSAGES: Record<TransferBlockReason, string> = {
+	addons:
+		"Remove the extra memory, extra servers and Static IP from this server first (the unused part is refunded). The new owner can add them again",
+	extra_server:
+		"An extra server belongs to its main server's plan, so it cannot be handed over on its own",
 	payer_bound:
 		"This server is still linked to the owner's payment account, so it cannot be handed over",
-	subscription:
-		"This server is paid with the owner's subscription, which cannot be moved to another account yet, so it cannot be handed over",
+	plan_change:
+		"This server's plan is being changed. Hand it over once the change is done",
 	trial: "A free trial server cannot be handed over",
-	usage:
-		"This server is billed by the hour to the owner's payment account, which cannot be moved to another account yet, so it cannot be handed over",
+	unpaid:
+		"This server's payment is not settled, so it cannot be handed over until it is paid",
 };
 
 /**
@@ -78,64 +93,143 @@ const UNPAID_SERVER_FILTER: Record<string, unknown> = {
 	"trial.active": { $ne: true },
 };
 
+/**
+ * Subscription billing: the add-ons with their own subscription on the
+ * owner's card (Static IP, extra memory, extra servers). None may be on,
+ * or have a checkout open, when the server moves.
+ */
+const NO_ADDON_SUBSCRIPTIONS_FILTER: Record<string, unknown> = {
+	"billing.staticIpCheckoutId": null,
+	"billing.staticIpSubscriptionId": null,
+	"planAddons.memoryCheckoutId": null,
+	"planAddons.memorySubscriptionId": null,
+	"planAddons.serversCheckoutId": null,
+	"planAddons.serversSubscriptionId": null,
+};
+
 const blocked = (reason: TransferBlockReason): TransferBillingDecision => ({
 	allowed: false,
 	message: BLOCK_MESSAGES[reason],
 	reason,
 });
 
+export interface TransferBillingServer {
+	billing?: Partial<GameServerFields["billing"]> | null;
+	extraServerOf?: string | null;
+	pendingPlanId?: string | null;
+	planAddons?: Partial<NonNullable<GameServerFields["planAddons"]>> | null;
+	status?: string;
+	suspendedAt?: Date | null;
+	trial?: { active?: boolean } | null;
+}
+
+/** Whether a free server still has something of a payer recorded. */
+function payerBound(server: TransferBillingServer): boolean {
+	const billing = server.billing ?? {};
+	return Boolean(
+		billing.subscriptionId ||
+			billing.staticIpSubscriptionId ||
+			billing.polarCustomerId ||
+			billing.checkoutId ||
+			billing.staticIpCheckoutId ||
+			billing.pendingMeter ||
+			billing.pendingUpgradePlanId ||
+			(billing.vmRoundUps?.length ?? 0) > 0 ||
+			server.suspendedAt
+	);
+}
+
+/** Subscription billing: an add-on subscription or checkout of the owner's. */
+export function hasAddonSubscriptions(server: TransferBillingServer): boolean {
+	const billing = server.billing ?? {};
+	const addons = server.planAddons ?? {};
+	return Boolean(
+		billing.staticIpSubscriptionId ||
+			billing.staticIpCheckoutId ||
+			addons.memorySubscriptionId ||
+			addons.memoryCheckoutId ||
+			addons.serversSubscriptionId ||
+			addons.serversCheckoutId
+	);
+}
+
 /**
- * Whether billing lets this server change owner.
+ * Whether billing lets this server change owner, and how the new owner pays.
  *
- * - Billing off and nothing bound to a payer: allowed.
  * - A free trial: refused (the free hours and the trial slot belong to the
  *   old owner's account).
- * - Subscription billing: refused. The Polar subscription (and the Static
- *   IP add-on's) would stay on the old owner's card.
- * - Usage billing: refused. The server still has its own Polar checkout on
- *   the old owner's customer, the code cannot tell whether the new owner
- *   has a working payment method, and usage buckets keep the user they
- *   were opened with, so minutes would cross payers.
- * - Billing off but a subscription, customer, checkout, unbilled usage or
- *   a payment lock is still recorded: refused, a payer is still bound.
+ * - Billing off, or a free server on a billed platform (complimentary):
+ *   moves without a payment, as long as nothing is bound to a payer.
+ * - An extra server: refused, it follows its main server's plan.
+ * - A paid server (`billing.mode` is the platform's): the new owner pays
+ *   with their own Polar billing first; refused while it is unpaid
+ *   (waiting for its checkout, suspended), during a plan change and, with
+ *   subscription billing, while an add-on with its own subscription is on
+ *   (the owner removes it first and gets the unused part back).
+ * - Anything else (a server billed in another mode than the platform's):
+ *   refused, a payer is still bound.
  */
 export function transferBillingDecision(
 	platformMode: BillingMode,
-	server: {
-		billing?: Partial<GameServerFields["billing"]> | null;
-		suspendedAt?: Date | null;
-		trial?: { active?: boolean } | null;
-	}
+	server: TransferBillingServer
 ): TransferBillingDecision {
 	const billing = server.billing ?? {};
 	const mode = billing.mode ?? "free";
 	if (server.trial?.active) {
 		return blocked("trial");
 	}
-	if (platformMode === "subscription" || mode === "subscription") {
-		return blocked("subscription");
+	if (mode === "free") {
+		if (platformMode !== "disabled" && server.extraServerOf) {
+			return blocked("extra_server");
+		}
+		if (payerBound(server)) {
+			return blocked("payer_bound");
+		}
+		return {
+			allowed: true,
+			filter: { ...UNPAID_SERVER_FILTER },
+			payment: "none",
+		};
 	}
-	if (platformMode === "usage" || mode === "usage") {
-		return blocked("usage");
-	}
-	if (platformMode !== "disabled" || mode !== "free") {
+	if (platformMode === "disabled" || mode !== platformMode) {
 		// Unknown modes are refused, never guessed.
 		return blocked("payer_bound");
 	}
-	const bound =
-		billing.subscriptionId ||
-		billing.staticIpSubscriptionId ||
-		billing.polarCustomerId ||
-		billing.checkoutId ||
-		billing.staticIpCheckoutId ||
-		billing.pendingMeter ||
-		billing.pendingUpgradePlanId ||
-		(billing.vmRoundUps?.length ?? 0) > 0 ||
-		server.suspendedAt;
-	if (bound) {
-		return blocked("payer_bound");
+	if (server.extraServerOf) {
+		return blocked("extra_server");
 	}
-	return { allowed: true, filter: { ...UNPAID_SERVER_FILTER } };
+	if (
+		!billing.subscriptionId ||
+		server.status === "pending_payment" ||
+		server.suspendedAt
+	) {
+		return blocked("unpaid");
+	}
+	if (billing.pendingUpgradePlanId || server.pendingPlanId) {
+		return blocked("plan_change");
+	}
+	const filter: Record<string, unknown> = {
+		"billing.mode": mode,
+		"billing.pendingUpgradePlanId": null,
+		"billing.subscriptionId": billing.subscriptionId,
+		extraServerOf: null,
+		pendingPlanId: null,
+		suspendedAt: null,
+		"trial.active": { $ne: true },
+	};
+	if (mode === "subscription") {
+		if (hasAddonSubscriptions(server)) {
+			return blocked("addons");
+		}
+		return {
+			allowed: true,
+			filter: { ...filter, ...NO_ADDON_SUBSCRIPTIONS_FILTER },
+			payment: "subscription",
+		};
+	}
+	// Usage billing: extra memory and the Static IP are billed by the hour
+	// with the server, to whoever owns it when the minutes are metered.
+	return { allowed: true, filter, payment: "usage" };
 }
 
 /** 409 `transfer_blocked` with the decision's message. */
@@ -168,9 +262,19 @@ export function newTransfer(
 ): GameServerOwnershipTransfer {
 	return {
 		expiresAt: new Date(now.getTime() + TRANSFER_TTL_MS),
+		id: randomUUID(),
 		startedAt: now,
 		toUserId,
 	};
+}
+
+/** The record of how a transfer ended (`ownershipTransferOutcome`). */
+export function transferOutcome(
+	status: GameServerTransferOutcome["status"],
+	users: { fromUserId: string; toUserId: string },
+	now = new Date()
+): GameServerTransferOutcome {
+	return { at: now, status, ...users };
 }
 
 /** Servers that can change owner: not deleted and not being deleted. */
@@ -188,9 +292,11 @@ export function nameConfirmed(serverName: string, typed: string): boolean {
 export function toTransferDto(
 	transfer: GameServerOwnershipTransfer,
 	from: { id: string; user: UserSummary | null },
-	to: UserSummary | null
+	to: UserSummary | null,
+	payment: TransferPaymentDto | null = null
 ): OwnershipTransferDto {
 	return {
+		...(payment ? { payment } : {}),
 		expiresAt: new Date(transfer.expiresAt).toISOString(),
 		fromName: from.user?.name || "The owner",
 		fromUserId: from.id,
@@ -259,11 +365,14 @@ export async function applyOwnershipTransfer(
 	newOwnerId: string,
 	now = new Date()
 ): Promise<GameServerDoc> {
-	const serverId = server._id.toString();
 	const oldOwnerId = server.userId;
 	const decision = transferBillingDecision(deps.billing.mode, server);
 	if (!decision.allowed) {
 		throw transferBlocked(decision.message);
+	}
+	if (decision.payment !== "none") {
+		// A paid server moves when the new owner's payment is confirmed.
+		throw transferUnavailable("This server moves once you have paid for it");
 	}
 	const transfer = pendingTransfer(server, now);
 	if (!transfer || transfer.toUserId !== newOwnerId) {
@@ -281,14 +390,7 @@ export async function applyOwnershipTransfer(
 			"Only a member of this server can become its owner"
 		);
 	}
-	await ServerMember.updateOne(
-		{ serverId: server._id, userId: oldOwnerId },
-		{
-			$set: { permissions: FORMER_OWNER_PERMISSIONS },
-			$setOnInsert: { invitedBy: newOwnerId },
-		},
-		{ upsert: true }
-	).exec();
+	await keepFormerOwnerAsMember(server._id, oldOwnerId, newOwnerId);
 	const updated = await GameServer.findOneAndUpdate(
 		{
 			...decision.filter,
@@ -298,15 +400,63 @@ export async function applyOwnershipTransfer(
 			status: { $nin: ["deleted", "deleting"] },
 			userId: oldOwnerId,
 		},
-		{ $set: { ownershipTransfer: null, userId: newOwnerId } },
+		{
+			$set: {
+				ownershipTransfer: null,
+				ownershipTransferOutcome: transferOutcome(
+					"completed",
+					{
+						fromUserId: oldOwnerId,
+						toUserId: newOwnerId,
+					},
+					now
+				),
+				userId: newOwnerId,
+			},
+		},
 		{ returnDocument: "after" }
 	).exec();
 	if (!updated) {
 		throw transferUnavailable();
 	}
+	await finishOwnerChange(deps, server._id, oldOwnerId, newOwnerId);
+	return updated;
+}
+
+/**
+ * Step 1 of a change of owner: the old owner gets a membership row with
+ * every grantable permission (inert while they still own the server).
+ */
+export async function keepFormerOwnerAsMember(
+	serverId: GameServerDoc["_id"],
+	oldOwnerId: string,
+	newOwnerId: string
+): Promise<void> {
+	await ServerMember.updateOne(
+		{ serverId, userId: oldOwnerId },
+		{
+			$set: { permissions: FORMER_OWNER_PERMISSIONS },
+			$setOnInsert: { invitedBy: newOwnerId },
+		},
+		{ upsert: true }
+	).exec();
+}
+
+/**
+ * Step 3 of a change of owner, once `userId` changed: the new owner's
+ * membership row goes, the notification channels name the new owner and
+ * both users' open sockets get their new access.
+ */
+export async function finishOwnerChange(
+	deps: Pick<AppDeps, "bus">,
+	serverObjectId: GameServerDoc["_id"],
+	oldOwnerId: string,
+	newOwnerId: string
+): Promise<void> {
+	const serverId = serverObjectId.toString();
 	// The owner is never a membership row.
 	await ServerMember.deleteOne({
-		serverId: server._id,
+		serverId: serverObjectId,
 		userId: newOwnerId,
 	}).exec();
 	// The "channel was turned off" email goes to the owner of the server.
@@ -320,7 +470,6 @@ export async function applyOwnershipTransfer(
 		oldOwnerId,
 		accessFor("member", FORMER_OWNER_PERMISSIONS)
 	);
-	return updated;
 }
 
 /**

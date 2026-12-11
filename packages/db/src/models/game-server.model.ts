@@ -33,6 +33,10 @@ import {
 	type GameServerPlanAddons,
 	gameServerPlanAddonsSchema,
 } from "./game-server-plan-addons";
+import {
+	type GameServerTransferFields,
+	gameServerTransferPaths,
+} from "./game-server-transfer";
 
 const { Schema } = mongoose;
 
@@ -84,7 +88,7 @@ export type {
 	GameServerWakeRequest,
 } from "./game-server-parts";
 
-export interface GameServerFields {
+export interface GameServerFields extends GameServerTransferFields {
 	/**
 	 * Billable units of the add-ons paid with the plan that have no switch
 	 * handler, by add-on id (`{ "database-mysql": 2 }`). Absent: none. The
@@ -360,6 +364,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 			type: String,
 		},
 		ownershipTransfer: { default: null, type: Schema.Types.Mixed },
+		...gameServerTransferPaths,
 		pendingPlanId: { default: null, type: String },
 		// No default: absent means none (most servers).
 		planAddons: { type: gameServerPlanAddonsSchema },
