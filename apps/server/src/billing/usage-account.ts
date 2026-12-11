@@ -265,20 +265,40 @@ export async function joinUsageAccount(
 }
 
 /**
+ * Whether `userId` has another usage checkout open, which will open a
+ * usage subscription when paid: a new usage server of theirs waiting for
+ * its checkout, or a usage handover to them waiting for theirs (on any
+ * server but `exceptServerId`).
+ */
+export async function openUsageCheckout(
+	userId: string,
+	exceptServerId: Types.ObjectId
+): Promise<boolean> {
+	const waiting = await GameServer.exists({
+		_id: { $ne: exceptServerId },
+		$or: [
+			{ "billing.mode": "usage", status: "pending_payment", userId },
+			{
+				"ownershipTransfer.payment": "usage",
+				"ownershipTransfer.status": "awaiting_payment",
+				"ownershipTransfer.toUserId": userId,
+				status: { $nin: GONE_SERVER_STATUSES },
+			},
+		],
+	}).exec();
+	return Boolean(waiting);
+}
+
+/**
  * Without an account subscription yet, a second usage server while the
  * first one still waits for its checkout would open a second subscription
  * (every minute billed twice): the owner finishes or deletes the first.
+ * Security LOW 3: an open usage handover checkout of theirs counts too.
  */
 async function refuseSecondCheckout(
 	server: Pick<GameServerDoc, "_id" | "userId">
 ): Promise<void> {
-	const waiting = await GameServer.exists({
-		_id: { $ne: server._id },
-		"billing.mode": "usage",
-		status: "pending_payment",
-		userId: server.userId,
-	}).exec();
-	if (waiting) {
+	if (await openUsageCheckout(server.userId.toString(), server._id)) {
 		throw conflict(
 			"Another new server of yours is still waiting for payment. Complete that payment or delete that server first: all your servers share one subscription.",
 			"payment_pending"

@@ -211,6 +211,48 @@ describe("one usage subscription per account (Mongo)", () => {
 		});
 	});
 
+	itMongo(
+		"Security LOW 3: a new server waits for an open usage handover checkout too",
+		async () => {
+			const { billing } = makeBilling();
+			const giver = await createUser("giver");
+			const taker = await createUser("taker");
+			// A usage server offered to `taker`, whose checkout is open.
+			const offered = await boundServer(giver.id, { status: "hibernated" });
+			await GameServer.updateOne(
+				{ _id: offered._id },
+				{
+					$set: {
+						ownershipTransfer: {
+							checkoutId: "chk_t",
+							checkoutUrl: "https://polar.test/chk_t",
+							expiresAt: new Date(Date.now() + 3_600_000),
+							id: "t-1",
+							payment: "usage",
+							planId: offered.planId,
+							startedAt: new Date(),
+							status: "awaiting_payment",
+							toUserId: taker.id,
+						},
+					},
+				}
+			).exec();
+			const next = await createGameServer(taker.id, {
+				billing: { mode: "usage" },
+				status: "pending_payment",
+			});
+			await expect(billing.joinUsageAccount(next)).rejects.toMatchObject({
+				code: "payment_pending",
+			});
+			// Once that handover is gone, the new server gets its own checkout.
+			await GameServer.updateOne(
+				{ _id: offered._id },
+				{ $set: { ownershipTransfer: null } }
+			).exec();
+			expect(await billing.joinUsageAccount(next)).toBe(false);
+		}
+	);
+
 	itMongo("a lapse suspends every server on the subscription", async () => {
 		const { handlers } = makeBilling();
 		const owner = await createUser("lapse");

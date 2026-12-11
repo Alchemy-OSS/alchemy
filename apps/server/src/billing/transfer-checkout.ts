@@ -4,7 +4,6 @@ import {
 	GameServer,
 	type GameServerDoc,
 	type GameServerOwnershipTransfer,
-	GONE_SERVER_STATUSES,
 } from "@alchemy/db/models/game-server.model";
 import { planInLocation } from "@alchemy/shared/location-prices";
 import type {
@@ -29,6 +28,7 @@ import { assertAccountPaid, mongoUnpaidInvoices } from "./account-unpaid";
 import { settleTransfer, switchPaidOwner } from "./transfer-settlement";
 import {
 	findAccountUsageSubscription,
+	openUsageCheckout,
 	usageJoinDecision,
 } from "./usage-account";
 
@@ -189,19 +189,7 @@ async function refuseSecondUsageCheckout(
 	server: GameServerDoc,
 	payerId: string
 ): Promise<void> {
-	const waiting = await GameServer.exists({
-		_id: { $ne: server._id },
-		$or: [
-			{ "billing.mode": "usage", status: "pending_payment", userId: payerId },
-			{
-				"ownershipTransfer.payment": "usage",
-				"ownershipTransfer.status": "awaiting_payment",
-				"ownershipTransfer.toUserId": payerId,
-				status: { $nin: GONE_SERVER_STATUSES },
-			},
-		],
-	}).exec();
-	if (waiting) {
+	if (await openUsageCheckout(payerId, server._id)) {
 		throw conflict(
 			"Another payment of yours for a server is still open. Complete it first: all your servers share one usage subscription.",
 			"payment_pending"

@@ -16,11 +16,11 @@ describe("transfer refund of the old subscription", () => {
 	const periodEnd = new Date("2026-12-01T00:00:00.000Z");
 	const half = new Date("2026-11-16T00:00:00.000Z");
 
-	test("the unused share of the plan's monthly price", () => {
+	test("the unused share of what the last payment paid", () => {
 		expect(
 			transferRefundCents({
 				at: half,
-				monthlyCents: 1000,
+				paidCents: 1000,
 				periodEnd,
 				refundableCents: 1000,
 			})
@@ -31,7 +31,7 @@ describe("transfer refund of the old subscription", () => {
 		expect(
 			transferRefundCents({
 				at: half,
-				monthlyCents: 1000,
+				paidCents: 1000,
 				periodEnd,
 				refundableCents: 300,
 			})
@@ -39,18 +39,39 @@ describe("transfer refund of the old subscription", () => {
 		expect(
 			transferRefundCents({
 				at: half,
-				monthlyCents: 1000,
+				paidCents: 1000,
 				periodEnd,
 				refundableCents: 0,
 			})
 		).toBe(0);
 	});
 
+	test("a discounted payment: the unused share of what was paid, not of the list price", () => {
+		// The plan lists at 1000 a month; this period was paid 400 (a 60 % discount).
+		expect(
+			transferRefundCents({
+				at: half,
+				paidCents: 400,
+				periodEnd,
+				refundableCents: 400,
+			})
+		).toBe(200);
+		// A quarter of the period left: a quarter of what was paid.
+		expect(
+			transferRefundCents({
+				at: new Date("2026-11-23T12:00:00.000Z"),
+				paidCents: 400,
+				periodEnd,
+				refundableCents: 400,
+			})
+		).toBe(100);
+	});
+
 	test("nothing once the period ended or without a known period", () => {
 		expect(
 			transferRefundCents({
 				at: new Date("2026-12-02T00:00:00.000Z"),
-				monthlyCents: 1000,
+				paidCents: 1000,
 				periodEnd,
 				refundableCents: 1000,
 			})
@@ -58,7 +79,7 @@ describe("transfer refund of the old subscription", () => {
 		expect(
 			transferRefundCents({
 				at: half,
-				monthlyCents: 1000,
+				paidCents: 1000,
 				periodEnd: null,
 				refundableCents: 1000,
 			})
@@ -69,7 +90,7 @@ describe("transfer refund of the old subscription", () => {
 		expect(
 			transferRefundCents({
 				at: new Date("2026-11-01T00:00:00.000Z"),
-				monthlyCents: 1299,
+				paidCents: 1299,
 				periodEnd,
 				refundableCents: 1299,
 			})
@@ -96,6 +117,7 @@ describe("what a transfer payment does", () => {
 		transferPaymentAction({
 			bound: false,
 			event,
+			everBound: false,
 			settlementCheckoutId: null,
 			transfer,
 			...input,
@@ -111,6 +133,22 @@ describe("what a transfer payment does", () => {
 		);
 		// Settled: the subscription pays for the server now (a renewal).
 		expect(action({ bound: true, transfer: null })).toBe("pass");
+	});
+
+	test("a subscription that paid for a handover once is never refunded (Security HIGH)", () => {
+		// The server moved on to someone else; this one ends at its period end.
+		expect(action({ everBound: true, transfer: null })).toBe("pass");
+		// Also while another handover of the server waits for its payment.
+		expect(
+			action({
+				event: { ...event, checkoutId: "chk-old", subscriptionId: "sub-old" },
+				everBound: true,
+			})
+		).toBe("pass");
+		// A renewal of the new owner's subscription while its settlement runs.
+		expect(
+			action({ everBound: true, settlementCheckoutId: "chk-1", transfer: null })
+		).toBe("settle");
 	});
 
 	test("canceled, expired or replaced checkouts are refunded", () => {

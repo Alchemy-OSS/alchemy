@@ -33,7 +33,7 @@ export interface GameServerTransferSettlement {
 	oldSubscriptionId: string | null;
 	payment: GameServerTransferPayment;
 	planId: string;
-	/** Plan and location the old subscription paid for (refund amount). */
+	/** Plan and location the old subscription paid for (the refund uses its last order's net amount). */
 	planLocation: string | null;
 	/**
 	 * Refund of the old subscription's last order, recorded before it is
@@ -59,10 +59,18 @@ export interface GameServerTransferFields {
 	ownershipTransferOutcome?: GameServerTransferOutcome | null;
 	/** The old owner's billing still being ended; null when nothing is left. */
 	ownershipTransferSettlement?: GameServerTransferSettlement | null;
+	/**
+	 * Every subscription a new owner paid this server with at a handover
+	 * (added in the update that moves it). A transfer payment of one of
+	 * them is never refunded as an orphan, also after the server moved on
+	 * to someone else and that subscription pays for nothing any more.
+	 */
+	transferSubscriptionIds?: string[];
 }
 
 /** Schema paths of {@link GameServerTransferFields}. */
 export const gameServerTransferPaths = {
 	ownershipTransferOutcome: { default: null, type: Schema.Types.Mixed },
 	ownershipTransferSettlement: { default: null, type: Schema.Types.Mixed },
+	transferSubscriptionIds: { default: undefined, type: [String] },
 };

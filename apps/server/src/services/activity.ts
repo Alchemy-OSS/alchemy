@@ -185,6 +185,36 @@ export interface ActivityViewer {
 	userId: string;
 }
 
+/**
+ * Security LOW 5: payment provider ids and amounts in entry metadata
+ * (Polar subscription, checkout, order and customer ids, refunds) are
+ * the owner's billing: only the owner reads them.
+ */
+const OWNER_ONLY_METADATA = new Set([
+	"checkoutId",
+	"customerId",
+	"externalCustomerId",
+	"orderId",
+	"polarCustomerId",
+	"refundedCents",
+	"subscriptionId",
+]);
+
+/** `metadata` as `viewer` may read it (all of it for the owner). */
+function visibleMetadata(
+	metadata: Record<string, unknown> | null | undefined,
+	viewer: ActivityViewer | null
+): Record<string, unknown> {
+	if (viewer?.isOwner) {
+		return metadata ?? {};
+	}
+	return Object.fromEntries(
+		Object.entries(metadata ?? {}).filter(
+			([key]) => !OWNER_ONLY_METADATA.has(key)
+		)
+	);
+}
+
 /** Newest first; `actor` resolves the acting user (members are attributed, F5). */
 export async function listActivity(
 	serverId: string,
@@ -212,7 +242,7 @@ export async function listActivity(
 			id: row._id.toString(),
 			keyId: row.keyId ?? null,
 			message: row.message,
-			metadata: row.metadata ?? {},
+			metadata: visibleMetadata(row.metadata, viewer),
 			type: row.type,
 			userId: row.userId ?? null,
 			...origin,
