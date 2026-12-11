@@ -200,12 +200,12 @@ export class SplitReassembler {
 		}
 		this.drop(id);
 		const parts = entry.parts as Uint8Array[];
-		const size = parts.reduce((n, part) => n + part.length, 0);
+		const size = parts.reduce((n, chunk) => n + chunk.length, 0);
 		const out = new Uint8Array(size);
 		let offset = 0;
-		for (const part of parts) {
-			out.set(part, offset);
-			offset += part.length;
+		for (const chunk of parts) {
+			out.set(chunk, offset);
+			offset += chunk.length;
 		}
 		return startsWith(out, HEADER) ? out : null;
 	}
@@ -266,7 +266,8 @@ const IPV4_MAPPED = "::ffff:";
 /** An address without its IPv4-mapped IPv6 prefix (`::ffff:127.0.0.1`), lower case. */
 const plainAddress = (address: string): string => {
 	const lower = address.toLowerCase();
-	return lower.startsWith(IPV4_MAPPED) && isIP(lower.slice(IPV4_MAPPED.length)) === 4
+	return lower.startsWith(IPV4_MAPPED) &&
+		isIP(lower.slice(IPV4_MAPPED.length)) === 4
 		? lower.slice(IPV4_MAPPED.length)
 		: lower;
 };
@@ -312,7 +313,9 @@ async function a2sRequest(
 		const sock = await Bun.udpSocket({
 			socket: {
 				data(udp, data, remotePort, remoteAddress) {
-					if (!isReplyFrom(target, { address: remoteAddress, port: remotePort })) {
+					if (
+						!isReplyFrom(target, { address: remoteAddress, port: remotePort })
+					) {
 						return;
 					}
 					try {

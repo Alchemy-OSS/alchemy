@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { cleanPlayerName, PlayersSnapshotSchema } from "@alchemy/shared/players";
+import {
+	cleanPlayerName,
+	PlayersSnapshotSchema,
+} from "@alchemy/shared/players";
 
 import {
 	AgentBundleHost,
@@ -115,6 +118,7 @@ describe("INFO-3: player names without control or bidi characters", () => {
 
 	test("snapshots from the agent are stored and shown clean", () => {
 		const parsed = PlayersSnapshotSchema.parse({
+			fetchedAt: 1,
 			max: 10,
 			online: 1,
 			players: [

@@ -159,7 +159,10 @@ describe("complimentary servers: config", () => {
 				.hetzner
 		).not.toBeNull();
 		expect(() =>
-			parseAdminServersConfig({ ...tokens, ADMIN_SERVERS_HETZNER_ENABLED: "true" })
+			parseAdminServersConfig({
+				...tokens,
+				ADMIN_SERVERS_HETZNER_ENABLED: "true",
+			})
 		).toThrow("ADMIN_SERVERS_HETZNER_ENABLED");
 	});
 
@@ -178,8 +181,8 @@ describe("complimentary servers: config", () => {
 	test("Hetzner needs a token; ADMIN_HETZNER_TOKEN wins over HCLOUD_TOKEN", () => {
 		const config = parseAdminServersConfig({
 			ADMIN_HETZNER_LOCATIONS: "FSN1, hel1",
-			ADMIN_SERVERS_HETZNER_ENABLED: "1",
 			ADMIN_HETZNER_TOKEN: "admin-token-not-real",
+			ADMIN_SERVERS_HETZNER_ENABLED: "1",
 			HCLOUD_TOKEN: "platform-token-not-real",
 		});
 		expect(config.hetzner).toMatchObject({

@@ -1,3 +1,4 @@
+import { GameServer } from "@alchemy/db/models/game-server.model";
 import {
 	fillGeneratedSecrets,
 	mergeVariables,
@@ -8,7 +9,6 @@ import {
 	AdminCreateServerInputSchema,
 	type AdminServerOptions,
 } from "@alchemy/shared/admin-servers";
-import { GameServer } from "@alchemy/db/models/game-server.model";
 import { getGame } from "@alchemy/shared/games";
 import { planSupportsGame } from "@alchemy/shared/plans";
 import type { Hono } from "hono";

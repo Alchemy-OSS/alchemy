@@ -14,10 +14,10 @@ import { checkEnv as check, splitList, envText as text } from "./config-values";
 export const ADMIN_SERVERS_ENV = {
 	agentApiUrl: "ADMIN_SERVERS_AGENT_API_URL",
 	azureSizes: "ADMIN_AZURE_SIZES",
+	hetznerEnabled: "ADMIN_SERVERS_HETZNER_ENABLED",
 	hetznerImage: "ADMIN_HETZNER_IMAGE",
 	hetznerLocations: "ADMIN_HETZNER_LOCATIONS",
 	hetznerServerTypes: "ADMIN_HETZNER_SERVER_TYPES",
-	hetznerEnabled: "ADMIN_SERVERS_HETZNER_ENABLED",
 	hetznerToken: "ADMIN_HETZNER_TOKEN",
 	max: "ADMIN_SERVERS_MAX",
 } as const;
