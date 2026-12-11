@@ -23,7 +23,7 @@ const LIVE_GAME_IDS = [
 
 describe("passed games", () => {
 	test("the passed list is exactly the twelve live games", () => {
-		expect([...PASSED_GAME_IDS]).toEqual(LIVE_GAME_IDS);
+		expect<string[]>([...PASSED_GAME_IDS]).toEqual(LIVE_GAME_IDS);
 		expect(new Set(PASSED_GAME_IDS).size).toBe(PASSED_GAME_IDS.length);
 	});
 

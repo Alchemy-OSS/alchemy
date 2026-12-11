@@ -107,7 +107,7 @@ describe("catalog", () => {
 
 	test("ids are appended after the four first games", () => {
 		expect(CoreGameIdSchema.options.slice(0, 4)).toEqual([...LEGACY_GAME_IDS]);
-		expect(CoreGameIdSchema.options.slice(4)).toEqual(NEW_GAMES);
+		expect<GameId[]>(CoreGameIdSchema.options.slice(4)).toEqual(NEW_GAMES);
 		expect(isLegacyGameId("tf2")).toBe(true);
 		expect(isLegacyGameId("gmod")).toBe(false);
 		expect(isLegacyGameId("nope")).toBe(false);
