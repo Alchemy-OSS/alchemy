@@ -35,6 +35,16 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
 	);
 }
 
+/**
+ * Every sheet floats as a card: held off the window's edges by a gap (8px on
+ * phones, 12px from md up) and clear of the phone's safe areas, with all four
+ * corners rounded and a border all round. A bottom sheet keeps clear of the
+ * left, right and bottom edges; a side sheet of the top, the bottom and its
+ * own edge.
+ */
+const FLOATING =
+	"rounded-xl border [--sheet-gap:0.5rem] md:[--sheet-gap:0.75rem] data-[side=bottom]:inset-x-(--sheet-gap) data-[side=top]:inset-x-(--sheet-gap) data-[side=left]:left-(--sheet-gap) data-[side=right]:right-(--sheet-gap) data-[side=bottom]:bottom-[calc(var(--sheet-gap)+env(safe-area-inset-bottom))] data-[side=left]:bottom-[calc(var(--sheet-gap)+env(safe-area-inset-bottom))] data-[side=right]:bottom-[calc(var(--sheet-gap)+env(safe-area-inset-bottom))] data-[side=top]:top-[calc(var(--sheet-gap)+env(safe-area-inset-top))] data-[side=left]:top-[calc(var(--sheet-gap)+env(safe-area-inset-top))] data-[side=right]:top-[calc(var(--sheet-gap)+env(safe-area-inset-top))]";
+
 function SheetContent({
 	className,
 	children,
@@ -50,7 +60,8 @@ function SheetContent({
 			<SheetOverlay />
 			<SheetPrimitive.Popup
 				className={cn(
-					"fixed z-50 flex flex-col bg-popover bg-clip-padding text-popover-foreground text-sm shadow-lg transition duration-400 ease-smooth data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=bottom]:inset-x-0 data-[side=top]:inset-x-0 data-[side=left]:inset-y-0 data-[side=right]:inset-y-0 data-[side=top]:top-0 data-[side=right]:right-0 data-[side=bottom]:bottom-0 data-[side=left]:left-0 data-[side=bottom]:h-auto data-[side=left]:h-full data-[side=right]:h-full data-[side=top]:h-auto data-[side=left]:w-3/4 data-[side=right]:w-3/4 data-[side=bottom]:border-t data-[side=left]:border-r data-[side=top]:border-b data-[side=right]:border-l data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-350 data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
+					"fixed z-50 flex flex-col bg-popover bg-clip-padding text-popover-foreground text-sm shadow-lg transition duration-400 ease-smooth data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:w-3/4 data-[side=right]:w-3/4 data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-350 data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
+					FLOATING,
 					className
 				)}
 				data-side={side}
