@@ -8,6 +8,10 @@ import {
 	withPlanAddonWebhooks,
 } from "./billing/plan-addon-webhooks";
 import { BillingService } from "./billing/service";
+import {
+	TransferWebhooks,
+	withTransferWebhooks,
+} from "./billing/transfer-webhooks";
 import { type AppConfig, loadConfig } from "./config";
 import { createCreditsServices } from "./credits";
 import { ENV } from "./env.server";
@@ -126,9 +130,13 @@ export async function createServices(
 			polarProducts: config.polarProducts,
 			...(sendResetPassword ? { sendResetPassword } : {}),
 			...(sendVerificationEmail ? { sendVerificationEmail } : {}),
-			webhooks: withPlanAddonWebhooks(
-				billing.webhookHandlers(),
-				new PlanAddonWebhooks({ queue, store })
+			// Transfer payments first: they are paid by the server's next owner.
+			webhooks: withTransferWebhooks(
+				withPlanAddonWebhooks(
+					billing.webhookHandlers(),
+					new PlanAddonWebhooks({ queue, store })
+				),
+				new TransferWebhooks({ billing, bus })
 			),
 		}
 	);

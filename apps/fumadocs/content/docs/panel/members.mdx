@@ -89,13 +89,47 @@ owner manages billing and can delete the server. The old owner stays on as a
 member with every permission except billing and delete. The new owner must be
 signed in with a verified email address and below their own server limit.
 
-<Callout title="Paid servers can't be transferred yet">
-  Billing has to stay with one person, so a server can only change owner when
-  nobody pays for it. A free trial, a server on a subscription or billed by the
-  hour, and a server still linked to the owner's payment details can't be
-  transferred. The Members card shows the reason instead of the **Transfer**
-  button.
+### Paid servers
+
+When a server has a paid plan, the new owner pays for it with their own payment
+details before it changes hands. The offer shows the price: the plan's monthly
+price with subscription billing, or its hourly rate with usage billing.
+
+1. The member clicks **Pay and accept** and completes the checkout. Until the
+   payment goes through, the Members card tells the owner it is waiting for the
+   member to pay, and the member can return to the checkout with **Continue to
+   payment**.
+2. Once the payment is confirmed, the server, its plan and its billing move to
+   the new owner in one step. Their own subscription pays for it from then on.
+3. The old owner's billing for the server ends:
+   - **Subscription:** their subscription is cancelled and the unused part of
+     the current period is refunded to them.
+   - **Usage billing:** the hours up to the handover are billed to them. If you
+     already pay for other servers by the hour, the server joins that usage
+     subscription right away and no checkout is needed. The old owner's usage
+     subscription ends only when no other server of theirs still uses it.
+
+If the offer is cancelled, declined or expires while a checkout is open, the
+server stays with its owner. A payment that arrives after that, or that was made
+by someone other than the member, is refunded in full.
+
+<Callout title="Add-ons and paid servers">
+  With subscription billing, remove the extra memory, extra servers and Static
+  IP before you transfer the server. You get the unused part of each refunded,
+  and the new owner can add them again. With usage billing, extra memory and the
+  Static IP move with the server and are billed to whoever owns it at the time.
 </Callout>
+
+Some servers can't be transferred. The Members card shows the reason instead of
+the **Transfer** button:
+
+- a free trial
+- an extra server, which belongs to its main server's plan
+- a server whose payment is not settled, or whose plan is being changed
+- a server that is still linked to the owner's payment details while billing is
+  off
+
+Free and complimentary servers move without any payment.
 
 ## Activity
 
@@ -104,7 +138,10 @@ Invitations, acceptances, permission changes, removals and members leaving are
 logged too (`members.invited`, `members.accepted`, `members.updated`,
 `members.removed`, `members.left`), and so are ownership transfers
 (`ownership.transfer_started`, `ownership.transfer_canceled`,
-`ownership.transfer_declined`, `ownership.transferred`).
+`ownership.transfer_declined`, `ownership.transfer_payment_started`,
+`ownership.transferred`), along with the end of the old owner's billing
+(`billing.transfer_settled`) and refunds of payments for a handover that did not
+happen (`billing.transfer_refunded`).
 
 ## Billing
 

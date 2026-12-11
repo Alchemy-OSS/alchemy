@@ -9,6 +9,7 @@ import { transferEmail } from "../src/lib/email";
 import { accessForUser } from "../src/services/access";
 import {
 	FORMER_OWNER_PERMISSIONS,
+	hasAddonSubscriptions,
 	nameConfirmed,
 	newTransfer,
 	pendingTransfer,
@@ -48,7 +49,7 @@ describe("ownership transfer: billing decides", () => {
 
 	test("billing off and nothing bound to a payer: allowed", () => {
 		const decision = transferBillingDecision("disabled", free);
-		expect(decision.allowed).toBe(true);
+		expect(decision.allowed && decision.payment).toBe("none");
 		// The update that changes the owner repeats these conditions.
 		expect(decision.allowed && decision.filter).toEqual({
 			"billing.checkoutId": null,
@@ -66,32 +67,112 @@ describe("ownership transfer: billing decides", () => {
 		expect(transferBillingDecision("disabled", {}).allowed).toBe(true);
 	});
 
-	test("subscription billing: refused with a clear message", () => {
-		const decision = transferBillingDecision("subscription", {
-			billing: { ...free.billing, mode: "subscription", subscriptionId: "sub" },
-		});
-		expect(decision.allowed).toBe(false);
-		expect(!decision.allowed && decision.message).toContain(
-			"owner's subscription"
-		);
-		// Also a free looking server while the platform sells subscriptions.
-		expect(refusal("subscription", free)).toBe("subscription");
-		// Also a subscription server after the platform turned billing off.
-		expect(
-			refusal("disabled", {
-				billing: { ...free.billing, mode: "subscription" },
-			})
-		).toBe("subscription");
+	const paid = (mode: "subscription" | "usage") => ({
+		billing: {
+			...free.billing,
+			mode,
+			polarCustomerId: "cus-owner",
+			subscriptionId: "sub-owner",
+		},
+		status: "active",
+		trial: null,
 	});
 
-	test("usage billing: refused", () => {
-		expect(refusal("usage", free)).toBe("usage");
+	test("subscription billing: the new owner pays, add-ons must be off", () => {
+		const decision = transferBillingDecision(
+			"subscription",
+			paid("subscription")
+		);
+		expect(decision.allowed && decision.payment).toBe("subscription");
+		// The switch repeats the binding and that no add-on is on.
+		expect(decision.allowed && decision.filter).toMatchObject({
+			"billing.mode": "subscription",
+			"billing.staticIpSubscriptionId": null,
+			"billing.subscriptionId": "sub-owner",
+			"planAddons.memorySubscriptionId": null,
+			"planAddons.serversCheckoutId": null,
+		});
+		for (const addon of [
+			{
+				billing: {
+					...paid("subscription").billing,
+					staticIpSubscriptionId: "ip",
+				},
+			},
+			{ planAddons: { memorySubscriptionId: "mem" } },
+			{ planAddons: { serversCheckoutId: "chk" } },
+		]) {
+			expect(
+				refusal("subscription", { ...paid("subscription"), ...addon })
+			).toBe("addons");
+		}
+		// A complimentary server on a billed platform moves without a payment.
+		const complimentary = transferBillingDecision("subscription", free);
+		expect(complimentary.allowed && complimentary.payment).toBe("none");
+		// A subscription server after the platform turned billing off.
+		expect(refusal("disabled", paid("subscription"))).toBe("payer_bound");
+	});
+
+	test("usage billing: the new owner pays, hourly add-ons move along", () => {
+		const decision = transferBillingDecision("usage", {
+			...paid("usage"),
+			billing: { ...paid("usage").billing, staticIpSubscriptionId: "ip" },
+		});
+		expect(decision.allowed && decision.payment).toBe("usage");
+		expect(decision.allowed && decision.filter).toMatchObject({
+			"billing.subscriptionId": "sub-owner",
+		});
+		expect(refusal("disabled", paid("usage"))).toBe("payer_bound");
+		// A server billed in another mode than the platform's.
+		expect(refusal("usage", paid("subscription"))).toBe("payer_bound");
+	});
+
+	test("a paid server that is unpaid, changing plan or an extra: refused", () => {
+		for (const mode of ["subscription", "usage"] as const) {
+			const server = paid(mode);
+			expect(
+				refusal(mode, {
+					...server,
+					billing: { ...server.billing, subscriptionId: null },
+				})
+			).toBe("unpaid");
+			expect(refusal(mode, { ...server, status: "pending_payment" })).toBe(
+				"unpaid"
+			);
+			expect(refusal(mode, { ...server, suspendedAt: new Date(0) })).toBe(
+				"unpaid"
+			);
+			expect(refusal(mode, { ...server, pendingPlanId: "blaze" })).toBe(
+				"plan_change"
+			);
+			expect(
+				refusal(mode, {
+					...server,
+					billing: { ...server.billing, pendingUpgradePlanId: "blaze" },
+				})
+			).toBe("plan_change");
+			expect(refusal(mode, { ...server, extraServerOf: "main" })).toBe(
+				"extra_server"
+			);
+			expect(refusal(mode, { ...free, extraServerOf: "main" })).toBe(
+				"extra_server"
+			);
+		}
+		// Billing off: an extra server is just a free server.
+		expect(refusal("disabled", { ...free, extraServerOf: "main" })).toBeNull();
+	});
+
+	test("add-on subscriptions are detected on either document part", () => {
+		expect(hasAddonSubscriptions(free)).toBe(false);
 		expect(
-			refusal("usage", { billing: { ...free.billing, mode: "usage" } })
-		).toBe("usage");
+			hasAddonSubscriptions({ planAddons: { memoryCheckoutId: "c" } })
+		).toBe(true);
 		expect(
-			refusal("disabled", { billing: { ...free.billing, mode: "usage" } })
-		).toBe("usage");
+			hasAddonSubscriptions({ billing: { staticIpCheckoutId: "c" } })
+		).toBe(true);
+		expect(hasAddonSubscriptions({ planAddons: { extraMemoryGb: 0 } })).toBe(
+			false
+		);
 	});
 
 	test("a free trial server: refused in every mode", () => {
@@ -170,6 +251,9 @@ describe("ownership transfer: states", () => {
 	test("a new transfer expires like an invite", () => {
 		const transfer = newTransfer(ADMIN, now);
 		expect(transfer.toUserId).toBe(ADMIN);
+		// Each offer has its own id, which a transfer checkout names.
+		expect(transfer.id).toBeString();
+		expect(newTransfer(ADMIN, now).id).not.toBe(transfer.id);
 		expect(transfer.startedAt).toEqual(now);
 		expect(transfer.expiresAt.getTime() - now.getTime()).toBe(INVITE_TTL_MS);
 	});
