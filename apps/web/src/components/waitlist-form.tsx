@@ -1,6 +1,9 @@
 "use client";
 
-import { JoinWaitlistInputSchema } from "@alchemy/shared/availability";
+import {
+	type JoinWaitlistInput,
+	JoinWaitlistInputSchema,
+} from "@alchemy/shared/availability";
 import type { GameId } from "@alchemy/shared/games";
 import { LOCATIONS, type LocationId, type PlanId } from "@alchemy/shared/plans";
 import { TURNSTILE_ACTIONS } from "@alchemy/shared/turnstile";
@@ -19,9 +22,11 @@ import { isImeComposing } from "@/lib/ime";
 import { useFeatures } from "@/lib/use-billing";
 
 /**
- * Waitlist sign-up for a plan sold out in an open region (v5 B3). The
- * email is prefilled from the session; Turnstile runs when configured.
- * The API answers `{ ok: true }` whether or not the email was listed.
+ * Waitlist sign-up for a plan sold out in an open region (v5 B3), or for
+ * the sign-up page while sign-ups are paused (`reason` "signups_paused",
+ * no plan). The email is prefilled from the session; Turnstile runs when
+ * configured. The API answers `{ ok: true }` whether or not the email was
+ * listed.
  */
 export function WaitlistForm({
 	location,
@@ -29,10 +34,16 @@ export function WaitlistForm({
 	gameId,
 	title,
 	focusOnMount = false,
+	reason = "sold_out",
+	doneText,
 }: {
 	location: LocationId;
-	/** The sold-out plan. */
-	planId: PlanId;
+	/** The sold-out plan (none for "signups_paused"). */
+	planId?: PlanId;
+	/** Why the person waits; "signups_paused" on the sign-up page. */
+	reason?: JoinWaitlistInput["reason"];
+	/** Text shown once listed; defaults to the sold-out plan's sentence. */
+	doneText?: string;
 	gameId?: GameId;
 	/** Heading above the form; defaults to the region. */
 	title?: string;
@@ -73,7 +84,7 @@ export function WaitlistForm({
 				gameId,
 				location,
 				planId,
-				reason: "sold_out",
+				reason,
 				turnstileToken: token ?? undefined,
 			});
 			if (!parsed.success) {
@@ -87,7 +98,7 @@ export function WaitlistForm({
 			setError(null);
 			join.mutate(parsed.data);
 		},
-		[email, gameId, join, location, planId, siteKey, token]
+		[email, gameId, join, location, planId, reason, siteKey, token]
 	);
 	const onEmailKeyDown = useCallback(
 		(event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -122,8 +133,8 @@ export function WaitlistForm({
 			>
 				<CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0" />
 				<span>
-					You're on the list. We'll email {email.trim()} when this plan is back
-					in {city}.
+					{doneText ??
+						`You're on the list. We'll email ${email.trim()} when this plan is back in ${city}.`}
 				</span>
 			</p>
 		);

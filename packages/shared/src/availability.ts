@@ -190,22 +190,28 @@ export type CapacityUnavailableDetails = z.infer<
 /**
  * Reasons stored on waitlist entries. "region_coming_soon" belongs to
  * entries written before only Europe was offered (7 Dec 2026); new entries
- * are always "sold_out" ({@link JoinWaitlistInputSchema}).
+ * are "sold_out" or "signups_paused" ({@link JoinWaitlistInputSchema}).
  */
-export const WaitlistReasonSchema = z.enum(["region_coming_soon", "sold_out"]);
+export const WaitlistReasonSchema = z.enum([
+	"region_coming_soon",
+	"signups_paused",
+	"sold_out",
+]);
 export type WaitlistReason = z.infer<typeof WaitlistReasonSchema>;
 
 /**
  * `POST /api/waitlist` (public; one entry per email × location × plan):
- * the plan is sold out in an open region.
+ * the plan is sold out in an open region ("sold_out"), or sign-ups are
+ * paused (`SIGNUPS_PAUSED`) and the person wants to hear when they open
+ * ("signups_paused", no plan).
  */
 export const JoinWaitlistInputSchema = z.object({
 	email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
 	gameId: GameIdSchema.optional(),
 	location: LocationIdSchema,
-	/** The sold-out plan (required; checked by the API). */
+	/** The sold-out plan (required for "sold_out", absent for "signups_paused"; checked by the API). */
 	planId: PlanIdSchema.optional(),
-	reason: z.literal("sold_out"),
+	reason: z.enum(["sold_out", "signups_paused"]),
 	/** Required when Turnstile is configured. */
 	turnstileToken: TurnstileTokenSchema.optional(),
 });

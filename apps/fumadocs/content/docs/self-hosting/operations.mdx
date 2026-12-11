@@ -144,6 +144,26 @@ Platform stack deploy the variable is `PLATFORM_API_ENV_SERVER_STARTS_PAUSED`
 (the stack forwards it only under that name): set it to `1` and deploy to
 pause, unset it and deploy again to end the pause.
 
+## Pausing sign-ups
+
+Set `SIGNUPS_PAUSED=1` on the API and restart it to stop new accounts while
+the rest of the platform keeps running. Only `1` turns the switch on; unset or
+`0` is off, and it is read once at boot. The Platform stack passes the
+variable through under its plain name.
+
+While it is on:
+
+- `POST /api/auth/sign-up/email` answers `403` with the code
+  `signups_paused` and the text "Sign-ups are closed during the preview.",
+  as JSON with the API's normal CORS headers, so a browser can read it.
+- `GET /api/catalog` says `features.signupsPaused: true`. The web sign-up page
+  then shows that sentence and the waitlist form instead of the sign-up form,
+  and keeps the link to sign in. Waitlist entries from that page have the
+  reason `signups_paused` and no plan; `GET /api/admin/waitlist` lists them
+  with the others.
+- Existing accounts sign in, verify their address and reset their password as
+  usual.
+
 ## Image digests
 
 Every catalog game image is pinned by digest in

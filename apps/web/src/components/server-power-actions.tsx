@@ -17,7 +17,14 @@ import {
 	showPowerAction,
 } from "@/lib/server-cache";
 import { isTransitional } from "@/lib/server-status";
+import {
+	PAUSED_SHORT_TEXT,
+	startsHidden,
+	startsPausedFor,
+	withoutStarts,
+} from "@/lib/starts-paused-view";
 import { trialHoursUsedUp } from "@/lib/trial";
+import { useFeatures } from "@/lib/use-billing";
 
 const ACTIONS = {
 	restart: { icon: RotateCw, label: "Restart", variant: "outline" },
@@ -74,6 +81,7 @@ export function ServerPowerActions({
 	size?: "sm" | "default";
 }) {
 	const queryClient = useQueryClient();
+	const paused = startsPausedFor(useFeatures(), server);
 	// The context is what puts the card back when the request fails.
 	const mutation = useMutation<
 		GameServerDto | null,
@@ -114,13 +122,18 @@ export function ServerPowerActions({
 		);
 	}
 
-	const actions = availableActions(server);
+	const offered = availableActions(server);
+	const actions = withoutStarts(offered, paused);
+	if (startsHidden(offered, paused) && !actions.length) {
+		return <PausedNote />;
+	}
 	if (!actions.length) {
 		return null;
 	}
 
 	return (
 		<div className="flex items-center gap-1.5">
+			{startsHidden(offered, paused) ? <PausedNote /> : null}
 			{actions.map((action) => (
 				<PowerButton
 					action={action}
@@ -133,6 +146,11 @@ export function ServerPowerActions({
 			))}
 		</div>
 	);
+}
+
+/** In place of Start, Restart and Wake while starts are paused. */
+function PausedNote() {
+	return <p className="text-muted-foreground text-xs">{PAUSED_SHORT_TEXT}</p>;
 }
 
 function PowerButton({

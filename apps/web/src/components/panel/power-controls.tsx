@@ -34,7 +34,14 @@ import { useCallback, useRef, useState } from "react";
 import { READY_IN } from "@/lib/copy";
 import { canForceKill, visiblePowerActions } from "@/lib/panel/live-state";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
+import {
+	SERVER_PAUSED_TEXT,
+	startsHidden,
+	startsPausedFor,
+	withoutStarts,
+} from "@/lib/starts-paused-view";
 import { trialHoursUsedUp } from "@/lib/trial";
+import { useFeatures } from "@/lib/use-billing";
 
 import { GetHelp, GetHelpMenuItems } from "./get-help";
 import { agentAvailable, usePanel } from "./panel-context";
@@ -83,6 +90,15 @@ function PowerButton({
 	);
 }
 
+/** In place of Start, Restart and Wake while starts are paused. */
+function PausedNote() {
+	return (
+		<p className="max-w-sm text-muted-foreground text-xs">
+			{SERVER_PAUSED_TEXT}
+		</p>
+	);
+}
+
 /**
  * The icon-only set for the stuck tab strip: the everyday actions (Start,
  * Restart, Stop, Wake) and nothing that needs a confirmation.
@@ -98,11 +114,16 @@ export function CompactPowerControls() {
 		[runPower]
 	);
 	const onWake = useCallback(() => runWake(), [runWake]);
+	const paused = startsPausedFor(useFeatures(), server);
 
 	if (!can("power")) {
 		return null;
 	}
 	if (server.status === "hibernated") {
+		if (paused) {
+			// The full controls in the header carry the pause sentence.
+			return null;
+		}
 		return (
 			<Button
 				aria-label="Wake"
@@ -119,7 +140,10 @@ export function CompactPowerControls() {
 	if (server.status !== "active" || !agentAvailable(server)) {
 		return null;
 	}
-	const visible = visiblePowerActions(socket.powerState ?? server.powerState);
+	const visible = withoutStarts(
+		visiblePowerActions(socket.powerState ?? server.powerState),
+		paused
+	);
 	return (
 		<div className="flex items-center gap-0.5">
 			{POWER_BUTTONS.filter((b) => visible.includes(b.action)).map((b) => (
@@ -163,6 +187,7 @@ export function PowerControls() {
 	}, []);
 
 	const powerState = socket.powerState ?? server.powerState;
+	const paused = startsPausedFor(useFeatures(), server);
 
 	const onRun = useCallback(
 		(action: PowerAction) => {
@@ -207,6 +232,15 @@ export function PowerControls() {
 		return <GetHelp />;
 	}
 
+	if (server.status === "hibernated" && paused) {
+		return (
+			<div className="flex flex-wrap items-center gap-1.5">
+				<PausedNote />
+				<GetHelp />
+			</div>
+		);
+	}
+
 	if (server.status === "hibernated" || server.status === "suspended") {
 		return (
 			<div className="flex flex-wrap items-center gap-1.5">
@@ -237,9 +271,9 @@ export function PowerControls() {
 		return <GetHelp />;
 	}
 
-	const visible = POWER_BUTTONS.filter((b) =>
-		visiblePowerActions(powerState).includes(b.action)
-	);
+	const offered = visiblePowerActions(powerState);
+	const shownActions = withoutStarts(offered, paused);
+	const visible = POWER_BUTTONS.filter((b) => shownActions.includes(b.action));
 	const killable = canForceKill(powerState);
 
 	return (
@@ -249,6 +283,7 @@ export function PowerControls() {
 				ref={groupRef}
 				tabIndex={-1}
 			>
+				{startsHidden(offered, paused) ? <PausedNote /> : null}
 				{visible.map((b) => (
 					<PowerButton
 						action={b}

@@ -19,6 +19,8 @@ import {
 } from "@/lib/panel/console-view";
 import { consoleConnection } from "@/lib/panel/console-view-connection";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
+import { startsPausedFor } from "@/lib/starts-paused-view";
+import { useFeatures } from "@/lib/use-billing";
 
 import { usePanel } from "../panel-context";
 
@@ -45,6 +47,7 @@ export function ConnectionStatus() {
 		reconnectAttempt: socket.reconnectAttempt,
 		status: socket.status,
 	});
+	const paused = startsPausedFor(useFeatures(), server);
 	const [starting, setStarting] = useState(false);
 	const onStart = useCallback(async () => {
 		setStarting(true);
@@ -78,7 +81,8 @@ export function ConnectionStatus() {
 					Retry
 				</Button>
 			) : null}
-			{connection.canStart && can("power") ? (
+			{/* While starts are paused the panel header says so in place of Start. */}
+			{connection.canStart && can("power") && !paused ? (
 				<Button
 					disabled={starting}
 					onClick={onStart}
