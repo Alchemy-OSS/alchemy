@@ -24,8 +24,8 @@ import {
 	STEAM_RUNNER_IMAGE_TAG_PLACEHOLDER,
 } from "./game-template-runner";
 import { GameTemplateSchema } from "./game-template-schema";
-import { gameTier, isCommunityGame } from "./game-tier";
 import { compileTemplate, templateProblems } from "./game-templates";
+import { gameTier, isCommunityGame } from "./game-tier";
 import {
 	CoreGameIdSchema,
 	DEFAULT_CONTAINER_PIDS_LIMIT,

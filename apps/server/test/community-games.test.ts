@@ -19,7 +19,7 @@ import {
 	STEAM_RUNNER_ENV,
 } from "@alchemy/shared/game-template-runner";
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
-import { GAME_LIST, type GameId, GAMES } from "@alchemy/shared/games";
+import { GAME_LIST, GAMES, type GameId } from "@alchemy/shared/games";
 import { PASSED_GAME_IDS } from "@alchemy/shared/games-passed";
 import { GAME_TEMPLATE_IDS } from "@alchemy/shared/templates/index";
 
@@ -53,6 +53,8 @@ function thrown(fn: () => unknown): unknown {
 	}
 	throw new Error("expected a throw");
 }
+
+const DIGITS = /^\d+$/;
 
 describe("games off the passed list", () => {
 	test("the template games are registered but not offered", () => {
@@ -138,7 +140,7 @@ describe("games off the passed list", () => {
 				variables: new Map(),
 			});
 			expect(isPlaceholderImage(config.image)).toBe(true);
-			expect(config.env[STEAM_RUNNER_ENV.appId]).toMatch(/^\d+$/);
+			expect(config.env[STEAM_RUNNER_ENV.appId]).toMatch(DIGITS);
 			expect(config.env[STEAM_RUNNER_ENV.launch]).toBeTruthy();
 		}
 	});

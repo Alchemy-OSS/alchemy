@@ -121,16 +121,16 @@ const SteamRuntimeSchema = z.strictObject({
 	/** Fixed env of the game process (`LD_LIBRARY_PATH`). Never a customer value. */
 	env: TemplateEnvSchema.optional(),
 	kind: z.literal("steam"),
-	/**
-	 * Which build SteamCMD downloads. `windows` runs in the wine runner
-	 * image (for servers without a Linux build). Absent = `linux`.
-	 */
-	platform: z.enum(["linux", "windows"]).optional(),
 	/** The launch line as a list of arguments (see `launchArgsProblems`). */
 	launch: z
 		.array(z.string().min(1).max(LAUNCH_ARG_MAX_CHARS))
 		.min(1)
 		.max(MAX_LAUNCH_ARGS),
+	/**
+	 * Which build SteamCMD downloads. `windows` runs in the wine runner
+	 * image (for servers without a Linux build). Absent = `linux`.
+	 */
+	platform: z.enum(["linux", "windows"]).optional(),
 	/** Folder inside the data folder the game is started from. */
 	workdir: z.string().max(128).regex(WORKDIR).optional(),
 });
