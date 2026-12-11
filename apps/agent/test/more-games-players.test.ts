@@ -1,11 +1,13 @@
 /**
- * More games: player lists by game family, the A2S query target of the
- * generic games and the simulated game's console dialect.
+ * More games: player lists by game family (the A2S list of Rust, Valheim
+ * and Project Zomboid against a local Steam query server), the A2S query
+ * target of the generic games and the simulated game's console dialect.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { GAME_LIST, GAMES } from "@alchemy/shared/games";
 import type { PowerState } from "@alchemy/shared/protocol";
+import { ADVERTISED_FEATURES } from "../src/agent";
 import { ConsoleBuffer } from "../src/console";
 import {
 	bannedUserCfgFor,
@@ -15,10 +17,25 @@ import {
 import { PlayerTracker } from "../src/players";
 import type { RuntimeExecResult } from "../src/runtime/types";
 import { queryTarget } from "../src/stats";
+import { fakeA2sServer, infoReply, playersReply } from "./a2s-packets";
 import { configOf } from "./game-config";
 import { tempDir } from "./helpers";
 
 const STATUS_FLAVOR = "tf2" as const;
+
+/** S2A_INFO fields shared by the A2S cases (counts set per test). */
+const INFO = {
+	appId: 252_490,
+	bots: 0,
+	folder: "rust",
+	game: "Rust",
+	gamePort: 28_015,
+	keywords: "mp100,cp0,pt0,qp0,v2575",
+	map: "Procedural Map",
+	name: "Alchemy test server",
+	steamId: 90_000_000_000_000_001n,
+	version: "2575",
+};
 
 function fakeGame(roster: FakeRoster) {
 	const consoleBuffer = new ConsoleBuffer(() => undefined);
@@ -88,17 +105,159 @@ describe("players by game family", () => {
 		});
 	}
 
-	test("every generic game reports the unsupported snapshot and sends nothing", async () => {
-		for (const definition of GAME_LIST.filter((g) => g.family === "generic")) {
-			const roster = new FakeRoster({
-				dir,
-				flavor: "generic",
-				maxPlayers: 8,
+	/** How each generic game answers the player list. */
+	const GENERIC_QUERY = {
+		palworld: "none",
+		"project-zomboid": "a2s",
+		rust: "a2s",
+		satisfactory: "none",
+		terraria: "none",
+		valheim: "a2s",
+	} as const;
+	type GenericId = keyof typeof GENERIC_QUERY;
+	const A2S_GAMES = (Object.keys(GENERIC_QUERY) as GenericId[]).filter(
+		(id) => GENERIC_QUERY[id] === "a2s"
+	);
+
+	function a2sTracker(gameId: GenericId, queryPort: number) {
+		const roster = new FakeRoster({ dir, flavor: "generic", maxPlayers: 8 });
+		const { game, sent } = fakeGame(roster);
+		const tracker = new PlayerTracker({
+			config: () => configOf(GAMES[gameId], { queryPort }),
+			emit: () => undefined,
+			game,
+			runtime: processRuntime,
+		});
+		return { sent, tracker };
+	}
+
+	test("the agent tells the control plane it lists generic games over A2S", () => {
+		expect(ADVERTISED_FEATURES).toContain("players-a2s");
+	});
+
+	test("the generic games and how each one lists players", () => {
+		const generic: string[] = GAME_LIST.filter(
+			(g) => g.family === "generic"
+		).map((g) => g.id);
+		expect(generic.sort()).toEqual(Object.keys(GENERIC_QUERY).sort());
+		for (const [id, query] of Object.entries(GENERIC_QUERY)) {
+			expect(configOf(GAMES[id as GenericId]).query).toBe(query);
+		}
+	});
+
+	for (const gameId of A2S_GAMES) {
+		test(`${gameId} lists names, score and time from A2S and sends no command`, async () => {
+			const server = await fakeA2sServer({
+				info: infoReply({ ...INFO, max: 32, players: 2 }),
+				players: playersReply([
+					{ duration: 754.6, name: "Jürgen", score: 12 },
+					{ duration: 30, name: "Night Owl", score: 0 },
+				]),
 			});
+			try {
+				const { sent, tracker } = a2sTracker(gameId, server.port);
+				const snapshot = await tracker.list();
+				expect(snapshot).toMatchObject({
+					max: 32,
+					online: 2,
+					source: "a2s",
+					supported: true,
+				});
+				expect(
+					snapshot.players.map((p) => [p.name, p.score, p.durationSeconds])
+				).toEqual([
+					["Jürgen", 12, 755],
+					["Night Owl", 0, 30],
+				]);
+				expect(sent).toEqual([]);
+				// Both queries went through the challenge handshake.
+				expect(server.requests.filter((t) => t === 0x54)).toHaveLength(2);
+				expect(server.requests.filter((t) => t === 0x55)).toHaveLength(2);
+			} finally {
+				server.close();
+			}
+		});
+	}
+
+	test("rust: a full server's list arrives in one datagram", async () => {
+		const many = Array.from({ length: 60 }, (_, i) => ({
+			duration: 60 * i,
+			name: `survivor${i}`,
+			score: i,
+		}));
+		const server = await fakeA2sServer({
+			info: infoReply({ ...INFO, max: 100, players: 60 }),
+			players: playersReply(many),
+		});
+		try {
+			const snapshot = await a2sTracker("rust", server.port).tracker.list();
+			expect(snapshot).toMatchObject({ max: 100, online: 60, supported: true });
+			expect(snapshot.players).toHaveLength(60);
+			expect(snapshot.players[59]).toMatchObject({
+				durationSeconds: 3540,
+				name: "survivor59",
+				score: 59,
+			});
+		} finally {
+			server.close();
+		}
+	});
+
+	test("valheim: blank names give the count and no rows", async () => {
+		const server = await fakeA2sServer({
+			info: infoReply({ ...INFO, max: 10, players: 3 }),
+			players: playersReply([
+				{ duration: 5, name: "", score: 0 },
+				{ duration: 6, name: "", score: 0 },
+				{ duration: 7, name: "", score: 0 },
+			]),
+		});
+		try {
+			expect(
+				await a2sTracker("valheim", server.port).tracker.list()
+			).toMatchObject({
+				max: 10,
+				online: 3,
+				players: [],
+				source: "a2s",
+				supported: true,
+			});
+		} finally {
+			server.close();
+		}
+	});
+
+	test("an A2S game that does not answer reports the unsupported snapshot", async () => {
+		// A socket that never replies: both queries time out (2 s).
+		const silent = await Bun.udpSocket({
+			hostname: "127.0.0.1",
+			socket: { data: () => undefined },
+		});
+		try {
+			const started = Date.now();
+			const { sent, tracker } = a2sTracker("project-zomboid", silent.port);
+			expect(await tracker.list()).toMatchObject({
+				players: [],
+				source: "none",
+				supported: false,
+			});
+			expect(Date.now() - started).toBeLessThan(4000);
+			expect(sent).toEqual([]);
+		} finally {
+			silent.close();
+		}
+	}, 10_000);
+
+	test("generic games without an A2S query report the unsupported snapshot and send nothing", async () => {
+		for (const [id, query] of Object.entries(GENERIC_QUERY)) {
+			if (query === "a2s") {
+				continue;
+			}
+			const roster = new FakeRoster({ dir, flavor: "generic", maxPlayers: 8 });
 			roster.handle("join Someone");
 			const { game, sent } = fakeGame(roster);
 			const tracker = new PlayerTracker({
-				config: () => configOf(definition),
+				config: () => configOf(GAMES[id as GenericId]),
 				emit: () => undefined,
 				game,
 				runtime: processRuntime,

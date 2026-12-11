@@ -270,6 +270,11 @@ export function PlayersView({
 			server.status === "active"
 				? "The game isn't running, or it has not reported its players."
 				: "The player list is available while the server is online.";
+	} else if (snapshot && snapshot.online > 0) {
+		// A count without names (Valheim sends blank names over A2S).
+		emptyTitle = `${snapshot.online} ${snapshot.online === 1 ? "player" : "players"} online`;
+		emptyBody =
+			"The game reports how many players are online, but not their names.";
 	}
 
 	return (

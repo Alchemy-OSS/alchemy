@@ -27,12 +27,23 @@ The list refreshes live while the tab is open, and at least every 30 seconds.
 | Minecraft Bedrock | `list` on the console | — |
 | TF2, CS2 | Steam A2S player query, enriched with the console's `status` output | Score, time connected, ping, SteamID |
 | Garry's Mod, Left 4 Dead 2 | Steam A2S player query, enriched with the console's `status` output | Score, time connected, ping, SteamID |
+| Rust, Project Zomboid | Steam A2S player query on the query port | Score, time connected |
+| Valheim | Steam A2S query on the query port: the count only | None |
 
-Rust, Valheim, Palworld, Terraria, Satisfactory and Project Zomboid
-servers have no Players tab: these games don't report who is online.
+Valheim reports how many players are online but not their names, so its tab shows
+the count without a list. It also needs **List publicly** on; see
+[Valheim](/docs/games/valheim#sleep-and-wake). Rust and Project Zomboid list the
+names the game reports. When a game counts more players than it names, the tab
+says how many are not shown. If the game does not answer the Steam query, the tab
+shows no list.
+
+Palworld, Satisfactory and Terraria servers have no Players tab. Palworld only
+reports players through its admin REST API, Satisfactory uses its own query
+protocol, and Terraria has no query at all.
 
 The list is only available while the game is running. Servers deployed before
-player lists existed answer "Redeploy the server to update its agent"; a
+player lists existed, and Rust, Valheim and Project Zomboid servers deployed
+before their lists, answer "Redeploy the server to update its agent"; a
 **Redeploy** (or the next wake) fixes that.
 
 ## Actions
@@ -48,10 +59,11 @@ player lists existed answer "Redeploy the server to update its agent"; a
 Kick and ban ask for a reason first. You can also add a player who isn't online to
 the whitelist or the operators by name.
 
-Rust, Valheim, Palworld, Terraria, Satisfactory and Project Zomboid have no
-player actions in the panel. Use the game's own admin commands instead; on
-Terraria you can type `kick <name>` and `ban <name>` in the
-[console](/docs/panel/console).
+The Rust, Valheim and Project Zomboid lists are read-only: they have no player
+actions and no **Message everyone**. Rust, Valheim, Palworld, Terraria,
+Satisfactory and Project Zomboid have no player actions in the panel. Use the
+game's own admin commands instead; on Terraria you can type `kick <name>` and
+`ban <name>` in the [console](/docs/panel/console).
 
 <Callout type="info">
   Names and SteamIDs are checked against strict patterns, and reasons are stripped of
@@ -81,6 +93,7 @@ the [file manager](/docs/panel/files); Minecraft reloads them on the next
 ## Mobile app
 
 The mobile app has a **Players** tab with the online list and a **Kick** button per
-player.
+player. For Rust and Project Zomboid it shows the names only, and for Valheim the
+count.
 
 See the [Players API](/docs/api/players) for the endpoints.

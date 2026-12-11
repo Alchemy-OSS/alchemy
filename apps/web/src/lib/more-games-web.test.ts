@@ -31,7 +31,16 @@ import {
 	suggestedPrompts,
 } from "./panel/game-helpers";
 import { supportsMods, workshopDescription, workshopLink } from "./panel/mods";
-import { actionInput, nameFormActions, rowActions } from "./panel/players";
+import {
+	actionInput,
+	nameFormActions,
+	noPlayerListText,
+	playersOnlineText,
+	playersReadOnly,
+	rowActions,
+	showsA2sColumns,
+	unnamedPlayersText,
+} from "./panel/players";
 import { isImportableWorldFile, worldFileAccept } from "./panel/worlds";
 import {
 	autoWakeBlockedReason,
@@ -166,14 +175,52 @@ describe("more games: console", () => {
 });
 
 describe("more games: players, tabs and worlds", () => {
-	test("generic games have no player list and no actions", () => {
+	test("generic games list players only where they answer A2S, and have no actions", () => {
+		const listed = GENERIC_GAMES.filter((game) => gameHasPlayerList(game.id))
+			.map((game) => game.id)
+			.sort();
+		expect(listed).toEqual(["project-zomboid", "rust", "valheim"]);
 		for (const game of GENERIC_GAMES) {
-			expect(gameHasPlayerList(game.id)).toBe(false);
-			// No Players tab at all, so nothing promises a list.
-			expect(gameHasTab(game, "players")).toBe(false);
+			expect(gameHasPlayerList(game.id)).toBe(game.query === "a2s");
+			// No list, no Players tab, so nothing promises one.
+			expect(gameHasTab(game, "players")).toBe(game.query === "a2s");
+			// A read-only list: score and time from A2S, no ping, no action.
+			expect(playersReadOnly(game.id)).toBe(true);
+			expect(showsA2sColumns(game.id)).toBe(true);
 			expect(rowActions(game.id)).toEqual([]);
 			expect(nameFormActions(game.id)).toEqual([]);
 		}
+		for (const gameId of ["palworld", "satisfactory", "terraria"] as const) {
+			expect(gameHasTab(GAMES[gameId], "players")).toBe(false);
+		}
+		expect(playersReadOnly("tf2")).toBe(false);
+		expect(playersReadOnly("minecraft-java")).toBe(false);
+		expect(showsA2sColumns("tf2")).toBe(true);
+		expect(showsA2sColumns("minecraft-bedrock")).toBe(false);
+	});
+
+	test("a count without names is said as a count, never as rows", () => {
+		expect(unnamedPlayersText(0, 0)).toBeNull();
+		expect(unnamedPlayersText(3, 3)).toBeNull();
+		// Bots can make the list longer than the count.
+		expect(unnamedPlayersText(2, 4)).toBeNull();
+		expect(unnamedPlayersText(3, 0)).toBe(
+			"The game reports how many players are online, but not their names."
+		);
+		expect(unnamedPlayersText(3, 2)).toBe(
+			"1 more player is online, but the game does not report the name."
+		);
+		expect(unnamedPlayersText(5, 2)).toBe(
+			"3 more players are online, but the game does not report their names."
+		);
+		expect(playersOnlineText(1)).toBe("1 player online");
+		// A list over A2S alone says why it is empty while the game runs.
+		expect(noPlayerListText("rust")).toContain("answers the Steam query");
+		expect(noPlayerListText("valheim")).toContain("List publicly");
+		expect(noPlayerListText("tf2")).toBe(
+			"The player list is available while the game is running."
+		);
+		expect(playersOnlineText(4)).toBe("4 players online");
 	});
 
 	test("new Source games act like TF2", () => {
@@ -209,7 +256,8 @@ describe("more games: players, tabs and worlds", () => {
 			expect(gameHasTab(GAMES[gameId], "worlds")).toBe(false);
 		}
 		expect(gameHasTab(GAMES.rust, "console")).toBe(true);
-		expect(gameHasTab(GAMES.rust, "players")).toBe(false);
+		expect(gameHasTab(GAMES.rust, "players")).toBe(true);
+		expect(gameHasTab(GAMES.terraria, "players")).toBe(false);
 		expect(gameHasTab(GAMES["minecraft-java"], "players")).toBe(true);
 	});
 

@@ -74,6 +74,7 @@ export const ADVERTISED_FEATURES: readonly AgentFeature[] = [
 	"backup-changes",
 	"hung-detect",
 	"databases",
+	"players-a2s",
 ];
 
 export interface Agent {

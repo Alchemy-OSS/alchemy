@@ -105,6 +105,12 @@ export const AGENT_FEATURES = [
 	 * dumps every database before a backup.
 	 */
 	"databases",
+	/**
+	 * `players.list` answers for the `generic` games with an A2S query
+	 * (Rust, Valheim, Project Zomboid). Older agents answer them with the
+	 * unsupported snapshot, so the control plane asks for a redeploy instead.
+	 */
+	"players-a2s",
 ] as const;
 export type AgentFeature = (typeof AGENT_FEATURES)[number];
 

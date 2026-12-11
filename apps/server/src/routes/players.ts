@@ -1,4 +1,6 @@
+import { GAMES } from "@alchemy/shared/games";
 import {
+	gameHasPlayerList,
 	PLAYER_LIST_FILES,
 	PlayerActionError,
 	PlayerActionInputSchema,
@@ -71,13 +73,23 @@ export function createPlayerRoutes(deps: AppDeps) {
 			"players",
 			Effect.gen(function* () {
 				const c = yield* HonoContext;
-				const { serverId } = yield* CurrentServer;
+				const { server, serverId } = yield* CurrentServer;
 				const { bus, hub } = yield* AgentTunnel;
-				if (!hub.isConnected(serverId)) {
+				if (!(gameHasPlayerList(server.gameId) && hub.isConnected(serverId))) {
 					return c.json(emptySnapshot());
 				}
 				if (!hub.hasFeature(serverId, "players")) {
 					return yield* Effect.fail(failureFromHttp(agentOutdated("players")));
+				}
+				// An agent from before the A2S lists answers a Rust, Valheim or
+				// Project Zomboid server with "unsupported": ask for a redeploy.
+				if (
+					GAMES[server.gameId].family === "generic" &&
+					!hub.hasFeature(serverId, "players-a2s")
+				) {
+					return yield* Effect.fail(
+						failureFromHttp(agentOutdated("players-a2s"))
+					);
 				}
 				const snapshot = yield* attempt(() =>
 					hub.call(serverId, "players.list", {}).then(

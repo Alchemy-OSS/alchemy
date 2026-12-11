@@ -8,7 +8,8 @@ import type { CrashSignature } from "./crashes";
  *
  * The agent already asks the game for its player list every
  * `PLAYERS_POLL_INTERVAL_MS` (RCON or console `list` for Minecraft, A2S plus
- * console `status` for Source games, see `@alchemy/shared/players`). Those
+ * console `status` for Source games, A2S alone for Rust, Valheim and
+ * Project Zomboid, see `@alchemy/shared/players`). Those
  * answers come from the game's main loop, so a game that stops answering
  * them while its process still runs is hung. The agent counts a check as
  * failed when a player poll of a running game gets no answer, but only

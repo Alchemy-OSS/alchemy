@@ -1,5 +1,9 @@
 import { getGame } from "@alchemy/shared/games";
-import type { Player, PlayersSnapshot } from "@alchemy/shared/players";
+import {
+	PLAYERS_MAX,
+	type Player,
+	type PlayersSnapshot,
+} from "@alchemy/shared/players";
 import type { GameRuntimeConfig, PowerState } from "@alchemy/shared/protocol";
 import { PLAYERS_POLL_INTERVAL_MS } from "@alchemy/shared/protocol";
 import type { ConsoleBuffer, LineCapture } from "./console";
@@ -14,7 +18,12 @@ import {
 	playersFromStatus,
 	statusReplyVerdict,
 } from "./players-parse";
-import { queryA2sInfo, queryA2sPlayers } from "./query/a2s";
+import {
+	type A2sInfo,
+	type A2sPlayer,
+	queryA2sInfo,
+	queryA2sPlayers,
+} from "./query/a2s";
 import type { RuntimeDriver } from "./runtime/types";
 import { queryTarget } from "./stats";
 
@@ -100,6 +109,37 @@ function fromListReply(
 }
 
 /**
+ * Snapshot of a `generic` game from its A2S answers: the named players with
+ * score and time connected, and the count from A2S_INFO. Many games send
+ * blank names (Valheim): those are left out, so the list is empty and only
+ * the count is real. Unsupported when neither query answered.
+ */
+export function a2sSnapshot(
+	info: A2sInfo | null,
+	players: readonly A2sPlayer[] | null
+): PlayersSnapshot {
+	if (!(info || players)) {
+		return unsupported();
+	}
+	const named = (players ?? [])
+		.filter((player) => player.name.trim().length > 0)
+		.slice(0, PLAYERS_MAX)
+		.map((player) => ({
+			...emptyPlayer(player.name),
+			durationSeconds: player.durationSeconds,
+			score: player.score,
+		}));
+	return {
+		fetchedAt: Date.now(),
+		max: info?.max ?? 0,
+		online: info ? Math.max(0, info.players - info.bots) : named.length,
+		players: named,
+		source: "a2s",
+		supported: true,
+	};
+}
+
+/**
  * Produces player snapshots for the `players.list` RPC and pushes `players`
  * events when the list changes:
  *
@@ -109,8 +149,10 @@ function fromListReply(
  * - the `source` family (tf2, cs2, gmod, l4d2): A2S_INFO + A2S_PLAYER,
  *   enriched with console `status` (userid / SteamID / ping); `status`
  *   alone when A2S is unavailable;
- * - the `generic` family: the unsupported snapshot (the A2S player count in
- *   the stats still drives idle sleep where the game answers A2S).
+ * - the `generic` family with an A2S query (Rust, Valheim, Project
+ *   Zomboid): A2S_INFO + A2S_PLAYER on the query port, see
+ *   {@link a2sSnapshot}; the count alone when the game sends blank names;
+ * - every other `generic` game: the unsupported snapshot.
  *
  * Console replies are captured hidden, so the periodic poll does not spam
  * the panel console.
@@ -221,8 +263,8 @@ export class PlayerTracker {
 			return Promise.resolve(unsupported());
 		}
 		// By family, not by game id: every Source game lists players like
-		// TF2. A `generic` game (and a game this agent build does not know)
-		// has no player list.
+		// TF2. A `generic` game lists what its A2S query answers; one without
+		// a query (and a game this agent build does not know) has no list.
 		switch (getGame(config.gameId)?.family) {
 			case "minecraft-java":
 				return this.javaPlayers();
@@ -230,9 +272,27 @@ export class PlayerTracker {
 				return this.consoleList("list");
 			case "source":
 				return this.sourcePlayers(config);
+			case "generic":
+				return this.genericPlayers(config);
 			default:
 				return Promise.resolve(unsupported());
 		}
+	}
+
+	/** A2S only: these games take no console command for a player list. */
+	private async genericPlayers(
+		config: GameRuntimeConfig
+	): Promise<PlayersSnapshot> {
+		const port = config.query === "a2s" ? queryTarget(config) : null;
+		if (port === null) {
+			return unsupported();
+		}
+		const host = this.options.queryHost ?? "127.0.0.1";
+		const [info, players] = await Promise.all([
+			queryA2sInfo(host, port, A2S_TIMEOUT_MS),
+			queryA2sPlayers(host, port, A2S_TIMEOUT_MS),
+		]);
+		return a2sSnapshot(info, players);
 	}
 
 	/** Send `command` and collect its (hidden) reply lines. */

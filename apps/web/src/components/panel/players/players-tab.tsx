@@ -5,7 +5,6 @@ import {
 	PLAYER_LIST_FILES,
 	type Player,
 	type PlayerAction,
-	type PlayersSnapshot,
 } from "@alchemy/shared/players";
 import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
@@ -24,14 +23,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@alchemy/ui/components/dropdown-menu";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@alchemy/ui/components/empty";
 import { Input } from "@alchemy/ui/components/input";
-import { Skeleton } from "@alchemy/ui/components/skeleton";
 import {
 	Table,
 	TableBody,
@@ -40,11 +32,8 @@ import {
 	TableHeader,
 	TableRow,
 } from "@alchemy/ui/components/table";
-import { cn } from "@alchemy/ui/lib/utils";
-import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
-	ArrowDown,
-	ArrowUp,
 	Loader2,
 	Megaphone,
 	MessageSquare,
@@ -61,21 +50,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Keys } from "@/components/keys";
 import { api } from "@/lib/api";
 import { type PaletteCommand, paletteStore } from "@/lib/command-palette";
-import { errorMessage } from "@/lib/errors";
 import { gameHasTab } from "@/lib/panel/access";
 import {
 	actionInput,
-	avatarUrl,
 	DESTRUCTIVE_ACTIONS,
 	formatConnected,
 	PLAYER_ACTION_LABELS,
+	playersReadOnly,
 	rowActions,
+	showsA2sColumns,
+	unnamedPlayersText,
 } from "@/lib/panel/players";
 import {
-	capacityOf,
 	filterPlayers,
 	isOperator,
-	isSourceGame,
 	isWhitelisted,
 	listAddAction,
 	type Membership,
@@ -95,6 +83,12 @@ import { shortcutStore } from "@/lib/shortcuts";
 
 import { usePanel } from "../panel-context";
 import { AgentGate, PermissionGate } from "../state-screens";
+import {
+	OnlineCount,
+	onlineNotice,
+	PlayerAvatar,
+	SortHead,
+} from "./online-parts";
 import { type PendingReason, PlayerReasonDialog } from "./player-action-dialog";
 import { PlayerLists } from "./player-lists";
 import {
@@ -117,29 +111,26 @@ function playerKey(player: Player): string {
 	return `${player.name}-${player.userId ?? player.uuid ?? ""}`;
 }
 
-function PlayerAvatar({ gameId, player }: { gameId: GameId; player: Player }) {
-	const url = avatarUrl(gameId, player);
-	if (url) {
-		return (
-			// biome-ignore lint/performance/noImgElement: mc-heads.net isn't a configured next/image host; 24px avatars don't need optimization.
-			<img
-				alt={`${player.name}'s avatar`}
-				className="size-6 shrink-0 rounded-[6px] [image-rendering:pixelated]"
-				height={24}
-				loading="lazy"
-				src={url}
-				width={24}
-			/>
-		);
-	}
-	return (
-		<span
-			aria-hidden
-			className="flex size-6 shrink-0 items-center justify-center rounded-[6px] border font-medium text-[10px]"
-		>
-			{player.name.slice(0, 1).toUpperCase()}
-		</span>
-	);
+/** Which columns the online table has for this game. */
+interface Columns {
+	/** Score and time connected (A2S). */
+	a2s: boolean;
+	/** Row actions and messages: none on a read-only list. */
+	actions: boolean;
+	ping: boolean;
+	/** Selection checkboxes, for the bulk actions. */
+	select: boolean;
+}
+
+function columnsOf(gameId: GameId): Columns {
+	const readOnly = playersReadOnly(gameId);
+	return {
+		a2s: showsA2sColumns(gameId),
+		actions: !readOnly,
+		// A2S reports no ping, and a read-only game has no console `status`.
+		ping: !readOnly,
+		select: !readOnly && rowActions(gameId).length > 0,
+	};
 }
 
 function ActionItem({
@@ -193,52 +184,9 @@ function ActionButton({
 	);
 }
 
-function SortHead({
-	label,
-	sortKey,
-	sort,
-	onSort,
-	className,
-	alignRight = false,
-}: {
-	label: string;
-	sortKey: PlayerSortKey;
-	sort: PlayerSort;
-	onSort: (key: PlayerSortKey) => void;
-	className?: string;
-	alignRight?: boolean;
-}) {
-	const active = sort.key === sortKey;
-	const onClick = useCallback(() => onSort(sortKey), [onSort, sortKey]);
-	let ariaSort: "ascending" | "descending" | "none" = "none";
-	if (active) {
-		ariaSort = sort.descending ? "descending" : "ascending";
-	}
-	const Arrow = sort.descending ? ArrowDown : ArrowUp;
-	return (
-		<TableHead aria-sort={ariaSort} className={className}>
-			<button
-				className={cn(
-					"inline-flex items-center gap-1 rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-					alignRight && "flex-row-reverse",
-					active && "text-foreground"
-				)}
-				onClick={onClick}
-				type="button"
-			>
-				{label}
-				<Arrow
-					aria-hidden
-					className={cn("size-3", active ? "opacity-100" : "opacity-0")}
-				/>
-			</button>
-		</TableHead>
-	);
-}
-
 function PlayerRow({
 	player,
-	isSource,
+	columns,
 	membership,
 	checked,
 	busy,
@@ -247,7 +195,7 @@ function PlayerRow({
 	onMessage,
 }: {
 	player: Player;
-	isSource: boolean;
+	columns: Columns;
 	membership: Membership;
 	checked: boolean;
 	busy: boolean;
@@ -270,13 +218,15 @@ function PlayerRow({
 	);
 	return (
 		<TableRow data-state={checked ? "selected" : undefined}>
-			<TableCell className="w-8 pr-0">
-				<Checkbox
-					aria-label={`Select ${player.name}`}
-					checked={checked}
-					onCheckedChange={onCheckedChange}
-				/>
-			</TableCell>
+			{columns.select ? (
+				<TableCell className="w-8 pr-0">
+					<Checkbox
+						aria-label={`Select ${player.name}`}
+						checked={checked}
+						onCheckedChange={onCheckedChange}
+					/>
+				</TableCell>
+			) : null}
 			<TableCell>
 				<div className="flex min-w-0 items-center gap-2">
 					<PlayerAvatar gameId={server.gameId} player={player} />
@@ -300,7 +250,7 @@ function PlayerRow({
 					</div>
 				</div>
 			</TableCell>
-			{isSource ? (
+			{columns.a2s ? (
 				<>
 					<TableCell className="hidden text-right tabular-nums sm:table-cell">
 						{player.score ?? "—"}
@@ -310,58 +260,88 @@ function PlayerRow({
 					</TableCell>
 				</>
 			) : null}
-			<TableCell className="hidden text-right tabular-nums md:table-cell">
-				{player.pingMs === null ? "—" : `${player.pingMs} ms`}
-			</TableCell>
-			<TableCell className="text-right">
-				<div className="hidden items-center justify-end gap-0.5 lg:flex">
-					{onMessage ? (
-						<Button
-							aria-label={`Message ${player.name}`}
-							onClick={message}
-							size="icon-xs"
-							title={`Message ${player.name}`}
-							variant="ghost"
-						>
-							<MessageSquare />
-						</Button>
-					) : null}
-					{actions.map((action) => (
-						<ActionButton
-							action={action}
-							disabled={busy}
-							key={action}
-							label={`${PLAYER_ACTION_LABELS[action]}: ${player.name}`}
-							onPick={onPick}
-						/>
-					))}
-				</div>
-				<div className="lg:hidden">
-					<DropdownMenu>
-						<DropdownMenuTrigger
-							disabled={busy}
-							render={
-								<Button
-									aria-label={`Actions for ${player.name}`}
-									size="icon-xs"
-									variant="ghost"
-								/>
-							}
-						>
-							<MoreHorizontal />
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end" className="w-48">
-							{onMessage ? (
-								<DropdownMenuItem onClick={message}>Message</DropdownMenuItem>
-							) : null}
-							{actions.map((action) => (
-								<ActionItem action={action} key={action} onPick={onPick} />
-							))}
-						</DropdownMenuContent>
-					</DropdownMenu>
-				</div>
-			</TableCell>
+			{columns.ping ? (
+				<TableCell className="hidden text-right tabular-nums md:table-cell">
+					{player.pingMs === null ? "—" : `${player.pingMs} ms`}
+				</TableCell>
+			) : null}
+			{columns.actions ? (
+				<RowActionsCell
+					actions={actions}
+					busy={busy}
+					message={onMessage ? message : undefined}
+					name={player.name}
+					onPick={onPick}
+				/>
+			) : null}
 		</TableRow>
+	);
+}
+
+/** Message and action buttons of one row; a menu on smaller screens. */
+function RowActionsCell({
+	actions,
+	busy,
+	message,
+	name,
+	onPick,
+}: {
+	actions: PlayerAction[];
+	busy: boolean;
+	/** Missing when the user may not message this player. */
+	message?: () => void;
+	name: string;
+	onPick: (action: PlayerAction) => void;
+}) {
+	return (
+		<TableCell className="text-right">
+			<div className="hidden items-center justify-end gap-0.5 lg:flex">
+				{message ? (
+					<Button
+						aria-label={`Message ${name}`}
+						onClick={message}
+						size="icon-xs"
+						title={`Message ${name}`}
+						variant="ghost"
+					>
+						<MessageSquare />
+					</Button>
+				) : null}
+				{actions.map((action) => (
+					<ActionButton
+						action={action}
+						disabled={busy}
+						key={action}
+						label={`${PLAYER_ACTION_LABELS[action]}: ${name}`}
+						onPick={onPick}
+					/>
+				))}
+			</div>
+			<div className="lg:hidden">
+				<DropdownMenu>
+					<DropdownMenuTrigger
+						disabled={busy}
+						render={
+							<Button
+								aria-label={`Actions for ${name}`}
+								size="icon-xs"
+								variant="ghost"
+							/>
+						}
+					>
+						<MoreHorizontal />
+					</DropdownMenuTrigger>
+					<DropdownMenuContent align="end" className="w-48">
+						{message ? (
+							<DropdownMenuItem onClick={message}>Message</DropdownMenuItem>
+						) : null}
+						{actions.map((action) => (
+							<ActionItem action={action} key={action} onPick={onPick} />
+						))}
+					</DropdownMenuContent>
+				</DropdownMenu>
+			</div>
+		</TableCell>
 	);
 }
 
@@ -425,7 +405,7 @@ function OnlineTable({
 	players,
 	selected,
 	sort,
-	isSource,
+	columns,
 	membership,
 	busy,
 	onAction,
@@ -437,7 +417,7 @@ function OnlineTable({
 	players: Player[];
 	selected: ReadonlySet<string>;
 	sort: PlayerSort;
-	isSource: boolean;
+	columns: Columns;
 	membership: Membership;
 	busy: boolean;
 	onAction: (player: Player, action: PlayerAction) => void;
@@ -451,17 +431,19 @@ function OnlineTable({
 		<Table>
 			<TableHeader>
 				<TableRow>
-					<TableHead className="w-8">
-						<Checkbox
-							aria-label="Select all"
-							checked={state === "all"}
-							disabled={busy}
-							indeterminate={state === "some"}
-							onCheckedChange={onToggleAll}
-						/>
-					</TableHead>
+					{columns.select ? (
+						<TableHead className="w-8">
+							<Checkbox
+								aria-label="Select all"
+								checked={state === "all"}
+								disabled={busy}
+								indeterminate={state === "some"}
+								onCheckedChange={onToggleAll}
+							/>
+						</TableHead>
+					) : null}
 					<SortHead label="Player" onSort={onSort} sort={sort} sortKey="name" />
-					{isSource ? (
+					{columns.a2s ? (
 						<>
 							<SortHead
 								alignRight
@@ -481,17 +463,21 @@ function OnlineTable({
 							/>
 						</>
 					) : null}
-					<SortHead
-						alignRight
-						className="hidden text-right md:table-cell"
-						label="Ping"
-						onSort={onSort}
-						sort={sort}
-						sortKey="ping"
-					/>
-					<TableHead className="w-12 lg:w-auto">
-						<span className="sr-only">Actions</span>
-					</TableHead>
+					{columns.ping ? (
+						<SortHead
+							alignRight
+							className="hidden text-right md:table-cell"
+							label="Ping"
+							onSort={onSort}
+							sort={sort}
+							sortKey="ping"
+						/>
+					) : null}
+					{columns.actions ? (
+						<TableHead className="w-12 lg:w-auto">
+							<span className="sr-only">Actions</span>
+						</TableHead>
+					) : null}
 				</TableRow>
 			</TableHeader>
 			<TableBody>
@@ -499,7 +485,7 @@ function OnlineTable({
 					<PlayerRow
 						busy={busy}
 						checked={selected.has(playerKey(player))}
-						isSource={isSource}
+						columns={columns}
 						key={playerKey(player)}
 						membership={membership}
 						onAction={onAction}
@@ -511,86 +497,6 @@ function OnlineTable({
 			</TableBody>
 		</Table>
 	);
-}
-
-/** "3 of 20 players online" with a thin bar; red when the server is full. */
-function OnlineCount({ online, max }: { online: number; max: number }) {
-	const capacity = capacityOf(online, max);
-	return (
-		<>
-			<span>
-				{online} of {max} players online
-			</span>
-			{max > 0 ? (
-				<span
-					aria-hidden
-					className="h-1 w-16 overflow-hidden rounded-full bg-muted"
-				>
-					<span
-						className={cn(
-							"block h-full rounded-full",
-							capacity.full ? "bg-destructive" : "bg-foreground/50"
-						)}
-						style={{ width: `${capacity.fraction * 100}%` }}
-					/>
-				</span>
-			) : null}
-			{capacity.full ? <span>Full</span> : null}
-		</>
-	);
-}
-
-/** What the card shows instead of the table, or null when there are rows. */
-function onlineNotice(
-	playersQuery: UseQueryResult<PlayersSnapshot>,
-	shown: number,
-	query: string
-): React.ReactNode {
-	if (playersQuery.isPending) {
-		return (
-			<div className="space-y-2">
-				<Skeleton className="h-9" />
-				<Skeleton className="h-9" />
-			</div>
-		);
-	}
-	if (playersQuery.isError) {
-		return (
-			<p className="text-muted-foreground text-sm">
-				Couldn't load players: {errorMessage(playersQuery.error)}
-			</p>
-		);
-	}
-	const snapshot = playersQuery.data;
-	if (!snapshot.supported) {
-		return (
-			<p className="text-muted-foreground text-sm">
-				The player list is available while the game is running.
-			</p>
-		);
-	}
-	if (snapshot.players.length === 0) {
-		return (
-			<Empty className="py-10">
-				<EmptyHeader>
-					<EmptyTitle>Nobody's online</EmptyTitle>
-					<EmptyDescription>
-						{snapshot.online > 0
-							? `${snapshot.online} player${snapshot.online === 1 ? " is" : "s are"} online, but the game doesn't report names.`
-							: "Players show up here as soon as they join."}
-					</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
-		);
-	}
-	if (shown === 0) {
-		return (
-			<p className="py-6 text-center text-muted-foreground text-sm">
-				Nobody online matches "{query.trim()}".
-			</p>
-		);
-	}
-	return null;
 }
 
 interface PendingAction extends PendingReason {
@@ -608,6 +514,7 @@ function OnlinePlayers({
 	const { server } = usePanel();
 	const { gameId } = server;
 	const { connected } = useServerSocket();
+	const columns = columnsOf(gameId);
 	const playersQuery = useQuery({
 		queryFn: () => api.players.list(server.id),
 		queryKey: panelKeys.players(server.id),
@@ -616,7 +523,9 @@ function OnlinePlayers({
 		refetchIntervalInBackground: false,
 	});
 	// Same cache entry as the Lists card: who is an operator or whitelisted.
+	// A read-only list has no list files.
 	const listsQuery = useQuery({
+		enabled: !playersReadOnly(gameId),
 		queryFn: () => api.players.lists(server.id),
 		queryKey: panelKeys.playerLists(server.id),
 		refetchInterval: LISTS_REFETCH_MS,
@@ -630,7 +539,6 @@ function OnlinePlayers({
 	const [reasonFor, setReasonFor] = useState<PendingAction | null>(null);
 	const [sort, setSort] = useState(DEFAULT_SORT);
 	const [selected, setSelected] = useState(NO_SELECTION);
-	const isSource = isSourceGame(gameId);
 	const busy = mutation.isPending || batch.running;
 
 	const snapshot = playersQuery.data;
@@ -732,7 +640,12 @@ function OnlinePlayers({
 	);
 	const whisper = supportsPrivateMessage(gameId) ? onMessage : undefined;
 
-	const notice = onlineNotice(playersQuery, visible.length, query);
+	const notice = onlineNotice(gameId, playersQuery, visible.length, query);
+	// Players the game counts but does not name, under the full list.
+	const unnamed =
+		snapshot?.supported && query.trim() === ""
+			? unnamedPlayersText(snapshot.online, snapshot.players.length)
+			: null;
 	return (
 		<Card variant="plain">
 			<CardHeader>
@@ -786,7 +699,7 @@ function OnlinePlayers({
 						) : null}
 						<OnlineTable
 							busy={busy}
-							isSource={isSource}
+							columns={columns}
 							membership={membership}
 							onAction={onAction}
 							onMessage={whisper}
@@ -797,6 +710,9 @@ function OnlinePlayers({
 							selected={selected}
 							sort={sort}
 						/>
+						{unnamed ? (
+							<p className="pt-3 text-muted-foreground text-xs">{unnamed}</p>
+						) : null}
 					</div>
 				)}
 			</CardContent>
@@ -811,18 +727,32 @@ function OnlinePlayers({
 }
 
 const SEARCH_LABEL = "Search players and lists";
+const SEARCH_PLAYERS_LABEL = "Search players";
 
-/** Search, shortcuts and the two cards; inside the permission gates. */
+/**
+ * Search, shortcuts and the two cards; inside the permission gates. A
+ * read-only list (`playersReadOnly`) has only the Online card, and a
+ * search while the game names its players.
+ */
 function PlayersView() {
 	const { can, server } = usePanel();
 	const { gameId } = server;
 	const { powerState } = useServerSocket();
-	const [query, setQuery] = useState("");
+	const [search, setQuery] = useState("");
 	const [tab, setTab] = useState<string | null>(null);
 	const [messageTo, setMessageTo] = useState<MessageTarget | null>(null);
 	const searchRef = useRef<HTMLInputElement>(null);
 	const addRef = useRef<HTMLInputElement>(null);
-	const canMessage = can("console.write");
+	const readOnly = playersReadOnly(gameId);
+	// Same cache entry as the Online card.
+	const playersQuery = useQuery({
+		queryFn: () => api.players.list(server.id),
+		queryKey: panelKeys.players(server.id),
+	});
+	const searchable = !readOnly || (playersQuery.data?.players.length ?? 0) > 0;
+	const query = searchable ? search : "";
+	const searchLabel = readOnly ? SEARCH_PLAYERS_LABEL : SEARCH_LABEL;
+	const canMessage = can("console.write") && !readOnly;
 	const running = powerState === "running";
 
 	const onSearch = useCallback(
@@ -881,31 +811,36 @@ function PlayersView() {
 			heading: "Players",
 			id: "players",
 			items: [
-				{ keys: ["F"], label: SEARCH_LABEL },
-				{ keys: ["N"], label: "Add a player to the open list" },
+				...(searchable ? [{ keys: ["F"], label: searchLabel }] : []),
+				...(readOnly
+					? []
+					: [{ keys: ["N"], label: "Add a player to the open list" }]),
 				...(canMessage ? [{ keys: ["M"], label: "Message everyone" }] : []),
-				{ keys: ["Esc"], label: "Clear the search" },
+				...(searchable ? [{ keys: ["Esc"], label: "Clear the search" }] : []),
 			],
 			order: 100,
 		}),
-		[canMessage]
+		[canMessage, readOnly, searchable, searchLabel]
 	);
 	useEffect(() => shortcutStore.register(shortcuts), [shortcuts]);
 
 	const commands = useMemo<PaletteCommand[]>(() => {
-		const list: PaletteCommand[] = [
-			{
+		const list: PaletteCommand[] = [];
+		if (searchable) {
+			list.push({
 				icon: <Search />,
 				id: "players-search",
-				keywords: "find filter ban whitelist operator",
-				label: SEARCH_LABEL,
+				keywords: readOnly
+					? "find filter"
+					: "find filter ban whitelist operator",
+				label: searchLabel,
 				run: () => {
 					// After the palette has closed and given the focus back.
 					setTimeout(focusSearch, 50);
 				},
 				shortcut: ["F"],
-			},
-		];
+			});
+		}
 		for (const file of PLAYER_LIST_FILES[gameId]) {
 			const action = listAddAction(gameId, file.key);
 			if (!action) {
@@ -940,7 +875,17 @@ function PlayersView() {
 			});
 		}
 		return list;
-	}, [canMessage, focusAdd, focusSearch, gameId, messageEveryone, running]);
+	}, [
+		canMessage,
+		focusAdd,
+		focusSearch,
+		gameId,
+		messageEveryone,
+		readOnly,
+		running,
+		searchable,
+		searchLabel,
+	]);
 	useEffect(
 		() =>
 			paletteStore.register({
@@ -954,43 +899,47 @@ function PlayersView() {
 
 	return (
 		<div className="grid gap-4">
-			<div className="relative w-full sm:w-72">
-				<Search
-					aria-hidden
-					className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-				/>
-				<Input
-					aria-label={SEARCH_LABEL}
-					autoComplete="off"
-					className="h-8 pr-8 pl-8"
-					onChange={onSearch}
-					onKeyDown={onSearchKey}
-					placeholder={SEARCH_LABEL}
-					ref={searchRef}
-					spellCheck={false}
-					value={query}
-				/>
-				{query ? (
-					<button
-						aria-label="Clear search"
-						className="absolute top-1/2 right-1.5 flex size-5 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-						onClick={clearSearch}
-						type="button"
-					>
-						<X className="size-3.5" />
-					</button>
-				) : (
-					<Keys
-						className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 sm:inline-flex"
-						keys={["F"]}
+			{searchable ? (
+				<div className="relative w-full sm:w-72">
+					<Search
+						aria-hidden
+						className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
 					/>
-				)}
-			</div>
+					<Input
+						aria-label={searchLabel}
+						autoComplete="off"
+						className="h-8 pr-8 pl-8"
+						onChange={onSearch}
+						onKeyDown={onSearchKey}
+						placeholder={searchLabel}
+						ref={searchRef}
+						spellCheck={false}
+						value={query}
+					/>
+					{query ? (
+						<button
+							aria-label="Clear search"
+							className="absolute top-1/2 right-1.5 flex size-5 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+							onClick={clearSearch}
+							type="button"
+						>
+							<X className="size-3.5" />
+						</button>
+					) : (
+						<Keys
+							className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 sm:inline-flex"
+							keys={["F"]}
+						/>
+					)}
+				</div>
+			) : null}
 			<OnlinePlayers
 				onMessage={canMessage ? setMessageTo : undefined}
 				query={query}
 			/>
-			<PlayerLists addRef={addRef} onTab={setTab} query={query} tab={tab} />
+			{readOnly ? null : (
+				<PlayerLists addRef={addRef} onTab={setTab} query={query} tab={tab} />
+			)}
 			<PlayerMessageDialog onClose={closeMessage} target={messageTo} />
 		</div>
 	);

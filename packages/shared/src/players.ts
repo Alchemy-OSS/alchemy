@@ -13,21 +13,27 @@ import { GAMES, type GameId } from "./games";
  * - tf2 / cs2: A2S_PLAYER (with S2C_CHALLENGE, multi-packet), enriched with
  *   `userId` / `steamId` parsed from console `status` when available. The
  *   same goes for every other game of the `source` family.
- * - `generic` family: no player list (the unsupported snapshot) and no
- *   player action. The A2S player count still drives idle sleep where the
- *   game answers A2S.
+ * - `generic` family with an A2S query (Rust, Valheim, Project Zomboid):
+ *   A2S_INFO + A2S_PLAYER on the query port, read only. Players with a
+ *   blank name are left out, so a game that sends no names (Valheim) has
+ *   an empty list and the real count in `online`.
+ * - `generic` family without a query (Palworld, Satisfactory, Terraria):
+ *   no player list (the unsupported snapshot).
+ * - `generic` games have no player action.
  *
  * Every player action is executed through the existing `console.command`
  * RPC with the command(s) built by {@link playerActionCommands}.
  */
 
 /**
- * Whether the game has a player list and player actions: every family but
- * `generic`. The one switch for the Players tab of the web panel and the
- * mobile app, which leave the tab out for a game without one.
+ * Whether the game has a player list: every family but `generic`, and the
+ * `generic` games that answer an A2S query. The one switch for the Players
+ * tab of the web panel and the mobile app, which leave the tab out for a
+ * game without one. Player actions are in {@link PLAYER_ACTIONS}.
  */
 export function gameHasPlayerList(gameId: GameId): boolean {
-	return GAMES[gameId].family !== "generic";
+	const game = GAMES[gameId];
+	return game.family !== "generic" || game.query === "a2s";
 }
 
 /** Max players in one {@link PlayersSnapshotSchema} (v3 H10 tunnel bound). */

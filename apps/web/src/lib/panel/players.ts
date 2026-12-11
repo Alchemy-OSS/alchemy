@@ -29,6 +29,61 @@ export function rowActions(gameId: GameId): PlayerAction[] {
 	return PLAYER_ACTIONS[gameId].filter((action) => action !== "pardon");
 }
 
+/**
+ * Whether the Players tab is only a list: a `generic` game (Rust, Valheim,
+ * Project Zomboid) reports its players over A2S but takes no player
+ * command, so it has no actions, no messages and no list files.
+ */
+export function playersReadOnly(gameId: GameId): boolean {
+	return GAMES[gameId].family === "generic";
+}
+
+/**
+ * Why the online list is empty-handed: the game is not running or, for a
+ * game listed over A2S alone, it does not answer the Steam query.
+ */
+export function noPlayerListText(gameId: GameId): string {
+	if (!playersReadOnly(gameId)) {
+		return "The player list is available while the game is running.";
+	}
+	const valheim =
+		gameId === "valheim"
+			? " Valheim only answers it with List publicly on."
+			: "";
+	return `The player list shows up while the game is running and answers the Steam query.${valheim}`;
+}
+
+/** "1 player online", "3 players online". */
+export function playersOnlineText(online: number): string {
+	return `${online} ${online === 1 ? "player" : "players"} online`;
+}
+
+/**
+ * What to say about the players the game counts but does not name (many
+ * games send blank names over A2S), or null when every one has a row.
+ */
+export function unnamedPlayersText(
+	online: number,
+	named: number
+): string | null {
+	const unnamed = online - named;
+	if (unnamed <= 0) {
+		return null;
+	}
+	if (named === 0) {
+		return "The game reports how many players are online, but not their names.";
+	}
+	return unnamed === 1
+		? "1 more player is online, but the game does not report the name."
+		: `${unnamed} more players are online, but the game does not report their names.`;
+}
+
+/** Score and time connected come from A2S (Source and generic games). */
+export function showsA2sColumns(gameId: GameId): boolean {
+	const { family } = GAMES[gameId];
+	return family === "source" || family === "generic";
+}
+
 /** Actions offered by the "add by name" form (Minecraft only). */
 export function nameFormActions(gameId: GameId): PlayerAction[] {
 	const { family } = GAMES[gameId];
