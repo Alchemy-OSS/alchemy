@@ -81,7 +81,7 @@ export function serversToDelete(dto: PlanAddonsDto, target: number): number {
 	return Math.max(0, dto.extraServers.servers.length - target);
 }
 
-/** Paid extra servers not created yet. */
+/** Paid extra servers still to create. */
 export function freeSlots(dto: PlanAddonsDto): number {
 	return Math.max(0, dto.extraServers.count - dto.extraServers.servers.length);
 }

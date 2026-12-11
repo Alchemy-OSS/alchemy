@@ -59,7 +59,7 @@ describe("planAddonProductSpecs", () => {
 			extraMemoryMonthlyCentsPerGb()
 		);
 		expect(extraMemoryMonthlyCentsPerGb()).toBe(549);
-		const spark = PLANS.spark;
+		const { spark } = PLANS;
 		for (const location of ["hel1", "ash", "sin"] as const) {
 			const spec = bySlug(extraServerProductSlug(spark, location));
 			expect(spec.pricePerSeatCents).toBe(
@@ -167,13 +167,7 @@ describe("CLI", () => {
 	});
 });
 
-describe("polarProductsApi", () => {
-	test("lists every page and creates a seat-based monthly product", async () => {
-		const calls: { body?: string; method?: string; url: string }[] = [];
-		const fetcher: FetchLike = (url, init) => {
-			calls.push({ body: init?.body, method: init?.method, url });
-			const body = url.includes("page=1")
-				? {
+const PAGE_ONE = {
 						items: [
 							{
 								id: "prod_a",
@@ -188,10 +182,19 @@ describe("polarProductsApi", () => {
 							},
 						],
 						pagination: { max_page: 2 },
-					}
-				: url.includes("page=2")
-					? { items: [{ id: "prod_other" }], pagination: { max_page: 2 } }
-					: { id: "prod_new" };
+					};
+
+describe("polarProductsApi", () => {
+	test("lists every page and creates a seat-based monthly product", async () => {
+		const calls: { body?: string; method?: string; url: string }[] = [];
+		const fetcher: FetchLike = (url, init) => {
+			calls.push({ body: init?.body, method: init?.method, url });
+			let body: unknown = { id: "prod_new" };
+			if (url.includes("page=1")) {
+				body = PAGE_ONE;
+			} else if (url.includes("page=2")) {
+				body = { items: [{ id: "prod_other" }], pagination: { max_page: 2 } };
+			}
 			return Promise.resolve({
 				json: () => Promise.resolve(body),
 				ok: true,

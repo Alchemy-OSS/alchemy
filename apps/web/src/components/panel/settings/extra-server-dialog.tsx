@@ -106,6 +106,11 @@ export function ExtraServerDialog({
 		},
 		[games]
 	);
+	const onName = useCallback(
+		(event: React.ChangeEvent<HTMLInputElement>) => setName(event.target.value),
+		[]
+	);
+	const close = useCallback(() => onOpenChange(false), [onOpenChange]);
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-md">
@@ -122,7 +127,7 @@ export function ExtraServerDialog({
 						<Input
 							id={nameId}
 							maxLength={48}
-							onChange={(event) => setName(event.target.value)}
+							onChange={onName}
 							value={name}
 						/>
 					</div>
@@ -155,7 +160,7 @@ export function ExtraServerDialog({
 					) : null}
 					<DialogFooter>
 						<Button
-							onClick={() => onOpenChange(false)}
+							onClick={close}
 							type="button"
 							variant="outline"
 						>

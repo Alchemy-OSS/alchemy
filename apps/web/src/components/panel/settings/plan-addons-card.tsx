@@ -48,6 +48,8 @@ export function PlanAddonsCard() {
 		queryKey: planAddonsKey(server.id),
 		retry: false,
 	});
+	const { refetch } = query;
+	const retry = useCallback(() => refetch(), [refetch]);
 	if (!enabled) {
 		return null;
 	}
@@ -62,7 +64,7 @@ export function PlanAddonsCard() {
 						Could not load the add-ons of this server:{" "}
 						{errorMessage(query.error)}
 					</p>
-					<Button onClick={() => query.refetch()} size="sm" variant="outline">
+					<Button onClick={retry} size="sm" variant="outline">
 						Try again
 					</Button>
 				</CardContent>
@@ -118,8 +120,8 @@ function PlanAddonsBody({ dto }: { dto: PlanAddonsDto }) {
 			<CardContent className="grid gap-5">
 				{dto.pendingCheckout ? (
 					<p className="rounded-md border px-3 py-2 text-sm">
-						A checkout for an add-on is open and not paid yet. The add-on is
-						added as soon as the payment is confirmed.
+						A checkout for an add-on is open and unpaid. The add-on is added as
+						soon as Polar confirms the payment.
 					</p>
 				) : null}
 				{visibleRows(dto).map((row) => (
@@ -153,6 +155,8 @@ function AddonRow({ dto, row }: { dto: PlanAddonsDto; row: PlanAddonRow }) {
 		() => setDraft((value) => Math.min(max, value + 1)),
 		[max]
 	);
+	const review = useCallback(() => setReviewing(true), []);
+	const create = useCallback(() => setCreating(true), []);
 	const onDone = useCallback(() => {
 		setReviewing(false);
 		setDraft(current);
@@ -197,7 +201,7 @@ function AddonRow({ dto, row }: { dto: PlanAddonsDto; row: PlanAddonRow }) {
 					</Button>
 					<Button
 						disabled={draft === current}
-						onClick={() => setReviewing(true)}
+						onClick={review}
 						size="sm"
 					>
 						Review change
@@ -212,7 +216,7 @@ function AddonRow({ dto, row }: { dto: PlanAddonsDto; row: PlanAddonRow }) {
 			{row === "servers" ? (
 				<ExtraServerList
 					dto={dto}
-					onCreate={() => setCreating(true)}
+					onCreate={create}
 					slots={slots}
 				/>
 			) : null}
@@ -263,7 +267,7 @@ function ExtraServerList({
 			{slots > 0 ? (
 				<div className="flex flex-wrap items-center justify-between gap-2 text-sm">
 					<p className="text-muted-foreground">
-						{slots} paid extra server{slots === 1 ? "" : "s"} not created yet.
+						{slots} paid extra server{slots === 1 ? "" : "s"} still to create.
 					</p>
 					<Button onClick={onCreate} size="sm" variant="outline">
 						Create extra server

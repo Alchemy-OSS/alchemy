@@ -11,9 +11,10 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@alchemy/ui/components/dialog";
+import { Label } from "@alchemy/ui/components/label";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { ApiRequestError } from "@/lib/api-request";
@@ -101,6 +102,14 @@ export function PlanAddonsReview({
 			),
 		[]
 	);
+	const close = useCallback(() => onOpenChange(false), [onOpenChange]);
+	const { data: quoted } = quote;
+	const { mutate } = apply;
+	const confirm = useCallback(() => {
+		if (quoted) {
+			mutate(quoted.dueNowCents);
+		}
+	}, [mutate, quoted]);
 	const lines = (quote.data?.lines ?? [])
 		.map(quoteLineText)
 		.filter((text) => text !== "");
@@ -123,17 +132,14 @@ export function PlanAddonsReview({
 							delete with this change, as when you delete a server yourself.
 						</legend>
 						{dto.extraServers.servers.map((extra) => (
-							<label
-								className="flex items-center gap-2.5 text-sm"
+							<ServerPick
+								checked={picked.includes(extra.id)}
+								disabled={!picked.includes(extra.id) && ready}
+								id={extra.id}
 								key={extra.id}
-							>
-								<Checkbox
-									checked={picked.includes(extra.id)}
-									disabled={!picked.includes(extra.id) && ready}
-									onCheckedChange={(checked) => toggle(extra.id, checked)}
-								/>
-								{extra.name}
-							</label>
+								name={extra.name}
+								onToggle={toggle}
+							/>
 						))}
 					</fieldset>
 				) : null}
@@ -169,12 +175,12 @@ export function PlanAddonsReview({
 					</p>
 				) : null}
 				<DialogFooter>
-					<Button onClick={() => onOpenChange(false)} variant="outline">
+					<Button onClick={close} variant="outline">
 						Cancel
 					</Button>
 					<Button
 						disabled={!quote.data || apply.isPending}
-						onClick={() => quote.data && apply.mutate(quote.data.dueNowCents)}
+						onClick={confirm}
 					>
 						{apply.isPending ? <Loader2 className="animate-spin" /> : null}
 						{quote.data ? confirmLabel(quote.data) : "Confirm change"}
@@ -182,5 +188,39 @@ export function PlanAddonsReview({
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+/** One extra server the owner can pick for deletion. */
+function ServerPick({
+	checked,
+	disabled,
+	id,
+	name,
+	onToggle,
+}: {
+	checked: boolean;
+	disabled: boolean;
+	id: string;
+	name: string;
+	onToggle: (id: string, checked: boolean) => void;
+}) {
+	const inputId = useId();
+	const onCheckedChange = useCallback(
+		(value: boolean) => onToggle(id, value),
+		[id, onToggle]
+	);
+	return (
+		<div className="flex items-center gap-2.5 text-sm">
+			<Checkbox
+				checked={checked}
+				disabled={disabled}
+				id={inputId}
+				onCheckedChange={onCheckedChange}
+			/>
+			<Label className="font-normal" htmlFor={inputId}>
+				{name}
+			</Label>
+		</div>
 	);
 }
