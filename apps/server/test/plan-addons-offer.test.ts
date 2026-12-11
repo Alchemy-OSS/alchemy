@@ -107,7 +107,9 @@ describe("PlanAddonsService: what is sold", () => {
 
 	it("with billing off sells nothing at all", async () => {
 		const { paid, service } = setup({ mode: "disabled", offered: () => false });
-		const state = await service.state(fakeServer({ billing: { mode: "free" } }));
+		const state = await service.state(
+			fakeServer({ billing: { mode: "free" } })
+		);
 		expect(state.extraMemory.available).toBe(false);
 		expect(state.extraServers.available).toBe(false);
 		const error = await service

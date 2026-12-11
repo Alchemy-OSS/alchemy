@@ -21,14 +21,14 @@ export const CatalogFeaturesSchema = z.object({
 	legalVersion: z.string().optional(),
 	/** BACKUP_S3_* complete. */
 	offsiteBackups: z.boolean(),
-	/** Public status pages (needs a DNS zone for labels). */
-	publicStatus: z.boolean(),
 	/**
 	 * Plan add-ons (extra memory, extra servers) are sold: released, billing
 	 * on and at least one of them has its Polar product or meter. Absent
 	 * otherwise: clients show nothing about them.
 	 */
 	planAddons: z.boolean().optional(),
+	/** Public status pages (needs a DNS zone for labels). */
+	publicStatus: z.boolean(),
 	/** SFTP available on paid plans. */
 	sftp: z.boolean(),
 	/**

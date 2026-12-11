@@ -929,6 +929,22 @@ export class Routes {
 	}
 
 	/**
+	 * The server's extra memory and extra servers, what they cost and what can be added.
+	 * `GET /api/servers/{id}/plan-addons`
+	 */
+	serverSExtraMemoryExtra(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/plan-addons", "get">, Omitted>>) {
+		return this.#http.request("get", "/api/servers/{id}/plan-addons", ...args);
+	}
+
+	/**
+	 * What a change of extra memory and extra servers costs now, prorated to the end of the billing period; nothing is changed.
+	 * `POST /api/servers/{id}/plan-addons/quote`
+	 */
+	whatChangeExtraMemoryExtra(...args: CallArgs<WithoutBodyFields<Operation<"/api/servers/{id}/plan-addons/quote", "post">, Omitted>>) {
+		return this.#http.request("post", "/api/servers/{id}/plan-addons/quote", ...args);
+	}
+
+	/**
 	 * Steam game update settings.
 	 * `GET /api/servers/{id}/steam-updates`
 	 */
@@ -1097,6 +1113,8 @@ export const ROUTE_METHODS: Readonly<Record<string, string>> = {
 	"GET /api/legal": "getLegalDocuments",
 	"POST /api/servers/{id}/eula": "acceptEula",
 	"GET /api/status": "getPlatformStatus",
+	"GET /api/servers/{id}/plan-addons": "serverSExtraMemoryExtra",
+	"POST /api/servers/{id}/plan-addons/quote": "whatChangeExtraMemoryExtra",
 	"GET /api/servers/{id}/steam-updates": "steamGameUpdateSettings",
 	"PATCH /api/servers/{id}/steam-updates": "changeAutoUpdateOnStart",
 	"POST /api/servers/{id}/steam-updates/update": "updateGameNow",

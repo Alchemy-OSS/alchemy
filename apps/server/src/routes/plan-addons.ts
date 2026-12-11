@@ -68,6 +68,8 @@ export function defaultPlanAddons(deps: AppDeps): {
 			}
 			await requestServerDeletion(deps, doc, userId, "Extra server removed");
 		},
+		offered: (addonId, server) =>
+			planAddonOffered(deps.config, addonId, server),
 		payments: polar
 			? new PolarPlanAddonPayments({
 					polar,
@@ -75,8 +77,6 @@ export function defaultPlanAddons(deps: AppDeps): {
 					successUrl: deps.config.polarSuccessUrl,
 				})
 			: null,
-		offered: (addonId, server) =>
-			planAddonOffered(deps.config, addonId, server),
 		platformMode: deps.config.billingMode,
 		queue: deps.queue,
 		serverStore: deps.store,

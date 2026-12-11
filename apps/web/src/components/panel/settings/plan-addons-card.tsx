@@ -111,8 +111,8 @@ function PlanAddonsBody({ dto }: { dto: PlanAddonsDto }) {
 				<CardTitle>Plan add-ons</CardTitle>
 				<CardDescription>
 					More memory for this server, or more servers on the same plan, added
-					to your bill. A change in the middle of a month is charged or
-					credited pro rata.
+					to your bill. A change in the middle of a month is charged or credited
+					pro rata.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="grid gap-5">
@@ -124,7 +124,11 @@ function PlanAddonsBody({ dto }: { dto: PlanAddonsDto }) {
 				) : null}
 				{visibleRows(dto).map((row) => (
 					// Remounts with the new quantity once a change is applied.
-					<AddonRow dto={dto} key={`${row}:${rowQuantity(dto, row)}`} row={row} />
+					<AddonRow
+						dto={dto}
+						key={`${row}:${rowQuantity(dto, row)}`}
+						row={row}
+					/>
 				))}
 			</CardContent>
 		</Card>
@@ -141,7 +145,10 @@ function AddonRow({ dto, row }: { dto: PlanAddonsDto; row: PlanAddonRow }) {
 	// Removing is always possible; adding only when the API allows it.
 	const canAdd = availability.available && draft < max;
 	const unit = row === "memory" ? "GB" : "";
-	const down = useCallback(() => setDraft((value) => Math.max(0, value - 1)), []);
+	const down = useCallback(
+		() => setDraft((value) => Math.max(0, value - 1)),
+		[]
+	);
 	const up = useCallback(
 		() => setDraft((value) => Math.min(max, value + 1)),
 		[max]

@@ -1,11 +1,15 @@
+import type { GameDefinition } from "@alchemy/shared/games";
 import type {
 	PlanAddonQuoteLine,
 	PlanAddonsDto,
 	PlanAddonsInput,
 	PlanAddonsQuote,
 } from "@alchemy/shared/plan-addons";
-import type { GameDefinition } from "@alchemy/shared/games";
-import { formatCents, type Plan, planSupportsGame } from "@alchemy/shared/plans";
+import {
+	formatCents,
+	type Plan,
+	planSupportsGame,
+} from "@alchemy/shared/plans";
 
 import { formatRate } from "@/lib/format";
 import { PICKER_GAMES } from "@/lib/game-catalog";

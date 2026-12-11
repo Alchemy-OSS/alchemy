@@ -11,8 +11,8 @@ import {
 	SELLABLE_PLAN_LIST,
 } from "../packages/shared/src/plans";
 import {
-	type AddonProductsApi,
 	type AddonProductSpec,
+	type AddonProductsApi,
 	type ExistingProduct,
 	type FetchLike,
 	formatLines,
@@ -106,7 +106,9 @@ describe("runPlanAddonProducts", () => {
 
 	test("apply creates only what is missing, and a rerun creates nothing", async () => {
 		const memory = bySlug("extra-memory");
-		const existing = new Map([[memory.key, { id: "prod_mem", seatPrices: [549] }]]);
+		const existing = new Map([
+			[memory.key, { id: "prod_mem", seatPrices: [549] }],
+		]);
 		const { api, created } = fakeApi(existing);
 		const first = await runPlanAddonProducts({ api, apply: true });
 		expect(created).toHaveLength(specs.length - 1);
@@ -201,9 +203,9 @@ describe("polarProductsApi", () => {
 		expect([...existing]).toEqual([
 			["plan-addon:extra-memory", { id: "prod_a", seatPrices: [549] }],
 		]);
-		expect(calls.every((call) => call.url.startsWith("https://sandbox-api."))).toBe(
-			true
-		);
+		expect(
+			calls.every((call) => call.url.startsWith("https://sandbox-api."))
+		).toBe(true);
 		const created = await api.create(bySlug("extra-server-spark"));
 		expect(created).toEqual({ id: "prod_new" });
 		const sent = JSON.parse(calls.at(-1)?.body ?? "{}");
@@ -219,7 +221,11 @@ describe("polarProductsApi", () => {
 
 	test("a Polar error stops the run", async () => {
 		const fetcher: FetchLike = () =>
-			Promise.resolve({ json: () => Promise.resolve({}), ok: false, status: 401 });
+			Promise.resolve({
+				json: () => Promise.resolve({}),
+				ok: false,
+				status: 401,
+			});
 		const api = polarProductsApi({ fetcher, server: "sandbox", token: "t" });
 		await expect(api.existing()).rejects.toThrow("401");
 	});

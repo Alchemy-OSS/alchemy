@@ -18,14 +18,18 @@
  *
  * Exits 1 when a price differs, 2 on a usage or API error.
  */
+
+import { zoneLocation } from "../packages/shared/src/location-prices";
 import {
 	EXTRA_MEMORY_PRODUCT_SLUG,
 	extraMemoryMonthlyCentsPerGb,
 	extraServerMonthlyCents,
 	extraServerProductSlug,
 } from "../packages/shared/src/plan-addons";
-import { zoneLocation } from "../packages/shared/src/location-prices";
-import { PRICE_ZONE_LIST, SELLABLE_PLAN_LIST } from "../packages/shared/src/plans";
+import {
+	PRICE_ZONE_LIST,
+	SELLABLE_PLAN_LIST,
+} from "../packages/shared/src/plans";
 
 /** Every Alchemy Polar price adds VAT on top (pricing v3). */
 const TAX_BEHAVIOR = "exclusive";
@@ -174,6 +178,7 @@ export function polarProductsApi(options: {
 			const found = new Map<string, ExistingProduct>();
 			for (let page = 1, last = 1; page <= last; page += 1) {
 				const url = `${base}/products/?is_archived=false&limit=100&page=${page}`;
+				// biome-ignore lint/performance/noAwaitInLoops: each page says how many pages there are.
 				const body = (await polarJson(options.fetcher, url, {
 					headers,
 					method: "GET",
@@ -265,6 +270,7 @@ export async function runPlanAddonProducts(
 	if (options.apply && options.api) {
 		for (const line of lines) {
 			if (line.action === "create") {
+				// biome-ignore lint/performance/noAwaitInLoops: one at a time, so a failure stops the run with the ids so far stored in Polar.
 				line.id = (await options.api.create(line.spec)).id;
 				line.action = "created";
 			}
@@ -314,7 +320,9 @@ export async function runCli(input: {
 	if (args.apply && !token) {
 		throw new Error("--apply needs POLAR_ACCESS_TOKEN");
 	}
-	const server = args.server ?? (input.env.POLAR_SERVER === "production" ? "production" : "sandbox");
+	const server =
+		args.server ??
+		(input.env.POLAR_SERVER === "production" ? "production" : "sandbox");
 	const api = token
 		? polarProductsApi({ fetcher: input.fetcher, server, token })
 		: null;
