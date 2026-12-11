@@ -8,6 +8,10 @@ import {
 	type PowerAction,
 	type ServerStatus,
 } from "@alchemy/shared/api";
+import type {
+	JoinWaitlistInput,
+	JoinWaitlistResponse,
+} from "@alchemy/shared/availability";
 import type { BackupRecordDto } from "@alchemy/shared/backups-offsite";
 import { installCatalogPrices } from "@alchemy/shared/catalog-prices";
 import {
@@ -282,7 +286,9 @@ export const api = {
 		}),
 	/**
 	 * Public catalog; the app reads `wakerLocations` (F1), `billingMode`
-	 * (v3 U1) and `features.offsiteBackups` (v4, absent = off). Loading it
+	 * (v3 U1), `features.offsiteBackups` (v4, absent = off), and
+	 * `features.signupsPaused` with `openLocations` (the paused sign-up
+	 * waitlist). Loading it
 	 * installs the live price book and sale pauses into the shared plan and
 	 * add-on tables (an older API leaves the built-in prices).
 	 */
@@ -290,6 +296,7 @@ export const api = {
 		const catalog = await apiFetch<{
 			billingMode?: "subscription" | "usage" | "free";
 			features?: Partial<CatalogFeatures>;
+			openLocations?: string[];
 			wakerLocations?: string[];
 		} | null>("/api/catalog", {
 			signal,
@@ -323,6 +330,15 @@ export const api = {
 			`/api/servers/${encodeURIComponent(id)}/hibernate`,
 			{ method: "POST" }
 		),
+	/**
+	 * `POST /api/waitlist` (public): `{ ok: true }` whether or not the email
+	 * was already listed. Used while sign-ups are paused.
+	 */
+	joinWaitlist: (input: JoinWaitlistInput) =>
+		apiFetch<JoinWaitlistResponse>("/api/waitlist", {
+			body: input,
+			method: "POST",
+		}),
 	listServers: (signal?: AbortSignal) =>
 		apiFetch<{ servers: GameServerDto[] }>("/api/servers", { signal }),
 	playerAction: (id: string, input: PlayerActionInput) =>

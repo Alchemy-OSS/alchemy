@@ -1,3 +1,4 @@
+import { SIGNUPS_PAUSED_MESSAGE } from "@alchemy/shared/signups-paused";
 import { useForm } from "@tanstack/react-form";
 import {
 	Button,
@@ -11,12 +12,19 @@ import {
 	TextField,
 	useToast,
 } from "heroui-native";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import z from "zod";
 
 import { LegalLinks } from "@/components/account-data";
+import { markSignupsPaused, recheckSignups } from "@/hooks/use-waker-locations";
 import { authClient } from "@/lib/auth-client";
+import {
+	isSignupsPausedFailure,
+	mayBeSignupsPaused,
+	type SignUpFailure,
+	signUpFailureText,
+} from "@/lib/signups";
 import { signUpConsent } from "@/lib/v5";
 
 const signUpSchema = z.object({
@@ -69,10 +77,32 @@ function getErrorMessage(error: unknown): string | null {
 	return null;
 }
 
-export function SignUp() {
+/**
+ * Tell the person why the account was not created. A refusal because
+ * sign-ups are paused swaps the form for the waitlist; a 403 without a
+ * readable code (an edge block page) re-reads the catalog, which does the
+ * same when sign-ups turn out to be paused.
+ */
+async function signUpFailed(failure: SignUpFailure): Promise<string> {
+	if (isSignupsPausedFailure(failure)) {
+		markSignupsPaused();
+		return SIGNUPS_PAUSED_MESSAGE;
+	}
+	if (mayBeSignupsPaused(failure) && (await recheckSignups()) === "paused") {
+		return SIGNUPS_PAUSED_MESSAGE;
+	}
+	return signUpFailureText(failure);
+}
+
+/**
+ * The create-account form. `held` disables it while the catalog that says
+ * whether sign-ups are open is loading.
+ */
+export function SignUp({ held = false }: { held?: boolean }) {
 	const emailInputRef = useRef<InputRef | null>(null);
 	const passwordInputRef = useRef<InputRef | null>(null);
 	const { toast } = useToast();
+	const [failure, setFailure] = useState<string | null>(null);
 	const focusEmail = useCallback(() => {
 		emailInputRef.current?.focus();
 	}, []);
@@ -96,21 +126,34 @@ export function SignUp() {
 				password: value.password,
 				...signUpConsent(),
 			};
-			await authClient.signUp.email(body, {
-				onError(error) {
-					toast.show({
-						label: error.error?.message || "Failed to sign up",
-						variant: "danger",
-					});
-				},
-				onSuccess() {
-					formApi.reset();
-					toast.show({
-						label: "Account created successfully",
-						variant: "success",
-					});
-				},
-			});
+			setFailure(null);
+			// Handled after the call: telling a paused sign-up apart may re-read
+			// the catalog, which the client's callbacks would not wait for.
+			const outcome: { failure: SignUpFailure | null } = { failure: null };
+			await authClient.signUp
+				.email(body, {
+					onError(error) {
+						outcome.failure = error.error ?? {
+							status: error.response?.status,
+						};
+					},
+					onSuccess() {
+						formApi.reset();
+						toast.show({
+							label: "Account created successfully",
+							variant: "success",
+						});
+					},
+				})
+				// No answer at all (offline) makes the client throw.
+				.catch(() => {
+					outcome.failure = { status: 0 };
+				});
+			if (outcome.failure) {
+				const message = await signUpFailed(outcome.failure);
+				setFailure(message);
+				toast.show({ label: message, variant: "danger" });
+			}
 		},
 		validators: {
 			onSubmit: signUpSchema,
@@ -218,16 +261,25 @@ export function SignUp() {
 								</form.Field>
 
 								<Button
+									accessibilityLabel={
+										isSubmitting ? "Creating account" : "Create Account"
+									}
+									accessibilityState={{
+										busy: isSubmitting || held,
+										disabled: isSubmitting || held,
+									}}
 									className="mt-1"
-									isDisabled={isSubmitting}
+									isDisabled={isSubmitting || held}
 									onPress={form.handleSubmit}
 								>
-									{isSubmitting ? (
+									{isSubmitting || held ? (
 										<Spinner color="default" size="sm" />
 									) : (
 										<Button.Label>Create Account</Button.Label>
 									)}
 								</Button>
+
+								<FieldError isInvalid={!!failure}>{failure}</FieldError>
 							</View>
 						</>
 					);
