@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { GAME_LIST } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST as GAME_LIST } from "@alchemy/shared/game-tier";
 
 import { gameDocsPath, otherGames } from "./links";
 

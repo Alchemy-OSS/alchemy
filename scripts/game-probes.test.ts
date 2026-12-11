@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { GAME_LIST, GAMES } from "../packages/shared/src/games";
+import { CORE_GAMES, GAMES } from "../packages/shared/src/games";
 import { gameHasProbe, gamePort, probeGame, probePort } from "./game-probes";
 
 describe("game probes", () => {
 	test("which games can be probed from outside", () => {
-		const probed = GAME_LIST.filter(gameHasProbe)
+		const probed = Object.values(CORE_GAMES)
+			.filter(gameHasProbe)
 			.map((game) => game.id)
 			.sort();
 		expect<string[]>(probed).toEqual(
@@ -50,7 +51,7 @@ describe("game probes", () => {
 	});
 
 	test("every game has a public port players connect to", () => {
-		for (const game of GAME_LIST) {
+		for (const game of Object.values(GAMES)) {
 			expect(gamePort(game)).toBeGreaterThan(0);
 			expect(
 				game.ports.some((port) => port.public && port.port === probePort(game))

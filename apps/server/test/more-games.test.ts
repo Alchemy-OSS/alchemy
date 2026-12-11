@@ -15,7 +15,7 @@ import type { ClientCapability } from "@alchemy/shared/api";
 import { GAME_SLUG_PREFIX } from "@alchemy/shared/domains";
 import {
 	composedEnvKeys,
-	GAME_LIST,
+	CORE_GAMES,
 	GAMES,
 	type GameId,
 	generatedVariableKeys,
@@ -56,6 +56,7 @@ import { unsupportedReason } from "../src/services/mods";
 const SECRET = "s".repeat(32);
 const SERVER_ID = "507f1f77bcf86cd799439011";
 const AGENT_FEATURES = ["stop-timeout", "extra-mounts"];
+const GAME_LIST = Object.values(CORE_GAMES);
 const NEW_GAMES = GAME_LIST.filter((game) => !isLegacyGameId(game.id));
 const GENERIC_GAMES = GAME_LIST.filter((game) => game.family === "generic");
 

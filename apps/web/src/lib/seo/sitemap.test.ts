@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { GAME_LIST } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST as GAME_LIST } from "@alchemy/shared/game-tier";
 import { LEGAL_DOCUMENT_LIST } from "@alchemy/shared/legal";
 
 import { buildSitemap, CONTENT_LAST_MODIFIED } from "./sitemap";

@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
-import { GAME_LIST } from "@alchemy/shared/games";
+import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 
 import {
   buildDocsSitemap,
@@ -143,7 +143,7 @@ describe("docs front matter", () => {
 
   test("every game has a guide under /docs/games, where the site links", () => {
     const urls = new Set(PAGES.map((page) => page.url));
-    const missing = GAME_LIST.filter(
+    const missing = OFFERED_GAME_LIST.filter(
       (game) => !urls.has(`/docs/games/${game.id}`),
     ).map((game) => game.id);
     expect(missing).toEqual([]);

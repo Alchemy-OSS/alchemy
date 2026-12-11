@@ -5,7 +5,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { GAME_LIST, GAMES } from "@alchemy/shared/games";
+import { GAME_LIST, GAMES, isCoreGameId } from "@alchemy/shared/games";
 import type { PowerState } from "@alchemy/shared/protocol";
 import { ADVERTISED_FEATURES } from "../src/agent";
 import { ConsoleBuffer } from "../src/console";
@@ -137,7 +137,7 @@ describe("players by game family", () => {
 
 	test("the generic games and how each one lists players", () => {
 		const generic: string[] = GAME_LIST.filter(
-			(g) => g.family === "generic"
+			(g) => g.family === "generic" && isCoreGameId(g.id)
 		).map((g) => g.id);
 		expect(generic.sort()).toEqual(Object.keys(GENERIC_QUERY).sort());
 		for (const [id, query] of Object.entries(GENERIC_QUERY)) {

@@ -831,7 +831,7 @@ export const GAME_TEMPLATE_CHECKS: TemplateChecks = {
 };
 
 /** The games defined in code. {@link GAMES} adds the template games. */
-const CORE_GAMES: Record<CoreGameId, GameDefinition> = {
+export const CORE_GAMES: Record<CoreGameId, GameDefinition> = {
 	cs2: {
 		configFiles: [
 			{ label: "server.cfg", path: "game/csgo/cfg/server.cfg" },
