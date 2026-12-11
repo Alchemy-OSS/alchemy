@@ -1,7 +1,10 @@
 import type { PolarWebhookHandlers } from "@alchemy/auth";
 import type { PolarClient } from "@alchemy/auth/lib/payments";
 import { isObjectIdString } from "@alchemy/db/ids";
-import { GameServer } from "@alchemy/db/models/game-server.model";
+import {
+	GameServer,
+	type GameServerDoc,
+} from "@alchemy/db/models/game-server.model";
 
 import { createLogger } from "../lib/logger";
 import { logActivity } from "../services/activity";
@@ -20,15 +23,25 @@ type Metadata = Record<string, unknown> | null | undefined;
 
 /** A payment webhook of a transfer checkout (`metadata.kind = "transfer"`). */
 export interface TransferPaymentEvent {
+	/** The checkout the subscription was opened by (also on its renewals). */
 	checkoutId: string | null;
 	currentPeriodEnd: Date | null;
 	customerId: string | null;
 	externalCustomerId: string | null;
-	/** The paid order of an `order.paid` event (refunded first if orphaned). */
-	order?: { id: string; netAmount: number; refundedAmount?: number } | null;
+	/** The paid order of an `order.paid` event (refunded if it is the orphan's first). */
+	order?: TransferOrder | null;
 	serverId: string | null;
 	subscriptionId: string | null;
 	transferId: string | null;
+}
+
+/** What an orphan refund reads of a Polar order. */
+interface TransferOrder {
+	/** Set on the first order of a checkout only (null on renewals). */
+	checkoutId?: string | null;
+	id: string;
+	netAmount: number;
+	refundedAmount?: number;
 }
 
 function stringOf(key: string, ...sources: Metadata[]): string | null {
@@ -47,17 +60,24 @@ export function isTransferPayment(...sources: Metadata[]): boolean {
 }
 
 /**
- * What a transfer payment does (pure, for the tests):
+ * What a transfer payment does (pure, for the tests). Every payment event
+ * of a transfer subscription comes here for its whole life (its metadata
+ * keeps `kind = "transfer"`), so only a checkout that matches the pending
+ * or the just-settled handover moves or settles anything:
  * - `settle`: the server already moved with this checkout; end the old
  *   owner's billing again (a retry), then the normal handling.
- * - `pass`: the subscription pays for a server already (a renewal of the
- *   new owner's subscription, a replay): the normal handling.
+ * - `pass`: the subscription pays for a server (a renewal of the new
+ *   owner's subscription, a replay), or did once (`everBound`: the server
+ *   moved on to someone else since; its last usage is still invoiced, its
+ *   end is the settlement's job): the normal handling.
  * - `switch`: the payment of the pending transfer, by its target.
- * - `refund`: no server is paid by it (canceled, expired, replaced or
- *   paid by someone else): refund it and end it.
+ * - `refund`: it never paid for a server (canceled, expired, replaced or
+ *   paid by someone else): refund its checkout's order and end it.
  */
 export function transferPaymentAction(input: {
 	bound: boolean;
+	/** The subscription paid for a handover of the server once. */
+	everBound: boolean;
 	event: Pick<
 		TransferPaymentEvent,
 		"checkoutId" | "externalCustomerId" | "subscriptionId" | "transferId"
@@ -74,7 +94,7 @@ export function transferPaymentAction(input: {
 	if (event.checkoutId && input.settlementCheckoutId === event.checkoutId) {
 		return "settle";
 	}
-	if (input.bound) {
+	if (input.bound || input.everBound) {
 		return "pass";
 	}
 	const matches =
@@ -87,9 +107,33 @@ export function transferPaymentAction(input: {
 }
 
 /**
- * Refund every paid order of a transfer subscription that pays for no
- * server, then revoke it. Safe to repeat: only what is left to refund of
- * each order is refunded, and an ended subscription counts as revoked.
+ * The first order of the checkout that opened the subscription (the one
+ * payment an orphan refund gives back), as Polar shows it now.
+ */
+async function checkoutOrder(
+	polar: PolarClient,
+	event: TransferPaymentEvent
+): Promise<TransferOrder | null> {
+	const { checkoutId, subscriptionId } = event;
+	if (!(checkoutId && subscriptionId)) {
+		return null;
+	}
+	const page = await polar.orders.list({ limit: 10, subscriptionId });
+	const listed = page.result.items.find(
+		(order) => order.checkoutId === checkoutId
+	);
+	if (listed) {
+		return listed;
+	}
+	return event.order?.checkoutId === checkoutId ? event.order : null;
+}
+
+/**
+ * Refund a transfer subscription that never paid for a server, then
+ * revoke it. Security HIGH: only its checkout's own first order is
+ * refunded, never a later one (a renewal or a usage invoice). Safe to
+ * repeat: only what is left to refund of that order is refunded, and an
+ * ended subscription counts as revoked.
  */
 export async function refundTransferPayment(
 	polar: PolarClient,
@@ -99,23 +143,9 @@ export async function refundTransferPayment(
 	if (!subscriptionId) {
 		return 0;
 	}
-	const page = await polar.orders.list({ limit: 10, subscriptionId });
-	const orders: { id: string; netAmount: number; refundedAmount?: number }[] =
-		page.result.items.map((order) => ({
-			id: order.id,
-			netAmount: order.netAmount,
-			refundedAmount: order.refundedAmount,
-		}));
-	const { order: paidOrder } = event;
-	if (paidOrder && !orders.some((each) => each.id === paidOrder.id)) {
-		orders.push(paidOrder);
-	}
-	let refunded = 0;
-	for (const order of orders) {
-		const left = order.netAmount - (order.refundedAmount ?? 0);
-		if (left <= 0) {
-			continue;
-		}
+	const order = await checkoutOrder(polar, event);
+	const left = order ? order.netAmount - (order.refundedAmount ?? 0) : 0;
+	if (order && left > 0) {
 		await polar.refunds.create({
 			amount: left,
 			comment: "Payment for a server handover that did not happen",
@@ -123,11 +153,37 @@ export async function refundTransferPayment(
 			reason: "customer_request",
 			revokeBenefits: false,
 		});
-		refunded += left;
 	}
 	await revokeSubscription(polar, subscriptionId);
-	return refunded;
+	return Math.max(0, left);
 }
+
+/**
+ * Whether the subscription of `event` pays for a server now (`bound`) or
+ * paid for a handover of the event's server once (`everBound`: recorded
+ * at the switch, or the old binding of the settlement still running).
+ */
+async function bindingOf(
+	event: TransferPaymentEvent,
+	server: GameServerDoc | null
+): Promise<{ bound: boolean; everBound: boolean }> {
+	const { subscriptionId } = event;
+	if (!subscriptionId) {
+		return { bound: false, everBound: false };
+	}
+	const everBound = Boolean(
+		server?.transferSubscriptionIds?.includes(subscriptionId) ||
+			server?.ownershipTransferSettlement?.oldSubscriptionId === subscriptionId
+	);
+	return { bound: Boolean(await boundServer(subscriptionId)), everBound };
+}
+
+const findEventServer = async (
+	event: TransferPaymentEvent
+): Promise<GameServerDoc | null> =>
+	event.serverId && isObjectIdString(event.serverId)
+		? await GameServer.findById(event.serverId).exec()
+		: null;
 
 /** Transfer payments: moves the server, or refunds an orphaned payment. */
 export class TransferWebhooks {
@@ -145,16 +201,9 @@ export class TransferWebhooks {
 	 */
 	async paid(event: TransferPaymentEvent): Promise<boolean> {
 		const { polar } = this.deps.billing;
-		const server =
-			event.serverId && isObjectIdString(event.serverId)
-				? await GameServer.findById(event.serverId).exec()
-				: null;
-		const isBound = async () =>
-			Boolean(
-				event.subscriptionId && (await boundServer(event.subscriptionId))
-			);
+		const server = await findEventServer(event);
 		const action = transferPaymentAction({
-			bound: await isBound(),
+			...(await bindingOf(event, server)),
 			event,
 			settlementCheckoutId:
 				server?.ownershipTransferSettlement?.checkoutId ?? null,
@@ -182,7 +231,8 @@ export class TransferWebhooks {
 			}
 		}
 		// Another event of the same payment may have moved it in between.
-		if ((await isBound()) || !polar) {
+		const latest = await bindingOf(event, await findEventServer(event));
+		if (latest.bound || latest.everBound || !polar) {
 			return false;
 		}
 		const refunded = await refundTransferPayment(polar, event);
@@ -230,11 +280,14 @@ export function withTransferWebhooks(
 			const sources = [order.metadata, order.subscription?.metadata];
 			if (isTransferPayment(...sources)) {
 				const pass = await transfers.paid({
-					checkoutId: order.checkoutId ?? null,
+					// A renewal order has no checkout; its subscription keeps it.
+					checkoutId:
+						order.checkoutId ?? order.subscription?.checkoutId ?? null,
 					currentPeriodEnd: order.subscription?.currentPeriodEnd ?? null,
 					customerId: order.customerId ?? null,
 					externalCustomerId: order.customer?.externalId ?? null,
 					order: {
+						checkoutId: order.checkoutId ?? null,
 						id: order.id,
 						netAmount: order.netAmount,
 						refundedAmount: order.refundedAmount,

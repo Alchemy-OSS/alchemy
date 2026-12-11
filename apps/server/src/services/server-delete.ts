@@ -16,7 +16,7 @@ import type { Types } from "mongoose";
 
 import { revokeAddonSubscription } from "../billing/plan-addon-polar";
 import { meterServerUntilNow } from "../billing/usage";
-import { serviceUnavailable } from "../lib/errors";
+import { conflict, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
 import { logActivity } from "./activity";
@@ -142,9 +142,11 @@ async function removeCollaboration(
 
 /**
  * Delete a server (DELETE /servers/:id and the trial inactivity sweep):
- * cancel billing and queued jobs, remove collaboration, then soft-delete a
+ * claim it as `deleting` for the owner it was loaded for, cancel billing
+ * and queued jobs, remove collaboration, then soft-delete a
  * never-provisioned server at once or queue the destroy job. Idempotent
- * while the deletion is running.
+ * while the deletion is running. 409 when the server changed owner since
+ * it was loaded (nothing is deleted or cancelled then).
  */
 export async function requestServerDeletion(
 	deps: Pick<AppDeps, "billing" | "bus" | "queue" | "store">,
@@ -170,6 +172,31 @@ export async function requestServerDeletion(
 			await meterBeforeDelete(doc._id, meterOptions);
 		}
 	}
+	const neverProvisioned =
+		server.status === "pending_payment" &&
+		(await queue.countJobs(serverId)) === 0;
+	// Security LOW 2: claimed first, on the owner it was loaded for. A paid
+	// handover that moved it in between (whose switch refuses a deleting
+	// server) wins: the new owner's server is not deleted, and the billing
+	// of the old binding is left to that handover's settlement.
+	// Custom domains live in the customer's DNS and are released at once;
+	// the vanity label keeps its platform records until the destroy job
+	// removes the stage, so it is released when that succeeds (worker).
+	const claimed = await store.update(
+		serverId,
+		{
+			$set: {
+				customDomains: [],
+				desiredState: "deleted",
+				status: "deleting",
+				statusMessage: "Deletion queued",
+			},
+		},
+		{ status: { $nin: ["deleted", "deleting"] }, userId: server.userId }
+	);
+	if (!claimed) {
+		return await claimMissed(serverId, server);
+	}
 	await billing.cancel(server);
 	await endPlanAddons(deps, server, extras, meterOptions);
 	deps.bus.publishPublicStatusChange([server.subdomain]);
@@ -181,9 +208,6 @@ export async function requestServerDeletion(
 		type: "server.deleted",
 		userId,
 	});
-	const neverProvisioned =
-		server.status === "pending_payment" &&
-		(await queue.countJobs(serverId)) === 0;
 	if (neverProvisioned) {
 		// Never provisioned: no DNS records exist, so the names are free now.
 		const deleted = await store.update(serverId, {
@@ -196,21 +220,34 @@ export async function requestServerDeletion(
 			},
 			$unset: { subdomain: "" },
 		});
-		return deleted ?? server;
+		return deleted ?? claimed;
 	}
-	// Custom domains live in the customer's DNS and are released at once;
-	// the vanity label keeps its platform records until the destroy job
-	// removes the stage, so it is released when that succeeds (worker).
-	const updated = await store.update(serverId, {
-		$set: {
-			customDomains: [],
-			desiredState: "deleted",
-			status: "deleting",
-			statusMessage: "Deletion queued",
-		},
-	});
 	await queue.enqueue(serverId, "destroy", { maxAttempts: 5 });
-	return updated ?? server;
+	return claimed;
+}
+
+/**
+ * The delete claim matched nothing: another delete got there first (the
+ * deletion is running: idempotent), or the server changed owner since it
+ * was loaded (409, nothing done).
+ */
+async function claimMissed(
+	serverId: string,
+	loaded: GameServerDoc
+): Promise<GameServerDoc> {
+	const current = await GameServer.findById(serverId).exec();
+	if (
+		current &&
+		current.userId === loaded.userId &&
+		(current.status === "deleting" || current.status === "deleted")
+	) {
+		return current;
+	}
+	log.warn("delete stopped: the server changed owner", { serverId });
+	throw conflict(
+		"This server changed owner while it was being deleted. Nothing was deleted.",
+		"invalid_state"
+	);
 }
 
 /** The extra servers (plan add-on) of `server` that are not deleted or deleting. */

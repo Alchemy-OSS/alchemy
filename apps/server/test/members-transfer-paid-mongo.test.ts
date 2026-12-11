@@ -96,7 +96,7 @@ describe("paid ownership transfer (MongoDB)", () => {
 			expect(refunds).toHaveLength(1);
 			const expected = transferRefundCents({
 				at: new Date(switchedAt),
-				monthlyCents: SPARK_CENTS,
+				paidCents: SPARK_CENTS,
 				periodEnd: w.periodEnd,
 				refundableCents: SPARK_CENTS,
 			});

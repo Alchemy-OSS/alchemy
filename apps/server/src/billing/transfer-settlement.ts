@@ -5,10 +5,7 @@ import {
 } from "@alchemy/db/models/game-server.model";
 import type { GameServerTransferSettlement } from "@alchemy/db/models/game-server-transfer";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
-import { planInLocation } from "@alchemy/shared/location-prices";
-import { LocationIdSchema } from "@alchemy/shared/locations";
 import { remainingShare } from "@alchemy/shared/plan-addons";
-import { getPlan } from "@alchemy/shared/plans";
 
 import { createLogger, errorMessage } from "../lib/logger";
 import { logActivity } from "../services/activity";
@@ -56,12 +53,13 @@ export interface NewPayerBinding {
 
 /**
  * Refund of the unused part of the old subscription's period at `at`:
- * the plan's monthly price times the share of the period still to run,
- * never more than what is left to refund of its last payment.
+ * what its last payment actually paid (the order's net amount, after any
+ * discount; Security LOW 4: not the plan's list price) times the share of
+ * the period still to run, never more than what is left to refund of it.
  */
 export function transferRefundCents(input: {
 	at: Date;
-	monthlyCents: number;
+	paidCents: number;
 	periodEnd: Date | null;
 	refundableCents: number;
 }): number {
@@ -69,18 +67,8 @@ export function transferRefundCents(input: {
 		return 0;
 	}
 	const share = remainingShare(input.periodEnd, input.at);
-	const cents = Math.round(input.monthlyCents * share);
+	const cents = Math.round(Math.max(0, input.paidCents) * share);
 	return Math.max(0, Math.min(cents, input.refundableCents));
-}
-
-/** Monthly price of the plan the old subscription paid (0 if unknown). */
-function planMonthlyCents(settlement: GameServerTransferSettlement): number {
-	const plan = getPlan(settlement.planId);
-	const location = LocationIdSchema.safeParse(settlement.planLocation);
-	if (!(plan && location.success)) {
-		return 0;
-	}
-	return planInLocation(plan, location.data).priceMonthlyCents;
 }
 
 /**
@@ -156,6 +144,9 @@ export async function switchPaidOwner(
 	const updated = (await GameServer.findOneAndUpdate(
 		filter,
 		{
+			// Security HIGH: remembered for good, so a later payment event of
+			// this subscription is never taken for an orphan and refunded.
+			$addToSet: { transferSubscriptionIds: input.binding.subscriptionId },
 			$set: {
 				"billing.checkoutId": input.checkoutId,
 				"billing.currentPeriodEnd": input.binding.currentPeriodEnd,
@@ -247,7 +238,7 @@ async function refundOldPeriod(
 		const refunded = order.refundedAmount ?? 0;
 		const cents = transferRefundCents({
 			at: new Date(settlement.switchedAt),
-			monthlyCents: planMonthlyCents(settlement),
+			paidCents: order.netAmount,
 			periodEnd: settlement.oldPeriodEnd
 				? new Date(settlement.oldPeriodEnd)
 				: null,

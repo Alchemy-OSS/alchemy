@@ -56,6 +56,8 @@ export const SPARK_CENTS = planInLocation(
 ).priceMonthlyCents;
 
 export interface FakeOrder {
+	/** The checkout of a subscription's first order; null on renewals. */
+	checkoutId: string | null;
 	id: string;
 	netAmount: number;
 	refundedAmount: number;
@@ -79,6 +81,7 @@ export function fakePolar() {
 		checkoutStatus: new Map<string, string>(),
 		checkouts: 0,
 		failRefunds: false,
+		failRevokes: false,
 		orders: new Map<string, FakeOrder>(),
 		subscriptions: new Map<string, FakeSubscription>(),
 	};
@@ -151,6 +154,9 @@ export function fakePolar() {
 				Promise.resolve({ ...subscription(args.id) }),
 			revoke: (args: { id: string }) => {
 				record("subscriptions.revoke", args);
+				if (state.failRevokes) {
+					return Promise.reject(new Error("Polar refused the revoke"));
+				}
 				const sub = subscription(args.id);
 				sub.status = "canceled";
 				sub.endedAt = new Date();
@@ -206,6 +212,7 @@ export async function world(mode: Exclude<BillingMode, "disabled">) {
 		status: "hibernated",
 	});
 	fake.state.orders.set("ord_old", {
+		checkoutId: "chk_plan",
 		id: "ord_old",
 		netAmount: SPARK_CENTS,
 		refundedAmount: 0,
@@ -239,6 +246,23 @@ export async function world(mode: Exclude<BillingMode, "disabled">) {
 		expect(res.status).toBe(200);
 		return (await res.json()) as OwnershipTransferResponse;
 	};
+	/** `from` (the owner now) offers the server to the member `to`. */
+	const offerTo = async (from: TestUser, to: TestUser) => {
+		const member = await ServerMember.findOne({
+			serverId: server._id,
+			userId: to.id,
+		}).lean();
+		const res = await t.request(from, "POST", path, {
+			confirmName: "Test server",
+			memberId: member?._id.toString() ?? "000000000000000000000000",
+		});
+		return {
+			body: (await res.json()) as OwnershipTransferResponse & {
+				error?: { code: string };
+			},
+			status: res.status,
+		};
+	};
 	const offer = async () => {
 		const res = await t.request(owner, "POST", path, {
 			confirmName: "Test server",
@@ -263,6 +287,7 @@ export async function world(mode: Exclude<BillingMode, "disabled">) {
 		fake,
 		id,
 		offer,
+		offerTo,
 		owner,
 		path,
 		periodEnd,
@@ -276,7 +301,8 @@ export async function world(mode: Exclude<BillingMode, "disabled">) {
 
 /**
  * The target paid the checkout: Polar's new subscription and its first
- * order (as the webhook payloads carry them).
+ * order (as the webhook payloads carry them). `renew(n)` is the paid
+ * order of its n-th later period (no checkout of its own).
  */
 export async function payCheckout(
 	fake: Fake,
@@ -298,6 +324,7 @@ export async function payCheckout(
 	const currentPeriodEnd = new Date(Date.now() + 30 * DAY);
 	const orderId = `ord_${input.subscriptionId}`;
 	fake.state.orders.set(orderId, {
+		checkoutId: input.checkoutId,
 		id: orderId,
 		netAmount: SPARK_CENTS,
 		refundedAmount: 0,
@@ -312,20 +339,34 @@ export async function payCheckout(
 		productId: input.productId,
 		status: "active",
 	});
-	const order = {
-		data: {
+	const orderData = {
+		checkoutId: input.checkoutId as string | null,
+		customer: { externalId: input.customer.id },
+		customerId: `cus_${input.customer.name}`,
+		id: orderId,
+		metadata,
+		netAmount: SPARK_CENTS,
+		productId: input.productId,
+		refundedAmount: 0,
+		subscription: {
 			checkoutId: input.checkoutId,
-			customer: { externalId: input.customer.id },
-			customerId: `cus_${input.customer.name}`,
-			id: orderId,
+			currentPeriodEnd,
 			metadata,
-			netAmount: SPARK_CENTS,
-			productId: input.productId,
-			refundedAmount: 0,
-			subscription: { currentPeriodEnd, metadata },
-			subscriptionId: input.subscriptionId,
 		},
-	} as never;
+		subscriptionId: input.subscriptionId,
+	};
+	const order = { data: orderData } as never;
+	const renew = (n = 1) => {
+		const id = `${orderId}_r${n}`;
+		fake.state.orders.set(id, {
+			checkoutId: null,
+			id,
+			netAmount: SPARK_CENTS,
+			refundedAmount: 0,
+			subscriptionId: input.subscriptionId,
+		});
+		return { data: { ...orderData, checkoutId: null, id } } as never;
+	};
 	const active = {
 		data: {
 			checkoutId: input.checkoutId,
@@ -338,7 +379,7 @@ export async function payCheckout(
 			status: "active",
 		},
 	} as never;
-	return { active, order };
+	return { active, order, renew };
 }
 
 export const methods = (fake: Fake, method: string) =>
