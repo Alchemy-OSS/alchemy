@@ -2,7 +2,7 @@ import {
 	SOURCE_QUICK_COMMANDS,
 	TERRARIA_QUICK_COMMANDS,
 } from "./game-quick-commands";
-import type { GameDefinition, GameId, LegacyGameId } from "./games";
+import type { CoreGameId, GameDefinition, LegacyGameId } from "./games";
 import { SOURCE_REGION_FIELDS } from "./source-regions";
 
 /**
@@ -38,7 +38,7 @@ const NO_DOUBLE_QUOTE_PATTERN = '^[^"]*$';
 const NO_DOUBLE_QUOTE_MESSAGE = "Must not contain double quotes";
 
 export const MORE_GAMES: Record<
-	Exclude<GameId, LegacyGameId>,
+	Exclude<CoreGameId, LegacyGameId>,
 	GameDefinition
 > = {
 	gmod: {

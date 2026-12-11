@@ -1,0 +1,79 @@
+{
+  "configFiles": [
+    { "label": "server.cfg", "path": "cstrike/cfg/server.cfg" },
+    { "label": "Map cycle", "path": "cstrike/cfg/mapcycle.txt" }
+  ],
+  "consoleInput": true,
+  "description": "The 2004 remake of Counter-Strike on the Source engine. Classic bomb and hostage maps, with full access to the config files.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+  "family": "source",
+  "firstBootMinutes": 15,
+  "id": "css",
+  "installSizeGb": 3,
+  "minMemoryMb": 1024,
+  "name": "Counter-Strike: Source",
+  "ports": [
+    { "name": "game", "port": 27015, "protocol": "udp", "public": true },
+    { "name": "rcon", "port": 27015, "protocol": "tcp", "public": false }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 232330,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run",
+      "-game",
+      "cstrike",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "+sv_setsteamaccount",
+      "{{STEAM_TOKEN}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart"
+    ]
+  },
+  "shortName": "CS:S",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "counter_strike/counter_strike_source/egg-pterodactyl-counter--strike--source.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "sourceInfo": {
+    "description": "Counter-Strike: Source",
+    "folder": "cstrike"
+  },
+  "startedPattern": "gameserver Steam ID",
+  "steamAppId": 240,
+  "stop": { "command": "quit" },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "de_dust2",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _",
+      "type": "string"
+    },
+    {
+      "default": "",
+      "description": "Game Server Login Token from steamcommunity.com/dev/managegameservers (app 240). Without it the server is not shown in the public server list.",
+      "key": "STEAM_TOKEN",
+      "label": "Steam GSLT",
+      "pattern": "^[A-Za-z0-9]{32}$",
+      "patternMessage": "A token has 32 letters and digits",
+      "role": "gslt",
+      "type": "secret"
+    }
+  ]
+}

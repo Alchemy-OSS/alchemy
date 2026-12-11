@@ -7,9 +7,28 @@ import {
 	MINECRAFT_JAVA_QUICK_COMMANDS,
 	TF2_QUICK_COMMANDS,
 } from "./game-quick-commands";
+import { compileTemplateFiles } from "./game-template-compile";
+import {
+	LAUNCH_ARG_MAX_CHARS,
+	launchDefinitionProblems,
+	MAX_LAUNCH_ARGS,
+} from "./game-template-launch";
+import type { TemplateChecks } from "./game-template-rules";
+import { LAUNCH_ARGS_ENV } from "./game-template-runner";
+import {
+	GAME_ID_MAX_CHARS,
+	GAME_ID_PATTERN,
+	schemaIssueLines,
+} from "./game-template-schema";
 import { MORE_GAMES } from "./games-more";
+import { PASSED_GAME_IDS } from "./games-passed";
 import { PlanIdSchema } from "./plans";
 import { SOURCE_REGION_FIELDS } from "./source-regions";
+import {
+	GAME_TEMPLATE_FILES,
+	GAME_TEMPLATE_IDS,
+	type TemplateGameId,
+} from "./templates/index";
 
 /**
  * Game catalog. Every game is run inside a Docker container on the game VM by
@@ -32,8 +51,11 @@ export const LEGACY_GAME_IDS = [
 export const LegacyGameIdSchema = z.enum(LEGACY_GAME_IDS);
 export type LegacyGameId = z.infer<typeof LegacyGameIdSchema>;
 
-/** Never reorder or remove ids; new games are appended. */
-export const GameIdSchema = z.enum([
+/**
+ * The games defined in code (this file and `games-more.ts`). Never reorder
+ * or remove ids; new games are appended.
+ */
+export const CoreGameIdSchema = z.enum([
 	...LEGACY_GAME_IDS,
 	"gmod",
 	"l4d2",
@@ -44,7 +66,31 @@ export const GameIdSchema = z.enum([
 	"satisfactory",
 	"project-zomboid",
 ]);
-export type GameId = z.infer<typeof GameIdSchema>;
+export type CoreGameId = z.infer<typeof CoreGameIdSchema>;
+
+/**
+ * A game of the registry: a core game or a game template
+ * (`templates/<id>.json`, listed by the generated `templates/index.ts`).
+ * Being in the registry is not being offered: customers see and create
+ * only the passed games (`./games-passed`). The API reference lists those
+ * only. A table with one entry per core game is a `Record<CoreGameId, T>`;
+ * {@link withTemplateGames} gives the template games their entry.
+ */
+export const GameIdSchema = z
+	.enum([...CoreGameIdSchema.options, ...GAME_TEMPLATE_IDS])
+	.meta({ enum: [...PASSED_GAME_IDS] });
+export type GameId = CoreGameId | TemplateGameId;
+
+/** Whether a game id is one of the games defined in code. */
+export function isCoreGameId(id: string): id is CoreGameId {
+	return CoreGameIdSchema.safeParse(id).success;
+}
+
+/** The shape of a game id, for the `id` of a definition (also of a template). */
+const GameSlugSchema = z
+	.string()
+	.max(GAME_ID_MAX_CHARS)
+	.regex(GAME_ID_PATTERN) as unknown as z.ZodType<GameId, string>;
 
 /** Whether a game id is one clients from before the more-games batch understand. */
 export function isLegacyGameId(id: string): id is LegacyGameId {
@@ -74,10 +120,12 @@ export type GameFamily = z.infer<typeof GameFamilySchema>;
  * What the platform offers for a game.
  *
  * - `full`: wake when a player joins (where the protocol allows), the
- *   settings form, mods and player tools where they exist. Offered on every
- *   public list (see `OFFERED_GAME_LIST` in `./game-tier`).
- * - `community`: the game runs from a community template. It is never on a
- *   public list and gets no shared Firewall or golden image pull.
+ *   settings form, mods and player tools where they exist.
+ * - `community`: the game runs from a community template. Start, stop,
+ *   console, files, backups, SFTP and sleep work.
+ *
+ * The tier says what works, not whether customers see the game: that is
+ * the passed list (`./games-passed`, read through `./game-tier`).
  */
 export const GameTierSchema = z.enum(["full", "community"]);
 export type GameTier = z.infer<typeof GameTierSchema>;
@@ -197,8 +245,8 @@ export const GameVariableSchema = z.object({
 	 * when its value is not empty, `<flag> <value>` is appended to the env
 	 * named `env` (after that env's static value, in the order of the
 	 * definition's variables). The value must fit
-	 * {@link LAUNCH_ARG_VALUE_PATTERN}; {@link resolveGameEnv} throws a
-	 * {@link LaunchArgumentError} otherwise.
+	 * {@link LAUNCH_ARG_VALUE_PATTERN}; `resolveGameEnv` (`./games-env`) throws a
+	 * `LaunchArgumentError` otherwise.
 	 */
 	launchArg: z
 		.object({
@@ -206,6 +254,12 @@ export const GameVariableSchema = z.object({
 			flag: z.string().regex(LAUNCH_FLAG),
 		})
 		.optional(),
+	/**
+	 * The value goes into the launch line of a game with `launchArgs` (every
+	 * variable of such a game has it), so it must fit
+	 * {@link LAUNCH_ARG_VALUE_PATTERN} (checked when the value is set).
+	 */
+	launchValue: z.boolean().optional(),
 	/** `type: "number"` only: largest accepted value. */
 	max: z.number().optional(),
 	/** `type: "number"` only: smallest accepted value. */
@@ -453,7 +507,7 @@ const DefinitionSchema = z.object({
 	/**
 	 * v5 B7: a license the server operator must accept before the game may
 	 * run. Creating a server needs `acceptEula: true`; the container gets
-	 * `envKey=envValue` only once accepted (see {@link resolveGameEnv}).
+	 * `envKey=envValue` only once accepted (see `resolveGameEnv` in `./games-env`).
 	 */
 	eula: GameEulaSchema.optional(),
 	/**
@@ -472,7 +526,7 @@ const DefinitionSchema = z.object({
 	 * a generic "under a minute"; update from measured p95s.
 	 */
 	firstBootMinutes: z.number().int().min(1).optional(),
-	id: GameIdSchema,
+	id: GameSlugSchema,
 	/**
 	 * Docker image the agent pulls. v3 H5: a digest-pinned reference
 	 * (`repo@sha256:…`) written by `scripts/resolve-image-digests.ts`; a tag
@@ -492,6 +546,18 @@ const DefinitionSchema = z.object({
 	 * with the address, shown under it on the connect card.
 	 */
 	joinHint: z.string().optional(),
+	/**
+	 * Games of the steam runner (templates of kind `steam`): the launch line,
+	 * the program first. An argument may hold `{{KEY}}` of a variable,
+	 * `{{PORT_<name>}}`, `{{MEMORY_MB}}` and `{{HEAP_MB}}`. No variable is
+	 * then an env of its own: `resolveGameEnv` writes the line into the env
+	 * `LAUNCH_ARGS_ENV`, one argument per line, and the runner `exec`s it.
+	 */
+	launchArgs: z
+		.array(z.string().min(1).max(LAUNCH_ARG_MAX_CHARS))
+		.min(1)
+		.max(MAX_LAUNCH_ARGS)
+		.optional(),
 	/** Minimum RAM in MB the plan must offer. */
 	minMemoryMb: z.number().int(),
 	name: z.string(),
@@ -742,6 +808,7 @@ export const GameDefinitionSchema = DefinitionSchema.superRefine(
 			...familyProblems(game),
 			...extraMountProblems(game),
 			...variableSetProblems(game),
+			...launchDefinitionProblems(game, isLaunchArgValue),
 		]) {
 			context.addIssue({ code: "custom", message });
 		}
@@ -749,7 +816,22 @@ export const GameDefinitionSchema = DefinitionSchema.superRefine(
 );
 export type GameDefinition = z.infer<typeof GameDefinitionSchema>;
 
-export const GAMES: Record<GameId, GameDefinition> = {
+/** Issues {@link GameDefinitionSchema} finds in a definition, one line each. */
+export function gameDefinitionIssues(definition: unknown): string[] {
+	const parsed = GameDefinitionSchema.safeParse(definition);
+	return parsed.success ? [] : schemaIssueLines(parsed.error);
+}
+
+/** What the template rules need from this file (`./game-template-rules`). */
+export const GAME_TEMPLATE_CHECKS: TemplateChecks = {
+	defaultCapAdd: DEFAULT_CONTAINER_CAP_ADD,
+	defaultPidsLimit: DEFAULT_CONTAINER_PIDS_LIMIT,
+	definitionIssues: gameDefinitionIssues,
+	isDigestPinnedImage,
+};
+
+/** The games defined in code. {@link GAMES} adds the template games. */
+const CORE_GAMES: Record<CoreGameId, GameDefinition> = {
 	cs2: {
 		configFiles: [
 			{ label: "server.cfg", path: "game/csgo/cfg/server.cfg" },
@@ -1265,10 +1347,45 @@ export const GAMES: Record<GameId, GameDefinition> = {
 	...MORE_GAMES,
 };
 
+/**
+ * Every game of the registry: the core games, then the template files
+ * (checked and compiled here, so a template that breaks a rule stops the
+ * build and the API start; nothing loads half). Lists customers see read
+ * `OFFERED_GAME_LIST` of `./game-tier` instead.
+ */
+export const GAMES: Record<GameId, GameDefinition> = {
+	...CORE_GAMES,
+	...(compileTemplateFiles(
+		GAME_TEMPLATE_FILES,
+		GAME_TEMPLATE_CHECKS,
+		Object.keys(CORE_GAMES)
+	) as Record<TemplateGameId, GameDefinition>),
+};
+
 export const GAME_LIST: GameDefinition[] = Object.values(GAMES);
 
 export function getGame(id: string): GameDefinition | undefined {
-	return GameIdSchema.safeParse(id).success ? GAMES[id as GameId] : undefined;
+	return Object.hasOwn(GAMES, id) ? GAMES[id as GameId] : undefined;
+}
+
+/** The games that come from a template file, in file name order. */
+export function templateGames(): GameDefinition[] {
+	return GAME_LIST.filter((game) => !isCoreGameId(game.id));
+}
+
+/**
+ * A table with one entry per game: the core entries as written, and for
+ * each template game what `forTemplate` gives for its definition.
+ */
+export function withTemplateGames<T>(
+	core: Record<CoreGameId, T>,
+	forTemplate: (game: GameDefinition) => T
+): Record<GameId, T> {
+	const table: Record<string, T> = { ...core };
+	for (const game of templateGames()) {
+		table[game.id] = forTemplate(game);
+	}
+	return table as Record<GameId, T>;
 }
 
 /** Container hardening limits of a game with the defaults applied (v3 H2). */
@@ -1322,9 +1439,9 @@ export function gameVariableWithRole(
  * treated as secret wherever env values are shown or logged.
  */
 export function composedEnvKeys(
-	game: Pick<GameDefinition, "variables">
+	game: Pick<GameDefinition, "launchArgs" | "variables">
 ): string[] {
-	const keys = new Set<string>();
+	const keys = new Set<string>(game.launchArgs ? [LAUNCH_ARGS_ENV] : []);
 	for (const variable of game.variables) {
 		if (variable.launchArg) {
 			keys.add(variable.launchArg.env);
@@ -1343,240 +1460,4 @@ export function gameCountsPlayers(
 	game: Pick<GameDefinition, "family" | "query">
 ): boolean {
 	return game.query !== "none" || game.family !== "generic";
-}
-
-/** Longest startup variable value the API accepts. */
-export const VARIABLE_VALUE_MAX_CHARS = 1024;
-const VARIABLE_MULTILINE = /[\r\n\0]/;
-const NUMBER_VALUE = /^-?\d+(\.\d+)?$/;
-const INTEGER_VALUE = /^-?\d+$/;
-
-function numberValueIssue(
-	variable: GameVariable,
-	value: string
-): string | null {
-	if (!NUMBER_VALUE.test(value)) {
-		return "Must be a number";
-	}
-	if (variable.integer && !INTEGER_VALUE.test(value)) {
-		return "Must be a whole number";
-	}
-	const parsed = Number(value);
-	if (variable.min !== undefined && parsed < variable.min) {
-		return `Must be at least ${variable.min}`;
-	}
-	if (variable.max !== undefined && parsed > variable.max) {
-		return `Must be at most ${variable.max}`;
-	}
-	return null;
-}
-
-function typedValueIssue(variable: GameVariable, value: string): string | null {
-	switch (variable.type) {
-		case "number":
-			return numberValueIssue(variable, value);
-		case "boolean":
-			return value === "true" || value === "false"
-				? null
-				: 'Must be "true" or "false"';
-		case "enum":
-			return !variable.options || variable.options.includes(value)
-				? null
-				: `Must be one of: ${variable.options.join(", ")}`;
-		default:
-			return null;
-	}
-}
-
-/**
- * Why `value` is not acceptable for `variable`, or null when it is. The one
- * place the value rules of the catalog live: single line, length, type
- * (number, boolean, enum), `integer` / `min` / `max`, `minLength`,
- * `pattern` and, for a `launchArg` variable, {@link LAUNCH_ARG_VALUE_PATTERN}.
- * An empty value is always fine (it resets the variable to its default).
- * The API (`validateVariables` in `@alchemy/db/variables`) and the deploy
- * wizard both call it; masked secrets, read-only variables and weak
- * generated secrets are the caller's business.
- */
-export function variableValueIssue(
-	variable: GameVariable,
-	value: string
-): string | null {
-	if (value.length > VARIABLE_VALUE_MAX_CHARS) {
-		return `Must be at most ${VARIABLE_VALUE_MAX_CHARS} characters`;
-	}
-	if (VARIABLE_MULTILINE.test(value)) {
-		return "Must be a single line";
-	}
-	if (value === "") {
-		return null;
-	}
-	const typed = typedValueIssue(variable, value);
-	if (typed) {
-		return typed;
-	}
-	if (variable.minLength !== undefined && value.length < variable.minLength) {
-		return `Must be at least ${variable.minLength} characters`;
-	}
-	if (
-		variable.pattern !== undefined &&
-		!new RegExp(variable.pattern, "u").test(value)
-	) {
-		return variable.patternMessage ?? "Has characters that are not allowed";
-	}
-	if (variable.launchArg && !isLaunchArgValue(value)) {
-		return LAUNCH_ARG_VALUE_MESSAGE;
-	}
-	return null;
-}
-
-/**
- * Thrown by {@link resolveGameEnv} when a value that would go into a
- * composed launch argument string does not fit
- * {@link LAUNCH_ARG_VALUE_PATTERN}. The message never contains the value
- * (it may be a password).
- */
-export class LaunchArgumentError extends Error {
-	readonly gameId: string;
-	readonly key: string;
-	constructor(gameId: string, key: string) {
-		super(
-			`Refusing to start ${gameId}: ${key} cannot be used as a launch argument. ${LAUNCH_ARG_VALUE_MESSAGE}`
-		);
-		this.name = "LaunchArgumentError";
-		this.gameId = gameId;
-		this.key = key;
-	}
-}
-
-const PORT_TEMPLATE = /\{\{PORT_(\w+)\}\}/g;
-
-/** Share of the game memory a `{{HEAP_MB}}` template stands for. */
-export const HEAP_MEMORY_RATIO = 0.75;
-
-/** `{{HEAP_MB}}`: 75 percent of the game memory, rounded down to a whole MB. */
-export function heapMemoryMb(memoryMb: number): number {
-	return Math.floor(memoryMb * HEAP_MEMORY_RATIO);
-}
-
-/** What the image gets for a stored value (see `envValues`). */
-function envValueOf(variable: GameVariable, value: string): string {
-	const mapped = variable.envValues;
-	return mapped && Object.hasOwn(mapped, value) ? (mapped[value] ?? "") : value;
-}
-
-export interface ResolveGameEnvContext {
-	eulaAccepted?: boolean;
-	/**
-	 * Called for a `generate` variable that resolves empty (no override, or
-	 * an empty one): the control plane returns its per-server fallback
-	 * secret. Needed before the env is built, because a `launchArg` variable
-	 * has no env of its own to patch afterwards.
-	 */
-	fillGenerated?: (variable: GameVariable) => string | undefined;
-	memoryMb: number;
-}
-
-/**
- * Resolve the container env for a game: static env + variable defaults +
- * user overrides (empty values are left out unless the variable is
- * `forceEmpty`), with `{{MEMORY_MB}}`, `{{HEAP_MB}}` and `{{PORT_<name>}}`
- * templates expanded.
- *
- * A variable with `envValues` is translated first. A variable with
- * `launchArg` is not an env of its own: `<flag> <value>` is appended to the
- * env it names; a value that does not fit {@link LAUNCH_ARG_VALUE_PATTERN}
- * throws a {@link LaunchArgumentError}.
- *
- * v5 B7: for a game with an `eula`, `eula.envKey=eula.envValue` is added
- * only when `ctx.eulaAccepted` is true (see `eulaEnvAllowed`, `./game-eula`).
- * Omitting `eulaAccepted` keeps the pre-v5 behaviour (accepted) for
- * callers that predate the field.
- */
-export function resolveGameEnv(
-	game: GameDefinition,
-	overrides: Record<string, string>,
-	ctx: ResolveGameEnvContext
-): Record<string, string> {
-	const env: Record<string, string> = { ...game.env };
-	if (game.eula && (ctx.eulaAccepted ?? true)) {
-		env[game.eula.envKey] = game.eula.envValue;
-	}
-	const launchArgs = new Map<string, string[]>();
-	for (const variable of game.variables) {
-		// Control-plane settings (the Java runtime) never reach the container.
-		if (variable.group === "runtime") {
-			continue;
-		}
-		const value = resolvedVariableValue(variable, overrides, ctx);
-		if (variable.launchArg) {
-			if (value === "") {
-				continue;
-			}
-			if (!isLaunchArgValue(value)) {
-				throw new LaunchArgumentError(game.id, variable.key);
-			}
-			const parts = launchArgs.get(variable.launchArg.env) ?? [];
-			parts.push(`${variable.launchArg.flag} ${value}`);
-			launchArgs.set(variable.launchArg.env, parts);
-			continue;
-		}
-		const mapped = envValueOf(variable, value);
-		if (mapped !== "" || variable.forceEmpty) {
-			env[variable.key] = mapped;
-		}
-	}
-	for (const [key, parts] of launchArgs) {
-		env[key] = [env[key] ?? "", ...parts]
-			.filter((part) => part !== "")
-			.join(" ");
-	}
-	return Object.fromEntries(
-		Object.entries(env).map(([k, v]) => [
-			k,
-			expandEnvTemplates(game, ctx.memoryMb, v),
-		])
-	);
-}
-
-/** Override or default of a variable, with the generated fallback when empty. */
-function resolvedVariableValue(
-	variable: GameVariable,
-	overrides: Record<string, string>,
-	ctx: ResolveGameEnvContext
-): string {
-	const value = overrides[variable.key] ?? variable.default;
-	if (value === "" && variable.generate && ctx.fillGenerated) {
-		return ctx.fillGenerated(variable) ?? "";
-	}
-	return value;
-}
-
-/** `{{MEMORY_MB}}`, `{{HEAP_MB}}` and `{{PORT_<name>}}` in an env value. */
-function expandEnvTemplates(
-	game: GameDefinition,
-	memoryMb: number,
-	value: string
-): string {
-	return value
-		.replaceAll("{{MEMORY_MB}}", String(memoryMb))
-		.replaceAll("{{HEAP_MB}}", String(heapMemoryMb(memoryMb)))
-		.replace(PORT_TEMPLATE, (_, name: string) =>
-			String(game.ports.find((p) => p.name === name)?.port ?? "")
-		);
-}
-
-/**
- * Variables marked `requiredForPublicPlay` that resolve empty with these
- * overrides (B10): the UI warns that internet players cannot join.
- */
-export function missingPublicPlayVariables(
-	game: GameDefinition,
-	overrides: Record<string, string>
-): GameVariable[] {
-	return game.variables.filter(
-		(variable) =>
-			variable.requiredForPublicPlay === true &&
-			(overrides[variable.key] ?? variable.default).trim() === ""
-	);
 }

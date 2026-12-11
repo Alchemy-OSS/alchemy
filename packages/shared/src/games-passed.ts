@@ -1,0 +1,38 @@
+/**
+ * The passed games: the one allow-list of the games customers can see and
+ * create. A game is on it only after it booted and answered a real query
+ * on the boot-test VM, twice (the game boot test).
+ *
+ * Every public games list reads it through `OFFERED_GAME_LIST` in
+ * `./game-tier` (web, docs site, phone app, catalog API, shared Firewall,
+ * golden image), and the API refuses to create a server for a game that
+ * is not on it (`game_not_offered`). A game of the registry that is not on
+ * it (a template still waiting for its boot test) exists only for the
+ * tooling: it is never listed and never created.
+ *
+ * Adding a game: its definition or template first, then its id here, in
+ * the order the games should be listed. Never remove an id while servers
+ * of the game exist.
+ */
+export const PASSED_GAME_IDS = [
+	"minecraft-java",
+	"minecraft-bedrock",
+	"tf2",
+	"cs2",
+	"gmod",
+	"l4d2",
+	"rust",
+	"valheim",
+	"palworld",
+	"terraria",
+	"satisfactory",
+	"project-zomboid",
+] as const;
+export type PassedGameId = (typeof PASSED_GAME_IDS)[number];
+
+const PASSED: ReadonlySet<string> = new Set(PASSED_GAME_IDS);
+
+/** Whether customers may see and create servers of the game `id`. */
+export function isPassedGame(id: string): boolean {
+	return PASSED.has(id);
+}

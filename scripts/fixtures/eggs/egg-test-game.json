@@ -1,0 +1,62 @@
+{
+  "_comment": "Test fixture written for scripts/import-egg.test.ts in the PTDL_v2 egg format. Not a real egg.",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-11-28T00:00:00+00:00",
+  "name": "Fixture Game",
+  "author": "tests@example.com",
+  "description": "Fixture description that must never reach a template.",
+  "features": [],
+  "docker_images": {
+    "example/steamcmd:debian": "example/steamcmd:debian"
+  },
+  "file_denylist": [],
+  "startup": "./fixture_server -batchmode -port {{SERVER_PORT}} -maxplayers {{MAX_PLAYERS}} +password \"{{SERVER_PASSWORD}}\"",
+  "config": {
+    "files": "{}",
+    "startup": "{\n    \"done\": \"Fixture server started\"\n}",
+    "logs": "{}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\n# Fixture install script in the standard SteamCMD shape.\ncd /tmp\nmkdir -p /mnt/server/steamcmd\ncurl -sSL -o steamcmd.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz\ntar -xzvf steamcmd.tar.gz -C /mnt/server/steamcmd\ncd /mnt/server/steamcmd\nexport HOME=/mnt/server\n./steamcmd.sh +force_install_dir /mnt/server +login anonymous +app_update ${SRCDS_APPID} validate +quit\n",
+      "container": "example/installers:debian",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "App ID",
+      "description": "Fixture text.",
+      "env_variable": "SRCDS_APPID",
+      "default_value": "424242",
+      "user_viewable": false,
+      "user_editable": false,
+      "rules": "required|string|in:424242",
+      "field_type": "text"
+    },
+    {
+      "name": "Max Players",
+      "description": "Fixture text.",
+      "env_variable": "MAX_PLAYERS",
+      "default_value": "10",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|integer|between:1,32",
+      "field_type": "text"
+    },
+    {
+      "name": "Server Password",
+      "description": "Fixture text.",
+      "env_variable": "SERVER_PASSWORD",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|alpha_dash|max:32",
+      "field_type": "text"
+    }
+  ]
+}

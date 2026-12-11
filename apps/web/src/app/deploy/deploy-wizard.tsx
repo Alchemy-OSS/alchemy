@@ -6,7 +6,7 @@ import type {
 	PlanAvailabilityResponse,
 	SoldOutAlternative,
 } from "@alchemy/shared/availability";
-import { type GameDefinition, getGame } from "@alchemy/shared/games";
+import { getOfferedGame } from "@alchemy/shared/game-tier";
 import {
 	getPlan,
 	LOCATION_LIST,
@@ -113,7 +113,7 @@ function withOfferedAddons(
 }
 
 /** v5 H10: honest first-boot time instead of "under a minute". */
-function wizardSubtitle(game: GameDefinition | undefined): string {
+function wizardSubtitle(game: ReturnType<typeof getOfferedGame>): string {
 	return `A machine of its own, online in ${firstBootText(game)}.`;
 }
 
@@ -151,7 +151,7 @@ function useV5Choices(input: {
 		},
 		[setDraft, setErrors]
 	);
-	const game = draft.gameId ? getGame(draft.gameId) : undefined;
+	const game = draft.gameId ? getOfferedGame(draft.gameId) : undefined;
 	const plan = draft.planId ? getPlan(draft.planId) : undefined;
 	const offerStaticIp = staticIpOffered({
 		addonAvailable: input.features.staticIpAddon,
@@ -234,7 +234,7 @@ export function DeployWizard() {
 		});
 	}, [step]);
 
-	const game = draft.gameId ? getGame(draft.gameId) : undefined;
+	const game = draft.gameId ? getOfferedGame(draft.gameId) : undefined;
 	const plan = draft.planId ? getPlan(draft.planId) : undefined;
 	const location = LOCATION_LIST.find((l) => l.id === draft.location);
 	// The summary and checkout total charge the chosen location's price.
@@ -284,7 +284,7 @@ export function DeployWizard() {
 
 	const selectGame = useCallback(
 		(gameId: string) => {
-			const next = getGame(gameId);
+			const next = getOfferedGame(gameId);
 			if (!next) {
 				return;
 			}

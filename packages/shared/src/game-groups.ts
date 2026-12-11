@@ -1,4 +1,5 @@
-import { GAME_LIST, type GameDefinition, type GameId } from "./games";
+import { OFFERED_GAME_LIST } from "./game-tier";
+import type { GameDefinition, GameId } from "./games";
 
 /**
  * The games sorted into a few short groups, so the menus and the footer list
@@ -48,7 +49,7 @@ export interface GameGroup {
 }
 
 function resolve(): GameGroup[] {
-	const byId = new Map(GAME_LIST.map((game) => [game.id, game]));
+	const byId = new Map(OFFERED_GAME_LIST.map((game) => [game.id, game]));
 	const placed = new Set<string>();
 	const groups: GameGroup[] = GROUPS.map((group) => ({
 		games: group.games.flatMap((id) => {
@@ -63,7 +64,7 @@ function resolve(): GameGroup[] {
 		longTitle: group.longTitle,
 		title: group.title,
 	})).filter((group) => group.games.length > 0);
-	const rest = GAME_LIST.filter((game) => !placed.has(game.id));
+	const rest = OFFERED_GAME_LIST.filter((game) => !placed.has(game.id));
 	if (rest.length > 0) {
 		groups.push({
 			games: rest,

@@ -7,9 +7,11 @@ import {
 	getGame,
 	isWeakSecret,
 	launchSafeSecret,
+} from "@alchemy/shared/games";
+import {
 	VARIABLE_VALUE_MAX_CHARS,
 	variableValueIssue,
-} from "@alchemy/shared/games";
+} from "@alchemy/shared/games-env";
 
 /** Placeholder returned to clients instead of secret variable values. */
 export const SECRET_MASK = "••••••";

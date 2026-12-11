@@ -17,7 +17,7 @@ import type { ConfigFormSchema } from "./types";
  * environment variable when the variable is set
  * (https://docker-minecraft-server.readthedocs.io/en/latest/configuration/server-properties/),
  * and Alchemy always passes MOTD, DIFFICULTY, MAX_PLAYERS, ONLINE_MODE and
- * ENABLE_RCON (`resolveGameEnv` in games.ts). The same page says the RCON
+ * ENABLE_RCON (`resolveGameEnv` in games-env.ts). The same page says the RCON
  * password is made at random on each start when RCON_PASSWORD is not set,
  * and that the ports must not be changed in the file.
  */

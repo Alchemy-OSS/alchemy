@@ -13,9 +13,10 @@ import {
 	type GameDefinition,
 	GameDefinitionSchema,
 } from "./games";
+import { PASSED_GAME_IDS } from "./games-passed";
 
-/** A core game turned into a community game, for the filters. */
-const community = (id: string): GameDefinition =>
+/** A core game under another id, for the filters. */
+const unlisted = (id: string): GameDefinition =>
 	({ ...GAMES.cs2, id, tier: "community" }) as GameDefinition;
 
 describe("game tiers", () => {
@@ -38,17 +39,19 @@ describe("game tiers", () => {
 		).toBe(false);
 	});
 
-	test("offeredGames drops community games and keeps the order", () => {
-		const games = [GAMES.tf2, community("one"), GAMES.cs2, community("two")];
+	test("offeredGames keeps the passed games in their order", () => {
+		const games = [GAMES.tf2, unlisted("one"), GAMES.cs2, GAMES.css];
 		expect(offeredGames(games).map((game) => game.id)).toEqual(["tf2", "cs2"]);
 		expect(offeredGames([])).toEqual([]);
 	});
 
-	test("the offered list is the catalog without community games", () => {
+	test("the offered list is the catalog filtered by the passed list", () => {
 		expect(OFFERED_GAME_LIST).toEqual(offeredGames(GAME_LIST));
-		// No community game is registered while the server gate is not on
-		// main (see apps/server/test/community-games.test.ts).
-		expect(OFFERED_GAME_LIST).toHaveLength(GAME_LIST.length);
+		expect(OFFERED_GAME_LIST.map((game) => game.id).sort()).toEqual(
+			[...PASSED_GAME_IDS].sort()
+		);
+		// The template games are registered but not offered.
+		expect(GAME_LIST.length).toBeGreaterThan(OFFERED_GAME_LIST.length);
 	});
 
 	test("getOfferedGame finds offered games only", () => {

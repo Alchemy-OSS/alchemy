@@ -1,4 +1,4 @@
-import { getGame } from "@alchemy/shared/games";
+import { getOfferedGame } from "@alchemy/shared/game-tier";
 import type * as PageTree from "fumadocs-core/page-tree";
 import type { Metadata, MetadataRoute } from "next";
 
@@ -45,7 +45,7 @@ export function gameIdOfDocsPage(slugs: string[]): string | null {
   if (section !== "games" && section !== "troubleshooting") {
     return null;
   }
-  return getGame(id)?.id ?? null;
+  return getOfferedGame(id)?.id ?? null;
 }
 
 const SERVER_WORD = /\bserver\b/i;

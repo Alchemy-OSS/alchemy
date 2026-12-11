@@ -1,4 +1,4 @@
-import type { GameId } from "@alchemy/shared/games";
+import type { CoreGameId, GameId } from "@alchemy/shared/games";
 import { cn } from "@alchemy/ui/lib/utils";
 import {
 	AxeIcon,
@@ -6,6 +6,7 @@ import {
 	BoxIcon,
 	CrosshairIcon,
 	FactoryIcon,
+	Gamepad2Icon,
 	type LucideIcon,
 	PawPrintIcon,
 	PickaxeIcon,
@@ -40,7 +41,8 @@ interface GameArt {
 	to: string;
 }
 
-export const GAME_ART: Record<GameId, GameArt> = {
+/** Art of the core games; a template game uses {@link TEMPLATE_GAME_ART}. */
+export const GAME_ART: Partial<Record<GameId, GameArt>> = {
 	cs2: { from: "#f59e0b", glyph: CrosshairIcon, monogram: "CS", to: "#b45309" },
 	gmod: { from: "#60a5fa", glyph: WrenchIcon, monogram: "GM", to: "#1d4ed8" },
 	l4d2: {
@@ -93,6 +95,14 @@ export const GAME_ART: Record<GameId, GameArt> = {
 		monogram: "VH",
 		to: "#334155",
 	},
+} satisfies Record<CoreGameId, GameArt>;
+
+/** Art of a game from a template, until it gets art of its own. */
+const TEMPLATE_GAME_ART: GameArt = {
+	from: "#a3a3a3",
+	glyph: Gamepad2Icon,
+	monogram: "GS",
+	to: "#404040",
 };
 
 /**
@@ -157,7 +167,7 @@ export function GameIcon({
 			</span>
 		);
 	}
-	const Glyph = GAME_ART[gameId].glyph;
+	const Glyph = (GAME_ART[gameId] ?? TEMPLATE_GAME_ART).glyph;
 	return (
 		<span
 			aria-hidden

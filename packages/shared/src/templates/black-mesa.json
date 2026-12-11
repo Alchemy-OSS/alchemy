@@ -1,0 +1,76 @@
+{
+  "configFiles": [{ "label": "server.cfg", "path": "bms/cfg/server.cfg" }],
+  "consoleInput": true,
+  "description": "Deathmatch and team deathmatch from Black Mesa, the remake of the first Half-Life.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+  "family": "generic",
+  "firstBootMinutes": 20,
+  "id": "black-mesa",
+  "installSizeGb": 7,
+  "joinHint": "In the game, open the server browser, choose Favorites, then Add a Server, and enter this address.",
+  "minMemoryMb": 1024,
+  "name": "Black Mesa",
+  "ports": [
+    { "name": "game", "port": 27015, "protocol": "udp", "public": true },
+    { "name": "rcon", "port": 27015, "protocol": "tcp", "public": false }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 346680,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run",
+      "-game",
+      "bms",
+      "-strictportbind",
+      "-ip",
+      "0.0.0.0",
+      "-port",
+      "{{PORT_game}}",
+      "+clientport",
+      "27005",
+      "+tv_port",
+      "27020",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "+servercfgfile",
+      "server.cfg",
+      "-maxplayers",
+      "{{MAX_PLAYERS}}"
+    ]
+  },
+  "shortName": "Black Mesa",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "black_mesa/egg-pterodactyl-black-mesa.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "gameserver Steam ID",
+  "stop": { "command": "quit" },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "dm_crossfire",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,25}$",
+      "patternMessage": "Use only letters, digits and _, at most 25",
+      "type": "string"
+    },
+    {
+      "default": "32",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 128,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

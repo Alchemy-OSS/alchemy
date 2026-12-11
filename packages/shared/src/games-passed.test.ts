@@ -1,0 +1,56 @@
+import { describe, expect, test } from "bun:test";
+
+import { getOfferedGame, OFFERED_GAME_LIST } from "./game-tier";
+import { CoreGameIdSchema, GAMES, GameIdSchema, getGame } from "./games";
+import { isPassedGame, PASSED_GAME_IDS } from "./games-passed";
+import { GAME_TEMPLATE_IDS } from "./templates";
+
+/** The games live on the site before the template engine landed. */
+const LIVE_GAME_IDS = [
+	"minecraft-java",
+	"minecraft-bedrock",
+	"tf2",
+	"cs2",
+	"gmod",
+	"l4d2",
+	"rust",
+	"valheim",
+	"palworld",
+	"terraria",
+	"satisfactory",
+	"project-zomboid",
+];
+
+describe("passed games", () => {
+	test("the passed list is exactly the twelve live games", () => {
+		expect([...PASSED_GAME_IDS]).toEqual(LIVE_GAME_IDS);
+		expect(new Set(PASSED_GAME_IDS).size).toBe(PASSED_GAME_IDS.length);
+	});
+
+	test("every passed game is registered", () => {
+		for (const id of PASSED_GAME_IDS) {
+			expect(getGame(id)).toBe(GAMES[id]);
+			expect(isPassedGame(id)).toBe(true);
+		}
+		expect([...CoreGameIdSchema.options].sort()).toEqual(
+			[...PASSED_GAME_IDS].sort()
+		);
+	});
+
+	test("the template games are registered but not passed nor offered", () => {
+		expect(GAME_TEMPLATE_IDS.length).toBeGreaterThan(0);
+		for (const id of GAME_TEMPLATE_IDS) {
+			expect(getGame(id)?.id).toBe(id);
+			expect(GameIdSchema.safeParse(id).success).toBe(true);
+			expect(isPassedGame(id)).toBe(false);
+			expect(getOfferedGame(id)).toBeUndefined();
+		}
+		expect(OFFERED_GAME_LIST.map((game) => game.id)).not.toContain("css");
+	});
+
+	test("unknown ids are not passed", () => {
+		for (const id of ["", "__proto__", "toString", "CS2", "minecraft"]) {
+			expect(isPassedGame(id)).toBe(false);
+		}
+	});
+});

@@ -42,9 +42,9 @@ export const gameFirewallResourceId = (gameId: GameId): string =>
 
 /**
  * The games that get a shared Firewall: every game that may run on a real
- * VM. Community games (`@alchemy/shared/game-tier`) are left out: they run
- * only in the simulated stack until their Security review is done, and
- * every Firewall takes one of Hetzner's 50.
+ * VM, so the games of the passed list (`@alchemy/shared/games-passed`).
+ * The others are left out: they do not run on real VMs until their boot
+ * test passes, and every Firewall takes one of Hetzner's 50.
  */
 export const sharedFirewallGames = (
 	games: readonly GameDefinition[] = GAME_LIST

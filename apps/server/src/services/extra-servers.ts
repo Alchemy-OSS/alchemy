@@ -8,7 +8,6 @@ import {
 	mergeVariables,
 	validateVariables,
 } from "@alchemy/db/variables";
-import { getGame } from "@alchemy/shared/games";
 import {
 	type CreateExtraServerInput,
 	CreateExtraServerInputSchema,
@@ -17,6 +16,7 @@ import { PLANS, planSupportsGame } from "@alchemy/shared/plans";
 import type { z } from "zod";
 
 import { badRequest, conflict } from "../lib/errors";
+import { gameForNewServer } from "../lib/game-rules";
 import { generateSlug } from "../lib/slug";
 import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "./activity";
@@ -55,7 +55,7 @@ export async function createExtraServer(
 		);
 	}
 	const plan = PLANS[main.planId];
-	const game = getGame(input.gameId);
+	const game = gameForNewServer(input.gameId);
 	if (!(plan && game)) {
 		throw badRequest("Unknown game or plan");
 	}

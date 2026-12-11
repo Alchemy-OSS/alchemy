@@ -1,7 +1,8 @@
 "use client";
 
 import type { AdminServerSize } from "@alchemy/shared/admin-servers";
-import { type GameDefinition, getGame } from "@alchemy/shared/games";
+import { getOfferedGame } from "@alchemy/shared/game-tier";
+import type { GameDefinition } from "@alchemy/shared/games";
 import { Button } from "@alchemy/ui/components/button";
 import {
 	Empty,
@@ -187,7 +188,7 @@ export function ComplimentaryServerView() {
 	const sizes = regionSizes(provider, draft.region);
 	const size = sizes.find((s) => s.id === draft.size);
 	const region = provider?.regions.find((r) => r.id === draft.region);
-	const game = draft.gameId ? getGame(draft.gameId) : undefined;
+	const game = draft.gameId ? getOfferedGame(draft.gameId) : undefined;
 
 	const clear = useCallback((...keys: string[]) => {
 		setErrors((current) =>
@@ -222,7 +223,7 @@ export function ComplimentaryServerView() {
 	);
 	const selectGame = useCallback(
 		(id: string) => {
-			const next = getGame(id);
+			const next = getOfferedGame(id);
 			if (!next) {
 				return;
 			}

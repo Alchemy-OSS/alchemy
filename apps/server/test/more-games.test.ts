@@ -19,12 +19,11 @@ import {
 	GAMES,
 	type GameId,
 	generatedVariableKeys,
-	heapMemoryMb,
 	isLaunchArgValue,
 	isLegacyGameId,
-	LaunchArgumentError,
 	launchSafeSecret,
 } from "@alchemy/shared/games";
+import { heapMemoryMb, LaunchArgumentError } from "@alchemy/shared/games-env";
 import { gameMemoryMb, PLANS, type PlanId } from "@alchemy/shared/plans";
 import { GameRuntimeConfigSchema } from "@alchemy/shared/protocol";
 
@@ -537,7 +536,7 @@ describe("variable rules through the API validator", () => {
 
 describe("slug prefixes", () => {
 	test("every game has its prefix from the shared table", () => {
-		expect(GAME_SLUG_PREFIX).toEqual({
+		expect(GAME_SLUG_PREFIX).toMatchObject({
 			cs2: "cs2",
 			gmod: "gmod",
 			l4d2: "l4d2",

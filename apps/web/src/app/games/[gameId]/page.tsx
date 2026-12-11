@@ -1,5 +1,5 @@
-import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
-import { type GameVariable, getGame } from "@alchemy/shared/games";
+import { getOfferedGame, OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
+import type { GameVariable } from "@alchemy/shared/games";
 import { optionLabel } from "@alchemy/shared/option-labels";
 import {
 	formatCents,
@@ -46,7 +46,7 @@ export async function generateMetadata({
 }: {
 	params: Promise<{ gameId: string }>;
 }): Promise<Metadata> {
-	const game = getGame((await params).gameId);
+	const game = getOfferedGame((await params).gameId);
 	if (!game) {
 		return {};
 	}
@@ -93,7 +93,7 @@ export default async function GamePage({
 	params: Promise<{ gameId: string }>;
 }) {
 	await loadLivePrices();
-	const game = getGame((await params).gameId);
+	const game = getOfferedGame((await params).gameId);
 	if (!game) {
 		notFound();
 	}

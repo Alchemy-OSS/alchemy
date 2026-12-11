@@ -1,9 +1,9 @@
 /**
  * The client apps (web, docs site, phone app, browser extension) list games
  * only through `OFFERED_GAME_LIST` (`@alchemy/shared/game-tier`), never the
- * raw `GAME_LIST`. So a community game never shows up in the deploy
- * wizard, the marketing pages, the sitemap, SEO data, the docs or the
- * phone app (B5 game templates port).
+ * raw `GAME_LIST`. So a game missing from the passed list
+ * (`@alchemy/shared/games-passed`) never shows up in the deploy wizard, the
+ * marketing pages, the sitemap, SEO data, the docs or the phone app.
  */
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";

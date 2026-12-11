@@ -23,8 +23,8 @@ import {
 	isDigestPinnedImage,
 	isWeakSecret,
 	pinImageDigest,
-	resolveGameEnv,
 } from "./games";
+import { resolveGameEnv } from "./games-env";
 import { HealthReadyDtoSchema } from "./health";
 import {
 	computeWebhookSignature,

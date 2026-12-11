@@ -249,7 +249,7 @@ import { TurnstileTokenSchema } from "./turnstile";
  *   true` for a game without `wakeOnConnect` with `wake_unsupported` (409);
  *   a new server of such a game starts with autoWake off.
  *   Variable values are checked with `variableValueIssue` from
- *   `@alchemy/shared/games` (patterns, ranges, minimum length, launch
+ *   `@alchemy/shared/games-env` (patterns, ranges, minimum length, launch
  *   argument values); refused as before with "Invalid variables" (400).
  *
  * Errors: non-2xx with body `ApiError`. v2 error codes: `forbidden` (missing

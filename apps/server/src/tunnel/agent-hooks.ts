@@ -4,7 +4,7 @@ import {
 } from "@alchemy/db/models/game-server.model";
 import { hasAgentFeature } from "@alchemy/shared/agent-features";
 import type { ServerStatus } from "@alchemy/shared/api";
-import { LaunchArgumentError } from "@alchemy/shared/games";
+import { LaunchArgumentError } from "@alchemy/shared/games-env";
 import { idleHibernateAtMinutes } from "@alchemy/shared/plans";
 import {
 	type AgentEvent,

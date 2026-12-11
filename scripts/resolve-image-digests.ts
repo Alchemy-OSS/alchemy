@@ -28,7 +28,11 @@ import { join } from "node:path";
 import { spawnSync } from "bun";
 
 import type { GameDefinition } from "../packages/shared/src/games";
-import { GAME_LIST, pinImageDigest } from "../packages/shared/src/games";
+import {
+	GAME_LIST,
+	isCoreGameId,
+	pinImageDigest,
+} from "../packages/shared/src/games";
 import { JAVA_RUNTIME_LIST } from "../packages/shared/src/java-runtime";
 
 export const GAMES_FILE = join(
@@ -47,6 +51,15 @@ export const MORE_GAMES_FILE = join(
 	"shared",
 	"src",
 	"games-more.ts"
+);
+/**
+ * The games whose image this script pins: the games defined in code. A
+ * template game runs the steam or wine runner image, whose reference is one
+ * constant in packages/shared/src/game-template-runner.ts that is pinned
+ * when that image is built; it has no tag to resolve here.
+ */
+export const PINNED_GAMES: readonly GameDefinition[] = GAME_LIST.filter(
+	(game) => isCoreGameId(game.id)
 );
 /** Every source file that holds game definitions with an `image`. */
 export const GAMES_FILES: readonly string[] = [GAMES_FILE, MORE_GAMES_FILE];
@@ -286,7 +299,7 @@ export type PinnedImage = Pick<GameDefinition, "image" | "imageTag"> & {
  * throws.
  */
 export async function planUpdates(
-	games: readonly PinnedImage[] = GAME_LIST,
+	games: readonly PinnedImage[] = PINNED_GAMES,
 	fetchImpl: Fetch = fetch,
 	onSkip?: (skipped: SkippedImage) => void
 ): Promise<DigestUpdate[]> {
@@ -367,7 +380,7 @@ export function applyUpdatesToFiles(
 export async function main(argv: readonly string[]): Promise<number> {
 	const mode = argv[0] ?? "--write";
 	if (mode === "--list") {
-		for (const pinned of [...GAME_LIST, ...JAVA_RUNTIME_LIST]) {
+		for (const pinned of [...PINNED_GAMES, ...JAVA_RUNTIME_LIST]) {
 			console.log(pinned.image);
 		}
 		return 0;
@@ -385,7 +398,7 @@ export async function main(argv: readonly string[]): Promise<number> {
 			`${entry.gameId}: skipped, ${entry.imageTag} could not be resolved (${entry.reason}). Its current pin is kept.`
 		);
 	};
-	const updates = await planUpdates(GAME_LIST, fetch, onSkip);
+	const updates = await planUpdates(PINNED_GAMES, fetch, onSkip);
 	const javaUpdates = await planUpdates(JAVA_RUNTIME_LIST, fetch, onSkip);
 	const isChanged = (update: DigestUpdate) => update.current !== update.image;
 	const changed = updates.filter(isChanged);
