@@ -121,11 +121,7 @@ describe("paid ownership transfer hardening (MongoDB)", () => {
 			if (!fresh) {
 				throw new Error("no server");
 			}
-			const deleted = await requestServerDeletion(
-				w.t.deps,
-				fresh,
-				w.target.id
-			);
+			const deleted = await requestServerDeletion(w.t.deps, fresh, w.target.id);
 			expect(deleted.status).toBe("deleting");
 			expect(w.fake.state.subscriptions.get("sub_new")?.status).toBe(
 				"canceled"
