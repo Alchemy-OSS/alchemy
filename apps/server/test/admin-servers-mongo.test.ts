@@ -243,6 +243,35 @@ describe("complimentary servers: forged requests", () => {
 		const options = await request(ops, "GET", "/api/admin/servers/options");
 		expect(await options.json()).toEqual({ providers: [] });
 	});
+
+	itMongo("ADMIN_SERVERS_MAX caps live servers with a 409", async () => {
+		const { request } = setup({
+			config: {
+				adminServers: {
+					agentApiUrl: "https://api.example.com",
+					azureSizes: ["Standard_B2as_v2"],
+					hetzner: null,
+					max: 2,
+				},
+			},
+		});
+		const ops = await operator();
+		const create = () => request(ops, "POST", "/api/admin/servers", CREATE);
+		const first = await create();
+		expect(first.status).toBe(201);
+		expect((await create()).status).toBe(201);
+		const third = await create();
+		expect(third.status).toBe(409);
+		expect(await errorCode(third)).toBe("admin_servers_max");
+		expect(await GameServer.countDocuments({ name: "Ops castle" })).toBe(2);
+		// A deleted one no longer counts.
+		const { server } = (await first.json()) as { server: { id: string } };
+		await GameServer.updateOne(
+			{ _id: server.id },
+			{ $set: { status: "deleted" } }
+		);
+		expect((await create()).status).toBe(201);
+	});
 });
 
 describe("complimentary servers: once created", () => {

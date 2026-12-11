@@ -14,11 +14,16 @@ import { checkEnv as check, splitList, envText as text } from "./config-values";
 export const ADMIN_SERVERS_ENV = {
 	agentApiUrl: "ADMIN_SERVERS_AGENT_API_URL",
 	azureSizes: "ADMIN_AZURE_SIZES",
+	hetznerEnabled: "ADMIN_SERVERS_HETZNER_ENABLED",
 	hetznerImage: "ADMIN_HETZNER_IMAGE",
 	hetznerLocations: "ADMIN_HETZNER_LOCATIONS",
 	hetznerServerTypes: "ADMIN_HETZNER_SERVER_TYPES",
 	hetznerToken: "ADMIN_HETZNER_TOKEN",
+	max: "ADMIN_SERVERS_MAX",
 } as const;
+
+/** Default of `ADMIN_SERVERS_MAX`: live complimentary servers at once. */
+export const DEFAULT_ADMIN_SERVERS_MAX = 5;
 
 /** Default of `ADMIN_HETZNER_LOCATIONS`: every Hetzner Cloud location. */
 export const DEFAULT_ADMIN_HETZNER_LOCATIONS = [
@@ -78,8 +83,14 @@ export interface AdminServersConfig {
 	agentApiUrl: string | null;
 	/** Azure sizes an operator may pick (in every `AZURE_REGIONS` region). */
 	azureSizes: readonly string[];
-	/** Hetzner side; null without a token. */
+	/**
+	 * Hetzner side; null unless `ADMIN_SERVERS_HETZNER_ENABLED` is exactly
+	 * "1" and a token is set (a platform `HCLOUD_TOKEN` alone never turns
+	 * it on).
+	 */
 	hetzner: AdminHetznerConfig | null;
+	/** Live (not deleted) complimentary servers allowed at once. */
+	max: number;
 }
 
 /** A Hetzner server type name (`cpx22`, `cx33`, `cax11`, `ccx13`). */
@@ -87,6 +98,7 @@ const SERVER_TYPE = /^[a-z]{2,4}\d{1,3}$/;
 /** A Hetzner image name (`ubuntu-24.04`). */
 const IMAGE = /^[a-z0-9][a-z0-9._-]{0,62}$/;
 const TRAILING_SLASHES = /\/+$/;
+const WHOLE_NUMBER = /^\d{1,4}$/;
 
 const httpsOrigin = (value: string | null): string | null =>
 	value?.startsWith("https://") ? value.replace(TRAILING_SLASHES, "") : null;
@@ -126,10 +138,23 @@ export function parseAdminServersConfig(
 		ADMIN_SERVERS_ENV.azureSizes,
 		`has ${unknownSize}; allowed: ${Object.keys(AZURE_SIZE_SPECS).join(", ")}`
 	);
+	const maxText = text(env[ADMIN_SERVERS_ENV.max]);
+	check(
+		maxText === null || WHOLE_NUMBER.test(maxText),
+		ADMIN_SERVERS_ENV.max,
+		"must be a whole number from 0 to 9999"
+	);
+	const max = maxText === null ? DEFAULT_ADMIN_SERVERS_MAX : Number(maxText);
+	const enabledText = text(env[ADMIN_SERVERS_ENV.hetznerEnabled]);
+	check(
+		enabledText === null || enabledText === "0" || enabledText === "1",
+		ADMIN_SERVERS_ENV.hetznerEnabled,
+		'must be "1" (on) or "0" (off)'
+	);
 	const token =
 		text(env[ADMIN_SERVERS_ENV.hetznerToken]) ?? text(env.HCLOUD_TOKEN);
-	if (!token) {
-		return { agentApiUrl, azureSizes, hetzner: null };
+	if (enabledText !== "1" || !token) {
+		return { agentApiUrl, azureSizes, hetzner: null, max };
 	}
 	const list = (name: string, fallback: readonly string[]) =>
 		listOf(env, name, fallback);
@@ -162,5 +187,6 @@ export function parseAdminServersConfig(
 		agentApiUrl,
 		azureSizes,
 		hetzner: { image, locations, serverTypes, token },
+		max,
 	};
 }
