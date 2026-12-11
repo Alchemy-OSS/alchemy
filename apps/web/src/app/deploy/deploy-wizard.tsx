@@ -30,14 +30,9 @@ import { toast } from "sonner";
 
 import { XpromoCard } from "@/components/xpromo";
 import { api } from "@/lib/api";
-import {
-	capacityMessage,
-	capacityUnavailable,
-	planStock,
-} from "@/lib/availability";
+import { planStock } from "@/lib/availability";
 import { firstBootText } from "@/lib/copy";
-import { errorMessage } from "@/lib/errors";
-import { eulaRequiredError, gameEula } from "@/lib/eula";
+import { gameEula } from "@/lib/eula";
 import { type BillingMode, defaultPlanFor, serverPlan } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
@@ -52,6 +47,7 @@ import {
 } from "@/lib/use-billing";
 import { showsTf2Promo } from "@/lib/xpromo";
 
+import { createFailureText, handleCreateError } from "./create-failure";
 import {
 	buildCreateInput,
 	DEPLOY_STEPS,
@@ -119,33 +115,6 @@ function withOfferedAddons(
 /** v5 H10: honest first-boot time instead of "under a minute". */
 function wizardSubtitle(game: GameDefinition | undefined): string {
 	return `A machine of its own, online in ${firstBootText(game)}.`;
-}
-
-/** v5 refusals of a create: capacity (waitlist) and a missing EULA acceptance. */
-function handleCreateError(
-	error: unknown,
-	actions: {
-		invalidateAvailability: () => void;
-		setCapacityError: (details: CapacityUnavailableDetails) => void;
-		setDraft: Dispatch<SetStateAction<DeployDraft>>;
-		setErrors: Dispatch<SetStateAction<Record<string, string>>>;
-	}
-): void {
-	const capacity = capacityUnavailable(error);
-	if (capacity) {
-		actions.setCapacityError(capacity);
-		actions.invalidateAvailability();
-		toast.error(capacityMessage(capacity));
-		return;
-	}
-	if (eulaRequiredError(error)) {
-		actions.setDraft((d) => ({ ...d, acceptEula: false }));
-		actions.setErrors((current) => ({
-			...current,
-			acceptEula: EULA_REQUIRED_ERROR,
-		}));
-	}
-	toast.error(errorMessage(error, "Could not create the server"));
 }
 
 /**
@@ -409,8 +378,10 @@ export function DeployWizard() {
 		});
 	const needsTurnstile = isTrial && features.turnstileSiteKey !== null;
 
+	const paused = features.startsPaused === true;
 	const submit = useCallback(() => {
-		if (submittingRef.current) {
+		// While starts are paused the summary shows why in place of Create.
+		if (submittingRef.current || paused) {
 			return;
 		}
 		const result = buildCreateInput(draft);
@@ -434,7 +405,14 @@ export function DeployWizard() {
 		createServer(
 			input.trial && turnstileToken ? { ...input, turnstileToken } : input
 		);
-	}, [draft, createServer, needsTurnstile, offerStaticIp, turnstileToken]);
+	}, [
+		draft,
+		createServer,
+		needsTurnstile,
+		offerStaticIp,
+		paused,
+		turnstileToken,
+	]);
 
 	const goBack = useCallback(() => {
 		setStep((s) => Math.max(0, s - 1) as DeployStep);
@@ -577,12 +555,14 @@ export function DeployWizard() {
 
 				<DeploySummary
 					billingMode={summaryBilling}
+					error={createFailureText(create.error)}
 					eula={eulaChoice}
 					game={game}
 					isLastStep={step === 3}
 					location={location}
 					name={draft.name}
 					onSubmit={submit}
+					paused={paused}
 					pending={busy}
 					plan={pricedPlan}
 					staticIp={staticIp}
@@ -595,6 +575,7 @@ export function DeployWizard() {
 				formId={FORM_ID}
 				game={game}
 				isLastStep={step === 3}
+				paused={paused}
 				pending={busy}
 				plan={pricedPlan}
 				staticIp={staticIp === true}

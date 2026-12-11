@@ -23,11 +23,18 @@ const waitlistInvalid = (message: string) =>
 /**
  * v5 B3: check that a waitlist request makes sense: the location is one
  * of the open regions and the sold-out plan exists there. Closed regions
- * have no waitlist (they are not offered at all).
+ * have no waitlist (they are not offered at all). A "signups_paused" entry
+ * (the sign-up page while `SIGNUPS_PAUSED` is on) names a region, no plan.
  */
 export function validateWaitlistInput(input: JoinWaitlistInput): void {
 	if (!isLocationOpen(input.location)) {
 		throw waitlistInvalid("Pick one of the regions on the deploy page");
+	}
+	if (input.reason === "signups_paused") {
+		if (input.planId) {
+			throw waitlistInvalid("A sign-up waitlist entry names no plan");
+		}
+		return;
 	}
 	const plan = input.planId ? getPlan(input.planId) : undefined;
 	if (!plan) {

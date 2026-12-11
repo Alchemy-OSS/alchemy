@@ -1,11 +1,10 @@
 "use client";
 
-import { type GameServerDto, hasStaticIp } from "@alchemy/shared/api";
+import type { GameServerDto } from "@alchemy/shared/api";
 import {
 	PERMISSION_LABELS,
 	type Permission,
 } from "@alchemy/shared/permissions";
-import { formatCents } from "@alchemy/shared/plans";
 import {
 	Alert,
 	AlertDescription,
@@ -24,27 +23,25 @@ import {
 	Lock,
 	RefreshCw,
 	ServerCrash,
-	Sunrise,
 	Trash2,
 	WifiOff,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useCallback } from "react";
-import { LogoMark } from "@/components/logo";
 import { StatusLink } from "@/components/status/status-link";
-import { READY_IN } from "@/lib/copy";
 import { formatRelativeTime } from "@/lib/format";
 import { diskBannerView } from "@/lib/panel/live-state";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { pendingServerPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { PROVISION_STEPS, provisionStepIndex } from "@/lib/server-status";
-import { trialHoursUsedUp } from "@/lib/trial";
-import { useBillingEnabled, useWakerAvailable } from "@/lib/use-billing";
+import { useBillingEnabled } from "@/lib/use-billing";
 import { useCompleteCheckout } from "@/lib/use-checkout";
 
+import { HibernatedScreen } from "./hibernated-screen";
 import { agentAvailable, usePanel } from "./panel-context";
+import { ScreenFrame } from "./screen-frame";
 import { usePanelActions } from "./use-panel-actions";
 
 /** v5 H8: from a failure screen to the support page (channels + troubleshooting). */
@@ -66,110 +63,6 @@ function PlatformStatusLink() {
 		<Button nativeButton={false} render={<StatusLink />} variant="ghost">
 			<Activity /> Platform status
 		</Button>
-	);
-}
-
-function ScreenFrame({
-	icon,
-	title,
-	children,
-	actions,
-	tone = "default",
-}: {
-	icon: ReactNode;
-	title: string;
-	children: ReactNode;
-	actions?: ReactNode;
-	tone?: "default" | "danger" | "info";
-}) {
-	return (
-		<section className="flex flex-col items-center gap-4 px-6 py-16 text-center">
-			<div
-				className={cn(
-					"[&_svg]:size-5",
-					tone === "danger" ? "text-destructive" : "text-muted-foreground"
-				)}
-			>
-				{icon}
-			</div>
-			<div className="max-w-md space-y-1.5">
-				<h2 className="font-semibold text-lg tracking-tight">{title}</h2>
-				<div className="text-muted-foreground text-sm leading-relaxed">
-					{children}
-				</div>
-			</div>
-			{actions ? (
-				<div className="flex flex-wrap items-center justify-center gap-2">
-					{actions}
-				</div>
-			) : null}
-		</section>
-	);
-}
-
-export function HibernatedScreen() {
-	const { server, plan, can } = usePanel();
-	const billingEnabled = useBillingEnabled();
-	const wakerAvailable = useWakerAvailable(server.location);
-	const exhausted = trialHoursUsedUp(server);
-	const autoWake =
-		wakerAvailable && (server.autoWake?.enabled ?? false) && !exhausted;
-	const { wake } = usePanelActions(server);
-	const onWake = useCallback(() => wake.mutate(), [wake]);
-	const waking = server.status === "waking";
-	const hibernating = server.status === "hibernating";
-	let title = "Your server is asleep";
-	if (waking) {
-		title = "Waking up…";
-	} else if (hibernating) {
-		title = "Going to sleep…";
-	}
-	let actions: ReactNode = null;
-	if (waking || hibernating) {
-		actions = (
-			<Button disabled size="lg" variant="outline">
-				<Loader2 className="animate-spin" />
-				{waking ? "Starting up" : "Saving and turning off"}
-			</Button>
-		);
-	} else if (can("power")) {
-		actions = (
-			<Button
-				disabled={wake.isPending || exhausted}
-				onClick={onWake}
-				size="lg"
-				title={exhausted ? "Free hours used up: upgrade to wake" : undefined}
-			>
-				{wake.isPending ? <Loader2 className="animate-spin" /> : <Sunrise />}
-				Wake server
-			</Button>
-		);
-	}
-	return (
-		<ScreenFrame
-			actions={actions}
-			icon={<LogoMark asleep className="size-10" />}
-			title={title}
-			tone="info"
-		>
-			<p>
-				Your world is saved. Waking takes {READY_IN}
-				{hasStaticIp(server)
-					? " and keeps the same address."
-					: "; the address may change."}
-				{billingEnabled
-					? ` While asleep you only pay for storage (${formatCents(plan.priceHibernatedHourlyCents * 730)}/mo).`
-					: null}
-			</p>
-			{exhausted ? (
-				<p className="mt-2 text-foreground">
-					Free hours used up. Upgrade the plan in Settings to wake it.
-				</p>
-			) : null}
-			{autoWake && !waking ? (
-				<p className="mt-2">Wakes automatically when a player joins.</p>
-			) : null}
-		</ScreenFrame>
 	);
 }
 

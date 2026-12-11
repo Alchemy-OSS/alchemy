@@ -109,6 +109,7 @@ type CatalogConfig = Pick<
 	| "googleApiKey"
 	| "polarLiveAddonMeters"
 	| "polarProducts"
+	| "signupsPaused"
 	| "stableIp"
 	| "startsPaused"
 	| "support"
@@ -129,6 +130,8 @@ export function catalogFeatures(config: CatalogConfig): CatalogFeatures {
 		offsiteBackups: config.backupS3 !== null,
 		publicStatus: config.dnsZone !== null,
 		sftp: true,
+		// SIGNUPS_PAUSED: the web shows the waitlist, not the sign-up form.
+		...(config.signupsPaused ? { signupsPaused: true } : {}),
 		// SERVER_STARTS_PAUSED: clients show the pause text, not Start or Create.
 		startsPaused: config.startsPaused,
 		staticIpAddon: staticIpAddonOffered(config),

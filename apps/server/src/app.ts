@@ -23,6 +23,7 @@ import { activeLogDrain, composeDrains } from "./lib/log-drains";
 import { createLogger } from "./lib/logger";
 import { lookupSession } from "./lib/request-session";
 import { findApiRoute } from "./lib/route-registry";
+import { signupsPausedGuard } from "./lib/signups-paused";
 import { countHttpRequest } from "./observability/counters";
 import { createAccountRoutes } from "./routes/account";
 import { createAdminRoutes, createInternalAdminRoutes } from "./routes/admin";
@@ -377,6 +378,8 @@ export function createApp(deps: AppDeps) {
 			c.json(errorBody("not_found", "Not found"), 404)
 		);
 	}
+	// SIGNUPS_PAUSED: a sign-up answers 403 signups_paused (JSON, with CORS).
+	app.use("/api/auth/*", signupsPausedGuard(config));
 	app.on(["POST", "GET"], "/api/auth/*", (c) =>
 		auth.handler(withClientIpHeader(c.req.raw, clientIp(c)))
 	);

@@ -32,6 +32,12 @@ export const CatalogFeaturesSchema = z.object({
 	/** SFTP available on paid plans. */
 	sftp: z.boolean(),
 	/**
+	 * `SIGNUPS_PAUSED` is "1": a sign-up is refused with 403 `signups_paused`
+	 * (`@alchemy/shared/signups-paused`), so clients show the waitlist in
+	 * place of the sign-up form. Absent otherwise.
+	 */
+	signupsPaused: z.boolean().optional(),
+	/**
 	 * `SERVER_STARTS_PAUSED` is "1": every start is refused with 503
 	 * `starts_paused` (`@alchemy/shared/starts-paused`), so clients show its
 	 * text in place of Start, Create and Wake. Absent from older APIs (= not

@@ -12,7 +12,7 @@ import z from "zod";
 
 import { signUpConsentFields } from "@/lib/account-data";
 import { authClient } from "@/lib/auth-client";
-import { authErrorMessage, firstInvalidField } from "@/lib/auth-form";
+import { firstInvalidField } from "@/lib/auth-form";
 import {
 	SIGN_UP_STEPS,
 	type SignUpValues,
@@ -20,6 +20,7 @@ import {
 } from "@/lib/auth-slime";
 import { READY_IN } from "@/lib/copy";
 import { routes } from "@/lib/routes";
+import { signUpFailureText } from "@/lib/sign-up-failure";
 import { verificationCallbackURL } from "@/lib/verify-email";
 
 import { AUTH_BUTTON, AUTH_LINK, AuthShell } from "./auth/auth-shell";
@@ -122,18 +123,21 @@ function ConsentField({ field }: { field: AnyFieldApi }) {
 
 /**
  * The create-account page (`/signup`). `signInHref` leads to the sign-in page
- * and keeps the same destination.
+ * and keeps the same destination. `checking` holds the form while the
+ * catalog says whether sign-ups are open.
  */
 export default function SignUpForm({
+	checking = false,
 	redirectTo = routes.dashboard,
 	signInHref = routes.login(),
 }: {
+	checking?: boolean;
 	redirectTo?: Route;
 	signInHref?: Route;
 }) {
 	const router = useRouter();
 	const { isPending } = authClient.useSession();
-	/** Server-side failure shown inline above the submit button (v3 U6). */
+	/** Server-side failure shown under the submit button (v3 U6). */
 	const [formError, setFormError] = useState<string | null>(null);
 	/** Set when the API requires email verification before the first sign-in. */
 	const [verifyEmail, setVerifyEmail] = useState<string | null>(null);
@@ -141,37 +145,41 @@ export default function SignUpForm({
 	const form = useForm({
 		defaultValues: { acceptTerms: false, email: "", name: "", password: "" },
 		onSubmit: async ({ value }) => {
-			await authClient.signUp.email(
-				{
-					// Where the verification link lands (signed in) when verification is on.
-					callbackURL: verificationCallbackURL(
-						window.location.origin,
-						redirectTo
-					),
-					email: value.email,
-					name: value.name,
-					password: value.password,
-					// v5 B6: the API stores the accepted legal version and time.
-					...signUpConsentFields(),
-				},
-				{
-					onError: (error) => {
-						setFormError(authErrorMessage(error.error));
+			// No answer at all (offline, or an edge page without CORS headers)
+			// makes the client throw: the form says so instead of going quiet.
+			await authClient.signUp
+				.email(
+					{
+						// Where the verification link lands (signed in) when verification is on.
+						callbackURL: verificationCallbackURL(
+							window.location.origin,
+							redirectTo
+						),
+						email: value.email,
+						name: value.name,
+						password: value.password,
+						// v5 B6: the API stores the accepted legal version and time.
+						...signUpConsentFields(),
 					},
-					onSuccess: (context) => {
-						const data = context.data as { token?: string | null } | null;
-						if (!data?.token) {
-							// No session yet: the address must be verified first. A
-							// repeat sign-up of an unverified address lands here too,
-							// and the API sends that address a new link.
-							setVerifyEmail(value.email);
-							return;
-						}
-						router.push(redirectTo);
-						toast.success("Account created");
-					},
-				}
-			);
+					{
+						onError: (error) => {
+							setFormError(signUpFailureText(error.error));
+						},
+						onSuccess: (context) => {
+							const data = context.data as { token?: string | null } | null;
+							if (!data?.token) {
+								// No session yet: the address must be verified first. A
+								// repeat sign-up of an unverified address lands here too,
+								// and the API sends that address a new link.
+								setVerifyEmail(value.email);
+								return;
+							}
+							router.push(redirectTo);
+							toast.success("Account created");
+						},
+					}
+				)
+				.catch(() => setFormError(signUpFailureText(null)));
 		},
 		validators: { onSubmit: schema },
 	});
@@ -223,7 +231,7 @@ export default function SignUpForm({
 							</Link>
 						</>
 					}
-					pending={isPending}
+					pending={isPending || checking}
 					steps={SIGN_UP_STEPS}
 					title="Create your account"
 				>
@@ -257,7 +265,6 @@ export default function SignUpForm({
 						<form.Field name="acceptTerms">
 							{(field) => <ConsentField field={field} />}
 						</form.Field>
-						<FormError message={formError} />
 						<form.Subscribe selector={submitSelector}>
 							{({ canSubmit, isSubmitting }) => (
 								<Button
@@ -270,6 +277,7 @@ export default function SignUpForm({
 								</Button>
 							)}
 						</form.Subscribe>
+						<FormError message={formError} />
 					</form>
 				</AuthShell>
 			)}

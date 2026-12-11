@@ -43,9 +43,8 @@ export interface AppConfig extends EmailConfig, NodeConfig {
 	/** v4 F4: bearer token of /internal/admin/v1/fleet/*; null = not mounted. */
 	adminToken: string | null;
 	/**
-	 * v4 F4: build id of the current agent bundle (AGENT_BUILD_ID, else
-	 * computed from the sources at boot); null when unknown (nothing is
-	 * reported outdated).
+	 * v4 F4: build id of the agent bundle (AGENT_BUILD_ID, else computed from
+	 * the sources at boot); null when unknown (nothing is reported outdated).
 	 */
 	agentBuildId: string | null;
 	/** AGENT_IP_BINDING (v3 H10): bind agent tokens to their VM's addresses. */
@@ -160,6 +159,8 @@ export interface AppConfig extends EmailConfig, NodeConfig {
 	 * a rotation does not change them.
 	 */
 	runtimeSecret: string;
+	/** SIGNUPS_PAUSED is exactly "1": sign-ups answer 403 (`lib/signups-paused`). */
+	signupsPaused: boolean;
 	sshKeys: string | null;
 	/**
 	 * Platform-wide GS_STABLE_IP (process env passthrough): false disables
@@ -317,7 +318,7 @@ export const DEFAULT_HETZNER_RATE_LIMIT_RESERVE = 300;
 
 /**
  * Switches that stay off unless set to exactly "1" (TRIAL_ENABLED,
- * ALLOW_UNBILLED_PRODUCTION, PRICE_WATCH_POLAR_WRITE, SERVER_STARTS_PAUSED):
+ * ALLOW_UNBILLED_PRODUCTION, PRICE_WATCH_POLAR_WRITE, SERVER_STARTS_PAUSED, …):
  * a deploy that forgets one gets the documented default.
  */
 const exactlyOne = (value: unknown): boolean =>
@@ -458,6 +459,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 			platformSecrets,
 			env.RUNTIME_SECRET_VERSION
 		),
+		signupsPaused: exactlyOne(env.SIGNUPS_PAUSED),
 		sshKeys: blank(env.GS_SSH_KEYS),
 		stableIp: (process.env.GS_STABLE_IP ?? "").trim() !== "false",
 		startsPaused: exactlyOne(env.SERVER_STARTS_PAUSED),

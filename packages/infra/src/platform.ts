@@ -128,8 +128,7 @@ const API_PASSTHROUGH = [
 	"RUNTIME_SECRET_VERSION",
 	// v3 H13: Mongo has its own point-in-time backups (no mongodump timer).
 	"MONGO_HAS_PITR",
-	// v4: optional third-party services and operator knobs. Each one is off
-	// (its feature hidden) when unset; see packages/infra/README.md.
+	// v4: optional services and operator knobs, each off when unset (README).
 	"CF_API_KEY",
 	"TURNSTILE_SECRET_KEY",
 	// The API reads TURNSTILE_SITE_KEY; when only the web's
@@ -139,6 +138,7 @@ const API_PASSTHROUGH = [
 	"ADMIN_EMAILS",
 	"ADMIN_TOKEN",
 	"TRIAL_ENABLED",
+	"SIGNUPS_PAUSED",
 	"AGENT_BUILD_ID",
 	// v5 B8: sign-up verification emails (./platform-email.ts).
 	...EMAIL_PASSTHROUGH,

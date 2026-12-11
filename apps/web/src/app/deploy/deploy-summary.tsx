@@ -27,6 +27,7 @@ import {
 	FREE_PRICE_LABEL,
 	shortPlanName,
 } from "@/lib/plans-view";
+import { PAUSED_SHORT_TEXT } from "@/lib/starts-paused-view";
 import {
 	hibernatedHourlyCents,
 	monthlyTotalCents,
@@ -53,6 +54,8 @@ export function DeploySummary({
 	onSubmit,
 	staticIp,
 	eula,
+	error,
+	paused,
 }: {
 	game: GameDefinition | undefined;
 	plan: Plan | undefined;
@@ -61,6 +64,10 @@ export function DeploySummary({
 	billingMode: BillingMode;
 	isLastStep: boolean;
 	pending: boolean;
+	/** Why the last create failed (`createFailureText`), shown under the button. */
+	error: string | null;
+	/** Starts are paused: the pause sentence replaces the button. */
+	paused: boolean;
 	submitLabel: string;
 	onSubmit: () => void;
 	/** v5 B2: the add-on choice; null when it isn't offered. */
@@ -116,7 +123,10 @@ export function DeploySummary({
 							/>
 						</div>
 					) : null}
-					{isLastStep ? (
+					{isLastStep && paused ? (
+						<p className="mt-4 hidden text-sm lg:block">{PAUSED_SHORT_TEXT}</p>
+					) : null}
+					{isLastStep && !paused ? (
 						<Button
 							className="mt-4 hidden w-full lg:inline-flex"
 							disabled={pending}
@@ -126,6 +136,11 @@ export function DeploySummary({
 							{pending ? <Loader2 className="animate-spin" /> : null}
 							{submitLabel}
 						</Button>
+					) : null}
+					{isLastStep && !paused && error ? (
+						<p className="mt-2 text-destructive text-sm" role="alert">
+							{error}
+						</p>
 					) : null}
 				</div>
 			</div>
@@ -256,6 +271,7 @@ export function MobileDeployBar({
 	canContinue,
 	formId,
 	isLastStep,
+	paused,
 	pending,
 	submitLabel,
 	staticIp,
@@ -267,6 +283,8 @@ export function MobileDeployBar({
 	canContinue: boolean;
 	formId: string;
 	isLastStep: boolean;
+	/** Starts are paused: on the last step the pause sentence replaces Deploy. */
+	paused: boolean;
 	pending: boolean;
 	submitLabel: string;
 }) {
@@ -288,21 +306,27 @@ export function MobileDeployBar({
 							: "Pick a plan to see the price"}
 					</p>
 				</div>
-				<Button
-					className="shrink-0"
-					disabled={isLastStep ? pending : !canContinue}
-					form={formId}
-					type="submit"
-				>
-					{isLastStep && pending ? <Loader2 className="animate-spin" /> : null}
-					{isLastStep ? (
-						submitLabel
-					) : (
-						<>
-							Continue <ArrowRight />
-						</>
-					)}
-				</Button>
+				{isLastStep && paused ? (
+					<p className="max-w-48 shrink-0 text-[13px]">{PAUSED_SHORT_TEXT}</p>
+				) : (
+					<Button
+						className="shrink-0"
+						disabled={isLastStep ? pending : !canContinue}
+						form={formId}
+						type="submit"
+					>
+						{isLastStep && pending ? (
+							<Loader2 className="animate-spin" />
+						) : null}
+						{isLastStep ? (
+							submitLabel
+						) : (
+							<>
+								Continue <ArrowRight />
+							</>
+						)}
+					</Button>
+				)}
 			</div>
 		</div>
 	);
