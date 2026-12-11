@@ -289,6 +289,11 @@ the agent sees no successful handshake on the name within
 `NODE_WORKLOAD_DEADLINE_MINUTES` of a healthy workload, the node fails with
 `https_unavailable` and recovers once the name answers.
 
+`NODE_HTTPS_TLS=provided` sends the same certificate and private key to every
+named node, so a node that is taken over can serve as any other. The API takes
+it only with `NODE_HTTPS_SHARED_CERT=1`; prefer `acme`, or `internal` behind a
+proxy, which give each node a key of its own.
+
 Cloudflare proxied records (`NODE_HTTPS_CLOUDFLARE_PROXIED=true`, with
 `provided` or `internal`) on a Free zone: Universal SSL covers only names one
 label below the zone, so `<id>.node.yourdomain.com` gets no edge certificate.
@@ -338,7 +343,8 @@ connects.
 
 `bun run dev:fake-azure` serves a fake of ARM and Entra on
 `http://127.0.0.1:7790` (`FAKE_AZURE_PORT` changes it) and prints the server
-env that points the API at it: `AZURE_DEV_ARM_URL`, fake `AZURE_*` values and
+env that points the API at it: `AZURE_DEV_ARM_URL` with its explicit switch
+`AZURE_DEV_FAKE=1`, fake `AZURE_*` values and
 a `NODE_API_KEYS` entry with the key to call it with. Add those lines to
 `apps/server/.env` and start the API (`bun run dev:server` or
 `bun run dev:stack`). The API runs its production Azure code against the
@@ -350,8 +356,9 @@ or run.
 
 `GET http://127.0.0.1:7790/_fake/vms` answers every fake VM with its power
 state, tags, agent connection and the workload its agent was given (env
-included, so use fake values only). The API refuses `AZURE_DEV_ARM_URL` when
-`NODE_ENV=production`, and only a loopback URL is accepted.
+included, so use fake values only). The API takes `AZURE_DEV_ARM_URL` only
+with `AZURE_DEV_FAKE=1` and a loopback URL (either one without the other
+fails the boot), and refuses both when `NODE_ENV=production`.
 `apps/server/test/fake-azure-dev-mongo.test.ts` runs this whole path.
 
 ## Starts paused

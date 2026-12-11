@@ -34,6 +34,7 @@ const provided = (extra: Record<string, unknown> = {}) =>
 		[E.cert]: b64(CERT_PEM),
 		[E.domain]: DOMAIN,
 		[E.key]: b64(KEY_PEM),
+		[E.sharedCert]: "1",
 		[E.tls]: "provided",
 		...extra,
 	});
@@ -164,6 +165,21 @@ describe("NODE_HTTPS_* config", () => {
 		);
 	});
 
+	test("provided shares one key across the nodes, so it takes the explicit NODE_HTTPS_SHARED_CERT=1", () => {
+		const refusal = `${E.sharedCert} must be "1" with ${E.tls}=provided, which puts one private key on every node; use ${E.tls}=acme or internal for a key per node`;
+		for (const flag of [undefined, "", "0", "true", "yes"]) {
+			expect(() => provided({ [E.sharedCert]: flag })).toThrow(refusal);
+		}
+		expect(provided()?.cert).toEqual({ certPem: CERT_PEM, keyPem: KEY_PEM });
+		// acme and internal give each node its own key: the switch is refused there.
+		expect(() => acme({ [E.sharedCert]: "1" })).toThrow(
+			`${E.sharedCert} only applies to ${E.tls}=provided`
+		);
+		expect(() => internal({ [E.sharedCert]: "1" })).toThrow(
+			`${E.sharedCert} only applies to ${E.tls}=provided`
+		);
+	});
+
 	test("internal: a self-signed certificate on the node, for a proxy in front", () => {
 		expect(
 			internal({
@@ -198,6 +214,7 @@ describe("NODE_HTTPS_* config", () => {
 			domain: DOMAIN,
 			key: b64(KEY_PEM),
 			proxyImage: IMAGE,
+			sharedCert: "1",
 			sources: INTERNET_CIDR,
 			tls: "acme",
 		};

@@ -123,7 +123,8 @@ is on.
   cannot add servers or open a checkout, even after deleting your servers: pay the
   open invoice first (Billing in the account menu), then try again.
 - **Delete bills up to the delete.** The time since the last tick is billed when you
-  delete a server. The subscription stays while your other servers use it; deleting
+  delete a server. If that cannot be recorded (tried three times), the delete is
+  refused with a 503 so you can try again; the time is never dropped. The subscription stays while your other servers use it; deleting
   your last server ends it at the end of the billing period, so that last usage is
   still invoiced.
 - **A server in error** is billed by what still exists at Hetzner: the running rate
@@ -151,7 +152,10 @@ hours) for as long as it takes, and every event carries an idempotent external i
 so retries never double-bill. Operators get an alert when a bucket is still unsent
 after 3 days. Minutes past the monthly cap are kept on the bucket
 (`cappedMinutes`) and never sent; what each server billed in a month is in
-`usage_month`. After an outage of the API, the missed time is billed in steps of up
+`usage_month`. The cap fails closed: if a server's plan or a price is missing (an
+unknown plan, a price that is not above zero, an add-on absent from the price
+file), all the minutes of that meter are kept as capped minutes, not billed, and
+the API logs an error. After an outage of the API, the missed time is billed in steps of up
 to 7 days per tick until the meter has caught up, so no time is dropped.
 
 </Tab>
@@ -208,7 +212,10 @@ that is still unpaid 14 days later is deleted, so its
 Volume and static IP are freed. You get an email the day it is suspended, after 7
 days and on the last day, each with the date and how to pay. If your plan includes
 offsite backups, a final backup is made first and kept for the plan's backup
-retention; contact support in that time to get it back. Paying at any point stops
+retention; contact support in that time to get it back. For that backup the server
+is woken once without starting the game; in usage billing that time is billed at
+the running rate. A suspended server's port, firewall and DNS changes are saved and apply at
+its next wake. Paying at any point stops
 the clock and nothing is deleted.
 </Step>
 <Step>

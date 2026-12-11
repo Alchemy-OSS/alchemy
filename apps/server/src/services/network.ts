@@ -26,22 +26,41 @@ export function networkRedeployMayStart(
 /**
  * Queue a network-only redeploy (v4: DNS, firewall, extra ports, SFTP
  * port): a `redeploy` job with `scope: "network"` that keeps the VM's
- * running state. Skipped while no stack exists, and merged into an
- * already queued full job (which applies the whole stack anyway). While
- * starts are paused it is also skipped when it could bring a VM up
- * ({@link networkRedeployMayStart}); the saved settings apply with the
- * server's next deploy or wake. Returns whether a job is pending for the
- * change.
+ * running state. Skipped while no stack exists or the server is
+ * suspended, and merged into an already queued full job (which applies
+ * the whole stack anyway). While starts are paused it is also skipped
+ * when it could bring a VM up ({@link networkRedeployMayStart}); the
+ * saved settings apply with the server's next deploy or wake. Returns
+ * whether a job is pending for the change.
+ *
+ * A suspended server keeps `desiredState: "hibernated"`, also while the
+ * unpaid grace sweep has woken it for its final backup, so its stack
+ * reads as asleep ({@link hibernatedForStack}). A network job then would
+ * apply the stack without the VM (Hetzner: `GS_RUNNING=false`, the VM
+ * removed mid-backup and its address and ports handed to the waker; OVH:
+ * its records skipped). Its wake (the final backup, or the one after a
+ * payment) applies the whole stack with the saved settings instead.
  */
 export async function queueNetworkRedeploy(
 	deps: { queue: Pick<AppDeps["queue"], "enqueue" | "startsPaused"> },
-	server: Pick<GameServerDoc, "_id" | "desiredState" | "status">,
+	server: Pick<
+		GameServerDoc,
+		"_id" | "desiredState" | "status" | "suspendedAt"
+	>,
 	reason: string
 ): Promise<boolean> {
 	if (NO_STACK.has(server.status)) {
 		return false;
 	}
 	const serverId = server._id.toString();
+	if (server.suspendedAt) {
+		log.info("suspended: network redeploy not queued", {
+			reason,
+			serverId,
+			status: server.status,
+		});
+		return false;
+	}
 	if (deps.queue.startsPaused && networkRedeployMayStart(server)) {
 		log.info("starts paused: network redeploy not queued", {
 			reason,

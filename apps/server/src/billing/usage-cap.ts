@@ -17,6 +17,7 @@ import {
 } from "@alchemy/shared/usage-cap";
 import type { AnyBulkWriteOperation, Types } from "mongoose";
 
+import { createLogger } from "../lib/logger";
 import {
 	type JournaledMeter,
 	journaledAddonUnits,
@@ -31,7 +32,15 @@ import {
  * (`cappedMinutes.<state>`) and never sent to Polar. The rule itself is in
  * `@alchemy/shared/usage-cap`. An add-on sold by quantity (extra storage,
  * databases) is capped at its monthly price per unit times its units.
+ *
+ * The cap fails closed: when the plan or a price is missing (an unknown
+ * plan id, a price that is not a positive number of cents, an add-on
+ * absent from the price file), every minute of that meter state is capped,
+ * so nothing is billed without a cap to hold it to. The minutes stay on
+ * the bucket's audit counter (`cappedMinutes.<state>`).
  */
+
+const log = createLogger("billing.usage-cap");
 
 /**
  * Minutes over the cap per meter state (`running`, `hibernated`, add-on
@@ -89,11 +98,31 @@ export function journaledAdvance(pending: JournaledMeter): CapAdvance {
 	};
 }
 
+/** A price the cap can hold a month to: a finite number of cents above 0. */
+export function knownPrice(cents: number): boolean {
+	return Number.isFinite(cents) && cents > 0;
+}
+
+/** Fail closed: every minute of a meter state without a known price is capped. */
+function capAllMinutes(
+	capped: CappedMinutes,
+	state: string,
+	advance: CapAdvance
+): void {
+	capped[state] = advance.minutes;
+	log.error("usage cap: price missing, the minutes are not billed", {
+		advanceId: advance.id,
+		minutes: advance.minutes,
+		planId: advance.planId,
+		state,
+	});
+}
+
 /**
  * Minutes of an advance over the cap, given what the month billed so far:
  * the plan cap for running and asleep minutes, each add-on's own monthly
  * price (per unit, times its units) for its minutes. Empty when nothing is
- * capped.
+ * capped. A missing plan or price caps all the minutes of its state.
  */
 export function capSplit(
 	advance: CapAdvance,
@@ -101,7 +130,11 @@ export function capSplit(
 ): CappedMinutes {
 	const capped: CappedMinutes = {};
 	const plan = advance.planId ? getPlan(advance.planId) : undefined;
-	if (plan) {
+	if (
+		plan &&
+		knownPrice(plan.priceMonthlyCents) &&
+		knownPrice(usageRateCents(plan, advance.state))
+	) {
 		const dayPrices = withDayPrice(
 			ledger?.dayPrices ?? {},
 			touchedDays(advance.from, advance.minutes),
@@ -120,8 +153,19 @@ export function capSplit(
 		if (billable < advance.minutes) {
 			capped[advance.state] = advance.minutes - billable;
 		}
+	} else {
+		capAllMinutes(capped, advance.state, advance);
 	}
 	for (const { addon, units } of advanceAddons(advance)) {
+		if (
+			!(
+				knownPrice(addon.meter.priceMonthlyCents) &&
+				knownPrice(addon.meter.priceHourlyCents)
+			)
+		) {
+			capAllMinutes(capped, addon.state, advance);
+			continue;
+		}
 		const billable = billableMinutes({
 			billedCents: ledger?.addonCents?.[addon.id] ?? 0,
 			capCents: addon.meter.priceMonthlyCents * units,

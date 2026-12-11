@@ -8,10 +8,13 @@ import {
 } from "@alchemy/db/models/platform-lock.model";
 import { TRIAL } from "@alchemy/shared/trial";
 
+import { createLogger, errorMessage } from "../lib/logger";
 import { logActivity } from "./activity";
 import { requestServerDeletion } from "./server-delete";
 import { DAY_MS, MINUTE_MS, type TrialServiceDeps } from "./trial-shared";
 import { findUser } from "./users";
+
+const log = createLogger("trial-sweep");
 
 const TRIAL_SWEEP_LOCK = "trial-sweep";
 const SWEEP_LEASE_MS = 30 * MINUTE_MS;
@@ -52,13 +55,22 @@ export async function sweepInactiveTrials(
 		for (const server of idle) {
 			const lastActive = new Date(server.trial?.lastActiveAt ?? now);
 			if (lastActive <= deleteBefore) {
-				await requestServerDeletion(
-					deps,
-					server,
-					null,
-					`Free trial server deleted after ${TRIAL.inactiveDeleteDays} days without use`
-				);
-				result.deleted += 1;
+				try {
+					await requestServerDeletion(
+						deps,
+						server,
+						null,
+						`Free trial server deleted after ${TRIAL.inactiveDeleteDays} days without use`
+					);
+					result.deleted += 1;
+				} catch (error) {
+					// Refused (its final usage meter failed): the next sweep
+					// tries again; the other servers are still swept.
+					log.error("trial server deletion failed", {
+						error: errorMessage(error),
+						serverId: server._id.toString(),
+					});
+				}
 			} else if (!server.trial?.deletionWarnedAt) {
 				await warn(
 					deps,

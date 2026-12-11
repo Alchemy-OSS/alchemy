@@ -38,7 +38,10 @@ import {
  *   certificate secret exists anywhere but on the node it belongs to.
  * - `NODE_HTTPS_TLS=provided` with `NODE_HTTPS_CERT` and `NODE_HTTPS_KEY`:
  *   the operator's certificate (a Cloudflare Origin CA wildcard behind
- *   proxied records, or a public wildcard) on every node.
+ *   proxied records, or a public wildcard) on every node. One private key
+ *   on every node means one compromised node can serve as any other, so
+ *   it also takes the explicit `NODE_HTTPS_SHARED_CERT=1`; `acme` and
+ *   `internal` give each node a key of its own.
  * - `NODE_HTTPS_TLS=internal`: a self-signed certificate on the node, for a
  *   proxy in front that does not verify its origin (Cloudflare "Full").
  * Every name is listed here, in one place; the self-hosting docs
@@ -56,6 +59,7 @@ export const NODE_HTTPS_ENV = {
 	domain: "NODE_HTTPS_DOMAIN",
 	key: "NODE_HTTPS_KEY",
 	proxyImage: "NODE_HTTPS_PROXY_IMAGE",
+	sharedCert: "NODE_HTTPS_SHARED_CERT",
 	sources: "NODE_HTTPS_SOURCES",
 	tls: "NODE_HTTPS_TLS",
 } as const;
@@ -191,7 +195,13 @@ function acmeSettings(
 function certSettings(value: Read, tls: NodeHttpsTls): NodeHttpsConfig["cert"] {
 	const cert = value("cert");
 	const key = value("key");
+	const shared = value("sharedCert");
 	if (tls !== "provided") {
+		check(
+			shared === null,
+			NODE_HTTPS_ENV.sharedCert,
+			`only applies to ${NODE_HTTPS_ENV.tls}=provided`
+		);
 		check(
 			cert === null,
 			NODE_HTTPS_ENV.cert,
@@ -204,6 +214,12 @@ function certSettings(value: Read, tls: NodeHttpsTls): NodeHttpsConfig["cert"] {
 		);
 		return null;
 	}
+	// One key on every node: a node that is taken over can pose as any other.
+	check(
+		shared === "1",
+		NODE_HTTPS_ENV.sharedCert,
+		`must be "1" with ${NODE_HTTPS_ENV.tls}=provided, which puts one private key on every node; use ${NODE_HTTPS_ENV.tls}=acme or internal for a key per node`
+	);
 	const certPem = cert === null ? null : pemFrom(cert, CERT_PEM);
 	const keyPem = key === null ? null : pemFrom(key, KEY_PEM);
 	check(

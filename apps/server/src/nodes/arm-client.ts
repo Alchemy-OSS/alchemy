@@ -59,7 +59,8 @@ export interface ArmCredentials {
 export interface ArmClientOptions extends ArmCredentials {
 	/**
 	 * Where ARM and Entra answer instead of Azure: only the dev fake
-	 * (`AZURE_DEV_ARM_URL`, refused in production by the config).
+	 * (`AZURE_DEV_ARM_URL` with `AZURE_DEV_FAKE=1`, refused in production
+	 * by the config).
 	 */
 	baseUrl?: string;
 	fetch?: typeof fetch;

@@ -1,3 +1,5 @@
+import { IPV4_CIDR } from "@alchemy/shared/nodes";
+
 /** The trimmed, non-empty entries of a comma-separated value. */
 export function splitList(value: string | undefined | null): string[] {
 	return (value ?? "")
@@ -27,3 +29,30 @@ export function checkEnv(ok: boolean, name: string, rule: string): void {
 
 /** A sha256 digest in hex. */
 export const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+/**
+ * The shortest prefix a node's gateway source may have. A gateway is a
+ * few addresses, so a /0 to /7 range (a sixteenth of the internet or more)
+ * is a mistake, not a gateway, and there is no switch to allow one.
+ */
+const MIN_GATEWAY_PREFIX = 8;
+
+/**
+ * Every entry of a node provider's gateway sources (`*_INBOUND_SOURCES`)
+ * is an IPv4 address or a CIDR of at least /8; otherwise the boot fails.
+ * Game servers' player ports are open to everyone through their own rules,
+ * not through these.
+ */
+export function checkGatewaySources(
+	sources: readonly string[],
+	name: string
+): void {
+	for (const source of sources) {
+		const prefix = Number(source.split("/")[1] ?? "32");
+		checkEnv(
+			IPV4_CIDR.test(source) && prefix >= MIN_GATEWAY_PREFIX,
+			name,
+			`has "${source}", not a gateway IPv4 address or CIDR (never wider than /${MIN_GATEWAY_PREFIX})`
+		);
+	}
+}

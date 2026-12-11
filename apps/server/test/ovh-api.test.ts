@@ -1,9 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import type { NodeErrorCode } from "@alchemy/shared/nodes";
 import { nodeFailureOf } from "../src/nodes/node-errors";
-import { OvhApiError, ovhApiRegion, ovhSignature } from "../src/nodes/ovh-api";
+import {
+	OvhApi,
+	OvhApiError,
+	ovhApiRegion,
+	ovhSignature,
+} from "../src/nodes/ovh-api";
 import { OvhCapacityError } from "../src/nodes/ovh-nodes";
-import { FAKE_OVH_KEYS, FakeOvh } from "./helpers/fake-ovh";
+import {
+	FAKE_OVH_KEYS,
+	FAKE_OVH_PROJECT,
+	FAKE_OVH_URL,
+	FakeOvh,
+} from "./helpers/fake-ovh";
 
 /**
  * The OVH API client against OVH faked at HTTP: every call is signed with
@@ -92,6 +102,36 @@ describe("OvhApi", () => {
 		const { api } = ovh.nodes();
 		await expect(api.getInstance("missing")).rejects.toThrow("404");
 		expect(ovh.calls).toHaveLength(1);
+	});
+
+	test("an OVH clock more than five minutes from ours is refused, not used to sign", async () => {
+		// Our clock: 1_700_000_000 s. OVH's answer to GET /auth/time is `ovhTime`.
+		const signedAt: string[] = [];
+		const api = (ovhTime: unknown) =>
+			new OvhApi({
+				...FAKE_OVH_KEYS,
+				baseUrl: FAKE_OVH_URL,
+				fetch: (input, init) => {
+					const isTime = new URL(input).pathname === "/1.0/auth/time";
+					if (!isTime) {
+						signedAt.push(init.headers["X-Ovh-Timestamp"] ?? "");
+					}
+					return Promise.resolve(Response.json(isTime ? ovhTime : []));
+				},
+				now: () => 1_700_000_000_000,
+				projectId: FAKE_OVH_PROJECT,
+				sleep: () => Promise.resolve(),
+			});
+		for (const ovhTime of [1_700_000_301, 1_699_999_699, 0, "soon", null]) {
+			await expect(api(ovhTime).listVolumes("gra11")).rejects.toThrow(
+				"not within 300 s of this host's clock"
+			);
+		}
+		expect(signedAt).toEqual([]);
+		for (const ovhTime of [1_700_000_300, 1_699_999_700, 1_700_000_002]) {
+			expect(await api(ovhTime).listVolumes("gra11")).toEqual([]);
+		}
+		expect(signedAt).toEqual(["1700000300", "1699999700", "1700000002"]);
 	});
 });
 
