@@ -68,8 +68,22 @@
 :is(#nd-sidebar, #nd-sidebar-mobile) .border-t {
   border-top-color: transparent;
 }
+/* The phone drawer floats as a card, as the sheets of the main site do: off
+ * the top, the bottom and its own edge (8px, 12px from md up), clear of the
+ * phone's safe areas, every corner rounded. */
 #nd-sidebar-mobile {
+  --drawer-gap: 0.5rem;
   border-inline-start-color: transparent;
+  inset-block: calc(var(--drawer-gap) + env(safe-area-inset-top))
+    calc(var(--drawer-gap) + env(safe-area-inset-bottom));
+  inset-inline-end: var(--drawer-gap);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+@media (width >= 48rem) {
+  #nd-sidebar-mobile {
+    --drawer-gap: 0.75rem;
+  }
 }
 
 /*

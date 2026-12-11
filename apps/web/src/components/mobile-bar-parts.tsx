@@ -13,9 +13,11 @@ export const BAR_ITEM =
 export const SHEET_ROW =
 	"flex min-h-12 w-full items-center gap-3 rounded-md px-2 text-left text-[15px] outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:font-medium [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-muted-foreground";
 
-/** A sheet that rises from the bottom edge, clear of the phone's home bar. */
-export const BOTTOM_SHEET =
-	"max-h-[85svh] gap-0 overflow-y-auto rounded-t-xl pb-[max(env(safe-area-inset-bottom),1rem)]";
+/**
+ * A sheet that rises from the bottom edge. The shared sheet floats it as a
+ * card clear of the phone's home bar, so it only needs room inside.
+ */
+export const BOTTOM_SHEET = "max-h-[85svh] gap-0 overflow-y-auto pb-4";
 
 /** The bar itself: fixed to the bottom edge, above the phone's home bar. */
 export const BAR_NAV =

@@ -123,7 +123,7 @@ function SiteMenuItem() {
       />
       <div
         aria-label="Menu"
-        className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-xl border-t bg-fd-background pb-[max(env(safe-area-inset-bottom),1rem)] shadow-lg motion-safe:animate-fd-fade-in"
+        className="fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-50 max-h-[85dvh] overflow-y-auto rounded-xl border bg-fd-background pb-4 shadow-lg motion-safe:animate-fd-fade-in md:inset-x-3 md:bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
         hidden={!open}
         id="bar-site-menu"
         ref={ref}
