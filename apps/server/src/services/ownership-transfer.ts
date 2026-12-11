@@ -75,6 +75,12 @@ const BLOCK_MESSAGES: Record<TransferBlockReason, string> = {
 		"This server's payment is not settled, so it cannot be handed over until it is paid",
 };
 
+const KNOWN_PLATFORM_MODES: ReadonlySet<string> = new Set<BillingMode>([
+	"disabled",
+	"subscription",
+	"usage",
+]);
+
 /**
  * A server nobody pays for: free, no trial, nothing of Polar recorded, no
  * usage waiting to be billed to someone and not locked for a missed payment.
@@ -177,6 +183,10 @@ export function transferBillingDecision(
 	const mode = billing.mode ?? "free";
 	if (server.trial?.active) {
 		return blocked("trial");
+	}
+	if (!KNOWN_PLATFORM_MODES.has(platformMode)) {
+		// Unknown modes are refused, never guessed.
+		return blocked("payer_bound");
 	}
 	if (mode === "free") {
 		if (platformMode !== "disabled" && server.extraServerOf) {

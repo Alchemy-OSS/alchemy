@@ -136,24 +136,25 @@ export async function switchPaidOwner(
 		toUserId: newOwnerId,
 		transferId: transfer.id,
 	};
-	const updated = await GameServer.findOneAndUpdate(
-		{
-			...decision.filter,
-			_id: server._id,
-			"ownershipTransfer.expiresAt": { $gt: now },
-			"ownershipTransfer.id": transfer.id,
-			"ownershipTransfer.toUserId": newOwnerId,
-			...(input.checkoutId
-				? {
-						"ownershipTransfer.checkoutId": input.checkoutId,
-						"ownershipTransfer.status": "awaiting_payment",
-					}
-				: {}),
-			ownershipTransferSettlement: null,
-			planId: transfer.planId ?? server.planId,
-			status: { $nin: ["deleted", "deleting", "pending_payment"] },
-			userId: oldOwnerId,
-		},
+	const filter: Record<string, unknown> = {
+		...decision.filter,
+		_id: server._id,
+		"ownershipTransfer.expiresAt": { $gt: now },
+		"ownershipTransfer.id": transfer.id,
+		"ownershipTransfer.toUserId": newOwnerId,
+		...(input.checkoutId
+			? {
+					"ownershipTransfer.checkoutId": input.checkoutId,
+					"ownershipTransfer.status": "awaiting_payment",
+				}
+			: {}),
+		ownershipTransferSettlement: null,
+		planId: transfer.planId ?? server.planId,
+		status: { $nin: ["deleted", "deleting", "pending_payment"] },
+		userId: oldOwnerId,
+	};
+	const updated = (await GameServer.findOneAndUpdate(
+		filter,
 		{
 			$set: {
 				"billing.checkoutId": input.checkoutId,
@@ -171,7 +172,7 @@ export async function switchPaidOwner(
 			},
 		},
 		{ returnDocument: "after" }
-	).exec();
+	).exec()) as GameServerDoc | null;
 	if (!updated) {
 		return null;
 	}
