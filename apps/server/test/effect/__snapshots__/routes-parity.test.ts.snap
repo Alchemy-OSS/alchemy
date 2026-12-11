@@ -122,7 +122,7 @@ exports[`platform POST /api/waitlist errors 1`] = `
 
 exports[`platform POST /api/waitlist errors 2`] = `
 {
-  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid input: expected string, received undefined","path":"email"},{"message":"Invalid option: expected one of \\"fsn1\\"|\\"nbg1\\"|\\"hel1\\"|\\"ash\\"|\\"hil\\"|\\"sin\\"","path":"location"},{"message":"Invalid input: expected \\"sold_out\\"","path":"reason"}],"message":"Invalid request body"}}",
+  "body": "{"error":{"code":"bad_request","details":[{"message":"Invalid input: expected string, received undefined","path":"email"},{"message":"Invalid option: expected one of \\"fsn1\\"|\\"nbg1\\"|\\"hel1\\"|\\"ash\\"|\\"hil\\"|\\"sin\\"","path":"location"},{"message":"Invalid option: expected one of \\"sold_out\\"|\\"signups_paused\\"","path":"reason"}],"message":"Invalid request body"}}",
   "cacheControl": null,
   "contentType": "application/json",
   "location": null,
