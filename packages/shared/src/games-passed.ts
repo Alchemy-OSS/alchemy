@@ -27,6 +27,9 @@ export const PASSED_GAME_IDS = [
 	"terraria",
 	"satisfactory",
 	"project-zomboid",
+	"cs16",
+	"kf2",
+	"core-keeper",
 ] as const;
 export type PassedGameId = (typeof PASSED_GAME_IDS)[number];
 

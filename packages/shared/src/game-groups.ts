@@ -16,7 +16,7 @@ const GROUPS: readonly {
 	title: string;
 }[] = [
 	{
-		games: ["cs2", "tf2", "l4d2"],
+		games: ["cs2", "tf2", "l4d2", "cs16", "kf2"],
 		id: "shooters",
 		longTitle: "Shooter games",
 		title: "Shooters",
@@ -34,6 +34,7 @@ const GROUPS: readonly {
 			"terraria",
 			"satisfactory",
 			"gmod",
+			"core-keeper",
 		],
 		id: "sandbox",
 		longTitle: "Sandbox games",

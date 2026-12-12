@@ -97,8 +97,8 @@ describe("shared game Firewalls of the new games", () => {
 	test("CustomerBase declares one Firewall per game, with valid labels and ids", () => {
 		const plan = customerBasePlan(OFFERED_GAME_LIST, SSH);
 		expect(plan).toHaveLength(OFFERED_GAME_LIST.length);
-		expect(plan).toHaveLength(12);
-		expect(new Set(plan.map((entry) => entry.id)).size).toBe(12);
+		expect(plan).toHaveLength(15);
+		expect(new Set(plan.map((entry) => entry.id)).size).toBe(15);
 		for (const entry of plan) {
 			expect(entry.id).toBe(gameFirewallResourceId(entry.gameId));
 			for (const value of Object.values(gameFirewallLabels(entry.gameId))) {
@@ -116,10 +116,10 @@ describe("shared game Firewalls of the new games", () => {
 		// plus one per server that has extra ports.
 		const games = customerBasePlan(OFFERED_GAME_LIST, SSH).length;
 		const fixed = games + 1;
-		expect(fixed).toBe(13);
-		// With a waker in each of six locations there is still room for 31
-		// servers with extra ports (it was 39 with four games).
-		expect(HETZNER_FIREWALL_LIMIT - fixed - 6).toBe(31);
+		expect(fixed).toBe(16);
+		// With a waker in each of six locations there is still room for 28
+		// servers with extra ports (31 with twelve games, 39 with four).
+		expect(HETZNER_FIREWALL_LIMIT - fixed - 6).toBe(28);
 	});
 
 	test("extra ports that the game already opens need no own Firewall rule", () => {

@@ -1,0 +1,81 @@
+---
+title: Core Keeper
+description: Co-op mining and crafting underground for up to eight players, run by Alchemy's steam runner from a community template. Join by Game ID or by address.
+icon: Pickaxe
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Core Keeper server: dig out caves, fight bosses and build a
+base with your friends. The game comes from a community template, made from the
+Core Keeper egg of
+[pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="core-keeper" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 1963720), about 1 GB. The server
+runs with a virtual display, which the runner starts for it. In our boot test
+the first start took about five minutes. Later starts only check for updates.
+
+## How to join
+
+When the server is up, the console prints a line that starts with
+`Started session with info`. It holds the server's **Game ID** and its join
+password.
+
+<Steps>
+<Step>
+Start Core Keeper and choose **Join Game**.
+</Step>
+<Step>
+Enter the Game ID from the console. Or choose **IP**, enter the connect address
+from the panel (for example `203.0.113.10:27015`) and the join password.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="core-keeper" />
+
+## Startup variables
+
+<GameVariables game="core-keeper" />
+
+If you leave **Join password** empty, the server makes a new one at every start
+and prints it in the console after the Game ID. Joining by Game ID needs no
+password.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+server keeps the world and its settings in the `save` folder. The panel has a
+shortcut for the settings file, `save/ServerConfig.json`.
+
+## Stop and save
+
+Core Keeper reads no console commands, so the panel shows its output without a
+command field. **Stop** sends the server a stop signal, and it saves the world
+and shuts down within 30 seconds. **Kill** stops the container right away and
+can lose progress since the last save.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query (UDP 27016), so
+auto sleep works. Players can't wake a sleeping server by joining it: wake it
+from the panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **World name without spaces.** The startup variable takes one word.
+- **No console commands.** Change settings in `save/ServerConfig.json`.
+- **Start detection.** The panel waits for the line `Started session with info`
+  in the console. If the server is up but the panel still shows _Starting_,
+  check the console and tell support.

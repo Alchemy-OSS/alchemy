@@ -1,7 +1,9 @@
 import type { GameId } from "@alchemy/shared/games";
 import Image, { type StaticImageData } from "next/image";
 
+import coreKeeperLogo from "@/assets/games/core-keeper.png";
 import cs2Logo from "@/assets/games/cs2.png";
+import cs16Logo from "@/assets/games/cs16.png";
 import gmodLogo from "@/assets/games/gmod.png";
 import l4d2Logo from "@/assets/games/l4d2.png";
 import minecraftBedrockLogo from "@/assets/games/minecraft-bedrock.png";
@@ -20,7 +22,9 @@ import { cn } from "@/lib/cn";
  * (`apps/web/src/assets/games`). A game without one shows a neutral dot.
  */
 const GAME_LOGOS: Partial<Record<GameId, StaticImageData>> = {
+  "core-keeper": coreKeeperLogo,
   cs2: cs2Logo,
+  cs16: cs16Logo,
   gmod: gmodLogo,
   l4d2: l4d2Logo,
   "minecraft-bedrock": minecraftBedrockLogo,

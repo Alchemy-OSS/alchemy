@@ -179,7 +179,13 @@ describe("more games: players, tabs and worlds", () => {
 		const listed = GENERIC_GAMES.filter((game) => gameHasPlayerList(game.id))
 			.map((game) => game.id)
 			.sort();
-		expect(listed).toEqual(["project-zomboid", "rust", "valheim"]);
+		expect(listed).toEqual([
+			"core-keeper",
+			"kf2",
+			"project-zomboid",
+			"rust",
+			"valheim",
+		]);
 		for (const game of GENERIC_GAMES) {
 			expect(gameHasPlayerList(game.id)).toBe(game.query === "a2s");
 			// No list, no Players tab, so nothing promises one.
@@ -349,8 +355,9 @@ describe("more games: copy", () => {
 		).toBe(true);
 	});
 
-	test("no game carries a beta label, the eight new ones included", () => {
-		expect(NEW_GAMES).toHaveLength(8);
+	test("no game carries a beta label, the eleven new ones included", () => {
+		// Eight games plus the three passed community templates.
+		expect(NEW_GAMES).toHaveLength(11);
 		for (const game of GAME_LIST) {
 			expect("beta" in game).toBe(false);
 		}
