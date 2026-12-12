@@ -3,7 +3,9 @@
 import { Button, buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
 import Link from "next/link";
+import { useEffect } from "react";
 
+import { reloadOnceForChunkError } from "@/lib/build-version";
 import { routes } from "@/lib/routes";
 
 /** Route error boundary (v5 H9); `digest` matches the server logs. */
@@ -14,6 +16,10 @@ export default function RouteError({
 	error: unknown;
 	retry: () => void;
 }) {
+	// A page from an older build whose files are gone after a deploy.
+	useEffect(() => {
+		reloadOnceForChunkError(error);
+	}, [error]);
 	const digest =
 		error instanceof Error &&
 		"digest" in error &&

@@ -2,18 +2,26 @@
 
 import "../index.css";
 
+import { useEffect } from "react";
+
 import { BRAND } from "@/lib/branding";
+import { reloadOnceForChunkError } from "@/lib/build-version";
 
 /**
  * Root-layout error boundary (v5 H9). Renders its own document, so it
  * carries the pure-black theme inline instead of relying on the layout.
  */
 export default function GlobalError({
+	error,
 	retry,
 }: {
 	error: unknown;
 	retry: () => void;
 }) {
+	// A page from an older build whose files are gone after a deploy.
+	useEffect(() => {
+		reloadOnceForChunkError(error);
+	}, [error]);
 	return (
 		<html className="dark" lang="en">
 			<body
