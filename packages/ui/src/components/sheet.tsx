@@ -43,7 +43,17 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
  * own edge.
  */
 const FLOATING =
-	"rounded-xl border [--sheet-gap:0.5rem] md:[--sheet-gap:0.75rem] data-[side=bottom]:inset-x-(--sheet-gap) data-[side=top]:inset-x-(--sheet-gap) data-[side=left]:left-(--sheet-gap) data-[side=right]:right-(--sheet-gap) data-[side=bottom]:bottom-[calc(var(--sheet-gap)+env(safe-area-inset-bottom))] data-[side=left]:bottom-[calc(var(--sheet-gap)+env(safe-area-inset-bottom))] data-[side=right]:bottom-[calc(var(--sheet-gap)+env(safe-area-inset-bottom))] data-[side=top]:top-[calc(var(--sheet-gap)+env(safe-area-inset-top))] data-[side=left]:top-[calc(var(--sheet-gap)+env(safe-area-inset-top))] data-[side=right]:top-[calc(var(--sheet-gap)+env(safe-area-inset-top))]";
+	"overflow-hidden rounded-xl border [--sheet-gap:0.5rem] md:[--sheet-gap:0.75rem] data-[side=bottom]:inset-x-(--sheet-gap) data-[side=top]:inset-x-(--sheet-gap) data-[side=left]:left-(--sheet-gap) data-[side=right]:right-(--sheet-gap) data-[side=bottom]:bottom-[calc(var(--sheet-gap)+env(safe-area-inset-bottom))] data-[side=left]:bottom-[calc(var(--sheet-gap)+env(safe-area-inset-bottom))] data-[side=right]:bottom-[calc(var(--sheet-gap)+env(safe-area-inset-bottom))] data-[side=top]:top-[calc(var(--sheet-gap)+env(safe-area-inset-top))] data-[side=left]:top-[calc(var(--sheet-gap)+env(safe-area-inset-top))] data-[side=right]:top-[calc(var(--sheet-gap)+env(safe-area-inset-top))]";
+
+/**
+ * A sheet that rises from the bottom (or drops from the top) is never taller
+ * than half the screen. Its content scrolls inside the card, in
+ * `sheet-body`, while the header and footer stay pinned and the close button
+ * stays put. A scroll that reaches the end stops there instead of moving the
+ * page behind. Side sheets keep the full height and scroll the same way.
+ */
+const HALF_HEIGHT =
+	"data-[side=bottom]:max-h-[50dvh] data-[side=top]:max-h-[50dvh]";
 
 function SheetContent({
 	className,
@@ -62,19 +72,25 @@ function SheetContent({
 				className={cn(
 					"fixed z-50 flex flex-col bg-popover bg-clip-padding text-popover-foreground text-sm shadow-lg transition duration-400 ease-smooth data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=left]:w-3/4 data-[side=right]:w-3/4 data-ending-style:opacity-0 data-starting-style:opacity-0 data-ending-style:duration-350 data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
 					FLOATING,
+					HALF_HEIGHT,
 					className
 				)}
 				data-side={side}
 				data-slot="sheet-content"
 				{...props}
 			>
-				{children}
+				<div
+					className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+					data-slot="sheet-body"
+				>
+					{children}
+				</div>
 				{showCloseButton ? (
 					<SheetPrimitive.Close
 						data-slot="sheet-close"
 						render={
 							<Button
-								className="absolute top-3 right-3"
+								className="absolute top-3 right-3 z-20"
 								size="icon-sm"
 								variant="ghost"
 							/>
@@ -92,7 +108,10 @@ function SheetContent({
 function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
-			className={cn("flex flex-col gap-0.5 p-4", className)}
+			className={cn(
+				"sticky top-0 z-10 flex shrink-0 flex-col gap-0.5 bg-popover p-4",
+				className
+			)}
 			data-slot="sheet-header"
 			{...props}
 		/>
@@ -102,7 +121,10 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
-			className={cn("mt-auto flex flex-col gap-2 p-4", className)}
+			className={cn(
+				"sticky bottom-0 z-10 mt-auto flex shrink-0 flex-col gap-2 bg-popover p-4",
+				className
+			)}
 			data-slot="sheet-footer"
 			{...props}
 		/>
