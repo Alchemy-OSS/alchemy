@@ -417,7 +417,11 @@ export async function deliver(
 			return;
 		}
 		case "email": {
-			const message = notificationEmail(channel.target, payload, deps.webUrl);
+			const message = await notificationEmail(
+				channel.target,
+				payload,
+				deps.webUrl
+			);
 			if (!deps.email) {
 				if (deps.logEmail) {
 					deps.logEmail(channel.target, message.subject);

@@ -334,8 +334,8 @@ describe("ownership transfer: states", () => {
 		});
 	});
 
-	test("the email escapes names and says nothing changes until accepted", () => {
-		const email = transferEmail({
+	test("the email escapes names and says nothing changes until accepted", async () => {
+		const email = await transferEmail({
 			ownerName: "<b>Olive</b>",
 			serverName: "Sur<vival",
 			to: "a@x.test",

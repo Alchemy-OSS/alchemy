@@ -1,3 +1,4 @@
+import { renderUnpaidServerWarning } from "@alchemy/email/templates/unpaid-server-warning";
 import {
 	dueUnpaidWarning,
 	UNPAID_GRACE_DAYS,
@@ -7,7 +8,8 @@ import {
 } from "@alchemy/shared/billing-grace";
 import type { Backup } from "@alchemy/shared/protocol";
 
-import { type EmailTransport, escapeHtml } from "../lib/email";
+import { serverBrand } from "../lib/brand";
+import { addressed, type EmailTransport, emailBrand } from "../lib/email";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { ActivityInput } from "../services/activity";
 
@@ -243,7 +245,7 @@ async function warn(
 ): Promise<void> {
 	const deletionAt = unpaidDeletionAt(since);
 	const payUrl = `${deps.webUrl}/servers/${server.id}/settings`;
-	const { subject, text } = unpaidWarningText({
+	const { subject } = unpaidWarningText({
 		backupRetentionDays: deps.offsiteRetentionDays(server),
 		deletionAt,
 		payUrl,
@@ -263,14 +265,19 @@ async function warn(
 	if (!(deps.email && to)) {
 		return;
 	}
-	const html = text
-		.split("\n\n")
-		.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
-		.join("");
-	await deps.email.send({ html, subject, text, to }).catch((error: unknown) =>
-		log.warn("unpaid warning email failed", {
-			error: errorMessage(error),
-			serverId: server.id,
-		})
-	);
+	const { email } = deps;
+	await renderUnpaidServerWarning({
+		backupRetentionDays: deps.offsiteRetentionDays(server),
+		brand: emailBrand(serverBrand(), deps.webUrl),
+		deletionAt,
+		payUrl,
+		serverName: server.name,
+	})
+		.then((rendered) => email.send(addressed(rendered, to)))
+		.catch((error: unknown) =>
+			log.warn("unpaid warning email failed", {
+				error: errorMessage(error),
+				serverId: server.id,
+			})
+		);
 }

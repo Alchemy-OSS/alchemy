@@ -196,11 +196,12 @@ export function createMemberTransferRoutes(deps: AppDeps) {
 		}
 		const emailed = deps.email
 			? await deps.email.send(
-					transferEmail({
+					await transferEmail({
 						ownerName: user.name || user.email,
 						serverName: server.name,
 						to: target.email,
 						url: `${config.publicWebUrl}/servers/${serverId}/settings`,
+						webUrl: config.publicWebUrl,
 					})
 				)
 			: false;

@@ -16,23 +16,69 @@ function attributeUrls(html: string): string[] {
 	return [...html.matchAll(ATTRIBUTE_URL)].map((match) => match[1] ?? "");
 }
 
+/** A white-label brand, with an ampersand to prove it is escaped. */
+const WHITE_LABEL = resolveEmailBrand({
+	name: "Blockhost & Co",
+	upstream: false,
+	webUrl: "https://panel.blockhost.example",
+});
+/** The sample links point at Alchemy's site; they are not copy. */
+const SAMPLE_SITE = /https:\/\/alchemy\.titan\.tf[^\s"<)]*/g;
+const ALCHEMY = /alchemy/i;
+
 const rendered = await Promise.all(
 	EMAIL_SAMPLES.map(async (sample) => ({
 		email: await sample.render(),
-		name: sample.name,
+		sample,
+		whiteLabel: await sample.render(WHITE_LABEL),
 	}))
 );
 
 describe("every template", () => {
 	test("has a sample", () => {
 		expect(rendered.length).toBeGreaterThanOrEqual(25);
-		expect(new Set(rendered.map((entry) => entry.name)).size).toBe(
+		expect(new Set(rendered.map((entry) => entry.sample.name)).size).toBe(
 			rendered.length
 		);
 	});
 
-	for (const { email, name } of rendered) {
-		describe(name, () => {
+	for (const { email, sample, whiteLabel } of rendered) {
+		describe(sample.name, () => {
+			test("shows its key values in the HTML and the text", () => {
+				for (const value of sample.expects) {
+					expect(email.html).toContain(value);
+					expect(email.text).toContain(value);
+				}
+			});
+
+			test("the plain text carries the action link", () => {
+				expect(email.text.trim().length).toBeGreaterThan(0);
+				if (sample.actionUrl) {
+					expect(email.text).toContain(sample.actionUrl);
+					expect(email.html).toContain(`href="${sample.actionUrl}"`);
+				}
+			});
+
+			test("is dark-mode aware", () => {
+				expect(email.html).toContain('name="color-scheme"');
+				expect(email.html).toContain('name="supported-color-schemes"');
+				expect(email.html).toContain("prefers-color-scheme: dark");
+				expect(email.html).toContain("[data-ogsc]");
+				expect(email.html).toContain("alchemy-logo-white.png");
+			});
+
+			test("a white-label brand replaces Alchemy everywhere", () => {
+				expect(whiteLabel.html).toContain("Blockhost &amp; Co");
+				expect(whiteLabel.text).toContain("Blockhost & Co");
+				for (const body of [
+					whiteLabel.subject,
+					whiteLabel.html.replace(SAMPLE_SITE, ""),
+					whiteLabel.text.replace(SAMPLE_SITE, ""),
+				]) {
+					expect(body).not.toMatch(ALCHEMY);
+				}
+			});
+
 			test("renders a subject, HTML and a plain text version", () => {
 				expect(email.subject.trim().length).toBeGreaterThan(0);
 				expect(email.html).toStartWith("<!DOCTYPE html");
@@ -80,7 +126,7 @@ describe("content", () => {
 		const url = "https://alchemy.titan.tf/api/auth/verify-email?token=abc";
 		const email = await renderVerifyEmail({ verifyUrl: url });
 		expect(email.text).toContain(url);
-		expect(email.text).toContain("Hi,");
+		expect(email.text).toContain("Hey there,");
 	});
 
 	test("a white-label brand without a logo gets a text wordmark", async () => {
@@ -90,6 +136,7 @@ describe("content", () => {
 			webUrl: "https://panel.blockhost.example/",
 		});
 		expect(brand.logoUrl).toBeNull();
+		expect(brand.logoDarkUrl).toBeNull();
 		expect(brand.supportUrl).toBe("https://panel.blockhost.example/support");
 		const email = await renderVerifyEmail({
 			brand,
@@ -108,6 +155,9 @@ describe("content", () => {
 		});
 		expect(brand.logoUrl).toBe(
 			"https://alchemy.titan.tf/brand/alchemy-logo-black.png"
+		);
+		expect(brand.logoDarkUrl).toBe(
+			"https://alchemy.titan.tf/brand/alchemy-logo-white.png"
 		);
 	});
 

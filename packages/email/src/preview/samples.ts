@@ -1,3 +1,4 @@
+import type { EmailBrand } from "../components/brand";
 import type { RenderedEmail } from "../lib/render";
 import { renderAccountDeleted } from "../templates/account-deleted";
 import { renderAccountDeletionScheduled } from "../templates/account-deletion-scheduled";
@@ -7,6 +8,7 @@ import { renderEmailChangeVerify } from "../templates/email-change-verify";
 import { renderIdleServerDeletion } from "../templates/idle-server-deletion";
 import { renderMagicLink } from "../templates/magic-link";
 import { renderNewSignIn } from "../templates/new-sign-in";
+import { renderOperatorAlert } from "../templates/operator-alert";
 import { renderOwnershipTransfer } from "../templates/ownership-transfer";
 import { renderPasswordChanged } from "../templates/password-changed";
 import { renderPasswordReset } from "../templates/password-reset";
@@ -17,10 +19,12 @@ import { renderPriceChange } from "../templates/price-change";
 import { renderServerInvite } from "../templates/server-invite";
 import { renderServerNotification } from "../templates/server-notification";
 import { renderSignInOtp } from "../templates/sign-in-otp";
+import { renderStaticIpNotice } from "../templates/static-ip-notice";
 import { renderSubscriptionCanceled } from "../templates/subscription-canceled";
 import { renderTrialEnded } from "../templates/trial-ended";
 import { renderTrialHoursLow } from "../templates/trial-hours-low";
 import { renderTwoFactorOtp } from "../templates/two-factor-otp";
+import { renderUnpaidServerWarning } from "../templates/unpaid-server-warning";
 import { renderVerifyEmail } from "../templates/verify-email";
 import { renderVerifyEmailOtp } from "../templates/verify-email-otp";
 import { renderWelcome } from "../templates/welcome";
@@ -28,75 +32,103 @@ import { renderWelcome } from "../templates/welcome";
 /**
  * Sample props of every template, for the tests and the preview PNGs. Links
  * point at the real site; the only address used is SES's success simulator.
+ * Plan and add-on prices are today's catalog prices (Medium $42.99 a month).
  */
 const SITE = "https://alchemy.titan.tf";
-const SERVER = `${SITE}/servers/srv_8f2a`;
+const SERVER = `${SITE}/servers/6757a1c2e4b0f3a9d1c8e2f4`;
+const SETTINGS = `${SERVER}/settings`;
 const SECURITY = `${SITE}/account/security`;
 const AT = new Date("2026-12-06T06:05:00Z");
 const LATER = new Date("2026-12-20T00:00:00Z");
 const NAME = "Sam";
+/** Today's price of the Static IP add-on, as `staticIpPriceText()` states it. */
+const STATIC_IP_PRICE = "0.7 cents per hour (at most $4.99 a month)";
 const SERVER_NAME = "Friday Survival";
 
 export interface EmailSample {
+	/** The main link of the email, which the plain text must carry too. */
+	actionUrl: string | null;
+	/** Values the email must show (names, codes, dates, amounts). */
+	expects: readonly string[];
 	/** The template name, also the PNG file name. */
 	name: string;
-	render: () => Promise<RenderedEmail>;
+	/** Renders with Alchemy's brand, or `brand` (white-label tests). */
+	render: (brand?: EmailBrand) => Promise<RenderedEmail>;
 }
+
+/** Opaque one-time tokens shaped like the ones the API issues; none is live. */
+const VERIFY_URL = `${SITE}/api/auth/verify-email?token=q7Hd2LxV9mRt4WcK8pZs`;
+const MAGIC_URL = `${SITE}/api/auth/magic-link/verify?token=Nw3Fj8QeT1yUb6KxRz5A`;
+const RESET_URL = `${SITE}/reset-password?token=Xb4nP9sK2vQe7LmT1rYc`;
+const INVITE_URL = `${SITE}/invite/f3Kq9Vx2Lm7Rt8WcZp4DhJ6sNa1Ye0Bu5Gi2Oo7Tk`;
 
 export const EMAIL_SAMPLES: readonly EmailSample[] = [
 	{
+		actionUrl: VERIFY_URL,
+		expects: ["Hey Sam,", "Verify email", "1 hour"],
 		name: "verify-email",
-		render: () =>
-			renderVerifyEmail({
-				name: NAME,
-				verifyUrl: `${SITE}/api/auth/verify-email?token=sample`,
-			}),
+		render: (brand) =>
+			renderVerifyEmail({ brand, name: NAME, verifyUrl: VERIFY_URL }),
 	},
 	{
+		actionUrl: null,
+		expects: ["482913", "10 minutes"],
 		name: "verify-email-otp",
-		render: () => renderVerifyEmailOtp({ code: "482913", name: NAME }),
+		render: (brand) =>
+			renderVerifyEmailOtp({ brand, code: "482913", name: NAME }),
 	},
-	{ name: "sign-in-otp", render: () => renderSignInOtp({ code: "731205" }) },
 	{
+		actionUrl: null,
+		expects: ["731205", "Hey there,", "5 minutes"],
+		name: "sign-in-otp",
+		render: (brand) => renderSignInOtp({ brand, code: "731205" }),
+	},
+	{
+		actionUrl: MAGIC_URL,
+		expects: ["Sign in", "5 minutes"],
 		name: "magic-link",
-		render: () =>
-			renderMagicLink({
-				signInUrl: `${SITE}/api/auth/magic-link/verify?token=sample`,
-			}),
+		render: (brand) => renderMagicLink({ brand, signInUrl: MAGIC_URL }),
 	},
 	{
+		actionUrl: null,
+		expects: ["150946", "Hey Sam,"],
 		name: "two-factor-otp",
-		render: () => renderTwoFactorOtp({ code: "150946", name: NAME }),
+		render: (brand) =>
+			renderTwoFactorOtp({ brand, code: "150946", name: NAME }),
 	},
 	{
+		actionUrl: RESET_URL,
+		expects: ["Choose a new password", "1 hour", "signs out every device"],
 		name: "password-reset",
-		render: () =>
-			renderPasswordReset({
-				name: NAME,
-				resetUrl: `${SITE}/reset-password?token=sample`,
-			}),
+		render: (brand) =>
+			renderPasswordReset({ brand, name: NAME, resetUrl: RESET_URL }),
 	},
 	{
+		actionUrl: SECURITY,
+		expects: ["6 December 2026"],
 		name: "password-changed",
-		render: () =>
+		render: (brand) =>
 			renderPasswordChanged({
+				brand,
 				changedAt: AT,
 				name: NAME,
 				securityUrl: SECURITY,
 			}),
 	},
 	{
+		actionUrl: VERIFY_URL,
+		expects: ["Confirm new email", "1 hour"],
 		name: "email-change-verify",
-		render: () =>
-			renderEmailChangeVerify({
-				name: NAME,
-				verifyUrl: `${SITE}/api/auth/verify-email?token=sample`,
-			}),
+		render: (brand) =>
+			renderEmailChangeVerify({ brand, name: NAME, verifyUrl: VERIFY_URL }),
 	},
 	{
+		actionUrl: SECURITY,
+		expects: ["su***@simulator.amazonses.com"],
 		name: "email-change-notice",
-		render: () =>
+		render: (brand) =>
 			renderEmailChangeNotice({
+				brand,
 				name: NAME,
 				newEmail: "success@simulator.amazonses.com",
 				requestedAt: AT,
@@ -104,9 +136,12 @@ export const EMAIL_SAMPLES: readonly EmailSample[] = [
 			}),
 	},
 	{
+		actionUrl: SECURITY,
+		expects: ["Chrome on Windows", "203.0.113.24"],
 		name: "new-sign-in",
-		render: () =>
+		render: (brand) =>
 			renderNewSignIn({
+				brand,
 				device: "Chrome on Windows",
 				ipAddress: "203.0.113.24",
 				name: NAME,
@@ -115,45 +150,68 @@ export const EMAIL_SAMPLES: readonly EmailSample[] = [
 			}),
 	},
 	{
+		actionUrl: null,
+		expects: ["6 December 2026", "Hey Sam,"],
 		name: "account-deleted",
-		render: () => renderAccountDeleted({ deletedAt: AT, name: NAME }),
+		render: (brand) =>
+			renderAccountDeleted({ brand, deletedAt: AT, name: NAME }),
 	},
 	{
+		actionUrl: `${SITE}/deploy`,
+		expects: ["Start a server"],
 		name: "welcome",
-		render: () => renderWelcome({ name: NAME, startUrl: `${SITE}/deploy` }),
+		render: (brand) =>
+			renderWelcome({ brand, name: NAME, startUrl: `${SITE}/deploy` }),
 	},
 	{
+		actionUrl: INVITE_URL,
+		expects: ["Alex", SERVER_NAME, "7 days"],
 		name: "server-invite",
-		render: () =>
+		render: (brand) =>
 			renderServerInvite({
-				acceptUrl: `${SITE}/invite/sample`,
+				acceptUrl: INVITE_URL,
+				brand,
 				inviterName: "Alex",
 				serverName: SERVER_NAME,
 			}),
 	},
 	{
+		actionUrl: SETTINGS,
+		expects: [
+			"Alex",
+			SERVER_NAME,
+			"7 days",
+			"Nothing changes until you accept",
+		],
 		name: "ownership-transfer",
-		render: () =>
+		render: (brand) =>
 			renderOwnershipTransfer({
+				brand,
 				ownerName: "Alex",
 				serverName: SERVER_NAME,
-				settingsUrl: `${SERVER}/settings`,
+				settingsUrl: SETTINGS,
 			}),
 	},
 	{
+		actionUrl: `${SITE}/account/data`,
+		expects: ["20 December 2026", "Keep my account"],
 		name: "account-deletion-scheduled",
-		render: () =>
+		render: (brand) =>
 			renderAccountDeletionScheduled({
+				brand,
 				cancelUrl: `${SITE}/account/data`,
 				name: NAME,
 				purgeAt: LATER,
 			}),
 	},
 	{
+		actionUrl: SERVER,
+		expects: [SERVER_NAME, "Medium", "$42.99"],
 		name: "payment-received",
-		render: () =>
+		render: (brand) =>
 			renderPaymentReceived({
-				amountCents: 1200,
+				amountCents: 4299,
+				brand,
 				currency: "usd",
 				paidAt: AT,
 				planName: "Medium",
@@ -162,108 +220,193 @@ export const EMAIL_SAMPLES: readonly EmailSample[] = [
 			}),
 	},
 	{
+		actionUrl: SETTINGS,
+		expects: [SERVER_NAME, "20 December 2026"],
 		name: "subscription-canceled",
-		render: () =>
+		render: (brand) =>
 			renderSubscriptionCanceled({
-				billingUrl: `${SERVER}/settings`,
+				billingUrl: SETTINGS,
+				brand,
 				endsAt: LATER,
 				serverName: SERVER_NAME,
 			}),
 	},
 	{
+		actionUrl: SETTINGS,
+		expects: [SERVER_NAME, "paused"],
 		name: "payment-failed",
-		render: () =>
+		render: (brand) =>
 			renderPaymentFailed({
-				billingUrl: `${SERVER}/settings`,
+				billingUrl: SETTINGS,
+				brand,
 				serverName: SERVER_NAME,
 			}),
 	},
 	{
+		actionUrl: SETTINGS,
+		expects: [SERVER_NAME, "1.5 free hours"],
 		name: "trial-hours-low",
-		render: () =>
+		render: (brand) =>
 			renderTrialHoursLow({
+				brand,
 				hoursLeft: 1.5,
 				serverName: SERVER_NAME,
-				upgradeUrl: `${SERVER}/settings`,
+				upgradeUrl: SETTINGS,
 			}),
 	},
 	{
+		actionUrl: SETTINGS,
+		expects: [SERVER_NAME, "used up"],
 		name: "trial-hours-used-up",
-		render: () =>
+		render: (brand) =>
 			renderTrialHoursLow({
+				brand,
 				hoursLeft: 0,
 				serverName: SERVER_NAME,
-				upgradeUrl: `${SERVER}/settings`,
+				upgradeUrl: SETTINGS,
 			}),
 	},
 	{
+		actionUrl: SERVER,
+		expects: [SERVER_NAME, "Medium"],
 		name: "trial-ended",
-		render: () =>
+		render: (brand) =>
 			renderTrialEnded({
+				brand,
 				planName: "Medium",
 				serverName: SERVER_NAME,
 				serverUrl: SERVER,
 			}),
 	},
 	{
+		actionUrl: SERVER,
+		expects: [SERVER_NAME, "20 December 2026", "Wake it once"],
 		name: "idle-server-deletion",
-		render: () =>
+		render: (brand) =>
 			renderIdleServerDeletion({
+				brand,
 				deletionAt: LATER,
 				serverName: SERVER_NAME,
 				serverUrl: SERVER,
 			}),
 	},
 	{
+		actionUrl: SETTINGS,
+		expects: [SERVER_NAME, "Small (2023)", "Small"],
 		name: "plan-retired",
-		render: () =>
+		render: (brand) =>
 			renderPlanRetired({
+				brand,
 				planName: "Small (2023)",
 				serverName: SERVER_NAME,
-				settingsUrl: `${SERVER}/settings`,
+				settingsUrl: SETTINGS,
 				successorPlanName: "Small",
 			}),
 	},
 	{
+		actionUrl: SETTINGS,
+		expects: [SERVER_NAME, "$42.99 now", "$45.99 from"],
 		name: "price-change",
-		render: () =>
+		render: (brand) =>
 			renderPriceChange({
+				brand,
 				effectiveAt: LATER,
 				lines: [
 					{
-						label: "Server plan",
-						next: "US$13.50 a month",
-						now: "US$12.00 a month",
-					},
-					{
-						label: "Static IP",
-						next: "US$2.00 a month",
-						now: "US$1.50 a month",
+						label: "Medium plan, per month",
+						next: "$45.99",
+						now: "$42.99",
 					},
 				],
+				noticeDays: 30,
 				serverName: SERVER_NAME,
-				settingsUrl: `${SERVER}/settings`,
+				settingsUrl: SETTINGS,
 			}),
 	},
 	{
+		actionUrl: SERVER,
+		expects: [SERVER_NAME, "Server crashed", "restarted"],
 		name: "server-notification",
-		render: () =>
+		render: (brand) =>
 			renderServerNotification({
+				brand,
 				eventLabel: "Server crashed",
 				message: "The game process stopped unexpectedly and was restarted.",
 				occurredAt: AT,
 				panelUrl: SERVER,
 				serverName: SERVER_NAME,
+				severity: "critical",
 			}),
 	},
 	{
+		actionUrl: SETTINGS,
+		expects: [SERVER_NAME, "Discord webhook", "404 Unknown Webhook"],
 		name: "channel-disabled",
-		render: () =>
+		render: (brand) =>
 			renderChannelDisabled({
+				brand,
 				channelLabel: "Discord webhook",
 				lastError: "Discord answered 404 Unknown Webhook",
 				serverName: SERVER_NAME,
-				settingsUrl: `${SERVER}/settings`,
+				settingsUrl: SETTINGS,
+			}),
+	},
+	{
+		actionUrl: SETTINGS,
+		expects: [SERVER_NAME, "2026-12-20", "30 days"],
+		name: "unpaid-server-warning",
+		render: (brand) =>
+			renderUnpaidServerWarning({
+				backupRetentionDays: 30,
+				brand,
+				deletionAt: LATER,
+				payUrl: SETTINGS,
+				serverName: SERVER_NAME,
+			}),
+	},
+	{
+		actionUrl: `${SITE}/servers`,
+		expects: [
+			SERVER_NAME,
+			"Creative Sandbox",
+			"2026-12-20",
+			"0.7 cents per hour",
+		],
+		name: "static-ip-notice",
+		render: (brand) =>
+			renderStaticIpNotice({
+				brand,
+				mode: "usage",
+				priceText: STATIC_IP_PRICE,
+				serverNames: [SERVER_NAME, "Creative Sandbox"],
+				settingsUrl: `${SITE}/servers`,
+				startsAt: LATER,
+			}),
+	},
+	{
+		actionUrl: `${SITE}/servers`,
+		expects: [SERVER_NAME, "2026-12-20", "wake-on-connect"],
+		name: "static-ip-notice-subscription",
+		render: (brand) =>
+			renderStaticIpNotice({
+				brand,
+				mode: "subscription",
+				priceText: STATIC_IP_PRICE,
+				serverNames: [SERVER_NAME],
+				settingsUrl: `${SITE}/servers`,
+				startsAt: LATER,
+			}),
+	},
+	{
+		actionUrl: null,
+		expects: ["servers: 46 of 50", "limit-increase ticket", "ADMIN_EMAILS"],
+		name: "operator-alert",
+		render: (brand) =>
+			renderOperatorAlert({
+				brand,
+				message:
+					"These Hetzner account limits are nearly used up (creates are refused at 90%):\n\nservers: 46 of 50 (92%, critical)\nprimary_ips: 41 of 50 (82%, warning)\n\nOpen a limit-increase ticket in the Hetzner console.",
+				title: "Hetzner capacity alert: raise the account limits",
 			}),
 	},
 ];

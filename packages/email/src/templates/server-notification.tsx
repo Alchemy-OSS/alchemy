@@ -1,5 +1,7 @@
+/** @jsxImportSource react */
 import { ActionButton, Details, Muted, Paragraph } from "../components/blocks";
 import { EmailLayout } from "../components/layout";
+import type { Tone } from "../components/theme";
 import { formatDateTime } from "../lib/format";
 import { type BaseEmailProps, brandOf, defineEmail } from "../lib/render";
 
@@ -10,10 +12,21 @@ export interface ServerNotificationProps extends BaseEmailProps {
 	occurredAt: Date;
 	panelUrl: string;
 	serverName: string;
+	/** Colours the kicker dot; "info" when left out. */
+	severity?: "critical" | "info" | "warning";
 	/** A test send from the channel settings. */
 	test?: boolean;
 	timeZone?: string;
 }
+
+const SEVERITY_TONE: Record<
+	NonNullable<ServerNotificationProps["severity"]>,
+	Tone
+> = {
+	critical: "bad",
+	info: "neutral",
+	warning: "warn",
+};
 
 /** A server event sent to an email notification channel. */
 export function ServerNotification(props: ServerNotificationProps) {
@@ -22,8 +35,10 @@ export function ServerNotification(props: ServerNotificationProps) {
 		<EmailLayout
 			brand={brand}
 			heading={`${props.test ? "Test: " : ""}${props.eventLabel}`}
+			kicker={props.test ? "Test notification" : "Server alert"}
 			preview={props.message}
-			reason="You get this email because a notification channel of this server sends email here."
+			reason="You're getting this because a notification channel of this server sends email here."
+			tone={props.test ? "good" : SEVERITY_TONE[props.severity ?? "info"]}
 		>
 			<Paragraph>{props.message}</Paragraph>
 			<Details
@@ -36,7 +51,9 @@ export function ServerNotification(props: ServerNotificationProps) {
 				]}
 			/>
 			<ActionButton href={props.panelUrl}>Open the panel</ActionButton>
-			{props.test ? <Muted>This is a test. Your channel works.</Muted> : null}
+			{props.test ? (
+				<Muted>Just a test. If you can read this, your channel works.</Muted>
+			) : null}
 		</EmailLayout>
 	);
 }

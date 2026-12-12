@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import {
 	ActionButton,
 	type Detail,
@@ -42,11 +43,13 @@ export function PaymentReceived(props: PaymentReceivedProps) {
 		<EmailLayout
 			brand={brand}
 			heading="Payment received"
+			kicker="Billing"
 			preview={`Thanks. "${props.serverName}" is being set up now.`}
+			tone="good"
 		>
 			<Paragraph>
-				Thanks for your payment. Your server is being set up now and is usually
-				ready in a few minutes.
+				Thanks, that went through. Your server is being set up now and is
+				usually ready to play in a few minutes.
 			</Paragraph>
 			<Details rows={rows(props)} />
 			<ActionButton href={props.serverUrl}>Open the server</ActionButton>

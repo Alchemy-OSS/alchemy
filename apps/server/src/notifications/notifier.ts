@@ -575,7 +575,7 @@ export class Notifier {
 		if (!(owner?.email && server)) {
 			return;
 		}
-		const message = channelDisabledEmail({
+		const message = await channelDisabledEmail({
 			channelLabel: `${channel.name ? `"${channel.name}" ` : ""}(${channel.kind}, ${this.targetPreview(channel)})`,
 			lastError: channel.lastError,
 			serverId: server._id.toString(),

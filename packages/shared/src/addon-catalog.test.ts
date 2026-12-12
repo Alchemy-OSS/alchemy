@@ -31,6 +31,7 @@ const BANNED_WORDS = /\b(free|trial|starter credits?)\b/i;
 /** A key of the price table (one tab deep) and a number on a line. */
 const PRICE_ROW_KEY = /^\t"?([a-z-]+)"?: \{$/;
 const NUMBER_VALUE = /:\s*[\d.]+,/;
+const LINE_BREAK = /\r?\n/;
 
 const sold = ADDON_CATALOG.filter((entry) => !entry.included);
 const included = ADDON_CATALOG.filter((entry) => entry.included);
@@ -124,7 +125,8 @@ describe("add-on prices", () => {
 		expect(databases).not.toContain("PLACEHOLDER");
 		const start = source.indexOf("export const ADDON_PRICES");
 		const end = source.indexOf("} as const satisfies", start);
-		const table = source.slice(start, end).split("\n");
+		// Split on CRLF too: a Windows checkout may convert line endings.
+		const table = source.slice(start, end).split(LINE_BREAK);
 		let current = "";
 		const unexplained: string[] = [];
 		for (const line of table) {
@@ -142,7 +144,7 @@ describe("add-on prices", () => {
 		}
 		expect(unexplained).toEqual([]);
 		const grace = source
-			.split("\n")
+			.split(LINE_BREAK)
 			.find((line) => line.startsWith("export const ADDON_CREDITS_GRACE_DAYS"));
 		expect(grace).toContain("// ");
 	});

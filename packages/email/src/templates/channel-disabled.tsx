@@ -1,4 +1,5 @@
-import { ActionButton, Details, Paragraph } from "../components/blocks";
+/** @jsxImportSource react */
+import { ActionButton, Details, Paragraph, Strong } from "../components/blocks";
 import { EmailLayout } from "../components/layout";
 import { type BaseEmailProps, brandOf, defineEmail } from "../lib/render";
 
@@ -17,18 +18,20 @@ export function ChannelDisabled(props: ChannelDisabledProps) {
 	return (
 		<EmailLayout
 			brand={brand}
-			heading="A notification channel was turned off"
-			preview={`Notifications for "${props.serverName}" failed and were turned off.`}
+			heading="A notification channel went quiet"
+			kicker="Notifications"
+			preview={`Notifications for "${props.serverName}" kept failing, so we turned them off.`}
+			tone="warn"
 		>
 			<Paragraph>
-				The notification channel <strong>{props.channelLabel}</strong> of{" "}
-				<strong>{props.serverName}</strong> failed several times in a row, so we
-				turned it off.
+				The notification channel <Strong>{props.channelLabel}</Strong> of{" "}
+				<Strong>{props.serverName}</Strong> failed several times in a row, so we
+				turned it off instead of shouting into the void.
 			</Paragraph>
 			{props.lastError ? (
 				<Details rows={[{ label: "Last error", value: props.lastError }]} />
 			) : null}
-			<Paragraph>Fix the destination, then turn the channel back on.</Paragraph>
+			<Paragraph>Fix the destination and turn it back on.</Paragraph>
 			<ActionButton href={props.settingsUrl}>
 				Open notification settings
 			</ActionButton>

@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import { CodeBox, Greeting, Muted, Paragraph } from "../components/blocks";
 import { EmailLayout } from "../components/layout";
 import { formatDuration } from "../lib/format";
@@ -5,6 +6,7 @@ import { type BaseEmailProps, brandOf, defineEmail } from "../lib/render";
 
 export interface VerifyEmailOtpProps extends BaseEmailProps {
 	code: string;
+	/** Minutes until the code expires. */
 	expiresInMinutes?: number;
 	name?: string | null;
 }
@@ -15,17 +17,20 @@ export function VerifyEmailOtp(props: VerifyEmailOtpProps) {
 	return (
 		<EmailLayout
 			brand={brand}
-			heading="Verify your email"
-			preview="Enter this code to confirm your email."
+			heading="Your verification code"
+			kicker="Account"
+			preview="Enter it to confirm your email. Then the fun part."
+			reason={`You're getting this because this address was used to sign up for ${brand.name}.`}
 		>
 			<Greeting name={props.name} />
 			<Paragraph>
-				Enter this code in {brand.name} to confirm that this address is yours.
+				Enter this code to confirm your email. It's the last step before the fun
+				part.
 			</Paragraph>
 			<CodeBox code={props.code} />
 			<Muted>
-				The code expires in {formatDuration(props.expiresInMinutes ?? 10)}. If
-				you did not create an account, you can ignore this email.
+				It works for {formatDuration(props.expiresInMinutes ?? 10)}. Not you?
+				Skip this email; without the code nothing happens.
 			</Muted>
 		</EmailLayout>
 	);

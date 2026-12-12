@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import {
 	ActionButton,
 	Details,
@@ -12,23 +13,26 @@ import { type BaseEmailProps, brandOf, defineEmail } from "../lib/render";
 export interface PasswordChangedProps extends BaseEmailProps {
 	changedAt: Date;
 	name?: string | null;
-	/** Account security page (sessions, two-factor). */
+	/** The account's security page. */
 	securityUrl: string;
 	timeZone?: string;
 }
 
-/** Notice after a password change or reset. */
+/** After a password change or reset. */
 export function PasswordChanged(props: PasswordChangedProps) {
 	const brand = brandOf(props);
 	return (
 		<EmailLayout
 			brand={brand}
 			heading="Your password was changed"
-			preview={`The password of your ${brand.name} account was changed.`}
+			kicker="Security"
+			preview={`The password of your ${brand.name} account just changed.`}
+			tone="good"
 		>
 			<Greeting name={props.name} />
 			<Paragraph>
-				The password of your {brand.name} account was changed.
+				The password of your {brand.name} account just changed. If that was you,
+				you're all set and there's nothing to do.
 			</Paragraph>
 			<Details
 				rows={[
@@ -38,13 +42,12 @@ export function PasswordChanged(props: PasswordChangedProps) {
 					},
 				]}
 			/>
-			<Paragraph>If this was you, there is nothing else to do.</Paragraph>
 			<Paragraph>
-				If it was not you, reset your password now, then sign out the devices
-				you do not know.
+				Wasn't you? Reset your password right away, then sign out the devices
+				you don't recognise.
 			</Paragraph>
 			<ActionButton href={props.securityUrl}>Review security</ActionButton>
-			<Muted>We send this notice for every password change.</Muted>
+			<Muted>We send this every time, just so nothing changes quietly.</Muted>
 		</EmailLayout>
 	);
 }

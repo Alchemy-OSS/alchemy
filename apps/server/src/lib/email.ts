@@ -1,9 +1,19 @@
 import {
+	ALCHEMY_WEB_URL,
+	type EmailBrand,
+	resolveEmailBrand,
+} from "@alchemy/email/components/brand";
+import {
 	createEmailProvider,
 	type EmailProvider,
 	type EmailProviderOptions,
 } from "@alchemy/email/lib/provider";
-import type { Brand } from "@alchemy/shared/branding";
+import type { RenderedEmail } from "@alchemy/email/lib/render";
+import { renderOwnershipTransfer } from "@alchemy/email/templates/ownership-transfer";
+import { renderPasswordReset } from "@alchemy/email/templates/password-reset";
+import { renderServerInvite } from "@alchemy/email/templates/server-invite";
+import { renderVerifyEmail } from "@alchemy/email/templates/verify-email";
+import { type Brand, isUpstreamBrand } from "@alchemy/shared/branding";
 
 import type { EmailConfig } from "../config-email";
 import { brandedSender, serverBrand } from "./brand";
@@ -192,71 +202,87 @@ export function createMailSinkTransport(
 	};
 }
 
-const HTML_ESCAPES: Record<string, string> = {
-	"'": "&#39;",
-	'"': "&quot;",
-	"&": "&amp;",
-	"<": "&lt;",
-	">": "&gt;",
-};
-const HTML_SPECIAL = /[&<>"']/g;
+/** The `BRAND_*` fields an email uses; only the name is required. */
+export type EmailBrandSource = Pick<Brand, "name"> &
+	Partial<Pick<Brand, "logoDarkUrl" | "logoUrl" | "supportUrl">>;
 
-export function escapeHtml(text: string): string {
-	return text.replace(HTML_SPECIAL, (char) => HTML_ESCAPES[char] ?? char);
+/**
+ * The `@alchemy/email` brand of this deployment: the loaded `BRAND_*` name,
+ * logos and support page, with site paths resolved on `webUrl`
+ * (PUBLIC_WEB_URL). The upstream brand gets Alchemy's logo; a white-label
+ * brand without BRAND_LOGO_URL gets a text wordmark.
+ */
+export function emailBrand(
+	brand: EmailBrandSource = serverBrand(),
+	webUrl: string = ALCHEMY_WEB_URL
+): EmailBrand {
+	return resolveEmailBrand({
+		logoDarkUrl: brand.logoDarkUrl ?? null,
+		logoUrl: brand.logoUrl ?? null,
+		name: brand.name,
+		supportUrl: brand.supportUrl ?? null,
+		upstream: isUpstreamBrand(brand),
+		webUrl,
+	});
 }
 
-const STARTS_WITH_VOWEL = /^[aeiou]/i;
-
-/** "an" before a vowel ("an Alchemy account"), else "a". */
-function indefiniteArticle(word: string): string {
-	return STARTS_WITH_VOWEL.test(word) ? "an" : "a";
+/** A rendered `@alchemy/email` template, addressed. */
+export function addressed(rendered: RenderedEmail, to: string): EmailMessage {
+	return {
+		html: rendered.html,
+		subject: rendered.subject,
+		template: rendered.template,
+		text: rendered.text,
+		to,
+	};
 }
 
-/** Invitation email body (F5). */
-export function inviteEmail(
-	input: {
-		inviterName: string;
-		serverName: string;
-		to: string;
-		url: string;
-	},
-	brand: Pick<Brand, "name"> = serverBrand()
-): EmailMessage {
-	const product = brand.name;
-	const subject = `${input.inviterName} invited you to "${input.serverName}"`;
-	const text = `${input.inviterName} invited you to help manage the game server "${input.serverName}" on ${product}.\n\nAccept the invitation: ${input.url}\n\nThe link expires in 7 days. If you did not expect this email you can ignore it.`;
-	const html = `<p>${escapeHtml(input.inviterName)} invited you to help manage the game server <strong>${escapeHtml(input.serverName)}</strong> on ${escapeHtml(product)}.</p><p><a href="${escapeHtml(input.url)}">Accept the invitation</a></p><p>The link expires in 7 days. If you did not expect this email you can ignore it.</p>`;
-	return { html, subject, text, to: input.to };
+interface LinkEmailInput {
+	to: string;
+	url: string;
+	/** PUBLIC_WEB_URL, for the logo and footer links. */
+	webUrl?: string;
+}
+
+/** Invitation email (F5). */
+export async function inviteEmail(
+	input: LinkEmailInput & { inviterName: string; serverName: string },
+	brand: EmailBrandSource = serverBrand()
+): Promise<EmailMessage> {
+	const rendered = await renderServerInvite({
+		acceptUrl: input.url,
+		brand: emailBrand(brand, input.webUrl),
+		inviterName: input.inviterName,
+		serverName: input.serverName,
+	});
+	return addressed(rendered, input.to);
 }
 
 /** Sent to the member a server's owner wants to hand the server to. */
-export function transferEmail(input: {
-	ownerName: string;
-	serverName: string;
-	to: string;
-	url: string;
-}): EmailMessage {
-	const subject = `${input.ownerName} wants to make you the owner of "${input.serverName}"`;
-	const text = `${input.ownerName} wants to hand the game server "${input.serverName}" on Alchemy over to you. Nothing changes until you accept.\n\nSign in and open the server's settings to accept or decline: ${input.url}\n\nThe offer expires in 7 days. If you did not expect this email you can ignore it.`;
-	const html = `<p>${escapeHtml(input.ownerName)} wants to hand the game server <strong>${escapeHtml(input.serverName)}</strong> on Alchemy over to you. Nothing changes until you accept.</p><p><a href="${escapeHtml(input.url)}">Open the server's settings</a> to accept or decline.</p><p>The offer expires in 7 days. If you did not expect this email you can ignore it.</p>`;
-	return { html, subject, text, to: input.to };
+export async function transferEmail(
+	input: LinkEmailInput & { ownerName: string; serverName: string },
+	brand: EmailBrandSource = serverBrand()
+): Promise<EmailMessage> {
+	const rendered = await renderOwnershipTransfer({
+		brand: emailBrand(brand, input.webUrl),
+		ownerName: input.ownerName,
+		serverName: input.serverName,
+		settingsUrl: input.url,
+	});
+	return addressed(rendered, input.to);
 }
 
-/** Email address verification body (sign-up, invite acceptance). */
-export function verificationEmail(
-	input: {
-		name: string;
-		to: string;
-		url: string;
-	},
-	brand: Pick<Brand, "name"> = serverBrand()
-): EmailMessage {
-	const product = brand.name;
-	const greeting = input.name ? `Hi ${input.name},` : "Hi,";
-	const subject = `Verify your email address for ${product}`;
-	const text = `${greeting}\n\nConfirm that this address belongs to you: ${input.url}\n\nIf you did not create ${indefiniteArticle(product)} ${product} account you can ignore this email.`;
-	const html = `<p>${escapeHtml(greeting)}</p><p><a href="${escapeHtml(input.url)}">Verify your email address</a></p><p>If you did not create ${indefiniteArticle(product)} ${escapeHtml(product)} account you can ignore this email.</p>`;
-	return { html, subject, text, to: input.to };
+/** Email address verification (sign-up, invite acceptance). */
+export async function verificationEmail(
+	input: LinkEmailInput & { name: string },
+	brand: EmailBrandSource = serverBrand()
+): Promise<EmailMessage> {
+	const rendered = await renderVerifyEmail({
+		brand: emailBrand(brand, input.webUrl),
+		name: input.name,
+		verifyUrl: input.url,
+	});
+	return addressed(rendered, input.to);
 }
 
 /**
@@ -266,7 +292,8 @@ export function verificationEmail(
  */
 export function createVerificationSender(
 	transport: EmailTransport | null,
-	nodeEnv: "development" | "production" | "test"
+	nodeEnv: "development" | "production" | "test",
+	webUrl?: string
 ):
 	| ((email: {
 			url: string;
@@ -276,7 +303,12 @@ export function createVerificationSender(
 	if (transport) {
 		return async ({ url, user }) => {
 			const sent = await transport.send(
-				verificationEmail({ name: user.name, to: user.email, url })
+				await verificationEmail({
+					name: user.name,
+					to: user.email,
+					url,
+					webUrl,
+				})
 			);
 			if (!sent) {
 				throw new Error("Could not send the verification email");
@@ -296,20 +328,16 @@ export function createVerificationSender(
 }
 
 /** v6 U6: password reset mail (the link expires after an hour). */
-export function passwordResetEmail(
-	input: {
-		name: string;
-		to: string;
-		url: string;
-	},
-	brand: Pick<Brand, "name"> = serverBrand()
-): EmailMessage {
-	const product = brand.name;
-	const greeting = input.name ? `Hi ${input.name},` : "Hi,";
-	const subject = `Reset your ${product} password`;
-	const text = `${greeting}\n\nSomeone asked to reset the password of this ${product} account. Choose a new password: ${input.url}\n\nThe link expires in 1 hour and signs out every device. If you did not ask for this you can ignore this email; your password stays the same.`;
-	const html = `<p>${escapeHtml(greeting)}</p><p>Someone asked to reset the password of this ${escapeHtml(product)} account.</p><p><a href="${escapeHtml(input.url)}">Reset your password</a></p><p>The link expires in 1 hour and signs out every device. If you did not ask for this you can ignore this email; your password stays the same.</p>`;
-	return { html, subject, text, to: input.to };
+export async function passwordResetEmail(
+	input: LinkEmailInput & { name: string },
+	brand: EmailBrandSource = serverBrand()
+): Promise<EmailMessage> {
+	const rendered = await renderPasswordReset({
+		brand: emailBrand(brand, input.webUrl),
+		name: input.name,
+		resetUrl: input.url,
+	});
+	return addressed(rendered, input.to);
 }
 
 /**
@@ -320,7 +348,8 @@ export function passwordResetEmail(
  */
 export function createPasswordResetSender(
 	transport: EmailTransport | null,
-	nodeEnv: "development" | "production" | "test"
+	nodeEnv: "development" | "production" | "test",
+	webUrl?: string
 ):
 	| ((email: {
 			url: string;
@@ -330,7 +359,12 @@ export function createPasswordResetSender(
 	if (transport) {
 		return async ({ url, user }) => {
 			const sent = await transport.send(
-				passwordResetEmail({ name: user.name, to: user.email, url })
+				await passwordResetEmail({
+					name: user.name,
+					to: user.email,
+					url,
+					webUrl,
+				})
 			);
 			if (!sent) {
 				throw new Error("Could not send the password reset email");

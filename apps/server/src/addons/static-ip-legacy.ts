@@ -1,10 +1,13 @@
+import { renderStaticIpNotice } from "@alchemy/email/templates/static-ip-notice";
 import {
 	legacyStaticIpBillingStartsAt,
 	STATIC_IP_NOTICE_DAYS,
 	staticIpNoticeText,
+	staticIpPriceText,
 } from "@alchemy/shared/static-ip-notice";
 
-import { type EmailTransport, escapeHtml } from "../lib/email";
+import { serverBrand } from "../lib/brand";
+import { addressed, type EmailTransport, emailBrand } from "../lib/email";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { ActivityInput } from "../services/activity";
 
@@ -132,22 +135,23 @@ async function noticeOwner(
 		return 0;
 	}
 	const startsAt = legacyStaticIpBillingStartsAt(now);
-	const { subject, text } = staticIpNoticeText({
+	const notice = {
 		mode: deps.mode,
 		serverNames: owner.servers
 			.filter((server) => claimed.includes(server.id))
 			.map((server) => server.name),
 		settingsUrl: `${deps.webUrl}/servers`,
 		startsAt,
-	});
-	const html = text
-		.split("\n\n")
-		.map(
-			(paragraph) => `<p>${escapeHtml(paragraph).replaceAll("\n", "<br>")}</p>`
-		)
-		.join("");
+	};
+	// The activity keeps the shared subject; the email says the same.
+	const { subject } = staticIpNoticeText(notice);
 	try {
-		await deps.email.send({ html, subject, text, to });
+		const rendered = await renderStaticIpNotice({
+			...notice,
+			brand: emailBrand(serverBrand(), deps.webUrl),
+			priceText: staticIpPriceText(),
+		});
+		await deps.email.send(addressed(rendered, to));
 	} catch (error) {
 		await deps.store.releaseNotice(claimed, now);
 		throw error;

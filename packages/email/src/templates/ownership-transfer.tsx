@@ -1,4 +1,5 @@
-import { ActionButton, Muted, Paragraph } from "../components/blocks";
+/** @jsxImportSource react */
+import { ActionButton, Muted, Paragraph, Strong } from "../components/blocks";
 import { EmailLayout } from "../components/layout";
 import { plural } from "../lib/format";
 import { type BaseEmailProps, brandOf, defineEmail } from "../lib/render";
@@ -18,21 +19,24 @@ export function OwnershipTransfer(props: OwnershipTransferProps) {
 		<EmailLayout
 			brand={brand}
 			heading="A server is being handed to you"
+			kicker="Your server"
 			preview={`${props.ownerName} wants to make you the owner of "${props.serverName}".`}
+			reason={`You're getting this because you help manage a server on ${brand.name}.`}
 		>
 			<Paragraph>
 				{props.ownerName} wants to hand the game server{" "}
-				<strong>{props.serverName}</strong> over to you. Nothing changes until
-				you accept.
+				<Strong>{props.serverName}</Strong> on {brand.name} over to you. Nothing
+				changes until you accept.
 			</Paragraph>
 			<Paragraph>
-				As the owner, you decide who can manage the server and what happens to
-				it.
+				As the owner you hold the keys: who helps run it, what plan it's on, and
+				what happens to its world.
 			</Paragraph>
 			<ActionButton href={props.settingsUrl}>Review the offer</ActionButton>
 			<Muted>
-				The offer expires in {plural(props.expiresInDays ?? 7, "day")}. If you
-				did not expect it, you can ignore this email.
+				Sign in and open the server's settings to accept or decline. The offer
+				is good for {plural(props.expiresInDays ?? 7, "day")}. Not expecting it?
+				Skip this email and nothing happens.
 			</Muted>
 		</EmailLayout>
 	);

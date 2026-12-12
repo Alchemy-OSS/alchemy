@@ -3,6 +3,8 @@ import {
 	GameServer,
 	type GameServerFields,
 } from "@alchemy/db/models/game-server.model";
+import type { RenderedEmail } from "@alchemy/email/lib/render";
+import { renderOperatorAlert } from "@alchemy/email/templates/operator-alert";
 import type { ServerStatus } from "@alchemy/shared/api";
 import {
 	CAPACITY_ALERT_RATIO,
@@ -17,12 +19,16 @@ import {
 import { PLANS, type PlanId } from "@alchemy/shared/plans";
 
 import type { AppConfig } from "../config";
-import type { EmailTransport } from "../lib/email";
-import { escapeHtml } from "../lib/email";
+import { serverBrand } from "../lib/brand";
+import { addressed, type EmailTransport, emailBrand } from "../lib/email";
 import type { HetznerReader } from "../lib/hetzner-api";
 import { createLogger, errorMessage } from "../lib/logger";
 
 const log = createLogger("capacity-gauge");
+
+/** PUBLIC_WEB_URL only places the logo of operator alerts. */
+type CapacityGaugeConfig = Pick<AppConfig, "adminEmails" | "hetznerLimits"> &
+	Partial<Pick<AppConfig, "publicWebUrl">>;
 
 /** The gauge is re-counted at most this often. */
 export const CAPACITY_GAUGE_CACHE_MS = 2 * 60_000;
@@ -55,7 +61,7 @@ type Counts = Record<CapacityResource, number>;
  * every live waker (v5 H5).
  */
 export class CapacityGauge {
-	private readonly config: Pick<AppConfig, "adminEmails" | "hetznerLimits">;
+	private readonly config: CapacityGaugeConfig;
 	private readonly email: EmailTransport | null;
 	private readonly reader: HetznerReader | null;
 	private readonly platformReader: HetznerReader | null;
@@ -65,7 +71,7 @@ export class CapacityGauge {
 	private readonly alerted = new Map<string, number>();
 
 	constructor(options: {
-		config: Pick<AppConfig, "adminEmails" | "hetznerLimits">;
+		config: CapacityGaugeConfig;
 		email: EmailTransport | null;
 		now?: () => number;
 		/**
@@ -193,12 +199,24 @@ export class CapacityGauge {
 
 	/** Email every operator (ADMIN_EMAILS); never throws. */
 	async emailOperators(subject: string, text: string): Promise<void> {
-		if (!this.email) {
+		if (!(this.email && this.config.adminEmails.size > 0)) {
 			return;
 		}
-		const html = `<pre>${escapeHtml(text)}</pre>`;
+		let rendered: RenderedEmail;
+		try {
+			rendered = await renderOperatorAlert({
+				brand: emailBrand(serverBrand(), this.config.publicWebUrl),
+				message: text,
+				title: subject,
+			});
+		} catch (error) {
+			log.warn("operator alert email not rendered", {
+				error: errorMessage(error),
+			});
+			return;
+		}
 		for (const to of this.config.adminEmails) {
-			await this.email.send({ html, subject, text, to }).catch(() => false);
+			await this.email.send(addressed(rendered, to)).catch(() => false);
 		}
 	}
 

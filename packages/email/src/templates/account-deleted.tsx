@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import { Greeting, Muted, Paragraph } from "../components/blocks";
 import { EmailLayout } from "../components/layout";
 import { formatDate } from "../lib/format";
@@ -15,24 +16,22 @@ export function AccountDeleted(props: AccountDeletedProps) {
 	return (
 		<EmailLayout
 			brand={brand}
-			heading="Your account was deleted"
-			preview={`Your ${brand.name} account and its data are gone.`}
-			reason={`You get this email because you had an account with ${brand.name}.`}
+			heading="Your account is deleted"
+			kicker="Account"
+			preview={`Your ${brand.name} account and its data are gone. Thanks for playing.`}
+			reason={`You're getting this because you had an account with ${brand.name}.`}
 		>
 			<Greeting name={props.name} />
 			<Paragraph>
-				Your {brand.name} account was deleted on{" "}
-				{formatDate(props.deletedAt, props.timeZone)}, as you asked. Your
-				servers and account data are gone. This is the last email you get from
-				us.
+				As you asked, your {brand.name} account was deleted on{" "}
+				{formatDate(props.deletedAt, props.timeZone)}. Your servers, worlds and
+				account data are gone. This is the last email you'll get from us.
 			</Paragraph>
 			<Paragraph>
-				Thanks for playing with us. You are welcome back any time with a new
-				account.
+				Thanks for playing with us. If the itch comes back, a new account takes
+				a minute.
 			</Paragraph>
-			<Muted>
-				If you did not ask for this, contact us through the Help link below.
-			</Muted>
+			<Muted>Didn't ask for this? Get in touch with support right away.</Muted>
 		</EmailLayout>
 	);
 }

@@ -140,8 +140,9 @@ describe("price notices", () => {
 		expect(sent.sent).toBe(1);
 		expect(emails[0]?.to).toBe("owner@example.com");
 		expect(emails[0]?.subject).toContain("Server srv1");
+		expect(emails[0]?.text).toContain("Small plan, per month");
 		expect(emails[0]?.text).toContain(
-			"Small plan, per month: $29.99 now, $31.99 from 11 January 2027"
+			"$29.99 now, $31.99 from 11 January 2027"
 		);
 		expect(emails[0]?.html).toContain("https://app.test/servers/srv1/settings");
 		expect(activity).toEqual(["billing.price_notice"]);

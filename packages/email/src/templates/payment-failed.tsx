@@ -1,4 +1,5 @@
-import { ActionButton, Muted, Paragraph } from "../components/blocks";
+/** @jsxImportSource react */
+import { ActionButton, Muted, Paragraph, Strong } from "../components/blocks";
 import { EmailLayout } from "../components/layout";
 import { type BaseEmailProps, brandOf, defineEmail } from "../lib/render";
 
@@ -14,18 +15,23 @@ export function PaymentFailed(props: PaymentFailedProps) {
 	return (
 		<EmailLayout
 			brand={brand}
-			heading="Your payment failed"
-			preview={`"${props.serverName}" is paused until the payment goes through.`}
+			heading="Your payment didn't go through"
+			kicker="Billing"
+			preview={`"${props.serverName}" is paused until the payment goes through. Its world is safe.`}
+			tone="bad"
 		>
 			<Paragraph>
-				We could not take the payment for <strong>{props.serverName}</strong>,
-				so the server is paused. Your game data is safe.
+				We couldn't take the payment for <Strong>{props.serverName}</Strong>, so
+				the server is paused. Its world and settings are safe.
 			</Paragraph>
 			<Paragraph>
-				Update your payment method and the server can start again.
+				Update your payment method and it can start again, right where you left
+				off.
 			</Paragraph>
 			<ActionButton href={props.billingUrl}>Update payment</ActionButton>
-			<Muted>If you already fixed this, you can ignore this email.</Muted>
+			<Muted>
+				Usually it's an expired card or a bank being careful. It happens.
+			</Muted>
 		</EmailLayout>
 	);
 }

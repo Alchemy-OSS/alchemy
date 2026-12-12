@@ -1,9 +1,9 @@
+/** @jsxImportSource react */
 import {
 	ActionButton,
 	type Detail,
 	Details,
 	Greeting,
-	Muted,
 	Paragraph,
 } from "../components/blocks";
 import { EmailLayout } from "../components/layout";
@@ -44,20 +44,20 @@ export function NewSignIn(props: NewSignInProps) {
 		<EmailLayout
 			brand={brand}
 			heading="New sign-in to your account"
-			preview={`Your ${brand.name} account was used on ${props.device}.`}
+			kicker="Security"
+			preview={`Your ${brand.name} account was just used on ${props.device}.`}
+			tone="warn"
 		>
 			<Greeting name={props.name} />
 			<Paragraph>
-				Your {brand.name} account was just used on a device we have not seen
-				before.
+				Your {brand.name} account was just used on a device we haven't seen
+				before. New laptop? Then carry on.
 			</Paragraph>
 			<Details rows={rows(props)} />
-			<Paragraph>If this was you, there is nothing else to do.</Paragraph>
 			<Paragraph>
-				Not you? Sign out that device and change your password now.
+				Not you? Sign that device out and change your password now.
 			</Paragraph>
 			<ActionButton href={props.securityUrl}>Review sign-ins</ActionButton>
-			<Muted>Turn on two-factor authentication to keep others out.</Muted>
 		</EmailLayout>
 	);
 }

@@ -1,27 +1,39 @@
-import { ActionWithFallback, Muted, Paragraph } from "../components/blocks";
+/** @jsxImportSource react */
+import {
+	ActionWithFallback,
+	Greeting,
+	Muted,
+	Paragraph,
+} from "../components/blocks";
 import { EmailLayout } from "../components/layout";
 import { formatDuration } from "../lib/format";
 import { type BaseEmailProps, brandOf, defineEmail } from "../lib/render";
 
 export interface MagicLinkProps extends BaseEmailProps {
+	/** Minutes until the link expires. */
 	expiresInMinutes?: number;
 	signInUrl: string;
 }
 
-/** Magic link sign-in. */
+/** Passwordless sign-in with a link. */
 export function MagicLink(props: MagicLinkProps) {
 	const brand = brandOf(props);
 	return (
 		<EmailLayout
 			brand={brand}
 			heading={`Sign in to ${brand.name}`}
-			preview="Use this link to sign in. It works once."
+			kicker="Sign in"
+			preview="One tap and you're in. No password to remember."
 		>
-			<Paragraph>Use this link to sign in. It works once.</Paragraph>
+			<Greeting />
+			<Paragraph>
+				Tap the button and you're in. No password to remember, no password to
+				forget.
+			</Paragraph>
 			<ActionWithFallback href={props.signInUrl}>Sign in</ActionWithFallback>
 			<Muted>
-				The link expires in {formatDuration(props.expiresInMinutes ?? 5)}. If
-				you did not try to sign in, you can ignore this email.
+				The link works once, for {formatDuration(props.expiresInMinutes ?? 5)}.
+				Didn't try to sign in? Skip this email; nobody gets in without the link.
 			</Muted>
 		</EmailLayout>
 	);

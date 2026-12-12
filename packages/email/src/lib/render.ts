@@ -22,15 +22,42 @@ export function brandOf(props: BaseEmailProps): EmailBrand {
 	return props.brand ?? DEFAULT_EMAIL_BRAND;
 }
 
+/** The parts of html-to-text's formatter API `listItem` uses (it ships no types). */
+interface TextBuilder {
+	addInline: (text: string) => void;
+	closeBlock: (options: { trailingLineBreaks: number }) => void;
+	openBlock: (options: { leadingLineBreaks: number }) => void;
+}
+interface TextElement {
+	children: unknown[];
+}
+type TextWalk = (nodes: unknown[], builder: TextBuilder) => void;
+
 /**
- * Plain text tweaks: headings keep their case, and detail cards (label and
- * value rows, `table.email-details`) print as aligned columns.
+ * Plain text tweaks: headings keep their case, detail cards (label and
+ * value rows, `table.email-details`) print as aligned columns, and list
+ * rows as "- item".
  */
 const TEXT_OPTIONS = {
 	htmlToTextOptions: {
+		formatters: {
+			/** An `ItemList` row as "- item", one per line. */
+			listItem: (elem: TextElement, walk: TextWalk, builder: TextBuilder) => {
+				builder.openBlock({ leadingLineBreaks: 1 });
+				builder.addInline("- ");
+				walk(elem.children, builder);
+				builder.closeBlock({ trailingLineBreaks: 1 });
+			},
+		},
 		selectors: [
+			{ format: "listItem", selector: "p.em-item" },
 			{ format: "heading", options: { uppercase: false }, selector: "h1" },
 			{ format: "dataTable", selector: "table.email-details" },
+			{
+				format: "anchor",
+				options: { ignoreHref: true },
+				selector: "a.em-plain",
+			},
 		],
 	},
 	plainText: true,

@@ -1,4 +1,5 @@
 import { GameServer } from "@alchemy/db/models/game-server.model";
+import { renderPlanRetired } from "@alchemy/email/templates/plan-retired";
 import type { ServerStatus } from "@alchemy/shared/api";
 import { PLAN_LIST, PLANS, type PlanId } from "@alchemy/shared/plans";
 
@@ -8,7 +9,8 @@ import { settleOwnershipTransfers } from "../billing/transfer-settlement";
 import { runUnpaidGrace } from "../billing/unpaid-grace";
 import { unpaidGraceDeps } from "../billing/unpaid-grace-store";
 import { staleUsageAlert, staleUsageDeps } from "../billing/usage-stale";
-import { escapeHtml } from "../lib/email";
+import { serverBrand } from "../lib/brand";
+import { addressed, emailBrand } from "../lib/email";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
 import { sweepActivityOriginsDaily } from "./account-audit";
@@ -64,15 +66,16 @@ export async function sendRetiredPlanNotices(
 			: `The ${plan.name} plan is no longer offered to new servers. Your server keeps running on it.`;
 		const owner = owners.get(server.userId);
 		if (deps.email && owner?.email) {
-			const link = `${deps.config.publicWebUrl}/servers/${serverId}/settings`;
-			const text = `${message}\n\nServer: ${server.name}\nChange the plan: ${link}`;
-			await deps.email
-				.send({
-					html: `<p>${escapeHtml(message)}</p><p>Server: ${escapeHtml(server.name)}<br><a href="${escapeHtml(link)}">Change the plan</a></p>`,
-					subject: `${plan.name} is retired: your server "${server.name}"`,
-					text,
-					to: owner.email,
-				})
+			const { email } = deps;
+			const to = owner.email;
+			await renderPlanRetired({
+				brand: emailBrand(serverBrand(), deps.config.publicWebUrl),
+				planName: plan.name,
+				serverName: server.name,
+				settingsUrl: `${deps.config.publicWebUrl}/servers/${serverId}/settings`,
+				successorPlanName: successor?.name ?? null,
+			})
+				.then((rendered) => email.send(addressed(rendered, to)))
 				.catch(() => false);
 		}
 		await logActivity({

@@ -1,3 +1,5 @@
+import { renderChannelDisabled } from "@alchemy/email/templates/channel-disabled";
+import { renderServerNotification } from "@alchemy/email/templates/server-notification";
 import type { Brand } from "@alchemy/shared/branding";
 import {
 	NOTIFICATION_EVENT_INFO,
@@ -8,7 +10,12 @@ import {
 } from "@alchemy/shared/notifications";
 
 import { serverBrand } from "../lib/brand";
-import { type EmailMessage, escapeHtml } from "../lib/email";
+import {
+	addressed,
+	type EmailBrandSource,
+	type EmailMessage,
+	emailBrand,
+} from "../lib/email";
 
 /** What happened, before it is addressed to a channel. */
 export interface NotificationEventInput {
@@ -88,33 +95,45 @@ export function discordBody(
 	};
 }
 
-/** Email rendering of a notification. */
-export function notificationEmail(
+/** Email rendering of a notification (`@alchemy/email` server-notification). */
+export async function notificationEmail(
 	to: string,
 	payload: NotificationPayload,
-	webUrl: string
-): EmailMessage {
-	const url = panelUrl(webUrl, payload.server.id);
-	const text = `${payload.message}\n\nServer: ${payload.server.name}\nTime: ${payload.occurredAt}\n\nOpen the panel: ${url}\n\nYou receive this because a notification channel of this server sends email here.`;
-	const html = `<p>${escapeHtml(payload.message)}</p><p>Server: <strong>${escapeHtml(payload.server.name)}</strong><br>Time: ${escapeHtml(payload.occurredAt)}</p><p><a href="${escapeHtml(url)}">Open the panel</a></p><p style="color:#666">You receive this because a notification channel of this server sends email here.</p>`;
-	return { html, subject: payload.title, text, to };
+	webUrl: string,
+	brand: EmailBrandSource = serverBrand()
+): Promise<EmailMessage> {
+	const rendered = await renderServerNotification({
+		brand: emailBrand(brand, webUrl),
+		eventLabel: NOTIFICATION_EVENT_INFO[payload.event].label,
+		message: payload.message,
+		occurredAt: new Date(payload.occurredAt),
+		panelUrl: panelUrl(webUrl, payload.server.id),
+		serverName: payload.server.name,
+		severity: payload.severity,
+		test: payload.test,
+	});
+	// The payload's title stays the subject, as webhooks and Discord show it.
+	return { ...addressed(rendered, to), subject: payload.title };
 }
 
 /** Email to the owner when a channel was disabled after repeated failures. */
-export function channelDisabledEmail(input: {
-	channelLabel: string;
-	lastError: string | null;
-	serverId: string;
-	serverName: string;
-	to: string;
-	webUrl: string;
-}): EmailMessage {
-	const url = `${panelUrl(input.webUrl, input.serverId)}/settings`;
-	const reason = input.lastError
-		? ` The last error was: ${input.lastError}`
-		: "";
-	const subject = `Notifications for "${input.serverName}" were disabled`;
-	const text = `The notification channel ${input.channelLabel} of "${input.serverName}" failed repeatedly and was disabled.${reason}\n\nFix the destination and re-enable it: ${url}`;
-	const html = `<p>The notification channel <strong>${escapeHtml(input.channelLabel)}</strong> of <strong>${escapeHtml(input.serverName)}</strong> failed repeatedly and was disabled.${escapeHtml(reason)}</p><p><a href="${escapeHtml(url)}">Fix the destination and re-enable it</a></p>`;
-	return { html, subject, text, to: input.to };
+export async function channelDisabledEmail(
+	input: {
+		channelLabel: string;
+		lastError: string | null;
+		serverId: string;
+		serverName: string;
+		to: string;
+		webUrl: string;
+	},
+	brand: EmailBrandSource = serverBrand()
+): Promise<EmailMessage> {
+	const rendered = await renderChannelDisabled({
+		brand: emailBrand(brand, input.webUrl),
+		channelLabel: input.channelLabel,
+		lastError: input.lastError,
+		serverName: input.serverName,
+		settingsUrl: `${panelUrl(input.webUrl, input.serverId)}/settings`,
+	});
+	return addressed(rendered, input.to);
 }

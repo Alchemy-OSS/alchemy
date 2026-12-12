@@ -66,6 +66,11 @@ const NOTICE_INTRO =
  * (add-ons are a line on the server's usage bill, see `plan-billing.ts` in
  * the API server), so there the free address ends on that day instead.
  */
+/** The add-on's price in words, as the usage-billing notice states it. */
+export function staticIpPriceText(): string {
+	return `${STATIC_IP_ADDON.priceHourlyCents} cents per hour (at most ${formatCents(STATIC_IP_ADDON.priceMonthlyCents)} a month)`;
+}
+
 export function staticIpNoticeText(input: StaticIpNoticeInput): {
 	subject: string;
 	text: string;
@@ -73,7 +78,7 @@ export function staticIpNoticeText(input: StaticIpNoticeInput): {
 	const day = input.startsAt.toISOString().slice(0, 10);
 	const names = input.serverNames.map((name) => `- ${name}`).join("\n");
 	if (input.mode === "usage") {
-		const price = `${STATIC_IP_ADDON.priceHourlyCents} cents per hour (at most ${formatCents(STATIC_IP_ADDON.priceMonthlyCents)} a month)`;
+		const price = staticIpPriceText();
 		return {
 			subject: `Your static IP address will cost ${price} from ${day}`,
 			text: [

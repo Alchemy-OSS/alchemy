@@ -6,8 +6,11 @@ import {
 	acquirePlatformLock,
 	releasePlatformLock,
 } from "@alchemy/db/models/platform-lock.model";
+import { renderIdleServerDeletion } from "@alchemy/email/templates/idle-server-deletion";
 import { TRIAL } from "@alchemy/shared/trial";
 
+import { serverBrand } from "../lib/brand";
+import { addressed, emailBrand } from "../lib/email";
 import { createLogger, errorMessage } from "../lib/logger";
 import { logActivity } from "./activity";
 import { requestServerDeletion } from "./server-delete";
@@ -113,20 +116,12 @@ async function warn(
 	});
 	const owner = await findUser(server.userId);
 	if (owner?.email && deps.email) {
-		const link = `${deps.config.publicWebUrl}/servers/${serverId}`;
-		await deps.email.send({
-			html: `<p>${escapeHtml(message)}</p><p><a href="${link}">Open the server</a></p>`,
-			subject: `Your free server "${server.name}" will be deleted on ${day}`,
-			text: `${message}\n\n${link}`,
-			to: owner.email,
+		const rendered = await renderIdleServerDeletion({
+			brand: emailBrand(serverBrand(), deps.config.publicWebUrl),
+			deletionAt,
+			serverName: server.name,
+			serverUrl: `${deps.config.publicWebUrl}/servers/${serverId}`,
 		});
+		await deps.email.send(addressed(rendered, owner.email));
 	}
-}
-
-function escapeHtml(text: string): string {
-	return text
-		.replaceAll("&", "&amp;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;")
-		.replaceAll('"', "&quot;");
 }

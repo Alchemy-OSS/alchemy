@@ -89,9 +89,17 @@ export async function createServices(
 		successUrl: config.polarSuccessUrl,
 	});
 	const email = createEmailTransport(config);
-	const sendVerificationEmail = createVerificationSender(email, config.nodeEnv);
+	const sendVerificationEmail = createVerificationSender(
+		email,
+		config.nodeEnv,
+		config.publicWebUrl
+	);
 	// v6 U6: the same mailer sends password reset links.
-	const sendResetPassword = createPasswordResetSender(email, config.nodeEnv);
+	const sendResetPassword = createPasswordResetSender(
+		email,
+		config.nodeEnv,
+		config.publicWebUrl
+	);
 	// Set once the services below exist; a password is only replaced at
 	// request time, long after that.
 	let revokeCredentials: ((userId: string) => Promise<void>) | null = null;

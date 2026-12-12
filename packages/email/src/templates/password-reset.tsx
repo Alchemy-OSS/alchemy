@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import {
 	ActionWithFallback,
 	Greeting,
@@ -9,6 +10,7 @@ import { formatDuration } from "../lib/format";
 import { type BaseEmailProps, brandOf, defineEmail } from "../lib/render";
 
 export interface PasswordResetProps extends BaseEmailProps {
+	/** Minutes until the link expires. */
 	expiresInMinutes?: number;
 	name?: string | null;
 	resetUrl: string;
@@ -21,23 +23,21 @@ export function PasswordReset(props: PasswordResetProps) {
 		<EmailLayout
 			brand={brand}
 			heading="Reset your password"
-			preview={`Choose a new password for your ${brand.name} account.`}
+			kicker="Security"
+			preview="Pick a new password and get back to your servers."
 		>
 			<Greeting name={props.name} />
 			<Paragraph>
-				Someone asked to reset the password of your {brand.name} account. Use
-				this link to choose a new one.
+				Someone asked for a new password for your {brand.name} account.
+				Hopefully you. Pick a new one and get back to your servers.
 			</Paragraph>
 			<ActionWithFallback href={props.resetUrl}>
 				Choose a new password
 			</ActionWithFallback>
 			<Muted>
-				The link expires in {formatDuration(props.expiresInMinutes ?? 60)}. A
-				new password signs out every device.
-			</Muted>
-			<Muted>
-				If you did not ask for this, you can ignore this email. Your password
-				stays the same.
+				The link works for {formatDuration(props.expiresInMinutes ?? 60)}, and
+				using it signs out every device. Didn't ask? Skip this email and your
+				password stays as it is.
 			</Muted>
 		</EmailLayout>
 	);

@@ -22,6 +22,11 @@ const COMMIT = "0547150ac32eceac7a1aefb2353aae36b5d2f321";
 const COPYRIGHT =
 	"Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors";
 
+/** LF line endings: a Windows checkout may convert the files in the repo to CRLF. */
+function lf(text: string): string {
+	return text.replaceAll("\r\n", "\n");
+}
+
 function inTempDir<T>(
 	files: Record<string, string>,
 	run: (dir: string) => T
@@ -41,12 +46,12 @@ describe("the generated files in the repo", () => {
 	const files = readTemplateFiles(TEMPLATES_DIR);
 
 	test("the index is fresh", () => {
-		expect(readFileSync(INDEX_FILE, "utf8")).toBe(renderIndex(files));
+		expect(lf(readFileSync(INDEX_FILE, "utf8"))).toBe(lf(renderIndex(files)));
 	});
 
 	test("the notices file is fresh", () => {
-		expect(readFileSync(NOTICES_FILE, "utf8")).toBe(
-			renderNotices(noticeTemplates(files))
+		expect(lf(readFileSync(NOTICES_FILE, "utf8"))).toBe(
+			lf(renderNotices(noticeTemplates(files)))
 		);
 	});
 

@@ -1,4 +1,10 @@
-import { ActionWithFallback, Muted, Paragraph } from "../components/blocks";
+/** @jsxImportSource react */
+import {
+	ActionWithFallback,
+	Muted,
+	Paragraph,
+	Strong,
+} from "../components/blocks";
 import { EmailLayout } from "../components/layout";
 import { plural } from "../lib/format";
 import { type BaseEmailProps, brandOf, defineEmail } from "../lib/render";
@@ -17,19 +23,22 @@ export function ServerInvite(props: ServerInviteProps) {
 		<EmailLayout
 			brand={brand}
 			heading={`Join "${props.serverName}"`}
-			preview={`${props.inviterName} invited you to help manage a game server.`}
-			reason={`You get this email because someone invited this address on ${brand.name}.`}
+			kicker="Invite"
+			preview={`${props.inviterName} wants a hand running a game server on ${brand.name}.`}
+			reason={`You're getting this because someone invited this address on ${brand.name}.`}
+			tone="good"
 		>
 			<Paragraph>
-				{props.inviterName} invited you to help manage the game server{" "}
-				<strong>{props.serverName}</strong> on {brand.name}.
+				{props.inviterName} invited you to help run the game server{" "}
+				<Strong>{props.serverName}</Strong> on {brand.name}. Start it, restart
+				it, tweak it: you'll be on the crew.
 			</Paragraph>
 			<ActionWithFallback href={props.acceptUrl}>
 				Accept the invitation
 			</ActionWithFallback>
 			<Muted>
-				The invitation expires in {plural(props.expiresInDays ?? 7, "day")}. If
-				you did not expect it, you can ignore this email.
+				The invitation is good for {plural(props.expiresInDays ?? 7, "day")}.
+				Not expecting it? Skip this email and nothing happens.
 			</Muted>
 		</EmailLayout>
 	);

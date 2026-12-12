@@ -1,4 +1,5 @@
-import { ActionButton, Paragraph } from "../components/blocks";
+/** @jsxImportSource react */
+import { ActionButton, Details, Paragraph, Strong } from "../components/blocks";
 import { EmailLayout } from "../components/layout";
 import { type BaseEmailProps, brandOf, defineEmail } from "../lib/render";
 
@@ -17,16 +18,26 @@ export function PlanRetired(props: PlanRetiredProps) {
 	return (
 		<EmailLayout
 			brand={brand}
-			heading={`The ${props.planName} plan is retired`}
-			preview={`"${props.serverName}" keeps running on ${props.planName}.`}
+			heading={`The ${props.planName} plan is retiring`}
+			kicker="Your server"
+			preview={`"${props.serverName}" keeps running on ${props.planName}. Nothing breaks.`}
 		>
 			<Paragraph>
-				The {props.planName} plan is no longer offered to new servers.{" "}
-				<strong>{props.serverName}</strong> keeps running on it.
+				The {props.planName} plan is no longer offered to new servers. Nothing
+				breaks: <Strong>{props.serverName}</Strong> keeps running on it.
 			</Paragraph>
+			<Details
+				rows={[
+					{ label: "Server", value: props.serverName },
+					{ label: "Plan", value: props.planName },
+					...(props.successorPlanName
+						? [{ label: "Moves to", value: props.successorPlanName }]
+						: []),
+				]}
+			/>
 			{props.successorPlanName ? (
 				<Paragraph>
-					Moving it to {props.successorPlanName} is free and keeps its data.
+					Moving it to {props.successorPlanName} is free and keeps its world.
 				</Paragraph>
 			) : null}
 			<ActionButton href={props.settingsUrl}>Change the plan</ActionButton>

@@ -1,4 +1,5 @@
-import { ActionButton, Muted, Paragraph } from "../components/blocks";
+/** @jsxImportSource react */
+import { ActionButton, Paragraph, Strong } from "../components/blocks";
 import { EmailLayout } from "../components/layout";
 import { formatDate } from "../lib/format";
 import { type BaseEmailProps, brandOf, defineEmail } from "../lib/render";
@@ -20,19 +21,23 @@ export function SubscriptionCanceled(props: SubscriptionCanceledProps) {
 		<EmailLayout
 			brand={brand}
 			heading="Subscription canceled"
-			preview={`The subscription for "${props.serverName}" is canceled.`}
+			kicker="Billing"
+			preview={
+				until
+					? `"${props.serverName}" stays online until ${until}.`
+					: `The subscription for "${props.serverName}" is canceled.`
+			}
 		>
 			<Paragraph>
-				The subscription for <strong>{props.serverName}</strong> is canceled.{" "}
+				The subscription for <Strong>{props.serverName}</Strong> is canceled.{" "}
 				{until
-					? `The server stays online until ${until}.`
+					? `It stays online until ${until}, so there's time for one last session.`
 					: "The server stops now."}
 			</Paragraph>
 			<Paragraph>
-				Changed your mind? You can resume it from the server settings.
+				Changed your mind? You can resume it from the server's settings.
 			</Paragraph>
 			<ActionButton href={props.billingUrl}>Open server settings</ActionButton>
-			<Muted>Your game data stays until the server is deleted.</Muted>
 		</EmailLayout>
 	);
 }

@@ -141,12 +141,13 @@ async function sendNotice(
 		);
 	}
 	const effectiveAt = effectiveRenewal(periodEnd, now);
-	const message = noticeEmail({
+	const message = await noticeEmail({
 		brand: deps.brand,
 		effectiveAt,
 		lines: notice.lines,
 		serverName: ref.serverName,
 		settingsUrl: `${deps.webUrl}/servers/${notice.serverId}/settings`,
+		webUrl: deps.webUrl,
 	});
 	if (!(await deps.email.send({ ...message, to }))) {
 		throw new Error("The notice email was not accepted");

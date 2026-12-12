@@ -1,4 +1,5 @@
-import { ActionButton, Muted, Paragraph } from "../components/blocks";
+/** @jsxImportSource react */
+import { ActionButton, Muted, Paragraph, Strong } from "../components/blocks";
 import { EmailLayout } from "../components/layout";
 import { formatDate } from "../lib/format";
 import { type BaseEmailProps, brandOf, defineEmail } from "../lib/render";
@@ -17,17 +18,21 @@ export function IdleServerDeletion(props: IdleServerDeletionProps) {
 	return (
 		<EmailLayout
 			brand={brand}
-			heading="Your free server will be deleted"
+			heading="Your free server misses you"
+			kicker="Your server"
 			preview={`"${props.serverName}" will be deleted on ${date}. Wake it once to keep it.`}
+			tone="warn"
 		>
 			<Paragraph>
-				<strong>{props.serverName}</strong> has not been used for a while, so it
-				will be deleted on {date}.
+				<Strong>{props.serverName}</Strong> hasn't been played in a while, so it
+				will be deleted on <Strong>{date}</Strong>.
 			</Paragraph>
-			<Paragraph>Want to keep it? Wake it once before then.</Paragraph>
+			<Paragraph>
+				Want to keep it? Wake it once before then and it stays.
+			</Paragraph>
 			<ActionButton href={props.serverUrl}>Open the server</ActionButton>
 			<Muted>
-				Free servers that nobody uses are removed to keep room for others.
+				Free servers nobody uses are cleared out to make room for new players.
 			</Muted>
 		</EmailLayout>
 	);

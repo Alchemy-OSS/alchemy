@@ -146,11 +146,12 @@ export function createMemberRoutes(deps: AppDeps) {
 		const inviteUrl = `${config.publicWebUrl}${INVITE_WEB_PATH}/${token}`;
 		const emailed = deps.email
 			? await deps.email.send(
-					inviteEmail({
+					await inviteEmail({
 						inviterName: user.name || user.email,
 						serverName: server.name,
 						to: email,
 						url: inviteUrl,
+						webUrl: config.publicWebUrl,
 					})
 				)
 			: false;

@@ -42,7 +42,7 @@ const STAGE = "test";
 const SCRIPT = "#!/bin/bash\necho boot\n";
 const SEED = "ab".repeat(32);
 const PLATFORM_SEED_ALWAYS =
-	/const hostKeySeed = yield\* declareHostKeySeed;\n\t\tif \(!enabled\)/;
+	/const hostKeySeed = yield\* declareHostKeySeed;\r?\n\t\tif \(!enabled\)/;
 const VM_PROPS = {
 	image: "ubuntu-24.04",
 	location: "nbg1",

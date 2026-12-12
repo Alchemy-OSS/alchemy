@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import {
 	ActionWithFallback,
 	Greeting,
@@ -15,26 +16,28 @@ export interface VerifyEmailProps extends BaseEmailProps {
 	verifyUrl: string;
 }
 
-/** Sign-up: confirm the address with a link. */
+/** Sign-up (and invite acceptance): confirm the address with a link. */
 export function VerifyEmail(props: VerifyEmailProps) {
 	const brand = brandOf(props);
 	return (
 		<EmailLayout
 			brand={brand}
 			heading="Verify your email"
-			preview={`Confirm your email to finish setting up ${brand.name}.`}
+			kicker="Account"
+			preview={`One click and your ${brand.name} account is ready to host.`}
+			reason={`You're getting this because this address was used to sign up for ${brand.name}.`}
 		>
 			<Greeting name={props.name} />
 			<Paragraph>
-				Confirm that this address is yours to finish setting up your{" "}
-				{brand.name} account.
+				Welcome aboard. Confirm this address is yours and you're one step away
+				from your first server.
 			</Paragraph>
 			<ActionWithFallback href={props.verifyUrl}>
 				Verify email
 			</ActionWithFallback>
 			<Muted>
-				The link expires in {formatDuration(props.expiresInMinutes ?? 60)}. If
-				you did not create an account, you can ignore this email.
+				The link works for {formatDuration(props.expiresInMinutes ?? 60)}. Not
+				you? Skip this email and the account never gets confirmed.
 			</Muted>
 		</EmailLayout>
 	);

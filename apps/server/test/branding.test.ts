@@ -26,6 +26,9 @@ import {
 	opsWebhookBody,
 } from "../src/services/platform-watchdog";
 
+/** Any mention of the upstream product name. */
+const ALCHEMY_NAME = /alchemy/i;
+
 const ACME: Brand = {
 	...DEFAULT_BRAND,
 	emailSenderName: "Acme Support",
@@ -97,18 +100,19 @@ describe("server brand", () => {
 describe("emails use the brand", () => {
 	const input = { name: "Sam", to: "sam@example.com", url: "https://x.test/a" };
 
-	test("defaults keep today's Alchemy copy word for word", () => {
-		const verify = verificationEmail(input, DEFAULT_BRAND);
-		expect(verify.subject).toBe("Verify your email address for Alchemy");
-		expect(verify.text).toBe(
-			"Hi Sam,\n\nConfirm that this address belongs to you: https://x.test/a\n\nIf you did not create an Alchemy account you can ignore this email."
-		);
-		const reset = passwordResetEmail(input, DEFAULT_BRAND);
+	test("defaults use the Alchemy copy of @alchemy/email", async () => {
+		const verify = await verificationEmail(input, DEFAULT_BRAND);
+		expect(verify.subject).toBe("Verify your email for Alchemy");
+		expect(verify.text).toStartWith("Verify your email\n\nHey Sam,");
+		expect(verify.text).toContain("https://x.test/a");
+		expect(verify.html).toContain('href="https://x.test/a"');
+		expect(verify.template).toBe("verify-email");
+		const reset = await passwordResetEmail(input, DEFAULT_BRAND);
 		expect(reset.subject).toBe("Reset your Alchemy password");
-		expect(reset.html).toContain(
-			"<p>Someone asked to reset the password of this Alchemy account.</p>"
+		expect(reset.text).toContain(
+			"Someone asked for a new password for your Alchemy account."
 		);
-		const invite = inviteEmail(
+		const invite = await inviteEmail(
 			{
 				inviterName: "Ana",
 				serverName: "Survival",
@@ -117,42 +121,42 @@ describe("emails use the brand", () => {
 			},
 			DEFAULT_BRAND
 		);
-		expect(invite.text).toStartWith(
-			'Ana invited you to help manage the game server "Survival" on Alchemy.'
+		expect(invite.subject).toBe('Ana invited you to "Survival"');
+		expect(invite.text).toContain(
+			"Ana invited you to help run the game server Survival on Alchemy."
 		);
 	});
 
-	test("without a brand argument they read the loaded brand", () => {
+	test("without a brand argument they read the loaded brand", async () => {
 		loadServerBrand({ BRAND_NAME: "Acme Hosting" });
-		expect(verificationEmail(input).subject).toBe(
-			"Verify your email address for Acme Hosting"
+		expect((await verificationEmail(input)).subject).toBe(
+			"Verify your email for Acme Hosting"
 		);
 	});
 
-	test("a custom name replaces Alchemy and is escaped in HTML", () => {
+	test("a custom name replaces Alchemy and is escaped in HTML", async () => {
+		const site = { ...input, webUrl: "https://panel.acme.test" };
 		for (const message of [
-			verificationEmail(input, ACME),
-			passwordResetEmail(input, ACME),
-			inviteEmail(
+			await verificationEmail(site, ACME),
+			await passwordResetEmail(site, ACME),
+			await inviteEmail(
 				{
 					inviterName: "Ana",
 					serverName: "Survival",
 					to: "sam@example.com",
 					url: "https://x.test/i",
+					webUrl: "https://panel.acme.test",
 				},
 				ACME
 			),
 		]) {
 			const all = `${message.subject}\n${message.text}\n${message.html}`;
-			expect(all).not.toContain("Alchemy");
+			expect(all).not.toMatch(ALCHEMY_NAME);
 			expect(message.text).toContain("Acme & Sons Hosting");
 			expect(message.html).toContain("Acme &amp; Sons Hosting");
 		}
-		expect(verificationEmail(input, ACME).text).toContain(
-			"create an Acme & Sons Hosting account"
-		);
-		expect(verificationEmail(input, { name: "Zed Servers" }).text).toContain(
-			"create a Zed Servers account"
+		expect((await verificationEmail(input, ACME)).text).toContain(
+			"sign up for Acme & Sons Hosting"
 		);
 	});
 

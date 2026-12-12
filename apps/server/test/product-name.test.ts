@@ -23,26 +23,20 @@ const SRC = join(import.meta.dir, "..", "src");
 describe("product name", () => {
 	const input = { name: "Sam", to: "sam@example.com", url: "https://x.test/a" };
 
-	test("emails say Alchemy", () => {
-		const verify = verificationEmail(input);
-		expect(verify.subject).toBe("Verify your email address for Alchemy");
-		expect(verify.text).toContain(
-			"If you did not create an Alchemy account you can ignore this email."
-		);
-		const reset = passwordResetEmail(input);
+	test("emails say Alchemy", async () => {
+		const verify = await verificationEmail(input);
+		expect(verify.subject).toBe("Verify your email for Alchemy");
+		expect(verify.text).toContain("sign up for Alchemy");
+		const reset = await passwordResetEmail(input);
 		expect(reset.subject).toBe("Reset your Alchemy password");
-		expect(reset.html).toContain(
-			"<p>Someone asked to reset the password of this Alchemy account.</p>"
-		);
-		const invite = inviteEmail({
+		expect(reset.text).toContain("your Alchemy account");
+		const invite = await inviteEmail({
 			inviterName: "Ana",
 			serverName: "Survival",
 			to: "sam@example.com",
 			url: "https://x.test/i",
 		});
-		expect(invite.text).toStartWith(
-			'Ana invited you to help manage the game server "Survival" on Alchemy.'
-		);
+		expect(invite.text).toContain("game server Survival on Alchemy.");
 		for (const message of [verify, reset, invite]) {
 			const all = `${message.subject}\n${message.text}\n${message.html}`;
 			expect(all).not.toContain(OLD_NAME);

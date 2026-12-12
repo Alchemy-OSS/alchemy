@@ -1,4 +1,6 @@
 import type { PriceNoticeLine } from "@alchemy/db/models/price-notice.model";
+import type { RenderedEmail } from "@alchemy/email/lib/render";
+import { renderPriceChange } from "@alchemy/email/templates/price-change";
 import { planPricesIn } from "@alchemy/shared/location-prices";
 import {
 	getPlan,
@@ -7,7 +9,7 @@ import {
 } from "@alchemy/shared/plans";
 import { formatPrice, priceLabel } from "@alchemy/shared/price-book";
 
-import { escapeHtml } from "../lib/email";
+import { emailBrand } from "../lib/email";
 import type { BookChange } from "./store";
 
 /** The parts of a price change a notice reads (a stored change or a book diff). */
@@ -148,13 +150,6 @@ export function mergeWithOpenNotice(
 	return [...merged.values()];
 }
 
-const DATE = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	month: "long",
-	timeZone: "UTC",
-	year: "numeric",
-});
-
 /** The notice email (plain words; no technical terms). */
 export function noticeEmail(input: {
 	brand: string;
@@ -162,18 +157,19 @@ export function noticeEmail(input: {
 	lines: readonly PriceNoticeLine[];
 	serverName: string;
 	settingsUrl: string;
-}): { html: string; subject: string; text: string } {
-	const date = DATE.format(input.effectiveAt);
-	const rows = input.lines.map(
-		(line) =>
-			`${line.label}: ${formatPrice(line.oldCents, line.kind, line.field)} now, ${formatPrice(line.newCents, line.kind, line.field)} from ${date}`
-	);
-	const intro = `Our data center provider raised what it charges us, so the price of your server "${input.serverName}" goes up from ${date}, the first renewal at least ${NOTICE_DAYS} days from today. Until then you keep paying today's price.`;
-	const outro =
-		"Your server keeps running exactly as it does now. If you would rather change the plan or stop the server, you can do that any time before then in the server settings.";
-	return {
-		html: `<p>${escapeHtml(intro)}</p><ul>${rows.map((row) => `<li>${escapeHtml(row)}</li>`).join("")}</ul><p>${escapeHtml(outro)}</p><p><a href="${escapeHtml(input.settingsUrl)}">Open the server settings</a></p><p>${escapeHtml(input.brand)}</p>`,
-		subject: `Price change for your server "${input.serverName}" from ${date}`,
-		text: `${intro}\n\n${rows.join("\n")}\n\n${outro}\n\nServer settings: ${input.settingsUrl}\n\n${input.brand}`,
-	};
+	/** PUBLIC_WEB_URL, for the logo and footer links. */
+	webUrl?: string;
+}): Promise<RenderedEmail> {
+	return renderPriceChange({
+		brand: emailBrand({ name: input.brand }, input.webUrl),
+		effectiveAt: input.effectiveAt,
+		lines: input.lines.map((line) => ({
+			label: line.label,
+			next: formatPrice(line.newCents, line.kind, line.field),
+			now: formatPrice(line.oldCents, line.kind, line.field),
+		})),
+		noticeDays: NOTICE_DAYS,
+		serverName: input.serverName,
+		settingsUrl: input.settingsUrl,
+	});
 }
