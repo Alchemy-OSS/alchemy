@@ -15,9 +15,10 @@ export const SHEET_ROW =
 
 /**
  * A sheet that rises from the bottom edge. The shared sheet floats it as a
- * card clear of the phone's home bar, so it only needs room inside.
+ * card clear of the phone's home bar, caps it at half the screen and scrolls
+ * its content under a pinned header, so it only needs room inside.
  */
-export const BOTTOM_SHEET = "max-h-[85svh] gap-0 overflow-y-auto pb-4";
+export const BOTTOM_SHEET = "gap-0 pb-4";
 
 /** The bar itself: fixed to the bottom edge, above the phone's home bar. */
 export const BAR_NAV =

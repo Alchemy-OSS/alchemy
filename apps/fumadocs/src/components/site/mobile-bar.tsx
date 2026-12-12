@@ -123,13 +123,13 @@ function SiteMenuItem() {
       />
       <div
         aria-label="Menu"
-        className="fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-50 max-h-[85dvh] overflow-y-auto rounded-xl border bg-fd-background pb-4 shadow-lg motion-safe:animate-fd-fade-in md:inset-x-3 md:bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
+        className="fixed inset-x-2 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-50 flex max-h-[50dvh] flex-col overflow-hidden rounded-xl border bg-fd-background pb-4 shadow-lg motion-safe:animate-fd-fade-in md:inset-x-3 md:bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
         hidden={!open}
         id="bar-site-menu"
         ref={ref}
         role="dialog"
       >
-        <div className="flex items-center justify-between px-4 pt-3">
+        <div className="flex shrink-0 items-center justify-between px-4 pt-3">
           <p className="font-medium text-[15px]">Menu</p>
           <button
             aria-label="Close menu"
@@ -140,7 +140,7 @@ function SiteMenuItem() {
             <X aria-hidden className="size-4" />
           </button>
         </div>
-        <SiteLinks className="px-4 pt-1" />
+        <SiteLinks className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1" />
       </div>
     </>
   );
