@@ -66,6 +66,9 @@ function steamRunnerEnv(
 	if (runtime.workdir) {
 		env[STEAM_RUNNER_ENV.workdir] = runtime.workdir;
 	}
+	if (runtime.display) {
+		env[STEAM_RUNNER_ENV.display] = "virtual";
+	}
 	return env;
 }
 

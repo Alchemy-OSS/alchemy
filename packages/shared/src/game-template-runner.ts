@@ -49,6 +49,11 @@ export const STEAM_RUNNER_ENV = {
 	appId: "ALCHEMY_STEAM_APP_ID",
 	/** Optional beta branch of the app. */
 	beta: "ALCHEMY_STEAM_BETA",
+	/**
+	 * `virtual`: the runner starts a virtual display (Xvfb) for a Linux
+	 * server that needs one. Absent means none (the wine runner always has one).
+	 */
+	display: "ALCHEMY_DISPLAY",
 	/** The launch line: one argument per line. */
 	launch: "ALCHEMY_LAUNCH",
 	/** `windows` for the Windows build (wine runner); absent means `linux`. */

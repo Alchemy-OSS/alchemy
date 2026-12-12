@@ -25,7 +25,9 @@
 #
 # The list of libraries follows what the SteamCMD image of pelican-eggs/yolks
 # (MIT) installs for the same game servers, without SteamCMD, its compilers,
-# debugger, network tools, Xvfb and rcon client.
+# debugger, network tools and rcon client. xvfb (with libxi6, which Unity
+# servers load) is the virtual display the entrypoint starts for a Linux
+# server that needs one (ALCHEMY_DISPLAY=virtual), such as Core Keeper.
 
 ARG DEBIAN_IMAGE=debian:bookworm-slim
 FROM ${DEBIAN_IMAGE}
@@ -50,9 +52,11 @@ RUN dpkg --add-architecture i386 \
 		libsdl2-2.0-0 \
 		libsdl2-2.0-0:i386 \
 		libtinfo6:i386 \
+		libxi6 \
 		locales \
 		tini \
 		tzdata \
+		xvfb \
 	&& echo "en_US.UTF-8 UTF-8" > /etc/locale.gen \
 	&& locale-gen \
 	&& rm -rf /var/lib/apt/lists/* \

@@ -141,6 +141,15 @@ describe("template schema and compile", () => {
 		expect(game.stopTimeoutSeconds).toBe(60);
 	});
 
+	test("a Linux server that needs a display gets the virtual one", () => {
+		const raw = withRuntime(steam(), { display: true });
+		expect(templateProblems(raw)).toEqual([]);
+		const game = compileTemplate(GameTemplateSchema.parse(raw));
+		expect(game.env?.[STEAM_RUNNER_ENV.display]).toBe("virtual");
+		const plain = compileTemplate(GameTemplateSchema.parse(steam()));
+		expect(plain.env?.[STEAM_RUNNER_ENV.display]).toBeUndefined();
+	});
+
 	test("compileTemplate throws with every reason", () => {
 		const broken = GameTemplateSchema.parse(
 			withLaunch(["/bin/sh", "-c", "{{PASSWORD}}", "{{MAX_PLAYERS}}"])

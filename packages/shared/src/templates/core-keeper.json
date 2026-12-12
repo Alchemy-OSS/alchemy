@@ -1,0 +1,88 @@
+{
+  "configFiles": [
+    { "label": "Server settings", "path": "save/ServerConfig.json" }
+  ],
+  "consoleInput": false,
+  "description": "Co-op mining and crafting adventure in an underground world. Dig out caves, fight bosses and build a base with up to eight friends.",
+  "family": "generic",
+  "firstBootMinutes": 15,
+  "id": "core-keeper",
+  "installSizeGb": 1,
+  "joinHint": "In the game choose Join Game and enter the Game ID from the server console, or choose IP, enter this address and port and the join password.",
+  "minMemoryMb": 2048,
+  "name": "Core Keeper",
+  "ports": [
+    { "name": "game", "port": 27015, "protocol": "udp", "public": true },
+    { "name": "query", "port": 27016, "protocol": "udp", "public": true }
+  ],
+  "query": "a2s",
+  "queryPort": 27016,
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 1963720,
+    "display": true,
+    "env": { "LD_LIBRARY_PATH": "/data/linux64" },
+    "kind": "steam",
+    "launch": [
+      "./CoreKeeperServer",
+      "-batchmode",
+      "-logfile",
+      "/dev/stdout",
+      "-datapath",
+      "/data/save",
+      "-port",
+      "{{PORT_game}}",
+      "-maxplayers",
+      "{{MAX_PLAYERS}}",
+      "-worldname",
+      "{{SERVER_NAME}}",
+      "-password",
+      "{{JOIN_PASSWORD}}"
+    ]
+  },
+  "shortName": "Core Keeper",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "core_keeper/egg-pterodactyl-core-keeper.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "Started session with info",
+  "steamAppId": 1621690,
+  "stop": { "signal": "INT" },
+  "stopTimeoutSeconds": 30,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "8",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 100,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    },
+    {
+      "default": "Alchemy",
+      "description": "The world name players see, one word without spaces.",
+      "key": "SERVER_NAME",
+      "label": "World name",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "role": "server-name",
+      "type": "string"
+    },
+    {
+      "default": "",
+      "description": "Players joining by IP need it. Empty means the server makes one at every start and prints it in the console after the Game ID. Joining by Game ID needs no password.",
+      "key": "JOIN_PASSWORD",
+      "label": "Join password",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,27}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 28",
+      "type": "secret"
+    }
+  ]
+}

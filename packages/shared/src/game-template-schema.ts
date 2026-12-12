@@ -118,6 +118,12 @@ const SteamRuntimeSchema = z.strictObject({
 	appId: z.number().int().min(1).max(4_294_967_295),
 	/** Beta branch to install, or null for the default branch. */
 	beta: z.string().regex(BETA_BRANCH).nullable().optional(),
+	/**
+	 * `true` for a Linux server that does not start without a display (Unity
+	 * servers): the runner gives it a virtual one (Xvfb). Windows servers
+	 * always have one.
+	 */
+	display: z.boolean().optional(),
 	/** Fixed env of the game process (`LD_LIBRARY_PATH`). Never a customer value. */
 	env: TemplateEnvSchema.optional(),
 	kind: z.literal("steam"),

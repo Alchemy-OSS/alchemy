@@ -1,0 +1,137 @@
+{
+  "configFiles": [
+    {
+      "label": "server.cfg",
+      "path": "doi/cfg/server.cfg"
+    }
+  ],
+  "consoleInput": true,
+  "description": "World War II infantry combat on the Insurgency engine, from the makers of Insurgency. Team modes and co-op against bots.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+  "family": "generic",
+  "firstBootMinutes": 40,
+  "id": "doi",
+  "installSizeGb": 13,
+  "joinHint": "In the game open the console and type connect followed by this address and port, or add it under Favorites in the server browser.",
+  "minMemoryMb": 1024,
+  "name": "Day of Infamy",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "rcon",
+      "port": 27015,
+      "protocol": "tcp",
+      "public": false
+    }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "ember",
+  "runtime": {
+    "appId": 462310,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run",
+      "-game",
+      "doi",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart",
+      "-maxplayers",
+      "{{MAX_PLAYERS}}",
+      "+hostname",
+      "{{SERVER_NAME}}",
+      "+rcon_password",
+      "{{RCON_PASSWORD}}",
+      "+sv_password",
+      "{{JOIN_PASSWORD}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "{{GAME_MODE}}"
+    ]
+  },
+  "shortName": "DoI",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/GameServerManagers/LinuxGSM/blob/98be8a9808465f9ad7b8329344704e8808d834c3/lgsm/config-default/config-lgsm/doiserver/_default.cfg",
+      "https://steamdb.info/app/462310/",
+      "https://developer.valvesoftware.com/wiki/Dedicated_Servers_List"
+    ]
+  },
+  "startedPattern": "Connection to Steam servers successful|gameserver Steam ID",
+  "steamAppId": 447820,
+  "stop": {
+    "command": "quit"
+  },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "bastogne",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    },
+    {
+      "default": "stronghold",
+      "description": "The game mode the start map runs, for example stronghold, offensive or frontline. The map must support it.",
+      "key": "GAME_MODE",
+      "label": "Game mode",
+      "pattern": "^[a-z_]{1,24}$",
+      "patternMessage": "Use only lower-case letters and _, at most 24",
+      "type": "string"
+    },
+    {
+      "default": "32",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 32,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    },
+    {
+      "default": "Alchemy",
+      "description": "The name in the server browser, one word without spaces. A hostname line in server.cfg replaces it.",
+      "key": "SERVER_NAME",
+      "label": "Server name",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "role": "server-name",
+      "type": "string"
+    },
+    {
+      "default": "",
+      "description": "Password for remote console tools. A random one is generated when the server is created. An rcon_password line in server.cfg replaces it.",
+      "generate": "random32",
+      "key": "RCON_PASSWORD",
+      "label": "RCON password",
+      "minLength": 8,
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{7,63}$",
+      "patternMessage": "Use 8 to 64 letters, digits, _ and -, not starting with -",
+      "role": "rcon-password",
+      "type": "secret"
+    },
+    {
+      "default": "",
+      "description": "Players need it to join. Empty means anyone can join.",
+      "key": "JOIN_PASSWORD",
+      "label": "Join password",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "type": "secret"
+    }
+  ]
+}
