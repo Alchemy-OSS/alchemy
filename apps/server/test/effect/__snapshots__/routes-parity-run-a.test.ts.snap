@@ -80,8 +80,8 @@ exports[`crashes GET /:id/crashes: access errors, empty, one incident 6`] = `
 
 exports[`openapi GET /api/openapi.json 1`] = `
 {
-  "bodyLength": 373954,
-  "bodySha256": "58a331b7c29839ef12171fcd7e137ca654c8da2ee321b5b527b08b1e7749bc6e",
+  "bodyLength": 374602,
+  "bodySha256": "4f8f39f4ef66062ed1f4f360e3e38270380e475be97e7fd96029ee918c03c942",
   "cacheControl": "public, max-age=3600",
   "contentType": "application/json; charset=utf-8",
   "location": null,
