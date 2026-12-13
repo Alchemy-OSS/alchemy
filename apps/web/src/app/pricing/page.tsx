@@ -38,10 +38,10 @@ import {
 	openPriceZones,
 	planRegionsLabel,
 } from "@/lib/plans-view";
+import { routes } from "@/lib/routes";
 import { pricingFaq } from "@/lib/seo/faq";
 import { faqPageJsonLd, pricingJsonLd } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
-import { routes } from "@/lib/routes";
 import { pricingSeo } from "@/lib/seo/pages";
 import { SITE_URL } from "@/lib/site";
 import { STATIC_IP_TITLE, wakeGamesNote } from "@/lib/static-ip";
@@ -52,9 +52,9 @@ export const metadata: Metadata = pageMetadata(pricingSeo());
 const PRICING_FAQ = pricingFaq();
 
 interface Row {
+	label: string;
 	/** A link under the label, for a row that sums up a longer list. */
 	more?: { href: string; label: string };
-	label: string;
 	value: (plan: Plan) => React.ReactNode;
 }
 
