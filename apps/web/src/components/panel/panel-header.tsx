@@ -327,7 +327,7 @@ function MiniMeter({
 	return (
 		<div className="min-w-0 space-y-2">
 			<div className="flex items-center justify-between gap-2">
-				<span className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
+				<span className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[13px] text-muted-foreground">
 					{label}
 					{/* Where the number is heading, on every tab: a spike or a leak
 					    shows without opening the charts on the Overview. */}
@@ -348,7 +348,7 @@ function MiniMeter({
 	);
 }
 
-const METER_GRID = "grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4";
+const METER_GRID = "grid grid-cols-2 gap-x-8 gap-y-4 xl:grid-cols-4";
 
 function LiveMeters({ className }: { className?: string }) {
 	const { plan } = usePanel();
