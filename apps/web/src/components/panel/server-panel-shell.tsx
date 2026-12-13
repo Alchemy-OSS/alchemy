@@ -207,7 +207,7 @@ export function ServerPanelShell({
 						render={<Link href={routes.dashboard} />}
 						variant="outline"
 					>
-						Back to dashboard
+						Back to your servers
 					</Button>
 				}
 				description="This server doesn't exist or you don't have access to it."
