@@ -135,7 +135,7 @@ describe("games off the passed list", () => {
 	});
 
 	test("the driver gate lets a template game server be put away", () => {
-		const server = { gameId: "css" } as DriverServer;
+		const server = { gameId: "zps" } as DriverServer;
 		expect(() =>
 			refuseOnRealVm({ action: "deploy", scope: null, server }, "alchemy")
 		).toThrow("not offered");

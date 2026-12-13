@@ -21,7 +21,7 @@ describe("public game lists of the web app", () => {
 	});
 
 	test("a deep link to a game that is not offered selects no game", () => {
-		const state = initialDeployState(new URLSearchParams("game=css"));
+		const state = initialDeployState(new URLSearchParams("game=zps"));
 		expect(state.draft.gameId).toBeNull();
 		const offered = initialDeployState(new URLSearchParams("game=cs2"));
 		expect(offered.draft.gameId).toBe("cs2");

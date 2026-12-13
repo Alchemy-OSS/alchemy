@@ -40,7 +40,7 @@ describe("game tiers", () => {
 	});
 
 	test("offeredGames keeps the passed games in their order", () => {
-		const games = [GAMES.tf2, unlisted("one"), GAMES.cs2, GAMES.css];
+		const games = [GAMES.tf2, unlisted("one"), GAMES.cs2, GAMES.zps];
 		expect(offeredGames(games).map((game) => game.id)).toEqual(["tf2", "cs2"]);
 		expect(offeredGames([])).toEqual([]);
 	});
@@ -56,7 +56,7 @@ describe("game tiers", () => {
 
 	test("getOfferedGame finds offered games only", () => {
 		expect(getOfferedGame("cs2")).toBe(GAMES.cs2);
-		expect(getOfferedGame("css")).toBeUndefined();
+		expect(getOfferedGame("zps")).toBeUndefined();
 		expect(getOfferedGame("__proto__")).toBeUndefined();
 		expect(getOfferedGame("")).toBeUndefined();
 	});
