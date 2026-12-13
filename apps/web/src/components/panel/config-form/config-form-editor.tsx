@@ -80,7 +80,7 @@ function ReplacedOnStartNotice({
 		[basePath, lasting.lastingPath, navigate]
 	);
 	return (
-		<div className="flex flex-col gap-2 border-b bg-amber-500/10 px-3 py-2.5 text-sm sm:flex-row sm:items-center">
+		<div className="flex flex-col gap-2 bg-amber-500/10 px-3 py-2.5 text-sm sm:flex-row sm:items-center">
 			<TriangleAlert className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
 			<p className="flex-1">
 				The server replaces this file every time it starts, so changes here are
@@ -108,7 +108,7 @@ function RestartNotice({
 		power.mutate("restart", { onSuccess: onDismiss });
 	}, [onDismiss, power]);
 	return (
-		<div className="flex flex-col gap-2 border-b bg-primary/5 px-3 py-2.5 text-sm sm:flex-row sm:items-center">
+		<div className="flex flex-col gap-2 bg-primary/5 px-3 py-2.5 text-sm sm:flex-row sm:items-center">
 			<Info className="size-4 shrink-0 text-muted-foreground" />
 			<p className="flex-1">
 				{count === 1
@@ -349,7 +349,7 @@ export function ConfigFormEditor({
 
 	return (
 		<div className="flex flex-col rounded-md border">
-			<div className="flex flex-wrap items-center gap-2 border-b px-2 py-2">
+			<div className="flex flex-wrap items-center gap-2 rounded-t-md bg-muted/50 px-2 py-2">
 				<Button
 					aria-label="Back to files"
 					onClick={requestClose}

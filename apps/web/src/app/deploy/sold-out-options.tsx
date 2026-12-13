@@ -69,7 +69,7 @@ export function SoldOutOptions({
 		);
 	}
 	return (
-		<ul aria-label="In stock instead" className="divide-y divide-border">
+		<ul aria-label="In stock instead" className="divide-y divide-background">
 			{alternatives.map((option) => (
 				<SoldOutOption
 					billingMode={billingMode}

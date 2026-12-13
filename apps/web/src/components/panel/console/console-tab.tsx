@@ -717,7 +717,7 @@ function ConsolePanel() {
 					serverId={server.id}
 				/>
 			) : (
-				<p className="border-t p-3 text-[13px] text-muted-foreground">
+				<p className="bg-muted/50 p-3 text-[13px] text-muted-foreground">
 					{NO_CONSOLE_INPUT_NOTE}
 				</p>
 			)}

@@ -142,5 +142,5 @@ export function UnresponsiveSetting() {
 			</SkeletonOf>
 		);
 	}
-	return <CardContent className="border-t py-4">{body}</CardContent>;
+	return <CardContent className="border-background border-t py-4">{body}</CardContent>;
 }

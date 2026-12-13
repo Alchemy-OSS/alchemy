@@ -103,7 +103,7 @@ function FrameworkCard({
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="grid grid-cols-1 gap-4 py-4">
-				<ul className="divide-y">
+				<ul className="divide-y divide-background">
 					{framework.packages.map((pkg) => {
 						const newer = packageUpdate(pkg);
 						return (
@@ -270,7 +270,7 @@ function PluginsCard({
 						installs below.
 					</p>
 				) : (
-					<ul className="divide-y">
+					<ul className="divide-y divide-background">
 						{plugins.map((plugin) => (
 							<PluginRow
 								actions={actions}
@@ -390,7 +390,7 @@ function CatalogCard({
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="py-4">
-				<ul className="divide-y">
+				<ul className="divide-y divide-background">
 					{catalog.map((item) => (
 						<CatalogRow actions={actions} item={item} key={item.id} />
 					))}

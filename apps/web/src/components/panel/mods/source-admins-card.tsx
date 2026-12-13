@@ -298,7 +298,7 @@ function AdminsEditor({
 					No admins yet. Add yourself as Owner to get every command.
 				</p>
 			) : (
-				<ul className="divide-y">
+				<ul className="divide-y divide-background">
 					{admins.map((admin) => (
 						<AdminRow
 							admin={admin}

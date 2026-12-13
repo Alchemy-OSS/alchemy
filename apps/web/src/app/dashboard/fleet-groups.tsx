@@ -130,7 +130,7 @@ export function BulkResultsDialog({ state }: { state: BulkResultsState }) {
 					<DialogTitle>{results?.title}</DialogTitle>
 					<DialogDescription>What happened on each server.</DialogDescription>
 				</DialogHeader>
-				<ul className="max-h-72 divide-y overflow-y-auto text-[13px]">
+				<ul className="max-h-72 divide-y divide-background overflow-y-auto rounded-xl bg-card text-[13px] *:px-3">
 					{results?.rows.map((row) => (
 						<ResultRow key={row.id} row={row} />
 					))}
