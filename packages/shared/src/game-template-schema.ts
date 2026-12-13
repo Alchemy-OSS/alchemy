@@ -47,6 +47,8 @@ const PORT_NAME = /^[a-z][a-z0-9_]{0,23}$/;
 const FILE_OWNER = /^\d{1,5}:\d{1,5}$/;
 const COMMIT = /^[0-9a-f]{40}$/;
 const BETA_BRANCH = /^[A-Za-z0-9_.-]{1,64}$/;
+/** A mod folder of a multi-game app (HLDS `tfc`, `dod`): lower case, digits and _. */
+const STEAM_MOD = /^[a-z0-9_]{1,32}$/;
 const HTTPS_URL = /^https:\/\//;
 const SOURCE_FOLDER = /^[a-z0-9_]+$/;
 /** One printable line: no control character. */
@@ -132,6 +134,12 @@ const SteamRuntimeSchema = z.strictObject({
 		.array(z.string().min(1).max(LAUNCH_ARG_MAX_CHARS))
 		.min(1)
 		.max(MAX_LAUNCH_ARGS),
+	/**
+	 * Mod of the app to download, for apps that hold several games (the
+	 * Half-Life Dedicated Server, app 90: `tfc`, `dod`, `czero`, `gearbox`).
+	 * SteamCMD gets `+app_set_config <appId> mod <mod>` before the download.
+	 */
+	mod: z.string().regex(STEAM_MOD).optional(),
 	/**
 	 * Which build SteamCMD downloads. `windows` runs in the wine runner
 	 * image (for servers without a Linux build). Absent = `linux`.

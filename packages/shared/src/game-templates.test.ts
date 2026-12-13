@@ -143,6 +143,13 @@ describe("template schema and compile", () => {
 		expect(game.stopTimeoutSeconds).toBe(60);
 	});
 
+	test("the mod of a multi-game app becomes runner env", () => {
+		const raw = withRuntime(steam(), { mod: "tfc" });
+		expect(templateProblems(raw)).toEqual([]);
+		const game = compileTemplate(GameTemplateSchema.parse(raw));
+		expect(game.env[STEAM_RUNNER_ENV.mod]).toBe("tfc");
+	});
+
 	test("a Linux server that needs a display gets the virtual one", () => {
 		const raw = withRuntime(steam(), { display: true });
 		expect(templateProblems(raw)).toEqual([]);

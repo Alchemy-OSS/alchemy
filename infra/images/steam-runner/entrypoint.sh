@@ -22,6 +22,9 @@
 #
 #   ALCHEMY_STEAM_APP_ID    Steam app id of the dedicated server, digits only
 #   ALCHEMY_STEAM_BETA      optional beta branch
+#   ALCHEMY_STEAM_MOD       optional mod of an app that holds several games
+#                           (HLDS app 90: tfc, dod, czero, gearbox), set with
+#                           app_set_config before the download
 #   ALCHEMY_STEAM_PLATFORM  optional, linux or windows: the platform the
 #                           template was written for. When it is set it must
 #                           match the image, so a Windows server never runs
@@ -100,6 +103,7 @@ unset LD_LIBRARY_PATH
 
 app_id="${ALCHEMY_STEAM_APP_ID:-}"
 beta="${ALCHEMY_STEAM_BETA:-}"
+mod="${ALCHEMY_STEAM_MOD:-}"
 wanted_platform="${ALCHEMY_STEAM_PLATFORM:-}"
 launch="${ALCHEMY_LAUNCH:-}"
 stop_signal="${ALCHEMY_STOP_SIGNAL:-TERM}"
@@ -135,6 +139,13 @@ fi
 case "$beta" in
 	*[!A-Za-z0-9_.-]*) fail "ALCHEMY_STEAM_BETA has a character that is not allowed" ;;
 esac
+
+case "$mod" in
+	*[!a-z0-9_]*) fail "ALCHEMY_STEAM_MOD has a character that is not allowed" ;;
+esac
+if [ "${#mod}" -gt 32 ]; then
+	fail "ALCHEMY_STEAM_MOD is too long"
+fi
 
 case "$stop_signal" in
 	TERM | INT) ;;
@@ -247,7 +258,14 @@ set --
 if [ "$platform" = "windows" ]; then
 	set -- +@sSteamCmdForcePlatformType windows
 fi
-set -- "$@" +force_install_dir "$DATA_DIR" +login anonymous +app_update "$app_id"
+set -- "$@" +force_install_dir "$DATA_DIR" +login anonymous
+# The mod picks which games of a multi-game app are downloaded (HLDS keeps
+# Team Fortress Classic, Day of Defeat and others in depots of app 90 that
+# only come with their mod set).
+if [ -n "$mod" ]; then
+	set -- "$@" +app_set_config "$app_id" mod "$mod"
+fi
+set -- "$@" +app_update "$app_id"
 if [ -n "$beta" ]; then
 	set -- "$@" -beta "$beta"
 fi
@@ -371,8 +389,8 @@ if [ "$game_library_path_set" = "yes" ]; then
 	LD_LIBRARY_PATH="$game_library_path"
 	export LD_LIBRARY_PATH
 fi
-unset ALCHEMY_LAUNCH ALCHEMY_STEAM_APP_ID ALCHEMY_STEAM_BETA ALCHEMY_STEAM_PLATFORM ALCHEMY_STOP_SIGNAL ALCHEMY_WORKDIR ALCHEMY_DISPLAY
-unset app_id beta wanted_platform launch workdir display installed bits line library target
+unset ALCHEMY_LAUNCH ALCHEMY_STEAM_APP_ID ALCHEMY_STEAM_BETA ALCHEMY_STEAM_MOD ALCHEMY_STEAM_PLATFORM ALCHEMY_STOP_SIGNAL ALCHEMY_WORKDIR ALCHEMY_DISPLAY
+unset app_id beta mod wanted_platform launch workdir display installed bits line library target
 unset game_library_path game_library_path_set
 
 # --- 6. start ----------------------------------------------------------------

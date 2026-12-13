@@ -60,6 +60,9 @@ function steamRunnerEnv(
 	if (runtime.beta) {
 		env[STEAM_RUNNER_ENV.beta] = runtime.beta;
 	}
+	if (runtime.mod) {
+		env[STEAM_RUNNER_ENV.mod] = runtime.mod;
+	}
 	if ("signal" in template.stop && template.stop.signal === "INT") {
 		env[STEAM_RUNNER_ENV.stopSignal] = "INT";
 	}

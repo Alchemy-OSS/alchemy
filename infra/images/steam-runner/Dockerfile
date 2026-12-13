@@ -25,7 +25,9 @@
 #
 # The list of libraries follows what the SteamCMD image of pelican-eggs/yolks
 # (MIT) installs for the same game servers, without SteamCMD, its compilers,
-# debugger, network tools and rcon client. xvfb (with libxi6, which Unity
+# debugger, network tools and rcon client. libcurl3-gnutls comes in both
+# builds: 32 bit for the Source engine, 64 bit for Unreal servers such as
+# MORDHAU, which load libcurl-gnutls.so.4 at start. xvfb (with libxi6, which Unity
 # servers load) is the virtual display the entrypoint starts for a Linux
 # server that needs one (ALCHEMY_DISPLAY=virtual), such as Core Keeper.
 
@@ -46,6 +48,7 @@ RUN dpkg --add-architecture i386 \
 		lib32stdc++6 \
 		lib32tinfo6 \
 		lib32z1 \
+		libcurl3-gnutls \
 		libcurl3-gnutls:i386 \
 		libfontconfig1 \
 		libncurses5:i386 \

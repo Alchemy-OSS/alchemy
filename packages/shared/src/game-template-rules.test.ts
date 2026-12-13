@@ -261,6 +261,11 @@ describe("rule: the env of a steam template", () => {
 			expect(templateProblems(withRuntime(steam(), { beta }))).not.toEqual([]);
 		}
 	});
+	test("a bad mod fails", () => {
+		for (const mod of ["TFC", "a b", "x;y", "$(id)", "../valve", ""]) {
+			expect(templateProblems(withRuntime(steam(), { mod }))).not.toEqual([]);
+		}
+	});
 });
 
 describe("rule: every template says where it came from", () => {

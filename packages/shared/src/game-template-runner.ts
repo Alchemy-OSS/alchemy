@@ -60,6 +60,11 @@ export const STEAM_RUNNER_ENV = {
 	display: "ALCHEMY_DISPLAY",
 	/** The launch line: one argument per line. */
 	launch: "ALCHEMY_LAUNCH",
+	/**
+	 * Optional mod of a multi-game app (HLDS app 90: `tfc`, `dod`): the
+	 * runner sets it with `app_set_config` before the download.
+	 */
+	mod: "ALCHEMY_STEAM_MOD",
 	/** `windows` for the Windows build (wine runner); absent means `linux`. */
 	platform: "ALCHEMY_STEAM_PLATFORM",
 	/** `INT` when the game saves on Ctrl+C; absent means SIGTERM. */
