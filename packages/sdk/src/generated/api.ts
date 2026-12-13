@@ -3677,7 +3677,7 @@ export interface components {
             truncated: boolean;
         };
         /** @enum {string} */
-        GameId: "minecraft-java" | "minecraft-bedrock" | "tf2" | "cs2" | "gmod" | "l4d2" | "rust" | "valheim" | "palworld" | "terraria" | "satisfactory" | "project-zomboid";
+        GameId: "minecraft-java" | "minecraft-bedrock" | "tf2" | "cs2" | "gmod" | "l4d2" | "rust" | "valheim" | "palworld" | "terraria" | "satisfactory" | "project-zomboid" | "cs16" | "kf2" | "core-keeper";
         GameServerDto: {
             access?: components["schemas"]["ServerAccess"];
             addons?: components["schemas"]["ServerAddonDto"][];

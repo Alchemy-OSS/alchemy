@@ -4,23 +4,29 @@
 import file0 from "./7dtd.json";
 import file1 from "./barotrauma.json";
 import file2 from "./black-mesa.json";
-import file3 from "./css.json";
-import file4 from "./dods.json";
-import file5 from "./fof.json";
-import file6 from "./hl2dm.json";
-import file7 from "./l4d.json";
-import file8 from "./nmrih.json";
-import file9 from "./unturned.json";
+import file3 from "./core-keeper.json";
+import file4 from "./cs16.json";
+import file5 from "./css.json";
+import file6 from "./dods.json";
+import file7 from "./fof.json";
+import file8 from "./hl2dm.json";
+import file9 from "./kf2.json";
+import file10 from "./l4d.json";
+import file11 from "./nmrih.json";
+import file12 from "./unturned.json";
 
 /** Ids of the template games. */
 export const GAME_TEMPLATE_IDS = [
 	"7dtd",
 	"barotrauma",
 	"black-mesa",
+	"core-keeper",
+	"cs16",
 	"css",
 	"dods",
 	"fof",
 	"hl2dm",
+	"kf2",
 	"l4d",
 	"nmrih",
 	"unturned",
@@ -36,11 +42,14 @@ export const GAME_TEMPLATE_FILES: readonly {
 	{ file: "7dtd.json", id: "7dtd", template: file0 },
 	{ file: "barotrauma.json", id: "barotrauma", template: file1 },
 	{ file: "black-mesa.json", id: "black-mesa", template: file2 },
-	{ file: "css.json", id: "css", template: file3 },
-	{ file: "dods.json", id: "dods", template: file4 },
-	{ file: "fof.json", id: "fof", template: file5 },
-	{ file: "hl2dm.json", id: "hl2dm", template: file6 },
-	{ file: "l4d.json", id: "l4d", template: file7 },
-	{ file: "nmrih.json", id: "nmrih", template: file8 },
-	{ file: "unturned.json", id: "unturned", template: file9 },
+	{ file: "core-keeper.json", id: "core-keeper", template: file3 },
+	{ file: "cs16.json", id: "cs16", template: file4 },
+	{ file: "css.json", id: "css", template: file5 },
+	{ file: "dods.json", id: "dods", template: file6 },
+	{ file: "fof.json", id: "fof", template: file7 },
+	{ file: "hl2dm.json", id: "hl2dm", template: file8 },
+	{ file: "kf2.json", id: "kf2", template: file9 },
+	{ file: "l4d.json", id: "l4d", template: file10 },
+	{ file: "nmrih.json", id: "nmrih", template: file11 },
+	{ file: "unturned.json", id: "unturned", template: file12 },
 ];

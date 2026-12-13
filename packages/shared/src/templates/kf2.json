@@ -1,0 +1,92 @@
+{
+  "configFiles": [
+    {
+      "label": "Game settings",
+      "path": "KFGame/Config/LinuxServer-KFGame.ini"
+    },
+    {
+      "label": "Engine settings",
+      "path": "KFGame/Config/LinuxServer-KFEngine.ini"
+    },
+    {
+      "label": "Web admin",
+      "path": "KFGame/Config/KFWeb.ini"
+    }
+  ],
+  "consoleInput": false,
+  "description": "Co-op wave shooter: up to six players fight hordes of Zeds and a boss. Server name, difficulty, game length and admin password are set in LinuxServer-KFGame.ini, which the server writes on its first start.",
+  "family": "generic",
+  "firstBootMinutes": 45,
+  "id": "kf2",
+  "installSizeGb": 36,
+  "joinHint": "In the game choose Server Browser and search for the server name, or open the console and type open followed by this address and port.",
+  "minMemoryMb": 2048,
+  "name": "Killing Floor 2",
+  "ports": [
+    {
+      "name": "game",
+      "port": 7777,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "query",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "steam",
+      "port": 20560,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "webadmin",
+      "port": 8080,
+      "protocol": "tcp",
+      "public": false
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 27015,
+  "recommendedPlan": "blaze",
+  "runtime": {
+    "appId": 232130,
+    "kind": "steam",
+    "launch": [
+      "./KFGameSteamServer.bin.x86_64",
+      "{{MAP}}",
+      "-QueryPort={{PORT_query}}"
+    ],
+    "workdir": "Binaries/Win64"
+  },
+  "shortName": "KF2",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/pelican-eggs/games-steamcmd/blob/0547150ac32eceac7a1aefb2353aae36b5d2f321/killing_floor_2/egg-pterodactyl-killing-floor2.json",
+      "https://github.com/GameServerManagers/LinuxGSM/blob/master/lgsm/config-default/config-lgsm/kf2server/_default.cfg",
+      "https://docs.linuxgsm.com/game-servers/killing-floor-2",
+      "https://github.com/gamedig/node-gamedig/blob/master/GAMES_LIST.md"
+    ]
+  },
+  "startedPattern": "DevOnline: Playfab server registered with lobby ID",
+  "steamAppId": 232090,
+  "stop": {
+    "signal": "INT"
+  },
+  "stopTimeoutSeconds": 30,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "KF-BioticsLab",
+      "description": "Map the server starts on. Use a stock map such as KF-BioticsLab; a Workshop map only after the server has downloaded it.",
+      "key": "MAP",
+      "label": "Start map",
+      "pattern": "^KF-[A-Za-z0-9_-]{1,60}$",
+      "patternMessage": "A map name starts with KF- and has letters, digits, _ and -",
+      "type": "string"
+    }
+  ]
+}

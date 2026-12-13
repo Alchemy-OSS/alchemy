@@ -23,6 +23,11 @@ trademark note in the site footer).
 | `gmod.png` | `apple-touch-icon.png` of gmod.facepunch.com (Facepunch); the Steam icon is only 48px |
 | `valheim.png` | `apple-touch-icon.png` of valheimgame.com (Iron Gate); the Steam icon is only 32px |
 | `satisfactory.png` | `apple-touch-icon.png` of satisfactorygame.com (Coffee Stain); the Steam icon is only 32px |
+| `cs16.png` | Steam client icon of app 10 (Valve), the 256px image of its macOS icon set; the Windows client icon is only 16px |
+| `core-keeper.png` | Steam client icon of app 1621690 (Pugstorm) |
+
+Killing Floor 2 (`kf2`) has no file: its Steam client icon (app 232090) and
+the favicon of killingfloor2.com are only 32px, so it shows its glyph.
 
 ## Adding a game
 

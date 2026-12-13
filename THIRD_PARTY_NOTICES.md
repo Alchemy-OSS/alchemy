@@ -22,6 +22,8 @@ Game templates made from files of this repository:
 | 7 Days to Die | `7dtd.json` | `7_days_to_die/egg-pterodactyl-7-days-to-die.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Barotrauma | `barotrauma.json` | `barotrauma/egg-pterodactyl-barotrauma.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Black Mesa | `black-mesa.json` | `black_mesa/egg-pterodactyl-black-mesa.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
+| Core Keeper | `core-keeper.json` | `core_keeper/egg-pterodactyl-core-keeper.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
+| Counter-Strike 1.6 | `cs16.json` | `hlds_server/vanilla/egg-pterodactyl-custom-h-l-d-s-engine-game.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Counter-Strike: Source | `css.json` | `counter_strike/counter_strike_source/egg-pterodactyl-counter--strike--source.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Day of Defeat: Source | `dods.json` | `counter_strike/counter_strike_source/egg-pterodactyl-counter--strike--source.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Fistful of Frags | `fof.json` | `fof/egg-pterodactyl-fof.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |

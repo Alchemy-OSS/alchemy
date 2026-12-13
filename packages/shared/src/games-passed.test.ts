@@ -21,9 +21,15 @@ const LIVE_GAME_IDS = [
 	"project-zomboid",
 ];
 
+/** The template games whose boot test passed (run e5-run1, 12 Dec 2026). */
+const PASSED_TEMPLATE_IDS = ["cs16", "kf2", "core-keeper"];
+
 describe("passed games", () => {
-	test("the passed list is exactly the twelve live games", () => {
-		expect<string[]>([...PASSED_GAME_IDS]).toEqual(LIVE_GAME_IDS);
+	test("the passed list is the twelve live games and the passed templates", () => {
+		expect<string[]>([...PASSED_GAME_IDS]).toEqual([
+			...LIVE_GAME_IDS,
+			...PASSED_TEMPLATE_IDS,
+		]);
 		expect(new Set(PASSED_GAME_IDS).size).toBe(PASSED_GAME_IDS.length);
 	});
 
@@ -32,18 +38,19 @@ describe("passed games", () => {
 			expect(getGame(id)).toBe(GAMES[id]);
 			expect(isPassedGame(id)).toBe(true);
 		}
-		expect([...CoreGameIdSchema.options].sort()).toEqual(
-			[...PASSED_GAME_IDS].sort()
+		expect([...CoreGameIdSchema.options].sort() as string[]).toEqual(
+			[...LIVE_GAME_IDS].sort()
 		);
 	});
 
-	test("the template games are registered but not passed nor offered", () => {
+	test("the template games are registered; only passed ones are offered", () => {
 		expect(GAME_TEMPLATE_IDS.length).toBeGreaterThan(0);
 		for (const id of GAME_TEMPLATE_IDS) {
 			expect(getGame(id)?.id).toBe(id);
 			expect(GameIdSchema.safeParse(id).success).toBe(true);
-			expect(isPassedGame(id)).toBe(false);
-			expect(getOfferedGame(id)).toBeUndefined();
+			const passed = PASSED_TEMPLATE_IDS.includes(id);
+			expect(isPassedGame(id)).toBe(passed);
+			expect(getOfferedGame(id)?.id).toBe(passed ? id : undefined);
 		}
 		expect(OFFERED_GAME_LIST.map((game) => game.id)).not.toContain("css");
 	});

@@ -13,12 +13,15 @@ import {
 	SailboatIcon,
 	ShovelIcon,
 	SkullIcon,
+	SwordIcon,
 	SwordsIcon,
 	WrenchIcon,
 } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
 
+import coreKeeperLogo from "@/assets/games/core-keeper.png";
 import cs2Logo from "@/assets/games/cs2.png";
+import cs16Logo from "@/assets/games/cs16.png";
 import gmodLogo from "@/assets/games/gmod.png";
 import l4d2Logo from "@/assets/games/l4d2.png";
 import minecraftBedrockLogo from "@/assets/games/minecraft-bedrock.png";
@@ -97,6 +100,27 @@ export const GAME_ART: Partial<Record<GameId, GameArt>> = {
 	},
 } satisfies Record<CoreGameId, GameArt>;
 
+/**
+ * Glyphs of the passed template games. Killing Floor 2 has no publisher
+ * icon larger than 32px (its Steam client icon and its site favicon), so it
+ * shows this glyph instead of a logo.
+ */
+const PASSED_TEMPLATE_ART: Partial<Record<GameId, GameArt>> = {
+	"core-keeper": {
+		from: "#a3a3a3",
+		glyph: PickaxeIcon,
+		monogram: "CK",
+		to: "#404040",
+	},
+	cs16: {
+		from: "#a3a3a3",
+		glyph: CrosshairIcon,
+		monogram: "CS",
+		to: "#404040",
+	},
+	kf2: { from: "#a3a3a3", glyph: SwordIcon, monogram: "KF", to: "#404040" },
+};
+
 /** Art of a game from a template, until it gets art of its own. */
 const TEMPLATE_GAME_ART: GameArt = {
 	from: "#a3a3a3",
@@ -119,7 +143,9 @@ export function gameGradient(_gameId: GameId, angle = 135): string {
  * before its icon is added. See `src/assets/games/README.md` for sources.
  */
 export const GAME_LOGOS: Partial<Record<GameId, StaticImageData>> = {
+	"core-keeper": coreKeeperLogo,
 	cs2: cs2Logo,
+	cs16: cs16Logo,
 	gmod: gmodLogo,
 	l4d2: l4d2Logo,
 	"minecraft-bedrock": minecraftBedrockLogo,
@@ -167,7 +193,11 @@ export function GameIcon({
 			</span>
 		);
 	}
-	const Glyph = (GAME_ART[gameId] ?? TEMPLATE_GAME_ART).glyph;
+	const Glyph = (
+		GAME_ART[gameId] ??
+		PASSED_TEMPLATE_ART[gameId] ??
+		TEMPLATE_GAME_ART
+	).glyph;
 	return (
 		<span
 			aria-hidden

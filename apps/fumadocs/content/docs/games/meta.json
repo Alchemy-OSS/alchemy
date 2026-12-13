@@ -9,6 +9,8 @@
     "cs2",
     "tf2",
     "l4d2",
+    "cs16",
+    "kf2",
     "---Survival---",
     "rust",
     "valheim",
@@ -19,6 +21,7 @@
     "minecraft-bedrock",
     "terraria",
     "satisfactory",
-    "gmod"
+    "gmod",
+    "core-keeper"
   ]
 }

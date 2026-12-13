@@ -19,9 +19,10 @@ import {
 	withRuntime,
 } from "./game-template-fixtures.test-helper";
 import {
+	isPlaceholderImage,
 	STEAM_RUNNER_ENV,
-	STEAM_RUNNER_IMAGE_PLACEHOLDER,
-	STEAM_RUNNER_IMAGE_TAG_PLACEHOLDER,
+	STEAM_RUNNER_IMAGE,
+	STEAM_RUNNER_IMAGE_TAG,
 } from "./game-template-runner";
 import { GameTemplateSchema } from "./game-template-schema";
 import { compileTemplate, templateProblems } from "./game-templates";
@@ -57,8 +58,8 @@ describe("template schema and compile", () => {
 		expect<string>(game.id).toBe("test-game");
 		expect(game.tier).toBe("community");
 		expect(game).not.toHaveProperty("beta");
-		expect(game.image).toBe(STEAM_RUNNER_IMAGE_PLACEHOLDER);
-		expect(game.imageTag).toBe(STEAM_RUNNER_IMAGE_TAG_PLACEHOLDER);
+		expect(game.image).toBe(STEAM_RUNNER_IMAGE);
+		expect(game.imageTag).toBe(STEAM_RUNNER_IMAGE_TAG);
 		expect(game.dataMountPath).toBe("/data");
 		expect(game.fileOwner).toBe("1000:1000");
 		expect(game.env).toEqual({
@@ -76,14 +77,15 @@ describe("template schema and compile", () => {
 		});
 	});
 
-	test("the runner image constant is a placeholder nobody can pull", () => {
-		expect(isDigestPinnedImage(STEAM_RUNNER_IMAGE_PLACEHOLDER)).toBe(true);
-		expect(STEAM_RUNNER_IMAGE_PLACEHOLDER).toContain(".invalid/");
-		expect(STEAM_RUNNER_IMAGE_PLACEHOLDER).toEndWith(
-			`@sha256:${"0".repeat(64)}`
+	test("the steam runner is the published image, pinned by digest", () => {
+		expect(isDigestPinnedImage(STEAM_RUNNER_IMAGE)).toBe(true);
+		expect(STEAM_RUNNER_IMAGE).toStartWith(
+			"alchemygames.azurecr.io/alchemy/steam-runner@sha256:"
 		);
-		expect(imageRepository(STEAM_RUNNER_IMAGE_PLACEHOLDER)).toBe(
-			imageRepository(STEAM_RUNNER_IMAGE_TAG_PLACEHOLDER)
+		expect(STEAM_RUNNER_IMAGE).not.toContain(".invalid/");
+		expect(isPlaceholderImage(STEAM_RUNNER_IMAGE)).toBe(false);
+		expect(imageRepository(STEAM_RUNNER_IMAGE)).toBe(
+			imageRepository(STEAM_RUNNER_IMAGE_TAG)
 		);
 	});
 
@@ -139,6 +141,15 @@ describe("template schema and compile", () => {
 		});
 		expect(game.stopCommand).toBe("");
 		expect(game.stopTimeoutSeconds).toBe(60);
+	});
+
+	test("a Linux server that needs a display gets the virtual one", () => {
+		const raw = withRuntime(steam(), { display: true });
+		expect(templateProblems(raw)).toEqual([]);
+		const game = compileTemplate(GameTemplateSchema.parse(raw));
+		expect(game.env?.[STEAM_RUNNER_ENV.display]).toBe("virtual");
+		const plain = compileTemplate(GameTemplateSchema.parse(steam()));
+		expect(plain.env?.[STEAM_RUNNER_ENV.display]).toBeUndefined();
 	});
 
 	test("compileTemplate throws with every reason", () => {

@@ -4,7 +4,8 @@
  *
  * The template games are registered (the agent can run them with the
  * steam runner image), but until a game passes its boot test and its id is
- * added to the passed list, it is not listed in the catalog, a new server
+ * added to the passed list (as Counter-Strike 1.6, Killing Floor 2 and
+ * Core Keeper were), it is not listed in the catalog, a new server
  * of it is refused with 400 `game_not_offered`, and no provisioner driver
  * but the simulated stack's starts it. These tests prove that through the
  * real catalog, the real create route on the `alchemy` driver, the driver
@@ -17,10 +18,11 @@ import { CreateServerInputSchema } from "@alchemy/shared/api";
 import {
 	isPlaceholderImage,
 	STEAM_RUNNER_ENV,
+	STEAM_RUNNER_IMAGE,
 } from "@alchemy/shared/game-template-runner";
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import { GAME_LIST, GAMES, type GameId } from "@alchemy/shared/games";
-import { PASSED_GAME_IDS } from "@alchemy/shared/games-passed";
+import { isPassedGame, PASSED_GAME_IDS } from "@alchemy/shared/games-passed";
 import { GAME_TEMPLATE_IDS } from "@alchemy/shared/templates/index";
 
 import { ApiHttpError } from "../src/lib/errors";
@@ -56,18 +58,22 @@ function thrown(fn: () => unknown): unknown {
 
 const DIGITS = /^\d+$/;
 
+/** The template games still waiting for their boot test (off the passed list). */
+const WAITING = GAME_TEMPLATE_IDS.filter((id) => !isPassedGame(id));
+/** The template games that passed the boot test (on the passed list). */
+const PASSED_TEMPLATES = GAME_TEMPLATE_IDS.filter((id) => isPassedGame(id));
+
 describe("games off the passed list", () => {
-	test("the template games are registered but not offered", () => {
-		expect(GAME_TEMPLATE_IDS.length).toBeGreaterThan(0);
+	test("the template games are registered; only the passed ones are offered", () => {
+		expect(WAITING.length).toBeGreaterThan(0);
+		expect<string[]>(PASSED_TEMPLATES).toEqual(["core-keeper", "cs16", "kf2"]);
 		const offered = new Set<string>(OFFERED_GAME_LIST.map((game) => game.id));
 		for (const id of GAME_TEMPLATE_IDS) {
 			expect(GAMES[id].id).toBe(id);
-			expect(offered.has(id)).toBe(false);
+			expect(offered.has(id)).toBe(isPassedGame(id));
 		}
 		expect([...offered].sort()).toEqual([...PASSED_GAME_IDS].sort());
-		expect(GAME_LIST.length).toBe(
-			PASSED_GAME_IDS.length + GAME_TEMPLATE_IDS.length
-		);
+		expect(GAME_LIST.length).toBe(PASSED_GAME_IDS.length + WAITING.length);
 	});
 
 	test("the catalog lists the passed games only", () => {
@@ -78,13 +84,13 @@ describe("games off the passed list", () => {
 		const listed = new Set<string>(
 			catalog.plans.flatMap((plan) => plan.supportedGames)
 		);
-		for (const id of GAME_TEMPLATE_IDS) {
+		for (const id of WAITING) {
 			expect(listed.has(id)).toBe(false);
 		}
 	});
 
-	test("a new server of a template game is refused with game_not_offered", () => {
-		for (const id of GAME_TEMPLATE_IDS) {
+	test("a new server of a waiting template game is refused with game_not_offered", () => {
+		for (const id of WAITING) {
 			// The id parses (old servers and the agent know it) ...
 			expect(CreateServerInputSchema.safeParse(createBody(id)).success).toBe(
 				true
@@ -101,8 +107,8 @@ describe("games off the passed list", () => {
 		expect(gameForNewServer("nope")).toBeUndefined();
 	});
 
-	test("no real driver starts a template game; the simulated stack may", () => {
-		for (const id of GAME_TEMPLATE_IDS) {
+	test("no real driver starts a waiting template game; the simulated stack may", () => {
+		for (const id of WAITING) {
 			expect(realVmRefusal(id, "alchemy")).toContain("not offered");
 			expect(realVmRefusal(id, "azure")).toContain("not offered");
 			expect(realVmRefusal(id, "local")).toBeNull();
@@ -139,7 +145,8 @@ describe("games off the passed list", () => {
 				planId: "spark",
 				variables: new Map(),
 			});
-			expect(isPlaceholderImage(config.image)).toBe(true);
+			expect(config.image).toBe(STEAM_RUNNER_IMAGE);
+			expect(isPlaceholderImage(config.image)).toBe(false);
 			expect(config.env[STEAM_RUNNER_ENV.appId]).toMatch(DIGITS);
 			expect(config.env[STEAM_RUNNER_ENV.launch]).toBeTruthy();
 		}
@@ -167,11 +174,11 @@ const itMongo = mongoTest(() => mongo);
 
 describe("the create route on the alchemy driver", () => {
 	itMongo(
-		"POST /api/servers refuses every template game with 400 game_not_offered",
+		"POST /api/servers refuses every template game not passed with 400 game_not_offered",
 		async () => {
 			const app = createTestApp({ config: { provisionerDriver: "alchemy" } });
 			const owner = await createUser("template-owner");
-			for (const id of GAME_TEMPLATE_IDS) {
+			for (const id of WAITING) {
 				const response = await app.request(
 					owner,
 					"POST",

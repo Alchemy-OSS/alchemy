@@ -14,7 +14,8 @@
 #      login) into the data folder /data,
 #   4. starts the game with the launch line it was given, as a list of
 #      arguments, and passes the stop signal on to the game. In the wine
-#      runner the game runs under Wine with a virtual display (Xvfb).
+#      runner the game runs under Wine with a virtual display (Xvfb); a
+#      Linux server that needs a display gets one too (ALCHEMY_DISPLAY).
 #
 # Inputs (env, all written by the control plane from a checked template, see
 # packages/shared/src/game-template-runner.ts and game-template-launch.ts):
@@ -28,6 +29,9 @@
 #   ALCHEMY_LAUNCH          the launch line, ONE ARGUMENT PER LINE
 #   ALCHEMY_STOP_SIGNAL     TERM (default) or INT
 #   ALCHEMY_WORKDIR         optional folder inside /data to start the game from
+#   ALCHEMY_DISPLAY         optional, "virtual": start a virtual display (Xvfb)
+#                           for a Linux server that does not start without
+#                           one (Unity servers). The wine runner always has one.
 #
 # The platform of the image is not an input: it is the file
 # /etc/alchemy-runner-platform, owned by root and written when the image is
@@ -72,8 +76,9 @@ STEAMCMD_SHA256='cebf0046bfd08cf45da6bc094ae47aa39ebf4155e5ede41373b579b8f1071e7
 STEAMCMD_MAX_BYTES=67108864
 # Platform marker of the image, see above.
 PLATFORM_FILE=/etc/alchemy-runner-platform
-# Wine runner only: the Wine prefix and the virtual display.
+# Wine runner only: the Wine prefix.
 WINE_PREFIX_DIR=/data/.wine
+# The virtual display (wine runner, and ALCHEMY_DISPLAY=virtual).
 XVFB_DISPLAY_NUMBER=99
 
 fail() {
@@ -99,6 +104,7 @@ wanted_platform="${ALCHEMY_STEAM_PLATFORM:-}"
 launch="${ALCHEMY_LAUNCH:-}"
 stop_signal="${ALCHEMY_STOP_SIGNAL:-TERM}"
 workdir="${ALCHEMY_WORKDIR:-}"
+display="${ALCHEMY_DISPLAY:-}"
 
 platform=linux
 if [ -f "$PLATFORM_FILE" ]; then
@@ -138,6 +144,14 @@ esac
 case "$workdir" in
 	/* | .* | */.* | *[!A-Za-z0-9_.+/-]*) fail "ALCHEMY_WORKDIR must be a plain folder inside the data folder" ;;
 esac
+
+case "$display" in
+	'' | virtual) ;;
+	*) fail "ALCHEMY_DISPLAY must be virtual or unset" ;;
+esac
+if [ "$platform" = "windows" ]; then
+	display=virtual
+fi
 
 if [ -z "$launch" ]; then
 	fail "ALCHEMY_LAUNCH is empty"
@@ -304,7 +318,28 @@ if [ ! -f "$1" ]; then
 	fail "the program $1 was not found after the download"
 fi
 
-# --- 5. Wine (wine runner only) ------------------------------------------------
+# --- 5. virtual display, Wine (wine runner only) ------------------------------
+
+# Many Windows servers and some Linux ones (Unity) open a window or need a
+# display to start, so they get a virtual one. It listens on a local socket
+# only.
+if [ "$display" = "virtual" ]; then
+	if ! command -v Xvfb >/dev/null 2>&1; then
+		fail "this image has no virtual display (Xvfb)"
+	fi
+	DISPLAY=":$XVFB_DISPLAY_NUMBER"
+	export DISPLAY
+	Xvfb "$DISPLAY" -screen 0 1024x768x24 -nolisten tcp </dev/null >/dev/null 2>&1 &
+	waited=0
+	while [ ! -S "/tmp/.X11-unix/X$XVFB_DISPLAY_NUMBER" ]; do
+		if [ "$waited" -ge 30 ]; then
+			fail "the virtual display did not start"
+		fi
+		sleep 1
+		waited=$((waited + 1))
+	done
+	unset waited
+fi
 
 if [ "$platform" = "windows" ]; then
 	# The image links its Wine as /usr/local/bin/wine (see the wine runner
@@ -321,21 +356,6 @@ if [ "$platform" = "windows" ]; then
 	WINEDLLOVERRIDES='mscoree,mshtml='
 	export WINEPREFIX WINEARCH WINEDEBUG WINEDLLOVERRIDES
 
-	# Many Windows servers open a window or need a display to start, so
-	# they get a virtual one. It listens on a local socket only.
-	DISPLAY=":$XVFB_DISPLAY_NUMBER"
-	export DISPLAY
-	Xvfb "$DISPLAY" -screen 0 1024x768x24 -nolisten tcp </dev/null >/dev/null 2>&1 &
-	waited=0
-	while [ ! -S "/tmp/.X11-unix/X$XVFB_DISPLAY_NUMBER" ]; do
-		if [ "$waited" -ge 30 ]; then
-			fail "the virtual display did not start"
-		fi
-		sleep 1
-		waited=$((waited + 1))
-	done
-	unset waited
-
 	# The Wine prefix lives on the data disk. The first start makes it.
 	if [ ! -f "$WINE_PREFIX_DIR/system.reg" ]; then
 		note "making the Wine prefix in $WINE_PREFIX_DIR"
@@ -351,8 +371,8 @@ if [ "$game_library_path_set" = "yes" ]; then
 	LD_LIBRARY_PATH="$game_library_path"
 	export LD_LIBRARY_PATH
 fi
-unset ALCHEMY_LAUNCH ALCHEMY_STEAM_APP_ID ALCHEMY_STEAM_BETA ALCHEMY_STEAM_PLATFORM ALCHEMY_STOP_SIGNAL ALCHEMY_WORKDIR
-unset app_id beta wanted_platform launch workdir installed bits line library target
+unset ALCHEMY_LAUNCH ALCHEMY_STEAM_APP_ID ALCHEMY_STEAM_BETA ALCHEMY_STEAM_PLATFORM ALCHEMY_STOP_SIGNAL ALCHEMY_WORKDIR ALCHEMY_DISPLAY
+unset app_id beta wanted_platform launch workdir display installed bits line library target
 unset game_library_path game_library_path_set
 
 # --- 6. start ----------------------------------------------------------------

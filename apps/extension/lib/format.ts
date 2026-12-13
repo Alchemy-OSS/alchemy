@@ -6,8 +6,11 @@ export type Tone = "green" | "yellow" | "red" | "blue" | "gray";
 
 /** Short game labels (kept local so the popup does not bundle zod). */
 const GAME_LABELS: Partial<Record<GameId, string>> = {
+	"core-keeper": "Core Keeper",
 	cs2: "CS2",
+	cs16: "CS 1.6",
 	gmod: "GMod",
+	kf2: "KF2",
 	l4d2: "L4D2",
 	"minecraft-bedrock": "Bedrock",
 	"minecraft-java": "Minecraft",
@@ -18,7 +21,7 @@ const GAME_LABELS: Partial<Record<GameId, string>> = {
 	terraria: "Terraria",
 	tf2: "TF2",
 	valheim: "Valheim",
-} satisfies Record<CoreGameId, string>;
+} satisfies Record<CoreGameId, string> & Partial<Record<GameId, string>>;
 
 const STATUS: Record<ServerStatus, { label: string; tone: Tone }> = {
 	active: { label: "Online", tone: "green" },

@@ -1,0 +1,89 @@
+---
+title: Killing Floor 2
+description: Co-op wave shooter for up to six players against hordes of Zeds, run by Alchemy's steam runner from a community template. Settings live in the ini files.
+icon: Sword
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Killing Floor 2 server: up to six players fight waves of
+Zeds and a boss. The game comes from a community template that Alchemy wrote,
+based on the Killing Floor 2 egg of
+[pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+and the [LinuxGSM](https://docs.linuxgsm.com/game-servers/killing-floor-2)
+server notes.
+
+<GameFacts game="kf2" />
+
+## Plan and first boot
+
+The recommended plan is **Large**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 232130), about 36 GB. Expect the
+first start to take several minutes; in our boot test it took about eight.
+Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`kf2-abc123.%GAME_DNS_ZONE%:7777` or `203.0.113.10:7777`.
+</Step>
+<Step>
+Start Killing Floor 2 and choose **Server Browser**, then search for your
+server name. Or open the console and type `open <address>`.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="kf2" />
+
+The web admin (TCP 8080) is not opened on the firewall, so it is not reachable
+from the internet.
+
+## Startup variables
+
+<GameVariables game="kf2" />
+
+Only the start map is a startup variable. Use a stock map such as
+`KF-BioticsLab`; a Workshop map works only after the server has downloaded it.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+server writes its ini files on its first start; the panel has shortcuts for
+them:
+
+| Path | What it holds |
+| --- | --- |
+| `KFGame/Config/LinuxServer-KFGame.ini` | Server name, difficulty, game length, admin password |
+| `KFGame/Config/LinuxServer-KFEngine.ini` | Engine settings |
+| `KFGame/Config/KFWeb.ini` | Web admin settings |
+
+Stop the server before you edit them, then start it again.
+
+## Stop
+
+Killing Floor 2 reads no console commands, so the panel shows its output
+without a command field. **Stop** sends the server a stop signal and gives it up
+to 30 seconds to shut down. **Kill** stops the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query (UDP 27015), so
+auto sleep works. Players can't wake a sleeping server by joining it: wake it
+from the panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **Large install.** The server takes about 36 GB on your volume.
+- **No console commands.** Change settings in the ini files.
+- **Start detection.** The panel waits for the line
+  `DevOnline: Playfab server registered with lobby ID` in the console. If the
+  server is up but the panel still shows _Starting_, check the console and tell
+  support.

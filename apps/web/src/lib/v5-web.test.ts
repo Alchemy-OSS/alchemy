@@ -418,7 +418,8 @@ describe("support, SEO and copy (H8, H9, H10)", () => {
 	test("first-boot times replace 'under a minute'", () => {
 		expect(firstBootText(GAMES.cs2)).toBe("up to 30 minutes");
 		expect(firstBootText(undefined)).toBe("a few minutes");
-		expect(MAX_FIRST_BOOT_MINUTES).toBe(30);
+		// Killing Floor 2 (a 31 GB download) is the longest first boot.
+		expect(MAX_FIRST_BOOT_MINUTES).toBe(45);
 	});
 });
 

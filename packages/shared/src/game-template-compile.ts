@@ -7,8 +7,8 @@ import {
 	STEAM_RUNNER_DATA_PATH,
 	STEAM_RUNNER_ENV,
 	STEAM_RUNNER_FILE_OWNER,
-	STEAM_RUNNER_IMAGE_PLACEHOLDER,
-	STEAM_RUNNER_IMAGE_TAG_PLACEHOLDER,
+	STEAM_RUNNER_IMAGE,
+	STEAM_RUNNER_IMAGE_TAG,
 	WINE_RUNNER_IMAGE_PLACEHOLDER,
 	WINE_RUNNER_IMAGE_TAG_PLACEHOLDER,
 } from "./game-template-runner";
@@ -66,6 +66,9 @@ function steamRunnerEnv(
 	if (runtime.workdir) {
 		env[STEAM_RUNNER_ENV.workdir] = runtime.workdir;
 	}
+	if (runtime.display) {
+		env[STEAM_RUNNER_ENV.display] = "virtual";
+	}
 	return env;
 }
 
@@ -95,12 +98,10 @@ function runtimeFields(template: GameTemplate) {
 		dataMountPath: STEAM_RUNNER_DATA_PATH,
 		env: steamRunnerEnv(template, runtime),
 		fileOwner: STEAM_RUNNER_FILE_OWNER,
-		image: windows
-			? WINE_RUNNER_IMAGE_PLACEHOLDER
-			: STEAM_RUNNER_IMAGE_PLACEHOLDER,
+		image: windows ? WINE_RUNNER_IMAGE_PLACEHOLDER : STEAM_RUNNER_IMAGE,
 		imageTag: windows
 			? WINE_RUNNER_IMAGE_TAG_PLACEHOLDER
-			: STEAM_RUNNER_IMAGE_TAG_PLACEHOLDER,
+			: STEAM_RUNNER_IMAGE_TAG,
 		launchArgs: [...runtime.launch],
 	};
 }
