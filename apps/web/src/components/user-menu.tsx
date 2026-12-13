@@ -13,10 +13,12 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import {
 	CreditCard,
+	FileDown,
 	HardDriveUpload,
 	KeyRound,
 	LayoutDashboard,
 	LogOut,
+	ScrollText,
 	Shield,
 	ShieldCheck,
 } from "lucide-react";
@@ -151,6 +153,16 @@ export default function UserMenu() {
 					{account.data && features.sftp ? (
 						<DropdownMenuItem render={<Link href={routes.accountSftp} />}>
 							<HardDriveUpload /> SFTP
+						</DropdownMenuItem>
+					) : null}
+					{account.data ? (
+						<DropdownMenuItem render={<Link href={routes.accountAudit} />}>
+							<ScrollText /> Audit log
+						</DropdownMenuItem>
+					) : null}
+					{account.data ? (
+						<DropdownMenuItem render={<Link href={routes.accountData} />}>
+							<FileDown /> Data & deletion
 						</DropdownMenuItem>
 					) : null}
 					{account.data?.isAdmin ? (
