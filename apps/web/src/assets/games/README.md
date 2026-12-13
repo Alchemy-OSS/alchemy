@@ -35,6 +35,23 @@ trademark note in the site footer).
 | `insurgency.png` | Steam client icon of app 222880 (New World Interactive) |
 | `doi.png` | Steam client icon of app 447820 (New World Interactive) |
 | `l4d.png` | Steam client icon of app 500 (Valve) |
+| `tfc.png` | Steam client icon of app 20 (Valve), the 256px image of its macOS icon set; the Windows client icon is only 32px |
+| `dod.png` | Steam client icon of app 30 (Valve), the 256px image of its macOS icon set; the Windows client icon is only 32px |
+| `opfor.png` | Steam client icon of app 50 (Valve), the 256px image of its macOS icon set; the Windows client icon is only 32px |
+| `ricochet.png` | Steam client icon of app 60 (Valve), the 256px image of its macOS icon set; the Windows client icon is only 32px |
+| `hldm.png` | Steam client icon of app 70, Half-Life (Valve), the 256px image of its macOS icon set; the Windows client icon is only 32px |
+| `hldms.png` | The same file as `hldm.png`: the Steam client icon of app 360 is the Half-Life icon, and its macOS icon set is only 32px |
+| `dmc.png` | Steam client icon of app 40 (Valve), the 256px image of its macOS icon set; the Windows client icon is only 32px |
+| `svencoop.png` | Steam client icon of app 225840 (Sven Co-op Team) |
+| `bb2.png` | Steam client icon of app 346330 (Reperio Studios) |
+| `ns2.png` | Steam client icon of app 4920 (Unknown Worlds) |
+| `quake-live.png` | Steam client icon of app 282440 (id Software) |
+| `red-eclipse.png` | Steam client icon of app 967460 (Red Eclipse Team) |
+| `openarena.png` | Avatar of the OpenArena organization on GitHub (github.com/OpenArena); the favicon of openarena.ws is only 48px |
+
+Counter-Strike: Condition Zero (`czero`), Dystopia (`dystopia`) and Pirates,
+Vikings and Knights II (`pvkii`) have no file: their Steam client icons (apps
+80, 17580 and 17570) are only 32px, so they show their glyphs.
 
 Killing Floor 2 (`kf2`) has no file: its Steam client icon (app 232090) and
 the favicon of killingfloor2.com are only 32px, so it shows its glyph.

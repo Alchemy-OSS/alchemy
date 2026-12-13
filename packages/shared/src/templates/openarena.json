@@ -29,7 +29,7 @@
     "dataMountPath": "/data",
     "fileOwner": "1000:1000",
     "image": "sago007/openarena@sha256:8a9c39caa1027a156e7038e380c983d5e94aea10a13257be939af510063b5aab",
-    "imageTag": "0.8.8",
+    "imageTag": "sago007/openarena:1.0.8.8.3",
     "kind": "image"
   },
   "shortName": "OpenArena",

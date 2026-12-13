@@ -37,10 +37,27 @@ container's stdin and stdout attached so the console works.
 | [7 Days to Die](/docs/games/7dtd) | Alchemy steam runner | 26900/udp+tcp, 26901-26902/udp | 6 GB | ~17 GB | Steam A2S query |
 | [Unturned](/docs/games/unturned) | Alchemy steam runner | 27015/udp, 27016/udp | 2 GB | ~4 GB | Steam A2S query |
 | [Barotrauma](/docs/games/barotrauma) | Alchemy steam runner | 27015/udp, 27016/udp | 2 GB | ~2 GB | Steam A2S query |
+| [Counter-Strike: Condition Zero](/docs/games/czero) | Alchemy steam runner | 27015/udp | 0.5 GB | ~2 GB | Steam A2S query |
+| [Team Fortress Classic](/docs/games/tfc) | Alchemy steam runner | 27015/udp | 0.5 GB | ~1 GB | Steam A2S query |
+| [Day of Defeat](/docs/games/dod) | Alchemy steam runner | 27015/udp | 0.5 GB | ~1 GB | Steam A2S query |
+| [Natural Selection 2](/docs/games/ns2) | Alchemy steam runner | 27015/udp, 27016/udp | 3 GB | ~6 GB | Steam A2S query |
+| [Dystopia](/docs/games/dystopia) | Alchemy steam runner | 27015/udp | 1 GB | ~5 GB | Steam A2S query |
+| [Quake Live](/docs/games/quake-live) | Alchemy steam runner | 27960/udp | 0.5 GB | ~1 GB | Steam A2S query |
+| [OpenArena](/docs/games/openarena) | `sago007/openarena` | 27960/udp | 0.25 GB | ~1 GB | not reported |
+| [Red Eclipse](/docs/games/red-eclipse) | `iceflower/redeclipse-server` | 28801/udp, 28802/udp | 0.25 GB | ~2 GB | not reported |
+| [Deathmatch Classic](/docs/games/dmc) | Alchemy steam runner | 27015/udp | 0.5 GB | ~1 GB | Steam A2S query |
+| [Ricochet](/docs/games/ricochet) | Alchemy steam runner | 27015/udp | 0.5 GB | ~1 GB | Steam A2S query |
+| [Half-Life Deathmatch](/docs/games/hldm) | Alchemy steam runner | 27015/udp | 0.5 GB | ~1 GB | Steam A2S query |
+| [Half-Life Deathmatch: Source](/docs/games/hldms) | Alchemy steam runner | 27015/udp | 1 GB | ~3 GB | Steam A2S query |
+| [Half-Life: Opposing Force](/docs/games/opfor) | Alchemy steam runner | 27015/udp | 0.5 GB | ~1 GB | Steam A2S query |
+| [Pirates, Vikings and Knights II](/docs/games/pvkii) | Alchemy steam runner | 27015/udp | 1 GB | ~6 GB | Steam A2S query |
+| [Sven Co-op](/docs/games/svencoop) | Alchemy steam runner | 27015/udp | 1 GB | ~4 GB | Steam A2S query |
+| [BrainBread 2](/docs/games/bb2) | Alchemy steam runner | 27015/udp | 1 GB | ~8 GB | Steam A2S query |
 
-The games on Alchemy's steam runner, from Counter-Strike 1.6 down, come from
-community templates. The steam runner image installs the dedicated server with
-SteamCMD on the first start.
+The games from Counter-Strike 1.6 down come from community templates. Most run
+on Alchemy's steam runner, whose image installs the dedicated server with
+SteamCMD on the first start. OpenArena and Red Eclipse run in community images
+that already hold the server.
 
 ## Shared concepts
 
@@ -58,33 +75,38 @@ SteamCMD on the first start.
   such as `Done (…)! For help, type "help"`, and then switches the power state from
   _Starting_ to _Running_.
 - **Graceful stop.** **Stop** first sends the game's stop command (`stop` for
-  Minecraft, `quit` for Source games, `exit` for Terraria). If the game doesn't
-  exit in time, the agent sends SIGTERM. Games that read no console commands (Rust, Valheim,
-  Palworld, Satisfactory and Project Zomboid) get SIGTERM right away and up to 120
-  seconds to save. Killing Floor 2, Core Keeper, 7 Days to Die and Barotrauma read no
-  console commands either: they get a stop signal right away and up to 30
-  seconds. Unturned gets `shutdown`. **Kill** stops the container right away.
+  Minecraft, `quit` for the Source and GoldSrc games, Quake Live and OpenArena,
+  `exit` for Terraria, `shutdown` for Unturned). If the game doesn't exit in
+  time, the agent sends SIGTERM. Half-Life Deathmatch: Source, BrainBread 2 and
+  Dystopia ignore `quit`, so they stop on SIGTERM after about 30 seconds. Games
+  that read no console commands (Rust, Valheim, Palworld, Satisfactory and
+  Project Zomboid) get SIGTERM right away and up to 120 seconds to save. Killing
+  Floor 2, Core Keeper and Barotrauma read no console commands either: they get
+  a stop signal right away and up to 30 seconds, 7 Days to Die up to 60 seconds,
+  and Natural Selection 2 and Red Eclipse up to 10 seconds. **Kill** stops the
+  container right away.
 - **Firewall.** Only the game's public ports are opened on the Hetzner Firewall.
   RCON for Minecraft Java is bound to `127.0.0.1` on the VM. For TF2 and CS2 the
   RCON port is the same as the game port (27015/tcp), so the platform generates a
-  random RCON password and refuses weak ones. For Garry's Mod, Left 4 Dead 2, Rust,
-  Valheim, Palworld, Terraria, Satisfactory, Project Zomboid and the Source
-  games on the steam runner, RCON and other admin ports are bound to
-  `127.0.0.1` on the VM. See [Security](/docs/security).
+  random RCON password and refuses weak ones. The GoldSrc games and Sven Co-op
+  take RCON on the game port (27015/udp), so they get a random RCON password
+  too. For Garry's Mod, Left 4 Dead 2, Rust, Valheim, Palworld, Terraria,
+  Satisfactory, Project Zomboid and the Source games on the steam runner, RCON
+  and other admin ports are bound to `127.0.0.1` on the VM. See
+  [Security](/docs/security).
 - **Recommended plans.** Each game has one recommended plan, marked in the deploy
-  wizard and on the pricing page: Medium for Minecraft Java and TF2, Small for
-  Bedrock, Large for CS2, Small for Garry's Mod, Left 4 Dead 2,
-  Terraria, Counter-Strike 1.6, Core Keeper, Counter-Strike: Source, Day of
-  Defeat: Source, Half-Life 2: Deathmatch, Left 4 Dead, Fistful of Frags,
-  Unturned and Barotrauma, Medium for Rust, Valheim, Project Zomboid,
-  Insurgency, Day of Infamy and 7 Days to Die, and Large for Killing Floor 2,
-  Palworld, Satisfactory and Black Mesa (for its 33 GB of files). Plans are always listed cheapest first.
+  wizard and on the pricing page: Medium for Minecraft Java, TF2, Rust, Valheim,
+  Project Zomboid, Insurgency, Day of Infamy and 7 Days to Die, Large for CS2,
+  Killing Floor 2, Palworld, Satisfactory and Black Mesa (for its 33 GB of
+  files), and Small for every other game. Plans are always listed cheapest
+  first.
 
 <Callout type="warn" title="Player counts and auto-sleep">
   Auto-sleep needs a player count. Minecraft Java reports one through Server
-  List Ping, and TF2 and CS2 through the Steam A2S query. Bedrock doesn't report
-  players, so a Bedrock server never auto-sleeps. You can still put it to sleep by
-  hand. Palworld, Terraria and Satisfactory don't report players
-  either, so they never go to sleep on their own. Valheim reports players only while
-  it is listed publicly.
+  List Ping, and TF2, CS2 and every game on the steam runner through the Steam
+  A2S query. Bedrock doesn't report players, so a Bedrock server never
+  auto-sleeps. You can still put it to sleep by hand. Palworld, Terraria,
+  Satisfactory, OpenArena and Red Eclipse don't report players either, so they
+  never go to sleep on their own. Valheim reports players only while it is
+  listed publicly.
 </Callout>

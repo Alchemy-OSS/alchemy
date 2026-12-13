@@ -35,7 +35,7 @@
     "dataMountPath": "/re-server-config/home",
     "fileOwner": "100:65533",
     "image": "iceflower/redeclipse-server@sha256:ee9cd40ab4f25d9e79c2aa5899d45a3ed80c77cc0333c7c9940d96b7d2c2bec2",
-    "imageTag": "2.0.0",
+    "imageTag": "iceflower/redeclipse-server:2.0.0",
     "kind": "image"
   },
   "shortName": "Red Eclipse",

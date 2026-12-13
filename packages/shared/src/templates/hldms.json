@@ -64,7 +64,7 @@
     "repo": "https://github.com/pelican-eggs/games-steamcmd"
   },
   "sourceInfo": {
-    "description": "Half-Life 2 Deathmatch",
+    "description": "Half-Life 1",
     "folder": "hl1mp"
   },
   "startedPattern": "gameserver Steam ID|Connection to Steam servers successful",

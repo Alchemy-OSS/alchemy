@@ -1,0 +1,88 @@
+---
+title: OpenArena
+description: The free open source arena shooter on the ioquake3 engine, in the style of Quake III Arena, using the sago007/openarena image.
+icon: Target
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated OpenArena server: deathmatch, capture the flag and more in
+the style of Quake III Arena. It is light on memory and you can use the panel
+console. The game comes from a community template that Alchemy wrote for the
+sago007/openarena image.
+
+<GameFacts game="openarena" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [sago007/docker_openarena](https://github.com/sago007/docker_openarena).
+
+## Plan and first boot
+
+The recommended plan is **Small**. The server is part of the image, so there is
+little to download. Expect up to about 5 minutes for the first start.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`openarena-abc123.%GAME_DNS_ZONE%:27960` or `203.0.113.10:27960`.
+</Step>
+<Step>
+Start OpenArena and open the console.
+</Step>
+<Step>
+Type `/connect <address>` and press Enter. If the server has a join password,
+type `/password <password>` first.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="openarena" />
+
+OpenArena uses UDP 27960 only. There is no query port.
+
+## Startup variables
+
+<GameVariables game="openarena" />
+
+The server name, player limit and join password are not startup variables. Set
+`sv_hostname`, `sv_maxclients` and `g_password` in the settings file.
+
+## Config files
+
+The file manager root is your data folder. The panel has a shortcut for the
+settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `openarena/baseoa/server_config_sample.cfg` | Server settings, run when the server starts |
+
+On the first start the image also writes map rotation files, such as
+`maps_dm.cfg` and `maps_ctf.cfg`, into the same folder. Custom maps (`.pk3`
+files) go in `openarena/baseoa` too.
+
+## Console and stop
+
+The console takes server commands, such as `map oasago2` or `kick`. **Stop**
+sends `quit` to the console, and the server shuts down. OpenArena has no world
+save, so a stop loses nothing but the running match. **Kill** stops the
+container right away.
+
+## Sleep and wake
+
+OpenArena does not report a player count to the panel, so **it never goes to
+sleep on its own**, and players cannot wake a sleeping OpenArena server by
+joining. Put it to sleep by hand from the panel, the mobile app or the API when
+your group is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The panel has no Mods tab or player actions for
+  OpenArena. Add maps by uploading their files.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for the line `AAS initialized` or
+  `Sending heartbeat` in the console. If the server is up but the panel still
+  shows _Starting_, check the console and tell support.

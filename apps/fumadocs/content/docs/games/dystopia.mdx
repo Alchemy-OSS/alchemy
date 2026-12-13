@@ -1,0 +1,88 @@
+---
+title: Dystopia
+description: A cyberpunk team shooter on the Source engine, fought in the real world and in cyberspace, run by Alchemy's steam runner.
+icon: Cpu
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Dystopia server (SRCDS): punks and corporate security fight
+in the real world and in cyberspace, with full access to the config files. The
+game comes from a community template, made from the Source engine eggs of
+[pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="dystopia" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 17585), about 5 GB. Expect up to
+about 15 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`dystopia-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start Dystopia and open the developer console.
+</Step>
+<Step>
+Type `connect <address>` and press Enter. If the server has a join password,
+type `password <password>` first.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="dystopia" />
+
+RCON uses TCP 27015 and is bound to `127.0.0.1` on the VM, so it is not reachable
+from the internet.
+
+## Startup variables
+
+<GameVariables game="dystopia" />
+
+The server name, RCON password and join password are not startup variables. Set
+`hostname`, `rcon_password` and `sv_password` in `server.cfg`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has shortcuts for two files:
+
+| Path | What it holds |
+| --- | --- |
+| `dystopia/cfg/server.cfg` | Server settings, run when a map loads |
+| `dystopia/cfg/mapcycle.txt` | The maps the server rotates through |
+
+Custom maps go in `dystopia/maps`.
+
+## Console and stop
+
+**Stop** sends `quit` to the console first. In our boot test the server ignored
+it, so after about 30 seconds the platform sends it a stop signal and it shuts
+down. Dystopia has no world save, so a stop loses nothing but the running round.
+**Kill** stops the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works. With the [Static IP add-on](/docs/static-ip), players can wake a sleeping
+server by joining it. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it. Add-ons are installed by uploading their files.
+- **Slow stop.** The server ignores `quit`, so **Stop** takes about 30 seconds.
+- **At most 32 players.**
+- **Start detection.** The panel waits for the line `gameserver Steam ID` or
+  `Connection to Steam servers successful` in the console. If the server is up
+  but the panel still shows _Starting_, check the console and tell support.

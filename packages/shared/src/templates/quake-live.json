@@ -14,13 +14,13 @@
     }
   ],
   "consoleInput": true,
-  "description": "The free arena shooter from id Software. Duel, Clan Arena, CTF and free for all on the classic Quake maps.",
+  "description": "The arena shooter from id Software. Duel, Clan Arena, CTF and free for all on the classic Quake maps.",
   "docsUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=542966946",
   "family": "generic",
   "firstBootMinutes": 10,
   "id": "quake-live",
   "installSizeGb": 1,
-  "joinHint": "In Quake Live, open the console and type connect followed by this address.",
+  "joinHint": "In Quake Live, open the console and type /connect followed by this address.",
   "minMemoryMb": 512,
   "name": "Quake Live",
   "ports": [

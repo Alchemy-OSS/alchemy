@@ -1,0 +1,90 @@
+---
+title: Quake Live
+description: id Software's arena shooter with duel, Clan Arena, CTF and free for all, run by Alchemy's steam runner from a community template.
+icon: Flame
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Quake Live server with full access to its config files. It
+is a small download and light on memory. The game comes from a community
+template, made from the Quake Live egg of
+[pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="quake-live" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 349090), about 1 GB. Expect up to
+about 10 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`quake-live-abc123.%GAME_DNS_ZONE%:27960` or `203.0.113.10:27960`.
+</Step>
+<Step>
+Start Quake Live and open the console.
+</Step>
+<Step>
+Type `/connect <address>` and press Enter. If you set a join password, type
+`/password <password>` first.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="quake-live" />
+
+The game and the Steam query share UDP 27960. Remote console is not set up.
+
+## Startup variables
+
+<GameVariables game="quake-live" />
+
+The server name, player limit and join password are passed on the launch line.
+The server is listed as a public internet server.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has shortcuts for three files:
+
+| Path | What it holds |
+| --- | --- |
+| `baseq3/server.cfg` | Server settings |
+| `baseq3/mappool.txt` | The maps and game types players can vote for |
+| `baseq3/access.txt` | Steam IDs of admins, moderators and banned players |
+
+The launch line does not run `server.cfg`. To apply it, type `exec server.cfg`
+in the console after the server has started.
+
+## Console and stop
+
+The console takes server commands, such as `map campgrounds ffa` or `kick`.
+**Stop** sends `quit` to the console, and the server shuts down. Quake Live has
+no world save, so a stop loses nothing but the running match. **Kill** stops
+the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works. Players can't wake a sleeping server by joining it: wake it from the
+panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **server.cfg is not run on start.** See [Config files](#config-files).
+- **Server name without spaces.** The startup variable takes one word.
+- **At most 32 players.**
+- **Start detection.** The panel waits for the line
+  `zmq stats and rcon passwords updated` in the console. If the server is up but
+  the panel still shows _Starting_, check the console and tell support.

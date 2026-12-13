@@ -1,0 +1,86 @@
+---
+title: Red Eclipse
+description: A fast open source arena shooter with wall runs, dashes and double jumps, using the iceflower/redeclipse-server image.
+icon: Eclipse
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Red Eclipse server: deathmatch, capture the flag and more
+with parkour moves. It is light on memory. The game comes from a community
+template that Alchemy wrote for the iceflower/redeclipse-server image.
+
+<GameFacts game="red-eclipse" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [IceflowRE/redeclipse-server-image](https://github.com/IceflowRE/redeclipse-server-image).
+Game docs: [docs.redeclipse.net](https://docs.redeclipse.net/).
+
+## Plan and first boot
+
+The recommended plan is **Small**. The server and its maps are part of the
+image, so there is little to download. Expect up to about 5 minutes for the
+first start.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`red-eclipse-abc123.%GAME_DNS_ZONE%:28801` or `203.0.113.10:28801`.
+</Step>
+<Step>
+Start Red Eclipse and open the console.
+</Step>
+<Step>
+Type `/connect <host> <port>` with a space instead of the `:`, for example
+`/connect 203.0.113.10 28801`, and press Enter. When the port is 28801 you can
+leave it out.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="red-eclipse" />
+
+The game uses UDP 28801. The server browser reads server info on UDP 28802.
+
+## Startup variables
+
+Red Eclipse has no startup variables. All settings are in `servinit.cfg`.
+
+## Config files
+
+The file manager root is the server's home folder. The panel has a shortcut for
+the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `servinit.cfg` | Server settings, read when the server starts |
+
+If the file is not there yet, create it. See the
+[Red Eclipse docs](https://docs.redeclipse.net/) for the settings.
+
+## Stop
+
+Red Eclipse reads no console commands, so the panel shows its output without a
+command field. **Stop** sends the server a stop signal and gives it up to 10
+seconds to shut down. **Kill** stops the container right away.
+
+## Sleep and wake
+
+Red Eclipse does not report a player count to the panel, so **it never goes to
+sleep on its own**, and players cannot wake a sleeping Red Eclipse server by
+joining. Put it to sleep by hand from the panel, the mobile app or the API when
+your group is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The panel has no Mods tab or player actions for Red
+  Eclipse.
+- **No console commands.** Change settings in `servinit.cfg`.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for the line `Dedicated server started`
+  in the console. If the server is up but the panel still shows _Starting_,
+  check the console and tell support.

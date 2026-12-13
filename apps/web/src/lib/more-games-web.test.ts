@@ -182,6 +182,7 @@ describe("more games: players, tabs and worlds", () => {
 		expect(listed).toEqual([
 			"7dtd",
 			"barotrauma",
+			"bb2",
 			"black-mesa",
 			"core-keeper",
 			"doi",
@@ -192,6 +193,7 @@ describe("more games: players, tabs and worlds", () => {
 			"project-zomboid",
 			"quake-live",
 			"rust",
+			"svencoop",
 			"unturned",
 			"valheim",
 		]);

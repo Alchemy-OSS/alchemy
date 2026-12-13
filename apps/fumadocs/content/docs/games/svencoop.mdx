@@ -1,0 +1,85 @@
+---
+title: Sven Co-op
+description: Cooperative Half-Life on the GoldSrc engine, with server.cfg, the map cycle and RCON, run by Alchemy's steam runner from a community template.
+icon: Users
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Sven Co-op server: play Half-Life and co-op maps together,
+with full access to the config files. The game comes from a community template,
+made from the Sven Co-op egg of
+[pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="svencoop" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 276060), about 4 GB. Expect up to
+about 10 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`svencoop-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start Sven Co-op, open the server browser and choose **Favorites**.
+</Step>
+<Step>
+Choose **Add a Server**, enter the address and join the server from the list.
+Or open the developer console and type `connect <address>`.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="svencoop" />
+
+## Startup variables
+
+<GameVariables game="svencoop" />
+
+The server name, RCON password and join password are passed on the launch line.
+A `hostname` or `rcon_password` line in `server.cfg` replaces the value from the
+startup variables.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has shortcuts for two files:
+
+| Path | What it holds |
+| --- | --- |
+| `svencoop/server.cfg` | Server settings, run when a map loads |
+| `svencoop/mapcycle.txt` | The maps the server rotates through |
+
+## Console and stop
+
+The console takes server commands, such as `changelevel` or `kick`. **Stop**
+sends `quit` to the console, and the server shuts down. A stop ends the running
+map, and players start it again from the beginning. **Kill** stops the container
+right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works. Players can't wake a sleeping server by joining it: wake it from the
+panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it. Add-ons and maps are installed by uploading their files.
+- **Server name without spaces.** The startup variable takes one word. For a
+  name with spaces, set `hostname` in `server.cfg`.
+- **At most 32 players.**
+- **Start detection.** The panel waits for the line
+  `Connection to Steam servers successful` in the console. If the server is up
+  but the panel still shows _Starting_, check the console and tell support.
