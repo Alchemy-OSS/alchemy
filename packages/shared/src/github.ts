@@ -2,7 +2,7 @@
  * The public source repository. The headers of the site and the docs link to
  * it and show its star count.
  */
-export const GITHUB_REPO = "amajorai/alchemy";
+export const GITHUB_REPO = "Alchemy-OSS/alchemy";
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 export const GITHUB_REPO_API_URL = `https://api.github.com/repos/${GITHUB_REPO}`;
 

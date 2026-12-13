@@ -51,10 +51,8 @@ export interface FileTableHandlers {
 	onUp: () => void;
 }
 
-/** Stuck below the 44px tab strip. Borders do not stick: cells draw the line. */
+/** Stuck below the 44px tab strip. */
 const STICKY_HEADER = "sticky top-[44px] z-20 bg-card [&_tr]:border-0";
-const HEADER_LINE =
-	"shadow-[inset_0_-1px_0_color-mix(in_oklab,var(--border)_50%,transparent)]";
 const CELL = "py-2 sm:py-1.5";
 const INTERACTIVE = "button, a, input, [role=checkbox], [role=menuitem]";
 
@@ -78,10 +76,7 @@ function SortHeader({
 		ariaSort = sort.direction === "asc" ? "ascending" : "descending";
 	}
 	return (
-		<TableHead
-			aria-sort={ariaSort}
-			className={cn("h-8", HEADER_LINE, className)}
-		>
+		<TableHead aria-sort={ariaSort} className={cn("h-8", className)}>
 			<button
 				className={cn(
 					"inline-flex items-center gap-1 hover:text-foreground",
@@ -381,7 +376,7 @@ export function FileTable({
 		<table className="w-full caption-bottom text-[13px] [&_tr]:border-border/50">
 			<TableHeader className={STICKY_HEADER}>
 				<TableRow className="border-0 hover:bg-transparent">
-					<TableHead className={cn("h-8 w-8", HEADER_LINE)}>
+					<TableHead className="h-8 w-8">
 						<Checkbox
 							aria-label="Select all"
 							checked={allSelected}
@@ -410,10 +405,8 @@ export function FileTable({
 						sort={sort}
 						sortKey="modifiedAt"
 					/>
-					<TableHead className={cn("hidden h-8 lg:table-cell", HEADER_LINE)}>
-						Mode
-					</TableHead>
-					<TableHead className={cn("h-8 w-10", HEADER_LINE)}>
+					<TableHead className="hidden h-8 lg:table-cell">Mode</TableHead>
+					<TableHead className="h-8 w-10">
 						<span className="sr-only">Actions</span>
 					</TableHead>
 				</TableRow>
@@ -468,7 +461,7 @@ export function FileTable({
 export function HeaderBar({ children }: { children: ReactNode }) {
 	return (
 		<tr>
-			<th className={cn("p-0 text-left font-normal", HEADER_LINE)} colSpan={6}>
+			<th className="p-0 text-left font-normal" colSpan={6}>
 				{children}
 			</th>
 		</tr>

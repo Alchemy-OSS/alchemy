@@ -17,7 +17,7 @@ import { z } from "zod";
 /** The upstream project, credited by the "Powered by Alchemy" footer link. */
 export const UPSTREAM_NAME = "Alchemy";
 /** Public repository of the upstream project (AGPL source). */
-export const UPSTREAM_REPO_URL = "https://github.com/amajorai/alchemy";
+export const UPSTREAM_REPO_URL = "https://github.com/Alchemy-OSS/alchemy";
 
 const DELETE_CHAR_CODE = 127;
 const FIRST_PRINTABLE_CHAR_CODE = 32;
