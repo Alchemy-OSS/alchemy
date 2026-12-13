@@ -10,15 +10,15 @@ const UNPUBLISHED_DIGEST = `sha256:${"0".repeat(64)}`;
 
 /**
  * The published steam runner (`infra/images/steam-runner`), pinned by
- * digest: the image the game boot test ran (boot VM run e5-run1, 12 Dec
+ * digest: the image the game boot test ran (boot VMs, games batch 1, 13 Dec
  * 2026), pushed to the Alchemy registry, which allows anonymous pulls.
  * Rebuild, boot test and push again before changing it.
  */
 export const STEAM_RUNNER_IMAGE =
-	"alchemygames.azurecr.io/alchemy/steam-runner@sha256:eb08bd238cb438642d8bba06c6733760db1228cc418a6660d7c78485819ceca6";
+	"alchemygames.azurecr.io/alchemy/steam-runner@sha256:f842a89e4f5a774126c33593b385a8f7de6f56d087d0af6de6aaeb51d2b1f358";
 /** The tag pushed with {@link STEAM_RUNNER_IMAGE}: build date and source commit. */
 export const STEAM_RUNNER_IMAGE_TAG =
-	"alchemygames.azurecr.io/alchemy/steam-runner:2026-12-12-795066cf";
+	"alchemygames.azurecr.io/alchemy/steam-runner:2026-12-13-3b160277";
 
 /**
  * PLACEHOLDER, not a real image: the wine runner is not published yet, so
