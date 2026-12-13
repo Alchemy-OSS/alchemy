@@ -16,6 +16,7 @@ import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
 import { Faq } from "@/components/marketing/faq";
 import { GAME_THEMES } from "@/components/marketing/game-theme";
+import { GamePageThemeStyle } from "@/components/marketing/game-theme/theme-style";
 import { planPlainLine } from "@/components/marketing/plain-copy";
 import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { DISPLAY_H1, Section, SHELL } from "@/components/marketing/section";
@@ -150,9 +151,10 @@ export default async function GamePage({
 			{/* A themed game recolours the whole page: see game-theme.css. */}
 			<div
 				className={theme?.fontClass}
-				data-game-theme={theme ? game.id : undefined}
 				data-game-page={theme ? game.id : undefined}
+				data-game-theme={theme ? game.id : undefined}
 			>
+				{theme ? <GamePageThemeStyle gameId={game.id} /> : null}
 				{theme ? (
 					<div className="game-hero">
 						{theme.scene()}

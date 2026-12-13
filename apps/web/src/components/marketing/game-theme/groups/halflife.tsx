@@ -15,13 +15,6 @@ import { OpforScene } from "../scenes/opfor";
 import { SvencoopScene } from "../scenes/svencoop";
 import type { GameTheme } from "../types";
 
-import "../themes/hldm.css";
-import "../themes/hldms.css";
-import "../themes/hl2dm.css";
-import "../themes/black-mesa.css";
-import "../themes/opfor.css";
-import "../themes/svencoop.css";
-
 /**
  * Display faces and scenes of the Half-Life games. Each page has its own face:
  * the 1998 wordmark's wide, thin capitals for Half-Life Deathmatch, the

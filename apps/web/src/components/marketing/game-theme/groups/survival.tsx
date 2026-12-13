@@ -15,13 +15,6 @@ import { RisingWorldScene } from "../scenes/rising-world";
 import { VintageStoryScene } from "../scenes/vintage-story";
 import type { GameTheme } from "../types";
 
-import "../themes/ark.css";
-import "../themes/core-keeper.css";
-import "../themes/day-of-dragons.css";
-import "../themes/necesse.css";
-import "../themes/rising-world.css";
-import "../themes/vintage-story.css";
-
 /**
  * Display faces of the survival group. None is preloaded: a page only
  * downloads the one its theme uses.

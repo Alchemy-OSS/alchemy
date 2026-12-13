@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 
 import { JsonLd } from "@/components/json-ld";
 import { GAME_THEMES } from "@/components/marketing/game-theme";
+import { GameCardThemeStyle } from "@/components/marketing/game-theme/theme-style";
 import {
 	GamesIndex,
 	type GamesIndexItem,
@@ -62,6 +63,7 @@ export default async function GamesPage() {
 	const items = indexItems();
 	return (
 		<>
+			<GameCardThemeStyle />
 			<Section className="pt-10 pb-16 sm:pt-14 sm:pb-24">
 				<Breadcrumbs className="mb-8" crumbs={CRUMBS} />
 				<h1 className={DISPLAY_H1}>Game servers for {items.length} games</h1>

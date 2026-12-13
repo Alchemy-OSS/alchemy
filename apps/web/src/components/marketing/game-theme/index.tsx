@@ -26,15 +26,8 @@ import { SuburbScene } from "./suburb-scene";
 import type { GameTheme } from "./types";
 import { WastelandScene } from "./wasteland-scene";
 
+// themes/<id>.css load per page: see theme-style.tsx.
 import "./game-theme.css";
-import "./themes/gmod.css";
-import "./themes/l4d2.css";
-import "./themes/palworld.css";
-import "./themes/project-zomboid.css";
-import "./themes/rust.css";
-import "./themes/satisfactory.css";
-import "./themes/terraria.css";
-import "./themes/valheim.css";
 import "./game-theme-games.css";
 import "./game-theme-motion.css";
 
