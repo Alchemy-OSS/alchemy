@@ -38,7 +38,7 @@ const TROUBLESHOOTING = [
 		symptom: "“Agent outdated” message",
 	},
 	{
-		fix: "Open Manage billing in the dashboard to update your card or download invoices. Unpaid servers are suspended, not deleted, and come back after payment.",
+		fix: "Open the billing portal from your server list to update your card or download invoices. Unpaid servers are suspended, not deleted, and come back after payment.",
 		symptom: "Payment failed or server suspended",
 	},
 ] as const;

@@ -50,7 +50,7 @@ export function SuccessView() {
 					Payment successful
 				</h1>
 				<p className="mt-2 text-muted-foreground text-sm">
-					Your server appears on the dashboard once setup starts.
+					Your server appears in your server list once setup starts.
 				</p>
 				<Link className={cn(buttonVariants(), "mt-6")} href={routes.dashboard}>
 					Go to your servers

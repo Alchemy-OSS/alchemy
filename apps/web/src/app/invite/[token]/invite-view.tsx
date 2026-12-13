@@ -159,7 +159,7 @@ function StateNotice({
 	if (state === "accepted") {
 		return (
 			<Notice action={<DashboardLink />} title="Invitation already accepted">
-				{preview.serverName} is on your dashboard if you accepted it with this
+				{preview.serverName} is in your server list if you accepted it with this
 				account.
 			</Notice>
 		);

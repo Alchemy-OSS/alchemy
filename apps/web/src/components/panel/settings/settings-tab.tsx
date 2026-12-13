@@ -239,8 +239,8 @@ function AutoHibernateCard() {
 						When nobody is online, the server saves the world and turns off.
 						Your files are kept. On usage billing a sleeping server costs{" "}
 						{formatRate(plan.priceHibernatedHourlyCents)}/h instead of{" "}
-						{formatRate(plan.priceHourlyCents)}/h. Wake it from here, the
-						dashboard or the app.
+						{formatRate(plan.priceHourlyCents)}/h. Wake it from here, your
+						server list or the app.
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="grid gap-4 pt-4">
@@ -257,7 +257,7 @@ function AutoHibernateCard() {
 						<p className="text-muted-foreground text-xs">
 							{game.shortName} does not report how many players are online, so
 							the server does not go to sleep on its own when idle. Put it to
-							sleep from here, the dashboard, the app or a schedule.
+							sleep from here, your server list, the app or a schedule.
 						</p>
 					)}
 					{forcedIdle === null ? null : (

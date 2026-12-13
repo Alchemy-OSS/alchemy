@@ -8,7 +8,7 @@ import { DashboardView } from "./dashboard-view";
 
 export const metadata: Metadata = {
 	robots: NO_INDEX,
-	title: "Dashboard",
+	title: "Servers",
 };
 
 export default function DashboardPage() {

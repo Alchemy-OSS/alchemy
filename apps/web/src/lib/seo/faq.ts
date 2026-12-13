@@ -187,7 +187,7 @@ export function pricingFaq(): FaqEntry[] {
 		},
 		{
 			answer:
-				"Payments, invoices and cancellations are handled by Polar. Open the billing portal from your dashboard to manage them.",
+				"Payments, invoices and cancellations are handled by Polar. Open the billing portal from your server list to manage them.",
 			question: "Who processes payments?",
 		},
 	];

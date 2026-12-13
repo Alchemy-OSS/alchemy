@@ -78,8 +78,8 @@ function NoCloudSetUp() {
 			<EmptyHeader>
 				<EmptyTitle>No cloud is set up for complimentary servers</EmptyTitle>
 				<EmptyDescription>
-					Set the Azure variables or a Hetzner token and
-					ADMIN_SERVERS_AGENT_API_URL on the API, then reload this page.
+					Give the API an Azure sign-in or a Hetzner token, and the address
+					new servers use to reach it, then reload this page.
 				</EmptyDescription>
 			</EmptyHeader>
 		</Empty>

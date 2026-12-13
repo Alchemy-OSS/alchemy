@@ -144,7 +144,7 @@ export const BRAND_SEO: PageSeo = {
 };
 
 export const STATUS_SEO: PageSeo = {
-	description: `Live status of the ${SITE_NAME} dashboard, server creation and wake on connect.`,
+	description: `Live status of the ${SITE_NAME} website, server creation and wake on connect.`,
 	path: routes.platformStatus,
 	title: withSuffix("Platform Status"),
 };

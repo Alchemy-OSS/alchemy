@@ -181,7 +181,7 @@ const FAQ: FaqItem[] = [
 	},
 	{
 		answer:
-			"Pick a flat monthly plan or pay by the running hour. There is no contract: cancel anytime from the billing portal in your dashboard, where you can also upgrade and download invoices. Payments are handled by Polar. Deleting a server cancels its plan and removes its machine and storage.",
+			"Pick a flat monthly plan or pay by the running hour. There is no contract: cancel anytime from the billing portal on your server list, where you can also upgrade and download invoices. Payments are handled by Polar. Deleting a server cancels its plan and removes its machine and storage.",
 		question: "How does billing work?",
 	},
 	{
