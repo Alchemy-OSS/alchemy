@@ -66,7 +66,7 @@ function TemplateButton({
 		<li className="flex items-center justify-between gap-4 rounded-xl bg-card px-4 py-3">
 			<div className={cn("min-w-0", disabled && "opacity-60")}>
 				<p className="font-medium text-sm">{option.template.label}</p>
-				<p className="truncate text-muted-foreground text-sm" id={reasonId}>
+				<p className="text-pretty text-muted-foreground text-sm" id={reasonId}>
 					{option.disabledReason ?? option.template.description}
 					{!disabled && count > 1 ? ` Creates ${count} schedules.` : ""}
 				</p>
@@ -102,7 +102,7 @@ export function TemplateList({
 			<h3 className="pb-2 font-medium text-sm" id={headingId}>
 				Start from a template
 			</h3>
-			<ul className="grid gap-2">
+			<ul className="grid grid-cols-1 gap-2">
 				{options.map((option) => (
 					<TemplateButton
 						key={option.template.id}
