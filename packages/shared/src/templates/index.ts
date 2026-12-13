@@ -15,11 +15,8 @@ import file10 from "./hl2dm.json";
 import file11 from "./insurgency.json";
 import file12 from "./kf2.json";
 import file13 from "./l4d.json";
-import file14 from "./mordhau.json";
-import file15 from "./nmrih.json";
-import file16 from "./squad.json";
-import file17 from "./unturned.json";
-import file18 from "./zps.json";
+import file14 from "./unturned.json";
+import file15 from "./zps.json";
 
 /** Ids of the template games. */
 export const GAME_TEMPLATE_IDS = [
@@ -37,9 +34,6 @@ export const GAME_TEMPLATE_IDS = [
 	"insurgency",
 	"kf2",
 	"l4d",
-	"mordhau",
-	"nmrih",
-	"squad",
 	"unturned",
 	"zps",
 ] as const;
@@ -65,9 +59,6 @@ export const GAME_TEMPLATE_FILES: readonly {
 	{ file: "insurgency.json", id: "insurgency", template: file11 },
 	{ file: "kf2.json", id: "kf2", template: file12 },
 	{ file: "l4d.json", id: "l4d", template: file13 },
-	{ file: "mordhau.json", id: "mordhau", template: file14 },
-	{ file: "nmrih.json", id: "nmrih", template: file15 },
-	{ file: "squad.json", id: "squad", template: file16 },
-	{ file: "unturned.json", id: "unturned", template: file17 },
-	{ file: "zps.json", id: "zps", template: file18 },
+	{ file: "unturned.json", id: "unturned", template: file14 },
+	{ file: "zps.json", id: "zps", template: file15 },
 ];

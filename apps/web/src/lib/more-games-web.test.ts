@@ -180,10 +180,17 @@ describe("more games: players, tabs and worlds", () => {
 			.map((game) => game.id)
 			.sort();
 		expect(listed).toEqual([
+			"7dtd",
+			"barotrauma",
+			"black-mesa",
 			"core-keeper",
+			"doi",
+			"fof",
+			"insurgency",
 			"kf2",
 			"project-zomboid",
 			"rust",
+			"unturned",
 			"valheim",
 		]);
 		for (const game of GENERIC_GAMES) {
@@ -355,9 +362,9 @@ describe("more games: copy", () => {
 		).toBe(true);
 	});
 
-	test("no game carries a beta label, the eleven new ones included", () => {
-		// Eight games plus the three passed community templates.
-		expect(NEW_GAMES).toHaveLength(11);
+	test("no game carries a beta label, the 22 new ones included", () => {
+		// Eight games plus the fourteen passed community templates.
+		expect(NEW_GAMES).toHaveLength(22);
 		for (const game of GAME_LIST) {
 			expect("beta" in game).toBe(false);
 		}

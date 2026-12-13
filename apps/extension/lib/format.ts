@@ -6,11 +6,21 @@ export type Tone = "green" | "yellow" | "red" | "blue" | "gray";
 
 /** Short game labels (kept local so the popup does not bundle zod). */
 const GAME_LABELS: Partial<Record<GameId, string>> = {
+	"7dtd": "7 Days",
+	barotrauma: "Barotrauma",
+	"black-mesa": "Black Mesa",
 	"core-keeper": "Core Keeper",
 	cs2: "CS2",
 	cs16: "CS 1.6",
+	css: "CS:S",
+	dods: "DoD:S",
+	doi: "Day of Infamy",
+	fof: "Fistful of Frags",
 	gmod: "GMod",
+	hl2dm: "HL2DM",
+	insurgency: "Insurgency",
 	kf2: "KF2",
+	l4d: "L4D",
 	l4d2: "L4D2",
 	"minecraft-bedrock": "Bedrock",
 	"minecraft-java": "Minecraft",
@@ -20,6 +30,7 @@ const GAME_LABELS: Partial<Record<GameId, string>> = {
 	satisfactory: "Satisfactory",
 	terraria: "Terraria",
 	tf2: "TF2",
+	unturned: "Unturned",
 	valheim: "Valheim",
 } satisfies Record<CoreGameId, string> & Partial<Record<GameId, string>>;
 

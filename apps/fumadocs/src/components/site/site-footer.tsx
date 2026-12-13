@@ -194,7 +194,7 @@ export function SiteFooter({ className }: { className?: string }) {
 
         <nav aria-label="Footer">
           <FooterNav
-            className="grid md:grid-cols-3 md:gap-x-8 md:gap-y-10 md:py-16 xl:grid-cols-6"
+            className="grid md:grid-cols-3 md:gap-x-8 md:gap-y-10 md:py-16 xl:grid-cols-4"
             columns={footerColumns()}
           />
         </nav>

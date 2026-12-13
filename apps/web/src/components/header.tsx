@@ -164,7 +164,7 @@ function ProductMenu({ active }: { active: boolean }) {
 				id="product-menu"
 			>
 				<div className={BAR_SHELL}>
-					{/* Games in short sections, then the docs pages: one row of five from xl, two rows below. */}
+					{/* Games in short sections, then the docs pages: the five game sections in one row from xl, the docs pages below. */}
 					<div className="grid grid-cols-3 gap-x-8 gap-y-8 pt-6 pb-10 xl:grid-cols-[repeat(5,auto)] xl:justify-start xl:gap-x-12">
 						{GAME_GROUPS.map((group) => (
 							<MenuColumn key={group.id} title={group.title}>

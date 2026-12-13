@@ -8,7 +8,7 @@
   "family": "source",
   "firstBootMinutes": 20,
   "id": "l4d",
-  "installSizeGb": 8,
+  "installSizeGb": 9,
   "minMemoryMb": 1024,
   "name": "Left 4 Dead",
   "ports": [

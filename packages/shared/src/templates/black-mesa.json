@@ -6,7 +6,7 @@
   "family": "generic",
   "firstBootMinutes": 20,
   "id": "black-mesa",
-  "installSizeGb": 7,
+  "installSizeGb": 33,
   "joinHint": "In the game, open the server browser, choose Favorites, then Add a Server, and enter this address.",
   "minMemoryMb": 1024,
   "name": "Black Mesa",
@@ -15,7 +15,7 @@
     { "name": "rcon", "port": 27015, "protocol": "tcp", "public": false }
   ],
   "query": "a2s",
-  "recommendedPlan": "spark",
+  "recommendedPlan": "blaze",
   "runtime": {
     "appId": 346680,
     "kind": "steam",
@@ -50,6 +50,7 @@
     "repo": "https://github.com/pelican-eggs/games-steamcmd"
   },
   "startedPattern": "gameserver Steam ID",
+  "steamAppId": 362890,
   "stop": { "command": "quit" },
   "tier": "community",
   "variables": [

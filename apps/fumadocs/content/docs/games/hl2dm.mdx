@@ -1,0 +1,89 @@
+---
+title: "Half-Life 2: Deathmatch"
+description: Fast deathmatch with the weapons and the gravity gun of Half-Life 2, with server.cfg and the map cycle, run by Alchemy's steam runner from a community template.
+icon: Zap
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Half-Life 2: Deathmatch server (SRCDS) with full access to
+its config files. It is a small download and light on memory. The game comes
+from a community template, made from the Source engine eggs of
+[pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="hl2dm" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 232370), about 2 GB. Expect up to
+about 10 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`hl2dm-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start Half-Life 2: Deathmatch and open the developer console.
+</Step>
+<Step>
+Type `connect <address>` and press Enter. If the server has a join password,
+type `password <password>` first.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="hl2dm" />
+
+RCON uses TCP 27015 and is bound to `127.0.0.1` on the VM, so it is not reachable
+from the internet.
+
+## Startup variables
+
+<GameVariables game="hl2dm" />
+
+The server name, RCON password and join password are not startup variables. Set
+`hostname`, `rcon_password` and `sv_password` in `server.cfg`. For team
+deathmatch, add `mp_teamplay 1`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has shortcuts for two files:
+
+| Path | What it holds |
+| --- | --- |
+| `hl2mp/cfg/server.cfg` | Server settings, run when a map loads |
+| `hl2mp/cfg/mapcycle.txt` | The maps the server rotates through |
+
+Custom maps go in `hl2mp/maps`.
+
+## Console and stop
+
+The console takes server commands, such as `changelevel dm_overwatch` or
+`kick`. **Stop** sends `quit` to the console, and the server shuts down.
+Half-Life 2: Deathmatch has no world save, so a stop loses nothing but the
+running match. **Kill** stops the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works. With the [Static IP add-on](/docs/static-ip), players can wake a sleeping
+server by joining it. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it. Add-ons are installed by uploading their files.
+- **No player limit setting.** The launch line passes no `-maxplayers`, so the
+  server uses the game's default limit.
+- **Start detection.** The panel waits for the line `gameserver Steam ID` in the
+  console. If the server is up but the panel still shows _Starting_, check the
+  console and tell support.

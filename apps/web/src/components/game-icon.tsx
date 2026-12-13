@@ -15,14 +15,25 @@ import {
 	SkullIcon,
 	SwordIcon,
 	SwordsIcon,
+	TreesIcon,
 	WrenchIcon,
 } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
 
+import sevenDaysToDieLogo from "@/assets/games/7dtd.png";
+import barotraumaLogo from "@/assets/games/barotrauma.png";
+import blackMesaLogo from "@/assets/games/black-mesa.png";
 import coreKeeperLogo from "@/assets/games/core-keeper.png";
 import cs2Logo from "@/assets/games/cs2.png";
 import cs16Logo from "@/assets/games/cs16.png";
+import cssLogo from "@/assets/games/css.png";
+import dodsLogo from "@/assets/games/dods.png";
+import doiLogo from "@/assets/games/doi.png";
+import fofLogo from "@/assets/games/fof.png";
 import gmodLogo from "@/assets/games/gmod.png";
+import hl2dmLogo from "@/assets/games/hl2dm.png";
+import insurgencyLogo from "@/assets/games/insurgency.png";
+import l4dLogo from "@/assets/games/l4d.png";
 import l4d2Logo from "@/assets/games/l4d2.png";
 import minecraftBedrockLogo from "@/assets/games/minecraft-bedrock.png";
 import minecraftJavaLogo from "@/assets/games/minecraft-java.png";
@@ -101,9 +112,9 @@ export const GAME_ART: Partial<Record<GameId, GameArt>> = {
 } satisfies Record<CoreGameId, GameArt>;
 
 /**
- * Glyphs of the passed template games. Killing Floor 2 has no publisher
- * icon larger than 32px (its Steam client icon and its site favicon), so it
- * shows this glyph instead of a logo.
+ * Glyphs of the passed template games. Killing Floor 2 and Unturned have no
+ * publisher icon larger than 32px (their Steam client icons and site
+ * favicons), so they show these glyphs instead of a logo.
  */
 const PASSED_TEMPLATE_ART: Partial<Record<GameId, GameArt>> = {
 	"core-keeper": {
@@ -119,6 +130,12 @@ const PASSED_TEMPLATE_ART: Partial<Record<GameId, GameArt>> = {
 		to: "#404040",
 	},
 	kf2: { from: "#a3a3a3", glyph: SwordIcon, monogram: "KF", to: "#404040" },
+	unturned: {
+		from: "#a3a3a3",
+		glyph: TreesIcon,
+		monogram: "UN",
+		to: "#404040",
+	},
 };
 
 /** Art of a game from a template, until it gets art of its own. */
@@ -143,10 +160,20 @@ export function gameGradient(_gameId: GameId, angle = 135): string {
  * before its icon is added. See `src/assets/games/README.md` for sources.
  */
 export const GAME_LOGOS: Partial<Record<GameId, StaticImageData>> = {
+	"7dtd": sevenDaysToDieLogo,
+	barotrauma: barotraumaLogo,
+	"black-mesa": blackMesaLogo,
 	"core-keeper": coreKeeperLogo,
 	cs2: cs2Logo,
 	cs16: cs16Logo,
+	css: cssLogo,
+	dods: dodsLogo,
+	doi: doiLogo,
+	fof: fofLogo,
 	gmod: gmodLogo,
+	hl2dm: hl2dmLogo,
+	insurgency: insurgencyLogo,
+	l4d: l4dLogo,
 	l4d2: l4d2Logo,
 	"minecraft-bedrock": minecraftBedrockLogo,
 	"minecraft-java": minecraftJavaLogo,

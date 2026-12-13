@@ -30,9 +30,6 @@ Game templates made from files of this repository:
 | Half-Life 2: Deathmatch | `hl2dm.json` | `counter_strike/counter_strike_source/egg-pterodactyl-counter--strike--source.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Insurgency | `insurgency.json` | `insurgency/pterodactyl-egg-insurgency.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Left 4 Dead | `l4d.json` | `left4dead/egg-pterodactyl-left4-dead.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
-| MORDHAU | `mordhau.json` | `mordhau/egg-pterodactyl-mordhau.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
-| No More Room in Hell | `nmrih.json` | `nmrih/egg-pterodactyl-nmrih.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
-| Squad | `squad.json` | `squad/egg-pterodactyl-squad.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Unturned | `unturned.json` | `unturned/egg-pterodactyl-unturned.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 
 Licence text:

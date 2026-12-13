@@ -44,6 +44,7 @@
     "repo": "https://github.com/pelican-eggs/games-steamcmd"
   },
   "startedPattern": "gameserver Steam ID",
+  "steamAppId": 265630,
   "stop": { "command": "quit" },
   "tier": "community",
   "variables": [

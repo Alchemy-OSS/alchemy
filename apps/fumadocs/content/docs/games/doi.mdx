@@ -1,0 +1,93 @@
+---
+title: Day of Infamy
+description: World War II infantry combat on the Insurgency engine, team modes or co-op against bots, run by Alchemy's steam runner from a community template. Game mode and map are startup variables.
+icon: Medal
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Day of Infamy server (SRCDS), from the makers of Insurgency:
+team modes such as offensive and frontline, or co-op stronghold against bots.
+The game comes from a community template that Alchemy wrote, based on the
+[LinuxGSM](https://github.com/GameServerManagers/LinuxGSM/blob/98be8a9808465f9ad7b8329344704e8808d834c3/lgsm/config-default/config-lgsm/doiserver/_default.cfg)
+server config for Day of Infamy.
+
+<GameFacts game="doi" />
+
+## Plan and first boot
+
+The recommended plan is **Medium**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 462310), about 13 GB. Expect up to
+about 40 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`doi-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start Day of Infamy and open the developer console.
+</Step>
+<Step>
+Type `connect <address>` and press Enter. If you set a join password, type
+`password <password>` first. Or add the address under **Favorites** in the
+server browser.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="doi" />
+
+RCON uses TCP 27015 and is bound to `127.0.0.1` on the VM, so it is not reachable
+from the internet.
+
+## Startup variables
+
+<GameVariables game="doi" />
+
+The start map and the game mode go together: the map must support the mode, for
+example `bastogne` with `stronghold`. The server name, RCON password and join
+password are passed on the launch line. A `hostname` or `rcon_password` line in
+`server.cfg` replaces the value from the startup variables.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has a shortcut for the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `doi/cfg/server.cfg` | Server settings, run when a map loads |
+
+Custom maps go in `doi/maps`.
+
+## Console and stop
+
+The console takes server commands, such as `changelevel` or `kick`. **Stop**
+sends `quit` to the console, and the server shuts down. Day of Infamy has no
+world save, so a stop loses nothing but the running round. **Kill** stops the
+container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works. Players can't wake a sleeping server by joining it: wake it from the
+panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it. Add-ons are installed by uploading their files.
+- **Large install.** The server takes about 13 GB on your volume.
+- **Server name without spaces.** The startup variable takes one word. For a
+  name with spaces, set `hostname` in `server.cfg`.
+- **At most 32 players.**
+- **Start detection.** The panel waits for the line
+  `Connection to Steam servers successful` or `gameserver Steam ID` in the
+  console. If the server is up but the panel still shows _Starting_, check the
+  console and tell support.

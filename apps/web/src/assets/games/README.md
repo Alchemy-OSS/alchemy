@@ -25,9 +25,23 @@ trademark note in the site footer).
 | `satisfactory.png` | `apple-touch-icon.png` of satisfactorygame.com (Coffee Stain); the Steam icon is only 32px |
 | `cs16.png` | Steam client icon of app 10 (Valve), the 256px image of its macOS icon set; the Windows client icon is only 16px |
 | `core-keeper.png` | Steam client icon of app 1621690 (Pugstorm) |
+| `7dtd.png` | Steam client icon of app 251570 (The Fun Pimps) |
+| `barotrauma.png` | Steam client icon of app 602960 (FakeFish, Undertow Games) |
+| `black-mesa.png` | Steam client icon of app 362890 (Crowbar Collective) |
+| `css.png` | Steam client icon of app 240 (Valve) |
+| `dods.png` | Steam client icon of app 300 (Valve), the 256px image of its macOS icon set; the Windows client icon is only 64px |
+| `fof.png` | Steam client icon of app 265630 (Fistful of Frags Team) |
+| `hl2dm.png` | Steam client icon of app 320 (Valve) |
+| `insurgency.png` | Steam client icon of app 222880 (New World Interactive) |
+| `doi.png` | Steam client icon of app 447820 (New World Interactive) |
+| `l4d.png` | Steam client icon of app 500 (Valve) |
 
 Killing Floor 2 (`kf2`) has no file: its Steam client icon (app 232090) and
 the favicon of killingfloor2.com are only 32px, so it shows its glyph.
+
+Unturned (`unturned`) has no file: its Steam client icon (app 304930) is only
+32px and the favicon of smartlydressedgames.com only 64px, so it shows its
+glyph.
 
 ## Adding a game
 

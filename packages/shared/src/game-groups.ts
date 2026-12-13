@@ -16,13 +16,32 @@ const GROUPS: readonly {
 	title: string;
 }[] = [
 	{
-		games: ["cs2", "tf2", "l4d2", "cs16", "kf2"],
+		games: ["cs2", "cs16", "css", "insurgency", "doi", "dods"],
 		id: "shooters",
 		longTitle: "Shooter games",
 		title: "Shooters",
 	},
 	{
-		games: ["rust", "valheim", "project-zomboid", "palworld"],
+		games: ["tf2", "hl2dm", "black-mesa", "fof"],
+		id: "arena",
+		longTitle: "Arena shooters",
+		title: "Arena",
+	},
+	{
+		games: ["l4d2", "l4d", "kf2", "barotrauma"],
+		id: "co-op",
+		longTitle: "Co-op games",
+		title: "Co-op",
+	},
+	{
+		games: [
+			"rust",
+			"valheim",
+			"project-zomboid",
+			"palworld",
+			"7dtd",
+			"unturned",
+		],
 		id: "survival",
 		longTitle: "Survival games",
 		title: "Survival",

@@ -26,10 +26,21 @@ container's stdin and stdout attached so the console works.
 | [Counter-Strike 1.6](/docs/games/cs16) | Alchemy steam runner | 27015/udp | 0.5 GB | ~1 GB | Steam A2S query |
 | [Killing Floor 2](/docs/games/kf2) | Alchemy steam runner | 7777/udp, 27015/udp, 20560/udp | 2 GB | ~36 GB | Steam A2S query |
 | [Core Keeper](/docs/games/core-keeper) | Alchemy steam runner | 27015/udp, 27016/udp | 2 GB | ~1 GB | Steam A2S query |
+| [Counter-Strike: Source](/docs/games/css) | Alchemy steam runner | 27015/udp | 1 GB | ~3 GB | Steam A2S query |
+| [Day of Defeat: Source](/docs/games/dods) | Alchemy steam runner | 27015/udp | 1 GB | ~2 GB | Steam A2S query |
+| [Half-Life 2: Deathmatch](/docs/games/hl2dm) | Alchemy steam runner | 27015/udp | 1 GB | ~2 GB | Steam A2S query |
+| [Left 4 Dead](/docs/games/l4d) | Alchemy steam runner | 27015/udp | 1 GB | ~9 GB | Steam A2S query |
+| [Black Mesa](/docs/games/black-mesa) | Alchemy steam runner | 27015/udp | 1 GB | ~33 GB | Steam A2S query |
+| [Fistful of Frags](/docs/games/fof) | Alchemy steam runner | 27015/udp | 1 GB | ~5 GB | Steam A2S query |
+| [Insurgency](/docs/games/insurgency) | Alchemy steam runner | 27015/udp | 1 GB | ~10 GB | Steam A2S query |
+| [Day of Infamy](/docs/games/doi) | Alchemy steam runner | 27015/udp | 1 GB | ~13 GB | Steam A2S query |
+| [7 Days to Die](/docs/games/7dtd) | Alchemy steam runner | 26900/udp+tcp, 26901-26902/udp | 6 GB | ~17 GB | Steam A2S query |
+| [Unturned](/docs/games/unturned) | Alchemy steam runner | 27015/udp, 27016/udp | 2 GB | ~4 GB | Steam A2S query |
+| [Barotrauma](/docs/games/barotrauma) | Alchemy steam runner | 27015/udp, 27016/udp | 2 GB | ~2 GB | Steam A2S query |
 
-Counter-Strike 1.6, Killing Floor 2 and Core Keeper come from community
-templates. They run in Alchemy's steam runner image, which installs the
-dedicated server with SteamCMD on the first start.
+The games on Alchemy's steam runner, from Counter-Strike 1.6 down, come from
+community templates. The steam runner image installs the dedicated server with
+SteamCMD on the first start.
 
 ## Shared concepts
 
@@ -50,19 +61,24 @@ dedicated server with SteamCMD on the first start.
   Minecraft, `quit` for Source games, `exit` for Terraria). If the game doesn't
   exit in time, the agent sends SIGTERM. Games that read no console commands (Rust, Valheim,
   Palworld, Satisfactory and Project Zomboid) get SIGTERM right away and up to 120
-  seconds to save. Killing Floor 2 and Core Keeper read no console commands
-  either: they get a stop signal right away and up to 30 seconds. **Kill** stops the container right away.
+  seconds to save. Killing Floor 2, Core Keeper, 7 Days to Die and Barotrauma read no
+  console commands either: they get a stop signal right away and up to 30
+  seconds. Unturned gets `shutdown`. **Kill** stops the container right away.
 - **Firewall.** Only the game's public ports are opened on the Hetzner Firewall.
   RCON for Minecraft Java is bound to `127.0.0.1` on the VM. For TF2 and CS2 the
   RCON port is the same as the game port (27015/tcp), so the platform generates a
   random RCON password and refuses weak ones. For Garry's Mod, Left 4 Dead 2, Rust,
-  Valheim, Palworld, Terraria, Satisfactory and Project Zomboid, RCON and other
-  admin ports are bound to `127.0.0.1` on the VM. See [Security](/docs/security).
+  Valheim, Palworld, Terraria, Satisfactory, Project Zomboid and the Source
+  games on the steam runner, RCON and other admin ports are bound to
+  `127.0.0.1` on the VM. See [Security](/docs/security).
 - **Recommended plans.** Each game has one recommended plan, marked in the deploy
   wizard and on the pricing page: Medium for Minecraft Java and TF2, Small for
   Bedrock, Large for CS2, Small for Garry's Mod, Left 4 Dead 2,
-  Terraria, Counter-Strike 1.6 and Core Keeper, Large for Killing Floor 2, Medium for Rust, Valheim and Project Zomboid, and Large for Palworld
-  and Satisfactory. Plans are always listed cheapest first.
+  Terraria, Counter-Strike 1.6, Core Keeper, Counter-Strike: Source, Day of
+  Defeat: Source, Half-Life 2: Deathmatch, Left 4 Dead, Fistful of Frags,
+  Unturned and Barotrauma, Medium for Rust, Valheim, Project Zomboid,
+  Insurgency, Day of Infamy and 7 Days to Die, and Large for Killing Floor 2,
+  Palworld, Satisfactory and Black Mesa (for its 33 GB of files). Plans are always listed cheapest first.
 
 <Callout type="warn" title="Player counts and auto-sleep">
   Auto-sleep needs a player count. Minecraft Java reports one through Server

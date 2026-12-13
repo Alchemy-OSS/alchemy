@@ -1,0 +1,87 @@
+---
+title: Left 4 Dead
+description: The first Left 4 Dead, co-op campaigns or versus as the infected, with server.cfg, run by Alchemy's steam runner from a community template.
+icon: Biohazard
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Left 4 Dead server (SRCDS): four survivors fight through the
+campaigns together, or two teams play versus as survivors and infected. The game
+comes from a community template, made from the Left 4 Dead egg of
+[pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="l4d" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 222840), about 9 GB. Expect up to
+about 20 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`l4d-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start Left 4 Dead and open the developer console.
+</Step>
+<Step>
+Type `connect <address>` and press Enter.
+</Step>
+</Steps>
+
+If the server turns away direct connections, add
+`sv_allow_lobby_connect_only 0` to `server.cfg` and restart it.
+
+## Ports
+
+<GamePorts game="l4d" />
+
+RCON uses TCP 27015 and is bound to `127.0.0.1` on the VM, so it is not reachable
+from the internet.
+
+## Startup variables
+
+<GameVariables game="l4d" />
+
+The server name and RCON password are not startup variables. Set `hostname` and
+`rcon_password` in `server.cfg`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has a shortcut for the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `left4dead/cfg/server.cfg` | Server settings, run when a map loads |
+
+Add-ons and custom campaigns go in `left4dead/addons`.
+
+## Console and stop
+
+The console takes server commands, such as `changelevel l4d_farm01_hilltop` or
+`kick`. **Stop** sends `quit` to the console, and the server shuts down. Left 4
+Dead has no world save, so a stop loses nothing but the running round. **Kill**
+stops the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works. With the [Static IP add-on](/docs/static-ip), players can wake a sleeping
+server by joining it. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it. Add-ons are installed by uploading their files.
+- **Start detection.** The panel waits for the line
+  `Connection to Steam servers successful.` in the console. If the server is up
+  but the panel still shows _Starting_, check the console and tell support.

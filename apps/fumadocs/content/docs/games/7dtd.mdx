@@ -1,0 +1,90 @@
+---
+title: 7 Days to Die
+description: Open world zombie survival with crafting and base building, run by Alchemy's steam runner from a community template. Settings live in serverconfig.xml.
+icon: Skull
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated 7 Days to Die server: scavenge, craft and build a base, and
+hold it when the horde comes every seventh night. The game comes from a
+community template, made from the 7 Days to Die egg of
+[pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="7dtd" />
+
+## Plan and first boot
+
+The recommended plan is **Medium**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 294420), about 17 GB. Expect the
+first start to take up to about 45 minutes. Later starts only check for
+updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`7dtd-abc123.%GAME_DNS_ZONE%:26900` or `203.0.113.10:26900`.
+</Step>
+<Step>
+Start 7 Days to Die and choose **Join A Game**, then **Connect To IP**.
+</Step>
+<Step>
+Enter the address and port, and the server password if you set one.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="7dtd" />
+
+## Startup variables
+
+<GameVariables game="7dtd" />
+
+The launch line sets the game port, the player limit and the difficulty, and
+turns off the web control panel and telnet. These values replace the same
+settings in `serverconfig.xml`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has a shortcut for the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `serverconfig.xml` | Server name, password, world, game rules |
+
+Stop the server before you edit it, then start it again. Saved worlds are in
+`.local/share/7DaysToDie/Saves`.
+
+## Stop and save
+
+7 Days to Die reads no console commands, so the panel shows its output without
+a command field. **Stop** sends the server a stop signal and gives it up to 60
+seconds to shut down. **Kill** stops the container right away and can lose
+progress since the last save.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query (UDP 26900),
+so auto sleep works. Players can't wake a sleeping server by joining it: wake it
+from the panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it. Mods are installed by uploading their files into `Mods`.
+- **Large install.** The server takes about 17 GB on your volume, and the world
+  grows as players explore.
+- **`serverconfig.xml` is a game file.** A game update that ships a new version
+  of it replaces yours. Keep a copy of your changes.
+- **No console commands.** Change settings in `serverconfig.xml`.
+- **At most 64 players.**
+- **Start detection.** The panel waits for the line `StartGame done` or
+  `GameServer.LogOn successful` in the console. If the server is up but the
+  panel still shows _Starting_, check the console and tell support.

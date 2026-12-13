@@ -5,7 +5,7 @@
   "family": "generic",
   "firstBootMinutes": 45,
   "id": "7dtd",
-  "installSizeGb": 15,
+  "installSizeGb": 17,
   "joinHint": "In the game choose Join A Game, then Connect To IP, and enter this address and port.",
   "minMemoryMb": 6144,
   "name": "7 Days to Die",

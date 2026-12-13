@@ -21,8 +21,26 @@ const LIVE_GAME_IDS = [
 	"project-zomboid",
 ];
 
-/** The template games whose boot test passed (run e5-run1, 12 Dec 2026). */
-const PASSED_TEMPLATE_IDS = ["cs16", "kf2", "core-keeper"];
+/**
+ * The template games whose boot test passed: run e5-run1 (12 Dec 2026),
+ * then batch 1 runs b1r2, b1r3 and b1r3-baro (13 Dec 2026).
+ */
+const PASSED_TEMPLATE_IDS = [
+	"cs16",
+	"kf2",
+	"core-keeper",
+	"css",
+	"dods",
+	"hl2dm",
+	"l4d",
+	"black-mesa",
+	"fof",
+	"insurgency",
+	"doi",
+	"7dtd",
+	"unturned",
+	"barotrauma",
+];
 
 describe("passed games", () => {
 	test("the passed list is the twelve live games and the passed templates", () => {
@@ -52,7 +70,7 @@ describe("passed games", () => {
 			expect(isPassedGame(id)).toBe(passed);
 			expect(getOfferedGame(id)?.id).toBe(passed ? id : undefined);
 		}
-		expect(OFFERED_GAME_LIST.map((game) => game.id)).not.toContain("css");
+		expect(OFFERED_GAME_LIST.map((game) => game.id)).not.toContain("zps");
 	});
 
 	test("unknown ids are not passed", () => {

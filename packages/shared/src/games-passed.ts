@@ -30,6 +30,17 @@ export const PASSED_GAME_IDS = [
 	"cs16",
 	"kf2",
 	"core-keeper",
+	"css",
+	"dods",
+	"hl2dm",
+	"l4d",
+	"black-mesa",
+	"fof",
+	"insurgency",
+	"doi",
+	"7dtd",
+	"unturned",
+	"barotrauma",
 ] as const;
 export type PassedGameId = (typeof PASSED_GAME_IDS)[number];
 
