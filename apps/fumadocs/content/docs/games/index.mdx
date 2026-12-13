@@ -70,11 +70,33 @@ container's stdin and stdout attached so the console works.
 | [Base Defense](/docs/games/base-defense) | Alchemy steam runner | 27015/udp | 0.5 GB | ~1 GB | Steam A2S query |
 | [Jabroni Brawl: Episode 3](/docs/games/jabroni-brawl) | Alchemy steam runner | 27015/udp | 2 GB | ~8 GB | Steam A2S query |
 | [Warfork](/docs/games/warfork) | Alchemy steam runner | 44400/udp | 1 GB | ~1 GB | not reported |
+| [Age of Chivalry](/docs/games/aoc) | Alchemy steam runner | 27015/udp | 1 GB | ~6 GB | Steam A2S query |
+| [Arma Reforger](/docs/games/arma-reforger) | `ghcr.io/acemod/arma-reforger` | 2001/udp, 17777/udp | 6 GB | ~12 GB | Steam A2S query |
+| [Operation: Harsh Doorstop](/docs/games/harsh-doorstop) | Alchemy steam runner | 7777/udp, 27005/udp | 4 GB | ~9 GB | Steam A2S query |
+| [Nuclear Option](/docs/games/nuclear-option) | Alchemy steam runner | 7777/udp, 7778/udp | 4 GB | ~3 GB | Steam A2S query |
+| [Survive the Nights](/docs/games/survive-the-nights) | Alchemy steam runner | 7950/udp, 7951/udp | 4 GB | ~4 GB | Steam A2S query |
+| [Project CARS](/docs/games/project-cars) | Alchemy steam runner | 27015/udp+tcp, 8766/udp, 27016/udp | 1 GB | ~1 GB | Steam A2S query |
+| [Natural Selection 2: Combat](/docs/games/ns2-combat) | Alchemy steam runner | 27015/udp, 27016/udp | 3 GB | ~11 GB | Steam A2S query |
+| [StickyBots](/docs/games/stickybots) | Alchemy steam runner | 27015/udp | 2 GB | ~1 GB | Steam A2S query |
+| [Xonotic](/docs/games/xonotic) | `ich777/xonotic` | 26000/udp | 1 GB | ~1 GB | not reported |
+| [Urban Terror](/docs/games/urbanterror) | `ich777/urbanterror` | 27960/udp | 0.5 GB | ~1 GB | not reported |
+| [CS2D](/docs/games/cs2d) | `ich777/cs2dserver` | 36963/udp | 0.5 GB | ~1 GB | not reported |
+| [Multi Theft Auto: San Andreas](/docs/games/mta) | `ich777/mtaserver` | 22003/udp, 22005/tcp, 22126/udp | 1 GB | ~1 GB | not reported |
+| [OpenTTD](/docs/games/openttd) | `ich777/openttdserver` | 3979/tcp+udp | 1 GB | ~1 GB | not reported |
+| [Freeciv](/docs/games/freeciv) | `hairyhenderson/freeciv` | 5556/tcp | 0.5 GB | ~1 GB | not reported |
+| [TES3MP (Morrowind Multiplayer)](/docs/games/tes3mp) | `ich777/docker-openmw-tes3mp` | 25565/udp | 1 GB | ~1 GB | not reported |
+| [Neverwinter Nights: Enhanced Edition](/docs/games/nwn) | `beamdog/nwserver` | 5121/udp | 1 GB | ~1 GB | not reported |
+| [Skyrim Together Reborn](/docs/games/skyrim-together) | `tiltedphoques/st-reborn-server` | 10578/udp | 0.5 GB | ~1 GB | not reported |
+| [Veloren](/docs/games/veloren) | `registry.gitlab.com/veloren/veloren/server-cli` | 14004/tcp | 2 GB | ~2 GB | not reported |
 
 The games from Counter-Strike 1.6 down come from community templates. Most run
 on Alchemy's steam runner, whose image installs the dedicated server with
 SteamCMD on the first start. OpenArena, Red Eclipse, Factorio, Mindustry,
-Luanti and Vintage Story run in community images that already hold the server.
+Luanti and Vintage Story run in community images that already hold the server,
+and so do Freeciv and the official images for Neverwinter Nights, Skyrim
+Together and Veloren. Arma Reforger, Xonotic, Urban Terror, CS2D, MTA:SA,
+OpenTTD and TES3MP run in community images that download the server into your
+volume on the first start.
 
 ## Shared concepts
 
@@ -93,8 +115,9 @@ Luanti and Vintage Story run in community images that already hold the server.
   _Starting_ to _Running_.
 - **Graceful stop.** **Stop** first sends the game's stop command (`stop` for
   Minecraft and Necesse, `quit` for the Source and GoldSrc games, Quake Live,
-  OpenArena and Warfork, `exit` for Terraria, `shutdown` for Unturned, `/stop`
-  for Avorion). If the game doesn't exit in time, the agent sends SIGTERM.
+  OpenArena and Warfork, `exit` for Terraria and Neverwinter Nights, `shutdown`
+  for Unturned, `/stop` for Avorion, `/quit` for Skyrim Together, `shutdown
+  immediate` for Veloren). If the game doesn't exit in time, the agent sends SIGTERM.
   Half-Life Deathmatch: Source, BrainBread 2 and Dystopia ignore `quit`, so they
   stop on SIGTERM after about 30 seconds, and IOSoccer and Action: Source after
   about 60 seconds. Games that read no console commands (Rust, Valheim,
@@ -105,6 +128,10 @@ Luanti and Vintage Story run in community images that already hold the server.
   Eclipse up to 10 seconds. The same goes for ARK (up to 90 seconds), VEIN,
   Rising World, Day of Dragons and Vintage Story (up to 60 seconds), Chivalry
   and Luanti (up to 30 seconds), and Factorio and Mindustry (up to 10 seconds).
+  Arma Reforger, Operation: Harsh Doorstop, Nuclear Option and Survive the
+  Nights get up to 60 seconds, Project CARS and StickyBots up to 30 seconds, and
+  NS2: Combat, Xonotic, Urban Terror, CS2D, MTA:SA, OpenTTD, Freeciv and TES3MP
+  up to 10 seconds.
   **Kill** stops the container right away.
 - **Firewall.** Only the game's public ports are opened on the Hetzner Firewall.
   RCON for Minecraft Java is bound to `127.0.0.1` on the VM. For TF2 and CS2 the
@@ -114,13 +141,14 @@ Luanti and Vintage Story run in community images that already hold the server.
   too. Base Defense and Warfork also take RCON on the game port, but keep it off
   until you set a password in their config file. For Garry's Mod, Left 4 Dead
   2, Rust, Valheim, Palworld, Terraria, Satisfactory, Project Zomboid, ARK,
-  Rising World and the Source games on the steam runner, RCON and other admin
-  ports are bound to `127.0.0.1` on the VM. See [Security](/docs/security).
+  Rising World, Arma Reforger and the Source games on the steam runner, RCON
+  and other admin ports are bound to `127.0.0.1` on the VM. See [Security](/docs/security).
 - **Recommended plans.** Each game has one recommended plan, marked in the deploy
   wizard and on the pricing page: Medium for Minecraft Java, TF2, Rust, Valheim,
   Project Zomboid, Insurgency, Day of Infamy, 7 Days to Die, VEIN, Rising World,
-  Vintage Story and Day of Dragons, Large for CS2, Killing Floor 2, Palworld,
-  Satisfactory, and for their large files Black Mesa (33 GB), ARK (25 GB) and
+  Vintage Story, Day of Dragons, Operation: Harsh Doorstop, Nuclear Option,
+  Survive the Nights and NS2: Combat, Large for CS2, Killing Floor 2, Palworld,
+  Satisfactory, Arma Reforger, and for their large files Black Mesa (33 GB), ARK (25 GB) and
   Military Conflict: Vietnam (26 GB), and Small for every other game. Plans are
   always listed cheapest first.
 
@@ -130,6 +158,7 @@ Luanti and Vintage Story run in community images that already hold the server.
   A2S query. Bedrock doesn't report players, so a Bedrock server never
   auto-sleeps. You can still put it to sleep by hand. Palworld, Terraria,
   Satisfactory, OpenArena, Red Eclipse, Necesse, Factorio, Mindustry, Luanti,
-  Vintage Story and Warfork don't report players either, so they never go to
-  sleep on their own. Valheim reports players only while it is listed publicly.
+  Vintage Story, Warfork, Xonotic, Urban Terror, CS2D, MTA:SA, OpenTTD,
+  Freeciv, TES3MP, Neverwinter Nights, Skyrim Together and Veloren don't report
+  players either, so they never go to sleep on their own. Valheim reports players only while it is listed publicly.
 </Callout>

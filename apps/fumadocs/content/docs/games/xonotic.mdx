@@ -1,0 +1,91 @@
+---
+title: Xonotic
+description: The fast free arena shooter in the spirit of Quake and Unreal Tournament, with deathmatch, CTF and clan arena, using the ich777/xonotic image.
+icon: Zap
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Xonotic server: fast movement, a weapon for every situation
+and modes like deathmatch, capture the flag and clan arena. Xonotic is free, so
+anyone can join. It is light on memory. The game comes from a community
+template that Alchemy wrote for the ich777/xonotic image.
+
+<GameFacts game="xonotic" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [ich777/docker-xonotic-server](https://github.com/ich777/docker-xonotic-server).
+Game docs: [xonotic.org](https://xonotic.org/).
+
+## Plan and first boot
+
+The recommended plan is **Small**. The image holds only a start script: on the
+first start it downloads Xonotic 0.8.6 into your volume, about 1 GB. Expect up
+to about 10 minutes. Later starts use the files already there.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`xonotic-abc123.%GAME_DNS_ZONE%:26000` or `203.0.113.10:26000`.
+</Step>
+<Step>
+Start Xonotic and choose **Multiplayer**.
+</Step>
+<Step>
+Enter the address in the address field and choose **Join**.
+</Step>
+</Steps>
+
+The server is listed publicly, so players can also find it by name in the
+server list.
+
+## Ports
+
+<GamePorts game="xonotic" />
+
+Xonotic uses UDP 26000 only, for play and the server list.
+
+## Startup variables
+
+Xonotic has no startup variables. Set the server name, player limit, password
+and game mode in `data/server.cfg`.
+
+## Config files
+
+The file manager root is the Xonotic folder. The panel has a shortcut for the
+settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `data/server.cfg` | `hostname`, `maxplayers`, `g_password`, the game mode and other server settings |
+
+The image creates `data/server.cfg` on the first start and names the server
+`Xonotic Docker`. Stop the server before you edit the file, then start it
+again. Custom maps (`.pk3` files) go in `data`.
+
+## Stop
+
+The server takes no commands from the panel console, so the panel shows its
+output without a command field. **Stop** sends the server a stop signal and
+gives it up to 10 seconds to shut down. Xonotic has no world save, so a stop
+loses nothing but the running match. **Kill** stops the container right away.
+
+## Sleep and wake
+
+Xonotic does not report a player count to the panel, so **it never goes to
+sleep on its own**, and players cannot wake a sleeping Xonotic server by
+joining. Put it to sleep by hand from the panel, the mobile app or the API when
+your group is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The panel has no Mods tab or player actions for
+  Xonotic. Add maps by uploading their files.
+- **No console commands.** Change settings in `data/server.cfg`.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for the line `Server listening on
+  address` in the console. If the server is up but the panel still shows
+  _Starting_, check the console and tell support.

@@ -1,0 +1,53 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "data/server.cfg"
+    }
+  ],
+  "consoleInput": false,
+  "description": "A fast free arena shooter in the spirit of Quake and Unreal Tournament: deathmatch, CTF, clan arena and more.",
+  "docsUrl": "https://xonotic.org/",
+  "family": "generic",
+  "firstBootMinutes": 10,
+  "id": "xonotic",
+  "installSizeGb": 1,
+  "joinHint": "In Xonotic, choose Multiplayer, enter this address in the address field and choose Join.",
+  "minMemoryMb": 1024,
+  "name": "Xonotic",
+  "ports": [
+    {
+      "name": "game",
+      "port": 26000,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/serverdata/serverfiles",
+    "env": {
+      "GAME_PARAMS": "+sv_public 1",
+      "GAME_VERSION": "0.8.6"
+    },
+    "fileOwner": "99:100",
+    "image": "ich777/xonotic@sha256:399dda38fdcd6c726b558c432141c58269c5040d7997291f55286020026db52d",
+    "imageTag": "ich777/xonotic:latest",
+    "kind": "image"
+  },
+  "shortName": "Xonotic",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/ich777/docker-xonotic-server",
+      "https://xonotic.org/"
+    ]
+  },
+  "startedPattern": "Server listening on address",
+  "stop": {
+    "signal": "TERM"
+  },
+  "tier": "community",
+  "variables": []
+}

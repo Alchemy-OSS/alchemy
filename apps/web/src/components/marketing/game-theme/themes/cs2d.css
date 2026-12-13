@@ -1,0 +1,167 @@
+/*
+ * Theme of the CS2D page: cool stone tiles, slate walls and wooden crates
+ * seen from above, with the terrorist red of the round and a counter-terrorist
+ * blue player. Day is a bright map, night the same map in shadow with only
+ * the player's view cone lit.
+ */
+
+html:has([data-game-page="cs2d"]),
+[data-game-card="cs2d"] {
+	--background: #f4f4f1;
+	--foreground: #17191c;
+	--card: #eaeae5;
+	--card-foreground: #17191c;
+	--popover: #f4f4f1;
+	--popover-foreground: #17191c;
+	--primary: #b3202b;
+	--primary-foreground: #ffffff;
+	--secondary: #e3e3dd;
+	--secondary-foreground: #17191c;
+	--muted: #e6e6e0;
+	--muted-foreground: #585c62;
+	--accent: #dfdfd8;
+	--accent-foreground: #17191c;
+	--border: #d2d2ca;
+	--input: #c2c2b9;
+	--ring: #b3202b;
+}
+html.dark:has([data-game-page="cs2d"]),
+.dark [data-game-card="cs2d"] {
+	--background: #0b0c0e;
+	--foreground: #ecedef;
+	--card: #15171a;
+	--card-foreground: #ecedef;
+	--popover: #15171a;
+	--popover-foreground: #ecedef;
+	--primary: #ff5f5f;
+	--primary-foreground: #1f0405;
+	--secondary: #1d2024;
+	--secondary-foreground: #ecedef;
+	--muted: #1a1c20;
+	--muted-foreground: #a2a7ae;
+	--accent: #212429;
+	--accent-foreground: #ecedef;
+	--border: #2a2e33;
+	--input: #373c42;
+	--ring: #ff5f5f;
+}
+
+[data-game-theme="cs2d"] {
+	--game-display:
+		var(--font-game-cs2d), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#eef0ef 40%,
+		#e2e7ea 66%,
+		#d0dae2 86%,
+		#bfccd8 100%
+	);
+
+	--cs2d-star: transparent;
+	--cs2d-sun: #fffaf0;
+	--cs2d-sun-halo: rgb(255 246 226 / 0.6);
+	--cs2d-cloud: rgb(255 255 255 / 0.7);
+	--cs2d-ground: #d9d5c8;
+	--cs2d-pave: #c4c8cb;
+	--cs2d-grid: #b4b0a3;
+	--cs2d-site: #b3202b;
+	--cs2d-site-fill: rgb(179 32 43 / 0.12);
+	--cs2d-scorch: rgb(40 34 30 / 0.22);
+	--cs2d-wall: #6b7787;
+	--cs2d-wall-side: #56616f;
+	--cs2d-wall-top: #a3adb9;
+	--cs2d-house: #8e97a2;
+	--cs2d-house-side: #747d88;
+	--cs2d-roof: #b9bfc6;
+	--cs2d-crate: #a8743e;
+	--cs2d-crate-side: #8a5c2e;
+	--cs2d-crate-top: #c8955a;
+	--cs2d-crate-mark: #6e4520;
+	--cs2d-gun: #2b2b2e;
+	--cs2d-bomb-light: #e0242f;
+	--cs2d-fog: rgb(28 36 52 / 0.16);
+	--cs2d-cone: rgb(255 255 255 / 0.2);
+	--cs2d-tracer: #e8a020;
+	--cs2d-shadow: rgb(20 24 30 / 0.25);
+	--cs2d-team: #2f5fbf;
+	--cs2d-team-dark: #1d3c7a;
+}
+.dark [data-game-theme="cs2d"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0d0f12 40%,
+		#11151a 66%,
+		#161c23 86%,
+		#1b232c 100%
+	);
+
+	--cs2d-star: #e2e6ec;
+	--cs2d-sun: #d9dee6;
+	--cs2d-sun-halo: rgb(200 215 235 / 0.1);
+	--cs2d-cloud: rgb(200 215 235 / 0.06);
+	--cs2d-ground: #34363a;
+	--cs2d-pave: #3d4247;
+	--cs2d-grid: #2a2c30;
+	--cs2d-site: #ff5f5f;
+	--cs2d-site-fill: rgb(255 95 95 / 0.14);
+	--cs2d-scorch: rgb(0 0 0 / 0.4);
+	--cs2d-wall: #3b4452;
+	--cs2d-wall-side: #2c333e;
+	--cs2d-wall-top: #556072;
+	--cs2d-house: #252a31;
+	--cs2d-house-side: #1c2026;
+	--cs2d-roof: #323840;
+	--cs2d-crate: #6e4c2c;
+	--cs2d-crate-side: #553a21;
+	--cs2d-crate-top: #8a6038;
+	--cs2d-crate-mark: #3a2614;
+	--cs2d-gun: #0e0e10;
+	--cs2d-bomb-light: #ff4040;
+	--cs2d-fog: rgb(4 6 10 / 0.72);
+	--cs2d-cone: rgb(255 232 170 / 0.1);
+	--cs2d-tracer: #ffd36b;
+	--cs2d-shadow: rgb(0 0 0 / 0.45);
+	--cs2d-team: #4f86ff;
+	--cs2d-team-dark: #2a4f9e;
+}
+
+[data-game-theme="cs2d"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 800;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+/* A raised tile: square, lit on its top and left edges, shaded below. */
+[data-game-theme="cs2d"] .game-button {
+	padding-inline: 1.9rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	border-radius: 0;
+	box-shadow:
+		inset 3px 3px 0 rgb(255 255 255 / 0.28),
+		inset -3px -3px 0 color-mix(in oklch, var(--primary) 58%, black);
+	transition: transform 100ms ease-out;
+}
+[data-game-theme="cs2d"] .game-button:active {
+	box-shadow:
+		inset 3px 3px 0 color-mix(in oklch, var(--primary) 58%, black),
+		inset -3px -3px 0 rgb(255 255 255 / 0.2);
+	transform: translate(1px, 1px);
+}
+
+/* A row of floor tiles: six red, then three stone. */
+[data-game-theme="cs2d"] .game-rule {
+	width: 106px;
+	height: 10px;
+	background:
+		repeating-linear-gradient(to right, transparent 0 10px, var(--background) 10px 12px),
+		linear-gradient(to right, var(--primary) 0 70px, var(--cs2d-wall-top) 70px 100%);
+}

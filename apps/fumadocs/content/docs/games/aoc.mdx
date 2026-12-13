@@ -1,0 +1,90 @@
+---
+title: Age of Chivalry
+description: The free medieval melee Source mod that led to Chivalry, with swords, axes, bows and siege objectives, run by Alchemy's steam runner from a community template.
+icon: Sword
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Age of Chivalry server (SRCDS): the free Source mod that
+came before Chivalry: Medieval Warfare, with swords, axes, bows and team
+objective battles. The game comes from a community template that Alchemy wrote,
+based on Valve's
+[Source Dedicated Server](https://developer.valvesoftware.com/wiki/Source_Dedicated_Server)
+notes.
+
+<GameFacts game="aoc" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 17515), about 6 GB. Expect up to
+about 15 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`aoc-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start Age of Chivalry, open the server browser and choose **Favorites**.
+</Step>
+<Step>
+Choose **Add a Server**, enter the address and join the server from the list.
+Or open the console and type `connect <address>`.
+</Step>
+</Steps>
+
+Age of Chivalry is free on Steam, so anyone can join without buying a game.
+
+## Ports
+
+<GamePorts game="aoc" />
+
+The game and the Steam query use UDP 27015. RCON on TCP 27015 is bound to
+`127.0.0.1` on the VM, so it is not reachable from the internet.
+
+## Startup variables
+
+<GameVariables game="aoc" />
+
+The server name and passwords are not startup variables. Set `hostname`,
+`sv_password` and `rcon_password` in `server.cfg`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has shortcuts for the config files:
+
+| Path | What it holds |
+| --- | --- |
+| `ageofchivalry/cfg/server.cfg` | Server settings, run when a map loads |
+| `ageofchivalry/cfg/mapcycle.txt` | The maps the server plays in turn |
+
+Custom maps go in `ageofchivalry/maps`.
+
+## Console and stop
+
+The console takes server commands, such as `changelevel` or `kick`.
+**Stop** sends `quit` to the console, and the server shuts down within a few
+seconds. The game has no world save, so a stop loses nothing but the running
+round. **Kill** stops the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works. Players can't wake a sleeping server by joining it: wake it from the
+panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **Start detection.** The panel shows the server as running once it answers
+  the Steam A2S query, or prints `gameserver Steam ID` or
+  `Connection to Steam servers successful` in the console. If the server is up
+  but the panel still shows _Starting_, check the console and tell support.

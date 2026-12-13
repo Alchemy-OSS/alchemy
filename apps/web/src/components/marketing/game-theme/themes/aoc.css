@@ -1,0 +1,188 @@
+/*
+ * Theme of the Age of Chivalry page: moor heather, slate and river grey, with
+ * the oxblood of a war pennant. Day is a cold, misty morning on the highland
+ * moor, night the same bridge lit by braziers and a fire in the ruin.
+ */
+
+html:has([data-game-page="aoc"]),
+[data-game-card="aoc"] {
+	--background: #f0efea;
+	--foreground: #1c1b19;
+	--card: #e6e4dd;
+	--card-foreground: #1c1b19;
+	--popover: #f0efea;
+	--popover-foreground: #1c1b19;
+	--primary: #7a1f2b;
+	--primary-foreground: #ffffff;
+	--secondary: #e0ded6;
+	--secondary-foreground: #1c1b19;
+	--muted: #e3e1da;
+	--muted-foreground: #57544d;
+	--accent: #e0ded6;
+	--accent-foreground: #1c1b19;
+	--border: #d1cec5;
+	--input: #c1beb4;
+	--ring: #7a1f2b;
+}
+html.dark:has([data-game-page="aoc"]),
+.dark [data-game-card="aoc"] {
+	--background: #101214;
+	--foreground: #ebe9e4;
+	--card: #191b1e;
+	--card-foreground: #ebe9e4;
+	--popover: #191b1e;
+	--popover-foreground: #ebe9e4;
+	--primary: #e8836f;
+	--primary-foreground: #1e0705;
+	--secondary: #212428;
+	--secondary-foreground: #ebe9e4;
+	--muted: #1d1f23;
+	--muted-foreground: #a7a59f;
+	--accent: #212428;
+	--accent-foreground: #ebe9e4;
+	--border: #2b2e33;
+	--input: #383c42;
+	--ring: #e8836f;
+}
+
+[data-game-theme="aoc"] {
+	--game-display:
+		var(--font-game-aoc), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e3e5e2 40%,
+		#d2d7d4 70%,
+		#c4ccc7 100%
+	);
+
+	--aoc-star: transparent;
+	--aoc-sun: #f7f6ef;
+	--aoc-sun-halo: rgb(250 250 244 / 0.5);
+	--aoc-cloud: rgb(255 255 255 / 0.55);
+	--aoc-crow: #3a3a3c;
+	--aoc-peak: #a3aca9;
+	--aoc-peak-snow: #eceeeb;
+	--aoc-moor-far: #8b906e;
+	--aoc-mist: rgb(246 247 243 / 0.6);
+	--aoc-crag: #7e7b6f;
+	--aoc-crag-shade: #636055;
+	--aoc-stone: #aaa598;
+	--aoc-stone-shade: #878270;
+	--aoc-lit: #45433d;
+	--aoc-spear: #5a4634;
+	--aoc-pennant: #8a2430;
+	--aoc-fire: #d9662e;
+	--aoc-fire-halo: transparent;
+	--aoc-river: #8fa3a8;
+	--aoc-river-light: #c8d5d7;
+	--aoc-bridge: #9c9687;
+	--aoc-bridge-shade: #7a7466;
+	--aoc-brazier: #3a3530;
+	--aoc-brazier-halo: transparent;
+	--aoc-flame: #c9773c;
+	--aoc-moor: #7d7559;
+	--aoc-standing-stone: #908c81;
+	--aoc-palisade: #7a6248;
+	--aoc-palisade-dark: #5a4634;
+	--aoc-heather: #876878;
+	--aoc-front: #2b2a22;
+	--aoc-rock: #4b4941;
+	--aoc-spear-tip: #9aa0a3;
+	--aoc-shield-a: #2f4f8a;
+	--aoc-shield-b: #8a2430;
+	--aoc-shield-rim: #6e675a;
+	--aoc-wheel: #5a4634;
+}
+.dark [data-game-theme="aoc"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#13161b 40%,
+		#1a1f27 70%,
+		#232a33 100%
+	);
+
+	--aoc-star: #e6e8ea;
+	--aoc-sun: #e2e5e3;
+	--aoc-sun-halo: rgb(215 225 230 / 0.12);
+	--aoc-cloud: rgb(90 100 115 / 0.3);
+	--aoc-crow: #08090b;
+	--aoc-peak: #262c32;
+	--aoc-peak-snow: #59616a;
+	--aoc-moor-far: #1d2119;
+	--aoc-mist: rgb(120 135 150 / 0.14);
+	--aoc-crag: #23221f;
+	--aoc-crag-shade: #191816;
+	--aoc-stone: #3a3833;
+	--aoc-stone-shade: #2a2925;
+	--aoc-lit: #ffb85a;
+	--aoc-spear: #1e1914;
+	--aoc-pennant: #6a1e28;
+	--aoc-fire: #ff7a3a;
+	--aoc-fire-halo: rgb(255 120 60 / 0.32);
+	--aoc-river: #222c33;
+	--aoc-river-light: #5a6e7a;
+	--aoc-bridge: #34322d;
+	--aoc-bridge-shade: #262420;
+	--aoc-brazier: #121110;
+	--aoc-brazier-halo: rgb(255 170 80 / 0.3);
+	--aoc-flame: #ffb04a;
+	--aoc-moor: #1f1c16;
+	--aoc-standing-stone: #2e2d29;
+	--aoc-palisade: #2b241c;
+	--aoc-palisade-dark: #1e1914;
+	--aoc-heather: #2a1f27;
+	--aoc-front: #0b0b09;
+	--aoc-rock: #151513;
+	--aoc-spear-tip: #4a4e52;
+	--aoc-shield-a: #1d2e4f;
+	--aoc-shield-b: #4a1820;
+	--aoc-shield-rim: #2a2722;
+	--aoc-wheel: #1e1914;
+}
+
+[data-game-theme="aoc"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.05;
+	letter-spacing: 0.01em;
+}
+
+/* A war pennant: square at the hoist, a swallowtail at the fly, an iron band
+   along the base. */
+[data-game-theme="aoc"] .game-button {
+	padding-inline: 1.7rem 2.4rem;
+	font-family: var(--game-display);
+	font-size: 18px;
+	font-weight: 400;
+	letter-spacing: 0.04em;
+	border-radius: 0;
+	box-shadow:
+		inset 6px 0 0 color-mix(in oklch, var(--primary) 55%, black),
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 65%, black);
+	clip-path: polygon(
+		0 0,
+		100% 0,
+		calc(100% - 12px) 50%,
+		100% 100%,
+		0 100%
+	);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="aoc"] .game-button:active {
+	transform: translateY(2px);
+}
+
+/* A small pennant on its staff. */
+[data-game-theme="aoc"] .game-rule {
+	width: 90px;
+	height: 14px;
+	background:
+		linear-gradient(var(--foreground), var(--foreground)) 0 0 / 6px 100%
+			no-repeat,
+		linear-gradient(var(--primary), var(--primary)) 6px 0 / 100% 100%
+			no-repeat;
+	clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
+}

@@ -1,0 +1,119 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings (written from the variables at each start)",
+      "path": "Configs/docker_generated.json"
+    }
+  ],
+  "consoleInput": false,
+  "description": "Bohemia's military sandbox on the Enfusion engine: Conflict and Game Master on Everon and Arland, for PC, Xbox and PlayStation players.",
+  "docsUrl": "https://community.bistudio.com/wiki/Arma_Reforger:Server_Hosting",
+  "family": "generic",
+  "firstBootMinutes": 40,
+  "id": "arma-reforger",
+  "installSizeGb": 12,
+  "joinHint": "In Arma Reforger, choose Multiplayer, then Direct Join, and enter this address and port.",
+  "minMemoryMb": 6144,
+  "name": "Arma Reforger",
+  "ports": [
+    {
+      "name": "game",
+      "port": 2001,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "query",
+      "port": 17777,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "rcon",
+      "port": 19999,
+      "protocol": "udp",
+      "public": false
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 17777,
+  "recommendedPlan": "blaze",
+  "runtime": {
+    "dataMountPath": "/reforger",
+    "env": {
+      "ARMA_PROFILE": "/reforger/profile",
+      "ARMA_WORKSHOP_DIR": "/reforger/workshop"
+    },
+    "extraMounts": [
+      {
+        "source": "Configs",
+        "target": "/reforger/Configs"
+      },
+      {
+        "source": "workshop",
+        "target": "/reforger/workshop"
+      }
+    ],
+    "fileOwner": "0:0",
+    "image": "ghcr.io/acemod/arma-reforger@sha256:beb50bcaebbc3b3124363ed1c0a5729b514493d72b3cadd52a204ade6105fecd",
+    "imageTag": "ghcr.io/acemod/arma-reforger:latest",
+    "kind": "image"
+  },
+  "shortName": "Reforger",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/acemod/docker-reforger",
+      "https://community.bistudio.com/wiki/Arma_Reforger:Server_Hosting"
+    ]
+  },
+  "startedPattern": "Server registered with address|Starting RPL server",
+  "stop": {
+    "signal": "TERM"
+  },
+  "stopTimeoutSeconds": 60,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "Alchemy",
+      "description": "The name in the server browser, one word without spaces.",
+      "key": "GAME_NAME",
+      "label": "Server name",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "role": "server-name",
+      "type": "string"
+    },
+    {
+      "default": "32",
+      "integer": true,
+      "key": "GAME_MAX_PLAYERS",
+      "label": "Max players",
+      "max": 128,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    },
+    {
+      "default": "",
+      "description": "Password to log in as admin in the game. A random one is generated when the server is created.",
+      "generate": "random32",
+      "key": "GAME_PASSWORD_ADMIN",
+      "label": "Admin password",
+      "minLength": 8,
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{7,63}$",
+      "patternMessage": "Use 8 to 64 letters, digits, _ and -, not starting with -",
+      "role": "rcon-password",
+      "type": "secret"
+    },
+    {
+      "default": "{ECC61978EDCC2B5A}Missions/23_Campaign.conf",
+      "description": "The scenario the server runs, as {GUID}Missions/name.conf. The default is Conflict on Everon.",
+      "key": "GAME_SCENARIO_ID",
+      "label": "Scenario",
+      "pattern": "^\\{[0-9A-F]{16}\\}Missions/[A-Za-z0-9_]{1,60}\\.conf$",
+      "patternMessage": "Use {GUID}Missions/name.conf",
+      "type": "string"
+    }
+  ]
+}

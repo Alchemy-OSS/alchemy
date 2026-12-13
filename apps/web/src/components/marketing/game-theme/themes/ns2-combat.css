@@ -1,0 +1,227 @@
+/*
+ * Theme of the NS2: Combat page: hot crimson and level-up gold on warm arena
+ * steel, with violet alien growth. Day is the core arena under full work
+ * lights, night the same ring in red combat light, the core and nest aglow.
+ */
+
+html:has([data-game-page="ns2-combat"]),
+[data-game-card="ns2-combat"] {
+	--background: #f7f2ee;
+	--foreground: #1e1416;
+	--card: #efe7e2;
+	--card-foreground: #1e1416;
+	--popover: #f7f2ee;
+	--popover-foreground: #1e1416;
+	--primary: #b0172a;
+	--primary-foreground: #ffffff;
+	--secondary: #ebe1db;
+	--secondary-foreground: #1e1416;
+	--muted: #ede4df;
+	--muted-foreground: #5f5052;
+	--accent: #ebe1db;
+	--accent-foreground: #1e1416;
+	--border: #dccdc6;
+	--input: #cdbcb5;
+	--ring: #b0172a;
+}
+html.dark:has([data-game-page="ns2-combat"]),
+.dark [data-game-card="ns2-combat"] {
+	--background: #110b0d;
+	--foreground: #f3e9ea;
+	--card: #1b1215;
+	--card-foreground: #f3e9ea;
+	--popover: #1b1215;
+	--popover-foreground: #f3e9ea;
+	--primary: #ff4d5a;
+	--primary-foreground: #1a0306;
+	--secondary: #241a1d;
+	--secondary-foreground: #f3e9ea;
+	--muted: #1f1619;
+	--muted-foreground: #b3a3a6;
+	--accent: #241a1d;
+	--accent-foreground: #f3e9ea;
+	--border: #30242a;
+	--input: #3d2f34;
+	--ring: #ff4d5a;
+}
+
+[data-game-theme="ns2-combat"] {
+	--game-display:
+		var(--font-game-ns2-combat), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#f2e9e4 40%,
+		#ebdcd4 68%,
+		#e3cbbf 100%
+	);
+
+	--nsc-truss: #a89a96;
+	--nsc-lamp: #fff6dc;
+	--nsc-beam: rgb(255 222 150 / 0.3);
+	--nsc-spark: #e3a32a;
+	--nsc-badge: #c22a33;
+	--nsc-badge-mark: #ffe3a1;
+	--nsc-wall-far: #dccbc4;
+	--nsc-wall-deep: #cdb8b1;
+	--nsc-wall-rib: #bea69e;
+	--nsc-wall-band: #c4aca4;
+	--nsc-wall-dark: #8e7670;
+	--nsc-red: #d42a36;
+	--nsc-door: #b9a8a2;
+	--nsc-core-halo: rgb(255 196 84 / 0.32);
+	--nsc-core-shell: #8a7f7d;
+	--nsc-core-shade: #6f6462;
+	--nsc-core: #f3b23a;
+	--nsc-core-hot: #fff4d6;
+	--nsc-ring: #5c5250;
+	--nsc-pipe: #9d8d88;
+	--nsc-deck: #b7a7a2;
+	--nsc-deck-edge: #8a7974;
+	--nsc-rail: #6b5c58;
+	--nsc-armory: #a3948f;
+	--nsc-armory-dark: #6e605c;
+	--nsc-screen: #f4c55e;
+	--nsc-growth: #a77ab4;
+	--nsc-growth-dark: #7d4f89;
+	--nsc-alien-dark: #4b2752;
+	--nsc-alien-glow: #e07cf0;
+	--nsc-alien-halo: rgb(200 100 230 / 0.2);
+	--nsc-floor: #c4b2ab;
+	--nsc-floor-line: #b09d96;
+	--nsc-hazard: #e0a52a;
+	--nsc-marine: #5a5f68;
+	--nsc-marine-light: #80868f;
+	--nsc-marine-dark: #383c43;
+	--nsc-visor: #ffc54a;
+	--nsc-gun: #26282d;
+	--nsc-flash: #ffcf4a;
+	--nsc-tracer: #e8861a;
+	--nsc-xp: #e39a0c;
+	--nsc-xp-halo: rgb(240 180 40 / 0.22);
+	--nsc-alien: #6d3a7c;
+	--nsc-alien-light: #b27ac2;
+	--nsc-alien-spine: #3f1f48;
+	--nsc-cover: #6f6561;
+	--nsc-cover-light: #8e8480;
+	--nsc-front: #2b2224;
+}
+.dark [data-game-theme="ns2-combat"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#150d10 40%,
+		#1d1015 68%,
+		#2a121a 100%
+	);
+
+	--nsc-truss: #2c2124;
+	--nsc-lamp: #ffe6b0;
+	--nsc-beam: rgb(255 200 110 / 0.1);
+	--nsc-spark: #ffc24a;
+	--nsc-badge: #a5192a;
+	--nsc-badge-mark: #ffd36b;
+	--nsc-wall-far: #1f1619;
+	--nsc-wall-deep: #170f12;
+	--nsc-wall-rib: #2c1f23;
+	--nsc-wall-band: #2a1e22;
+	--nsc-wall-dark: #0d0809;
+	--nsc-red: #ff3b47;
+	--nsc-door: #2a1f22;
+	--nsc-core-halo: rgb(255 190 70 / 0.2);
+	--nsc-core-shell: #3a2f31;
+	--nsc-core-shade: #2a2124;
+	--nsc-core: #ffbd3d;
+	--nsc-core-hot: #fff6dc;
+	--nsc-ring: #1c1416;
+	--nsc-pipe: #33282b;
+	--nsc-deck: #2e2427;
+	--nsc-deck-edge: #1d1517;
+	--nsc-rail: #44363a;
+	--nsc-armory: #33292c;
+	--nsc-armory-dark: #1d1618;
+	--nsc-screen: #ffbf3f;
+	--nsc-growth: #3b1d45;
+	--nsc-growth-dark: #2a1232;
+	--nsc-alien-dark: #1a0a20;
+	--nsc-alien-glow: #e48cff;
+	--nsc-alien-halo: rgb(214 110 255 / 0.22);
+	--nsc-floor: #1a1214;
+	--nsc-floor-line: #281c1f;
+	--nsc-hazard: #b88119;
+	--nsc-marine: #4a505b;
+	--nsc-marine-light: #6c7380;
+	--nsc-marine-dark: #2b2e35;
+	--nsc-visor: #ffc54a;
+	--nsc-gun: #0e0f12;
+	--nsc-flash: #ffe08a;
+	--nsc-tracer: #ffd66b;
+	--nsc-xp: #ffc23a;
+	--nsc-xp-halo: rgb(255 194 58 / 0.16);
+	--nsc-alien: #5e2d6e;
+	--nsc-alien-light: #9b5bb0;
+	--nsc-alien-spine: #2c1233;
+	--nsc-cover: #2c2326;
+	--nsc-cover-light: #3b3034;
+	--nsc-front: #070405;
+}
+
+[data-game-theme="ns2-combat"] .game-display {
+	font-family: var(--game-display);
+	font-style: italic;
+	font-weight: 800;
+	line-height: 1.02;
+	text-transform: uppercase;
+	letter-spacing: 0.005em;
+}
+
+/* Kanit capitals run wide: keep the long title to three short lines on a phone. */
+@media (max-width: 480px) {
+	[data-game-theme="ns2-combat"] h1.game-display {
+		font-size: 9.4vw;
+	}
+}
+
+/* An upgrade buy key: slanted like a fast plate, a gold XP strip at its foot. */
+[data-game-theme="ns2-combat"] .game-button {
+	padding-inline: 2rem;
+	font-family: var(--game-display);
+	font-size: 16px;
+	font-style: italic;
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 -5px 0 var(--nsc-xp),
+		inset 0 2px 0 rgb(255 255 255 / 0.18);
+	clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="ns2-combat"] .game-button:active {
+	box-shadow:
+		inset 0 -2px 0 var(--nsc-xp),
+		inset 0 3px 0 rgb(0 0 0 / 0.22);
+	transform: translateY(2px);
+}
+
+/* An experience bar: slanted gold segments filled most of the way to the next level. */
+[data-game-theme="ns2-combat"] .game-rule {
+	width: 112px;
+	height: 10px;
+	background:
+		repeating-linear-gradient(
+			to right,
+			transparent 0 14px,
+			var(--background) 14px 16px
+		),
+		linear-gradient(
+			to right,
+			var(--nsc-xp) 0 70%,
+			color-mix(in oklch, var(--foreground) 18%, transparent) 70% 100%
+		);
+	clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}

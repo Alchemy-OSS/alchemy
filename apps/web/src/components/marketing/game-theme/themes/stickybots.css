@@ -1,0 +1,234 @@
+/*
+ * Theme of the StickyBots page: candy-coloured plastic robots against a calm
+ * mint arena, with a raspberry accent like the goo they leave behind. Day is
+ * a soft mint test arena under a pale sun, night the same arena in deep plum
+ * with the lamps, the shots and the robots' eyes glowing.
+ */
+
+html:has([data-game-page="stickybots"]),
+[data-game-card="stickybots"] {
+	--background: #f2f8f5;
+	--foreground: #1a1426;
+	--card: #e7f1ec;
+	--card-foreground: #1a1426;
+	--popover: #f2f8f5;
+	--popover-foreground: #1a1426;
+	--primary: #c2185b;
+	--primary-foreground: #ffffff;
+	--secondary: #e2eee8;
+	--secondary-foreground: #1a1426;
+	--muted: #e6f0eb;
+	--muted-foreground: #574d66;
+	--accent: #dcebe4;
+	--accent-foreground: #1a1426;
+	--border: #cbded5;
+	--input: #b6cec3;
+	--ring: #c2185b;
+}
+html.dark:has([data-game-page="stickybots"]),
+.dark [data-game-card="stickybots"] {
+	--background: #120d1c;
+	--foreground: #f1ecf7;
+	--card: #1b1428;
+	--card-foreground: #f1ecf7;
+	--popover: #1b1428;
+	--popover-foreground: #f1ecf7;
+	--primary: #ff5c9a;
+	--primary-foreground: #24061a;
+	--secondary: #221a31;
+	--secondary-foreground: #f1ecf7;
+	--muted: #1d1629;
+	--muted-foreground: #b3a7c4;
+	--accent: #261d37;
+	--accent-foreground: #f1ecf7;
+	--border: #2f2541;
+	--input: #3d3153;
+	--ring: #ff5c9a;
+}
+
+[data-game-theme="stickybots"] {
+	--game-display:
+		var(--font-game-stickybots), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e8f4ee 38%,
+		#d6ede5 62%,
+		#c3e3da 84%,
+		#b2d8cf 100%
+	);
+
+	--sb-star: transparent;
+	--sb-sun: #fff8e2;
+	--sb-sun-ring: rgb(255 222 160 / 0.4);
+	--sb-sun-mark: transparent;
+	--sb-cloud: rgb(255 255 255 / 0.82);
+	--sb-drone: #6b6283;
+	--sb-drone-light: #e8336f;
+	--sb-far: #b9d9d1;
+	--sb-far-light: #9cc7bd;
+	--sb-haze: rgb(255 255 255 / 0.42);
+	--sb-wall: #a3c8c1;
+	--sb-wall-panel: #93bdb5;
+	--sb-wall-light: #c4e0d9;
+	--sb-wall-dark: #7aa49d;
+	--sb-tube: rgb(255 255 255 / 0.5);
+	--sb-tube-rim: #66868a;
+	--sb-lamp: #ffc93a;
+	--sb-lamp-glow: rgb(255 201 58 / 0.3);
+	--sb-block: #8b7ed8;
+	--sb-block-top: #b2a8f0;
+	--sb-block-side: #6b5ebd;
+	--sb-pad: #20b8b0;
+	--sb-pad-glow: rgb(32 184 176 / 0.16);
+	--sb-pickup: #2fc98f;
+	--sb-pickup-halo: rgb(47 201 143 / 0.2);
+	--sb-goo: #86cf2e;
+	--sb-goo-pink: #f0508a;
+	--sb-shot: #e8336f;
+	--sb-shot-blue: #1a9fd8;
+	--sb-flash: #ffe07a;
+	--sb-spark: #fffaf0;
+	--sb-smoke: rgb(255 255 255 / 0.9);
+	--sb-rocket: #eef1f6;
+	--sb-rocket-fin: #e04646;
+	--sb-flame: #ff9f1c;
+	--sb-line: #3b3550;
+	--sb-motion: rgb(59 53 80 / 0.3);
+	--sb-joint: #3b3550;
+	--sb-cup: #2a2540;
+	--sb-visor: #221c33;
+	--sb-eye: #7ff5ff;
+	--sb-gloss: rgb(255 255 255 / 0.6);
+	--sb-gun: #4a4561;
+	--sb-gun-dark: #2a2540;
+	--sb-bot-pink: #ff4f8b;
+	--sb-bot-pink-dark: #d02d68;
+	--sb-bot-lime: #8fd63a;
+	--sb-bot-lime-dark: #5fa520;
+	--sb-bot-sun: #ffc93a;
+	--sb-bot-sun-dark: #e0961a;
+	--sb-bot-sky: #3cc3ef;
+	--sb-bot-sky-dark: #1a8fc4;
+	--sb-front: #2a2340;
+	--sb-front-mid: #3c3358;
+	--sb-front-light: #ff4f8b;
+}
+.dark [data-game-theme="stickybots"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#160f22 38%,
+		#1d1430 62%,
+		#271a40 84%,
+		#31204e 100%
+	);
+
+	--sb-star: #f3e9ff;
+	--sb-sun: #e6defa;
+	--sb-sun-ring: rgb(196 176 255 / 0.14);
+	--sb-sun-mark: #c9bde6;
+	--sb-cloud: rgb(176 156 228 / 0.12);
+	--sb-drone: #8a7fb0;
+	--sb-drone-light: #ff5c9a;
+	--sb-far: #221a36;
+	--sb-far-light: #ffc25c;
+	--sb-haze: rgb(255 92 154 / 0.06);
+	--sb-wall: #2a2142;
+	--sb-wall-panel: #241c3a;
+	--sb-wall-light: #3a2d58;
+	--sb-wall-dark: #1b142b;
+	--sb-tube: rgb(120 240 255 / 0.16);
+	--sb-tube-rim: #4a3e6c;
+	--sb-lamp: #ffd34d;
+	--sb-lamp-glow: rgb(255 211 77 / 0.24);
+	--sb-block: #4b3f8c;
+	--sb-block-top: #6a5cbc;
+	--sb-block-side: #352b68;
+	--sb-pad: #3ff0e4;
+	--sb-pad-glow: rgb(63 240 228 / 0.14);
+	--sb-pickup: #4ff0b0;
+	--sb-pickup-halo: rgb(79 240 176 / 0.2);
+	--sb-goo: #a6f04a;
+	--sb-goo-pink: #ff5c9a;
+	--sb-shot: #ff6fa6;
+	--sb-shot-blue: #5fdcff;
+	--sb-flash: #ffe58a;
+	--sb-spark: #ffffff;
+	--sb-smoke: rgb(206 194 236 / 0.34);
+	--sb-rocket: #d7dbe6;
+	--sb-rocket-fin: #ff5a4a;
+	--sb-flame: #ffb02e;
+	--sb-line: #c9bde6;
+	--sb-motion: rgb(201 189 230 / 0.32);
+	--sb-joint: #16111f;
+	--sb-cup: #0d0a14;
+	--sb-visor: #0d0a14;
+	--sb-eye: #8ffcff;
+	--sb-gloss: rgb(255 255 255 / 0.36);
+	--sb-gun: #2c2642;
+	--sb-gun-dark: #16111f;
+	--sb-bot-pink: #ff5c9a;
+	--sb-bot-pink-dark: #c2306a;
+	--sb-bot-lime: #a6f04a;
+	--sb-bot-lime-dark: #6cb82a;
+	--sb-bot-sun: #ffd04d;
+	--sb-bot-sun-dark: #d99a1f;
+	--sb-bot-sky: #4fd4ff;
+	--sb-bot-sky-dark: #1f97cf;
+	--sb-front: #07050c;
+	--sb-front-mid: #140f20;
+	--sb-front-light: #ff5c9a;
+}
+
+[data-game-theme="stickybots"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.06;
+	letter-spacing: 0.01em;
+}
+
+/* A glossy jelly capsule that squashes when pressed, like a robot landing. */
+[data-game-theme="stickybots"] .game-button {
+	padding-inline: 1.9rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 400;
+	letter-spacing: 0.04em;
+	background-image: radial-gradient(
+		ellipse 40% 24% at 28% 6%,
+		rgb(255 255 255 / 0.26),
+		transparent 72%
+	);
+	border-radius: 999px;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 64%, black),
+		0 3px 0 color-mix(in oklch, var(--primary) 30%, transparent);
+	transition:
+		transform 140ms cubic-bezier(0.3, 1.6, 0.5, 1),
+		box-shadow 140ms ease-out;
+}
+[data-game-theme="stickybots"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 64%, black),
+		0 1px 0 color-mix(in oklch, var(--primary) 30%, transparent);
+	transform: translateY(2px) scale(1.04, 0.92);
+}
+
+/* A bar of goo with two drops hanging off it, ending in a lime blob. */
+[data-game-theme="stickybots"] .game-rule {
+	width: 112px;
+	height: 16px;
+	background:
+		radial-gradient(
+			circle at 26px 11px,
+			var(--primary) 0 4px,
+			transparent 4.6px
+		),
+		radial-gradient(circle at 58px 9px, var(--primary) 0 3px, transparent 3.6px),
+		linear-gradient(var(--primary), var(--primary)) 23px 0 / 6px 11px no-repeat,
+		linear-gradient(var(--primary), var(--primary)) 56px 0 / 4px 9px no-repeat,
+		radial-gradient(circle at 104px 6px, var(--sb-goo) 0 6px, transparent 6.6px),
+		linear-gradient(var(--primary), var(--primary)) 0 0 / 92px 8px no-repeat;
+}

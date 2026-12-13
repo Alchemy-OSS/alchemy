@@ -1,0 +1,210 @@
+/*
+ * Theme of the TES3MP page: ash red and old brass on the ash-coloured paper
+ * of the game's journal. Day is the yellow haze of an ash island at noon,
+ * night the same island in violet under two moons, with lanterns and the
+ * pylon ring glowing round the volcano.
+ */
+
+html:has([data-game-page="tes3mp"]),
+[data-game-card="tes3mp"] {
+	--background: #f3ece0;
+	--foreground: #22170f;
+	--card: #e9e0d0;
+	--card-foreground: #22170f;
+	--popover: #f3ece0;
+	--popover-foreground: #22170f;
+	--primary: #9a3a1a;
+	--primary-foreground: #ffffff;
+	--secondary: #e3d8c5;
+	--secondary-foreground: #22170f;
+	--muted: #e6dccb;
+	--muted-foreground: #5d4e3e;
+	--accent: #e3d8c5;
+	--accent-foreground: #22170f;
+	--border: #d8cbb4;
+	--input: #c8b89c;
+	--ring: #9a3a1a;
+}
+html.dark:has([data-game-page="tes3mp"]),
+.dark [data-game-card="tes3mp"] {
+	--background: #151017;
+	--foreground: #f0e6e0;
+	--card: #1f1820;
+	--card-foreground: #f0e6e0;
+	--popover: #1f1820;
+	--popover-foreground: #f0e6e0;
+	--primary: #ff8a4a;
+	--primary-foreground: #1d0b03;
+	--secondary: #282028;
+	--secondary-foreground: #f0e6e0;
+	--muted: #241c24;
+	--muted-foreground: #b8a8a8;
+	--accent: #282028;
+	--accent-foreground: #f0e6e0;
+	--border: #342a33;
+	--input: #433744;
+	--ring: #ff8a4a;
+}
+
+[data-game-theme="tes3mp"] {
+	--game-display:
+		var(--font-game-tes3mp), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#efe1c4 40%,
+		#e6cfa2 64%,
+		#dbb780 82%,
+		#cf9c64 100%
+	);
+
+	--tes3mp-star: transparent;
+	--tes3mp-ash-cloud: rgb(140 100 70 / 0.22);
+	--tes3mp-halo: rgb(255 230 170 / 0.45);
+	--tes3mp-moon: #fff0c8;
+	--tes3mp-moon-small: transparent;
+	--tes3mp-ash-far: #c49a72;
+	--tes3mp-mountain: #8a5a44;
+	--tes3mp-mountain-light: #a6705a;
+	--tes3mp-lava: #c0502a;
+	--tes3mp-lava-glow: rgb(255 120 60 / 0.12);
+	--tes3mp-plume: rgb(110 80 64 / 0.45);
+	--tes3mp-pylon: #5a4a46;
+	--tes3mp-ghost: #5aa898;
+	--tes3mp-brass: #b8893a;
+	--tes3mp-brass-dark: #7e5a22;
+	--tes3mp-brass-light: #e0b860;
+	--tes3mp-window: #4a3530;
+	--tes3mp-steam: rgb(255 248 236 / 0.7);
+	--tes3mp-ash: #a8805e;
+	--tes3mp-adobe: #dcc8a0;
+	--tes3mp-adobe-shade: #b8a07a;
+	--tes3mp-strider: #5a4636;
+	--tes3mp-stalk: #d2c0a2;
+	--tes3mp-stalk-shade: #a8957a;
+	--tes3mp-cap: #7a4e6e;
+	--tes3mp-gill: #4e3046;
+	--tes3mp-cap-light: #a07890;
+	--tes3mp-parasol: #c99a5a;
+	--tes3mp-parasol-light: #e6c48a;
+	--tes3mp-ground: #8e6a4e;
+	--tes3mp-rock: #5e4636;
+	--tes3mp-plant: #6a7a3a;
+	--tes3mp-wood: #4a3424;
+	--tes3mp-lantern-glow: transparent;
+	--tes3mp-lantern: #e8913a;
+	--tes3mp-front: #3e2c22;
+}
+.dark [data-game-theme="tes3mp"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#1a1220 40%,
+		#22162a 64%,
+		#2c1b30 82%,
+		#382034 100%
+	);
+
+	--tes3mp-star: #f0e6f2;
+	--tes3mp-ash-cloud: rgb(120 70 90 / 0.18);
+	--tes3mp-halo: rgb(230 160 160 / 0.14);
+	--tes3mp-moon: #e8b4a4;
+	--tes3mp-moon-small: #eef0f6;
+	--tes3mp-ash-far: #2e1e26;
+	--tes3mp-mountain: #24161c;
+	--tes3mp-mountain-light: #34202a;
+	--tes3mp-lava: #ff6a2a;
+	--tes3mp-lava-glow: rgb(255 100 40 / 0.3);
+	--tes3mp-plume: rgb(90 60 70 / 0.45);
+	--tes3mp-pylon: #2a2028;
+	--tes3mp-ghost: #7af0d8;
+	--tes3mp-brass: #6e5428;
+	--tes3mp-brass-dark: #45331a;
+	--tes3mp-brass-light: #9a7a3a;
+	--tes3mp-window: #ffc070;
+	--tes3mp-steam: rgb(200 180 200 / 0.18);
+	--tes3mp-ash: #2a1c20;
+	--tes3mp-adobe: #4a3c34;
+	--tes3mp-adobe-shade: #382c26;
+	--tes3mp-strider: #1c1216;
+	--tes3mp-stalk: #4a3e3a;
+	--tes3mp-stalk-shade: #342a28;
+	--tes3mp-cap: #3a2236;
+	--tes3mp-gill: #241422;
+	--tes3mp-cap-light: #4e3048;
+	--tes3mp-parasol: #5a3e26;
+	--tes3mp-parasol-light: #7a5636;
+	--tes3mp-ground: #1e1418;
+	--tes3mp-rock: #120c0e;
+	--tes3mp-plant: #26301a;
+	--tes3mp-wood: #1e140e;
+	--tes3mp-lantern-glow: rgb(255 150 70 / 0.32);
+	--tes3mp-lantern: #ffa54a;
+	--tes3mp-front: #0c0809;
+}
+
+[data-game-theme="tes3mp"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.12;
+	letter-spacing: 0.01em;
+}
+
+/* A journal button in a brass frame, a stud at each corner. */
+[data-game-theme="tes3mp"] .game-button {
+	padding-inline: 2rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 400;
+	letter-spacing: 0.03em;
+	background-image:
+		radial-gradient(circle at 7px 7px, var(--tes3mp-brass-light) 0 2px, transparent 2.6px),
+		radial-gradient(
+			circle at calc(100% - 7px) 7px,
+			var(--tes3mp-brass-light) 0 2px,
+			transparent 2.6px
+		),
+		radial-gradient(
+			circle at 7px calc(100% - 7px),
+			var(--tes3mp-brass-light) 0 2px,
+			transparent 2.6px
+		),
+		radial-gradient(
+			circle at calc(100% - 7px) calc(100% - 7px),
+			var(--tes3mp-brass-light) 0 2px,
+			transparent 2.6px
+		);
+	border-radius: 3px;
+	box-shadow:
+		inset 0 0 0 2px var(--tes3mp-brass),
+		inset 0 0 0 4px color-mix(in oklch, var(--primary) 55%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="tes3mp"] .game-button:active {
+	box-shadow:
+		inset 0 0 0 2px var(--tes3mp-brass-dark),
+		inset 0 3px 0 4px rgb(0 0 0 / 0.26);
+	transform: translateY(2px);
+}
+
+/* A length of brass pipe with rivet bands. */
+[data-game-theme="tes3mp"] .game-rule {
+	width: 108px;
+	height: 10px;
+	background:
+		repeating-linear-gradient(
+			to right,
+			transparent 0 22px,
+			var(--tes3mp-brass-dark) 22px 26px
+		),
+		linear-gradient(
+			to bottom,
+			var(--tes3mp-brass-light) 0 3px,
+			var(--tes3mp-brass) 3px 7px,
+			var(--tes3mp-brass-dark) 7px
+		);
+	border-radius: 5px;
+}

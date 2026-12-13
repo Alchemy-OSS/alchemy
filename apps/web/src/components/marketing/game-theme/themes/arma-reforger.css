@@ -1,0 +1,184 @@
+/*
+ * Theme of the Arma Reforger page: Everon greens, lime-washed walls and tiled
+ * roofs, with the hard orange of its menus. Day is a warm late afternoon on
+ * the island, night the same valley with the windows and the mast lit.
+ */
+
+html:has([data-game-page="arma-reforger"]),
+[data-game-card="arma-reforger"] {
+	--background: #f1f0e8;
+	--foreground: #1b1d17;
+	--card: #e7e6dc;
+	--card-foreground: #1b1d17;
+	--popover: #f1f0e8;
+	--popover-foreground: #1b1d17;
+	--primary: #ad4a0e;
+	--primary-foreground: #ffffff;
+	--secondary: #e1e0d4;
+	--secondary-foreground: #1b1d17;
+	--muted: #e4e3d8;
+	--muted-foreground: #565a4a;
+	--accent: #e1e0d4;
+	--accent-foreground: #1b1d17;
+	--border: #d2d1c3;
+	--input: #c2c1b1;
+	--ring: #ad4a0e;
+}
+html.dark:has([data-game-page="arma-reforger"]),
+.dark [data-game-card="arma-reforger"] {
+	--background: #11140f;
+	--foreground: #ecebe2;
+	--card: #1a1d17;
+	--card-foreground: #ecebe2;
+	--popover: #1a1d17;
+	--popover-foreground: #ecebe2;
+	--primary: #f5913a;
+	--primary-foreground: #1a0d04;
+	--secondary: #22261e;
+	--secondary-foreground: #ecebe2;
+	--muted: #1e221b;
+	--muted-foreground: #aaab9b;
+	--accent: #22261e;
+	--accent-foreground: #ecebe2;
+	--border: #2c3027;
+	--input: #393e33;
+	--ring: #f5913a;
+}
+
+[data-game-theme="arma-reforger"] {
+	--game-display:
+		var(--font-game-arma-reforger), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e9eadf 40%,
+		#efdfc0 70%,
+		#ecc28e 100%
+	);
+
+	--arma-reforger-star: transparent;
+	--arma-reforger-cloud: rgb(255 250 236 / 0.75);
+	--arma-reforger-sun: #fff3d1;
+	--arma-reforger-sun-halo: rgb(255 232 180 / 0.5);
+	--arma-reforger-mountain: #a9b4b2;
+	--arma-reforger-ruin: #8d9895;
+	--arma-reforger-hill-far: #819b70;
+	--arma-reforger-pine-far: #5e7b51;
+	--arma-reforger-field-far: #9eb670;
+	--arma-reforger-field-strip: #d4c37b;
+	--arma-reforger-wall: #eee6d4;
+	--arma-reforger-wall-shade: #cbbfa6;
+	--arma-reforger-roof: #b5573a;
+	--arma-reforger-roof-shade: #8f412b;
+	--arma-reforger-window: #4a4236;
+	--arma-reforger-window-lit: #4a4236;
+	--arma-reforger-mast: #686b65;
+	--arma-reforger-beacon: #c8402a;
+	--arma-reforger-beacon-halo: rgb(200 64 42 / 0.2);
+	--arma-reforger-meadow: #87a35b;
+	--arma-reforger-road: #cab58d;
+	--arma-reforger-road-edge: #a8946d;
+	--arma-reforger-btr: #5f6a45;
+	--arma-reforger-btr-dark: #3f4730;
+	--arma-reforger-btr-light: #7a8659;
+	--arma-reforger-tyre: #24261f;
+	--arma-reforger-headlight: #d9d2b0;
+	--arma-reforger-fence: #6e5a40;
+	--arma-reforger-bale: #d6b866;
+	--arma-reforger-bale-line: #a88a3e;
+	--arma-reforger-sign: #e9e6dc;
+	--arma-reforger-sign-post: #5a5a52;
+	--arma-reforger-pine: #2f4a2c;
+	--arma-reforger-front: #24331f;
+}
+.dark [data-game-theme="arma-reforger"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#151a1f 40%,
+		#1c2430 70%,
+		#2a3240 100%
+	);
+
+	--arma-reforger-star: #e8ecf0;
+	--arma-reforger-cloud: rgb(120 135 150 / 0.22);
+	--arma-reforger-sun: #e4e8e2;
+	--arma-reforger-sun-halo: rgb(210 225 230 / 0.12);
+	--arma-reforger-mountain: #29313a;
+	--arma-reforger-ruin: #1e252c;
+	--arma-reforger-hill-far: #1f2a22;
+	--arma-reforger-pine-far: #172019;
+	--arma-reforger-field-far: #24301f;
+	--arma-reforger-field-strip: #33362a;
+	--arma-reforger-wall: #4b4b45;
+	--arma-reforger-wall-shade: #34342f;
+	--arma-reforger-roof: #4a2c24;
+	--arma-reforger-roof-shade: #35201a;
+	--arma-reforger-window: #191a17;
+	--arma-reforger-window-lit: #ffc062;
+	--arma-reforger-mast: #444950;
+	--arma-reforger-beacon: #ff4a3a;
+	--arma-reforger-beacon-halo: rgb(255 74 58 / 0.35);
+	--arma-reforger-meadow: #1e2a19;
+	--arma-reforger-road: #343026;
+	--arma-reforger-road-edge: #2a2620;
+	--arma-reforger-btr: #2b3122;
+	--arma-reforger-btr-dark: #1b1f15;
+	--arma-reforger-btr-light: #3a422d;
+	--arma-reforger-tyre: #0c0d0a;
+	--arma-reforger-headlight: #ffe9a8;
+	--arma-reforger-fence: #2c251b;
+	--arma-reforger-bale: #4a4230;
+	--arma-reforger-bale-line: #34301f;
+	--arma-reforger-sign: #5b5d58;
+	--arma-reforger-sign-post: #2a2a27;
+	--arma-reforger-pine: #0f1a10;
+	--arma-reforger-front: #0a0f09;
+}
+
+[data-game-theme="arma-reforger"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 800;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* A menu tab: square, an orange edge at the left and a flat dark underline. */
+[data-game-theme="arma-reforger"] .game-button {
+	padding-inline: 1.8rem;
+	font-family: var(--game-display);
+	font-size: 16px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 62%, black),
+		inset 5px 0 0 color-mix(in oklch, var(--primary) 70%, white);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="arma-reforger"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 62%, black),
+		inset 5px 0 0 color-mix(in oklch, var(--primary) 70%, white);
+	transform: translateY(2px);
+}
+
+/* A map scale bar: alternating orange and dark blocks over a base bar. */
+[data-game-theme="arma-reforger"] .game-rule {
+	width: 104px;
+	height: 12px;
+	background:
+		repeating-linear-gradient(
+				to right,
+				var(--primary) 0 13px,
+				var(--foreground) 13px 26px
+			)
+			0 0 / 100% 7px no-repeat,
+		linear-gradient(var(--foreground), var(--foreground)) 0 100% / 100% 3px
+			no-repeat;
+}

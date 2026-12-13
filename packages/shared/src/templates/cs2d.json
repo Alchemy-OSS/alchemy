@@ -1,0 +1,49 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "sys/server.cfg"
+    }
+  ],
+  "consoleInput": false,
+  "description": "The free top-down 2D Counter-Strike: bomb defusal, hostage rescue, deathmatch and zombie modes with Lua scripting.",
+  "docsUrl": "https://www.cs2d.com/",
+  "family": "generic",
+  "firstBootMinutes": 10,
+  "id": "cs2d",
+  "installSizeGb": 1,
+  "joinHint": "In CS2D, choose Join Server, then Add Server or the search, and enter this address.",
+  "minMemoryMb": 512,
+  "name": "CS2D",
+  "ports": [
+    {
+      "name": "game",
+      "port": 36963,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/serverdata/serverfiles",
+    "fileOwner": "99:100",
+    "image": "ich777/cs2dserver@sha256:ea17f156a338c33f6035e08f334a4b88402664dd2fb19c198d41ba0d2da0c47d",
+    "imageTag": "ich777/cs2dserver:latest",
+    "kind": "image"
+  },
+  "shortName": "CS2D",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/ich777/docker-cs2d-server",
+      "https://www.cs2d.com/"
+    ]
+  },
+  "startedPattern": "Server started",
+  "stop": {
+    "signal": "TERM"
+  },
+  "tier": "community",
+  "variables": []
+}

@@ -1,0 +1,86 @@
+---
+title: StickyBots
+description: A fast physics shooter where robots stick to walls and ceilings and fight with guns, rockets and grapples, run by Alchemy's steam runner.
+icon: Bot
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated StickyBots server: small robots that stick to walls and
+ceilings fight with guns, rockets and grappling hooks in small arenas. The game
+comes from a community template that Alchemy wrote, based on the dedicated
+server's listing on [SteamDB](https://steamdb.info/app/974130/).
+
+<GameFacts game="stickybots" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 974130), about 1 GB. Expect up
+to about 10 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`stickybots-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start StickyBots and open the server browser.
+</Step>
+<Step>
+Search for your server name and join it.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="stickybots" />
+
+StickyBots uses UDP 27015 for play and for the Steam query, which the server
+browser and the panel read.
+
+## Startup variables
+
+StickyBots has no startup variables. Set the server name and game options in
+`Game.ini`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has shortcuts for the settings files:
+
+| Path | What it holds |
+| --- | --- |
+| `blank1/Saved/Config/LinuxServer/Game.ini` | Game settings |
+| `blank1/Saved/Config/LinuxServer/Engine.ini` | Engine settings |
+
+Out of the box the server is called `StickyBots Server`, runs the Olympus map
+and has 8 slots. Stop the server before you edit the files, then start it
+again.
+
+## Stop
+
+The server reads no console commands from the panel, so the panel shows its
+output without a command field. **Stop** sends the server an interrupt signal
+and gives it up to 30 seconds to shut down; in our boot test it stopped within
+4 seconds. A stop ends the running match. **Kill** stops the container right
+away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works. Players can't wake a sleeping server by joining it: wake it from the
+panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **No console commands.** Change settings in the `.ini` files.
+- **Start detection.** The panel waits for the line `Setting breakpad minidump
+  AppID` in the console. If the server is up but the panel still shows
+  _Starting_, check the console and tell support.

@@ -1,0 +1,203 @@
+/*
+ * Theme of the OpenTTD page: the game's dark grey windows with their orange
+ * highlight, over a green temperate map. Day is a bright working day on the
+ * line, night the same valley with lit windows and the engine's lamp on.
+ */
+
+html:has([data-game-page="openttd"]),
+[data-game-card="openttd"] {
+	--background: #eef2ec;
+	--foreground: #17201a;
+	--card: #e3e9e1;
+	--card-foreground: #17201a;
+	--popover: #eef2ec;
+	--popover-foreground: #17201a;
+	--primary: #b04a00;
+	--primary-foreground: #ffffff;
+	--secondary: #dde5db;
+	--secondary-foreground: #17201a;
+	--muted: #e1e8df;
+	--muted-foreground: #4c5a4f;
+	--accent: #dde5db;
+	--accent-foreground: #17201a;
+	--border: #cdd8cb;
+	--input: #b9c7b7;
+	--ring: #b04a00;
+}
+html.dark:has([data-game-page="openttd"]),
+.dark [data-game-card="openttd"] {
+	--background: #151819;
+	--foreground: #eef0ea;
+	--card: #1e2223;
+	--card-foreground: #eef0ea;
+	--popover: #1e2223;
+	--popover-foreground: #eef0ea;
+	--primary: #ffa733;
+	--primary-foreground: #1d1204;
+	--secondary: #262b2c;
+	--secondary-foreground: #eef0ea;
+	--muted: #222728;
+	--muted-foreground: #aab3ab;
+	--accent: #262b2c;
+	--accent-foreground: #eef0ea;
+	--border: #31383a;
+	--input: #3e4648;
+	--ring: #ffa733;
+}
+
+[data-game-theme="openttd"] {
+	--game-display:
+		var(--font-game-openttd), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#dcebf0 40%,
+		#bcdbea 64%,
+		#a3cde4 82%,
+		#8fc2de 100%
+	);
+
+	--openttd-star: transparent;
+	--openttd-cloud: rgb(255 255 255 / 0.86);
+	--openttd-plane: #8a95a3;
+	--openttd-sun: #fff4cc;
+	--openttd-halo: rgb(255 240 190 / 0.5);
+	--openttd-hill-far: #a2c78c;
+	--openttd-hill: #80b262;
+	--openttd-grass: #6aa84f;
+	--openttd-field: #cdb65c;
+	--openttd-field-dark: #a88d3e;
+	--openttd-brick: #a8553a;
+	--openttd-brick-dark: #7d3a26;
+	--openttd-water: #4f8fbf;
+	--openttd-water-light: #a6d0ea;
+	--openttd-wall: #efe4cf;
+	--openttd-wall-shade: #c9b894;
+	--openttd-roof: #b8462e;
+	--openttd-roof-slate: #6d7380;
+	--openttd-window: #56677a;
+	--openttd-tree: #3f7f3a;
+	--openttd-tree-light: #5d9c47;
+	--openttd-trunk: #6a4a2a;
+	--openttd-rail: #43454d;
+	--openttd-coach: #2f5f9e;
+	--openttd-coach-window: #d3e4ee;
+	--openttd-loco: #2a2f36;
+	--openttd-loco-trim: #c03a2a;
+	--openttd-headlamp: #f4e8c0;
+	--openttd-beam: transparent;
+	--openttd-smoke: rgb(255 255 255 / 0.82);
+	--openttd-steel: #4a4c55;
+	--openttd-coal: #2a2a2e;
+	--openttd-chimney: #a39d94;
+	--openttd-beacon: #c03a2a;
+	--openttd-lamp: #2fa34a;
+	--openttd-road: #6b6b6b;
+	--openttd-road-line: #f0e6c8;
+	--openttd-bus: #e09a1a;
+	--openttd-lorry: #c03a2a;
+	--openttd-front: #3b5a2e;
+	--openttd-fence: #8a6a44;
+}
+.dark [data-game-theme="openttd"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#11171f 40%,
+		#142034 64%,
+		#1b2a44 82%,
+		#22355a 100%
+	);
+
+	--openttd-star: #e6ecf5;
+	--openttd-cloud: rgb(170 190 220 / 0.12);
+	--openttd-plane: #56606e;
+	--openttd-sun: #e8eef6;
+	--openttd-halo: rgb(180 200 235 / 0.14);
+	--openttd-hill-far: #1d3324;
+	--openttd-hill: #172a1d;
+	--openttd-grass: #142619;
+	--openttd-field: #2e3221;
+	--openttd-field-dark: #222617;
+	--openttd-brick: #4c2d24;
+	--openttd-brick-dark: #311d17;
+	--openttd-water: #12263a;
+	--openttd-water-light: #3a5f80;
+	--openttd-wall: #3c3a40;
+	--openttd-wall-shade: #2a292e;
+	--openttd-roof: #4a2620;
+	--openttd-roof-slate: #262a33;
+	--openttd-window: #ffcf6a;
+	--openttd-tree: #0f2215;
+	--openttd-tree-light: #183020;
+	--openttd-trunk: #2a1e14;
+	--openttd-rail: #6a6a74;
+	--openttd-coach: #1f3558;
+	--openttd-coach-window: #ffd27a;
+	--openttd-loco: #121418;
+	--openttd-loco-trim: #7a2a20;
+	--openttd-headlamp: #fff1b0;
+	--openttd-beam: rgb(255 230 160 / 0.18);
+	--openttd-smoke: rgb(200 210 230 / 0.24);
+	--openttd-steel: #5a5c68;
+	--openttd-coal: #141418;
+	--openttd-chimney: #3a3a42;
+	--openttd-beacon: #ff4a3a;
+	--openttd-lamp: #ff4a3a;
+	--openttd-road: #26272b;
+	--openttd-road-line: #6a6250;
+	--openttd-bus: #8a6a1a;
+	--openttd-lorry: #6a2620;
+	--openttd-front: #0c140e;
+	--openttd-fence: #3a2e22;
+}
+
+[data-game-theme="openttd"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.06;
+	letter-spacing: 0.005em;
+}
+
+/* A raised window button of the game's toolbar: square, lit top-left, shaded bottom-right. */
+[data-game-theme="openttd"] .game-button {
+	padding-inline: 1.8rem;
+	font-family: var(--game-display);
+	font-size: 18px;
+	font-weight: 400;
+	letter-spacing: 0.02em;
+	border-radius: 0;
+	box-shadow:
+		inset 3px 3px 0 rgb(255 255 255 / 0.32),
+		inset -3px -3px 0 color-mix(in oklch, var(--primary) 55%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="openttd"] .game-button:active {
+	box-shadow:
+		inset 3px 3px 0 color-mix(in oklch, var(--primary) 55%, black),
+		inset -3px -3px 0 rgb(255 255 255 / 0.22);
+	transform: translateY(1px);
+}
+
+/* A short length of track: two rails over sleepers. */
+[data-game-theme="openttd"] .game-rule {
+	width: 112px;
+	height: 12px;
+	background:
+		linear-gradient(
+			to bottom,
+			transparent 2px,
+			var(--openttd-rail) 2px 4px,
+			transparent 4px 8px,
+			var(--openttd-rail) 8px 10px,
+			transparent 10px
+		),
+		repeating-linear-gradient(
+			to right,
+			var(--primary) 0 7px,
+			transparent 7px 12px
+		);
+}

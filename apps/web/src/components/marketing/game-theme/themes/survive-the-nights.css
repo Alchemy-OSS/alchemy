@@ -1,0 +1,241 @@
+/*
+ * Theme of the Survive the Nights page: the blood red and white brush scrawl
+ * of its logo over a winter palette of snow, ice and pine. Day is an
+ * overcast snowy afternoon in the clearing, night a blue-black dark lit by
+ * the floodlight, the trailer windows, the barrel fire and the red warning
+ * lights of the power station.
+ */
+
+html:has([data-game-page="survive-the-nights"]),
+[data-game-card="survive-the-nights"] {
+	--background: #f4f5f7;
+	--foreground: #121417;
+	--card: #e8eaee;
+	--card-foreground: #121417;
+	--popover: #f4f5f7;
+	--popover-foreground: #121417;
+	--primary: #b3121b;
+	--primary-foreground: #ffffff;
+	--secondary: #e2e5ea;
+	--secondary-foreground: #121417;
+	--muted: #eceef1;
+	--muted-foreground: #4f5560;
+	--accent: #e2e5ea;
+	--accent-foreground: #121417;
+	--border: #d2d6dd;
+	--input: #bcc2cb;
+	--ring: #b3121b;
+}
+html.dark:has([data-game-page="survive-the-nights"]),
+.dark [data-game-card="survive-the-nights"] {
+	--background: #090b10;
+	--foreground: #eef1f5;
+	--card: #13161d;
+	--card-foreground: #eef1f5;
+	--popover: #13161d;
+	--popover-foreground: #eef1f5;
+	--primary: #ff3b3b;
+	--primary-foreground: #1e0204;
+	--secondary: #191d25;
+	--secondary-foreground: #eef1f5;
+	--muted: #161a21;
+	--muted-foreground: #a0a7b3;
+	--accent: #191d25;
+	--accent-foreground: #eef1f5;
+	--border: #262b35;
+	--input: #343a46;
+	--ring: #ff3b3b;
+}
+
+[data-game-theme="survive-the-nights"] {
+	--game-display:
+		var(--font-game-survive-the-nights), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e7eaef 38%,
+		#d5dae2 68%,
+		#c6cdd8 100%
+	);
+
+	--survive-the-nights-star: transparent;
+	--survive-the-nights-sun: #f7f7f2;
+	--survive-the-nights-sun-halo: rgb(255 255 250 / 0.5);
+	--survive-the-nights-cloud: rgb(176 184 198 / 0.45);
+	--survive-the-nights-ridge: #aab3c0;
+	--survive-the-nights-pine-far: #85929d;
+	--survive-the-nights-pylon: #6d737a;
+	--survive-the-nights-wire: #5d636a;
+	--survive-the-nights-stack: #a2a7ad;
+	--survive-the-nights-stack-band: #b3121b;
+	--survive-the-nights-station: #8f949a;
+	--survive-the-nights-station-dark: #6c7178;
+	--survive-the-nights-station-window: #5a6068;
+	--survive-the-nights-warn: #c8242a;
+	--survive-the-nights-snow-far: #e7ecf1;
+	--survive-the-nights-ice: #c4d8e5;
+	--survive-the-nights-ice-shine: #eaf3f9;
+	--survive-the-nights-ice-crack: #98b0c0;
+	--survive-the-nights-pine-mid: #3d524d;
+	--survive-the-nights-pine-snow: #f3f6f9;
+	--survive-the-nights-snow: #eef2f6;
+	--survive-the-nights-zombie: transparent;
+	--survive-the-nights-zombie-eye: transparent;
+	--survive-the-nights-plank: #9a7a52;
+	--survive-the-nights-light-cone: transparent;
+	--survive-the-nights-pole: #6a4e34;
+	--survive-the-nights-lamp: #d4d9de;
+	--survive-the-nights-wood: #8a6a46;
+	--survive-the-nights-wood-end: #c9a777;
+	--survive-the-nights-snow-near: #fafcfd;
+	--survive-the-nights-cable: #2a2a2c;
+	--survive-the-nights-gen: #c9a23a;
+	--survive-the-nights-gen-dark: #4a4a46;
+	--survive-the-nights-fire-glow: rgb(255 160 80 / 0.1);
+	--survive-the-nights-barrel: #7a4a2e;
+	--survive-the-nights-barrel-rib: #4e2e1c;
+	--survive-the-nights-fire: #f0821e;
+	--survive-the-nights-fire-core: #ffd24a;
+	--survive-the-nights-pipe: #4a4a4c;
+	--survive-the-nights-smoke: rgb(120 126 138 / 0.35);
+	--survive-the-nights-trailer-wall: #dad4c4;
+	--survive-the-nights-trailer-stripe: #8a3a2a;
+	--survive-the-nights-window: #4a5561;
+	--survive-the-nights-door: #6a5a48;
+	--survive-the-nights-trailer-skirt: #5a5652;
+	--survive-the-nights-plank-dark: #6e5236;
+	--survive-the-nights-truck: #5c7080;
+	--survive-the-nights-glass: #3a4650;
+	--survive-the-nights-truck-dark: #2e3a44;
+	--survive-the-nights-headlight: #e8e2c8;
+	--survive-the-nights-tyre: #1e1e20;
+	--survive-the-nights-snow-shade: #cfd9e4;
+	--survive-the-nights-snowflake: rgb(255 255 255 / 0.9);
+	--survive-the-nights-frame: #22302d;
+}
+.dark [data-game-theme="survive-the-nights"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0d1220 38%,
+		#141c2e 68%,
+		#1e283c 100%
+	);
+
+	--survive-the-nights-star: #dfe6f5;
+	--survive-the-nights-sun: #e4e9f4;
+	--survive-the-nights-sun-halo: rgb(200 210 240 / 0.14);
+	--survive-the-nights-cloud: rgb(70 80 104 / 0.35);
+	--survive-the-nights-ridge: #1c2433;
+	--survive-the-nights-pine-far: #131a25;
+	--survive-the-nights-pylon: #2c333e;
+	--survive-the-nights-wire: #3a424e;
+	--survive-the-nights-stack: #2e3540;
+	--survive-the-nights-stack-band: #5a1a1e;
+	--survive-the-nights-station: #262d38;
+	--survive-the-nights-station-dark: #1a2029;
+	--survive-the-nights-station-window: #ffcf70;
+	--survive-the-nights-warn: #ff3b3b;
+	--survive-the-nights-snow-far: #46536a;
+	--survive-the-nights-ice: #2b3d51;
+	--survive-the-nights-ice-shine: #46607a;
+	--survive-the-nights-ice-crack: #1d2b3b;
+	--survive-the-nights-pine-mid: #0f1a1c;
+	--survive-the-nights-pine-snow: #8b98ae;
+	--survive-the-nights-snow: #56647c;
+	--survive-the-nights-zombie: #0b0f15;
+	--survive-the-nights-zombie-eye: #ff3b3b;
+	--survive-the-nights-plank: #4e3c28;
+	--survive-the-nights-light-cone: rgb(255 240 200 / 0.12);
+	--survive-the-nights-pole: #2e2218;
+	--survive-the-nights-lamp: #fff4cc;
+	--survive-the-nights-wood: #3e2e1e;
+	--survive-the-nights-wood-end: #6e5a40;
+	--survive-the-nights-snow-near: #66748c;
+	--survive-the-nights-cable: #0e0e10;
+	--survive-the-nights-gen: #6a5824;
+	--survive-the-nights-gen-dark: #18181a;
+	--survive-the-nights-fire-glow: rgb(255 140 50 / 0.14);
+	--survive-the-nights-barrel: #3e2618;
+	--survive-the-nights-barrel-rib: #1e120c;
+	--survive-the-nights-fire: #ff8a24;
+	--survive-the-nights-fire-core: #ffe070;
+	--survive-the-nights-pipe: #1a1a1c;
+	--survive-the-nights-smoke: rgb(150 160 180 / 0.16);
+	--survive-the-nights-trailer-wall: #4a4850;
+	--survive-the-nights-trailer-stripe: #4a1e1a;
+	--survive-the-nights-window: #ffc864;
+	--survive-the-nights-door: #2e261e;
+	--survive-the-nights-trailer-skirt: #1e1c20;
+	--survive-the-nights-plank-dark: #2e2216;
+	--survive-the-nights-truck: #262f3a;
+	--survive-the-nights-glass: #10141a;
+	--survive-the-nights-truck-dark: #14181e;
+	--survive-the-nights-headlight: #ffeeb0;
+	--survive-the-nights-tyre: #0a0a0c;
+	--survive-the-nights-snow-shade: #3c4860;
+	--survive-the-nights-snowflake: rgb(230 238 255 / 0.8);
+	--survive-the-nights-frame: #070b0c;
+}
+
+[data-game-theme="survive-the-nights"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.05;
+	letter-spacing: 0.01em;
+}
+
+/* A rough brush stroke torn at the edges. */
+[data-game-theme="survive-the-nights"] .game-button {
+	padding-inline: 2rem;
+	font-family: var(--game-display);
+	font-size: 21px;
+	font-weight: 400;
+	letter-spacing: 0.02em;
+	border-radius: 0;
+	clip-path: polygon(
+		0 10%,
+		6% 0,
+		22% 7%,
+		40% 1%,
+		58% 8%,
+		76% 0,
+		92% 6%,
+		100% 0,
+		98% 32%,
+		100% 64%,
+		97% 100%,
+		80% 93%,
+		62% 100%,
+		44% 92%,
+		26% 100%,
+		10% 94%,
+		0 100%,
+		2% 62%,
+		0 34%
+	);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="survive-the-nights"] .game-button:active {
+	transform: translateY(2px) rotate(-0.5deg);
+}
+
+/* Tally marks: four days survived and the fifth struck through. */
+[data-game-theme="survive-the-nights"] .game-rule {
+	width: 56px;
+	height: 22px;
+	background:
+		linear-gradient(
+			-62deg,
+			transparent calc(50% - 2px),
+			var(--primary) calc(50% - 2px) calc(50% + 2px),
+			transparent calc(50% + 2px)
+		),
+		repeating-linear-gradient(
+				90deg,
+				var(--foreground) 0 4px,
+				transparent 4px 13px
+			)
+			6px 2px / 44px 18px no-repeat;
+}

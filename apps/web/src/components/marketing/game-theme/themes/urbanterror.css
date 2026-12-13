@@ -1,0 +1,196 @@
+/*
+ * Theme of the Urban Terror page: concrete, brick and asphalt with a burnt
+ * orange accent, for the game's real-world city maps. Day is a hazy
+ * afternoon under the turnpike, night the same street under sodium lamps
+ * with the windows lit.
+ */
+
+html:has([data-game-page="urbanterror"]),
+[data-game-card="urbanterror"] {
+	--background: #f5f2ee;
+	--foreground: #1b1714;
+	--card: #ece7e1;
+	--card-foreground: #1b1714;
+	--popover: #f5f2ee;
+	--popover-foreground: #1b1714;
+	--primary: #ad3a0b;
+	--primary-foreground: #ffffff;
+	--secondary: #e5dfd8;
+	--secondary-foreground: #1b1714;
+	--muted: #e8e2dc;
+	--muted-foreground: #62574e;
+	--accent: #e2dbd3;
+	--accent-foreground: #1b1714;
+	--border: #d6cdc4;
+	--input: #c8bdb2;
+	--ring: #ad3a0b;
+}
+html.dark:has([data-game-page="urbanterror"]),
+.dark [data-game-card="urbanterror"] {
+	--background: #0f0e10;
+	--foreground: #f0ebe6;
+	--card: #19171a;
+	--card-foreground: #f0ebe6;
+	--popover: #19171a;
+	--popover-foreground: #f0ebe6;
+	--primary: #ff7a2a;
+	--primary-foreground: #1c0b02;
+	--secondary: #222024;
+	--secondary-foreground: #f0ebe6;
+	--muted: #1e1c20;
+	--muted-foreground: #ada39b;
+	--accent: #252227;
+	--accent-foreground: #f0ebe6;
+	--border: #2e2a2f;
+	--input: #3b363c;
+	--ring: #ff7a2a;
+}
+
+[data-game-theme="urbanterror"] {
+	--game-display:
+		var(--font-game-urbanterror), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#f0ebe4 40%,
+		#e9ddcf 66%,
+		#e2c9b0 86%,
+		#d9b192 100%
+	);
+
+	--urbanterror-star: transparent;
+	--urbanterror-sun: #fff4e2;
+	--urbanterror-sun-halo: rgb(255 226 190 / 0.55);
+	--urbanterror-cloud: rgb(255 255 255 / 0.62);
+	--urbanterror-far: #cdbfb2;
+	--urbanterror-far-light: #b9a999;
+	--urbanterror-haze: rgb(240 226 210 / 0.55);
+	--urbanterror-wall: #a89c90;
+	--urbanterror-window: #6f6359;
+	--urbanterror-concrete: #c4b9ad;
+	--urbanterror-concrete-dark: #998c80;
+	--urbanterror-shade: rgb(60 44 34 / 0.18);
+	--urbanterror-car-far: #6f655d;
+	--urbanterror-truck: #8a3a1c;
+	--urbanterror-steel: #4f4a47;
+	--urbanterror-sign: #2f6b47;
+	--urbanterror-sign-edge: #f2efe9;
+	--urbanterror-tag: #d0591c;
+	--urbanterror-brick: #a4533a;
+	--urbanterror-brick-dark: #7a3b28;
+	--urbanterror-shutter: #8f8780;
+	--urbanterror-canopy: #e9e3db;
+	--urbanterror-lamp: #f7e7c4;
+	--urbanterror-lamp-glow: transparent;
+	--urbanterror-pump: #ad3a0b;
+	--urbanterror-car: #3d5670;
+	--urbanterror-red: #c8281e;
+	--urbanterror-amber: #6b5a3a;
+	--urbanterror-green: #3b5a44;
+	--urbanterror-curb: #b2a89d;
+	--urbanterror-asphalt: #57524f;
+	--urbanterror-asphalt-dark: #262321;
+	--urbanterror-lane: #e8d9a8;
+	--urbanterror-barrier: #c9c0b5;
+	--urbanterror-barrier-stripe: #ad3a0b;
+	--urbanterror-cone: #e2621c;
+	--urbanterror-cone-stripe: #f6f1ea;
+	--urbanterror-hydrant: #b8261c;
+	--urbanterror-front: #2a2522;
+}
+.dark [data-game-theme="urbanterror"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#131115 40%,
+		#1d1720 66%,
+		#33221f 86%,
+		#4f2c1a 100%
+	);
+
+	--urbanterror-star: #e8dccd;
+	--urbanterror-sun: #efe4d2;
+	--urbanterror-sun-halo: rgb(255 170 100 / 0.12);
+	--urbanterror-cloud: rgb(255 140 70 / 0.08);
+	--urbanterror-far: #221d22;
+	--urbanterror-far-light: #ffb55a;
+	--urbanterror-haze: rgb(255 120 50 / 0.12);
+	--urbanterror-wall: #1e1a1d;
+	--urbanterror-window: #ffb04a;
+	--urbanterror-concrete: #3a3436;
+	--urbanterror-concrete-dark: #282325;
+	--urbanterror-shade: rgb(0 0 0 / 0.35);
+	--urbanterror-car-far: #141114;
+	--urbanterror-truck: #5c2a16;
+	--urbanterror-steel: #121012;
+	--urbanterror-sign: #1f4a32;
+	--urbanterror-sign-edge: #d9d2c8;
+	--urbanterror-tag: #ff7a2a;
+	--urbanterror-brick: #4a2a22;
+	--urbanterror-brick-dark: #2e1a15;
+	--urbanterror-shutter: #2c2729;
+	--urbanterror-canopy: #f2e8d8;
+	--urbanterror-lamp: #ffd27a;
+	--urbanterror-lamp-glow: rgb(255 170 70 / 0.18);
+	--urbanterror-pump: #ff7a2a;
+	--urbanterror-car: #1c2633;
+	--urbanterror-red: #ff3b2e;
+	--urbanterror-amber: #3a2e1e;
+	--urbanterror-green: #1e3326;
+	--urbanterror-curb: #2c272a;
+	--urbanterror-asphalt: #1c1a1c;
+	--urbanterror-asphalt-dark: #0a090a;
+	--urbanterror-lane: #b89a5a;
+	--urbanterror-barrier: #4a4446;
+	--urbanterror-barrier-stripe: #ff7a2a;
+	--urbanterror-cone: #ff7a2a;
+	--urbanterror-cone-stripe: #e8e0d4;
+	--urbanterror-hydrant: #a3261c;
+	--urbanterror-front: #070607;
+}
+
+[data-game-theme="urbanterror"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0.015em;
+}
+
+/* An orange road-work sign: rounded plate with an inset rim. */
+[data-game-theme="urbanterror"] .game-button {
+	padding-inline: 1.9rem;
+	font-family: var(--game-display);
+	font-size: 18px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	border-radius: 6px;
+	box-shadow:
+		inset 0 0 0 3px var(--primary),
+		inset 0 0 0 5px var(--primary-foreground),
+		0 3px 0 color-mix(in oklch, var(--primary) 55%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="urbanterror"] .game-button:active {
+	box-shadow:
+		inset 0 0 0 3px var(--primary),
+		inset 0 0 0 5px var(--primary-foreground),
+		0 1px 0 color-mix(in oklch, var(--primary) 55%, black);
+	transform: translateY(2px);
+}
+
+/* Painted lane marks: three long dashes on the asphalt. */
+[data-game-theme="urbanterror"] .game-rule {
+	width: 112px;
+	height: 8px;
+	background: repeating-linear-gradient(
+		to right,
+		var(--primary) 0 28px,
+		transparent 28px 40px
+	);
+	border-radius: 1px;
+}

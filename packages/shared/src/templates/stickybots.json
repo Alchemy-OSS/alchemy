@@ -1,0 +1,60 @@
+{
+  "configFiles": [
+    {
+      "label": "Game settings",
+      "path": "blank1/Saved/Config/LinuxServer/Game.ini"
+    },
+    {
+      "label": "Engine settings",
+      "path": "blank1/Saved/Config/LinuxServer/Engine.ini"
+    }
+  ],
+  "consoleInput": false,
+  "description": "A fast physics shooter: robots that stick to walls and ceilings fight with guns, rockets and grapples in small arenas.",
+  "docsUrl": "https://store.steampowered.com/app/889400/",
+  "family": "generic",
+  "firstBootMinutes": 10,
+  "id": "stickybots",
+  "installSizeGb": 1,
+  "joinHint": "In the game, open the server browser and search for the server name, or add this address as a favourite.",
+  "minMemoryMb": 2048,
+  "name": "StickyBots",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 27015,
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 974130,
+    "kind": "steam",
+    "launch": [
+      "./blank1/Binaries/Linux/blank1Server-Linux-Shipping",
+      "blank1",
+      "-Port={{PORT_game}}",
+      "-QueryPort={{PORT_game}}",
+      "-log"
+    ]
+  },
+  "shortName": "StickyBots",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://steamdb.info/app/974130/",
+      "https://store.steampowered.com/app/889400/"
+    ]
+  },
+  "startedPattern": "Setting breakpad minidump AppID",
+  "steamAppId": 889400,
+  "stop": {
+    "signal": "INT"
+  },
+  "stopTimeoutSeconds": 30,
+  "tier": "community",
+  "variables": []
+}

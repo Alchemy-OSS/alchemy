@@ -1,0 +1,53 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "server/server_config/settings.ron"
+    },
+    {
+      "label": "Admins",
+      "path": "server/server_config/admins.ron"
+    }
+  ],
+  "consoleInput": true,
+  "description": "A free open source multiplayer voxel RPG: explore a huge world, fight monsters, craft gear, tame creatures and raid dungeons together.",
+  "docsUrl": "https://book.veloren.net/players/server-hosting/on-docker.html",
+  "family": "generic",
+  "firstBootMinutes": 15,
+  "id": "veloren",
+  "installSizeGb": 2,
+  "joinHint": "In Veloren, choose Multiplayer, then Add server, and enter this address.",
+  "minMemoryMb": 2048,
+  "name": "Veloren",
+  "ports": [
+    {
+      "name": "game",
+      "port": 14004,
+      "protocol": "tcp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/opt/userdata",
+    "fileOwner": "0:0",
+    "image": "registry.gitlab.com/veloren/veloren/server-cli@sha256:f1bdb3af0cb1fe1d7b5eea66201834b96632810d1d3593d3c8dcd4e5f1af6871",
+    "imageTag": "registry.gitlab.com/veloren/veloren/server-cli:weekly",
+    "kind": "image"
+  },
+  "shortName": "Veloren",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://gitlab.com/veloren/veloren",
+      "https://book.veloren.net/players/server-hosting/on-docker.html"
+    ]
+  },
+  "startedPattern": "Server is ready to accept connections",
+  "stop": {
+    "command": "shutdown immediate"
+  },
+  "tier": "community",
+  "variables": []
+}

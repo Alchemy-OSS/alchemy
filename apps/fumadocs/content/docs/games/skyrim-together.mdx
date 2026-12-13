@@ -1,0 +1,91 @@
+---
+title: Skyrim Together Reborn
+description: The multiplayer mod for The Elder Scrolls V Skyrim Special Edition, to quest, fight and explore together, using the official tiltedphoques/st-reborn-server image.
+icon: Snowflake
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Skyrim Together Reborn server: quest, fight and explore
+Skyrim together, with NPCs and combat kept in step for everyone. It is very
+light on memory and you can use the panel console. The game comes from a
+community template that Alchemy wrote for the mod team's official
+tiltedphoques/st-reborn-server image.
+
+<GameFacts game="skyrim-together" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [tiltedphoques/TiltedEvolution](https://github.com/tiltedphoques/TiltedEvolution).
+Game docs: [Skyrim Together server guide](https://wiki.tiltedphoques.com/tilted-online/guides/server-guide).
+
+## Plan and first boot
+
+The recommended plan is **Small**. The server is part of the image, so there is
+little to download. Expect up to about 5 minutes for the first start.
+
+## How to join
+
+Every player needs The Elder Scrolls V: Skyrim Special Edition with the Skyrim
+Together Reborn mod, in a version that matches the server.
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`skyrim-together-abc123.%GAME_DNS_ZONE%:10578` or `203.0.113.10:10578`.
+</Step>
+<Step>
+Start Skyrim through Skyrim Together Reborn and load a save.
+</Step>
+<Step>
+Open the Skyrim Together menu, choose **Connect**, enter the address and port
+and connect.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="skyrim-together" />
+
+Skyrim Together uses UDP 10578 only.
+
+## Startup variables
+
+Skyrim Together has no startup variables. Set the server name, password and
+other options in `STServer.ini`.
+
+## Config files
+
+The file manager root is the server's config folder. The panel has a shortcut
+for the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `STServer.ini` | Server name, password and game options |
+
+Stop the server before you edit the file, then start it again.
+
+## Console and stop
+
+The console takes the server's commands. **Stop** sends `/quit` to the console,
+and the server shuts down; in our boot test it stopped within 3 seconds. Each
+player's progress is kept in their own Skyrim save, not on the server. **Kill**
+stops the container right away.
+
+## Sleep and wake
+
+Skyrim Together does not report a player count to the panel, so **it never
+goes to sleep on its own**, and players cannot wake a sleeping server by
+joining. Put it to sleep by hand from the panel, the mobile app or the API when
+your group is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The panel has no Mods tab or player actions for
+  Skyrim Together.
+- **Players bring the game.** Every player needs Skyrim Special Edition and
+  the mod.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for a line like `Server v1.8.4 started
+  on port` in the console. If the server is up but the panel still shows _Starting_, check the
+  console and tell support.

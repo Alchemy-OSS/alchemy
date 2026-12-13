@@ -1,0 +1,173 @@
+/*
+ * Theme of the Neverwinter Nights page: old gold on winter blue, like the
+ * gilt frames of the game's panels. Day is a cold morning over the city by
+ * the warm river, night the same bridge under the moon with lanterns lit.
+ */
+
+html:has([data-game-page="nwn"]),
+[data-game-card="nwn"] {
+	--background: #f1f3f6;
+	--foreground: #161a22;
+	--card: #e5e9ef;
+	--card-foreground: #161a22;
+	--popover: #f1f3f6;
+	--popover-foreground: #161a22;
+	--primary: #8a5a0c;
+	--primary-foreground: #ffffff;
+	--secondary: #dfe4eb;
+	--secondary-foreground: #161a22;
+	--muted: #e3e7ee;
+	--muted-foreground: #4e5664;
+	--accent: #dfe4eb;
+	--accent-foreground: #161a22;
+	--border: #d3d9e2;
+	--input: #c0c8d4;
+	--ring: #8a5a0c;
+}
+html.dark:has([data-game-page="nwn"]),
+.dark [data-game-card="nwn"] {
+	--background: #0e121a;
+	--foreground: #eef0f5;
+	--card: #161b26;
+	--card-foreground: #eef0f5;
+	--popover: #161b26;
+	--popover-foreground: #eef0f5;
+	--primary: #e8b45a;
+	--primary-foreground: #1c1204;
+	--secondary: #1e2431;
+	--secondary-foreground: #eef0f5;
+	--muted: #1a202c;
+	--muted-foreground: #a7b0c0;
+	--accent: #1e2431;
+	--accent-foreground: #eef0f5;
+	--border: #283041;
+	--input: #353e52;
+	--ring: #e8b45a;
+}
+
+[data-game-theme="nwn"] {
+	--game-display:
+		var(--font-game-nwn), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e2e9f0 40%,
+		#ccd9e6 64%,
+		#b6c9dc 82%,
+		#a3bad2 100%
+	);
+
+	--nwn-star: transparent;
+	--nwn-flake: rgb(255 255 255 / 0.9);
+	--nwn-cloud: rgb(255 255 255 / 0.8);
+	--nwn-halo: rgb(255 248 225 / 0.55);
+	--nwn-moon: #fffaf0;
+	--nwn-mountain: #8a8f9c;
+	--nwn-snow-shade: #d4dce6;
+	--nwn-lava: #b06a4a;
+	--nwn-smoke: rgb(120 120 130 / 0.3);
+	--nwn-hill-far: #b4c0cf;
+	--nwn-rock: #8a8f98;
+	--nwn-stone: #aab0b8;
+	--nwn-stone-dark: #7c838d;
+	--nwn-roof: #4a5a70;
+	--nwn-timber: #5a3e2a;
+	--nwn-window: #5f6e80;
+	--nwn-plaster: #e8dcc4;
+	--nwn-snow: #f6f8fb;
+	--nwn-pine: #2e4a3e;
+	--nwn-lantern-glow: transparent;
+	--nwn-lantern: #c08a3a;
+	--nwn-dome: #6f8fa0;
+	--nwn-river: #5d8fa8;
+	--nwn-river-light: #b3d6e6;
+	--nwn-mist: rgb(255 255 255 / 0.6);
+}
+.dark [data-game-theme="nwn"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0e1320 40%,
+		#111a2c 64%,
+		#15223a 82%,
+		#1b2c4a 100%
+	);
+
+	--nwn-star: #e6ecf8;
+	--nwn-flake: rgb(220 230 250 / 0.55);
+	--nwn-cloud: rgb(150 170 210 / 0.12);
+	--nwn-halo: rgb(190 210 245 / 0.16);
+	--nwn-moon: #eef3fb;
+	--nwn-mountain: #1e2433;
+	--nwn-snow-shade: #4a5672;
+	--nwn-lava: #ff6a2a;
+	--nwn-smoke: rgb(150 140 150 / 0.2);
+	--nwn-hill-far: #1a2233;
+	--nwn-rock: #222833;
+	--nwn-stone: #3e4554;
+	--nwn-stone-dark: #2b313d;
+	--nwn-roof: #1f2738;
+	--nwn-timber: #2a1e16;
+	--nwn-window: #ffc864;
+	--nwn-plaster: #4a4652;
+	--nwn-snow: #8e9ab4;
+	--nwn-pine: #0e1a18;
+	--nwn-lantern-glow: rgb(255 190 90 / 0.3);
+	--nwn-lantern: #ffcf6a;
+	--nwn-dome: #2a3a4a;
+	--nwn-river: #1d3550;
+	--nwn-river-light: #4f7aa0;
+	--nwn-mist: rgb(190 210 240 / 0.2);
+}
+
+[data-game-theme="nwn"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.1;
+	letter-spacing: 0.01em;
+}
+
+/* A gilt-framed panel: a double frame of old gold round the face. */
+[data-game-theme="nwn"] .game-button {
+	padding-inline: 1.9rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	border-radius: 2px;
+	box-shadow:
+		inset 0 0 0 2px color-mix(in oklch, var(--primary) 50%, black),
+		inset 0 0 0 4px color-mix(in oklch, var(--primary) 60%, white),
+		inset 0 0 0 6px color-mix(in oklch, var(--primary) 70%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="nwn"] .game-button:active {
+	box-shadow:
+		inset 0 0 0 2px color-mix(in oklch, var(--primary) 50%, black),
+		inset 0 0 0 4px color-mix(in oklch, var(--primary) 70%, black),
+		inset 0 3px 0 6px rgb(0 0 0 / 0.2);
+	transform: translateY(1px);
+}
+
+/* A gilt bar ending in two points, like a blade laid flat. */
+[data-game-theme="nwn"] .game-rule {
+	width: 112px;
+	height: 10px;
+	background: linear-gradient(
+		to bottom,
+		color-mix(in oklch, var(--primary) 60%, white) 0 3px,
+		var(--primary) 3px 7px,
+		color-mix(in oklch, var(--primary) 60%, black) 7px
+	);
+	clip-path: polygon(
+		0 50%,
+		12px 0,
+		calc(100% - 12px) 0,
+		100% 50%,
+		calc(100% - 12px) 100%,
+		12px 100%
+	);
+}

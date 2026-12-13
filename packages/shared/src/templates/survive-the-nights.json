@@ -1,0 +1,75 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "Config/ServerConfig.txt"
+    }
+  ],
+  "consoleInput": false,
+  "description": "Open world zombie survival: scavenge, craft, build a base and survive the nights together.",
+  "docsUrl": "https://linuxgsm.com/servers/stnserver/",
+  "family": "generic",
+  "firstBootMinutes": 20,
+  "id": "survive-the-nights",
+  "installSizeGb": 4,
+  "joinHint": "In the game, open the server browser and search for the server name, or add this address as a favourite.",
+  "minMemoryMb": 4096,
+  "name": "Survive the Nights",
+  "ports": [
+    {
+      "name": "game",
+      "port": 7950,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "query",
+      "port": 7951,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 7951,
+  "recommendedPlan": "ember",
+  "runtime": {
+    "appId": 1502300,
+    "kind": "steam",
+    "launch": [
+      "./Server_Linux_x64",
+      "-mc",
+      "{{MAX_PLAYERS}}",
+      "-batchmode",
+      "-nographics",
+      "-logFile",
+      "-"
+    ]
+  },
+  "shortName": "Survive the Nights",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://linuxgsm.com/servers/stnserver/",
+      "https://store.steampowered.com/app/541300/"
+    ]
+  },
+  "startedPattern": "World Save Ready",
+  "steamAppId": 541300,
+  "stop": {
+    "signal": "TERM"
+  },
+  "stopTimeoutSeconds": 60,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "20",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 60,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

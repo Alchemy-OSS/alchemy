@@ -20,6 +20,10 @@ import {
 	tacticalFont,
 } from "./fonts";
 import { ARENA_THEMES } from "./groups/arena";
+import { BATCH4_ARENA_THEMES } from "./groups/batch4-arena";
+import { BATCH4_MILSIM_THEMES } from "./groups/batch4-milsim";
+import { BATCH4_STRATEGY_THEMES } from "./groups/batch4-strategy";
+import { BATCH4_WORLDS_THEMES } from "./groups/batch4-worlds";
 import { BUILDER_THEMES } from "./groups/builder";
 import { GOLDSRC_THEMES } from "./groups/goldsrc";
 import { HALFLIFE_THEMES } from "./groups/halflife";
@@ -49,6 +53,10 @@ export type { GameTheme } from "./types";
  */
 export const GAME_THEMES: Partial<Record<GameId, GameTheme>> = {
 	...ARENA_THEMES,
+	...BATCH4_ARENA_THEMES,
+	...BATCH4_MILSIM_THEMES,
+	...BATCH4_STRATEGY_THEMES,
+	...BATCH4_WORLDS_THEMES,
 	...BUILDER_THEMES,
 	...GOLDSRC_THEMES,
 	...HALFLIFE_THEMES,

@@ -1,0 +1,49 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "q3ut4/server.cfg"
+    }
+  ],
+  "consoleInput": false,
+  "description": "A free tactical shooter on the Quake 3 engine: realistic weapons with fast movement, wall jumps and team modes like Bomb and CTF.",
+  "docsUrl": "https://www.urbanterror.info/",
+  "family": "generic",
+  "firstBootMinutes": 10,
+  "id": "urbanterror",
+  "installSizeGb": 1,
+  "joinHint": "In Urban Terror, open the console and type /connect followed by this address.",
+  "minMemoryMb": 512,
+  "name": "Urban Terror",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27960,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/urbanterror",
+    "fileOwner": "99:100",
+    "image": "ich777/urbanterror@sha256:d662f304508824963bafb3300ae6e75ab66c1ee0be62f2bde2b4c25056459b8c",
+    "imageTag": "ich777/urbanterror:latest",
+    "kind": "image"
+  },
+  "shortName": "Urban Terror",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/ich777/docker-urbanterror",
+      "https://www.urbanterror.info/"
+    ]
+  },
+  "startedPattern": "InitGame:",
+  "stop": {
+    "signal": "TERM"
+  },
+  "tier": "community",
+  "variables": []
+}

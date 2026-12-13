@@ -28,6 +28,12 @@ const GROUPS: readonly {
 		title: "Team",
 	},
 	{
+		games: ["arma-reforger", "harsh-doorstop", "nuclear-option", "aoc"],
+		id: "warfare",
+		longTitle: "Warfare games",
+		title: "Warfare",
+	},
+	{
 		games: [
 			"quake-live",
 			"openarena",
@@ -39,6 +45,12 @@ const GROUPS: readonly {
 		id: "arena",
 		longTitle: "Arena shooters",
 		title: "Arena",
+	},
+	{
+		games: ["xonotic", "urbanterror", "cs2d", "stickybots", "ns2-combat"],
+		id: "fast",
+		longTitle: "Fast shooters",
+		title: "Fast",
 	},
 	{
 		games: [
@@ -93,6 +105,19 @@ const GROUPS: readonly {
 	},
 	{
 		games: [
+			"mta",
+			"survive-the-nights",
+			"veloren",
+			"nwn",
+			"tes3mp",
+			"skyrim-together",
+		],
+		id: "worlds",
+		longTitle: "Online worlds",
+		title: "Worlds",
+	},
+	{
+		games: [
 			"minecraft-java",
 			"minecraft-bedrock",
 			"terraria",
@@ -111,9 +136,15 @@ const GROUPS: readonly {
 		title: "Building",
 	},
 	{
-		games: ["iosoccer"],
+		games: ["openttd", "freeciv"],
+		id: "strategy",
+		longTitle: "Strategy games",
+		title: "Strategy",
+	},
+	{
+		games: ["iosoccer", "project-cars"],
 		id: "sports",
-		longTitle: "Sports games",
+		longTitle: "Sports and racing games",
 		title: "Sports",
 	},
 ];

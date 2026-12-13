@@ -1,0 +1,87 @@
+---
+title: "Operation: Harsh Doorstop"
+description: A free modern military sandbox shooter on Unreal Engine with large maps, vehicles and squads, run by Alchemy's steam runner from a community template.
+icon: Crosshair
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Operation: Harsh Doorstop server: squad-based modern
+combat with vehicles on large maps. The game is free on Steam. It comes from a
+community template that Alchemy wrote, based on the
+[LinuxGSM](https://linuxgsm.com/servers/ohdserver/) server notes.
+
+<GameFacts game="harsh-doorstop" />
+
+## Plan and first boot
+
+The recommended plan is **Medium**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 950900), about 9 GB. Expect up to
+about 30 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`harsh-doorstop-abc123.%GAME_DNS_ZONE%:7777` or `203.0.113.10:7777`.
+</Step>
+<Step>
+Start Operation: Harsh Doorstop and open the server browser.
+</Step>
+<Step>
+Search for your server name and join it.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="harsh-doorstop" />
+
+The game uses UDP 7777. The Steam query, which the server browser and the
+panel read, uses UDP 27005.
+
+## Startup variables
+
+<GameVariables game="harsh-doorstop" />
+
+The server starts on the test map for Advance and Secure (`AAS-TestMap`).
+Other game settings are in `Game.ini`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has shortcuts for the ini files:
+
+| Path | What it holds |
+| --- | --- |
+| `HarshDoorstop/Saved/Config/LinuxServer/Game.ini` | Game settings |
+| `HarshDoorstop/Saved/Config/LinuxServer/Engine.ini` | Engine settings |
+
+Stop the server before you edit the files, then start it again.
+
+## Stop
+
+The server reads no console commands from the panel, so the panel shows its
+output without a command field. **Stop** sends the server a stop signal and
+gives it up to 60 seconds to shut down; in our boot test it stopped within a
+second. The game has no world save, so a stop loses nothing but the running
+round. **Kill** stops the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query (UDP 27005),
+so auto sleep works. Players can't wake a sleeping server by joining it: wake
+it from the panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **No console commands.** Change settings in the ini files.
+- **Start detection.** The panel shows the server as running once it answers
+  the Steam A2S query, or prints `Engine is initialized` or
+  `Bringing World … up for play` in the console. If the server is up but the
+  panel still shows _Starting_, check the console and tell support.

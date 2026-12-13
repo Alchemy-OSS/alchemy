@@ -1,0 +1,79 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "settings.tml"
+    }
+  ],
+  "consoleInput": true,
+  "description": "The classic D&D roleplaying game: run persistent worlds or campaigns with a Dungeon Master, custom modules and hak packs.",
+  "docsUrl": "https://nwn.wiki/display/NWN1/NWServer",
+  "family": "generic",
+  "firstBootMinutes": 10,
+  "id": "nwn",
+  "installSizeGb": 1,
+  "joinHint": "In Neverwinter Nights: Enhanced Edition, choose Play, then Multiplayer, then Direct Connect, and enter this address and port.",
+  "minMemoryMb": 1024,
+  "name": "Neverwinter Nights: Enhanced Edition",
+  "ports": [
+    {
+      "name": "game",
+      "port": 5121,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/nwn/home",
+    "fileOwner": "0:0",
+    "image": "beamdog/nwserver@sha256:2372bc4ce2e1ef78ca838a6043a54b8649bf689938f15ce7b88fc8f26e38e41a",
+    "imageTag": "beamdog/nwserver:latest",
+    "kind": "image"
+  },
+  "shortName": "NWN:EE",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://hub.docker.com/r/beamdog/nwserver",
+      "https://nwn.wiki/display/NWN1/NWServer"
+    ]
+  },
+  "startedPattern": "Module loaded",
+  "stop": {
+    "command": "exit"
+  },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "Alchemy",
+      "description": "The name in the server browser, one word without spaces.",
+      "key": "NWN_SERVERNAME",
+      "label": "Server name",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "role": "server-name",
+      "type": "string"
+    },
+    {
+      "default": "16",
+      "integer": true,
+      "key": "NWN_MAXCLIENTS",
+      "label": "Max players",
+      "max": 96,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    },
+    {
+      "default": "DockerDemo",
+      "description": "The module (file name without .mod) in the modules folder the server loads.",
+      "key": "NWN_MODULE",
+      "label": "Module",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,31}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 32",
+      "type": "string"
+    }
+  ]
+}

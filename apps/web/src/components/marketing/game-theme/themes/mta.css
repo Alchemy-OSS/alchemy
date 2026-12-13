@@ -1,0 +1,194 @@
+/*
+ * Theme of the Multi Theft Auto page: the burnt orange and black of the MTA
+ * badge over a smoggy West Coast palette of gold, coral and purple hills.
+ * Day is a hazy golden afternoon over the boulevard, night a magenta dusk
+ * with downtown, the freeway and the street lamps lit.
+ */
+
+html:has([data-game-page="mta"]),
+[data-game-card="mta"] {
+	--background: #f8f2eb;
+	--foreground: #1b120b;
+	--card: #f0e6da;
+	--card-foreground: #1b120b;
+	--popover: #f8f2eb;
+	--popover-foreground: #1b120b;
+	--primary: #a8480c;
+	--primary-foreground: #ffffff;
+	--secondary: #ecdfd0;
+	--secondary-foreground: #1b120b;
+	--muted: #eee3d6;
+	--muted-foreground: #5f4e40;
+	--accent: #ecdfd0;
+	--accent-foreground: #1b120b;
+	--border: #dccbb7;
+	--input: #cdb79f;
+	--ring: #a8480c;
+}
+html.dark:has([data-game-page="mta"]),
+.dark [data-game-card="mta"] {
+	--background: #120c14;
+	--foreground: #f5ede6;
+	--card: #1d1420;
+	--card-foreground: #f5ede6;
+	--popover: #1d1420;
+	--popover-foreground: #f5ede6;
+	--primary: #ff8a3d;
+	--primary-foreground: #1f0d02;
+	--secondary: #261b29;
+	--secondary-foreground: #f5ede6;
+	--muted: #211724;
+	--muted-foreground: #b6a5b0;
+	--accent: #261b29;
+	--accent-foreground: #f5ede6;
+	--border: #33263a;
+	--input: #43334a;
+	--ring: #ff8a3d;
+}
+
+[data-game-theme="mta"] {
+	--game-display:
+		var(--font-game-mta), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#fbe8d2 38%,
+		#f7cb9a 66%,
+		#efa268 100%
+	);
+
+	--mta-star: transparent;
+	--mta-cloud: rgb(255 238 214 / 0.7);
+	--mta-plane: #6a4a52;
+	--mta-sun: #fff2c4;
+	--mta-sun-halo: rgb(255 226 160 / 0.5);
+	--mta-hill: #b8869a;
+	--mta-mast: #7a5a6a;
+	--mta-mast-light: #c23a2a;
+	--mta-tower-a: #9d8aa4;
+	--mta-tower-b: #b39cb0;
+	--mta-tower-c: #8a7896;
+	--mta-window: rgb(255 240 220 / 0.35);
+	--mta-freeway: #c9b3a8;
+	--mta-freeway-shadow: #8e7480;
+	--mta-pillar: #a99090;
+	--mta-lot: #d8b896;
+	--mta-shop: #c29c84;
+	--mta-traffic: #5a4650;
+	--mta-traffic-light: transparent;
+	--mta-palm-far: #6f6a5a;
+	--mta-palm: #3a3a2a;
+	--mta-fence: #8a7a76;
+	--mta-sidewalk: #d9c6b4;
+	--mta-road: #6e6266;
+	--mta-road-line: #f2c43a;
+	--mta-ramp: #8a6a4a;
+	--mta-ramp-stripe: #f2c43a;
+	--mta-speed: rgb(255 255 255 / 0.75);
+	--mta-car: #c8452a;
+	--mta-car-glass: #2a2a3a;
+	--mta-chrome: #e6e2dc;
+	--mta-tyre: #1c1618;
+	--mta-rim: #b8b2ac;
+	--mta-checkpoint: rgb(232 40 40 / 0.4);
+	--mta-checkpoint-ring: #e02828;
+	--mta-arrow: #e02828;
+	--mta-lowrider: #5a3a8a;
+	--mta-lamp: #e8dccb;
+	--mta-lamp-halo: transparent;
+	--mta-pole: #4a3c40;
+	--mta-hydrant: #c8452a;
+}
+.dark [data-game-theme="mta"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#1e1030 38%,
+		#3e1a4a 66%,
+		#7a2d50 100%
+	);
+
+	--mta-star: #f0d8e8;
+	--mta-cloud: rgb(255 120 140 / 0.25);
+	--mta-plane: #0c0810;
+	--mta-sun: #ff7a3a;
+	--mta-sun-halo: rgb(255 90 110 / 0.3);
+	--mta-hill: #3a1c3e;
+	--mta-mast: #1c1020;
+	--mta-mast-light: #ff3b3b;
+	--mta-tower-a: #24162e;
+	--mta-tower-b: #2c1c36;
+	--mta-tower-c: #1c1226;
+	--mta-window: #ffc870;
+	--mta-freeway: #2a1c30;
+	--mta-freeway-shadow: #140c18;
+	--mta-pillar: #22162a;
+	--mta-lot: #2a1a2a;
+	--mta-shop: #3a2436;
+	--mta-traffic: #0e0a12;
+	--mta-traffic-light: #ffe28a;
+	--mta-palm-far: #1c1020;
+	--mta-palm: #0a060c;
+	--mta-fence: #3a2c40;
+	--mta-sidewalk: #3a2c3a;
+	--mta-road: #221a24;
+	--mta-road-line: #c89a2a;
+	--mta-ramp: #3a2a22;
+	--mta-ramp-stripe: #c89a2a;
+	--mta-speed: rgb(255 200 140 / 0.6);
+	--mta-car: #d8502e;
+	--mta-car-glass: #1a1424;
+	--mta-chrome: #b8aab8;
+	--mta-tyre: #060406;
+	--mta-rim: #8a7e8a;
+	--mta-checkpoint: rgb(255 60 50 / 0.5);
+	--mta-checkpoint-ring: #ff5040;
+	--mta-arrow: #ff5040;
+	--mta-lowrider: #6a44a8;
+	--mta-lamp: #ffe6a8;
+	--mta-lamp-halo: rgb(255 200 120 / 0.14);
+	--mta-pole: #1a1220;
+	--mta-hydrant: #a8402a;
+}
+
+[data-game-theme="mta"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1;
+	letter-spacing: 0.01em;
+}
+
+/* A heavy sticker button, outlined and dropped on a hard shadow. */
+[data-game-theme="mta"] .game-button {
+	padding-inline: 1.75rem;
+	font-family: var(--game-display);
+	font-size: 20px;
+	font-weight: 400;
+	letter-spacing: 0.02em;
+	border-radius: 6px;
+	box-shadow:
+		0 0 0 3px var(--foreground),
+		5px 5px 0 3px var(--foreground);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="mta"] .game-button:active {
+	box-shadow:
+		0 0 0 3px var(--foreground),
+		1px 1px 0 3px var(--foreground);
+	transform: translate(4px, 4px);
+}
+
+/* Race arrows pointing on to the next checkpoint. */
+[data-game-theme="mta"] .game-rule {
+	width: 84px;
+	height: 16px;
+	background: conic-gradient(
+			from -135deg at 75% 50%,
+			var(--primary) 0 90deg,
+			transparent 90deg
+		)
+		0 0 / 21px 100% repeat-x;
+}

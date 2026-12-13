@@ -183,6 +183,7 @@ describe("more games: players, tabs and worlds", () => {
 			"7dtd",
 			"action-source",
 			"ark",
+			"arma-reforger",
 			"avorion",
 			"barotrauma",
 			"base-defense",
@@ -193,16 +194,22 @@ describe("more games: players, tabs and worlds", () => {
 			"day-of-dragons",
 			"doi",
 			"fof",
+			"harsh-doorstop",
 			"insurgency",
 			"iosoccer",
 			"jabroni-brawl",
 			"kf2",
 			"mcv",
 			"ns2",
+			"ns2-combat",
+			"nuclear-option",
+			"project-cars",
 			"project-zomboid",
 			"quake-live",
 			"rising-world",
 			"rust",
+			"stickybots",
+			"survive-the-nights",
 			"svencoop",
 			"unturned",
 			"valheim",
@@ -377,9 +384,9 @@ describe("more games: copy", () => {
 		).toBe(true);
 	});
 
-	test("no game carries a beta label, the 55 new ones included", () => {
-		// Eight games plus the forty-seven passed community templates.
-		expect(NEW_GAMES).toHaveLength(55);
+	test("no game carries a beta label, the 73 new ones included", () => {
+		// Eight games plus the sixty-five passed community templates.
+		expect(NEW_GAMES).toHaveLength(73);
 		for (const game of GAME_LIST) {
 			expect("beta" in game).toBe(false);
 		}
