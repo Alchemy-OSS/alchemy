@@ -67,7 +67,7 @@ function KeyRow({
 						</Badge>
 					)}
 				</div>
-				<code className="font-mono text-muted-foreground text-xs">
+				<code className="font-sans text-muted-foreground text-xs">
 					{maskedKey(apiKey.start)}
 				</code>
 			</TableCell>

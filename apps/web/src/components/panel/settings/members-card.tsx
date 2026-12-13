@@ -329,7 +329,7 @@ function InviteLink({ result }: { result: CreateInviteResponse }) {
 				Shown only now.
 			</p>
 			<div className="flex items-center gap-1">
-				<code className="min-w-0 flex-1 truncate font-mono text-xs">
+				<code className="min-w-0 flex-1 truncate font-sans text-xs">
 					{result.inviteUrl}
 				</code>
 				<CopyButton label="Copy invite link" value={result.inviteUrl} />

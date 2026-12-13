@@ -125,7 +125,6 @@ export function ExtractDialog({
 			>
 				<Input
 					autoFocus
-					className="font-mono"
 					id={id}
 					onChange={target.onChange}
 					value={target.value}
@@ -233,7 +232,7 @@ export function ChmodDialog({
 				label="Octal mode"
 			>
 				<Input
-					className="w-24 font-mono"
+					className="w-24"
 					id={id}
 					inputMode="numeric"
 					maxLength={4}

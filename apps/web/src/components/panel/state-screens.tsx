@@ -80,7 +80,7 @@ export function PendingPaymentScreen() {
 						render={<Link href={routes.dashboard} />}
 						variant="outline"
 					>
-						Back to dashboard
+						Back to your servers
 					</Button>
 					{canPay ? (
 						<Button disabled={checkout.isPending} onClick={onCheckout}>
@@ -324,7 +324,7 @@ export function DeletedScreen() {
 					render={<Link href={routes.dashboard} />}
 					variant="outline"
 				>
-					Back to dashboard
+					Back to your servers
 				</Button>
 			}
 			icon={

@@ -21,7 +21,7 @@ export function OtherGames({ game }: { game: GameDefinition }) {
 	return (
 		<section
 			aria-labelledby="other-games"
-			className={cn(SHELL, "border-t py-12 sm:py-16")}
+			className={cn(SHELL, "py-12 sm:py-16")}
 		>
 			<h2 className="font-semibold text-xl tracking-[-0.02em]" id="other-games">
 				Other games

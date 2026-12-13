@@ -26,7 +26,7 @@ export default function NotFound() {
 					className={cn(buttonVariants({ variant: "outline" }))}
 					href={routes.dashboard}
 				>
-					Dashboard
+					Servers
 				</Link>
 			</div>
 		</div>

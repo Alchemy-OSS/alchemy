@@ -80,7 +80,7 @@ function PresetToggle({
 			<Label className="grid gap-0.5" htmlFor={id}>
 				<span>
 					{info.label}{" "}
-					<code className="font-mono font-normal text-muted-foreground text-xs">
+					<code className="font-normal font-sans text-muted-foreground text-xs">
 						{portLabel(info)}
 					</code>
 				</span>
@@ -105,7 +105,7 @@ function CustomPortRow({
 		<li className="flex items-center justify-between gap-2 py-1.5">
 			<span className="min-w-0 truncate text-sm">
 				{input.label}{" "}
-				<code className="font-mono text-muted-foreground text-xs">
+				<code className="font-sans text-muted-foreground text-xs">
 					{portLabel(input)}
 				</code>
 			</span>

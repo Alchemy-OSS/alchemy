@@ -23,12 +23,12 @@ export function AdvancedRow() {
 				<dl className="mt-2 grid gap-1 text-xs sm:grid-cols-[7rem_1fr]">
 					<dt className="text-muted-foreground">Server ID</dt>
 					<dd className="flex items-center gap-1">
-						<code className="font-mono">{server.id}</code>
+						<code className="font-sans">{server.id}</code>
 						<CopyButton label="Copy server ID" value={server.id} />
 					</dd>
 					<dt className="text-muted-foreground">Stage</dt>
 					<dd>
-						<code className="font-mono">gs-{server.slug}</code>
+						<code className="font-sans">gs-{server.slug}</code>
 					</dd>
 				</dl>
 			</CollapsibleContent>

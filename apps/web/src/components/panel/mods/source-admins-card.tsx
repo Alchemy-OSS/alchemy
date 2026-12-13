@@ -116,7 +116,7 @@ function AdminRow({
 		<li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
 			<div className="min-w-0 flex-1">
 				<p className="truncate font-medium text-sm">{title}</p>
-				<p className="truncate font-mono text-muted-foreground text-xs">
+				<p className="truncate text-muted-foreground text-xs">
 					{admin.steamId64} · {toSteam2(admin.steamId64)}
 				</p>
 			</div>
@@ -298,7 +298,7 @@ function AdminsEditor({
 					No admins yet. Add yourself as Owner to get every command.
 				</p>
 			) : (
-				<ul className="divide-y">
+				<ul className="divide-y divide-background">
 					{admins.map((admin) => (
 						<AdminRow
 							admin={admin}
@@ -328,7 +328,7 @@ function AdminsEditor({
 				) : null}
 			</div>
 			<p className="text-muted-foreground text-xs">
-				Saved to <code className="font-mono">{path}</code>.
+				Saved to <code className="font-sans">{path}</code>.
 				{unmanagedNote(unmanaged)}
 			</p>
 		</>

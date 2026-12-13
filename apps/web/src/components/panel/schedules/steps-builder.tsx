@@ -146,7 +146,6 @@ function StepFields({
 					<Input
 						aria-invalid={Boolean(error)}
 						autoComplete="off"
-						className="font-mono"
 						id={id}
 						maxLength={4096}
 						onChange={onText}

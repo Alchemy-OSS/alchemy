@@ -132,7 +132,7 @@ export default async function PublicStatusPage({
 				<section className="grid gap-1 rounded-xl bg-card p-4">
 					<h2 className="text-[13px] text-muted-foreground">Address</h2>
 					<div className="flex items-center gap-1">
-						<code className="min-w-0 flex-1 truncate font-mono text-lg">
+						<code className="min-w-0 flex-1 truncate font-sans text-lg tabular-nums">
 							{status.connectAddress}
 						</code>
 						<CopyButton label="Copy address" value={status.connectAddress} />

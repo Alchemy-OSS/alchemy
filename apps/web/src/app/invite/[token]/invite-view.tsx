@@ -59,7 +59,7 @@ function DashboardLink() {
 			render={<Link href={routes.dashboard} />}
 			variant="outline"
 		>
-			Go to dashboard
+			Go to your servers
 		</Button>
 	);
 }

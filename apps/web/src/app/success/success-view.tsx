@@ -53,7 +53,7 @@ export function SuccessView() {
 					Your server appears on the dashboard once setup starts.
 				</p>
 				<Link className={cn(buttonVariants(), "mt-6")} href={routes.dashboard}>
-					Go to dashboard
+					Go to your servers
 				</Link>
 			</div>
 		);
@@ -197,7 +197,7 @@ function ProvisioningProgress({ serverId }: { serverId: string }) {
 					className={cn(buttonVariants({ variant: "outline" }), "mt-6")}
 					href={routes.dashboard}
 				>
-					Go to dashboard
+					Go to your servers
 				</Link>
 			</div>
 		);
@@ -300,7 +300,7 @@ function ProgressBody({
 							Server address
 						</span>
 						<span className="flex min-w-0 items-center gap-1">
-							<code className="truncate font-mono text-sm">
+							<code className="truncate font-sans text-sm tabular-nums">
 								{data.connectAddress}
 							</code>
 							<CopyButton label="Copy address" value={data.connectAddress} />
@@ -323,7 +323,7 @@ function ProgressBody({
 					className={buttonVariants({ variant: "ghost" })}
 					href={routes.dashboard}
 				>
-					Back to dashboard
+					Back to your servers
 				</Link>
 			</div>
 		</div>

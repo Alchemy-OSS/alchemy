@@ -511,7 +511,6 @@ export function ScheduleEditor({
 								aria-describedby={`${cronId}-hint`}
 								aria-invalid={!cronValid}
 								autoComplete="off"
-								className="font-mono"
 								id={cronId}
 								maxLength={120}
 								onChange={onCron}

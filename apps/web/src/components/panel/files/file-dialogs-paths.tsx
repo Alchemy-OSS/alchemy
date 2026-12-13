@@ -83,7 +83,6 @@ export function MoveCopyDialog({
 			>
 				<Input
 					autoFocus
-					className="font-mono"
 					id={id}
 					onChange={target.onChange}
 					value={target.value}
@@ -221,7 +220,7 @@ export function DeleteDialog({
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				{paths.length > 1 ? (
-					<ul className="max-h-32 overflow-auto font-mono text-muted-foreground text-xs">
+					<ul className="max-h-32 overflow-auto text-muted-foreground text-xs">
 						{preview.map((p) => (
 							<li className="truncate" key={p}>
 								/{p}

@@ -103,7 +103,7 @@ function FrameworkCard({
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="grid grid-cols-1 gap-4 py-4">
-				<ul className="divide-y">
+				<ul className="divide-y divide-background">
 					{framework.packages.map((pkg) => {
 						const newer = packageUpdate(pkg);
 						return (
@@ -201,8 +201,7 @@ function PluginRow({
 					{plugin.disabled ? <Badge variant="secondary">Off</Badge> : null}
 				</p>
 				<p className="truncate text-muted-foreground text-xs tabular-nums">
-					<span className="font-mono">{plugin.path}</span> ·{" "}
-					{formatBytes(plugin.sizeBytes)} · changed{" "}
+					<span>{plugin.path}</span> · {formatBytes(plugin.sizeBytes)} · changed{" "}
 					{formatAgo(plugin.modifiedAt)}
 				</p>
 			</div>
@@ -258,7 +257,7 @@ function PluginsCard({
 					</span>
 				</CardTitle>
 				<CardDescription>
-					Everything in <code className="font-mono">{target.pluginsDir}/</code>,
+					Everything in <code className="font-sans">{target.pluginsDir}/</code>,
 					including plugins you added yourself.
 				</CardDescription>
 			</CardHeader>
@@ -270,7 +269,7 @@ function PluginsCard({
 						installs below.
 					</p>
 				) : (
-					<ul className="divide-y">
+					<ul className="divide-y divide-background">
 						{plugins.map((plugin) => (
 							<PluginRow
 								actions={actions}
@@ -390,7 +389,7 @@ function CatalogCard({
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="py-4">
-				<ul className="divide-y">
+				<ul className="divide-y divide-background">
 					{catalog.map((item) => (
 						<CatalogRow actions={actions} item={item} key={item.id} />
 					))}

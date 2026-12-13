@@ -72,7 +72,7 @@ function PriorityAccountList({ accounts }: { accounts: PriorityAccountDto[] }) {
 		);
 	}
 	return (
-		<ul className="divide-y text-sm">
+		<ul className="divide-y divide-background text-sm">
 			{accounts.map((account) => (
 				<li
 					className="flex flex-wrap items-center justify-between gap-2 py-2"

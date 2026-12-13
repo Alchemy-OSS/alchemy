@@ -159,7 +159,7 @@ function ExcludeForm({ initial }: { initial: BackupExcludeSettings }) {
 				<Label htmlFor={textId}>Your own list</Label>
 				<Textarea
 					aria-invalid={invalid}
-					className="min-h-24 font-mono text-xs"
+					className="min-h-24 text-xs"
 					disabled={save.isPending}
 					id={textId}
 					onChange={onText}

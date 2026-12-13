@@ -10,11 +10,11 @@ import {
 	HardDriveUpload,
 	House,
 	KeyRound,
-	LayoutDashboard,
 	LifeBuoy,
 	LogIn,
 	LogOut,
 	ScrollText,
+	Server,
 	Shield,
 	ShieldCheck,
 	Tag,
@@ -98,7 +98,7 @@ export function MoreContent({
 						className={ROW}
 						href={routes.dashboard}
 					>
-						<LayoutDashboard aria-hidden /> Dashboard
+						<Server aria-hidden /> Servers
 					</Link>
 					{billingEnabled ? (
 						<button className={ROW} onClick={openBillingPortal} type="button">

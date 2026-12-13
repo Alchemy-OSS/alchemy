@@ -116,7 +116,7 @@ export function RegionPicker({
 					value={region.id}
 				>
 					<span className="font-medium text-sm">{region.label}</span>
-					<span className="mt-1 font-mono text-[12px] text-muted-foreground">
+					<span className="mt-1 text-[12px] text-muted-foreground">
 						{region.id}
 					</span>
 				</ChoiceCard>
@@ -156,7 +156,7 @@ export function SizePicker({
 						onSelect={onSelect}
 						value={size.id}
 					>
-						<span className="font-medium font-mono text-[13px]">{size.id}</span>
+						<span className="font-medium text-[13px]">{size.id}</span>
 						<span className="mt-1 text-[13px] tabular-nums">
 							{sizeSpecText(size)}
 						</span>

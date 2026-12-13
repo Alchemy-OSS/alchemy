@@ -59,7 +59,7 @@ function SecretInput({
 			<Input
 				aria-invalid={invalid}
 				autoComplete="new-password"
-				className="pr-9 font-mono"
+				className="pr-9"
 				disabled={disabled}
 				id={id}
 				onChange={handleChange}
@@ -260,7 +260,6 @@ function FieldControl({
 	return (
 		<Input
 			aria-invalid={invalid}
-			className={cn(field === null && "font-mono")}
 			disabled={disabled}
 			id={id}
 			inputMode={inputMode}
@@ -318,7 +317,7 @@ export const ConfigFieldRow = memo(function ConfigFieldRowInner({
 					{row.label}
 				</Label>
 				{field ? (
-					<code className="break-all font-mono text-[11px] text-muted-foreground">
+					<code className="break-all font-sans text-[11px] text-muted-foreground">
 						{row.key}
 					</code>
 				) : null}

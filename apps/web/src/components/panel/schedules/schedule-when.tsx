@@ -79,9 +79,9 @@ function CronLine({
 	const summary = describeCron(cron);
 	return (
 		<p className="text-muted-foreground text-xs">
-			{summary ?? <code className="font-mono">{cron}</code>}
+			{summary ?? <code className="font-sans">{cron}</code>}
 			{summary ? (
-				<code className="ml-1.5 font-mono text-[11px] opacity-70">{cron}</code>
+				<code className="ml-1.5 font-sans text-[11px] opacity-70">{cron}</code>
 			) : null}{" "}
 			· {zone}
 			{creator ? ` · ${creator}` : null}

@@ -171,7 +171,7 @@ export function InstalledDatapacks({
 						No datapacks in this world yet.
 					</p>
 				) : (
-					<ul className="divide-y">
+					<ul className="divide-y divide-background">
 						{sorted.map((pack) => (
 							<DatapackRow
 								busy={busy}

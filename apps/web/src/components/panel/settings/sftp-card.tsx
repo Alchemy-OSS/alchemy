@@ -51,11 +51,7 @@ function DetailRow({
 		<div className="grid gap-0.5 sm:grid-cols-[8rem_1fr] sm:items-center">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
 			<dd className="flex min-w-0 items-center gap-1">
-				<span
-					className={
-						mono ? "min-w-0 truncate font-mono text-sm" : "min-w-0 text-sm"
-					}
-				>
+				<span className={mono ? "min-w-0 truncate text-sm" : "min-w-0 text-sm"}>
 					{value ?? "—"}
 				</span>
 				{value ? <CopyButton label={`Copy ${label}`} value={value} /> : null}
@@ -84,7 +80,7 @@ function ConnectionInfo({ info }: { info: SftpServerInfoDto }) {
 				</p>
 			) : null}
 			<p className="flex flex-wrap items-center gap-2 text-muted-foreground text-xs">
-				Use FileZilla, WinSCP or <code className="font-mono">sftp</code>. The
+				Use FileZilla, WinSCP or <code className="font-sans">sftp</code>. The
 				first time you connect, your app shows a host key. Check that it matches
 				the one above, so you know it is really your server.
 				<Button
