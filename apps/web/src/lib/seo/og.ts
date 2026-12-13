@@ -10,6 +10,7 @@ import {
 import { shortGameNamesLine } from "@/lib/copy";
 
 import { SITE_NAME } from "./metadata";
+import { GAME_OG_PALETTES } from "./og-colors";
 import { lowestMonthlyCents, plansForGame } from "./pages";
 
 /**
@@ -45,88 +46,18 @@ export const ROOT_OG_COLORS: OgColors = {
 };
 
 /**
- * Dark-mode colours of each game page theme, copied from
- * `components/marketing/game-theme/game-theme.css` and the per-game files in
- * its `themes/` folder (`--background`, `--foreground`, `--primary`,
- * `--muted-foreground` under
- * `html.dark:has([data-game-page="<id>"])`). CSS cannot be read by the image
- * renderer, so the values live here too; a test fails when the two drift. A
- * game without a theme uses the root colours.
+ * Dark-mode colours of each game page theme (see `og-colors.ts`). A game
+ * without a theme uses the root colours.
  */
-export const GAME_OG_COLORS: Partial<Record<GameId, OgColors>> = {
-	cs2: {
-		accent: "#f0a934",
-		background: "#0a111c",
-		foreground: "#e7ecf3",
-		muted: "#95a2b7",
-	},
-	gmod: {
-		accent: "#4aa8ff",
-		background: "#071224",
-		foreground: "#e6f0fb",
-		muted: "#93a8c2",
-	},
-	l4d2: {
-		accent: "#a6d92c",
-		background: "#0b100b",
-		foreground: "#e6ecd6",
-		muted: "#9fae8c",
-	},
-	"minecraft-bedrock": {
-		accent: "#48d2ca",
-		background: "#07161a",
-		foreground: "#dff1f1",
-		muted: "#93b3b5",
-	},
-	"minecraft-java": {
-		accent: "#77c247",
-		background: "#0d120b",
-		foreground: "#e8efdd",
-		muted: "#a3b092",
-	},
-	palworld: {
-		accent: "#4fd2c4",
-		background: "#0a181c",
-		foreground: "#e9f4f1",
-		muted: "#98b6b5",
-	},
-	"project-zomboid": {
-		accent: "#7dbcb3",
-		background: "#101417",
-		foreground: "#ebe6da",
-		muted: "#a9a596",
-	},
-	rust: {
-		accent: "#e0603a",
-		background: "#15120f",
-		foreground: "#efe6d8",
-		muted: "#b3a797",
-	},
-	satisfactory: {
-		accent: "#ff8a2b",
-		background: "#0a1416",
-		foreground: "#e2eeea",
-		muted: "#98afaa",
-	},
-	terraria: {
-		accent: "#f0a13a",
-		background: "#0a0f1d",
-		foreground: "#e6ecf6",
-		muted: "#9eabc1",
-	},
-	tf2: {
-		accent: "#cf6a32",
-		background: "#27221f",
-		foreground: "#efe2c6",
-		muted: "#b5a58a",
-	},
-	valheim: {
-		accent: "#e0aa3e",
-		background: "#0b161f",
-		foreground: "#e6edf0",
-		muted: "#93a8b5",
-	},
-};
+export const GAME_OG_COLORS: Partial<Record<GameId, OgColors>> =
+	Object.fromEntries(
+		Object.entries(GAME_OG_PALETTES).map(
+			([id, [background, foreground, accent, muted]]) => [
+				id,
+				{ accent, background, foreground, muted },
+			]
+		)
+	);
 
 /** "from $X a month", or "" when no plan is on sale. */
 export function fromPerMonth(plans: readonly Plan[]): string {

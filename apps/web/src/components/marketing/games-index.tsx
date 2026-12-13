@@ -1,0 +1,188 @@
+"use client";
+
+import { Button } from "@alchemy/ui/components/button";
+import { Input } from "@alchemy/ui/components/input";
+import { cn } from "@alchemy/ui/lib/utils";
+import { Search } from "lucide-react";
+import Link from "next/link";
+import { type ChangeEvent, useCallback, useMemo, useState } from "react";
+
+import { GameIcon } from "@/components/game-icon";
+import { GAME_GENRES, type GameGenreId } from "@/lib/game-genres";
+import { routes } from "@/lib/routes";
+
+/** One card of the games index, prepared on the server. */
+export interface GamesIndexItem {
+	/** Class that loads the theme's display face (empty for a plain game). */
+	fontClass: string;
+	genre: GameGenreId;
+	id: string;
+	name: string;
+	/** Lower-case words the search matches: name, short name, genre. */
+	search: string;
+	/** "From $4.00/mo", or null when no plan on sale runs the game. */
+	price: string | null;
+}
+
+type GenreFilter = GameGenreId | "all";
+
+const WHITESPACE = /\s+/;
+
+const GENRE_LABEL = new Map<GameGenreId, string>(
+	GAME_GENRES.map((genre) => [genre.id, genre.label])
+);
+
+function GenreChip({
+	active,
+	count,
+	label,
+	onSelect,
+	value,
+}: {
+	active: boolean;
+	count: number;
+	label: string;
+	onSelect: (value: GenreFilter) => void;
+	value: GenreFilter;
+}) {
+	const onClick = useCallback(() => onSelect(value), [onSelect, value]);
+	return (
+		<Button
+			aria-pressed={active}
+			className="shrink-0"
+			onClick={onClick}
+			size="sm"
+			variant={active ? "secondary" : "ghost"}
+		>
+			{label}
+			<span className="text-muted-foreground tabular-nums">{count}</span>
+		</Button>
+	);
+}
+
+/**
+ * Each card wears its game's colours (`data-game-card` scopes the theme's
+ * tokens) and its display face (`.game-display`, styled per theme).
+ */
+function GameCard({ item }: { item: GamesIndexItem }) {
+	return (
+		<li
+			className={cn(
+				item.fontClass,
+				"group relative flex min-h-36 flex-col justify-between gap-6 rounded-2xl bg-card p-5 text-card-foreground transition-colors hover:bg-[color-mix(in_oklch,var(--card),var(--primary)_10%)]"
+			)}
+			data-game-card={item.id}
+			data-game-theme={item.id}
+		>
+			<div className="flex items-start justify-between gap-4">
+				<GameIcon className="size-12" gameId={item.id} />
+				<span className="rounded-full bg-background/60 px-2.5 py-1 text-muted-foreground text-xs">
+					{GENRE_LABEL.get(item.genre)}
+				</span>
+			</div>
+			<div className="min-w-0">
+				<h2 className="game-display text-balance text-xl leading-tight">
+					<Link
+						className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+						href={routes.game(item.id)}
+					>
+						{item.name}
+					</Link>
+				</h2>
+				{item.price === null ? null : (
+					<p className="mt-1 text-muted-foreground text-sm tabular-nums">
+						{item.price}
+					</p>
+				)}
+			</div>
+		</li>
+	);
+}
+
+/** The games index: a search box and genre chips over one grid of cards. */
+export function GamesIndex({ items }: { items: readonly GamesIndexItem[] }) {
+	const [query, setQuery] = useState("");
+	const [genre, setGenre] = useState<GenreFilter>("all");
+
+	const matching = useMemo(() => {
+		const words = query.trim().toLowerCase().split(WHITESPACE).filter(Boolean);
+		return items.filter((item) =>
+			words.every((word) => item.search.includes(word))
+		);
+	}, [items, query]);
+	const shown =
+		genre === "all"
+			? matching
+			: matching.filter((item) => item.genre === genre);
+
+	const onQuery = useCallback(
+		(event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value),
+		[]
+	);
+	const onClear = useCallback(() => {
+		setQuery("");
+		setGenre("all");
+	}, []);
+
+	return (
+		<div>
+			<div className="flex flex-col gap-3 md:flex-row md:items-center">
+				<div className="relative md:w-72 md:shrink-0">
+					<Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+					<Input
+						aria-label="Search games"
+						className="pl-8"
+						maxLength={64}
+						onChange={onQuery}
+						placeholder="Search games"
+						type="search"
+						value={query}
+					/>
+				</div>
+				{/* One row: on a phone it scrolls sideways instead of wrapping. */}
+				<div
+					aria-label="Filter by genre"
+					className="-mx-6 flex gap-1 overflow-x-auto px-6 [scrollbar-width:none] sm:-mx-8 sm:px-8 md:mx-0 md:flex-wrap md:px-0"
+					role="group"
+				>
+					<GenreChip
+						active={genre === "all"}
+						count={matching.length}
+						label="All"
+						onSelect={setGenre}
+						value="all"
+					/>
+					{GAME_GENRES.map((option) => (
+						<GenreChip
+							active={genre === option.id}
+							count={matching.filter((item) => item.genre === option.id).length}
+							key={option.id}
+							label={option.label}
+							onSelect={setGenre}
+							value={option.id}
+						/>
+					))}
+				</div>
+			</div>
+
+			<p aria-live="polite" className="mt-6 text-muted-foreground text-sm">
+				{shown.length === 1 ? "1 game" : `${shown.length} games`}
+			</p>
+
+			{shown.length ? (
+				<ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+					{shown.map((item) => (
+						<GameCard item={item} key={item.id} />
+					))}
+				</ul>
+			) : (
+				<div className="mt-3 flex flex-col items-center gap-3 rounded-2xl bg-card px-6 py-14 text-center">
+					<p className="font-medium">No game matches your search</p>
+					<Button onClick={onClear} size="sm" variant="secondary">
+						Show all games
+					</Button>
+				</div>
+			)}
+		</div>
+	);
+}
