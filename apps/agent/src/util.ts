@@ -153,11 +153,18 @@ export async function exec(
 	}
 }
 
-/** Last non-empty line of a command's stderr, for error messages. */
+/** The docker CLI's closing hint after an error ("Run 'docker run --help' ..."). */
+const DOCKER_HELP_HINT = /^Run '[^']+ --help' for more information\.?$/;
+
+/**
+ * Last non-empty line of a command's stderr, for error messages. Docker's
+ * "Run 'docker run --help'" hint is skipped, so the message names the real
+ * error ("docker: Error response from daemon: range of CPUs ...").
+ */
 export function lastLine(text: string): string {
 	const lines = text
 		.split("\n")
 		.map((l) => l.trim())
-		.filter(Boolean);
+		.filter((l) => l && !DOCKER_HELP_HINT.test(l));
 	return lines.at(-1) ?? "";
 }

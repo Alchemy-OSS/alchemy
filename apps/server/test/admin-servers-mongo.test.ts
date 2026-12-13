@@ -97,7 +97,11 @@ describe("complimentary servers: who may create them", () => {
 		expect(stored?.userId).toBe(ops.id);
 		expect(String(stored?.planId)).toBe(String(planForMemoryMb(8192)?.id));
 		expect(stored?.staticIp).toBe(false);
-		expect(stored?.complimentary).toMatchObject({ createdBy: OPS_EMAIL });
+		// The size's vCPUs cap the game's CPU limit (Standard_B2as_v2: 2).
+		expect(stored?.complimentary).toMatchObject({
+			createdBy: OPS_EMAIL,
+			vcpu: 2,
+		});
 		const jobs = await ProvisionJob.find({ serverId: body.server.id }).lean();
 		expect(jobs.map((job) => job.action)).toEqual(["deploy"]);
 	});

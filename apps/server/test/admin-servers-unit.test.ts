@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { planForMemoryMb } from "@alchemy/shared/admin-servers";
+import {
+	complimentaryVcpu,
+	planForMemoryMb,
+} from "@alchemy/shared/admin-servers";
 
 import {
 	DEFAULT_ADMIN_SERVERS_MAX,
@@ -7,6 +10,7 @@ import {
 } from "../src/config-admin-servers";
 import { ApiHttpError } from "../src/lib/errors";
 import { createHetznerReader } from "../src/lib/hetzner-api";
+import { cpuLimitOf } from "../src/lib/runtime-config";
 import { startsSwitchFor } from "../src/lib/starts-paused";
 import { AdminServerCatalog } from "../src/services/admin-server-options";
 
@@ -354,5 +358,41 @@ describe("complimentary servers: the pause switch for starts", () => {
 		).toEqual({ startsPaused: false });
 		expect(startsSwitchFor(paused, { complimentary: null })).toBe(paused);
 		expect(startsSwitchFor(paused, null)).toBe(paused);
+	});
+});
+
+describe("complimentary servers: the CPU limit", () => {
+	test("is capped to the VM's vCPUs, never above the plan", () => {
+		// Standard_B4as_v2 (16 GB, 4 vCPU) runs the 16 GB plan.
+		const plan = planForMemoryMb(16_384);
+		expect(plan?.vcpu).toBeGreaterThan(4);
+		const azure = {
+			complimentary: { provider: "azure", size: "Standard_B4as_v2" },
+		} as const;
+		expect(cpuLimitOf(azure, plan?.vcpu ?? 0)).toBe(4);
+		// The stored count wins; the plan stays the ceiling.
+		expect(
+			cpuLimitOf(
+				{ complimentary: { provider: "hetzner", size: "cpx31", vcpu: 4 } },
+				8
+			)
+		).toBe(4);
+		expect(
+			cpuLimitOf(
+				{ complimentary: { provider: "hetzner", size: "ccx63", vcpu: 48 } },
+				8
+			)
+		).toBe(8);
+	});
+
+	test("keeps the plan's vCPUs when the VM is unknown or not complimentary", () => {
+		expect(cpuLimitOf({ complimentary: null }, 8)).toBe(8);
+		expect(cpuLimitOf({}, 8)).toBe(8);
+		expect(
+			cpuLimitOf({ complimentary: { provider: "hetzner", size: "cpx31" } }, 8)
+		).toBe(8);
+		expect(
+			complimentaryVcpu({ provider: "azure", size: "Standard_D96as_v5" })
+		).toBeNull();
 	});
 });

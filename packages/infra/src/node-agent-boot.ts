@@ -130,6 +130,14 @@ mv -f ${NODE_AGENT_DIR}/agent.js.new ${NODE_AGENT_DIR}/agent.js
 export interface AgentUnitOptions {
 	/** Which node the unit runs on (its Description). */
 	cloud: string;
+	/**
+	 * `true` when `execStartPre` writes the env file (Azure: from userData).
+	 * systemd loads EnvironmentFile before it spawns ExecStartPre too, so a
+	 * strict file fails the first boot ("Failed to load environment files")
+	 * and the unit restarts forever. The "-" form lets the pre step run;
+	 * systemd reads the file again for ExecStart, after the pre step wrote it.
+	 */
+	envFileFromPre?: boolean;
 	/** Runs before each start (Azure: writes the env file from userData). */
 	execStartPre?: string;
 	/** A mount the agent must not start without (Hetzner: the Volume). */
@@ -144,13 +152,16 @@ export const agentUnit = (options: AgentUnitOptions): string => {
 	const pre = options.execStartPre
 		? `ExecStartPre=${options.execStartPre}\n`
 		: "";
+	const envFile = options.envFileFromPre
+		? `-${NODE_AGENT_ENV_FILE}`
+		: NODE_AGENT_ENV_FILE;
 	return `[Unit]
 Description=Alchemy agent (${options.cloud} node)
 Wants=network-online.target
 After=network-online.target docker.service alchemy-egress.service
 ${requires}
 [Service]
-${pre}EnvironmentFile=${NODE_AGENT_ENV_FILE}
+${pre}EnvironmentFile=${envFile}
 ExecStart=/usr/local/bin/bun ${NODE_AGENT_DIR}/agent.js
 Restart=always
 RestartSec=5

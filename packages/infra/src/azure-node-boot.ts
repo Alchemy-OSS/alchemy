@@ -63,6 +63,7 @@ chmod 755 ${AZURE_AGENT_ENV_SCRIPT}
 		envSection,
 		agentUnitSection({
 			cloud: "Azure",
+			envFileFromPre: true,
 			execStartPre: AZURE_AGENT_ENV_SCRIPT,
 		}),
 	].join("");

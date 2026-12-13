@@ -2,6 +2,7 @@ import { createHmac } from "node:crypto";
 
 import { eulaLegacy, serverStaticIp } from "@alchemy/db/dto";
 import type { GameServerFields } from "@alchemy/db/models/game-server.model";
+import { complimentaryVcpu } from "@alchemy/shared/admin-servers";
 import { eulaEnvAllowed } from "@alchemy/shared/game-eula";
 import {
 	GAMES,
@@ -36,6 +37,7 @@ type ServerLike = Pick<
 	Partial<
 		Pick<
 			GameServerFields,
+			| "complimentary"
 			| "eula"
 			| "extraPorts"
 			| "ipv4"
@@ -223,6 +225,22 @@ function roleValue(
 }
 
 /**
+ * The game's CPU limit: the plan's vCPUs, capped to a complimentary
+ * server's VM. Its plan is picked by memory, so a 16 GB / 4 vCPU Azure
+ * size runs the 8 vCPU plan, and docker refuses `--cpus` above the CPUs
+ * the VM has ("range of CPUs is from 0.01 to 4.00").
+ */
+export function cpuLimitOf(
+	server: Pick<ServerLike, "complimentary">,
+	planVcpu: number
+): number {
+	const vcpu = server.complimentary
+		? complimentaryVcpu(server.complimentary)
+		: null;
+	return vcpu ? Math.min(planVcpu, vcpu) : planVcpu;
+}
+
+/**
  * Authoritative runtime config sent to the agent in `welcome` / `config.apply`.
  * For the local driver (`localPort` set) the game is the simulated
  * Minecraft-like process listening on `localPort`.
@@ -276,7 +294,7 @@ export function buildRuntimeConfig(
 	const base: GameRuntimeConfig = {
 		autoStart: server.desiredState !== "hibernated",
 		container: gameContainerLimits(game),
-		cpuLimit: plan.vcpu,
+		cpuLimit: cpuLimitOf(server, plan.vcpu),
 		dataMountPath: game.dataMountPath,
 		env,
 		// More games: only sent for a game that has them (older agents

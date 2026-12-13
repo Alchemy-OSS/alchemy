@@ -151,4 +151,10 @@ export interface GameServerComplimentary {
 	region: string;
 	/** Azure VM size or Hetzner server type. */
 	size: string;
+	/**
+	 * vCPUs of `size` (absent on servers created before it was stored). The
+	 * game's CPU limit is capped to it: the plan is picked by memory, and
+	 * docker refuses `--cpus` above the VM's CPU count.
+	 */
+	vcpu?: number;
 }

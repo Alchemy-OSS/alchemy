@@ -123,7 +123,12 @@ describe("azureNodeCustomData", () => {
 		expect(script).toContain("alchemy-egress");
 		const unit = heredoc(script, "ALCHEMYAGENTUNIT");
 		expect(unit).toContain(`ExecStartPre=${AZURE_AGENT_ENV_SCRIPT}`);
-		expect(unit).toContain(`EnvironmentFile=${NODE_AGENT_ENV_FILE}`);
+		// Optional ("-"): systemd loads env files before ExecStartPre too, and
+		// on the first boot the pre step has not written it yet.
+		expect(unit).toContain(`EnvironmentFile=-${NODE_AGENT_ENV_FILE}\n`);
+		expect(unit.indexOf(`ExecStartPre=${AZURE_AGENT_ENV_SCRIPT}`)).toBeLessThan(
+			unit.indexOf("EnvironmentFile=")
+		);
 		expect(unit).toContain(
 			`ExecStart=/usr/local/bin/bun ${NODE_AGENT_DIR}/agent.js`
 		);

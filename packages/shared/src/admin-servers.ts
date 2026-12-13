@@ -120,6 +120,23 @@ export const AZURE_SIZE_SPECS: Readonly<
 	Standard_B8ms: { memoryMb: 32_768, vcpu: 8 },
 };
 
+/**
+ * vCPUs of a complimentary server's VM: the stored count, else the Azure
+ * size's spec. Null when unknown (an older Hetzner server).
+ */
+export function complimentaryVcpu(complimentary: {
+	provider: AdminServerProvider;
+	size: string;
+	vcpu?: number;
+}): number | null {
+	if (complimentary.vcpu && complimentary.vcpu > 0) {
+		return complimentary.vcpu;
+	}
+	return complimentary.provider === "azure"
+		? (AZURE_SIZE_SPECS[complimentary.size]?.vcpu ?? null)
+		: null;
+}
+
 /** Display names of Azure regions (the API name otherwise). */
 const AZURE_REGION_LABELS: Readonly<Record<string, string>> = {
 	australiaeast: "Australia East (Sydney)",

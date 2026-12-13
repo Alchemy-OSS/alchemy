@@ -92,6 +92,7 @@ export function mountAdminServers(app: Hono<AppEnv>, deps: AppDeps): void {
 				provider: choice.provider,
 				region: choice.region,
 				size: choice.size.id,
+				vcpu: choice.size.vcpu,
 			},
 			desiredState: "running",
 			...(game.eula
