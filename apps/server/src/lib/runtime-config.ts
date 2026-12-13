@@ -231,7 +231,9 @@ function roleValue(
  * the VM has ("range of CPUs is from 0.01 to 4.00").
  */
 export function cpuLimitOf(
-	server: Pick<ServerLike, "complimentary">,
+	server: {
+		complimentary?: Parameters<typeof complimentaryVcpu>[0] | null;
+	},
 	planVcpu: number
 ): number {
 	const vcpu = server.complimentary
