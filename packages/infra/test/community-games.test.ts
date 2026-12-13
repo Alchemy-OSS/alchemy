@@ -18,7 +18,7 @@ const community = (id: string): GameDefinition =>
 
 describe("community games and the platform resources", () => {
 	test("sharedFirewallGames leaves every game off the passed list out", () => {
-		const games = [GAMES.tf2, community("nope"), GAMES.css, GAMES.cs2];
+		const games = [GAMES.tf2, community("nope"), GAMES.zps, GAMES.cs2];
 		expect(sharedFirewallGames(games).map((game) => game.id)).toEqual([
 			"tf2",
 			"cs2",
