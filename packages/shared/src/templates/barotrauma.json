@@ -19,7 +19,16 @@
   "runtime": {
     "appId": 1026340,
     "kind": "steam",
-    "launch": ["./DedicatedServer", "-batchmode"]
+    "launch": [
+      "./DedicatedServer",
+      "-batchmode",
+      "-port",
+      "{{PORT_game}}",
+      "-queryport",
+      "{{PORT_query}}",
+      "-public",
+      "true"
+    ]
   },
   "shortName": "Barotrauma",
   "source": {

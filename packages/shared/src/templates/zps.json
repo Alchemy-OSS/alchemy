@@ -1,0 +1,64 @@
+{
+  "configFiles": [
+    { "label": "server.cfg", "path": "zps/cfg/server.cfg" },
+    { "label": "Map cycle", "path": "zps/mapcycle.txt" }
+  ],
+  "consoleInput": true,
+  "description": "Survivors against the undead: whoever dies joins the zombie team. Survival and objective maps for up to 24 players.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+  "family": "generic",
+  "firstBootMinutes": 20,
+  "id": "zps",
+  "installSizeGb": 8,
+  "joinHint": "In the game, open the server browser, choose Favorites, then Add a Server, and enter this address.",
+  "minMemoryMb": 1024,
+  "name": "Zombie Panic! Source",
+  "ports": [
+    { "name": "game", "port": 27015, "protocol": "udp", "public": true },
+    { "name": "rcon", "port": 27015, "protocol": "tcp", "public": false }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 17505,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run",
+      "-game",
+      "zps",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart"
+    ]
+  },
+  "shortName": "ZPS",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+      "https://developer.valvesoftware.com/wiki/Dedicated_Servers_List",
+      "https://steamdb.info/app/17505/"
+    ]
+  },
+  "startedPattern": "gameserver Steam ID",
+  "steamAppId": 17500,
+  "stop": { "command": "quit" },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "zps_silence",
+      "description": "The map the server loads when it starts: zps_ maps are survival, zpo_ maps are objective.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    }
+  ]
+}

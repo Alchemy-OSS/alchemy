@@ -10,14 +10,16 @@ import file5 from "./css.json";
 import file6 from "./dods.json";
 import file7 from "./doi.json";
 import file8 from "./fof.json";
-import file9 from "./hl2dm.json";
-import file10 from "./insurgency.json";
-import file11 from "./kf2.json";
-import file12 from "./l4d.json";
-import file13 from "./mordhau.json";
-import file14 from "./nmrih.json";
-import file15 from "./squad.json";
-import file16 from "./unturned.json";
+import file9 from "./frozen-flame.json";
+import file10 from "./hl2dm.json";
+import file11 from "./insurgency.json";
+import file12 from "./kf2.json";
+import file13 from "./l4d.json";
+import file14 from "./mordhau.json";
+import file15 from "./nmrih.json";
+import file16 from "./squad.json";
+import file17 from "./unturned.json";
+import file18 from "./zps.json";
 
 /** Ids of the template games. */
 export const GAME_TEMPLATE_IDS = [
@@ -30,6 +32,7 @@ export const GAME_TEMPLATE_IDS = [
 	"dods",
 	"doi",
 	"fof",
+	"frozen-flame",
 	"hl2dm",
 	"insurgency",
 	"kf2",
@@ -38,6 +41,7 @@ export const GAME_TEMPLATE_IDS = [
 	"nmrih",
 	"squad",
 	"unturned",
+	"zps",
 ] as const;
 export type TemplateGameId = (typeof GAME_TEMPLATE_IDS)[number];
 
@@ -56,12 +60,14 @@ export const GAME_TEMPLATE_FILES: readonly {
 	{ file: "dods.json", id: "dods", template: file6 },
 	{ file: "doi.json", id: "doi", template: file7 },
 	{ file: "fof.json", id: "fof", template: file8 },
-	{ file: "hl2dm.json", id: "hl2dm", template: file9 },
-	{ file: "insurgency.json", id: "insurgency", template: file10 },
-	{ file: "kf2.json", id: "kf2", template: file11 },
-	{ file: "l4d.json", id: "l4d", template: file12 },
-	{ file: "mordhau.json", id: "mordhau", template: file13 },
-	{ file: "nmrih.json", id: "nmrih", template: file14 },
-	{ file: "squad.json", id: "squad", template: file15 },
-	{ file: "unturned.json", id: "unturned", template: file16 },
+	{ file: "frozen-flame.json", id: "frozen-flame", template: file9 },
+	{ file: "hl2dm.json", id: "hl2dm", template: file10 },
+	{ file: "insurgency.json", id: "insurgency", template: file11 },
+	{ file: "kf2.json", id: "kf2", template: file12 },
+	{ file: "l4d.json", id: "l4d", template: file13 },
+	{ file: "mordhau.json", id: "mordhau", template: file14 },
+	{ file: "nmrih.json", id: "nmrih", template: file15 },
+	{ file: "squad.json", id: "squad", template: file16 },
+	{ file: "unturned.json", id: "unturned", template: file17 },
+	{ file: "zps.json", id: "zps", template: file18 },
 ];

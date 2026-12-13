@@ -1,0 +1,82 @@
+{
+  "configFiles": [
+    {
+      "label": "Game settings",
+      "path": "FrozenFlame/Saved/Config/LinuxServer/Game.ini"
+    },
+    {
+      "label": "Engine settings",
+      "path": "FrozenFlame/Saved/Config/LinuxServer/Engine.ini"
+    }
+  ],
+  "consoleInput": false,
+  "description": "Survival RPG in a fantasy world: gather, build a base, learn magic and fight bosses together. Max players and the join password are set in Game.ini.",
+  "docsUrl": "https://github.com/DreamsideInteractive/FrozenFlameServer",
+  "family": "generic",
+  "firstBootMinutes": 25,
+  "id": "frozen-flame",
+  "installSizeGb": 8,
+  "joinHint": "In the game choose Play, then Join, and search for the server name.",
+  "minMemoryMb": 4096,
+  "name": "Frozen Flame",
+  "ports": [
+    { "name": "game", "port": 7777, "protocol": "udp", "public": true },
+    { "name": "game_tcp", "port": 7777, "protocol": "tcp", "public": true },
+    { "name": "query", "port": 25575, "protocol": "udp", "public": true },
+    { "name": "rcon", "port": 27015, "protocol": "tcp", "public": false }
+  ],
+  "query": "a2s",
+  "queryPort": 25575,
+  "recommendedPlan": "ember",
+  "runtime": {
+    "appId": 1348640,
+    "kind": "steam",
+    "launch": [
+      "./FrozenFlame/Binaries/Linux/FrozenFlameServer-Linux-Shipping",
+      "-log",
+      "-MetaGameServerName={{SERVER_NAME}}",
+      "-port={{PORT_game}}",
+      "-queryPort={{PORT_query}}",
+      "-RconPort={{PORT_rcon}}",
+      "-RconPassword={{RCON_PASSWORD}}"
+    ]
+  },
+  "shortName": "Frozen Flame",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/DreamsideInteractive/FrozenFlameServer",
+      "https://github.com/pelican-eggs/games-steamcmd/tree/main/frozen_flame",
+      "https://steamdb.info/app/1348640/"
+    ]
+  },
+  "startedPattern": "Bringing up level for play took",
+  "steamAppId": 1253920,
+  "stop": { "signal": "INT" },
+  "stopTimeoutSeconds": 30,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "Alchemy",
+      "description": "The name players see in the server list.",
+      "key": "SERVER_NAME",
+      "label": "Server name",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "role": "server-name",
+      "type": "string"
+    },
+    {
+      "default": "",
+      "description": "Password for remote console tools (log in as admin with it). A random one is generated when the server is created.",
+      "generate": "random32",
+      "key": "RCON_PASSWORD",
+      "label": "RCON password",
+      "minLength": 8,
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{7,63}$",
+      "patternMessage": "Use 8 to 64 letters, digits, _ and -, not starting with -",
+      "role": "rcon-password",
+      "type": "secret"
+    }
+  ]
+}
