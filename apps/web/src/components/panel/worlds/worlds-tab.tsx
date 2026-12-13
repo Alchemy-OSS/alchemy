@@ -133,7 +133,7 @@ function WorldRow({
 					) : null}
 				</p>
 				<p className="truncate text-muted-foreground text-xs tabular-nums">
-					<span className="font-mono">{world.path}</span>
+					<span>{world.path}</span>
 					{world.sizeBytes === null ? "" : ` · ${formatBytes(world.sizeBytes)}`}
 					{world.modifiedAt ? ` · played ${formatAgo(world.modifiedAt)}` : ""}
 					{world.seed ? ` · seed ${world.seed}` : ""}

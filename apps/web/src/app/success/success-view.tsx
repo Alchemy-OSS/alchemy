@@ -300,7 +300,7 @@ function ProgressBody({
 							Server address
 						</span>
 						<span className="flex min-w-0 items-center gap-1">
-							<code className="truncate font-mono text-sm">
+							<code className="truncate font-sans text-sm tabular-nums">
 								{data.connectAddress}
 							</code>
 							<CopyButton label="Copy address" value={data.connectAddress} />

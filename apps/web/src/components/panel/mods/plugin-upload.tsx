@@ -243,7 +243,7 @@ export function PluginUpload({
 					</p>
 					<p className="text-muted-foreground text-xs">
 						Drop .smx files here or choose them. They go into{" "}
-						<code className="font-mono">{target.pluginsDir}/</code>.
+						<code className="font-sans">{target.pluginsDir}/</code>.
 					</p>
 				</div>
 				<Button disabled={uploading} onClick={choose} size="sm">

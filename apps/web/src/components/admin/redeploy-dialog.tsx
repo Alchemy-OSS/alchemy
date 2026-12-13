@@ -82,7 +82,7 @@ function BatchPreview({ plan }: { plan: FleetRolloutDto }) {
 				{plan.total} server{plan.total === 1 ? "" : "s"} in{" "}
 				{plan.batches.length} batch{plan.batches.length === 1 ? "" : "es"} to
 				build{" "}
-				<code className="font-mono">{shortBuildId(plan.targetBuildId)}</code>
+				<code className="font-sans">{shortBuildId(plan.targetBuildId)}</code>
 			</p>
 			<ol className="flex flex-wrap gap-1.5">
 				{plan.batches.map((batch) => (

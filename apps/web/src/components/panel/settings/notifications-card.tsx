@@ -323,7 +323,7 @@ function ChannelDialog({
 					{isEdit ? (
 						<p className="text-muted-foreground text-sm">
 							{KIND_INFO[draft.kind].label} ·{" "}
-							<code className="font-mono text-xs">
+							<code className="font-sans text-xs">
 								{editor.mode === "edit" ? editor.channel.targetPreview : null}
 							</code>
 						</p>
@@ -479,7 +479,7 @@ function ChannelRow({
 						</p>
 						<p className="truncate text-muted-foreground text-xs">
 							{KIND_INFO[channel.kind].label} ·{" "}
-							<span className="font-mono">{channel.targetPreview}</span>
+							<span>{channel.targetPreview}</span>
 						</p>
 						<p className="text-muted-foreground text-xs">
 							{eventsSummary(channel.events)}

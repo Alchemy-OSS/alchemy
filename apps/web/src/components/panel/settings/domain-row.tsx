@@ -71,7 +71,7 @@ export function DomainRow({
 		<li className="grid gap-3 rounded-lg bg-background p-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex min-w-0 items-center gap-2">
-					<code className="truncate font-mono text-sm">{domain.host}</code>
+					<code className="truncate font-sans text-sm">{domain.host}</code>
 					<Badge variant={STATUS_VARIANT[domain.status]}>
 						{DOMAIN_STATUS_LABELS[domain.status]}
 					</Badge>
@@ -110,7 +110,7 @@ export function DomainRow({
 							: "Create these records at your DNS provider:"}
 					</p>
 					<div className="overflow-x-auto rounded-md bg-card">
-						<table className="w-full text-left font-mono text-xs">
+						<table className="w-full text-left text-xs">
 							<thead className="text-muted-foreground">
 								<tr>
 									<th className="px-2 py-1.5 font-normal" scope="col">

@@ -360,9 +360,7 @@ export function ConfigFormEditor({
 				</Button>
 				<div className="min-w-0 flex-1">
 					<div className="truncate font-medium text-sm">{schema.title}</div>
-					<div className="truncate font-mono text-muted-foreground text-xs">
-						/{path}
-					</div>
+					<div className="truncate text-muted-foreground text-xs">/{path}</div>
 				</div>
 				<div className="flex items-center gap-2">
 					{canWrite ? null : <Badge variant="outline">read-only</Badge>}

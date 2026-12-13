@@ -266,7 +266,7 @@ function VersionForm({
 								{incompatible.map((mod) => (
 									<li key={mod.fileName}>
 										{mod.title}{" "}
-										<code className="font-mono text-xs">{mod.fileName}</code>
+										<code className="font-sans text-xs">{mod.fileName}</code>
 									</li>
 								))}
 							</ul>

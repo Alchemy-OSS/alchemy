@@ -151,7 +151,7 @@ function SubdomainField() {
 						}
 						autoCapitalize="off"
 						autoComplete="off"
-						className="min-w-0 flex-1 border-0 bg-transparent font-mono focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent"
+						className="min-w-0 flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent"
 						id={inputId}
 						onChange={onChange}
 						placeholder="my-server"
@@ -159,7 +159,7 @@ function SubdomainField() {
 						value={value}
 					/>
 					{dnsZone ? (
-						<span className="shrink-0 pr-3 font-mono text-muted-foreground text-sm">
+						<span className="shrink-0 pr-3 text-muted-foreground text-sm">
 							.{dnsZone}
 						</span>
 					) : null}
@@ -331,7 +331,6 @@ function CustomDomains() {
 					<Input
 						autoCapitalize="off"
 						autoComplete="off"
-						className="font-mono"
 						disabled={full}
 						id={inputId}
 						onChange={onHost}

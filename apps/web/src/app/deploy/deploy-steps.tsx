@@ -497,7 +497,7 @@ function VariableField({
 				) : null}
 				{variable.label}
 				{showKey ? (
-					<span className="font-mono font-normal text-[11px] text-muted-foreground">
+					<span className="font-normal text-[11px] text-muted-foreground">
 						{variable.key}
 					</span>
 				) : null}

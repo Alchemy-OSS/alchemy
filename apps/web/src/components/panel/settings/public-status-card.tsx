@@ -92,7 +92,7 @@ function EmbedCode({ label, name }: { label: string; name: string }) {
 						{item.title}
 					</span>
 					<div className="flex items-start gap-1 rounded-md bg-background px-2 py-1.5">
-						<code className="min-w-0 flex-1 break-all font-mono text-xs">
+						<code className="min-w-0 flex-1 break-all font-sans text-xs">
 							{item.code}
 						</code>
 						<CopyButton label={`Copy ${item.title}`} value={item.code} />

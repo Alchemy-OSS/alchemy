@@ -101,7 +101,7 @@ function AgentRow({
 			<TableCell>
 				<div className="flex flex-wrap items-center gap-1.5">
 					<code
-						className="font-mono text-xs"
+						className="font-sans text-xs"
 						title={agent.agent?.buildId ?? undefined}
 					>
 						{shortBuildId(agent.agent?.buildId)}
@@ -169,7 +169,7 @@ function FleetTable({ fleet }: { fleet: FleetResponse }) {
 				<CardTitle>Agents</CardTitle>
 				<CardDescription>
 					Current build{" "}
-					<code className="font-mono">
+					<code className="font-sans">
 						{shortBuildId(fleet.currentBuildId)}
 					</code>{" "}
 					· {agents.length} of {fleet.agents.length} shown

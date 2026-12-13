@@ -94,7 +94,7 @@ function SecretInput({
 		<div className="relative">
 			<Input
 				autoComplete="new-password"
-				className="pr-9 font-mono"
+				className="pr-9"
 				disabled={disabled}
 				id={id}
 				onChange={handleChange}
@@ -214,7 +214,7 @@ function VariableField({
 		<div className="grid gap-1.5">
 			<div className="flex items-center gap-2">
 				<Label htmlFor={id}>{variable.label}</Label>
-				<code className="font-mono text-[11px] text-muted-foreground">
+				<code className="font-sans text-[11px] text-muted-foreground">
 					{variable.key}
 				</code>
 				{variable.userEditable ? null : (
