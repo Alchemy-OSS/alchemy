@@ -9,6 +9,7 @@
     "mcp",
     "llms",
     "---Build with agents---",
-    "prompts"
+    "prompts",
+    "skills"
   ]
 }

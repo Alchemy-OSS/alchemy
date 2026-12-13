@@ -7,7 +7,7 @@
   ],
   "consoleInput": false,
   "description": "A fast open source arena shooter with parkour moves: wall runs, dashes and double jumps in deathmatch, capture the flag and more.",
-  "docsUrl": "https://docs.redeclipse.net/",
+  "docsUrl": "https://redeclipse.net/docs",
   "family": "generic",
   "firstBootMinutes": 5,
   "id": "red-eclipse",
@@ -43,7 +43,7 @@
     "kind": "own",
     "references": [
       "https://github.com/IceflowRE/redeclipse-server-image",
-      "https://docs.redeclipse.net/"
+      "https://redeclipse.net/docs"
     ]
   },
   "startedPattern": "Dedicated server started",
