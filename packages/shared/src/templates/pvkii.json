@@ -1,0 +1,97 @@
+{
+  "configFiles": [
+    {
+      "label": "server.cfg",
+      "path": "pvkii/cfg/server.cfg"
+    },
+    {
+      "label": "Map cycle",
+      "path": "pvkii/cfg/mapcycle.txt"
+    }
+  ],
+  "consoleInput": true,
+  "description": "Pirates, vikings and knights fight with swords, axes and muskets in team, booty and last team standing modes.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+  "family": "source",
+  "firstBootMinutes": 15,
+  "id": "pvkii",
+  "installSizeGb": 6,
+  "minMemoryMb": 1024,
+  "name": "Pirates, Vikings and Knights II",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "rcon",
+      "port": 27015,
+      "protocol": "tcp",
+      "public": false
+    }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 17575,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run",
+      "-game",
+      "pvkii",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "+maxplayers",
+      "{{MAX_PLAYERS}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart"
+    ]
+  },
+  "shortName": "PVKII",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "custom-source-engine/egg-custom-source-engine-game.yaml",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "sourceInfo": {
+    "description": "PVKII",
+    "folder": "pvkii"
+  },
+  "startedPattern": "gameserver Steam ID|Connection to Steam servers successful",
+  "steamAppId": 17570,
+  "stop": {
+    "command": "quit"
+  },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "bt_island",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    },
+    {
+      "default": "24",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 32,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

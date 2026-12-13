@@ -94,9 +94,9 @@ const ruleKeys = (rules: { port?: string; protocol: string }[]) =>
 
 /** A fake fetch serving JSON bodies by path (query ignored) and recording URLs. */
 describe("B4: shared game firewalls (CustomerBase)", () => {
-	test("CustomerBase declares one labelled Firewall per catalog game with the game rules", () => {
+	test("CustomerBase declares one labelled Firewall per port set with the game rules", () => {
 		const plan = customerBasePlan(GAME_LIST, ["10.0.0.1/32"]);
-		expect(plan.map((entry) => entry.gameId).sort()).toEqual(
+		expect(plan.flatMap((entry) => entry.games).sort()).toEqual(
 			GAME_LIST.map((game) => game.id).sort()
 		);
 		for (const entry of plan) {
@@ -218,12 +218,12 @@ describe("B4: shared game firewalls (CustomerBase)", () => {
 									{ server: { id: 3 }, type: "server" },
 								],
 								id: 30,
-								labels: { "alchemy-game-cloud/game": "cs2" },
+								labels: { "alchemy-game-cloud/game": "rust" },
 							},
 							{
 								applied_to: [{ server: { id: 7 }, type: "server" }],
 								id: 31,
-								labels: { "alchemy-game-cloud/game": "cs2" },
+								labels: { "alchemy-game-cloud/game": "rust" },
 							},
 							{ id: 12, labels: { "alchemy-game-cloud/game": "tf2" } },
 						],
@@ -234,7 +234,7 @@ describe("B4: shared game firewalls (CustomerBase)", () => {
 			),
 			token: "customer",
 		});
-		expect(attachments).toEqual({ cs2: [3, 7], tf2: [] });
+		expect(attachments).toEqual({ rust: [3, 7], tf2: [] });
 		expect(decodeURIComponent(seen[0] ?? "")).toContain(
 			"label_selector=alchemy-game-cloud/role=game-firewall"
 		);
@@ -244,7 +244,7 @@ describe("B4: shared game firewalls (CustomerBase)", () => {
 		const byGame = Object.fromEntries(
 			plan.map((entry) => [entry.gameId, entry.applyTo])
 		);
-		expect(byGame.cs2).toEqual([{ serverId: 3 }, { serverId: 7 }]);
+		expect(byGame.rust).toEqual([{ serverId: 3 }, { serverId: 7 }]);
 		expect(byGame.tf2).toEqual([]);
 		expect(byGame["minecraft-java"]).toEqual([]);
 	});
@@ -830,7 +830,7 @@ describe("CustomerBase vs concurrent game deploys", () => {
 					{ server: { id: 99 }, type: "server" },
 				],
 				id: 30,
-				labels: { "alchemy-game-cloud/game": "cs2" },
+				labels: { "alchemy-game-cloud/game": "rust" },
 			},
 			{ applied_to: [], id: 12, labels: { "alchemy-game-cloud/game": "tf2" } },
 		],
@@ -839,9 +839,9 @@ describe("CustomerBase vs concurrent game deploys", () => {
 	const servers = {
 		meta: { pagination: { next_page: null } },
 		servers: [
-			{ id: 7, labels: { "alchemy-game-cloud/game": "cs2" } },
+			{ id: 7, labels: { "alchemy-game-cloud/game": "rust" } },
 			// Created/woken but not attached yet: kept, never detached.
-			{ id: 8, labels: { "alchemy-game-cloud/game": "cs2" } },
+			{ id: 8, labels: { "alchemy-game-cloud/game": "rust" } },
 			{ id: 9, labels: { "alchemy-game-cloud/game": "tf2" } },
 			{ id: 1, labels: { "alchemy-game-cloud/role": "waker" } },
 		],
@@ -853,7 +853,7 @@ describe("CustomerBase vs concurrent game deploys", () => {
 			token: "customer",
 		});
 		// 99 was deleted (hibernated) since: applying to it would 404.
-		expect(targets).toEqual({ cs2: [7, 8], tf2: [9] });
+		expect(targets).toEqual({ rust: [7, 8], tf2: [9] });
 		expect(source("customer-base.ts")).toContain(
 			"return fetchGameFirewallTargets({ token });"
 		);
@@ -874,7 +874,7 @@ describe("CustomerBase vs concurrent game deploys", () => {
 			},
 			token: "customer",
 		});
-		expect(result).toEqual({ applied: ["cs2:8", "tf2:9"], failed: [] });
+		expect(result).toEqual({ applied: ["rust:8", "tf2:9"], failed: [] });
 		expect(posts.map((post) => new URL(post.url).pathname)).toEqual([
 			"/v1/firewalls/30/actions/apply_to_resources",
 			"/v1/firewalls/12/actions/apply_to_resources",

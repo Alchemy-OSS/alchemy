@@ -1,0 +1,55 @@
+{
+  "configFiles": [
+    {
+      "label": "servinit.cfg",
+      "path": "servinit.cfg"
+    }
+  ],
+  "consoleInput": false,
+  "description": "A fast open source arena shooter with parkour moves: wall runs, dashes and double jumps in deathmatch, capture the flag and more.",
+  "docsUrl": "https://docs.redeclipse.net/",
+  "family": "generic",
+  "firstBootMinutes": 5,
+  "id": "red-eclipse",
+  "installSizeGb": 2,
+  "joinHint": "In Red Eclipse, open the console and type /connect followed by this address (without the port when it is 28801).",
+  "minMemoryMb": 256,
+  "name": "Red Eclipse",
+  "ports": [
+    {
+      "name": "game",
+      "port": 28801,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "info",
+      "port": 28802,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/re-server-config/home",
+    "fileOwner": "100:65533",
+    "image": "iceflower/redeclipse-server@sha256:ee9cd40ab4f25d9e79c2aa5899d45a3ed80c77cc0333c7c9940d96b7d2c2bec2",
+    "imageTag": "2.0.0",
+    "kind": "image"
+  },
+  "shortName": "Red Eclipse",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/IceflowRE/redeclipse-server-image",
+      "https://docs.redeclipse.net/"
+    ]
+  },
+  "startedPattern": "Dedicated server started",
+  "stop": {
+    "signal": "TERM"
+  },
+  "tier": "community",
+  "variables": []
+}

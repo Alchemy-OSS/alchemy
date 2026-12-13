@@ -188,7 +188,9 @@ describe("more games: players, tabs and worlds", () => {
 			"fof",
 			"insurgency",
 			"kf2",
+			"ns2",
 			"project-zomboid",
+			"quake-live",
 			"rust",
 			"unturned",
 			"valheim",
@@ -362,9 +364,9 @@ describe("more games: copy", () => {
 		).toBe(true);
 	});
 
-	test("no game carries a beta label, the 22 new ones included", () => {
-		// Eight games plus the fourteen passed community templates.
-		expect(NEW_GAMES).toHaveLength(22);
+	test("no game carries a beta label, the 38 new ones included", () => {
+		// Eight games plus the thirty passed community templates.
+		expect(NEW_GAMES).toHaveLength(38);
 		for (const game of GAME_LIST) {
 			expect("beta" in game).toBe(false);
 		}

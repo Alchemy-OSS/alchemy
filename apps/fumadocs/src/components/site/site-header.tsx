@@ -156,7 +156,7 @@ function ProductMenu() {
         />
       </button>
       <div
-        className="absolute inset-x-0 top-full border-b bg-background motion-safe:animate-fd-fade-in"
+        className="absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto overscroll-contain border-b bg-background motion-safe:animate-fd-fade-in"
         hidden={!open}
         id="product-menu"
       >

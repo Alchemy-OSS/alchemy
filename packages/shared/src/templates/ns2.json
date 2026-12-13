@@ -1,0 +1,117 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "serverconfig/ServerConfig.json"
+    },
+    {
+      "label": "Map cycle",
+      "path": "serverconfig/MapCycle.json"
+    }
+  ],
+  "consoleInput": false,
+  "description": "Marines against aliens: a first-person shooter with a commander on each side who builds the base and directs the team.",
+  "docsUrl": "https://wiki.naturalselection2.com/view/Server_Hosting",
+  "family": "generic",
+  "firstBootMinutes": 20,
+  "id": "ns2",
+  "installSizeGb": 6,
+  "joinHint": "In Natural Selection 2, open the console and type connect followed by this address.",
+  "minMemoryMb": 3072,
+  "name": "Natural Selection 2",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "query",
+      "port": 27016,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 27016,
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 4940,
+    "kind": "steam",
+    "launch": [
+      "./server_linux",
+      "-name",
+      "{{SERVER_NAME}}",
+      "-port",
+      "{{PORT_game}}",
+      "-map",
+      "{{NS2_MAP}}",
+      "-limit",
+      "{{MAX_PLAYERS}}",
+      "-config_path",
+      "/data/serverconfig",
+      "-logdir",
+      "/data/serverconfig",
+      "-modstorage",
+      "/data/servermods",
+      "-password",
+      "{{JOIN_PASSWORD}}"
+    ],
+    "workdir": "x64"
+  },
+  "shortName": "NS2",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/GameServerManagers/LinuxGSM/blob/98be8a9808465f9ad7b8329344704e8808d834c3/lgsm/config-default/config-lgsm/ns2server/_default.cfg",
+      "https://wiki.naturalselection2.com/view/Server_Hosting"
+    ]
+  },
+  "startedPattern": "Server started|Loading Complete",
+  "steamAppId": 4920,
+  "stop": {
+    "signal": "TERM"
+  },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "ns2_summit",
+      "description": "The map the server loads when it starts.",
+      "key": "NS2_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    },
+    {
+      "default": "16",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 24,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    },
+    {
+      "default": "Alchemy",
+      "description": "The name in the server browser, one word without spaces.",
+      "key": "SERVER_NAME",
+      "label": "Server name",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "role": "server-name",
+      "type": "string"
+    },
+    {
+      "default": "",
+      "description": "Players need it to join. Empty means anyone can join.",
+      "key": "JOIN_PASSWORD",
+      "label": "Join password",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "type": "secret"
+    }
+  ]
+}

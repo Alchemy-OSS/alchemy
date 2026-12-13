@@ -5,7 +5,7 @@
  * The template games are registered (the agent can run them with the
  * steam runner image), but until a game passes its boot test and its id is
  * added to the passed list (as Counter-Strike 1.6, Killing Floor 2, Core
- * Keeper and the eleven games of batch 1 were), it is not listed in the catalog, a new server
+ * Keeper and the games of batches 1 and 2 were), it is not listed in the catalog, a new server
  * of it is refused with 400 `game_not_offered`, and no provisioner driver
  * but the simulated stack's starts it. These tests prove that through the
  * real catalog, the real create route on the `alchemy` driver, the driver
@@ -69,17 +69,33 @@ describe("games off the passed list", () => {
 		expect<string[]>(PASSED_TEMPLATES).toEqual([
 			"7dtd",
 			"barotrauma",
+			"bb2",
 			"black-mesa",
 			"core-keeper",
 			"cs16",
 			"css",
+			"czero",
+			"dmc",
+			"dod",
 			"dods",
 			"doi",
+			"dystopia",
 			"fof",
 			"hl2dm",
+			"hldm",
+			"hldms",
 			"insurgency",
 			"kf2",
 			"l4d",
+			"ns2",
+			"openarena",
+			"opfor",
+			"pvkii",
+			"quake-live",
+			"red-eclipse",
+			"ricochet",
+			"svencoop",
+			"tfc",
 			"unturned",
 		]);
 		const offered = new Set<string>(OFFERED_GAME_LIST.map((game) => game.id));

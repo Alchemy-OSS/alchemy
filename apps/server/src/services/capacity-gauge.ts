@@ -5,6 +5,7 @@ import {
 } from "@alchemy/db/models/game-server.model";
 import type { RenderedEmail } from "@alchemy/email/lib/render";
 import { renderOperatorAlert } from "@alchemy/email/templates/operator-alert";
+import { firewallOwner } from "@alchemy/infra/game-firewalls";
 import type { ServerStatus } from "@alchemy/shared/api";
 import {
 	CAPACITY_ALERT_RATIO,
@@ -304,12 +305,13 @@ async function countFromDatabase(): Promise<Counts> {
 	let vms = 0;
 	let floating = 0;
 	let volumeGb = 0;
-	// v5 B4: one shared Firewall per game, plus an "Extras" Firewall per
+	// v5 B4: one shared Firewall per port set (games with the same ports
+	// share one, named after its owner), plus an "Extras" Firewall per
 	// server with extra ports (SFTP is on the shared ones).
 	const games = new Set<string>();
 	let extras = 0;
 	for (const server of servers) {
-		games.add(server.gameId);
+		games.add(firewallOwner(server.gameId));
 		if ((server.extraPorts?.length ?? 0) > 0) {
 			extras += 1;
 		}

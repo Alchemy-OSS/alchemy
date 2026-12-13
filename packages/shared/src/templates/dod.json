@@ -1,0 +1,129 @@
+{
+  "configFiles": [
+    {
+      "label": "server.cfg",
+      "path": "dod/server.cfg"
+    },
+    {
+      "label": "Map cycle",
+      "path": "dod/mapcycle.txt"
+    }
+  ],
+  "consoleInput": true,
+  "description": "The classic World War II team shooter on the GoldSrc engine. Axis and Allies fight over flags on maps like Anzio and Avalanche.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Half-Life_Dedicated_Server",
+  "family": "source",
+  "firstBootMinutes": 10,
+  "id": "dod",
+  "installSizeGb": 1,
+  "minMemoryMb": 512,
+  "name": "Day of Defeat",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 90,
+    "kind": "steam",
+    "launch": [
+      "./hlds_run",
+      "-console",
+      "-game",
+      "dod",
+      "-port",
+      "{{PORT_game}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart",
+      "-maxplayers",
+      "{{MAX_PLAYERS}}",
+      "+hostname",
+      "{{SERVER_NAME}}",
+      "+rcon_password",
+      "{{RCON_PASSWORD}}",
+      "+sv_password",
+      "{{JOIN_PASSWORD}}",
+      "+map",
+      "{{SRCDS_MAP}}"
+    ],
+    "mod": "dod"
+  },
+  "shortName": "DoD",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "hlds_server/vanilla/egg-pterodactyl-custom-h-l-d-s-engine-game.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "sourceInfo": {
+    "description": "Day of Defeat",
+    "folder": "dod"
+  },
+  "startedPattern": "Connection to Steam servers successful",
+  "steamAppId": 30,
+  "stop": {
+    "command": "quit"
+  },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "dod_anzio",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    },
+    {
+      "default": "16",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 32,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    },
+    {
+      "default": "Alchemy",
+      "description": "The name in the server browser, one word without spaces. A hostname line in server.cfg replaces it.",
+      "key": "SERVER_NAME",
+      "label": "Server name",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "role": "server-name",
+      "type": "string"
+    },
+    {
+      "default": "",
+      "description": "Password for remote console tools. A random one is generated when the server is created. An rcon_password line in server.cfg replaces it.",
+      "generate": "random32",
+      "key": "RCON_PASSWORD",
+      "label": "RCON password",
+      "minLength": 8,
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{7,63}$",
+      "patternMessage": "Use 8 to 64 letters, digits, _ and -, not starting with -",
+      "role": "rcon-password",
+      "type": "secret"
+    },
+    {
+      "default": "",
+      "description": "Players need it to join. Empty means anyone can join.",
+      "key": "JOIN_PASSWORD",
+      "label": "Join password",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "type": "secret"
+    }
+  ]
+}

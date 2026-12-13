@@ -2,8 +2,9 @@
  * v5 B4: the shared per-game Firewalls of the CustomerBase stack
  * (./customer-base.ts). Hetzner allows 50 Firewalls per account (across
  * all projects); one per game server capped the platform at ~45 customers. CustomerBase declares
- * one Firewall per catalog game instead, and every game server stage
- * references its game's Firewall by id (`GS_FIREWALL_ID`).
+ * one Firewall per port set of the catalog games instead (games with the
+ * same public ports share one, {@link sharedFirewallGroups}), and every
+ * game server stage references its game's Firewall by id (`GS_FIREWALL_ID`).
  *
  * The provisioner finds the ids by label ({@link fetchGameFirewallIds},
  * customer-project token) or from `GS_GAME_FIREWALL_IDS`
@@ -16,6 +17,7 @@
 import { offeredGames } from "@alchemy/shared/game-tier";
 import type { GameDefinition, GameId } from "@alchemy/shared/games";
 import { GAME_LIST, GameIdSchema } from "@alchemy/shared/games";
+import { PASSED_GAME_IDS } from "@alchemy/shared/games-passed";
 
 import type { HetznerClientOptions } from "./hetzner-api";
 import { hetznerList, hetznerPost, labelSelector } from "./hetzner-api";
@@ -49,6 +51,66 @@ export const gameFirewallResourceId = (gameId: GameId): string =>
 export const sharedFirewallGames = (
 	games: readonly GameDefinition[] = GAME_LIST
 ): GameDefinition[] => offeredGames(games);
+
+/**
+ * The port set of a game's shared Firewall: its public ports as sorted
+ * `protocol/port` keys. Every other rule (SFTP, ICMP, SSH) is the same on
+ * every shared Firewall, so games with the same port set share one.
+ */
+export const firewallPortSet = (game: Pick<GameDefinition, "ports">): string =>
+	[
+		...new Set(
+			game.ports
+				.filter((port) => port.public)
+				.map((port) => `${port.protocol}/${port.port}`)
+		),
+	]
+		.sort()
+		.join(",");
+
+const PASSED_ORDER: readonly string[] = PASSED_GAME_IDS;
+
+/** Position on the passed list, which only grows at its end. */
+const passedRank = (id: string): number => {
+	const index = PASSED_ORDER.indexOf(id);
+	return index === -1 ? PASSED_ORDER.length : index;
+};
+
+/**
+ * The games of one shared Firewall each: games with the same port set
+ * ({@link firewallPortSet}) share it, so the Firewall count grows with the
+ * port sets, not with the games (most steam runner games use 27015 only).
+ * The first game of a group owns the Firewall (its id and labels): the
+ * game that went live first, so a new game never moves a Firewall.
+ */
+export const sharedFirewallGroups = (
+	games: readonly GameDefinition[] = sharedFirewallGames()
+): GameDefinition[][] => {
+	const groups = new Map<string, GameDefinition[]>();
+	for (const game of games) {
+		const key = firewallPortSet(game);
+		groups.set(key, [...(groups.get(key) ?? []), game]);
+	}
+	return [...groups.values()].map((group) =>
+		[...group].sort((a, b) => passedRank(a.id) - passedRank(b.id))
+	);
+};
+
+/**
+ * The game whose shared Firewall `gameId` uses (labels and resource id are
+ * the owner's). A game outside `games` owns its own.
+ */
+export const firewallOwner = (
+	gameId: string,
+	games: readonly GameDefinition[] = sharedFirewallGames()
+): string => {
+	for (const group of sharedFirewallGroups(games)) {
+		if (group.some((game) => game.id === gameId)) {
+			return group[0]?.id ?? gameId;
+		}
+	}
+	return gameId;
+};
 
 /** Parse `GS_GAME_FIREWALL_IDS`; throws on unknown games or bad ids. */
 export const parseGameFirewallIdsEnv = (
@@ -174,11 +236,14 @@ interface ApiGameServer {
  * the servers it is applied to now that still exist, plus every existing
  * server labelled with that game (`alchemy-game-cloud/game`), so a server
  * that was created (or woken) but has not attached the Firewall yet is
- * kept rather than detached. Sorted, unique.
+ * kept rather than detached. A game that shares the Firewall of another
+ * game ({@link firewallOwner}) counts as labelled with the owner. Sorted,
+ * unique.
  */
 export const gameFirewallTargets = (
 	firewalls: ReadonlyMap<GameId, readonly ApiFirewall[]>,
-	servers: readonly ApiGameServer[]
+	servers: readonly ApiGameServer[],
+	ownerOf: (gameId: string) => string = firewallOwner
 ): Partial<Record<GameId, number[]>> => {
 	const existing = new Set(servers.map((server) => server.id));
 	const result: Partial<Record<GameId, number[]>> = {};
@@ -187,7 +252,8 @@ export const gameFirewallTargets = (
 			list.flatMap(appliedServerIds).filter((id) => existing.has(id))
 		);
 		for (const server of servers) {
-			if (server.labels?.[`${LABEL_PREFIX}/game`] === game) {
+			const label = server.labels?.[`${LABEL_PREFIX}/game`];
+			if (label !== undefined && ownerOf(label) === game) {
 				ids.add(server.id);
 			}
 		}
@@ -240,14 +306,20 @@ export async function healGameFirewalls(
 	const failed: string[] = [];
 	for (const [game, list] of firewalls) {
 		const [lowest] = [...list].sort((a, b) => a.id - b.id);
-		if (!lowest) {
+		// A game that now shares another game's Firewall keeps its old one
+		// only for the servers already on it; the owner's gets the new ones.
+		if (!lowest || firewallOwner(game) !== game) {
 			continue;
 		}
 		const has = new Set(appliedServerIds(lowest));
-		const missing = servers.filter(
-			(server) =>
-				server.labels?.[`${LABEL_PREFIX}/game`] === game && !has.has(server.id)
-		);
+		const missing = servers.filter((server) => {
+			const label = server.labels?.[`${LABEL_PREFIX}/game`];
+			return (
+				label !== undefined &&
+				firewallOwner(label) === game &&
+				!has.has(server.id)
+			);
+		});
 		for (const server of missing) {
 			try {
 				// biome-ignore lint/performance/noAwaitInLoops: few servers; sequential keeps Hetzner's action queue simple

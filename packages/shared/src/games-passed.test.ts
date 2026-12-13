@@ -23,7 +23,8 @@ const LIVE_GAME_IDS = [
 
 /**
  * The template games whose boot test passed: run e5-run1 (12 Dec 2026),
- * then batch 1 runs b1r2, b1r3 and b1r3-baro (13 Dec 2026).
+ * then batch 1 runs b1r2, b1r3 and b1r3-baro, then batch 2 runs b2r1, b2r2
+ * and b2r3 (13 Dec 2026).
  */
 const PASSED_TEMPLATE_IDS = [
 	"cs16",
@@ -40,6 +41,22 @@ const PASSED_TEMPLATE_IDS = [
 	"7dtd",
 	"unturned",
 	"barotrauma",
+	"czero",
+	"dod",
+	"tfc",
+	"hldm",
+	"opfor",
+	"ricochet",
+	"dmc",
+	"svencoop",
+	"hldms",
+	"pvkii",
+	"bb2",
+	"quake-live",
+	"ns2",
+	"dystopia",
+	"openarena",
+	"red-eclipse",
 ];
 
 describe("passed games", () => {

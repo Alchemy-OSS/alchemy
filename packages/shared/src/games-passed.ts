@@ -41,6 +41,22 @@ export const PASSED_GAME_IDS = [
 	"7dtd",
 	"unturned",
 	"barotrauma",
+	"czero",
+	"dod",
+	"tfc",
+	"hldm",
+	"opfor",
+	"ricochet",
+	"dmc",
+	"svencoop",
+	"hldms",
+	"pvkii",
+	"bb2",
+	"quake-live",
+	"ns2",
+	"dystopia",
+	"openarena",
+	"red-eclipse",
 ] as const;
 export type PassedGameId = (typeof PASSED_GAME_IDS)[number];
 

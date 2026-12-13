@@ -6,18 +6,20 @@
  *   bun packages/infra/node_modules/alchemy/bin/cli.js deploy \
  *     --config packages/infra/src/customer-base.ts --stage prod --yes --no-input
  *
- * Declares one Hetzner Firewall per catalog game, labelled
- * `alchemy-game-cloud/role=game-firewall` + `alchemy-game-cloud/game=<id>`
- * (./game-firewalls.ts), with the rules every server of that game needs:
+ * Declares one Hetzner Firewall per port set of the catalog games (games
+ * with the same public ports share one, owned by the first of them),
+ * labelled `alchemy-game-cloud/role=game-firewall` +
+ * `alchemy-game-cloud/game=<owner id>` (./game-firewalls.ts), with the
+ * rules every server of those games needs:
  * its public ports, SFTP (nothing listens unless the agent enables it;
  * password auth issued through the control plane), ICMP and SSH from the
  * control plane. Game server stages reference it by id (`GS_FIREWALL_ID`)
  * instead of declaring their own, so the account total becomes one game
- * Firewall per catalog game (12 since the more-games batch) + 1 control +
- * 1 per waker (+ a small extras Firewall only for servers with extra
- * ports), instead of one per server against Hetzner's account-wide limit
- * of 50 (all projects count). Each game added to the catalog takes one more
- * of the 50, which leaves fewer for servers with extra ports.
+ * Firewall per port set + 1 control + 1 per waker (+ a small extras
+ * Firewall only for servers with extra ports), instead of one per server
+ * against Hetzner's account-wide limit of 50 (all projects count). A new
+ * game only takes one more of the 50 when its ports differ from every
+ * other game's.
  *
  * Wakers (wake-on-connect, ./wakers.ts): declared here, in the customer
  * project, because a Floating IP can only be assigned to a server of its
@@ -77,6 +79,7 @@ import {
 	gameFirewallResourceId,
 	LABEL_PREFIX,
 	sharedFirewallGames,
+	sharedFirewallGroups,
 } from "./game-firewalls";
 import { NO_NETWORK_EXTRAS } from "./game-network";
 import type { HetznerClientOptions } from "./hetzner-api";
@@ -130,7 +133,10 @@ export interface CustomerWakerInputs {
 export interface GameFirewallPlan {
 	/** Servers the Firewall stays applied to (see the module comment). */
 	readonly applyTo: { readonly serverId: number }[];
+	/** The owner: the first game of the group, whose id and labels it has. */
 	readonly gameId: GameId;
+	/** Every game that uses this Firewall (same port set), owner first. */
+	readonly games: GameId[];
 	readonly id: string;
 	readonly labels: Record<string, string>;
 	readonly rules: FirewallRule[];
@@ -230,25 +236,41 @@ export const resolveSshSources = (input: {
 };
 
 /**
- * The Firewall of every catalog game (pure; the program declares exactly
- * these). SFTP is open on every shared Firewall (nothing listens unless
- * the agent enables it), so SFTP never needs a per-server Firewall.
+ * The shared Firewalls of the catalog games (pure; the program declares
+ * exactly these): one per port set ({@link sharedFirewallGroups}), owned by
+ * the group's first game. SFTP is open on every shared Firewall (nothing
+ * listens unless the agent enables it), so SFTP never needs a per-server
+ * Firewall.
  */
 export const customerBasePlan = (
 	games: readonly GameDefinition[],
 	sshCidrs: string[],
 	attachments: Partial<Record<GameId, readonly number[]>> = {}
 ): GameFirewallPlan[] =>
-	games.map((game) => ({
-		applyTo: (attachments[game.id] ?? []).map((serverId) => ({ serverId })),
-		gameId: game.id,
-		id: gameFirewallResourceId(game.id),
-		labels: gameFirewallLabels(game.id),
-		rules: gameFirewallRules(game, sshCidrs, {
-			...NO_NETWORK_EXTRAS,
-			sftpEnabled: true,
-		}),
-	}));
+	sharedFirewallGroups(games).flatMap((group) => {
+		const [owner] = group;
+		if (!owner) {
+			return [];
+		}
+		const servers = new Set(
+			group.flatMap((game) => attachments[game.id] ?? [])
+		);
+		return [
+			{
+				applyTo: [...servers]
+					.sort((a, b) => a - b)
+					.map((serverId) => ({ serverId })),
+				gameId: owner.id,
+				games: group.map((game) => game.id),
+				id: gameFirewallResourceId(owner.id),
+				labels: gameFirewallLabels(owner.id),
+				rules: gameFirewallRules(owner, sshCidrs, {
+					...NO_NETWORK_EXTRAS,
+					sftpEnabled: true,
+				}),
+			},
+		];
+	});
 
 const lookupControlPlane = (token: string | undefined) =>
 	token
@@ -298,7 +320,9 @@ const customerBaseProgram = Effect.gen(function* () {
 			labels: plan.labels,
 			rules: plan.rules,
 		}).pipe(RemovalPolicy.retain(!inputs.deleteFirewalls));
-		firewallIds[plan.gameId] = firewall.id;
+		for (const gameId of plan.games) {
+			firewallIds[gameId] = firewall.id;
+		}
 	}
 
 	const wakers: Record<string, Record<string, unknown>> = {};

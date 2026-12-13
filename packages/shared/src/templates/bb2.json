@@ -1,0 +1,94 @@
+{
+  "configFiles": [
+    {
+      "label": "server.cfg",
+      "path": "brainbread2/cfg/server.cfg"
+    },
+    {
+      "label": "Map cycle",
+      "path": "brainbread2/cfg/mapcycle.txt"
+    }
+  ],
+  "consoleInput": true,
+  "description": "A co-op zombie shooter on the Source engine with objective, survival and deathmatch modes.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+  "family": "generic",
+  "firstBootMinutes": 15,
+  "id": "bb2",
+  "installSizeGb": 8,
+  "joinHint": "In the game, open the server browser, choose Favorites, then Add a Server, and enter this address.",
+  "minMemoryMb": 1024,
+  "name": "BrainBread 2",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "rcon",
+      "port": 27015,
+      "protocol": "tcp",
+      "public": false
+    }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 475370,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run",
+      "-game",
+      "brainbread2",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "+maxplayers",
+      "{{MAX_PLAYERS}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart"
+    ]
+  },
+  "shortName": "BrainBread 2",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "custom-source-engine/egg-custom-source-engine-game.yaml",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "gameserver Steam ID|Connection to Steam servers successful",
+  "steamAppId": 346330,
+  "stop": {
+    "command": "quit"
+  },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "bba_barracks",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    },
+    {
+      "default": "12",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 24,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

@@ -3677,7 +3677,7 @@ export interface components {
             truncated: boolean;
         };
         /** @enum {string} */
-        GameId: "minecraft-java" | "minecraft-bedrock" | "tf2" | "cs2" | "gmod" | "l4d2" | "rust" | "valheim" | "palworld" | "terraria" | "satisfactory" | "project-zomboid" | "cs16" | "kf2" | "core-keeper" | "css" | "dods" | "hl2dm" | "l4d" | "black-mesa" | "fof" | "insurgency" | "doi" | "7dtd" | "unturned" | "barotrauma";
+        GameId: "minecraft-java" | "minecraft-bedrock" | "tf2" | "cs2" | "gmod" | "l4d2" | "rust" | "valheim" | "palworld" | "terraria" | "satisfactory" | "project-zomboid" | "cs16" | "kf2" | "core-keeper" | "css" | "dods" | "hl2dm" | "l4d" | "black-mesa" | "fof" | "insurgency" | "doi" | "7dtd" | "unturned" | "barotrauma" | "czero" | "dod" | "tfc" | "hldm" | "opfor" | "ricochet" | "dmc" | "svencoop" | "hldms" | "pvkii" | "bb2" | "quake-live" | "ns2" | "dystopia" | "openarena" | "red-eclipse";
         GameServerDto: {
             access?: components["schemas"]["ServerAccess"];
             addons?: components["schemas"]["ServerAddonDto"][];

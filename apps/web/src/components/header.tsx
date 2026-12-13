@@ -159,12 +159,12 @@ function ProductMenu({ active }: { active: boolean }) {
 				/>
 			</button>
 			<div
-				className="motion-safe:fade-in absolute inset-x-0 top-full bg-background shadow-lg motion-safe:animate-in motion-safe:duration-200"
+				className="motion-safe:fade-in absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain bg-background shadow-lg motion-safe:animate-in motion-safe:duration-200"
 				hidden={!open}
 				id="product-menu"
 			>
 				<div className={BAR_SHELL}>
-					{/* Games in short sections, then the docs pages: the five game sections in one row from xl, the docs pages below. */}
+					{/* Games in short sections, then the docs pages, in rows of five from xl. The panel scrolls when it is taller than the window. */}
 					<div className="grid grid-cols-3 gap-x-8 gap-y-8 pt-6 pb-10 xl:grid-cols-[repeat(5,auto)] xl:justify-start xl:gap-x-12">
 						{GAME_GROUPS.map((group) => (
 							<MenuColumn key={group.id} title={group.title}>

@@ -16,19 +16,38 @@ const GROUPS: readonly {
 	title: string;
 }[] = [
 	{
-		games: ["cs2", "cs16", "css", "insurgency", "doi", "dods"],
+		games: ["cs2", "css", "cs16", "czero", "insurgency", "doi"],
 		id: "shooters",
 		longTitle: "Shooter games",
 		title: "Shooters",
 	},
 	{
-		games: ["tf2", "hl2dm", "black-mesa", "fof"],
+		games: ["tf2", "tfc", "dods", "dod", "ns2", "dystopia"],
+		id: "team",
+		longTitle: "Team shooters",
+		title: "Team",
+	},
+	{
+		games: [
+			"quake-live",
+			"openarena",
+			"red-eclipse",
+			"hl2dm",
+			"dmc",
+			"ricochet",
+		],
 		id: "arena",
 		longTitle: "Arena shooters",
 		title: "Arena",
 	},
 	{
-		games: ["l4d2", "l4d", "kf2", "barotrauma"],
+		games: ["hldm", "hldms", "black-mesa", "opfor", "fof", "pvkii"],
+		id: "classics",
+		longTitle: "Classic games",
+		title: "Classics",
+	},
+	{
+		games: ["l4d2", "l4d", "kf2", "barotrauma", "svencoop", "bb2"],
 		id: "co-op",
 		longTitle: "Co-op games",
 		title: "Co-op",

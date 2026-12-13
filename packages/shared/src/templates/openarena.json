@@ -1,0 +1,59 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "openarena/baseoa/server_config_sample.cfg"
+    }
+  ],
+  "consoleInput": true,
+  "description": "The free open source arena shooter on the ioquake3 engine: deathmatch, capture the flag and more in the style of Quake III Arena.",
+  "docsUrl": "https://openarena.ws/",
+  "family": "generic",
+  "firstBootMinutes": 5,
+  "id": "openarena",
+  "installSizeGb": 1,
+  "joinHint": "In OpenArena, open the console and type /connect followed by this address.",
+  "minMemoryMb": 256,
+  "name": "OpenArena",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27960,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/data",
+    "fileOwner": "1000:1000",
+    "image": "sago007/openarena@sha256:8a9c39caa1027a156e7038e380c983d5e94aea10a13257be939af510063b5aab",
+    "imageTag": "0.8.8",
+    "kind": "image"
+  },
+  "shortName": "OpenArena",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/sago007/docker_openarena",
+      "https://openarena.ws/"
+    ]
+  },
+  "startedPattern": "AAS initialized|Sending heartbeat",
+  "stop": {
+    "command": "quit"
+  },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "dm4ish",
+      "description": "The map the server loads when it starts. The map rotation is in the server settings file.",
+      "key": "OA_STARTMAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    }
+  ]
+}

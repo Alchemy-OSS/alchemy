@@ -1,26 +1,29 @@
 ---
 title: Shared firewalls
-description: The CustomerBase stack with one Hetzner Firewall per game, how game servers use it, and migrating from per-server Firewalls.
+description: The CustomerBase stack with one Hetzner Firewall per port set, how game servers use it, and migrating from per-server Firewalls.
 icon: Shield
 ---
 
 Hetzner allows **50 Firewalls per project**. With one Firewall per game server the
 platform would stop at about 45 customers. Instead, the **CustomerBase** stack
-creates **one Firewall per catalog game**, and every game server of that game uses
-it.
+creates **one Firewall per port set**: games with the same public ports share one
+(most steam runner games use only 27015/udp), and every game server of those games
+uses it.
 
 | | Before | With CustomerBase |
 | --- | --- | --- |
-| Firewalls | 1 per game server | 4 (one per game) + 1 control + 1 per waker + small extras Firewalls |
+| Firewalls | 1 per game server | 1 per port set (15 for the 42 games) + 1 control + 1 per waker + small extras Firewalls |
 | A game's port list changes | Every server redeployed | One CustomerBase deploy |
 
 ## What CustomerBase creates
 
 `packages/infra/src/customer-base.ts`, deployed with the **customer** project token:
 
-- One `Hetzner.Firewall` per catalog game, labelled
-  `alchemy-game-cloud/role=game-firewall` and `alchemy-game-cloud/game=<game id>`,
-  with the game's public ports (tcp and udp), ICMP, and SSH.
+- One `Hetzner.Firewall` per port set of the catalog games, labelled
+  `alchemy-game-cloud/role=game-firewall` and `alchemy-game-cloud/game=<game id>`
+  of its owner, with the public ports (tcp and udp), ICMP, and SSH. The owner is
+  the game of the set that went live first, so a new game never moves a Firewall;
+  a game whose ports match no other game's gets its own.
 - SSH (tcp/22) is allowed from, in order: `GS_SSH_ALLOWED_CIDRS` when set; else the
   control VM's IPv4 `/32`, looked up by its `alchemy-game-cloud/role=control-plane`
   label with `PLATFORM_HCLOUD_TOKEN`; else anywhere, with a warning at plan time.
@@ -41,8 +44,8 @@ Deploy it after the Platform stack, and again whenever:
 ## How game servers use it
 
 The provisioner finds each game's Firewall id by label with the customer token, or
-from `GS_GAME_FIREWALL_IDS` (for example `minecraft-java=123,cs2=456`) when you want
-to pin them. It passes `GS_FIREWALL_ID` to the game server stack, which then:
+from `GS_GAME_FIREWALL_IDS` (for example `minecraft-java=123,tf2=456`) when you want
+to pin them. A game that shares a Firewall uses its owner's id (`cs2` uses `tf2`'s). It passes `GS_FIREWALL_ID` to the game server stack, which then:
 
 - attaches the shared Firewall to the VM instead of declaring its own;
 - declares a small per-server "extras" Firewall only when the server has
@@ -56,7 +59,7 @@ per-server Firewall as before, so the switch can happen at any time.
 ## Migrating existing servers
 
 1. Deploy CustomerBase.
-2. Check the four Firewalls exist:
+2. Check the game Firewalls exist (one per port set):
    `hcloud firewall list -l alchemy-game-cloud/role=game-firewall`.
 3. Existing servers move over on their next deploy: wake, plan change, redeploy or
    network change. To move the running ones now, start a fleet rollout in `/admin`

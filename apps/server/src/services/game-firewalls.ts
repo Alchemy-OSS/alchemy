@@ -1,5 +1,6 @@
 import {
 	fetchGameFirewallIds,
+	firewallOwner,
 	type GameFirewallIds,
 	parseGameFirewallIdsEnv,
 } from "@alchemy/infra/game-firewalls";
@@ -49,9 +50,15 @@ export class GameFirewallResolver {
 		});
 	}
 
+	/**
+	 * The Firewall of the game's port set (its owner's), else one of the
+	 * game's own (before CustomerBase shared them, or set by hand).
+	 */
 	async idFor(gameId: string): Promise<string | null> {
 		const ids = await this.ids();
-		return ids[gameId as GameId] ?? null;
+		return (
+			ids[firewallOwner(gameId) as GameId] ?? ids[gameId as GameId] ?? null
+		);
 	}
 
 	private async ids(): Promise<GameFirewallIds> {

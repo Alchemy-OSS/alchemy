@@ -36,7 +36,7 @@ dependency and `bun x` would download whatever version npm serves.
 | `src/platform-backup.ts` | Control-plane backup config, systemd timers, `platform_meta` record. |
 | `src/migrate-state.ts` | Local → Postgres state copy (run by `scripts/migrate-state.ts`). |
 | `src/customer-base.ts` | v5 B4 `CustomerBase` stack: one shared Firewall per catalog game in the customer project (see below). |
-| `src/game-firewalls.ts` | Labels of the shared game Firewalls, `fetchGameFirewallIds` (provisioner: `GS_FIREWALL_ID` per game), `GS_GAME_FIREWALL_IDS` parsing. |
+| `src/game-firewalls.ts` | Labels of the shared game Firewalls (one per port set, owned by `firewallOwner`), `fetchGameFirewallIds` (provisioner: `GS_FIREWALL_ID` per game), `GS_GAME_FIREWALL_IDS` parsing. |
 | `src/docs-site.ts` | v5 B8 `DocsSite`: `apps/fumadocs` as a Next.js unit on :4000 of the control VM. |
 | `src/server-types.ts` | Memory per Hetzner type (`GS_SERVER_TYPE` validation), CPX capacity fallbacks, waker type candidates per location. Pure. |
 | `src/hetzner-api.ts` | Minimal read-only Hetzner API client (plan-time lookups and the operator scripts). |
