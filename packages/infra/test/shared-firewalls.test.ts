@@ -36,8 +36,14 @@ describe("Firewalls shared per port set", () => {
 		expect(firewallOwner("minecraft-java")).toBe("minecraft-java");
 		// A cs2 server belongs on tf2's Firewall; an old cs2 Firewall keeps
 		// only what is attached to it already.
-		const firewalls = new Map<GameId, { applied_to?: { server: { id: number }; type: string }[]; id: number }[]>([
-			["cs2", [{ applied_to: [{ server: { id: 7 }, type: "server" }], id: 30 }]],
+		const firewalls = new Map<
+			GameId,
+			{ applied_to?: { server: { id: number }; type: string }[]; id: number }[]
+		>([
+			[
+				"cs2",
+				[{ applied_to: [{ server: { id: 7 }, type: "server" }], id: 30 }],
+			],
 			["tf2", [{ applied_to: [], id: 12 }]],
 		]);
 		expect(

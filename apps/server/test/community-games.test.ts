@@ -23,7 +23,10 @@ import {
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import { GAME_LIST, GAMES, type GameId } from "@alchemy/shared/games";
 import { isPassedGame, PASSED_GAME_IDS } from "@alchemy/shared/games-passed";
-import { GAME_TEMPLATE_IDS } from "@alchemy/shared/templates/index";
+import {
+	GAME_TEMPLATE_FILES,
+	GAME_TEMPLATE_IDS,
+} from "@alchemy/shared/templates/index";
 
 import { ApiHttpError } from "../src/lib/errors";
 import {
@@ -167,8 +170,14 @@ describe("games off the passed list", () => {
 		);
 	});
 
-	test("the runtime config of a template game runs the steam runner", () => {
-		for (const id of GAME_TEMPLATE_IDS) {
+	test("the runtime config of a steam template game runs the steam runner", () => {
+		const steam = GAME_TEMPLATE_FILES.filter(
+			(file) =>
+				(file.template as { runtime: { kind: string } }).runtime.kind ===
+				"steam"
+		);
+		expect(steam.length).toBeGreaterThan(0);
+		for (const { id, template } of GAME_TEMPLATE_FILES) {
 			const config = buildRuntimeConfig({
 				desiredState: "running",
 				gameId: id as GameId,
@@ -176,8 +185,13 @@ describe("games off the passed list", () => {
 				planId: "spark",
 				variables: new Map(),
 			});
-			expect(config.image).toBe(STEAM_RUNNER_IMAGE);
 			expect(isPlaceholderImage(config.image)).toBe(false);
+			if ((template as { runtime: { kind: string } }).runtime.kind !== "steam") {
+				// Open-source games run their own official image.
+				expect(config.image).not.toBe(STEAM_RUNNER_IMAGE);
+				continue;
+			}
+			expect(config.image).toBe(STEAM_RUNNER_IMAGE);
 			expect(config.env[STEAM_RUNNER_ENV.appId]).toMatch(DIGITS);
 			expect(config.env[STEAM_RUNNER_ENV.launch]).toBeTruthy();
 		}
