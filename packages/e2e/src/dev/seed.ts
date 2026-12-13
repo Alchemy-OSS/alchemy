@@ -1,15 +1,13 @@
 /**
  * `bun run seed` (M17): idempotent demo data for the running dev stack
- * (`bun run dev:stack`), keyed on fixed emails, so it can be re-run at any
- * time:
+ * (`bun run dev:stack`), keyed on fixed emails, so it can be re-run anytime:
  *
  * - admin `dev@alchemy.localhost` (in the dev stack's ADMIN_EMAILS);
  * - member `member@alchemy.localhost`;
  * - one stopped Minecraft Java server `dev-minecraft` owned by the admin,
  *   with the member holding `console.read` and `power`;
- * - an email notification channel "Dev inbox" on that server (its emails
- *   land in the dev inbox);
- * - a waitlist entry for a sold-out plan.
+ * - an email channel "Dev inbox" on that server (mails land in the dev inbox);
+ * - a waitlist entry for a sold-out plan, in the first launch region.
  *
  * Everything goes through the product's own API (sign-up with consent and
  * email verification through the dev inbox, server creation through the
@@ -34,6 +32,7 @@ import {
 	type GrantablePermission,
 	MembersResponseSchema,
 } from "@alchemy/shared/permissions";
+import { LAUNCH_LOCATIONS } from "@alchemy/shared/plans";
 import { MongoClient } from "mongodb";
 import { z } from "zod";
 
@@ -55,7 +54,8 @@ export const SEED_MEMBER_PERMISSIONS: readonly GrantablePermission[] = [
 ];
 export const SEED_WAITLIST = {
 	email: DEV_WAITLIST_EMAIL,
-	location: "fsn1",
+	// The API takes servers and waitlist entries in an open region only.
+	location: LAUNCH_LOCATIONS[0],
 	planId: "spark",
 	reason: "sold_out",
 } as const;
@@ -403,7 +403,7 @@ function httpSession(client: CookieClient): SeedSession {
 				{
 					acceptEula: true,
 					gameId: "minecraft-java",
-					location: "fsn1",
+					location: SEED_WAITLIST.location,
 					name,
 					planId: "spark",
 				}

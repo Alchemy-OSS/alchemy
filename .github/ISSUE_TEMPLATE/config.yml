@@ -3,5 +3,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
-    url: https://github.com/titantf/alchemy/blob/main/SECURITY.md
+    url: https://github.com/Alchemy-OSS/alchemy/blob/main/SECURITY.md
     about: Please report vulnerabilities privately as described in SECURITY.md, not in a public issue.
