@@ -401,7 +401,7 @@ export function ConfigFormEditor({
 						<Button disabled={!dirty || saving} onClick={onSaveClick} size="sm">
 							{saving ? <Loader2 className="animate-spin" /> : <Save />}
 							Save
-							<kbd className="ml-1 hidden text-[10px] opacity-70 sm:inline">
+							<kbd className="ml-1 hidden font-sans text-[10px] opacity-70 sm:inline">
 								Ctrl+S
 							</kbd>
 						</Button>
