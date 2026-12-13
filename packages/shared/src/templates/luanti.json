@@ -1,0 +1,64 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "main-config/minetest.conf"
+    }
+  ],
+  "consoleInput": false,
+  "description": "The open source voxel game engine: build, mine and explore in games like Minetest Game, VoxeLibre and Mineclonia.",
+  "docsUrl": "https://docs.luanti.org/for-server-hosts/setup/",
+  "family": "generic",
+  "firstBootMinutes": 5,
+  "id": "luanti",
+  "installSizeGb": 1,
+  "joinHint": "In Luanti, choose Join Game and enter this address and port.",
+  "minMemoryMb": 512,
+  "name": "Luanti",
+  "ports": [
+    {
+      "name": "game",
+      "port": 30000,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/config/.minetest",
+    "env": {
+      "PGID": "0",
+      "PUID": "0"
+    },
+    "fileOwner": "0:0",
+    "image": "lscr.io/linuxserver/luanti@sha256:17cb7229c41922c8190fc8c38c05acefc943bd53f6f1f2bfd00a758552ab050c",
+    "imageTag": "lscr.io/linuxserver/luanti:5.18.1",
+    "kind": "image"
+  },
+  "shortName": "Luanti",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/linuxserver/docker-luanti",
+      "https://docs.luanti.org/"
+    ]
+  },
+  "startedPattern": "listening on",
+  "stop": {
+    "signal": "TERM"
+  },
+  "stopTimeoutSeconds": 30,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "--gameid devtest --worldname Alchemy",
+      "description": "The game and world the server runs. Upload a game to the games folder first, then set its id here.",
+      "key": "CLI_ARGS",
+      "label": "Game and world",
+      "pattern": "^--gameid [a-z0-9_]{1,40} --worldname [A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use --gameid <game id> --worldname <world name>",
+      "type": "string"
+    }
+  ]
+}

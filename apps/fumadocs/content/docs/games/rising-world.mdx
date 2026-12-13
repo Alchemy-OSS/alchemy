@@ -1,0 +1,82 @@
+---
+title: Rising World
+description: A sandbox world of crafting and building, from a cabin to a city, run by Alchemy's steam runner from a community template.
+icon: Mountain
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Rising World server: farm, mine, craft and build anything
+from a cabin to a city together. It runs the current Unity version of the game.
+The game comes from a community template, made from the Rising World (Unity)
+egg of [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="rising-world" />
+
+## Plan and first boot
+
+The recommended plan is **Medium**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 339010), about 3 GB. Expect up to
+about 15 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`rising-world-abc123.%GAME_DNS_ZONE%:4255` or `203.0.113.10:4255`.
+</Step>
+<Step>
+Start Rising World, open the server browser and search for your server name,
+or add the address as a favourite.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="rising-world" />
+
+The game uses UDP 4255. The server browser reads server info on port 4254. RCON
+uses TCP 4253 and is bound to `127.0.0.1` on the VM, so it is not reachable from
+the internet.
+
+## Startup variables
+
+Rising World has no startup variables. The server name, password, player limit
+and world settings are in `server.properties`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has a shortcut for the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `server.properties` | Server name, password, player limit and world settings |
+
+Stop the server before you edit it, then start it again.
+
+## Stop
+
+The server takes no commands from the panel console, so the panel shows its
+output without a command field. **Stop** sends the server a stop signal and
+gives it up to 60 seconds to save and shut down. **Kill** stops the container
+right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query (port 4254), so
+auto sleep works. Players can't wake a sleeping server by joining it: wake it
+from the panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **No console commands.** Change settings in `server.properties`.
+- **Start detection.** The panel waits for the line
+  `Dedicated server is ready` in the console. If the server is up but the panel
+  still shows _Starting_, check the console and tell support.

@@ -181,21 +181,32 @@ describe("more games: players, tabs and worlds", () => {
 			.sort();
 		expect(listed).toEqual([
 			"7dtd",
+			"action-source",
+			"ark",
+			"avorion",
 			"barotrauma",
+			"base-defense",
 			"bb2",
 			"black-mesa",
+			"chivalry",
 			"core-keeper",
+			"day-of-dragons",
 			"doi",
 			"fof",
 			"insurgency",
+			"iosoccer",
+			"jabroni-brawl",
 			"kf2",
+			"mcv",
 			"ns2",
 			"project-zomboid",
 			"quake-live",
+			"rising-world",
 			"rust",
 			"svencoop",
 			"unturned",
 			"valheim",
+			"vein",
 		]);
 		for (const game of GENERIC_GAMES) {
 			expect(gameHasPlayerList(game.id)).toBe(game.query === "a2s");
@@ -366,9 +377,9 @@ describe("more games: copy", () => {
 		).toBe(true);
 	});
 
-	test("no game carries a beta label, the 38 new ones included", () => {
-		// Eight games plus the thirty passed community templates.
-		expect(NEW_GAMES).toHaveLength(38);
+	test("no game carries a beta label, the 55 new ones included", () => {
+		// Eight games plus the forty-seven passed community templates.
+		expect(NEW_GAMES).toHaveLength(55);
 		for (const game of GAME_LIST) {
 			expect("beta" in game).toBe(false);
 		}

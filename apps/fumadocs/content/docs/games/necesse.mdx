@@ -1,0 +1,86 @@
+---
+title: Necesse
+description: A top-down sandbox of exploring, crafting and building with settlers and bosses, run by Alchemy's steam runner from a community template.
+icon: Tent
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Necesse server: explore, craft, build a settlement, command
+settlers and beat bosses with your friends. The game comes from a community
+template, made from the Necesse egg of
+[pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="necesse" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 1169370), under 1 GB, and creates
+the world. Expect up to about 10 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`necesse-abc123.%GAME_DNS_ZONE%:14159` or `203.0.113.10:14159`.
+</Step>
+<Step>
+Start Necesse and choose **Multiplayer**, then **Join server**.
+</Step>
+<Step>
+Enter the address and port and join.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="necesse" />
+
+Necesse uses UDP 14159 only.
+
+## Startup variables
+
+<GameVariables game="necesse" />
+
+A new world name starts a new world; the old one stays in the data folder. The
+join password and other settings are in `server.cfg`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has a shortcut for the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `cfg/server.cfg` | Server settings such as the password, written on the first start |
+
+The worlds are saved in `saves`.
+
+## Console and stop
+
+The console takes server commands, such as `save`, `kick` or `help`. **Stop**
+sends `stop` to the console: the server saves the world and shuts down within
+about ten seconds. **Kill** stops the container right away and loses play since
+the last save.
+
+## Sleep and wake
+
+Necesse does not report a player count to the panel, so **it never goes to
+sleep on its own**, and players cannot wake a sleeping Necesse server by
+joining. Put it to sleep by hand from the panel, the mobile app or the API when
+your group is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for the line `Started server` or
+  `Type help for list of commands` in the console. If the server is up but the
+  panel still shows _Starting_, check the console and tell support.

@@ -1,0 +1,100 @@
+{
+  "configFiles": [
+    {
+      "label": "Game user settings",
+      "path": "ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini"
+    },
+    {
+      "label": "Game settings",
+      "path": "ShooterGame/Saved/Config/LinuxServer/Game.ini"
+    }
+  ],
+  "consoleInput": false,
+  "description": "Survive on an island full of dinosaurs: tame, breed and ride them, build a base and play with your tribe. Session name, passwords and max players are set in GameUserSettings.ini.",
+  "docsUrl": "https://ark.wiki.gg/wiki/Dedicated_server_setup",
+  "family": "generic",
+  "firstBootMinutes": 60,
+  "id": "ark",
+  "installSizeGb": 25,
+  "joinHint": "In the game, open the server browser and search for the server name, or add this address as a favourite.",
+  "minMemoryMb": 6144,
+  "name": "ARK: Survival Evolved",
+  "ports": [
+    {
+      "name": "game",
+      "port": 7777,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "raw",
+      "port": 7778,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "query",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "rcon",
+      "port": 27020,
+      "protocol": "tcp",
+      "public": false
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 27015,
+  "recommendedPlan": "blaze",
+  "runtime": {
+    "appId": 376030,
+    "kind": "steam",
+    "launch": [
+      "./ShooterGame/Binaries/Linux/ShooterGameServer",
+      "{{ARK_MAP}}",
+      "-server",
+      "-log"
+    ]
+  },
+  "shortName": "ARK",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "ark_survival_evolved/egg-pterodactyl-ark--survival-evolved.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "Full Startup|has successfully started|advertising for join",
+  "steamAppId": 346110,
+  "stop": {
+    "signal": "INT"
+  },
+  "stopTimeoutSeconds": 90,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "TheIsland",
+      "description": "The map the server runs. All official maps come with the server.",
+      "key": "ARK_MAP",
+      "label": "Map",
+      "options": [
+        "TheIsland",
+        "TheCenter",
+        "ScorchedEarth_P",
+        "Ragnarok",
+        "Aberration_P",
+        "Extinction",
+        "Valguero_P",
+        "Genesis",
+        "CrystalIsles",
+        "Gen2",
+        "LostIsland",
+        "Fjordur"
+      ],
+      "type": "enum"
+    }
+  ]
+}

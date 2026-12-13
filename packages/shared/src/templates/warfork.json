@@ -1,0 +1,81 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "basewf/dedicated_autoexec.cfg"
+    }
+  ],
+  "consoleInput": true,
+  "description": "A free, fast arena shooter in the Warsow tradition: strafe-jump, dash and wall-jump through duel, CTF and more.",
+  "docsUrl": "https://linuxgsm.com/servers/wfserver/",
+  "family": "generic",
+  "firstBootMinutes": 15,
+  "id": "warfork",
+  "installSizeGb": 1,
+  "joinHint": "In Warfork, open the console and type connect followed by this address, or find the server in the server browser.",
+  "minMemoryMb": 1024,
+  "name": "Warfork",
+  "ports": [
+    {
+      "name": "game",
+      "port": 44400,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 1136510,
+    "kind": "steam",
+    "launch": [
+      "./wf_server.x86_64",
+      "+set",
+      "sv_port",
+      "{{PORT_game}}",
+      "+set",
+      "sv_hostname",
+      "{{SERVER_NAME}}",
+      "+set",
+      "sv_maxclients",
+      "{{MAX_PLAYERS}}"
+    ]
+  },
+  "shortName": "Warfork",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://linuxgsm.com/servers/wfserver/",
+      "https://store.steampowered.com/app/671610/"
+    ]
+  },
+  "startedPattern": "Opening UDP/IP socket|Initialized|sv_port",
+  "steamAppId": 671610,
+  "stop": {
+    "command": "quit"
+  },
+  "stopTimeoutSeconds": 30,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "Alchemy",
+      "description": "The name in the server browser, one word without spaces.",
+      "key": "SERVER_NAME",
+      "label": "Server name",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "role": "server-name",
+      "type": "string"
+    },
+    {
+      "default": "16",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 32,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

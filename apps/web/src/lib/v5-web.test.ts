@@ -418,8 +418,9 @@ describe("support, SEO and copy (H8, H9, H10)", () => {
 	test("first-boot times replace 'under a minute'", () => {
 		expect(firstBootText(GAMES.cs2)).toBe("up to 30 minutes");
 		expect(firstBootText(undefined)).toBe("a few minutes");
-		// Killing Floor 2 (a 31 GB download) is the longest first boot.
-		expect(MAX_FIRST_BOOT_MINUTES).toBe(45);
+		// ARK: Survival Evolved (a 23 GB download, then a slow first start) is
+		// the longest first boot.
+		expect(MAX_FIRST_BOOT_MINUTES).toBe(60);
 	});
 });
 

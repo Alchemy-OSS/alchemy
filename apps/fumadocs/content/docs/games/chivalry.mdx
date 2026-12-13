@@ -1,0 +1,90 @@
+---
+title: "Chivalry: Medieval Warfare"
+description: First-person medieval melee with swords, axes and siege weapons in team objective battles, run by Alchemy's steam runner from a community template.
+icon: Castle
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Chivalry: Medieval Warfare server: swords, axes and siege
+weapons in team objective, team deathmatch and free-for-all battles. The game
+comes from a community template that Alchemy wrote, based on the
+[LinuxGSM](https://linuxgsm.com/servers/cmwserver/) server notes.
+
+<GameFacts game="chivalry" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 220070), about 2 GB. Expect up to
+about 20 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`chivalry-abc123.%GAME_DNS_ZONE%:7777` or `203.0.113.10:7777`.
+</Step>
+<Step>
+Start Chivalry: Medieval Warfare, open the server browser and search for your
+server name.
+</Step>
+<Step>
+Or open the console and type `open <address>`.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="chivalry" />
+
+The game uses UDP 7777. The server browser reads server info on UDP 7779.
+
+## Startup variables
+
+<GameVariables game="chivalry" />
+
+The map name sets the game mode too: `AOCTO-` maps are team objective, `AOCTD-`
+team deathmatch and `AOCFFA-` free-for-all. The server name, passwords and
+player limit are not startup variables. Set `ServerName`, `GamePassword`,
+`AdminPassword` and `MaxPlayers` in `PCServer-UDKGame.ini`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has shortcuts for the ini files:
+
+| Path | What it holds |
+| --- | --- |
+| `UDKGame/Config/PCServer-UDKGame.ini` | Server name, passwords, player limit and map rotation |
+| `UDKGame/Config/PCServer-UDKEngine.ini` | Engine settings |
+
+Until you set a name, the server shows up as `Dev Testing Server`. Stop the
+server before you edit the files, then start it again.
+
+## Stop
+
+Chivalry reads no console commands, so the panel shows its output without a
+command field. **Stop** sends the server a stop signal and gives it up to 30
+seconds to shut down. The game has no world save, so a stop loses nothing but
+the running round. **Kill** stops the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query (UDP 7779), so
+auto sleep works. Players can't wake a sleeping server by joining it: wake it
+from the panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **No console commands.** Change settings in the ini files.
+- **Start detection.** The panel shows the server as running once it answers
+  the Steam A2S query, or prints `Steam game server UID`,
+  `Initializing Steam game server` or `Bringing up level` in the console. If
+  the server is up but the panel still shows _Starting_, check the console and
+  tell support.

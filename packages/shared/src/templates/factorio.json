@@ -1,0 +1,62 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "config/server-settings.json"
+    },
+    {
+      "label": "Map settings",
+      "path": "config/map-gen-settings.json"
+    }
+  ],
+  "consoleInput": false,
+  "description": "Build and automate ever larger factories together: mine, research, design production lines and defend them.",
+  "docsUrl": "https://wiki.factorio.com/Multiplayer",
+  "family": "generic",
+  "firstBootMinutes": 5,
+  "id": "factorio",
+  "installSizeGb": 1,
+  "joinHint": "In Factorio, choose Multiplayer, then Connect to address, and enter this address.",
+  "minMemoryMb": 1024,
+  "name": "Factorio",
+  "ports": [
+    {
+      "name": "game",
+      "port": 34197,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/factorio",
+    "fileOwner": "845:845",
+    "image": "factoriotools/factorio@sha256:edf9f40a4b5fbd549a577448ad4fc9f44a0b0c01087bfd090a327ab9e8b08384",
+    "imageTag": "factoriotools/factorio:2.1.25",
+    "kind": "image"
+  },
+  "shortName": "Factorio",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/factoriotools/factorio-docker",
+      "https://wiki.factorio.com/Multiplayer"
+    ]
+  },
+  "startedPattern": "to\\(InGame\\)|Hosting game at",
+  "stop": {
+    "signal": "TERM"
+  },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "false",
+      "description": "Turn on the Space Age expansion. Every player then needs Space Age.",
+      "key": "DLC_SPACE_AGE",
+      "label": "Space Age",
+      "options": ["false", "true"],
+      "type": "enum"
+    }
+  ]
+}

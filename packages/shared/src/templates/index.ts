@@ -2,61 +2,91 @@
 // One entry per JSON file in this folder, in file name order.
 
 import file0 from "./7dtd.json";
-import file1 from "./barotrauma.json";
-import file2 from "./bb2.json";
-import file3 from "./black-mesa.json";
-import file4 from "./core-keeper.json";
-import file5 from "./cs16.json";
-import file6 from "./css.json";
-import file7 from "./czero.json";
-import file8 from "./dmc.json";
-import file9 from "./dod.json";
-import file10 from "./dods.json";
-import file11 from "./doi.json";
-import file12 from "./dystopia.json";
-import file13 from "./fof.json";
-import file14 from "./frozen-flame.json";
-import file15 from "./hl2dm.json";
-import file16 from "./hldm.json";
-import file17 from "./hldms.json";
-import file18 from "./insurgency.json";
-import file19 from "./kf2.json";
-import file20 from "./l4d.json";
-import file21 from "./ns2.json";
-import file22 from "./openarena.json";
-import file23 from "./opfor.json";
-import file24 from "./pvkii.json";
-import file25 from "./quake-live.json";
-import file26 from "./red-eclipse.json";
-import file27 from "./ricochet.json";
-import file28 from "./svencoop.json";
-import file29 from "./tfc.json";
-import file30 from "./unturned.json";
-import file31 from "./zps.json";
+import file1 from "./action-source.json";
+import file2 from "./ark.json";
+import file3 from "./avorion.json";
+import file4 from "./barotrauma.json";
+import file5 from "./base-defense.json";
+import file6 from "./bb2.json";
+import file7 from "./black-mesa.json";
+import file8 from "./chivalry.json";
+import file9 from "./core-keeper.json";
+import file10 from "./cs16.json";
+import file11 from "./css.json";
+import file12 from "./czero.json";
+import file13 from "./day-of-dragons.json";
+import file14 from "./dmc.json";
+import file15 from "./dod.json";
+import file16 from "./dods.json";
+import file17 from "./doi.json";
+import file18 from "./dystopia.json";
+import file19 from "./factorio.json";
+import file20 from "./fof.json";
+import file21 from "./frozen-flame.json";
+import file22 from "./hl2dm.json";
+import file23 from "./hldm.json";
+import file24 from "./hldms.json";
+import file25 from "./insurgency.json";
+import file26 from "./iosoccer.json";
+import file27 from "./jabroni-brawl.json";
+import file28 from "./kf2.json";
+import file29 from "./l4d.json";
+import file30 from "./luanti.json";
+import file31 from "./mcv.json";
+import file32 from "./mindustry.json";
+import file33 from "./necesse.json";
+import file34 from "./ns2.json";
+import file35 from "./openarena.json";
+import file36 from "./opfor.json";
+import file37 from "./pvkii.json";
+import file38 from "./quake-live.json";
+import file39 from "./red-eclipse.json";
+import file40 from "./ricochet.json";
+import file41 from "./rising-world.json";
+import file42 from "./svencoop.json";
+import file43 from "./tfc.json";
+import file44 from "./unturned.json";
+import file45 from "./vein.json";
+import file46 from "./vintage-story.json";
+import file47 from "./warfork.json";
+import file48 from "./zps.json";
 
 /** Ids of the template games. */
 export const GAME_TEMPLATE_IDS = [
 	"7dtd",
+	"action-source",
+	"ark",
+	"avorion",
 	"barotrauma",
+	"base-defense",
 	"bb2",
 	"black-mesa",
+	"chivalry",
 	"core-keeper",
 	"cs16",
 	"css",
 	"czero",
+	"day-of-dragons",
 	"dmc",
 	"dod",
 	"dods",
 	"doi",
 	"dystopia",
+	"factorio",
 	"fof",
 	"frozen-flame",
 	"hl2dm",
 	"hldm",
 	"hldms",
 	"insurgency",
+	"iosoccer",
+	"jabroni-brawl",
 	"kf2",
 	"l4d",
+	"luanti",
+	"mcv",
+	"mindustry",
+	"necesse",
 	"ns2",
 	"openarena",
 	"opfor",
@@ -64,9 +94,13 @@ export const GAME_TEMPLATE_IDS = [
 	"quake-live",
 	"red-eclipse",
 	"ricochet",
+	"rising-world",
 	"svencoop",
 	"tfc",
 	"unturned",
+	"vein",
+	"vintage-story",
+	"warfork",
 	"zps",
 ] as const;
 export type TemplateGameId = (typeof GAME_TEMPLATE_IDS)[number];
@@ -78,35 +112,52 @@ export const GAME_TEMPLATE_FILES: readonly {
 	readonly template: unknown;
 }[] = [
 	{ file: "7dtd.json", id: "7dtd", template: file0 },
-	{ file: "barotrauma.json", id: "barotrauma", template: file1 },
-	{ file: "bb2.json", id: "bb2", template: file2 },
-	{ file: "black-mesa.json", id: "black-mesa", template: file3 },
-	{ file: "core-keeper.json", id: "core-keeper", template: file4 },
-	{ file: "cs16.json", id: "cs16", template: file5 },
-	{ file: "css.json", id: "css", template: file6 },
-	{ file: "czero.json", id: "czero", template: file7 },
-	{ file: "dmc.json", id: "dmc", template: file8 },
-	{ file: "dod.json", id: "dod", template: file9 },
-	{ file: "dods.json", id: "dods", template: file10 },
-	{ file: "doi.json", id: "doi", template: file11 },
-	{ file: "dystopia.json", id: "dystopia", template: file12 },
-	{ file: "fof.json", id: "fof", template: file13 },
-	{ file: "frozen-flame.json", id: "frozen-flame", template: file14 },
-	{ file: "hl2dm.json", id: "hl2dm", template: file15 },
-	{ file: "hldm.json", id: "hldm", template: file16 },
-	{ file: "hldms.json", id: "hldms", template: file17 },
-	{ file: "insurgency.json", id: "insurgency", template: file18 },
-	{ file: "kf2.json", id: "kf2", template: file19 },
-	{ file: "l4d.json", id: "l4d", template: file20 },
-	{ file: "ns2.json", id: "ns2", template: file21 },
-	{ file: "openarena.json", id: "openarena", template: file22 },
-	{ file: "opfor.json", id: "opfor", template: file23 },
-	{ file: "pvkii.json", id: "pvkii", template: file24 },
-	{ file: "quake-live.json", id: "quake-live", template: file25 },
-	{ file: "red-eclipse.json", id: "red-eclipse", template: file26 },
-	{ file: "ricochet.json", id: "ricochet", template: file27 },
-	{ file: "svencoop.json", id: "svencoop", template: file28 },
-	{ file: "tfc.json", id: "tfc", template: file29 },
-	{ file: "unturned.json", id: "unturned", template: file30 },
-	{ file: "zps.json", id: "zps", template: file31 },
+	{ file: "action-source.json", id: "action-source", template: file1 },
+	{ file: "ark.json", id: "ark", template: file2 },
+	{ file: "avorion.json", id: "avorion", template: file3 },
+	{ file: "barotrauma.json", id: "barotrauma", template: file4 },
+	{ file: "base-defense.json", id: "base-defense", template: file5 },
+	{ file: "bb2.json", id: "bb2", template: file6 },
+	{ file: "black-mesa.json", id: "black-mesa", template: file7 },
+	{ file: "chivalry.json", id: "chivalry", template: file8 },
+	{ file: "core-keeper.json", id: "core-keeper", template: file9 },
+	{ file: "cs16.json", id: "cs16", template: file10 },
+	{ file: "css.json", id: "css", template: file11 },
+	{ file: "czero.json", id: "czero", template: file12 },
+	{ file: "day-of-dragons.json", id: "day-of-dragons", template: file13 },
+	{ file: "dmc.json", id: "dmc", template: file14 },
+	{ file: "dod.json", id: "dod", template: file15 },
+	{ file: "dods.json", id: "dods", template: file16 },
+	{ file: "doi.json", id: "doi", template: file17 },
+	{ file: "dystopia.json", id: "dystopia", template: file18 },
+	{ file: "factorio.json", id: "factorio", template: file19 },
+	{ file: "fof.json", id: "fof", template: file20 },
+	{ file: "frozen-flame.json", id: "frozen-flame", template: file21 },
+	{ file: "hl2dm.json", id: "hl2dm", template: file22 },
+	{ file: "hldm.json", id: "hldm", template: file23 },
+	{ file: "hldms.json", id: "hldms", template: file24 },
+	{ file: "insurgency.json", id: "insurgency", template: file25 },
+	{ file: "iosoccer.json", id: "iosoccer", template: file26 },
+	{ file: "jabroni-brawl.json", id: "jabroni-brawl", template: file27 },
+	{ file: "kf2.json", id: "kf2", template: file28 },
+	{ file: "l4d.json", id: "l4d", template: file29 },
+	{ file: "luanti.json", id: "luanti", template: file30 },
+	{ file: "mcv.json", id: "mcv", template: file31 },
+	{ file: "mindustry.json", id: "mindustry", template: file32 },
+	{ file: "necesse.json", id: "necesse", template: file33 },
+	{ file: "ns2.json", id: "ns2", template: file34 },
+	{ file: "openarena.json", id: "openarena", template: file35 },
+	{ file: "opfor.json", id: "opfor", template: file36 },
+	{ file: "pvkii.json", id: "pvkii", template: file37 },
+	{ file: "quake-live.json", id: "quake-live", template: file38 },
+	{ file: "red-eclipse.json", id: "red-eclipse", template: file39 },
+	{ file: "ricochet.json", id: "ricochet", template: file40 },
+	{ file: "rising-world.json", id: "rising-world", template: file41 },
+	{ file: "svencoop.json", id: "svencoop", template: file42 },
+	{ file: "tfc.json", id: "tfc", template: file43 },
+	{ file: "unturned.json", id: "unturned", template: file44 },
+	{ file: "vein.json", id: "vein", template: file45 },
+	{ file: "vintage-story.json", id: "vintage-story", template: file46 },
+	{ file: "warfork.json", id: "warfork", template: file47 },
+	{ file: "zps.json", id: "zps", template: file48 },
 ];

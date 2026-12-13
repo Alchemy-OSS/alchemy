@@ -82,7 +82,7 @@ export const ROUTE_TOOL_SPECS: readonly RouteToolSpec[] = [
 		idempotent: false,
 		input: {
 			"acceptEula": z.literal(true).optional(),
-			"gameId": z.enum(["minecraft-java","minecraft-bedrock","tf2","cs2","gmod","l4d2","rust","valheim","palworld","terraria","satisfactory","project-zomboid","cs16","kf2","core-keeper","css","dods","hl2dm","l4d","black-mesa","fof","insurgency","doi","7dtd","unturned","barotrauma","czero","dod","tfc","hldm","opfor","ricochet","dmc","svencoop","hldms","pvkii","bb2","quake-live","ns2","dystopia","openarena","red-eclipse"]),
+			"gameId": z.enum(["minecraft-java","minecraft-bedrock","tf2","cs2","gmod","l4d2","rust","valheim","palworld","terraria","satisfactory","project-zomboid","cs16","kf2","core-keeper","css","dods","hl2dm","l4d","black-mesa","fof","insurgency","doi","7dtd","unturned","barotrauma","czero","dod","tfc","hldm","opfor","ricochet","dmc","svencoop","hldms","pvkii","bb2","quake-live","ns2","dystopia","openarena","red-eclipse","ark","avorion","vein","necesse","rising-world","mcv","iosoccer","factorio","mindustry","luanti","vintage-story","action-source","day-of-dragons","chivalry","base-defense","jabroni-brawl","warfork"]),
 			"location": z.enum(["fsn1","nbg1","hel1","ash","hil","sin"]).optional().describe("Default \"hel1\"."),
 			"name": z.string().min(2).max(48),
 			"planId": z.enum(["spark","ember","blaze","inferno","titan","colossus"]),
@@ -1833,7 +1833,7 @@ export const ROUTE_TOOL_SPECS: readonly RouteToolSpec[] = [
 		idempotent: false,
 		input: {
 			"email": z.string().max(254),
-			"gameId": z.enum(["minecraft-java","minecraft-bedrock","tf2","cs2","gmod","l4d2","rust","valheim","palworld","terraria","satisfactory","project-zomboid","cs16","kf2","core-keeper","css","dods","hl2dm","l4d","black-mesa","fof","insurgency","doi","7dtd","unturned","barotrauma","czero","dod","tfc","hldm","opfor","ricochet","dmc","svencoop","hldms","pvkii","bb2","quake-live","ns2","dystopia","openarena","red-eclipse"]).optional(),
+			"gameId": z.enum(["minecraft-java","minecraft-bedrock","tf2","cs2","gmod","l4d2","rust","valheim","palworld","terraria","satisfactory","project-zomboid","cs16","kf2","core-keeper","css","dods","hl2dm","l4d","black-mesa","fof","insurgency","doi","7dtd","unturned","barotrauma","czero","dod","tfc","hldm","opfor","ricochet","dmc","svencoop","hldms","pvkii","bb2","quake-live","ns2","dystopia","openarena","red-eclipse","ark","avorion","vein","necesse","rising-world","mcv","iosoccer","factorio","mindustry","luanti","vintage-story","action-source","day-of-dragons","chivalry","base-defense","jabroni-brawl","warfork"]).optional(),
 			"location": z.enum(["fsn1","nbg1","hel1","ash","hil","sin"]),
 			"planId": z.enum(["spark","ember","blaze","inferno","titan","colossus"]).optional(),
 			"reason": z.enum(["sold_out","signups_paused"]),

@@ -1,0 +1,91 @@
+---
+title: Warfork
+description: A free, fast arena shooter in the Warsow tradition with strafe-jumps, dashes and wall-jumps, run by Alchemy's steam runner from a community template.
+icon: Wind
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Warfork server: strafe-jump, dash and wall-jump through
+duel, deathmatch, capture the flag and more. It is light on memory and you can
+use the panel console. The game comes from a community template that Alchemy
+wrote, based on the [LinuxGSM](https://linuxgsm.com/servers/wfserver/) server
+notes.
+
+<GameFacts game="warfork" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 1136510), about 1 GB. Expect up to
+about 15 minutes. Later starts check for updates, which can take a few minutes.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`warfork-abc123.%GAME_DNS_ZONE%:44400` or `203.0.113.10:44400`.
+</Step>
+<Step>
+Start Warfork and open the console.
+</Step>
+<Step>
+Type `connect <address>` and press Enter. Or find the server by its name in the
+server browser.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="warfork" />
+
+Warfork uses UDP 44400 only, also for RCON. RCON is off until you set
+`rcon_password` in `dedicated_autoexec.cfg`. That port is open to the internet,
+so use a long random password.
+
+## Startup variables
+
+<GameVariables game="warfork" />
+
+The join password, RCON password and game settings are not startup variables.
+Set `password`, `rcon_password` and the other `sv_` and `g_` settings in
+`dedicated_autoexec.cfg`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has a shortcut for the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `basewf/dedicated_autoexec.cfg` | Server settings, run when the server starts |
+
+If the file is not there yet, create it.
+
+## Console and stop
+
+The console takes server commands, such as `map wfdm1` or `kick`. **Stop**
+sends `quit` to the console, and the server shuts down within a few seconds.
+Warfork has no world save, so a stop loses nothing but the running match.
+**Kill** stops the container right away.
+
+## Sleep and wake
+
+Warfork does not report a player count to the panel, so **it never goes to
+sleep on its own**, and players cannot wake a sleeping Warfork server by
+joining. Put it to sleep by hand from the panel, the mobile app or the API when
+your group is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **At most 32 players.**
+- **Start detection.** The panel waits for the line `Opening UDP/IP socket`,
+  `Initialized` or `sv_port` in the console. If the server is up but the panel
+  still shows _Starting_, check the console and tell support.

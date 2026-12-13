@@ -57,6 +57,23 @@ export const PASSED_GAME_IDS = [
 	"dystopia",
 	"openarena",
 	"red-eclipse",
+	"ark",
+	"avorion",
+	"vein",
+	"necesse",
+	"rising-world",
+	"mcv",
+	"iosoccer",
+	"factorio",
+	"mindustry",
+	"luanti",
+	"vintage-story",
+	"action-source",
+	"day-of-dragons",
+	"chivalry",
+	"base-defense",
+	"jabroni-brawl",
+	"warfork",
 ] as const;
 export type PassedGameId = (typeof PASSED_GAME_IDS)[number];
 

@@ -1,0 +1,91 @@
+---
+title: "Military Conflict: Vietnam"
+description: A Source engine shooter set in the Vietnam War with infantry, helicopters and big objective battles, run by Alchemy's steam runner.
+icon: Plane
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Military Conflict: Vietnam server (SRCDS): infantry,
+helicopters and large objective battles for up to 64 players, with bots to
+fill the teams and full access to the config files. The game comes from a
+community template, made from the Military Conflict: Vietnam egg of
+[pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="mcv" />
+
+## Plan and first boot
+
+The recommended plan is **Large**, the smallest plan whose volume fits the
+server's files with room for updates. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 1136190), about 26 GB. Expect up
+to about 30 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`mcv-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start Military Conflict: Vietnam, open the server browser and search for your
+server name, or add the address as a favourite.
+</Step>
+<Step>
+Or open the console and type `connect <address>`.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="mcv" />
+
+The game uses UDP 27015 and the client port UDP 26901. RCON uses TCP 27015 and
+is bound to `127.0.0.1` on the VM, so it is not reachable from the internet.
+
+## Startup variables
+
+<GameVariables game="mcv" />
+
+The server name, RCON password and join password are not startup variables. Set
+`hostname`, `rcon_password` and `sv_password` in `server.cfg`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has a shortcut for the main config file:
+
+| Path | What it holds |
+| --- | --- |
+| `vietnam/cfg/server.cfg` | Server settings, run when a map loads |
+
+Custom maps go in `vietnam/maps`.
+
+## Console and stop
+
+The console takes server commands, such as `changelevel` or `kick`. **Stop**
+sends `quit` to the console, and the server shuts down within a few seconds.
+The game has no world save, so a stop loses nothing but the running round.
+**Kill** stops the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works. Bots don't count as players, so a server with only bots on it still goes
+to sleep. Players can't wake a sleeping server by joining it: wake it from the panel, the
+app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **Large install.** The server takes about 26 GB on your volume.
+- **At most 64 players.**
+- **Start detection.** The panel shows the server as running once it answers
+  the Steam A2S query, or prints `gameserver Steam ID` or
+  `Connection to Steam servers successful` in the console. If the server is up
+  but the panel still shows _Starting_, check the console and tell support.

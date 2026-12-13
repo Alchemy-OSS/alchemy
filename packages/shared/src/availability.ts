@@ -289,7 +289,7 @@ export const HETZNER_LIMIT_ENV: Record<CapacityResource, string> = {
  * platform project's usage to the customer project's.
  */
 export const HETZNER_REQUESTED_LIMITS: Record<CapacityResource, number> = {
-	firewalls: 20,
+	firewalls: 50,
 	floating_ips: 150,
 	primary_ips: 200,
 	servers: 100,

@@ -1,0 +1,88 @@
+---
+title: Vintage Story
+description: A hard survival sandbox in a voxel world, with knapping, bronze smelting and temporal storms, using the ralnoc/vintagestory image.
+icon: Hourglass
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Vintage Story server: knap stone tools, smelt bronze, farm
+and survive the temporal storms together. The game comes from a community
+template that Alchemy wrote for the ralnoc/vintagestory image.
+
+<GameFacts game="vintage-story" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [ralnoc/vintagestory](https://hub.docker.com/r/ralnoc/vintagestory).
+Game docs: [Dedicated server guide](https://wiki.vintagestory.at/Guide:Dedicated_Server).
+
+## Plan and first boot
+
+The recommended plan is **Medium**. The server is part of the image, so there
+is little to download. On the first start it creates the world. Expect up to
+about 10 minutes.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`vintage-story-abc123.%GAME_DNS_ZONE%:42420` or `203.0.113.10:42420`.
+</Step>
+<Step>
+Start Vintage Story and choose **Multiplayer**, then **Add server**.
+</Step>
+<Step>
+Enter the address and join. Your game must be the same version as the server.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="vintage-story" />
+
+Vintage Story uses TCP 42420.
+
+## Startup variables
+
+<GameVariables game="vintage-story" />
+
+The server reads these when it first writes `serverconfig.json`. After that,
+change the name and player limit in that file.
+
+## Config files
+
+The file manager root is the server's data folder. The panel has a shortcut for
+the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `serverconfig.json` | Server name, password, player limit, whitelist and world settings |
+
+The world is saved in `Saves`. Mods go in `Mods`.
+
+## Stop
+
+The server takes no commands from the panel console, so the panel shows its
+output without a command field. **Stop** sends the server a stop signal and
+gives it up to 60 seconds to save the world and shut down. **Kill** stops the
+container right away.
+
+## Sleep and wake
+
+Vintage Story does not report a player count to the panel, so **it never goes
+to sleep on its own**, and players cannot wake a sleeping Vintage Story server
+by joining. Put it to sleep by hand from the panel, the mobile app or the API
+when your group is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The panel has no Mods tab or player actions for
+  Vintage Story. Add mods by uploading them to `Mods`.
+- **No console commands.** Use chat commands in game as the admin, or edit
+  `serverconfig.json`.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for the line
+  `Dedicated Server now running` in the console. If the server is up but the
+  panel still shows _Starting_, check the console and tell support.

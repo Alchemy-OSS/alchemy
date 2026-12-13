@@ -48,6 +48,22 @@ trademark note in the site footer).
 | `quake-live.png` | Steam client icon of app 282440 (id Software) |
 | `red-eclipse.png` | Steam client icon of app 967460 (Red Eclipse Team) |
 | `openarena.png` | Avatar of the OpenArena organization on GitHub (github.com/OpenArena); the favicon of openarena.ws is only 48px |
+| `ark.png` | `ark_logo_new.png` of playark.com, its tile icon (Studio Wildcard), 250px scaled to 128px; the Steam client icon of app 346110 is only 32px |
+| `avorion.png` | Steam client icon of app 445220 (Boxelware) |
+| `vein.png` | The site icon of vein.gg (Ramjet Studios), scaled to 256px; the Steam client icon of app 1857950 is only 32px |
+| `necesse.png` | Steam client icon of app 1169040 (Fair Games), the 512px image of its macOS icon set scaled to 256px; the Windows client icon is only 32px |
+| `rising-world.png` | Steam client icon of app 324080 (JIW-Games) |
+| `mcv.png` | Steam client icon of app 1012110 (Dustfade) |
+| `iosoccer.png` | Steam client icon of app 673560 (IOSoccer Team) |
+| `factorio.png` | Steam client icon of app 427520 (Wube Software), the 128px image of its macOS icon set; the Windows client icon is only 48px |
+| `mindustry.png` | Steam client icon of app 1127400 (Anuke) |
+| `luanti.png` | `misc/luanti-xorg-icon-128.png` of the Luanti repository (github.com/luanti-org/luanti) |
+| `vintage-story.png` | `android-chrome-256x256.png` of vintagestory.at (Anego Studios) |
+| `action-source.png` | Steam client icon of app 977050 (Lights. Camera. Action!) |
+| `day-of-dragons.png` | Steam client icon of app 1088090 (Beawesome Games) |
+| `chivalry.png` | Steam client icon of app 219640 (Torn Banner Studios) |
+| `jabroni-brawl.png` | Steam client icon of app 869480 (Team Jabroni) |
+| `warfork.png` | Steam client icon of app 671610 (Team Forbidden) |
 
 Counter-Strike: Condition Zero (`czero`), Dystopia (`dystopia`) and Pirates,
 Vikings and Knights II (`pvkii`) have no file: their Steam client icons (apps
@@ -59,6 +75,9 @@ the favicon of killingfloor2.com are only 32px, so it shows its glyph.
 Unturned (`unturned`) has no file: its Steam client icon (app 304930) is only
 32px and the favicon of smartlydressedgames.com only 64px, so it shows its
 glyph.
+
+Base Defense (`base-defense`) has no file: its Steam client icon (app 632730)
+is only 64px, so it shows its glyph.
 
 ## Adding a game
 

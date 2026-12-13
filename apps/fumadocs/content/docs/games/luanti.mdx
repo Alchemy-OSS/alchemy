@@ -1,0 +1,111 @@
+---
+title: Luanti
+description: The open source voxel game engine, formerly Minetest, for games like Minetest Game, VoxeLibre and Mineclonia, using the linuxserver/luanti image.
+icon: Box
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Luanti server (formerly Minetest): build, mine and explore
+in the voxel game of your choice. It is very light on memory. The game comes
+from a community template that Alchemy wrote for the linuxserver/luanti image.
+
+<GameFacts game="luanti" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [linuxserver/docker-luanti](https://github.com/linuxserver/docker-luanti).
+Game docs: [docs.luanti.org](https://docs.luanti.org/for-server-hosts/setup/).
+
+## Plan and first boot
+
+The recommended plan is **Small**. The engine is part of the image, so there is
+little to download. Expect up to about 5 minutes for the first start.
+
+## Choose a game
+
+Luanti is an engine: the game your players play is a separate download. Out of
+the box the server runs Development Test, the small test game that comes with
+the engine. To run a real game:
+
+<Steps>
+<Step>
+Download the game, for example Minetest Game, VoxeLibre or Mineclonia, from
+[ContentDB](https://content.luanti.org/).
+</Step>
+<Step>
+Upload its folder to `games` in the file manager, for example
+`games/minetest_game`.
+</Step>
+<Step>
+Set the **Game and world** startup variable to the game's id and a world name,
+then restart. The id is the folder name without a `_game` ending, so
+`games/minetest_game` runs with `--gameid minetest --worldname Alchemy`.
+</Step>
+</Steps>
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`luanti-abc123.%GAME_DNS_ZONE%:30000` or `203.0.113.10:30000`.
+</Step>
+<Step>
+Start Luanti and open the **Join Game** tab.
+</Step>
+<Step>
+Enter the address and port, a name and a password, and choose **Register** the
+first time, then **Login**.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="luanti" />
+
+Luanti uses UDP 30000 only.
+
+## Startup variables
+
+<GameVariables game="luanti" />
+
+A new world name starts a new world; the old one stays in `worlds`.
+
+## Config files
+
+The file manager root is the server's Luanti folder. The panel has a shortcut
+for the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `main-config/minetest.conf` | Server name, description, player limit, admin name and game settings |
+
+Worlds are in `worlds`, games in `games` and mods in `mods`.
+
+## Stop
+
+The server takes no commands from the panel console, so the panel shows its
+output without a command field. **Stop** sends the server a stop signal and
+gives it up to 30 seconds to save the world and shut down. **Kill** stops the
+container right away.
+
+## Sleep and wake
+
+Luanti does not report a player count to the panel, so **it never goes to
+sleep on its own**, and players cannot wake a sleeping Luanti server by
+joining. Put it to sleep by hand from the panel, the mobile app or the API when
+your group is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The panel has no Mods tab or player actions for
+  Luanti. Add games and mods by uploading their folders.
+- **No game included.** Upload the game you want to play, see
+  [Choose a game](#choose-a-game).
+- **No console commands.** Use chat commands in game as the admin, or edit
+  `minetest.conf`.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for the line `listening on` in the
+  console. If the server is up but the panel still shows _Starting_, check the
+  console and tell support.

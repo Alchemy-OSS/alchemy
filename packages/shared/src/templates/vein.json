@@ -1,0 +1,69 @@
+{
+  "configFiles": [
+    {
+      "label": "Game settings",
+      "path": "Vein/Saved/Config/LinuxServer/Game.ini"
+    },
+    {
+      "label": "Engine settings",
+      "path": "Vein/Saved/Config/LinuxServer/Engine.ini"
+    }
+  ],
+  "consoleInput": false,
+  "description": "Survive the end of the world in a large open world: scavenge, build a base, drive and fight the dead together.",
+  "docsUrl": "https://ramjet.notion.site/Server-Hosting-85f92f43f32548c1b5b33797ddf456ad",
+  "family": "generic",
+  "firstBootMinutes": 30,
+  "id": "vein",
+  "installSizeGb": 10,
+  "joinHint": "In the game, open the server browser and search for the server name, or add this address as a favourite.",
+  "minMemoryMb": 6144,
+  "name": "VEIN",
+  "ports": [
+    {
+      "name": "game",
+      "port": 7777,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "query",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 27015,
+  "recommendedPlan": "ember",
+  "runtime": {
+    "appId": 2131400,
+    "env": {
+      "SteamAppId": "1857950"
+    },
+    "kind": "steam",
+    "launch": [
+      "./Vein/Binaries/Linux/VeinServer-Linux-Test",
+      "-Port={{PORT_game}}",
+      "-QueryPort={{PORT_query}}",
+      "-log"
+    ]
+  },
+  "shortName": "VEIN",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "vein/egg-pterodactyl-v-e-i-n.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "Created session GameSession|Bringing up level for play",
+  "steamAppId": 1857950,
+  "stop": {
+    "signal": "INT"
+  },
+  "stopTimeoutSeconds": 60,
+  "tier": "community",
+  "variables": []
+}

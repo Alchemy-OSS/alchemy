@@ -1,0 +1,82 @@
+{
+  "configFiles": [
+    {
+      "label": "Game settings",
+      "path": "UDKGame/Config/PCServer-UDKGame.ini"
+    },
+    {
+      "label": "Engine settings",
+      "path": "UDKGame/Config/PCServer-UDKEngine.ini"
+    }
+  ],
+  "consoleInput": false,
+  "description": "First-person medieval melee: swords, axes and siege weapons in team objective battles for up to 64 players.",
+  "docsUrl": "https://linuxgsm.com/servers/cmwserver/",
+  "family": "generic",
+  "firstBootMinutes": 20,
+  "id": "chivalry",
+  "installSizeGb": 2,
+  "joinHint": "In the game, open the server browser and search for the server name, or add this address as a favourite.",
+  "minMemoryMb": 2048,
+  "name": "Chivalry: Medieval Warfare",
+  "ports": [
+    {
+      "name": "game",
+      "port": 7777,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "query",
+      "port": 7779,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 7779,
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 220070,
+    "env": {
+      "LD_LIBRARY_PATH": "/data/.steam/sdk32:/data/Binaries/Linux/lib",
+      "SteamAppId": "219640",
+      "SteamGameId": "219640"
+    },
+    "kind": "steam",
+    "launch": [
+      "./UDKGameServer-Linux",
+      "{{CMW_MAP}}",
+      "-Port={{PORT_game}}",
+      "-QueryPort={{PORT_query}}",
+      "-seekfreeloadingserver"
+    ],
+    "workdir": "Binaries/Linux"
+  },
+  "shortName": "Chivalry",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://linuxgsm.com/servers/cmwserver/",
+      "https://store.steampowered.com/app/219640/"
+    ]
+  },
+  "startedPattern": "Steam game server UID|Initializing Steam game server|Bringing up level",
+  "steamAppId": 219640,
+  "stop": {
+    "signal": "INT"
+  },
+  "stopTimeoutSeconds": 30,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "AOCTD-Frigid_p",
+      "description": "The map the server loads when it starts, e.g. AOCTO-Hillside_p.",
+      "key": "CMW_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    }
+  ]
+}

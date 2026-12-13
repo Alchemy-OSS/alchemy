@@ -1,0 +1,128 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "galaxy/Alchemy/server.ini"
+    }
+  ],
+  "consoleInput": true,
+  "description": "A co-op space sandbox: build your own ships block by block, trade, mine and fight your way to the centre of the galaxy.",
+  "docsUrl": "https://avorion.fandom.com/wiki/Setting_up_a_server",
+  "family": "generic",
+  "firstBootMinutes": 15,
+  "id": "avorion",
+  "installSizeGb": 2,
+  "joinHint": "In Avorion, choose Multiplayer, then Find Games, and add this address.",
+  "minMemoryMb": 2048,
+  "name": "Avorion",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27000,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "game_tcp",
+      "port": 27000,
+      "protocol": "tcp",
+      "public": true
+    },
+    {
+      "name": "query",
+      "port": 27003,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "steam_query",
+      "port": 27020,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "steam_master",
+      "port": 27021,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 27020,
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 565060,
+    "env": {
+      "LD_LIBRARY_PATH": "./linux64"
+    },
+    "kind": "steam",
+    "launch": [
+      "./bin/AvorionServer",
+      "--galaxy-name",
+      "{{GALAXY_NAME}}",
+      "--datapath",
+      "/data/galaxy",
+      "--port",
+      "{{PORT_game}}",
+      "--query-port",
+      "{{PORT_query}}",
+      "--steam-query-port",
+      "{{PORT_steam_query}}",
+      "--steam-master-port",
+      "{{PORT_steam_master}}",
+      "--max-players",
+      "{{MAX_PLAYERS}}",
+      "--server-name",
+      "{{SERVER_NAME}}",
+      "--listed",
+      "true"
+    ]
+  },
+  "shortName": "Avorion",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "avorion/egg-pterodactyl-avorion.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "Server startup complete",
+  "steamAppId": 445220,
+  "stop": {
+    "command": "/stop"
+  },
+  "stopTimeoutSeconds": 60,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "Alchemy",
+      "description": "The name of the galaxy save. A new name starts a new galaxy.",
+      "key": "GALAXY_NAME",
+      "label": "Galaxy name",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    },
+    {
+      "default": "Alchemy",
+      "description": "The name in the server browser, one word without spaces.",
+      "key": "SERVER_NAME",
+      "label": "Server name",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "role": "server-name",
+      "type": "string"
+    },
+    {
+      "default": "10",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 50,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

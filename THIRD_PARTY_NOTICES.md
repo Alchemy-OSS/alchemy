@@ -20,6 +20,8 @@ Game templates made from files of this repository:
 | Game | Template | File in the repository | Commit |
 |---|---|---|---|
 | 7 Days to Die | `7dtd.json` | `7_days_to_die/egg-pterodactyl-7-days-to-die.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
+| ARK: Survival Evolved | `ark.json` | `ark_survival_evolved/egg-pterodactyl-ark--survival-evolved.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
+| Avorion | `avorion.json` | `avorion/egg-pterodactyl-avorion.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Barotrauma | `barotrauma.json` | `barotrauma/egg-pterodactyl-barotrauma.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | BrainBread 2 | `bb2.json` | `custom-source-engine/egg-custom-source-engine-game.yaml` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Black Mesa | `black-mesa.json` | `black_mesa/egg-pterodactyl-black-mesa.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
@@ -36,14 +38,19 @@ Game templates made from files of this repository:
 | Half-Life Deathmatch | `hldm.json` | `hlds_server/vanilla/egg-pterodactyl-custom-h-l-d-s-engine-game.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Half-Life Deathmatch: Source | `hldms.json` | `custom-source-engine/egg-custom-source-engine-game.yaml` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Insurgency | `insurgency.json` | `insurgency/pterodactyl-egg-insurgency.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
+| IOSoccer | `iosoccer.json` | `iosoccer/egg-pterodactyl-iosoccer-server.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Left 4 Dead | `l4d.json` | `left4dead/egg-pterodactyl-left4-dead.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
+| Military Conflict: Vietnam | `mcv.json` | `military_conflict_vietnam/pterodactyl-egg-military-conflict-vietnam.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
+| Necesse | `necesse.json` | `necesse/egg-necesse.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Half-Life: Opposing Force | `opfor.json` | `hlds_server/vanilla/egg-pterodactyl-custom-h-l-d-s-engine-game.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Pirates, Vikings and Knights II | `pvkii.json` | `custom-source-engine/egg-custom-source-engine-game.yaml` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Quake Live | `quake-live.json` | `quake_live/egg-pterodactyl-quake-live.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Ricochet | `ricochet.json` | `hlds_server/vanilla/egg-pterodactyl-custom-h-l-d-s-engine-game.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
+| Rising World | `rising-world.json` | `rising_world/unity/egg-pterodactyl-rising-world-unity.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Sven Co-op | `svencoop.json` | `svencoop/egg-pterodactyl-sven-co-op.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Team Fortress Classic | `tfc.json` | `hlds_server/vanilla/egg-pterodactyl-custom-h-l-d-s-engine-game.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 | Unturned | `unturned.json` | `unturned/egg-pterodactyl-unturned.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
+| VEIN | `vein.json` | `vein/egg-pterodactyl-v-e-i-n.json` | `0547150ac32eceac7a1aefb2353aae36b5d2f321` |
 
 Licence text:
 

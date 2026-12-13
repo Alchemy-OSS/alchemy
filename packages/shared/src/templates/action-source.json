@@ -1,0 +1,91 @@
+{
+  "configFiles": [
+    {
+      "label": "server.cfg",
+      "path": "ahl2/cfg/server.cfg"
+    }
+  ],
+  "consoleInput": true,
+  "description": "The Action Half-Life mod rebuilt in Source: stylish gunfights, dives and stunts in team and free-for-all modes.",
+  "docsUrl": "https://linuxgsm.com/servers/ahl2server/",
+  "family": "generic",
+  "firstBootMinutes": 20,
+  "id": "action-source",
+  "installSizeGb": 4,
+  "joinHint": "In the game, open the server browser and search for the server name, or add this address as a favourite.",
+  "minMemoryMb": 1024,
+  "name": "Action: Source",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "rcon",
+      "port": 27015,
+      "protocol": "tcp",
+      "public": false
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 27015,
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 985050,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run",
+      "-game",
+      "ahl2",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "+maxplayers",
+      "{{MAX_PLAYERS}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart"
+    ]
+  },
+  "shortName": "Action: Source",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://linuxgsm.com/servers/ahl2server/",
+      "https://store.steampowered.com/app/977050/"
+    ]
+  },
+  "startedPattern": "gameserver Steam ID|Connection to Steam servers successful|VAC secure mode",
+  "steamAppId": 977050,
+  "stop": {
+    "command": "quit"
+  },
+  "stopTimeoutSeconds": 60,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "act_airport",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    },
+    {
+      "default": "16",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 32,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

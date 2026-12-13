@@ -1,0 +1,76 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "serverconfig.json"
+    }
+  ],
+  "consoleInput": false,
+  "description": "A hard survival sandbox in a voxel world: knap stone tools, smelt bronze, farm and survive the temporal storms.",
+  "docsUrl": "https://wiki.vintagestory.at/Guide:Dedicated_Server",
+  "family": "generic",
+  "firstBootMinutes": 10,
+  "id": "vintage-story",
+  "installSizeGb": 1,
+  "joinHint": "In Vintage Story, choose Multiplayer, then Add server, and enter this address.",
+  "minMemoryMb": 3072,
+  "name": "Vintage Story",
+  "ports": [
+    {
+      "name": "game",
+      "port": 42420,
+      "protocol": "tcp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "ember",
+  "runtime": {
+    "dataMountPath": "/vintagestory/data",
+    "env": {
+      "GID_NUMBER": "0",
+      "UID_NUMBER": "0",
+      "VS_CFG_SERVER_PORT": "42420"
+    },
+    "fileOwner": "0:0",
+    "image": "ralnoc/vintagestory@sha256:1772d4254ef09dfbc5b0d4beff6c297fc32669b8e0fadc78647fcf7c2eb9937c",
+    "imageTag": "ralnoc/vintagestory:1.22.7",
+    "kind": "image"
+  },
+  "shortName": "Vintage Story",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://hub.docker.com/r/ralnoc/vintagestory",
+      "https://wiki.vintagestory.at/Guide:Dedicated_Server"
+    ]
+  },
+  "startedPattern": "Dedicated Server now running",
+  "stop": {
+    "signal": "TERM"
+  },
+  "stopTimeoutSeconds": 60,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "Alchemy",
+      "description": "The name in the server list. Read when the server config is first written.",
+      "key": "VS_CFG_SERVER_NAME",
+      "label": "Server name",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$",
+      "patternMessage": "Use letters, digits and _ . - without spaces, at most 64",
+      "role": "server-name",
+      "type": "string"
+    },
+    {
+      "default": "16",
+      "integer": true,
+      "key": "VS_CFG_MAX_CLIENTS",
+      "label": "Max players",
+      "max": 128,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+---
+title: Base Defense
+description: A GoldSrc co-op shooter where up to 32 players hold the base against waves of monsters, run by Alchemy's steam runner from a community template.
+icon: ShieldHalf
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Base Defense server (HLDS): hold the base against waves of
+monsters together, with full access to the config files. It is very light on
+memory. The game comes from a community template that Alchemy wrote, based on
+the [LinuxGSM](https://linuxgsm.com/servers/bdserver/) server notes.
+
+<GameFacts game="base-defense" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 817300), under 1 GB. Expect up to
+about 15 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`base-defense-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start Base Defense and open the console.
+</Step>
+<Step>
+Type `connect <address>` and press Enter. Or add the address to your favourites
+in the server browser.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="base-defense" />
+
+Base Defense uses UDP 27015 for the game, the server query and RCON. RCON is
+off until you set `rcon_password` in `server.cfg`. That port is open to the
+internet, so use a long random password.
+
+## Startup variables
+
+<GameVariables game="base-defense" />
+
+The server name, RCON password and join password are not startup variables. Set
+`hostname`, `rcon_password` and `sv_password` in `server.cfg`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has a shortcut for the main config file:
+
+| Path | What it holds |
+| --- | --- |
+| `bdef/server.cfg` | Server settings, run when a map loads |
+
+Custom maps go in `bdef/maps`.
+
+## Console and stop
+
+The console takes server commands, such as `changelevel` or `kick`. **Stop**
+sends `quit` to the console, and the server shuts down within a few seconds.
+The game has no world save, so a stop loses nothing but the running round.
+**Kill** stops the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works. Players can't wake a sleeping server by joining it: wake it from the
+panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **At most 32 players.**
+- **Start detection.** The panel shows the server as running once it answers
+  the Steam A2S query, or prints `Connection to Steam servers successful` or
+  `VAC secure mode` in the console. If the server is up but the panel still
+  shows _Starting_, check the console and tell support.

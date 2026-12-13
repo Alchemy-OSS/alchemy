@@ -41,6 +41,19 @@ const GROUPS: readonly {
 		title: "Arena",
 	},
 	{
+		games: [
+			"action-source",
+			"jabroni-brawl",
+			"warfork",
+			"mcv",
+			"chivalry",
+			"base-defense",
+		],
+		id: "action",
+		longTitle: "Action games",
+		title: "Action",
+	},
+	{
 		games: ["hldm", "hldms", "black-mesa", "opfor", "fof", "pvkii"],
 		id: "classics",
 		longTitle: "Classic games",
@@ -67,6 +80,19 @@ const GROUPS: readonly {
 	},
 	{
 		games: [
+			"ark",
+			"day-of-dragons",
+			"vein",
+			"rising-world",
+			"vintage-story",
+			"necesse",
+		],
+		id: "open-world",
+		longTitle: "Open world games",
+		title: "Open world",
+	},
+	{
+		games: [
 			"minecraft-java",
 			"minecraft-bedrock",
 			"terraria",
@@ -77,6 +103,18 @@ const GROUPS: readonly {
 		id: "sandbox",
 		longTitle: "Sandbox games",
 		title: "Sandbox",
+	},
+	{
+		games: ["factorio", "mindustry", "avorion", "luanti"],
+		id: "building",
+		longTitle: "Building games",
+		title: "Building",
+	},
+	{
+		games: ["iosoccer"],
+		id: "sports",
+		longTitle: "Sports games",
+		title: "Sports",
 	},
 ];
 

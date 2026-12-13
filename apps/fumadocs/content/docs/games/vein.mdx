@@ -1,0 +1,87 @@
+---
+title: VEIN
+description: Survive the end of the world in a large open world, scavenge, build a base and fight the dead together, run by Alchemy's steam runner.
+icon: Radiation
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated VEIN server: scavenge, build a base, drive and fight the
+dead together in a large open world. The game comes from a community template,
+made from the VEIN egg of
+[pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="vein" />
+
+## Plan and first boot
+
+The recommended plan is **Medium**: the server uses about 4 GB of memory.
+Alchemy's steam runner image holds no game files: on the first start it
+downloads SteamCMD from Valve into your volume and then installs the dedicated
+server (Steam app 2131400), about 10 GB. Expect up to about 30 minutes. Later
+starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`vein-abc123.%GAME_DNS_ZONE%:7777` or `203.0.113.10:7777`.
+</Step>
+<Step>
+Start VEIN, open the server browser and search for your server name, or add
+the address as a favourite.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="vein" />
+
+The game uses UDP 7777. The server browser reads server info on UDP 27015.
+
+## Startup variables
+
+VEIN has no startup variables. The server name, password and player limit are
+in `Game.ini`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+server writes its ini files on its first start; the panel has shortcuts for
+them:
+
+| Path | What it holds |
+| --- | --- |
+| `Vein/Saved/Config/LinuxServer/Game.ini` | Server name, password, player limit and game rules |
+| `Vein/Saved/Config/LinuxServer/Engine.ini` | Engine settings |
+
+Stop the server before you edit them, then start it again. See the
+[VEIN server guide](https://ramjet.notion.site/Server-Hosting-85f92f43f32548c1b5b33797ddf456ad)
+for the settings.
+
+## Stop
+
+VEIN reads no console commands, so the panel shows its output without a
+command field. **Stop** sends the server a stop signal and gives it up to 60
+seconds to save and shut down. **Kill** stops the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query (UDP 27015), so
+auto sleep works. Players can't wake a sleeping server by joining it: wake it
+from the panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **Early access.** VEIN is in early access, so updates can change the server
+  settings.
+- **No console commands.** Change settings in the ini files.
+- **Start detection.** The panel waits for the line
+  `Created session GameSession` or `Bringing up level for play` in the console.
+  If the server is up but the panel still shows _Starting_, check the console
+  and tell support.

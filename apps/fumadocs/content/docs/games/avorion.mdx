@@ -1,0 +1,88 @@
+---
+title: Avorion
+description: A co-op space sandbox where you build ships block by block, trade, mine and fight to the centre of the galaxy, run by Alchemy's steam runner.
+icon: Rocket
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Avorion server: build ships and stations block by block,
+trade, mine and fight your way to the centre of the galaxy together. The game
+comes from a community template, made from the Avorion egg of
+[pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="avorion" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 565060), about 2 GB, and creates
+the galaxy. Expect up to about 15 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`avorion-abc123.%GAME_DNS_ZONE%:27000` or `203.0.113.10:27000`.
+</Step>
+<Step>
+Start Avorion and choose **Multiplayer**, then **Find Games**.
+</Step>
+<Step>
+Add the address to your favourites and join the server from the list.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="avorion" />
+
+The game uses UDP and TCP 27000. The other ports answer the game's own server
+query and the Steam server browser.
+
+## Startup variables
+
+<GameVariables game="avorion" />
+
+A new galaxy name starts a new galaxy; the old one stays in the data folder.
+Other settings, such as the difficulty and the admin list, are in
+`server.ini`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+galaxy lives in `galaxy/<galaxy name>`. The panel has a shortcut for the
+settings file of the default galaxy:
+
+| Path | What it holds |
+| --- | --- |
+| `galaxy/Alchemy/server.ini` | Galaxy and server settings, written on the first start |
+
+If you change the galaxy name, the settings file of the new galaxy is in its
+own folder.
+
+## Console and stop
+
+The console takes server commands, such as `/save` or `/kick`. **Stop** sends
+`/stop` to the console: the server saves the galaxy and shuts down within a few
+seconds. **Kill** stops the container right away and loses play since the last
+save.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query (UDP 27020), so
+auto sleep works. Players can't wake a sleeping server by joining it: wake it
+from the panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **At most 50 players.**
+- **Start detection.** The panel waits for the line `Server startup complete`
+  in the console. If the server is up but the panel still shows _Starting_,
+  check the console and tell support.

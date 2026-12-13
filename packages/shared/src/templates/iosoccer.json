@@ -1,0 +1,92 @@
+{
+  "configFiles": [
+    {
+      "label": "server.cfg",
+      "path": "iosoccer/cfg/server.cfg"
+    }
+  ],
+  "consoleInput": true,
+  "description": "Team football in the Source engine: every player controls one footballer, in leagues, cups and pick-up matches up to 11v11.",
+  "docsUrl": "https://iosoccer.com/",
+  "family": "generic",
+  "firstBootMinutes": 20,
+  "id": "iosoccer",
+  "installSizeGb": 5,
+  "joinHint": "In the game, open the server browser and search for the server name, or add this address as a favourite.",
+  "minMemoryMb": 2048,
+  "name": "IOSoccer",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "rcon",
+      "port": 27015,
+      "protocol": "tcp",
+      "public": false
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 27015,
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 673990,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run_64",
+      "-game",
+      "iosoccer",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "+maxplayers",
+      "{{MAX_PLAYERS}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart"
+    ]
+  },
+  "shortName": "IOSoccer",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "iosoccer/egg-pterodactyl-iosoccer-server.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "gameserver Steam ID|Connection to Steam servers successful",
+  "steamAppId": 673560,
+  "stop": {
+    "command": "quit"
+  },
+  "stopTimeoutSeconds": 60,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "8v8_vienna",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    },
+    {
+      "default": "16",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 32,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

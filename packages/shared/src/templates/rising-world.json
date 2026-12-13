@@ -1,0 +1,74 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "server.properties"
+    }
+  ],
+  "consoleInput": false,
+  "description": "A sandbox world of crafting and building: farm, mine and build anything from a cabin to a city, together with friends.",
+  "docsUrl": "https://www.rising-world.net/",
+  "family": "generic",
+  "firstBootMinutes": 15,
+  "id": "rising-world",
+  "installSizeGb": 3,
+  "joinHint": "In the game, open the server browser and search for the server name, or add this address as a favourite.",
+  "minMemoryMb": 4096,
+  "name": "Rising World",
+  "ports": [
+    {
+      "name": "game",
+      "port": 4255,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "query",
+      "port": 4254,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "query_tcp",
+      "port": 4254,
+      "protocol": "tcp",
+      "public": true
+    },
+    {
+      "name": "rcon",
+      "port": 4253,
+      "protocol": "tcp",
+      "public": false
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 4254,
+  "recommendedPlan": "ember",
+  "runtime": {
+    "appId": 339010,
+    "kind": "steam",
+    "launch": [
+      "./RisingWorldServer.x64",
+      "-batchmode",
+      "-nographics",
+      "+Server_Port={{PORT_game}}"
+    ]
+  },
+  "shortName": "Rising World",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "rising_world/unity/egg-pterodactyl-rising-world-unity.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "Dedicated server is ready",
+  "steamAppId": 324080,
+  "stop": {
+    "signal": "INT"
+  },
+  "stopTimeoutSeconds": 60,
+  "tier": "community",
+  "variables": []
+}

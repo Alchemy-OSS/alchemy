@@ -1,0 +1,100 @@
+{
+  "configFiles": [
+    {
+      "label": "server.cfg",
+      "path": "vietnam/cfg/server.cfg"
+    }
+  ],
+  "consoleInput": true,
+  "description": "A Source engine shooter set in the Vietnam War: infantry, helicopters and big objective battles for up to 64 players.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+  "family": "generic",
+  "firstBootMinutes": 30,
+  "id": "mcv",
+  "installSizeGb": 26,
+  "joinHint": "In the game, open the server browser and search for the server name, or add this address as a favourite.",
+  "minMemoryMb": 2048,
+  "name": "Military Conflict: Vietnam",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "rcon",
+      "port": 27015,
+      "protocol": "tcp",
+      "public": false
+    },
+    {
+      "name": "client",
+      "port": 26901,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 27015,
+  "recommendedPlan": "blaze",
+  "runtime": {
+    "appId": 1136190,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run_x64",
+      "-game",
+      "vietnam",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+clientport",
+      "{{PORT_client}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "-maxplayers_override",
+      "{{MAX_PLAYERS}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart"
+    ]
+  },
+  "shortName": "MCV",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "military_conflict_vietnam/pterodactyl-egg-military-conflict-vietnam.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "gameserver Steam ID|Connection to Steam servers successful",
+  "steamAppId": 1012110,
+  "stop": {
+    "command": "quit"
+  },
+  "stopTimeoutSeconds": 60,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "mcv_embassy",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    },
+    {
+      "default": "32",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 64,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

@@ -96,14 +96,14 @@ describe("shared game Firewalls of the new games", () => {
 
 	test("CustomerBase declares one Firewall per port set, with valid labels and ids", () => {
 		const plan = customerBasePlan(OFFERED_GAME_LIST, SSH);
-		// 42 games, 15 port sets: the GoldSrc and Source games on 27015/udp
+		// 59 games, 27 port sets: the GoldSrc and Source games on 27015/udp
 		// share one Firewall, and so do the other games with equal ports.
 		expect(plan.flatMap((entry) => entry.games)).toHaveLength(
 			OFFERED_GAME_LIST.length
 		);
-		expect(OFFERED_GAME_LIST).toHaveLength(42);
-		expect(plan).toHaveLength(15);
-		expect(new Set(plan.map((entry) => entry.id)).size).toBe(15);
+		expect(OFFERED_GAME_LIST).toHaveLength(59);
+		expect(plan).toHaveLength(27);
+		expect(new Set(plan.map((entry) => entry.id)).size).toBe(27);
 		const shared = plan.find((entry) => entry.games.includes("cs16"));
 		expect(shared?.gameId).toBe("gmod");
 		expect(shared?.games).toContain("svencoop");
@@ -124,10 +124,10 @@ describe("shared game Firewalls of the new games", () => {
 		// location, plus one per server that has extra ports.
 		const portSets = customerBasePlan(OFFERED_GAME_LIST, SSH).length;
 		const fixed = portSets + 1;
-		expect(fixed).toBe(16);
-		// With a waker in each of six locations there is still room for 28
-		// servers with extra ports. One Firewall per game would leave 1.
-		expect(HETZNER_FIREWALL_LIMIT - fixed - 6).toBe(28);
+		expect(fixed).toBe(28);
+		// With a waker in each of six locations there is still room for 16
+		// servers with extra ports. One Firewall per game would not fit at all.
+		expect(HETZNER_FIREWALL_LIMIT - fixed - 6).toBe(16);
 	});
 
 	test("extra ports that the game already opens need no own Firewall rule", () => {
@@ -160,7 +160,9 @@ describe("shared game Firewalls of the new games", () => {
 		expect(formatGameFirewallIdsEnv(ids)).toBe(
 			"gmod=11,project-zomboid=12,valheim=13"
 		);
-		expect(() => parseGameFirewallIdsEnv("factorio=1")).toThrow("unknown game");
+		expect(() => parseGameFirewallIdsEnv("not-a-game=1")).toThrow(
+			"unknown game"
+		);
 	});
 
 	test("the waker Firewall opens no port for the new games", () => {

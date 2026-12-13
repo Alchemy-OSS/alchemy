@@ -1,0 +1,84 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "cfg/server.cfg"
+    }
+  ],
+  "consoleInput": true,
+  "description": "A top-down sandbox of exploring, crafting and building with settlers to command, bosses to beat and friends to play with.",
+  "docsUrl": "https://necessewiki.com/Multiplayer",
+  "family": "generic",
+  "firstBootMinutes": 10,
+  "id": "necesse",
+  "installSizeGb": 1,
+  "joinHint": "In Necesse, choose Multiplayer, then Join server, and enter this address.",
+  "minMemoryMb": 2048,
+  "name": "Necesse",
+  "ports": [
+    {
+      "name": "game",
+      "port": 14159,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 1169370,
+    "kind": "steam",
+    "launch": [
+      "./jre/bin/java",
+      "-Xms128M",
+      "-Xmx{{HEAP_MB}}M",
+      "-jar",
+      "Server.jar",
+      "-nogui",
+      "-localdir",
+      "-world",
+      "{{WORLD_NAME}}",
+      "-port",
+      "{{PORT_game}}",
+      "-slots",
+      "{{MAX_PLAYERS}}"
+    ]
+  },
+  "shortName": "Necesse",
+  "source": {
+    "commit": "0547150ac32eceac7a1aefb2353aae36b5d2f321",
+    "copyright": "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors",
+    "kind": "import",
+    "licence": "MIT",
+    "path": "necesse/egg-necesse.json",
+    "repo": "https://github.com/pelican-eggs/games-steamcmd"
+  },
+  "startedPattern": "Type help for list of commands|Started server",
+  "steamAppId": 1169040,
+  "stop": {
+    "command": "stop"
+  },
+  "stopTimeoutSeconds": 60,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "Alchemy",
+      "description": "The world the server loads, or creates when it does not exist yet.",
+      "key": "WORLD_NAME",
+      "label": "World name",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    },
+    {
+      "default": "10",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 250,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

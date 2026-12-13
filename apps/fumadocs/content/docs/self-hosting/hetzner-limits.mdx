@@ -36,7 +36,7 @@ less: the control VM, its Volume and Firewall, and one waker per network zone):
 | Floating IPs | 150 |
 | Volumes | 150 |
 | Volume storage | 10 TB |
-| Firewalls | 20 |
+| Firewalls | 50 |
 
 Explain the use case briefly: "game server hosting; one VM, one Volume and one
 optional Floating IP per customer server; VMs are created and deleted when servers
@@ -48,8 +48,8 @@ date in your runbook.
 </Step>
 </Steps>
 
-Twenty Firewalls are enough because game servers share one Firewall per port set (see
-[Shared firewalls](/docs/self-hosting/shared-firewalls)): 15 game Firewalls for the 42
+Fifty Firewalls are enough because game servers share one Firewall per port set (see
+[Shared firewalls](/docs/self-hosting/shared-firewalls)): 27 game Firewalls for the 59
 games, plus small per-server ones only for servers with extra ports or SFTP.
 
 ## The capacity gauge

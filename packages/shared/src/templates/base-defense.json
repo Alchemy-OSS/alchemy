@@ -1,0 +1,85 @@
+{
+  "configFiles": [
+    {
+      "label": "server.cfg",
+      "path": "bdef/server.cfg"
+    }
+  ],
+  "consoleInput": true,
+  "description": "A GoldSrc co-op shooter: hold the base against waves of monsters with up to 32 players.",
+  "docsUrl": "https://linuxgsm.com/servers/bdserver/",
+  "family": "generic",
+  "firstBootMinutes": 15,
+  "id": "base-defense",
+  "installSizeGb": 1,
+  "joinHint": "In the game, open the server browser and search for the server name, or add this address as a favourite.",
+  "minMemoryMb": 512,
+  "name": "Base Defense",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 27015,
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 817300,
+    "kind": "steam",
+    "launch": [
+      "./hlds_run",
+      "-console",
+      "-game",
+      "bdef",
+      "-port",
+      "{{PORT_game}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart",
+      "-maxplayers",
+      "{{MAX_PLAYERS}}",
+      "+map",
+      "{{SRCDS_MAP}}"
+    ]
+  },
+  "shortName": "Base Defense",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://linuxgsm.com/servers/bdserver/",
+      "https://store.steampowered.com/app/632730/"
+    ]
+  },
+  "startedPattern": "Connection to Steam servers successful|VAC secure mode",
+  "steamAppId": 632730,
+  "stop": {
+    "command": "quit"
+  },
+  "stopTimeoutSeconds": 30,
+  "tier": "community",
+  "variables": [
+    {
+      "default": "pve_tomb",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    },
+    {
+      "default": "16",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 32,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+---
+title: "ARK: Survival Evolved"
+description: Survive on an island full of dinosaurs, tame and ride them and build a base with your tribe, run by Alchemy's steam runner from a community template.
+icon: Bone
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated ARK: Survival Evolved server: tame, breed and ride
+dinosaurs, build a base and play with your tribe on any of the official maps.
+The game comes from a community template, made from the ARK: Survival Evolved
+egg of [pelican-eggs/games-steamcmd](https://github.com/pelican-eggs/games-steamcmd)
+(MIT).
+
+<GameFacts game="ark" />
+
+## Plan and first boot
+
+The recommended plan is **Large**, the smallest plan whose volume fits the
+server's files with room for saves; ARK also needs about 6 GB of memory. Alchemy's
+steam runner image holds no game files: on the first start it downloads
+SteamCMD from Valve into your volume and then installs the dedicated server
+(Steam app 376030), about 25 GB. Expect the first start to take a while; in our
+boot test the download and world load took about ten minutes. Later starts only
+check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`ark-abc123.%GAME_DNS_ZONE%:7777` or `203.0.113.10:7777`.
+</Step>
+<Step>
+Start ARK, choose **Join ARK**, set the session filter to **Unofficial** and
+search for your session name.
+</Step>
+<Step>
+Or open the console in the main menu and type `open <address>`.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="ark" />
+
+The server browser reads server info on UDP 27015. RCON uses TCP 27020 and is
+bound to `127.0.0.1` on the VM, so it is not reachable from the internet.
+
+## Startup variables
+
+<GameVariables game="ark" />
+
+The session name, passwords and player limit are not startup variables. Set
+`SessionName`, `ServerPassword`, `ServerAdminPassword` and `MaxPlayers` in
+`GameUserSettings.ini`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+server writes its ini files on its first start; the panel has shortcuts for
+them:
+
+| Path | What it holds |
+| --- | --- |
+| `ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini` | Session name, passwords, player limit and most server settings |
+| `ShooterGame/Saved/Config/LinuxServer/Game.ini` | Advanced rules such as levels, engrams and spawn settings |
+
+Stop the server before you edit them, then start it again. The world saves are
+in `ShooterGame/Saved/SavedArks`.
+
+## Stop
+
+ARK reads no console commands, so the panel shows its output without a command
+field. **Stop** sends the server a stop signal and gives it up to 90 seconds to
+shut down. ARK saves the world on its own timer, so play since the last
+autosave can be lost. **Kill** stops the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query (UDP 27015), so
+auto sleep works. Players can't wake a sleeping server by joining it: wake it
+from the panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **Large install.** The server takes about 25 GB on your volume and about
+  6 GB of memory.
+- **No console commands.** Change settings in the ini files.
+- **Start detection.** The panel shows the server as running once it answers
+  the Steam A2S query, or prints `Full Startup`, `has successfully started` or
+  `advertising for join` in the console. If the server is up but the panel
+  still shows _Starting_, check the console and tell support.
