@@ -220,7 +220,7 @@ export function SessionsCard() {
 
 	return (
 		<Card variant="plain">
-			<CardHeader>
+			<CardHeader className="max-sm:has-data-[slot=card-action]:grid-cols-1">
 				<CardTitle>Sessions</CardTitle>
 				<CardDescription>
 					Devices signed in to your account. Revoke any you don't recognize,
