@@ -24,7 +24,7 @@ const hetzner =
 						{
 							applied_to: [],
 							id: 5,
-							labels: { "alchemy-game-cloud/game": "cs2" },
+							labels: { "alchemy-game-cloud/game": "rust" },
 						},
 					],
 				})
@@ -33,7 +33,7 @@ const hetzner =
 		return Promise.resolve(
 			Response.json({
 				...page,
-				servers: [{ id: 42, labels: { "alchemy-game-cloud/game": "cs2" } }],
+				servers: [{ id: 42, labels: { "alchemy-game-cloud/game": "rust" } }],
 			})
 		);
 	};
@@ -45,7 +45,7 @@ describe("heal-game-firewalls", () => {
 			fetch: hetzner(201),
 		});
 		expect(result.exitCode).toBe(0);
-		expect(result.output).toContain("cs2:42");
+		expect(result.output).toContain("rust:42");
 	});
 
 	test("a failed apply exits 1; a missing token throws", async () => {
@@ -54,7 +54,7 @@ describe("heal-game-firewalls", () => {
 			fetch: hetzner(404),
 		});
 		expect(result.exitCode).toBe(1);
-		expect(result.output).toContain("FAILED cs2:42");
+		expect(result.output).toContain("FAILED rust:42");
 		await expect(runHeal({ env: {} })).rejects.toThrow("HCLOUD_TOKEN");
 	});
 });
