@@ -229,7 +229,7 @@ function ContextMenuSeparator({
 }: ContextMenuPrimitive.Separator.Props) {
 	return (
 		<ContextMenuPrimitive.Separator
-			className={cn("-mx-1 h-px bg-border", className)}
+			className={cn("h-2", className)}
 			data-slot="context-menu-separator"
 			{...props}
 		/>
