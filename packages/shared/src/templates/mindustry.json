@@ -45,7 +45,7 @@
   "source": {
     "kind": "own",
     "references": [
-      "https://github.com/ich777/docker-mindustry-server",
+      "https://github.com/ich777/docker-mindustry",
       "https://github.com/Anuken/Mindustry"
     ]
   },

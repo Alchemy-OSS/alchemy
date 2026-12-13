@@ -26,28 +26,30 @@ export function planStorageText(plan: Pick<Plan, "volumeGb">): string {
 }
 
 /**
- * What each plan suits beyond the games that recommend it. Modest on
- * purpose: no player counts, which depend on mods, view distance and maps.
+ * What each plan suits, as a short phrase: the kinds of game that recommend
+ * it, not every name (the games page and the table below list those).
+ * Modest on purpose: no player counts, which depend on mods, view distance
+ * and maps.
  */
-const GOOD_FOR_EXTRA: Partial<Record<Plan["id"], string>> = {
-	blaze: "modded Minecraft",
-	colossus: "big modpacks and busy servers",
-	ember: "worlds with a few plugins",
-	spark: "small vanilla worlds",
+const GOOD_FOR: Partial<Record<Plan["id"], string>> = {
+	blaze: "CS2, big open worlds and modded Minecraft",
+	colossus: "Big modpacks and busy servers",
+	ember: "Minecraft, TF2, survival worlds and tactical shooters",
+	spark: "Source and GoldSrc classics, arena shooters and small vanilla worlds",
 };
 
 /**
- * "Good for" line of a plan: the games whose recommended plan it is, then a
- * general use ("Minecraft: Java, Team Fortress 2, worlds with a few plugins").
+ * "Good for" line of a plan. A plan without its own phrase lists the games
+ * whose recommended plan it is.
  */
 export function planGoodFor(plan: Pick<Plan, "id">): string {
-	const games = OFFERED_GAME_LIST.filter(
-		(game) => game.recommendedPlan === plan.id
-	).map((game) => game.shortName);
-	const extra = GOOD_FOR_EXTRA[plan.id];
-	const parts = extra ? [...games, extra] : games;
-	const line = parts.join(", ");
-	return line.charAt(0).toUpperCase() + line.slice(1);
+	const phrase = GOOD_FOR[plan.id];
+	if (phrase) {
+		return phrase;
+	}
+	return OFFERED_GAME_LIST.filter((game) => game.recommendedPlan === plan.id)
+		.map((game) => game.shortName)
+		.join(", ");
 }
 
 /** One line for a plan in the default view ("8 GB memory, 30 GB storage"). */

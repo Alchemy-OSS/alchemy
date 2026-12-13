@@ -8,6 +8,7 @@ import {
 } from "@alchemy/shared/plans";
 import { Check, Minus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Fragment } from "react";
 
 import { GameIcon } from "@/components/game-icon";
@@ -40,6 +41,7 @@ import {
 import { pricingFaq } from "@/lib/seo/faq";
 import { faqPageJsonLd, pricingJsonLd } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { routes } from "@/lib/routes";
 import { pricingSeo } from "@/lib/seo/pages";
 import { SITE_URL } from "@/lib/site";
 import { STATIC_IP_TITLE, wakeGamesNote } from "@/lib/static-ip";
@@ -50,12 +52,18 @@ export const metadata: Metadata = pageMetadata(pricingSeo());
 const PRICING_FAQ = pricingFaq();
 
 interface Row {
+	/** A link under the label, for a row that sums up a longer list. */
+	more?: { href: string; label: string };
 	label: string;
 	value: (plan: Plan) => React.ReactNode;
 }
 
 const ROWS: Row[] = [
-	{ label: "Good for", value: (p) => planGoodFor(p) },
+	{
+		label: "Good for",
+		more: { href: routes.games, label: "Every game" },
+		value: (p) => planGoodFor(p),
+	},
 	{ label: "Monthly price", value: (p) => formatCents(p.priceMonthlyCents) },
 	{
 		label: "Usage: running",
@@ -96,7 +104,19 @@ function compareTableRows(rows: readonly Row[]): CompareRow[] {
 			<Fragment key={plan.id}>{row.value(plan)}</Fragment>
 		)),
 		key: row.label,
-		label: <span className="text-muted-foreground">{row.label}</span>,
+		label: row.more ? (
+			<span className="flex flex-col gap-1">
+				<span className="text-muted-foreground">{row.label}</span>
+				<Link
+					className="text-[13px] text-foreground underline underline-offset-4 hover:text-primary"
+					href={row.more.href}
+				>
+					{row.more.label}
+				</Link>
+			</span>
+		) : (
+			<span className="text-muted-foreground">{row.label}</span>
+		),
 		numeric: true,
 	}));
 	const games: CompareRow[] = OFFERED_GAME_LIST.map((game) => ({
