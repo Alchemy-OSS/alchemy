@@ -7,7 +7,7 @@ import {
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
 import { Check, Minus } from "lucide-react";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 
@@ -54,7 +54,7 @@ const PRICING_FAQ = pricingFaq();
 interface Row {
 	label: string;
 	/** A link under the label, for a row that sums up a longer list. */
-	more?: { href: string; label: string };
+	more?: { href: Route; label: string };
 	value: (plan: Plan) => React.ReactNode;
 }
 
