@@ -16,6 +16,7 @@ import {
 	ChevronsUpDown,
 	CreditCard,
 	FileDown,
+	Gift,
 	HardDriveUpload,
 	House,
 	KeyRound,
@@ -27,7 +28,7 @@ import {
 	Plus,
 	ScrollText,
 	Server,
-	Shield,
+	ServerCog,
 	ShieldCheck,
 	Sun,
 	Tag,
@@ -39,6 +40,7 @@ import { useTheme } from "next-themes";
 import { useCallback } from "react";
 import { toast } from "sonner";
 
+import { useComplimentaryOptions } from "@/lib/admin-servers";
 import { authClient } from "@/lib/auth-client";
 import { PRIORITY_SUPPORT_RELEASED } from "@/lib/priority-support";
 import { routes } from "@/lib/routes";
@@ -231,6 +233,7 @@ export function AppSidebar() {
 	const billingEnabled = useBillingEnabled();
 	const account = useAccount(Boolean(session));
 	const features = useFeatures();
+	const complimentary = useComplimentaryOptions();
 	const at = (href: string) =>
 		pathname === href || pathname.startsWith(`${href}/`);
 
@@ -346,13 +349,34 @@ export function AppSidebar() {
 								label="Data & deletion"
 							/>
 						</li>
-						{account.data.isAdmin ? (
+					</Group>
+				) : null}
+
+				{account.data?.isAdmin ? (
+					<Group title="Operator">
+						<li>
+							<NavLink
+								active={pathname === routes.admin}
+								href={routes.admin}
+								icon={ServerCog}
+								label="Fleet"
+							/>
+						</li>
+						<li>
+							<NavLink
+								active={at(routes.adminPrices)}
+								href={routes.adminPrices}
+								icon={Tag}
+								label="Prices"
+							/>
+						</li>
+						{complimentary.offered ? (
 							<li>
 								<NavLink
-									active={at(routes.admin)}
-									href={routes.admin}
-									icon={Shield}
-									label="Operator"
+									active={at(routes.adminServers)}
+									href={routes.adminServers}
+									icon={Gift}
+									label="Complimentary server"
 								/>
 							</li>
 						) : null}
