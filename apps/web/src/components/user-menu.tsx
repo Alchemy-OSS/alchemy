@@ -16,7 +16,7 @@ import {
 	FileDown,
 	HardDriveUpload,
 	KeyRound,
-	LayoutDashboard,
+	Server,
 	LogOut,
 	ScrollText,
 	Shield,
@@ -133,7 +133,7 @@ export default function UserMenu() {
 				<DropdownMenuSeparator />
 				<DropdownMenuGroup>
 					<DropdownMenuItem render={<Link href={routes.dashboard} />}>
-						<LayoutDashboard /> Dashboard
+						<Server /> Servers
 					</DropdownMenuItem>
 					{billingEnabled ? (
 						<DropdownMenuItem onClick={openBillingPortal}>

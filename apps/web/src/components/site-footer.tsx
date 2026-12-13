@@ -91,7 +91,7 @@ function footerColumns(
 					<Link href={routes.deploy()}>Deploy a server</Link>
 				</li>
 				<li>
-					<Link href={routes.dashboard}>Dashboard</Link>
+					<Link href={routes.dashboard}>Servers</Link>
 				</li>
 				{isUpstreamBrand(BRAND) ? (
 					<li>

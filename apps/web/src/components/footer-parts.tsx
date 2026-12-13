@@ -117,13 +117,13 @@ function scrollToTop() {
 
 /**
  * The account button of the footer's lead row: "Sign in" when signed out,
- * "Dashboard" when signed in, the same choice the header makes.
+ * "Servers" when signed in, the same choice the header makes.
  */
 export function FooterAccountLink({ className }: { className?: string }) {
 	const { data: session } = authClient.useSession();
 	return session ? (
 		<Link className={className} href={routes.dashboard}>
-			Dashboard
+			Servers
 		</Link>
 	) : (
 		<Link className={className} href={routes.login()}>
