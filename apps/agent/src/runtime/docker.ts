@@ -1,10 +1,9 @@
-import { mkdir } from "node:fs/promises";
 import { isDigestPinnedImage } from "@alchemy/shared/games";
 import type { GameRuntimeConfig } from "@alchemy/shared/protocol";
 import { GAME_NETWORK_NAME } from "@alchemy/shared/protocol";
 import { AgentError } from "../errors";
 import { createLogger } from "../log";
-import { exec, lastLine, readLines, withTimeout } from "../util";
+import { exec, lastLine, lastLines, readLines, withTimeout } from "../util";
 import {
 	buildRunArgs,
 	CONTAINER_NAME,
@@ -15,7 +14,11 @@ import {
 	parseDockerStats,
 } from "./docker-args";
 import { PULL_RATE_LIMIT_RETRY_DELAYS_MS, pullImage } from "./docker-pull";
-import { prepareExtraMounts, stopTimeoutSecondsOf } from "./mounts";
+import {
+	prepareDataRoot,
+	prepareExtraMounts,
+	stopTimeoutSecondsOf,
+} from "./mounts";
 import type {
 	GameHandle,
 	LineSink,
@@ -30,6 +33,8 @@ import { ZERO_USAGE } from "./types";
 const log = createLogger("runtime:docker");
 
 const DEFAULT_EXEC_TIMEOUT_MS = 10_000;
+/** Lines of `docker run` stderr kept in the error: its cause can sit above the last line. */
+const DOCKER_RUN_ERROR_LINES = 5;
 
 /**
  * Extra seconds `docker stop` gets on top of the stop grace before the
@@ -181,7 +186,7 @@ export class DockerDriver implements RuntimeDriver {
 		config: GameRuntimeConfig,
 		hash: string
 	): Promise<void> {
-		await mkdir(this.dataDir, { recursive: true });
+		await prepareDataRoot(config, this.dataDir);
 		// Before anything is created: a bad or linked mount source refuses
 		// the start.
 		await prepareExtraMounts(config, this.dataDir);
@@ -191,7 +196,7 @@ export class DockerDriver implements RuntimeDriver {
 		if (result.code !== 0) {
 			throw new AgentError(
 				"internal",
-				`docker run failed: ${lastLine(result.stderr)}`
+				`docker run failed: ${lastLines(result.stderr, DOCKER_RUN_ERROR_LINES)}`
 			);
 		}
 		await this.afterCreate?.().catch((error) =>

@@ -1,4 +1,4 @@
-import { chown, lstat, mkdir } from "node:fs/promises";
+import { chown, lchown, lstat, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import {
 	DEFAULT_STOP_TIMEOUT_SECONDS,
@@ -96,6 +96,33 @@ export function extraMountVolumes(
 	return checkedExtraMounts(config).map(
 		(mount) => `${root}/${mount.source}:${mount.target}`
 	);
+}
+
+/**
+ * Create `dataDir` and hand it to the game's file owner before the
+ * container starts. The node boot script creates it root-owned with mode
+ * 700, so a game that runs as its own user (TF2's srcds as 1000:1000)
+ * could not write its files and crash-looped with "Permission denied".
+ * Only the folder itself changes owner: its contents keep theirs. The
+ * parent stays root-owned, so this chown cannot be raced; a link in its
+ * place is refused.
+ */
+export async function prepareDataRoot(
+	config: Pick<GameRuntimeConfig, "fileOwner">,
+	dataDir: string
+): Promise<void> {
+	await mkdir(dataDir, { recursive: true });
+	const stats = await lstat(dataDir);
+	if (stats.isSymbolicLink()) {
+		throw new AgentError(
+			"invalid_path",
+			"Refusing to start: the server files folder is a link."
+		);
+	}
+	const owner = parseOwner(config.fileOwner);
+	if (owner && (stats.uid !== owner.uid || stats.gid !== owner.gid)) {
+		await lchown(dataDir, owner.uid, owner.gid);
+	}
 }
 
 /**
