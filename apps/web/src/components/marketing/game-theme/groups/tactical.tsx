@@ -1,6 +1,6 @@
 import {
 	Allerta_Stencil,
-	Saira_Stencil_One,
+	Saira_Stencil,
 	Staatliches,
 	Teko,
 } from "next/font/google";
@@ -46,7 +46,7 @@ const doiFont = Allerta_Stencil({
 });
 
 /** Wide stencil, like a painted vehicle number, for Day of Defeat: Source. */
-const dodsFont = Saira_Stencil_One({
+const dodsFont = Saira_Stencil({
 	display: "swap",
 	preload: false,
 	subsets: ["latin"],
