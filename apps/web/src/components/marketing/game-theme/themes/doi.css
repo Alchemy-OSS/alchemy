@@ -1,0 +1,164 @@
+/*
+ * Theme of the Day of Infamy page: winter paper white, khaki and pine black,
+ * with an oxblood red. Day is an overcast morning in the snow, night a blue
+ * winter night with candles in the chapel and a fire in a foxhole.
+ */
+
+html:has([data-game-page="doi"]),
+[data-game-card="doi"] {
+	--background: #f3f2ee;
+	--foreground: #1a1c1a;
+	--card: #e8e7e1;
+	--card-foreground: #1a1c1a;
+	--popover: #f3f2ee;
+	--popover-foreground: #1a1c1a;
+	--primary: #7a2a1c;
+	--primary-foreground: #ffffff;
+	--secondary: #e2e1d9;
+	--secondary-foreground: #1a1c1a;
+	--muted: #e5e4dd;
+	--muted-foreground: #545650;
+	--accent: #e2e1d9;
+	--accent-foreground: #1a1c1a;
+	--border: #d3d2c9;
+	--input: #c3c2b7;
+	--ring: #7a2a1c;
+}
+html.dark:has([data-game-page="doi"]),
+.dark [data-game-card="doi"] {
+	--background: #0f1214;
+	--foreground: #e8e9e6;
+	--card: #171b1e;
+	--card-foreground: #e8e9e6;
+	--popover: #171b1e;
+	--popover-foreground: #e8e9e6;
+	--primary: #d9b36a;
+	--primary-foreground: #1a1408;
+	--secondary: #1f2427;
+	--secondary-foreground: #e8e9e6;
+	--muted: #1b2023;
+	--muted-foreground: #a3a8a6;
+	--accent: #1f2427;
+	--accent-foreground: #e8e9e6;
+	--border: #283034;
+	--input: #343d42;
+	--ring: #d9b36a;
+}
+
+[data-game-theme="doi"] {
+	--game-display:
+		var(--font-game-doi), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#eaecea 40%,
+		#dbe0e2 70%,
+		#cad2d7 100%
+	);
+
+	--doi-star: transparent;
+	--doi-sun: #fbfbf6;
+	--doi-sun-halo: rgb(255 255 250 / 0.6);
+	--doi-flake: #ffffff;
+	--doi-pine-far: #aab3b4;
+	--doi-fog: rgb(236 239 238 / 0.72);
+	--doi-snow-far: #e4e8e8;
+	--doi-pine: #4b5a50;
+	--doi-snow: #f5f6f3;
+	--doi-snow-shade: #d6dcdd;
+	--doi-snow-front: #ebeeed;
+	--doi-stone: #a19a8a;
+	--doi-stone-shade: #847d6e;
+	--doi-window: #3e3a33;
+	--doi-window-halo: transparent;
+	--doi-opening: #3e3a33;
+	--doi-beam: #5b4a38;
+	--doi-tank: #6f7160;
+	--doi-tank-dark: #4c4e42;
+	--doi-scorch: #2e2d29;
+	--doi-trunk: #2c302b;
+	--doi-wire: #4a4a44;
+	--doi-log: #6a5440;
+	--doi-pit: #5d5446;
+	--doi-helmet: #5c6450;
+	--doi-fire: transparent;
+	--doi-fire-halo: transparent;
+}
+.dark [data-game-theme="doi"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#11171b 40%,
+		#17212a 70%,
+		#21303e 100%
+	);
+
+	--doi-star: #dfe7ee;
+	--doi-sun: #e6edf2;
+	--doi-sun-halo: rgb(200 220 240 / 0.12);
+	--doi-flake: rgb(220 232 244 / 0.7);
+	--doi-pine-far: #223040;
+	--doi-fog: rgb(60 80 100 / 0.3);
+	--doi-snow-far: #34465a;
+	--doi-pine: #0e1518;
+	--doi-snow: #4b6178;
+	--doi-snow-shade: #3a4d62;
+	--doi-snow-front: #425569;
+	--doi-stone: #39414a;
+	--doi-stone-shade: #2a3038;
+	--doi-window: #ffc773;
+	--doi-window-halo: rgb(255 190 100 / 0.2);
+	--doi-opening: #12161a;
+	--doi-beam: #1f1a16;
+	--doi-tank: #27302f;
+	--doi-tank-dark: #1a201f;
+	--doi-scorch: #0c0e0e;
+	--doi-trunk: #080b0c;
+	--doi-wire: #6c7882;
+	--doi-log: #2a221b;
+	--doi-pit: #12161a;
+	--doi-helmet: #2a3026;
+	--doi-fire: #ff9a42;
+	--doi-fire-halo: rgb(255 150 70 / 0.3);
+}
+
+[data-game-theme="doi"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.06;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A canvas webbing tag: square-ish, a stitched seam inside its edge. */
+[data-game-theme="doi"] .game-button {
+	padding-inline: 1.7rem;
+	font-family: var(--game-display);
+	font-size: 15px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	border-radius: 3px;
+	outline: 2px dashed
+		color-mix(in oklch, var(--primary-foreground) 50%, transparent);
+	outline-offset: -6px;
+	box-shadow: inset 0 -3px 0 color-mix(in oklch, var(--primary) 70%, black);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="doi"] .game-button:active {
+	box-shadow: inset 0 2px 0 color-mix(in oklch, var(--primary) 70%, black);
+	transform: translateY(1px);
+}
+
+/* A ball chain, like the one of an identity tag. */
+[data-game-theme="doi"] .game-rule {
+	width: 96px;
+	height: 9px;
+	background: radial-gradient(
+			circle at 4.5px 50%,
+			var(--primary) 0 3.5px,
+			transparent 4px
+		)
+		0 0 / 9px 9px repeat-x;
+}

@@ -1,0 +1,204 @@
+/*
+ * Theme of the IOSoccer page: match day under a clear sky, a mown green
+ * pitch and a stand in blue and white with the away end in red. Night is the
+ * same ground under floodlights, the boards and the big screen glowing.
+ */
+
+html:has([data-game-page="iosoccer"]),
+[data-game-card="iosoccer"] {
+	--background: #f0f5ee;
+	--foreground: #0e1d12;
+	--card: #e3ece0;
+	--card-foreground: #0e1d12;
+	--popover: #f0f5ee;
+	--popover-foreground: #0e1d12;
+	--primary: #177a3a;
+	--primary-foreground: #ffffff;
+	--secondary: #dfe9db;
+	--secondary-foreground: #0e1d12;
+	--muted: #e2ebdf;
+	--muted-foreground: #4a5c4e;
+	--accent: #dfe9db;
+	--accent-foreground: #0e1d12;
+	--border: #cddbc8;
+	--input: #bccdb6;
+	--ring: #177a3a;
+}
+html.dark:has([data-game-page="iosoccer"]),
+.dark [data-game-card="iosoccer"] {
+	--background: #070f0b;
+	--foreground: #e6f2e9;
+	--card: #0e1a14;
+	--card-foreground: #e6f2e9;
+	--popover: #0e1a14;
+	--popover-foreground: #e6f2e9;
+	--primary: #5fe08a;
+	--primary-foreground: #04140a;
+	--secondary: #12211a;
+	--secondary-foreground: #e6f2e9;
+	--muted: #101d16;
+	--muted-foreground: #93a99a;
+	--accent: #12211a;
+	--accent-foreground: #e6f2e9;
+	--border: #1b2c23;
+	--input: #26392e;
+	--ring: #5fe08a;
+}
+
+[data-game-theme="iosoccer"] {
+	--game-display:
+		var(--font-game-iosoccer), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e6f0f2 34%,
+		#d6e8f0 64%,
+		#c6def0 86%,
+		#d8e8e4 100%
+	);
+
+	--ios-star: transparent;
+	--ios-cloud: rgb(255 255 255 / 0.85);
+	--ios-halo: rgb(255 250 225 / 0.6);
+	--ios-sun: #fffbe8;
+	--ios-roof: #c4cad2;
+	--ios-roof-edge: #8a929c;
+	--ios-mast: #6a727c;
+	--ios-flood: #e6eaee;
+	--ios-beam: transparent;
+	--ios-screen: #2a3038;
+	--ios-screen-light: #4a6a8a;
+	--ios-screen-glow: #6ab0e8;
+	--ios-stand: #9aa2ac;
+	--ios-stand-tier: #7c848e;
+	--ios-crowd: #c8c2b6;
+	--ios-home: #1f5fbf;
+	--ios-home-alt: #f4f4f0;
+	--ios-away: #d8342c;
+	--ios-banner: #f2c82a;
+	--ios-board: #1e2a24;
+	--ios-led-a: #3a9a5a;
+	--ios-led-b: #2a6ac8;
+	--ios-led-c: #f2c82a;
+	--ios-pitch: #3e9a4a;
+	--ios-pitch-light: #52ae5c;
+	--ios-line: rgb(255 255 255 / 0.9);
+	--ios-net: rgb(255 255 255 / 0.7);
+	--ios-post: #ffffff;
+	--ios-dugout: #2a3a4a;
+	--ios-dugout-glass: rgb(200 225 240 / 0.6);
+	--ios-seat: #1f5fbf;
+	--ios-flag: #f2c82a;
+	--ios-shadow: rgb(0 40 10 / 0.3);
+	--ios-ball: #ffffff;
+	--ios-ball-patch: #1e2226;
+	--ios-front: #2e7a3a;
+	--ios-camera: #2a2e34;
+	--ios-camera-lens: #6ab0e8;
+	--ios-cone: #ff7a1a;
+	--ios-net-bag: #1e2226;
+}
+.dark [data-game-theme="iosoccer"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#08130f 40%,
+		#0c1a18 64%,
+		#122624 84%,
+		#1a3430 100%
+	);
+
+	--ios-star: #e2efe8;
+	--ios-cloud: rgb(170 210 195 / 0.1);
+	--ios-halo: rgb(210 235 225 / 0.12);
+	--ios-sun: #e6f0ec;
+	--ios-roof: #1c2428;
+	--ios-roof-edge: #2e3a40;
+	--ios-mast: #2a3236;
+	--ios-flood: #fffbe6;
+	--ios-beam: rgb(255 250 220 / 0.08);
+	--ios-screen: #0a0e10;
+	--ios-screen-light: #2a5a8a;
+	--ios-screen-glow: #7ac8ff;
+	--ios-stand: #161e22;
+	--ios-stand-tier: #222c30;
+	--ios-crowd: #3a3e44;
+	--ios-home: #2a5aa8;
+	--ios-home-alt: #b8c4d4;
+	--ios-away: #a02a26;
+	--ios-banner: #c8a22a;
+	--ios-board: #060a08;
+	--ios-led-a: #4ae07a;
+	--ios-led-b: #4a9aff;
+	--ios-led-c: #ffd84a;
+	--ios-pitch: #1e5a2a;
+	--ios-pitch-light: #286a34;
+	--ios-line: rgb(240 255 245 / 0.85);
+	--ios-net: rgb(230 245 240 / 0.5);
+	--ios-post: #e8f2ec;
+	--ios-dugout: #10181e;
+	--ios-dugout-glass: rgb(120 170 200 / 0.3);
+	--ios-seat: #2a5aa8;
+	--ios-flag: #e0b82a;
+	--ios-shadow: rgb(0 0 0 / 0.35);
+	--ios-ball: #f2f6f4;
+	--ios-ball-patch: #10161a;
+	--ios-front: #10301a;
+	--ios-camera: #0c1012;
+	--ios-camera-lens: #ff4a3a;
+	--ios-cone: #b85a1a;
+	--ios-net-bag: #c8d4cc;
+}
+
+[data-game-theme="iosoccer"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 800;
+	font-style: italic;
+	line-height: 1.06;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A pill with a pair of kit-sleeve stripes at each end. */
+[data-game-theme="iosoccer"] .game-button {
+	padding-inline: 2rem;
+	font-family: var(--game-display);
+	font-size: 16px;
+	font-weight: 800;
+	font-style: italic;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	background-image: linear-gradient(
+		to right,
+		transparent 0 12px,
+		color-mix(in oklch, var(--primary-foreground) 45%, transparent) 12px 16px,
+		transparent 16px 20px,
+		color-mix(in oklch, var(--primary-foreground) 45%, transparent) 20px 24px,
+		transparent 24px calc(100% - 24px),
+		color-mix(in oklch, var(--primary-foreground) 45%, transparent)
+			calc(100% - 24px) calc(100% - 20px),
+		transparent calc(100% - 20px) calc(100% - 16px),
+		color-mix(in oklch, var(--primary-foreground) 45%, transparent)
+			calc(100% - 16px) calc(100% - 12px),
+		transparent calc(100% - 12px)
+	);
+	border-radius: 999px;
+	box-shadow: inset 0 -3px 0 color-mix(in oklch, var(--primary) 70%, black);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="iosoccer"] .game-button:active {
+	transform: translateY(2px);
+}
+
+/* A strip of freshly mown pitch. */
+[data-game-theme="iosoccer"] .game-rule {
+	width: 120px;
+	height: 8px;
+	background: repeating-linear-gradient(
+		to right,
+		var(--ios-pitch) 0 12px,
+		var(--ios-pitch-light) 12px 24px
+	);
+	border-radius: 2px;
+}

@@ -1,0 +1,219 @@
+/*
+ * Theme of the Fistful of Frags page: sepia paper, dust and weathered boards
+ * under a red sunset over the mesas. Night is a cold moonlit street with the
+ * saloon, the lanterns and the locomotive's lamp lit.
+ */
+
+html:has([data-game-page="fof"]),
+[data-game-card="fof"] {
+	--background: #f4ecdc;
+	--foreground: #22180f;
+	--card: #eadfca;
+	--card-foreground: #22180f;
+	--popover: #f4ecdc;
+	--popover-foreground: #22180f;
+	--primary: #8a3a12;
+	--primary-foreground: #fff7ec;
+	--secondary: #e4dacb;
+	--secondary-foreground: #22180f;
+	--muted: #e6ddcf;
+	--muted-foreground: #63564a;
+	--accent: #e4dacb;
+	--accent-foreground: #22180f;
+	--border: #d8ccba;
+	--input: #cbbca6;
+	--ring: #8a3a12;
+}
+html.dark:has([data-game-page="fof"]),
+.dark [data-game-card="fof"] {
+	--background: #0d1017;
+	--foreground: #ece3d3;
+	--card: #151a24;
+	--card-foreground: #ece3d3;
+	--popover: #151a24;
+	--popover-foreground: #ece3d3;
+	--primary: #f0a23c;
+	--primary-foreground: #1b1206;
+	--secondary: #1a202c;
+	--secondary-foreground: #ece3d3;
+	--muted: #171c27;
+	--muted-foreground: #a99f90;
+	--accent: #1a202c;
+	--accent-foreground: #ece3d3;
+	--border: #232a38;
+	--input: #2e3646;
+	--ring: #f0a23c;
+}
+
+[data-game-theme="fof"] {
+	--game-display:
+		var(--font-game-fof), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#f0e2c6 36%,
+		#ecd0a4 62%,
+		#e8b07e 84%,
+		#d98a5e 100%
+	);
+
+	--fof-star: transparent;
+	--fof-cloud: rgb(255 238 214 / 0.6);
+	--fof-vulture: #3a2d26;
+	--fof-halo: rgb(255 206 140 / 0.5);
+	--fof-sun: #fff0cc;
+	--fof-ridge-far: #c98a62;
+	--fof-ridge: #b98a68;
+	--fof-plain: #d8b483;
+	--fof-pole: #7a6450;
+	--fof-pump: #6b5a4c;
+	--fof-rail: #6b4e36;
+	--fof-iron: #3a3634;
+	--fof-iron-light: #6b6660;
+	--fof-brass: #c4943c;
+	--fof-wood: #a88a6a;
+	--fof-wood-dark: #4e3a2a;
+	--fof-wood-light: #c8ac86;
+	--fof-roof: #6e5644;
+	--fof-window: #3b3029;
+	--fof-tank: #9a7d5d;
+	--fof-steam: rgb(255 255 255 / 0.85);
+	--fof-lantern: #d8c8a0;
+	--fof-lantern-halo: transparent;
+	--fof-lit-halo: transparent;
+	--fof-plank: #a08262;
+	--fof-tumble: #8a6a42;
+	--fof-ground: #d2b07e;
+	--fof-ground-dark: #a9854f;
+	--fof-rut: #b8935e;
+	--fof-canvas: #efe6d2;
+	--fof-canvas-shade: #c9bca2;
+	--fof-front: #2c2019;
+	--fof-bone: #f0e8d6;
+	--fof-paint-a: #9c3d26;
+	--fof-paint-b: #a5583b;
+	--fof-paint-c: #8a9a92;
+	--fof-paint-d: #c9a86a;
+	--fof-trim: #e9dcc4;
+	--fof-sign: #e9dcc0;
+	--fof-awning-a: #efe4cc;
+	--fof-awning-b: #9c3d26;
+	--fof-rope: #c9a46a;
+	--fof-rope-dark: #8a6a3c;
+}
+.dark [data-game-theme="fof"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0e121b 40%,
+		#141b2b 64%,
+		#1c2638 82%,
+		#2a3446 100%
+	);
+
+	--fof-star: #e4e8f2;
+	--fof-cloud: rgb(170 185 215 / 0.12);
+	--fof-vulture: #2a3346;
+	--fof-halo: rgb(200 214 240 / 0.14);
+	--fof-sun: #e8edf6;
+	--fof-ridge-far: #232c3e;
+	--fof-ridge: #1d2433;
+	--fof-plain: #1c2230;
+	--fof-pole: #3a4256;
+	--fof-pump: #3e4659;
+	--fof-rail: #2a2630;
+	--fof-iron: #15161b;
+	--fof-iron-light: #2c2f38;
+	--fof-brass: #8a6a2e;
+	--fof-wood: #3c3a40;
+	--fof-wood-dark: #17151a;
+	--fof-wood-light: #4c4850;
+	--fof-roof: #232027;
+	--fof-window: #ffc865;
+	--fof-tank: #33343c;
+	--fof-steam: rgb(190 205 230 / 0.22);
+	--fof-lantern: #ffd27a;
+	--fof-lantern-halo: rgb(255 196 100 / 0.24);
+	--fof-lit-halo: rgb(255 190 90 / 0.2);
+	--fof-plank: #2f2c31;
+	--fof-tumble: #5a5040;
+	--fof-ground: #2a2b33;
+	--fof-ground-dark: #1b1c22;
+	--fof-rut: #22232a;
+	--fof-canvas: #8d8e98;
+	--fof-canvas-shade: #5c5e6a;
+	--fof-front: #0a0b0e;
+	--fof-bone: #c9ccd4;
+	--fof-paint-a: #4c2620;
+	--fof-paint-b: #4e2f28;
+	--fof-paint-c: #2f3a3a;
+	--fof-paint-d: #4d4232;
+	--fof-trim: #5c5862;
+	--fof-sign: #6a6560;
+	--fof-awning-a: #5d5a60;
+	--fof-awning-b: #4c2620;
+	--fof-rope: #a8834a;
+	--fof-rope-dark: #6a5030;
+}
+
+[data-game-theme="fof"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.14;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+/* A painted plank: grain along it and a nail at each end. */
+[data-game-theme="fof"] .game-button {
+	padding-inline: 1.8rem;
+	font-family: var(--game-display);
+	font-size: 16px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	background-image:
+		radial-gradient(
+			circle at 10px 50%,
+			rgb(0 0 0 / 0.45) 0 2px,
+			transparent 2.6px
+		),
+		radial-gradient(
+			circle at calc(100% - 10px) 50%,
+			rgb(0 0 0 / 0.45) 0 2px,
+			transparent 2.6px
+		),
+		repeating-linear-gradient(
+			to bottom,
+			transparent 0 7px,
+			rgb(0 0 0 / 0.1) 7px 8px,
+			transparent 8px 13px,
+			rgb(255 255 255 / 0.08) 13px 14px
+		);
+	border-radius: 3px;
+	box-shadow:
+		inset 0 -3px 0 color-mix(in oklch, var(--primary) 60%, black),
+		0 2px 0 rgb(0 0 0 / 0.18);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="fof"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 60%, black),
+		0 0 0 rgb(0 0 0 / 0.18);
+	transform: translateY(2px);
+}
+
+/* A length of twisted rope. */
+[data-game-theme="fof"] .game-rule {
+	width: 104px;
+	height: 8px;
+	background: repeating-linear-gradient(
+		-60deg,
+		var(--fof-rope) 0 4px,
+		var(--fof-rope-dark) 4px 7px
+	);
+	border-radius: 4px;
+}

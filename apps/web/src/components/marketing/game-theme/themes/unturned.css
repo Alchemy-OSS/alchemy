@@ -1,0 +1,196 @@
+/*
+ * Theme of the Unturned page: fresh green, sky blue and cream, in flat
+ * low-poly facets. Day is a bright morning on the farm, night the same farm
+ * under a faceted moon, the hay loft and the pickup's lamps lit.
+ */
+
+html:has([data-game-page="unturned"]),
+[data-game-card="unturned"] {
+	--background: #f4f8ee;
+	--foreground: #15200f;
+	--card: #eaf1e0;
+	--card-foreground: #15200f;
+	--popover: #f4f8ee;
+	--popover-foreground: #15200f;
+	--primary: #2b7f27;
+	--primary-foreground: #ffffff;
+	--secondary: #e3ecd6;
+	--secondary-foreground: #15200f;
+	--muted: #e6eedb;
+	--muted-foreground: #4d5c42;
+	--accent: #e3ecd6;
+	--accent-foreground: #15200f;
+	--border: #d0ddc0;
+	--input: #c0d0ad;
+	--ring: #2b7f27;
+}
+html.dark:has([data-game-page="unturned"]),
+.dark [data-game-card="unturned"] {
+	--background: #0b1210;
+	--foreground: #e6f0dc;
+	--card: #121c18;
+	--card-foreground: #e6f0dc;
+	--popover: #121c18;
+	--popover-foreground: #e6f0dc;
+	--primary: #7fe06a;
+	--primary-foreground: #0c1a08;
+	--secondary: #17231d;
+	--secondary-foreground: #e6f0dc;
+	--muted: #141f1a;
+	--muted-foreground: #9fb39a;
+	--accent: #17231d;
+	--accent-foreground: #e6f0dc;
+	--border: #213029;
+	--input: #2b3d34;
+	--ring: #7fe06a;
+}
+
+[data-game-theme="unturned"] {
+	--game-display:
+		var(--font-game-unturned), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e6f2ee 40%,
+		#cfe8ef 64%,
+		#b4dcec 82%,
+		#9dd0e8 100%
+	);
+
+	--unt-star: transparent;
+	--unt-cloud: #ffffff;
+	--unt-cloud-shade: #dbeaf0;
+	--unt-chute: #f2f2ea;
+	--unt-chute-shade: #b9c4c8;
+	--unt-rope: #5a6a72;
+	--unt-crate: #6a8a3a;
+	--unt-crate-band: #4a6628;
+	--unt-sun: #fff6c8;
+	--unt-halo: rgb(255 246 200 / 0.55);
+	--unt-peak: #9fc0c8;
+	--unt-peak-shade: #7fa2ad;
+	--unt-snow: #f4f8f6;
+	--unt-meadow-far: #8fc463;
+	--unt-meadow: #79b450;
+	--unt-crop: #5f9a3a;
+	--unt-pine: #2f6b3a;
+	--unt-pine-light: #3f8a48;
+	--unt-trunk: #6a4a2e;
+	--unt-barn: #c0392e;
+	--unt-barn-shade: #932a22;
+	--unt-roof: #5a5a62;
+	--unt-roof-shade: #42424a;
+	--unt-trim: #f4efe2;
+	--unt-loft: #f4efe2;
+	--unt-silo: #d9dcd6;
+	--unt-silo-shade: #aab0ab;
+	--unt-silo-band: #8a908b;
+	--unt-car: #2f74b5;
+	--unt-car-shade: #22578a;
+	--unt-glass: #cfe6f0;
+	--unt-lamp: #f4efe2;
+	--unt-tyre: #2a2a2e;
+	--unt-hay: #e6c36a;
+	--unt-hay-shade: #c09a44;
+	--unt-hay-top: #f2d98e;
+	--unt-road: #c9a878;
+	--unt-fence: #8a6440;
+	--unt-grass: #5f9e3c;
+	--unt-cube-b: #3a9ad9;
+	--unt-cube-c: #e6c36a;
+}
+.dark [data-game-theme="unturned"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0c1516 40%,
+		#10202a 64%,
+		#152b3a 82%,
+		#1b3648 100%
+	);
+
+	--unt-star: #e2ecf2;
+	--unt-cloud: #22323e;
+	--unt-cloud-shade: #18242e;
+	--unt-chute: #a8b4ba;
+	--unt-chute-shade: #4a5860;
+	--unt-rope: #8a9aa2;
+	--unt-crate: #3a5222;
+	--unt-crate-band: #26371a;
+	--unt-sun: #e8eef2;
+	--unt-halo: rgb(200 220 236 / 0.14);
+	--unt-peak: #22384a;
+	--unt-peak-shade: #182a38;
+	--unt-snow: #6a7e8c;
+	--unt-meadow-far: #18301e;
+	--unt-meadow: #142a1a;
+	--unt-crop: #0f2014;
+	--unt-pine: #0a1a12;
+	--unt-pine-light: #11261a;
+	--unt-trunk: #1e1610;
+	--unt-barn: #5a1e1a;
+	--unt-barn-shade: #3e1512;
+	--unt-roof: #22242a;
+	--unt-roof-shade: #18191e;
+	--unt-trim: #8a8676;
+	--unt-loft: #ffd27a;
+	--unt-silo: #3e4446;
+	--unt-silo-shade: #2a2f31;
+	--unt-silo-band: #22272a;
+	--unt-car: #1a3a5a;
+	--unt-car-shade: #122a42;
+	--unt-glass: #ffd27a;
+	--unt-lamp: #fff0b0;
+	--unt-tyre: #08080a;
+	--unt-hay: #6a5a2e;
+	--unt-hay-shade: #4a3e1f;
+	--unt-hay-top: #7a6a3a;
+	--unt-road: #2a2a22;
+	--unt-fence: #3a2a1c;
+	--unt-grass: #0f2214;
+	--unt-cube-b: #3ab0f0;
+	--unt-cube-c: #e6c36a;
+}
+
+[data-game-theme="unturned"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 800;
+	line-height: 1.02;
+	letter-spacing: -0.01em;
+}
+
+/* A chunky toy block: rounded, with a lit top facet and a deep shaded base. */
+[data-game-theme="unturned"] .game-button {
+	padding-inline: 1.8rem;
+	padding-bottom: 5px;
+	font-family: var(--game-display);
+	font-size: 18px;
+	font-weight: 800;
+	border-radius: 8px;
+	box-shadow:
+		inset 0 -6px 0 color-mix(in oklch, var(--primary) 62%, black),
+		inset 0 3px 0 rgb(255 255 255 / 0.28);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="unturned"] .game-button:active {
+	box-shadow:
+		inset 0 -2px 0 color-mix(in oklch, var(--primary) 62%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.18);
+	transform: translateY(3px);
+}
+
+/* Three little cubes in a row: grass, sky and hay. */
+[data-game-theme="unturned"] .game-rule {
+	width: 52px;
+	height: 12px;
+	background:
+		linear-gradient(var(--primary), var(--primary)) 0 0 / 12px 12px no-repeat,
+		linear-gradient(var(--unt-cube-b), var(--unt-cube-b)) 20px 0 / 12px 12px
+			no-repeat,
+		linear-gradient(var(--unt-cube-c), var(--unt-cube-c)) 40px 0 / 12px 12px
+			no-repeat;
+	border-radius: 2px;
+}

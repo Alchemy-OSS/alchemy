@@ -1,0 +1,219 @@
+/*
+ * Theme of the Half-Life Deathmatch: Source page: cool steel blue concrete at
+ * a hydro dam and its stockyard. By day the sky is a clear, cold blue; at dusk
+ * it turns deep blue and only small orange lamps burn along the crest.
+ */
+
+html:has([data-game-page="hldms"]),
+[data-game-card="hldms"] {
+	--background: #eff3f7;
+	--foreground: #0f1724;
+	--card: #e3eaf1;
+	--card-foreground: #0f1724;
+	--popover: #eff3f7;
+	--popover-foreground: #0f1724;
+	--primary: #1f5f99;
+	--primary-foreground: #ffffff;
+	--secondary: #dde5ee;
+	--secondary-foreground: #0f1724;
+	--muted: #e0e7ef;
+	--muted-foreground: #4a5869;
+	--accent: #dde5ee;
+	--accent-foreground: #0f1724;
+	--border: #cdd8e3;
+	--input: #b9c7d6;
+	--ring: #1f5f99;
+}
+html.dark:has([data-game-page="hldms"]),
+.dark [data-game-card="hldms"] {
+	--background: #0a0e16;
+	--foreground: #e2e9f2;
+	--card: #131a25;
+	--card-foreground: #e2e9f2;
+	--popover: #131a25;
+	--popover-foreground: #e2e9f2;
+	--primary: #ffb14a;
+	--primary-foreground: #1a1205;
+	--secondary: #18212e;
+	--secondary-foreground: #e2e9f2;
+	--muted: #151d29;
+	--muted-foreground: #98a7ba;
+	--accent: #18212e;
+	--accent-foreground: #e2e9f2;
+	--border: #212b3a;
+	--input: #2c3849;
+	--ring: #ffb14a;
+}
+
+[data-game-theme="hldms"] {
+	--game-display:
+		var(--font-game-hldms), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e3ecf5 40%,
+		#cddcec 64%,
+		#b6cbe1 82%,
+		#a2bcd8 100%
+	);
+
+	--hldms-star: transparent;
+	--hldms-cloud: rgb(255 255 255 / 0.7);
+	--hldms-halo: rgb(255 246 220 / 0.5);
+	--hldms-sun: #fdf6e4;
+	--hldms-hill: #9fb3c8;
+	--hldms-cliff: #7d8fa3;
+	--hldms-strata: #6c7e92;
+	--hldms-pipe: #3e6f9a;
+	--hldms-pipe-light: #7fa6c8;
+	--hldms-pipe-dark: #2a4d6e;
+	--hldms-dam: #c3ccd5;
+	--hldms-dam-dark: #a5b0bc;
+	--hldms-joint: #96a2b0;
+	--hldms-crest: #8592a1;
+	--hldms-rail: #3c4857;
+	--hldms-tower: #b2bdc9;
+	--hldms-tower-dark: #8f9cab;
+	--hldms-window: #2f3d4e;
+	--hldms-lamp: #e9e4d2;
+	--hldms-lamp-halo: transparent;
+	--hldms-spill: #e9f2fa;
+	--hldms-spill-light: #ffffff;
+	--hldms-water: #4f7fa8;
+	--hldms-water-light: #a8c6e0;
+	--hldms-foam: rgb(255 255 255 / 0.85);
+	--hldms-house: #a8b4c1;
+	--hldms-house-dark: #6d7b8b;
+	--hldms-ground: #8d96a0;
+	--hldms-ground-light: #a7afb8;
+	--hldms-box-a: #c2552c;
+	--hldms-box-b: #2f6d9e;
+	--hldms-box-c: #6b7f3a;
+	--hldms-box-d: #b08a32;
+	--hldms-rib: #1a2330;
+	--hldms-crane: #d9a32a;
+	--hldms-crane-dark: #6a5418;
+	--hldms-cab: #2f3d4e;
+	--hldms-stripe: #e0b021;
+	--hldms-drum: #3e5f86;
+	--hldms-front: #1c2430;
+}
+.dark [data-game-theme="hldms"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0e1524 40%,
+		#152038 64%,
+		#22304f 82%,
+		#3a3e5c 100%
+	);
+
+	--hldms-star: rgb(220 230 255 / 0.55);
+	--hldms-cloud: rgb(120 110 150 / 0.22);
+	--hldms-halo: rgb(255 150 80 / 0.16);
+	--hldms-sun: #e98a52;
+	--hldms-hill: #1f2a40;
+	--hldms-cliff: #161f30;
+	--hldms-strata: #1d283b;
+	--hldms-pipe: #20354e;
+	--hldms-pipe-light: #34506f;
+	--hldms-pipe-dark: #142437;
+	--hldms-dam: #2a3448;
+	--hldms-dam-dark: #1f2839;
+	--hldms-joint: #1a2232;
+	--hldms-crest: #343f55;
+	--hldms-rail: #0c111b;
+	--hldms-tower: #283246;
+	--hldms-tower-dark: #1b2333;
+	--hldms-window: #ffb14a;
+	--hldms-lamp: #ffc878;
+	--hldms-lamp-halo: rgb(255 170 80 / 0.28);
+	--hldms-spill: #4d6281;
+	--hldms-spill-light: #7f95b5;
+	--hldms-water: #152238;
+	--hldms-water-light: #e0904c;
+	--hldms-foam: rgb(150 170 200 / 0.4);
+	--hldms-house: #202a3c;
+	--hldms-house-dark: #111827;
+	--hldms-ground: #121926;
+	--hldms-ground-light: #1b2434;
+	--hldms-box-a: #5a2e20;
+	--hldms-box-b: #1c3550;
+	--hldms-box-c: #313b22;
+	--hldms-box-d: #574523;
+	--hldms-rib: #05080d;
+	--hldms-crane: #7c6122;
+	--hldms-crane-dark: #3a2e10;
+	--hldms-cab: #ffb14a;
+	--hldms-stripe: #a6801a;
+	--hldms-drum: #1d2f47;
+	--hldms-front: #05080d;
+}
+
+[data-game-theme="hldms"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.12;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+/* A length of painted pipe: rounded ends, a flange ring at each end. */
+[data-game-theme="hldms"] .game-button {
+	padding-inline: 2rem;
+	font-family: var(--game-display);
+	font-size: 14px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	background-image: linear-gradient(
+		to right,
+		transparent 14px,
+		rgb(0 0 0 / 0.28) 14px 18px,
+		transparent 18px calc(100% - 18px),
+		rgb(0 0 0 / 0.28) calc(100% - 18px) calc(100% - 14px),
+		transparent calc(100% - 14px)
+	);
+	border-radius: 999px;
+	box-shadow:
+		inset 0 3px 0 rgb(255 255 255 / 0.22),
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 58%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="hldms"] .game-button:active {
+	box-shadow:
+		inset 0 2px 0 rgb(0 0 0 / 0.22),
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 58%, black);
+	transform: translateY(2px);
+}
+
+/* A pipe run with two flanges. */
+[data-game-theme="hldms"] .game-rule {
+	width: 104px;
+	height: 8px;
+	background: linear-gradient(
+		to right,
+		var(--hldms-stripe) 0 8px,
+		var(--primary) 8px 48px,
+		var(--hldms-stripe) 48px 56px,
+		var(--primary) 56px 96px,
+		var(--hldms-stripe) 96px 104px
+	);
+	border-radius: 4px;
+}
+
+/* Michroma is wide: let the long title and button fit a phone. */
+@media (max-width: 480px) {
+	[data-game-theme="hldms"] h1.game-display {
+		font-size: 7.6vw;
+		letter-spacing: 0;
+	}
+	[data-game-theme="hldms"] .game-button {
+		padding-inline: 1.25rem;
+		font-size: 11px;
+		letter-spacing: 0.02em;
+	}
+}

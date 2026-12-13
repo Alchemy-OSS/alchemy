@@ -1,0 +1,202 @@
+/*
+ * Theme of the Killing Floor 2 page: black metal and a hard red. Day is
+ * Paris under a grey sky of ash, night the same boulevard lit by the fires,
+ * with embers in the air and a lab tank glowing in the pipework.
+ */
+
+html:has([data-game-page="kf2"]),
+[data-game-card="kf2"] {
+	--background: #f2ecea;
+	--foreground: #1b1111;
+	--card: #e9e0dd;
+	--card-foreground: #1b1111;
+	--popover: #f2ecea;
+	--popover-foreground: #1b1111;
+	--primary: #a30f0f;
+	--primary-foreground: #ffffff;
+	--secondary: #e4dad6;
+	--secondary-foreground: #1b1111;
+	--muted: #e6ddd9;
+	--muted-foreground: #5e4c49;
+	--accent: #e4dad6;
+	--accent-foreground: #1b1111;
+	--border: #d6c8c3;
+	--input: #c8b6b0;
+	--ring: #a30f0f;
+}
+html.dark:has([data-game-page="kf2"]),
+.dark [data-game-card="kf2"] {
+	--background: #0e0909;
+	--foreground: #f3e7e3;
+	--card: #181010;
+	--card-foreground: #f3e7e3;
+	--popover: #181010;
+	--popover-foreground: #f3e7e3;
+	--primary: #ff3b2e;
+	--primary-foreground: #1a0605;
+	--secondary: #1f1514;
+	--secondary-foreground: #f3e7e3;
+	--muted: #1b1211;
+	--muted-foreground: #b49d99;
+	--accent: #1f1514;
+	--accent-foreground: #f3e7e3;
+	--border: #2b1e1c;
+	--input: #3a2826;
+	--ring: #ff3b2e;
+}
+
+[data-game-theme="kf2"] {
+	--game-display:
+		var(--font-game-kf2), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#ebe2de 40%,
+		#e2d0c8 64%,
+		#d9b6a8 82%,
+		#cf9a88 100%
+	);
+
+	--kf2-ember: transparent;
+	--kf2-cloud: rgb(120 108 104 / 0.22);
+	--kf2-sun: #f4ddd0;
+	--kf2-halo: rgb(240 190 170 / 0.4);
+	--kf2-far: #b9a8a2;
+	--kf2-haze: rgb(236 214 204 / 0.5);
+	--kf2-tower: #5e4a46;
+	--kf2-tower-gap: #c9b2a8;
+	--kf2-beacon: #c2261c;
+	--kf2-beacon-halo: transparent;
+	--kf2-stone: #c9bbaa;
+	--kf2-stone-dark: #a39482;
+	--kf2-zinc: #6f7479;
+	--kf2-zinc-dark: #50555a;
+	--kf2-glass: #7d868c;
+	--kf2-window: #e9a066;
+	--kf2-iron: #2e2a29;
+	--kf2-smoke: rgb(88 78 76 / 0.45);
+	--kf2-fire-glow: rgb(240 120 60 / 0.2);
+	--kf2-fire: #e0552a;
+	--kf2-fire-core: #ffc66a;
+	--kf2-pave: #a69a92;
+	--kf2-road: #6a625e;
+	--kf2-line: #d8cfc8;
+	--kf2-sign: #e7d9b6;
+	--kf2-lamp: #e8d39a;
+	--kf2-column: #3f5a46;
+	--kf2-column-dark: #2a3d30;
+	--kf2-poster: #d9c9a4;
+	--kf2-car: #7d2a24;
+	--kf2-tyre: #262222;
+	--kf2-plank: #8a6a4c;
+	--kf2-front: #2a2222;
+	--kf2-pipe: #585452;
+	--kf2-pipe-light: #8a8582;
+	--kf2-pipe-dark: #2e2b2a;
+	--kf2-vial: #b9483a;
+	--kf2-hazard: #c99a1a;
+	--kf2-plate: #2a2222;
+}
+.dark [data-game-theme="kf2"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#140b0a 40%,
+		#2a0e0b 64%,
+		#4a140e 82%,
+		#6e1f12 100%
+	);
+
+	--kf2-ember: #ff8a3a;
+	--kf2-cloud: rgb(60 20 16 / 0.6);
+	--kf2-sun: #ff6a3a;
+	--kf2-halo: rgb(255 70 40 / 0.18);
+	--kf2-far: #2a1210;
+	--kf2-haze: rgb(255 90 40 / 0.12);
+	--kf2-tower: #140807;
+	--kf2-tower-gap: #4a1a12;
+	--kf2-beacon: #ff3b2e;
+	--kf2-beacon-halo: rgb(255 59 46 / 0.3);
+	--kf2-stone: #2a1f1d;
+	--kf2-stone-dark: #1c1413;
+	--kf2-zinc: #1f1d20;
+	--kf2-zinc-dark: #141215;
+	--kf2-glass: #1a1414;
+	--kf2-window: #ff9a3a;
+	--kf2-iron: #0c0808;
+	--kf2-smoke: rgb(30 14 12 / 0.75);
+	--kf2-fire-glow: rgb(255 110 40 / 0.35);
+	--kf2-fire: #ff5a1f;
+	--kf2-fire-core: #ffd27a;
+	--kf2-pave: #241a19;
+	--kf2-road: #150f0f;
+	--kf2-line: #4a3a36;
+	--kf2-sign: #b08a4a;
+	--kf2-lamp: #ffd27a;
+	--kf2-column: #1a2a1f;
+	--kf2-column-dark: #101a13;
+	--kf2-poster: #5a4a36;
+	--kf2-car: #4a120e;
+	--kf2-tyre: #070505;
+	--kf2-plank: #3a2a1e;
+	--kf2-front: #070505;
+	--kf2-pipe: #2a2626;
+	--kf2-pipe-light: #4a4442;
+	--kf2-pipe-dark: #120f0f;
+	--kf2-vial: #ff3b2e;
+	--kf2-hazard: #a37a10;
+	--kf2-plate: #f3e7e3;
+}
+
+[data-game-theme="kf2"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 900;
+	line-height: 0.98;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A slab of red-painted plate in a black steel frame, cut on two corners. */
+[data-game-theme="kf2"] .game-button {
+	padding-inline: 2rem;
+	font-family: var(--game-display);
+	font-size: 19px;
+	font-weight: 900;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 0 0 3px color-mix(in oklch, var(--primary) 45%, black),
+		inset 0 -5px 0 3px color-mix(in oklch, var(--primary) 55%, black);
+	clip-path: polygon(
+		12px 0,
+		100% 0,
+		100% calc(100% - 12px),
+		calc(100% - 12px) 100%,
+		0 100%,
+		0 12px
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="kf2"] .game-button:active {
+	box-shadow:
+		inset 0 0 0 3px color-mix(in oklch, var(--primary) 45%, black),
+		inset 0 3px 0 3px rgb(0 0 0 / 0.3);
+	transform: translateY(2px);
+}
+
+/* A short steel bar with a red core and a cut end. */
+[data-game-theme="kf2"] .game-rule {
+	width: 100px;
+	height: 10px;
+	background: linear-gradient(
+		to bottom,
+		var(--kf2-plate) 0 3px,
+		var(--primary) 3px 7px,
+		var(--kf2-plate) 7px
+	);
+	clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}

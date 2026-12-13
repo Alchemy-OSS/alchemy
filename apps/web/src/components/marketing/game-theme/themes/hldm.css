@@ -1,0 +1,225 @@
+/*
+ * Theme of the Half-Life Deathmatch page: hazard orange on concrete grey.
+ * Day is a hot, hazy afternoon over a missile compound in the desert, night a
+ * violet dark with the floodlights and the bunker slits lit.
+ */
+
+html:has([data-game-page="hldm"]),
+[data-game-card="hldm"] {
+	--background: #f0efec;
+	--foreground: #1a1a18;
+	--card: #e5e4e0;
+	--card-foreground: #1a1a18;
+	--popover: #f0efec;
+	--popover-foreground: #1a1a18;
+	--primary: #b35300;
+	--primary-foreground: #ffffff;
+	--secondary: #dfded9;
+	--secondary-foreground: #1a1a18;
+	--muted: #e2e1dc;
+	--muted-foreground: #57554e;
+	--accent: #dfded9;
+	--accent-foreground: #1a1a18;
+	--border: #d0cec7;
+	--input: #bebbb2;
+	--ring: #b35300;
+}
+html.dark:has([data-game-page="hldm"]),
+.dark [data-game-card="hldm"] {
+	--background: #111110;
+	--foreground: #ecebe6;
+	--card: #1b1b19;
+	--card-foreground: #ecebe6;
+	--popover: #1b1b19;
+	--popover-foreground: #ecebe6;
+	--primary: #ff9a1a;
+	--primary-foreground: #1a0f03;
+	--secondary: #242421;
+	--secondary-foreground: #ecebe6;
+	--muted: #20201d;
+	--muted-foreground: #b0ada4;
+	--accent: #242421;
+	--accent-foreground: #ecebe6;
+	--border: #302f2b;
+	--input: #3d3c37;
+	--ring: #ff9a1a;
+}
+
+[data-game-theme="hldm"] {
+	--game-display:
+		var(--font-game-hldm), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#ebe8e1 40%,
+		#e4dccb 64%,
+		#dccaa8 82%,
+		#d3b488 100%
+	);
+
+	--hldm-star: transparent;
+	--hldm-cloud: rgb(255 252 244 / 0.7);
+	--hldm-jet: #5c5a55;
+	--hldm-trail: rgb(255 255 255 / 0.75);
+	--hldm-sun: #fff4d6;
+	--hldm-halo: rgb(255 236 190 / 0.5);
+	--hldm-moon-mark: transparent;
+	--hldm-ridge: #d2ad80;
+	--hldm-ridge-lit: #e2c296;
+	--hldm-ridge-near: #bb9064;
+	--hldm-wall: #9b988f;
+	--hldm-wall-lit: #c4c0b6;
+	--hldm-wall-dark: #5c5a54;
+	--hldm-mast: #46443f;
+	--hldm-dish: #d2cfc7;
+	--hldm-smoke: rgb(250 240 226 / 0.6);
+	--hldm-concrete: #a9a69d;
+	--hldm-concrete-lit: #cdc9bf;
+	--hldm-concrete-dark: #7b786f;
+	--hldm-hollow: #2e2822;
+	--hldm-window: #85827a;
+	--hldm-window-halo: transparent;
+	--hldm-stripe: #e8a31c;
+	--hldm-stripe-dark: #2a241e;
+	--hldm-door: #7c7a74;
+	--hldm-door-dark: #57554f;
+	--hldm-charger: #d6d4ce;
+	--hldm-charger-halo: transparent;
+	--hldm-charge-suit: #e8961a;
+	--hldm-charge-health: #4f97c6;
+	--hldm-beacon: #ff8a1f;
+	--hldm-beacon-halo: rgb(255 138 31 / 0.18);
+	--hldm-ground: #b58f66;
+	--hldm-ground-lit: #c9a679;
+	--hldm-line: #e8a31c;
+	--hldm-beam: transparent;
+	--hldm-lamp: #e9dfcb;
+	--hldm-crate: #b88a52;
+	--hldm-crate-dark: #7a5532;
+	--hldm-crate-light: #dcb27a;
+	--hldm-drum: #6d7a4a;
+	--hldm-drum-dark: #4b5533;
+	--hldm-sand: #cdb48a;
+	--hldm-sand-dark: #9c8460;
+	--hldm-fence: #46443f;
+	--hldm-front: #2b221b;
+}
+.dark [data-game-theme="hldm"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#15131b 40%,
+		#1d1a2a 64%,
+		#2a2438 82%,
+		#3b2f40 100%
+	);
+
+	--hldm-star: #e6dcf2;
+	--hldm-cloud: rgb(170 160 210 / 0.14);
+	--hldm-jet: #6b6680;
+	--hldm-trail: rgb(200 190 230 / 0.16);
+	--hldm-sun: #e8e6ef;
+	--hldm-halo: rgb(190 184 230 / 0.14);
+	--hldm-moon-mark: #c6c1d4;
+	--hldm-ridge: #2b2638;
+	--hldm-ridge-lit: #3a3349;
+	--hldm-ridge-near: #211d2b;
+	--hldm-wall: #393734;
+	--hldm-wall-lit: #494743;
+	--hldm-wall-dark: #1d1a17;
+	--hldm-mast: #191613;
+	--hldm-dish: #5e5a55;
+	--hldm-smoke: rgb(180 170 200 / 0.18);
+	--hldm-concrete: #484640;
+	--hldm-concrete-lit: #5b5850;
+	--hldm-concrete-dark: #32302c;
+	--hldm-hollow: #0f0d0b;
+	--hldm-window: #ffb347;
+	--hldm-window-halo: rgb(255 170 70 / 0.24);
+	--hldm-stripe: #c98516;
+	--hldm-stripe-dark: #141210;
+	--hldm-door: #3b3833;
+	--hldm-door-dark: #25231f;
+	--hldm-charger: #6a655c;
+	--hldm-charger-halo: rgb(255 170 60 / 0.2);
+	--hldm-charge-suit: #ffb02e;
+	--hldm-charge-health: #7cc6ff;
+	--hldm-beacon: #ff8a1f;
+	--hldm-beacon-halo: rgb(255 138 31 / 0.32);
+	--hldm-ground: #2c2620;
+	--hldm-ground-lit: #3a3129;
+	--hldm-line: #8a5f17;
+	--hldm-beam: rgb(255 214 150 / 0.12);
+	--hldm-lamp: #fff0c6;
+	--hldm-crate: #5a4329;
+	--hldm-crate-dark: #3a2a19;
+	--hldm-crate-light: #6e5434;
+	--hldm-drum: #2f3622;
+	--hldm-drum-dark: #1f2416;
+	--hldm-sand: #4f4535;
+	--hldm-sand-dark: #3a3226;
+	--hldm-fence: #120f0d;
+	--hldm-front: #0b0908;
+}
+
+[data-game-theme="hldm"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.08;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* Syncopate is very wide: let the long title fit a phone. */
+@media (max-width: 480px) {
+	[data-game-theme="hldm"] h1.game-display {
+		font-size: 8.4vw;
+		letter-spacing: 0;
+	}
+}
+
+/* A suit-display plate: two corners cut, a chevron strip at the left edge. */
+[data-game-theme="hldm"] .game-button {
+	padding-inline: 2.1rem 1.6rem;
+	font-family: var(--game-display);
+	font-size: 15px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	background-image: repeating-linear-gradient(
+		-45deg,
+		rgb(0 0 0 / 0.32) 0 4px,
+		transparent 4px 8px
+	);
+	background-repeat: no-repeat;
+	background-size: 10px 100%;
+	border-radius: 0;
+	box-shadow: inset 0 -3px 0 color-mix(in oklch, var(--primary) 62%, black);
+	clip-path: polygon(
+		10px 0,
+		100% 0,
+		100% calc(100% - 10px),
+		calc(100% - 10px) 100%,
+		0 100%,
+		0 10px
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="hldm"] .game-button:active {
+	box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.24);
+	transform: translateY(2px);
+}
+
+/* The suit's charge bar: amber cells with gaps. */
+[data-game-theme="hldm"] .game-rule {
+	width: 104px;
+	height: 8px;
+	background: repeating-linear-gradient(
+		to right,
+		var(--primary) 0 10px,
+		transparent 10px 14px
+	);
+}

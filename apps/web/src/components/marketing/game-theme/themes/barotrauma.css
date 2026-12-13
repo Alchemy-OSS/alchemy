@@ -1,0 +1,189 @@
+/*
+ * Theme of the Barotrauma page: abyss teal, sonar green and hull rust.
+ * Day is pale water lit through the ice of Europa, night the black deep with
+ * the sub's rooms, reactor and sonar glowing.
+ */
+
+html:has([data-game-page="barotrauma"]),
+[data-game-card="barotrauma"] {
+	--background: #eef5f4;
+	--foreground: #0e1a1c;
+	--card: #e3eeed;
+	--card-foreground: #0e1a1c;
+	--popover: #eef5f4;
+	--popover-foreground: #0e1a1c;
+	--primary: #0f7a5a;
+	--primary-foreground: #ffffff;
+	--secondary: #dceae8;
+	--secondary-foreground: #0e1a1c;
+	--muted: #e0ecea;
+	--muted-foreground: #4a5c5e;
+	--accent: #dceae8;
+	--accent-foreground: #0e1a1c;
+	--border: #c8dbd9;
+	--input: #b6cdcb;
+	--ring: #0f7a5a;
+}
+html.dark:has([data-game-page="barotrauma"]),
+.dark [data-game-card="barotrauma"] {
+	--background: #071012;
+	--foreground: #dcefea;
+	--card: #0e1b1e;
+	--card-foreground: #dcefea;
+	--popover: #0e1b1e;
+	--popover-foreground: #dcefea;
+	--primary: #3ce6a0;
+	--primary-foreground: #04140e;
+	--secondary: #122226;
+	--secondary-foreground: #dcefea;
+	--muted: #101e21;
+	--muted-foreground: #93aeaa;
+	--accent: #122226;
+	--accent-foreground: #dcefea;
+	--border: #1c3034;
+	--input: #263e43;
+	--ring: #3ce6a0;
+}
+
+[data-game-theme="barotrauma"] {
+	--game-display:
+		var(--font-game-barotrauma), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#dcecea 36%,
+		#bcdcdb 60%,
+		#97c4c6 80%,
+		#78aeb2 100%
+	);
+
+	--baro-ice: #f6fbfb;
+	--baro-ice-light: #ffffff;
+	--baro-shaft: rgb(255 255 255 / 0.16);
+	--baro-snow: rgb(255 255 255 / 0.8);
+	--baro-beast: rgb(30 80 90 / 0.18);
+	--baro-ridge-far: #8db8bb;
+	--baro-ruin: #6e9da1;
+	--baro-glyph: #0f7a5a;
+	--baro-ridge: #5f8d91;
+	--baro-seabed: #568085;
+	--baro-seabed-front: #3c6064;
+	--baro-rock: #2f4f53;
+	--baro-hull: #3e4d53;
+	--baro-hull-dark: #29363b;
+	--baro-room: #c6d4d2;
+	--baro-lit: #f2eedc;
+	--baro-reactor: #e2702a;
+	--baro-reactor-glow: #f4d8b2;
+	--baro-engine: #a4b3b1;
+	--baro-screen: #0f7a5a;
+	--baro-rail: #8a5a3a;
+	--baro-tank: #8ea2a2;
+	--baro-rust: #a0522d;
+	--baro-port: #f2eedc;
+	--baro-lamp: #fff6d0;
+	--baro-sonar: #0f7a5a;
+	--baro-bubble: rgb(255 255 255 / 0.75);
+	--baro-worm: #c2553a;
+	--baro-worm-tip: #f0a080;
+	--baro-rivet: rgb(255 255 255 / 0.55);
+}
+.dark [data-game-theme="barotrauma"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#081417 40%,
+		#0a1b1f 64%,
+		#0c2227 82%,
+		#0e292f 100%
+	);
+
+	--baro-ice: #18292f;
+	--baro-ice-light: #243b42;
+	--baro-shaft: rgb(120 230 200 / 0.035);
+	--baro-snow: rgb(160 220 210 / 0.45);
+	--baro-beast: #0c2228;
+	--baro-ridge-far: #0d2429;
+	--baro-ruin: #0f2c31;
+	--baro-glyph: #3ce6a0;
+	--baro-ridge: #0a1d21;
+	--baro-seabed: #081719;
+	--baro-seabed-front: #050e10;
+	--baro-rock: #0b1c1f;
+	--baro-hull: #2a3a41;
+	--baro-hull-dark: #172328;
+	--baro-room: #0e181b;
+	--baro-lit: #d9b56a;
+	--baro-reactor: #ff8a3c;
+	--baro-reactor-glow: #4a2a12;
+	--baro-engine: #22333a;
+	--baro-screen: #3ce6a0;
+	--baro-rail: #a8683a;
+	--baro-tank: #1e2c31;
+	--baro-rust: #7a3a1e;
+	--baro-port: #ffd98a;
+	--baro-lamp: #fff0b8;
+	--baro-sonar: #3ce6a0;
+	--baro-bubble: rgb(160 230 220 / 0.35);
+	--baro-worm: #6a2618;
+	--baro-worm-tip: #ff7a5a;
+	--baro-rivet: rgb(255 255 255 / 0.3);
+}
+
+[data-game-theme="barotrauma"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.04;
+	letter-spacing: 0.01em;
+	text-transform: uppercase;
+}
+
+/* A riveted hull plate: chamfered corners, a rivet at each end. */
+[data-game-theme="barotrauma"] .game-button {
+	padding-inline: 1.6rem;
+	font-family: var(--game-display);
+	font-size: 15px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	border-radius: 0;
+	background-image:
+		radial-gradient(circle at 10px 50%, var(--baro-rivet) 0 2.5px, transparent 3px),
+		radial-gradient(
+			circle at calc(100% - 10px) 50%,
+			var(--baro-rivet) 0 2.5px,
+			transparent 3px
+		);
+	box-shadow: inset 0 -4px 0 color-mix(in oklch, var(--primary) 60%, black);
+	clip-path: polygon(
+		8px 0,
+		calc(100% - 8px) 0,
+		100% 8px,
+		100% calc(100% - 8px),
+		calc(100% - 8px) 100%,
+		8px 100%,
+		0 calc(100% - 8px),
+		0 8px
+	);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="barotrauma"] .game-button:active {
+	box-shadow: inset 0 -1px 0 color-mix(in oklch, var(--primary) 60%, black);
+	transform: translateY(2px);
+}
+
+/* A sonar ping: a blip and two rings spreading from it. */
+[data-game-theme="barotrauma"] .game-rule {
+	width: 44px;
+	height: 22px;
+	background: radial-gradient(
+		circle at 0 50%,
+		var(--primary) 0 6px,
+		transparent 6px 10px,
+		color-mix(in oklch, var(--primary) 60%, transparent) 10px 13px,
+		transparent 13px 18px,
+		color-mix(in oklch, var(--primary) 30%, transparent) 18px 21px,
+		transparent 21px
+	);
+}

@@ -1,0 +1,208 @@
+/*
+ * Theme of the Half-Life: Opposing Force page: army green, desert khaki and
+ * canvas. Day is a dusty afternoon in the marine camp; at night the whole scene
+ * turns the green of night-vision goggles and the tents glow.
+ */
+
+html:has([data-game-page="opfor"]),
+[data-game-card="opfor"] {
+	--background: #f1eee2;
+	--foreground: #1b1d12;
+	--card: #e7e2d1;
+	--card-foreground: #1b1d12;
+	--popover: #f1eee2;
+	--popover-foreground: #1b1d12;
+	--primary: #3f6b1f;
+	--primary-foreground: #ffffff;
+	--secondary: #e2dcc8;
+	--secondary-foreground: #1b1d12;
+	--muted: #e4dfcc;
+	--muted-foreground: #57583f;
+	--accent: #e2dcc8;
+	--accent-foreground: #1b1d12;
+	--border: #d3cbb1;
+	--input: #c3b998;
+	--ring: #3f6b1f;
+}
+html.dark:has([data-game-page="opfor"]),
+.dark [data-game-card="opfor"] {
+	--background: #070d07;
+	--foreground: #dcf0c8;
+	--card: #0f190f;
+	--card-foreground: #dcf0c8;
+	--popover: #0f190f;
+	--popover-foreground: #dcf0c8;
+	--primary: #9be04a;
+	--primary-foreground: #0d1704;
+	--secondary: #142114;
+	--secondary-foreground: #dcf0c8;
+	--muted: #111c11;
+	--muted-foreground: #94ae85;
+	--accent: #142114;
+	--accent-foreground: #dcf0c8;
+	--border: #1c2c1b;
+	--input: #273b25;
+	--ring: #9be04a;
+}
+
+[data-game-theme="opfor"] {
+	--game-display:
+		var(--font-game-opfor), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#ece6d1 40%,
+		#e5d8b6 64%,
+		#dcc597 82%,
+		#d3b37f 100%
+	);
+
+	--opfor-star: transparent;
+	--opfor-dust: rgb(196 164 110 / 0.28);
+	--opfor-halo: rgb(246 214 150 / 0.4);
+	--opfor-sun: #f7e3b0;
+	--opfor-mesa-far: #d2ae7e;
+	--opfor-mesa-band: #c39a68;
+	--opfor-mesa: #bd8f5c;
+	--opfor-facility: #9d8463;
+	--opfor-beacon: #c8321e;
+	--opfor-craft: #5d6648;
+	--opfor-craft-light: #78815f;
+	--opfor-craft-dark: #3a4030;
+	--opfor-glass: #2f3d40;
+	--opfor-rotor: rgb(70 76 58 / 0.22);
+	--opfor-rotor-blade: rgb(58 64 48 / 0.5);
+	--opfor-fence: #7d6f58;
+	--opfor-ground: #c9a873;
+	--opfor-ground-light: #d6b886;
+	--opfor-wood: #6e5232;
+	--opfor-wood-dark: #4c3820;
+	--opfor-mast: #5a5c4c;
+	--opfor-mast-dark: #3c3e32;
+	--opfor-tent-glow: #4d4a30;
+	--opfor-lamp: #f4e2a0;
+	--opfor-net: #6a7046;
+	--opfor-net-light: #8f9562;
+	--opfor-olive: #5b6a32;
+	--opfor-olive-light: #74843f;
+	--opfor-olive-dark: #3d4822;
+	--opfor-stencil: #e6dcb4;
+	--opfor-gun: #2a2c24;
+	--opfor-canvas: #8a8456;
+	--opfor-canvas-dark: #6c6742;
+	--opfor-tyre: #1f201b;
+	--opfor-flare: #e2492a;
+	--opfor-flare-halo: rgb(240 110 60 / 0.18);
+	--opfor-smoke: rgb(150 128 100 / 0.32);
+	--opfor-front: #6b5132;
+	--opfor-sage: #8a8c5a;
+	--opfor-wire: #4a4232;
+	--opfor-sign: #d9caa0;
+}
+.dark [data-game-theme="opfor"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0b120b 40%,
+		#10200f 64%,
+		#173016 82%,
+		#1f4019 100%
+	);
+
+	--opfor-star: #b8e89a;
+	--opfor-dust: rgb(120 190 100 / 0.12);
+	--opfor-halo: rgb(170 240 140 / 0.16);
+	--opfor-sun: #c6f0a8;
+	--opfor-mesa-far: #1f3a1d;
+	--opfor-mesa-band: #284826;
+	--opfor-mesa: #19301a;
+	--opfor-facility: #142614;
+	--opfor-beacon: #e8ffc8;
+	--opfor-craft: #2a4426;
+	--opfor-craft-light: #3c5c36;
+	--opfor-craft-dark: #142414;
+	--opfor-glass: #8cd078;
+	--opfor-rotor: rgb(150 220 120 / 0.14);
+	--opfor-rotor-blade: rgb(170 240 140 / 0.4);
+	--opfor-fence: #2f512b;
+	--opfor-ground: #152814;
+	--opfor-ground-light: #1c331b;
+	--opfor-wood: #24401f;
+	--opfor-wood-dark: #152814;
+	--opfor-mast: #2c4c28;
+	--opfor-mast-dark: #1c341a;
+	--opfor-tent-glow: #c8ff9a;
+	--opfor-lamp: #e0ffc0;
+	--opfor-net: #1c3419;
+	--opfor-net-light: #2a4a26;
+	--opfor-olive: #284424;
+	--opfor-olive-light: #355a30;
+	--opfor-olive-dark: #172b16;
+	--opfor-stencil: #8fcf76;
+	--opfor-gun: #0c160c;
+	--opfor-canvas: #2a4626;
+	--opfor-canvas-dark: #1c321a;
+	--opfor-tyre: #081008;
+	--opfor-flare: #f2ffd8;
+	--opfor-flare-halo: rgb(200 255 160 / 0.22);
+	--opfor-smoke: rgb(140 210 120 / 0.18);
+	--opfor-front: #081208;
+	--opfor-sage: #1d351b;
+	--opfor-wire: #3e6a38;
+	--opfor-sign: #2f4f2b;
+}
+
+[data-game-theme="opfor"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.06;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+
+/* An olive drab crate lid: square, a raised rim and a stencil band. */
+[data-game-theme="opfor"] .game-button {
+	padding-inline: 1.7rem;
+	font-family: var(--game-display);
+	font-size: 15px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	border-radius: 2px;
+	box-shadow:
+		inset 0 0 0 2px rgb(0 0 0 / 0.18),
+		inset 0 2px 0 rgb(255 255 255 / 0.16),
+		inset 0 -3px 0 rgb(0 0 0 / 0.22);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="opfor"] .game-button:active {
+	transform: translateY(2px);
+	box-shadow:
+		inset 0 0 0 2px rgb(0 0 0 / 0.18),
+		inset 0 2px 0 rgb(0 0 0 / 0.22);
+}
+
+/* An ammunition belt: brass rounds on an olive strap. */
+[data-game-theme="opfor"] .game-rule {
+	width: 104px;
+	height: 8px;
+	background:
+		repeating-linear-gradient(
+				to right,
+				var(--opfor-stencil) 0 5px,
+				transparent 5px 9px
+			)
+			center / 100% 4px no-repeat,
+		var(--primary);
+	border-radius: 2px;
+}
+
+/* The long button label has to fit a phone. */
+@media (max-width: 480px) {
+	[data-game-theme="opfor"] .game-button {
+		padding-inline: 1.1rem;
+		font-size: 13px;
+		letter-spacing: 0.04em;
+	}
+}

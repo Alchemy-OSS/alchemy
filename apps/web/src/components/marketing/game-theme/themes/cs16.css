@@ -1,0 +1,202 @@
+/*
+ * Theme of the Counter-Strike 1.6 page: the olive grey of the classic game
+ * menu, with the amber of its HUD. Day is an overcast afternoon in a
+ * warehouse yard, night the same yard under its floodlight.
+ */
+
+html:has([data-game-page="cs16"]),
+[data-game-card="cs16"] {
+	--background: #eeefe6;
+	--foreground: #1b1d16;
+	--card: #e3e5d8;
+	--card-foreground: #1b1d16;
+	--popover: #eeefe6;
+	--popover-foreground: #1b1d16;
+	--primary: #806500;
+	--primary-foreground: #ffffff;
+	--secondary: #dee1d1;
+	--secondary-foreground: #1b1d16;
+	--muted: #e1e3d5;
+	--muted-foreground: #50553f;
+	--accent: #dee1d1;
+	--accent-foreground: #1b1d16;
+	--border: #cdd1bc;
+	--input: #bec3aa;
+	--ring: #806500;
+}
+html.dark:has([data-game-page="cs16"]),
+.dark [data-game-card="cs16"] {
+	--background: #121410;
+	--foreground: #e6e8dc;
+	--card: #1a1d17;
+	--card-foreground: #e6e8dc;
+	--popover: #1a1d17;
+	--popover-foreground: #e6e8dc;
+	--primary: #e8b93c;
+	--primary-foreground: #1a1404;
+	--secondary: #22261e;
+	--secondary-foreground: #e6e8dc;
+	--muted: #1e211a;
+	--muted-foreground: #a7ab96;
+	--accent: #22261e;
+	--accent-foreground: #e6e8dc;
+	--border: #2c3026;
+	--input: #383d30;
+	--ring: #e8b93c;
+}
+
+[data-game-theme="cs16"] {
+	--game-display:
+		var(--font-game-cs16), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e4e6dc 40%,
+		#d0d4c6 75%,
+		#bcc2b2 100%
+	);
+
+	--cs16-hud: #5b6346;
+	--cs16-star: transparent;
+	--cs16-cloud: rgb(255 255 255 / 0.55);
+	--cs16-moon: #f3f1e4;
+	--cs16-moon-halo: rgb(243 241 228 / 0.45);
+	--cs16-moon-mark: transparent;
+	--cs16-city: #a9ad9c;
+	--cs16-city-light: transparent;
+	--cs16-wall: #8f957a;
+	--cs16-wall-dark: #7b8168;
+	--cs16-rib: rgb(40 44 30 / 0.16);
+	--cs16-roof: #5f6450;
+	--cs16-roof-edge: #4c503f;
+	--cs16-vent: #6c705e;
+	--cs16-steam: rgb(255 255 255 / 0.7);
+	--cs16-sign: #c9c2a0;
+	--cs16-window: #b9c2b6;
+	--cs16-trim: #4c503f;
+	--cs16-door: #a7a690;
+	--cs16-door-slat: #8a8a74;
+	--cs16-door-gap: #2a2c22;
+	--cs16-spill: transparent;
+	--cs16-lamp: #d9d5c0;
+	--cs16-lamp-halo: transparent;
+	--cs16-beam: transparent;
+	--cs16-pole: #44483a;
+	--cs16-dock: #b5b3a2;
+	--cs16-hazard: #8a6d00;
+	--cs16-ground: #6f7065;
+	--cs16-paint: #d8cf9e;
+	--cs16-puddle: rgb(200 210 210 / 0.35);
+	--cs16-van: #d9d8cc;
+	--cs16-van-dark: #9fa093;
+	--cs16-glass: #4b5557;
+	--cs16-tyre: #22241d;
+	--cs16-crate: #a68250;
+	--cs16-crate-dark: #765a35;
+	--cs16-drum: #4f6a7a;
+	--cs16-drum-dark: #384d59;
+	--cs16-fence: #4c503f;
+	--cs16-mesh: rgb(50 54 40 / 0.55);
+	--cs16-wire: #3c4032;
+	--cs16-front: #3a3d30;
+}
+.dark [data-game-theme="cs16"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#121410 40%,
+		#191d17 75%,
+		#232a22 100%
+	);
+
+	--cs16-hud: #8f9a6c;
+	--cs16-star: #e1e5d6;
+	--cs16-cloud: rgb(170 180 160 / 0.06);
+	--cs16-moon: #e6e8dc;
+	--cs16-moon-halo: rgb(220 225 200 / 0.12);
+	--cs16-moon-mark: #c5c8b8;
+	--cs16-city: #1f231c;
+	--cs16-city-light: #d9b65a;
+	--cs16-wall: #34382b;
+	--cs16-wall-dark: #2a2d23;
+	--cs16-rib: rgb(0 0 0 / 0.22);
+	--cs16-roof: #23261d;
+	--cs16-roof-edge: #191b15;
+	--cs16-vent: #2c2f25;
+	--cs16-steam: rgb(200 205 190 / 0.2);
+	--cs16-sign: #48493a;
+	--cs16-window: #e8b94a;
+	--cs16-trim: #1c1e17;
+	--cs16-door: #444736;
+	--cs16-door-slat: #36382b;
+	--cs16-door-gap: #e0a840;
+	--cs16-spill: rgb(232 170 64 / 0.18);
+	--cs16-lamp: #ffe2a0;
+	--cs16-lamp-halo: rgb(255 210 120 / 0.24);
+	--cs16-beam: rgb(255 226 150 / 0.12);
+	--cs16-pole: #181a14;
+	--cs16-dock: #3e3f33;
+	--cs16-hazard: #c99a2e;
+	--cs16-ground: #20221c;
+	--cs16-paint: #6e6a4a;
+	--cs16-puddle: rgb(255 220 140 / 0.22);
+	--cs16-van: #4a4c40;
+	--cs16-van-dark: #33352c;
+	--cs16-glass: #1a1d1c;
+	--cs16-tyre: #0c0d0a;
+	--cs16-crate: #4f3f28;
+	--cs16-crate-dark: #34291a;
+	--cs16-drum: #26343d;
+	--cs16-drum-dark: #1a242a;
+	--cs16-fence: #0f100c;
+	--cs16-mesh: rgb(10 12 8 / 0.7);
+	--cs16-wire: #0f100c;
+	--cs16-front: #090a07;
+}
+
+[data-game-theme="cs16"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.02;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A button of the old game menu: square, raised by a light and a dark edge. */
+[data-game-theme="cs16"] .game-button {
+	padding-inline: 1.6rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	border: 2px solid;
+	border-color: color-mix(in oklch, var(--primary) 60%, white)
+		color-mix(in oklch, var(--primary) 55%, black)
+		color-mix(in oklch, var(--primary) 55%, black)
+		color-mix(in oklch, var(--primary) 60%, white);
+	border-radius: 0;
+	transition: transform 100ms ease-out;
+}
+[data-game-theme="cs16"] .game-button:active {
+	border-color: color-mix(in oklch, var(--primary) 55%, black)
+		color-mix(in oklch, var(--primary) 60%, white)
+		color-mix(in oklch, var(--primary) 60%, white)
+		color-mix(in oklch, var(--primary) 55%, black);
+	transform: translateY(1px);
+}
+
+/* A HUD bar: a long amber block, then two olive ticks. */
+[data-game-theme="cs16"] .game-rule {
+	width: 92px;
+	height: 7px;
+	background: linear-gradient(
+		to right,
+		var(--primary) 0 62px,
+		transparent 62px 68px,
+		var(--cs16-hud) 68px 78px,
+		transparent 78px 82px,
+		var(--cs16-hud) 82px 92px
+	);
+}

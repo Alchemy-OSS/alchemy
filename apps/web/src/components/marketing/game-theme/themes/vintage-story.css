@@ -1,0 +1,226 @@
+/*
+ * Theme of the Vintage Story page: rust and copper on clay, straw and moss.
+ * Day is a soft autumn morning on the homestead, night a temporal storm that
+ * stains the sky and wakes the old machinery.
+ */
+
+html:has([data-game-page="vintage-story"]),
+[data-game-card="vintage-story"] {
+	--background: #f1ece2;
+	--foreground: #211a14;
+	--card: #e8e0d2;
+	--card-foreground: #211a14;
+	--popover: #f1ece2;
+	--popover-foreground: #211a14;
+	--primary: #8a4a1f;
+	--primary-foreground: #ffffff;
+	--secondary: #e2d8c7;
+	--secondary-foreground: #211a14;
+	--muted: #e5dccb;
+	--muted-foreground: #625444;
+	--accent: #e2d8c7;
+	--accent-foreground: #211a14;
+	--border: #d4c7b2;
+	--input: #c5b59c;
+	--ring: #8a4a1f;
+}
+html.dark:has([data-game-page="vintage-story"]),
+.dark [data-game-card="vintage-story"] {
+	--background: #120f14;
+	--foreground: #ece4da;
+	--card: #1a161d;
+	--card-foreground: #ece4da;
+	--popover: #1a161d;
+	--popover-foreground: #ece4da;
+	--primary: #e0a35a;
+	--primary-foreground: #1d0e04;
+	--secondary: #211c25;
+	--secondary-foreground: #ece4da;
+	--muted: #1e1922;
+	--muted-foreground: #ab9f97;
+	--accent: #211c25;
+	--accent-foreground: #ece4da;
+	--border: #2d2632;
+	--input: #3a3240;
+	--ring: #e0a35a;
+}
+
+[data-game-theme="vintage-story"] {
+	--game-display:
+		var(--font-game-vintage-story), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#ebe5d6 36%,
+		#e5dbc2 60%,
+		#dccaa4 82%,
+		#d1b88b 100%
+	);
+
+	--vintage-story-star: transparent;
+	--vintage-story-cloud: rgb(255 250 238 / 0.72);
+	--vintage-story-sun: #fbeac2;
+	--vintage-story-halo: rgb(250 226 170 / 0.42);
+	--vintage-story-rift: transparent;
+	--vintage-story-rift-halo: transparent;
+	--vintage-story-ridge: #b8b5a0;
+	--vintage-story-ruin: #9c978a;
+	--vintage-story-ruin-dark: #7a7568;
+	--vintage-story-ivy: #6f8250;
+	--vintage-story-hill: #a3a067;
+	--vintage-story-wood: #b07a3a;
+	--vintage-story-wood-light: #d09a48;
+	--vintage-story-meadow: #8e9a52;
+	--vintage-story-path: #c4ab7c;
+	--vintage-story-birch: #f0ebdf;
+	--vintage-story-birch-mark: #3e3a34;
+	--vintage-story-leaf: #c99a3a;
+	--vintage-story-leaf-light: #e2bc56;
+	--vintage-story-stone: #a49e90;
+	--vintage-story-stone-dark: #7c766a;
+	--vintage-story-timber: #8e6a44;
+	--vintage-story-timber-dark: #5a4029;
+	--vintage-story-sail: #e8dcc0;
+	--vintage-story-thatch: #c8a45c;
+	--vintage-story-thatch-dark: #9a7a3a;
+	--vintage-story-straw: #d6b66a;
+	--vintage-story-daub: #e3d3b4;
+	--vintage-story-door: #4c3524;
+	--vintage-story-window: #3e3226;
+	--vintage-story-glow-halo: transparent;
+	--vintage-story-smoke: rgb(255 255 255 / 0.7);
+	--vintage-story-clay: #b8673e;
+	--vintage-story-clay-dark: #8c4a2c;
+	--vintage-story-fire: #e8742e;
+	--vintage-story-fire-core: #ffd274;
+	--vintage-story-fire-glow: transparent;
+	--vintage-story-rust: #9a5230;
+	--vintage-story-rust-dark: #6a3820;
+	--vintage-story-gear: #3d8079;
+	--vintage-story-gear-dark: #285a55;
+	--vintage-story-flax: #7c8a48;
+	--vintage-story-flax-flower: #7a9ad0;
+	--vintage-story-withy: #a6845a;
+	--vintage-story-flower: #f0e6f2;
+	--vintage-story-front: #4c5a2e;
+}
+.dark [data-game-theme="vintage-story"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#181320 38%,
+		#261828 60%,
+		#3a1e26 82%,
+		#4e2822 100%
+	);
+
+	--vintage-story-star: #eee2d8;
+	--vintage-story-cloud: rgb(200 110 90 / 0.12);
+	--vintage-story-sun: #efe6d6;
+	--vintage-story-halo: rgb(236 210 190 / 0.1);
+	--vintage-story-rift: rgb(236 120 70 / 0.6);
+	--vintage-story-rift-halo: rgb(236 120 70 / 0.26);
+	--vintage-story-ridge: #241c28;
+	--vintage-story-ruin: #2e2530;
+	--vintage-story-ruin-dark: #1a151c;
+	--vintage-story-ivy: #1c2a1e;
+	--vintage-story-hill: #1e1c1c;
+	--vintage-story-wood: #2e2018;
+	--vintage-story-wood-light: #3c2a1c;
+	--vintage-story-meadow: #1a1e16;
+	--vintage-story-path: #2e2820;
+	--vintage-story-birch: #8a8278;
+	--vintage-story-birch-mark: #1a1614;
+	--vintage-story-leaf: #3a2a18;
+	--vintage-story-leaf-light: #4e3820;
+	--vintage-story-stone: #3a3436;
+	--vintage-story-stone-dark: #262224;
+	--vintage-story-timber: #3e2e22;
+	--vintage-story-timber-dark: #241a12;
+	--vintage-story-sail: #6c6258;
+	--vintage-story-thatch: #4c3c24;
+	--vintage-story-thatch-dark: #33281a;
+	--vintage-story-straw: #54442a;
+	--vintage-story-daub: #4a4036;
+	--vintage-story-door: #140e0a;
+	--vintage-story-window: #ffbe5c;
+	--vintage-story-glow-halo: rgb(255 180 90 / 0.24);
+	--vintage-story-smoke: rgb(200 170 170 / 0.16);
+	--vintage-story-clay: #5a3424;
+	--vintage-story-clay-dark: #3e2418;
+	--vintage-story-fire: #ff7e34;
+	--vintage-story-fire-core: #ffd878;
+	--vintage-story-fire-glow: rgb(255 130 60 / 0.26);
+	--vintage-story-rust: #6a3420;
+	--vintage-story-rust-dark: #3e1e14;
+	--vintage-story-gear: #2f625d;
+	--vintage-story-gear-dark: #1a3a37;
+	--vintage-story-flax: #2a301e;
+	--vintage-story-flax-flower: #4a5c88;
+	--vintage-story-withy: #3e3024;
+	--vintage-story-flower: #8a7e88;
+	--vintage-story-front: #0e100b;
+}
+
+[data-game-theme="vintage-story"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.04;
+	letter-spacing: 0.01em;
+}
+
+/* A fired clay tile: rounded on top like a kiln arch, pressed in at the foot,
+   with a copper rivet set at each end. */
+[data-game-theme="vintage-story"] .game-button {
+	padding-inline: 2rem;
+	padding-bottom: 3px;
+	font-family: var(--game-display);
+	font-size: 20px;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	background-image:
+		radial-gradient(
+			circle at 13px 50%,
+			rgb(0 0 0 / 0.32) 0 2.5px,
+			transparent 3px
+		),
+		radial-gradient(
+			circle at calc(100% - 13px) 50%,
+			rgb(0 0 0 / 0.32) 0 2.5px,
+			transparent 3px
+		);
+	border-radius: 14px 14px 3px 3px;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 58%, black),
+		inset 0 2px 0 rgb(255 255 255 / 0.2);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="vintage-story"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 58%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.22);
+	transform: translateY(2px);
+}
+
+/* A strand of woven withy: a twisted cord of two strands crossing. */
+[data-game-theme="vintage-story"] .game-rule {
+	width: 100px;
+	height: 12px;
+	background: var(--primary);
+	mask:
+		repeating-linear-gradient(
+				60deg,
+				black 0 5px,
+				transparent 5px 10px
+			)
+			0 0 / 100% 6px no-repeat,
+		repeating-linear-gradient(
+				-60deg,
+				black 0 5px,
+				transparent 5px 10px
+			)
+			0 6px / 100% 6px no-repeat;
+}

@@ -1,0 +1,180 @@
+/*
+ * Theme of the Day of Defeat: Source page: sunlit stone, olive drab and a
+ * clear alpine sky. Day is noon in the square of a hill town, night the same
+ * square under the moon with a fire burning in the ruins.
+ */
+
+html:has([data-game-page="dods"]),
+[data-game-card="dods"] {
+	--background: #f4f2ea;
+	--foreground: #1b1d14;
+	--card: #e9e6da;
+	--card-foreground: #1b1d14;
+	--popover: #f4f2ea;
+	--popover-foreground: #1b1d14;
+	--primary: #4d6b2a;
+	--primary-foreground: #ffffff;
+	--secondary: #e3e0d2;
+	--secondary-foreground: #1b1d14;
+	--muted: #e6e3d7;
+	--muted-foreground: #55583f;
+	--accent: #e3e0d2;
+	--accent-foreground: #1b1d14;
+	--border: #d4d0bf;
+	--input: #c4bfaa;
+	--ring: #4d6b2a;
+}
+html.dark:has([data-game-page="dods"]),
+.dark [data-game-card="dods"] {
+	--background: #10120d;
+	--foreground: #ebebdf;
+	--card: #181b14;
+	--card-foreground: #ebebdf;
+	--popover: #181b14;
+	--popover-foreground: #ebebdf;
+	--primary: #a9c46a;
+	--primary-foreground: #141a08;
+	--secondary: #20241a;
+	--secondary-foreground: #ebebdf;
+	--muted: #1c2017;
+	--muted-foreground: #a7ab94;
+	--accent: #20241a;
+	--accent-foreground: #ebebdf;
+	--border: #2a2f22;
+	--input: #363c2c;
+	--ring: #a9c46a;
+}
+
+[data-game-theme="dods"] {
+	--game-display:
+		var(--font-game-dods), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e8eef0 34%,
+		#c9deec 66%,
+		#a8cae6 100%
+	);
+
+	--dds-star: transparent;
+	--dds-sun: #fffbea;
+	--dds-sun-halo: rgb(255 250 225 / 0.6);
+	--dds-cloud: rgb(255 255 255 / 0.85);
+	--dds-alp: #8fa2b4;
+	--dds-snow: #f7f9fb;
+	--dds-hill: #8c9a5c;
+	--dds-far: #c9c1a8;
+	--dds-paving: #cdc4ab;
+	--dds-paving-line: #b6ad93;
+	--dds-wall: #d8cfb7;
+	--dds-stone: #c6bda3;
+	--dds-stone-light: #e6dfcb;
+	--dds-stone-shade: #a59c83;
+	--dds-roof: #7a6f5d;
+	--dds-brick: #b0705a;
+	--dds-window: #3f3b31;
+	--dds-window-lit: #3f3b31;
+	--dds-door: #4f4534;
+	--dds-bell: #8a6a32;
+	--dds-sky-hole: #b9d4ea;
+	--dds-fire: transparent;
+	--dds-fire-halo: transparent;
+	--dds-smoke: #a7a69c;
+	--dds-water: #7fb0cf;
+	--dds-bag: #9a9264;
+	--dds-bag-front: #6e6a45;
+	--dds-steel: #3a3c34;
+	--dds-crate: #6f7a3e;
+	--dds-crate-dark: #4c5528;
+	--dds-rubble: #a99f86;
+}
+.dark [data-game-theme="dods"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#11140f 40%,
+		#152030 70%,
+		#1e3048 100%
+	);
+
+	--dds-star: #e8eef4;
+	--dds-sun: #eef1ea;
+	--dds-sun-halo: rgb(220 230 240 / 0.13);
+	--dds-cloud: rgb(150 170 200 / 0.14);
+	--dds-alp: #2a3a4e;
+	--dds-snow: #7d8ea4;
+	--dds-hill: #1c2419;
+	--dds-far: #2a2c24;
+	--dds-paving: #2c2c26;
+	--dds-paving-line: #23231e;
+	--dds-wall: #3d3b33;
+	--dds-stone: #36352e;
+	--dds-stone-light: #4a4840;
+	--dds-stone-shade: #282822;
+	--dds-roof: #22211c;
+	--dds-brick: #5a3428;
+	--dds-window: #14140f;
+	--dds-window-lit: #ffbe5e;
+	--dds-door: #121210;
+	--dds-bell: #6a5226;
+	--dds-sky-hole: #1b2a3e;
+	--dds-fire: #ff8a3a;
+	--dds-fire-halo: rgb(255 140 60 / 0.3);
+	--dds-smoke: #2d3138;
+	--dds-water: #4a6a84;
+	--dds-bag: #3c3b2a;
+	--dds-bag-front: #1c1c14;
+	--dds-steel: #0e0f0c;
+	--dds-crate: #2c3220;
+	--dds-crate-dark: #1c2014;
+	--dds-rubble: #26251f;
+}
+
+[data-game-theme="dods"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.04;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* An ammunition box lid: a lit top edge, a latch band at either end. */
+[data-game-theme="dods"] .game-button {
+	padding-inline: 1.9rem;
+	font-family: var(--game-display);
+	font-size: 16px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	background-image: linear-gradient(
+		to right,
+		color-mix(in oklch, var(--primary) 70%, black) 0 7px,
+		transparent 7px calc(100% - 7px),
+		color-mix(in oklch, var(--primary) 70%, black) calc(100% - 7px)
+	);
+	border-radius: 4px;
+	box-shadow:
+		inset 0 3px 0 rgb(255 255 255 / 0.2),
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 60%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="dods"] .game-button:active {
+	box-shadow:
+		inset 0 3px 0 rgb(0 0 0 / 0.2),
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 60%, black);
+	transform: translateY(2px);
+}
+
+/* A strip of rank chevrons. */
+[data-game-theme="dods"] .game-rule {
+	width: 96px;
+	height: 10px;
+	background:
+		linear-gradient(135deg, var(--primary) 35%, transparent 35%) 0 0 / 12px
+			10px repeat-x,
+		linear-gradient(225deg, var(--primary) 35%, transparent 35%) 0 0 / 12px
+			10px repeat-x;
+}

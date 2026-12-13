@@ -1,0 +1,241 @@
+/*
+ * Theme of the Mindustry page: the warm yellow of the core and the menus on
+ * dark slate. Day is a dusty plain under a pale sun, night the same base with
+ * the core, the turret lamps and the power lasers glowing.
+ */
+
+html:has([data-game-page="mindustry"]),
+[data-game-card="mindustry"] {
+	--background: #f2efe6;
+	--foreground: #1b1f27;
+	--card: #e8e4d8;
+	--card-foreground: #1b1f27;
+	--popover: #f2efe6;
+	--popover-foreground: #1b1f27;
+	--primary: #8a6400;
+	--primary-foreground: #ffffff;
+	--secondary: #e4dfd1;
+	--secondary-foreground: #1b1f27;
+	--muted: #e7e3d7;
+	--muted-foreground: #5a5f68;
+	--accent: #e4dfd1;
+	--accent-foreground: #1b1f27;
+	--border: #d3cdbd;
+	--input: #c4bdab;
+	--ring: #8a6400;
+}
+html.dark:has([data-game-page="mindustry"]),
+.dark [data-game-card="mindustry"] {
+	--background: #14171c;
+	--foreground: #ece8dc;
+	--card: #1c2027;
+	--card-foreground: #ece8dc;
+	--popover: #1c2027;
+	--popover-foreground: #ece8dc;
+	--primary: #ffd37f;
+	--primary-foreground: #1a1608;
+	--secondary: #222731;
+	--secondary-foreground: #ece8dc;
+	--muted: #1f232b;
+	--muted-foreground: #a6a69e;
+	--accent: #222731;
+	--accent-foreground: #ece8dc;
+	--border: #2c323d;
+	--input: #3a414e;
+	--ring: #ffd37f;
+}
+
+[data-game-theme="mindustry"] {
+	--game-display:
+		var(--font-game-mindustry), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#eee8d8 40%,
+		#e9dcbd 64%,
+		#e3cd9f 84%,
+		#d9bd8a 100%
+	);
+
+	--mdy-star: transparent;
+	--mdy-cloud: rgb(255 250 238 / 0.72);
+	--mdy-sun: #fff3cf;
+	--mdy-halo: rgb(255 228 160 / 0.42);
+	--mdy-sun-mark: transparent;
+	--mdy-ridge-far: #b9ab92;
+	--mdy-ridge: #9d8e75;
+	--mdy-ridge-light: #d4c8b0;
+	--mdy-flyer: #c8463c;
+	--mdy-flyer-light: #e98a7e;
+	--mdy-flyer-dark: #7e2a24;
+	--mdy-tracer: #c98a10;
+	--mdy-floor: #c9bea4;
+	--mdy-floor-dark: #bdb196;
+	--mdy-sand: #ab9d80;
+	--mdy-copper: #d0773e;
+	--mdy-lead: #8b7da8;
+	--mdy-titanium: #7f97c8;
+	--mdy-coal: #44434a;
+	--mdy-scrap: #8a8070;
+	--mdy-plate: #a7a8a4;
+	--mdy-plate-dark: #85867f;
+	--mdy-block: #8e939b;
+	--mdy-block-side: #636871;
+	--mdy-block-dark: #555a63;
+	--mdy-block-light: #b6bac1;
+	--mdy-team: #e3a12a;
+	--mdy-team-dark: #b07818;
+	--mdy-glow: #ffe2a0;
+	--mdy-glow-halo: rgb(255 214 130 / 0.3);
+	--mdy-lamp: #c8cbd0;
+	--mdy-laser: rgb(214 160 40 / 0.55);
+	--mdy-laser-halo: transparent;
+	--mdy-belt: #6d717a;
+	--mdy-belt-rail: #474b53;
+	--mdy-belt-mark: #a7abb3;
+	--mdy-turret: #a5abb3;
+	--mdy-turret-dark: #6c717a;
+	--mdy-barrel: #474b53;
+	--mdy-solar: #3f5f93;
+	--mdy-solar-light: #6d8fc4;
+	--mdy-copper-wall: #c9824a;
+	--mdy-copper-wall-side: #8f562c;
+	--mdy-copper-wall-light: #e5a774;
+	--mdy-titanium-wall: #9aa9c6;
+	--mdy-titanium-wall-side: #66738f;
+	--mdy-titanium-wall-light: #c2cee4;
+	--mdy-rock: #a0947f;
+	--mdy-rock-side: #776c5b;
+	--mdy-front: #3b3630;
+	--mdy-front-light: #5a5248;
+	--mdy-shadow: rgb(60 44 24 / 0.2);
+}
+.dark [data-game-theme="mindustry"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#161a21 40%,
+		#1b212b 64%,
+		#232a36 84%,
+		#2c3442 100%
+	);
+
+	--mdy-star: #e3e7ee;
+	--mdy-cloud: rgb(170 186 212 / 0.12);
+	--mdy-sun: #e6e9ee;
+	--mdy-halo: rgb(190 205 230 / 0.12);
+	--mdy-sun-mark: #c3c9d3;
+	--mdy-ridge-far: #232831;
+	--mdy-ridge: #1b1f27;
+	--mdy-ridge-light: #333a46;
+	--mdy-flyer: #ff5a4e;
+	--mdy-flyer-light: #ffa092;
+	--mdy-flyer-dark: #8a2620;
+	--mdy-tracer: #ffd37f;
+	--mdy-floor: #2a2e35;
+	--mdy-floor-dark: #24272d;
+	--mdy-sand: #212328;
+	--mdy-copper: #b56f3e;
+	--mdy-lead: #6f6690;
+	--mdy-titanium: #6880b0;
+	--mdy-coal: #121317;
+	--mdy-scrap: #3a3833;
+	--mdy-plate: #3b4048;
+	--mdy-plate-dark: #282c32;
+	--mdy-block: #4f555e;
+	--mdy-block-side: #33373e;
+	--mdy-block-dark: #25282e;
+	--mdy-block-light: #666d77;
+	--mdy-team: #ffd37f;
+	--mdy-team-dark: #c99a3a;
+	--mdy-glow: #ffe9b0;
+	--mdy-glow-halo: rgb(255 211 127 / 0.34);
+	--mdy-lamp: #ffd37f;
+	--mdy-laser: #ffd37f;
+	--mdy-laser-halo: rgb(255 211 127 / 0.22);
+	--mdy-belt: #3e434b;
+	--mdy-belt-rail: #24272c;
+	--mdy-belt-mark: #ffd37f;
+	--mdy-turret: #5d636c;
+	--mdy-turret-dark: #383c43;
+	--mdy-barrel: #22252a;
+	--mdy-solar: #24365a;
+	--mdy-solar-light: #3a5684;
+	--mdy-copper-wall: #8f5a33;
+	--mdy-copper-wall-side: #5c3920;
+	--mdy-copper-wall-light: #b07345;
+	--mdy-titanium-wall: #5b6680;
+	--mdy-titanium-wall-side: #3a4256;
+	--mdy-titanium-wall-light: #7884a0;
+	--mdy-rock: #363a41;
+	--mdy-rock-side: #23262b;
+	--mdy-front: #0b0c0f;
+	--mdy-front-light: #1d2026;
+	--mdy-shadow: rgb(0 0 0 / 0.34);
+}
+
+[data-game-theme="mindustry"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 0.96;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* A menu block: corners cut in pixel steps, a darker lower edge. */
+[data-game-theme="mindustry"] .game-button {
+	padding-inline: 1.8rem;
+	padding-bottom: 3px;
+	font-family: var(--game-display);
+	font-size: 24px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 60%, black),
+		inset 0 3px 0 rgb(255 255 255 / 0.2);
+	clip-path: polygon(
+		4px 0,
+		calc(100% - 4px) 0,
+		calc(100% - 4px) 4px,
+		100% 4px,
+		100% calc(100% - 4px),
+		calc(100% - 4px) calc(100% - 4px),
+		calc(100% - 4px) 100%,
+		4px 100%,
+		4px calc(100% - 4px),
+		0 calc(100% - 4px),
+		0 4px,
+		4px 4px
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="mindustry"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 60%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.24);
+	transform: translateY(2px);
+}
+
+/* A short conveyor carrying items, between its two rails. */
+[data-game-theme="mindustry"] .game-rule {
+	width: 104px;
+	height: 14px;
+	background:
+		linear-gradient(
+			to bottom,
+			var(--mdy-belt-rail) 0 3px,
+			transparent 3px 11px,
+			var(--mdy-belt-rail) 11px
+		),
+		repeating-linear-gradient(
+			to right,
+			var(--primary) 0 8px,
+			transparent 8px 16px
+		),
+		var(--mdy-belt);
+}

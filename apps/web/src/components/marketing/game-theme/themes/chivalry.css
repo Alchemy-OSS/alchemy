@@ -1,0 +1,213 @@
+/*
+ * Theme of the Chivalry page: royal blue and gold on parchment, with the red
+ * of the besiegers. Day is a clear summer siege, night the same castle lit by
+ * torches and the glow of a burning village.
+ */
+
+html:has([data-game-page="chivalry"]),
+[data-game-card="chivalry"] {
+	--background: #f4eedf;
+	--foreground: #1b1a2a;
+	--card: #ece4d0;
+	--card-foreground: #1b1a2a;
+	--popover: #f4eedf;
+	--popover-foreground: #1b1a2a;
+	--primary: #1f3f8a;
+	--primary-foreground: #ffffff;
+	--secondary: #e7dec8;
+	--secondary-foreground: #1b1a2a;
+	--muted: #e9e1cc;
+	--muted-foreground: #5e5646;
+	--accent: #e7dec8;
+	--accent-foreground: #1b1a2a;
+	--border: #d8ccb2;
+	--input: #c9bb9c;
+	--ring: #1f3f8a;
+}
+html.dark:has([data-game-page="chivalry"]),
+.dark [data-game-card="chivalry"] {
+	--background: #10121c;
+	--foreground: #efe7d4;
+	--card: #181a27;
+	--card-foreground: #efe7d4;
+	--popover: #181a27;
+	--popover-foreground: #efe7d4;
+	--primary: #e6b84a;
+	--primary-foreground: #1a1405;
+	--secondary: #1f2131;
+	--secondary-foreground: #efe7d4;
+	--muted: #1c1e2c;
+	--muted-foreground: #ada590;
+	--accent: #1f2131;
+	--accent-foreground: #efe7d4;
+	--border: #2a2c3e;
+	--input: #363950;
+	--ring: #e6b84a;
+}
+
+[data-game-theme="chivalry"] {
+	--game-display:
+		var(--font-game-chivalry), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#ece9dc 36%,
+		#dce4e2 60%,
+		#c8d9e2 80%,
+		#b6cede 100%
+	);
+
+	--chv-star: transparent;
+	--chv-cloud: rgb(255 252 242 / 0.78);
+	--chv-sun: #fff6d8;
+	--chv-halo: rgb(255 240 190 / 0.5);
+	--chv-moon-mark: transparent;
+	--chv-bird: #3a3a48;
+	--chv-hill-far: #a3b6bf;
+	--chv-hill: #8aa092;
+	--chv-forest: #5f7d68;
+	--chv-village: #a2917a;
+	--chv-village-roof: #7a5a48;
+	--chv-fire: #e0662a;
+	--chv-fire-core: #ffcf6a;
+	--chv-fire-glow: rgb(240 120 50 / 0.08);
+	--chv-smoke: rgb(84 78 76 / 0.32);
+	--chv-field: #a9a96a;
+	--chv-field-light: #c6c180;
+	--chv-mound: #8c9a5c;
+	--chv-path: #c2a878;
+	--chv-near: #7f8a4c;
+	--chv-stone: #cbc1ab;
+	--chv-stone-light: #e0d8c4;
+	--chv-stone-dark: #9a8f7b;
+	--chv-slit: #3b3530;
+	--chv-glow: transparent;
+	--chv-gate: #5a3e2a;
+	--chv-iron: #3a3634;
+	--chv-blue: #1f3f8a;
+	--chv-gold: #d4a43a;
+	--chv-red: #a8231e;
+	--chv-wood: #8a6440;
+	--chv-wood-dark: #5a3f26;
+	--chv-ladder: #6e4c2e;
+	--chv-rope: #b39c70;
+	--chv-boulder: #6f6a60;
+	--chv-tent: #efe4c8;
+	--chv-tent-stripe: #a8231e;
+	--chv-torch: #f08a2a;
+	--chv-torch-halo: transparent;
+	--chv-front: #2e2c20;
+	--chv-ink: #1d1a18;
+}
+.dark [data-game-theme="chivalry"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#121528 38%,
+		#1a1c34 60%,
+		#2c2238 80%,
+		#4a2628 100%
+	);
+
+	--chv-star: #e8e6f2;
+	--chv-cloud: rgb(150 160 200 / 0.12);
+	--chv-sun: #e9ecf2;
+	--chv-halo: rgb(190 200 230 / 0.12);
+	--chv-moon-mark: #c4cad6;
+	--chv-bird: transparent;
+	--chv-hill-far: #222639;
+	--chv-hill: #191d2c;
+	--chv-forest: #121624;
+	--chv-village: #1c1820;
+	--chv-village-roof: #261c20;
+	--chv-fire: #ff6a2a;
+	--chv-fire-core: #ffd27a;
+	--chv-fire-glow: rgb(255 110 50 / 0.18);
+	--chv-smoke: rgb(130 80 76 / 0.3);
+	--chv-field: #1d2121;
+	--chv-field-light: #282c27;
+	--chv-mound: #1b1f22;
+	--chv-path: #2e2a25;
+	--chv-near: #15181a;
+	--chv-stone: #4a4a58;
+	--chv-stone-light: #5d5d6d;
+	--chv-stone-dark: #32323e;
+	--chv-slit: #111117;
+	--chv-glow: #ffb44a;
+	--chv-gate: #2a1e16;
+	--chv-iron: #0f0f13;
+	--chv-blue: #2c4c9e;
+	--chv-gold: #c99a3a;
+	--chv-red: #8e2622;
+	--chv-wood: #4c3828;
+	--chv-wood-dark: #2c2018;
+	--chv-ladder: #8a6848;
+	--chv-rope: #6e6250;
+	--chv-boulder: #3a3a40;
+	--chv-tent: #4c4540;
+	--chv-tent-stripe: #6e1e1c;
+	--chv-torch: #ffa040;
+	--chv-torch-halo: rgb(255 160 70 / 0.16);
+	--chv-front: #07080c;
+	--chv-ink: #050608;
+}
+
+[data-game-theme="chivalry"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 800;
+	line-height: 1.08;
+	letter-spacing: 0.03em;
+}
+
+/* A herald's plate: notched corners and a fine gilt border inside. */
+[data-game-theme="chivalry"] .game-button {
+	padding-inline: 2rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	background-image: linear-gradient(
+		to bottom,
+		rgb(255 255 255 / 0.14),
+		transparent 50%,
+		rgb(0 0 0 / 0.14)
+	);
+	border-radius: 0;
+	box-shadow:
+		inset 0 0 0 3px color-mix(in oklch, var(--primary) 70%, black),
+		inset 0 0 0 4px rgb(255 255 255 / 0.32),
+		inset 0 -6px 0 color-mix(in oklch, var(--primary) 70%, black);
+	clip-path: polygon(
+		6px 0,
+		calc(100% - 6px) 0,
+		100% 6px,
+		100% calc(100% - 6px),
+		calc(100% - 6px) 100%,
+		6px 100%,
+		0 calc(100% - 6px),
+		0 6px
+	);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="chivalry"] .game-button:active {
+	box-shadow:
+		inset 0 0 0 3px color-mix(in oklch, var(--primary) 70%, black),
+		inset 0 4px 0 rgb(0 0 0 / 0.24);
+	transform: translateY(2px);
+}
+
+/* A run of battlements: merlons standing on a band of wall. */
+[data-game-theme="chivalry"] .game-rule {
+	width: 98px;
+	height: 14px;
+	background:
+		linear-gradient(var(--primary) 0 0) bottom / 100% 7px no-repeat,
+		repeating-linear-gradient(
+				to right,
+				var(--primary) 0 10px,
+				transparent 10px 18px
+			)
+			top / 100% 7px no-repeat;
+}

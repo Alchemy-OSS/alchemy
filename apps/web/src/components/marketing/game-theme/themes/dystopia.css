@@ -1,0 +1,200 @@
+/*
+ * Theme of the Dystopia page: cyberspace cyan and street-neon magenta over a
+ * megacity. Day is a smoggy daybreak with the signs dimmed, night is rain
+ * with the neon, the windows and the lattice of cyberspace lit.
+ */
+
+html:has([data-game-page="dystopia"]),
+[data-game-card="dystopia"] {
+	--background: #eef1f5;
+	--foreground: #0f1520;
+	--card: #e3e8ef;
+	--card-foreground: #0f1520;
+	--popover: #eef1f5;
+	--popover-foreground: #0f1520;
+	--primary: #b0127a;
+	--primary-foreground: #ffffff;
+	--secondary: #dce3ec;
+	--secondary-foreground: #0f1520;
+	--muted: #e0e6ee;
+	--muted-foreground: #4b5869;
+	--accent: #dce3ec;
+	--accent-foreground: #0f1520;
+	--border: #cbd4e0;
+	--input: #bac5d3;
+	--ring: #b0127a;
+}
+html.dark:has([data-game-page="dystopia"]),
+.dark [data-game-card="dystopia"] {
+	--background: #080b12;
+	--foreground: #e3ecf5;
+	--card: #0f1520;
+	--card-foreground: #e3ecf5;
+	--popover: #0f1520;
+	--popover-foreground: #e3ecf5;
+	--primary: #2ee6e6;
+	--primary-foreground: #041419;
+	--secondary: #141c29;
+	--secondary-foreground: #e3ecf5;
+	--muted: #121925;
+	--muted-foreground: #93a4b8;
+	--accent: #141c29;
+	--accent-foreground: #e3ecf5;
+	--border: #1c2636;
+	--input: #263347;
+	--ring: #2ee6e6;
+}
+
+[data-game-theme="dystopia"] {
+	--game-display:
+		var(--font-game-dystopia), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e6e5ed 40%,
+		#e8d2d6 64%,
+		#ecbcaf 84%,
+		#e7a18b 100%
+	);
+
+	--dys-star: transparent;
+	--dys-net: rgb(10 107 128 / 0.14);
+	--dys-packet: rgb(10 107 128 / 0.45);
+	--dys-halo: rgb(255 226 206 / 0.55);
+	--dys-sun: #fff1e2;
+	--dys-haze: rgb(255 244 240 / 0.6);
+	--dys-far: #c9c0cd;
+	--dys-far-window: #d9d2dc;
+	--dys-mid: #948ca0;
+	--dys-mid-light: #aaa3b4;
+	--dys-window: #bcb5c6;
+	--dys-neon: #c65686;
+	--dys-neon-alt: #2f98ab;
+	--dys-neon-halo: transparent;
+	--dys-front: #24202e;
+	--dys-tower: #6f6b81;
+	--dys-tower-light: #86829b;
+	--dys-tower-edge: #4d4a5e;
+	--dys-beacon: #e2453b;
+	--dys-beacon-halo: rgb(226 69 59 / 0.2);
+	--dys-car: #3b3848;
+	--dys-car-light: #a9bac9;
+	--dys-rail: #4a4658;
+	--dys-train: #d9d7df;
+	--dys-train-window: #5c6a7e;
+	--dys-rain: rgb(70 72 96 / 0.12);
+	--dys-street: #4b4656;
+	--dys-street-light: #6b6577;
+	--dys-puddle: #7d7890;
+	--dys-steam: rgb(255 255 255 / 0.6);
+	--dys-screen-halo: transparent;
+	--dys-terminal: #3d3a4a;
+	--dys-screen: #86c6d0;
+	--dys-terminal-key: #6b6880;
+	--dys-cable: #2e2a38;
+	--dys-lamp: #e8e2d0;
+	--dys-lamp-halo: transparent;
+}
+.dark [data-game-theme="dystopia"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0b0f1a 40%,
+		#131a2e 64%,
+		#1e1c3a 82%,
+		#2c1f44 100%
+	);
+
+	--dys-star: #b9c8e8;
+	--dys-net: rgb(63 216 234 / 0.22);
+	--dys-packet: #7ff4ff;
+	--dys-halo: rgb(180 200 255 / 0.1);
+	--dys-sun: #d9e0ee;
+	--dys-haze: rgb(140 120 190 / 0.18);
+	--dys-far: #161b2e;
+	--dys-far-window: #ffb35a;
+	--dys-mid: #10141f;
+	--dys-mid-light: #1a2030;
+	--dys-window: #ffd27a;
+	--dys-neon: #ff3d8b;
+	--dys-neon-alt: #3fe6f2;
+	--dys-neon-halo: rgb(255 61 139 / 0.16);
+	--dys-front: #05060a;
+	--dys-tower: #1a1f33;
+	--dys-tower-light: #252b44;
+	--dys-tower-edge: #3a4260;
+	--dys-beacon: #ff4a3d;
+	--dys-beacon-halo: rgb(255 74 61 / 0.3);
+	--dys-car: #20253a;
+	--dys-car-light: #7ff4ff;
+	--dys-rail: #141826;
+	--dys-train: #2c3247;
+	--dys-train-window: #ffe6a0;
+	--dys-rain: rgb(160 190 255 / 0.28);
+	--dys-street: #0c0e16;
+	--dys-street-light: #1b1f2c;
+	--dys-puddle: #1a2238;
+	--dys-steam: rgb(170 190 230 / 0.18);
+	--dys-screen-halo: rgb(63 230 242 / 0.22);
+	--dys-terminal: #1b1e2b;
+	--dys-screen: #3fe6f2;
+	--dys-terminal-key: #33405a;
+	--dys-cable: #2a2f44;
+	--dys-lamp: #ffe3a0;
+	--dys-lamp-halo: rgb(255 220 150 / 0.22);
+}
+
+[data-game-theme="dystopia"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.08;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* A jack-in plug: square, a neon block offset behind it like a glitch. */
+[data-game-theme="dystopia"] .game-button {
+	padding-inline: 1.6rem;
+	font-family: var(--game-display);
+	font-size: 15px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+	background-image: linear-gradient(
+		225deg,
+		var(--background) 0 8px,
+		transparent 8px
+	);
+	border-radius: 0;
+	box-shadow:
+		4px 4px 0 var(--dys-neon),
+		inset 0 0 0 2px color-mix(in oklch, var(--primary) 70%, white);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="dystopia"] .game-button:active {
+	box-shadow:
+		1px 1px 0 var(--dys-neon),
+		inset 0 0 0 2px color-mix(in oklch, var(--primary) 70%, white);
+	transform: translate(3px, 3px);
+}
+
+/* A burst of data: packets of different lengths on the line. */
+[data-game-theme="dystopia"] .game-rule {
+	width: 112px;
+	height: 6px;
+	background: linear-gradient(
+		to right,
+		var(--primary) 0 44px,
+		transparent 44px 50px,
+		var(--dys-neon) 50px 66px,
+		transparent 66px 72px,
+		var(--primary) 72px 82px,
+		transparent 82px 88px,
+		var(--dys-neon) 88px 94px,
+		transparent 94px 100px,
+		var(--primary) 100px 104px
+	);
+}

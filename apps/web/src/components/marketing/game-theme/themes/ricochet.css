@@ -1,0 +1,165 @@
+/*
+ * Theme of the Ricochet page: a void with neon orange and electric blue
+ * edges. Day is a pale haze with the platforms lit softly, night the black
+ * void with the edges, pads and discs glowing.
+ */
+
+html:has([data-game-page="ricochet"]),
+[data-game-card="ricochet"] {
+	--background: #f0f3f7;
+	--foreground: #13161c;
+	--card: #e5e9ef;
+	--card-foreground: #13161c;
+	--popover: #f0f3f7;
+	--popover-foreground: #13161c;
+	--primary: #c2410c;
+	--primary-foreground: #ffffff;
+	--secondary: #dfe4eb;
+	--secondary-foreground: #13161c;
+	--muted: #e2e6ec;
+	--muted-foreground: #4b5361;
+	--accent: #dfe4eb;
+	--accent-foreground: #13161c;
+	--border: #ccd3dd;
+	--input: #bcc5d2;
+	--ring: #c2410c;
+}
+html.dark:has([data-game-page="ricochet"]),
+.dark [data-game-card="ricochet"] {
+	--background: #07080d;
+	--foreground: #e6eaf2;
+	--card: #0f1118;
+	--card-foreground: #e6eaf2;
+	--popover: #0f1118;
+	--popover-foreground: #e6eaf2;
+	--primary: #3ca0ff;
+	--primary-foreground: #04101f;
+	--secondary: #161924;
+	--secondary-foreground: #e6eaf2;
+	--muted: #131620;
+	--muted-foreground: #9aa3b5;
+	--accent: #161924;
+	--accent-foreground: #e6eaf2;
+	--border: #1f2431;
+	--input: #2a3040;
+	--ring: #3ca0ff;
+}
+
+[data-game-theme="ricochet"] {
+	--game-display:
+		var(--font-game-ricochet), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e6ebf3 40%,
+		#d6dfec 75%,
+		#c8d4e6 100%
+	);
+
+	--ricochet-star: transparent;
+	--ricochet-nebula: rgb(255 255 255 / 0.14);
+	--ricochet-nebula-alt: rgb(255 228 210 / 0.16);
+	--ricochet-grid: rgb(31 95 191 / 0.16);
+	--ricochet-haze: rgb(240 243 247 / 0.26);
+	--ricochet-top: #dfe4ec;
+	--ricochet-side: #b8c1cf;
+	--ricochet-tile: #c7cfdb;
+	--ricochet-blue: #1f5fbf;
+	--ricochet-blue-halo: transparent;
+	--ricochet-orange: #c2410c;
+	--ricochet-orange-halo: transparent;
+	--ricochet-pad: #c2410c;
+	--ricochet-beam: rgb(194 65 12 / 0.12);
+	--ricochet-arc: #6b7a93;
+	--ricochet-trail: rgb(31 95 191 / 0.3);
+	--ricochet-disc: #1f5fbf;
+	--ricochet-disc-core: #eef4ff;
+	--ricochet-disc-halo: rgb(31 95 191 / 0.12);
+}
+.dark [data-game-theme="ricochet"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#080a12 40%,
+		#0c1020 75%,
+		#121833 100%
+	);
+
+	--ricochet-star: #dbe4ff;
+	--ricochet-nebula: rgb(60 110 255 / 0.05);
+	--ricochet-nebula-alt: rgb(255 110 40 / 0.045);
+	--ricochet-grid: rgb(60 160 255 / 0.2);
+	--ricochet-haze: rgb(7 8 13 / 0.3);
+	--ricochet-top: #121620;
+	--ricochet-side: #0a0c13;
+	--ricochet-tile: #1c2232;
+	--ricochet-blue: #3ca0ff;
+	--ricochet-blue-halo: rgb(60 160 255 / 0.22);
+	--ricochet-orange: #ff7a2a;
+	--ricochet-orange-halo: rgb(255 122 42 / 0.22);
+	--ricochet-pad: #ff8a3c;
+	--ricochet-beam: rgb(255 138 60 / 0.16);
+	--ricochet-arc: #4a5d80;
+	--ricochet-trail: rgb(60 160 255 / 0.35);
+	--ricochet-disc: #6cc0ff;
+	--ricochet-disc-core: #e8f5ff;
+	--ricochet-disc-halo: rgb(60 160 255 / 0.25);
+}
+
+[data-game-theme="ricochet"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.06;
+	letter-spacing: 0.01em;
+}
+
+/* A rounded pad of light: a pill with a ring glowing just outside it. */
+[data-game-theme="ricochet"] .game-button {
+	padding-inline: 1.8rem;
+	font-family: var(--game-display);
+	font-size: 18px;
+	font-weight: 400;
+	letter-spacing: 0.03em;
+	border-radius: 999px;
+	box-shadow:
+		0 0 0 3px var(--background),
+		0 0 0 5px var(--primary),
+		0 0 18px color-mix(in oklch, var(--primary) 45%, transparent);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="ricochet"] .game-button:active {
+	box-shadow:
+		0 0 0 2px var(--background),
+		0 0 0 4px var(--primary),
+		0 0 8px color-mix(in oklch, var(--primary) 45%, transparent);
+	transform: scale(0.98);
+}
+
+/* A disc in flight: a ring at the head of a fading trail. */
+[data-game-theme="ricochet"] .game-rule {
+	width: 96px;
+	height: 12px;
+	background:
+		radial-gradient(
+			circle at calc(100% - 6px) 50%,
+			var(--background) 0 2px,
+			var(--primary) 3px 6px,
+			transparent 6.5px
+		),
+		linear-gradient(
+			to right,
+			transparent 0,
+			color-mix(in oklch, var(--primary) 70%, transparent) calc(100% - 12px),
+			transparent calc(100% - 12px)
+		);
+	background-repeat: no-repeat;
+	background-size:
+		100% 100%,
+		100% 4px;
+	background-position:
+		0 0,
+		0 50%;
+}

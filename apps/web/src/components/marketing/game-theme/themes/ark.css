@@ -1,0 +1,247 @@
+/*
+ * Theme of the ARK page: jungle green and azure water under the teal light of
+ * the survivor's interface. Day is a bright tropical morning on the beach,
+ * night a warm dark when the obelisks, the supply beam and the hut glow.
+ */
+
+html:has([data-game-page="ark"]),
+[data-game-card="ark"] {
+	--background: #eef6f4;
+	--foreground: #0c1f24;
+	--card: #e3efec;
+	--card-foreground: #0c1f24;
+	--popover: #eef6f4;
+	--popover-foreground: #0c1f24;
+	--primary: #0a6c84;
+	--primary-foreground: #ffffff;
+	--secondary: #dbe9e6;
+	--secondary-foreground: #0c1f24;
+	--muted: #dfece9;
+	--muted-foreground: #46605f;
+	--accent: #dbe9e6;
+	--accent-foreground: #0c1f24;
+	--border: #c6dad6;
+	--input: #b3cbc6;
+	--ring: #0a6c84;
+}
+html.dark:has([data-game-page="ark"]),
+.dark [data-game-card="ark"] {
+	--background: #071419;
+	--foreground: #e2f1f0;
+	--card: #0d1e24;
+	--card-foreground: #e2f1f0;
+	--popover: #0d1e24;
+	--popover-foreground: #e2f1f0;
+	--primary: #3fc6e0;
+	--primary-foreground: #04191f;
+	--secondary: #11262d;
+	--secondary-foreground: #e2f1f0;
+	--muted: #0f2329;
+	--muted-foreground: #8fb0b2;
+	--accent: #11262d;
+	--accent-foreground: #e2f1f0;
+	--border: #183139;
+	--input: #213f48;
+	--ring: #3fc6e0;
+}
+
+[data-game-theme="ark"] {
+	--game-display:
+		var(--font-game-ark), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#ddf0f2 38%,
+		#bfe5ee 62%,
+		#a4d9e8 82%,
+		#cfeee4 100%
+	);
+
+	--ark-star: transparent;
+	--ark-cloud: rgb(255 255 255 / 0.78);
+	--ark-sun: #fff6d4;
+	--ark-halo: rgb(255 244 196 / 0.5);
+	--ark-flyer: #3d5a5c;
+	--ark-peak-far: #a9c8cf;
+	--ark-snow: #f6fbfb;
+	--ark-peak: #7d9c8e;
+	--ark-rock: #8b8a7c;
+	--ark-rock-light: #b2ae9c;
+	--ark-lava: #e6763a;
+	--ark-smoke: rgb(255 255 255 / 0.74);
+	--ark-hill-far: #8fc1a0;
+	--ark-hill: #6aa883;
+	--ark-obelisk: #4a5a66;
+	--ark-obelisk-light: #6e8290;
+	--ark-rune-red: #e2584a;
+	--ark-rune-green: #48c47a;
+	--ark-rune-blue: #3aa8e8;
+	--ark-halo-red: rgb(226 88 74 / 0.14);
+	--ark-halo-green: rgb(72 196 122 / 0.14);
+	--ark-halo-blue: rgb(58 168 232 / 0.16);
+	--ark-beam-red: rgb(226 88 74 / 0.22);
+	--ark-beam-green: rgb(72 196 122 / 0.22);
+	--ark-beam-blue: rgb(58 168 232 / 0.24);
+	--ark-sea: #2d9cbf;
+	--ark-sea-light: #7cd0e2;
+	--ark-shallow: #5cc6c9;
+	--ark-glint: #fdf4cf;
+	--ark-foam: #f4fbf6;
+	--ark-beast: #6f7d6e;
+	--ark-beast-dark: #55624f;
+	--ark-beast-light: #93a08c;
+	--ark-ink: #17221f;
+	--ark-jungle: #2f7a4c;
+	--ark-jungle-light: #4f9d5a;
+	--ark-trunk: #8a6a48;
+	--ark-trunk-dark: #5c4430;
+	--ark-palm: #3f8f4e;
+	--ark-palm-light: #6cb55c;
+	--ark-sand: #ead7a2;
+	--ark-sand-dark: #cdb47d;
+	--ark-wood: #a27449;
+	--ark-wood-dark: #6b4a2c;
+	--ark-thatch: #c9a55e;
+	--ark-thatch-dark: #9c7d3e;
+	--ark-window: #4a3320;
+	--ark-glow-halo: transparent;
+	--ark-fire: #ef7d2f;
+	--ark-fire-core: #ffd978;
+	--ark-fire-glow: transparent;
+	--ark-crate: #3d6f8c;
+	--ark-crate-dark: #2a5068;
+	--ark-drop-beam: rgb(255 234 150 / 0.22);
+	--ark-drop-core: #fff1b8;
+	--ark-drop-halo: rgb(255 234 150 / 0.3);
+	--ark-fern: #3d8a48;
+	--ark-front: #1d4a33;
+}
+.dark [data-game-theme="ark"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0a1c24 40%,
+		#0e2a34 64%,
+		#123a44 84%,
+		#174a4c 100%
+	);
+
+	--ark-star: #e4f2f2;
+	--ark-cloud: rgb(150 200 210 / 0.1);
+	--ark-sun: #eef3ea;
+	--ark-halo: rgb(200 230 230 / 0.12);
+	--ark-flyer: #08161b;
+	--ark-peak-far: #16313a;
+	--ark-snow: #557a84;
+	--ark-peak: #13282b;
+	--ark-rock: #2c3534;
+	--ark-rock-light: #3e4a48;
+	--ark-lava: #ff7a36;
+	--ark-smoke: rgb(170 200 205 / 0.16);
+	--ark-hill-far: #12302c;
+	--ark-hill: #0e2723;
+	--ark-obelisk: #1d262d;
+	--ark-obelisk-light: #2f3c46;
+	--ark-rune-red: #ff6a58;
+	--ark-rune-green: #5cf09a;
+	--ark-rune-blue: #52c8ff;
+	--ark-halo-red: rgb(255 106 88 / 0.26);
+	--ark-halo-green: rgb(92 240 154 / 0.24);
+	--ark-halo-blue: rgb(82 200 255 / 0.28);
+	--ark-beam-red: rgb(255 106 88 / 0.32);
+	--ark-beam-green: rgb(92 240 154 / 0.3);
+	--ark-beam-blue: rgb(82 200 255 / 0.34);
+	--ark-sea: #0f3443;
+	--ark-sea-light: #23596a;
+	--ark-shallow: #12424a;
+	--ark-glint: #b9d8d6;
+	--ark-foam: #3a6468;
+	--ark-beast: #1a2524;
+	--ark-beast-dark: #121a19;
+	--ark-beast-light: #2b3a37;
+	--ark-ink: #b9d8d6;
+	--ark-jungle: #0b2219;
+	--ark-jungle-light: #12301f;
+	--ark-trunk: #3a2e24;
+	--ark-trunk-dark: #251d17;
+	--ark-palm: #0f2a1c;
+	--ark-palm-light: #1a3d26;
+	--ark-sand: #3b3a30;
+	--ark-sand-dark: #2c2b23;
+	--ark-wood: #4e3a28;
+	--ark-wood-dark: #2e2219;
+	--ark-thatch: #5a4a2e;
+	--ark-thatch-dark: #3e3220;
+	--ark-window: #ffc861;
+	--ark-glow-halo: rgb(255 196 96 / 0.24);
+	--ark-fire: #ff8a34;
+	--ark-fire-core: #ffe08a;
+	--ark-fire-glow: rgb(255 150 60 / 0.24);
+	--ark-crate: #24506a;
+	--ark-crate-dark: #183648;
+	--ark-drop-beam: rgb(255 226 130 / 0.2);
+	--ark-drop-core: #fff0b0;
+	--ark-drop-halo: rgb(255 226 130 / 0.32);
+	--ark-fern: #10301f;
+	--ark-front: #04110c;
+}
+
+[data-game-theme="ark"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.02;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+
+/* A survivor's interface panel: a dark bevel in the frame, a lit top edge and
+   a notch cut from two opposite corners. */
+[data-game-theme="ark"] .game-button {
+	padding-inline: 2rem;
+	padding-top: 2px;
+	font-family: var(--game-display);
+	font-size: 16px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.16em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 0 0 2px color-mix(in oklch, var(--primary) 55%, black),
+		inset 0 4px 0 rgb(255 255 255 / 0.2),
+		inset 0 -4px 0 rgb(0 0 0 / 0.22);
+	clip-path: polygon(
+		12px 0,
+		100% 0,
+		100% calc(100% - 12px),
+		calc(100% - 12px) 100%,
+		0 100%,
+		0 12px
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="ark"] .game-button:active {
+	box-shadow:
+		inset 0 0 0 2px color-mix(in oklch, var(--primary) 55%, black),
+		inset 0 4px 0 rgb(0 0 0 / 0.24);
+	transform: translateY(2px);
+}
+
+/* Three obelisk lights in a row: red, green and blue on a dark bar. */
+[data-game-theme="ark"] .game-rule {
+	width: 104px;
+	height: 10px;
+	background:
+		linear-gradient(
+			to right,
+			#d9503f 0 24px,
+			transparent 24px 40px,
+			#2fae68 40px 64px,
+			transparent 64px 80px,
+			#2a95d6 80px 104px
+		),
+		var(--foreground);
+	clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}

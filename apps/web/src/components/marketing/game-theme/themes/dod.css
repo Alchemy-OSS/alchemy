@@ -1,0 +1,180 @@
+/*
+ * Theme of the Day of Defeat page: grey sea, wet sand and drab olive green.
+ * Day is an overcast morning on the shore, night the hour before dawn with the
+ * gun slits lit and a flare hanging over the beach.
+ */
+
+html:has([data-game-page="dod"]),
+[data-game-card="dod"] {
+	--background: #eeefe9;
+	--foreground: #1b1f19;
+	--card: #e3e5dc;
+	--card-foreground: #1b1f19;
+	--popover: #eeefe9;
+	--popover-foreground: #1b1f19;
+	--primary: #3f5a3a;
+	--primary-foreground: #ffffff;
+	--secondary: #dee1d6;
+	--secondary-foreground: #1b1f19;
+	--muted: #e0e3d9;
+	--muted-foreground: #50594c;
+	--accent: #dee1d6;
+	--accent-foreground: #1b1f19;
+	--border: #cdd2c4;
+	--input: #bdc4b2;
+	--ring: #3f5a3a;
+}
+html.dark:has([data-game-page="dod"]),
+.dark [data-game-card="dod"] {
+	--background: #0f1210;
+	--foreground: #e3e8df;
+	--card: #171b18;
+	--card-foreground: #e3e8df;
+	--popover: #171b18;
+	--popover-foreground: #e3e8df;
+	--primary: #9db58a;
+	--primary-foreground: #111a0d;
+	--secondary: #1e231f;
+	--secondary-foreground: #e3e8df;
+	--muted: #1b201c;
+	--muted-foreground: #a1ab9c;
+	--accent: #1e231f;
+	--accent-foreground: #e3e8df;
+	--border: #29302a;
+	--input: #343c35;
+	--ring: #9db58a;
+}
+
+[data-game-theme="dod"] {
+	--game-display:
+		var(--font-game-dod), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e3e6e0 40%,
+		#cfd5d2 75%,
+		#bcc5c4 100%
+	);
+
+	--dod-star: transparent;
+	--dod-cloud: rgb(255 255 255 / 0.7);
+	--dod-flare: transparent;
+	--dod-flare-halo: transparent;
+	--dod-flare-trail: transparent;
+	--dod-sun: #f6f1e2;
+	--dod-sun-halo: rgb(250 244 226 / 0.5);
+	--dod-sun-mark: transparent;
+	--dod-ridge: #a9ae9a;
+	--dod-village: #8c917f;
+	--dod-grass: #6f7d55;
+	--dod-bluff: #a39a80;
+	--dod-bluff-dark: #82795f;
+	--dod-concrete: #b9b6aa;
+	--dod-concrete-dark: #8f8c80;
+	--dod-slit: #2b2e2a;
+	--dod-slit-halo: transparent;
+	--dod-steel: #4c4f4a;
+	--dod-steel-dark: #33352f;
+	--dod-stake: #6b5a42;
+	--dod-wire: #4f4d45;
+	--dod-sand: #d2c6a6;
+	--dod-shingle: #a9a393;
+	--dod-sand-wet: #b4a88a;
+	--dod-sea: #7a8a8c;
+	--dod-sea-dark: #5c6b6e;
+	--dod-wave: #a3b1b2;
+	--dod-foam: #eef1ee;
+	--dod-boat: #5e6b57;
+	--dod-boat-dark: #414b3c;
+	--dod-ramp: #707d68;
+	--dod-front: #2b302b;
+	--dod-plate-line: rgb(255 255 255 / 0.6);
+}
+.dark [data-game-theme="dod"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#111513 40%,
+		#1a2120 75%,
+		#283130 100%
+	);
+
+	--dod-star: #dfe5dc;
+	--dod-cloud: rgb(170 185 175 / 0.12);
+	--dod-flare: #fff2c4;
+	--dod-flare-halo: rgb(255 236 170 / 0.22);
+	--dod-flare-trail: rgb(210 220 210 / 0.25);
+	--dod-sun: #e4e8e0;
+	--dod-sun-halo: rgb(210 225 215 / 0.12);
+	--dod-sun-mark: #c3c9c0;
+	--dod-ridge: #2c3530;
+	--dod-village: #1a201c;
+	--dod-grass: #33402c;
+	--dod-bluff: #3d3b33;
+	--dod-bluff-dark: #2d2c25;
+	--dod-concrete: #52534c;
+	--dod-concrete-dark: #31322d;
+	--dod-slit: #ffc566;
+	--dod-slit-halo: rgb(255 190 90 / 0.2);
+	--dod-steel: #151714;
+	--dod-steel-dark: #0f100e;
+	--dod-stake: #2a241b;
+	--dod-wire: #3c3b35;
+	--dod-sand: #545046;
+	--dod-shingle: #43423a;
+	--dod-sand-wet: #403e36;
+	--dod-sea: #223033;
+	--dod-sea-dark: #121a1c;
+	--dod-wave: #3f5559;
+	--dod-foam: #687a78;
+	--dod-boat: #303a2d;
+	--dod-boat-dark: #181d17;
+	--dod-ramp: #3a4537;
+	--dod-front: #070908;
+	--dod-plate-line: rgb(17 26 13 / 0.55);
+}
+
+[data-game-theme="dod"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.08;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+/* A stamped plate: square, a frame struck inside its edge. */
+[data-game-theme="dod"] .game-button {
+	padding-inline: 1.6rem;
+	font-family: var(--game-display);
+	font-size: 15px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	border-radius: 2px;
+	box-shadow:
+		inset 0 0 0 3px var(--primary),
+		inset 0 0 0 4px var(--dod-plate-line);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="dod"] .game-button:active {
+	box-shadow:
+		inset 0 0 0 3px var(--primary),
+		inset 0 0 0 5px var(--dod-plate-line);
+	transform: translateY(1px);
+}
+
+/* A service ribbon: olive, a sand stripe and a sea grey one. */
+[data-game-theme="dod"] .game-rule {
+	width: 84px;
+	height: 12px;
+	border-radius: 1px;
+	background: linear-gradient(
+		to right,
+		var(--primary) 0 24px,
+		var(--dod-sand) 24px 34px,
+		var(--dod-sea) 34px 50px,
+		var(--dod-sand) 50px 60px,
+		var(--primary) 60px 84px
+	);
+}

@@ -12,17 +12,18 @@
 function lit(x: number, y: number, cols: number, rows: number, seed: number) {
 	return Array.from({ length: cols * rows }, (_, index) => index)
 		.filter((index) => (index * 7 + seed) % 5 > 1)
-		.map(
-			(index) =>
-				`M${x + (index % cols) * 12} ${y + Math.floor(index / cols) * 14}h6v8h-6z`
-		)
+		.map((index) => {
+			const left = x + (index % cols) * 12;
+			const top = y + Math.floor(index / cols) * 14;
+			return `M${left} ${top}h6v8h-6z`;
+		})
 		.join("");
 }
 
-/** The far skyline, as one stepped outline. */
+/** The far skyline, as one stepped outline, kept low behind the copy. */
 const FAR = `M0 372${Array.from({ length: 32 }, (_, index) => {
 	const top = 360 - (84 + ((index * 47) % 11) * 13);
-	return `V${top}h${48 + (index % 3) * 6}`;
+	return `V${index < 11 ? Math.max(top, 214) : top}h${48 + (index % 3) * 6}`;
 }).join("")}V372z`;
 
 const FAR_LIGHTS = Array.from({ length: 70 }, (_, index) => {
@@ -55,6 +56,26 @@ const PACKETS: [number, number][] = [
 
 const PYLONS = [80, 300, 520, 980, 1200, 1420];
 
+const BLOCKS_LEFT =
+	"M0 372V214h66v-14h40v14h52v158zM158 372V236h126v136zM296 372V206h40v-10h80v10h60v166z";
+const BLOCKS_RIGHT =
+	"M1100 372V176h40v-16h60v16h56v196zM1256 372V226h160v146zM1416 372V150h184v222z";
+const TOWER =
+	"M770 74l10-26h40l10 26zM752 72h96v80h-96zM726 148h148v118H726zM696 262h208v112H696z";
+const TOWER_SIDE = "M826 72h22v80h-22zM842 148h32v118h-32zM860 262h44v112h-44z";
+const TOWER_EDGES =
+	"M752 72v80M848 72v80M726 148v118M874 148v118M696 262v112M904 262v112";
+const TRAIN_WINDOWS =
+	"M536 272h28v10h-28zM574 272h28v10h-28zM612 272h28v10h-28zM650 272h28v10h-28zM688 272h28v10h-28zM744 272h14l10 10h-24z";
+const KEYS =
+	"M604 334h8v6h-8zM616 334h8v6h-8zM628 334h8v6h-8zM604 344h8v6h-8zM616 344h8v6h-8zM628 344h8v6h-8z";
+const BARRIER =
+	"M946 318h10v56h-10zM1066 318h10v56h-10zM941 328h130v12H941zM1004 356h22v18h-22z";
+const STRIPES =
+	"M948 328l10 12M968 328l10 12M988 328l10 12M1008 328l10 12M1028 328l10 12M1048 328l10 12";
+const FRONT =
+	"M0 440V412h1600v28zM0 252h30v160H0zM1570 230h30v182h-30zM200 412v-30h6v30zM520 412v-30h6v30zM1100 412v-30h6v30zM1380 412v-30h6v30z";
+
 /** A tall vertical sign of lit segments. */
 function Sign({ fill, x, y }: { fill: string; x: number; y: number }) {
 	return (
@@ -68,20 +89,16 @@ function Sign({ fill, x, y }: { fill: string; x: number; y: number }) {
 	);
 }
 
-/** A neon panel: a frame, a glow behind it and a pattern of bars. */
-function Panel({
-	fill,
-	height,
-	width,
-	x,
-	y,
-}: {
+interface PanelProps {
 	fill: string;
 	height: number;
 	width: number;
 	x: number;
 	y: number;
-}) {
+}
+
+/** A neon panel: a frame, a glow behind it and a pattern of bars. */
+function Panel({ fill, height, width, x, y }: PanelProps) {
 	return (
 		<g>
 			<rect
@@ -112,32 +129,104 @@ function Panel({
 	);
 }
 
+/** Stars, and the lattice of cyberspace with packets running on it. */
+function Sky() {
+	return (
+		<svg
+			aria-hidden
+			className="game-scene-size game-sky-layer pointer-events-none absolute inset-x-0 top-0 w-full max-sm:opacity-70"
+			preserveAspectRatio="xMidYMin slice"
+			viewBox="0 0 1600 440"
+		>
+			<path
+				d={FAR_LIGHTS}
+				fill="var(--dys-star)"
+				transform="translate(0 -236)"
+			/>
+			<g fill="none" stroke="var(--dys-net)" strokeWidth="1.2">
+				<path d={NET_RAYS} />
+				<path d={NET_RINGS} />
+			</g>
+			<g className="game-pulse" fill="var(--dys-packet)">
+				{PACKETS.map(([x, y]) => (
+					<rect height="6" key={`${x}-${y}`} width="6" x={x - 3} y={y - 3} />
+				))}
+			</g>
+		</svg>
+	);
+}
+
+/** The arcology: stepped shafts, a landing ring and a spire. */
+function Arcology() {
+	return (
+		<g>
+			<path d="M800 10v40" stroke="var(--dys-tower-edge)" strokeWidth="3" />
+			<path d={TOWER} fill="var(--dys-tower)" />
+			<path d={TOWER_SIDE} fill="var(--dys-tower-light)" />
+			<g fill="var(--dys-window)">
+				<path d={lit(762, 84, 5, 5, 0)} />
+				<path d={lit(736, 160, 8, 7, 2)} />
+				<path d={lit(708, 276, 11, 6, 1)} />
+			</g>
+			<path d={TOWER_EDGES} stroke="var(--dys-neon)" strokeWidth="2" />
+			<path d="M798 148h4v226h-4z" fill="var(--dys-neon)" />
+			<ellipse
+				cx="800"
+				cy="148"
+				fill="none"
+				rx="104"
+				ry="10"
+				stroke="var(--dys-tower-edge)"
+				strokeWidth="4"
+			/>
+			<g fill="var(--dys-beacon)">
+				<circle cx="700" cy="150" r="2.5" />
+				<circle cx="900" cy="150" r="2.5" />
+				<circle cx="800" cy="158" r="2.5" />
+			</g>
+			<g className="game-pulse">
+				<circle cx="800" cy="10" fill="var(--dys-beacon-halo)" r="14" />
+				<circle cx="800" cy="10" fill="var(--dys-beacon)" r="5" />
+			</g>
+		</g>
+	);
+}
+
+/** The jack-in terminal, screen lit, its cable trailing. */
+function Terminal() {
+	return (
+		<g>
+			<ellipse
+				cx="626"
+				cy="318"
+				fill="var(--dys-screen-halo)"
+				rx="56"
+				ry="40"
+			/>
+			<path d="M596 374V292l8-12h44l8 12v82z" fill="var(--dys-terminal)" />
+			<path d="M640 280h8l8 12v82h-16z" fill="var(--dys-front)" />
+			<path d="M602 294h34v30h-34z" fill="var(--dys-screen)" />
+			<path
+				d="M607 302h12M607 309h22M607 316h8M619 316h10"
+				stroke="var(--dys-front)"
+				strokeWidth="2"
+			/>
+			<path d={KEYS} fill="var(--dys-terminal-key)" />
+			<path
+				d="M650 360q30 0 34 14t40 8q30-4 44 10"
+				fill="none"
+				stroke="var(--dys-cable)"
+				strokeWidth="4"
+			/>
+			<circle cx="618" cy="286" fill="var(--dys-beacon)" r="2" />
+		</g>
+	);
+}
+
 export function DystopiaScene() {
 	return (
 		<>
-			{/* Stars, and the lattice of cyberspace with packets running on it. */}
-			<svg
-				aria-hidden
-				className="game-scene-size game-sky-layer pointer-events-none absolute inset-x-0 top-0 w-full max-sm:opacity-70"
-				preserveAspectRatio="xMidYMin slice"
-				viewBox="0 0 1600 440"
-			>
-				<path
-					d={FAR_LIGHTS}
-					fill="var(--dys-star)"
-					transform="translate(0 -236)"
-				/>
-				<g fill="none" stroke="var(--dys-net)" strokeWidth="1.2">
-					<path d={NET_RAYS} />
-					<path d={NET_RINGS} />
-				</g>
-				<g className="game-pulse" fill="var(--dys-packet)">
-					{PACKETS.map(([x, y]) => (
-						<rect height="6" key={`${x}-${y}`} width="6" x={x - 3} y={y - 3} />
-					))}
-				</g>
-			</svg>
-
+			<Sky />
 			<svg
 				aria-hidden
 				className="game-scene-size pointer-events-none absolute inset-x-0 bottom-0 w-full"
@@ -157,18 +246,20 @@ export function DystopiaScene() {
 				<path d={FAR} fill="var(--dys-far)" />
 				<path d={FAR_LIGHTS} fill="var(--dys-far-window)" />
 
-				{/* Blocks on the left: a billboard and a tall sign. */}
-				<g fill="var(--dys-mid)">
-					<path d="M0 372V214h66v-14h40v14h52v158zM158 372V236h126v136zM296 372V206h40v-10h80v10h60v166z" />
-				</g>
-				<g fill="var(--dys-mid-light)">
-					<rect height="158" width="12" x="146" y="214" />
-					<rect height="166" width="14" x="462" y="206" />
-				</g>
+				{/* Blocks on either side, with billboards and tall signs. */}
+				<path d={BLOCKS_LEFT} fill="var(--dys-mid)" />
+				<path d={BLOCKS_RIGHT} fill="var(--dys-mid)" />
+				<path
+					d="M146 214h12v158h-12zM462 206h14v166h-14zM1100 176h12v196h-12zM1416 150h14v222h-14z"
+					fill="var(--dys-mid-light)"
+				/>
 				<g fill="var(--dys-window)">
 					<path d={lit(14, 232, 9, 9, 1)} />
 					<path d={lit(172, 252, 8, 8, 3)} />
 					<path d={lit(312, 296, 12, 5, 2)} />
+					<path d={lit(1120, 196, 11, 12, 4)} />
+					<path d={lit(1272, 242, 12, 9, 0)} />
+					<path d={lit(1438, 270, 13, 7, 2)} />
 				</g>
 				<Panel
 					fill="var(--dys-neon-alt)"
@@ -178,92 +269,35 @@ export function DystopiaScene() {
 					y={218}
 				/>
 				<Sign fill="var(--dys-neon)" x={262} y={246} />
-
-				{/* Blocks on the right: a wide screen and another sign. */}
-				<g fill="var(--dys-mid)">
-					<path d="M1100 372V176h40v-16h60v16h56v196zM1256 372V226h160v146zM1416 372V150h184v222z" />
-				</g>
-				<g fill="var(--dys-mid-light)">
-					<rect height="196" width="12" x="1100" y="176" />
-					<rect height="222" width="14" x="1416" y="150" />
-				</g>
-				<g fill="var(--dys-window)">
-					<path d={lit(1120, 196, 11, 12, 4)} />
-					<path d={lit(1272, 242, 12, 9, 0)} />
-					<path d={lit(1438, 270, 13, 7, 2)} />
-				</g>
-				<Panel fill="var(--dys-neon)" height={76} width={140} x={1440} y={172} />
+				<Panel
+					fill="var(--dys-neon)"
+					height={76}
+					width={140}
+					x={1440}
+					y={172}
+				/>
 				<Sign fill="var(--dys-neon-alt)" x={1236} y={232} />
 
-				{/* The arcology: stepped shafts, a landing ring and a spire. */}
-				<g>
-					<path
-						d="M800 10v40"
-						stroke="var(--dys-tower-edge)"
-						strokeWidth="3"
-					/>
-					<path d="M770 74l10-26h40l10 26z" fill="var(--dys-tower)" />
-					<rect fill="var(--dys-tower)" height="80" width="96" x="752" y="72" />
-					<rect
-						fill="var(--dys-tower)"
-						height="118"
-						width="148"
-						x="726"
-						y="148"
-					/>
-					<rect
-						fill="var(--dys-tower)"
-						height="112"
-						width="208"
-						x="696"
-						y="262"
-					/>
-					<g fill="var(--dys-tower-light)">
-						<rect height="80" width="22" x="826" y="72" />
-						<rect height="118" width="32" x="842" y="148" />
-						<rect height="112" width="44" x="860" y="262" />
-					</g>
-					<g fill="var(--dys-window)">
-						<path d={lit(762, 84, 5, 5, 0)} />
-						<path d={lit(736, 160, 8, 7, 2)} />
-						<path d={lit(708, 276, 11, 6, 1)} />
-					</g>
-					<path
-						d="M752 72v80M848 72v80M726 148v118M874 148v118M696 262v112M904 262v112"
-						stroke="var(--dys-neon)"
-						strokeWidth="2"
-					/>
-					<rect fill="var(--dys-neon)" height="226" width="4" x="798" y="148" />
-					<ellipse
-						cx="800"
-						cy="148"
-						fill="none"
-						rx="104"
-						ry="10"
-						stroke="var(--dys-tower-edge)"
-						strokeWidth="4"
-					/>
-					<g fill="var(--dys-beacon)">
-						<circle cx="700" cy="150" r="2.5" />
-						<circle cx="900" cy="150" r="2.5" />
-						<circle cx="800" cy="158" r="2.5" />
-					</g>
-					<g className="game-pulse">
-						<circle cx="800" cy="10" fill="var(--dys-beacon-halo)" r="14" />
-						<circle cx="800" cy="10" fill="var(--dys-beacon)" r="5" />
-					</g>
-				</g>
+				<Arcology />
 
 				{/* A hover car slipping between the towers. */}
-				<g className="game-drift" transform="translate(1000 206)">
-					<ellipse cx="0" cy="14" fill="var(--dys-neon-halo)" rx="44" ry="8" />
-					<path
-						d="M-40 6l12-12h18l8-10h30l14 10h14l6 12-6 6h-90z"
-						fill="var(--dys-car)"
-					/>
-					<path d="M-6-14h26l10 8H-12z" fill="var(--dys-car-light)" />
-					<circle cx="40" cy="6" fill="var(--dys-beacon)" r="2.5" />
-					<rect fill="var(--dys-neon)" height="2" width="70" x="-36" y="14" />
+				<g className="game-drift">
+					<g transform="translate(1000 206)">
+						<ellipse
+							cx="0"
+							cy="14"
+							fill="var(--dys-neon-halo)"
+							rx="44"
+							ry="8"
+						/>
+						<path
+							d="M-40 6l12-12h18l8-10h30l14 10h14l6 12-6 6h-90z"
+							fill="var(--dys-car)"
+						/>
+						<path d="M-6-14h26l10 8H-12z" fill="var(--dys-car-light)" />
+						<circle cx="40" cy="6" fill="var(--dys-beacon)" r="2.5" />
+						<path d="M-36 14h70v2h-70z" fill="var(--dys-neon)" />
+					</g>
 				</g>
 
 				{/* The maglev rail, its pylons and a train. */}
@@ -274,17 +308,12 @@ export function DystopiaScene() {
 					))}
 				</g>
 				<rect fill="var(--dys-neon)" height="2" width="1600" y="306" />
-				<g>
-					<path
-						d="M520 294v-24q0-6 6-6h214q24 0 34 22l4 8z"
-						fill="var(--dys-train)"
-					/>
-					<path
-						d="M536 272h28v10h-28zM574 272h28v10h-28zM612 272h28v10h-28zM650 272h28v10h-28zM688 272h28v10h-28zM744 272h14l10 10h-24z"
-						fill="var(--dys-train-window)"
-					/>
-					<rect fill="var(--dys-neon-alt)" height="3" width="258" x="520" y="286" />
-				</g>
+				<path
+					d="M520 294v-24q0-6 6-6h214q24 0 34 22l4 8z"
+					fill="var(--dys-train)"
+				/>
+				<path d={TRAIN_WINDOWS} fill="var(--dys-train-window)" />
+				<path d="M520 286h258v3H520z" fill="var(--dys-neon-alt)" />
 
 				{/* Rain over everything. */}
 				<path
@@ -323,83 +352,36 @@ export function DystopiaScene() {
 					<circle cx="474" cy="304" r="18" />
 				</g>
 
-				{/* The jack-in terminal, screen lit, its cable trailing. */}
-				<g>
-					<ellipse
-						cx="626"
-						cy="318"
-						fill="var(--dys-screen-halo)"
-						rx="56"
-						ry="40"
-					/>
-					<path d="M596 374V292l8-12h44l8 12v82z" fill="var(--dys-terminal)" />
-					<path d="M640 280h8l8 12v82h-16z" fill="var(--dys-front)" />
-					<rect fill="var(--dys-screen)" height="30" width="34" x="602" y="294" />
-					<path
-						d="M607 302h12M607 309h22M607 316h8M619 316h10"
-						stroke="var(--dys-front)"
-						strokeWidth="2"
-					/>
-					<path
-						d="M604 334h8v6h-8zM616 334h8v6h-8zM628 334h8v6h-8zM604 344h8v6h-8zM616 344h8v6h-8zM628 344h8v6h-8z"
-						fill="var(--dys-terminal-key)"
-					/>
-					<path
-						d="M650 360q30 0 34 14t40 8q30-4 44 10"
-						fill="none"
-						stroke="var(--dys-cable)"
-						strokeWidth="4"
-					/>
-					<circle cx="618" cy="286" fill="var(--dys-beacon)" r="2" />
-				</g>
+				<Terminal />
 
 				{/* A security barrier across the corporate side. */}
-				<g>
-					<rect fill="var(--dys-front)" height="56" width="10" x="946" y="318" />
-					<rect fill="var(--dys-front)" height="56" width="10" x="1066" y="318" />
-					<rect fill="var(--dys-front)" height="12" width="130" x="941" y="328" />
-					<path
-						d="M948 328l10 12M968 328l10 12M988 328l10 12M1008 328l10 12M1028 328l10 12M1048 328l10 12"
-						stroke="var(--dys-neon)"
-						strokeWidth="5"
-					/>
-					<rect fill="var(--dys-front)" height="18" width="22" x="1004" y="356" />
-					<circle cx="951" cy="312" fill="var(--dys-neon-alt)" r="4" />
-				</g>
+				<path d={BARRIER} fill="var(--dys-front)" />
+				<path d={STRIPES} stroke="var(--dys-neon)" strokeWidth="5" />
+				<circle cx="951" cy="312" fill="var(--dys-neon-alt)" r="4" />
 
 				{/* Up front: a railing, cables sagging from a wall and a lamp. */}
-				<g fill="var(--dys-front)">
-					<path d="M0 440V412h1600v28z" />
-					<path d="M0 252h30v160H0zM1570 230h30v182h-30z" />
-					<path d="M200 412v-30h6v30zM520 412v-30h6v30zM1100 412v-30h6v30zM1380 412v-30h6v30z" />
-				</g>
-				<path
-					d="M0 384h1600"
-					stroke="var(--dys-front)"
-					strokeWidth="4"
-				/>
+				<path d={FRONT} fill="var(--dys-front)" />
+				<path d="M0 384h1600" stroke="var(--dys-front)" strokeWidth="4" />
 				<path
 					d="M30 262q90 60 170 24M30 280q140 70 266 20M1570 244q-80 56-170 30"
 					fill="none"
 					stroke="var(--dys-cable)"
 					strokeWidth="2.5"
 				/>
-				<g>
-					<path
-						d="M1318 412V292h6v-8h26"
-						fill="none"
-						stroke="var(--dys-front)"
-						strokeWidth="5"
-					/>
-					<ellipse
-						cx="1344"
-						cy="296"
-						fill="var(--dys-lamp-halo)"
-						rx="30"
-						ry="22"
-					/>
-					<rect fill="var(--dys-lamp)" height="5" width="20" x="1334" y="286" />
-				</g>
+				<path
+					d="M1318 412V292h6v-8h26"
+					fill="none"
+					stroke="var(--dys-front)"
+					strokeWidth="5"
+				/>
+				<ellipse
+					cx="1344"
+					cy="296"
+					fill="var(--dys-lamp-halo)"
+					rx="30"
+					ry="22"
+				/>
+				<rect fill="var(--dys-lamp)" height="5" width="20" x="1334" y="286" />
 			</svg>
 		</>
 	);

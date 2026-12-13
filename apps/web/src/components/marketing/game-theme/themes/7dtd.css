@@ -1,0 +1,191 @@
+/*
+ * Theme of the 7 Days to Die page: scorched earth, bone and blood red. Day
+ * is a dusty, bleached afternoon over the fortified farmhouse, night the
+ * seventh one, with the blood moon up and the watch lamp lit.
+ */
+
+html:has([data-game-page="7dtd"]),
+[data-game-card="7dtd"] {
+	--background: #f3ede4;
+	--foreground: #1d150f;
+	--card: #eae2d6;
+	--card-foreground: #1d150f;
+	--popover: #f3ede4;
+	--popover-foreground: #1d150f;
+	--primary: #a31f0f;
+	--primary-foreground: #ffffff;
+	--secondary: #e5dccd;
+	--secondary-foreground: #1d150f;
+	--muted: #e7dfd2;
+	--muted-foreground: #5e5144;
+	--accent: #e5dccd;
+	--accent-foreground: #1d150f;
+	--border: #d6cab8;
+	--input: #c8b9a3;
+	--ring: #a31f0f;
+}
+html.dark:has([data-game-page="7dtd"]),
+.dark [data-game-card="7dtd"] {
+	--background: #100b09;
+	--foreground: #f0e6da;
+	--card: #1a1310;
+	--card-foreground: #f0e6da;
+	--popover: #1a1310;
+	--popover-foreground: #f0e6da;
+	--primary: #ff4a2e;
+	--primary-foreground: #1c0604;
+	--secondary: #221915;
+	--secondary-foreground: #f0e6da;
+	--muted: #1d1512;
+	--muted-foreground: #b0a090;
+	--accent: #221915;
+	--accent-foreground: #f0e6da;
+	--border: #2e231e;
+	--input: #3c2e27;
+	--ring: #ff4a2e;
+}
+
+[data-game-theme="7dtd"] {
+	--game-display:
+		var(--font-game-7dtd), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#efe4d4 40%,
+		#ead2b2 64%,
+		#e2b88c 82%,
+		#d69b6a 100%
+	);
+
+	--sdtd-star: transparent;
+	--sdtd-cloud: rgb(255 246 230 / 0.6);
+	--sdtd-bird: #4a3a2e;
+	--sdtd-moon: #fbf1dc;
+	--sdtd-halo: rgb(255 240 206 / 0.5);
+	--sdtd-moon-mark: transparent;
+	--sdtd-hill-far: #cfae88;
+	--sdtd-town: #a88a6c;
+	--sdtd-window: #a88a6c;
+	--sdtd-plain: #c69a68;
+	--sdtd-pine: #6e5a44;
+	--sdtd-ground: #9c6f45;
+	--sdtd-ground-light: #b5854f;
+	--sdtd-dirt: #6a4a2e;
+	--sdtd-front: #3a2a1e;
+	--sdtd-wood: #8a6440;
+	--sdtd-wood-dark: #5a3f28;
+	--sdtd-siding: #c9b493;
+	--sdtd-roof: #6a4a38;
+	--sdtd-stone: #a89c8a;
+	--sdtd-iron: #3e3834;
+	--sdtd-iron-light: #6a625b;
+	--sdtd-lamp: #f2e2b0;
+	--sdtd-lamp-halo: transparent;
+	--sdtd-rust: #8a4a2a;
+	--sdtd-smoke: rgb(110 96 84 / 0.4);
+}
+.dark [data-game-theme="7dtd"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#160b09 40%,
+		#2a0d0a 64%,
+		#46110b 82%,
+		#64180c 100%
+	);
+
+	--sdtd-star: #e6c6b6;
+	--sdtd-cloud: rgb(140 30 20 / 0.3);
+	--sdtd-bird: #070403;
+	--sdtd-moon: #d9321c;
+	--sdtd-halo: rgb(255 60 30 / 0.2);
+	--sdtd-moon-mark: #a8200f;
+	--sdtd-hill-far: #2e0f0b;
+	--sdtd-town: #1e0b08;
+	--sdtd-window: #ff9a4a;
+	--sdtd-plain: #24100c;
+	--sdtd-pine: #120806;
+	--sdtd-ground: #1a0d09;
+	--sdtd-ground-light: #241310;
+	--sdtd-dirt: #120a07;
+	--sdtd-front: #060302;
+	--sdtd-wood: #4a2e1c;
+	--sdtd-wood-dark: #2a1a10;
+	--sdtd-siding: #3a2a22;
+	--sdtd-roof: #1e120d;
+	--sdtd-stone: #3a3230;
+	--sdtd-iron: #120d0b;
+	--sdtd-iron-light: #2e2622;
+	--sdtd-lamp: #ffd27a;
+	--sdtd-lamp-halo: rgb(255 200 110 / 0.26);
+	--sdtd-rust: #3a1a10;
+	--sdtd-smoke: rgb(30 14 10 / 0.7);
+}
+
+[data-game-theme="7dtd"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A rough-sawn plank nailed up at both ends. */
+[data-game-theme="7dtd"] .game-button {
+	padding-inline: 2rem;
+	padding-bottom: 3px;
+	font-family: var(--game-display);
+	font-size: 19px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	background-image:
+		radial-gradient(
+			circle at 11px 50%,
+			rgb(0 0 0 / 0.45) 0 2.5px,
+			transparent 3px
+		),
+		radial-gradient(
+			circle at calc(100% - 11px) 50%,
+			rgb(0 0 0 / 0.45) 0 2.5px,
+			transparent 3px
+		);
+	border-radius: 0;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 58%, black),
+		inset 0 2px 0 rgb(255 255 255 / 0.15);
+	clip-path: polygon(
+		0 6%,
+		38% 0,
+		100% 4%,
+		99% 52%,
+		100% 96%,
+		60% 100%,
+		1% 94%,
+		0 50%
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="7dtd"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 58%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.26);
+	transform: translateY(2px);
+}
+
+/* A row of sharpened stakes on a beam. */
+[data-game-theme="7dtd"] .game-rule {
+	width: 96px;
+	height: 13px;
+	background:
+		linear-gradient(var(--primary), var(--primary)) bottom / 100% 3px no-repeat,
+		conic-gradient(
+				from 150deg at 50% 0,
+				var(--primary) 0 60deg,
+				transparent 60deg
+			)
+			0 0 / 12px 10px repeat-x;
+}

@@ -1,0 +1,249 @@
+/*
+ * Theme of the VEIN page: moss green and rust on overcast grey. Day is a flat,
+ * cloudy afternoon on a forest road upstate, night the same road in the dark
+ * with one lamp left flickering at the gas station.
+ */
+
+html:has([data-game-page="vein"]),
+[data-game-card="vein"] {
+	--background: #eef0ec;
+	--foreground: #1b211a;
+	--card: #e3e6df;
+	--card-foreground: #1b211a;
+	--popover: #eef0ec;
+	--popover-foreground: #1b211a;
+	--primary: #4a6b2f;
+	--primary-foreground: #ffffff;
+	--secondary: #e0e4dc;
+	--secondary-foreground: #1b211a;
+	--muted: #e2e5de;
+	--muted-foreground: #535c4e;
+	--accent: #e0e4dc;
+	--accent-foreground: #1b211a;
+	--border: #cfd5ca;
+	--input: #bfc7b9;
+	--ring: #4a6b2f;
+}
+html.dark:has([data-game-page="vein"]),
+.dark [data-game-card="vein"] {
+	--background: #101311;
+	--foreground: #e6eae2;
+	--card: #171b18;
+	--card-foreground: #e6eae2;
+	--popover: #171b18;
+	--popover-foreground: #e6eae2;
+	--primary: #a8c47a;
+	--primary-foreground: #141b0c;
+	--secondary: #1d221e;
+	--secondary-foreground: #e6eae2;
+	--muted: #1a1f1b;
+	--muted-foreground: #a3ab9c;
+	--accent: #1d221e;
+	--accent-foreground: #e6eae2;
+	--border: #272d28;
+	--input: #333a33;
+	--ring: #a8c47a;
+}
+
+[data-game-theme="vein"] {
+	--game-display:
+		var(--font-game-vein), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e4e8e4 38%,
+		#d6dcd8 62%,
+		#c8d0cc 82%,
+		#bcc5c1 100%
+	);
+
+	--vn-star: transparent;
+	--vn-cloud: rgb(250 251 248 / 0.72);
+	--vn-cloud-dark: rgb(140 150 148 / 0.24);
+	--vn-moon: #f6f5ec;
+	--vn-halo: rgb(255 255 246 / 0.3);
+	--vn-crow: #3a403c;
+	--vn-ridge-far: #b2bcb7;
+	--vn-pine-far: #97a49d;
+	--vn-fog: rgb(236 239 235 / 0.62);
+	--vn-pine: #5b6c5d;
+	--vn-tower: #8c9691;
+	--vn-tower-dark: #6d7772;
+	--vn-pole: #5b4a3c;
+	--vn-wire: #3f3a35;
+	--vn-ground: #6f8253;
+	--vn-grass: #5d7444;
+	--vn-grass-light: #8aa266;
+	--vn-moss: #708b46;
+	--vn-vine: #4b6830;
+	--vn-leaf: #7f9e50;
+	--vn-lot: #bfbfb6;
+	--vn-lot-dark: #94948b;
+	--vn-stain: rgb(60 60 55 / 0.22);
+	--vn-light-pool: transparent;
+	--vn-road: #6c706c;
+	--vn-road-dark: #575b57;
+	--vn-road-line: #d9c890;
+	--vn-canopy: #e6e4da;
+	--vn-canopy-under: #9ea19a;
+	--vn-stripe: #7f9a5a;
+	--vn-column: #d0cec4;
+	--vn-frame: #6e6f68;
+	--vn-roof: #7c7a72;
+	--vn-wall: #cbc4b4;
+	--vn-wall-dark: #a8a090;
+	--vn-glass: #4a5552;
+	--vn-board: #b8925e;
+	--vn-board-dark: #8d6c42;
+	--vn-door: #a0a6a3;
+	--vn-door-dark: #767d7a;
+	--vn-hollow: #2a2e2b;
+	--vn-pump: #dad5c6;
+	--vn-pump-dark: #b2ac9b;
+	--vn-pump-top: #9b4a2c;
+	--vn-screen: #3c4542;
+	--vn-hose: #2a2c2a;
+	--vn-rust: #a0522d;
+	--vn-rust-dark: #7a3b20;
+	--vn-sign: #ddd8c8;
+	--vn-sign-dark: #b5af9c;
+	--vn-sign-frame: #6b6a62;
+	--vn-truck: #6d8796;
+	--vn-truck-dark: #556b78;
+	--vn-tire: #2b2d2b;
+	--vn-drum: #4f6f6a;
+	--vn-light: #c9c8bf;
+	--vn-light-halo: transparent;
+	--vn-pine-near: #3a4d3c;
+	--vn-pine-near-light: #4f6650;
+	--vn-birch: #ecebe4;
+	--vn-birch-mark: #3b3d38;
+	--vn-birch-leaf: #8aa35c;
+	--vn-birch-leaf-dark: #6c8746;
+	--vn-fern: #4f6b37;
+	--vn-front: #222b22;
+}
+.dark [data-game-theme="vein"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#121716 38%,
+		#17201e 62%,
+		#1d2826 82%,
+		#24302e 100%
+	);
+
+	--vn-star: #d8e0dc;
+	--vn-cloud: rgb(150 170 166 / 0.12);
+	--vn-cloud-dark: rgb(0 0 0 / 0.22);
+	--vn-moon: #dfe5e0;
+	--vn-halo: rgb(200 222 214 / 0.12);
+	--vn-crow: transparent;
+	--vn-ridge-far: #212b2a;
+	--vn-pine-far: #1a2322;
+	--vn-fog: rgb(130 150 146 / 0.12);
+	--vn-pine: #131b19;
+	--vn-tower: #2c3533;
+	--vn-tower-dark: #1f2725;
+	--vn-pole: #1d1a17;
+	--vn-wire: #0c0d0c;
+	--vn-ground: #192218;
+	--vn-grass: #172019;
+	--vn-grass-light: #2c3b27;
+	--vn-moss: #2b3b22;
+	--vn-vine: #1f2d18;
+	--vn-leaf: #34492a;
+	--vn-lot: #393b38;
+	--vn-lot-dark: #292b29;
+	--vn-stain: rgb(0 0 0 / 0.3);
+	--vn-light-pool: rgb(255 222 150 / 0.14);
+	--vn-road: #222524;
+	--vn-road-dark: #191b1a;
+	--vn-road-line: #6b6447;
+	--vn-canopy: #575951;
+	--vn-canopy-under: #262826;
+	--vn-stripe: #3a4a2e;
+	--vn-column: #484a44;
+	--vn-frame: #1c1d1b;
+	--vn-roof: #242422;
+	--vn-wall: #47453f;
+	--vn-wall-dark: #2e2c28;
+	--vn-glass: #121616;
+	--vn-board: #4e3f2b;
+	--vn-board-dark: #3a2e1f;
+	--vn-door: #3a3e3d;
+	--vn-door-dark: #2a2e2d;
+	--vn-hollow: #0a0c0b;
+	--vn-pump: #59574f;
+	--vn-pump-dark: #393732;
+	--vn-pump-top: #5a2c1c;
+	--vn-screen: #111614;
+	--vn-hose: #0c0d0c;
+	--vn-rust: #5e3220;
+	--vn-rust-dark: #42231a;
+	--vn-sign: #3f3e39;
+	--vn-sign-dark: #2e2d29;
+	--vn-sign-frame: #1c1c1a;
+	--vn-truck: #2c3a42;
+	--vn-truck-dark: #20292f;
+	--vn-tire: #0e0f0e;
+	--vn-drum: #1f2e2c;
+	--vn-light: #fff0c2;
+	--vn-light-halo: rgb(255 228 160 / 0.26);
+	--vn-pine-near: #0e1513;
+	--vn-pine-near-light: #16201c;
+	--vn-birch: #8c908a;
+	--vn-birch-mark: #1a1c1a;
+	--vn-birch-leaf: #26341f;
+	--vn-birch-leaf-dark: #1b2617;
+	--vn-fern: #172215;
+	--vn-front: #060807;
+}
+
+[data-game-theme="vein"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.1;
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+}
+
+/* A green roadside guide sign: rounded plate with a light inset border. */
+[data-game-theme="vein"] .game-button {
+	padding-inline: 1.9rem;
+	font-family: var(--game-display);
+	font-size: 16px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.16em;
+	border-radius: 7px;
+	box-shadow:
+		inset 0 0 0 3px var(--primary),
+		inset 0 0 0 5px var(--primary-foreground),
+		0 3px 0 color-mix(in oklch, var(--primary) 60%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="vein"] .game-button:active {
+	box-shadow:
+		inset 0 0 0 3px var(--primary),
+		inset 0 0 0 5px var(--primary-foreground),
+		0 1px 0 color-mix(in oklch, var(--primary) 60%, black);
+	transform: translateY(2px);
+}
+
+/* The worn centre dashes of a back road, one of them half gone. */
+[data-game-theme="vein"] .game-rule {
+	width: 96px;
+	height: 7px;
+	background: linear-gradient(
+		to right,
+		var(--primary) 0 26px,
+		transparent 26px 36px,
+		var(--primary) 36px 62px,
+		transparent 62px 72px,
+		color-mix(in oklch, var(--primary) 45%, transparent) 72px 96px
+	);
+}

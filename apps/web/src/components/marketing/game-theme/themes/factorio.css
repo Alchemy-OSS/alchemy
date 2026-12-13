@@ -1,0 +1,270 @@
+/*
+ * Theme of the Factorio page: furnace orange on soot and desert sand. Day is
+ * a smoggy afternoon over the plain, night a dark sky over a works lit by
+ * its furnaces, lamps and windows.
+ */
+
+html:has([data-game-page="factorio"]),
+[data-game-card="factorio"] {
+	--background: #f4eee6;
+	--foreground: #1f1a15;
+	--card: #ebe3d7;
+	--card-foreground: #1f1a15;
+	--popover: #f4eee6;
+	--popover-foreground: #1f1a15;
+	--primary: #a8510c;
+	--primary-foreground: #ffffff;
+	--secondary: #e5dccd;
+	--secondary-foreground: #1f1a15;
+	--muted: #e8dfd2;
+	--muted-foreground: #5e5246;
+	--accent: #e5dccd;
+	--accent-foreground: #1f1a15;
+	--border: #d6cab8;
+	--input: #c8b9a3;
+	--ring: #a8510c;
+}
+html.dark:has([data-game-page="factorio"]),
+.dark [data-game-card="factorio"] {
+	--background: #14120f;
+	--foreground: #efe7da;
+	--card: #1d1a16;
+	--card-foreground: #efe7da;
+	--popover: #1d1a16;
+	--popover-foreground: #efe7da;
+	--primary: #ff9f1c;
+	--primary-foreground: #1a0e03;
+	--secondary: #27221d;
+	--secondary-foreground: #efe7da;
+	--muted: #221e1a;
+	--muted-foreground: #b3a796;
+	--accent: #27221d;
+	--accent-foreground: #efe7da;
+	--border: #322c25;
+	--input: #40382f;
+	--ring: #ff9f1c;
+}
+
+[data-game-theme="factorio"] {
+	--game-display:
+		var(--font-game-factorio), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#f1e6d6 38%,
+		#ecd3b2 62%,
+		#e3b98c 82%,
+		#d39d6c 100%
+	);
+
+	--fct-star: transparent;
+	--fct-sun: #fff0d2;
+	--fct-halo: rgb(255 228 180 / 0.5);
+	--fct-sun-mark: transparent;
+	--fct-smog: rgb(186 134 88 / 0.24);
+	--fct-cliff-far: #d2aa7e;
+	--fct-cliff: #b68a5e;
+	--fct-cliff-top: #e2c398;
+	--fct-creep: rgb(140 104 118 / 0.45);
+	--fct-nest: #7a5462;
+	--fct-nest-glow: #c2564a;
+	--fct-tree-far: #9a7a58;
+	--fct-tree: #4e3a28;
+	--fct-bank: #a88560;
+	--fct-sleeper: #6e5236;
+	--fct-rail: #625f5a;
+	--fct-signal: #3e9a4a;
+	--fct-loco: #5d6168;
+	--fct-loco-light: #7c828a;
+	--fct-accent: #d06a1a;
+	--fct-wagon: #8a7c6a;
+	--fct-wagon-dark: #665c50;
+	--fct-tank: #8c929a;
+	--fct-wheel: #2f2c29;
+	--fct-window: #43474d;
+	--fct-window-glow: transparent;
+	--fct-lamp: #e9e2d0;
+	--fct-lamp-halo: transparent;
+	--fct-beam: transparent;
+	--fct-pole: #6e5c4a;
+	--fct-wire: #b8642a;
+	--fct-stone: #b9a587;
+	--fct-stone-dark: #8e7b62;
+	--fct-fire: #f08a2a;
+	--fct-fire-core: #ffd77a;
+	--fct-fire-halo: transparent;
+	--fct-hollow: #2f2620;
+	--fct-brick: #a0603f;
+	--fct-brick-dark: #7a4430;
+	--fct-smoke: rgb(116 102 90 / 0.36);
+	--fct-machine: #aaa497;
+	--fct-machine-dark: #7f7a70;
+	--fct-machine-light: #d0cabc;
+	--fct-gear: #d9a94e;
+	--fct-steel: #8a8e92;
+	--fct-steel-dark: #5e6266;
+	--fct-boiler: #9c6a3e;
+	--fct-water: #5e8c98;
+	--fct-water-light: #9cc2c8;
+	--fct-lab: #5ab4e0;
+	--fct-lab-halo: transparent;
+	--fct-ground: #b08a60;
+	--fct-floor: #c8b69a;
+	--fct-floor-line: #a69276;
+	--fct-belt: #e2a92a;
+	--fct-belt-dark: #8a6418;
+	--fct-belt-side: #4e4a44;
+	--fct-inserter: #d89a1e;
+	--fct-inserter-dark: #5e503a;
+	--fct-iron: #c4ccd4;
+	--fct-copper: #c8602a;
+	--fct-iron-ore: #64798c;
+	--fct-copper-ore: #b85e30;
+	--fct-rock: #8a7a68;
+	--fct-wall: #aaa292;
+	--fct-wall-dark: #857d6e;
+	--fct-turret: #c99a3a;
+	--fct-turret-dark: #6e6458;
+	--fct-ink: #2a221c;
+	--fct-front: #3a2a1e;
+}
+.dark [data-game-theme="factorio"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#16161a 40%,
+		#1c1f27 64%,
+		#28252a 82%,
+		#3c2c24 100%
+	);
+
+	--fct-star: #e6e2da;
+	--fct-sun: #e8e6df;
+	--fct-halo: rgb(220 214 200 / 0.07);
+	--fct-sun-mark: #c9c4ba;
+	--fct-smog: rgb(170 120 86 / 0.14);
+	--fct-cliff-far: #2e2824;
+	--fct-cliff: #252020;
+	--fct-cliff-top: #3e3530;
+	--fct-creep: rgb(60 36 54 / 0.6);
+	--fct-nest: #2a1c26;
+	--fct-nest-glow: #ff5a44;
+	--fct-tree-far: #3a322c;
+	--fct-tree: #0f0c0a;
+	--fct-bank: #24211e;
+	--fct-sleeper: #161412;
+	--fct-rail: #55565a;
+	--fct-signal: #6fe07a;
+	--fct-loco: #2e3238;
+	--fct-loco-light: #3e444c;
+	--fct-accent: #b4561a;
+	--fct-wagon: #3a3530;
+	--fct-wagon-dark: #282522;
+	--fct-tank: #3a3f46;
+	--fct-wheel: #0e0d0c;
+	--fct-window: #ffc25a;
+	--fct-window-glow: rgb(255 176 80 / 0.28);
+	--fct-lamp: #fff2c4;
+	--fct-lamp-halo: rgb(255 236 180 / 0.16);
+	--fct-beam: rgb(255 236 180 / 0.16);
+	--fct-pole: #3a3430;
+	--fct-wire: #8a4c24;
+	--fct-stone: #4e4740;
+	--fct-stone-dark: #35302b;
+	--fct-fire: #ff8a2a;
+	--fct-fire-core: #ffe08a;
+	--fct-fire-halo: rgb(255 140 50 / 0.26);
+	--fct-hollow: #0d0b0a;
+	--fct-brick: #4e2e22;
+	--fct-brick-dark: #38211a;
+	--fct-smoke: rgb(150 136 124 / 0.2);
+	--fct-machine: #4c4b48;
+	--fct-machine-dark: #353432;
+	--fct-machine-light: #66645f;
+	--fct-gear: #e0a648;
+	--fct-steel: #42464b;
+	--fct-steel-dark: #2c2f33;
+	--fct-boiler: #4e3424;
+	--fct-water: #172a34;
+	--fct-water-light: #2e4a58;
+	--fct-lab: #6ad0ff;
+	--fct-lab-halo: rgb(100 200 255 / 0.2);
+	--fct-ground: #2a2520;
+	--fct-floor: #3a352f;
+	--fct-floor-line: #2a2622;
+	--fct-belt: #b38820;
+	--fct-belt-dark: #5a4410;
+	--fct-belt-side: #22201c;
+	--fct-inserter: #b48422;
+	--fct-inserter-dark: #2e2820;
+	--fct-iron: #8a939c;
+	--fct-copper: #b05a2a;
+	--fct-iron-ore: #3c4856;
+	--fct-copper-ore: #74402a;
+	--fct-rock: #35312c;
+	--fct-wall: #4a4741;
+	--fct-wall-dark: #33312d;
+	--fct-turret: #8a6a28;
+	--fct-turret-dark: #2e2b27;
+	--fct-ink: #0a0908;
+	--fct-front: #0c0a09;
+}
+
+[data-game-theme="factorio"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.02;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+
+/* A bevelled control-panel button with a dark frame, as in the game's menus. */
+[data-game-theme="factorio"] .game-button {
+	padding-inline: 1.8rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	background-image: linear-gradient(
+		to bottom,
+		rgb(255 255 255 / 0.2),
+		transparent 42%,
+		rgb(0 0 0 / 0.12)
+	);
+	border-radius: 3px;
+	box-shadow:
+		0 0 0 2px color-mix(in oklch, var(--primary) 35%, black),
+		inset 0 2px 0 rgb(255 255 255 / 0.32),
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 62%, black),
+		0 3px 0 2px rgb(0 0 0 / 0.22);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="factorio"] .game-button:active {
+	box-shadow:
+		0 0 0 2px color-mix(in oklch, var(--primary) 35%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.28);
+	transform: translateY(2px);
+}
+
+/* A short length of transport belt: dark side rails and moving slats. */
+[data-game-theme="factorio"] .game-rule {
+	width: 104px;
+	height: 12px;
+	background:
+		linear-gradient(
+			to bottom,
+			var(--fct-belt-side) 0 3px,
+			transparent 3px 9px,
+			var(--fct-belt-side) 9px
+		),
+		repeating-linear-gradient(
+			90deg,
+			var(--primary) 0 9px,
+			color-mix(in oklch, var(--primary) 55%, black) 9px 13px
+		);
+	border-radius: 2px;
+}

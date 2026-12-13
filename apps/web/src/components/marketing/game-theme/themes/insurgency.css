@@ -1,0 +1,178 @@
+/*
+ * Theme of the Insurgency page: dust grey, faded olive and black, with a hard
+ * brick red. Day is a hazy afternoon in a mountain village, night the same
+ * slope with a few windows lit and a fire glowing under the smoke.
+ */
+
+html:has([data-game-page="insurgency"]),
+[data-game-card="insurgency"] {
+	--background: #eeece5;
+	--foreground: #1d1c18;
+	--card: #e4e1d7;
+	--card-foreground: #1d1c18;
+	--popover: #eeece5;
+	--popover-foreground: #1d1c18;
+	--primary: #a3301f;
+	--primary-foreground: #ffffff;
+	--secondary: #dfdbd0;
+	--secondary-foreground: #1d1c18;
+	--muted: #e2dfd5;
+	--muted-foreground: #59584b;
+	--accent: #dfdbd0;
+	--accent-foreground: #1d1c18;
+	--border: #d0ccbf;
+	--input: #c0bbac;
+	--ring: #a3301f;
+}
+html.dark:has([data-game-page="insurgency"]),
+.dark [data-game-card="insurgency"] {
+	--background: #121311;
+	--foreground: #ebe9e1;
+	--card: #1b1c19;
+	--card-foreground: #ebe9e1;
+	--popover: #1b1c19;
+	--popover-foreground: #ebe9e1;
+	--primary: #e0563f;
+	--primary-foreground: #170806;
+	--secondary: #23241f;
+	--secondary-foreground: #ebe9e1;
+	--muted: #1f201c;
+	--muted-foreground: #a8a796;
+	--accent: #23241f;
+	--accent-foreground: #ebe9e1;
+	--border: #2d2e29;
+	--input: #3a3b34;
+	--ring: #e0563f;
+}
+
+[data-game-theme="insurgency"] {
+	--game-display:
+		var(--font-game-insurgency), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e9e5db 40%,
+		#dcd4c3 70%,
+		#cfc3aa 100%
+	);
+
+	--ins-star: transparent;
+	--ins-sun: #fbf6e8;
+	--ins-sun-halo: rgb(250 242 220 / 0.55);
+	--ins-heli: #6c6a5c;
+	--ins-range-far: #c8c1ae;
+	--ins-snow: #f4f1e8;
+	--ins-range: #aaa28b;
+	--ins-slope: #a69273;
+	--ins-terrace: #8e7a5c;
+	--ins-mud: #c9b18c;
+	--ins-mud-light: #dcc7a3;
+	--ins-mud-shade: #a68e6a;
+	--ins-opening: #3d342a;
+	--ins-window-lit: #3d342a;
+	--ins-minaret: #d6c8ad;
+	--ins-minaret-dark: #8c826c;
+	--ins-fire: #d9662e;
+	--ins-fire-halo: transparent;
+	--ins-smoke: #b9b2a2;
+	--ins-wire: #3d3a32;
+	--ins-pole: #5b4d3a;
+	--ins-wall: #b49c78;
+	--ins-wall-shade: #927d5d;
+	--ins-gate: #5d7a74;
+	--ins-gate-dark: #415954;
+	--ins-road: #c4b394;
+	--ins-road-dark: #a8977a;
+	--ins-rubble: #8d7c62;
+	--ins-wreck: #4d4740;
+	--ins-wreck-rust: #8a4a2e;
+	--ins-front: #3a352d;
+}
+.dark [data-game-theme="insurgency"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#141519 40%,
+		#1b1e26 70%,
+		#262a32 100%
+	);
+
+	--ins-star: #e6e8e4;
+	--ins-sun: #dfe2dc;
+	--ins-sun-halo: rgb(210 220 215 / 0.12);
+	--ins-heli: #444a53;
+	--ins-range-far: #2a2e34;
+	--ins-snow: #5b6068;
+	--ins-range: #22252a;
+	--ins-slope: #2b2823;
+	--ins-terrace: #1f1d19;
+	--ins-mud: #4a4234;
+	--ins-mud-light: #5a5140;
+	--ins-mud-shade: #352f26;
+	--ins-opening: #151310;
+	--ins-window-lit: #ffbf5c;
+	--ins-minaret: #514a3e;
+	--ins-minaret-dark: #2c2822;
+	--ins-fire: #ff7a3a;
+	--ins-fire-halo: rgb(255 120 60 / 0.28);
+	--ins-smoke: #33353a;
+	--ins-wire: #4a4a44;
+	--ins-pole: #2a241c;
+	--ins-wall: #3b3429;
+	--ins-wall-shade: #2a251e;
+	--ins-gate: #26363a;
+	--ins-gate-dark: #182326;
+	--ins-road: #2e2a24;
+	--ins-road-dark: #24211c;
+	--ins-rubble: #24201b;
+	--ins-wreck: #17161a;
+	--ins-wreck-rust: #4a2a1c;
+	--ins-front: #0b0b0a;
+}
+
+[data-game-theme="insurgency"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A flat field plate: square, a black hard shadow, a darker strip at the left. */
+[data-game-theme="insurgency"] .game-button {
+	padding-inline: 1.8rem;
+	font-family: var(--game-display);
+	font-size: 19px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	border-radius: 0;
+	box-shadow:
+		inset 6px 0 0 color-mix(in oklch, var(--primary) 60%, black),
+		4px 4px 0 var(--foreground);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="insurgency"] .game-button:active {
+	box-shadow:
+		inset 6px 0 0 color-mix(in oklch, var(--primary) 60%, black),
+		1px 1px 0 var(--foreground);
+	transform: translate(3px, 3px);
+}
+
+/* A tally of rounds on a black bar. */
+[data-game-theme="insurgency"] .game-rule {
+	width: 96px;
+	height: 11px;
+	background:
+		repeating-linear-gradient(
+				to right,
+				var(--primary) 0 9px,
+				transparent 9px 14px
+			)
+			0 0 / 100% 7px no-repeat,
+		linear-gradient(var(--foreground), var(--foreground)) 0 100% / 100% 4px
+			no-repeat;
+}

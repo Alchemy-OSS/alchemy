@@ -1,0 +1,194 @@
+/*
+ * Theme of the Counter-Strike: Condition Zero page: steel blue and ice, with
+ * a signal orange. Day is a cold clear day at an airstrip under the
+ * mountains, night the same strip at dusk with its lights on.
+ */
+
+html:has([data-game-page="czero"]),
+[data-game-card="czero"] {
+	--background: #eef2f5;
+	--foreground: #111a22;
+	--card: #e2e8ee;
+	--card-foreground: #111a22;
+	--popover: #eef2f5;
+	--popover-foreground: #111a22;
+	--primary: #1f5f99;
+	--primary-foreground: #ffffff;
+	--secondary: #dce3ea;
+	--secondary-foreground: #111a22;
+	--muted: #dfe5eb;
+	--muted-foreground: #475565;
+	--accent: #dce3ea;
+	--accent-foreground: #111a22;
+	--border: #c9d3dd;
+	--input: #b9c6d2;
+	--ring: #1f5f99;
+}
+html.dark:has([data-game-page="czero"]),
+.dark [data-game-card="czero"] {
+	--background: #0c1016;
+	--foreground: #e3e9f0;
+	--card: #131921;
+	--card-foreground: #e3e9f0;
+	--popover: #131921;
+	--popover-foreground: #e3e9f0;
+	--primary: #f08a2c;
+	--primary-foreground: #1c0d02;
+	--secondary: #19202a;
+	--secondary-foreground: #e3e9f0;
+	--muted: #161d26;
+	--muted-foreground: #9ba8b8;
+	--accent: #19202a;
+	--accent-foreground: #e3e9f0;
+	--border: #222b37;
+	--input: #2d3846;
+	--ring: #f08a2c;
+}
+
+[data-game-theme="czero"] {
+	--game-display:
+		var(--font-game-czero), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e1eaf2 40%,
+		#c7d8e8 75%,
+		#adc8e0 100%
+	);
+
+	--czero-star: transparent;
+	--czero-cloud: rgb(255 255 255 / 0.75);
+	--czero-plane-far: #7d8ea0;
+	--czero-beacon: #d9452b;
+	--czero-sun: #fffaf0;
+	--czero-sun-halo: rgb(255 250 240 / 0.5);
+	--czero-sun-mark: transparent;
+	--czero-ridge: #a9bccd;
+	--czero-snow: #f4f8fb;
+	--czero-shed-far: #9fb0bf;
+	--czero-hangar-far: #93a5b6;
+	--czero-hangar: #7e93a6;
+	--czero-hangar-dark: #5f7488;
+	--czero-rib: rgb(255 255 255 / 0.3);
+	--czero-door: #91a5b7;
+	--czero-door-gap: #2a3642;
+	--czero-spill: transparent;
+	--czero-lamp: #d6dde4;
+	--czero-lamp-halo: transparent;
+	--czero-tower: #6c8093;
+	--czero-glass: #3b5168;
+	--czero-glass-halo: transparent;
+	--czero-roof: #4d6176;
+	--czero-concrete: #c4ccd3;
+	--czero-runway: #6d757d;
+	--czero-paint: #eef1f4;
+	--czero-light: #d6dde4;
+	--czero-light-halo: transparent;
+	--czero-plane: #d3dae1;
+	--czero-plane-dark: #95a3b1;
+	--czero-stripe: #1f5f99;
+	--czero-engine: #7d8b99;
+	--czero-tyre: #262d33;
+	--czero-pole: #4d5865;
+	--czero-sock: #f08a2c;
+	--czero-sock-band: #ffffff;
+	--czero-front: #4f6358;
+}
+.dark [data-game-theme="czero"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#111826 40%,
+		#2a2f45 75%,
+		#57455a 100%
+	);
+
+	--czero-star: #e3e9f4;
+	--czero-cloud: rgb(150 160 215 / 0.12);
+	--czero-plane-far: #2a3140;
+	--czero-beacon: #ff5a3c;
+	--czero-sun: #ffc58a;
+	--czero-sun-halo: rgb(255 200 150 / 0.1);
+	--czero-sun-mark: transparent;
+	--czero-ridge: #262c3e;
+	--czero-snow: #4f5670;
+	--czero-shed-far: #1c2230;
+	--czero-hangar-far: #1f2533;
+	--czero-hangar: #2a3242;
+	--czero-hangar-dark: #1b212c;
+	--czero-rib: rgb(255 255 255 / 0.08);
+	--czero-door: #313a4b;
+	--czero-door-gap: #f0b066;
+	--czero-spill: rgb(240 170 90 / 0.2);
+	--czero-lamp: #fff0cc;
+	--czero-lamp-halo: rgb(255 220 160 / 0.3);
+	--czero-tower: #222a37;
+	--czero-glass: #8fd0ff;
+	--czero-glass-halo: rgb(120 200 255 / 0.2);
+	--czero-roof: #181e28;
+	--czero-concrete: #2c333d;
+	--czero-runway: #171b21;
+	--czero-paint: #555d68;
+	--czero-light: #ffcf7a;
+	--czero-light-halo: rgb(255 190 90 / 0.3);
+	--czero-plane: #3a4352;
+	--czero-plane-dark: #262d39;
+	--czero-stripe: #f08a2c;
+	--czero-engine: #222833;
+	--czero-tyre: #0a0c10;
+	--czero-pole: #0f1218;
+	--czero-sock: #c2611c;
+	--czero-sock-band: #9aa3ae;
+	--czero-front: #0a0d0c;
+}
+
+[data-game-theme="czero"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+
+/* A taxiway sign: square on the left, pointed on the right. */
+[data-game-theme="czero"] .game-button {
+	padding-inline: 1.5rem 2rem;
+	font-family: var(--game-display);
+	font-size: 19px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	border-radius: 0;
+	clip-path: polygon(
+		0 0,
+		calc(100% - 14px) 0,
+		100% 50%,
+		calc(100% - 14px) 100%,
+		0 100%
+	);
+	box-shadow: inset 0 -4px 0 color-mix(in oklch, var(--primary) 62%, black);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="czero"] .game-button:active {
+	box-shadow: inset 0 3px 0 color-mix(in oklch, var(--primary) 62%, black);
+	transform: translateX(2px);
+}
+
+/* A runway centre line: three dashes and an edge light. */
+[data-game-theme="czero"] .game-rule {
+	width: 96px;
+	height: 10px;
+	background:
+		radial-gradient(circle at 91px 50%, var(--primary) 0 4px, transparent 4.5px),
+		linear-gradient(
+				to right,
+				var(--primary) 0 20px,
+				transparent 20px 28px,
+				var(--primary) 28px 48px,
+				transparent 48px 56px,
+				var(--primary) 56px 76px,
+				transparent 76px
+			)
+			left center / 100% 5px no-repeat;
+}

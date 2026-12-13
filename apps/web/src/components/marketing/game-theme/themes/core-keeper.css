@@ -1,0 +1,250 @@
+/*
+ * Theme of the Core Keeper page: clay and stone tiles lit by the cyan glow of
+ * the ancient Core and amber torches. Day is a lantern-lit clay cavern, night
+ * cave black where the Core, crystals, tulips, mushrooms and worms shine.
+ */
+
+html:has([data-game-page="core-keeper"]),
+[data-game-card="core-keeper"] {
+	--background: #f3ede2;
+	--foreground: #1d1712;
+	--card: #eae2d4;
+	--card-foreground: #1d1712;
+	--popover: #f3ede2;
+	--popover-foreground: #1d1712;
+	--primary: #0f6f8a;
+	--primary-foreground: #ffffff;
+	--secondary: #e4dacb;
+	--secondary-foreground: #1d1712;
+	--muted: #e7dece;
+	--muted-foreground: #615446;
+	--accent: #e4dacb;
+	--accent-foreground: #1d1712;
+	--border: #d6c9b5;
+	--input: #c8b8a1;
+	--ring: #0f6f8a;
+}
+html.dark:has([data-game-page="core-keeper"]),
+.dark [data-game-card="core-keeper"] {
+	--background: #0a0c0e;
+	--foreground: #e6ecee;
+	--card: #111518;
+	--card-foreground: #e6ecee;
+	--popover: #111518;
+	--popover-foreground: #e6ecee;
+	--primary: #5fe6ff;
+	--primary-foreground: #04161c;
+	--secondary: #161b1e;
+	--secondary-foreground: #e6ecee;
+	--muted: #14181b;
+	--muted-foreground: #98a6aa;
+	--accent: #161b1e;
+	--accent-foreground: #e6ecee;
+	--border: #222a2e;
+	--input: #2c363a;
+	--ring: #5fe6ff;
+}
+
+[data-game-theme="core-keeper"] {
+	--game-display:
+		var(--font-game-core-keeper), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#ece3d3 36%,
+		#e3d5be 60%,
+		#d8c5a7 82%,
+		#cdb594 100%
+	);
+
+	--core-keeper-spore: rgb(196 140 52 / 0.55);
+	--core-keeper-far: #c9b190;
+	--core-keeper-far-dark: #b49a77;
+	--core-keeper-far-lip: #d9c5a5;
+	--core-keeper-wall: #9a7a58;
+	--core-keeper-wall-dark: #806447;
+	--core-keeper-wall-lip: #b39371;
+	--core-keeper-near: #4e3b2c;
+	--core-keeper-near-dark: #3c2d22;
+	--core-keeper-near-lip: #66503c;
+	--core-keeper-copper: #d9772f;
+	--core-keeper-tin: #b4c0cc;
+	--core-keeper-iron: #b98d88;
+	--core-keeper-root: #7a5c3e;
+	--core-keeper-thread: rgb(122 92 62 / 0.55);
+	--core-keeper-worm: #f2cf62;
+	--core-keeper-worm-halo: transparent;
+	--core-keeper-core-halo: rgb(15 160 190 / 0.14);
+	--core-keeper-core-stone: #8c8070;
+	--core-keeper-core-stone-dark: #6a5f52;
+	--core-keeper-core-rune: #0f8fa8;
+	--core-keeper-core-metal: #a8916a;
+	--core-keeper-core-metal-dark: #7c6a4c;
+	--core-keeper-core-glow: #4fd0e8;
+	--core-keeper-core-light: #e0fbff;
+	--core-keeper-dais: #b8a68a;
+	--core-keeper-dais-dark: #968468;
+	--core-keeper-dais-lip: #d0c0a4;
+	--core-keeper-crystal: #3fb6c8;
+	--core-keeper-crystal-light: #d8f8fc;
+	--core-keeper-crystal-halo: rgb(63 182 200 / 0.16);
+	--core-keeper-rail: #6c6f78;
+	--core-keeper-sleeper: #7a5634;
+	--core-keeper-cart: #6f7680;
+	--core-keeper-cart-dark: #4c525b;
+	--core-keeper-plank: #b98a52;
+	--core-keeper-plank-dark: #8a6236;
+	--core-keeper-tool: #5f6670;
+	--core-keeper-chest: #a8743e;
+	--core-keeper-chest-dark: #8a5c2e;
+	--core-keeper-chest-band: #d4b05a;
+	--core-keeper-fire: #ef8a2f;
+	--core-keeper-fire-core: #ffd877;
+	--core-keeper-fire-glow: rgb(255 176 80 / 0.22);
+	--core-keeper-tulip: #2fa8c0;
+	--core-keeper-tulip-glow: rgb(47 168 192 / 0.16);
+	--core-keeper-stem: #5e8a4a;
+	--core-keeper-mushroom: #efe3cc;
+	--core-keeper-mushroom-cap: #e0952a;
+	--core-keeper-mushroom-spot: #fbe7b8;
+	--core-keeper-mushroom-halo: rgb(240 160 60 / 0.12);
+	--core-keeper-water: #3f8ea0;
+	--core-keeper-water-light: #86c8d4;
+	--core-keeper-glint: #e8f6ff;
+}
+.dark [data-game-theme="core-keeper"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0d1114 38%,
+		#10171a 62%,
+		#132024 82%,
+		#16292e 100%
+	);
+
+	--core-keeper-spore: rgb(95 230 255 / 0.45);
+	--core-keeper-far: #15181b;
+	--core-keeper-far-dark: #0f1113;
+	--core-keeper-far-lip: #1e2226;
+	--core-keeper-wall: #1c2024;
+	--core-keeper-wall-dark: #141719;
+	--core-keeper-wall-lip: #2a3035;
+	--core-keeper-near: #08090b;
+	--core-keeper-near-dark: #040506;
+	--core-keeper-near-lip: #14171a;
+	--core-keeper-copper: #e88a3c;
+	--core-keeper-tin: #9fb0c8;
+	--core-keeper-iron: #b88f8f;
+	--core-keeper-root: #2a2826;
+	--core-keeper-thread: rgb(140 200 210 / 0.3);
+	--core-keeper-worm: #ffcf70;
+	--core-keeper-worm-halo: rgb(255 200 110 / 0.26);
+	--core-keeper-core-halo: rgb(95 230 255 / 0.2);
+	--core-keeper-core-stone: #363c40;
+	--core-keeper-core-stone-dark: #23282b;
+	--core-keeper-core-rune: #22b4d4;
+	--core-keeper-core-metal: #5c5a56;
+	--core-keeper-core-metal-dark: #3c3a37;
+	--core-keeper-core-glow: #5fe6ff;
+	--core-keeper-core-light: #e8fdff;
+	--core-keeper-dais: #2a3034;
+	--core-keeper-dais-dark: #1e2326;
+	--core-keeper-dais-lip: #3a4146;
+	--core-keeper-crystal: #5fe6ff;
+	--core-keeper-crystal-light: #e0fcff;
+	--core-keeper-crystal-halo: rgb(95 230 255 / 0.28);
+	--core-keeper-rail: #5a5e62;
+	--core-keeper-sleeper: #3a2c22;
+	--core-keeper-cart: #3e4246;
+	--core-keeper-cart-dark: #282b2e;
+	--core-keeper-plank: #5a4330;
+	--core-keeper-plank-dark: #3a2b1e;
+	--core-keeper-tool: #6c7484;
+	--core-keeper-chest: #5e4128;
+	--core-keeper-chest-dark: #45301e;
+	--core-keeper-chest-band: #c9a24c;
+	--core-keeper-fire: #ff8f3a;
+	--core-keeper-fire-core: #ffe08a;
+	--core-keeper-fire-glow: rgb(255 150 70 / 0.3);
+	--core-keeper-tulip: #5fe6ff;
+	--core-keeper-tulip-glow: rgb(95 230 255 / 0.28);
+	--core-keeper-stem: #2e4a3a;
+	--core-keeper-mushroom: #b8aa94;
+	--core-keeper-mushroom-cap: #ffb347;
+	--core-keeper-mushroom-spot: #fff0c8;
+	--core-keeper-mushroom-halo: rgb(255 180 80 / 0.24);
+	--core-keeper-water: #0f3640;
+	--core-keeper-water-light: #2a6e7a;
+	--core-keeper-glint: #a8f4ff;
+}
+
+[data-game-theme="core-keeper"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.04;
+	letter-spacing: 0.02em;
+}
+
+/* An inventory slot: a square frame with a dark rim, a lit inner edge and a
+   rivet in each corner. */
+[data-game-theme="core-keeper"] .game-button {
+	padding-inline: 1.75rem;
+	font-family: var(--game-display);
+	font-size: 20px;
+	font-weight: 400;
+	letter-spacing: 0.04em;
+	background-image:
+		radial-gradient(
+			circle at 7px 7px,
+			rgb(0 0 0 / 0.3) 0 2px,
+			transparent 2.5px
+		),
+		radial-gradient(
+			circle at calc(100% - 7px) 7px,
+			rgb(0 0 0 / 0.3) 0 2px,
+			transparent 2.5px
+		),
+		radial-gradient(
+			circle at 7px calc(100% - 7px),
+			rgb(0 0 0 / 0.3) 0 2px,
+			transparent 2.5px
+		),
+		radial-gradient(
+			circle at calc(100% - 7px) calc(100% - 7px),
+			rgb(0 0 0 / 0.3) 0 2px,
+			transparent 2.5px
+		);
+	border-radius: 2px;
+	box-shadow:
+		inset 0 0 0 3px color-mix(in oklch, var(--primary) 52%, black),
+		inset 0 0 0 5px rgb(255 255 255 / 0.18),
+		inset 0 -6px 0 rgb(0 0 0 / 0.14);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="core-keeper"] .game-button:active {
+	box-shadow:
+		inset 0 0 0 3px color-mix(in oklch, var(--primary) 52%, black),
+		inset 0 4px 0 rgb(0 0 0 / 0.22);
+	transform: translateY(2px);
+}
+
+/* A row of cave tiles with the Core glowing in the middle one. */
+[data-game-theme="core-keeper"] .game-rule {
+	width: 94px;
+	height: 10px;
+	background:
+		linear-gradient(
+			to right,
+			transparent 40px,
+			var(--primary) 40px 54px,
+			transparent 54px
+		),
+		repeating-linear-gradient(
+			to right,
+			color-mix(in oklch, var(--foreground) 60%, transparent) 0 10px,
+			transparent 10px 14px
+		);
+}

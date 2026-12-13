@@ -1,0 +1,191 @@
+/*
+ * Theme of the Natural Selection 2 page: cold steel and cyan against orange
+ * alien growth. Day is the hangar under its work lights, night the same bay
+ * in emergency dark, the cysts and the cyan strips glowing.
+ */
+
+html:has([data-game-page="ns2"]),
+[data-game-card="ns2"] {
+	--background: #f2f6f8;
+	--foreground: #0f1a20;
+	--card: #e8eef2;
+	--card-foreground: #0f1a20;
+	--popover: #f2f6f8;
+	--popover-foreground: #0f1a20;
+	--primary: #0b7591;
+	--primary-foreground: #ffffff;
+	--secondary: #e1e9ee;
+	--secondary-foreground: #0f1a20;
+	--muted: #e4ebef;
+	--muted-foreground: #4d5f69;
+	--accent: #e1e9ee;
+	--accent-foreground: #0f1a20;
+	--border: #cfdbe2;
+	--input: #c0cfd8;
+	--ring: #0b7591;
+}
+html.dark:has([data-game-page="ns2"]),
+.dark [data-game-card="ns2"] {
+	--background: #081014;
+	--foreground: #e6f1f5;
+	--card: #0f1a20;
+	--card-foreground: #e6f1f5;
+	--popover: #0f1a20;
+	--popover-foreground: #e6f1f5;
+	--primary: #ff9a3c;
+	--primary-foreground: #1c0c00;
+	--secondary: #13212a;
+	--secondary-foreground: #e6f1f5;
+	--muted: #111e26;
+	--muted-foreground: #93a8b2;
+	--accent: #13212a;
+	--accent-foreground: #e6f1f5;
+	--border: #1c2d37;
+	--input: #263b47;
+	--ring: #ff9a3c;
+}
+
+[data-game-theme="ns2"] {
+	--game-display:
+		var(--font-game-ns2), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e9f0f3 40%,
+		#dce7ec 64%,
+		#cddce3 84%,
+		#bccfd8 100%
+	);
+
+	--ns-star: #ffffff;
+	--ns-glass: #9fc3d3;
+	--ns-planet: #c8dde6;
+	--ns-frame: #a9bcc6;
+	--ns-wall-far: #c3d1d9;
+	--ns-wall-rib: #b2c2cb;
+	--ns-wall-light: #d6e1e7;
+	--ns-wall-dark: #8a9ea9;
+	--ns-cyan: #1fb6d6;
+	--ns-cyan-light: #b8f1ff;
+	--ns-cyan-halo: rgb(31 182 214 / 0.16);
+	--ns-door-frame: #6c7f8a;
+	--ns-door: #95a8b3;
+	--ns-door-light: #c3d2da;
+	--ns-door-dark: #7a8e99;
+	--ns-door-glow: #ffcf8a;
+	--ns-hazard: #e8b030;
+	--ns-hazard-dark: #3a3a36;
+	--ns-rail: #5c6e78;
+	--ns-pipe: #7d909b;
+	--ns-crate: #8ea1ac;
+	--ns-crate-dark: #6f838e;
+	--ns-creep: #b0764a;
+	--ns-creep-dark: #8a5434;
+	--ns-creep-light: #c98a56;
+	--ns-cyst: #ff9a3c;
+	--ns-cyst-light: #ffd9a0;
+	--ns-cyst-halo: rgb(255 154 60 / 0.18);
+	--ns-floor: #a4b5be;
+	--ns-floor-line: #8da0aa;
+	--ns-front: #2c3a42;
+}
+.dark [data-game-theme="ns2"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0a141a 40%,
+		#0d1b23 64%,
+		#11242e 84%,
+		#15303b 100%
+	);
+
+	--ns-star: #dff4ff;
+	--ns-glass: #050b10;
+	--ns-planet: #16303c;
+	--ns-frame: #1c2d37;
+	--ns-wall-far: #13212a;
+	--ns-wall-rib: #182a35;
+	--ns-wall-light: #26404d;
+	--ns-wall-dark: #0c171d;
+	--ns-cyan: #3ce0ff;
+	--ns-cyan-light: #d0f8ff;
+	--ns-cyan-halo: rgb(60 224 255 / 0.22);
+	--ns-door-frame: #1a2a33;
+	--ns-door: #243944;
+	--ns-door-light: #34505e;
+	--ns-door-dark: #172630;
+	--ns-door-glow: #ff9a3c;
+	--ns-hazard: #b8861c;
+	--ns-hazard-dark: #11181c;
+	--ns-rail: #2b4350;
+	--ns-pipe: #22343e;
+	--ns-crate: #22363f;
+	--ns-crate-dark: #172830;
+	--ns-creep: #4a2a1c;
+	--ns-creep-dark: #2e1810;
+	--ns-creep-light: #5e3622;
+	--ns-cyst: #ff9a3c;
+	--ns-cyst-light: #ffe0b0;
+	--ns-cyst-halo: rgb(255 154 60 / 0.3);
+	--ns-floor: #101c23;
+	--ns-floor-line: #1a2b34;
+	--ns-front: #04080b;
+}
+
+[data-game-theme="ns2"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.12;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+/* A station console key: squared, a lit strip at its foot, chamfered corner. */
+[data-game-theme="ns2"] .game-button {
+	padding-inline: 1.5rem;
+	font-family: var(--game-display);
+	font-size: 13px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	border-radius: 2px;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 58%, black),
+		inset 0 2px 0 rgb(255 255 255 / 0.2);
+	clip-path: polygon(
+		0 0,
+		calc(100% - 12px) 0,
+		100% 12px,
+		100% 100%,
+		0 100%
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="ns2"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 58%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.24);
+	transform: translateY(2px);
+}
+
+/* Half steel, half growth: a cyan strip meeting an orange blob. */
+[data-game-theme="ns2"] .game-rule {
+	width: 104px;
+	height: 8px;
+	background:
+		radial-gradient(
+			circle at 78% 50%,
+			var(--ns-cyst) 0 6px,
+			transparent 6.5px
+		),
+		linear-gradient(
+			to right,
+			var(--ns-cyan) 0 52%,
+			var(--ns-hazard-dark) 52% 58%,
+			var(--ns-creep) 58% 100%
+		);
+	border-radius: 0 4px 4px 0;
+}

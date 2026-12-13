@@ -1,0 +1,212 @@
+/*
+ * Theme of the Left 4 Dead page: sick green and black with poster white.
+ * Day is an overcast green afternoon over the dead city, night the same roof
+ * with the searchlight on, the city's last windows lit and a fire downtown.
+ */
+
+html:has([data-game-page="l4d"]),
+[data-game-card="l4d"] {
+	--background: #eef1e7;
+	--foreground: #141a10;
+	--card: #e4e9da;
+	--card-foreground: #141a10;
+	--popover: #eef1e7;
+	--popover-foreground: #141a10;
+	--primary: #3f7a1f;
+	--primary-foreground: #ffffff;
+	--secondary: #dfe5d3;
+	--secondary-foreground: #141a10;
+	--muted: #e2e8d7;
+	--muted-foreground: #4f5a45;
+	--accent: #dfe5d3;
+	--accent-foreground: #141a10;
+	--border: #cdd6bf;
+	--input: #bcc8ab;
+	--ring: #3f7a1f;
+}
+html.dark:has([data-game-page="l4d"]),
+.dark [data-game-card="l4d"] {
+	--background: #0b0f0a;
+	--foreground: #e6eedc;
+	--card: #131a11;
+	--card-foreground: #e6eedc;
+	--popover: #131a11;
+	--popover-foreground: #e6eedc;
+	--primary: #9be04a;
+	--primary-foreground: #0d1608;
+	--secondary: #18210f;
+	--secondary-foreground: #e6eedc;
+	--muted: #151d12;
+	--muted-foreground: #9fae90;
+	--accent: #18210f;
+	--accent-foreground: #e6eedc;
+	--border: #222d1d;
+	--input: #2d3a26;
+	--ring: #9be04a;
+}
+
+[data-game-theme="l4d"] {
+	--game-display:
+		var(--font-game-l4d), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e7ecdc 40%,
+		#d9e2c6 64%,
+		#c6d3ae 82%,
+		#b3c296 100%
+	);
+
+	--l4d-star: transparent;
+	--l4d-cloud: rgb(248 250 240 / 0.7);
+	--l4d-heli: #59614f;
+	--l4d-beacon: #c8402a;
+	--l4d-beacon-halo: rgb(200 64 42 / 0.12);
+	--l4d-moon: #f6f7ec;
+	--l4d-halo: rgb(250 252 236 / 0.55);
+	--l4d-moon-mark: transparent;
+	--l4d-beam: transparent;
+	--l4d-city-far: #a9b59a;
+	--l4d-city: #8a9879;
+	--l4d-haze: rgb(206 222 160 / 0.45);
+	--l4d-fire-glow: rgb(226 140 70 / 0.18);
+	--l4d-smoke: rgb(108 112 100 / 0.42);
+	--l4d-window-off: #75836a;
+	--l4d-window: #75836a;
+	--l4d-wall: #b9b4a4;
+	--l4d-coping: #d4d0c2;
+	--l4d-deck: #6f7366;
+	--l4d-seam: #5e6257;
+	--l4d-metal: #9aa197;
+	--l4d-metal-light: #c2c8bd;
+	--l4d-metal-dark: #4a5047;
+	--l4d-tank: #b3ad9b;
+	--l4d-door: #a8382a;
+	--l4d-door-dark: #7c281f;
+	--l4d-lamp: #f2efd2;
+	--l4d-lamp-halo: transparent;
+	--l4d-sign: #e4e6dc;
+	--l4d-pad: #858a7d;
+	--l4d-pad-mark: #eef0e2;
+	--l4d-pad-light: #c9cfbf;
+	--l4d-crate: #8f7a52;
+	--l4d-crate-dark: #5f5034;
+	--l4d-ammo: #56643e;
+	--l4d-sandbag: #a59b7d;
+	--l4d-sheet: #e9ebe2;
+	--l4d-front: #262b22;
+	--l4d-stripe: #141a10;
+}
+.dark [data-game-theme="l4d"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0e140d 40%,
+		#142012 64%,
+		#1c2e17 82%,
+		#283f1d 100%
+	);
+
+	--l4d-star: #d2dcc6;
+	--l4d-cloud: rgb(150 200 110 / 0.12);
+	--l4d-heli: #050704;
+	--l4d-beacon: #ff4a32;
+	--l4d-beacon-halo: rgb(255 74 50 / 0.3);
+	--l4d-moon: #e4ecd2;
+	--l4d-halo: rgb(160 220 100 / 0.14);
+	--l4d-moon-mark: #c4ceb0;
+	--l4d-beam: rgb(220 244 180 / 0.1);
+	--l4d-city-far: #17211a;
+	--l4d-city: #0f1610;
+	--l4d-haze: rgb(120 190 60 / 0.16);
+	--l4d-fire-glow: rgb(255 120 40 / 0.3);
+	--l4d-smoke: rgb(40 48 38 / 0.8);
+	--l4d-window-off: #141d14;
+	--l4d-window: #c9d77a;
+	--l4d-wall: #2b302a;
+	--l4d-coping: #3b4139;
+	--l4d-deck: #171b16;
+	--l4d-seam: #0f120e;
+	--l4d-metal: #3a413a;
+	--l4d-metal-light: #4d564c;
+	--l4d-metal-dark: #1b201b;
+	--l4d-tank: #343a33;
+	--l4d-door: #8a2418;
+	--l4d-door-dark: #5c160f;
+	--l4d-lamp: #ffe9a8;
+	--l4d-lamp-halo: rgb(255 220 140 / 0.22);
+	--l4d-sign: #b8e07a;
+	--l4d-pad: #23291f;
+	--l4d-pad-mark: #8f9a83;
+	--l4d-pad-light: #9be04a;
+	--l4d-crate: #3f3524;
+	--l4d-crate-dark: #241e14;
+	--l4d-ammo: #29321d;
+	--l4d-sandbag: #3a3629;
+	--l4d-sheet: #6d7468;
+	--l4d-front: #050705;
+	--l4d-stripe: #e6eedc;
+}
+
+[data-game-theme="l4d"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.06;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A movie-poster block: hard square edges, a torn lower edge, a black print offset. */
+[data-game-theme="l4d"] .game-button {
+	padding-inline: 1.9rem;
+	padding-bottom: 4px;
+	font-family: var(--game-display);
+	font-size: 18px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 62%, black),
+		inset 0 2px 0 rgb(255 255 255 / 0.16);
+	clip-path: polygon(
+		0 0,
+		100% 0,
+		100% 86%,
+		94% 100%,
+		82% 90%,
+		68% 100%,
+		52% 91%,
+		36% 100%,
+		20% 92%,
+		8% 100%,
+		0 90%
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="l4d"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 62%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.24);
+	transform: translateY(2px);
+}
+
+/* A tally of four strokes struck through, scratched on a safe room wall. */
+[data-game-theme="l4d"] .game-rule {
+	width: 92px;
+	height: 10px;
+	background:
+		linear-gradient(-8deg, transparent 40%, var(--primary) 40% 62%, transparent 62%),
+		repeating-linear-gradient(
+			90deg,
+			var(--l4d-stripe) 0 5px,
+			transparent 5px 14px
+		);
+	background-size:
+		100% 100%,
+		56px 100%;
+	background-repeat: no-repeat;
+}

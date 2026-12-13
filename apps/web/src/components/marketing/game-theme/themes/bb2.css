@@ -1,0 +1,199 @@
+/*
+ * Theme of the BrainBread 2 page: grime grey with a hard blood red and the
+ * yellow of sodium street lamps. Day is a smoggy grey downtown, night the
+ * same barricaded street under a red sky, lamps, neon and drum fires lit.
+ */
+
+html:has([data-game-page="bb2"]),
+[data-game-card="bb2"] {
+	--background: #efedea;
+	--foreground: #191514;
+	--card: #e5e2de;
+	--card-foreground: #191514;
+	--popover: #efedea;
+	--popover-foreground: #191514;
+	--primary: #a31515;
+	--primary-foreground: #ffffff;
+	--secondary: #dfdbd6;
+	--secondary-foreground: #191514;
+	--muted: #e2dfda;
+	--muted-foreground: #57504c;
+	--accent: #dfdbd6;
+	--accent-foreground: #191514;
+	--border: #d0cbc5;
+	--input: #c0bab3;
+	--ring: #a31515;
+}
+html.dark:has([data-game-page="bb2"]),
+.dark [data-game-card="bb2"] {
+	--background: #0f0c0c;
+	--foreground: #efe9e4;
+	--card: #191414;
+	--card-foreground: #efe9e4;
+	--popover: #191414;
+	--popover-foreground: #efe9e4;
+	--primary: #ff5a4a;
+	--primary-foreground: #1c0705;
+	--secondary: #201a19;
+	--secondary-foreground: #efe9e4;
+	--muted: #1c1716;
+	--muted-foreground: #ad9f98;
+	--accent: #201a19;
+	--accent-foreground: #efe9e4;
+	--border: #2c2423;
+	--input: #3a302e;
+	--ring: #ff5a4a;
+}
+
+[data-game-theme="bb2"] {
+	--game-display:
+		var(--font-game-bb2), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e7e4df 40%,
+		#dcd6cd 64%,
+		#d1c6b6 82%,
+		#c6b59c 100%
+	);
+
+	--bb2-star: transparent;
+	--bb2-cloud: rgb(140 132 124 / 0.24);
+	--bb2-moon: #f4efe2;
+	--bb2-halo: rgb(240 226 196 / 0.5);
+	--bb2-far: #b4aca3;
+	--bb2-haze: rgb(236 228 214 / 0.55);
+	--bb2-brick-far: #a08c80;
+	--bb2-brick: #8d6c5d;
+	--bb2-brick-dark: #6e5246;
+	--bb2-window: #5d5653;
+	--bb2-window-lit: #6c6461;
+	--bb2-neon: #8a7d74;
+	--bb2-sign: #c9bfae;
+	--bb2-board: #b08e62;
+	--bb2-board-dark: #7f6444;
+	--bb2-road: #6d6966;
+	--bb2-curb: #a8a29b;
+	--bb2-line: #d9c98a;
+	--bb2-iron: #2f2b2a;
+	--bb2-signal: #c23a2a;
+	--bb2-lamp: #e9dfb8;
+	--bb2-lamp-cone: transparent;
+	--bb2-bus: #d1a63a;
+	--bb2-bus-stripe: #8a2a1e;
+	--bb2-bus-glass: #4f5a5e;
+	--bb2-tyre: #221e1e;
+	--bb2-smoke: rgb(70 64 62 / 0.42);
+	--bb2-fire-glow: rgb(240 140 60 / 0.16);
+	--bb2-fire: #e0602a;
+	--bb2-drum: #4a5a4e;
+	--bb2-drum-dark: #2f3a32;
+	--bb2-front: #2c2726;
+	--bb2-sandbag: #a99a7c;
+	--bb2-plank: #7a5c3c;
+	--bb2-cone: #d9622a;
+	--bb2-dash: #d9a62a;
+}
+.dark [data-game-theme="bb2"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#170c0c 40%,
+		#2e0f10 64%,
+		#521616 82%,
+		#7a1f1a 100%
+	);
+
+	--bb2-star: #e8c8c0;
+	--bb2-cloud: rgb(120 24 24 / 0.4);
+	--bb2-moon: #ffb08a;
+	--bb2-halo: rgb(255 90 60 / 0.16);
+	--bb2-far: #2a1212;
+	--bb2-haze: rgb(255 120 60 / 0.12);
+	--bb2-brick-far: #2a1a18;
+	--bb2-brick: #261815;
+	--bb2-brick-dark: #190f0d;
+	--bb2-window: #120c0b;
+	--bb2-window-lit: #f2b04a;
+	--bb2-neon: #ff3b3b;
+	--bb2-sign: #3a2c26;
+	--bb2-board: #4a3826;
+	--bb2-board-dark: #2e2218;
+	--bb2-road: #1a1514;
+	--bb2-curb: #3a3230;
+	--bb2-line: #8a7a3a;
+	--bb2-iron: #0a0707;
+	--bb2-signal: #ff4a3a;
+	--bb2-lamp: #ffc24a;
+	--bb2-lamp-cone: rgb(255 180 60 / 0.16);
+	--bb2-bus: #6e5620;
+	--bb2-bus-stripe: #4a120e;
+	--bb2-bus-glass: #0e0d0d;
+	--bb2-tyre: #050404;
+	--bb2-smoke: rgb(24 12 12 / 0.78);
+	--bb2-fire-glow: rgb(255 120 40 / 0.32);
+	--bb2-fire: #ff6a2a;
+	--bb2-drum: #1f2a22;
+	--bb2-drum-dark: #121a14;
+	--bb2-front: #070505;
+	--bb2-sandbag: #3a3228;
+	--bb2-plank: #33261a;
+	--bb2-cone: #a83f18;
+	--bb2-dash: #ffc24a;
+}
+
+[data-game-theme="bb2"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.04;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A street sign plate: pointed ends, a scuffed lower edge in sodium yellow. */
+[data-game-theme="bb2"] .game-button {
+	padding-inline: 1.6rem;
+	padding-bottom: 3px;
+	font-family: var(--game-display);
+	font-size: 15px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 -4px 0 var(--bb2-dash),
+		inset 0 2px 0 rgb(255 255 255 / 0.14);
+	clip-path: polygon(
+		12px 0,
+		calc(100% - 12px) 0,
+		100% 50%,
+		calc(100% - 12px) 100%,
+		12px 100%,
+		0 50%
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="bb2"] .game-button:active {
+	box-shadow:
+		inset 0 -2px 0 var(--bb2-dash),
+		inset 0 3px 0 rgb(0 0 0 / 0.26);
+	transform: translateY(2px);
+}
+
+/* Spray-painted dashes: two red strokes and a sodium-yellow one, skewed. */
+[data-game-theme="bb2"] .game-rule {
+	width: 104px;
+	height: 9px;
+	background: linear-gradient(
+		90deg,
+		var(--primary) 0 58px,
+		transparent 58px 66px,
+		var(--primary) 66px 84px,
+		transparent 84px 92px,
+		var(--bb2-dash) 92px
+	);
+	transform: skewX(-24deg);
+}

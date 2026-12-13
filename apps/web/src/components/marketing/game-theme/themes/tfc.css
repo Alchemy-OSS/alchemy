@@ -1,0 +1,181 @@
+/*
+ * Theme of the Team Fortress Classic page: desert tan rock and concrete with
+ * hard team red and blue. Day is a clear noon over the two forts, night the
+ * canyon with the slits and the bridge lamps lit.
+ */
+
+html:has([data-game-page="tfc"]),
+[data-game-card="tfc"] {
+	--background: #f3ede2;
+	--foreground: #1c1712;
+	--card: #e9e1d3;
+	--card-foreground: #1c1712;
+	--popover: #f3ede2;
+	--popover-foreground: #1c1712;
+	--primary: #b3261e;
+	--primary-foreground: #ffffff;
+	--secondary: #e4dac8;
+	--secondary-foreground: #1c1712;
+	--muted: #e6ddcd;
+	--muted-foreground: #5a4e40;
+	--accent: #e4dac8;
+	--accent-foreground: #1c1712;
+	--border: #d6cab5;
+	--input: #c8b99f;
+	--ring: #b3261e;
+}
+html.dark:has([data-game-page="tfc"]),
+.dark [data-game-card="tfc"] {
+	--background: #12110f;
+	--foreground: #ece5d9;
+	--card: #1b1916;
+	--card-foreground: #ece5d9;
+	--popover: #1b1916;
+	--popover-foreground: #ece5d9;
+	--primary: #5aa0e6;
+	--primary-foreground: #08131f;
+	--secondary: #24211c;
+	--secondary-foreground: #ece5d9;
+	--muted: #201d19;
+	--muted-foreground: #aea392;
+	--accent: #24211c;
+	--accent-foreground: #ece5d9;
+	--border: #2f2a24;
+	--input: #3b352d;
+	--ring: #5aa0e6;
+}
+
+[data-game-theme="tfc"] {
+	--game-display:
+		var(--font-game-tfc), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#efe4d2 40%,
+		#d8dcd8 75%,
+		#b9cddc 100%
+	);
+
+	--tfc-star: transparent;
+	--tfc-cloud: #ffffff;
+	--tfc-sun: #fff6d8;
+	--tfc-sun-halo: rgb(255 246 216 / 0.45);
+	--tfc-sun-mark: transparent;
+	--tfc-rock-far: #dcc7a4;
+	--tfc-rock: #c9ab80;
+	--tfc-rock-dark: #a58660;
+	--tfc-concrete: #cbc4b8;
+	--tfc-concrete-light: #e2ddd3;
+	--tfc-concrete-dark: #9c9487;
+	--tfc-slit: #2a2f36;
+	--tfc-window-halo: transparent;
+	--tfc-blue: #2f6db8;
+	--tfc-blue-dark: #214f88;
+	--tfc-red: #b3261e;
+	--tfc-red-dark: #851c16;
+	--tfc-wood: #9a7350;
+	--tfc-wood-dark: #6b4d34;
+	--tfc-wood-light: #b99169;
+	--tfc-roof: #6e6a64;
+	--tfc-water: #4f7ea3;
+	--tfc-water-light: #86add0;
+	--tfc-glint: #eef6ff;
+	--tfc-grass: #b49a63;
+	--tfc-front: #3a3026;
+	--tfc-metal: #7f868d;
+	--tfc-metal-dark: #545a60;
+	--tfc-smoke: rgb(255 255 255 / 0.85);
+	--tfc-lamp: #d8d3c4;
+	--tfc-lamp-halo: transparent;
+	--tfc-crate: #a98455;
+	--tfc-team: #2f6db8;
+}
+.dark [data-game-theme="tfc"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#13131a 40%,
+		#1b2033 75%,
+		#26304d 100%
+	);
+
+	--tfc-star: #e2e9f6;
+	--tfc-cloud: rgb(170 190 230 / 0.12);
+	--tfc-sun: #e8edf5;
+	--tfc-sun-halo: rgb(200 215 240 / 0.14);
+	--tfc-sun-mark: #c3cbd8;
+	--tfc-rock-far: #2c2a2c;
+	--tfc-rock: #242224;
+	--tfc-rock-dark: #19181a;
+	--tfc-concrete: #3b3e45;
+	--tfc-concrete-light: #4a4d55;
+	--tfc-concrete-dark: #2b2d33;
+	--tfc-slit: #ffd47a;
+	--tfc-window-halo: rgb(255 210 120 / 0.18);
+	--tfc-blue: #2a5590;
+	--tfc-blue-dark: #223a5c;
+	--tfc-red: #8a2620;
+	--tfc-red-dark: #55221d;
+	--tfc-wood: #4e3b2a;
+	--tfc-wood-dark: #33271c;
+	--tfc-wood-light: #644c36;
+	--tfc-roof: #2a2b2f;
+	--tfc-water: #142238;
+	--tfc-water-light: #2c4468;
+	--tfc-glint: #9cb4d8;
+	--tfc-grass: #2e2a22;
+	--tfc-front: #0a0908;
+	--tfc-metal: #4a5057;
+	--tfc-metal-dark: #30353a;
+	--tfc-smoke: rgb(200 210 235 / 0.28);
+	--tfc-lamp: #ffd98a;
+	--tfc-lamp-halo: rgb(255 210 120 / 0.28);
+	--tfc-crate: #4e3b2a;
+	--tfc-team: #c8322a;
+}
+
+[data-game-theme="tfc"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+/* A cast concrete plate in the team colour, with a stripe of the other. */
+[data-game-theme="tfc"] .game-button {
+	padding-inline: 1.7rem 1.5rem;
+	font-family: var(--game-display);
+	font-size: 20px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	border-radius: 3px;
+	box-shadow:
+		inset 7px 0 0 var(--tfc-team),
+		inset 0 -5px 0 color-mix(in oklch, var(--primary) 58%, black),
+		inset 0 2px 0 rgb(255 255 255 / 0.2);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="tfc"] .game-button:active {
+	box-shadow:
+		inset 7px 0 0 var(--tfc-team),
+		inset 0 -2px 0 color-mix(in oklch, var(--primary) 58%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.2);
+	transform: translateY(2px);
+}
+
+/* A swallow-tailed flag: the team colour, then a tail of the other. */
+[data-game-theme="tfc"] .game-rule {
+	width: 84px;
+	height: 12px;
+	background: linear-gradient(
+		to right,
+		var(--primary) 0 68%,
+		var(--tfc-team) 68% 100%
+	);
+	clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
+}

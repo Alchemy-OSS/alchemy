@@ -1,0 +1,188 @@
+/*
+ * Theme of the Red Eclipse page: black, crimson and white. Day is a pale sky
+ * dimmed by the eclipse over white roofs, night the same course in black
+ * under a burning red ring.
+ */
+
+html:has([data-game-page="red-eclipse"]),
+[data-game-card="red-eclipse"] {
+	--background: #f5f4f4;
+	--foreground: #151314;
+	--card: #ecebeb;
+	--card-foreground: #151314;
+	--popover: #f5f4f4;
+	--popover-foreground: #151314;
+	--primary: #b0121f;
+	--primary-foreground: #ffffff;
+	--secondary: #e6e3e3;
+	--secondary-foreground: #151314;
+	--muted: #e8e6e6;
+	--muted-foreground: #5f5a5b;
+	--accent: #e6e3e3;
+	--accent-foreground: #151314;
+	--border: #d8d3d3;
+	--input: #cbc4c4;
+	--ring: #b0121f;
+}
+html.dark:has([data-game-page="red-eclipse"]),
+.dark [data-game-card="red-eclipse"] {
+	--background: #0a0909;
+	--foreground: #f2eeee;
+	--card: #141212;
+	--card-foreground: #f2eeee;
+	--popover: #141212;
+	--popover-foreground: #f2eeee;
+	--primary: #ff3b4a;
+	--primary-foreground: #1a0204;
+	--secondary: #1d1a1a;
+	--secondary-foreground: #f2eeee;
+	--muted: #1a1717;
+	--muted-foreground: #a9a2a3;
+	--accent: #1d1a1a;
+	--accent-foreground: #f2eeee;
+	--border: #2a2525;
+	--input: #362f30;
+	--ring: #ff3b4a;
+}
+
+[data-game-theme="red-eclipse"] {
+	--game-display:
+		var(--font-game-red-eclipse), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#eeeced 40%,
+		#e8e1e2 64%,
+		#e4d0d1 84%,
+		#dcb4b6 100%
+	);
+
+	--re-star: transparent;
+	--re-streak: rgb(255 255 255 / 0.8);
+	--re-halo: rgb(176 18 31 / 0.08);
+	--re-corona: #d83a44;
+	--re-corona-soft: rgb(216 58 68 / 0.18);
+	--re-ring: rgb(176 18 31 / 0.45);
+	--re-disk: #2a2224;
+	--re-rim: #ffffff;
+	--re-far: #d4cccd;
+	--re-far-light: #e2dbdc;
+	--re-far-window: #b9adaf;
+	--re-mid: #bdb3b4;
+	--re-mid-light: #d6cecf;
+	--re-block: #fbfafa;
+	--re-block-light: #ffffff;
+	--re-block-dark: #a69a9c;
+	--re-ramp: #dcd5d6;
+	--re-panel: #2b2527;
+	--re-panel-line: #4a4144;
+	--re-stripe: #b0121f;
+	--re-deck: #a1979a;
+	--re-deck-light: #c3babc;
+	--re-deck-line: #8a7f82;
+	--re-vent: #6d6366;
+	--re-rail: #5a5053;
+	--re-light: #d0202e;
+	--re-light-halo: rgb(208 32 46 / 0.14);
+	--re-front: #241d1f;
+	--re-front-strip: #b0121f;
+}
+.dark [data-game-theme="red-eclipse"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0d0b0b 40%,
+		#150d0e 64%,
+		#210f12 84%,
+		#2e1216 100%
+	);
+
+	--re-star: #f4e4e5;
+	--re-streak: rgb(255 80 90 / 0.12);
+	--re-halo: rgb(255 59 74 / 0.12);
+	--re-corona: #ff3b4a;
+	--re-corona-soft: rgb(255 59 74 / 0.22);
+	--re-ring: rgb(255 59 74 / 0.6);
+	--re-disk: #050404;
+	--re-rim: #ffd6d9;
+	--re-far: #1a1415;
+	--re-far-light: #241b1d;
+	--re-far-window: #8e1b25;
+	--re-mid: #221b1c;
+	--re-mid-light: #302628;
+	--re-block: #3a3133;
+	--re-block-light: #4d4245;
+	--re-block-dark: #1c1617;
+	--re-ramp: #2c2426;
+	--re-panel: #120e0f;
+	--re-panel-line: #2a2224;
+	--re-stripe: #ff3b4a;
+	--re-deck: #171213;
+	--re-deck-light: #2a2224;
+	--re-deck-line: #241d1f;
+	--re-vent: #0c0909;
+	--re-rail: #3a3133;
+	--re-light: #ff3b4a;
+	--re-light-halo: rgb(255 59 74 / 0.3);
+	--re-front: #050404;
+	--re-front-strip: #ff3b4a;
+}
+
+[data-game-theme="red-eclipse"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.1;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A bevelled white-on-red plate with a sliced corner, like the game's HUD. */
+[data-game-theme="red-eclipse"] .game-button {
+	padding-inline: 1.4rem;
+	font-family: var(--game-display);
+	font-size: 14px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 0 0 2px rgb(255 255 255 / 0.22),
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 58%, black);
+	clip-path: polygon(
+		0 0,
+		calc(100% - 14px) 0,
+		100% 14px,
+		100% 100%,
+		14px 100%,
+		0 calc(100% - 14px)
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="red-eclipse"] .game-button:active {
+	box-shadow:
+		inset 0 0 0 2px rgb(255 255 255 / 0.12),
+		inset 0 3px 0 rgb(0 0 0 / 0.26);
+	transform: translateY(2px);
+}
+
+/* A red bar eclipsed by a dark disc at its end. */
+[data-game-theme="red-eclipse"] .game-rule {
+	width: 104px;
+	height: 10px;
+	background:
+		radial-gradient(
+			circle at calc(100% - 5px) 50%,
+			var(--foreground) 0 4px,
+			transparent 4.5px
+		),
+		linear-gradient(
+			to right,
+			var(--primary) 0 82%,
+			transparent 82% 86%,
+			var(--primary) 86% 100%
+		);
+	border-radius: 5px;
+}

@@ -1,0 +1,220 @@
+/*
+ * Theme of the Luanti page: leaf green and clear sky blue on warm white. Day
+ * is a bright noon over block hills, night the same world under a cube moon,
+ * lit by torches and a lamp block.
+ */
+
+html:has([data-game-page="luanti"]),
+[data-game-card="luanti"] {
+	--background: #f8f7ef;
+	--foreground: #17261a;
+	--card: #efefe3;
+	--card-foreground: #17261a;
+	--popover: #f8f7ef;
+	--popover-foreground: #17261a;
+	--primary: #287a36;
+	--primary-foreground: #ffffff;
+	--secondary: #e7ecdc;
+	--secondary-foreground: #17261a;
+	--muted: #eaeee0;
+	--muted-foreground: #4f5e50;
+	--accent: #e7ecdc;
+	--accent-foreground: #17261a;
+	--border: #d6dfc8;
+	--input: #c6d3b6;
+	--ring: #287a36;
+}
+html.dark:has([data-game-page="luanti"]),
+.dark [data-game-card="luanti"] {
+	--background: #0c1511;
+	--foreground: #e6f0e4;
+	--card: #131e18;
+	--card-foreground: #e6f0e4;
+	--popover: #131e18;
+	--popover-foreground: #e6f0e4;
+	--primary: #6fd67f;
+	--primary-foreground: #07160b;
+	--secondary: #1a2720;
+	--secondary-foreground: #e6f0e4;
+	--muted: #17221c;
+	--muted-foreground: #9fb4a2;
+	--accent: #1a2720;
+	--accent-foreground: #e6f0e4;
+	--border: #24342b;
+	--input: #2e4136;
+	--ring: #6fd67f;
+}
+
+[data-game-theme="luanti"] {
+	--game-display:
+		var(--font-game-luanti), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#eef5f0 34%,
+		#d5eaf4 62%,
+		#b8dcf2 84%,
+		#a3d0ef 100%
+	);
+
+	--lua-star: transparent;
+	--lua-cloud-top: #ffffff;
+	--lua-cloud: #f2f7fa;
+	--lua-cloud-side: #d9e6ee;
+	--lua-sun: #fff1a6;
+	--lua-sun-top: #fffbe2;
+	--lua-sun-side: #f5d865;
+	--lua-halo: rgb(255 244 190 / 0.55);
+	--lua-far: #b4d3d9;
+	--lua-far-top: #cde4e4;
+	--lua-mid: #8fbf9a;
+	--lua-mid-top: #b0d8a8;
+	--lua-edge: rgb(36 54 30 / 0.22);
+	--lua-grass-top: #7cc35a;
+	--lua-grass: #5fa645;
+	--lua-grass-side: #4b8c39;
+	--lua-dirt: #a8784c;
+	--lua-dirt-side: #87603d;
+	--lua-stone: #9b9b95;
+	--lua-stone-side: #7c7d78;
+	--lua-sand-top: #f2e3a9;
+	--lua-sand: #dcc98a;
+	--lua-sand-side: #c3ae6f;
+	--lua-water: #5fb4e6;
+	--lua-glint: #e8f7ff;
+	--lua-wood: #8a6238;
+	--lua-wood-top: #b58d5a;
+	--lua-wood-side: #6b4a2a;
+	--lua-leaf: #3f8f3a;
+	--lua-leaf-top: #5fae4a;
+	--lua-leaf-side: #2f7430;
+	--lua-apple: #d8402c;
+	--lua-pine: #2f6b45;
+	--lua-pine-top: #45885a;
+	--lua-pine-side: #245638;
+	--lua-flame: #ffb52e;
+	--lua-flame-core: #fff2b0;
+	--lua-torch-halo: transparent;
+	--lua-lamp: #f3e27a;
+	--lua-lamp-top: #fbf0a8;
+	--lua-lamp-side: #d9c35a;
+	--lua-lamp-core: #fff8d0;
+	--lua-lamp-halo: transparent;
+	--lua-papyrus: #8cc66a;
+	--lua-papyrus-dark: #5f9a45;
+	--lua-rose: #e0463a;
+	--lua-dandelion: #f5cc2e;
+	--lua-near-top: #5ea444;
+	--lua-near-grass: #4a8a36;
+	--lua-near: #7a5634;
+	--lua-near-side: #5e4128;
+	--lua-button-base: #6e4a2c;
+}
+.dark [data-game-theme="luanti"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0d1716 36%,
+		#102033 62%,
+		#152c48 84%,
+		#1b375a 100%
+	);
+
+	--lua-star: #e8f0ff;
+	--lua-cloud-top: #3a4e6a;
+	--lua-cloud: #2c3d56;
+	--lua-cloud-side: #22324a;
+	--lua-sun: #e9eef6;
+	--lua-sun-top: #ffffff;
+	--lua-sun-side: #b9c4d4;
+	--lua-halo: rgb(200 220 255 / 0.14);
+	--lua-far: #1d3048;
+	--lua-far-top: #26405a;
+	--lua-mid: #183028;
+	--lua-mid-top: #214034;
+	--lua-edge: rgb(0 0 0 / 0.35);
+	--lua-grass-top: #2f5a3a;
+	--lua-grass: #26502f;
+	--lua-grass-side: #1d3f26;
+	--lua-dirt: #3e2f25;
+	--lua-dirt-side: #2e231c;
+	--lua-stone: #3b3f45;
+	--lua-stone-side: #2d3036;
+	--lua-sand-top: #5e5a48;
+	--lua-sand: #4c483a;
+	--lua-sand-side: #3b382d;
+	--lua-water: #1d4a73;
+	--lua-glint: #bcd6f0;
+	--lua-wood: #3e2c1e;
+	--lua-wood-top: #56402b;
+	--lua-wood-side: #2c1f15;
+	--lua-leaf: #1b3f26;
+	--lua-leaf-top: #25553a;
+	--lua-leaf-side: #133020;
+	--lua-apple: #8a2a22;
+	--lua-pine: #143024;
+	--lua-pine-top: #1d4232;
+	--lua-pine-side: #0e2419;
+	--lua-flame: #ffb444;
+	--lua-flame-core: #fff0b8;
+	--lua-torch-halo: rgb(255 180 80 / 0.26);
+	--lua-lamp: #ffe36a;
+	--lua-lamp-top: #fff1a0;
+	--lua-lamp-side: #e8c84a;
+	--lua-lamp-core: #fffbe0;
+	--lua-lamp-halo: rgb(255 226 110 / 0.24);
+	--lua-papyrus: #2f5a30;
+	--lua-papyrus-dark: #20411f;
+	--lua-rose: #8a2e2a;
+	--lua-dandelion: #9c8526;
+	--lua-near-top: #234530;
+	--lua-near-grass: #1b3a24;
+	--lua-near: #2a1f18;
+	--lua-near-side: #1e1611;
+	--lua-button-base: #3d6b3c;
+}
+
+[data-game-theme="luanti"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.06;
+	letter-spacing: -0.01em;
+}
+
+/* A grass block: a soft green face over a lip of dirt, pressed in like a key. */
+[data-game-theme="luanti"] .game-button {
+	padding-inline: 1.7rem;
+	padding-bottom: 5px;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 700;
+	letter-spacing: 0.01em;
+	border-radius: 7px;
+	box-shadow:
+		inset 0 4px 0 rgb(255 255 255 / 0.22),
+		inset 0 -6px 0 var(--lua-button-base);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="luanti"] .game-button:active {
+	box-shadow:
+		inset 0 2px 0 rgb(255 255 255 / 0.14),
+		inset 0 -2px 0 var(--lua-button-base);
+	transform: translateY(3px);
+}
+
+/* Three blocks stepping up, like the hills of the scene. */
+[data-game-theme="luanti"] .game-rule {
+	width: 60px;
+	height: 18px;
+	background:
+		linear-gradient(var(--primary), var(--primary)) 0 100% / 16px 8px
+			no-repeat,
+		linear-gradient(var(--primary), var(--primary)) 22px 100% / 16px 13px
+			no-repeat,
+		linear-gradient(var(--primary), var(--primary)) 44px 100% / 16px 18px
+			no-repeat;
+	border-radius: 2px;
+}

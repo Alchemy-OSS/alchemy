@@ -1,0 +1,168 @@
+/*
+ * Theme of the Warfork page: white with thick ink outlines, hot orange and
+ * cyan, cel-shaded. Day is a bright sky arena, night the same platforms in
+ * deep blue with their neon on.
+ */
+
+html:has([data-game-page="warfork"]),
+[data-game-card="warfork"] {
+	--background: #f7f9fb;
+	--foreground: #121820;
+	--card: #edf1f5;
+	--card-foreground: #121820;
+	--popover: #f7f9fb;
+	--popover-foreground: #121820;
+	--primary: #c2410c;
+	--primary-foreground: #ffffff;
+	--secondary: #e5ebf1;
+	--secondary-foreground: #121820;
+	--muted: #e8edf2;
+	--muted-foreground: #4f5b69;
+	--accent: #e5ebf1;
+	--accent-foreground: #121820;
+	--border: #d3dbe4;
+	--input: #c3cdd9;
+	--ring: #c2410c;
+}
+html.dark:has([data-game-page="warfork"]),
+.dark [data-game-card="warfork"] {
+	--background: #0a0f17;
+	--foreground: #eef4fa;
+	--card: #121a26;
+	--card-foreground: #eef4fa;
+	--popover: #121a26;
+	--popover-foreground: #eef4fa;
+	--primary: #35d0ff;
+	--primary-foreground: #03141c;
+	--secondary: #18222f;
+	--secondary-foreground: #eef4fa;
+	--muted: #151e2a;
+	--muted-foreground: #9aa9bb;
+	--accent: #18222f;
+	--accent-foreground: #eef4fa;
+	--border: #222e3d;
+	--input: #2d3b4d;
+	--ring: #35d0ff;
+}
+
+[data-game-theme="warfork"] {
+	--game-display:
+		var(--font-game-warfork), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#eef6fb 40%,
+		#d9effa 64%,
+		#b9e4f7 84%,
+		#95d6f2 100%
+	);
+
+	--wf-ink: #1a2230;
+	--wf-star: transparent;
+	--wf-cloud: #ffffff;
+	--wf-cloud-shade: #dcebf4;
+	--wf-cloud-line: #9fc6dc;
+	--wf-cloud-bank: #f4fafd;
+	--wf-far: #c6dde9;
+	--wf-far-line: #8fb3c7;
+	--wf-plate: #f4f6f8;
+	--wf-plate-light: #ffffff;
+	--wf-plate-dark: #b7c2cd;
+	--wf-panel: #f26a1b;
+	--wf-under: #6c7987;
+	--wf-thrust: #35d0ff;
+	--wf-thrust-halo: rgb(53 208 255 / 0.22);
+	--wf-cyan: #35d0ff;
+	--wf-cyan-light: #b8f0ff;
+	--wf-cyan-halo: rgb(53 208 255 / 0.22);
+	--wf-pad: #f26a1b;
+	--wf-pad-core: #ffd9a8;
+	--wf-trail: #ffb070;
+	--wf-speed: #ffffff;
+	--wf-crate: #ffcf4a;
+	--wf-crate-dark: #e8a92a;
+	--wf-front: #3a4656;
+}
+.dark [data-game-theme="warfork"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0d1420 40%,
+		#10203a 64%,
+		#13305a 84%,
+		#174070 100%
+	);
+
+	--wf-ink: #03070d;
+	--wf-star: #d6f4ff;
+	--wf-cloud: #1c2c46;
+	--wf-cloud-shade: #15223a;
+	--wf-cloud-line: #03070d;
+	--wf-cloud-bank: #142540;
+	--wf-far: #1a2a44;
+	--wf-far-line: #03070d;
+	--wf-plate: #4a5a70;
+	--wf-plate-light: #6c7f98;
+	--wf-plate-dark: #2a3648;
+	--wf-panel: #ff7a2a;
+	--wf-under: #1c2533;
+	--wf-thrust: #35d0ff;
+	--wf-thrust-halo: rgb(53 208 255 / 0.34);
+	--wf-cyan: #35d0ff;
+	--wf-cyan-light: #c8f4ff;
+	--wf-cyan-halo: rgb(53 208 255 / 0.3);
+	--wf-pad: #ff7a2a;
+	--wf-pad-core: #ffe0b8;
+	--wf-trail: #35d0ff;
+	--wf-speed: rgb(150 230 255 / 0.6);
+	--wf-crate: #d9a52e;
+	--wf-crate-dark: #a77a18;
+	--wf-front: #121a26;
+}
+
+[data-game-theme="warfork"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.04;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A cel-shaded block: thick ink outline, hard drop shadow, a cyan glint. */
+[data-game-theme="warfork"] .game-button {
+	padding-inline: 1.5rem;
+	font-family: var(--game-display);
+	font-size: 15px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+	border: 3px solid var(--wf-ink);
+	border-radius: 10px;
+	box-shadow:
+		4px 4px 0 var(--wf-ink),
+		inset 0 3px 0 rgb(255 255 255 / 0.3);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="warfork"] .game-button:active {
+	box-shadow:
+		1px 1px 0 var(--wf-ink),
+		inset 0 3px 0 rgb(0 0 0 / 0.2);
+	transform: translate(3px, 3px);
+}
+
+/* Two outlined pills, orange and cyan, like the game's team colours. */
+[data-game-theme="warfork"] .game-rule {
+	width: 104px;
+	height: 12px;
+	background: linear-gradient(
+		to right,
+		var(--wf-panel) 0 58%,
+		var(--wf-ink) 58% 64%,
+		var(--wf-cyan) 64% 100%
+	);
+	border: 3px solid var(--wf-ink);
+	border-radius: 6px;
+}

@@ -1,0 +1,256 @@
+/*
+ * Theme of the Necesse page: bright pixel green, sea blue and wood, in crisp
+ * pixels. Day is a bright summer on the coast, night a deep blue when the
+ * windows, the torches by the mine and the campfire glow.
+ */
+
+html:has([data-game-page="necesse"]),
+[data-game-card="necesse"] {
+	--background: #f3f6ea;
+	--foreground: #18210f;
+	--card: #e9eedb;
+	--card-foreground: #18210f;
+	--popover: #f3f6ea;
+	--popover-foreground: #18210f;
+	--primary: #2f7a3a;
+	--primary-foreground: #ffffff;
+	--secondary: #e2e9d1;
+	--secondary-foreground: #18210f;
+	--muted: #e5ebd5;
+	--muted-foreground: #55603f;
+	--accent: #e2e9d1;
+	--accent-foreground: #18210f;
+	--border: #cfd9b8;
+	--input: #bfcca3;
+	--ring: #2f7a3a;
+}
+html.dark:has([data-game-page="necesse"]),
+.dark [data-game-card="necesse"] {
+	--background: #0b1220;
+	--foreground: #e6edf5;
+	--card: #121b2c;
+	--card-foreground: #e6edf5;
+	--popover: #121b2c;
+	--popover-foreground: #e6edf5;
+	--primary: #8fe06a;
+	--primary-foreground: #0c1a06;
+	--secondary: #172236;
+	--secondary-foreground: #e6edf5;
+	--muted: #141e31;
+	--muted-foreground: #98a6bd;
+	--accent: #172236;
+	--accent-foreground: #e6edf5;
+	--border: #1f2c43;
+	--input: #2a3a56;
+	--ring: #8fe06a;
+}
+
+[data-game-theme="necesse"] {
+	--game-display:
+		var(--font-game-necesse), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e4efe4 36%,
+		#cfe6ec 60%,
+		#b6dbea 82%,
+		#a4d2e8 100%
+	);
+
+	--necesse-star: transparent;
+	--necesse-sun: #fff3b0;
+	--necesse-sun-halo: rgb(255 240 170 / 0.5);
+	--necesse-sun-mark: #f5d872;
+	--necesse-cloud: #ffffff;
+	--necesse-cloud-shade: #d6e7f0;
+	--necesse-hill-far: #8fbf8a;
+	--necesse-sea: #3d8fd0;
+	--necesse-sea-dark: #2f73b0;
+	--necesse-sea-light: #79bde8;
+	--necesse-foam: #eef8ff;
+	--necesse-sand: #ecd896;
+	--necesse-sand-dark: #d2ba72;
+	--necesse-mast: #7a5434;
+	--necesse-sail: #f4ecd8;
+	--necesse-sail-shade: #d6c9a8;
+	--necesse-flag: #d8443a;
+	--necesse-flag-dark: #a82e28;
+	--necesse-hull: #8a5a34;
+	--necesse-hull-dark: #5e3c22;
+	--necesse-window: #4a5a70;
+	--necesse-plank: #b88752;
+	--necesse-plank-dark: #8a6038;
+	--necesse-crate: #c49a5a;
+	--necesse-crate-dark: #946c38;
+	--necesse-rock: #8f8f86;
+	--necesse-rock-dark: #6f6f68;
+	--necesse-rock-light: #b2b2a6;
+	--necesse-grass: #5fae3e;
+	--necesse-grass-light: #86cc58;
+	--necesse-mine: #2a2220;
+	--necesse-fire: #f08a2a;
+	--necesse-fire-core: #ffd860;
+	--necesse-grass-dark: #4f9a34;
+	--necesse-path: #c9a46a;
+	--necesse-wall: #efe2c4;
+	--necesse-wall-shade: #d4c4a0;
+	--necesse-timber: #7a5232;
+	--necesse-door: #6a4428;
+	--necesse-roof-red: #c8463a;
+	--necesse-roof-red-dark: #9a3028;
+	--necesse-roof-blue: #3d6fc0;
+	--necesse-roof-blue-dark: #2c5296;
+	--necesse-roof-green: #4f9a48;
+	--necesse-roof-green-dark: #3a7636;
+	--necesse-chimney: #8a8680;
+	--necesse-pole: #6a4a2e;
+	--necesse-log: #9a6a3c;
+	--necesse-log-dark: #6e4826;
+	--necesse-skin: #f0c49a;
+	--necesse-shirt-a: #3d7ad0;
+	--necesse-shirt-b: #c8463a;
+	--necesse-leg: #4a3a2e;
+	--necesse-soil: #7a5230;
+	--necesse-soil-dark: #5a3a20;
+	--necesse-crop: #6aa83a;
+	--necesse-crop-ripe: #e8c440;
+	--necesse-trunk: #7a5232;
+	--necesse-leaf: #3f9a3e;
+	--necesse-leaf-light: #6cc050;
+	--necesse-fruit: #e0463a;
+	--necesse-shadow: rgb(30 60 20 / 0.28);
+	--necesse-front: #3f8a34;
+	--necesse-flower: #f4f0f8;
+	--necesse-flower-alt: #f2c63a;
+	--necesse-glow: transparent;
+	--necesse-smoke: rgb(255 255 255 / 0.75);
+}
+.dark [data-game-theme="necesse"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0e1828 38%,
+		#122036 62%,
+		#172a46 82%,
+		#1c3456 100%
+	);
+
+	--necesse-star: #f0f4ff;
+	--necesse-sun: #e8eef8;
+	--necesse-sun-halo: rgb(200 220 255 / 0.14);
+	--necesse-sun-mark: #c4cee0;
+	--necesse-cloud: #26385a;
+	--necesse-cloud-shade: #1c2c48;
+	--necesse-hill-far: #16283a;
+	--necesse-sea: #12304e;
+	--necesse-sea-dark: #0c2440;
+	--necesse-sea-light: #24507a;
+	--necesse-foam: #5a7a9a;
+	--necesse-sand: #4a4a40;
+	--necesse-sand-dark: #3a3a32;
+	--necesse-mast: #3a2a20;
+	--necesse-sail: #8a8a90;
+	--necesse-sail-shade: #6a6a74;
+	--necesse-flag: #a8343a;
+	--necesse-flag-dark: #7a242a;
+	--necesse-hull: #3e2a1c;
+	--necesse-hull-dark: #2a1c12;
+	--necesse-window: #ffd068;
+	--necesse-plank: #4e3a28;
+	--necesse-plank-dark: #36281c;
+	--necesse-crate: #5a4630;
+	--necesse-crate-dark: #403222;
+	--necesse-rock: #3a3e48;
+	--necesse-rock-dark: #2a2e36;
+	--necesse-rock-light: #4e5462;
+	--necesse-grass: #1e4a2a;
+	--necesse-grass-light: #2a5e36;
+	--necesse-mine: #06080c;
+	--necesse-fire: #ff9a36;
+	--necesse-fire-core: #ffe08a;
+	--necesse-grass-dark: #18402a;
+	--necesse-path: #4a3e30;
+	--necesse-wall: #6a6470;
+	--necesse-wall-shade: #524c58;
+	--necesse-timber: #3a2a20;
+	--necesse-door: #2a1c14;
+	--necesse-roof-red: #7a2e30;
+	--necesse-roof-red-dark: #5a2024;
+	--necesse-roof-blue: #2a4478;
+	--necesse-roof-blue-dark: #1e3460;
+	--necesse-roof-green: #2a5a34;
+	--necesse-roof-green-dark: #1e4428;
+	--necesse-chimney: #3e3e46;
+	--necesse-pole: #3a2a20;
+	--necesse-log: #4a3624;
+	--necesse-log-dark: #2e2016;
+	--necesse-skin: #a88a7a;
+	--necesse-shirt-a: #2a4a80;
+	--necesse-shirt-b: #7a2e30;
+	--necesse-leg: #1e1a1a;
+	--necesse-soil: #34241a;
+	--necesse-soil-dark: #241810;
+	--necesse-crop: #2a5030;
+	--necesse-crop-ripe: #7a7040;
+	--necesse-trunk: #3a2a20;
+	--necesse-leaf: #1a4428;
+	--necesse-leaf-light: #24583a;
+	--necesse-fruit: #8a3438;
+	--necesse-shadow: rgb(0 0 0 / 0.3);
+	--necesse-front: #0f2418;
+	--necesse-flower: #9aa4c0;
+	--necesse-flower-alt: #a8904a;
+	--necesse-glow: rgb(255 190 90 / 0.24);
+	--necesse-smoke: rgb(180 200 230 / 0.18);
+}
+
+[data-game-theme="necesse"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.08;
+	letter-spacing: 0.01em;
+}
+
+/* A green sign board with a hard pixel shadow under it, which it presses into
+   when clicked. */
+[data-game-theme="necesse"] .game-button {
+	padding-inline: 1.6rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 0 0 2px color-mix(in oklch, var(--primary) 50%, black),
+		inset 0 4px 0 rgb(255 255 255 / 0.3),
+		4px 4px 0 color-mix(in oklch, var(--primary) 40%, black);
+	transition:
+		transform 100ms ease-out,
+		box-shadow 100ms ease-out;
+}
+[data-game-theme="necesse"] .game-button:active {
+	box-shadow:
+		inset 0 0 0 2px color-mix(in oklch, var(--primary) 50%, black),
+		inset 0 4px 0 rgb(0 0 0 / 0.16),
+		0 0 0 color-mix(in oklch, var(--primary) 40%, black);
+	transform: translate(4px, 4px);
+}
+
+/* A pixel palisade: green stakes on a wooden rail. */
+[data-game-theme="necesse"] .game-rule {
+	width: 94px;
+	height: 12px;
+	background:
+		repeating-linear-gradient(
+			to right,
+			var(--primary) 0 4px,
+			transparent 4px 10px
+		),
+		linear-gradient(
+			to bottom,
+			transparent 4px,
+			var(--muted-foreground) 4px 8px,
+			transparent 8px
+		);
+}

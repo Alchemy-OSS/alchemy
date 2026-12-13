@@ -1,0 +1,194 @@
+/*
+ * Theme of the Sven Co-op page: a friendly lab yard in bright blue and safety
+ * yellow under a clear sky. In the evening the sky turns deep blue, the
+ * corridor and windows glow and the yellow lamps blink.
+ */
+
+html:has([data-game-page="svencoop"]),
+[data-game-card="svencoop"] {
+	--background: #f1f5fc;
+	--foreground: #0f1a2e;
+	--card: #e4ecf8;
+	--card-foreground: #0f1a2e;
+	--popover: #f1f5fc;
+	--popover-foreground: #0f1a2e;
+	--primary: #1f5fb3;
+	--primary-foreground: #ffffff;
+	--secondary: #dde6f5;
+	--secondary-foreground: #0f1a2e;
+	--muted: #e0e8f6;
+	--muted-foreground: #4a5a75;
+	--accent: #dde6f5;
+	--accent-foreground: #0f1a2e;
+	--border: #cbd8ee;
+	--input: #b5c6e3;
+	--ring: #1f5fb3;
+}
+html.dark:has([data-game-page="svencoop"]),
+.dark [data-game-card="svencoop"] {
+	--background: #0a1020;
+	--foreground: #e4ebf7;
+	--card: #131b2e;
+	--card-foreground: #e4ebf7;
+	--popover: #131b2e;
+	--popover-foreground: #e4ebf7;
+	--primary: #ffd23c;
+	--primary-foreground: #1a1403;
+	--secondary: #18213a;
+	--secondary-foreground: #e4ebf7;
+	--muted: #151d33;
+	--muted-foreground: #9eabc4;
+	--accent: #18213a;
+	--accent-foreground: #e4ebf7;
+	--border: #222c45;
+	--input: #2d3a58;
+	--ring: #ffd23c;
+}
+
+[data-game-theme="svencoop"] {
+	--game-display:
+		var(--font-game-svencoop), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#dbe9fb 40%,
+		#b9d5f6 64%,
+		#94bef0 82%,
+		#7aaeea 100%
+	);
+
+	--svencoop-star: transparent;
+	--svencoop-cloud: #ffffff;
+	--svencoop-halo: rgb(255 240 170 / 0.5);
+	--svencoop-sun: #fff3b0;
+	--svencoop-far: #8fc77e;
+	--svencoop-far-dark: #9db4d6;
+	--svencoop-wall: #e9eef5;
+	--svencoop-wall-dark: #c5d1e2;
+	--svencoop-trim: #8a9ab3;
+	--svencoop-band: #1f5fb3;
+	--svencoop-window: #5d8fd0;
+	--svencoop-stripe: #ffd23c;
+	--svencoop-stripe-dark: #1d2433;
+	--svencoop-interior: #2b3550;
+	--svencoop-corridor: #4c5b80;
+	--svencoop-light: #fff3b0;
+	--svencoop-door: #7d8aa1;
+	--svencoop-lift: #2f4f86;
+	--svencoop-lift-dark: #1d3360;
+	--svencoop-lift-car: #c5d1e2;
+	--svencoop-cable: #1d2433;
+	--svencoop-scaffold: #3c6db3;
+	--svencoop-ladder: #e0a800;
+	--svencoop-lamp: #ffb000;
+	--svencoop-lamp-halo: transparent;
+	--svencoop-ground: #b7c0cc;
+	--svencoop-ground-light: #cbd2db;
+	--svencoop-lane: #ffd23c;
+	--svencoop-crate: #d59a4a;
+	--svencoop-crate-dark: #8f5f24;
+	--svencoop-box: #2f6fc8;
+	--svencoop-box-dark: #1d4a8c;
+	--svencoop-tank: #f2f4f8;
+	--svencoop-tank-dark: #cfd6e1;
+	--svencoop-drum: #e2a21a;
+	--svencoop-front: #4a5872;
+}
+.dark [data-game-theme="svencoop"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0d1630 40%,
+		#13214a 64%,
+		#1b2d62 82%,
+		#26397a 100%
+	);
+
+	--svencoop-star: #e4ecff;
+	--svencoop-cloud: rgb(140 160 220 / 0.18);
+	--svencoop-halo: rgb(220 230 255 / 0.12);
+	--svencoop-sun: #e8eeff;
+	--svencoop-far: #1a2c3a;
+	--svencoop-far-dark: #18223e;
+	--svencoop-wall: #283554;
+	--svencoop-wall-dark: #1c2640;
+	--svencoop-trim: #121a2e;
+	--svencoop-band: #2f63b8;
+	--svencoop-window: #ffe07a;
+	--svencoop-stripe: #d9ad1f;
+	--svencoop-stripe-dark: #0c111d;
+	--svencoop-interior: #2c3248;
+	--svencoop-corridor: #8a8a70;
+	--svencoop-light: #fff3b0;
+	--svencoop-door: #3a4560;
+	--svencoop-lift: #3a5690;
+	--svencoop-lift-dark: #22365e;
+	--svencoop-lift-car: #ffe07a;
+	--svencoop-cable: #0c111d;
+	--svencoop-scaffold: #24467e;
+	--svencoop-ladder: #a8820f;
+	--svencoop-lamp: #ffd23c;
+	--svencoop-lamp-halo: rgb(255 210 60 / 0.3);
+	--svencoop-ground: #1a2234;
+	--svencoop-ground-light: #232d44;
+	--svencoop-lane: #a8820f;
+	--svencoop-crate: #6a4c26;
+	--svencoop-crate-dark: #3d2b14;
+	--svencoop-box: #1d4580;
+	--svencoop-box-dark: #12305c;
+	--svencoop-tank: #3a4560;
+	--svencoop-tank-dark: #283250;
+	--svencoop-drum: #8a6414;
+	--svencoop-front: #070b16;
+}
+
+[data-game-theme="svencoop"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 600;
+	line-height: 1.12;
+	letter-spacing: -0.02em;
+}
+
+/* Lexend Zetta is very wide: let the long title fit a phone. */
+@media (max-width: 480px) {
+	[data-game-theme="svencoop"] h1.game-display {
+		font-size: 8.4vw;
+		letter-spacing: -0.04em;
+		text-wrap: wrap;
+	}
+}
+
+/* A lift call button: a rounded plate with a yellow safety rim. */
+[data-game-theme="svencoop"] .game-button {
+	padding-inline: 1.9rem;
+	font-family: var(--game-display);
+	font-size: 14px;
+	font-weight: 500;
+	letter-spacing: -0.01em;
+	border-radius: 12px;
+	box-shadow:
+		inset 0 0 0 2px var(--svencoop-stripe),
+		inset 0 -5px 0 color-mix(in oklch, var(--primary) 62%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="svencoop"] .game-button:active {
+	transform: translateY(2px);
+	box-shadow:
+		inset 0 0 0 2px var(--svencoop-stripe),
+		inset 0 -2px 0 color-mix(in oklch, var(--primary) 62%, black);
+}
+
+/* A team in a row: four yellow players on one blue bar. */
+[data-game-theme="svencoop"] .game-rule {
+	width: 104px;
+	height: 10px;
+	background:
+		radial-gradient(circle, var(--svencoop-stripe) 0 3px, transparent 3.5px) 0
+			0 / 26px 10px repeat-x,
+		linear-gradient(var(--svencoop-band), var(--svencoop-band)) center / 100%
+			6px no-repeat;
+	border-radius: 999px;
+}

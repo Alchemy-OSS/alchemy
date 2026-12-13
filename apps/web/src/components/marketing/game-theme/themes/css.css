@@ -1,0 +1,201 @@
+/*
+ * Theme of the Counter-Strike: Source page: warm plaster, terracotta and a
+ * clear Italian sky. Day is a hot afternoon in the market street, night a warm
+ * evening with the windows and the lanterns lit.
+ */
+
+html:has([data-game-page="css"]),
+[data-game-card="css"] {
+	--background: #f6efe4;
+	--foreground: #2b1a10;
+	--card: #eee3d2;
+	--card-foreground: #2b1a10;
+	--popover: #f6efe4;
+	--popover-foreground: #2b1a10;
+	--primary: #b14f17;
+	--primary-foreground: #ffffff;
+	--secondary: #e9dcc8;
+	--secondary-foreground: #2b1a10;
+	--muted: #ebdfcd;
+	--muted-foreground: #6a4f3a;
+	--accent: #e9dcc8;
+	--accent-foreground: #2b1a10;
+	--border: #dccbb2;
+	--input: #cdb89b;
+	--ring: #b14f17;
+}
+html.dark:has([data-game-page="css"]),
+.dark [data-game-card="css"] {
+	--background: #15100d;
+	--foreground: #f3e7d7;
+	--card: #1f1813;
+	--card-foreground: #f3e7d7;
+	--popover: #1f1813;
+	--popover-foreground: #f3e7d7;
+	--primary: #f0a13c;
+	--primary-foreground: #1c0f05;
+	--secondary: #2a2019;
+	--secondary-foreground: #f3e7d7;
+	--muted: #251c16;
+	--muted-foreground: #bba68f;
+	--accent: #2a2019;
+	--accent-foreground: #f3e7d7;
+	--border: #362a21;
+	--input: #44362a;
+	--ring: #f0a13c;
+}
+
+[data-game-theme="css"] {
+	--game-display:
+		var(--font-game-css), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#eef0ea 34%,
+		#d3e5ef 64%,
+		#b2d3ea 100%
+	);
+
+	--cx-star: transparent;
+	--cx-cloud: rgb(255 255 255 / 0.82);
+	--cx-sun: #fff5d8;
+	--cx-sun-halo: rgb(255 240 196 / 0.55);
+	--cx-moon-mark: transparent;
+	--cx-hill: #b4b383;
+	--cx-cypress: #5c6a3b;
+	--cx-far: #e3cba9;
+	--cx-far-roof: #c68661;
+	--cx-tower: #dcb78e;
+	--cx-tower-shade: #ba9169;
+	--cx-belfry: #6d4a35;
+	--cx-roof: #b5522b;
+	--cx-wall-a: #ebc994;
+	--cx-wall-b: #e3a67a;
+	--cx-wall-c: #f1dfc2;
+	--cx-plaster: #e8bf8c;
+	--cx-stone: #c4ab88;
+	--cx-window: #4b3a2e;
+	--cx-window-lit: #4b3a2e;
+	--cx-shutter: #5b7a4c;
+	--cx-door: #6b4227;
+	--cx-shade: #6e4a33;
+	--cx-through: #f6e4c4;
+	--cx-line: #6d5a4a;
+	--cx-cloth-a: #faf6ee;
+	--cx-cloth-b: #5b8bb8;
+	--cx-cloth-c: #d8733f;
+	--cx-awning: #c65a2a;
+	--cx-awning-stripe: #f6e9d2;
+	--cx-wood: #a87348;
+	--cx-wood-dark: #6e4a2c;
+	--cx-fruit-a: #d8432a;
+	--cx-fruit-b: #f0a13c;
+	--cx-fruit-c: #7aa04a;
+	--cx-leaf: #577a3c;
+	--cx-lamp: #3c3029;
+	--cx-lamp-glass: #f7e8c4;
+	--cx-lamp-halo: transparent;
+	--cx-street: #bca787;
+	--cx-cobble: #a18b6e;
+	--cx-curb: #d6c6aa;
+	--cx-front: #5a3e2a;
+	--cx-front-light: #7a5a40;
+}
+.dark [data-game-theme="css"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#1a1411 40%,
+		#2a2129 70%,
+		#3d2c34 100%
+	);
+
+	--cx-star: #f3e9d4;
+	--cx-cloud: rgb(200 170 160 / 0.12);
+	--cx-sun: #f3ead8;
+	--cx-sun-halo: rgb(240 220 180 / 0.14);
+	--cx-moon-mark: #d6cbb6;
+	--cx-hill: #2b2a22;
+	--cx-cypress: #161a12;
+	--cx-far: #3a2e27;
+	--cx-far-roof: #4c2e23;
+	--cx-tower: #4a3b30;
+	--cx-tower-shade: #362a22;
+	--cx-belfry: #ffc46a;
+	--cx-roof: #5e2c1b;
+	--cx-wall-a: #5b4633;
+	--cx-wall-b: #5a3b2d;
+	--cx-wall-c: #625548;
+	--cx-plaster: #574130;
+	--cx-stone: #4b3e32;
+	--cx-window: #221913;
+	--cx-window-lit: #ffc96a;
+	--cx-shutter: #2c3a2a;
+	--cx-door: #24170f;
+	--cx-shade: #1a110c;
+	--cx-through: #c98a4a;
+	--cx-line: #8a7a6a;
+	--cx-cloth-a: #b9b0a0;
+	--cx-cloth-b: #3d5b78;
+	--cx-cloth-c: #8a4a2a;
+	--cx-awning: #7a3418;
+	--cx-awning-stripe: #8a7a66;
+	--cx-wood: #5a3d27;
+	--cx-wood-dark: #3a2618;
+	--cx-fruit-a: #8e2e1f;
+	--cx-fruit-b: #ad732e;
+	--cx-fruit-c: #4a6230;
+	--cx-leaf: #22301a;
+	--cx-lamp: #1a1410;
+	--cx-lamp-glass: #ffd88a;
+	--cx-lamp-halo: rgb(255 200 110 / 0.28);
+	--cx-street: #3a3029;
+	--cx-cobble: #2c241e;
+	--cx-curb: #4a3e34;
+	--cx-front: #120c08;
+	--cx-front-light: #2a1e16;
+}
+
+[data-game-theme="css"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 600;
+	line-height: 0.96;
+	text-transform: uppercase;
+	letter-spacing: 0.015em;
+}
+
+/* A stencilled crate tag: square, one corner cut, a darker band at the foot. */
+[data-game-theme="css"] .game-button {
+	padding-inline: 1.8rem;
+	padding-top: 2px;
+	font-family: var(--game-display);
+	font-size: 20px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 62%, black),
+		inset 4px 0 0 color-mix(in oklch, var(--primary) 80%, white);
+	clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="css"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 62%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.2);
+	transform: translateY(2px);
+}
+
+/* A row of terracotta roof tiles: a bar with a scalloped lower edge. */
+[data-game-theme="css"] .game-rule {
+	width: 96px;
+	height: 11px;
+	background:
+		linear-gradient(var(--primary), var(--primary)) 0 0 / 100% 5px no-repeat,
+		radial-gradient(circle at 50% 0, var(--primary) 0 6px, transparent 6.5px)
+			0 4px / 12px 7px repeat-x;
+}

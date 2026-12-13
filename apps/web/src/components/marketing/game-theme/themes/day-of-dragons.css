@@ -1,0 +1,206 @@
+/*
+ * Theme of the Day of Dragons page: dragonfire red on ash and basalt. Day is
+ * an amber dusk over the highlands, night a dark sky lit red by lava.
+ */
+
+html:has([data-game-page="day-of-dragons"]),
+[data-game-card="day-of-dragons"] {
+	--background: #f5ede6;
+	--foreground: #241311;
+	--card: #ede1d7;
+	--card-foreground: #241311;
+	--popover: #f5ede6;
+	--popover-foreground: #241311;
+	--primary: #a8321c;
+	--primary-foreground: #ffffff;
+	--secondary: #e8d9cc;
+	--secondary-foreground: #241311;
+	--muted: #eadccf;
+	--muted-foreground: #6a4d43;
+	--accent: #e8d9cc;
+	--accent-foreground: #241311;
+	--border: #dbc6b6;
+	--input: #cdb4a1;
+	--ring: #a8321c;
+}
+html.dark:has([data-game-page="day-of-dragons"]),
+.dark [data-game-card="day-of-dragons"] {
+	--background: #140b0e;
+	--foreground: #f2e3dc;
+	--card: #1d1115;
+	--card-foreground: #f2e3dc;
+	--popover: #1d1115;
+	--popover-foreground: #f2e3dc;
+	--primary: #f26d3d;
+	--primary-foreground: #1c0a05;
+	--secondary: #25161b;
+	--secondary-foreground: #f2e3dc;
+	--muted: #221418;
+	--muted-foreground: #b89a92;
+	--accent: #25161b;
+	--accent-foreground: #f2e3dc;
+	--border: #33202a;
+	--input: #432a33;
+	--ring: #f26d3d;
+}
+
+[data-game-theme="day-of-dragons"] {
+	--game-display:
+		var(--font-game-day-of-dragons), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#f3e1cf 36%,
+		#f0c8a0 60%,
+		#eaa676 80%,
+		#dc875d 100%
+	);
+
+	--day-of-dragons-star: transparent;
+	--day-of-dragons-cloud: rgb(255 236 214 / 0.66);
+	--day-of-dragons-sun: #ffe2a8;
+	--day-of-dragons-halo: rgb(255 204 140 / 0.42);
+	--day-of-dragons-range-far: #c99a8c;
+	--day-of-dragons-range: #a7786f;
+	--day-of-dragons-volcano: #6e4e4c;
+	--day-of-dragons-volcano-light: #8a6660;
+	--day-of-dragons-lava: #f0662c;
+	--day-of-dragons-lava-core: #ffd36e;
+	--day-of-dragons-lava-halo: rgb(240 110 50 / 0.18);
+	--day-of-dragons-smoke: rgb(120 96 92 / 0.32);
+	--day-of-dragons-ember: transparent;
+	--day-of-dragons-dragon: #3b2324;
+	--day-of-dragons-dragon-dark: #2a1719;
+	--day-of-dragons-eye: #f7b84a;
+	--day-of-dragons-spire-far: #a08470;
+	--day-of-dragons-spire-far-light: #b99c84;
+	--day-of-dragons-spire-far-dark: #876b59;
+	--day-of-dragons-spire-near: #4a3a34;
+	--day-of-dragons-spire-near-light: #624b41;
+	--day-of-dragons-spire-near-dark: #372a25;
+	--day-of-dragons-pan: #c4aa88;
+	--day-of-dragons-pan-crack: #9a7e62;
+	--day-of-dragons-valley: #8c7a52;
+	--day-of-dragons-snag: #4b3a30;
+	--day-of-dragons-basalt: #4e3f3c;
+	--day-of-dragons-basalt-light: #6c5853;
+	--day-of-dragons-basalt-dark: #33282a;
+	--day-of-dragons-nest: #8a6a40;
+	--day-of-dragons-nest-dark: #5c4428;
+	--day-of-dragons-egg: #e8dcc0;
+	--day-of-dragons-egg-alt: #c8d2c0;
+	--day-of-dragons-egg-spot: #7a5c48;
+	--day-of-dragons-egg-halo: transparent;
+	--day-of-dragons-bone: #eadfc8;
+	--day-of-dragons-grass: #7a6a3c;
+	--day-of-dragons-front: #2a1a18;
+}
+.dark [data-game-theme="day-of-dragons"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#1a0e14 38%,
+		#2a121a 62%,
+		#3e1a1c 82%,
+		#56241e 100%
+	);
+
+	--day-of-dragons-star: #f3e2dc;
+	--day-of-dragons-cloud: rgb(220 120 100 / 0.12);
+	--day-of-dragons-sun: #f2e4d4;
+	--day-of-dragons-halo: rgb(240 200 180 / 0.1);
+	--day-of-dragons-range-far: #2c1a22;
+	--day-of-dragons-range: #22141a;
+	--day-of-dragons-volcano: #1d1013;
+	--day-of-dragons-volcano-light: #2a171a;
+	--day-of-dragons-lava: #ff6a2a;
+	--day-of-dragons-lava-core: #ffd870;
+	--day-of-dragons-lava-halo: rgb(255 96 40 / 0.3);
+	--day-of-dragons-smoke: rgb(120 60 60 / 0.3);
+	--day-of-dragons-ember: #ff9a4a;
+	--day-of-dragons-dragon: #0c0507;
+	--day-of-dragons-dragon-dark: #050203;
+	--day-of-dragons-eye: #ffb340;
+	--day-of-dragons-spire-far: #2a1a1d;
+	--day-of-dragons-spire-far-light: #382329;
+	--day-of-dragons-spire-far-dark: #1e1215;
+	--day-of-dragons-spire-near: #120c0e;
+	--day-of-dragons-spire-near-light: #1d1316;
+	--day-of-dragons-spire-near-dark: #0a0607;
+	--day-of-dragons-pan: #2c1e1c;
+	--day-of-dragons-pan-crack: #1a1111;
+	--day-of-dragons-valley: #24171a;
+	--day-of-dragons-snag: #120c0c;
+	--day-of-dragons-basalt: #1c1214;
+	--day-of-dragons-basalt-light: #2c1c1e;
+	--day-of-dragons-basalt-dark: #0e0809;
+	--day-of-dragons-nest: #3e2c1e;
+	--day-of-dragons-nest-dark: #261a12;
+	--day-of-dragons-egg: #f0dcae;
+	--day-of-dragons-egg-alt: #e6c890;
+	--day-of-dragons-egg-spot: #8a4a2c;
+	--day-of-dragons-egg-halo: rgb(255 196 110 / 0.2);
+	--day-of-dragons-bone: #8e7f72;
+	--day-of-dragons-grass: #2e2218;
+	--day-of-dragons-front: #080405;
+}
+
+[data-game-theme="day-of-dragons"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 0.96;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* A forged plate with a claw notch cut into each end. */
+[data-game-theme="day-of-dragons"] .game-button {
+	padding-inline: 2.1rem;
+	padding-top: 2px;
+	font-family: var(--game-display);
+	font-size: 22px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	background-image: linear-gradient(
+		to bottom,
+		rgb(255 255 255 / 0.16),
+		transparent 48%,
+		rgb(0 0 0 / 0.18)
+	);
+	border-radius: 0;
+	box-shadow: inset 0 -3px 0 color-mix(in oklch, var(--primary) 55%, black);
+	clip-path: polygon(
+		0 0,
+		100% 0,
+		calc(100% - 10px) 50%,
+		100% 100%,
+		0 100%,
+		10px 50%
+	);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="day-of-dragons"] .game-button:active {
+	box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.26);
+	transform: translateY(2px);
+}
+
+/* Claw marks raked across the page, fading at both ends. */
+[data-game-theme="day-of-dragons"] .game-rule {
+	width: 92px;
+	height: 14px;
+	background: repeating-linear-gradient(
+		-62deg,
+		transparent 0 10px,
+		var(--primary) 10px 16px,
+		transparent 16px 22px
+	);
+	mask: linear-gradient(
+		to right,
+		transparent 0,
+		black 14px,
+		black 66px,
+		transparent 92px
+	);
+}

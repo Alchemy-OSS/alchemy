@@ -1,0 +1,223 @@
+/*
+ * Theme of the Half-Life 2: Deathmatch page: cold teal steel over a city of
+ * faded plaster, with orange warning lights. Day is a flat overcast over the
+ * canal; at night the warning lights and the windows of the old town come on.
+ */
+
+html:has([data-game-page="hl2dm"]),
+[data-game-card="hl2dm"] {
+	--background: #eef2f2;
+	--foreground: #10191a;
+	--card: #e2e9e9;
+	--card-foreground: #10191a;
+	--popover: #eef2f2;
+	--popover-foreground: #10191a;
+	--primary: #0f6f7a;
+	--primary-foreground: #ffffff;
+	--secondary: #dbe4e4;
+	--secondary-foreground: #10191a;
+	--muted: #dfe7e7;
+	--muted-foreground: #4a5b5c;
+	--accent: #dbe4e4;
+	--accent-foreground: #10191a;
+	--border: #cdd8d8;
+	--input: #b9c8c9;
+	--ring: #0f6f7a;
+}
+html.dark:has([data-game-page="hl2dm"]),
+.dark [data-game-card="hl2dm"] {
+	--background: #0a1012;
+	--foreground: #e0eaeb;
+	--card: #131b1d;
+	--card-foreground: #e0eaeb;
+	--popover: #131b1d;
+	--popover-foreground: #e0eaeb;
+	--primary: #ff9d2e;
+	--primary-foreground: #1a0f03;
+	--secondary: #182224;
+	--secondary-foreground: #e0eaeb;
+	--muted: #151e20;
+	--muted-foreground: #97a9ab;
+	--accent: #182224;
+	--accent-foreground: #e0eaeb;
+	--border: #1f2a2d;
+	--input: #2a383b;
+	--ring: #ff9d2e;
+}
+
+[data-game-theme="hl2dm"] {
+	--game-display:
+		var(--font-game-hl2dm), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e5ebeb 40%,
+		#d3dfdf 64%,
+		#c0d0d1 82%,
+		#adc1c3 100%
+	);
+
+	--hl2dm-star: transparent;
+	--hl2dm-cloud: rgb(240 244 245 / 0.7);
+	--hl2dm-haze: rgb(236 241 242 / 0.7);
+	--hl2dm-citadel: #5f767b;
+	--hl2dm-citadel-light: #7f9599;
+	--hl2dm-citadel-dark: #4a5d62;
+	--hl2dm-signal: #e8761a;
+	--hl2dm-signal-halo: rgb(232 118 26 / 0.18);
+	--hl2dm-far: #a4b5b6;
+	--hl2dm-far-light: #8c9d9e;
+	--hl2dm-slab: #546769;
+	--hl2dm-crane: #6b7a7c;
+	--hl2dm-cable: #3a4648;
+	--hl2dm-slab-light: #6f8385;
+	--hl2dm-plaster: #c9bfa6;
+	--hl2dm-plaster-alt: #a9bab3;
+	--hl2dm-roof: #5b5f5c;
+	--hl2dm-trim: #e4dccb;
+	--hl2dm-window: #5f6c70;
+	--hl2dm-window-lit: #7a8589;
+	--hl2dm-concrete: #9aa19f;
+	--hl2dm-water: #8aa6a8;
+	--hl2dm-water-dark: #6f8b8e;
+	--hl2dm-water-light: #d6e6e6;
+	--hl2dm-train: #6f7c6c;
+	--hl2dm-train-window: #3f4a4c;
+	--hl2dm-iron: #3a4245;
+	--hl2dm-iron-light: #7f898c;
+	--hl2dm-ground: #8f948e;
+	--hl2dm-kerb: #b1b5ae;
+	--hl2dm-cobble: #7b807a;
+	--hl2dm-lamp: #dfe2dc;
+	--hl2dm-lamp-halo: transparent;
+	--hl2dm-screen: #9cc4c8;
+	--hl2dm-screen-line: #e8f3f8;
+	--hl2dm-screen-halo: transparent;
+	--hl2dm-field: rgb(80 190 200 / 0.32);
+	--hl2dm-field-line: #5cc3cc;
+	--hl2dm-barrel: #b2372c;
+	--hl2dm-barrel-dark: #7e241c;
+	--hl2dm-label: #e8d9a6;
+	--hl2dm-crate: #b38b57;
+	--hl2dm-crate-dark: #7b5a33;
+	--hl2dm-porcelain: #eef0ee;
+	--hl2dm-porcelain-dark: #b9c0be;
+	--hl2dm-blade: #a5adb0;
+	--hl2dm-car: #6b6f5a;
+	--hl2dm-car-dark: #4a4d3d;
+	--hl2dm-glass: #c9d6d9;
+	--hl2dm-tyre: #1f2426;
+	--hl2dm-stripe: #e0b030;
+	--hl2dm-front: #1d2427;
+}
+.dark [data-game-theme="hl2dm"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0e1618 40%,
+		#112023 64%,
+		#162c30 82%,
+		#1c393d 100%
+	);
+
+	--hl2dm-star: #dde8f0;
+	--hl2dm-cloud: rgb(120 150 180 / 0.14);
+	--hl2dm-haze: rgb(80 120 150 / 0.16);
+	--hl2dm-citadel: #172a2e;
+	--hl2dm-citadel-light: #22393e;
+	--hl2dm-citadel-dark: #0f1c1f;
+	--hl2dm-signal: #ffc061;
+	--hl2dm-signal-halo: rgb(255 170 60 / 0.3);
+	--hl2dm-far: #142224;
+	--hl2dm-far-light: #e9b75a;
+	--hl2dm-slab: #0e1819;
+	--hl2dm-crane: #1a2729;
+	--hl2dm-cable: #070b0c;
+	--hl2dm-slab-light: #182628;
+	--hl2dm-plaster: #3d3a32;
+	--hl2dm-plaster-alt: #2f3a37;
+	--hl2dm-roof: #14171a;
+	--hl2dm-trim: #4a4740;
+	--hl2dm-window: #1a2024;
+	--hl2dm-window-lit: #f1b95a;
+	--hl2dm-concrete: #2c3132;
+	--hl2dm-water: #142a2d;
+	--hl2dm-water-dark: #0d1c1e;
+	--hl2dm-water-light: rgb(255 190 100 / 0.55);
+	--hl2dm-train: #263028;
+	--hl2dm-train-window: #f1c36a;
+	--hl2dm-iron: #0f1315;
+	--hl2dm-iron-light: #3a4246;
+	--hl2dm-ground: #1d2120;
+	--hl2dm-kerb: #2c302e;
+	--hl2dm-cobble: #151817;
+	--hl2dm-lamp: #ffe1a0;
+	--hl2dm-lamp-halo: rgb(255 205 120 / 0.24);
+	--hl2dm-screen: #2f7c82;
+	--hl2dm-screen-line: #b8f0f0;
+	--hl2dm-screen-halo: rgb(80 190 200 / 0.22);
+	--hl2dm-field: rgb(80 210 220 / 0.34);
+	--hl2dm-field-line: #8de6ea;
+	--hl2dm-barrel: #8a2a22;
+	--hl2dm-barrel-dark: #571a14;
+	--hl2dm-label: #9c8f68;
+	--hl2dm-crate: #4e3d27;
+	--hl2dm-crate-dark: #33281a;
+	--hl2dm-porcelain: #8c9391;
+	--hl2dm-porcelain-dark: #5d6462;
+	--hl2dm-blade: #555d60;
+	--hl2dm-car: #2c2e24;
+	--hl2dm-car-dark: #1d1f18;
+	--hl2dm-glass: #2e4248;
+	--hl2dm-tyre: #0a0c0d;
+	--hl2dm-stripe: #9a7a22;
+	--hl2dm-front: #080b0c;
+}
+
+[data-game-theme="hl2dm"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.08;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+/* An occupier's panel: squared, a signal strip lit along its left edge. */
+[data-game-theme="hl2dm"] .game-button {
+	padding-inline: 1.9rem 1.6rem;
+	font-family: var(--game-display);
+	font-size: 16px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	background-image: linear-gradient(
+		to right,
+		var(--hl2dm-signal) 0 5px,
+		rgb(0 0 0 / 0.22) 5px 7px,
+		transparent 7px
+	);
+	border-radius: 3px;
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.2),
+		inset 0 -3px 0 color-mix(in oklch, var(--primary) 60%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="hl2dm"] .game-button:active {
+	box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.24);
+	transform: translateY(2px);
+}
+
+/* A slanted slab with a signal light along its top. */
+[data-game-theme="hl2dm"] .game-rule {
+	width: 104px;
+	height: 8px;
+	background: linear-gradient(
+		to bottom,
+		var(--hl2dm-signal) 0 3px,
+		var(--primary) 3px 100%
+	);
+	clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 100%, 8px 100%);
+}

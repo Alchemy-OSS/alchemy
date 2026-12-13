@@ -1,0 +1,200 @@
+/*
+ * Theme of the Action: Source page: the hot orange and night teal of an
+ * action film poster. Day is a hazy afternoon over the rooftops, night is
+ * the same roofs lit by the burning block, the billboard lamps, the city and
+ * the helicopter's searchlight.
+ */
+
+html:has([data-game-page="action-source"]),
+[data-game-card="action-source"] {
+	--background: #f3f1ec;
+	--foreground: #17191a;
+	--card: #e8e5de;
+	--card-foreground: #17191a;
+	--popover: #f3f1ec;
+	--popover-foreground: #17191a;
+	--primary: #c2410c;
+	--primary-foreground: #ffffff;
+	--secondary: #e3e0d8;
+	--secondary-foreground: #17191a;
+	--muted: #e6e3dc;
+	--muted-foreground: #57564f;
+	--accent: #e3e0d8;
+	--accent-foreground: #17191a;
+	--border: #d6d1c6;
+	--input: #c6c0b2;
+	--ring: #c2410c;
+}
+html.dark:has([data-game-page="action-source"]),
+.dark [data-game-card="action-source"] {
+	--background: #071315;
+	--foreground: #e5efee;
+	--card: #0d1d20;
+	--card-foreground: #e5efee;
+	--popover: #0d1d20;
+	--popover-foreground: #e5efee;
+	--primary: #ffb020;
+	--primary-foreground: #1a0f00;
+	--secondary: #102529;
+	--secondary-foreground: #e5efee;
+	--muted: #0f2225;
+	--muted-foreground: #92aba9;
+	--accent: #102529;
+	--accent-foreground: #e5efee;
+	--border: #17302f;
+	--input: #21403f;
+	--ring: #ffb020;
+}
+
+[data-game-theme="action-source"] {
+	--game-display:
+		var(--font-game-action-source), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e6eef0 30%,
+		#d8e6ea 58%,
+		#f2d2b0 84%,
+		#f0b484 100%
+	);
+
+	--as-star: transparent;
+	--as-cloud: rgb(255 255 255 / 0.7);
+	--as-halo: rgb(255 220 160 / 0.5);
+	--as-sun: #fff0cc;
+	--as-far: #9fb4b6;
+	--as-far-window: #b6c8c9;
+	--as-fire-glow: rgb(255 150 70 / 0.28);
+	--as-smoke: #5a5856;
+	--as-fire: #ef6a22;
+	--as-fire-mid: #ffa63a;
+	--as-fire-core: #ffd27a;
+	--as-ember: #ff8a2a;
+	--as-mid: #8a5a46;
+	--as-mid-dark: #5a3a2e;
+	--as-mid-light: #b88a70;
+	--as-window: #4c6466;
+	--as-steel: #3a4446;
+	--as-tank: #9a6a44;
+	--as-tank-dark: #6a4630;
+	--as-tank-band: #3a3030;
+	--as-tracer: #ffcf6a;
+	--as-roof: #8e8c86;
+	--as-parapet: #a8a49a;
+	--as-roof-light: #c8c4b8;
+	--as-door: #2f5a5c;
+	--as-lamp: #e8dcc0;
+	--as-lamp-halo: transparent;
+	--as-unit: #b4b8b6;
+	--as-unit-dark: #7a807e;
+	--as-board: #eae6dc;
+	--as-board-light: #d8d2c4;
+	--as-board-frame: #3a4446;
+	--as-dove: #ffffff;
+	--as-beam: rgb(255 250 230 / 0.1);
+	--as-spot: rgb(255 250 230 / 0.22);
+	--as-heli: #22343a;
+	--as-heli-glass: #8ac6cc;
+	--as-beacon: #ff3b2a;
+	--as-front: #24292a;
+	--as-brass: #e0b04a;
+}
+.dark [data-game-theme="action-source"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#081619 40%,
+		#0d2428 62%,
+		#18302f 80%,
+		#3a2620 100%
+	);
+
+	--as-star: #cfe6e6;
+	--as-cloud: rgb(120 170 170 / 0.12);
+	--as-halo: rgb(190 230 230 / 0.1);
+	--as-sun: #dfeeee;
+	--as-far: #0b1c1f;
+	--as-far-window: #ffc46a;
+	--as-fire-glow: rgb(255 120 40 / 0.26);
+	--as-smoke: #1e1a19;
+	--as-fire: #ff6a1f;
+	--as-fire-mid: #ffa035;
+	--as-fire-core: #ffe08a;
+	--as-ember: #ffb04a;
+	--as-mid: #142628;
+	--as-mid-dark: #0a1416;
+	--as-mid-light: #1e3436;
+	--as-window: #ffb04a;
+	--as-steel: #0a1416;
+	--as-tank: #2a2420;
+	--as-tank-dark: #1a1614;
+	--as-tank-band: #0a0a0a;
+	--as-tracer: #ffcf6a;
+	--as-roof: #1a2224;
+	--as-parapet: #243032;
+	--as-roof-light: #34403f;
+	--as-door: #0e1c1e;
+	--as-lamp: #ffd27a;
+	--as-lamp-halo: rgb(255 190 90 / 0.26);
+	--as-unit: #2c3638;
+	--as-unit-dark: #1a2224;
+	--as-board: #c8c2b0;
+	--as-board-light: #aea896;
+	--as-board-frame: #0a1416;
+	--as-dove: #eef6f4;
+	--as-beam: rgb(220 250 255 / 0.12);
+	--as-spot: rgb(230 252 255 / 0.3);
+	--as-heli: #050c0d;
+	--as-heli-glass: #ffb04a;
+	--as-beacon: #ff4a35;
+	--as-front: #040a0b;
+	--as-brass: #d8a440;
+}
+
+[data-game-theme="action-source"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A slanted title card from a film poster, with a heavy lower edge. */
+[data-game-theme="action-source"] .game-button {
+	padding-inline: 2rem;
+	padding-bottom: 2px;
+	font-family: var(--game-display);
+	font-size: 21px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 58%, black),
+		inset 0 2px 0 rgb(255 255 255 / 0.2);
+	clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="action-source"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 58%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.2);
+	transform: translateY(2px);
+}
+
+/* A tracer streak with the round at its head. */
+[data-game-theme="action-source"] .game-rule {
+	width: 120px;
+	height: 6px;
+	background: linear-gradient(
+		to right,
+		transparent 0,
+		var(--primary) 76%,
+		transparent 76% 80%,
+		var(--as-brass) 80% 100%
+	);
+	border-radius: 0 3px 3px 0;
+}

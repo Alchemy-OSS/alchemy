@@ -1,0 +1,184 @@
+/*
+ * Theme of the OpenArena page: deep violet stone with molten orange. Day is
+ * the gothic hall lit through its windows, night the same hall lit by the
+ * lava moat, the torches and the teleporter.
+ */
+
+html:has([data-game-page="openarena"]),
+[data-game-card="openarena"] {
+	--background: #f6f3fa;
+	--foreground: #1b1226;
+	--card: #eee8f5;
+	--card-foreground: #1b1226;
+	--popover: #f6f3fa;
+	--popover-foreground: #1b1226;
+	--primary: #6b2bb3;
+	--primary-foreground: #ffffff;
+	--secondary: #e8e0f1;
+	--secondary-foreground: #1b1226;
+	--muted: #eae3f3;
+	--muted-foreground: #5e5070;
+	--accent: #e8e0f1;
+	--accent-foreground: #1b1226;
+	--border: #d9cde8;
+	--input: #cbbcdf;
+	--ring: #6b2bb3;
+}
+html.dark:has([data-game-page="openarena"]),
+.dark [data-game-card="openarena"] {
+	--background: #0d0816;
+	--foreground: #efe8f8;
+	--card: #160e24;
+	--card-foreground: #efe8f8;
+	--popover: #160e24;
+	--popover-foreground: #efe8f8;
+	--primary: #ff8a2a;
+	--primary-foreground: #1d0c02;
+	--secondary: #1f1530;
+	--secondary-foreground: #efe8f8;
+	--muted: #1b122b;
+	--muted-foreground: #ad9fc4;
+	--accent: #1f1530;
+	--accent-foreground: #efe8f8;
+	--border: #2a1e3e;
+	--input: #36284d;
+	--ring: #ff8a2a;
+}
+
+[data-game-theme="openarena"] {
+	--game-display:
+		var(--font-game-openarena), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#efe9f6 40%,
+		#e4d9f0 64%,
+		#d9c6ea 84%,
+		#cdb3e2 100%
+	);
+
+	--oa-star: transparent;
+	--oa-nebula: rgb(255 255 255 / 0.6);
+	--oa-wall-far: #cdbfe0;
+	--oa-window: #fff1d8;
+	--oa-pier: #a998c4;
+	--oa-pier-light: #c9bcdd;
+	--oa-pier-dark: #8a77a8;
+	--oa-rib: #b4a3cf;
+	--oa-floor: #9d8bb8;
+	--oa-floor-light: #b9a9d1;
+	--oa-floor-dark: #7a6797;
+	--oa-lava: #ff8a2a;
+	--oa-lava-dark: #e0661a;
+	--oa-lava-light: #ffd27a;
+	--oa-lava-glow: rgb(255 138 42 / 0.1);
+	--oa-iron: #4a3d5e;
+	--oa-torch: #ff8a2a;
+	--oa-torch-core: #ffe08a;
+	--oa-torch-halo: transparent;
+	--oa-ring: #6b5a86;
+	--oa-ring-light: #a796c4;
+	--oa-ring-halo: rgb(140 80 220 / 0.12);
+	--oa-portal: rgb(150 90 230 / 0.35);
+	--oa-swirl: #7b3fd0;
+	--oa-rune: #ff8a2a;
+	--oa-front: #2a1d3a;
+	--oa-rule-core: #ff8a2a;
+}
+.dark [data-game-theme="openarena"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#120a1f 40%,
+		#1b0f30 64%,
+		#261443 84%,
+		#321a55 100%
+	);
+
+	--oa-star: #e6dcff;
+	--oa-nebula: rgb(160 90 255 / 0.14);
+	--oa-wall-far: #1c1230;
+	--oa-window: #7a3fd0;
+	--oa-pier: #2c2042;
+	--oa-pier-light: #3d2e58;
+	--oa-pier-dark: #1d142d;
+	--oa-rib: #33264c;
+	--oa-floor: #241a36;
+	--oa-floor-light: #30234a;
+	--oa-floor-dark: #160f22;
+	--oa-lava: #ff7a1a;
+	--oa-lava-dark: #c94a0c;
+	--oa-lava-light: #ffd27a;
+	--oa-lava-glow: rgb(255 122 26 / 0.16);
+	--oa-iron: #120c1c;
+	--oa-torch: #ff8a2a;
+	--oa-torch-core: #ffe08a;
+	--oa-torch-halo: rgb(255 138 42 / 0.2);
+	--oa-ring: #3d2e58;
+	--oa-ring-light: #6a54a0;
+	--oa-ring-halo: rgb(160 90 255 / 0.2);
+	--oa-portal: rgb(150 80 255 / 0.5);
+	--oa-swirl: #c79bff;
+	--oa-rune: #ff8a2a;
+	--oa-front: #07040c;
+	--oa-rule-core: #c79bff;
+}
+
+[data-game-theme="openarena"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.08;
+	letter-spacing: 0.01em;
+}
+
+/* A plate with pointed ends, like a gothic tracery panel, and a molten seam. */
+[data-game-theme="openarena"] .game-button {
+	padding-inline: 2.2rem;
+	font-family: var(--game-display);
+	font-size: 19px;
+	font-weight: 400;
+	letter-spacing: 0.03em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 55%, black),
+		inset 0 -7px 0 rgb(255 170 80 / 0.55),
+		inset 0 2px 0 rgb(255 255 255 / 0.2);
+	clip-path: polygon(
+		14px 0,
+		calc(100% - 14px) 0,
+		100% 50%,
+		calc(100% - 14px) 100%,
+		14px 100%,
+		0 50%
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="openarena"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 55%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.25);
+	transform: translateY(2px);
+}
+
+/* A pointed bar of stone with a molten core. */
+[data-game-theme="openarena"] .game-rule {
+	width: 104px;
+	height: 10px;
+	background: linear-gradient(
+		to right,
+		var(--primary) 0 34%,
+		var(--oa-rule-core) 34% 66%,
+		var(--primary) 66% 100%
+	);
+	clip-path: polygon(
+		8px 0,
+		calc(100% - 8px) 0,
+		100% 50%,
+		calc(100% - 8px) 100%,
+		8px 100%,
+		0 50%
+	);
+}

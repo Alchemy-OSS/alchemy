@@ -1,0 +1,173 @@
+/*
+ * Theme of the Avorion page: deep navy space, teal hull lights and orange
+ * engine glow. Day is a pale, hazy sector near a bright star, night the deep
+ * dark of the outer rim.
+ */
+
+html:has([data-game-page="avorion"]),
+[data-game-card="avorion"] {
+	--background: #f3f6fa;
+	--foreground: #0c1624;
+	--card: #e9eef5;
+	--card-foreground: #0c1624;
+	--popover: #f3f6fa;
+	--popover-foreground: #0c1624;
+	--primary: #0f6f8a;
+	--primary-foreground: #ffffff;
+	--secondary: #e2e9f2;
+	--secondary-foreground: #0c1624;
+	--muted: #e5ebf3;
+	--muted-foreground: #4a5a6c;
+	--accent: #e2e9f2;
+	--accent-foreground: #0c1624;
+	--border: #d0dae6;
+	--input: #c1cddb;
+	--ring: #0f6f8a;
+}
+html.dark:has([data-game-page="avorion"]),
+.dark [data-game-card="avorion"] {
+	--background: #070b16;
+	--foreground: #e7eef8;
+	--card: #0e1526;
+	--card-foreground: #e7eef8;
+	--popover: #0e1526;
+	--popover-foreground: #e7eef8;
+	--primary: #4fd6e6;
+	--primary-foreground: #04161b;
+	--secondary: #131c30;
+	--secondary-foreground: #e7eef8;
+	--muted: #111a2c;
+	--muted-foreground: #95a4ba;
+	--accent: #131c30;
+	--accent-foreground: #e7eef8;
+	--border: #1b2740;
+	--input: #26344f;
+	--ring: #4fd6e6;
+}
+
+[data-game-theme="avorion"] {
+	--game-display:
+		var(--font-game-avorion), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e6edf6 40%,
+		#d8e2ef 64%,
+		#c9d6e7 84%,
+		#bacbe0 100%
+	);
+
+	--av-star: #ffffff;
+	--av-nebula: rgb(79 214 230 / 0.14);
+	--av-nebula-2: rgb(255 138 42 / 0.1);
+	--av-planet: #c3d3e6;
+	--av-planet-dark: #aec1d8;
+	--av-planet-ring: #e3b98a;
+	--av-far-rock: #c0cddc;
+	--av-station: #9fb0c4;
+	--av-station-dark: #7d90a6;
+	--av-station-panel: #6fa7c0;
+	--av-rock: #a3a8b3;
+	--av-rock-light: #bcc0c9;
+	--av-rock-dark: #868c99;
+	--av-ore: #1fb4c8;
+	--av-hull: #8597ad;
+	--av-hull-light: #a9b8ca;
+	--av-hull-dark: #67798f;
+	--av-hull-seam: #5a6b80;
+	--av-window: #2fd2e6;
+	--av-engine: #ff8a2a;
+	--av-engine-halo: rgb(255 138 42 / 0.42);
+	--av-beam: #22c4d8;
+	--av-beam-glow: rgb(34 196 216 / 0.24);
+	--av-front: #3b4558;
+	--av-front-light: #4c576b;
+	--av-front-dark: #2c3445;
+}
+.dark [data-game-theme="avorion"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#080d1b 40%,
+		#0b1224 64%,
+		#0f182e 84%,
+		#131f3a 100%
+	);
+
+	--av-star: #e3f2ff;
+	--av-nebula: rgb(79 214 230 / 0.12);
+	--av-nebula-2: rgb(168 85 247 / 0.12);
+	--av-planet: #1c2d4a;
+	--av-planet-dark: #14213a;
+	--av-planet-ring: #8a6a4c;
+	--av-far-rock: #141e33;
+	--av-station: #26354f;
+	--av-station-dark: #18233a;
+	--av-station-panel: #1f4f66;
+	--av-rock: #2b2f3c;
+	--av-rock-light: #3b404f;
+	--av-rock-dark: #1d202a;
+	--av-ore: #4fd6e6;
+	--av-hull: #2c3c56;
+	--av-hull-light: #3c5072;
+	--av-hull-dark: #1d293d;
+	--av-hull-seam: #141d2d;
+	--av-window: #4fd6e6;
+	--av-engine: #ff9a3c;
+	--av-engine-halo: rgb(255 154 60 / 0.3);
+	--av-beam: #4fd6e6;
+	--av-beam-glow: rgb(79 214 230 / 0.22);
+	--av-front: #05080f;
+	--av-front-light: #0c1220;
+	--av-front-dark: #020409;
+}
+
+[data-game-theme="avorion"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 800;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+}
+
+/* A hull block: bevelled corners and a lit teal edge along the bottom. */
+[data-game-theme="avorion"] .game-button {
+	padding-inline: 1.5rem;
+	font-family: var(--game-display);
+	font-size: 15px;
+	font-weight: 800;
+	letter-spacing: 0.01em;
+	border-radius: 0;
+	box-shadow: inset 0 -3px 0 color-mix(in oklch, var(--primary) 55%, black);
+	clip-path: polygon(
+		8px 0,
+		calc(100% - 8px) 0,
+		100% 8px,
+		100% calc(100% - 8px),
+		calc(100% - 8px) 100%,
+		8px 100%,
+		0 calc(100% - 8px),
+		0 8px
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="avorion"] .game-button:active {
+	box-shadow: inset 0 -1px 0 color-mix(in oklch, var(--primary) 55%, black);
+	transform: translateY(1px);
+}
+
+/* Three hull blocks of growing size, ending in an engine glow. */
+[data-game-theme="avorion"] .game-rule {
+	width: 96px;
+	height: 12px;
+	background:
+		linear-gradient(var(--primary), var(--primary)) 0 50% / 12px 6px no-repeat,
+		linear-gradient(var(--primary), var(--primary)) 18px 50% / 24px 9px
+			no-repeat,
+		linear-gradient(var(--primary), var(--primary)) 48px 50% / 36px 12px
+			no-repeat,
+		linear-gradient(var(--av-engine), var(--av-engine)) 86px 50% / 10px 8px
+			no-repeat;
+}

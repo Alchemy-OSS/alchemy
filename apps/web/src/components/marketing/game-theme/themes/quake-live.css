@@ -1,0 +1,180 @@
+/*
+ * Theme of the Quake Live page: clean white and arena red over rust stone.
+ * Day is a pale void over a rose fog, night a black void lit red from below.
+ */
+
+html:has([data-game-page="quake-live"]),
+[data-game-card="quake-live"] {
+	--background: #f6f3f1;
+	--foreground: #1c1212;
+	--card: #eee8e4;
+	--card-foreground: #1c1212;
+	--popover: #f6f3f1;
+	--popover-foreground: #1c1212;
+	--primary: #c21a1a;
+	--primary-foreground: #ffffff;
+	--secondary: #e9e1dc;
+	--secondary-foreground: #1c1212;
+	--muted: #ebe4df;
+	--muted-foreground: #6b5650;
+	--accent: #e9e1dc;
+	--accent-foreground: #1c1212;
+	--border: #dcd0c9;
+	--input: #cfc0b8;
+	--ring: #c21a1a;
+}
+html.dark:has([data-game-page="quake-live"]),
+.dark [data-game-card="quake-live"] {
+	--background: #0e0a0a;
+	--foreground: #f3e9e6;
+	--card: #181111;
+	--card-foreground: #f3e9e6;
+	--popover: #181111;
+	--popover-foreground: #f3e9e6;
+	--primary: #ff4a3c;
+	--primary-foreground: #1a0605;
+	--secondary: #221816;
+	--secondary-foreground: #f3e9e6;
+	--muted: #1e1514;
+	--muted-foreground: #b8a29c;
+	--accent: #221816;
+	--accent-foreground: #f3e9e6;
+	--border: #2e211f;
+	--input: #3b2b28;
+	--ring: #ff4a3c;
+}
+
+[data-game-theme="quake-live"] {
+	--game-display:
+		var(--font-game-quake-live), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#f1ebe7 40%,
+		#efd9d2 64%,
+		#eab8aa 84%,
+		#df8f80 100%
+	);
+
+	--ql-star: transparent;
+	--ql-cloud: rgb(255 255 255 / 0.72);
+	--ql-moon: #fff6ee;
+	--ql-moon-halo: rgb(255 238 222 / 0.6);
+	--ql-far: #d9bcb1;
+	--ql-far-light: #caa597;
+	--ql-fog-far: rgb(240 200 188 / 0.7);
+	--ql-fog: rgb(234 160 142 / 0.55);
+	--ql-fog-near: rgb(214 96 76 / 0.5);
+	--ql-stone: #b29384;
+	--ql-stone-light: #d6bdae;
+	--ql-stone-dark: #8a6a5e;
+	--ql-rock: #8d5c4b;
+	--ql-rock-dark: #6e4436;
+	--ql-trim: #f2e6df;
+	--ql-rune: rgb(194 26 26 / 0.22);
+	--ql-metal: #5d5352;
+	--ql-metal-dark: #3b3333;
+	--ql-banner: #c21a1a;
+	--ql-banner-dark: #8e1212;
+	--ql-banner-mark: #f6f3f1;
+	--ql-fire: #e8602a;
+	--ql-fire-core: #ffd27a;
+	--ql-fire-halo: transparent;
+	--ql-pad: #e03a24;
+	--ql-pad-halo: rgb(224 58 36 / 0.1);
+	--ql-orb: #3c7fd9;
+	--ql-orb-mark: #ffffff;
+	--ql-orb-halo: rgb(60 127 217 / 0.18);
+	--ql-trail: rgb(194 26 26 / 0.42);
+	--ql-front: #2a1a18;
+	--ql-rail-light: #c21a1a;
+}
+.dark [data-game-theme="quake-live"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#120b0c 40%,
+		#1e0d0f 64%,
+		#3a1215 84%,
+		#5a1a1a 100%
+	);
+
+	--ql-star: #f3d9d4;
+	--ql-cloud: rgb(255 120 100 / 0.08);
+	--ql-moon: #f2d6cc;
+	--ql-moon-halo: rgb(255 90 70 / 0.16);
+	--ql-far: #2a1416;
+	--ql-far-light: #371b1c;
+	--ql-fog-far: rgb(120 30 28 / 0.35);
+	--ql-fog: rgb(150 30 26 / 0.45);
+	--ql-fog-near: rgb(190 40 30 / 0.5);
+	--ql-stone: #4a3533;
+	--ql-stone-light: #654743;
+	--ql-stone-dark: #2e201f;
+	--ql-rock: #2f1c1b;
+	--ql-rock-dark: #1e1212;
+	--ql-trim: #ff4a3c;
+	--ql-rune: rgb(255 74 60 / 0.6);
+	--ql-metal: #3a3030;
+	--ql-metal-dark: #1f1919;
+	--ql-banner: #a3161a;
+	--ql-banner-dark: #6e0e11;
+	--ql-banner-mark: #f3c7b8;
+	--ql-fire: #ff6a2c;
+	--ql-fire-core: #ffd890;
+	--ql-fire-halo: rgb(255 106 44 / 0.22);
+	--ql-pad: #ff4a3c;
+	--ql-pad-halo: rgb(255 74 60 / 0.14);
+	--ql-orb: #4f9bff;
+	--ql-orb-mark: #e8f1ff;
+	--ql-orb-halo: rgb(79 155 255 / 0.26);
+	--ql-trail: rgb(255 74 60 / 0.5);
+	--ql-front: #080505;
+	--ql-rail-light: #ff4a3c;
+}
+
+[data-game-theme="quake-live"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 0.98;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A slanted red plate with a lit top edge, like the arena's menu tabs. */
+[data-game-theme="quake-live"] .game-button {
+	padding-inline: 2.1rem;
+	font-family: var(--game-display);
+	font-size: 19px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 3px 0 rgb(255 255 255 / 0.24),
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 62%, black);
+	clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="quake-live"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 62%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.24);
+	transform: translateY(2px);
+}
+
+/* A red slash with a short stone block after it. */
+[data-game-theme="quake-live"] .game-rule {
+	width: 104px;
+	height: 8px;
+	background: linear-gradient(
+		to right,
+		var(--primary) 0 72%,
+		transparent 72% 78%,
+		var(--ql-stone) 78% 100%
+	);
+	clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}

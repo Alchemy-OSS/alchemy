@@ -19,6 +19,14 @@ import {
 	stencilFont,
 	tacticalFont,
 } from "./fonts";
+import { ARENA_THEMES } from "./groups/arena";
+import { BUILDER_THEMES } from "./groups/builder";
+import { GOLDSRC_THEMES } from "./groups/goldsrc";
+import { HALFLIFE_THEMES } from "./groups/halflife";
+import { HORROR_THEMES } from "./groups/horror";
+import { SOURCEMODS_THEMES } from "./groups/sourcemods";
+import { SURVIVAL_THEMES } from "./groups/survival";
+import { TACTICAL_THEMES } from "./groups/tactical";
 import { IslandScene } from "./island-scene";
 import { PixelScene } from "./pixel-scene";
 import { SandboxScene } from "./sandbox-scene";
@@ -34,27 +42,20 @@ import "./game-theme-motion.css";
 export type { GameTheme } from "./types";
 
 /**
- * Games whose theme is drawn here. The ids of the eight newer games are
- * spelled out, so their themes can land before or after the games themselves.
- */
-export type ThemedGameId =
-	| GameId
-	| "gmod"
-	| "l4d2"
-	| "palworld"
-	| "project-zomboid"
-	| "rust"
-	| "satisfactory"
-	| "terraria"
-	| "valheim";
-
-/**
  * The look of each game's page: its colours and controls (game-theme.css and
  * themes/<id>.css, keyed by game id), its display face and its illustrated
- * scene. A game without an entry keeps the site's plain look, so a new game
- * works before its theme is drawn.
+ * scene. The game groups live in groups/; every offered game has an entry
+ * (coverage.test.ts).
  */
-export const GAME_THEMES: Partial<Record<ThemedGameId, GameTheme>> = {
+export const GAME_THEMES: Partial<Record<GameId, GameTheme>> = {
+	...ARENA_THEMES,
+	...BUILDER_THEMES,
+	...GOLDSRC_THEMES,
+	...HALFLIFE_THEMES,
+	...HORROR_THEMES,
+	...SOURCEMODS_THEMES,
+	...SURVIVAL_THEMES,
+	...TACTICAL_THEMES,
 	cs2: {
 		fontClass: tacticalFont.variable,
 		scene: () => <DustScene />,

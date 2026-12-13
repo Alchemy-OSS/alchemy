@@ -1,0 +1,203 @@
+/*
+ * Theme of the Jabroni Brawl: Episode 3 page: a toy box turned into an arena,
+ * loud in yellow, magenta and cyan like a comic page. Night is the same box
+ * as a party under coloured lights.
+ */
+
+html:has([data-game-page="jabroni-brawl"]),
+[data-game-card="jabroni-brawl"] {
+	--background: #fffbea;
+	--foreground: #1d0f1e;
+	--card: #fbf1cf;
+	--card-foreground: #1d0f1e;
+	--popover: #fffbea;
+	--popover-foreground: #1d0f1e;
+	--primary: #c0177a;
+	--primary-foreground: #ffffff;
+	--secondary: #f8ecc4;
+	--secondary-foreground: #1d0f1e;
+	--muted: #f8eec8;
+	--muted-foreground: #5a4452;
+	--accent: #f8ecc4;
+	--accent-foreground: #1d0f1e;
+	--border: #eedca0;
+	--input: #e0c886;
+	--ring: #c0177a;
+}
+html.dark:has([data-game-page="jabroni-brawl"]),
+.dark [data-game-card="jabroni-brawl"] {
+	--background: #150a24;
+	--foreground: #fbefff;
+	--card: #1f1030;
+	--card-foreground: #fbefff;
+	--popover: #1f1030;
+	--popover-foreground: #fbefff;
+	--primary: #ffd23c;
+	--primary-foreground: #1f1400;
+	--secondary: #26143a;
+	--secondary-foreground: #fbefff;
+	--muted: #221234;
+	--muted-foreground: #b49fc4;
+	--accent: #26143a;
+	--accent-foreground: #fbefff;
+	--border: #34204a;
+	--input: #442c5c;
+	--ring: #ffd23c;
+}
+
+[data-game-theme="jabroni-brawl"] {
+	--game-display:
+		var(--font-game-jabroni-brawl), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#fff3c2 35%,
+		#ffe9ae 60%,
+		#ffd6e4 85%,
+		#ffc8dc 100%
+	);
+
+	--jb-star: transparent;
+	--jb-cloud: rgb(255 255 255 / 0.9);
+	--jb-burst-a: #ff6fb8;
+	--jb-burst-b: #56d8ec;
+	--jb-burst-c: #ffd23c;
+	--jb-block-a: #f6a6cc;
+	--jb-block-b: #9ee4ee;
+	--jb-block-c: #ffe48a;
+	--jb-block-shade: rgb(80 20 70 / 0.14);
+	--jb-block-mark: rgb(255 255 255 / 0.6);
+	--jb-wall-top: #8a1058;
+	--jb-wall-a: #e0408e;
+	--jb-wall-b: #2fb6cc;
+	--jb-light: #fff6c8;
+	--jb-light-halo: rgb(255 240 160 / 0.5);
+	--jb-floor-a: #f6fafa;
+	--jb-floor-b: #9ee2ec;
+	--jb-shadow: rgb(40 10 50 / 0.18);
+	--jb-duck: #ffd23c;
+	--jb-duck-shade: #f0a81c;
+	--jb-duck-beak: #ff7a1a;
+	--jb-duck-eye: #1d0f1e;
+	--jb-duck-shine: #ffffff;
+	--jb-cone: #ff6a1a;
+	--jb-cone-stripe: #ffffff;
+	--jb-cone-base: #2a1a2e;
+	--jb-melon: #3aa04a;
+	--jb-melon-dark: #1e6a2c;
+	--jb-melon-flesh: #ff4f6a;
+	--jb-melon-rind: #d8f0a8;
+	--jb-melon-seed: #1d0f1e;
+	--jb-crate: #d8a058;
+	--jb-crate-dark: #a06a30;
+	--jb-crate-light: #ecc07c;
+	--jb-box: #c89a62;
+	--jb-box-dark: #9a7040;
+	--jb-box-slot: #3a2818;
+	--jb-confetti-a: #c0177a;
+	--jb-confetti-b: #12a6c4;
+	--jb-confetti-c: #ffb800;
+	--jb-rim: #c0177a;
+	--jb-rim-light: #ff6fb8;
+	--jb-sticker: #2fc4dc;
+}
+.dark [data-game-theme="jabroni-brawl"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#1a0c2e 40%,
+		#2a0f40 66%,
+		#3a1250 86%,
+		#4a1660 100%
+	);
+
+	--jb-star: #fff1c8;
+	--jb-cloud: rgb(200 160 240 / 0.1);
+	--jb-burst-a: #a0186e;
+	--jb-burst-b: #157a90;
+	--jb-burst-c: #ffd23c;
+	--jb-block-a: #4a1a48;
+	--jb-block-b: #173a52;
+	--jb-block-c: #4a3a1e;
+	--jb-block-shade: rgb(0 0 0 / 0.3);
+	--jb-block-mark: rgb(255 255 255 / 0.12);
+	--jb-wall-top: #2a0a2e;
+	--jb-wall-a: #7a1250;
+	--jb-wall-b: #145a6a;
+	--jb-light: #fff0a0;
+	--jb-light-halo: rgb(255 220 120 / 0.32);
+	--jb-floor-a: #1e1430;
+	--jb-floor-b: #123848;
+	--jb-shadow: rgb(0 0 0 / 0.35);
+	--jb-duck: #e8b82a;
+	--jb-duck-shade: #b0801a;
+	--jb-duck-beak: #d0601a;
+	--jb-duck-eye: #150a24;
+	--jb-duck-shine: #fff6d0;
+	--jb-cone: #c0541c;
+	--jb-cone-stripe: #d8d0e0;
+	--jb-cone-base: #0e0814;
+	--jb-melon: #1f6a2e;
+	--jb-melon-dark: #103a1a;
+	--jb-melon-flesh: #c8344e;
+	--jb-melon-rind: #8ab070;
+	--jb-melon-seed: #150a24;
+	--jb-crate: #8a6030;
+	--jb-crate-dark: #5a3c1a;
+	--jb-crate-light: #a87a44;
+	--jb-box: #7a5a38;
+	--jb-box-dark: #523a22;
+	--jb-box-slot: #120c08;
+	--jb-confetti-a: #ff4fa8;
+	--jb-confetti-b: #3fe0f0;
+	--jb-confetti-c: #ffd23c;
+	--jb-rim: #5a0e3e;
+	--jb-rim-light: #a0186e;
+	--jb-sticker: #ff4fa8;
+}
+
+[data-game-theme="jabroni-brawl"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.08;
+	letter-spacing: 0.03em;
+}
+
+/* A comic sticker slapped on slightly crooked, with a hard drop shadow. */
+[data-game-theme="jabroni-brawl"] .game-button {
+	padding-inline: 1.6rem;
+	font-family: var(--game-display);
+	font-size: 18px;
+	font-weight: 400;
+	letter-spacing: 0.06em;
+	border-radius: 10px;
+	box-shadow:
+		0 0 0 3px var(--foreground),
+		5px 5px 0 3px var(--jb-sticker);
+	transform: rotate(-1deg);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="jabroni-brawl"] .game-button:active {
+	box-shadow:
+		0 0 0 3px var(--foreground),
+		1px 1px 0 3px var(--jb-sticker);
+	transform: translate(4px, 4px) rotate(0deg);
+}
+
+/* Three strips of party confetti, thrown at an angle. */
+[data-game-theme="jabroni-brawl"] .game-rule {
+	width: 120px;
+	height: 8px;
+	background: linear-gradient(
+		to right,
+		var(--jb-confetti-a) 0 30%,
+		transparent 30% 35%,
+		var(--jb-confetti-b) 35% 65%,
+		transparent 65% 70%,
+		var(--jb-confetti-c) 70% 100%
+	);
+	transform: skewX(-24deg);
+}
