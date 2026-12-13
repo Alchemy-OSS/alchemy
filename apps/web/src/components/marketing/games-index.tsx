@@ -1,5 +1,6 @@
 "use client";
 
+import type { GameId } from "@alchemy/shared/games";
 import { Button } from "@alchemy/ui/components/button";
 import { Input } from "@alchemy/ui/components/input";
 import { cn } from "@alchemy/ui/lib/utils";
@@ -16,12 +17,12 @@ export interface GamesIndexItem {
 	/** Class that loads the theme's display face (empty for a plain game). */
 	fontClass: string;
 	genre: GameGenreId;
-	id: string;
+	id: GameId;
 	name: string;
-	/** Lower-case words the search matches: name, short name, genre. */
-	search: string;
 	/** "From $4.00/mo", or null when no plan on sale runs the game. */
 	price: string | null;
+	/** Lower-case words the search matches: name, short name, genre. */
+	search: string;
 }
 
 type GenreFilter = GameGenreId | "all";
@@ -140,11 +141,8 @@ export function GamesIndex({ items }: { items: readonly GamesIndexItem[] }) {
 					/>
 				</div>
 				{/* One row: on a phone it scrolls sideways instead of wrapping. */}
-				<div
-					aria-label="Filter by genre"
-					className="-mx-6 flex gap-1 overflow-x-auto px-6 [scrollbar-width:none] sm:-mx-8 sm:px-8 md:mx-0 md:flex-wrap md:px-0"
-					role="group"
-				>
+				<fieldset className="-mx-6 flex min-w-0 gap-1 overflow-x-auto border-0 px-6 [scrollbar-width:none] sm:-mx-8 sm:px-8 md:mx-0 md:flex-wrap md:px-0">
+					<legend className="sr-only">Filter by genre</legend>
 					<GenreChip
 						active={genre === "all"}
 						count={matching.length}
@@ -162,7 +160,7 @@ export function GamesIndex({ items }: { items: readonly GamesIndexItem[] }) {
 							value={option.id}
 						/>
 					))}
-				</div>
+				</fieldset>
 			</div>
 
 			<p aria-live="polite" className="mt-6 text-muted-foreground text-sm">

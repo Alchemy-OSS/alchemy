@@ -28,7 +28,7 @@ const REGISTRY = [
 
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
 
-function escape(text: string): string {
+function escapeRegex(text: string): string {
 	return text.replace(REGEX_SPECIAL, "\\$&");
 }
 
@@ -36,7 +36,7 @@ describe("game page themes", () => {
 	test("every offered game has a theme entry (face and scene)", () => {
 		const missing = OFFERED_GAME_LIST.filter(
 			(game) =>
-				!new RegExp(`^\\t"?${escape(game.id)}"?: \\{$`, "m").test(REGISTRY)
+				!new RegExp(`^\\t"?${escapeRegex(game.id)}"?: \\{$`, "m").test(REGISTRY)
 		);
 		expect(missing.map((game) => game.id)).toEqual([]);
 	});

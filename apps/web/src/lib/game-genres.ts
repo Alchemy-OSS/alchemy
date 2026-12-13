@@ -27,14 +27,7 @@ const GENRE_GAMES: Record<GameGenreId, readonly string[]> = {
 		"satisfactory",
 		"terraria",
 	],
-	coop: [
-		"barotrauma",
-		"bb2",
-		"kf2",
-		"l4d",
-		"l4d2",
-		"svencoop",
-	],
+	coop: ["barotrauma", "bb2", "kf2", "l4d", "l4d2", "svencoop"],
 	melee: ["chivalry", "pvkii"],
 	shooter: [
 		"action-source",
