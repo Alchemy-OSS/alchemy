@@ -55,12 +55,7 @@
       "description": "Turn on the Space Age expansion. Every player then needs Space Age.",
       "key": "DLC_SPACE_AGE",
       "label": "Space Age",
-      "optionLabels": {
-        "false": "Off",
-        "true": "On"
-      },
-      "options": ["false", "true"],
-      "type": "enum"
+      "type": "boolean"
     }
   ]
 }
