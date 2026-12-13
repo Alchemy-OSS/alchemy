@@ -16,7 +16,7 @@ describe("the server files folder before a start", () => {
 
 	test("creates a missing folder", async () => {
 		const data = join(dir, "node", "data");
-		await prepareDataRoot({ fileOwner: undefined }, data);
+		await prepareDataRoot({ fileOwner: "" }, data);
 		expect((await lstat(data)).isDirectory()).toBe(true);
 	});
 
@@ -44,8 +44,8 @@ describe("the server files folder before a start", () => {
 			expect([root.uid, root.gid]).toEqual([1000, 1000]);
 			const file = await lstat(join(data, "server.cfg"));
 			expect([file.uid, file.gid]).toEqual([0, 0]);
-			// A game without a file owner leaves the folder as it is.
-			await prepareDataRoot({ fileOwner: undefined }, data);
+			// A game without a file owner ("") leaves the folder as it is.
+			await prepareDataRoot({ fileOwner: "" }, data);
 			const again = await lstat(data);
 			expect([again.uid, again.gid]).toEqual([1000, 1000]);
 		}
