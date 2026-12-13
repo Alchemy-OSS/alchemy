@@ -20,13 +20,13 @@ With the [skills](https://github.com/vercel-labs/skills) installer, from your
 project folder:
 
 ```bash
-npx skills add amajorai/alchemy
+npx skills add Alchemy-OSS/alchemy
 ```
 
 One skill only:
 
 ```bash
-npx skills add amajorai/alchemy --skill alchemy-setup
+npx skills add Alchemy-OSS/alchemy --skill alchemy-setup
 ```
 
 Add `-g` to install for every project. By hand, copy a skill folder into your
