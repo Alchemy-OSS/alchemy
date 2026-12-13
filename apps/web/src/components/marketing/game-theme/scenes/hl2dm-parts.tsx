@@ -112,10 +112,7 @@ export function Toilet({ x, y }: { x: number; y: number }) {
 	return (
 		<g transform={`translate(${x} ${y})`}>
 			<path d="M-16-44h12v26h-12z" fill="var(--hl2dm-porcelain)" />
-			<path
-				d="M-6-22h32q2 10-10 14l-3 8H-2z"
-				fill="var(--hl2dm-porcelain)"
-			/>
+			<path d="M-6-22h32q2 10-10 14l-3 8H-2z" fill="var(--hl2dm-porcelain)" />
 			<path
 				d="M-6-22h32M-16-44h12"
 				stroke="var(--hl2dm-porcelain-dark)"

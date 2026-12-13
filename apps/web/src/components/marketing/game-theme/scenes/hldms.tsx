@@ -73,8 +73,10 @@ export function HldmsScene() {
 				viewBox="0 0 1600 440"
 			>
 				{/* The low sun, sinking behind the right of the canyon. */}
-				<circle cx="1400" cy="132" fill="var(--hldms-halo)" r="84" />
-				<circle cx="1400" cy="132" fill="var(--hldms-sun)" r="34" />
+				<g className="game-hero-only">
+					<circle cx="1400" cy="132" fill="var(--hldms-halo)" r="84" />
+					<circle cx="1400" cy="132" fill="var(--hldms-sun)" r="34" />
+				</g>
 
 				{/* Far hills, then the canyon walls either side of the dam. */}
 				<path
@@ -127,7 +129,10 @@ export function HldmsScene() {
 				{/* The gate tower on the crest. */}
 				<path d="M1010 158v-46l30-12 30 12v46z" fill="var(--hldms-tower)" />
 				<path d="M1040 100l30 12v46h-30z" fill="var(--hldms-tower-dark)" />
-				<path d="M1022 124h12v14h-12zM1048 124h12v14h-12z" fill="var(--hldms-window)" />
+				<path
+					d="M1022 124h12v14h-12zM1048 124h12v14h-12z"
+					fill="var(--hldms-window)"
+				/>
 
 				{/* Lamps along the crest road. */}
 				<path
@@ -199,7 +204,10 @@ export function HldmsScene() {
 						fill="var(--hldms-crane)"
 					/>
 					<path d="M10 212h480v-14H10z" fill="var(--hldms-crane)" />
-					<path d="M10 198h40v14H10zM450 198h40v14h-40z" fill="var(--hldms-stripe)" />
+					<path
+						d="M10 198h40v14H10zM450 198h40v14h-40z"
+						fill="var(--hldms-stripe)"
+					/>
 					<path d="M250 226h44v-14h-44z" fill="var(--hldms-crane-dark)" />
 					<path d="M260 240h24v-14h-24z" fill="var(--hldms-cab)" />
 					<path

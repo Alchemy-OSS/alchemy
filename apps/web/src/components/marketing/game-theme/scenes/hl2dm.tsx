@@ -82,7 +82,8 @@ const COBBLES = Array.from({ length: 30 }, (_, index) => {
 	return `M${x} ${y}h18`;
 }).join("");
 
-const FIELD_RIPPLES = "M656 304v48M672 300v52M688 304v48M704 300v52M720 304v48M736 300v52";
+const FIELD_RIPPLES =
+	"M656 304v48M672 300v52M688 304v48M704 300v52M720 304v48M736 300v52";
 
 export function Hl2dmScene() {
 	return (
@@ -260,9 +261,9 @@ export function Hl2dmScene() {
 						fill="var(--hl2dm-slab)"
 					/>
 					<path
-					d="M640 296h4v40h-4zM748 296h4v40h-4z"
-					fill="var(--hl2dm-signal)"
-				/>
+						d="M640 296h4v40h-4zM748 296h4v40h-4z"
+						fill="var(--hl2dm-signal)"
+					/>
 				</g>
 
 				{/* The things a physics fight leaves lying about. */}

@@ -141,6 +141,14 @@ html.dark:has([data-game-page="ns2"]),
 	letter-spacing: 0.02em;
 }
 
+/* Orbitron is very wide: keep the long title short enough that the hangar shows on a phone. */
+@media (max-width: 480px) {
+	[data-game-theme="ns2"] h1.game-display {
+		font-size: 8.2vw;
+		letter-spacing: 0;
+	}
+}
+
 /* A station console key: squared, a lit strip at its foot, chamfered corner. */
 [data-game-theme="ns2"] .game-button {
 	padding-inline: 1.5rem;
@@ -153,13 +161,7 @@ html.dark:has([data-game-page="ns2"]),
 	box-shadow:
 		inset 0 -4px 0 color-mix(in oklch, var(--primary) 58%, black),
 		inset 0 2px 0 rgb(255 255 255 / 0.2);
-	clip-path: polygon(
-		0 0,
-		calc(100% - 12px) 0,
-		100% 12px,
-		100% 100%,
-		0 100%
-	);
+	clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
 	transition:
 		transform 120ms ease-out,
 		box-shadow 120ms ease-out;
@@ -176,11 +178,7 @@ html.dark:has([data-game-page="ns2"]),
 	width: 104px;
 	height: 8px;
 	background:
-		radial-gradient(
-			circle at 78% 50%,
-			var(--ns-cyst) 0 6px,
-			transparent 6.5px
-		),
+		radial-gradient(circle at 78% 50%, var(--ns-cyst) 0 6px, transparent 6.5px),
 		linear-gradient(
 			to right,
 			var(--ns-cyan) 0 52%,

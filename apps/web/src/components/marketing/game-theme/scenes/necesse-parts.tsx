@@ -187,7 +187,7 @@ function house(
 	x: number,
 	base: number,
 	width: number,
-	roof: Roof,
+	roof: Roof
 ) {
 	const top = base - 6;
 	paint.texels(Z.ground, "shadow", x + 2, base, width, 2);
@@ -264,8 +264,7 @@ function orchard(paint: Painter, random: () => number) {
 	for (const [x, base] of trees) {
 		paint.texels(Z.ground, "shadow", x - 3, base, 10, 2);
 		paint.texels(Z.built, "trunk", x, base - 4, 2, 4);
-		for (let row = 0; row < widths.length; row += 1) {
-			const width = widths[row] ?? 0;
+		for (const [row, width] of widths.entries()) {
 			const y = base - 10 + row;
 			paint.texels(Z.built, "leaf", x + 1 - width / 2, y, width, 1);
 		}

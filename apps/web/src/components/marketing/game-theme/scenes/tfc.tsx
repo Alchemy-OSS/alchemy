@@ -60,11 +60,13 @@ export function TfcScene() {
 				preserveAspectRatio="xMidYMax slice"
 				viewBox="0 0 1600 440"
 			>
-				<circle cx="1050" cy="96" fill="var(--tfc-sun-halo)" r="58" />
-				<circle cx="1050" cy="96" fill="var(--tfc-sun)" r="34" />
-				<g fill="var(--tfc-sun-mark)">
-					<circle cx="1040" cy="86" r="5" />
-					<circle cx="1060" cy="104" r="7" />
+				<g className="game-hero-only">
+					<circle cx="1050" cy="96" fill="var(--tfc-sun-halo)" r="58" />
+					<circle cx="1050" cy="96" fill="var(--tfc-sun)" r="34" />
+					<g fill="var(--tfc-sun-mark)">
+						<circle cx="1040" cy="86" r="5" />
+						<circle cx="1060" cy="104" r="7" />
+					</g>
 				</g>
 
 				{/* The canyon walls, far and near, with their strata. */}

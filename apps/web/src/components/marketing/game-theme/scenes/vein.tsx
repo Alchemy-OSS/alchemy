@@ -6,8 +6,8 @@ import {
 	PoleSign,
 	Pump,
 	stars,
-	treeline,
 	Tuft,
+	treeline,
 	WaterTower,
 } from "./vein-parts";
 
@@ -157,13 +157,25 @@ export function VeinScene() {
 					<ellipse cx="720" cy="338" rx="44" ry="5" />
 					<ellipse cx="930" cy="346" rx="30" ry="4" />
 				</g>
-				<ellipse cx="704" cy="326" fill="var(--vn-light-pool)" rx="150" ry="16" />
+				<ellipse
+					cx="704"
+					cy="326"
+					fill="var(--vn-light-pool)"
+					rx="150"
+					ry="16"
+				/>
 
 				{/* The store: boarded window, a door ajar, a rusted roll door. */}
 				<rect fill="var(--vn-roof)" height="12" width="288" x="852" y="222" />
 				<rect fill="var(--vn-frame)" height="14" width="30" x="1060" y="208" />
 				<rect fill="var(--vn-wall)" height="84" width="270" x="860" y="234" />
-				<rect fill="var(--vn-wall-dark)" height="84" width="24" x="1106" y="234" />
+				<rect
+					fill="var(--vn-wall-dark)"
+					height="84"
+					width="24"
+					x="1106"
+					y="234"
+				/>
 				<rect fill="var(--vn-stripe)" height="11" width="270" x="860" y="238" />
 				<rect fill="var(--vn-glass)" height="46" width="104" x="878" y="258" />
 				<path
@@ -175,13 +187,22 @@ export function VeinScene() {
 					d="M874 262l112 22v9L874 271zM876 292l108-20v9l-108 20z"
 					fill="var(--vn-board)"
 				/>
-				<rect fill="var(--vn-board-dark)" height="40" width="22" x="932" y="262" />
+				<rect
+					fill="var(--vn-board-dark)"
+					height="40"
+					width="22"
+					x="932"
+					y="262"
+				/>
 				<rect fill="var(--vn-hollow)" height="56" width="28" x="994" y="262" />
 				<path d="M994 262l14 4v48l-14 4z" fill="var(--vn-door)" />
 				<rect fill="var(--vn-hollow)" height="66" width="82" x="1036" y="252" />
 				<rect fill="var(--vn-door)" height="50" width="82" x="1036" y="252" />
 				<path d={DOOR_RIBS} stroke="var(--vn-door-dark)" strokeWidth="2" />
-				<path d="M1060 270h14v32h-10zM1096 286h10v16h-10z" fill="var(--vn-rust)" />
+				<path
+					d="M1060 270h14v32h-10zM1096 286h10v16h-10z"
+					fill="var(--vn-rust)"
+				/>
 				<g fill="var(--vn-moss)">
 					<ellipse cx="900" cy="223" rx="34" ry="5" />
 					<ellipse cx="1110" cy="223" rx="24" ry="4" />
@@ -204,8 +225,22 @@ export function VeinScene() {
 					<rect height="10" rx="4" width="30" x="830" y="298" />
 					<rect height="10" rx="4" width="30" x="826" y="288" />
 				</g>
-				<rect fill="var(--vn-drum)" height="28" rx="3" width="20" x="1134" y="292" />
-				<rect fill="var(--vn-rust)" height="28" rx="3" width="20" x="1156" y="296" />
+				<rect
+					fill="var(--vn-drum)"
+					height="28"
+					rx="3"
+					width="20"
+					x="1134"
+					y="292"
+				/>
+				<rect
+					fill="var(--vn-rust)"
+					height="28"
+					rx="3"
+					width="20"
+					x="1156"
+					y="296"
+				/>
 
 				{/* The canopy, sagging and missing panels, over the pumps. */}
 				<g fill="var(--vn-column)">

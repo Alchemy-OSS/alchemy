@@ -1,0 +1,173 @@
+/*
+ * Theme of the Military Conflict: Vietnam page: jungle green, humid yellow
+ * and napalm orange. Day is a river delta at sunset under a big low sun, night
+ * the same delta under a pale moon, hut windows lit and the treeline burning.
+ */
+
+html:has([data-game-page="mcv"]),
+[data-game-card="mcv"] {
+	--background: #f3eed8;
+	--foreground: #1b2116;
+	--card: #e9e3c9;
+	--card-foreground: #1b2116;
+	--popover: #f3eed8;
+	--popover-foreground: #1b2116;
+	--primary: #b8480f;
+	--primary-foreground: #ffffff;
+	--secondary: #e4ddc0;
+	--secondary-foreground: #1b2116;
+	--muted: #e7e0c5;
+	--muted-foreground: #575a3e;
+	--accent: #e4ddc0;
+	--accent-foreground: #1b2116;
+	--border: #d6cda9;
+	--input: #c8bd95;
+	--ring: #b8480f;
+}
+html.dark:has([data-game-page="mcv"]),
+.dark [data-game-card="mcv"] {
+	--background: #10140e;
+	--foreground: #ece6cf;
+	--card: #191e15;
+	--card-foreground: #ece6cf;
+	--popover: #191e15;
+	--popover-foreground: #ece6cf;
+	--primary: #ff8a2a;
+	--primary-foreground: #1a0d04;
+	--secondary: #212719;
+	--secondary-foreground: #ece6cf;
+	--muted: #1d2317;
+	--muted-foreground: #a9a988;
+	--accent: #212719;
+	--accent-foreground: #ece6cf;
+	--border: #2b3222;
+	--input: #39412d;
+	--ring: #ff8a2a;
+}
+
+[data-game-theme="mcv"] {
+	--game-display:
+		var(--font-game-mcv), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#f5e5b4 40%,
+		#f3c47c 70%,
+		#e99a52 100%
+	);
+
+	--mcv-star: transparent;
+	--mcv-cloud: rgb(255 238 204 / 0.6);
+	--mcv-heli: #3b3a2a;
+	--mcv-sun-glow: rgb(255 196 92 / 0.22);
+	--mcv-sun-halo: rgb(255 172 72 / 0.42);
+	--mcv-sun: #ffc451;
+	--mcv-haze: rgb(226 112 46 / 0.55);
+	--mcv-napalm-smoke: #8c7c5c;
+	--mcv-napalm-halo: rgb(255 120 30 / 0.2);
+	--mcv-napalm: #e0621a;
+	--mcv-jungle-far: #6f7a45;
+	--mcv-bank: #8a8a4a;
+	--mcv-paddy: #cdb866;
+	--mcv-paddy-green: #7f9a3c;
+	--mcv-rice: #5a7628;
+	--mcv-water: #dca24b;
+	--mcv-glint: #fff0b8;
+	--mcv-palm: #2f4422;
+	--mcv-trunk: #4a3b26;
+	--mcv-boat: #2b2a1e;
+	--mcv-front: #24301a;
+	--mcv-front-light: #3a4a24;
+	--mcv-stilt: #4a3a25;
+	--mcv-hut: #a78a55;
+	--mcv-opening: #3b2e1e;
+	--mcv-window-lit: #3b2e1e;
+	--mcv-thatch: #b9954f;
+	--mcv-thatch-light: #d6b86e;
+	--mcv-rule: #e5b93a;
+	--mcv-rule-base: #3b4f22;
+}
+.dark [data-game-theme="mcv"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#141a14 40%,
+		#1f2a21 70%,
+		#3b3524 100%
+	);
+
+	--mcv-star: #efe8cf;
+	--mcv-cloud: rgb(190 180 150 / 0.12);
+	--mcv-heli: #5a6650;
+	--mcv-sun-glow: rgb(240 222 170 / 0.04);
+	--mcv-sun-halo: rgb(240 222 170 / 0.09);
+	--mcv-sun: #e9dfbf;
+	--mcv-haze: rgb(22 30 24 / 0.6);
+	--mcv-napalm-smoke: #3e382c;
+	--mcv-napalm-halo: rgb(255 120 30 / 0.16);
+	--mcv-napalm: #ff7a22;
+	--mcv-jungle-far: #18231a;
+	--mcv-bank: #1f2a1a;
+	--mcv-paddy: #2c3527;
+	--mcv-paddy-green: #22341c;
+	--mcv-rice: #3c5429;
+	--mcv-water: #2a3938;
+	--mcv-glint: #e8dcb0;
+	--mcv-palm: #0e1a10;
+	--mcv-trunk: #1d1910;
+	--mcv-boat: #0b0f0a;
+	--mcv-front: #070b06;
+	--mcv-front-light: #142012;
+	--mcv-stilt: #241c12;
+	--mcv-hut: #3e3322;
+	--mcv-opening: #120e09;
+	--mcv-window-lit: #ffb54a;
+	--mcv-thatch: #4b3d24;
+	--mcv-thatch-light: #604f2f;
+	--mcv-rule: #ffcf5a;
+	--mcv-rule-base: #5a7a34;
+}
+
+[data-game-theme="mcv"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.02;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+
+/* A heavy painted slab on a jungle-green base, pressed down when clicked. */
+[data-game-theme="mcv"] .game-button {
+	padding-inline: 1.8rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	border-radius: 4px;
+	box-shadow:
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 58%, black),
+		0 4px 0 var(--mcv-rule-base);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="mcv"] .game-button:active {
+	box-shadow:
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 58%, black),
+		0 1px 0 var(--mcv-rule-base);
+	transform: translateY(3px);
+}
+
+/* A sunset streak, napalm orange into humid yellow, over a jungle-green bank. */
+[data-game-theme="mcv"] .game-rule {
+	width: 96px;
+	height: 11px;
+	background:
+		linear-gradient(to right, var(--primary), var(--mcv-rule)) 0 0 / 100% 7px
+		no-repeat,
+		linear-gradient(var(--mcv-rule-base), var(--mcv-rule-base)) 0 100% / 100%
+		4px no-repeat;
+	border-radius: 2px;
+}

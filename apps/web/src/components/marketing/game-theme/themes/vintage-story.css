@@ -211,16 +211,8 @@ html.dark:has([data-game-page="vintage-story"]),
 	height: 12px;
 	background: var(--primary);
 	mask:
-		repeating-linear-gradient(
-				60deg,
-				black 0 5px,
-				transparent 5px 10px
-			)
-			0 0 / 100% 6px no-repeat,
-		repeating-linear-gradient(
-				-60deg,
-				black 0 5px,
-				transparent 5px 10px
-			)
-			0 6px / 100% 6px no-repeat;
+		repeating-linear-gradient(60deg, black 0 5px, transparent 5px 10px) 0 0 /
+		100% 6px no-repeat,
+		repeating-linear-gradient(-60deg, black 0 5px, transparent 5px 10px) 0 6px /
+		100% 6px no-repeat;
 }

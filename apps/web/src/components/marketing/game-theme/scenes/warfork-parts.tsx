@@ -92,7 +92,14 @@ export function JumpPad({ x, y }: { x: number; y: number }) {
 	return (
 		<g transform={`translate(${x} ${y})`}>
 			<path d="M-40 0l8-12h64l8 12z" fill="var(--wf-plate-dark)" {...INK} />
-			<ellipse cy="-13" fill="var(--wf-pad)" rx="30" ry="7" {...INK} strokeWidth={4} />
+			<ellipse
+				cy="-13"
+				fill="var(--wf-pad)"
+				rx="30"
+				ry="7"
+				{...INK}
+				strokeWidth={4}
+			/>
 			<ellipse cy="-13" fill="var(--wf-pad-core)" rx="14" ry="3" />
 			<path
 				className="game-pulse"
@@ -111,7 +118,12 @@ export function Core({ x, y }: { x: number; y: number }) {
 		<g transform={`translate(${x} ${y})`}>
 			<circle cy="-92" fill="var(--wf-cyan-halo)" r="58" />
 			<path d="M-26 0l6-26h40l6 26z" fill="var(--wf-plate)" {...INK} />
-			<path d="M-14-26v-14h28v14z" fill="var(--wf-panel)" {...INK} strokeWidth={4} />
+			<path
+				d="M-14-26v-14h28v14z"
+				fill="var(--wf-panel)"
+				{...INK}
+				strokeWidth={4}
+			/>
 			<g className="game-drift">
 				<ellipse
 					cy="-92"
@@ -131,11 +143,7 @@ export function Core({ x, y }: { x: number; y: number }) {
 					strokeWidth="4"
 					transform="rotate(-20 0 -92)"
 				/>
-				<path
-					d="M0-128l24 36-24 36-24-36z"
-					fill="var(--wf-cyan)"
-					{...INK}
-				/>
+				<path d="M0-128l24 36-24 36-24-36z" fill="var(--wf-cyan)" {...INK} />
 				<path d="M0-128l24 36H0z" fill="var(--wf-cyan-light)" />
 			</g>
 		</g>
@@ -148,7 +156,11 @@ export function Crate({ x, y }: { x: number; y: number }) {
 		<g transform={`translate(${x} ${y})`}>
 			<path d="M0 0v-40h48V0z" fill="var(--wf-crate)" {...INK} />
 			<path d="M6-34h36v28H6z" fill="var(--wf-crate-dark)" />
-			<path d="M6-34l36 28M42-34L6-6" stroke="var(--wf-crate)" strokeWidth="5" />
+			<path
+				d="M6-34l36 28M42-34L6-6"
+				stroke="var(--wf-crate)"
+				strokeWidth="5"
+			/>
 		</g>
 	);
 }

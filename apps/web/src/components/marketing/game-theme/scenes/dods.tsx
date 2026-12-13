@@ -91,8 +91,17 @@ export function DodsScene() {
 				<Church x={640} y={180} />
 				<Campanile x={880} y={40} />
 				<path d="M630 340h240v-8H630z" fill="var(--dds-stone-shade)" />
-				<circle className="game-pulse" cx="1210" cy="190" fill="var(--dds-fire-halo)" r="30" />
-				<path d="M1196 196l6-16 5 8 5-14 5 12 5-6 4 16z" fill="var(--dds-fire)" />
+				<circle
+					className="game-pulse"
+					cx="1210"
+					cy="190"
+					fill="var(--dds-fire-halo)"
+					r="30"
+				/>
+				<path
+					d="M1196 196l6-16 5 8 5-14 5 12 5-6 4 16z"
+					fill="var(--dds-fire)"
+				/>
 				<g className="game-drift" fill="var(--dds-smoke)">
 					{SMOKE.map(([x, y, r]) => (
 						<circle cx={x} cy={y} key={y} r={r} />

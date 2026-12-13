@@ -105,8 +105,10 @@ export function VintageStoryScene() {
 						<circle cx={x} cy={y} key={key} r={r} />
 					))}
 				</g>
-				<circle cx="1180" cy="176" fill="var(--vintage-story-halo)" r="92" />
-				<circle cx="1180" cy="176" fill="var(--vintage-story-sun)" r="48" />
+				<g className="game-hero-only">
+					<circle cx="1180" cy="176" fill="var(--vintage-story-halo)" r="92" />
+					<circle cx="1180" cy="176" fill="var(--vintage-story-sun)" r="48" />
+				</g>
 				<g fill="var(--vintage-story-cloud)">
 					<rect height="10" rx="5" width="220" x="620" y="216" />
 					<rect height="8" rx="4" width="120" x="690" y="230" />

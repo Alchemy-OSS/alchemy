@@ -95,7 +95,10 @@ export function Kf2Scene() {
 				{/* An advertising column. */}
 				<path d="M1008 352v-90h36v90z" fill="var(--kf2-column)" />
 				<path d={COLUMN_BANDS} fill="var(--kf2-column-dark)" />
-				<path d="M1000 264h52v-8h-52zM1008 256q18-28 36 0z" fill="var(--kf2-column-dark)" />
+				<path
+					d="M1000 264h52v-8h-52zM1008 256q18-28 36 0z"
+					fill="var(--kf2-column-dark)"
+				/>
 				<path d="M1012 304h28v28h-28z" fill="var(--kf2-poster)" />
 
 				{/* An overturned car and a barricade of planks and tyres. */}
@@ -103,7 +106,10 @@ export function Kf2Scene() {
 					d="M818 392l8-34h120l14 20 30 4v10zM846 358l16-22h62l14 22z"
 					fill="var(--kf2-car)"
 				/>
-				<path d="M856 356l10-14h20v14zM896 356v-14h22l10 14z" fill="var(--kf2-glass)" />
+				<path
+					d="M856 356l10-14h20v14zM896 356v-14h22l10 14z"
+					fill="var(--kf2-glass)"
+				/>
 				<g fill="var(--kf2-tyre)">
 					<circle cx="852" cy="352" r="14" />
 					<circle cx="950" cy="352" r="14" />

@@ -27,7 +27,12 @@ export function stars(count: number, seed: number, top: number, end: number) {
 }
 
 /** The ragged top of a conifer forest across the scene, standing on `base`. */
-export function treeline(base: number, low: number, high: number, seed: number) {
+export function treeline(
+	base: number,
+	low: number,
+	high: number,
+	seed: number
+) {
 	const next = random(seed);
 	const peaks = Array.from({ length: 116 }, (_, index) => {
 		const x = index * 14;
@@ -52,7 +57,10 @@ export function Pump({ tilt = 0, x }: { tilt?: number; x: number }) {
 				y="-64"
 			/>
 			<rect fill="var(--vn-screen)" height="11" width="18" x="-10" y="-46" />
-			<path d="M-15-20h9v8h-9zM2-6h13v6H2zM-4-62h10v5H-4z" fill="var(--vn-rust)" />
+			<path
+				d="M-15-20h9v8h-9zM2-6h13v6H2zM-4-62h10v5H-4z"
+				fill="var(--vn-rust)"
+			/>
 			<path d="M-10-29h14" stroke="var(--vn-pump-dark)" strokeWidth="3" />
 			<path
 				d="M15-38q16 6 9 34"
@@ -112,7 +120,13 @@ export function Pickup({ x, y }: { x: number; y: number }) {
 export function PoleSign() {
 	return (
 		<g transform="rotate(6 1180 330)">
-			<rect fill="var(--vn-sign-frame)" height="190" width="8" x="1176" y="140" />
+			<rect
+				fill="var(--vn-sign-frame)"
+				height="190"
+				width="8"
+				x="1176"
+				y="140"
+			/>
 			<rect
 				fill="var(--vn-sign-frame)"
 				height="58"
@@ -124,7 +138,13 @@ export function PoleSign() {
 			<rect fill="var(--vn-sign)" height="46" width="94" x="1133" y="120" />
 			<rect fill="var(--vn-stripe)" height="7" width="94" x="1133" y="146" />
 			<path d="M1196 120h31v20l-14 3-6-9z" fill="var(--vn-hollow)" />
-			<rect fill="var(--vn-sign-frame)" height="42" width="90" x="1135" y="178" />
+			<rect
+				fill="var(--vn-sign-frame)"
+				height="42"
+				width="90"
+				x="1135"
+				y="178"
+			/>
 			<path
 				d="M1141 184h78v8h-78zM1141 198h78v8h-78z"
 				fill="var(--vn-sign-dark)"
@@ -160,7 +180,14 @@ export function WaterTower({ x }: { x: number }) {
 				stroke="var(--vn-tower-dark)"
 				strokeWidth="4"
 			/>
-			<rect fill="var(--vn-tower)" height="46" rx="4" width="58" x="-29" y="168" />
+			<rect
+				fill="var(--vn-tower)"
+				height="46"
+				rx="4"
+				width="58"
+				x="-29"
+				y="168"
+			/>
 			<rect fill="var(--vn-tower-dark)" height="46" width="14" x="13" y="168" />
 			<path d="M-33 170l33-20 33 20z" fill="var(--vn-tower-dark)" />
 			<path
@@ -201,11 +228,19 @@ export function Pine({
 const BIRCH_MARKS = [0.12, 0.26, 0.38, 0.5, 0.62, 0.74, 0.86];
 
 /** A white birch with dark marks and a loose crown. */
-export function Birch({ height, x, y }: { height: number; x: number; y: number }) {
+export function Birch({
+	height,
+	x,
+	y,
+}: {
+	height: number;
+	x: number;
+	y: number;
+}) {
 	const top = y - height;
 	const marks = BIRCH_MARKS.map(
 		(share, index) =>
-			`M${x - 4 + (index % 2) * 3} ${Math.round(y - height * share)}h${index % 2 ? 4 : 5}`,
+			`M${x - 4 + (index % 2) * 3} ${Math.round(y - height * share)}h${index % 2 ? 4 : 5}`
 	).join("");
 	return (
 		<g>
@@ -214,7 +249,10 @@ export function Birch({ height, x, y }: { height: number; x: number; y: number }
 				stroke="var(--vn-birch)"
 				strokeWidth="3"
 			/>
-			<path d={`M${x - 5} ${y}l3-${height}h4l3 ${height}z`} fill="var(--vn-birch)" />
+			<path
+				d={`M${x - 5} ${y}l3-${height}h4l3 ${height}z`}
+				fill="var(--vn-birch)"
+			/>
 			<path d={marks} stroke="var(--vn-birch-mark)" strokeWidth="2.5" />
 			<g fill="var(--vn-birch-leaf-dark)">
 				<circle cx={x - 22} cy={top + 30} r="15" />

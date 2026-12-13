@@ -123,11 +123,7 @@ export function Assembler({ x, y }: At) {
 /** A steel lattice pole for the copper wires. Its top is 96 above its foot. */
 export function Pole({ x, y }: At) {
 	return (
-		<g
-			fill="none"
-			stroke="var(--fct-pole)"
-			transform={`translate(${x} ${y})`}
-		>
+		<g fill="none" stroke="var(--fct-pole)" transform={`translate(${x} ${y})`}>
 			<path d="M-6 0l4-96M6 0l-4-96M-14-90h28" strokeWidth="3" />
 			<path
 				d="M-5-8l9-16M5-8l-9-16M-4-32l7-16M4-32l-7-16M-3-56l6-16M3-56l-6-16"

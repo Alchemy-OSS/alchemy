@@ -127,13 +127,7 @@ function Drum({ x, y }: { x: number; y: number }) {
 			<rect fill="var(--hldm-drum)" height="30" width="22" x="-11" y="-30" />
 			<path d="M-11-30h7v30h-7z" fill="var(--hldm-drum-dark)" />
 			<rect fill="var(--hldm-stripe)" height="6" width="22" x="-11" y="-20" />
-			<ellipse
-				cx="0"
-				cy="-30"
-				fill="var(--hldm-drum-dark)"
-				rx="11"
-				ry="2.5"
-			/>
+			<ellipse cx="0" cy="-30" fill="var(--hldm-drum-dark)" rx="11" ry="2.5" />
 		</g>
 	);
 }
@@ -200,12 +194,14 @@ export function HldmScene() {
 				viewBox="0 0 1600 440"
 			>
 				{/* The low sun or the moon, and bars of cloud across it. */}
-				<circle cx="1220" cy="214" fill="var(--hldm-halo)" r="116" />
-				<path d={SUN} fill="var(--hldm-sun)" />
-				<path
-					d="M1188 180l18-10 12 14-16 8zM1236 236l14-6 8 12-14 4zM1246 184l10-4 4 8-10 2z"
-					fill="var(--hldm-moon-mark)"
-				/>
+				<g className="game-hero-only">
+					<circle cx="1220" cy="214" fill="var(--hldm-halo)" r="116" />
+					<path d={SUN} fill="var(--hldm-sun)" />
+					<path
+						d="M1188 180l18-10 12 14-16 8zM1236 236l14-6 8 12-14 4zM1246 184l10-4 4 8-10 2z"
+						fill="var(--hldm-moon-mark)"
+					/>
+				</g>
 				<path
 					d="M1060 236l50-7h220l-30 7zM1130 252l30-4h150l-20 4zM300 226l40-6h170l-30 6z"
 					fill="var(--hldm-cloud)"

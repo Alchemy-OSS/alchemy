@@ -66,10 +66,7 @@ export function WaterTower({ base, x }: WaterTowerProps) {
 				stroke="var(--as-steel)"
 				strokeWidth="4"
 			/>
-			<path
-				d={`M${x + 4} ${base - 52}v-50h64v50z`}
-				fill="var(--as-tank)"
-			/>
+			<path d={`M${x + 4} ${base - 52}v-50h64v50z`} fill="var(--as-tank)" />
 			<path
 				d={`M${x + 4} ${base - 64}h64M${x + 4} ${base - 88}h64`}
 				stroke="var(--as-tank-band)"
@@ -79,10 +76,7 @@ export function WaterTower({ base, x }: WaterTowerProps) {
 				d={`M${x + 50} ${base - 102}h18v50h-18z`}
 				fill="var(--as-tank-dark)"
 			/>
-			<path
-				d={`M${x} ${base - 100}l36-26 36 26z`}
-				fill="var(--as-tank-dark)"
-			/>
+			<path d={`M${x} ${base - 100}l36-26 36 26z`} fill="var(--as-tank-dark)" />
 			<path d={`M${x + 34} ${base - 126}h4v-8h-4z`} fill="var(--as-steel)" />
 		</g>
 	);

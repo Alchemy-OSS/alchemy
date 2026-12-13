@@ -211,7 +211,7 @@ html.dark:has([data-game-page="rising-world"]),
 	background: var(--primary);
 	mask:
 		repeating-linear-gradient(to right, black 0 22px, transparent 22px 26px)
-			13px 0 / 100% 6px no-repeat,
-		repeating-linear-gradient(to right, black 0 22px, transparent 22px 26px)
-			0 7px / 100% 6px no-repeat;
+		13px 0 / 100% 6px no-repeat,
+		repeating-linear-gradient(to right, black 0 22px, transparent 22px 26px) 0
+		7px / 100% 6px no-repeat;
 }

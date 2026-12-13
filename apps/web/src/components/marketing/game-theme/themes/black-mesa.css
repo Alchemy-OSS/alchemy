@@ -165,8 +165,8 @@ html.dark:has([data-game-page="black-mesa"]),
 		var(--black-mesa-stripe) 0 5px,
 		var(--black-mesa-stripe-dark) 5px 10px
 	);
-	background-position: bottom;
 	background-repeat: no-repeat;
+	background-position: bottom;
 	background-size: 100% 5px;
 	border-radius: 0;
 	box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
@@ -182,10 +182,10 @@ html.dark:has([data-game-page="black-mesa"]),
 	height: 8px;
 	background:
 		repeating-linear-gradient(
-				-45deg,
-				var(--black-mesa-stripe) 0 5px,
-				var(--black-mesa-stripe-dark) 5px 10px
-			)
-			right / 34px 100% no-repeat,
+			-45deg,
+			var(--black-mesa-stripe) 0 5px,
+			var(--black-mesa-stripe-dark) 5px 10px
+		)
+		right / 34px 100% no-repeat,
 		linear-gradient(var(--primary), var(--primary)) left / 62px 100% no-repeat;
 }

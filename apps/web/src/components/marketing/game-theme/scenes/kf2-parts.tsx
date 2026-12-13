@@ -128,8 +128,19 @@ export function LabPipes() {
 				d="M120 394h14v32h-14zM300 394h14v32h-14zM1300 388h14v32h-14zM1470 388h14v32h-14z"
 				fill="var(--kf2-pipe-dark)"
 			/>
-			<path d="M206 410v-30M190 378h32" stroke="var(--kf2-pipe-dark)" strokeWidth="6" />
-			<circle cx="206" cy="376" fill="none" r="12" stroke="var(--primary)" strokeWidth="4" />
+			<path
+				d="M206 410v-30M190 378h32"
+				stroke="var(--kf2-pipe-dark)"
+				strokeWidth="6"
+			/>
+			<circle
+				cx="206"
+				cy="376"
+				fill="none"
+				r="12"
+				stroke="var(--primary)"
+				strokeWidth="4"
+			/>
 			{/* A containment tank with a glowing window. */}
 			<path d="M1490 440V318q0-18 40-18t40 18v122z" fill="var(--kf2-pipe)" />
 			<path d="M1506 330h48v64h-48z" fill="var(--kf2-vial)" />
@@ -139,10 +150,7 @@ export function LabPipes() {
 				stroke="var(--kf2-pipe-dark)"
 				strokeWidth="4"
 			/>
-			<path
-				d="M1490 410h80v10h-80z"
-				fill="var(--kf2-hazard)"
-			/>
+			<path d="M1490 410h80v10h-80z" fill="var(--kf2-hazard)" />
 		</g>
 	);
 }

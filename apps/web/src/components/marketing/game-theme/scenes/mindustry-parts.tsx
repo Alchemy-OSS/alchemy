@@ -51,18 +51,18 @@ export function orePatch(
 	cy: number,
 	rx: number,
 	ry: number,
-	seed: number,
+	seed: number
 ) {
 	const next = random(seed);
 	const parts: string[] = [];
-	for (let c = Math.ceil(cx - rx); c <= cx + rx; c++) {
-		for (let r = Math.max(0, Math.ceil(cy - ry)); r <= cy + ry; r++) {
+	for (let c = Math.ceil(cx - rx); c <= cx + rx; c += 1) {
+		for (let r = Math.max(0, Math.ceil(cy - ry)); r <= cy + ry; r += 1) {
 			const reach = ((c - cx) / rx) ** 2 + ((r - cy) / ry) ** 2;
 			if (reach <= 0.7 + next() * 0.5) {
 				const x = tx(c);
 				const y = ty(r);
 				parts.push(
-					`M${x + 5} ${y + 3}h9v6h-9zM${x + 18} ${y + 8}h8v5h-8zM${x + 8} ${y + 13}h7v5h-7z`,
+					`M${x + 5} ${y + 3}h9v6h-9zM${x + 18} ${y + 8}h8v5h-8zM${x + 8} ${y + 13}h7v5h-7z`
 				);
 			}
 		}
@@ -239,10 +239,7 @@ export function Duo({ c, r, turn = 0 }: Spot & { turn?: number }) {
 				z={10}
 			/>
 			<g transform={`translate(${tx(c) + 16} ${ty(r)}) rotate(${turn})`}>
-				<path
-					d="M-7-20h4v16h-4zM3-20h4v16H3z"
-					fill="var(--mdy-barrel)"
-				/>
+				<path d="M-7-20h4v16h-4zM3-20h4v16H3z" fill="var(--mdy-barrel)" />
 				<rect fill="var(--mdy-turret)" height="12" width="20" x="-10" y="-6" />
 				<rect
 					fill="var(--mdy-turret-dark)"
@@ -329,10 +326,7 @@ export function Core({ c, r }: Spot) {
 				d={`M${x + 8} ${y + 66}h16v8h-16zM${x + 40} ${y + 66}h16v8h-16zM${x + 72} ${y + 66}h16v8h-16z`}
 				fill="var(--mdy-block-dark)"
 			/>
-			<path
-				d={`M${x} ${y + 60}h96v3h-96z`}
-				fill="var(--mdy-team-dark)"
-			/>
+			<path d={`M${x} ${y + 60}h96v3h-96z`} fill="var(--mdy-team-dark)" />
 		</g>
 	);
 }

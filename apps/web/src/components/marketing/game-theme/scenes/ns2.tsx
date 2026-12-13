@@ -25,7 +25,8 @@ const RIBS = Array.from({ length: 20 }, (_, index) => {
 /** Catwalk railing: posts and two bars. */
 const RAIL = `${Array.from({ length: 11 }, (_, index) => `M${70 + index * 48} 262v-26`).join("")}M70 236h480M70 248h480`;
 
-const FLOOR_SEAMS = "M0 372h560M0 404h560M80 344v60M200 344v60M320 344v60M440 344v60";
+const FLOOR_SEAMS =
+	"M0 372h560M0 404h560M80 344v60M200 344v60M320 344v60M440 344v60";
 
 export function Ns2Scene() {
 	return (
@@ -74,7 +75,11 @@ export function Ns2Scene() {
 					fill="var(--ns-cyan)"
 				/>
 				<path d="M60 262h500v12H60z" fill="var(--ns-wall-light)" />
-				<path d="M90 274l20 70M250 274l-20 70M420 274l20 70" stroke="var(--ns-rail)" strokeWidth="6" />
+				<path
+					d="M90 274l20 70M250 274l-20 70M420 274l20 70"
+					stroke="var(--ns-rail)"
+					strokeWidth="6"
+				/>
 				<path d={RAIL} fill="none" stroke="var(--ns-rail)" strokeWidth="4" />
 				<Crates x={110} y={344} />
 				<Sentry x={300} y={344} />
@@ -120,10 +125,7 @@ export function Ns2Scene() {
 				{/* The floor: clean deck plates on the left, growth on the right. */}
 				<path d="M0 344h1600v96H0z" fill="var(--ns-floor)" />
 				<path d={FLOOR_SEAMS} stroke="var(--ns-floor-line)" strokeWidth="3" />
-				<path
-					d="M600 344h400v10H600z"
-					fill="var(--ns-hazard)"
-				/>
+				<path d="M600 344h400v10H600z" fill="var(--ns-hazard)" />
 				<path
 					d="M920 440V352q40-18 80-4 50-20 100 0 60-16 110 4 50-14 100 0 60-18 120 2 60-14 120 6 80-12 150 4v80z"
 					fill="var(--ns-creep)"
@@ -139,7 +141,10 @@ export function Ns2Scene() {
 				{/* Up front: a run of pipes on the held side, a growth mound on the other. */}
 				<path d="M0 440v-34h640v34z" fill="var(--ns-front)" />
 				<path d="M0 396h620v10H0zM0 412h600v8H0z" fill="var(--ns-pipe)" />
-				<path d="M120 392h20v30h-20zM380 392h20v30h-20z" fill="var(--ns-front)" />
+				<path
+					d="M120 392h20v30h-20zM380 392h20v30h-20z"
+					fill="var(--ns-front)"
+				/>
 				<path
 					d="M1000 440q20-40 90-40 40-30 110-10 70-20 130 10 80-10 120 20 60-10 150 20z"
 					fill="var(--ns-front)"

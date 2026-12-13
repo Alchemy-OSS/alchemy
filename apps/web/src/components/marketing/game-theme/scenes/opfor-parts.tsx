@@ -20,10 +20,7 @@ export function Tiltrotor({
 				d="M-124 6q0-10 14-14l30-6h120l40 6 50-22h14l-8 30-40 12H-110q-14 0-14-6z"
 				fill="var(--opfor-craft)"
 			/>
-			<path
-				d="M-80-14h120l40 6-6 10H-84z"
-				fill="var(--opfor-craft-light)"
-			/>
+			<path d="M-80-14h120l40 6-6 10H-84z" fill="var(--opfor-craft-light)" />
 			<path d="M-112-2l14-10h22v12z" fill="var(--opfor-glass)" />
 			<path d="M-44 14h76l-8 10h-60z" fill="var(--opfor-craft-dark)" />
 			<path d="M120-30h18l-4 24h-16z" fill="var(--opfor-craft-dark)" />

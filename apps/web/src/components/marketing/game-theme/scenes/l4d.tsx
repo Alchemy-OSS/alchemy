@@ -138,29 +138,34 @@ export function L4dScene() {
 				</g>
 
 				<g transform="translate(0 -44)">
-				<path d={FAR_PATH} fill="var(--l4d-city-far)" />
-				<path d={SPIRES} fill="var(--l4d-city-far)" />
-				<ellipse cx="800" cy="300" fill="var(--l4d-haze)" rx="900" ry="60" />
+					<path d={FAR_PATH} fill="var(--l4d-city-far)" />
+					<path d={SPIRES} fill="var(--l4d-city-far)" />
+					<ellipse cx="800" cy="300" fill="var(--l4d-haze)" rx="900" ry="60" />
 
-				{/* Smoke rising from a fire downtown. */}
-				<ellipse cx="300" cy="268" fill="var(--l4d-fire-glow)" rx="120" ry="40" />
-				<path
-					d="M290 262q-18-30 4-56t-6-60q34 18 22 58t12 58z"
-					fill="var(--l4d-smoke)"
-				/>
+					{/* Smoke rising from a fire downtown. */}
+					<ellipse
+						cx="300"
+						cy="268"
+						fill="var(--l4d-fire-glow)"
+						rx="120"
+						ry="40"
+					/>
+					<path
+						d="M290 262q-18-30 4-56t-6-60q34 18 22 58t12 58z"
+						fill="var(--l4d-smoke)"
+					/>
 
-				<path d={MID_PATH} fill="var(--l4d-city)" />
-				<path d={WINDOWS_DARK} fill="var(--l4d-window-off)" />
-				<path d={WINDOWS_LIT} fill="var(--l4d-window)" />
-				<path
-					d="M690 230v-26h4v26zM940 222v-30h3v30zM1194 236v-20h3v20z"
-					fill="var(--l4d-city)"
-				/>
-				<path
-					d="M262 268l20-12 24 12zM530 256l10-18h40l10 18z"
-					fill="var(--l4d-city)"
-				/>
-
+					<path d={MID_PATH} fill="var(--l4d-city)" />
+					<path d={WINDOWS_DARK} fill="var(--l4d-window-off)" />
+					<path d={WINDOWS_LIT} fill="var(--l4d-window)" />
+					<path
+						d="M690 230v-26h4v26zM940 222v-30h3v30zM1194 236v-20h3v20z"
+						fill="var(--l4d-city)"
+					/>
+					<path
+						d="M262 268l20-12 24 12zM530 256l10-18h40l10 18z"
+						fill="var(--l4d-city)"
+					/>
 				</g>
 
 				<HospitalRoof />

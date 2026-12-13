@@ -114,7 +114,10 @@ export function QuakeLiveScene() {
 				<Arch base={318} x={680} />
 				<Banner h={118} x={692} y={158} />
 				<Banner h={118} x={876} y={158} />
-				<path d="M772 318h56v-8h-56zM784 310h32v-8h-32z" fill="var(--ql-stone-dark)" />
+				<path
+					d="M772 318h56v-8h-56zM784 310h32v-8h-32z"
+					fill="var(--ql-stone-dark)"
+				/>
 				<JumpPad x={620} y={318} />
 				<Pedestal x={1000} y={308} />
 				<Brazier x={556} y={308} />
@@ -138,7 +141,10 @@ export function QuakeLiveScene() {
 					stroke="var(--ql-front)"
 					strokeWidth="4"
 				/>
-				<path d="M40 356h12v4h-12zM1400 348h12v4h-12z" fill="var(--ql-rail-light)" />
+				<path
+					d="M40 356h12v4h-12zM1400 348h12v4h-12z"
+					fill="var(--ql-rail-light)"
+				/>
 			</svg>
 		</>
 	);

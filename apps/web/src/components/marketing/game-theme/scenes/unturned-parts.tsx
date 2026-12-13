@@ -81,7 +81,10 @@ export function Pickup() {
 		<g>
 			<path d="M1000 362v-36h44l14-24h54l8 24h20v36z" fill="var(--unt-car)" />
 			<path d="M1000 326h140v8h-140z" fill="var(--unt-car-shade)" />
-			<path d="M1062 322l10-16h18v16zM1096 322v-16h12l6 16z" fill="var(--unt-glass)" />
+			<path
+				d="M1062 322l10-16h18v16zM1096 322v-16h12l6 16z"
+				fill="var(--unt-glass)"
+			/>
 			<path d="M1132 340h8v8h-8z" fill="var(--unt-lamp)" />
 			<g fill="var(--unt-tyre)">
 				<path d="M1014 362l6-11h16l6 11-6 11h-16zM1102 362l6-11h16l6 11-6 11h-16z" />
@@ -106,7 +109,11 @@ export function Airdrop() {
 	return (
 		<g>
 			<path d="M-46 0l14-22h64l14 22z" fill="var(--unt-chute)" />
-			<path d="M-32-22h32V0h-46zM0-22h32l14 22H0z" fill="var(--unt-chute-shade)" opacity="0.5" />
+			<path
+				d="M-32-22h32V0h-46zM0-22h32l14 22H0z"
+				fill="var(--unt-chute-shade)"
+				opacity="0.5"
+			/>
 			<path
 				d="M-46 0l34 44M46 0l-34 44M-16 0l4 44M16 0l-4 44"
 				stroke="var(--unt-rope)"

@@ -1,0 +1,213 @@
+/*
+ * Theme of the Base Defense page: concrete grey, hazard yellow and olive. Day
+ * is an overcast evening at the perimeter, night the same gate under
+ * floodlights, a flare overhead and the sentry guns tracing the sky.
+ */
+
+html:has([data-game-page="base-defense"]),
+[data-game-card="base-defense"] {
+	--background: #ebeae4;
+	--foreground: #1a1b18;
+	--card: #e1e0d8;
+	--card-foreground: #1a1b18;
+	--popover: #ebeae4;
+	--popover-foreground: #1a1b18;
+	--primary: #8a6a00;
+	--primary-foreground: #ffffff;
+	--secondary: #dddcd3;
+	--secondary-foreground: #1a1b18;
+	--muted: #dfded6;
+	--muted-foreground: #575a4c;
+	--accent: #dddcd3;
+	--accent-foreground: #1a1b18;
+	--border: #cecdc3;
+	--input: #bdbcb0;
+	--ring: #8a6a00;
+}
+html.dark:has([data-game-page="base-defense"]),
+.dark [data-game-card="base-defense"] {
+	--background: #111312;
+	--foreground: #e8e9e3;
+	--card: #1a1d1b;
+	--card-foreground: #e8e9e3;
+	--popover: #1a1d1b;
+	--popover-foreground: #e8e9e3;
+	--primary: #ffcf33;
+	--primary-foreground: #161204;
+	--secondary: #222523;
+	--secondary-foreground: #e8e9e3;
+	--muted: #1e211f;
+	--muted-foreground: #a3a796;
+	--accent: #222523;
+	--accent-foreground: #e8e9e3;
+	--border: #2c302d;
+	--input: #393d39;
+	--ring: #ffcf33;
+}
+
+[data-game-theme="base-defense"] {
+	--game-display:
+		var(--font-game-base-defense), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e3e2da 40%,
+		#d3d1c5 70%,
+		#c3c0b0 100%
+	);
+
+	--bd-star: transparent;
+	--bd-cloud: rgb(255 255 250 / 0.6);
+	--bd-smoke: rgb(120 118 106 / 0.35);
+	--bd-flare-halo: rgb(255 214 90 / 0.3);
+	--bd-chute: #8a887c;
+	--bd-flare: #f2b01e;
+	--bd-hill-far: #a3a693;
+	--bd-tracer-far: rgb(196 126 20 / 0.55);
+	--bd-hangar: #9a9c8f;
+	--bd-hangar-dark: #808275;
+	--bd-lamp-halo: transparent;
+	--bd-tower: #5f6352;
+	--bd-lamp: #e9e4c8;
+	--bd-ground: #9d9a85;
+	--bd-yard: #807f74;
+	--bd-booth: #6d7149;
+	--bd-window: #3a3c33;
+	--bd-wall: #b8b6aa;
+	--bd-wall-dark: #98968a;
+	--bd-wire: #4f5148;
+	--bd-pillar: #8f8e84;
+	--bd-hazard: #e3b21c;
+	--bd-beacon: #d2551e;
+	--bd-road: #77766c;
+	--bd-stripe: #262622;
+	--bd-gun: #6b7045;
+	--bd-gun-dark: #34372c;
+	--bd-gun-light: #858a5a;
+	--bd-sensor: #d9412b;
+	--bd-olive: #545a33;
+	--bd-tracer: #d48a12;
+	--bd-flash: #f4b42a;
+	--bd-beam: transparent;
+	--bd-sandbag: #b8a77a;
+	--bd-sandbag-dark: #8f7f55;
+	--bd-crate: #6a7040;
+	--bd-crate-dark: #4b502c;
+	--bd-front: #4a4a3e;
+	--bd-wire-front: #2c2d27;
+}
+.dark [data-game-theme="base-defense"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#14171a 40%,
+		#1a1f26 70%,
+		#232a33 100%
+	);
+
+	--bd-star: #e4e7ea;
+	--bd-cloud: rgb(170 180 196 / 0.1);
+	--bd-smoke: rgb(200 200 190 / 0.18);
+	--bd-flare-halo: rgb(255 207 51 / 0.28);
+	--bd-chute: #8c8a7e;
+	--bd-flare: #fff0b0;
+	--bd-hill-far: #1c2024;
+	--bd-tracer-far: rgb(255 150 60 / 0.75);
+	--bd-hangar: #2a2d2e;
+	--bd-hangar-dark: #1e2122;
+	--bd-lamp-halo: rgb(255 232 160 / 0.2);
+	--bd-tower: #2f3229;
+	--bd-lamp: #fff6d2;
+	--bd-ground: #23241f;
+	--bd-yard: #3b3a2f;
+	--bd-booth: #2f3222;
+	--bd-window: #ffd56b;
+	--bd-wall: #4b4c48;
+	--bd-wall-dark: #393a37;
+	--bd-wire: #5a5c55;
+	--bd-pillar: #42433f;
+	--bd-hazard: #e0ad1c;
+	--bd-beacon: #ff4a2a;
+	--bd-road: #2e2e2a;
+	--bd-stripe: #121210;
+	--bd-gun: #3f4428;
+	--bd-gun-dark: #1a1c16;
+	--bd-gun-light: #545a36;
+	--bd-sensor: #ff3b2a;
+	--bd-olive: #33381f;
+	--bd-tracer: #ffcf33;
+	--bd-flash: #fff1b0;
+	--bd-beam: rgb(255 228 150 / 0.11);
+	--bd-sandbag: #5a5340;
+	--bd-sandbag-dark: #3e3a2c;
+	--bd-crate: #363b22;
+	--bd-crate-dark: #23261a;
+	--bd-front: #0e0f0c;
+	--bd-wire-front: #33352f;
+}
+
+[data-game-theme="base-defense"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.06;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+/* A chamfered blast-door plate with hazard stripes along its lower edge. */
+[data-game-theme="base-defense"] .game-button {
+	padding-inline: 1.9rem;
+	padding-bottom: 4px;
+	font-family: var(--game-display);
+	font-size: 15px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	background-image: repeating-linear-gradient(
+		-45deg,
+		rgb(0 0 0 / 0.55) 0 6px,
+		transparent 6px 12px
+	);
+	background-repeat: no-repeat;
+	background-position: 0 100%;
+	background-size: 100% 5px;
+	border-radius: 0;
+	clip-path: polygon(
+		10px 0,
+		100% 0,
+		100% calc(100% - 10px),
+		calc(100% - 10px) 100%,
+		0 100%,
+		0 10px
+	);
+	transition:
+		transform 120ms ease-out,
+		filter 120ms ease-out;
+}
+@media (width < 40rem) {
+	[data-game-theme="base-defense"] .game-button {
+		padding-inline: 1rem;
+		font-size: 12px;
+		letter-spacing: 0.02em;
+	}
+}
+[data-game-theme="base-defense"] .game-button:active {
+	filter: brightness(0.9);
+	transform: translateY(2px);
+}
+
+/* A gate boom: a pivot post and alternating yellow and black blocks. */
+[data-game-theme="base-defense"] .game-rule {
+	width: 104px;
+	height: 10px;
+	background:
+		linear-gradient(var(--foreground), var(--foreground)) 0 0 / 10px 100%
+		no-repeat,
+		repeating-linear-gradient(
+			to right,
+			var(--primary) 0 12px,
+			var(--foreground) 12px 24px
+		)
+		14px 50% / calc(100% - 14px) 8px no-repeat;
+}

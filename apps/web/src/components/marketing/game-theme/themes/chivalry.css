@@ -47,8 +47,8 @@ html.dark:has([data-game-page="chivalry"]),
 
 [data-game-theme="chivalry"] {
 	--game-display:
-		var(--font-game-chivalry), var(--font-geist-sans, ui-sans-serif),
-		system-ui, sans-serif;
+		var(--font-game-chivalry), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
 	--game-sky: linear-gradient(
 		to bottom,
 		var(--background) 0%,
@@ -160,6 +160,14 @@ html.dark:has([data-game-page="chivalry"]),
 	letter-spacing: 0.03em;
 }
 
+/* Cinzel capitals run wide: keep the long title short enough that the siege shows on a phone. */
+@media (max-width: 480px) {
+	[data-game-theme="chivalry"] h1.game-display {
+		font-size: 8.4vw;
+		letter-spacing: 0;
+	}
+}
+
 /* A herald's plate: notched corners and a fine gilt border inside. */
 [data-game-theme="chivalry"] .game-button {
 	padding-inline: 2rem;
@@ -205,9 +213,9 @@ html.dark:has([data-game-page="chivalry"]),
 	background:
 		linear-gradient(var(--primary) 0 0) bottom / 100% 7px no-repeat,
 		repeating-linear-gradient(
-				to right,
-				var(--primary) 0 10px,
-				transparent 10px 18px
-			)
-			top / 100% 7px no-repeat;
+			to right,
+			var(--primary) 0 10px,
+			transparent 10px 18px
+		)
+		top / 100% 7px no-repeat;
 }

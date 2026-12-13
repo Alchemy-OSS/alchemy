@@ -158,8 +158,10 @@ export function IosoccerScene() {
 				preserveAspectRatio="xMidYMax slice"
 				viewBox="0 0 1600 440"
 			>
-				<circle cx="1420" cy="150" fill="var(--ios-halo)" r="96" />
-				<circle cx="1420" cy="150" fill="var(--ios-sun)" r="40" />
+				<g className="game-hero-only">
+					<circle cx="1420" cy="150" fill="var(--ios-halo)" r="96" />
+					<circle cx="1420" cy="150" fill="var(--ios-sun)" r="40" />
+				</g>
 
 				<Stand />
 				<Mast top={204} x={210} />
@@ -234,10 +236,7 @@ export function IosoccerScene() {
 				<path d="M795 380l5-4 5 4z" fill="var(--ios-ball-patch)" />
 
 				{/* Up front: a pitch-side camera, cones and a bag of balls. */}
-				<path
-					d="M0 440v-18q400-10 800-6t800 6v18z"
-					fill="var(--ios-front)"
-				/>
+				<path d="M0 440v-18q400-10 800-6t800 6v18z" fill="var(--ios-front)" />
 				<path
 					d="M1180 424l14-40M1208 424l-14-40M1194 424v-40"
 					stroke="var(--ios-mast)"

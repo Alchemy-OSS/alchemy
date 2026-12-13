@@ -1,7 +1,7 @@
 /*
  * Theme of the 7 Days to Die page: scorched earth, bone and blood red. Day
  * is a dusty, bleached afternoon over the fortified farmhouse, night the
- * seventh one, with the blood moon up and the watch lamp lit.
+ * seventh one, with the blood moon up (already rising, pale red, by day) and the watch lamp lit.
  */
 
 html:has([data-game-page="7dtd"]),
@@ -61,9 +61,9 @@ html.dark:has([data-game-page="7dtd"]),
 	--sdtd-star: transparent;
 	--sdtd-cloud: rgb(255 246 230 / 0.6);
 	--sdtd-bird: #4a3a2e;
-	--sdtd-moon: #fbf1dc;
-	--sdtd-halo: rgb(255 240 206 / 0.5);
-	--sdtd-moon-mark: transparent;
+	--sdtd-moon: #e2734f;
+	--sdtd-halo: rgb(226 115 79 / 0.22);
+	--sdtd-moon-mark: #cc5c3c;
 	--sdtd-hill-far: #cfae88;
 	--sdtd-town: #a88a6c;
 	--sdtd-window: #a88a6c;
@@ -183,9 +183,9 @@ html.dark:has([data-game-page="7dtd"]),
 	background:
 		linear-gradient(var(--primary), var(--primary)) bottom / 100% 3px no-repeat,
 		conic-gradient(
-				from 150deg at 50% 0,
-				var(--primary) 0 60deg,
-				transparent 60deg
-			)
-			0 0 / 12px 10px repeat-x;
+			from 150deg at 50% 0,
+			var(--primary) 0 60deg,
+			transparent 60deg
+		)
+		0 0 / 12px 10px repeat-x;
 }

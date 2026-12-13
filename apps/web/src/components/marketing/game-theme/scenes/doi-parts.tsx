@@ -26,15 +26,22 @@ export function Trunks({ list }: { list: number[][] }) {
 	const d = list
 		.map(
 			([x, top, w]) =>
-				`M${x} 440V${top + 10}l${w * 0.3} -10 ${w * 0.3} 14 ${w * 0.4}-8V440z`,
+				`M${x} 440V${top + 10}l${w * 0.3} -10 ${w * 0.3} 14 ${w * 0.4}-8V440z`
 		)
 		.join("");
 	const twigs = list
-		.map(([x, top, w]) => `M${x + w} ${top + 60}l18-16M${x} ${top + 110}l-16-12`)
+		.map(
+			([x, top, w]) => `M${x + w} ${top + 60}l18-16M${x} ${top + 110}l-16-12`
+		)
 		.join("");
 	return (
 		<g>
-			<path d={twigs} stroke="var(--doi-trunk)" strokeLinecap="round" strokeWidth="4" />
+			<path
+				d={twigs}
+				stroke="var(--doi-trunk)"
+				strokeLinecap="round"
+				strokeWidth="4"
+			/>
 			<path d={d} fill="var(--doi-trunk)" />
 		</g>
 	);
@@ -82,7 +89,10 @@ export function Tank({ x, y }: { x: number; y: number }) {
 	const wheels = [24, 52, 80, 108, 136, 164];
 	return (
 		<g transform={`translate(${x} ${y})`}>
-			<path d="M0 0c-8 0-12-10-6-18L10-34h170l14 16c6 8 2 18-6 18z" fill="var(--doi-tank-dark)" />
+			<path
+				d="M0 0c-8 0-12-10-6-18L10-34h170l14 16c6 8 2 18-6 18z"
+				fill="var(--doi-tank-dark)"
+			/>
 			<g fill="var(--doi-tank)">
 				{wheels.map((cx) => (
 					<circle cx={cx} cy="-14" key={cx} r="10" />
@@ -108,7 +118,13 @@ export function Foxhole({ x, y }: { x: number; y: number }) {
 		<g transform={`translate(${x} ${y})`}>
 			<ellipse cx="80" cy="0" fill="var(--doi-snow)" rx="100" ry="22" />
 			<ellipse cx="80" cy="4" fill="var(--doi-pit)" rx="64" ry="12" />
-			<circle className="game-pulse" cx="56" cy="0" fill="var(--doi-fire-halo)" r="22" />
+			<circle
+				className="game-pulse"
+				cx="56"
+				cy="0"
+				fill="var(--doi-fire-halo)"
+				r="22"
+			/>
 			<path d="M50 4l4-10 4 6 4-8 4 12z" fill="var(--doi-fire)" />
 			<path
 				d="M84-6h80M90-14h72"
@@ -116,7 +132,12 @@ export function Foxhole({ x, y }: { x: number; y: number }) {
 				strokeLinecap="round"
 				strokeWidth="8"
 			/>
-			<path d="M88-22h70" stroke="var(--doi-snow)" strokeLinecap="round" strokeWidth="6" />
+			<path
+				d="M88-22h70"
+				stroke="var(--doi-snow)"
+				strokeLinecap="round"
+				strokeWidth="6"
+			/>
 			<path d="M20-6a14 10 0 0 1 28 0z" fill="var(--doi-helmet)" />
 		</g>
 	);

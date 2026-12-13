@@ -126,74 +126,82 @@ export function HospitalRoof() {
 		<g>
 			<rect fill="var(--l4d-deck)" height="160" width="1600" y="280" />
 			<g transform="translate(0 -54)">
-			{/* The parapet with its rail posts, then the tar deck. */}
-			<path d={POSTS} fill="var(--l4d-metal-dark)" />
-			<path d="M0 302h1600v3H0z" fill="var(--l4d-metal-dark)" />
-			<path d="M0 316h1600v20H0z" fill="var(--l4d-wall)" />
-			<path d="M0 314h1600v6H0z" fill="var(--l4d-coping)" />
-			<path d={SEAMS} fill="none" stroke="var(--l4d-seam)" strokeWidth="3" />
+				{/* The parapet with its rail posts, then the tar deck. */}
+				<path d={POSTS} fill="var(--l4d-metal-dark)" />
+				<path d="M0 302h1600v3H0z" fill="var(--l4d-metal-dark)" />
+				<path d="M0 316h1600v20H0z" fill="var(--l4d-wall)" />
+				<path d="M0 314h1600v6H0z" fill="var(--l4d-coping)" />
+				<path d={SEAMS} fill="none" stroke="var(--l4d-seam)" strokeWidth="3" />
 
-			{/* The radio mast and its beacon. */}
-			<path
-				d="M1430 336l10-226l10 226z"
-				fill="none"
-				stroke="var(--l4d-metal-dark)"
-				strokeWidth="4"
-			/>
-			<path d={LATTICE} stroke="var(--l4d-metal-dark)" strokeWidth="2" />
-			<circle cx="1440" cy="106" fill="var(--l4d-beacon-halo)" r="18" />
-			<circle className="game-pulse" cx="1440" cy="106" fill="var(--l4d-beacon)" r="5" />
+				{/* The radio mast and its beacon. */}
+				<path
+					d="M1430 336l10-226l10 226z"
+					fill="none"
+					stroke="var(--l4d-metal-dark)"
+					strokeWidth="4"
+				/>
+				<path d={LATTICE} stroke="var(--l4d-metal-dark)" strokeWidth="2" />
+				<circle cx="1440" cy="106" fill="var(--l4d-beacon-halo)" r="18" />
+				<circle
+					className="game-pulse"
+					cx="1440"
+					cy="106"
+					fill="var(--l4d-beacon)"
+					r="5"
+				/>
 
-			<Bulkhead />
-			<WaterTank />
-			<AirUnit x={612} y={292} />
-			<AirUnit x={1290} y={292} />
-			<path d="M720 336v-34h14v34zM714 302h26v6h-26z" fill="var(--l4d-metal)" />
+				<Bulkhead />
+				<WaterTank />
+				<AirUnit x={612} y={292} />
+				<AirUnit x={1290} y={292} />
+				<path
+					d="M720 336v-34h14v34zM714 302h26v6h-26z"
+					fill="var(--l4d-metal)"
+				/>
 
-			{/* The helipad: painted ring, the letter, edge lights. */}
-			<ellipse cx="780" cy="388" fill="var(--l4d-pad)" rx="262" ry="40" />
-			<ellipse
-				cx="780"
-				cy="388"
-				fill="none"
-				rx="210"
-				ry="30"
-				stroke="var(--l4d-pad-mark)"
-				strokeWidth="5"
-			/>
-			<path
-				d="M734 372h18v32h-18zM808 372h18v32h-18zM752 384h56v8h-56z"
-				fill="var(--l4d-pad-mark)"
-			/>
-			<g fill="var(--l4d-pad-light)">
-				{PAD_LIGHTS.map(([x, y]) => (
-					<circle cx={x} cy={y} key={`${x}-${y}`} r="3.5" />
-				))}
-			</g>
+				{/* The helipad: painted ring, the letter, edge lights. */}
+				<ellipse cx="780" cy="388" fill="var(--l4d-pad)" rx="262" ry="40" />
+				<ellipse
+					cx="780"
+					cy="388"
+					fill="none"
+					rx="210"
+					ry="30"
+					stroke="var(--l4d-pad-mark)"
+					strokeWidth="5"
+				/>
+				<path
+					d="M734 372h18v32h-18zM808 372h18v32h-18zM752 384h56v8h-56z"
+					fill="var(--l4d-pad-mark)"
+				/>
+				<g fill="var(--l4d-pad-light)">
+					{PAD_LIGHTS.map(([x, y]) => (
+						<circle cx={x} cy={y} key={`${x}-${y}`} r="3.5" />
+					))}
+				</g>
 
-			<Searchlight />
+				<Searchlight />
 
-			{/* Supplies by the pad: crates, an ammo box and the radio. */}
-			<path d="M560 352h62v46h-62zM572 318h44v34h-44z" fill="var(--l4d-crate)" />
-			<path
-				d="M560 352l62 46M622 352l-62 46M572 318l44 34"
-				stroke="var(--l4d-crate-dark)"
-				strokeWidth="3"
-			/>
-			<path d="M1050 366h56v28h-56z" fill="var(--l4d-ammo)" />
-			<path d="M1060 360h36v6h-36z" fill="var(--l4d-metal-dark)" />
-			<path d="M1064 330h34v36h-34z" fill="var(--l4d-metal)" />
-			<path d="M1094 330l8-34h3l-8 34z" fill="var(--l4d-metal-dark)" />
-			<circle cx="1074" cy="344" fill="var(--l4d-lamp)" r="4" />
-			<path d="M1070 352h22v6h-22z" fill="var(--l4d-metal-dark)" />
-
+				{/* Supplies by the pad: crates, an ammo box and the radio. */}
+				<path
+					d="M560 352h62v46h-62zM572 318h44v34h-44z"
+					fill="var(--l4d-crate)"
+				/>
+				<path
+					d="M560 352l62 46M622 352l-62 46M572 318l44 34"
+					stroke="var(--l4d-crate-dark)"
+					strokeWidth="3"
+				/>
+				<path d="M1050 366h56v28h-56z" fill="var(--l4d-ammo)" />
+				<path d="M1060 360h36v6h-36z" fill="var(--l4d-metal-dark)" />
+				<path d="M1064 330h34v36h-34z" fill="var(--l4d-metal)" />
+				<path d="M1094 330l8-34h3l-8 34z" fill="var(--l4d-metal-dark)" />
+				<circle cx="1074" cy="344" fill="var(--l4d-lamp)" r="4" />
+				<path d="M1070 352h22v6h-22z" fill="var(--l4d-metal-dark)" />
 			</g>
 
 			{/* Up front: the roof edge, sandbags and the gurney. */}
-			<path
-				d="M0 440v-16q400-10 800 0t800 0v16z"
-				fill="var(--l4d-front)"
-			/>
+			<path d="M0 440v-16q400-10 800 0t800 0v16z" fill="var(--l4d-front)" />
 			<g fill="var(--l4d-sandbag)">
 				{SANDBAGS.map(([x, y]) => (
 					<rect height="22" key={`${x}-${y}`} rx="10" width="56" x={x} y={y} />
@@ -205,7 +213,10 @@ export function HospitalRoof() {
 				<rect height="44" rx="12" width="26" x="900" y="384" />
 				<rect height="40" rx="12" width="26" x="930" y="388" />
 			</g>
-			<path d="M906 384h14v-6h-14zM936 388h14v-6h-14z" fill="var(--l4d-metal-dark)" />
+			<path
+				d="M906 384h14v-6h-14zM936 388h14v-6h-14z"
+				fill="var(--l4d-metal-dark)"
+			/>
 			<path d="M972 430v-34l8-8h26v42z" fill="var(--l4d-door)" />
 		</g>
 	);

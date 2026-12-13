@@ -47,8 +47,8 @@ html.dark:has([data-game-page="ricochet"]),
 
 [data-game-theme="ricochet"] {
 	--game-display:
-		var(--font-game-ricochet), var(--font-geist-sans, ui-sans-serif),
-		system-ui, sans-serif;
+		var(--font-game-ricochet), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
 	--game-sky: linear-gradient(
 		to bottom,
 		var(--background) 0%,
@@ -156,10 +156,10 @@ html.dark:has([data-game-page="ricochet"]),
 			transparent calc(100% - 12px)
 		);
 	background-repeat: no-repeat;
-	background-size:
-		100% 100%,
-		100% 4px;
 	background-position:
 		0 0,
 		0 50%;
+	background-size:
+		100% 100%,
+		100% 4px;
 }

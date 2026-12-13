@@ -25,7 +25,7 @@ export function Fence({
 	}).join("");
 	const posts = Array.from(
 		{ length: Math.floor(span / 100) + 1 },
-		(_, index) => from + index * 100,
+		(_, index) => from + index * 100
 	);
 	const barbs = posts.map((x) => `M${x} ${top - 10}l14-10`).join("");
 	return (

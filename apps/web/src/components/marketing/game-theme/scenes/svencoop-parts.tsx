@@ -67,11 +67,7 @@ export function Lift({ x }: { x: number }) {
 			/>
 			<path d="M-8-208h86v10h-86z" fill="var(--svencoop-lift)" />
 			<circle cx="35" cy="-214" fill="var(--svencoop-lift-dark)" r="8" />
-			<path
-				d="M35-206v94"
-				stroke="var(--svencoop-cable)"
-				strokeWidth="2"
-			/>
+			<path d="M35-206v94" stroke="var(--svencoop-cable)" strokeWidth="2" />
 			<path d="M4-112h62v48H4z" fill="var(--svencoop-lift-car)" />
 			<path
 				d="M14-106v36M26-106v36M44-106v36M56-106v36"

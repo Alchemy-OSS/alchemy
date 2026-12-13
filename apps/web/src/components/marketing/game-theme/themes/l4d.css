@@ -199,14 +199,19 @@ html.dark:has([data-game-page="l4d"]),
 	width: 92px;
 	height: 10px;
 	background:
-		linear-gradient(-8deg, transparent 40%, var(--primary) 40% 62%, transparent 62%),
+		linear-gradient(
+			-8deg,
+			transparent 40%,
+			var(--primary) 40% 62%,
+			transparent 62%
+		),
 		repeating-linear-gradient(
 			90deg,
 			var(--l4d-stripe) 0 5px,
 			transparent 5px 14px
 		);
+	background-repeat: no-repeat;
 	background-size:
 		100% 100%,
 		56px 100%;
-	background-repeat: no-repeat;
 }

@@ -1,14 +1,18 @@
 import {
 	Allerta_Stencil,
+	Bowlby_One_SC,
 	Saira_Stencil,
 	Staatliches,
 	Teko,
+	Wallpoet,
 } from "next/font/google";
 
+import { BaseDefenseScene } from "../scenes/base-defense";
 import { CssScene } from "../scenes/css";
 import { DodsScene } from "../scenes/dods";
 import { DoiScene } from "../scenes/doi";
 import { InsurgencyScene } from "../scenes/insurgency";
+import { McvScene } from "../scenes/mcv";
 import type { GameTheme } from "../types";
 
 /**
@@ -51,10 +55,32 @@ const dodsFont = Saira_Stencil({
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-dods",
+	weight: "600",
+});
+
+/** Fat, rounded poster capitals, like its wordmark, for Military Conflict: Vietnam. */
+const mcvFont = Bowlby_One_SC({
+	display: "swap",
+	preload: false,
+	subsets: ["latin"],
+	variable: "--font-game-mcv",
+	weight: "400",
+});
+
+/** Square-cut, broken capitals, like a stencilled bunker sign, for Base Defense. */
+const baseDefenseFont = Wallpoet({
+	display: "swap",
+	preload: false,
+	subsets: ["latin"],
+	variable: "--font-game-base-defense",
 	weight: "400",
 });
 
 export const TACTICAL_THEMES: Record<string, GameTheme> = {
+	"base-defense": {
+		fontClass: baseDefenseFont.variable,
+		scene: () => <BaseDefenseScene />,
+	},
 	css: {
 		fontClass: cssFont.variable,
 		scene: () => <CssScene />,
@@ -70,5 +96,9 @@ export const TACTICAL_THEMES: Record<string, GameTheme> = {
 	insurgency: {
 		fontClass: insurgencyFont.variable,
 		scene: () => <InsurgencyScene />,
+	},
+	mcv: {
+		fontClass: mcvFont.variable,
+		scene: () => <McvScene />,
 	},
 };

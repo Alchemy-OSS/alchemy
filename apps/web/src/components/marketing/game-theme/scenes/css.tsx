@@ -17,15 +17,15 @@ const STARS = Array.from({ length: 34 }, (_, index) => ({
 }));
 
 const HOUSES = [
-	{ cols: 2, top: 250, wall: "var(--cx-wall-a)", w: 150, x: 0 },
-	{ cols: 3, top: 228, wall: "var(--cx-wall-b)", w: 170, x: 150 },
-	{ cols: 2, top: 240, wall: "var(--cx-wall-c)", w: 160, x: 320 },
-	{ cols: 3, top: 200, wall: "var(--cx-wall-a)", w: 210, x: 480 },
-	{ cols: 3, top: 150, wall: "var(--cx-plaster)", w: 220, x: 690 },
-	{ cols: 2, top: 176, wall: "var(--cx-wall-c)", w: 170, x: 910 },
-	{ cols: 3, top: 196, wall: "var(--cx-wall-b)", w: 190, x: 1080 },
-	{ cols: 2, top: 160, wall: "var(--cx-wall-a)", w: 150, x: 1270 },
-	{ cols: 3, top: 214, wall: "var(--cx-wall-c)", w: 180, x: 1420 },
+	{ cols: 2, top: 250, w: 150, wall: "var(--cx-wall-a)", x: 0 },
+	{ cols: 3, top: 228, w: 170, wall: "var(--cx-wall-b)", x: 150 },
+	{ cols: 2, top: 240, w: 160, wall: "var(--cx-wall-c)", x: 320 },
+	{ cols: 3, top: 200, w: 210, wall: "var(--cx-wall-a)", x: 480 },
+	{ cols: 3, top: 150, w: 220, wall: "var(--cx-plaster)", x: 690 },
+	{ cols: 2, top: 176, w: 170, wall: "var(--cx-wall-c)", x: 910 },
+	{ cols: 3, top: 196, w: 190, wall: "var(--cx-wall-b)", x: 1080 },
+	{ cols: 2, top: 160, w: 150, wall: "var(--cx-wall-a)", x: 1270 },
+	{ cols: 3, top: 214, w: 180, wall: "var(--cx-wall-c)", x: 1420 },
 ];
 
 const CYPRESS = [
@@ -39,7 +39,10 @@ const CYPRESS = [
 
 const COBBLES = [410, 422, 434]
 	.flatMap((y, row) =>
-		Array.from({ length: 82 }, (_, i) => `M${i * 20 + (row % 2) * 10 - 10} ${y}a9 5 0 0 1 18 0`),
+		Array.from(
+			{ length: 82 },
+			(_, i) => `M${i * 20 + (row % 2) * 10 - 10} ${y}a9 5 0 0 1 18 0`
+		)
 	)
 	.join("");
 
@@ -114,7 +117,13 @@ export function CssScene() {
 				{HOUSES.map((house) => (
 					<House key={house.x} {...house} />
 				))}
-				<rect fill="var(--cx-plaster)" height="140" width="220" x="690" y="262" />
+				<rect
+					fill="var(--cx-plaster)"
+					height="140"
+					width="220"
+					x="690"
+					y="262"
+				/>
 				<path
 					d="M734 400V318a66 66 0 0 1 132 0V400"
 					fill="none"
@@ -136,7 +145,10 @@ export function CssScene() {
 					<circle cx="1306" cy="178" r="5" />
 					<circle cx="1320" cy="178" r="5" />
 				</g>
-				<path d="M1100 220h34v8h-34zM1296 184h34v8h-34z" fill="var(--cx-shutter)" />
+				<path
+					d="M1100 220h34v8h-34zM1296 184h34v8h-34z"
+					fill="var(--cx-shutter)"
+				/>
 
 				{/* Washing strung between the windows, and two lanterns. */}
 				<Laundry count={6} sag={22} x1={610} x2={900} y1={214} y2={206} />
@@ -148,7 +160,12 @@ export function CssScene() {
 				{/* The cobbles and the kerb. */}
 				<path d="M0 400h1600v40H0z" fill="var(--cx-street)" />
 				<path d="M0 398h1600v6H0z" fill="var(--cx-curb)" />
-				<path d={COBBLES} fill="none" stroke="var(--cx-cobble)" strokeWidth="3" />
+				<path
+					d={COBBLES}
+					fill="none"
+					stroke="var(--cx-cobble)"
+					strokeWidth="3"
+				/>
 
 				{/* The market: a stall, crates by the arch, a cart of melons. */}
 				<Stall x={440} />
@@ -164,7 +181,11 @@ export function CssScene() {
 						<ellipse cx="1152" cy="354" rx="15" ry="10" />
 						<ellipse cx="1182" cy="354" rx="15" ry="10" />
 					</g>
-					<path d="M1230 380l50-24" stroke="var(--cx-wood-dark)" strokeWidth="5" />
+					<path
+						d="M1230 380l50-24"
+						stroke="var(--cx-wood-dark)"
+						strokeWidth="5"
+					/>
 					<circle cx="1140" cy="404" fill="var(--cx-wood-dark)" r="14" />
 					<circle cx="1140" cy="404" fill="var(--cx-wood)" r="5" />
 				</g>

@@ -24,7 +24,7 @@ const PEAKS = [
 	[1520, 166],
 ];
 const SNOW = PEAKS.map(
-	([x, y]) => `M${x - 24} ${y + 12}l24-12 24 12-12-4-12 4z`,
+	([x, y]) => `M${x - 24} ${y + 12}l24-12 24 12-12-4-12 4z`
 ).join("");
 const DASHES = Array.from({ length: 14 }, (_, index) => {
 	const x = 20 + index * 116;
@@ -70,11 +70,13 @@ export function CzeroScene() {
 				preserveAspectRatio="xMidYMax slice"
 				viewBox="0 0 1600 440"
 			>
-				<circle cx="1290" cy="128" fill="var(--czero-sun-halo)" r="46" />
-				<circle cx="1290" cy="128" fill="var(--czero-sun)" r="24" />
-				<g fill="var(--czero-sun-mark)">
-					<circle cx="1284" cy="122" r="4" />
-					<circle cx="1297" cy="134" r="5" />
+				<g className="game-hero-only">
+					<circle cx="1290" cy="128" fill="var(--czero-sun-halo)" r="46" />
+					<circle cx="1290" cy="128" fill="var(--czero-sun)" r="24" />
+					<g fill="var(--czero-sun-mark)">
+						<circle cx="1284" cy="122" r="4" />
+						<circle cx="1297" cy="134" r="5" />
+					</g>
 				</g>
 
 				{/* The mountains and their snow. */}

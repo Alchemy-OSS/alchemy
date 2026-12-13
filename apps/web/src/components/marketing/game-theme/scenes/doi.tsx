@@ -134,8 +134,16 @@ export function DoiScene() {
 				/>
 				<Foxhole x={300} y={414} />
 				<Foxhole x={1300} y={420} />
-				<path d="M60 440v-20h48v20zM1520 440v-24h56v24z" fill="var(--doi-log)" />
-				<path d="M56 420h56M1516 416h64" stroke="var(--doi-snow)" strokeLinecap="round" strokeWidth="6" />
+				<path
+					d="M60 440v-20h48v20zM1520 440v-24h56v24z"
+					fill="var(--doi-log)"
+				/>
+				<path
+					d="M56 420h56M1516 416h64"
+					stroke="var(--doi-snow)"
+					strokeLinecap="round"
+					strokeWidth="6"
+				/>
 			</svg>
 		</>
 	);

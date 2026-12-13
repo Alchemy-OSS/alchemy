@@ -133,7 +133,7 @@ html.dark:has([data-game-page="dods"]),
 
 [data-game-theme="dods"] .game-display {
 	font-family: var(--game-display);
-	font-weight: 400;
+	font-weight: 600;
 	line-height: 1.04;
 	text-transform: uppercase;
 	letter-spacing: 0.01em;
@@ -144,7 +144,7 @@ html.dark:has([data-game-page="dods"]),
 	padding-inline: 1.9rem;
 	font-family: var(--game-display);
 	font-size: 16px;
-	font-weight: 400;
+	font-weight: 600;
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
 	background-image: linear-gradient(
@@ -173,8 +173,8 @@ html.dark:has([data-game-page="dods"]),
 	width: 96px;
 	height: 10px;
 	background:
-		linear-gradient(135deg, var(--primary) 35%, transparent 35%) 0 0 / 12px
-			10px repeat-x,
-		linear-gradient(225deg, var(--primary) 35%, transparent 35%) 0 0 / 12px
-			10px repeat-x;
+		linear-gradient(135deg, var(--primary) 35%, transparent 35%) 0 0 / 12px 10px
+		repeat-x,
+		linear-gradient(225deg, var(--primary) 35%, transparent 35%) 0 0 / 12px 10px
+		repeat-x;
 }

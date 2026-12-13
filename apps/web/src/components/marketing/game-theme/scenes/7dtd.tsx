@@ -97,12 +97,7 @@ export function SevenDaysScene() {
 					d="M110 280h8v8h-8zM196 278h8v8h-8zM320 272h8v8h-8z"
 					fill="var(--sdtd-window)"
 				/>
-				<path
-					d={MAST}
-					fill="none"
-					stroke="var(--sdtd-town)"
-					strokeWidth="3"
-				/>
+				<path d={MAST} fill="none" stroke="var(--sdtd-town)" strokeWidth="3" />
 				<rect fill="var(--sdtd-plain)" height="60" width="1600" y="304" />
 				<path d={PINES} fill="var(--sdtd-pine)" />
 
@@ -120,10 +115,7 @@ export function SevenDaysScene() {
 				<Wire />
 
 				{/* Up front: a dirt track, dead trees and the burnt car. */}
-				<path
-					d="M0 440v-12q400-14 800-4t800 2v14z"
-					fill="var(--sdtd-dirt)"
-				/>
+				<path d="M0 440v-12q400-14 800-4t800 2v14z" fill="var(--sdtd-dirt)" />
 				<DeadTree flip={false} x={120} />
 				<DeadTree flip x={1500} />
 				<Hulk />

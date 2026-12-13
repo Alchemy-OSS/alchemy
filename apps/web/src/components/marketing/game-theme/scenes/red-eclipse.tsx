@@ -35,7 +35,8 @@ const TOWERS = [
 ];
 
 /** Chevrons painted up a ramp. */
-const CHEVRONS = "M548 322l18-10 6 8-18 10zM584 302l18-10 6 8-18 10zM620 282l18-10 6 8-18 10z";
+const CHEVRONS =
+	"M548 322l18-10 6 8-18 10zM584 302l18-10 6 8-18 10zM620 282l18-10 6 8-18 10z";
 
 /** Rails along the roof edges: posts and a top bar. */
 function rail(from: number, to: number, y: number): string {
@@ -93,14 +94,23 @@ export function RedEclipseScene() {
 
 				{/* The course: ramp, raised block, wall panel, gap and drop. */}
 				<path d="M500 340l140-74h236v74z" fill="var(--re-block)" />
-				<path d="M640 266h236v10H640l-140 74v-6z" fill="var(--re-block-light)" />
+				<path
+					d="M640 266h236v10H640l-140 74v-6z"
+					fill="var(--re-block-light)"
+				/>
 				<path d="M500 340l140-74v74z" fill="var(--re-ramp)" />
 				<path d={CHEVRONS} fill="var(--re-stripe)" />
 				<path d="M700 290h130v30H700z" fill="var(--re-block-dark)" />
-				<path d="M712 298h46v14h-46zM772 298h46v14h-46z" fill="var(--re-far-window)" />
+				<path
+					d="M712 298h46v14h-46zM772 298h46v14h-46z"
+					fill="var(--re-far-window)"
+				/>
 				<WallPanel base={266} h={150} x={820} />
 				<path d="M948 340V300l20-20h196l40 60z" fill="var(--re-block)" />
-				<path d="M968 280h196l40 60h-12l-34-50H968l-20 20v-10z" fill="var(--re-block-light)" />
+				<path
+					d="M968 280h196l40 60h-12l-34-50H968l-20 20v-10z"
+					fill="var(--re-block-light)"
+				/>
 				<path d="M1164 280l40 60h-40z" fill="var(--re-ramp)" />
 				<path
 					d="M990 312h40v6h-40zM1050 312h40v6h-40zM1110 312h40v6h-40z"

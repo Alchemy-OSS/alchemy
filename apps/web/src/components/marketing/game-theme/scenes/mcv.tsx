@@ -17,7 +17,7 @@ const SUN_BARS = [
 /** Treeline canopy, as rounded bumps of 40 units each. */
 const CANOPY = Array.from(
 	{ length: 40 },
-	(_, index) => `q20 -${10 + ((index * index * 7 + index * 3) % 13)} 40 0`,
+	(_, index) => `q20 -${10 + ((index * index * 7 + index * 3) % 13)} 40 0`
 ).join("");
 
 /** Palms standing above the far treeline: x, height, lean. */
@@ -60,7 +60,8 @@ const PADDIES = PADDY_ROWS.flatMap(([y, h, w, gap], row) => {
 		const rows = planted && row > 1 ? Math.floor(w / 12) : 0;
 		const rice = Array.from(
 			{ length: rows },
-			(_, tick) => `M${x + 6 + tick * 12} ${y + h - 2}v-${Math.round(h * 0.5)}`,
+			(_stalk, tick) =>
+				`M${x + 6 + tick * 12} ${y + h - 2}v-${Math.round(h * 0.5)}`
 		).join("");
 		return { h, planted, rice, w, x, y };
 	});
@@ -115,9 +116,9 @@ export function McvScene() {
 					fill="var(--mcv-cloud)"
 				/>
 				<g className="game-drift">
-					<Huey s={0.8} x={1170} y={86} />
-					<Huey s={0.62} x={1290} y={116} />
-					<Huey s={0.52} x={1380} y={70} />
+					<Huey s={0.8} x={980} y={84} />
+					<Huey s={0.6} x={1056} y={116} />
+					<Huey s={0.54} x={940} y={142} />
 				</g>
 			</svg>
 			<svg
@@ -126,13 +127,13 @@ export function McvScene() {
 				preserveAspectRatio="xMidYMax slice"
 				viewBox="0 0 1600 440"
 			>
-				<circle cx="800" cy="240" fill="var(--mcv-sun-glow)" r="250" />
+				<circle cx="800" cy="240" fill="var(--mcv-sun-glow)" r="214" />
 				<circle
 					className="game-pulse"
 					cx="800"
 					cy="240"
 					fill="var(--mcv-sun-halo)"
-					r="168"
+					r="156"
 				/>
 				<circle cx="800" cy="240" fill="var(--mcv-sun)" r="114" />
 				{SUN_BARS.map(([x, y, w, h]) => (
@@ -155,12 +156,7 @@ export function McvScene() {
 						r={size}
 					/>
 				))}
-				<circle
-					cx="1374"
-					cy="268"
-					fill="var(--mcv-napalm-halo)"
-					r="64"
-				/>
+				<circle cx="1374" cy="262" fill="var(--mcv-napalm-halo)" r="56" />
 				<path
 					d="M1318 276c4-18 20-26 34-20 6-16 32-20 42-4 14-8 36 0 38 24z"
 					fill="var(--mcv-napalm)"
@@ -178,10 +174,7 @@ export function McvScene() {
 						y={276}
 					/>
 				))}
-				<path
-					d="M0 440V286Q800 278 1600 288V440z"
-					fill="var(--mcv-bank)"
-				/>
+				<path d="M0 440V286Q800 278 1600 288V440z" fill="var(--mcv-bank)" />
 				{PADDIES.map((cell) => (
 					<g key={`${cell.x}-${cell.y}`}>
 						<rect

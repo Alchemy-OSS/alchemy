@@ -53,9 +53,7 @@ const BURNING: [number, number, number][] = [
 ];
 
 const TUFT = "l-3-10 5 6 1-13 4 12 3-16 3 15 4-11 1 9 5-7-3 15z";
-const FRONT_TUFTS = [
-	30, 180, 330, 470, 620, 760, 900, 1060, 1210, 1350, 1500,
-];
+const FRONT_TUFTS = [30, 180, 330, 470, 620, 760, 900, 1060, 1210, 1350, 1500];
 const STAKES = [80, 128, 176, 1320, 1368, 1416];
 
 export function ChivalryScene() {
@@ -126,10 +124,7 @@ export function ChivalryScene() {
 				{VILLAGE.map(([x, y]) => (
 					<Cottage key={x} x={x} y={y} />
 				))}
-				<path
-					d="M1338 204v-30l6-18 6 18v30z"
-					fill="var(--chv-village-roof)"
-				/>
+				<path d="M1338 204v-30l6-18 6 18v30z" fill="var(--chv-village-roof)" />
 				{BURNING.map(([x, y, scale]) => (
 					<g key={x}>
 						<Cottage x={x} y={y} />
@@ -214,10 +209,7 @@ export function ChivalryScene() {
 				<Pennant x={649} y={197} />
 				<Pennant x={731} y={197} />
 				<Banner fill="var(--chv-blue)" height={30} x={690} y={246} />
-				<path
-					d="M672 344v-40a18 18 0 0 1 36 0v40z"
-					fill="var(--chv-gate)"
-				/>
+				<path d="M672 344v-40a18 18 0 0 1 36 0v40z" fill="var(--chv-gate)" />
 				<path
 					d="M680 289v55M690 286v58M700 289v55M672 306h36M672 324h36"
 					stroke="var(--chv-iron)"
@@ -272,7 +264,11 @@ export function ChivalryScene() {
 				{/* Up front: dark turf and rows of sharpened stakes. */}
 				<g stroke="var(--chv-front)" strokeLinecap="round">
 					{STAKES.map((x) => (
-						<path d={`M${x} 412l26-36M${x + 26} 412L${x} 376`} key={x} strokeWidth="5" />
+						<path
+							d={`M${x} 412l26-36M${x + 26} 412L${x} 376`}
+							key={x}
+							strokeWidth="5"
+						/>
 					))}
 					<path d="M70 398h150M1310 398h150" strokeWidth="6" />
 				</g>

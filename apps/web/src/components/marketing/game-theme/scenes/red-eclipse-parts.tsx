@@ -76,8 +76,14 @@ export function WallPanel({
 }) {
 	return (
 		<g>
-			<path d={`M${x} ${base}V${base - h}l14-14h38V${base}z`} fill="var(--re-panel)" />
-			<path d={`M${x + 40} ${base}V${base - h - 14}h12V${base}z`} fill="var(--re-block-dark)" />
+			<path
+				d={`M${x} ${base}V${base - h}l14-14h38V${base}z`}
+				fill="var(--re-panel)"
+			/>
+			<path
+				d={`M${x + 40} ${base}V${base - h - 14}h12V${base}z`}
+				fill="var(--re-block-dark)"
+			/>
 			<path
 				d={`M${x + 10} ${base - 14}V${base - h + 6}l8-8h6v${h - 12}z`}
 				fill="var(--re-stripe)"
@@ -98,7 +104,11 @@ export function AirUnit({ x, y }: { x: number; y: number }) {
 			<path d="M0 0v-28h54V0z" fill="var(--re-block-light)" />
 			<path d="M40 0v-28h14V0z" fill="var(--re-block-dark)" />
 			<circle cx="20" cy="-14" fill="var(--re-vent)" r="9" />
-			<path d="M11-14h18M20-23v18" stroke="var(--re-block-light)" strokeWidth="2" />
+			<path
+				d="M11-14h18M20-23v18"
+				stroke="var(--re-block-light)"
+				strokeWidth="2"
+			/>
 		</g>
 	);
 }

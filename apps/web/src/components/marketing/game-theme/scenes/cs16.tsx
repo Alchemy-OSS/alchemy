@@ -53,7 +53,7 @@ const CITY_LIGHTS = BLOCKS.filter((_, index) => index % 2 === 0)
 function ribs(from: number, to: number, top: number) {
 	return Array.from(
 		{ length: Math.floor((to - from) / 14) },
-		(_, index) => `M${from + 7 + index * 14} ${top}V344`,
+		(_, index) => `M${from + 7 + index * 14} ${top}V344`
 	).join("");
 }
 
@@ -100,11 +100,13 @@ export function Cs16Scene() {
 				preserveAspectRatio="xMidYMax slice"
 				viewBox="0 0 1600 440"
 			>
-				<circle cx="1390" cy="78" fill="var(--cs16-moon-halo)" r="50" />
-				<circle cx="1390" cy="78" fill="var(--cs16-moon)" r="26" />
-				<g fill="var(--cs16-moon-mark)">
-					<circle cx="1382" cy="72" r="5" />
-					<circle cx="1398" cy="86" r="6" />
+				<g className="game-hero-only">
+					<circle cx="1390" cy="78" fill="var(--cs16-moon-halo)" r="50" />
+					<circle cx="1390" cy="78" fill="var(--cs16-moon)" r="26" />
+					<g fill="var(--cs16-moon-mark)">
+						<circle cx="1382" cy="72" r="5" />
+						<circle cx="1398" cy="86" r="6" />
+					</g>
 				</g>
 
 				{/* The city behind: blocks, two stacks and a crane. */}

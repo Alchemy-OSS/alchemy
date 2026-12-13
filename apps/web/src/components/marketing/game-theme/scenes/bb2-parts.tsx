@@ -5,10 +5,10 @@
  * variables.
  */
 
-type Wall = {
+interface Wall {
 	bottom: (x: number) => number;
 	top: (x: number) => number;
-};
+}
 
 /** Edges of the two walls; both run towards the vanishing point at 800, 300. */
 export const LEFT: Wall = {
@@ -34,7 +34,13 @@ const ROWS: [number, number][] = [
 ];
 
 /** The faces of one wall: brick, windows (some lit), sign band and boards. */
-export function Street({ bays, wall }: { bays: [number, number][]; wall: Wall }) {
+export function Street({
+	bays,
+	wall,
+}: {
+	bays: [number, number][];
+	wall: Wall;
+}) {
 	const [x0] = bays[0];
 	const x9 = bays.at(-1)?.[1] ?? x0;
 	const near = x0 < 800 ? 0 : 1600;
@@ -65,7 +71,13 @@ export function Street({ bays, wall }: { bays: [number, number][]; wall: Wall })
 		planks += quad(wall, x1, x2, 0.8, 0.83) + quad(wall, x1, x2, 0.88, 0.91);
 	});
 	const edge = `M${near} ${wall.top(near)}L${far} ${wall.top(far)}L${far} ${wall.bottom(far)}L${near} ${wall.bottom(near)}z`;
-	const cornice = quad(wall, Math.min(x0, x9) - 20, Math.max(x0, x9) + 20, 0, 0.04);
+	const cornice = quad(
+		wall,
+		Math.min(x0, x9) - 20,
+		Math.max(x0, x9) + 20,
+		0,
+		0.04
+	);
 	return (
 		<g>
 			<path d={edge} fill="var(--bb2-brick)" />
@@ -109,7 +121,11 @@ export function Bus() {
 			/>
 			<path d="M946 282h30l18 34h-48z" fill="var(--bb2-bus-glass)" />
 			<path d="M640 274h120v-4H640z" fill="var(--bb2-bus-stripe)" />
-			<path d="M704 290l22 18M832 288l-16 22" stroke="var(--bb2-bus)" strokeWidth="3" />
+			<path
+				d="M704 290l22 18M832 288l-16 22"
+				stroke="var(--bb2-bus)"
+				strokeWidth="3"
+			/>
 			<path d="M1000 352h14v10h-14z" fill="var(--bb2-lamp)" />
 			<g fill="var(--bb2-tyre)">
 				<circle cx="666" cy="362" r="18" />
@@ -160,7 +176,10 @@ export function Lamp({ flip, x, y }: { flip: boolean; x: number; y: number }) {
 				stroke="var(--bb2-iron)"
 				strokeWidth="6"
 			/>
-			<path d={`M${x + s * 30} ${y - 140}h${s * 22}v8h${-s * 22}z`} fill="var(--bb2-lamp)" />
+			<path
+				d={`M${x + s * 30} ${y - 140}h${s * 22}v8h${-s * 22}z`}
+				fill="var(--bb2-lamp)"
+			/>
 		</g>
 	);
 }

@@ -130,7 +130,7 @@ const WORLD = ROWS.map((text, r) => {
 						},
 					]
 				: [];
-		},
+		}
 	);
 	return { cells, id: `row-${r}`, props };
 });
@@ -144,21 +144,24 @@ function Column({ kind, level, side, x, y }: Cell) {
 	const shade = sandy ? "var(--lua-sand-side)" : "var(--lua-dirt-side)";
 	const seams = Array.from(
 		{ length: Math.ceil((BOTTOM - y) / H) },
-		(_, k) => `M${x} ${y + H * (k + 1)}h${W}`,
+		(_, k) => `M${x} ${y + H * (k + 1)}h${W}`
 	).join("");
 	return (
 		<g stroke="var(--lua-edge)">
-			{side && (
-				<path d={`M${x + W} ${y}l${DX} ${-DY}V${BOTTOM}H${x + W}z`} fill={shade} />
-			)}
-			{side && rock && (
+			{side ? (
+				<path
+					d={`M${x + W} ${y}l${DX} ${-DY}V${BOTTOM}H${x + W}z`}
+					fill={shade}
+				/>
+			) : null}
+			{side && rock ? (
 				<path
 					d={`M${x + W} ${y + 2 * H}l${DX} ${-DY}V${BOTTOM}H${x + W}z`}
 					fill="var(--lua-stone-side)"
 				/>
-			)}
+			) : null}
 			<rect fill={front} height={BOTTOM - y} width={W} x={x} y={y} />
-			{rock && (
+			{rock ? (
 				<rect
 					fill="var(--lua-stone)"
 					height={BOTTOM - y - 2 * H}
@@ -166,22 +169,22 @@ function Column({ kind, level, side, x, y }: Cell) {
 					x={x}
 					y={y + 2 * H}
 				/>
-			)}
+			) : null}
 			<path d={seams} fill="none" />
-			{grass && (
+			{grass ? (
 				<path
 					d={`M${x} ${y}h${W}v8l-6 4-6-4-7 5-6-5-6 4-5-4-4 4z`}
 					fill="var(--lua-grass)"
 					stroke="none"
 				/>
-			)}
-			{grass && side && (
+			) : null}
+			{grass && side ? (
 				<path
 					d={`M${x + W} ${y}l${DX} ${-DY}v9l${-DX} ${DY}z`}
 					fill="var(--lua-grass-side)"
 					stroke="none"
 				/>
-			)}
+			) : null}
 			<path
 				d={`M${x} ${y}h${W}l${DX} ${-DY}h${-W}z`}
 				fill={TOPS[kind] ?? "var(--lua-grass-top)"}
@@ -215,7 +218,7 @@ const FAR = range(
 		186, 178, 170, 178, 186, 194, 186, 178, 186, 194, 202, 210,
 	],
 	10,
-	8,
+	8
 );
 const MID = range(
 	80,
@@ -224,7 +227,7 @@ const MID = range(
 		218, 226, 218, 226, 234,
 	],
 	14,
-	12,
+	12
 );
 
 const HIGH_STARS = stars(60, 11, 8, 430);

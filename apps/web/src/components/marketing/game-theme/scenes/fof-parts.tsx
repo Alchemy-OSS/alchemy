@@ -39,10 +39,7 @@ const STRIPES = Array.from({ length: 7 }, (_, index) => {
 function Hotel() {
 	return (
 		<g>
-			<path
-				d="M100 352V214h20v-10h190v10h20v138z"
-				fill="var(--fof-paint-c)"
-			/>
+			<path d="M100 352V214h20v-10h190v10h20v138z" fill="var(--fof-paint-c)" />
 			<path
 				d={boards(100, 214, 230)}
 				opacity="0.5"
@@ -76,10 +73,7 @@ function Hotel() {
 function Store() {
 	return (
 		<g>
-			<path
-				d="M340 352V244h30v-12h160v12h30v108z"
-				fill="var(--fof-paint-d)"
-			/>
+			<path d="M340 352V244h30v-12h160v12h30v108z" fill="var(--fof-paint-d)" />
 			<path
 				d={boards(340, 244, 220)}
 				opacity="0.5"

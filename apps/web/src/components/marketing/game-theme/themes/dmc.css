@@ -148,6 +148,7 @@ html.dark:has([data-game-page="dmc"]),
 	font-weight: 400;
 	letter-spacing: 0.04em;
 	border-radius: 0;
+	box-shadow: inset 0 -4px 0 color-mix(in oklch, var(--primary) 60%, black);
 	clip-path: polygon(
 		8px 0,
 		calc(100% - 8px) 0,
@@ -162,7 +163,6 @@ html.dark:has([data-game-page="dmc"]),
 		0 6px,
 		8px 6px
 	);
-	box-shadow: inset 0 -4px 0 color-mix(in oklch, var(--primary) 60%, black);
 	transition: transform 120ms ease-out;
 }
 [data-game-theme="dmc"] .game-button:active {

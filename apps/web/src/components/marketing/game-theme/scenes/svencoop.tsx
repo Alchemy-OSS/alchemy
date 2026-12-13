@@ -73,8 +73,10 @@ export function SvencoopScene() {
 				preserveAspectRatio="xMidYMax slice"
 				viewBox="0 0 1600 440"
 			>
-				<circle cx="1470" cy="88" fill="var(--svencoop-halo)" r="76" />
-				<circle cx="1470" cy="88" fill="var(--svencoop-sun)" r="34" />
+				<g className="game-hero-only">
+					<circle cx="1470" cy="88" fill="var(--svencoop-halo)" r="76" />
+					<circle cx="1470" cy="88" fill="var(--svencoop-sun)" r="34" />
+				</g>
 
 				{/* Green hills and the far lab blocks. */}
 				<path
@@ -169,10 +171,7 @@ export function SvencoopScene() {
 					d="M1000 336h44v4h-44zM196 336h48v4h-48z"
 					fill="var(--svencoop-box-dark)"
 				/>
-				<path
-					d="M1460 352v-70q40-14 80 0v70z"
-					fill="var(--svencoop-tank)"
-				/>
+				<path d="M1460 352v-70q40-14 80 0v70z" fill="var(--svencoop-tank)" />
 				<path
 					d="M1500 352v-77q22 2 40 7v70z"
 					fill="var(--svencoop-tank-dark)"

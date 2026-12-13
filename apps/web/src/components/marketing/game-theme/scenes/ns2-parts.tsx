@@ -25,10 +25,7 @@ export function BlastDoor({ x }: { x: number }) {
 				d={`M${x + 40} 200h64v20h-64zM${x + 156} 200h64v20h-64zM${x + 40} 300h64v8h-64zM${x + 156} 300h64v8h-64z`}
 				fill="var(--ns-door-dark)"
 			/>
-			<path
-				d={`M${x + 24} 176h212v6H${x + 24}z`}
-				fill="var(--ns-door-light)"
-			/>
+			<path d={`M${x + 24} 176h212v6H${x + 24}z`} fill="var(--ns-door-light)" />
 			<circle cx={x + 34} cy="128" fill="var(--ns-cyan-halo)" r="16" />
 			<circle cx={x + 34} cy="128" fill="var(--ns-cyan)" r="6" />
 			<circle cx={x + 226} cy="128" fill="var(--ns-cyst-halo)" r="16" />
@@ -76,9 +73,18 @@ export function Sentry({ x, y }: { x: number; y: number }) {
 export function Crates({ x, y }: { x: number; y: number }) {
 	return (
 		<g transform={`translate(${x} ${y})`}>
-			<path d="M0 0v-40h56V0zM62 0v-32h44V0zM12-40v-32h44v32z" fill="var(--ns-crate)" />
-			<path d="M44 0v-40h12V0zM96 0v-32h10V0zM46-40v-32h10v32z" fill="var(--ns-crate-dark)" />
-			<path d="M8-24h28v4H8zM70-18h18v4H70zM18-60h20v4H18z" fill="var(--ns-cyan)" />
+			<path
+				d="M0 0v-40h56V0zM62 0v-32h44V0zM12-40v-32h44v32z"
+				fill="var(--ns-crate)"
+			/>
+			<path
+				d="M44 0v-40h12V0zM96 0v-32h10V0zM46-40v-32h10v32z"
+				fill="var(--ns-crate-dark)"
+			/>
+			<path
+				d="M8-24h28v4H8zM70-18h18v4H70zM18-60h20v4H18z"
+				fill="var(--ns-cyan)"
+			/>
 		</g>
 	);
 }
@@ -93,7 +99,12 @@ export function Cyst({ r, x, y }: { r: number; x: number; y: number }) {
 				fill="var(--ns-creep-dark)"
 			/>
 			<circle cy={-r} fill="var(--ns-cyst)" r={r} />
-			<circle cx={-r * 0.3} cy={-r * 1.3} fill="var(--ns-cyst-light)" r={r * 0.35} />
+			<circle
+				cx={-r * 0.3}
+				cy={-r * 1.3}
+				fill="var(--ns-cyst-light)"
+				r={r * 0.35}
+			/>
 		</g>
 	);
 }

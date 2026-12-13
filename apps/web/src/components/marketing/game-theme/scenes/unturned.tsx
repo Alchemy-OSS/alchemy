@@ -1,11 +1,4 @@
-import {
-	Airdrop,
-	Bale,
-	Barn,
-	BoxPine,
-	Pickup,
-	Silo,
-} from "./unturned-parts";
+import { Airdrop, Bale, Barn, BoxPine, Pickup, Silo } from "./unturned-parts";
 
 /**
  * The backdrop of the Unturned page: an original flat illustration of a
@@ -45,7 +38,10 @@ const PEAKS_SHADE = PEAKS.map(
 	([x, top, half]) => `M${x} ${top}L${x + half} 300H${x + 20}z`
 ).join("");
 const SNOW = PEAKS.filter(([, top]) => top < 210)
-	.map(([x, top]) => `M${x - 24} ${top + 30}L${x} ${top}L${x + 24} ${top + 30}l-12 6-12-8-12 8z`)
+	.map(
+		([x, top]) =>
+			`M${x - 24} ${top + 30}L${x} ${top}L${x + 24} ${top + 30}l-12 6-12-8-12 8z`
+	)
 	.join("");
 
 const ROWS = Array.from(
@@ -142,14 +138,21 @@ export function UnturnedScene() {
 					fill="var(--unt-road)"
 				/>
 				<path d={FENCE} fill="var(--unt-fence)" />
-				<path d="M20 386h660M20 398h660" stroke="var(--unt-fence)" strokeWidth="5" />
+				<path
+					d="M20 386h660M20 398h660"
+					stroke="var(--unt-fence)"
+					strokeWidth="5"
+				/>
 
 				{/* Up front: grass, a crate and a mailbox, two big pines. */}
 				<path d="M0 440v-24q800-10 1600 0v24z" fill="var(--unt-grass)" />
 				<path d="M960 432v-34h34v34z" fill="var(--unt-crate)" />
 				<path d="M994 432v-34l10-6v34z" fill="var(--unt-crate-band)" />
 				<path d="M960 398l10-6h34l-10 6z" fill="var(--unt-hay-top)" />
-				<path d="M760 436v-40h5v40zM748 384h30v16h-30z" fill="var(--unt-fence)" />
+				<path
+					d="M760 436v-40h5v40zM748 384h30v16h-30z"
+					fill="var(--unt-fence)"
+				/>
 				<path d="M778 384h6v16h-6z" fill="var(--unt-car)" />
 				<BoxPine s={2.4} x={60} y={440} />
 				<BoxPine s={2.8} x={1540} y={440} />

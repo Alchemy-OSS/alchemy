@@ -19,8 +19,8 @@ const COURSES = [258, 290, 322]
 	.flatMap((y, row) =>
 		Array.from(
 			{ length: 21 },
-			(_, index) => `M${index * 80 + (row % 2) * 40} ${y}h56`,
-		),
+			(_, index) => `M${index * 80 + (row % 2) * 40} ${y}h56`
+		)
 	)
 	.join("");
 const SLITS = [
@@ -80,11 +80,13 @@ export function DmcScene() {
 				preserveAspectRatio="xMidYMax slice"
 				viewBox="0 0 1600 440"
 			>
-				<circle cx="1120" cy="72" fill="var(--dmc-moon-halo)" r="52" />
-				<circle cx="1120" cy="72" fill="var(--dmc-moon)" r="26" />
-				<g fill="var(--dmc-moon-mark)">
-					<circle cx="1112" cy="66" r="5" />
-					<circle cx="1128" cy="80" r="6" />
+				<g className="game-hero-only">
+					<circle cx="1120" cy="72" fill="var(--dmc-moon-halo)" r="52" />
+					<circle cx="1120" cy="72" fill="var(--dmc-moon)" r="26" />
+					<g fill="var(--dmc-moon-mark)">
+						<circle cx="1112" cy="66" r="5" />
+						<circle cx="1128" cy="80" r="6" />
+					</g>
 				</g>
 
 				{/* The mountains, far and near. */}

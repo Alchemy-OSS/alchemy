@@ -47,8 +47,8 @@ html.dark:has([data-game-page="dystopia"]),
 
 [data-game-theme="dystopia"] {
 	--game-display:
-		var(--font-game-dystopia), var(--font-geist-sans, ui-sans-serif),
-		system-ui, sans-serif;
+		var(--font-game-dystopia), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
 	--game-sky: linear-gradient(
 		to bottom,
 		var(--background) 0%,

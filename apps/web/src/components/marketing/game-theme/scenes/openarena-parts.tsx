@@ -17,8 +17,14 @@ export function Pier({
 	return (
 		<g>
 			<path d={`M${x - 14} ${base}V${top}h28V${base}z`} fill="var(--oa-pier)" />
-			<path d={`M${x + 4} ${base}V${top}h10V${base}z`} fill="var(--oa-pier-dark)" />
-			<path d={`M${x - 8} ${base}V${top}h4V${base}z`} fill="var(--oa-pier-light)" />
+			<path
+				d={`M${x + 4} ${base}V${top}h10V${base}z`}
+				fill="var(--oa-pier-dark)"
+			/>
+			<path
+				d={`M${x - 8} ${base}V${top}h4V${base}z`}
+				fill="var(--oa-pier-light)"
+			/>
 			<path
 				d={`M${x - 20} ${top}h40l-6 10h-28zM${x - 22} ${base}l4-14h36l4 14z`}
 				fill="var(--oa-pier-light)"
@@ -80,7 +86,12 @@ export function Teleporter({ x, y }: { x: number; y: number }) {
 			/>
 			<path d="M-96-18h192v-4H-96z" fill="var(--oa-lava-light)" />
 			<ellipse cy="-110" fill="var(--oa-portal)" rx="62" ry="86" />
-			<g className="game-pulse" fill="none" stroke="var(--oa-swirl)" strokeWidth="5">
+			<g
+				className="game-pulse"
+				fill="none"
+				stroke="var(--oa-swirl)"
+				strokeWidth="5"
+			>
 				<ellipse cy="-110" rx="44" ry="64" />
 				<ellipse cy="-110" rx="24" ry="38" />
 			</g>

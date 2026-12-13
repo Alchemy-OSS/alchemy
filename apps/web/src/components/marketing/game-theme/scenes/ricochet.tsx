@@ -25,7 +25,7 @@ const NEBULAE = [
 		key: `${cloud.x}-${scale}`,
 		rx: cloud.rx * scale,
 		ry: cloud.ry * scale,
-	})),
+	}))
 );
 
 /** The haze over the far grid, thickest just under the horizon. */

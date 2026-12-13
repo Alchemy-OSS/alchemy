@@ -2,8 +2,8 @@ import {
 	Barrel,
 	Bus,
 	FireEscape,
-	LEFT,
 	Lamp,
+	LEFT,
 	RIGHT,
 	Street,
 } from "./bb2-parts";
@@ -137,10 +137,7 @@ export function Bb2Scene() {
 				<Barrel x={1030} y={396} />
 
 				{/* Up front: sandbags, a plank barricade, a fence panel, a cone. */}
-				<path
-					d="M0 440v-14q800-14 1600 0v14z"
-					fill="var(--bb2-front)"
-				/>
+				<path d="M0 440v-14q800-14 1600 0v14z" fill="var(--bb2-front)" />
 				<g fill="var(--bb2-sandbag)">
 					{SANDBAGS.map(([x, y]) => (
 						<rect height="20" key={`${x}-${y}`} rx="9" width="52" x={x} y={y} />

@@ -196,6 +196,6 @@ html.dark:has([data-game-page="css"]),
 	height: 11px;
 	background:
 		linear-gradient(var(--primary), var(--primary)) 0 0 / 100% 5px no-repeat,
-		radial-gradient(circle at 50% 0, var(--primary) 0 6px, transparent 6.5px)
-			0 4px / 12px 7px repeat-x;
+		radial-gradient(circle at 50% 0, var(--primary) 0 6px, transparent 6.5px) 0
+		4px / 12px 7px repeat-x;
 }

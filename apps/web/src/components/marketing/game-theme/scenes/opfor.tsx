@@ -76,8 +76,10 @@ export function OpforScene() {
 				viewBox="0 0 1600 440"
 			>
 				{/* A hazy sun or a moon over the canyon. */}
-				<circle cx="1250" cy="196" fill="var(--opfor-halo)" r="96" />
-				<circle cx="1250" cy="196" fill="var(--opfor-sun)" r="56" />
+				<g className="game-hero-only">
+					<circle cx="1250" cy="196" fill="var(--opfor-halo)" r="96" />
+					<circle cx="1250" cy="196" fill="var(--opfor-sun)" r="56" />
+				</g>
 				<g fill="var(--opfor-dust)">
 					<rect height="8" rx="4" width="260" x="1120" y="214" />
 					<rect height="6" rx="3" width="180" x="320" y="232" />

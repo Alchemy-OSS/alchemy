@@ -183,6 +183,9 @@ html.dark:has([data-game-page="pvkii"]),
 	font-weight: 400;
 	letter-spacing: 0.02em;
 	border-radius: 0;
+	box-shadow:
+		inset 0 3px 0 var(--pk-gold),
+		inset 0 -3px 0 var(--pk-gold);
 	clip-path: polygon(
 		0 0,
 		100% 0,
@@ -191,9 +194,6 @@ html.dark:has([data-game-page="pvkii"]),
 		0 100%,
 		10px 50%
 	);
-	box-shadow:
-		inset 0 3px 0 var(--pk-gold),
-		inset 0 -3px 0 var(--pk-gold);
 	transition: transform 120ms ease-out;
 }
 [data-game-theme="pvkii"] .game-button:active {

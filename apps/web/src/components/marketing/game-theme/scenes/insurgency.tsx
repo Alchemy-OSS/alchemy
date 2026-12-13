@@ -107,7 +107,13 @@ export function InsurgencyScene() {
 					stroke="var(--ins-terrace)"
 					strokeWidth="6"
 				/>
-				<circle className="game-pulse" cx="1170" cy="252" fill="var(--ins-fire-halo)" r="26" />
+				<circle
+					className="game-pulse"
+					cx="1170"
+					cy="252"
+					fill="var(--ins-fire-halo)"
+					r="26"
+				/>
 				<path d="M1156 258l8-18 6 10 6-14 8 22z" fill="var(--ins-fire)" />
 				<g className="game-drift" fill="var(--ins-smoke)">
 					{SMOKE.map(([x, y, r]) => (
@@ -136,7 +142,10 @@ export function InsurgencyScene() {
 					stroke="var(--ins-wall-shade)"
 					strokeWidth="4"
 				/>
-				<path d="M624 400v-66h16v66zM844 400v-66h16v66z" fill="var(--ins-wall-shade)" />
+				<path
+					d="M624 400v-66h16v66zM844 400v-66h16v66z"
+					fill="var(--ins-wall-shade)"
+				/>
 				<path d="M640 400v-58h204v58z" fill="var(--ins-gate)" />
 				<path
 					d="M660 400v-50M684 400v-50M708 400v-50M732 400v-50M752 400v-58M772 400v-50M796 400v-50M820 400v-50M640 362h204"
@@ -164,7 +173,11 @@ export function InsurgencyScene() {
 					d="M0 440v-14c60-8 120-8 200-2s160 6 220 16zM1360 440c60-14 140-20 240-16v16z"
 					fill="var(--ins-front)"
 				/>
-				<path d="M1524 440V300M1498 308h52" stroke="var(--ins-front)" strokeWidth="7" />
+				<path
+					d="M1524 440V300M1498 308h52"
+					stroke="var(--ins-front)"
+					strokeWidth="7"
+				/>
 			</svg>
 		</>
 	);

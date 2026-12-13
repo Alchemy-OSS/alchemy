@@ -5,8 +5,7 @@
  * variables.
  */
 
-const HULL =
-	"M500 270q0-70 80-74h460q86 6 90 74-4 68-90 72H580q-80-4-80-72z";
+const HULL = "M500 270q0-70 80-74h460q86 6 90 74-4 68-90 72H580q-80-4-80-72z";
 const TAIL = "M504 248l-52-14v72l52-14z";
 const BLADES = "M440 270l-10-34h8l6 30zM440 270l-10 34h8l6-30z";
 const TOWER = "M740 198v-34l14-10h112l14 10v34z";
@@ -29,17 +28,27 @@ export function Submarine() {
 
 			{/* The hull, then its rooms. */}
 			<path d={TOWER} fill="var(--baro-hull)" />
-			<path d="M800 154v-26h4v26zM820 154v-16h4v16z" fill="var(--baro-hull-dark)" />
+			<path
+				d="M800 154v-26h4v26zM820 154v-16h4v16z"
+				fill="var(--baro-hull-dark)"
+			/>
 			<path d={HULL} fill="var(--baro-hull)" />
 			<path
 				d="M520 270q0-56 66-60h448q70 4 74 60-4 54-74 56H586q-66-2-66-56z"
 				fill="var(--baro-room)"
 			/>
 			{/* Lit rooms: crew deck, reactor, engine, command. */}
-			<path d="M604 214h82v44h-82zM824 214h112v44H824z" fill="var(--baro-lit)" />
+			<path
+				d="M604 214h82v44h-82zM824 214h112v44H824z"
+				fill="var(--baro-lit)"
+			/>
 			<path d="M704 274h112v46H704z" fill="var(--baro-reactor-glow)" />
 			<circle cx="760" cy="296" fill="var(--baro-reactor)" r="14" />
-			<path d="M752 280h16v32h-16z" fill="var(--baro-hull-dark)" opacity="0.5" />
+			<path
+				d="M752 280h16v32h-16z"
+				fill="var(--baro-hull-dark)"
+				opacity="0.5"
+			/>
 			<path d="M540 280h56v34h-56z" fill="var(--baro-engine)" />
 			<path
 				d="M548 290h40M548 298h40M548 306h40"
@@ -51,10 +60,21 @@ export function Submarine() {
 			<path d="M1066 248l10-8" stroke="var(--baro-room)" strokeWidth="2" />
 			<path d={WALLS} stroke="var(--baro-hull)" strokeWidth="6" />
 			<path d={RUNGS} stroke="var(--baro-rail)" strokeWidth="2.5" />
-			<path d="M884 212v108M904 212v108" stroke="var(--baro-rail)" strokeWidth="3" />
+			<path
+				d="M884 212v108M904 212v108"
+				stroke="var(--baro-rail)"
+				strokeWidth="3"
+			/>
 			{/* Pumps and ballast along the keel. */}
-			<path d="M964 290h70v28h-70zM620 290h70v28h-70z" fill="var(--baro-tank)" />
-			<path d="M974 300h50M630 300h50" stroke="var(--baro-hull-dark)" strokeWidth="4" />
+			<path
+				d="M964 290h70v28h-70zM620 290h70v28h-70z"
+				fill="var(--baro-tank)"
+			/>
+			<path
+				d="M974 300h50M630 300h50"
+				stroke="var(--baro-hull-dark)"
+				strokeWidth="4"
+			/>
 			<path d="M580 342h460v6H580z" fill="var(--baro-rust)" />
 			<g fill="var(--baro-port)">
 				{PORTS.map((x) => (

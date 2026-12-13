@@ -97,8 +97,10 @@ export function ArkScene() {
 						<circle cx={x} cy={y} key={key} r={r} />
 					))}
 				</g>
-				<circle cx="1250" cy="146" fill="var(--ark-halo)" r="96" />
-				<circle cx="1250" cy="146" fill="var(--ark-sun)" r="52" />
+				<g className="game-hero-only">
+					<circle cx="1250" cy="146" fill="var(--ark-halo)" r="96" />
+					<circle cx="1250" cy="146" fill="var(--ark-sun)" r="52" />
+				</g>
 				<g fill="var(--ark-cloud)">
 					<rect height="10" rx="5" width="200" x="620" y="226" />
 					<rect height="7" rx="3.5" width="110" x="680" y="240" />

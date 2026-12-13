@@ -21,9 +21,18 @@ export function MudHouse({
 	const side = Math.round(w * 0.22);
 	return (
 		<g>
-			<rect fill="var(--ins-mud-shade)" height={h} width={side} x={x + w - side} y={y} />
+			<rect
+				fill="var(--ins-mud-shade)"
+				height={h}
+				width={side}
+				x={x + w - side}
+				y={y}
+			/>
 			<rect fill="var(--ins-mud)" height={h} width={w - side} x={x} y={y} />
-			<path d={`M${x - 2} ${y}h${w + 2}v5h-${w + 2}z`} fill="var(--ins-mud-light)" />
+			<path
+				d={`M${x - 2} ${y}h${w + 2}v5h-${w + 2}z`}
+				fill="var(--ins-mud-light)"
+			/>
 			<rect
 				fill="var(--ins-opening)"
 				height={Math.min(18, h - 12)}
@@ -48,10 +57,22 @@ export function Minaret({ x, y }: { x: number; y: number }) {
 		<g>
 			<path d={`M${x - 9} 330V${y + 40}h18V330z`} fill="var(--ins-minaret)" />
 			<path d={`M${x + 3} 330V${y + 40}h6V330z`} fill="var(--ins-mud-shade)" />
-			<path d={`M${x - 15} ${y + 40}h30l-4 8h-22z`} fill="var(--ins-minaret-dark)" />
+			<path
+				d={`M${x - 15} ${y + 40}h30l-4 8h-22z`}
+				fill="var(--ins-minaret-dark)"
+			/>
 			<path d={`M${x - 6} ${y + 40}v-24h12v24z`} fill="var(--ins-minaret)" />
-			<rect fill="var(--ins-window-lit)" height="8" width="4" x={x - 2} y={y + 24} />
-			<path d={`M${x - 8} ${y + 16}l8-16 8 16z`} fill="var(--ins-minaret-dark)" />
+			<rect
+				fill="var(--ins-window-lit)"
+				height="8"
+				width="4"
+				x={x - 2}
+				y={y + 24}
+			/>
+			<path
+				d={`M${x - 8} ${y + 16}l8-16 8 16z`}
+				fill="var(--ins-minaret-dark)"
+			/>
 		</g>
 	);
 }
@@ -63,7 +84,7 @@ export function PowerLine({ poles }: { poles: [number, number][] }) {
 		const mx = (px + x) / 2;
 		const my = (py + y) / 2 + 22;
 		return [-14, 14].map(
-			(dx) => `M${px + dx} ${py + 4}Q${mx + dx} ${my + 4} ${x + dx} ${y + 4}`,
+			(dx) => `M${px + dx} ${py + 4}Q${mx + dx} ${my + 4} ${x + dx} ${y + 4}`
 		);
 	});
 	const posts = poles
@@ -71,7 +92,12 @@ export function PowerLine({ poles }: { poles: [number, number][] }) {
 		.join("");
 	return (
 		<g>
-			<path d={wires.join("")} fill="none" stroke="var(--ins-wire)" strokeWidth="1.5" />
+			<path
+				d={wires.join("")}
+				fill="none"
+				stroke="var(--ins-wire)"
+				strokeWidth="1.5"
+			/>
 			<path d={posts} stroke="var(--ins-pole)" strokeWidth="4" />
 		</g>
 	);
@@ -84,7 +110,12 @@ export function Heli({ s, x, y }: { s: number; x: number; y: number }) {
 			<path d="M-30 0c0-10 8-14 22-14h20c10 0 16 6 18 14z" />
 			<path d="M28-2h34l4-8h4l-2 12H26z" />
 			<path d="M-46-18h92v3h-92zM-2-15h4v-3h-4z" />
-			<path d="M-20 2v4h30v-4" fill="none" stroke="var(--ins-heli)" strokeWidth="2" />
+			<path
+				d="M-20 2v4h30v-4"
+				fill="none"
+				stroke="var(--ins-heli)"
+				strokeWidth="2"
+			/>
 		</g>
 	);
 }

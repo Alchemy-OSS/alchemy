@@ -41,7 +41,10 @@ export function Ship({ x, y }: { x: number; y: number }) {
 				fill="var(--av-window)"
 			/>
 			{/* The mining turret under the bow. */}
-			<path d="M-110 30h44v16h-44zM-96 46h16v14h-16z" fill="var(--av-hull-light)" />
+			<path
+				d="M-110 30h44v16h-44zM-96 46h16v14h-16z"
+				fill="var(--av-hull-light)"
+			/>
 			{/* Engines at the stern and their glow. */}
 			<path
 				d="M200 -44h56v34h-56zM200 10h56v34h-56z"
@@ -52,7 +55,10 @@ export function Ship({ x, y }: { x: number; y: number }) {
 					d="M256 -50h60l30 23-30 23h-60zM256 4h60l30 23-30 23h-60z"
 					fill="var(--av-engine-halo)"
 				/>
-				<path d="M256 -38h14v22h-14zM256 16h14v22h-14z" fill="var(--av-engine)" />
+				<path
+					d="M256 -38h14v22h-14zM256 16h14v22h-14z"
+					fill="var(--av-engine)"
+				/>
 			</g>
 		</g>
 	);
@@ -123,7 +129,10 @@ export function Station({ x, y }: { x: number; y: number }) {
 				stroke="var(--av-station-dark)"
 				strokeWidth="4"
 			/>
-			<path d="M-6 -140h12v8h-12zM-18 -30h10v8h-10zM8 -30h10v8H8z" fill="var(--av-window)" />
+			<path
+				d="M-6 -140h12v8h-12zM-18 -30h10v8h-10zM8 -30h10v8H8z"
+				fill="var(--av-window)"
+			/>
 		</g>
 	);
 }

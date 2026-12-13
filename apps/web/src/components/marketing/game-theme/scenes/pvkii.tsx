@@ -182,19 +182,13 @@ export function PvkiiScene() {
 					strokeLinecap="round"
 					strokeWidth="3"
 				/>
-				<path
-					d="M1250 300l30-24 24 10 30-20 40 34z"
-					fill="var(--pk-isle)"
-				/>
+				<path d="M1250 300l30-24 24 10 30-20 40 34z" fill="var(--pk-isle)" />
 
 				<Castle />
 				<Galleon />
 
 				{/* The beach, foam along the waterline. */}
-				<path
-					d="M440 440V372q300-20 600-14t560 6V440z"
-					fill="var(--pk-sand)"
-				/>
+				<path d="M440 440V372q300-20 600-14t560 6V440z" fill="var(--pk-sand)" />
 				<g className="game-drift">
 					<path
 						d={FOAM}

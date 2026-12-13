@@ -69,8 +69,10 @@ export function BlackMesaScene() {
 				preserveAspectRatio="xMidYMax slice"
 				viewBox="0 0 1600 440"
 			>
-				<circle cx="1480" cy="96" fill="var(--black-mesa-halo)" r="72" />
-				<circle cx="1480" cy="96" fill="var(--black-mesa-sun)" r="30" />
+				<g className="game-hero-only">
+					<circle cx="1480" cy="96" fill="var(--black-mesa-halo)" r="72" />
+					<circle cx="1480" cy="96" fill="var(--black-mesa-sun)" r="30" />
+				</g>
 
 				{/* Far buttes. */}
 				<path

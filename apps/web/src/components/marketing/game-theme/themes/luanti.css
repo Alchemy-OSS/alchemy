@@ -210,11 +210,10 @@ html.dark:has([data-game-page="luanti"]),
 	width: 60px;
 	height: 18px;
 	background:
-		linear-gradient(var(--primary), var(--primary)) 0 100% / 16px 8px
-			no-repeat,
+		linear-gradient(var(--primary), var(--primary)) 0 100% / 16px 8px no-repeat,
 		linear-gradient(var(--primary), var(--primary)) 22px 100% / 16px 13px
-			no-repeat,
+		no-repeat,
 		linear-gradient(var(--primary), var(--primary)) 44px 100% / 16px 18px
-			no-repeat;
+		no-repeat;
 	border-radius: 2px;
 }

@@ -114,11 +114,13 @@ export function DodScene() {
 				preserveAspectRatio="xMidYMax slice"
 				viewBox="0 0 1600 440"
 			>
-				<circle cx="1180" cy="120" fill="var(--dod-sun-halo)" r="60" />
-				<circle cx="1180" cy="120" fill="var(--dod-sun)" r="30" />
-				<g fill="var(--dod-sun-mark)">
-					<circle cx="1170" cy="112" r="5" />
-					<circle cx="1190" cy="128" r="6" />
+				<g className="game-hero-only">
+					<circle cx="1180" cy="120" fill="var(--dod-sun-halo)" r="60" />
+					<circle cx="1180" cy="120" fill="var(--dod-sun)" r="30" />
+					<g fill="var(--dod-sun-mark)">
+						<circle cx="1170" cy="112" r="5" />
+						<circle cx="1190" cy="128" r="6" />
+					</g>
 				</g>
 
 				{/* The fields inland, and the village with its broken steeple. */}

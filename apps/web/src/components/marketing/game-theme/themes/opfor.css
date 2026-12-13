@@ -177,10 +177,10 @@ html.dark:has([data-game-page="opfor"]),
 	transition: transform 120ms ease-out;
 }
 [data-game-theme="opfor"] .game-button:active {
-	transform: translateY(2px);
 	box-shadow:
 		inset 0 0 0 2px rgb(0 0 0 / 0.18),
 		inset 0 2px 0 rgb(0 0 0 / 0.22);
+	transform: translateY(2px);
 }
 
 /* An ammunition belt: brass rounds on an olive strap. */
@@ -189,11 +189,11 @@ html.dark:has([data-game-page="opfor"]),
 	height: 8px;
 	background:
 		repeating-linear-gradient(
-				to right,
-				var(--opfor-stencil) 0 5px,
-				transparent 5px 9px
-			)
-			center / 100% 4px no-repeat,
+			to right,
+			var(--opfor-stencil) 0 5px,
+			transparent 5px 9px
+		)
+		center / 100% 4px no-repeat,
 		var(--primary);
 	border-radius: 2px;
 }

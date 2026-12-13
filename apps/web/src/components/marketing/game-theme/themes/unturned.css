@@ -47,8 +47,8 @@ html.dark:has([data-game-page="unturned"]),
 
 [data-game-theme="unturned"] {
 	--game-display:
-		var(--font-game-unturned), var(--font-geist-sans, ui-sans-serif),
-		system-ui, sans-serif;
+		var(--font-game-unturned), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
 	--game-sky: linear-gradient(
 		to bottom,
 		var(--background) 0%,
@@ -189,8 +189,8 @@ html.dark:has([data-game-page="unturned"]),
 	background:
 		linear-gradient(var(--primary), var(--primary)) 0 0 / 12px 12px no-repeat,
 		linear-gradient(var(--unt-cube-b), var(--unt-cube-b)) 20px 0 / 12px 12px
-			no-repeat,
+		no-repeat,
 		linear-gradient(var(--unt-cube-c), var(--unt-cube-c)) 40px 0 / 12px 12px
-			no-repeat;
+		no-repeat;
 	border-radius: 2px;
 }

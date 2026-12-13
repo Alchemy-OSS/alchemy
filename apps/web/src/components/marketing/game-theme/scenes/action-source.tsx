@@ -149,8 +149,10 @@ export function ActionSourceScene() {
 				viewBox="0 0 1600 440"
 			>
 				{/* The low sun, or the moon, over the skyline. */}
-				<circle cx="1440" cy="146" fill="var(--as-halo)" r="110" />
-				<circle cx="1440" cy="146" fill="var(--as-sun)" r="46" />
+				<g className="game-hero-only">
+					<circle cx="1440" cy="146" fill="var(--as-halo)" r="110" />
+					<circle cx="1440" cy="146" fill="var(--as-sun)" r="46" />
+				</g>
 				<path d={SKYLINE} fill="var(--as-far)" />
 				<path
 					d="M1016 140l10-18h40l10 18zM1044 122v-34h4v34zM726 150v-20h30v20zM1240 160l5-14h40l5 14z"

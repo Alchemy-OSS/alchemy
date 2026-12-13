@@ -43,11 +43,11 @@ const WIRES = POLES.slice(1)
 
 const SLEEPERS = Array.from(
 	{ length: 100 },
-	(_, index) => `M${index * 16 + 2} ${RAIL + 1}h9v4h-9z`,
+	(_, index) => `M${index * 16 + 2} ${RAIL + 1}h9v4h-9z`
 ).join("");
 const CHEVRONS = Array.from(
 	{ length: 100 },
-	(_, index) => `M${index * 16 + 4} ${BELT + 2}l5 3-5 3`,
+	(_, index) => `M${index * 16 + 4} ${BELT + 2}l5 3-5 3`
 ).join("");
 const ITEMS = Array.from({ length: 37 }, (_, index) => ({
 	kind: index % 3,
@@ -56,7 +56,7 @@ const ITEMS = Array.from({ length: 37 }, (_, index) => ({
 const ITEM_FILL = ["var(--fct-iron)", "var(--fct-copper)", "var(--fct-gear)"];
 const WALL_JOINTS = Array.from(
 	{ length: 13 },
-	(_, index) => `M${1360 + index * 20} 316v20`,
+	(_, index) => `M${1360 + index * 20} 316v20`
 ).join("");
 
 export function FactorioScene() {
@@ -124,13 +124,7 @@ export function FactorioScene() {
 					d="M120 264h120l30 14-150-4zM1490 252h-110l-30 14 140-4z"
 					fill="var(--fct-cliff-top)"
 				/>
-				<ellipse
-					cx="1480"
-					cy="262"
-					fill="var(--fct-creep)"
-					rx="120"
-					ry="9"
-				/>
+				<ellipse cx="1480" cy="262" fill="var(--fct-creep)" rx="120" ry="9" />
 				<Spawner scale={0.55} x={1420} y={264} />
 				<Spawner scale={0.75} x={1520} y={262} />
 				<DeadTree scale={0.7} stroke="var(--fct-tree-far)" x={64} y={276} />
@@ -144,12 +138,7 @@ export function FactorioScene() {
 				<DeadTree scale={0.6} stroke="var(--fct-tree-far)" x={1300} y={270} />
 
 				{/* The embankment, the rail, a signal and the train. */}
-				<rect
-					fill="var(--fct-bank)"
-					height="24"
-					width="1600"
-					y={RAIL - 2}
-				/>
+				<rect fill="var(--fct-bank)" height="24" width="1600" y={RAIL - 2} />
 				<path d={SLEEPERS} fill="var(--fct-sleeper)" />
 				<path d={`M0 ${RAIL}h1600`} stroke="var(--fct-rail)" strokeWidth="3" />
 				<path
@@ -181,7 +170,12 @@ export function FactorioScene() {
 				{POLES.map((x) => (
 					<Pole key={x} x={x} y={GROUND} />
 				))}
-				<path d={WIRES} fill="none" stroke="var(--fct-wire)" strokeWidth="1.5" />
+				<path
+					d={WIRES}
+					fill="none"
+					stroke="var(--fct-wire)"
+					strokeWidth="1.5"
+				/>
 
 				{/* The power block: a pond, a pump, a boiler and two steam engines. */}
 				<path d="M0 354V338h140l12 8-8 8z" fill="var(--fct-water)" />
@@ -202,7 +196,11 @@ export function FactorioScene() {
 						x="186"
 						y="298"
 					/>
-					<path d="M190 328v8M244 328v8" stroke="var(--fct-ink)" strokeWidth="4" />
+					<path
+						d="M190 328v8M244 328v8"
+						stroke="var(--fct-ink)"
+						strokeWidth="4"
+					/>
 					<rect
 						fill="var(--fct-hollow)"
 						height="12"
@@ -237,12 +235,7 @@ export function FactorioScene() {
 							stroke="var(--fct-steel-dark)"
 							strokeWidth="2"
 						/>
-						<circle
-							cx={x + 82}
-							cy="318"
-							fill="var(--fct-steel-dark)"
-							r="17"
-						/>
+						<circle cx={x + 82} cy="318" fill="var(--fct-steel-dark)" r="17" />
 						<path
 							d={`M${x + 70} 318h24M${x + 82} 306v24`}
 							stroke="var(--fct-steel)"
@@ -312,14 +305,12 @@ export function FactorioScene() {
 					<circle cx="1280" cy="306" fill="var(--fct-lab-halo)" r="22" />
 					<path d="M1252 336v-22h56v22z" fill="var(--fct-machine)" />
 					<path d="M1256 314a24 22 0 0 1 48 0z" fill="var(--fct-steel-dark)" />
-					<ellipse
-						cx="1280"
-						cy="306"
-						fill="var(--fct-lab)"
-						rx="10"
-						ry="7"
+					<ellipse cx="1280" cy="306" fill="var(--fct-lab)" rx="10" ry="7" />
+					<path
+						d="M1262 326h36"
+						stroke="var(--fct-machine-dark)"
+						strokeWidth="3"
 					/>
-					<path d="M1262 326h36" stroke="var(--fct-machine-dark)" strokeWidth="3" />
 				</g>
 
 				{/* The turret wall facing the nests. */}
@@ -349,7 +340,12 @@ export function FactorioScene() {
 				<Inserter x={1084} y={352} />
 
 				{/* The belt along the front, loaded with plates and gears. */}
-				<rect fill="var(--fct-belt-side)" height="8" width="1600" y={BELT + 9} />
+				<rect
+					fill="var(--fct-belt-side)"
+					height="8"
+					width="1600"
+					y={BELT + 9}
+				/>
 				<rect fill="var(--fct-belt)" height="10" width="1600" y={BELT} />
 				<path
 					d={CHEVRONS}
@@ -375,7 +371,7 @@ export function FactorioScene() {
 							x={x}
 							y={BELT + 1}
 						/>
-					),
+					)
 				)}
 
 				{/* Lamps along the line. */}
@@ -405,13 +401,7 @@ export function FactorioScene() {
 					<path d="M300 418l12-18 26-6 18 10 8 14zM1080 418l10-14 22-4 14 8 6 10z" />
 				</g>
 				<DeadTree scale={1.3} stroke="var(--fct-tree)" x={34} y={420} />
-				<DeadTree
-					flip
-					scale={1.4}
-					stroke="var(--fct-tree)"
-					x={1574}
-					y={418}
-				/>
+				<DeadTree flip scale={1.4} stroke="var(--fct-tree)" x={1574} y={418} />
 			</svg>
 		</>
 	);

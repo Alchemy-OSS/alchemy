@@ -28,7 +28,8 @@ export function crenels(x: number, y: number, width: number, height = 9) {
 	const gap = (width - 10) / (count - 1);
 	return Array.from(
 		{ length: count },
-		(_, index) => `M${Math.round(x + index * gap)} ${y}v-${height}h10v${height}z`,
+		(_, index) =>
+			`M${Math.round(x + index * gap)} ${y}v-${height}h10v${height}z`
 	).join("");
 }
 
@@ -101,11 +102,7 @@ export function Banner({
 	return (
 		<g transform={`translate(${x} ${y})`}>
 			<path d={`M-10 0h20v${height}l-10-9-10 9z`} fill={fill} />
-			<path
-				d={`M4 0h6v${height}l-6-5z`}
-				fill="var(--chv-ink)"
-				opacity="0.2"
-			/>
+			<path d={`M4 0h6v${height}l-6-5z`} fill="var(--chv-ink)" opacity="0.2" />
 			<rect fill="var(--chv-gold)" height="4" width="24" x="-12" y="-2" />
 		</g>
 	);
@@ -219,11 +216,7 @@ export function Trebuchet({
 				x="-54"
 				y="-82"
 			/>
-			<path
-				d="M-54-70h40M-54-58h40"
-				stroke="var(--chv-iron)"
-				strokeWidth="3"
-			/>
+			<path d="M-54-70h40M-54-58h40" stroke="var(--chv-iron)" strokeWidth="3" />
 			<path
 				d="M-50-12L0-124L50-12M-30-58h60"
 				fill="none"
@@ -280,7 +273,7 @@ export function Tent({
 }) {
 	const half = width / 2;
 	const stripes = TENT_STRIPES.map(
-		([from, to]) => `M0-${height}L${from * half} 0H${to * half}z`,
+		([from, to]) => `M0-${height}L${from * half} 0H${to * half}z`
 	).join("");
 	return (
 		<g transform={`translate(${x} ${y})`}>

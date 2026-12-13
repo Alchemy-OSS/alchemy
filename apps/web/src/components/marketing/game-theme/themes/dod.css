@@ -168,7 +168,6 @@ html.dark:has([data-game-page="dod"]),
 [data-game-theme="dod"] .game-rule {
 	width: 84px;
 	height: 12px;
-	border-radius: 1px;
 	background: linear-gradient(
 		to right,
 		var(--primary) 0 24px,
@@ -177,4 +176,5 @@ html.dark:has([data-game-page="dod"]),
 		var(--dod-sand) 50px 60px,
 		var(--primary) 60px 84px
 	);
+	border-radius: 1px;
 }

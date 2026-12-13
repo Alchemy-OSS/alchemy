@@ -168,11 +168,11 @@ html.dark:has([data-game-page="insurgency"]),
 	height: 11px;
 	background:
 		repeating-linear-gradient(
-				to right,
-				var(--primary) 0 9px,
-				transparent 9px 14px
-			)
-			0 0 / 100% 7px no-repeat,
+			to right,
+			var(--primary) 0 9px,
+			transparent 9px 14px
+		)
+		0 0 / 100% 7px no-repeat,
 		linear-gradient(var(--foreground), var(--foreground)) 0 100% / 100% 4px
-			no-repeat;
+		no-repeat;
 }

@@ -52,7 +52,9 @@ const FRONT = [
 const DUST = floorTiles(90, 7, 10);
 const SAND = floorTiles(46, 19, 10);
 const COPPER =
-	orePatch(16, 3, 4.5, 3, 3) + orePatch(45, 6, 3, 2, 5) + orePatch(2, 6, 2, 1.5, 9);
+	orePatch(16, 3, 4.5, 3, 3) +
+	orePatch(45, 6, 3, 2, 5) +
+	orePatch(2, 6, 2, 1.5, 9);
 const LEAD = orePatch(34, 2, 3.5, 1.6, 11) + orePatch(7, 1, 3, 1.2, 15);
 const TITANIUM = orePatch(36, 6, 3.6, 1.8, 21);
 const COAL = orePatch(42, 1, 2.5, 1, 27) + orePatch(10, 6, 2, 1.4, 33);

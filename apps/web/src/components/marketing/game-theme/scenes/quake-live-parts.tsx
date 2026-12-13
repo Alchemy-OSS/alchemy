@@ -77,15 +77,7 @@ export function Arch({ base, x }: { base: number; x: number }) {
 }
 
 /** A long banner with a notched tail, hung from a bar. */
-export function Banner({
-	h,
-	x,
-	y,
-}: {
-	h: number;
-	x: number;
-	y: number;
-}) {
+export function Banner({ h, x, y }: { h: number; x: number; y: number }) {
 	return (
 		<g>
 			<path d={`M${x - 6} ${y}h44v6h-44z`} fill="var(--ql-metal)" />
@@ -125,7 +117,14 @@ export function Brazier({ x, y }: { x: number; y: number }) {
 export function JumpPad({ x, y }: { x: number; y: number }) {
 	return (
 		<g transform={`translate(${x} ${y})`}>
-			<rect fill="var(--ql-pad-halo)" height="126" rx="30" width="60" x="-30" y="-134" />
+			<rect
+				fill="var(--ql-pad-halo)"
+				height="126"
+				rx="30"
+				width="60"
+				x="-30"
+				y="-134"
+			/>
 			<path d="M-44 0l8-10h72l8 10z" fill="var(--ql-metal-dark)" />
 			<ellipse cy="-10" fill="var(--ql-metal)" rx="38" ry="8" />
 			<ellipse cy="-11" fill="var(--ql-pad)" rx="28" ry="5" />
@@ -143,7 +142,10 @@ export function Pedestal({ x, y }: { x: number; y: number }) {
 	return (
 		<g transform={`translate(${x} ${y})`}>
 			<circle cy="-46" fill="var(--ql-orb-halo)" r="26" />
-			<path d="M-18 0l4-10h28l4 10zM-10-10v-14h20v14z" fill="var(--ql-stone-dark)" />
+			<path
+				d="M-18 0l4-10h28l4 10zM-10-10v-14h20v14z"
+				fill="var(--ql-stone-dark)"
+			/>
 			<path d="M-14-24h28v-4h-28z" fill="var(--ql-stone-light)" />
 			<g className="game-drift">
 				<circle cy="-46" fill="var(--ql-orb)" r="11" />

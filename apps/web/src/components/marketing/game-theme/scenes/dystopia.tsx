@@ -234,8 +234,10 @@ export function DystopiaScene() {
 				viewBox="0 0 1600 440"
 			>
 				{/* A sun or a moon behind the smog. */}
-				<circle cx="1180" cy="170" fill="var(--dys-halo)" r="110" />
-				<circle cx="1180" cy="170" fill="var(--dys-sun)" r="56" />
+				<g className="game-hero-only">
+					<circle cx="1180" cy="170" fill="var(--dys-halo)" r="110" />
+					<circle cx="1180" cy="170" fill="var(--dys-sun)" r="56" />
+				</g>
 				<g fill="var(--dys-haze)">
 					<rect height="6" rx="3" width="260" x="1040" y="176" />
 					<rect height="4" rx="2" width="160" x="1110" y="194" />

@@ -290,10 +290,7 @@ export function FofScene() {
 					d="M0 440v-20q200-12 400 0t400 0 400 0 400 0v20z"
 					fill="var(--fof-ground-dark)"
 				/>
-				<path
-					d="M20 342q0-62 30-64h110q30 2 30 64z"
-					fill="var(--fof-canvas)"
-				/>
+				<path d="M20 342q0-62 30-64h110q30 2 30 64z" fill="var(--fof-canvas)" />
 				<path
 					d={WAGON_HOOPS}
 					stroke="var(--fof-canvas-shade)"
@@ -311,10 +308,7 @@ export function FofScene() {
 					d="M1486 360q15-10 30 0l-4 14-11 8-11-8zM1486 360q-14-2-20-16q10 8 22 10zM1516 360q14-2 20-16q-10 8-22 10z"
 					fill="var(--fof-bone)"
 				/>
-				<path
-					d="M1492 364h6v5h-6zM1504 364h6v5h-6z"
-					fill="var(--fof-front)"
-				/>
+				<path d="M1492 364h6v5h-6zM1504 364h6v5h-6z" fill="var(--fof-front)" />
 			</svg>
 		</>
 	);

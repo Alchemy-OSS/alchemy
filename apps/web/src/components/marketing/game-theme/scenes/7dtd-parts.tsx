@@ -107,7 +107,10 @@ export function Hulk() {
 				d="M1180 420v-26l20-4 22-26h96l26 26 30 6v24z"
 				fill="var(--sdtd-rust)"
 			/>
-			<path d="M1230 388l14-18h30v18zM1284 388v-18h28l16 18z" fill="var(--sdtd-window)" />
+			<path
+				d="M1230 388l14-18h30v18zM1284 388v-18h28l16 18z"
+				fill="var(--sdtd-window)"
+			/>
 			<g fill="var(--sdtd-front)">
 				<circle cx="1220" cy="422" r="15" />
 				<circle cx="1330" cy="422" r="15" />
