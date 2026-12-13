@@ -186,7 +186,9 @@ describe("games off the passed list", () => {
 				variables: new Map(),
 			});
 			expect(isPlaceholderImage(config.image)).toBe(false);
-			if ((template as { runtime: { kind: string } }).runtime.kind !== "steam") {
+			if (
+				(template as { runtime: { kind: string } }).runtime.kind !== "steam"
+			) {
 				// Open-source games run their own official image.
 				expect(config.image).not.toBe(STEAM_RUNNER_IMAGE);
 				continue;
