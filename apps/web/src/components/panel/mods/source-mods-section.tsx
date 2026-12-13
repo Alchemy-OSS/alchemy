@@ -102,7 +102,7 @@ function FrameworkCard({
 					{frameworkDescription(target.framework, game.name)}
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="grid gap-4 py-4">
+			<CardContent className="grid grid-cols-1 gap-4 py-4">
 				<ul className="divide-y">
 					{framework.packages.map((pkg) => {
 						const newer = packageUpdate(pkg);
@@ -262,7 +262,7 @@ function PluginsCard({
 					including plugins you added yourself.
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="grid gap-2 py-4">
+			<CardContent className="grid grid-cols-1 gap-2 py-4">
 				<PluginUpload onChanged={onChanged} plugins={plugins} target={target} />
 				{plugins.length === 0 ? (
 					<p className="py-4 text-center text-muted-foreground text-sm">
@@ -445,7 +445,7 @@ export function SourceModsSection() {
 		>
 			{({ catalog, framework, plugins, reason, target }, isSample) =>
 				target && framework ? (
-					<div className="grid gap-4">
+					<div className="grid grid-cols-1 gap-4">
 						{change ? (
 							<ChangeNotice
 								actions={actions}

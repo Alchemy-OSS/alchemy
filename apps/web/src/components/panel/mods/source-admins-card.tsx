@@ -351,7 +351,7 @@ export function SourceAdminsCard({ target }: { target: SourceModTarget }) {
 					change map. This is separate from who can open this panel.
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="grid gap-4 py-4">
+			<CardContent className="grid grid-cols-1 gap-4 py-4">
 				{query.isError ? (
 					<p className="text-destructive text-sm">
 						{errorMessage(query.error)}

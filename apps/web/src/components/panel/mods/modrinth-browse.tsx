@@ -266,7 +266,7 @@ export function SearchResults({
 				sample={SAMPLE_SEARCH_HITS}
 			>
 				{(hits) => (
-					<ul className="grid gap-3 md:grid-cols-2">
+					<ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
 						{hits.map((hit) => (
 							<SearchResultCard
 								categories={hit.categories}
@@ -295,7 +295,7 @@ export function SearchResults({
 			<p className="py-8 text-center text-muted-foreground text-sm">{empty}</p>
 		);
 	}
-	return <ul className="grid gap-3 md:grid-cols-2">{children}</ul>;
+	return <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">{children}</ul>;
 }
 
 /** "N results, page x of y" with previous and next, when there is more than one page. */

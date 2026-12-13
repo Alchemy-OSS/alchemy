@@ -141,7 +141,7 @@ export function DatapacksSection() {
 		>
 			{({ datapacks, reason, target }, isSample) =>
 				target ? (
-					<div className="grid gap-4">
+					<div className="grid grid-cols-1 gap-4">
 						{changed ? <ReloadNotice onDismiss={dismiss} /> : null}
 						<InstalledDatapacks
 							busy={install.isPending || remove.isPending}

@@ -28,7 +28,7 @@ export default function RouteError({
 			: null;
 	return (
 		<div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-4 px-4 py-24 text-center">
-			<p className="font-mono text-muted-foreground text-sm">Error</p>
+			<p className="text-muted-foreground text-sm">Error</p>
 			<h1 className="font-semibold text-3xl tracking-[-0.04em]">
 				Something went wrong
 			</h1>

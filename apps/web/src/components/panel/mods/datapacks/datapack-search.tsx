@@ -78,7 +78,7 @@ export function DatapackSearch({
 					<span className="font-medium">{target.directory}/</span>.
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="grid gap-4 py-4">
+			<CardContent className="grid grid-cols-1 gap-4 py-4">
 				<SearchToolbar
 					label="datapacks"
 					onSort={paging.onSort}

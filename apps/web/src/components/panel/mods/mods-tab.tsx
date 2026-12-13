@@ -160,7 +160,7 @@ function ModrinthSection() {
 		>
 			{({ target, mods, reason }, isSample) =>
 				target ? (
-					<div className="grid gap-12">
+					<div className="grid grid-cols-1 gap-12">
 						{restartNeeded ? <RestartBanner onDismiss={dismiss} /> : null}
 						<InstalledMods
 							busy={remove.isPending || update.isPending}
@@ -265,7 +265,7 @@ function ModsContent() {
 	const { game } = usePanel();
 	if (game.family === "minecraft-java") {
 		return (
-			<div className="grid gap-12">
+			<div className="grid grid-cols-1 gap-12">
 				<ModrinthSection />
 				<DatapacksSection />
 				<ModpacksSection />
@@ -276,7 +276,7 @@ function ModsContent() {
 	if (supportsSourceMods(game)) {
 		// WorkshopCard renders nothing for a game without Workshop variables.
 		return (
-			<div className="grid gap-4">
+			<div className="grid grid-cols-1 gap-4">
 				<SourceModsSection />
 				<WorkshopCard />
 			</div>

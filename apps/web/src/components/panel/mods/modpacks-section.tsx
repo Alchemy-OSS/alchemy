@@ -202,7 +202,7 @@ export function ModpacksSection() {
 							No modpacks match{query ? ` "${query}"` : ""}.
 						</p>
 					) : (
-						<ul className="grid gap-3 md:grid-cols-2">
+						<ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
 							{hits.map((hit) => (
 								<PackCard
 									current={
@@ -232,7 +232,7 @@ export function ModpacksSection() {
 						: "Install a whole pack in one click. The server is backed up first."}
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="grid gap-4 py-4">
+			<CardContent className="grid grid-cols-1 gap-4 py-4">
 				<Tabs onValueChange={onSource} value={source}>
 					<TabsList aria-label="Modpack source">
 						{sources.map((item) => (

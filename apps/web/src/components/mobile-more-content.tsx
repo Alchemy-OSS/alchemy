@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
 	BookOpen,
 	CreditCard,
+	FileDown,
 	HardDriveUpload,
 	House,
 	KeyRound,
@@ -13,6 +14,7 @@ import {
 	LifeBuoy,
 	LogIn,
 	LogOut,
+	ScrollText,
 	Shield,
 	ShieldCheck,
 	Tag,
@@ -129,6 +131,24 @@ export function MoreContent({
 						>
 							<HardDriveUpload aria-hidden /> SFTP
 						</Link>
+					) : null}
+					{account.data ? (
+						<>
+							<Link
+								aria-current={page(routes.accountAudit)}
+								className={ROW}
+								href={routes.accountAudit}
+							>
+								<ScrollText aria-hidden /> Audit log
+							</Link>
+							<Link
+								aria-current={page(routes.accountData)}
+								className={ROW}
+								href={routes.accountData}
+							>
+								<FileDown aria-hidden /> Data & deletion
+							</Link>
+						</>
 					) : null}
 					{account.data?.isAdmin ? (
 						<Link

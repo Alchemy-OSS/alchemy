@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Security" };
  */
 export default function SecurityPage() {
 	return (
-		<div className="grid gap-12">
+		<div className="grid grid-cols-1 gap-12">
 			<SecuritySections />
 			<TwoFactorCard />
 			<SessionsCard />
