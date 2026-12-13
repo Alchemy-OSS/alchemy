@@ -45,6 +45,8 @@ export const routes = {
 	/** "Forgot password?" (v6 U6). */
 	forgotPassword: FORGOT_PASSWORD_PATH as Route,
 	game: (gameId: string) => `/games/${gameId}` as Route,
+	/** Every game, with search and a genre filter. */
+	games: "/games" as Route,
 	home: "/" as Route,
 	/** Invitation accept page (F5); the token is the last path segment. */
 	invite: (token: string) => `/invite/${encodeURIComponent(token)}` as Route,

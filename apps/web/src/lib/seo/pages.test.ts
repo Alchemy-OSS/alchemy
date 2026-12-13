@@ -13,6 +13,7 @@ import { legalConfig, legalPageView } from "../legal";
 import { DESCRIPTION_MAX, fitText, type PageSeo, TITLE_MAX } from "./metadata";
 import {
 	gameSeo,
+	gamesSeo,
 	homeSeo,
 	legalSeo,
 	plansForGame,
@@ -26,6 +27,7 @@ const FORBIDDEN = /trial|free tier|try (it )?free|for free/i;
 const allPages = (): PageSeo[] => [
 	homeSeo(),
 	pricingSeo(),
+	gamesSeo(),
 	...GAME_LIST.map((game) => gameSeo(game)),
 	SUPPORT_SEO,
 	STATUS_SEO,

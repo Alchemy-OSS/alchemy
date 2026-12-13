@@ -37,7 +37,7 @@ const THEME_CSS = [
 /** A custom property of the dark theme block of one game. */
 function darkThemeValue(gameId: string, name: string): string | undefined {
 	const start = THEME_CSS.indexOf(
-		`html.dark:has([data-game-theme="${gameId}"])`
+		`html.dark:has([data-game-page="${gameId}"])`
 	);
 	if (start === -1) {
 		return;

@@ -5,7 +5,8 @@
 
 /* ---------------------------------------------------------------- tokens */
 
-html:has([data-game-theme="valheim"]) {
+html:has([data-game-page="valheim"]),
+[data-game-card="valheim"] {
 	--background: #eef2f3;
 	--foreground: #0f1c26;
 	--card: #e4eaec;
@@ -24,7 +25,8 @@ html:has([data-game-theme="valheim"]) {
 	--input: #b9c8cf;
 	--ring: #94640f;
 }
-html.dark:has([data-game-theme="valheim"]) {
+html.dark:has([data-game-page="valheim"]),
+.dark [data-game-card="valheim"] {
 	--background: #0b161f;
 	--foreground: #e6edf0;
 	--card: #11202b;

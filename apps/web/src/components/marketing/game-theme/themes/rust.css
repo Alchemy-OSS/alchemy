@@ -3,7 +3,8 @@
  * hour on the coast, night a cold moonrise with the base lit from inside.
  */
 
-html:has([data-game-theme="rust"]) {
+html:has([data-game-page="rust"]),
+[data-game-card="rust"] {
 	--background: #f1ece4;
 	--foreground: #231a14;
 	--card: #e8e1d6;
@@ -22,7 +23,8 @@ html:has([data-game-theme="rust"]) {
 	--input: #c7baa8;
 	--ring: #b0402a;
 }
-html.dark:has([data-game-theme="rust"]) {
+html.dark:has([data-game-page="rust"]),
+.dark [data-game-card="rust"] {
 	--background: #15120f;
 	--foreground: #efe6d8;
 	--card: #1e1a16;

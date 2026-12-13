@@ -7,7 +7,8 @@
 
 /* ---------------------------------------------------------------- tokens */
 
-html:has([data-game-theme="l4d2"]) {
+html:has([data-game-page="l4d2"]),
+[data-game-card="l4d2"] {
 	--background: #eef0e6;
 	--foreground: #1e2414;
 	--card: #e4e8d8;
@@ -26,7 +27,8 @@ html:has([data-game-theme="l4d2"]) {
 	--input: #bec7a9;
 	--ring: #4a6510;
 }
-html.dark:has([data-game-theme="l4d2"]) {
+html.dark:has([data-game-page="l4d2"]),
+.dark [data-game-card="l4d2"] {
 	--background: #0b100b;
 	--foreground: #e6ecd6;
 	--card: #121a11;

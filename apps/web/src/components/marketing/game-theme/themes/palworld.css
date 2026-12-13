@@ -6,7 +6,8 @@
 
 /* ---------------------------------------------------------------- tokens */
 
-html:has([data-game-theme="palworld"]) {
+html:has([data-game-page="palworld"]),
+[data-game-card="palworld"] {
 	--background: #f4fbf9;
 	--foreground: #0f2427;
 	--card: #e8f5f2;
@@ -25,7 +26,8 @@ html:has([data-game-theme="palworld"]) {
 	--input: #b5d6d1;
 	--ring: #087b80;
 }
-html.dark:has([data-game-theme="palworld"]) {
+html.dark:has([data-game-page="palworld"]),
+.dark [data-game-card="palworld"] {
 	--background: #0a181c;
 	--foreground: #e9f4f1;
 	--card: #10232a;

@@ -7,7 +7,8 @@
 
 /* ---------------------------------------------------------------- tokens */
 
-html:has([data-game-theme="satisfactory"]) {
+html:has([data-game-page="satisfactory"]),
+[data-game-card="satisfactory"] {
 	--background: #f3f6f1;
 	--foreground: #13201e;
 	--card: #e9efe8;
@@ -26,7 +27,8 @@ html:has([data-game-theme="satisfactory"]) {
 	--input: #bccbc0;
 	--ring: #b8520c;
 }
-html.dark:has([data-game-theme="satisfactory"]) {
+html.dark:has([data-game-page="satisfactory"]),
+.dark [data-game-card="satisfactory"] {
 	--background: #0a1416;
 	--foreground: #e2eeea;
 	--card: #101e20;

@@ -6,7 +6,8 @@
 
 /* ---------------------------------------------------------------- tokens */
 
-html:has([data-game-theme="gmod"]) {
+html:has([data-game-page="gmod"]),
+[data-game-card="gmod"] {
 	--background: #f5faff;
 	--foreground: #0c1c2e;
 	--card: #e9f3fd;
@@ -25,7 +26,8 @@ html:has([data-game-theme="gmod"]) {
 	--input: #b9d2ea;
 	--ring: #0a72d6;
 }
-html.dark:has([data-game-theme="gmod"]) {
+html.dark:has([data-game-page="gmod"]),
+.dark [data-game-card="gmod"] {
 	--background: #071224;
 	--foreground: #e6f0fb;
 	--card: #0d1c33;

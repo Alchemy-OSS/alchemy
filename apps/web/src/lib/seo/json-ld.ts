@@ -166,7 +166,7 @@ export interface Crumb {
 export function gameBreadcrumbs(game: Pick<GameDefinition, "id" | "name">) {
 	return [
 		{ label: "Home", path: routes.home },
-		{ label: "Games", path: `${routes.home}#games` },
+		{ label: "Games", path: routes.games },
 		{ label: game.name, path: routes.game(game.id) },
 	] as const satisfies readonly Crumb[];
 }

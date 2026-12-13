@@ -18,6 +18,7 @@ export function publicPages(): { path: string; priority: number }[] {
 	return [
 		{ path: routes.home, priority: 1 },
 		{ path: routes.pricing, priority: 0.9 },
+		{ path: routes.games, priority: 0.9 },
 		...OFFERED_GAME_LIST.map((game) => ({
 			path: routes.game(game.id),
 			priority: 0.8,

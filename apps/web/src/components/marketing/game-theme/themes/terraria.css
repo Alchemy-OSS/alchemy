@@ -6,7 +6,8 @@
 
 /* ---------------------------------------------------------------- tokens */
 
-html:has([data-game-theme="terraria"]) {
+html:has([data-game-page="terraria"]),
+[data-game-card="terraria"] {
 	--background: #f3f8fd;
 	--foreground: #14202d;
 	--card: #e8f1fa;
@@ -25,7 +26,8 @@ html:has([data-game-theme="terraria"]) {
 	--input: #bacde0;
 	--ring: #b0501c;
 }
-html.dark:has([data-game-theme="terraria"]) {
+html.dark:has([data-game-page="terraria"]),
+.dark [data-game-card="terraria"] {
 	--background: #0a0f1d;
 	--foreground: #e6ecf6;
 	--card: #111a2d;

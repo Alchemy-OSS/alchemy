@@ -131,6 +131,26 @@ export function pricingSeo(
 	};
 }
 
+/** The games index: every game with search and a genre filter. */
+export function gamesSeo(
+	plans: readonly Plan[] = SELLABLE_PLAN_LIST,
+	games: readonly GameDefinition[] = OFFERED_GAME_LIST
+): PageSeo {
+	const cents = lowestMonthlyCents(plans);
+	const price = cents === null ? "" : ` from ${formatCents(cents)}/mo`;
+	return {
+		description: fitText(
+			[
+				`Dedicated servers for ${games.length} games${price}: ${shortGameNamesSentence(games)}. Search by name or filter by genre.`,
+				`Dedicated servers for ${games.length} games${price}. Search by name or filter by genre, each server on its own machine.`,
+			],
+			DESCRIPTION_MAX
+		),
+		path: routes.games,
+		title: withSuffix(`Game Server Hosting for ${games.length} Games`),
+	};
+}
+
 export const SUPPORT_SEO: PageSeo = {
 	description: `Get help with your ${SITE_NAME} game server: contact support, check platform status and fix common problems.`,
 	path: routes.support,

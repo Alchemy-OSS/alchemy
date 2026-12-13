@@ -7,7 +7,8 @@
 
 /* ---------------------------------------------------------------- tokens */
 
-html:has([data-game-theme="project-zomboid"]) {
+html:has([data-game-page="project-zomboid"]),
+[data-game-card="project-zomboid"] {
 	--background: #f1ede3;
 	--foreground: #1f1d18;
 	--card: #e8e3d6;
@@ -26,7 +27,8 @@ html:has([data-game-theme="project-zomboid"]) {
 	--input: #c5bca6;
 	--ring: #2f6467;
 }
-html.dark:has([data-game-theme="project-zomboid"]) {
+html.dark:has([data-game-page="project-zomboid"]),
+.dark [data-game-card="project-zomboid"] {
 	--background: #101417;
 	--foreground: #ebe6da;
 	--card: #181d21;

@@ -8,7 +8,8 @@
 
 /* ---------------------------------------------------------------- tokens */
 
-html:has([data-game-theme="minecraft-java"]) {
+html:has([data-game-page="minecraft-java"]),
+[data-game-card="minecraft-java"] {
 	--background: #f6f8ef;
 	--foreground: #1c2415;
 	--card: #eef2e3;
@@ -27,7 +28,8 @@ html:has([data-game-theme="minecraft-java"]) {
 	--input: #c6d1b2;
 	--ring: #3f7d2a;
 }
-html.dark:has([data-game-theme="minecraft-java"]) {
+html.dark:has([data-game-page="minecraft-java"]),
+.dark [data-game-card="minecraft-java"] {
 	--background: #0d120b;
 	--foreground: #e8efdd;
 	--card: #151c11;
@@ -47,7 +49,8 @@ html.dark:has([data-game-theme="minecraft-java"]) {
 	--ring: #77c247;
 }
 
-html:has([data-game-theme="minecraft-bedrock"]) {
+html:has([data-game-page="minecraft-bedrock"]),
+[data-game-card="minecraft-bedrock"] {
 	--background: #f1f8f8;
 	--foreground: #0f2629;
 	--card: #e6f1f1;
@@ -66,7 +69,8 @@ html:has([data-game-theme="minecraft-bedrock"]) {
 	--input: #bcd4d6;
 	--ring: #0f7d83;
 }
-html.dark:has([data-game-theme="minecraft-bedrock"]) {
+html.dark:has([data-game-page="minecraft-bedrock"]),
+.dark [data-game-card="minecraft-bedrock"] {
 	--background: #07161a;
 	--foreground: #dff1f1;
 	--card: #0e2227;
@@ -86,7 +90,8 @@ html.dark:has([data-game-theme="minecraft-bedrock"]) {
 	--ring: #48d2ca;
 }
 
-html:has([data-game-theme="cs2"]) {
+html:has([data-game-page="cs2"]),
+[data-game-card="cs2"] {
 	--background: #f1f3f6;
 	--foreground: #0e1726;
 	--card: #e8ebf0;
@@ -105,7 +110,8 @@ html:has([data-game-theme="cs2"]) {
 	--input: #c3cbd8;
 	--ring: #0e1726;
 }
-html.dark:has([data-game-theme="cs2"]) {
+html.dark:has([data-game-page="cs2"]),
+.dark [data-game-card="cs2"] {
 	--background: #0a111c;
 	--foreground: #e7ecf3;
 	--card: #101a29;
@@ -125,7 +131,8 @@ html.dark:has([data-game-theme="cs2"]) {
 	--ring: #f0a934;
 }
 
-html:has([data-game-theme="tf2"]) {
+html:has([data-game-page="tf2"]),
+[data-game-card="tf2"] {
 	--background: #f2e7cf;
 	--foreground: #352d27;
 	--card: #eadcbf;
@@ -144,7 +151,8 @@ html:has([data-game-theme="tf2"]) {
 	--input: #c9b68f;
 	--ring: #b03a34;
 }
-html.dark:has([data-game-theme="tf2"]) {
+html.dark:has([data-game-page="tf2"]),
+.dark [data-game-card="tf2"] {
 	--background: #27221f;
 	--foreground: #efe2c6;
 	--card: #312a26;

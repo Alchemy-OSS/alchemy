@@ -151,6 +151,7 @@ export default async function GamePage({
 			<div
 				className={theme?.fontClass}
 				data-game-theme={theme ? game.id : undefined}
+				data-game-page={theme ? game.id : undefined}
 			>
 				{theme ? (
 					<div className="game-hero">

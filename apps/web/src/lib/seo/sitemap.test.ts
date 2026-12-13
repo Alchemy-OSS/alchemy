@@ -37,6 +37,7 @@ describe("sitemap when the site may be indexed", () => {
 		const expected = [
 			"/",
 			"/pricing",
+			"/games",
 			"/support",
 			"/status",
 			"/brand",

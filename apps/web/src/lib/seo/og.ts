@@ -49,7 +49,7 @@ export const ROOT_OG_COLORS: OgColors = {
  * `components/marketing/game-theme/game-theme.css` and the per-game files in
  * its `themes/` folder (`--background`, `--foreground`, `--primary`,
  * `--muted-foreground` under
- * `html.dark:has([data-game-theme="<id>"])`). CSS cannot be read by the image
+ * `html.dark:has([data-game-page="<id>"])`). CSS cannot be read by the image
  * renderer, so the values live here too; a test fails when the two drift. A
  * game without a theme uses the root colours.
  */

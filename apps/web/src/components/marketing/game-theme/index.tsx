@@ -1,5 +1,4 @@
 import type { GameId } from "@alchemy/shared/games";
-import type { ReactNode } from "react";
 
 import { BadlandsScene } from "./badlands-scene";
 import { BayouScene } from "./bayou-scene";
@@ -24,6 +23,7 @@ import { IslandScene } from "./island-scene";
 import { PixelScene } from "./pixel-scene";
 import { SandboxScene } from "./sandbox-scene";
 import { SuburbScene } from "./suburb-scene";
+import type { GameTheme } from "./types";
 import { WastelandScene } from "./wasteland-scene";
 
 import "./game-theme.css";
@@ -38,12 +38,7 @@ import "./themes/valheim.css";
 import "./game-theme-games.css";
 import "./game-theme-motion.css";
 
-export interface GameTheme {
-	/** Class that makes the theme's display face available as a CSS variable. */
-	fontClass: string;
-	/** The illustrated backdrop of the first screen. */
-	scene: () => ReactNode;
-}
+export type { GameTheme } from "./types";
 
 /**
  * Games whose theme is drawn here. The ids of the eight newer games are
