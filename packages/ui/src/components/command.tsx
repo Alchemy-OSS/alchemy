@@ -70,7 +70,7 @@ function CommandInput({
 	...props
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
 	return (
-		<div className="border-b pb-0" data-slot="command-input-wrapper">
+		<div data-slot="command-input-wrapper">
 			<InputGroup className="h-8 shadow-none!*:data-[slot=input-group-addon]:pl-2!">
 				<CommandPrimitive.Input
 					className={cn(
@@ -139,7 +139,7 @@ function CommandSeparator({
 }: React.ComponentProps<typeof CommandPrimitive.Separator>) {
 	return (
 		<CommandPrimitive.Separator
-			className={cn("-mx-1 h-px bg-border", className)}
+			className={cn("h-2", className)}
 			data-slot="command-separator"
 			{...props}
 		/>

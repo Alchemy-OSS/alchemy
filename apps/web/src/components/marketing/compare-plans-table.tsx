@@ -66,7 +66,7 @@ export function ComparePlansTable({
 					</button>
 				))}
 			</fieldset>
-			<Table className="lg:table-fixed">
+			<Table className="lg:table-fixed" striped>
 				<TableHeader>
 					<TableRow>
 						<TableHead className="w-[45%] text-muted-foreground md:w-auto lg:w-56">

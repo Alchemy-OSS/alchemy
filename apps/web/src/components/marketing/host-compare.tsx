@@ -58,8 +58,12 @@ const TOGGLE_ON = "bg-foreground text-background";
 const TOGGLE_OFF =
 	"text-muted-foreground hover:bg-subtle hover:text-foreground";
 
-/** First column stays put while the host columns scroll on phones. */
-const STICKY_CELL = "sticky left-0 z-10 bg-background";
+/**
+ * First column stays put while the host columns scroll on phones. It is
+ * opaque, so on striped rows it carries the stripe as a solid colour.
+ */
+const STICKY_CELL =
+	"sticky left-0 z-10 bg-background [tbody>tr:nth-child(odd)>&]:bg-[color-mix(in_srgb,var(--foreground)_3%,var(--background))]";
 
 function hoursLabel(hours: CompareHours): string {
 	if (hours === 24) {
@@ -233,7 +237,7 @@ export function HostCompare() {
 			</p>
 
 			<h3 className="mt-14 mb-4 font-medium text-[15px]">What you get</h3>
-			<Table className="min-w-[720px]">
+			<Table className="min-w-[720px]" striped>
 				<TableHeader>
 					<TableRow>
 						<TableHead className={cn(STICKY_CELL, "min-w-52")}>

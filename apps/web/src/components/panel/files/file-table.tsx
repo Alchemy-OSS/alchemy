@@ -52,8 +52,8 @@ export interface FileTableHandlers {
 }
 
 /** Stuck below the 44px tab strip. */
-const STICKY_HEADER = "sticky top-[44px] z-20 bg-card [&_tr]:border-0";
-const CELL = "py-2 sm:py-1.5";
+const STICKY_HEADER = "sticky top-[44px] z-20 bg-card";
+const CELL = "py-2.5 sm:py-2";
 const INTERACTIVE = "button, a, input, [role=checkbox], [role=menuitem]";
 
 function SortHeader({
@@ -373,9 +373,9 @@ export function FileTable({
 	return (
 		// Not the kit's <Table>: its scroll wrapper would stop the header from
 		// sticking to the page. Hidden columns keep the table inside a phone.
-		<table className="w-full caption-bottom text-[13px] [&_tr]:border-border/50">
+		<table className="w-full caption-bottom text-[13px]">
 			<TableHeader className={STICKY_HEADER}>
-				<TableRow className="border-0 hover:bg-transparent">
+				<TableRow>
 					<TableHead className="h-8 w-8">
 						<Checkbox
 							aria-label="Select all"

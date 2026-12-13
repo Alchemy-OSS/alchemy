@@ -3,13 +3,25 @@
 import { cn } from "cn";
 import type * as React from "react";
 
+/**
+ * Rows are told apart by spacing and fills, never by lines: a soft fill
+ * under the pointer, and a soft fill on every other row when `striped`.
+ */
+const ROW_ENDS =
+	"[&_tbody_tr>*:first-child]:rounded-l-lg [&_tbody_tr>*:last-child]:rounded-r-lg";
+const STRIPES =
+	"[&_tbody_tr:nth-child(n):hover]:bg-foreground/[0.06] [&_tbody_tr:nth-child(odd)]:bg-foreground/[0.03]";
+
 function Table({
 	className,
 	containerClassName,
+	striped = false,
 	...props
 }: React.ComponentProps<"table"> & {
 	/** For the scroll wrapper, such as a card fill with rounded corners. */
 	containerClassName?: string;
+	/** A soft fill on every other row, for wide tables that are read across. */
+	striped?: boolean;
 }) {
 	return (
 		<div
@@ -17,7 +29,12 @@ function Table({
 			data-slot="table-container"
 		>
 			<table
-				className={cn("w-full caption-bottom text-[13px]", className)}
+				className={cn(
+					"w-full caption-bottom text-[13px]",
+					ROW_ENDS,
+					striped && STRIPES,
+					className
+				)}
 				data-slot="table"
 				{...props}
 			/>
@@ -28,7 +45,7 @@ function Table({
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
 	return (
 		<thead
-			className={cn("[&_tr]:border-b-0", className)}
+			className={cn("[&_tr:hover]:bg-transparent", className)}
 			data-slot="table-header"
 			{...props}
 		/>
@@ -36,22 +53,13 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
 }
 
 function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
-	return (
-		<tbody
-			className={cn("[&_tr:last-child]:border-0", className)}
-			data-slot="table-body"
-			{...props}
-		/>
-	);
+	return <tbody className={className} data-slot="table-body" {...props} />;
 }
 
 function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
 	return (
 		<tfoot
-			className={cn(
-				"border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
-				className
-			)}
+			className={cn("bg-muted/50 font-medium", className)}
 			data-slot="table-footer"
 			{...props}
 		/>
@@ -62,7 +70,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 	return (
 		<tr
 			className={cn(
-				"border-b transition-colors hover:bg-foreground/[0.03] has-aria-expanded:bg-foreground/[0.03] data-[state=selected]:bg-foreground/[0.05]",
+				"transition-colors hover:bg-foreground/[0.03] has-aria-expanded:bg-foreground/[0.03] data-[state=selected]:bg-foreground/[0.05]",
 				className
 			)}
 			data-slot="table-row"
@@ -88,7 +96,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
 	return (
 		<td
 			className={cn(
-				"whitespace-nowrap px-3 py-2.5 align-middle [&:has([role=checkbox])]:pr-0",
+				"whitespace-nowrap px-3 py-3 align-middle [&:has([role=checkbox])]:pr-0",
 				className
 			)}
 			data-slot="table-cell"

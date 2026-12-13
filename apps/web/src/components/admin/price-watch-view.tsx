@@ -143,7 +143,7 @@ function ItemsTable({ view }: { view: PriceWatchAdmin }) {
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
-				<Table>
+				<Table striped>
 					<TableHeader>
 						<TableRow>
 							<TableHead>Item</TableHead>
@@ -214,7 +214,7 @@ function VersionsTable({ versions }: { versions: PriceBookVersionDto[] }) {
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
-				<Table>
+				<Table striped>
 					<TableHeader>
 						<TableRow>
 							<TableHead>Version</TableHead>
