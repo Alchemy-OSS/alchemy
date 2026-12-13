@@ -193,6 +193,6 @@ Claude, Cursor, Codex and other agents can run Alchemy servers for you:
   `ALCHEMY_API_URL` in its settings. Read-only until you set
   `ALCHEMY_MCP_ACTIONS=1`. The **Connect an AI agent** card under Account,
   API keys has the config for each client.
-- Agent Skills in [skills/](skills/README.md): `npx skills add amajorai/alchemy`.
+- Agent Skills in [skills/](skills/README.md): `npx skills add Alchemy-OSS/alchemy`.
 - Docs for agents: [AI agents](apps/fumadocs/content/docs/ai-agents/index.mdx),
   `/llms.txt` and the agent setup guide `/setup.md` on the docs site.
