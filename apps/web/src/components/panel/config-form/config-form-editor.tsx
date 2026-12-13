@@ -358,7 +358,7 @@ export function ConfigFormEditor({
 				>
 					<ArrowLeft />
 				</Button>
-				<div className="min-w-0 flex-1">
+				<div className="min-w-0 grow basis-[calc(100%-3rem)] sm:basis-0">
 					<div className="truncate font-medium text-sm">{schema.title}</div>
 					<div className="truncate text-muted-foreground text-xs">/{path}</div>
 				</div>
@@ -370,7 +370,7 @@ export function ConfigFormEditor({
 						</Badge>
 					) : null}
 				</div>
-				<div className="flex items-center gap-1">
+				<div className="ml-auto flex items-center gap-1">
 					<div className="flex rounded-md border p-0.5">
 						<Button
 							aria-pressed={view === "form"}
