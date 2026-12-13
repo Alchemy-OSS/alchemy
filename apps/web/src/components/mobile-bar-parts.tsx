@@ -45,5 +45,5 @@ export function BarItemBody({
 }
 
 export function SheetDivider() {
-	return <div className="mx-2 my-2 border-t" />;
+	return <div aria-hidden className="h-4" />;
 }
