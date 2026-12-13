@@ -22,6 +22,13 @@ const config = {
         permanent: true,
         source: "/docs/api/explorer/:tag/:route*",
       },
+      // The Agent Skills page returns once the skills are in the public
+      // repository; until then old links land on the AI agents overview.
+      {
+        destination: "/docs/ai-agents",
+        permanent: false,
+        source: "/docs/ai-agents/skills",
+      },
     ];
   },
 };

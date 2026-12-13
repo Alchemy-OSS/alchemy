@@ -59,13 +59,12 @@ describe("llms.txt head", () => {
     );
   });
 
-  test("links the setup guide, MCP, SDK, OpenAPI and skills pages", () => {
+  test("links the setup guide, MCP, SDK and OpenAPI pages", () => {
     for (const url of [
       "/setup.md",
       "/docs/ai-agents/mcp",
       "/docs/ai-agents#sdk-and-cli",
       "/docs/api/api-keys#openapi",
-      "/docs/ai-agents/skills",
     ]) {
       expect(text).toContain(`](${url})`);
     }

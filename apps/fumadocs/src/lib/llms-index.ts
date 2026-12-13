@@ -1,7 +1,7 @@
 /**
  * The head of `/llms.txt` (https://llmstxt.org): a title, a one-paragraph
  * summary of the product, then the links an agent needs first (setup guide,
- * MCP server, SDK, OpenAPI, skills, Markdown pages), then the page list that
+ * MCP server, SDK, OpenAPI, Markdown pages), then the page list that
  * Fumadocs builds from the docs tree.
  *
  * Prices are never written here: agents read them from the plans page or the
@@ -51,12 +51,6 @@ export const LLMS_AGENT_LINKS: readonly {
       "GET /api/openapi.json on the API address: an OpenAPI 3.1 document of every public route, no sign-in needed.",
     title: "OpenAPI document",
     url: "/docs/api/api-keys#openapi",
-  },
-  {
-    description:
-      "Agent Skills in the skills/ folder of the Alchemy repository, and how to install them.",
-    title: "Agent Skills",
-    url: "/docs/ai-agents/skills",
   },
   {
     description:
