@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "API keys" };
 
 export default function ApiKeysPage() {
 	return (
-		<div className="grid gap-12">
+		<div className="grid grid-cols-1 gap-12">
 			<ApiKeysView />
 			<ConnectAgentCard />
 		</div>

@@ -73,7 +73,7 @@ function SessionItem({
 						</span>
 					) : null}
 				</p>
-				<p className="text-muted-foreground text-xs">
+				<p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
 					<span className="tabular-nums">{row.ip}</span>
 					{" · "}
 					{row.current ? (
@@ -227,7 +227,7 @@ export function SessionsCard() {
 					then change your password.
 				</CardDescription>
 				{others > 0 ? (
-					<CardAction>
+					<CardAction className="max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-3 max-sm:justify-self-start max-sm:pt-2">
 						<Button
 							disabled={revokeOthers.isPending}
 							onClick={openConfirm}
