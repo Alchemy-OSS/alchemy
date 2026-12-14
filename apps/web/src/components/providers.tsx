@@ -10,6 +10,7 @@ import { makeQueryClient } from "@/lib/query-client";
 import { TOAST_MOBILE_OFFSET, TOAST_OFFSET } from "@/lib/toast-offset";
 
 import { BuildWatcher } from "./build-watcher";
+import { ErrorReporter } from "./error-reporter";
 import { SiteSkullet } from "./skullet";
 import { ThemeProvider } from "./theme-provider";
 
@@ -42,6 +43,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 					<SiteSkullet>{children}</SiteSkullet>
 					<AppToaster />
 					<BuildWatcher />
+					<ErrorReporter />
 				</TooltipProvider>
 			</QueryClientProvider>
 		</ThemeProvider>

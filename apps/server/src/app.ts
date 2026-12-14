@@ -5,6 +5,11 @@ import {
 } from "@alchemy/shared/api";
 import { API_KEY_HEADER } from "@alchemy/shared/api-keys";
 import { gateOpen, type ReleaseGate } from "@alchemy/shared/release";
+import {
+	REQUEST_ID_HEADER,
+	scrubSecrets,
+	shortErrorId,
+} from "@alchemy/shared/tracing";
 import type { BetterAuthInstance } from "evlog/better-auth";
 import { createAuthMiddleware } from "evlog/better-auth";
 import { createFsDrain } from "evlog/fs";
@@ -16,11 +21,15 @@ import {
 	clientCapabilitiesFrom,
 	runWithClientCapabilities,
 } from "./lib/client-capabilities";
+import { BUILD_SHA } from "./lib/build-info";
 import { clientIp } from "./lib/client-ip";
 import { errorBody, toApiHttpError } from "./lib/errors";
 import { compressJson, serverTiming, timed } from "./lib/http-speed";
 import { activeLogDrain, composeDrains } from "./lib/log-drains";
 import { createLogger } from "./lib/logger";
+import { setRequestUser } from "./lib/request-context";
+import { requestId } from "./lib/request-id";
+import { enrichRequestEvent, redactSecretPath } from "./lib/request-log";
 import { lookupSession } from "./lib/request-session";
 import { findApiRoute } from "./lib/route-registry";
 import { signupsPausedGuard } from "./lib/signups-paused";
@@ -33,6 +42,7 @@ import { createBackupExcludeRoutes } from "./routes/backup-exclude";
 import { createBackupStorageRoutes } from "./routes/backup-storage";
 import { createBackupRoutes } from "./routes/backups";
 import { createCatalogRoutes } from "./routes/catalog";
+import { createClientErrorRoutes } from "./routes/client-errors";
 import { createCrashRoutes } from "./routes/crashes";
 import { createDatabaseRoutes } from "./routes/databases";
 import { createDatapackRoutes } from "./routes/datapacks";
@@ -148,18 +158,6 @@ const METRICS_AREAS = [
 	"/api",
 ] as const;
 
-/** Path segments that carry a live secret (password reset / invite tokens). */
-const SECRET_PATH = /^(\/api\/auth\/reset-password|\/api\/invites)\/[^/]+/;
-
-/**
- * v6: replace the token in secret-bearing paths before an event reaches the
- * journal or any log drain (`/api/invites/<token>/accept` →
- * `/api/invites/[redacted]/accept`).
- */
-export function redactSecretPath(path: string): string {
-	return path.replace(SECRET_PATH, "$1/[redacted]");
-}
-
 /** Build the Hono application (no side effects; boot lives in index.ts). */
 export function createApp(deps: AppDeps) {
 	const { auth, config } = deps;
@@ -167,14 +165,25 @@ export function createApp(deps: AppDeps) {
 	const app = new Hono<AppEnv>();
 	const nativeProtocols = allowedNativeProtocols(config);
 
+	// Every request has an id first (`x-request-id`, returned in the answer
+	// and on every log line of the request).
+	app.use("*", requestId());
+
 	app.onError((error, c) => {
 		const http = toApiHttpError(error);
 		if (http.status >= 500 && http.code === "internal") {
+			const id = c.get("requestId");
+			const message = error instanceof Error ? error.message : String(error);
+			const stack = error instanceof Error ? error.stack : undefined;
 			log.error("unhandled error", {
-				error: error instanceof Error ? error.message : String(error),
+				buildSha: BUILD_SHA,
+				error: scrubSecrets(message),
+				errorId: id ? shortErrorId(id) : undefined,
 				method: c.req.method,
 				path: redactSecretPath(c.req.path),
-				stack: error instanceof Error ? error.stack : undefined,
+				requestId: id,
+				stack: stack ? scrubSecrets(stack) : undefined,
+				userAgent: c.req.header("user-agent")?.slice(0, 300),
 			});
 		}
 		if (http.status === 429) {
@@ -255,14 +264,7 @@ export function createApp(deps: AppDeps) {
 					? undefined
 					: composeDrains(createFsDrain(), activeLogDrain()),
 			// Runs before the journal output and every drain (global or not).
-			enrich: (ctx) => {
-				if (typeof ctx.event.path === "string") {
-					ctx.event.path = redactSecretPath(ctx.event.path);
-				}
-				if (ctx.request?.path) {
-					ctx.request.path = redactSecretPath(ctx.request.path);
-				}
-			},
+			enrich: enrichRequestEvent,
 		})
 	);
 	// evlog's user identification reads the request's one shared session
@@ -292,7 +294,8 @@ export function createApp(deps: AppDeps) {
 					"/agent/**",
 					"/internal/**",
 				],
-				maskEmail: true,
+				// The user id only: no email, name or image in logs.
+				fields: ["id"],
 			}
 		);
 	const identifyUser = identifier(false);
@@ -307,6 +310,8 @@ export function createApp(deps: AppDeps) {
 			await timed(c, "auth", () =>
 				identify(c.get("log"), c.req.raw.headers, c.req.path)
 			);
+			const identified = c.get("log").getContext().userId;
+			setRequestUser(typeof identified === "string" ? identified : undefined);
 		}
 		await next();
 	});
@@ -318,6 +323,7 @@ export function createApp(deps: AppDeps) {
 				"Authorization",
 				API_KEY_HEADER,
 				CLIENT_CAPABILITIES_HEADER,
+				REQUEST_ID_HEADER,
 			],
 			allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 			credentials: true,
@@ -326,6 +332,7 @@ export function createApp(deps: AppDeps) {
 				"Content-Length",
 				"Retry-After",
 				"X-File-Size",
+				REQUEST_ID_HEADER,
 				"set-auth-token",
 			],
 			// Browsers cache a preflight per URL; 2 h is the most Chrome honours.
@@ -405,6 +412,8 @@ export function createApp(deps: AppDeps) {
 	app.route("/api/catalog", createCatalogRoutes(deps));
 	// v5: plan stock, waitlist, legal index (public); e2e seams (tests only).
 	app.route("/", createPlatformRoutes(deps));
+	// Errors the web app reports (error ids, stacks) go to the logs.
+	app.route("/", createClientErrorRoutes(deps));
 	app.route("/", createE2eRoutes(deps));
 	app.route("/", createOpenApiRoutes(config));
 	// v6 L12: public platform status.

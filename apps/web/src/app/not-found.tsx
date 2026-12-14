@@ -3,6 +3,7 @@ import { cn } from "@alchemy/ui/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { NotFoundReference } from "@/components/not-found-reference";
 import { routes } from "@/lib/routes";
 import { NO_INDEX } from "@/lib/site";
 
@@ -18,6 +19,7 @@ export default function NotFound() {
 			<p className="text-muted-foreground">
 				The link may be broken, or the page was moved.
 			</p>
+			<NotFoundReference />
 			<div className="mt-4 flex flex-wrap justify-center gap-2">
 				<Link className={cn(buttonVariants())} href={routes.home}>
 					Go home

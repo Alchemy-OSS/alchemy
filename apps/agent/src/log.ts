@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
 const LEVEL_ORDER: Record<LogLevel, number> = {
@@ -20,6 +22,50 @@ export function registerSecret(secret: string): void {
 	if (secret.length >= 4) {
 		secrets.add(secret);
 	}
+}
+
+/** Per-operation ids shown on every line logged inside `runWithOperation`. */
+export interface OperationContext {
+	/** RPC frame id from the control plane. */
+	op?: string;
+	/** API request id (`x-request-id`) that caused the operation. */
+	requestId?: string;
+}
+
+const operation = new AsyncLocalStorage<OperationContext>();
+const identity: { nodeId?: string; serverId?: string } = {};
+
+/** Set the node and server ids that prefix every log line. */
+export function setLogIdentity(next: {
+	nodeId?: string;
+	serverId?: string;
+}): void {
+	identity.nodeId = next.nodeId;
+	identity.serverId = next.serverId;
+}
+
+/** Run `fn` so every log line inside it carries the operation ids. */
+export function runWithOperation<T>(context: OperationContext, fn: () => T): T {
+	return operation.run(context, fn);
+}
+
+/** The `node= server= op= req=` tag for a log line (empty if nothing set). */
+export function traceTag(): string {
+	const ctx = operation.getStore();
+	const parts: string[] = [];
+	if (identity.nodeId) {
+		parts.push(`node=${identity.nodeId}`);
+	}
+	if (identity.serverId) {
+		parts.push(`server=${identity.serverId}`);
+	}
+	if (ctx?.op) {
+		parts.push(`op=${ctx.op}`);
+	}
+	if (ctx?.requestId) {
+		parts.push(`req=${ctx.requestId}`);
+	}
+	return parts.length > 0 ? ` ${parts.join(" ")}` : "";
 }
 
 function redact(text: string): string {
@@ -64,7 +110,7 @@ function write(
 		return;
 	}
 	const line = redact(
-		`${new Date().toISOString()} ${level.toUpperCase().padEnd(5)} [${scope}] ${message}${formatExtra(extra)}`
+		`${new Date().toISOString()} ${level.toUpperCase().padEnd(5)} [${scope}]${traceTag()} ${message}${formatExtra(extra)}`
 	);
 	if (level === "error" || level === "warn") {
 		process.stderr.write(`${line}\n`);

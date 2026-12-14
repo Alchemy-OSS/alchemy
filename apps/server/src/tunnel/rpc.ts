@@ -8,6 +8,8 @@ import {
 	type RpcResult,
 } from "@alchemy/shared/protocol";
 
+import { currentRequestId } from "../lib/request-context";
+
 /** Error raised by tunnel RPCs; `code` maps onto an HTTP status (see lib/errors.ts). */
 export class RpcError extends Error {
 	readonly code: RpcErrorCode;
@@ -152,8 +154,16 @@ export class RpcClient {
 				timer,
 			});
 			try {
+				// The request that made the call rides along, so the agent's log
+				// lines carry the same id (omitted outside a request).
 				this.sink.send(
-					JSON.stringify({ id, method, params: parsed.data, type: "rpc" })
+					JSON.stringify({
+						id,
+						method,
+						params: parsed.data,
+						requestId: currentRequestId(),
+						type: "rpc",
+					})
 				);
 			} catch (error) {
 				clearTimeout(timer);

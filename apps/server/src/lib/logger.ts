@@ -1,5 +1,7 @@
 import { log } from "evlog";
 
+import { traceFields } from "./request-context";
+
 type Fields = Record<string, unknown>;
 
 /** Structured background logger (outside of request scope) built on evlog wide events. */
@@ -11,9 +13,11 @@ export interface Logger {
 }
 
 export function createLogger(scope: string): Logger {
+	// Inside a request the line carries its request id (and user id).
 	const event = (message: string, fields?: Fields) => ({
 		message,
 		scope,
+		...traceFields(),
 		...fields,
 	});
 	return {

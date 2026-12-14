@@ -2,10 +2,13 @@
 
 import "../index.css";
 
-import { useEffect } from "react";
+import { versionLabel } from "@alchemy/shared/tracing";
+import { useEffect, useMemo, useState } from "react";
 
+import { SERVER_URL } from "@/lib/api-request";
 import { BRAND } from "@/lib/branding";
-import { reloadOnceForChunkError } from "@/lib/build-version";
+import { BUILD_ID, reloadOnceForChunkError } from "@/lib/build-version";
+import { errorIdOf, reportClientError, reportText } from "@/lib/error-report";
 
 /**
  * Root-layout error boundary (v5 H9). Renders its own document, so it
@@ -22,6 +25,24 @@ export default function GlobalError({
 	useEffect(() => {
 		reloadOnceForChunkError(error);
 	}, [error]);
+	const errorId = useMemo(() => errorIdOf(error), [error]);
+	const [copied, setCopied] = useState(false);
+	useEffect(() => {
+		reportClientError({
+			error,
+			errorId,
+			kind: "boundary",
+			serverUrl: SERVER_URL,
+		});
+	}, [error, errorId]);
+	const copy = async () => {
+		try {
+			await navigator.clipboard.writeText(reportText({ errorId }));
+			setCopied(true);
+		} catch {
+			setCopied(false);
+		}
+	};
 	return (
 		<html className="dark" lang="en">
 			<body
@@ -46,6 +67,24 @@ export default function GlobalError({
 				</h1>
 				<p style={{ color: "#a1a1a1", margin: 0 }}>
 					The page failed to load. Try again in a moment.
+				</p>
+				<p style={{ color: "#a1a1a1", fontSize: 12, margin: 0 }}>
+					Error id {errorId} · Version {versionLabel(BUILD_ID)}{" "}
+					<button
+						onClick={copy}
+						style={{
+							background: "transparent",
+							border: "1px solid #333",
+							borderRadius: 14,
+							color: "#ededed",
+							cursor: "pointer",
+							fontSize: 12,
+							padding: "2px 10px",
+						}}
+						type="button"
+					>
+						{copied ? "Copied" : "Copy"}
+					</button>
 				</p>
 				<button
 					onClick={retry}

@@ -2,7 +2,12 @@ import { join } from "node:path";
 import { AGENT_CONNECT_PATH } from "@alchemy/shared/protocol";
 
 import { type AgentConfigShape, tunnelUrl } from "../config";
-import { createLogger, registerSecret, setLogLevel } from "../log";
+import {
+	createLogger,
+	registerSecret,
+	setLogIdentity,
+	setLogLevel,
+} from "../log";
 import { NodeHost, type NodeHostOptions } from "./node-host";
 import { NodeTunnel } from "./node-tunnel";
 import { EgressMeter } from "./usage";
@@ -42,6 +47,7 @@ export async function startNodeAgent(
 	seams: NodeAgentSeams = {}
 ): Promise<NodeAgent> {
 	setLogLevel(config.logLevel);
+	setLogIdentity({ nodeId: config.serverId, serverId: config.serverId });
 	registerSecret(config.token);
 	const host = new NodeHost({
 		envDir: NODE_ENV_DIR,

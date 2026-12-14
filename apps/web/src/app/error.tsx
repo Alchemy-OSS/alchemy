@@ -3,12 +3,15 @@
 import { Button, buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
+import { ErrorReference } from "@/components/error-reference";
+import { SERVER_URL } from "@/lib/api-request";
 import { reloadOnceForChunkError } from "@/lib/build-version";
+import { errorIdOf, reportClientError } from "@/lib/error-report";
 import { routes } from "@/lib/routes";
 
-/** Route error boundary (v5 H9); `digest` matches the server logs. */
+/** Route error boundary (v5 H9); the error id matches the server logs. */
 export default function RouteError({
 	error,
 	retry,
@@ -20,12 +23,15 @@ export default function RouteError({
 	useEffect(() => {
 		reloadOnceForChunkError(error);
 	}, [error]);
-	const digest =
-		error instanceof Error &&
-		"digest" in error &&
-		typeof error.digest === "string"
-			? error.digest
-			: null;
+	const errorId = useMemo(() => errorIdOf(error), [error]);
+	useEffect(() => {
+		reportClientError({
+			error,
+			errorId,
+			kind: "boundary",
+			serverUrl: SERVER_URL,
+		});
+	}, [error, errorId]);
 	return (
 		<div className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-4 px-4 py-24 text-center">
 			<p className="text-muted-foreground text-sm">Error</p>
@@ -33,14 +39,10 @@ export default function RouteError({
 				Something went wrong
 			</h1>
 			<p className="text-muted-foreground">
-				Try again. If it keeps happening, contact support
-				{digest ? " and mention the reference below" : ""}.
+				Try again. If it keeps happening, contact support and send the error id
+				below.
 			</p>
-			{digest ? (
-				<code className="rounded-md bg-card px-2 py-1 font-sans text-xs">
-					{digest}
-				</code>
-			) : null}
+			<ErrorReference errorId={errorId} />
 			<div className="mt-4 flex flex-wrap justify-center gap-2">
 				<Button onClick={retry}>Try again</Button>
 				<Link

@@ -5,6 +5,7 @@ import { runAsActor, storedUserAgent } from "../lib/actor-context";
 import { clientIp } from "../lib/client-ip";
 import { ApiHttpError, tooManyRequests, unauthorized } from "../lib/errors";
 import { timed } from "../lib/http-speed";
+import { setRequestUser } from "../lib/request-context";
 import { lookupSession } from "../lib/request-session";
 import { requiresSession } from "../lib/route-registry";
 import type { AppDeps, AppEnv, Principal, SessionUser } from "../types";
@@ -167,6 +168,7 @@ export function requireUser(
 			);
 			await deletionCheck(user.id);
 			c.set("user", user);
+			setRequestUser(user.id);
 			c.set("principal", principal);
 			await runAsActor(
 				{ actorType: "api_key", keyId: principal.keyId, ...requestOrigin(c) },
@@ -185,6 +187,7 @@ export function requireUser(
 		// export and account routes.
 		await deletionCheck(user.id);
 		c.set("user", user);
+		setRequestUser(user.id);
 		c.set("principal", {
 			keyId: null,
 			scope: null,

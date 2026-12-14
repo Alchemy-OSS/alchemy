@@ -56,6 +56,8 @@ export interface Principal {
 export interface AppEnv {
 	Variables: EvlogVariables["Variables"] & {
 		principal?: Principal;
+		/** `x-request-id` of the request (see lib/request-id.ts). */
+		requestId: string;
 		user: SessionUser;
 	};
 }

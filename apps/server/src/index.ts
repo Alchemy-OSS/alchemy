@@ -11,6 +11,7 @@ import { UsageMeter } from "./billing/usage";
 import { loadConfig } from "./config";
 import { createAppRuntime, disposeAppRuntime } from "./effect/runtime";
 import { ENV } from "./env.server";
+import { BUILD_SHA } from "./lib/build-info";
 import { createLogDrains, setActiveLogDrains } from "./lib/log-drains";
 import { createLogger, errorMessage } from "./lib/logger";
 import { migrateRconPasswords } from "./migrations/rcon-passwords";
@@ -53,7 +54,8 @@ const config = loadConfig(ENV);
 const logDrains = createLogDrains(config.logDrains, process.env);
 setActiveLogDrains(logDrains);
 initLogger({
-	env: { service: "alchemy-server" },
+	// Every event names the build it came from (error reports quote it).
+	env: { commitHash: BUILD_SHA, service: "alchemy-server" },
 	...(logDrains.drain ? { drain: logDrains.drain } : {}),
 });
 if (logDrains.kinds.length > 0) {

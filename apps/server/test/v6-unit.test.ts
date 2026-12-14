@@ -10,17 +10,14 @@ import {
 import { APIError } from "better-auth/api";
 import type { DrainContext } from "evlog";
 
-import {
-	metricsRouteLabel,
-	redactSecretPath,
-	withClientIpHeader,
-} from "../src/app";
+import { metricsRouteLabel, withClientIpHeader } from "../src/app";
 import { logDrainConfig } from "../src/config";
 import {
 	createLogDrains,
 	errorsOnly,
 	setActiveLogDrains,
 } from "../src/lib/log-drains";
+import { redactSecretPath } from "../src/lib/request-log";
 import { DeliveryError, deliver } from "../src/notifications/deliver";
 import {
 	countFinishedJob,

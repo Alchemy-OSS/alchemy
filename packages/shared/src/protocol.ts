@@ -729,6 +729,8 @@ export const ControlToAgentMessageSchema = z.discriminatedUnion("type", [
 		id: z.string(),
 		method: z.string(),
 		params: z.unknown(),
+		/** `x-request-id` of the API request that made this call, when it came from one. */
+		requestId: z.string().max(64).optional(),
 		type: z.literal("rpc"),
 	}),
 	/** Sent right after the tunnel opens; contains the authoritative runtime config. */

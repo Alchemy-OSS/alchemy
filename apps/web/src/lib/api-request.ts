@@ -8,6 +8,9 @@ import {
 	NETWORK_ERROR_CODE,
 	NETWORK_ERROR_TEXT,
 } from "@alchemy/shared/client-errors";
+import { REQUEST_ID_HEADER } from "@alchemy/shared/tracing";
+
+import { recordApiFailure } from "./error-report";
 
 export const SERVER_URL =
 	process.env.NEXT_PUBLIC_SERVER_URL ?? "http://localhost:3000";
@@ -19,6 +22,8 @@ export class ApiRequestError extends Error {
 	readonly status: number;
 	readonly code: string;
 	readonly details: unknown;
+	/** `x-request-id` of the answer: finds the API log lines of this call. */
+	requestId?: string;
 
 	constructor(
 		status: number,
@@ -116,7 +121,20 @@ export async function request<T>(
 		throw networkError(error);
 	}
 	if (!res.ok) {
-		throw apiErrorFromBody(res.status, await res.text().catch(() => ""));
+		const error = apiErrorFromBody(
+			res.status,
+			await res.text().catch(() => "")
+		);
+		const requestId = res.headers.get(REQUEST_ID_HEADER);
+		if (requestId) {
+			error.requestId = requestId;
+			recordApiFailure({
+				message: error.message,
+				requestId,
+				status: res.status,
+			});
+		}
+		throw error;
 	}
 	if (res.status === 204) {
 		return undefined as T;
