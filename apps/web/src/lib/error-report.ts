@@ -60,14 +60,10 @@ export function recentApiFailure(
 	now = Date.now()
 ): ApiFailure | null {
 	const failure = lastApiFailure;
-	if (
-		!failure ||
-		!toastShowsMessage(message, failure.message) ||
-		now - failure.at > API_FAILURE_WINDOW_MS
-	) {
+	if (!failure || now - failure.at > API_FAILURE_WINDOW_MS) {
 		return null;
 	}
-	return failure;
+	return toastShowsMessage(message, failure.message) ? failure : null;
 }
 
 /** The error id of an error thrown in React (Next adds `digest`). */
