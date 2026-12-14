@@ -1,6 +1,10 @@
 "use client";
 
-import type { ModpackHit, ModpackSource } from "@alchemy/shared/modpacks";
+import {
+	type ModpackHit,
+	type ModpackSource,
+	ModpackSourceSchema,
+} from "@alchemy/shared/modpacks";
 import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
 import {
@@ -35,7 +39,9 @@ import {
 import { formatCount } from "@/lib/panel/mods";
 import { panelKeys } from "@/lib/panel/queries";
 import { useFeatures } from "@/lib/use-billing";
+import { oneOf } from "@/lib/url-param";
 import { useDebounced } from "@/lib/use-debounced";
+import { useUrlParam } from "@/lib/use-url-param";
 
 import { usePanel } from "../panel-context";
 import { ModpackInstallDialog } from "./modpack-install-dialog";
@@ -43,6 +49,9 @@ import { SAMPLE_MODPACK_HITS } from "./skeleton-samples";
 
 const PAGE_SIZE = 12;
 const DEBOUNCE_MS = 300;
+
+/** The source tab lives in the address (`?pack-source=ftb`) for Back and reload. */
+const readSource = oneOf<ModpackSource>(ModpackSourceSchema.options, "modrinth");
 
 function PackIcon({ hit }: { hit: ModpackHit }) {
 	if (hit.iconUrl) {
@@ -130,7 +139,8 @@ export function ModpacksSection() {
 	const { server, game, can } = usePanel();
 	const features = useFeatures();
 	const sources = modpackSources(features);
-	const [source, setSource] = useState<ModpackSource>("modrinth");
+	const [picked, setSource] = useUrlParam("pack-source", readSource, "modrinth");
+	const source = sources.includes(picked) ? picked : "modrinth";
 	const [text, setText] = useState("");
 	const [offset, setOffset] = useState(0);
 	const [installing, setInstalling] = useState<ModpackHit | null>(null);
@@ -157,11 +167,10 @@ export function ModpacksSection() {
 		staleTime: 5 * 60_000,
 	});
 
-	const onSource = useCallback((value: unknown) => {
-		if (value === "modrinth" || value === "curseforge" || value === "ftb") {
-			setSource(value);
-		}
-	}, []);
+	const onSource = useCallback(
+		(value: unknown) => setSource(readSource(String(value))),
+		[setSource]
+	);
 	const onText = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) => setText(event.target.value),
 		[]

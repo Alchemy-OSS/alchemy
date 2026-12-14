@@ -90,7 +90,7 @@ import {
 	SortHead,
 } from "./online-parts";
 import { type PendingReason, PlayerReasonDialog } from "./player-action-dialog";
-import { PlayerLists } from "./player-lists";
+import { PlayerLists, usePlayerListTab } from "./player-lists";
 import {
 	type MessageTarget,
 	PlayerMessageDialog,
@@ -739,7 +739,7 @@ function PlayersView() {
 	const { gameId } = server;
 	const { powerState } = useServerSocket();
 	const [search, setQuery] = useState("");
-	const [tab, setTab] = useState<string | null>(null);
+	const [tab, setTab] = usePlayerListTab();
 	const [messageTo, setMessageTo] = useState<MessageTarget | null>(null);
 	const searchRef = useRef<HTMLInputElement>(null);
 	const addRef = useRef<HTMLInputElement>(null);

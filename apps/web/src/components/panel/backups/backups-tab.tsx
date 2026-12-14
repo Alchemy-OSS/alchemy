@@ -83,7 +83,6 @@ import {
 	canDeleteBackup,
 	DEFAULT_BACKUP_SORT,
 	filterBackups,
-	nextBackupSort,
 	pruneSelection,
 	selectAllState,
 	sortBackupsBy,
@@ -106,6 +105,7 @@ import { BackupExcludeCard } from "./backup-exclude-card";
 import { BackupStorageCard } from "./backup-storage-card";
 import { BackupsEmpty } from "./backups-empty";
 import { SAMPLE_BACKUPS } from "./skeleton-samples";
+import { useBackupSort } from "./use-backup-sort";
 import { usePageKeys } from "./use-page-keys";
 
 type Confirm =
@@ -635,7 +635,7 @@ function BackupsPanel() {
 	const queryClient = useQueryClient();
 	const [confirm, setConfirm] = useState<Confirm>(null);
 	const [search, setSearch] = useState("");
-	const [sort, setSort] = useState<BackupSort>(DEFAULT_BACKUP_SORT);
+	const [sort, onSort] = useBackupSort();
 	const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
 	const searchRef = useRef<HTMLInputElement>(null);
 	const createControls = useRef<CreateControls | null>(null);
@@ -787,11 +787,6 @@ function BackupsPanel() {
 				}
 			}
 		},
-		[]
-	);
-	const onSort = useCallback(
-		(sortKey: BackupSortKey) =>
-			setSort((current) => nextBackupSort(current, sortKey)),
 		[]
 	);
 	const onSelect = useCallback(

@@ -5,6 +5,7 @@ import type { BackupRecordDto } from "@alchemy/shared/backups-offsite";
 import {
 	ariaSort,
 	backupCountLabel,
+	backupSortParam,
 	backupTotals,
 	bulkDeletePlan,
 	bulkDeleteResultText,
@@ -13,6 +14,7 @@ import {
 	DEFAULT_BACKUP_SORT,
 	filterBackups,
 	nextBackupSort,
+	parseBackupSort,
 	pruneSelection,
 	restoreImpact,
 	selectAllState,
@@ -337,5 +339,20 @@ describe("page shortcut keys", () => {
 		match(plain("g"), false);
 		match(plain("x"), true);
 		expect(match(plain("n"), false)).toBe("n");
+	});
+});
+
+describe("backup sort in the address", () => {
+	test("a sort reads back from its parameter", () => {
+		const sort = { dir: "asc", key: "size" } as const;
+		expect(backupSortParam(sort)).toBe("size-asc");
+		expect(parseBackupSort(backupSortParam(sort))).toEqual(sort);
+	});
+
+	test("a missing or unknown parameter is the default", () => {
+		expect(parseBackupSort(null)).toEqual(DEFAULT_BACKUP_SORT);
+		expect(parseBackupSort("size")).toEqual(DEFAULT_BACKUP_SORT);
+		expect(parseBackupSort("owner-desc")).toEqual(DEFAULT_BACKUP_SORT);
+		expect(parseBackupSort("name-up")).toEqual(DEFAULT_BACKUP_SORT);
 	});
 });

@@ -79,6 +79,7 @@ import {
 	LatestButton,
 } from "./console-tools";
 import { useConsolePins } from "./saved-commands";
+import { useConsoleFilter } from "./use-console-filter";
 import { useConsoleRegistrations } from "./use-console-registrations";
 import { useConsoleStream, useConsoleViewPrefs } from "./use-console-stream";
 import { useNarrowViewport } from "./use-narrow-viewport";
@@ -443,14 +444,13 @@ function ConsolePanel() {
 		saveScreenReaderMode(checked);
 	}, []);
 	const consoleSearch = useConsoleSearch();
-	const [filter, setFilter] = useState<ConsoleViewFilter>("all");
+	const [filter, setFilter] = useConsoleFilter();
 	const { prefs, update: updatePrefs } = useConsoleViewPrefs();
 	const stream = useConsoleStream(subscribeConsole);
 	const [plainCount, setPlainCount] = useState(0);
 	const moreHistory = useMoreHistory(server.id, socket.loadConsoleHistory);
 	const searchTerm = consoleSearch.open ? consoleSearch.state.term : "";
-	// Phones get the plain DOM log: it wraps at word boundaries, where the
-	// terminal canvas breaks lines at its column width mid-word.
+	// Phones get the plain DOM log: it wraps at words, the terminal mid-word.
 	const narrow = useNarrowViewport();
 	// So does "wrap off": the terminal cannot scroll sideways.
 	const plainView =

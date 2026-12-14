@@ -1,6 +1,10 @@
 "use client";
 
-import type { ModSearchHit, ModSort } from "@alchemy/shared/mods";
+import {
+	type ModSearchHit,
+	type ModSort,
+	ModSortSchema,
+} from "@alchemy/shared/mods";
 import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
 import { Input } from "@alchemy/ui/components/input";
@@ -26,7 +30,9 @@ import { useCallback, useEffect, useState } from "react";
 import { SkeletonOf } from "@/components/skullet";
 import { errorMessage } from "@/lib/errors";
 import { formatCount, projectPageUrl } from "@/lib/panel/mods";
+import { oneOf } from "@/lib/url-param";
 import { useDebounced } from "@/lib/use-debounced";
+import { useUrlParam } from "@/lib/use-url-param";
 
 import { SAMPLE_SEARCH_HITS } from "./skeleton-samples";
 
@@ -57,13 +63,16 @@ function sortLabel(value: ModSort): string {
 	return SORT_LABELS[value] ?? value;
 }
 
+const readSort = oneOf<ModSort>(ModSortSchema.options, "relevance");
+
 /**
  * Search text, sort and page of a search card. A new query, sort or
- * `resetKey` (for example the source) starts again at page 1.
+ * `resetKey` (for example the source) starts again at page 1. The sort lives
+ * in the address under `sortParam`, so Back and a reload keep it.
  */
-export function useSearchPaging(resetKey = "") {
+export function useSearchPaging(resetKey = "", sortParam = "sort") {
 	const [text, setText] = useState("");
-	const [sort, setSort] = useState<ModSort>("relevance");
+	const [sort, setSort] = useUrlParam<ModSort>(sortParam, readSort, "relevance");
 	const [offset, setOffset] = useState(0);
 	const query = useDebounced(text.trim(), SEARCH_DEBOUNCE_MS);
 
@@ -76,11 +85,14 @@ export function useSearchPaging(resetKey = "") {
 		(event: React.ChangeEvent<HTMLInputElement>) => setText(event.target.value),
 		[]
 	);
-	const onSort = useCallback((value: ModSort | null) => {
-		if (value) {
-			setSort(value);
-		}
-	}, []);
+	const onSort = useCallback(
+		(value: ModSort | null) => {
+			if (value) {
+				setSort(value);
+			}
+		},
+		[setSort]
+	);
 	const prev = useCallback(
 		() => setOffset((current) => Math.max(0, current - SEARCH_PAGE_SIZE)),
 		[]
