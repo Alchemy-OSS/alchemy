@@ -90,8 +90,9 @@ function AuditRow({ entry }: { entry: AccountAuditEntryDto }) {
 				</span>
 			</TableCell>
 			{/* Device and IP share one column, the IP under the device as the
-			    exact time sits under "when", so the table fits the page. */}
-			<TableCell className="align-top">
+			    exact time sits under "when", so the table fits the page. A full
+			    IPv6 address may break at any point rather than widen it. */}
+			<TableCell className="whitespace-normal align-top">
 				{device || entry.ip ? (
 					<span className="flex flex-col">
 						{device ? (
@@ -103,7 +104,7 @@ function AuditRow({ entry }: { entry: AccountAuditEntryDto }) {
 							</span>
 						) : null}
 						{entry.ip ? (
-							<span className="text-muted-foreground text-xs tabular-nums">
+							<span className="wrap-anywhere text-muted-foreground text-xs tabular-nums">
 								{entry.ip}
 							</span>
 						) : null}
