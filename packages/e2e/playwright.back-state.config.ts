@@ -22,10 +22,11 @@ const PHONE = {
  * estimator, host comparison, plan cards and plan table; the home hero's
  * "For agents" tab). Needs no API or database: it runs `next start` on a
  * production build of apps/web made with a docs URL, so the home hero shows
- * its tabs:
+ * its tabs. `next start` checks the same env again, so the run gets it too:
  *
- *   cd apps/web && NEXT_PUBLIC_SERVER_URL=https://api.example.com \
- *     NEXT_PUBLIC_DOCS_URL=https://docs.example.com bun run build
+ *   export NEXT_PUBLIC_SERVER_URL=https://api.example.com
+ *   export NEXT_PUBLIC_DOCS_URL=https://docs.example.com
+ *   (cd apps/web && bun run build)
  *   cd packages/e2e && bunx playwright test -c playwright.back-state.config.ts
  *
  * Screenshots go to test-results/back-state-shots.
