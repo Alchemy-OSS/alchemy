@@ -16,6 +16,7 @@ import {
 	UpdateNotificationChannelInputSchema,
 	WEBHOOK_SECRET_PREFIX,
 } from "@alchemy/shared/notifications";
+import { withArticle } from "@alchemy/shared/words";
 import { Hono } from "hono";
 import type { Types } from "mongoose";
 import { z } from "zod";
@@ -212,7 +213,7 @@ export function createNotificationRoutes(deps: AppDeps) {
 		});
 		const channel = created.toObject() as ChannelLean;
 		await logActivity({
-			message: `Added a ${input.kind} notification channel`,
+			message: `Added ${withArticle(input.kind)} notification channel`,
 			metadata: { channelId: channel._id.toString(), events: input.events },
 			serverId,
 			type: "notifications.created",
@@ -263,7 +264,7 @@ export function createNotificationRoutes(deps: AppDeps) {
 			).exec();
 		}
 		await logActivity({
-			message: `Updated a ${channel.kind} notification channel`,
+			message: `Updated ${withArticle(channel.kind)} notification channel`,
 			metadata: {
 				changed: Object.keys(set),
 				channelId: channel._id.toString(),
@@ -286,7 +287,7 @@ export function createNotificationRoutes(deps: AppDeps) {
 			{ $set: { lastError: "The channel was deleted", status: "failed" } }
 		).exec();
 		await logActivity({
-			message: `Removed a ${channel.kind} notification channel`,
+			message: `Removed ${withArticle(channel.kind)} notification channel`,
 			metadata: { channelId: channel._id.toString() },
 			serverId,
 			type: "notifications.deleted",

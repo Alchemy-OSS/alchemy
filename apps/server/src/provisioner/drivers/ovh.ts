@@ -10,6 +10,7 @@ import {
 import { GAMES, type GameId } from "@alchemy/shared/games";
 import type { NodePort } from "@alchemy/shared/nodes";
 import { ovhFlavorsFor } from "@alchemy/shared/ovh";
+import { withArticle } from "@alchemy/shared/words";
 
 import type { OvhConfig } from "../../config-ovh";
 import {
@@ -359,7 +360,7 @@ export class OvhDriver implements ProvisionDriver {
 			);
 		}
 		const sizeGb = Math.max(volumeFloorFor(ctx), MIN_VOLUME_GB);
-		ctx.log(`OVH: creating a ${sizeGb} GB data volume in ${place.region}...`);
+		ctx.log(`OVH: creating ${withArticle(sizeGb)} GB data volume in ${place.region}...`);
 		const created = await cloud.createVolume(
 			{
 				description: `Game data of ${server.slug}`,

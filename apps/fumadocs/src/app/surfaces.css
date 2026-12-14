@@ -134,8 +134,25 @@ figure.shiki.bg-fd-card:not([class*="shiki-light-bg"]) {
 
 /*
  * Tables: a card-grey block with a slightly deeper header row. No frame and
- * no column rules; soft row hairlines stay, for reading across wide tables.
+ * no column rules; a line under every row, for reading across wide tables.
+ * The site hairline (--color-fd-border) is almost the card grey itself, so
+ * the row line mixes in a share of the text colour instead: a touch more in
+ * dark mode, where the same share reads fainter.
  */
+:root {
+  --docs-row-line: color-mix(
+    in oklch,
+    var(--color-fd-foreground) 12%,
+    transparent
+  );
+}
+.dark {
+  --docs-row-line: color-mix(
+    in oklch,
+    var(--color-fd-foreground) 16%,
+    transparent
+  );
+}
 .prose :where(table):not(:where(.not-prose, .not-prose *)) {
   border-color: transparent;
   background-color: var(--docs-surface, var(--color-fd-card));
@@ -143,6 +160,7 @@ figure.shiki.bg-fd-card:not([class*="shiki-light-bg"]) {
 }
 .prose :where(th, td):not(:where(.not-prose, .not-prose *)) {
   border-inline-start-color: transparent;
+  border-bottom-color: var(--docs-row-line);
 }
 .prose :where(th):not(:where(.not-prose, .not-prose *)) {
   background-color: color-mix(

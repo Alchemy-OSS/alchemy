@@ -89,15 +89,23 @@ function AuditRow({ entry }: { entry: AccountAuditEntryDto }) {
 					{auditActorLabel(entry)}
 				</span>
 			</TableCell>
-			<TableCell className="align-top text-xs tabular-nums">
-				{entry.ip ?? <span className="text-muted-foreground">—</span>}
-			</TableCell>
-			<TableCell className="align-top text-xs">
-				{device ? (
-					<span title={entry.userAgent ?? undefined}>
-						{device}
-						{entry.userAgent ? (
-							<span className="sr-only">, {entry.userAgent}</span>
+			{/* Device and IP share one column, the IP under the device as the
+			    exact time sits under "when", so the table fits the page. */}
+			<TableCell className="align-top">
+				{device || entry.ip ? (
+					<span className="flex flex-col">
+						{device ? (
+							<span title={entry.userAgent ?? undefined}>
+								{device}
+								{entry.userAgent ? (
+									<span className="sr-only">, {entry.userAgent}</span>
+								) : null}
+							</span>
+						) : null}
+						{entry.ip ? (
+							<span className="text-muted-foreground text-xs tabular-nums">
+								{entry.ip}
+							</span>
 						) : null}
 					</span>
 				) : (
@@ -141,8 +149,7 @@ function AuditEntries({
 						<TableHead>Event</TableHead>
 						<TableHead>Where</TableHead>
 						<TableHead>Who</TableHead>
-						<TableHead>IP address</TableHead>
-						<TableHead>Device</TableHead>
+						<TableHead>Device and IP</TableHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>
@@ -241,7 +248,9 @@ export function AuditView() {
 	}
 
 	return (
-		<Card variant="plain">
+		// The six-column table needs more than the narrow account column: from
+		// xl up the card spreads 104px past it on each side (52rem in all).
+		<Card className="xl:mx-[calc((100%-52rem)/2)]" variant="plain">
 			{/* Below sm the filter and CSV link wrap under the description
 			    instead of squeezing it into a narrow first column. */}
 			<CardHeader className="max-sm:grid-cols-1!">

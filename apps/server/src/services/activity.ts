@@ -3,6 +3,7 @@ import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import type { AccountAuditEventType } from "@alchemy/shared/account-security";
 import type { ActivityEntryDto } from "@alchemy/shared/api";
 import type { ActorType } from "@alchemy/shared/api-keys";
+import { activityMessageText } from "@alchemy/shared/words";
 
 import { currentActor, storedUserAgent } from "../lib/actor-context";
 
@@ -241,7 +242,7 @@ export async function listActivity(
 			createdAt: new Date(row.createdAt).toISOString(),
 			id: row._id.toString(),
 			keyId: row.keyId ?? null,
-			message: row.message,
+			message: activityMessageText(row.message),
 			metadata: visibleMetadata(row.metadata, viewer),
 			type: row.type,
 			userId: row.userId ?? null,

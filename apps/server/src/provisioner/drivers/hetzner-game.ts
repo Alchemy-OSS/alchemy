@@ -5,6 +5,7 @@ import {
 	hetznerNodeUserData,
 } from "@alchemy/infra/hetzner-node-boot";
 import { nodeAgentEnv } from "@alchemy/infra/node-agent-boot";
+import { withArticle } from "@alchemy/shared/words";
 
 import {
 	assertStartsAllowed,
@@ -154,7 +155,7 @@ export class HetznerGameDriver implements ProvisionDriver {
 		const firewallId = await cloud.ensureFirewall(spec);
 		if (!volumeKnown) {
 			ctx.log(
-				`Hetzner: creating a ${spec.volumeGb} GB data Volume in ${spec.location}...`
+				`Hetzner: creating ${withArticle(spec.volumeGb)} GB data Volume in ${spec.location}...`
 			);
 		}
 		const volumeId = await cloud.ensureVolume(spec);

@@ -3,6 +3,7 @@
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import type { GameDefinition, GameId } from "@alchemy/shared/games";
 import { getPlan, type Plan } from "@alchemy/shared/plans";
+import { withArticle } from "@alchemy/shared/words";
 import { cn } from "@alchemy/ui/lib/utils";
 import { Check } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -225,7 +226,7 @@ export function DeploySteps() {
 
 	return (
 		<section
-			aria-label={`Example: deploying a ${game.name} server`}
+			aria-label={`Example: deploying ${withArticle(game.name)} server`}
 			className="min-w-0 rounded-2xl bg-card"
 		>
 			<div className="flex h-14 items-center justify-between gap-4 px-5 text-sm sm:px-6">

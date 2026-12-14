@@ -61,7 +61,10 @@ interface Row {
 const ROWS: Row[] = [
 	{
 		label: "Good for",
-		more: { href: routes.games, label: "Every game" },
+		more: {
+			href: routes.games,
+			label: `All ${OFFERED_GAME_LIST.length} games`,
+		},
 		value: (p) => planGoodFor(p),
 	},
 	{ label: "Monthly price", value: (p) => formatCents(p.priceMonthlyCents) },

@@ -13,6 +13,7 @@ import {
 	AUDIT_CSV_MAX_ROWS,
 } from "@alchemy/shared/account-security";
 import type { ActorType } from "@alchemy/shared/api-keys";
+import { activityMessageText } from "@alchemy/shared/words";
 import type { QueryFilter, Types } from "mongoose";
 
 import { notFound } from "../lib/errors";
@@ -120,7 +121,7 @@ async function toEntries(
 			id: row._id.toString(),
 			ip: row.ip ?? null,
 			keyId: row.keyId ?? null,
-			message: row.message,
+			message: activityMessageText(row.message),
 			metadata: row.metadata ?? {},
 			serverId,
 			serverName: serverId ? (names.get(serverId) ?? null) : null,

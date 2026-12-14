@@ -2,6 +2,7 @@ import type { GameDefinition } from "./games";
 import { planServerTypeIn } from "./hetzner-offers";
 import { LOCATIONS, type LocationId } from "./locations";
 import { type Plan, planBillableIn, planSupportsGame } from "./plans";
+import { withArticle } from "./words";
 
 /** Plan changes (F6): which moves are allowed, and what they change. */
 
@@ -93,7 +94,7 @@ export function validatePlanChange(input: {
 	if (target.volumeGb < currentVolumeGb) {
 		return {
 			code: "volume_shrink",
-			message: `${target.name} has a ${target.volumeGb} GB volume; your data volume is ${currentVolumeGb} GB and volumes cannot shrink`,
+			message: `${target.name} has ${withArticle(target.volumeGb)} GB volume; your data volume is ${currentVolumeGb} GB and volumes cannot shrink`,
 			ok: false,
 		};
 	}
