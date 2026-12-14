@@ -109,9 +109,7 @@ export function renderIndex(
 	const imports = files
 		.map((entry, index) => ({ entry, index }))
 		.sort((a, b) => biomeOrder(a.entry.id, b.entry.id))
-		.map(
-			({ entry, index }) => `import file${index} from "./${entry.file}";\n`
-		)
+		.map(({ entry, index }) => `import file${index} from "./${entry.file}";\n`)
 		.join("");
 	const ids = list(
 		"export const GAME_TEMPLATE_IDS = ",
