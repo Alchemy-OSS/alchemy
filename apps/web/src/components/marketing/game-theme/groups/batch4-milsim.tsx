@@ -1,4 +1,4 @@
-import { Kanit, MedievalSharp, Oswald, Sarpanch } from "next/font/google";
+import { Antonio, Kanit, Oswald, Sarpanch } from "next/font/google";
 
 import { AocScene } from "../scenes/aoc";
 import { ArmaReforgerScene } from "../scenes/arma-reforger";
@@ -10,7 +10,7 @@ import type { GameTheme } from "../types";
  * Display faces and scenes of the military simulations and Age of Chivalry.
  * Each page has its own face: the angular capitals of the Arma menus, the
  * heavy condensed capitals of Harsh Doorstop, the fast slanted capitals of
- * NS2: Combat and a medieval hand for Age of Chivalry.
+ * NS2: Combat and tall chiselled condensed capitals for Age of Chivalry.
  */
 
 /** Square-cut, angular capitals, like the Arma wordmark, for Arma Reforger. */
@@ -40,13 +40,13 @@ const ns2CombatFont = Kanit({
 	weight: ["700", "800"],
 });
 
-/** A sharp medieval book hand for Age of Chivalry. */
-const aocFont = MedievalSharp({
+/** Tall, narrow upright sans capitals, like a chiselled heraldic banner, for Age of Chivalry. */
+const aocFont = Antonio({
 	display: "swap",
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-aoc",
-	weight: "400",
+	weight: ["600", "700"],
 });
 
 export const BATCH4_MILSIM_THEMES: Record<string, GameTheme> = {

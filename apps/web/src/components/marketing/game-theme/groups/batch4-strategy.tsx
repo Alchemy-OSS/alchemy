@@ -1,6 +1,6 @@
 import {
 	Alegreya_Sans_SC,
-	Macondo,
+	Belleza,
 	Paytone_One,
 	Philosopher,
 	Tenor_Sans,
@@ -45,8 +45,8 @@ const nwnFont = Philosopher({
 	weight: "700",
 });
 
-/** A pen-cut fantasy hand, like the old book lettering of Morrowind's menus. */
-const tes3mpFont = Macondo({
+/** Open, humanist upright sans, like the plain engraved lettering of the Morrowind menus. */
+const tes3mpFont = Belleza({
 	display: "swap",
 	preload: false,
 	subsets: ["latin"],
