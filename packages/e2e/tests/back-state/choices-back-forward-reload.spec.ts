@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 /**
  * Choices on the public pages stay as picked after Back, Forward and reload,
@@ -36,11 +36,18 @@ async function settle(page: Page) {
 	await page.waitForTimeout(500);
 }
 
-async function shot(page: Page, section: string | null, name: string) {
+/**
+ * Saves a screenshot with `target` just under the sticky header, so the
+ * picture shows the choice being checked. The site scrolls smoothly; this
+ * jumps, so the picture is never taken mid-scroll.
+ */
+async function shot(page: Page, target: Locator, name: string) {
 	mkdirSync(SHOTS, { recursive: true });
-	if (section) {
-		await page.locator(section).scrollIntoViewIfNeeded();
-	}
+	await target.first().evaluate((element) => {
+		const top = element.getBoundingClientRect().top + window.scrollY - 88;
+		window.scrollTo({ behavior: "instant", top: Math.max(0, top) });
+	});
+	await page.waitForTimeout(300);
 	await page.screenshot({
 		path: join(SHOTS, `${test.info().project.name}-${name}.png`),
 	});
@@ -132,7 +139,7 @@ test("pricing choices survive Back, Forward and reload", async ({ page }) => {
 	await expect(page).toHaveURL(/\/games$/);
 	await page.goBack();
 	await expectPricingPicks(page);
-	await shot(page, "#estimate", "pricing-estimate-after-back");
+	await shot(page, page.locator("#estimate"), "pricing-estimate-after-back");
 
 	// Forward to the games page and Back again.
 	await page.goForward();
@@ -148,19 +155,23 @@ test("pricing choices survive Back, Forward and reload", async ({ page }) => {
 	await expect(page).toHaveURL(/\/$/);
 	await page.goForward();
 	await expectPricingPicks(page);
-	await shot(page, "#compare", "pricing-compare-after-forward");
+	await shot(page, page.locator("#compare"), "pricing-compare-after-forward");
 
 	await page.reload();
 	await expectPricingPicks(page);
-	await shot(page, "#estimate", "pricing-estimate-after-reload");
+	await shot(page, page.locator("#estimate"), "pricing-estimate-after-reload");
 	if (isPhone()) {
-		await page
-			.getByRole("group", { name: "Plan to show" })
-			.scrollIntoViewIfNeeded();
-		await shot(page, null, "pricing-plan-table-after-reload");
+		await shot(
+			page,
+			page.getByRole("group", { name: "Plan to show" }),
+			"pricing-plan-table-after-reload"
+		);
 	}
-	await page.evaluate(() => window.scrollTo(0, 0));
-	await shot(page, null, "pricing-cards-after-reload");
+	await shot(
+		page,
+		page.locator("label", { hasText: "Usage (hourly)" }),
+		"pricing-cards-after-reload"
+	);
 });
 
 test("a shared pricing link opens with its choices; bad values fall back", async ({
@@ -197,6 +208,9 @@ test("a shared pricing link opens with its choices; bad values fall back", async
 	}
 });
 
+const heroTabs = (page: Page) =>
+	page.getByRole("tablist", { name: "Who is setting up" });
+
 async function expectAgentsTab(page: Page) {
 	await expect(page).toHaveURL(/[?&]for=agents(&|$)/);
 	await expect(page.getByRole("tab", { name: "For agents" })).toHaveAttribute(
@@ -225,7 +239,7 @@ test("the home 'For agents' tab survives Back, Forward and reload", async ({
 	await expect(page).toHaveURL(/\/games$/);
 	await page.goBack();
 	await expectAgentsTab(page);
-	await shot(page, null, "home-agents-after-back");
+	await shot(page, heroTabs(page), "home-agents-after-back");
 
 	await page.goForward();
 	await expect(page).toHaveURL(/\/games$/);
@@ -239,11 +253,11 @@ test("the home 'For agents' tab survives Back, Forward and reload", async ({
 	await expect(page).toHaveURL(/\/pricing$/);
 	await page.goBack();
 	await expectAgentsTab(page);
-	await shot(page, null, "home-agents-after-forward");
+	await shot(page, heroTabs(page), "home-agents-after-forward");
 
 	await page.reload();
 	await expectAgentsTab(page);
-	await shot(page, null, "home-agents-after-reload");
+	await shot(page, heroTabs(page), "home-agents-after-reload");
 
 	// Back to "For humans": the address is bare again and reload keeps it.
 	await settle(page);
