@@ -28,24 +28,40 @@ function ContextMenuTrigger({
 	);
 }
 
-function ContextMenuContent({
+type ContextMenuContentProps = ContextMenuPrimitive.Popup.Props &
+	Pick<
+		ContextMenuPrimitive.Positioner.Props,
+		"align" | "alignOffset" | "side" | "sideOffset"
+	>;
+
+/*
+ * On a phone (a long press) the menu opens as a floating bottom card over a
+ * dimmer (phone-drawers.css, data-phone-drawer); from md up it opens at the
+ * pointer. A submenu stacks its own card on top without a second dimmer.
+ */
+function ContextMenuContent(props: ContextMenuContentProps) {
+	return <MenuContent dimmer {...props} />;
+}
+
+function MenuContent({
 	className,
 	align = "start",
 	alignOffset = 4,
 	side = "right",
 	sideOffset = 0,
+	dimmer,
 	...props
-}: ContextMenuPrimitive.Popup.Props &
-	Pick<
-		ContextMenuPrimitive.Positioner.Props,
-		"align" | "alignOffset" | "side" | "sideOffset"
-	>) {
+}: ContextMenuContentProps & { dimmer: boolean }) {
 	return (
 		<ContextMenuPrimitive.Portal>
+			{dimmer ? (
+				<ContextMenuPrimitive.Backdrop data-phone-drawer="backdrop" />
+			) : null}
 			<ContextMenuPrimitive.Positioner
 				align={align}
 				alignOffset={alignOffset}
 				className="isolate z-50 outline-none"
+				data-phone-drawer="positioner"
 				side={side}
 				sideOffset={sideOffset}
 			>
@@ -54,6 +70,7 @@ function ContextMenuContent({
 						"data-[side=bottom]:slide-in-from-top-1 data-[side=inline-end]:slide-in-from-left-1 data-[side=inline-start]:slide-in-from-right-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 data-open:fade-in-0 data-open:zoom-in-97 data-closed:fade-out-0 data-closed:zoom-out-99 z-50 max-h-(--available-height) min-w-36 origin-(--transform-origin) overflow-y-auto overflow-x-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg outline-none duration-250 ease-smooth data-closed:animate-out data-open:animate-in data-closed:duration-150",
 						className
 					)}
+					data-phone-drawer="popup"
 					data-slot="context-menu-content"
 					{...props}
 				/>
@@ -141,13 +158,12 @@ function ContextMenuSubTrigger({
 	);
 }
 
-function ContextMenuSubContent({
-	...props
-}: React.ComponentProps<typeof ContextMenuContent>) {
+function ContextMenuSubContent({ ...props }: ContextMenuContentProps) {
 	return (
-		<ContextMenuContent
+		<MenuContent
 			className="shadow-lg"
 			data-slot="context-menu-sub-content"
+			dimmer={false}
 			side="right"
 			{...props}
 		/>

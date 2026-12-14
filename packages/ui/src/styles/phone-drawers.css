@@ -1,0 +1,110 @@
+/*
+ * Phones (below md): menus, context menus, popovers and selects open as the
+ * same floating bottom card as the dialog drawer (components/drawer.tsx).
+ * The shared components mark their parts with data-phone-drawer; Base UI
+ * still runs them (focus, keyboard, dismissal), only the placement changes.
+ * The card is held off the left, right and bottom edges by --drawer-gap and
+ * clear of the home bar, rounded on all four corners, never taller than half
+ * the screen, and its list scrolls inside it. From md up nothing changes.
+ */
+@media (width < 48rem) {
+	[data-phone-drawer="positioner"] {
+		--drawer-gap: 0.5rem;
+		position: fixed !important;
+		inset: auto var(--drawer-gap)
+			calc(var(--drawer-gap) + env(safe-area-inset-bottom, 0px)) !important;
+		transform: none !important;
+		width: auto !important;
+		min-width: 0 !important;
+		max-width: none !important;
+	}
+
+	[data-phone-drawer="popup"] {
+		width: 100% !important;
+		min-width: 0 !important;
+		max-width: none !important;
+		max-height: 50dvh !important;
+		overflow-y: auto !important;
+		overscroll-behavior: contain;
+		border-radius: var(--radius-xl) !important;
+		padding: 0.375rem !important;
+		transform-origin: bottom center !important;
+		box-shadow:
+			0 20px 25px -5px rgb(0 0 0 / 0.1),
+			0 8px 10px -6px rgb(0 0 0 / 0.1);
+		/* Rise from below instead of growing out of the trigger. */
+		--tw-enter-translate-x: 0 !important;
+		--tw-exit-translate-x: 0 !important;
+		--tw-enter-translate-y: 2rem !important;
+		--tw-exit-translate-y: 2rem !important;
+		--tw-enter-scale: 1 !important;
+		--tw-exit-scale: 1 !important;
+	}
+
+	/* Rows a thumb can hit: 44px, the platform minimum. */
+	[data-phone-drawer="popup"]
+		:is(
+			[role="menuitem"],
+			[role="menuitemcheckbox"],
+			[role="menuitemradio"],
+			[role="option"]
+		) {
+		min-height: 2.75rem;
+	}
+
+	[data-phone-drawer="backdrop"] {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		background: rgb(0 0 0 / 0.1);
+	}
+	[data-phone-drawer="backdrop"][data-open] {
+		animation: phone-drawer-fade-in 250ms var(--ease-smooth);
+	}
+	[data-phone-drawer="backdrop"][data-closed] {
+		animation: phone-drawer-fade-in 150ms var(--ease-smooth) reverse;
+		opacity: 0;
+	}
+}
+
+/* The menu's own dimmer exists only for the phone card. */
+@media (width >= 48rem) {
+	[data-phone-drawer="backdrop"] {
+		display: none !important;
+	}
+}
+
+@keyframes phone-drawer-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
+/*
+ * Inside the dialog drawer the body scrolls; a dialog's header (its first
+ * part) and its footer stay pinned to the top and bottom of the card while
+ * it does, painted over the gutters so rows slide under them cleanly.
+ */
+[data-drawer-body]
+	> :is([data-slot="dialog-header"], [data-slot="alert-dialog-header"]):first-child {
+	position: sticky;
+	top: 0;
+	z-index: 10;
+	background: var(--popover);
+	box-shadow:
+		-1.25rem 0 0 var(--popover),
+		1.25rem 0 0 var(--popover);
+	padding-right: 2rem;
+}
+[data-drawer-body]
+	> :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]) {
+	position: sticky;
+	bottom: 0;
+	z-index: 10;
+	background: var(--popover);
+	padding-block: 0.5rem 1.25rem;
+	margin-block: -0.5rem -1.25rem;
+	box-shadow:
+		-1.25rem 0 0 var(--popover),
+		1.25rem 0 0 var(--popover);
+}
