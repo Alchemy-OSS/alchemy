@@ -169,7 +169,6 @@ html.dark:has([data-game-page="ns2-combat"]),
 
 [data-game-theme="ns2-combat"] .game-display {
 	font-family: var(--game-display);
-	font-style: italic;
 	font-weight: 800;
 	line-height: 1.02;
 	text-transform: uppercase;
@@ -183,12 +182,11 @@ html.dark:has([data-game-page="ns2-combat"]),
 	}
 }
 
-/* An upgrade buy key: slanted like a fast plate, a gold XP strip at its foot. */
+/* An upgrade buy key: cut like a fast plate, a gold XP strip at its foot. */
 [data-game-theme="ns2-combat"] .game-button {
 	padding-inline: 2rem;
 	font-family: var(--game-display);
 	font-size: 16px;
-	font-style: italic;
 	font-weight: 800;
 	text-transform: uppercase;
 	letter-spacing: 0.06em;

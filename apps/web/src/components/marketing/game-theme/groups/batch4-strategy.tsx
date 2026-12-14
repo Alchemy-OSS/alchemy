@@ -1,9 +1,9 @@
 import {
-	Alegreya_SC,
-	Cinzel_Decorative,
-	Marcellus_SC,
-	Metamorphous,
+	Alegreya_Sans_SC,
+	Macondo,
 	Paytone_One,
+	Philosopher,
+	Tenor_Sans,
 } from "next/font/google";
 
 import { FreecivScene } from "../scenes/freeciv";
@@ -27,8 +27,8 @@ const openttdFont = Paytone_One({
 	weight: "400",
 });
 
-/** A bookish small-caps serif, for a game about the history of civilization. */
-const freecivFont = Alegreya_SC({
+/** Bookish humanist small capitals, for a game about the history of civilization. */
+const freecivFont = Alegreya_Sans_SC({
 	display: "swap",
 	preload: false,
 	subsets: ["latin"],
@@ -36,17 +36,17 @@ const freecivFont = Alegreya_SC({
 	weight: ["700", "800"],
 });
 
-/** Engraved capitals with flared swash forms, like the Neverwinter Nights title. */
-const nwnFont = Cinzel_Decorative({
+/** Flared, chiselled sans capitals, like the Neverwinter Nights title. */
+const nwnFont = Philosopher({
 	display: "swap",
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-nwn",
-	weight: ["700", "900"],
+	weight: "700",
 });
 
-/** An angular calligraphic serif, like the old book hand of Morrowind's menus. */
-const tes3mpFont = Metamorphous({
+/** A pen-cut fantasy hand, like the old book lettering of Morrowind's menus. */
+const tes3mpFont = Macondo({
 	display: "swap",
 	preload: false,
 	subsets: ["latin"],
@@ -54,8 +54,8 @@ const tes3mpFont = Metamorphous({
 	weight: "400",
 });
 
-/** Flared Roman capitals, like the carved letters of the Skyrim title. */
-const skyrimTogetherFont = Marcellus_SC({
+/** Classical Roman-proportioned sans capitals, like the carved letters of the Skyrim title. */
+const skyrimTogetherFont = Tenor_Sans({
 	display: "swap",
 	preload: false,
 	subsets: ["latin"],

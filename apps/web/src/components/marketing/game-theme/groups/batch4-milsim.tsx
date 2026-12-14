@@ -36,11 +36,10 @@ const harshDoorstopFont = Oswald({
 	weight: ["600", "700"],
 });
 
-/** Heavy, fast slanted capitals, for the quick rounds of NS2: Combat. */
+/** Heavy, fast wide capitals, for the quick rounds of NS2: Combat. */
 const ns2CombatFont = Kanit({
 	display: "swap",
 	preload: false,
-	style: ["normal", "italic"],
 	subsets: ["latin"],
 	variable: "--font-game-ns2-combat",
 	weight: ["700", "800"],
