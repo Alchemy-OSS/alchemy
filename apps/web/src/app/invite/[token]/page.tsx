@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { NO_INDEX } from "@/lib/site";
 import { InviteView } from "./invite-view";
 
@@ -13,5 +14,12 @@ export default async function InvitePage({
 	params: Promise<{ token: string }>;
 }) {
 	const { token } = await params;
-	return <InviteView token={decodeURIComponent(token)} />;
+	let decoded: string;
+	try {
+		decoded = decodeURIComponent(token);
+	} catch {
+		// A malformed escape such as %E0 is a broken link: show the 404 screen.
+		notFound();
+	}
+	return <InviteView token={decoded} />;
 }
