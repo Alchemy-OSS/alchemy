@@ -412,7 +412,7 @@ export function ActivityTab() {
 										<SelectItem key={option.id} value={option.id}>
 											{option.label}
 											<span className="text-muted-foreground tabular-nums">
-												{category.count}
+												{option.count}
 											</span>
 										</SelectItem>
 									))}
@@ -428,7 +428,7 @@ export function ActivityTab() {
 										<SelectItem key={option.id} value={option.id}>
 											{option.label}
 											<span className="text-muted-foreground tabular-nums">
-												{person.count}
+												{option.count}
 											</span>
 										</SelectItem>
 									))}
