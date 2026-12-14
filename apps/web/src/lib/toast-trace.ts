@@ -8,8 +8,9 @@ let installed = false;
 
 /**
  * Makes every `toast.error` that shows a failed API call carry the error id
- * and build with a Copy action. The failure is matched by its message, so
- * the ~150 call sites stay as they are. Toasts that are not API failures
+ * and build with a Copy action. The failure is matched by its message (alone
+ * or after a prefix like `Could not save: `), so the ~150 call sites stay as
+ * they are. Toasts that are not API failures
  * (validation, clipboard) are left alone.
  */
 export function installToastTrace(): void {

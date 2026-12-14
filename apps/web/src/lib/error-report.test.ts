@@ -41,4 +41,16 @@ describe("error ids on screen", () => {
 		expect(recentApiFailure("Other")).toBeNull();
 		expect(recentApiFailure("Nope", Date.now() + 31_000)).toBeNull();
 	});
+
+	test("a toast that puts what failed before the message matches too", () => {
+		recordApiFailure({ message: "Nope", requestId: "r-12345678", status: 500 });
+		expect(recentApiFailure("Could not save: Nope")?.requestId).toBe(
+			"r-12345678"
+		);
+		expect(recentApiFailure("Delete failed: Nope")?.requestId).toBe(
+			"r-12345678"
+		);
+		expect(recentApiFailure("Could not save: Nope again")).toBeNull();
+		expect(recentApiFailure("Nope: other")).toBeNull();
+	});
 });

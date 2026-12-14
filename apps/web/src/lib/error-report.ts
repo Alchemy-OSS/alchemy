@@ -42,6 +42,18 @@ export function recordApiFailure(failure: Omit<ApiFailure, "at">): void {
 	lastApiFailure = { ...failure, at: Date.now() };
 }
 
+/**
+ * Whether a toast text shows the API error `apiMessage`: the message itself,
+ * or the message after a prefix such as `Could not save: ` (most call sites
+ * put what failed first).
+ */
+function toastShowsMessage(toastText: string, apiMessage: string): boolean {
+	return (
+		apiMessage.length > 0 &&
+		(toastText === apiMessage || toastText.endsWith(`: ${apiMessage}`))
+	);
+}
+
 /** The recent API failure that matches `message`, if there is one. */
 export function recentApiFailure(
 	message: string,
@@ -50,7 +62,7 @@ export function recentApiFailure(
 	const failure = lastApiFailure;
 	if (
 		!failure ||
-		failure.message !== message ||
+		!toastShowsMessage(message, failure.message) ||
 		now - failure.at > API_FAILURE_WINDOW_MS
 	) {
 		return null;
