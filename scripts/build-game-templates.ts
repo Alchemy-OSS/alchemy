@@ -82,12 +82,36 @@ function list(before: string, items: readonly string[], after: string): string {
 	return `${before}[\n${items.map((item) => `\t${item},\n`).join("")}]${after}`;
 }
 
+/**
+ * The order Biome sorts imports and keys in: digit runs compare as numbers
+ * (`cs2d` before `cs16`) and a name comes before its longer forms (`ns2`
+ * before `ns2-combat`).
+ */
+export function biomeOrder(a: string, b: string): number {
+	return a.localeCompare(b, "en", { numeric: true });
+}
+
+/** An object literal as a list item: one line when it fits, one key per line otherwise. */
+function objectItem(entries: readonly [string, string][]): string {
+	const oneLine = `{ ${entries.map(([key, value]) => `${key}: ${value}`).join(", ")} }`;
+	// The list indents the item by one tab (two columns) and adds a comma.
+	if (2 + oneLine.length + 1 <= LINE_WIDTH) {
+		return oneLine;
+	}
+	return `{\n${entries.map(([key, value]) => `\t\t${key}: ${value},\n`).join("")}\t}`;
+}
+
 /** The text of `templates/index.ts` for these files. */
 export function renderIndex(
 	files: readonly Pick<TemplateFile, "file" | "id">[]
 ): string {
+	// Numbered in file name order, listed in Biome's import order.
 	const imports = files
-		.map((entry, index) => `import file${index} from "./${entry.file}";\n`)
+		.map((entry, index) => ({ entry, index }))
+		.sort((a, b) => biomeOrder(a.entry.id, b.entry.id))
+		.map(
+			({ entry, index }) => `import file${index} from "./${entry.file}";\n`
+		)
 		.join("");
 	const ids = list(
 		"export const GAME_TEMPLATE_IDS = ",
@@ -96,9 +120,12 @@ export function renderIndex(
 	);
 	const entries = list(
 		"}[] = ",
-		files.map(
-			(entry, index) =>
-				`{ file: ${JSON.stringify(entry.file)}, id: ${JSON.stringify(entry.id)}, template: file${index} }`
+		files.map((entry, index) =>
+			objectItem([
+				["file", JSON.stringify(entry.file)],
+				["id", JSON.stringify(entry.id)],
+				["template", `file${index}`],
+			])
 		),
 		";"
 	);

@@ -99,7 +99,8 @@ export function themeCss(): ThemeCss {
 	const ids = readdirSync(join(DIR, "themes"))
 		.filter((file) => file.endsWith(".css"))
 		.map((file) => file.slice(0, -".css".length))
-		.sort();
+		// Biome's key order (`cs2d` before `cs16`), so formatting keeps it.
+		.sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
 	for (const id of ids) {
 		const css = minifyCss(
 			readFileSync(join(DIR, "themes", `${id}.css`), "utf8")
