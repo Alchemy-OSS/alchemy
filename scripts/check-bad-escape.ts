@@ -37,10 +37,12 @@ async function waitUp(): Promise<void> {
 	const deadline = Date.now() + 90_000;
 	while (Date.now() < deadline) {
 		try {
+			// biome-ignore lint/performance/noAwaitInLoops: polling until the server answers
 			await fetch(`${BASE}${GOOD_PATH}`);
 			return;
 		} catch {
-			await Bun.sleep(500);
+			// biome-ignore lint/performance/noAwaitInLoops: retry delay
+			await new Promise((r) => setTimeout(r, 500));
 		}
 	}
 	throw new Error("next start did not come up in 90s");
@@ -50,7 +52,9 @@ let failed = 0;
 try {
 	await waitUp();
 	for (const path of BAD_PATHS) {
+		// biome-ignore lint/performance/noAwaitInLoops: one path at a time keeps the output in order
 		const res = await fetch(`${BASE}${path}`, { redirect: "manual" });
+		// biome-ignore lint/performance/noAwaitInLoops: one path at a time
 		const body = await res.text();
 		const shown =
 			body.includes(NOT_FOUND_TEXT) ||
