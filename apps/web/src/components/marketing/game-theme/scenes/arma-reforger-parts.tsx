@@ -17,7 +17,7 @@ function ridgeY(points: [number, number][], x: number) {
 
 /** One path of small pines standing along a ridge line. */
 export function pineRow(points: [number, number][], step: number, h: number) {
-	const first = points[0][0];
+	const [[first]] = points;
 	const last = points.at(-1)?.[0] ?? first;
 	return Array.from({ length: Math.floor((last - first) / step) }, (_, index) => {
 		const x = first + index * step + ((index * 7) % 9);
