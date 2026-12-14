@@ -4,8 +4,8 @@
  * trees, type tables) is the card grey on the canvas; level 2, inside a
  * level-1 surface, is the canvas again, inset. Fumadocs draws all of these
  * with `border`, so the border turns transparent here (its 1px stays, so
- * nothing moves). Lines that carry meaning keep the hairline colour: table
- * rows, file-tree guides, rules (<hr>), the active tab and the focus rings.
+ * nothing moves). Lines that carry meaning keep the hairline colour:
+ * file-tree guides, rules (<hr>), the active tab and the focus rings.
  *
  * --docs-surface is the fill of a table or code block at the current level,
  * --docs-pill that of inline code and --docs-table-pill that of inline code
@@ -133,34 +133,33 @@ figure.shiki.bg-fd-card:not([class*="shiki-light-bg"]) {
 }
 
 /*
- * Tables: a card-grey block with a slightly deeper header row. No frame and
- * no column rules; a line under every row, for reading across wide tables.
- * The site hairline (--color-fd-border) is almost the card grey itself, so
- * the row line mixes in a share of the text colour instead: a touch more in
- * dark mode, where the same share reads fainter.
+ * Tables: a card-grey block with a slightly deeper header row, read like the
+ * app's tables (packages/ui table.tsx): no frame, no column rules, no line
+ * under the header or between rows (their 1px stays, so nothing moves).
+ * Rows are told apart by fills instead: every other body row, and the row
+ * under the pointer a little more.
  */
-:root {
-  --docs-row-line: color-mix(
-    in oklch,
-    var(--color-fd-foreground) 12%,
-    transparent
-  );
-}
-.dark {
-  --docs-row-line: color-mix(
-    in oklch,
-    var(--color-fd-foreground) 16%,
-    transparent
-  );
-}
 .prose :where(table):not(:where(.not-prose, .not-prose *)) {
   border-color: transparent;
   background-color: var(--docs-surface, var(--color-fd-card));
   --docs-pill: var(--docs-table-pill, var(--color-fd-background));
 }
 .prose :where(th, td):not(:where(.not-prose, .not-prose *)) {
-  border-inline-start-color: transparent;
-  border-bottom-color: var(--docs-row-line);
+  border-color: transparent;
+}
+.prose :where(tbody tr:nth-child(even)):not(:where(.not-prose, .not-prose *)) {
+  background-color: color-mix(
+    in oklch,
+    var(--docs-surface, var(--color-fd-card)),
+    var(--color-fd-foreground) 3%
+  );
+}
+.prose :where(tbody tr:hover):not(:where(.not-prose, .not-prose *)) {
+  background-color: color-mix(
+    in oklch,
+    var(--docs-surface, var(--color-fd-card)),
+    var(--color-fd-foreground) 6%
+  );
 }
 .prose :where(th):not(:where(.not-prose, .not-prose *)) {
   background-color: color-mix(

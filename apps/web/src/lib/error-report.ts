@@ -5,9 +5,9 @@ import type {
 import {
 	formatErrorReport,
 	newErrorId,
+	pageWithoutSecrets,
 	scrubSecrets,
 	shortErrorId,
-	stripUrlQuery,
 } from "@alchemy/shared/tracing";
 
 import { BUILD_ID } from "./build-version";
@@ -84,7 +84,10 @@ export function apiErrorId(requestId: string): string {
 	return shortErrorId(requestId);
 }
 
-/** The text a person pastes into a report. */
+/**
+ * The text a person pastes into a report. Its page line has no query, hash
+ * or invite / password reset token (the same rule the API logs by).
+ */
 export function reportText(input: {
 	errorId: string;
 	requestId?: string;
@@ -94,7 +97,7 @@ export function reportText(input: {
 		page:
 			typeof window === "undefined"
 				? undefined
-				: stripUrlQuery(window.location.href),
+				: pageWithoutSecrets(window.location.href),
 		requestId: input.requestId,
 		time: new Date(),
 		version: BUILD_ID,
@@ -136,7 +139,7 @@ export function reportClientError(input: {
 		requestId: input.requestId,
 		stack: stack ? scrubSecrets(stack).slice(0, 8000) : undefined,
 		status: input.status,
-		url: stripUrlQuery(window.location.href).slice(0, 500),
+		url: pageWithoutSecrets(window.location.href).slice(0, 500),
 	};
 	// text/plain keeps this a simple request: no CORS preflight.
 	fetch(`${input.serverUrl}/client-errors`, {

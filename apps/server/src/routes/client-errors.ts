@@ -4,6 +4,7 @@ import {
 } from "@alchemy/shared/client-error-report";
 import {
 	isValidRequestId,
+	pageWithoutSecrets,
 	scrubSecrets,
 	stripUrlQuery,
 } from "@alchemy/shared/tracing";
@@ -14,7 +15,6 @@ import { badRequest, tooManyRequests } from "../lib/errors";
 import { createLogger } from "../lib/logger";
 import { TokenBucketLimiter } from "../lib/rate-limit";
 import { currentRequestContext } from "../lib/request-context";
-import { redactSecretPath } from "../lib/request-log";
 import type { AppDeps, AppEnv } from "../types";
 
 const log = createLogger("client");
@@ -22,22 +22,14 @@ const log = createLogger("client");
 /** Reports one address may send: a burst of 20, then 20 a minute. */
 const REPORTS_PER_MINUTE = 20;
 
-/** Web page paths that carry a live secret (`/invite/<token>`). */
-const PAGE_SECRET_PATH = /^\/invite\/[^/]+/;
-
 /** A page address for the logs: no query, hash or token segment. */
 export function pageForLog(url: string | undefined): string | undefined {
 	if (!url) {
 		return undefined;
 	}
-	const bare = stripUrlQuery(url);
 	try {
-		const parsed = new URL(bare);
-		const path = redactSecretPath(parsed.pathname).replace(
-			PAGE_SECRET_PATH,
-			"/invite/[redacted]"
-		);
-		return `${parsed.origin}${path}`;
+		const parsed = new URL(stripUrlQuery(url));
+		return `${parsed.origin}${pageWithoutSecrets(parsed.pathname)}`;
 	} catch {
 		return undefined;
 	}

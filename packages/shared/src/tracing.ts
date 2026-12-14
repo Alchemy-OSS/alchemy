@@ -116,3 +116,20 @@ export function stripUrlQuery(url: string): string {
 	const cut = url.search(QUERY_OR_HASH);
 	return cut === -1 ? url : url.slice(0, cut);
 }
+
+/**
+ * Paths whose next segment is a live secret: the web invite page and the
+ * password reset page (its token is normally in the query, which is cut
+ * anyway), and their API routes.
+ */
+const SECRET_PATH =
+	/^((?:[a-z][a-z0-9+.-]*:\/\/[^/]+)?\/(?:invite|reset-password|api\/invites|api\/auth\/reset-password))\/[^/]+/i;
+
+/**
+ * A page address that is safe to show, copy or log: no query or hash, and
+ * the token in an invite or password reset path replaced
+ * (`/invite/<token>` → `/invite/[redacted]`). Works on full URLs and paths.
+ */
+export function pageWithoutSecrets(url: string): string {
+	return stripUrlQuery(url).replace(SECRET_PATH, "$1/[redacted]");
+}

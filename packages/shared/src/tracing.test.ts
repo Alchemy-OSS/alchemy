@@ -9,6 +9,7 @@ import {
 	resolveRequestId,
 	scrubSecrets,
 	shortErrorId,
+	pageWithoutSecrets,
 	stripUrlQuery,
 	UNKNOWN_VERSION,
 	versionLabel,
@@ -123,5 +124,37 @@ describe("stripUrlQuery", () => {
 		expect(stripUrlQuery("https://a.tf/p?token=1#x")).toBe("https://a.tf/p");
 		expect(stripUrlQuery("/p#x")).toBe("/p");
 		expect(stripUrlQuery("/p")).toBe("/p");
+	});
+});
+
+describe("pageWithoutSecrets", () => {
+	test("replaces invite and password reset tokens", () => {
+		expect(pageWithoutSecrets("https://a.tf/invite/secret123")).toBe(
+			"https://a.tf/invite/[redacted]"
+		);
+		expect(pageWithoutSecrets("https://a.tf/invite/secret123/x?y=1")).toBe(
+			"https://a.tf/invite/[redacted]/x"
+		);
+		expect(pageWithoutSecrets("https://a.tf/reset-password?token=abc")).toBe(
+			"https://a.tf/reset-password"
+		);
+		expect(pageWithoutSecrets("https://a.tf/reset-password/abc#t")).toBe(
+			"https://a.tf/reset-password/[redacted]"
+		);
+		expect(pageWithoutSecrets("/api/invites/tok/accept")).toBe(
+			"/api/invites/[redacted]/accept"
+		);
+	});
+
+	test("leaves other pages alone", () => {
+		expect(pageWithoutSecrets("https://a.tf/servers/abc")).toBe(
+			"https://a.tf/servers/abc"
+		);
+		expect(pageWithoutSecrets("https://a.tf/invite")).toBe(
+			"https://a.tf/invite"
+		);
+		expect(pageWithoutSecrets("https://a.tf/x/invite/abc")).toBe(
+			"https://a.tf/x/invite/abc"
+		);
 	});
 });

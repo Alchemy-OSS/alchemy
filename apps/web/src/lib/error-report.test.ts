@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
 import {
 	apiErrorId,
@@ -52,5 +52,39 @@ describe("error ids on screen", () => {
 		);
 		expect(recentApiFailure("Could not save: Nope again")).toBeNull();
 		expect(recentApiFailure("Nope: other")).toBeNull();
+	});
+});
+
+describe("the copied page line", () => {
+	const hadWindow = "window" in globalThis;
+	const atPage = (href: string) => {
+		Object.assign(globalThis, { window: { location: { href } } });
+	};
+
+	afterEach(() => {
+		if (!hadWindow) {
+			Reflect.deleteProperty(globalThis, "window");
+		}
+	});
+
+	test("an invite token is not copied", () => {
+		atPage("https://alchemy.titan.tf/invite/inv_secret_token123?x=1");
+		const text = reportText({ errorId: "abcdef12" });
+		expect(text).toContain("https://alchemy.titan.tf/invite/[redacted]");
+		expect(text).not.toContain("inv_secret_token123");
+	});
+
+	test("a password reset token is not copied", () => {
+		atPage("https://alchemy.titan.tf/reset-password?token=reset_secret_456");
+		const text = reportText({ errorId: "abcdef12" });
+		expect(text).toContain("https://alchemy.titan.tf/reset-password");
+		expect(text).not.toContain("reset_secret_456");
+	});
+
+	test("other pages are copied as they are, without the query", () => {
+		atPage("https://alchemy.titan.tf/servers/s1?tab=files#top");
+		const text = reportText({ errorId: "abcdef12" });
+		expect(text).toContain("https://alchemy.titan.tf/servers/s1");
+		expect(text).not.toContain("tab=files");
 	});
 });
