@@ -12,7 +12,7 @@ export function bags(x: number, y: number, count: number, rows: number) {
 			const bx = x + index * 26 + row * 13;
 			const by = y - row * 11;
 			return `M${bx + 4} ${by}h16a5.5 5.5 0 0 1 0 11h-16a5.5 5.5 0 0 1 0-11z`;
-		}).join(""),
+		}).join("")
 	).join("");
 }
 
@@ -36,8 +36,15 @@ export function Gabions({ count, x }: { count: number; x: number }) {
 					.join("")}
 				fill="var(--harsh-doorstop-hesco-shade)"
 			/>
-			<path d={mesh} stroke="var(--harsh-doorstop-hesco-mesh)" strokeWidth="1.5" />
-			<path d={`M${x} 300h${count * 28 - 1}v4H${x}z`} fill="var(--harsh-doorstop-hesco-mesh)" />
+			<path
+				d={mesh}
+				stroke="var(--harsh-doorstop-hesco-mesh)"
+				strokeWidth="1.5"
+			/>
+			<path
+				d={`M${x} 300h${count * 28 - 1}v4H${x}z`}
+				fill="var(--harsh-doorstop-hesco-mesh)"
+			/>
 		</g>
 	);
 }
@@ -55,7 +62,11 @@ export function Watchtower({ x }: { x: number }) {
 			/>
 			<path d="M-34 230h68v-36h-68z" fill="var(--harsh-doorstop-tower-dark)" />
 			<path d={bags(-36, 219, 3, 2)} fill="var(--harsh-doorstop-bag)" />
-			<path d="M-30 196v-26M30 196v-26" stroke="var(--harsh-doorstop-tower)" strokeWidth="4" />
+			<path
+				d="M-30 196v-26M30 196v-26"
+				stroke="var(--harsh-doorstop-tower)"
+				strokeWidth="4"
+			/>
 			<path d="M-44 174l44-14 44 14v6h-88z" fill="var(--harsh-doorstop-roof)" />
 			<path d="M-6 160v-14h12v14z" fill="var(--harsh-doorstop-tower-dark)" />
 			<path d="M-10 214l-6-10h14l2 10z" fill="var(--harsh-doorstop-lamp)" />
@@ -68,8 +79,15 @@ export function Tent({ x }: { x: number }) {
 	return (
 		<g transform={`translate(${x} 0)`}>
 			<path d="M0 300l20-44h80l20 44z" fill="var(--harsh-doorstop-tent)" />
-			<path d="M60 300l20-44h20l20 44z" fill="var(--harsh-doorstop-tent-dark)" />
-			<path d="M-14 300L20 256M134 300l-34-44" stroke="var(--harsh-doorstop-antenna)" strokeWidth="1.5" />
+			<path
+				d="M60 300l20-44h20l20 44z"
+				fill="var(--harsh-doorstop-tent-dark)"
+			/>
+			<path
+				d="M-14 300L20 256M134 300l-34-44"
+				stroke="var(--harsh-doorstop-antenna)"
+				strokeWidth="1.5"
+			/>
 			<path d="M20 300v-20h18v20z" fill="var(--harsh-doorstop-lit)" />
 		</g>
 	);
@@ -85,7 +103,10 @@ export function Truck({ x, y }: { x: number; y: number }) {
 			<path d="M-4-30h10v12H-4z" fill="var(--harsh-doorstop-truck-dark)" />
 			<path d="M-2-38h6v5h-6z" fill="var(--harsh-doorstop-lamp)" />
 			<path d="M60-22v-12h144v12z" fill="var(--harsh-doorstop-truck)" />
-			<path d="M62-34v-38q0-8 8-8h124q8 0 8 8v38z" fill="var(--harsh-doorstop-canvas)" />
+			<path
+				d="M62-34v-38q0-8 8-8h124q8 0 8 8v38z"
+				fill="var(--harsh-doorstop-canvas)"
+			/>
 			<path
 				d="M98-80v46M134-80v46M170-80v46"
 				stroke="var(--harsh-doorstop-truck-dark)"

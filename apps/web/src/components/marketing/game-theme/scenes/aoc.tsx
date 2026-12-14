@@ -52,7 +52,9 @@ export function AocScene() {
 				/>
 				<path
 					className="game-drift"
-					d={CROWS.map(([x, y]) => `M${x - 9} ${y - 3}q5-2 9 4q4-6 9-4`).join("")}
+					d={CROWS.map(([x, y]) => `M${x - 9} ${y - 3}q5-2 9 4q4-6 9-4`).join(
+						""
+					)}
 					fill="none"
 					stroke="var(--aoc-crow)"
 					strokeLinecap="round"
@@ -79,7 +81,10 @@ export function AocScene() {
 					d="M0 440V262c120-14 240-10 360-2s280 8 420-4 300-14 440-4 260 10 380 4V440z"
 					fill="var(--aoc-moor-far)"
 				/>
-				<path d="M0 248c200-12 420-10 640-2s560 8 960-6v26c-400 12-740 6-960 2S200 262 0 272z" fill="var(--aoc-mist)" />
+				<path
+					d="M0 248c200-12 420-10 640-2s560 8 960-6v26c-400 12-740 6-960 2S200 262 0 272z"
+					fill="var(--aoc-mist)"
+				/>
 
 				{/* The crag and the ruin on it. */}
 				<Ruin />
@@ -122,11 +127,25 @@ export function AocScene() {
 					d="M0 440v-24c90-10 190-8 280 4s130 14 200 20zM1180 440c120-26 280-34 420-30v30z"
 					fill="var(--aoc-front)"
 				/>
-				<path d="M500 440c10-20 40-28 70-20l30 20zM1060 440c14-16 44-22 70-12l18 12z" fill="var(--aoc-rock)" />
+				<path
+					d="M500 440c10-20 40-28 70-20l30 20zM1060 440c14-16 44-22 70-12l18 12z"
+					fill="var(--aoc-rock)"
+				/>
 				<Spear fill="var(--aoc-shield-a)" lean={18} x={170} />
 				<Spear fill="var(--aoc-shield-b)" lean={-16} x={1470} />
-				<circle cx="1250" cy="418" fill="none" r="22" stroke="var(--aoc-wheel)" strokeWidth="5" />
-				<path d="M1228 418h44M1250 396v44M1235 403l30 30M1265 403l-30 30" stroke="var(--aoc-wheel)" strokeWidth="3" />
+				<circle
+					cx="1250"
+					cy="418"
+					fill="none"
+					r="22"
+					stroke="var(--aoc-wheel)"
+					strokeWidth="5"
+				/>
+				<path
+					d="M1228 418h44M1250 396v44M1235 403l30 30M1265 403l-30 30"
+					stroke="var(--aoc-wheel)"
+					strokeWidth="3"
+				/>
 			</svg>
 		</>
 	);

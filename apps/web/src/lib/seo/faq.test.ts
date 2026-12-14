@@ -11,7 +11,8 @@ import {
 import { LEGAL_TEMPLATES } from "../legal-templates";
 import { gameFaq, pricingFaq, refundPolicyText } from "./faq";
 
-const FORBIDDEN = /trial|free tier|try (it )?free|for free/i;
+// \b: "for Freeciv" is a game name, not a price.
+const FORBIDDEN = /trial|free tier|try (it )?free\b|for free\b/i;
 
 describe("game page FAQ", () => {
 	test("every game gets its own questions, none repeated, no trial wording", () => {

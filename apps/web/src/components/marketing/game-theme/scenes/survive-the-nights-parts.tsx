@@ -87,10 +87,19 @@ export function PowerStation() {
 				stroke={v("wire")}
 				strokeWidth="1.5"
 			/>
-			<path d="M1192 230l4-128h14l4 128zM1240 230l4-110h14l4 110z" fill={v("stack")} />
-			<path d="M1196 114h14v10h-14zM1244 132h14v10h-14z" fill={v("stack-band")} />
+			<path
+				d="M1192 230l4-128h14l4 128zM1240 230l4-110h14l4 110z"
+				fill={v("stack")}
+			/>
+			<path
+				d="M1196 114h14v10h-14zM1244 132h14v10h-14z"
+				fill={v("stack-band")}
+			/>
 			<path d="M1150 304v-70l20-14h120l20 14v70z" fill={v("station")} />
-			<path d="M1310 304v-52h70v52zM1150 240h160v-6h-160z" fill={v("station-dark")} />
+			<path
+				d="M1310 304v-52h70v52zM1150 240h160v-6h-160z"
+				fill={v("station-dark")}
+			/>
 			<path d={STATION_WINDOWS} fill={v("station-window")} />
 			<g className="game-pulse" fill={v("warn")}>
 				<circle cx="1203" cy="98" r="4" />
@@ -109,10 +118,7 @@ export function Trailer() {
 			<circle cx="636" cy="242" fill={v("smoke")} r="9" />
 			<circle cx="648" cy="222" fill={v("smoke")} r="12" />
 			<circle cx="666" cy="198" fill={v("smoke")} r="15" />
-			<path
-				d="M590 356v-58q0-8 8-8h244q8 0 8 8v58z"
-				fill={v("trailer-wall")}
-			/>
+			<path d="M590 356v-58q0-8 8-8h244q8 0 8 8v58z" fill={v("trailer-wall")} />
 			<path d="M590 330h260v-8h-260z" fill={v("trailer-stripe")} />
 			<path
 				d="M586 294q0-12 14-12h240q14 0 14 12v2h-268z"
@@ -182,10 +188,7 @@ export function Yard() {
 			/>
 			<path d="M946 384v-32h32v32z" fill={v("barrel")} />
 			<path d="M946 362h32v-4h-32zM946 376h32v-4h-32z" fill={v("barrel-rib")} />
-			<path
-				d="M950 352l4-14 5 8 4-18 5 12 4-8 4 20z"
-				fill={v("fire")}
-			/>
+			<path d="M950 352l4-14 5 8 4-18 5 12 4-8 4 20z" fill={v("fire")} />
 			<path d="M958 352l3-8 3 4 3-8 3 12z" fill={v("fire-core")} />
 		</g>
 	);
@@ -195,10 +198,7 @@ export function Yard() {
 export function Pickup() {
 	return (
 		<g>
-			<path
-				d="M1004 384v-28l6-4h30l12-24h40l2 18h64v38z"
-				fill={v("truck")}
-			/>
+			<path d="M1004 384v-28l6-4h30l12-24h40l2 18h64v38z" fill={v("truck")} />
 			<path d="M1054 350l8-18h28l2 18z" fill={v("glass")} />
 			<path d="M1004 370h150v-4h-150z" fill={v("truck-dark")} />
 			<path

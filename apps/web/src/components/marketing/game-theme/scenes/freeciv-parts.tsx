@@ -15,7 +15,7 @@ const TILE_FILLS = [
 
 const WALL_TOP = Array.from(
 	{ length: 30 },
-	(_, index) => `M${566 + index * 16} 298h9v-8h-9z`,
+	(_, index) => `M${566 + index * 16} 298h9v-8h-9z`
 ).join("");
 
 /** The city on its hill: palace, temple, houses, then the crenellated wall. */
@@ -31,7 +31,10 @@ export function City() {
 			<path d="M822 224q48-62 96 0z" fill="var(--freeciv-dome)" />
 			<path d="M868 172h4v-14h-4z" fill="var(--freeciv-dome)" />
 			<path d="M806 228h128v-8H806z" fill="var(--freeciv-stone-shade)" />
-			<path d="M960 300v-56h40v56zM956 246l24-22 24 22z" fill="var(--freeciv-stone-shade)" />
+			<path
+				d="M960 300v-56h40v56zM956 246l24-22 24 22z"
+				fill="var(--freeciv-stone-shade)"
+			/>
 			<path
 				d="M746 300v-30h50v30zM940 300v-26h20v26zM1004 300v-30h30v30zM584 300v-26h36v26z"
 				fill="var(--freeciv-stone)"
@@ -45,7 +48,10 @@ export function City() {
 				fill="var(--freeciv-window)"
 			/>
 			{/* The temple: steps, columns and pediment. */}
-			<path d="M616 300v-10h128v10zM622 252h116v-8H622z" fill="var(--freeciv-marble)" />
+			<path
+				d="M616 300v-10h128v10zM622 252h116v-8H622z"
+				fill="var(--freeciv-marble)"
+			/>
 			<path d={columns} fill="var(--freeciv-marble)" />
 			<path d="M618 244l62-26 62 26z" fill="var(--freeciv-marble-shade)" />
 			{/* The wall with towers, a gate and pennants. */}
@@ -102,8 +108,14 @@ export function Lighthouse() {
 				d="M1452 326v-38h56v38zM1462 288v-48h36v48zM1470 240v-30h20v30z"
 				fill="var(--freeciv-marble)"
 			/>
-			<path d="M1488 326v-38h20v38zM1488 288v-48h10v48z" fill="var(--freeciv-marble-shade)" />
-			<path d="M1474 302h12v14h-12zM1476 254h8v12h-8z" fill="var(--freeciv-window)" />
+			<path
+				d="M1488 326v-38h20v38zM1488 288v-48h10v48z"
+				fill="var(--freeciv-marble-shade)"
+			/>
+			<path
+				d="M1474 302h12v14h-12zM1476 254h8v12h-8z"
+				fill="var(--freeciv-window)"
+			/>
 			<circle
 				className="game-pulse"
 				cx="1480"
@@ -136,7 +148,9 @@ export function Tiles() {
 			const cx = i * 160 + shift;
 			tiles.push({
 				d: `M${cx - 80} ${cy}l80-30 80 30-80 30z`,
-				fill: TILE_FILLS[(i + row * 2) % TILE_FILLS.length] ?? "var(--freeciv-grass)",
+				fill:
+					TILE_FILLS[(i + row * 2) % TILE_FILLS.length] ??
+					"var(--freeciv-grass)",
 				key: `${row}-${i}`,
 			});
 		}
@@ -158,7 +172,10 @@ export function Tiles() {
 				stroke="var(--freeciv-water)"
 				strokeWidth="4"
 			/>
-			<path d="M1250 400q20-26 40 0zM1278 404q24-30 48 0z" fill="var(--freeciv-hill)" />
+			<path
+				d="M1250 400q20-26 40 0zM1278 404q24-30 48 0z"
+				fill="var(--freeciv-hill)"
+			/>
 		</g>
 	);
 }
@@ -169,7 +186,10 @@ export function Units() {
 		<g>
 			<path d="M612 402v-16q20-18 50 0v16z" fill="var(--freeciv-sail)" />
 			<path d="M606 402h62v6h-62z" fill="var(--freeciv-wood)" />
-			<path d="M940 410l8-6h44l6 6zM962 404l30-34 4 4-28 30z" fill="var(--freeciv-wood)" />
+			<path
+				d="M940 410l8-6h44l6 6zM962 404l30-34 4 4-28 30z"
+				fill="var(--freeciv-wood)"
+			/>
 			<circle cx="996" cy="370" fill="var(--freeciv-rock)" r="5" />
 			<g fill="var(--freeciv-wheel)">
 				<circle cx="618" cy="410" r="7" />

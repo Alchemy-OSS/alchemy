@@ -138,7 +138,10 @@ export function Lowrider() {
 				d="M1160 424v-18l44-8 34-22h96l34 22 76 6 12 8v12z"
 				fill={v("lowrider")}
 			/>
-			<path d="M1246 398l20-16h40v16zM1316 398v-16h22l20 16z" fill={v("car-glass")} />
+			<path
+				d="M1246 398l20-16h40v16zM1316 398v-16h22l20 16z"
+				fill={v("car-glass")}
+			/>
 			<path d="M1164 410h288v5h-288z" fill={v("chrome")} />
 			<circle cx="1214" cy="424" fill={v("tyre")} r="15" />
 			<circle cx="1400" cy="424" fill={v("tyre")} r="15" />

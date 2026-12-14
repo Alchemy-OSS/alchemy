@@ -139,7 +139,12 @@ export function VelorenScene() {
 				{/* The second terrace with the path, campfire and totem. */}
 				<path d={steps(0, 40, 440, T2)} fill={v("grass-near")} />
 				<path
-					d={steps(0, 40, 440, T2.map((top) => top + 10))}
+					d={steps(
+						0,
+						40,
+						440,
+						T2.map((top) => top + 10)
+					)}
 					fill={v("earth")}
 				/>
 				<path d="M780 372h40v12h-40zM772 384h56v8h-56z" fill={v("path")} />
@@ -149,7 +154,12 @@ export function VelorenScene() {
 				{/* The front terrace, flowers and a bush framing the left. */}
 				<path d={steps(0, 40, 440, T3)} fill={v("grass-front")} />
 				<path
-					d={steps(0, 40, 440, T3.map((top) => top + 10))}
+					d={steps(
+						0,
+						40,
+						440,
+						T3.map((top) => top + 10)
+					)}
 					fill={v("earth-front")}
 				/>
 				<path d={FLOWERS} fill={v("flower")} />

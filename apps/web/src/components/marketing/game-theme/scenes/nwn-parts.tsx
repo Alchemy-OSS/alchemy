@@ -24,8 +24,14 @@ export function Castle() {
 			{TOWERS.map(([x, top, w]) => (
 				<g key={x}>
 					<path d={`M${x} 292V${top}h${w}V292z`} fill="var(--nwn-stone)" />
-					<path d={`M${x + w * 0.6} 292V${top}h${w * 0.4}V292z`} fill="var(--nwn-stone-dark)" />
-					<path d={`M${x - 5} ${top}l${w / 2 + 5} ${-w * 1.3}l${w / 2 + 5} ${w * 1.3}z`} fill="var(--nwn-roof)" />
+					<path
+						d={`M${x + w * 0.6} 292V${top}h${w * 0.4}V292z`}
+						fill="var(--nwn-stone-dark)"
+					/>
+					<path
+						d={`M${x - 5} ${top}l${w / 2 + 5} ${-w * 1.3}l${w / 2 + 5} ${w * 1.3}z`}
+						fill="var(--nwn-roof)"
+					/>
 					<path
 						d={`M${x + w / 2} ${top - w * 1.3}v-16l14 5-14 5`}
 						fill="var(--primary)"
@@ -52,7 +58,10 @@ export function House({ w, x, y }: { w: number; x: number; y: number }) {
 				stroke="var(--nwn-timber)"
 				strokeWidth="3"
 			/>
-			<path d={`M${x - 6} ${top}l${w / 2 + 6} ${-w * 0.7}l${w / 2 + 6} ${w * 0.7}z`} fill="var(--nwn-roof)" />
+			<path
+				d={`M${x - 6} ${top}l${w / 2 + 6} ${-w * 0.7}l${w / 2 + 6} ${w * 0.7}z`}
+				fill="var(--nwn-roof)"
+			/>
 			<path
 				d={`M${x - 6} ${top}l${w / 2 + 6} ${-w * 0.7}l${w / 2 + 6} ${w * 0.7}h-8l${-w / 2 + 2} ${-w * 0.56}l${-w / 2 + 2} ${w * 0.56}z`}
 				fill="var(--nwn-snow)"
@@ -77,7 +86,10 @@ export function Pine({ s, x, y }: { s: number; x: number; y: number }) {
 				d={`M${x} ${y - 90 * s}l${12 * s} ${20 * s}l${-6 * s} ${4 * s}l${-6 * s} ${-6 * s}l${-6 * s} ${6 * s}l${-6 * s} ${-4 * s}z`}
 				fill="var(--nwn-snow)"
 			/>
-			<path d={`M${x - 4 * s} ${y - 6 * s}h${8 * s}v${6 * s}h${-8 * s}z`} fill="var(--nwn-timber)" />
+			<path
+				d={`M${x - 4 * s} ${y - 6 * s}h${8 * s}v${6 * s}h${-8 * s}z`}
+				fill="var(--nwn-timber)"
+			/>
 		</g>
 	);
 }

@@ -3,59 +3,79 @@
 
 import file0 from "./7dtd.json";
 import file1 from "./action-source.json";
-import file2 from "./ark.json";
-import file3 from "./avorion.json";
-import file4 from "./barotrauma.json";
-import file5 from "./base-defense.json";
-import file6 from "./bb2.json";
-import file7 from "./black-mesa.json";
-import file8 from "./chivalry.json";
-import file9 from "./core-keeper.json";
-import file10 from "./cs16.json";
-import file11 from "./css.json";
-import file12 from "./czero.json";
-import file13 from "./day-of-dragons.json";
-import file14 from "./dmc.json";
-import file15 from "./dod.json";
-import file16 from "./dods.json";
-import file17 from "./doi.json";
-import file18 from "./dystopia.json";
-import file19 from "./factorio.json";
-import file20 from "./fof.json";
-import file21 from "./frozen-flame.json";
-import file22 from "./hl2dm.json";
-import file23 from "./hldm.json";
-import file24 from "./hldms.json";
-import file25 from "./insurgency.json";
-import file26 from "./iosoccer.json";
-import file27 from "./jabroni-brawl.json";
-import file28 from "./kf2.json";
-import file29 from "./l4d.json";
-import file30 from "./luanti.json";
-import file31 from "./mcv.json";
-import file32 from "./mindustry.json";
-import file33 from "./necesse.json";
-import file34 from "./ns2.json";
-import file35 from "./openarena.json";
-import file36 from "./opfor.json";
-import file37 from "./pvkii.json";
-import file38 from "./quake-live.json";
-import file39 from "./red-eclipse.json";
-import file40 from "./ricochet.json";
-import file41 from "./rising-world.json";
-import file42 from "./svencoop.json";
-import file43 from "./tfc.json";
-import file44 from "./unturned.json";
-import file45 from "./vein.json";
-import file46 from "./vintage-story.json";
-import file47 from "./warfork.json";
-import file48 from "./zps.json";
+import file2 from "./aoc.json";
+import file3 from "./ark.json";
+import file4 from "./arma-reforger.json";
+import file5 from "./avorion.json";
+import file6 from "./barotrauma.json";
+import file7 from "./base-defense.json";
+import file8 from "./bb2.json";
+import file9 from "./black-mesa.json";
+import file10 from "./chivalry.json";
+import file11 from "./core-keeper.json";
+import file13 from "./cs2d.json";
+import file12 from "./cs16.json";
+import file14 from "./css.json";
+import file15 from "./czero.json";
+import file16 from "./day-of-dragons.json";
+import file17 from "./dmc.json";
+import file18 from "./dod.json";
+import file19 from "./dods.json";
+import file20 from "./doi.json";
+import file21 from "./dystopia.json";
+import file22 from "./factorio.json";
+import file23 from "./fof.json";
+import file24 from "./freeciv.json";
+import file25 from "./frozen-flame.json";
+import file26 from "./harsh-doorstop.json";
+import file27 from "./hl2dm.json";
+import file28 from "./hldm.json";
+import file29 from "./hldms.json";
+import file30 from "./insurgency.json";
+import file31 from "./iosoccer.json";
+import file32 from "./jabroni-brawl.json";
+import file33 from "./kf2.json";
+import file34 from "./l4d.json";
+import file35 from "./luanti.json";
+import file36 from "./mcv.json";
+import file37 from "./mindustry.json";
+import file38 from "./mta.json";
+import file39 from "./necesse.json";
+import file41 from "./ns2.json";
+import file40 from "./ns2-combat.json";
+import file42 from "./nuclear-option.json";
+import file43 from "./nwn.json";
+import file44 from "./openarena.json";
+import file45 from "./openttd.json";
+import file46 from "./opfor.json";
+import file47 from "./project-cars.json";
+import file48 from "./pvkii.json";
+import file49 from "./quake-live.json";
+import file50 from "./red-eclipse.json";
+import file51 from "./ricochet.json";
+import file52 from "./rising-world.json";
+import file53 from "./skyrim-together.json";
+import file54 from "./stickybots.json";
+import file55 from "./survive-the-nights.json";
+import file56 from "./svencoop.json";
+import file57 from "./tes3mp.json";
+import file58 from "./tfc.json";
+import file59 from "./unturned.json";
+import file60 from "./urbanterror.json";
+import file61 from "./vein.json";
+import file62 from "./veloren.json";
+import file63 from "./vintage-story.json";
+import file64 from "./warfork.json";
+import file65 from "./xonotic.json";
+import file66 from "./zps.json";
 
 /** Ids of the template games. */
 export const GAME_TEMPLATE_IDS = [
 	"7dtd",
 	"action-source",
+	"aoc",
 	"ark",
+	"arma-reforger",
 	"avorion",
 	"barotrauma",
 	"base-defense",
@@ -64,6 +84,7 @@ export const GAME_TEMPLATE_IDS = [
 	"chivalry",
 	"core-keeper",
 	"cs16",
+	"cs2d",
 	"css",
 	"czero",
 	"day-of-dragons",
@@ -74,7 +95,9 @@ export const GAME_TEMPLATE_IDS = [
 	"dystopia",
 	"factorio",
 	"fof",
+	"freeciv",
 	"frozen-flame",
+	"harsh-doorstop",
 	"hl2dm",
 	"hldm",
 	"hldms",
@@ -86,21 +109,34 @@ export const GAME_TEMPLATE_IDS = [
 	"luanti",
 	"mcv",
 	"mindustry",
+	"mta",
 	"necesse",
+	"ns2-combat",
 	"ns2",
+	"nuclear-option",
+	"nwn",
 	"openarena",
+	"openttd",
 	"opfor",
+	"project-cars",
 	"pvkii",
 	"quake-live",
 	"red-eclipse",
 	"ricochet",
 	"rising-world",
+	"skyrim-together",
+	"stickybots",
+	"survive-the-nights",
 	"svencoop",
+	"tes3mp",
 	"tfc",
 	"unturned",
+	"urbanterror",
 	"vein",
+	"veloren",
 	"vintage-story",
 	"warfork",
+	"xonotic",
 	"zps",
 ] as const;
 export type TemplateGameId = (typeof GAME_TEMPLATE_IDS)[number];
@@ -113,51 +149,73 @@ export const GAME_TEMPLATE_FILES: readonly {
 }[] = [
 	{ file: "7dtd.json", id: "7dtd", template: file0 },
 	{ file: "action-source.json", id: "action-source", template: file1 },
-	{ file: "ark.json", id: "ark", template: file2 },
-	{ file: "avorion.json", id: "avorion", template: file3 },
-	{ file: "barotrauma.json", id: "barotrauma", template: file4 },
-	{ file: "base-defense.json", id: "base-defense", template: file5 },
-	{ file: "bb2.json", id: "bb2", template: file6 },
-	{ file: "black-mesa.json", id: "black-mesa", template: file7 },
-	{ file: "chivalry.json", id: "chivalry", template: file8 },
-	{ file: "core-keeper.json", id: "core-keeper", template: file9 },
-	{ file: "cs16.json", id: "cs16", template: file10 },
-	{ file: "css.json", id: "css", template: file11 },
-	{ file: "czero.json", id: "czero", template: file12 },
-	{ file: "day-of-dragons.json", id: "day-of-dragons", template: file13 },
-	{ file: "dmc.json", id: "dmc", template: file14 },
-	{ file: "dod.json", id: "dod", template: file15 },
-	{ file: "dods.json", id: "dods", template: file16 },
-	{ file: "doi.json", id: "doi", template: file17 },
-	{ file: "dystopia.json", id: "dystopia", template: file18 },
-	{ file: "factorio.json", id: "factorio", template: file19 },
-	{ file: "fof.json", id: "fof", template: file20 },
-	{ file: "frozen-flame.json", id: "frozen-flame", template: file21 },
-	{ file: "hl2dm.json", id: "hl2dm", template: file22 },
-	{ file: "hldm.json", id: "hldm", template: file23 },
-	{ file: "hldms.json", id: "hldms", template: file24 },
-	{ file: "insurgency.json", id: "insurgency", template: file25 },
-	{ file: "iosoccer.json", id: "iosoccer", template: file26 },
-	{ file: "jabroni-brawl.json", id: "jabroni-brawl", template: file27 },
-	{ file: "kf2.json", id: "kf2", template: file28 },
-	{ file: "l4d.json", id: "l4d", template: file29 },
-	{ file: "luanti.json", id: "luanti", template: file30 },
-	{ file: "mcv.json", id: "mcv", template: file31 },
-	{ file: "mindustry.json", id: "mindustry", template: file32 },
-	{ file: "necesse.json", id: "necesse", template: file33 },
-	{ file: "ns2.json", id: "ns2", template: file34 },
-	{ file: "openarena.json", id: "openarena", template: file35 },
-	{ file: "opfor.json", id: "opfor", template: file36 },
-	{ file: "pvkii.json", id: "pvkii", template: file37 },
-	{ file: "quake-live.json", id: "quake-live", template: file38 },
-	{ file: "red-eclipse.json", id: "red-eclipse", template: file39 },
-	{ file: "ricochet.json", id: "ricochet", template: file40 },
-	{ file: "rising-world.json", id: "rising-world", template: file41 },
-	{ file: "svencoop.json", id: "svencoop", template: file42 },
-	{ file: "tfc.json", id: "tfc", template: file43 },
-	{ file: "unturned.json", id: "unturned", template: file44 },
-	{ file: "vein.json", id: "vein", template: file45 },
-	{ file: "vintage-story.json", id: "vintage-story", template: file46 },
-	{ file: "warfork.json", id: "warfork", template: file47 },
-	{ file: "zps.json", id: "zps", template: file48 },
+	{ file: "aoc.json", id: "aoc", template: file2 },
+	{ file: "ark.json", id: "ark", template: file3 },
+	{ file: "arma-reforger.json", id: "arma-reforger", template: file4 },
+	{ file: "avorion.json", id: "avorion", template: file5 },
+	{ file: "barotrauma.json", id: "barotrauma", template: file6 },
+	{ file: "base-defense.json", id: "base-defense", template: file7 },
+	{ file: "bb2.json", id: "bb2", template: file8 },
+	{ file: "black-mesa.json", id: "black-mesa", template: file9 },
+	{ file: "chivalry.json", id: "chivalry", template: file10 },
+	{ file: "core-keeper.json", id: "core-keeper", template: file11 },
+	{ file: "cs16.json", id: "cs16", template: file12 },
+	{ file: "cs2d.json", id: "cs2d", template: file13 },
+	{ file: "css.json", id: "css", template: file14 },
+	{ file: "czero.json", id: "czero", template: file15 },
+	{ file: "day-of-dragons.json", id: "day-of-dragons", template: file16 },
+	{ file: "dmc.json", id: "dmc", template: file17 },
+	{ file: "dod.json", id: "dod", template: file18 },
+	{ file: "dods.json", id: "dods", template: file19 },
+	{ file: "doi.json", id: "doi", template: file20 },
+	{ file: "dystopia.json", id: "dystopia", template: file21 },
+	{ file: "factorio.json", id: "factorio", template: file22 },
+	{ file: "fof.json", id: "fof", template: file23 },
+	{ file: "freeciv.json", id: "freeciv", template: file24 },
+	{ file: "frozen-flame.json", id: "frozen-flame", template: file25 },
+	{ file: "harsh-doorstop.json", id: "harsh-doorstop", template: file26 },
+	{ file: "hl2dm.json", id: "hl2dm", template: file27 },
+	{ file: "hldm.json", id: "hldm", template: file28 },
+	{ file: "hldms.json", id: "hldms", template: file29 },
+	{ file: "insurgency.json", id: "insurgency", template: file30 },
+	{ file: "iosoccer.json", id: "iosoccer", template: file31 },
+	{ file: "jabroni-brawl.json", id: "jabroni-brawl", template: file32 },
+	{ file: "kf2.json", id: "kf2", template: file33 },
+	{ file: "l4d.json", id: "l4d", template: file34 },
+	{ file: "luanti.json", id: "luanti", template: file35 },
+	{ file: "mcv.json", id: "mcv", template: file36 },
+	{ file: "mindustry.json", id: "mindustry", template: file37 },
+	{ file: "mta.json", id: "mta", template: file38 },
+	{ file: "necesse.json", id: "necesse", template: file39 },
+	{ file: "ns2-combat.json", id: "ns2-combat", template: file40 },
+	{ file: "ns2.json", id: "ns2", template: file41 },
+	{ file: "nuclear-option.json", id: "nuclear-option", template: file42 },
+	{ file: "nwn.json", id: "nwn", template: file43 },
+	{ file: "openarena.json", id: "openarena", template: file44 },
+	{ file: "openttd.json", id: "openttd", template: file45 },
+	{ file: "opfor.json", id: "opfor", template: file46 },
+	{ file: "project-cars.json", id: "project-cars", template: file47 },
+	{ file: "pvkii.json", id: "pvkii", template: file48 },
+	{ file: "quake-live.json", id: "quake-live", template: file49 },
+	{ file: "red-eclipse.json", id: "red-eclipse", template: file50 },
+	{ file: "ricochet.json", id: "ricochet", template: file51 },
+	{ file: "rising-world.json", id: "rising-world", template: file52 },
+	{ file: "skyrim-together.json", id: "skyrim-together", template: file53 },
+	{ file: "stickybots.json", id: "stickybots", template: file54 },
+	{
+		file: "survive-the-nights.json",
+		id: "survive-the-nights",
+		template: file55,
+	},
+	{ file: "svencoop.json", id: "svencoop", template: file56 },
+	{ file: "tes3mp.json", id: "tes3mp", template: file57 },
+	{ file: "tfc.json", id: "tfc", template: file58 },
+	{ file: "unturned.json", id: "unturned", template: file59 },
+	{ file: "urbanterror.json", id: "urbanterror", template: file60 },
+	{ file: "vein.json", id: "vein", template: file61 },
+	{ file: "veloren.json", id: "veloren", template: file62 },
+	{ file: "vintage-story.json", id: "vintage-story", template: file63 },
+	{ file: "warfork.json", id: "warfork", template: file64 },
+	{ file: "xonotic.json", id: "xonotic", template: file65 },
+	{ file: "zps.json", id: "zps", template: file66 },
 ];

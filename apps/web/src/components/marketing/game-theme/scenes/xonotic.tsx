@@ -83,7 +83,13 @@ export function XonoticScene() {
 
 				{/* The shaft under the deck, lit from below. */}
 				<path d="M380 300h840v140H380z" fill="var(--xonotic-pit)" />
-				<rect fill="var(--xonotic-strip-glow)" height="44" width="840" x="380" y="396" />
+				<rect
+					fill="var(--xonotic-strip-glow)"
+					height="44"
+					width="840"
+					x="380"
+					y="396"
+				/>
 
 				{/* The walkway crossing behind the deck, on a truss. */}
 				<path d="M380 262h840v10H380z" fill="var(--xonotic-deck-top)" />
@@ -103,7 +109,10 @@ export function XonoticScene() {
 
 				{/* The main deck with the gate, the pad and the pickup. */}
 				<path d="M520 330h560l34 16H486z" fill="var(--xonotic-deck-top)" />
-				<path d="M486 346h628v28l-50 30H536l-50-30z" fill="var(--xonotic-deck)" />
+				<path
+					d="M486 346h628v28l-50 30H536l-50-30z"
+					fill="var(--xonotic-deck)"
+				/>
 				<path d="M800 346h314v28l-50 30H800z" fill="var(--xonotic-deck-dark)" />
 				<path
 					d="M500 356h600"
@@ -126,7 +135,10 @@ export function XonoticScene() {
 					stroke="var(--xonotic-front)"
 					strokeWidth="4"
 				/>
-				<path d="M40 346h10v5H40zM160 350h10v5h-10zM1430 350h10v5h-10zM1540 354h10v5h-10z" fill="var(--xonotic-front-light)" />
+				<path
+					d="M40 346h10v5H40zM160 350h10v5h-10zM1430 350h10v5h-10zM1540 354h10v5h-10z"
+					fill="var(--xonotic-front-light)"
+				/>
 			</svg>
 		</>
 	);

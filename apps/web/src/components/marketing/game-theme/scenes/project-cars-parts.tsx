@@ -32,7 +32,13 @@ export function strip(x1: number, x2: number, s1: number, s2: number) {
 }
 
 /** A wall standing at x, from nearness s1 to s2, between heights h1 and h2. */
-export function wall(x: number, s1: number, s2: number, h1: number, h2: number) {
+export function wall(
+	x: number,
+	s1: number,
+	s2: number,
+	h1: number,
+	h2: number
+) {
 	return face([
 		[x, s1, h1],
 		[x, s2, h1],
@@ -42,7 +48,10 @@ export function wall(x: number, s1: number, s2: number, h1: number, h2: number) 
 }
 
 /** Nearness steps that look evenly spaced down the straight. */
-export const STEPS = Array.from({ length: 16 }, (_, index) => 1.5 * 0.82 ** index);
+export const STEPS = Array.from(
+	{ length: 16 },
+	(_, index) => 1.5 * 0.82 ** index
+);
 
 /** Red and white kerb blocks along both edges of the track, near the front. */
 const kerbs = (white: boolean) =>

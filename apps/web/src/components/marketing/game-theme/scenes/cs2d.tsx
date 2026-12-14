@@ -104,21 +104,65 @@ export function Cs2dScene() {
 					stroke="var(--cs2d-site)"
 					strokeWidth="4"
 				/>
-				<ellipse cx={SCORCH[0]} cy={SCORCH[1]} fill="var(--cs2d-scorch)" rx="34" ry="8" />
+				<ellipse
+					cx={SCORCH[0]}
+					cy={SCORCH[1]}
+					fill="var(--cs2d-scorch)"
+					rx="34"
+					ry="8"
+				/>
 
 				{/* Walls, crates and houses, far to near. */}
 				<Block colours={HOUSE} h={0.9} x0={-16} x1={-9} z0={7} z1={FAR_Z} />
 				<Block colours={WALL} h={0.9} x0={2.6} x1={9} z0={7.8} z1={8.4} />
 				<Block colours={WALL} h={0.9} x0={-8} x1={-2.6} z0={6} z1={6.6} />
-				<Block colours={CRATE} h={0.7} mark="var(--cs2d-crate-mark)" x0={2.3} x1={3} z0={5.6} z1={6.3} />
+				<Block
+					colours={CRATE}
+					h={0.7}
+					mark="var(--cs2d-crate-mark)"
+					x0={2.3}
+					x1={3}
+					z0={5.6}
+					z1={6.3}
+				/>
 				<Block colours={HOUSE} h={1.2} x0={4} x1={12} z0={3.6} z1={5.4} />
-				<Block colours={CRATE} h={0.7} mark="var(--cs2d-crate-mark)" x0={-3.2} x1={-2.5} z0={4.4} z1={5.1} />
-				<Block colours={CRATE} h={0.7} mark="var(--cs2d-crate-mark)" x0={-2.4} x1={-1.7} z0={4.4} z1={5.1} />
-				<Block colours={CRATE} h={0.9} mark="var(--cs2d-crate-mark)" x0={-4.8} x1={-3.6} z0={3.1} z1={4.3} />
+				<Block
+					colours={CRATE}
+					h={0.7}
+					mark="var(--cs2d-crate-mark)"
+					x0={-3.2}
+					x1={-2.5}
+					z0={4.4}
+					z1={5.1}
+				/>
+				<Block
+					colours={CRATE}
+					h={0.7}
+					mark="var(--cs2d-crate-mark)"
+					x0={-2.4}
+					x1={-1.7}
+					z0={4.4}
+					z1={5.1}
+				/>
+				<Block
+					colours={CRATE}
+					h={0.9}
+					mark="var(--cs2d-crate-mark)"
+					x0={-4.8}
+					x1={-3.6}
+					z0={3.1}
+					z1={4.3}
+				/>
 
 				{/* The planted charge, its lamp blinking. */}
 				<path d={`M${C4[0] - 10} ${C4[1]}h20v-6h-20z`} fill="var(--cs2d-gun)" />
-				<circle className="game-pulse" cx={C4[0] + 6} cy={C4[1] - 8} fill="var(--cs2d-bomb-light)" r="4" />
+				<circle
+					className="game-pulse"
+					cx={C4[0] + 6}
+					cy={C4[1] - 8}
+					fill="var(--cs2d-bomb-light)"
+					r="4"
+				/>
 
 				{/* Shadow outside the view cone, a light inside it. */}
 				<path d={SHADOW} fill="var(--cs2d-fog)" fillRule="evenodd" />
@@ -134,7 +178,15 @@ export function Cs2dScene() {
 
 				{/* Up front: the corner of a low wall and a dropped crate. */}
 				<Block colours={WALL} h={0.6} x0={-8} x1={-3.6} z0={2.6} z1={3} />
-				<Block colours={CRATE} h={0.5} mark="var(--cs2d-crate-mark)" x0={3.2} x1={3.8} z0={2.6} z1={3.2} />
+				<Block
+					colours={CRATE}
+					h={0.5}
+					mark="var(--cs2d-crate-mark)"
+					x0={3.2}
+					x1={3.8}
+					z0={2.6}
+					z1={3.2}
+				/>
 			</svg>
 		</>
 	);

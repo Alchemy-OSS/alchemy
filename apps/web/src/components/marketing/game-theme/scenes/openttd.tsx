@@ -25,8 +25,7 @@ const STARS = Array.from({ length: 36 }, (_, index) => {
 
 const HILLS_FAR =
 	"M0 300q130-40 260-30t300-20q170-30 320 14t300-22q220-26 420 18V340H0z";
-const HILLS =
-	"M0 320q160-30 330-14t270-6 300 8 360-12 340 10V352H0z";
+const HILLS = "M0 320q160-30 330-14t270-6 300 8 360-12 340 10V352H0z";
 const FIELDS =
 	"M0 372h140l-40 68H0zM160 372h120l-40 68H120zM300 372h120l-40 68H260zM440 372h60l-14 24h-60z";
 const FIELD_ROWS =
@@ -104,7 +103,13 @@ export function OpenttdScene() {
 				))}
 
 				{/* The valley: river under the arches, then the viaduct and train. */}
-				<rect fill="var(--openttd-water)" height="26" width="800" x="372" y="320" />
+				<rect
+					fill="var(--openttd-water)"
+					height="26"
+					width="800"
+					x="372"
+					y="320"
+				/>
 				<path
 					d="M420 330h60M560 336h90M760 330h70M930 336h80"
 					stroke="var(--openttd-water-light)"
@@ -114,13 +119,20 @@ export function OpenttdScene() {
 				<Train />
 
 				{/* A semaphore signal at the end of the viaduct, arm down. */}
-				<path d="M1146 262v-46h4v46zM1150 220l26 8-2 6-24-8z" fill="var(--openttd-steel)" />
+				<path
+					d="M1146 262v-46h4v46zM1150 220l26 8-2 6-24-8z"
+					fill="var(--openttd-steel)"
+				/>
 				<circle cx="1148" cy="214" fill="var(--openttd-lamp)" r="4" />
 
 				{/* Front land: fields, road, trees and a fence. */}
 				<path d="M0 352h1600v88H0z" fill="var(--openttd-grass)" />
 				<path d={FIELDS} fill="var(--openttd-field)" />
-				<path d={FIELD_ROWS} stroke="var(--openttd-field-dark)" strokeWidth="4" />
+				<path
+					d={FIELD_ROWS}
+					stroke="var(--openttd-field-dark)"
+					strokeWidth="4"
+				/>
 				<path d="M460 392h1140v22H440z" fill="var(--openttd-road)" />
 				<path
 					d="M520 403h30M600 403h30M760 403h30M920 403h30M1080 403h30M1400 403h30M1520 403h30"

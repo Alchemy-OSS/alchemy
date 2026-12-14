@@ -49,7 +49,12 @@ export function NuclearOptionScene() {
 				viewBox="0 0 1600 440"
 			>
 				<path d={STARS} fill="var(--nuclear-option-star)" />
-				<circle cx="1260" cy="88" fill="var(--nuclear-option-sun-halo)" r="70" />
+				<circle
+					cx="1260"
+					cy="88"
+					fill="var(--nuclear-option-sun-halo)"
+					r="70"
+				/>
 				<circle cx="1260" cy="88" fill="var(--nuclear-option-sun)" r="28" />
 				<path
 					d="M760 150Q900 120 1040 70M820 176Q980 150 1110 104"
@@ -64,7 +69,12 @@ export function NuclearOptionScene() {
 				<g transform="rotate(-18 1118 104)">
 					<Jet s={0.3} x={1122} y={104} />
 				</g>
-				<g className="game-hero-only" fill="none" stroke="var(--nuclear-option-hud)" strokeWidth="3">
+				<g
+					className="game-hero-only"
+					fill="none"
+					stroke="var(--nuclear-option-hud)"
+					strokeWidth="3"
+				>
 					<path d="M1098 80h-14v14M1146 80h14v14M1098 128h-14v-14M1146 128h14v-14" />
 					<path d="M1420 150h40m20 0h40M1430 200h30m20 0h30M1420 150v8M1520 150v8" />
 				</g>
@@ -102,7 +112,10 @@ export function NuclearOptionScene() {
 				<Shelter x={1100} y={334} />
 				<Tower base={334} x={860} />
 				<Radar base={334} x={990} />
-				<path d="M1030 334v-22h36v22zM1070 334v-16h28v16z" fill="var(--nuclear-option-tower)" />
+				<path
+					d="M1030 334v-22h36v22zM1070 334v-16h28v16z"
+					fill="var(--nuclear-option-tower)"
+				/>
 				<path d="M500 334h676v12H500z" fill="var(--nuclear-option-runway)" />
 				<path
 					d="M516 340h644"
@@ -132,7 +145,11 @@ export function NuclearOptionScene() {
 					strokeWidth="3"
 				/>
 				<path d="M1465 348l40 6v12l-40 4z" fill="var(--nuclear-option-sock)" />
-				<path d="M1478 350v18M1492 352v14" stroke="var(--nuclear-option-sock-band)" strokeWidth="6" />
+				<path
+					d="M1478 350v18M1492 352v14"
+					stroke="var(--nuclear-option-sock-band)"
+					strokeWidth="6"
+				/>
 			</svg>
 		</>
 	);

@@ -55,6 +55,7 @@ import {
 
 const NEW_GAMES = GAME_LIST.filter((game) => !isLegacyGameId(game.id));
 const GENERIC_GAMES = GAME_LIST.filter((game) => game.family === "generic");
+const TRAILING_DOT = /\.$/;
 
 describe("more games: connect card per family", () => {
 	test("Source games (old and new) get the connect command and steam link", () => {
@@ -415,9 +416,19 @@ describe("more games: wake-on-connect copy", () => {
 	});
 
 	test("game-agnostic note names only the games that wake", () => {
-		const note = wakeGamesNote();
+		// Whole names only: "NS2: Combat" must not count as "NS2", nor "Age of
+		// Chivalry" as "Chivalry".
+		const and = " and ";
+		const list = wakeGamesNote()
+			.replace("Waking by joining is available for ", "")
+			.replace(TRAILING_DOT, "");
+		const last = list.lastIndexOf(and);
+		const named = new Set([
+			...list.slice(0, last).split(", "),
+			list.slice(last + and.length),
+		]);
 		for (const game of GAME_LIST) {
-			expect(note.includes(` ${game.shortName}`)).toBe(game.wakeOnConnect);
+			expect(named.has(game.shortName)).toBe(game.wakeOnConnect);
 		}
 	});
 

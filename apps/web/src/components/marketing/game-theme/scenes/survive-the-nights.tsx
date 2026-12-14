@@ -80,12 +80,7 @@ export function SurviveTheNightsScene() {
 					d="M960 310h120v3h-120zM1200 318h160v3h-160z"
 					fill={v("ice-shine")}
 				/>
-				<path
-					d={CRACKS}
-					fill="none"
-					stroke={v("ice-crack")}
-					strokeWidth="2"
-				/>
+				<path d={CRACKS} fill="none" stroke={v("ice-crack")} strokeWidth="2" />
 
 				{/* The tree lines either side and the shamblers leaving them. */}
 				<path d={MID_RIGHT} fill={v("pine-mid")} />

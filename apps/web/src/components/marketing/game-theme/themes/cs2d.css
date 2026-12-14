@@ -162,6 +162,14 @@ html.dark:has([data-game-page="cs2d"]),
 	width: 106px;
 	height: 10px;
 	background:
-		repeating-linear-gradient(to right, transparent 0 10px, var(--background) 10px 12px),
-		linear-gradient(to right, var(--primary) 0 70px, var(--cs2d-wall-top) 70px 100%);
+		repeating-linear-gradient(
+			to right,
+			transparent 0 10px,
+			var(--background) 10px 12px
+		),
+		linear-gradient(
+			to right,
+			var(--primary) 0 70px,
+			var(--cs2d-wall-top) 70px 100%
+		);
 }

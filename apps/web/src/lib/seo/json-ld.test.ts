@@ -16,7 +16,8 @@ import {
 } from "./json-ld";
 
 const SITE = "https://alchemy.example";
-const FORBIDDEN = /trial|for free|free tier/i;
+// \b: "for Freeciv" is a game name, not a price.
+const FORBIDDEN = /trial|for free\b|free tier/i;
 
 type Node = Record<string, unknown>;
 

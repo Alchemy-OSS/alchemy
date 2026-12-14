@@ -1,11 +1,4 @@
-import {
-	Checkpoint,
-	Lowrider,
-	MuscleCar,
-	Palm,
-	Skyline,
-	v,
-} from "./mta-parts";
+import { Checkpoint, Lowrider, MuscleCar, Palm, Skyline, v } from "./mta-parts";
 
 /**
  * The backdrop of the Multi Theft Auto page: an original flat illustration
@@ -99,13 +92,11 @@ export function MtaScene() {
 				<Palm fill={v("palm-far")} h={190} lean={10} x={470} />
 				<Palm fill={v("palm-far")} h={230} lean={-8} x={1120} />
 				<Palm fill={v("palm-far")} h={170} lean={6} x={1520} />
+				<path d={FENCE} fill="none" stroke={v("fence")} strokeWidth="2" />
 				<path
-					d={FENCE}
-					fill="none"
-					stroke={v("fence")}
-					strokeWidth="2"
+					d="M40 362v-46h4v46zM232 362v-46h4v46zM424 362v-46h4v46z"
+					fill={v("fence")}
 				/>
-				<path d="M40 362v-46h4v46zM232 362v-46h4v46zM424 362v-46h4v46z" fill={v("fence")} />
 				<path d="M0 380h1600v-20h-1600z" fill={v("sidewalk")} />
 				<path d="M0 440h1600v-60h-1600z" fill={v("road")} />
 				<path d={DASHES} fill={v("road-line")} />

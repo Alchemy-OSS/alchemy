@@ -1,9 +1,4 @@
-import {
-	Kanit,
-	MedievalSharp,
-	Oswald,
-	Sarpanch,
-} from "next/font/google";
+import { Kanit, MedievalSharp, Oswald, Sarpanch } from "next/font/google";
 
 import { AocScene } from "../scenes/aoc";
 import { ArmaReforgerScene } from "../scenes/arma-reforger";

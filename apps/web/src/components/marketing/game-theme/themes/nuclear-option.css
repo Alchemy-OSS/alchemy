@@ -161,7 +161,14 @@ html.dark:has([data-game-page="nuclear-option"]),
 		inset 6px 0 0 var(--nuclear-option-hud),
 		inset 0 2px 0 rgb(255 255 255 / 0.22),
 		inset 0 -4px 0 color-mix(in oklch, var(--primary) 60%, black);
-	clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+	clip-path: polygon(
+		0 0,
+		calc(100% - 12px) 0,
+		100% 12px,
+		100% 100%,
+		12px 100%,
+		0 calc(100% - 12px)
+	);
 	transition:
 		transform 120ms ease-out,
 		box-shadow 120ms ease-out;

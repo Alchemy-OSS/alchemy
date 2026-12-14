@@ -31,6 +31,7 @@ const GENRE_GAMES: Record<GameGenreId, readonly string[]> = {
 	],
 	coop: ["barotrauma", "bb2", "kf2", "l4d", "l4d2", "svencoop"],
 	melee: ["aoc", "chivalry", "pvkii"],
+	rpg: ["nwn", "skyrim-together", "tes3mp", "veloren"],
 	shooter: [
 		"action-source",
 		"arma-reforger",
@@ -69,7 +70,6 @@ const GENRE_GAMES: Record<GameGenreId, readonly string[]> = {
 		"warfork",
 		"xonotic",
 	],
-	rpg: ["nwn", "skyrim-together", "tes3mp", "veloren"],
 	sports: ["iosoccer", "mta", "project-cars"],
 	strategy: ["freeciv", "openttd"],
 	survival: [

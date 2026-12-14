@@ -185,7 +185,8 @@ html.dark:has([data-game-page="mta"]),
 [data-game-theme="mta"] .game-rule {
 	width: 84px;
 	height: 16px;
-	background: conic-gradient(
+	background:
+		conic-gradient(
 			from -135deg at 75% 50%,
 			var(--primary) 0 90deg,
 			transparent 90deg

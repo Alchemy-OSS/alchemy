@@ -25,12 +25,10 @@ const SNOWFALL = Array.from({ length: 28 }, (_, index) => {
 
 const HILLS_FAR = "M0 300q180-40 360-26t340-14 360 18 540-20V330H0z";
 const VOLCANO = "M1260 300l150-104h50l140 96V310z";
-const RIVER =
-	"M760 312h80q40 60 240 128H520q200-68 240-128z";
+const RIVER = "M760 312h80q40 60 240 128H520q200-68 240-128z";
 const RIVER_LIGHT =
 	"M780 330h36M760 356h60M840 362h50M700 392h80M860 398h90M640 424h70M900 428h80";
-const BANKS =
-	"M0 318q300-20 560-6 140 4 240 0t240 0 560 6v122H0z";
+const BANKS = "M0 318q300-20 560-6 140 4 240 0t240 0 560 6v122H0z";
 const HOUSES: [number, number, number][] = [
 	[110, 318, 40],
 	[170, 312, 48],
@@ -78,7 +76,10 @@ export function NwnScene() {
 
 				{/* The volcano far off, smoking, its crater glowing at night. */}
 				<path d={VOLCANO} fill="var(--nwn-mountain)" />
-				<path d="M1408 198l12 14 14-8 12 10 14-18z" fill="var(--nwn-snow-shade)" />
+				<path
+					d="M1408 198l12 14 14-8 12 10 14-18z"
+					fill="var(--nwn-snow-shade)"
+				/>
 				<ellipse cx="1436" cy="196" fill="var(--nwn-lava)" rx="22" ry="5" />
 				<g fill="var(--nwn-smoke)">
 					<circle cx="1440" cy="170" r="16" />
@@ -92,7 +93,10 @@ export function NwnScene() {
 				<path d="M380 310v-50h120v50z" fill="var(--nwn-stone)" />
 				<path d="M396 260q44-56 88 0z" fill="var(--nwn-dome)" />
 				<path d="M392 264h96v-6h-96z" fill="var(--nwn-stone-dark)" />
-				<path d="M398 280h12v18h-12zM434 280h12v18h-12zM470 280h12v18h-12z" fill="var(--nwn-window)" />
+				<path
+					d="M398 280h12v18h-12zM434 280h12v18h-12zM470 280h12v18h-12z"
+					fill="var(--nwn-window)"
+				/>
 
 				<path d={BANKS} fill="var(--nwn-snow)" />
 				{HOUSES.map(([x, y, w]) => (
@@ -115,8 +119,14 @@ export function NwnScene() {
 					<Pine key={x} s={s} x={x} y={y} />
 				))}
 				{/* Barrels and a crate on the right bank. */}
-				<path d="M1180 420v-26h22v26zM1206 420v-26h22v26zM1236 420v-30h30v30z" fill="var(--nwn-timber)" />
-				<path d="M1180 404h48v4h-48zM1236 400h30v4h-30z" fill="var(--nwn-stone-dark)" />
+				<path
+					d="M1180 420v-26h22v26zM1206 420v-26h22v26zM1236 420v-30h30v30z"
+					fill="var(--nwn-timber)"
+				/>
+				<path
+					d="M1180 404h48v4h-48zM1236 400h30v4h-30z"
+					fill="var(--nwn-stone-dark)"
+				/>
 				<path d="M0 440v-12q800-14 1600 0v12z" fill="var(--nwn-snow-shade)" />
 			</svg>
 		</>

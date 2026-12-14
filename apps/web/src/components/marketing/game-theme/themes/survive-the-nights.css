@@ -233,9 +233,9 @@ html.dark:has([data-game-page="survive-the-nights"]),
 			transparent calc(50% + 2px)
 		),
 		repeating-linear-gradient(
-				90deg,
-				var(--foreground) 0 4px,
-				transparent 4px 13px
-			)
-			6px 2px / 44px 18px no-repeat;
+			90deg,
+			var(--foreground) 0 4px,
+			transparent 4px 13px
+		)
+		6px 2px / 44px 18px no-repeat;
 }

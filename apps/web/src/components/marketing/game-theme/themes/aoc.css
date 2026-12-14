@@ -162,13 +162,7 @@ html.dark:has([data-game-page="aoc"]),
 	box-shadow:
 		inset 6px 0 0 color-mix(in oklch, var(--primary) 55%, black),
 		inset 0 -4px 0 color-mix(in oklch, var(--primary) 65%, black);
-	clip-path: polygon(
-		0 0,
-		100% 0,
-		calc(100% - 12px) 50%,
-		100% 100%,
-		0 100%
-	);
+	clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%);
 	transition: transform 120ms ease-out;
 }
 [data-game-theme="aoc"] .game-button:active {
@@ -181,8 +175,7 @@ html.dark:has([data-game-page="aoc"]),
 	height: 14px;
 	background:
 		linear-gradient(var(--foreground), var(--foreground)) 0 0 / 6px 100%
-			no-repeat,
-		linear-gradient(var(--primary), var(--primary)) 6px 0 / 100% 100%
-			no-repeat;
+		no-repeat,
+		linear-gradient(var(--primary), var(--primary)) 6px 0 / 100% 100% no-repeat;
 	clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%);
 }

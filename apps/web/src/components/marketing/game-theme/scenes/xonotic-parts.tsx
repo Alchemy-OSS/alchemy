@@ -59,8 +59,14 @@ export function HullWall({ flip }: { flip?: boolean }) {
 	return (
 		<g transform={flip ? "translate(1600 0) scale(-1 1)" : undefined}>
 			<path d="M0 440V262l170-18 250 44v152z" fill="var(--xonotic-hull)" />
-			<path d="M0 262l170-18 250 44v14L170 258 0 276z" fill="var(--xonotic-hull-light)" />
-			<path d="M300 440V284l120 4v152zM0 360h420v10H0z" fill="var(--xonotic-hull-dark)" />
+			<path
+				d="M0 262l170-18 250 44v14L170 258 0 276z"
+				fill="var(--xonotic-hull-light)"
+			/>
+			<path
+				d="M300 440V284l120 4v152zM0 360h420v10H0z"
+				fill="var(--xonotic-hull-dark)"
+			/>
 			<path d="M120 300h120l-8 58h-104z" fill="var(--xonotic-hull-dark)" />
 			<path
 				d="M14 300h86M14 330h86M140 318h82M316 320h86M316 348h86"
@@ -80,14 +86,26 @@ export function WarpGate({ base, x }: { base: number; x: number }) {
 	const inner = `M${x - 64} ${base - 6}V${top + 50}l30-30h68l30 30V${base - 6}z`;
 	return (
 		<g>
-			<path d={`${outer}${inner}`} fill="var(--xonotic-frame)" fillRule="evenodd" />
-			<path d={`M${x + 46} ${top}l40 40V${base}h-22V${top + 50}l-30-30z`} fill="var(--xonotic-deck-dark)" />
+			<path
+				d={`${outer}${inner}`}
+				fill="var(--xonotic-frame)"
+				fillRule="evenodd"
+			/>
+			<path
+				d={`M${x + 46} ${top}l40 40V${base}h-22V${top + 50}l-30-30z`}
+				fill="var(--xonotic-deck-dark)"
+			/>
 			<path d={inner} fill="var(--xonotic-warp-sky)" />
 			<path
 				d={`M${x - 64} ${top + 92}h128v12h-128zM${x - 64} ${top + 122}h128v8h-128z`}
 				fill="var(--xonotic-warp-band)"
 			/>
-			<circle cx={x + 18} cy={top + 112} fill="var(--xonotic-warp-sun)" r="18" />
+			<circle
+				cx={x + 18}
+				cy={top + 112}
+				fill="var(--xonotic-warp-sun)"
+				r="18"
+			/>
 			<path
 				d={`M${x - 64} ${base - 6}V${top + 150}l22-10 18 8 30-22 26 14 32-6V${base - 6}z`}
 				fill="var(--xonotic-warp-land)"
@@ -111,7 +129,14 @@ export function WarpGate({ base, x }: { base: number; x: number }) {
 export function LaunchPad({ x, y }: { x: number; y: number }) {
 	return (
 		<g transform={`translate(${x} ${y})`}>
-			<rect fill="var(--xonotic-strip-glow)" height="120" rx="26" width="52" x="-26" y="-124" />
+			<rect
+				fill="var(--xonotic-strip-glow)"
+				height="120"
+				rx="26"
+				width="52"
+				x="-26"
+				y="-124"
+			/>
 			<ellipse cy="-2" fill="var(--xonotic-deck-dark)" rx="44" ry="10" />
 			<ellipse cy="-4" fill="var(--xonotic-pad)" rx="32" ry="6" />
 			<path
@@ -127,7 +152,10 @@ export function Pickup({ x, y }: { x: number; y: number }) {
 	return (
 		<g transform={`translate(${x} ${y})`}>
 			<circle cy="-52" fill="var(--xonotic-crystal-halo)" r="34" />
-			<path d="M-24 0l6-12h36l6 12zM-12-12v-12h24v12z" fill="var(--xonotic-deck-dark)" />
+			<path
+				d="M-24 0l6-12h36l6 12zM-12-12v-12h24v12z"
+				fill="var(--xonotic-deck-dark)"
+			/>
 			<path d="M-16-24h32v-5h-32z" fill="var(--xonotic-strip)" />
 			<g className="game-drift">
 				<path d="M0-82l16 28-16 28-16-28z" fill="var(--xonotic-crystal)" />

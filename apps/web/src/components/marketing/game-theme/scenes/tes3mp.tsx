@@ -25,7 +25,8 @@ const STARS = Array.from({ length: 34 }, (_, index) => {
 	return `M${x} ${y}h2v2h-2z`;
 }).join("");
 
-const ASH_FAR = "M0 304q160-30 300-20t260 10l0 30H0zM1200 300q200-30 400-16v40h-400z";
+const ASH_FAR =
+	"M0 304q160-30 300-20t260 10l0 30H0zM1200 300q200-30 400-16v40h-400z";
 const ASH = "M0 330q240-28 480-10t480-4 640-14V350H0z";
 const ROCKS =
 	"M400 430q14-30 40-30t40 30zM470 432q10-20 26-20t24 20zM1040 430q20-34 50-34t44 34zM1180 434q10-18 26-18t22 18z";
@@ -83,7 +84,10 @@ export function Tes3mpScene() {
 					stroke="var(--tes3mp-brass-light)"
 					strokeWidth="4"
 				/>
-				<path d="M1450 380h12v24h-12zM1360 380h12v24h-12z" fill="var(--tes3mp-brass-dark)" />
+				<path
+					d="M1450 380h12v24h-12zM1360 380h12v24h-12z"
+					fill="var(--tes3mp-brass-dark)"
+				/>
 				<path d={ROCKS} fill="var(--tes3mp-rock)" />
 				<path d={PLANTS} fill="var(--tes3mp-plant)" />
 				<Lantern x={560} />

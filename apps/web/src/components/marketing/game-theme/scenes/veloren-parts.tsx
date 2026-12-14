@@ -98,14 +98,8 @@ export function Tower() {
 				d="M852 176v-8h60v8zM852 202v-8h8l40-18h8v6l-48 20z"
 				fill={v("timber")}
 			/>
-			<path
-				d="M786 372v-30h4v-6h4v-4h12v4h4v6h4v30z"
-				fill={v("stone-dark")}
-			/>
-			<path
-				d="M792 214h16v28h-16zM792 262h16v24h-16z"
-				fill={v("window")}
-			/>
+			<path d="M786 372v-30h4v-6h4v-4h12v4h4v6h4v30z" fill={v("stone-dark")} />
+			<path d="M792 214h16v28h-16zM792 262h16v24h-16z" fill={v("window")} />
 			<path d="M798 156v-44h4v44z" fill={v("timber")} />
 			<path d="M802 114h32l-8 9 8 9h-32z" fill={v("banner")} />
 		</g>
@@ -127,10 +121,7 @@ export function Airship() {
 			<path d={blob(1018, 118, 124, 36, 12)} fill={v("envelope-shade")} />
 			<path d={blob(1010, 110, 124, 36, 12)} fill={v("envelope")} />
 			<path d={RIBS} fill={v("envelope-shade")} />
-			<path
-				d="M1126 98h22v-14h14v52h-14v-14h-22z"
-				fill={v("envelope-shade")}
-			/>
+			<path d="M1126 98h22v-14h14v52h-14v-14h-22z" fill={v("envelope-shade")} />
 			<path d="M936 172h160v12h-12v12h-136v-12h-12z" fill={v("hull")} />
 			<path d="M948 184h136v4h-136z" fill={v("hull-shade")} />
 			<path
@@ -192,10 +183,7 @@ export function Campfire() {
 				d="M846 392v-8h22v8zM932 392v-8h22v8zM874 392l50-10v6l-50 10zM874 382l50 10v6l-50-10z"
 				fill={v("timber")}
 			/>
-			<path
-				d="M888 384v-12h6v-8h6v-12h6v12h6v8h4v12z"
-				fill={v("fire")}
-			/>
+			<path d="M888 384v-12h6v-8h6v-12h6v12h6v8h4v12z" fill={v("fire")} />
 			<path d="M896 384v-10h6v-6h4v6h4v10z" fill={v("fire-core")} />
 			<path d="M870 392h10v-6h-10zM920 392h10v-6h-10z" fill={v("stone")} />
 		</g>

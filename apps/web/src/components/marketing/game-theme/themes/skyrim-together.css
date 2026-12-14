@@ -172,16 +172,8 @@ html.dark:has([data-game-page="skyrim-together"]),
 	width: 112px;
 	height: 12px;
 	background:
-		repeating-linear-gradient(
-			45deg,
-			var(--primary) 0 3px,
-			transparent 3px 8px
-		),
-		repeating-linear-gradient(
-			-45deg,
-			var(--primary) 0 3px,
-			transparent 3px 8px
-		),
+		repeating-linear-gradient(45deg, var(--primary) 0 3px, transparent 3px 8px),
+		repeating-linear-gradient(-45deg, var(--primary) 0 3px, transparent 3px 8px),
 		color-mix(in oklch, var(--primary) 30%, transparent);
 	clip-path: polygon(
 		8px 0,

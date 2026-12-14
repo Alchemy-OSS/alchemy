@@ -15,13 +15,25 @@ export function Volcano() {
 	}
 	return (
 		<g>
-			<path d="M520 304q200-90 330-166h110q130 76 330 166z" fill="var(--tes3mp-mountain)" />
-			<path d="M850 138h110l40 28q-90-14-190 0z" fill="var(--tes3mp-mountain-light)" />
+			<path
+				d="M520 304q200-90 330-166h110q130 76 330 166z"
+				fill="var(--tes3mp-mountain)"
+			/>
+			<path
+				d="M850 138h110l40 28q-90-14-190 0z"
+				fill="var(--tes3mp-mountain-light)"
+			/>
 			<path
 				d="M880 146q-10 40-40 70l6 2q30-30 40-70zM930 146q14 50 50 90l-6 2q-36-40-50-90z"
 				fill="var(--tes3mp-lava)"
 			/>
-			<ellipse cx="905" cy="140" fill="var(--tes3mp-lava-glow)" rx="80" ry="30" />
+			<ellipse
+				cx="905"
+				cy="140"
+				fill="var(--tes3mp-lava-glow)"
+				rx="80"
+				ry="30"
+			/>
 			<g className="game-drift" fill="var(--tes3mp-plume)">
 				<circle cx="900" cy="116" r="26" />
 				<circle cx="944" cy="92" r="32" />
@@ -43,16 +55,32 @@ export function Volcano() {
 export function MushroomTower() {
 	return (
 		<g>
-			<path d="M664 336q-10-90 14-180h28q-6 90 18 180z" fill="var(--tes3mp-stalk)" />
-			<path d="M700 156q-4 90 24 180h-12q-22-90-18-180z" fill="var(--tes3mp-stalk-shade)" />
+			<path
+				d="M664 336q-10-90 14-180h28q-6 90 18 180z"
+				fill="var(--tes3mp-stalk)"
+			/>
+			<path
+				d="M700 156q-4 90 24 180h-12q-22-90-18-180z"
+				fill="var(--tes3mp-stalk-shade)"
+			/>
 			<path d="M626 168q66-62 132 0q-66 18-132 0z" fill="var(--tes3mp-cap)" />
-			<path d="M626 168q66 18 132 0l-6 8q-60 14-120 0z" fill="var(--tes3mp-gill)" />
-			<path d="M612 236q30-34 62 0q-30 10-62 0zM712 262q30-30 60 0q-30 10-60 0z" fill="var(--tes3mp-cap-light)" />
+			<path
+				d="M626 168q66 18 132 0l-6 8q-60 14-120 0z"
+				fill="var(--tes3mp-gill)"
+			/>
+			<path
+				d="M612 236q30-34 62 0q-30 10-62 0zM712 262q30-30 60 0q-30 10-60 0z"
+				fill="var(--tes3mp-cap-light)"
+			/>
 			<path
 				d="M684 196h8v12h-8zM690 232h8v12h-8zM682 276h8v12h-8zM694 306h8v12h-8z"
 				fill="var(--tes3mp-window)"
 			/>
-			<path d="M672 236l-4 40M738 262l-6 40" stroke="var(--tes3mp-stalk-shade)" strokeWidth="3" />
+			<path
+				d="M672 236l-4 40M738 262l-6 40"
+				stroke="var(--tes3mp-stalk-shade)"
+				strokeWidth="3"
+			/>
 		</g>
 	);
 }
@@ -90,7 +118,10 @@ export function DwemerRuin() {
 	}
 	return (
 		<g>
-			<path d="M1250 320v-124h44v124zM1238 196q34-44 68 0z" fill="var(--tes3mp-brass)" />
+			<path
+				d="M1250 320v-124h44v124zM1238 196q34-44 68 0z"
+				fill="var(--tes3mp-brass)"
+			/>
 			<path d="M1276 320v-124h18v124z" fill="var(--tes3mp-brass-dark)" />
 			<path d="M1260 180h24v-30h-4v24h-16z" fill="var(--tes3mp-brass-light)" />
 			<path
@@ -103,7 +134,10 @@ export function DwemerRuin() {
 				stroke="var(--tes3mp-brass-dark)"
 				strokeWidth="8"
 			/>
-			<path d="M1262 216h20v18h-20zM1204 270h14v14h-14z" fill="var(--tes3mp-window)" />
+			<path
+				d="M1262 216h20v18h-20zM1204 270h14v14h-14z"
+				fill="var(--tes3mp-window)"
+			/>
 			<path d={teeth} fill="var(--tes3mp-brass-dark)" />
 			<circle cx="1400" cy="298" fill="var(--tes3mp-brass)" r="40" />
 			<circle cx="1400" cy="298" fill="var(--tes3mp-brass-dark)" r="12" />
@@ -124,7 +158,10 @@ export function Strider() {
 				d="M440 316l20-80 4 2-18 78zM500 316l-20-80-4 2 18 78zM420 314l38-74 3 3-35 71zM520 314l-38-74-3 3 35 71z"
 				fill="var(--tes3mp-strider)"
 			/>
-			<path d="M440 238q30-40 60 0q-10 14-30 14t-30-14z" fill="var(--tes3mp-strider)" />
+			<path
+				d="M440 238q30-40 60 0q-10 14-30 14t-30-14z"
+				fill="var(--tes3mp-strider)"
+			/>
 			<path d="M500 236l22-6-2 8z" fill="var(--tes3mp-strider)" />
 		</g>
 	);
@@ -138,7 +175,10 @@ export function Adobe() {
 				d="M60 340v-50q0-10 10-10h76q10 0 10 10v50zM170 340v-62q0-10 10-10h70q10 0 10 10v62zM270 340v-40q0-8 8-8h52q8 0 8 8v40z"
 				fill="var(--tes3mp-adobe)"
 			/>
-			<path d="M80 282q28-26 56 0zM190 270q30-28 60 0z" fill="var(--tes3mp-adobe-shade)" />
+			<path
+				d="M80 282q28-26 56 0zM190 270q30-28 60 0z"
+				fill="var(--tes3mp-adobe-shade)"
+			/>
 			<path
 				d="M78 300h14v18H78zM120 300h14v18h-14zM196 292h12v16h-12zM230 292h12v16h-12zM290 306h12v14h-12z"
 				fill="var(--tes3mp-window)"
@@ -152,10 +192,25 @@ export function Adobe() {
 export function Lantern({ x }: { x: number }) {
 	return (
 		<g>
-			<path d={`M${x} 430v-80q0-12 16-14h22`} fill="none" stroke="var(--tes3mp-wood)" strokeWidth="5" />
+			<path
+				d={`M${x} 430v-80q0-12 16-14h22`}
+				fill="none"
+				stroke="var(--tes3mp-wood)"
+				strokeWidth="5"
+			/>
 			<circle cx={x + 38} cy="356" fill="var(--tes3mp-lantern-glow)" r="26" />
-			<path d={`M${x + 38} 336v6`} stroke="var(--tes3mp-wood)" strokeWidth="2" />
-			<ellipse cx={x + 38} cy="356" fill="var(--tes3mp-lantern)" rx="10" ry="14" />
+			<path
+				d={`M${x + 38} 336v6`}
+				stroke="var(--tes3mp-wood)"
+				strokeWidth="2"
+			/>
+			<ellipse
+				cx={x + 38}
+				cy="356"
+				fill="var(--tes3mp-lantern)"
+				rx="10"
+				ry="14"
+			/>
 		</g>
 	);
 }

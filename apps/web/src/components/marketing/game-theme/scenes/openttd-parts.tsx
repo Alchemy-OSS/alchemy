@@ -48,9 +48,17 @@ export function House({
 export function Tree({ s = 1, x, y }: { s?: number; x: number; y: number }) {
 	return (
 		<g>
-			<path d={`M${x - 2} ${y}v${-14 * s}h4v${14 * s}z`} fill="var(--openttd-trunk)" />
+			<path
+				d={`M${x - 2} ${y}v${-14 * s}h4v${14 * s}z`}
+				fill="var(--openttd-trunk)"
+			/>
 			<circle cx={x} cy={y - 22 * s} fill="var(--openttd-tree)" r={13 * s} />
-			<circle cx={x - 4 * s} cy={y - 26 * s} fill="var(--openttd-tree-light)" r={6 * s} />
+			<circle
+				cx={x - 4 * s}
+				cy={y - 26 * s}
+				fill="var(--openttd-tree-light)"
+				r={6 * s}
+			/>
 		</g>
 	);
 }
@@ -68,7 +76,10 @@ export function Viaduct() {
 	return (
 		<g>
 			<path d={arches} fill="var(--openttd-brick)" />
-			<path d="M372 274h784v-12H372zM1156 262l70 82h-22l-64-70z" fill="var(--openttd-brick-dark)" />
+			<path
+				d="M372 274h784v-12H372zM1156 262l70 82h-22l-64-70z"
+				fill="var(--openttd-brick-dark)"
+			/>
 			<path d={sleepers} fill="var(--openttd-trunk)" />
 			<path d="M372 259h800" stroke="var(--openttd-rail)" strokeWidth="3" />
 		</g>
@@ -98,7 +109,10 @@ export function Train() {
 				d="M866 256v-20h34v20zM900 256v-32h26v32zM896 226h34v-5h-34zM924 252v-22h40q8 0 8 11t-8 11zM952 230v-14h9v14zM936 230q6-12 12 0z"
 				fill="var(--openttd-loco)"
 			/>
-			<path d="M904 230h18v10h-18zM966 256l10 0-6-8z" fill="var(--openttd-loco-trim)" />
+			<path
+				d="M904 230h18v10h-18zM966 256l10 0-6-8z"
+				fill="var(--openttd-loco-trim)"
+			/>
 			<g fill="var(--openttd-rail)">
 				<circle cx="876" cy="255" r="5" />
 				<circle cx="912" cy="253" r="7" />
@@ -130,12 +144,18 @@ export function Train() {
 export function Vehicles() {
 	return (
 		<g>
-			<path d="M612 404v-28q0-6 6-6h86q8 0 10 10v24z" fill="var(--openttd-bus)" />
+			<path
+				d="M612 404v-28q0-6 6-6h86q8 0 10 10v24z"
+				fill="var(--openttd-bus)"
+			/>
 			<path
 				d="M622 376h14v10h-14zM642 376h14v10h-14zM662 376h14v10h-14zM682 376h14v10h-14zM700 376h10v12h-10z"
 				fill="var(--openttd-coach-window)"
 			/>
-			<path d="M1236 404v-34h60v34zM1296 404v-22h18l8 10v12z" fill="var(--openttd-lorry)" />
+			<path
+				d="M1236 404v-34h60v34zM1296 404v-22h18l8 10v12z"
+				fill="var(--openttd-lorry)"
+			/>
 			<path d="M1300 386h10l6 8h-16z" fill="var(--openttd-coach-window)" />
 			<g fill="var(--openttd-rail)">
 				<circle cx="632" cy="405" r="7" />
@@ -168,7 +188,10 @@ export function Industry() {
 				d="M1360 330v-52h84v52zM1444 330v-34l30-14v48zM1452 296v-108h14v108zM1480 296v-90h12v90z"
 				fill="var(--openttd-chimney)"
 			/>
-			<path d="M1370 290h10v12h-10zM1392 290h10v12h-10zM1414 290h10v12h-10z" fill="var(--openttd-window)" />
+			<path
+				d="M1370 290h10v12h-10zM1392 290h10v12h-10zM1414 290h10v12h-10z"
+				fill="var(--openttd-window)"
+			/>
 			<circle cx="1459" cy="186" fill="var(--openttd-beacon)" r="3" />
 			<g fill="var(--openttd-smoke)">
 				<circle cx="1462" cy="172" r="10" />

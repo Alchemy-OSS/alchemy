@@ -159,7 +159,11 @@ html.dark:has([data-game-page="tes3mp"]),
 	font-weight: 400;
 	letter-spacing: 0.03em;
 	background-image:
-		radial-gradient(circle at 7px 7px, var(--tes3mp-brass-light) 0 2px, transparent 2.6px),
+		radial-gradient(
+			circle at 7px 7px,
+			var(--tes3mp-brass-light) 0 2px,
+			transparent 2.6px
+		),
 		radial-gradient(
 			circle at calc(100% - 7px) 7px,
 			var(--tes3mp-brass-light) 0 2px,

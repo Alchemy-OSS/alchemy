@@ -158,7 +158,11 @@ export function ArmaReforgerScene() {
 				))}
 
 				{/* Up front: a blank road sign, pines at the edges, the long grass. */}
-				<path d="M1040 440v-64" stroke="var(--arma-reforger-sign-post)" strokeWidth="5" />
+				<path
+					d="M1040 440v-64"
+					stroke="var(--arma-reforger-sign-post)"
+					strokeWidth="5"
+				/>
 				<path d="M1018 362h44v22h-44z" fill="var(--arma-reforger-sign)" />
 				<path
 					d="M0 440v-26c80-10 160-6 240 4s120 14 180 22zM1220 440c80-24 220-34 380-30v30z"

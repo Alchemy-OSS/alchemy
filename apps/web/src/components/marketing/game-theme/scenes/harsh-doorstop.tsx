@@ -67,14 +67,25 @@ export function HarshDoorstopScene() {
 						<circle cx={x} cy={y} key={x} r={r} />
 					))}
 				</g>
-				<circle cx="1400" cy="80" fill="var(--harsh-doorstop-sun-halo)" r="60" />
+				<circle
+					cx="1400"
+					cy="80"
+					fill="var(--harsh-doorstop-sun-halo)"
+					r="60"
+				/>
 				<circle cx="1400" cy="80" fill="var(--harsh-doorstop-sun)" r="24" />
 				<g className="game-drift" fill="var(--harsh-doorstop-cloud)">
 					<path d="M760 70c14-24 60-28 80-8 18-14 58-10 66 14 28 0 38 22 18 30H770c-24-4-26-26-10-36z" />
 					<path d="M1180 134c12-18 46-20 60-6 14-10 44-6 50 10 20 2 26 18 12 24h-118c-16-4-16-20-4-28z" />
 					<path d="M1460 160c10-14 34-16 46-4 10-8 32-4 36 8 14 2 18 14 6 18h-88c-12-4-10-16 0-22z" />
 				</g>
-				<circle className="game-pulse" cx="1010" cy="120" fill="var(--harsh-doorstop-flare-halo)" r="40" />
+				<circle
+					className="game-pulse"
+					cx="1010"
+					cy="120"
+					fill="var(--harsh-doorstop-flare-halo)"
+					r="40"
+				/>
 				<circle cx="1010" cy="120" fill="var(--harsh-doorstop-flare)" r="5" />
 			</svg>
 
@@ -91,18 +102,29 @@ export function HarshDoorstopScene() {
 				/>
 				{BLOCKS.map(([x, w, h]) => (
 					<g key={x}>
-						<path d={`M${x} 262v-${h}h${w}v${h}z`} fill="var(--harsh-doorstop-block)" />
 						<path
-							d={Array.from({ length: Math.floor(h / 14) - 1 }, (_, row) =>
-								`M${x + 6} ${262 - h + 8 + row * 14}h${w - 12}v5h-${w - 12}z`,
+							d={`M${x} 262v-${h}h${w}v${h}z`}
+							fill="var(--harsh-doorstop-block)"
+						/>
+						<path
+							d={Array.from(
+								{ length: Math.floor(h / 14) - 1 },
+								(_, row) =>
+									`M${x + 6} ${262 - h + 8 + row * 14}h${w - 12}v5h-${w - 12}z`
 							).join("")}
 							fill="var(--harsh-doorstop-lit)"
 							opacity="0.55"
 						/>
 					</g>
 				))}
-				<path d="M1450 262l6-122h12l6 122z" fill="var(--harsh-doorstop-chimney)" />
-				<path d="M1454 170h16v10h-16zM1452 210h20v10h-20z" fill="var(--harsh-doorstop-chimney-band)" />
+				<path
+					d="M1450 262l6-122h12l6 122z"
+					fill="var(--harsh-doorstop-chimney)"
+				/>
+				<path
+					d="M1454 170h16v10h-16zM1452 210h20v10h-20z"
+					fill="var(--harsh-doorstop-chimney-band)"
+				/>
 				<path
 					d="M300 262l8-50h24l8 50M312 212l-4-6h32l-4 6zM304 206a16 14 0 0 1 32 0z"
 					fill="var(--harsh-doorstop-water-tower)"
@@ -114,7 +136,11 @@ export function HarshDoorstopScene() {
 					<circle
 						cx={cx}
 						cy={cy}
-						fill={r > 25 ? "var(--harsh-doorstop-tree-dark)" : "var(--harsh-doorstop-tree)"}
+						fill={
+							r > 25
+								? "var(--harsh-doorstop-tree-dark)"
+								: "var(--harsh-doorstop-tree)"
+						}
 						key={cx}
 						r={r}
 					/>
@@ -122,11 +148,18 @@ export function HarshDoorstopScene() {
 
 				{/* The camp: tower and floodlight, tent, radio mast, gabion wall. */}
 				<Tent x={940} />
-				<path d="M1090 300V150M1090 160l-14 30M1090 176l12 22" stroke="var(--harsh-doorstop-antenna)" strokeWidth="3" />
+				<path
+					d="M1090 300V150M1090 160l-14 30M1090 176l12 22"
+					stroke="var(--harsh-doorstop-antenna)"
+					strokeWidth="3"
+				/>
 				<Watchtower x={640} />
 				<Gabions count={8} x={530} />
 				<Gabions count={5} x={884} />
-				<path d="M754 346v-50h10v50zM874 346v-50h10v50z" fill="var(--harsh-doorstop-tower-dark)" />
+				<path
+					d="M754 346v-50h10v50zM874 346v-50h10v50z"
+					fill="var(--harsh-doorstop-tower-dark)"
+				/>
 				<path d="M764 312h110v8H764z" fill="var(--harsh-doorstop-barrier)" />
 				<path
 					d="M776 312h12v8h-12zM800 312h12v8h-12zM824 312h12v8h-12zM848 312h12v8h-12z"
@@ -165,10 +198,25 @@ export function HarshDoorstopScene() {
 					stroke="var(--harsh-doorstop-gun)"
 					strokeWidth="3"
 				/>
-				<path d="M1000 410v-26h44v26zM1008 384v-20h36v20zM1050 410v-22h30v22z" fill="var(--harsh-doorstop-crate)" />
-				<path d="M1000 397h44M1008 374h36M1050 399h30" stroke="var(--harsh-doorstop-crate-dark)" strokeWidth="3" />
-				<path d="M1100 412c10-22 40-26 60 0z" fill="var(--harsh-doorstop-mud-dark)" />
-				<path d="M1136 404l14-40M1144 362l12 4" stroke="var(--harsh-doorstop-picket)" strokeLinecap="round" strokeWidth="4" />
+				<path
+					d="M1000 410v-26h44v26zM1008 384v-20h36v20zM1050 410v-22h30v22z"
+					fill="var(--harsh-doorstop-crate)"
+				/>
+				<path
+					d="M1000 397h44M1008 374h36M1050 399h30"
+					stroke="var(--harsh-doorstop-crate-dark)"
+					strokeWidth="3"
+				/>
+				<path
+					d="M1100 412c10-22 40-26 60 0z"
+					fill="var(--harsh-doorstop-mud-dark)"
+				/>
+				<path
+					d="M1136 404l14-40M1144 362l12 4"
+					stroke="var(--harsh-doorstop-picket)"
+					strokeLinecap="round"
+					strokeWidth="4"
+				/>
 
 				{/* Up front: pickets and coils of wire, the mud lip. */}
 				<path
