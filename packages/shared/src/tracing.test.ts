@@ -14,6 +14,8 @@ import {
 	versionLabel,
 } from "./tracing";
 
+const SHORT_ID = /^[0-9a-f]{8}$/;
+
 describe("request ids", () => {
 	test("a well formed incoming id is kept", () => {
 		expect(resolveRequestId("abc12345-def")).toBe("abc12345-def");
@@ -52,7 +54,7 @@ describe("error ids", () => {
 	});
 
 	test("a new error id is short hex", () => {
-		expect(newErrorId()).toMatch(/^[0-9a-f]{8}$/);
+		expect(newErrorId()).toMatch(SHORT_ID);
 		expect(newErrorId()).not.toBe(newErrorId());
 	});
 

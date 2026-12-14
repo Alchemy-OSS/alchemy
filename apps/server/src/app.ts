@@ -17,11 +17,11 @@ import { evlog } from "evlog/hono";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
+import { BUILD_SHA } from "./lib/build-info";
 import {
 	clientCapabilitiesFrom,
 	runWithClientCapabilities,
 } from "./lib/client-capabilities";
-import { BUILD_SHA } from "./lib/build-info";
 import { clientIp } from "./lib/client-ip";
 import { errorBody, toApiHttpError } from "./lib/errors";
 import { compressJson, serverTiming, timed } from "./lib/http-speed";

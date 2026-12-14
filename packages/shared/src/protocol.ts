@@ -38,6 +38,7 @@ import {
 	StopTimeoutSecondsSchema,
 } from "./games";
 import { PlayersSnapshotSchema } from "./players";
+import { RpcFrameSchema } from "./rpc-frame";
 import {
 	SftpAuthParamsSchema,
 	SftpAuthResultSchema,
@@ -725,14 +726,7 @@ export type RpcErrorCode = z.infer<typeof RpcErrorCodeSchema>;
 // ---------------------------------------------------------------------------
 
 export const ControlToAgentMessageSchema = z.discriminatedUnion("type", [
-	z.object({
-		id: z.string(),
-		method: z.string(),
-		params: z.unknown(),
-		/** `x-request-id` of the API request that made this call, when it came from one. */
-		requestId: z.string().max(64).optional(),
-		type: z.literal("rpc"),
-	}),
+	RpcFrameSchema,
 	/** Sent right after the tunnel opens; contains the authoritative runtime config. */
 	z.object({
 		config: GameRuntimeConfigSchema,

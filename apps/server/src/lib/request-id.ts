@@ -6,7 +6,7 @@ import { runWithRequestContext } from "./request-context";
 
 /** Put the id on a response whose headers are fixed (a proxied `fetch` answer). */
 function stampResponse(c: Context<AppEnv>, id: string): void {
-	const res = c.res;
+	const { res } = c;
 	if (!res || res.headers.get(REQUEST_ID_HEADER) === id) {
 		return;
 	}

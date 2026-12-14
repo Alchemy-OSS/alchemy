@@ -9,6 +9,8 @@ import {
 	resetErrorReports,
 } from "./error-report";
 
+const SHORT_ID = /^[0-9a-f]{8}$/;
+
 describe("error ids on screen", () => {
 	beforeEach(() => resetErrorReports());
 
@@ -18,8 +20,8 @@ describe("error ids on screen", () => {
 	});
 
 	test("without a digest a new 8 character id is made", () => {
-		expect(errorIdOf(new Error("x"))).toMatch(/^[0-9a-f]{8}$/);
-		expect(errorIdOf("nope")).toMatch(/^[0-9a-f]{8}$/);
+		expect(errorIdOf(new Error("x"))).toMatch(SHORT_ID);
+		expect(errorIdOf("nope")).toMatch(SHORT_ID);
 	});
 
 	test("an API error id is the short request id", () => {

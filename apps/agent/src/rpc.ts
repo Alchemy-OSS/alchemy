@@ -7,7 +7,7 @@ import type {
 import { RpcMethods } from "@alchemy/shared/protocol";
 import type { z } from "zod";
 import { toAgentError } from "./errors";
-import { createLogger } from "./log";
+import { createLogger, type OperationContext, runWithOperation } from "./log";
 
 const log = createLogger("rpc");
 
@@ -39,7 +39,7 @@ function isRpcMethod(method: string): method is RpcMethod {
 }
 
 /** Validate params against the contract schema, run the handler, map errors to codes. */
-export async function dispatchRpc(
+async function runRpc(
 	handlers: RpcHandlers,
 	method: string,
 	params: unknown
@@ -91,4 +91,17 @@ export async function dispatchRpc(
 			ok: false,
 		};
 	}
+}
+
+/**
+ * Run one call. Log lines written while it runs carry `trace` (the frame id
+ * and the API request id), so they match the API log lines of the request.
+ */
+export function dispatchRpc(
+	handlers: RpcHandlers,
+	method: string,
+	params: unknown,
+	trace: OperationContext = {}
+): Promise<RpcOutcome> {
+	return runWithOperation(trace, () => runRpc(handlers, method, params));
 }

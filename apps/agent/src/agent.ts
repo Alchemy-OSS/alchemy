@@ -27,13 +27,7 @@ import { DiskMonitor } from "./disk";
 import { FileManager } from "./fs";
 import { GameManager } from "./game";
 import { checkEgress, checkSnat, HealthReporter, readSnatIpv4 } from "./health";
-import {
-	createLogger,
-	registerSecret,
-	runWithOperation,
-	setLogIdentity,
-	setLogLevel,
-} from "./log";
+import { configureLog, createLogger, registerSecret } from "./log";
 import { discoverPublicIps } from "./metadata";
 import { parseOwner } from "./owner";
 import { isWithin } from "./paths";
@@ -125,11 +119,7 @@ function createDriver(
 
 /** Wire every subsystem together and connect the tunnel. */
 export async function startAgent(config: AgentConfig): Promise<Agent> {
-	setLogLevel(config.logLevel);
-	setLogIdentity({
-		nodeId: process.env.AGENT_NODE_ID || hostname(),
-		serverId: config.serverId,
-	});
+	configureLog(config.logLevel, config.serverId);
 	registerSecret(config.token);
 	await waitForVolume([config.dataDir, config.backupDir]);
 	await growDataVolume(config).catch((error) =>
@@ -389,17 +379,10 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 					.catch((error) => log.error("failed to apply welcome config", error));
 				return;
 			case "rpc":
-				runWithOperation(
-					{ op: message.id, requestId: message.requestId },
-					() => {
-						log.debug("rpc", { method: message.method });
-						return dispatchRpc(
-							guardedHandlers,
-							message.method,
-							message.params
-						);
-					}
-				).then(
+				dispatchRpc(guardedHandlers, message.method, message.params, {
+					op: message.id,
+					requestId: message.requestId,
+				}).then(
 					(outcome) => {
 						tunnel?.send(
 							outcome.ok

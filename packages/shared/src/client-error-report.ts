@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * What the web app tells the API when something failed on a person's
- * screen (`POST /api/client-errors`), so the error id shown to them can be
+ * screen (`POST /client-errors`), so the error id shown to them can be
  * found in the logs. No account details are sent: the API reads the signed
  * in user id from the session cookie itself.
  */

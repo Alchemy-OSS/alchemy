@@ -3,7 +3,7 @@
 import "../index.css";
 
 import { versionLabel } from "@alchemy/shared/tracing";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { SERVER_URL } from "@/lib/api-request";
 import { BRAND } from "@/lib/branding";
@@ -35,14 +35,14 @@ export default function GlobalError({
 			serverUrl: SERVER_URL,
 		});
 	}, [error, errorId]);
-	const copy = async () => {
+	const copy = useCallback(async () => {
 		try {
 			await navigator.clipboard.writeText(reportText({ errorId }));
 			setCopied(true);
 		} catch {
 			setCopied(false);
 		}
-	};
+	}, [errorId]);
 	return (
 		<html className="dark" lang="en">
 			<body

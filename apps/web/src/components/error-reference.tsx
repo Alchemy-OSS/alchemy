@@ -3,7 +3,7 @@
 import { versionLabel } from "@alchemy/shared/tracing";
 import { Button } from "@alchemy/ui/components/button";
 import { Check, Copy } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { BUILD_ID } from "@/lib/build-version";
 import { reportText } from "@/lib/error-report";
@@ -27,14 +27,14 @@ export function ErrorReference({
 		const timer = window.setTimeout(() => setCopied(false), 1500);
 		return () => window.clearTimeout(timer);
 	}, [copied]);
-	const copy = async () => {
+	const copy = useCallback(async () => {
 		try {
 			await navigator.clipboard.writeText(reportText({ errorId, requestId }));
 			setCopied(true);
 		} catch {
 			setCopied(false);
 		}
-	};
+	}, [errorId, requestId]);
 	return (
 		<div className="flex flex-wrap items-center justify-center gap-2 text-muted-foreground text-xs">
 			<span>

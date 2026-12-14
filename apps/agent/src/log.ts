@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { hostname } from "node:os";
 
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
@@ -128,4 +129,18 @@ export function createLogger(scope: string): Logger {
 		info: (message, extra) => write("info", scope, message, extra),
 		warn: (message, extra) => write("warn", scope, message, extra),
 	};
+}
+
+/**
+ * Set the log threshold and the ids every line carries: the node id
+ * (`AGENT_NODE_ID`, else the host name; a node agent passes its own id) and
+ * the server id.
+ */
+export function configureLog(
+	level: LogLevel,
+	serverId: string,
+	nodeId = process.env.AGENT_NODE_ID || hostname()
+): void {
+	setLogLevel(level);
+	setLogIdentity({ nodeId, serverId });
 }

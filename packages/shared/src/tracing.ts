@@ -53,12 +53,12 @@ export function newErrorId(): string {
 export interface ErrorReportInput {
 	/** The short error id shown to the person. */
 	errorId: string;
+	/** The page address, without the query string. */
+	page?: string | null;
 	/** The full request id, when the error came from an API call. */
 	requestId?: string | null;
 	/** When it happened. */
 	time?: Date;
-	/** The page address, without the query string. */
-	page?: string | null;
 	/** The app build (commit) the page runs. */
 	version: string;
 }
@@ -109,8 +109,10 @@ export function scrubSecrets(text: string): string {
 		.replace(EMAIL, "[email]");
 }
 
+const QUERY_OR_HASH = /[?#]/;
+
 /** `url` without query string or hash (both can carry tokens); text that is not a URL is cut at `?` / `#`. */
 export function stripUrlQuery(url: string): string {
-	const cut = url.search(/[?#]/);
+	const cut = url.search(QUERY_OR_HASH);
 	return cut === -1 ? url : url.slice(0, cut);
 }

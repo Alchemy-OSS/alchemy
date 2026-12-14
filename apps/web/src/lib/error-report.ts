@@ -131,7 +131,7 @@ export function reportClientError(input: {
 		url: stripUrlQuery(window.location.href).slice(0, 500),
 	};
 	// text/plain keeps this a simple request: no CORS preflight.
-	fetch(`${input.serverUrl}/api/client-errors`, {
+	fetch(`${input.serverUrl}/client-errors`, {
 		body: JSON.stringify(report),
 		credentials: "include",
 		headers: { "Content-Type": "text/plain" },

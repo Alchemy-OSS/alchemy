@@ -44,7 +44,7 @@ export function pageForLog(url: string | undefined): string | undefined {
 }
 
 /**
- * `POST /api/client-errors` (v8): the web app reports an error it showed, with
+ * `POST /client-errors` (v8): the web app reports an error it showed, with
  * the error id the person sees, so a pasted id finds the log line. The user
  * id comes from the session cookie (the identification middleware), never
  * from the body. A not-found page is `info`, everything else `error` (and so
@@ -57,7 +57,7 @@ export function createClientErrorRoutes(_deps: AppDeps) {
 		refillPerSecond: REPORTS_PER_MINUTE / 60,
 	});
 
-	app.post("/api/client-errors", async (c) => {
+	app.post("/client-errors", async (c) => {
 		const wait = limiter.take(rateLimitKey(clientIp(c)));
 		if (wait > 0) {
 			throw tooManyRequests(wait);
