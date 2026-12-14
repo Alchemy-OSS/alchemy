@@ -53,6 +53,18 @@ function pressed(page: Page, scope: string, selector: string) {
 	);
 }
 
+/**
+ * An in-app link away: the footer's "All games". On phones the footer's
+ * columns are an accordion, so open "Product" first, as a person would.
+ */
+async function openGamesFromFooter(page: Page) {
+	const footer = page.locator("footer");
+	if (isPhone()) {
+		await footer.getByRole("button", { exact: true, name: "Product" }).click();
+	}
+	await footer.getByRole("link", { exact: true, name: "All games" }).click();
+}
+
 /** The picks made in `pickPricing`, as the page should show them. */
 async function expectPricingPicks(page: Page) {
 	await expect(page).toHaveURL(/[?&]size=large(&|$)/);
@@ -116,10 +128,7 @@ test("pricing choices survive Back, Forward and reload", async ({ page }) => {
 	expect(await page.evaluate(() => window.history.length)).toBe(historyBefore);
 
 	// In-app link away, then Back (the app's router restores the page).
-	await page
-		.locator("footer")
-		.getByRole("link", { exact: true, name: "All games" })
-		.click();
+	await openGamesFromFooter(page);
 	await expect(page).toHaveURL(/\/games$/);
 	await page.goBack();
 	await expectPricingPicks(page);
@@ -212,10 +221,7 @@ test("the home 'For agents' tab survives Back, Forward and reload", async ({
 	await expectAgentsTab(page);
 	expect(await page.evaluate(() => window.history.length)).toBe(historyBefore);
 
-	await page
-		.locator("footer")
-		.getByRole("link", { exact: true, name: "All games" })
-		.click();
+	await openGamesFromFooter(page);
 	await expect(page).toHaveURL(/\/games$/);
 	await page.goBack();
 	await expectAgentsTab(page);
