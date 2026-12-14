@@ -13,6 +13,7 @@ import {
 	BookOpen,
 	Gamepad2,
 	House,
+	LayoutGrid,
 	type LucideIcon,
 	Menu,
 	Plus,
@@ -248,6 +249,14 @@ function GamesSheet({
 					<SheetTitle className="text-[15px]">Games</SheetTitle>
 				</SheetHeader>
 				<nav aria-label="Games" className="px-2">
+					<Link
+						aria-current={pathname === routes.games ? "page" : undefined}
+						className={ROW}
+						href={routes.games}
+					>
+						<LayoutGrid aria-hidden="true" />
+						All games
+					</Link>
 					{GAME_GROUPS.map((group) => (
 						<section aria-label={group.title} key={group.id}>
 							<p className="px-2 pt-3 pb-1 text-[13px] text-muted-foreground">

@@ -47,6 +47,7 @@ export const sitePaths = {
   dashboard: "/dashboard",
   deploy: "/deploy",
   game: (gameId: string) => `/games/${gameId}`,
+  games: "/games",
   home: "/",
   legal: (documentId: string) => `/legal/${documentId}`,
   login: "/login",

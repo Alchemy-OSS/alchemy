@@ -3,7 +3,7 @@
 import { GAME_GROUPS } from "@alchemy/shared/game-groups";
 import { buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
-import { ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -164,7 +164,18 @@ function ProductMenu({ active }: { active: boolean }) {
 				id="product-menu"
 			>
 				<div className={BAR_SHELL}>
-					{/* Games in short sections, then the docs pages, in rows of five from xl. The panel scrolls when it is taller than the window. */}
+					{/* Every game on one page, then the games in short sections and the docs pages, in rows of five from xl. The panel scrolls when it is taller than the window. */}
+					<Link
+						aria-current={current(pathname === routes.games)}
+						className={cn(
+							"mt-6 inline-flex items-center gap-1.5 rounded-sm text-sm underline-offset-4 outline-none transition-colors hover:underline focus-visible:underline",
+							pathname === routes.games && "font-medium"
+						)}
+						href={routes.games}
+					>
+						All games
+						<ArrowRight aria-hidden="true" className="size-3.5" />
+					</Link>
 					<div className="grid grid-cols-3 gap-x-8 gap-y-8 pt-6 pb-10 xl:grid-cols-[repeat(5,auto)] xl:justify-start xl:gap-x-12">
 						{GAME_GROUPS.map((group) => (
 							<MenuColumn key={group.id} title={group.title}>

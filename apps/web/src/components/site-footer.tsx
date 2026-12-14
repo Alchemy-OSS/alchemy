@@ -85,6 +85,9 @@ function footerColumns(
 		links: (
 			<>
 				<li>
+					<Link href={routes.games}>All games</Link>
+				</li>
+				<li>
 					<Link href={routes.pricing}>Pricing</Link>
 				</li>
 				<li>
