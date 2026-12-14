@@ -79,7 +79,12 @@ async function pickPricing(page: Page) {
 	await expect(page).toHaveURL(/billing=usage/);
 	await page.locator('#estimate [data-size="large"]').click();
 	await expect(page).toHaveURL(/size=large/);
-	await page.locator("#estimate input[type=range]").fill("10");
+	// From 3 to 10 hours with the keyboard, as a person would.
+	const slider = page.locator("#estimate input[type=range]");
+	await slider.focus();
+	for (let step = 0; step < 7; step += 1) {
+		await slider.press("ArrowRight");
+	}
 	// The slider reaches the address once it rests.
 	await expect(page).toHaveURL(/hours=10/);
 	await page.locator('#compare [data-memory="8gb"]').click();
@@ -127,7 +132,7 @@ test("pricing choices survive Back, Forward and reload", async ({ page }) => {
 	await expectPricingPicks(page);
 
 	// A full page load away, Back to the first page, then Forward.
-	await page.goto("/status");
+	await page.goto("/games?genre=survival");
 	await page.goBack();
 	await expectPricingPicks(page);
 	await page.goBack();
@@ -139,7 +144,12 @@ test("pricing choices survive Back, Forward and reload", async ({ page }) => {
 	await page.reload();
 	await expectPricingPicks(page);
 	await shot(page, "#estimate", "pricing-estimate-after-reload");
-	await shot(page, null, "pricing-top-after-reload");
+	if (isPhone()) {
+		await page
+			.getByRole("group", { name: "Plan to show" })
+			.scrollIntoViewIfNeeded();
+		await shot(page, null, "pricing-plan-table-after-reload");
+	}
 	await page.evaluate(() => window.scrollTo(0, 0));
 	await shot(page, null, "pricing-cards-after-reload");
 });
