@@ -254,7 +254,7 @@ export function ActivityTab() {
 	const personLabel = useCallback(
 		(value: string | null) =>
 			value && value !== ALL
-				? (facets.people.find((person) => person.id === value)?.label ?? value)
+				? (facets.people.find((entry) => entry.id === value)?.label ?? value)
 				: "Everyone",
 		[facets.people]
 	);
@@ -408,9 +408,9 @@ export function ActivityTab() {
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value={ALL}>All types</SelectItem>
-									{facets.categories.map((category) => (
-										<SelectItem key={category.id} value={category.id}>
-											{category.label}
+									{facets.categories.map((option) => (
+										<SelectItem key={option.id} value={option.id}>
+											{option.label}
 											<span className="text-muted-foreground tabular-nums">
 												{category.count}
 											</span>
@@ -424,9 +424,9 @@ export function ActivityTab() {
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value={ALL}>Everyone</SelectItem>
-									{facets.people.map((person) => (
-										<SelectItem key={person.id} value={person.id}>
-											{person.label}
+									{facets.people.map((option) => (
+										<SelectItem key={option.id} value={option.id}>
+											{option.label}
 											<span className="text-muted-foreground tabular-nums">
 												{person.count}
 											</span>
