@@ -360,7 +360,9 @@ export class OvhDriver implements ProvisionDriver {
 			);
 		}
 		const sizeGb = Math.max(volumeFloorFor(ctx), MIN_VOLUME_GB);
-		ctx.log(`OVH: creating ${withArticle(sizeGb)} GB data volume in ${place.region}...`);
+		ctx.log(
+			`OVH: creating ${withArticle(sizeGb)} GB data volume in ${place.region}...`
+		);
 		const created = await cloud.createVolume(
 			{
 				description: `Game data of ${server.slug}`,
