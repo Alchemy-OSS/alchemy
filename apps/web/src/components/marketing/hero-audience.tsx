@@ -11,18 +11,21 @@ import {
 	useState,
 } from "react";
 
+import { type Audience, readAudience } from "@/lib/marketing-choices";
+import { replaceAddress } from "@/lib/panel/address";
+import { searchWith } from "@/lib/url-param";
+import { useUrlParam } from "@/lib/use-url-param";
+
 /** How long the copy button says "Copied" before it goes back. */
 const COPIED_MS = 4000;
 
-/** The hash that opens the hero on the agent tab, for links. */
+/** The hash that opens the hero on the agent tab, for older links. */
 const AGENT_HASH = "#for-agents";
 
-const TABS = [
+const TABS: readonly { id: Audience; label: string }[] = [
 	{ id: "humans", label: "For humans" },
 	{ id: "agents", label: "For agents" },
-] as const;
-
-type Audience = (typeof TABS)[number]["id"];
+];
 
 export interface AgentLink {
 	href: string;
@@ -33,7 +36,8 @@ export interface AgentLink {
  * The hero's "For humans / For agents" switch. Humans get the usual buttons
  * (`humans`, rendered on the server). Agents get a one-line prompt to copy,
  * which points the agent at the docs' setup guide, and the pages an agent
- * builder reads next (MCP, API, llms.txt).
+ * builder reads next (MCP, API, llms.txt). The tab lives in the address
+ * (`/?for=agents`), so reload, Back and Forward keep it.
  */
 export function HeroAudience({
 	agentLinks,
@@ -46,14 +50,22 @@ export function HeroAudience({
 	humans: ReactNode;
 	prompt: string;
 }) {
-	const [audience, setAudience] = useState<Audience>("humans");
+	const [audience, setAudience] = useUrlParam<Audience>(
+		"for",
+		readAudience,
+		"humans"
+	);
 	const [copied, setCopied] = useState(false);
 	const tablist = useRef<HTMLDivElement>(null);
 
-	// A link to /#for-agents opens on the agent tab.
+	// A link to /#for-agents opens on the agent tab. The hash becomes
+	// `?for=agents`, so picking "For humans" later is not undone by a reload.
 	useEffect(() => {
-		if (window.location.hash === AGENT_HASH) {
-			setAudience("agents");
+		const { hash, pathname, search } = window.location;
+		if (hash === AGENT_HASH) {
+			replaceAddress(
+				`${pathname}${searchWith(search, "for", "agents", "humans")}`
+			);
 		}
 	}, []);
 
@@ -67,25 +79,26 @@ export function HeroAudience({
 
 	const onTabClick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement>) => {
-			setAudience(event.currentTarget.dataset.audience as Audience);
+			setAudience(readAudience(event.currentTarget.dataset.audience ?? null));
 		},
-		[]
+		[setAudience]
 	);
 
 	// Arrow keys move between the two tabs, as in any tab list.
-	const onKeyDown = useCallback((event: React.KeyboardEvent) => {
-		if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
-			return;
-		}
-		event.preventDefault();
-		setAudience((current) => {
-			const next = current === "humans" ? "agents" : "humans";
+	const onKeyDown = useCallback(
+		(event: React.KeyboardEvent) => {
+			if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+				return;
+			}
+			event.preventDefault();
+			const next = audience === "humans" ? "agents" : "humans";
+			setAudience(next);
 			tablist.current
 				?.querySelector<HTMLButtonElement>(`[data-audience="${next}"]`)
 				?.focus();
-			return next;
-		});
-	}, []);
+		},
+		[audience, setAudience]
+	);
 
 	const copy = useCallback(async () => {
 		try {

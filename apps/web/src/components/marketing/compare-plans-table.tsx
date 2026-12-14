@@ -9,7 +9,14 @@ import {
 	TableRow,
 } from "@alchemy/ui/components/table";
 import { cn } from "@alchemy/ui/lib/utils";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+
+import {
+	DEFAULT_TABLE_SIZE,
+	planSizeSlug,
+	readTableSize,
+} from "@/lib/marketing-choices";
+import { useUrlParam } from "@/lib/use-url-param";
 
 export interface ComparePlan {
 	id: string;
@@ -34,7 +41,8 @@ const TOGGLE_OFF =
 /**
  * Every plan side by side. From `md` up all plan columns share the width and
  * long text wraps, so the table never scrolls sideways. Below `md` it shows
- * the labels and one plan at a time, picked with the toggles above it.
+ * the labels and one plan at a time, picked with the toggles above it; the
+ * pick lives in the address (`?table-size=large`) for reload and Back.
  */
 export function ComparePlansTable({
 	plans,
@@ -43,10 +51,21 @@ export function ComparePlansTable({
 	plans: ComparePlan[];
 	rows: CompareRow[];
 }) {
-	const [active, setActive] = useState(0);
-	const onPick = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
-		setActive(Number(event.currentTarget.dataset.index));
-	}, []);
+	const [picked, setPicked] = useUrlParam(
+		"table-size",
+		readTableSize,
+		DEFAULT_TABLE_SIZE
+	);
+	const active = Math.max(
+		0,
+		plans.findIndex((plan) => planSizeSlug(plan) === picked)
+	);
+	const onPick = useCallback(
+		(event: React.MouseEvent<HTMLButtonElement>) => {
+			setPicked(event.currentTarget.dataset.size ?? DEFAULT_TABLE_SIZE);
+		},
+		[setPicked]
+	);
 	const hiddenOnPhone = (index: number) => index !== active && "max-md:hidden";
 
 	return (
@@ -57,7 +76,7 @@ export function ComparePlansTable({
 					<button
 						aria-pressed={index === active}
 						className={cn(TOGGLE, index === active ? TOGGLE_ON : TOGGLE_OFF)}
-						data-index={index}
+						data-size={planSizeSlug(plan)}
 						key={plan.id}
 						onClick={onPick}
 						type="button"

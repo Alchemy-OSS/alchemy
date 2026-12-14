@@ -15,7 +15,7 @@ import {
 } from "@alchemy/ui/components/table";
 import { cn } from "@alchemy/ui/lib/utils";
 import { Check, Minus } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
 import { HOURS_PER_MONTH } from "@/lib/format";
 import {
@@ -26,7 +26,6 @@ import {
 	COMPARE_SIZES_MB,
 	COMPARED_ON,
 	type CompareHours,
-	type CompareSize,
 	compareRows,
 	compareVerdict,
 	multipleLabel,
@@ -34,14 +33,18 @@ import {
 	type Support,
 	USD_PER_EUR,
 } from "@/lib/host-compare";
+import {
+	compareHoursFor,
+	compareSizeFor,
+	DEFAULT_COMPARE_HOURS,
+	DEFAULT_COMPARE_MEMORY,
+	memorySlug,
+	readCompareHours,
+	readCompareMemory,
+} from "@/lib/marketing-choices";
+import { useUrlParam } from "@/lib/use-url-param";
 
 import { Section } from "./section";
-
-/** Hours a day the comparison starts on: one long evening. */
-const START_HOURS: CompareHours = 3;
-
-/** Size the comparison starts on: the smallest plan. */
-const START_SIZE: CompareSize = 4096;
 
 /** Alchemy's plan for each size compared. */
 const PLANS = new Map(
@@ -95,22 +98,35 @@ function SupportCell({ note, support }: { note?: string; support: Support }) {
 /**
  * The pricing page's comparison with other hosts: one bar per host for the
  * same server and the same play time, cheapest first, wherever Alchemy lands;
- * then what each host's own pages say it can do.
+ * then what each host's own pages say it can do. Size and play time live in
+ * the address (`?compare-memory=8gb&compare-hours=8`) for reload and Back.
  */
 export function HostCompare() {
-	const [hours, setHours] = useState<CompareHours>(START_HOURS);
-	const [size, setSize] = useState<CompareSize>(START_SIZE);
+	const [hoursParam, setHoursParam] = useUrlParam(
+		"compare-hours",
+		readCompareHours,
+		DEFAULT_COMPARE_HOURS
+	);
+	const [memoryParam, setMemoryParam] = useUrlParam(
+		"compare-memory",
+		readCompareMemory,
+		DEFAULT_COMPARE_MEMORY
+	);
+	const hours = compareHoursFor(hoursParam);
+	const size = compareSizeFor(memoryParam);
 	const onHoursClick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement>) => {
-			setHours(Number(event.currentTarget.dataset.hours) as CompareHours);
+			setHoursParam(event.currentTarget.dataset.hours ?? DEFAULT_COMPARE_HOURS);
 		},
-		[]
+		[setHoursParam]
 	);
 	const onSizeClick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement>) => {
-			setSize(Number(event.currentTarget.dataset.size) as CompareSize);
+			setMemoryParam(
+				event.currentTarget.dataset.memory ?? DEFAULT_COMPARE_MEMORY
+			);
 		},
-		[]
+		[setMemoryParam]
 	);
 
 	const plan = PLANS.get(size);
@@ -149,7 +165,7 @@ export function HostCompare() {
 						<button
 							aria-pressed={entry === size}
 							className={cn(TOGGLE, entry === size ? TOGGLE_ON : TOGGLE_OFF)}
-							data-size={entry}
+							data-memory={memorySlug(entry)}
 							key={entry}
 							onClick={onSizeClick}
 							type="button"

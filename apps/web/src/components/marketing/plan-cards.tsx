@@ -13,7 +13,7 @@ import { buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
 import { Check } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
 import { PriceTag } from "@/components/price-tag";
 import {
@@ -22,6 +22,7 @@ import {
 	USAGE_MINIMUM_NOTE,
 } from "@/lib/copy";
 import { formatRate, HOURS_PER_MONTH } from "@/lib/format";
+import { type Billing, readBilling } from "@/lib/marketing-choices";
 import {
 	FREE_PRICE_LABEL,
 	FREE_PRICE_NOTE,
@@ -31,22 +32,26 @@ import {
 } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { useCatalog, useLivePrices } from "@/lib/use-billing";
+import { useUrlParam } from "@/lib/use-url-param";
 
 import { planMemoryText } from "./plain-copy";
 import { PlanRegionPrices } from "./plan-region-prices";
 
-type Billing = "monthly" | "usage";
-
 export function PlanCards() {
-	const [billing, setBilling] = useState<Billing>("monthly");
+	// In the address (`?billing=usage`), so reload and Back keep it.
+	const [billing, setBilling] = useUrlParam<Billing>(
+		"billing",
+		readBilling,
+		"monthly"
+	);
 	const catalog = useCatalog();
 	const free = isFreeBilling(catalog.data?.billingMode);
 	// Live prices; plans the price watch paused show as unavailable there.
 	const { salePauses } = useLivePrices();
 	const onBillingChange = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) =>
-			setBilling(event.target.value as Billing),
-		[]
+			setBilling(readBilling(event.target.value)),
+		[setBilling]
 	);
 
 	return (

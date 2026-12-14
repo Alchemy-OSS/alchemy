@@ -9,6 +9,7 @@ import { cn } from "@alchemy/ui/lib/utils";
 import {
 	type CSSProperties,
 	useCallback,
+	useEffect,
 	useId,
 	useMemo,
 	useState,
@@ -20,17 +21,28 @@ import {
 	USAGE_MINIMUM_NOTE,
 } from "@/lib/copy";
 import { formatMemory, HOURS_PER_MONTH } from "@/lib/format";
-import { POPULAR_PLAN_ID } from "@/lib/plans-view";
+import {
+	DEFAULT_HOURS,
+	DEFAULT_SIZE,
+	planSizeSlug,
+	readHours,
+	readSize,
+} from "@/lib/marketing-choices";
 import {
 	axisTopCents,
 	breakEvenHoursPerDay,
 	HOURS_PER_DAY,
 	usageEstimate,
 } from "@/lib/price-estimate";
+import { useUrlParam } from "@/lib/use-url-param";
 import { Section } from "./section";
 
-/** Hours a day the slider starts on: one long evening. */
-const START_HOURS = 3;
+/**
+ * How long the slider rests before its hours go into the address: a drag
+ * writes once, and browsers that limit address changes per second are never
+ * hit.
+ */
+const ADDRESS_SETTLE_MS = 250;
 /** Marks under the slider. */
 const HOUR_MARKS = [0, 6, 12, 18, 24] as const;
 /** Width of the slider's handle; the chart is inset by half of it so both line up. */
@@ -49,6 +61,7 @@ const PLANS = SELLABLE_PLAN_LIST.map((plan) => ({
 	memory: formatMemory(plan.memoryMb),
 	monthlyCents: plan.priceMonthlyCents,
 	name: plan.name,
+	size: planSizeSlug(plan),
 }));
 
 /** Whole dollars for the chart's axis: "$30". */
@@ -118,23 +131,44 @@ function Row({
  * The pricing page's estimator: pick a plan, drag how many hours a day the
  * server is online, and see what a month costs by the hour and at the flat
  * price, on a chart of the whole range from asleep all month to always on.
+ * Both choices live in the address (`?size=large&hours=8`), so reload, Back
+ * and Forward keep them.
  */
 export function PriceEstimator() {
 	const sliderId = useId();
-	const [planId, setPlanId] = useState<string>(POPULAR_PLAN_ID);
-	const [hours, setHours] = useState(START_HOURS);
+	const [size, setSize] = useUrlParam("size", readSize, DEFAULT_SIZE);
+	const [savedHours, setSavedHours] = useUrlParam(
+		"hours",
+		readHours,
+		DEFAULT_HOURS
+	);
+	// While the slider moves, its hours show at once and reach the address
+	// when it rests.
+	const [draftHours, setDraftHours] = useState<string | null>(null);
+	const hours = Number(draftHours ?? savedHours);
 
-	const plan = PLANS.find((entry) => entry.id === planId) ?? PLANS[0];
+	useEffect(() => {
+		if (draftHours === null) {
+			return;
+		}
+		const timer = window.setTimeout(() => {
+			setSavedHours(draftHours);
+			setDraftHours(null);
+		}, ADDRESS_SETTLE_MS);
+		return () => window.clearTimeout(timer);
+	}, [draftHours, setSavedHours]);
+
+	const plan = PLANS.find((entry) => entry.size === size) ?? PLANS[0];
 
 	const onPlanClick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement>) => {
-			setPlanId(event.currentTarget.dataset.plan ?? POPULAR_PLAN_ID);
+			setSize(event.currentTarget.dataset.size ?? DEFAULT_SIZE);
 		},
-		[]
+		[setSize]
 	);
 	const onHoursChange = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) => {
-			setHours(Number(event.target.value));
+			setDraftHours(readHours(event.target.value));
 		},
 		[]
 	);
@@ -233,7 +267,7 @@ export function PriceEstimator() {
 										? "bg-foreground text-background"
 										: "text-muted-foreground hover:bg-subtle hover:text-foreground"
 								)}
-								data-plan={entry.id}
+								data-size={entry.size}
 								key={entry.id}
 								onClick={onPlanClick}
 								type="button"
