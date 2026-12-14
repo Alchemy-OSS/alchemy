@@ -1,11 +1,24 @@
 "use client";
 
+import { useIsMobile } from "@alchemy/ui/hooks/use-mobile";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import type * as React from "react";
 
-function Popover({ ...props }: PopoverPrimitive.Root.Props) {
-	return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+/*
+ * On a phone the popover opens as a floating bottom card over a dimmer
+ * (phone-drawers.css, data-phone-drawer) and holds the page still while it
+ * is open, like a sheet; from md up it hangs off its trigger.
+ */
+function Popover({ modal, ...props }: PopoverPrimitive.Root.Props) {
+	const phone = useIsMobile();
+	return (
+		<PopoverPrimitive.Root
+			data-slot="popover"
+			modal={phone ? true : modal}
+			{...props}
+		/>
+	);
 }
 
 function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
@@ -26,10 +39,12 @@ function PopoverContent({
 	>) {
 	return (
 		<PopoverPrimitive.Portal>
+			<PopoverPrimitive.Backdrop data-phone-drawer="backdrop" />
 			<PopoverPrimitive.Positioner
 				align={align}
 				alignOffset={alignOffset}
 				className="isolate z-50"
+				data-phone-drawer="positioner"
 				side={side}
 				sideOffset={sideOffset}
 			>
@@ -38,6 +53,7 @@ function PopoverContent({
 						"data-[side=bottom]:slide-in-from-top-1 data-[side=inline-end]:slide-in-from-left-1 data-[side=inline-start]:slide-in-from-right-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 data-open:fade-in-0 data-open:zoom-in-97 data-closed:fade-out-0 data-closed:zoom-out-99 z-50 flex w-72 origin-(--transform-origin) flex-col gap-2.5 rounded-md border bg-popover p-3 text-popover-foreground text-sm shadow-lg outline-hidden duration-250 ease-smooth data-closed:animate-out data-open:animate-in data-closed:duration-150",
 						className
 					)}
+					data-phone-drawer="popup"
 					data-slot="popover-content"
 					{...props}
 				/>

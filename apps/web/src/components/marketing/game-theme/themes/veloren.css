@@ -1,0 +1,220 @@
+/*
+ * Theme of the Veloren page: the teal of the Veloren wordmark over the
+ * saturated greens, sky blues and lilac peaks of its voxel world, with
+ * reddish timber and roofs in the towns. Day is a bright summer valley,
+ * night a deep blue with windows, lanterns and a campfire lit.
+ */
+
+html:has([data-game-page="veloren"]),
+[data-game-card="veloren"] {
+	--background: #f3f8f6;
+	--foreground: #0d1a17;
+	--card: #e5efeb;
+	--card-foreground: #0d1a17;
+	--popover: #f3f8f6;
+	--popover-foreground: #0d1a17;
+	--primary: #136f7e;
+	--primary-foreground: #ffffff;
+	--secondary: #dde9e4;
+	--secondary-foreground: #0d1a17;
+	--muted: #e8f0ec;
+	--muted-foreground: #46594f;
+	--accent: #dde9e4;
+	--accent-foreground: #0d1a17;
+	--border: #cbdcd5;
+	--input: #b6cbc2;
+	--ring: #136f7e;
+}
+html.dark:has([data-game-page="veloren"]),
+.dark [data-game-card="veloren"] {
+	--background: #0a1218;
+	--foreground: #ebf4f2;
+	--card: #121e25;
+	--card-foreground: #ebf4f2;
+	--popover: #121e25;
+	--popover-foreground: #ebf4f2;
+	--primary: #5fe0d0;
+	--primary-foreground: #032420;
+	--secondary: #18262e;
+	--secondary-foreground: #ebf4f2;
+	--muted: #15222a;
+	--muted-foreground: #9fb5b2;
+	--accent: #18262e;
+	--accent-foreground: #ebf4f2;
+	--border: #24343d;
+	--input: #314650;
+	--ring: #5fe0d0;
+}
+
+[data-game-theme="veloren"] {
+	--game-display:
+		var(--font-game-veloren), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#dcefff 38%,
+		#b4daf8 68%,
+		#b8c4ee 100%
+	);
+
+	--veloren-star: transparent;
+	--veloren-sun: #fff6c8;
+	--veloren-sun-halo: rgb(255 246 200 / 0.45);
+	--veloren-cloud: rgb(255 255 255 / 0.9);
+	--veloren-mountain-far: #9ea8d8;
+	--veloren-snow: #f7f9ff;
+	--veloren-mountain-mid: #79a6b6;
+	--veloren-hill: #72b24c;
+	--veloren-tree-far: #4d9440;
+	--veloren-cliff: #8f8b86;
+	--veloren-cliff-shade: #6f6b67;
+	--veloren-water: #5cb8ea;
+	--veloren-foam: #effaff;
+	--veloren-trunk: #6b4426;
+	--veloren-canopy: #3f9a36;
+	--veloren-canopy-shade: #2b782b;
+	--veloren-canopy-light: #6cc248;
+	--veloren-stone: #bdb6a8;
+	--veloren-stone-shade: #958d80;
+	--veloren-stone-dark: #4c4038;
+	--veloren-window: #3e3a46;
+	--veloren-banner: #136f7e;
+	--veloren-rope: #6b5440;
+	--veloren-envelope: #ecdfc2;
+	--veloren-envelope-shade: #c8b38a;
+	--veloren-hull: #8a4e2a;
+	--veloren-hull-shade: #5e321a;
+	--veloren-propeller: #4a4a50;
+	--veloren-wall: #f0e5cd;
+	--veloren-timber: #6e3f22;
+	--veloren-roof: #c4402e;
+	--veloren-roof-shade: #8e2a1e;
+	--veloren-lantern: #8a7a5a;
+	--veloren-lantern-glow: transparent;
+	--veloren-fire: #f08a24;
+	--veloren-fire-core: #ffd84a;
+	--veloren-fire-glow: transparent;
+	--veloren-totem: #7d8a86;
+	--veloren-totem-eye: #23cfd0;
+	--veloren-path: #cdbb90;
+	--veloren-grass: #68b83e;
+	--veloren-grass-near: #5aac34;
+	--veloren-earth: #8a5a34;
+	--veloren-grass-front: #4b9a2b;
+	--veloren-earth-front: #6e4426;
+	--veloren-flower: #f4d23a;
+	--veloren-frame: #3a2614;
+	--veloren-frame-leaf: #2a6a26;
+}
+.dark [data-game-theme="veloren"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0e1a34 38%,
+		#1b2a52 68%,
+		#2e3b6c 100%
+	);
+
+	--veloren-star: #e6ecff;
+	--veloren-sun: #e8ecf8;
+	--veloren-sun-halo: rgb(200 210 255 / 0.14);
+	--veloren-cloud: rgb(120 140 200 / 0.3);
+	--veloren-mountain-far: #2b3462;
+	--veloren-snow: #a9b5da;
+	--veloren-mountain-mid: #1e3142;
+	--veloren-hill: #173a26;
+	--veloren-tree-far: #10301e;
+	--veloren-cliff: #2f3139;
+	--veloren-cliff-shade: #22232a;
+	--veloren-water: #2a5a8a;
+	--veloren-foam: #9ec8e8;
+	--veloren-trunk: #24170f;
+	--veloren-canopy: #14401e;
+	--veloren-canopy-shade: #0e3016;
+	--veloren-canopy-light: #1e5626;
+	--veloren-stone: #4e4e5c;
+	--veloren-stone-shade: #393947;
+	--veloren-stone-dark: #16141c;
+	--veloren-window: #ffcf6a;
+	--veloren-banner: #3fbfb0;
+	--veloren-rope: #3a2e28;
+	--veloren-envelope: #8a8070;
+	--veloren-envelope-shade: #625a50;
+	--veloren-hull: #3e2414;
+	--veloren-hull-shade: #28160c;
+	--veloren-propeller: #1c1c20;
+	--veloren-wall: #585266;
+	--veloren-timber: #2e1c12;
+	--veloren-roof: #6c2622;
+	--veloren-roof-shade: #4a1814;
+	--veloren-lantern: #ffd27a;
+	--veloren-lantern-glow: rgb(255 214 130 / 0.1);
+	--veloren-fire: #ff9a2a;
+	--veloren-fire-core: #ffe070;
+	--veloren-fire-glow: rgb(255 170 70 / 0.13);
+	--veloren-totem: #3c4644;
+	--veloren-totem-eye: #5ff0e8;
+	--veloren-path: #4a4434;
+	--veloren-grass: #1d4a22;
+	--veloren-grass-near: #174020;
+	--veloren-earth: #2e1e16;
+	--veloren-grass-front: #12361a;
+	--veloren-earth-front: #22160f;
+	--veloren-flower: #8a7a3a;
+	--veloren-frame: #0c0806;
+	--veloren-frame-leaf: #0a1c0c;
+}
+
+[data-game-theme="veloren"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.05;
+	letter-spacing: 0.01em;
+}
+
+/* A carved stone tablet: block-notched corners and a chiselled bevel. */
+[data-game-theme="veloren"] .game-button {
+	padding-inline: 1.75rem;
+	font-family: var(--game-display);
+	font-size: 19px;
+	font-weight: 400;
+	letter-spacing: 0.02em;
+	border-radius: 0;
+	box-shadow:
+		inset 0 4px 0 rgb(255 255 255 / 0.28),
+		inset 0 -5px 0 rgb(0 0 0 / 0.28),
+		inset 4px 0 0 rgb(255 255 255 / 0.12),
+		inset -4px 0 0 rgb(0 0 0 / 0.16);
+	clip-path: polygon(
+		6px 0,
+		calc(100% - 6px) 0,
+		calc(100% - 6px) 6px,
+		100% 6px,
+		100% calc(100% - 6px),
+		calc(100% - 6px) calc(100% - 6px),
+		calc(100% - 6px) 100%,
+		6px 100%,
+		6px calc(100% - 6px),
+		0 calc(100% - 6px),
+		0 6px,
+		6px 6px
+	);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="veloren"] .game-button:active {
+	box-shadow:
+		inset 0 5px 0 rgb(0 0 0 / 0.28),
+		inset 0 -3px 0 rgb(255 255 255 / 0.2);
+	transform: translateY(1px);
+}
+
+/* A little stepped peak of voxel blocks. */
+[data-game-theme="veloren"] .game-rule {
+	width: 96px;
+	height: 16px;
+	background:
+		linear-gradient(var(--primary) 0 0) 0 100% / 96px 6px no-repeat,
+		linear-gradient(var(--primary) 0 0) 16px 100% / 64px 11px no-repeat,
+		linear-gradient(var(--primary) 0 0) 36px 100% / 24px 16px no-repeat;
+}

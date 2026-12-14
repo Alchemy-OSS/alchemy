@@ -1,0 +1,93 @@
+---
+title: Urban Terror
+description: The free tactical shooter on the Quake 3 engine, with realistic weapons, wall jumps and team modes like Bomb and CTF, using the ich777/urbanterror image.
+icon: Target
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Urban Terror server: realistic weapons with fast movement,
+wall jumps and team modes like Bomb, Team Survivor and capture the flag. Urban
+Terror is free, so anyone can join. It is very light on memory. The game comes
+from a community template that Alchemy wrote for the ich777/urbanterror image.
+
+<GameFacts game="urbanterror" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [ich777/docker-urbanterror](https://github.com/ich777/docker-urbanterror).
+Game docs: [urbanterror.info](https://www.urbanterror.info/).
+
+## Plan and first boot
+
+The recommended plan is **Small**. The image holds only a start script: on the
+first start it downloads the Urban Terror updater and the game files into your
+volume. Expect up to about 10 minutes. Later starts use the files already
+there.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`urbanterror-abc123.%GAME_DNS_ZONE%:27960` or `203.0.113.10:27960`.
+</Step>
+<Step>
+Start Urban Terror and open the console.
+</Step>
+<Step>
+Type `/connect <address>` and press Enter. If the server has a join password,
+type `/password <password>` first.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="urbanterror" />
+
+Urban Terror uses UDP 27960 only. There is no query port.
+
+## Startup variables
+
+Urban Terror has no startup variables. Set `sv_hostname`, `sv_maxclients`,
+`g_password` and `g_gametype` in the settings file.
+
+## Config files
+
+The file manager root is the Urban Terror folder. The panel has a shortcut for
+the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `q3ut4/server.cfg` | Server settings, run when the server starts |
+
+The image creates `q3ut4/server.cfg` on the first start. Out of the box the
+server is called `Docker Server`, runs capture the flag on `ut4_casa` and has
+16 slots. Custom maps (`.pk3` files) go in `q3ut4`. Stop the server before you
+edit the file, then start it again.
+
+## Stop
+
+The server takes no commands from the panel console, so the panel shows its
+output without a command field. **Stop** sends the server a stop signal and
+gives it up to 10 seconds to shut down. Urban Terror has no world save, so a
+stop loses nothing but the running match. **Kill** stops the container right
+away.
+
+## Sleep and wake
+
+Urban Terror does not report a player count to the panel, so **it never goes
+to sleep on its own**, and players cannot wake a sleeping server by joining.
+Put it to sleep by hand from the panel, the mobile app or the API when your
+group is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The panel has no Mods tab or player actions for
+  Urban Terror. Add maps by uploading their files.
+- **No console commands.** Change settings in `q3ut4/server.cfg`, or set an
+  `rconpassword` there and use `/rcon` from the game.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for the line `InitGame:` in the
+  console. If the server is up but the panel still shows _Starting_, check the
+  console and tell support.

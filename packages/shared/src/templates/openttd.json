@@ -1,0 +1,54 @@
+{
+  "configFiles": [],
+  "consoleInput": false,
+  "description": "The open source transport tycoon: build railways, roads, ports and airports and grow a transport company together.",
+  "docsUrl": "https://www.openttd.org/",
+  "family": "generic",
+  "firstBootMinutes": 15,
+  "id": "openttd",
+  "installSizeGb": 1,
+  "joinHint": "In OpenTTD, choose Multiplayer, then Add Server, and enter this address.",
+  "minMemoryMb": 1024,
+  "name": "OpenTTD",
+  "ports": [
+    {
+      "name": "game",
+      "port": 3979,
+      "protocol": "tcp",
+      "public": true
+    },
+    {
+      "name": "game_udp",
+      "port": 3979,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/serverdata/serverfiles",
+    "env": {
+      "ENABLE_WEBCONSOLE": "false",
+      "GAME_PARAMS": "0.0.0.0:3979"
+    },
+    "fileOwner": "99:100",
+    "image": "ich777/openttdserver@sha256:fafd86743c59fa5ff3eb5e048526e80c33b1a21bf567a9a4fdac14a484bcc5f8",
+    "imageTag": "ich777/openttdserver:latest",
+    "kind": "image"
+  },
+  "shortName": "OpenTTD",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/ich777/docker-openttd-server",
+      "https://www.openttd.org/"
+    ]
+  },
+  "startedPattern": "Map generated, starting game",
+  "stop": {
+    "signal": "TERM"
+  },
+  "tier": "community",
+  "variables": []
+}

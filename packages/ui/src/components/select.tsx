@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsMobile } from "@alchemy/ui/hooks/use-mobile";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "cn";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
@@ -62,20 +63,26 @@ function SelectContent({
 	sideOffset = 4,
 	align = "center",
 	alignOffset = 0,
-	alignItemWithTrigger = true,
+	alignItemWithTrigger: overTrigger = true,
 	...props
 }: SelectPrimitive.Popup.Props &
 	Pick<
 		SelectPrimitive.Positioner.Props,
 		"align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
 	>) {
+	// On a phone the list opens as a floating bottom card over a dimmer
+	// (phone-drawers.css); only from md up does it sit over its trigger.
+	const phone = useIsMobile();
+	const alignItemWithTrigger = overTrigger && !phone;
 	return (
 		<SelectPrimitive.Portal>
+			<SelectPrimitive.Backdrop data-phone-drawer="backdrop" />
 			<SelectPrimitive.Positioner
 				align={align}
 				alignItemWithTrigger={alignItemWithTrigger}
 				alignOffset={alignOffset}
 				className="isolate z-50"
+				data-phone-drawer="positioner"
 				side={side}
 				sideOffset={sideOffset}
 			>
@@ -85,6 +92,7 @@ function SelectContent({
 						className
 					)}
 					data-align-trigger={alignItemWithTrigger}
+					data-phone-drawer="popup"
 					data-slot="select-content"
 					{...props}
 				>

@@ -1,0 +1,199 @@
+/*
+ * Theme of the Xonotic page: polished station steel and cool blue light,
+ * after the game's silver-blue menus and its high-tech orbital maps. Day is
+ * a pale silver arena under a bright planet, night the same deck in deep
+ * space with its light strips and the warp gate glowing.
+ */
+
+html:has([data-game-page="xonotic"]),
+[data-game-card="xonotic"] {
+	--background: #f3f6f9;
+	--foreground: #0f1a26;
+	--card: #e9eff5;
+	--card-foreground: #0f1a26;
+	--popover: #f3f6f9;
+	--popover-foreground: #0f1a26;
+	--primary: #0d5f99;
+	--primary-foreground: #ffffff;
+	--secondary: #e1e9f1;
+	--secondary-foreground: #0f1a26;
+	--muted: #e6edf3;
+	--muted-foreground: #4c5d6e;
+	--accent: #dde7f0;
+	--accent-foreground: #0f1a26;
+	--border: #cdd9e4;
+	--input: #bccbd9;
+	--ring: #0d5f99;
+}
+html.dark:has([data-game-page="xonotic"]),
+.dark [data-game-card="xonotic"] {
+	--background: #070b12;
+	--foreground: #e6eef6;
+	--card: #0e1520;
+	--card-foreground: #e6eef6;
+	--popover: #0e1520;
+	--popover-foreground: #e6eef6;
+	--primary: #4cc6ff;
+	--primary-foreground: #04121c;
+	--secondary: #141d2a;
+	--secondary-foreground: #e6eef6;
+	--muted: #111a26;
+	--muted-foreground: #93a6ba;
+	--accent: #172233;
+	--accent-foreground: #e6eef6;
+	--border: #1f2b3b;
+	--input: #2a3a4e;
+	--ring: #4cc6ff;
+}
+
+[data-game-theme="xonotic"] {
+	--game-display:
+		var(--font-game-xonotic), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#eaf0f6 40%,
+		#d9e4ef 66%,
+		#c3d3e4 86%,
+		#aec2d8 100%
+	);
+
+	--xonotic-star: transparent;
+	--xonotic-planet: #cfdbe8;
+	--xonotic-planet-band: #b6c7da;
+	--xonotic-planet-shade: rgb(110 132 164 / 0.32);
+	--xonotic-ring: #a5b9d0;
+	--xonotic-moon: #e4ecf5;
+	--xonotic-shuttle: #7a8ca2;
+	--xonotic-far: #c0cedd;
+	--xonotic-far-light: #9db2c8;
+	--xonotic-haze: rgb(255 255 255 / 0.5);
+	--xonotic-pit: #7b8ca0;
+	--xonotic-hull: #9aabbd;
+	--xonotic-hull-light: #bccad8;
+	--xonotic-hull-dark: #7d8fa3;
+	--xonotic-strip: #2a9fd8;
+	--xonotic-strip-glow: rgb(42 159 216 / 0.14);
+	--xonotic-deck: #8797aa;
+	--xonotic-deck-top: #c5d1dd;
+	--xonotic-deck-dark: #5f6f82;
+	--xonotic-rail: #4d5c6e;
+	--xonotic-frame: #73849a;
+	--xonotic-frame-light: #2a9fd8;
+	--xonotic-warp-sky: #f6cf98;
+	--xonotic-warp-band: #ee9f66;
+	--xonotic-warp-sun: #fff1d6;
+	--xonotic-warp-land: #8a4a3a;
+	--xonotic-warp-glow: rgb(255 236 200 / 0.4);
+	--xonotic-pad: #1f8fd0;
+	--xonotic-pad-light: #2a9fd8;
+	--xonotic-crystal: #d8336f;
+	--xonotic-crystal-light: #ff9cc2;
+	--xonotic-crystal-halo: rgb(216 51 111 / 0.16);
+	--xonotic-front: #1c2633;
+	--xonotic-front-light: #2a9fd8;
+}
+.dark [data-game-theme="xonotic"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0a1019 40%,
+		#0e1726 66%,
+		#132036 86%,
+		#192a45 100%
+	);
+
+	--xonotic-star: #dbe8ff;
+	--xonotic-planet: #2d4262;
+	--xonotic-planet-band: #233552;
+	--xonotic-planet-shade: rgb(0 0 0 / 0.45);
+	--xonotic-ring: #41608a;
+	--xonotic-moon: #9fb3cc;
+	--xonotic-shuttle: #4cc6ff;
+	--xonotic-far: #121b29;
+	--xonotic-far-light: #4cc6ff;
+	--xonotic-haze: rgb(76 198 255 / 0.07);
+	--xonotic-pit: #080d15;
+	--xonotic-hull: #1a2433;
+	--xonotic-hull-light: #283750;
+	--xonotic-hull-dark: #111926;
+	--xonotic-strip: #4cc6ff;
+	--xonotic-strip-glow: rgb(76 198 255 / 0.16);
+	--xonotic-deck: #1e2a3a;
+	--xonotic-deck-top: #31425a;
+	--xonotic-deck-dark: #121a26;
+	--xonotic-rail: #0b1119;
+	--xonotic-frame: #2b3a4f;
+	--xonotic-frame-light: #4cc6ff;
+	--xonotic-warp-sky: #ffb15c;
+	--xonotic-warp-band: #ff7a3d;
+	--xonotic-warp-sun: #ffe2b0;
+	--xonotic-warp-land: #5a2418;
+	--xonotic-warp-glow: rgb(255 170 90 / 0.35);
+	--xonotic-pad: #4cc6ff;
+	--xonotic-pad-light: #c8f0ff;
+	--xonotic-crystal: #ff4f94;
+	--xonotic-crystal-light: #ffc2da;
+	--xonotic-crystal-halo: rgb(255 79 148 / 0.3);
+	--xonotic-front: #04070c;
+	--xonotic-front-light: #4cc6ff;
+}
+
+[data-game-theme="xonotic"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.04;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+/* A glassy steel panel with cut corners and a lit lower edge, like the menus. */
+[data-game-theme="xonotic"] .game-button {
+	padding-inline: 2rem;
+	font-family: var(--game-display);
+	font-size: 16px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	background: linear-gradient(
+		to bottom,
+		color-mix(in oklch, var(--primary) 92%, white) 0%,
+		var(--primary) 48%,
+		color-mix(in oklch, var(--primary) 86%, black) 100%
+	);
+	border-radius: 0;
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.4),
+		inset 0 -3px 0 color-mix(in oklch, var(--primary) 50%, white);
+	clip-path: polygon(
+		12px 0,
+		100% 0,
+		100% calc(100% - 12px),
+		calc(100% - 12px) 100%,
+		0 100%,
+		0 12px
+	);
+	transition:
+		transform 120ms ease-out,
+		filter 120ms ease-out;
+}
+[data-game-theme="xonotic"] .game-button:active {
+	filter: brightness(0.9);
+	transform: translateY(1px);
+}
+
+/* A light strip with a cut end and two small lit blocks after it. */
+[data-game-theme="xonotic"] .game-rule {
+	width: 112px;
+	height: 7px;
+	background: linear-gradient(
+		to right,
+		var(--primary) 0 64%,
+		transparent 64% 72%,
+		var(--xonotic-strip) 72% 84%,
+		transparent 84% 90%,
+		var(--xonotic-strip) 90% 100%
+	);
+	clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 100%, 0 100%);
+}

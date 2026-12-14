@@ -1,0 +1,72 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "server.cfg"
+    },
+    {
+      "label": "Sample settings",
+      "path": "config_sample/server.cfg"
+    }
+  ],
+  "consoleInput": false,
+  "description": "Motorsport simulation: race GT, prototype, open-wheel and touring cars on dozens of real tracks with weather and day-night.",
+  "docsUrl": "https://linuxgsm.com/servers/pcserver/",
+  "family": "generic",
+  "firstBootMinutes": 10,
+  "id": "project-cars",
+  "installSizeGb": 1,
+  "joinHint": "In Project CARS, choose Online, then Browse Sessions, and find the server name.",
+  "minMemoryMb": 1024,
+  "name": "Project CARS",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "game_tcp",
+      "port": 27015,
+      "protocol": "tcp",
+      "public": true
+    },
+    {
+      "name": "steam",
+      "port": 8766,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "query",
+      "port": 27016,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 27016,
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 332670,
+    "kind": "steam",
+    "launch": ["./DedicatedServerCmd"]
+  },
+  "shortName": "Project CARS",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://linuxgsm.com/servers/pcserver/",
+      "https://store.steampowered.com/app/234630/"
+    ]
+  },
+  "startedPattern": "switching to running state",
+  "steamAppId": 234630,
+  "stop": {
+    "signal": "TERM"
+  },
+  "stopTimeoutSeconds": 30,
+  "tier": "community",
+  "variables": []
+}

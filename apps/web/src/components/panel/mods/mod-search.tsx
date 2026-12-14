@@ -6,6 +6,7 @@ import {
 	type ModTarget,
 	type ModVersion,
 	type PluginSource,
+	PluginSourceSchema,
 	pluginSourcesFor,
 } from "@alchemy/shared/mods";
 import {
@@ -26,6 +27,8 @@ import {
 	projectKey,
 } from "@/lib/panel/mods";
 import { panelKeys } from "@/lib/panel/queries";
+import { oneOf } from "@/lib/url-param";
+import { useUrlParam } from "@/lib/use-url-param";
 
 import { usePanel } from "../panel-context";
 import {
@@ -39,6 +42,9 @@ import {
 import { VersionDialog } from "./version-dialog";
 
 const SEARCH_STALE_MS = 60_000;
+
+/** The source tab lives in the address (`?source=hangar`) for Back and reload. */
+const readSource = oneOf<PluginSource>(PluginSourceSchema.options, "modrinth");
 
 /** Modrinth search filtered to the server's loader and Minecraft version (F4). */
 export function ModSearch({
@@ -54,7 +60,8 @@ export function ModSearch({
 }) {
 	const { server } = usePanel();
 	const sources = pluginSourcesFor(target);
-	const [source, setSource] = useState<PluginSource>("modrinth");
+	const [picked, setSource] = useUrlParam("source", readSource, "modrinth");
+	const source = sources.includes(picked) ? picked : "modrinth";
 	const [versionsFor, setVersionsFor] = useState<ModSearchHit | null>(null);
 	const paging = useSearchPaging(source);
 	const { offset, query, sort } = paging;
@@ -88,11 +95,10 @@ export function ModSearch({
 	);
 	const loaders = useMemo(() => new Set(target.loaders), [target.loaders]);
 
-	const onSource = useCallback((value: unknown) => {
-		if (value === "modrinth" || value === "hangar" || value === "spiget") {
-			setSource(value);
-		}
-	}, []);
+	const onSource = useCallback(
+		(value: unknown) => setSource(readSource(String(value))),
+		[setSource]
+	);
 	const quickInstall = useCallback(
 		(hit: ModSearchHit) => onInstall(hit),
 		[onInstall]

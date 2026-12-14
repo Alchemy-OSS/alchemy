@@ -1,0 +1,49 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "STServer.ini"
+    }
+  ],
+  "consoleInput": true,
+  "description": "The multiplayer mod for The Elder Scrolls V: Skyrim Special Edition: quest, fight and explore Skyrim together with synced NPCs and combat.",
+  "docsUrl": "https://wiki.tiltedphoques.com/tilted-online/guides/server-guide",
+  "family": "generic",
+  "firstBootMinutes": 5,
+  "id": "skyrim-together",
+  "installSizeGb": 1,
+  "joinHint": "Players need Skyrim Special Edition with Skyrim Together Reborn. In game, open the Skyrim Together menu, choose Connect and enter this address and port.",
+  "minMemoryMb": 512,
+  "name": "Skyrim Together Reborn",
+  "ports": [
+    {
+      "name": "game",
+      "port": 10578,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/st-server/config",
+    "fileOwner": "0:0",
+    "image": "tiltedphoques/st-reborn-server@sha256:7a7f9a41bab7820b43af043a3ecec4d24c5f5b7d2704814d7f0e27d6f1a42016",
+    "imageTag": "tiltedphoques/st-reborn-server:latest",
+    "kind": "image"
+  },
+  "shortName": "Skyrim Together",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/tiltedphoques/TiltedEvolution",
+      "https://wiki.tiltedphoques.com/tilted-online/guides/server-guide"
+    ]
+  },
+  "startedPattern": "Server v[0-9.]+ started on port",
+  "stop": {
+    "command": "/quit"
+  },
+  "tier": "community",
+  "variables": []
+}

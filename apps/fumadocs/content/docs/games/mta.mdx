@@ -1,0 +1,96 @@
+---
+title: "Multi Theft Auto: San Andreas"
+description: The multiplayer mod for GTA San Andreas, with roleplay, race, freeroam and deathmatch modes in Lua, using the ich777/mtaserver image.
+icon: Car
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Multi Theft Auto: San Andreas (MTA:SA) server: run
+roleplay, race, freeroam or deathmatch modes written in Lua on the San Andreas
+map. It is light on memory. The game comes from a community template that
+Alchemy wrote for the ich777/mtaserver image.
+
+<GameFacts game="mta" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [ich777/docker-mta-server](https://github.com/ich777/docker-mta-server).
+Game docs: [MTA server manual](https://wiki.multitheftauto.com/wiki/Server_Manual).
+
+## Plan and first boot
+
+The recommended plan is **Small**. The image holds only a start script: on the
+first start it downloads the MTA server, its default config and the default
+resources into your volume. Expect up to about 10 minutes. Later starts use the
+files already there.
+
+## How to join
+
+Players need GTA: San Andreas and the free MTA:SA client from
+[multitheftauto.com](https://multitheftauto.com/).
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`mta-abc123.%GAME_DNS_ZONE%:22003` or `203.0.113.10:22003`.
+</Step>
+<Step>
+Start MTA:SA and choose **Quick Connect**.
+</Step>
+<Step>
+Enter the address and port, and the password if you set one, then connect.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="mta" />
+
+The game uses UDP 22003. TCP 22005 is the server's HTTP port, which sends
+scripts and files from your resources to joining players. UDP 22126 answers the
+MTA server browser.
+
+## Startup variables
+
+MTA:SA has no startup variables. Set the server name, player limit, password
+and the resources that start in `mtaserver.conf`.
+
+## Config files
+
+The file manager root is the server folder. The panel has shortcuts for the
+settings files:
+
+| Path | What it holds |
+| --- | --- |
+| `multitheftauto_linux_x64/mods/deathmatch/mtaserver.conf` | `servername`, `maxplayers`, `password` and the resources to start |
+| `multitheftauto_linux_x64/mods/deathmatch/acl.xml` | Admin groups and who may use which commands |
+
+Until you set a name, the server shows up as `Docker MTA Server` with 32 slots.
+Resources go in `multitheftauto_linux_x64/mods/deathmatch/resources`. Stop the
+server before you edit the files, then start it again.
+
+## Stop
+
+The server takes no commands from the panel console, so the panel shows its
+output without a command field. **Stop** sends the server a stop signal and
+gives it up to 10 seconds to shut down. **Kill** stops the container right
+away.
+
+## Sleep and wake
+
+MTA:SA does not report a player count to the panel, so **it never goes to
+sleep on its own**, and players cannot wake a sleeping server by joining. Put
+it to sleep by hand from the panel, the mobile app or the API when your group
+is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The panel has no Mods tab or player actions for
+  MTA:SA. Add resources by uploading their folders.
+- **No console commands.** Use the in-game admin panel or edit
+  `mtaserver.conf` and `acl.xml`.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for the line `Server started and is
+  ready to accept connections` in the console. If the server is up but the
+  panel still shows _Starting_, check the console and tell support.

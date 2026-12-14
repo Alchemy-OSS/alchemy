@@ -1,0 +1,49 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "TES3MP-Server/tes3mp-server-default.cfg"
+    }
+  ],
+  "consoleInput": false,
+  "description": "Multiplayer for The Elder Scrolls III: Morrowind on OpenMW: explore Vvardenfell together on a shared server with Lua server scripts.",
+  "docsUrl": "https://github.com/TES3MP/TES3MP",
+  "family": "generic",
+  "firstBootMinutes": 10,
+  "id": "tes3mp",
+  "installSizeGb": 1,
+  "joinHint": "Players need Morrowind with OpenMW and TES3MP. In the TES3MP browser, add this address, or set it in tes3mp-client-default.cfg.",
+  "minMemoryMb": 1024,
+  "name": "TES3MP (Morrowind Multiplayer)",
+  "ports": [
+    {
+      "name": "game",
+      "port": 25565,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/openmw",
+    "fileOwner": "99:100",
+    "image": "ich777/docker-openmw-tes3mp@sha256:a3961ec75a0db9a190f39bd21af03fbffa6577681d549fcbd4d37d08c5ef9435",
+    "imageTag": "ich777/docker-openmw-tes3mp:latest",
+    "kind": "image"
+  },
+  "shortName": "TES3MP",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/ich777/docker-openmw-tes3mp",
+      "https://github.com/TES3MP/TES3MP"
+    ]
+  },
+  "startedPattern": "Called \"OnServerPostInit\"",
+  "stop": {
+    "signal": "TERM"
+  },
+  "tier": "community",
+  "variables": []
+}

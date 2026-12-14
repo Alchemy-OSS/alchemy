@@ -7,6 +7,8 @@
 @import "../../../../packages/ui/src/styles/tokens.css";
 /* Cards, callouts, tabs, code blocks and tables: fills, not outlines. */
 @import "./surfaces.css";
+/* Phones: popovers open as a bottom card, like the main site's drawers. */
+@import "./phone-popovers.css";
 
 /*
  * The sidebar and the page outline sit on the canvas, like the site's own

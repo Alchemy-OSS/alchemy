@@ -17,24 +17,38 @@ function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
 	return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
 }
 
-function DropdownMenuContent({
+type MenuContentProps = MenuPrimitive.Popup.Props &
+	Pick<
+		MenuPrimitive.Positioner.Props,
+		"align" | "alignOffset" | "side" | "sideOffset"
+	>;
+
+/*
+ * On a phone the menu opens as a floating bottom card over a dimmer
+ * (phone-drawers.css, data-phone-drawer); from md up it hangs off its
+ * trigger. A submenu stacks its own card on top without a second dimmer.
+ */
+function DropdownMenuContent(props: MenuContentProps) {
+	return <MenuContent dimmer {...props} />;
+}
+
+function MenuContent({
 	align = "start",
 	alignOffset = 0,
 	side = "bottom",
 	sideOffset = 4,
 	className,
+	dimmer,
 	...props
-}: MenuPrimitive.Popup.Props &
-	Pick<
-		MenuPrimitive.Positioner.Props,
-		"align" | "alignOffset" | "side" | "sideOffset"
-	>) {
+}: MenuContentProps & { dimmer: boolean }) {
 	return (
 		<MenuPrimitive.Portal>
+			{dimmer ? <MenuPrimitive.Backdrop data-phone-drawer="backdrop" /> : null}
 			<MenuPrimitive.Positioner
 				align={align}
 				alignOffset={alignOffset}
 				className="isolate z-50 outline-none"
+				data-phone-drawer="positioner"
 				side={side}
 				sideOffset={sideOffset}
 			>
@@ -43,6 +57,7 @@ function DropdownMenuContent({
 						"cn-menu-target cn-menu-translucent data-[side=bottom]:slide-in-from-top-1 data-[side=inline-end]:slide-in-from-left-1 data-[side=inline-start]:slide-in-from-right-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1 data-[side=top]:slide-in-from-bottom-1 data-open:fade-in-0 data-open:zoom-in-97 data-closed:fade-out-0 data-closed:zoom-out-99 z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-y-auto overflow-x-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg outline-none duration-250 ease-smooth data-closed:animate-out data-open:animate-in data-closed:overflow-hidden data-closed:duration-150",
 						className
 					)}
+					data-phone-drawer="popup"
 					data-slot="dropdown-menu-content"
 					{...props}
 				/>
@@ -133,9 +148,9 @@ function DropdownMenuSubContent({
 	sideOffset = 0,
 	className,
 	...props
-}: React.ComponentProps<typeof DropdownMenuContent>) {
+}: MenuContentProps) {
 	return (
-		<DropdownMenuContent
+		<MenuContent
 			align={align}
 			alignOffset={alignOffset}
 			className={cn(
@@ -143,6 +158,7 @@ function DropdownMenuSubContent({
 				className
 			)}
 			data-slot="dropdown-menu-sub-content"
+			dimmer={false}
 			side={side}
 			sideOffset={sideOffset}
 			{...props}

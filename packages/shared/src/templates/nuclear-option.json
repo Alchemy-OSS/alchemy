@@ -1,0 +1,67 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "DedicatedServerConfig.json"
+    }
+  ],
+  "consoleInput": false,
+  "description": "Modern air combat with realistic flight: fly jets and helicopters for one of two factions while the war escalates up to nuclear weapons.",
+  "docsUrl": "https://store.steampowered.com/app/2168680/",
+  "family": "generic",
+  "firstBootMinutes": 20,
+  "id": "nuclear-option",
+  "installSizeGb": 3,
+  "joinHint": "In the game, open the server browser and search for the server name, or add this address as a favourite.",
+  "minMemoryMb": 4096,
+  "name": "Nuclear Option",
+  "ports": [
+    {
+      "name": "game",
+      "port": 7777,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "query",
+      "port": 7778,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "a2s",
+  "queryPort": 7778,
+  "recommendedPlan": "ember",
+  "runtime": {
+    "appId": 3930080,
+    "env": {
+      "LD_LIBRARY_PATH": "/data/linux64"
+    },
+    "kind": "steam",
+    "launch": [
+      "./NuclearOptionServer.x86_64",
+      "-logFile",
+      "-",
+      "-limitframerate",
+      "60",
+      "-batchmode",
+      "-nographics"
+    ]
+  },
+  "shortName": "Nuclear Option",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://steamdb.info/app/3930080/",
+      "https://store.steampowered.com/app/2168680/"
+    ]
+  },
+  "startedPattern": "Waiting for Players|DedicatedServerManager\\] Server ID",
+  "steamAppId": 2168680,
+  "stop": {
+    "signal": "TERM"
+  },
+  "stopTimeoutSeconds": 60,
+  "tier": "community",
+  "variables": []
+}

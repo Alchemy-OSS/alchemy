@@ -11,6 +11,8 @@ import { type ChangeEvent, useCallback, useMemo, useState } from "react";
 import { GameIcon } from "@/components/game-icon";
 import { GAME_GENRES, type GameGenreId } from "@/lib/game-genres";
 import { routes } from "@/lib/routes";
+import { oneOf } from "@/lib/url-param";
+import { useUrlParam } from "@/lib/use-url-param";
 
 /** One card of the games index, prepared on the server. */
 export interface GamesIndexItem {
@@ -28,6 +30,12 @@ export interface GamesIndexItem {
 type GenreFilter = GameGenreId | "all";
 
 const WHITESPACE = /\s+/;
+
+/** The genre chip lives in the address (`?genre=survival`) for Back and reload. */
+const readGenre = oneOf<GenreFilter>(
+	["all", ...GAME_GENRES.map((genre) => genre.id)],
+	"all"
+);
 
 const GENRE_LABEL = new Map<GameGenreId, string>(
 	GAME_GENRES.map((genre) => [genre.id, genre.label])
@@ -103,7 +111,7 @@ function GameCard({ item }: { item: GamesIndexItem }) {
 /** The games index: a search box and genre chips over one grid of cards. */
 export function GamesIndex({ items }: { items: readonly GamesIndexItem[] }) {
 	const [query, setQuery] = useState("");
-	const [genre, setGenre] = useState<GenreFilter>("all");
+	const [genre, setGenre] = useUrlParam<GenreFilter>("genre", readGenre, "all");
 
 	const matching = useMemo(() => {
 		const words = query.trim().toLowerCase().split(WHITESPACE).filter(Boolean);
@@ -123,7 +131,7 @@ export function GamesIndex({ items }: { items: readonly GamesIndexItem[] }) {
 	const onClear = useCallback(() => {
 		setQuery("");
 		setGenre("all");
-	}, []);
+	}, [setGenre]);
 
 	return (
 		<div>

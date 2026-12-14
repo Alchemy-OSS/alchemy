@@ -1,0 +1,186 @@
+/*
+ * Theme of the Skyrim Together page: cold steel blue on snow, iron and pine,
+ * like the game's plain white-on-dark menus. Day is a bright frozen noon
+ * under the great peak, night the same camp under the northern lights.
+ */
+
+html:has([data-game-page="skyrim-together"]),
+[data-game-card="skyrim-together"] {
+	--background: #f2f5f7;
+	--foreground: #141b21;
+	--card: #e5ebef;
+	--card-foreground: #141b21;
+	--popover: #f2f5f7;
+	--popover-foreground: #141b21;
+	--primary: #34536b;
+	--primary-foreground: #ffffff;
+	--secondary: #dee5ea;
+	--secondary-foreground: #141b21;
+	--muted: #e2e8ec;
+	--muted-foreground: #4b5862;
+	--accent: #dee5ea;
+	--accent-foreground: #141b21;
+	--border: #d0dae1;
+	--input: #bcc8d1;
+	--ring: #34536b;
+}
+html.dark:has([data-game-page="skyrim-together"]),
+.dark [data-game-card="skyrim-together"] {
+	--background: #0c1116;
+	--foreground: #edf2f5;
+	--card: #141b22;
+	--card-foreground: #edf2f5;
+	--popover: #141b22;
+	--popover-foreground: #edf2f5;
+	--primary: #a9d0e8;
+	--primary-foreground: #0a1620;
+	--secondary: #1b242d;
+	--secondary-foreground: #edf2f5;
+	--muted: #18212a;
+	--muted-foreground: #a3b2bd;
+	--accent: #1b242d;
+	--accent-foreground: #edf2f5;
+	--border: #26313c;
+	--input: #33404c;
+	--ring: #a9d0e8;
+}
+
+[data-game-theme="skyrim-together"] {
+	--game-display:
+		var(--font-game-skyrim-together), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e4ecf2 40%,
+		#d2e0ea 64%,
+		#bdd2e2 82%,
+		#a9c4da 100%
+	);
+
+	--skyrim-together-star: transparent;
+	--skyrim-together-aurora: transparent;
+	--skyrim-together-aurora-2: transparent;
+	--skyrim-together-cloud: rgb(255 255 255 / 0.85);
+	--skyrim-together-halo: rgb(255 250 235 / 0.5);
+	--skyrim-together-moon: #fffbef;
+	--skyrim-together-hill-far: #b7c6d3;
+	--skyrim-together-rock: #7d8a96;
+	--skyrim-together-rock-dark: #59636e;
+	--skyrim-together-snow: #f6f9fb;
+	--skyrim-together-snow-shade: #d6e1ea;
+	--skyrim-together-stone: #a8a59c;
+	--skyrim-together-stone-dark: #6a6c6e;
+	--skyrim-together-window: #4e5a66;
+	--skyrim-together-pine-far: #4a6458;
+	--skyrim-together-pine: #2c4038;
+	--skyrim-together-timber: #6a4a30;
+	--skyrim-together-timber-dark: #43301f;
+	--skyrim-together-roof: #5a4632;
+	--skyrim-together-rune: #4f8fb0;
+	--skyrim-together-tent: #c8b48c;
+	--skyrim-together-tent-shade: #9c8a66;
+	--skyrim-together-fire-glow: rgb(255 170 80 / 0.14);
+	--skyrim-together-fire: #e8742a;
+	--skyrim-together-fire-core: #ffd27a;
+	--skyrim-together-smoke: rgb(120 125 135 / 0.35);
+	--skyrim-together-ice: #a9c8da;
+	--skyrim-together-ice-light: #e4f0f6;
+}
+.dark [data-game-theme="skyrim-together"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0c121c 40%,
+		#0f1a28 64%,
+		#132236 82%,
+		#182b44 100%
+	);
+
+	--skyrim-together-star: #e8f0f8;
+	--skyrim-together-aurora: rgb(90 240 170 / 0.2);
+	--skyrim-together-aurora-2: rgb(110 200 255 / 0.16);
+	--skyrim-together-cloud: rgb(160 180 210 / 0.1);
+	--skyrim-together-halo: rgb(200 215 240 / 0.14);
+	--skyrim-together-moon: #eef3f8;
+	--skyrim-together-hill-far: #1a2532;
+	--skyrim-together-rock: #26303c;
+	--skyrim-together-rock-dark: #1a2129;
+	--skyrim-together-snow: #9aa8bc;
+	--skyrim-together-snow-shade: #6c7a90;
+	--skyrim-together-stone: #3c3e42;
+	--skyrim-together-stone-dark: #2a2e34;
+	--skyrim-together-window: #ffc464;
+	--skyrim-together-pine-far: #0f1c1a;
+	--skyrim-together-pine: #0c1814;
+	--skyrim-together-timber: #2e2016;
+	--skyrim-together-timber-dark: #1a120c;
+	--skyrim-together-roof: #241a12;
+	--skyrim-together-rune: #7ad0ff;
+	--skyrim-together-tent: #5a5040;
+	--skyrim-together-tent-shade: #3e3628;
+	--skyrim-together-fire-glow: rgb(255 150 60 / 0.3);
+	--skyrim-together-fire: #ff8a2a;
+	--skyrim-together-fire-core: #ffe08a;
+	--skyrim-together-smoke: rgb(170 180 200 / 0.2);
+	--skyrim-together-ice: #3e5a74;
+	--skyrim-together-ice-light: #6a88a4;
+}
+
+[data-game-theme="skyrim-together"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.08;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+/* An iron plate with pointed ends, like a menu marker carved in stone. */
+[data-game-theme="skyrim-together"] .game-button {
+	padding-inline: 2.3rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+	background-image: linear-gradient(
+		to bottom,
+		rgb(255 255 255 / 0.16),
+		transparent 50%,
+		rgb(0 0 0 / 0.14)
+	);
+	border-radius: 0;
+	clip-path: polygon(
+		14px 0,
+		calc(100% - 14px) 0,
+		100% 50%,
+		calc(100% - 14px) 100%,
+		14px 100%,
+		0 50%
+	);
+	transition:
+		transform 120ms ease-out,
+		filter 120ms ease-out;
+}
+[data-game-theme="skyrim-together"] .game-button:active {
+	filter: brightness(0.9);
+	transform: translateY(2px);
+}
+
+/* A carved knot band: crossed strands between two pointed ends. */
+[data-game-theme="skyrim-together"] .game-rule {
+	width: 112px;
+	height: 12px;
+	background:
+		repeating-linear-gradient(45deg, var(--primary) 0 3px, transparent 3px 8px),
+		repeating-linear-gradient(-45deg, var(--primary) 0 3px, transparent 3px 8px),
+		color-mix(in oklch, var(--primary) 30%, transparent);
+	clip-path: polygon(
+		8px 0,
+		calc(100% - 8px) 0,
+		100% 50%,
+		calc(100% - 8px) 100%,
+		8px 100%,
+		0 50%
+	);
+}

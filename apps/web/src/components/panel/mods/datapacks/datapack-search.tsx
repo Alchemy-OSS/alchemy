@@ -48,7 +48,7 @@ export function DatapackSearch({
 	onVersions: (hit: ModSearchHit) => void;
 }) {
 	const { server } = usePanel();
-	const paging = useSearchPaging();
+	const paging = useSearchPaging("", "datapack-sort");
 	const { offset, query, sort } = paging;
 
 	const search = useQuery({

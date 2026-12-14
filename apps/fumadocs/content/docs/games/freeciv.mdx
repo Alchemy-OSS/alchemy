@@ -1,0 +1,87 @@
+---
+title: Freeciv
+description: The open source Civilization-style strategy game, from the Stone Age to the Space Age with friends and AI players, using the hairyhenderson/freeciv image.
+icon: Landmark
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Freeciv server: build an empire from the Stone Age to the
+Space Age, turn by turn, against friends and AI players. Freeciv is free, so
+anyone can join. It is very light on memory. The game comes from a community
+template that Alchemy wrote for the hairyhenderson/freeciv image.
+
+<GameFacts game="freeciv" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [hairyhenderson/freeciv](https://hub.docker.com/r/hairyhenderson/freeciv).
+Game docs: [freeciv.org](https://www.freeciv.org/).
+
+## Plan and first boot
+
+The recommended plan is **Small**. The Freeciv 3.1 server is part of the image,
+so there is little to download. Expect up to about 5 minutes for the first
+start.
+
+## How to join
+
+Players need the Freeciv 3.1 client from [freeciv.org](https://www.freeciv.org/).
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`freeciv-abc123.%GAME_DNS_ZONE%:5556` or `203.0.113.10:5556`.
+</Step>
+<Step>
+Start Freeciv and choose **Connect to Network Game**.
+</Step>
+<Step>
+Enter the host and port, choose a user name and connect. In the pregame screen,
+pick a nation and start the game.
+</Step>
+</Steps>
+
+The server fills the game up with six Easy AI players, so a small group still
+has rivals.
+
+## Ports
+
+<GamePorts game="freeciv" />
+
+Freeciv uses TCP 5556 only.
+
+## Startup variables
+
+Freeciv has no startup variables.
+
+## Config files
+
+The file manager root is the server's save folder, where it writes saved
+games. The panel has no shortcut for a settings file.
+
+## Stop
+
+The server takes no commands from the panel console, so the panel shows its
+output without a command field. **Stop** sends the server a stop signal and
+gives it up to 10 seconds to shut down. **Kill** stops the container right
+away.
+
+## Sleep and wake
+
+Freeciv does not report a player count to the panel, so **it never goes to
+sleep on its own**, and players cannot wake a sleeping Freeciv server by
+joining. Put it to sleep by hand from the panel, the mobile app or the API when
+your group is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The panel has no Mods tab or player actions for
+  Freeciv.
+- **No console commands.**
+- **New game on every start.** The server starts in the pregame screen each
+  time. Keep it awake while your group plays a long game.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for the line `Now accepting new client
+  connections` in the console. If the server is up but the panel still shows
+  _Starting_, check the console and tell support.

@@ -1,0 +1,86 @@
+---
+title: Survive the Nights
+description: Open world zombie survival, to scavenge, craft, build a base and survive the nights together, run by Alchemy's steam runner from a community template.
+icon: Moon
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Survive the Nights server: scavenge, craft and build a base
+on an open island, and hold out together when night falls. The game comes from
+a community template that Alchemy wrote, based on the
+[LinuxGSM](https://linuxgsm.com/servers/stnserver/) server notes.
+
+<GameFacts game="survive-the-nights" />
+
+## Plan and first boot
+
+The recommended plan is **Medium**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 1502300), about 4 GB. Expect up to
+about 20 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`survive-the-nights-abc123.%GAME_DNS_ZONE%:7950` or `203.0.113.10:7950`.
+</Step>
+<Step>
+Start Survive the Nights and open the server browser.
+</Step>
+<Step>
+Search for your server name and join it.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="survive-the-nights" />
+
+The game uses UDP 7950. The Steam query, which the server browser and the
+panel read, uses UDP 7951.
+
+## Startup variables
+
+<GameVariables game="survive-the-nights" />
+
+The server name and other settings are not startup variables. Set them in
+`Config/ServerConfig.txt`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has a shortcut for the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `Config/ServerConfig.txt` | Server name, password and game settings |
+
+Until you set a name, the server shows up as `New Private Server`. Stop the
+server before you edit the file, then start it again.
+
+## Stop
+
+The server reads no console commands from the panel, so the panel shows its
+output without a command field. **Stop** sends the server a stop signal and
+gives it up to 60 seconds to save the world and shut down; in our boot test it
+stopped within 6 seconds. **Kill** stops the container right away and can lose
+play since the last save.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query (UDP 7951),
+so auto sleep works. Players can't wake a sleeping server by joining it: wake
+it from the panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **No console commands.** Change settings in `Config/ServerConfig.txt`.
+- **Start detection.** The panel waits for the line `World Save Ready` in the
+  console. If the server is up but the panel still shows _Starting_, check the
+  console and tell support.

@@ -42,7 +42,6 @@ import {
 	filterActivity,
 	groupByDay,
 	isFiltering,
-	NO_ACTIVITY_FILTER,
 } from "@/lib/panel/activity-pro";
 import {
 	type ActivityEntry,
@@ -51,6 +50,8 @@ import {
 } from "@/lib/panel/queries";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { shortcutStore } from "@/lib/shortcuts";
+import { anyText, oneOf } from "@/lib/url-param";
+import { useUrlParam } from "@/lib/use-url-param";
 
 import { usePageKeys } from "../backups/use-page-keys";
 import { usePanel } from "../panel-context";
@@ -59,6 +60,11 @@ import { CrashesCard } from "./crashes-card";
 import { SAMPLE_ACTIVITY_GROUPS } from "./skeleton-samples";
 
 const ALL = "all";
+const CATEGORY = oneOf<ActivityCategoryId | typeof ALL>(
+	[ALL, ...(Object.keys(ACTIVITY_CATEGORY_LABELS) as ActivityCategoryId[])],
+	ALL
+);
+const PERSON = anyText(ALL);
 /** Entries loaded at first, and the most the API hands out in one call. */
 const FIRST_PAGE = 200;
 const MAX_ENTRIES = 500;
@@ -79,7 +85,18 @@ const ACTIVITY_POLL_MS = 30_000;
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one tab wiring filters, paging and refresh; the pieces live in lib/panel/activity-pro.ts
 export function ActivityTab() {
 	const { server } = usePanel();
-	const [filter, setFilter] = useState<ActivityFilter>(NO_ACTIVITY_FILTER);
+	// The category and person are in the address (Back, reload); the search is not.
+	const [category, setCategory] = useUrlParam("category", CATEGORY, ALL);
+	const [person, setPerson] = useUrlParam("person", PERSON, ALL);
+	const [search, setSearch] = useState("");
+	const filter = useMemo<ActivityFilter>(
+		() => ({
+			category: category === ALL ? null : category,
+			person: person === ALL ? null : person,
+			query: search,
+		}),
+		[category, person, search]
+	);
 	const [limit, setLimit] = useState(FIRST_PAGE);
 	const searchRef = useRef<HTMLInputElement>(null);
 	const { connected } = useServerSocket();
@@ -94,15 +111,16 @@ export function ActivityTab() {
 		refetchInterval: connected ? false : ACTIVITY_POLL_MS,
 		refetchIntervalInBackground: false,
 	});
-	const onSearch = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-		const { value } = event.target;
-		setFilter((current) => ({ ...current, query: value }));
-	}, []);
+	const onSearch = useCallback(
+		(event: React.ChangeEvent<HTMLInputElement>) =>
+			setSearch(event.target.value),
+		[]
+	);
 	const onSearchKey = useCallback(
 		(event: React.KeyboardEvent<HTMLInputElement>) => {
 			if (event.key === "Escape") {
 				if (event.currentTarget.value) {
-					setFilter((current) => ({ ...current, query: "" }));
+					setSearch("");
 				} else {
 					event.currentTarget.blur();
 				}
@@ -110,27 +128,20 @@ export function ActivityTab() {
 		},
 		[]
 	);
-	const clearSearch = useCallback(
-		() => setFilter((current) => ({ ...current, query: "" })),
-		[]
-	);
+	const clearSearch = useCallback(() => setSearch(""), []);
 	const onCategory = useCallback(
-		(value: string | null) =>
-			setFilter((current) => ({
-				...current,
-				category: value && value !== ALL ? (value as ActivityCategoryId) : null,
-			})),
-		[]
+		(value: string | null) => setCategory(CATEGORY(value)),
+		[setCategory]
 	);
 	const onPerson = useCallback(
-		(value: string | null) =>
-			setFilter((current) => ({
-				...current,
-				person: value && value !== ALL ? value : null,
-			})),
-		[]
+		(value: string | null) => setPerson(PERSON(value)),
+		[setPerson]
 	);
-	const clearFilters = useCallback(() => setFilter(NO_ACTIVITY_FILTER), []);
+	const clearFilters = useCallback(() => {
+		setSearch("");
+		setCategory(ALL);
+		setPerson(ALL);
+	}, [setCategory, setPerson]);
 	const { refetch } = query;
 	const onRefresh = useCallback(() => {
 		refetch();
@@ -243,7 +254,7 @@ export function ActivityTab() {
 	const personLabel = useCallback(
 		(value: string | null) =>
 			value && value !== ALL
-				? (facets.people.find((person) => person.id === value)?.label ?? value)
+				? (facets.people.find((entry) => entry.id === value)?.label ?? value)
 				: "Everyone",
 		[facets.people]
 	);
@@ -397,11 +408,11 @@ export function ActivityTab() {
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value={ALL}>All types</SelectItem>
-									{facets.categories.map((category) => (
-										<SelectItem key={category.id} value={category.id}>
-											{category.label}
+									{facets.categories.map((option) => (
+										<SelectItem key={option.id} value={option.id}>
+											{option.label}
 											<span className="text-muted-foreground tabular-nums">
-												{category.count}
+												{option.count}
 											</span>
 										</SelectItem>
 									))}
@@ -413,11 +424,11 @@ export function ActivityTab() {
 								</SelectTrigger>
 								<SelectContent>
 									<SelectItem value={ALL}>Everyone</SelectItem>
-									{facets.people.map((person) => (
-										<SelectItem key={person.id} value={person.id}>
-											{person.label}
+									{facets.people.map((option) => (
+										<SelectItem key={option.id} value={option.id}>
+											{option.label}
 											<span className="text-muted-foreground tabular-nums">
-												{person.count}
+												{option.count}
 											</span>
 										</SelectItem>
 									))}

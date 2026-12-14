@@ -50,6 +50,8 @@ import {
 	toggleSelected,
 } from "@/lib/panel/players-pro-rows";
 import { panelKeys } from "@/lib/panel/queries";
+import { anyText } from "@/lib/url-param";
+import { useUrlParam } from "@/lib/use-url-param";
 
 import { usePanel } from "../panel-context";
 import { AddToList } from "./player-list-add";
@@ -290,6 +292,13 @@ function ListPanel({
  * The list files (ops, whitelist, bans): search, add one name or a pasted
  * list, and take entries off again one by one or as a selection.
  */
+const readList = anyText("");
+
+/** The open list tab (`?list=whitelist`), kept in the address for Back and reload. */
+export function usePlayerListTab() {
+	return useUrlParam("list", readList, "");
+}
+
 export function PlayerLists({
 	query = "",
 	addRef,

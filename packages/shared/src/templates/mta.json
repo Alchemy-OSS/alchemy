@@ -1,0 +1,68 @@
+{
+  "configFiles": [
+    {
+      "label": "Server settings",
+      "path": "multitheftauto_linux_x64/mods/deathmatch/mtaserver.conf"
+    },
+    {
+      "label": "Admin rights",
+      "path": "multitheftauto_linux_x64/mods/deathmatch/acl.xml"
+    }
+  ],
+  "consoleInput": false,
+  "description": "The multiplayer mod for GTA: San Andreas: roleplay, race, freeroam and deathmatch servers with Lua scripted game modes.",
+  "docsUrl": "https://wiki.multitheftauto.com/wiki/Server_Manual",
+  "family": "generic",
+  "firstBootMinutes": 10,
+  "id": "mta",
+  "installSizeGb": 1,
+  "joinHint": "In MTA:SA, choose Quick Connect and enter this address and port.",
+  "minMemoryMb": 1024,
+  "name": "Multi Theft Auto: San Andreas",
+  "ports": [
+    {
+      "name": "game",
+      "port": 22003,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "http",
+      "port": 22005,
+      "protocol": "tcp",
+      "public": true
+    },
+    {
+      "name": "ase",
+      "port": 22126,
+      "protocol": "udp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/serverdata/serverfiles",
+    "env": {
+      "LOGFILE_DIR": "multitheftauto_linux_x64/mods/deathmatch/logs/server.log"
+    },
+    "fileOwner": "99:100",
+    "image": "ich777/mtaserver@sha256:3785ea3319198ab430c5d77ed124fb1744ebb84247d3c819b3e2d4097232855c",
+    "imageTag": "ich777/mtaserver:latest",
+    "kind": "image"
+  },
+  "shortName": "MTA:SA",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://github.com/ich777/docker-mta-server",
+      "https://wiki.multitheftauto.com/wiki/Server_Manual"
+    ]
+  },
+  "startedPattern": "Server started and is ready to accept connections",
+  "stop": {
+    "signal": "TERM"
+  },
+  "tier": "community",
+  "variables": []
+}

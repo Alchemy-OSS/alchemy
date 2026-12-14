@@ -1,0 +1,97 @@
+---
+title: Arma Reforger
+description: Bohemia's military sandbox on the Enfusion engine, with Conflict on Everon for PC, Xbox and PlayStation players, using the acemod/arma-reforger image.
+icon: Map
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Arma Reforger server: combined-arms battles with infantry,
+vehicles and helicopters on large maps, running Conflict on Everon by default.
+The game comes from a community template that Alchemy wrote for the
+acemod/arma-reforger image.
+
+<GameFacts game="arma-reforger" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [acemod/docker-reforger](https://github.com/acemod/docker-reforger).
+Game docs: [Arma Reforger: Server Hosting](https://community.bistudio.com/wiki/Arma_Reforger:Server_Hosting).
+
+## Plan and first boot
+
+The recommended plan is **Large**: the server needs about 6 GB of memory. The
+image holds no game files: on the first start it installs the dedicated server
+with SteamCMD into your volume, about 12 GB. Expect up to about 40 minutes.
+Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`arma-reforger-abc123.%GAME_DNS_ZONE%:2001` or `203.0.113.10:2001`.
+</Step>
+<Step>
+Start Arma Reforger and choose **Multiplayer**.
+</Step>
+<Step>
+Choose **Direct Join**, enter the address and port, and join. Or search for
+your server name in the server browser.
+</Step>
+</Steps>
+
+The server accepts players on PC, Xbox and PlayStation.
+
+## Ports
+
+<GamePorts game="arma-reforger" />
+
+The game uses UDP 2001. The Steam query, which the server browser and the
+panel read, uses UDP 17777. RCON on UDP 19999 is bound to `127.0.0.1` on the
+VM, so it is not reachable from the internet.
+
+## Startup variables
+
+<GameVariables game="arma-reforger" />
+
+The admin password is generated when you create the server. Log in as admin in
+the game with `#login <password>` in the chat. To run another scenario, set its
+id, for example `{59AD59368755F41A}Missions/21_GM_Eden.conf` for Game Master on
+Everon.
+
+## Config files
+
+The file manager root is your data folder. The panel has a shortcut for the
+settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `Configs/docker_generated.json` | The server settings, written from the startup variables at each start |
+
+Edits to this file are overwritten at the next start, so change settings
+through the startup variables. Your profile and saves are in `profile`.
+
+## Stop
+
+The server reads no console commands from the panel, so the panel shows its
+output without a command field. **Stop** sends the server a stop signal and
+gives it up to 60 seconds to shut down; in our boot test it stopped within 5
+seconds. **Kill** stops the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query (UDP 17777),
+so auto sleep works. Players can't wake a sleeping server by joining it: wake
+it from the panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The panel has no Mods tab or player actions for Arma
+  Reforger, and the template does not set a Workshop mod list.
+- **Settings through variables only.** The settings file is written anew at
+  every start.
+- **No console commands.** Use admin commands in the game chat.
+- **Start detection.** The panel shows the server as running once it answers
+  the Steam A2S query, or prints `Server registered with address` or
+  `Starting RPL server` in the console. If the server is up but the panel still
+  shows _Starting_, check the console and tell support.

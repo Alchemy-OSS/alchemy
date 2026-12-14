@@ -64,6 +64,21 @@ trademark note in the site footer).
 | `chivalry.png` | Steam client icon of app 219640 (Torn Banner Studios) |
 | `jabroni-brawl.png` | Steam client icon of app 869480 (Team Jabroni) |
 | `warfork.png` | Steam client icon of app 671610 (Team Forbidden) |
+| `aoc.png` | Steam client icon of app 17510 (Team Chivalry), 128px |
+| `arma-reforger.png` | Steam client icon of app 1874880 (Bohemia Interactive) |
+| `harsh-doorstop.png` | Steam client icon of app 736590 (Drakeling Labs) |
+| `survive-the-nights.png` | Steam client icon of app 541300 (a2z Interactive), the 512px image of its macOS icon set scaled to 256px |
+| `project-cars.png` | Steam client icon of app 234630 (Slightly Mad Studios) |
+| `cs2d.png` | Steam client icon of app 666220 (Unreal Software) |
+| `nwn.png` | Steam client icon of app 704450 (Beamdog) |
+| `xonotic.png` | `misc/logos/icons_png/xonotic_256.png` of the Xonotic repository (gitlab.com/xonotic/xonotic) |
+| `urbanterror.png` | `images/UrbanTerror_updater.icns` of the Urban Terror updater repository (github.com/FrozenSand/UrTUpdater), the 512px image scaled to 256px |
+| `mta.png` | `mtasa_icon_hq.png` of multitheftauto.com (Multi Theft Auto), 512px scaled to 256px |
+| `openttd.png` | `media/openttd.256.png` of the OpenTTD repository (github.com/OpenTTD/OpenTTD) |
+| `freeciv.png` | `data/icons/128x128/freeciv-client.png` of the Freeciv repository (github.com/freeciv/freeciv) |
+| `tes3mp.png` | `files/tes3mp/tes3mp_logo.png` of the TES3MP repository (github.com/TES3MP/TES3MP, tag 0.8.1), 300px scaled to 256px |
+| `skyrim-together.png` | `Code/immersive_launcher/resources/st.ico` of the Skyrim Together Reborn repository (github.com/tiltedphoques/TiltedEvolution), its 256px image |
+| `veloren.png` | `assets/voxygen/net.veloren.veloren.png` of the Veloren repository (gitlab.com/veloren/veloren) |
 
 Counter-Strike: Condition Zero (`czero`), Dystopia (`dystopia`) and Pirates,
 Vikings and Knights II (`pvkii`) have no file: their Steam client icons (apps
@@ -78,6 +93,10 @@ glyph.
 
 Base Defense (`base-defense`) has no file: its Steam client icon (app 632730)
 is only 64px, so it shows its glyph.
+
+Nuclear Option (`nuclear-option`), NS2: Combat (`ns2-combat`) and StickyBots
+(`stickybots`) have no file: their Steam client icons (apps 2168680, 310110
+and 889400) are only 32px, so they show their glyphs.
 
 ## Adding a game
 

@@ -1,0 +1,94 @@
+---
+title: TES3MP (Morrowind Multiplayer)
+description: Multiplayer for The Elder Scrolls III Morrowind on OpenMW, to explore Vvardenfell together on one server, using the ich777/docker-openmw-tes3mp image.
+icon: Scroll
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated TES3MP server: explore Vvardenfell together, with quests,
+items and the world shared on one server and Lua scripts that set the rules. It
+is light on memory. The game comes from a community template that Alchemy wrote
+for the ich777/docker-openmw-tes3mp image.
+
+<GameFacts game="tes3mp" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [ich777/docker-openmw-tes3mp](https://github.com/ich777/docker-openmw-tes3mp).
+Game docs: [TES3MP](https://github.com/TES3MP/TES3MP).
+
+## Plan and first boot
+
+The recommended plan is **Small**. The image holds only a start script: on the
+first start it downloads the TES3MP 0.8.1 server into your volume. Expect up to
+about 10 minutes. Later starts use the files already there.
+
+## How to join
+
+Every player needs The Elder Scrolls III: Morrowind and the TES3MP 0.8.1 client,
+which comes with OpenMW. The server holds no game data from Morrowind.
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`tes3mp-abc123.%GAME_DNS_ZONE%:25565` or `203.0.113.10:25565`.
+</Step>
+<Step>
+Open the TES3MP browser and add the address, or set it as `destinationAddress`
+and `port` in `tes3mp-client-default.cfg`.
+</Step>
+<Step>
+Connect and create your character.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="tes3mp" />
+
+TES3MP uses UDP 25565 only.
+
+## Startup variables
+
+TES3MP has no startup variables. Set the server name, player limit and
+password in the settings file.
+
+## Config files
+
+The file manager root is the OpenMW folder. The panel has a shortcut for the
+settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `TES3MP-Server/tes3mp-server-default.cfg` | `hostname`, `maximumPlayers`, `password` and other server settings |
+
+The server's Lua scripts are in `TES3MP-Server/CoreScripts`, and player and
+world data in `TES3MP-Server/CoreScripts/data`.
+Stop the server before you edit the file, then start it again.
+
+## Stop
+
+The server takes no commands from the panel console, so the panel shows its
+output without a command field. **Stop** sends the server a stop signal and
+gives it up to 10 seconds to shut down. Player and world data stay in
+`TES3MP-Server/CoreScripts/data`. **Kill** stops the container right away.
+
+## Sleep and wake
+
+TES3MP does not report a player count to the panel, so **it never goes to
+sleep on its own**, and players cannot wake a sleeping TES3MP server by
+joining. Put it to sleep by hand from the panel, the mobile app or the API when
+your group is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The panel has no Mods tab or player actions for
+  TES3MP. Change server scripts by uploading their files.
+- **Players bring the game.** Every player needs Morrowind and the TES3MP
+  client of the same version as the server.
+- **No console commands.** Change settings in the settings file.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for the line `Called
+  "OnServerPostInit"` in the console. If the server is up but the panel still
+  shows _Starting_, check the console and tell support.

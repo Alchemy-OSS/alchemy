@@ -55,6 +55,7 @@ import {
 
 const NEW_GAMES = GAME_LIST.filter((game) => !isLegacyGameId(game.id));
 const GENERIC_GAMES = GAME_LIST.filter((game) => game.family === "generic");
+const TRAILING_DOT = /\.$/;
 
 describe("more games: connect card per family", () => {
 	test("Source games (old and new) get the connect command and steam link", () => {
@@ -183,6 +184,7 @@ describe("more games: players, tabs and worlds", () => {
 			"7dtd",
 			"action-source",
 			"ark",
+			"arma-reforger",
 			"avorion",
 			"barotrauma",
 			"base-defense",
@@ -193,16 +195,22 @@ describe("more games: players, tabs and worlds", () => {
 			"day-of-dragons",
 			"doi",
 			"fof",
+			"harsh-doorstop",
 			"insurgency",
 			"iosoccer",
 			"jabroni-brawl",
 			"kf2",
 			"mcv",
 			"ns2",
+			"ns2-combat",
+			"nuclear-option",
+			"project-cars",
 			"project-zomboid",
 			"quake-live",
 			"rising-world",
 			"rust",
+			"stickybots",
+			"survive-the-nights",
 			"svencoop",
 			"unturned",
 			"valheim",
@@ -377,9 +385,9 @@ describe("more games: copy", () => {
 		).toBe(true);
 	});
 
-	test("no game carries a beta label, the 55 new ones included", () => {
-		// Eight games plus the forty-seven passed community templates.
-		expect(NEW_GAMES).toHaveLength(55);
+	test("no game carries a beta label, the 73 new ones included", () => {
+		// Eight games plus the sixty-five passed community templates.
+		expect(NEW_GAMES).toHaveLength(73);
 		for (const game of GAME_LIST) {
 			expect("beta" in game).toBe(false);
 		}
@@ -408,9 +416,19 @@ describe("more games: wake-on-connect copy", () => {
 	});
 
 	test("game-agnostic note names only the games that wake", () => {
-		const note = wakeGamesNote();
+		// Whole names only: "NS2: Combat" must not count as "NS2", nor "Age of
+		// Chivalry" as "Chivalry".
+		const and = " and ";
+		const list = wakeGamesNote()
+			.replace("Waking by joining is available for ", "")
+			.replace(TRAILING_DOT, "");
+		const last = list.lastIndexOf(and);
+		const named = new Set([
+			...list.slice(0, last).split(", "),
+			list.slice(last + and.length),
+		]);
 		for (const game of GAME_LIST) {
-			expect(note.includes(` ${game.shortName}`)).toBe(game.wakeOnConnect);
+			expect(named.has(game.shortName)).toBe(game.wakeOnConnect);
 		}
 	});
 

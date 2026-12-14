@@ -39,6 +39,23 @@ export function nextBackupSort(
 	return { dir: current.dir === "asc" ? "desc" : "asc", key };
 }
 
+/** The sort as it sits in the address (`?sort=name-asc`). */
+export function backupSortParam(sort: BackupSort): string {
+	return `${sort.key}-${sort.dir}`;
+}
+
+/** The sort from the address; anything unknown is the default, newest first. */
+export function parseBackupSort(raw: string | null): BackupSort {
+	const [key, dir] = (raw ?? "").split("-");
+	if (
+		(key === "created" || key === "name" || key === "size") &&
+		(dir === "asc" || dir === "desc")
+	) {
+		return { dir, key };
+	}
+	return DEFAULT_BACKUP_SORT;
+}
+
 /** `aria-sort` of a column header. */
 export function ariaSort(
 	sort: BackupSort,

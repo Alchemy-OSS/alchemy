@@ -1,0 +1,180 @@
+/*
+ * Theme of the Freeciv page: a parchment map of grassland, plains and sea,
+ * with an empire green for the player's colour. Day is a clear morning over
+ * the capital, night the same bay with torches and the lighthouse fire lit.
+ */
+
+html:has([data-game-page="freeciv"]),
+[data-game-card="freeciv"] {
+	--background: #f3f0e4;
+	--foreground: #1c1f14;
+	--card: #e9e5d6;
+	--card-foreground: #1c1f14;
+	--popover: #f3f0e4;
+	--popover-foreground: #1c1f14;
+	--primary: #2f6b2a;
+	--primary-foreground: #ffffff;
+	--secondary: #e3decb;
+	--secondary-foreground: #1c1f14;
+	--muted: #e6e1cf;
+	--muted-foreground: #525844;
+	--accent: #e3decb;
+	--accent-foreground: #1c1f14;
+	--border: #d8d2bd;
+	--input: #c6bea4;
+	--ring: #2f6b2a;
+}
+html.dark:has([data-game-page="freeciv"]),
+.dark [data-game-card="freeciv"] {
+	--background: #11150f;
+	--foreground: #eef0e2;
+	--card: #1a1f17;
+	--card-foreground: #eef0e2;
+	--popover: #1a1f17;
+	--popover-foreground: #eef0e2;
+	--primary: #9ad67f;
+	--primary-foreground: #0f1a0a;
+	--secondary: #222a1e;
+	--secondary-foreground: #eef0e2;
+	--muted: #1e251b;
+	--muted-foreground: #a9b39a;
+	--accent: #222a1e;
+	--accent-foreground: #eef0e2;
+	--border: #2c3527;
+	--input: #3a4534;
+	--ring: #9ad67f;
+}
+
+[data-game-theme="freeciv"] {
+	--game-display:
+		var(--font-game-freeciv), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e6eef0 40%,
+		#cfe2ec 64%,
+		#b5d4e8 82%,
+		#9cc6e2 100%
+	);
+
+	--freeciv-star: transparent;
+	--freeciv-cloud: rgb(255 255 255 / 0.85);
+	--freeciv-halo: rgb(255 240 190 / 0.5);
+	--freeciv-sun: #fff6d6;
+	--freeciv-mountain: #9c9a92;
+	--freeciv-snow: #f6f5f0;
+	--freeciv-desert: #e2cf94;
+	--freeciv-plains: #c6b56a;
+	--freeciv-water: #3f7fb2;
+	--freeciv-water-light: #a6cde8;
+	--freeciv-hill: #8fb865;
+	--freeciv-grass: #86b55a;
+	--freeciv-grass-dark: #6f9e4c;
+	--freeciv-tile-edge: rgb(40 60 20 / 0.22);
+	--freeciv-forest: #2f5a2e;
+	--freeciv-front: #3e5a2a;
+	--freeciv-sail: #efe4c8;
+	--freeciv-wood: #7a5432;
+	--freeciv-wheel: #4a3420;
+	--freeciv-rock: #8a8478;
+	--freeciv-stone: #ddd0b0;
+	--freeciv-stone-shade: #b8a888;
+	--freeciv-dome: #6f9aa3;
+	--freeciv-roof: #b8582e;
+	--freeciv-window: #4a5560;
+	--freeciv-marble: #f3efe4;
+	--freeciv-marble-shade: #cfc8b6;
+	--freeciv-wall: #d8c9a6;
+	--freeciv-wall-shade: #b3a27c;
+	--freeciv-gate: #4a3a28;
+	--freeciv-torch: #e0902a;
+	--freeciv-glow: rgb(255 200 120 / 0.2);
+}
+.dark [data-game-theme="freeciv"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#10141c 40%,
+		#141d2c 64%,
+		#1a2840 82%,
+		#213252 100%
+	);
+
+	--freeciv-star: #e8ecf4;
+	--freeciv-cloud: rgb(170 190 220 / 0.1);
+	--freeciv-halo: rgb(190 205 235 / 0.14);
+	--freeciv-sun: #eef2f8;
+	--freeciv-mountain: #2a2e38;
+	--freeciv-snow: #8a94a8;
+	--freeciv-desert: #4a4232;
+	--freeciv-plains: #3a3624;
+	--freeciv-water: #12243a;
+	--freeciv-water-light: #3a5a7a;
+	--freeciv-hill: #1c2a18;
+	--freeciv-grass: #1a2a16;
+	--freeciv-grass-dark: #142012;
+	--freeciv-tile-edge: rgb(0 0 0 / 0.35);
+	--freeciv-forest: #0e1a0e;
+	--freeciv-front: #0a1008;
+	--freeciv-sail: #5a5446;
+	--freeciv-wood: #3a2818;
+	--freeciv-wheel: #22180e;
+	--freeciv-rock: #2e2c2a;
+	--freeciv-stone: #4a463c;
+	--freeciv-stone-shade: #3a362e;
+	--freeciv-dome: #2e4448;
+	--freeciv-roof: #4a2618;
+	--freeciv-window: #ffc86a;
+	--freeciv-marble: #5c5a52;
+	--freeciv-marble-shade: #44423c;
+	--freeciv-wall: #4e4838;
+	--freeciv-wall-shade: #3a352c;
+	--freeciv-gate: #120e0a;
+	--freeciv-torch: #ffb04a;
+	--freeciv-glow: rgb(255 180 90 / 0.28);
+}
+
+[data-game-theme="freeciv"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.06;
+	letter-spacing: 0.02em;
+}
+
+/* A city plaque of the map: a framed tablet with a darker lower edge. */
+[data-game-theme="freeciv"] .game-button {
+	padding-inline: 1.9rem;
+	font-family: var(--game-display);
+	font-size: 18px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	border-radius: 4px;
+	box-shadow:
+		inset 0 0 0 2px color-mix(in oklch, var(--primary) 55%, black),
+		inset 0 0 0 4px rgb(255 255 255 / 0.22),
+		inset 0 -6px 0 2px color-mix(in oklch, var(--primary) 70%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="freeciv"] .game-button:active {
+	box-shadow:
+		inset 0 0 0 2px color-mix(in oklch, var(--primary) 55%, black),
+		inset 0 3px 0 2px rgb(0 0 0 / 0.22);
+	transform: translateY(2px);
+}
+
+/* A strip of map tiles: grassland, plains, ocean, desert. */
+[data-game-theme="freeciv"] .game-rule {
+	width: 120px;
+	height: 10px;
+	background: linear-gradient(
+		to right,
+		var(--primary) 0 25%,
+		var(--freeciv-plains) 25% 50%,
+		var(--freeciv-water) 50% 75%,
+		var(--freeciv-desert) 75%
+	);
+	border-radius: 2px;
+}

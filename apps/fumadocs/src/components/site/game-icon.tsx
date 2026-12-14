@@ -3,7 +3,9 @@ import Image, { type StaticImageData } from "next/image";
 
 import sevenDaysToDieLogo from "@/assets/games/7dtd.png";
 import actionSourceLogo from "@/assets/games/action-source.png";
+import aocLogo from "@/assets/games/aoc.png";
 import arkLogo from "@/assets/games/ark.png";
+import armaReforgerLogo from "@/assets/games/arma-reforger.png";
 import avorionLogo from "@/assets/games/avorion.png";
 import barotraumaLogo from "@/assets/games/barotrauma.png";
 import bb2Logo from "@/assets/games/bb2.png";
@@ -11,6 +13,7 @@ import blackMesaLogo from "@/assets/games/black-mesa.png";
 import chivalryLogo from "@/assets/games/chivalry.png";
 import coreKeeperLogo from "@/assets/games/core-keeper.png";
 import cs2Logo from "@/assets/games/cs2.png";
+import cs2dLogo from "@/assets/games/cs2d.png";
 import cs16Logo from "@/assets/games/cs16.png";
 import cssLogo from "@/assets/games/css.png";
 import dayOfDragonsLogo from "@/assets/games/day-of-dragons.png";
@@ -20,7 +23,9 @@ import dodsLogo from "@/assets/games/dods.png";
 import doiLogo from "@/assets/games/doi.png";
 import factorioLogo from "@/assets/games/factorio.png";
 import fofLogo from "@/assets/games/fof.png";
+import freecivLogo from "@/assets/games/freeciv.png";
 import gmodLogo from "@/assets/games/gmod.png";
+import harshDoorstopLogo from "@/assets/games/harsh-doorstop.png";
 import hl2dmLogo from "@/assets/games/hl2dm.png";
 import hldmLogo from "@/assets/games/hldm.png";
 import hldmsLogo from "@/assets/games/hldms.png";
@@ -34,11 +39,15 @@ import mcvLogo from "@/assets/games/mcv.png";
 import mindustryLogo from "@/assets/games/mindustry.png";
 import minecraftBedrockLogo from "@/assets/games/minecraft-bedrock.png";
 import minecraftJavaLogo from "@/assets/games/minecraft-java.png";
+import mtaLogo from "@/assets/games/mta.png";
 import necesseLogo from "@/assets/games/necesse.png";
 import ns2Logo from "@/assets/games/ns2.png";
+import nwnLogo from "@/assets/games/nwn.png";
 import openArenaLogo from "@/assets/games/openarena.png";
+import openttdLogo from "@/assets/games/openttd.png";
 import opforLogo from "@/assets/games/opfor.png";
 import palworldLogo from "@/assets/games/palworld.png";
+import projectCarsLogo from "@/assets/games/project-cars.png";
 import projectZomboidLogo from "@/assets/games/project-zomboid.png";
 import quakeLiveLogo from "@/assets/games/quake-live.png";
 import redEclipseLogo from "@/assets/games/red-eclipse.png";
@@ -46,14 +55,20 @@ import ricochetLogo from "@/assets/games/ricochet.png";
 import risingWorldLogo from "@/assets/games/rising-world.png";
 import rustLogo from "@/assets/games/rust.png";
 import satisfactoryLogo from "@/assets/games/satisfactory.png";
+import skyrimTogetherLogo from "@/assets/games/skyrim-together.png";
+import surviveTheNightsLogo from "@/assets/games/survive-the-nights.png";
 import svenCoopLogo from "@/assets/games/svencoop.png";
 import terrariaLogo from "@/assets/games/terraria.png";
+import tes3mpLogo from "@/assets/games/tes3mp.png";
 import tf2Logo from "@/assets/games/tf2.png";
 import tfcLogo from "@/assets/games/tfc.png";
+import urbanterrorLogo from "@/assets/games/urbanterror.png";
 import valheimLogo from "@/assets/games/valheim.png";
 import veinLogo from "@/assets/games/vein.png";
+import velorenLogo from "@/assets/games/veloren.png";
 import vintageStoryLogo from "@/assets/games/vintage-story.png";
 import warforkLogo from "@/assets/games/warfork.png";
+import xonoticLogo from "@/assets/games/xonotic.png";
 import { cn } from "@/lib/cn";
 
 /**
@@ -63,7 +78,9 @@ import { cn } from "@/lib/cn";
 const GAME_LOGOS: Partial<Record<GameId, StaticImageData>> = {
   "7dtd": sevenDaysToDieLogo,
   "action-source": actionSourceLogo,
+  aoc: aocLogo,
   ark: arkLogo,
+  "arma-reforger": armaReforgerLogo,
   avorion: avorionLogo,
   barotrauma: barotraumaLogo,
   bb2: bb2Logo,
@@ -71,6 +88,7 @@ const GAME_LOGOS: Partial<Record<GameId, StaticImageData>> = {
   chivalry: chivalryLogo,
   "core-keeper": coreKeeperLogo,
   cs2: cs2Logo,
+  cs2d: cs2dLogo,
   cs16: cs16Logo,
   css: cssLogo,
   "day-of-dragons": dayOfDragonsLogo,
@@ -80,7 +98,9 @@ const GAME_LOGOS: Partial<Record<GameId, StaticImageData>> = {
   doi: doiLogo,
   factorio: factorioLogo,
   fof: fofLogo,
+  freeciv: freecivLogo,
   gmod: gmodLogo,
+  "harsh-doorstop": harshDoorstopLogo,
   hl2dm: hl2dmLogo,
   hldm: hldmLogo,
   hldms: hldmsLogo,
@@ -94,11 +114,15 @@ const GAME_LOGOS: Partial<Record<GameId, StaticImageData>> = {
   mindustry: mindustryLogo,
   "minecraft-bedrock": minecraftBedrockLogo,
   "minecraft-java": minecraftJavaLogo,
+  mta: mtaLogo,
   necesse: necesseLogo,
   ns2: ns2Logo,
+  nwn: nwnLogo,
   openarena: openArenaLogo,
+  openttd: openttdLogo,
   opfor: opforLogo,
   palworld: palworldLogo,
+  "project-cars": projectCarsLogo,
   "project-zomboid": projectZomboidLogo,
   "quake-live": quakeLiveLogo,
   "red-eclipse": redEclipseLogo,
@@ -106,14 +130,20 @@ const GAME_LOGOS: Partial<Record<GameId, StaticImageData>> = {
   "rising-world": risingWorldLogo,
   rust: rustLogo,
   satisfactory: satisfactoryLogo,
+  "skyrim-together": skyrimTogetherLogo,
+  "survive-the-nights": surviveTheNightsLogo,
   svencoop: svenCoopLogo,
   terraria: terrariaLogo,
+  tes3mp: tes3mpLogo,
   tf2: tf2Logo,
   tfc: tfcLogo,
+  urbanterror: urbanterrorLogo,
   valheim: valheimLogo,
   vein: veinLogo,
+  veloren: velorenLogo,
   "vintage-story": vintageStoryLogo,
   warfork: warforkLogo,
+  xonotic: xonoticLogo,
 };
 
 /** Decorative: always render the game's name next to it. */

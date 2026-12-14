@@ -1,0 +1,97 @@
+{
+  "configFiles": [
+    {
+      "label": "server.cfg",
+      "path": "ageofchivalry/cfg/server.cfg"
+    },
+    {
+      "label": "Map cycle",
+      "path": "ageofchivalry/cfg/mapcycle.txt"
+    }
+  ],
+  "consoleInput": true,
+  "description": "The free medieval melee Source mod that led to Chivalry: swords, axes, bows and siege objectives for up to 32 players.",
+  "docsUrl": "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server",
+  "family": "source",
+  "firstBootMinutes": 15,
+  "id": "aoc",
+  "installSizeGb": 6,
+  "joinHint": "In the game, open the server browser and search for the server name, or add this address as a favourite.",
+  "minMemoryMb": 1024,
+  "name": "Age of Chivalry",
+  "ports": [
+    {
+      "name": "game",
+      "port": 27015,
+      "protocol": "udp",
+      "public": true
+    },
+    {
+      "name": "rcon",
+      "port": 27015,
+      "protocol": "tcp",
+      "public": false
+    }
+  ],
+  "query": "a2s",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "appId": 17515,
+    "kind": "steam",
+    "launch": [
+      "./srcds_run",
+      "-game",
+      "ageofchivalry",
+      "-console",
+      "-port",
+      "{{PORT_game}}",
+      "+map",
+      "{{SRCDS_MAP}}",
+      "+maxplayers",
+      "{{MAX_PLAYERS}}",
+      "+ip",
+      "0.0.0.0",
+      "-strictportbind",
+      "-norestart"
+    ]
+  },
+  "shortName": "Age of Chivalry",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://store.steampowered.com/app/17510/",
+      "https://developer.valvesoftware.com/wiki/Source_Dedicated_Server"
+    ]
+  },
+  "sourceInfo": {
+    "description": "Age of Chivalry",
+    "folder": "ageofchivalry"
+  },
+  "startedPattern": "gameserver Steam ID|Connection to Steam servers successful",
+  "steamAppId": 17510,
+  "stop": {
+    "command": "quit"
+  },
+  "tier": "community",
+  "variables": [
+    {
+      "default": "aoc_battleground",
+      "description": "The map the server loads when it starts.",
+      "key": "SRCDS_MAP",
+      "label": "Start map",
+      "pattern": "^[A-Za-z0-9_]{1,40}$",
+      "patternMessage": "Use only letters, digits and _, at most 40",
+      "type": "string"
+    },
+    {
+      "default": "24",
+      "integer": true,
+      "key": "MAX_PLAYERS",
+      "label": "Max players",
+      "max": 32,
+      "min": 1,
+      "role": "max-players",
+      "type": "number"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+---
+title: Nuclear Option
+description: Modern air combat with realistic flight, where the war escalates up to nuclear weapons, run by Alchemy's steam runner from a community template.
+icon: Plane
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Nuclear Option server: fly jets and helicopters for one of
+two factions while the war escalates, up to nuclear weapons. The game comes
+from a community template that Alchemy wrote for the game's dedicated server
+on Steam.
+
+<GameFacts game="nuclear-option" />
+
+## Plan and first boot
+
+The recommended plan is **Medium**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 3930080), about 3 GB. Expect up to
+about 20 minutes. Later starts only check for updates.
+
+## How to join
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`nuclear-option-abc123.%GAME_DNS_ZONE%:7777` or `203.0.113.10:7777`.
+</Step>
+<Step>
+Start Nuclear Option and open the server browser.
+</Step>
+<Step>
+Search for your server name and join it.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="nuclear-option" />
+
+The game uses UDP 7777. The Steam query, which the server browser and the
+panel read, uses UDP 7778.
+
+## Startup variables
+
+Nuclear Option has no startup variables. Set the server name, password,
+player limit and mission rotation in `DedicatedServerConfig.json`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has a shortcut for the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `DedicatedServerConfig.json` | `ServerName`, `Password`, `MaxPlayers`, `MissionRotation` and other server settings |
+
+Until you change its settings, the server shows up as `Nuclear Option Server`
+on the Escalation mission with 16 slots. Stop the server before you edit the
+file, then start it again.
+
+## Stop
+
+The server reads no console commands from the panel, so the panel shows its
+output without a command field. **Stop** sends the server a stop signal and
+gives it up to 60 seconds to shut down; in our boot test it stopped within a
+second. A stop ends the running mission. **Kill** stops the container right
+away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query (UDP 7778),
+so auto sleep works. Players can't wake a sleeping server by joining it: wake
+it from the panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **No console commands.** Change settings in `DedicatedServerConfig.json`.
+- **Start detection.** The panel shows the server as running once it answers
+  the Steam A2S query, or prints `Waiting for Players` in the console. If the
+  server is up but the panel still shows _Starting_, check the console and
+  tell support.

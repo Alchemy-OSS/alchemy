@@ -1,0 +1,44 @@
+{
+  "configFiles": [],
+  "consoleInput": false,
+  "description": "The free open source Civilization-style strategy game: build an empire from the Stone Age to the Space Age against friends and AI players.",
+  "docsUrl": "https://www.freeciv.org/",
+  "family": "generic",
+  "firstBootMinutes": 5,
+  "id": "freeciv",
+  "installSizeGb": 1,
+  "joinHint": "In Freeciv, choose Connect to Network Game and enter this address and port.",
+  "minMemoryMb": 512,
+  "name": "Freeciv",
+  "ports": [
+    {
+      "name": "game",
+      "port": 5556,
+      "protocol": "tcp",
+      "public": true
+    }
+  ],
+  "query": "none",
+  "recommendedPlan": "spark",
+  "runtime": {
+    "dataMountPath": "/data",
+    "fileOwner": "1000:1000",
+    "image": "hairyhenderson/freeciv@sha256:9408e7a97c00e434db4c97e3bd4e55138f759ff8153ba4a9e76d24007a2e6258",
+    "imageTag": "hairyhenderson/freeciv:latest",
+    "kind": "image"
+  },
+  "shortName": "Freeciv",
+  "source": {
+    "kind": "own",
+    "references": [
+      "https://hub.docker.com/r/hairyhenderson/freeciv",
+      "https://www.freeciv.org/"
+    ]
+  },
+  "startedPattern": "Now accepting new client connections",
+  "stop": {
+    "signal": "TERM"
+  },
+  "tier": "community",
+  "variables": []
+}

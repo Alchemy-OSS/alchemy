@@ -1,11 +1,28 @@
 "use client";
 
 import { Button } from "@alchemy/ui/components/button";
+import { classOf, DrawerCard, DrawerRoot } from "@alchemy/ui/components/drawer";
+import { useIsMobile } from "@alchemy/ui/hooks/use-mobile";
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
+import type { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { cn } from "cn";
 import type * as React from "react";
 
+/**
+ * A centred alert dialog from `md` up; on a phone the bottom drawer
+ * (drawer.tsx). Like the alert dialog, a tap outside does not dismiss it;
+ * the explicit actions and a swipe down (the same as Cancel) do.
+ */
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
+	const phone = useIsMobile();
+	if (phone) {
+		return (
+			<DrawerRoot
+				disablePointerDismissal
+				{...(props as DrawerPrimitive.Root.Props)}
+			/>
+		);
+	}
 	return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
 }
 
@@ -44,6 +61,21 @@ function AlertDialogContent({
 }: AlertDialogPrimitive.Popup.Props & {
 	size?: "default" | "sm";
 }) {
+	const phone = useIsMobile();
+	if (phone) {
+		return (
+			<DrawerCard
+				bodyClassName={cn(
+					"group/alert-dialog-content text-sm",
+					classOf(className)
+				)}
+				bodyProps={{ "data-size": size, "data-slot": "alert-dialog-content" }}
+				role="alertdialog"
+				showCloseButton={false}
+				{...(props as DrawerPrimitive.Popup.Props)}
+			/>
+		);
+	}
 	return (
 		<AlertDialogPortal>
 			<AlertDialogOverlay />

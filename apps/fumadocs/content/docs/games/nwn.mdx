@@ -1,0 +1,92 @@
+---
+title: "Neverwinter Nights Enhanced Edition"
+description: The classic D&D roleplaying game, for persistent worlds or campaigns with a Dungeon Master, custom modules and hak packs, using Beamdog's nwserver image.
+icon: Dices
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Neverwinter Nights: Enhanced Edition (NWN:EE) server: run a
+persistent world or a campaign with a Dungeon Master, on any module you upload.
+It is light on memory and you can use the panel console. The game comes from a
+community template that Alchemy wrote for Beamdog's official beamdog/nwserver
+image.
+
+<GameFacts game="nwn" />
+
+The digest the platform actually pulls is [pinned](/docs/self-hosting/operations#image-digests).
+Image docs: [beamdog/nwserver](https://hub.docker.com/r/beamdog/nwserver).
+Game docs: [NWN wiki: NWServer](https://nwn.wiki/display/NWN1/NWServer).
+
+## Plan and first boot
+
+The recommended plan is **Small**. The server and its base game data are part
+of the image, so there is little to download. Expect up to about 10 minutes
+for the first start. Out of the box it loads the `DockerDemo` module that
+comes with the image.
+
+## How to join
+
+Players need Neverwinter Nights: Enhanced Edition.
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`nwn-abc123.%GAME_DNS_ZONE%:5121` or `203.0.113.10:5121`.
+</Step>
+<Step>
+Start NWN:EE and choose **Play**, then **Multiplayer**.
+</Step>
+<Step>
+Choose **Direct Connect**, enter the address and port and join.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="nwn" />
+
+NWN:EE uses UDP 5121 only.
+
+## Startup variables
+
+<GameVariables game="nwn" />
+
+To run your own module, upload the `.mod` file to `modules` and set **Module**
+to its file name without `.mod`, then restart.
+
+## Config files
+
+The file manager root is the server's home folder. The panel has a shortcut
+for the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `settings.tml` | Game and server options |
+
+Modules go in `modules`, hak packs in `hak` and override files in `override`.
+Server-vault characters are saved in `servervault`.
+
+## Console and stop
+
+The console takes server commands, such as `status` or `say <message>`.
+**Stop** sends `exit` to the console, and the server shuts down; in our boot
+test it stopped within 3 seconds. **Kill** stops the container right away.
+
+## Sleep and wake
+
+NWN:EE does not report a player count to the panel, so **it never goes to
+sleep on its own**, and players cannot wake a sleeping server by joining. Put
+it to sleep by hand from the panel, the mobile app or the API when your group
+is done, and wake it the same way.
+
+## Limits
+
+- **Community template.** The panel has no Mods tab or player actions for
+  NWN:EE. Add modules and hak packs by uploading their files.
+- **Server name without spaces.** The startup variable takes one word.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for the line `Module loaded` in the
+  console. If the server is up but the panel still shows _Starting_, check the
+  console and tell support.

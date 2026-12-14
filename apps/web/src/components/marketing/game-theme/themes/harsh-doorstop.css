@@ -1,0 +1,210 @@
+/*
+ * Theme of the Operation: Harsh Doorstop page: overcast steel, field mud and
+ * gabion tan, with the blue of a friendly map marker. Day is a grey afternoon
+ * at a base being built on farmland, night the same camp under its floodlight.
+ */
+
+html:has([data-game-page="harsh-doorstop"]),
+[data-game-card="harsh-doorstop"] {
+	--background: #eef0f1;
+	--foreground: #181b1f;
+	--card: #e3e6e8;
+	--card-foreground: #181b1f;
+	--popover: #eef0f1;
+	--popover-foreground: #181b1f;
+	--primary: #2456a6;
+	--primary-foreground: #ffffff;
+	--secondary: #dde1e4;
+	--secondary-foreground: #181b1f;
+	--muted: #e0e3e6;
+	--muted-foreground: #4f5760;
+	--accent: #dde1e4;
+	--accent-foreground: #181b1f;
+	--border: #cdd2d6;
+	--input: #bcc2c8;
+	--ring: #2456a6;
+}
+html.dark:has([data-game-page="harsh-doorstop"]),
+.dark [data-game-card="harsh-doorstop"] {
+	--background: #0e1115;
+	--foreground: #e8ebee;
+	--card: #171b21;
+	--card-foreground: #e8ebee;
+	--popover: #171b21;
+	--popover-foreground: #e8ebee;
+	--primary: #7fb0ff;
+	--primary-foreground: #06142b;
+	--secondary: #1f242b;
+	--secondary-foreground: #e8ebee;
+	--muted: #1b1f25;
+	--muted-foreground: #a3abb5;
+	--accent: #1f242b;
+	--accent-foreground: #e8ebee;
+	--border: #29303a;
+	--input: #363e49;
+	--ring: #7fb0ff;
+}
+
+[data-game-theme="harsh-doorstop"] {
+	--game-display:
+		var(--font-game-harsh-doorstop), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e2e6e9 40%,
+		#d3d9dd 70%,
+		#c6cdd1 100%
+	);
+
+	--harsh-doorstop-star: transparent;
+	--harsh-doorstop-sun: #f6f4ec;
+	--harsh-doorstop-sun-halo: rgb(250 248 240 / 0.45);
+	--harsh-doorstop-cloud: rgb(255 255 255 / 0.55);
+	--harsh-doorstop-flare: transparent;
+	--harsh-doorstop-flare-halo: transparent;
+	--harsh-doorstop-hill-far: #9fa9a6;
+	--harsh-doorstop-block: #aab2b4;
+	--harsh-doorstop-lit: #6f797e;
+	--harsh-doorstop-chimney: #9aa1a3;
+	--harsh-doorstop-chimney-band: #b06a5a;
+	--harsh-doorstop-water-tower: #8f989b;
+	--harsh-doorstop-field: #8f9a6c;
+	--harsh-doorstop-tree: #6d7f5a;
+	--harsh-doorstop-tree-dark: #566848;
+	--harsh-doorstop-tent: #5f6b45;
+	--harsh-doorstop-tent-dark: #48532f;
+	--harsh-doorstop-antenna: #3f4447;
+	--harsh-doorstop-beam: transparent;
+	--harsh-doorstop-tower: #6a5a46;
+	--harsh-doorstop-tower-dark: #4c4032;
+	--harsh-doorstop-bag: #b9a67c;
+	--harsh-doorstop-bag-dark: #96855f;
+	--harsh-doorstop-roof: #7b8288;
+	--harsh-doorstop-lamp: #e9e6da;
+	--harsh-doorstop-hesco: #c2b08a;
+	--harsh-doorstop-hesco-shade: #a8966f;
+	--harsh-doorstop-hesco-mesh: #8a7b5e;
+	--harsh-doorstop-barrier: #f0eee8;
+	--harsh-doorstop-barrier-stripe: #b8352a;
+	--harsh-doorstop-blueprint: #2456a6;
+	--harsh-doorstop-blueprint-fill: rgb(36 86 166 / 0.14);
+	--harsh-doorstop-mud: #8b7a62;
+	--harsh-doorstop-mud-dark: #6d5e4a;
+	--harsh-doorstop-truck: #5c6644;
+	--harsh-doorstop-truck-dark: #3e462e;
+	--harsh-doorstop-canvas: #7a7f5a;
+	--harsh-doorstop-glass: #3a4045;
+	--harsh-doorstop-tyre: #1d1f1a;
+	--harsh-doorstop-gun: #26282a;
+	--harsh-doorstop-crate: #7b6a46;
+	--harsh-doorstop-crate-dark: #5a4d33;
+	--harsh-doorstop-picket: #3e3a33;
+	--harsh-doorstop-wire: #4a4e50;
+	--harsh-doorstop-front: #2c2a24;
+}
+.dark [data-game-theme="harsh-doorstop"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#13171d 40%,
+		#1a2029 70%,
+		#232b35 100%
+	);
+
+	--harsh-doorstop-star: #e2e6ea;
+	--harsh-doorstop-sun: #dfe3e6;
+	--harsh-doorstop-sun-halo: rgb(210 220 230 / 0.12);
+	--harsh-doorstop-cloud: rgb(90 100 115 / 0.35);
+	--harsh-doorstop-flare: #fff2c8;
+	--harsh-doorstop-flare-halo: rgb(255 240 190 / 0.25);
+	--harsh-doorstop-hill-far: #222a2c;
+	--harsh-doorstop-block: #2a3034;
+	--harsh-doorstop-lit: #ffcf73;
+	--harsh-doorstop-chimney: #2b3134;
+	--harsh-doorstop-chimney-band: #4a2a24;
+	--harsh-doorstop-water-tower: #2a3033;
+	--harsh-doorstop-field: #1d2418;
+	--harsh-doorstop-tree: #1a2418;
+	--harsh-doorstop-tree-dark: #141c13;
+	--harsh-doorstop-tent: #232a1a;
+	--harsh-doorstop-tent-dark: #1a2013;
+	--harsh-doorstop-antenna: #3a4045;
+	--harsh-doorstop-beam: rgb(255 246 216 / 0.13);
+	--harsh-doorstop-tower: #2b251e;
+	--harsh-doorstop-tower-dark: #1e1a15;
+	--harsh-doorstop-bag: #433d2e;
+	--harsh-doorstop-bag-dark: #332e23;
+	--harsh-doorstop-roof: #2b3035;
+	--harsh-doorstop-lamp: #fff6d8;
+	--harsh-doorstop-hesco: #4a4434;
+	--harsh-doorstop-hesco-shade: #3a3529;
+	--harsh-doorstop-hesco-mesh: #2f2b21;
+	--harsh-doorstop-barrier: #8b8a85;
+	--harsh-doorstop-barrier-stripe: #7a2a22;
+	--harsh-doorstop-blueprint: #7fb0ff;
+	--harsh-doorstop-blueprint-fill: rgb(127 176 255 / 0.14);
+	--harsh-doorstop-mud: #2b261f;
+	--harsh-doorstop-mud-dark: #211d18;
+	--harsh-doorstop-truck: #262b1d;
+	--harsh-doorstop-truck-dark: #191d14;
+	--harsh-doorstop-canvas: #2f3324;
+	--harsh-doorstop-glass: #14171a;
+	--harsh-doorstop-tyre: #0b0c0a;
+	--harsh-doorstop-gun: #0d0e0f;
+	--harsh-doorstop-crate: #34301f;
+	--harsh-doorstop-crate-dark: #262316;
+	--harsh-doorstop-picket: #24211c;
+	--harsh-doorstop-wire: #5a5f63;
+	--harsh-doorstop-front: #0a0b09;
+}
+
+[data-game-theme="harsh-doorstop"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+/* A waypoint marker: square at the left, pointed at the right, dark base. */
+[data-game-theme="harsh-doorstop"] .game-button {
+	padding-inline: 1.6rem 2.2rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	border-radius: 0;
+	box-shadow: inset 0 -4px 0 color-mix(in oklch, var(--primary) 58%, black);
+	clip-path: polygon(
+		0 0,
+		calc(100% - 14px) 0,
+		100% 50%,
+		calc(100% - 14px) 100%,
+		0 100%
+	);
+	transition: transform 120ms ease-out;
+}
+[data-game-theme="harsh-doorstop"] .game-button:active {
+	transform: translateX(2px);
+}
+
+/* A wall going up: three placed gabions, then two still waiting as outlines. */
+[data-game-theme="harsh-doorstop"] .game-rule {
+	width: 100px;
+	height: 14px;
+	background:
+		repeating-linear-gradient(
+			to right,
+			var(--primary) 0 16px,
+			transparent 16px 20px
+		)
+		0 0 / 60px 100% no-repeat,
+		repeating-linear-gradient(
+			to right,
+			color-mix(in oklch, var(--primary) 35%, transparent) 0 16px,
+			transparent 16px 20px
+		)
+		60px 0 / 40px 100% no-repeat;
+}

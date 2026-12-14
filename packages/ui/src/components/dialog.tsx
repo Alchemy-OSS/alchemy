@@ -1,12 +1,24 @@
 "use client";
 
 import { Button } from "@alchemy/ui/components/button";
+import { classOf, DrawerCard, DrawerRoot } from "@alchemy/ui/components/drawer";
+import { useIsMobile } from "@alchemy/ui/hooks/use-mobile";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import type { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
 import type * as React from "react";
 
+/**
+ * A centred dialog from `md` up; on a phone the same dialog opens as the
+ * bottom drawer (drawer.tsx). Trigger, close, title and description are the
+ * dialog's own parts in both shapes.
+ */
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
+	const phone = useIsMobile();
+	if (phone) {
+		return <DrawerRoot {...(props as DrawerPrimitive.Root.Props)} />;
+	}
 	return <DialogPrimitive.Root data-slot="dialog" {...props} />;
 }
 
@@ -46,6 +58,19 @@ function DialogContent({
 }: DialogPrimitive.Popup.Props & {
 	showCloseButton?: boolean;
 }) {
+	const phone = useIsMobile();
+	if (phone) {
+		return (
+			<DrawerCard
+				bodyClassName={cn("text-sm", classOf(className))}
+				bodyProps={{ "data-slot": "dialog-content" }}
+				showCloseButton={showCloseButton}
+				{...(props as DrawerPrimitive.Popup.Props)}
+			>
+				{children}
+			</DrawerCard>
+		);
+	}
 	return (
 		<DialogPortal>
 			<DialogOverlay />

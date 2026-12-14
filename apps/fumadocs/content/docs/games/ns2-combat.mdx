@@ -1,0 +1,93 @@
+---
+title: "Natural Selection 2: Combat"
+description: The fast arena spin-off of Natural Selection 2, where marines and aliens level up in quick rounds with no commander, run by Alchemy's steam runner.
+icon: Bug
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Natural Selection 2: Combat server: marines and aliens
+fight in quick rounds on small maps, earn experience and spend it on weapons,
+armour and evolutions. Unlike [Natural Selection 2](/docs/games/ns2), there is
+no commander and no base building, so a round starts the moment players join.
+The game comes from a community template that Alchemy wrote, based on the
+[LinuxGSM](https://linuxgsm.com/servers/ns2cserver/) server notes.
+
+<GameFacts game="ns2-combat" />
+
+## Plan and first boot
+
+The recommended plan is **Medium**. Alchemy's steam runner image holds no game
+files: on the first start it downloads SteamCMD from Valve into your volume and
+then installs the dedicated server (Steam app 313900), about 11 GB. Expect up
+to about 20 minutes. Later starts only check for updates.
+
+## How to join
+
+Players need NS2: Combat, a separate game on Steam.
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`ns2-combat-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start NS2: Combat and open the console.
+</Step>
+<Step>
+Type `connect <address>` and press Enter. If you set a join password, players
+need it to join.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="ns2-combat" />
+
+The game uses UDP 27015. The Steam query, which the server browser and the
+panel read, uses UDP 27016.
+
+## Startup variables
+
+<GameVariables game="ns2-combat" />
+
+The server name, start map, player limit and join password are passed on the
+launch line. Combat maps start with `co_`, such as the default `co_core`.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has shortcuts for two files:
+
+| Path | What it holds |
+| --- | --- |
+| `serverconfig/ServerConfig.json` | Server settings |
+| `serverconfig/MapCycle.json` | The maps the server rotates through |
+
+The server writes its logs to `serverconfig` too. Mods the server downloads are
+kept in `servermods`.
+
+## Stop
+
+NS2: Combat reads no console commands, so the panel shows its output without a
+command field. **Stop** sends the server a stop signal and gives it up to 10
+seconds to shut down. A stop ends the running round. **Kill** stops the
+container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep
+works. Players can't wake a sleeping server by joining it: wake it from the
+panel, the app or the API. See [how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Community template.** The server runs in Alchemy's own runner image, not in
+  an image made for this game, and the panel has no Mods tab or player actions
+  for it.
+- **No console commands.** Change settings in `ServerConfig.json`.
+- **Server name without spaces.** The startup variable takes one word.
+- **At most 24 players.**
+- **Start detection.** The panel waits for the line `Server started` or
+  `Loading Complete` in the console. If the server is up but the panel still
+  shows _Starting_, check the console and tell support.

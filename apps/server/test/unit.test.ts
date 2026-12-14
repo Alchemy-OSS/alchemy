@@ -318,8 +318,8 @@ describe("misc helpers", () => {
 			expect(plan.supportedGames.length).toBeGreaterThan(0);
 		}
 		expect(catalog.games).toHaveLength(OFFERED_GAME_LIST.length);
-		// Twelve games plus the forty-seven passed community templates.
-		expect(catalog.games).toHaveLength(59);
+		// Twelve games plus the sixty-five passed community templates.
+		expect(catalog.games).toHaveLength(77);
 	});
 
 	test("alchemy output parsing and ANSI stripping", () => {

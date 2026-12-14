@@ -1,0 +1,196 @@
+/*
+ * Theme of the Nuclear Option page: hazy archipelago blue, sea grey and
+ * runway concrete, with a navy accent by day and afterburner orange by night.
+ * Day is a bright haze over the island air base, night the same base with
+ * its runway lit, HUD green in the sky and the far blast glowing.
+ */
+
+html:has([data-game-page="nuclear-option"]),
+[data-game-card="nuclear-option"] {
+	--background: #f2f4f5;
+	--foreground: #121619;
+	--card: #e7ebed;
+	--card-foreground: #121619;
+	--popover: #f2f4f5;
+	--popover-foreground: #121619;
+	--primary: #24497a;
+	--primary-foreground: #ffffff;
+	--secondary: #dfe4e8;
+	--secondary-foreground: #121619;
+	--muted: #e3e8eb;
+	--muted-foreground: #50595f;
+	--accent: #dae0e5;
+	--accent-foreground: #121619;
+	--border: #cbd3d9;
+	--input: #b8c2ca;
+	--ring: #24497a;
+}
+html.dark:has([data-game-page="nuclear-option"]),
+.dark [data-game-card="nuclear-option"] {
+	--background: #090c0f;
+	--foreground: #e8ecef;
+	--card: #12171c;
+	--card-foreground: #e8ecef;
+	--popover: #12171c;
+	--popover-foreground: #e8ecef;
+	--primary: #ffa64d;
+	--primary-foreground: #1f1003;
+	--secondary: #1a2026;
+	--secondary-foreground: #e8ecef;
+	--muted: #161c22;
+	--muted-foreground: #9aa5ae;
+	--accent: #1e252c;
+	--accent-foreground: #e8ecef;
+	--border: #262e36;
+	--input: #323c46;
+	--ring: #ffa64d;
+}
+
+[data-game-theme="nuclear-option"] {
+	--game-display:
+		var(--font-game-nuclear-option), var(--font-geist-sans, ui-sans-serif),
+		system-ui, sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#ebeff2 40%,
+		#dbe4ea 64%,
+		#c8d6e0 84%,
+		#b9cad6 100%
+	);
+
+	--nuclear-option-star: transparent;
+	--nuclear-option-sun: #fffbef;
+	--nuclear-option-sun-halo: rgb(255 248 228 / 0.65);
+	--nuclear-option-contrail: rgb(255 255 255 / 0.85);
+	--nuclear-option-hud: rgb(36 150 70 / 0.7);
+	--nuclear-option-far: #b2c2ce;
+	--nuclear-option-blast: #ddd6ca;
+	--nuclear-option-blast-ring: rgb(255 255 255 / 0.7);
+	--nuclear-option-blast-glow: rgb(255 220 180 / 0.45);
+	--nuclear-option-sea: #7898b0;
+	--nuclear-option-sea-light: rgb(220 234 244 / 0.55);
+	--nuclear-option-wake: rgb(255 255 255 / 0.8);
+	--nuclear-option-ship: #56616c;
+	--nuclear-option-ship-light: #e4e8ea;
+	--nuclear-option-cliff: #7a6f58;
+	--nuclear-option-island: #7f8d62;
+	--nuclear-option-shelter: #b8b4a8;
+	--nuclear-option-shelter-dark: #6f6c64;
+	--nuclear-option-tower: #d4d1c7;
+	--nuclear-option-tower-dark: #8f8b80;
+	--nuclear-option-glass: #3f5f75;
+	--nuclear-option-beacon: #d8352a;
+	--nuclear-option-dome: #f3f2ec;
+	--nuclear-option-dome-shade: #cfcdc4;
+	--nuclear-option-runway: #a9a69c;
+	--nuclear-option-runway-mark: #f5f3ec;
+	--nuclear-option-runway-light: #a9a69c;
+	--nuclear-option-jet: #59636e;
+	--nuclear-option-jet-dark: #3b434c;
+	--nuclear-option-burner: #ff9a3c;
+	--nuclear-option-burner-core: #fff1c2;
+	--nuclear-option-front: #2b2f26;
+	--nuclear-option-sock: #e8601c;
+	--nuclear-option-sock-band: #f6f2ea;
+}
+.dark [data-game-theme="nuclear-option"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0b1015 40%,
+		#0f1720 64%,
+		#16202c 84%,
+		#1d2a38 100%
+	);
+
+	--nuclear-option-star: #e4eaf0;
+	--nuclear-option-sun: #dfe6ee;
+	--nuclear-option-sun-halo: rgb(200 215 235 / 0.1);
+	--nuclear-option-contrail: rgb(200 220 255 / 0.18);
+	--nuclear-option-hud: #5dff8f;
+	--nuclear-option-far: #142130;
+	--nuclear-option-blast: #6a3a22;
+	--nuclear-option-blast-ring: rgb(255 170 90 / 0.6);
+	--nuclear-option-blast-glow: rgb(255 140 60 / 0.4);
+	--nuclear-option-sea: #0f1b27;
+	--nuclear-option-sea-light: rgb(120 160 200 / 0.14);
+	--nuclear-option-wake: rgb(200 220 240 / 0.3);
+	--nuclear-option-ship: #070b10;
+	--nuclear-option-ship-light: #ff4a3c;
+	--nuclear-option-cliff: #161812;
+	--nuclear-option-island: #1c2318;
+	--nuclear-option-shelter: #2e3034;
+	--nuclear-option-shelter-dark: #ffb24a;
+	--nuclear-option-tower: #2a2d31;
+	--nuclear-option-tower-dark: #1a1c1f;
+	--nuclear-option-glass: #ffd27a;
+	--nuclear-option-beacon: #ff4a3c;
+	--nuclear-option-dome: #3c424a;
+	--nuclear-option-dome-shade: #2a2f35;
+	--nuclear-option-runway: #26282b;
+	--nuclear-option-runway-mark: #6a6d70;
+	--nuclear-option-runway-light: #ffb24a;
+	--nuclear-option-jet: #2a323b;
+	--nuclear-option-jet-dark: #1a2027;
+	--nuclear-option-burner: #ff8c2a;
+	--nuclear-option-burner-core: #fff0c0;
+	--nuclear-option-front: #050706;
+	--nuclear-option-sock: #ff7a2a;
+	--nuclear-option-sock-band: #d9d2c8;
+}
+
+[data-game-theme="nuclear-option"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.02;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+
+/* A cockpit panel switch: cut corners, a HUD green edge and a lit top. */
+[data-game-theme="nuclear-option"] .game-button {
+	padding-inline: 2rem;
+	font-family: var(--game-display);
+	font-size: 17px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	border-radius: 0;
+	box-shadow:
+		inset 6px 0 0 var(--nuclear-option-hud),
+		inset 0 2px 0 rgb(255 255 255 / 0.22),
+		inset 0 -4px 0 color-mix(in oklch, var(--primary) 60%, black);
+	clip-path: polygon(
+		0 0,
+		calc(100% - 12px) 0,
+		100% 12px,
+		100% 100%,
+		12px 100%,
+		0 calc(100% - 12px)
+	);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="nuclear-option"] .game-button:active {
+	box-shadow:
+		inset 6px 0 0 var(--nuclear-option-hud),
+		inset 0 -1px 0 color-mix(in oklch, var(--primary) 60%, black),
+		inset 0 3px 0 rgb(0 0 0 / 0.2);
+	transform: translateY(2px);
+}
+
+/* A pitch ladder rung: two bars with the flight path marker between. */
+[data-game-theme="nuclear-option"] .game-rule {
+	width: 112px;
+	height: 8px;
+	background: linear-gradient(
+		to right,
+		var(--primary) 0 40%,
+		transparent 40% 45%,
+		var(--nuclear-option-hud) 45% 55%,
+		transparent 55% 60%,
+		var(--primary) 60% 100%
+	);
+}

@@ -11,6 +11,7 @@ import { TOAST_MOBILE_OFFSET, TOAST_OFFSET } from "@/lib/toast-offset";
 
 import { BuildWatcher } from "./build-watcher";
 import { ErrorReporter } from "./error-reporter";
+import { PageResync } from "./page-resync";
 import { SiteSkullet } from "./skullet";
 import { ThemeProvider } from "./theme-provider";
 
@@ -44,6 +45,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 					<AppToaster />
 					<BuildWatcher />
 					<ErrorReporter />
+					<PageResync />
 				</TooltipProvider>
 			</QueryClientProvider>
 		</ThemeProvider>
