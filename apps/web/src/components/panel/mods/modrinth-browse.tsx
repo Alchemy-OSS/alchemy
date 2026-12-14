@@ -72,7 +72,11 @@ const readSort = oneOf<ModSort>(ModSortSchema.options, "relevance");
  */
 export function useSearchPaging(resetKey = "", sortParam = "sort") {
 	const [text, setText] = useState("");
-	const [sort, setSort] = useUrlParam<ModSort>(sortParam, readSort, "relevance");
+	const [sort, setSort] = useUrlParam<ModSort>(
+		sortParam,
+		readSort,
+		"relevance"
+	);
 	const [offset, setOffset] = useState(0);
 	const query = useDebounced(text.trim(), SEARCH_DEBOUNCE_MS);
 

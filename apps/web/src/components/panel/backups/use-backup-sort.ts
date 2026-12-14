@@ -30,7 +30,8 @@ export function useBackupSort(): readonly [
 	const [param, setParam] = useUrlParam("sort", readSort, DEFAULT_PARAM);
 	const sort = useMemo(() => parseBackupSort(param), [param]);
 	const onSort = useCallback(
-		(key: BackupSortKey) => setParam(backupSortParam(nextBackupSort(sort, key))),
+		(key: BackupSortKey) =>
+			setParam(backupSortParam(nextBackupSort(sort, key))),
 		[setParam, sort]
 	);
 	return [sort, onSort] as const;

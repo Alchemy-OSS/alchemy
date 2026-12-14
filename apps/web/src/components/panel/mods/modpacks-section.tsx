@@ -38,8 +38,8 @@ import {
 } from "@/lib/panel/modpacks";
 import { formatCount } from "@/lib/panel/mods";
 import { panelKeys } from "@/lib/panel/queries";
-import { useFeatures } from "@/lib/use-billing";
 import { oneOf } from "@/lib/url-param";
+import { useFeatures } from "@/lib/use-billing";
 import { useDebounced } from "@/lib/use-debounced";
 import { useUrlParam } from "@/lib/use-url-param";
 
@@ -51,7 +51,10 @@ const PAGE_SIZE = 12;
 const DEBOUNCE_MS = 300;
 
 /** The source tab lives in the address (`?pack-source=ftb`) for Back and reload. */
-const readSource = oneOf<ModpackSource>(ModpackSourceSchema.options, "modrinth");
+const readSource = oneOf<ModpackSource>(
+	ModpackSourceSchema.options,
+	"modrinth"
+);
 
 function PackIcon({ hit }: { hit: ModpackHit }) {
 	if (hit.iconUrl) {
@@ -139,7 +142,11 @@ export function ModpacksSection() {
 	const { server, game, can } = usePanel();
 	const features = useFeatures();
 	const sources = modpackSources(features);
-	const [picked, setSource] = useUrlParam("pack-source", readSource, "modrinth");
+	const [picked, setSource] = useUrlParam(
+		"pack-source",
+		readSource,
+		"modrinth"
+	);
 	const source = sources.includes(picked) ? picked : "modrinth";
 	const [text, setText] = useState("");
 	const [offset, setOffset] = useState(0);

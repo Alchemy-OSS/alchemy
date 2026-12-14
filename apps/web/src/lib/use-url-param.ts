@@ -39,7 +39,9 @@ export function useUrlParam<T extends string>(
 	const setValue = useCallback(
 		(next: T) => {
 			const { hash, pathname, search: now } = window.location;
-			replaceAddress(`${pathname}${searchWith(now, name, next, fallback)}${hash}`);
+			replaceAddress(
+				`${pathname}${searchWith(now, name, next, fallback)}${hash}`
+			);
 		},
 		[fallback, name]
 	);
