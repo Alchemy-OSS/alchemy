@@ -9,35 +9,38 @@
  * changes.
  */
 @media (width < 48rem) {
+  /* biome-ignore-start lint/complexity/noImportantStyles: Base UI places the positioner with inline styles; these win over them on a phone. */
   :where([data-side]):has(> [class*="animate-fd-popover-in"]) {
     --drawer-gap: 0.5rem;
     position: fixed !important;
     inset: auto var(--drawer-gap)
       calc(var(--drawer-gap) + env(safe-area-inset-bottom, 0px)) !important;
-    transform: none !important;
     width: auto !important;
     max-width: none !important;
+    transform: none !important;
   }
+  /* biome-ignore-end lint/complexity/noImportantStyles: Base UI places the positioner with inline styles; these win over them on a phone. */
 
+  /* Unlayered, so these beat Fumadocs' Tailwind classes. */
   [class*="animate-fd-popover-in"] {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    max-height: 50dvh !important;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    max-height: 50dvh;
     overscroll-behavior: contain;
-    background-color: var(--color-fd-popover) !important;
-    transform-origin: bottom center !important;
+    background-color: var(--color-fd-popover);
+    transform-origin: bottom center;
     /* The page behind dims as it does under the main site's drawers. */
     box-shadow:
       0 0 0 100vmax rgb(0 0 0 / 0.1),
-      0 20px 25px -5px rgb(0 0 0 / 0.1) !important;
+      0 20px 25px -5px rgb(0 0 0 / 0.1);
   }
   [class*="animate-fd-popover-in"][data-open] {
-    animation: phone-popover-in 250ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    animation: phone-popover-in 250ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   [class*="animate-fd-popover-in"][data-closed] {
     animation: phone-popover-in 150ms cubic-bezier(0.22, 1, 0.36, 1) reverse
-      forwards !important;
+      forwards;
   }
 
   /* Rows a thumb can hit: 44px, the platform minimum. */

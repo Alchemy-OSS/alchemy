@@ -8,50 +8,53 @@
  * the screen, and its list scrolls inside it. From md up nothing changes.
  */
 @media (width < 48rem) {
+	/* biome-ignore-start lint/complexity/noImportantStyles: Base UI places the positioner with inline styles; these win over them on a phone. */
 	[data-phone-drawer="positioner"] {
 		--drawer-gap: 0.5rem;
 		position: fixed !important;
 		inset: auto var(--drawer-gap)
 			calc(var(--drawer-gap) + env(safe-area-inset-bottom, 0px)) !important;
-		transform: none !important;
 		width: auto !important;
 		min-width: 0 !important;
 		max-width: none !important;
+		transform: none !important;
 	}
+	/* biome-ignore-end lint/complexity/noImportantStyles: Base UI places the positioner with inline styles; these win over them on a phone. */
 
+	/* Unlayered, so these beat the components' Tailwind classes. */
 	[data-phone-drawer="popup"] {
-		width: 100% !important;
-		min-width: 0 !important;
-		max-width: none !important;
-		max-height: 50dvh !important;
-		overflow-y: auto !important;
+		/* Rise from below instead of growing out of the trigger. */
+		--tw-enter-translate-x: 0;
+		--tw-exit-translate-x: 0;
+		--tw-enter-translate-y: 2rem;
+		--tw-exit-translate-y: 2rem;
+		--tw-enter-scale: 1;
+		--tw-exit-scale: 1;
+		width: 100%;
+		min-width: 0;
+		max-width: none;
+		max-height: 50dvh;
+		overflow-y: auto;
 		overscroll-behavior: contain;
-		border-radius: var(--radius-xl) !important;
-		padding: 0.375rem !important;
-		transform-origin: bottom center !important;
+		border-radius: var(--radius-xl);
 		box-shadow:
 			0 20px 25px -5px rgb(0 0 0 / 0.1),
 			0 8px 10px -6px rgb(0 0 0 / 0.1);
-		/* Rise from below instead of growing out of the trigger. */
-		--tw-enter-translate-x: 0 !important;
-		--tw-exit-translate-x: 0 !important;
-		--tw-enter-translate-y: 2rem !important;
-		--tw-exit-translate-y: 2rem !important;
-		--tw-enter-scale: 1 !important;
-		--tw-exit-scale: 1 !important;
+		transform-origin: bottom center;
 	}
 
 	/* Rows a thumb can hit: 44px, the platform minimum. */
 	[data-phone-drawer="popup"]
-		:is(
-			[role="menuitem"],
-			[role="menuitemcheckbox"],
-			[role="menuitemradio"],
-			[role="option"]
-		) {
+	:is(
+		[role="menuitem"],
+		[role="menuitemcheckbox"],
+		[role="menuitemradio"],
+		[role="option"]
+	) {
 		min-height: 2.75rem;
 	}
 
+	/* The dimmer behind the card; hidden (the attribute) while it is shut. */
 	[data-phone-drawer="backdrop"] {
 		position: fixed;
 		inset: 0;
@@ -62,15 +65,8 @@
 		animation: phone-drawer-fade-in 250ms var(--ease-smooth);
 	}
 	[data-phone-drawer="backdrop"][data-closed] {
-		animation: phone-drawer-fade-in 150ms var(--ease-smooth) reverse;
 		opacity: 0;
-	}
-}
-
-/* The menu's own dimmer exists only for the phone card. */
-@media (width >= 48rem) {
-	[data-phone-drawer="backdrop"] {
-		display: none !important;
+		animation: phone-drawer-fade-in 150ms var(--ease-smooth) reverse;
 	}
 }
 
@@ -86,24 +82,27 @@
  * it does, painted over the gutters so rows slide under them cleanly.
  */
 [data-drawer-body]
-	> :is([data-slot="dialog-header"], [data-slot="alert-dialog-header"]):first-child {
+> :is(
+	[data-slot="dialog-header"],
+	[data-slot="alert-dialog-header"]
+):first-child {
 	position: sticky;
 	top: 0;
 	z-index: 10;
+	padding-right: 2rem;
 	background: var(--popover);
 	box-shadow:
 		-1.25rem 0 0 var(--popover),
 		1.25rem 0 0 var(--popover);
-	padding-right: 2rem;
 }
 [data-drawer-body]
 	> :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]) {
 	position: sticky;
 	bottom: 0;
 	z-index: 10;
-	background: var(--popover);
 	padding-block: 0.5rem 1.25rem;
 	margin-block: -0.5rem -1.25rem;
+	background: var(--popover);
 	box-shadow:
 		-1.25rem 0 0 var(--popover),
 		1.25rem 0 0 var(--popover);

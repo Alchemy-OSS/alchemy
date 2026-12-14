@@ -77,7 +77,7 @@ function DrawerCard({
 							className={cn(
 								"grid min-h-0 flex-1 gap-4 overflow-y-auto overscroll-contain p-5 pt-3",
 								bodyClassName,
-								"w-auto! max-w-none! max-h-none!"
+								"max-h-none! w-auto! max-w-none!"
 							)}
 							data-drawer-body=""
 							{...bodyProps}
