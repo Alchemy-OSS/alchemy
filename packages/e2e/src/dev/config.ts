@@ -7,9 +7,9 @@ import { REPO_ROOT } from "../stack/config";
  * `.env.example` files (API 3000, web 3001), so a contributor can also run
  * the apps by hand against the same database.
  */
-export const DEV_API_PORT = 3000;
-export const DEV_WEB_PORT = 3001;
-export const DEV_MAIL_SINK_PORT = 3999;
+export const DEV_API_PORT = 3500;
+export const DEV_WEB_PORT = 3501;
+export const DEV_MAIL_SINK_PORT = 3599;
 
 export const DEV_API_URL = `http://localhost:${DEV_API_PORT}`;
 export const DEV_WEB_URL = `http://localhost:${DEV_WEB_PORT}`;
