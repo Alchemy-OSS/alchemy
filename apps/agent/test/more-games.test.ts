@@ -313,14 +313,17 @@ describe("extra mount directories", () => {
 	afterEach(() => cleanup());
 
 	test("creates every missing segment as a real directory", async () => {
-		await prepareExtraMounts(configOf(GAMES.gmod), dir);
+		// Ownership is the root-only test below: a non-root runner cannot
+		// chown to the game's user, so this one runs without a file owner.
+		const config = configOf(GAMES.gmod, { fileOwner: "" });
+		await prepareExtraMounts(config, dir);
 		expect((await lstat(join(dir, "garrysmod"))).isDirectory()).toBe(true);
 		const data = await lstat(join(dir, "garrysmod", "data"));
 		expect(data.isDirectory()).toBe(true);
 		expect(data.isSymbolicLink()).toBe(false);
 		// A second start finds them and changes nothing.
 		await writeFile(join(dir, "garrysmod", "data", "sv.db"), "x");
-		await prepareExtraMounts(configOf(GAMES.gmod), dir);
+		await prepareExtraMounts(config, dir);
 		expect((await lstat(join(dir, "garrysmod", "data", "sv.db"))).size).toBe(1);
 	});
 
