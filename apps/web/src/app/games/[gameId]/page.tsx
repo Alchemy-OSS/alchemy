@@ -1,11 +1,7 @@
 import { getOfferedGame, OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import type { GameVariable } from "@alchemy/shared/games";
 import { optionLabel } from "@alchemy/shared/option-labels";
-import {
-	formatCents,
-	planSupportsGame,
-	SELLABLE_PLAN_LIST,
-} from "@alchemy/shared/plans";
+import { formatCents, planSupportsGame } from "@alchemy/shared/plans";
 import { buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
 import { ArrowRight, ChevronDown, Lock } from "lucide-react";
@@ -20,6 +16,7 @@ import { GamePageThemeStyle } from "@/components/marketing/game-theme/theme-styl
 import { planPlainLine } from "@/components/marketing/plain-copy";
 import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { DISPLAY_H1, Section, SHELL } from "@/components/marketing/section";
+import { OpenRegionsSeed } from "@/components/open-regions-seed";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { OtherGames } from "@/components/seo/other-games";
 import { SiteFooter } from "@/components/site-footer";
@@ -27,7 +24,7 @@ import { firstBootText } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { loadLivePrices } from "@/lib/live-prices";
 import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
-import { isRecommendedPlan } from "@/lib/plans-view";
+import { isRecommendedPlan, plansOnSale } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { gameFaq } from "@/lib/seo/faq";
 import { faqPageJsonLd, gameBreadcrumbs, gameJsonLd } from "@/lib/seo/json-ld";
@@ -93,14 +90,13 @@ export default async function GamePage({
 }: {
 	params: Promise<{ gameId: string }>;
 }) {
-	await loadLivePrices();
+	const { openLocations } = await loadLivePrices();
 	const game = getOfferedGame((await params).gameId);
 	if (!game) {
 		notFound();
 	}
-	const plans = SELLABLE_PLAN_LIST.filter((plan) =>
-		planSupportsGame(plan, game)
-	);
+	const onSale = plansOnSale();
+	const plans = onSale.filter((plan) => planSupportsGame(plan, game));
 	// The recommended plan first, then the other compatible plans by price.
 	const featured = [
 		...plans.filter((plan) => isRecommendedPlan(plan, game)),
@@ -148,6 +144,7 @@ export default async function GamePage({
 
 	return (
 		<>
+			<OpenRegionsSeed locations={openLocations} />
 			{/* A themed game recolours the whole page: see game-theme.css. */}
 			<div
 				className={theme?.fontClass}
@@ -380,7 +377,7 @@ export default async function GamePage({
 			<JsonLd
 				data={gameJsonLd({
 					game,
-					plans: SELLABLE_PLAN_LIST,
+					plans: onSale,
 					siteUrl: SITE_URL,
 				})}
 			/>

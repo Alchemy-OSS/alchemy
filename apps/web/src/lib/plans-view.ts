@@ -1,10 +1,11 @@
 import type { GameDefinition } from "@alchemy/shared/games";
 import { planInLocation } from "@alchemy/shared/location-prices";
-import { openLocationList } from "@alchemy/shared/open-locations";
+import { currentOpenLocations } from "@alchemy/shared/open-locations";
 import {
 	BASE_PRICE_ZONE,
 	formatCents,
 	getPlan,
+	LOCATION_LIST,
 	type LocationId,
 	LocationIdSchema,
 	type LocationInfo,
@@ -59,9 +60,8 @@ export function defaultPlanFor(
 	location: LocationId | null = null
 ): PlanId | null {
 	const fits = (plan: Plan) =>
-		plan.sellable &&
 		planSupportsGame(plan, game) &&
-		(location === null || planSellableIn(plan, location));
+		(location === null ? planOnSale(plan) : planSellableIn(plan, location));
 	const recommended = getPlan(game.recommendedPlan);
 	if (recommended && fits(recommended)) {
 		return recommended.id;
@@ -90,9 +90,46 @@ export function pendingServerPlan(server: {
 	return serverPlan({ ...server, planId: server.pendingPlanId ?? null });
 }
 
+/**
+ * The open regions of `open` (the installed ones by default), in location
+ * list order. Views pass the list from `useOpenRegions`, so they re-render
+ * when the live catalog changes it.
+ */
+function openInfos(open: readonly LocationId[]): LocationInfo[] {
+	return LOCATION_LIST.filter((location) => open.includes(location.id));
+}
+
+/**
+ * Whether a plan is on sale in at least one open region. A plan with no
+ * server size in any open region (Extra Large on Azure) is not shown.
+ */
+export function planOnSale(
+	plan: Plan,
+	open: readonly LocationId[] = currentOpenLocations()
+): boolean {
+	return plan.sellable && open.some((id) => planAvailableIn(plan, id));
+}
+
+/** The plans of `plans` on sale in an open region, in their order. */
+export function plansOnSale(
+	plans: readonly Plan[] = SELLABLE_PLAN_LIST,
+	open: readonly LocationId[] = currentOpenLocations()
+): Plan[] {
+	return plans.filter((plan) => planOnSale(plan, open));
+}
+
+/**
+ * The price zones as the site names them, Europe first. The "sin" zone
+ * spans Asia and Australia, so it shows as "Asia-Pacific" (its shared
+ * name stays "Singapore": Polar's products are named after it).
+ */
+export const SHOWN_ZONES: readonly PriceZone[] = PRICE_ZONE_LIST.map((zone) =>
+	zone.id === "sin" ? { ...zone, name: "Asia-Pacific" } : zone
+);
+
 /** The regions a plan can be deployed in today. */
 export function planRegions(plan: Plan): LocationInfo[] {
-	return openLocationList().filter((location) =>
+	return openInfos(currentOpenLocations()).filter((location) =>
 		planSellableIn(plan, location.id)
 	);
 }
@@ -126,9 +163,12 @@ export interface PlanZonePrice {
  * it): a zone without one is left out. `open` is false for a retired
  * plan, which is not sold anywhere.
  */
-export function planZonePrices(plan: Plan): PlanZonePrice[] {
-	const open = openLocationList();
-	return PRICE_ZONE_LIST.flatMap((zone) => {
+export function planZonePrices(
+	plan: Plan,
+	openIds: readonly LocationId[] = currentOpenLocations()
+): PlanZonePrice[] {
+	const open = openInfos(openIds);
+	const rows = SHOWN_ZONES.flatMap((zone) => {
 		const locations = open.filter(
 			(location) =>
 				zone.locations.includes(location.id) &&
@@ -150,13 +190,20 @@ export function planZonePrices(plan: Plan): PlanZonePrice[] {
 					zonePlan.priceMonthlyCents - plan.priceMonthlyCents
 				),
 				locations,
-				open: locations.some((location) => planSellableIn(plan, location.id)),
+				open: plan.sellable,
 				plan: zonePlan,
-				specNotes: zoneSpecNotes(plan, zonePlan),
+				specNotes: [] as string[],
 				zone,
 			},
 		];
 	});
+	// Specs are compared with the server Europe sells today (an Azure size
+	// once Europe is on Azure), so the Europe row itself never has a note.
+	const europe = rows.find((row) => row.zone.id === BASE_PRICE_ZONE)?.plan;
+	for (const row of rows) {
+		row.specNotes = zoneSpecNotes(europe ?? plan, row.plan);
+	}
+	return rows;
 }
 
 /**
@@ -198,8 +245,11 @@ export function zoneSpecNotes(
 }
 
 /** Where a plan can be deployed today ("Europe and United States"). */
-export function planRegionsLabel(plan: Plan): string {
-	const zones = planZonePrices(plan)
+export function planRegionsLabel(
+	plan: Plan,
+	open: readonly LocationId[] = currentOpenLocations()
+): string {
+	const zones = planZonePrices(plan, open)
 		.filter((row) => row.open)
 		.map((row) => row.zone.name);
 	return zones.length === 0 ? "Not on sale" : joinList(zones);
@@ -214,8 +264,8 @@ function joinList(items: readonly string[]): string {
 
 /** The price zones with an open location, Europe first. */
 export function openPriceZones(): PriceZone[] {
-	const open = openLocationList();
-	return PRICE_ZONE_LIST.filter((zone) =>
+	const open = openInfos(currentOpenLocations());
+	return SHOWN_ZONES.filter((zone) =>
 		open.some((location) => zone.locations.includes(location.id))
 	);
 }
@@ -226,7 +276,7 @@ export function openPriceZones(): PriceZone[] {
  * States (Ashburn, VA and Hillsboro, OR) and Singapore".
  */
 export function regionCitiesSummary(): string {
-	const open = openLocationList();
+	const open = openInfos(currentOpenLocations());
 	return joinList(
 		openPriceZones().map((zone) => {
 			const cities = open

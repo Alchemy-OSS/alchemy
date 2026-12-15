@@ -3,7 +3,6 @@ import {
 	formatCents,
 	type Plan,
 	planSupportsGame,
-	SELLABLE_PLAN_LIST,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
 import { Check, Minus } from "lucide-react";
@@ -29,6 +28,7 @@ import { PlanCards } from "@/components/marketing/plan-cards";
 import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { PriceEstimator } from "@/components/marketing/price-estimator";
 import { Section, SectionHeading } from "@/components/marketing/section";
+import { OpenRegionsSeed } from "@/components/open-regions-seed";
 import { SiteFooter } from "@/components/site-footer";
 import { PLUS_LOCAL_TAX } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
@@ -38,6 +38,7 @@ import {
 	isRecommendedPlan,
 	openPriceZones,
 	planRegionsLabel,
+	plansOnSale,
 } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { pricingFaq } from "@/lib/seo/faq";
@@ -85,8 +86,11 @@ const ROWS: Row[] = [
  * Regions as one note when every plan is sold in the same places, else a
  * "Regions" row. Read at render: the open regions follow the live catalog.
  */
-function compareRows(): { rows: Row[]; sharedRegions: string | null } {
-	const labels = new Set(SELLABLE_PLAN_LIST.map(planRegionsLabel));
+function compareRows(plans: readonly Plan[]): {
+	rows: Row[];
+	sharedRegions: string | null;
+} {
+	const labels = new Set(plans.map((plan) => planRegionsLabel(plan)));
 	const sharedRegions = labels.size === 1 ? ([...labels][0] ?? null) : null;
 	return {
 		rows: sharedRegions
@@ -96,15 +100,13 @@ function compareRows(): { rows: Row[]; sharedRegions: string | null } {
 	};
 }
 
-const COMPARE_PLANS: ComparePlan[] = SELLABLE_PLAN_LIST.map((plan) => ({
-	id: plan.id,
-	name: plan.name,
-}));
-
 /** The plan facts, then one row per game, ready for the compare table. */
-function compareTableRows(rows: readonly Row[]): CompareRow[] {
+function compareTableRows(
+	plans: readonly Plan[],
+	rows: readonly Row[]
+): CompareRow[] {
 	const facts: CompareRow[] = rows.map((row) => ({
-		cells: SELLABLE_PLAN_LIST.map((plan) => (
+		cells: plans.map((plan) => (
 			<Fragment key={plan.id}>{row.value(plan)}</Fragment>
 		)),
 		key: row.label,
@@ -124,7 +126,7 @@ function compareTableRows(rows: readonly Row[]): CompareRow[] {
 		numeric: true,
 	}));
 	const games: CompareRow[] = OFFERED_GAME_LIST.map((game) => ({
-		cells: SELLABLE_PLAN_LIST.map((plan) => {
+		cells: plans.map((plan) => {
 			const supported = planSupportsGame(plan, game);
 			return (
 				<SupportCell
@@ -153,8 +155,14 @@ function compareTableRows(rows: readonly Row[]): CompareRow[] {
 export const revalidate = 300;
 
 export default async function PricingPage() {
-	await loadLivePrices();
-	const { rows: compare, sharedRegions } = compareRows();
+	const { openLocations } = await loadLivePrices();
+	// Plans with a server size in an open region (Extra Large has none on Azure).
+	const plans = plansOnSale();
+	const comparePlans: ComparePlan[] = plans.map((plan) => ({
+		id: plan.id,
+		name: plan.name,
+	}));
+	const { rows: compare, sharedRegions } = compareRows(plans);
 	const zones = openPriceZones();
 	return (
 		<>
@@ -165,6 +173,7 @@ export default async function PricingPage() {
 					description="Pay a flat monthly price, or by the running hour."
 					title="One machine per server. No surprises."
 				/>
+				<OpenRegionsSeed locations={openLocations} />
 				<PlanCards />
 			</Section>
 
@@ -177,8 +186,8 @@ export default async function PricingPage() {
 					Compare plans
 				</h2>
 				<ComparePlansTable
-					plans={COMPARE_PLANS}
-					rows={compareTableRows(compare)}
+					plans={comparePlans}
+					rows={compareTableRows(plans, compare)}
 				/>
 				<p className="mt-4 text-[13px] text-muted-foreground">
 					{sharedRegions ? `Every plan runs in ${sharedRegions}. ` : null}
@@ -190,7 +199,7 @@ export default async function PricingPage() {
 						: null}
 					{PLUS_LOCAL_TAX}
 				</p>
-				<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
+				<PlanSpecs className="mt-3" plans={plans} />
 			</Section>
 
 			<Section className="pt-0 pb-12 sm:pt-0 sm:pb-16">
@@ -225,7 +234,7 @@ export default async function PricingPage() {
 				</h2>
 				<Faq items={PRICING_FAQ} />
 			</Section>
-			<JsonLd data={pricingJsonLd(SELLABLE_PLAN_LIST, SITE_URL)} />
+			<JsonLd data={pricingJsonLd(plans, SITE_URL)} />
 			<JsonLd data={faqPageJsonLd(PRICING_FAQ)} />
 			<SiteFooter />
 		</>

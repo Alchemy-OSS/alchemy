@@ -52,12 +52,12 @@ describe("pricing card region rows", () => {
 		expect(cardRows("spark")).toEqual([
 			["Europe", "Base price", "Base price", ""],
 			["United States", "+$23.00/mo", "+$0.036/h", "3 vCPU (Europe 2)"],
-			["Singapore", "+$15.00/mo", "+$0.02/h", ""],
+			["Asia-Pacific", "+$15.00/mo", "+$0.02/h", ""],
 		]);
 		expect(cardRows("ember")).toEqual([
 			["Europe", "Base price", "Base price", ""],
 			["United States", "+$47.00/mo", "+$0.076/h", ""],
-			["Singapore", "+$28.00/mo", "+$0.038/h", ""],
+			["Asia-Pacific", "+$28.00/mo", "+$0.038/h", ""],
 		]);
 	});
 
@@ -106,7 +106,7 @@ describe("pricing card region rows", () => {
 
 	test("the regions FAQ names every open city", () => {
 		expect(regionCitiesSummary()).toBe(
-			"Europe (Helsinki), the United States (Ashburn, VA and Hillsboro, OR) and Singapore"
+			"Europe (Helsinki), the United States (Ashburn, VA and Hillsboro, OR) and Asia-Pacific (Singapore)"
 		);
 		installOpenLocations(LAUNCH_LOCATIONS);
 		try {
@@ -157,7 +157,7 @@ describe("a server's price follows its location", () => {
 describe("plans once the US and Singapore open", () => {
 	test("a plan lists every open region", () => {
 		expect(planRegionsLabel(PLANS.colossus)).toBe(
-			"Europe, United States and Singapore"
+			"Europe, United States and Asia-Pacific"
 		);
 	});
 
@@ -191,7 +191,7 @@ describe("plans once the US and Singapore open", () => {
 
 	test("the plan step names the open regions that cost more", () => {
 		expect(planStepPriceNote(undefined, "subscription")).toBe(
-			"Prices in Europe. The United States and Singapore cost more; the next step shows each region's price."
+			"Prices in Europe. The United States and Asia-Pacific cost more; the next step shows each region's price."
 		);
 		expect(planStepPriceNote({ city: "Ashburn, VA" }, "subscription")).toBe(
 			"Prices in Ashburn, VA."

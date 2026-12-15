@@ -1,10 +1,6 @@
 "use client";
 
-import {
-	formatCents,
-	PRICE_ZONE_LIST,
-	SELLABLE_PLAN_LIST,
-} from "@alchemy/shared/plans";
+import { formatCents, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 import {
 	isPlanPausedInZone,
 	SALE_PAUSED_LABEL,
@@ -28,10 +24,12 @@ import {
 	FREE_PRICE_NOTE,
 	isFreeBilling,
 	POPULAR_PLAN_ID,
+	plansOnSale,
+	SHOWN_ZONES,
 	shortPlanName,
 } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
-import { useCatalog, useLivePrices } from "@/lib/use-billing";
+import { useCatalog, useLivePrices, useOpenRegions } from "@/lib/use-billing";
 import { useUrlParam } from "@/lib/use-url-param";
 
 import { planMemoryText } from "./plain-copy";
@@ -48,6 +46,9 @@ export function PlanCards() {
 	const free = isFreeBilling(catalog.data?.billingMode);
 	// Live prices; plans the price watch paused show as unavailable there.
 	const { salePauses } = useLivePrices();
+	// Only plans with a server size in an open region (no dead Deploy button).
+	const open = useOpenRegions();
+	const plans = plansOnSale(SELLABLE_PLAN_LIST, open);
 	const onBillingChange = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) =>
 			setBilling(readBilling(event.target.value)),
@@ -93,10 +94,15 @@ export function PlanCards() {
 				) : null}
 			</div>
 
-			<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-				{SELLABLE_PLAN_LIST.map((plan) => {
+			<div
+				className={cn(
+					"grid gap-3 sm:grid-cols-2",
+					plans.length === 3 ? "lg:grid-cols-3" : "xl:grid-cols-4"
+				)}
+			>
+				{plans.map((plan) => {
 					const popular = plan.id === POPULAR_PLAN_ID;
-					const pausedIn = PRICE_ZONE_LIST.filter((zone) =>
+					const pausedIn = SHOWN_ZONES.filter((zone) =>
 						isPlanPausedInZone(salePauses, plan.id, zone.id)
 					).map((zone) => zone.name);
 					return (
@@ -171,6 +177,7 @@ export function PlanCards() {
 							<PlanRegionPrices
 								billing={billing}
 								className="mt-6"
+								open={open}
 								plan={plan}
 							/>
 							<Link

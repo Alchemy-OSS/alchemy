@@ -6,12 +6,7 @@ import {
 	LICENSE_NAME,
 	TAGLINE,
 } from "@alchemy/shared/github";
-import {
-	formatCents,
-	getPlan,
-	SELLABLE_PLAN_LIST,
-	STATIC_IP_ADDON,
-} from "@alchemy/shared/plans";
+import { formatCents, getPlan, STATIC_IP_ADDON } from "@alchemy/shared/plans";
 import { buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -37,6 +32,7 @@ import {
 	Section,
 	SectionHeading,
 } from "@/components/marketing/section";
+import { OpenRegionsSeed } from "@/components/open-regions-seed";
 import { SiteFooter } from "@/components/site-footer";
 import {
 	AGENT_SETUP_GUIDE,
@@ -51,6 +47,7 @@ import { loadLivePrices } from "@/lib/live-prices";
 import {
 	openPriceZones,
 	POPULAR_PLAN_ID,
+	plansOnSale,
 	regionCitiesSummary,
 } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
@@ -213,11 +210,13 @@ const FAQ: FaqItem[] = [
 export const revalidate = 300;
 
 export default async function Home() {
-	await loadLivePrices();
-	const teaserPlans = SELLABLE_PLAN_LIST.slice(0, 3);
+	const { openLocations } = await loadLivePrices();
+	const onSale = plansOnSale();
+	const teaserPlans = onSale.slice(0, 3);
 
 	return (
 		<>
+			<OpenRegionsSeed locations={openLocations} />
 			<HeroDeploy>
 				<a
 					className="group mb-5 inline-flex items-center gap-1.5 rounded-sm text-muted-foreground text-sm outline-none transition-colors hover:text-foreground focus-visible:underline"
@@ -402,7 +401,7 @@ export default async function Home() {
 					className="mt-6 inline-flex items-center gap-1.5 rounded-sm font-medium text-[15px] underline-offset-4 outline-none hover:underline focus-visible:underline"
 					href={routes.pricing}
 				>
-					Compare all {SELLABLE_PLAN_LIST.length} plans
+					Compare all {onSale.length} plans
 					<ArrowRight className="size-4" />
 				</Link>
 				<PlanSpecs className="mt-4" plans={teaserPlans} />

@@ -8,11 +8,17 @@ import {
 	installCatalogPrices,
 	subscribeCatalogPrices,
 } from "@alchemy/shared/catalog-prices";
-import type { LocationId } from "@alchemy/shared/plans";
+import { currentOpenLocations } from "@alchemy/shared/open-locations";
+import {
+	type LocationId,
+	type Plan,
+	SELLABLE_PLAN_LIST,
+} from "@alchemy/shared/plans";
 import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 
 import { api } from "@/lib/api";
+import { plansOnSale } from "@/lib/plans-view";
 import { queryKeys } from "@/lib/query-keys";
 
 /** Fetch the catalog and install its live prices and sale pauses. */
@@ -48,6 +54,27 @@ export function useLivePrices(): InstalledCatalogPrices {
 		catalogPricesStamp
 	);
 	return currentCatalogPrices();
+}
+
+/**
+ * The open regions, as installed from the live catalog; re-renders when a
+ * catalog load changes them. Pass the list on to the region helpers
+ * (`planZonePrices`, `plansOnSale`): React Compiler keeps a computed value
+ * until one of its inputs changes, so a helper that only reads the
+ * installed regions would keep the first answer.
+ */
+export function useOpenRegions(): readonly LocationId[] {
+	useCatalog();
+	return useSyncExternalStore(
+		subscribeCatalogPrices,
+		currentOpenLocations,
+		currentOpenLocations
+	);
+}
+
+/** The plans on sale in the live open regions (`plansOnSale`). */
+export function usePlansOnSale(): Plan[] {
+	return plansOnSale(SELLABLE_PLAN_LIST, useOpenRegions());
 }
 
 /**

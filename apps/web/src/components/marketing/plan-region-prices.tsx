@@ -1,4 +1,4 @@
-import type { Plan } from "@alchemy/shared/plans";
+import type { LocationId, Plan } from "@alchemy/shared/plans";
 import { cn } from "@alchemy/ui/lib/utils";
 
 import { LocationFlag } from "@/components/location-flag";
@@ -14,12 +14,15 @@ export function PlanRegionPrices({
 	plan,
 	billing,
 	className,
+	open,
 }: {
 	plan: Plan;
 	billing: "monthly" | "usage";
 	className?: string;
+	/** The open regions (`useOpenRegions`). */
+	open: readonly LocationId[];
 }) {
-	const rows = planZonePrices(plan);
+	const rows = planZonePrices(plan, open);
 	if (rows.length === 0) {
 		return null;
 	}
@@ -57,13 +60,20 @@ export function PlanRegionPrices({
 	);
 }
 
-/** One flag per country of a region, overlapping (Germany and Finland for Europe). */
+/**
+ * The flags of a region's first two countries, overlapping, so every row
+ * keeps the same width (Asia-Pacific spans five; its cities are in the
+ * row's tooltip and on the region step).
+ */
 function FlagStack({
 	locations,
 }: {
 	locations: readonly { flag: string; id: string }[];
 }) {
-	const flags = [...new Set(locations.map((location) => location.flag))];
+	const flags = [...new Set(locations.map((location) => location.flag))].slice(
+		0,
+		2
+	);
 	return (
 		<span className="flex w-[34px] shrink-0 items-center">
 			{flags.map((flag, i) => (

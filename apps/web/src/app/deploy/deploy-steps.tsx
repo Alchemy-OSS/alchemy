@@ -11,7 +11,6 @@ import {
 	type LocationInfo,
 	type Plan,
 	planSupportsGame,
-	SELLABLE_PLAN_LIST,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
 import {
@@ -64,7 +63,7 @@ import {
 	staticIpTitleFor,
 	withoutStaticIpNoteFor,
 } from "@/lib/static-ip";
-import { useLivePrices } from "@/lib/use-billing";
+import { useLivePrices, usePlansOnSale } from "@/lib/use-billing";
 
 import { STEP_HEADING_ID } from "./deploy-state";
 
@@ -147,9 +146,10 @@ export function StepPlan({
 }) {
 	const region = location ? LOCATIONS[location] : undefined;
 	const free = isFreeBilling(billingMode);
-	// Live prices and sale pauses (re-renders when the catalog changes them).
+	// Live prices, sale pauses and the plans on sale in the open regions.
 	const { salePauses } = useLivePrices();
-	const pick = SELLABLE_PLAN_LIST.find(
+	const plans = usePlansOnSale();
+	const pick = plans.find(
 		(plan) => isRecommendedPlan(plan, game) && planSupportsGame(plan, game)
 	);
 	return (
@@ -174,7 +174,7 @@ export function StepPlan({
 				</p>
 			) : null}
 			<div className="grid gap-2">
-				{SELLABLE_PLAN_LIST.map((base) => {
+				{plans.map((base) => {
 					// With a region chosen, its price and server; else the Europe base.
 					const plan = region ? planInLocation(base, region.id) : base;
 					const supported = planSupportsGame(plan, game);
@@ -231,7 +231,7 @@ export function StepPlan({
 			<p className="mt-3 text-[13px] text-muted-foreground">
 				{planStepPriceNote(region, billingMode)}
 			</p>
-			<PlanSpecs className="mt-3" plans={SELLABLE_PLAN_LIST} />
+			<PlanSpecs className="mt-3" plans={plans} />
 		</fieldset>
 	);
 }

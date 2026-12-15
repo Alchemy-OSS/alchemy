@@ -10,7 +10,8 @@ import { cn } from "@alchemy/ui/lib/utils";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
-import { planRegionsLabel, shortPlanName } from "@/lib/plans-view";
+import { planRegionsLabel, plansOnSale, shortPlanName } from "@/lib/plans-view";
+import { useOpenRegions } from "@/lib/use-billing";
 
 import { PLAN_SPECS, PLAN_SPECS_NOTES } from "./plain-copy";
 
@@ -21,21 +22,24 @@ import { PLAN_SPECS, PLAN_SPECS_NOTES } from "./plain-copy";
  * A table when there is room, one block per plan when there is not.
  */
 export function PlanSpecs({
-	plans,
+	plans: given,
 	className,
 }: {
 	plans: readonly Plan[];
 	className?: string;
 }) {
 	const [open, setOpen] = useState(false);
+	const openRegions = useOpenRegions();
+	const plans = plansOnSale(given, openRegions);
 	if (plans.length === 0) {
 		return null;
 	}
-	const regions = new Set(plans.map(planRegionsLabel));
+	const regionsOf = (plan: Plan) => planRegionsLabel(plan, openRegions);
+	const regions = new Set(plans.map(regionsOf));
 	const sharedRegions = regions.size === 1 ? [...regions][0] : null;
 	const specs = sharedRegions
 		? PLAN_SPECS
-		: [...PLAN_SPECS, { label: "Location", value: planRegionsLabel }];
+		: [...PLAN_SPECS, { label: "Location", value: regionsOf }];
 	const many = plans.length > 1;
 
 	return (

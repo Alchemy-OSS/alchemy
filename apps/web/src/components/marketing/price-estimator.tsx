@@ -28,12 +28,14 @@ import {
 	readHours,
 	readSize,
 } from "@/lib/marketing-choices";
+import { plansOnSale } from "@/lib/plans-view";
 import {
 	axisTopCents,
 	breakEvenHoursPerDay,
 	HOURS_PER_DAY,
 	usageEstimate,
 } from "@/lib/price-estimate";
+import { useOpenRegions } from "@/lib/use-billing";
 import { useUrlParam } from "@/lib/use-url-param";
 import { Section } from "./section";
 
@@ -158,7 +160,12 @@ export function PriceEstimator() {
 		return () => window.clearTimeout(timer);
 	}, [draftHours, setSavedHours]);
 
-	const plan = PLANS.find((entry) => entry.size === size) ?? PLANS[0];
+	// Only plans on sale in an open region (all of them before any is known).
+	const openRegions = useOpenRegions();
+	const onSale = plansOnSale(SELLABLE_PLAN_LIST, openRegions).map((p) => p.id);
+	const shown = PLANS.filter((entry) => onSale.includes(entry.id));
+	const plans = shown.length > 0 ? shown : PLANS;
+	const plan = plans.find((entry) => entry.size === size) ?? plans[0];
 
 	const onPlanClick = useCallback(
 		(event: React.MouseEvent<HTMLButtonElement>) => {
@@ -258,7 +265,7 @@ export function PriceEstimator() {
 				<div className="min-w-0 lg:col-span-8">
 					<fieldset className="mb-6 flex flex-wrap gap-1.5">
 						<legend className="sr-only">Plan</legend>
-						{PLANS.map((entry) => (
+						{plans.map((entry) => (
 							<button
 								aria-pressed={entry.id === plan.id}
 								className={cn(
