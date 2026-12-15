@@ -75,7 +75,8 @@ export type CommandIcon =
 
 export type CommandRun =
 	| { kind: "navigate"; href: string }
-	| { kind: "external"; href: string }
+	/** A full-page load of another of our own sites (the docs), in this tab. */
+	| { kind: "site"; href: string }
 	| { action: ServerAction; kind: "action"; serverId: string };
 
 export interface CommandEntry {
@@ -404,13 +405,12 @@ export function pageEntries(options: PageOptions): CommandEntry[] {
 	);
 	if (options.docsUrl) {
 		entries.push({
-			detail: "Opens in a new tab",
 			group: "help",
 			icon: "docs",
 			id: "page:docs",
 			keywords: ["documentation", "guide", "help"],
 			label: "Docs",
-			run: { href: options.docsUrl, kind: "external" },
+			run: { href: options.docsUrl, kind: "site" },
 		});
 	}
 	return entries;

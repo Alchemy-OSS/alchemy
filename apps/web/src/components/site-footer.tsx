@@ -282,8 +282,6 @@ export async function SiteFooter() {
 								<a
 									className={UNDERLINE_LINK}
 									href={COMPANY.url}
-									rel="noopener"
-									target="_blank"
 								>
 									{COMPANY.shortName}
 								</a>

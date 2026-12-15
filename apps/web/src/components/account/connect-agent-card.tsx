@@ -45,8 +45,6 @@ export function ConnectAgentCard() {
 						<a
 							className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground"
 							href={MCP_DOCS_URL}
-							rel="noopener noreferrer"
-							target="_blank"
 						>
 							<BookOpen className="size-3" /> Agent guide
 						</a>

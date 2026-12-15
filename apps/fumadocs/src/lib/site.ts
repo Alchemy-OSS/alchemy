@@ -41,6 +41,22 @@ export function siteHref(path = "/"): string | null {
   return `${SITE_URL}${path.startsWith("/") ? "" : "/"}${path}`;
 }
 
+/**
+ * Whether a link points at the main site. Fumadocs opens every absolute URL
+ * in a new tab, but the site and its docs are one product, so links between
+ * them stay in the same tab and Back works both ways.
+ */
+export function isSiteHref(
+  href: unknown,
+  site: string | null = SITE_URL,
+): boolean {
+  if (typeof href !== "string" || !site?.length || !href.startsWith(site)) {
+    return false;
+  }
+  const rest = href.slice(site.length);
+  return rest === "" || "/?#".includes(rest.charAt(0));
+}
+
 /** Paths of the main site that the docs link to. */
 export const sitePaths = {
   brand: "/brand",

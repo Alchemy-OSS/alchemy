@@ -1,5 +1,6 @@
+import Link, { type LinkProps } from "fumadocs-core/link";
 import { Callout } from "fumadocs-ui/components/callout";
-import { Card, Cards } from "fumadocs-ui/components/card";
+import { Card, type CardProps, Cards } from "fumadocs-ui/components/card";
 import { File, Files, Folder } from "fumadocs-ui/components/files";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
@@ -29,17 +30,39 @@ import {
   StatusComponentsTable,
 } from "@/components/observability";
 import { CrashSignaturesTable, ScheduleTemplatesTable } from "@/components/v7";
+import { isSiteHref } from "@/lib/site";
+
+/** A link in a docs page. Links to the main site stay in this tab. */
+function DocsLink(props: LinkProps) {
+  return (
+    <Link
+      {...props}
+      external={isSiteHref(props.href) ? false : props.external}
+    />
+  );
+}
+
+/** A card in a docs page. Cards that open the main site stay in this tab. */
+function DocsCard(props: CardProps) {
+  return (
+    <Card
+      {...props}
+      external={isSiteHref(props.href) ? false : props.external}
+    />
+  );
+}
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
+    a: DocsLink,
     Accordion,
     Accordions,
     AnatomyFigure,
     AuditCsvColumns,
     BackupSlotsTable,
     Callout,
-    Card,
+    Card: DocsCard,
     Cards,
     CrashSignaturesTable,
     Fact,

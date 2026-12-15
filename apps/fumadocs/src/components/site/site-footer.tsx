@@ -256,8 +256,6 @@ export function SiteFooter({ className }: { className?: string }) {
                 <a
                   className={UNDERLINE_LINK}
                   href={COMPANY.url}
-                  rel="noopener"
-                  target="_blank"
                 >
                   {COMPANY.shortName}
                 </a>
