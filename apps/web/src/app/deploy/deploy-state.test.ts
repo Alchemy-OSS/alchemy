@@ -18,6 +18,7 @@ import {
 	isLocationAllowed,
 	isPlanAllowed,
 	maxReachableStep,
+	reconcileLocation,
 	withTrial,
 } from "./deploy-state";
 
@@ -196,6 +197,26 @@ describe("deploy-state", () => {
 			suggest
 		);
 		expect(closed.draft.location).toBeNull();
+	});
+
+	test("the catalog's open regions replace a closed preselected Helsinki", () => {
+		const { draft } = initialDeployState(
+			new URLSearchParams("game=cs2&plan=blaze"),
+			suggest
+		);
+		expect(draft.location).toBe("hel1");
+		installOpenLocations(["southeastasia", "malaysiawest"]);
+		try {
+			expect(reconcileLocation(draft, null).location).toBeNull();
+			expect(reconcileLocation(draft, "malaysiawest").location).toBe(
+				"malaysiawest"
+			);
+			const open = { ...draft, location: "southeastasia" as const };
+			expect(reconcileLocation(open, "malaysiawest")).toBe(open);
+		} finally {
+			installOpenLocations(LAUNCH_LOCATIONS);
+		}
+		expect(reconcileLocation(draft, null)).toBe(draft);
 	});
 
 	test("invalid URL values are dropped and the step is clamped", () => {

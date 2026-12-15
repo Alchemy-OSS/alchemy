@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { LAUNCH_LOCATIONS } from "./locations";
 import {
 	currentOpenLocations,
+	defaultOpenLocation,
 	installOpenLocations,
 	isLocationOpen,
 	OpenLocationsSchema,
@@ -114,5 +115,13 @@ describe("installed open locations", () => {
 		expect(OpenLocationsSchema.safeParse([]).success).toBe(false);
 		expect(OpenLocationsSchema.safeParse(["hel1"]).success).toBe(true);
 		expect(OpenLocationsSchema.safeParse(["mars1"]).success).toBe(false);
+	});
+});
+
+describe("defaultOpenLocation", () => {
+	test("Helsinki while open, else the first open location", () => {
+		expect(defaultOpenLocation()).toBe("hel1");
+		installOpenLocations(["southeastasia", "eastasia"]);
+		expect(defaultOpenLocation()).toBe("southeastasia");
 	});
 });

@@ -315,6 +315,24 @@ function defaultLocation(
 }
 
 /**
+ * The draft's region once the catalog (re)installs the open regions: an open
+ * one stays; a closed one (Helsinki before the catalog said otherwise) gives
+ * way to the link's region, or the default, when that is open.
+ */
+export function reconcileLocation(
+	draft: DeployDraft,
+	linked: string | null
+): DeployDraft {
+	if (draft.location && isLocationOpen(draft.location)) {
+		return draft;
+	}
+	const location =
+		initialLocation(linked, draft.planId) ??
+		defaultLocation(linked, draft.planId);
+	return location === draft.location ? draft : { ...draft, location };
+}
+
+/**
  * Restore the wizard from its search params. Invalid or incompatible values
  * are dropped, and so is a game that is not offered in public (a community
  * game, see `@alchemy/shared/game-tier`); a game without a plan gets its

@@ -13,7 +13,6 @@ import {
 	planIdsForClient,
 } from "./client-dto";
 import { CrashSummaryDtoSchema } from "./crashes";
-import { DEFAULT_LOCATION } from "./default-location";
 import { DiskLevelSchema } from "./disk";
 import { SubdomainSchema } from "./domains";
 import { GameIdSchema, isLegacyGameId } from "./games";
@@ -22,6 +21,7 @@ import {
 	NotificationEventSchema,
 	NotificationKindSchema,
 } from "./notifications";
+import { defaultOpenLocation } from "./open-locations";
 import {
 	GrantablePermissionSchema,
 	MemberRoleSchema,
@@ -448,8 +448,8 @@ export const CreateServerInputSchema = z.object({
 	 */
 	acceptEula: z.literal(true).optional(),
 	gameId: GameIdSchema,
-	/** Money review #3: absent = Helsinki (`DEFAULT_LOCATION`). */
-	location: LocationIdSchema.default(DEFAULT_LOCATION),
+	/** Absent = Helsinki while open, else the first open location. */
+	location: LocationIdSchema.default(defaultOpenLocation),
 	name: z.string().trim().min(2).max(48),
 	planId: PlanIdSchema,
 	/**

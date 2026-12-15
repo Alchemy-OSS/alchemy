@@ -193,7 +193,7 @@ describe("v5 create rules (B1, B3, B5, B6, B7, B2)", () => {
 				details: { location: "hel1", planId: "ember", reason: "sold_out" },
 			});
 			const availability = await json<{
-				plans: Record<string, string[]>;
+				plans: Record<string, (typeof PLANS)["ember"]["locations"]>;
 				source: string;
 			}>(await soldOut.request(null, "GET", "/api/plans/availability"));
 			expect(availability.source).toBe("live");

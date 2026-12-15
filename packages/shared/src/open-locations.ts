@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { BillingMode } from "./billing-mode";
+import { DEFAULT_LOCATION } from "./default-location";
 import {
 	AZURE_LOCATION_IDS,
 	BASE_PRICE_ZONE,
@@ -178,6 +179,16 @@ export function installOpenLocations(
 /** The installed open locations (Helsinki until something is installed). */
 export function currentOpenLocations(): readonly LocationId[] {
 	return installed;
+}
+
+/**
+ * The location of a create that names none: Helsinki while it is open,
+ * else the first open location (Singapore first on Azure).
+ */
+export function defaultOpenLocation(): LocationId {
+	return isLocationOpen(DEFAULT_LOCATION)
+		? DEFAULT_LOCATION
+		: (installed[0] ?? DEFAULT_LOCATION);
 }
 
 /** Whether new servers can be created in a location (and it is shown at all). */
