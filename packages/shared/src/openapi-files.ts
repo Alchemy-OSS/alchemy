@@ -129,7 +129,22 @@ export const FILE_ROUTES: readonly ApiRoute[] = [
 	route({
 		access: "files.write",
 		auth: "user",
-		body: z.object({ path: z.string(), url: z.string().url() }),
+		// Real examples, so the reference and its playground never show a
+		// made-up address such as example.com.
+		body: z.object({
+			path: z.string().meta({
+				description: "File to write, or a folder to save the file in.",
+				examples: ["plugins"],
+			}),
+			url: z
+				.string()
+				.url()
+				.meta({
+					examples: [
+						"https://github.com/EssentialsX/Essentials/releases/download/2.21.0/EssentialsX-2.21.0.jar",
+					],
+				}),
+		}),
 		method: "POST",
 		path: `${S}/files/pull`,
 		response: Ok,
