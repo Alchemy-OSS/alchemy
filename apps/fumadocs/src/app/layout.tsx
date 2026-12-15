@@ -71,9 +71,9 @@ export default async function Layout({ children }: LayoutProps<"/">) {
       <body
         className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col font-sans antialiased`}
       >
-        {/* Dark by default, like the main site. */}
+        {/* Follows the device's light or dark setting, like the main site. */}
         <RootProvider
-          theme={{ defaultTheme: "dark", disableTransitionOnChange: true }}
+          theme={{ defaultTheme: "system", disableTransitionOnChange: true }}
         >
           <GithubStarsProvider stars={githubStars}>
             {children}

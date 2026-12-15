@@ -466,7 +466,7 @@ export const ROUTE_TOOL_SPECS: readonly RouteToolSpec[] = [
 		hasBody: true,
 		idempotent: false,
 		input: {
-			"path": z.string(),
+			"path": z.string().describe("File to write, or a folder to save the file in."),
 			"serverId": serverId,
 			"url": z.url(),
 		},

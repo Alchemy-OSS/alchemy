@@ -13,8 +13,11 @@ Use GitHub's private vulnerability reporting for this repository: open the
 **Security** tab and choose **Report a vulnerability**. Only the maintainers can
 read the report.
 
-For a problem in one deployment of the platform (ours or a self-hosted one), you
-can also email the security contact that deployment publishes in its
+You can also email **security@amajor.ai**. That is the contact for the hosted
+Alchemy (alchemy.titan.tf) and for this code.
+
+For a problem in a self-hosted deployment, email the security contact that
+deployment publishes in its
 [`security.txt`](https://www.rfc-editor.org/rfc/rfc9116):
 
 ```
