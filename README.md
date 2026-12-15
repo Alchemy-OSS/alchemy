@@ -2,7 +2,7 @@
   <a href="https://alchemy.titan.tf">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/banner-dark.png" />
-      <img src=".github/banner.png" alt="The Alchemy home page: programmable game server infrastructure, with a drawing of one game server's machine, panel, firewall and world disk" width="100%" />
+      <img src=".github/banner.png" alt="Alchemy: programmable game server infrastructure, with a drawing of one server: its panel, machine, firewall, world disk, game and players" width="100%" />
     </picture>
   </a>
 </p>
