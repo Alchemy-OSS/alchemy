@@ -32,11 +32,15 @@ you spend time on it.
    runs `bun run env:generate`. Every app declares its variables in
    `.env.schema`.
 3. `bun run dev:stack` runs MongoDB, a mail inbox (http://127.0.0.1:3999/), the
-   API and the web app with the `local` provisioner, without Hetzner, Docker or
-   Polar. In a second terminal, `bun run seed` creates demo accounts and a
-   server.
+   API and the web app with the `local` provisioner, without a cloud account,
+   Docker or Polar. In a second terminal, `bun run seed` creates demo accounts
+   and a server. The panel is at http://localhost:3001 and the API at
+   http://localhost:3000.
 
-See [README.md](README.md) and [ARCHITECTURE.md](ARCHITECTURE.md) for the layout.
+`bun run seed` prints the passwords of the two demo accounts once and keeps them
+in `.dev/seed-credentials.json`. All local data lives in `.dev/`. The
+[repository map](#repository-map) below and [ARCHITECTURE.md](ARCHITECTURE.md)
+explain the layout.
 
 ## Before you open a pull request
 
@@ -49,7 +53,7 @@ bun test                    # in the package; keep every existing test green
 ```
 
 `bun run coverage` runs every unit suite with coverage and compares it with the
-committed floors; use it before larger changes while CI is unavailable.
+committed floors; use it before larger changes.
 
 Before a merge run `bun run test` at the root: every unit suite, with the
 MongoDB-backed suites (server, e2e-stack) in full through their
@@ -101,6 +105,46 @@ For `apps/fumadocs`, also run `bun run build`: the docs tables are generated fro
 - Keep pull requests focused on one change, with a description of what changed, why,
   and how you tested it.
 - Link the issue the change fixes when there is one.
-- No CI runs on this repository at the moment. Run the checks above yourself and
-  paste their result in the pull request; a maintainer runs them again before
-  merging.
+- [CI](.github/workflows/ci.yml) runs on every pull request: lint, type checks,
+  every unit suite with MongoDB, the agent suite as root, and the builds. Keep it
+  green, and run the checks above yourself first so it is.
+
+## Repository map
+
+| Path | What it is |
+| --- | --- |
+| `apps/server` | The API on Bun and Hono: accounts, REST and WebSocket, the connection hub for agents, machine provisioning, billing, schedules, alerts |
+| `apps/web` | The Next.js site: landing page, games, pricing, deploy page, server list and server panel |
+| `apps/native` | The phone app (Expo, React Native) |
+| `apps/extension` | A browser extension with a status popup and a toolbar badge |
+| `apps/agent` | The program on every game machine: runs the game in Docker, files, console, backups, players |
+| `apps/waker` | The program that answers for sleeping servers with a static address and wakes them when a player joins |
+| `apps/fumadocs` | The documentation site |
+| `packages/shared` | The contract between all of them: games, plans and prices, protocol, API types |
+| `packages/infra` | Infrastructure as code with [Alchemy](https://alchemy.run): one stack per game server, shared firewalls, the control plane |
+| `packages/email` | Email templates and sending (useSend by default) |
+| `packages/sdk`, `packages/mcp` | The TypeScript SDK and CLI, and the MCP server for AI agents (both MIT) |
+| `packages/db`, `packages/auth`, `packages/ui`, `packages/config` | Database models, sign-in setup (Better Auth, password reset, two-step sign-in), shared interface parts, shared TypeScript config |
+| `packages/e2e` | The local stack, demo data and Playwright end-to-end tests |
+| `scripts` | Operator and repository scripts: unit economics, Hetzner stock check, firewall repair, launch smoke test, image digests, backups, drift checks |
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `bun run setup` | Prepare a fresh clone: `.env` files, secrets, MongoDB binary, typed env |
+| `bun run dev:stack` and `bun run seed` | The local stack and its demo data |
+| `bun run dev` | Every app in development mode |
+| `bun run build` | Build every app |
+| `bun run check-types` | Type check every package |
+| `bun run check` and `bun run fix` | Lint and format with Ultracite (Biome) |
+| `bun test` (in a package) | That package's tests |
+| `bun run test` | Every unit suite, with the MongoDB suites in full |
+| `bun run coverage` | Every unit suite with coverage, compared with the committed floors |
+| `bun run lines:check` | Check that no source file is over 500 lines |
+| `bun run --cwd apps/fumadocs generate:openapi` | Regenerate the API reference after changing a route |
+| `bun run dev` in `apps/fumadocs` | The docs site at http://localhost:4000 |
+| `HCLOUD_TOKEN=… bun scripts/check-unit-economics.ts` | Compare plan prices with Hetzner's live prices; fails below a 10% margin |
+| `HCLOUD_TOKEN=… bun scripts/hetzner-preflight.ts` | Report sold-out server types per location |
+
+How the tests are organised: [docs/testing.md](docs/testing.md).
