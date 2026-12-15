@@ -8,7 +8,7 @@ const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 /** DNS-safe unique-ish slug, e.g. "mc-k3j9x2a1" (matches `^[a-z0-9-]{3,40}$`). */
 export function generateSlug(gameId: GameId, length = 8): string {
 	let suffix = "";
-	for (let i = 0; i < length; i++) {
+	for (let i = 0; i < length; i += 1) {
 		// randomInt is uniform over the alphabet (a byte modulo 36 is not).
 		suffix += ALPHABET[randomInt(ALPHABET.length)];
 	}
