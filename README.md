@@ -10,14 +10,13 @@
 <h1 align="center">Alchemy</h1>
 
 <p align="center">
-  Programmable game server infrastructure: build a server with one click, the API or your AI agent, and it sleeps when nobody plays, so you only pay for the hours you play.
+  Programmable game server infrastructure: build a server with one click, the API or your AI agent, and it sleeps when nobody plays.
 </p>
 
 <p align="center">
   <a href="https://github.com/Alchemy-OSS/alchemy/stargazers"><img src="https://shieldcn.dev/github/stars/Alchemy-OSS/alchemy.svg" alt="GitHub stars" /></a>&nbsp;
   <a href="https://github.com/Alchemy-OSS/alchemy/actions/workflows/ci.yml"><img src="https://shieldcn.dev/github/ci/Alchemy-OSS/alchemy.svg?workflow=ci.yml&branch=main" alt="Checks" /></a>&nbsp;
   <a href="https://alchemy.titan.tf"><img src="https://shieldcn.dev/badge/Open-Alchemy-18181B.svg?logo=lucide:rocket&logoColor=white" alt="Open Alchemy" /></a>&nbsp;
-  <a href="https://alchemy-docs.titan.tf/docs"><img src="https://shieldcn.dev/badge/Docs-alchemy--docs-0A0A0A.svg?logo=lucide:book-open&logoColor=white" alt="Docs" /></a>&nbsp;
   <a href="https://x.com/amajor_ai"><img src="https://shieldcn.dev/badge/Follow-@amajor__ai.svg?logo=x" alt="Follow @amajor_ai" /></a>&nbsp;
   <a href="./LICENSE"><img src="https://shieldcn.dev/badge/License-AGPL--3.0.svg?logo=opensourceinitiative" alt="AGPL-3.0" /></a>
 </p>
@@ -36,7 +35,7 @@ when the last player leaves.
 
 ## Get started
 
-1. **Use the hosted panel**: on [alchemy.titan.tf](https://alchemy.titan.tf), pick a game, a size and a region, and the server starts a few minutes later. Sign-ups are closed during the preview: [join the waitlist](https://alchemy.titan.tf/signup) to get an email when they open.
+1. **Use the hosted panel**: on [alchemy.titan.tf](https://alchemy.titan.tf), pick a game, a size and a region, and the panel builds the server for you. New accounts open from the [waitlist](https://alchemy.titan.tf/signup).
 2. **Try it on your computer**: with [Bun](https://bun.sh) 1.4.5 and nothing else (no cloud account, Docker or payment provider), run the whole panel against local stand-in game servers:
 
    ```bash
@@ -87,22 +86,28 @@ when the last player leaves.
 
 On a phone, the same site with a bottom tab bar:
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/phone-home-dark.jpg" />
-    <img src=".github/readme/phone-home-light.jpg" alt="The home page on a phone" width="260" />
-  </picture>
-  &nbsp;
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/phone-game-tf2-dark.jpg" />
-    <img src=".github/readme/phone-game-tf2-light.jpg" alt="The Team Fortress 2 page on a phone" width="260" />
-  </picture>
-  &nbsp;
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/phone-docs-dark.jpg" />
-    <img src=".github/readme/phone-docs-light.jpg" alt="The docs on a phone" width="260" />
-  </picture>
-</p>
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset=".github/readme/phone-home-dark.jpg" />
+        <img src=".github/readme/phone-home-light.jpg" alt="The home page on a phone" />
+      </picture>
+    </td>
+    <td width="33%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset=".github/readme/phone-game-tf2-dark.jpg" />
+        <img src=".github/readme/phone-game-tf2-light.jpg" alt="The Team Fortress 2 page on a phone" />
+      </picture>
+    </td>
+    <td width="33%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset=".github/readme/phone-docs-dark.jpg" />
+        <img src=".github/readme/phone-docs-light.jpg" alt="The docs on a phone" />
+      </picture>
+    </td>
+  </tr>
+</table>
 
 ## Games
 
@@ -161,23 +166,9 @@ Alchemy is open source under the [GNU Affero General Public License v3.0](LICENS
 Copyright (C) 2026 A Major Pte. Ltd.
 
 You may use, change and self-host it, also commercially. If you run a changed version as a service for
-other people, you must offer those users the source of your version under the same license. The license
-text decides, not this summary. See [NOTICE](NOTICE) for the copyright notice, the trademark terms and
-third-party components.
+other people, you must offer those users the source of your version under the same license. Copyright,
+trademark and third-party notices are in [NOTICE](NOTICE).
 
 The client SDK and CLI in [`packages/sdk`](packages/sdk) and the MCP server in [`packages/mcp`](packages/mcp)
 are MIT licensed ([SDK](packages/sdk/LICENSE), [MCP server](packages/mcp/LICENSE)), so programs that only
 call the API through them can keep any license.
-
-Minecraft is a trademark of Mojang Synergies AB. NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR
-ASSOCIATED WITH MOJANG OR MICROSOFT. Team Fortress 2 and Counter-Strike 2 are trademarks of Valve
-Corporation. All other game names and logos belong to their owners and are not licensed by this project.
-
-## Star History
-
-<a href="https://www.star-history.com/#Alchemy-OSS/alchemy&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Alchemy-OSS/alchemy&type=Date&theme=dark" />
-    <img alt="Star history" src="https://api.star-history.com/svg?repos=Alchemy-OSS/alchemy&type=Date" />
-  </picture>
-</a>
