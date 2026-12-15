@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test";
+import { azurePlanSize } from "@alchemy/shared/azure-sizes";
 import { PRICE_ZONES } from "@alchemy/shared/locations";
 import {
 	currentOpenLocations,
@@ -13,6 +14,7 @@ import {
 	refreshOpenLocations,
 	sellingAzureRegions,
 	zoneBillingOf,
+	zonePlansOf,
 } from "../src/services/open-locations";
 
 const catalogIds = (keys: string[]) => {
@@ -117,6 +119,54 @@ describe("open locations on the API", () => {
 		expect(
 			sellingAzureRegions({ azure: config.azure, serverCloud: "hetzner" })
 		).toBeNull();
+	});
+
+	it("SERVER_CLOUD=azure opens a zone without products for plans Azure can't sell", async () => {
+		const azurePlans = SELLABLE_PLAN_LIST.filter(
+			(plan) => azurePlanSize(plan) !== null
+		);
+		expect(azurePlans.length).toBeLessThan(SELLABLE_PLAN_LIST.length);
+		const products = Object.fromEntries(
+			azurePlans.flatMap((plan) => [
+				[plan.polarSlug, `prod_${plan.id}`],
+				[`${plan.polarSlug}-sin`, `prod_${plan.id}_sin`],
+				[`${plan.polarSlug}-us`, `prod_${plan.id}_us`],
+			])
+		);
+		const config = {
+			azure: {
+				regions: new Map(
+					["eastus", "swedencentral", "malaysiawest"].map((region) => [
+						region,
+						`subnet-${region}`,
+					])
+				),
+			} as unknown as NonNullable<AppConfig["azure"]>,
+			billingMode: "subscription" as const,
+			openPriceZones: ["sin" as const, "us" as const],
+			polarProducts: products,
+			serverCloud: "azure" as const,
+		};
+		expect(await refreshOpenLocations(config, catalogIds([]))).toEqual([
+			"malaysiawest",
+			"swedencentral",
+			"eastus",
+		]);
+		expect(zonePlansOf(config)).toEqual(azurePlans);
+		// On Hetzner every sellable plan still needs its zone product.
+		expect(
+			await refreshOpenLocations(
+				{ ...config, serverCloud: "hetzner" as const },
+				catalogIds([])
+			)
+		).toEqual(["hel1"]);
+		const usage = { ...config, billingMode: "usage" as const };
+		const azureMeters = azurePlans.map((plan) =>
+			runningMeterKey(plan.id, PRICE_ZONES.us)
+		);
+		expect(
+			zoneBillingOf(usage, new Set(azureMeters)).meteredZones
+		).toEqual(["us"]);
 	});
 
 	it("builds the billing view from the config", () => {

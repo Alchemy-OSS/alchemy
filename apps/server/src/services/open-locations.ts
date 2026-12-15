@@ -1,3 +1,4 @@
+import { azurePlanSize } from "@alchemy/shared/azure-sizes";
 import type { LocationId, PriceZoneId } from "@alchemy/shared/locations";
 import {
 	installOpenLocations,
@@ -5,7 +6,11 @@ import {
 	type ZoneBilling,
 	zoneClosedReason,
 } from "@alchemy/shared/open-locations";
-import { PRICE_ZONES, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
+import {
+	PRICE_ZONES,
+	type Plan,
+	SELLABLE_PLAN_LIST,
+} from "@alchemy/shared/plans";
 
 import type { AppConfig } from "../config";
 import { createLogger } from "../lib/logger";
@@ -34,15 +39,32 @@ export function sellingAzureRegions(
 }
 
 /**
- * The listed zones whose running meter exists for every sellable plan,
- * given the Polar catalog keys the price watch's sync recorded.
+ * The sellable plans a price zone outside Europe sells. With
+ * `SERVER_CLOUD=azure` those zones hold only Azure regions, so a plan
+ * without an Azure size (Extra Large) is never sold there and needs no
+ * zone product or meter; it must not keep the whole zone closed.
+ */
+export function zonePlansOf(
+	config: Pick<OpenLocationsConfig, "serverCloud">
+): Plan[] {
+	if (config.serverCloud !== "azure") {
+		return SELLABLE_PLAN_LIST;
+	}
+	return SELLABLE_PLAN_LIST.filter((plan) => azurePlanSize(plan) !== null);
+}
+
+/**
+ * The listed zones whose running meter exists for every plan in `plans`
+ * (default: every sellable plan), given the Polar catalog keys the price
+ * watch's sync recorded.
  */
 export function meteredZonesOf(
 	zones: readonly PriceZoneId[],
-	catalogKeys: ReadonlySet<string>
+	catalogKeys: ReadonlySet<string>,
+	plans: readonly Plan[] = SELLABLE_PLAN_LIST
 ): PriceZoneId[] {
 	return zones.filter((zone) =>
-		SELLABLE_PLAN_LIST.every((plan) =>
+		plans.every((plan) =>
 			catalogKeys.has(runningMeterKey(plan.id, PRICE_ZONES[zone]))
 		)
 	);
@@ -53,11 +75,12 @@ export function zoneBillingOf(
 	config: OpenLocationsConfig,
 	catalogKeys: ReadonlySet<string> = new Set()
 ): ZoneBilling {
+	const plans = zonePlansOf(config);
 	return {
-		meteredZones: meteredZonesOf(config.openPriceZones, catalogKeys),
+		meteredZones: meteredZonesOf(config.openPriceZones, catalogKeys, plans),
 		mode: config.billingMode,
 		openZones: config.openPriceZones,
-		planSlugs: SELLABLE_PLAN_LIST.map((plan) => plan.polarSlug),
+		planSlugs: plans.map((plan) => plan.polarSlug),
 		products: config.polarProducts,
 	};
 }
