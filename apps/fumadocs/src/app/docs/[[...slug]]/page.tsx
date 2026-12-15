@@ -14,7 +14,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/components/json-ld";
-import { getMDXComponents } from "@/components/mdx";
+import { DocsLink, getMDXComponents } from "@/components/mdx";
 import { RealmChip } from "@/components/site/realm-chip";
 import { DOCS_INDEXABLE, DOCS_URL } from "@/lib/docs-site";
 import { realmTrail } from "@/lib/realms";
@@ -129,7 +129,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
         <MDX
           components={getMDXComponents({
             // this allows you to link to other pages with relative file paths
-            a: createRelativeLink(source, page),
+            a: createRelativeLink(source, page, DocsLink),
           })}
         />
       </DocsBody>
