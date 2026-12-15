@@ -3960,7 +3960,7 @@ export interface components {
         };
         LegalVersion: string;
         /** @enum {string} */
-        LocationId: "fsn1" | "nbg1" | "hel1" | "ash" | "hil" | "sin";
+        LocationId: "fsn1" | "nbg1" | "hel1" | "ash" | "hil" | "sin" | "southeastasia" | "eastasia" | "malaysiawest" | "indonesiacentral" | "japaneast" | "centralindia" | "australiaeast" | "swedencentral" | "westeurope" | "eastus" | "northcentralus" | "westus2";
         MemberDto: {
             createdAt: string;
             email: string;

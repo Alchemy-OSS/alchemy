@@ -19,7 +19,7 @@ import {
 	type GameServerDto,
 } from "@alchemy/shared/api";
 import { LEGAL_VERSION, LegalIndexDtoSchema } from "@alchemy/shared/legal";
-import { PLANS } from "@alchemy/shared/plans";
+import { isHetznerLocation, PLANS } from "@alchemy/shared/plans";
 import mongoose from "mongoose";
 
 import { JobQueue } from "../src/provisioner/queue";
@@ -197,9 +197,9 @@ describe("v5 create rules (B1, B3, B5, B6, B7, B2)", () => {
 				source: string;
 			}>(await soldOut.request(null, "GET", "/api/plans/availability"));
 			expect(availability.source).toBe("live");
-			// Availability is raw Hetzner stock; Europe is sold in Helsinki only,
-			// so Nuremberg stock still does not make a sale (below).
-			expect(availability.plans.ember).toEqual(["nbg1"]);
+			// Raw Hetzner stock: Nuremberg stock still does not make a sale (below).
+			const stock = availability.plans.ember?.filter(isHetznerLocation);
+			expect(stock).toEqual(["nbg1"]);
 			const elsewhere = await soldOut.request(owner, "POST", "/api/servers", {
 				...CREATE,
 				location: "nbg1",

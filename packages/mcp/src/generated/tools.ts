@@ -83,7 +83,7 @@ export const ROUTE_TOOL_SPECS: readonly RouteToolSpec[] = [
 		input: {
 			"acceptEula": z.literal(true).optional(),
 			"gameId": z.enum(["minecraft-java","minecraft-bedrock","tf2","cs2","gmod","l4d2","rust","valheim","palworld","terraria","satisfactory","project-zomboid","cs16","kf2","core-keeper","css","dods","hl2dm","l4d","black-mesa","fof","insurgency","doi","7dtd","unturned","barotrauma","czero","dod","tfc","hldm","opfor","ricochet","dmc","svencoop","hldms","pvkii","bb2","quake-live","ns2","dystopia","openarena","red-eclipse","ark","avorion","vein","necesse","rising-world","mcv","iosoccer","factorio","mindustry","luanti","vintage-story","action-source","day-of-dragons","chivalry","base-defense","jabroni-brawl","warfork","aoc","arma-reforger","harsh-doorstop","nuclear-option","survive-the-nights","project-cars","xonotic","mta","openttd","urbanterror","cs2d","tes3mp","freeciv","nwn","skyrim-together","veloren","stickybots","ns2-combat"]),
-			"location": z.enum(["fsn1","nbg1","hel1","ash","hil","sin"]).optional().describe("Default \"hel1\"."),
+			"location": z.enum(["fsn1","nbg1","hel1","ash","hil","sin","southeastasia","eastasia","malaysiawest","indonesiacentral","japaneast","centralindia","australiaeast","swedencentral","westeurope","eastus","northcentralus","westus2"]).optional().describe("Default \"hel1\"."),
 			"name": z.string().min(2).max(48),
 			"planId": z.enum(["spark","ember","blaze","inferno","titan","colossus"]),
 			"variables": z.record(z.string(), z.string()).optional().describe("Default {}."),
@@ -1834,7 +1834,7 @@ export const ROUTE_TOOL_SPECS: readonly RouteToolSpec[] = [
 		input: {
 			"email": z.string().max(254),
 			"gameId": z.enum(["minecraft-java","minecraft-bedrock","tf2","cs2","gmod","l4d2","rust","valheim","palworld","terraria","satisfactory","project-zomboid","cs16","kf2","core-keeper","css","dods","hl2dm","l4d","black-mesa","fof","insurgency","doi","7dtd","unturned","barotrauma","czero","dod","tfc","hldm","opfor","ricochet","dmc","svencoop","hldms","pvkii","bb2","quake-live","ns2","dystopia","openarena","red-eclipse","ark","avorion","vein","necesse","rising-world","mcv","iosoccer","factorio","mindustry","luanti","vintage-story","action-source","day-of-dragons","chivalry","base-defense","jabroni-brawl","warfork","aoc","arma-reforger","harsh-doorstop","nuclear-option","survive-the-nights","project-cars","xonotic","mta","openttd","urbanterror","cs2d","tes3mp","freeciv","nwn","skyrim-together","veloren","stickybots","ns2-combat"]).optional(),
-			"location": z.enum(["fsn1","nbg1","hel1","ash","hil","sin"]),
+			"location": z.enum(["fsn1","nbg1","hel1","ash","hil","sin","southeastasia","eastasia","malaysiawest","indonesiacentral","japaneast","centralindia","australiaeast","swedencentral","westeurope","eastus","northcentralus","westus2"]),
 			"planId": z.enum(["spark","ember","blaze","inferno","titan","colossus"]).optional(),
 			"reason": z.enum(["sold_out","signups_paused"]),
 		},

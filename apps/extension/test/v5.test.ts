@@ -56,8 +56,8 @@ describe("contract mirrors", () => {
 
 	test("the zone table matches the shared locations", () => {
 		const shared = Object.fromEntries(
-			LOCATION_LIST.filter((location) => location.networkZone !== null).map(
-				(location) => [location.id, location.networkZone]
+			LOCATION_LIST.flatMap(({ id, networkZone }) =>
+				networkZone === null ? [] : [[id, networkZone] as const]
 			)
 		);
 		expect(LOCATION_ZONES).toEqual(shared);
