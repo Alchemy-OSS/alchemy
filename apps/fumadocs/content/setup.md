@@ -51,7 +51,7 @@ Per client snippets: /docs/ai-agents/mcp.md. For Claude Code the person can
 run this in their own terminal, with their own values:
 
 ```bash
-claude mcp add --env ALCHEMY_API_URL=https://api.example.com --env ALCHEMY_API_KEY=agc_your_key_here --transport stdio alchemy -- npx -y @amajorai/alchemy-mcp
+claude mcp add --env ALCHEMY_API_URL=%API_URL% --env ALCHEMY_API_KEY=agc_your_key_here --transport stdio alchemy -- npx -y @amajorai/alchemy-mcp
 ```
 
 The person runs it, not you, so the key never passes through the chat. Then
