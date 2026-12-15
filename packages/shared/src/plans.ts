@@ -1,9 +1,11 @@
 import { z } from "zod";
 
+import { AZURE_PLAN_SIZES } from "./azure-sizes";
 import type { GameDefinition } from "./games";
 import { HETZNER_OFFERS } from "./hetzner-offers";
 import {
-	ALL_LOCATIONS,
+	AZURE_LOCATION_IDS,
+	HETZNER_LOCATION_IDS,
 	type LocationId,
 	LocationIdSchema,
 	priceZoneOf,
@@ -61,12 +63,20 @@ export function isLegacyPlanId(id: string): id is LegacyPlanId {
 // biome-ignore lint/performance/noBarrelFile: `@alchemy/shared/plans` stays the one import for plan facts; the moved location, open-location, plan change, limits and usage sections keep their old import path.
 export {
 	ALL_LOCATIONS,
+	AZURE_LOCATION_IDS,
+	type AzureLocationId,
 	BASE_PRICE_ZONE,
 	EU_LOCATIONS,
+	HETZNER_LOCATION_IDS,
+	type HetznerLocationId,
+	hetznerAreaOf,
+	isAzureLocation,
+	isHetznerLocation,
 	LAUNCH_LOCATIONS,
 	LAUNCH_WAKER_NETWORK_ZONES,
 	LOCATION_LIST,
 	LOCATIONS,
+	type LocationCloud,
 	type LocationId,
 	LocationIdSchema,
 	type LocationInfo,
@@ -80,6 +90,7 @@ export {
 	PriceZoneIdSchema,
 	planZoneSlug,
 	priceZoneOf,
+	wakesOnConnect,
 	zoneLocationIds,
 } from "./locations";
 export {
@@ -162,8 +173,10 @@ export const SYSTEM_RESERVED_MEMORY_MB = 768;
 /**
  * A plan's Europe server facts from {@link HETZNER_OFFERS} (the single
  * source of server types, specs and traffic): the base plan is the plan
- * as sold in Europe. Every plan runs in every location, on the server
- * type Hetzner sells there.
+ * as sold in Europe. Every plan runs in every Hetzner location, on the
+ * server type Hetzner sells there, and in every Azure region when it has
+ * an Azure size (`AZURE_PLAN_SIZES`; none has 32 GB under the
+ * subscription's size policy).
  */
 function europeServer(
 	id: PlanId
@@ -176,7 +189,10 @@ function europeServer(
 		diskGb: offer.diskGb,
 		hetznerServerType: offer.serverType,
 		includedTrafficTb: offer.includedTrafficTb,
-		locations: [...ALL_LOCATIONS],
+		locations: [
+			...HETZNER_LOCATION_IDS,
+			...(AZURE_PLAN_SIZES[id] ? AZURE_LOCATION_IDS : []),
+		],
 		vcpu: offer.vcpu,
 	};
 }

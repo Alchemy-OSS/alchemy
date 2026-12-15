@@ -1,6 +1,12 @@
 import { azureNodeCustomData } from "@alchemy/infra/azure-node-boot";
 import { splitList } from "@alchemy/infra/boot-shell";
 import { nodeAgentEnv } from "@alchemy/infra/node-agent-boot";
+import { azurePlanSize, azureServerDiskGb } from "@alchemy/shared/azure-sizes";
+import {
+	isAzureLocation,
+	LocationIdSchema,
+	PLANS,
+} from "@alchemy/shared/plans";
 
 import { type AzureConfig, azureAgentBundle } from "../../config-azure";
 import {
@@ -64,17 +70,34 @@ export class AzureDriver implements ProvisionDriver {
 	}
 
 	/**
-	 * The server's node: `AZURE_VM_SIZE` in `AZURE_LOCATION`, or the size
-	 * and region an operator chose for a complimentary server.
+	 * The server's node: the size and region an operator chose for a
+	 * complimentary server; for a customer server in an Azure region
+	 * (`SERVER_CLOUD=azure`) its plan's size (`AZURE_PLAN_SIZES`) in that
+	 * region, with the plan's Volume on the OS disk; else `AZURE_VM_SIZE`
+	 * in `AZURE_LOCATION`.
 	 */
 	private spec(ctx: DriverContext): NodeSpec {
 		const { azure } = this.options;
+		const { server } = ctx;
 		const chosen =
-			ctx.server.complimentary?.provider === "azure"
-				? ctx.server.complimentary
-				: null;
-		const spec = gameServerNodeSpec(ctx.server, chosen?.size ?? azure.vmSize);
-		return chosen ? { ...spec, region: chosen.region } : spec;
+			server.complimentary?.provider === "azure" ? server.complimentary : null;
+		if (chosen) {
+			return {
+				...gameServerNodeSpec(server, chosen.size),
+				region: chosen.region,
+			};
+		}
+		const location = LocationIdSchema.safeParse(server.location);
+		const plan = PLANS[server.planId];
+		const size = plan ? azurePlanSize(plan) : null;
+		if (location.success && isAzureLocation(location.data) && plan && size) {
+			return {
+				...gameServerNodeSpec(server, size),
+				diskGb: azureServerDiskGb(plan.volumeGb + (server.extraStorageGb ?? 0)),
+				region: location.data,
+			};
+		}
+		return gameServerNodeSpec(server, azure.vmSize);
 	}
 
 	private bundle(): AgentBundleSource {

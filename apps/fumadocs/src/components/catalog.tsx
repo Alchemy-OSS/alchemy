@@ -77,7 +77,7 @@ export function LocationList() {
           <th>Code</th>
           <th>City</th>
           <th>Country</th>
-          <th>Network zone</th>
+          <th>Price zone</th>
         </tr>
       </thead>
       <tbody>
@@ -103,9 +103,7 @@ export function LocationList() {
               </span>
             </td>
             <td>{row.country}</td>
-            <td>
-              <code>{row.zone}</code>
-            </td>
+            <td>{row.zone}</td>
           </tr>
         ))}
       </tbody>

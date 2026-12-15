@@ -9,7 +9,7 @@ import {
 import type { GameServerDto } from "@alchemy/shared/api";
 import { HetznerServerTypesResponseSchema } from "@alchemy/shared/availability";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
-import { PLAN_LIST, PLANS } from "@alchemy/shared/plans";
+import { isHetznerLocation, PLAN_LIST, PLANS } from "@alchemy/shared/plans";
 import { vmRoundUpMinutes } from "../src/billing/usage-apply";
 import {
 	minimumShortfallCents,
@@ -278,7 +278,7 @@ describe("v5 B3 availability", () => {
 		fail.now = true;
 		const stale = await availability.availability();
 		expect(stale.source).toBe("cached");
-		expect(stale.plans.ember).toEqual(["nbg1"]);
+		expect(stale.plans.ember?.filter(isHetznerLocation)).toEqual(["nbg1"]);
 	});
 
 	test("without a token every plan location is reported (static)", async () => {

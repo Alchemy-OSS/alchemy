@@ -2,7 +2,9 @@ import { z } from "zod";
 
 import type { BillingMode } from "./billing-mode";
 import {
+	AZURE_LOCATION_IDS,
 	BASE_PRICE_ZONE,
+	isHetznerLocation,
 	LAUNCH_LOCATIONS,
 	LOCATION_LIST,
 	type LocationId,
@@ -12,6 +14,7 @@ import {
 	type PriceZoneId,
 	PriceZoneIdSchema,
 	planZoneSlug,
+	priceZoneOf,
 	zoneLocationIds,
 } from "./locations";
 
@@ -36,6 +39,11 @@ import {
  * - Subscription billing: every sellable plan also needs the zone's
  *   product in `POLAR_PRODUCTS` (`spark-sin`, `spark-us`, see
  *   `planZoneSlug`), or the zone stays closed.
+ *
+ * With `SERVER_CLOUD=azure` the Azure regions take the place of Hetzner's
+ * locations: a region the API runs servers in (`AZURE_LOCATION`,
+ * `AZURE_REGIONS`) is open while its price zone is, by the same rule
+ * (Europe always), and no Hetzner location takes new servers.
  *
  * The API decides ({@link openLocationsFor}) and installs the answer
  * ({@link installOpenLocations}); `GET /api/catalog` lists only the open
@@ -122,19 +130,36 @@ export function openPriceZones(billing: ZoneBilling): PriceZoneId[] {
 
 /**
  * The locations of a set of open price zones: the launch locations of
- * Europe (always open) and every location of the other zones listed.
+ * Europe (always open) and every Hetzner location of the other zones
+ * listed (Azure regions open only with `SERVER_CLOUD=azure`).
  */
 export function openZoneLocations(zones: readonly PriceZoneId[]): LocationId[] {
 	const others = zones.filter((zone) => zone !== BASE_PRICE_ZONE);
-	return [...LAUNCH_LOCATIONS, ...zoneLocationIds(others)];
+	return [
+		...LAUNCH_LOCATIONS,
+		...zoneLocationIds(others).filter(isHetznerLocation),
+	];
 }
 
 /**
  * The locations open for new servers under a configuration: the launch
- * locations of Europe and every location of the other open zones.
+ * locations of Europe and every location of the other open zones; with
+ * `azureRegions` (`SERVER_CLOUD=azure`: the regions the API runs servers
+ * in) the customer Azure regions among them whose price zone is open, in
+ * {@link AZURE_LOCATION_IDS} order (Singapore first).
  */
-export function openLocationsFor(billing: ZoneBilling): LocationId[] {
-	return openZoneLocations(openPriceZones(billing));
+export function openLocationsFor(
+	billing: ZoneBilling,
+	azureRegions: readonly string[] | null = null
+): LocationId[] {
+	const zones = openPriceZones(billing);
+	if (azureRegions === null) {
+		return openZoneLocations(zones);
+	}
+	return AZURE_LOCATION_IDS.filter(
+		(region) =>
+			azureRegions.includes(region) && zones.includes(priceZoneOf(region).id)
+	);
 }
 
 /** `CatalogResponse.openLocations` (optional; older APIs send none). */

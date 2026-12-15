@@ -9,6 +9,7 @@ import {
 	azureRegionLabel,
 	complimentaryLocation,
 	planForMemoryMb,
+	sortAzureRegions,
 } from "@alchemy/shared/admin-servers";
 import {
 	AVAILABILITY_CACHE_MS,
@@ -155,11 +156,13 @@ export class AdminServerCatalog {
 		return {
 			id: "azure",
 			label: ADMIN_SERVER_PROVIDER_LABELS.azure,
-			regions: [...azure.regions.keys()].map((region) => ({
-				id: region,
-				label: azureRegionLabel(region),
-				sizes: ids,
-			})),
+			regions: sortAzureRegions([...azure.regions.keys()], (id) => id).map(
+				(region) => ({
+					id: region,
+					label: azureRegionLabel(region),
+					sizes: ids,
+				})
+			),
 			sizes,
 		};
 	}

@@ -7,6 +7,11 @@ import { ComplimentaryServerDtoSchema } from "./admin-servers";
 import { ActorTypeSchema, ApiKeyDtoSchema } from "./api-keys";
 import { BackupRecordDtoSchema } from "./backups-offsite";
 import { CatalogFeaturesSchema as catalogFeaturesSchema } from "./catalog-features";
+import {
+	locationForClient,
+	membersForClient,
+	planIdsForClient,
+} from "./client-dto";
 import { CrashSummaryDtoSchema } from "./crashes";
 import { DEFAULT_LOCATION } from "./default-location";
 import { DiskLevelSchema } from "./disk";
@@ -18,12 +23,11 @@ import {
 	NotificationKindSchema,
 } from "./notifications";
 import {
-	accessWithoutMembers,
 	GrantablePermissionSchema,
 	MemberRoleSchema,
 	ServerAccessSchema,
 } from "./permissions";
-import { LocationIdSchema, legacyPlanId, PlanIdSchema } from "./plans";
+import { LocationIdSchema, PlanIdSchema } from "./plans";
 import { PlayersSnapshotSchema } from "./players";
 import {
 	EXTRA_PORTS_ENV_PATTERN,
@@ -946,6 +950,12 @@ export const CLIENT_CAPABILITIES = [
 	"games-v8",
 	/** Parses the `members` permission ("Manage members"). */
 	"members-admin",
+	/**
+	 * Parses the Azure region location ids (`southeastasia`, ...), the
+	 * locations of customer servers since `SERVER_CLOUD=azure`. See
+	 * {@link dtoForClient} and `locationVisibleToClient` (`client-dto.ts`).
+	 */
+	"regions-azure",
 ] as const;
 export const ClientCapabilitySchema = z.enum(CLIENT_CAPABILITIES);
 export type ClientCapability = z.infer<typeof ClientCapabilitySchema>;
@@ -979,49 +989,20 @@ export function parseClientCapabilities(
  * A server DTO as a client with `capabilities` can parse. Without
  * `plans-v5` (native and extension builds before v5, which parse WS
  * frames with the old `PlanIdSchema`), `planId` and `pendingPlanId` are
- * mapped through `legacyPlanId` (`colossus` → `titan`). The server MUST
- * apply this to every WS frame carrying a `GameServerDto` and SHOULD
- * apply it to REST responses.
+ * mapped through `legacyPlanId` (`colossus` → `titan`); without
+ * `regions-azure`, an Azure region `location` is mapped to the Hetzner
+ * location of the same area (`hetznerAreaOf`). The server MUST apply this
+ * to every WS frame carrying a `GameServerDto` and SHOULD apply it to
+ * REST responses.
  */
 export function dtoForClient(
 	dto: GameServerDto,
 	capabilities: ReadonlySet<ClientCapability>
 ): GameServerDto {
-	return planIdsForClient(membersForClient(dto, capabilities), capabilities);
-}
-
-/**
- * Without `members-admin`, the `members` permission is left out of
- * `access.permissions`: older clients parse permissions with a strict enum
- * and would drop the whole DTO. They only lose the Members card.
- */
-function membersForClient(
-	dto: GameServerDto,
-	capabilities: ReadonlySet<ClientCapability>
-): GameServerDto {
-	if (capabilities.has("members-admin") || !dto.access) {
-		return dto;
-	}
-	const access = accessWithoutMembers(dto.access);
-	return access === dto.access ? dto : { ...dto, access };
-}
-
-function planIdsForClient(
-	dto: GameServerDto,
-	capabilities: ReadonlySet<ClientCapability>
-): GameServerDto {
-	if (capabilities.has("plans-v5")) {
-		return dto;
-	}
-	const planId = legacyPlanId(dto.planId);
-	const pendingPlanId =
-		dto.pendingPlanId === null || dto.pendingPlanId === undefined
-			? dto.pendingPlanId
-			: legacyPlanId(dto.pendingPlanId);
-	if (planId === dto.planId && pendingPlanId === dto.pendingPlanId) {
-		return dto;
-	}
-	return { ...dto, pendingPlanId, planId };
+	return locationForClient(
+		planIdsForClient(membersForClient(dto, capabilities), capabilities),
+		capabilities
+	);
 }
 
 /**

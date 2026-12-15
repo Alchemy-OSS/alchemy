@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-
+import { azurePlanSize } from "./azure-sizes";
 import {
 	COST_ASSUMPTIONS,
 	MIN_MONTHLY_CAP_MARGIN,
@@ -13,6 +13,7 @@ import {
 } from "./economics";
 import { GAMES } from "./games";
 import { planServerTypeIn } from "./hetzner-offers";
+import { AZURE_LOCATION_IDS, HETZNER_LOCATION_IDS } from "./locations";
 import { installOpenLocations, isLocationOpen } from "./open-locations";
 import { validatePlanChange } from "./plan-change";
 import {
@@ -65,7 +66,11 @@ describe("plan locations", () => {
 			["colossus", "cpx62", "cpx62", "cpx51", "cpx51"],
 		]);
 		for (const plan of SELLABLE_PLAN_LIST) {
-			expect(plan.locations).toEqual([...ALL_LOCATIONS]);
+			// Azure regions: every plan with an Azure size (not Extra Large).
+			expect(plan.locations).toEqual([
+				...HETZNER_LOCATION_IDS,
+				...(azurePlanSize(plan) ? AZURE_LOCATION_IDS : []),
+			]);
 			expect(plan.dedicatedCpu).toBe(false);
 			for (const location of EU_LOCATIONS) {
 				expect(planServerTypeIn(plan, location)).toBe(plan.hetznerServerType);
@@ -81,10 +86,15 @@ describe("plan locations", () => {
 		}
 	});
 
-	test("planAvailableIn: every plan runs in every location", () => {
-		for (const location of ALL_LOCATIONS) {
+	test("planAvailableIn: every plan runs in every Hetzner location, plans with an Azure size in every Azure region", () => {
+		for (const location of HETZNER_LOCATION_IDS) {
 			expect(planAvailableIn(PLANS.spark, location)).toBe(true);
 			expect(planAvailableIn(PLANS.inferno, location)).toBe(true);
+		}
+		for (const location of AZURE_LOCATION_IDS) {
+			expect(planAvailableIn(PLANS.spark, location)).toBe(true);
+			expect(planAvailableIn(PLANS.blaze, location)).toBe(true);
+			expect(planAvailableIn(PLANS.colossus, location)).toBe(false);
 		}
 	});
 });
@@ -135,8 +145,13 @@ describe("price zones", () => {
 	test("only open price zones are billable: Europe until a zone is opened", () => {
 		// Existing servers in Nuremberg and Falkenstein are still billed at
 		// Europe's prices; the API refuses their plan changes as region_closed.
-		for (const location of ALL_LOCATIONS) {
+		for (const location of HETZNER_LOCATION_IDS) {
 			expect(planBillableIn(PLANS.colossus, location)).toBe(
+				priceZoneOf(location).id === "eu"
+			);
+		}
+		for (const location of AZURE_LOCATION_IDS) {
+			expect(planBillableIn(PLANS.spark, location)).toBe(
 				priceZoneOf(location).id === "eu"
 			);
 		}
@@ -152,9 +167,12 @@ describe("price zones", () => {
 	});
 
 	test("every open location is billable, so plans can move anywhere they are sold", () => {
-		installOpenLocations(ALL_LOCATIONS);
-		for (const location of ALL_LOCATIONS) {
+		installOpenLocations([...HETZNER_LOCATION_IDS, ...AZURE_LOCATION_IDS]);
+		for (const location of HETZNER_LOCATION_IDS) {
 			expect(planBillableIn(PLANS.colossus, location)).toBe(true);
+		}
+		for (const location of AZURE_LOCATION_IDS) {
+			expect(planBillableIn(PLANS.spark, location)).toBe(true);
 		}
 		expect(
 			validatePlanChange({

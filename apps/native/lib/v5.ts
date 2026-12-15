@@ -17,7 +17,11 @@ import {
 	LEGAL_VERSION,
 	type SignUpConsent,
 } from "@alchemy/shared/legal";
-import { LocationIdSchema, networkZoneOf } from "@alchemy/shared/plans";
+import {
+	LocationIdSchema,
+	networkZoneOf,
+	wakesOnConnect,
+} from "@alchemy/shared/plans";
 
 /**
  * v5 helpers for the native app: client capabilities, the Static IP
@@ -224,7 +228,10 @@ export function acceptTermsBody(consent: ConsentStatusDto | null): {
 
 function zoneOf(location: string): string | null {
 	const parsed = LocationIdSchema.safeParse(location);
-	return parsed.success ? networkZoneOf(parsed.data) : null;
+	// An Azure region has no waker: its VM keeps its own address.
+	return parsed.success && wakesOnConnect(parsed.data)
+		? networkZoneOf(parsed.data)
+		: null;
 }
 
 /**

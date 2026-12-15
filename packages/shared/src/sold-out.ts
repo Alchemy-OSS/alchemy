@@ -6,6 +6,7 @@ import {
 import { planPricesIn } from "./location-prices";
 import {
 	LOCATION_LIST,
+	LOCATIONS,
 	type LocationId,
 	type Plan,
 	planSellableIn,
@@ -38,11 +39,23 @@ export const LOCATION_COORDINATES: Readonly<
 	Record<LocationId, { lat: number; lon: number }>
 > = {
 	ash: { lat: 39.04, lon: -77.49 },
+	australiaeast: { lat: -33.87, lon: 151.21 },
+	centralindia: { lat: 18.52, lon: 73.86 },
+	eastasia: { lat: 22.32, lon: 114.17 },
+	eastus: { lat: 37.43, lon: -78.66 },
 	fsn1: { lat: 50.48, lon: 12.37 },
 	hel1: { lat: 60.17, lon: 24.94 },
 	hil: { lat: 45.52, lon: -122.99 },
+	indonesiacentral: { lat: -6.21, lon: 106.85 },
+	japaneast: { lat: 35.68, lon: 139.69 },
+	malaysiawest: { lat: 3.14, lon: 101.69 },
 	nbg1: { lat: 49.45, lon: 11.08 },
+	northcentralus: { lat: 41.88, lon: -87.63 },
 	sin: { lat: 1.35, lon: 103.82 },
+	southeastasia: { lat: 1.28, lon: 103.83 },
+	swedencentral: { lat: 60.67, lon: 17.14 },
+	westeurope: { lat: 52.37, lon: 4.9 },
+	westus2: { lat: 47.23, lon: -119.85 },
 };
 
 const EARTH_RADIUS_KM = 6371;
@@ -63,13 +76,18 @@ export function locationDistanceKm(from: LocationId, to: LocationId): number {
 }
 
 /**
- * Every other location, nearest first, with the locations of the same
- * price zone ahead of all others.
+ * Every other location of the same cloud, nearest first, with the
+ * locations of the same price zone ahead of all others. (A Hetzner
+ * location never suggests an Azure region or back: one cloud sells at a
+ * time, `SERVER_CLOUD`.)
  */
 export function nearestLocations(location: LocationId): LocationId[] {
 	const zone = priceZoneOf(location).id;
-	return LOCATION_LIST.map((entry) => entry.id)
-		.filter((other) => other !== location)
+	const { cloud } = LOCATIONS[location];
+	return LOCATION_LIST.filter(
+		(entry) => entry.id !== location && entry.cloud === cloud
+	)
+		.map((entry) => entry.id)
 		.sort((a, b) => {
 			const zoneA = priceZoneOf(a).id === zone ? 0 : 1;
 			const zoneB = priceZoneOf(b).id === zone ? 0 : 1;

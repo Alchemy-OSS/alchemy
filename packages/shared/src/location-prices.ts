@@ -1,6 +1,12 @@
+import {
+	AZURE_SIZE_SPECS,
+	azurePlanSize,
+	azureServerDiskGb,
+} from "./azure-sizes";
 import { locationPriceRatio, planOfferIn } from "./hetzner-offers";
 import {
 	BASE_PRICE_ZONE,
+	isAzureLocation,
 	type LocationId,
 	type PriceZone,
 	type PriceZoneId,
@@ -49,16 +55,31 @@ export function planPricesIn(plan: Plan, location: LocationId): PlanPrices {
 }
 
 /**
- * The plan as sold in a location: that location's prices, Hetzner server
- * type, vCPU, local disk and included traffic (memory and the Volume are
- * the same everywhere). Use it wherever a price or spec is shown, checked
- * or billed for one location.
+ * The plan as sold in a location: that location's prices, server type,
+ * vCPU, local disk and included traffic (memory and the Volume are the
+ * same everywhere). In an Azure region the server type is the plan's
+ * Azure size (`AZURE_PLAN_SIZES`) with its vCPU, and the disk its OS
+ * disk; prices and traffic are the price zone's. Use it wherever a price
+ * or spec is shown, checked or billed for one location.
  */
 export function planInLocation(plan: Plan, location: LocationId): Plan {
 	const offer = planOfferIn(plan, location);
+	const prices = planPricesIn(plan, location);
+	const size = isAzureLocation(location) ? azurePlanSize(plan) : null;
+	const azureSpec = size ? AZURE_SIZE_SPECS[size] : undefined;
+	if (size && azureSpec) {
+		return {
+			...plan,
+			...prices,
+			diskGb: azureServerDiskGb(plan.volumeGb),
+			hetznerServerType: size,
+			includedTrafficTb: offer.includedTrafficTb,
+			vcpu: azureSpec.vcpu,
+		};
+	}
 	return {
 		...plan,
-		...planPricesIn(plan, location),
+		...prices,
 		diskGb: offer.diskGb,
 		hetznerServerType: offer.serverType,
 		includedTrafficTb: offer.includedTrafficTb,

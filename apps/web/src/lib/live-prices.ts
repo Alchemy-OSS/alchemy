@@ -1,10 +1,11 @@
+import { CLIENT_CAPABILITIES_QUERY } from "@alchemy/shared/api";
 import {
 	currentCatalogPrices,
 	type InstalledCatalogPrices,
 	installCatalogPrices,
 } from "@alchemy/shared/catalog-prices";
 
-import { SERVER_URL } from "@/lib/api-request";
+import { CLIENT_CAPABILITIES, SERVER_URL } from "@/lib/api-request";
 
 /**
  * Live prices for server-rendered pages (pricing, home, game pages): the
@@ -19,10 +20,15 @@ const CATALOG_TIMEOUT_MS = 5000;
 
 export async function loadLivePrices(): Promise<InstalledCatalogPrices> {
 	try {
-		const res = await fetch(`${SERVER_URL}/api/catalog`, {
-			next: { revalidate: LIVE_PRICES_REVALIDATE_SECONDS },
-			signal: AbortSignal.timeout(CATALOG_TIMEOUT_MS),
-		});
+		// With the client's capabilities, so the catalog keeps every region
+		// and plan this build can show (Azure regions, v5 plans).
+		const res = await fetch(
+			`${SERVER_URL}/api/catalog?${CLIENT_CAPABILITIES_QUERY}=${encodeURIComponent(CLIENT_CAPABILITIES)}`,
+			{
+				next: { revalidate: LIVE_PRICES_REVALIDATE_SECONDS },
+				signal: AbortSignal.timeout(CATALOG_TIMEOUT_MS),
+			}
+		);
 		if (!res.ok) {
 			return currentCatalogPrices();
 		}

@@ -3,8 +3,10 @@ import type { CatalogAddonDto } from "@alchemy/shared/addons";
 import {
 	type CatalogFeatures,
 	CLIENT_CAPABILITIES_HEADER,
+	type ClientCapability,
 } from "@alchemy/shared/api";
 import type { BillingMode } from "@alchemy/shared/billing-mode";
+import { locationVisibleToClient } from "@alchemy/shared/client-dto";
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import type { GameDefinition } from "@alchemy/shared/games";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
@@ -209,14 +211,18 @@ export function createCatalogRoutes(deps: AppDeps) {
 				// they get neither the newer games nor their ids in `supportedGames`.
 				const games = gamesForClient(catalog.games, capabilities);
 				const gameIds = new Set<string>(games.map((game) => game.id));
+				const seen = (location: LocationId) =>
+					locationVisibleToClient(location, capabilities);
 				const plans = plansForClient(catalog.plans, capabilities)
 					.map((plan) => ({
 						...plan,
+						locations: plan.locations.filter(seen),
 						supportedGames: plan.supportedGames.filter((id) => gameIds.has(id)),
 					}))
 					.filter((plan) => plan.supportedGames.length > 0);
 				return c.json({
 					...catalog,
+					...locationsForClient(catalog, capabilities),
 					games,
 					plans,
 					// The live price book and sale pauses (optional, new).
@@ -243,4 +249,23 @@ export function createCatalogRoutes(deps: AppDeps) {
 		);
 	}
 	return app;
+}
+
+/**
+ * The catalog's locations as a client with `capabilities` parses them:
+ * clients without `regions-azure` read location ids strictly, so they get
+ * no Azure region, and no `openLocations` at all when none is left (the
+ * field needs one entry; they then keep their built-in default).
+ */
+export function locationsForClient(
+	catalog: Pick<CatalogResponse, "locations" | "openLocations">,
+	capabilities: ReadonlySet<ClientCapability>
+): Pick<CatalogResponse, "locations" | "openLocations"> {
+	const seen = (location: LocationId) =>
+		locationVisibleToClient(location, capabilities);
+	const openLocations = (catalog.openLocations ?? []).filter(seen);
+	return {
+		locations: catalog.locations.filter((location) => seen(location.id)),
+		openLocations: openLocations.length > 0 ? openLocations : undefined,
+	};
 }

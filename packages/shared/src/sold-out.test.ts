@@ -18,6 +18,12 @@ describe("sold-out alternatives", () => {
 		]);
 		expect(nearestLocations("hel1").slice(0, 2)).toEqual(["fsn1", "nbg1"]);
 		expect(nearestLocations("ash")[0]).toBe("hil");
+		// An Azure region suggests only Azure regions, Asia-Pacific first.
+		expect(nearestLocations("southeastasia").slice(0, 2)).toEqual([
+			"malaysiawest",
+			"indonesiacentral",
+		]);
+		expect(nearestLocations("southeastasia")).not.toContain("sin");
 	});
 
 	test("the next plan up here, priced there; never the same plan in a closed region", () => {

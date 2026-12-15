@@ -11,7 +11,7 @@ import { APIError } from "better-auth/api";
 import type { DrainContext } from "evlog";
 
 import { metricsRouteLabel, withClientIpHeader } from "../src/app";
-import { logDrainConfig } from "../src/config";
+import { logDrainConfig } from "../src/config-log-drain";
 import {
 	createLogDrains,
 	errorsOnly,

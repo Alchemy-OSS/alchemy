@@ -5,6 +5,7 @@ import type {
 	AdminServerSize,
 } from "@alchemy/shared/admin-servers";
 import type { GameDefinition } from "@alchemy/shared/games";
+import { LOCATIONS, LocationIdSchema } from "@alchemy/shared/locations";
 import { cn } from "@alchemy/ui/lib/utils";
 import { Cloud } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
@@ -12,6 +13,7 @@ import { useCallback, useMemo, useState } from "react";
 import { ChoiceCard } from "@/components/choice-card";
 import { GameIcon } from "@/components/game-icon";
 import { GameSearchField, NoGameMatch } from "@/components/game-search-field";
+import { LocationFlag } from "@/components/location-flag";
 import {
 	providerSummary,
 	sizePlanText,
@@ -72,7 +74,11 @@ export function ProviderPicker({
 	return (
 		<PickerGroup
 			error={error}
-			hint="Azure runs on the startup credit; Hetzner on the admin project."
+			hint={
+				providers.some((provider) => provider.id === "hetzner")
+					? "Azure runs on the startup credit; Hetzner on the admin project."
+					: "Azure runs on the startup credit."
+			}
 			title="Cloud"
 		>
 			{providers.map((provider) => (
@@ -122,7 +128,10 @@ export function RegionPicker({
 					onSelect={onSelect}
 					value={region.id}
 				>
-					<span className="font-medium text-sm">{region.label}</span>
+					<span className="flex items-center gap-1.5 font-medium text-sm">
+						<RegionFlag region={region.id} />
+						{region.label}
+					</span>
 					<span className="mt-1 text-[12px] text-muted-foreground">
 						{region.id}
 					</span>
@@ -130,6 +139,12 @@ export function RegionPicker({
 			))}
 		</PickerGroup>
 	);
+}
+
+/** The country flag of a region the site knows; nothing for others. */
+function RegionFlag({ region }: { region: string }) {
+	const id = LocationIdSchema.safeParse(region);
+	return id.success ? <LocationFlag location={LOCATIONS[id.data]} /> : null;
 }
 
 export function SizePicker({

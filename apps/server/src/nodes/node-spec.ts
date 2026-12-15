@@ -16,6 +16,8 @@ import { INTERNET_SOURCE } from "./nsg-rules";
  * plus the config's gateway sources.
  */
 export interface NodeSpec {
+	/** OS disk size in GiB; absent: the provider's default (Azure `OS_DISK_GB`). */
+	diskGb?: number;
 	/** The HTTPS front's port and who may reach it; absent or null: none. */
 	https?: HttpsInbound | null;
 	id: string;

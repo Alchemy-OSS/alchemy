@@ -118,6 +118,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		repoRoot: "/tmp",
 		resendApiKey: null,
 		runtimeSecret: platformSecrets.at(-1)?.value ?? betterAuthSecret,
+		serverCloud: "hetzner",
 		signupsPaused: false,
 		sshKeys: null,
 		stableIp: true,

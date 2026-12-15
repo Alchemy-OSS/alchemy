@@ -6,9 +6,11 @@ import {
 import type { ServerStatus } from "@alchemy/shared/api";
 import type { WakerLoad } from "@alchemy/shared/availability";
 import {
+	isHetznerLocation,
 	type LocationId,
 	LocationIdSchema,
 	networkZoneOf,
+	wakesOnConnect,
 } from "@alchemy/shared/plans";
 import { WAKER_STALE_AFTER_MS } from "@alchemy/shared/waker";
 import mongoose from "mongoose";
@@ -57,8 +59,12 @@ export function zoneLocations(location: LocationId): LocationId[] {
 	const zone = networkZoneOf(location);
 	return [
 		location,
+		// Only Hetzner locations: an Azure region has no waker (its zone just groups it).
 		...LocationIdSchema.options.filter(
-			(other) => other !== location && networkZoneOf(other) === zone
+			(other) =>
+				other !== location &&
+				isHetznerLocation(other) &&
+				networkZoneOf(other) === zone
 		),
 	];
 }
@@ -303,7 +309,8 @@ export async function resolveWakerServerId(
 	options: { onFull?: WakersFullAlert; serverId?: string | null } = {}
 ): Promise<string | null> {
 	const parsed = LocationIdSchema.safeParse(location);
-	if (!(parsed.success && config.wakerToken)) {
+	// Azure regions have no wakers: their servers keep a static IP asleep.
+	if (!(parsed.success && config.wakerToken && wakesOnConnect(parsed.data))) {
 		return null;
 	}
 	const { data } = parsed;

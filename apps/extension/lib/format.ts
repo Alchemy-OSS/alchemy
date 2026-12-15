@@ -215,19 +215,21 @@ export function sleepFooter(
 // ---------------------------------------------------------------------------
 
 /**
- * Request header and value announcing the plan ids, game ids and permissions
- * (`members`) this build parses
+ * Request header and value announcing the plan ids, game ids, permissions
+ * (`members`) and location ids (Azure regions) this build parses
  * (`CLIENT_CAPABILITIES_HEADER` / `formatClientCapabilities()` in
  * `@alchemy/shared/api`; kept local so the popup does not bundle zod, a
  * test checks they match).
  */
 export const CAPABILITIES_HEADER = "X-Alchemy-Client-Capabilities";
-export const CAPABILITIES_VALUE = "plans-v5,games-v8,members-admin";
+export const CAPABILITIES_VALUE =
+	"plans-v5,games-v8,members-admin,regions-azure";
 
 /**
  * Hetzner network zone per location (`LOCATIONS[].networkZone` in
  * `@alchemy/shared/plans`; kept local, a test checks they match). One
- * waker serves every location of its zone (v5 H5).
+ * waker serves every location of its zone (v5 H5). Azure regions have no
+ * zone: no waker serves them.
  */
 export const LOCATION_ZONES: Readonly<Record<string, string>> = {
 	ash: "us-east",

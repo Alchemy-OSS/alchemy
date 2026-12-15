@@ -19,11 +19,7 @@ import {
 	capacityLevel,
 	capacityNeededForServer,
 	HETZNER_LIMIT_ENV,
-	HetznerServerTypesResponseSchema,
-	isPlanInStock,
 	JoinWaitlistInputSchema,
-	PlanAvailabilityResponseSchema,
-	planAvailabilityFromServerTypes,
 } from "./availability";
 import {
 	COST_ASSUMPTIONS,
@@ -411,50 +407,6 @@ describe("v5 unit economics (H4)", () => {
 
 describe("v5 availability, waitlist and capacity (B3, B5, M5)", () => {
 	const now = new Date("2026-10-24T12:00:00Z");
-
-	test("stock is read from server_types locations[].available", () => {
-		const response = HetznerServerTypesResponseSchema.parse({
-			server_types: [
-				{
-					locations: [
-						{ available: true, name: "fsn1" },
-						{ available: true, name: "nbg1" },
-						{ available: false, name: "hel1" },
-					],
-					name: "cpx22",
-				},
-				{
-					locations: [
-						{
-							available: true,
-							deprecation: { unavailable_after: "2026-10-01T00:00:00Z" },
-							name: "fsn1",
-						},
-						{ name: "nbg1" },
-					],
-					name: "cpx32",
-				},
-				{
-					deprecation: { unavailable_after: "2026-09-01T00:00:00Z" },
-					locations: [{ available: true, name: "fsn1" }],
-					name: "cpx42",
-				},
-			],
-		});
-		const map = planAvailabilityFromServerTypes(response, now);
-		expect(map.spark).toEqual(["fsn1", "nbg1"]);
-		expect(map.ember).toEqual(["nbg1"]);
-		expect(map.blaze).toEqual([]);
-		expect(map.colossus).toEqual([]);
-		const dto = PlanAvailabilityResponseSchema.parse({
-			checkedAt: now.toISOString(),
-			plans: { ...map, future: ["fsn1"] },
-			source: "live",
-		});
-		expect(isPlanInStock(dto, "spark", "nbg1")).toBe(true);
-		expect(isPlanInStock(dto, "spark", "hel1")).toBe(false);
-		expect(isPlanInStock(dto, "unknown", "fsn1")).toBe(false);
-	});
 
 	test("waitlist input normalizes the email and rejects junk", () => {
 		const input = JoinWaitlistInputSchema.parse({

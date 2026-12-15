@@ -138,7 +138,7 @@ export interface VmParts {
 	boot: NodeBoot;
 	image: AzureImage;
 	nicId: string;
-	spec: Pick<NodeSpec, "id" | "kind" | "size">;
+	spec: Pick<NodeSpec, "diskGb" | "id" | "kind" | "size">;
 }
 
 /**
@@ -188,7 +188,7 @@ export function vmBody(place: AzurePlace, parts: VmParts) {
 				osDisk: {
 					createOption: "FromImage",
 					deleteOption: "Delete",
-					diskSizeGB: OS_DISK_GB,
+					diskSizeGB: Math.max(spec.diskGb ?? OS_DISK_GB, OS_DISK_GB),
 					managedDisk: { storageAccountType: "StandardSSD_LRS" },
 					name: names.osDisk,
 				},

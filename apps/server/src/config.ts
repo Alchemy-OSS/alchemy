@@ -14,21 +14,24 @@ import {
 } from "@alchemy/shared/fleet";
 import { type LegalConfig, legalConfigFromEnv } from "@alchemy/shared/legal";
 import type { PriceZoneId } from "@alchemy/shared/locations";
-import {
-	type LogDrainConfig,
-	parseLogDrains,
-} from "@alchemy/shared/observability";
+import type { LogDrainConfig } from "@alchemy/shared/observability";
 import { parseOpenZones } from "@alchemy/shared/open-locations";
 import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 
 import { type EmailConfig, parseEmailConfig } from "./config-email";
 import { parseHetznerLimits } from "./config-hetzner";
+import { logDrainConfig } from "./config-log-drain";
 import {
 	assertNodeConfig,
 	type NodeConfig,
 	parseNodeConfig,
 } from "./config-nodes";
 import { type E2eConfig, parseE2eConfig } from "./config-seams";
+import {
+	assertServerCloud,
+	type ServerCloud,
+	serverCloudOf,
+} from "./config-server-cloud";
 import { blank, splitList, truthy } from "./config-values";
 import type { CoercedEnvSchema } from "./env";
 import { loadServerBrand } from "./lib/brand";
@@ -159,6 +162,11 @@ export interface AppConfig extends EmailConfig, NodeConfig {
 	 * a rotation does not change them.
 	 */
 	runtimeSecret: string;
+	/**
+	 * SERVER_CLOUD: where customers buy servers; default `azure` with
+	 * `PROVISIONER_DRIVER=azure`, else `hetzner` (`open-locations`).
+	 */
+	serverCloud: ServerCloud;
 	/** SIGNUPS_PAUSED is exactly "1": sign-ups answer 403 (`lib/signups-paused`). */
 	signupsPaused: boolean;
 	sshKeys: string | null;
@@ -324,37 +332,6 @@ export const DEFAULT_HETZNER_RATE_LIMIT_RESERVE = 300;
 const exactlyOne = (value: unknown): boolean =>
 	String(value ?? "").trim() === "1";
 
-/**
- * v6 OBS-1: parse LOG_DRAIN. In production an unknown drain or a missing
- * drain variable fails the boot; elsewhere `warn` is told and the bad
- * entries are dropped.
- */
-export function logDrainConfig(
-	env: Record<string, string | undefined>,
-	nodeEnv: AppConfig["nodeEnv"],
-	warn: (message: string) => void = () => undefined
-): LogDrainConfig {
-	const parsed = parseLogDrains(env);
-	const problems = [
-		...parsed.unknown.map((name) => `unknown drain "${name}"`),
-		...parsed.missing.map(({ env: name, kind }) => `${kind} needs ${name}`),
-	];
-	if (problems.length === 0) {
-		return parsed;
-	}
-	const message = `LOG_DRAIN: ${problems.join("; ")}`;
-	if (nodeEnv === "production") {
-		throw new Error(message);
-	}
-	warn(message);
-	const missingKinds = new Set(parsed.missing.map(({ kind }) => kind));
-	return {
-		kinds: parsed.kinds.filter((kind) => !missingKinds.has(kind)),
-		missing: parsed.missing,
-		unknown: parsed.unknown,
-	};
-}
-
 /** Build the typed application config from the varlock-validated env. */
 export function loadConfig(env: CoercedEnvSchema): AppConfig {
 	const repoRoot = resolve(blank(env.REPO_ROOT) ?? DEFAULT_REPO_ROOT);
@@ -459,6 +436,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 			platformSecrets,
 			env.RUNTIME_SECRET_VERSION
 		),
+		serverCloud: serverCloudOf(env),
 		signupsPaused: exactlyOne(env.SIGNUPS_PAUSED),
 		sshKeys: blank(env.GS_SSH_KEYS),
 		stableIp: (process.env.GS_STABLE_IP ?? "").trim() !== "false",
@@ -485,6 +463,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		(message) => process.stderr.write(`[config] WARNING ${message}\n`)
 	);
 	assertNodeConfig(config);
+	assertServerCloud(config);
 	if (config.provisionerDriver === "alchemy" && !config.hcloudToken) {
 		throw new Error(
 			'HCLOUD_TOKEN is required when PROVISIONER_DRIVER="alchemy"'

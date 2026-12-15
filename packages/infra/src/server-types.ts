@@ -11,7 +11,12 @@
 import type { GameServerStackEnv } from "@alchemy/shared/api";
 import type { HetznerServerTypesResponse } from "@alchemy/shared/availability";
 import { planServerTypeIn } from "@alchemy/shared/hetzner-offers";
-import type { LocationId, NetworkZone, Plan } from "@alchemy/shared/plans";
+import type {
+	HetznerLocationId,
+	LocationId,
+	NetworkZone,
+	Plan,
+} from "@alchemy/shared/plans";
 
 const GB = 1024;
 
@@ -173,7 +178,7 @@ export const capacityFallbackServerTypes = (
  * waker needs ~200 MB, so the smallest type that is in stock wins.
  */
 export const WAKER_SERVER_TYPE_CANDIDATES: Readonly<
-	Record<LocationId, readonly string[]>
+	Record<HetznerLocationId, readonly string[]>
 > = {
 	ash: ["cpx11", "cpx21"],
 	fsn1: ["cx23", "cpx12", "cpx22"],
@@ -187,7 +192,9 @@ export const WAKER_SERVER_TYPE_CANDIDATES: Readonly<
  * v5 H5: the waker location of each network zone (one waker serves the
  * whole zone; `PLATFORM_WAKER_LOCATIONS=eu-central` means nbg1).
  */
-export const ZONE_WAKER_LOCATION: Readonly<Record<NetworkZone, LocationId>> = {
+export const ZONE_WAKER_LOCATION: Readonly<
+	Record<NetworkZone, HetznerLocationId>
+> = {
 	"ap-southeast": "sin",
 	"eu-central": "nbg1",
 	"us-east": "ash",

@@ -6,10 +6,12 @@ import {
 } from "@alchemy/shared/open-locations";
 import { LAUNCH_LOCATIONS, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
 
+import type { AppConfig } from "../src/config";
 import { runningMeterKey } from "../src/price-watch/polar-catalog";
 import {
 	meteredZonesOf,
 	refreshOpenLocations,
+	sellingAzureRegions,
 	zoneBillingOf,
 } from "../src/services/open-locations";
 
@@ -73,6 +75,48 @@ describe("open locations on the API", () => {
 		expect(
 			await refreshOpenLocations(config, catalogIds(runningMeters("us")))
 		).toEqual(["hel1", "ash", "hil"]);
+	});
+
+	it("SERVER_CLOUD=azure sells the Azure regions of open price zones, Singapore first", async () => {
+		const azureRegions = (...regions: string[]) =>
+			new Map(regions.map((region) => [region, `subnet-${region}`]));
+		const config = {
+			azure: {
+				regions: azureRegions(
+					"eastasia",
+					"westus2",
+					"swedencentral",
+					"southeastasia",
+					"malaysiawest",
+					"brazilsouth"
+				),
+			} as unknown as NonNullable<AppConfig["azure"]>,
+			billingMode: "disabled" as const,
+			openPriceZones: ["sin" as const],
+			polarProducts: {},
+			serverCloud: "azure" as const,
+		};
+		expect(await refreshOpenLocations(config, catalogIds([]))).toEqual([
+			"southeastasia",
+			"eastasia",
+			"malaysiawest",
+			"swedencentral",
+		]);
+		expect(
+			await refreshOpenLocations(
+				{ ...config, openPriceZones: ["sin", "us"] },
+				catalogIds([])
+			)
+		).toEqual([
+			"southeastasia",
+			"eastasia",
+			"malaysiawest",
+			"swedencentral",
+			"westus2",
+		]);
+		expect(
+			sellingAzureRegions({ azure: config.azure, serverCloud: "hetzner" })
+		).toBeNull();
 	});
 
 	it("builds the billing view from the config", () => {

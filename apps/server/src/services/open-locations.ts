@@ -17,7 +17,21 @@ const log = createLogger("open-locations");
 type OpenLocationsConfig = Pick<
 	AppConfig,
 	"billingMode" | "openPriceZones" | "polarProducts"
->;
+> &
+	Partial<Pick<AppConfig, "azure" | "serverCloud">>;
+
+/**
+ * The Azure regions customers buy in with `SERVER_CLOUD=azure`
+ * (`AZURE_LOCATION` and `AZURE_REGIONS`); null on Hetzner.
+ */
+export function sellingAzureRegions(
+	config: Pick<OpenLocationsConfig, "azure" | "serverCloud">
+): string[] | null {
+	if (config.serverCloud !== "azure") {
+		return null;
+	}
+	return config.azure ? [...config.azure.regions.keys()] : [];
+}
 
 /**
  * The listed zones whose running meter exists for every sellable plan,
@@ -79,7 +93,14 @@ export async function refreshOpenLocations(
 			});
 		}
 	}
-	const open = installOpenLocations(openLocationsFor(billing));
+	const open = installOpenLocations(
+		openLocationsFor(billing, sellingAzureRegions(config))
+	);
+	if (open.length === 0) {
+		log.error("no location is open for new servers", {
+			serverCloud: config.serverCloud,
+		});
+	}
 	log.info("open locations", { locations: open.join(",") });
 	return open;
 }

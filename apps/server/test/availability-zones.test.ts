@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { HetznerServerTypesResponseSchema } from "@alchemy/shared/availability";
-import { PLANS } from "@alchemy/shared/plans";
+import { isHetznerLocation, PLANS } from "@alchemy/shared/plans";
 
 import type { HetznerReader } from "../src/lib/hetzner-api";
 import { HetznerAvailability } from "../src/lib/hetzner-availability";
@@ -43,10 +43,9 @@ describe("availability per location (planServerTypeIn)", () => {
 		expect(await availability.inStock("ember", "ash")).toBe(true);
 		expect(await availability.inStock("ember", "hil")).toBe(false);
 		expect(await availability.inStock("ember", "nbg1")).toBe(true);
-		expect((await availability.availability()).plans.ember).toEqual([
-			"nbg1",
-			"ash",
-		]);
+		expect(
+			(await availability.availability()).plans.ember?.filter(isHetznerLocation)
+		).toEqual(["nbg1", "ash"]);
 	});
 
 	test("a fallback is another type in stock there, never the location's own", async () => {

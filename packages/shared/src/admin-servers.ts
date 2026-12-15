@@ -1,7 +1,11 @@
 import { z } from "zod";
-
+import { AZURE_SIZE_SPECS } from "./azure-sizes";
 import { GameIdSchema } from "./games";
-import type { LocationId } from "./locations";
+import {
+	AZURE_LOCATION_IDS,
+	type LocationId,
+	LocationIdSchema,
+} from "./locations";
 import type { Plan } from "./plans";
 import { SELLABLE_PLAN_LIST } from "./plans";
 
@@ -104,21 +108,8 @@ export function planForMemoryMb(memoryMb: number): Plan | null {
 	return best;
 }
 
-/** vCPU and memory of the Azure sizes an operator may allow (B-series, x64). */
-export const AZURE_SIZE_SPECS: Readonly<
-	Record<string, { memoryMb: number; vcpu: number }>
-> = {
-	Standard_B2als_v2: { memoryMb: 4096, vcpu: 2 },
-	Standard_B2as_v2: { memoryMb: 8192, vcpu: 2 },
-	Standard_B2ms: { memoryMb: 8192, vcpu: 2 },
-	Standard_B2s: { memoryMb: 4096, vcpu: 2 },
-	Standard_B4als_v2: { memoryMb: 8192, vcpu: 4 },
-	Standard_B4as_v2: { memoryMb: 16_384, vcpu: 4 },
-	Standard_B4ms: { memoryMb: 16_384, vcpu: 4 },
-	Standard_B8als_v2: { memoryMb: 16_384, vcpu: 8 },
-	Standard_B8as_v2: { memoryMb: 32_768, vcpu: 8 },
-	Standard_B8ms: { memoryMb: 32_768, vcpu: 8 },
-};
+// biome-ignore lint/performance/noBarrelFile: the size table moved to `azure-sizes.ts` (plans use it); its importers keep this path.
+export { AZURE_SIZE_SPECS } from "./azure-sizes";
 
 /**
  * vCPUs of a complimentary server's VM: the stored count, else the Azure
@@ -145,8 +136,11 @@ const AZURE_REGION_LABELS: Readonly<Record<string, string>> = {
 	eastus: "East US (Virginia)",
 	eastus2: "East US 2 (Virginia)",
 	germanywestcentral: "Germany West Central (Frankfurt)",
+	indonesiacentral: "Indonesia Central (Jakarta)",
 	japaneast: "Japan East (Tokyo)",
 	koreacentral: "Korea Central (Seoul)",
+	malaysiawest: "Malaysia West (Kuala Lumpur)",
+	northcentralus: "North Central US (Illinois)",
 	northeurope: "North Europe (Ireland)",
 	southeastasia: "Southeast Asia (Singapore)",
 	swedencentral: "Sweden Central (Gävle)",
@@ -159,6 +153,26 @@ const AZURE_REGION_LABELS: Readonly<Record<string, string>> = {
 export const azureRegionLabel = (region: string): string =>
 	AZURE_REGION_LABELS[region] ?? region;
 
+/**
+ * Azure regions in the order customers and operators see them: the
+ * regions customers can buy in ({@link AZURE_LOCATION_IDS}, Singapore
+ * first) in that order, then any other region by name.
+ */
+export function sortAzureRegions<T>(
+	items: readonly T[],
+	regionOf: (item: T) => string
+): T[] {
+	const rank = (region: string) => {
+		const index = (AZURE_LOCATION_IDS as readonly string[]).indexOf(region);
+		return index === -1 ? AZURE_LOCATION_IDS.length : index;
+	};
+	return [...items].sort((a, b) => {
+		const ra = regionOf(a);
+		const rb = regionOf(b);
+		return rank(ra) - rank(rb) || ra.localeCompare(rb);
+	});
+}
+
 /** Hetzner location of the same area as an Azure region (for location-keyed views). */
 const AZURE_REGION_AREAS: readonly [RegExp, LocationId][] = [
 	[/^(east|central|southcentral|northcentral|canada|brazil)/, "ash"],
@@ -169,8 +183,10 @@ const AZURE_REGION_AREAS: readonly [RegExp, LocationId][] = [
 
 /**
  * The `location` a complimentary server stores: the Hetzner location
- * itself, or for Azure the Hetzner location of the same area (Singapore
- * for Asia and anything unknown). The real region is in `complimentary`.
+ * itself; for Azure the region itself when it is one of the customer
+ * locations (`AZURE_LOCATION_IDS`), else the Hetzner location of the
+ * same area (Singapore for Asia and anything unknown). The real region
+ * is in `complimentary` either way.
  */
 export function complimentaryLocation(
 	provider: AdminServerProvider,
@@ -178,6 +194,10 @@ export function complimentaryLocation(
 ): LocationId {
 	if (provider === "hetzner") {
 		return region as LocationId;
+	}
+	const own = LocationIdSchema.safeParse(region);
+	if (own.success) {
+		return own.data;
 	}
 	for (const [pattern, location] of AZURE_REGION_AREAS) {
 		if (pattern.test(region)) {

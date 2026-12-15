@@ -2,22 +2,56 @@ import { z } from "zod";
 
 /**
  * Where servers run: Hetzner locations, their network zones (one waker
- * per zone) and their price zones (locations with the same Hetzner
- * prices). Runtime-independent of `plans.ts`, so the Hetzner offer table
- * (`hetzner-offers.ts`), the open-location rule (`open-locations.ts`) and
- * `plans.ts` can all build on it. `plans.ts` re-exports everything here
- * for its existing importers.
+ * per zone), the Azure regions customer servers run in since Hetzner
+ * closed the account (9 Dec 2026, `SERVER_CLOUD=azure`), and the price
+ * zones (locations billed at the same prices). Runtime-independent of
+ * `plans.ts`, so the Hetzner offer table (`hetzner-offers.ts`), the
+ * open-location rule (`open-locations.ts`) and `plans.ts` can all build on
+ * it. `plans.ts` re-exports everything here for its existing importers.
  */
 
-export const LocationIdSchema = z.enum([
+/** Hetzner locations (servers already there keep running; see `open-locations.ts`). */
+export const HETZNER_LOCATION_IDS = [
 	"fsn1",
 	"nbg1",
 	"hel1",
 	"ash",
 	"hil",
 	"sin",
+] as const;
+
+/**
+ * Azure regions a customer server can run in, as their Azure region name
+ * (the location id is the region), in the order customers see them:
+ * Singapore first, then the rest of Asia-Pacific, Europe and the US. A
+ * region takes new servers only while the API's `AZURE_REGIONS` lists it
+ * (`open-locations.ts`).
+ */
+export const AZURE_LOCATION_IDS = [
+	"southeastasia",
+	"eastasia",
+	"malaysiawest",
+	"indonesiacentral",
+	"japaneast",
+	"centralindia",
+	"australiaeast",
+	"swedencentral",
+	"westeurope",
+	"eastus",
+	"northcentralus",
+	"westus2",
+] as const;
+
+export const LocationIdSchema = z.enum([
+	...HETZNER_LOCATION_IDS,
+	...AZURE_LOCATION_IDS,
 ]);
 export type LocationId = z.infer<typeof LocationIdSchema>;
+export type HetznerLocationId = (typeof HETZNER_LOCATION_IDS)[number];
+export type AzureLocationId = (typeof AZURE_LOCATION_IDS)[number];
+
+/** The cloud a location belongs to. */
+export type LocationCloud = "azure" | "hetzner";
 
 /**
  * The EU locations: the base price zone (see {@link PRICE_ZONES}) and the
@@ -29,7 +63,7 @@ export const EU_LOCATIONS = [
 	"hel1",
 ] as const satisfies readonly LocationId[];
 
-/** Every location. */
+/** Every location, Hetzner and Azure. */
 export const ALL_LOCATIONS = LocationIdSchema.options;
 
 /**
@@ -68,16 +102,37 @@ export const LAUNCH_WAKER_NETWORK_ZONES = [
 
 export interface LocationInfo {
 	city: string;
+	/** Where the location's servers run. */
+	cloud: LocationCloud;
 	country: string;
 	flag: string;
 	id: LocationId;
-	/** v5 H5: the Hetzner network zone (one waker per zone). */
-	networkZone: NetworkZone;
+	/**
+	 * v5 H5: the Hetzner network zone (one waker per zone). Null for an
+	 * Azure region: no waker, so no wake-on-connect (the VM keeps its own
+	 * static public IP while it is deallocated).
+	 */
+	networkZone: NetworkZone | null;
 }
 
-export const LOCATIONS: Record<LocationId, LocationInfo> = {
+const azure = (
+	id: AzureLocationId,
+	city: string,
+	country: string,
+	flag: string
+): LocationInfo => ({
+	city,
+	cloud: "azure",
+	country,
+	flag,
+	id,
+	networkZone: null,
+});
+
+const HETZNER_LOCATIONS: Record<HetznerLocationId, LocationInfo> = {
 	ash: {
 		city: "Ashburn, VA",
+		cloud: "hetzner",
 		country: "USA",
 		flag: "🇺🇸",
 		id: "ash",
@@ -85,6 +140,7 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	fsn1: {
 		city: "Falkenstein",
+		cloud: "hetzner",
 		country: "Germany",
 		flag: "🇩🇪",
 		id: "fsn1",
@@ -92,6 +148,7 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	hel1: {
 		city: "Helsinki",
+		cloud: "hetzner",
 		country: "Finland",
 		flag: "🇫🇮",
 		id: "hel1",
@@ -99,6 +156,7 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	hil: {
 		city: "Hillsboro, OR",
+		cloud: "hetzner",
 		country: "USA",
 		flag: "🇺🇸",
 		id: "hil",
@@ -106,6 +164,7 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	nbg1: {
 		city: "Nuremberg",
+		cloud: "hetzner",
 		country: "Germany",
 		flag: "🇩🇪",
 		id: "nbg1",
@@ -113,6 +172,7 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 	sin: {
 		city: "Singapore",
+		cloud: "hetzner",
 		country: "Singapore",
 		flag: "🇸🇬",
 		id: "sin",
@@ -120,11 +180,92 @@ export const LOCATIONS: Record<LocationId, LocationInfo> = {
 	},
 };
 
-export const LOCATION_LIST: LocationInfo[] = Object.values(LOCATIONS);
+const AZURE_LOCATIONS: Record<AzureLocationId, LocationInfo> = {
+	australiaeast: azure("australiaeast", "Sydney", "Australia", "🇦🇺"),
+	centralindia: azure("centralindia", "Pune", "India", "🇮🇳"),
+	eastasia: azure("eastasia", "Hong Kong", "Hong Kong", "🇭🇰"),
+	eastus: azure("eastus", "Virginia", "USA", "🇺🇸"),
+	indonesiacentral: azure("indonesiacentral", "Jakarta", "Indonesia", "🇮🇩"),
+	japaneast: azure("japaneast", "Tokyo", "Japan", "🇯🇵"),
+	malaysiawest: azure("malaysiawest", "Kuala Lumpur", "Malaysia", "🇲🇾"),
+	northcentralus: azure("northcentralus", "Illinois", "USA", "🇺🇸"),
+	southeastasia: azure("southeastasia", "Singapore", "Singapore", "🇸🇬"),
+	swedencentral: azure("swedencentral", "Gävle", "Sweden", "🇸🇪"),
+	westeurope: azure("westeurope", "Amsterdam", "Netherlands", "🇳🇱"),
+	westus2: azure("westus2", "Washington", "USA", "🇺🇸"),
+};
 
-/** The network zone of a location. */
+export const LOCATIONS: Record<LocationId, LocationInfo> = {
+	...HETZNER_LOCATIONS,
+	...AZURE_LOCATIONS,
+};
+
+/** Every location: Hetzner's, then Azure's in {@link AZURE_LOCATION_IDS} order. */
+export const LOCATION_LIST: LocationInfo[] = [
+	...Object.values(HETZNER_LOCATIONS),
+	...AZURE_LOCATION_IDS.map((id) => AZURE_LOCATIONS[id]),
+];
+
+/**
+ * The network zone of a location; for an Azure region, the zone of the
+ * Hetzner location of the same area (`hetznerAreaOf`). Only Hetzner
+ * locations have wakers ({@link wakesOnConnect}), so an Azure region's
+ * zone only groups it (locks, admin views).
+ */
 export function networkZoneOf(location: LocationId): NetworkZone {
-	return LOCATIONS[location].networkZone;
+	return (
+		LOCATIONS[location].networkZone ??
+		(LOCATIONS[hetznerAreaOf(location)].networkZone as NetworkZone)
+	);
+}
+
+/**
+ * Whether a location's sleeping servers wake when a player connects: only
+ * Hetzner locations, whose wakers hold the Floating IPs. An Azure server
+ * keeps its static IP while deallocated and is started from the panel.
+ */
+export function wakesOnConnect(location: LocationId): boolean {
+	return isHetznerLocation(location);
+}
+
+/** Whether a location is a Hetzner location (wakers, Floating IPs, golden images). */
+export function isHetznerLocation(
+	location: LocationId
+): location is HetznerLocationId {
+	return (HETZNER_LOCATION_IDS as readonly string[]).includes(location);
+}
+
+/** Whether a location is an Azure region (customer servers on `SERVER_CLOUD=azure`). */
+export function isAzureLocation(
+	location: LocationId
+): location is AzureLocationId {
+	// By id, not LOCATIONS: DTOs from older data may carry unknown ids.
+	return (AZURE_LOCATION_IDS as readonly string[]).includes(location);
+}
+
+/** The Hetzner location of the same area as each Azure region. */
+const AZURE_HETZNER_AREA: Record<AzureLocationId, HetznerLocationId> = {
+	australiaeast: "sin",
+	centralindia: "sin",
+	eastasia: "sin",
+	eastus: "ash",
+	indonesiacentral: "sin",
+	japaneast: "sin",
+	malaysiawest: "sin",
+	northcentralus: "ash",
+	southeastasia: "sin",
+	swedencentral: "hel1",
+	westeurope: "nbg1",
+	westus2: "hil",
+};
+
+/**
+ * A location as a Hetzner location: itself, or for an Azure region the
+ * Hetzner location of the same area. For clients built before the Azure
+ * regions (they parse location ids strictly; see `dtoForClient`).
+ */
+export function hetznerAreaOf(location: LocationId): HetznerLocationId {
+	return isAzureLocation(location) ? AZURE_HETZNER_AREA[location] : location;
 }
 
 // ---------------------------------------------------------------------------
@@ -146,7 +287,9 @@ export interface PriceZone {
 }
 
 /**
- * Hetzner charges different prices per location, so plan prices follow:
+ * Hetzner charges different prices per location, so plan prices follow
+ * (an Azure region is billed at its zone's prices; the first location of
+ * every zone is a Hetzner one, which `zoneLocation` costs the zone on):
  * the prices in `PLANS` are the Europe base (costed on Nuremberg and
  * Falkenstein, the most expensive EU locations; Helsinki is cheaper for
  * us), and every other zone multiplies them by Hetzner's own price ratio
@@ -154,10 +297,35 @@ export interface PriceZone {
  * `hetzner-offers.ts`).
  */
 export const PRICE_ZONES: Record<PriceZoneId, PriceZone> = {
-	eu: { id: "eu", locations: EU_LOCATIONS, name: "Europe" },
-	sin: { id: "sin", locations: ["sin"], name: "Singapore" },
+	eu: {
+		id: "eu",
+		locations: [...EU_LOCATIONS, "swedencentral", "westeurope"],
+		name: "Europe",
+	},
+	/**
+	 * Asia-Pacific: Hetzner Singapore and the Azure regions of Asia and
+	 * Australia (the zone keeps its name: Polar's meters are named after it).
+	 */
+	sin: {
+		id: "sin",
+		locations: [
+			"sin",
+			"southeastasia",
+			"eastasia",
+			"malaysiawest",
+			"indonesiacentral",
+			"japaneast",
+			"centralindia",
+			"australiaeast",
+		],
+		name: "Singapore",
+	},
 	/** Hetzner sells only the first CPX generation in the US. */
-	us: { id: "us", locations: ["ash", "hil"], name: "United States" },
+	us: {
+		id: "us",
+		locations: ["ash", "hil", "eastus", "northcentralus", "westus2"],
+		name: "United States",
+	},
 };
 
 /** Price zones in display order: Europe, United States, Singapore. */

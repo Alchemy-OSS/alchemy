@@ -27,6 +27,7 @@ import { HetznerServerTypesResponseSchema } from "@alchemy/shared/availability";
 import type { LocationId, NetworkZone } from "@alchemy/shared/plans";
 import {
 	EU_LOCATIONS,
+	hetznerAreaOf,
 	LOCATION_LIST,
 	LocationIdSchema,
 	NetworkZoneSchema,
@@ -281,7 +282,7 @@ export const resolveWakerNodes = (
 		return {
 			...node,
 			serverType: pickServerType(
-				WAKER_SERVER_TYPE_CANDIDATES[node.location],
+				WAKER_SERVER_TYPE_CANDIDATES[hetznerAreaOf(node.location)],
 				node.location,
 				context.stock,
 				context.now

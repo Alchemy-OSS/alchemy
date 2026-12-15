@@ -3,6 +3,7 @@ import { z } from "zod";
 import { GameIdSchema } from "./games";
 import { planServerTypeIn } from "./hetzner-offers";
 import {
+	isAzureLocation,
 	type LocationId,
 	LocationIdSchema,
 	PLAN_LIST,
@@ -87,7 +88,8 @@ function isPast(value: string | undefined, now: Date): boolean {
  * right now: listed under the type with `available !== false`, and
  * neither the type nor that location's entry has an `unavailable_after`
  * in the past. Only the plan's own `locations` are considered. Plans whose
- * type is missing from the response map to `[]`.
+ * type is missing from the response map to `[]`. Azure regions (no
+ * Hetzner stock to read) are always listed.
  */
 export function planAvailabilityFromServerTypes(
 	response: HetznerServerTypesResponse,
@@ -98,6 +100,10 @@ export function planAvailabilityFromServerTypes(
 	for (const plan of plans) {
 		// The server type differs per location (the US runs older CPX types).
 		result[plan.id] = plan.locations.filter((location) => {
+			// Azure regions have no Hetzner stock; they are open per `AZURE_REGIONS`.
+			if (isAzureLocation(location)) {
+				return true;
+			}
 			const type = response.server_types.find(
 				(candidate) => candidate.name === planServerTypeIn(plan, location)
 			);
