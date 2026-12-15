@@ -8,6 +8,7 @@ import { remarkSiteUrls } from "./remark-site-urls";
 import {
   findSiteTokens,
   HOSTED_SITE,
+  isSiteHref,
   replaceSiteTokens,
   resolveSiteUrls,
   SITE_TOKENS,
@@ -202,5 +203,26 @@ describe("content", () => {
       }
     }
     expect(problems).toEqual([]);
+  });
+});
+
+describe("isSiteHref", () => {
+  const site = "https://app.games.host";
+
+  test("matches the site and its pages", () => {
+    expect(isSiteHref(site, site)).toBe(true);
+    expect(isSiteHref(`${site}/pricing`, site)).toBe(true);
+    expect(isSiteHref(`${site}?ref=docs`, site)).toBe(true);
+    expect(isSiteHref(`${site}#faq`, site)).toBe(true);
+  });
+
+  test("leaves other hosts and lookalikes alone", () => {
+    expect(isSiteHref("https://github.com/Alchemy-OSS/alchemy", site)).toBe(
+      false,
+    );
+    expect(isSiteHref("https://app.games.host.example", site)).toBe(false);
+    expect(isSiteHref("/docs/quickstart", site)).toBe(false);
+    expect(isSiteHref(undefined, site)).toBe(false);
+    expect(isSiteHref(`${site}/pricing`, null)).toBe(false);
   });
 });

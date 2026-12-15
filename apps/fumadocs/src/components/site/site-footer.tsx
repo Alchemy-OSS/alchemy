@@ -253,12 +253,7 @@ export function SiteFooter({ className }: { className?: string }) {
                   role="img"
                 />
                 by
-                <a
-                  className={UNDERLINE_LINK}
-                  href={COMPANY.url}
-                  rel="noopener"
-                  target="_blank"
-                >
+                <a className={UNDERLINE_LINK} href={COMPANY.url}>
                   {COMPANY.shortName}
                 </a>
               </span>

@@ -257,9 +257,9 @@ function MenuBody({ closeThen, onConfirm }: MenuBodyProps) {
 				navigate(run.href);
 				return;
 			}
-			if (run.kind === "external") {
-				window.open(run.href, "_blank", "noopener");
+			if (run.kind === "site") {
 				closeThen();
+				window.location.assign(run.href);
 				return;
 			}
 			const server = servers.find((item) => item.id === run.serverId);
