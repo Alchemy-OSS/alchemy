@@ -56,6 +56,7 @@ const WORKFLOWS = [
 	"platform-scheduled.yml",
 	"docs.yml",
 	"image-digests.yml",
+	"dependency-graph.yml",
 ] as const;
 const USES = /^\s*-?\s*uses:\s*([^@\s]+)@(\S+)/gm;
 const RUNS_ON = /^\s*runs-on:\s*(\S+)/gm;

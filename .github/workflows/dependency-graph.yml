@@ -1,0 +1,36 @@
+name: Dependency graph
+
+# GitHub's dependency graph reads package.json but not bun.lock, so
+# Dependabot alerts missed most installed packages (#47). This job sends
+# every npm package pinned in bun.lock as a dependency snapshot
+# (scripts/submit-dependencies.ts). It needs no install and no secrets
+# beyond the workflow's own token.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - bun.lock
+      - scripts/submit-dependencies.ts
+      - .github/workflows/dependency-graph.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependency-graph
+  cancel-in-progress: true
+
+jobs:
+  submit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Send bun.lock packages to the dependency graph
+        run: bun scripts/submit-dependencies.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
