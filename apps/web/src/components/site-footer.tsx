@@ -279,10 +279,7 @@ export async function SiteFooter() {
 									role="img"
 								/>
 								by
-								<a
-									className={UNDERLINE_LINK}
-									href={COMPANY.url}
-								>
+								<a className={UNDERLINE_LINK} href={COMPANY.url}>
 									{COMPANY.shortName}
 								</a>
 							</span>
