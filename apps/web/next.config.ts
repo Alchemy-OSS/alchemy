@@ -17,10 +17,10 @@ if (docsProblem) {
 
 const nextConfig: NextConfig = {
 	reactCompiler: true,
-	turbopack: { root: "D:/wt" },
+	turbopack: { root: "D:/Code/.scratch/build-1202-gl" },
 	transpilePackages: ["shiki", "@alchemy/shared", "@alchemy/ui"],
 	typedRoutes: true,
-	turbopack: { root: "D:/wt" },
+	turbopack: { root: "D:/Code/.scratch/build-1202-gl" },
 };
 
 export default withVarlock(nextConfig);
