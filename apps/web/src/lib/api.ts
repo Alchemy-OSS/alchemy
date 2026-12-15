@@ -925,8 +925,11 @@ export const api = {
 	},
 	/** Renown cross-promo: the promo one surface shows, and click counting. */
 	xpromo: {
+		// The link opens in the same tab: keepalive lets the count finish.
 		click: (input: XpromoClickInput) =>
-			request<{ ok: true }>("POST", "/xpromo/clicks", input as Json),
+			request<{ ok: true }>("POST", "/xpromo/clicks", input as Json, {
+				keepalive: true,
+			}),
 		get: (surface: AlchemyXpromoSurface) =>
 			request<XpromoResponse>("GET", `/xpromo${queryString({ surface })}`),
 	},

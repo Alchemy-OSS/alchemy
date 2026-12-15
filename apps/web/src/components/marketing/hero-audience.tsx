@@ -106,7 +106,7 @@ export function HeroAudience({
 			setCopied(true);
 		} catch {
 			// No clipboard (old browser, or blocked): open the guide instead.
-			window.open(guideUrl, "_blank", "noopener");
+			window.location.assign(guideUrl);
 		}
 	}, [guideUrl, prompt]);
 

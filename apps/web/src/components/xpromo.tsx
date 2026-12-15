@@ -19,7 +19,7 @@ import {
 	CardTitle,
 } from "@alchemy/ui/components/card";
 import { useQuery } from "@tanstack/react-query";
-import { ExternalLink, Sparkles, X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import {
 	type MouseEvent,
 	type ReactNode,
@@ -58,7 +58,10 @@ function trackClick(promo: XpromoPromoDto) {
 	}
 }
 
-/** A real link to Renown (new tab, UTM-tagged by the API). */
+/**
+ * A real link to Renown, UTM-tagged by the API. Renown is our own site, so it
+ * opens in the same tab and Back returns here.
+ */
 function XpromoLink({
 	children,
 	className,
@@ -71,7 +74,7 @@ function XpromoLink({
 	const onClick = useCallback(() => trackClick(promo), [promo]);
 	const onAuxClick = useCallback(
 		(event: MouseEvent<HTMLAnchorElement>) => {
-			// Middle click opens a tab too.
+			// Middle click opens a tab.
 			if (event.button === 1) {
 				trackClick(promo);
 			}
@@ -84,8 +87,6 @@ function XpromoLink({
 			href={promo.url}
 			onAuxClick={onAuxClick}
 			onClick={onClick}
-			rel="noopener"
-			target="_blank"
 		>
 			{children}
 		</a>
@@ -123,7 +124,7 @@ export function XpromoCard({
 					className={buttonVariants({ size: "sm", variant: "outline" })}
 					promo={promo}
 				>
-					{promo.cta} <ExternalLink aria-hidden />
+					{promo.cta}
 				</XpromoLink>
 			</CardContent>
 		</Card>
@@ -181,7 +182,7 @@ export function XpromoBanner({ className }: { className?: string }) {
 					className={buttonVariants({ size: "xs", variant: "outline" })}
 					promo={promo}
 				>
-					{promo.cta} <ExternalLink aria-hidden />
+					{promo.cta}
 				</XpromoLink>
 			</AlertDescription>
 			<AlertAction>

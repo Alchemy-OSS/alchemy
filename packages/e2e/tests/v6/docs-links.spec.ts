@@ -18,8 +18,8 @@ test("header and footer docs links point at the configured docs site", async ({
 	const header = page.getByRole("banner");
 	const headerDocs = header.getByRole("link", { name: /^Docs/ }).first();
 	await expect(headerDocs).toHaveAttribute("href", DOCS_URL);
-	await expect(headerDocs).toHaveAttribute("target", "_blank");
-	await expect(headerDocs).toHaveAttribute("rel", /noopener/);
+	// Our own docs open in the same tab, so Back returns to the site.
+	await expect(headerDocs).not.toHaveAttribute("target", "_blank");
 	const footerDocs = page
 		.locator("footer")
 		.getByRole("link", { exact: true, name: "Documentation" });
