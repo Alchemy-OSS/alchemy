@@ -164,9 +164,9 @@ describe("open locations on the API", () => {
 		const azureMeters = azurePlans.map((plan) =>
 			runningMeterKey(plan.id, PRICE_ZONES.us)
 		);
-		expect(
-			zoneBillingOf(usage, new Set(azureMeters)).meteredZones
-		).toEqual(["us"]);
+		expect(zoneBillingOf(usage, new Set(azureMeters)).meteredZones).toEqual([
+			"us",
+		]);
 	});
 
 	it("builds the billing view from the config", () => {

@@ -7,8 +7,8 @@ import {
 	zoneClosedReason,
 } from "@alchemy/shared/open-locations";
 import {
-	PRICE_ZONES,
 	type Plan,
+	PRICE_ZONES,
 	SELLABLE_PLAN_LIST,
 } from "@alchemy/shared/plans";
 
