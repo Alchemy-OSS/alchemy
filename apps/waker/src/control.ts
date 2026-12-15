@@ -34,7 +34,15 @@ const DEFAULT_ATTEMPTS = 3;
 export const BASE_BACKOFF_MS = 500;
 const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_SERVER_ERROR = 500;
-const TRAILING_SLASHES = /\/+$/;
+
+/** Drops trailing "/" in linear time (a `/\/+$/` regex is quadratic on many slashes). */
+function trimTrailingSlashes(value: string): string {
+	let end = value.length;
+	while (end > 0 && value[end - 1] === "/") {
+		end--;
+	}
+	return value.slice(0, end);
+}
 
 const log = createLogger("control");
 
@@ -142,7 +150,7 @@ export class ControlClient implements ControlApi {
 	constructor(options: ControlClientOptions) {
 		this.options = options;
 		this.attempts = Math.max(options.attempts ?? DEFAULT_ATTEMPTS, 1);
-		this.baseUrl = options.baseUrl.replace(TRAILING_SLASHES, "");
+		this.baseUrl = trimTrailingSlashes(options.baseUrl);
 		this.fetchImpl = options.fetch ?? fetch;
 		this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 	}

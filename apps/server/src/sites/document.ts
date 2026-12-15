@@ -159,7 +159,7 @@ export function reportHref(options: {
 	supportEmail: string | null;
 }): string | null {
 	if (options.supportEmail) {
-		return `mailto:${encodeURIComponent(options.supportEmail).replace("%40", "@")}?subject=${encodeURIComponent(`Report site ${options.host}`)}`;
+		return `mailto:${encodeURIComponent(options.supportEmail).replaceAll("%40", "@")}?subject=${encodeURIComponent(`Report site ${options.host}`)}`;
 	}
 	return options.publicWebUrl ? `${options.publicWebUrl}/support` : null;
 }

@@ -58,8 +58,8 @@ try {
 		const body = await res.text();
 		const shown =
 			body.includes(NOT_FOUND_TEXT) ||
-			body.includes(NOT_FOUND_TEXT.replace("'", "&#x27;")) ||
-			body.includes(NOT_FOUND_TEXT.replace("'", "&#39;"));
+			body.includes(NOT_FOUND_TEXT.replaceAll("'", "&#x27;")) ||
+			body.includes(NOT_FOUND_TEXT.replaceAll("'", "&#39;"));
 		const ok = res.status === 404 && shown;
 		console.log(
 			`BADPATH ${ok ? "OK" : "MISS"} ${path} status=${res.status} type=${res.headers.get("content-type")} bytes=${body.length} notFoundScreen=${shown}`

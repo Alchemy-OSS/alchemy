@@ -152,6 +152,14 @@ export class LiveConnection {
 			return;
 		}
 		this.#handlers.onMessage?.(message);
+		// Only the handlers the caller passed in: a frame type such as
+		// "toString" or "constructor" must not reach Object.prototype.
+		if (
+			typeof message?.type !== "string" ||
+			!Object.hasOwn(this.#handlers, message.type)
+		) {
+			return;
+		}
 		const handler = this.#handlers[message.type] as
 			| ((frame: ServerSocketMessage) => void)
 			| undefined;

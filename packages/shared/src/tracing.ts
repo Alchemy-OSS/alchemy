@@ -18,7 +18,7 @@ export const REQUEST_ID_HEADER = "x-request-id";
 export const ERROR_ID_LENGTH = 8;
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,63}$/;
-const HEX = "0123456789abcdef";
+const HEX_RADIX = 16;
 
 /** Whether `value` may be kept as a request id (bounded, no spaces or control characters). */
 export function isValidRequestId(value: unknown): value is string {
@@ -42,12 +42,15 @@ export function shortErrorId(requestId: string): string {
 
 /** A new random error id (for an error that has no request id). */
 export function newErrorId(): string {
-	const bytes = crypto.getRandomValues(new Uint8Array(ERROR_ID_LENGTH));
+	// Two hex digits per byte, no modulo: every digit is equally likely.
+	const bytes = crypto.getRandomValues(
+		new Uint8Array(Math.ceil(ERROR_ID_LENGTH / 2))
+	);
 	let id = "";
 	for (const byte of bytes) {
-		id += HEX[byte % HEX.length];
+		id += byte.toString(HEX_RADIX).padStart(2, "0");
 	}
-	return id;
+	return id.slice(0, ERROR_ID_LENGTH);
 }
 
 export interface ErrorReportInput {

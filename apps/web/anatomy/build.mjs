@@ -91,7 +91,7 @@ if (previewDir) {
 	};
 	for (const made of built) {
 		for (const [theme, vars] of Object.entries(themes)) {
-			const page = `<!doctype html><html class="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${made.id}</title><style>:root{${vars}}body{margin:0;background:var(--background);padding:24px}.frame{max-width:920px;margin:0 auto;border:1px solid var(--border);border-radius:18px;background:var(--card);overflow:hidden}@media(max-width:560px){body{padding:12px}}${css}</style></head><body><div class="frame"><div class="anatomy">${made.svg}</div></div><script>window.__FIGURE__=${JSON.stringify({ id: made.id, data: made.data })};</script><script type="module">${script.replace(/<\/script/g, "<\/script")}</script></body></html>`;
+			const page = `<!doctype html><html class="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${made.id}</title><style>:root{${vars}}body{margin:0;background:var(--background);padding:24px}.frame{max-width:920px;margin:0 auto;border:1px solid var(--border);border-radius:18px;background:var(--card);overflow:hidden}@media(max-width:560px){body{padding:12px}}${css}</style></head><body><div class="frame"><div class="anatomy">${made.svg}</div></div><script>window.__FIGURE__=${JSON.stringify({ id: made.id, data: made.data })};</script><script type="module">${script.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
 			writeFileSync(join(previewDir, `${made.id}-${theme}.html`), page);
 		}
 	}

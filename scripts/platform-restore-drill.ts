@@ -264,7 +264,8 @@ export async function main(argv: readonly string[]): Promise<number> {
 			: await drillMongo(env, args.mongoTargetUri)),
 	];
 	console.log(
-		`Restore drill ${startedAt.toISOString()} (${env.RESTIC_REPOSITORY})`
+		// The repository is not printed: a rest: or s3 URL can carry credentials.
+		`Restore drill ${startedAt.toISOString()}`
 	);
 	for (const check of checks) {
 		console.log(

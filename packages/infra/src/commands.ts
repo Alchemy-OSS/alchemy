@@ -65,7 +65,9 @@ export interface GameServerCommand {
 }
 
 /** Alchemy stage names must match `[a-z0-9]+([-_a-z0-9]+)*` (case-insensitive). */
-const STAGE_PATTERN = /^[a-z0-9]+([-_a-z0-9]+)*$/i;
+// Same set of names as `[a-z0-9]+([-_a-z0-9]+)*`, without the nested
+// quantifier that backtracks exponentially on a long near-match.
+const STAGE_PATTERN = /^[a-z0-9][-_a-z0-9]*$/i;
 const NON_STAGE_CHARS = /[^a-z0-9_-]+/g;
 const REPEATED_DASH = /-{2,}/g;
 const EDGE_SEPARATORS = /^[-_]+|[-_]+$/g;
