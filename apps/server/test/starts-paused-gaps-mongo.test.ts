@@ -57,7 +57,7 @@ const world = (startsPaused: boolean) => {
 };
 
 const jobsOf = async (serverId: string) =>
-	(await ProvisionJob.find({ serverId }).sort({ createdAt: 1 }).lean()).map(
+	(await ProvisionJob.find({ serverId }).sort({ createdAt: 1, _id: 1 }).lean()).map(
 		(job) => `${job.action}:${job.scope ?? "full"}:${job.status}`
 	);
 
