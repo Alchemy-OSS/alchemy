@@ -7,9 +7,11 @@ import type {
 import type { GameDefinition } from "@alchemy/shared/games";
 import { cn } from "@alchemy/ui/lib/utils";
 import { Cloud } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 
 import { ChoiceCard } from "@/components/choice-card";
 import { GameIcon } from "@/components/game-icon";
+import { GameSearchField, NoGameMatch } from "@/components/game-search-field";
 import {
 	providerSummary,
 	sizePlanText,
@@ -18,6 +20,7 @@ import {
 } from "@/lib/admin-servers";
 import { formatMemory } from "@/lib/format";
 import { PICKER_GAMES } from "@/lib/game-catalog";
+import { filterGames } from "@/lib/game-search";
 
 /** A titled group of choice cards; the error replaces the hint once shown. */
 function PickerGroup({
@@ -25,12 +28,15 @@ function PickerGroup({
 	hint,
 	error,
 	columns = "sm:grid-cols-2",
+	top,
 	children,
 }: {
 	title: string;
 	hint: string;
 	error?: string | undefined;
 	columns?: string;
+	/** Above the cards, such as a search box. */
+	top?: React.ReactNode;
 	children: React.ReactNode;
 }) {
 	return (
@@ -46,6 +52,7 @@ function PickerGroup({
 					{error ?? hint}
 				</span>
 			</legend>
+			{top}
 			<div className={cn("grid gap-2", columns)}>{children}</div>
 		</fieldset>
 	);
@@ -170,6 +177,7 @@ export function SizePicker({
 	);
 }
 
+/** Every game, behind a search box: Enter picks the first match. */
 export function GamePicker({
 	selected,
 	error,
@@ -179,32 +187,62 @@ export function GamePicker({
 	error?: string | undefined;
 	onSelect: (id: string) => void;
 }) {
+	const [query, setQuery] = useState("");
+	const shown = useMemo(() => filterGames(PICKER_GAMES, query), [query]);
+	const chosen = PICKER_GAMES.find((game) => game.id === selected);
+	const onEnter = useCallback(() => {
+		const [first] = shown;
+		if (first) {
+			onSelect(first.id);
+		}
+	}, [onSelect, shown]);
+	const onClear = useCallback(() => setQuery(""), []);
 	return (
 		<PickerGroup
 			error={error}
 			hint="Sizes too small for the game are set aside."
 			title="Game"
+			top={
+				<div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+					<GameSearchField
+						className="sm:w-72"
+						count={shown.length}
+						onChange={setQuery}
+						onEnter={onEnter}
+						value={query}
+					/>
+					{chosen && !shown.includes(chosen) ? (
+						<p className="text-[13px] text-muted-foreground">
+							Chosen: <span className="text-foreground">{chosen.name}</span>
+						</p>
+					) : null}
+				</div>
+			}
 		>
-			{PICKER_GAMES.map((game) => (
-				<ChoiceCard
-					checked={selected === game.id}
-					key={game.id}
-					name="game"
-					onSelect={onSelect}
-					value={game.id}
-				>
-					<span className="flex items-center gap-2 font-medium text-sm">
-						<GameIcon
-							className="size-5 shrink-0 text-muted-foreground"
-							gameId={game.id}
-						/>
-						{game.name}
-					</span>
-					<span className="mt-1 text-[13px] text-muted-foreground tabular-nums">
-						Needs {formatMemory(game.minMemoryMb)} memory
-					</span>
-				</ChoiceCard>
-			))}
+			{shown.length ? (
+				shown.map((game) => (
+					<ChoiceCard
+						checked={selected === game.id}
+						key={game.id}
+						name="game"
+						onSelect={onSelect}
+						value={game.id}
+					>
+						<span className="flex items-center gap-2 font-medium text-sm">
+							<GameIcon
+								className="size-5 shrink-0 text-muted-foreground"
+								gameId={game.id}
+							/>
+							{game.name}
+						</span>
+						<span className="mt-1 text-[13px] text-muted-foreground tabular-nums">
+							Needs {formatMemory(game.minMemoryMb)} memory
+						</span>
+					</ChoiceCard>
+				))
+			) : (
+				<NoGameMatch className="sm:col-span-full" onClear={onClear} />
+			)}
 		</PickerGroup>
 	);
 }

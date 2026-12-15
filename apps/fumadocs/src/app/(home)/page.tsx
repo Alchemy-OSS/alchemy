@@ -2,6 +2,7 @@ import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
+import { GameGuides } from "@/components/site/game-guides";
 import { GameIcon } from "@/components/site/game-icon";
 import { RealmChip } from "@/components/site/realm-chip";
 import { SearchField } from "@/components/site/search-field";
@@ -94,36 +95,39 @@ export default function HomePage() {
       </section>
 
       <section className={cn(SHELL, "pb-16 sm:pb-24 lg:pb-28")}>
-        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {OFFERED_GAME_LIST.map((game) => (
-            <li
-              className="flex flex-col rounded-2xl bg-card p-6 sm:p-8"
-              key={game.id}
-            >
-              <GameIcon className="size-11" gameId={game.id} />
-              <h2 className="mt-8 font-[450] text-2xl tracking-[-0.04em] sm:text-[28px]">
-                {game.name}
-              </h2>
-              <p className="mt-2 flex-1 text-[15px] text-muted-foreground">
-                {game.description}
-              </p>
-              <p className="mt-6 flex flex-wrap gap-x-5 gap-y-1 font-medium text-[15px]">
-                <Link
-                  className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:underline"
-                  href={`/docs/games/${game.id}`}
-                >
-                  Setup guide
-                </Link>
-                <Link
-                  className="rounded-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:underline"
-                  href={`/docs/troubleshooting/${game.id}`}
-                >
-                  Troubleshooting
-                </Link>
-              </p>
-            </li>
-          ))}
-        </ul>
+        <GameGuides
+          items={OFFERED_GAME_LIST.map((game) => ({
+            card: (
+              <li className="flex flex-col rounded-2xl bg-card p-6 sm:p-8">
+                <GameIcon className="size-11" gameId={game.id} />
+                <h2 className="mt-8 font-[450] text-2xl tracking-[-0.04em] sm:text-[28px]">
+                  {game.name}
+                </h2>
+                <p className="mt-2 flex-1 text-[15px] text-muted-foreground">
+                  {game.description}
+                </p>
+                <p className="mt-6 flex flex-wrap gap-x-5 gap-y-1 font-medium text-[15px]">
+                  <Link
+                    className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:underline"
+                    href={`/docs/games/${game.id}`}
+                  >
+                    Setup guide
+                  </Link>
+                  <Link
+                    className="rounded-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:underline"
+                    href={`/docs/troubleshooting/${game.id}`}
+                  >
+                    Troubleshooting
+                  </Link>
+                </p>
+              </li>
+            ),
+            id: game.id,
+            search: [game.name, game.shortName, game.id]
+              .join(" ")
+              .toLowerCase(),
+          }))}
+        />
       </section>
 
       <section className={cn(SHELL, "pb-16 sm:pb-24 lg:pb-28")}>

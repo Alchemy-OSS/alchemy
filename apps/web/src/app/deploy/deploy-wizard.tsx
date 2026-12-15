@@ -66,18 +66,14 @@ import {
 	validateVariables,
 	withTrial,
 } from "./deploy-state";
-import {
-	type StaticIpChoice,
-	StepConfigure,
-	StepGame,
-	StepPlan,
-} from "./deploy-steps";
+import { type StaticIpChoice, StepConfigure, StepPlan } from "./deploy-steps";
 import {
 	DeploySummary,
 	type EulaChoice,
 	MobileDeployBar,
 } from "./deploy-summary";
 import { CapacityNotice } from "./sold-out-options";
+import { StepGame } from "./step-game";
 import { StepRegion } from "./step-region";
 import { Stepper, stepForErrors, stepValues } from "./stepper";
 import { TrialChecks } from "./trial-checks";

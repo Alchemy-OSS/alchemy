@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesQuery } from "@alchemy/shared/word-search";
 import {
 	Table,
 	TableBody,
@@ -9,8 +10,9 @@ import {
 	TableRow,
 } from "@alchemy/ui/components/table";
 import { cn } from "@alchemy/ui/lib/utils";
-import { useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
 
+import { GameSearchField, NoGameMatch } from "@/components/game-search-field";
 import {
 	DEFAULT_TABLE_SIZE,
 	planSizeSlug,
@@ -30,6 +32,11 @@ export interface CompareRow {
 	label: React.ReactNode;
 	/** Plain-number rows line their digits up. */
 	numeric?: boolean;
+	/**
+	 * Lower-case words of a game row (lib/game-search.ts). Rows that have
+	 * them sit behind the table's game search; the others always show.
+	 */
+	search?: string;
 }
 
 const TOGGLE =
@@ -43,6 +50,8 @@ const TOGGLE_OFF =
  * long text wraps, so the table never scrolls sideways. Below `md` it shows
  * the labels and one plan at a time, picked with the toggles above it; the
  * pick lives in the address (`?table-size=large`) for reload and Back.
+ * Game rows sit behind a search box, so the long list of games is one
+ * search away instead of a long scroll.
  */
 export function ComparePlansTable({
 	plans,
@@ -67,9 +76,28 @@ export function ComparePlansTable({
 		[setPicked]
 	);
 	const hiddenOnPhone = (index: number) => index !== active && "max-md:hidden";
+	const [query, setQuery] = useState("");
+	const gameRows = rows.filter((row) => row.search !== undefined).length;
+	const shown = useMemo(
+		() =>
+			rows.filter(
+				(row) => row.search === undefined || matchesQuery(row.search, query)
+			),
+		[query, rows]
+	);
+	const gamesShown = shown.length - (rows.length - gameRows);
+	const clearQuery = useCallback(() => setQuery(""), []);
 
 	return (
 		<>
+			{gameRows ? (
+				<GameSearchField
+					className="mb-4 sm:max-w-xs"
+					count={gamesShown}
+					onChange={setQuery}
+					value={query}
+				/>
+			) : null}
 			<fieldset className="mb-4 flex flex-wrap gap-1.5 md:hidden">
 				<legend className="sr-only">Plan to show</legend>
 				{plans.map((plan, index) => (
@@ -105,7 +133,7 @@ export function ComparePlansTable({
 					</TableRow>
 				</TableHeader>
 				<TableBody>
-					{rows.map((row) => (
+					{shown.map((row) => (
 						<TableRow key={row.key}>
 							<TableCell className="whitespace-normal">{row.label}</TableCell>
 							{row.cells.map((cell, index) => (
@@ -124,6 +152,9 @@ export function ComparePlansTable({
 					))}
 				</TableBody>
 			</Table>
+			{gameRows && !gamesShown ? (
+				<NoGameMatch className="mt-3" onClear={clearQuery} />
+			) : null}
 		</>
 	);
 }

@@ -148,6 +148,21 @@ export function HeroDeploy({
 const STRIP_GAP = "gap-x-10 pr-10 sm:gap-x-14 sm:pr-14";
 
 /**
+ * Seconds one game takes to pass a point of the strip. A loop lasts this
+ * times the number of games, so the strip keeps one calm speed however many
+ * games it holds: about 35 px a second on a desktop, a little less on a
+ * phone, where the row is smaller.
+ */
+const STRIP_SECONDS_PER_GAME = 6.5;
+
+const STRIP_LOOP_SECONDS = OFFERED_GAME_LIST.length * STRIP_SECONDS_PER_GAME;
+
+/** One loop of the strip, as the time `animate-marquee` reads. */
+const STRIP_LOOP = {
+	"--marquee-duration": `${STRIP_LOOP_SECONDS}s`,
+} as React.CSSProperties;
+
+/**
  * Every game as one row that scrolls sideways forever, like the logo strip on
  * ryuhq.com. Hovering or focusing it stops the scroll so a game can be
  * picked; with reduced motion it stands still and scrolls by hand instead.
@@ -189,7 +204,10 @@ function GameStrip({
 
 	return (
 		<div className="group overflow-hidden py-1 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] motion-reduce:overflow-x-auto">
-			<div className="flex w-max animate-marquee motion-reduce:animate-none group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused]">
+			<div
+				className="flex w-max animate-marquee motion-reduce:animate-none group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused]"
+				style={STRIP_LOOP}
+			>
 				<ul
 					aria-labelledby="hero-games"
 					className={cn("flex shrink-0 items-center", STRIP_GAP)}

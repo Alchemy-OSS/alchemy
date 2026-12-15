@@ -32,6 +32,7 @@ import { Section, SectionHeading } from "@/components/marketing/section";
 import { SiteFooter } from "@/components/site-footer";
 import { PLUS_LOCAL_TAX } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
+import { gameSearchText } from "@/lib/game-search";
 import { loadLivePrices } from "@/lib/live-prices";
 import {
 	isRecommendedPlan,
@@ -143,6 +144,7 @@ function compareTableRows(rows: readonly Row[]): CompareRow[] {
 				{game.name}
 			</span>
 		),
+		search: gameSearchText(game),
 	}));
 	return [...facts, ...games];
 }

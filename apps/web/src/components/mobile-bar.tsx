@@ -23,11 +23,12 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import { paletteStore } from "@/lib/command-palette";
+import { filterGames } from "@/lib/game-search";
 import {
 	appBarItems,
 	type MobileBarItem,
@@ -39,6 +40,7 @@ import { routes } from "@/lib/routes";
 import { DOCS_URL } from "@/lib/site";
 
 import { GameIcon } from "./game-icon";
+import { GameSearchField, NoGameMatch } from "./game-search-field";
 import {
 	BAR_NAV,
 	BarItemBody,
@@ -234,6 +236,49 @@ function BarItem({
 	);
 }
 
+/** Every game once, in menu order, for the search. */
+const MENU_GAMES = GAME_GROUPS.flatMap((group) => group.games);
+
+function GameRow({
+	game,
+	pathname,
+}: {
+	game: (typeof MENU_GAMES)[number];
+	pathname: string;
+}) {
+	return (
+		<Link
+			aria-current={pathname === routes.game(game.id) ? "page" : undefined}
+			className={ROW}
+			href={routes.game(game.id)}
+		>
+			<GameIcon className="size-6" gameId={game.id} />
+			{game.name}
+		</Link>
+	);
+}
+
+function GameMatches({
+	matches,
+	onClear,
+	pathname,
+}: {
+	matches: readonly (typeof MENU_GAMES)[number][];
+	onClear: () => void;
+	pathname: string;
+}) {
+	if (!matches.length) {
+		return <NoGameMatch className="mx-2 py-6" onClear={onClear} />;
+	}
+	return matches.map((game) => (
+		<GameRow game={game} key={game.id} pathname={pathname} />
+	));
+}
+
+/**
+ * The games menu of the bar: a search box over the game sections. A search
+ * shows one flat list of matches; Enter opens the first.
+ */
 function GamesSheet({
 	onOpenChange,
 	open,
@@ -242,41 +287,60 @@ function GamesSheet({
 	open: boolean;
 }) {
 	const pathname = usePathname();
+	const router = useRouter();
+	const [query, setQuery] = useState("");
+	const searching = query.trim() !== "";
+	const matches = useMemo(() => filterGames(MENU_GAMES, query), [query]);
+	const onEnter = useCallback(() => {
+		const [first] = matches;
+		if (first) {
+			router.push(routes.game(first.id));
+			onOpenChange(false);
+		}
+	}, [matches, onOpenChange, router]);
+	const onClear = useCallback(() => setQuery(""), []);
 	return (
 		<Sheet onOpenChange={onOpenChange} open={open}>
 			<SheetContent className={SHEET} side="bottom">
 				<SheetHeader>
 					<SheetTitle className="text-[15px]">Games</SheetTitle>
+					<GameSearchField
+						className="mt-2"
+						count={matches.length}
+						onChange={setQuery}
+						onEnter={onEnter}
+						value={query}
+					/>
 				</SheetHeader>
 				<nav aria-label="Games" className="px-2">
-					<Link
-						aria-current={pathname === routes.games ? "page" : undefined}
-						className={ROW}
-						href={routes.games}
-					>
-						<LayoutGrid aria-hidden="true" />
-						All games
-					</Link>
-					{GAME_GROUPS.map((group) => (
-						<section aria-label={group.title} key={group.id}>
-							<p className="px-2 pt-3 pb-1 text-[13px] text-muted-foreground">
-								{group.title}
-							</p>
-							{group.games.map((game) => (
-								<Link
-									aria-current={
-										pathname === routes.game(game.id) ? "page" : undefined
-									}
-									className={ROW}
-									href={routes.game(game.id)}
-									key={game.id}
-								>
-									<GameIcon className="size-6" gameId={game.id} />
-									{game.name}
-								</Link>
+					{searching ? (
+						<GameMatches
+							matches={matches}
+							onClear={onClear}
+							pathname={pathname}
+						/>
+					) : (
+						<>
+							<Link
+								aria-current={pathname === routes.games ? "page" : undefined}
+								className={ROW}
+								href={routes.games}
+							>
+								<LayoutGrid aria-hidden="true" />
+								All games
+							</Link>
+							{GAME_GROUPS.map((group) => (
+								<section aria-label={group.title} key={group.id}>
+									<p className="px-2 pt-3 pb-1 text-[13px] text-muted-foreground">
+										{group.title}
+									</p>
+									{group.games.map((game) => (
+										<GameRow game={game} key={game.id} pathname={pathname} />
+									))}
+								</section>
 							))}
-						</section>
-					))}
+						</>
+					)}
 				</nav>
 			</SheetContent>
 		</Sheet>

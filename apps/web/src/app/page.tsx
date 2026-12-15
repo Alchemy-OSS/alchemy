@@ -25,6 +25,7 @@ import { Faq, type FaqItem } from "@/components/marketing/faq";
 import { startingPrice } from "@/components/marketing/game-card";
 import { HeroAudience } from "@/components/marketing/hero-audience";
 import { DeploySteps, HeroDeploy } from "@/components/marketing/hero-deploy";
+import { HomeGames } from "@/components/marketing/home-games";
 import { PanelDemo } from "@/components/marketing/panel-demo";
 import { PanelScreens } from "@/components/marketing/panel-screens";
 import { planPlainLine } from "@/components/marketing/plain-copy";
@@ -45,6 +46,7 @@ import {
 import { BRAND } from "@/lib/branding";
 import { firstBootText, READY_IN } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
+import { gameSearchText } from "@/lib/game-search";
 import { loadLivePrices } from "@/lib/live-prices";
 import {
 	openPriceZones,
@@ -356,11 +358,13 @@ export default async function Home() {
 					description="Each game comes with defaults that work, and every setting stays open to you."
 					title="Pick your game"
 				/>
-				<ul className="grid gap-5 lg:grid-cols-2">
-					{OFFERED_GAME_LIST.map((game) => (
-						<GameTile game={game} key={game.id} />
-					))}
-				</ul>
+				<HomeGames
+					items={OFFERED_GAME_LIST.map((game) => ({
+						id: game.id,
+						search: gameSearchText(game),
+						tile: <GameTile game={game} />,
+					}))}
+				/>
 			</Section>
 
 			{/* Pricing teaser */}

@@ -177,6 +177,9 @@
  * The landing's game strip: two identical copies side by side slide left by
  * one copy's width, then loop, so the row never ends. Paused on hover and
  * keyboard focus so a game can be picked; still for reduced motion.
+ *
+ * A fixed loop time gets faster with every item added, so the row sets
+ * --marquee-duration from its item count and the speed stays the same.
  */
 @keyframes marquee-left {
 	to {

@@ -13,21 +13,18 @@ import {
 } from "@alchemy/ui/components/dialog";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@alchemy/ui/components/select";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { ChoiceCard } from "@/components/choice-card";
 import { EulaCheckbox } from "@/components/eula-checkbox";
+import { GameIcon } from "@/components/game-icon";
+import { GameSearchField, NoGameMatch } from "@/components/game-search-field";
 import { errorMessage } from "@/lib/errors";
+import { filterGames } from "@/lib/game-search";
 import { extraServerGames, planAddonsKey } from "@/lib/panel/plan-addons";
 import { planAddonsApi } from "@/lib/panel/plan-addons-api";
 import { queryKeys } from "@/lib/query-keys";
@@ -54,6 +51,8 @@ export function ExtraServerDialog({
 	const nameId = useId();
 	const gameId = useId();
 	const games = useMemo(() => extraServerGames(plan), [plan]);
+	const [query, setQuery] = useState("");
+	const shown = useMemo(() => filterGames(games, query), [games, query]);
 	const [name, setName] = useState(
 		`${server.name} ${dto.extraServers.servers.length + 2}`.slice(0, 48)
 	);
@@ -106,6 +105,13 @@ export function ExtraServerDialog({
 		},
 		[games]
 	);
+	const onFirstMatch = useCallback(() => {
+		const [first] = shown;
+		if (first) {
+			setGame(first.id);
+		}
+	}, [shown]);
+	const clearQuery = useCallback(() => setQuery(""), []);
 	const onName = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) => setName(event.target.value),
 		[]
@@ -126,21 +132,47 @@ export function ExtraServerDialog({
 						<Label htmlFor={nameId}>Name</Label>
 						<Input id={nameId} maxLength={48} onChange={onName} value={name} />
 					</div>
-					<div className="grid gap-1.5">
-						<Label htmlFor={gameId}>Game</Label>
-						<Select onValueChange={onGame} value={game}>
-							<SelectTrigger id={gameId}>
-								<SelectValue>{chosen?.name ?? "Choose a game"}</SelectValue>
-							</SelectTrigger>
-							<SelectContent>
-								{games.map((candidate) => (
-									<SelectItem key={candidate.id} value={candidate.id}>
-										{candidate.name}
-									</SelectItem>
+					<fieldset
+						aria-describedby={chosen ? gameId : undefined}
+						className="grid min-w-0 gap-2"
+					>
+						<legend className="mb-1.5 font-medium text-sm">Game</legend>
+						{chosen ? (
+							<p className="text-[13px] text-muted-foreground" id={gameId}>
+								Chosen: <span className="text-foreground">{chosen.name}</span>
+							</p>
+						) : null}
+						<GameSearchField
+							count={shown.length}
+							onChange={setQuery}
+							onEnter={onFirstMatch}
+							value={query}
+						/>
+						{shown.length ? (
+							<div className="grid max-h-60 gap-1.5 overflow-y-auto overscroll-contain rounded-lg p-0.5">
+								{shown.map((candidate) => (
+									<ChoiceCard
+										checked={game === candidate.id}
+										className="items-center p-3"
+										key={candidate.id}
+										name="extra-server-game"
+										onSelect={onGame}
+										value={candidate.id}
+									>
+										<span className="flex items-center gap-2 text-sm">
+											<GameIcon
+												className="size-5 shrink-0 text-muted-foreground"
+												gameId={candidate.id}
+											/>
+											{candidate.name}
+										</span>
+									</ChoiceCard>
 								))}
-							</SelectContent>
-						</Select>
-					</div>
+							</div>
+						) : (
+							<NoGameMatch className="py-6" onClear={clearQuery} />
+						)}
+					</fieldset>
 					{chosen?.eula ? (
 						<EulaCheckbox
 							checked={eulaAccepted}

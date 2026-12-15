@@ -38,7 +38,6 @@ import { Check, ChevronDown, Eye, EyeOff, Lock } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 
 import { ChoiceCard } from "@/components/choice-card";
-import { GameIcon } from "@/components/game-icon";
 import {
 	planPlainLine,
 	STATIC_IP_PLAIN,
@@ -49,9 +48,7 @@ import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { PriceTag } from "@/components/price-tag";
 import { PublicPlayAlert } from "@/components/public-play-alert";
 import { planInStockAnywhere, planStock } from "@/lib/availability";
-import { firstBootText } from "@/lib/copy";
 import { formatMemory } from "@/lib/format";
-import { PICKER_GAMES } from "@/lib/game-catalog";
 import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
 import {
 	type BillingMode,
@@ -91,48 +88,6 @@ export function StepHeading({
 				<p className="mt-1 text-muted-foreground text-sm">{description}</p>
 			) : null}
 		</div>
-	);
-}
-
-export function StepGame({
-	selected,
-	onSelect,
-}: {
-	selected: string | null;
-	onSelect: (id: string) => void;
-}) {
-	return (
-		<fieldset>
-			<legend className="contents">
-				<StepHeading
-					description="Every setting can be changed later."
-					title="Choose a game"
-				/>
-			</legend>
-			<div className="grid gap-2 sm:grid-cols-2">
-				{PICKER_GAMES.map((game) => (
-					<ChoiceCard
-						checked={selected === game.id}
-						key={game.id}
-						name="game"
-						onSelect={onSelect}
-						value={game.id}
-					>
-						<p className="flex items-center gap-2 font-medium text-sm">
-							<GameIcon
-								className="size-6 shrink-0 text-muted-foreground"
-								gameId={game.id}
-							/>
-							{game.name}
-						</p>
-						<p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
-							Needs {formatMemory(game.minMemoryMb)} memory · online in{" "}
-							{firstBootText(game)}
-						</p>
-					</ChoiceCard>
-				))}
-			</div>
-		</fieldset>
 	);
 }
 

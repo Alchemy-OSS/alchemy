@@ -1,6 +1,7 @@
 "use client";
 
 import type { GameId } from "@alchemy/shared/games";
+import { searchItems } from "@alchemy/shared/word-search";
 import { Button } from "@alchemy/ui/components/button";
 import { Input } from "@alchemy/ui/components/input";
 import { cn } from "@alchemy/ui/lib/utils";
@@ -28,8 +29,6 @@ export interface GamesIndexItem {
 }
 
 type GenreFilter = GameGenreId | "all";
-
-const WHITESPACE = /\s+/;
 
 /** The genre chip lives in the address (`?genre=survival`) for Back and reload. */
 const readGenre = oneOf<GenreFilter>(
@@ -113,12 +112,10 @@ export function GamesIndex({ items }: { items: readonly GamesIndexItem[] }) {
 	const [query, setQuery] = useState("");
 	const [genre, setGenre] = useUrlParam<GenreFilter>("genre", readGenre, "all");
 
-	const matching = useMemo(() => {
-		const words = query.trim().toLowerCase().split(WHITESPACE).filter(Boolean);
-		return items.filter((item) =>
-			words.every((word) => item.search.includes(word))
-		);
-	}, [items, query]);
+	const matching = useMemo(
+		() => searchItems(items, query, (item) => item.search),
+		[items, query]
+	);
 	const shown =
 		genre === "all"
 			? matching
