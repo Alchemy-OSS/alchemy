@@ -7,6 +7,7 @@ import { buildLlmsIndex, LLMS_AGENT_LINKS } from "./llms-index";
 
 const CONTENT = join(import.meta.dir, "../../content/docs");
 const PUBLIC = join(import.meta.dir, "../../public");
+const APP = join(import.meta.dir, "../app");
 
 const fumadocsIndex = `# Alchemy
 
@@ -79,7 +80,14 @@ describe("llms.txt head", () => {
           url: link.url,
         });
       } else {
-        expect(existsSync(join(PUBLIC, link.url))).toBe(true);
+        // A static file in public/, or a route that serves it (/setup.md).
+        const served =
+          existsSync(join(PUBLIC, link.url)) ||
+          existsSync(join(APP, link.url, "route.ts"));
+        expect({ ok: served, url: link.url }).toEqual({
+          ok: true,
+          url: link.url,
+        });
       }
     }
   });
