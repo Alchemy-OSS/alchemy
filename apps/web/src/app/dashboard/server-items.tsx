@@ -315,6 +315,31 @@ export function ServerCard({
 	);
 }
 
+/** The second line of a two-line row: game, plan, place and price. */
+function RowDetails({ server }: { server: GameServerDto }) {
+	const { game, location, planName } = serverMeta(server);
+	const price = priceLabel(server);
+	return (
+		<>
+			<p className="truncate text-[13px] text-muted-foreground tabular-nums">
+				{game?.shortName ?? server.gameId} · {planName}
+				{location ? (
+					<>
+						{" · "}
+						<LocationFlag
+							className={cn(INLINE_FLAG, "@md:inline hidden")}
+							location={location}
+						/>
+						{location.city}
+					</>
+				) : null}
+				{price ? ` · ${price}` : null}
+			</p>
+			<StatusMessage server={server} />
+		</>
+	);
+}
+
 export function ServerRow({
 	server,
 	stats,
@@ -330,9 +355,7 @@ export function ServerRow({
 	/** Live numbers while the server runs, else null. */
 	stats: Stats | null;
 }) {
-	const { game, location, planName } = serverMeta(server);
-	const price = priceLabel(server);
-	const gameLabel = game?.shortName ?? server.gameId;
+	const gameLabel = serverMeta(server).game?.shortName ?? server.gameId;
 	return (
 		<div
 			className={cn(
@@ -409,25 +432,7 @@ export function ServerRow({
 								</span>
 							) : null}
 						</span>
-						{compact ? null : (
-							<>
-								<p className="truncate text-[13px] text-muted-foreground tabular-nums">
-									{gameLabel} · {planName}
-									{location ? (
-										<>
-											{" · "}
-											<LocationFlag
-												className={cn(INLINE_FLAG, "@md:inline hidden")}
-												location={location}
-											/>
-											{location.city}
-										</>
-									) : null}
-									{price ? ` · ${price}` : null}
-								</p>
-								<StatusMessage server={server} />
-							</>
-						)}
+						{compact ? null : <RowDetails server={server} />}
 					</div>
 				</div>
 				<div
