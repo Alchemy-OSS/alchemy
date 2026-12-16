@@ -1,6 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
+import { installCatalogPrices } from "@alchemy/shared/catalog-prices";
 import { GAME_LIST, GAMES } from "@alchemy/shared/games";
 import {
 	formatCents,
@@ -87,6 +88,22 @@ describe("game page FAQ", () => {
 			false
 		);
 		expect(faq.some((entry) => entry.answer.includes("$"))).toBe(false);
+	});
+
+	test("a changing address is only mentioned where the Static IP add-on is sold", () => {
+		const text = () =>
+			gameFaq(GAMES.tf2)
+				.map((entry) => entry.answer)
+				.join(" ");
+		expect(text()).not.toContain("address may change");
+		installCatalogPrices({ features: { staticIpAddon: true } });
+		try {
+			expect(text()).toContain(
+				"Without the Static IP add-on the address may change"
+			);
+		} finally {
+			installCatalogPrices({ features: { staticIpAddon: false } });
+		}
 	});
 
 	test("world import is only mentioned for games with world management", () => {

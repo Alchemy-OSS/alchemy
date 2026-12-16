@@ -14,7 +14,7 @@ import { usePriorityMarked } from "@/lib/use-priority-support";
 /** Symptom-first fixes (v5 H8); the docs troubleshooting guide goes deeper. */
 const TROUBLESHOOTING = [
 	{
-		fix: "Copy the address from the Connect card again: without the Static IP add-on the IP address can change every time the server wakes. Make sure the game is running (not just the machine) and that you use the right port.",
+		fix: "Copy the address from the Connect card again and compare it with the one your players use. Make sure the game is running (not just the machine) and that you use the right port.",
 		symptom: "Players can't connect",
 	},
 	{

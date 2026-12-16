@@ -14,14 +14,14 @@ when someone needs it.
 A server is always in one of these states:
 
 <Mermaid
-  alt="A server runs, goes to sleep when it is empty, and wakes up on a click, a schedule or, where the platform offers it, a join. A lapsed subscription suspends it until payment is back."
+  alt="A server runs, goes to sleep when it is empty, and wakes up on a click or a schedule. A lapsed subscription suspends it until payment is back."
   chart={`
 stateDiagram-v2
   direction LR
   state "Waking up" as WakingUp
   [*] --> Running: deploy
   Running --> Asleep: idle, or Sleep
-  Asleep --> WakingUp: Wake, schedule or join
+  Asleep --> WakingUp: Wake or schedule
   WakingUp --> Running: a few minutes
   Asleep --> Suspended: unpaid
   Suspended --> Asleep: paid again

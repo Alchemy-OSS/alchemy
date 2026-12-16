@@ -1,3 +1,4 @@
+import { currentCatalogPrices } from "@alchemy/shared/catalog-prices";
 import type { GameDefinition } from "@alchemy/shared/games";
 import { modTargetFor } from "@alchemy/shared/mods";
 import {
@@ -101,7 +102,11 @@ function connectAnswer(game: GameDefinition): string {
 	const port = gamePort
 		? ` The game listens on port ${gamePort.port} (${gamePort.protocol.toUpperCase()}).`
 		: "";
-	return `As soon as the server is ready, the panel shows its address. Share it with your players and they join from ${game.shortName} with it.${port} Without the Static IP add-on the address may change each time the server wakes.`;
+	// Hosted servers keep their address; only a platform that sells the add-on changes it.
+	const changes = currentCatalogPrices().staticIpOffered
+		? " Without the Static IP add-on the address may change each time the server wakes."
+		: "";
+	return `As soon as the server is ready, the panel shows its address. Share it with your players and they join from ${game.shortName} with it.${port}${changes}`;
 }
 
 function moveAnswer(game: GameDefinition): string {

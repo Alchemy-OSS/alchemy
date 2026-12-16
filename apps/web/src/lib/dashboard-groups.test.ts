@@ -209,6 +209,18 @@ describe("bulk sleep", () => {
 		expect(one.title).toBe("Put Castle to sleep?");
 		expect(one.confirmLabel).toBe("Put to sleep");
 		expect(one.description).toContain("Your files are kept.");
+		expect(one.description).toContain("address may change");
+		const hosted = {
+			location: "eastasia",
+			name: "Hosted",
+			staticIp: false,
+		} as const;
+		expect(confirmCopy("sleep", [hosted], 0).description).toEndWith(
+			"Your files are kept and the address stays the same."
+		);
+		expect(confirmCopy("sleep", [hosted, hosted], 0).description).toEndWith(
+			"Your files and addresses are kept."
+		);
 		const many = confirmCopy("sleep", [{ name: "a" }, { name: "b" }], 3, 1);
 		expect(many.title).toBe("Put 2 servers to sleep?");
 		expect(many.confirmLabel).toBe("Put 2 to sleep");

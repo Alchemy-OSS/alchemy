@@ -87,7 +87,7 @@ stateDiagram-v2
   Installing --> Online
   Online --> GoingToSleep: idle, or Sleep
   GoingToSleep --> Asleep
-  Asleep --> WakingUp: Wake, schedule or join
+  Asleep --> WakingUp: Wake or schedule
   WakingUp --> Online
   Provisioning --> Error: a job failed
   Online --> Unreachable: missed heartbeats

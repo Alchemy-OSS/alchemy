@@ -4,6 +4,10 @@
  * the one-line result. Pure logic, no network.
  */
 
+import type { GameServerDto } from "@alchemy/shared/api";
+
+import { keepsAddress } from "@/lib/static-ip";
+
 export type FleetAction = "start" | "stop" | "restart" | "wake" | "sleep";
 
 export const FLEET_ACTIONS: readonly FleetAction[] = [
@@ -123,14 +127,34 @@ function plural(count: number, word: string): string {
 
 /** Same facts as the panel's sleep question (`power-controls.tsx`). */
 const SLEEP_NOTE = {
-	many: "Each world is saved, then the servers turn off. Your files are kept. A server without a static IP may get a new address when it wakes.",
-	one: "The world is saved, then the server turns off. Your files are kept. Without a static IP the address may change when it wakes.",
+	many: "Each world is saved, then the servers turn off.",
+	one: "The world is saved, then the server turns off.",
 } as const;
+
+/** What the questions need to know about a server. */
+type ConfirmTarget = Pick<GameServerDto, "name"> &
+	Partial<Pick<GameServerDto, "location" | "staticIp">>;
+
+/** Files are always kept; the address only where {@link keepsAddress} says so. */
+function keptNote(targets: readonly ConfirmTarget[]): string {
+	const sameAddress = targets.every(
+		({ location, staticIp }) =>
+			location !== undefined && keepsAddress({ location, staticIp })
+	);
+	if (sameAddress) {
+		return targets.length === 1
+			? "Your files are kept and the address stays the same."
+			: "Your files and addresses are kept.";
+	}
+	return targets.length === 1
+		? "Your files are kept. Without a static IP the address may change when it wakes."
+		: "Your files are kept. A server without a static IP may get a new address when it wakes.";
+}
 
 /** Title, button and note of the sleep question (null for the other actions). */
 function sleepCopy(
 	action: FleetAction,
-	targets: readonly { name: string }[]
+	targets: readonly ConfirmTarget[]
 ): { confirmLabel: string; note: string; title: string } | null {
 	if (action !== "sleep") {
 		return null;
@@ -139,13 +163,13 @@ function sleepCopy(
 	if (targets.length === 1 && first) {
 		return {
 			confirmLabel: "Put to sleep",
-			note: SLEEP_NOTE.one,
+			note: `${SLEEP_NOTE.one} ${keptNote(targets)}`,
 			title: `Put ${first.name} to sleep?`,
 		};
 	}
 	return {
 		confirmLabel: `Put ${targets.length} to sleep`,
-		note: SLEEP_NOTE.many,
+		note: `${SLEEP_NOTE.many} ${keptNote(targets)}`,
 		title: `Put ${plural(targets.length, "server")} to sleep?`,
 	};
 }
@@ -181,7 +205,7 @@ function playersNote(
 /** Title and text of the "are you sure" dialog. */
 export function confirmCopy(
 	action: FleetAction,
-	targets: readonly { name: string }[],
+	targets: readonly ConfirmTarget[],
 	playersOnline: number,
 	skippedCount = 0
 ): { confirmLabel: string; description: string; title: string } {
