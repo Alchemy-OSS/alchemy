@@ -465,7 +465,7 @@ export function ServerRow({
 							/>
 							<SharedBadge server={server} />
 							<ComplimentaryBadge
-								className={compact ? "min-w-20 shrink-[99]" : undefined}
+								className={compact ? "min-w-20 shrink-[99]" : "max-w-full"}
 								server={server}
 							/>
 							{compact ? (
