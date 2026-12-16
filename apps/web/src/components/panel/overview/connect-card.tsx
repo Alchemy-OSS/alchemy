@@ -18,7 +18,7 @@ import { PublicPlayAlert } from "@/components/public-play-alert";
 import { connectHint, connectView } from "@/lib/panel/connect";
 import { ADDRESS_COPIED_EVENT } from "@/lib/panel/getting-started";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
-import { addressMayChangeNote } from "@/lib/static-ip";
+import { addressMayChangeNote, keepsAddress } from "@/lib/static-ip";
 import { useWakerAvailable } from "@/lib/use-billing";
 
 import { usePanel } from "../panel-context";
@@ -184,7 +184,7 @@ function ConnectDetails() {
 					{connectHint(server.gameId)}
 				</p>
 			)}
-			{hasStaticIp(server) ? null : (
+			{keepsAddress(server) ? null : (
 				<p className="text-[13px] text-muted-foreground">
 					{addressMayChangeNote(server)}
 				</p>

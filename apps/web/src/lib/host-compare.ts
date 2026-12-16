@@ -296,8 +296,6 @@ export type Support = "no" | "partly" | "yes";
 
 export interface CompareFeature {
 	alchemy: Support;
-	/** What "partly" means for Alchemy, when it is. */
-	alchemyNote?: string;
 	label: string;
 	/** By rival id. A missing id means "no". */
 	rivals: Readonly<Record<string, Support | { note: string }>>;
@@ -319,8 +317,8 @@ export const COMPARE_FEATURES: readonly CompareFeature[] = [
 		rivals: { exaroton: "yes", voxelrun: "yes" },
 	},
 	{
-		alchemy: "partly",
-		alchemyNote: "Add-on",
+		// Not on the hosted service: the owner wakes it, or a schedule does.
+		alchemy: "no",
 		label: "Wakes when a player joins",
 		rivals: { exaroton: "yes", voxelrun: "yes" },
 	},

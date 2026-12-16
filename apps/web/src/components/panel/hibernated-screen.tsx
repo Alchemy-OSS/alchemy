@@ -1,6 +1,5 @@
 "use client";
 
-import { hasStaticIp } from "@alchemy/shared/api";
 import { formatCents } from "@alchemy/shared/plans";
 import { Button } from "@alchemy/ui/components/button";
 import { Loader2, Sunrise } from "lucide-react";
@@ -8,6 +7,7 @@ import { type ReactNode, useCallback } from "react";
 import { LogoMark } from "@/components/logo";
 import { READY_IN } from "@/lib/copy";
 import { SERVER_PAUSED_TEXT, startsPausedFor } from "@/lib/starts-paused-view";
+import { keepsAddress } from "@/lib/static-ip";
 import { trialHoursUsedUp } from "@/lib/trial";
 import {
 	useBillingEnabled,
@@ -78,7 +78,7 @@ export function HibernatedScreen() {
 		>
 			<p>
 				Your world is saved. Waking takes {READY_IN}
-				{hasStaticIp(server)
+				{keepsAddress(server)
 					? " and keeps the same address."
 					: "; the address may change."}
 				{billingEnabled

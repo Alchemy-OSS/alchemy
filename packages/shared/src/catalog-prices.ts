@@ -30,6 +30,10 @@ import {
  */
 
 export const CatalogPricesSchema = z.object({
+	features: z
+		.object({ staticIpAddon: z.boolean().optional() })
+		.optional()
+		.catch(undefined),
 	openLocations: OpenLocationsSchema.optional(),
 	priceBook: PriceBookSchema.optional(),
 	salePauses: SalePausesSchema.optional(),
@@ -40,8 +44,14 @@ export interface InstalledCatalogPrices {
 	openLocations: readonly LocationId[];
 	priceBook: PriceBook;
 	salePauses: SalePauses;
+	/**
+	 * Whether the platform sells the Static IP add-on (the address and wake
+	 * on join). False until a catalog says so: pages then promise neither.
+	 */
+	staticIpOffered: boolean;
 }
 
+let staticIpOffered = false;
 const listeners = new Set<() => void>();
 let stamp = 0;
 
@@ -51,6 +61,7 @@ export function currentCatalogPrices(): InstalledCatalogPrices {
 		openLocations: currentOpenLocations(),
 		priceBook: currentPriceBook(),
 		salePauses: currentSalePauses(),
+		staticIpOffered,
 	};
 }
 
@@ -80,8 +91,13 @@ export function installCatalogPrices(body: unknown): InstalledCatalogPrices {
 	if (!parsed.success) {
 		return currentCatalogPrices();
 	}
-	const { openLocations, priceBook, salePauses } = parsed.data;
+	const { features, openLocations, priceBook, salePauses } = parsed.data;
 	let changed = false;
+	const offered = features?.staticIpAddon ?? staticIpOffered;
+	if (offered !== staticIpOffered) {
+		staticIpOffered = offered;
+		changed = true;
+	}
 	if (
 		priceBook &&
 		(priceBook.version !== currentPriceBook().version ||

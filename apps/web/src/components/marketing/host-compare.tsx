@@ -279,10 +279,7 @@ export function HostCompare() {
 								{feature.label}
 							</TableCell>
 							<TableCell>
-								<SupportCell
-									note={feature.alchemyNote}
-									support={feature.alchemy}
-								/>
+								<SupportCell support={feature.alchemy} />
 							</TableCell>
 							{RIVAL_HOSTS.map((host) => {
 								const cell = feature.rivals[host.id] ?? "no";

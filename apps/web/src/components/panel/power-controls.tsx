@@ -1,10 +1,6 @@
 "use client";
 
-import {
-	type GameServerDto,
-	hasStaticIp,
-	type PowerAction,
-} from "@alchemy/shared/api";
+import type { GameServerDto, PowerAction } from "@alchemy/shared/api";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -44,6 +40,7 @@ import {
 	startsPausedFor,
 	withoutStarts,
 } from "@/lib/starts-paused-view";
+import { keepsAddress } from "@/lib/static-ip";
 import { trialHoursUsedUp } from "@/lib/trial";
 import { useFeatures } from "@/lib/use-billing";
 
@@ -378,7 +375,7 @@ export function PowerControls() {
 						<AlertDialogDescription>
 							{shown === "kill"
 								? "The game is stopped at once without saving. Recent progress may be lost and files can be damaged. Use Stop whenever you can."
-								: `The world is saved, then the server turns off. Your files are kept${hasStaticIp(server) ? " and the address stays the same" : "; the address may change when it wakes"}. Waking it takes ${READY_IN}.`}
+								: `The world is saved, then the server turns off. Your files are kept${keepsAddress(server) ? " and the address stays the same" : "; the address may change when it wakes"}. Waking it takes ${READY_IN}.`}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

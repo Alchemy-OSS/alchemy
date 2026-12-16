@@ -155,7 +155,7 @@ function compareTableRows(
 export const revalidate = 300;
 
 export default async function PricingPage() {
-	const { openLocations } = await loadLivePrices();
+	const { openLocations, staticIpOffered } = await loadLivePrices();
 	// Plans with a server size in an open region (Extra Large has none on Azure).
 	const plans = plansOnSale();
 	const comparePlans: ComparePlan[] = plans.map((plan) => ({
@@ -202,31 +202,7 @@ export default async function PricingPage() {
 				<PlanSpecs className="mt-3" plans={plans} />
 			</Section>
 
-			<Section className="pt-0 pb-12 sm:pt-0 sm:pb-16">
-				<h2 className="mb-6 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
-					Add-ons
-				</h2>
-				<div className="grid gap-4 rounded-xl bg-card p-5 sm:grid-cols-[1fr_auto] sm:items-start">
-					<div>
-						<h3 className="font-medium text-[15px]">{STATIC_IP_TITLE}</h3>
-						<p className="mt-1 max-w-2xl text-muted-foreground text-sm">
-							{STATIC_IP_PLAIN} {wakeGamesNote()} {WITHOUT_STATIC_IP_PLAIN}
-						</p>
-					</div>
-					<div className="tabular-nums sm:text-right">
-						<p>
-							<span className="font-semibold text-xl tracking-[-0.02em]">
-								{formatCents(STATIC_IP_ADDON.priceMonthlyCents)}
-							</span>
-							<span className="text-muted-foreground text-sm">/mo</span>
-						</p>
-						<p className="mt-1 text-[13px] text-muted-foreground">
-							or {formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h for every hour
-							the server exists
-						</p>
-					</div>
-				</div>
-			</Section>
+			{staticIpOffered ? <StaticIpSection /> : null}
 
 			<Section className="pt-0 sm:pt-0">
 				<h2 className="mb-6 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
@@ -238,6 +214,37 @@ export default async function PricingPage() {
 			<JsonLd data={faqPageJsonLd(PRICING_FAQ)} />
 			<SiteFooter />
 		</>
+	);
+}
+
+/** The Static IP add-on, where the platform sells it. */
+function StaticIpSection() {
+	return (
+		<Section className="pt-0 pb-12 sm:pt-0 sm:pb-16">
+			<h2 className="mb-6 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
+				Add-ons
+			</h2>
+			<div className="grid gap-4 rounded-xl bg-card p-5 sm:grid-cols-[1fr_auto] sm:items-start">
+				<div>
+					<h3 className="font-medium text-[15px]">{STATIC_IP_TITLE}</h3>
+					<p className="mt-1 max-w-2xl text-muted-foreground text-sm">
+						{STATIC_IP_PLAIN} {wakeGamesNote()} {WITHOUT_STATIC_IP_PLAIN}
+					</p>
+				</div>
+				<div className="tabular-nums sm:text-right">
+					<p>
+						<span className="font-semibold text-xl tracking-[-0.02em]">
+							{formatCents(STATIC_IP_ADDON.priceMonthlyCents)}
+						</span>
+						<span className="text-muted-foreground text-sm">/mo</span>
+					</p>
+					<p className="mt-1 text-[13px] text-muted-foreground">
+						or {formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h for every hour
+						the server exists
+					</p>
+				</div>
+			</div>
+		</Section>
 	);
 }
 

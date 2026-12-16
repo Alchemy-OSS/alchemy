@@ -89,7 +89,7 @@ const PANEL_FEATURES = [
 
 const SLEEP_FEATURES = [
 	{ href: docsHref("/docs/hibernation"), label: "Auto-sleep" },
-	{ href: docsHref("/docs/static-ip"), label: "Wake on join" },
+	{ href: docsHref("/docs/panel/schedules"), label: "Wake on a schedule" },
 	{ href: docsHref("/docs/billing"), label: "Usage billing" },
 ] as const;
 
@@ -154,7 +154,7 @@ function GameTile({ game }: { game: GameDefinition }) {
 
 const FAQ: FaqItem[] = [
 	{
-		answer: `When auto-sleep is on and nobody has played for the idle time you choose, we stop the game safely and shut the machine down. Your world, settings and mods are kept, so you only pay the small sleeping rate. Waking the server starts a fresh machine with the same data in ${READY_IN}. Without the Static IP add-on the address may change on each wake.`,
+		answer: `When auto-sleep is on and nobody has played for the idle time you choose, we stop the game safely and shut the machine down. Your world, settings and mods are kept, so you only pay the small sleeping rate. Waking the server brings it back with the same data in ${READY_IN}.`,
 		question: "What happens when a server goes to sleep?",
 	},
 	{
@@ -189,13 +189,6 @@ const FAQ: FaqItem[] = [
 		question: "Do I need a Steam game server token?",
 	},
 	{
-		// Read at render: the add-on price follows the live price book.
-		get answer() {
-			return `It is an optional add-on (${formatCents(STATIC_IP_ADDON.priceMonthlyCents)}/mo, or ${formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h on usage billing) that gives the server a fixed address. The address stays the same after every sleep, and players can wake a sleeping server just by joining. ${wakeGamesNote()} Without it the address may change each time the server wakes.`;
-		},
-		question: "What does the Static IP add-on do?",
-	},
-	{
 		answer:
 			"Usage billing charges each started hour the machine runs, because our provider bills whole hours: a 10-minute session counts as one hour. Sleeping hours are charged at the much lower sleeping rate.",
 		question: "How is usage billing rounded?",
@@ -206,11 +199,21 @@ const FAQ: FaqItem[] = [
 	},
 ];
 
+/** Asked only where the add-on is sold: the hosted service has no need of it. */
+const STATIC_IP_QUESTION: FaqItem = {
+	// Read at render: the add-on price follows the live price book.
+	get answer() {
+		return `It is an optional add-on (${formatCents(STATIC_IP_ADDON.priceMonthlyCents)}/mo, or ${formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h on usage billing) that gives the server a fixed address. The address stays the same after every sleep, and players can wake a sleeping server just by joining. ${wakeGamesNote()} Without it the address may change each time the server wakes.`;
+	},
+	question: "What does the Static IP add-on do?",
+};
+
 /** Live prices from the API (see `@/lib/live-prices`). */
 export const revalidate = 300;
 
 export default async function Home() {
-	const { openLocations } = await loadLivePrices();
+	const { openLocations, staticIpOffered } = await loadLivePrices();
+	const faq = staticIpOffered ? [...FAQ, STATIC_IP_QUESTION] : FAQ;
 	const onSale = plansOnSale();
 	const teaserPlans = onSale.slice(0, 3);
 
@@ -334,7 +337,7 @@ export default async function Home() {
 				features={SLEEP_FEATURES}
 				id="sleep"
 				lead="An empty server goes to sleep"
-				rest="and keeps its world. It wakes when someone wants to play."
+				rest="and keeps its world. Wake it when someone wants to play."
 				title="Pay for the hours people play"
 			>
 				<AnatomyFigure id="sleep" />
@@ -414,9 +417,9 @@ export default async function Home() {
 			>
 				<h2 className={cn(DISPLAY_H2, "lg:col-span-4")}>Questions</h2>
 				<div className="lg:col-span-8">
-					<Faq items={FAQ} />
+					<Faq items={faq} />
 				</div>
-				<JsonLd data={faqJsonLd(FAQ)} />
+				<JsonLd data={faqJsonLd(faq)} />
 				<JsonLd data={homeAppJsonLd(teaserPlans)} />
 			</Section>
 

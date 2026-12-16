@@ -1,6 +1,7 @@
 import { type GameServerDto, hasStaticIp } from "@alchemy/shared/api";
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import { GAMES, type GameDefinition, type GameId } from "@alchemy/shared/games";
+import { isAzureLocation } from "@alchemy/shared/locations";
 import {
 	formatCents,
 	type Plan,
@@ -113,7 +114,17 @@ export function staticIpConfirmText(input: {
 	return `${restart}The static IP is released and the server gets a new address. After that the address may change each time it wakes, and auto-wake on connect is turned off.`;
 }
 
-/** Connect card note for servers without the add-on. */
+/**
+ * Whether a server has the same address after every sleep: with the add-on,
+ * and always on Azure, where the address belongs to the machine.
+ */
+export function keepsAddress(
+	server: Pick<GameServerDto, "location" | "staticIp">
+): boolean {
+	return hasStaticIp(server) || isAzureLocation(server.location);
+}
+
+/** Connect card note for servers whose address may change ({@link keepsAddress}). */
 export function addressMayChangeNote(
 	server: Pick<GameServerDto, "platformHostname">
 ): string {

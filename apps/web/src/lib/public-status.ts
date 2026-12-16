@@ -41,7 +41,7 @@ export function stateDescription(status: PublicServerStatusDto): string {
 			}
 			return status.wake.available
 				? "Asleep to save energy. Wake it up below or just join."
-				: "Asleep to save energy. It wakes when a player joins.";
+				: "Asleep to save energy. The owner can wake it.";
 		case "starting":
 		case "waking":
 			return `Getting ready. This takes ${READY_IN}.`;

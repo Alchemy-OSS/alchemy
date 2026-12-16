@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 
 import {
 	catalogPricesStamp,
+	currentCatalogPrices,
 	installCatalogPrices,
 	subscribeCatalogPrices,
 } from "./catalog-prices";
@@ -67,6 +68,16 @@ describe("installCatalogPrices", () => {
 		expect(PLANS.spark.priceMonthlyCents).toBe(2399);
 		expect(currentSalePauses()).toEqual(NO_SALE_PAUSES);
 		expect(currentOpenLocations()).toEqual(LAUNCH_LOCATIONS);
+	});
+
+	it("offers the Static IP add-on only while the catalog sells it", () => {
+		expect(currentCatalogPrices().staticIpOffered).toBe(false);
+		installCatalogPrices({ features: { staticIpAddon: true } });
+		expect(currentCatalogPrices().staticIpOffered).toBe(true);
+		installCatalogPrices({ features: { staticIpAddon: "maybe" } });
+		expect(currentCatalogPrices().staticIpOffered).toBe(true);
+		installCatalogPrices({ features: { staticIpAddon: false } });
+		expect(currentCatalogPrices().staticIpOffered).toBe(false);
 	});
 
 	it("installs the open locations the API reports", () => {
