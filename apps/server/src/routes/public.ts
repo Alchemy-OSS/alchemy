@@ -155,6 +155,8 @@ export function createPublicRoutes(deps: AppDeps) {
 
 	const findPublic = async (label: string): Promise<GameServerDoc> => {
 		const server = await GameServer.findOne({
+			// A machine deleted outside Alchemy is no server to show or wake.
+			machineGoneAt: null,
 			"publicStatus.enabled": true,
 			status: { $nin: ["deleted", "deleting"] },
 			subdomain: label,

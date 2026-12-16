@@ -168,6 +168,8 @@ export const FleetAgentDtoSchema = z.object({
 	hostKeyFingerprint: HostKeyFingerprintSchema.nullable().optional(),
 	lastSeenAt: z.string().nullable(),
 	location: z.string(),
+	/** The machine was deleted outside Alchemy. Only sent when true. */
+	machineGone: z.boolean().optional(),
 	name: z.string(),
 	/** `agent.buildId` differs from the current build (null build = outdated). */
 	outdated: z.boolean(),

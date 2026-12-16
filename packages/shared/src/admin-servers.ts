@@ -175,8 +175,8 @@ export function sortAzureRegions<T>(
 
 /** Hetzner location of the same area as an Azure region (for location-keyed views). */
 const AZURE_REGION_AREAS: readonly [RegExp, LocationId][] = [
-	[/^(east|central|southcentral|northcentral|canada|brazil)/, "ash"],
-	[/^west(us|central)/, "hil"],
+	[/^(eastus|(south|north)?centralus|canada|brazil)/, "ash"],
+	[/^west(us|centralus)/, "hil"],
 	[/^(northeurope|sweden|norway|finland)/, "hel1"],
 	[/(europe|uk|germany|france|switzerland|poland|italy|spain)/, "fsn1"],
 ];
@@ -205,6 +205,20 @@ export function complimentaryLocation(
 		}
 	}
 	return "sin";
+}
+
+/**
+ * Where a server runs. A complimentary server's own region decides: what
+ * older ones stored as `location` can name another part of the world.
+ */
+export function serverLocation(server: {
+	complimentary?: { provider: AdminServerProvider; region: string } | null;
+	location: LocationId;
+}): LocationId {
+	const { complimentary } = server;
+	return complimentary
+		? complimentaryLocation(complimentary.provider, complimentary.region)
+		: server.location;
 }
 
 /** Label of a complimentary server's place: "Azure · Southeast Asia (Singapore)". */

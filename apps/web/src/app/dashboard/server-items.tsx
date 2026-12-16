@@ -79,13 +79,20 @@ function priceLabel(server: GameServerDto): string | null {
 	return `${formatRate(plan.priceHourlyCents)}/h`;
 }
 
+function missingAddressText(server: GameServerDto): string {
+	if (server.machineGone) {
+		return "Machine gone";
+	}
+	return server.status === "pending_payment"
+		? "Awaiting payment"
+		: "Address pending…";
+}
+
 function ConnectAddress({ server }: { server: GameServerDto }) {
 	if (!server.connectAddress) {
 		return (
 			<span className="text-[13px] text-muted-foreground">
-				{server.status === "pending_payment"
-					? "Awaiting payment"
-					: "Address pending…"}
+				{missingAddressText(server)}
 			</span>
 		);
 	}

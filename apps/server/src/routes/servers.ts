@@ -116,6 +116,7 @@ import {
 	assertPlanInStock,
 	startTrialUpgradeCheckout,
 } from "./server-plan-checkout";
+import { serverToDelete } from "./server-removal";
 
 const MAX_SLUG_ATTEMPTS = 5;
 /** Variable groups a member with only `mods` may edit (workshop maps, modpacks). */
@@ -349,7 +350,7 @@ export function createServerRoutes(deps: AppDeps) {
 
 	app.delete("/:id", async (c) => {
 		const { user } = c.var;
-		const { access, server } = await serverFor(c, "delete");
+		const { access, server } = await serverToDelete(c, config);
 		const deleted = await requestServerDeletion(deps, server, user.id);
 		return c.json(store.toDto(deleted, access));
 	});

@@ -46,6 +46,12 @@ export interface ProvisionDriver {
 	 * not keep running a game the control plane records as down.
 	 */
 	halt?: (server: DriverServer) => Promise<void>;
+	/**
+	 * Whether the machine of a server that once had one (running or asleep)
+	 * is still there, or can be rebuilt with its files. False: deleted
+	 * outside Alchemy; null: unknown. Rejects when the provider has no answer.
+	 */
+	machineExists?: (server: DriverServer) => Promise<boolean | null>;
 	readonly name: "local" | "alchemy" | "azure" | "hetzner" | "ovh";
 	/**
 	 * v4: whether a network-scope job of a running server re-applies the

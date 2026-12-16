@@ -190,6 +190,17 @@ describe("complimentary servers: the Hetzner driver (API mocked)", () => {
 		expect(hetzner.volumes.size).toBe(0);
 	});
 
+	test("a server exists while it sleeps on its Volume, and not once both are gone", async () => {
+		const { driver, hetzner } = hetznerWorld();
+		const { ctx } = context("deploy", HETZNER_PICK);
+		await driver.run(ctx);
+		expect(await driver.machineExists(ctx.server)).toBe(true);
+		hetzner.servers.clear();
+		expect(await driver.machineExists(ctx.server)).toBe(true);
+		hetzner.volumes.clear();
+		expect(await driver.machineExists(ctx.server)).toBe(false);
+	});
+
 	test("an agent that never connects fails the job", async () => {
 		const { driver } = hetznerWorld();
 		const { ctx } = context("deploy", HETZNER_PICK, { agentConnects: false });
@@ -287,6 +298,17 @@ describe("complimentary servers: routing", () => {
 			routed.run(context("deploy", { ...pick("hetzner"), slug: "x" }).ctx)
 		).rejects.toThrow("no hetzner configuration");
 		expect(platform.ran).not.toContain("x");
+	});
+
+	test("whether a machine exists is asked of the server's own cloud only", async () => {
+		const asked = Object.assign(new Recorder("azure", false), {
+			machineExists: () => Promise.resolve(false),
+		});
+		const driver = new AdminRoutedDriver(platform, { azure: asked });
+		expect(await driver.machineExists(pick("azure"))).toBe(false);
+		// Unconfigured, or a platform driver that cannot tell: unknown.
+		expect(await driver.machineExists(pick("hetzner"))).toBeNull();
+		expect(await driver.machineExists({} as DriverServer)).toBeNull();
 	});
 
 	test("network jobs follow the complimentary driver's traits", () => {

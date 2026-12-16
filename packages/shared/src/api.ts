@@ -389,6 +389,11 @@ export const GameServerDtoSchema = z.object({
 	lastCrash: CrashSummaryDtoSchema.nullable().optional(),
 	lastSeenAt: z.string().nullable(),
 	location: LocationIdSchema,
+	/**
+	 * The server's machine was deleted outside Alchemy: it has no address
+	 * and cannot start, only be deleted. Only sent when true.
+	 */
+	machineGone: z.boolean().optional(),
 	name: z.string(),
 	/**
 	 * Target plan of an in-progress plan change (F6): set when the change is

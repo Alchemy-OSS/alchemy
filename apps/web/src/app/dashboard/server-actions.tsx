@@ -7,6 +7,7 @@ import { CreditCard, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback } from "react";
 
+import { RemoveGoneServer } from "@/components/remove-gone-server";
 import { ServerPowerActions } from "@/components/server-power-actions";
 import { routes } from "@/lib/routes";
 import { awaitsPayment } from "@/lib/server-status";
@@ -34,8 +35,17 @@ function CompletePaymentButton({ server }: { server: GameServerDto }) {
 	);
 }
 
-/** What a row or card offers: the payment it waits for, else start and stop. */
+/**
+ * What a row or card offers: removing a server whose machine is gone, the
+ * payment it waits for, else start and stop.
+ */
 export function ServerActionsOrLink({ server }: { server: GameServerDto }) {
+	if (server.machineGone) {
+		return server.status !== "deleting" &&
+			hasPermission(serverAccess(server), "delete") ? (
+			<RemoveGoneServer name={server.name} serverId={server.id} />
+		) : null;
+	}
 	if (awaitsPayment(server)) {
 		if (!hasPermission(serverAccess(server), "billing")) {
 			return null;

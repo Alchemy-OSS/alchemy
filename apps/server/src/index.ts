@@ -31,6 +31,7 @@ import { readiness } from "./routes/health";
 import { createServices } from "./services";
 import { adminDriversFor } from "./services/admin-server-wiring";
 import { GameFirewallResolver } from "./services/game-firewalls";
+import { startMachineChecks } from "./services/machine-gone";
 import { MaintenanceLoop } from "./services/maintenance";
 import { refreshOpenLocations } from "./services/open-locations";
 import { PlatformWatchdog, sendOpsEvent } from "./services/platform-watchdog";
@@ -296,6 +297,7 @@ deps.fleet.start();
 deps.offsite.start();
 // v5: capacity alerts, account purges, retired-plan notices, waitlist retention.
 maintenance.start();
+const stopMachineChecks = startMachineChecks({ ...deps, driver });
 // v3 H1: before the HTTP server listens (no agent can say hello with a
 // weak RCON password); connected agents get the config on their next ready.
 await migrateRconPasswords({
@@ -369,6 +371,7 @@ const runtime: Runtime = {
 		usage?.stop();
 		await deps.credits.outbox?.stop();
 		maintenance.stop();
+		stopMachineChecks();
 		await watchdog.stop();
 		await deps.priceWatch?.stop();
 		deps.trial.stop();

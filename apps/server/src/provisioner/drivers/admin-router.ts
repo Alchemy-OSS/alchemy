@@ -85,6 +85,14 @@ export class AdminRoutedDriver implements ProvisionDriver {
 		return provider ? (this.admin[provider] ?? null) : null;
 	}
 
+	/** Asks the server's own cloud; null when it is not configured. */
+	async machineExists(server: DriverServer): Promise<boolean | null> {
+		const driver = providerOf(server)
+			? this.adminDriverFor(server)
+			: this.platform;
+		return (await driver?.machineExists?.(server)) ?? null;
+	}
+
 	/**
 	 * An unconfigured provider rejects (fails the job), never throws. So
 	 * does a game that may not start on the driver's VMs

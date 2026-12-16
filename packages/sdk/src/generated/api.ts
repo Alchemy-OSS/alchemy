@@ -3569,6 +3569,7 @@ export interface components {
             hostKeyFingerprint?: components["schemas"]["HostKeyFingerprint"] | null;
             lastSeenAt: string | null;
             location: string;
+            machineGone?: boolean;
             name: string;
             outdated: boolean;
             ownerEmail: string | null;
@@ -3709,6 +3710,7 @@ export interface components {
             lastCrash?: components["schemas"]["CrashSummaryDto"] | null;
             lastSeenAt: string | null;
             location: components["schemas"]["LocationId"];
+            machineGone?: boolean;
             name: string;
             pendingPlanId?: components["schemas"]["PlanId"] | null;
             planId: components["schemas"]["PlanId"];

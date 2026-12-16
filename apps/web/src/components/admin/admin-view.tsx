@@ -44,6 +44,7 @@ import Link from "next/link";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PriorityBadge } from "@/components/priority-badge";
+import { RemoveGoneServer } from "@/components/remove-gone-server";
 import { LoadingPart, SkeletonOf, useIsSample } from "@/components/skullet";
 import {
 	filterAgents,
@@ -96,7 +97,9 @@ function AgentRow({
 			</TableCell>
 			<TableCell className="hidden text-xs md:table-cell">
 				{game?.shortName ?? agent.gameId} · <span>{agent.location}</span>
-				<div className="text-muted-foreground">{agent.status}</div>
+				<div className="text-muted-foreground">
+					{agent.machineGone ? "machine gone" : agent.status}
+				</div>
 			</TableCell>
 			<TableCell>
 				<div className="flex flex-wrap items-center gap-1.5">
@@ -131,18 +134,34 @@ function AgentRow({
 				)}
 			</TableCell>
 			<TableCell className="text-right text-xs">
-				<span className="inline-flex items-center gap-1.5">
-					<span
-						aria-hidden
-						className={cn(
-							"size-1.5 rounded-full",
-							agent.agentConnected ? "bg-success" : "bg-muted-foreground/40"
+				{agent.machineGone ? (
+					<span className="inline-flex flex-col items-end gap-1.5">
+						<Badge
+							title="Its machine was deleted outside Alchemy"
+							variant="destructive"
+						>
+							Machine gone
+						</Badge>
+						{agent.status === "deleting" ? (
+							"Removing…"
+						) : (
+							<RemoveGoneServer name={agent.name} serverId={agent.serverId} />
 						)}
-					/>
-					{agent.agentConnected
-						? "Connected"
-						: `Seen ${formatRelativeTime(agent.lastSeenAt)}`}
-				</span>
+					</span>
+				) : (
+					<span className="inline-flex items-center gap-1.5">
+						<span
+							aria-hidden
+							className={cn(
+								"size-1.5 rounded-full",
+								agent.agentConnected ? "bg-success" : "bg-muted-foreground/40"
+							)}
+						/>
+						{agent.agentConnected
+							? "Connected"
+							: `Seen ${formatRelativeTime(agent.lastSeenAt)}`}
+					</span>
+				)}
 			</TableCell>
 		</TableRow>
 	);

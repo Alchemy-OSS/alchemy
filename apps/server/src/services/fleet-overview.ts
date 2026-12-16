@@ -4,6 +4,7 @@ import {
 } from "@alchemy/db/models/fleet-rollout.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
+import { serverLocation } from "@alchemy/shared/admin-servers";
 import type { FleetAgentDto, FleetResponse } from "@alchemy/shared/fleet";
 
 import type { AppConfig } from "../config";
@@ -50,7 +51,8 @@ export async function fleetOverview(
 		// v7 L5: the pinned SSH host key (null when unpinned).
 		hostKeyFingerprint: server.hetzner?.hostKeyFingerprint ?? null,
 		lastSeenAt: iso(server.lastSeenAt),
-		location: server.location,
+		location: serverLocation(server),
+		...(server.machineGoneAt ? { machineGone: true } : {}),
 		name: server.name,
 		outdated: isOutdated(server, current),
 		ownerEmail: owners.get(server.userId)?.email || null,

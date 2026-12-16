@@ -169,6 +169,8 @@ export interface GameServerFields extends GameServerTransferFields {
 	/** Local provisioner driver only: TCP port of the simulated game. */
 	localPort: number | null;
 	location: LocationId;
+	/** When the machine was found deleted outside Alchemy; null while it exists. */
+	machineGoneAt?: Date | null;
 	name: string;
 	/** A pending ownership transfer; null or absent when there is none. */
 	ownershipTransfer?: GameServerOwnershipTransfer | null;
@@ -356,6 +358,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 		lastSeenAt: { default: null, type: Date },
 		localPort: { default: null, type: Number },
 		location: { required: true, type: String },
+		machineGoneAt: { default: null, type: Date },
 		name: {
 			maxlength: 48,
 			minlength: 2,

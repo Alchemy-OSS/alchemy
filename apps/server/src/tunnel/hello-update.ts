@@ -43,6 +43,7 @@ export function helloUpdate(
 		// ephemeral primary IP) only fill in when nothing was recorded (local/dev).
 		hostname: server.hostname || hello.hostname || null,
 		lastSeenAt: new Date(),
+		machineGoneAt: null,
 		powerState: hello.state,
 	};
 	if (hello.publicIpv4 && !server.ipv4) {

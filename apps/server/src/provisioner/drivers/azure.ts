@@ -22,7 +22,12 @@ import {
 	staticAgentBundle,
 } from "../../services/agent-bundle-host";
 import { startsGame } from "../lifecycle";
-import type { DriverContext, DriverResult, ProvisionDriver } from "./types";
+import type {
+	DriverContext,
+	DriverResult,
+	DriverServer,
+	ProvisionDriver,
+} from "./types";
 
 /** How long a start waits for the agent's hello (boot, cloud-init, Docker). */
 export const AZURE_AGENT_CONNECT_TIMEOUT_MS = 15 * 60_000;
@@ -76,7 +81,7 @@ export class AzureDriver implements ProvisionDriver {
 	 * region, with the plan's Volume on the OS disk; else `AZURE_VM_SIZE`
 	 * in `AZURE_LOCATION`.
 	 */
-	private spec(ctx: DriverContext): NodeSpec {
+	private spec(ctx: Pick<DriverContext, "server">): NodeSpec {
 		const { azure } = this.options;
 		const { server } = ctx;
 		const chosen =
@@ -109,6 +114,11 @@ export class AzureDriver implements ProvisionDriver {
 			throw new Error("No agent bundle: set AZURE_AGENT_BUNDLE_URL");
 		}
 		return staticAgentBundle(own);
+	}
+
+	/** A sleeping server keeps its (deallocated) VM, so it must exist too. */
+	async machineExists(server: DriverServer): Promise<boolean> {
+		return await this.options.vms.exists(this.spec({ server }));
 	}
 
 	async run(ctx: DriverContext): Promise<DriverResult> {

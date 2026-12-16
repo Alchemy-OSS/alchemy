@@ -24,6 +24,7 @@ import { keepsVmDown, volumeFloorFor } from "./alchemy";
 import {
 	type DriverContext,
 	type DriverResult,
+	type DriverServer,
 	hibernatedForStack,
 	type ProvisionDriver,
 } from "./types";
@@ -109,6 +110,16 @@ export class HetznerGameDriver implements ProvisionDriver {
 				MIN_VOLUME_GB
 			),
 		};
+	}
+
+	/** A missing server alone is rebuilt on its Volume by the next start. */
+	async machineExists(server: DriverServer): Promise<boolean> {
+		const { cloud } = this.options;
+		const { id } = gameServerNodeSpec(server, "");
+		return (
+			(await cloud.findVolume(id)) !== null ||
+			(await cloud.findServer(id)) !== null
+		);
 	}
 
 	async run(ctx: DriverContext): Promise<DriverResult> {

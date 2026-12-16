@@ -230,6 +230,18 @@ describe("AzureDriver", () => {
 		expect(arm.resources.size).toBe(0);
 	});
 
+	test("says whether the VM still exists, asleep or removed outside Alchemy", async () => {
+		const { arm, ctx, driver } = world();
+		const { server } = ctx("wake");
+		await driver.run(ctx("deploy"));
+		expect(await driver.machineExists(server)).toBe(true);
+		await driver.run(ctx("hibernate"));
+		expect(await driver.machineExists(server)).toBe(true);
+		const vm = [...arm.resources.keys()].find((key) => key.endsWith(VM));
+		arm.resources.delete(vm as string);
+		expect(await driver.machineExists(server)).toBe(false);
+	});
+
 	test("a VM removed outside Alchemy is not recreated by a wake or a redeploy; only a deploy creates", async () => {
 		const first = world();
 		await first.driver.run(first.ctx("deploy"));

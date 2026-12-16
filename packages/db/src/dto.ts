@@ -1,3 +1,4 @@
+import { serverLocation } from "@alchemy/shared/admin-servers";
 import {
 	type GameServerDto,
 	type NotificationChannelDto,
@@ -59,7 +60,9 @@ type AddressFields = Pick<
 	GameServerFields,
 	"gameId" | "ipv4" | "localPort" | "slug"
 > &
-	Partial<Pick<GameServerFields, "customDomains" | "subdomain">>;
+	Partial<
+		Pick<GameServerFields, "customDomains" | "machineGoneAt" | "subdomain">
+	>;
 
 /** `<label|slug>.<zone>` (v4 F5), or null without a DNS zone. */
 export function platformHostname(
@@ -78,6 +81,9 @@ export function connectHost(
 	server: AddressFields,
 	options: ConnectAddressOptions = {}
 ): string | null {
+	if (server.machineGoneAt) {
+		return null;
+	}
 	const verified = (server.customDomains ?? []).find(
 		(domain) => domain.status === "verified"
 	);
@@ -138,6 +144,21 @@ function lastCrashField(
 	return { lastCrash: toCrashSummaryDto(server.lastCrash) };
 }
 
+/**
+ * The machine's name and addresses. The stored ones stay when the machine
+ * is gone (a driver must know there was one), but nobody sees them.
+ */
+function machineFields(
+	server: Pick<GameServerFields, "hostname" | "ipv4" | "ipv6"> &
+		Partial<Pick<GameServerFields, "machineGoneAt">>
+): Pick<GameServerDto, "hostname" | "ipv4" | "ipv6" | "machineGone"> {
+	if (server.machineGoneAt) {
+		return { hostname: null, ipv4: null, ipv6: null, machineGone: true };
+	}
+	const { hostname = null, ipv4 = null, ipv6 = null } = server;
+	return { hostname, ipv4, ipv6 };
+}
+
 /** Map a GameServer document (hydrated or lean) to the public DTO. Secrets are masked. */
 export function toGameServerDto(
 	server: WithId<GameServerFields>,
@@ -148,6 +169,7 @@ export function toGameServerDto(
 	const dto: GameServerDto = {
 		...v4Fields(server, options),
 		...lastCrashField(server, access),
+		...machineFields(server),
 		access,
 		agentConnected: Boolean(server.agentConnected),
 		// v8: backup before sleep, on unless turned off.
@@ -178,12 +200,9 @@ export function toGameServerDto(
 		eula: serverEulaDto(server),
 		gameId: server.gameId,
 		group: server.group ?? null,
-		hostname: server.hostname ?? null,
 		id: server._id.toString(),
-		ipv4: server.ipv4 ?? null,
-		ipv6: server.ipv6 ?? null,
 		lastSeenAt: iso(server.lastSeenAt),
-		location: server.location,
+		location: serverLocation(server),
 		name: server.name,
 		pendingPlanId: (server.pendingPlanId as PlanId | null | undefined) ?? null,
 		planId: server.planId,
@@ -275,7 +294,9 @@ function v4Fields(
 			preset: port.preset ?? null,
 			protocol: port.protocol,
 		})),
-		platformHostname: platformHostname(server, options.dnsZone),
+		platformHostname: server.machineGoneAt
+			? null
+			: platformHostname(server, options.dnsZone),
 		publicStatus: {
 			enabled: Boolean(server.publicStatus?.enabled),
 			publicWake: Boolean(server.publicStatus?.publicWake),
