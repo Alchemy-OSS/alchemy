@@ -30,7 +30,7 @@ export const SCREENS = [
 		note: "Upload, edit and search the server's files in the browser.",
 	},
 	{
-		alt: "The Backups tab: two backups with their size and age, a Restore button on each, and a Create backup button.",
+		alt: "The Backups tab: three backups with their size and age, a Restore button on each, and a Create backup button.",
 		id: "backups",
 		label: "Backups",
 		note: "Save the world before anything risky. Restore in one click.",
