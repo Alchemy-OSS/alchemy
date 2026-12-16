@@ -43,6 +43,20 @@ describe("boot test fixes", () => {
 		expect(started("gmod").test("VAC secure mode is activated.")).toBe(true);
 	});
 
+	test("Team Fortress 2: runs on a terminal and stays stopped", () => {
+		// 16 Dec, real host: without one it answered nothing and ignored `quit`;
+		// with the image's own flags it was back ten seconds after `quit`.
+		expect(GAMES.tf2.command).toEqual([
+			"script",
+			"-qefc",
+			"sed -i s/-autoupdate/-norestart/ entry.sh; exec bash entry.sh",
+			"-E",
+			"never",
+			"/dev/null",
+		]);
+		expect(started("tf2").test("VAC secure mode is activated.")).toBe(true);
+	});
+
 	test("Project Zomboid: sqlite-jdbc unpacks its library outside /tmp", () => {
 		const options = GAMES["project-zomboid"].env.JAVA_TOOL_OPTIONS;
 		expect(options).toBe("-Dorg.sqlite.tmpdir=/home/steam/pz-dedicated");

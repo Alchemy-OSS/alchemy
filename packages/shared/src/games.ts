@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { ContainerCommandSchema } from "./game-command";
+import { ContainerCommandSchema, onTerminal } from "./game-command";
 import { GameEulaSchema, MINECRAFT_EULA } from "./game-eula";
 import {
 	CS2_QUICK_COMMANDS,
@@ -1235,6 +1235,11 @@ export const CORE_GAMES: Record<CoreGameId, GameDefinition> = {
 		wakeOnConnect: true,
 	},
 	tf2: {
+		// Without a terminal it reads no command. `-autoupdate` would start it
+		// again after `quit`; the script updates the game on every start anyway.
+		command: onTerminal(
+			"sed -i s/-autoupdate/-norestart/ entry.sh; exec bash entry.sh"
+		),
 		configFiles: [
 			{ label: "server.cfg", path: "tf/cfg/server.cfg" },
 			{ label: "Map cycle", path: "tf/cfg/mapcycle.txt" },
