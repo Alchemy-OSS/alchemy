@@ -19,6 +19,12 @@ import { formatAgo, formatBytes, formatDateTime } from "@/lib/panel/format";
 
 /** Confirmation dialog bodies of the Backups tab: delete one, delete many, restore. */
 
+/**
+ * Phone drawers pin the footer above the body's own bottom padding, which
+ * lifts it over the last line of text. This puts it flush with the edge.
+ */
+const FOOTER = "max-md:-bottom-5!";
+
 export function DeleteDialogBody({
 	backup,
 	onDelete,
@@ -40,7 +46,7 @@ export function DeleteDialogBody({
 							: "The backup archive is permanently deleted from the server's disk."}
 					</AlertDialogDescription>
 				</AlertDialogHeader>
-				<AlertDialogFooter>
+				<AlertDialogFooter className={FOOTER}>
 					<AlertDialogCancel>Cancel</AlertDialogCancel>
 					<AlertDialogAction onClick={deleteAll} variant="destructive">
 						Delete
@@ -58,7 +64,7 @@ export function DeleteDialogBody({
 					deleting only the local copy, or delete both.
 				</AlertDialogDescription>
 			</AlertDialogHeader>
-			<AlertDialogFooter className="flex-wrap">
+			<AlertDialogFooter className={`flex-wrap ${FOOTER}`}>
 				<AlertDialogCancel>Cancel</AlertDialogCancel>
 				<AlertDialogAction onClick={deleteRemote} variant="outline">
 					Offsite copy only
@@ -130,7 +136,7 @@ export function BulkDeleteDialogBody({
 					will be kept.
 				</p>
 			) : null}
-			<AlertDialogFooter>
+			<AlertDialogFooter className={FOOTER}>
 				<AlertDialogCancel>Cancel</AlertDialogCancel>
 				<AlertDialogAction
 					disabled={count === 0}
@@ -180,7 +186,7 @@ export function RestoreDialogBody({
 					? `Your newest backup, "${impact.newer.name}", is ${impact.newer.age} old. Create a new one first if you want a way back to right now.`
 					: "No backup is newer than this one, so there is no way back to how the server is now. Create a backup first if you might need it."}
 			</p>
-			<AlertDialogFooter>
+			<AlertDialogFooter className={FOOTER}>
 				<AlertDialogCancel>Cancel</AlertDialogCancel>
 				<AlertDialogAction onClick={onRestore} variant="destructive">
 					Restore and restart

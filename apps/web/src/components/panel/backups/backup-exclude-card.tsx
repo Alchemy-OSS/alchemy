@@ -21,7 +21,7 @@ import { Checkbox } from "@alchemy/ui/components/checkbox";
 import { Label } from "@alchemy/ui/components/label";
 import { Textarea } from "@alchemy/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Save } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -186,8 +186,12 @@ function ExcludeForm({ initial }: { initial: BackupExcludeSettings }) {
 				) : null}
 			</div>
 			<div className="flex justify-end">
-				<Button disabled={unchanged || invalid || save.isPending} type="submit">
-					{save.isPending ? <Loader2 className="animate-spin" /> : <Save />}
+				<Button
+					disabled={unchanged || invalid || save.isPending}
+					size="sm"
+					type="submit"
+				>
+					{save.isPending ? <Loader2 className="animate-spin" /> : null}
 					Save
 				</Button>
 			</div>

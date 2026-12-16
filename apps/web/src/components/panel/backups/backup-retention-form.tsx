@@ -132,7 +132,7 @@ export function BackupRetentionForm({ dto }: { dto: BackupStorageDto }) {
 		[draft, dto, save]
 	);
 	return (
-		<form className="grid gap-3" onSubmit={onSubmit}>
+		<form className="grid gap-4" onSubmit={onSubmit}>
 			<div className="flex items-center gap-2">
 				<Switch
 					checked={dto.autoOffsite}
@@ -151,7 +151,7 @@ export function BackupRetentionForm({ dto }: { dto: BackupStorageDto }) {
 						Which offsite copies to keep
 					</Label>
 					<Select onValueChange={onKind} value={draft.kind}>
-						<SelectTrigger className="w-64" id={kindId}>
+						<SelectTrigger className="w-64" id={kindId} size="sm">
 							<SelectValue>{RETENTION_KIND_LABELS[draft.kind]}</SelectValue>
 						</SelectTrigger>
 						<SelectContent>

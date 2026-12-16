@@ -155,7 +155,7 @@ export function ruleFromDraft(
 		return {
 			message:
 				draft.kind === "keep-last"
-					? "Enter how many backups to keep, at least 1."
+					? `Enter how many backups to keep, from 1 to ${Math.max(1, limits.keptBackups)}.`
 					: "Enter at least 1 day, and 0 or more weeks.",
 			ok: false,
 		};

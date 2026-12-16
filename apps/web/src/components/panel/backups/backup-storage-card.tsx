@@ -45,6 +45,11 @@ function olderApi(error: unknown): boolean {
 
 function UsageSection({ dto }: { dto: BackupStorageDto }) {
 	const view = usageView(dto);
+	const { keptBackups } = dto.allowance;
+	// Without a GB limit the number of kept copies is what fills up.
+	const percent =
+		view.offsitePercent ??
+		(keptBackups > 0 ? (dto.usage.offsite.count / keptBackups) * 100 : null);
 	const offsiteNote = dto.offsite.enabled
 		? null
 		: (offsiteUnavailableText(dto.offsite.reason) ??
@@ -52,19 +57,16 @@ function UsageSection({ dto }: { dto: BackupStorageDto }) {
 	return (
 		<div className="grid gap-3">
 			<div className="grid max-w-md gap-1.5">
-				<div className="flex items-center justify-between text-muted-foreground text-xs">
-					<span>{view.offsiteLabel}</span>
+				<div className="flex items-center justify-between gap-3 text-[13px]">
+					<span className="text-muted-foreground">{view.offsiteLabel}</span>
 					<span className="tabular-nums">{view.keptLabel}</span>
 				</div>
-				{view.offsitePercent === null ? null : (
-					<MeterBar percent={view.offsitePercent} />
-				)}
-				<p className="text-muted-foreground text-xs">{view.allowanceLabel}</p>
+				{percent === null ? null : <MeterBar percent={percent} />}
 			</div>
-			<p className="text-muted-foreground text-xs">{view.localLabel}</p>
-			{offsiteNote ? (
-				<p className="text-muted-foreground text-xs">{offsiteNote}</p>
-			) : null}
+			<p className="max-w-prose text-muted-foreground text-xs/relaxed">
+				{view.allowanceLabel} {view.localLabel}.
+				{offsiteNote ? ` ${offsiteNote}` : null}
+			</p>
 		</div>
 	);
 }

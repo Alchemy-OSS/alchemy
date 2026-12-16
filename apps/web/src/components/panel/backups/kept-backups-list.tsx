@@ -5,7 +5,7 @@ import type { BackupRecordDto } from "@alchemy/shared/backups-offsite";
 import { Badge } from "@alchemy/ui/components/badge";
 import { Switch } from "@alchemy/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useId } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
@@ -36,22 +36,27 @@ function KeptRow({
 		(keep: boolean) => onKeep(backup, keep),
 		[backup, onKeep]
 	);
+	const switchId = useId();
 	return (
-		<li className="flex items-center justify-between gap-3 rounded-md bg-muted/40 px-3 py-1.5">
-			<div className="min-w-0">
-				<div className="truncate text-sm">{backup.name}</div>
+		<li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg bg-card px-3 py-2.5">
+			<div className="min-w-0 flex-1 basis-40">
+				<div className="truncate font-medium text-[13px]">{backup.name}</div>
 				<div className="text-muted-foreground text-xs">
 					{formatBytes(backup.sizeBytes)} · {formatAgo(backup.createdAt)}
 				</div>
 			</div>
 			<div className="flex shrink-0 items-center gap-2">
 				{removedNext ? (
-					<Badge variant="outline">Removed after the next copy</Badge>
+					<Badge variant="secondary">Removed after the next copy</Badge>
 				) : null}
+				<label className="text-muted-foreground text-xs" htmlFor={switchId}>
+					Always keep
+				</label>
 				<Switch
 					aria-label={`Always keep ${backup.name}`}
 					checked={kept}
 					disabled={!canEdit || pending}
+					id={switchId}
 					onCheckedChange={onChange}
 					size="sm"
 				/>
@@ -94,14 +99,13 @@ export function KeptBackupsList({ dto }: { dto: BackupStorageDto }) {
 		(backup) => backup.remote !== null
 	);
 	if (copies.length === 0) {
-		return (
-			<p className="text-muted-foreground text-sm">No offsite copies yet.</p>
-		);
+		// The usage line above already says that nothing is kept yet.
+		return null;
 	}
 	const kept = new Set(dto.keptBackupIds);
 	const removedNext = new Set(dto.retentionWouldRemove);
 	return (
-		<ul className="grid gap-1">
+		<ul className="grid grid-cols-1 gap-2">
 			{copies.map((backup) => (
 				<KeptRow
 					backup={backup}
