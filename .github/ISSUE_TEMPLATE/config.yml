@@ -1,7 +1,8 @@
-# Security vulnerabilities are never reported in public issues: the contact
-# link sends reporters to SECURITY.md (private disclosure).
 blank_issues_enabled: false
 contact_links:
-  - name: Report a security vulnerability
-    url: https://github.com/Alchemy-OSS/alchemy/blob/main/SECURITY.md
-    about: Please report vulnerabilities privately as described in SECURITY.md, not in a public issue.
+  - name: Docs
+    url: https://alchemy-docs.titan.tf
+    about: Guides and the API reference.
+  - name: Report a security problem
+    url: https://github.com/Alchemy-OSS/alchemy/security/advisories/new
+    about: Report it privately, not in a public issue.

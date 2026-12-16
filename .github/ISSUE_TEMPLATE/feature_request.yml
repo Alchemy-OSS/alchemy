@@ -1,31 +1,53 @@
 name: Feature request
-description: Propose a new capability or an improvement.
-title: "feat: "
-labels: [enhancement]
+description: A new feature or an improvement.
+labels:
+  - type:feature
+type: Feature
 body:
   - type: textarea
     id: problem
     attributes:
       label: Problem
-      description: Who is affected and what they cannot do today.
+      description: Who is affected, and what they can't do today.
     validations:
       required: true
   - type: textarea
-    id: proposal
+    id: expected
     attributes:
-      label: Proposal
-      description: What should change. Mention the packages or routes involved if you know them.
+      label: Expected result
+      description: How it works once this is done.
     validations:
       required: true
-  - type: textarea
-    id: alternatives
+  - type: dropdown
+    id: area
     attributes:
-      label: Alternatives considered
-  - type: checkboxes
-    id: impact
-    attributes:
-      label: Impact
+      label: Area
       options:
-        - label: Changes the shared contract (packages/shared) or the agent protocol
-        - label: Needs a new environment variable or secret
-        - label: Changes prices, plans or legal text
+        - Web app
+        - API or control plane
+        - Game server agent
+        - Server wake-up
+        - Infrastructure
+        - Native app
+        - Browser extension
+        - SDK, MCP server or skills
+        - Docs
+        - Tests or CI
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What is included, and what is not. Say if it changes prices, plans, the API or needs a new setting.
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: What someone can check on the live version.
+      placeholder: '- [ ] ...'
+  - type: textarea
+    id: examples
+    attributes:
+      label: Mock-ups or examples
