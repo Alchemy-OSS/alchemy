@@ -92,7 +92,9 @@ describe("AzureDriver", () => {
 		const rules = arm.resource(`alch-gs-${SERVER_ID}-nsg`)?.properties
 			?.securityRules as { properties: Record<string, unknown> }[];
 		const inbound = rules.filter(
-			(rule) => rule.properties.direction === "Inbound"
+			(rule) =>
+				rule.properties.direction === "Inbound" &&
+				rule.properties.access === "Allow"
 		);
 		expect(inbound.length).toBeGreaterThan(0);
 		for (const rule of inbound) {
