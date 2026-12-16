@@ -337,17 +337,25 @@ function CardBadges({ server }: { server: GameServerDto }) {
 }
 
 /** An operator's complimentary server: where it runs, never billed. */
-function ComplimentaryBadge({ server }: { server: GameServerDto }) {
+function ComplimentaryBadge({
+	className,
+	server,
+}: {
+	className?: string;
+	server: GameServerDto;
+}) {
 	if (!server.complimentary) {
 		return null;
 	}
 	return (
 		<Badge
-			className="shrink-0"
+			className={cn("shrink-0", className)}
 			title={`Complimentary, never billed: ${complimentaryPlace(server.complimentary)}, ${server.complimentary.size}`}
 			variant="outline"
 		>
-			{complimentaryBadgeText(server.complimentary)}
+			<span className="truncate">
+				{complimentaryBadgeText(server.complimentary)}
+			</span>
 		</Badge>
 	);
 }
@@ -441,16 +449,25 @@ export function ServerRow({
 						gameId={server.gameId}
 					/>
 					<div className="min-w-0">
-						<span className="flex min-w-0 items-center gap-2">
+						{/* The name comes first: in a tight row the badges go under it. */}
+						<span
+							className={cn(
+								"flex min-w-0 items-center gap-2",
+								compact ? undefined : "flex-wrap gap-y-1"
+							)}
+						>
 							<ServerLink
 								className={cn(
-									"truncate font-medium after:absolute after:inset-0",
+									"max-w-full truncate font-medium after:absolute after:inset-0",
 									compact ? "text-[13px]" : "text-sm"
 								)}
 								server={server}
 							/>
 							<SharedBadge server={server} />
-							<ComplimentaryBadge server={server} />
+							<ComplimentaryBadge
+								className={compact ? "min-w-20 shrink-[99]" : undefined}
+								server={server}
+							/>
 							{compact ? (
 								<span className="@min-[60rem]:inline hidden shrink-0 text-[13px] text-muted-foreground">
 									{gameLabel}
