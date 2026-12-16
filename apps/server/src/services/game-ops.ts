@@ -128,7 +128,7 @@ export async function stopIfRunning(
 	if (!RUNNING_STATES.has(status.state)) {
 		return false;
 	}
-	assertStartsAllowed(deps.hub);
+	assertStartsAllowed(startsSwitchFor(deps.hub, server));
 	const stopped = await stopGameGracefully(
 		deps.hub,
 		serverId,

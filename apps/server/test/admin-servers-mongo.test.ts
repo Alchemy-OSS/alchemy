@@ -366,6 +366,59 @@ describe("complimentary servers: the pause switch for starts", () => {
 		}
 	);
 
+	itMongo(
+		"wake, start and redeploy work while paused; a paid server's are refused",
+		async () => {
+			const { request } = setup({ config: { startsPaused: true } });
+			const ops = await operator();
+			const complimentary = {
+				createdAt: new Date(),
+				createdBy: OPS_EMAIL,
+				provider: "azure",
+				region: "eastasia",
+				size: "Standard_B2als_v2",
+			};
+			const asleep = { desiredState: "hibernated", status: "hibernated" };
+			const cases = [
+				{ action: "wake", body: undefined, fields: asleep, path: "wake" },
+				{
+					action: "wake",
+					body: { action: "start" },
+					fields: asleep,
+					path: "power",
+				},
+				{ action: "redeploy", body: undefined, fields: {}, path: "redeploy" },
+			] as const;
+			for (const { action, body, fields, path } of cases) {
+				const paid = await createGameServer(ops.id, fields);
+				const free = await createGameServer(ops.id, {
+					...fields,
+					complimentary,
+				});
+				const refused = await request(
+					ops,
+					"POST",
+					`/api/servers/${paid._id}/${path}`,
+					body
+				);
+				expect(refused.status).toBe(503);
+				expect(await errorCode(refused)).toBe("starts_paused");
+				expect(await ProvisionJob.countDocuments({ serverId: paid._id })).toBe(
+					0
+				);
+				const accepted = await request(
+					ops,
+					"POST",
+					`/api/servers/${free._id}/${path}`,
+					body
+				);
+				expect(accepted.ok).toBe(true);
+				const jobs = await ProvisionJob.find({ serverId: free._id }).lean();
+				expect(jobs.map((job) => job.action)).toEqual([action]);
+			}
+		}
+	);
+
 	itMongo("a paid server's start is still held", async () => {
 		const store = new ServerStore(new ServerBus(), { dnsZone: null });
 		const queue = createJobQueue({ startsPaused: true }, store);

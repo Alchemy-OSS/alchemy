@@ -5,7 +5,7 @@ import type { WakeSource } from "@alchemy/shared/observability";
 import type { BillingService } from "../billing/service";
 import { currentActor } from "../lib/actor-context";
 import { conflict, paymentRequired } from "../lib/errors";
-import { assertStartsAllowed } from "../lib/starts-paused";
+import { assertStartsAllowed, startsSwitchFor } from "../lib/starts-paused";
 import type { TunnelHub } from "../tunnel/hub";
 import type { AppDeps } from "../types";
 import { logActivity } from "./activity";
@@ -71,7 +71,7 @@ export async function queueWake(
 	} = {}
 ): Promise<GameServerDoc> {
 	// Starts paused: refused before anything is canceled, saved or queued.
-	assertStartsAllowed(deps.queue);
+	assertStartsAllowed(startsSwitchFor(deps.queue, server));
 	assertNotDeleting(server);
 	if (server.suspendedAt || server.status === "suspended") {
 		throw paymentRequired(
@@ -240,7 +240,7 @@ export async function queueRedeploy(
 	userId: string
 ): Promise<GameServerDoc> {
 	// Starts paused: a redeploy stops the game and starts it again.
-	assertStartsAllowed(deps.queue);
+	assertStartsAllowed(startsSwitchFor(deps.queue, server));
 	assertEulaAccepted(server);
 	const serverId = server._id.toString();
 	const stuck =
@@ -278,7 +278,7 @@ export async function performPower(
 	// Starts paused: stop and kill go on; a start or restart is refused
 	// before anything is sent or queued.
 	if (action === "start" || action === "restart") {
-		assertStartsAllowed(deps.queue);
+		assertStartsAllowed(startsSwitchFor(deps.queue, server));
 	}
 	assertNotDeleting(server);
 	// v5 B7: a user (re)start needs the game's EULA accepted; automatic
