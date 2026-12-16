@@ -7,14 +7,8 @@ body:
   - type: textarea
     id: what
     attributes:
-      label: What happens
+      label: What happened
       description: Include the exact error text if there is one.
-    validations:
-      required: true
-  - type: textarea
-    id: expected
-    attributes:
-      label: What should happen instead
     validations:
       required: true
   - type: textarea
@@ -27,10 +21,16 @@ body:
         3. ...
     validations:
       required: true
-  - type: dropdown
-    id: area
+  - type: textarea
+    id: expected
     attributes:
-      label: Area
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
       options:
         - Web app
         - API or control plane
@@ -42,23 +42,23 @@ body:
         - SDK, MCP server or skills
         - Docs
         - Tests or CI
-        - Not sure
-    validations:
-      required: true
+        - Other
   - type: input
-    id: where
+    id: place
     attributes:
-      label: Where
-      description: Page link, API route or command.
-    validations:
-      required: true
+      label: Page, API route or command
   - type: input
     id: version
     attributes:
-      label: Version
+      label: Version or build
       description: Release or commit, and production or your own install.
   - type: textarea
     id: evidence
     attributes:
       label: Screenshots or logs
-      description: Remove passwords, keys, tokens and private details first.
+      description: Crop out private details. Never paste passwords, tokens or IP addresses.
+  - type: input
+    id: device
+    attributes:
+      label: Device, OS and browser
+      placeholder: Windows 11, Chrome
