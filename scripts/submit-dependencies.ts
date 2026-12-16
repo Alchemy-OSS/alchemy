@@ -37,8 +37,13 @@ export interface ResolvedPackage {
 
 /** bun.lock is JSON with trailing commas. */
 export function parseBunLock(text: string): BunLock {
-	const parsed = JSON.parse(text.replace(TRAILING_COMMA, "$1")) as Partial<BunLock>;
-	return { packages: parsed.packages ?? {}, workspaces: parsed.workspaces ?? {} };
+	const parsed = JSON.parse(
+		text.replace(TRAILING_COMMA, "$1")
+	) as Partial<BunLock>;
+	return {
+		packages: parsed.packages ?? {},
+		workspaces: parsed.workspaces ?? {},
+	};
 }
 
 /** "@scope/name@1.2.3" to "pkg:npm/%40scope/name@1.2.3"; null when not a registry version. */
@@ -57,7 +62,9 @@ export function npmPurl(spec: string): string | null {
 }
 
 /** Every registry package in the lockfile, keyed by package URL. */
-export function resolvedPackages(lock: BunLock): Record<string, ResolvedPackage> {
+export function resolvedPackages(
+	lock: BunLock
+): Record<string, ResolvedPackage> {
 	const direct = new Set<string>();
 	for (const workspace of Object.values(lock.workspaces)) {
 		for (const field of DEPENDENCY_FIELDS) {
@@ -68,7 +75,7 @@ export function resolvedPackages(lock: BunLock): Record<string, ResolvedPackage>
 	}
 	const resolved: Record<string, ResolvedPackage> = {};
 	for (const [key, entry] of Object.entries(lock.packages)) {
-		const spec = entry[0];
+		const [spec] = entry;
 		const url = typeof spec === "string" ? npmPurl(spec) : null;
 		if (!url) {
 			continue;
