@@ -1,20 +1,20 @@
 ---
 title: Sleep and wake
-description: How sleep works, what happens to your address, auto-sleep, wake-on-connect and what it means for your bill.
+description: How an empty server goes to sleep, what is kept, how it wakes and what it means for your bill.
 icon: Moon
 ---
 
 Game servers are usually idle. A friends' Minecraft world might be busy two evenings
 a week and empty the rest of the time. Alchemy lets the server **sleep when
-empty**: the VM disappears, your data stays, and the server comes back when
-someone needs it.
+empty**: its machine is switched off, your data stays, and the server comes back
+when someone needs it.
 
 <AnatomyFigure id="sleep" />
 
 A server is always in one of these states:
 
 <Mermaid
-  alt="A server runs, goes to sleep when it is empty, and wakes up on a click, a schedule or a join. A lapsed subscription suspends it until payment is back."
+  alt="A server runs, goes to sleep when it is empty, and wakes up on a click, a schedule or, where the platform offers it, a join. A lapsed subscription suspends it until payment is back."
   chart={`
 stateDiagram-v2
   direction LR
@@ -38,27 +38,106 @@ Valheim, Palworld, Satisfactory and Project Zomboid don't read commands, so they
 are asked to shut down and get up to 120 seconds to save.
 </Step>
 <Step>
-**Infrastructure scales down.** The provisioner redeploys the server's Alchemy stack
-with `GS_RUNNING=false`. Alchemy removes the agent's systemd unit and **deletes the
-VM**. With the [Static IP add-on](/docs/static-ip), the Floating IP moves to the
-**waker** (or is unassigned when wake-on-connect is off).
+**The machine is switched off.** Once the game has stopped, the machine it ran on
+is shut down and given back, so it uses no processor time or memory.
 </Step>
 <Step>
-**State is kept.** The Hetzner **Volume** (your data and backups), the **DNS
-record** and, with the add-on, the **Floating IP** all stay. The status becomes
-**Asleep**.
+**Your things stay.** The storage with your world, settings, mods and backups is
+kept, and so is the server's address. The status becomes **Asleep**.
 </Step>
 </Steps>
 
+| | Running | Asleep |
+| --- | --- | --- |
+| The machine and the game | On | Off |
+| World, settings, mods and backups | Kept | Kept |
+| Address | Kept | Kept, but nothing answers on it |
+| Console, files, backups and stats in the panel | Available | Wake the server first |
+
+A self-hosted platform on Hetzner Cloud works a little differently. See
+[On a self-hosted Hetzner platform](#on-a-self-hosted-hetzner-platform).
+
+## Waking up
+
+Click **Wake** in the panel, the mobile app or the browser extension, or call
+`POST /api/servers/:id/wake`:
+
+1. The server's machine starts again with the same storage and address.
+2. The agent on it connects to Alchemy and starts the game.
+
+Waking typically takes **one to a few minutes**, plus the game's own start time.
+The game files are still there, so nothing is downloaded again except updates.
+
+If the data center has no room for your server's size at that moment, see
+[Waking when capacity is short](/docs/regions#waking-when-capacity-is-short).
+
+Scheduled tasks can also wake a server and put it to sleep at fixed times; see
+[Schedules](/docs/panel/schedules). With a
+[public status page](/docs/panel/public-status) and **Wake now** enabled, visitors
+can wake it from the page too.
+
+## Your connect address
+
+The address at the top of the server's page stays the same when the server sleeps
+and wakes, so your friends can save it. While the server is asleep nothing answers
+there: wake it first, then join.
+
+## Auto-sleep
+
+Under **Settings → Auto-sleep**, turn it on and pick an idle time between
+**5 minutes and 24 hours**.
+
+- The agent checks the player count with Server List Ping (Minecraft Java) or the
+  Steam A2S query (TF2, CS2). Once nobody has been online for a minute, it reports
+  `idle` events to the control plane.
+- When the idle time reaches your threshold, the control plane queues a sleep job
+  and records the idle minutes in the Activity log.
+- It only triggers while the server is **Online** and the game is **Running**. A
+  stopped or crashed game doesn't count as idle.
+- **Bedrock** doesn't report players to the status query, so Bedrock servers never
+  auto-sleep.
+- **Garry's Mod** and **Left 4 Dead 2** report players through
+  the Steam A2S query, like TF2. **Rust**, **Valheim** and **Project Zomboid** do
+  too, but this has not been tested on Alchemy yet, so check that the player count
+  in the panel looks right first. Valheim only reports players while
+  **List publicly** is on.
+- **Palworld**, **Terraria** and **Satisfactory** don't report players, so they
+  never auto-sleep. Put them to sleep by hand or with a schedule.
+- Combine it with a [schedule](/docs/panel/schedules) that wakes the server shortly
+  before you usually play.
+
+## Suspension
+
+If a subscription lapses (past due, unpaid or revoked), the server is **suspended**:
+it goes to sleep and is locked, so it can't be woken. Your data is kept.
+Once the subscription is active again, the lock is lifted and the server goes back to
+**Asleep**, ready to wake.
+
+## What it means for your bill
+
+A monthly subscription is a flat price: it is the same whether the server runs all
+month or mostly sleeps. A self-hosted platform that bills by the running hour
+charges a much lower rate while a server is asleep. See
+[Plans and billing](/docs/billing).
+
+<Callout type="warn" title="Things that need a running server">
+  The console, file manager, backups and stats all run on the server's machine.
+  When a server is asleep, wake it first. The panel shows a **Wake** button
+  wherever an action needs one.
+</Callout>
+
+## On a self-hosted Hetzner platform
+
+When a platform runs its game servers on Hetzner Cloud, going to sleep **deletes the
+VM** and keeps the storage. The next wake creates a new VM:
+
 | Resource | Running | Asleep |
 | --- | --- | --- |
-| VM (Hetzner Server) | ✅ | Deleted |
-| Agent (systemd Service) | ✅ | Deleted |
-| Volume (data + backups) | ✅ attached | ✅ detached, kept |
-| VM's own IPv4 (connect address without the add-on) | ✅ | Released; the next VM gets a new one |
-| Floating IPv4 (Static IP add-on only) | ✅ assigned to the VM | ✅ kept; routed to the waker with auto-wake, otherwise unassigned |
-| DNS record `<slug>.<zone>` | ✅ | ✅ kept, and updated on wake when the IP changed |
-| Firewall (shared per game) | ✅ | ✅ |
+| VM (Hetzner Server) | Running | Deleted |
+| Volume (data and backups) | Attached to the VM | Detached, kept |
+| The VM's own IPv4 | The connect address without the add-on | Released; the next VM gets a new one |
+| Floating IPv4 ([Static IP add-on](/docs/static-ip) only) | Assigned to the VM | Kept; routed to the waker with auto-wake, otherwise unassigned |
+| DNS record `<slug>.<zone>` | Points at the server | Kept, and updated on wake when the IP changed |
 
 <Sketch
   name="awake-and-asleep"
@@ -66,33 +145,20 @@ record** and, with the add-on, the **Floating IP** all stay. The status becomes
   caption="What exists while the server is awake, and what is left while it sleeps."
 />
 
-## Waking up
-
-Click **Wake** in the panel, the mobile app or the browser extension, or call
-`POST /api/servers/:id/wake`. The provisioner deploys the stack with
-`GS_RUNNING=true`:
-
-1. A new VM of your plan's type is created with the Volume attached.
-2. cloud-init prepares the VM and, with the add-on, assigns the Floating IP to it.
-   Without the add-on, the DNS record is pointed at the new VM's IPv4.
-3. Alchemy installs the agent unit, which mounts the Volume at `/mnt/gamevol`, dials
-   the control plane and starts the game.
-
-Waking typically takes **one to a few minutes**, plus the game's own start time.
-The game files are already on the Volume, so nothing is downloaded again except
-updates.
-
-If Hetzner has no capacity for your server type at that moment, the wake is
-retried after 5, 15 and 60 minutes, and you get a `server.wake_failed_capacity`
-notification. No running time is billed while it waits. As a last resort the
-server may wake on a comparable server type with the same memory in the same
-location. It never moves to another location, because the Volume lives there.
+- Without the add-on the IP address **may change on every wake**. Share the
+  hostname, which follows the server. Some game clients remember the old answer for
+  a while: restart the game client if a join fails right after a wake.
+- If Hetzner has no capacity for the server's type, the wake is retried after 5, 15
+  and 60 minutes, and the owner gets a `server.wake_failed_capacity` notification.
+  No running time is billed while it waits. As a last resort the server may wake on
+  a comparable type with the same memory in the same location.
 
 ## Wake-on-connect
 
-With **Settings → Auto-sleep → Auto-wake on connect** turned on, a sleeping
-server wakes up by itself when a player tries to join. It's what makes
-sleep feel serverless: players never need the panel.
+This needs a self-hosted platform on Hetzner Cloud that runs a
+[waker](/docs/self-hosting/wakers). With **Settings → Auto-sleep → Auto-wake on
+connect** turned on, a sleeping server wakes up by itself when a player tries to
+join, so players never need the panel.
 
 <Callout type="info" title="Needs the Static IP add-on">
   Wake-on-connect works by moving the server's Floating IP to a waker, so it is
@@ -167,77 +233,4 @@ on their second or third try.
   For Rust, Valheim, Palworld, Terraria, Satisfactory and Project Zomboid the
   switch can't be turned on, and the panel says "Waking by joining is not
   available for &lt;game&gt; yet".
-</Callout>
-
-Scheduled tasks can also wake a server and put it to sleep at fixed times; see
-[Schedules](/docs/panel/schedules). With a [public status page](/docs/panel/public-status)
-and **Wake now** enabled, visitors can wake it from the page too, under the same
-checks.
-
-## Your connect address
-
-What players connect to depends on the [Static IP add-on](/docs/static-ip):
-
-| | With the add-on | Without it |
-| --- | --- | --- |
-| IP address | A Floating IP that never changes | The VM's own IPv4, which **may change on every wake** |
-| Hostname `<slug>.<zone>` | Points at the Floating IP, never changes | Follows the new IP after each wake |
-| Wake-on-connect | Available | Not available |
-
-- If the platform has a DNS zone configured, always share the **hostname**, such as
-  `mc-abc123.%GAME_DNS_ZONE%`. It keeps working either way.
-- Without the add-on, a player who saved the raw IP address has to update it after
-  a wake. The panel says so next to the connect address.
-- Some game clients cache DNS answers. If a hostname join fails right after a wake,
-  restart the game client.
-
-## Auto-sleep
-
-Under **Settings → Auto-sleep**, turn it on and pick an idle time between
-**5 minutes and 24 hours**.
-
-- The agent checks the player count with Server List Ping (Minecraft Java) or the
-  Steam A2S query (TF2, CS2). Once nobody has been online for a minute, it reports
-  `idle` events to the control plane.
-- When the idle time reaches your threshold, the control plane queues a sleep job
-  and records the idle minutes in the Activity log.
-- It only triggers while the server is **Online** and the game is **Running**. A
-  stopped or crashed game doesn't count as idle.
-- **Bedrock** doesn't report players to the status query, so Bedrock servers never
-  auto-sleep.
-- **Garry's Mod** and **Left 4 Dead 2** report players through
-  the Steam A2S query, like TF2. **Rust**, **Valheim** and **Project Zomboid** do
-  too, but this has not been tested on Alchemy yet, so check that the player count
-  in the panel looks right first. Valheim only reports players while
-  **List publicly** is on.
-- **Palworld**, **Terraria** and **Satisfactory** don't report players, so they
-  never auto-sleep. Put them to sleep by hand or with a schedule.
-- Combine it with **auto-wake** for a fully serverless server: it sleeps when
-  empty and wakes when someone joins.
-
-## Suspension
-
-If a subscription lapses (past due, unpaid or revoked), the server is **suspended**:
-it goes to sleep and is locked, so it can't be woken. Your data stays on the Volume.
-Once the subscription is active again, the lock is lifted and the server goes back to
-**Asleep**, ready to wake.
-
-## Billing implications
-
-| Billing mode | While running | While asleep |
-| --- | --- | --- |
-| Subscription | Flat monthly price | Same flat price: sleep saves the platform money, not yours |
-| Usage | Plan's **running** hourly rate, per started hour | Plan's **asleep** hourly rate (Volume only) |
-
-The Static IP add-on is billed on top in both states.
-
-On usage billing, a Small server without the add-on played 40 hours a month (in
-whole-hour sessions) costs about `40 × $0.055 + 690 × $0.002 ≈ $3.58`, compared with
-$23.99 for a flat month (the monthly minimum is $3.00). See
-[Plans and billing](/docs/billing).
-
-<Callout type="warn" title="Things that need a running VM">
-  The console, file manager, backups and stats all run on the agent inside the VM.
-  When a server is asleep, wake it first. The panel shows a **Wake** button
-  wherever an action needs one.
 </Callout>

@@ -9,8 +9,8 @@ Needs the setup from the `alchemy-setup` skill.
 
 ## Billing in one line
 
-Each server is a paid subscription (or hourly usage, depending on the
-platform) that starts when the user pays the checkout; prices are on the plans
+Each server is a paid monthly subscription (a self-hosted platform may bill by the
+hour instead) that starts when the user pays the checkout; prices are on the plans
 page (/docs/billing) and in `get_plans`, never quote them from memory.
 
 ## 1. Choose game, plan and region
@@ -18,7 +18,9 @@ page (/docs/billing) and in `get_plans`, never quote them from memory.
 Read the live catalog, never a list from memory:
 
 - MCP: `get_plans` (plans with memory, CPU, storage, prices and billing mode).
-- SDK: `await client.platform.catalog()` (games, plans, locations) and
+- SDK: `await client.platform.catalog({ headers: { "X-Alchemy-Client-Capabilities":
+  "regions-azure" } })` (games, plans, open locations; without the header Azure
+  regions are left out) and
   `await client.platform.availability()` (stock per plan and location).
 
 Ask the user for the game, how many players and which mods, then suggest the
@@ -35,7 +37,7 @@ import { Alchemy } from "@amajorai/alchemy-sdk";
 const client = new Alchemy();
 const { server, checkoutUrl } = await client.servers.create({
   gameId: "minecraft-java",
-  location: "fsn1",
+  location: "<open location id from the catalog>",
   name: "Friends SMP",
   planId: "<plan id from the catalog>",
 });
@@ -43,8 +45,9 @@ const { server, checkoutUrl } = await client.servers.create({
 
 - Minecraft needs the Mojang EULA. Ask the user to accept it, and only then
   send `acceptEula: true`. Without it the answer is `eula_required`.
-- `staticIp: true` adds the Static IP add-on (a fixed address and
-  wake-on-connect). It costs extra; ask first.
+- Leave `staticIp` out on the hosted service: servers there keep their address. On a
+  self-hosted platform whose catalog says `features.staticIpAddon: true`, it adds a
+  fixed address and wake-on-connect. It costs extra; ask first.
 
 ## 3. Payment
 
@@ -69,5 +72,5 @@ first install takes minutes, longer for large games such as CS2. If it ends in
 ## 5. Hand back
 
 Give the user the connect address (`connectAddress`), the panel link, and one
-line on sleep: an empty server goes to sleep and wakes again when started or,
-with the Static IP add-on, when a player joins.
+line on sleep: an empty server goes to sleep, keeps its address, and is woken from
+the panel, the API or a schedule.

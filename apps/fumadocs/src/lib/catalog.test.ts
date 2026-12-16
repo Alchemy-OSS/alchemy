@@ -5,7 +5,6 @@ import { GAME_LIST, GAMES } from "@alchemy/shared/games";
 import { ALL_LOCATIONS, LAUNCH_LOCATIONS } from "@alchemy/shared/locations";
 import { installOpenLocations } from "@alchemy/shared/open-locations";
 import {
-  openLocationList,
   PLANS,
   SELLABLE_PLAN_LIST,
   STATIC_IP_ADDON,
@@ -18,7 +17,6 @@ import {
   formatMemoryGb,
   gameFactRows,
   isFactName,
-  locationRows,
   planRow,
   planServerTypes,
   requireGame,
@@ -94,16 +92,6 @@ describe("formatting", () => {
   test("memory in GB", () => {
     expect(formatMemoryGb(4096)).toBe("4 GB");
     expect(formatMemoryGb(1536)).toBe("1.5 GB");
-  });
-});
-
-describe("locations", () => {
-  test("only the open region (Helsinki) is listed", () => {
-    const rows = locationRows();
-    expect(rows.map((row) => row.code)).toEqual(["hel1"]);
-    expect(rows.map((row) => row.code)).toEqual(
-      openLocationList().map((location) => location.id),
-    );
   });
 });
 
@@ -189,7 +177,9 @@ describe("games", () => {
     const wake = (id: keyof typeof GAMES) =>
       gameFactRows(GAMES[id]).find((row) => row.label === "Wake on connect")
         ?.value;
-    expect(wake("gmod")).toBe("yes, with the Static IP add-on");
+    expect(wake("gmod")).toBe(
+      "only on a self-hosted Hetzner platform, with the Static IP add-on",
+    );
     expect(wake("palworld")).toBe(
       "no, wake it from the panel, the app or the API",
     );

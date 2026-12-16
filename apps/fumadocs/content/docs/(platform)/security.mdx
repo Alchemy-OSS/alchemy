@@ -4,7 +4,7 @@ description: How game servers are isolated, what the container may reach, how RC
 icon: ShieldCheck
 ---
 
-Every game server runs on its **own Hetzner VM**, so customers never share a
+Every game server runs on its **own virtual machine**, so customers never share a
 machine, a disk or a kernel. On that VM the game runs in a locked-down Docker
 container, managed by the Alchemy agent. This page describes the boundaries
 between the game, the VM, the platform and the people you invite.
@@ -46,8 +46,7 @@ rejected.
 
 ### Ports
 
-The [Hetzner Firewall](/docs/self-hosting/game-server-stack#resources) of each
-server opens only the game's **public** ports, plus the owner's
+The cloud firewall in front of each server opens only the game's **public** ports, plus the owner's
 [extra ports](/docs/panel/extra-ports) (custom ones only between 1024 and 32767,
 never SSH, Docker or database ports) and `2022/tcp` while [SFTP](#sftp) is
 enabled. Ports that aren't public, such as
@@ -61,7 +60,7 @@ container. It runs at boot and again every 5 minutes:
 
 | Destination | Rule |
 | --- | --- |
-| `169.254.0.0/16` (Hetzner metadata, which holds the VM's user data) | Dropped |
+| `169.254.0.0/16` (the cloud's metadata service, which holds the VM's user data) | Dropped |
 | The VM itself (bridge gateway, public IPv4/IPv6, Floating IP) | Dropped, except replies to connections the VM opened |
 | SMTP (tcp/25, 465, 587) | Dropped unless the operator sets `GS_ALLOW_SMTP=1` |
 | Anything else | Allowed, at most 200 new connections per second (burst 1,000) per container |
@@ -69,7 +68,7 @@ container. It runs at boot and again every 5 minutes:
 Drops are logged on the VM with the prefix `alchemy-egress drop:`. A game that
 needs to send email, for example for a forum plugin, should use an HTTPS email API.
 
-<Callout type="info" title="SMTP on Hetzner">
+<Callout type="info" title="SMTP on a self-hosted Hetzner platform">
   Independently of these rules, **Hetzner blocks outbound tcp/25 and tcp/465 for
   every cloud server** to fight spam, so `GS_ALLOW_SMTP=1` cannot open them.
   Port **587** (submission with STARTTLS) is not blocked by Hetzner, so with
@@ -238,8 +237,8 @@ Turnstile.
 ## Provisioning logs
 
 Deploy and wake logs come from the `alchemy` CLI and can include error details
-from Hetzner. Before a line is stored or streamed, the control plane replaces the
-agent token, the Hetzner tokens, the database URL and other platform secrets with
+from the cloud provider. Before a line is stored or streamed, the control plane replaces the
+agent token, the cloud provider's tokens, the database URL and other platform secrets with
 `[redacted]`.
 
 - Every member sees each job's action, status, attempts and a short failure
@@ -264,9 +263,9 @@ agent token, the Hetzner tokens, the database URL and other platform secrets wit
   turn on two-factor authentication and download an audit log of their account;
   a password reset signs out every session. See
   [Account security](/docs/account-security).
-- **Customer isolation from the platform.** Customer VMs live in their own
-  Hetzner project, separate from the control plane, so an abuse report against
-  one customer server can't take the platform down. See
+- **Customer isolation from the platform.** On a self-hosted Hetzner platform,
+  customer VMs live in a project of their own, separate from the control plane, so
+  an abuse report against one customer server can't take the platform down. See
   [Hetzner & Alchemy setup](/docs/self-hosting/hetzner-and-alchemy).
 
 ## Reporting a vulnerability

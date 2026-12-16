@@ -141,11 +141,11 @@ function footerColumns(): FooterNavColumn[] {
           </li>
           <li>
             <a
-              href="https://www.hetzner.com/cloud"
+              href="https://azure.microsoft.com"
               rel="noopener"
               target="_blank"
             >
-              Hetzner Cloud
+              Microsoft Azure
             </a>
           </li>
         </>

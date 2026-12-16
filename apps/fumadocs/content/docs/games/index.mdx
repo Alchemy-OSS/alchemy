@@ -5,7 +5,7 @@ icon: Gamepad2
 ---
 
 Each game runs in a **Docker container** on your server's VM. The agent pulls the
-image, bind-mounts your persistent data directory from the Hetzner Volume into the
+image, bind-mounts your persistent data directory from the server's storage into the
 container, passes your startup variables as environment variables, and keeps the
 container's stdin and stdout attached so the console works.
 
@@ -133,7 +133,7 @@ volume on the first start.
   NS2: Combat, Xonotic, Urban Terror, CS2D, MTA:SA, OpenTTD, Freeciv and TES3MP
   up to 10 seconds.
   **Kill** stops the container right away.
-- **Firewall.** Only the game's public ports are opened on the Hetzner Firewall.
+- **Firewall.** Only the game's public ports are opened on the cloud firewall.
   RCON for Minecraft Java is bound to `127.0.0.1` on the VM. For TF2 and CS2 the
   RCON port is the same as the game port (27015/tcp), so the platform generates a
   random RCON password and refuses weak ones. The GoldSrc games and Sven Co-op

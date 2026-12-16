@@ -357,13 +357,13 @@ export function cpuLabel(plan: Pick<Plan, "dedicatedCpu" | "vcpu">): string {
 	return `${plan.vcpu} ${plan.dedicatedCpu ? "dedicated" : "shared"} vCPU`;
 }
 
-/** Whether billing is still off, so prices carry the "Free during the preview" note. */
+/** Whether billing is off (a self-hosted platform, `BILLING_MODE=disabled`). */
 export function isFreeBilling(mode: BillingMode | undefined): boolean {
 	return mode === "free";
 }
 
-export const FREE_PRICE_LABEL = "Free during the preview";
-export const FREE_PRICE_NOTE = "No card needed.";
+/** Said once next to a price that nobody is charged. */
+export const FREE_PRICE_LABEL = "Nothing to pay";
 
 /**
  * A plan's price as one short label in the billing mode shown: "$0.035/h"

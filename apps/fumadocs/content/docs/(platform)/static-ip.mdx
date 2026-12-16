@@ -1,13 +1,19 @@
 ---
 title: Static IP and wake-on-connect
-description: The optional add-on that keeps your server's IP address across sleep and lets it wake when a player joins.
+description: Hosted servers keep their address by themselves. On self-hosted Hetzner an add-on does it, and wakes the server when a player joins.
 icon: Globe
 ---
 
-Every server can sleep: the VM is deleted while nobody plays and created again
-on wake. A new VM gets a new IP address from Hetzner. The **<Fact name="staticIpName" />**
-add-on keeps one address for the life of the server and makes wake-on-connect
-possible.
+<Callout type="info" title="On the hosted service you don't need this">
+  A server at %APP_HOST% keeps its own IP address while it sleeps, so the add-on is
+  not offered there. Wake the server from the panel, the mobile app or a
+  [schedule](/docs/panel/schedules) before your friends join. The rest of this page
+  is for self-hosted platforms that run game servers on Hetzner Cloud.
+</Callout>
+
+On Hetzner Cloud the VM is deleted while nobody plays and created again on wake, and
+a new VM gets a new IP address. The **<Fact name="staticIpName" />** add-on keeps one
+address for the life of the server and makes wake-on-connect possible.
 
 | | Without the add-on | With the add-on |
 | --- | --- | --- |
@@ -31,7 +37,7 @@ When you only play with friends who use the hostname and you don't mind pressing
 
 ## Turning it on or off
 
-- **New servers:** tick **Static IP + wake-on-connect** in the deploy wizard.
+- **New servers:** tick **Static IP + wake-on-connect** on the deploy page.
 - **Existing servers:** use the **Static IP** card in the server's settings. You need
   the Settings and Billing permissions (owners have both).
 
@@ -53,7 +59,7 @@ off.
   `eu-central` waker.
 - Wake-on-connect works for Minecraft Java, Minecraft Bedrock, TF2, CS2, Garry's
   Mod and Left 4 Dead 2. For Rust, Valheim, Palworld, Terraria, Satisfactory
-  and Project Zomboid the add-on only keeps the address, and the deploy wizard and settings call it **Static IP**.
+  and Project Zomboid the add-on only keeps the address, and the deploy page and settings call it **Static IP**.
 - Servers created before the add-on existed already have a Floating IP. They keep it,
   and their address doesn't change.
 

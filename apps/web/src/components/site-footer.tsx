@@ -140,12 +140,8 @@ function footerColumns(
 					</a>
 				</li>
 				<li>
-					<a
-						href="https://www.hetzner.com/cloud"
-						rel="noopener"
-						target="_blank"
-					>
-						Hetzner Cloud
+					<a href="https://azure.microsoft.com" rel="noopener" target="_blank">
+						Microsoft Azure
 					</a>
 				</li>
 				{credits.poweredBy ? (

@@ -16,7 +16,7 @@ panel to accept. Start, restart, redeploy, reinstall and version changes answer
 
 | Client message | Cause | Fix |
 | --- | --- | --- |
-| `Can't connect to server` / `Connection refused` | The game isn't running, or the address is old | Check **Running** in the panel; copy the address again (without the [Static IP add-on](/docs/static-ip) the IP changes on wake) |
+| `Can't connect to server` / `Connection refused` | The game isn't running, or the address is old | Check **Running** in the panel; copy the address again (on some self-hosted platforms the [IP changes on wake](/docs/troubleshooting#address-changed-after-a-wake)) |
 | `Connection timed out` | Server asleep without wake-on-connect, or wrong port | Wake it; use the hostname with port 25565 (or none) |
 | `Server is waking up, retry in ~60s` | A join woke the server (wake-on-connect) | Wait a minute and join again |
 | `Outdated client` / `Outdated server` | Version mismatch | Set `VERSION` to the players' version, or have players switch version in the launcher |

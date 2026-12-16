@@ -1,103 +1,83 @@
 ---
 title: Plans and billing
-description: The plan lineup and prices, the Static IP add-on, subscription and usage billing with Polar, plan changes, retired plans and cancellation.
+description: The plans and their prices, how the monthly subscription works, plan changes, retired plans and cancellation.
 icon: CreditCard
 ---
 
-Payments are handled by [Polar](https://polar.sh) through the Better Auth Polar
-plugin. With subscription billing each game server has its **own subscription**, so
-you can cancel one server without touching the others. With usage billing your
-account has **one usage subscription** for all its servers: one invoice a month,
-whatever the number of servers.
+Each server has a plan and its **own monthly subscription**, so you can cancel
+one server without touching the others. Payments are handled by
+[Polar](https://polar.sh). The price covers the server whether it runs all month
+or mostly sleeps.
 
-Every new server is paid by the platform's billing mode. A server is only free when
-the operator turned billing off for the whole platform, or on a self-hosted install
-with trials turned on.
+<Callout type="info" title="Hosted and self-hosted">
+  Alchemy's hosted service at %APP_HOST% bills every server monthly. A
+  self-hosted platform can also bill by the running hour or turn billing off. The
+  parts of this page that only apply there say so.
+</Callout>
 
 ## Plans
 
-Every plan is its own Hetzner Cloud VM with a persistent Volume for your game
-data. All plans on sale use **shared vCPUs**: the VM shares host CPU time with
-other Hetzner customers, which suits game servers well, but CPU time is not
-reserved for you. Prices are in USD, plus local tax (VAT or sales tax), which is added at checkout.
+Every plan is a machine of its own, with storage for your world that stays when
+the server sleeps. All plans on sale use **shared vCPUs**: the machine shares the
+time of its CPUs with other machines on the same host, which suits game servers
+well, but CPU time is not reserved for you. Prices are in USD, plus local tax (VAT
+or sales tax), which is added at checkout.
 
 <PlanTable />
 
-- **Monthly** is the subscription price. It is the same whether the server runs all
-  month or mostly sleeps.
-- **Running / h** and **Asleep / h** are the usage-mode rates (see below).
-  Time asleep covers the Volume only.
-- The table shows the **Europe** prices. In Europe new servers are created in
-  Helsinki only. See [Regions and availability](/docs/regions).
-- Plans the game can't run (not enough memory, or a Volume too small for the
-  install) are disabled in the wizard. CS2's 60 GB install needs Large or Extra Large.
-  Palworld and Satisfactory need Large or larger; Rust, Valheim
-  and Project Zomboid need Medium or larger; Garry's Mod, Left 4 Dead 2 and Terraria
+- The price is the same for every game.
+- Plans the game can't run (not enough memory, or too little storage for the
+  install) are disabled on the deploy page. CS2's 60 GB install needs Large or
+  bigger. Palworld and Satisfactory need Large or bigger; Rust, Valheim and
+  Project Zomboid need Medium or bigger; Garry's Mod, Left 4 Dead 2 and Terraria
   run on every plan.
 
 ## Prices by region
 
-Hetzner charges a different price for the same machine in each region, so each
-region has its own prices: each plan follows Hetzner's own price for it there.
-Europe, where every location open today is, has the base prices in the table
-above. The asleep price is the same in every region. See
+The same machine costs more to run in some parts of the world, so each region has
+its own price. Europe has the lowest, and the United States and Asia-Pacific cost
+more. The deploy page shows what each region adds before you choose one. A server
+keeps the price of the region it was created in, because it never moves. See
 [Regions and availability](/docs/regions).
 
 ## Static IP + wake-on-connect add-on
 
-By default a server gets the public IPv4 of its VM. Sleep deletes the VM, so
-**the IP address can change every time the server wakes**. The `<name>.<zone>`
-hostname always follows the new address, so players who join by hostname never
-notice; players who saved the raw IP must update it.
+On the hosted service every server already keeps its own IP address while it
+sleeps, so there is nothing to add and nothing to pay for it.
 
-The **<Fact name="staticIpName" />** add-on gives the server a Hetzner Floating IP
-that stays the same across sleep, wake, plan changes and redeploys. It is also
-what makes **wake-on-connect** possible: while the server sleeps, the IP is moved
-to a small "waker" VM that answers players and wakes the server when someone
-joins.
+The **<Fact name="staticIpName" />** add-on is for self-hosted platforms that run
+game servers on Hetzner Cloud and bill by the running hour. There the machine is
+deleted while the server sleeps and gets a new address when it wakes. The add-on
+keeps one address and lets players wake the server by joining. It costs
+**<Fact name="staticIpHourly" /> per hour** for every hour the server exists,
+running or asleep.
 
-| | Price |
-| --- | --- |
-| Subscription | Not available with this plan type yet (add-ons are billed on the server's own bill) |
-| Usage | **<Fact name="staticIpHourly" /> per hour** for every hour the server exists, running or asleep |
-
-- Turn it on in the deploy wizard or later on the **Static IP** card in the server's **Settings** (owners, or
-  members with the Settings and Billing permissions).
-- Turning it on or off applies a network redeploy: the address changes **once**,
-  to the new static IP or back to the VM's own IP.
-- Turning it off also turns auto-wake off.
-- For Rust, Valheim, Palworld, Terraria, Satisfactory and Project Zomboid
-  the add-on only keeps the address the same; a join doesn't wake the server yet.
-- Servers created before the add-on existed already had a static IP for free. Their
-  owner gets one email, and **30 days later** that free static IP ends. In usage
-  billing it is simply billed at the add-on's price above, with the rest of your
-  usage; if you do not need it, turn it off and nothing is billed. Subscription
-  billing cannot carry the add-on, so there the server keeps no static IP after that
-  day: it gets a new address on each wake and wake-on-connect turns off. An add-on
-  subscription bought earlier keeps working until it ends.
-
-See [Static IP and wake-on-connect](/docs/static-ip) for details.
+See [Static IP and wake-on-connect](/docs/static-ip) for how it works.
 
 ## Billing modes
 
-The operator picks a platform-wide mode with `BILLING_MODE`:
+The hosted service uses **subscription**. On a self-hosted platform the operator
+picks one mode for everyone with `BILLING_MODE`:
 
 <Tabs items={["subscription", "usage", "disabled"]}>
 <Tab value="subscription">
 
 **One monthly subscription per server**, at the plan's monthly price in the
-server's region (see the tables above). Add-ons paid with the plan are not
+server's region (see the table above). Add-ons paid with the plan are not
 available with this mode yet.
 
 </Tab>
 <Tab value="usage">
 
-You pay for the time the server exists, at the plan's **running** rate in the
-server's region and its **asleep** rate, plus the add-on's hourly rate while it
-is on.
+For self-hosted platforms. You pay for the time the server exists, at the plan's
+**running** rate in the server's region and its **asleep** rate, plus the add-on's
+hourly rate while it is on. The rates are in
+[Unit economics](/docs/self-hosting/unit-economics). Your account has **one usage
+subscription** for all its servers: one invoice a month, whatever the number of
+servers.
 
-- **Billed per started hour.** Hetzner bills us for every started hour of a VM,
-  and every wake creates a new VM. So each time the server runs, the running time
+- **Billed per started hour.** The cloud provider bills every started hour of a
+  machine, and every wake creates a new one. So each time the server runs, the running time
   is rounded up to whole hours, with at least <Fact name="billedHourMinutes" />:
   a 10-minute session bills 1 hour, a 70-minute session bills 2 hours.
 - Idle auto-sleep waits until just before the started hour ends, so you get
@@ -127,14 +107,14 @@ is on.
   refused with a 503 so you can try again; the time is never dropped. The subscription stays while your other servers use it; deleting
   your last server ends it at the end of the billing period, so that last usage is
   still invoiced.
-- **A server in error** is billed by what still exists at Hetzner: the running rate
-  while its VM exists, the asleep rate when only its Volume is left, nothing when
-  neither is.
+- **A server in error** is billed by what still exists at the cloud provider: the
+  running rate while its machine exists, the asleep rate when only its storage is
+  left, nothing when neither is.
 
 <Sketch
   name="started-hours"
-  alt="An evening with two sessions. Ten minutes of play is billed as one running hour, seventy minutes as two. The time in between is billed at the hibernated rate."
-  caption="Each run is rounded up to whole hours. The time in between costs the hibernated rate."
+  alt="An evening with two sessions. Ten minutes of play is billed as one running hour, seventy minutes as two. The time in between is billed at the asleep rate."
+  caption="Each run is rounded up to whole hours. The time in between costs the asleep rate."
 />
 
 The API server sends Polar usage events named `gameserver.runtime` with
@@ -184,8 +164,8 @@ add-ons paid with the plan: creating a server with `staticIp: true`, or
 `addons[]` entry carries `unavailableReason: "plan_type"`. Add-on subscriptions
 bought earlier keep working until they end. The checkout carries `metadata.serverId`, so the
 payment is linked to that server. Before any checkout, the API checks that the
-plan is on sale, that the location is open, and that Hetzner has the server type
-in stock there; otherwise you get `capacity_unavailable` and nothing is charged.
+plan is on sale, that the location is open, and that machines of that size are in
+stock there; otherwise you get `capacity_unavailable` and nothing is charged.
 </Step>
 <Step>
 **Paid.** Polar's `order.paid` or `subscription.active` webhook moves the server
@@ -209,7 +189,7 @@ Paying again unlocks them, and they return to _Asleep_.
 <Step>
 **Deleted after 14 days unpaid.** A suspended server
 that is still unpaid 14 days later is deleted, so its
-Volume and static IP are freed. You get an email the day it is suspended, after 7
+storage and address are freed. You get an email the day it is suspended, after 7
 days and on the last day, each with the date and how to pay. If your plan includes
 offsite backups, a final backup is made first and kept for the plan's backup
 retention; contact support in that time to get it back. For that backup the server
@@ -243,16 +223,17 @@ reason:
 - The plan must be **on sale**. Retired plans can't be chosen (see below).
 - The plan must support the game. CS2, for example, needs Large or larger.
 - The plan must be available in the server's location.
-- **Volumes can only grow.** You can't move to a plan with a smaller Volume than
-  the server's current one, because Hetzner can't shrink a Volume. The one
-  exception is the free move off a retired plan, which keeps your larger Volume.
+- **Storage can only grow.** You can't move to a plan with less storage than the
+  server has now, because a disk can't be made smaller without risking your data.
+  The one exception is the free move off a retired plan, which keeps your larger
+  storage.
 
 What happens next depends on the server's state:
 
 | State | What happens |
 | --- | --- |
-| Asleep or suspended | Applies immediately. If the Volume grows, it's resized while asleep. The next wake starts on the new server type |
-| Running | Players get `say Server is restarting to change plan`, then the server goes to sleep and wakes again on the new plan, which takes a few minutes. The Volume is resized while detached, and the filesystem is grown on boot |
+| Asleep or suspended | Applies immediately. The next wake starts on the new plan |
+| Running | Players get `say Server is restarting to change plan`, then the server goes to sleep and wakes again on the new plan, which takes a few minutes |
 
 While the change is in progress the panel shows **Changing plan…**. If a step
 fails, the server shows _Error_ with the job log; retry with **Wake** or
@@ -275,10 +256,10 @@ A move to a more expensive product keeps the server on its current plan.
 
 ## Retired plans (Large Dedicated and Extra Large Dedicated)
 
-The dedicated-vCPU plans are no longer sold, because Hetzner's dedicated-CPU prices
-rose above what they were sold for. Servers already on them keep running at their
+The dedicated-vCPU plans are no longer sold, because the price of
+machines with dedicated CPUs rose above what the plans were sold for. Servers already on them keep running at their
 current price. Owners can move for free to the successor plan, which keeps the
-server's larger Volume:
+server's larger storage:
 
 <PlanTable show="retired" />
 

@@ -5,10 +5,10 @@ icon: Archive
 ---
 
 A backup is a `tar.gz` snapshot of your whole data directory. Every backup is first
-written to your server's own Hetzner Volume (`/mnt/gamevol/backups`), next to the
+written to your server's own storage (`/mnt/gamevol/backups`), next to the
 data and outside the game's reach. When the platform has offsite storage, the
 backup can also be copied to an S3-compatible bucket in another system, so it
-survives even if the Volume is lost.
+survives even if that storage is lost.
 
 <AnatomyFigure id="backups" />
 
@@ -61,8 +61,8 @@ archive is ready it shows _Uploading_ and then the **Both** badge.
 
 ## Offsite copies
 
-Offsite copies are stored in the platform's S3-compatible bucket (Hetzner Object
-Storage, Cloudflare R2 or MinIO, chosen by the operator). The server uploads its
+Offsite copies are stored in the platform's S3-compatible bucket, chosen by the
+operator. The server uploads its
 archive straight to the bucket over short-lived signed URLs; it never sees the
 bucket's credentials. Each archive's SHA-256 checksum is recorded and checked again
 when it comes back.
@@ -131,10 +131,9 @@ files. Moving to a bigger plan grows the Volume.
 
 ## Sleep and deletion
 
-- Local backups live on the Volume, so they **survive sleep**. On their own
-  they don't protect against losing the Volume, and Hetzner has no Volume
-  snapshots. Offsite copies do.
-- **Deleting a server deletes its Volume, including all local backups.** Offsite
+- Local backups live on the server's storage, so they **survive sleep**. On their
+  own they don't protect against losing that storage. Offsite copies do.
+- **Deleting a server deletes its storage, including all local backups.** Offsite
   copies of a deleted server are kept for 7 days and then removed. Download what
   you want to keep before you delete.
 

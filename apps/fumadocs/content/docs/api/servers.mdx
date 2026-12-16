@@ -52,7 +52,7 @@ interface CatalogFeatures {
   dnsZone: string | null;          // suffix of subdomains, e.g. "%GAME_DNS_ZONE%"
   publicStatus: boolean;           // public status pages
   sftp: boolean;                   // SFTP on paid plans
-  trial: boolean;                  // free trials offered (always false on Alchemy's hosted service)
+  trial: boolean;                  // self-hosted platforms only: trial servers offered (false on the hosted service)
   turnstileSiteKey: string | null; // Cloudflare Turnstile widget key
   startsPaused?: boolean;          // starts are paused: show the pause text, not Start or Create
 }
@@ -103,7 +103,7 @@ interface GameServerDto {
   extraPorts?: { label: string; port: number; protocol: "tcp" | "udp"; preset: string | null }[];
   sftpEnabled?: boolean;
   publicStatus?: { enabled: boolean; publicWake: boolean; showPlayerNames: boolean };
-  trial?: { freeHoursRemaining: number; deletionScheduledAt: string | null } | null; // free trial servers
+  trial?: { freeHoursRemaining: number; deletionScheduledAt: string | null } | null; // self-hosted trial servers only
 }
 
 type ServerStatus =
@@ -141,7 +141,10 @@ account has an unpaid usage invoice, even with no server left, `409 payment_pend
 while another new server still waits for its first payment). The checkout endpoints
 answer `402 payment_required` too while that invoice is open. Validation rules:
 
-- `location` is optional: without it the server is created in Helsinki (`hel1`).
+- `location` is optional: without it the platform picks one of its open locations, so
+  send the one closest to your players. `locations` of
+  `GET /api/catalog?caps=regions-azure` lists the open ones; without `caps` the Azure
+  regions are left out, for clients that don't know them.
 - `name` is 2–48 characters.
 - The plan must support the game (enough RAM and Volume space). For example, CS2
   needs Large or larger.
@@ -149,11 +152,9 @@ answer `402 payment_required` too while that invoice is open. Validation rules:
 - A user can own at most `MAX_SERVERS_PER_USER` servers (default 5). Servers
   shared with them don't count.
 
-Alchemy's hosted service has no free trial: `features.trial` is `false` there and
-a trial request answers `403 trial_unavailable` with `details.reason: "disabled"`.
-On a self-hosted install with [trials turned on](/docs/self-hosting/free-trials),
-create a trial server by sending `"trial": true` with
-`"planId": "spark"` and a Minecraft game, plus `"turnstileToken"` when the catalog's
+`features.trial` is `false` on the hosted service. On a self-hosted platform with
+[trials turned on](/docs/self-hosting/free-trials), create a trial server by sending
+`"trial": true` with `"planId": "spark"` and a Minecraft game, plus `"turnstileToken"` when the catalog's
 `features.turnstileSiteKey` is set. The account needs a verified email
 (`403 email_unverified`) and must be eligible (`403 trial_unavailable`,
 `details.reason`: `already_has_trial`, `hours_exhausted` or `disabled`). Trial
@@ -196,6 +197,7 @@ v4 adds these fields to `PATCH`:
 | `subdomain` | Claim a [vanity label](/docs/panel/domains) (`null` releases it). `409 subdomain_taken` when someone else has it |
 | `extraPorts` | Full list of [extra ports](/docs/panel/extra-ports): `{ preset }` or `{ label, port, protocol }`, at most 5. `400 ports_invalid` with the reason in `details` |
 | `sftpEnabled` | Turn [SFTP](/docs/panel/sftp) on or off. `409 sftp_unavailable` on the trial or with an outdated agent |
+| `inbound` | Complimentary servers only: `"closed"` closes every port to players, `"open"` opens them again. The console and files keep working. `409 inbound_unavailable` on other servers |
 | `publicStatus` | `{ enabled, publicWake, showPlayerNames }` for the [status page](/docs/panel/public-status); enabling needs a subdomain |
 
 DNS, firewall and port changes queue a `redeploy` job with `scope: "network"`. It

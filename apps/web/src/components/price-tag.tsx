@@ -4,9 +4,9 @@ import { FREE_PRICE_LABEL } from "@/lib/plans-view";
 
 /**
  * A plan price. The real price is always shown once, in tabular figures.
- * While billing is off (`billingMode === "free"`) the page should say
- * "Free during the preview" once as a single quiet line — pass `showNote` on the one
- * PriceTag that should carry it, rather than repeating it on every row.
+ * Where nothing is charged (`billingMode === "free"`) the page says so once, as
+ * a single quiet line: pass `showNote` on the one PriceTag that should carry
+ * it, rather than repeating it on every row.
  */
 export function PriceTag({
 	free,
@@ -17,7 +17,7 @@ export function PriceTag({
 	free: boolean;
 	children: React.ReactNode;
 	className?: string;
-	/** Render the single "Free during the preview" line under this price. */
+	/** Say under this price that nothing is charged. */
 	showNote?: boolean;
 }) {
 	const showFreeLine = free && showNote;

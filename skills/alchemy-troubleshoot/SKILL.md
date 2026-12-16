@@ -41,8 +41,8 @@ on, and only with the user's yes).
 ## Players cannot connect
 
 1. Status `active` and game running? Asleep means wake it first.
-2. Current address? Without the Static IP add-on the IP changes on every wake;
-   the hostname follows it.
+2. Current address? On some self-hosted platforms the IP changes on every wake and
+   the hostname follows it. On the hosted service it stays the same.
 3. Right port: Minecraft Java TCP 25565, Bedrock UDP 19132, TF2 and CS2 UDP 27015.
 4. Game checks: CS2 without a GSLT (`SRCDS_TOKEN`) is LAN only; whitelist,
    password or `online-mode` in Minecraft.

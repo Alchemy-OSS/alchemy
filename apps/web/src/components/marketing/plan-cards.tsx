@@ -21,7 +21,6 @@ import { formatRate, HOURS_PER_MONTH } from "@/lib/format";
 import { type Billing, readBilling } from "@/lib/marketing-choices";
 import {
 	FREE_PRICE_LABEL,
-	FREE_PRICE_NOTE,
 	isFreeBilling,
 	POPULAR_PLAN_ID,
 	plansOnSale,
@@ -89,7 +88,7 @@ export function PlanCards() {
 				</fieldset>
 				{free ? (
 					<p className="text-[13px] text-muted-foreground">
-						{FREE_PRICE_LABEL}. {FREE_PRICE_NOTE}
+						{FREE_PRICE_LABEL}.
 					</p>
 				) : null}
 			</div>

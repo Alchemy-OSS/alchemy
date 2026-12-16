@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: Deploy your first server from the panel and play in a few minutes. Pay a flat monthly price, or by the hour with a lower rate while the server is asleep.
+description: Deploy your first server from the panel and play in a few minutes. One flat monthly price per server.
 icon: Rocket
 ---
 
@@ -10,9 +10,8 @@ to open: you pick a game, pay, and get an address to send to your friends.
 - **How long it takes.** A Minecraft server is ready up to 6 minutes after you
   pay. Team Fortress 2 and Counter-Strike 2 take longer because the games are
   bigger downloads. See the [times per game](#wait-until-it-is-online).
-- **How you pay.** A flat monthly price, or by the hour: the running rate while
-  the server is online and a much lower rate while it is asleep. The deploy page
-  shows the price before you pay.
+- **How you pay.** A flat monthly price for each server. The deploy page shows the
+  price before you pay, and you can cancel whenever you like.
 
 <AnatomyFigure id="deploy" />
 
@@ -23,8 +22,15 @@ to open: you pick a game, pay, and get an address to send to your friends.
 
 ### Create an account
 
-Open the web app and sign up with your name, your email and a password. If you
-are asked to confirm your email, open the link we send you.
+Open the [sign-up page](%APP_URL%/sign-up) and enter your name, your email and a
+password. If you are asked to confirm your email, open the link we send you.
+
+<Callout type="info" title="When sign-ups are closed">
+  The sign-up page then shows a waitlist instead of the form. Leave your email and
+  we write to you when there is room. If you already have an account, sign in as
+  usual. When new servers are paused, the deploy page says so in place of the
+  checkout button, and nothing is charged.
+</Callout>
 
 </Step>
 <Step>
@@ -72,12 +78,9 @@ and plans that are too small for it are switched off. Some examples, and each
 
 <PlanTable />
 
-**Running / h** is the hourly rate while the server is online, and
-**Hibernated / h** is the rate while it is asleep. About 768 MB of the memory
-runs the system, and the game gets the rest. The CPUs are shared with other
-machines on the same host. Prices are in USD and exclude tax. These are the
-Europe prices; see [prices by region](/docs/billing#prices-by-region) for the
-United States and Singapore.
+About 768 MB of the memory runs the system, and the game gets the rest. The CPUs
+are shared with other machines on the same host. Prices are in USD and exclude
+tax, and they depend on the [region](/docs/billing#prices-by-region).
 
 </Accordion>
 </Accordions>
@@ -90,8 +93,10 @@ You can move to a bigger plan later. See
 
 ### Choose a region
 
-New servers in Europe run in Helsinki. If a plan is sold out there, it shows as
-unavailable: pick another plan, or press **Notify me** to join its waitlist. See
+Pick the location closest to your players, so the game feels quick for them. Each
+one shows what it adds to the plan's price. A server stays in its location for
+good, so choose with care. If a plan is sold out somewhere, pick another location
+or press **Notify me** to join its waitlist. See
 [Regions and availability](/docs/regions).
 
 </Step>
@@ -110,11 +115,6 @@ later under [Startup variables](/docs/panel/startup-variables).
   **Steam GSLT**. Without one the server is LAN-only and nobody can join over
   the internet. See
   [CS2 and the GSLT](/docs/games/cs2#steam-game-server-login-token-gslt).
-- **Optional:** the [Static IP add-on](/docs/static-ip)
-  (<Fact name="staticIpMonthly" />/month, or <Fact name="staticIpHourly" /> per
-  hour with hourly billing) keeps the same address after every sleep and lets
-  players wake the server just by joining. You can also add it later in
-  **Settings**.
 
 </Step>
 <Step>
@@ -174,8 +174,8 @@ and wakes take a few minutes.
 ### Copy your address
 
 Open the server. Its address is at the top, next to **Restart** and **Stop**.
-Click it to copy it. It is either a name such as
-`mc-abc123.%GAME_DNS_ZONE%:25565` or numbers such as `203.0.113.10:27015`.
+Click it to copy it. It is numbers with a port, such as `203.0.113.10:27015`. A
+platform that gives servers a name shows that instead.
 
 <Screen
   name="overview"
@@ -195,10 +195,10 @@ with:
 | | Default | Where to change it |
 | --- | --- | --- |
 | Plan | The recommended plan for your game, unless you picked another | **Settings → Plan** |
-| Location | The one you chose. Nothing is preselected, and a server stays in its location | Fixed once the server exists |
-| Going to sleep | Auto-sleep is on: the server sleeps when empty, after 15 minutes with nobody online | **Settings → Sleep**, from 5 minutes to 24 hours |
-| Waking | You press **Wake** in the panel. A [schedule](/docs/panel/schedules) can wake it too | With the [Static IP add-on](/docs/static-ip), a player joining wakes it |
-| Address | A name in the address keeps working after a sleep. An address made of numbers may change each time the server wakes | The [Static IP add-on](/docs/static-ip) keeps it the same |
+| Location | The one you chose. A server stays in its location | Fixed once the server exists |
+| Going to sleep | Auto-sleep is on: the server sleeps when empty, after 15 minutes with nobody online | **Settings → Auto-sleep**, from 5 minutes to 24 hours |
+| Waking | You press **Wake** in the panel | A [schedule](/docs/panel/schedules) can wake it at set times |
+| Address | It stays the same when the server sleeps and wakes | Fixed for the life of the server |
 | Backups | None on a timer. One is taken automatically before a version change, a modpack install or a world switch | **Backups → Create backup**, or a [schedule](/docs/panel/schedules) |
 
 - Your world, settings and mods are kept while the server is asleep.
@@ -207,16 +207,14 @@ with:
   schedule.
 - The same goes for Palworld, Terraria and Satisfactory. Valheim only reports
   players while **List publicly** is on.
-- For Rust, Valheim, Palworld, Terraria, Satisfactory and Project Zomboid, a
-  player joining can't wake the server yet, even with the Static IP add-on.
-- With hourly billing, each run counts in whole hours, so auto-sleep waits until
-  just before the started hour ends. The monthly minimum is
-  <Fact name="usageMinimumMonthly" />.
+- A self-hosted platform can work differently: it may bill by the hour, and its
+  servers may get a new address each time they wake. See
+  [Static IP and wake-on-connect](/docs/static-ip).
 
 <Screen
   name="settings"
   alt="A server's Settings tab: a list on the left with General, Version, Startup variables, Extra ports, Sleep, Notifications, SFTP, Plan, Static IP, Billing, Members and Danger zone."
-  caption="Settings. Sleep, Plan and Static IP are in the list on the left."
+  caption="Settings. Pick a group from the list on the left."
 />
 
 More in [Sleep and wake](/docs/hibernation) and
@@ -237,7 +235,7 @@ from the list of your servers.
 | Game | What your friends do |
 | --- | --- |
 | Minecraft: Java Edition | **Multiplayer → Add Server**, then paste the address |
-| Minecraft: Bedrock Edition | **Servers → Add Server**, with the name part of the address as **Server Address** and `19132` as **Port** |
+| Minecraft: Bedrock Edition | **Servers → Add Server**, with the part of the address before the colon as **Server Address** and `19132` as **Port** |
 | Team Fortress 2 and Counter-Strike 2 | Open the developer console and type `connect <address>` |
 | Garry's Mod and Left 4 Dead 2 | Open the developer console and type `connect <address>` |
 | Rust | Press F1 to open the console and type `client.connect <address>` |
@@ -247,10 +245,8 @@ from the list of your servers.
 | Satisfactory | **Server Manager → Add Server**, then enter the address |
 | Project Zomboid | **Join**, then enter the address, the port and an account name of your choice |
 
-- **If the server is asleep,** wake it before your friends join. With the
-  [Static IP add-on](/docs/static-ip) they can do it themselves: the server
-  shows as sleeping, they join once to wake it and try again about a minute
-  later.
+- **If the server is asleep,** press **Wake** before your friends join. It takes
+  a few minutes.
 - **To let a friend wake or restart it,** invite them under
   [Members](/docs/panel/members) and choose what they are allowed to do.
 - **Bedrock on consoles:** Xbox, PlayStation and Switch can't add a custom
@@ -357,7 +353,7 @@ The list answers with `{ servers: [...] }`. Each server carries its `id`, its
     Restart, back up, sleep and wake at set times.
   </Card>
   <Card title="Plans and billing" href="/docs/billing">
-    Prices, monthly and hourly billing, changing plans.
+    Prices, how you pay, changing plans.
   </Card>
   <Card title="Troubleshooting" href="/docs/troubleshooting">
     Fixes for the most common problems, by symptom.

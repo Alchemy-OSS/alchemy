@@ -4,13 +4,13 @@ import {
   type FactName,
   gameFactRows,
   isFactName,
-  locationRows,
   type PlanSelection,
   planRow,
   requireGame,
   selectPlans,
   variableRows,
 } from "@/lib/catalog";
+import { loadLiveCatalog } from "@/lib/live-catalog";
 import {
   isPlanAddonFact,
   PLAN_ADDON_FACTS,
@@ -18,30 +18,42 @@ import {
   planAddonRows,
   planAddonZones,
 } from "@/lib/plan-addons-docs";
+import { locationRows, planPriceTable } from "@/lib/sale-tables";
 
 /**
  * MDX components rendering tables straight from `@alchemy/shared` (v5 M13).
  * Server components: the catalog is read at build time.
  */
 
-/** Plans with prices, cheapest first. `show="retired"` lists Large Dedicated/Extra Large Dedicated. */
-export function PlanTable({ show = "sellable" }: { show?: PlanSelection }) {
-  const rows = selectPlans(show).map(planRow);
-  const showStatus = show !== "sellable";
+/**
+ * The plans. By default what a customer can buy today: memory, storage and
+ * the monthly price in each region that has an open location, read from the
+ * live catalog. `show="all"` is the operator's table (Hetzner type, hourly
+ * rates), `show="retired"` the plans no longer sold.
+ */
+export async function PlanTable({
+  show = "sellable",
+}: {
+  show?: PlanSelection;
+}) {
+  if (show !== "sellable") {
+    return <CatalogPlanTable show={show} />;
+  }
+  const live = await loadLiveCatalog();
+  if (!live?.openLocations) {
+    return <CatalogPlanTable show={show} />;
+  }
+  const { rows, zones } = planPriceTable(live.openLocations, live.priceBook);
   return (
     <table>
       <thead>
         <tr>
           <th>Plan</th>
-          <th>Hetzner type</th>
-          <th>vCPU</th>
-          <th>RAM</th>
-          <th>Volume</th>
-          <th>Monthly</th>
-          <th>Running / h</th>
-          <th>Hibernated / h</th>
-          <th>EU locations</th>
-          {showStatus ? <th>Status</th> : null}
+          <th>Memory</th>
+          <th>Storage</th>
+          {zones.map((zone) => (
+            <th key={zone}>{zone}, a month</th>
+          ))}
         </tr>
       </thead>
       <tbody>
@@ -50,17 +62,11 @@ export function PlanTable({ show = "sellable" }: { show?: PlanSelection }) {
             <td>
               <strong>{row.name}</strong>
             </td>
-            <td>
-              <code>{row.serverType}</code>
-            </td>
-            <td>{row.cpu}</td>
             <td>{row.memory}</td>
-            <td>{row.volume}</td>
-            <td>{row.monthly}</td>
-            <td>{row.running}</td>
-            <td>{row.hibernated}</td>
-            <td>{row.locations}</td>
-            {showStatus ? <td>{row.status}</td> : null}
+            <td>{row.storage}</td>
+            {row.prices.map((price, index) => (
+              <td key={zones[index]}>{price}</td>
+            ))}
           </tr>
         ))}
       </tbody>
@@ -68,24 +74,77 @@ export function PlanTable({ show = "sellable" }: { show?: PlanSelection }) {
   );
 }
 
-/** The open locations with their network zone. */
-export function LocationList() {
+/** Plans from the build's own catalog, cheapest first. */
+function CatalogPlanTable({ show }: { show: PlanSelection }) {
+  const operator = show === "all";
   return (
     <table>
       <thead>
         <tr>
-          <th>Code</th>
-          <th>City</th>
-          <th>Country</th>
-          <th>Price zone</th>
+          <th>Plan</th>
+          {operator ? <th>Hetzner type</th> : null}
+          {operator ? <th>vCPU</th> : null}
+          <th>Memory</th>
+          <th>Storage</th>
+          <th>{operator ? "Monthly" : "Monthly, from"}</th>
+          {operator ? <th>Running / h</th> : null}
+          {operator ? <th>Asleep / h</th> : null}
+          {operator ? <th>EU locations</th> : null}
+          {show === "sellable" ? null : <th>Status</th>}
         </tr>
       </thead>
       <tbody>
-        {locationRows().map((row) => (
+        {selectPlans(show)
+          .map(planRow)
+          .map((row) => (
+            <tr key={row.id}>
+              <td>
+                <strong>{row.name}</strong>
+              </td>
+              {operator ? (
+                <td>
+                  <code>{row.serverType}</code>
+                </td>
+              ) : null}
+              {operator ? <td>{row.cpu}</td> : null}
+              <td>{row.memory}</td>
+              <td>{row.volume}</td>
+              <td>{row.monthly}</td>
+              {operator ? <td>{row.running}</td> : null}
+              {operator ? <td>{row.hibernated}</td> : null}
+              {operator ? <td>{row.locations}</td> : null}
+              {show === "sellable" ? null : <td>{row.status}</td>}
+            </tr>
+          ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** The locations open for new servers today, read from the live catalog. */
+export async function LocationList() {
+  const live = await loadLiveCatalog();
+  if (!live?.openLocations) {
+    return (
+      <p>
+        The list of open locations could not be loaded just now. The region step
+        of the deploy page always shows it.
+      </p>
+    );
+  }
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Location</th>
+          <th>Country</th>
+          <th>Price region</th>
+          <th>Code in the API</th>
+        </tr>
+      </thead>
+      <tbody>
+        {locationRows(live.openLocations).map((row) => (
           <tr key={row.code}>
-            <td>
-              <code>{row.code}</code>
-            </td>
             <td>
               <span className="inline-flex items-center gap-2 whitespace-nowrap">
                 {row.flagSrc ? (
@@ -104,6 +163,9 @@ export function LocationList() {
             </td>
             <td>{row.country}</td>
             <td>{row.zone}</td>
+            <td>
+              <code>{row.code}</code>
+            </td>
           </tr>
         ))}
       </tbody>

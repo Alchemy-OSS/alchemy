@@ -20,10 +20,6 @@ import {
 } from "@alchemy/shared/availability";
 import { MIN_SELLABLE_MARGIN } from "@alchemy/shared/economics";
 import {
-  countryCodeFromEmoji,
-  countryFlagDataUrl,
-} from "@alchemy/shared/flags";
-import {
   type GameDefinition,
   type GameVariable,
   gameStopTimeoutSeconds,
@@ -32,11 +28,7 @@ import {
 import { planServerTypeIn } from "@alchemy/shared/hetzner-offers";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";
 import { zoneLocation } from "@alchemy/shared/location-prices";
-import {
-  EU_LOCATIONS,
-  PRICE_ZONE_LIST,
-  priceZoneOf,
-} from "@alchemy/shared/locations";
+import { EU_LOCATIONS, PRICE_ZONE_LIST } from "@alchemy/shared/locations";
 import { SLACK_SECTION_MAX_CHARS } from "@alchemy/shared/notifications";
 import {
   PLATFORM_ALERT_CHECK_INTERVAL_MS,
@@ -52,9 +44,7 @@ import {
   getPlan,
   isLocationOpen,
   type LocationId,
-  type LocationInfo,
   MIN_BILLED_RUNNING_MINUTES_PER_VM,
-  openLocationList,
   PLAN_LIST,
   type Plan,
   planSupportsGame,
@@ -174,32 +164,6 @@ export function planRow(plan: Plan): PlanRow {
     status,
     volume: `${plan.volumeGb} GB`,
   };
-}
-
-export interface LocationRow {
-  city: string;
-  code: LocationId;
-  country: string;
-  /** The country flag as a data: URL (Windows draws emoji flags as letters). */
-  flagSrc: string | null;
-  /** The price zone the region is billed in ("Singapore"). */
-  zone: string;
-}
-
-/** The open regions only (`isLocationOpen`); closed ones are not documented. */
-export function locationRows(
-  locations: readonly LocationInfo[] = openLocationList(),
-): LocationRow[] {
-  return locations.map((location) => ({
-    city: location.city,
-    code: location.id,
-    country: location.country,
-    flagSrc: (() => {
-      const code = countryCodeFromEmoji(location.flag);
-      return code ? countryFlagDataUrl(code) : null;
-    })(),
-    zone: priceZoneOf(location.id).name,
-  }));
 }
 
 export interface VariableRow {
@@ -334,7 +298,7 @@ export function gameFactRows(game: GameDefinition): FactRow[] {
     {
       label: "Wake on connect",
       value: game.wakeOnConnect
-        ? "yes, with the Static IP add-on"
+        ? "only on a self-hosted Hetzner platform, with the Static IP add-on"
         : "no, wake it from the panel, the app or the API",
     },
   ];

@@ -45,7 +45,7 @@ Add `--json` to any CLI command for output you can parse.
 ## Notes
 
 - `start_server` only works on an awake server. A sleeping one needs
-  `wake_server`, which creates a machine and takes a while. With usage billing
+  `wake_server`, which starts its machine and takes a while. With usage billing
   the running price applies again from then.
 - Make a backup (`create_backup`, for example "Before update") before editing
   config files or changing mods.

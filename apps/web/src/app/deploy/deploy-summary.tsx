@@ -245,7 +245,7 @@ function SummaryRow({
 	);
 }
 
-/** Short price for the mobile bar ("$14.99/mo", "$0.022/h · $3.00/mo min", "Free during the preview"). */
+/** Short price for the mobile bar ("$14.99/mo", "$0.022/h · $3.00/mo min", "Nothing to pay"). */
 function shortPrice(
 	plan: Plan,
 	billingMode: BillingMode,

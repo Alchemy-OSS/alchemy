@@ -63,12 +63,12 @@ server has now.
 | --- | --- |
 | Awaiting payment | Created, waiting for the Polar checkout |
 | Queued | Paid; a provisioning job is waiting to run |
-| Provisioning | Alchemy is creating the Hetzner resources |
+| Provisioning | Alchemy is creating the server's machine, storage and address |
 | Installing | VM up and agent connected; the game is downloading |
 | Online | VM up and agent connected (the game's power state is shown separately) |
-| Going to sleep | The VM is being removed; Volume and IP are kept |
-| Asleep | Only the Volume and IP exist. Wake it to play |
-| Waking up | The VM is being recreated with the kept Volume |
+| Going to sleep | The machine is being switched off; your data is kept |
+| Asleep | The machine is off and your data is kept. Wake it to play |
+| Waking up | The machine is starting again with your data |
 | Unreachable | The VM should be up but the agent has missed heartbeats (30 s) |
 | Suspended | The subscription lapsed; the server is asleep and locked |
 | Error | A provisioning job failed. The job log shows why. Retry from the panel |

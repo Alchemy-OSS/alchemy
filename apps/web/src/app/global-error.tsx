@@ -3,16 +3,24 @@
 import "../index.css";
 
 import { versionLabel } from "@alchemy/shared/tracing";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useState,
+} from "react";
 
 import { SERVER_URL } from "@/lib/api-request";
 import { BRAND } from "@/lib/branding";
 import { BUILD_ID, reloadOnceForChunkError } from "@/lib/build-version";
 import { errorIdOf, reportClientError, reportText } from "@/lib/error-report";
+import { readThemeIsDark } from "@/lib/stored-theme";
 
 /**
- * Root-layout error boundary (v5 H9). Renders its own document, so it
- * carries the pure-black theme inline instead of relying on the layout.
+ * Root-layout error boundary (v5 H9). Renders its own document without the
+ * theme provider, so it reads the picked theme itself; the colours are the
+ * site's own tokens.
  */
 export default function GlobalError({
 	error,
@@ -25,6 +33,10 @@ export default function GlobalError({
 	useEffect(() => {
 		reloadOnceForChunkError(error);
 	}, [error]);
+	const [dark, setDark] = useState(false);
+	useLayoutEffect(() => {
+		setDark(readThemeIsDark());
+	}, []);
 	const errorId = useMemo(() => errorIdOf(error), [error]);
 	const [copied, setCopied] = useState(false);
 	useEffect(() => {
@@ -44,12 +56,12 @@ export default function GlobalError({
 		}
 	}, [errorId]);
 	return (
-		<html className="dark" lang="en">
+		<html className={dark ? "dark" : undefined} lang="en">
 			<body
 				style={{
 					alignItems: "center",
-					background: "#000",
-					color: "#ededed",
+					background: "var(--background)",
+					color: "var(--foreground)",
 					display: "flex",
 					flexDirection: "column",
 					fontFamily: "system-ui, sans-serif",
@@ -65,18 +77,20 @@ export default function GlobalError({
 				<h1 style={{ fontSize: 28, fontWeight: 600, margin: 0 }}>
 					Something went wrong
 				</h1>
-				<p style={{ color: "#a1a1a1", margin: 0 }}>
+				<p style={{ color: "var(--muted-foreground)", margin: 0 }}>
 					The page failed to load. Try again in a moment.
 				</p>
-				<p style={{ color: "#a1a1a1", fontSize: 12, margin: 0 }}>
+				<p
+					style={{ color: "var(--muted-foreground)", fontSize: 12, margin: 0 }}
+				>
 					Error id {errorId} · Version {versionLabel(BUILD_ID)}{" "}
 					<button
 						onClick={copy}
 						style={{
 							background: "transparent",
-							border: "1px solid #333",
+							border: "1px solid var(--border)",
 							borderRadius: 14,
-							color: "#ededed",
+							color: "var(--foreground)",
 							cursor: "pointer",
 							fontSize: 12,
 							padding: "2px 10px",
@@ -89,10 +103,10 @@ export default function GlobalError({
 				<button
 					onClick={retry}
 					style={{
-						background: "#ededed",
+						background: "var(--primary)",
 						border: 0,
 						borderRadius: 14,
-						color: "#000",
+						color: "var(--primary-foreground)",
 						cursor: "pointer",
 						fontSize: 14,
 						fontWeight: 500,

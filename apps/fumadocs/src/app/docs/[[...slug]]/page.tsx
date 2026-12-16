@@ -141,6 +141,10 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
   );
 }
 
+// Every docs page is known at build time. Anything else gets the not-found page
+// (`app/not-found.tsx`) right away, with the theme and the site around it.
+export const dynamicParams = false;
+
 export async function generateStaticParams() {
   return source.generateParams();
 }

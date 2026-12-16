@@ -51,8 +51,8 @@ Palworld, Terraria and Satisfactory. See
 
 ## Auto-wake on connect
 
-When the server has the [Static IP add-on](/docs/static-ip) and the operator runs a
-waker for its region, the Auto-sleep card also has an **Auto-wake on connect**
+On self-hosted platforms, when the server has the
+[Static IP add-on](/docs/static-ip) and the operator runs a waker for its region, the Auto-sleep card also has an **Auto-wake on connect**
 switch. Without the add-on the switch is disabled. While the server is asleep,
 players see "Sleeping, join to wake", and joining
 starts the server within a minute or two. See [Wake-on-connect](/docs/hibernation#wake-on-connect).
@@ -87,6 +87,5 @@ Rename the server at any time. The connect address doesn't change.
 
 ## Delete
 
-**Delete** cancels the subscription in Polar and runs `alchemy destroy` for the
-server's stack. That removes the VM, Firewall, Floating IP, DNS record **and the
-Volume with all data and backups**. This can't be undone.
+**Delete** cancels the server's subscription and removes its machine, its address
+**and its storage with all data and backups**. This can't be undone.

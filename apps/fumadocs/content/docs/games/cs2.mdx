@@ -86,12 +86,12 @@ Check the console after the restart. A line like `Logged into Steam as …` /
 
 ## Connect address and sleep
 
-- With the [Static IP add-on](/docs/static-ip), Steam sees the server under the
-  same IP across sleep, and the server advertises that address
-  (`+net_public_adr`). Favourites keep working.
-- Without it, the IP may change on every wake. Share the `<name>.<zone>` hostname
-  instead of the raw IP.
-- Wake-on-connect needs the add-on. While asleep, the server browser shows
+- The address stays the same when the server sleeps, so favourites keep working.
+- On a self-hosted Hetzner platform that takes the
+  [Static IP add-on](/docs/static-ip), and the server then advertises that address
+  (`+net_public_adr`). Without the add-on the IP may change on every wake: share the
+  `<name>.<zone>` hostname instead of the raw IP.
+- Wake-on-connect needs the add-on too. While asleep, the server browser shows
   **[Sleeping] &lt;name&gt;**; `connect` times out while it wakes, so retry after a
   minute.
 
