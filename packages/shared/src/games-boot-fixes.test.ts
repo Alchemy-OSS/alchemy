@@ -31,11 +31,12 @@ describe("boot test fixes", () => {
 
 	test("Garry's Mod: runs on a terminal, or its console is dead", () => {
 		// 16 Dec, real host: without one the server printed nothing, answered no
-		// command and was killed after `quit`.
+		// command and was killed after `quit`. The server name "Alchemy GMod"
+		// came out as "Alchemy" until it was passed in quotes.
 		expect(GAMES.gmod.command).toEqual([
 			"script",
 			"-qefc",
-			"/home/gmod/install.sh",
+			'[ -n "$NAME" ] && export NAME="\\"$NAME\\""; exec /home/gmod/install.sh',
 			"-E",
 			"never",
 			"/dev/null",

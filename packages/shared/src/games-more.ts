@@ -42,8 +42,10 @@ export const MORE_GAMES: Record<
 	GameDefinition
 > = {
 	gmod: {
-		// Without a terminal it prints nothing, reads no command, ignores quit.
-		command: onTerminal("/home/gmod/install.sh"),
+		// A terminal, or it reads no command; NAME quoted, srcds_run splits it.
+		command: onTerminal(
+			'[ -n "$NAME" ] && export NAME="\\"$NAME\\""; exec /home/gmod/install.sh'
+		),
 		configFiles: [{ label: "server.cfg", path: "garrysmod/cfg/server.cfg" }],
 		consoleInput: true,
 		dataMountPath: "/home/gmod/server",
@@ -193,16 +195,14 @@ export const MORE_GAMES: Record<
 		wakeOnConnect: true,
 	},
 	l4d2: {
-		// server.cfg is outside the data mount: it is set by the startup
-		// variables and resets on recreate.
+		// server.cfg is outside the data mount, set by the startup variables.
 		configFiles: [],
 		consoleInput: true,
 		dataMountPath: "/addons",
 		description:
 			"Co-op, versus, survival and scavenge with SourceMod-ready addons and custom campaigns.",
 		docsUrl: "https://github.com/Left4DevOps/l4d2-docker",
-		// -norestart: without it srcds_run starts the server again after
-		// `quit` and the stop ends in a kill. Customers cannot change it.
+		// -norestart, or srcds_run starts it again after `quit`. Fixed value.
 		env: { EXTRA_ARGS: "-norestart", PORT: "27015" },
 		family: "source",
 		fileOwner: "1000:1000",
