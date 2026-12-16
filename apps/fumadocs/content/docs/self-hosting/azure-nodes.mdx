@@ -15,7 +15,7 @@ group, named after the node id:
 | NIC | `alch-...-nic` | In `AZURE_SUBNET_ID` (or the region's subnet of `AZURE_REGIONS`), with the public IP |
 | VM | `alch-...-vm` | `AZURE_VM_SIZE` (or the requested size), Ubuntu 24.04 (the Arm64 image `AZURE_VM_IMAGE_ARM64` for Arm64 sizes such as `Standard_B2pts_v2`), boot diagnostics on |
 | OS disk | `alch-...-osdisk` | Standard SSD (`StandardSSD_LRS`), 32 GiB |
-| Network security group | `alch-...-nsg` | Only with `AZURE_NODE_NSG=node`, see [Inbound and outbound rules](#inbound-and-outbound-rules) |
+| Network security group | `alch-...-nsg` | Only with `AZURE_NODE_NSG=node`, or for a game server that was closed to players, see [Inbound and outbound rules](#inbound-and-outbound-rules) |
 
 The NIC, the OS disk and the public IP are set to be deleted with the VM
 (`deleteOption: Delete`), so a VM removed by hand or by a cost guard leaves
@@ -47,7 +47,7 @@ The sources of a node NSG's rules:
 | Node | Sources of its ports |
 | --- | --- |
 | `ryu_node` | `AZURE_NODE_INBOUND_SOURCES` (the gateway's addresses). Unset: no inbound rule at all, the node accepts nothing. Set with `AZURE_NODE_NSG=subnet` it would do nothing, so the API refuses to start |
-| `game_server` | The `Internet` service tag (players), for the game's ports, extra ports and SFTP only |
+| `game_server` | The `Internet` service tag (players), for the game's ports, extra ports and SFTP only. None while a complimentary server is [closed to players](/docs/self-hosting/configuration#complimentary-servers); such a server has its own NSG in both modes |
 
 SSH and ICMP are never opened by the driver: setup goes through
 `customData` (cloud-init), and no node needs an inbound port besides the

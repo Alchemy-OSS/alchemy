@@ -1,4 +1,6 @@
 import {
+	API_KEY_CREATED_SERVERS,
+	API_KEY_MAX_SERVER_IDS,
 	API_KEY_PREFIX,
 	type ApiKeyDto,
 	type ApiKeyScope,
@@ -23,17 +25,22 @@ export const EXPIRY_OPTIONS = [
 ] as const;
 export type ExpiryChoice = (typeof EXPIRY_OPTIONS)[number]["days"];
 
+/** "*" (all), "created" (only those the key creates) or the chosen ids. */
+export type KeyServers = "*" | typeof API_KEY_CREATED_SERVERS | string[];
+
 export interface KeyDraft {
+	/** Text of the server limit, used with `servers: "created"`. */
+	createMax: string;
 	expiresInDays: ExpiryChoice;
 	name: string;
 	/** Also grant billing and delete on servers the user owns. */
 	ownerKey: boolean;
 	permissions: GrantablePermission[];
-	/** "*" or the chosen server ids. */
-	servers: "*" | string[];
+	servers: KeyServers;
 }
 
 export const DEFAULT_KEY_DRAFT: KeyDraft = {
+	createMax: "1",
 	expiresInDays: 90,
 	name: "",
 	ownerKey: false,
@@ -51,8 +58,19 @@ export function buildCreateKeyInput(draft: KeyDraft): KeyDraftResult {
 	if (!name) {
 		return { message: "Give the key a name", ok: false };
 	}
-	if (draft.servers !== "*" && draft.servers.length === 0) {
+	if (draft.servers.length === 0) {
 		return { message: "Pick at least one server", ok: false };
+	}
+	const creates = draft.servers === API_KEY_CREATED_SERVERS;
+	const max = Number(draft.createMax);
+	if (
+		creates &&
+		!(Number.isInteger(max) && max >= 1 && max <= API_KEY_MAX_SERVER_IDS)
+	) {
+		return {
+			message: `The server limit is between 1 and ${API_KEY_MAX_SERVER_IDS}`,
+			ok: false,
+		};
 	}
 	const permissions: Permission[] = [
 		...normalizePermissions(draft.permissions),
@@ -66,6 +84,7 @@ export function buildCreateKeyInput(draft: KeyDraft): KeyDraftResult {
 			expiresInDays: draft.expiresInDays,
 			name,
 			scope: {
+				...(creates ? { createServers: { max } } : {}),
 				ownerKey: draft.ownerKey,
 				permissions,
 				serverIds: draft.servers,
@@ -81,7 +100,11 @@ export function scopeSummary(
 	serverNames: ReadonlyMap<string, string>
 ): { permissions: string; servers: string } {
 	let servers = "All servers";
-	if (scope.serverIds !== "*") {
+	if (scope.serverIds === API_KEY_CREATED_SERVERS) {
+		servers = scope.createServers
+			? `Servers it creates, up to ${scope.createServers.max}`
+			: "Servers it created";
+	} else if (scope.serverIds !== "*") {
 		servers =
 			scope.serverIds.length === 1
 				? (serverNames.get(scope.serverIds[0] ?? "") ?? "1 server")

@@ -144,10 +144,11 @@ export class AzureVms {
 
 	/**
 	 * Create or update the node's own NSG (./nsg-rules.ts) and answer its
-	 * id; null with `AZURE_NODE_NSG=subnet`, where the driver makes none.
+	 * id; null with `AZURE_NODE_NSG=subnet`, where the driver makes none
+	 * unless the node asks for its own (`NodeSpec.ownNsg`).
 	 */
 	async ensureNsg(spec: NodeSpec): Promise<string | null> {
-		if (this.config.nodeNsg !== "node") {
+		if (!(this.config.nodeNsg === "node" || spec.ownNsg)) {
 			return null;
 		}
 		const path = this.networkPath(
@@ -161,6 +162,33 @@ export class AzureVms {
 			path,
 		});
 		return path;
+	}
+
+	/**
+	 * {@link ensureNsg} for a node whose VM exists. A node that asks for its
+	 * own NSG may have been created without one: its NIC is then given it, so
+	 * the rules hold without recreating the VM.
+	 */
+	async applyNsg(spec: NodeSpec): Promise<string | null> {
+		const nsgId = await this.ensureNsg(spec);
+		if (!(nsgId && spec.ownNsg)) {
+			return nsgId;
+		}
+		const nic = await this.arm.call<{
+			properties?: { networkSecurityGroup?: { id?: string } };
+		}>({
+			apiVersion: NETWORK_API_VERSION,
+			method: "GET",
+			path: this.networkPath("networkInterfaces", azureNames(spec).nic),
+		});
+		const attached = nic?.properties?.networkSecurityGroup?.id;
+		if (attached?.toLowerCase() !== nsgId.toLowerCase()) {
+			const ipId = spec.publicIp
+				? this.networkPath("publicIPAddresses", azureNames(spec).ip)
+				: null;
+			await this.ensureNic(spec, nsgId, ipId);
+		}
+		return nsgId;
 	}
 
 	private async ensurePublicIp(spec: NodeSpec): Promise<string> {

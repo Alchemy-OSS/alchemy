@@ -26,7 +26,7 @@ import { xpromoClickTotals } from "../services/xpromo";
 import type { AppDeps, AppEnv } from "../types";
 import { isOperator } from "./account";
 import { mountPriceWatch } from "./admin-price-watch";
-import { mountAdminServers } from "./admin-servers";
+import { keyCreatesServers, mountAdminServers } from "./admin-servers";
 
 const log = createLogger("admin");
 const BEARER = /^Bearer\s+(.+)$/i;
@@ -101,7 +101,8 @@ function operatorsOnly(
  * sessions (404 for everyone else, so the routes are not discoverable).
  * The complimentary server routes (`/api/admin/servers`, `.../options`)
  * answer 403 instead, so a non-admin who opens `/admin/servers` is told
- * why.
+ * why. They are also the only ones an operator's API key may call, when its
+ * scope has `createServers` ({@link keyCreatesServers}).
  */
 export function createAdminRoutes(deps: AppDeps) {
 	const app = new Hono<AppEnv>();
@@ -109,12 +110,11 @@ export function createAdminRoutes(deps: AppDeps) {
 	const adminOnly = operatorsOnly(deps, () =>
 		forbidden("Only Alchemy admins can create complimentary servers")
 	);
-	app.use("/servers", adminOnly);
-	app.use("/servers/options", adminOnly);
+	app.use("/servers", adminOnly, keyCreatesServers);
+	app.use("/servers/options", adminOnly, keyCreatesServers);
 	app.use("*", operatorsOnly(deps, notFound));
 	mountFleet(app, deps, (c) => c.var.user.email || c.var.user.id);
 	mountPlatform(app, deps, (c) => c.var.user.email || c.var.user.id);
-	// Session only: a complimentary server is owned by the operator.
 	mountAdminServers(app, deps);
 	return app;
 }

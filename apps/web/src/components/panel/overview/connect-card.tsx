@@ -1,8 +1,16 @@
 "use client";
 
+import { closedToPlayers } from "@alchemy/shared/admin-servers";
 import { hasStaticIp } from "@alchemy/shared/api";
+import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+} from "@alchemy/ui/components/alert";
 import { Button } from "@alchemy/ui/components/button";
-import { ExternalLink, Loader2, Sunrise, Users } from "lucide-react";
+import { ExternalLink, Loader2, Lock, Sunrise, Users } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { useCallback } from "react";
 
 import { CopyButton } from "@/components/copy-button";
@@ -78,8 +86,45 @@ function PlayersRow() {
 	);
 }
 
+/** Instead of an address: the server's ports are closed, nobody can join. */
+function ClosedToPlayers() {
+	const { basePath, can } = usePanel();
+	return (
+		<Alert role="note">
+			<Lock />
+			<AlertTitle>Closed to players</AlertTitle>
+			<AlertDescription>
+				<p>
+					Nobody can join this server: its ports are closed. The console, files
+					and mods work as usual.
+				</p>
+				{can("settings") ? (
+					<Link href={`${basePath}/settings#ports` as Route}>
+						Open it in Settings
+					</Link>
+				) : null}
+			</AlertDescription>
+		</Alert>
+	);
+}
+
 /** "How to connect" (v4 U8): one large, copyable address per game. */
 export function ConnectCard() {
+	const { server } = usePanel();
+	if (!closedToPlayers(server)) {
+		return <ConnectDetails />;
+	}
+	return (
+		<section aria-labelledby="connect-heading" className="grid gap-3">
+			<h2 className="font-medium text-sm" id="connect-heading">
+				Connect
+			</h2>
+			<ClosedToPlayers />
+		</section>
+	);
+}
+
+function ConnectDetails() {
 	const { server, game } = usePanel();
 	const view = connectView(server);
 	const openSteam = useCallback(() => announceCopied(), []);

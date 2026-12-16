@@ -33,7 +33,10 @@ import {
  * Keys cannot manage keys, SFTP credentials or the account (those routes
  * need a session). Account-level actions (create a server, the general AI
  * assistant, leave a shared server) need a session or an owner key scoped
- * to all servers ({@link apiKeyHasAccountScope}). Activity entries written by key requests carry
+ * to all servers ({@link apiKeyHasAccountScope}). One narrow exception: an
+ * operator's key with {@link ApiKeyScope.createServers} may create
+ * complimentary servers (`POST /api/admin/servers`) up to its own limit, and
+ * reaches only the servers it created. Activity entries written by key requests carry
  * `actorType: "api_key"` and `keyId`.
  */
 
@@ -52,6 +55,8 @@ export const API_KEY_RATE_LIMIT_MAX_REQUESTS = 600;
 export const API_KEY_RATE_LIMIT_WINDOW_MS = 60_000;
 /** Max servers listed in a key's scope (otherwise use "*"). */
 export const API_KEY_MAX_SERVER_IDS = 100;
+/** `serverIds` of a key that reaches only the servers it created itself. */
+export const API_KEY_CREATED_SERVERS = "created";
 
 /** Whether a bearer token is an API key (routes it to key verification). */
 export function isApiKeyToken(token: string): boolean {
@@ -71,6 +76,13 @@ export type ActorType = z.infer<typeof ActorTypeSchema>;
 
 export const ApiKeyScopeSchema = z.object({
 	/**
+	 * Operators only: the key may create complimentary servers, `max` of them
+	 * at once (deleted ones do not count). Goes with `serverIds: "created"`.
+	 */
+	createServers: z
+		.object({ max: z.number().int().min(1).max(API_KEY_MAX_SERVER_IDS) })
+		.optional(),
+	/**
 	 * Owner keys may hold `billing` / `delete` on servers the user owns and
 	 * act as the owner there (members, invites). Without it those
 	 * permissions are dropped.
@@ -81,20 +93,50 @@ export const ApiKeyScopeSchema = z.object({
 		.min(1)
 		.max(PERMISSIONS.length)
 		.transform((list) => PERMISSIONS.filter((p) => list.includes(p))),
-	/** "*" = every server the user can access now or later. */
+	/**
+	 * "*" = every server the user can access now or later; "created" = only
+	 * the servers this key created. The API replaces "created" by the ids
+	 * when it reads the key for a request.
+	 */
 	serverIds: z.union([
 		z.literal("*"),
+		z.literal(API_KEY_CREATED_SERVERS),
 		z.array(z.string().min(1).max(64)).min(1).max(API_KEY_MAX_SERVER_IDS),
 	]),
 });
 export type ApiKeyScope = z.infer<typeof ApiKeyScopeSchema>;
 
-/** Whether the key's scope covers `serverId`. */
+/**
+ * The scope a key is created or changed with: a key that creates servers
+ * reaches only those, never the rest of the operator's servers.
+ */
+const ApiKeyScopeInputSchema = ApiKeyScopeSchema.refine(
+	(scope) =>
+		!scope.createServers || scope.serverIds === API_KEY_CREATED_SERVERS,
+	{
+		message: 'A key that creates servers needs serverIds "created"',
+		path: ["serverIds"],
+	}
+);
+
+/** Whether only an operator may give a key this scope. */
+export function apiKeyScopeNeedsOperator(
+	scope: Pick<ApiKeyScope, "createServers" | "serverIds">
+): boolean {
+	return (
+		Boolean(scope.createServers) || scope.serverIds === API_KEY_CREATED_SERVERS
+	);
+}
+
+/** Whether the key's scope covers `serverId` ("created", not yet replaced by ids, covers none). */
 export function apiKeyCoversServer(
 	scope: Pick<ApiKeyScope, "serverIds">,
 	serverId: string
 ): boolean {
-	return scope.serverIds === "*" || scope.serverIds.includes(serverId);
+	return (
+		scope.serverIds === "*" ||
+		(Array.isArray(scope.serverIds) && scope.serverIds.includes(serverId))
+	);
 }
 
 /**
@@ -168,7 +210,7 @@ export const CreateApiKeyInputSchema = z.object({
 		.nullable()
 		.optional(),
 	name: z.string().trim().min(1).max(API_KEY_NAME_MAX_CHARS),
-	scope: ApiKeyScopeSchema,
+	scope: ApiKeyScopeInputSchema,
 });
 export type CreateApiKeyInput = z.input<typeof CreateApiKeyInputSchema>;
 
@@ -182,7 +224,7 @@ export type CreateApiKeyResponse = z.infer<typeof CreateApiKeyResponseSchema>;
 export const UpdateApiKeyInputSchema = z.object({
 	enabled: z.boolean().optional(),
 	name: z.string().trim().min(1).max(API_KEY_NAME_MAX_CHARS).optional(),
-	scope: ApiKeyScopeSchema.optional(),
+	scope: ApiKeyScopeInputSchema.optional(),
 });
 export type UpdateApiKeyInput = z.input<typeof UpdateApiKeyInputSchema>;
 

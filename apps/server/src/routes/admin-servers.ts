@@ -10,12 +10,11 @@ import {
 	type AdminServerOptions,
 } from "@alchemy/shared/admin-servers";
 import { planSupportsGame } from "@alchemy/shared/plans";
-import type { Hono } from "hono";
+import type { Hono, MiddlewareHandler } from "hono";
 
-import { badRequest, conflict } from "../lib/errors";
+import { badRequest, conflict, forbidden } from "../lib/errors";
 import { gameForNewServer } from "../lib/game-rules";
 import { readJson } from "../lib/validate";
-import { assertAccountScope } from "../services/access";
 import { assertConsent } from "../services/account-state";
 import { logActivity } from "../services/activity";
 import { eulaRequired } from "../services/server-rules";
@@ -41,15 +40,60 @@ export async function assertUnderAdminServersMax(max: number): Promise<void> {
 	}
 }
 
+/** Code of the 409 a key gets at the limit of its own scope. */
+export const KEY_SERVERS_MAX_CODE = "api_key_servers_max";
+
+/**
+ * An API key passes only with `createServers` in its scope: an operator's
+ * other keys, also one for all servers, cannot create. Sessions pass.
+ */
+export const keyCreatesServers: MiddlewareHandler<AppEnv> = async (c, next) => {
+	const scope = c.var.principal?.scope;
+	if (scope && !scope.createServers) {
+		throw forbidden("This API key cannot create servers");
+	}
+	await next();
+};
+
+/** 409 when the key's servers (not deleted) reach the limit in its scope. */
+async function assertUnderKeyMax(keyId: string, max: number): Promise<void> {
+	const live = await GameServer.countDocuments({
+		"complimentary.createdByKeyId": keyId,
+		status: { $ne: "deleted" },
+	}).exec();
+	if (live >= max) {
+		throw conflict(
+			`This API key has ${live} servers and may have ${max}. Delete one before creating another.`,
+			KEY_SERVERS_MAX_CODE
+		);
+	}
+}
+
+/**
+ * Runs creates one after another: both limits count first and insert
+ * after, so requests sent at the same moment could otherwise all pass.
+ */
+function oneAtATime() {
+	let last: Promise<unknown> = Promise.resolve();
+	return <T>(work: () => Promise<T>): Promise<T> => {
+		const next = last.then(work, work);
+		last = next.catch(() => undefined);
+		return next;
+	};
+}
+
 /**
  * Complimentary servers, on the operator-only `/api/admin` routes (403 for
  * everyone else, checked on the server: `createAdminRoutes`). A create skips checkout, billing,
  * the per-account server cap and the sellable-plan rules: the operator
  * picks a provider, region and size; the server is stored with
  * `billing.mode` "free" and a `complimentary` record, owned by the
- * operator, and is stopped and deleted like any other server.
+ * operator, and is stopped and deleted like any other server. A create
+ * with an API key also records the key, which then reaches that server and
+ * no other.
  */
 export function mountAdminServers(app: Hono<AppEnv>, deps: AppDeps): void {
+	const inTurn = oneAtATime();
 	app.get("/servers/options", async (c) =>
 		c.json(deps.adminServers ? await deps.adminServers.catalog.list() : NONE)
 	);
@@ -57,14 +101,21 @@ export function mountAdminServers(app: Hono<AppEnv>, deps: AppDeps): void {
 	app.post("/servers", async (c) => {
 		const { user } = c.var;
 		// Never paused (`startsSwitchFor`): the operator's own cloud, no billing.
-		assertAccountScope(c.var.principal?.scope, "create servers");
 		const input = await readJson(c, AdminCreateServerInputSchema);
 		await assertConsent(user.id);
 		const catalog = deps.adminServers?.catalog;
 		if (!catalog) {
 			throw badRequest("No provider is set up for complimentary servers");
 		}
-		await assertUnderAdminServersMax(deps.config.adminServers.max);
+		const key = c.var.principal?.keyId ? c.var.principal : null;
+		const assertUnderLimits = async () => {
+			await assertUnderAdminServersMax(deps.config.adminServers.max);
+			if (key?.keyId) {
+				await assertUnderKeyMax(key.keyId, key.scope?.createServers?.max ?? 0);
+			}
+		};
+		// Before the provider is asked, and again right before the insert.
+		await assertUnderLimits();
 		const choice = await catalog.choose(input);
 		const game = gameForNewServer(input.gameId);
 		if (!game) {
@@ -83,38 +134,47 @@ export function mountAdminServers(app: Hono<AppEnv>, deps: AppDeps): void {
 			throw badRequest("Invalid variables", issues);
 		}
 		assertJavaRuntimeUsable(game, input.variables, input.variables);
-		const server = await insertWithUniqueSlug({
-			autoWake: { enabled: false },
-			billing: { mode: "free" },
-			complimentary: {
-				createdAt: new Date(),
-				createdBy: user.email || user.id,
-				provider: choice.provider,
-				region: choice.region,
-				size: choice.size.id,
-				vcpu: choice.size.vcpu,
-			},
-			desiredState: "running",
-			...(game.eula
-				? { eula: { acceptedAt: new Date(), acceptedBy: user.id } }
-				: {}),
-			gameId: game.id,
-			location: choice.location,
-			name: input.name,
-			planId: choice.plan.id,
-			staticIp: false,
-			status: "queued",
-			statusMessage: "Queued for provisioning",
-			userId: user.id,
-			variables: fillGeneratedSecrets(
-				game,
-				mergeVariables(game.id, {}, input.variables)
-			).variables,
+		const server = await inTurn(async () => {
+			await assertUnderLimits();
+			return await insertWithUniqueSlug({
+				autoWake: { enabled: false },
+				billing: { mode: "free" },
+				complimentary: {
+					createdAt: new Date(),
+					createdBy: user.email || user.id,
+					...(key?.keyId ? { createdByKeyId: key.keyId } : {}),
+					...(input.inbound === "closed" ? { inbound: input.inbound } : {}),
+					provider: choice.provider,
+					region: choice.region,
+					size: choice.size.id,
+					vcpu: choice.size.vcpu,
+				},
+				desiredState: "running",
+				...(game.eula
+					? { eula: { acceptedAt: new Date(), acceptedBy: user.id } }
+					: {}),
+				gameId: game.id,
+				location: choice.location,
+				name: input.name,
+				planId: choice.plan.id,
+				staticIp: false,
+				status: "queued",
+				statusMessage: "Queued for provisioning",
+				userId: user.id,
+				variables: fillGeneratedSecrets(
+					game,
+					mergeVariables(game.id, {}, input.variables)
+				).variables,
+			});
 		});
 		const serverId = server._id.toString();
 		await logActivity({
-			message: `Complimentary server "${server.name}" created (${game.shortName}, ${ADMIN_SERVER_PROVIDER_LABELS[choice.provider]} ${choice.size.id} in ${choice.region})`,
-			metadata: { provider: choice.provider, region: choice.region },
+			message: `Complimentary server "${server.name}" created (${game.shortName}, ${ADMIN_SERVER_PROVIDER_LABELS[choice.provider]} ${choice.size.id} in ${choice.region}${input.inbound === "closed" ? ", closed to players" : ""})`,
+			metadata: {
+				...(input.inbound === "closed" ? { inbound: input.inbound } : {}),
+				provider: choice.provider,
+				region: choice.region,
+			},
 			serverId,
 			type: "server.created",
 			userId: user.id,

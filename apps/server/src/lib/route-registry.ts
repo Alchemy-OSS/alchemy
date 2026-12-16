@@ -36,13 +36,17 @@ export function findApiRoute(method: string, path: string): ApiRoute | null {
 
 /**
  * Whether API keys are refused on this request (v4 F3): routes the
- * registry marks `session` / `operator`, plus every account and admin
- * route not listed there.
+ * registry marks `session` / `operator` (except the ones it opens to an
+ * operator's key, `operatorKey`), plus every account and admin route not
+ * listed there.
  */
 export function requiresSession(method: string, path: string): boolean {
 	const route = findApiRoute(method, path);
 	if (route) {
-		return route.auth === "session" || route.auth === "operator";
+		return (
+			route.auth === "session" ||
+			(route.auth === "operator" && !route.operatorKey)
+		);
 	}
 	return (
 		path.startsWith("/api/admin/") ||

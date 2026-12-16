@@ -62,6 +62,11 @@ export interface ApiRoute {
 	readonly auth: RouteAuth;
 	readonly body?: z.ZodType;
 	readonly method: HttpMethod;
+	/**
+	 * An `operator` route that an operator's API key may also call, when the
+	 * key's scope has `createServers`. Every other operator route refuses keys.
+	 */
+	readonly operatorKey?: boolean;
 	readonly path: string;
 	readonly query?: z.ZodType;
 	/**

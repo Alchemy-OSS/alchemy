@@ -4,6 +4,7 @@ import {
 	type AdminServerProviderOptions,
 	type AdminServerSize,
 	type ComplimentaryServerDto,
+	closedToPlayers,
 	complimentaryPlaceLabel,
 } from "@alchemy/shared/admin-servers";
 import type { GameDefinition } from "@alchemy/shared/games";
@@ -31,6 +32,8 @@ import { useAccount } from "./use-billing";
 /** What the operator has chosen so far. */
 export interface ComplimentaryDraft {
 	acceptEula: boolean;
+	/** Create it with every player port closed. */
+	closed: boolean;
 	gameId: string | null;
 	name: string;
 	provider: AdminServerProviderOptions["id"] | null;
@@ -41,6 +44,7 @@ export interface ComplimentaryDraft {
 
 export const EMPTY_COMPLIMENTARY_DRAFT: ComplimentaryDraft = {
 	acceptEula: false,
+	closed: false,
 	gameId: null,
 	name: "",
 	provider: null,
@@ -170,9 +174,10 @@ export function complimentaryPlace(value: ComplimentaryServerDto): string {
 	return complimentaryPlaceLabel(value, hetznerLabel);
 }
 
-/** "Complimentary · Azure": the server list's badge. */
+/** "Complimentary · Azure", and "· Closed to players": the server list's badge. */
 export function complimentaryBadgeText(value: ComplimentaryServerDto): string {
-	return `Complimentary · ${ADMIN_SERVER_PROVIDER_LABELS[value.provider]}`;
+	const closed = closedToPlayers({ complimentary: value });
+	return `Complimentary · ${ADMIN_SERVER_PROVIDER_LABELS[value.provider]}${closed ? " · Closed to players" : ""}`;
 }
 
 /**

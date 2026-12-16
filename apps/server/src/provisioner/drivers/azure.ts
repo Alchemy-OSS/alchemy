@@ -16,7 +16,11 @@ import {
 import { vmGone } from "../../nodes/azure-guard";
 import { azureNames } from "../../nodes/azure-resources";
 import type { AzureVms } from "../../nodes/azure-vm";
-import { gameServerNodeSpec, type NodeSpec } from "../../nodes/node-spec";
+import {
+	gameServerNodeSpec,
+	type NodeSpec,
+	openPortsText,
+} from "../../nodes/node-spec";
 import {
 	type AgentBundleSource,
 	staticAgentBundle,
@@ -55,7 +59,8 @@ export interface AzureDriverOptions extends StartsSwitch {
  * deallocates the VM (disk and static IP kept, compute not billed); a
  * destroy deletes every resource; a network job updates the node's NSG
  * only (`AZURE_NODE_NSG=node`; by default the subnet's NSG, the operator's,
- * carries the game ports and the job changes nothing).
+ * carries the game ports and the job changes nothing, except for a server
+ * that was closed to players, which has its own NSG in both modes).
  * The game's data lives on the OS disk (no separate Volume), and the
  * server gets no DNS name or wake-on-connect from this driver: players use
  * the static public IP.
@@ -127,10 +132,10 @@ export class AzureDriver implements ProvisionDriver {
 		const scope = ctx.scope ?? null;
 		if (scope === "network") {
 			if (await vms.exists(spec)) {
-				const own = await vms.ensureNsg(spec);
+				const own = await vms.applyNsg(spec);
 				ctx.log(
 					own
-						? `Azure: inbound rules updated (${spec.ports.length} ports).`
+						? `Azure: inbound rules updated (${openPortsText(spec)}).`
 						: "Azure: the subnet's network security group decides the ports (AZURE_NODE_NSG=subnet); nothing to update."
 				);
 			} else {
@@ -173,7 +178,7 @@ export class AzureDriver implements ProvisionDriver {
 		if (await vms.exists(spec)) {
 			// The guard goes first: nothing is written while it says stopped.
 			await vms.assertGuardOpen("start a VM");
-			await vms.ensureNsg(spec);
+			await vms.applyNsg(spec);
 			const state = await vms.powerState(spec);
 			if (state === "running" || state === "starting") {
 				ctx.log("Azure: rebooting the VM so the agent takes its new token...");
@@ -189,7 +194,7 @@ export class AzureDriver implements ProvisionDriver {
 			}
 			const bundle = await this.bundle().resolve();
 			ctx.log(
-				`Azure: creating a ${spec.size} VM in ${spec.region ?? azure.location} with ${spec.ports.length} open ports...`
+				`Azure: creating a ${spec.size} VM in ${spec.region ?? azure.location} with ${openPortsText(spec)}...`
 			);
 			await vms.create(spec, {
 				customData: azureNodeCustomData({

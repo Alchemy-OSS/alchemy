@@ -458,7 +458,7 @@ export interface paths {
         put?: never;
         /**
          * Create a complimentary server (no checkout, no billing, no plan limits)
-         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         * @description Operator session (`ADMIN_EMAILS`), or an operator's API key with `createServers` in its scope. Added in API v7.
          */
         post: operations["postApiAdminServers"];
         delete?: never;
@@ -500,7 +500,7 @@ export interface paths {
         };
         /**
          * Providers, regions and sizes a complimentary server can be created in
-         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         * @description Operator session (`ADMIN_EMAILS`), or an operator's API key with `createServers` in its scope. Added in API v7.
          */
         get: operations["getApiAdminServersOptions"];
         put?: never;
@@ -3102,6 +3102,8 @@ export interface components {
             /** @constant */
             acceptEula?: true;
             gameId: components["schemas"]["GameId"];
+            /** @default open */
+            inbound?: components["schemas"]["ServerInbound"];
             name: string;
             provider: components["schemas"]["AdminServerProvider"];
             region: string;
@@ -3157,16 +3159,22 @@ export interface components {
             start: string | null;
         };
         ApiKeyScope: {
+            createServers?: {
+                max: number;
+            };
             /** @default false */
             ownerKey: boolean;
             permissions: unknown;
-            serverIds: "*" | string[];
+            serverIds: "*" | "created" | string[];
         };
         ApiKeyScopeInput: {
+            createServers?: {
+                max: number;
+            };
             /** @default false */
             ownerKey?: boolean;
             permissions: components["schemas"]["Permission"][];
-            serverIds: "*" | string[];
+            serverIds: "*" | "created" | string[];
         };
         ApiKeysResponse: {
             keys: components["schemas"]["ApiKeyDto"][];
@@ -3336,6 +3344,7 @@ export interface components {
             type: "ping";
         };
         ComplimentaryServerDto: {
+            inbound?: components["schemas"]["ServerInbound"];
             provider: components["schemas"]["AdminServerProvider"];
             region: string;
             size: string;
@@ -4661,6 +4670,8 @@ export interface components {
             url: string;
         };
         ServerGroupInput: string | null;
+        /** @enum {string} */
+        ServerInbound: "open" | "closed";
         ServerSocketMessage: {
             consoleLines: string[];
             server: components["schemas"]["GameServerDto"];
@@ -4961,6 +4972,7 @@ export interface components {
             autoWake?: components["schemas"]["AutoWake"];
             extraPorts?: components["schemas"]["ExtraPortInput"][];
             group?: components["schemas"]["ServerGroupInput"];
+            inbound?: components["schemas"]["ServerInbound"];
             name?: string;
             publicStatus?: components["schemas"]["PublicStatusSettingsInput"];
             sftpEnabled?: boolean;

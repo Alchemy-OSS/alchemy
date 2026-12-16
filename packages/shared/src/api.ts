@@ -3,7 +3,10 @@ import { z } from "zod";
 import { AccountDeletionStatusDtoSchema } from "./account-deletion";
 import { AccountSecurityDtoSchema } from "./account-security";
 import { ServerAddonDtoSchema } from "./addons";
-import { ComplimentaryServerDtoSchema } from "./admin-servers";
+import {
+	ComplimentaryServerDtoSchema,
+	ServerInboundSchema,
+} from "./admin-servers";
 import { ActorTypeSchema, ApiKeyDtoSchema } from "./api-keys";
 import { BackupRecordDtoSchema } from "./backups-offsite";
 import { CatalogFeaturesSchema as catalogFeaturesSchema } from "./catalog-features";
@@ -494,6 +497,8 @@ export const UpdateServerInputSchema = z.object({
 	extraPorts: z.array(ExtraPortInputSchema).max(10).optional(),
 	/** Put the server in a group by name, or null / "" to take it out [settings]. */
 	group: ServerGroupInputSchema.optional(),
+	/** Complimentary servers: open or close every player port [settings]. */
+	inbound: ServerInboundSchema.optional(),
 	name: z.string().trim().min(2).max(48).optional(),
 	/** v4 F12: requires a subdomain when enabling. */
 	publicStatus: PublicStatusSettingsSchema.optional(),

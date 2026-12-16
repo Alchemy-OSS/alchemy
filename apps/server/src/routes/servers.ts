@@ -621,6 +621,7 @@ export function assertCanUpdate(
 		input.autoWake === undefined &&
 		input.extraPorts === undefined &&
 		input.group === undefined &&
+		input.inbound === undefined &&
 		input.publicStatus === undefined &&
 		input.sftpEnabled === undefined &&
 		input.staticIp === undefined &&

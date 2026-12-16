@@ -82,6 +82,39 @@ a script from a person.
   working at once.
 </Callout>
 
+## A key that creates servers
+
+For operators of a self-hosted Alchemy (`ADMIN_EMAILS`). A key can create
+[complimentary servers](/docs/self-hosting/configuration#complimentary-servers)
+and manage only those. In **Create key**, pick **Only servers this key creates**
+and the most servers it may have at once, or send this scope:
+
+```json
+POST /api/account/api-keys
+{
+  "name": "test servers",
+  "expiresInDays": 90,
+  "scope": {
+    "createServers": { "max": 2 },
+    "serverIds": "created",
+    "ownerKey": true,
+    "permissions": ["power", "console.read", "console.write", "files.read", "files.write", "settings", "delete"]
+  }
+}
+```
+
+- It may call `GET /api/admin/servers/options` and `POST /api/admin/servers`.
+  Every other `/api/admin` route refuses keys.
+- It sees and manages only the servers it created. Your other servers answer
+  `404 not_found`. A new key does not take over the servers of an old one; you
+  still manage them yourself.
+- At its limit a create answers `409 api_key_servers_max`. Deleted servers do not
+  count. The limit of the installation (`ADMIN_SERVERS_MAX`) applies too.
+- A key without `createServers`, also an owner key for all servers, cannot create
+  servers (`403 forbidden`).
+- To let it delete its servers, make it an owner key with `delete`.
+- It stops creating when you are no longer an operator.
+
 ## WebSocket tickets
 
 Browsers can't set an `Authorization` header on a WebSocket. To open the

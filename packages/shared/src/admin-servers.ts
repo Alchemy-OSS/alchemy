@@ -68,11 +68,21 @@ export const AdminServerOptionsSchema = z.object({
 });
 export type AdminServerOptions = z.infer<typeof AdminServerOptionsSchema>;
 
+/**
+ * Whether a complimentary server's ports take players: "closed" opens no
+ * inbound port at all (game, extra and SFTP ports). The console, files and
+ * mods keep working, because the server's agent dials out to Alchemy.
+ */
+export const ServerInboundSchema = z.enum(["open", "closed"]);
+export type ServerInbound = z.infer<typeof ServerInboundSchema>;
+
 /** `POST /api/admin/servers`. */
 export const AdminCreateServerInputSchema = z.object({
 	/** Required for games with an EULA (400 `eula_required` otherwise). */
 	acceptEula: z.literal(true).optional(),
 	gameId: GameIdSchema,
+	/** "closed": created with no open port; `PATCH /api/servers/:id` opens it later. */
+	inbound: ServerInboundSchema.default("open"),
 	name: z.string().trim().min(2).max(48),
 	provider: AdminServerProviderSchema,
 	region: z.string().regex(REGION),
@@ -85,6 +95,8 @@ export type AdminCreateServerInput = z.infer<
 
 /** What a server's DTO says about its complimentary placement. */
 export const ComplimentaryServerDtoSchema = z.object({
+	/** Absent: open, and never switched. */
+	inbound: ServerInboundSchema.optional(),
 	provider: AdminServerProviderSchema,
 	region: z.string(),
 	size: z.string(),
@@ -92,6 +104,13 @@ export const ComplimentaryServerDtoSchema = z.object({
 export type ComplimentaryServerDto = z.infer<
 	typeof ComplimentaryServerDtoSchema
 >;
+
+/** Whether a server is closed to players (no inbound port is open). */
+export function closedToPlayers(server: {
+	complimentary?: { inbound?: ServerInbound } | null;
+}): boolean {
+	return server.complimentary?.inbound === "closed";
+}
 
 /**
  * The plan a VM of `memoryMb` runs as: the largest sellable plan whose

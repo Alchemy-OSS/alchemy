@@ -1,6 +1,8 @@
 import type { Auth } from "@alchemy/auth";
+import { GameServer } from "@alchemy/db/models/game-server.model";
 import { WsTicket } from "@alchemy/db/models/ws-ticket.model";
 import {
+	API_KEY_CREATED_SERVERS,
 	type ApiKeyDto,
 	type ApiKeyScope,
 	ApiKeyScopeSchema,
@@ -78,6 +80,35 @@ export interface ApiKeyAuth {
 			key: StoredApiKey | null;
 			valid: boolean;
 		}>;
+	};
+}
+
+/**
+ * The scope as a request uses it: "created" becomes the ids of the servers
+ * this key created that its user still owns. Sorted, so two reads of an
+ * unchanged key compare equal (the panel socket re-checks that way).
+ */
+export async function resolveCreatedServers(
+	scope: ApiKeyScope,
+	userId: string,
+	keyId: string
+): Promise<ApiKeyScope> {
+	if (scope.serverIds !== API_KEY_CREATED_SERVERS) {
+		return scope;
+	}
+	const servers = await GameServer.find(
+		{
+			"complimentary.createdByKeyId": keyId,
+			status: { $ne: "deleted" },
+			userId,
+		},
+		{ _id: 1 }
+	)
+		.lean()
+		.exec();
+	return {
+		...scope,
+		serverIds: servers.map((server) => server._id.toString()).sort(),
 	};
 }
 
@@ -317,7 +348,8 @@ export class ApiKeyService {
 		if (key.expiresAt && new Date(key.expiresAt).getTime() <= now.getTime()) {
 			return null;
 		}
-		return keyScope(key);
+		const scope = keyScope(key);
+		return scope ? await resolveCreatedServers(scope, userId, keyId) : null;
 	}
 
 	/** Verify a presented key: the owner and scope, or why it was refused. */
@@ -344,8 +376,13 @@ export class ApiKeyService {
 		if (!scope) {
 			return { ok: false, reason: "invalid" };
 		}
+		const { id: keyId, referenceId: userId } = result.key;
 		return {
-			key: { keyId: result.key.id, scope, userId: result.key.referenceId },
+			key: {
+				keyId,
+				scope: await resolveCreatedServers(scope, userId, keyId),
+				userId,
+			},
 			ok: true,
 		};
 	}

@@ -7,6 +7,8 @@ import {
 } from "@alchemy/shared/account-security";
 import type { AccountDto } from "@alchemy/shared/api";
 import {
+	type ApiKeyScope,
+	apiKeyScopeNeedsOperator,
 	CreateApiKeyInputSchema,
 	UpdateApiKeyInputSchema,
 	WsTicketInputSchema,
@@ -14,7 +16,7 @@ import {
 import { AcceptTermsInputSchema } from "@alchemy/shared/legal";
 import { Hono } from "hono";
 
-import { tooManyRequests, unauthorized } from "../lib/errors";
+import { forbidden, tooManyRequests, unauthorized } from "../lib/errors";
 import { lookupSession } from "../lib/request-session";
 import { readJson, readQuery } from "../lib/validate";
 import { loadScopedServerAccess } from "../services/access";
@@ -148,8 +150,20 @@ export function createAccountRoutes(deps: AppDeps) {
 		c.json({ keys: await apiKeys.list(c.var.user.id) })
 	);
 
+	const assertMayGiveScope = (
+		user: SessionUser,
+		scope: ApiKeyScope | undefined
+	) => {
+		if (scope && apiKeyScopeNeedsOperator(scope) && !isOperator(config, user)) {
+			throw forbidden(
+				"Only Alchemy admins can make a key that creates servers"
+			);
+		}
+	};
+
 	app.post("/api/account/api-keys", async (c) => {
 		const input = await readJson(c, CreateApiKeyInputSchema);
+		assertMayGiveScope(c.var.user, input.scope);
 		const created = await apiKeys.create(c.var.user.id, input);
 		await logAccountEvent(c.var.user.id, "account.api_key_created", {
 			keyId: created.apiKey.id,
@@ -161,6 +175,7 @@ export function createAccountRoutes(deps: AppDeps) {
 	app.patch("/api/account/api-keys/:keyId", async (c) => {
 		const keyId = c.req.param("keyId");
 		const input = await readJson(c, UpdateApiKeyInputSchema);
+		assertMayGiveScope(c.var.user, input.scope);
 		const updated = await apiKeys.update(
 			c.var.user.id,
 			KEY_ID.test(keyId) ? keyId : "",

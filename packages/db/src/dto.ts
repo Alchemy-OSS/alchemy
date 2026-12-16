@@ -189,6 +189,7 @@ export function toGameServerDto(
 		},
 		complimentary: server.complimentary
 			? {
+					inbound: server.complimentary.inbound,
 					provider: server.complimentary.provider,
 					region: server.complimentary.region,
 					size: server.complimentary.size,

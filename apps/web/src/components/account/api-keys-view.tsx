@@ -1,6 +1,5 @@
 "use client";
 
-import type { GameServerDto } from "@alchemy/shared/api";
 import type { ApiKeyDto, ApiKeysResponse } from "@alchemy/shared/api-keys";
 import {
 	API_KEY_NAME_MAX_CHARS,
@@ -59,17 +58,18 @@ import {
 	EXPIRY_OPTIONS,
 	type ExpiryChoice,
 	type KeyDraft,
+	type KeyServers,
 	newKeyDialogMayClose,
 } from "@/lib/api-keys-view";
 import { ApiRequestError, SERVER_URL } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { docsHref } from "@/lib/site";
+import { useAccount } from "@/lib/use-billing";
 
 import { ApiKeysTable } from "./api-keys-table";
+import { KeyServerScope } from "./key-server-scope";
 import { SAMPLE_API_KEYS, SAMPLE_SCOPE_SERVERS } from "./skeleton-samples";
-
-type ScopeServer = Pick<GameServerDto, "id" | "name">;
 
 const API_DOCS_URL = docsHref("/docs/api");
 
@@ -84,78 +84,6 @@ function expiryLabel(value: string): string {
 	);
 }
 
-function ServerScope({
-	servers,
-	value,
-	onChange,
-}: {
-	servers: ScopeServer[];
-	value: "*" | string[];
-	onChange: (next: "*" | string[]) => void;
-}) {
-	const allId = useId();
-	const onAll = useCallback(
-		(checked: boolean) => onChange(checked ? "*" : []),
-		[onChange]
-	);
-	return (
-		<fieldset className="grid gap-2">
-			<legend className="mb-1 font-medium text-sm">Servers</legend>
-			<div className="flex items-center gap-2">
-				<Checkbox checked={value === "*"} id={allId} onCheckedChange={onAll} />
-				<Label className="font-normal" htmlFor={allId}>
-					All servers, including ones added later
-				</Label>
-			</div>
-			{value === "*" ? null : (
-				<div className="grid max-h-40 gap-1.5 overflow-y-auto rounded-md bg-muted p-2">
-					{servers.length === 0 ? (
-						<p className="text-muted-foreground text-xs">No servers yet.</p>
-					) : null}
-					{servers.map((server) => (
-						<ServerOption
-							key={server.id}
-							onChange={onChange}
-							selected={value}
-							server={server}
-						/>
-					))}
-				</div>
-			)}
-		</fieldset>
-	);
-}
-
-function ServerOption({
-	server,
-	selected,
-	onChange,
-}: {
-	server: ScopeServer;
-	selected: string[];
-	onChange: (next: string[]) => void;
-}) {
-	const id = useId();
-	const checked = selected.includes(server.id);
-	const onCheckedChange = useCallback(
-		(next: boolean) =>
-			onChange(
-				next
-					? [...selected, server.id]
-					: selected.filter((item) => item !== server.id)
-			),
-		[onChange, selected, server.id]
-	);
-	return (
-		<div className="flex items-center gap-2">
-			<Checkbox checked={checked} id={id} onCheckedChange={onCheckedChange} />
-			<Label className="font-normal" htmlFor={id}>
-				{server.name}
-			</Label>
-		</div>
-	);
-}
-
 function CreateKeyDialog({
 	open,
 	onOpenChange,
@@ -166,6 +94,7 @@ function CreateKeyDialog({
 	onCreated: (key: string) => void;
 }) {
 	const queryClient = useQueryClient();
+	const account = useAccount();
 	const nameId = useId();
 	const expiryId = useId();
 	const ownerId = useId();
@@ -212,7 +141,11 @@ function CreateKeyDialog({
 		[]
 	);
 	const onServers = useCallback(
-		(next: "*" | string[]) => setDraft((prev) => ({ ...prev, servers: next })),
+		(next: KeyServers) => setDraft((prev) => ({ ...prev, servers: next })),
+		[]
+	);
+	const onCreateMax = useCallback(
+		(createMax: string) => setDraft((prev) => ({ ...prev, createMax })),
 		[]
 	);
 	const onSubmit = useCallback(
@@ -283,8 +216,11 @@ function CreateKeyDialog({
 						sample={SAMPLE_SCOPE_SERVERS}
 					>
 						{(list) => (
-							<ServerScope
+							<KeyServerScope
+								canCreateServers={account.data?.isAdmin === true}
+								createMax={draft.createMax}
 								onChange={onServers}
+								onCreateMaxChange={onCreateMax}
 								servers={list}
 								value={draft.servers}
 							/>

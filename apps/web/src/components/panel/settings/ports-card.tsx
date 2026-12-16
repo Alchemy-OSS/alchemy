@@ -44,6 +44,7 @@ import {
 } from "@/lib/panel/network";
 
 import { usePanel } from "../panel-context";
+import { InboundCard } from "./inbound-card";
 import { useServerUpdate } from "./use-server-update";
 
 const PROTOCOLS: ExtraPortProtocol[] = ["tcp", "udp"];
@@ -121,8 +122,18 @@ function CustomPortRow({
 	);
 }
 
-/** Extra port allocations (F13): presets plus custom ports, max 5. */
+/** Player access of a complimentary server, then the extra ports. */
 export function PortsCard() {
+	return (
+		<div className="grid gap-4">
+			<InboundCard />
+			<ExtraPortsCard />
+		</div>
+	);
+}
+
+/** Extra port allocations (F13): presets plus custom ports, max 5. */
+function ExtraPortsCard() {
 	const { server, game, plan } = usePanel();
 	const saved = server.extraPorts ?? [];
 	const [inputs, setInputs] = useState<ExtraPortInput[]>(() =>

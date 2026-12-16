@@ -1,4 +1,7 @@
-import type { AdminServerProvider } from "@alchemy/shared/admin-servers";
+import type {
+	AdminServerProvider,
+	ServerInbound,
+} from "@alchemy/shared/admin-servers";
 import type { CustomDomainStatus } from "@alchemy/shared/domains";
 import type { AgentInfo } from "@alchemy/shared/fleet";
 import type { WakeSource } from "@alchemy/shared/observability";
@@ -146,6 +149,13 @@ export interface GameServerComplimentary {
 	createdAt: Date;
 	/** Email of the operator who created it. */
 	createdBy: string;
+	/** The API key that created it; that key reaches this server. */
+	createdByKeyId?: string;
+	/**
+	 * Whether players reach it. Absent: open since its creation, with no
+	 * security group of its own unless `AZURE_NODE_NSG=node`.
+	 */
+	inbound?: ServerInbound;
 	provider: AdminServerProvider;
 	/** Azure region (`southeastasia`) or Hetzner location (`hel1`). */
 	region: string;

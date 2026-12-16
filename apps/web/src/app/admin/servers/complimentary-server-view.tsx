@@ -54,6 +54,7 @@ import {
 	RegionPicker,
 	SizePicker,
 } from "./complimentary-pickers";
+import { PlayerAccessField } from "./player-access-field";
 
 function SummaryLine({
 	label,
@@ -112,6 +113,7 @@ function OptionsFailed({
 function ComplimentarySummary({
 	acceptEula,
 	busy,
+	closed,
 	eulaError,
 	game,
 	onEulaChange,
@@ -121,6 +123,7 @@ function ComplimentarySummary({
 }: {
 	acceptEula: boolean;
 	busy: boolean;
+	closed: boolean;
 	eulaError: string | undefined;
 	game: GameDefinition | undefined;
 	onEulaChange: (accepted: boolean) => void;
@@ -149,6 +152,9 @@ function ComplimentarySummary({
 								{game.shortName}
 							</span>
 						) : null}
+					</SummaryLine>
+					<SummaryLine label="Players">
+						{closed ? "Closed" : "Can join"}
 					</SummaryLine>
 					<SummaryLine label="Price">Complimentary</SummaryLine>
 				</dl>
@@ -257,6 +263,9 @@ export function ComplimentaryServerView() {
 	const changeVariable = useCallback((key: string, value: string) => {
 		setDraft((d) => ({ ...d, variables: { ...d.variables, [key]: value } }));
 	}, []);
+	const changeOpen = useCallback((open: boolean) => {
+		setDraft((d) => ({ ...d, closed: !open }));
+	}, []);
 	const changeEula = useCallback(
 		(acceptEula: boolean) => {
 			setDraft((d) => ({ ...d, acceptEula }));
@@ -310,6 +319,7 @@ export function ComplimentaryServerView() {
 			mutate({
 				...(game.eula ? { acceptEula: true as const } : {}),
 				gameId: game.id,
+				inbound: draft.closed ? "closed" : "open",
 				name: draft.name.trim(),
 				provider: draft.provider,
 				region: draft.region,
@@ -400,10 +410,17 @@ export function ComplimentaryServerView() {
 									variables={draft.variables}
 								/>
 							) : null}
+							{game ? (
+								<PlayerAccessField
+									closed={draft.closed}
+									onOpenChange={changeOpen}
+								/>
+							) : null}
 						</div>
 						<ComplimentarySummary
 							acceptEula={draft.acceptEula}
 							busy={busy}
+							closed={draft.closed}
 							eulaError={errors.acceptEula}
 							game={game}
 							onEulaChange={changeEula}

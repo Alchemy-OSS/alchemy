@@ -16,7 +16,7 @@ import type {
 	HetznerNodes,
 	HetznerServer,
 } from "../../nodes/hetzner-nodes";
-import { gameServerNodeSpec } from "../../nodes/node-spec";
+import { gameServerNodeSpec, openPortsText } from "../../nodes/node-spec";
 import { ProviderRefusal } from "../../nodes/provider-refusal";
 import type { AgentBundleSource } from "../../services/agent-bundle-host";
 import { startsGame } from "../lifecycle";
@@ -103,7 +103,8 @@ export class HetznerGameDriver implements ProvisionDriver {
 			location: chosen.region,
 			ports: node.ports,
 			serverType: chosen.size,
-			sources: [EVERYONE_IPV4],
+			// Closed to players: no source, so the Firewall has no port rule.
+			sources: node.sources.length === 0 ? [] : [EVERYONE_IPV4],
 			volumeGb: Math.max(
 				server.hetzner?.volumeGb ?? 0,
 				volumeFloorFor(ctx),
@@ -181,7 +182,7 @@ export class HetznerGameDriver implements ProvisionDriver {
 			throw new Error("hetzner job was aborted");
 		}
 		ctx.log(
-			`Hetzner: creating a ${spec.serverType} server in ${spec.location} with ${spec.ports.length} open ports...`
+			`Hetzner: creating a ${spec.serverType} server in ${spec.location} with ${openPortsText(spec)}...`
 		);
 		const server = await cloud.createServer(
 			spec,
@@ -261,7 +262,7 @@ export class HetznerGameDriver implements ProvisionDriver {
 			return {};
 		}
 		await this.options.cloud.ensureFirewall(spec);
-		ctx.log(`Hetzner: firewall updated (${spec.ports.length} ports).`);
+		ctx.log(`Hetzner: firewall updated (${openPortsText(spec)}).`);
 		return {};
 	}
 

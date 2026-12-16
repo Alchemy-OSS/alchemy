@@ -1,5 +1,6 @@
 import { gameFirewallRules } from "@alchemy/infra/game-firewall-rules";
 import { NO_NETWORK_EXTRAS } from "@alchemy/infra/game-network";
+import { closedToPlayers } from "@alchemy/shared/admin-servers";
 import { GAMES, type GameId } from "@alchemy/shared/games";
 import type { NodeKind, NodePort } from "@alchemy/shared/nodes";
 
@@ -22,6 +23,12 @@ export interface NodeSpec {
 	https?: HttpsInbound | null;
 	id: string;
 	kind: NodeKind;
+	/**
+	 * The node needs its own security group also under
+	 * `AZURE_NODE_NSG=subnet`: the subnet's is shared, so it cannot close
+	 * (or reopen) the ports of one server.
+	 */
+	ownNsg?: boolean;
 	ports: NodePort[];
 	/** Whether the node gets its own public IPv4 (game servers always do). */
 	publicIp: boolean;
@@ -37,16 +44,34 @@ export interface NodeSpec {
 	tags: Readonly<Record<string, string>>;
 }
 
+/** The open ports of a node for its job log: "3 open ports". */
+export function openPortsText(spec: {
+	ports: readonly NodePort[];
+	sources: readonly string[];
+}): string {
+	return spec.sources.length === 0
+		? "no open ports (closed to players)"
+		: `${spec.ports.length} open ports`;
+}
+
 /**
  * A game server as a node: the game's public ports, its extra ports and
  * SFTP when the agent runs it (the same rules as its Hetzner Firewall,
  * `gameFirewallRules`), open to players on the internet, without SSH
- * (nothing deploys over SSH on Azure) and without ICMP.
+ * (nothing deploys over SSH on Azure) and without ICMP. A complimentary
+ * server closed to players keeps its port list but names no source, so no
+ * driver opens any.
  */
 export function gameServerNodeSpec(
 	server: Pick<
 		DriverServer,
-		"_id" | "agent" | "extraPorts" | "gameId" | "sftpEnabled" | "trial"
+		| "_id"
+		| "agent"
+		| "complimentary"
+		| "extraPorts"
+		| "gameId"
+		| "sftpEnabled"
+		| "trial"
 	>,
 	size: string
 ): NodeSpec {
@@ -72,10 +97,11 @@ export function gameServerNodeSpec(
 	return {
 		id: server._id.toString(),
 		kind: "game_server",
+		ownNsg: Boolean(server.complimentary?.inbound),
 		ports,
 		publicIp: true,
 		size,
-		sources: [INTERNET_SOURCE],
+		sources: closedToPlayers(server) ? [] : [INTERNET_SOURCE],
 		tags: {},
 	};
 }

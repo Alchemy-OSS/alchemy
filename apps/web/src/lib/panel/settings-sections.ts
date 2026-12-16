@@ -40,7 +40,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
 	},
 	{
 		id: "ports",
-		keywords: "extra port firewall tcp udp open voice chat map geyser bedrock",
+		keywords:
+			"extra port firewall tcp udp open close player access private voice chat map geyser bedrock",
 		label: "Extra ports",
 	},
 	{

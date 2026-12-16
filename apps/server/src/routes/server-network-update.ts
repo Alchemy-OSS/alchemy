@@ -12,7 +12,8 @@ import type { AppDeps } from "../types";
 
 /**
  * The network part of `PATCH /api/servers/:id` (v4): vanity subdomain (F5),
- * public status page (F12), extra ports (F13) and SFTP (F9). Each planner
+ * public status page (F12), extra ports (F13), SFTP (F9) and the player
+ * ports of a complimentary server (`inbound`). Each planner
  * validates its field and records what to write, whether the runtime
  * config changed and whether DNS or the firewall needs a network redeploy.
  */
@@ -54,6 +55,7 @@ export async function planNetworkUpdate(
 	planPublicStatus(out, server, input, subdomain);
 	planExtraPorts(out, server, game, input, limits?.maxExtraPorts ?? 0);
 	planSftp(out, server, input, limits?.sftp ?? false);
+	planInbound(out, server, input);
 	return out;
 }
 
@@ -190,6 +192,35 @@ function planExtraPorts(
 	out.changes.push("extra ports");
 	out.configChanged = true;
 	out.redeploy ||= before !== after;
+}
+
+/**
+ * Open or close every player port of a complimentary server: a network job
+ * applies it to the running VM. Other servers share their firewall per
+ * game, so one of them cannot be closed alone.
+ */
+function planInbound(
+	out: NetworkUpdate,
+	server: GameServerDoc,
+	input: UpdateInput
+): void {
+	if (input.inbound === undefined) {
+		return;
+	}
+	if (!server.complimentary) {
+		throw conflict(
+			"Only a complimentary server can be closed to players",
+			"inbound_unavailable"
+		);
+	}
+	if (input.inbound === (server.complimentary.inbound ?? "open")) {
+		return;
+	}
+	out.set["complimentary.inbound"] = input.inbound;
+	out.changes.push(
+		input.inbound === "closed" ? "closed to players" : "opened to players"
+	);
+	out.redeploy = true;
 }
 
 /** F9: the firewall port only follows agents that run the SFTP server. */

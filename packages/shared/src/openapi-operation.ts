@@ -69,6 +69,10 @@ const AUTH_NOTES: Record<RouteAuth, string | null> = {
 	user: null,
 };
 
+/** Who may call an operator route that also takes keys (`ApiRoute.operatorKey`). */
+const OPERATOR_KEY_NOTE =
+	"Operator session (`ADMIN_EMAILS`), or an operator's API key with `createServers` in its scope.";
+
 const TEXT = { type: "string" } as const;
 const BINARY = { format: "binary", type: "string" } as const;
 
@@ -195,7 +199,7 @@ export function operationOf(
 	];
 	const description = [
 		accessDescription(spec.access),
-		AUTH_NOTES[spec.auth],
+		spec.operatorKey ? OPERATOR_KEY_NOTE : AUTH_NOTES[spec.auth],
 		`Added in API ${spec.since}.`,
 	]
 		.filter(Boolean)
@@ -205,7 +209,7 @@ export function operationOf(
 		operationId: `${spec.method.toLowerCase()}${spec.path.replace(NON_WORD_RUN, (_, c: string | undefined) => (c ?? "").toUpperCase())}`,
 		parameters,
 		responses: { [status]: success, default: ERROR_RESPONSE },
-		security: SECURITY[spec.auth],
+		security: SECURITY[spec.operatorKey ? "user" : spec.auth],
 		summary: spec.summary,
 		tags: [spec.tag],
 		"x-alchemy-since": spec.since,
