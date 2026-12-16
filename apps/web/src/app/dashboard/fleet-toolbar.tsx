@@ -261,7 +261,7 @@ export function FleetToolbar({
 					<Input
 						aria-keyshortcuts="/"
 						aria-label="Search servers"
-						className="pl-8"
+						className={cn("text-ellipsis pl-8", filters.q ? null : "md:pr-9")}
 						maxLength={64}
 						onChange={onQuery}
 						placeholder="Search by name, game or address"

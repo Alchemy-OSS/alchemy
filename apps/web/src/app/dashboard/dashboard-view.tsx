@@ -3,7 +3,7 @@
 import type { GameServerDto } from "@alchemy/shared/api";
 import { serverAccess } from "@alchemy/shared/permissions";
 import type { Stats } from "@alchemy/shared/protocol";
-import { Button, buttonVariants } from "@alchemy/ui/components/button";
+import { buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
 import {
 	type UseQueryResult,
@@ -62,7 +62,6 @@ import {
 	type FleetCommand,
 	fleetKeyCommand,
 } from "@/lib/dashboard-keys";
-import { errorMessage } from "@/lib/errors";
 import { canSeeTab } from "@/lib/panel/access";
 import { isTypingTarget, sectionHref } from "@/lib/panel/sections";
 import { queryKeys } from "@/lib/query-keys";
@@ -71,6 +70,7 @@ import { dashboardPollInterval } from "@/lib/server-status";
 import { shortcutStore } from "@/lib/shortcuts";
 import { useBillingEnabled } from "@/lib/use-billing";
 
+import { BillingSection } from "./billing-section";
 import { statsSummaryQuery } from "./card-footer-status";
 import {
 	BulkBar,
@@ -83,7 +83,7 @@ import {
 	GroupFilterMenu,
 	useBulkResults,
 } from "./fleet-groups";
-import { FleetOverview } from "./fleet-overview";
+import { FleetHealthLine, FleetOverview } from "./fleet-overview";
 import { FleetToolbar } from "./fleet-toolbar";
 import { ServerCollection } from "./server-collection";
 import { dashboardPrefsStore, useDashboardPrefs } from "./use-dashboard-prefs";
@@ -541,24 +541,31 @@ export function DashboardView() {
 				selected.size > 0 && "pb-28"
 			)}
 		>
-			{/* A greeting, the fleet at a glance, one line on its health, then the
-			    list: the calm order of Kinde's and Pocketsflow's home pages. */}
-			<div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+			{/* A greeting with one line on the fleet's health, the fleet at a
+			    glance, then the list: the calm order of Kinde's and Pocketsflow's
+			    home pages. */}
+			<div className="flex flex-wrap items-end justify-between gap-4">
 				<div>
 					<h1 className="font-semibold text-2xl tracking-tight">
 						{greeting ?? "Servers"}
 					</h1>
 					<p className="mt-1 text-muted-foreground text-sm">
-						{hasServers
-							? "Here is how your servers are doing."
-							: "Your servers will show here."}
+						{hasServers ? (
+							<FleetHealthLine attention={counts.attention} />
+						) : (
+							"Your servers will show here."
+						)}
 					</p>
 				</div>
 				<div className="flex flex-wrap gap-2">
 					{/* Operators only, once a cloud is set up for it. */}
 					<ComplimentaryServerLink size="default" />
+					{/* Phones have the same button in the middle of the tab bar. */}
 					{hasServers ? (
-						<Link className={buttonVariants()} href={routes.deploy()}>
+						<Link
+							className={cn(buttonVariants(), "hidden md:inline-flex")}
+							href={routes.deploy()}
+						>
 							<Plus /> New server
 						</Link>
 					) : null}
@@ -653,78 +660,5 @@ export function DashboardView() {
 			<FleetConfirmDialog power={power} />
 			<BulkResultsDialog state={bulkResults} />
 		</div>
-	);
-}
-
-async function fetchCustomerState() {
-	const { data, error } = await authClient.customer.state();
-	if (error) {
-		throw new Error(error.message ?? "Billing unavailable");
-	}
-	return data;
-}
-
-function billingDescription(
-	state: "pending" | "error" | "success",
-	subscriptionCount: number
-): string {
-	if (state === "pending") {
-		return "Loading billing details…";
-	}
-	if (state === "error") {
-		return "Billing details are unavailable right now.";
-	}
-	if (subscriptionCount > 0) {
-		return `${subscriptionCount} active subscription${subscriptionCount === 1 ? "" : "s"}. Invoices and payment methods are in the billing portal.`;
-	}
-	return "No active subscriptions.";
-}
-
-function BillingSection() {
-	const customer = useQuery({
-		queryFn: fetchCustomerState,
-		queryKey: ["billing", "customer-state"],
-		retry: false,
-		staleTime: 60_000,
-	});
-	const [opening, setOpening] = useState(false);
-	const subscriptions = customer.data?.activeSubscriptions ?? [];
-
-	const openPortal = useCallback(async () => {
-		setOpening(true);
-		try {
-			const { error } = await authClient.customer.portal();
-			if (error) {
-				toast.error(error.message ?? "Could not open the billing portal");
-			}
-		} catch (error) {
-			toast.error(errorMessage(error, "Could not open the billing portal"));
-		} finally {
-			setOpening(false);
-		}
-	}, []);
-
-	return (
-		<section
-			aria-labelledby="billing-heading"
-			className="mt-16 flex flex-col justify-between gap-4 rounded-xl bg-card px-5 py-4 sm:flex-row sm:items-center"
-		>
-			<div>
-				<h2 className="font-medium text-sm" id="billing-heading">
-					Billing
-				</h2>
-				<p className="mt-0.5 text-[13px] text-muted-foreground">
-					{billingDescription(customer.status, subscriptions.length)}
-				</p>
-			</div>
-			<Button
-				disabled={opening}
-				onClick={openPortal}
-				size="sm"
-				variant="outline"
-			>
-				Open billing portal
-			</Button>
-		</section>
 	);
 }

@@ -18,8 +18,9 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
+import { cn } from "@alchemy/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { Sparkles, X } from "lucide-react";
+import { Gamepad2, X } from "lucide-react";
 import {
 	type MouseEvent,
 	type ReactNode,
@@ -174,12 +175,15 @@ export function XpromoBanner({ className }: { className?: string }) {
 	}
 	return (
 		<Alert className={className} role="status">
-			<Sparkles aria-hidden />
+			<Gamepad2 aria-hidden />
 			<AlertTitle>{promo.headline}</AlertTitle>
 			<AlertDescription className="flex flex-wrap items-center gap-2">
 				<span>{promo.body}</span>
 				<XpromoLink
-					className={buttonVariants({ size: "xs", variant: "outline" })}
+					className={cn(
+						buttonVariants({ size: "xs", variant: "outline" }),
+						"no-underline!"
+					)}
 					promo={promo}
 				>
 					{promo.cta}
