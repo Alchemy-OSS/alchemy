@@ -3,6 +3,7 @@ import { renderEmailChangeNotice } from "./templates/email-change-notice";
 import { renderEmailChangeVerify } from "./templates/email-change-verify";
 import { renderMagicLink } from "./templates/magic-link";
 import { renderNewSignIn } from "./templates/new-sign-in";
+import { renderPasskeyChanged } from "./templates/passkey-changed";
 import { renderPasswordChanged } from "./templates/password-changed";
 import { renderPasswordReset } from "./templates/password-reset";
 import { renderSignInOtp } from "./templates/sign-in-otp";
@@ -26,6 +27,8 @@ export const AUTH_EMAILS = {
 	magicLink: renderMagicLink,
 	/** After a sign-in from an unknown device. */
 	newSignIn: renderNewSignIn,
+	/** After a passkey was added or deleted. */
+	passkeyChanged: renderPasskeyChanged,
 	/** After `/change-password` or `/reset-password`. */
 	passwordChanged: renderPasswordChanged,
 	/** `emailAndPassword.sendResetPassword`. */

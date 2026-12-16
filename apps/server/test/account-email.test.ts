@@ -63,6 +63,18 @@ describe("createAccountEmails", () => {
 		expect(sent[0]?.html).toContain(`href="${WEB_URL}/account/security"`);
 	});
 
+	test("a passkey change is told to the account's address", async () => {
+		const { emails, sent } = recording();
+		await emails.passkeyChanged({
+			change: "added",
+			changedAt: AT,
+			user: USER,
+		});
+		expect(sent[0]?.to).toBe(USER.email);
+		expect(sent[0]?.template).toBe("passkey-changed");
+		expect(sent[0]?.html).toContain(`href="${WEB_URL}/account/security"`);
+	});
+
 	test("a refused mail is an error, so the link waits for its notice", async () => {
 		const { emails } = recording(false);
 		await expect(

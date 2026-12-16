@@ -9,6 +9,7 @@ import {
   AUDIT_CSV_MAX_ROWS,
   AUDIT_PAGE_MAX,
   BACKUP_CODE_COUNT,
+  PASSKEY_LIMIT,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PASSWORD_RESET_TOKEN_TTL_SECONDS,
@@ -357,6 +358,7 @@ export const FACTS = {
   capacityRefuse: formatPercent(CAPACITY_REFUSE_RATIO),
   legalVersion: LEGAL_VERSION,
   minSellableMargin: formatPercent(MIN_SELLABLE_MARGIN),
+  passkeyLimit: String(PASSKEY_LIMIT),
   passwordMaxLength: `${PASSWORD_MAX_LENGTH} characters`,
   passwordMinLength: `${PASSWORD_MIN_LENGTH} characters`,
   passwordResetTtl: formatHours(

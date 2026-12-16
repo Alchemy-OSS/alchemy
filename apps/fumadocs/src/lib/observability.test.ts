@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import {
   AUDIT_CSV_COLUMNS,
   BACKUP_CODE_COUNT,
+  PASSKEY_LIMIT,
   TRUSTED_DEVICE_DAYS,
 } from "@alchemy/shared/account-security";
 import { ActorTypeSchema } from "@alchemy/shared/api-keys";
@@ -110,6 +111,7 @@ describe("prose helpers and facts", () => {
 
   test("account-security facts come from the contract", () => {
     expect(FACTS.backupCodeCount).toBe(String(BACKUP_CODE_COUNT));
+    expect(FACTS.passkeyLimit).toBe(String(PASSKEY_LIMIT));
     expect(FACTS.trustedDeviceDays).toBe(`${TRUSTED_DEVICE_DAYS} days`);
     expect(FACTS.passwordResetTtl).toBe("1 hour");
     expect(FACTS.auditCsvMaxRows).toBe("10,000");

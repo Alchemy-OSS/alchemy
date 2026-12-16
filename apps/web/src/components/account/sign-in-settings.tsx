@@ -24,6 +24,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { useAccount } from "@/lib/use-billing";
 
 import type { ChangeEmailInput } from "./email-section";
+import type { PasskeyItem } from "./passkeys-section";
 import type { ChangePasswordInput } from "./password-section";
 import { SecuritySections } from "./security-sections";
 import {
@@ -32,6 +33,7 @@ import {
 	toSecurityError,
 } from "./security-settings";
 import { SAMPLE_ACCOUNT } from "./skeleton-samples";
+import { usePasskeys, usePasskeysSupported } from "./use-passkeys";
 
 /** Under the account key, so every account change refreshes it. */
 const OPTIONS_KEY = [...queryKeys.account, "security-options"] as const;
@@ -39,6 +41,7 @@ const OPTIONS_KEY = [...queryKeys.account, "security-options"] as const;
 /** Only a skeleton sample: never shown. */
 const SAMPLE = {
 	options: { emailChange: true, hasPassword: true },
+	passkeys: [] as PasskeyItem[] | null,
 	user: SAMPLE_ACCOUNT.user,
 };
 
@@ -96,13 +99,15 @@ function EmailChangeResultAlert({ currentEmail }: { currentEmail: string }) {
 }
 
 /**
- * Account → Security → Email and Password: what you sign in with. Both
- * changes ask for the current password, and both sections need to know
- * what this account and this deployment can change.
+ * Account → Security → Email, Password and Passkeys: what you sign in with.
+ * Changes ask for the current password, and the sections need to know what
+ * this account and this deployment can change.
  */
 export function SignInSettings() {
 	const queryClient = useQueryClient();
 	const account = useAccount();
+	const passkeys = usePasskeys();
+	const passkeysSupported = usePasskeysSupported();
 	const options = useQuery({
 		queryFn: fetchSecurityOptions,
 		queryKey: OPTIONS_KEY,
@@ -124,8 +129,8 @@ export function SignInSettings() {
 	if (isUnsupportedRoute(options.error)) {
 		return (
 			<p className="text-muted-foreground text-sm">
-				Changing your email or password needs a newer control plane. Ask your
-				operator to update the API.
+				Changing how you sign in needs a newer control plane. Ask your operator
+				to update the API.
 			</p>
 		);
 	}
@@ -137,17 +142,28 @@ export function SignInSettings() {
 			</p>
 		);
 	}
+	// A failed list costs only its own section, not email and password.
+	const passkeyList =
+		passkeys.list.data ?? (passkeys.list.error ? null : undefined);
 	const data =
-		account.data && options.data
-			? { options: options.data, user: account.data.user }
+		account.data && options.data && passkeyList !== undefined
+			? {
+					options: options.data,
+					passkeys: passkeyList,
+					user: account.data.user,
+				}
 			: undefined;
+	const passkeyError =
+		passkeyList === null && !isUnsupportedRoute(passkeys.list.error)
+			? passkeys.list.error
+			: null;
 	return (
 		<>
 			{data ? <EmailChangeResultAlert currentEmail={data.user.email} /> : null}
 			<SkeletonOf
 				data={data}
 				id="account-sign-in-settings"
-				label="Loading your email and password settings"
+				label="Loading your sign-in settings"
 				sample={SAMPLE}
 			>
 				{(value) => (
@@ -159,11 +175,28 @@ export function SignInSettings() {
 								emailVerified: value.user.emailVerified,
 								onChangeEmail: requestEmailChange,
 							}}
+							passkeys={
+								value.passkeys
+									? {
+											hasPassword: value.options.hasPassword,
+											onAdd: passkeys.onAdd,
+											onDelete: passkeys.onDelete,
+											onRename: passkeys.onRename,
+											passkeys: value.passkeys,
+											supported: passkeysSupported,
+										}
+									: undefined
+							}
 							password={{
 								hasPassword: value.options.hasPassword,
 								onChangePassword: changePassword,
 							}}
 						/>
+						{passkeyError ? (
+							<p className="text-muted-foreground text-sm">
+								Couldn't load your passkeys: {errorMessage(passkeyError)}
+							</p>
+						) : null}
 					</div>
 				)}
 			</SkeletonOf>

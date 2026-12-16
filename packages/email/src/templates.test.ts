@@ -178,6 +178,7 @@ describe("content", () => {
 			"changeEmailVerify",
 			"magicLink",
 			"newSignIn",
+			"passkeyChanged",
 			"passwordChanged",
 			"resetPassword",
 			"signInOtp",

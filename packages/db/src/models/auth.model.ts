@@ -98,6 +98,27 @@ const twoFactorSchema = new Schema(
 );
 twoFactorSchema.index({ userId: 1 });
 
+/** Better Auth's `passkey` plugin: one row per passkey, public key only. */
+const passkeySchema = new Schema(
+	{
+		_id: { auto: true, type: ObjectId },
+		aaguid: { type: String },
+		backedUp: { required: true, type: Boolean },
+		counter: { required: true, type: Number },
+		createdAt: { type: Date },
+		credentialID: { required: true, type: String },
+		deviceType: { required: true, type: String },
+		name: { type: String },
+		publicKey: { required: true, type: String },
+		transports: { type: String },
+		userId: { ref: "User", required: true, type: ObjectId },
+	},
+	{ collection: "passkey" }
+);
+passkeySchema.index({ userId: 1 });
+/** Sign-in finds the passkey by it; one credential is one account's. */
+passkeySchema.index({ credentialID: 1 }, { unique: true });
+
 /** Reuse a compiled model (`bun --hot` re-executes modules in one process). */
 function model(name: string, schema: mongoose.Schema) {
 	return mongoose.models[name] ?? mongoose.model(name, schema);
@@ -112,5 +133,6 @@ const Session = model("Session", sessionSchema);
 const Account = model("Account", accountSchema);
 const Verification = model("Verification", verificationSchema);
 const TwoFactor = model("TwoFactor", twoFactorSchema);
+const Passkey = model("Passkey", passkeySchema);
 
-export { Account, Session, TwoFactor, User, Verification };
+export { Account, Passkey, Session, TwoFactor, User, Verification };

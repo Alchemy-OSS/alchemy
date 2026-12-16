@@ -26,6 +26,8 @@ import { ActorTypeSchema } from "./api-keys";
  *        Same answer when the address is taken. A notice goes to the current
  *        address and a link to the new one; the link changes the address and
  *        lands on `/account/security?emailChange=done|invalid`.
+ *   POST /api/auth/passkey/confirm { password }, then the endpoints of Better
+ *        Auth's passkey plugin ({@link PASSKEY_PATHS}).
  *   Sign-in of a user with 2FA answers `{ twoFactorRedirect: true }`; the
  *   client then shows the code prompt and calls verify-totp or
  *   verify-backup-code (web: `/sign-in/two-factor`, native: a modal).
@@ -122,6 +124,56 @@ export const SecurityOptionsDtoSchema = z.object({
 	hasPassword: z.boolean(),
 });
 export type SecurityOptionsDto = z.infer<typeof SecurityOptionsDtoSchema>;
+
+// ---------------------------------------------------------------------------
+// Passkeys
+// ---------------------------------------------------------------------------
+
+/** Enter the password before a passkey is added or deleted. */
+export const PASSKEY_CONFIRM_PATH = "/passkey/confirm";
+/** How long that password counts for, for one change. */
+export const PASSKEY_CONFIRM_TTL_MINUTES = 5;
+export const PASSKEY_LIMIT = 10;
+export const PASSKEY_NAME_MAX = 64;
+/** Better Auth's passkey endpoints, relative to `/api/auth`. */
+export const PASSKEY_PATHS = {
+	delete: "/passkey/delete-passkey",
+	list: "/passkey/list-user-passkeys",
+	registerOptions: "/passkey/generate-register-options",
+	rename: "/passkey/update-passkey",
+	signIn: "/passkey/verify-authentication",
+	signInOptions: "/passkey/generate-authenticate-options",
+	verifyRegistration: "/passkey/verify-registration",
+} as const;
+
+export const PASSKEY_ERROR_CODES = {
+	confirmationRequired: "PASSKEY_CONFIRMATION_REQUIRED",
+	invalidName: "PASSKEY_NAME_INVALID",
+	limitReached: "PASSKEY_LIMIT_REACHED",
+	/** The device did not check the person (fingerprint, face or PIN). */
+	notVerified: "PASSKEY_USER_NOT_VERIFIED",
+	passwordNotSet: "PASSWORD_NOT_SET",
+} as const;
+
+export const PasskeyConfirmInputSchema = z.object({
+	password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+});
+export const PasskeyNameSchema = z.string().trim().min(1).max(PASSKEY_NAME_MAX);
+
+/** One passkey as listed; its public key and ids are left out. */
+export const PasskeyDtoSchema = z.object({
+	/** Synced by a password manager or cloud keychain. */
+	backedUp: z.boolean(),
+	/** ISO date. Better Auth's own client hands a `Date` over instead. */
+	createdAt: z.union([
+		z.string(),
+		z.date().transform((date) => date.toISOString()),
+	]),
+	id: z.string(),
+	name: z.string().nullable().default(null),
+});
+export const PasskeyListSchema = z.array(PasskeyDtoSchema);
+export type PasskeyDto = z.infer<typeof PasskeyDtoSchema>;
 
 // ---------------------------------------------------------------------------
 // Two-factor authentication (L8)
@@ -286,6 +338,9 @@ export const ACCOUNT_AUDIT_EVENT_TYPES = [
 	"account.api_key_revoked",
 	"account.email_change_requested",
 	"account.email_changed",
+	"account.passkey_added",
+	"account.passkey_deleted",
+	"account.passkey_renamed",
 	"account.deletion_requested",
 	"account.deletion_canceled",
 ] as const;

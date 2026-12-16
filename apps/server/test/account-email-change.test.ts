@@ -66,6 +66,7 @@ function createTestAuth(withMail: boolean): Auth {
 							mails.push({ kind: "link", to, url });
 							return Promise.resolve();
 						},
+						passkeyChanged: () => Promise.resolve(),
 						passwordChanged: ({ user }) => {
 							mails.push({ kind: "password", to: user.email });
 							return Promise.resolve();

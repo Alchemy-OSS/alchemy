@@ -2,6 +2,7 @@ import type { AccountEmails } from "@alchemy/auth/lib/account-emails";
 import type { RenderedEmail } from "@alchemy/email/lib/render";
 import { renderEmailChangeNotice } from "@alchemy/email/templates/email-change-notice";
 import { renderEmailChangeVerify } from "@alchemy/email/templates/email-change-verify";
+import { renderPasskeyChanged } from "@alchemy/email/templates/passkey-changed";
 import { renderPasswordChanged } from "@alchemy/email/templates/password-changed";
 import { ACCOUNT_SECURITY_PATH } from "@alchemy/shared/account-security";
 
@@ -47,6 +48,17 @@ export function createAccountEmails(
 					verifyUrl: url,
 				}),
 				to
+			),
+		passkeyChanged: async ({ change, changedAt, user }) =>
+			send(
+				await renderPasskeyChanged({
+					brand: emailBrand(undefined, webUrl),
+					change,
+					changedAt,
+					name: user.name,
+					securityUrl,
+				}),
+				user.email
 			),
 		passwordChanged: async ({ changedAt, user }) =>
 			send(

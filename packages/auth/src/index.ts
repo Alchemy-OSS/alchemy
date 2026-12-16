@@ -2,6 +2,7 @@ import type { Database } from "@alchemy/db";
 import {
 	type AccountAuditEventType,
 	BACKUP_CODE_COUNT,
+	PASSKEY_PATHS,
 	PASSWORD_MAX_LENGTH,
 	PASSWORD_MIN_LENGTH,
 	PASSWORD_RESET_TOKEN_TTL_SECONDS,
@@ -44,6 +45,7 @@ import {
 	afterPasswordChange,
 } from "./lib/account-emails";
 import { emailChangePlugin } from "./lib/email-change";
+import { passkeyPlugins } from "./lib/passkeys";
 import {
 	deliverResetInBackground,
 	type PasswordResetEmail,
@@ -366,6 +368,7 @@ const SIGN_IN_PATHS: readonly [prefix: string, method: string][] = [
 	["/sign-in/social", "social"],
 	["/callback/", "social"],
 	["/verify-email", "email_verification"],
+	[PASSKEY_PATHS.signIn, "passkey"],
 ];
 /** Second-factor checks: a sign-in when no session existed before. */
 const TWO_FACTOR_VERIFY_PATHS: Record<string, string> = {
@@ -734,6 +737,15 @@ export function createAuth(
 			emailChangePlugin({
 				emails: accountEmails,
 				onEmailChanged: (userId) => revokeResetTokens(database, userId),
+				onEvent: (event, headers) =>
+					emitAccountEvent(onAccountEvent, {
+						...event,
+						...requestOrigin(headers),
+					}),
+				webOrigin: env.CORS_ORIGIN,
+			}),
+			...passkeyPlugins({
+				emails: accountEmails,
 				onEvent: (event, headers) =>
 					emitAccountEvent(onAccountEvent, {
 						...event,

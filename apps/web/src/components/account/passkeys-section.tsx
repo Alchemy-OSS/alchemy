@@ -1,15 +1,5 @@
 "use client";
 
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@alchemy/ui/components/alert-dialog";
 import { Button } from "@alchemy/ui/components/button";
 import {
 	Card,
@@ -25,8 +15,7 @@ import { toast } from "sonner";
 
 import { formatDateTime } from "@/lib/panel/format";
 
-import { PasskeyNameDialog } from "./passkey-name-dialog";
-import { useAsyncAction } from "./use-async-action";
+import { PasskeyDialog, type PasskeyFormValues } from "./passkey-dialog";
 
 /** One registered passkey, as Better Auth's passkey plugin lists it. */
 export interface PasskeyItem {
@@ -39,9 +28,14 @@ export interface PasskeyItem {
 }
 
 export interface PasskeysSectionProps {
+	/**
+	 * Adding and deleting ask for the password first. False for an account
+	 * without one; the handlers then get null.
+	 */
+	hasPassword: boolean;
 	/** Registers a passkey under `name` (the browser asks for it). */
-	onAdd: (name: string) => Promise<void>;
-	onDelete: (id: string) => Promise<void>;
+	onAdd: (name: string, password: string | null) => Promise<void>;
+	onDelete: (id: string, password: string | null) => Promise<void>;
 	onRename: (id: string, name: string) => Promise<void>;
 	passkeys: readonly PasskeyItem[];
 	/** False when this browser has no WebAuthn; adding is then hidden. */
@@ -51,10 +45,7 @@ export interface PasskeysSectionProps {
 type Dialog =
 	| { kind: "add" }
 	| { kind: "delete"; passkey: PasskeyItem }
-	| { kind: "none" }
 	| { kind: "rename"; passkey: PasskeyItem };
-
-const NONE: Dialog = { kind: "none" };
 
 function passkeyLabel(passkey: PasskeyItem): string {
 	return passkey.name?.trim() || "Passkey";
@@ -114,60 +105,48 @@ function PasskeyRow({
  * security key instead of a password. Data and actions come from the page.
  */
 export function PasskeysSection({
+	hasPassword,
 	onAdd,
 	onDelete,
 	onRename,
 	passkeys,
 	supported,
 }: PasskeysSectionProps) {
-	const [dialog, setDialog] = useState<Dialog>(NONE);
-	const remove = useAsyncAction();
-	const close = useCallback(() => setDialog(NONE), []);
-	const onOpenChange = useCallback(
-		(open: boolean) => {
-			if (!open) {
-				close();
-			}
-		},
-		[close]
-	);
-	const startAdd = useCallback(() => setDialog({ kind: "add" }), []);
+	// What the dialog is about outlives `open`, so it still reads right while
+	// it fades out.
+	const [dialog, setDialog] = useState<Dialog>({ kind: "add" });
+	const [open, setOpen] = useState(false);
+	const start = useCallback((next: Dialog) => {
+		setDialog(next);
+		setOpen(true);
+	}, []);
+	const close = useCallback(() => setOpen(false), []);
+	const startAdd = useCallback(() => start({ kind: "add" }), [start]);
 	const startRename = useCallback(
-		(passkey: PasskeyItem) => setDialog({ kind: "rename", passkey }),
-		[]
+		(passkey: PasskeyItem) => start({ kind: "rename", passkey }),
+		[start]
 	);
 	const startDelete = useCallback(
-		(passkey: PasskeyItem) => setDialog({ kind: "delete", passkey }),
-		[]
-	);
-	const add = useCallback(
-		async (name: string) => {
-			await onAdd(name);
-			toast.success("Passkey added");
-		},
-		[onAdd]
+		(passkey: PasskeyItem) => start({ kind: "delete", passkey }),
+		[start]
 	);
 	const renamed = dialog.kind === "rename" ? dialog.passkey : null;
-	const rename = useCallback(
-		async (name: string) => {
-			if (renamed) {
-				await onRename(renamed.id, name);
+	const deleting = dialog.kind === "delete" ? dialog.passkey : null;
+	const submit = useCallback(
+		async ({ name, password }: PasskeyFormValues) => {
+			if (dialog.kind === "add") {
+				await onAdd(name ?? "", password);
+				toast.success("Passkey added");
+			} else if (dialog.kind === "rename") {
+				await onRename(dialog.passkey.id, name ?? "");
 				toast.success("Passkey renamed");
+			} else {
+				await onDelete(dialog.passkey.id, password);
+				toast.success(`Deleted ${passkeyLabel(dialog.passkey)}`);
 			}
 		},
-		[onRename, renamed]
+		[dialog, onAdd, onDelete, onRename]
 	);
-	const deleting = dialog.kind === "delete" ? dialog.passkey : null;
-	const { run } = remove;
-	const confirmDelete = useCallback(async () => {
-		if (!deleting) {
-			return;
-		}
-		if (await run(() => onDelete(deleting.id))) {
-			toast.success(`Deleted ${passkeyLabel(deleting)}`);
-			close();
-		}
-	}, [close, deleting, onDelete, run]);
 
 	return (
 		<Card variant="plain">
@@ -210,52 +189,37 @@ export function PasskeysSection({
 					</ul>
 				)}
 			</CardContent>
-			<PasskeyNameDialog
+			<PasskeyDialog
+				askPassword={hasPassword}
 				confirmLabel="Continue"
 				description="Name it after the device or key it lives on. Your browser asks you to confirm next."
 				initialName=""
-				onOpenChange={onOpenChange}
-				onSubmit={add}
-				open={dialog.kind === "add"}
+				onClose={close}
+				onSubmit={submit}
+				open={open && dialog.kind === "add"}
 				title="Add a passkey"
 			/>
-			<PasskeyNameDialog
+			<PasskeyDialog
+				askPassword={false}
 				confirmLabel="Save"
 				description="Only you see this name."
 				initialName={renamed?.name ?? ""}
-				onOpenChange={onOpenChange}
-				onSubmit={rename}
-				open={dialog.kind === "rename"}
+				onClose={close}
+				onSubmit={submit}
+				open={open && renamed !== null}
 				title="Rename passkey"
 			/>
-			<AlertDialog onOpenChange={onOpenChange} open={dialog.kind === "delete"}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>
-							Delete {deleting ? passkeyLabel(deleting) : "passkey"}?
-						</AlertDialogTitle>
-						<AlertDialogDescription>
-							You can no longer sign in with it. Your password and other
-							passkeys keep working.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					{remove.error ? (
-						<p className="text-destructive text-sm" role="alert">
-							{remove.error}
-						</p>
-					) : null}
-					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction
-							disabled={remove.pending}
-							onClick={confirmDelete}
-							variant="destructive"
-						>
-							Delete
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
+			<PasskeyDialog
+				askPassword={hasPassword}
+				confirmLabel="Delete"
+				description="It can't sign in to your account any more. Your password and other passkeys keep working."
+				destructive
+				initialName={null}
+				onClose={close}
+				onSubmit={submit}
+				open={open && deleting !== null}
+				title={`Delete ${deleting ? passkeyLabel(deleting) : "passkey"}?`}
+			/>
 		</Card>
 	);
 }

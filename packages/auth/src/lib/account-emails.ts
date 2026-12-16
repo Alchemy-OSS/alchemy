@@ -9,7 +9,7 @@ export interface AccountEmailUser {
 }
 
 /**
- * Mails about changes to an account. All three come together: an email
+ * Mails about changes to an account. All of them come together: an email
  * change is only offered when its notice and its link can both be sent.
  */
 export interface AccountEmails {
@@ -25,6 +25,12 @@ export interface AccountEmails {
 		name: string;
 		to: string;
 		url: string;
+	}) => Promise<void>;
+	/** After a passkey was added or deleted. */
+	passkeyChanged: (email: {
+		change: "added" | "deleted";
+		changedAt: Date;
+		user: AccountEmailUser;
 	}) => Promise<void>;
 	/** After a password change or reset. */
 	passwordChanged: (email: {

@@ -1,15 +1,15 @@
 ---
 title: Account security
-description: Change your password or email address, turn on two-factor authentication, review and sign out sessions, and download your audit log.
+description: Change your password or email address, add passkeys, turn on two-factor authentication, sign out sessions, and download your audit log.
 icon: LockKeyhole
 ---
 
 Your account controls every server you own and every server shared with you, so
 it deserves the same care as the servers themselves. This page covers your
-password, your email address, two-factor authentication (2FA), the sessions list
-and the audit log. On the web app, the audit log is under **Account → Audit log**
-(`/account/audit`) and everything else under **Account → Security**
-(`/account/security`).
+password, your email address, passkeys, two-factor authentication (2FA), the
+sessions list and the audit log. On the web app, the audit log is under
+**Account → Audit log** (`/account/audit`) and everything else under
+**Account → Security** (`/account/security`).
 
 ## Forgot your password?
 
@@ -90,6 +90,43 @@ use it to find out who has an account.
   Someone who knows your password asked for the change.
   [Change your password](#change-your-password) right away: that cancels the
   change.
+</Callout>
+
+## Passkeys
+
+A passkey signs you in on the web with your fingerprint, your face, a PIN or a
+security key. There is nothing to type, and it only works on this site, so a fake
+sign-in page can't steal it.
+
+### Add one
+
+<Steps>
+<Step>
+Open **Account → Security** and click **Add passkey**.
+</Step>
+<Step>
+Name it after the device or key it lives on, and type your password.
+</Step>
+<Step>
+Confirm in the window your browser or phone opens. We mail you that a passkey was
+added.
+</Step>
+</Steps>
+
+On the sign-in page, click **Sign in with a passkey** and choose it. An account
+can have up to <Fact name="passkeyLimit" />. The mobile app signs in with your
+password.
+
+- **Synced** passkeys work on every device that shares your password manager or
+  cloud keychain. **This device only** means it stays where you made it.
+- **With 2FA on**, a passkey doesn't ask for the code: your device has already
+  checked that it's you.
+- **Lost the device?** Sign in with your password and delete its passkey. Deleting
+  asks for your password.
+
+<Callout type="warn" title="Think someone else got in?">
+  A new password doesn't remove passkeys. Delete every passkey you don't recognise,
+  then [change your password](#change-your-password).
 </Callout>
 
 ## Two-factor authentication
@@ -226,6 +263,7 @@ spreadsheet never runs them as formulas.
 | `account.api_key_created`, `account.api_key_revoked` | An API key was created or revoked |
 | `account.email_change_requested` | A change to a new email address was requested |
 | `account.email_changed` | Your email address changed |
+| `account.passkey_added`, `account.passkey_renamed`, `account.passkey_deleted` | A passkey was added, renamed or deleted |
 | `account.deletion_requested`, `account.deletion_canceled` | [Account deletion](/docs/account#delete-your-account) was requested or canceled |
 
 The same entries are included in your [data export](/docs/account#export-your-data).

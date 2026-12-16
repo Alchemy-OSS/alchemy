@@ -31,6 +31,7 @@ export function SecurityPreview() {
 				onChangeEmail: wait,
 			}}
 			passkeys={{
+				hasPassword: true,
 				onAdd: wait,
 				onDelete: wait,
 				onRename: wait,

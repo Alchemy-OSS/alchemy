@@ -61,6 +61,12 @@ export function accountEventMessage(
 			return "Email address change requested";
 		case "account.email_changed":
 			return "Email address changed";
+		case "account.passkey_added":
+			return "Passkey added";
+		case "account.passkey_deleted":
+			return "Passkey deleted";
+		case "account.passkey_renamed":
+			return "Passkey renamed";
 		case "account.deletion_requested":
 			return "Account deletion requested";
 		case "account.deletion_canceled":

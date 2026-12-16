@@ -10,6 +10,7 @@ import { renderMagicLink } from "../templates/magic-link";
 import { renderNewSignIn } from "../templates/new-sign-in";
 import { renderOperatorAlert } from "../templates/operator-alert";
 import { renderOwnershipTransfer } from "../templates/ownership-transfer";
+import { renderPasskeyChanged } from "../templates/passkey-changed";
 import { renderPasswordChanged } from "../templates/password-changed";
 import { renderPasswordReset } from "../templates/password-reset";
 import { renderPaymentFailed } from "../templates/payment-failed";
@@ -102,6 +103,19 @@ export const EMAIL_SAMPLES: readonly EmailSample[] = [
 		name: "password-reset",
 		render: (brand) =>
 			renderPasswordReset({ brand, name: NAME, resetUrl: RESET_URL }),
+	},
+	{
+		actionUrl: SECURITY,
+		expects: ["6 December 2026", "Delete the passkey"],
+		name: "passkey-changed",
+		render: (brand) =>
+			renderPasskeyChanged({
+				brand,
+				change: "added",
+				changedAt: AT,
+				name: NAME,
+				securityUrl: SECURITY,
+			}),
 	},
 	{
 		actionUrl: SECURITY,

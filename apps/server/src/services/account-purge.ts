@@ -180,6 +180,8 @@ export async function purgeAccount(
 		await Promise.all([
 			db.collection("session").deleteMany({ userId: id }),
 			db.collection("account").deleteMany({ userId: id }),
+			db.collection("passkey").deleteMany({ userId: id }),
+			db.collection("twoFactor").deleteMany({ userId: id }),
 			db.collection("apikey").deleteMany({ userId }),
 			db.collection("apikey").deleteMany({ referenceId: userId }),
 			db.collection("user").deleteOne({ _id: id }),

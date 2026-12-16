@@ -23,6 +23,7 @@ import {
 	AUTH_QUIET_LINK,
 	AuthShell,
 } from "./auth/auth-shell";
+import { PasskeySignInButton } from "./auth/passkey-sign-in-button";
 import { VerifyEmailNotice } from "./auth/verify-email-notice";
 import { AuthField, FormError } from "./auth-field";
 
@@ -106,6 +107,10 @@ export default function SignInForm({
 		},
 		[form]
 	);
+	const onPasskeySignIn = useCallback(() => {
+		router.push(redirectTo);
+		toast.success("Signed in");
+	}, [redirectTo, router]);
 	const onBackToForm = useCallback(() => setVerifyEmail(null), []);
 
 	if (verifyEmail) {
@@ -179,6 +184,10 @@ export default function SignInForm({
 						</Button>
 					)}
 				</form.Subscribe>
+				<PasskeySignInButton
+					onError={setFormError}
+					onSignedIn={onPasskeySignIn}
+				/>
 			</form>
 		</AuthShell>
 	);

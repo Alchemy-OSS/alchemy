@@ -96,12 +96,13 @@ const AUTH_TTL_INDEXES = [
 
 /**
  * v6 L8: lookups by user on Better Auth collections (the sessions list and
- * the `twoFactor` plugin's per-user row), created on the raw collections
+ * the `twoFactor` and `passkey` plugins' rows), created on the raw collections
  * like the TTL indexes above.
  */
 const AUTH_USER_INDEXES = [
 	{ collection: "session", name: "userId_1" },
 	{ collection: "twoFactor", name: "userId_1" },
+	{ collection: "passkey", name: "userId_1" },
 ] as const;
 
 const IGNORED_DROP_ERRORS = new Set(["IndexNotFound", "NamespaceNotFound"]);
