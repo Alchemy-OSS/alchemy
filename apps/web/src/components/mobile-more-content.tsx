@@ -2,7 +2,6 @@
 
 import { GITHUB_URL } from "@alchemy/shared/github";
 import { cn } from "@alchemy/ui/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
 import {
 	BookOpen,
 	CreditCard,
@@ -21,13 +20,14 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useCallback } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { type MobileBarMode, signInHref } from "@/lib/mobile-bar";
 import { routes } from "@/lib/routes";
+import { useSignOut } from "@/lib/sign-out";
 import { DOCS_URL } from "@/lib/site";
 import { useAccount, useBillingEnabled, useFeatures } from "@/lib/use-billing";
 
@@ -48,9 +48,7 @@ export function MoreContent({
 	githubStars: number | null;
 	mode: MobileBarMode;
 }) {
-	const router = useRouter();
 	const pathname = usePathname();
-	const queryClient = useQueryClient();
 	const { data: session } = authClient.useSession();
 	const billingEnabled = useBillingEnabled();
 	const account = useAccount(Boolean(session));
@@ -69,16 +67,7 @@ export function MoreContent({
 		}
 	}, []);
 
-	const signOut = useCallback(() => {
-		authClient.signOut({
-			fetchOptions: {
-				onSuccess: () => {
-					queryClient.clear();
-					router.push(routes.home);
-				},
-			},
-		});
-	}, [queryClient, router]);
+	const signOut = useSignOut();
 
 	return (
 		<div className="px-2">

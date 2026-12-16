@@ -11,8 +11,11 @@ import {
 	webPort,
 } from "./config";
 
-/** Emails in this list may open /admin in the e2e stack. */
-export const E2E_ADMIN_EMAIL = "e2e-admin@example.com";
+/** Operators of the e2e stack: the flow walk signs one up per width. */
+export const E2E_ADMIN_EMAILS = {
+	desktop: "e2e-admin-desktop@example.com",
+	phone: "e2e-admin-phone@example.com",
+} as const;
 
 const ENV_KEY = /^([A-Z][A-Z0-9_]*)=/;
 
@@ -64,7 +67,7 @@ export function apiValues(input: {
 	repoRoot: string;
 }): Record<string, string> {
 	return {
-		ADMIN_EMAILS: E2E_ADMIN_EMAIL,
+		ADMIN_EMAILS: Object.values(E2E_ADMIN_EMAILS).join(","),
 		ADMIN_TOKEN: secret(),
 		AGENT_LOG_LEVEL: "info",
 		BETTER_AUTH_SECRET: secret(),

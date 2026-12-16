@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import type { BackupRecordDto } from "@alchemy/shared/backups-offsite";
 import { stripAnsi } from "./ansi";
 import {
+	addCreatedBackup,
 	backupActions,
 	LEGACY_OFFSITE_SUMMARY,
 	mergeBackupRecord,
@@ -106,6 +107,16 @@ describe("backups (F2)", () => {
 		expect(deleted.next?.backups.map((b) => b.id)).toEqual(["b"]);
 		expect(deleted.next?.offsite.slotsUsed).toBe(0);
 		expect(mergeBackupRecord(undefined, uploaded).next).toBeUndefined();
+	});
+
+	test("the answer to a create never undoes a newer live record", () => {
+		const empty = { agentOnline: true, backups: [], offsite: OFFSITE_ON };
+		const creating = record({ id: "a", status: "creating" });
+		const added = addCreatedBackup(empty, creating);
+		expect(added?.backups.map((b) => b.status)).toEqual(["creating"]);
+		const done = mergeBackupRecord(added, record({ id: "a" })).next;
+		expect(addCreatedBackup(done, creating)).toBe(done);
+		expect(addCreatedBackup(undefined, creating)).toBeUndefined();
 	});
 
 	test("local backup frames keep the offsite copy", () => {

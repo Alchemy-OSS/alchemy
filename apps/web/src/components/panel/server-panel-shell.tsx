@@ -26,6 +26,7 @@ import {
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { TRANSITIONAL_STATUSES } from "@/lib/server-status";
+import { isSigningOut, useSignOutEnded } from "@/lib/sign-out";
 import { forgetSignedIn } from "@/lib/signed-in-hint";
 import { EulaBanner } from "./eula-banner";
 import { PanelNavigationProvider } from "./navigation-guard";
@@ -182,8 +183,9 @@ export function ServerPanelShell({
 
 	// The panel has no separate sign-in check in front of it: the server
 	// request is the check, and a 401 sends the visitor to sign in and back.
+	useSignOutEnded();
 	useEffect(() => {
-		if (fatal === 401) {
+		if (fatal === 401 && !isSigningOut()) {
 			forgetSignedIn();
 			router.replace(
 				routes.login(`${window.location.pathname}${window.location.search}`)

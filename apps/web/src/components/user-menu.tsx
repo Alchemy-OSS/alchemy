@@ -10,7 +10,6 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@alchemy/ui/components/dropdown-menu";
-import { useQueryClient } from "@tanstack/react-query";
 import {
 	CreditCard,
 	FileDown,
@@ -23,14 +22,14 @@ import {
 	ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useCallback } from "react";
 import { SkeletonBox } from "skullet/react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { routes } from "@/lib/routes";
-import { forgetSignedIn } from "@/lib/signed-in-hint";
+import { useSignOut } from "@/lib/sign-out";
 import { useAccount, useBillingEnabled, useFeatures } from "@/lib/use-billing";
 import { useSessionLikely } from "@/lib/use-session-likely";
 
@@ -43,9 +42,7 @@ const AUTH_ROUTES = [
 ] as const;
 
 export default function UserMenu() {
-	const router = useRouter();
 	const pathname = usePathname();
-	const queryClient = useQueryClient();
 	const { data: session, isPending } = authClient.useSession();
 	const billingEnabled = useBillingEnabled();
 	const account = useAccount(useSessionLikely());
@@ -62,17 +59,7 @@ export default function UserMenu() {
 		}
 	}, []);
 
-	const signOut = useCallback(() => {
-		authClient.signOut({
-			fetchOptions: {
-				onSuccess: () => {
-					queryClient.clear();
-					forgetSignedIn();
-					router.push(routes.home);
-				},
-			},
-		});
-	}, [queryClient, router]);
+	const signOut = useSignOut();
 
 	if (isPending) {
 		return <SkeletonBox height={32} radius="50%" width={32} />;

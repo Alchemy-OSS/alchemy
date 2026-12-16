@@ -33,7 +33,9 @@ test("forgot password: mailed link, new password, old sessions revoked", async (
 
 	await test.step("the sign-in form links to the forgot-password page", async () => {
 		await resetPage.goto("/login");
-		await resetPage.getByRole("link", { name: /forgot password/i }).click();
+		await resetPage
+			.getByRole("link", { name: /forgot your password/i })
+			.click();
 		await expect(resetPage).toHaveURL(
 			new RegExp(`${FORGOT_PASSWORD_PATH}(\\?|$)`)
 		);

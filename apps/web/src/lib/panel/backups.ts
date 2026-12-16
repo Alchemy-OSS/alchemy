@@ -173,6 +173,19 @@ export function mergeBackupRecord(
 	};
 }
 
+/**
+ * The answer to "create a backup". A small backup can be done before the
+ * answer arrives, so a record the live frames already brought in is newer and
+ * stays.
+ */
+export function addCreatedBackup(
+	prev: BackupsResponse | undefined,
+	record: BackupRecordDto
+): BackupsResponse | undefined {
+	const { found, next } = mergeBackupRecord(prev, record);
+	return found ? prev : next;
+}
+
 /** Apply a v2 `backup` frame (local progress) without losing offsite info. */
 export function mergeLocalBackup(
 	prev: BackupsResponse | undefined,

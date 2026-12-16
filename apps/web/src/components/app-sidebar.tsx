@@ -9,7 +9,6 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@alchemy/ui/components/dropdown-menu";
-import { useQueryClient } from "@tanstack/react-query";
 import {
 	Blocks,
 	BookOpen,
@@ -35,7 +34,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useCallback } from "react";
 import { toast } from "sonner";
@@ -44,6 +43,7 @@ import { useComplimentaryOptions } from "@/lib/admin-servers";
 import { authClient } from "@/lib/auth-client";
 import { PRIORITY_SUPPORT_RELEASED } from "@/lib/priority-support";
 import { routes } from "@/lib/routes";
+import { useSignOut } from "@/lib/sign-out";
 import { DOCS_URL } from "@/lib/site";
 import { useAccount, useBillingEnabled, useFeatures } from "@/lib/use-billing";
 
@@ -143,21 +143,10 @@ function ThemeItem({
 
 /** Name and email at the foot of the column; opens the account menu. */
 function AccountButton() {
-	const router = useRouter();
-	const queryClient = useQueryClient();
 	const { data: session } = authClient.useSession();
 	const { setTheme, theme } = useTheme();
 
-	const signOut = useCallback(() => {
-		authClient.signOut({
-			fetchOptions: {
-				onSuccess: () => {
-					queryClient.clear();
-					router.push(routes.home);
-				},
-			},
-		});
-	}, [queryClient, router]);
+	const signOut = useSignOut();
 
 	if (!session) {
 		return null;

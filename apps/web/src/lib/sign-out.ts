@@ -1,0 +1,54 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect } from "react";
+import { toast } from "sonner";
+
+import { authClient } from "@/lib/auth-client";
+import { routes } from "@/lib/routes";
+import { forgetSignedIn } from "@/lib/signed-in-hint";
+
+const SIGN_OUT_ERROR = "Could not sign you out. Please try again.";
+
+/**
+ * Signing out on purpose ends on the home page. Pages that need a session
+ * send a visitor without one to sign in, and they notice the missing session
+ * before the home page has loaded, so they ask here first.
+ */
+let leaving = false;
+
+export function isSigningOut(): boolean {
+	return leaving;
+}
+
+/**
+ * For a page that sends visitors without a session to sign in: opening one
+ * ends the last sign-out, so coming back after it does ask to sign in. Call
+ * it before the effect that redirects.
+ */
+export function useSignOutEnded(): void {
+	useEffect(() => {
+		leaving = false;
+	}, []);
+}
+
+/** Sign out of this browser, then show the home page. */
+export function useSignOut(): () => Promise<void> {
+	const queryClient = useQueryClient();
+	const router = useRouter();
+	return useCallback(async () => {
+		leaving = true;
+		try {
+			const { error } = await authClient.signOut();
+			if (error) {
+				throw new Error(error.message);
+			}
+		} catch {
+			leaving = false;
+			toast.error(SIGN_OUT_ERROR);
+			return;
+		}
+		queryClient.clear();
+		forgetSignedIn();
+		router.push(routes.home);
+	}, [queryClient, router]);
+}

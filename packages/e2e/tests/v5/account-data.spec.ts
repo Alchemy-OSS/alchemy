@@ -8,6 +8,7 @@ import { AccountExportDtoSchema } from "@alchemy/shared/api";
 import { expect } from "@playwright/test";
 
 import { test } from "../../src/fixtures";
+import { OPEN_LOCATION } from "../../src/lib/locations";
 import { isGone, waitForServer } from "../../src/lib/servers";
 
 const DAY_MS = 86_400_000;
@@ -68,7 +69,7 @@ test("account deletion: typed email, grace period, server teardown, cancel", asy
 		const refused = await api.post("/api/servers", {
 			acceptEula: true,
 			gameId: "minecraft-java",
-			location: "fsn1",
+			location: OPEN_LOCATION,
 			name: "e2e-after-delete",
 			planId: "spark",
 		});

@@ -75,7 +75,7 @@ async function addWebhook(page: Page, url: string): Promise<string> {
 	await page.getByRole("button", { name: "Add channel" }).first().click();
 	const dialog = page.getByRole("dialog");
 	await dialog.getByText("Webhook", { exact: true }).click();
-	await dialog.getByLabel("HTTPS endpoint").fill(url);
+	await dialog.getByLabel("Webhook URL").fill(url);
 	await dialog.getByLabel(/Label/).fill("e2e hook");
 	await dialog.getByRole("button", { name: "Add channel" }).click();
 	const secretDialog = page

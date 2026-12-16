@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { PHONE } from "./src/lib/phone";
 import { MAIL_SINK_URL, WEB_URL } from "./src/stack/config";
 
 const CI = Boolean(process.env.CI);
@@ -17,7 +18,8 @@ const STACK_BOOT_TIMEOUT_MS = 600_000;
  * `v6` covers password reset, 2FA, sessions, the audit log, Slack channels,
  * the status page and the docs links; `v7` covers crash incidents (banner,
  * Crashes list, explain), schedule templates, console search and log
- * download, and file search.
+ * download, and file search; the `flows-` projects walk every page a person
+ * can reach, the same way on a 1440 desktop and a 390 phone.
  */
 export default defineConfig({
 	expect: { timeout: 15_000 },
@@ -58,6 +60,19 @@ export default defineConfig({
 				acceptDownloads: true,
 				viewport: { height: 900, width: 1440 },
 			},
+		},
+		{
+			name: "flows-desktop",
+			testDir: "tests/flows",
+			use: {
+				...devices["Desktop Chrome"],
+				viewport: { height: 900, width: 1440 },
+			},
+		},
+		{
+			name: "flows-phone",
+			testDir: "tests/flows",
+			use: PHONE,
 		},
 	],
 	reporter: CI

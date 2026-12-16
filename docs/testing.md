@@ -6,11 +6,10 @@ which checks gate a merge. CI runs everything below in
 lint and drift checks, build, coverage) and
 [`.github/workflows/e2e.yml`](../.github/workflows/e2e.yml) (Playwright).
 
-## Local verification while GitHub Actions is blocked
+## Checks before a merge
 
-The account's GitHub billing problem stops every workflow from running, so
-since v7 **every check is run locally before a merge**. Do not dispatch
-workflows. On one machine, from the repository root:
+CI runs on every push, but a change is checked before it lands. On one
+machine, from the repository root:
 
 ```bash
 bun install && bun run setup                 # once: .env files, mongod binary
@@ -20,7 +19,7 @@ bun scripts/check-env-docs.ts                # env vars documented (M14)
 bun run check-types                          # every package
 bun run test                                 # the gate: every unit suite, Mongo suites in full, 0 skipped
 bun run coverage                             # four suites + floors table
-bun run --cwd packages/e2e e2e               # Playwright (core, v5, v6, v7)
+bun run --cwd packages/e2e e2e               # Playwright (every project)
 ```
 
 `bun run test` is the merge gate for unit tests (see "The gate" below): it
@@ -170,6 +169,7 @@ running stack is reused, so specs can be iterated quickly:
 cd packages/e2e
 bun run stack                    # terminal 1: boot and keep running
 bun run e2e:v6                   # terminal 2: one project (core, v5, v6, v7)
+bun run e2e --project=flows-phone # or any project by its name
 bun run e2e                      # every project
 ```
 
@@ -213,6 +213,26 @@ specs.
   templates ("Daily restart with warnings" lists its next run), console
   search (Ctrl/Cmd+F) and "Download log", and file search (by name, then
   by content opening the editor). Helpers: `src/lib/v7.ts`.
+- `flows-desktop` and `flows-phone`: the same walk (`tests/flows`) at
+  1440x900 and on a 390x844 touch screen. It opens the public pages, sign
+  in and out, the deploy wizard, every section of the server panel from its
+  own navigation, the account pages and the operator pages.
+  `expectHealthyPage` (`src/lib/flow-page.ts`) asks the same of each page:
+  a heading, no error screen, no sideways scroll, no browser error. It also
+  saves a screenshot in the test's folder under `test-results`.
+  `expectBottomDrawer` checks that a phone's menus and dialogs are drawers
+  of about half the screen.
+
+The suite creates servers in `OPEN_LOCATION` (`src/lib/locations.ts`), the
+product's own default, so it follows the region that is open for sale.
+
+### Node loads the specs
+
+Playwright loads the specs, and what they import from `@alchemy/shared`,
+under Node. Everything else here runs under Bun, which accepts more: a JSON
+import without `with { type: "json" }` works in Bun and stops Node. The unit
+test `src/ci/playwright-loads.test.ts` lists every spec under Node on each
+push, so such an import fails there and not in the nightly run.
 
 ### Production build (as e2e.yml runs it)
 

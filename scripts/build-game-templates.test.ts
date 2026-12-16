@@ -93,8 +93,12 @@ describe("renderIndex", () => {
 			{ file: "7dtd.json", id: "7dtd" },
 			{ file: "css.json", id: "css" },
 		]);
-		expect(text).toContain('import file0 from "./7dtd.json";');
-		expect(text).toContain('import file1 from "./css.json";');
+		expect(text).toContain(
+			'import file0 from "./7dtd.json" with { type: "json" };'
+		);
+		expect(text).toContain(
+			'import file1 from "./css.json" with { type: "json" };'
+		);
 		expect(text).toContain(
 			'export const GAME_TEMPLATE_IDS = ["7dtd", "css"] as const;'
 		);

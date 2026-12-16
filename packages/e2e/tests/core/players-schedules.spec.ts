@@ -41,11 +41,9 @@ test("players: the list follows joins, op and kick reach the console", async ({
 		timeout: PLAYER_LIST_TIMEOUT_MS,
 	});
 
-	await page.getByRole("button", { name: "Actions for Steve" }).click();
-	await page.getByRole("menuitem", { name: "Make operator" }).click();
+	await page.getByRole("button", { name: "Make operator: Steve" }).click();
 
-	await page.getByRole("button", { name: "Actions for Alex" }).click();
-	await page.getByRole("menuitem", { name: "Kick" }).click();
+	await page.getByRole("button", { name: "Kick: Alex" }).click();
 	const dialog = page.getByRole("dialog");
 	await dialog.getByLabel("Reason (optional)").fill("e2e kick");
 	await dialog.getByRole("button", { name: "Kick" }).click();

@@ -109,7 +109,12 @@ export function renderIndex(
 	const imports = files
 		.map((entry, index) => ({ entry, index }))
 		.sort((a, b) => biomeOrder(a.entry.id, b.entry.id))
-		.map(({ entry, index }) => `import file${index} from "./${entry.file}";\n`)
+		.map(
+			({ entry, index }) =>
+				// The attribute is for Node (Playwright loads the specs there): it
+				// refuses a JSON module without one. Bun and the bundlers accept both.
+				`import file${index} from "./${entry.file}" with { type: "json" };\n`
+		)
 		.join("");
 	const ids = list(
 		"export const GAME_TEMPLATE_IDS = ",

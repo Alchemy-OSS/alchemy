@@ -4,6 +4,7 @@ import { test } from "../../src/fixtures";
 import { currentSession, newAccount } from "../../src/lib/accounts";
 import { VERIFY_LINK, waitForLink } from "../../src/lib/mail";
 import { deleteServer, isRunning, waitForServer } from "../../src/lib/servers";
+import { walkToConfigureStep } from "../../src/lib/wizard";
 
 const SERVER_PATH = /\/servers\/([^/?#]+)$/;
 
@@ -12,7 +13,7 @@ test("landing and pricing render for signed-out visitors", async ({ page }) => {
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 	await page.goto("/pricing");
 	await expect(
-		page.getByRole("heading", { level: 1, name: /One VM per server/ })
+		page.getByRole("heading", { level: 1, name: /One machine per server/ })
 	).toBeVisible();
 	await expect(page.getByText("Small").first()).toBeVisible();
 });
@@ -45,30 +46,7 @@ test("sign up in the UI, verify by email, deploy through the wizard until runnin
 
 	let serverId = "";
 	await test.step("deploy wizard: game, plan, region, configure", async () => {
-		await page.goto("/deploy");
-		await page
-			.getByRole("radio", { name: /Minecraft: Java/ })
-			.check({ force: true });
-		await page
-			.getByRole("button", { name: /Continue/ })
-			.first()
-			.click();
-		// By plan id: the trial card is also named "Small".
-		await page
-			.getByRole("radio")
-			.and(page.locator('[value="spark"]'))
-			.check({ force: true });
-		await page
-			.getByRole("button", { name: /Continue/ })
-			.first()
-			.click();
-		await page
-			.getByRole("radio", { name: /Falkenstein/ })
-			.check({ force: true });
-		await page
-			.getByRole("button", { name: /Continue/ })
-			.first()
-			.click();
+		await walkToConfigureStep(page);
 		await page.getByLabel("Server name").fill("e2e-survival");
 		// v5 B7: Minecraft servers need the EULA accepted.
 		await page

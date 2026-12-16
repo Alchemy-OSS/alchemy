@@ -4,6 +4,7 @@ import { ObjectId } from "mongodb";
 
 import { test } from "../../src/fixtures";
 import { withDb } from "../../src/lib/db";
+import { OPEN_LOCATION } from "../../src/lib/locations";
 
 test("without the static IP add-on: no auto-wake, and the address may change", async ({
 	api,
@@ -97,7 +98,7 @@ test("trial servers never get a static IP", async ({
 	const refused = await api.post("/api/servers", {
 		acceptEula: true,
 		gameId: "minecraft-java",
-		location: "fsn1",
+		location: OPEN_LOCATION,
 		name: "e2e-trial-static",
 		planId: "spark",
 		staticIp: true,

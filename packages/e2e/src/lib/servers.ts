@@ -6,6 +6,7 @@ import {
 import { expect } from "@playwright/test";
 
 import type { Api } from "./api";
+import { OPEN_LOCATION } from "./locations";
 
 /** Provisioning a local agent + fake game; generous for cold CI runners. */
 export const PROVISION_TIMEOUT_MS = 120_000;
@@ -35,7 +36,7 @@ export async function createServer(
 	const input = {
 		acceptEula: true,
 		gameId,
-		location: "fsn1",
+		location: OPEN_LOCATION,
 		name: `e2e-${Date.now().toString(36)}`,
 		planId: "spark",
 		...options,

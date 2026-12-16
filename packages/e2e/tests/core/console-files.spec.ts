@@ -97,12 +97,11 @@ test("file manager: folder, editor save, upload, rename, download, delete", asyn
 	});
 
 	await test.step("rename", async () => {
-		await rowAction(page, "upload-me.txt", "Rename…");
-		await page.getByRole("dialog").getByRole("textbox").fill("renamed.txt");
-		await page
-			.getByRole("dialog")
-			.getByRole("button", { name: /Rename/ })
-			.click();
+		await rowAction(page, "upload-me.txt", "Rename");
+		// The name becomes a field in its own row; Enter saves it.
+		const name = page.getByLabel("New name for upload-me.txt");
+		await name.fill("renamed.txt");
+		await name.press("Enter");
 		await expect(
 			page.getByRole("row", { name: /renamed\.txt/ }).first()
 		).toBeVisible();

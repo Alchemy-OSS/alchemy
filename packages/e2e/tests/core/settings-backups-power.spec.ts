@@ -77,7 +77,7 @@ test("backups: create, then restore brings the files back", async ({
 
 	await writeNotes(api, server.id, "CHANGED AFTER BACKUP");
 	await row.getByRole("button", { name: /Restore/ }).click();
-	await page.getByRole("button", { name: /Restore & restart/ }).click();
+	await page.getByRole("button", { name: "Restore and restart" }).click();
 	await expect(page.getByText(/Restoring/).first()).toBeVisible();
 	await waitForServer(api, server.id, isRunning, "running after restore");
 	await expect
@@ -88,7 +88,7 @@ test("backups: create, then restore brings the files back", async ({
 		.toBe("STATE AT BACKUP TIME");
 });
 
-test("power: hibernate from the menu, wake keeps the files", async ({
+test("power: sleep from the menu, wake keeps the files", async ({
 	api,
 	page,
 	server,
@@ -97,12 +97,12 @@ test("power: hibernate from the menu, wake keeps the files", async ({
 	await writeNotes(api, server.id, "survives hibernation");
 	await page.goto(serverUrl);
 	await page.getByRole("button", { name: "More power actions" }).click();
-	await page.getByRole("menuitem", { name: /Hibernate/ }).click();
+	await page.getByRole("menuitem", { name: /^Sleep/ }).click();
 	await page
 		.getByRole("alertdialog")
-		.getByRole("button", { name: "Hibernate" })
+		.getByRole("button", { name: "Sleep" })
 		.click();
-	await waitForServer(api, server.id, isHibernated, "hibernated");
+	await waitForServer(api, server.id, isHibernated, "asleep");
 	const wake = page.getByRole("button", { name: /Wake server/ });
 	await expect(wake).toBeVisible({ timeout: 30_000 });
 	await wake.click();

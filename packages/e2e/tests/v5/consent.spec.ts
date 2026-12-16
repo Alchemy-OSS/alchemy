@@ -5,6 +5,7 @@ import { expect } from "@playwright/test";
 import { test } from "../../src/fixtures";
 import { clientIpHeaders, newAccount } from "../../src/lib/accounts";
 import { updateUser } from "../../src/lib/db";
+import { OPEN_LOCATION } from "../../src/lib/locations";
 import { createServer } from "../../src/lib/servers";
 
 const OUTDATED_VERSION = "2020-01-01";
@@ -71,7 +72,7 @@ test("an outdated consent blocks creates until the user re-consents in the modal
 	const refused = await api.post("/api/servers", {
 		acceptEula: true,
 		gameId: "minecraft-java",
-		location: "fsn1",
+		location: OPEN_LOCATION,
 		name: "e2e-no-consent",
 		planId: "spark",
 	});

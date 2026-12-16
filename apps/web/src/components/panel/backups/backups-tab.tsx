@@ -66,6 +66,7 @@ import { api } from "@/lib/api";
 import { type PaletteCommand, paletteStore } from "@/lib/command-palette";
 import { errorMessage } from "@/lib/errors";
 import {
+	addCreatedBackup,
 	backupActions,
 	isBackupInFlight,
 	LOCATION_LABELS,
@@ -372,9 +373,8 @@ function CreateBackupForm({
 		onError: (error) => toast.error(`Backup failed: ${errorMessage(error)}`),
 		onSuccess: (record, input) => {
 			if (record) {
-				queryClient.setQueryData<BackupsResponse>(
-					key,
-					(prev) => mergeBackupRecord(prev, record).next
+				queryClient.setQueryData<BackupsResponse>(key, (prev) =>
+					addCreatedBackup(prev, record)
 				);
 			} else {
 				queryClient.invalidateQueries({ queryKey: key });

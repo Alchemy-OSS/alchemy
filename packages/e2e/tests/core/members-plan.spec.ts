@@ -60,7 +60,7 @@ test("members: invite a viewer who accepts and only gets read access", async ({
 	await memberContext.close();
 });
 
-test("plan change spark -> ember completes and the panel shows Ember", async ({
+test("plan change Small -> Medium completes and the panel shows Medium", async ({
 	api,
 	page,
 	server,
@@ -69,10 +69,10 @@ test("plan change spark -> ember completes and the panel shows Ember", async ({
 	test.setTimeout(PLAN_CHANGE_TIMEOUT_MS + 60_000);
 	await page.goto(`${serverUrl}/settings`);
 	await page
-		.getByRole("button", { name: /^Ember/ })
+		.getByRole("button", { name: /^Medium/ })
 		.first()
 		.click();
-	await page.getByRole("button", { name: "Change to Ember" }).click();
+	await page.getByRole("button", { name: "Change to Medium" }).click();
 	await page
 		.getByRole("alertdialog")
 		.getByRole("button", { name: "Change plan" })
@@ -81,9 +81,9 @@ test("plan change spark -> ember completes and the panel shows Ember", async ({
 		api,
 		server.id,
 		(s) => isRunning(s) && s?.planId === "ember" && !s.pendingPlanId,
-		"running on Ember",
+		"running on Medium",
 		PLAN_CHANGE_TIMEOUT_MS
 	);
 	await page.reload();
-	await expect(page.getByText(/You're on Ember/)).toBeVisible();
+	await expect(page.getByText(/You're on Medium\./)).toBeVisible();
 });

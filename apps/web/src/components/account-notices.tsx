@@ -15,7 +15,7 @@ import { cn } from "@alchemy/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, ScrollText, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -32,7 +32,7 @@ import { authClient } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
-import { forgetSignedIn } from "@/lib/signed-in-hint";
+import { useSignOut } from "@/lib/sign-out";
 import { useAccount } from "@/lib/use-billing";
 import { useSessionLikely } from "@/lib/use-session-likely";
 
@@ -295,7 +295,6 @@ function ConsentDialog({
 	onDismiss: () => void;
 }) {
 	const id = useId();
-	const router = useRouter();
 	const queryClient = useQueryClient();
 	const [checked, setChecked] = useState(false);
 	const accept = useMutation({
@@ -308,17 +307,7 @@ function ConsentDialog({
 		},
 	});
 	const onAccept = useCallback(() => accept.mutate(), [accept]);
-	const signOut = useCallback(() => {
-		authClient.signOut({
-			fetchOptions: {
-				onSuccess: () => {
-					queryClient.clear();
-					forgetSignedIn();
-					router.push(routes.home);
-				},
-			},
-		});
-	}, [queryClient, router]);
+	const signOut = useSignOut();
 	// Dismissing only defers: creating or paying still needs consent (403
 	// consent_required), and a banner stays until the user accepts.
 	const onOpenChange = useCallback(

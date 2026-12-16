@@ -84,14 +84,15 @@ type OpenSheet = "games" | "more" | null;
  * sits a fixed fade into the page colour, as on jiaweing.com. The page colour
  * is solid behind the icons and labels (64px plus the phone's safe area), so
  * text scrolling under the bar never shows through them, and fades out over
- * the 76px above. It hides while the deploy wizard stacks its own bar on top,
- * so it never covers that.
+ * the 76px above. While the deploy wizard stacks its own bar on top, it is
+ * only as tall as this bar, so it never covers that one.
  */
 function BarFade() {
 	return (
 		<div
 			aria-hidden="true"
-			className="pointer-events-none fixed inset-x-0 bottom-0 z-39 select-none md:hidden print:hidden [html:has([data-mobile-deploy-bar])_&]:hidden"
+			className="pointer-events-none fixed inset-x-0 bottom-0 z-39 select-none md:hidden print:hidden [html:has([data-mobile-deploy-bar])_&]:h-(--mobile-bar-height)!"
+			data-mobile-bar-fade=""
 			style={{
 				background:
 					"linear-gradient(to top, var(--background) calc(64px + env(safe-area-inset-bottom)), transparent)",

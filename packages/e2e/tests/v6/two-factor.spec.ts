@@ -120,10 +120,10 @@ test("2FA: the one-time backup codes cannot be dismissed by accident", async ({
 	await dialog.getByRole("button", { exact: true, name: "Continue" }).click();
 
 	await dialog.getByText("Can't scan it? Enter this key instead").click();
-	const key = (await dialog.locator("details code").innerText()).replace(
-		/\s+/g,
-		""
-	);
+	const shownKey = dialog.locator("details code");
+	// The key has no text to read until the disclosure has opened.
+	await expect(shownKey).toBeVisible();
+	const key = (await shownKey.innerText()).replace(/\s+/g, "");
 	const params = parseTotpUri(`otpauth://totp/e2e?secret=${key}`);
 	await dialog
 		.getByLabel("Authentication code", { exact: true })

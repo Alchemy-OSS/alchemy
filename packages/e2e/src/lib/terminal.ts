@@ -2,7 +2,10 @@ import { expect, type Page } from "@playwright/test";
 
 const TERMINAL_TIMEOUT_MS = 30_000;
 
-/** Text rendered by the xterm.js console (rows, else its accessibility tree). */
+/**
+ * Text of the console: the rows of xterm.js, else its accessibility tree, else
+ * the plain log that phones show in its place.
+ */
 export function terminalText(page: Page): Promise<string> {
 	return page.evaluate(() => {
 		const rows = document.querySelector(".xterm-rows");
@@ -10,7 +13,8 @@ export function terminalText(page: Page): Promise<string> {
 			return rows.textContent ?? "";
 		}
 		const tree = document.querySelector(".xterm-accessibility-tree");
-		return tree?.textContent ?? "";
+		const log = document.querySelector('[role="log"]');
+		return (tree ?? log)?.textContent ?? "";
 	});
 }
 

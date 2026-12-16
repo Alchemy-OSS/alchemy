@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import Loader from "@/components/loader";
 import { authClient } from "@/lib/auth-client";
 import { routes } from "@/lib/routes";
+import { isSigningOut, useSignOutEnded } from "@/lib/sign-out";
 import {
 	forgetSignedIn,
 	guardShowsPage,
@@ -28,13 +29,14 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 	const searchParams = useSearchParams();
 	const signedIn = Boolean(session);
 
+	useSignOutEnded();
 	useEffect(() => {
 		if (isPending) {
 			return;
 		}
 		if (signedIn) {
 			writeSignedInHint(true);
-		} else {
+		} else if (!isSigningOut()) {
 			forgetSignedIn();
 			const qs = searchParams.toString();
 			router.replace(routes.login(qs ? `${pathname}?${qs}` : pathname));

@@ -13,7 +13,7 @@ import { TableHead } from "@alchemy/ui/components/table";
 import { cn } from "@alchemy/ui/lib/utils";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { errorMessage } from "@/lib/errors";
 import {
@@ -42,14 +42,19 @@ export function PlayerAvatar({
 	player: Player;
 }) {
 	const url = avatarUrl(gameId, player);
-	if (url) {
+	// A picture that does not load leaves the letter, not a broken image.
+	const [failedUrl, setFailedUrl] = useState<string | null>(null);
+	const onError = useCallback(() => setFailedUrl(url), [url]);
+	if (url && url !== failedUrl) {
 		return (
 			// biome-ignore lint/performance/noImgElement: mc-heads.net isn't a configured next/image host; 24px avatars don't need optimization.
+			// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError only notices that the picture did not load.
 			<img
 				alt={`${player.name}'s avatar`}
 				className="size-6 shrink-0 rounded-[6px] [image-rendering:pixelated]"
 				height={24}
 				loading="lazy"
+				onError={onError}
 				src={url}
 				width={24}
 			/>

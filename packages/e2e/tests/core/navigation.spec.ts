@@ -1,22 +1,12 @@
 import { expect, type Page } from "@playwright/test";
 
 import { test } from "../../src/fixtures";
+import { horizontalOverflow } from "../../src/lib/flow-page";
+import { PHONE } from "../../src/lib/phone";
 import { WEB_URL } from "../../src/stack/config";
 
 const MAX_TABS = 80;
-const MOBILE = {
-	deviceScaleFactor: 2,
-	hasTouch: true,
-	isMobile: true,
-	viewport: { height: 844, width: 390 },
-};
 const PANEL_TABS = ["", "console", "files", "backups", "activity", "settings"];
-
-function horizontalOverflow(page: Page): Promise<number> {
-	return page.evaluate(
-		() => document.documentElement.scrollWidth - window.innerWidth
-	);
-}
 
 function focusedText(page: Page): Promise<string> {
 	return page.evaluate(() => {
@@ -79,7 +69,7 @@ test("mobile: landing, dashboard and panel tabs never scroll sideways", async ({
 	server,
 }) => {
 	const mobile = await browser.newContext({
-		...MOBILE,
+		...PHONE,
 		storageState: await context.storageState(),
 	});
 	const page = await mobile.newPage();

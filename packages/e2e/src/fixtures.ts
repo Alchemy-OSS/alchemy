@@ -16,21 +16,21 @@ export interface E2eFixtures {
 	account: Account;
 	/** JSON API client sharing the browser context's cookies. */
 	api: Api;
+	/** Errors the test's page raised or logged so far. */
+	problems: string[];
 	/** A running Minecraft (fake game) server owned by `account`, deleted afterwards. */
 	server: GameServerDto;
 	/** `${WEB_URL}/servers/<server id>`. */
 	serverUrl: string;
 }
 
-function attachDiagnostics(page: Page): string[] {
-	const problems: string[] = [];
+function attachDiagnostics(page: Page, problems: string[]): void {
 	page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
 	page.on("console", (message) => {
 		if (message.type() === "error") {
 			problems.push(`console: ${message.text().slice(0, 400)}`);
 		}
 	});
-	return problems;
 }
 
 /**
@@ -46,8 +46,8 @@ export const test = base.extend<E2eFixtures>({
 	api: async ({ context }, use) => {
 		await use(new Api(context.request));
 	},
-	page: async ({ page }, use, testInfo) => {
-		const problems = attachDiagnostics(page);
+	page: async ({ page, problems }, use, testInfo) => {
+		attachDiagnostics(page, problems);
 		await use(page);
 		if (testInfo.status !== testInfo.expectedStatus && problems.length > 0) {
 			await testInfo.attach("browser-errors", {
@@ -55,6 +55,9 @@ export const test = base.extend<E2eFixtures>({
 				contentType: "text/plain",
 			});
 		}
+	},
+	problems: async ({ context: _context }, use) => {
+		await use([]);
 	},
 	server: async ({ account: _account, api }, use) => {
 		const created = await createServer(api);
