@@ -2,10 +2,8 @@
 
 import type { GameServerDto } from "@alchemy/shared/api";
 import { getGame } from "@alchemy/shared/games";
-import { serverAccess } from "@alchemy/shared/permissions";
 import { formatCents, LOCATIONS } from "@alchemy/shared/plans";
 import type { Stats } from "@alchemy/shared/protocol";
-import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
 import { Checkbox } from "@alchemy/ui/components/checkbox";
 import { cn } from "@alchemy/ui/lib/utils";
@@ -20,10 +18,6 @@ import { INLINE_FLAG, LocationFlag } from "@/components/location-flag";
 import { ServerStatusBadge } from "@/components/server-status-badge";
 import { useIsSample } from "@/components/skullet";
 import {
-	complimentaryBadgeText,
-	complimentaryPlace,
-} from "@/lib/admin-servers";
-import {
 	memoryUseText,
 	nextSort,
 	playersText,
@@ -34,10 +28,10 @@ import { formatMemory, formatRate } from "@/lib/format";
 import { createHoverIntent, prefetchPanelTab } from "@/lib/panel/prefetch";
 import { serverPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
-import { formatFreeHours } from "@/lib/trial";
 
 import { CardFooterStatus } from "./card-footer-status";
 import { ServerActionsOrLink } from "./server-actions";
+import { CardBadges, ComplimentaryBadge, SharedBadge } from "./server-badges";
 
 /** What every server row or card needs to be selected, pinned and pointed at. */
 export interface ServerItemProps {
@@ -179,10 +173,12 @@ function PinButton({
 	server,
 	pinned,
 	onPin,
+	className,
 }: {
 	server: GameServerDto;
 	pinned: boolean;
 	onPin: (id: string) => void;
+	className?: string;
 }) {
 	const onClick = useCallback(() => onPin(server.id), [onPin, server.id]);
 	return (
@@ -193,7 +189,8 @@ function PinButton({
 				"relative z-10 -my-1 shrink-0 focus-visible:opacity-100",
 				pinned
 					? "text-foreground"
-					: "opacity-0 group-hover/item:opacity-100 [@media(hover:none)]:opacity-50"
+					: "opacity-0 group-hover/item:opacity-100 [@media(hover:none)]:opacity-50",
+				className
 			)}
 			onClick={onClick}
 			size="icon-xs"
@@ -318,79 +315,6 @@ export function ServerCard({
 	);
 }
 
-/**
- * Badges under the game name, on their own wrapping row so they never
- * truncate the game name (v5 fix for the trial card).
- */
-function CardBadges({ server }: { server: GameServerDto }) {
-	const shared = serverAccess(server).role === "member";
-	if (!(shared || server.trial || server.complimentary)) {
-		return null;
-	}
-	return (
-		<div className="mt-1 flex flex-wrap gap-1">
-			<SharedBadge server={server} />
-			<TrialBadge server={server} />
-			<ComplimentaryBadge server={server} />
-		</div>
-	);
-}
-
-/** An operator's complimentary server: where it runs, never billed. */
-function ComplimentaryBadge({
-	className,
-	server,
-}: {
-	className?: string;
-	server: GameServerDto;
-}) {
-	if (!server.complimentary) {
-		return null;
-	}
-	return (
-		<Badge
-			className={cn("shrink-0", className)}
-			title={`Complimentary, never billed: ${complimentaryPlace(server.complimentary)}, ${server.complimentary.size}`}
-			variant="outline"
-		>
-			<span className="truncate">
-				{complimentaryBadgeText(server.complimentary)}
-			</span>
-		</Badge>
-	);
-}
-
-/** Free trial hours left (v4 F10). */
-function TrialBadge({ server }: { server: GameServerDto }) {
-	if (!server.trial) {
-		return null;
-	}
-	return (
-		<Badge
-			title={`Free trial: ${formatFreeHours(server.trial.freeHoursRemaining)} of running time left`}
-			variant="outline"
-		>
-			Free · {formatFreeHours(server.trial.freeHoursRemaining)} left
-		</Badge>
-	);
-}
-
-/** "Shared" marker for servers the user is a member of, not the owner (F5). */
-function SharedBadge({ server }: { server: GameServerDto }) {
-	if (serverAccess(server).role !== "member") {
-		return null;
-	}
-	return (
-		<Badge
-			className="shrink-0"
-			title="Shared with you by the owner"
-			variant="secondary"
-		>
-			Shared
-		</Badge>
-	);
-}
-
 export function ServerRow({
 	server,
 	stats,
@@ -458,9 +382,20 @@ export function ServerRow({
 						>
 							<ServerLink
 								className={cn(
-									"max-w-full truncate font-medium after:absolute after:inset-0",
-									compact ? "text-[13px]" : "text-sm"
+									"truncate font-medium after:absolute after:inset-0",
+									// Narrow rows keep room for the pin next to the name.
+									compact
+										? "max-w-full text-[13px]"
+										: "@3xl:max-w-full max-w-[calc(100%-2rem)] text-sm"
 								)}
+								server={server}
+							/>
+							{/* Next to the name while narrow: after a long badge it
+							    would wrap to a line of its own and leave a gap. */}
+							<PinButton
+								className="@3xl:order-last"
+								onPin={onPin}
+								pinned={pinned}
 								server={server}
 							/>
 							<SharedBadge server={server} />
@@ -473,7 +408,6 @@ export function ServerRow({
 									{gameLabel}
 								</span>
 							) : null}
-							<PinButton onPin={onPin} pinned={pinned} server={server} />
 						</span>
 						{compact ? null : (
 							<>
@@ -506,7 +440,12 @@ export function ServerRow({
 					<ConnectAddress server={server} />
 				</div>
 				<div
-					className="order-2 @3xl:col-start-3 @3xl:row-start-1"
+					className={cn(
+						"order-2 @3xl:col-start-3 @3xl:row-start-1",
+						// The sleeping logo hangs 8px out to the left of its label:
+						// in a narrow row that is the whole gap to the badge.
+						server.status === "hibernated" && "@max-md:pl-2"
+					)}
 					title={compact ? (server.statusMessage ?? undefined) : undefined}
 				>
 					<ServerStatusBadge
