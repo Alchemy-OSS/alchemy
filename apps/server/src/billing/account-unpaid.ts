@@ -5,16 +5,17 @@ import { paymentRequired } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 
 /**
- * Security review (main d9902997, MEDIUM): an account with an unpaid usage
- * invoice could open a new usage subscription once its suspended servers
- * were deleted, because the suspension lives on the servers. The account
- * now carries its own "unpaid" flag: one open `UnpaidInvoice` row per
- * unpaid usage invoice, set when the payment fails (a usage subscription
- * goes past due, or Polar voids a usage order) and cleared only when that
- * invoice is paid (the order is paid, or Polar reports the past-due
- * subscription active again, which it does once all its open orders are
- * paid). `BillingService` refuses joining a usage subscription and every
- * checkout while the account has an open row.
+ * Security review (main d9902997, MEDIUM): an account with an unpaid
+ * invoice could open a new subscription once its suspended servers were
+ * deleted, because the suspension lives on the servers. The account now
+ * carries its own "unpaid" flag: one open `UnpaidInvoice` row per unpaid
+ * invoice, set when a payment fails (a server's plan subscription or the
+ * account's usage subscription goes past due, or Polar voids a usage
+ * order) and cleared only when that invoice is paid (the order is paid,
+ * or Polar reports the past-due subscription active again, which it does
+ * once all its open orders are paid). Joining a usage subscription,
+ * creating a paid server and every checkout are refused while the account
+ * has an open row.
  */
 
 const log = createLogger("billing.account-unpaid");
@@ -104,10 +105,10 @@ export async function assertAccountPaid(
 }
 
 /**
- * A usage subscription's payment failed (past due / unpaid): flag the
- * account. A late event of a subscription Polar already reports active
- * again (webhooks arrive out of order) does not; a failed lookup flags
- * (fail closed: the next active event clears it).
+ * A subscription's payment failed (past due / unpaid): flag the account.
+ * A late event of a subscription Polar already reports active again
+ * (webhooks arrive out of order) does not; a failed lookup flags (fail
+ * closed: the next active event clears it).
  */
 export async function flagPastDueSubscription(
 	deps: AccountUnpaidDeps,
@@ -132,6 +133,20 @@ export async function flagPastDueSubscription(
 		subscriptionId: input.subscriptionId,
 		userId: input.userId,
 	});
+}
+
+/**
+ * A failed payment (past due / unpaid) of a server's plan subscription or
+ * of the account's usage subscription: flag the server owner's account.
+ */
+export function flagFailedPayment(
+	deps: AccountUnpaidDeps,
+	owner: { userId: { toString: () => string } },
+	subscriptionId: string,
+	reason: string
+): Promise<void> {
+	const userId = owner.userId.toString();
+	return flagPastDueSubscription(deps, { reason, subscriptionId, userId });
 }
 
 /** A usage order Polar gave up on (voided unpaid): flag the account. */

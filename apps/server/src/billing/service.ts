@@ -22,7 +22,7 @@ import type { ServerStore } from "../services/server-store";
 import {
 	type AccountUnpaidDeps,
 	assertAccountPaid,
-	flagPastDueSubscription,
+	flagFailedPayment,
 	flagUnpaidOrder,
 	mongoUnpaidInvoices,
 	settlePaidOrder,
@@ -187,7 +187,7 @@ export class BillingService {
 	}
 
 	/** The account "unpaid" flag and the Polar client it checks against. */
-	private get unpaid(): AccountUnpaidDeps {
+	get unpaid(): AccountUnpaidDeps {
 		return {
 			invoices: this.options.unpaidInvoices ?? mongoUnpaidInvoices,
 			polar: this.options.polar,
@@ -829,14 +829,10 @@ export class BillingService {
 		if (!server) {
 			return;
 		}
-		// Security review: a failed usage payment flags the account itself,
-		// so deleting the suspended servers does not clear it.
-		if (paymentFailed && subscriptionId && server.billing?.mode === "usage") {
-			await flagPastDueSubscription(this.unpaid, {
-				reason,
-				subscriptionId,
-				userId: server.userId.toString(),
-			});
+		// Security review: a failed payment (plan or usage) flags the account
+		// itself, so deleting the suspended servers does not clear it.
+		if (paymentFailed && subscriptionId) {
+			await flagFailedPayment(this.unpaid, server, subscriptionId, reason);
 		}
 		// Money review #4: a lapsed usage subscription suspends every server
 		// of the account bound to it.

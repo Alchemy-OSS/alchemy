@@ -7,6 +7,7 @@ import {
 import { getPlan } from "@alchemy/shared/plans";
 import { Hono } from "hono";
 
+import { assertAccountPaid } from "../billing/account-unpaid";
 import { PolarPlanAddonPayments } from "../billing/plan-addon-polar";
 
 import { notFound } from "../lib/errors";
@@ -72,6 +73,7 @@ export function defaultPlanAddons(deps: AppDeps): {
 			planAddonOffered(deps.config, addonId, server),
 		payments: polar
 			? new PolarPlanAddonPayments({
+					invoices: deps.billing.unpaid.invoices,
 					polar,
 					products: deps.config.polarProducts,
 					successUrl: deps.config.polarSuccessUrl,
@@ -122,6 +124,8 @@ export function createPlanAddonsRoutes(
 		const { user } = c.var;
 		const { server } = await serverFor(c, "owner");
 		await assertConsent(user.id);
+		// Security review: no new server while the account owes an invoice.
+		await assertAccountPaid(deps.billing.unpaid.invoices, user.id);
 		const input = await readJson(c, CreateExtraServerInputSchema);
 		const created = await createExtraServer(
 			{ assertRoom: assertRoomFor(deps), queue: deps.queue, store: records },

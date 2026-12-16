@@ -38,6 +38,7 @@ import { z } from "zod";
 import { type AddonHandler, type AddonUpdate, addonHandler } from "../addons";
 import { addonPlanTypeUnavailable, planCharge } from "../addons/plan-billing";
 import { staticIpHandler } from "../addons/static-ip";
+import { assertAccountPaid } from "../billing/account-unpaid";
 import { serverBillingMode } from "../billing/server-billing-mode";
 import { awaitsPlanPayment } from "../billing/unpaid-plan";
 import { applyRuntimeConfig } from "../lib/apply-config";
@@ -106,6 +107,7 @@ import {
 import { requireUser } from "../services/session";
 import { rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps, AppEnv } from "../types";
+import { logCreated } from "./server-created-activity";
 import {
 	assertCanOpen,
 	assertExtraPortsCapacity,
@@ -201,6 +203,10 @@ export function createServerRoutes(deps: AppDeps) {
 			user.id,
 			billing
 		);
+		if (paid) {
+			// Security review: no paid server while the account owes an invoice.
+			await assertAccountPaid(billing.unpaid.invoices, user.id);
+		}
 		const server = await createServerDoc(
 			deps,
 			input,
@@ -852,32 +858,6 @@ function newServerFields(
 		).variables,
 	};
 	return { fields, paid };
-}
-
-/** Activity of a create (and of the EULA accepted with it, v5 B7). */
-async function logCreated(
-	server: GameServerDoc,
-	game: GameDefinition,
-	plan: Plan,
-	input: CreateInput,
-	userId: string
-): Promise<void> {
-	const serverId = server._id.toString();
-	await logActivity({
-		message: `Server "${server.name}" created (${game.shortName}, ${input.trial ? "free trial" : plan.name}, ${input.location}${input.staticIp && !input.trial ? ", Static IP" : ""})`,
-		serverId,
-		type: "server.created",
-		userId,
-	});
-	if (game.eula) {
-		await logActivity({
-			message: `${game.eula.name} accepted`,
-			metadata: { url: game.eula.url },
-			serverId,
-			type: "server.eula_accepted",
-			userId,
-		});
-	}
 }
 
 type NewServerFields = Parameters<typeof insertWithUniqueSlug>[0];

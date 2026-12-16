@@ -10,6 +10,7 @@ import { getPlan } from "@alchemy/shared/plans";
 
 import { ApiHttpError, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
+import { assertAccountPaid, type UnpaidInvoicePort } from "./account-unpaid";
 
 const log = createLogger("plan-addon-polar");
 
@@ -18,6 +19,11 @@ export const PLAN_ADDON_METADATA_KEY = "planAddon";
 
 /** What the plan add-ons service needs from the payment provider. */
 export interface PlanAddonPayments {
+	/**
+	 * Refuses (402) a new add-on subscription while the account has an
+	 * unpaid invoice (security review), before any money moves.
+	 */
+	assertCanCheckout: (userId: string) => Promise<void>;
 	/** Checkout of the first units: `quantity` seats of the add-on's product. */
 	checkout: (input: {
 		addonId: PlanAddonId;
@@ -44,19 +50,19 @@ function failed(what: string, error: unknown, extra: Record<string, string>) {
 	);
 }
 
+interface PolarPlanAddonOptions {
+	/** The account "unpaid" flag: no add-on checkout while it is set. */
+	invoices: UnpaidInvoicePort;
+	polar: PolarClient;
+	products: Record<string, string>;
+	successUrl: string;
+}
+
 /** Polar-backed {@link PlanAddonPayments}. */
 export class PolarPlanAddonPayments implements PlanAddonPayments {
-	private readonly options: {
-		polar: PolarClient;
-		products: Record<string, string>;
-		successUrl: string;
-	};
+	private readonly options: PolarPlanAddonOptions;
 
-	constructor(options: {
-		polar: PolarClient;
-		products: Record<string, string>;
-		successUrl: string;
-	}) {
+	constructor(options: PolarPlanAddonOptions) {
 		this.options = options;
 	}
 
@@ -79,8 +85,13 @@ export class PolarPlanAddonPayments implements PlanAddonPayments {
 		return id;
 	}
 
+	assertCanCheckout(userId: string): Promise<void> {
+		return assertAccountPaid(this.options.invoices, userId);
+	}
+
 	async checkout(input: Parameters<PlanAddonPayments["checkout"]>[0]) {
 		const { addonId, quantity, server, user } = input;
+		await this.assertCanCheckout(user.id);
 		const productId = this.productId(addonId, server);
 		const serverId = server._id.toString();
 		try {

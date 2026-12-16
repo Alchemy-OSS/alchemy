@@ -136,10 +136,11 @@ curl -X POST %API_URL%/api/servers \
 Redirect the user to `checkoutUrl`. When billing is disabled, `checkoutUrl` is
 `null` and the server is already `queued`. In usage billing the first server of an
 account opens a checkout; later servers join the account's usage subscription, so
-`checkoutUrl` is `null` and the server is `queued` (`402 payment_required` while the
-account has an unpaid usage invoice, even with no server left, `409 payment_pending`
-while another new server still waits for its first payment). The checkout endpoints
-answer `402 payment_required` too while that invoice is open. Validation rules:
+`checkoutUrl` is `null` and the server is `queued` (`409 payment_pending` while
+another new server still waits for its first payment). Any paid create answers
+`402 payment_required` while the account has an unpaid invoice (usage or monthly
+plan), even with no server left. The checkout and add-on checkout endpoints answer
+`402 payment_required` too while that invoice is open. Validation rules:
 
 - `location` is optional: without it the platform picks one of its open locations, so
   send the one closest to your players. `locations` of

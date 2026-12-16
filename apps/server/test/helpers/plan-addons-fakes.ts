@@ -9,7 +9,9 @@ import {
 } from "@alchemy/shared/plan-addons";
 import { PLANS } from "@alchemy/shared/plans";
 
+import { UNPAID_ACCOUNT_MESSAGE } from "../../src/billing/account-unpaid";
 import type { PlanAddonPayments } from "../../src/billing/plan-addon-polar";
+import { paymentRequired } from "../../src/lib/errors";
 import { PlanAddonsService } from "../../src/services/plan-addons";
 import type {
 	ExtraServerRow,
@@ -49,9 +51,13 @@ export class FakeStore implements PlanAddonsStore {
 	}
 }
 
-export function fakePayments() {
+export function fakePayments(unpaidUserIds: string[] = []) {
 	const calls: unknown[][] = [];
 	const payments: PlanAddonPayments = {
+		assertCanCheckout: (userId) =>
+			unpaidUserIds.includes(userId)
+				? Promise.reject(paymentRequired(UNPAID_ACCOUNT_MESSAGE))
+				: Promise.resolve(),
 		checkout: (input) => {
 			calls.push(["checkout", input.addonId, input.quantity]);
 			return Promise.resolve({ id: "co_1", url: "https://pay.test/co_1" });

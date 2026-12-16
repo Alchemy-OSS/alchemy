@@ -99,9 +99,10 @@ servers.
 - **One subscription per account.** Your first server opens a checkout. Every later
   server joins that subscription at once, without a checkout, so you pay one invoice
   and one payment fee a month. While a server of yours waits for its first payment,
-  a second new server waits too. While your account has an unpaid usage invoice, you
-  cannot add servers or open a checkout, even after deleting your servers: pay the
-  open invoice first (Billing in the account menu), then try again.
+  a second new server waits too. While your account has an unpaid invoice (a usage
+  invoice, or a monthly plan payment that failed), you cannot add servers, add-ons or
+  open a checkout, even after deleting your servers: pay the open invoice first
+  (Billing in the account menu), then try again.
 - **Delete bills up to the delete.** The time since the last tick is billed when you
   delete a server. If that cannot be recorded (tried three times), the delete is
   refused with a 503 so you can try again; the time is never dropped. The subscription stays while your other servers use it; deleting
@@ -184,7 +185,8 @@ Activity log shows the date.
 `incomplete_expired` or revoked, or Polar gives up on a usage invoice (the order is
 voided), the server is **suspended**: it's put to sleep and locked. In usage billing
 this suspends every server of the account, since they share the subscription.
-Paying again unlocks them, and they return to _Asleep_.
+Paying again unlocks them, and they return to _Asleep_. A failed payment also blocks
+new servers, add-ons and checkouts on your account until that invoice is paid.
 </Step>
 <Step>
 **Deleted after 14 days unpaid.** A suspended server

@@ -6,6 +6,7 @@ import { quotePlanAddons } from "../src/services/plan-addons-quote";
 import {
 	CALLER,
 	FakeStore,
+	fakePayments,
 	fakeServer,
 	GB,
 	NOW,
@@ -119,6 +120,22 @@ describe("PlanAddonsService", () => {
 		expect(store.record.memoryPendingGb).toBe(1);
 		expect(result.state.pendingCheckout).toBe(true);
 		expect(jobs).toEqual([]);
+	});
+
+	it("refuses a new add-on checkout while the account owes an invoice", async () => {
+		const unpaid = fakePayments([CALLER.id]);
+		const { service, store } = setup({ payments: unpaid.payments });
+		const error = await service
+			.apply(
+				fakeServer(),
+				{ acceptedDueNowCents: GB, extraMemoryGb: 1, extraServers: 0 },
+				CALLER
+			)
+			.catch((e: unknown) => e);
+		expect((error as ApiHttpError).status).toBe(402);
+		expect((error as ApiHttpError).code).toBe("payment_required");
+		expect(unpaid.calls).toEqual([]);
+		expect(store.record.memoryCheckoutId).toBeNull();
 	});
 
 	it("moves the seats of a live subscription and restarts the stack", async () => {
