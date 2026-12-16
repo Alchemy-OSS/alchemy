@@ -3345,6 +3345,7 @@ export interface components {
         };
         ComplimentaryServerDto: {
             inbound?: components["schemas"]["ServerInbound"];
+            inboundApplied?: boolean;
             provider: components["schemas"]["AdminServerProvider"];
             region: string;
             size: string;

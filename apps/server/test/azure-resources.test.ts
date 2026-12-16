@@ -121,6 +121,28 @@ describe("names and rules", () => {
 		expect(rules[0]?.properties.sourceAddressPrefix).toBe("Internet");
 	});
 
+	test("a game server denies its virtual network after every allow; a Ryu node does not", () => {
+		const denies = (spec: NodeSpec) =>
+			nsgRules(spec)
+				.filter(
+					(rule) =>
+						rule.properties.direction === "Inbound" &&
+						rule.properties.access === "Deny"
+				)
+				.map((rule) => rule.properties);
+		for (const sources of [[], [INTERNET_SOURCE]]) {
+			expect(denies({ ...SPEC, kind: "game_server", sources })).toEqual([
+				expect.objectContaining({
+					destinationPortRange: "*",
+					priority: 4096,
+					protocol: "*",
+					sourceAddressPrefix: "VirtualNetwork",
+				}),
+			]);
+		}
+		expect(denies(SPEC)).toEqual([]);
+	});
+
 	test("the admin key Azure requires is a valid OpenSSH RSA key, fresh each time", () => {
 		const key = throwawaySshPublicKey();
 		const [type, blob, comment] = key.split(" ");

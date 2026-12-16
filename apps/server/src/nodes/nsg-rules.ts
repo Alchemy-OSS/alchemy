@@ -11,7 +11,8 @@ import type { NodeSpec } from "./node-spec";
  * for a node with an HTTPS name, from `NODE_HTTPS_SOURCES`. No SSH, no
  * ICMP. Outbound mail ports are denied on every node (Infra's abuse caps,
  * 8 Dec 2026: Azure blocks 25 on sponsorship subscriptions, 465 and 587
- * are ours to block).
+ * are ours to block). A game server also denies the rest of its virtual
+ * network: Azure's default rules let every machine there in on any port.
  */
 
 /** Azure service tag of "anywhere on the internet" (game server player ports). */
@@ -21,6 +22,10 @@ const FIRST_RULE_PRIORITY = 1000;
 const RULE_PRIORITY_STEP = 10;
 /** The HTTPS front's allow rule sits before the port rules. */
 const HTTPS_RULE_PRIORITY = 900;
+/** Azure service tag of the node's virtual network and the networks joined to it. */
+const VNET_SOURCE = "VirtualNetwork";
+/** The last priority a rule can have: after every allow, before Azure's defaults. */
+const LAST_RULE_PRIORITY = 4096;
 /** Outbound mail denies come first, before Azure's default allow-internet. */
 const FIRST_OUTBOUND_PRIORITY = 100;
 /** SMTP, SMTPS and submission: no mail leaves a node. */
@@ -31,7 +36,7 @@ export interface NsgRule {
 	properties: Record<string, unknown>;
 }
 
-type RuleSpec = Pick<NodeSpec, "https" | "ports" | "sources">;
+type RuleSpec = Pick<NodeSpec, "https" | "kind" | "ports" | "sources">;
 
 /** `sourceAddressPrefix` for one source, `sourceAddressPrefixes` for several. */
 const sourceOf = (sources: readonly string[]) =>
@@ -93,6 +98,32 @@ function inboundRules(spec: RuleSpec): NsgRule[] {
 	}));
 }
 
+/**
+ * A game server takes no traffic from inside the virtual network, so a
+ * server closed to players is closed to the machines beside it as well. The
+ * other kinds keep Azure's default: what runs on them may use it.
+ */
+function vnetRule(spec: RuleSpec): NsgRule[] {
+	if (spec.kind !== "game_server") {
+		return [];
+	}
+	return [
+		{
+			name: "in-deny-vnet",
+			properties: {
+				access: "Deny",
+				destinationAddressPrefix: "*",
+				destinationPortRange: "*",
+				direction: "Inbound",
+				priority: LAST_RULE_PRIORITY,
+				protocol: "*",
+				sourceAddressPrefix: VNET_SOURCE,
+				sourcePortRange: "*",
+			},
+		},
+	];
+}
+
 /** The outbound denies of the mail ports. */
 function outboundRules(): NsgRule[] {
 	return BLOCKED_OUTBOUND_TCP_PORTS.map((port, index) => ({
@@ -112,5 +143,10 @@ function outboundRules(): NsgRule[] {
 
 /** Every rule of the node's NSG. */
 export function nsgRules(spec: RuleSpec): NsgRule[] {
-	return [...httpsRule(spec), ...inboundRules(spec), ...outboundRules()];
+	return [
+		...httpsRule(spec),
+		...inboundRules(spec),
+		...vnetRule(spec),
+		...outboundRules(),
+	];
 }

@@ -1,11 +1,13 @@
 import type { GameServerFields } from "@alchemy/db/models/game-server.model";
 import type { ProvisionJobDoc } from "@alchemy/db/models/provision-job.model";
+import { NETWORK_UPDATE_FAILED } from "@alchemy/shared/admin-servers";
 import { HOST_KEY_MISMATCH_CODE } from "@alchemy/shared/fleet";
 import type { UpdateQuery } from "mongoose";
 
 import { createLogger } from "../lib/logger";
 import { providerRefusalOf } from "../nodes/provider-refusal";
 import { PLAN_CHANGE_REASON } from "../services/plan-change";
+import type { ServerStore } from "../services/server-store";
 import {
 	type DriverResult,
 	type DriverServer,
@@ -89,6 +91,15 @@ export function runningFields(
 	};
 }
 
+/** Status message of a server whose network job failed. */
+export const networkFailureMessage = (
+	message: string,
+	retryInMs: number | null
+): string =>
+	retryInMs === null
+		? `${NETWORK_UPDATE_FAILED}: ${message.slice(0, 300)}`
+		: `${NETWORK_UPDATE_FAILED}; retrying in ${Math.round(retryInMs / 1000)}s`;
+
 /** A destroyed server's vanity label is free again (v4 F5). */
 export function releasedLabel(
 	action: ProvisionJobDoc["action"]
@@ -111,7 +122,26 @@ export function destroyedFields(now: Date): Record<string, unknown> {
 	};
 }
 
-/** Address and Hetzner fields a successful job reported. */
+/**
+ * Before the driver opens a closed server: it no longer counts as closed,
+ * also when the job fails halfway.
+ */
+export async function markOpening(
+	store: Pick<ServerStore, "update">,
+	server: Pick<DriverServer, "_id" | "complimentary">
+): Promise<void> {
+	const { complimentary } = server;
+	if (
+		complimentary?.inbound === "open" &&
+		complimentary.appliedInbound === "closed"
+	) {
+		await store.update(server._id.toString(), {
+			$set: { "complimentary.appliedInbound": null },
+		});
+	}
+}
+
+/** Address, firewall and Hetzner fields a successful job reported. */
 export function driverResultFields(
 	result: DriverResult
 ): Record<string, unknown> {
@@ -120,6 +150,9 @@ export function driverResultFields(
 		if (result[key] !== undefined) {
 			set[key] = result[key];
 		}
+	}
+	if (result.inbound) {
+		set["complimentary.appliedInbound"] = result.inbound;
 	}
 	for (const [key, value] of Object.entries(result.hetzner ?? {})) {
 		set[`hetzner.${key}`] = value;

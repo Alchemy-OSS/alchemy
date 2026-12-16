@@ -146,13 +146,19 @@ export type GameServerAgentInfo = Omit<
  * instead of the plan's Hetzner server type.
  */
 export interface GameServerComplimentary {
+	/**
+	 * The `inbound` the provider's firewall is known to have. Null while the
+	 * ports are being opened; absent until a job applied `inbound`.
+	 */
+	appliedInbound?: ServerInbound | null;
 	createdAt: Date;
 	/** Email of the operator who created it. */
 	createdBy: string;
 	/** The API key that created it; that key reaches this server. */
 	createdByKeyId?: string;
 	/**
-	 * Whether players reach it. Absent: open since its creation, with no
+	 * Whether players should reach it; `appliedInbound` says whether the
+	 * firewall is there yet. Absent: open since its creation, with no
 	 * security group of its own unless `AZURE_NODE_NSG=node`.
 	 */
 	inbound?: ServerInbound;

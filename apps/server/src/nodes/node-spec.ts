@@ -1,6 +1,9 @@
 import { gameFirewallRules } from "@alchemy/infra/game-firewall-rules";
 import { NO_NETWORK_EXTRAS } from "@alchemy/infra/game-network";
-import { closedToPlayers } from "@alchemy/shared/admin-servers";
+import {
+	closedToPlayers,
+	type ServerInbound,
+} from "@alchemy/shared/admin-servers";
 import { GAMES, type GameId } from "@alchemy/shared/games";
 import type { NodeKind, NodePort } from "@alchemy/shared/nodes";
 
@@ -105,3 +108,14 @@ export function gameServerNodeSpec(
 		tags: {},
 	};
 }
+
+/**
+ * What a driver reports after it applied a server's ports: the `inbound` of
+ * the server it was given (the owner may have switched it again since).
+ */
+export const appliedInbound = (server: {
+	complimentary?: { inbound?: ServerInbound } | null;
+}): { inbound?: ServerInbound } => {
+	const inbound = server.complimentary?.inbound;
+	return inbound ? { inbound } : {};
+};

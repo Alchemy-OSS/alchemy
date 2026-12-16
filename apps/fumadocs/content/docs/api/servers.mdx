@@ -197,7 +197,7 @@ v4 adds these fields to `PATCH`:
 | `subdomain` | Claim a [vanity label](/docs/panel/domains) (`null` releases it). `409 subdomain_taken` when someone else has it |
 | `extraPorts` | Full list of [extra ports](/docs/panel/extra-ports): `{ preset }` or `{ label, port, protocol }`, at most 5. `400 ports_invalid` with the reason in `details` |
 | `sftpEnabled` | Turn [SFTP](/docs/panel/sftp) on or off. `409 sftp_unavailable` on the trial or with an outdated agent |
-| `inbound` | Complimentary servers only: `"closed"` closes every port to players, `"open"` opens them again. The console and files keep working. `409 inbound_unavailable` on other servers |
+| `inbound` | Complimentary servers only: `"closed"` closes every port to players, `"open"` opens them again (the owner only, or a key with owner rights; `403` for members). The console and files keep working. `complimentary.inboundApplied` in the answer is `false` until the firewall has the change: wait for `true` before you rely on closed ports. Send the same value again to retry a failed change. `409 inbound_unavailable` on other servers |
 | `publicStatus` | `{ enabled, publicWake, showPlayerNames }` for the [status page](/docs/panel/public-status); enabling needs a subdomain |
 
 DNS, firewall and port changes queue a `redeploy` job with `scope: "network"`. It

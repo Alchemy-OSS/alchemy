@@ -1,6 +1,6 @@
 "use client";
 
-import { closedToPlayers } from "@alchemy/shared/admin-servers";
+import { inboundState } from "@alchemy/shared/admin-servers";
 import { hasStaticIp } from "@alchemy/shared/api";
 import {
 	Alert,
@@ -86,21 +86,24 @@ function PlayersRow() {
 	);
 }
 
-/** Instead of an address: the server's ports are closed, nobody can join. */
-function ClosedToPlayers() {
+/** Instead of an address: the server's ports are closed, or about to be. */
+function ClosedToPlayers({ closing }: { closing: boolean }) {
 	const { basePath, can } = usePanel();
 	return (
 		<Alert role="note">
 			<Lock />
-			<AlertTitle>Closed to players</AlertTitle>
+			<AlertTitle>
+				{closing ? "Closing to players" : "Closed to players"}
+			</AlertTitle>
 			<AlertDescription>
 				<p>
-					Nobody can join this server: its ports are closed. The console, files
-					and mods work as usual.
+					{closing
+						? "The ports are still open, so players can join until they are closed."
+						: "Nobody can join this server: its ports are closed. The console, files and mods work as usual."}
 				</p>
 				{can("settings") ? (
 					<Link href={`${basePath}/settings#ports` as Route}>
-						Open it in Settings
+						{closing ? "See it in Settings" : "Change it in Settings"}
 					</Link>
 				) : null}
 			</AlertDescription>
@@ -111,7 +114,8 @@ function ClosedToPlayers() {
 /** "How to connect" (v4 U8): one large, copyable address per game. */
 export function ConnectCard() {
 	const { server } = usePanel();
-	if (!closedToPlayers(server)) {
+	const inbound = inboundState(server);
+	if (inbound === "open" || inbound === "opening") {
 		return <ConnectDetails />;
 	}
 	return (
@@ -119,7 +123,7 @@ export function ConnectCard() {
 			<h2 className="font-medium text-sm" id="connect-heading">
 				Connect
 			</h2>
-			<ClosedToPlayers />
+			<ClosedToPlayers closing={inbound === "closing"} />
 		</section>
 	);
 }

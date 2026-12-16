@@ -1,4 +1,7 @@
-import { GameServer } from "@alchemy/db/models/game-server.model";
+import {
+	GameServer,
+	type GameServerDoc,
+} from "@alchemy/db/models/game-server.model";
 import {
 	fillGeneratedSecrets,
 	mergeVariables,
@@ -26,12 +29,19 @@ const NONE: AdminServerOptions = { providers: [] };
 /** Code of the 409 a create gets at the `ADMIN_SERVERS_MAX` cap. */
 export const ADMIN_SERVERS_MAX_CODE = "admin_servers_max";
 
-/** 409 when `max` complimentary servers (not deleted) already exist. */
-export async function assertUnderAdminServersMax(max: number): Promise<void> {
-	const live = await GameServer.countDocuments({
+/**
+ * 409 when `max` complimentary servers (not deleted) already exist, next to
+ * `inserted` ones this create has just stored.
+ */
+export async function assertUnderAdminServersMax(
+	max: number,
+	inserted = 0
+): Promise<void> {
+	const counted = await GameServer.countDocuments({
 		complimentary: { $ne: null },
 		status: { $ne: "deleted" },
 	}).exec();
+	const live = counted - inserted;
 	if (live >= max) {
 		throw conflict(
 			`${live} complimentary servers exist and ADMIN_SERVERS_MAX allows ${max}. Delete one before creating another.`,
@@ -56,11 +66,16 @@ export const keyCreatesServers: MiddlewareHandler<AppEnv> = async (c, next) => {
 };
 
 /** 409 when the key's servers (not deleted) reach the limit in its scope. */
-async function assertUnderKeyMax(keyId: string, max: number): Promise<void> {
-	const live = await GameServer.countDocuments({
+async function assertUnderKeyMax(
+	keyId: string,
+	max: number,
+	inserted: number
+): Promise<void> {
+	const counted = await GameServer.countDocuments({
 		"complimentary.createdByKeyId": keyId,
 		status: { $ne: "deleted" },
 	}).exec();
+	const live = counted - inserted;
 	if (live >= max) {
 		throw conflict(
 			`This API key has ${live} servers and may have ${max}. Delete one before creating another.`,
@@ -70,8 +85,9 @@ async function assertUnderKeyMax(keyId: string, max: number): Promise<void> {
 }
 
 /**
- * Runs creates one after another: both limits count first and insert
- * after, so requests sent at the same moment could otherwise all pass.
+ * Runs this process's creates one after another, so that of requests sent
+ * at the same moment the first ones win. Creates in another process are
+ * caught by the count after the insert ({@link insertUnderLimits}).
  */
 function oneAtATime() {
 	let last: Promise<unknown> = Promise.resolve();
@@ -80,6 +96,27 @@ function oneAtATime() {
 		last = next.catch(() => undefined);
 		return next;
 	};
+}
+
+/**
+ * Stores a server within the limits: counted before the insert and again
+ * after it, when every create that could have passed at the same moment is
+ * stored too. One that finds itself over a limit takes its server back
+ * before anything is built (two at once may both give up; neither goes over).
+ */
+export async function insertUnderLimits(
+	assertUnderLimits: (inserted: number) => Promise<void>,
+	insert: () => Promise<GameServerDoc>
+): Promise<GameServerDoc> {
+	await assertUnderLimits(0);
+	const server = await insert();
+	try {
+		await assertUnderLimits(1);
+	} catch (error) {
+		await GameServer.deleteOne({ _id: server._id }).exec();
+		throw error;
+	}
+	return server;
 }
 
 /**
@@ -108,14 +145,15 @@ export function mountAdminServers(app: Hono<AppEnv>, deps: AppDeps): void {
 			throw badRequest("No provider is set up for complimentary servers");
 		}
 		const key = c.var.principal?.keyId ? c.var.principal : null;
-		const assertUnderLimits = async () => {
-			await assertUnderAdminServersMax(deps.config.adminServers.max);
+		const assertUnderLimits = async (inserted: number) => {
+			await assertUnderAdminServersMax(deps.config.adminServers.max, inserted);
 			if (key?.keyId) {
-				await assertUnderKeyMax(key.keyId, key.scope?.createServers?.max ?? 0);
+				const max = key.scope?.createServers?.max ?? 0;
+				await assertUnderKeyMax(key.keyId, max, inserted);
 			}
 		};
-		// Before the provider is asked, and again right before the insert.
-		await assertUnderLimits();
+		// Before the provider is asked, and again around the insert.
+		await assertUnderLimits(0);
 		const choice = await catalog.choose(input);
 		const game = gameForNewServer(input.gameId);
 		if (!game) {
@@ -134,16 +172,18 @@ export function mountAdminServers(app: Hono<AppEnv>, deps: AppDeps): void {
 			throw badRequest("Invalid variables", issues);
 		}
 		assertJavaRuntimeUsable(game, input.variables, input.variables);
-		const server = await inTurn(async () => {
-			await assertUnderLimits();
-			return await insertWithUniqueSlug({
+		const insert = () =>
+			insertWithUniqueSlug({
 				autoWake: { enabled: false },
 				billing: { mode: "free" },
 				complimentary: {
 					createdAt: new Date(),
 					createdBy: user.email || user.id,
 					...(key?.keyId ? { createdByKeyId: key.keyId } : {}),
-					...(input.inbound === "closed" ? { inbound: input.inbound } : {}),
+					// Nothing is open before its machine exists, and that starts closed.
+					...(input.inbound === "closed"
+						? { appliedInbound: input.inbound, inbound: input.inbound }
+						: {}),
 					provider: choice.provider,
 					region: choice.region,
 					size: choice.size.id,
@@ -166,7 +206,9 @@ export function mountAdminServers(app: Hono<AppEnv>, deps: AppDeps): void {
 					mergeVariables(game.id, {}, input.variables)
 				).variables,
 			});
-		});
+		const server = await inTurn(() =>
+			insertUnderLimits(assertUnderLimits, insert)
+		);
 		const serverId = server._id.toString();
 		await logActivity({
 			message: `Complimentary server "${server.name}" created (${game.shortName}, ${ADMIN_SERVER_PROVIDER_LABELS[choice.provider]} ${choice.size.id} in ${choice.region}${input.inbound === "closed" ? ", closed to players" : ""})`,

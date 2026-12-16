@@ -47,7 +47,7 @@ The sources of a node NSG's rules:
 | Node | Sources of its ports |
 | --- | --- |
 | `ryu_node` | `AZURE_NODE_INBOUND_SOURCES` (the gateway's addresses). Unset: no inbound rule at all, the node accepts nothing. Set with `AZURE_NODE_NSG=subnet` it would do nothing, so the API refuses to start |
-| `game_server` | The `Internet` service tag (players), for the game's ports, extra ports and SFTP only. None while a complimentary server is [closed to players](/docs/self-hosting/configuration#complimentary-servers); such a server has its own NSG in both modes |
+| `game_server` | The `Internet` service tag (players), for the game's ports, extra ports and SFTP only. None while a complimentary server is [closed to players](/docs/self-hosting/configuration#complimentary-servers); such a server has its own NSG in both modes. The rest of the virtual network is always denied (the `VirtualNetwork` tag), so machines beside it cannot reach it either |
 
 SSH and ICMP are never opened by the driver: setup goes through
 `customData` (cloud-init), and no node needs an inbound port besides the

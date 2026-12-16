@@ -40,12 +40,15 @@ export function networkRedeployMayStart(
  * removed mid-backup and its address and ports handed to the waker; OVH:
  * its records skipped). Its wake (the final backup, or the one after a
  * payment) applies the whole stack with the saved settings instead.
+ *
+ * Neither holds for a complimentary server: its network job only writes
+ * firewall rules, and a server that is to be closed must not stay open.
  */
 export async function queueNetworkRedeploy(
 	deps: { queue: Pick<AppDeps["queue"], "enqueue" | "startsPaused"> },
 	server: Pick<
 		GameServerDoc,
-		"_id" | "desiredState" | "status" | "suspendedAt"
+		"_id" | "complimentary" | "desiredState" | "status" | "suspendedAt"
 	>,
 	reason: string
 ): Promise<boolean> {
@@ -53,7 +56,8 @@ export async function queueNetworkRedeploy(
 		return false;
 	}
 	const serverId = server._id.toString();
-	if (server.suspendedAt) {
+	const rulesOnly = Boolean(server.complimentary);
+	if (server.suspendedAt && !rulesOnly) {
 		log.info("suspended: network redeploy not queued", {
 			reason,
 			serverId,
@@ -61,7 +65,11 @@ export async function queueNetworkRedeploy(
 		});
 		return false;
 	}
-	if (deps.queue.startsPaused && networkRedeployMayStart(server)) {
+	if (
+		deps.queue.startsPaused &&
+		!rulesOnly &&
+		networkRedeployMayStart(server)
+	) {
 		log.info("starts paused: network redeploy not queued", {
 			reason,
 			serverId,

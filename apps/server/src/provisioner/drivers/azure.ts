@@ -17,6 +17,7 @@ import { vmGone } from "../../nodes/azure-guard";
 import { azureNames } from "../../nodes/azure-resources";
 import type { AzureVms } from "../../nodes/azure-vm";
 import {
+	appliedInbound,
 	gameServerNodeSpec,
 	type NodeSpec,
 	openPortsText,
@@ -141,7 +142,7 @@ export class AzureDriver implements ProvisionDriver {
 			} else {
 				ctx.log("Azure: no VM yet; its ports apply when it is created.");
 			}
-			return {};
+			return appliedInbound(ctx.server);
 		}
 		// The queue holds start jobs while starts are paused; this is the last guard.
 		if (startsGame({ action: ctx.action, scope })) {
@@ -221,6 +222,6 @@ export class AzureDriver implements ProvisionDriver {
 			);
 		}
 		ctx.log("Agent connected.");
-		return { ipv4 };
+		return { ...appliedInbound(ctx.server), ipv4 };
 	}
 }

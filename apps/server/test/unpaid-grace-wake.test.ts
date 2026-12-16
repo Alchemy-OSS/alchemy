@@ -59,6 +59,21 @@ describe("the final-backup wake of an unpaid server", () => {
 		expect(queued).toEqual([]);
 	});
 
+	test("a complimentary server always gets it: the job only writes firewall rules", async () => {
+		const { deps, queued } = fakeQueue();
+		const paused = {
+			queue: { ...deps.queue, startsPaused: true },
+		} as typeof deps;
+		const complimentary = { inbound: "closed" } as Server["complimentary"];
+		for (const status of ["suspended", "error", "unreachable"]) {
+			const closed = { ...server(status, new Date()), complimentary };
+			expect(await queueNetworkRedeploy(paused, closed, "ports")).toBe(true);
+		}
+		expect(queued).toHaveLength(3);
+		const gone = { ...server("deleted", null), complimentary };
+		expect(await queueNetworkRedeploy(paused, gone, "ports")).toBe(false);
+	});
+
 	test("a server that is not suspended still gets its network job", async () => {
 		const { deps, queued } = fakeQueue();
 		const asleep = server("hibernated", null);

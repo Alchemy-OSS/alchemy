@@ -2,6 +2,7 @@ import type {
 	GameServerFields,
 	GameServerHetzner,
 } from "@alchemy/db/models/game-server.model";
+import type { ServerInbound } from "@alchemy/shared/admin-servers";
 import type { ProvisionAction } from "@alchemy/shared/api";
 
 export type DriverServer = GameServerFields & {
@@ -30,6 +31,8 @@ export interface DriverContext {
 export interface DriverResult {
 	hetzner?: Partial<GameServerHetzner>;
 	hostname?: string | null;
+	/** The `complimentary.inbound` the provider's firewall has after the job. */
+	inbound?: ServerInbound;
 	ipv4?: string | null;
 	ipv6?: string | null;
 	/**

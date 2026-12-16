@@ -203,8 +203,11 @@ servers](/docs/api/api-keys#a-key-that-creates-servers), never with another key.
 **Closed to players.** A complimentary server can be created with every inbound
 port closed (**Players can join** off, or `inbound: "closed"`): the game, extra
 and SFTP ports. The console, files, mods and sleep keep working, because the
-server's agent connects out to this API. Its owner opens or closes it later in
+server's agent connects out to this API. It is opened or closed later in
 **Settings → Extra ports**, or with `PATCH /api/servers/:id`, without a new VM.
+Members with `settings` may close it; only its owner may open it. The panel
+says **Closing** until the cloud's firewall has the change, and the change also
+applies while starts are paused.
 On Azure the server then has its own network security group, also with
 `AZURE_NODE_NSG=subnet`. Azure keeps connections that were already open when a
 port closes, so a player who is on the server may stay until they leave.

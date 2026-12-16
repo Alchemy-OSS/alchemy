@@ -97,6 +97,11 @@ export type AdminCreateServerInput = z.infer<
 export const ComplimentaryServerDtoSchema = z.object({
 	/** Absent: open, and never switched. */
 	inbound: ServerInboundSchema.optional(),
+	/**
+	 * With `inbound`: whether the cloud's firewall has it already. False
+	 * while the change waits or failed, so ports may still be open.
+	 */
+	inboundApplied: z.boolean().optional(),
 	provider: AdminServerProviderSchema,
 	region: z.string(),
 	size: z.string(),
@@ -105,11 +110,33 @@ export type ComplimentaryServerDto = z.infer<
 	typeof ComplimentaryServerDtoSchema
 >;
 
-/** Whether a server is closed to players (no inbound port is open). */
+/**
+ * Whether a server is set to be closed to players. Its ports may still be
+ * open: {@link inboundState} says what the firewall has.
+ */
 export function closedToPlayers(server: {
 	complimentary?: { inbound?: ServerInbound } | null;
 }): boolean {
 	return server.complimentary?.inbound === "closed";
+}
+
+/** What players meet now: a change counts once the firewall has it. */
+export type InboundState = "closed" | "closing" | "open" | "opening";
+
+export function inboundState(server: {
+	complimentary?: Pick<
+		ComplimentaryServerDto,
+		"inbound" | "inboundApplied"
+	> | null;
+}): InboundState {
+	const { inbound, inboundApplied } = server.complimentary ?? {};
+	if (!inbound) {
+		return "open";
+	}
+	if (inbound === "closed") {
+		return inboundApplied ? "closed" : "closing";
+	}
+	return inboundApplied ? "open" : "opening";
 }
 
 /**
@@ -250,4 +277,32 @@ export function complimentaryPlaceLabel(
 			? azureRegionLabel(value.region)
 			: hetznerLabel(value.region);
 	return `${ADMIN_SERVER_PROVIDER_LABELS[value.provider]} · ${region}`;
+}
+
+/** How `statusMessage` starts after a failed DNS, firewall or ports job. */
+export const NETWORK_UPDATE_FAILED = "Network update failed";
+
+/** Whether the server's last network job failed (it may be tried again). */
+export function networkUpdateFailed(dto: {
+	statusMessage?: string | null;
+}): boolean {
+	return dto.statusMessage?.startsWith(NETWORK_UPDATE_FAILED) ?? false;
+}
+
+/** The public part of a server's stored `complimentary` record. */
+export function complimentaryDto(
+	stored:
+		| (Pick<
+				ComplimentaryServerDto,
+				"inbound" | "provider" | "region" | "size"
+		  > & { appliedInbound?: ServerInbound | null })
+		| null
+		| undefined
+): ComplimentaryServerDto | null {
+	if (!stored) {
+		return null;
+	}
+	const { appliedInbound, inbound, provider, region, size } = stored;
+	const applied = inbound ? { inboundApplied: appliedInbound === inbound } : {};
+	return { inbound, ...applied, provider, region, size };
 }

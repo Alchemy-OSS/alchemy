@@ -50,6 +50,8 @@ import {
 	destroyedFields,
 	driverResultFields,
 	hostKeyMismatchHit,
+	markOpening,
+	networkFailureMessage,
 	providerRefusalHit,
 	releasedLabel,
 	rotatesToken,
@@ -569,6 +571,7 @@ export class ProvisionerWorker {
 			if (signal.aborted) {
 				throw new Error(`${action} was aborted`);
 			}
+			await markOpening(store, snapshot);
 			const result = await driver.run({
 				action,
 				agentToken: token,
@@ -743,17 +746,12 @@ export class ProvisionerWorker {
 	): Promise<void> {
 		const serverId = job.serverId.toString();
 		const fresh = await GameServer.findById(serverId).exec();
-		const set: Record<string, unknown> = { statusMessage: null };
-		for (const key of ["ipv4", "ipv6", "hostname"] as const) {
-			if (result[key] !== undefined) {
-				set[key] = result[key];
-			}
-		}
+		const set: Record<string, unknown> = {
+			...driverResultFields(result),
+			statusMessage: null,
+		};
 		if (result.wakerServerId !== undefined) {
 			set.wakerServerId = result.wakerServerId;
-		}
-		for (const [key, value] of Object.entries(result.hetzner ?? {})) {
-			set[`hetzner.${key}`] = value;
 		}
 		if (rotated && fresh?.agentTokenHashNext) {
 			set.agentTokenHash = fresh.agentTokenHashNext;
@@ -956,9 +954,10 @@ export class ProvisionerWorker {
 			// The VM keeps running (or sleeping): only report the failure.
 			await store.update(serverId, {
 				$set: {
-					statusMessage: willRetry
-						? `Network update failed; retrying in ${Math.round(delayMs / 1000)}s`
-						: `Network update failed: ${message.slice(0, 300)}`,
+					statusMessage: networkFailureMessage(
+						message,
+						willRetry ? delayMs : null
+					),
 					...(willRetry ? {} : { agentTokenHashNext: null }),
 				},
 			});

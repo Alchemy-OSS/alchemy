@@ -16,7 +16,11 @@ import type {
 	HetznerNodes,
 	HetznerServer,
 } from "../../nodes/hetzner-nodes";
-import { gameServerNodeSpec, openPortsText } from "../../nodes/node-spec";
+import {
+	appliedInbound,
+	gameServerNodeSpec,
+	openPortsText,
+} from "../../nodes/node-spec";
 import { ProviderRefusal } from "../../nodes/provider-refusal";
 import type { AgentBundleSource } from "../../services/agent-bundle-host";
 import { startsGame } from "../lifecycle";
@@ -199,7 +203,12 @@ export class HetznerGameDriver implements ProvisionDriver {
 		});
 		await ctx.updateServer({ hetzner, ipv4: server.ipv4, ipv6: null });
 		await this.awaitAgent(ctx);
-		return { hetzner, ipv4: server.ipv4, ipv6: null };
+		return {
+			...appliedInbound(ctx.server),
+			hetzner,
+			ipv4: server.ipv4,
+			ipv6: null,
+		};
 	}
 
 	private async volumeExists(spec: HetznerNodeSpec): Promise<boolean> {
@@ -257,13 +266,17 @@ export class HetznerGameDriver implements ProvisionDriver {
 		ctx: DriverContext,
 		spec: HetznerNodeSpec
 	): Promise<DriverResult> {
-		if (hibernatedForStack(ctx.server)) {
-			// Asleep: the next wake applies the ports.
-			return {};
+		const { cloud } = this.options;
+		// Asleep there is no server to reach, and the next wake applies the
+		// ports. One that should sleep but is still up is reachable.
+		if (
+			!hibernatedForStack(ctx.server) ||
+			(await cloud.findServer(spec.id)) !== null
+		) {
+			await cloud.ensureFirewall(spec);
+			ctx.log(`Hetzner: firewall updated (${openPortsText(spec)}).`);
 		}
-		await this.options.cloud.ensureFirewall(spec);
-		ctx.log(`Hetzner: firewall updated (${openPortsText(spec)}).`);
-		return {};
+		return appliedInbound(ctx.server);
 	}
 
 	/** destroy: the server, its Volume, its IPv4 and its Firewall. */

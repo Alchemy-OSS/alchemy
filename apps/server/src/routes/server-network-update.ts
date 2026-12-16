@@ -1,11 +1,12 @@
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import type { UpdateServerInputSchema } from "@alchemy/shared/api";
 import type { GameDefinition } from "@alchemy/shared/games";
+import { hasPermission, type ServerAccess } from "@alchemy/shared/permissions";
 import { getPlan, serverLimits } from "@alchemy/shared/plans";
 import { formatExtraPortsEnv, validateExtraPorts } from "@alchemy/shared/ports";
 import type { z } from "zod";
 
-import { ApiHttpError, badRequest, conflict } from "../lib/errors";
+import { ApiHttpError, badRequest, conflict, forbidden } from "../lib/errors";
 import { subdomainAvailability } from "../services/domains";
 import { capacityUnavailable } from "../services/server-rules";
 import type { AppDeps } from "../types";
@@ -195,6 +196,24 @@ function planExtraPorts(
 }
 
 /**
+ * Closing a server needs `settings`. Opening one that was closed puts it on
+ * the internet, so it is the owner's alone (`delete`, which no member gets).
+ */
+export function assertCanOpen(
+	access: ServerAccess,
+	server: Pick<GameServerDoc, "complimentary">,
+	input: UpdateInput
+): void {
+	if (
+		input.inbound === "open" &&
+		server.complimentary?.inbound === "closed" &&
+		!hasPermission(access, "delete")
+	) {
+		throw forbidden("Only the owner can open this server to players");
+	}
+}
+
+/**
  * Open or close every player port of a complimentary server: a network job
  * applies it to the running VM. Other servers share their firewall per
  * game, so one of them cannot be closed alone.
@@ -213,7 +232,10 @@ function planInbound(
 			"inbound_unavailable"
 		);
 	}
-	if (input.inbound === (server.complimentary.inbound ?? "open")) {
+	const { appliedInbound, inbound } = server.complimentary;
+	// Asked again while the firewall does not have it yet: applied once more.
+	const applied = inbound === undefined || appliedInbound === inbound;
+	if (input.inbound === (inbound ?? "open") && applied) {
 		return;
 	}
 	out.set["complimentary.inbound"] = input.inbound;

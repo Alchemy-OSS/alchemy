@@ -497,7 +497,7 @@ export const UpdateServerInputSchema = z.object({
 	extraPorts: z.array(ExtraPortInputSchema).max(10).optional(),
 	/** Put the server in a group by name, or null / "" to take it out [settings]. */
 	group: ServerGroupInputSchema.optional(),
-	/** Complimentary servers: open or close every player port [settings]. */
+	/** Complimentary servers: close every player port [settings], or open them again [delete: the owner]. */
 	inbound: ServerInboundSchema.optional(),
 	name: z.string().trim().min(2).max(48).optional(),
 	/** v4 F12: requires a subdomain when enabling. */

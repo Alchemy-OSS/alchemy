@@ -107,6 +107,7 @@ import { requireUser } from "../services/session";
 import { rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps, AppEnv } from "../types";
 import {
+	assertCanOpen,
 	assertExtraPortsCapacity,
 	type NetworkUpdate,
 	planNetworkUpdate,
@@ -250,7 +251,6 @@ export function createServerRoutes(deps: AppDeps) {
 	});
 
 	app.patch("/:id", async (c) => {
-		const { user } = c.var;
 		const { access, server, serverId } = await serverFor(c, null);
 		const input = await readJson(c, UpdateServerInputSchema);
 		const game = getGame(server.gameId);
@@ -258,6 +258,7 @@ export function createServerRoutes(deps: AppDeps) {
 			throw badRequest("Unknown game");
 		}
 		assertCanUpdate(access, game, input);
+		assertCanOpen(access, server, input);
 		// v5 B2: PATCH { staticIp } switches the Static IP add-on.
 		const addonSwitch =
 			input.staticIp === undefined
@@ -269,7 +270,7 @@ export function createServerRoutes(deps: AppDeps) {
 			input,
 			server,
 			serverId,
-			user,
+			user: c.var.user,
 		});
 		return c.json(store.toDto(updated, access));
 	});
@@ -607,7 +608,6 @@ export function assertCanUpdate(
 	game: GameDefinition,
 	input: UpdateInput
 ): void {
-	// v5 B2: the add-on changes what the owner pays.
 	if (input.staticIp !== undefined) {
 		assertCanSwitchAddon(access, staticIpHandler);
 	}

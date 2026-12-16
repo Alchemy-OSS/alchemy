@@ -4,8 +4,9 @@ import {
 	type AdminServerProviderOptions,
 	type AdminServerSize,
 	type ComplimentaryServerDto,
-	closedToPlayers,
 	complimentaryPlaceLabel,
+	type InboundState,
+	inboundState,
 } from "@alchemy/shared/admin-servers";
 import type { GameDefinition } from "@alchemy/shared/games";
 import {
@@ -174,10 +175,17 @@ export function complimentaryPlace(value: ComplimentaryServerDto): string {
 	return complimentaryPlaceLabel(value, hetznerLabel);
 }
 
+const INBOUND_BADGE: Record<InboundState, string> = {
+	closed: " · Closed to players",
+	closing: " · Closing to players",
+	open: "",
+	opening: "",
+};
+
 /** "Complimentary · Azure", and "· Closed to players": the server list's badge. */
 export function complimentaryBadgeText(value: ComplimentaryServerDto): string {
-	const closed = closedToPlayers({ complimentary: value });
-	return `Complimentary · ${ADMIN_SERVER_PROVIDER_LABELS[value.provider]}${closed ? " · Closed to players" : ""}`;
+	const inbound = INBOUND_BADGE[inboundState({ complimentary: value })];
+	return `Complimentary · ${ADMIN_SERVER_PROVIDER_LABELS[value.provider]}${inbound}`;
 }
 
 /**
