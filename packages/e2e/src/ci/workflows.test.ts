@@ -51,6 +51,7 @@ const MIN_NODE24_MAJOR: Record<string, number> = {
 };
 const OWNED_WORKFLOWS = ["ci.yml", "e2e.yml"];
 const SECURITY_MD = /\/SECURITY\.md$/;
+const REPO_ROOT = join(import.meta.dir, "../../../..");
 const USES = /^([\w.-]+\/[\w.-]+)@v(\d+)$/;
 
 const jobsOf = (workflow: Workflow): [string, Job][] =>
@@ -311,6 +312,8 @@ describe("v7 M14 / M9 / M12: drift checks and the local coverage runner", () => 
 
 describe("v6 OPS-2: issue and PR templates", () => {
 	test("issue forms parse, blank issues are off and security goes to SECURITY.md", async () => {
+		// GitHub's chooser links SECURITY.md by itself ("Report a security
+		// vulnerability"), so the config must not add a second link to it.
 		const dir = join(GITHUB, "ISSUE_TEMPLATE");
 		const config = YAML.parse(
 			await readFile(join(dir, "config.yml"), "utf8")
@@ -319,9 +322,12 @@ describe("v6 OPS-2: issue and PR templates", () => {
 			contact_links: { url: string }[];
 		};
 		expect(config.blank_issues_enabled).toBe(false);
-		expect(config.contact_links.map((link) => link.url)).toContainEqual(
-			expect.stringMatching(SECURITY_MD)
+		expect(await readFile(join(REPO_ROOT, "SECURITY.md"), "utf8")).toContain(
+			"#"
 		);
+		for (const link of config.contact_links) {
+			expect(link.url).not.toMatch(SECURITY_MD);
+		}
 		for (const file of ["bug_report.yml", "feature_request.yml"]) {
 			const form = YAML.parse(await readFile(join(dir, file), "utf8")) as {
 				body: { type: string }[];
