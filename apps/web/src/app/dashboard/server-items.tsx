@@ -58,7 +58,7 @@ export interface ServerItemProps {
  * nothing.
  */
 const LIST_COLUMNS =
-	"@3xl:grid-cols-[minmax(0,1fr)_180px_110px_auto] @min-[60rem]:grid-cols-[minmax(0,1fr)_200px_110px_64px_96px_auto]";
+	"@3xl:grid-cols-[minmax(0,1fr)_180px_110px_auto] @min-[60rem]:grid-cols-[minmax(0,1fr)_172px_100px_60px_96px_auto]";
 
 function serverMeta(server: GameServerDto) {
 	const plan = serverPlan(server);
@@ -70,6 +70,7 @@ function serverMeta(server: GameServerDto) {
 		planLabel: plan
 			? `${plan.name.split(" ")[0]} · ${formatMemory(plan.memoryMb)}`
 			: server.planId,
+		planName: plan?.name.split(" ")[0] ?? server.planId,
 	};
 }
 
@@ -397,7 +398,7 @@ export function ServerRow({
 	/** Live numbers while the server runs, else null. */
 	stats: Stats | null;
 }) {
-	const { game, location, planLabel } = serverMeta(server);
+	const { game, location, planName } = serverMeta(server);
 	const price = priceLabel(server);
 	const gameLabel = game?.shortName ?? server.gameId;
 	return (
@@ -416,7 +417,7 @@ export function ServerRow({
 					// Two lines while narrow: name and status, then address and
 					// actions. The two bases add up to the full width, so the
 					// address always starts the second line.
-					"flex @3xl:grid flex-wrap items-center gap-x-4 gap-y-1.5",
+					"flex @3xl:grid flex-wrap items-center @md:gap-x-4 gap-x-2 gap-y-1.5",
 					LIST_COLUMNS
 				)}
 			>
@@ -460,12 +461,12 @@ export function ServerRow({
 						{compact ? null : (
 							<>
 								<p className="truncate text-[13px] text-muted-foreground tabular-nums">
-									{gameLabel} · {planLabel}
+									{gameLabel} · {planName}
 									{location ? (
 										<>
 											{" · "}
 											<LocationFlag
-												className={INLINE_FLAG}
+												className={cn(INLINE_FLAG, "@md:inline hidden")}
 												location={location}
 											/>
 											{location.city}
@@ -503,7 +504,7 @@ export function ServerRow({
 				<span className="@min-[60rem]:col-start-5 @min-[60rem]:row-start-1 @min-[60rem]:block hidden whitespace-nowrap text-[13px] text-muted-foreground tabular-nums">
 					{memoryUseText(stats)}
 				</span>
-				<div className="relative z-10 order-4 @3xl:col-start-4 @min-[60rem]:col-start-6 @3xl:row-start-1 ml-auto flex @3xl:min-w-44 items-center justify-end gap-3">
+				<div className="relative z-10 order-4 @3xl:col-start-4 @min-[60rem]:col-start-6 @3xl:row-start-1 ml-auto flex @3xl:min-w-44 items-center justify-end gap-3 @max-md:[&_button]:px-2.5">
 					<ServerActionsOrLink server={server} />
 				</div>
 			</div>
