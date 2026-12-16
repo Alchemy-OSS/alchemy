@@ -57,6 +57,8 @@ export function accountEventMessage(
 			return `API key "${String(metadata.name ?? "")}" created`;
 		case "account.api_key_revoked":
 			return "API key deleted";
+		case "account.email_change_requested":
+			return "Email address change requested";
 		case "account.email_changed":
 			return "Email address changed";
 		case "account.deletion_requested":

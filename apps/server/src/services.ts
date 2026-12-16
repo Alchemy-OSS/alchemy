@@ -16,6 +16,7 @@ import { type AppConfig, loadConfig } from "./config";
 import { createCreditsServices } from "./credits";
 import { ENV } from "./env.server";
 import { createFeatureServices } from "./feature-services";
+import { createAccountEmails } from "./lib/account-email";
 import {
 	createEmailTransport,
 	createPasswordResetSender,
@@ -117,6 +118,8 @@ export async function createServices(
 		},
 		db,
 		{
+			// Email change links and notices, and the password change notice.
+			accountEmails: createAccountEmails(email, config.publicWebUrl),
 			cookieSameSite: config.authCookieSameSite,
 			desktopOrigins: config.corsOrigins.slice(1),
 			nativeOrigins: config.nativeAppOrigins,

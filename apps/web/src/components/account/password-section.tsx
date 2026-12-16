@@ -1,9 +1,13 @@
 "use client";
 
-import { PASSWORD_MIN_LENGTH } from "@alchemy/shared/account-security";
+import {
+	PASSWORD_MAX_LENGTH,
+	PASSWORD_MIN_LENGTH,
+} from "@alchemy/shared/account-security";
 import { Button } from "@alchemy/ui/components/button";
 import {
 	Card,
+	CardContent,
 	CardDescription,
 	CardFooter,
 	CardHeader,
@@ -21,8 +25,11 @@ import {
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
 import { Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
+
+import { routes } from "@/lib/routes";
 
 import { DialogField, describedBy } from "./dialog-field";
 import { useAsyncAction } from "./use-async-action";
@@ -35,6 +42,8 @@ export interface ChangePasswordInput {
 }
 
 export interface PasswordSectionProps {
+	/** False for an account that never set one (default true). */
+	hasPassword?: boolean;
 	onChangePassword: (input: ChangePasswordInput) => Promise<void>;
 }
 
@@ -84,20 +93,25 @@ function validate(values: Record<FieldName, string>): {
 			message: `Use at least ${PASSWORD_MIN_LENGTH} characters`,
 		};
 	}
+	if (values.next.length > PASSWORD_MAX_LENGTH) {
+		return {
+			field: "next",
+			message: `Use at most ${PASSWORD_MAX_LENGTH} characters`,
+		};
+	}
+	if (values.next === values.current) {
+		return { field: "next", message: "That is your current password" };
+	}
 	if (values.next !== values.confirm) {
 		return { field: "confirm", message: "The passwords do not match" };
 	}
 	return null;
 }
 
-function ChangePasswordDialog({
+function ChangePasswordForm({
 	onChangePassword,
-	onOpenChange,
-	open,
-}: PasswordSectionProps & {
-	onOpenChange: (open: boolean) => void;
-	open: boolean;
-}) {
+	onClose,
+}: Pick<PasswordSectionProps, "onChangePassword"> & { onClose: () => void }) {
 	const id = useId();
 	const [values, setValues] = useState<Record<FieldName, string>>({
 		confirm: "",
@@ -131,80 +145,88 @@ function ChangePasswordDialog({
 			);
 			if (done) {
 				toast.success("Password changed");
-				setValues({ confirm: "", current: "", next: "" });
-				onOpenChange(false);
+				onClose();
 			}
 		},
-		[onChangePassword, onOpenChange, run, setError, signOutOthers, values]
+		[onChangePassword, onClose, run, setError, signOutOthers, values]
 	);
-	const cancel = useCallback(() => onOpenChange(false), [onOpenChange]);
 	const onSignOutOthers = useCallback(
 		(checked: boolean) => setSignOutOthers(checked),
 		[]
 	);
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent>
-				<form className="grid gap-4" noValidate onSubmit={submit}>
-					<DialogHeader>
-						<DialogTitle>Change password</DialogTitle>
-						<DialogDescription>
-							We email you a notice after every password change.
-						</DialogDescription>
-					</DialogHeader>
-					<PasswordInput
-						autoComplete="current-password"
-						error={errorFor("current")}
-						id={`${id}-current`}
-						label="Current password"
-						onChange={field("current")}
-						value={values.current}
-					/>
-					<PasswordInput
-						autoComplete="new-password"
-						error={errorFor("next")}
-						id={`${id}-next`}
-						label="New password"
-						onChange={field("next")}
-						value={values.next}
-					/>
-					<PasswordInput
-						autoComplete="new-password"
-						error={errorFor("confirm")}
-						id={`${id}-confirm`}
-						label="Repeat new password"
-						onChange={field("confirm")}
-						value={values.confirm}
-					/>
-					<div className="flex items-center gap-2">
-						<Checkbox
-							checked={signOutOthers}
-							id={`${id}-others`}
-							onCheckedChange={onSignOutOthers}
-						/>
-						<Label className="font-normal" htmlFor={`${id}-others`}>
-							Sign out every other device
-						</Label>
-					</div>
-					<DialogFooter>
-						<Button onClick={cancel} type="button" variant="ghost">
-							Cancel
-						</Button>
-						<Button disabled={pending} type="submit">
-							{pending ? <Loader2 className="animate-spin" /> : null}
-							Change password
-						</Button>
-					</DialogFooter>
-				</form>
-			</DialogContent>
-		</Dialog>
+		<form className="grid gap-4" noValidate onSubmit={submit}>
+			<DialogHeader>
+				<DialogTitle>Change password</DialogTitle>
+				<DialogDescription>
+					We email you a notice after every password change.
+				</DialogDescription>
+			</DialogHeader>
+			<PasswordInput
+				autoComplete="current-password"
+				error={errorFor("current")}
+				id={`${id}-current`}
+				label="Current password"
+				onChange={field("current")}
+				value={values.current}
+			/>
+			<PasswordInput
+				autoComplete="new-password"
+				error={errorFor("next")}
+				id={`${id}-next`}
+				label="New password"
+				onChange={field("next")}
+				value={values.next}
+			/>
+			<PasswordInput
+				autoComplete="new-password"
+				error={errorFor("confirm")}
+				id={`${id}-confirm`}
+				label="Repeat new password"
+				onChange={field("confirm")}
+				value={values.confirm}
+			/>
+			<div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1">
+				<Checkbox
+					aria-describedby={`${id}-others-hint`}
+					checked={signOutOthers}
+					id={`${id}-others`}
+					onCheckedChange={onSignOutOthers}
+				/>
+				<Label className="font-normal" htmlFor={`${id}-others`}>
+					Sign out every other device
+				</Label>
+				<p
+					className="col-start-2 text-muted-foreground text-xs"
+					id={`${id}-others-hint`}
+				>
+					Your API keys and SFTP password stop working too.
+				</p>
+			</div>
+			<DialogFooter>
+				<Button onClick={onClose} type="button" variant="ghost">
+					Cancel
+				</Button>
+				<Button disabled={pending} type="submit">
+					{pending ? <Loader2 className="animate-spin" /> : null}
+					Change password
+				</Button>
+			</DialogFooter>
+		</form>
 	);
 }
 
-/** Account → Security → Password: change it while signed in. */
-export function PasswordSection({ onChangePassword }: PasswordSectionProps) {
+/**
+ * Account → Security → Password: change it while signed in. An account
+ * without one sets it through the same mailed link as a forgotten password.
+ */
+export function PasswordSection({
+	hasPassword = true,
+	onChangePassword,
+}: PasswordSectionProps) {
 	const [open, setOpen] = useState(false);
 	const start = useCallback(() => setOpen(true), []);
+	const close = useCallback(() => setOpen(false), []);
 	return (
 		<Card variant="plain">
 			<CardHeader>
@@ -213,16 +235,37 @@ export function PasswordSection({ onChangePassword }: PasswordSectionProps) {
 					Use a long password you do not use anywhere else.
 				</CardDescription>
 			</CardHeader>
+			{hasPassword ? null : (
+				<CardContent>
+					<p className="text-muted-foreground text-sm">
+						This account has no password yet. We can email you a link to set
+						one. Setting it signs you out everywhere.
+					</p>
+				</CardContent>
+			)}
 			<CardFooter>
-				<Button onClick={start} variant="outline">
-					Change password
-				</Button>
+				{hasPassword ? (
+					<Button onClick={start} variant="outline">
+						Change password
+					</Button>
+				) : (
+					<Button
+						nativeButton={false}
+						render={<Link href={routes.forgotPassword} />}
+						variant="outline"
+					>
+						Set a password
+					</Button>
+				)}
 			</CardFooter>
-			<ChangePasswordDialog
-				onChangePassword={onChangePassword}
-				onOpenChange={setOpen}
-				open={open}
-			/>
+			<Dialog onOpenChange={setOpen} open={open}>
+				<DialogContent>
+					<ChangePasswordForm
+						onChangePassword={onChangePassword}
+						onClose={close}
+					/>
+				</DialogContent>
+			</Dialog>
 		</Card>
 	);
 }

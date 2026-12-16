@@ -11,16 +11,16 @@ import { renderVerifyEmail } from "./templates/verify-email";
 import { renderVerifyEmailOtp } from "./templates/verify-email-otp";
 
 /**
- * The mail of each Better Auth flow, for phase B to wire: one renderer per
- * flow, so a new flow cannot fall back to an unrelated message. Keys follow
- * Better Auth's callback names.
+ * The mail of each Better Auth flow: one renderer per flow, so a new flow
+ * cannot fall back to an unrelated message. Keys follow Better Auth's
+ * callback names.
  */
 export const AUTH_EMAILS = {
 	/** `deleteUser` purge done (the API's 14 day grace, not Better Auth's). */
 	accountDeleted: renderAccountDeleted,
-	/** `user.changeEmail.sendChangeEmailConfirmation`, to the old address. */
+	/** An email change was requested (`emailChangePlugin`), to the old address. */
 	changeEmailNotice: renderEmailChangeNotice,
-	/** `user.changeEmail` verification, to the new address. */
+	/** The link of an email change (`emailChangePlugin`), to the new address. */
 	changeEmailVerify: renderEmailChangeVerify,
 	/** `magicLink({ sendMagicLink })`. */
 	magicLink: renderMagicLink,

@@ -38,6 +38,17 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { bearer, twoFactor } from "better-auth/plugins";
 
+import {
+	type AccountEmails,
+	accountEmailsPlugin,
+	afterPasswordChange,
+} from "./lib/account-emails";
+import { emailChangePlugin } from "./lib/email-change";
+import {
+	deliverResetInBackground,
+	type PasswordResetEmail,
+	revokeResetTokens,
+} from "./lib/password-reset";
 import { createPolarClient, type PolarServer } from "./lib/payments";
 import {
 	emailVerificationConfig,
@@ -46,6 +57,7 @@ import {
 	type VerificationEmail,
 } from "./lib/verification";
 
+export type { PasswordResetEmail } from "./lib/password-reset";
 export type { VerificationEmail } from "./lib/verification";
 
 /** v7 L3a: one entry of the versioned platform secret keyring. */
@@ -99,12 +111,6 @@ export const PASSWORD_RESET_REQUEST_LIMIT = {
 /** Polar webhook handlers the API server injects (all optional). */
 export type PolarWebhookHandlers = Omit<WebhooksOptions, "secret">;
 
-/** v6 U6: password reset mail to deliver (the link lands on the web reset page). */
-export interface PasswordResetEmail {
-	url: string;
-	user: { email: string; name: string };
-}
-
 /**
  * v6 L8: an account security event for the audit log (`account.*`),
  * with the request's client IP (`CLIENT_IP_HEADER`) and user agent.
@@ -124,6 +130,11 @@ export interface PasswordReplacedEvent {
 }
 
 export interface CreateAuthOptions {
+	/**
+	 * The mails of an email change, and the notice after a password change.
+	 * Without them the email address cannot be changed and nothing is sent.
+	 */
+	accountEmails?: AccountEmails;
 	/** SameSite of the session cookies (v3 H14; default "lax"). */
 	cookieSameSite?: "lax" | "none" | "strict";
 	/** Extra trusted origins (desktop apps, browser extension, additional web origins). */
@@ -509,51 +520,6 @@ function passwordReplacedPlugin(
 	} satisfies BetterAuthPlugin;
 }
 
-/** Better Auth's verification rows of password reset links. */
-const RESET_TOKEN_IDENTIFIER = /^reset-password:/;
-
-/**
- * v6: delete every live password reset link of `userId` (Better Auth
- * consumes only the token used; siblings would stay valid for their hour).
- */
-export async function revokeResetTokens(
-	database: Pick<Database, "collection">,
-	userId: string
-): Promise<void> {
-	await database
-		.collection("verification")
-		.deleteMany({ identifier: RESET_TOKEN_IDENTIFIER, value: userId });
-}
-
-/**
- * v6 U6: send the reset mail and record the audit event off the request
- * path. Errors are logged, never surfaced to the caller.
- */
-function deliverInBackground(
-	send: (email: PasswordResetEmail) => Promise<void>,
-	onAccountEvent: CreateAuthOptions["onAccountEvent"],
-	{
-		url,
-		user,
-	}: { url: string; user: { email: string; id: string; name: string } },
-	origin: { ip: string | null; userAgent: string | null }
-): void {
-	const run = async () => {
-		await send({ url, user: { email: user.email, name: user.name } });
-		await emitAccountEvent(onAccountEvent, {
-			type: "account.password_reset_requested",
-			userId: user.id,
-			...origin,
-		});
-	};
-	run().catch((error: unknown) => {
-		console.error(
-			"[auth] password reset mail failed:",
-			error instanceof Error ? error.message : String(error)
-		);
-	});
-}
-
 /**
  * v6 L8: a plugin (listed after `twoFactor`) whose after-hook reports
  * account events. Plugin hooks run in plugin order, after `hooks.after`.
@@ -646,7 +612,7 @@ export function createAuth(
 		? { desktopOrigins: optionsOrOrigins as readonly string[] }
 		: (optionsOrOrigins as CreateAuthOptions);
 	const { onAccountEvent, sendResetPassword, sendVerificationEmail } = options;
-	const { onPasswordReplaced } = options;
+	const { accountEmails, onPasswordReplaced } = options;
 	const requireTermsConsent = options.requireTermsConsent ?? true;
 	// Set once the instance below exists; a repeat sign-up comes much later.
 	let resendVerification: ResendVerification = () => Promise.resolve();
@@ -700,12 +666,13 @@ export function createAuth(
 			),
 			// v6 U6: the reset link signs every device out.
 			onPasswordReset: async (
-				{ user }: { user: { id: string } },
+				{ user }: { user: { email: string; id: string; name: string } },
 				request?: Request
 			) => {
 				// v6: a reset link captured before this reset (another
 				// `reset-password:*` row of the user) must not reset it again.
 				await revokeResetTokens(database, user.id);
+				await afterPasswordChange({ database, emails: accountEmails }, user);
 				// The sessions are gone; API keys and the SFTP password go too.
 				await notifyPasswordReplaced(onPasswordReplaced, {
 					userId: user.id,
@@ -737,11 +704,12 @@ export function createAuth(
 							// v6 U6: not awaited. A mail round trip (or a mail
 							// failure) only for known addresses would make this
 							// endpoint an account-enumeration oracle.
-							deliverInBackground(
-								sendResetPassword,
-								onAccountEvent,
-								{ url, user },
-								requestOrigin(request?.headers)
+							deliverResetInBackground(sendResetPassword, { url, user }, () =>
+								emitAccountEvent(onAccountEvent, {
+									type: "account.password_reset_requested",
+									userId: user.id,
+									...requestOrigin(request?.headers),
+								})
 							);
 							return Promise.resolve();
 						},
@@ -762,6 +730,17 @@ export function createAuth(
 			// After twoFactor: its hook decides whether a sign-in is complete.
 			accountAuditPlugin(onAccountEvent),
 			passwordReplacedPlugin(onPasswordReplaced),
+			accountEmailsPlugin({ database, emails: accountEmails }),
+			emailChangePlugin({
+				emails: accountEmails,
+				onEmailChanged: (userId) => revokeResetTokens(database, userId),
+				onEvent: (event, headers) =>
+					emitAccountEvent(onAccountEvent, {
+						...event,
+						...requestOrigin(headers),
+					}),
+				webOrigin: env.CORS_ORIGIN,
+			}),
 		],
 		// v3 H14: limits sign-in / sign-up attempts across API instances.
 		// v6 U6: reset requests are capped harder (mail bombing).

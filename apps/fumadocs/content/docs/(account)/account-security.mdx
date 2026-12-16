@@ -1,15 +1,15 @@
 ---
 title: Account security
-description: Reset a forgotten password, turn on two-factor authentication, review and sign out sessions, and download your account's audit log.
+description: Change your password or email address, turn on two-factor authentication, review and sign out sessions, and download your audit log.
 icon: LockKeyhole
 ---
 
 Your account controls every server you own and every server shared with you, so
-it deserves the same care as the servers themselves. This page covers password
-reset, two-factor authentication (2FA), the sessions list and the audit log. On
-the web app, 2FA and sessions are under **Account → Security**
-(`/account/security`) and the audit log under **Account → Audit log**
-(`/account/audit`).
+it deserves the same care as the servers themselves. This page covers your
+password, your email address, two-factor authentication (2FA), the sessions list
+and the audit log. On the web app, the audit log is under **Account → Audit log**
+(`/account/audit`) and everything else under **Account → Security**
+(`/account/security`).
 
 ## Forgot your password?
 
@@ -43,6 +43,53 @@ change is recorded in your [audit log](#audit-log).
   Check your spam folder and that you typed the address you signed up with. Links
   come from the platform's sender address. If nothing arrives after a few minutes,
   contact [support](/docs/support).
+</Callout>
+
+## Change your password
+
+Open **Account → Security** and click **Change password**. Type your current
+password, then the new one twice (at least <Fact name="passwordMinLength" />, at
+most <Fact name="passwordMaxLength" />).
+
+- **Sign out every other device** is on by default. It keeps you signed in here
+  and ends every other session. It also revokes your
+  [API keys](/docs/api/api-keys) and your SFTP password, so a script that uses
+  one needs a new one.
+- We email you a notice after every password change or reset. If you didn't make
+  the change, [reset your password](#forgot-your-password) right away.
+
+An account that has no password yet shows **Set a password** instead. It emails
+you the same link as a forgotten password.
+
+## Change your email address
+
+<Steps>
+<Step>
+Open **Account → Security**, click **Change email**, and type the new address
+and your password.
+</Step>
+<Step>
+We send a notice to your **current** address and a link to the **new** one. Until
+you open that link, nothing changes and you keep signing in with the old address.
+</Step>
+<Step>
+Open the link within an hour. From then on you sign in with the new address, and
+notices and receipts go there.
+</Step>
+</Steps>
+
+The link works once. Asking for another change or changing your password turns it
+off. It never signs anyone in, so it can't be used to get around your password or
+2FA.
+
+If no link arrives, check the spam folder and the spelling. An address that
+already has an account gets no link, and the page doesn't say so, so nobody can
+use it to find out who has an account.
+
+<Callout type="warn" title="Got a notice you didn't expect?">
+  Someone who knows your password asked for the change.
+  [Change your password](#change-your-password) right away: that cancels the
+  change.
 </Callout>
 
 ## Two-factor authentication
@@ -177,6 +224,7 @@ spreadsheet never runs them as formulas.
 | `account.backup_codes_regenerated` | New backup codes were generated |
 | `account.session_revoked`, `account.sessions_revoked` | One session, or all other sessions, were signed out |
 | `account.api_key_created`, `account.api_key_revoked` | An API key was created or revoked |
+| `account.email_change_requested` | A change to a new email address was requested |
 | `account.email_changed` | Your email address changed |
 | `account.deletion_requested`, `account.deletion_canceled` | [Account deletion](/docs/account#delete-your-account) was requested or canceled |
 

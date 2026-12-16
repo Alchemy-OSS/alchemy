@@ -11,10 +11,10 @@ export interface SecuritySectionsProps {
 }
 
 /**
- * The security sections that wait for their auth wiring: each shows only
- * once the page passes its data and handlers, so an unwired section never
- * reaches users. Two-factor and sessions are wired already (TwoFactorCard,
- * SessionsCard) and render on their own.
+ * Email, password and passkeys. Each shows only when it gets its data and
+ * handlers (`SignInSettings` on the live page), so an unwired section never
+ * reaches users. Two-factor and sessions load their own data (TwoFactorCard,
+ * SessionsCard).
  */
 export function SecuritySections({
 	email,

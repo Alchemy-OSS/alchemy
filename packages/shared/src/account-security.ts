@@ -20,6 +20,12 @@ import { ActorTypeSchema } from "./api-keys";
  *   POST /api/auth/two-factor/disable { password }
  *   POST /api/auth/two-factor/generate-backup-codes { password }   -> { backupCodes }
  *   POST /api/auth/two-factor/verify-backup-code { code }
+ *   POST /api/auth/change-password { currentPassword, newPassword, revokeOtherSessions }
+ *   GET  /api/auth/security-options                              -> SecurityOptionsDto
+ *   POST /api/auth/email-change { newEmail, password }           -> { status: true }
+ *        Same answer when the address is taken. A notice goes to the current
+ *        address and a link to the new one; the link changes the address and
+ *        lands on `/account/security?emailChange=done|invalid`.
  *   Sign-in of a user with 2FA answers `{ twoFactorRedirect: true }`; the
  *   client then shows the code prompt and calls verify-totp or
  *   verify-backup-code (web: `/sign-in/two-factor`, native: a modal).
@@ -77,6 +83,45 @@ export const ResetPasswordInputSchema = z
 		path: ["confirmPassword"],
 	});
 export type ResetPasswordInput = z.infer<typeof ResetPasswordInputSchema>;
+
+// ---------------------------------------------------------------------------
+// Email address change
+// ---------------------------------------------------------------------------
+
+/** Better Auth paths (relative to `/api/auth`) of the email change. */
+export const SECURITY_OPTIONS_PATH = "/security-options";
+export const EMAIL_CHANGE_PATH = "/email-change";
+export const EMAIL_CHANGE_CONFIRM_PATH = "/email-change/confirm";
+/** How long the link to the new address works. */
+export const EMAIL_CHANGE_TTL_MINUTES = 60;
+/** Web page the link lands on, with the result in this query parameter. */
+export const ACCOUNT_SECURITY_PATH = "/account/security";
+export const EMAIL_CHANGE_RESULT_PARAM = "emailChange";
+export type EmailChangeResult = "done" | "invalid";
+
+export const EMAIL_CHANGE_ERROR_CODES = {
+	/** The account has no password to confirm the change with. */
+	passwordNotSet: "PASSWORD_NOT_SET",
+	/** This deployment cannot send the mails a change needs. */
+	unavailable: "EMAIL_CHANGE_UNAVAILABLE",
+	/** Already the account's address. */
+	unchanged: "EMAIL_UNCHANGED",
+} as const;
+
+export const EmailChangeInputSchema = z.object({
+	newEmail: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+	password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+});
+export type EmailChangeInput = z.infer<typeof EmailChangeInputSchema>;
+
+/** What the caller can change on their account right now. */
+export const SecurityOptionsDtoSchema = z.object({
+	/** False when the API has no mail transport: no link could arrive. */
+	emailChange: z.boolean(),
+	/** False for an account that never set a password. */
+	hasPassword: z.boolean(),
+});
+export type SecurityOptionsDto = z.infer<typeof SecurityOptionsDtoSchema>;
 
 // ---------------------------------------------------------------------------
 // Two-factor authentication (L8)
@@ -239,6 +284,7 @@ export const ACCOUNT_AUDIT_EVENT_TYPES = [
 	"account.sessions_revoked",
 	"account.api_key_created",
 	"account.api_key_revoked",
+	"account.email_change_requested",
 	"account.email_changed",
 	"account.deletion_requested",
 	"account.deletion_canceled",

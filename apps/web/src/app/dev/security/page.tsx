@@ -9,9 +9,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * Development only: the security sections that wait for their auth wiring,
- * with sample data and handlers that only wait, so they can be reviewed
- * without signing in. Production answers 404.
+ * Development only: the email, password and passkey sections with sample
+ * data and handlers that only wait, so they can be reviewed without signing
+ * in. Production answers 404.
  */
 export default function DevSecurityPreviewPage() {
 	if (process.env.NODE_ENV === "production") {
