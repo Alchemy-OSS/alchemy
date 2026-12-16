@@ -2,29 +2,21 @@
 
 import type { GameServerDto } from "@alchemy/shared/api";
 import { getGame } from "@alchemy/shared/games";
-import { hasPermission, serverAccess } from "@alchemy/shared/permissions";
+import { serverAccess } from "@alchemy/shared/permissions";
 import { formatCents, LOCATIONS } from "@alchemy/shared/plans";
 import type { Stats } from "@alchemy/shared/protocol";
 import { Badge } from "@alchemy/ui/components/badge";
-import { Button, buttonVariants } from "@alchemy/ui/components/button";
+import { Button } from "@alchemy/ui/components/button";
 import { Checkbox } from "@alchemy/ui/components/checkbox";
 import { cn } from "@alchemy/ui/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-	AlertTriangle,
-	ArrowDown,
-	ArrowUp,
-	CreditCard,
-	Loader2,
-	Pin,
-} from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Pin } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { CopyButton } from "@/components/copy-button";
 import { GameIcon } from "@/components/game-icon";
 import { INLINE_FLAG, LocationFlag } from "@/components/location-flag";
-import { ServerPowerActions } from "@/components/server-power-actions";
 import { ServerStatusBadge } from "@/components/server-status-badge";
 import { useIsSample } from "@/components/skullet";
 import {
@@ -43,9 +35,9 @@ import { createHoverIntent, prefetchPanelTab } from "@/lib/panel/prefetch";
 import { serverPlan } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { formatFreeHours } from "@/lib/trial";
-import { useCompleteCheckout } from "@/lib/use-checkout";
 
 import { CardFooterStatus } from "./card-footer-status";
+import { ServerActionsOrLink } from "./server-actions";
 
 /** What every server row or card needs to be selected, pinned and pointed at. */
 export interface ServerItemProps {
@@ -375,48 +367,6 @@ function SharedBadge({ server }: { server: GameServerDto }) {
 			Shared
 		</Badge>
 	);
-}
-
-function CompletePaymentButton({ server }: { server: GameServerDto }) {
-	const checkout = useCompleteCheckout(server.id);
-	const onClick = useCallback(
-		(event: React.MouseEvent) => {
-			event.preventDefault();
-			event.stopPropagation();
-			checkout.mutate();
-		},
-		[checkout]
-	);
-	return (
-		<Button disabled={checkout.isPending} onClick={onClick} size="sm">
-			{checkout.isPending ? (
-				<Loader2 className="animate-spin" />
-			) : (
-				<CreditCard />
-			)}
-			Complete payment
-		</Button>
-	);
-}
-
-function ServerActionsOrLink({ server }: { server: GameServerDto }) {
-	if (server.status === "pending_payment") {
-		if (!hasPermission(serverAccess(server), "billing")) {
-			return null;
-		}
-		return (
-			<div className="flex items-center gap-1.5">
-				<Link
-					className={buttonVariants({ size: "sm", variant: "ghost" })}
-					href={routes.success(server.id)}
-				>
-					Check status
-				</Link>
-				<CompletePaymentButton server={server} />
-			</div>
-		);
-	}
-	return <ServerPowerActions server={server} />;
 }
 
 export function ServerRow({

@@ -35,7 +35,13 @@ import {
 	verifyBinding,
 } from "./payment-binding";
 import { planProductId, productPaysForPlan } from "./plan-products";
+import { endRefundedPlan } from "./refunds";
 import { liftSuspension, serversSharing, suspendServer } from "./suspension";
+import {
+	assertPlanChangePaid,
+	billingAllowsRun,
+	releaseEndedPlan,
+} from "./unpaid-plan";
 import {
 	boundServer,
 	endUsageSubscription,
@@ -330,38 +336,21 @@ export class BillingService {
 	}
 
 	/**
-	 * Whether billing allows the server to run right now (wake-on-connect
-	 * gate): never while suspended; subscription servers need a paid
-	 * period that has not ended.
+	 * Whether billing allows the server to run right now (the gate of every
+	 * wake, see `billingAllowsRun`).
 	 */
 	canRun(
 		server: Pick<GameServerDoc, "billing" | "status" | "suspendedAt">,
 		now = new Date()
 	): boolean {
-		if (server.suspendedAt || server.status === "suspended") {
-			return false;
-		}
-		if (server.status === "pending_payment") {
-			return false;
-		}
-		if (
-			this.mode !== "subscription" ||
-			server.billing?.mode !== "subscription"
-		) {
-			return true;
-		}
-		const periodEnd = server.billing?.currentPeriodEnd;
-		return Boolean(
-			server.billing?.subscriptionId &&
-				periodEnd &&
-				new Date(periodEnd).getTime() > now.getTime()
-		);
+		return billingAllowsRun(this.mode, server, now);
 	}
 
 	/**
 	 * Move the server's Polar subscription to the target plan's product
 	 * (F6), the prorated difference on the next invoice
-	 * (`PLAN_CHANGE_PRORATION`). No-op outside subscription billing.
+	 * (`PLAN_CHANGE_PRORATION`). No-op outside subscription billing; refused
+	 * for a server nobody pays for (`assertPlanChangePaid`).
 	 * Throws 503 without a product mapping and 502 `billing_failed` when
 	 * Polar rejects the change (nothing is changed then).
 	 */
@@ -369,6 +358,7 @@ export class BillingService {
 		server: GameServerDoc,
 		target: Plan
 	): Promise<{ updated: boolean }> {
+		assertPlanChangePaid(server, this.mode);
 		if (
 			this.mode !== "subscription" ||
 			server.billing?.mode !== "subscription"
@@ -416,9 +406,10 @@ export class BillingService {
 	}
 
 	/**
-	 * Checkout for a server still waiting for its first payment (F7c):
-	 * reuse the recorded Polar checkout while it is open, otherwise create
-	 * (and record) a new one.
+	 * Checkout for a server still waiting for its first payment (F7c), or
+	 * suspended without a live plan subscription (`releaseEndedPlan`): reuse
+	 * the recorded Polar checkout while it is open, otherwise create (and
+	 * record) a new one.
 	 */
 	async reopenCheckout(
 		server: GameServerDoc,
@@ -428,6 +419,7 @@ export class BillingService {
 		if (!(this.enabled && polar)) {
 			throw conflict("Billing is disabled", "billing_disabled");
 		}
+		await releaseEndedPlan(polar, server);
 		// Also before reusing an open checkout (`createCheckout` checks too).
 		await assertAccountPaid(this.unpaid.invoices, user.id);
 		const checkoutId = server.billing?.checkoutId;
@@ -874,6 +866,14 @@ export class BillingService {
 				// Paying the invoice clears the account's unpaid flag.
 				await settlePaidOrder(this.unpaid, order);
 			},
+			onOrderRefunded: (payload) =>
+				endRefundedPlan(
+					{
+						polar: this.options.polar,
+						suspend: (...lapse) => this.suspend(...lapse),
+					},
+					payload.data
+				),
 			// Money review #4: a usage invoice Polar gave up on suspends the
 			// account's usage servers like a failed subscription payment.
 			onOrderUpdated: async (payload) => {

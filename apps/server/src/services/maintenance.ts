@@ -8,6 +8,7 @@ import { legacyStaticIpDeps } from "../addons/static-ip-legacy-store";
 import { settleOwnershipTransfers } from "../billing/transfer-settlement";
 import { runUnpaidGrace } from "../billing/unpaid-grace";
 import { unpaidGraceDeps } from "../billing/unpaid-grace-store";
+import { stopUnpaidServers } from "../billing/unpaid-plan";
 import { staleUsageAlert, staleUsageDeps } from "../billing/usage-stale";
 import { serverBrand } from "../lib/brand";
 import { addressed, emailBrand } from "../lib/email";
@@ -127,6 +128,8 @@ export class MaintenanceLoop {
 		chores?: MaintenanceChore[]
 	) {
 		this.chores = chores ?? [
+			// #35: servers from before billing was switched on wait for a payment.
+			["servers without a paid plan", () => stopUnpaidServers(deps)],
 			// Money review #2: warn about, back up and delete unpaid servers.
 			["unpaid servers", () => runUnpaidGrace(unpaidGraceDeps(deps))],
 			// Money review #4: usage still not reported after 3 days.

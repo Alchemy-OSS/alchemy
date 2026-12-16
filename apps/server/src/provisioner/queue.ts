@@ -73,6 +73,11 @@ export interface JobQueueOptions extends StartsSwitch {
 	pauseExempt?: (serverId: string) => Promise<boolean>;
 	/** Queued jobs one scan of `claimNext()` reads (tests lower it). */
 	scanLimit?: number;
+	/**
+	 * Why a start job of this server must not run, or null (wired to the
+	 * billing state of the stored server). The job is canceled when claimed.
+	 */
+	startRefusal?: (serverId: string) => Promise<string | null>;
 }
 
 /** `error` of a network redeploy dropped while starts are paused. */
@@ -91,6 +96,7 @@ export class JobQueue implements StartsSwitch {
 	private readonly pauseExempt: JobQueueOptions["pauseExempt"];
 	private readonly queuedListeners = new Set<() => void>();
 	private readonly scanLimit: number;
+	private readonly startRefusal: JobQueueOptions["startRefusal"];
 
 	constructor(options: JobQueueOptions = {}) {
 		this.startsPaused = options.startsPaused ?? false;
@@ -98,6 +104,7 @@ export class JobQueue implements StartsSwitch {
 		this.onStartHeld = options.onStartHeld;
 		this.pauseExempt = options.pauseExempt;
 		this.scanLimit = options.scanLimit ?? CLAIM_SCAN_LIMIT;
+		this.startRefusal = options.startRefusal;
 	}
 
 	/**
@@ -327,7 +334,20 @@ export class JobQueue implements StartsSwitch {
 		return (await this.pauseExempt?.(serverId)) ?? false;
 	}
 
+	private async cancelClaimed(
+		jobId: Types.ObjectId,
+		reason: string
+	): Promise<void> {
+		await ProvisionJob.updateOne(
+			{ _id: jobId, status: "running" },
+			{ $set: { error: reason, finishedAt: new Date(), status: "canceled" } }
+		).exec();
+	}
+
 	/**
+	 * Always: a start job of a server that may not start (`startRefusal`) is
+	 * canceled.
+	 *
 	 * Starts paused: a claimed job the queue holds ({@link heldWhileStartsPaused})
 	 * goes back to the queue untouched before anything of it runs, and a
 	 * network redeploy that could bring its VM up (`networkJobMayStart`) is
@@ -340,6 +360,13 @@ export class JobQueue implements StartsSwitch {
 			"_id" | "action" | "pauseExempt" | "scope" | "serverId"
 		>
 	): Promise<boolean> {
+		const refusal = startsGame(job)
+			? await this.startRefusal?.(job.serverId.toString())
+			: null;
+		if (refusal) {
+			await this.cancelClaimed(job._id, refusal);
+			return true;
+		}
 		if (!this.startsPaused || job.pauseExempt) {
 			return false;
 		}
@@ -347,16 +374,7 @@ export class JobQueue implements StartsSwitch {
 			job.scope === "network" &&
 			(await this.networkJobMayStart?.(job.serverId.toString()))
 		) {
-			await ProvisionJob.updateOne(
-				{ _id: job._id, status: "running" },
-				{
-					$set: {
-						error: NETWORK_JOB_DROPPED_REASON,
-						finishedAt: new Date(),
-						status: "canceled",
-					},
-				}
-			).exec();
+			await this.cancelClaimed(job._id, NETWORK_JOB_DROPPED_REASON);
 			return true;
 		}
 		const next = await ProvisionJob.findOne({

@@ -110,6 +110,22 @@ export function isServerChanging(
 	);
 }
 
+/**
+ * Whether completing a payment brings the server back: it waits for its
+ * first one, or it is suspended. An extra server follows its main server's
+ * payment and a complimentary one has none.
+ */
+export function awaitsPayment(
+	server: Pick<GameServerDto, "billing" | "complimentary" | "status">
+): boolean {
+	return (
+		server.status === "pending_payment" ||
+		(server.status === "suspended" &&
+			server.billing.mode !== "free" &&
+			!server.complimentary)
+	);
+}
+
 /** 5 s while any server is changing, otherwise 60 s. */
 export function dashboardPollInterval(
 	servers:

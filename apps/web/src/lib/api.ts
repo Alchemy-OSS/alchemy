@@ -9,10 +9,6 @@ import type {
 	RevokeOtherSessionsResponse,
 } from "@alchemy/shared/account-security";
 import type { CatalogAddonDto } from "@alchemy/shared/addons";
-import type {
-	AdminCreateServerInput,
-	AdminServerOptions,
-} from "@alchemy/shared/admin-servers";
 import {
 	type AccountDto,
 	type AccountExportDto,
@@ -62,11 +58,6 @@ import type {
 	SubdomainAvailability,
 } from "@alchemy/shared/domains";
 import type { FsSearchResult } from "@alchemy/shared/file-search";
-import type {
-	FleetRedeployInput,
-	FleetResponse,
-	FleetRolloutDto,
-} from "@alchemy/shared/fleet";
 import type { GameDefinition } from "@alchemy/shared/games";
 import type { AcceptTermsInput } from "@alchemy/shared/legal";
 import type {
@@ -111,12 +102,7 @@ import type {
 	PlayersSnapshot,
 } from "@alchemy/shared/players";
 import type {
-	PriceWatchAdmin,
-	PriceWatchSummary,
-} from "@alchemy/shared/price-watch/dto";
-import type {
 	EnablePrioritySupportInput,
-	PriorityAccountsResponse,
 	PrioritySupportDto,
 } from "@alchemy/shared/priority-support";
 import type { FileEntry, PowerState, Stats } from "@alchemy/shared/protocol";
@@ -171,6 +157,7 @@ import type {
 } from "@alchemy/shared/xpromo";
 
 import { auditQueryString } from "@/lib/account-security";
+import { adminApi } from "@/lib/api-admin";
 import { membersApi } from "@/lib/api-members";
 import {
 	ApiRequestError,
@@ -289,48 +276,7 @@ export const api = {
 	},
 
 	/** Operator fleet view (F4); 404 for non-operators. */
-	admin: {
-		/** Accept the prices Hetzner returns now (the sanity guard refused them). */
-		acceptPriceWatch: () =>
-			request<{ summary: PriceWatchSummary }>(
-				"POST",
-				"/admin/price-watch/accept"
-			),
-		cancelRollout: (rolloutId: string) =>
-			request<FleetRolloutDto>(
-				"POST",
-				`/admin/fleet/rollouts/${enc(rolloutId)}/cancel`
-			),
-		/** A complimentary server: no checkout, never billed. */
-		createServer: (input: AdminCreateServerInput) =>
-			request<CreateServerResponse>("POST", "/admin/servers", input as Json),
-		fleet: (
-			filters: { egress?: string; outdated?: boolean; q?: string } = {}
-		) => request<FleetResponse>("GET", `/admin/fleet${queryString(filters)}`),
-		haltRollout: (rolloutId: string) =>
-			request<FleetRolloutDto>(
-				"POST",
-				`/admin/fleet/rollouts/${enc(rolloutId)}/halt`
-			),
-		/** The price watch: every item's cost, price and margin, pauses, versions. */
-		priceWatch: () => request<PriceWatchAdmin>("GET", "/admin/price-watch"),
-		/** Add-ons wave: accounts whose support requests carry the priority mark. */
-		priorityAccounts: () =>
-			request<PriorityAccountsResponse>("GET", "/admin/priority-support"),
-		redeploy: (input: FleetRedeployInput) =>
-			request<FleetRolloutDto>("POST", "/admin/fleet/redeploy", input as Json),
-		resumeRollout: (rolloutId: string) =>
-			request<FleetRolloutDto>(
-				"POST",
-				`/admin/fleet/rollouts/${enc(rolloutId)}/resume`
-			),
-		/** Run the price watch now. */
-		runPriceWatch: () =>
-			request<{ summary: PriceWatchSummary }>("POST", "/admin/price-watch/run"),
-		/** Providers, regions and sizes of complimentary servers (configured only). */
-		serverOptions: () =>
-			request<AdminServerOptions>("GET", "/admin/servers/options"),
-	},
+	admin: adminApi,
 
 	aiUrl: (id: string) => `${SERVER_URL}/api/servers/${id}/ai`,
 

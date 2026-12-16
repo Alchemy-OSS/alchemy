@@ -39,6 +39,7 @@ import { type AddonHandler, type AddonUpdate, addonHandler } from "../addons";
 import { addonPlanTypeUnavailable, planCharge } from "../addons/plan-billing";
 import { staticIpHandler } from "../addons/static-ip";
 import { serverBillingMode } from "../billing/server-billing-mode";
+import { awaitsPlanPayment } from "../billing/unpaid-plan";
 import { applyRuntimeConfig } from "../lib/apply-config";
 import { clientIp } from "../lib/client-ip";
 import {
@@ -562,11 +563,8 @@ export function createServerRoutes(deps: AppDeps) {
 		if (!billing.enabled) {
 			throw conflict("Billing is disabled", "billing_disabled");
 		}
-		if (server.status !== "pending_payment") {
-			throw conflict(
-				"Only servers waiting for their first payment have a checkout",
-				"invalid_state"
-			);
+		if (!awaitsPlanPayment(server, billing.mode)) {
+			throw conflict("This server is not awaiting payment", "invalid_state");
 		}
 		await assertConsent(user.id);
 		const plan = getPlan(server.planId);

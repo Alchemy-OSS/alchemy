@@ -7,6 +7,7 @@ import { websocket } from "hono/bun";
 import { createApp } from "./app";
 import { AccountAddonMeter } from "./billing/account-addon-meter";
 import { MongoAccountAddonStore } from "./billing/account-addon-store";
+import { stopUnpaidServers } from "./billing/unpaid-plan";
 import { UsageMeter } from "./billing/usage";
 import { loadConfig } from "./config";
 import { createAppRuntime, disposeAppRuntime } from "./effect/runtime";
@@ -276,6 +277,11 @@ await usage
 		log.error("usage settle failed", { error: errorMessage(error) })
 	);
 usage?.start();
+// #35: before any job or schedule runs, stop the servers nobody pays for
+// (created while billing was off).
+await stopUnpaidServers(deps).catch((error) =>
+	log.error("stopping unpaid servers failed", { error: errorMessage(error) })
+);
 // Credits wallet: settled charges go to Polar's credits meter (only with a Polar credits port).
 deps.credits.outbox?.start();
 deps.scheduler.start();

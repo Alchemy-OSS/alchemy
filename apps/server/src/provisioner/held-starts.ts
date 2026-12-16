@@ -1,5 +1,7 @@
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 import { STARTS_PAUSED_MESSAGE } from "@alchemy/shared/starts-paused";
 
+import { startRefusal } from "../billing/unpaid-plan";
 import type { StartsSwitch } from "../lib/starts-paused";
 import { networkRedeployMayStart } from "../services/network";
 import type { ServerStore } from "../services/server-store";
@@ -14,9 +16,12 @@ import { JobQueue } from "./queue";
  * is dropped when the stored server says it could bring the VM up
  * (`networkRedeployMayStart`; a server that is gone counts as not).
  * Complimentary servers' jobs are never held (`startsSwitchFor`).
+ *
+ * On a platform that bills, the queue also refuses to start a server nobody
+ * pays for (`startRefusal`), whatever queued the job.
  */
 export function createJobQueue(
-	config: StartsSwitch,
+	config: StartsSwitch & { billingMode?: BillingMode },
 	store: Pick<ServerStore, "findById" | "update">
 ): JobQueue {
 	return new JobQueue({
@@ -30,6 +35,11 @@ export function createJobQueue(
 			}),
 		pauseExempt: async (serverId) =>
 			Boolean((await store.findById(serverId))?.complimentary),
+		startRefusal: async (serverId) =>
+			startRefusal(
+				await store.findById(serverId),
+				config.billingMode ?? "disabled"
+			),
 		startsPaused: config.startsPaused,
 	});
 }

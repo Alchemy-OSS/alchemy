@@ -20,6 +20,11 @@ export interface SuspensionDeps {
 
 /** Why a server is suspended (`BillingService.suspend`). */
 export interface Lapse {
+	/**
+	 * False: the server is kept until its owner decides, no deletion date is
+	 * set (`stopUnpaidServers`). Default: deleted after the grace period.
+	 */
+	deletes?: boolean;
 	/** A failed payment (past due / unpaid), notified as such (v3 F1). */
 	paymentFailed: boolean;
 	reason: string;
@@ -98,7 +103,7 @@ export async function suspendServer(
 			suspendedAt: now,
 			...(alreadyHibernated ? { status: "suspended" } : {}),
 			// Money review #2: deleted after the grace period unless paid.
-			...unpaidClockStart(now),
+			...(lapse.deletes === false ? {} : unpaidClockStart(now)),
 		},
 	});
 	if (!alreadyHibernated) {
