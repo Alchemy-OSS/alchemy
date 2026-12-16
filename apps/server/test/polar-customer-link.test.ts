@@ -44,11 +44,15 @@ function fakeCustomers(initial: FakeCustomer[] = []) {
 			return Promise.resolve(row);
 		},
 	};
-	// biome-ignore lint/suspicious/noExplicitAny: test double of the Polar SDK
 	return { calls, customers: customers as any, rows };
 }
 
-const user = { email: "a@example.com", id: "u1", name: "A" };
+const user = {
+	email: "a@example.com",
+	emailVerified: true,
+	id: "u1",
+	name: "A",
+};
 
 describe("polarCustomerLinker", () => {
 	test("creates the Polar customer when the account has none", async () => {
@@ -66,6 +70,18 @@ describe("polarCustomerLinker", () => {
 		await polarCustomerLinker(fake.customers)(user);
 		expect(fake.rows[0]?.externalId).toBe("u1");
 		expect(fake.calls.create).toBe(0);
+	});
+
+	test("never links by an email the account has not verified", async () => {
+		const fake = fakeCustomers([
+			{ email: "a@example.com", externalId: null, id: "p1" },
+		]);
+		await polarCustomerLinker(fake.customers)({
+			...user,
+			emailVerified: false,
+		});
+		expect(fake.rows[0]?.externalId).toBeNull();
+		expect(fake.calls.create + fake.calls.update).toBe(0);
 	});
 
 	test("never takes a customer that belongs to another account", async () => {
@@ -91,7 +107,7 @@ describe("polarCustomerLinker", () => {
 	test("a Polar outage is logged, not thrown, and tried again next time", async () => {
 		const fake = fakeCustomers();
 		let fail = true;
-		const getExternal = fake.customers.getExternal;
+		const { getExternal } = fake.customers;
 		fake.customers.getExternal = (req: { externalId: string }) =>
 			fail ? Promise.reject(new Error("timeout")) : getExternal(req);
 		const ensure = polarCustomerLinker(fake.customers);

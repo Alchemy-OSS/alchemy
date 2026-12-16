@@ -17,7 +17,10 @@ import { evlog } from "evlog/hono";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
-import { polarCustomerLinker } from "./billing/polar-customer-link";
+import {
+	type PolarCustomerUser,
+	polarCustomerLinker,
+} from "./billing/polar-customer-link";
 import { BUILD_SHA } from "./lib/build-info";
 import {
 	clientCapabilitiesFrom,
@@ -388,15 +391,16 @@ export function createApp(deps: AppDeps) {
 	}
 	// SIGNUPS_PAUSED: a sign-up answers 403 signups_paused (JSON, with CORS).
 	app.use("/api/auth/*", signupsPausedGuard(config));
-	const polar = deps.billing.polar;
+	const { polar } = deps.billing;
 	if (polar) {
 		const ensure = polarCustomerLinker(polar.customers);
 		app.use("/api/auth/customer/*", async (c, next) => {
 			const session = await lookupSession(auth, c.req.raw.headers).catch(
 				() => null
 			);
-			if (session?.user.email) {
-				await ensure(session.user);
+			const user = session?.user as PolarCustomerUser | undefined;
+			if (user?.email) {
+				await ensure(user);
 			}
 			await next();
 		});

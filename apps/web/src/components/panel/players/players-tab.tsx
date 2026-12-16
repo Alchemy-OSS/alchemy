@@ -868,9 +868,7 @@ function PlayersView() {
 				id: "players-broadcast",
 				keywords: "say announce broadcast chat",
 				label: "Message everyone",
-				run: () => {
-					messageEveryone();
-				},
+				run: messageEveryone,
 				shortcut: ["M"],
 			});
 		}
@@ -885,6 +883,7 @@ function PlayersView() {
 		running,
 		searchable,
 		searchLabel,
+		setTab,
 	]);
 	useEffect(
 		() =>

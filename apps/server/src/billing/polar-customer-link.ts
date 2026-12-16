@@ -6,6 +6,7 @@ const log = createLogger("billing");
 
 export interface PolarCustomerUser {
 	email: string;
+	emailVerified?: boolean;
 	id: string;
 	name?: string | null;
 }
@@ -31,8 +32,8 @@ function isNotFound(error: unknown): boolean {
  * customer by the account id. Sign-up creates it, but accounts made before
  * billing moved to Polar production have none there, so Polar answers
  * "Not found" and the card shows an error. This links an existing Polar
- * customer with the account's email (when it has no account id yet), or
- * creates one, the same way sign-up does. Each account is checked once per
+ * customer with the account's verified email (when it has no account id yet),
+ * or creates one, the same way sign-up does. Each account is checked once per
  * process; a failure is logged and the request goes on unchanged.
  */
 export function polarCustomerLinker(customers: PolarCustomers) {
@@ -49,7 +50,7 @@ export function polarCustomerLinker(customers: PolarCustomers) {
 			}
 		}
 		const { result } = await customers.list({ email: user.email });
-		const existing = result.items[0];
+		const [existing] = result.items;
 		if (!existing) {
 			await customers.create({
 				email: user.email,
@@ -62,6 +63,10 @@ export function polarCustomerLinker(customers: PolarCustomers) {
 		if (existing.externalId && existing.externalId !== user.id) {
 			// Another account id owns it: never move a customer between accounts.
 			throw new Error("Polar customer with this email belongs elsewhere");
+		}
+		if (!user.emailVerified) {
+			// An unconfirmed address proves nothing about who paid with it.
+			throw new Error("Polar customer found, but the email is not verified");
 		}
 		await customers.update({
 			customerUpdate: { externalId: user.id },

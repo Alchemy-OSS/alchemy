@@ -41,7 +41,6 @@ async function waitUp(): Promise<void> {
 			await fetch(`${BASE}${GOOD_PATH}`);
 			return;
 		} catch {
-			// biome-ignore lint/performance/noAwaitInLoops: retry delay
 			await new Promise((r) => setTimeout(r, 500));
 		}
 	}
@@ -54,7 +53,6 @@ try {
 	for (const path of BAD_PATHS) {
 		// biome-ignore lint/performance/noAwaitInLoops: one path at a time keeps the output in order
 		const res = await fetch(`${BASE}${path}`, { redirect: "manual" });
-		// biome-ignore lint/performance/noAwaitInLoops: one path at a time
 		const body = await res.text();
 		const shown =
 			body.includes(NOT_FOUND_TEXT) ||
