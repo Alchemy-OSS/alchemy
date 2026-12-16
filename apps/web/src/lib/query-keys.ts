@@ -16,6 +16,8 @@ export const queryKeys = {
 	adminPriorityAccounts: ["admin", "priority-support"] as const,
 	/** `GET /api/admin/servers/options` (complimentary servers). */
 	adminServerOptions: ["admin", "server-options"] as const,
+	/** `GET /api/admin/unpaid-accounts` (#17). */
+	adminUnpaidAccounts: ["admin", "unpaid-accounts"] as const,
 	apiKeys: ["account", "api-keys"] as const,
 	catalog: ["catalog"] as const,
 	minecraftVersions: (type: string, snapshots: boolean) =>

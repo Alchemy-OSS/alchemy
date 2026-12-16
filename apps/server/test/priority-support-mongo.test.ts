@@ -13,6 +13,7 @@ import {
 } from "@alchemy/shared/priority-support";
 import mongoose from "mongoose";
 
+import { mongoUnpaidInvoices } from "../src/billing/account-unpaid";
 import { errorBody, toApiHttpError } from "../src/lib/errors";
 import { createPrioritySupportRoutes } from "../src/routes/priority-support";
 import {
@@ -108,6 +109,49 @@ function setup(billingMode: "disabled" | "usage" = "disabled") {
 	};
 	return { ...testApp, addon };
 }
+
+describe("an account with an unpaid invoice", () => {
+	itMongo("cannot switch it on, but can switch it off", async () => {
+		const { addon } = setup("usage");
+		const owner = await createUser("owes");
+		await createGameServer(owner.id, { billing: { mode: "usage" } });
+		await mongoUnpaidInvoices.open({
+			orderId: "ord_1",
+			reason: "void",
+			subscriptionId: "sub_usage",
+			userId: owner.id,
+		});
+		const refused = await addon(owner, "PUT", { payWith: "plan" });
+		expect(refused.status).toBe(402);
+		expect(await json(refused)).toMatchObject({
+			error: { code: "payment_required" },
+		});
+		expect((await addon(owner, "DELETE")).status).toBe(200);
+	});
+
+	itMongo("can repeat the request while it is already on", async () => {
+		const { addon } = setup("usage");
+		const owner = await createUser("owes");
+		await createGameServer(owner.id, { billing: { mode: "usage" } });
+		await new MongoAccountAddonStore().save({
+			addonId: PRIORITY_SUPPORT_ADDON_ID,
+			paidUntil: null,
+			payWith: "plan",
+			since: new Date(),
+			status: "on",
+			userId: owner.id,
+		});
+		await mongoUnpaidInvoices.open({
+			orderId: "ord_1",
+			reason: "void",
+			subscriptionId: "sub_usage",
+			userId: owner.id,
+		});
+		const repeated = await addon(owner, "PUT", { payWith: "plan" });
+		expect(repeated.status).toBe(200);
+		expect(await json(repeated)).toMatchObject({ on: true, payWith: "plan" });
+	});
+});
 
 describe("priority support mark", () => {
 	itMongo(

@@ -1,6 +1,7 @@
 import { serverStaticIp } from "@alchemy/db/dto";
 import { getAddon, STATIC_IP_ADDON } from "@alchemy/shared/addons";
 import { legacyStaticIpBilled } from "@alchemy/shared/static-ip-notice";
+import { assertOwnerPaid } from "../billing/account-unpaid";
 import { assertStartsAllowed } from "../lib/starts-paused";
 import { assertConsent } from "../services/account-state";
 import { logActivity } from "../services/activity";
@@ -85,6 +86,7 @@ const planStaticIp: AddonHandler["plan"] = async (
 	) {
 		throw addonPlanTypeUnavailable();
 	}
+	await assertOwnerPaid(deps.billing, server.userId);
 	out.on = true;
 	out.set.staticIp = true;
 	out.changes.push("Static IP enabled");

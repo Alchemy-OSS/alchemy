@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 
+import { UNPAID_ACCOUNT_MESSAGE } from "../src/billing/account-unpaid";
 import { ApiHttpError } from "../src/lib/errors";
 import { quotePlanAddons } from "../src/services/plan-addons-quote";
 import {
@@ -136,6 +137,107 @@ describe("PlanAddonsService", () => {
 		expect((error as ApiHttpError).code).toBe("payment_required");
 		expect(unpaid.calls).toEqual([]);
 		expect(store.record.memoryCheckoutId).toBeNull();
+	});
+
+	describe("while the account owes an invoice", () => {
+		const owing = (record: ConstructorParameters<typeof FakeStore>[0]) => {
+			const unpaid = fakePayments([CALLER.id]);
+			const store = new FakeStore(record);
+			return {
+				...setup({ payments: unpaid.payments, store }),
+				calls: unpaid.calls,
+			};
+		};
+		const twoGb = {
+			extraMemoryGb: 2,
+			memoryPeriodEnd: PERIOD_END,
+			memorySubscriptionId: "sub_m",
+		};
+
+		it("refuses more units of an add-on it already has", async () => {
+			const { calls, jobs, service, store } = owing(twoGb);
+			const error = await service
+				.apply(
+					fakeServer(),
+					{
+						acceptedDueNowCents: Math.round(GB * 0.5),
+						extraMemoryGb: 3,
+						extraServers: 0,
+					},
+					CALLER
+				)
+				.catch((e: unknown) => e);
+			expect(error).toMatchObject({
+				code: "payment_required",
+				message: UNPAID_ACCOUNT_MESSAGE,
+				status: 402,
+			});
+			expect(calls).toEqual([]);
+			expect(jobs).toEqual([]);
+			expect(store.record.extraMemoryGb).toBe(2);
+		});
+
+		it("still lowers and cancels the add-on", async () => {
+			const { calls, service, store } = owing(twoGb);
+			await service.apply(
+				fakeServer(),
+				{
+					acceptedDueNowCents: Math.round(-GB * 0.5),
+					extraMemoryGb: 1,
+					extraServers: 0,
+				},
+				CALLER
+			);
+			await service.apply(
+				fakeServer({ status: "hibernated" }),
+				{
+					acceptedDueNowCents: Math.round(-GB * 0.5),
+					extraMemoryGb: 0,
+					extraServers: 0,
+				},
+				CALLER
+			);
+			expect(calls.map(([name]) => name)).toEqual(["setSeats", "end"]);
+			expect(store.record.extraMemoryGb).toBe(0);
+		});
+
+		it("allows more of one add-on when the total goes down", async () => {
+			const { calls, service, store } = owing({
+				...twoGb,
+				extraServers: 1,
+				serversPeriodEnd: PERIOD_END,
+				serversSubscriptionId: "sub_s",
+			});
+			await service.apply(
+				fakeServer({ status: "hibernated" }),
+				{
+					acceptedDueNowCents:
+						Math.round(GB * 0.5) + Math.round(-SERVER_CENTS * 0.5),
+					extraMemoryGb: 3,
+					extraServers: 0,
+				},
+				CALLER
+			);
+			expect(calls.map(([name]) => name)).toEqual(["setSeats", "end"]);
+			expect(store.record).toMatchObject({ extraMemoryGb: 3, extraServers: 0 });
+		});
+
+		it("refuses hourly memory on a usage server too", async () => {
+			const unpaid = fakePayments([CALLER.id]);
+			const { service, store } = setup({
+				mode: "usage",
+				payments: unpaid.payments,
+			});
+			const error = await service
+				.apply(
+					fakeServer({ billing: { mode: "usage" } }),
+					{ acceptedDueNowCents: 0, extraMemoryGb: 1, extraServers: 0 },
+					CALLER
+				)
+				.catch((e: unknown) => e);
+			expect((error as ApiHttpError).code).toBe("payment_required");
+			expect(store.record.extraMemoryGb).toBe(0);
+		});
 	});
 
 	it("moves the seats of a live subscription and restarts the stack", async () => {

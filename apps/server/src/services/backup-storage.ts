@@ -79,6 +79,8 @@ export type OffsiteStatus = (
 ) => Pick<OffsiteBackupSummary, "enabled" | "reason">;
 
 export interface BackupStorageDeps {
+	/** Refuses (402) more add-on GB while the owner has an unpaid invoice. */
+	assertCanBuy?: (ownerId: string) => Promise<void>;
 	backups: BackupListSource;
 	billing: BackupStorageBilling;
 	/** Loads a server by id (scheduled backups know only the id). */
@@ -315,6 +317,9 @@ export class BackupStorageService {
 					"Extra backup storage is not offered on this platform",
 					"addon_not_offered"
 				);
+			}
+			if (input.gb > settings.extraGb) {
+				await this.deps.assertCanBuy?.(server.userId);
 			}
 			if (input.gb < settings.extraGb) {
 				await this.assertCopiesFit(server, input.gb);

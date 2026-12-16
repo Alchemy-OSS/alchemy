@@ -19,8 +19,10 @@ import {
 import {
 	EXTRA_STORAGE_FIELD,
 	extraStorageAllowed,
+	planCostsMore,
 	serverExtraStorageGb,
 } from "../addons/extra-storage";
+import { assertOwnerPaid } from "../billing/account-unpaid";
 import { ApiHttpError, badRequest, conflict } from "../lib/errors";
 import { takesConsoleCommands } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
@@ -275,6 +277,15 @@ export async function changeServerPlan(
 		extraStorageGb,
 		refusal,
 	});
+	const raises = planCostsMore(
+		server.location,
+		deps.billing.mode,
+		{ extraGb: currentExtraGb, plan: current },
+		{ extraGb: extraStorageGb, plan: target }
+	);
+	if (raises && !(options.skipBilling || server.complimentary)) {
+		await assertOwnerPaid(deps.billing, server.userId);
+	}
 	const { updated: billingUpdated } = options.skipBilling
 		? { updated: false }
 		: await deps.billing.changePlan(server, target);

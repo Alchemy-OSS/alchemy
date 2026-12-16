@@ -102,7 +102,11 @@ export interface World {
 }
 
 export function world(
-	options: { billingMode?: BillingMode; offered?: boolean } = {}
+	options: {
+		assertCanBuy?: (ownerId: string) => Promise<void>;
+		billingMode?: BillingMode;
+		offered?: boolean;
+	} = {}
 ): World {
 	const clock = { now: PERIOD_START };
 	const now = () => clock.now;
@@ -130,6 +134,7 @@ export function world(
 		wallet,
 	};
 	state.service = new BackupStorageService({
+		...(options.assertCanBuy ? { assertCanBuy: options.assertCanBuy } : {}),
 		backups: {
 			list: () => Promise.resolve(state.backups.map((b) => ({ ...b }))),
 		},

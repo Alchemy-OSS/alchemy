@@ -3,6 +3,7 @@ import type { Permission } from "@alchemy/shared/permissions";
 import { EnablePrioritySupportInputSchema } from "@alchemy/shared/priority-support";
 import { Hono } from "hono";
 
+import { assertOwnerPaid } from "../billing/account-unpaid";
 import { forbidden } from "../lib/errors";
 import { readJson } from "../lib/validate";
 import { assertAccountScope } from "../services/access";
@@ -65,7 +66,12 @@ export function createPrioritySupportRoutes(
 	app.put(PRIORITY_SUPPORT_ROUTE, async (c) => {
 		assertCanManageAccountAddon(c.var.principal?.scope);
 		const { payWith } = await readJson(c, EnablePrioritySupportInputSchema);
-		return c.json(await service.enable(c.var.user.id, payWith));
+		const userId = c.var.user.id;
+		// Already on: nothing new to pay.
+		if (!(await service.status(userId)).on) {
+			await assertOwnerPaid(deps.billing, userId);
+		}
+		return c.json(await service.enable(userId, payWith));
 	});
 	app.delete(PRIORITY_SUPPORT_ROUTE, async (c) => {
 		assertCanManageAccountAddon(c.var.principal?.scope);

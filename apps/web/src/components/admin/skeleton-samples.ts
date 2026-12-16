@@ -1,6 +1,7 @@
 import type { FleetAgentDto, FleetResponse } from "@alchemy/shared/fleet";
 import type { PriceWatchAdmin } from "@alchemy/shared/price-watch/dto";
 import type { PriorityAccountDto } from "@alchemy/shared/priority-support";
+import type { UnpaidAccountDto } from "@alchemy/shared/unpaid-accounts";
 
 // Sample data for the operator pages' loading skeletons. Skullet lays the
 // real content out from it, unseen, to get the skeleton's shape. Each is
@@ -132,5 +133,21 @@ export const SAMPLE_PRIORITY_ACCOUNTS: PriorityAccountDto[] = [
 		payWith: "credits",
 		since: SAMPLE_TIME,
 		userId: "sample-user-2",
+	},
+];
+
+export const SAMPLE_UNPAID_ACCOUNTS: UnpaidAccountDto[] = [
+	{
+		email: "first.customer@example.com",
+		invoices: [
+			{
+				orderId: null,
+				reason: "payment past due",
+				since: SAMPLE_TIME,
+				subscriptionId: "00000000-0000-0000-0000-000000000000",
+			},
+		],
+		name: "Sample customer",
+		userId: "sample-user-1",
 	},
 ];

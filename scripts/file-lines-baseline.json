@@ -34,7 +34,6 @@
   "apps/server/test/effect/adapter.test.ts": 568,
   "apps/server/test/effect/routes-parity-run-a.test.ts": 1309,
   "apps/server/test/effect/routes-parity.test.ts": 664,
-  "apps/server/test/extra-storage.test.ts": 508,
   "apps/server/test/more-games.test.ts": 764,
   "apps/server/test/schedule-triggers.test.ts": 571,
   "apps/server/test/sites-render.test.ts": 669,

@@ -27,6 +27,7 @@ import type { AppDeps, AppEnv } from "../types";
 import { isOperator } from "./account";
 import { mountPriceWatch } from "./admin-price-watch";
 import { keyCreatesServers, mountAdminServers } from "./admin-servers";
+import { mountUnpaidAccounts } from "./admin-unpaid";
 
 const log = createLogger("admin");
 const BEARER = /^Bearer\s+(.+)$/i;
@@ -116,6 +117,7 @@ export function createAdminRoutes(deps: AppDeps) {
 	mountFleet(app, deps, (c) => c.var.user.email || c.var.user.id);
 	mountPlatform(app, deps, (c) => c.var.user.email || c.var.user.id);
 	mountAdminServers(app, deps);
+	mountUnpaidAccounts(app);
 	return app;
 }
 

@@ -139,8 +139,10 @@ account opens a checkout; later servers join the account's usage subscription, s
 `checkoutUrl` is `null` and the server is `queued` (`409 payment_pending` while
 another new server still waits for its first payment). Any paid create answers
 `402 payment_required` while the account has an unpaid invoice (usage or monthly
-plan), even with no server left. The checkout and add-on checkout endpoints answer
-`402 payment_required` too while that invoice is open. Validation rules:
+plan), even with no server left. The checkout endpoints and every change that raises
+what the owner pays (a larger plan, more add-on units) answer `402 payment_required`
+too while that invoice is open; a change that costs the same or less does not.
+Validation rules:
 
 - `location` is optional: without it the platform picks one of its open locations, so
   send the one closest to your players. `locations` of

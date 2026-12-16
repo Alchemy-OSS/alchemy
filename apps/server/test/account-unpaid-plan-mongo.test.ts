@@ -3,8 +3,16 @@ import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 import { UnpaidInvoice } from "@alchemy/db/models/unpaid-invoice.model";
 
-import { UNPAID_ACCOUNT_MESSAGE } from "../src/billing/account-unpaid";
-import { createGameServer, createUser, type TestUser } from "./helpers/app";
+import {
+	mongoUnpaidInvoices,
+	UNPAID_ACCOUNT_MESSAGE,
+} from "../src/billing/account-unpaid";
+import {
+	createGameServer,
+	createTestApp,
+	createUser,
+	type TestUser,
+} from "./helpers/app";
 import { registerMongoSuite } from "./helpers/mongo-suite";
 import {
 	billedApp,
@@ -92,6 +100,65 @@ describe("an unpaid plan invoice", () => {
 		expect(await UnpaidInvoice.countDocuments({ paidAt: null })).toBe(0);
 		expect((await create(t, owner)).status).toBe(201);
 		expect(polarState.calls).toContain("checkouts.create");
+	});
+
+	itMongo("refuses a larger plan on the owner's other server", async () => {
+		const { owner, t } = await failedPlan();
+		const other = await createGameServer(
+			owner.id,
+			paid({
+				billing: {
+					...paid().billing,
+					subscriptionId: "sub_2",
+				},
+				status: "hibernated",
+			})
+		);
+		const path = `/api/servers/${other._id}/plan`;
+		const refused = await t.request(owner, "POST", path, { planId: "blaze" });
+		expect(refused.status).toBe(402);
+		expect(await refused.json()).toMatchObject({
+			error: { code: "payment_required", message: UNPAID_ACCOUNT_MESSAGE },
+		});
+		expect((await stored(other)).planId).toBe("ember");
+		expect(polarState.calls).not.toContain("subscriptions.update");
+		await UnpaidInvoice.updateMany({}, { $set: { paidAt: new Date() } });
+		const allowed = await t.request(owner, "POST", path, { planId: "blaze" });
+		expect(allowed.status).toBe(200);
+		expect(polarState.calls).toContain("subscriptions.update");
+	});
+
+	itMongo("refuses a metered Static IP, but not turning it off", async () => {
+		const t = createTestApp({
+			billingMode: "usage",
+			config: { stableIp: true },
+		});
+		const owner = await createUser("owner");
+		const server = await createGameServer(owner.id, {
+			billing: { mode: "usage" },
+			staticIp: false,
+			status: "hibernated",
+		});
+		await mongoUnpaidInvoices.open({
+			orderId: "ord_1",
+			reason: "void",
+			subscriptionId: "sub_usage",
+			userId: owner.id,
+		});
+		const turn = (staticIp: boolean) =>
+			t.request(owner, "PATCH", `/api/servers/${server._id}`, { staticIp });
+		expect((await turn(true)).status).toBe(402);
+		expect((await stored(server)).staticIp).toBe(false);
+		await mongoUnpaidInvoices.settleOrder("ord_1", new Date());
+		expect((await turn(true)).status).toBe(200);
+		await mongoUnpaidInvoices.open({
+			orderId: "ord_2",
+			reason: "void",
+			subscriptionId: "sub_usage",
+			userId: owner.id,
+		});
+		expect((await turn(false)).status).toBe(200);
+		expect((await stored(server)).staticIp).toBe(false);
 	});
 
 	itMongo("leaves other accounts alone", async () => {

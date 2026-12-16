@@ -1,3 +1,4 @@
+import { assertOwnerPaid } from "./billing/account-unpaid";
 import { createHetznerReader } from "./lib/hetzner-api";
 import { HetznerAvailability } from "./lib/hetzner-availability";
 import { HetznerBudget } from "./lib/hetzner-budget";
@@ -81,6 +82,7 @@ export function createFeatureServices(
 	);
 	// Add-on backup storage: allowance, retention and automatic offsite copies.
 	const backupStorage: BackupStorageService = new BackupStorageService({
+		assertCanBuy: (ownerId) => assertOwnerPaid(base.billing, ownerId),
 		backups: new MongoBackupListSource(),
 		billing: defaultBackupStorageBilling(
 			config.billingMode,

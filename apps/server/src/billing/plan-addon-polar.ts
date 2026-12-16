@@ -20,10 +20,11 @@ export const PLAN_ADDON_METADATA_KEY = "planAddon";
 /** What the plan add-ons service needs from the payment provider. */
 export interface PlanAddonPayments {
 	/**
-	 * Refuses (402) a new add-on subscription while the account has an
-	 * unpaid invoice (security review), before any money moves.
+	 * Refuses (402) a new add-on subscription and more units of an existing
+	 * one while the account has an unpaid invoice (security review), before
+	 * any money moves. Fewer units never ask.
 	 */
-	assertCanCheckout: (userId: string) => Promise<void>;
+	assertCanBuy: (userId: string) => Promise<void>;
 	/** Checkout of the first units: `quantity` seats of the add-on's product. */
 	checkout: (input: {
 		addonId: PlanAddonId;
@@ -51,7 +52,7 @@ function failed(what: string, error: unknown, extra: Record<string, string>) {
 }
 
 interface PolarPlanAddonOptions {
-	/** The account "unpaid" flag: no add-on checkout while it is set. */
+	/** The account "unpaid" flag: no more add-on units while it is set. */
 	invoices: UnpaidInvoicePort;
 	polar: PolarClient;
 	products: Record<string, string>;
@@ -85,13 +86,13 @@ export class PolarPlanAddonPayments implements PlanAddonPayments {
 		return id;
 	}
 
-	assertCanCheckout(userId: string): Promise<void> {
+	assertCanBuy(userId: string): Promise<void> {
 		return assertAccountPaid(this.options.invoices, userId);
 	}
 
 	async checkout(input: Parameters<PlanAddonPayments["checkout"]>[0]) {
 		const { addonId, quantity, server, user } = input;
-		await this.assertCanCheckout(user.id);
+		await this.assertCanBuy(user.id);
 		const productId = this.productId(addonId, server);
 		const serverId = server._id.toString();
 		try {

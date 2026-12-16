@@ -265,6 +265,7 @@ spreadsheet never runs them as formulas.
 | `account.email_changed` | Your email address changed |
 | `account.passkey_added`, `account.passkey_renamed`, `account.passkey_deleted` | A passkey was added, renamed or deleted |
 | `account.deletion_requested`, `account.deletion_canceled` | [Account deletion](/docs/account#delete-your-account) was requested or canceled |
+| `account.unpaid_cleared` | Operators only: you cleared the unpaid mark of an account, with the reason you gave |
 
 The same entries are included in your [data export](/docs/account#export-your-data).
 Scripts can read the log with `GET /api/account/audit` (JSON, at most

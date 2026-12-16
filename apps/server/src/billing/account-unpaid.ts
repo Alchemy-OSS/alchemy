@@ -1,5 +1,6 @@
 import type { PolarClient } from "@alchemy/auth/lib/payments";
 import { UnpaidInvoice } from "@alchemy/db/models/unpaid-invoice.model";
+import type { BillingMode } from "@alchemy/shared/billing-mode";
 
 import { paymentRequired } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
@@ -13,9 +14,11 @@ import { createLogger, errorMessage } from "../lib/logger";
  * account's usage subscription goes past due, or Polar voids a usage
  * order) and cleared only when that invoice is paid (the order is paid,
  * or Polar reports the past-due subscription active again, which it does
- * once all its open orders are paid). Joining a usage subscription,
- * creating a paid server and every checkout are refused while the account
- * has an open row.
+ * once all its open orders are paid), or by an operator with a reason
+ * (`account-unpaid-admin.ts`): an invoice Polar gave up on can no longer
+ * be paid. Joining a usage subscription, creating a paid server, every
+ * checkout and every change that raises what the account pays are refused
+ * while the account has an open row.
  */
 
 const log = createLogger("billing.account-unpaid");
@@ -63,11 +66,25 @@ export const mongoUnpaidInvoices: UnpaidInvoicePort = {
 			}).exec()
 		),
 	open: async (input) => {
+		const { orderId, reason, subscriptionId, userId } = input;
+		const now = new Date();
+		// An operator's clear belongs to the earlier failure.
+		const $unset = { clearedBy: 1, clearedReason: 1 } as const;
+		// A closed row starts over with a new date: an operator who still
+		// looks at the earlier failure must not clear this one.
+		const reopened = await UnpaidInvoice.updateOne(
+			{ orderId, paidAt: { $ne: null }, subscriptionId },
+			{ $set: { createdAt: now, paidAt: null, reason, userId }, $unset }
+		).exec();
+		if (reopened.matchedCount > 0) {
+			return;
+		}
 		await UnpaidInvoice.updateOne(
-			{ orderId: input.orderId, subscriptionId: input.subscriptionId },
+			{ orderId, subscriptionId },
 			{
-				$set: { paidAt: null, reason: input.reason, userId: input.userId },
-				$setOnInsert: { createdAt: new Date() },
+				$set: { paidAt: null, reason, userId },
+				$setOnInsert: { createdAt: now },
+				$unset,
 			},
 			{ upsert: true }
 		).exec();
@@ -101,6 +118,21 @@ export async function assertAccountPaid(
 ): Promise<void> {
 	if (await invoices.hasOpen(userId)) {
 		throw paymentRequired(UNPAID_ACCOUNT_MESSAGE);
+	}
+}
+
+/**
+ * Gate of a change that raises what a server's owner pays (a larger plan,
+ * more storage, an add-on switched on), whoever asks for it: 402 while the
+ * owner's account has an open invoice. Changes that cost the same or less
+ * do not ask. Without billing nothing is owed.
+ */
+export async function assertOwnerPaid(
+	billing: { mode: BillingMode; unpaid: { invoices: UnpaidInvoicePort } },
+	ownerId: { toString: () => string }
+): Promise<void> {
+	if (billing.mode !== "disabled") {
+		await assertAccountPaid(billing.unpaid.invoices, ownerId.toString());
 	}
 }
 

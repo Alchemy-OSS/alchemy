@@ -1,8 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import {
-	GameServer,
-	type GameServerDoc,
-} from "@alchemy/db/models/game-server.model";
+import { GameServer } from "@alchemy/db/models/game-server.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
 import { EXTRA_STORAGE_ADDON } from "@alchemy/shared/addons";
 import { extraStorageMonthlyCents } from "@alchemy/shared/extra-storage";
@@ -31,17 +28,21 @@ import { ApiHttpError } from "../src/lib/errors";
 import { type ActivityListener, onActivity } from "../src/services/activity";
 import {
 	assertExtraStorageAccepted,
-	changeServerPlan,
 	keptVolumeSet,
 } from "../src/services/plan-change";
+import {
+	change,
+	type FakeServer,
+	fakeRecord,
+	fakeServer,
+	SERVER_ID,
+} from "./helpers/plan-change-fakes";
 
 /**
  * Extra storage without MongoDB: the records are plain objects, the store,
  * queue, hub and billing are fakes, and activity entries are read through
  * `onActivity` (their database write fails fast and is ignored).
  */
-
-const SERVER_ID = "65a000000000000000000001";
 
 // Activity writes have no database here: fail at once instead of buffering.
 mongoose.set("bufferCommands", false);
@@ -70,107 +71,6 @@ function declareModelFields(): void {
 			UsageRecord.schema.add({ [field]: { type: Number } });
 		}
 	}
-}
-
-type FakeServer = Record<string, unknown> & {
-	_id: { toString: () => string };
-};
-
-function fakeServer(fields: Record<string, unknown> = {}): FakeServer {
-	return {
-		_id: { toString: () => SERVER_ID },
-		billing: { mode: "usage" },
-		desiredState: "running",
-		gameId: "minecraft-java",
-		hetzner: { volumeGb: PLANS.ember.volumeGb, volumeId: "vol-1" },
-		location: "fsn1",
-		planId: "ember",
-		status: "hibernated",
-		statusMessage: null,
-		trial: null,
-		...fields,
-	};
-}
-
-/** {@link fakeServer} typed as the server record the handlers read. */
-function fakeRecord(fields: Record<string, unknown> = {}): GameServerDoc {
-	return fakeServer(fields) as unknown as GameServerDoc;
-}
-
-/** Applies `$set` paths (one level of dots) to a copy, like Mongo would. */
-function applySet(
-	server: FakeServer,
-	set: Record<string, unknown>
-): FakeServer {
-	const next: FakeServer = { ...server };
-	for (const [path, value] of Object.entries(set)) {
-		const [head, tail] = path.split(".");
-		if (!head) {
-			continue;
-		}
-		if (tail) {
-			next[head] = { ...(next[head] as object), [tail]: value };
-		} else {
-			next[head] = value;
-		}
-	}
-	return next;
-}
-
-function fakeDeps(mode: "usage" | "subscription" | "disabled" = "usage") {
-	const updates: Record<string, unknown>[] = [];
-	const jobs: string[] = [];
-	let current: FakeServer | null = null;
-	const deps = {
-		billing: {
-			changePlan: () => Promise.resolve({ updated: false }),
-			mode,
-		},
-		hub: {
-			call: () => Promise.resolve(undefined),
-			isConnected: () => false,
-		},
-		queue: {
-			enqueue: (_id: string, action: string) => {
-				jobs.push(action);
-				return Promise.resolve(undefined);
-			},
-			hasPendingJob: () => Promise.resolve(false),
-		},
-		store: {
-			update: (_id: string, update: { $set: Record<string, unknown> }) => {
-				updates.push(update.$set);
-				current = current ? applySet(current, update.$set) : null;
-				return Promise.resolve(current);
-			},
-		},
-	};
-	return {
-		deps: deps as unknown as Parameters<typeof changeServerPlan>[0],
-		jobs,
-		setCurrent: (server: FakeServer) => {
-			current = server;
-		},
-		updates,
-	};
-}
-
-async function change(
-	server: FakeServer,
-	planId: string,
-	options: { extraStorageGb?: number } = {},
-	mode: "usage" | "subscription" | "disabled" = "usage"
-) {
-	const fake = fakeDeps(mode);
-	fake.setCurrent(server);
-	const result = await changeServerPlan(
-		fake.deps,
-		server as unknown as GameServerDoc,
-		planId,
-		"user-1",
-		options
-	);
-	return { ...fake, result };
 }
 
 async function errorOf(fn: () => Promise<unknown>): Promise<ApiHttpError> {

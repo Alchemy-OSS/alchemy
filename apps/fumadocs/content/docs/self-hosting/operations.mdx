@@ -164,6 +164,26 @@ While it is on:
 - Existing accounts sign in, verify their address and reset their password as
   usual.
 
+## Accounts that owe an invoice
+
+When a payment fails, the account is marked as owing an invoice and can add nothing
+that costs money. Paying the invoice clears the mark by itself.
+
+After the last failed retry Polar ends the subscription and
+[voids the open order](https://polar.sh/docs/concepts/orders-and-subscriptions), so
+the customer can no longer pay it and the mark stays. **Unpaid accounts** on `/admin`
+lists every marked account. Check in Polar that the subscription has ended, then
+choose **Clear** and give a reason. The reason goes into your own
+[audit log](/docs/account-security#audit-log) and stays with the invoice record. Clearing
+moves no money and does not unlock suspended servers: the owner can open a new
+checkout for those.
+
+Clear closes only the invoices the list showed you. A payment that fails afterwards
+marks the account again, also when Polar reports the same failure late.
+
+Only a signed-in `ADMIN_EMAILS` operator can do this. API keys and `ADMIN_TOKEN`
+cannot.
+
 ## Image digests
 
 Every catalog game image is pinned by digest in

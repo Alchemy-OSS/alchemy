@@ -511,6 +511,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/unpaid-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts with an unpaid invoice
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        get: operations["getApiAdminUnpaidAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/unpaid-accounts/{userId}/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear an account's unpaid mark, with a reason for the audit log, once its invoice can no longer be paid
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        post: operations["postApiAdminUnpaidAccountsUserIdClear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/waitlist": {
         parameters: {
             query?: never;
@@ -3331,6 +3371,19 @@ export interface components {
             checkoutUrl: string;
             server: components["schemas"]["GameServerDto"];
         };
+        ClearUnpaidAccountInput: {
+            invoices: {
+                orderId: string | null;
+                /** Format: date-time */
+                since: string;
+                subscriptionId: string;
+            }[];
+            reason: string;
+        };
+        ClearUnpaidAccountResponse: {
+            cleared: number;
+            stillUnpaid: boolean;
+        };
         ClientSocketMessage: {
             command: string;
             /** @constant */
@@ -4925,6 +4978,19 @@ export interface components {
             serverId: string | null;
         };
         TurnstileToken: string;
+        UnpaidAccountsResponse: {
+            accounts: {
+                email: string | null;
+                invoices: {
+                    orderId: string | null;
+                    reason: string;
+                    since: string;
+                    subscriptionId: string;
+                }[];
+                name: string | null;
+                userId: string;
+            }[];
+        };
         /** @enum {string} */
         UnresponsiveAction: "off" | "notify" | "restart";
         UnresponsiveSettingsDto: {
@@ -6317,6 +6383,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminServerOptions"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiAdminUnpaidAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnpaidAccountsResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiAdminUnpaidAccountsUserIdClear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearUnpaidAccountInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearUnpaidAccountResponse"];
                 };
             };
             /** @description Error (`ApiError`) */

@@ -343,6 +343,8 @@ export const ACCOUNT_AUDIT_EVENT_TYPES = [
 	"account.passkey_renamed",
 	"account.deletion_requested",
 	"account.deletion_canceled",
+	// An operator cleared the unpaid mark of an account (in the operator's log).
+	"account.unpaid_cleared",
 ] as const;
 export const AccountAuditEventTypeSchema = z.enum(ACCOUNT_AUDIT_EVENT_TYPES);
 export type AccountAuditEventType = z.infer<typeof AccountAuditEventTypeSchema>;

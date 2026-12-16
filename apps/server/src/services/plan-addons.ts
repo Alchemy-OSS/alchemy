@@ -414,9 +414,10 @@ export class PlanAddonsService {
 			}
 			return payments;
 		};
-		if (quote.lines.some((line) => line.kind === "checkout")) {
+		const raises = quote.after.monthlyCents > quote.before.monthlyCents;
+		if (raises || quote.lines.some((line) => line.kind === "checkout")) {
 			// Before any seat change, so a refusal leaves everything as it was.
-			await pay().assertCanCheckout(caller.id);
+			await payments?.assertCanBuy(caller.id);
 		}
 		for (const line of quote.lines) {
 			const isMemory = line.addonId === EXTRA_MEMORY_ADDON_ID;

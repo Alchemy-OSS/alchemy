@@ -4,6 +4,7 @@ import {
 	backupStorageOffered,
 	backupStorageStatusSource,
 } from "../src/addons/backup-storage";
+import { paymentRequired } from "../src/lib/errors";
 import { notificationForActivity } from "../src/notifications/activity-map";
 import {
 	day,
@@ -184,6 +185,24 @@ describe("automatic offsite copies", () => {
 		expect(await w.service.autoOffsite(TRIAL_SERVER._id.toString())).toBe(
 			false
 		);
+	});
+});
+
+describe("an owner with an unpaid invoice", () => {
+	it("cannot add GB, but can give them back", async () => {
+		let owes = false;
+		const w = world({
+			assertCanBuy: () =>
+				owes ? Promise.reject(paymentRequired("owes")) : Promise.resolve(),
+		});
+		const set = (gb: number) =>
+			w.service.setQuantity(PAID, { gb, payWith: "plan" }, "owner-1");
+		await set(5);
+		owes = true;
+		expect((await refusal(set(6))).code).toBe("payment_required");
+		await set(4);
+		await set(0);
+		expect(w.recordGb.map((entry) => entry.gb)).toEqual([5, 4, 0]);
 	});
 });
 

@@ -54,7 +54,7 @@ export class FakeStore implements PlanAddonsStore {
 export function fakePayments(unpaidUserIds: string[] = []) {
 	const calls: unknown[][] = [];
 	const payments: PlanAddonPayments = {
-		assertCanCheckout: (userId) =>
+		assertCanBuy: (userId) =>
 			unpaidUserIds.includes(userId)
 				? Promise.reject(paymentRequired(UNPAID_ACCOUNT_MESSAGE))
 				: Promise.resolve(),

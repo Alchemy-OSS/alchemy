@@ -9,14 +9,18 @@ const { Schema } = mongoose;
  * or a usage order Polar voided after its payment attempts failed. The
  * suspension of the account's servers is tied to the servers, so deleting
  * them would clear it; this row is tied to the account and is only cleared
- * (`paidAt`) when that invoice is paid. While any row of an account is
+ * (`paidAt`) when that invoice is paid, or by an operator (`clearedBy`)
+ * when it can no longer be paid. While any row of an account is
  * open, it can neither join its usage subscription nor open a checkout.
  */
 export interface UnpaidInvoiceFields {
+	/** The operator (user id) who closed it without a payment, if any. */
+	clearedBy?: string;
+	clearedReason?: string;
 	createdAt: Date;
 	/** The unpaid Polar order; null = the subscription's open renewal order. */
 	orderId: string | null;
-	/** When the invoice was paid; null while it is open. */
+	/** When the invoice was paid or cleared; null while it is open. */
 	paidAt: Date | null;
 	reason: string;
 	subscriptionId: string;
@@ -26,6 +30,8 @@ export interface UnpaidInvoiceFields {
 
 const unpaidInvoiceSchema = new Schema<UnpaidInvoiceFields>(
 	{
+		clearedBy: { type: String },
+		clearedReason: { type: String },
 		createdAt: { default: () => new Date(), type: Date },
 		orderId: { default: null, type: String },
 		paidAt: { default: null, type: Date },

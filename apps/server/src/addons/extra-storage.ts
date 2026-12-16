@@ -2,7 +2,13 @@ import { GameServer } from "@alchemy/db/models/game-server.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
 import { EXTRA_STORAGE_ADDON, getAddon } from "@alchemy/shared/addons";
 import type { BillingMode } from "@alchemy/shared/billing-mode";
-import { getPlan, volumeFloorGb } from "@alchemy/shared/plans";
+import {
+	extraStorageHourlyCents,
+	extraStorageMonthlyCents,
+} from "@alchemy/shared/extra-storage";
+import { planPricesIn } from "@alchemy/shared/location-prices";
+import type { LocationId } from "@alchemy/shared/locations";
+import { getPlan, type Plan, volumeFloorGb } from "@alchemy/shared/plans";
 import { conflict } from "../lib/errors";
 import type { AddonConfig, AddonHandler, AddonServerRecord } from "./types";
 
@@ -50,6 +56,27 @@ export function serverExtraStorageGb(server: AddonServerRecord): number {
 	return typeof value === "number" && Number.isFinite(value) && value > 0
 		? Math.ceil(value)
 		: 0;
+}
+
+/**
+ * Whether a plan with its extra storage costs more than another where the
+ * server runs: by the month or, when usage is billed, by the running hour.
+ */
+export function planCostsMore(
+	location: LocationId,
+	mode: BillingMode,
+	from: { extraGb: number; plan: Plan },
+	to: { extraGb: number; plan: Plan }
+): boolean {
+	const before = planPricesIn(from.plan, location);
+	const after = planPricesIn(to.plan, location);
+	const monthly =
+		after.priceMonthlyCents + extraStorageMonthlyCents(to.extraGb) >
+		before.priceMonthlyCents + extraStorageMonthlyCents(from.extraGb);
+	const hourly =
+		after.priceHourlyCents + extraStorageHourlyCents(to.extraGb) >
+		before.priceHourlyCents + extraStorageHourlyCents(from.extraGb);
+	return monthly || (mode === "usage" && hourly);
 }
 
 /**

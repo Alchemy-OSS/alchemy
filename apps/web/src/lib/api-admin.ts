@@ -13,6 +13,11 @@ import type {
 	PriceWatchSummary,
 } from "@alchemy/shared/price-watch/dto";
 import type { PriorityAccountsResponse } from "@alchemy/shared/priority-support";
+import type {
+	ClearUnpaidAccountInput,
+	ClearUnpaidAccountResponse,
+	UnpaidAccountsResponse,
+} from "@alchemy/shared/unpaid-accounts";
 
 import { type Json, queryString, request } from "@/lib/api-request";
 
@@ -30,6 +35,13 @@ export const adminApi = {
 		request<FleetRolloutDto>(
 			"POST",
 			`/admin/fleet/rollouts/${enc(rolloutId)}/cancel`
+		),
+	/** Clear an account's unpaid mark: its invoice can no longer be paid. */
+	clearUnpaidAccount: (userId: string, input: ClearUnpaidAccountInput) =>
+		request<ClearUnpaidAccountResponse>(
+			"POST",
+			`/admin/unpaid-accounts/${enc(userId)}/clear`,
+			input as Json
 		),
 	/** A complimentary server: no checkout, never billed. */
 	createServer: (input: AdminCreateServerInput) =>
@@ -59,4 +71,7 @@ export const adminApi = {
 	/** Providers, regions and sizes of complimentary servers (configured only). */
 	serverOptions: () =>
 		request<AdminServerOptions>("GET", "/admin/servers/options"),
+	/** Accounts that owe an invoice. */
+	unpaidAccounts: () =>
+		request<UnpaidAccountsResponse>("GET", "/admin/unpaid-accounts"),
 };
