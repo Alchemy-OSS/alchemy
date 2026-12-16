@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ContainerCommandSchema } from "./game-command";
 import { GameEulaSchema, MINECRAFT_EULA } from "./game-eula";
 import {
 	CS2_QUICK_COMMANDS,
@@ -485,6 +486,8 @@ const DefinitionSchema = z.object({
 	 * {@link DEFAULT_CONTAINER_CAP_ADD}. Read through {@link gameContainerLimits}.
 	 */
 	capAdd: z.array(CapabilitySchema).max(32).optional(),
+	/** The container's command instead of the image's own (`game-command.ts`). */
+	command: ContainerCommandSchema.optional(),
 	/** Files shown as "quick config" shortcuts in the panel, relative to the data dir. */
 	configFiles: z.array(z.object({ label: z.string(), path: z.string() })),
 	/**

@@ -295,6 +295,7 @@ export function buildRuntimeConfig(
 	refuseWeakSecrets(game, variables, server, fillGenerated);
 	const base: GameRuntimeConfig = {
 		autoStart: server.desiredState !== "hibernated",
+		...(game.command ? { command: [...game.command] } : {}),
 		container: gameContainerLimits(game),
 		cpuLimit: cpuLimitOf(server, plan.vcpu),
 		dataMountPath: game.dataMountPath,
@@ -356,6 +357,7 @@ export function buildRuntimeConfig(
 	// The simulated game exits on its own stop command within the default
 	// stop grace, and has no container to mount into.
 	const {
+		command: _command,
 		extraMounts: _mounts,
 		stopTimeoutSeconds: _grace,
 		...simulated

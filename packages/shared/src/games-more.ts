@@ -1,3 +1,4 @@
+import { onTerminal } from "./game-command";
 import {
 	SOURCE_QUICK_COMMANDS,
 	TERRARIA_QUICK_COMMANDS,
@@ -6,8 +7,7 @@ import type { CoreGameId, GameDefinition, LegacyGameId } from "./games";
 import { SOURCE_REGION_FIELDS } from "./source-regions";
 
 /**
- * The games added by the more-games batch. The definitions are built from
- * the images' documentation (fact sheets of 2026-11-27).
+ * The games added by the more-games batch, from their images' documentation.
  *
  * Rules every definition here follows:
  *
@@ -42,17 +42,17 @@ export const MORE_GAMES: Record<
 	GameDefinition
 > = {
 	gmod: {
+		// Without a terminal it prints nothing, reads no command, ignores quit.
+		command: onTerminal("/home/gmod/install.sh"),
 		configFiles: [{ label: "server.cfg", path: "garrysmod/cfg/server.cfg" }],
 		consoleInput: true,
 		dataMountPath: "/home/gmod/server",
 		description:
 			"Sandbox, TTT, DarkRP or any gamemode, with Workshop collections and full file access.",
 		docsUrl: "https://wiki.facepunch.com/gmod/Downloading_a_Dedicated_Server",
-		// PRODUCTION=1: no gdb between stdin and the server. AUTOUPDATE=0: the
-		// image already updates the game on every start.
+		// PRODUCTION=1: no gdb. AUTOUPDATE=0: every start updates the game.
 		env: { AUTOUPDATE: "0", PORT: "27015", PRODUCTION: "1" },
-		// The image declares a VOLUME at this path. Without the mount Docker
-		// puts an anonymous volume there and the folder resets on recreate.
+		// The image has a VOLUME here: without the mount the folder resets.
 		extraMounts: [
 			{
 				source: "garrysmod/data",

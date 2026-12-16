@@ -29,6 +29,20 @@ describe("boot test fixes", () => {
 		expect(pattern.test("   VAC secure mode is activated.")).toBe(true);
 	});
 
+	test("Garry's Mod: runs on a terminal, or its console is dead", () => {
+		// 16 Dec, real host: without one the server printed nothing, answered no
+		// command and was killed after `quit`.
+		expect(GAMES.gmod.command).toEqual([
+			"script",
+			"-qefc",
+			"/home/gmod/install.sh",
+			"-E",
+			"never",
+			"/dev/null",
+		]);
+		expect(started("gmod").test("VAC secure mode is activated.")).toBe(true);
+	});
+
 	test("Project Zomboid: sqlite-jdbc unpacks its library outside /tmp", () => {
 		const options = GAMES["project-zomboid"].env.JAVA_TOOL_OPTIONS;
 		expect(options).toBe("-Dorg.sqlite.tmpdir=/home/steam/pz-dedicated");

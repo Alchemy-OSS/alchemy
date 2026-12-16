@@ -29,6 +29,7 @@ import {
 import { DiskEventSchema } from "./disk";
 import { FsSearchParamsSchema, FsSearchResultSchema } from "./file-search";
 import { EgressStatusSchema, SnatStatusSchema } from "./fleet";
+import { ContainerCommandSchema } from "./game-command";
 import {
 	CapabilitySchema,
 	DEFAULT_CONTAINER_CAP_ADD,
@@ -278,6 +279,7 @@ export const GAME_NETWORK_SUBNET = "172.30.0.0/16";
 /** Container/game runtime configuration pushed by the control plane. */
 export const GameRuntimeConfigSchema = z.object({
 	autoStart: z.boolean(),
+	command: ContainerCommandSchema.optional(),
 	/** v3 H2 hardening settings; filled with defaults when absent. */
 	container: ContainerSettingsSchema.default(() => ({
 		capAdd: [...DEFAULT_CONTAINER_CAP_ADD],

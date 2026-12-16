@@ -100,9 +100,9 @@ export function hardeningArgs(container: ContainerSettings): string[] {
 }
 
 /**
- * Hash of everything that requires recreating the container. The extra
- * mounts and a stop grace other than the default are only part of it when
- * set, so containers of games without them keep their hash.
+ * Hash of everything that requires recreating the container. The command,
+ * the extra mounts and a stop grace other than the default are only part of
+ * it when set, so containers of games without them keep their hash.
  */
 export function configHash(config: GameRuntimeConfig, dataDir: string): string {
 	const env = Object.entries(expandEnv(config)).sort(([a], [b]) =>
@@ -113,6 +113,7 @@ export function configHash(config: GameRuntimeConfig, dataDir: string): string {
 	return createHash("sha256")
 		.update(
 			JSON.stringify({
+				command: config.command,
 				cpu: config.cpuLimit,
 				dataDir,
 				env,
@@ -190,7 +191,7 @@ export function buildRunArgs(
 	for (const [key, value] of Object.entries(expandEnv(config))) {
 		args.push("--env", `${key}=${value}`);
 	}
-	args.push(config.image);
+	args.push(config.image, ...(config.command ?? []));
 	return args;
 }
 
