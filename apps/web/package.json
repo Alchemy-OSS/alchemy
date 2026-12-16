@@ -14,6 +14,7 @@
     "@ai-sdk/react": "catalog:",
     "@alchemy/shared": "workspace:*",
     "@alchemy/ui": "workspace:*",
+    "@better-auth/passkey": "catalog:",
     "@monaco-editor/react": "^4.7.0",
     "@polar-sh/better-auth": "catalog:",
     "@polar-sh/sdk": "catalog:",

@@ -101,7 +101,7 @@ exports[`openapi GET /api/openapi.json 2`] = `
   "nosniff": null,
   "retryAfter": null,
   "status": 200,
-  "vary": "Origin",
+  "vary": "Origin, Accept-Encoding",
 }
 `;
 

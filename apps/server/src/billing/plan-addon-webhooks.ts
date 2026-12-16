@@ -8,7 +8,7 @@ import {
 
 import { createLogger } from "../lib/logger";
 import type { JobQueue } from "../provisioner/queue";
-import { logActivity } from "../services/activity";
+import { type ActivityInput, logActivity } from "../services/activity";
 import { restartForPlanAddons } from "../services/plan-addons-stack";
 import {
 	MongoPlanAddonsStore,
@@ -55,6 +55,8 @@ function serverIdOf(...sources: Metadata[]): string | null {
 interface Deps {
 	/** The records of the add-ons (MongoDB by default). */
 	addons?: PlanAddonsStore;
+	/** The activity log (MongoDB by default). */
+	logActivity?: (entry: ActivityInput) => Promise<void>;
 	queue: JobQueue;
 	store: ServerStore;
 }
@@ -83,6 +85,13 @@ export class PlanAddonWebhooks {
 
 	private get records(): PlanAddonsStore {
 		return this.deps.addons ?? new MongoPlanAddonsStore();
+	}
+
+	private async note(
+		entry: Pick<ActivityInput, "message" | "metadata" | "serverId">
+	): Promise<void> {
+		const write = this.deps.logActivity ?? logActivity;
+		await write({ ...entry, type: "server.plan_addons" });
 	}
 
 	/** A paid order or an active subscription. */
@@ -121,12 +130,11 @@ export class PlanAddonWebhooks {
 							serversSubscriptionId: event.subscriptionId,
 						}
 			);
-			await logActivity({
+			await this.note({
 				message: memory
 					? `Extra memory paid: ${stored.memoryPendingGb} GB`
 					: `Extra servers paid: ${stored.serversPendingCount}`,
 				serverId,
-				type: "server.plan_addons",
 			});
 			if (memory) {
 				await restartForPlanAddons(this.deps, server);
@@ -183,13 +191,12 @@ export class PlanAddonWebhooks {
 						serversSubscriptionId: null,
 					}
 		);
-		await logActivity({
+		await this.note({
 			message: memory
 				? "Extra memory ended: the subscription is over"
 				: "Extra servers ended: the subscription is over",
 			metadata: { subscriptionId: event.subscriptionId },
 			serverId,
-			type: "server.plan_addons",
 		});
 		if (memory) {
 			await restartForPlanAddons(this.deps, server);

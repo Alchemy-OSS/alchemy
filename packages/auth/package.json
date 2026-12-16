@@ -13,6 +13,7 @@
     "@alchemy/shared": "workspace:*",
     "@better-auth/api-key": "1.7.10",
     "@better-auth/expo": "catalog:",
+    "@better-auth/passkey": "catalog:",
     "@polar-sh/better-auth": "catalog:",
     "@polar-sh/sdk": "catalog:",
     "better-auth": "catalog:",

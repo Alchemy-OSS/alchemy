@@ -11,9 +11,14 @@ describe("plan add-on webhooks", () => {
 	function hooks(store: FakeStore) {
 		const jobs: string[] = [];
 		const delegated: string[] = [];
+		const notes: string[] = [];
 		const server = fakeServer({ status: "active" });
 		const webhooks = new PlanAddonWebhooks({
 			addons: store,
+			logActivity: ({ message }) => {
+				notes.push(message);
+				return Promise.resolve();
+			},
 			queue: {
 				enqueue: (_id: string, action: string) => {
 					jobs.push(action);
@@ -39,7 +44,7 @@ describe("plan add-on webhooks", () => {
 			} as never,
 			webhooks
 		);
-		return { delegated, handlers, jobs };
+		return { delegated, handlers, jobs, notes };
 	}
 
 	const META = {
@@ -59,7 +64,7 @@ describe("plan add-on webhooks", () => {
 			memoryCheckoutId: "co_1",
 			memoryPendingGb: 3,
 		});
-		const { delegated, handlers, jobs } = hooks(store);
+		const { delegated, handlers, jobs, notes } = hooks(store);
 		await handlers.onSubscriptionActive?.({
 			data: {
 				checkoutId: "co_1",
@@ -73,6 +78,7 @@ describe("plan add-on webhooks", () => {
 		expect(store.record.memoryPeriodEnd).toEqual(PERIOD_END);
 		expect(store.record.memoryCheckoutId).toBeNull();
 		expect(jobs).toEqual(["hibernate", "wake"]);
+		expect(notes).toEqual(["Extra memory paid: 3 GB"]);
 		// The plan's own payment handling never sees it.
 		expect(delegated).toEqual([]);
 	});
