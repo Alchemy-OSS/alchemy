@@ -10,7 +10,11 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
-import { cn } from "@alchemy/ui/lib/utils";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@alchemy/ui/components/collapsible";
 import { useQuery } from "@tanstack/react-query";
 import {
 	CheckCircle2,
@@ -187,7 +191,6 @@ function JobRow({
 	defaultOpen: boolean;
 }) {
 	const [open, setOpen] = useState(defaultOpen);
-	const toggle = useCallback(() => setOpen((v) => !v), []);
 	useEffect(() => {
 		if (defaultOpen) {
 			setOpen(true);
@@ -195,19 +198,9 @@ function JobRow({
 	}, [defaultOpen]);
 	const duration = jobDuration(job);
 	return (
-		<li>
-			<button
-				aria-expanded={open}
-				className="flex w-full items-center gap-3 rounded-md px-1 py-2.5 text-left outline-none hover:bg-foreground/[0.03] focus-visible:ring-2 focus-visible:ring-ring"
-				onClick={toggle}
-				type="button"
-			>
-				<ChevronRight
-					className={cn(
-						"size-3.5 shrink-0 text-muted-foreground transition-transform",
-						open && "rotate-90"
-					)}
-				/>
+		<Collapsible onOpenChange={setOpen} open={open} render={<li />}>
+			<CollapsibleTrigger className="group/job flex w-full items-center gap-3 rounded-md px-1 py-2.5 text-left outline-none hover:bg-foreground/[0.03] focus-visible:ring-2 focus-visible:ring-ring">
+				<ChevronRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]/job:rotate-90" />
 				<StatusIcon status={job.status} />
 				<div className="min-w-0 flex-1">
 					<div className="truncate font-medium text-sm">
@@ -230,9 +223,11 @@ function JobRow({
 				>
 					{job.status}
 				</Badge>
-			</button>
-			{open ? <JobBody job={job} /> : null}
-		</li>
+			</CollapsibleTrigger>
+			<CollapsibleContent>
+				<JobBody job={job} />
+			</CollapsibleContent>
+		</Collapsible>
 	);
 }
 

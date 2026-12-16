@@ -1,6 +1,11 @@
 "use client";
 
 import { Button } from "@alchemy/ui/components/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@alchemy/ui/components/collapsible";
 import { cn } from "@alchemy/ui/lib/utils";
 import type { DynamicToolUIPart, ToolUIPart, UITools } from "ai";
 import {
@@ -272,8 +277,6 @@ export function ToolCard({
 	name: string;
 	onApprovalResponse: (response: { approved: boolean; id: string }) => void;
 }) {
-	const [open, setOpen] = useState(false);
-	const toggle = useCallback(() => setOpen((v) => !v), []);
 	if (part.state === "approval-requested") {
 		return (
 			<ApprovalPrompt
@@ -292,16 +295,13 @@ export function ToolCard({
 	const Icon = view.icon;
 	const expandable = Boolean(view.detail) || failed;
 	return (
-		<div className="w-full max-w-xl overflow-hidden rounded-md bg-background text-xs">
-			<button
-				aria-expanded={expandable ? open : undefined}
+		<Collapsible className="w-full max-w-xl overflow-hidden rounded-md bg-background text-xs">
+			<CollapsibleTrigger
 				className={cn(
-					"flex w-full items-center gap-2 px-2.5 py-1.5 text-left",
+					"group/tool flex w-full items-center gap-2 px-2.5 py-1.5 text-left",
 					expandable && "hover:bg-foreground/[0.05]"
 				)}
 				disabled={!expandable}
-				onClick={toggle}
-				type="button"
 			>
 				{running ? (
 					<Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground" />
@@ -314,15 +314,10 @@ export function ToolCard({
 				) : null}
 				<span className="min-w-0 flex-1 truncate">{view.title}</span>
 				{expandable ? (
-					<ChevronRight
-						className={cn(
-							"size-3.5 shrink-0 transition-transform",
-							open && "rotate-90"
-						)}
-					/>
+					<ChevronRight className="size-3.5 shrink-0 transition-transform group-data-[panel-open]/tool:rotate-90" />
 				) : null}
-			</button>
-			{open ? (
+			</CollapsibleTrigger>
+			<CollapsibleContent>
 				<div className="p-2">
 					{failed ? (
 						<p className="text-destructive">
@@ -334,7 +329,7 @@ export function ToolCard({
 						view.detail
 					)}
 				</div>
-			) : null}
-		</div>
+			</CollapsibleContent>
+		</Collapsible>
 	);
 }

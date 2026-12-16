@@ -50,9 +50,15 @@ export interface ServerItemProps {
 	server: GameServerDto;
 }
 
-/** Columns of the list from md up; the header and every row share them. */
+/**
+ * Columns of the list once it has room; the header and every row share them.
+ * They follow the list's own width (an @container in server-collection), not
+ * the window's, since the sidebar takes 240px from md up: on a tablet the
+ * list keeps the two-line phone rows instead of squeezing the name to
+ * nothing.
+ */
 const LIST_COLUMNS =
-	"md:grid-cols-[minmax(0,1fr)_180px_110px_auto] lg:grid-cols-[minmax(0,1fr)_200px_110px_64px_96px_auto]";
+	"@3xl:grid-cols-[minmax(0,1fr)_180px_110px_auto] @min-[60rem]:grid-cols-[minmax(0,1fr)_200px_110px_64px_96px_auto]";
 
 function serverMeta(server: GameServerDto) {
 	const plan = serverPlan(server);
@@ -407,18 +413,21 @@ export function ServerRow({
 		>
 			<div
 				className={cn(
-					"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5",
+					// Two lines while narrow: name and status, then address and
+					// actions. The two bases add up to the full width, so the
+					// address always starts the second line.
+					"flex @3xl:grid flex-wrap items-center gap-x-4 gap-y-1.5",
 					LIST_COLUMNS
 				)}
 			>
 				<div
 					className={cn(
-						"col-start-1 row-start-1 flex min-w-0 gap-3",
+						"order-1 col-start-1 row-start-1 flex min-w-0 grow basis-3/5 gap-3",
 						compact ? "items-center" : "items-start"
 					)}
 				>
 					<SelectBox
-						className={compact ? undefined : "mt-1"}
+						className={compact ? undefined : "mt-2.5"}
 						onSelect={onSelect}
 						selected={selected}
 						server={server}
@@ -426,7 +435,7 @@ export function ServerRow({
 					<GameIcon
 						className={cn(
 							"shrink-0 text-muted-foreground",
-							compact ? "size-4" : "mt-0.5 size-5"
+							compact ? "size-4" : "mt-0.5 size-8"
 						)}
 						gameId={server.gameId}
 					/>
@@ -442,7 +451,7 @@ export function ServerRow({
 							<SharedBadge server={server} />
 							<ComplimentaryBadge server={server} />
 							{compact ? (
-								<span className="hidden shrink-0 text-[13px] text-muted-foreground lg:inline">
+								<span className="@min-[60rem]:inline hidden shrink-0 text-[13px] text-muted-foreground">
 									{gameLabel}
 								</span>
 							) : null}
@@ -469,11 +478,17 @@ export function ServerRow({
 						)}
 					</div>
 				</div>
-				<div className="relative z-10 col-start-1 row-start-2 min-w-0 md:col-start-2 md:row-start-1">
+				<div
+					className={cn(
+						"relative z-10 order-3 @3xl:col-start-2 @3xl:row-start-1 min-w-0 grow basis-2/5 @3xl:pl-0",
+						// Under the name, where the two-line rows have the room.
+						compact ? "@md:pl-14" : "@md:pl-18"
+					)}
+				>
 					<ConnectAddress server={server} />
 				</div>
 				<div
-					className="col-start-2 row-start-1 justify-self-end md:col-start-3 md:justify-self-start"
+					className="order-2 @3xl:col-start-3 @3xl:row-start-1"
 					title={compact ? (server.statusMessage ?? undefined) : undefined}
 				>
 					<ServerStatusBadge
@@ -482,13 +497,13 @@ export function ServerRow({
 						status={server.status}
 					/>
 				</div>
-				<span className="hidden text-[13px] text-muted-foreground tabular-nums lg:col-start-4 lg:row-start-1 lg:block">
+				<span className="@min-[60rem]:col-start-4 @min-[60rem]:row-start-1 @min-[60rem]:block hidden text-[13px] text-muted-foreground tabular-nums">
 					{playersText(stats?.players)}
 				</span>
-				<span className="hidden whitespace-nowrap text-[13px] text-muted-foreground tabular-nums lg:col-start-5 lg:row-start-1 lg:block">
+				<span className="@min-[60rem]:col-start-5 @min-[60rem]:row-start-1 @min-[60rem]:block hidden whitespace-nowrap text-[13px] text-muted-foreground tabular-nums">
 					{memoryUseText(stats)}
 				</span>
-				<div className="relative z-10 col-start-2 row-start-2 flex items-center justify-end gap-3 md:col-start-4 md:row-start-1 md:min-w-44 lg:col-start-6">
+				<div className="relative z-10 order-4 @3xl:col-start-4 @min-[60rem]:col-start-6 @3xl:row-start-1 ml-auto flex @3xl:min-w-44 items-center justify-end gap-3">
 					<ServerActionsOrLink server={server} />
 				</div>
 			</div>
@@ -532,7 +547,7 @@ function SortHeader({
 	);
 }
 
-/** Column names over the list (md and up): select all, click to sort. */
+/** Column names over a wide list: select all, click to sort. */
 export function ListHeader({
 	selection,
 	sort,
@@ -547,7 +562,7 @@ export function ListHeader({
 	return (
 		<div
 			className={cn(
-				"hidden items-center gap-x-4 px-3 pb-2 text-[12px] text-muted-foreground md:grid",
+				"@3xl:grid hidden items-center gap-x-4 px-3 pb-2 text-[12px] text-muted-foreground",
 				LIST_COLUMNS
 			)}
 		>
@@ -567,15 +582,15 @@ export function ListHeader({
 				Status
 			</SortHeader>
 			<SortHeader
-				className="hidden lg:flex"
+				className="@min-[60rem]:flex hidden"
 				current={sort}
 				onSort={onSort}
 				sortKey="players"
 			>
 				Players
 			</SortHeader>
-			<span className="hidden lg:block">Memory</span>
-			<span className="md:min-w-44" />
+			<span className="@min-[60rem]:block hidden">Memory</span>
+			<span className="@3xl:min-w-44" />
 		</div>
 	);
 }

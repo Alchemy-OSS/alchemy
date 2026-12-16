@@ -7,6 +7,11 @@ import type {
 import type { GameDefinition } from "@alchemy/shared/games";
 import type { LocationInfo, Plan } from "@alchemy/shared/plans";
 import { Button } from "@alchemy/ui/components/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@alchemy/ui/components/collapsible";
 import { BellRing, PackageSearch } from "lucide-react";
 import { useCallback, useState } from "react";
 
@@ -220,7 +225,6 @@ function WaitlistRegionCard({
 	const [optionsOpen, setOptionsOpen] = useState(
 		stockOptions?.openAtStart ?? false
 	);
-	const toggleOptions = useCallback(() => setOptionsOpen((was) => !was), []);
 	// Same two lines as an open region card: city, then country, status and
 	// what the region adds to the price ("USA · Sold out · +$19.00/mo").
 	const meta = [
@@ -231,7 +235,11 @@ function WaitlistRegionCard({
 		.filter(Boolean)
 		.join(" · ");
 	return (
-		<div className="py-3">
+		<Collapsible
+			className="py-3"
+			onOpenChange={setOptionsOpen}
+			open={optionsOpen}
+		>
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 				<p className="flex flex-col text-sm">
 					<LocationName className="font-medium" location={location} />
@@ -241,15 +249,16 @@ function WaitlistRegionCard({
 				</p>
 				<div className="flex flex-wrap items-center gap-2 sm:max-w-xs sm:justify-end">
 					{stockOptions ? (
-						<Button
-							aria-expanded={optionsOpen}
-							onClick={toggleOptions}
-							size="sm"
-							type="button"
-							variant={optionsOpen ? "secondary" : "outline"}
+						<CollapsibleTrigger
+							render={
+								<Button
+									size="sm"
+									variant={optionsOpen ? "secondary" : "outline"}
+								/>
+							}
 						>
 							<PackageSearch /> In stock instead
-						</Button>
+						</CollapsibleTrigger>
 					) : null}
 					{open ? (
 						<WaitlistForm
@@ -266,20 +275,22 @@ function WaitlistRegionCard({
 					)}
 				</div>
 			</div>
-			{stockOptions && optionsOpen ? (
-				<div className="mt-3 pl-[27px]">
-					<p className="text-[13px] text-muted-foreground">
-						Our provider has no free machines of this size in {location.city}{" "}
-						right now. These are in stock:
-					</p>
-					<SoldOutOptions
-						alternatives={stockOptions.alternatives}
-						billingMode={stockOptions.billingMode}
-						onPick={stockOptions.onPick}
-					/>
-				</div>
+			{stockOptions ? (
+				<CollapsibleContent>
+					<div className="mt-3 pl-[27px]">
+						<p className="text-[13px] text-muted-foreground">
+							Our provider has no free machines of this size in {location.city}{" "}
+							right now. These are in stock:
+						</p>
+						<SoldOutOptions
+							alternatives={stockOptions.alternatives}
+							billingMode={stockOptions.billingMode}
+							onPick={stockOptions.onPick}
+						/>
+					</div>
+				</CollapsibleContent>
 			) : null}
-		</div>
+		</Collapsible>
 	);
 }
 

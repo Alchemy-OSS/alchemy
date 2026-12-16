@@ -5,15 +5,19 @@ import { LOCATIONS, type LocationId } from "@alchemy/shared/plans";
 import type { Stats } from "@alchemy/shared/protocol";
 import { Button, buttonVariants } from "@alchemy/ui/components/button";
 import {
+	Collapsible,
+	CollapsibleContent,
+} from "@alchemy/ui/components/collapsible";
+import {
 	Empty,
 	EmptyContent,
 	EmptyDescription,
 	EmptyHeader,
 	EmptyTitle,
 } from "@alchemy/ui/components/empty";
-import { cn } from "@alchemy/ui/lib/utils";
 import { Plus } from "lucide-react";
 import Link from "next/link";
+import { useCallback } from "react";
 
 import { SkeletonOf } from "@/components/skullet";
 import { READY_IN, shortGameNamesSentence } from "@/lib/copy";
@@ -81,7 +85,7 @@ function GroupBody({
 	});
 	if (props.view === "grid") {
 		return (
-			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+			<div className="grid @4xl:grid-cols-3 @xl:grid-cols-2 gap-3">
 				{servers.map((server) => (
 					<ServerCard key={server.id} {...item(server)} />
 				))}
@@ -89,7 +93,7 @@ function GroupBody({
 		);
 	}
 	return (
-		<div className="divide-y divide-background overflow-hidden rounded-xl bg-card">
+		<div className="overflow-hidden rounded-xl bg-card">
 			{servers.map((server) => (
 				<ServerRow
 					compact={props.view === "compact"}
@@ -99,6 +103,41 @@ function GroupBody({
 				/>
 			))}
 		</div>
+	);
+}
+
+/** One group under its header; the header folds it on the springs. */
+function GroupSection({
+	group,
+	props,
+}: {
+	group: ServerGroup<GameServerDto>;
+	props: CollectionProps;
+}) {
+	const { groupKey, onToggleGroup } = props;
+	const onOpenChange = useCallback(
+		() => onToggleGroup(group.id),
+		[group.id, onToggleGroup]
+	);
+	return (
+		<Collapsible
+			onOpenChange={onOpenChange}
+			open={!props.collapsed.includes(collapseKey(groupKey, group.id))}
+			render={<section aria-label={group.label || undefined} />}
+		>
+			<GroupHeader
+				count={group.servers.length}
+				label={group.label}
+				location={
+					groupKey === "location"
+						? LOCATIONS[group.id as LocationId]
+						: undefined
+				}
+			/>
+			<CollapsibleContent>
+				<GroupBody props={props} servers={group.servers} />
+			</CollapsibleContent>
+		</Collapsible>
 	);
 }
 
@@ -155,7 +194,7 @@ function ServerList({
 		);
 	}
 	return (
-		<div className={cn(view === "grid" ? null : "-mx-2")}>
+		<div className="@container">
 			{view === "grid" ? null : (
 				<ListHeader
 					onSelectAll={props.onSelectAll}
@@ -165,32 +204,15 @@ function ServerList({
 				/>
 			)}
 			<div className={groupKey === "none" ? undefined : "space-y-4"}>
-				{groups.map((group) => {
-					const folded =
-						groupKey !== "none" &&
-						props.collapsed.includes(collapseKey(groupKey, group.id));
-					return (
+				{groups.map((group) =>
+					groupKey === "none" ? (
 						<section aria-label={group.label || undefined} key={group.id}>
-							{groupKey === "none" ? null : (
-								<GroupHeader
-									collapsed={folded}
-									count={group.servers.length}
-									id={group.id}
-									label={group.label}
-									location={
-										groupKey === "location"
-											? LOCATIONS[group.id as LocationId]
-											: undefined
-									}
-									onToggle={props.onToggleGroup}
-								/>
-							)}
-							{folded ? null : (
-								<GroupBody props={props} servers={group.servers} />
-							)}
+							<GroupBody props={props} servers={group.servers} />
 						</section>
-					);
-				})}
+					) : (
+						<GroupSection group={group} key={group.id} props={props} />
+					)
+				)}
 			</div>
 		</div>
 	);
