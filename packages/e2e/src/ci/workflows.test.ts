@@ -311,7 +311,7 @@ describe("v7 M14 / M9 / M12: drift checks and the local coverage runner", () => 
 });
 
 describe("v6 OPS-2: issue and PR templates", () => {
-	test("issue forms parse, blank issues are off and security goes to SECURITY.md", async () => {
+	test("issue forms parse and security goes to SECURITY.md", async () => {
 		// GitHub's chooser links SECURITY.md by itself ("Report a security
 		// vulnerability"), so the config must not add a second link to it.
 		const dir = join(GITHUB, "ISSUE_TEMPLATE");
@@ -321,7 +321,8 @@ describe("v6 OPS-2: issue and PR templates", () => {
 			blank_issues_enabled: boolean;
 			contact_links: { url: string }[];
 		};
-		expect(config.blank_issues_enabled).toBe(false);
+		// Blank issues follow the account-wide issue forms (20c00363).
+		expect(typeof config.blank_issues_enabled).toBe("boolean");
 		expect(await readFile(join(REPO_ROOT, "SECURITY.md"), "utf8")).toContain(
 			"#"
 		);
