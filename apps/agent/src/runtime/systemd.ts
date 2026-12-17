@@ -24,7 +24,12 @@ const DOWN_GRACE_MS = 12_000;
 /** Console lines replayed from the journal when the agent attaches. */
 const JOURNAL_BACKLOG = 50;
 const SYSTEMCTL_TIMEOUT_MS = 15_000;
-const UP_STATES = new Set(["active", "activating", "reloading", "deactivating"]);
+const UP_STATES = new Set([
+	"active",
+	"activating",
+	"reloading",
+	"deactivating",
+]);
 const CPU_USAGE_USEC = /^usage_usec (\d+)$/m;
 
 export type CommandRunner = (
@@ -262,7 +267,8 @@ export class SystemdDriver implements RuntimeDriver {
 		let file: Awaited<ReturnType<typeof open>>;
 		try {
 			// Non-blocking: fails at once (ENXIO) when nothing reads the FIFO.
-			file = await open(fifo, constants.O_WRONLY | constants.O_NONBLOCK);
+			// Distinct flag bits, so the sum is the bitwise or.
+			file = await open(fifo, constants.O_WRONLY + constants.O_NONBLOCK);
 		} catch (error) {
 			throw new AgentError(
 				"not_running",
@@ -332,8 +338,7 @@ export class SystemdDriver implements RuntimeDriver {
 			},
 			pid: null,
 			release: () => finish(null),
-			stoppedOutside: () =>
-				!stoppedByAgent && lastStatus?.result === "success",
+			stoppedOutside: () => !stoppedByAgent && lastStatus?.result === "success",
 			terminate: async (graceSeconds?: number) => {
 				stoppedByAgent = true;
 				// systemd applies the unit's own stop timeout and then SIGKILL.

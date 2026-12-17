@@ -29,6 +29,11 @@ const EnvObject = z.object({
 		}),
 	AGENT_DATA_DIR: z.string().min(1).default("/mnt/gamevol/data"),
 	/**
+	 * v5 e2e seam: write the game's host pid to this file while it runs.
+	 * Refused when `NODE_ENV=production`.
+	 */
+	AGENT_E2E_PID_FILE: z.string().min(1).optional(),
+	/**
 	 * Comma separated name fragments the file manager, search, archives and
 	 * backups never show or read (files that hold keys or passwords), on top
 	 * of the agent's own temp files.
@@ -37,11 +42,6 @@ const EnvObject = z.object({
 		.string()
 		.regex(HIDDEN_NAMES, "must be file name fragments separated by commas")
 		.optional(),
-	/**
-	 * v5 e2e seam: write the game's host pid to this file while it runs.
-	 * Refused when `NODE_ENV=production`.
-	 */
-	AGENT_E2E_PID_FILE: z.string().min(1).optional(),
 	AGENT_LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 	/** Hetzner metadata service base URL; empty string disables the lookup. */
 	AGENT_METADATA_URL: z

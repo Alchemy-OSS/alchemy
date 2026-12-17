@@ -174,9 +174,9 @@ describe("SystemdDriver", () => {
 		const fake = new FakeSystemd();
 		fake.loaded = false;
 		fake.state = "inactive";
-		await expect(
-			fake.driver().launch(CONFIG, () => undefined)
-		).rejects.toThrow("not installed");
+		await expect(fake.driver().launch(CONFIG, () => undefined)).rejects.toThrow(
+			"not installed"
+		);
 		expect(fake.verbs()).not.toContain("start");
 	});
 
@@ -258,8 +258,9 @@ describe("SystemdDriver console FIFO", () => {
 	test("writes one line to the game's stdin", async () => {
 		const fifo = join(dir, "console.fifo");
 		mkfifo(fifo);
-		// The game's side: a reader holds the FIFO open.
-		const reader = await open(fifo, constants.O_RDONLY | constants.O_NONBLOCK);
+		// The game's side: a reader holds the FIFO open. Distinct flag bits,
+		// so the sum is the bitwise or.
+		const reader = await open(fifo, constants.O_RDONLY + constants.O_NONBLOCK);
 		try {
 			const fake = new FakeSystemd();
 			const handle = await fake.driver(fifo).attach(CONFIG, () => undefined);
@@ -421,9 +422,9 @@ describe("systemd agent settings", () => {
 	};
 
 	test("the systemd runtime needs a valid unit name", () => {
-		expect(() => parseAgentConfig({ ...env, AGENT_RUNTIME: "systemd" })).toThrow(
-			"AGENT_SYSTEMD_UNIT"
-		);
+		expect(() =>
+			parseAgentConfig({ ...env, AGENT_RUNTIME: "systemd" })
+		).toThrow("AGENT_SYSTEMD_UNIT");
 		expect(() =>
 			parseAgentConfig({
 				...env,

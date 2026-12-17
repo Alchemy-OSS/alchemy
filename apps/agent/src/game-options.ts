@@ -51,7 +51,8 @@ export function resolveGameTimings(
 	overrides: Partial<GameTimings> = {}
 ): GameTimings {
 	return {
-		crashRestartDelayMs: overrides.crashRestartDelayMs ?? CRASH_RESTART_DELAY_MS,
+		crashRestartDelayMs:
+			overrides.crashRestartDelayMs ?? CRASH_RESTART_DELAY_MS,
 		startedFallbackMs: overrides.startedFallbackMs ?? STARTED_FALLBACK_MS,
 		stopCommandTimeoutMs:
 			overrides.stopCommandTimeoutMs ?? STOP_COMMAND_TIMEOUT_MS,
