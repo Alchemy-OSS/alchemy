@@ -30,7 +30,7 @@ let cleanup: () => Promise<void> = async () => undefined;
 
 beforeAll(async () => {
 	const made = await tempDir();
-	cleanup = made.cleanup;
+	({ cleanup } = made);
 	root = join(made.dir, "root");
 	await mkdir(join(root, "tf", "cfg"), { recursive: true });
 	await writeFile(join(root, "tf", "cfg", "api.cfg"), "key");

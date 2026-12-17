@@ -38,6 +38,8 @@ const CONFIG: GameRuntimeConfig = GameRuntimeConfigSchema.parse({
 	memoryLimitMb: 0,
 	ports: [{ port: 27_015, protocol: "udp" }],
 	query: "a2s",
+	startedPattern: "",
+	stopCommand: "",
 });
 
 function ok(stdout = ""): ExecResult {
@@ -67,7 +69,7 @@ class FakeSystemd {
 
 	readonly run: CommandRunner = (args) => {
 		this.calls.push(args);
-		const verb = args[1];
+		const [, verb] = args;
 		if (verb === "show") {
 			const text = show(this.state, this.result, this.exit);
 			return Promise.resolve(
