@@ -1,4 +1,4 @@
-import { onTerminal } from "./game-command";
+import { onTerminal, TERMINAL_ENTRYPOINT } from "./game-command";
 import {
 	SOURCE_QUICK_COMMANDS,
 	TERRARIA_QUICK_COMMANDS,
@@ -203,7 +203,7 @@ export const MORE_GAMES: Record<
 			"Co-op, versus, survival and scavenge with SourceMod-ready addons and custom campaigns.",
 		docsUrl: "https://github.com/Left4DevOps/l4d2-docker",
 		// -norestart, or srcds_run starts it again after `quit`. Fixed value.
-		env: { EXTRA_ARGS: "-norestart", PORT: "27015" },
+		env: { ...TERMINAL_ENTRYPOINT, EXTRA_ARGS: "-norestart", PORT: "27015" },
 		family: "source",
 		fileOwner: "1000:1000",
 		firstBootMinutes: 10,

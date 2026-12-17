@@ -29,6 +29,18 @@ describe("boot test fixes", () => {
 		expect(pattern.test("   VAC secure mode is activated.")).toBe(true);
 	});
 
+	test("Left 4 Dead 2: runs on a terminal, or its console answers late", () => {
+		// 17 Dec, real host: without one each answer came out only after the
+		// next command. The image's entrypoint is ./entrypoint.sh, a bash script
+		// that passes a command on to the game, so the terminal comes from the
+		// file bash reads first.
+		expect(GAMES.l4d2.command).toBeUndefined();
+		expect(GAMES.l4d2.env.BASH_ENV).toBe(
+			"$(echo '[ -t 1 ] || exec script -qefc ./entrypoint.sh -E never /dev/null' > /tmp/tty; echo /tmp/tty)"
+		);
+		expect(GAMES.l4d2.env.EXTRA_ARGS).toBe("-norestart");
+	});
+
 	test("Garry's Mod: runs on a terminal, or its console is dead", () => {
 		// 16 Dec, real host: without one the server printed nothing, answered no
 		// command and was killed after `quit`. The server name "Alchemy GMod"
