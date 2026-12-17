@@ -174,3 +174,24 @@ export interface GameServerComplimentary {
 	 */
 	vcpu?: number;
 }
+
+/**
+ * A machine Alchemy did not create (run by systemd, not by a provider job)
+ * whose agent was installed by hand, so it can be watched and managed
+ * through the API. Alchemy never bills, meters, suspends, hibernates,
+ * wakes, redeploys or deletes it; an operator detaches it instead.
+ */
+export interface GameServerAdopted {
+	at: Date;
+	/** Email of the operator, or the label of the API key, that adopted it. */
+	by: string;
+	/** `uid:gid` the game files belong to; absent: the game's default. */
+	fileOwner?: string;
+	note?: string;
+	/** Ports the game listens on, as the operator gave them (a record only). */
+	ports?: { port: number; protocol: "tcp" | "udp" }[];
+	/** The machine's cloud region, as the operator gave it. */
+	region?: string;
+	/** systemd unit that runs the game (`tf2.service`). */
+	unit: string;
+}

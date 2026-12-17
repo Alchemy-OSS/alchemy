@@ -15,6 +15,7 @@ import {
 	type UpdateSteamSettingsInput,
 } from "@alchemy/shared/steam-updates";
 
+import { assertNotAdopted } from "../lib/adopted";
 import { type ApplyConfigDeps, applyRuntimeConfig } from "../lib/apply-config";
 import { badRequest, conflict, notFound, paymentRequired } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
@@ -43,7 +44,7 @@ type SteamServer = Pick<
 	GameServerFields,
 	"desiredState" | "gameId" | "powerState" | "suspendedAt"
 > &
-	Partial<Pick<GameServerFields, "steamUpdates">>;
+	Partial<Pick<GameServerFields, "adopted" | "steamUpdates">>;
 
 /** The game's profile; 409 `steam_updates_unsupported` for other games. */
 export function steamProfileFor(
@@ -99,7 +100,9 @@ async function setSettingsFields(
 	return updated;
 }
 
+/** Adopted servers are refused: their machine updates the game itself. */
 function assertCanChange(server: SteamServer): void {
+	assertNotAdopted(server, "change Steam updates");
 	if (server.desiredState === "deleted") {
 		throw conflict(
 			"This server is being deleted; retry the deletion instead",

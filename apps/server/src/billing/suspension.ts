@@ -1,3 +1,4 @@
+import { isAdopted } from "@alchemy/db/adopted";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 
 import type { JobQueue } from "../provisioner/queue";
@@ -10,6 +11,7 @@ import { liveBoundServers } from "./usage-account";
  * Suspending a server whose billing lapsed and lifting the suspension once
  * it is paid again (`BillingService.suspend` and `markPaid`). A suspension
  * starts the unpaid grace clock (money review #2) and a payment stops it.
+ * An adopted server is outside billing: never suspended, nothing lifted.
  */
 
 /** What suspending and lifting change. */
@@ -60,6 +62,9 @@ export async function liftSuspension(
 	deps: SuspensionDeps,
 	server: GameServerDoc
 ): Promise<void> {
+	if (isAdopted(server)) {
+		return;
+	}
 	const serverId = server._id.toString();
 	const lifted = await deps.store.update(
 		serverId,
@@ -90,7 +95,11 @@ export async function suspendServer(
 	server: GameServerDoc,
 	lapse: Lapse
 ): Promise<void> {
-	if (NOT_SUSPENDABLE.has(server.status) || server.suspendedAt) {
+	if (
+		NOT_SUSPENDABLE.has(server.status) ||
+		server.suspendedAt ||
+		isAdopted(server)
+	) {
 		return;
 	}
 	const serverId = server._id.toString();

@@ -1,3 +1,4 @@
+import { isAdopted } from "@alchemy/db/adopted";
 import { toObjectId } from "@alchemy/db/ids";
 import { CrashIncident } from "@alchemy/db/models/crash-incident.model";
 import {
@@ -16,6 +17,7 @@ import type { Types } from "mongoose";
 
 import { revokeAddonSubscription } from "../billing/plan-addon-polar";
 import { meterServerUntilNow } from "../billing/usage";
+import { ADOPTED_SERVER_CODE } from "../lib/adopted";
 import { conflict, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
@@ -27,7 +29,7 @@ const log = createLogger("server-delete");
  * Names a deleted server gives up (v4 F5): its custom domains (unique
  * platform-wide) and public status page, which needs the vanity label.
  */
-const RELEASED_NAMES = {
+export const RELEASED_NAMES = {
 	customDomains: [],
 	"publicStatus.enabled": false,
 } as const;
@@ -106,7 +108,7 @@ export async function meterBeforeDelete(
 }
 
 /** Remove members, invites, schedules, mod records, notification channels and crash incidents of a deleted server. */
-async function removeCollaboration(
+export async function removeCollaboration(
 	deps: Pick<AppDeps, "bus">,
 	serverId: string
 ): Promise<void> {
@@ -147,6 +149,10 @@ async function removeCollaboration(
  * never-provisioned server at once or queue the destroy job. Idempotent
  * while the deletion is running. 409 when the server changed owner since
  * it was loaded (nothing is deleted or cancelled then).
+ *
+ * 409 `adopted_server` for an adopted server, before anything is metered,
+ * canceled or queued: Alchemy did not create that machine, so it never
+ * destroys it. An operator detaches it instead (`admin-adopted.ts`).
  */
 export async function requestServerDeletion(
 	deps: Pick<AppDeps, "billing" | "bus" | "queue" | "store">,
@@ -157,6 +163,12 @@ export async function requestServerDeletion(
 ): Promise<GameServerDoc> {
 	const { billing, queue, store } = deps;
 	const serverId = server._id.toString();
+	if (isAdopted(server)) {
+		throw conflict(
+			"Adopted servers cannot be deleted here. An Alchemy operator must detach it",
+			ADOPTED_SERVER_CODE
+		);
+	}
 	if (server.status === "deleting") {
 		return server;
 	}

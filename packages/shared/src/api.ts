@@ -343,6 +343,8 @@ export const GameServerDtoSchema = z.object({
 	 * (read `staticIp` / `staticIpPending` then, which stay as they are).
 	 */
 	addons: z.array(ServerAddonDtoSchema).optional(),
+	/** A machine Alchemy did not create (no billing, jobs or deletion); absent: false. */
+	adopted: z.boolean().optional(),
 	agentConnected: z.boolean(),
 	// ---- v4 (all optional: absent from older APIs) ----------------------
 	/** The agent's build differs from the current bundle (F4); a redeploy updates it. */

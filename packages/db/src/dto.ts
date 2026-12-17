@@ -31,6 +31,7 @@ import {
 } from "@alchemy/shared/schedules";
 import { TRIAL } from "@alchemy/shared/trial";
 
+import { isAdopted } from "./adopted";
 import type {
 	GameServerFields,
 	GameServerLastCrash,
@@ -174,6 +175,7 @@ export function toGameServerDto(
 		...lastCrashField(server, access),
 		...machineFields(server),
 		access,
+		...(isAdopted(server) ? { adopted: true } : {}),
 		agentConnected: Boolean(server.agentConnected),
 		// v8: backup before sleep, on unless turned off.
 		autoBackupOnSleep: server.autoBackupOnSleep !== false,

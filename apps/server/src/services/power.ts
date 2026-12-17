@@ -4,6 +4,7 @@ import type { WakeSource } from "@alchemy/shared/observability";
 
 import type { BillingService } from "../billing/service";
 import { currentActor } from "../lib/actor-context";
+import { assertNotAdopted } from "../lib/adopted";
 import { conflict, paymentRequired } from "../lib/errors";
 import { assertStartsAllowed, startsSwitchFor } from "../lib/starts-paused";
 import type { TunnelHub } from "../tunnel/hub";
@@ -70,6 +71,7 @@ export async function queueWake(
 		type?: string;
 	} = {}
 ): Promise<GameServerDoc> {
+	assertNotAdopted(server, "be woken");
 	// Starts paused: refused before anything is canceled, saved or queued.
 	assertStartsAllowed(startsSwitchFor(deps.queue, server));
 	assertNotDeleting(server);
@@ -161,6 +163,7 @@ export async function queueHibernate(
 	userId: string | null,
 	options: { message?: string; reason?: string } = {}
 ): Promise<HibernateResult> {
+	assertNotAdopted(server, "hibernate");
 	if (server.status === "hibernated" || server.status === "hibernating") {
 		return {
 			queued: false,
@@ -239,6 +242,7 @@ export async function queueRedeploy(
 	server: GameServerDoc,
 	userId: string
 ): Promise<GameServerDoc> {
+	assertNotAdopted(server, "be redeployed");
 	// Starts paused: a redeploy stops the game and starts it again.
 	assertStartsAllowed(startsSwitchFor(deps.queue, server));
 	assertEulaAccepted(server);

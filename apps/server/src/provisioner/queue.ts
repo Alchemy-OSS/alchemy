@@ -1,4 +1,6 @@
+import { isAdopted } from "@alchemy/db/adopted";
 import { isObjectIdString, toObjectId } from "@alchemy/db/ids";
+import { GameServer } from "@alchemy/db/models/game-server.model";
 import {
 	ProvisionJob,
 	type ProvisionJobContext,
@@ -9,9 +11,22 @@ import type { ProvisionAction } from "@alchemy/shared/api";
 import { JOB_PRIORITY } from "@alchemy/shared/fleet";
 import type { Types } from "mongoose";
 
+import { ADOPTED_JOB_REASON, adoptedRefusal } from "../lib/adopted";
 import type { StartsSwitch } from "../lib/starts-paused";
 import { CLAIM_SCAN_LIMIT, scanClaimable } from "./claim-scan";
 import { heldWhileStartsPaused, startsGame } from "./lifecycle";
+
+/** Whether `serverId` is an adopted server (no job may run on it). */
+async function adoptedServer(serverId: string): Promise<boolean> {
+	if (!isObjectIdString(serverId)) {
+		return false;
+	}
+	const server = await GameServer.findById(serverId)
+		.select({ adopted: 1 })
+		.lean<{ adopted?: unknown }>()
+		.exec();
+	return isAdopted(server);
+}
 
 /** A job loaded without its log (`list`). */
 export type ProvisionJobLean = Omit<ProvisionJobFields, "log"> & {
@@ -142,12 +157,17 @@ export class JobQueue implements StartsSwitch {
 	/**
 	 * Queue a job. Idempotent: when a queued job with the same action already
 	 * exists for the server it is returned instead of creating a duplicate.
+	 * Throws 409 `adopted_server` for an adopted server: no job ever runs on
+	 * a machine Alchemy did not create.
 	 */
 	async enqueue(
 		serverId: string,
 		action: ProvisionAction,
 		options: EnqueueOptions = {}
 	): Promise<ProvisionJobDoc> {
+		if (await adoptedServer(serverId)) {
+			throw adoptedRefusal("run provisioning jobs");
+		}
 		const scope = options.scope ?? null;
 		const pauseExempt = await this.isPauseExempt(serverId);
 		if (this.startsPaused && !pauseExempt && startsGame({ action, scope })) {
@@ -345,8 +365,9 @@ export class JobQueue implements StartsSwitch {
 	}
 
 	/**
-	 * Always: a start job of a server that may not start (`startRefusal`) is
-	 * canceled.
+	 * Always: any job of an adopted server is canceled with
+	 * {@link ADOPTED_JOB_REASON} (whatever queued it), and a start job of a
+	 * server that may not start (`startRefusal`) is canceled.
 	 *
 	 * Starts paused: a claimed job the queue holds ({@link heldWhileStartsPaused})
 	 * goes back to the queue untouched before anything of it runs, and a
@@ -360,6 +381,10 @@ export class JobQueue implements StartsSwitch {
 			"_id" | "action" | "pauseExempt" | "scope" | "serverId"
 		>
 	): Promise<boolean> {
+		if (await adoptedServer(job.serverId.toString())) {
+			await this.cancelClaimed(job._id, ADOPTED_JOB_REASON);
+			return true;
+		}
 		const refusal = startsGame(job)
 			? await this.startRefusal?.(job.serverId.toString())
 			: null;

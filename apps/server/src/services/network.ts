@@ -1,6 +1,8 @@
+import { isAdopted } from "@alchemy/db/adopted";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import { STATIC_IP_RESTART_MESSAGE } from "@alchemy/shared/api";
 
+import { assertNotAdopted } from "../lib/adopted";
 import { createLogger } from "../lib/logger";
 import { hibernatedForStack } from "../provisioner/drivers/types";
 import type { AppDeps } from "../types";
@@ -43,12 +45,18 @@ export function networkRedeployMayStart(
  *
  * Neither holds for a complimentary server: its network job only writes
  * firewall rules, and a server that is to be closed must not stay open.
+ * An adopted server never gets one: Alchemy did not create its network.
  */
 export async function queueNetworkRedeploy(
 	deps: { queue: Pick<AppDeps["queue"], "enqueue" | "startsPaused"> },
 	server: Pick<
 		GameServerDoc,
-		"_id" | "complimentary" | "desiredState" | "status" | "suspendedAt"
+		| "_id"
+		| "adopted"
+		| "complimentary"
+		| "desiredState"
+		| "status"
+		| "suspendedAt"
 	>,
 	reason: string
 ): Promise<boolean> {
@@ -56,6 +64,10 @@ export async function queueNetworkRedeploy(
 		return false;
 	}
 	const serverId = server._id.toString();
+	if (isAdopted(server)) {
+		log.info("adopted: network redeploy not queued", { reason, serverId });
+		return false;
+	}
 	const rulesOnly = Boolean(server.complimentary);
 	if (server.suspendedAt && !rulesOnly) {
 		log.info("suspended: network redeploy not queued", {
@@ -130,6 +142,7 @@ export async function applyStaticIpToStack(
 	server: GameServerDoc,
 	reason: string
 ): Promise<StaticIpApplied> {
+	assertNotAdopted(server, "take a Static IP");
 	const serverId = server._id.toString();
 	if (!staticIpChangeRestarts(server)) {
 		const queued = await queueNetworkRedeploy(deps, server, reason);

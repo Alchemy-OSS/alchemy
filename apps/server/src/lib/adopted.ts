@@ -1,0 +1,56 @@
+import { isAdopted } from "@alchemy/db/adopted";
+import { conflict } from "./errors";
+
+/**
+ * Server-side guards for adopted servers (see `@alchemy/db/adopted`): a
+ * machine Alchemy did not create, so no job may touch it and no billing
+ * applies. Console, power, files and backups go through its agent.
+ */
+
+/** Error code of every refusal for an adopted server. */
+export const ADOPTED_SERVER_CODE = "adopted_server";
+
+/** Why a queued job of an adopted server is canceled instead of run. */
+export const ADOPTED_JOB_REASON =
+	"This server is adopted: Alchemy runs no provisioning jobs on it";
+
+/** 409 `adopted_server`: "Adopted servers cannot <action>". */
+export const adoptedRefusal = (action: string) =>
+	conflict(`Adopted servers cannot ${action}`, ADOPTED_SERVER_CODE);
+
+/** Throws {@link adoptedRefusal} when `server` is adopted. */
+export function assertNotAdopted(
+	server: { adopted?: unknown } | null | undefined,
+	action: string
+): void {
+	if (isAdopted(server)) {
+		throw adoptedRefusal(action);
+	}
+}
+
+/**
+ * Whether an idle server may hibernate by itself (`onIdle`): a trial always,
+ * others when auto-hibernate is on, an adopted server never.
+ */
+export function mayAutoHibernate(
+	server:
+		| { adopted?: unknown; autoHibernate?: { enabled?: boolean } | null }
+		| null
+		| undefined,
+	trial: boolean
+): boolean {
+	if (isAdopted(server)) {
+		return false;
+	}
+	return trial || Boolean(server?.autoHibernate?.enabled);
+}
+
+/**
+ * Whether a server is outside billing: complimentary (an operator's free
+ * server) or adopted. Every complimentary billing exemption uses this.
+ */
+export function outsideBilling(
+	server: { adopted?: unknown; complimentary?: unknown } | null | undefined
+): boolean {
+	return Boolean(server?.complimentary) || isAdopted(server);
+}

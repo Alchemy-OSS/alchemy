@@ -7,6 +7,7 @@ import {
 import type { BillingMode } from "@alchemy/shared/billing-mode";
 import type { QueryFilter } from "mongoose";
 
+import { outsideBilling } from "../lib/adopted";
 import { conflict, paymentRequired } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { ServerStore } from "../services/server-store";
@@ -20,15 +21,16 @@ import { type SuspensionDeps, suspendServer } from "./suspension";
  * is here: what counts as unpaid, the start gate and the sweep that stops
  * them until their plan is paid.
  *
- * Never unpaid: complimentary servers (an admin's, by design), free trials
- * (their own limits) and extra servers of a main server that pays for them.
+ * Never unpaid: complimentary and adopted servers (an operator's, outside
+ * billing by design), free trials (their own limits) and extra servers of
+ * a main server that pays for them.
  */
 
 const log = createLogger("billing.unpaid-plan");
 
 type BilledServer = Pick<
 	GameServerDoc,
-	"billing" | "complimentary" | "extraServerOf" | "trial"
+	"adopted" | "billing" | "complimentary" | "extraServerOf" | "trial"
 >;
 
 /** Statuses of a server that is gone or on its way out. */
@@ -54,7 +56,7 @@ export function runsWithoutPaying(
 ): boolean {
 	if (
 		platformMode === "disabled" ||
-		server.complimentary ||
+		outsideBilling(server) ||
 		server.trial?.active ||
 		server.extraServerOf
 	) {
@@ -89,7 +91,7 @@ export function billingAllowsRun(
 	if (
 		platformMode !== "subscription" ||
 		server.billing?.mode !== "subscription" ||
-		server.complimentary
+		outsideBilling(server)
 	) {
 		return true;
 	}
@@ -110,7 +112,7 @@ export function startRefusal(
 	server: GameServerDoc | null,
 	platformMode: BillingMode
 ): string | null {
-	if (!server || platformMode === "disabled" || server.complimentary) {
+	if (!server || platformMode === "disabled" || outsideBilling(server)) {
 		return null;
 	}
 	const unpaid =
@@ -128,7 +130,7 @@ export function assertPlanChangePaid(
 	server: BilledServer,
 	platformMode: BillingMode
 ): void {
-	if (platformMode === "disabled" || server.complimentary) {
+	if (platformMode === "disabled" || outsideBilling(server)) {
 		return;
 	}
 	if (server.extraServerOf) {
@@ -151,13 +153,16 @@ export function awaitsPlanPayment(
 	server: BilledServer & Pick<GameServerDoc, "status" | "suspendedAt">,
 	platformMode: BillingMode
 ): boolean {
+	if (outsideBilling(server)) {
+		return false;
+	}
 	if (server.status === "pending_payment") {
 		return true;
 	}
 	return (
 		Boolean(server.suspendedAt) &&
 		server.billing?.mode === platformMode &&
-		!(server.complimentary || server.extraServerOf || server.trial?.active)
+		!(server.extraServerOf || server.trial?.active)
 	);
 }
 
@@ -206,7 +211,7 @@ export function extraServerIsPaid(
 	if (!main || runsWithoutPaying(main, platformMode)) {
 		return false;
 	}
-	if (main.complimentary || platformMode !== "subscription") {
+	if (outsideBilling(main) || platformMode !== "subscription") {
 		return true;
 	}
 	// Suspended: its subscription ended and paying again lifts it.
@@ -251,6 +256,7 @@ export async function stopUnpaidServers(deps: UnpaidPlanDeps): Promise<number> {
 					]
 				: []),
 		],
+		adopted: null,
 		complimentary: null,
 		desiredState: { $ne: "deleted" },
 		status: { $nin: [...GONE] },

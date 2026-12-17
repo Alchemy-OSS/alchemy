@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { ADMIN_SERVER_ROUTES } from "./openapi-admin-servers";
+import { ADOPTED_SERVER_ROUTES } from "./openapi-adopted-servers";
 import { type ApiRoute, route } from "./openapi-route";
 import { UNPAID_ACCOUNT_ROUTES } from "./openapi-unpaid-accounts";
 import {
@@ -50,5 +51,6 @@ export const PRICE_WATCH_ROUTES: readonly ApiRoute[] = [
 	}),
 	// The other operator routes of v7 ride along (`openapi.ts` is at its size cap).
 	...ADMIN_SERVER_ROUTES,
+	...ADOPTED_SERVER_ROUTES,
 	...UNPAID_ACCOUNT_ROUTES,
 ];

@@ -1,3 +1,4 @@
+import { isAdopted } from "@alchemy/db/adopted";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import type { UpdateServerInputSchema } from "@alchemy/shared/api";
 import type { GameDefinition } from "@alchemy/shared/games";
@@ -6,6 +7,7 @@ import { getPlan, serverLimits } from "@alchemy/shared/plans";
 import { formatExtraPortsEnv, validateExtraPorts } from "@alchemy/shared/ports";
 import type { z } from "zod";
 
+import { adoptedRefusal } from "../lib/adopted";
 import { ApiHttpError, badRequest, conflict, forbidden } from "../lib/errors";
 import { subdomainAvailability } from "../services/domains";
 import { capacityUnavailable } from "../services/server-rules";
@@ -57,6 +59,10 @@ export async function planNetworkUpdate(
 	planExtraPorts(out, server, game, input, limits?.maxExtraPorts ?? 0);
 	planSftp(out, server, input, limits?.sftp ?? false);
 	planInbound(out, server, input);
+	// Alchemy did not create an adopted server's DNS or firewall.
+	if (out.redeploy && isAdopted(server)) {
+		throw adoptedRefusal("change their subdomain, ports or firewall");
+	}
 	return out;
 }
 

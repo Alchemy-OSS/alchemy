@@ -41,6 +41,7 @@ import { staticIpHandler } from "../addons/static-ip";
 import { assertAccountPaid } from "../billing/account-unpaid";
 import { serverBillingMode } from "../billing/server-billing-mode";
 import { awaitsPlanPayment } from "../billing/unpaid-plan";
+import { assertNotAdopted } from "../lib/adopted";
 import { applyRuntimeConfig } from "../lib/apply-config";
 import { clientIp } from "../lib/client-ip";
 import {
@@ -403,6 +404,7 @@ export function createServerRoutes(deps: AppDeps) {
 	app.post("/:id/reinstall", async (c) => {
 		const { user } = c.var;
 		const { server, serverId } = await serverFor(c, "power");
+		assertNotAdopted(server, "be reinstalled");
 		assertGameChange(deps, server, "start");
 		const { wipeData } = await readJson(
 			c,
@@ -1019,6 +1021,8 @@ function planAutoWake(
 	if (!input.autoWake.enabled) {
 		return true;
 	}
+	// Waking needs a job, and no job runs on an adopted server.
+	assertNotAdopted(server, "wake on connect");
 	if (server.trial?.active) {
 		throw staticIpUnavailable("trial");
 	}

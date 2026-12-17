@@ -13,6 +13,7 @@ import {
 	type ServerAddonDto,
 } from "@alchemy/shared/addons";
 
+import { outsideBilling } from "../lib/adopted";
 import { extraStorageHandler } from "./extra-storage";
 import { planCharge } from "./plan-billing";
 import { staticIpHandler } from "./static-ip";
@@ -158,9 +159,10 @@ export function serverAddons(
 	const handled = ADDON_HANDLERS.map((handler) => {
 		const planType = refusedByPlanType(handler, server, config);
 		return {
-			// Complimentary servers take no switched add-on (`assertNotComplimentary`).
+			// Complimentary and adopted servers take no switched add-on
+			// (`assertNotComplimentary`).
 			available:
-				!(planType || server.complimentary) &&
+				!(planType || outsideBilling(server)) &&
 				offered.includes(handler.addon.id) &&
 				addonOfferedOnServer(handler.addon, { trial }),
 			id: handler.addon.id,

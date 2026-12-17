@@ -49,7 +49,9 @@ export async function checkMachines(
 	if (!deps.driver.machineExists) {
 		return result;
 	}
+	// Never an adopted machine: no cloud of Alchemy's knows it.
 	const away: Record<string, unknown> = {
+		adopted: null,
 		agentConnected: { $ne: true },
 		ipv4: { $ne: null },
 		lastSeenAt: { $lte: new Date(now.getTime() - MACHINE_GONE_AFTER_MS) },

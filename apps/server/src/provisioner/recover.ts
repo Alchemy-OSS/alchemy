@@ -54,7 +54,9 @@ export async function recoverDriverServers(deps: RecoverDeps): Promise<number> {
 	if (!driver.recover) {
 		return 0;
 	}
+	// Never an adopted server: its agent and token are not the driver's.
 	const servers = await GameServer.find({
+		adopted: null,
 		desiredState: "running",
 		status: { $in: SHOULD_BE_UP },
 	}).exec();

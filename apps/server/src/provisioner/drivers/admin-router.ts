@@ -1,5 +1,7 @@
+import { isAdopted } from "@alchemy/db/adopted";
 import type { AdminServerProvider } from "@alchemy/shared/admin-servers";
 
+import { ADOPTED_JOB_REASON } from "../../lib/adopted";
 import { realVmRefusal } from "../../lib/game-rules";
 import { keepsVmDown } from "./alchemy";
 import type {
@@ -17,6 +19,14 @@ export type AdminDrivers = Partial<
 const providerOf = (
 	server: Pick<DriverServer, "complimentary">
 ): AdminServerProvider | null => server.complimentary?.provider ?? null;
+
+/**
+ * Servers the platform's driver never touches: complimentary ones (their
+ * own cloud) and adopted ones (a machine Alchemy did not create).
+ */
+const offPlatform = (
+	server: Pick<DriverServer, "adopted" | "complimentary">
+): boolean => Boolean(providerOf(server)) || isAdopted(server);
 
 /**
  * The provisioner's driver with complimentary servers routed to their own
@@ -46,14 +56,15 @@ export class AdminRoutedDriver implements ProvisionDriver {
 		const { halt, recover, shutdown } = platform;
 		if (halt) {
 			this.halt = (server) =>
-				providerOf(server) ? Promise.resolve() : halt.call(platform, server);
+				offPlatform(server) ? Promise.resolve() : halt.call(platform, server);
 		}
 		if (recover) {
-			// Complimentary servers run on their own VMs; nothing to re-attach.
+			// Complimentary servers run on their own VMs, adopted ones on
+			// machines Alchemy did not create: nothing to re-attach.
 			this.recover = (servers, tokenFor) =>
 				recover.call(
 					platform,
-					servers.filter((server) => !providerOf(server)),
+					servers.filter((server) => !offPlatform(server)),
 					tokenFor
 				);
 		}
@@ -85,8 +96,11 @@ export class AdminRoutedDriver implements ProvisionDriver {
 		return provider ? (this.admin[provider] ?? null) : null;
 	}
 
-	/** Asks the server's own cloud; null when it is not configured. */
+	/** Asks the server's own cloud; null when it is not configured (or adopted). */
 	async machineExists(server: DriverServer): Promise<boolean | null> {
+		if (isAdopted(server)) {
+			return null;
+		}
 		const driver = providerOf(server)
 			? this.adminDriverFor(server)
 			: this.platform;
@@ -99,6 +113,10 @@ export class AdminRoutedDriver implements ProvisionDriver {
 	 * ({@link refuseOnRealVm}).
 	 */
 	async run(ctx: DriverContext): Promise<DriverResult> {
+		// The queue never runs a job of an adopted server; this is the last net.
+		if (isAdopted(ctx.server)) {
+			throw new Error(ADOPTED_JOB_REASON);
+		}
 		const driver = this.driverFor(ctx.server);
 		refuseOnRealVm(ctx, driver.name);
 		return await driver.run(ctx);

@@ -25,6 +25,7 @@ import { eraseWaitlistEmail, waitlistOverview } from "../services/waitlist";
 import { xpromoClickTotals } from "../services/xpromo";
 import type { AppDeps, AppEnv } from "../types";
 import { isOperator } from "./account";
+import { mountAdoptedServers } from "./admin-adopted";
 import { mountPriceWatch } from "./admin-price-watch";
 import { keyCreatesServers, mountAdminServers } from "./admin-servers";
 import { mountUnpaidAccounts } from "./admin-unpaid";
@@ -113,10 +114,17 @@ export function createAdminRoutes(deps: AppDeps) {
 	);
 	app.use("/servers", adminOnly, keyCreatesServers);
 	app.use("/servers/options", adminOnly, keyCreatesServers);
+	// #55: adopting and detaching answer 403 too (API keys never pass).
+	const adoptersOnly = operatorsOnly(deps, () =>
+		forbidden("Only Alchemy admins can adopt or detach servers")
+	);
+	app.use("/servers/adopt", adoptersOnly);
+	app.use("/servers/:serverId/detach", adoptersOnly);
 	app.use("*", operatorsOnly(deps, notFound));
 	mountFleet(app, deps, (c) => c.var.user.email || c.var.user.id);
 	mountPlatform(app, deps, (c) => c.var.user.email || c.var.user.id);
 	mountAdminServers(app, deps);
+	mountAdoptedServers(app, deps);
 	mountUnpaidAccounts(app);
 	return app;
 }

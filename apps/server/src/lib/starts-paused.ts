@@ -1,3 +1,4 @@
+import { isAdopted } from "@alchemy/db/adopted";
 import type {
 	GameRuntimeConfig,
 	PowerState,
@@ -40,12 +41,14 @@ const NOT_PAUSED: StartsSwitch = { startsPaused: false };
  * The switch as it applies to one server. A complimentary server
  * (`POST /api/admin/servers`) is never paused: an operator created it on
  * its own cloud (the Azure credit subscription, the admin Hetzner
- * project), outside the platform fleet and billing the pause guards.
+ * project), outside the platform fleet and billing the pause guards. Nor
+ * is an adopted server (a machine Alchemy did not create).
  */
 export const startsSwitchFor = (
 	config: StartsSwitch,
-	server: { complimentary?: unknown } | null | undefined
-): StartsSwitch => (server?.complimentary ? NOT_PAUSED : config);
+	server: { adopted?: unknown; complimentary?: unknown } | null | undefined
+): StartsSwitch =>
+	server?.complimentary || isAdopted(server) ? NOT_PAUSED : config;
 
 /** The one error of a refused start: 503 `starts_paused`. */
 export const startsPausedError = (): ApiHttpError =>

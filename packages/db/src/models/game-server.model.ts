@@ -18,6 +18,7 @@ import {
 } from "./game-server-billing";
 import type {
 	CustomDomainFields,
+	GameServerAdopted,
 	GameServerAgentInfo,
 	GameServerComplimentary,
 	GameServerEula,
@@ -76,6 +77,7 @@ const POWER_STATES: readonly PowerState[] = [
 
 export type {
 	CustomDomainFields,
+	GameServerAdopted,
 	GameServerAgentInfo,
 	GameServerComplimentary,
 	GameServerEula,
@@ -95,6 +97,8 @@ export interface GameServerFields extends GameServerTransferFields {
 	 * usage meter bills each unit every minute.
 	 */
 	addonUnits?: Map<string, number>;
+	/** A hand-installed machine Alchemy never bills or deletes; null otherwise. */
+	adopted?: GameServerAdopted | null;
 	/** v4 F4: the connected agent's build and health; null before the first v4 hello. */
 	agent: GameServerAgentInfo | null;
 	agentConnected: boolean;
@@ -288,6 +292,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 	{
 		// No default: absent means no add-on is billed by units.
 		addonUnits: { of: { min: 0, type: Number }, type: Map },
+		adopted: { default: null, type: Schema.Types.Mixed },
 		agent: { default: null, type: Schema.Types.Mixed },
 		agentConnected: { default: false, type: Boolean },
 		agentPublicIpv4: { default: null, type: String },

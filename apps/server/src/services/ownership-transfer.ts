@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isAdopted } from "@alchemy/db/adopted";
 import type { UserSummary } from "@alchemy/db/dto";
 import { toObjectId } from "@alchemy/db/ids";
 import {
@@ -39,6 +40,7 @@ import type { AppDeps } from "../types";
 
 export type TransferBlockReason =
 	| "addons"
+	| "adopted"
 	| "extra_server"
 	| "payer_bound"
 	| "plan_change"
@@ -64,6 +66,7 @@ export type TransferBillingDecision =
 const BLOCK_MESSAGES: Record<TransferBlockReason, string> = {
 	addons:
 		"Remove the extra memory, extra servers and Static IP from this server first (the unused part is refunded). The new owner can add them again",
+	adopted: "An adopted server cannot be handed over",
 	extra_server:
 		"An extra server belongs to its main server's plan, so it cannot be handed over on its own",
 	payer_bound:
@@ -120,6 +123,7 @@ const blocked = (reason: TransferBlockReason): TransferBillingDecision => ({
 });
 
 export interface TransferBillingServer {
+	adopted?: unknown;
 	billing?: Partial<GameServerFields["billing"]> | null;
 	extraServerOf?: string | null;
 	pendingPlanId?: string | null;
@@ -172,8 +176,7 @@ export function hasAddonSubscriptions(server: TransferBillingServer): boolean {
  *   (waiting for its checkout, suspended), during a plan change and, with
  *   subscription billing, while an add-on with its own subscription is on
  *   (the owner removes it first and gets the unused part back).
- * - Anything else (a server billed in another mode than the platform's):
- *   refused, a payer is still bound.
+ * - Adopted, or billed in another mode than the platform's: refused.
  */
 export function transferBillingDecision(
 	platformMode: BillingMode,
@@ -181,6 +184,9 @@ export function transferBillingDecision(
 ): TransferBillingDecision {
 	const billing = server.billing ?? {};
 	const mode = billing.mode ?? "free";
+	if (isAdopted(server)) {
+		return blocked("adopted");
+	}
 	if (server.trial?.active) {
 		return blocked("trial");
 	}
@@ -202,7 +208,6 @@ export function transferBillingDecision(
 		};
 	}
 	if (platformMode === "disabled" || mode !== platformMode) {
-		// Unknown modes are refused, never guessed.
 		return blocked("payer_bound");
 	}
 	if (server.extraServerOf) {

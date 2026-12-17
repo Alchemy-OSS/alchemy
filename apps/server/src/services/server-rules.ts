@@ -16,6 +16,7 @@ import {
 } from "@alchemy/shared/plans";
 import { soldOutAlternatives } from "@alchemy/shared/sold-out";
 
+import { assertNotAdopted } from "../lib/adopted";
 import { ApiHttpError, conflict } from "../lib/errors";
 import type { HetznerAvailability } from "../lib/hetzner-availability";
 import { assertPlanOnSale } from "../price-watch/sale-guard";
@@ -171,12 +172,14 @@ export const staticIpRequired = () =>
 /**
  * 409 `complimentary_server`: an operator's complimentary server is sized
  * by its provider's VM size and never billed, so it takes no plan change
- * and no add-on.
+ * and no add-on. 409 `adopted_server` for an adopted server (a machine
+ * Alchemy did not create), for the same reasons.
  */
 export function assertNotComplimentary(
-	server: { complimentary?: unknown },
+	server: { adopted?: unknown; complimentary?: unknown },
 	action: "change plans" | "take add-ons"
 ): void {
+	assertNotAdopted(server, action);
 	if (server.complimentary) {
 		throw conflict(
 			`Complimentary servers cannot ${action}`,
@@ -200,7 +203,11 @@ export const staticIpUnavailable = (reason: "platform" | "trial") =>
  * IPs (`GS_STABLE_IP=false`).
  */
 export function assertStaticIpAllowed(
-	server: { complimentary?: unknown; trial?: { active?: boolean } | null },
+	server: {
+		adopted?: unknown;
+		complimentary?: unknown;
+		trial?: { active?: boolean } | null;
+	},
 	config: { stableIp: boolean }
 ): void {
 	assertNotComplimentary(server, "take add-ons");

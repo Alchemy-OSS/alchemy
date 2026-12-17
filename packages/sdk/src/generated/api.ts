@@ -3745,6 +3745,7 @@ export interface components {
         GameServerDto: {
             access?: components["schemas"]["ServerAccess"];
             addons?: components["schemas"]["ServerAddonDto"][];
+            adopted?: boolean;
             agentConnected: boolean;
             agentOutdated?: boolean;
             autoBackupOnSleep?: boolean;

@@ -500,7 +500,7 @@ export class ProvisionerWorker {
 	}
 
 	async runJob(job: ProvisionJobDoc, signal: AbortSignal): Promise<void> {
-		// Starts paused: a start job never reaches the driver (nor its server).
+		// First: a job of an adopted server, or a held start, never runs.
 		if (await this.deps.queue.holdBack(job)) {
 			return;
 		}

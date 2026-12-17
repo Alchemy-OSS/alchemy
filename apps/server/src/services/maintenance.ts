@@ -45,6 +45,7 @@ export async function sendRetiredPlanNotices(
 	now = new Date()
 ): Promise<number> {
 	const servers = await GameServer.find({
+		adopted: null,
 		planId: { $in: [...RETIRED_PLAN_IDS] },
 		retiredPlanNoticeAt: null,
 		status: { $nin: NOTICE_SKIP },

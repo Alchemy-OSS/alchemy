@@ -23,6 +23,7 @@ import {
 	serverExtraStorageGb,
 } from "../addons/extra-storage";
 import { assertOwnerPaid } from "../billing/account-unpaid";
+import { assertNotAdopted, outsideBilling } from "../lib/adopted";
 import { ApiHttpError, badRequest, conflict } from "../lib/errors";
 import { takesConsoleCommands } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
@@ -244,6 +245,7 @@ export async function changeServerPlan(
 		skipBilling?: boolean;
 	} = {}
 ): Promise<PlanChangeResult> {
+	assertNotAdopted(server, "change plans");
 	const serverId = server._id.toString();
 	if (
 		server.desiredState === "deleted" ||
@@ -283,7 +285,7 @@ export async function changeServerPlan(
 		{ extraGb: currentExtraGb, plan: current },
 		{ extraGb: extraStorageGb, plan: target }
 	);
-	if (raises && !(options.skipBilling || server.complimentary)) {
+	if (raises && !(options.skipBilling || outsideBilling(server))) {
 		await assertOwnerPaid(deps.billing, server.userId);
 	}
 	const { updated: billingUpdated } = options.skipBilling

@@ -1,3 +1,4 @@
+import { isAdopted } from "@alchemy/db/adopted";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import type { ServerStatus } from "@alchemy/shared/api";
 
@@ -20,8 +21,9 @@ export function helloUpdate(
 	hello: HelloMessage,
 	meta: ConnectionMeta
 ): Record<string, unknown> {
-	// Complimentary servers: starts are never paused (`startsSwitchFor`).
-	meta.startsExempt = Boolean(server.complimentary);
+	// Complimentary and adopted servers: starts are never paused
+	// (`startsSwitchFor`).
+	meta.startsExempt = Boolean(server.complimentary) || isAdopted(server);
 	const set: Record<string, unknown> = {
 		// v4 F4: what the fleet view shows; health events refresh egress.
 		agent: {

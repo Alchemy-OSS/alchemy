@@ -39,6 +39,7 @@ export interface RconMigrationResult {
  * server whose RCON password is unset or weak ("changeme") gets a generated
  * one. A connected agent gets `config.apply` (restarting a running game);
  * otherwise `configApplyPending` makes the next tunnel `ready` do it.
+ * Adopted servers are skipped: their game config is the machine's own.
  */
 export async function migrateRconPasswords(
 	deps: RconMigrationDeps
@@ -46,6 +47,7 @@ export async function migrateRconPasswords(
 	const result: RconMigrationResult = { applied: 0, updated: 0 };
 	for (const game of gamesWithGeneratedSecrets()) {
 		const servers = await GameServer.find({
+			adopted: null,
 			gameId: game.id,
 			status: { $nin: ["deleted", "deleting"] },
 		}).exec();

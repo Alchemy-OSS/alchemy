@@ -377,9 +377,9 @@ function meteredState(
 
 /**
  * One metering pass over usage-billed servers (all, or those matching
- * `only`): replay unfinished advances, claim and journal each server's
- * advance with its capped minutes (money review #3), add them to the hourly
- * buckets and apply VM round-ups. Returns the number of advances billed.
+ * `only`; never adopted ones): replay unfinished advances, claim and
+ * journal each server's advance with its capped minutes (money review #3),
+ * add them to the buckets and apply VM round-ups. Returns advances billed.
  */
 async function meterServers(
 	now: Date,
@@ -401,6 +401,7 @@ async function meterServers(
 	).exec();
 	const servers = await GameServer.find({
 		...only,
+		adopted: null,
 		"billing.mode": "usage",
 		status: { $in: [...METERED_STATUSES] },
 	})
@@ -432,8 +433,7 @@ async function meterServers(
 			}
 			continue;
 		}
-		// First sight: the server became billed after the previous tick (at
-		// least one minute, as before v3).
+		// First sight: billed since after the last tick (1 minute at least).
 		const from = stored
 			? new Date(stored)
 			: new Date(Math.min(lastTick, now.getTime() - MINUTE_MS));

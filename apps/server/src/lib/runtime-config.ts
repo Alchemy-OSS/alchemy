@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 
+import { isAdopted } from "@alchemy/db/adopted";
 import { eulaLegacy, serverStaticIp } from "@alchemy/db/dto";
 import type { GameServerFields } from "@alchemy/db/models/game-server.model";
 import { complimentaryVcpu } from "@alchemy/shared/admin-servers";
@@ -37,6 +38,7 @@ type ServerLike = Pick<
 	Partial<
 		Pick<
 			GameServerFields,
+			| "adopted"
 			| "complimentary"
 			| "eula"
 			| "extraPorts"
@@ -293,8 +295,10 @@ export function buildRuntimeConfig(
 	// Parity gap 23: "Update now", auto update and beta branch (image env).
 	Object.assign(env, steamUpdateEnv(game.id, server.steamUpdates));
 	refuseWeakSecrets(game, variables, server, fillGenerated);
+	const adopted = isAdopted(server);
 	const base: GameRuntimeConfig = {
-		autoStart: server.desiredState !== "hibernated",
+		// Adopted: systemd starts the game, never the agent on its own.
+		autoStart: !adopted && server.desiredState !== "hibernated",
 		...(game.command ? { command: [...game.command] } : {}),
 		container: gameContainerLimits(game),
 		cpuLimit: cpuLimitOf(server, plan.vcpu),
@@ -305,7 +309,8 @@ export function buildRuntimeConfig(
 		...(extraMounts.length > 0
 			? { extraMounts: extraMounts.map((mount) => ({ ...mount })) }
 			: {}),
-		fileOwner: game.fileOwner,
+		// Adopted: the files belong to the machine's own user (`uid:gid`).
+		fileOwner: server.adopted?.fileOwner || game.fileOwner,
 		gameId: game.id,
 		// Minecraft Java: the Java runtime choice picks the image (applies on
 		// the next start: the agent pulls it and recreates the container).
@@ -331,8 +336,11 @@ export function buildRuntimeConfig(
 		...(sftpActive(server, options.features)
 			? { sftp: { enabled: true, port: SFTP_PORT } }
 			: {}),
-		startedPattern: game.startedPattern,
-		stopCommand: game.stopCommand,
+		// Adopted: both empty (the schema needs strings). No stop command
+		// means the agent stops the unit with systemctl: typing "quit" would
+		// only make a unit with Restart=always start the game again.
+		startedPattern: adopted ? "" : game.startedPattern,
+		stopCommand: adopted ? "" : game.stopCommand,
 		// More games: the stop grace of games that save on SIGTERM. Absent
 		// means the agent's default of 10 seconds.
 		...(game.stopTimeoutSeconds === undefined

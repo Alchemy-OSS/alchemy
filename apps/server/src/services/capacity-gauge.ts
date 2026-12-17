@@ -279,7 +279,11 @@ async function countFromHetzner(reader: HetznerReader): Promise<Counts> {
 
 /** Estimate without Hetzner access (local driver): one stack per server. */
 async function countFromDatabase(): Promise<Counts> {
-	const servers = await GameServer.find({ status: { $nin: STACK_ABSENT } })
+	// An adopted server runs on a machine outside Alchemy's capacity.
+	const servers = await GameServer.find({
+		adopted: null,
+		status: { $nin: STACK_ABSENT },
+	})
 		.select({
 			extraPorts: 1,
 			gameId: 1,

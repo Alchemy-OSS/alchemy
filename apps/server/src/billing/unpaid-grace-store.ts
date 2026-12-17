@@ -50,10 +50,11 @@ function toUnpaid(server: ServerLean): UnpaidServer {
 	};
 }
 
-/** Filter of a server whose clock runs. */
+/** Filter of a server whose clock runs (never an adopted one). */
 function unpaidFilter(serverId?: string): Record<string, unknown> {
 	return {
 		...(serverId ? { _id: toObjectId(serverId) } : {}),
+		adopted: null,
 		"billing.unpaidSince": { $type: "date" },
 		status: { $nin: GONE_SERVER_STATUSES },
 		suspendedAt: { $ne: null },
@@ -99,6 +100,7 @@ export const mongoUnpaidGraceStore: UnpaidGraceStore = {
 		// Servers suspended before the grace period existed start their clock now.
 		await GameServer.updateMany(
 			{
+				adopted: null,
 				"billing.unpaidSince": null,
 				status: { $nin: GONE_SERVER_STATUSES },
 				suspendedAt: { $ne: null },

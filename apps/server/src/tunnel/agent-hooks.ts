@@ -15,6 +15,7 @@ import {
 } from "@alchemy/shared/protocol";
 import { TRIAL } from "@alchemy/shared/trial";
 
+import { mayAutoHibernate } from "../lib/adopted";
 import { createLogger, errorMessage } from "../lib/logger";
 import {
 	AgentFeatureMissingError,
@@ -130,7 +131,6 @@ export function idleHibernateDue(
 	return vmMinutes >= idleHibernateAtMinutes(Math.max(0, expiredAt));
 }
 
-/** Mongo-backed implementation of the tunnel hooks. */
 /**
  * Whether building the runtime config failed for a reason the customer can
  * act on: a value that cannot be a launch argument, a weak password, or an
@@ -166,7 +166,7 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 		const server = await store.findById(serverId);
 		// v4 F10: trial servers always auto-hibernate after TRIAL.idleMinutes.
 		const trial = server?.trial?.active === true;
-		const enabled = trial || server?.autoHibernate?.enabled;
+		const enabled = mayAutoHibernate(server, trial);
 		if (!(server && enabled) || server.desiredState !== "running") {
 			return;
 		}

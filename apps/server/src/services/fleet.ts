@@ -88,7 +88,9 @@ export class FleetService {
 		input: ReturnType<typeof FleetRedeployInputSchema.parse>
 	) {
 		const { selector } = input;
+		// Never an adopted server: Alchemy runs no jobs on it.
 		const filter: Record<string, unknown> = {
+			adopted: null,
 			desiredState: "running",
 			status: { $in: REDEPLOYABLE },
 		};
