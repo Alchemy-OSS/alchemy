@@ -22,7 +22,13 @@ const GROUPS: readonly {
 		title: "Shooters",
 	},
 	{
-		games: ["tf2", "tfc", "dods", "dod", "ns2", "dystopia"],
+		games: ["tf2", "tf2c", "pf2", "tfc"],
+		id: "fortress",
+		longTitle: "Team Fortress games",
+		title: "Fortress",
+	},
+	{
+		games: ["dods", "dod", "ns2", "dystopia"],
 		id: "team",
 		longTitle: "Team shooters",
 		title: "Team",
@@ -142,7 +148,7 @@ const GROUPS: readonly {
 		title: "Strategy",
 	},
 	{
-		games: ["iosoccer", "project-cars"],
+		games: ["iosoccer", "project-cars", "ddnet"],
 		id: "sports",
 		longTitle: "Sports and racing games",
 		title: "Sports",

@@ -1,0 +1,98 @@
+---
+title: DDraceNetwork
+description: The free cooperative platform racer built on Teeworlds, where teams hook and drag each other through long maps, as a dedicated DDNet server.
+icon: Footprints
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated DDraceNetwork (DDNet) server. DDNet is a free, open source
+game built on Teeworlds: players hook, swing and drag each other through maps
+that a team can only finish together. It is light on memory. The server is the
+one from [ddnet.org](https://ddnet.org/downloads/), and it runs in the same
+`cm2network/tf2` image as TF2.
+
+<GameFacts game="ddnet" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. On the first start the server downloads
+DDNet 20.2 from ddnet.org, checks its SHA-256 and unpacks it into your volume,
+less than 1 GB in all. Expect up to about 5 minutes. Later starts use the files
+already there.
+
+## How to join
+
+Players need DDNet, free on [Steam](https://store.steampowered.com/app/412220/)
+and from [ddnet.org](https://ddnet.org/downloads/).
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`ddnet-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`. The port is part
+of the address: DDNet tries 8303 without it.
+</Step>
+<Step>
+Start DDNet and open the server browser.
+</Step>
+<Step>
+Enter the address in the server address field and choose **Connect**. Or press
+F1 and type `connect <address>`.
+</Step>
+</Steps>
+
+With **List in the server browser** on, players can also find the server by
+name.
+
+## Ports
+
+<GamePorts game="ddnet" />
+
+DDNet uses one port for play and the server browser.
+
+## Startup variables
+
+<GameVariables game="ddnet" />
+
+The admin password is generated. To run commands from inside the game, press F2
+and enter it. The join password is empty unless you set one.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has a shortcut for the settings file:
+
+| Path | What it holds |
+| --- | --- |
+| `myServerconfig.cfg` | Your own server settings, one command per line |
+
+The [list of settings](https://ddnet.org/settingscommands/) is on ddnet.org.
+The startup variables win over the same setting in this file. Custom maps
+(`.map` files) go in `data/maps`.
+
+## Console and stop
+
+The console takes server commands, such as `status`, `say`, `change_map` or
+`kick`. **Stop** sends `shutdown` to the console, and the server shuts down.
+DDNet has no world save, so a stop loses nothing but the running round. Ranks and
+finish times are kept in `.local/share/ddnet/ddnet-server.sqlite`. **Kill** stops
+the container right away.
+
+## Sleep and wake
+
+DDNet does not report a player count to the panel, so **it never goes to sleep
+on its own**, and players cannot wake a sleeping DDNet server by joining. Put it
+to sleep by hand from the panel, the mobile app or the API when your group is
+done, and wake it the same way.
+
+## Limits
+
+- **Pinned version.** The server runs DDNet 20.2. A new version comes with an
+  Alchemy update; your settings and maps stay.
+- **No Mods tab.** The panel has no player actions for DDNet. Add maps by
+  uploading their files.
+- **No player count.** No auto sleep and no player list.
+- **No wake on connect.**
+- **Start detection.** The panel waits for the line `server name is` in the
+  console. If the server is up but the panel still shows _Starting_, check the
+  console and tell support.

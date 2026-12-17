@@ -23,6 +23,11 @@ import {
 } from "./game-template-schema";
 import { MORE_GAMES } from "./games-more";
 import { PASSED_GAME_IDS } from "./games-passed";
+import {
+	SCRIPTED_GAMES,
+	type ScriptedGameId,
+	ScriptedGameIdSchema,
+} from "./games-scripted";
 import { PlanIdSchema } from "./plans";
 import { SOURCE_REGION_FIELDS } from "./source-regions";
 import {
@@ -70,19 +75,24 @@ export const CoreGameIdSchema = z.enum([
 export type CoreGameId = z.infer<typeof CoreGameIdSchema>;
 
 /**
- * A game of the registry: a core game or a game template
- * (`templates/<id>.json`, listed by the generated `templates/index.ts`).
+ * A game of the registry: a core game, a game with a start script of its own
+ * (`games-scripted.ts`) or a game template (`templates/<id>.json`, listed
+ * by the generated `templates/index.ts`).
  * Being in the registry is not being offered: customers see and create
  * only the passed games (`./games-passed`). The API reference lists those
  * only. A table with one entry per core game is a `Record<CoreGameId, T>`;
- * {@link withTemplateGames} gives the template games their entry.
+ * {@link withTemplateGames} gives every other game its entry.
  */
 export const GameIdSchema = z
-	.enum([...CoreGameIdSchema.options, ...GAME_TEMPLATE_IDS])
+	.enum([
+		...CoreGameIdSchema.options,
+		...ScriptedGameIdSchema.options,
+		...GAME_TEMPLATE_IDS,
+	])
 	.meta({ enum: [...PASSED_GAME_IDS] });
-export type GameId = CoreGameId | TemplateGameId;
+export type GameId = CoreGameId | ScriptedGameId | TemplateGameId;
 
-/** Whether a game id is one of the games defined in code. */
+/** Whether a game id is one of the core games. */
 export function isCoreGameId(id: string): id is CoreGameId {
 	return CoreGameIdSchema.safeParse(id).success;
 }
@@ -1356,18 +1366,18 @@ export const CORE_GAMES: Record<CoreGameId, GameDefinition> = {
 };
 
 /**
- * Every game of the registry: the core games, then the template files
- * (checked and compiled here, so a template that breaks a rule stops the
+ * Every game of the registry: the core games, the games with a start script,
+ * then the template files (checked and compiled here, so a template that breaks a rule stops the
  * build and the API start; nothing loads half). Lists customers see read
  * `OFFERED_GAME_LIST` of `./game-tier` instead.
  */
 export const GAMES: Record<GameId, GameDefinition> = {
 	...CORE_GAMES,
-	...(compileTemplateFiles(
-		GAME_TEMPLATE_FILES,
-		GAME_TEMPLATE_CHECKS,
-		Object.keys(CORE_GAMES)
-	) as Record<TemplateGameId, GameDefinition>),
+	...SCRIPTED_GAMES,
+	...(compileTemplateFiles(GAME_TEMPLATE_FILES, GAME_TEMPLATE_CHECKS, [
+		...Object.keys(CORE_GAMES),
+		...Object.keys(SCRIPTED_GAMES),
+	]) as Record<TemplateGameId, GameDefinition>),
 };
 
 export const GAME_LIST: GameDefinition[] = Object.values(GAMES);
@@ -1376,14 +1386,14 @@ export function getGame(id: string): GameDefinition | undefined {
 	return Object.hasOwn(GAMES, id) ? GAMES[id as GameId] : undefined;
 }
 
-/** The games that come from a template file, in file name order. */
+/** The games that are not core games: the games with a start script, then the templates in file name order. */
 export function templateGames(): GameDefinition[] {
 	return GAME_LIST.filter((game) => !isCoreGameId(game.id));
 }
 
 /**
  * A table with one entry per game: the core entries as written, and for
- * each template game what `forTemplate` gives for its definition.
+ * each other game what `forTemplate` gives for its definition.
  */
 export function withTemplateGames<T>(
 	core: Record<CoreGameId, T>,

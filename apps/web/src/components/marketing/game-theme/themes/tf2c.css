@@ -1,0 +1,198 @@
+/*
+ * Theme of the Team Fortress 2 Classified page: warm poster paper and canyon
+ * orange with four saturated team colours, after the 1960s spy-film look of
+ * the mod. Day is a hot afternoon over the four bases, night a teal canyon
+ * with the windows, the point's beacon and the car's headlamps lit.
+ */
+
+html:has([data-game-page="tf2c"]),
+[data-game-card="tf2c"] {
+	--background: #f8efe1;
+	--foreground: #24160f;
+	--card: #f0e3cf;
+	--card-foreground: #24160f;
+	--popover: #f8efe1;
+	--popover-foreground: #24160f;
+	--primary: #b8430f;
+	--primary-foreground: #fff8ee;
+	--secondary: #ecdfca;
+	--secondary-foreground: #24160f;
+	--muted: #efe4d2;
+	--muted-foreground: #6b5646;
+	--accent: #e9dcc6;
+	--accent-foreground: #24160f;
+	--border: #dfcdb3;
+	--input: #d1bc9e;
+	--ring: #b8430f;
+}
+html.dark:has([data-game-page="tf2c"]),
+.dark [data-game-card="tf2c"] {
+	--background: #0a1517;
+	--foreground: #f1e6d4;
+	--card: #112023;
+	--card-foreground: #f1e6d4;
+	--popover: #112023;
+	--popover-foreground: #f1e6d4;
+	--primary: #ffad33;
+	--primary-foreground: #1d1102;
+	--secondary: #15272a;
+	--secondary-foreground: #f1e6d4;
+	--muted: #132326;
+	--muted-foreground: #9fb0aa;
+	--accent: #182d31;
+	--accent-foreground: #f1e6d4;
+	--border: #20363a;
+	--input: #2b4549;
+	--ring: #ffad33;
+}
+
+[data-game-theme="tf2c"] {
+	--game-display:
+		var(--font-game-tf2c), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#f8e6c8 36%,
+		#f6cf98 62%,
+		#f0a868 84%,
+		#e3834c 100%
+	);
+
+	--tf2c-star: transparent;
+	--tf2c-sun: #fff3d0;
+	--tf2c-sun-halo: #ffd98c;
+	--tf2c-sun-ring: rgb(255 196 112 / 0.45);
+	--tf2c-cloud: rgb(255 244 226 / 0.7);
+	--tf2c-satellite: #5a4a40;
+	--tf2c-chrome: #e8e2d6;
+	--tf2c-cliff-far: #d9935f;
+	--tf2c-cliff-shade: #c27a4a;
+	--tf2c-cliff: #b86c42;
+	--tf2c-ground: #d9a66c;
+	--tf2c-ground-dark: #c28f58;
+	--tf2c-road: #b98a5a;
+	--tf2c-rock: #a8643e;
+	--tf2c-rock-dark: #8a4f31;
+	--tf2c-lit-halo: transparent;
+	--tf2c-red: #c63a2c;
+	--tf2c-red-dark: #8e2419;
+	--tf2c-blu: #4a7cb0;
+	--tf2c-blu-dark: #2f5682;
+	--tf2c-grn: #4f9a4a;
+	--tf2c-grn-dark: #2f6a30;
+	--tf2c-ylw: #e2b02c;
+	--tf2c-ylw-dark: #a97c14;
+	--tf2c-roof: #4a3a32;
+	--tf2c-trim: #f3e6cf;
+	--tf2c-window: #3d3a3c;
+	--tf2c-metal: #b4aa9c;
+	--tf2c-metal-dark: #5e5650;
+	--tf2c-concrete: #cfc2ae;
+	--tf2c-concrete-dark: #9c8e7a;
+	--tf2c-beacon: #fff1b8;
+	--tf2c-beacon-halo: rgb(255 236 160 / 0.4);
+	--tf2c-holo: #f6f0e2;
+	--tf2c-car: #2c2a2e;
+	--tf2c-glass: #8fb4c4;
+	--tf2c-headlight: #f1e6c6;
+	--tf2c-beam: transparent;
+	--tf2c-tyre: #1a1718;
+	--tf2c-front: #3a2218;
+}
+.dark [data-game-theme="tf2c"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0c1a1d 40%,
+		#112629 64%,
+		#183337 82%,
+		#22413f 100%
+	);
+
+	--tf2c-star: #e6f2ee;
+	--tf2c-sun: #e8efe6;
+	--tf2c-sun-halo: rgb(200 230 220 / 0.18);
+	--tf2c-sun-ring: rgb(200 230 220 / 0.07);
+	--tf2c-cloud: rgb(160 200 196 / 0.1);
+	--tf2c-satellite: #5f7d7a;
+	--tf2c-chrome: #8fa5a2;
+	--tf2c-cliff-far: #1b3033;
+	--tf2c-cliff-shade: #15272a;
+	--tf2c-cliff: #132326;
+	--tf2c-ground: #1a2a29;
+	--tf2c-ground-dark: #142221;
+	--tf2c-road: #233533;
+	--tf2c-rock: #1c2c2d;
+	--tf2c-rock-dark: #142122;
+	--tf2c-lit-halo: rgb(255 200 110 / 0.16);
+	--tf2c-red: #7a2a24;
+	--tf2c-red-dark: #4d1914;
+	--tf2c-blu: #2c4a6c;
+	--tf2c-blu-dark: #1c304a;
+	--tf2c-grn: #2f5a2f;
+	--tf2c-grn-dark: #1c3a1e;
+	--tf2c-ylw: #8a6c1e;
+	--tf2c-ylw-dark: #5c4710;
+	--tf2c-roof: #1a1d20;
+	--tf2c-trim: #6c6a62;
+	--tf2c-window: #ffc866;
+	--tf2c-metal: #4a5452;
+	--tf2c-metal-dark: #232a2a;
+	--tf2c-concrete: #3c4846;
+	--tf2c-concrete-dark: #263030;
+	--tf2c-beacon: #ffe27a;
+	--tf2c-beacon-halo: rgb(255 220 110 / 0.3);
+	--tf2c-holo: #7fe6d6;
+	--tf2c-car: #0e1214;
+	--tf2c-glass: #ffcf7a;
+	--tf2c-headlight: #fff2c2;
+	--tf2c-beam: rgb(255 236 180 / 0.16);
+	--tf2c-tyre: #050607;
+	--tf2c-front: #050b0c;
+}
+
+[data-game-theme="tf2c"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 400;
+	line-height: 1.08;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+
+/* A poster badge: a pill with a hard outline and a printed offset shadow. */
+[data-game-theme="tf2c"] .game-button {
+	padding-inline: 1.9rem;
+	font-family: var(--game-display);
+	font-size: 16px;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	border: 2px solid color-mix(in oklch, var(--primary) 45%, black);
+	border-radius: 999px;
+	box-shadow: 4px 4px 0 color-mix(in oklch, var(--primary) 40%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="tf2c"] .game-button:active {
+	box-shadow: 1px 1px 0 color-mix(in oklch, var(--primary) 40%, black);
+	transform: translate(3px, 3px);
+}
+
+/* Four team stripes: red, blu, green and yellow. */
+[data-game-theme="tf2c"] .game-rule {
+	width: 112px;
+	height: 7px;
+	background: linear-gradient(
+		to right,
+		#d0402f 0 22%,
+		transparent 22% 26%,
+		#4f86bd 26% 48%,
+		transparent 48% 52%,
+		#55a64f 52% 74%,
+		transparent 74% 78%,
+		#e8b52e 78% 100%
+	);
+	border-radius: 4px;
+}

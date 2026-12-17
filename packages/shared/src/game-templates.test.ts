@@ -43,6 +43,7 @@ import {
 	isLegacyGameId,
 	templateGames,
 } from "./games";
+import { SCRIPTED_GAMES } from "./games-scripted";
 import { PLAYER_ACTIONS, PLAYER_LIST_FILES } from "./players";
 import { GAME_TEMPLATE_FILES, GAME_TEMPLATE_IDS } from "./templates/index";
 import { wakerListenPorts } from "./waker";
@@ -246,12 +247,16 @@ describe("open game ids", () => {
 			expect(isCoreGameId(id)).toBe(true);
 		}
 	});
-	test("the registry is the core games, then the templates of the index", () => {
+	test("the registry is the core games, the scripted ones, then the templates", () => {
 		const ids = Object.keys(GAMES);
 		expect(ids.slice(0, CORE.length).sort()).toEqual([...CORE].sort());
-		expect(ids.slice(CORE.length)).toEqual([...GAME_TEMPLATE_IDS]);
-		expect(GAME_LIST).toHaveLength(CORE.length + GAME_TEMPLATE_FILES.length);
+		const scripted = Object.keys(SCRIPTED_GAMES);
+		expect(ids.slice(CORE.length)).toEqual([...scripted, ...GAME_TEMPLATE_IDS]);
+		expect(GAME_LIST).toHaveLength(
+			CORE.length + scripted.length + GAME_TEMPLATE_FILES.length
+		);
 		expect<string[]>(TEMPLATES.map((game) => game.id)).toEqual([
+			...scripted,
 			...GAME_TEMPLATE_IDS,
 		]);
 	});

@@ -42,6 +42,7 @@ import cs2dLogo from "@/assets/games/cs2d.png";
 import cs16Logo from "@/assets/games/cs16.png";
 import cssLogo from "@/assets/games/css.png";
 import dayOfDragonsLogo from "@/assets/games/day-of-dragons.png";
+import ddnetLogo from "@/assets/games/ddnet.png";
 import dmcLogo from "@/assets/games/dmc.png";
 import dodLogo from "@/assets/games/dod.png";
 import dodsLogo from "@/assets/games/dods.png";
@@ -72,6 +73,7 @@ import openArenaLogo from "@/assets/games/openarena.png";
 import openttdLogo from "@/assets/games/openttd.png";
 import opforLogo from "@/assets/games/opfor.png";
 import palworldLogo from "@/assets/games/palworld.png";
+import pf2Logo from "@/assets/games/pf2.png";
 import projectCarsLogo from "@/assets/games/project-cars.png";
 import projectZomboidLogo from "@/assets/games/project-zomboid.png";
 import quakeLiveLogo from "@/assets/games/quake-live.png";
@@ -86,6 +88,7 @@ import svenCoopLogo from "@/assets/games/svencoop.png";
 import terrariaLogo from "@/assets/games/terraria.png";
 import tes3mpLogo from "@/assets/games/tes3mp.png";
 import tf2Logo from "@/assets/games/tf2.png";
+import tf2cLogo from "@/assets/games/tf2c.png";
 import tfcLogo from "@/assets/games/tfc.png";
 import urbanterrorLogo from "@/assets/games/urbanterror.png";
 import valheimLogo from "@/assets/games/valheim.png";
@@ -266,6 +269,7 @@ export const GAME_LOGOS: Partial<Record<GameId, StaticImageData>> = {
 	cs16: cs16Logo,
 	css: cssLogo,
 	"day-of-dragons": dayOfDragonsLogo,
+	ddnet: ddnetLogo,
 	dmc: dmcLogo,
 	dod: dodLogo,
 	dods: dodsLogo,
@@ -296,6 +300,7 @@ export const GAME_LOGOS: Partial<Record<GameId, StaticImageData>> = {
 	openttd: openttdLogo,
 	opfor: opforLogo,
 	palworld: palworldLogo,
+	pf2: pf2Logo,
 	"project-cars": projectCarsLogo,
 	"project-zomboid": projectZomboidLogo,
 	"quake-live": quakeLiveLogo,
@@ -310,6 +315,7 @@ export const GAME_LOGOS: Partial<Record<GameId, StaticImageData>> = {
 	terraria: terrariaLogo,
 	tes3mp: tes3mpLogo,
 	tf2: tf2Logo,
+	tf2c: tf2cLogo,
 	tfc: tfcLogo,
 	urbanterror: urbanterrorLogo,
 	valheim: valheimLogo,

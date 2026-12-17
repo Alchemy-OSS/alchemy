@@ -3,7 +3,9 @@ import {
 	Barlow_Condensed,
 	League_Gothic,
 	Pirata_One,
+	Righteous,
 	Rye,
+	Stardos_Stencil,
 	Tektur,
 } from "next/font/google";
 
@@ -12,7 +14,9 @@ import { DystopiaScene } from "../scenes/dystopia";
 import { FofScene } from "../scenes/fof";
 import { IosoccerScene } from "../scenes/iosoccer";
 import { JabroniBrawlScene } from "../scenes/jabroni-brawl";
+import { Pf2Scene } from "../scenes/pf2";
 import { PvkiiScene } from "../scenes/pvkii";
+import { Tf2cScene } from "../scenes/tf2c";
 import type { GameTheme } from "../types";
 
 /**
@@ -20,7 +24,9 @@ import type { GameTheme } from "../types";
  * own face: cut-cornered techno capitals for Dystopia, a tall condensed
  * poster face for Action: Source, comic lettering for Jabroni Brawl, a Wild
  * West poster face for Fistful of Frags, a pirate blackletter for Pirates,
- * Vikings and Knights II and slanted condensed kit numbers for IOSoccer.
+ * Vikings and Knights II, slanted condensed kit numbers for IOSoccer, a
+ * crate stencil for Pre-Fortress 2 and round 1960s poster letters for Team
+ * Fortress 2 Classified.
  */
 
 /** Cut-cornered techno capitals, like its hacked-in HUD, for Dystopia. */
@@ -78,6 +84,24 @@ const iosoccerFont = Barlow_Condensed({
 	weight: ["700", "800"],
 });
 
+/** A crate stencil, like the markings of its early military look, for PF2. */
+const pf2Font = Stardos_Stencil({
+	display: "swap",
+	preload: false,
+	subsets: ["latin"],
+	variable: "--font-game-pf2",
+	weight: "700",
+});
+
+/** Round poster letters of the 1960s for Team Fortress 2 Classified. */
+const tf2cFont = Righteous({
+	display: "swap",
+	preload: false,
+	subsets: ["latin"],
+	variable: "--font-game-tf2c",
+	weight: "400",
+});
+
 export const SOURCEMODS_THEMES: Record<string, GameTheme> = {
 	"action-source": {
 		fontClass: actionSourceFont.variable,
@@ -99,8 +123,16 @@ export const SOURCEMODS_THEMES: Record<string, GameTheme> = {
 		fontClass: jabroniBrawlFont.variable,
 		scene: () => <JabroniBrawlScene />,
 	},
+	pf2: {
+		fontClass: pf2Font.variable,
+		scene: () => <Pf2Scene />,
+	},
 	pvkii: {
 		fontClass: pvkiiFont.variable,
 		scene: () => <PvkiiScene />,
+	},
+	tf2c: {
+		fontClass: tf2cFont.variable,
+		scene: () => <Tf2cScene />,
 	},
 };

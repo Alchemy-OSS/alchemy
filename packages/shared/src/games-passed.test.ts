@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { getOfferedGame, OFFERED_GAME_LIST } from "./game-tier";
 import { CoreGameIdSchema, GAMES, GameIdSchema, getGame } from "./games";
 import { isPassedGame, PASSED_GAME_IDS } from "./games-passed";
+import { ScriptedGameIdSchema } from "./games-scripted";
 import { GAME_TEMPLATE_IDS } from "./templates";
 
 /** The games live on the site before the template engine landed. */
@@ -94,11 +95,18 @@ const PASSED_TEMPLATE_IDS = [
 	"ns2-combat",
 ];
 
+/**
+ * The games with a start script, defined in code (`games-scripted.ts`), not as
+ * templates: boot-tested on 17 Dec 2026 (proof-24).
+ */
+const PASSED_SCRIPTED_IDS = ["tf2c", "pf2", "ddnet"];
+
 describe("passed games", () => {
-	test("the passed list is the twelve live games and the passed templates", () => {
+	test("the passed list is the live games, the passed templates and the scripted games", () => {
 		expect<string[]>([...PASSED_GAME_IDS]).toEqual([
 			...LIVE_GAME_IDS,
 			...PASSED_TEMPLATE_IDS,
+			...PASSED_SCRIPTED_IDS,
 		]);
 		expect(new Set(PASSED_GAME_IDS).size).toBe(PASSED_GAME_IDS.length);
 	});
@@ -123,6 +131,16 @@ describe("passed games", () => {
 			expect(getOfferedGame(id)?.id).toBe(passed ? id : undefined);
 		}
 		expect(OFFERED_GAME_LIST.map((game) => game.id)).not.toContain("zps");
+	});
+
+	test("the games with a start script are registered and offered", () => {
+		expect([...ScriptedGameIdSchema.options].sort() as string[]).toEqual(
+			[...PASSED_SCRIPTED_IDS].sort()
+		);
+		for (const id of PASSED_SCRIPTED_IDS) {
+			expect(GameIdSchema.safeParse(id).success).toBe(true);
+			expect(getOfferedGame(id)?.id as string).toBe(id);
+		}
 	});
 
 	test("unknown ids are not passed", () => {

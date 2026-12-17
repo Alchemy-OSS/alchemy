@@ -1,0 +1,208 @@
+/*
+ * Theme of the Pre-Fortress 2 page: field-manual paper, olive drab and rust,
+ * after the realistic military look of the early concept art. Day is a hazy
+ * khaki afternoon over the compound, night an olive black with the slits lit
+ * and the watchtower's searchlight on.
+ */
+
+html:has([data-game-page="pf2"]),
+[data-game-card="pf2"] {
+	--background: #f0ecdd;
+	--foreground: #1e1d13;
+	--card: #e5e0cc;
+	--card-foreground: #1e1d13;
+	--popover: #f0ecdd;
+	--popover-foreground: #1e1d13;
+	--primary: #8a3f1a;
+	--primary-foreground: #fdf7ea;
+	--secondary: #e0dac4;
+	--secondary-foreground: #1e1d13;
+	--muted: #e4dfcb;
+	--muted-foreground: #5c5843;
+	--accent: #dcd6be;
+	--accent-foreground: #1e1d13;
+	--border: #d0c9ad;
+	--input: #bdb597;
+	--ring: #8a3f1a;
+}
+html.dark:has([data-game-page="pf2"]),
+.dark [data-game-card="pf2"] {
+	--background: #10120b;
+	--foreground: #e6e2cf;
+	--card: #191c12;
+	--card-foreground: #e6e2cf;
+	--popover: #191c12;
+	--popover-foreground: #e6e2cf;
+	--primary: #d99a4e;
+	--primary-foreground: #1a1006;
+	--secondary: #1f2317;
+	--secondary-foreground: #e6e2cf;
+	--muted: #1c2014;
+	--muted-foreground: #a5a38a;
+	--accent: #242919;
+	--accent-foreground: #e6e2cf;
+	--border: #2c311f;
+	--input: #3a402a;
+	--ring: #d99a4e;
+}
+
+[data-game-theme="pf2"] {
+	--game-display:
+		var(--font-game-pf2), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e9e2c8 38%,
+		#dccfa6 64%,
+		#ccb987 84%,
+		#b8a272 100%
+	);
+
+	--pf2-star: transparent;
+	--pf2-sun: #fbf3d6;
+	--pf2-sun-halo: rgb(250 236 190 / 0.6);
+	--pf2-cloud: rgb(248 242 222 / 0.6);
+	--pf2-plane: #6f6a54;
+	--pf2-ridge-far: #b3a47c;
+	--pf2-ridge: #958a62;
+	--pf2-haze: rgb(226 212 172 / 0.45);
+	--pf2-plant: #8a8064;
+	--pf2-plant-dark: #756c53;
+	--pf2-plant-light: #cfc39a;
+	--pf2-smoke: rgb(122 112 88 / 0.35);
+	--pf2-mast: #6b634b;
+	--pf2-beacon: #b5432a;
+	--pf2-ground: #a8935f;
+	--pf2-ground-dark: #927e4e;
+	--pf2-lit-halo: transparent;
+	--pf2-hangar: #7d7f5a;
+	--pf2-hangar-dark: #5b5d40;
+	--pf2-rust: #8f4d2a;
+	--pf2-slit: #2a2a1e;
+	--pf2-concrete: #b3aa8e;
+	--pf2-concrete-light: #c8bfa3;
+	--pf2-concrete-dark: #948b70;
+	--pf2-net: #5f6642;
+	--pf2-sandbag: #c2ae7c;
+	--pf2-sandbag-dark: #a8945f;
+	--pf2-wood: #5e4a30;
+	--pf2-wood-light: #7c6443;
+	--pf2-roof: #4c4a34;
+	--pf2-lamp: #e8dfba;
+	--pf2-beam: transparent;
+	--pf2-fence: #5a5440;
+	--pf2-road: #97804f;
+	--pf2-rut: #7c683e;
+	--pf2-olive: #63683f;
+	--pf2-olive-light: #7d8253;
+	--pf2-olive-dark: #474b2c;
+	--pf2-metal: #8e8a78;
+	--pf2-tyre: #26241b;
+	--pf2-caltrop: #45412f;
+	--pf2-front: #3b3521;
+}
+.dark [data-game-theme="pf2"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#14170e 40%,
+		#1b1f13 64%,
+		#24291a 84%,
+		#2d3220 100%
+	);
+
+	--pf2-star: #d8d8c0;
+	--pf2-sun: #d9d8c2;
+	--pf2-sun-halo: rgb(210 212 180 / 0.1);
+	--pf2-cloud: rgb(170 176 140 / 0.08);
+	--pf2-plane: #383d2b;
+	--pf2-ridge-far: #1d2116;
+	--pf2-ridge: #171a11;
+	--pf2-haze: rgb(120 128 90 / 0.08);
+	--pf2-plant: #23271a;
+	--pf2-plant-dark: #1b1e14;
+	--pf2-plant-light: #d7a04f;
+	--pf2-smoke: rgb(150 152 124 / 0.1);
+	--pf2-mast: #363b29;
+	--pf2-beacon: #f0583a;
+	--pf2-ground: #20231a;
+	--pf2-ground-dark: #191b14;
+	--pf2-lit-halo: rgb(240 190 100 / 0.12);
+	--pf2-hangar: #2f3422;
+	--pf2-hangar-dark: #20241a;
+	--pf2-rust: #55301c;
+	--pf2-slit: #f2bd62;
+	--pf2-concrete: #3a3c30;
+	--pf2-concrete-light: #484a3c;
+	--pf2-concrete-dark: #2b2d24;
+	--pf2-net: #262b1a;
+	--pf2-sandbag: #4a4632;
+	--pf2-sandbag-dark: #3a3727;
+	--pf2-wood: #2c2519;
+	--pf2-wood-light: #3b3223;
+	--pf2-roof: #191a12;
+	--pf2-lamp: #fff3c4;
+	--pf2-beam: rgb(255 242 190 / 0.12);
+	--pf2-fence: #3c3f30;
+	--pf2-road: #292b20;
+	--pf2-rut: #1c1e16;
+	--pf2-olive: #32371f;
+	--pf2-olive-light: #444a2c;
+	--pf2-olive-dark: #222615;
+	--pf2-metal: #56584a;
+	--pf2-tyre: #0b0c08;
+	--pf2-caltrop: #6c6e5c;
+	--pf2-front: #090a06;
+}
+
+[data-game-theme="pf2"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 700;
+	line-height: 1.1;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+
+/* A stamped steel plate with a rivet at each end. */
+[data-game-theme="pf2"] .game-button {
+	padding-inline: 1.9rem;
+	font-family: var(--game-display);
+	font-size: 16px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	background-image:
+		radial-gradient(
+			circle at 11px 50%,
+			rgb(0 0 0 / 0.4) 0 2px,
+			transparent 2.6px
+		),
+		radial-gradient(
+			circle at calc(100% - 11px) 50%,
+			rgb(0 0 0 / 0.4) 0 2px,
+			transparent 2.6px
+		);
+	border: 2px solid color-mix(in oklch, var(--primary) 60%, black);
+	border-radius: 2px;
+	box-shadow: 0 3px 0 color-mix(in oklch, var(--primary) 45%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="pf2"] .game-button:active {
+	box-shadow: 0 1px 0 color-mix(in oklch, var(--primary) 45%, black);
+	transform: translateY(2px);
+}
+
+/* Worn hazard stripes. */
+[data-game-theme="pf2"] .game-rule {
+	width: 112px;
+	height: 8px;
+	background: repeating-linear-gradient(
+		-45deg,
+		var(--pf2-rust) 0 8px,
+		var(--pf2-olive-dark) 8px 16px
+	);
+	border-radius: 1px;
+}

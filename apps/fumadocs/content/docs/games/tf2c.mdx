@@ -1,0 +1,97 @@
+---
+title: Team Fortress 2 Classified
+description: The free Team Fortress 2 mod once called TF2 Classic, with four teams, VIP and Domination, as a dedicated Source server in the cm2network/tf2 image.
+icon: Crosshair
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Team Fortress 2 Classified server (SRCDS). TF2 Classified,
+formerly TF2 Classic, is a free mod of Team Fortress 2 with four teams and its
+own modes, such as VIP and Domination. Its team publishes the dedicated server
+on Steam, and Alchemy runs it in the same `cm2network/tf2` image as TF2.
+
+<GameFacts game="tf2c" />
+
+## Plan and first boot
+
+The recommended plan is **Medium**. On the first start the server installs two
+Steam apps into your volume: the TF2 Classified dedicated server (Steam app
+3557020) and the TF2 dedicated server (Steam app 232250), whose content the mod
+loads from the `tf2` folder. Together they take about 21 GB, and the server asks for 23 GB to leave room for updates. Expect up to about
+25 minutes. Later starts only check both for updates.
+
+## How to join
+
+Players need TF2 Classified from Steam (free) and Team Fortress 2 installed.
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`tf2c-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start TF2 Classified, open the server browser and choose **Favorites**.
+</Step>
+<Step>
+Choose **Add a Server**, enter the address and join the server from the list.
+Or open the console and type `connect <address>`.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="tf2c" />
+
+RCON uses TCP 27015 and is bound to `127.0.0.1` on the VM, so it is not reachable
+from the internet.
+
+## Startup variables
+
+<GameVariables game="tf2c" />
+
+`SRCDS_REGION` is the Steam master server region code (`255` = world). The RCON
+password is generated, and the join password is empty unless you set one.
+`SRCDS_TOKEN` is optional: a Game Server Login Token for app 3545060 from
+[steamcommunity.com/dev/managegameservers](https://steamcommunity.com/dev/managegameservers)
+gives the server a fixed Steam ID. Use one token per server.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has shortcuts for these files:
+
+| Path | What it holds |
+| --- | --- |
+| `tf2classified/cfg/server.cfg` | Server settings, run when a map loads |
+| `tf2classified/cfg/mapcycle.txt` | The maps the server rotates through |
+| `tf2classified/cfg/motd.txt` | The message of the day players see on join |
+
+Custom maps go in `tf2classified/maps`. Leave the `tf2` folder alone: it is the
+TF2 content the mod needs, and an update replaces it.
+
+## Console and stop
+
+The console takes server commands, such as `changelevel`, `kick` or `status`.
+**Stop** sends `quit` to the console, and the server shuts down. TF2 Classified
+has no world save, so a stop loses nothing but the running round. **Kill** stops
+the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep works.
+Players can't wake a sleeping server by joining it: wake it from the panel, the app,
+the API or a [schedule](/docs/panel/schedules). See
+[how sleep works](/docs/hibernation).
+
+## Limits
+
+- **No wake on connect.**
+- **No Mods tab.** The panel has no SourceMod installer or player actions for
+  TF2 Classified. Add-ons are installed by uploading their files.
+- **Start detection.** The panel waits for the line `VAC secure mode is
+  activated` or `Connection to Steam servers successful` in the console. If the
+  server is up but the panel still shows _Starting_, check the console and tell
+  support.
+- **Large install.** The mod needs the full TF2 server next to it, so the
+  first start downloads about 21 GB.

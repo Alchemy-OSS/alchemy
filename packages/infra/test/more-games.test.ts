@@ -96,12 +96,12 @@ describe("shared game Firewalls of the new games", () => {
 
 	test("CustomerBase declares one Firewall per port set, with valid labels and ids", () => {
 		const plan = customerBasePlan(OFFERED_GAME_LIST, SSH);
-		// 77 games, 41 port sets: the GoldSrc and Source games on 27015/udp
+		// 80 games, 41 port sets: the GoldSrc and Source games on 27015/udp
 		// share one Firewall, and so do the other games with equal ports.
 		expect(plan.flatMap((entry) => entry.games)).toHaveLength(
 			OFFERED_GAME_LIST.length
 		);
-		expect(OFFERED_GAME_LIST).toHaveLength(77);
+		expect(OFFERED_GAME_LIST).toHaveLength(80);
 		expect(plan).toHaveLength(41);
 		expect(new Set(plan.map((entry) => entry.id)).size).toBe(41);
 		const shared = plan.find((entry) => entry.games.includes("cs16"));

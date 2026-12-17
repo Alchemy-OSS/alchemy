@@ -1,0 +1,170 @@
+/*
+ * Theme of the DDNet page: the bright sky, grass and dirt of the classic
+ * tile levels, with icy freeze and an indigo accent. Day is a clear blue
+ * sky over the hills, night the same level under stars with the freeze
+ * glowing.
+ */
+
+html:has([data-game-page="ddnet"]),
+[data-game-card="ddnet"] {
+	--background: #f3f6fb;
+	--foreground: #121628;
+	--card: #e8eef8;
+	--card-foreground: #121628;
+	--popover: #f3f6fb;
+	--popover-foreground: #121628;
+	--primary: #3d4cc2;
+	--primary-foreground: #ffffff;
+	--secondary: #e0e8f5;
+	--secondary-foreground: #121628;
+	--muted: #e4ebf6;
+	--muted-foreground: #4f5873;
+	--accent: #dbe4f3;
+	--accent-foreground: #121628;
+	--border: #ccd6e8;
+	--input: #b9c6de;
+	--ring: #3d4cc2;
+}
+html.dark:has([data-game-page="ddnet"]),
+.dark [data-game-card="ddnet"] {
+	--background: #0a0d1a;
+	--foreground: #e8ecfb;
+	--card: #121730;
+	--card-foreground: #e8ecfb;
+	--popover: #121730;
+	--popover-foreground: #e8ecfb;
+	--primary: #9aa6ff;
+	--primary-foreground: #0b0e2a;
+	--secondary: #19203d;
+	--secondary-foreground: #e8ecfb;
+	--muted: #161c36;
+	--muted-foreground: #9aa3c4;
+	--accent: #1c2444;
+	--accent-foreground: #e8ecfb;
+	--border: #252e52;
+	--input: #313b66;
+	--ring: #9aa6ff;
+}
+
+[data-game-theme="ddnet"] {
+	--game-display:
+		var(--font-game-ddnet), var(--font-geist-sans, ui-sans-serif), system-ui,
+		sans-serif;
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#e6f0fa 36%,
+		#cfe5f7 60%,
+		#b4d8f3 82%,
+		#9fcdef 100%
+	);
+
+	--ddnet-star: transparent;
+	--ddnet-sun: #fffbe6;
+	--ddnet-sun-halo: rgb(255 248 210 / 0.6);
+	--ddnet-cloud: #ffffff;
+	--ddnet-far: #b5d3ea;
+	--ddnet-back: #a6c7de;
+	--ddnet-hill: #93bcd8;
+	--ddnet-grass: #5cb531;
+	--ddnet-grass-light: #8ed85a;
+	--ddnet-dirt: #9e6a3c;
+	--ddnet-dirt-dark: #7c4f2a;
+	--ddnet-metal: #9aa1ab;
+	--ddnet-metal-dark: #6f7680;
+	--ddnet-freeze: rgb(214 234 255 / 0.82);
+	--ddnet-freeze-line: #7ea6dc;
+	--ddnet-speed: rgb(255 255 255 / 0.35);
+	--ddnet-speed-arrow: #3d4cc2;
+	--ddnet-check-light: #ffffff;
+	--ddnet-check-dark: #1e2236;
+	--ddnet-chain: #8d94a0;
+	--ddnet-chain-dark: #50566a;
+	--ddnet-pickup-halo: rgb(255 255 255 / 0.5);
+	--ddnet-heart: #e0344a;
+	--ddnet-shield: #f2b82c;
+	--ddnet-shield-dark: #d0921a;
+	--ddnet-front: #4a2f1a;
+	--ddnet-front-grass: #3f8f22;
+}
+.dark [data-game-theme="ddnet"] {
+	--game-sky: linear-gradient(
+		to bottom,
+		var(--background) 0%,
+		#0d1224 36%,
+		#121a35 60%,
+		#18234a 82%,
+		#1d2b5a 100%
+	);
+
+	--ddnet-star: #e6ebff;
+	--ddnet-sun: #e9edff;
+	--ddnet-sun-halo: rgb(180 195 255 / 0.14);
+	--ddnet-cloud: rgb(170 185 240 / 0.14);
+	--ddnet-far: #1a2448;
+	--ddnet-back: #222e58;
+	--ddnet-hill: #16203f;
+	--ddnet-grass: #2f7a22;
+	--ddnet-grass-light: #4aa034;
+	--ddnet-dirt: #4a3020;
+	--ddnet-dirt-dark: #321f14;
+	--ddnet-metal: #4a505c;
+	--ddnet-metal-dark: #2e333c;
+	--ddnet-freeze: rgb(110 190 255 / 0.32);
+	--ddnet-freeze-line: #8fd2ff;
+	--ddnet-speed: rgb(154 166 255 / 0.16);
+	--ddnet-speed-arrow: #9aa6ff;
+	--ddnet-check-light: #d8dcef;
+	--ddnet-check-dark: #0e1122;
+	--ddnet-chain: #6c7384;
+	--ddnet-chain-dark: #2c3140;
+	--ddnet-pickup-halo: rgb(255 220 150 / 0.16);
+	--ddnet-heart: #ff5068;
+	--ddnet-shield: #ffc94a;
+	--ddnet-shield-dark: #d99a22;
+	--ddnet-front: #120c08;
+	--ddnet-front-grass: #1f4d16;
+}
+
+[data-game-theme="ddnet"] .game-display {
+	font-family: var(--game-display);
+	font-weight: 800;
+	line-height: 1.02;
+	letter-spacing: 0.005em;
+}
+
+/* A soft rounded tile with a chunky lower edge, like the in-game menus. */
+[data-game-theme="ddnet"] .game-button {
+	padding-inline: 1.8rem;
+	font-family: var(--game-display);
+	font-size: 18px;
+	font-weight: 800;
+	letter-spacing: 0.02em;
+	border-radius: 12px;
+	box-shadow:
+		inset 0 2px 0 rgb(255 255 255 / 0.3),
+		inset 0 -5px 0 color-mix(in oklch, var(--primary) 60%, black);
+	transition:
+		transform 120ms ease-out,
+		box-shadow 120ms ease-out;
+}
+[data-game-theme="ddnet"] .game-button:active {
+	box-shadow:
+		inset 0 2px 0 rgb(255 255 255 / 0.2),
+		inset 0 -2px 0 color-mix(in oklch, var(--primary) 60%, black);
+	transform: translateY(3px);
+}
+
+/* A strip of grass-capped dirt tiles ending in one accent tile. */
+[data-game-theme="ddnet"] .game-rule {
+	width: 108px;
+	height: 12px;
+	background:
+		linear-gradient(to right, transparent 0 84px, var(--primary) 84px 108px),
+		linear-gradient(
+			to bottom,
+			var(--ddnet-grass) 0 42%,
+			var(--ddnet-dirt) 42% 100%
+		);
+	border-radius: 3px;
+}

@@ -204,6 +204,7 @@ describe("more games: players, tabs and worlds", () => {
 			"ns2",
 			"ns2-combat",
 			"nuclear-option",
+			"pf2",
 			"project-cars",
 			"project-zomboid",
 			"quake-live",
@@ -212,6 +213,7 @@ describe("more games: players, tabs and worlds", () => {
 			"stickybots",
 			"survive-the-nights",
 			"svencoop",
+			"tf2c",
 			"unturned",
 			"valheim",
 			"vein",
@@ -385,9 +387,10 @@ describe("more games: copy", () => {
 		).toBe(true);
 	});
 
-	test("no game carries a beta label, the 73 new ones included", () => {
-		// Eight games plus the sixty-five passed community templates.
-		expect(NEW_GAMES).toHaveLength(73);
+	test("no game carries a beta label, the 76 new ones included", () => {
+		// Eight games, the sixty-five passed community templates and the three
+		// games with a start script.
+		expect(NEW_GAMES).toHaveLength(76);
 		for (const game of GAME_LIST) {
 			expect("beta" in game).toBe(false);
 		}

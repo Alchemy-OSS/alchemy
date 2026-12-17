@@ -4,9 +4,11 @@ import {
 	Oswald,
 	Quantico,
 	Sarpanch,
+	Sniglet,
 } from "next/font/google";
 
 import { Cs2dScene } from "../scenes/cs2d";
+import { DdnetScene } from "../scenes/ddnet";
 import { NuclearOptionScene } from "../scenes/nuclear-option";
 import { StickyBotsScene } from "../scenes/stickybots";
 import { UrbanTerrorScene } from "../scenes/urbanterror";
@@ -48,6 +50,15 @@ const cs2dFont = Sarpanch({
 	weight: ["700", "800"],
 });
 
+/** Round, chunky friendly letters, like DDNet's cartoon tile world. */
+const ddnetFont = Sniglet({
+	display: "swap",
+	preload: false,
+	subsets: ["latin"],
+	variable: "--font-game-ddnet",
+	weight: "800",
+});
+
 /** Squared military aviation lettering for Nuclear Option. */
 const nuclearOptionFont = Quantico({
 	display: "swap",
@@ -70,6 +81,10 @@ export const BATCH4_ARENA_THEMES: Record<string, GameTheme> = {
 	cs2d: {
 		fontClass: cs2dFont.variable,
 		scene: () => <Cs2dScene />,
+	},
+	ddnet: {
+		fontClass: ddnetFont.variable,
+		scene: () => <DdnetScene />,
 	},
 	"nuclear-option": {
 		fontClass: nuclearOptionFont.variable,

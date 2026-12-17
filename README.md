@@ -29,7 +29,7 @@ when the last player leaves.
 
 - **One machine per server**: every game server gets its own virtual machine, so nobody else's server slows yours down. Production runs on Microsoft Azure; a self-hosted copy can use Azure or Hetzner Cloud.
 - **Sleeps when nobody plays**: an empty server shuts its machine down and keeps the world on its disk. Start it again from the panel, the API or a schedule, and pay monthly or by the hour.
-- **A full panel on a computer or a phone**: console, files, backups, mods, players and schedules for 77 games, from Minecraft and Team Fortress 2 to Rust and Palworld.
+- **A full panel on a computer or a phone**: console, files, backups, mods, players and schedules for 80 games, from Minecraft and Team Fortress 2 to Rust and Palworld.
 - **Built for agents**: a REST API with an OpenAPI document, an MCP server, a TypeScript SDK and [Agent Skills](https://github.com/Alchemy-OSS/alchemy-skills), so Claude, Cursor or Codex can run your servers for you.
 - **The whole business, open source**: sign-up, team members with their own permissions, billing through [Polar](https://polar.sh), email through [useSend](https://usesend.com), Discord alerts and an operator page for the fleet.
 
@@ -55,7 +55,7 @@ when the last player leaves.
       <b>Every game on one page</b>, with a filter by genre and a price from the smallest plan that runs it.<br /><br />
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset=".github/readme/games-dark.jpg" />
-        <img src=".github/readme/games-light.jpg" alt="The games page: game servers for 77 games, filtered by genre" />
+        <img src=".github/readme/games-light.jpg" alt="The games page: game servers for 80 games, filtered by genre" />
       </picture>
     </td>
     <td width="50%" valign="top">
@@ -111,16 +111,16 @@ On a phone, the same site with a bottom tab bar:
 
 ## Games
 
-77 games, sorted as on the [games page](https://alchemy.titan.tf/games):
+80 games, sorted as on the [games page](https://alchemy.titan.tf/games):
 
 | Genre | Games |
 | --- | --- |
-| Shooters (36) | Action: Source, Arma Reforger, Base Defense, Black Mesa, Counter-Strike 1.6, Counter-Strike 2, Counter-Strike: Condition Zero, Counter-Strike: Source, CS2D, Day of Defeat, Day of Defeat: Source, Day of Infamy, Deathmatch Classic, Dystopia, Fistful of Frags, Half-Life 2: Deathmatch, Half-Life Deathmatch, Half-Life Deathmatch: Source, Half-Life: Opposing Force, Insurgency, Jabroni Brawl: Episode 3, Military Conflict: Vietnam, Natural Selection 2, Natural Selection 2: Combat, Nuclear Option, OpenArena, Operation: Harsh Doorstop, Quake Live, Red Eclipse, Ricochet, StickyBots, Team Fortress 2, Team Fortress Classic, Urban Terror, Warfork, Xonotic |
+| Shooters (38) | Action: Source, Arma Reforger, Base Defense, Black Mesa, Counter-Strike 1.6, Counter-Strike 2, Counter-Strike: Condition Zero, Counter-Strike: Source, CS2D, Day of Defeat, Day of Defeat: Source, Day of Infamy, Deathmatch Classic, Dystopia, Fistful of Frags, Half-Life 2: Deathmatch, Half-Life Deathmatch, Half-Life Deathmatch: Source, Half-Life: Opposing Force, Insurgency, Jabroni Brawl: Episode 3, Military Conflict: Vietnam, Natural Selection 2, Natural Selection 2: Combat, Nuclear Option, OpenArena, Operation: Harsh Doorstop, Pre-Fortress 2, Quake Live, Red Eclipse, Ricochet, StickyBots, Team Fortress 2, Team Fortress 2 Classified, Team Fortress Classic, Urban Terror, Warfork, Xonotic |
 | Survival (14) | 7 Days to Die, ARK: Survival Evolved, Core Keeper, Day of Dragons, Necesse, Palworld, Project Zomboid, Rising World, Rust, Survive the Nights, Unturned, Valheim, VEIN, Vintage Story |
 | Building and sandbox (9) | Avorion, Factorio, Garry's Mod, Luanti, Mindustry, Minecraft: Bedrock Edition, Minecraft: Java Edition, Satisfactory, Terraria |
 | Co-op (6) | Barotrauma, BrainBread 2, Killing Floor 2, Left 4 Dead, Left 4 Dead 2, Sven Co-op |
 | Melee (3) | Age of Chivalry, Chivalry: Medieval Warfare, Pirates, Vikings and Knights II |
-| Sports and racing (3) | IOSoccer, Multi Theft Auto: San Andreas, Project CARS |
+| Sports and racing (4) | DDraceNetwork, IOSoccer, Multi Theft Auto: San Andreas, Project CARS |
 | Strategy (2) | Freeciv, OpenTTD |
 | Role-playing (4) | Neverwinter Nights: Enhanced Edition, Skyrim Together Reborn, TES3MP (Morrowind Multiplayer), Veloren |
 

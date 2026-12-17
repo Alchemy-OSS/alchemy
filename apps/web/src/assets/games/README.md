@@ -2,7 +2,7 @@
 
 One square PNG per game (256px, or 128px for the newer ones, which is
 still twice the largest size shown), named after the game id in
-`packages/shared/src/games.ts` or `games-more.ts`. `GameIcon` (`src/components/game-icon.tsx`)
+`packages/shared/src/games.ts`, `games-scripted.ts` or `games-more.ts`. `GameIcon` (`src/components/game-icon.tsx`)
 shows them; a game without a file falls back to a line glyph.
 
 These are the publishers' own application icons, shown only to identify the
@@ -79,6 +79,9 @@ trademark note in the site footer).
 | `tes3mp.png` | `files/tes3mp/tes3mp_logo.png` of the TES3MP repository (github.com/TES3MP/TES3MP, tag 0.8.1), 300px scaled to 256px |
 | `skyrim-together.png` | `Code/immersive_launcher/resources/st.ico` of the Skyrim Together Reborn repository (github.com/tiltedphoques/TiltedEvolution), its 256px image |
 | `veloren.png` | `assets/voxygen/net.veloren.veloren.png` of the Veloren repository (gitlab.com/veloren/veloren) |
+| `tf2c.png` | Steam client icon of app 3545060 (TF2 Classified Team), its 256px image |
+| `pf2.png` | Avatar of the Pre-Fortress-2 organization on GitHub (github.com/Pre-Fortress-2), the mod's gear logo; the mod is not on Steam |
+| `ddnet.png` | `other/icons/DDNet_256x256x32.png` of the DDNet repository (github.com/ddnet/ddnet), icon by Ravie |
 
 Counter-Strike: Condition Zero (`czero`), Dystopia (`dystopia`) and Pirates,
 Vikings and Knights II (`pvkii`) have no file: their Steam client icons (apps

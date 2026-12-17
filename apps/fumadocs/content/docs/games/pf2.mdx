@@ -1,0 +1,95 @@
+---
+title: Pre-Fortress 2
+description: The free Source mod that rebuilds Team Fortress 2 as its early trailers showed it, with grenades and armour, as a dedicated Source server.
+icon: Crosshair
+---
+
+Read [Limits](#limits) before you invite players.
+
+You get a dedicated Pre-Fortress 2 server (SRCDS). Pre-Fortress 2 is a free
+mod that rebuilds Team Fortress 2 as it looked before its release: grenades,
+armour and the older maps. It runs on Source SDK Base 2013, in the same
+`cm2network/tf2` image as TF2.
+
+<GameFacts game="pf2" />
+
+## Plan and first boot
+
+The recommended plan is **Small**. On the first start the server installs
+Source SDK Base 2013 Dedicated Server (Steam app 244310, branch
+`previous2021`, the one the mod is built for) and then downloads Pre-Fortress 2
+0.7.6 from the mod team's GitHub releases, checks its SHA-256 and unpacks it
+into your volume, about 7 GB in all. Expect up to about 15 minutes. Later
+starts only check the SDK for updates.
+
+## How to join
+
+Players need Source SDK Base 2013 Multiplayer from Steam (free) and
+Pre-Fortress 2 0.7.6 from [prefortress.com](https://prefortress.com/download/).
+
+<Steps>
+<Step>
+Copy the connect address from the panel, for example
+`pf2-abc123.%GAME_DNS_ZONE%:27015` or `203.0.113.10:27015`.
+</Step>
+<Step>
+Start Pre-Fortress 2, open the server browser and choose **Favorites**.
+</Step>
+<Step>
+Choose **Add a Server**, enter the address and join the server from the list.
+Or open the console and type `connect <address>`.
+</Step>
+</Steps>
+
+## Ports
+
+<GamePorts game="pf2" />
+
+RCON uses TCP 27015 and is bound to `127.0.0.1` on the VM, so it is not reachable
+from the internet.
+
+## Startup variables
+
+<GameVariables game="pf2" />
+
+`SRCDS_REGION` is the Steam master server region code (`255` = world). The RCON
+password is generated, and the join password is empty unless you set one.
+
+## Config files
+
+The file manager root is your data folder, which holds the whole server. The
+panel has shortcuts for these files:
+
+| Path | What it holds |
+| --- | --- |
+| `pf2/cfg/server.cfg` | Server settings, run when a map loads |
+| `pf2/cfg/mapcycle.txt` | The maps the server rotates through |
+| `pf2/cfg/motd.txt` | The message of the day players see on join |
+
+Custom maps go in `pf2/maps`.
+
+## Console and stop
+
+The console takes server commands, such as `changelevel`, `kick` or `status`.
+**Stop** sends `quit` to the console, and the server shuts down. Pre-Fortress 2
+has no world save, so a stop loses nothing but the running round. **Kill** stops
+the container right away.
+
+## Sleep and wake
+
+The server reports its player count through the Steam A2S query, so auto sleep works.
+Players can't wake a sleeping server by joining it: wake it from the panel, the app,
+the API or a [schedule](/docs/panel/schedules). See
+[how sleep works](/docs/hibernation).
+
+## Limits
+
+- **Pinned mod version.** The server runs Pre-Fortress 2 0.7.6. Players on
+  another version can't join, and a new version comes with an Alchemy update.
+- **No wake on connect.**
+- **No Mods tab.** The panel has no SourceMod installer or player actions for
+  Pre-Fortress 2. Add-ons are installed by uploading their files.
+- **Start detection.** The panel waits for the line `VAC secure mode is
+  activated` or `Connection to Steam servers successful` in the console. If the
+  server is up but the panel still shows _Starting_, check the console and tell
+  support.

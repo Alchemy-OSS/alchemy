@@ -88,6 +88,9 @@ container's stdin and stdout attached so the console works.
 | [Neverwinter Nights: Enhanced Edition](/docs/games/nwn) | `beamdog/nwserver` | 5121/udp | 1 GB | ~1 GB | not reported |
 | [Skyrim Together Reborn](/docs/games/skyrim-together) | `tiltedphoques/st-reborn-server` | 10578/udp | 0.5 GB | ~1 GB | not reported |
 | [Veloren](/docs/games/veloren) | `registry.gitlab.com/veloren/veloren/server-cli` | 14004/tcp | 2 GB | ~2 GB | not reported |
+| [Team Fortress 2 Classified](/docs/games/tf2c) | `cm2network/tf2` | 27015/udp | 2 GB | ~23 GB | Steam A2S query |
+| [Pre-Fortress 2](/docs/games/pf2) | `cm2network/tf2` | 27015/udp | 1.5 GB | ~8 GB | Steam A2S query |
+| [DDraceNetwork](/docs/games/ddnet) | `cm2network/tf2` | 27015/udp | 0.5 GB | ~1 GB | not reported |
 
 The games from Counter-Strike 1.6 down come from community templates. Most run
 on Alchemy's steam runner, whose image installs the dedicated server with
@@ -96,7 +99,9 @@ Luanti and Vintage Story run in community images that already hold the server,
 and so do Freeciv and the official images for Neverwinter Nights, Skyrim
 Together and Veloren. Arma Reforger, Xonotic, Urban Terror, CS2D, MTA:SA,
 OpenTTD and TES3MP run in community images that download the server into your
-volume on the first start.
+volume on the first start. The three games at the end, TF2 Classified,
+Pre-Fortress 2 and DDraceNetwork, are not templates: they run in the TF2 image,
+which installs the game and what it needs on the first start.
 
 ## Shared concepts
 
@@ -116,7 +121,7 @@ volume on the first start.
 - **Graceful stop.** **Stop** first sends the game's stop command (`stop` for
   Minecraft and Necesse, `quit` for the Source and GoldSrc games, Quake Live,
   OpenArena and Warfork, `exit` for Terraria and Neverwinter Nights, `shutdown`
-  for Unturned, `/stop` for Avorion, `/quit` for Skyrim Together, `shutdown
+  for Unturned and DDraceNetwork, `/stop` for Avorion, `/quit` for Skyrim Together, `shutdown
   immediate` for Veloren). If the game doesn't exit in time, the agent sends SIGTERM.
   Half-Life Deathmatch: Source, BrainBread 2 and Dystopia ignore `quit`, so they
   stop on SIGTERM after about 30 seconds, and IOSoccer and Action: Source after
@@ -141,13 +146,14 @@ volume on the first start.
   too. Base Defense and Warfork also take RCON on the game port, but keep it off
   until you set a password in their config file. For Garry's Mod, Left 4 Dead
   2, Rust, Valheim, Palworld, Terraria, Satisfactory, Project Zomboid, ARK,
-  Rising World, Arma Reforger and the Source games on the steam runner, RCON
+  Rising World, Arma Reforger, TF2 Classified, Pre-Fortress 2 and the Source
+  games on the steam runner, RCON
   and other admin ports are bound to `127.0.0.1` on the VM. See [Security](/docs/security).
 - **Recommended plans.** Each game has one recommended plan, marked in the deploy
   wizard and on the pricing page: Medium for Minecraft Java, TF2, Rust, Valheim,
   Project Zomboid, Insurgency, Day of Infamy, 7 Days to Die, VEIN, Rising World,
   Vintage Story, Day of Dragons, Operation: Harsh Doorstop, Nuclear Option,
-  Survive the Nights and NS2: Combat, Large for CS2, Killing Floor 2, Palworld,
+  Survive the Nights, NS2: Combat and TF2 Classified, Large for CS2, Killing Floor 2, Palworld,
   Satisfactory, Arma Reforger, and for their large files Black Mesa (33 GB), ARK (25 GB) and
   Military Conflict: Vietnam (26 GB), and Small for every other game. Plans are
   always listed cheapest first.
@@ -159,6 +165,7 @@ volume on the first start.
   auto-sleeps. You can still put it to sleep by hand. Palworld, Terraria,
   Satisfactory, OpenArena, Red Eclipse, Necesse, Factorio, Mindustry, Luanti,
   Vintage Story, Warfork, Xonotic, Urban Terror, CS2D, MTA:SA, OpenTTD,
-  Freeciv, TES3MP, Neverwinter Nights, Skyrim Together and Veloren don't report
+  Freeciv, TES3MP, Neverwinter Nights, Skyrim Together, Veloren and
+  DDraceNetwork don't report
   players either, so they never go to sleep on their own. Valheim reports players only while it is listed publicly.
 </Callout>

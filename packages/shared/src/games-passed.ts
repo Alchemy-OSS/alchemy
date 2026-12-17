@@ -92,6 +92,9 @@ export const PASSED_GAME_IDS = [
 	"veloren",
 	"stickybots",
 	"ns2-combat",
+	"tf2c",
+	"pf2",
+	"ddnet",
 ] as const;
 export type PassedGameId = (typeof PASSED_GAME_IDS)[number];
 
