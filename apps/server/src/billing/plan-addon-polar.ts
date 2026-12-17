@@ -11,6 +11,7 @@ import { getPlan } from "@alchemy/shared/plans";
 import { ApiHttpError, serviceUnavailable } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { assertAccountPaid, type UnpaidInvoicePort } from "./account-unpaid";
+import { checkoutCustomer } from "./polar-shared-customer";
 
 const log = createLogger("plan-addon-polar");
 
@@ -97,13 +98,11 @@ export class PolarPlanAddonPayments implements PlanAddonPayments {
 		const serverId = server._id.toString();
 		try {
 			const checkout = await this.options.polar.checkouts.create({
-				customerEmail: user.email,
-				externalCustomerId: user.id,
+				...(await checkoutCustomer(user)),
 				metadata: { [PLAN_ADDON_METADATA_KEY]: addonId, serverId },
 				products: [productId],
 				seats: quantity,
 				successUrl: this.options.successUrl,
-				...(user.name ? { customerName: user.name } : {}),
 			});
 			return { id: checkout.id, url: checkout.url };
 		} catch (error) {

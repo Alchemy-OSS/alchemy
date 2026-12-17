@@ -51,7 +51,11 @@ import {
 	type PasswordResetEmail,
 	revokeResetTokens,
 } from "./lib/password-reset";
-import { createPolarClient, type PolarServer } from "./lib/payments";
+import {
+	createPolarClient,
+	keepOwnedExternalIds,
+	type PolarServer,
+} from "./lib/payments";
 import {
 	emailVerificationConfig,
 	type ResendVerification,
@@ -582,10 +586,13 @@ function polarPlugins(env: AuthConfig, options: CreateAuthOptions) {
 	// server-side by the API (BillingService.createCheckout).
 	return [
 		polar({
-			client: createPolarClient({
-				POLAR_ACCESS_TOKEN: env.POLAR_ACCESS_TOKEN,
-				POLAR_SERVER: env.POLAR_SERVER ?? "sandbox",
-			}),
+			// #53: sign-up never takes another product's Polar customer.
+			client: keepOwnedExternalIds(
+				createPolarClient({
+					POLAR_ACCESS_TOKEN: env.POLAR_ACCESS_TOKEN,
+					POLAR_SERVER: env.POLAR_SERVER ?? "sandbox",
+				})
+			),
 			createCustomerOnSignUp: true,
 			use: [
 				portal(),

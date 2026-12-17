@@ -5,6 +5,7 @@ import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { AddonCredits } from "@alchemy/db/models/addon-credits.model";
 import { CrashIncident } from "@alchemy/db/models/crash-incident.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
+import { PolarCustomerLink } from "@alchemy/db/models/polar-customer-link.model";
 import { PrioritySupportAddon } from "@alchemy/db/models/priority-support-addon.model";
 import { ServerInvite } from "@alchemy/db/models/server-invite.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
@@ -46,6 +47,9 @@ const HTTP_NOT_FOUND = 404;
  * subscriptions and revokes its benefits, covering any revoke that failed
  * during the teardown. 404 = already gone; any other failure aborts the
  * purge before local data is touched, so the next sweep retries it.
+ * A customer shared with another A Major product (#53) is found by its
+ * external id, which is the other product's, so it is never deleted here:
+ * only the account's link to it goes (`purgeAccount`).
  */
 async function deletePolarCustomer(
 	polar: PolarClient | null,
@@ -155,6 +159,7 @@ export async function purgeAccount(
 		AccountAddon.deleteMany({ accountId: userId }).exec(),
 		PrioritySupportAddon.deleteMany({ userId }).exec(),
 		AddonCredits.deleteMany({ accountId: userId }).exec(),
+		PolarCustomerLink.deleteMany({ accountId: userId }).exec(),
 		SftpCredential.deleteMany({ userId }).exec(),
 		ServerMember.deleteMany({ userId }).exec(),
 		// Every invite naming the user, whatever its status.

@@ -32,6 +32,8 @@ import "./models/fleet-rollout.model";
 import "./models/node.model";
 import "./models/platform-status-sample.model";
 import "./models/polar-catalog.model";
+// #53: accounts paying through another product's Polar customer.
+import "./models/polar-customer-link.model";
 import "./models/price-book.model";
 import "./models/price-notice.model";
 import "./models/price-snapshot.model";

@@ -7,6 +7,12 @@ import {
 	PlanAddonWebhooks,
 	withPlanAddonWebhooks,
 } from "./billing/plan-addon-webhooks";
+import {
+	installPolarCustomerLinks,
+	mongoPolarCustomerLinks,
+	withSharedCustomerEvents,
+	withSharedCustomers,
+} from "./billing/polar-shared-customer";
 import { BillingService } from "./billing/service";
 import {
 	TransferWebhooks,
@@ -75,11 +81,15 @@ export async function createServices(
 		dnsZone: config.dnsZone,
 	});
 	const queue = createJobQueue(config, store);
+	// #53: accounts paying through another product's Polar customer.
+	installPolarCustomerLinks(mongoPolarCustomerLinks);
 	const polar = config.polarAccessToken
-		? createPolarClient({
-				POLAR_ACCESS_TOKEN: config.polarAccessToken,
-				POLAR_SERVER: config.polarServer,
-			})
+		? withSharedCustomerEvents(
+				createPolarClient({
+					POLAR_ACCESS_TOKEN: config.polarAccessToken,
+					POLAR_SERVER: config.polarServer,
+				})
+			)
 		: null;
 	const billing = new BillingService({
 		mode: config.billingMode,
@@ -141,13 +151,16 @@ export async function createServices(
 			polarProducts: config.polarProducts,
 			...(sendResetPassword ? { sendResetPassword } : {}),
 			...(sendVerificationEmail ? { sendVerificationEmail } : {}),
-			// Transfer payments first: they are paid by the server's next owner.
-			webhooks: withTransferWebhooks(
-				withPlanAddonWebhooks(
-					billing.webhookHandlers(),
-					new PlanAddonWebhooks({ queue, store })
-				),
-				new TransferWebhooks({ billing, bus })
+			// A linked customer's events read as its Alchemy account's (#53).
+			// Then transfer payments first: they are paid by the server's next owner.
+			webhooks: withSharedCustomers(
+				withTransferWebhooks(
+					withPlanAddonWebhooks(
+						billing.webhookHandlers(),
+						new PlanAddonWebhooks({ queue, store })
+					),
+					new TransferWebhooks({ billing, bus })
+				)
 			),
 		}
 	);

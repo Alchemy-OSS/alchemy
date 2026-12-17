@@ -32,6 +32,37 @@ export function createPolarClient(
 
 export type PolarClient = ReturnType<typeof createPolarClient>;
 
+type CustomerUpdate = Parameters<PolarClient["customers"]["update"]>;
+
+/**
+ * #53: Alchemy shares its Polar organization with other A Major products,
+ * and Polar keeps one customer per email there, holding one external
+ * (account) id. The Polar plugin's sign-up hook writes the new account's id
+ * onto any customer with the same email, even one another product's account
+ * id already holds, which would take the customer away from that product.
+ * With this, the client keeps an external id that is already set; the
+ * account then pays through that customer by its Polar id
+ * (`apps/server/src/billing/polar-shared-customer.ts`).
+ */
+export function keepOwnedExternalIds<
+	T extends { customers: Pick<PolarClient["customers"], "get" | "update"> },
+>(client: T): T {
+	const { customers } = client;
+	const update = customers.update.bind(customers);
+	customers.update = async (...args: CustomerUpdate) => {
+		const [request] = args;
+		const { externalId } = request.customerUpdate;
+		if (externalId) {
+			const current = await customers.get({ id: request.id });
+			if (current.externalId && current.externalId !== externalId) {
+				return current;
+			}
+		}
+		return await update(...args);
+	};
+	return client;
+}
+
 /**
  * Parse the `POLAR_PRODUCTS` env value (JSON object of plan slug -> Polar
  * product id) into checkout product mappings. Invalid JSON or non-string

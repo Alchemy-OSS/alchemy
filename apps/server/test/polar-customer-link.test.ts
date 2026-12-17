@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { polarCustomerLinker } from "../src/billing/polar-customer-link";
+import { polarCustomerLinker as linker } from "../src/billing/polar-customer-link";
+import type { PolarCustomerLinks } from "../src/billing/polar-shared-customer";
 
 interface FakeCustomer {
 	email: string;
@@ -47,6 +48,34 @@ function fakeCustomers(initial: FakeCustomer[] = []) {
 	return { calls, customers: customers as any, rows };
 }
 
+/** In-memory links (account id -> Polar customer id). */
+function fakeLinks(initial: Record<string, string> = {}) {
+	const rows = new Map(Object.entries(initial));
+	const store: PolarCustomerLinks = {
+		accountIdOf: (customerId) =>
+			Promise.resolve(
+				[...rows].find(([, id]) => id === customerId)?.[0] ?? null
+			),
+		customerIdOf: (accountId) => Promise.resolve(rows.get(accountId) ?? null),
+		link: (accountId, customerId) => {
+			rows.set(accountId, customerId);
+			return Promise.resolve();
+		},
+		unlink: (accountId) => {
+			rows.delete(accountId);
+			return Promise.resolve();
+		},
+	};
+	return { rows, store };
+}
+
+function polarCustomerLinker(
+	customers: Parameters<typeof linker>[0],
+	links = fakeLinks()
+) {
+	return linker(customers, () => links.store);
+}
+
 const user = {
 	email: "a@example.com",
 	emailVerified: true,
@@ -84,13 +113,60 @@ describe("polarCustomerLinker", () => {
 		expect(fake.calls.create + fake.calls.update).toBe(0);
 	});
 
-	test("never takes a customer that belongs to another account", async () => {
+	test("an email that is already a customer of another product pays through that customer (#53)", async () => {
 		const fake = fakeCustomers([
-			{ email: "a@example.com", externalId: "u9", id: "p1" },
+			{ email: "a@example.com", externalId: "other-product-account", id: "p1" },
 		]);
-		await polarCustomerLinker(fake.customers)(user);
-		expect(fake.rows[0]?.externalId).toBe("u9");
+		const links = fakeLinks();
+		await polarCustomerLinker(fake.customers, links)(user);
+		// The other product keeps its customer; the account uses it by Polar id.
+		expect(fake.rows[0]?.externalId).toBe("other-product-account");
 		expect(fake.calls.create + fake.calls.update).toBe(0);
+		expect(links.rows.get("u1")).toBe("p1");
+	});
+
+	test("never shares another product's customer by an unverified email", async () => {
+		const fake = fakeCustomers([
+			{ email: "a@example.com", externalId: "other-product-account", id: "p1" },
+		]);
+		const links = fakeLinks();
+		await polarCustomerLinker(
+			fake.customers,
+			links
+		)({
+			...user,
+			emailVerified: false,
+		});
+		expect(links.rows.size).toBe(0);
+		expect(fake.calls.create + fake.calls.update).toBe(0);
+	});
+
+	test("a shared customer stays linked while the email still matches it", async () => {
+		const fake = fakeCustomers([
+			{ email: "a@example.com", externalId: "other-product-account", id: "p1" },
+		]);
+		const links = fakeLinks({ u1: "p1" });
+		await polarCustomerLinker(fake.customers, links)(user);
+		expect(links.rows.get("u1")).toBe("p1");
+		expect(fake.calls.create + fake.calls.update).toBe(0);
+	});
+
+	test("a changed email drops the old shared customer and gets its own", async () => {
+		const fake = fakeCustomers([
+			{
+				email: "old@example.com",
+				externalId: "other-product-account",
+				id: "p1",
+			},
+		]);
+		const links = fakeLinks({ u1: "p1" });
+		await polarCustomerLinker(fake.customers, links)(user);
+		expect(links.rows.size).toBe(0);
+		expect(fake.rows[1]).toEqual({
+			email: "a@example.com",
+			externalId: "u1",
+			id: "c2",
+		});
 	});
 
 	test("an account that already has a customer is left alone, then cached", async () => {

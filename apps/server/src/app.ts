@@ -21,6 +21,7 @@ import {
 	type PolarCustomerUser,
 	polarCustomerLinker,
 } from "./billing/polar-customer-link";
+import { sharedCustomerAnswer } from "./billing/shared-customer-routes";
 import { BUILD_SHA } from "./lib/build-info";
 import {
 	clientCapabilitiesFrom,
@@ -402,7 +403,8 @@ export function createApp(deps: AppDeps) {
 			if (user?.email) {
 				await ensure(user);
 			}
-			await next();
+			const shared = user && (await sharedCustomerAnswer(c, polar, user.id));
+			return shared ?? next();
 		});
 	}
 	app.on(["POST", "GET"], "/api/auth/*", (c) =>

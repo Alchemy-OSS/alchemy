@@ -35,6 +35,7 @@ import {
 	verifyBinding,
 } from "./payment-binding";
 import { planProductId, productPaysForPlan } from "./plan-products";
+import { checkoutCustomer } from "./polar-shared-customer";
 import { endRefundedPlan } from "./refunds";
 import { liftSuspension, serversSharing, suspendServer } from "./suspension";
 import {
@@ -314,12 +315,10 @@ export class BillingService {
 		const serverId = server._id.toString();
 		try {
 			const checkout = await polar.checkouts.create({
-				customerEmail: user.email,
-				externalCustomerId: user.id,
+				...(await checkoutCustomer(user)),
 				metadata: { planId: server.planId, serverId, slug: server.slug },
 				products: [productId],
 				successUrl: withServerId(this.options.successUrl, serverId),
-				...(user.name ? { customerName: user.name } : {}),
 			});
 			return { id: checkout.id, url: checkout.url };
 		} catch (error) {

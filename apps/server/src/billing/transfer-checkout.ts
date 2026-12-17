@@ -25,6 +25,7 @@ import {
 } from "../services/ownership-transfer";
 import type { AppDeps } from "../types";
 import { assertAccountPaid, mongoUnpaidInvoices } from "./account-unpaid";
+import { checkoutCustomer } from "./polar-shared-customer";
 import { settleTransfer, switchPaidOwner } from "./transfer-settlement";
 import {
 	findAccountUsageSubscription,
@@ -260,10 +261,10 @@ export async function acceptPaidTransfer(
 		);
 	}
 	const transferId = transfer.id ?? randomUUID();
+	const customer = await checkoutCustomer(payer);
 	const checkout = await polar.checkouts
 		.create({
-			customerEmail: payer.email,
-			externalCustomerId: payer.id,
+			...customer,
 			metadata: {
 				kind: TRANSFER_METADATA_KIND,
 				planId: server.planId,
@@ -272,7 +273,6 @@ export async function acceptPaidTransfer(
 			},
 			products: [productId],
 			successUrl: `${deps.config.publicWebUrl}/servers/${serverId}/settings`,
-			...(payer.name ? { customerName: payer.name } : {}),
 		})
 		.catch((error: unknown) => {
 			log.error("transfer checkout creation failed", {
