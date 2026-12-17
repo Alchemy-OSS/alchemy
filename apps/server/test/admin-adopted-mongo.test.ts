@@ -142,9 +142,9 @@ describe("detaching a server", () => {
 			status: "deleted",
 		});
 		expect(await ProvisionJob.countDocuments({})).toBe(0);
-		expect(
-			await ActivityLog.countDocuments({ type: "server.detached" })
-		).toBe(1);
+		expect(await ActivityLog.countDocuments({ type: "server.detached" })).toBe(
+			1
+		);
 
 		// Gone: a second detach is 404, and the address may be adopted again.
 		const twice = await t.request(ops, "POST", detachPath(serverId));

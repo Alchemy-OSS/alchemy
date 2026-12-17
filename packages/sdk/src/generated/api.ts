@@ -467,6 +467,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/servers/{serverId}/detach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Detach an adopted server: revoke its agent token and forget it, leaving the machine as it is
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        post: operations["postApiAdminServersServerIdDetach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/servers/{serverId}/quarantine": {
         parameters: {
             query?: never;
@@ -486,6 +506,26 @@ export interface paths {
          * @description Operator session only (`ADMIN_EMAILS`). Added in API v5.
          */
         delete: operations["deleteApiAdminServersServerIdQuarantine"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/servers/adopt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adopt a machine that already runs a game (never billed or deleted; the agent token is shown once)
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        post: operations["postApiAdminServersAdopt"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3175,6 +3215,35 @@ export interface components {
             planId: string;
             vcpu: number;
         };
+        AdoptedPort: {
+            port: number;
+            /** @enum {string} */
+            protocol: "tcp" | "udp";
+        };
+        AdoptServerInput: {
+            /** @constant */
+            acceptEula?: true;
+            fileOwner?: string;
+            gameId: components["schemas"]["GameId"];
+            /** Format: ipv4 */
+            ipv4: string;
+            location: components["schemas"]["LocationId"];
+            name: string;
+            note?: string;
+            ownerUserId: string;
+            planId?: components["schemas"]["PlanId"];
+            ports?: components["schemas"]["AdoptedPort"][];
+            region?: string;
+            unit: string;
+            /** @default {} */
+            variables?: {
+                [key: string]: string;
+            };
+        };
+        AdoptServerResponse: {
+            agentToken: string;
+            serverId: string;
+        };
         AgentInfo: {
             buildId: string | null;
             connectedAt: string;
@@ -3561,6 +3630,11 @@ export interface components {
             directory: string;
             gameVersion: string | null;
             world: string;
+        };
+        DetachServerResponse: {
+            /** @constant */
+            detached: true;
+            serverId: string;
         };
         DiskLevel: 85 | 95 | 98;
         DnsRecordGuidance: {
@@ -6288,6 +6362,43 @@ export interface operations {
             };
         };
     };
+    postApiAdminServersServerIdDetach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serverId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetachServerResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
     postApiAdminServersServerIdQuarantine: {
         parameters: {
             query?: never;
@@ -6349,6 +6460,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GameServerDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiAdminServersAdopt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdoptServerInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdoptServerResponse"];
                 };
             };
             /** @description Error (`ApiError`) */

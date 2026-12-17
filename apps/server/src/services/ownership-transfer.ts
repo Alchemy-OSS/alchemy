@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { isAdopted } from "@alchemy/db/adopted";
 import type { UserSummary } from "@alchemy/db/dto";
 import { toObjectId } from "@alchemy/db/ids";
 import {
@@ -22,6 +21,7 @@ import {
 	GRANTABLE_PERMISSIONS,
 	OWNER_ACCESS,
 } from "@alchemy/shared/permissions";
+import { adoptedOrTrial } from "../lib/adopted";
 import { ApiHttpError, conflict, forbidden } from "../lib/errors";
 import type { AppDeps } from "../types";
 
@@ -184,11 +184,9 @@ export function transferBillingDecision(
 ): TransferBillingDecision {
 	const billing = server.billing ?? {};
 	const mode = billing.mode ?? "free";
-	if (isAdopted(server)) {
-		return blocked("adopted");
-	}
-	if (server.trial?.active) {
-		return blocked("trial");
+	const kind = adoptedOrTrial(server);
+	if (kind) {
+		return blocked(kind);
 	}
 	if (!KNOWN_PLATFORM_MODES.has(platformMode)) {
 		// Unknown modes are refused, never guessed.

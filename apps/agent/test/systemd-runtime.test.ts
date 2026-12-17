@@ -192,10 +192,16 @@ describe("SystemdDriver", () => {
 		handle.exited.then(() => {
 			exited = true;
 		});
+		// Polls, not sleeps: two polls down (under the grace), then enough
+		// polls up to pass the grace.
+		const polled = (more: number) => {
+			const target = fake.calls.length + more;
+			return waitFor(() => fake.calls.length >= target, { intervalMs: 1 });
+		};
 		fake.state = "inactive";
-		await Bun.sleep(10);
+		await polled(2);
 		fake.state = "active";
-		await Bun.sleep(60);
+		await polled(12);
 		expect(exited).toBe(false);
 		fake.state = "failed";
 		fake.result = "exit-code";
@@ -372,7 +378,7 @@ describe("GameManager with an adopted unit", () => {
 		await game.onWelcome(CONFIG);
 		fake.state = "inactive";
 		await waitFor(() => game.state === "stopped");
-		await Bun.sleep(20);
+		expect(game.restartPending).toBe(false);
 		expect(fake.verbs()).not.toContain("start");
 	});
 
@@ -384,7 +390,6 @@ describe("GameManager with an adopted unit", () => {
 		fake.result = "exit-code";
 		fake.exit = 1;
 		await waitFor(() => game.state === "crashed");
-		await Bun.sleep(20);
 		expect(game.restartPending).toBe(false);
 		expect(fake.verbs()).not.toContain("start");
 	});

@@ -54,3 +54,14 @@ export function outsideBilling(
 ): boolean {
 	return Boolean(server?.complimentary) || isAdopted(server);
 }
+
+/** "adopted" or "trial" for a server that may never change owner, or null. */
+export function adoptedOrTrial(server: {
+	adopted?: unknown;
+	trial?: { active?: boolean } | null;
+}): "adopted" | "trial" | null {
+	if (isAdopted(server)) {
+		return "adopted";
+	}
+	return server.trial?.active ? "trial" : null;
+}

@@ -245,6 +245,38 @@ export function cpuLimitOf(
 }
 
 /**
+ * How the agent starts, stops and owns the game. Adopted (#55): systemd
+ * starts the game, never the agent on its own; the files belong to the
+ * machine's own user (`uid:gid`); the started pattern and stop command are
+ * empty (the schema needs strings), so the agent stops the unit with
+ * systemctl: typing "quit" would only make a unit with Restart=always start
+ * the game again.
+ */
+function gameControl(
+	server: ServerLike,
+	game: GameDefinition
+): Pick<
+	GameRuntimeConfig,
+	"autoStart" | "fileOwner" | "startedPattern" | "stopCommand"
+> {
+	const autoStart = server.desiredState !== "hibernated";
+	if (!isAdopted(server)) {
+		return {
+			autoStart,
+			fileOwner: game.fileOwner,
+			startedPattern: game.startedPattern,
+			stopCommand: game.stopCommand,
+		};
+	}
+	return {
+		autoStart: false,
+		fileOwner: server.adopted?.fileOwner || game.fileOwner,
+		startedPattern: "",
+		stopCommand: "",
+	};
+}
+
+/**
  * Authoritative runtime config sent to the agent in `welcome` / `config.apply`.
  * For the local driver (`localPort` set) the game is the simulated
  * Minecraft-like process listening on `localPort`.
@@ -295,10 +327,9 @@ export function buildRuntimeConfig(
 	// Parity gap 23: "Update now", auto update and beta branch (image env).
 	Object.assign(env, steamUpdateEnv(game.id, server.steamUpdates));
 	refuseWeakSecrets(game, variables, server, fillGenerated);
-	const adopted = isAdopted(server);
+	const control = gameControl(server, game);
 	const base: GameRuntimeConfig = {
-		// Adopted: systemd starts the game, never the agent on its own.
-		autoStart: !adopted && server.desiredState !== "hibernated",
+		autoStart: control.autoStart,
 		...(game.command ? { command: [...game.command] } : {}),
 		container: gameContainerLimits(game),
 		cpuLimit: cpuLimitOf(server, plan.vcpu),
@@ -309,8 +340,7 @@ export function buildRuntimeConfig(
 		...(extraMounts.length > 0
 			? { extraMounts: extraMounts.map((mount) => ({ ...mount })) }
 			: {}),
-		// Adopted: the files belong to the machine's own user (`uid:gid`).
-		fileOwner: server.adopted?.fileOwner || game.fileOwner,
+		fileOwner: control.fileOwner,
 		gameId: game.id,
 		// Minecraft Java: the Java runtime choice picks the image (applies on
 		// the next start: the agent pulls it and recreates the container).
@@ -336,11 +366,8 @@ export function buildRuntimeConfig(
 		...(sftpActive(server, options.features)
 			? { sftp: { enabled: true, port: SFTP_PORT } }
 			: {}),
-		// Adopted: both empty (the schema needs strings). No stop command
-		// means the agent stops the unit with systemctl: typing "quit" would
-		// only make a unit with Restart=always start the game again.
-		startedPattern: adopted ? "" : game.startedPattern,
-		stopCommand: adopted ? "" : game.stopCommand,
+		startedPattern: control.startedPattern,
+		stopCommand: control.stopCommand,
 		// More games: the stop grace of games that save on SIGTERM. Absent
 		// means the agent's default of 10 seconds.
 		...(game.stopTimeoutSeconds === undefined
