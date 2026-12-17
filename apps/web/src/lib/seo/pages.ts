@@ -9,6 +9,7 @@ import {
 } from "@alchemy/shared/plans";
 
 import { shortGameNamesSentence } from "@/lib/copy";
+import { showsHourly } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 
 import {
@@ -104,24 +105,30 @@ export function homeSeo(
 	};
 }
 
+/**
+ * `hourly` (`showsHourly`) adds "or pay by the running hour", only where
+ * the platform bills by the hour.
+ */
 export function pricingSeo(
 	plans: readonly Plan[] = SELLABLE_PLAN_LIST,
-	games: readonly GameDefinition[] = OFFERED_GAME_LIST
+	games: readonly GameDefinition[] = OFFERED_GAME_LIST,
+	hourly = showsHourly()
 ): PageSeo {
 	const cents = lowestMonthlyCents(plans);
 	const lead =
 		cents === null
 			? "Game Server Hosting Prices"
 			: `Game Server Hosting Prices from ${formatCents(cents)}/mo`;
-	const monthly =
+	const flat =
 		cents === null
 			? "Flat monthly plans"
 			: `Flat monthly plans from ${formatCents(cents)}`;
+	const monthly = hourly ? `${flat} or pay by the running hour` : flat;
 	return {
 		description: fitText(
 			[
-				`${monthly} or pay by the running hour. One machine per server for ${shortGameNamesSentence(games)}. Prices in USD, no contract.`,
-				`${monthly} or pay by the running hour. One machine per server for ${games.length} games. Prices in USD, no contract.`,
+				`${monthly}. One machine per server for ${shortGameNamesSentence(games)}. Prices in USD, no contract.`,
+				`${monthly}. One machine per server for ${games.length} games. Prices in USD, no contract.`,
 			],
 			DESCRIPTION_MAX
 		),

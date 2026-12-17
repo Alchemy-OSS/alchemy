@@ -1,12 +1,7 @@
 import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
 import type { GameDefinition } from "@alchemy/shared/games";
-import {
-	GITHUB_REPO,
-	GITHUB_URL,
-	LICENSE_NAME,
-	TAGLINE,
-} from "@alchemy/shared/github";
-import { formatCents, getPlan, STATIC_IP_ADDON } from "@alchemy/shared/plans";
+import { GITHUB_URL, TAGLINE } from "@alchemy/shared/github";
+import { formatCents, getPlan } from "@alchemy/shared/plans";
 import { buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -16,7 +11,7 @@ import Link from "next/link";
 import { AnatomyFigure } from "@/components/anatomy/anatomy-figure";
 import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
-import { Faq, type FaqItem } from "@/components/marketing/faq";
+import { Faq } from "@/components/marketing/faq";
 import { startingPrice } from "@/components/marketing/game-card";
 import { HeroAudience } from "@/components/marketing/hero-audience";
 import { DeploySteps, HeroDeploy } from "@/components/marketing/hero-deploy";
@@ -39,23 +34,23 @@ import {
 	agentLinks,
 	agentSetupPrompt,
 } from "@/lib/agent-onboarding";
+import {
+	homeFaq,
+	homeHeroLine,
+	homeSleepPillar,
+	pricingTeaser,
+} from "@/lib/billing-copy";
 import { BRAND } from "@/lib/branding";
 import { firstBootText, READY_IN } from "@/lib/copy";
-import { formatMemory, formatRate } from "@/lib/format";
+import { formatMemory } from "@/lib/format";
 import { gameSearchText } from "@/lib/game-search";
 import { loadLivePrices } from "@/lib/live-prices";
-import {
-	openPriceZones,
-	POPULAR_PLAN_ID,
-	plansOnSale,
-	regionCitiesSummary,
-} from "@/lib/plans-view";
+import { POPULAR_PLAN_ID, plansOnSale, showsHourly } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { homeAppJsonLd } from "@/lib/seo/json-ld";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { homeSeo } from "@/lib/seo/pages";
 import { DOCS_URL, docsHref, SITE_URL } from "@/lib/site";
-import { wakeGamesNote } from "@/lib/static-ip";
 import { faqJsonLd } from "@/lib/structured-data";
 
 export const metadata: Metadata = pageMetadata(homeSeo());
@@ -87,11 +82,14 @@ const PANEL_FEATURES = [
 	},
 ] as const;
 
+/** The sleep section's billing link: its label follows the billing mode. */
+const BILLING_LINK = "Billing";
+
 const SLEEP_FEATURES = [
 	{ href: docsHref("/docs/hibernation"), label: "Auto-sleep" },
 	{ href: docsHref("/docs/panel/schedules"), label: "Wake on a schedule" },
-	{ href: docsHref("/docs/billing"), label: "Usage billing" },
-] as const;
+	{ href: docsHref("/docs/billing"), label: BILLING_LINK },
+];
 
 const BACKUP_FEATURES = [
 	{ href: docsHref("/docs/panel/backups"), label: "Backups" },
@@ -152,68 +150,21 @@ function GameTile({ game }: { game: GameDefinition }) {
 	);
 }
 
-const FAQ: FaqItem[] = [
-	{
-		answer: `When auto-sleep is on and nobody has played for the idle time you choose, we stop the game safely and shut the machine down. Your world, settings and mods are kept, so you only pay the small sleeping rate. Waking the server brings it back with the same data in ${READY_IN}.`,
-		question: "What happens when a server goes to sleep?",
-	},
-	{
-		answer:
-			"Each server gets a machine of its own, with its own memory and storage. Nobody else runs anything on it. The CPU is shared: your machine shares processor time with other machines on the same host, so speed can vary a little at busy times.",
-		question: "Is my server shared with other customers?",
-	},
-	{
-		answer:
-			"Yes. The file manager gives you full access to your server's files. Upload plugins, Workshop collections, SourceMod, datapacks or whole modpacks. You can also switch server type (Paper, Fabric, Forge, NeoForge and more) in the server's settings.",
-		question: "Can I install mods, plugins and custom maps?",
-	},
-	{
-		// Read at render: the open regions follow the live catalog.
-		get answer() {
-			const more =
-				openPriceZones().length > 1
-					? " Europe has the base price; the other regions cost more because the machines there cost us more, and the pricing and deploy pages show each region's price."
-					: "";
-			return `New servers run in ${regionCitiesSummary()}.${more} If a plan is sold out in one region, pick another region or join that plan's waitlist and we'll email you when it is back.`;
-		},
-		question: "Which regions are available?",
-	},
-	{
-		answer:
-			"Pick a flat monthly plan or pay by the running hour. There is no contract: cancel anytime from the billing portal on your server list, where you can also upgrade and download invoices. Payments are handled by Polar. Deleting a server cancels its plan and removes its machine and storage.",
-		question: "How does billing work?",
-	},
-	{
-		answer:
-			"For Counter-Strike 2, yes. Without a Game Server Login Token (GSLT) nobody can join over the internet. For Team Fortress 2 players can join without one, but the server isn't listed reliably in the server browser. Create a token at steamcommunity.com/dev/managegameservers and paste it during setup or later in the server's settings.",
-		question: "Do I need a Steam game server token?",
-	},
-	{
-		answer:
-			"Usage billing charges each started hour the machine runs, because our provider bills whole hours: a 10-minute session counts as one hour. Sleeping hours are charged at the much lower sleeping rate.",
-		question: "How is usage billing rounded?",
-	},
-	{
-		answer: `Yes. The whole platform, the panel and the API included, is public at github.com/${GITHUB_REPO} under the ${LICENSE_NAME} license. You can read the code, report a problem, or run it on your own machines with the self-hosting guide in the docs.`,
-		question: "Is Alchemy open source?",
-	},
-];
-
-/** Asked only where the add-on is sold: the hosted service has no need of it. */
-const STATIC_IP_QUESTION: FaqItem = {
-	// Read at render: the add-on price follows the live price book.
-	get answer() {
-		return `It is an optional add-on (${formatCents(STATIC_IP_ADDON.priceMonthlyCents)}/mo, or ${formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h on usage billing) that gives the server a fixed address. The address stays the same after every sleep, and players can wake a sleeping server just by joining. ${wakeGamesNote()} Without it the address may change each time the server wakes.`;
-	},
-	question: "What does the Static IP add-on do?",
-};
-
 /** Live prices from the API (see `@/lib/live-prices`). */
 export const revalidate = 300;
 
 export default async function Home() {
-	const { openLocations, staticIpOffered } = await loadLivePrices();
-	const faq = staticIpOffered ? [...FAQ, STATIC_IP_QUESTION] : FAQ;
+	const { billingMode, openLocations, staticIpOffered } =
+		await loadLivePrices();
+	// No hourly prices or claims where only monthly plans are sold.
+	const hourly = showsHourly(billingMode);
+	const faq = homeFaq({ hourly, staticIp: staticIpOffered });
+	const sleep = homeSleepPillar(hourly);
+	const sleepFeatures = SLEEP_FEATURES.map((feature) =>
+		feature.label === BILLING_LINK
+			? { ...feature, label: sleep.billingLabel }
+			: feature
+	);
 	const onSale = plansOnSale();
 	const teaserPlans = onSale.slice(0, 3);
 
@@ -252,8 +203,7 @@ export default async function Home() {
 					))}
 				</h1>
 				<p className="mt-6 max-w-md text-lg text-muted-foreground leading-snug tracking-[-0.02em] sm:text-xl">
-					Build servers with one click, the API or your AI agent. Each one
-					sleeps when nobody plays, so you only pay for the hours you play
+					{homeHeroLine(hourly)}
 				</p>
 				{AGENT_SETUP_GUIDE && AGENT_PROMPT ? (
 					<HeroAudience
@@ -334,11 +284,11 @@ export default async function Home() {
 			</Section>
 
 			<Pillar
-				features={SLEEP_FEATURES}
+				features={sleepFeatures}
 				id="sleep"
 				lead="An empty server goes to sleep"
 				rest="and keeps its world. Wake it when someone wants to play."
-				title="Pay for the hours people play"
+				title={sleep.title}
 			>
 				<AnatomyFigure id="sleep" />
 			</Pillar>
@@ -372,7 +322,7 @@ export default async function Home() {
 			{/* Pricing teaser */}
 			<Section id="pricing">
 				<SectionHeading
-					description="A flat monthly plan, or pay by the running hour."
+					description={pricingTeaser(hourly)}
 					title="Simple pricing"
 				/>
 				<ul className="grid gap-3 md:grid-cols-3">

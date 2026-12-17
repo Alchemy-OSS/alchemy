@@ -8,6 +8,7 @@ import {
 } from "@alchemy/shared/plans";
 
 import { shortGameNamesLine } from "@/lib/copy";
+import { showsHourly } from "@/lib/plans-view";
 
 import { SITE_NAME } from "./metadata";
 import { GAME_OG_PALETTES } from "./og-colors";
@@ -98,15 +99,17 @@ export function gameOgCard(
 	};
 }
 
+/** `hourly` (`showsHourly`) says "by the running hour" only where it is sold. */
 export function pricingOgCard(
-	plans: readonly Plan[] = SELLABLE_PLAN_LIST
+	plans: readonly Plan[] = SELLABLE_PLAN_LIST,
+	hourly = showsHourly()
 ): OgCardModel {
 	const count = plans.length;
 	return {
 		colors: ROOT_OG_COLORS,
 		footer: joinParts([
 			count ? `${count} plan${count === 1 ? "" : "s"}` : "",
-			"monthly or by the running hour",
+			hourly ? "monthly or by the running hour" : "",
 			fromPerMonth(plans),
 		]),
 		title: "Game server hosting prices",

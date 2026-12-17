@@ -24,7 +24,11 @@ import { firstBootText } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { loadLivePrices } from "@/lib/live-prices";
 import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
-import { isRecommendedPlan, plansOnSale } from "@/lib/plans-view";
+import {
+	isRecommendedPlan,
+	plansOnSale,
+	showsHourly,
+} from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { gameFaq } from "@/lib/seo/faq";
 import { faqPageJsonLd, gameBreadcrumbs, gameJsonLd } from "@/lib/seo/json-ld";
@@ -90,7 +94,9 @@ export default async function GamePage({
 }: {
 	params: Promise<{ gameId: string }>;
 }) {
-	const { openLocations } = await loadLivePrices();
+	const { billingMode, openLocations } = await loadLivePrices();
+	// No hourly prices or claims where only monthly plans are sold.
+	const hourly = showsHourly(billingMode);
 	const game = getOfferedGame((await params).gameId);
 	if (!game) {
 		notFound();
@@ -107,7 +113,7 @@ export default async function GamePage({
 		: null;
 
 	const theme = GAME_THEMES[game.id];
-	const faq = gameFaq(game);
+	const faq = gameFaq(game, undefined, hourly);
 	const docs = docsHref(gameDocsPath(game));
 	const deploy = (
 		<div className="mt-8 flex flex-wrap items-center gap-4">
@@ -261,9 +267,11 @@ export default async function GamePage({
 											</span>
 											<span className="text-right tabular-nums">
 												{formatCents(plan.priceMonthlyCents)}
-												<span className="block text-[13px] text-muted-foreground">
-													or {formatRate(plan.priceHourlyCents)}/h
-												</span>
+												{hourly ? (
+													<span className="block text-[13px] text-muted-foreground">
+														or {formatRate(plan.priceHourlyCents)}/h
+													</span>
+												) : null}
 											</span>
 										</Link>
 									</li>

@@ -20,9 +20,20 @@ import {
 } from "./sale-pauses";
 
 /**
+ * How the platform bills, as `GET /api/catalog` says it (`billingMode`):
+ * monthly plans, by the running hour, or nothing (billing off).
+ */
+export const CatalogBillingModeSchema = z.enum([
+	"subscription",
+	"usage",
+	"free",
+]);
+export type CatalogBillingMode = z.infer<typeof CatalogBillingModeSchema>;
+
+/**
  * The live prices, sale pauses and open locations as `GET /api/catalog`
  * carries them (`priceBook`, `salePauses`, `openLocations`; all optional,
- * older APIs send none). Clients install them with
+ * older APIs send none), and the billing mode. Clients install them with
  * {@link installCatalogPrices}, so every price reader (the shared plan and
  * add-on tables), every pause check and every open-location check
  * (`isLocationOpen`) follows the API. React views subscribe with
@@ -30,6 +41,7 @@ import {
  */
 
 export const CatalogPricesSchema = z.object({
+	billingMode: CatalogBillingModeSchema.optional().catch(undefined),
 	features: z
 		.object({ staticIpAddon: z.boolean().optional() })
 		.optional()
@@ -41,6 +53,11 @@ export const CatalogPricesSchema = z.object({
 export type CatalogPrices = z.infer<typeof CatalogPricesSchema>;
 
 export interface InstalledCatalogPrices {
+	/**
+	 * How the platform bills. Null until a catalog says so: pages then show
+	 * monthly prices only and promise no hourly billing.
+	 */
+	billingMode: CatalogBillingMode | null;
 	openLocations: readonly LocationId[];
 	priceBook: PriceBook;
 	salePauses: SalePauses;
@@ -52,12 +69,14 @@ export interface InstalledCatalogPrices {
 }
 
 let staticIpOffered = false;
+let billingMode: CatalogBillingMode | null = null;
 const listeners = new Set<() => void>();
 let stamp = 0;
 
 /** The installed prices, pauses and open locations. */
 export function currentCatalogPrices(): InstalledCatalogPrices {
 	return {
+		billingMode,
 		openLocations: currentOpenLocations(),
 		priceBook: currentPriceBook(),
 		salePauses: currentSalePauses(),
@@ -93,6 +112,11 @@ export function installCatalogPrices(body: unknown): InstalledCatalogPrices {
 	}
 	const { features, openLocations, priceBook, salePauses } = parsed.data;
 	let changed = false;
+	const mode = parsed.data.billingMode;
+	if (mode && mode !== billingMode) {
+		billingMode = mode;
+		changed = true;
+	}
 	const offered = features?.staticIpAddon ?? staticIpOffered;
 	if (offered !== staticIpOffered) {
 		staticIpOffered = offered;

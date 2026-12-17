@@ -80,6 +80,17 @@ describe("installCatalogPrices", () => {
 		expect(currentCatalogPrices().staticIpOffered).toBe(false);
 	});
 
+	it("keeps the billing mode the catalog reports", () => {
+		installCatalogPrices({ billingMode: "usage" });
+		expect(currentCatalogPrices().billingMode).toBe("usage");
+		installCatalogPrices({ billingMode: "hourly" });
+		expect(currentCatalogPrices().billingMode).toBe("usage");
+		installCatalogPrices({});
+		expect(currentCatalogPrices().billingMode).toBe("usage");
+		installCatalogPrices({ billingMode: "subscription" });
+		expect(currentCatalogPrices().billingMode).toBe("subscription");
+	});
+
 	it("installs the open locations the API reports", () => {
 		let calls = 0;
 		const stop = subscribeCatalogPrices(() => {

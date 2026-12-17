@@ -164,16 +164,19 @@ export function rivalMonthlyCents(
 /**
  * What a month on an Alchemy plan comes to: the cheaper of paying by the
  * hour and the flat monthly price, which is what a customer would pick.
+ * Where the platform sells no hourly billing (`hourly` false, as on the
+ * hosted service) it is always the flat monthly price.
  */
 export function alchemyMonthly(
 	plan: EstimatePlan,
 	hoursPerDay: number,
 	hoursPerMonth: number,
-	minimumCents: number
+	minimumCents: number,
+	hourly = true
 ): AlchemyMonth {
 	const usage = usageEstimate(plan, hoursPerDay, hoursPerMonth, minimumCents);
 	const { asleepHours, onlineHours, totalCents } = usage;
-	return totalCents <= plan.monthlyCents
+	return hourly && totalCents <= plan.monthlyCents
 		? { asleepHours, cents: Math.round(totalCents), mode: "usage", onlineHours }
 		: { asleepHours, cents: plan.monthlyCents, mode: "monthly", onlineHours };
 }
@@ -193,8 +196,12 @@ export interface AlchemyMonth {
 export function alchemyMaths(
 	plan: EstimatePlan,
 	month: AlchemyMonth,
-	minimumCents: number
+	minimumCents: number,
+	hourly = true
 ): string {
+	if (!hourly) {
+		return `a flat ${formatCents(plan.monthlyCents)} a month, however much you play.`;
+	}
 	const online = Math.round(month.onlineHours);
 	const asleep = Math.round(month.asleepHours);
 	const metered =
@@ -301,6 +308,8 @@ export interface CompareFeature {
 	rivals: Readonly<Record<string, Support | { note: string }>>;
 }
 
+const PAY_BY_THE_HOUR = "Pay by the hour";
+
 /**
  * What each host's own pages say on `COMPARED_ON`. "no" covers both "does
  * not offer it" and "its pages do not mention it"; the page says so.
@@ -308,7 +317,7 @@ export interface CompareFeature {
 export const COMPARE_FEATURES: readonly CompareFeature[] = [
 	{
 		alchemy: "yes",
-		label: "Pay by the hour",
+		label: PAY_BY_THE_HOUR,
 		rivals: { exaroton: "yes", voxelrun: "yes" },
 	},
 	{
@@ -344,3 +353,18 @@ export const COMPARE_FEATURES: readonly CompareFeature[] = [
 		rivals: {},
 	},
 ];
+
+/**
+ * The feature table for the platform's billing mode: where no hourly
+ * billing is sold (`hourly` false, as on the hosted service), Alchemy gets
+ * no tick for paying by the hour.
+ */
+export function compareFeatures(hourly: boolean): readonly CompareFeature[] {
+	return hourly
+		? COMPARE_FEATURES
+		: COMPARE_FEATURES.map((feature): CompareFeature =>
+				feature.label === PAY_BY_THE_HOUR
+					? { ...feature, alchemy: "no" }
+					: feature
+			);
+}

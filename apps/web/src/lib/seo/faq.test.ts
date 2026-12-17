@@ -116,9 +116,37 @@ describe("game page FAQ", () => {
 	});
 });
 
+/** Words that promise paying by the hour. */
+const HOURLY = /by the hour|per hour|per started hour|running hour|usage billing|sleeping rate|\/h\b/i;
+
+describe("billing mode", () => {
+	test("monthly plans only: no game or pricing answer promises hourly billing", () => {
+		const entries = [
+			...pricingFaq(false),
+			...GAME_LIST.flatMap((game) =>
+				gameFaq(game, SELLABLE_PLAN_LIST, false)
+			),
+		];
+		for (const entry of entries) {
+			expect(`${entry.question} ${entry.answer}`).not.toMatch(HOURLY);
+		}
+		expect(
+			pricingFaq(false).some((entry) => entry.question === "Can I get a refund?")
+		).toBe(true);
+	});
+
+	test("usage billing keeps the hourly answers", () => {
+		expect(
+			pricingFaq(true).some((entry) => HOURLY.test(entry.answer))
+		).toBe(true);
+		const sleep = gameFaq(GAMES["minecraft-java"], SELLABLE_PLAN_LIST, true)[1];
+		expect(sleep?.answer).toContain("sleeping rate");
+	});
+});
+
 describe("pricing FAQ", () => {
 	test("covers hourly billing, sleep and refunds without trial wording", () => {
-		const faq = pricingFaq();
+		const faq = pricingFaq(true);
 		const text = faq.map((entry) => `${entry.question} ${entry.answer}`);
 		expect(text.join(" ")).not.toMatch(FORBIDDEN);
 		expect(
@@ -130,7 +158,7 @@ describe("pricing FAQ", () => {
 	});
 
 	test("the refund answer quotes the refund policy, nothing more", () => {
-		const refund = pricingFaq().find(
+		const refund = pricingFaq(true).find(
 			(entry) => entry.question === "Can I get a refund?"
 		);
 		const policy = LEGAL_TEMPLATES.refunds.sections

@@ -30,6 +30,7 @@ import { PriceEstimator } from "@/components/marketing/price-estimator";
 import { Section, SectionHeading } from "@/components/marketing/section";
 import { OpenRegionsSeed } from "@/components/open-regions-seed";
 import { SiteFooter } from "@/components/site-footer";
+import { pricingIntro } from "@/lib/billing-copy";
 import { PLUS_LOCAL_TAX } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { gameSearchText } from "@/lib/game-search";
@@ -39,6 +40,7 @@ import {
 	openPriceZones,
 	planRegionsLabel,
 	plansOnSale,
+	showsHourly,
 } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { pricingFaq } from "@/lib/seo/faq";
@@ -48,12 +50,17 @@ import { pricingSeo } from "@/lib/seo/pages";
 import { SITE_URL } from "@/lib/site";
 import { STATIC_IP_TITLE, wakeGamesNote } from "@/lib/static-ip";
 
-export const metadata: Metadata = pageMetadata(pricingSeo());
-
-/** Billing questions: shown on the page and repeated in the FAQPage JSON-LD. */
-const PRICING_FAQ = pricingFaq();
+/** Title and description follow the live billing mode (see `@/lib/live-prices`). */
+export async function generateMetadata(): Promise<Metadata> {
+	const { billingMode } = await loadLivePrices();
+	return pageMetadata(
+		pricingSeo(undefined, undefined, showsHourly(billingMode))
+	);
+}
 
 interface Row {
+	/** Hidden where only monthly plans are sold. */
+	hourlyOnly?: true;
 	label: string;
 	/** A link under the label, for a row that sums up a longer list. */
 	more?: { href: Route; label: string };
@@ -71,10 +78,12 @@ const ROWS: Row[] = [
 	},
 	{ label: "Monthly price", value: (p) => formatCents(p.priceMonthlyCents) },
 	{
+		hourlyOnly: true,
 		label: "Usage: running",
 		value: (p) => `${formatRate(p.priceHourlyCents)}/h`,
 	},
 	{
+		hourlyOnly: true,
 		label: "Usage: asleep",
 		value: (p) => `${formatRate(p.priceHibernatedHourlyCents)}/h`,
 	},
@@ -86,16 +95,20 @@ const ROWS: Row[] = [
  * Regions as one note when every plan is sold in the same places, else a
  * "Regions" row. Read at render: the open regions follow the live catalog.
  */
-function compareRows(plans: readonly Plan[]): {
+function compareRows(
+	plans: readonly Plan[],
+	hourly: boolean
+): {
 	rows: Row[];
 	sharedRegions: string | null;
 } {
 	const labels = new Set(plans.map((plan) => planRegionsLabel(plan)));
 	const sharedRegions = labels.size === 1 ? ([...labels][0] ?? null) : null;
+	const rows = ROWS.filter((row) => hourly || !row.hourlyOnly);
 	return {
 		rows: sharedRegions
-			? ROWS
-			: [...ROWS, { label: "Regions", value: (p) => planRegionsLabel(p) }],
+			? rows
+			: [...rows, { label: "Regions", value: (p) => planRegionsLabel(p) }],
 		sharedRegions,
 	};
 }
@@ -155,14 +168,19 @@ function compareTableRows(
 export const revalidate = 300;
 
 export default async function PricingPage() {
-	const { openLocations, staticIpOffered } = await loadLivePrices();
+	const { billingMode, openLocations, staticIpOffered } =
+		await loadLivePrices();
+	// No hourly prices, estimator or hourly claims where only monthly plans are sold.
+	const hourly = showsHourly(billingMode);
+	// Billing questions: shown on the page and repeated in the FAQPage JSON-LD.
+	const faq = pricingFaq(hourly);
 	// Plans with a server size in an open region (Extra Large has none on Azure).
 	const plans = plansOnSale();
 	const comparePlans: ComparePlan[] = plans.map((plan) => ({
 		id: plan.id,
 		name: plan.name,
 	}));
-	const { rows: compare, sharedRegions } = compareRows(plans);
+	const { rows: compare, sharedRegions } = compareRows(plans, hourly);
 	const zones = openPriceZones();
 	return (
 		<>
@@ -170,16 +188,16 @@ export default async function PricingPage() {
 				<SectionHeading
 					as="h1"
 					className="pt-6 sm:pt-10"
-					description="Pay a flat monthly price, or by the running hour."
+					description={pricingIntro(hourly)}
 					title="One machine per server. No surprises."
 				/>
 				<OpenRegionsSeed locations={openLocations} />
-				<PlanCards />
+				<PlanCards hourly={hourly} />
 			</Section>
 
-			<PriceEstimator />
+			{hourly ? <PriceEstimator /> : null}
 
-			<HostCompare />
+			<HostCompare hourly={hourly} />
 
 			<Section className="pt-0 pb-12 sm:pt-0 sm:pb-16">
 				<h2 className="mb-6 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
@@ -202,23 +220,23 @@ export default async function PricingPage() {
 				<PlanSpecs className="mt-3" plans={plans} />
 			</Section>
 
-			{staticIpOffered ? <StaticIpSection /> : null}
+			{staticIpOffered ? <StaticIpSection hourly={hourly} /> : null}
 
 			<Section className="pt-0 sm:pt-0">
 				<h2 className="mb-6 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
 					Billing questions
 				</h2>
-				<Faq items={PRICING_FAQ} />
+				<Faq items={faq} />
 			</Section>
 			<JsonLd data={pricingJsonLd(plans, SITE_URL)} />
-			<JsonLd data={faqPageJsonLd(PRICING_FAQ)} />
+			<JsonLd data={faqPageJsonLd(faq)} />
 			<SiteFooter />
 		</>
 	);
 }
 
 /** The Static IP add-on, where the platform sells it. */
-function StaticIpSection() {
+function StaticIpSection({ hourly }: { hourly: boolean }) {
 	return (
 		<Section className="pt-0 pb-12 sm:pt-0 sm:pb-16">
 			<h2 className="mb-6 font-[450] text-2xl tracking-[-0.045em] sm:text-[32px]">
@@ -238,10 +256,12 @@ function StaticIpSection() {
 						</span>
 						<span className="text-muted-foreground text-sm">/mo</span>
 					</p>
-					<p className="mt-1 text-[13px] text-muted-foreground">
-						or {formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h for every hour
-						the server exists
-					</p>
+					{hourly ? (
+						<p className="mt-1 text-[13px] text-muted-foreground">
+							or {formatRate(STATIC_IP_ADDON.priceHourlyCents)}/h for every hour
+							the server exists
+						</p>
+					) : null}
 				</div>
 			</div>
 		</Section>

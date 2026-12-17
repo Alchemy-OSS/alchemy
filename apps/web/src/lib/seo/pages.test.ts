@@ -122,6 +122,17 @@ describe("prices come from the plan table", () => {
 		);
 	});
 
+	test("pricing promises paying by the hour only on usage billing", () => {
+		const hourly = pricingSeo(SELLABLE_PLAN_LIST, GAME_LIST, true);
+		expect(hourly.description).toContain("or pay by the running hour");
+		const monthly = pricingSeo(SELLABLE_PLAN_LIST, GAME_LIST, false);
+		expect(monthly.description).not.toMatch(/hour/i);
+		expect(monthly.description).toContain("Flat monthly plans");
+		for (const page of [homeSeo(), ...GAME_LIST.map((game) => gameSeo(game))]) {
+			expect(page.description).not.toMatch(/by the hour|running hour/i);
+		}
+	});
+
 	test("with no plan on sale no price is made up", () => {
 		expect(gameSeo(GAMES.cs2, []).description).not.toContain("$");
 		expect(pricingSeo([]).title).not.toContain("$");

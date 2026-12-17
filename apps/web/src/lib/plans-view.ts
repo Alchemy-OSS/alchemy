@@ -1,3 +1,4 @@
+import { currentCatalogPrices } from "@alchemy/shared/catalog-prices";
 import type { GameDefinition } from "@alchemy/shared/games";
 import { planInLocation } from "@alchemy/shared/location-prices";
 import { currentOpenLocations } from "@alchemy/shared/open-locations";
@@ -360,6 +361,21 @@ export function cpuLabel(plan: Pick<Plan, "dedicatedCpu" | "vcpu">): string {
 /** Whether billing is off (a self-hosted platform, `BILLING_MODE=disabled`). */
 export function isFreeBilling(mode: BillingMode | undefined): boolean {
 	return mode === "free";
+}
+
+/**
+ * Whether the public pages show hourly prices and promise paying by the
+ * hour. The hosted service (`subscription`) sells monthly plans only, so
+ * its pages show no hourly price or claim. Hourly billing (`usage`) and
+ * free platforms (`BILLING_MODE=disabled`) keep the hourly content. With
+ * no catalog yet (`null`, e.g. a build while the API is down) the pages
+ * stay as before until the next revalidation brings the live mode.
+ * Defaults to the installed catalog.
+ */
+export function showsHourly(
+	mode: BillingMode | null | undefined = currentCatalogPrices().billingMode
+): boolean {
+	return mode !== "subscription";
 }
 
 /** Said once next to a price that nobody is charged. */

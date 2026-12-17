@@ -113,6 +113,15 @@ describe("root and pricing cards", () => {
 		expect(fewFooter).not.toContain("more");
 	});
 
+	test("pricing says 'by the running hour' only on usage billing", () => {
+		expect(pricingOgCard(SELLABLE_PLAN_LIST, true).footer).toContain(
+			"monthly or by the running hour"
+		);
+		const monthly = pricingOgCard(SELLABLE_PLAN_LIST, false).footer;
+		expect(monthly).not.toMatch(/hour/i);
+		expect(monthly).toContain("/mo");
+	});
+
 	test("pricing counts the plans on sale", () => {
 		expect(pricingOgCard().footer).toContain(
 			`${SELLABLE_PLAN_LIST.length} plans`

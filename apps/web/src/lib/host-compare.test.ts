@@ -3,6 +3,7 @@ import {
 	alchemyMaths,
 	alchemyMonthly,
 	COMPARE_FEATURES,
+	compareFeatures,
 	compareRows,
 	compareVerdict,
 	multipleLabel,
@@ -93,6 +94,34 @@ describe("Alchemy's month", () => {
 		expect(alchemyMaths(PLAN, always, MINIMUM)).toBe(
 			"Paying by the hour would come to $13.87, so the flat $9.99 a month is the better buy."
 		);
+	});
+});
+
+describe("monthly plans only (the hosted service)", () => {
+	test("Alchemy's month is always the flat price, with no hourly sum", () => {
+		for (const hours of [0, 3, 24]) {
+			const month = alchemyMonthly(PLAN, hours, HOURS, MINIMUM, false);
+			expect(month).toMatchObject({ cents: 999, mode: "monthly" });
+			const maths = alchemyMaths(PLAN, month, MINIMUM, false);
+			expect(maths).toBe("a flat $9.99 a month, however much you play.");
+			expect(maths).not.toMatch(/hour/i);
+		}
+		const alchemy = compareRows(
+			alchemyMonthly(PLAN, 3, HOURS, MINIMUM, false),
+			4096,
+			3,
+			HOURS
+		).find((row) => row.isAlchemy);
+		expect(alchemy?.billing).toBe("Flat monthly price");
+	});
+
+	test("Alchemy gets no tick for paying by the hour; usage billing keeps it", () => {
+		const hourlyRow = (hourly: boolean) =>
+			compareFeatures(hourly).find((row) => row.label === "Pay by the hour");
+		expect(hourlyRow(false)?.alchemy).toBe("no");
+		expect(hourlyRow(false)?.rivals).toEqual(hourlyRow(true)?.rivals ?? {});
+		expect(hourlyRow(true)?.alchemy).toBe("yes");
+		expect(compareFeatures(true)).toBe(COMPARE_FEATURES);
 	});
 });
 

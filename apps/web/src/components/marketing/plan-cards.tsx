@@ -34,13 +34,60 @@ import { useUrlParam } from "@/lib/use-url-param";
 import { planMemoryText } from "./plain-copy";
 import { PlanRegionPrices } from "./plan-region-prices";
 
-export function PlanCards() {
+/** Monthly or hourly prices on the cards, where usage billing is sold. */
+function BillingSwitch({
+	billing,
+	onChange,
+}: {
+	billing: Billing;
+	onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+}) {
+	return (
+		<fieldset className="inline-flex rounded-full bg-muted p-1">
+			<legend className="sr-only">Billing model</legend>
+			{(
+				[
+					["monthly", "Monthly"],
+					["usage", "Usage (hourly)"],
+				] as const
+			).map(([value, label]) => (
+				<label
+					className={cn(
+						"cursor-pointer rounded-full px-4 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+						billing === value
+							? "bg-background text-foreground shadow-sm"
+							: "text-muted-foreground hover:text-foreground"
+					)}
+					key={value}
+				>
+					<input
+						checked={billing === value}
+						className="sr-only"
+						name="billing"
+						onChange={onChange}
+						type="radio"
+						value={value}
+					/>
+					{label}
+				</label>
+			))}
+		</fieldset>
+	);
+}
+
+/**
+ * The pricing page's plan cards. `hourly` (`showsHourly`, read on the
+ * server) adds the Monthly / Usage (hourly) switch; without it the cards
+ * show monthly prices only, whatever the address says.
+ */
+export function PlanCards({ hourly }: { hourly: boolean }) {
 	// In the address (`?billing=usage`), so reload and Back keep it.
-	const [billing, setBilling] = useUrlParam<Billing>(
+	const [billingParam, setBilling] = useUrlParam<Billing>(
 		"billing",
 		readBilling,
 		"monthly"
 	);
+	const billing: Billing = hourly ? billingParam : "monthly";
 	const catalog = useCatalog();
 	const free = isFreeBilling(catalog.data?.billingMode);
 	// Live prices; plans the price watch paused show as unavailable there.
@@ -56,42 +103,18 @@ export function PlanCards() {
 
 	return (
 		<div>
-			<div className="mb-8 flex flex-col items-start gap-3">
-				<fieldset className="inline-flex rounded-full bg-muted p-1">
-					<legend className="sr-only">Billing model</legend>
-					{(
-						[
-							["monthly", "Monthly"],
-							["usage", "Usage (hourly)"],
-						] as const
-					).map(([value, label]) => (
-						<label
-							className={cn(
-								"cursor-pointer rounded-full px-4 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-								billing === value
-									? "bg-background text-foreground shadow-sm"
-									: "text-muted-foreground hover:text-foreground"
-							)}
-							key={value}
-						>
-							<input
-								checked={billing === value}
-								className="sr-only"
-								name="billing"
-								onChange={onBillingChange}
-								type="radio"
-								value={value}
-							/>
-							{label}
-						</label>
-					))}
-				</fieldset>
-				{free ? (
-					<p className="text-[13px] text-muted-foreground">
-						{FREE_PRICE_LABEL}.
-					</p>
-				) : null}
-			</div>
+			{hourly || free ? (
+				<div className="mb-8 flex flex-col items-start gap-3">
+					{hourly ? (
+						<BillingSwitch billing={billing} onChange={onBillingChange} />
+					) : null}
+					{free ? (
+						<p className="text-[13px] text-muted-foreground">
+							{FREE_PRICE_LABEL}.
+						</p>
+					) : null}
+				</div>
+			) : null}
 
 			<div
 				className={cn(

@@ -16,6 +16,7 @@ import {
 } from "@/lib/copy";
 import { formatMemory } from "@/lib/format";
 import { LEGAL_TEMPLATES } from "@/lib/legal-templates";
+import { showsHourly } from "@/lib/plans-view";
 
 import { plansForGame } from "./pages";
 
@@ -74,11 +75,14 @@ function modsAnswer(game: GameDefinition): string | null {
 	return null;
 }
 
-function sleepAnswer(game: GameDefinition): string {
+function sleepAnswer(game: GameDefinition, hourly: boolean): string {
 	if (game.query === "none") {
 		return `${game.shortName} does not report how many players are online, so the server does not go to sleep by itself. Put it to sleep from the panel when you are done playing. Your world and files are kept.`;
 	}
-	return `Yes, when auto-sleep is on. Once nobody has played for the idle time you choose, the game is stopped safely and the machine shuts down. Your world and files are kept, and on usage billing you only pay the lower sleeping rate. Waking it takes ${READY_IN}.`;
+	const kept = hourly
+		? "Your world and files are kept, and on usage billing you only pay the lower sleeping rate."
+		: "Your world and files are kept.";
+	return `Yes, when auto-sleep is on. Once nobody has played for the idle time you choose, the game is stopped safely and the machine shuts down. ${kept} Waking it takes ${READY_IN}.`;
 }
 
 function planAnswer(game: GameDefinition, plans: readonly Plan[]): string {
@@ -116,10 +120,15 @@ function moveAnswer(game: GameDefinition): string {
 	return `Yes. Deploy a new ${game.shortName} server, then upload your config files and data with the file manager or over SFTP.${worlds} Take a backup first if the server already holds data you want to keep.`;
 }
 
-/** Questions on a game page: start time, sleep, mods, plan, connecting, moving. */
+/**
+ * Questions on a game page: start time, sleep, mods, plan, connecting,
+ * moving. `hourly` (`showsHourly`) mentions the sleeping rate only where
+ * the platform bills by the hour.
+ */
 export function gameFaq(
 	game: GameDefinition,
-	plans: readonly Plan[] = SELLABLE_PLAN_LIST
+	plans: readonly Plan[] = SELLABLE_PLAN_LIST,
+	hourly = showsHourly()
 ): FaqEntry[] {
 	const mods = modsAnswer(game);
 	const plan = planAnswer(game, plans);
@@ -129,7 +138,7 @@ export function gameFaq(
 			question: `How fast is my ${game.shortName} server online?`,
 		},
 		{
-			answer: sleepAnswer(game),
+			answer: sleepAnswer(game, hourly),
 			question: `Does my ${game.shortName} server sleep when nobody plays?`,
 		},
 		mods
@@ -169,25 +178,37 @@ export function refundPolicyText(heading: string): string | null {
 	return text && !text.includes("{{") ? text : null;
 }
 
-/** Questions on the pricing page: billing modes, sleep, payments, refunds. */
-export function pricingFaq(): FaqEntry[] {
+/**
+ * Questions on the pricing page: billing, sleep, payments, refunds.
+ * `hourly` (`showsHourly`) explains usage billing; without it the answers
+ * speak of monthly plans only, as the hosted service sells.
+ */
+export function pricingFaq(hourly = showsHourly()): FaqEntry[] {
 	const monthlyRefund = refundPolicyText("Monthly plans");
-	const usageRefund = refundPolicyText("Usage billing");
+	const usageRefund = hourly ? refundPolicyText("Usage billing") : null;
 	const refunds = [monthlyRefund, usageRefund].filter(
 		(text): text is string => text !== null
 	);
+	const billing: FaqEntry = hourly
+		? {
+				answer: `Monthly plans are a fixed subscription. Usage billing charges every started hour your server runs at the running rate, and every hour it sleeps at the sleeping rate. While it sleeps only your world and files are kept. ${USAGE_MINIMUM_NOTE} ${BILLED_PER_STARTED_HOUR}`,
+				question: "What is the difference between monthly and usage billing?",
+			}
+		: {
+				answer:
+					"Each server has its own monthly plan, a fixed subscription. The price is the same however much you play. There is no contract: cancel anytime from the billing portal.",
+				question: "How does billing work?",
+			};
 	const entries: FaqEntry[] = [
+		billing,
 		{
-			answer: `Monthly plans are a fixed subscription. Usage billing charges every started hour your server runs at the running rate, and every hour it sleeps at the sleeping rate. While it sleeps only your world and files are kept. ${USAGE_MINIMUM_NOTE} ${BILLED_PER_STARTED_HOUR}`,
-			question: "What is the difference between monthly and usage billing?",
-		},
-		{
-			answer: `Asleep means the game is stopped and its machine is shut down, while your world, settings and mods are kept on storage. That is why the sleeping rate is much lower than the running rate. Waking the server starts a fresh machine with the same data in ${READY_IN}.`,
+			answer: `Asleep means the game is stopped and its machine is shut down, while your world, settings and mods are kept on storage.${hourly ? " That is why the sleeping rate is much lower than the running rate." : ""} Waking the server starts a fresh machine with the same data in ${READY_IN}.`,
 			question: "What does asleep mean?",
 		},
 		{
-			answer:
-				"Yes. Sleep is available on every plan. On a monthly plan the price stays the same. On usage billing your cost drops to the sleeping rate.",
+			answer: hourly
+				? "Yes. Sleep is available on every plan. On a monthly plan the price stays the same. On usage billing your cost drops to the sleeping rate."
+				: "Yes. Sleep is available on every plan, and the price stays the same.",
 			question: "Can my server sleep on a monthly plan?",
 		},
 		{

@@ -21,11 +21,11 @@ import { HOURS_PER_MONTH } from "@/lib/format";
 import {
 	alchemyMaths,
 	alchemyMonthly,
-	COMPARE_FEATURES,
 	COMPARE_HOURS,
 	COMPARE_SIZES_MB,
 	COMPARED_ON,
 	type CompareHours,
+	compareFeatures,
 	compareRows,
 	compareVerdict,
 	multipleLabel,
@@ -100,8 +100,10 @@ function SupportCell({ note, support }: { note?: string; support: Support }) {
  * same server and the same play time, cheapest first, wherever Alchemy lands;
  * then what each host's own pages say it can do. Size and play time live in
  * the address (`?compare-memory=8gb&compare-hours=8`) for reload and Back.
+ * `hourly` (`showsHourly`, read on the server): without it Alchemy's price
+ * is always its flat monthly price, as the hosted service sells.
  */
-export function HostCompare() {
+export function HostCompare({ hourly }: { hourly: boolean }) {
 	const [hoursParam, setHoursParam] = useUrlParam(
 		"compare-hours",
 		readCompareHours,
@@ -143,7 +145,8 @@ export function HostCompare() {
 		rates,
 		hours,
 		HOURS_PER_MONTH,
-		USAGE_MINIMUM_MONTHLY_CENTS
+		USAGE_MINIMUM_MONTHLY_CENTS,
+		hourly
 	);
 	const rows = compareRows(alchemy, size, hours, HOURS_PER_MONTH);
 	const top = Math.max(...rows.map((row) => row.cents));
@@ -192,7 +195,7 @@ export function HostCompare() {
 			</div>
 			<p className="mb-6 text-[13px] text-muted-foreground tabular-nums">
 				Alchemy's {plan.name} plan:{" "}
-				{alchemyMaths(rates, alchemy, USAGE_MINIMUM_MONTHLY_CENTS)}
+				{alchemyMaths(rates, alchemy, USAGE_MINIMUM_MONTHLY_CENTS, hourly)}
 			</p>
 
 			<ol className="grid gap-1">
@@ -273,7 +276,7 @@ export function HostCompare() {
 					</TableRow>
 				</TableHeader>
 				<TableBody>
-					{COMPARE_FEATURES.map((feature) => (
+					{compareFeatures(hourly).map((feature) => (
 						<TableRow key={feature.label}>
 							<TableCell className={cn(STICKY_CELL, "text-muted-foreground")}>
 								{feature.label}
