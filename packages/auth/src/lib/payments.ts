@@ -1,4 +1,6 @@
-import { Polar } from "@polar-sh/sdk";
+import { type Fetcher, HTTPClient, Polar } from "@polar-sh/sdk";
+
+import { POLAR_API_VERSION, POLAR_VERSION_HEADER } from "./polar-version";
 
 export type PolarServer = "sandbox" | "production";
 
@@ -8,9 +10,22 @@ export interface PolarClientConfig {
 	POLAR_SERVER?: PolarServer;
 }
 
-export function createPolarClient(config: PolarClientConfig): Polar {
+/**
+ * The only place that builds a Polar SDK client. The SDK (0.x) sends no API
+ * version of its own, so a request hook adds it. `fetcher` replaces the
+ * network in tests.
+ */
+export function createPolarClient(
+	config: PolarClientConfig,
+	fetcher?: Fetcher
+): Polar {
+	const httpClient = new HTTPClient({ fetcher });
+	httpClient.addHook("beforeRequest", (request) => {
+		request.headers.set(POLAR_VERSION_HEADER, POLAR_API_VERSION);
+	});
 	return new Polar({
 		accessToken: config.POLAR_ACCESS_TOKEN,
+		httpClient,
 		server: config.POLAR_SERVER ?? "sandbox",
 	});
 }

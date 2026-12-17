@@ -307,7 +307,9 @@ products and meters by itself (see
 The products of the [plan add-ons](/docs/plan-addons#for-operators) (extra memory
 and extra servers) have their own slugs and script.
 Then point a Polar webhook at `https://<api-host>/api/auth/polar/webhooks` with at
-least the `order.paid`, `order.updated` and `subscription.*` events.
+least the `order.paid`, `order.updated` and `subscription.*` events, and set the
+endpoint's API version to `2026-10`. Alchemy asks for that version on every request it
+sends to Polar, but webhook payloads follow the endpoint's own setting.
 
 Two settings in the Polar dashboard belong to this setup: turn **Enable subscription
 plan changes** off under **Settings → Customer Portal**, and set the proration

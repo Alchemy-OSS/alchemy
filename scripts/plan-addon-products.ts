@@ -19,6 +19,10 @@
  * Exits 1 when a price differs, 2 on a usage or API error.
  */
 
+import {
+	POLAR_API_VERSION,
+	POLAR_VERSION_HEADER,
+} from "../packages/auth/src/lib/polar-version";
 import { zoneLocation } from "../packages/shared/src/location-prices";
 import {
 	EXTRA_MEMORY_PRODUCT_SLUG,
@@ -142,6 +146,7 @@ export function polarProductsApi(options: {
 	const headers = {
 		Authorization: `Bearer ${options.token}`,
 		"Content-Type": "application/json",
+		[POLAR_VERSION_HEADER]: POLAR_API_VERSION,
 	};
 	return {
 		async create(spec) {

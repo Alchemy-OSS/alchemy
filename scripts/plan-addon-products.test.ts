@@ -186,9 +186,19 @@ const PAGE_ONE = {
 
 describe("polarProductsApi", () => {
 	test("lists every page and creates a seat-based monthly product", async () => {
-		const calls: { body?: string; method?: string; url: string }[] = [];
+		const calls: {
+			body?: string;
+			headers?: Record<string, string>;
+			method?: string;
+			url: string;
+		}[] = [];
 		const fetcher: FetchLike = (url, init) => {
-			calls.push({ body: init?.body, method: init?.method, url });
+			calls.push({
+				body: init?.body,
+				headers: init?.headers,
+				method: init?.method,
+				url,
+			});
 			let body: unknown = { id: "prod_new" };
 			if (url.includes("page=1")) {
 				body = PAGE_ONE;
@@ -214,6 +224,12 @@ describe("polarProductsApi", () => {
 		const sent = JSON.parse(calls.at(-1)?.body ?? "{}");
 		expect(calls.at(-1)?.method).toBe("POST");
 		expect(sent.recurring_interval).toBe("month");
+		// The two reads and the create ask for the pinned Polar API version.
+		expect(calls.map((call) => call.headers?.["Polar-Version"])).toEqual([
+			"2026-10",
+			"2026-10",
+			"2026-10",
+		]);
 		expect(sent.metadata.alchemyKey).toBe("plan-addon:extra-server:spark:eu");
 		expect(sent.prices[0].amount_type).toBe("seat_based");
 		expect(sent.prices[0].tax_behavior).toBe("exclusive");
