@@ -362,9 +362,10 @@ export const COMPARE_FEATURES: readonly CompareFeature[] = [
 export function compareFeatures(hourly: boolean): readonly CompareFeature[] {
 	return hourly
 		? COMPARE_FEATURES
-		: COMPARE_FEATURES.map((feature): CompareFeature =>
-				feature.label === PAY_BY_THE_HOUR
-					? { ...feature, alchemy: "no" }
-					: feature
+		: COMPARE_FEATURES.map(
+				(feature): CompareFeature =>
+					feature.label === PAY_BY_THE_HOUR
+						? { ...feature, alchemy: "no" }
+						: feature
 			);
 }

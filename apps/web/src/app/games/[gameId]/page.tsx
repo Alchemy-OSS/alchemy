@@ -24,11 +24,7 @@ import { firstBootText } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { loadLivePrices } from "@/lib/live-prices";
 import { withoutJavaCardVariables } from "@/lib/panel/java-runtime";
-import {
-	isRecommendedPlan,
-	plansOnSale,
-	showsHourly,
-} from "@/lib/plans-view";
+import { isRecommendedPlan, plansOnSale, showsHourly } from "@/lib/plans-view";
 import { routes } from "@/lib/routes";
 import { gameFaq } from "@/lib/seo/faq";
 import { faqPageJsonLd, gameBreadcrumbs, gameJsonLd } from "@/lib/seo/json-ld";

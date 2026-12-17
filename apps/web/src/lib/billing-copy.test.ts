@@ -16,6 +16,8 @@ const HOURLY =
 	/by the hour|per hour|started hour|running hour|hours you play|hours people play|usage billing|sleeping rate|\/h\b/i;
 
 /** Every billing word of the home and pricing pages, in one mode. */
+const PER_MONTH_END = /\/mo$/;
+
 function allCopy(hourly: boolean): string[] {
 	const sleep = homeSleepPillar(hourly);
 	return [
@@ -51,7 +53,7 @@ describe("billing words", () => {
 			expect(text).not.toMatch(HOURLY);
 		}
 		expect(pricingIntro(false)).toContain("monthly");
-		expect(staticIpPriceText(false)).toMatch(/\/mo$/);
+		expect(staticIpPriceText(false)).toMatch(PER_MONTH_END);
 	});
 
 	test("usage billing keeps the hourly words", () => {

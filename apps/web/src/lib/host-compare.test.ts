@@ -12,6 +12,8 @@ import {
 	USD_PER_EUR,
 } from "./host-compare";
 
+const ANY_HOUR = /hour/i;
+
 const PLAN = { asleepHourlyCents: 0.3, hourlyCents: 1.9, monthlyCents: 999 };
 const HOURS = 730;
 const MINIMUM = 300;
@@ -104,7 +106,7 @@ describe("monthly plans only (the hosted service)", () => {
 			expect(month).toMatchObject({ cents: 999, mode: "monthly" });
 			const maths = alchemyMaths(PLAN, month, MINIMUM, false);
 			expect(maths).toBe("a flat $9.99 a month, however much you play.");
-			expect(maths).not.toMatch(/hour/i);
+			expect(maths).not.toMatch(ANY_HOUR);
 		}
 		const alchemy = compareRows(
 			alchemyMonthly(PLAN, 3, HOURS, MINIMUM, false),

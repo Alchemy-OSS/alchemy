@@ -20,6 +20,8 @@ import {
 	rootOgCard,
 } from "./og";
 
+const ANY_HOUR = /hour/i;
+
 const THEME_DIR = join(
 	import.meta.dir,
 	"../../components/marketing/game-theme"
@@ -118,8 +120,8 @@ describe("root and pricing cards", () => {
 			"monthly or by the running hour"
 		);
 		const monthly = pricingOgCard(SELLABLE_PLAN_LIST, false).footer;
-		expect(monthly).not.toMatch(/hour/i);
-		expect(monthly).toContain("/mo");
+		expect(monthly).not.toMatch(ANY_HOUR);
+		expect(monthly).toContain("a month");
 	});
 
 	test("pricing counts the plans on sale", () => {

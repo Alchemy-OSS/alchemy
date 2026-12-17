@@ -24,6 +24,9 @@ import {
 
 const FORBIDDEN = /trial|free tier|try (it )?free|for free/i;
 
+const ANY_HOUR = /hour/i;
+const HOURLY_PROMISE = /by the hour|running hour/i;
+
 const allPages = (): PageSeo[] => [
 	homeSeo(),
 	pricingSeo(),
@@ -126,10 +129,10 @@ describe("prices come from the plan table", () => {
 		const hourly = pricingSeo(SELLABLE_PLAN_LIST, GAME_LIST, true);
 		expect(hourly.description).toContain("or pay by the running hour");
 		const monthly = pricingSeo(SELLABLE_PLAN_LIST, GAME_LIST, false);
-		expect(monthly.description).not.toMatch(/hour/i);
+		expect(monthly.description).not.toMatch(ANY_HOUR);
 		expect(monthly.description).toContain("Flat monthly plans");
 		for (const page of [homeSeo(), ...GAME_LIST.map((game) => gameSeo(game))]) {
-			expect(page.description).not.toMatch(/by the hour|running hour/i);
+			expect(page.description).not.toMatch(HOURLY_PROMISE);
 		}
 	});
 
