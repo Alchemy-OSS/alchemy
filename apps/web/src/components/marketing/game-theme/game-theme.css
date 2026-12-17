@@ -206,6 +206,17 @@ html.dark:has([data-game-page="tf2"]),
 	}
 }
 
+/* The scenes are drawn at 1600 x 440 and fill the width. On a wider screen the
+   band grows with them; a fixed height would cut off their top. */
+@media (width >= 100rem) {
+	.game-scene-size {
+		height: 27.5vw;
+	}
+	.game-hero-copy {
+		padding-bottom: min(20.625vw, 33rem);
+	}
+}
+
 /* The closing band repeats the scene, lower and mirrored. */
 .game-outro {
 	position: relative;
