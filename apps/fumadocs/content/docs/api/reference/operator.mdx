@@ -1,6 +1,6 @@
 ---
 title: Operator
-description: 'All 17 Operator routes of the Alchemy API: auth, permissions,
+description: 'All 19 Operator routes of the Alchemy API: auth, permissions,
   parameters, schemas and a request playground.'
 full: true
 _openapi:
@@ -56,6 +56,14 @@ _openapi:
       title: Create a complimentary server (no checkout, no billing, no plan limits)
       url: '#create-a-complimentary-server-no-checkout-no-billing-no-plan-limits'
     - depth: 2
+      title: Adopt a machine that already runs a game (never billed or deleted; the
+        agent token is shown once)
+      url: '#adopt-a-machine-that-already-runs-a-game-never-billed-or-deleted-the-agent-token-is-shown-once'
+    - depth: 2
+      title: 'Detach an adopted server: revoke its agent token and forget it, leaving
+        the machine as it is'
+      url: '#detach-an-adopted-server-revoke-its-agent-token-and-forget-it-leaving-the-machine-as-it-is'
+    - depth: 2
       title: Accounts with an unpaid invoice
       url: '#accounts-with-an-unpaid-invoice'
     - depth: 2
@@ -97,6 +105,12 @@ _openapi:
         id: providers-regions-and-sizes-a-complimentary-server-can-be-created-in
       - content: Create a complimentary server (no checkout, no billing, no plan limits)
         id: create-a-complimentary-server-no-checkout-no-billing-no-plan-limits
+      - content: Adopt a machine that already runs a game (never billed or deleted; the
+          agent token is shown once)
+        id: adopt-a-machine-that-already-runs-a-game-never-billed-or-deleted-the-agent-token-is-shown-once
+      - content: 'Detach an adopted server: revoke its agent token and forget it,
+          leaving the machine as it is'
+        id: detach-an-adopted-server-revoke-its-agent-token-and-forget-it-leaving-the-machine-as-it-is
       - content: Accounts with an unpaid invoice
         id: accounts-with-an-unpaid-invoice
       - content: Clear an account's unpaid mark, with a reason for the audit log, once
@@ -136,6 +150,10 @@ _openapi:
           `createServers` in its scope. Added in API v7.
         heading: create-a-complimentary-server-no-checkout-no-billing-no-plan-limits
       - content: Operator session only (`ADMIN_EMAILS`). Added in API v7.
+        heading: adopt-a-machine-that-already-runs-a-game-never-billed-or-deleted-the-agent-token-is-shown-once
+      - content: Operator session only (`ADMIN_EMAILS`). Added in API v7.
+        heading: detach-an-adopted-server-revoke-its-agent-token-and-forget-it-leaving-the-machine-as-it-is
+      - content: Operator session only (`ADMIN_EMAILS`). Added in API v7.
         heading: accounts-with-an-unpaid-invoice
       - content: Operator session only (`ADMIN_EMAILS`). Added in API v7.
         heading: clear-an-accounts-unpaid-mark-with-a-reason-for-the-audit-log-once-its-invoice-can-no-longer-be-paid
@@ -148,7 +166,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/admin/fleet","method":"get"},{"path":"/api/admin/fleet/redeploy","method":"post"},{"path":"/api/admin/fleet/rollouts/{rolloutId}/halt","method":"post"},{"path":"/api/admin/fleet/rollouts/{rolloutId}/resume","method":"post"},{"path":"/api/admin/fleet/rollouts/{rolloutId}/cancel","method":"post"},{"path":"/api/admin/waitlist","method":"get"},{"path":"/api/admin/capacity","method":"get"},{"path":"/api/admin/servers/{serverId}/quarantine","method":"post"},{"path":"/api/admin/servers/{serverId}/quarantine","method":"delete"},{"path":"/api/admin/xpromo/clicks","method":"get"},{"path":"/api/admin/price-watch","method":"get"},{"path":"/api/admin/price-watch/run","method":"post"},{"path":"/api/admin/price-watch/accept","method":"post"},{"path":"/api/admin/servers/options","method":"get"},{"path":"/api/admin/servers","method":"post"},{"path":"/api/admin/unpaid-accounts","method":"get"},{"path":"/api/admin/unpaid-accounts/{userId}/clear","method":"post"}]} showTitle showDescription />
+      <OpenAPIPage document="alchemy" webhooks={[]} operations={[{"path":"/api/admin/fleet","method":"get"},{"path":"/api/admin/fleet/redeploy","method":"post"},{"path":"/api/admin/fleet/rollouts/{rolloutId}/halt","method":"post"},{"path":"/api/admin/fleet/rollouts/{rolloutId}/resume","method":"post"},{"path":"/api/admin/fleet/rollouts/{rolloutId}/cancel","method":"post"},{"path":"/api/admin/waitlist","method":"get"},{"path":"/api/admin/capacity","method":"get"},{"path":"/api/admin/servers/{serverId}/quarantine","method":"post"},{"path":"/api/admin/servers/{serverId}/quarantine","method":"delete"},{"path":"/api/admin/xpromo/clicks","method":"get"},{"path":"/api/admin/price-watch","method":"get"},{"path":"/api/admin/price-watch/run","method":"post"},{"path":"/api/admin/price-watch/accept","method":"post"},{"path":"/api/admin/servers/options","method":"get"},{"path":"/api/admin/servers","method":"post"},{"path":"/api/admin/servers/adopt","method":"post"},{"path":"/api/admin/servers/{serverId}/detach","method":"post"},{"path":"/api/admin/unpaid-accounts","method":"get"},{"path":"/api/admin/unpaid-accounts/{userId}/clear","method":"post"}]} showTitle showDescription />
     </>
   );
 }
