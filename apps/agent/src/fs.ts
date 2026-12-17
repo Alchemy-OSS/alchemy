@@ -18,7 +18,7 @@ import type {
 import type { Owner } from "./owner";
 import {
 	assertNotRoot,
-	INTERNAL_MARKERS,
+	hiddenMarkers,
 	isWithin,
 	resolveSafePath,
 	type SafePath,
@@ -114,7 +114,7 @@ export class FileManager {
 		return this.wrap(async () => {
 			const dir = await this.resolve(rel);
 			const entries = await runFsRead<FileEntry[]>(this.owner(), {
-				hide: [...INTERNAL_MARKERS],
+				hide: hiddenMarkers(),
 				max: MAX_LIST_ENTRIES,
 				op: "list",
 				path: dir.abs,

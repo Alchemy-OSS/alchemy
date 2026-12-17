@@ -4,6 +4,7 @@ import { AgentError, isErrno } from "./errors";
 
 const MAX_PATH_LENGTH = 4096;
 const WINDOWS_DRIVE = /^[a-zA-Z]:[\\/]/;
+const PATH_SEPARATORS = /[\\/]/;
 /** Name fragments of agent-internal temp files hidden from listings. */
 export const INTERNAL_MARKERS = [
 	".alchemy-upload-",
@@ -11,6 +12,43 @@ export const INTERNAL_MARKERS = [
 	".alchemy-extract-",
 	".alchemy-import-",
 ] as const;
+
+/**
+ * Name fragments of files that hold keys or passwords on an adopted server
+ * (`AGENT_HIDDEN_NAMES`): never listed, read, written, searched, archived
+ * or backed up. Set once at agent start.
+ */
+let hiddenNames: readonly string[] = [];
+
+export function setHiddenNames(names: readonly string[]): void {
+	hiddenNames = names.filter((name) => name.length > 0);
+}
+
+/** The configured hidden name fragments (without the agent's temp files). */
+export function configuredHiddenNames(): readonly string[] {
+	return hiddenNames;
+}
+
+/** Every name fragment listings, search, archives and backups leave out. */
+export function hiddenMarkers(): string[] {
+	return [...INTERNAL_MARKERS, ...hiddenNames];
+}
+
+/** True when a component of `path` holds a hidden name fragment. */
+export function isHiddenPath(path: string): boolean {
+	return (
+		hiddenNames.length > 0 &&
+		path
+			.split(PATH_SEPARATORS)
+			.some((part) => hiddenNames.some((name) => part.includes(name)))
+	);
+}
+
+function assertNotHidden(abs: string, root: string): void {
+	if (isHiddenPath(abs.slice(root.length))) {
+		throw new AgentError("not_found", "No such file or directory");
+	}
+}
 
 export interface SafePath {
 	/** Absolute host path. */
@@ -91,6 +129,7 @@ export async function resolveSafePath(
 	const segments = normalizeRelative(rel);
 	const realRoot = await realpath(root);
 	const normalized = segments.join("/");
+	assertNotHidden(`/${normalized}`, "");
 	if (segments.length === 0) {
 		return { abs: realRoot, rel: "" };
 	}
@@ -134,6 +173,8 @@ export async function resolveSafePath(
 			"Path resolves outside the data directory"
 		);
 	}
+	// Also after symlinks: a link must not lead to a hidden file.
+	assertNotHidden(abs, realRoot);
 	return { abs, rel: normalized };
 }
 

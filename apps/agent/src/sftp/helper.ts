@@ -2,7 +2,7 @@ import type { Subprocess } from "bun";
 import { createLogger } from "../log";
 import { dropsTo } from "../owned";
 import type { Owner } from "../owner";
-import { INTERNAL_MARKERS } from "../paths";
+import { hiddenMarkers } from "../paths";
 import type { HelperInit, HelperRequest, HelperResult } from "./helper-types";
 import { sftpWorker } from "./worker";
 
@@ -138,7 +138,7 @@ export class SftpFsHelper {
 		const identity = dropsTo(options.owner) ? options.owner : null;
 		const helper = new SftpFsHelper({
 			gid: identity?.gid ?? null,
-			hide: [...INTERNAL_MARKERS],
+			hide: hiddenMarkers(),
 			maxHandles: SFTP_MAX_HANDLES,
 			readdirBatch: SFTP_READDIR_BATCH,
 			root: options.root,

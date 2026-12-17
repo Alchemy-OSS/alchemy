@@ -4,6 +4,10 @@ import { AGENT_VERSION } from "./version";
 
 const HTTP_URL = /^https?:\/\//i;
 const TRAILING_SLASHES = /\/+$/;
+/** Plain file name fragments only: they become find, tar and zip patterns. */
+const HIDDEN_NAMES = /^[A-Za-z0-9._,\s-]*$/;
+/** A plain unit name: no options, paths or globs reach systemctl. */
+const SYSTEMD_UNIT = /^[A-Za-z0-9][A-Za-z0-9@._-]{0,200}$/;
 
 const BooleanFlag = z
 	.enum(["true", "false", "1", "0"])
@@ -25,6 +29,15 @@ const EnvObject = z.object({
 		}),
 	AGENT_DATA_DIR: z.string().min(1).default("/mnt/gamevol/data"),
 	/**
+	 * Comma separated name fragments the file manager, search, archives and
+	 * backups never show or read (files that hold keys or passwords), on top
+	 * of the agent's own temp files.
+	 */
+	AGENT_HIDDEN_NAMES: z
+		.string()
+		.regex(HIDDEN_NAMES, "must be file name fragments separated by commas")
+		.optional(),
+	/**
 	 * v5 e2e seam: write the game's host pid to this file while it runs.
 	 * Refused when `NODE_ENV=production`.
 	 */
@@ -36,6 +49,11 @@ const EnvObject = z.object({
 		.default("http://169.254.169.254/hetzner/v1/metadata"),
 	AGENT_PROCESS_COMMAND: z.string().optional(),
 	/**
+	 * Address the player and stats queries use (default 127.0.0.1). Source
+	 * games bound to a public address do not answer on loopback.
+	 */
+	AGENT_QUERY_HOST: z.string().min(1).optional(),
+	/**
 	 * v3 H5 production flag: only run images pinned by digest
 	 * (`repo@sha256:…`) and never fall back to a cached tag.
 	 */
@@ -45,7 +63,7 @@ const EnvObject = z.object({
 	 * which runs only the node's workload (./node/node-agent.ts).
 	 */
 	AGENT_ROLE: z.enum(["game", "node"]).default("game"),
-	AGENT_RUNTIME: z.enum(["docker", "process"]).default("docker"),
+	AGENT_RUNTIME: z.enum(["docker", "process", "systemd"]).default("docker"),
 	AGENT_SERVER_ID: z.string().min(1),
 	/**
 	 * v4 F9: directory of the SFTP host key (default: the state dir; the
@@ -60,6 +78,13 @@ const EnvObject = z.object({
 		.min(100)
 		.max(600_000)
 		.default(5000),
+	/**
+	 * systemd runtime: a FIFO the unit reads as its stdin (StandardInput=file:),
+	 * kept open by a separate unit. Without it the console is read-only.
+	 */
+	AGENT_SYSTEMD_CONSOLE: z.string().min(1).optional(),
+	/** systemd runtime: the existing unit that runs the game (an adopted server). */
+	AGENT_SYSTEMD_UNIT: z.string().min(1).optional(),
 	AGENT_TOKEN: z.string().min(8),
 });
 
@@ -75,13 +100,24 @@ export const AGENT_ENV_KEYS: readonly string[] = [
 	...EXTRA_ENV_KEYS,
 ];
 
-const EnvSchema = EnvObject.refine(
+const ProcessEnvSchema = EnvObject.refine(
 	(env) =>
 		env.AGENT_RUNTIME !== "process" ||
 		(env.AGENT_PROCESS_COMMAND ?? "").trim().length > 0,
 	{
 		message: 'AGENT_PROCESS_COMMAND is required when AGENT_RUNTIME="process"',
 		path: ["AGENT_PROCESS_COMMAND"],
+	}
+);
+
+const EnvSchema = ProcessEnvSchema.refine(
+	(env) =>
+		env.AGENT_RUNTIME !== "systemd" ||
+		SYSTEMD_UNIT.test(env.AGENT_SYSTEMD_UNIT ?? ""),
+	{
+		message:
+			'AGENT_SYSTEMD_UNIT must name a unit (like "game.service") when AGENT_RUNTIME="systemd"',
+		path: ["AGENT_SYSTEMD_UNIT"],
 	}
 );
 
@@ -97,22 +133,30 @@ export interface AgentConfigShape {
 	dataDir: string;
 	/** Absolute path of the e2e `game.pid` file (v5 seam), or null. */
 	e2ePidFile: string | null;
+	/** Name fragments hidden from files, search, archives and backups. */
+	hiddenNames: string[];
 	logLevel: "debug" | "info" | "warn" | "error";
 	/** Hetzner metadata base URL, or null to skip public IP discovery. */
 	metadataUrl: string | null;
 	/** Shell command for the "process" runtime (null for docker). */
 	processCommand: string | null;
+	/** Host for player and stats queries, or null for 127.0.0.1. */
+	queryHost: string | null;
 	/** Refuse images that are not pinned by digest (v3 H5, production). */
 	requireImageDigest: boolean;
 	/** `node`: the agent of a Ryu node (workload only); `game`: a game server's. */
 	role: "game" | "node";
-	runtime: "docker" | "process";
+	runtime: "docker" | "process" | "systemd";
 	serverId: string;
 	/** Absolute directory of the SFTP host key (v4 F9). */
 	sftpHostKeyDir: string;
 	/** Absolute directory for persisted agent state (last config, desired power state). */
 	stateDir: string;
 	statsIntervalMs: number;
+	/** systemd runtime: the console FIFO, or null (read-only console). */
+	systemdConsole: string | null;
+	/** systemd runtime: the unit the agent follows, or null. */
+	systemdUnit: string | null;
 	token: string;
 }
 
@@ -154,12 +198,17 @@ export function parseAgentConfig(
 		controlPlaneUrl: e.AGENT_CONTROL_PLANE_URL.replace(TRAILING_SLASHES, ""),
 		dataDir,
 		e2ePidFile: e.AGENT_E2E_PID_FILE ? resolve(e.AGENT_E2E_PID_FILE) : null,
+		hiddenNames: (e.AGENT_HIDDEN_NAMES ?? "")
+			.split(",")
+			.map((name) => name.trim())
+			.filter((name) => name.length > 0),
 		logLevel: e.AGENT_LOG_LEVEL,
 		metadataUrl:
 			e.AGENT_METADATA_URL === ""
 				? null
 				: e.AGENT_METADATA_URL.replace(TRAILING_SLASHES, ""),
 		processCommand: e.AGENT_PROCESS_COMMAND?.trim() || null,
+		queryHost: e.AGENT_QUERY_HOST ?? null,
 		requireImageDigest: e.AGENT_REQUIRE_IMAGE_DIGEST,
 		role: e.AGENT_ROLE,
 		runtime: e.AGENT_RUNTIME,
@@ -167,6 +216,10 @@ export function parseAgentConfig(
 		sftpHostKeyDir,
 		stateDir,
 		statsIntervalMs: e.AGENT_STATS_INTERVAL_MS,
+		systemdConsole: e.AGENT_SYSTEMD_CONSOLE
+			? resolve(e.AGENT_SYSTEMD_CONSOLE)
+			: null,
+		systemdUnit: e.AGENT_SYSTEMD_UNIT ?? null,
 		token: e.AGENT_TOKEN,
 	};
 }

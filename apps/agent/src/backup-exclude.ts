@@ -7,6 +7,7 @@ import {
 	type ExcludeDecision,
 } from "@alchemy/shared/backup-exclude";
 import { createLogger } from "./log";
+import { configuredHiddenNames } from "./paths";
 
 const log = createLogger("backup-exclude");
 
@@ -21,6 +22,24 @@ export const EXCLUDE_FILE = ".backup-exclude";
 const WORLD_MARKERS = ["level.dat", "region", "DIM-1", "DIM1", "db"] as const;
 /** Bedrock keeps its worlds one level down. */
 const BEDROCK_WORLDS_DIR = "worlds";
+
+/**
+ * `settings` plus the files that hold keys or passwords on an adopted server
+ * (`AGENT_HIDDEN_NAMES`): never archived, and kept in place by a restore.
+ */
+export function withHiddenPatterns(
+	settings: BackupExcludeSettings
+): BackupExcludeSettings {
+	const names = configuredHiddenNames();
+	if (names.length === 0) {
+		return settings;
+	}
+	const hidden = names.map((name) => `*${name}*`);
+	return {
+		...settings,
+		patterns: [...new Set([...settings.patterns, ...hidden])],
+	};
+}
 
 /** The stored list; null when the file does not exist yet. A broken file reads as empty. */
 export async function readExcludeSettings(

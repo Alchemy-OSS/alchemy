@@ -32,7 +32,7 @@ export interface EgressCheckOptions {
 	root?: boolean;
 	/** Runs a command; throws when the binary is missing. Injected for tests. */
 	run?: CommandRunner;
-	runtime: "docker" | "process";
+	runtime: "docker" | "process" | "systemd";
 }
 
 const defaultRun: CommandRunner = (args) =>

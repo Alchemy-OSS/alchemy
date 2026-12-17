@@ -154,7 +154,7 @@ export interface HostShutdownOptions {
 	/** Runs a command (default {@link exec}). Injected for tests. */
 	run?: CommandRunner;
 	/** Only the docker runtime (production VMs) unmounts the data volume. */
-	runtime: "docker" | "process";
+	runtime: "docker" | "process" | "systemd";
 	sleep?: (ms: number) => Promise<void>;
 	/** Stop the game gracefully; resolves to whether it was running. */
 	stopGame: () => Promise<boolean>;
@@ -264,6 +264,10 @@ export class HostShutdown {
 		reason: PrepareShutdownReason;
 		unmount: boolean;
 	}): Promise<PrepareShutdownResult> {
+		if (this.options.runtime === "systemd") {
+			// An adopted server's host belongs to its operator (#55).
+			throw new AgentError("unsupported", "Adopted servers keep their host");
+		}
 		const startedAt = Date.now();
 		if (!this.shuttingDown) {
 			this.shuttingDown = true;

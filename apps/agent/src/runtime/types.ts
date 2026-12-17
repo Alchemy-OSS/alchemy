@@ -12,6 +12,16 @@ export interface GameHandle {
 	/** Host pid of the game (process runtime only). */
 	readonly pid: number | null;
 	/**
+	 * systemd runtime: stop following the unit and leave the game running
+	 * (the agent shuts down; the operator's unit is not the agent's to stop).
+	 */
+	release?: () => void;
+	/**
+	 * systemd runtime: the unit was stopped cleanly from outside the agent
+	 * (its owner ran `systemctl stop`), so the exit is not a crash.
+	 */
+	stoppedOutside?: () => boolean;
+	/**
 	 * Polite OS-level stop: SIGTERM (process) / `docker stop -t <grace>`
 	 * (docker), then a kill once `graceSeconds` passed (default: the stop
 	 * grace of the config the game was launched with, 10 when it has none).
@@ -20,6 +30,13 @@ export interface GameHandle {
 	/** Write one line to the game's stdin. */
 	write: (line: string) => Promise<void>;
 }
+
+/**
+ * docker: the game container Alchemy creates. process: a child process.
+ * systemd: an existing systemd unit the agent follows ("adopted" servers);
+ * the unit keeps owning restarts, installs and updates.
+ */
+export type RuntimeKind = "docker" | "process" | "systemd";
 
 export interface RuntimeUsage {
 	cpuPercent: number;
@@ -64,7 +81,7 @@ export interface RuntimeDriver {
 		onProgress: ProgressSink,
 		signal: AbortSignal
 	) => Promise<void>;
-	readonly kind: "docker" | "process";
+	readonly kind: RuntimeKind;
 	/** Launch the game (recreating the container when the config changed). */
 	launch: (config: GameRuntimeConfig, onLine: LineSink) => Promise<GameHandle>;
 	/** Remove the container / cached install so the next launch starts fresh. */

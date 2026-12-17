@@ -1,6 +1,3 @@
-import { mkdir, readdir, rm } from "node:fs/promises";
-import { join } from "node:path";
-import type { CrashReport } from "@alchemy/shared/crashes";
 import { getGame } from "@alchemy/shared/games";
 import type {
 	AgentEvent,
@@ -23,15 +20,17 @@ import {
 	loadPersistedState,
 	persistState,
 	removePidFile,
+	wipeDataDir,
 	writePidFile,
 } from "./game-files";
 import {
-	CRASH_RESTART_DELAY_MS,
-	STARTED_FALLBACK_MS,
-	STOP_COMMAND_TIMEOUT_MS,
-	stopCommandWaitMs,
-	TERMINATE_MARGIN_MS,
-} from "./game-timing";
+	type ExclusiveOps,
+	type GameManagerOptions,
+	type GameTimings,
+	resolveGameTimings,
+	ZERO_USAGE,
+} from "./game-options";
+import { stopCommandWaitMs } from "./game-timing";
 import { createLogger } from "./log";
 import { sanitizeCommand } from "./runtime/env";
 import { stopTimeoutSecondsOf } from "./runtime/mounts";
@@ -43,38 +42,7 @@ const log = createLogger("game");
 
 type StateEvent = Extract<AgentEvent, { event: "state" }>;
 
-export interface GameManagerOptions {
-	/**
-	 * v7 P1 (feature `crash-report`): the crash report attached to the
-	 * `state` event on each transition to `crashed`. Must resolve (null when
-	 * there is none) within a bounded time; later state events wait for it
-	 * so the order is kept.
-	 */
-	crashReport?: () => Promise<CrashReport | null>;
-	dataDir: string;
-	driver: RuntimeDriver;
-	emit: (event: AgentEvent) => void;
-	/** Called whenever the runtime config is replaced (persisted, welcome, config.apply). */
-	onConfig?: (config: GameRuntimeConfig | null) => void;
-	/**
-	 * v5 e2e seam (`AGENT_E2E_PID_FILE`): write the game's host pid here
-	 * while it runs, so a test can kill it to simulate a crash.
-	 */
-	pidFile?: string | null;
-	stateDir: string;
-	/** Overrides for tests. */
-	timings?: Partial<{
-		crashRestartDelayMs: number;
-		startedFallbackMs: number;
-		stopCommandTimeoutMs: number;
-		terminateMarginMs: number;
-	}>;
-}
-
-export interface ExclusiveOps {
-	start: () => Promise<void>;
-	stop: () => Promise<void>;
-}
+export type { ExclusiveOps, GameManagerOptions } from "./game-options";
 
 /** Supervises the game: power state machine, console, crash restarts, persisted config. */
 export class GameManager {
@@ -82,9 +50,7 @@ export class GameManager {
 	private readonly options: GameManagerOptions;
 	private readonly driver: RuntimeDriver;
 	private readonly lock = new Mutex();
-	private readonly timings: Required<
-		NonNullable<GameManagerOptions["timings"]>
-	>;
+	private readonly timings: GameTimings;
 	private _state: PowerState = "stopped";
 	private _config: GameRuntimeConfig | null = null;
 	private desiredRunning: boolean | null = null;
@@ -113,16 +79,7 @@ export class GameManager {
 	constructor(options: GameManagerOptions) {
 		this.options = options;
 		this.driver = options.driver;
-		this.timings = {
-			crashRestartDelayMs:
-				options.timings?.crashRestartDelayMs ?? CRASH_RESTART_DELAY_MS,
-			startedFallbackMs:
-				options.timings?.startedFallbackMs ?? STARTED_FALLBACK_MS,
-			stopCommandTimeoutMs:
-				options.timings?.stopCommandTimeoutMs ?? STOP_COMMAND_TIMEOUT_MS,
-			terminateMarginMs:
-				options.timings?.terminateMarginMs ?? TERMINATE_MARGIN_MS,
-		};
+		this.timings = resolveGameTimings(options.timings);
 		this.console = new ConsoleBuffer((lines) =>
 			options.emit({ event: "console", lines })
 		);
@@ -138,6 +95,11 @@ export class GameManager {
 
 	get isRunning(): boolean {
 		return this.handle !== null;
+	}
+
+	/** #55: an adopted server; its operator's systemd unit owns the game. */
+	private get adopted(): boolean {
+		return this.driver.kind === "systemd";
 	}
 
 	/** A crash restart is scheduled. */
@@ -272,27 +234,46 @@ export class GameManager {
 	/** Load persisted state, re-attach to a surviving game, or autostart. */
 	async init(): Promise<void> {
 		await this.loadPersisted();
-		if (this._config) {
-			const handle = await this.driver
-				.attach(this._config, (line) => this.onLine(line))
-				.catch((error: unknown) => {
-					log.warn("attach failed", error);
-					return null;
-				});
-			if (handle) {
-				this.adopt(handle);
-				this.startedAt = Date.now();
-				this.reachedRunning = true;
-				this.setState("running", "re-attached after agent restart");
-				return;
-			}
-			// F1: `startsPaused` is sent only while paused, so a saved config
-			// without it may predate a pause begun while this agent was offline.
-			// The autostart then waits for the first welcome (onWelcome).
-			if (this._config.startsPaused === false && this.shouldAutoStart()) {
-				this.start().catch((error) => log.error("autostart failed", error));
-			}
+		if (!this._config || (await this.reattach()) || this.adopted) {
+			return;
 		}
+		// F1: `startsPaused` is sent only while paused, so a saved config
+		// without it may predate a pause begun while this agent was offline.
+		// The autostart then waits for the first welcome (onWelcome).
+		if (this._config.startsPaused === false && this.shouldAutoStart()) {
+			this.start().catch((error) => log.error("autostart failed", error));
+		}
+	}
+
+	/**
+	 * Follow a game that is already running: after an agent restart, or
+	 * (#55) when an adopted unit was started outside Alchemy. Skipped while
+	 * a power operation runs. Resolves whether it re-attached.
+	 */
+	async reattach(): Promise<boolean> {
+		const config = this._config;
+		const busy = this.lock.locked || this.shuttingDown || this.hostShutdown;
+		if (!config || busy || this.handle) {
+			return false;
+		}
+		return await this.lock.run(async () => {
+			const handle = this.handle
+				? null
+				: await this.driver
+						.attach(config, (line) => this.onLine(line))
+						.catch((error: unknown) => {
+							log.warn("attach failed", error);
+							return null;
+						});
+			if (!handle) {
+				return false;
+			}
+			this.adopt(handle);
+			this.startedAt = Date.now();
+			this.reachedRunning = true;
+			this.setState("running", "re-attached to the running game");
+			return true;
+		});
 	}
 
 	/** Called for every `welcome` from the control plane. */
@@ -301,6 +282,11 @@ export class GameManager {
 			this.setConfig(config);
 			await this.persist();
 		});
+		if (this.adopted) {
+			// #55: follow the operator's unit; never start it on our own.
+			await this.reattach();
+			return;
+		}
 		if (
 			!(
 				this.handle ||
@@ -369,7 +355,12 @@ export class GameManager {
 		}
 		this.console.flush();
 		removePidFile(this.options.pidFile);
-		if (this.expectingExit || this.shuttingDown || this.hostShutdown) {
+		if (
+			this.expectingExit ||
+			this.shuttingDown ||
+			this.hostShutdown ||
+			handle.stoppedOutside?.()
+		) {
 			this.expectingExit = false;
 			this.systemLine("Server stopped.");
 			this.setState("stopped");
@@ -389,6 +380,9 @@ export class GameManager {
 		const reason = `Game exited unexpectedly (exit code ${code ?? "unknown"})`;
 		this.systemLine(reason);
 		this.setState("crashed", reason);
+		if (this.adopted) {
+			return; // #55: the operator's unit restarts itself (its Restart=).
+		}
 		if (this.startsPaused) {
 			this.systemLine(`${STARTS_PAUSED_MESSAGE}; not restarting.`);
 			return;
@@ -578,6 +572,7 @@ export class GameManager {
 		decide: (outcome: "restarting" | "restart_limit") => void
 	): Promise<boolean> {
 		const idle = !(
+			this.adopted ||
 			this.lock.locked ||
 			this.shuttingDown ||
 			this.hostShutdown ||
@@ -662,7 +657,7 @@ export class GameManager {
 		await this.lock.run(async () => {
 			this.setConfig(config);
 			await this.persist();
-			if (restart && this.handle && !config.startsPaused) {
+			if (restart && this.handle && !(config.startsPaused || this.adopted)) {
 				this.systemLine("Configuration changed; restarting...");
 				await this.doStop();
 				await this.doStart();
@@ -671,6 +666,12 @@ export class GameManager {
 	}
 
 	async reinstall(wipeData: boolean): Promise<void> {
+		if (this.adopted) {
+			throw new AgentError(
+				"unsupported",
+				"Adopted servers are never reinstalled"
+			);
+		}
 		this.installAbort?.abort();
 		await this.lock.run(async () => {
 			if (!this._config) {
@@ -680,13 +681,7 @@ export class GameManager {
 			this.systemLine("Reinstalling server...");
 			await this.driver.remove();
 			if (wipeData) {
-				await mkdir(this.options.dataDir, { recursive: true });
-				for (const name of await readdir(this.options.dataDir)) {
-					await rm(join(this.options.dataDir, name), {
-						force: true,
-						recursive: true,
-					});
-				}
+				await wipeDataDir(this.options.dataDir);
 				this.systemLine("Data directory wiped.");
 			}
 			this.markUserIntent(true);
@@ -703,11 +698,7 @@ export class GameManager {
 	}
 
 	async usage(): Promise<RuntimeUsage> {
-		const usage = await this.driver.usage(this.handle).catch(() => ({
-			cpuPercent: 0,
-			memoryBytes: 0,
-			memoryLimitBytes: 0,
-		}));
+		const usage = await this.driver.usage(this.handle).catch(() => ZERO_USAGE);
 		const limit = (this._config?.memoryLimitMb ?? 0) * 1024 * 1024;
 		return { ...usage, memoryLimitBytes: limit || usage.memoryLimitBytes };
 	}
@@ -742,7 +733,14 @@ export class GameManager {
 		this.cancelPendingRestart();
 		this.installAbort?.abort();
 		await this.lock.run(async () => {
-			await this.doStop();
+			const release = this.handle?.release;
+			if (release) {
+				// #55: an adopted unit keeps running without the agent.
+				this.handle = null;
+				release();
+			} else {
+				await this.doStop();
+			}
 			this.shuttingDown = true;
 		});
 		this.console.flush();

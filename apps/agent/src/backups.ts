@@ -22,12 +22,10 @@ import {
 	isBackupExcludeEmpty,
 	mergeBackupExclude,
 } from "@alchemy/shared/backup-exclude";
-import type {
-	BackupFetchParamsSchema,
-	BackupUploadParamsSchema,
-	BackupUploadResult,
-} from "@alchemy/shared/backups-offsite";
 import {
+	type BackupFetchParamsSchema,
+	type BackupUploadParamsSchema,
+	type BackupUploadResult,
 	planMultipartParts,
 	UPLOAD_PART_CONCURRENCY,
 } from "@alchemy/shared/backups-offsite";
@@ -48,6 +46,7 @@ import {
 	findWorldRoots,
 	planKeepBack,
 	readExcludeSettings,
+	withHiddenPatterns,
 	writeExcludeSettings,
 } from "./backup-exclude";
 import { type DiskUsage, diskUsageFrom } from "./disk";
@@ -487,10 +486,10 @@ export class BackupManager {
 		const cwd = this.options.dataDir;
 		// What backups leave out: literal folders are pruned in `find`, the
 		// rest is dropped from the listing before `tar` reads it.
-		const filter = isBackupExcludeEmpty(exclude)
+		const filter = isBackupExcludeEmpty(withHiddenPatterns(exclude))
 			? null
 			: new ExcludeStreamFilter(
-					new BackupExcludeMatcher(exclude, {
+					new BackupExcludeMatcher(withHiddenPatterns(exclude), {
 						worldRoots: await findWorldRoots(cwd),
 					})
 				);
@@ -957,9 +956,9 @@ export class BackupManager {
 		backupExclude: BackupExcludeSettings | undefined
 	): Promise<boolean> {
 		const current = await this.excludeSettings();
-		const settings = backupExclude
-			? mergeBackupExclude(backupExclude, current)
-			: current;
+		const settings = withHiddenPatterns(
+			backupExclude ? mergeBackupExclude(backupExclude, current) : current
+		);
 		if (isBackupExcludeEmpty(settings)) {
 			return true;
 		}

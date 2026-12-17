@@ -30,12 +30,10 @@ import { checkEgress, checkSnat, HealthReporter, readSnatIpv4 } from "./health";
 import { configureLog, createLogger, registerSecret } from "./log";
 import { discoverPublicIps } from "./metadata";
 import { parseOwner } from "./owner";
-import { isWithin } from "./paths";
+import { isWithin, setHiddenNames } from "./paths";
 import { PlayerTracker } from "./players";
 import { dispatchRpc } from "./rpc";
-import { DockerDriver } from "./runtime/docker";
-import { ProcessDriver } from "./runtime/process";
-import type { RuntimeDriver } from "./runtime/types";
+import { createDriver, runtimeFeatures } from "./runtime/create-driver";
 import { SftpServer } from "./sftp/server";
 import { HostShutdown } from "./shutdown";
 import { StatsCollector } from "./stats";
@@ -99,28 +97,11 @@ export function databasesRootDir(config: Pick<AgentConfig, "dataDir">): string {
 	return join(dirname(config.dataDir), "databases");
 }
 
-function createDriver(
-	config: AgentConfig,
-	hooks: { afterCreate: () => Promise<void> }
-): RuntimeDriver {
-	if (config.runtime === "process") {
-		return new ProcessDriver({
-			command: config.processCommand ?? "",
-			dataDir: config.dataDir,
-			stateDir: config.stateDir,
-		});
-	}
-	return new DockerDriver({
-		afterCreate: hooks.afterCreate,
-		dataDir: config.dataDir,
-		requireImageDigest: config.requireImageDigest,
-	});
-}
-
 /** Wire every subsystem together and connect the tunnel. */
 export async function startAgent(config: AgentConfig): Promise<Agent> {
 	configureLog(config.logLevel, config.serverId);
 	registerSecret(config.token);
+	setHiddenNames(config.hiddenNames);
 	await waitForVolume([config.dataDir, config.backupDir]);
 	await growDataVolume(config).catch((error) =>
 		log.warn("volume filesystem grow failed", error)
@@ -154,7 +135,8 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 	// Late-bound (v6 M1): no listener while the host is shutting down.
 	let hostShutdown: HostShutdown | null = null;
 	const applySftp = (runtime: GameRuntimeConfig["sftp"]) => {
-		if (hostShutdown?.active) {
+		// #55: an adopted server's host has no Alchemy SFTP listener.
+		if (hostShutdown?.active || config.runtime === "systemd") {
 			return Promise.resolve();
 		}
 		return (sftp?.apply(runtime) ?? Promise.resolve()).catch((error) =>
@@ -181,6 +163,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		config: () => game.config,
 		emit: (snapshot) => emit({ event: "players", players: snapshot }),
 		game,
+		queryHost: config.queryHost ?? undefined,
 		runtime: driver,
 	});
 	const owner = () => parseOwner(game.config?.fileOwner);
@@ -236,6 +219,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 				Date.now() - latest.fetchedAt < 2 * PLAYERS_POLL_INTERVAL_MS;
 			return fresh ? { max: latest.max, online: latest.online } : null;
 		},
+		queryHost: config.queryHost ?? undefined,
 	});
 	// Parity gap 5: "only if something changed" backup steps.
 	const backupChanges = new BackupChangeTracker({
@@ -290,7 +274,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 	});
 	const sftpAvailable = await sftpServer.init();
 	sftp = sftpServer;
-	const features = ADVERTISED_FEATURES.filter(
+	const features = runtimeFeatures(config.runtime, ADVERTISED_FEATURES).filter(
 		(feature) => feature !== "sftp" || sftpAvailable
 	);
 
@@ -455,6 +439,11 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 	players.start();
 	unresponsive.start();
 	uploads.startTempSweeper();
+	// #55: follow an adopted unit its operator starts outside Alchemy.
+	const reattach =
+		config.runtime === "systemd"
+			? setInterval(() => game.reattach().catch(() => false), 15_000)
+			: undefined;
 	log.info("agent started", {
 		dataDir: config.dataDir,
 		runtime: config.runtime,
@@ -474,6 +463,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		shutdown: () => {
 			shutdownPromise ??= (async () => {
 				log.info("shutting down");
+				clearInterval(reattach);
 				stats.stop();
 				players.stop();
 				unresponsive?.stop();

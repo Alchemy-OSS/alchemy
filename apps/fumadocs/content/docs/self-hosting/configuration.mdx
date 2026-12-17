@@ -458,9 +458,13 @@ Set by the game-server stack (or the local driver). You don't normally change th
 | `AGENT_DATA_DIR` | `/mnt/gamevol/data` | Game data root |
 | `AGENT_BACKUP_DIR` | `/mnt/gamevol/backups` | Backup archives |
 | `AGENT_STATE_DIR` | `/var/lib/alchemy-agent` | Agent state (config, intent) |
-| `AGENT_RUNTIME` | `docker` | `docker` or `process` |
+| `AGENT_RUNTIME` | `docker` | `docker`, `process`, or `systemd`: an adopted server whose existing systemd unit keeps running the game; the agent follows it and never installs, rebuilds or wipes it |
 | `AGENT_ROLE` | `game` | `game`: a game server's agent. `node`: the agent of a Ryu node, which runs only the node's workload (set by the control plane in the node's user data). See [Azure nodes](/docs/self-hosting/azure-nodes#internal-node-api) |
 | `AGENT_PROCESS_COMMAND` | – | Shell command for the `process` runtime |
+| `AGENT_SYSTEMD_UNIT` | – | Unit the `systemd` runtime follows (required with it) |
+| `AGENT_SYSTEMD_CONSOLE` | – | FIFO the `systemd` unit reads as its standard input, so console commands reach the game. Without it the console is read-only |
+| `AGENT_HIDDEN_NAMES` | – | Comma-separated file or folder names (such as files holding keys) the file manager, search, downloads and backups never show or include |
+| `AGENT_QUERY_HOST` | `127.0.0.1` | Address the agent sends game queries (player counts) to |
 | `AGENT_LOG_LEVEL` | `info` | |
 | `AGENT_REQUIRE_IMAGE_DIGEST` | `false` | `true` refuses game images that aren't pinned by digest (`repo@sha256:…`) and never falls back to a cached image. See [Image digests](/docs/self-hosting/operations#image-digests) |
 | `AGENT_BUILD_ID` | set by the bundle | Reported in `hello.buildId` for [fleet rollouts](/docs/self-hosting/operations#fleet-and-agent-rollouts); absent in development |

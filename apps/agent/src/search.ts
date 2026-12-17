@@ -15,7 +15,7 @@ import { toAgentError } from "./errors";
 import { runFsRead } from "./owned";
 import type { SearchGrep, SearchWalk, SearchWalkFile } from "./owned-ops";
 import type { Owner } from "./owner";
-import { INTERNAL_MARKERS, resolveSafePath, type SafePath } from "./paths";
+import { hiddenMarkers, resolveSafePath, type SafePath } from "./paths";
 import type { ParsedParams } from "./rpc";
 
 /**
@@ -109,7 +109,7 @@ export async function searchFiles(
 		const walk = await runFsRead<SearchWalk>(owner, {
 			deadline,
 			dir: root.abs,
-			hide: [...INTERNAL_MARKERS],
+			hide: hiddenMarkers(),
 			maxEntries: limits.maxEntries,
 			op: "searchWalk",
 			rel: root.rel,

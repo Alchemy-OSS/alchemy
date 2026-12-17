@@ -8,7 +8,7 @@ import { AgentError } from "./errors";
 import { createLogger } from "./log";
 import { spawnIdentity } from "./owned";
 import type { OwnerScope } from "./owned-ops";
-import type { SafePath } from "./paths";
+import { hiddenMarkers, type SafePath } from "./paths";
 import { exec, lastLine, randomId } from "./util";
 
 const WINDOWS_DRIVE = /^[a-zA-Z]:\//;
@@ -68,8 +68,7 @@ export async function compressPaths(
 					temp,
 					...rels,
 					"-x",
-					"*.alchemy-upload-*",
-					"*.alchemy-tmp-*",
+					...hiddenMarkers().map((marker) => `*${marker}*`),
 				],
 				{ ...identity, cwd: root, timeoutMs: ARCHIVE_TIMEOUT_MS }
 			);
@@ -79,8 +78,7 @@ export async function compressPaths(
 					"tar",
 					isTarGz ? "-czf" : "-cf",
 					temp,
-					"--exclude=*.alchemy-upload-*",
-					"--exclude=*.alchemy-tmp-*",
+					...hiddenMarkers().map((marker) => `--exclude=*${marker}*`),
 					"-C",
 					root,
 					"--",

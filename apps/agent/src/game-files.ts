@@ -1,4 +1,11 @@
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	readdir,
+	readFile,
+	rename,
+	rm,
+	writeFile,
+} from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { GameRuntimeConfigSchema } from "@alchemy/shared/protocol";
 import { z } from "zod";
@@ -79,5 +86,13 @@ export function removePidFile(file: string | null | undefined): void {
 		rm(file, { force: true }).catch((error: unknown) =>
 			log.warn("could not remove the e2e pid file", error)
 		);
+	}
+}
+
+/** Reinstall with a wipe: delete everything in the data dir (kept itself). */
+export async function wipeDataDir(dataDir: string): Promise<void> {
+	await mkdir(dataDir, { recursive: true });
+	for (const name of await readdir(dataDir)) {
+		await rm(join(dataDir, name), { force: true, recursive: true });
 	}
 }
