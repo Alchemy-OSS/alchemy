@@ -16,6 +16,8 @@ import { liveBoundServers } from "./usage-account";
 
 /** What suspending and lifting change. */
 export interface SuspensionDeps {
+	/** Activity log writer (tests pass a stub); default `logActivity`. */
+	logActivity?: typeof logActivity;
 	queue: JobQueue;
 	store: ServerStore;
 }
@@ -89,19 +91,56 @@ export async function liftSuspension(
 	}
 }
 
-/** Suspend and hibernate one server whose billing lapsed. */
+/** Attempts before a suspension that keeps losing a race gives up. */
+const SUSPEND_ATTEMPTS = 3;
+
+/** True when a lapse may (still) suspend this server. */
+function suspendable(server: GameServerDoc): boolean {
+	return !(
+		NOT_SUSPENDABLE.has(server.status) ||
+		server.suspendedAt ||
+		isAdopted(server)
+	);
+}
+
+/**
+ * Suspend and hibernate one server whose billing lapsed.
+ *
+ * #89 (M5): the write is filtered on the status read before, so a status
+ * change in between (the server woke or slept meanwhile) made it miss and
+ * the lapse was dropped while the webhook still answered OK. Now a miss
+ * re-reads the server and tries again; one that never lands throws, so the
+ * webhook fails and Polar delivers the event again.
+ */
 export async function suspendServer(
 	deps: SuspensionDeps,
 	server: GameServerDoc,
 	lapse: Lapse
 ): Promise<void> {
-	if (
-		NOT_SUSPENDABLE.has(server.status) ||
-		server.suspendedAt ||
-		isAdopted(server)
-	) {
-		return;
+	const serverId = server._id.toString();
+	let current: GameServerDoc | null = server;
+	for (let attempt = 0; attempt < SUSPEND_ATTEMPTS; attempt += 1) {
+		if (!(current && suspendable(current))) {
+			return;
+		}
+		if (await suspendOnce(deps, current, lapse)) {
+			return;
+		}
+		current = await deps.store.findById(serverId);
 	}
+	if (current && suspendable(current)) {
+		throw new Error(
+			`Billing suspension of ${serverId} kept losing a race; retry the event`
+		);
+	}
+}
+
+/** One guarded suspension write; false when the server changed meanwhile. */
+async function suspendOnce(
+	deps: SuspensionDeps,
+	server: GameServerDoc,
+	lapse: Lapse
+): Promise<boolean> {
 	const serverId = server._id.toString();
 	const alreadyHibernated = server.status === "hibernated";
 	const now = new Date();
@@ -121,13 +160,13 @@ export async function suspendServer(
 		{ status: server.status, suspendedAt: null }
 	);
 	if (!suspended) {
-		return;
+		return false;
 	}
 	if (!alreadyHibernated) {
 		await deps.queue.cancelQueued(serverId, "Superseded by billing suspension");
 		await deps.queue.enqueue(serverId, "hibernate");
 	}
-	await logActivity({
+	await (deps.logActivity ?? logActivity)({
 		message: `Server suspended: ${lapse.reason}`,
 		metadata: {
 			paymentFailed: lapse.paymentFailed,
@@ -136,4 +175,5 @@ export async function suspendServer(
 		serverId,
 		type: "billing.suspended",
 	});
+	return true;
 }
