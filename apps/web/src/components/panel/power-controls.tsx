@@ -107,7 +107,8 @@ function PausedNote() {
 export function CompactPowerControls() {
 	const { server, can } = usePanel();
 	const socket = useServerSocket();
-	const { power, wake, busy, pendingPower } = usePanelActions(server);
+	const { power, wake, busy, pendingPower, wakePending } =
+		usePanelActions(server);
 	const runPower = power.mutate;
 	const runWake = wake.mutate;
 	const onRun = useCallback(
@@ -128,13 +129,13 @@ export function CompactPowerControls() {
 		return (
 			<Button
 				aria-label="Wake"
-				disabled={wake.isPending || trialHoursUsedUp(server)}
+				disabled={wakePending || trialHoursUsedUp(server)}
 				onClick={onWake}
 				size="icon-sm"
 				title="Wake"
 				variant="ghost"
 			>
-				{wake.isPending ? <Loader2 className="animate-spin" /> : <Sunrise />}
+				{wakePending ? <Loader2 className="animate-spin" /> : <Sunrise />}
 			</Button>
 		);
 	}
@@ -205,8 +206,15 @@ function AsleepControls({
 export function PowerControls() {
 	const { server, can } = usePanel();
 	const socket = useServerSocket();
-	const { power, wake, hibernate, busy, pendingPower } =
-		usePanelActions(server);
+	const {
+		power,
+		wake,
+		hibernate,
+		busy,
+		hibernatePending,
+		pendingPower,
+		wakePending,
+	} = usePanelActions(server);
 	const [confirm, setConfirm] = useState<Confirm>(null);
 	// The dialog keeps the last copy while it animates closed (confirm is null by then).
 	const [shown, setShown] = useState<Exclude<Confirm, null>>("hibernate");
@@ -278,7 +286,7 @@ export function PowerControls() {
 			<AsleepControls
 				onWake={onWake}
 				paused={paused}
-				pending={wake.isPending}
+				pending={wakePending}
 				server={server}
 				wakeRef={wakeRef}
 			/>
@@ -323,7 +331,7 @@ export function PowerControls() {
 							/>
 						}
 					>
-						{hibernate.isPending || pendingPower === "kill" ? (
+						{hibernatePending || pendingPower === "kill" ? (
 							<Loader2 className="animate-spin" />
 						) : (
 							<MoreHorizontal />

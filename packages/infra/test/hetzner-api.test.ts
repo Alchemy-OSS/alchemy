@@ -92,6 +92,7 @@ describe("Hetzner DELETE", () => {
 		expect(seen[0]?.init).toEqual({
 			headers: { Accept: "application/json", Authorization: "Bearer t" },
 			method: "DELETE",
+			signal: expect.any(AbortSignal),
 		});
 	});
 

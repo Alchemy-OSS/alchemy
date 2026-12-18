@@ -109,10 +109,14 @@ function AddonRow({
 		},
 		[mutation.isPending]
 	);
+	// Only the first click counts: the dialog stays clickable while it closes.
 	const confirm = useCallback(() => {
+		if (!confirming || mutation.isPending) {
+			return;
+		}
 		mutation.mutate(!enabled);
 		setConfirming(false);
-	}, [enabled, mutation]);
+	}, [confirming, enabled, mutation]);
 	const { mode } = server.billing;
 	const billingNote = presenter.billingNote(mode);
 	let badgeLabel = "Off";
@@ -173,6 +177,7 @@ function AddonRow({
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
 						<AlertDialogAction
+							disabled={mutation.isPending}
 							onClick={confirm}
 							variant={enabled ? "destructive" : "default"}
 						>

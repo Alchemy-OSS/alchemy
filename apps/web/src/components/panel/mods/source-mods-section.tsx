@@ -86,10 +86,14 @@ function FrameworkCard({
 		[actions.installFramework]
 	);
 	const askRemove = useCallback(() => setConfirmRemove(true), []);
+	// Only the first click counts: the dialog stays clickable while it closes.
 	const remove = useCallback(() => {
+		if (!confirmRemove || actions.removeFramework.isPending) {
+			return;
+		}
 		actions.removeFramework.mutate();
 		setConfirmRemove(false);
-	}, [actions.removeFramework]);
+	}, [actions.removeFramework, confirmRemove]);
 	const installing = actions.installFramework.isPending;
 	const busy = installing || actions.removeFramework.isPending;
 	const action = frameworkAction(framework);
@@ -164,7 +168,11 @@ function FrameworkCard({
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={remove} variant="destructive">
+						<AlertDialogAction
+							disabled={actions.removeFramework.isPending}
+							onClick={remove}
+							variant="destructive"
+						>
 							Remove everything
 						</AlertDialogAction>
 					</AlertDialogFooter>

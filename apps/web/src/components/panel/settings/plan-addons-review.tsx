@@ -58,6 +58,8 @@ export function PlanAddonsReview({
 	const toDelete = row === "servers" ? serversToDelete(dto, quantity) : 0;
 	const [picked, setPicked] = useState<string[]>([]);
 	const [error, setError] = useState<string | null>(null);
+	// Set once checkout opens and never cleared: busy until the page has left.
+	const [redirecting, setRedirecting] = useState(false);
 	const ready = picked.length === toDelete;
 	const input = useMemo(
 		() => rowTarget(dto, row, quantity, picked),
@@ -84,6 +86,7 @@ export function PlanAddonsReview({
 		},
 		onSuccess: (result) => {
 			if (result.checkoutUrl) {
+				setRedirecting(true);
 				window.location.assign(result.checkoutUrl);
 				return;
 			}
@@ -105,6 +108,7 @@ export function PlanAddonsReview({
 	const close = useCallback(() => onOpenChange(false), [onOpenChange]);
 	const { data: quoted } = quote;
 	const { mutate } = apply;
+	const busy = apply.isPending || redirecting;
 	const confirm = useCallback(() => {
 		if (quoted) {
 			mutate(quoted.dueNowCents);
@@ -178,8 +182,8 @@ export function PlanAddonsReview({
 					<Button onClick={close} variant="outline">
 						Cancel
 					</Button>
-					<Button disabled={!quote.data || apply.isPending} onClick={confirm}>
-						{apply.isPending ? <Loader2 className="animate-spin" /> : null}
+					<Button disabled={!quote.data || busy} onClick={confirm}>
+						{busy ? <Loader2 className="animate-spin" /> : null}
 						{quote.data ? confirmLabel(quote.data) : "Confirm change"}
 					</Button>
 				</DialogFooter>

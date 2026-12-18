@@ -258,6 +258,8 @@ describe("one usage subscription per account (Mongo)", () => {
 		const owner = await createUser("lapse");
 		const first = await boundServer(owner.id);
 		const second = await boundServer(owner.id, { status: "hibernated" });
+		// #64: Polar confirms the lapse (a stale one is skipped).
+		live = { ...live, status: "past_due" };
 		await handlers.onSubscriptionUpdated?.({
 			data: { id: "sub_u", metadata: {}, status: "past_due" },
 		} as never);

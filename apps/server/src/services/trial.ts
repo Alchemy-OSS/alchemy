@@ -387,7 +387,7 @@ export class TrialService {
 		server: GameServerDoc,
 		/** Extra fields set in the same update (a paid upgrade's billing mode). */
 		extra: Record<string, unknown> = {}
-	): Promise<GameServerDoc> {
+	): Promise<GameServerDoc | null> {
 		return endServerTrial(this.deps.store, server, extra);
 	}
 

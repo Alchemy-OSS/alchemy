@@ -160,6 +160,8 @@ export interface GameServerFields extends GameServerTransferFields {
 	group?: string | null;
 	hetzner: GameServerHetzner;
 	hostname: string | null;
+	/** #64: the create request's `Idempotency-Key`; absent without one. */
+	idempotencyKey?: string;
 	ipv4: string | null;
 	ipv6: string | null;
 	/**
@@ -383,6 +385,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 			publicWake: { default: false, type: Boolean },
 			showPlayerNames: { default: false, type: Boolean },
 		},
+		idempotencyKey: { type: String },
 		quarantine: { default: null, type: Schema.Types.Mixed },
 		retiredPlanNoticeAt: { default: null, type: Date },
 		serverTypeOverride: { default: null, type: String },
@@ -440,6 +443,15 @@ gameServerSchema.index(
 	{
 		name: "unpaid_since",
 		partialFilterExpression: { "billing.unpaidSince": { $type: "date" } },
+	}
+);
+/** #64: a retried create returns the server its key made, never a second. */
+gameServerSchema.index(
+	{ userId: 1, idempotencyKey: 1 },
+	{
+		name: "user_idempotency_key_unique",
+		partialFilterExpression: { idempotencyKey: { $type: "string" } },
+		unique: true,
 	}
 );
 /** v4 F5: one server per vanity label. */

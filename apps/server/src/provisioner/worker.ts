@@ -416,8 +416,9 @@ export class ProvisionerWorker {
 		// abandoned jobs to the instances that will run them.
 		if (!this.draining && now - this.lastSweep >= SWEEP_INTERVAL_MS) {
 			this.lastSweep = now;
+			// #64: this host's other processes too, once their heartbeat stopped.
 			const recovered = await this.deps.queue.recoverStale(
-				null,
+				this.hostPrefix,
 				this.workerId,
 				HEARTBEAT_STALE_MS
 			);

@@ -29,6 +29,7 @@ import {
 	settleRecoveredSubscription,
 	type UnpaidInvoicePort,
 } from "./account-unpaid";
+import { lapseIsStale } from "./lapse-order";
 import {
 	type PaymentEvent,
 	paymentBindingFields,
@@ -37,6 +38,7 @@ import {
 import { planProductId, productPaysForPlan } from "./plan-products";
 import { checkoutCustomer } from "./polar-shared-customer";
 import { endRefundedPlan } from "./refunds";
+import { revokeLater } from "./revoke-outbox";
 import { liftSuspension, serversSharing, suspendServer } from "./suspension";
 import {
 	assertPlanChangePaid,
@@ -271,11 +273,9 @@ export class BillingService {
 				type: "billing.revoked",
 			});
 		} catch (error) {
-			log.warn(`${subscription.logName} subscription revoke failed`, {
-				error: errorMessage(error),
-				serverId: server._id.toString(),
-				subscriptionId,
-			});
+			const serverId = server._id.toString();
+			const what = `${subscription.logName} subscription revoke failed`;
+			await revokeLater(what, { error, serverId, subscriptionId });
 		}
 	}
 
@@ -488,10 +488,12 @@ export class BillingService {
 				type: "billing.revoked",
 			});
 		} catch (error) {
-			// Already revoked/canceled subscriptions return 4xx; the server is deleted either way.
-			log.warn("subscription revoke failed", {
-				error: errorMessage(error),
-				serverId: server._id.toString(),
+			// The server is deleted either way; #64: the revoke is retried
+			// (one Polar already ended counts as done).
+			const serverId = server._id.toString();
+			await revokeLater("subscription revoke failed", {
+				error,
+				serverId,
 				subscriptionId,
 			});
 		}
@@ -951,6 +953,9 @@ export class BillingService {
 				const sub = payload.data;
 				const serverId = metadataServerId(sub.metadata);
 				if (LAPSED_STATUSES.has(sub.status)) {
+					if (await lapseIsStale(this.options.polar, sub.id)) {
+						return;
+					}
 					await this.suspend(
 						serverId,
 						sub.id,
@@ -1228,12 +1233,11 @@ export class BillingService {
 				type: "billing.revoked",
 			});
 		} catch (error) {
-			// Duplicate webhooks revoke again; Polar answers 4xx, which is fine.
-			log.warn("orphan subscription revoke failed", {
-				error: errorMessage(error),
-				serverId: server._id.toString(),
-				subscriptionId,
-			});
+			// Duplicate webhooks revoke again; Polar answers 4xx (the retry
+			// queue then finds it ended).
+			const serverId = server._id.toString();
+			const what = "orphan subscription revoke failed";
+			await revokeLater(what, { error, serverId, subscriptionId });
 		}
 	}
 

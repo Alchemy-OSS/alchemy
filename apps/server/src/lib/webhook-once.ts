@@ -1,0 +1,121 @@
+import {
+	WEBHOOK_EVENT_RETENTION_MS,
+	WebhookEvent,
+} from "@alchemy/db/models/webhook-event.model";
+import type { MiddlewareHandler } from "hono";
+import { isDuplicateKeyError } from "./mongo-errors";
+
+/** A delivery that crashed mid-run frees its event after this long. */
+export const WEBHOOK_PROCESSING_LEASE_MS = 5 * 60_000;
+
+/** Standard Webhooks ids (`msg_…`); anything else is passed through. */
+const EVENT_ID = /^[\w.:-]{1,200}$/;
+
+type Claim = "busy" | "claimed" | "done";
+
+/**
+ * #64: run a webhook's handlers once per event id. Polar (Standard
+ * Webhooks) sends the same signed `webhook-id` header on every retry of
+ * one event; the first delivery claims it, a 2xx marks it done, and any
+ * other answer frees it so the provider's retry runs it again. A repeat of
+ * a done event gets `200` without running anything; one arriving while the
+ * first still runs gets `409`, so the provider retries it later.
+ *
+ * The signature is still checked by the handler behind this: a forged
+ * request can only claim an id until its own 400 frees it again.
+ */
+export function webhookOnce(
+	source: string,
+	path: string,
+	clock: () => Date = () => new Date()
+): MiddlewareHandler {
+	return async (c, next) => {
+		const eventId = c.req.header("webhook-id");
+		if (
+			c.req.method !== "POST" ||
+			c.req.path !== path ||
+			!(eventId && EVENT_ID.test(eventId))
+		) {
+			return next();
+		}
+		const key = `${source}:${eventId}`;
+		const now = clock();
+		const lockedUntil = new Date(now.getTime() + WEBHOOK_PROCESSING_LEASE_MS);
+		const claim = await claimEvent(key, now, lockedUntil);
+		if (claim === "done") {
+			return c.json({ duplicate: true, received: true }, 200);
+		}
+		if (claim === "busy") {
+			return c.json(
+				{ code: "webhook_in_progress", error: "This event is being processed" },
+				409
+			);
+		}
+		let ok = false;
+		try {
+			await next();
+			ok = c.res.status >= 200 && c.res.status < 300;
+		} finally {
+			await settle(key, lockedUntil, ok, clock());
+		}
+	};
+}
+
+async function claimEvent(
+	key: string,
+	now: Date,
+	lockedUntil: Date
+): Promise<Claim> {
+	try {
+		await WebhookEvent.create({
+			_id: key,
+			expiresAt: new Date(now.getTime() + WEBHOOK_EVENT_RETENTION_MS),
+			lockedUntil,
+			status: "processing",
+		});
+		return "claimed";
+	} catch (error) {
+		if (!isDuplicateKeyError(error)) {
+			throw error;
+		}
+	}
+	// A delivery that died mid-run left an expired lease: take it over.
+	const taken = await WebhookEvent.findOneAndUpdate(
+		{ _id: key, lockedUntil: { $lte: now }, status: "processing" },
+		{ $set: { lockedUntil } }
+	)
+		.lean()
+		.exec();
+	if (taken) {
+		return "claimed";
+	}
+	const row = await WebhookEvent.findById(key, { status: 1 }).lean().exec();
+	return row?.status === "done" ? "done" : "busy";
+}
+
+/** Mark the event done, or free this delivery's claim for a retry. */
+async function settle(
+	key: string,
+	lockedUntil: Date,
+	ok: boolean,
+	now: Date
+): Promise<void> {
+	if (ok) {
+		await WebhookEvent.updateOne(
+			{ _id: key },
+			{ $set: { doneAt: now, lockedUntil: null, status: "done" } }
+		).exec();
+		return;
+	}
+	await WebhookEvent.deleteOne({
+		_id: key,
+		lockedUntil,
+		status: "processing",
+	}).exec();
+}
+
+/** The Polar webhook endpoint of the Better Auth plugin, run once per event. */
+export const polarWebhookOnce = webhookOnce(
+	"polar",
+	"/api/auth/polar/webhooks"
+);

@@ -3,7 +3,6 @@ import {
 	CLIENT_CAPABILITIES_HEADER,
 	CLIENT_CAPABILITIES_QUERY,
 } from "@alchemy/shared/api";
-import { API_KEY_HEADER } from "@alchemy/shared/api-keys";
 import { gateOpen, type ReleaseGate } from "@alchemy/shared/release";
 import {
 	REQUEST_ID_HEADER,
@@ -28,6 +27,7 @@ import {
 	runWithClientCapabilities,
 } from "./lib/client-capabilities";
 import { clientIp } from "./lib/client-ip";
+import { CORS_ALLOW_HEADERS } from "./lib/cors-headers";
 import { errorBody, toApiHttpError } from "./lib/errors";
 import { compressJson, serverTiming, timed } from "./lib/http-speed";
 import { activeLogDrain, composeDrains } from "./lib/log-drains";
@@ -38,6 +38,7 @@ import { enrichRequestEvent, redactSecretPath } from "./lib/request-log";
 import { lookupSession } from "./lib/request-session";
 import { findApiRoute } from "./lib/route-registry";
 import { signupsPausedGuard } from "./lib/signups-paused";
+import { polarWebhookOnce } from "./lib/webhook-once";
 import { countHttpRequest } from "./observability/counters";
 import { createAccountRoutes } from "./routes/account";
 import { createAdminRoutes, createInternalAdminRoutes } from "./routes/admin";
@@ -323,13 +324,7 @@ export function createApp(deps: AppDeps) {
 	app.use(
 		"/*",
 		cors({
-			allowHeaders: [
-				"Content-Type",
-				"Authorization",
-				API_KEY_HEADER,
-				CLIENT_CAPABILITIES_HEADER,
-				REQUEST_ID_HEADER,
-			],
+			allowHeaders: CORS_ALLOW_HEADERS,
 			allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 			credentials: true,
 			exposeHeaders: [
@@ -407,7 +402,7 @@ export function createApp(deps: AppDeps) {
 			return shared ?? next();
 		});
 	}
-	app.on(["POST", "GET"], "/api/auth/*", (c) =>
+	app.on(["POST", "GET"], "/api/auth/*", polarWebhookOnce, (c) =>
 		auth.handler(withClientIpHeader(c.req.raw, clientIp(c)))
 	);
 

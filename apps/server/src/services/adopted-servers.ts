@@ -21,7 +21,7 @@ import type { QueryFilter } from "mongoose";
 import { badRequest, conflict, notFound } from "../lib/errors";
 import { createLogger } from "../lib/logger";
 import { generateAgentToken, hashToken } from "../lib/tokens";
-import { insertWithUniqueSlug } from "../routes/servers";
+import { insertWithUniqueSlug } from "../routes/server-create-guard";
 import type { AppDeps } from "../types";
 import { logActivity } from "./activity";
 import { RELEASED_NAMES, removeCollaboration } from "./server-delete";

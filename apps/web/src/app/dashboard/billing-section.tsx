@@ -42,17 +42,18 @@ export function BillingSection() {
 	const [opening, setOpening] = useState(false);
 	const subscriptions = customer.data?.activeSubscriptions ?? [];
 
+	// Success navigates to the portal: stay disabled until the page has left.
 	const openPortal = useCallback(async () => {
 		setOpening(true);
 		try {
 			const { error } = await authClient.customer.portal();
 			if (error) {
+				setOpening(false);
 				toast.error(error.message ?? "Could not open the billing portal");
 			}
 		} catch (error) {
-			toast.error(errorMessage(error, "Could not open the billing portal"));
-		} finally {
 			setOpening(false);
+			toast.error(errorMessage(error, "Could not open the billing portal"));
 		}
 	}, []);
 

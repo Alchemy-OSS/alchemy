@@ -1,0 +1,84 @@
+import { randomUUID } from "node:crypto";
+import {
+	acquirePlatformLock,
+	PlatformLock,
+} from "@alchemy/db/models/platform-lock.model";
+import { conflict } from "./errors";
+import { sleep } from "./sleep";
+
+/**
+ * #64: short leases on `platform_locks` that make a read-then-write step
+ * run once across every API process. The row is removed on release (not
+ * just cleared), so per-server locks do not pile up; a holder that dies
+ * leaves a lease that expires after `leaseMs`.
+ */
+async function release(name: string, holder: string): Promise<void> {
+	await PlatformLock.deleteOne({ _id: name, lockedBy: holder })
+		.exec()
+		.catch(() => undefined);
+}
+
+/** Run `run` under the lease `name`, or return `held()` while another holds it. */
+export async function tryWithLease<T>(
+	name: string,
+	leaseMs: number,
+	run: () => Promise<T>,
+	held: () => never
+): Promise<T> {
+	const holder = randomUUID();
+	if (!(await acquirePlatformLock(name, holder, leaseMs))) {
+		held();
+	}
+	try {
+		return await run();
+	} finally {
+		await release(name, holder);
+	}
+}
+
+const WAIT_STEP_MS = 25;
+
+/**
+ * Run `run` under the lease `name`, waiting for it. The wait always ends:
+ * a lost holder's lease expires after `leaseMs`, so keep `leaseMs` short.
+ */
+export async function waitWithLease<T>(
+	name: string,
+	leaseMs: number,
+	run: () => Promise<T>
+): Promise<T> {
+	const holder = randomUUID();
+	while (!(await acquirePlatformLock(name, holder, leaseMs))) {
+		await sleep(WAIT_STEP_MS + Math.floor(Math.random() * WAIT_STEP_MS));
+	}
+	try {
+		return await run();
+	} finally {
+		await release(name, holder);
+	}
+}
+
+/**
+ * #64: one direct game action (power, reinstall) per server at a time,
+ * across every API process. A second request while one runs gets 409
+ * `action_in_progress` instead of a second call to the agent, so a double
+ * click or two tabs restart or reinstall once.
+ */
+export const SERVER_ACTION_LEASE_MS = 5 * 60_000;
+
+export function serverActionLockName(serverId: string): string {
+	return `server-action:${serverId}`;
+}
+
+export function withServerActionLock<T>(
+	serverId: string,
+	run: () => Promise<T>,
+	leaseMs = SERVER_ACTION_LEASE_MS
+): Promise<T> {
+	return tryWithLease(serverActionLockName(serverId), leaseMs, run, () => {
+		throw conflict(
+			"Another action is already running on this server; try again when it finishes",
+			"action_in_progress"
+		);
+	});
+}

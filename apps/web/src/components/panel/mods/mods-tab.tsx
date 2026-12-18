@@ -57,7 +57,7 @@ import { useModActions } from "./use-mod-actions";
 
 function RestartBanner({ onDismiss }: { onDismiss: () => void }) {
 	const { server, can } = usePanel();
-	const { power } = usePanelActions(server);
+	const { power, powerPending } = usePanelActions(server);
 	const restart = useCallback(() => {
 		power.mutate("restart", { onSuccess: onDismiss });
 	}, [onDismiss, power]);
@@ -70,12 +70,12 @@ function RestartBanner({ onDismiss }: { onDismiss: () => void }) {
 				New jars load the next time the server starts.
 				{can("power") && running ? (
 					<Button
-						disabled={power.isPending}
+						disabled={powerPending}
 						onClick={restart}
 						size="xs"
 						variant="outline"
 					>
-						{power.isPending ? <Loader2 className="animate-spin" /> : null}
+						{powerPending ? <Loader2 className="animate-spin" /> : null}
 						Restart now
 					</Button>
 				) : null}

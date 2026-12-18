@@ -44,8 +44,13 @@ export class ArmError extends Error {
 	readonly code: string;
 	readonly status: number;
 
-	constructor(status: number, code: string, message: string) {
-		super(`Azure ${status} ${code}: ${message}`);
+	constructor(
+		status: number,
+		code: string,
+		message: string,
+		options?: ErrorOptions
+	) {
+		super(`Azure ${status} ${code}: ${message}`, options);
 		this.name = "ArmError";
 		this.code = code;
 		this.status = status;
@@ -68,12 +73,25 @@ export interface ArmClientOptions extends ArmCredentials {
 	fetch?: typeof fetch;
 	/** Give up waiting for one long-running operation after this long. */
 	operationTimeoutMs?: number;
+	/** Abort one ARM request after this long (default 30 s). */
+	requestTimeoutMs?: number;
+	/** The caller's signal: an abort stops the call at once, never retried. */
 	signal?: AbortSignal;
 	sleep?: (ms: number) => Promise<void>;
+	/** Abort the token request to Entra after this long (default 15 s). */
+	tokenTimeoutMs?: number;
 }
 
-/** Throttled (429) and server errors (5xx) are retried this many times. */
+/**
+ * Failed requests are tried again this many times. GET, PUT and DELETE
+ * (idempotent in ARM) on 429, 5xx, a network error or a timeout; POST and
+ * PATCH only on 429, which ARM's throttling answers before the request is
+ * processed: a 5xx or a timeout may come after an action already ran.
+ */
 const MAX_RETRIES = 5;
+const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+const DEFAULT_TOKEN_TIMEOUT_MS = 15_000;
+const IDEMPOTENT: ReadonlySet<ArmMethod> = new Set(["DELETE", "GET", "PUT"]);
 const DEFAULT_OPERATION_TIMEOUT_MS = 20 * 60_000;
 const MIN_POLL_MS = 2000;
 const MAX_POLL_MS = 30_000;
@@ -113,11 +131,75 @@ async function errorOf(response: Response): Promise<ArmError> {
 
 const ASYNC_DONE = new Set(["succeeded", "failed", "canceled"]);
 
+/** A timeout of its own combined with the caller's signal, if any. */
+function deadlineSignal(
+	timeoutMs: number,
+	caller: AbortSignal | undefined
+): { signal: AbortSignal; timeout: AbortSignal } {
+	const timeout = AbortSignal.timeout(timeoutMs);
+	return {
+		signal: caller ? AbortSignal.any([caller, timeout]) : timeout,
+		timeout,
+	};
+}
+
+/**
+ * One fetch under a deadline. The caller's abort is thrown as is; the
+ * deadline becomes an {@link ArmError} 504 `RequestTimeout`.
+ */
+async function fetchWithin(
+	doFetch: typeof fetch,
+	url: string,
+	init: RequestInit,
+	timeoutMs: number,
+	caller: AbortSignal | undefined,
+	what: string
+): Promise<Response> {
+	caller?.throwIfAborted();
+	const { signal, timeout } = deadlineSignal(timeoutMs, caller);
+	const outcome: unknown = await doFetch(url, { ...init, signal }).catch(
+		(error: unknown) => error
+	);
+	if (outcome instanceof Response) {
+		return outcome;
+	}
+	if (timeout.aborted && !caller?.aborted) {
+		throw new ArmError(
+			504,
+			"RequestTimeout",
+			`${what} did not answer within ${timeoutMs} ms`,
+			{ cause: outcome }
+		);
+	}
+	throw outcome;
+}
+
+/** Whether a failed attempt may be sent again (see {@link MAX_RETRIES}). */
+function mayRetry(
+	method: ArmMethod,
+	outcome: unknown,
+	caller: AbortSignal | undefined
+): boolean {
+	if (caller?.aborted) {
+		return false;
+	}
+	if (outcome instanceof Response) {
+		if (outcome.status === 429) {
+			return true;
+		}
+		return IDEMPOTENT.has(method) && outcome.status >= 500;
+	}
+	// A network error or a timeout: the request may have been processed.
+	return IDEMPOTENT.has(method);
+}
+
 /** An ARM client of one service principal. */
 export function createArmClient(options: ArmClientOptions): ArmClient {
 	const doFetch = options.fetch ?? fetch;
 	const wait = options.sleep ?? defaultSleep;
 	const timeoutMs = options.operationTimeoutMs ?? DEFAULT_OPERATION_TIMEOUT_MS;
+	const requestTimeoutMs =
+		options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
 	const armBase = options.baseUrl ?? ARM_BASE_URL;
 	const loginBase = options.baseUrl ?? LOGIN_BASE_URL;
 	let token: Token | null = null;
@@ -126,7 +208,8 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 		if (token && token.expiresAt - TOKEN_MARGIN_MS > Date.now()) {
 			return token.value;
 		}
-		const response = await doFetch(
+		const response = await fetchWithin(
+			doFetch,
 			`${loginBase}/${encodeURIComponent(options.tenantId)}/oauth2/v2.0/token`,
 			{
 				body: new URLSearchParams({
@@ -136,8 +219,10 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 					scope: ARM_SCOPE,
 				}),
 				method: "POST",
-				signal: options.signal,
-			}
+			},
+			options.tokenTimeoutMs ?? DEFAULT_TOKEN_TIMEOUT_MS,
+			options.signal,
+			"Entra sign-in"
 		);
 		if (!response.ok) {
 			const error = await errorOf(response);
@@ -162,29 +247,61 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 		return token.value;
 	}
 
-	/** One HTTP request with the token; 429 and 5xx retried. */
+	/** One try with the token, under {@link requestTimeoutMs}. */
+	async function attemptOnce(
+		url: string,
+		method: ArmMethod,
+		body: unknown,
+		bearerToken: string
+	): Promise<Response> {
+		const authorization = `Bearer ${bearerToken}`;
+		return await fetchWithin(
+			doFetch,
+			url,
+			{
+				body: body === undefined ? undefined : JSON.stringify(body),
+				headers: {
+					authorization,
+					...(body === undefined ? {} : { "content-type": "application/json" }),
+				},
+				method,
+			},
+			requestTimeoutMs,
+			options.signal,
+			`Azure ${method}`
+		);
+	}
+
+	/** One HTTP request, retried as {@link MAX_RETRIES} says. */
 	async function send(
 		url: string,
 		method: ArmMethod,
 		body?: unknown
 	): Promise<Response> {
 		for (let attempt = 0; ; attempt += 1) {
+			// A failed sign-in is not retried: it throws out of here.
 			// biome-ignore lint/performance/noAwaitInLoops: a retry waits for the attempt before it
-			const response = await doFetch(url, {
-				body: body === undefined ? undefined : JSON.stringify(body),
-				headers: {
-					authorization: `Bearer ${await bearer()}`,
-					...(body === undefined ? {} : { "content-type": "application/json" }),
-				},
+			const bearerToken = await bearer();
+			const outcome: unknown = await attemptOnce(
+				url,
 				method,
-				signal: options.signal,
-			});
-			const retryable = response.status === 429 || response.status >= 500;
-			if (!retryable || attempt >= MAX_RETRIES) {
-				return response;
+				body,
+				bearerToken
+			).catch((error: unknown) => error);
+			const retry =
+				attempt < MAX_RETRIES && mayRetry(method, outcome, options.signal);
+			if (!retry) {
+				if (outcome instanceof Response) {
+					return outcome;
+				}
+				throw outcome;
 			}
-			await response.body?.cancel();
-			await wait(retryAfterMs(response, MIN_POLL_MS * 2 ** attempt));
+			let delay = Math.min(MAX_POLL_MS, MIN_POLL_MS * 2 ** attempt);
+			if (outcome instanceof Response) {
+				await outcome.body?.cancel();
+				delay = retryAfterMs(outcome, MIN_POLL_MS * 2 ** attempt);
+			}
+			await wait(delay);
 		}
 	}
 
@@ -273,8 +390,13 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 				(clean, secret) => clean.split(secret).join(REDACTED),
 				text ?? ""
 			);
-		error.message = scrub(error.message);
-		error.stack = scrub(error.stack);
+		try {
+			error.message = scrub(error.message);
+			error.stack = scrub(error.stack);
+		} catch {
+			// A DOMException (the caller's abort) has a read-only message, and
+			// carries no request details.
+		}
 		return error;
 	}
 

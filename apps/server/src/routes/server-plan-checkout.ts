@@ -7,7 +7,8 @@ import {
 	planSupportsGame,
 } from "@alchemy/shared/plans";
 
-import { badRequest } from "../lib/errors";
+import { badRequest, conflict } from "../lib/errors";
+import { tryWithLease } from "../lib/server-action-lock";
 import { assertCanSell, capacityUnavailable } from "../services/server-rules";
 import type { AppDeps } from "../types";
 
@@ -75,20 +76,35 @@ export async function startTrialUpgradeCheckout(
 		skipCapacity: true,
 		staticIp: false,
 	});
-	const checkout = await deps.billing.createCheckout(
-		{
-			_id: server._id,
-			location: server.location,
-			planId: target.id,
-			slug: server.slug,
+	const serverId = server._id.toString();
+	// #64: one upgrade checkout at a time; a parallel submit gets 409 instead
+	// of a second checkout that would replace the first one's id.
+	return tryWithLease(
+		`checkout:${serverId}`,
+		60_000,
+		async () => {
+			const checkout = await deps.billing.createCheckout(
+				{
+					_id: server._id,
+					location: server.location,
+					planId: target.id,
+					slug: server.slug,
+				},
+				{ email: user.email, id: user.id, name: user.name }
+			);
+			await deps.store.update(serverId, {
+				$set: {
+					"billing.checkoutId": checkout.id,
+					"trial.upgradePlanId": target.id,
+				},
+			});
+			return checkout;
 		},
-		{ email: user.email, id: user.id, name: user.name }
+		() => {
+			throw conflict(
+				"A checkout is already being opened",
+				"action_in_progress"
+			);
+		}
 	);
-	await deps.store.update(server._id.toString(), {
-		$set: {
-			"billing.checkoutId": checkout.id,
-			"trial.upgradePlanId": target.id,
-		},
-	});
-	return checkout;
 }

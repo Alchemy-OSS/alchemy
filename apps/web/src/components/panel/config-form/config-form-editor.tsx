@@ -102,7 +102,7 @@ function RestartNotice({
 	onDismiss: () => void;
 }) {
 	const { server, can } = usePanel();
-	const { power, busy } = usePanelActions(server);
+	const { power, busy, powerPending } = usePanelActions(server);
 	const running = server.powerState === "running";
 	const restart = useCallback(() => {
 		power.mutate("restart", { onSuccess: onDismiss });
@@ -119,11 +119,7 @@ function RestartNotice({
 			<div className="flex gap-1">
 				{running && can("power") ? (
 					<Button disabled={busy} onClick={restart} size="sm">
-						{power.isPending ? (
-							<Loader2 className="animate-spin" />
-						) : (
-							<RotateCw />
-						)}
+						{powerPending ? <Loader2 className="animate-spin" /> : <RotateCw />}
 						Restart to apply
 					</Button>
 				) : null}

@@ -3,7 +3,6 @@ import { toJobDetailDto, toJobSummaryDto } from "@alchemy/db/job-dto";
 import {
 	GameServer,
 	type GameServerDoc,
-	type GameServerFields,
 } from "@alchemy/db/models/game-server.model";
 import {
 	fillGeneratedSecrets,
@@ -59,7 +58,7 @@ import {
 	wakeUnsupported,
 } from "../lib/game-rules";
 import { extendRequestTimeout } from "../lib/request-timeout";
-import { generateSlug } from "../lib/slug";
+import { waitWithLease, withServerActionLock } from "../lib/server-action-lock";
 import {
 	assertRestartAllowed,
 	assertStartsAllowed,
@@ -108,6 +107,12 @@ import {
 import { requireUser } from "../services/session";
 import { rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps, AppEnv } from "../types";
+import {
+	createdWithKey,
+	insertWithUniqueSlug,
+	oneCreateAtATime,
+	readIdempotencyKey,
+} from "./server-create-guard";
 import { logCreated } from "./server-created-activity";
 import {
 	assertCanOpen,
@@ -122,7 +127,6 @@ import {
 } from "./server-plan-checkout";
 import { serverToDelete } from "./server-removal";
 
-const MAX_SLUG_ATTEMPTS = 5;
 /** Variable groups a member with only `mods` may edit (workshop maps, modpacks). */
 const MOD_VARIABLE_GROUPS = new Set<string>(["workshop", "modpack"]);
 
@@ -172,84 +176,72 @@ export function createServerRoutes(deps: AppDeps) {
 
 	app.post("/", async (c) => {
 		const { user } = c.var;
-		// Starts paused: no server is created (or paid for) that cannot start.
-		assertStartsAllowed(config);
-		assertAccountScope(c.var.principal?.scope, "create servers");
-		const input = await readJson(c, CreateServerInputSchema);
-		// v5 B6: creating (and paying for) servers needs the current terms.
-		// The consent and the server count are read at once; the consent
-		// refusal still comes first.
-		const [, count] = await Promise.all([
-			assertConsent(user.id),
-			GameServer.countDocuments({
-				status: { $ne: "deleted" },
-				userId: user.id,
-			}).exec(),
-		]);
-		const { game, plan } = resolveCreateInput(input, billing, config);
-		if (count >= config.maxServersPerUser) {
-			throw forbidden(
-				`You can have at most ${config.maxServersPerUser} servers`
-			);
-		}
-		// v5 B2: the Static IP add-on is opt-in (never on trials).
-		const staticIp = !input.trial && input.staticIp === true;
-		// v5 B1/B3/B5: sellable, open, in stock and below the account limits,
-		// all before any Polar call.
-		await assertCanSell(deps, { location: input.location, plan, staticIp });
-		const { fields, paid } = newServerFields(
-			input,
-			game,
-			plan,
-			user.id,
-			billing
-		);
-		if (paid) {
-			// Security review: no paid server while the account owes an invoice.
-			await assertAccountPaid(billing.unpaid.invoices, user.id);
-		}
-		const server = await createServerDoc(
-			deps,
-			input,
-			user,
-			clientIp(c),
-			fields
-		);
-		deps.capacity.invalidate();
-		const serverId = server._id.toString();
-		if (!paid) {
-			// The activity first: the deploy job starts at once and logs its own.
-			await logCreated(server, game, plan, input, user.id);
-			await queue.enqueue(serverId, "deploy");
-			return c.json({ checkoutUrl: null, server: store.toDto(server) }, 201);
-		}
-		try {
-			// Money review #4: later usage servers join the account's usage
-			// subscription (one invoice per account) instead of a checkout.
-			if (await billing.joinUsageAccount(server)) {
-				await logCreated(server, game, plan, input, user.id);
-				const joined = (await store.findById(serverId)) ?? server;
-				return c.json({ checkoutUrl: null, server: store.toDto(joined) }, 201);
+		const idempotencyKey = readIdempotencyKey(c.req.header("Idempotency-Key"));
+		// #64: one create per account at a time; a retried key gets its server.
+		return await oneCreateAtATime(user.id, async () => {
+			const replay = await createdWithKey(user.id, idempotencyKey);
+			if (replay) {
+				return c.json({ checkoutUrl: null, server: store.toDto(replay) }, 200);
 			}
-			// The activity is written while Polar makes the checkout.
-			const [checkout] = await Promise.all([
-				billing.createCheckout(server, {
-					email: user.email,
-					id: user.id,
-					name: user.name,
-				}),
-				logCreated(server, game, plan, input, user.id),
+			// Starts paused: no server is created (or paid for) that cannot start.
+			assertStartsAllowed(config);
+			assertAccountScope(c.var.principal?.scope, "create servers");
+			const input = await readJson(c, CreateServerInputSchema);
+			// v5 B6: creating (and paying for) servers needs the current terms.
+			// The consent and the server count are read at once; the consent
+			// refusal still comes first.
+			const [, count] = await Promise.all([
+				assertConsent(user.id),
+				GameServer.countDocuments({
+					status: { $ne: "deleted" },
+					userId: user.id,
+				}).exec(),
 			]);
-			server.billing.checkoutId = checkout.id;
-			await server.save();
+			const { game, plan } = resolveCreateInput(input, billing, config);
+			if (count >= config.maxServersPerUser) {
+				throw forbidden(
+					`You can have at most ${config.maxServersPerUser} servers`
+				);
+			}
+			// v5 B2: the Static IP add-on is opt-in (never on trials).
+			const staticIp = !input.trial && input.staticIp === true;
+			// v5 B1/B3/B5: sellable, open, in stock and below the account limits,
+			// all before any Polar call.
+			await assertCanSell(deps, { location: input.location, plan, staticIp });
+			const { fields, paid } = newServerFields(
+				input,
+				game,
+				plan,
+				user.id,
+				billing
+			);
+			if (paid) {
+				// Security review: no paid server while the account owes an invoice.
+				await assertAccountPaid(billing.unpaid.invoices, user.id);
+			}
+			const server = await createServerDoc(deps, input, user, clientIp(c), {
+				...fields,
+				...(idempotencyKey ? { idempotencyKey } : {}),
+			});
+			deps.capacity.invalidate();
+			const serverId = server._id.toString();
+			if (!paid) {
+				// The activity first: the deploy job starts at once and logs its own.
+				await logCreated(server, game, plan, input, user.id);
+				await queue.enqueue(serverId, "deploy");
+				return c.json({ checkoutUrl: null, server: store.toDto(server) }, 201);
+			}
+			const created = await startPaidServer(deps, server, user, () =>
+				logCreated(server, game, plan, input, user.id)
+			);
 			return c.json(
-				{ checkoutUrl: checkout.url, server: store.toDto(server) },
+				{
+					checkoutUrl: created.checkoutUrl,
+					server: store.toDto(created.server),
+				},
 				201
 			);
-		} catch (error) {
-			await GameServer.deleteOne({ _id: server._id }).exec();
-			throw error;
-		}
+		});
 	});
 
 	app.get("/:id", async (c) => {
@@ -411,14 +403,24 @@ export function createServerRoutes(deps: AppDeps) {
 			z.object({ wipeData: z.boolean().default(false) })
 		);
 		extendRequestTimeout(c, rpcTimeoutFor("game.reinstall"));
-		await hub.call(serverId, "game.reinstall", { wipeData });
-		await logActivity({
-			message: wipeData ? "Reinstalled game (data wiped)" : "Reinstalled game",
-			metadata: { wipeData },
+		// #64: a double click or a second tab reinstalls (and wipes) once.
+		const reinstallMs = rpcTimeoutFor("game.reinstall");
+		await withServerActionLock(
 			serverId,
-			type: "server.reinstall",
-			userId: user.id,
-		});
+			async () => {
+				await hub.call(serverId, "game.reinstall", { wipeData });
+				await logActivity({
+					message: wipeData
+						? "Reinstalled game (data wiped)"
+						: "Reinstalled game",
+					metadata: { wipeData },
+					serverId,
+					type: "server.reinstall",
+					userId: user.id,
+				});
+			},
+			reinstallMs + 60_000
+		);
 		return c.json({ ok: true });
 	});
 
@@ -552,7 +554,7 @@ export function createServerRoutes(deps: AppDeps) {
 					{ checkoutUrl: checkout.url, planId }
 				);
 			}
-			server = await deps.trial.endTrial(server);
+			server = (await deps.trial.endTrial(server)) ?? server;
 		}
 		const result = await changeServerPlan(deps, server, planId, user.id, {
 			extraStorageGb,
@@ -590,11 +592,17 @@ export function createServerRoutes(deps: AppDeps) {
 		if (wait > 0) {
 			throw tooManyRequests(wait);
 		}
-		const checkout = await billing.reopenCheckout(server, {
-			email: user.email,
-			id: user.id,
-			name: user.name,
-		});
+		// #64: a double submit waits, then reuses the checkout the first opened.
+		const checkout = await waitWithLease(
+			`checkout:${serverId}`,
+			60_000,
+			async () =>
+				billing.reopenCheckout((await store.findById(serverId)) ?? server, {
+					email: user.email,
+					id: user.id,
+					name: user.name,
+				})
+		);
 		const fresh = (await store.findById(serverId)) ?? server;
 		return c.json({
 			checkoutUrl: checkout.url,
@@ -865,6 +873,42 @@ function newServerFields(
 type NewServerFields = Parameters<typeof insertWithUniqueSlug>[0];
 
 /**
+ * A new paid server joins the account's usage subscription (money review
+ * #4: one invoice per account) or gets a checkout; on any failure the
+ * server is removed again.
+ */
+async function startPaidServer(
+	deps: AppDeps,
+	server: GameServerDoc,
+	user: { email: string; id: string; name: string },
+	logCreatedNow: () => Promise<void>
+): Promise<{ checkoutUrl: string | null; server: GameServerDoc }> {
+	const { billing, store } = deps;
+	try {
+		if (await billing.joinUsageAccount(server)) {
+			await logCreatedNow();
+			const joined = await store.findById(server._id.toString());
+			return { checkoutUrl: null, server: joined ?? server };
+		}
+		// The activity is written while Polar makes the checkout.
+		const [checkout] = await Promise.all([
+			billing.createCheckout(server, {
+				email: user.email,
+				id: user.id,
+				name: user.name,
+			}),
+			logCreatedNow(),
+		]);
+		server.billing.checkoutId = checkout.id;
+		await server.save();
+		return { checkoutUrl: checkout.url, server };
+	} catch (error) {
+		await GameServer.deleteOne({ _id: server._id }).exec();
+		throw error;
+	}
+}
+
+/**
  * Insert a new server; a trial (F10) is checked, its single slot reserved
  * before the insert and attached after it (released on failure).
  */
@@ -891,38 +935,6 @@ async function createServerDoc(
 		await release();
 		throw error;
 	}
-}
-
-/** Insert a server, retrying on (unlikely) slug collisions. */
-export async function insertWithUniqueSlug(
-	fields: Omit<
-		Partial<GameServerFields>,
-		"autoHibernate" | "autoWake" | "billing" | "slug" | "variables"
-	> & {
-		autoHibernate?: GameServerFields["autoHibernate"] | undefined;
-		autoWake: { enabled: boolean };
-		billing: {
-			mode: GameServerFields["billing"]["mode"];
-		};
-		gameId: GameServerFields["gameId"];
-		variables: Record<string, string>;
-	}
-): Promise<GameServerDoc> {
-	for (let attempt = 0; attempt < MAX_SLUG_ATTEMPTS; attempt += 1) {
-		try {
-			const { autoHibernate, ...rest } = fields;
-			return await GameServer.create({
-				...rest,
-				...(autoHibernate ? { autoHibernate } : {}),
-				slug: generateSlug(fields.gameId),
-			});
-		} catch (error) {
-			if ((error as { code?: number }).code !== 11_000) {
-				throw error;
-			}
-		}
-	}
-	throw conflict("Could not allocate a unique server address, please retry");
 }
 
 /**

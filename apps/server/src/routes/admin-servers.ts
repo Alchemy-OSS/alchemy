@@ -22,7 +22,8 @@ import { assertConsent } from "../services/account-state";
 import { logActivity } from "../services/activity";
 import { eulaRequired } from "../services/server-rules";
 import type { AppDeps, AppEnv } from "../types";
-import { assertJavaRuntimeUsable, insertWithUniqueSlug } from "./servers";
+import { insertWithUniqueSlug } from "./server-create-guard";
+import { assertJavaRuntimeUsable } from "./servers";
 
 const NONE: AdminServerOptions = { providers: [] };
 

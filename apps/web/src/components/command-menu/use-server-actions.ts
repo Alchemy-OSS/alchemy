@@ -14,6 +14,7 @@ import { panelKeys } from "@/lib/panel/queries";
 import { queryKeys } from "@/lib/query-keys";
 
 import type { ServerAction } from "./commands";
+import { sendServerWrite } from "./menu-writes";
 
 const POWER_LABELS: Record<PowerAction, string> = {
 	kill: "Force kill",
@@ -101,10 +102,18 @@ export function useServerActions() {
 		[queryClient]
 	);
 
+	// Every write goes through sendServerWrite: a second one for the same
+	// server and kind is dropped while the first is in flight.
 	const power = useCallback(
 		(server: GameServerDto, action: PowerAction) => {
+			const sent = sendServerWrite(queryClient, server.id, "power", () =>
+				api.power(server.id, action)
+			);
+			if (!sent) {
+				return;
+			}
 			const id = toast.loading(POWER_PROGRESS_LABELS[action]);
-			api.power(server.id, action).then(
+			sent.then(
 				() => {
 					toast.success(`${POWER_LABELS[action]} sent to ${server.name}`, {
 						id,
@@ -120,7 +129,7 @@ export function useServerActions() {
 					)
 			);
 		},
-		[refresh]
+		[queryClient, refresh]
 	);
 
 	return useCallback(
@@ -133,7 +142,9 @@ export function useServerActions() {
 					power(server, action);
 					return;
 				case "wake":
-					api.wake(server.id).then(
+					sendServerWrite(queryClient, server.id, "wake", () =>
+						api.wake(server.id)
+					)?.then(
 						(next) => {
 							refresh(server.id, next);
 							toast.success(`Waking ${server.name}. Ready in ${READY_IN}.`);
@@ -143,7 +154,9 @@ export function useServerActions() {
 					);
 					return;
 				case "sleep":
-					api.hibernate(server.id).then(
+					sendServerWrite(queryClient, server.id, "hibernate", () =>
+						api.hibernate(server.id)
+					)?.then(
 						(next) => {
 							refresh(server.id, next);
 							toast.success(
@@ -156,7 +169,9 @@ export function useServerActions() {
 					return;
 				case "backup": {
 					const name = defaultBackupName();
-					api.backups.create(server.id, { name }).then(
+					sendServerWrite(queryClient, server.id, "backup", () =>
+						api.backups.create(server.id, { name })
+					)?.then(
 						() => {
 							queryClient.invalidateQueries({
 								queryKey: panelKeys.backups(server.id),

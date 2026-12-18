@@ -39,7 +39,7 @@ import {
 import { cn } from "@alchemy/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArrowDown, ArrowRight, ArrowUp, Loader2 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { api } from "@/lib/api";
@@ -303,9 +303,20 @@ function PlanChangeCard() {
 		},
 		[mutation.isPending]
 	);
+	// Synchronous latch: the dialog stays clickable while it animates closed,
+	// so a fast double click must not send a second plan change.
+	const sending = useRef<boolean>(false);
 	const confirm = useCallback(() => {
+		if (sending.current || mutation.isPending) {
+			return;
+		}
 		if (targetOption) {
-			mutation.mutate(targetOption);
+			sending.current = true;
+			mutation.mutate(targetOption, {
+				onSettled: () => {
+					sending.current = false;
+				},
+			});
 		}
 		setConfirming(false);
 	}, [mutation, targetOption]);
@@ -424,7 +435,7 @@ function PlanChangeCard() {
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={confirm}>
+						<AlertDialogAction disabled={mutation.isPending} onClick={confirm}>
 							{needsCheckout ? "Continue to checkout" : "Change plan"}
 						</AlertDialogAction>
 					</AlertDialogFooter>

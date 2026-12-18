@@ -10,7 +10,8 @@ import { Hono } from "hono";
 import { assertOwnerPaid } from "../billing/account-unpaid";
 import { PolarPlanAddonPayments } from "../billing/plan-addon-polar";
 
-import { notFound } from "../lib/errors";
+import { conflict, notFound } from "../lib/errors";
+import { tryWithLease } from "../lib/server-action-lock";
 import { readJson } from "../lib/validate";
 import { serverFor } from "../services/access";
 import { assertConsent } from "../services/account-state";
@@ -111,13 +112,22 @@ export function createPlanAddonsRoutes(
 		const { server } = await serverFor(c, "owner");
 		await assertConsent(user.id);
 		const input = await readJson(c, PlanAddonsApplyInputSchema);
-		return c.json(
-			await service.apply(server, input, {
-				email: user.email,
-				id: user.id,
-				name: user.name,
-			})
+		// #64: one change per server at a time, so a double submit never pays
+		// or refunds twice; a repeat after it is quoted against the new counts.
+		const applied = await tryWithLease(
+			`plan-addons:${server._id.toString()}`,
+			120_000,
+			() =>
+				service.apply(server, input, {
+					email: user.email,
+					id: user.id,
+					name: user.name,
+				}),
+			() => {
+				throw conflict("Another add-on change is in progress", "busy");
+			}
 		);
+		return c.json(applied);
 	});
 
 	app.post("/:id/plan-addons/servers", async (c) => {

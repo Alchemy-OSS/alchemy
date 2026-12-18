@@ -72,18 +72,26 @@ export async function endServerTrial(
 	server: GameServerDoc,
 	/** Extra fields set in the same update (a paid upgrade's billing mode). */
 	extra: Record<string, unknown> = {}
-): Promise<GameServerDoc> {
+): Promise<GameServerDoc | null> {
 	const serverId = server._id.toString();
-	const updated = await store.update(serverId, {
-		// v5 B2: the paid server starts without the Static IP add-on (it
-		// had no Floating IP as a trial); the owner may add it later.
-		$set: {
-			...extra,
-			"autoWake.enabled": false,
-			staticIp: false,
-			trial: null,
+	const updated = await store.update(
+		serverId,
+		{
+			// v5 B2: the paid server starts without the Static IP add-on (it
+			// had no Floating IP as a trial); the owner may add it later.
+			$set: {
+				...extra,
+				"autoWake.enabled": false,
+				staticIp: false,
+				trial: null,
+			},
 		},
-	});
+		// #64: ends once; a second call (a repeated webhook) changes nothing.
+		{ "trial.active": true }
+	);
+	if (!updated) {
+		return null;
+	}
 	await TrialAccount.updateOne(
 		{ trialServerId: serverId },
 		{ $set: { trialServerId: null } }
@@ -93,5 +101,5 @@ export async function endServerTrial(
 		serverId,
 		type: "trial.ended",
 	});
-	return updated ?? server;
+	return updated;
 }

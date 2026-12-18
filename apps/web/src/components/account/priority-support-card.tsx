@@ -72,10 +72,14 @@ function SwitchOffButton({
 	state: PrioritySupportDto;
 }) {
 	const [open, setOpen] = useState(false);
+	// Only the first click counts: the dialog stays clickable while it closes.
 	const confirm = useCallback(() => {
+		if (!open || pending) {
+			return;
+		}
 		setOpen(false);
 		onConfirm();
-	}, [onConfirm]);
+	}, [onConfirm, open, pending]);
 	const ask = useCallback(() => setOpen(true), []);
 	return (
 		<AlertDialog onOpenChange={setOpen} open={open}>
@@ -93,7 +97,9 @@ function SwitchOffButton({
 				</AlertDialogHeader>
 				<AlertDialogFooter>
 					<AlertDialogCancel>Keep it</AlertDialogCancel>
-					<AlertDialogAction onClick={confirm}>Switch off</AlertDialogAction>
+					<AlertDialogAction disabled={pending} onClick={confirm}>
+						Switch off
+					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>

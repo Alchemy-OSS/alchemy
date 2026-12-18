@@ -39,8 +39,8 @@ import {
 	TEARDOWN_RETRY_MS,
 } from "../src/services/account-deletion";
 import { GameFirewallResolver } from "../src/services/game-firewalls";
-import { retryPendingTrialUpgrades } from "../src/services/plan-change";
 import { needsFreshSession } from "../src/services/session";
+import { retryPendingTrialUpgrades } from "../src/services/trial-upgrade";
 import { purgeNotifiedWaitlist } from "../src/services/waitlist";
 import { createGameServer, createTestApp, createUser } from "./helpers/app";
 import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";

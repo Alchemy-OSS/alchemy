@@ -271,10 +271,14 @@ export function PriceWatchView() {
 	const runNow = useCallback(() => run.mutate(false), [run]);
 	const [accepting, setAccepting] = useState(false);
 	const openAccept = useCallback(() => setAccepting(true), []);
+	// Only the first click counts: the dialog stays clickable while it closes.
 	const accept = useCallback(() => {
+		if (!accepting || run.isPending) {
+			return;
+		}
 		setAccepting(false);
 		run.mutate(true);
-	}, [run]);
+	}, [accepting, run]);
 	const refresh = useCallback(() => view.refetch(), [view]);
 
 	if (!(account.isPending || isAdmin)) {
@@ -329,7 +333,9 @@ export function PriceWatchView() {
 								</AlertDialogHeader>
 								<AlertDialogFooter>
 									<AlertDialogCancel>Cancel</AlertDialogCancel>
-									<AlertDialogAction onClick={accept}>Accept</AlertDialogAction>
+									<AlertDialogAction disabled={run.isPending} onClick={accept}>
+										Accept
+									</AlertDialogAction>
 								</AlertDialogFooter>
 							</AlertDialogContent>
 						</AlertDialog>

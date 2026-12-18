@@ -33,7 +33,7 @@ export function ChangeNotice({
 	target: SourceModTarget;
 }) {
 	const { server, can } = usePanel();
-	const { power } = usePanelActions(server);
+	const { power, powerPending } = usePanelActions(server);
 	const restart = useCallback(() => {
 		power.mutate("restart", { onSuccess: onDismiss });
 	}, [onDismiss, power]);
@@ -65,12 +65,12 @@ export function ChangeNotice({
 				<span className="flex flex-wrap items-center gap-2">
 					{can("power") && running ? (
 						<Button
-							disabled={power.isPending}
+							disabled={powerPending}
 							onClick={restart}
 							size="xs"
 							variant="outline"
 						>
-							{power.isPending ? <Loader2 className="animate-spin" /> : null}
+							{powerPending ? <Loader2 className="animate-spin" /> : null}
 							Restart now
 						</Button>
 					) : null}

@@ -134,18 +134,25 @@ export function SftpView() {
 			generate.mutate();
 		}
 	}, [exists, generate]);
+	// Only the first click counts: a dialog stays clickable while it closes.
 	const onRotate = useCallback(() => {
+		if (!confirmRotate || generate.isPending) {
+			return;
+		}
 		generate.mutate();
 		setConfirmRotate(false);
-	}, [generate]);
+	}, [confirmRotate, generate]);
 	const openRevoke = useCallback(() => setConfirmRevoke(true), []);
 	const onRevokeOpenChange = useCallback((open: boolean) => {
 		setConfirmRevoke(open);
 	}, []);
 	const onRevoke = useCallback(() => {
+		if (!confirmRevoke || revoke.isPending) {
+			return;
+		}
 		revoke.mutate();
 		setConfirmRevoke(false);
-	}, [revoke]);
+	}, [confirmRevoke, revoke]);
 
 	return (
 		<Card variant="plain">
@@ -208,7 +215,11 @@ export function SftpView() {
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={onRevoke} variant="destructive">
+						<AlertDialogAction
+							disabled={revoke.isPending}
+							onClick={onRevoke}
+							variant="destructive"
+						>
 							Revoke
 						</AlertDialogAction>
 					</AlertDialogFooter>
@@ -226,7 +237,7 @@ export function SftpView() {
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={onRotate}>
+						<AlertDialogAction disabled={generate.isPending} onClick={onRotate}>
 							Generate new password
 						</AlertDialogAction>
 					</AlertDialogFooter>

@@ -17,6 +17,7 @@ import type { z } from "zod";
 
 import { badRequest, conflict } from "../lib/errors";
 import { gameForNewServer } from "../lib/game-rules";
+import { waitWithLease } from "../lib/server-action-lock";
 import { generateSlug } from "../lib/slug";
 import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "./activity";
@@ -71,6 +72,30 @@ export async function createExtraServer(
 	if (issues.length > 0) {
 		throw badRequest("Invalid variables", issues);
 	}
+	// #64: the slot count and the insert run once per main server at a
+	// time, so parallel requests cannot fill more slots than were paid for.
+	return await waitWithLease(`extra-servers:${mainId}`, 30_000, () =>
+		createInSlot(deps, { game, input, main, plan, userId })
+	);
+}
+
+async function createInSlot(
+	deps: ExtraServersDeps,
+	{
+		game,
+		input,
+		main,
+		plan,
+		userId,
+	}: {
+		game: NonNullable<ReturnType<typeof gameForNewServer>>;
+		input: ReturnType<typeof CreateExtraServerInputSchema.parse>;
+		main: GameServerDoc;
+		plan: NonNullable<(typeof PLANS)[keyof typeof PLANS]>;
+		userId: string;
+	}
+): Promise<GameServerDoc> {
+	const mainId = main._id.toString();
 	const [paid, existing] = await Promise.all([
 		deps.store.get(mainId),
 		deps.store.extraServers(mainId),

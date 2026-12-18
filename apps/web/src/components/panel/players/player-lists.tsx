@@ -172,14 +172,18 @@ function ListPanel({
 		[ids, state]
 	);
 	const clear = useCallback(() => setSelected(NO_SELECTION), []);
+	// Only the first click counts: the dialog stays clickable while it closes.
 	const removeChosen = useCallback(() => {
+		if (!confirming || batch.running) {
+			return;
+		}
 		const inputs = chosen
 			.map((entry) => listEntryInput(gameId, list.key, entry))
 			.filter((input) => input !== null);
 		setConfirming(false);
 		setSelected(NO_SELECTION);
 		batch.run(inputs);
-	}, [batch, chosen, gameId, list.key]);
+	}, [batch, chosen, confirming, gameId, list.key]);
 	const onRemove = useCallback(() => {
 		if (chosen.length > 1) {
 			setConfirming(true);
@@ -278,7 +282,7 @@ function ListPanel({
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={removeChosen}>
+						<AlertDialogAction disabled={batch.running} onClick={removeChosen}>
 							{removeAction ? PLAYER_ACTION_LABELS[removeAction] : "Remove"}
 						</AlertDialogAction>
 					</AlertDialogFooter>

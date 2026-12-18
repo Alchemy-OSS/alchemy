@@ -6,7 +6,8 @@
  * `scripts/heal-game-firewalls.ts` via {@link hetznerPost} and
  * `scripts/build-game-image.ts` via {@link hetznerPost} and
  * {@link hetznerDelete}). Side-effect free: nothing runs on import and
- * `fetch` is injectable for tests.
+ * `fetch` is injectable for tests. Every request has a timeout; only GETs
+ * are retried (issue #64).
  */
 
 export const HETZNER_API_URL = "https://api.hetzner.cloud/v1";
@@ -16,24 +17,45 @@ const PER_PAGE = 50;
 /** Upper bound of pages read from one list endpoint (2500 items). */
 const MAX_PAGES = 50;
 const ERROR_BODY_LIMIT = 300;
+const DEFAULT_TIMEOUT_MS = 30_000;
+/**
+ * Tries of one GET (on 429, 5xx, a network error or a timeout). Writes are
+ * sent once: a retried `POST /servers` could create a second server.
+ */
+const READ_TRIES = 3;
+/** First backoff of a retried GET; doubled per try, plus up to as much jitter. */
+const RETRY_BASE_MS = 500;
+/** The longest `Retry-After` honoured. */
+const MAX_RETRY_AFTER_MS = 30_000;
 
 export type FetchLike = (
 	input: string,
-	init?: { body?: string; headers?: Record<string, string>; method?: string }
+	init?: {
+		body?: string;
+		headers?: Record<string, string>;
+		method?: string;
+		signal?: AbortSignal;
+	}
 ) => Promise<Response>;
 
 export interface HetznerClientOptions {
 	/** Base URL (tests); default {@link HETZNER_API_URL}. */
 	readonly baseUrl?: string;
 	readonly fetch?: FetchLike;
+	/** The caller's signal: an abort stops the request at once, never retried. */
+	readonly signal?: AbortSignal;
+	/** Wait between retries of a GET (tests). */
+	readonly sleep?: (ms: number) => Promise<void>;
+	/** Abort one request after this long (default 30 s). */
+	readonly timeoutMs?: number;
 	readonly token: string;
 }
 
 export class HetznerApiError extends Error {
 	readonly status: number;
 
-	constructor(message: string, status: number) {
-		super(message);
+	constructor(message: string, status: number, options?: ErrorOptions) {
+		super(message, options);
 		this.name = "HetznerApiError";
 		this.status = status;
 	}
@@ -54,6 +76,108 @@ const buildUrl = (
 };
 
 type HetznerMethod = "DELETE" | "GET" | "POST" | "PUT";
+type FetchInit = NonNullable<Parameters<FetchLike>[1]>;
+
+const defaultSleep = (ms: number): Promise<void> =>
+	new Promise((resolve) => setTimeout(resolve, ms));
+
+/** `Retry-After` (seconds or an HTTP date) in ms, capped; null when absent. */
+const retryAfterMs = (response: Response): number | null => {
+	const value = response.headers.get("retry-after");
+	if (!value) {
+		return null;
+	}
+	const seconds = Number(value);
+	const ms = Number.isFinite(seconds)
+		? seconds * 1000
+		: Date.parse(value) - Date.now();
+	return Number.isFinite(ms) && ms >= 0
+		? Math.min(MAX_RETRY_AFTER_MS, ms)
+		: null;
+};
+
+/** Exponential backoff with jitter before try `attempt + 1`. */
+const backoffMs = (attempt: number): number => {
+	const base = RETRY_BASE_MS * 2 ** (attempt - 1);
+	return base + Math.random() * base;
+};
+
+/**
+ * One try under the timeout, combined with the caller's signal. The
+ * caller's abort is thrown as is; the timeout becomes a
+ * {@link HetznerApiError} 504.
+ */
+async function attemptOnce(
+	doFetch: FetchLike,
+	url: string,
+	init: FetchInit,
+	options: HetznerClientOptions,
+	operation: string
+): Promise<Response> {
+	options.signal?.throwIfAborted();
+	const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+	const timeout = AbortSignal.timeout(timeoutMs);
+	const signal = options.signal
+		? AbortSignal.any([options.signal, timeout])
+		: timeout;
+	const outcome: unknown = await doFetch(url, { ...init, signal }).catch(
+		(error: unknown) => error
+	);
+	if (outcome instanceof Response) {
+		return outcome;
+	}
+	if (timeout.aborted && !options.signal?.aborted) {
+		throw new HetznerApiError(
+			`Hetzner ${operation} timed out after ${timeoutMs} ms`,
+			504,
+			{ cause: outcome }
+		);
+	}
+	throw outcome;
+}
+
+/**
+ * The response of a request; a GET is tried up to {@link READ_TRIES}
+ * times on 429, 5xx, a network error or a timeout, waiting `Retry-After`
+ * when given, else a backoff. Other methods are sent once.
+ */
+async function sendWithRetries(
+	method: HetznerMethod,
+	url: string,
+	init: FetchInit,
+	options: HetznerClientOptions,
+	operation: string
+): Promise<Response> {
+	const doFetch = options.fetch ?? (fetch as unknown as FetchLike);
+	const wait = options.sleep ?? defaultSleep;
+	const tries = method === "GET" ? READ_TRIES : 1;
+	for (let attempt = 1; ; attempt += 1) {
+		// biome-ignore lint/performance/noAwaitInLoops: a retry waits for the try before it
+		const outcome: unknown = await attemptOnce(
+			doFetch,
+			url,
+			init,
+			options,
+			operation
+		).catch((error: unknown) => error);
+		const isResponse = outcome instanceof Response;
+		const retryable = isResponse
+			? outcome.status === 429 || outcome.status >= 500
+			: !options.signal?.aborted;
+		if (attempt >= tries || !retryable) {
+			if (isResponse) {
+				return outcome;
+			}
+			throw outcome;
+		}
+		let delay = backoffMs(attempt);
+		if (isResponse) {
+			delay = retryAfterMs(outcome) ?? delay;
+			await outcome.body?.cancel();
+		}
+		await wait(delay);
+	}
+}
 
 /**
  * One request with the token; throws {@link HetznerApiError} on non-2xx.
@@ -71,7 +195,6 @@ async function hetznerRequest(
 	if (!options.token) {
 		throw new Error(`A Hetzner API token is required for ${method} ${path}`);
 	}
-	const doFetch = options.fetch ?? (fetch as unknown as FetchLike);
 	const headers: Record<string, string> = {
 		Accept: "application/json",
 		Authorization: `Bearer ${options.token}`,
@@ -79,7 +202,8 @@ async function hetznerRequest(
 	if (request.body !== undefined) {
 		headers["Content-Type"] = "application/json";
 	}
-	const response = await doFetch(
+	const response = await sendWithRetries(
+		method,
 		buildUrl(options.baseUrl ?? HETZNER_API_URL, path, request.query ?? {}),
 		{
 			...(request.body === undefined
@@ -87,7 +211,9 @@ async function hetznerRequest(
 				: { body: JSON.stringify(request.body) }),
 			headers,
 			method,
-		}
+		},
+		options,
+		`${method} ${path}`
 	);
 	if (!response.ok) {
 		const text = await response.text().catch(() => "");

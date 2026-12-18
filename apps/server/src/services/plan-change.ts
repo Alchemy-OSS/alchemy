@@ -1,7 +1,4 @@
-import {
-	GameServer,
-	type GameServerDoc,
-} from "@alchemy/db/models/game-server.model";
+import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import type { ChangePlanResponse } from "@alchemy/shared/api";
 import { planChangeWithExtraStorage } from "@alchemy/shared/extra-storage";
 import { GAMES } from "@alchemy/shared/games";
@@ -27,6 +24,7 @@ import { assertNotAdopted, outsideBilling } from "../lib/adopted";
 import { ApiHttpError, badRequest, conflict } from "../lib/errors";
 import { takesConsoleCommands } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
+import { tryWithLease } from "../lib/server-action-lock";
 import { assertStartsAllowed, type StartsSwitch } from "../lib/starts-paused";
 import type { AppDeps } from "../types";
 import { logActivity } from "./activity";
@@ -233,17 +231,45 @@ function assertNoPlanAddons(server: Pick<GameServerDoc, "planAddons">): void {
  * while detached. `pendingPlanId` is cleared by the worker when the last
  * job of the change succeeds.
  */
-export async function changeServerPlan(
+export function changeServerPlan(
 	deps: Pick<AppDeps, "billing" | "hub" | "queue" | "store">,
 	server: GameServerDoc,
 	targetPlanId: string,
 	userId: string,
-	options: {
-		/** `ChangePlanInput.extraStorageGb`: the extra storage the owner accepted. */
-		extraStorageGb?: number;
-		/** The subscription is already on the target (a paid trial upgrade). */
-		skipBilling?: boolean;
-	} = {}
+	options: PlanChangeOptions = {}
+): Promise<PlanChangeResult> {
+	// #64: one change per server at a time (409 while one runs), on the
+	// server as saved now, so a double submit changes billing once.
+	const serverId = server._id.toString();
+	return tryWithLease(
+		`plan-change:${serverId}`,
+		120_000,
+		async () => {
+			const fresh = (await deps.store.findById(serverId)) ?? server;
+			return await applyPlanChange(deps, fresh, targetPlanId, userId, options);
+		},
+		() => {
+			throw conflict(
+				"A plan change for this server is already running",
+				"invalid_state"
+			);
+		}
+	);
+}
+
+interface PlanChangeOptions {
+	/** `ChangePlanInput.extraStorageGb`: the extra storage the owner accepted. */
+	extraStorageGb?: number;
+	/** The subscription is already on the target (a paid trial upgrade). */
+	skipBilling?: boolean;
+}
+
+async function applyPlanChange(
+	deps: Pick<AppDeps, "billing" | "hub" | "queue" | "store">,
+	server: GameServerDoc,
+	targetPlanId: string,
+	userId: string,
+	options: PlanChangeOptions
 ): Promise<PlanChangeResult> {
 	assertNotAdopted(server, "change plans");
 	const serverId = server._id.toString();
@@ -365,114 +391,4 @@ export async function changeServerPlan(
 		context: { ...context, final: true },
 	});
 	return { apply: "hibernate_then_redeploy", billingUpdated, server: running };
-}
-
-/** Plan-change errors that a later retry cannot fix. */
-const PERMANENT_UPGRADE_ERRORS = new Set([
-	"bad_request",
-	"plan_change_invalid",
-]);
-
-/** v5: retries per sweep of `retryPendingTrialUpgrades`. */
-const UPGRADE_RETRY_BATCH = 20;
-
-/**
- * Apply the plan of a paid trial upgrade (or record it for a retry).
- * Returns whether nothing is left to retry.
- */
-async function applyUpgradePlan(
-	deps: Pick<AppDeps, "billing" | "hub" | "queue" | "store">,
-	server: GameServerDoc,
-	planId: string
-): Promise<boolean> {
-	const serverId = server._id.toString();
-	try {
-		if (server.planId !== planId) {
-			await changeServerPlan(deps, server, planId, server.userId, {
-				skipBilling: true,
-			});
-		}
-		await deps.store.update(serverId, {
-			$set: { "billing.pendingUpgradePlanId": null },
-		});
-		return true;
-	} catch (error) {
-		const code = error instanceof ApiHttpError ? error.code : null;
-		const permanent = code !== null && PERMANENT_UPGRADE_ERRORS.has(code);
-		log.warn("paid trial upgrade: plan change failed", {
-			error: errorMessage(error),
-			permanent,
-			planId,
-			serverId,
-		});
-		await deps.store.update(serverId, {
-			$set: { "billing.pendingUpgradePlanId": permanent ? null : planId },
-		});
-		if (permanent) {
-			await logActivity({
-				message: `The paid upgrade could not move the server to the ${getPlan(planId)?.name ?? planId} plan: ${errorMessage(error)}. Change the plan from the server settings.`,
-				metadata: { code, planId },
-				serverId,
-				type: "billing.upgrade_plan_failed",
-			});
-		}
-		return permanent;
-	}
-}
-
-/**
- * v4 F10 / v5: a trial-upgrade checkout was paid. The trial ends and the
- * billing mode switches in one update, before anything that can fail, so
- * a trial never ends while the server is still billed as "free". The plan
- * change is attempted next; when it cannot apply yet (the server is
- * waking, a job is pending) it is recorded as
- * `billing.pendingUpgradePlanId` and retried by the maintenance loop.
- */
-export async function applyPaidTrialUpgrade(
-	deps: Pick<AppDeps, "billing" | "hub" | "queue" | "store"> & {
-		trial: { endTrial: TrialEnder };
-	},
-	serverId: string,
-	planId: string,
-	now = new Date()
-): Promise<void> {
-	const server = await deps.store.findById(serverId);
-	if (!server?.trial?.active) {
-		return;
-	}
-	const mode = deps.billing.mode === "usage" ? "usage" : "subscription";
-	const ended = await deps.trial.endTrial(server, {
-		"billing.meteredThrough": mode === "usage" ? now : null,
-		"billing.mode": mode,
-		"billing.pendingUpgradePlanId": planId,
-	});
-	await applyUpgradePlan(deps, ended, planId);
-}
-
-type TrialEnder = (
-	server: GameServerDoc,
-	extra: Record<string, unknown>
-) => Promise<GameServerDoc>;
-
-/**
- * v5: retry the plan change of paid trial upgrades that could not apply
- * when the payment arrived. Returns the number applied (or given up).
- */
-export async function retryPendingTrialUpgrades(
-	deps: Pick<AppDeps, "billing" | "hub" | "queue" | "store">
-): Promise<number> {
-	const servers = await GameServer.find({
-		"billing.pendingUpgradePlanId": { $type: "string" },
-		desiredState: { $ne: "deleted" },
-	})
-		.limit(UPGRADE_RETRY_BATCH)
-		.exec();
-	let done = 0;
-	for (const server of servers) {
-		const planId = server.billing?.pendingUpgradePlanId;
-		if (planId && (await applyUpgradePlan(deps, server, planId))) {
-			done += 1;
-		}
-	}
-	return done;
 }

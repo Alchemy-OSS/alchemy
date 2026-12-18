@@ -29,7 +29,7 @@ import {
 import { toast } from "sonner";
 
 import { XpromoCard } from "@/components/xpromo";
-import { api } from "@/lib/api";
+import { api, newIdempotencyKey } from "@/lib/api";
 import { planStock } from "@/lib/availability";
 import { firstBootText } from "@/lib/copy";
 import { gameEula } from "@/lib/eula";
@@ -243,9 +243,10 @@ export function DeployWizard() {
 	const [redirecting, setRedirecting] = useState(false);
 	// Synchronous latch: blocks a second submit before React re-renders.
 	const submittingRef = useRef<boolean>(false);
-
+	const idempotencyKey = useRef(""); // One per submit attempt (Idempotency-Key).
 	const create = useMutation({
-		mutationFn: api.createServer,
+		mutationFn: (input: CreateServerInput) =>
+			api.createServer(input, idempotencyKey.current),
 		onError: (error, input) => {
 			submittingRef.current = false;
 			if (input.turnstileToken) {
@@ -271,8 +272,7 @@ export function DeployWizard() {
 				window.location.assign(checkoutUrl);
 				return;
 			}
-			// The panel opens with the server this answer holds instead of
-			// asking for it again.
+			// The panel opens with this answer's server instead of asking again.
 			rememberServer(queryClient, server);
 			toast.success(`${server.name} is being set up`);
 			router.push(routes.server(server.id));
@@ -399,6 +399,7 @@ export function DeployWizard() {
 		setErrors({});
 		setCapacityError(null);
 		submittingRef.current = true;
+		idempotencyKey.current = newIdempotencyKey();
 		const input = withOfferedAddons(result.input, offerStaticIp);
 		createServer(
 			input.trial && turnstileToken ? { ...input, turnstileToken } : input

@@ -105,16 +105,24 @@ export async function suspendServer(
 	const serverId = server._id.toString();
 	const alreadyHibernated = server.status === "hibernated";
 	const now = new Date();
-	await deps.store.update(serverId, {
-		$set: {
-			desiredState: "hibernated",
-			statusMessage: `Suspended: ${lapse.reason}`,
-			suspendedAt: now,
-			...(alreadyHibernated ? { status: "suspended" } : {}),
-			// Money review #2: deleted after the grace period unless paid.
-			...(lapse.deletes === false ? {} : unpaidClockStart(now)),
+	// #64: only the first of parallel lapse events suspends (and queues).
+	const suspended = await deps.store.update(
+		serverId,
+		{
+			$set: {
+				desiredState: "hibernated",
+				statusMessage: `Suspended: ${lapse.reason}`,
+				suspendedAt: now,
+				...(alreadyHibernated ? { status: "suspended" } : {}),
+				// Money review #2: deleted after the grace period unless paid.
+				...(lapse.deletes === false ? {} : unpaidClockStart(now)),
+			},
 		},
-	});
+		{ status: server.status, suspendedAt: null }
+	);
+	if (!suspended) {
+		return;
+	}
 	if (!alreadyHibernated) {
 		await deps.queue.cancelQueued(serverId, "Superseded by billing suspension");
 		await deps.queue.enqueue(serverId, "hibernate");

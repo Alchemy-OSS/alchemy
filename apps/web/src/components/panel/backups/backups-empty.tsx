@@ -10,8 +10,9 @@ import {
 import { useIsMutating } from "@tanstack/react-query";
 import { Loader2, Plus } from "lucide-react";
 
+import { createBackupKey } from "@/lib/panel/server-writes";
+
 import { usePanel } from "../panel-context";
-import { createBackupKey } from "./create-backup-form";
 
 /** The Backups list with nothing to show: no backups yet, or none match the search. */
 export function BackupsEmpty({

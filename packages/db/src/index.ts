@@ -48,6 +48,10 @@ import "./models/trial-claim.model";
 import "./models/unpaid-invoice.model";
 import "./models/usage-minimum.model";
 import "./models/waitlist-entry.model";
+// #64: failed Polar revokes, retried by maintenance.
+import "./models/pending-revoke.model";
+// #64: webhook deliveries de-duplicated by event id.
+import "./models/webhook-event.model";
 import "./models/ws-ticket.model";
 // Renown cross-promo click counters.
 import "./models/xpromo-click.model";

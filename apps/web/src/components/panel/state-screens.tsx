@@ -241,19 +241,11 @@ function RetryDeployButton({
 	variant?: "default" | "outline";
 }) {
 	const { server } = usePanel();
-	const { redeploy } = usePanelActions(server);
+	const { redeploy, redeployPending } = usePanelActions(server);
 	const onRedeploy = useCallback(() => redeploy.mutate(), [redeploy]);
 	return (
-		<Button
-			disabled={redeploy.isPending}
-			onClick={onRedeploy}
-			variant={variant}
-		>
-			{redeploy.isPending ? (
-				<Loader2 className="animate-spin" />
-			) : (
-				<RefreshCw />
-			)}
+		<Button disabled={redeployPending} onClick={onRedeploy} variant={variant}>
+			{redeployPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
 			Retry deployment
 		</Button>
 	);

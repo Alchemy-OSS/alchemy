@@ -19,7 +19,7 @@ import { usePanelActions } from "../use-panel-actions";
  */
 export function AgentUpdateCard() {
 	const { server, can } = usePanel();
-	const { redeploy } = usePanelActions(server);
+	const { redeploy, redeployPending } = usePanelActions(server);
 	const onRedeploy = useCallback(() => redeploy.mutate(), [redeploy]);
 	if (!server.agentOutdated) {
 		return null;
@@ -37,12 +37,12 @@ export function AgentUpdateCard() {
 				</span>
 				{running && can("power") ? (
 					<Button
-						disabled={redeploy.isPending}
+						disabled={redeployPending}
 						onClick={onRedeploy}
 						size="xs"
 						variant="outline"
 					>
-						{redeploy.isPending ? <Loader2 className="animate-spin" /> : null}
+						{redeployPending ? <Loader2 className="animate-spin" /> : null}
 						Update now
 					</Button>
 				) : null}

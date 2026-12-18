@@ -22,7 +22,7 @@ import { usePanelActions } from "../../use-panel-actions";
 /** Shown after a datapack change: it loads after a reload or a restart. */
 export function ReloadNotice({ onDismiss }: { onDismiss: () => void }) {
 	const { can, game, server } = usePanel();
-	const { power } = usePanelActions(server);
+	const { power, powerPending } = usePanelActions(server);
 	const running = server.powerState === "running";
 	const command = datapackReloadCommand({
 		TYPE: effectiveVariable(game, server.variables, "TYPE"),
@@ -41,7 +41,7 @@ export function ReloadNotice({ onDismiss }: { onDismiss: () => void }) {
 	const restart = useCallback(() => {
 		power.mutate("restart", { onSuccess: onDismiss });
 	}, [onDismiss, power]);
-	const busy = reload.isPending || power.isPending;
+	const busy = reload.isPending || powerPending;
 	return (
 		<Alert>
 			<RotateCw />
@@ -73,7 +73,7 @@ export function ReloadNotice({ onDismiss }: { onDismiss: () => void }) {
 							size="xs"
 							variant="outline"
 						>
-							{power.isPending ? <Loader2 className="animate-spin" /> : null}
+							{powerPending ? <Loader2 className="animate-spin" /> : null}
 							Restart now
 						</Button>
 					) : null}

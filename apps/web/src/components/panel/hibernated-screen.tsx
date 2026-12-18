@@ -34,7 +34,7 @@ export function HibernatedScreen() {
 		(server.autoWake?.enabled ?? false) &&
 		!exhausted &&
 		!paused;
-	const { wake } = usePanelActions(server);
+	const { wake, wakePending } = usePanelActions(server);
 	const onWake = useCallback(() => wake.mutate(), [wake]);
 	const waking = server.status === "waking";
 	const hibernating = server.status === "hibernating";
@@ -59,12 +59,12 @@ export function HibernatedScreen() {
 	} else if (can("power")) {
 		actions = (
 			<Button
-				disabled={wake.isPending || exhausted}
+				disabled={wakePending || exhausted}
 				onClick={onWake}
 				size="lg"
 				title={exhausted ? "Free hours used up: upgrade to wake" : undefined}
 			>
-				{wake.isPending ? <Loader2 className="animate-spin" /> : <Sunrise />}
+				{wakePending ? <Loader2 className="animate-spin" /> : <Sunrise />}
 				Wake server
 			</Button>
 		);

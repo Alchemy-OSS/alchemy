@@ -5,7 +5,11 @@ import { Button } from "@alchemy/ui/components/button";
 import { Checkbox } from "@alchemy/ui/components/checkbox";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	useIsMutating,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { Loader2, Plus } from "lucide-react";
 import {
 	type RefObject,
@@ -21,6 +25,7 @@ import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { addCreatedBackup } from "@/lib/panel/backups";
 import { panelKeys } from "@/lib/panel/queries";
+import { createBackupKey } from "@/lib/panel/server-writes";
 
 import { usePanel } from "../panel-context";
 
@@ -29,10 +34,6 @@ export interface CreateControls {
 	create: () => boolean;
 	focusName: () => boolean;
 }
-
-/** Lets the empty state see that a backup is being started. */
-export const createBackupKey = (serverId: string) =>
-	["backup-create", serverId] as const;
 
 function defaultBackupName() {
 	const now = new Date();
@@ -85,7 +86,9 @@ export function CreateBackupForm({
 		[]
 	);
 	const onOffsite = useCallback((checked: boolean) => setOffsite(checked), []);
-	const pending = create.isPending;
+	// A backup the command menu started counts too.
+	const creating = useIsMutating({ mutationKey: createBackupKey(server.id) });
+	const pending = create.isPending || creating > 0;
 	const { mutate } = create;
 	const submit = useCallback(() => {
 		if (!nameValid || pending || disabled) {

@@ -6,6 +6,7 @@ import type { BillingService } from "../billing/service";
 import { currentActor } from "../lib/actor-context";
 import { assertNotAdopted } from "../lib/adopted";
 import { conflict, paymentRequired } from "../lib/errors";
+import { withServerActionLock } from "../lib/server-action-lock";
 import { assertStartsAllowed, startsSwitchFor } from "../lib/starts-paused";
 import type { TunnelHub } from "../tunnel/hub";
 import type { AppDeps } from "../types";
@@ -123,11 +124,21 @@ export async function queueWake(
 }
 
 /**
- * Replace a server's queued jobs with one `action` job. Canceling the
- * queued jobs, saving `set` and recording the activity do not depend on
- * each other, so they run at once; the job is queued after the cancel
- * (it must not be canceled with them) and after the activity (the job's
- * own entries come later in the feed). Returns the updated server.
+ * #64: the state a wake or hibernate may still change. A deletion claimed
+ * after the caller loaded the server wins: its desired state is not
+ * overwritten and its destroy job is not canceled.
+ */
+export const NOT_BEING_DELETED = {
+	desiredState: { $ne: "deleted" },
+	status: { $nin: ["deleting", "deleted"] },
+} as const;
+
+/**
+ * Replace a server's queued jobs with one `action` job. `set` is saved
+ * first, on a server that is not being deleted (409 otherwise, with
+ * nothing canceled or queued); then the queued jobs are canceled and the
+ * activity recorded, and the job is queued last (it must not be canceled
+ * with them, and its own entries come later in the feed).
  */
 async function supersedeWith(
 	deps: Pick<AppDeps, "queue" | "store">,
@@ -138,9 +149,19 @@ async function supersedeWith(
 		set: Record<string, unknown>;
 	}
 ): Promise<GameServerDoc | null> {
-	const [, updated] = await Promise.all([
+	const updated = await deps.store.update(
+		serverId,
+		{ $set: change.set },
+		NOT_BEING_DELETED
+	);
+	if (!updated) {
+		throw conflict(
+			"This server is being deleted; retry the deletion instead",
+			"invalid_state"
+		);
+	}
+	await Promise.all([
 		deps.queue.cancelQueued(serverId, `Superseded by ${action}`),
-		deps.store.update(serverId, { $set: change.set }),
 		logActivity(change.activity),
 	]);
 	await deps.queue.enqueue(serverId, action);
@@ -216,13 +237,17 @@ async function callOffHeldWake(
 	const serverId = server._id.toString();
 	const [, updated] = await Promise.all([
 		deps.queue.cancelQueued(serverId, "Superseded by hibernate"),
-		deps.store.update(serverId, {
-			$set: {
-				desiredState: "hibernated",
-				statusMessage: null,
-				wakeRequest: null,
+		deps.store.update(
+			serverId,
+			{
+				$set: {
+					desiredState: "hibernated",
+					statusMessage: null,
+					wakeRequest: null,
+				},
 			},
-		}),
+			NOT_BEING_DELETED
+		),
 		logActivity({
 			message: "Hibernation requested",
 			serverId,
@@ -303,12 +328,14 @@ export async function performPower(
 			"This server is suspended until the subscription is paid"
 		);
 	}
-	await deps.hub.call(serverId, `power.${action}`, {});
-	await logActivity({
-		message: `Power ${action}`,
-		serverId,
-		type: `power.${action}`,
-		userId,
+	await withServerActionLock(serverId, async () => {
+		await deps.hub.call(serverId, `power.${action}`, {});
+		await logActivity({
+			message: `Power ${action}`,
+			serverId,
+			type: `power.${action}`,
+			userId,
+		});
 	});
 	return { ok: true };
 }

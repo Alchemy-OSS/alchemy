@@ -1,7 +1,11 @@
 "use client";
 
 import type { GameServerDto, PowerAction } from "@alchemy/shared/api";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	useIsMutating,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { api } from "@/lib/api";
@@ -11,6 +15,7 @@ import {
 	POWER_DONE_LABELS,
 	POWER_PROGRESS_LABELS,
 } from "@/lib/panel/live-state";
+import { type ServerWrite, serverWriteKey } from "@/lib/panel/server-writes";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -21,7 +26,17 @@ const POWER_LABELS: Record<PowerAction, string> = {
 	stop: "Stop",
 };
 
-/** Power / wake / sleep / redeploy mutations shared by the header and state screens. */
+/** True while any component (or the command menu) sends `write` for the server. */
+function useWritePending(serverId: string, write: ServerWrite): boolean {
+	return useIsMutating({ mutationKey: serverWriteKey(serverId, write) }) > 0;
+}
+
+/**
+ * Power / wake / sleep / redeploy mutations shared by the header and state
+ * screens. Each caller has its own mutations, so the `*Pending` flags and
+ * `busy` read the shared mutation keys: a write another component started
+ * disables this caller's buttons too.
+ */
 export function usePanelActions(server: GameServerDto) {
 	const queryClient = useQueryClient();
 	const socket = useServerSocket();
@@ -35,6 +50,7 @@ export function usePanelActions(server: GameServerDto) {
 	// toast.promise that settles when the socket reports the target state.
 	const power = useMutation<void, Error, PowerAction, string | number>({
 		mutationFn: (action) => socket.sendPower(action),
+		mutationKey: serverWriteKey(server.id, "power"),
 		onError: (error, action, toastId) =>
 			toast.error(`${POWER_LABELS[action]} failed: ${errorMessage(error)}`, {
 				id: toastId,
@@ -66,6 +82,7 @@ export function usePanelActions(server: GameServerDto) {
 
 	const wake = useMutation({
 		mutationFn: () => api.wake(server.id),
+		mutationKey: serverWriteKey(server.id, "wake"),
 		onError: (error) => toast.error(`Wake failed: ${errorMessage(error)}`),
 		onSuccess: (next) => {
 			setServer(next);
@@ -75,6 +92,7 @@ export function usePanelActions(server: GameServerDto) {
 
 	const hibernate = useMutation({
 		mutationFn: () => api.hibernate(server.id),
+		mutationKey: serverWriteKey(server.id, "hibernate"),
 		onError: (error) => toast.error(`Sleep failed: ${errorMessage(error)}`),
 		onSuccess: (next) => {
 			setServer(next);
@@ -84,6 +102,7 @@ export function usePanelActions(server: GameServerDto) {
 
 	const redeploy = useMutation({
 		mutationFn: () => api.redeploy(server.id),
+		mutationKey: serverWriteKey(server.id, "redeploy"),
 		onError: (error) => toast.error(`Redeploy failed: ${errorMessage(error)}`),
 		onSuccess: (next) => {
 			setServer(next);
@@ -91,16 +110,23 @@ export function usePanelActions(server: GameServerDto) {
 		},
 	});
 
+	const powerPending = useWritePending(server.id, "power") || power.isPending;
+	const wakePending = useWritePending(server.id, "wake") || wake.isPending;
+	const hibernatePending =
+		useWritePending(server.id, "hibernate") || hibernate.isPending;
+	const redeployPending =
+		useWritePending(server.id, "redeploy") || redeploy.isPending;
+
 	return {
-		busy:
-			power.isPending ||
-			wake.isPending ||
-			hibernate.isPending ||
-			redeploy.isPending,
+		busy: powerPending || wakePending || hibernatePending || redeployPending,
 		hibernate,
+		hibernatePending,
 		pendingPower: power.isPending ? power.variables : undefined,
 		power,
+		powerPending,
 		redeploy,
+		redeployPending,
 		wake,
+		wakePending,
 	};
 }

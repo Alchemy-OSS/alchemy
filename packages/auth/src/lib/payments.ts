@@ -10,10 +10,18 @@ export interface PolarClientConfig {
 	POLAR_SERVER?: PolarServer;
 }
 
+/** Abort one Polar request after this long (#64). */
+export const POLAR_TIMEOUT_MS = 15_000;
+
 /**
  * The only place that builds a Polar SDK client. The SDK (0.x) sends no API
  * version of its own, so a request hook adds it. `fetcher` replaces the
  * network in tests.
+ *
+ * Retries stay off: the SDK (0.47) retries every operation alike, POSTs
+ * included (`checkouts.create`, `refunds.create`, `events.ingest` retry
+ * 429/500/502/503/504 once a `retryConfig` is set) and sends no
+ * idempotency key, so a retried 5xx could charge, refund or bill twice.
  */
 export function createPolarClient(
 	config: PolarClientConfig,
@@ -26,7 +34,9 @@ export function createPolarClient(
 	return new Polar({
 		accessToken: config.POLAR_ACCESS_TOKEN,
 		httpClient,
+		retryConfig: { strategy: "none" },
 		server: config.POLAR_SERVER ?? "sandbox",
+		timeoutMs: POLAR_TIMEOUT_MS,
 	});
 }
 

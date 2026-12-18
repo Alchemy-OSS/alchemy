@@ -134,10 +134,14 @@ function SubdomainField() {
 	const [confirmingRelease, setConfirmingRelease] = useState(false);
 	const openRelease = useCallback(() => setConfirmingRelease(true), []);
 	// Clear the input only once the API released the name; on error it stays.
+	// Only the first click counts: the dialog stays clickable while it closes.
 	const onRelease = useCallback(() => {
+		if (!confirmingRelease || update.isPending) {
+			return;
+		}
 		setConfirmingRelease(false);
 		update.mutate({ subdomain: null }, { onSuccess: () => setValue("") });
-	}, [update]);
+	}, [confirmingRelease, update]);
 
 	return (
 		<form className="grid gap-2" onSubmit={onSave}>
@@ -200,7 +204,11 @@ function SubdomainField() {
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={onRelease} variant="destructive">
+						<AlertDialogAction
+							disabled={update.isPending}
+							onClick={onRelease}
+							variant="destructive"
+						>
 							Remove
 						</AlertDialogAction>
 					</AlertDialogFooter>

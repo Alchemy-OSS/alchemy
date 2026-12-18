@@ -7,6 +7,7 @@ import {
 } from "@alchemy/db/models/game-server.model";
 
 import { createLogger } from "../lib/logger";
+import { waitWithLease } from "../lib/server-action-lock";
 import { logActivity } from "../services/activity";
 import type { AppDeps } from "../types";
 import { TRANSFER_METADATA_KIND } from "./transfer-checkout";
@@ -143,19 +144,27 @@ export async function refundTransferPayment(
 	if (!subscriptionId) {
 		return 0;
 	}
-	const order = await checkoutOrder(polar, event);
-	const left = order ? order.netAmount - (order.refundedAmount ?? 0) : 0;
-	if (order && left > 0) {
-		await polar.refunds.create({
-			amount: left,
-			comment: "Payment for a server handover that did not happen",
-			orderId: order.id,
-			reason: "customer_request",
-			revokeBenefits: false,
-		});
-	}
-	await revokeSubscription(polar, subscriptionId);
-	return Math.max(0, left);
+	// #64: parallel events of one subscription (order paid, subscription
+	// active) refund one after the other, so the second sees the refund.
+	return await waitWithLease(
+		`transfer-refund:${subscriptionId}`,
+		60_000,
+		async () => {
+			const order = await checkoutOrder(polar, event);
+			const left = order ? order.netAmount - (order.refundedAmount ?? 0) : 0;
+			if (order && left > 0) {
+				await polar.refunds.create({
+					amount: left,
+					comment: "Payment for a server handover that did not happen",
+					orderId: order.id,
+					reason: "customer_request",
+					revokeBenefits: false,
+				});
+			}
+			await revokeSubscription(polar, subscriptionId);
+			return Math.max(0, left);
+		}
+	);
 }
 
 /**

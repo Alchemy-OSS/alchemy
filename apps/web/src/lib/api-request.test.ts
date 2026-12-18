@@ -10,7 +10,7 @@ import {
 	STARTS_PAUSED_MESSAGE,
 } from "@alchemy/shared/starts-paused";
 
-import { api } from "./api";
+import { api, IDEMPOTENCY_KEY_HEADER, newIdempotencyKey } from "./api";
 import { ApiRequestError, SERVER_URL } from "./api-request";
 
 /*
@@ -195,5 +195,19 @@ describe("what a call sends", () => {
 	test("204 No Content resolves without reading a body", async () => {
 		answer(() => new Response(null, { status: 204 }));
 		expect(await api.domains.remove("s1", "play.example.com")).toBeUndefined();
+	});
+
+	test("creating a server sends its Idempotency-Key, and only when given", async () => {
+		const sent = answer(() => Response.json({ server: { id: "s1" } }));
+		const key = newIdempotencyKey();
+		const input = { gameId: "minecraft-java" } as Parameters<
+			typeof api.createServer
+		>[0];
+		await api.createServer(input, key);
+		await api.createServer(input);
+		expect(sent[0]?.method).toBe("POST");
+		expect(sent[0]?.headers[IDEMPOTENCY_KEY_HEADER]).toBe(key);
+		expect(sent[1]?.headers[IDEMPOTENCY_KEY_HEADER]).toBeUndefined();
+		expect(key).not.toBe(newIdempotencyKey());
 	});
 });

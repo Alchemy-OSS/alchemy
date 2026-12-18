@@ -174,6 +174,18 @@ const HTTP_PREFIX = /^http/;
 
 const enc = encodeURIComponent;
 
+/** `POST /api/servers` creates one server per key; a resend is deduplicated. */
+export const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
+
+/** A fresh key; `randomUUID` needs a secure context, so plain http falls back. */
+export function newIdempotencyKey(): string {
+	if (typeof crypto.randomUUID === "function") {
+		return crypto.randomUUID();
+	}
+	const bytes = crypto.getRandomValues(new Uint8Array(16));
+	return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export interface CatalogResponse {
 	/** Server add-ons and whether the platform sells them. Absent from older APIs. */
 	addons?: CatalogAddonDto[];
@@ -364,8 +376,16 @@ export const api = {
 	/** v7 P1: crash incidents, newest first [console.read]. */
 	crashes: (id: string) =>
 		request<CrashIncidentsResponse>("GET", `/servers/${id}/crashes`),
-	createServer: (input: CreateServerInput) =>
-		request<CreateServerResponse>("POST", "/servers", input),
+	/** `idempotencyKey`: one per create attempt, reused if it is sent again. */
+	createServer: (input: CreateServerInput, idempotencyKey?: string) =>
+		request<CreateServerResponse>(
+			"POST",
+			"/servers",
+			input,
+			idempotencyKey
+				? { headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey } }
+				: undefined
+		),
 	deleteServer: (id: string) =>
 		request<GameServerDto>("DELETE", `/servers/${id}`),
 	/** Custom domains (F5) [settings]. */

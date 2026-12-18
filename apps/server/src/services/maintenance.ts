@@ -5,6 +5,7 @@ import { PLAN_LIST, PLANS, type PlanId } from "@alchemy/shared/plans";
 
 import { runLegacyStaticIp } from "../addons/static-ip-legacy";
 import { legacyStaticIpDeps } from "../addons/static-ip-legacy-store";
+import { drainPendingRevokes } from "../billing/revoke-outbox";
 import { settleOwnershipTransfers } from "../billing/transfer-settlement";
 import { runUnpaidGrace } from "../billing/unpaid-grace";
 import { unpaidGraceDeps } from "../billing/unpaid-grace-store";
@@ -17,7 +18,8 @@ import type { AppDeps } from "../types";
 import { sweepActivityOriginsDaily } from "./account-audit";
 import { purgeDueAccountDeletions } from "./account-deletion";
 import { logActivity } from "./activity";
-import { retryPendingTrialUpgrades } from "./plan-change";
+import { sendOpsEvent } from "./platform-watchdog";
+import { retryPendingTrialUpgrades } from "./trial-upgrade";
 import { findUsers } from "./users";
 import { purgeNotifiedWaitlist } from "./waitlist";
 
@@ -156,6 +158,23 @@ export class MaintenanceLoop {
 			[
 				"ownership transfer settlements",
 				() => settleOwnershipTransfers(deps.billing.polar),
+			],
+			// #64: Polar revokes that failed (deleted servers), with backoff.
+			[
+				"pending revokes",
+				() =>
+					drainPendingRevokes({
+						alert: (event) =>
+							sendOpsEvent(
+								{
+									config: deps.config,
+									emailOperators: (subject, text) =>
+										deps.capacity.emailOperators(subject, text),
+								},
+								event
+							),
+						polar: deps.billing.polar,
+					}),
 			],
 			// Add-ons paid with credits: the monthly charge, then removal when unpaid.
 			[

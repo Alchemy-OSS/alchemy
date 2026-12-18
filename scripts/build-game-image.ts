@@ -63,12 +63,13 @@ export async function runBuildGameImage(options: {
 	for (const line of planLines) {
 		log(line);
 	}
+	const pause = options.sleep ?? sleep;
 	try {
 		const result = await runGoldenBuild(plan, {
-			hetzner: { fetch: options.fetch, token: env.token },
+			hetzner: { fetch: options.fetch, sleep: pause, token: env.token },
 			log,
 			now,
-			sleep: options.sleep ?? sleep,
+			sleep: pause,
 		});
 		return {
 			exitCode: 0,

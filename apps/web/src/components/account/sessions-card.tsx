@@ -169,10 +169,14 @@ export function SessionsCard() {
 		[revoke]
 	);
 	const openConfirm = useCallback(() => setConfirmOthers(true), []);
+	// Only the first click counts: the dialog stays clickable while it closes.
 	const onConfirmOthers = useCallback(() => {
+		if (!confirmOthers || revokeOthers.isPending) {
+			return;
+		}
 		revokeOthers.mutate();
 		setConfirmOthers(false);
-	}, [revokeOthers]);
+	}, [confirmOthers, revokeOthers]);
 
 	const unavailable =
 		query.error instanceof ApiRequestError && query.error.status === 404;
@@ -253,7 +257,10 @@ export function SessionsCard() {
 					</AlertDialogHeader>
 					<AlertDialogFooter>
 						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction onClick={onConfirmOthers}>
+						<AlertDialogAction
+							disabled={revokeOthers.isPending}
+							onClick={onConfirmOthers}
+						>
 							Sign out others
 						</AlertDialogAction>
 					</AlertDialogFooter>

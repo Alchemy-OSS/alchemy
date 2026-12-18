@@ -12,9 +12,11 @@ import { JOB_PRIORITY } from "@alchemy/shared/fleet";
 import type { Types } from "mongoose";
 
 import { ADOPTED_JOB_REASON, adoptedRefusal } from "../lib/adopted";
+import { waitWithLease } from "../lib/server-action-lock";
 import type { StartsSwitch } from "../lib/starts-paused";
 import { CLAIM_SCAN_LIMIT, scanClaimable } from "./claim-scan";
 import { heldWhileStartsPaused, startsGame } from "./lifecycle";
+import { HOST_STALE_MS, recoverStaleJobs } from "./stale-jobs";
 
 /** Whether `serverId` is an adopted server (no job may run on it). */
 async function adoptedServer(serverId: string): Promise<boolean> {
@@ -34,6 +36,8 @@ export type ProvisionJobLean = Omit<ProvisionJobFields, "log"> & {
 };
 
 export const DEFAULT_MAX_ATTEMPTS = 3;
+/** #64: lease of the per-server enqueue lock (a find and an insert). */
+export const ENQUEUE_LEASE_MS = 10_000;
 
 export interface EnqueueOptions {
 	/** Why the job exists (e.g. `{ reason: "plan_change", from, to }`). */
@@ -173,6 +177,20 @@ export class JobQueue implements StartsSwitch {
 		if (this.startsPaused && !pauseExempt && startsGame({ action, scope })) {
 			await this.onStartHeld?.(serverId);
 		}
+		// #64: find-or-create runs once per server at a time across every API
+		// process, so two parallel requests queue one job, not two.
+		return await waitWithLease(`enqueue:${serverId}`, ENQUEUE_LEASE_MS, () =>
+			this.findOrCreate(serverId, action, options, pauseExempt)
+		);
+	}
+
+	private async findOrCreate(
+		serverId: string,
+		action: ProvisionAction,
+		options: EnqueueOptions,
+		pauseExempt: boolean
+	): Promise<ProvisionJobDoc> {
+		const scope = options.scope ?? null;
 		// A queued full job applies the whole stack, network settings included.
 		const existing = await ProvisionJob.findOne(
 			scope === "network"
@@ -218,10 +236,18 @@ export class JobQueue implements StartsSwitch {
 		return job;
 	}
 
-	/** Cancel every queued (not running) job of a server. */
+	/**
+	 * Cancel every queued (not running) job of a server, except a destroy:
+	 * once a deletion is queued, no wake, hibernate, suspension or network
+	 * change may call it off (#64).
+	 */
 	async cancelQueued(serverId: string, reason: string): Promise<number> {
 		const result = await ProvisionJob.updateMany(
-			{ serverId: toObjectId(serverId), status: "queued" },
+			{
+				action: { $ne: "destroy" },
+				serverId: toObjectId(serverId),
+				status: "queued",
+			},
 			{ $set: { error: reason, finishedAt: new Date(), status: "canceled" } }
 		).exec();
 		return result.modifiedCount;
@@ -419,40 +445,20 @@ export class JobQueue implements StartsSwitch {
 	}
 
 	/**
-	 * Requeue jobs left "running" by a crashed or restarted worker: everything
-	 * locked by this host's previous process (when `hostPrefix` is given), or
-	 * whose lock (refreshed by the owning worker's heartbeat) is older than `staleMs`.
+	 * Requeue jobs left "running" by a crashed or restarted worker: those of
+	 * this host's other processes whose heartbeat (every 30 s) stopped more
+	 * than `hostStaleMs` ago, and any job whose lock is older than `staleMs`.
+	 * #64: a live process on the same host keeps its jobs (its heartbeat is
+	 * fresh), so a rolling restart never runs one job twice. A job already
+	 * out of attempts is failed instead of requeued, so a job that crashes
+	 * its process at the same step is not retried forever.
 	 */
-	async recoverStale(
+	recoverStale(
 		hostPrefix: string | null,
 		currentWorkerId: string,
-		staleMs: number
+		staleMs: number,
+		hostStaleMs = HOST_STALE_MS
 	): Promise<number> {
-		const cutoff = new Date(Date.now() - staleMs);
-		const result = await ProvisionJob.updateMany(
-			{
-				$or: [
-					...(hostPrefix
-						? [{ lockedBy: { $regex: `^${escapeRegex(hostPrefix)}` } }]
-						: []),
-					{ lockedAt: { $lt: cutoff } },
-				],
-				lockedBy: { $ne: currentWorkerId },
-				status: "running",
-			},
-			{
-				$set: {
-					lockedAt: null,
-					lockedBy: null,
-					runAfter: new Date(),
-					status: "queued",
-				},
-			}
-		).exec();
-		return result.modifiedCount;
+		return recoverStaleJobs(hostPrefix, currentWorkerId, staleMs, hostStaleMs);
 	}
-}
-
-function escapeRegex(text: string): string {
-	return text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
