@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { constants } from "node:fs";
-import { open } from "node:fs/promises";
-import { join } from "node:path";
+import {
+	chmod,
+	mkdir,
+	open,
+	readFile,
+	symlink,
+	writeFile,
+} from "node:fs/promises";
+import { join, resolve } from "node:path";
 import {
 	type GameRuntimeConfig,
 	GameRuntimeConfigSchema,
@@ -12,6 +19,7 @@ import { GameManager } from "../src/game";
 import { persistState } from "../src/game-files";
 import { runtimeFeatures } from "../src/runtime/create-driver";
 import {
+	assertConsoleDirSafe,
 	type CommandRunner,
 	parseUnitStatus,
 	SystemdDriver,
@@ -292,6 +300,74 @@ describe("SystemdDriver console FIFO", () => {
 		);
 		handle?.release?.();
 	});
+
+	const posix = process.platform !== "win32";
+
+	test.skipIf(!posix)(
+		"never writes through a symlink at the FIFO's path",
+		async () => {
+			const target = join(dir, "target.txt");
+			await writeFile(target, "untouched\n");
+			const fifo = join(dir, "console.fifo");
+			await symlink(target, fifo);
+			const fake = new FakeSystemd();
+			const handle = await fake.driver(fifo).attach(CONFIG, () => undefined);
+			await expect(handle?.write("evil")).rejects.toThrow("not a pipe");
+			expect(await readFile(target, "utf8")).toBe("untouched\n");
+			handle?.release?.();
+		}
+	);
+
+	test.skipIf(!posix)("never writes to a file that is not a pipe", async () => {
+		const fifo = join(dir, "console.fifo");
+		await writeFile(fifo, "untouched\n");
+		const fake = new FakeSystemd();
+		const handle = await fake.driver(fifo).attach(CONFIG, () => undefined);
+		await expect(handle?.write("evil")).rejects.toThrow("not a pipe");
+		expect(await readFile(fifo, "utf8")).toBe("untouched\n");
+		handle?.release?.();
+	});
+
+	test.skipIf(!posix)(
+		"refuses a FIFO in a folder others can write to",
+		async () => {
+			const open777 = join(dir, "open");
+			await mkdir(open777);
+			await chmod(open777, 0o777);
+			const fifo = join(open777, "console.fifo");
+			mkfifo(fifo);
+			const reader = await open(
+				fifo,
+				constants.O_RDONLY + constants.O_NONBLOCK
+			);
+			try {
+				const fake = new FakeSystemd();
+				const handle = await fake.driver(fifo).attach(CONFIG, () => undefined);
+				await expect(handle?.write("status")).rejects.toThrow(
+					"can be changed by other users"
+				);
+				handle?.release?.();
+			} finally {
+				await reader.close();
+			}
+		}
+	);
+
+	test.skipIf(!posix)(
+		"a sticky open folder is fine above the FIFO's folder only",
+		async () => {
+			const sticky = join(dir, "sticky");
+			await mkdir(sticky);
+			await chmod(sticky, 0o1777);
+			await expect(assertConsoleDirSafe(sticky)).rejects.toThrow(
+				"can be changed by other users"
+			);
+			const inner = join(sticky, "inner");
+			await mkdir(inner);
+			await chmod(inner, 0o755);
+			await assertConsoleDirSafe(inner);
+		}
+	);
 });
 
 describe("GameManager with an adopted unit", () => {
@@ -441,13 +517,41 @@ describe("systemd agent settings", () => {
 		).toThrow();
 		const config = parseAgentConfig({
 			...env,
+			AGENT_HIDDEN_NAMES: "api.cfg",
 			AGENT_RUNTIME: "systemd",
 			AGENT_SYSTEMD_CONSOLE: "/run/alchemy-console/game.fifo",
 			AGENT_SYSTEMD_UNIT: "game-test.service",
 		});
 		expect(config.runtime).toBe("systemd");
 		expect(config.systemdUnit).toBe("game-test.service");
-		expect(config.systemdConsole).toBe("/run/alchemy-console/game.fifo");
+		expect(config.systemdConsole).toBe(
+			resolve("/run/alchemy-console/game.fifo")
+		);
+	});
+
+	test("the systemd runtime refuses to start without hidden names", () => {
+		const adopted = {
+			...env,
+			AGENT_RUNTIME: "systemd",
+			AGENT_SYSTEMD_UNIT: "game-test.service",
+		};
+		for (const missing of [undefined, "", " , ,"]) {
+			expect(() =>
+				parseAgentConfig({ ...adopted, AGENT_HIDDEN_NAMES: missing })
+			).toThrow("AGENT_HIDDEN_NAMES is required");
+		}
+		// An explicit opt-out starts with nothing hidden.
+		for (const none of ["none", " NONE "]) {
+			expect(
+				parseAgentConfig({ ...adopted, AGENT_HIDDEN_NAMES: none }).hiddenNames
+			).toEqual([]);
+		}
+		expect(
+			parseAgentConfig({ ...adopted, AGENT_HIDDEN_NAMES: "api.cfg,databases" })
+				.hiddenNames
+		).toEqual(["api.cfg", "databases"]);
+		// Other runtimes keep it optional.
+		expect(parseAgentConfig(env).hiddenNames).toEqual([]);
 	});
 
 	test("hidden names and the query host", () => {

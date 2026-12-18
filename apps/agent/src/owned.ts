@@ -182,7 +182,8 @@ export async function runFsRead<T extends FsOpResult>(
 				| "findLevelRoots"
 				| "crashReport"
 				| "searchWalk"
-				| "searchGrep";
+				| "searchGrep"
+				| "holdsHidden";
 		}
 	>
 ): Promise<T> {

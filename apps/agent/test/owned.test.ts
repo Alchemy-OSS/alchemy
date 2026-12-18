@@ -71,4 +71,20 @@ describe("owned file operations", () => {
 			expect((error as { code?: string }).code).toBe("EACCES");
 		}
 	);
+
+	test.skipIf(!isRoot)(
+		"an adopted server's data root keeps the owner its host gave it",
+		async () => {
+			// Writable by the owner without being theirs, as a host may set it.
+			await chmod(root, 0o777);
+			const before = await stat(root);
+			const files = new FileManager(root, () => OWNER, {
+				keepRootOwner: true,
+			});
+			await files.writeText("server.cfg", "hostname x\n");
+			expect((await stat(join(root, "server.cfg"))).uid).toBe(OWNER.uid);
+			const after = await stat(root);
+			expect([after.uid, after.gid]).toEqual([before.uid, before.gid]);
+		}
+	);
 });

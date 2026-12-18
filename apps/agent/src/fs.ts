@@ -18,6 +18,7 @@ import type {
 import type { Owner } from "./owner";
 import {
 	assertNotRoot,
+	configuredHiddenNames,
 	hiddenMarkers,
 	isWithin,
 	resolveSafePath,
@@ -43,6 +44,12 @@ export interface DiskGuard {
 
 export interface FileManagerOptions {
 	disk?: DiskGuard;
+	/**
+	 * Never hand the data root to the file owner. Set for an adopted server
+	 * (systemd runtime): its root is the host's own game folder, whose parent
+	 * Alchemy does not own, so the agent leaves its owner as the host set it.
+	 */
+	keepRootOwner?: boolean;
 	/** v6 L15: extra targets `fs.pull` refuses (this host's addresses). */
 	pullGuard?: PullGuard;
 }
@@ -60,6 +67,7 @@ export class FileManager {
 	private readonly getOwner: () => Owner | null;
 	private readonly disk: DiskGuard | undefined;
 	private readonly pullGuard: PullGuard;
+	private readonly keepRootOwner: boolean;
 
 	constructor(
 		root: string,
@@ -70,6 +78,7 @@ export class FileManager {
 		this.getOwner = getOwner;
 		this.disk = options.disk;
 		this.pullGuard = options.pullGuard ?? {};
+		this.keepRootOwner = options.keepRootOwner ?? false;
 	}
 
 	/** Throws `disk_full` when the Volume is (nearly) full; no-op without a guard. */
@@ -89,10 +98,11 @@ export class FileManager {
 	 * Run mutating operations as the game's file owner (see owned.ts). The
 	 * data root itself is handed to the owner first so it can create entries
 	 * at the top level; its parent is root-owned, so this chown cannot race.
+	 * Not on an adopted server (`keepRootOwner`).
 	 */
 	async runOps(ops: FsOp[]): Promise<FsOpResult[]> {
 		const owner = this.owner();
-		if (dropsTo(owner)) {
+		if (dropsTo(owner) && !this.keepRootOwner) {
 			const realRoot = (await this.resolve("")).abs;
 			const st = await lstat(realRoot);
 			if (st.uid !== owner.uid || st.gid !== owner.gid) {
@@ -235,6 +245,32 @@ export class FileManager {
 		});
 	}
 
+	/**
+	 * Refuses to move, copy or delete a folder that holds a protected file
+	 * (`AGENT_HIDDEN_NAMES`): the file itself is refused by name, and a
+	 * folder operation must not carry it along. No-op when none is set.
+	 */
+	private async assertHoldsNoHidden(
+		target: SafePath,
+		action: string
+	): Promise<void> {
+		const hide = [...configuredHiddenNames()];
+		if (hide.length === 0) {
+			return;
+		}
+		const held = await runFsRead<boolean>(this.owner(), {
+			hide,
+			op: "holdsHidden",
+			path: target.abs,
+		});
+		if (held) {
+			throw new AgentError(
+				"invalid_path",
+				`Cannot ${action} a folder that holds protected files on this server`
+			);
+		}
+	}
+
 	rename(from: string, to: string): Promise<{ ok: true }> {
 		return this.wrap(async () => {
 			const source = await this.resolve(from, false);
@@ -242,6 +278,7 @@ export class FileManager {
 			assertNotRoot(source, "rename");
 			assertNotRoot(dest, "replace");
 			await lstat(source.abs);
+			await this.assertHoldsNoHidden(source, "move");
 			if (isWithin(dest.abs, source.abs)) {
 				throw new AgentError(
 					"invalid_path",
@@ -273,6 +310,7 @@ export class FileManager {
 			if (await pathExists(dest.abs)) {
 				throw new AgentError("already_exists", "Destination already exists");
 			}
+			await this.assertHoldsNoHidden(source, "copy");
 			await this.runOps([
 				{ op: "mkdirp", path: dirname(dest.abs) },
 				{ from: source.abs, op: "copy", to: dest.abs },
@@ -291,6 +329,7 @@ export class FileManager {
 			}
 			for (const target of targets) {
 				await lstat(target.abs);
+				await this.assertHoldsNoHidden(target, "delete");
 			}
 			await this.runOps(
 				targets.map((target) => ({ op: "remove", path: target.abs }))

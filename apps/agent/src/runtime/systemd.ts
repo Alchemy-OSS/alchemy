@@ -1,5 +1,6 @@
 import { constants } from "node:fs";
-import { open, readFile } from "node:fs/promises";
+import { lstat, open, readFile, realpath } from "node:fs/promises";
+import { dirname } from "node:path";
 import { AgentError, isErrno } from "../errors";
 import { createLogger } from "../log";
 import { type ExecResult, exec, readLines, sleep } from "../util";
@@ -100,6 +101,53 @@ export function parseUnitStatus(text: string): UnitStatus {
 		loadState: values.get("LoadState") ?? "unknown",
 		result: values.get("Result") ?? "",
 	};
+}
+
+/**
+ * Refuses console input unless the console FIFO's folder, and every folder
+ * above it, belongs to root or the agent's own user and is closed to writes
+ * by others (a folder above may be open when it is sticky, like `/tmp`).
+ * Otherwise the game's user could replace the FIFO with something the agent
+ * would then write to. No-op where the platform has no uids.
+ */
+export async function assertConsoleDirSafe(
+	dir: string,
+	agentUid: number | undefined = process.getuid?.()
+): Promise<void> {
+	if (agentUid === undefined) {
+		return;
+	}
+	let current: string;
+	try {
+		current = await realpath(dir);
+	} catch (error) {
+		throw new AgentError(
+			"not_running",
+			`Could not open the game console: ${String(error)}`,
+			{ cause: error }
+		);
+	}
+	let isParent = true;
+	for (;;) {
+		const st = await lstat(current);
+		const trustedOwner = st.uid === 0 || st.uid === agentUid;
+		// biome-ignore lint/suspicious/noBitwiseOperators: file mode bits
+		const othersWrite = (st.mode & 0o022) !== 0;
+		// biome-ignore lint/suspicious/noBitwiseOperators: file mode bits
+		const sticky = (st.mode & 0o1000) !== 0;
+		if (!trustedOwner || (othersWrite && (isParent || !sticky))) {
+			throw new AgentError(
+				"unsupported",
+				"The game console's folder can be changed by other users; console input is refused until only root or the agent's user can write to it"
+			);
+		}
+		const parent = dirname(current);
+		if (parent === current) {
+			return;
+		}
+		current = parent;
+		isParent = false;
+	}
 }
 
 function isUp(status: UnitStatus): boolean {
@@ -264,12 +312,26 @@ export class SystemdDriver implements RuntimeDriver {
 				"This adopted server has no console input set up; its console is read-only"
 			);
 		}
+		// The game's own user must not be able to swap the FIFO for a link to
+		// a file the agent can write: its folders must be closed to others.
+		await assertConsoleDirSafe(dirname(fifo));
 		let file: Awaited<ReturnType<typeof open>>;
 		try {
 			// Non-blocking: fails at once (ENXIO) when nothing reads the FIFO.
+			// No-follow: never writes through a symlink at the FIFO's path.
 			// Distinct flag bits, so the sum is the bitwise or.
-			file = await open(fifo, constants.O_WRONLY + constants.O_NONBLOCK);
+			file = await open(
+				fifo,
+				constants.O_WRONLY + constants.O_NONBLOCK + constants.O_NOFOLLOW
+			);
 		} catch (error) {
+			if (isErrno(error, "ELOOP")) {
+				throw new AgentError(
+					"unsupported",
+					"The game console path is a link, not a pipe; console input is refused",
+					{ cause: error }
+				);
+			}
 			throw new AgentError(
 				"not_running",
 				isErrno(error, "ENXIO")
@@ -279,6 +341,13 @@ export class SystemdDriver implements RuntimeDriver {
 			);
 		}
 		try {
+			// Checked on the open descriptor, so nothing can be swapped in after.
+			if (!(await file.stat()).isFIFO()) {
+				throw new AgentError(
+					"unsupported",
+					"The game console path is not a pipe; console input is refused"
+				);
+			}
 			await file.write(`${line}\n`);
 		} finally {
 			await file.close();

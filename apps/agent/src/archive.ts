@@ -8,7 +8,7 @@ import { AgentError } from "./errors";
 import { createLogger } from "./log";
 import { spawnIdentity } from "./owned";
 import type { OwnerScope } from "./owned-ops";
-import { hiddenMarkers, type SafePath } from "./paths";
+import { configuredHiddenNames, hiddenMarkers, type SafePath } from "./paths";
 import { exec, lastLine, randomId } from "./util";
 
 const WINDOWS_DRIVE = /^[a-zA-Z]:\//;
@@ -206,12 +206,25 @@ export async function extractArchive(
 				`Extraction failed: ${lastLine(result.stderr) || `exit ${result.code}`}`
 			);
 		}
-		const [, skipped] = await scope.runOps([
+		// Protected names (AGENT_HIDDEN_NAMES) are never created or replaced by
+		// an archive, and on a server that has them the archive's symlinks are
+		// dropped too, so none can point the game at a protected file.
+		const hide = [...configuredHiddenNames()];
+		const [, sanitized, merged] = await scope.runOps([
 			{ mode: 0o755, op: "chmod", path: staging },
-			{ dir: staging, jail: staging, op: "sanitize" },
-			{ from: staging, op: "merge", to: options.destination },
+			{
+				dir: staging,
+				hide,
+				jail: staging,
+				noLinks: hide.length > 0,
+				op: "sanitize",
+			},
+			{ from: staging, hide, op: "merge", to: options.destination },
 		]);
-		if (typeof skipped === "number" && skipped > 0) {
+		const skipped =
+			(typeof sanitized === "number" ? sanitized : 0) +
+			(typeof merged === "number" ? merged : 0);
+		if (skipped > 0) {
 			log.warn("skipped unsafe archive entries", { skipped });
 		}
 	} finally {

@@ -6,6 +6,8 @@ const HTTP_URL = /^https?:\/\//i;
 const TRAILING_SLASHES = /\/+$/;
 /** Plain file name fragments only: they become find, tar and zip patterns. */
 const HIDDEN_NAMES = /^[A-Za-z0-9._,\s-]*$/;
+/** The AGENT_HIDDEN_NAMES value that hides nothing on purpose. */
+const HIDDEN_NAMES_NONE = "none";
 /** A plain unit name: no options, paths or globs reach systemctl. */
 const SYSTEMD_UNIT = /^[A-Za-z0-9][A-Za-z0-9@._-]{0,200}$/;
 
@@ -36,7 +38,8 @@ const EnvObject = z.object({
 	/**
 	 * Comma separated name fragments the file manager, search, archives and
 	 * backups never show or read (files that hold keys or passwords), on top
-	 * of the agent's own temp files.
+	 * of the agent's own temp files. Required on the systemd runtime (an
+	 * adopted server), where `none` states on purpose that nothing is hidden.
 	 */
 	AGENT_HIDDEN_NAMES: z
 		.string()
@@ -110,7 +113,7 @@ const ProcessEnvSchema = EnvObject.refine(
 	}
 );
 
-const EnvSchema = ProcessEnvSchema.refine(
+const SystemdEnvSchema = ProcessEnvSchema.refine(
 	(env) =>
 		env.AGENT_RUNTIME !== "systemd" ||
 		SYSTEMD_UNIT.test(env.AGENT_SYSTEMD_UNIT ?? ""),
@@ -120,6 +123,38 @@ const EnvSchema = ProcessEnvSchema.refine(
 		path: ["AGENT_SYSTEMD_UNIT"],
 	}
 );
+
+/**
+ * An adopted server (systemd runtime) holds the host's own key and password
+ * files, so a missing AGENT_HIDDEN_NAMES fails closed instead of quietly
+ * hiding nothing. `none` is the explicit opt-out.
+ */
+const EnvSchema = SystemdEnvSchema.refine(
+	(env) =>
+		env.AGENT_RUNTIME !== "systemd" ||
+		splitHiddenNames(env.AGENT_HIDDEN_NAMES).length > 0 ||
+		isHiddenNamesOptOut(env.AGENT_HIDDEN_NAMES),
+	{
+		message:
+			'AGENT_HIDDEN_NAMES is required when AGENT_RUNTIME="systemd": list the names of files that hold keys or passwords, or set it to "none"',
+		path: ["AGENT_HIDDEN_NAMES"],
+	}
+);
+
+/** `AGENT_HIDDEN_NAMES=none`: nothing hidden, on purpose. */
+function isHiddenNamesOptOut(value: string | undefined): boolean {
+	return value?.trim().toLowerCase() === HIDDEN_NAMES_NONE;
+}
+
+function splitHiddenNames(value: string | undefined): string[] {
+	if (isHiddenNamesOptOut(value)) {
+		return [];
+	}
+	return (value ?? "")
+		.split(",")
+		.map((name) => name.trim())
+		.filter((name) => name.length > 0);
+}
 
 export interface AgentConfigShape {
 	agentVersion: string;
@@ -198,10 +233,7 @@ export function parseAgentConfig(
 		controlPlaneUrl: e.AGENT_CONTROL_PLANE_URL.replace(TRAILING_SLASHES, ""),
 		dataDir,
 		e2ePidFile: e.AGENT_E2E_PID_FILE ? resolve(e.AGENT_E2E_PID_FILE) : null,
-		hiddenNames: (e.AGENT_HIDDEN_NAMES ?? "")
-			.split(",")
-			.map((name) => name.trim())
-			.filter((name) => name.length > 0),
+		hiddenNames: splitHiddenNames(e.AGENT_HIDDEN_NAMES),
 		logLevel: e.AGENT_LOG_LEVEL,
 		metadataUrl:
 			e.AGENT_METADATA_URL === ""

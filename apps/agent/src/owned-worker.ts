@@ -34,7 +34,7 @@ function fsWorker(
 ): FsOpResult[] {
 	const safeFs = parts.safeFs(fs, path);
 	const { describe, list, readChunk, readText } = parts.read(fs, path, safeFs);
-	const { merge, sanitize } = parts.tree(fs, path, safeFs);
+	const { holdsHidden, merge, sanitize } = parts.tree(fs, path, safeFs);
 	const { findLevelRoots, worldScan } = parts.worlds(path, safeFs);
 	const { crashReport } = parts.crash(fs, path, safeFs);
 	const { searchGrep, searchWalk } = parts.search(fs, path, safeFs);
@@ -94,10 +94,13 @@ function fsWorker(
 				break;
 			}
 			case "sanitize":
-				result = sanitize(op.dir, op.jail);
+				result = sanitize(op.dir, op.jail, op.hide, op.noLinks);
 				break;
 			case "merge":
-				merge(op.from, op.to);
+				result = merge(op.from, op.to, op.hide);
+				break;
+			case "holdsHidden":
+				result = holdsHidden(op.path, op.hide);
 				break;
 			case "readText":
 				result = readText(op);

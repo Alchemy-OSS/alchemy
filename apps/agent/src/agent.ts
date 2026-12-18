@@ -102,6 +102,19 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 	configureLog(config.logLevel, config.serverId);
 	registerSecret(config.token);
 	setHiddenNames(config.hiddenNames);
+	if (config.runtime === "systemd") {
+		// The config refuses a systemd agent without AGENT_HIDDEN_NAMES; an
+		// explicit "none" gets here with nothing hidden, so say it loudly.
+		if (config.hiddenNames.length === 0) {
+			log.error(
+				'adopted server with AGENT_HIDDEN_NAMES="none": no file is protected from the file manager, search, archives or backups'
+			);
+		} else {
+			log.info("protected file names set", {
+				count: config.hiddenNames.length,
+			});
+		}
+	}
 	await waitForVolume([config.dataDir, config.backupDir]);
 	await growDataVolume(config).catch((error) =>
 		log.warn("volume filesystem grow failed", error)
@@ -170,6 +183,8 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 	const owner = () => parseOwner(game.config?.fileOwner);
 	const files = new FileManager(config.dataDir, owner, {
 		disk,
+		// #88: an adopted server's game folder keeps the owner its host gave it.
+		keepRootOwner: config.runtime === "systemd",
 		// v6 L15: fs.pull never reaches this VM, its Floating IP or the game network.
 		pullGuard: {
 			blockedCidrs: [GAME_NETWORK_SUBNET],

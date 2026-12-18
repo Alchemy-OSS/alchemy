@@ -29,10 +29,30 @@ export type FsOp =
 	| { op: "chmod"; path: string; mode: number }
 	/** Create a new file (exclusive) of `size` bytes; returns its identity. */
 	| { op: "create"; path: string; size: number }
-	/** Remove escaping symlinks / special files and setuid bits; returns the skip count. */
-	| { op: "sanitize"; dir: string; jail: string }
-	/** Move every entry of `from` into `to`, merging directories. */
-	| { op: "merge"; from: string; to: string }
+	/**
+	 * Remove escaping symlinks / special files and setuid bits; returns the
+	 * skip count. Entries whose name holds a `hide` fragment are removed too,
+	 * and with `noLinks` every symlink is.
+	 */
+	| {
+			op: "sanitize";
+			dir: string;
+			jail: string;
+			hide?: string[];
+			noLinks?: boolean;
+	  }
+	/**
+	 * Move every entry of `from` into `to`, merging directories; returns the
+	 * skip count. Entries whose name holds a `hide` fragment are left out,
+	 * and an existing entry of `to` that holds one is never replaced.
+	 */
+	| { op: "merge"; from: string; to: string; hide?: string[] }
+	/**
+	 * True when `path` is a real directory (not a symlink) with an entry
+	 * whose name holds a `hide` fragment anywhere below it. Never follows
+	 * symlinks.
+	 */
+	| { op: "holdsHidden"; path: string; hide: string[] }
 	/** Read a whole regular file as UTF-8 (refused above `maxBytes`). */
 	| { op: "readText"; path: string; maxBytes: number }
 	/** Read up to `length` bytes of a regular file at `offset` (base64). */
@@ -197,6 +217,7 @@ export interface SearchGrep {
 
 export type FsOpResult =
 	| null
+	| boolean
 	| OwnedCrashReport
 	| SearchWalk
 	| SearchGrep

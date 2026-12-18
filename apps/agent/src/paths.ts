@@ -16,7 +16,15 @@ export const INTERNAL_MARKERS = [
 /**
  * Name fragments of files that hold keys or passwords on an adopted server
  * (`AGENT_HIDDEN_NAMES`): never listed, read, written, searched, archived
- * or backed up. Set once at agent start.
+ * or backed up, never created or replaced by an extracted archive, and a
+ * folder holding one is never moved, copied or deleted. Set once at agent
+ * start.
+ *
+ * This keeps the files away from the agent's own file operations only. It
+ * is not a boundary against the game: whoever can upload files the game
+ * loads (plugins, mods, configs that run commands), use its console or
+ * restart it can make the game read these files. On an adopted server,
+ * treat file write, console and power access as full trust in its secrets.
  */
 let hiddenNames: readonly string[] = [];
 
