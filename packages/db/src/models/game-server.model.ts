@@ -206,6 +206,8 @@ export interface GameServerFields extends GameServerTransferFields {
 	serverTypeOverride?: string | null;
 	/** v4 F9: SFTP enabled by the owner. */
 	sftpEnabled: boolean;
+	/** #88: SFTP revokes (user ids, `"*"` = all) to send when the agent is ready. */
+	sftpRevokePending?: string[];
 	slug: string;
 	/**
 	 * v5 B2: the Static IP + wake-on-connect add-on. Absent on servers
@@ -390,6 +392,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 		retiredPlanNoticeAt: { default: null, type: Date },
 		serverTypeOverride: { default: null, type: String },
 		sftpEnabled: { default: false, type: Boolean },
+		sftpRevokePending: { default: () => [], type: [String] },
 		slug: { required: true, type: String, unique: true },
 		status: {
 			default: "pending_payment",

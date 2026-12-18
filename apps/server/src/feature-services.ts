@@ -139,6 +139,13 @@ export function createFeatureServices(
 	bus.onAccessChange((serverId, userId) => {
 		sftp.revoke(serverId, [userId]).catch(() => undefined);
 	});
+	// #88: revokes stored while the agent was away (the maintenance sweep
+	// retries a failed flush and logs it).
+	observers.onReady = (serverId, server) => {
+		if (server?.sftpRevokePending?.length) {
+			sftp.flushDeferredRevokes(serverId).catch(() => undefined);
+		}
+	};
 	const trial = new TrialService({
 		billing: base.billing,
 		bus,

@@ -130,6 +130,7 @@ export class MaintenanceLoop {
 			| "hub"
 			| "offsite"
 			| "queue"
+			| "sftp"
 			| "store"
 		>,
 		chores?: MaintenanceChore[]
@@ -157,6 +158,8 @@ export class MaintenanceLoop {
 						: Promise.resolve([]),
 			],
 			["account purge", () => purgeDueAccountDeletions(deps)],
+			// #88: SFTP revokes stored while the agent was away (e.g. a standby).
+			["deferred SFTP revokes", () => deps.sftp.flushDeferredRevokes()],
 			// Unverified accounts that hold nothing go after 48 hours.
 			[
 				"unverified accounts",

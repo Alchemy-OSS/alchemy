@@ -8,10 +8,8 @@ import { LaunchArgumentError } from "@alchemy/shared/games-env";
 import { idleHibernateAtMinutes } from "@alchemy/shared/plans";
 import {
 	type AgentEvent,
-	type AgentRequestMethod,
 	type Backup,
 	HEARTBEAT_INTERVAL_MS,
-	type Stats,
 } from "@alchemy/shared/protocol";
 import { TRIAL } from "@alchemy/shared/trial";
 
@@ -42,11 +40,14 @@ import {
 	steamDepsFromHooks,
 } from "../services/steam-updates";
 import { handleUnresponsiveEvent } from "../services/unresponsive";
+import type { AgentHookObservers } from "./agent-observers";
 import { createAgentStatusHandlers } from "./agent-status-events";
 import { createConsoleArrival } from "./console-arrival";
 import { helloUpdate } from "./hello-update";
-import type { ConnectionMeta, TunnelHooks, TunnelHub } from "./hub";
+import type { TunnelHooks, TunnelHub } from "./hub";
 import { RpcError } from "./rpc";
+
+export type { AgentHookObservers } from "./agent-observers";
 
 const log = createLogger("tunnel.hooks");
 
@@ -79,21 +80,6 @@ function eulaStatusMessage(
 		return { statusMessage: null };
 	}
 	return {};
-}
-
-/** v4 services the tunnel feeds (all optional). */
-export interface AgentHookObservers {
-	/** Backup events (F2: mirrored into backup records, offsite copies). */
-	onBackup?: (serverId: string, backup: Backup) => Promise<void> | void;
-	/** Agent -> control requests (`sftp.auth`, F9). */
-	onRequest?: (
-		serverId: string,
-		method: AgentRequestMethod,
-		params: unknown,
-		meta: ConnectionMeta
-	) => Promise<unknown>;
-	/** Per-minute metrics aggregation (F11). */
-	onStats?: (serverId: string, stats: Stats) => void;
 }
 
 export interface AgentHooksDeps {
@@ -469,6 +455,7 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 
 		async onReady(serverId) {
 			const current = await store.findById(serverId);
+			deps.observers?.onReady?.(serverId, current);
 			if (current?.configApplyPending) {
 				applyPendingConfig(
 					{ hub: deps.getHub(), secret: deps.secret ?? "", store },

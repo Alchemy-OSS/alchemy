@@ -39,6 +39,8 @@ const log = createLogger("sftp");
 const MAX_ID_ATTEMPTS = 5;
 /** Activity entries for successful logins: at most one per user, server and window. */
 const LOGIN_ACTIVITY_WINDOW_MS = 10 * 60_000;
+/** `sftpRevokePending` entry that closes every session of the server. */
+export const SFTP_REVOKE_ALL = "*";
 
 const iso = (date: Date | null | undefined): string | null =>
 	date ? new Date(date).toISOString() : null;
@@ -155,8 +157,18 @@ export class SftpService {
 		return closed;
 	}
 
-	/** `sftp.revoke` on one server (no-op without a connected "sftp" agent). */
+	/**
+	 * `sftp.revoke` on one server (no-op for a connected agent without
+	 * "sftp"). #88: open sessions outlive a tunnel drop, so when the agent is
+	 * not connected (always on a release standby, which has no hub) or the
+	 * call fails, the revoke is stored on the server and sent once its agent
+	 * is ready again (`flushDeferredRevokes`). Returns the sessions closed now.
+	 */
 	async revoke(serverId: string, userIds?: string[]): Promise<number> {
+		if (!this.hub.isConnected(serverId)) {
+			await this.deferRevoke(serverId, userIds);
+			return 0;
+		}
 		if (!this.hub.hasFeature(serverId, "sftp")) {
 			return 0;
 		}
@@ -168,9 +180,65 @@ export class SftpService {
 			);
 			return result.closed;
 		} catch (error) {
-			log.warn("sftp.revoke failed", { error: errorMessage(error), serverId });
+			log.warn("sftp.revoke failed; retried once the agent is ready", {
+				error: errorMessage(error),
+				serverId,
+			});
+			await this.deferRevoke(serverId, userIds);
 			return 0;
 		}
+	}
+
+	private async deferRevoke(serverId: string, userIds?: string[]) {
+		const pending = userIds ?? [SFTP_REVOKE_ALL];
+		try {
+			await GameServer.updateOne(
+				{ _id: serverId, status: { $ne: "deleted" } },
+				{ $addToSet: { sftpRevokePending: { $each: pending } } }
+			).exec();
+		} catch (error) {
+			log.error("sftp.revoke could not be deferred", {
+				error: errorMessage(error),
+				serverId,
+			});
+		}
+	}
+
+	/**
+	 * Send the revokes stored while the agent was away: of `serverId` (its
+	 * agent was just welcomed), or else of every connected server (the
+	 * maintenance sweep: a standby stored them while the agent was already
+	 * back on the main API). Returns the servers flushed.
+	 */
+	async flushDeferredRevokes(serverId?: string): Promise<number> {
+		const servers = await GameServer.find({
+			...(serverId ? { _id: serverId } : {}),
+			"sftpRevokePending.0": { $exists: true },
+		})
+			.select({ _id: 1 })
+			.lean()
+			.exec();
+		let flushed = 0;
+		for (const { _id } of servers) {
+			const id = _id.toString();
+			if (!this.hub.isConnected(id)) {
+				continue;
+			}
+			const before = await GameServer.findOneAndUpdate(
+				{ _id, "sftpRevokePending.0": { $exists: true } },
+				{ $set: { sftpRevokePending: [] } }
+			)
+				.select({ sftpRevokePending: 1 })
+				.lean<{ sftpRevokePending?: string[] }>()
+				.exec();
+			const pending = before?.sftpRevokePending ?? [];
+			if (pending.length > 0) {
+				const all = pending.includes(SFTP_REVOKE_ALL);
+				await this.revoke(id, all ? undefined : pending);
+				flushed += 1;
+			}
+		}
+		return flushed;
 	}
 
 	/** Answer the `sftp.auth` agent request of `serverId`'s tunnel. */
