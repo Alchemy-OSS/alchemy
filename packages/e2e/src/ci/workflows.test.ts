@@ -62,9 +62,6 @@ const jobsOf = (workflow: Workflow): [string, Job][] =>
 		job ? [[name, job] as [string, Job]] : []
 	);
 
-const stepsOf = (workflow: Workflow): Step[] =>
-	jobsOf(workflow).flatMap(([, job]) => job.steps ?? []);
-
 const REQUIRED_JOBS = ["lint", "typecheck", "unit", "agent-root", "build"];
 
 describe("ci.yml fails closed", () => {
