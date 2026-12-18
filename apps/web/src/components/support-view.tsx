@@ -7,6 +7,7 @@ import { PriorityBadge } from "@/components/priority-badge";
 import { StatusLink } from "@/components/status/status-link";
 import { supportEmailHref } from "@/lib/priority-support";
 import { routes } from "@/lib/routes";
+import { statusPageLink } from "@/lib/status";
 import { hasContactChannel, supportChannels } from "@/lib/support";
 import { useFeatures } from "@/lib/use-billing";
 import { usePriorityMarked } from "@/lib/use-priority-support";
@@ -47,7 +48,10 @@ const ROW =
 	"flex items-center justify-between gap-3 py-3 text-sm transition-colors hover:text-muted-foreground";
 
 export function SupportView() {
-	const channels = supportChannels(useFeatures());
+	const features = useFeatures();
+	const channels = supportChannels(features);
+	// The outward arrow marks another site; our own /status page has none.
+	const statusElsewhere = statusPageLink(features).external;
 	// Add-ons wave: a priority support account's e-mail carries the mark.
 	const priority = usePriorityMarked();
 	return (
@@ -92,10 +96,12 @@ export function SupportView() {
 				<li>
 					<StatusLink className={ROW}>
 						Platform status
-						<ArrowUpRight
-							aria-hidden
-							className="size-4 text-muted-foreground"
-						/>
+						{statusElsewhere ? (
+							<ArrowUpRight
+								aria-hidden
+								className="size-4 text-muted-foreground"
+							/>
+						) : null}
 					</StatusLink>
 				</li>
 				{channels.troubleshootingUrl ? (
