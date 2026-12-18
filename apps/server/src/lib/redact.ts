@@ -195,3 +195,17 @@ export function restoreRedacted(next: string, original: string): string {
 	}
 	return last === 0 ? next : out + next.slice(last);
 }
+
+/**
+ * A link as it may be kept in a log any member reads (#70): scheme, host
+ * and path only. A login (`user:pass@`), a query (signed storage links) and
+ * a fragment are dropped; an unparsable link keeps nothing.
+ */
+export function urlForLog(raw: string): string {
+	try {
+		const url = new URL(raw);
+		return `${url.protocol}//${url.host}${url.pathname}`;
+	} catch {
+		return REDACTED;
+	}
+}

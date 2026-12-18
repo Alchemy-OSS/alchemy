@@ -14,6 +14,7 @@ import {
 	rpcErrorToHttp,
 	tooManyRequests,
 } from "../lib/errors";
+import { urlForLog } from "../lib/redact";
 import { extendRequestTimeout } from "../lib/request-timeout";
 import { readJson, readQuery } from "../lib/validate";
 import { serverFor } from "../services/access";
@@ -286,12 +287,14 @@ export function createFileRoutes(deps: AppDeps) {
 		limitWrites(c.var.user.id);
 		extendRequestTimeout(c, rpcTimeoutFor("fs.pull"));
 		await hub.call(serverId, "fs.pull", body);
+		// #70: every member reads the log; a login or signature stays out.
+		const source = urlForLog(body.url);
 		await activity(
 			serverId,
 			c.var.user.id,
 			"files.pull",
-			`Downloaded ${body.url} to ${body.path}`,
-			body
+			`Downloaded ${source} to ${body.path}`,
+			{ path: body.path, url: source }
 		);
 		return c.json({ ok: true });
 	});
