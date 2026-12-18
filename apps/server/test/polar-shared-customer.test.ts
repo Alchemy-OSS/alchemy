@@ -87,7 +87,7 @@ describe("an email that is already a customer of another product (#53)", () => {
 		expect(seen).toEqual(["u1", "u2"]);
 	});
 
-	test("the Billing card reads the shared customer, with Alchemy's subscriptions only", async () => {
+	test("the Billing card reads the shared customer, with Alchemy's products only (#89 L3)", async () => {
 		installPolarCustomerLinks(links);
 		const calls: string[] = [];
 		const polar = {
@@ -103,10 +103,26 @@ describe("an email that is already a customer of another product (#53)", () => {
 				getState: (req: { id: string }) => {
 					calls.push(`state:${req.id}`);
 					return Promise.resolve({
-						activeSubscriptions: [
-							{ id: "s1", metadata: { serverId: "srv1" } },
-							{ id: "s2", metadata: {} },
+						activeMeters: [
+							{ id: "m1", meterId: "meter_alchemy" },
+							{ id: "m2", meterId: "meter_other" },
 						],
+						activeSubscriptions: [
+							{
+								id: "s1",
+								metadata: { serverId: "srv1" },
+								meters: [{ meterId: "meter_alchemy" }],
+								productId: "prod_ember",
+							},
+							// The other product's, even with an Alchemy-like metadata key.
+							{
+								id: "s2",
+								metadata: { serverId: "srv2" },
+								meters: [{ meterId: "meter_other" }],
+								productId: "prod_other",
+							},
+						],
+						grantedBenefits: [{ benefitId: "benefit_other", id: "g1" }],
 						id: req.id,
 					});
 				},
@@ -117,16 +133,23 @@ describe("an email that is already a customer of another product (#53)", () => {
 			async (c) =>
 				(await sharedCustomerAnswer(
 					c,
-					polar as never,
+					{
+						billing: { polar: polar as never },
+						config: { polarProducts: { ember: "prod_ember" } },
+					},
 					c.req.query("as") ?? "u1"
 				)) ?? c.text("plugin", 418)
 		);
 		const state = await app.request("/api/auth/customer/state");
 		expect(state.status).toBe(200);
 		const body = (await state.json()) as {
+			activeMeters: { id: string }[];
 			activeSubscriptions: { id: string }[];
+			grantedBenefits: unknown[];
 		};
 		expect(body.activeSubscriptions.map((sub) => sub.id)).toEqual(["s1"]);
+		expect(body.activeMeters.map((meter) => meter.id)).toEqual(["m1"]);
+		expect(body.grantedBenefits).toEqual([]);
 		const portal = await app.request("/api/auth/customer/portal", {
 			body: JSON.stringify({ redirect: false }),
 			headers: { "content-type": "application/json" },

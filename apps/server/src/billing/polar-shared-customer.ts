@@ -192,27 +192,43 @@ export function withSharedCustomers(
 
 type CustomerState = Awaited<ReturnType<PolarClient["customers"]["getState"]>>;
 
-/** Whether a subscription was bought in Alchemy (its checkouts name a server). */
-function isAlchemySubscription(sub: { metadata?: unknown }): boolean {
-	const metadata = sub.metadata as Record<string, unknown> | null | undefined;
-	return typeof metadata?.serverId === "string" && metadata.serverId !== "";
+/** Alchemy's own Polar products: every product id in `POLAR_PRODUCTS`. */
+export function alchemyProductIds(
+	products: Record<string, string>
+): ReadonlySet<string> {
+	return new Set(Object.values(products).filter(Boolean));
 }
 
 /**
  * The Billing card's customer state of a linked account: the shared
- * customer's state with only the subscriptions bought in Alchemy (the other
- * product's stay out of Alchemy's count).
+ * customer's state with only what Alchemy sold (#89). A subscription counts
+ * when its product is one of Alchemy's (`productIds`), never by its
+ * metadata, which the other product can set too; a meter only when one of
+ * those subscriptions bills it. Alchemy grants no Polar benefits, so every
+ * benefit grant of a shared customer is the other product's and none is
+ * shown.
  */
 export async function linkedCustomerState(
 	polar: Pick<PolarClient, "customers">,
-	customerId: string
+	customerId: string,
+	productIds: ReadonlySet<string>
 ): Promise<CustomerState> {
 	const state = await polar.customers.getState({ id: customerId });
+	const activeSubscriptions = state.activeSubscriptions.filter((sub) =>
+		productIds.has(sub.productId)
+	);
+	const meterIds = new Set(
+		activeSubscriptions.flatMap((sub) =>
+			(sub.meters ?? []).map((meter) => meter.meterId)
+		)
+	);
 	return {
 		...state,
-		activeSubscriptions: state.activeSubscriptions.filter(
-			isAlchemySubscription
+		activeMeters: state.activeMeters.filter((meter) =>
+			meterIds.has(meter.meterId)
 		),
+		activeSubscriptions,
+		grantedBenefits: [],
 	};
 }
 

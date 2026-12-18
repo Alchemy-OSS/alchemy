@@ -401,7 +401,7 @@ export function createApp(deps: AppDeps) {
 			if (user?.email) {
 				await ensure(user);
 			}
-			const shared = user && (await sharedCustomerAnswer(c, polar, user.id));
+			const shared = user && (await sharedCustomerAnswer(c, deps, user.id));
 			return shared ?? next();
 		});
 	}

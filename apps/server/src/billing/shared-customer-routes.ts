@@ -3,6 +3,7 @@ import type { Context } from "hono";
 
 import { createLogger, errorMessage } from "../lib/logger";
 import {
+	alchemyProductIds,
 	linkedCustomerPortalUrl,
 	linkedCustomerState,
 	polarCustomerLinks,
@@ -27,6 +28,15 @@ async function wantsRedirect(c: Context): Promise<boolean> {
 	return typeof body?.redirect === "boolean" ? body.redirect : true;
 }
 
+/** What `sharedCustomerAnswer` reads (`AppDeps` fits). */
+export interface SharedCustomerDeps {
+	billing: {
+		polar: Pick<PolarClient, "customerSessions" | "customers"> | null;
+	};
+	/** `POLAR_PRODUCTS`: the state keeps only these products (#89). */
+	config: { polarProducts: Record<string, string> };
+}
+
 /**
  * #53: the Billing card's two Polar calls (`/api/auth/customer/state` and
  * `/customer/portal`) for an account that pays through another product's
@@ -36,9 +46,13 @@ async function wantsRedirect(c: Context): Promise<boolean> {
  */
 export async function sharedCustomerAnswer(
 	c: Context,
-	polar: Pick<PolarClient, "customerSessions" | "customers">,
+	deps: SharedCustomerDeps,
 	accountId: string
 ): Promise<Response | null> {
+	const { polar } = deps.billing;
+	if (!polar) {
+		return null;
+	}
 	const customerId = await polarCustomerLinks()
 		.customerIdOf(accountId)
 		.catch(() => null);
@@ -48,7 +62,8 @@ export async function sharedCustomerAnswer(
 	const { path } = c.req;
 	if (path.endsWith("/customer/state") && c.req.method === "GET") {
 		try {
-			return c.json(await linkedCustomerState(polar, customerId));
+			const products = alchemyProductIds(deps.config.polarProducts);
+			return c.json(await linkedCustomerState(polar, customerId, products));
 		} catch (error) {
 			log.error("shared polar customer state failed", {
 				error: errorMessage(error),
