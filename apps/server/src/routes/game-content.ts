@@ -62,6 +62,7 @@ import {
 import { logActivity } from "../services/activity";
 import {
 	assertGameChange,
+	assertReinstallAllowed,
 	createSafetyBackup,
 	setServerVariables,
 	startAgain,
@@ -683,8 +684,7 @@ export function createGameContentRoutes(deps: AppDeps) {
 				yield* attemptSync(() =>
 					requireJava(server, "modpacks_unsupported", "Modpacks")
 				);
-				// v5 B7: a modpack install reinstalls the game.
-				yield* attemptSync(() => assertGameChange(deps, server, "start"));
+				yield* attemptSync(() => assertReinstallAllowed(deps, server));
 				const input = yield* jsonBody(InstallModpackInputSchema);
 				// pt-java: no CurseForge pack on Java 8 or 16 (before any backup or wipe).
 				const javaIssue = javaRuntimeIssue(GAMES["minecraft-java"], {

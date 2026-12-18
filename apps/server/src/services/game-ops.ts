@@ -2,6 +2,7 @@ import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import { mergeVariables } from "@alchemy/db/variables";
 import type { Backup } from "@alchemy/shared/protocol";
 
+import { assertNotAdopted } from "../lib/adopted";
 import { ApiHttpError } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { sleep } from "../lib/sleep";
@@ -107,6 +108,18 @@ export function assertGameChange(
 	} else {
 		assertRestartAllowed(starts, server.powerState);
 	}
+}
+
+/**
+ * A reinstall (the reinstall action or a modpack install): never on an
+ * adopted server (#89 N4; its agent refuses too), then the start rules.
+ */
+export function assertReinstallAllowed(
+	deps: Pick<AppDeps, "config">,
+	server: Parameters<typeof assertGameChange>[1] & { adopted?: unknown }
+): void {
+	assertNotAdopted(server, "be reinstalled");
+	assertGameChange(deps, server, "start");
 }
 
 /**

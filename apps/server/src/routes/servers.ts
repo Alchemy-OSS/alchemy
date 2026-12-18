@@ -79,7 +79,7 @@ import {
 } from "../services/access";
 import { assertConsent } from "../services/account-state";
 import { listActivity, logActivity } from "../services/activity";
-import { assertGameChange } from "../services/game-ops";
+import { assertReinstallAllowed } from "../services/game-ops";
 import { queueNetworkRedeploy } from "../services/network";
 import {
 	assertPlanChangeValid,
@@ -399,8 +399,7 @@ export function createServerRoutes(deps: AppDeps) {
 	app.post("/:id/reinstall", async (c) => {
 		const { user } = c.var;
 		const { server, serverId } = await serverFor(c, "power");
-		assertNotAdopted(server, "be reinstalled");
-		assertGameChange(deps, server, "start");
+		assertReinstallAllowed(deps, server);
 		const { wipeData } = await readJson(
 			c,
 			z.object({ wipeData: z.boolean().default(false) })
