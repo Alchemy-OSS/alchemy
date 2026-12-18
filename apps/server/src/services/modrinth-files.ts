@@ -37,7 +37,7 @@ type Hub = Pick<TunnelHub, "call">;
 
 /**
  * How much longer a request must stay open to hash a file of this size
- * with {@link remoteSha1}, on top of the download itself.
+ * with {@link remoteDigest}, on top of the download itself.
  */
 export function remoteSha1TimeoutMs(sizeBytes: number): number {
 	const chunks = Math.max(1, Math.ceil(sizeBytes / FILE_CHUNK_BYTES));
@@ -45,12 +45,25 @@ export function remoteSha1TimeoutMs(sizeBytes: number): number {
 }
 
 /** sha1 of a file on the VM, streamed with `fs.readChunk`. */
-export async function remoteSha1(
+export function remoteSha1(
 	hub: Hub,
 	serverId: string,
 	path: string
 ): Promise<string> {
-	const hash = createHash("sha1");
+	return remoteDigest(hub, serverId, path, "sha1");
+}
+
+/**
+ * Hex digest of a file on the VM, streamed with `fs.readChunk`. Also used
+ * by the SourceMod catalog (sha256) to check a download before it is used.
+ */
+export async function remoteDigest(
+	hub: Hub,
+	serverId: string,
+	path: string,
+	algorithm: "sha1" | "sha256"
+): Promise<string> {
+	const hash = createHash(algorithm);
 	let offset = 0;
 	for (;;) {
 		const chunk = await hub.call(serverId, "fs.readChunk", {

@@ -1,12 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	catalogFor,
 	detectArchiveLayout,
 	dropFileVersion,
 	FRAMEWORK_PACKAGES,
 	frameworkOwnedDirs,
-	githubAssetUrl,
 	isAllowedSourceModUrl,
 	isRemovablePluginPath,
 	isSafeArchiveName,
@@ -19,7 +17,6 @@ import {
 	parseSourceModState,
 	patchGameInfo,
 	planLayout,
-	SOURCE_MOD_CATALOG,
 	type SourceModTarget,
 	sourceModsUnsupportedReason,
 	sourceModTargetFor,
@@ -109,7 +106,7 @@ describe("download allowlist", () => {
 		).toBe(true);
 		expect(
 			isAllowedSourceModUrl(
-				"https://github.com/erikminekus/SM-RIPEXT/releases/download/1.3.2/sm-ripext-1.3.2-linux.zip"
+				"https://github.com/ErikMinekus/sm-ripext/releases/download/1.3.2/sm-ripext-1.3.2-linux.zip"
 			)
 		).toBe(true);
 	});
@@ -144,6 +141,10 @@ describe("download allowlist", () => {
 			"https://github.com/someone/else/releases/download/v1/plugin.zip",
 		],
 		[
+			"a catalog repository's release that is not the pinned one",
+			"https://github.com/ErikMinekus/sm-ripext/releases/download/1.3.1/sm-ripext-1.3.1-linux.zip",
+		],
+		[
 			"a source archive instead of a release asset",
 			"https://github.com/ErikMinekus/sm-ripext/archive/refs/heads/main.zip",
 		],
@@ -157,29 +158,14 @@ describe("download allowlist", () => {
 		expect(isAllowedSourceModUrl(url)).toBe(false);
 	});
 
-	test("every catalog entry and framework package resolves to an allowed URL", () => {
-		for (const entry of SOURCE_MOD_CATALOG) {
-			expect(
-				isAllowedSourceModUrl(githubAssetUrl(entry.repo, "v1.2.3", "asset.zip"))
-			).toBe(true);
-		}
+	test("every framework package resolves to an allowed URL", () => {
 		for (const pkg of Object.values(FRAMEWORK_PACKAGES).flat()) {
-			if (pkg.source.kind === "alliedmods") {
-				const name = `${pkg.source.prefix}-1.0.0-git1-linux.tar.gz`;
-				expect(isAllowedSourceModUrl(`${pkg.source.base}/${name}`)).toBe(true);
-			}
+			const url =
+				pkg.source.kind === "alliedmods"
+					? `${pkg.source.base}/${pkg.source.prefix}-1.0.0-git1-linux.tar.gz`
+					: `https://github.com/${pkg.source.repo}/releases/download/v1.0.1/x.zip`;
+			expect(isAllowedSourceModUrl(url)).toBe(true);
 		}
-	});
-
-	test("catalog ids are unique and each entry belongs to a game that can load it", () => {
-		const ids = SOURCE_MOD_CATALOG.map((entry) => entry.id);
-		expect(new Set(ids).size).toBe(ids.length);
-		expect(catalogFor("tf2", target("tf2")).length).toBeGreaterThan(1);
-		// TF2-only entries are not offered to Left 4 Dead 2 or CS2.
-		expect(catalogFor("l4d2", target("l4d2")).map((entry) => entry.id)).toEqual(
-			["sm-ripext"]
-		);
-		expect(catalogFor("cs2", target("cs2"))).toEqual([]);
 	});
 
 	test("archive names for the staging folder cannot be paths", () => {

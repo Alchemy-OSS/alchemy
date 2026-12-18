@@ -1,256 +1,49 @@
 import { describe, expect, test } from "bun:test";
 
-import type { FileEntry } from "@alchemy/shared/protocol";
 import {
 	METAMOD_GAMEINFO_LINE,
 	METAMOD_HOOK_START,
 	parseSourceModState,
-	type SourceModTarget,
-	sourceModTargetFor,
 } from "@alchemy/shared/source-mods";
 
 import {
-	installCatalogPlugin,
 	installFramework,
 	readAdmins,
 	refreshPlugins,
-	removeCatalogPlugin,
 	removeFramework,
 	removePlugin,
-	type SourceModDeps,
-	SourceModUpstream,
 	saveAdmins,
 	sourceModStatus,
 	togglePlugin,
 } from "../src/services/source-mods";
-import type { TunnelHub } from "../src/tunnel/hub";
 import { RpcError } from "../src/tunnel/rpc";
+import { FakeVm, type Files } from "./helpers/fake-source-vm";
+import {
+	depsOf,
+	METAMOD_ARCHIVE,
+	MMS_BASE,
+	MMS_FILE,
+	noStaging,
+	SM,
+	SM_BASE,
+	SM_FILE,
+	SM_NEXT_FILE,
+	sourcemodArchive,
+	TF2,
+	TF2_UPSTREAM,
+	targetOf,
+	tf2Vm,
+	type Upstream,
+} from "./helpers/source-mod-fixtures";
 
 /**
  * SourceMod / CounterStrikeSharp installs against an in-memory data volume
- * that answers the agent's file RPCs the way apps/agent/src/fs.ts does
- * (rename refuses an existing destination, delete refuses a missing path,
- * extract merges into the destination). No network, no database.
+ * (helpers/fake-source-vm.ts). No network, no database. The catalog is in
+ * source-mod-catalog.test.ts.
  */
 
-type Files = Record<string, string>;
-
-class FakeVm {
-	/** URL -> archive members (path inside the archive -> content). */
-	readonly archives = new Map<string, Files>();
-	readonly calls: { method: string; params: Record<string, unknown> }[] = [];
-	readonly commands: string[] = [];
-	private readonly dirs = new Set<string>([""]);
-	private readonly files = new Map<string, string>();
-	running = false;
-
-	constructor(files: Files = {}) {
-		for (const [path, content] of Object.entries(files)) {
-			this.write(path, content);
-		}
-	}
-
-	get hub(): Pick<TunnelHub, "call"> {
-		const call = (_serverId: string, method: string, params: unknown) => {
-			const args = params as Record<string, unknown>;
-			this.calls.push({ method, params: args });
-			try {
-				return Promise.resolve(this.run(method, args));
-			} catch (error) {
-				return Promise.reject(error);
-			}
-		};
-		return { call } as unknown as Pick<TunnelHub, "call">;
-	}
-
-	/** Every file path on the volume, sorted. */
-	paths(): string[] {
-		return [...this.files.keys()].sort();
-	}
-
-	read(path: string): string | undefined {
-		return this.files.get(path);
-	}
-
-	has(path: string): boolean {
-		return this.files.has(path) || this.dirs.has(path);
-	}
-
-	write(path: string, content: string): void {
-		const parts = path.split("/");
-		for (let depth = 1; depth < parts.length; depth += 1) {
-			this.dirs.add(parts.slice(0, depth).join("/"));
-		}
-		this.files.set(path, content);
-	}
-
-	/** What a customer does through the Files tab. */
-	move(from: string, to: string): void {
-		this.run("fs.rename", { from, to });
-	}
-
-	pulled(): string[] {
-		return this.calls
-			.filter((call) => call.method === "fs.pull")
-			.map((call) => String(call.params.url));
-	}
-
-	private entry(path: string): FileEntry {
-		const isDir = this.dirs.has(path);
-		return {
-			editable: !isDir,
-			mode: isDir ? "755" : "644",
-			modifiedAt: 1,
-			name: path.split("/").at(-1) ?? "",
-			path,
-			size: isDir ? 0 : (this.files.get(path) ?? "").length,
-			type: isDir ? "directory" : "file",
-		};
-	}
-
-	private under(path: string): string[] {
-		const prefix = path === "" ? "" : `${path}/`;
-		return [...this.dirs, ...this.files.keys()].filter(
-			(candidate) => candidate !== "" && candidate.startsWith(prefix)
-		);
-	}
-
-	private missing(path: string): never {
-		throw new RpcError("not_found", `No such file or directory: ${path}`);
-	}
-
-	private remove(path: string): void {
-		for (const child of [path, ...this.under(path)]) {
-			this.dirs.delete(child);
-			this.files.delete(child);
-		}
-	}
-
-	private run(method: string, params: Record<string, unknown>): unknown {
-		const path = String(params.path ?? "");
-		switch (method) {
-			case "fs.list": {
-				if (!this.dirs.has(path)) {
-					this.missing(path);
-				}
-				const depth = path === "" ? 1 : path.split("/").length + 1;
-				return {
-					entries: this.under(path)
-						.filter((child) => child.split("/").length === depth)
-						.map((child) => this.entry(child)),
-				};
-			}
-			case "fs.stat":
-				return this.has(path) ? this.entry(path) : this.missing(path);
-			case "fs.readText": {
-				const content = this.files.get(path);
-				return content === undefined
-					? this.missing(path)
-					: { content, size: content.length };
-			}
-			case "fs.writeText":
-				this.write(path, String(params.content));
-				return { ok: true };
-			case "fs.chmod":
-				return this.has(path) ? { ok: true } : this.missing(path);
-			case "fs.rename": {
-				const from = String(params.from);
-				const to = String(params.to);
-				if (!this.has(from)) {
-					this.missing(from);
-				}
-				if (this.has(to)) {
-					throw new RpcError("already_exists", "Destination already exists");
-				}
-				const moved = [from, ...this.under(from)].map((child) => ({
-					content: this.files.get(child),
-					to: `${to}${child.slice(from.length)}`,
-				}));
-				this.remove(from);
-				for (const item of moved) {
-					if (item.content === undefined) {
-						this.write(`${item.to}/.keep`, "");
-						this.files.delete(`${item.to}/.keep`);
-					} else {
-						this.write(item.to, item.content);
-					}
-				}
-				return { ok: true };
-			}
-			case "fs.delete": {
-				const paths = params.paths as string[];
-				for (const target of paths) {
-					if (!this.has(target)) {
-						this.missing(target);
-					}
-				}
-				for (const target of paths) {
-					this.remove(target);
-				}
-				return { ok: true };
-			}
-			case "fs.pull": {
-				const url = String(params.url);
-				if (!this.archives.has(url)) {
-					throw new RpcError("internal", `Download failed: ${url}`);
-				}
-				this.write(path, url);
-				return { ok: true };
-			}
-			case "fs.extract": {
-				const members = this.archives.get(this.files.get(path) ?? "");
-				if (!members) {
-					throw new RpcError("invalid_params", "Not a readable archive");
-				}
-				const destination = String(params.destination);
-				for (const [member, content] of Object.entries(members)) {
-					this.write(`${destination}/${member}`, content);
-				}
-				return { ok: true };
-			}
-			case "console.command":
-				if (!this.running) {
-					throw new RpcError("not_running", "The game is not running");
-				}
-				this.commands.push(String(params.command));
-				return { ok: true };
-			default:
-				throw new RpcError("unsupported", `Unexpected RPC ${method}`);
-		}
-	}
-}
-
-const SM_BASE = "https://sm.alliedmods.net/smdrop/1.12";
-const MMS_BASE = "https://mms.alliedmods.net/mmsdrop/1.12";
 const MMS2_BASE = "https://mms.alliedmods.net/mmsdrop/2.0";
-const SM_FILE = "sourcemod-1.12.0-git7264-linux.tar.gz";
-const SM_NEXT_FILE = "sourcemod-1.12.0-git7300-linux.tar.gz";
-const MMS_FILE = "mmsource-1.12.0-git1231-linux.tar.gz";
 const MMS2_FILE = "mmsource-2.0.0-git1494-linux.tar.gz";
-
-function sourcemodArchive(build: string): Files {
-	return {
-		"addons/metamod/sourcemod.vdf": build,
-		"addons/sourcemod/bin/sourcemod.logic.so": build,
-		"addons/sourcemod/configs/admins_simple.ini": "// stock admins",
-		"addons/sourcemod/configs/core.cfg": `core ${build}`,
-		"addons/sourcemod/extensions/sdktools.ext.so": build,
-		"addons/sourcemod/plugins/basebans.smx": build,
-		"addons/sourcemod/plugins/disabled/mapchooser.smx": build,
-		"addons/sourcemod/plugins/funvotes.smx": build,
-		"addons/sourcemod/translations/common.phrases.txt": build,
-		"addons/sourcemod/translations/de/common.phrases.txt": build,
-		"cfg/sourcemod/sourcemod.cfg": `cfg ${build}`,
-	};
-}
-
-const METAMOD_ARCHIVE: Files = {
-	"addons/metamod_x64.vdf": "vdf64",
-	"addons/metamod.vdf": "vdf",
-	"addons/metamod/bin/server.so": "mm",
-	"addons/metamod/metaplugins.ini": "; stock",
-};
-
 const CSS_ASSET = "counterstrikesharp-with-runtime-linux-1.0.381.zip";
 const CSS_URL = `https://github.com/roflmuffin/CounterStrikeSharp/releases/download/v1.0.381/${CSS_ASSET}`;
 const CSS_ARCHIVE: Files = {
@@ -260,88 +53,6 @@ const CSS_ARCHIVE: Files = {
 	"addons/counterstrikesharp/plugins/README.txt": "readme",
 	"addons/metamod/counterstrikesharp.vdf": "vdf",
 };
-
-const SOAP_URL =
-	"https://github.com/sapphonie/SOAP-TF2DM/releases/download/v4.5.0/soap.zip";
-const SOAP_ARCHIVE: Files = {
-	"addons/sourcemod/configs/soap/cp_process_final.cfg": "stock spawns",
-	"addons/sourcemod/plugins/soap_tf2dm.smx": "soap 4.5.0",
-	"addons/sourcemod/plugins/soap_tournament.smx": "soap 4.5.0",
-	"cfg/sourcemod/soap_live.cfg": "stock live",
-	"cfg/sourcemod/soap_notlive.cfg": "stock notlive",
-};
-
-interface Upstream {
-	/** Text of each `*-latest-linux` file, by folder. Missing = the site is down. */
-	latest: Record<string, string>;
-	/** GitHub `releases/latest` answers, by `owner/name`. */
-	releases: Record<string, { assets: { name: string }[]; tag_name: string }>;
-}
-
-function upstreamOf(config: Upstream): SourceModUpstream {
-	const fake = (input: string | URL | Request) => {
-		const url = String(input);
-		for (const [base, name] of Object.entries(config.latest)) {
-			if (url.startsWith(`${base}/`) && url.endsWith("-latest-linux")) {
-				return Promise.resolve(new Response(name));
-			}
-		}
-		for (const [repo, release] of Object.entries(config.releases)) {
-			if (url === `https://api.github.com/repos/${repo}/releases/latest`) {
-				return Promise.resolve(Response.json(release));
-			}
-		}
-		return Promise.resolve(new Response("down", { status: 503 }));
-	};
-	return new SourceModUpstream({
-		fetch: fake as unknown as typeof fetch,
-		userAgent: "test",
-	});
-}
-
-const TF2_UPSTREAM: Upstream = {
-	latest: { [MMS_BASE]: MMS_FILE, [SM_BASE]: SM_FILE },
-	releases: {
-		"sapphonie/SOAP-TF2DM": {
-			assets: [{ name: "soap.zip" }],
-			tag_name: "v4.5.0",
-		},
-	},
-};
-
-function tf2Vm(files: Files = {}): FakeVm {
-	const vm = new FakeVm({ "tf/cfg/server.cfg": "hostname mine", ...files });
-	vm.archives.set(`${SM_BASE}/${SM_FILE}`, sourcemodArchive("7264"));
-	vm.archives.set(`${SM_BASE}/${SM_NEXT_FILE}`, {
-		...sourcemodArchive("7300"),
-		"addons/sourcemod/configs/new-in-7300.cfg": "new",
-	});
-	vm.archives.set(`${MMS_BASE}/${MMS_FILE}`, METAMOD_ARCHIVE);
-	vm.archives.set(SOAP_URL, SOAP_ARCHIVE);
-	return vm;
-}
-
-function targetOf(gameId: "cs2" | "l4d2" | "tf2"): SourceModTarget {
-	const target = sourceModTargetFor(gameId);
-	if (!target) {
-		throw new Error(`${gameId} has no target`);
-	}
-	return target;
-}
-
-function depsOf(vm: FakeVm, upstream: Upstream = TF2_UPSTREAM): SourceModDeps {
-	return {
-		hub: vm.hub,
-		now: () => 1000,
-		serverId: "server-1",
-		upstream: upstreamOf(upstream),
-	};
-}
-
-const TF2 = targetOf("tf2");
-const SM = "tf/addons/sourcemod";
-const noStaging = (vm: FakeVm) =>
-	vm.paths().every((path) => !path.startsWith(".alchemy-mods-"));
 
 describe("framework install", () => {
 	test("a first install on TF2 puts Metamod and SourceMod in the game folder", async () => {
@@ -611,144 +322,6 @@ describe("CS2", () => {
 		);
 		await expect(install).rejects.toMatchObject({ code: "upstream_invalid" });
 		expect(vm.pulled()).toEqual([]);
-	});
-});
-
-describe("catalog", () => {
-	test("needs the framework first", async () => {
-		const vm = tf2Vm();
-		await expect(
-			installCatalogPlugin(depsOf(vm), "tf2", TF2, "soap-tf2dm")
-		).rejects.toMatchObject({ code: "framework_missing", status: 409 });
-		expect(vm.pulled()).toEqual([]);
-	});
-
-	test("only offers entries of the server's own game", async () => {
-		const vm = tf2Vm();
-		await expect(
-			installCatalogPlugin(depsOf(vm), "l4d2", targetOf("l4d2"), "soap-tf2dm")
-		).rejects.toMatchObject({ status: 404 });
-		await expect(
-			installCatalogPlugin(depsOf(vm), "tf2", TF2, "not-in-the-catalog")
-		).rejects.toMatchObject({ status: 404 });
-		expect(vm.calls).toEqual([]);
-	});
-
-	test("installs the newest release and records what it put in place", async () => {
-		const vm = tf2Vm();
-		await installFramework(depsOf(vm), TF2);
-		const result = await installCatalogPlugin(
-			depsOf(vm),
-			"tf2",
-			TF2,
-			"soap-tf2dm"
-		);
-
-		expect(result).toMatchObject({
-			catalogId: "soap-tf2dm",
-			kept: [],
-			name: "SOAP Deathmatch",
-			restartRequired: true,
-			version: "4.5.0",
-		});
-		expect(vm.pulled().at(-1)).toBe(SOAP_URL);
-		expect(vm.read(`${SM}/plugins/soap_tf2dm.smx`)).toBe("soap 4.5.0");
-		expect(vm.read("tf/cfg/sourcemod/soap_live.cfg")).toBe("stock live");
-		const state = parseSourceModState(
-			vm.read("tf/addons/.alchemy-mods.json") ?? null
-		);
-		expect(state.plugins["soap-tf2dm"]?.version).toBe("4.5.0");
-		expect(state.plugins["soap-tf2dm"]?.files).toContain(
-			`${SM}/plugins/soap_tf2dm.smx`
-		);
-		// The framework's own record is still there.
-		expect(state.packages.sourcemod?.version).toBe("1.12.0.7264");
-		expect(noStaging(vm)).toBe(true);
-	});
-
-	test("an update keeps the settings the customer changed", async () => {
-		const vm = tf2Vm();
-		await installFramework(depsOf(vm), TF2);
-		await installCatalogPlugin(depsOf(vm), "tf2", TF2, "soap-tf2dm");
-		vm.write(`${SM}/configs/soap/cp_process_final.cfg`, "my spawns");
-		vm.write(`${SM}/plugins/soap_tf2dm.smx`, "old build");
-
-		const result = await installCatalogPlugin(
-			depsOf(vm),
-			"tf2",
-			TF2,
-			"soap-tf2dm"
-		);
-
-		expect(vm.read(`${SM}/configs/soap/cp_process_final.cfg`)).toBe(
-			"my spawns"
-		);
-		expect(vm.read(`${SM}/plugins/soap_tf2dm.smx`)).toBe("soap 4.5.0");
-		expect(result.kept).toContain(`${SM}/configs/soap/cp_process_final.cfg`);
-	});
-
-	test("removing it deletes its plugins, also a switched-off one, and keeps settings", async () => {
-		const vm = tf2Vm();
-		await installFramework(depsOf(vm), TF2);
-		await installCatalogPlugin(depsOf(vm), "tf2", TF2, "soap-tf2dm");
-		await togglePlugin(depsOf(vm), TF2, {
-			disabled: true,
-			name: "soap_tournament.smx",
-		});
-
-		await removeCatalogPlugin(depsOf(vm), TF2, "soap-tf2dm");
-
-		expect(vm.has(`${SM}/plugins/soap_tf2dm.smx`)).toBe(false);
-		expect(vm.has(`${SM}/plugins/disabled/soap_tournament.smx`)).toBe(false);
-		expect(vm.read(`${SM}/configs/soap/cp_process_final.cfg`)).toBe(
-			"stock spawns"
-		);
-		expect(vm.read("tf/cfg/sourcemod/soap_live.cfg")).toBe("stock live");
-		// Stock plugins are untouched.
-		expect(vm.read(`${SM}/plugins/basebans.smx`)).toBe("7264");
-		const state = parseSourceModState(
-			vm.read("tf/addons/.alchemy-mods.json") ?? null
-		);
-		expect(state.plugins).toEqual({});
-		await expect(
-			removeCatalogPlugin(depsOf(vm), TF2, "soap-tf2dm")
-		).rejects.toMatchObject({ status: 404 });
-	});
-
-	test("a record someone edited cannot make a removal delete other files", async () => {
-		const vm = tf2Vm({ "outside.txt": "keep", "tf/maps/custom.bsp": "map" });
-		await installFramework(depsOf(vm), TF2);
-		vm.write(
-			"tf/addons/.alchemy-mods.json",
-			JSON.stringify({
-				packages: {},
-				plugins: {
-					evil: {
-						files: [
-							"tf/cfg/server.cfg",
-							"tf/addons/sourcemod/configs/admins_simple.ini",
-							"tf/addons/sourcemod",
-							"tf/addons/sourcemod/plugins/",
-							"tf/addons/sourcemod/plugins/../../../../outside.txt",
-							"/outside.txt",
-							"outside.txt",
-							"tf",
-							"",
-						],
-						installedAt: 1,
-						version: "1",
-					},
-				},
-				v: 1,
-			})
-		);
-		const before = vm.paths().filter((path) => !path.endsWith(".json"));
-
-		await removeCatalogPlugin(depsOf(vm), TF2, "evil");
-
-		expect(vm.paths().filter((path) => !path.endsWith(".json"))).toEqual(
-			before
-		);
 	});
 });
 

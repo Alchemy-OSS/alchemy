@@ -3409,7 +3409,7 @@ export interface components {
         /** @enum {string} */
         CapacityResource: "servers" | "primary_ips" | "floating_ips" | "volumes" | "volume_gb" | "firewalls";
         /** @enum {string} */
-        CatalogKind: "plugin" | "extension" | "configs";
+        CatalogKind: "plugin" | "extension" | "library" | "configs";
         ChangePlanInput: {
             extraStorageGb?: number;
             planId: components["schemas"]["PlanId"];
@@ -4001,6 +4001,7 @@ export interface components {
             catalogId: string;
         };
         InstallSourcePluginResponse: {
+            alsoInstalled: string[];
             catalogId: string;
             files: number;
             kept: string[];
@@ -4932,6 +4933,9 @@ export interface components {
             kind: components["schemas"]["CatalogKind"];
             licence: string | null;
             name: string;
+            requires: string[];
+            sizeBytes: number;
+            version: string;
         };
         SourceFrameworkPackage: {
             id: components["schemas"]["FrameworkPackageId"];

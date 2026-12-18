@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 import type { GameId } from "./games";
+import { catalogUrls, SourceCatalogItemSchema } from "./source-mod-catalog";
+
+export type { SourceCatalogItem } from "./source-mod-catalog";
 
 /**
  * Plugins for the Source games (Mods tab).
@@ -20,7 +23,7 @@ import type { GameId } from "./games";
  *
  * Nothing here is made or checked by Alchemy: the frameworks come from
  * AlliedModders and the CounterStrikeSharp project, the catalog entries
- * from their authors' GitHub releases.
+ * (`./source-mod-catalog`) from their authors' GitHub releases.
  */
 
 export const ModFrameworkSchema = z.enum(["sourcemod", "counterstrikesharp"]);
@@ -219,119 +222,6 @@ export function dropFileVersion(
 }
 
 // ---------------------------------------------------------------------------
-// Catalog
-// ---------------------------------------------------------------------------
-
-export const CatalogKindSchema = z.enum(["plugin", "extension", "configs"]);
-export type CatalogKind = z.infer<typeof CatalogKindSchema>;
-
-export interface SourceCatalogEntry {
-	/** Name of the GitHub release asset to download. */
-	asset: RegExp;
-	description: string;
-	framework: ModFramework;
-	/** Games it is offered for; null = every game of the framework. */
-	games: readonly GameId[] | null;
-	homepage: string;
-	/** Lower case letters, digits and dashes. */
-	id: string;
-	kind: CatalogKind;
-	/** SPDX id from the repository, or null when it states none. */
-	licence: string | null;
-	name: string;
-	/** `owner/name` on GitHub. */
-	repo: string;
-}
-
-/**
- * One-click installs. Every entry is the newest GitHub release of its
- * author's own repository; the asset names and archive layouts were read
- * from the releases on 30 Nov 2026.
- */
-export const SOURCE_MOD_CATALOG: readonly SourceCatalogEntry[] = [
-	{
-		asset: /^sm-ripext-[\d.]+-linux\.zip$/,
-		description:
-			"Lets plugins talk to websites (HTTP and JSON). Many plugins that report to a site need it.",
-		framework: "sourcemod",
-		games: null,
-		homepage: "https://github.com/ErikMinekus/sm-ripext",
-		id: "sm-ripext",
-		kind: "extension",
-		licence: "GPL-3.0",
-		name: "REST in Pawn",
-		repo: "ErikMinekus/sm-ripext",
-	},
-	{
-		asset: /^tf2-comp-fixes\.zip$/,
-		description:
-			"Bug fixes and game tweaks that competitive leagues ask for. They stay off until a league config turns them on.",
-		framework: "sourcemod",
-		games: ["tf2"],
-		homepage: "https://github.com/ldesgoui/tf2-comp-fixes",
-		id: "tf2-comp-fixes",
-		kind: "plugin",
-		licence: "GPL-3.0",
-		name: "TF2 Competitive Fixes",
-		repo: "ldesgoui/tf2-comp-fixes",
-	},
-	{
-		asset: /^soap\.zip$/,
-		description:
-			"Deathmatch for warm-ups and practice: instant respawn, spawn points on competitive maps and health back after a kill.",
-		framework: "sourcemod",
-		games: ["tf2"],
-		homepage: "https://github.com/sapphonie/SOAP-TF2DM",
-		id: "soap-tf2dm",
-		kind: "plugin",
-		licence: null,
-		name: "SOAP Deathmatch",
-		repo: "sapphonie/SOAP-TF2DM",
-	},
-	{
-		asset: /^server-resources-updater\.zip$/,
-		description:
-			"RGL league configs and whitelists with the league's plugins: competitive fixes, pause, match timer, SrcTV+ and an updater that keeps them current.",
-		framework: "sourcemod",
-		games: ["tf2"],
-		homepage: "https://github.com/RGLgg/server-resources-updater",
-		id: "rgl-server-resources",
-		kind: "plugin",
-		licence: "GPL-3.0",
-		name: "RGL server resources",
-		repo: "RGLgg/server-resources-updater",
-	},
-	{
-		asset: /^etf2l_configs\.zip$/,
-		description: "ETF2L league configs and whitelists for 6v6 and Highlander.",
-		framework: "sourcemod",
-		games: ["tf2"],
-		homepage: "https://github.com/ETF2L/gameserver-configs",
-		id: "etf2l-configs",
-		kind: "configs",
-		licence: null,
-		name: "ETF2L configs",
-		repo: "ETF2L/gameserver-configs",
-	},
-];
-
-/** Catalog entries offered for a game. */
-export function catalogFor(
-	gameId: GameId,
-	target: Pick<SourceModTarget, "framework">
-): SourceCatalogEntry[] {
-	return SOURCE_MOD_CATALOG.filter(
-		(entry) =>
-			entry.framework === target.framework &&
-			(entry.games === null || entry.games.includes(gameId))
-	);
-}
-
-export function catalogEntry(id: string): SourceCatalogEntry | undefined {
-	return SOURCE_MOD_CATALOG.find((entry) => entry.id === id);
-}
-
-// ---------------------------------------------------------------------------
 // Download allowlist
 // ---------------------------------------------------------------------------
 
@@ -344,12 +234,9 @@ const ALLIEDMODS_PATHS: Record<string, RegExp> = {
 const GITHUB_RELEASE_PATH =
 	/^\/([\w.-]+\/[\w.-]+)\/releases\/download\/[\w.+-]{1,100}\/([\w.+-]{1,200})$/;
 
-/** GitHub repositories a download may come from (lower case). */
-function allowedRepos(): Set<string> {
+/** GitHub repositories a framework package may come from (lower case). */
+function frameworkRepos(): Set<string> {
 	const repos = new Set<string>();
-	for (const entry of SOURCE_MOD_CATALOG) {
-		repos.add(entry.repo.toLowerCase());
-	}
 	for (const packages of Object.values(FRAMEWORK_PACKAGES)) {
 		for (const { source } of packages) {
 			if (source.kind === "github") {
@@ -363,8 +250,8 @@ function allowedRepos(): Set<string> {
 /**
  * Whether a URL may be passed to `fs.pull` for a framework or catalog
  * install: https on the default port, no credentials, and either a Linux
- * build on the two AlliedModders download hosts or a release asset of a
- * repository this file names. The agent follows GitHub's redirect to its
+ * build on the two AlliedModders download hosts, a release asset of a
+ * framework's repository, or one of the catalog's pinned files. The agent follows GitHub's redirect to its
  * file host itself and re-checks every hop (apps/agent/src/pull.ts).
  */
 export function isAllowedSourceModUrl(url: string): boolean {
@@ -391,17 +278,11 @@ export function isAllowedSourceModUrl(url: string): boolean {
 	if (parsed.hostname !== "github.com") {
 		return false;
 	}
+	if (catalogUrls().has(url)) {
+		return true;
+	}
 	const match = GITHUB_RELEASE_PATH.exec(parsed.pathname);
-	return Boolean(match?.[1] && allowedRepos().has(match[1].toLowerCase()));
-}
-
-/** Release asset URL on github.com (checked by {@link isAllowedSourceModUrl}). */
-export function githubAssetUrl(
-	repo: string,
-	tag: string,
-	asset: string
-): string {
-	return `https://github.com/${repo}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(asset)}`;
+	return Boolean(match?.[1] && frameworkRepos().has(match[1].toLowerCase()));
 }
 
 const ARCHIVE_NAME = /^[\w.+-]{1,200}\.(zip|tar\.gz|tgz)$/;
@@ -892,18 +773,6 @@ export const SourcePluginSchema = z.object({
 });
 export type SourcePlugin = z.infer<typeof SourcePluginSchema>;
 
-export const SourceCatalogItemSchema = z.object({
-	description: z.string(),
-	homepage: z.string(),
-	id: z.string(),
-	/** Null when not installed through the panel. */
-	installedVersion: z.string().nullable(),
-	kind: CatalogKindSchema,
-	licence: z.string().nullable(),
-	name: z.string(),
-});
-export type SourceCatalogItem = z.infer<typeof SourceCatalogItemSchema>;
-
 export const SourceModsResponseSchema = z.object({
 	catalog: z.array(SourceCatalogItemSchema),
 	framework: z
@@ -949,6 +818,8 @@ export type InstallSourcePluginInput = z.infer<
 >;
 
 export const InstallSourcePluginResponseSchema = z.object({
+	/** Names of the entries it needs that were installed with it. */
+	alsoInstalled: z.array(z.string()),
 	catalogId: z.string(),
 	/** Files and folders put in place. */
 	files: z.number(),

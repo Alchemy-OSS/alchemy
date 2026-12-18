@@ -20,11 +20,14 @@ import { serverFor } from "../services/access";
 import { logActivity } from "../services/activity";
 import { requireUser } from "../services/session";
 import {
+	catalogInstallTimeoutMs,
 	installCatalogPlugin,
+	removeCatalogPlugin,
+} from "../services/source-mod-catalog";
+import {
 	installFramework,
 	readAdmins,
 	refreshPlugins,
-	removeCatalogPlugin,
 	removeFramework,
 	removePlugin,
 	saveAdmins,
@@ -124,7 +127,10 @@ export function createSourceModRoutes(deps: AppDeps) {
 		const target = requireTarget(server);
 		const { catalogId } = await readJson(c, InstallSourcePluginInputSchema);
 		charge(user.id, 2);
-		extendRequestTimeout(c, rpcTimeoutFor("fs.pull"));
+		extendRequestTimeout(
+			c,
+			catalogInstallTimeoutMs({}, server.gameId, target, catalogId)
+		);
 		const result = await installCatalogPlugin(
 			{ hub, serverId, upstream },
 			server.gameId,
@@ -132,8 +138,17 @@ export function createSourceModRoutes(deps: AppDeps) {
 			catalogId
 		);
 		await logActivity({
-			message: `Installed ${result.name} ${result.version}`,
-			metadata: { catalogId, files: result.files, version: result.version },
+			message: `Installed ${result.name} ${result.version}${
+				result.alsoInstalled.length > 0
+					? ` with ${result.alsoInstalled.join(" and ")}`
+					: ""
+			}`,
+			metadata: {
+				alsoInstalled: result.alsoInstalled,
+				catalogId,
+				files: result.files,
+				version: result.version,
+			},
 			serverId,
 			type: "mods.install",
 			userId: user.id,
@@ -153,7 +168,7 @@ export function createSourceModRoutes(deps: AppDeps) {
 			catalogId
 		);
 		await logActivity({
-			message: `Removed ${catalogId}`,
+			message: `Removed ${result.name}`,
 			metadata: { catalogId, removed: result.removed },
 			serverId,
 			type: "mods.remove",

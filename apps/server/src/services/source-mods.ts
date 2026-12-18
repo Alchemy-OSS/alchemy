@@ -15,26 +15,27 @@ import {
 	sourceAdminProblem,
 } from "@alchemy/shared/source-admins";
 import {
+	catalogFor,
+	catalogItem,
+	githubAssetUrl,
+	type SourceCatalogEntry,
+} from "@alchemy/shared/source-mod-catalog";
+import {
 	CS2_GAMEINFO_FILE,
 	CS2_PRE_HOOK_FILE,
-	catalogFor,
 	detectArchiveLayout,
 	dropFileVersion,
 	FRAMEWORK_NAMES,
 	FRAMEWORK_PACKAGES,
 	frameworkOwnedDirs,
 	frameworkRemovalPaths,
-	githubAssetUrl,
 	type InstallSourceFrameworkResponse,
-	type InstallSourcePluginResponse,
 	isAllowedSourceModUrl,
 	isPluginEntry,
-	isRemovablePluginPath,
 	isSafeArchiveName,
 	isSafePluginName,
 	isUserConfigPath,
 	joinRel,
-	MAX_RECORDED_FILES,
 	type PackageSource,
 	parseSourceModState,
 	patchGameInfo,
@@ -69,7 +70,6 @@ const RENAME_WORKERS = 6;
 /** How deep a single wrapping folder is followed in an archive. */
 const MAX_WRAP_DEPTH = 2;
 const LEADING_V = /^v(?=\d)/;
-const TRAILING_SLASHES = /\/+$/;
 const COMMENT_LINE = /^\s*(\/\/|;|$)/;
 
 const GithubRelease = z.object({
@@ -335,7 +335,7 @@ export interface MergeResult {
 	skipped: string[];
 }
 
-async function inParallel<T>(
+export async function inParallel<T>(
 	items: readonly T[],
 	workers: number,
 	run: (item: T) => Promise<void>
@@ -443,7 +443,7 @@ export async function mergeDir(
 	result.moved.push(...overwrite.map((entry) => joinRel(to, entry.name)));
 }
 
-function rulesFor(
+export function rulesFor(
 	target: SourceModTarget,
 	mode: "framework" | "plugin"
 ): MergeRules {
@@ -616,21 +616,16 @@ export async function mergeStaged(
 }
 
 /**
- * Download an archive into a staging folder on the data volume, unpack it
- * there and hand the unpacked folder to `run`. The staging folder is
- * always deleted afterwards.
+ * Hand a new staging folder on the data volume to `run`; it is always
+ * deleted afterwards.
  */
-async function withStage<T>(
+export async function inStagingDir<T>(
 	fs: RemoteFs,
-	download: ResolvedDownload,
-	run: (stage: string) => Promise<T>
+	run: (dir: string) => Promise<T>
 ): Promise<T> {
 	const dir = `.alchemy-mods-${randomBytes(6).toString("hex")}`;
-	const archive = joinRel(dir, download.fileName);
 	try {
-		await fs.pull(archive, download.url);
-		await fs.extract(archive, joinRel(dir, "stage"));
-		return await run(joinRel(dir, "stage"));
+		return await run(dir);
 	} finally {
 		await fs.deleteIfExists(dir).catch((error: unknown) => {
 			log.warn("staging folder not removed", {
@@ -641,18 +636,32 @@ async function withStage<T>(
 	}
 }
 
+/** Download an archive into a staging folder, unpack it and hand it to `run`. */
+function withStage<T>(
+	fs: RemoteFs,
+	download: ResolvedDownload,
+	run: (stage: string) => Promise<T>
+): Promise<T> {
+	return inStagingDir(fs, async (dir) => {
+		const archive = joinRel(dir, download.fileName);
+		await fs.pull(archive, download.url);
+		await fs.extract(archive, joinRel(dir, "stage"));
+		return run(joinRel(dir, "stage"));
+	});
+}
+
 function statePath(target: SourceModTarget): string {
 	return joinRel(target.addonsDir, SOURCE_MOD_STATE_FILE);
 }
 
-async function readState(
+export async function readState(
 	fs: RemoteFs,
 	target: SourceModTarget
 ): Promise<SourceModState> {
 	return parseSourceModState(await fs.readTextOrNull(statePath(target)));
 }
 
-async function writeState(
+export async function writeState(
 	fs: RemoteFs,
 	target: SourceModTarget,
 	state: SourceModState
@@ -685,7 +694,7 @@ function frameworkInstalled(
 }
 
 /** 409 unless the framework is on the server. */
-async function requireFramework(
+export async function requireFramework(
 	fs: RemoteFs,
 	target: SourceModTarget
 ): Promise<void> {
@@ -720,6 +729,8 @@ async function listPlugins(
 }
 
 export interface SourceModDeps {
+	/** The catalog to offer; tests pass their own. */
+	catalog?: readonly SourceCatalogEntry[];
 	hub: Hub;
 	now?: () => number;
 	serverId: string;
@@ -754,15 +765,9 @@ export async function sourceModStatus(
 	});
 	const installed = packages.every((pkg) => pkg.installed);
 	return {
-		catalog: catalogFor(gameId, target).map((entry) => ({
-			description: entry.description,
-			homepage: entry.homepage,
-			id: entry.id,
-			installedVersion: state.plugins[entry.id]?.version ?? null,
-			kind: entry.kind,
-			licence: entry.licence,
-			name: entry.name,
-		})),
+		catalog: catalogFor(gameId, target, deps.catalog).map((entry) =>
+			catalogItem(entry, state.plugins[entry.id]?.version ?? null)
+		),
 		framework: {
 			installed,
 			name: FRAMEWORK_NAMES[target.framework],
@@ -892,90 +897,6 @@ export async function removeFramework(
 	if (target.framework === "counterstrikesharp") {
 		await disableMetamodOnCs2(fs, target);
 	}
-}
-
-/** Install or update one catalog entry. */
-export async function installCatalogPlugin(
-	deps: SourceModDeps,
-	gameId: GameId,
-	target: SourceModTarget,
-	catalogId: string
-): Promise<InstallSourcePluginResponse> {
-	const entry = catalogFor(gameId, target).find(
-		(item) => item.id === catalogId
-	);
-	if (!entry) {
-		throw notFound("That entry is not in the catalog for this game");
-	}
-	const fs = new RemoteFs(deps.hub, deps.serverId);
-	await requireFramework(fs, target);
-	const download = await deps.upstream.resolve({
-		asset: entry.asset,
-		kind: "github",
-		repo: entry.repo,
-	});
-	const merged = await withStage(fs, download, (stage) =>
-		mergeStaged(fs, stage, target, rulesFor(target, "plugin"))
-	);
-	const state = await readState(fs, target);
-	// Files of an earlier version stay on the list, so a removal still finds them.
-	const files = [
-		...new Set([...merged.moved, ...(state.plugins[entry.id]?.files ?? [])]),
-	].slice(0, MAX_RECORDED_FILES);
-	state.plugins[entry.id] = {
-		files,
-		installedAt: (deps.now ?? Date.now)(),
-		version: download.version,
-	};
-	await writeState(fs, target, state);
-	return {
-		catalogId: entry.id,
-		files: merged.moved.length,
-		kept: merged.kept,
-		name: entry.name,
-		restartRequired: true,
-		skipped: merged.skippedParts,
-		version: download.version,
-	};
-}
-
-/**
- * Delete the files a catalog install put in place. Configuration files
- * stay, and every recorded path is checked again before it is deleted.
- */
-export async function removeCatalogPlugin(
-	deps: SourceModDeps,
-	target: SourceModTarget,
-	catalogId: string
-): Promise<{ removed: number }> {
-	const fs = new RemoteFs(deps.hub, deps.serverId);
-	const state = await readState(fs, target);
-	const record = state.plugins[catalogId];
-	if (!record) {
-		throw notFound("That entry was not installed from the panel");
-	}
-	const paths = new Set<string>();
-	for (const recorded of record.files) {
-		if (!isRemovablePluginPath(recorded, target)) {
-			continue;
-		}
-		const path = recorded.replace(TRAILING_SLASHES, "");
-		paths.add(path);
-		// A plugin that was switched off since lives in the disabled folder.
-		const slash = path.lastIndexOf("/");
-		if (path.slice(0, slash) === target.pluginsDir) {
-			paths.add(joinRel(target.disabledDir, path.slice(slash + 1)));
-		}
-	}
-	let removed = 0;
-	await inParallel([...paths], RENAME_WORKERS, async (path) => {
-		if (await fs.deleteIfExists(path)) {
-			removed += 1;
-		}
-	});
-	Reflect.deleteProperty(state.plugins, catalogId);
-	await writeState(fs, target, state);
-	return { removed };
 }
 
 function assertPluginName(name: string, target: SourceModTarget): void {
