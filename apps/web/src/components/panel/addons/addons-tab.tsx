@@ -3,6 +3,12 @@
 import type { AddonCatalogEntryDto } from "@alchemy/shared/addon-catalog";
 import { Badge } from "@alchemy/ui/components/badge";
 import { Button } from "@alchemy/ui/components/button";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@alchemy/ui/components/empty";
 import { Skeleton } from "@alchemy/ui/components/skeleton";
 import type { Route } from "next";
 import Link from "next/link";
@@ -86,7 +92,9 @@ function AddonEntry({
  * Server → Add-ons: every released add-on of the catalog, grouped by
  * category, with its price and its state for this server (On, Off,
  * Included, Not available). Each button opens the add-on's own page or
- * the existing switch in Settings; nothing is bought on this page.
+ * the existing switch in Settings; nothing is bought on this page. When
+ * nothing is left to list (a subscription-billed or complimentary server
+ * where every entry is hidden), it says so instead of staying blank.
  */
 export function AddonsTab() {
 	const { basePath, server } = usePanel();
@@ -113,6 +121,22 @@ export function AddonsTab() {
 					Extras for this server, grouped by what they do.
 				</p>
 			</div>
+			{groups.length === 0 ? (
+				<Empty className="rounded-md bg-muted/40">
+					<EmptyHeader>
+						<EmptyTitle>No add-ons for this server</EmptyTitle>
+						<EmptyDescription>
+							None of the extras can be added to this server with its current
+							billing. Extra memory and extra servers, when they are sold for
+							its plan, are in{" "}
+							<Link href={`${basePath}/settings#plan` as Route}>
+								Settings, under Plan
+							</Link>
+							.
+						</EmptyDescription>
+					</EmptyHeader>
+				</Empty>
+			) : null}
 			{groups.map((group) => (
 				<section className="grid gap-3" key={group.category}>
 					<h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
