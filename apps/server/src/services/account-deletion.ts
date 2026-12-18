@@ -1,3 +1,4 @@
+import { isAdopted } from "@alchemy/db/adopted";
 import { isObjectIdString, toObjectId } from "@alchemy/db/ids";
 import {
 	AccountDeletion,
@@ -19,6 +20,7 @@ import {
 import type { ServerStatus } from "@alchemy/shared/api";
 import mongoose from "mongoose";
 
+import { ADOPTED_SERVER_CODE } from "../lib/adopted";
 import { ApiHttpError, conflict } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
@@ -94,6 +96,10 @@ export async function accountDeletionStatus(
  * memberships, invites, notification channels, API keys and SFTP
  * credential, revoke its other sessions and schedule the purge after
  * `ACCOUNT_DELETION_GRACE_DAYS`. Idempotent while scheduled.
+ *
+ * 409 `adopted_server` while the account owns an adopted server (#88):
+ * Alchemy never deletes a machine it did not create, so an operator
+ * detaches it first; nothing is scheduled or removed until then.
  */
 export async function requestAccountDeletion(
 	deps: AccountDeletionDeps,
@@ -124,6 +130,15 @@ export async function requestAccountDeletion(
 			"servers_busy",
 			"Wait until your servers finish their current infrastructure job, then retry",
 			{ serverIds: busy.map((server) => server._id.toString()) }
+		);
+	}
+	const adopted = owned.filter((server) => isAdopted(server));
+	if (adopted.length > 0) {
+		throw new ApiHttpError(
+			409,
+			ADOPTED_SERVER_CODE,
+			"Your account owns adopted servers, which Alchemy cannot delete. Ask an Alchemy operator to detach them, then retry",
+			{ serverIds: adopted.map((server) => server._id.toString()) }
 		);
 	}
 	const now = options.now ?? new Date();
@@ -286,7 +301,9 @@ export type AccountPurgeDeps = Pick<
  * a first teardown that threw (the server was never marked for deletion)
  * is retried at once; a server whose destroy failed for good ("error", or
  * "deleting" without a destroy job) at most every `TEARDOWN_RETRY_MS`.
- * Returns the number of servers retried.
+ * An adopted server is never retried (#88): its deletion is always
+ * refused, so it waits for an operator to detach it, and the purge waits
+ * with it (logged once as overdue). Returns the number of servers retried.
  */
 export async function retryStuckTeardowns(
 	deps: AccountPurgeDeps,
@@ -294,6 +311,7 @@ export async function retryStuckTeardowns(
 	now = new Date()
 ): Promise<number> {
 	const servers = await GameServer.find({
+		adopted: null,
 		status: { $nin: ["deleted", ...TEARDOWN_IN_FLIGHT] },
 		userId,
 	}).exec();
