@@ -32,7 +32,7 @@ import { TokenBucketLimiter } from "../lib/rate-limit";
 import { sftpActive } from "../lib/runtime-config";
 import type { TunnelHub } from "../tunnel/hub";
 import { listAccessibleServers, resolveAccess } from "./access";
-import { logActivity } from "./activity";
+import { logActivity, SFTP_LOGIN_TYPE, sftpLoginMessage } from "./activity";
 
 const log = createLogger("sftp");
 
@@ -222,10 +222,13 @@ export class SftpService {
 			this.loginActivity.set(activityKey, now);
 			await logActivity({
 				actorType: "sftp",
-				message: `SFTP login (${write ? "read/write" : "read-only"}) from ${params.remoteIp || "unknown address"}`,
-				metadata: { remoteIp: params.remoteIp, write },
+				// #71: the address goes in the owner/actor-only `ip` field.
+				ip: params.remoteIp ? params.remoteIp.slice(0, 64) : null,
+				message: sftpLoginMessage(write),
+				metadata: { write },
 				serverId,
-				type: "sftp.login",
+				type: SFTP_LOGIN_TYPE,
+				userAgent: null,
 				userId: credential.userId,
 			});
 		}

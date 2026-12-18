@@ -83,7 +83,8 @@ async function redactActivity(
 		{ type: "sftp.login", userId },
 		{
 			$set: { message: SFTP_LOGIN_MESSAGE },
-			$unset: { "metadata.remoteIp": "" },
+			// #71: newer entries keep the address in `ip`.
+			$unset: { ip: "", "metadata.remoteIp": "", userAgent: "" },
 		}
 	).exec();
 	await ActivityLog.updateMany(

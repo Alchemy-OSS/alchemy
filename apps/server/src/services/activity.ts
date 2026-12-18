@@ -177,6 +177,36 @@ function withActor(input: ActivityInput): ActivityInput {
 
 export type ActivityDto = ActivityEntryDto;
 
+/** The `sftp.login` entry type. */
+export const SFTP_LOGIN_TYPE = "sftp.login";
+
+/**
+ * #71: the text of an SFTP login entry. The address lives in the entry's
+ * `ip` field (owner and actor only, cleared by the retention sweep).
+ */
+export function sftpLoginMessage(write: unknown): string {
+	if (write === true) {
+		return "SFTP login (read/write)";
+	}
+	return write === false ? "SFTP login (read-only)" : "SFTP login";
+}
+
+/**
+ * #71: older SFTP login entries kept the address in their text and in
+ * `metadata.remoteIp`; readers who may not see origins get neither.
+ */
+function withoutLegacySftpAddress(
+	row: { message: string; metadata?: Record<string, unknown> | null },
+	type: string
+): { message: string; metadata: Record<string, unknown> } {
+	const metadata = row.metadata ?? {};
+	if (type !== SFTP_LOGIN_TYPE) {
+		return { message: row.message, metadata };
+	}
+	const { remoteIp: _hidden, ...rest } = metadata;
+	return { message: sftpLoginMessage(metadata.write), metadata: rest };
+}
+
 /**
  * Who reads a feed (v6 L8): `ip` and `userAgent` are only sent to the
  * server owner and, on their own entries, to the actor.
@@ -230,10 +260,15 @@ export async function listActivity(
 	const actors = await findUsers(rows.map((row) => row.userId));
 	return rows.map((row) => {
 		const actor = row.userId ? actors.get(row.userId) : undefined;
-		const origin =
+		const seesOrigin = Boolean(
 			viewer && (viewer.isOwner || row.userId === viewer.userId)
-				? { ip: row.ip ?? null, userAgent: row.userAgent ?? null }
-				: {};
+		);
+		const origin = seesOrigin
+			? { ip: row.ip ?? null, userAgent: row.userAgent ?? null }
+			: {};
+		const shown = seesOrigin
+			? { message: row.message, metadata: row.metadata }
+			: withoutLegacySftpAddress(row, row.type);
 		return {
 			actor: actor
 				? { email: actor.email || null, id: actor.id, name: actor.name }
@@ -242,8 +277,8 @@ export async function listActivity(
 			createdAt: new Date(row.createdAt).toISOString(),
 			id: row._id.toString(),
 			keyId: row.keyId ?? null,
-			message: activityMessageText(row.message),
-			metadata: visibleMetadata(row.metadata, viewer),
+			message: activityMessageText(shown.message),
+			metadata: visibleMetadata(shown.metadata, viewer),
 			type: row.type,
 			userId: row.userId ?? null,
 			...origin,

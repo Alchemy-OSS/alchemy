@@ -21,6 +21,7 @@ import type { QueryFilter, Types } from "mongoose";
 
 import { notFound } from "../lib/errors";
 import { createLogger } from "../lib/logger";
+import { SFTP_LOGIN_TYPE, sftpLoginMessage } from "./activity";
 import { findUsers } from "./users";
 
 const log = createLogger("account-audit");
@@ -205,7 +206,37 @@ export async function clearExpiredActivityOrigins(
 		},
 		{ $unset: { ip: "", userAgent: "" } }
 	).exec();
-	return result.modifiedCount;
+	// #71: older SFTP login entries kept the address in their text and in
+	// `metadata.remoteIp`; they lose both at the same age.
+	const legacy = await ActivityLog.updateMany(
+		{
+			createdAt: { $lt: cutoff },
+			"metadata.remoteIp": { $exists: true },
+			type: SFTP_LOGIN_TYPE,
+		},
+		[
+			{
+				$set: {
+					message: {
+						$cond: [
+							{ $eq: ["$metadata.write", true] },
+							sftpLoginMessage(true),
+							{
+								$cond: [
+									{ $eq: ["$metadata.write", false] },
+									sftpLoginMessage(false),
+									sftpLoginMessage(undefined),
+								],
+							},
+						],
+					},
+				},
+			},
+			{ $unset: "metadata.remoteIp" },
+		],
+		{ updatePipeline: true }
+	).exec();
+	return result.modifiedCount + legacy.modifiedCount;
 }
 
 /**
