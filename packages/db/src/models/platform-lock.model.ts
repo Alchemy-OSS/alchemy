@@ -29,6 +29,11 @@ export const PlatformLock: Model<PlatformLockFields> =
 /**
  * Take (or renew) the lease `name` for `holder` until `now + leaseMs`.
  * Returns false while another holder's lease is unexpired.
+ *
+ * A held lease is never upserted against: that collides on `_id` and the
+ * database logs a duplicate-key error for every busy try (#66). The free or
+ * own lease is taken with a plain conditional update, and only a missing
+ * lease document is inserted.
  */
 export async function acquirePlatformLock(
 	name: string,
@@ -36,6 +41,7 @@ export async function acquirePlatformLock(
 	leaseMs: number,
 	now = new Date()
 ): Promise<boolean> {
+	const lockedUntil = new Date(now.getTime() + leaseMs);
 	try {
 		const doc = await PlatformLock.findOneAndUpdate(
 			{
@@ -46,17 +52,22 @@ export async function acquirePlatformLock(
 					{ lockedUntil: { $lte: now } },
 				],
 			},
-			{
-				$set: {
-					lockedBy: holder,
-					lockedUntil: new Date(now.getTime() + leaseMs),
-				},
-			},
-			{ returnDocument: "after", upsert: true }
+			{ $set: { lockedBy: holder, lockedUntil } },
+			{ returnDocument: "after" }
 		)
 			.lean()
 			.exec();
-		return doc?.lockedBy === holder;
+		if (doc) {
+			return doc.lockedBy === holder;
+		}
+		// No free lease matched: either another holder has it (the upsert
+		// below then matches it and changes nothing) or it does not exist yet.
+		const created = await PlatformLock.updateOne(
+			{ _id: name },
+			{ $setOnInsert: { lockedBy: holder, lockedUntil } },
+			{ upsert: true }
+		).exec();
+		return created.upsertedCount === 1;
 	} catch (error) {
 		// The upsert raced another holder that owns an unexpired lease.
 		if ((error as { code?: unknown } | null)?.code === 11_000) {
