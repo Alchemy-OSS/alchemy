@@ -7,6 +7,10 @@ import {
 const PING_INTERVAL_MS = 25_000;
 const BACKOFF_BASE_MS = 1000;
 const BACKOFF_MAX_MS = 15_000;
+/** Between tries once the panel refreshes over plain requests instead (#65). */
+const BACKOFF_FALLBACK_MS = 60_000;
+/** Failed tries in a row, without one that opened, before that fallback. */
+export const FALLBACK_AFTER_FAILURES = 3;
 
 export type SocketStatus = "connecting" | "open" | "closed";
 
@@ -15,6 +19,12 @@ export interface PanelSocketEvents {
 	canRetry: () => boolean;
 	/** The socket closed on its own; `code` is the WebSocket close code. */
 	onDrop: (code: number) => void;
+	/**
+	 * True after `FALLBACK_AFTER_FAILURES` failed tries in a row (the
+	 * connection is refused or down), false again once one opens. While true
+	 * the socket only tries again every minute.
+	 */
+	onFallback: (fallback: boolean) => void;
 	onFrame: (frame: ServerSocketMessage) => void;
 	/** Reconnect attempts since the last successful connection. */
 	onRetry: (attempt: number) => void;
@@ -57,15 +67,32 @@ export function openPanelSocket(
 ): PanelSocket {
 	let disposed = false;
 	let attempt = 0;
+	/** Failed tries since the last open; unlike `attempt`, a manual retry keeps it. */
+	let failures = 0;
+	let fallback = false;
 	let socket: WebSocket | null = null;
 	let retryTimer: ReturnType<typeof setTimeout> | undefined;
 	let pingTimer: ReturnType<typeof setInterval> | undefined;
+
+	const setFallback = (next: boolean) => {
+		if (fallback !== next) {
+			fallback = next;
+			events.onFallback(next);
+		}
+	};
+
+	const countFailure = () => {
+		failures += 1;
+		if (failures >= FALLBACK_AFTER_FAILURES) {
+			setFallback(true);
+		}
+	};
 
 	const scheduleReconnect = () => {
 		if (disposed || !events.canRetry()) {
 			return;
 		}
-		const delay = backoffDelay(attempt);
+		const delay = fallback ? BACKOFF_FALLBACK_MS : backoffDelay(attempt);
 		attempt += 1;
 		events.onRetry(attempt);
 		retryTimer = setTimeout(connect, delay);
@@ -81,6 +108,7 @@ export function openPanelSocket(
 		try {
 			ws = new WebSocket(url);
 		} catch {
+			countFailure();
 			scheduleReconnect();
 			return;
 		}
@@ -90,6 +118,8 @@ export function openPanelSocket(
 				return;
 			}
 			attempt = 0;
+			failures = 0;
+			setFallback(false);
 			events.onRetry(0);
 			events.onStatus("open");
 			clearInterval(pingTimer);
@@ -119,6 +149,7 @@ export function openPanelSocket(
 			if (!events.canRetry()) {
 				return;
 			}
+			countFailure();
 			events.onDrop(event.code);
 			scheduleReconnect();
 		};

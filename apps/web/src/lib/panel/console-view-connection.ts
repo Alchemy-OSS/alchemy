@@ -20,12 +20,24 @@ export interface ConsoleConnection {
  * connected at all, then what the game is doing.
  */
 export function consoleConnection(input: {
+	/** The panel refreshes over plain requests instead of the live connection (#65). */
+	polling?: boolean;
 	powerState: PowerState | null;
 	reconnectAttempt: number;
 	status: "closed" | "connecting" | "open";
 }): ConsoleConnection {
-	const { powerState, reconnectAttempt, status } = input;
-	if (status !== "open") {
+	const { polling = false, powerState, reconnectAttempt, status } = input;
+	if (status !== "open" && polling && powerState === "running") {
+		return {
+			announcement:
+				"The server is running. The console refreshes every few seconds.",
+			canRetry: true,
+			canStart: false,
+			label: "Running",
+			tone: "live",
+		};
+	}
+	if (status !== "open" && !polling) {
 		if (reconnectAttempt === 0 && status === "connecting") {
 			return {
 				announcement: "Connecting to the console",

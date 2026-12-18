@@ -225,4 +225,23 @@ describe("console view", () => {
 			}).label
 		).toBe("Reconnecting, attempt 3");
 	});
+
+	test("connection label while refreshing without the live connection", () => {
+		const polling = (powerState: "running" | "stopped") =>
+			consoleConnection({
+				polling: true,
+				powerState,
+				reconnectAttempt: 4,
+				status: "closed",
+			});
+		expect(polling("running")).toMatchObject({
+			canRetry: true,
+			label: "Running",
+			tone: "live",
+		});
+		expect(polling("stopped")).toMatchObject({
+			canStart: true,
+			label: "Stopped",
+		});
+	});
 });

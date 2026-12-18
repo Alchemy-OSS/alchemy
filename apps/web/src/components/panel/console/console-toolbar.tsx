@@ -43,6 +43,7 @@ export function ConnectionStatus() {
 	const socket = useServerSocket();
 	const { sendPower } = socket;
 	const connection = consoleConnection({
+		polling: socket.polling,
 		powerState: socket.powerState ?? server.powerState,
 		reconnectAttempt: socket.reconnectAttempt,
 		status: socket.status,

@@ -466,16 +466,16 @@ export function ConnectionBanner() {
 			</Alert>
 		);
 	}
-	if (socket.status !== "open" && socket.reconnectAttempt > 1) {
+	// Refused or down: the panel refreshes over plain requests (#65).
+	if (socket.polling) {
 		return (
-			<Alert>
+			<Alert role="status">
 				<CloudOff />
-				<AlertTitle>Live connection lost</AlertTitle>
+				<AlertTitle>Live updates are paused</AlertTitle>
 				<AlertDescription className="flex flex-wrap items-center gap-2">
-					Reconnecting (attempt {socket.reconnectAttempt})… What you see may be
-					out of date.
+					Stats, status and the console refresh every few seconds.
 					<Button onClick={socket.reconnect} size="xs" variant="outline">
-						Retry now
+						Try live again
 					</Button>
 				</AlertDescription>
 			</Alert>

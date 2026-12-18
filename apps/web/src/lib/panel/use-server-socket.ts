@@ -26,6 +26,11 @@ import { routes } from "@/lib/routes";
 import type { JobFrame } from "./jobs";
 import type { DiskAlert } from "./live-state";
 import {
+	FALLBACK_CONSOLE_LINES,
+	FALLBACK_POLL_MS,
+	newConsoleLines,
+} from "./panel-fallback";
+import {
 	openPanelSocket,
 	type PanelSocket,
 	type SocketStatus,
@@ -87,6 +92,11 @@ export interface ServerSocketValue {
 	 * more history"); listeners get a "reset" with the merged lines.
 	 */
 	loadConsoleHistory: (history: string[]) => void;
+	/**
+	 * The live connection is refused or down (#65), so the panel refreshes
+	 * stats, status and the console over plain requests every few seconds.
+	 */
+	polling: boolean;
 	powerState: PowerState | null;
 	/** Force an immediate reconnect (e.g. from a "Retry" button). */
 	reconnect: () => void;
@@ -168,6 +178,7 @@ export function useServerSocketConnection(
 	const [disk, setDisk] = useState<DiskAlert | null>(null);
 	const [reconnectAttempt, setReconnectAttempt] = useState(0);
 	const [reconnectNonce, setReconnectNonce] = useState(0);
+	const [polling, setPolling] = useState(false);
 	const socketRef = useRef<PanelSocket | null>(null);
 	const lastStatsRef = useRef<Stats | null>(null);
 
@@ -297,6 +308,7 @@ export function useServerSocketConnection(
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reconnectNonce intentionally forces a fresh connection.
 	useEffect(() => {
+		setPolling(false);
 		if (!enabled) {
 			setStatus("closed");
 			return;
@@ -312,6 +324,7 @@ export function useServerSocketConnection(
 				// query so the shell can stop reconnecting on auth/not-found errors.
 				invalidateServer(queryClient, id);
 			},
+			onFallback: setPolling,
 			onFrame: handleFrame,
 			onRetry: setReconnectAttempt,
 			onStatus: setStatus,
@@ -322,6 +335,71 @@ export function useServerSocketConnection(
 			socket.close();
 		};
 	}, [applyAccess, enabled, handleFrame, id, queryClient, reconnectNonce]);
+
+	// Without the live connection (#65): stats, power state and the console
+	// over plain requests. The console read stops after its first refusal
+	// (no console permission); the next fallback tries it again.
+	useEffect(() => {
+		if (!(enabled && polling)) {
+			return;
+		}
+		let stopped = false;
+		let consoleAllowed = true;
+		let lastConsole: string[] | null = null;
+		const refreshStats = async () => {
+			const { state, stats: sample } = await api.stats(id);
+			if (stopped) {
+				return;
+			}
+			if (sample) {
+				pushStats(sample);
+			}
+			if (state) {
+				showPowerState(state);
+				cachePowerState(queryClient, id, state);
+			}
+		};
+		const refreshConsole = async () => {
+			const { lines } = await api.consoleHistory(id, FALLBACK_CONSOLE_LINES);
+			if (stopped) {
+				return;
+			}
+			const added = lastConsole ? newConsoleLines(lastConsole, lines) : null;
+			if (added) {
+				consoleBuffer.append(added);
+			} else {
+				consoleBuffer.replace(lines);
+			}
+			lastConsole = lines;
+		};
+		const refresh = () => {
+			if (document.visibilityState === "hidden") {
+				return;
+			}
+			refreshStats().catch(() => {
+				// The next refresh tries again.
+			});
+			if (consoleAllowed) {
+				refreshConsole().catch(() => {
+					consoleAllowed = false;
+				});
+			}
+		};
+		refresh();
+		const timer = setInterval(refresh, FALLBACK_POLL_MS);
+		return () => {
+			stopped = true;
+			clearInterval(timer);
+		};
+	}, [
+		consoleBuffer,
+		enabled,
+		id,
+		polling,
+		pushStats,
+		queryClient,
+		showPowerState,
+	]);
 
 	const sendCommand = useCallback(
 		async (command: string) => {
@@ -362,6 +440,7 @@ export function useServerSocketConnection(
 			install,
 			jobs,
 			loadConsoleHistory: consoleBuffer.loadHistory,
+			polling,
 			powerState,
 			reconnect,
 			reconnectAttempt,
@@ -379,6 +458,7 @@ export function useServerSocketConnection(
 			disk,
 			install,
 			jobs,
+			polling,
 			power,
 			powerState,
 			reconnect,

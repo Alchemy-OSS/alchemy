@@ -413,8 +413,10 @@ function LiveMeters({ className }: { className?: string }) {
 export function PanelHeader() {
 	const { server, game, plan, location } = usePanel();
 	const socket = useServerSocket();
-	// Only a lost connection is worth a chip; "connecting" on first load is not.
-	const reconnecting = socket.status !== "open" && socket.reconnectAttempt > 0;
+	// Only a lost connection is worth a chip; "connecting" on first load is not,
+	// and neither is the refresh fallback, which has its own note (#65).
+	const reconnecting =
+		socket.status !== "open" && socket.reconnectAttempt > 0 && !socket.polling;
 	const powerState = socket.powerState ?? server.powerState;
 	return (
 		<header className="space-y-4">
