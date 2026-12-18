@@ -160,6 +160,7 @@ describe("platform.yml deploy hardening", () => {
 		for (const name of [
 			"ADMIN_TOKEN",
 			"ALCHEMY_STATE_URL",
+			"ANTHROPIC_API_KEY",
 			"AXIOM_TOKEN",
 			"BACKUP_S3_ACCESS_KEY_ID",
 			"BACKUP_S3_SECRET_ACCESS_KEY",
@@ -170,6 +171,7 @@ describe("platform.yml deploy hardening", () => {
 			"GOOGLE_GENERATIVE_AI_API_KEY",
 			"HCLOUD_TOKEN",
 			"METRICS_TOKEN",
+			"OPENROUTER_API_KEY",
 			"OPS_ALERT_WEBHOOK_URL",
 			"OTEL_EXPORTER_OTLP_HEADERS",
 			"PLATFORM_BACKUP_PASSWORD",

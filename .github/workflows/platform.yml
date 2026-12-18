@@ -18,7 +18,8 @@ name: Platform
 # Deploy requires these repository secrets:
 #   HCLOUD_TOKEN, ALCHEMY_STATE_URL (Postgres URL for Alchemy state; CI is
 #   stateless), DATABASE_URL, BETTER_AUTH_SECRET, POLAR_ACCESS_TOKEN,
-#   POLAR_WEBHOOK_SECRET, POLAR_PRODUCTS, GOOGLE_GENERATIVE_AI_API_KEY,
+#   POLAR_WEBHOOK_SECRET, POLAR_PRODUCTS, GOOGLE_GENERATIVE_AI_API_KEY
+#   (or ANTHROPIC_API_KEY / OPENROUTER_API_KEY with an AI_PROVIDER variable),
 #   PROVISIONER_HCLOUD_TOKEN (the separate customer Hetzner project; v3 H4),
 #   PLATFORM_GIT_TOKEN (only for private repositories),
 #   WAKER_TOKEN (only with PLATFORM_WAKER_LOCATIONS),
@@ -188,6 +189,9 @@ jobs:
       PLATFORM_BACKUP_S3_BUCKET: ${{ vars.PLATFORM_BACKUP_S3_BUCKET }}
       PLATFORM_BACKUP_S3_REGION: ${{ vars.PLATFORM_BACKUP_S3_REGION }}
       MONGO_HAS_PITR: ${{ vars.MONGO_HAS_PITR }}
+      # Issue #9: AI provider (google, the default; anthropic; openrouter) and model.
+      AI_PROVIDER: ${{ vars.AI_PROVIDER }}
+      AI_MODEL: ${{ vars.AI_MODEL }}
       BACKUP_S3_ENDPOINT: ${{ vars.BACKUP_S3_ENDPOINT }}
       BACKUP_S3_BUCKET: ${{ vars.BACKUP_S3_BUCKET }}
       BACKUP_S3_REGION: ${{ vars.BACKUP_S3_REGION }}
@@ -286,6 +290,8 @@ jobs:
           POLAR_WEBHOOK_SECRET: ${{ secrets.POLAR_WEBHOOK_SECRET }}
           POLAR_PRODUCTS: ${{ secrets.POLAR_PRODUCTS }}
           GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           PLATFORM_GIT_TOKEN: ${{ secrets.PLATFORM_GIT_TOKEN }}
           PROVISIONER_HCLOUD_TOKEN: ${{ secrets.PROVISIONER_HCLOUD_TOKEN }}
           WAKER_TOKEN: ${{ secrets.WAKER_TOKEN }}

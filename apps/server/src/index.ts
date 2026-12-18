@@ -173,6 +173,8 @@ const platformSecrets = [
 	config.resendApiKey,
 	config.useSendApiKey,
 	config.googleApiKey,
+	config.anthropicApiKey,
+	config.openrouterApiKey,
 	config.backupS3?.secretAccessKey,
 	config.curseforgeApiKey,
 	config.turnstile.secretKey,

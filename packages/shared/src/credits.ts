@@ -67,9 +67,15 @@ export function aiProviderCostMicroUsd(
 ): number {
 	const input = Math.max(0, usage.inputTokens);
 	const output = Math.max(0, usage.outputTokens);
+	// One step is one request: a prompt over the long-prompt threshold
+	// pays the higher prices for all of its tokens.
+	const rates =
+		price.longPrompt && input > price.longPrompt.overInputTokens
+			? price.longPrompt
+			: price;
 	const raw =
-		input * price.inputUsdPerMillionTokens +
-		output * price.outputUsdPerMillionTokens;
+		input * rates.inputUsdPerMillionTokens +
+		output * rates.outputUsdPerMillionTokens;
 	return Math.max(0, Math.ceil(raw - 1e-9));
 }
 

@@ -88,10 +88,7 @@ const ANYWHERE = ["0.0.0.0/0", "::/0"];
 /** v6 OBS-2/3: locations that must have a polling waker (comma list). */
 export const WAKER_LOCATIONS_ENV = "WAKER_LOCATIONS";
 
-/**
- * "1" lets the production API boot without real billing (the API's own
- * `ALLOW_UNBILLED_PRODUCTION`). Private staging deploys only.
- */
+/** "1": a production API boots without real billing (private staging only). */
 export const ALLOW_UNBILLED_PRODUCTION_ENV = "ALLOW_UNBILLED_PRODUCTION";
 
 /**
@@ -117,6 +114,9 @@ const API_PASSTHROUGH = [
 	"PLATFORM_HCLOUD_TOKEN",
 	"BETTER_AUTH_SECRET",
 	"GOOGLE_GENERATIVE_AI_API_KEY",
+	// Issue #9: keys of the other AI providers (AI_PROVIDER travels with AI_).
+	"ANTHROPIC_API_KEY",
+	"OPENROUTER_API_KEY",
 	"ALCHEMY_STATE",
 	"ALCHEMY_STATE_URL",
 	// Shared secret of the internal waker API (also written to every waker).

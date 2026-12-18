@@ -50,8 +50,10 @@ It never repeats secrets it finds in files, such as RCON passwords or tokens.
 - Files larger than about 60,000 characters are truncated when read.
 - Everything Alchemy does is recorded in the **Activity** log, just like your
   own actions.
-- Alchemy is available when the platform has an AI provider configured
-  (`GOOGLE_GENERATIVE_AI_API_KEY`). Without one, the tab shows that it's unavailable.
+- Alchemy is available when the platform has an AI provider configured (Google
+  Gemini by default, or Anthropic or OpenRouter, see
+  [Choosing an AI provider](/docs/self-hosting/configuration#choosing-an-ai-provider)).
+  Without one, the tab shows that it's unavailable.
 
 <Callout type="warn">
   Alchemy can make mistakes. Read its plan before you confirm destructive

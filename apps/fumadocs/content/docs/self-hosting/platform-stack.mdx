@@ -53,7 +53,7 @@ export BILLING_MODE=subscription
 export POLAR_ACCESS_TOKEN=… POLAR_WEBHOOK_SECRET=… POLAR_SERVER=production
 export POLAR_PRODUCTS='{"spark":"prod_…","spark-us":"prod_…","spark-sin":"prod_…","ember":"prod_…","blaze":"prod_…","colossus":"prod_…","inferno":"prod_…","titan":"prod_…"}'   # one product per plan and price zone: <plan>, <plan>-us, <plan>-sin
 export GS_DNS_ZONE=play.yourdomain.com        # optional: <slug>.play.yourdomain.com game addresses
-export GOOGLE_GENERATIVE_AI_API_KEY=…         # optional: AI assistant
+export GOOGLE_GENERATIVE_AI_API_KEY=…         # optional: AI assistant (or AI_PROVIDER=anthropic|openrouter with its key)
 export PLATFORM_WAKER_LOCATIONS=fsn1,nbg1     # optional: wake-on-connect wakers
 export WAKER_TOKEN=$(openssl rand -hex 32)    # required with wakers
 export PLATFORM_API_ENV_USESEND_API_KEY=us_…  # required in production (or RESEND_API_KEY): verification, invitation and notification emails
@@ -99,7 +99,7 @@ After it finishes, `https://app.yourdomain.com` serves the web app and
    `CORS_ORIGIN`, `PUBLIC_WEB_URL` = `https://app.<d>`; `POLAR_SUCCESS_URL`;
    `PROVISIONER_DRIVER=alchemy`; `GS_SSH_ALLOWED_CIDRS=<control-ip>/32`.
 2. Copied from your deploy environment: `DATABASE_URL`, `BETTER_AUTH_SECRET`,
-   `GOOGLE_GENERATIVE_AI_API_KEY`, `ALCHEMY_STATE*`, `WAKER_TOKEN`, and every `POLAR_*`,
+   `GOOGLE_GENERATIVE_AI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, `ALCHEMY_STATE*`, `WAKER_TOKEN`, and every `POLAR_*`,
    `BETTER_AUTH_*`, `BILLING_*`, `PROVISIONER_*`, `GS_*`, `AI_*` and `EVLOG_*` variable.
    v6 adds the [observability](/docs/self-hosting/observability) variables
    `LOG_DRAIN`, `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME`, `AXIOM_*`, `SENTRY_*`,
@@ -126,8 +126,11 @@ from, so protect the `prod` environment with required reviewers.
 
 Add these environment secrets: `HCLOUD_TOKEN`, `ALCHEMY_STATE_URL`,
 `DATABASE_URL`, `BETTER_AUTH_SECRET`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`,
-`POLAR_PRODUCTS`, `GOOGLE_GENERATIVE_AI_API_KEY` and `PLATFORM_GIT_TOKEN`, plus
-variables for `PLATFORM_DOMAIN`, `PLATFORM_REPO_URL` and similar. The variables
+`POLAR_PRODUCTS`, `GOOGLE_GENERATIVE_AI_API_KEY` (or `ANTHROPIC_API_KEY` /
+`OPENROUTER_API_KEY` with the variable `AI_PROVIDER`, see
+[Choosing an AI provider](/docs/self-hosting/configuration#choosing-an-ai-provider))
+and `PLATFORM_GIT_TOKEN`, plus variables for `PLATFORM_DOMAIN`,
+`PLATFORM_REPO_URL` and similar. The variables
 `BILLING_MODE` (`subscription` or `usage`) and `POLAR_SERVER` (`production`) are
 required and have no default: the deploy fails without them. Only a private
 `staging` environment may set the variable `ALLOW_UNBILLED_PRODUCTION=1` instead.

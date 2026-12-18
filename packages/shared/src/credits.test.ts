@@ -51,6 +51,28 @@ describe("credits maths", () => {
 		).toBe(0);
 	});
 
+	test("a prompt over the long-prompt threshold pays the long-prompt prices for every token", () => {
+		const price = aiModelPrice(CREDITS_CONFIG, "claude-haiku-5-5");
+		expect(price?.longPrompt?.overInputTokens).toBe(100_000);
+		if (!price) {
+			throw new Error("claude-haiku-5-5 has no price");
+		}
+		// At the threshold: 100,000 * 0.1 + 1000 * 0.5 = 10,500 micro dollars.
+		expect(
+			aiProviderCostMicroUsd(price, {
+				inputTokens: 100_000,
+				outputTokens: 1000,
+			})
+		).toBe(10_500);
+		// One token over: 100,001 * 0.5 + 1000 * 2.5, rounded up.
+		expect(
+			aiProviderCostMicroUsd(price, {
+				inputTokens: 100_001,
+				outputTokens: 1000,
+			})
+		).toBe(52_501);
+	});
+
 	test("whole amounts survive floating point without an extra unit", () => {
 		expect(creditsToMillicredits(4.99)).toBe(4990);
 		expect(creditsToMillicredits(0.1 + 0.2)).toBe(300);

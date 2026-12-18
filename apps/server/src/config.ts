@@ -18,6 +18,7 @@ import type { LogDrainConfig } from "@alchemy/shared/observability";
 import { parseOpenZones } from "@alchemy/shared/open-locations";
 import { type LocationId, LocationIdSchema } from "@alchemy/shared/plans";
 
+import { type AiConfig, parseAiConfig } from "./config-ai";
 import { type EmailConfig, parseEmailConfig } from "./config-email";
 import { parseHetznerLimits } from "./config-hetzner";
 import { logDrainConfig } from "./config-log-drain";
@@ -40,7 +41,7 @@ import { assertProductionConfig } from "./production-guard";
 
 export type ProvisionerDriverName = "local" | "alchemy" | "azure" | "ovh";
 
-export interface AppConfig extends EmailConfig, NodeConfig {
+export interface AppConfig extends AiConfig, EmailConfig, NodeConfig {
 	/** v4 F4: operators (ADMIN_EMAILS, lower-cased); empty = no /admin. */
 	adminEmails: ReadonlySet<string>;
 	/** v4 F4: bearer token of /internal/admin/v1/fleet/*; null = not mounted. */
@@ -52,7 +53,6 @@ export interface AppConfig extends EmailConfig, NodeConfig {
 	agentBuildId: string | null;
 	/** AGENT_IP_BINDING (v3 H10): bind agent tokens to their VM's addresses. */
 	agentIpBinding: boolean;
-	aiModel: string;
 	/** Alchemy state backend of the provisioner (v3 H12 readiness, H7 redaction). */
 	alchemyState: { kind: string; url: string | null };
 	/** SameSite of the Better Auth session cookies (v3 H14). */
@@ -81,7 +81,6 @@ export interface AppConfig extends EmailConfig, NodeConfig {
 	 * looked up by label.
 	 */
 	gameFirewallIds: string | null;
-	googleApiKey: string | null;
 	hcloudToken: string | null;
 	/** v5 B5: Hetzner account limits (HETZNER_LIMIT_*); absent = unknown. */
 	hetznerLimits: Partial<Record<CapacityResource, number>>;
@@ -347,7 +346,8 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		adminToken: blank(env.ADMIN_TOKEN),
 		agentBuildId: blank(env.AGENT_BUILD_ID),
 		agentIpBinding: env.AGENT_IP_BINDING === true,
-		aiModel: blank(env.AI_MODEL) ?? "gemini-2.5-flash",
+		// Issue #9: AI_PROVIDER, its key and AI_MODEL (`./config-ai`).
+		...parseAiConfig(env),
 		alchemyState: {
 			kind: (blank(env.ALCHEMY_STATE) ?? "local").toLowerCase(),
 			url: blank(env.ALCHEMY_STATE_URL),
@@ -375,7 +375,6 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		...parseEmailConfig(env),
 		...parseNodeConfig(rawEnv),
 		gameFirewallIds: blank(env.GS_GAME_FIREWALL_IDS),
-		googleApiKey: blank(env.GOOGLE_GENERATIVE_AI_API_KEY),
 		hcloudToken: blank(env.HCLOUD_TOKEN),
 		hetznerLimits: parseHetznerLimits(rawEnv),
 		hetznerRateLimitReserve:

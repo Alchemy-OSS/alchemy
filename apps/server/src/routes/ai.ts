@@ -1,5 +1,4 @@
 import { devToolsMiddleware } from "@ai-sdk/devtools";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import {
 	CRASH_BANNER_WINDOW_MS,
@@ -30,6 +29,7 @@ import { z } from "zod";
 
 import type { AiCallMeter } from "../credits/ai-gate";
 import { AI_ANSWER_TIMEOUT_MS } from "../credits/holds";
+import { aiUnavailableMessage, createAiModelFactory } from "../lib/ai-model";
 import { serverBrand } from "../lib/brand";
 import { badRequest, serviceUnavailable, tooManyRequests } from "../lib/errors";
 import { TokenBucketLimiter } from "../lib/rate-limit";
@@ -169,9 +169,8 @@ export function meteredStreamOptions(
 export function createAiRoutes(deps: AppDeps) {
 	const { config } = deps;
 	const app = new Hono<AppEnv>();
-	const google = config.googleApiKey
-		? createGoogleGenerativeAI({ apiKey: config.googleApiKey })
-		: null;
+	// Issue #9: the provider chosen by AI_PROVIDER (default Google Gemini).
+	const provider = createAiModelFactory(config);
 	const chatLimiter = new TokenBucketLimiter({
 		capacity: 10,
 		refillPerSecond: 0.2,
@@ -180,16 +179,16 @@ export function createAiRoutes(deps: AppDeps) {
 	const modelFor = (c: {
 		get: (key: "log") => Parameters<typeof createAILogger>[0];
 	}) => {
-		if (!google) {
+		if (!provider) {
 			throw serviceUnavailable(
-				`Ask ${serverBrand().name} is not configured (set GOOGLE_GENERATIVE_AI_API_KEY on the API server)`,
+				aiUnavailableMessage(config, serverBrand().name),
 				"ai_unavailable"
 			);
 		}
 		const ai = createAILogger(c.get("log"));
 		const model = wrapLanguageModel({
 			middleware: config.nodeEnv === "production" ? [] : devToolsMiddleware(),
-			model: google(config.aiModel),
+			model: provider(config.aiModel),
 		});
 		return { ai, model: ai.wrap(model) };
 	};

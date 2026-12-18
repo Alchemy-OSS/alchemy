@@ -7,7 +7,7 @@ import { z } from "zod";
  */
 export const CatalogFeaturesSchema = z.object({
 	/**
-	 * v7: the AI assistant is configured (GOOGLE_GENERATIVE_AI_API_KEY set).
+	 * v7: the AI assistant is configured (the API key of AI_PROVIDER is set).
 	 * Absent from older APIs (= unknown; clients keep the assistant visible
 	 * and surface its `ai_unavailable` error).
 	 */

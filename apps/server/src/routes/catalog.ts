@@ -34,6 +34,7 @@ import { addonCatalogAnswer, catalogAddons } from "../addons";
 import { staticIpAddonOffered } from "../addons/static-ip";
 
 import type { AppConfig } from "../config";
+import { aiApiKey } from "../config-ai";
 import { attempt } from "../effect/errors";
 import { effectRoutes, HonoContext, queryParams } from "../effect/hono";
 import {
@@ -109,7 +110,10 @@ type CatalogConfig = Pick<
 	| "billingMode"
 	| "curseforgeApiKey"
 	| "dnsZone"
+	| "aiProvider"
+	| "anthropicApiKey"
 	| "googleApiKey"
+	| "openrouterApiKey"
 	| "polarLiveAddonMeters"
 	| "polarProducts"
 	| "signupsPaused"
@@ -125,8 +129,8 @@ type CatalogConfig = Pick<
 /** `CatalogResponse.features` (v4, v5 additions). */
 export function catalogFeatures(config: CatalogConfig): CatalogFeatures {
 	return {
-		// v7: the AI assistant is configured (GOOGLE_GENERATIVE_AI_API_KEY).
-		assistant: config.googleApiKey !== null,
+		// v7: the AI assistant is configured (issue #9: the key of AI_PROVIDER).
+		assistant: aiApiKey(config) !== null,
 		curseforge: config.curseforgeApiKey !== null,
 		dnsZone: config.dnsZone,
 		legalVersion: LEGAL_VERSION,

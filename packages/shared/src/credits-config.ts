@@ -27,6 +27,16 @@ export interface CreditPack {
 /** Token prices of one AI model, in US dollars per one million tokens. */
 export interface AiModelPrice {
 	inputUsdPerMillionTokens: number;
+	/**
+	 * Higher prices of a request whose prompt (input tokens) is over
+	 * `overInputTokens`, for models the provider prices by prompt length.
+	 * They then apply to all of that request's tokens.
+	 */
+	longPrompt?: {
+		inputUsdPerMillionTokens: number;
+		outputUsdPerMillionTokens: number;
+		overInputTokens: number;
+	};
 	/** Output tokens include the model's thinking tokens (Gemini bills them as output). */
 	outputUsdPerMillionTokens: number;
 }
@@ -96,12 +106,38 @@ export const CREDITS_CONFIG: CreditsConfig = {
 	// 8192 is the Flash model's usual step size: longer answers are cut
 	aiMaxOutputTokens: 8192,
 	aiModelPrices: {
-		// Copy each price from the provider's own price page. Gemini models:
-		// https://ai.google.dev/gemini-api/docs/pricing (paid tier, text input).
+		// Copy each price from the provider's own price page. One entry per
+		// provider default (issue #9, apps/server/src/config-ai.ts); add one
+		// for any other AI_MODEL an operator picks.
+		// Anthropic models: https://platform.claude.com/docs/en/about-claude/pricing
+		// (base input and output tokens; read 18 Dec 2026).
+		"claude-haiku-5-5": {
+			// Claude Haiku 5.5, prompts up to 100,000 tokens: $0.10 / MTok input
+			inputUsdPerMillionTokens: 0.1,
+			// Claude Haiku 5.5, prompts over 100,000 tokens: $0.50 in, $2.50 out
+			longPrompt: {
+				inputUsdPerMillionTokens: 0.5,
+				outputUsdPerMillionTokens: 2.5,
+				overInputTokens: 100_000,
+			},
+			// Claude Haiku 5.5, prompts up to 100,000 tokens: $0.50 / MTok output
+			outputUsdPerMillionTokens: 0.5,
+		},
+		// Gemini models: https://ai.google.dev/gemini-api/docs/pricing (paid tier, text input).
 		"gemini-2.5-flash": {
 			// Gemini 2.5 Flash paid tier, text input, per the page above
 			inputUsdPerMillionTokens: 0.3,
 			// Gemini 2.5 Flash paid tier, output with thinking tokens, per the page above
+			outputUsdPerMillionTokens: 2.5,
+		},
+		// OpenRouter models: https://openrouter.ai/google/gemini-3.5-flash-lite and
+		// https://openrouter.ai/api/v1/models (pricing.prompt and pricing.completion,
+		// dollars per token; read 18 Dec 2026). OpenRouter's fee is on buying its
+		// credits, not per token, so aiMargin covers it.
+		"google/gemini-3.5-flash-lite": {
+			// pricing.prompt 0.0000003 per token = $0.30 / MTok
+			inputUsdPerMillionTokens: 0.3,
+			// pricing.completion (and internal_reasoning) 0.0000025 per token = $2.50 / MTok
 			outputUsdPerMillionTokens: 2.5,
 		},
 	},
