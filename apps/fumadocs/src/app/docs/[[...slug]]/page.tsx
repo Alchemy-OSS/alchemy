@@ -6,7 +6,6 @@ import {
   DocsTitle,
   MarkdownCopyButton,
   PageLastUpdate,
-  ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import type { Metadata } from "next";
@@ -16,7 +15,8 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/json-ld";
 import { DocsLink, getMDXComponents } from "@/components/mdx";
 import { RealmChip } from "@/components/site/realm-chip";
-import { DOCS_INDEXABLE, DOCS_URL } from "@/lib/docs-site";
+import { ViewOptions } from "@/components/site/view-options";
+import { DOCS_INDEXABLE, DOCS_URL, docsAbsoluteUrl } from "@/lib/docs-site";
 import { realmTrail } from "@/lib/realms";
 import {
   buildDocsJsonLd,
@@ -113,8 +113,9 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
       ) : null}
       <div className="flex flex-row items-center gap-2 pb-6">
         <MarkdownCopyButton markdownUrl={markdownUrl} />
-        <ViewOptionsPopover
+        <ViewOptions
           markdownUrl={markdownUrl}
+          pageUrl={docsAbsoluteUrl(page.url) ?? page.url}
           githubUrl={
             gitConfig
               ? `https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/${gitConfig.contentDir}/${page.path}`
