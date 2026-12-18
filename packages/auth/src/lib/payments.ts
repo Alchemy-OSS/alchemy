@@ -1,4 +1,8 @@
 import { type Fetcher, HTTPClient, Polar } from "@polar-sh/sdk";
+import {
+	validateEvent,
+	WebhookVerificationError,
+} from "@polar-sh/sdk/webhooks";
 
 import { POLAR_API_VERSION, POLAR_VERSION_HEADER } from "./polar-version";
 
@@ -41,6 +45,24 @@ export function createPolarClient(
 }
 
 export type PolarClient = ReturnType<typeof createPolarClient>;
+
+/**
+ * #89 L2: whether a Polar webhook delivery fails its Standard Webhooks
+ * signature. Only a failed signature counts: a payload the SDK cannot parse
+ * (a new event type) is left to the plugin's own check.
+ */
+export function isForgedPolarWebhook(
+	body: string,
+	headers: Headers,
+	secret: string
+): boolean {
+	try {
+		validateEvent(body, Object.fromEntries(headers), secret);
+		return false;
+	} catch (error) {
+		return error instanceof WebhookVerificationError;
+	}
+}
 
 type CustomerUpdate = Parameters<PolarClient["customers"]["update"]>;
 

@@ -1,3 +1,4 @@
+import { isForgedPolarWebhook } from "@alchemy/auth/lib/payments";
 import {
 	WEBHOOK_EVENT_RETENTION_MS,
 	WebhookEvent,
@@ -21,13 +22,15 @@ type Claim = "busy" | "claimed" | "done";
  * a done event gets `200` without running anything; one arriving while the
  * first still runs gets `409`, so the provider retries it later.
  *
- * The signature is still checked by the handler behind this: a forged
- * request can only claim an id until its own 400 frees it again.
+ * #89 L2: with `isForged`, a delivery whose signature fails claims nothing
+ * (the handler behind this still answers it 400), so a forged request
+ * cannot hold a real event's id, even briefly.
  */
 export function webhookOnce(
 	source: string,
 	path: string,
-	clock: () => Date = () => new Date()
+	clock: () => Date = () => new Date(),
+	isForged?: (request: Request) => Promise<boolean>
 ): MiddlewareHandler {
 	return async (c, next) => {
 		const eventId = c.req.header("webhook-id");
@@ -36,6 +39,9 @@ export function webhookOnce(
 			c.req.path !== path ||
 			!(eventId && EVENT_ID.test(eventId))
 		) {
+			return next();
+		}
+		if (isForged && (await isForged(c.req.raw))) {
 			return next();
 		}
 		const key = `${source}:${eventId}`;
@@ -115,7 +121,18 @@ async function settle(
 }
 
 /** The Polar webhook endpoint of the Better Auth plugin, run once per event. */
-export const polarWebhookOnce = webhookOnce(
-	"polar",
-	"/api/auth/polar/webhooks"
-);
+export function polarWebhookOnce(secret: string | null): MiddlewareHandler {
+	return webhookOnce(
+		"polar",
+		"/api/auth/polar/webhooks",
+		undefined,
+		secret
+			? async (request) =>
+					isForgedPolarWebhook(
+						await request.clone().text(),
+						request.headers,
+						secret
+					)
+			: undefined
+	);
+}

@@ -402,8 +402,11 @@ export function createApp(deps: AppDeps) {
 			return shared ?? next();
 		});
 	}
-	app.on(["POST", "GET"], "/api/auth/*", polarWebhookOnce, (c) =>
-		auth.handler(withClientIpHeader(c.req.raw, clientIp(c)))
+	app.on(
+		["POST", "GET"],
+		"/api/auth/*",
+		polarWebhookOnce(config.polarWebhookSecret),
+		(c) => auth.handler(withClientIpHeader(c.req.raw, clientIp(c)))
 	);
 
 	app.get("/polar/success", (c) => {
