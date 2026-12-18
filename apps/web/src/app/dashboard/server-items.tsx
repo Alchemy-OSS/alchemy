@@ -32,6 +32,7 @@ import { routes } from "@/lib/routes";
 import { CardFooterStatus } from "./card-footer-status";
 import { ServerActionsOrLink } from "./server-actions";
 import { CardBadges, ComplimentaryBadge, SharedBadge } from "./server-badges";
+import { ServerPing } from "./server-ping";
 
 /** What every server row or card needs to be selected, pinned and pointed at. */
 export interface ServerItemProps {
@@ -299,6 +300,7 @@ export function ServerCard({
 						<>
 							<LocationFlag className={INLINE_FLAG} location={location} />
 							{location.city}
+							<ServerPing location={location} />
 						</>
 					) : (
 						server.location
@@ -331,6 +333,8 @@ function RowDetails({ server }: { server: GameServerDto }) {
 							location={location}
 						/>
 						{location.city}
+						{/* Phone rows keep their room for the price. */}
+						<ServerPing className="@md:inline hidden" location={location} />
 					</>
 				) : null}
 				{price ? ` · ${price}` : null}

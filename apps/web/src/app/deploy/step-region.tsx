@@ -24,7 +24,9 @@ import {
 	locationExtraLabel,
 	shortPlanName,
 } from "@/lib/plans-view";
+import { closestLocation, pingText } from "@/lib/region-ping";
 import { useLivePrices } from "@/lib/use-billing";
+import { useRegionPings } from "@/lib/use-region-ping";
 
 import { StepHeading } from "./deploy-steps";
 import {
@@ -69,6 +71,14 @@ export function StepRegion({
 	const { open, unavailable } = regionGroups(plan, availability);
 	const available = open.filter((option) => option.stock === "available");
 	const soldOut = open.filter((option) => option.stock === "sold_out");
+	// #83: this browser's delay to each region shown, measured in the background.
+	const shown = [...open.map((option) => option.location), ...unavailable];
+	const pings = useRegionPings(shown);
+	const closest = closestLocation(shown, pings);
+	const pingOf = (location: LocationInfo): PingNoteProps => ({
+		closest: closest === location.id,
+		ms: location.pingUrl ? pings[location.pingUrl] : undefined,
+	});
 	// What is in stock instead of the plan, per sold-out region.
 	const stockOptions: Partial<Record<string, StockOptions>> = plan
 		? Object.fromEntries(
@@ -105,6 +115,7 @@ export function StepRegion({
 							key={location.id}
 							location={location}
 							onSelect={onSelect}
+							ping={pingOf(location)}
 							priceNote={priceNote(location)}
 						/>
 					))}
@@ -121,6 +132,9 @@ export function StepRegion({
 					description={`${shortPlanName(plan)} is sold out here right now. We'll email you when it's back.`}
 					gameId={gameId}
 					locations={soldOut.map((option) => option.location)}
+					pings={Object.fromEntries(
+						soldOut.map(({ location }) => [location.id, pingOf(location)])
+					)}
 					planId={plan.id}
 					priceNotes={Object.fromEntries(
 						soldOut.map(({ location }) => [location.id, priceNote(location)])
@@ -152,6 +166,7 @@ export function StepRegion({
 								key={loc.id}
 								location={loc}
 								onSelect={onSelect}
+								ping={pingOf(loc)}
 							/>
 						))}
 					</div>
@@ -167,6 +182,7 @@ function RegionWaitlistGroup({
 	locations,
 	planId,
 	gameId,
+	pings,
 	priceNotes,
 	stockOptions,
 }: {
@@ -174,6 +190,8 @@ function RegionWaitlistGroup({
 	description: string;
 	locations: LocationInfo[];
 	planId: Plan["id"];
+	/** This browser's delay to each region, by location id. */
+	pings: Partial<Record<string, PingNoteProps>>;
 	/** What each region adds to the plan's Europe price, by location id. */
 	priceNotes?: Partial<Record<string, string>>;
 	gameId: GameDefinition["id"] | undefined;
@@ -192,6 +210,7 @@ function RegionWaitlistGroup({
 						gameId={gameId}
 						key={location.id}
 						location={location}
+						ping={pings[location.id]}
 						planId={planId}
 						priceNote={priceNotes?.[location.id]}
 						stockOptions={stockOptions?.[location.id]}
@@ -210,10 +229,12 @@ function WaitlistRegionCard({
 	location,
 	planId,
 	gameId,
+	ping,
 	priceNote,
 	stockOptions,
 }: {
 	location: LocationInfo;
+	ping?: PingNoteProps;
 	planId: Plan["id"];
 	/** What the region adds to the plan's Europe price ("+$19.00/mo"). */
 	priceNote?: string;
@@ -245,6 +266,7 @@ function WaitlistRegionCard({
 					<LocationName className="font-medium" location={location} />
 					<span className="pl-[27px] text-[13px] text-muted-foreground">
 						{meta}
+						{ping ? <PingNote {...ping} /> : null}
 					</span>
 				</p>
 				<div className="flex flex-wrap items-center gap-2 sm:max-w-xs sm:justify-end">
@@ -299,12 +321,14 @@ function RegionCard({
 	checked,
 	disabledReason,
 	onSelect,
+	ping,
 	priceNote,
 }: {
 	location: LocationInfo;
 	checked: boolean;
 	disabledReason?: string;
 	onSelect: (id: string) => void;
+	ping: PingNoteProps;
 	/** What this region adds to the plan's Europe price ("+$24.00/mo"). */
 	priceNote?: string;
 }) {
@@ -321,7 +345,34 @@ function RegionCard({
 			<span className="pl-[27px] text-[13px] text-muted-foreground">
 				{location.country}
 				{priceNote ? ` · ${priceNote}` : null}
+				<PingNote {...ping} />
 			</span>
 		</ChoiceCard>
+	);
+}
+
+interface PingNoteProps {
+	/** The lowest delay of the regions shown. */
+	closest: boolean;
+	/** This browser's delay to the region; undefined hides the figure. */
+	ms: number | undefined;
+}
+
+/** " · about 40 ms · Closest", or nothing until the region is measured. */
+function PingNote({ closest, ms }: PingNoteProps) {
+	if (ms === undefined) {
+		return null;
+	}
+	return (
+		<>
+			{" · "}
+			<span title="Delay from your browser to this region">{pingText(ms)}</span>
+			{closest ? (
+				<>
+					{" · "}
+					<span className="font-medium text-foreground">Closest</span>
+				</>
+			) : null}
+		</>
 	);
 }
