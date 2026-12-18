@@ -145,6 +145,38 @@ class SilentDriver implements RuntimeDriver {
 	}
 }
 
+/** A UDP server on `hostname` that answers A2S_INFO without a challenge, as srcds does. */
+async function a2sServer(hostname: string) {
+	// A2S_INFO answer without a challenge, as srcds sends it.
+	const enc = new TextEncoder();
+	const answer = Uint8Array.from([
+		0xff,
+		0xff,
+		0xff,
+		0xff,
+		0x49,
+		17,
+		...enc.encode("Alchemy GMod\0gm_construct\0garrysmod\0Garry's Mod\0"),
+		0xa0,
+		0x0f,
+		0,
+		16,
+		0,
+		0x64,
+		0x6c,
+		0x00,
+		0x01,
+	]);
+	return await Bun.udpSocket({
+		hostname,
+		socket: {
+			data(sock, _data, port, address) {
+				sock.send(answer, port, address);
+			},
+		},
+	});
+}
+
 describe("GameManager: started by the query", () => {
 	let dir = "";
 	let cleanup: () => Promise<void> = async () => undefined;
@@ -159,34 +191,7 @@ describe("GameManager: started by the query", () => {
 	});
 
 	test("a silent srcds game is running when it answers A2S, not after the fallback", async () => {
-		// A2S_INFO answer without a challenge, as srcds sends it.
-		const enc = new TextEncoder();
-		const answer = Uint8Array.from([
-			0xff,
-			0xff,
-			0xff,
-			0xff,
-			0x49,
-			17,
-			...enc.encode("Alchemy GMod\0gm_construct\0garrysmod\0Garry's Mod\0"),
-			0xa0,
-			0x0f,
-			0,
-			16,
-			0,
-			0x64,
-			0x6c,
-			0x00,
-			0x01,
-		]);
-		const socket = await Bun.udpSocket({
-			hostname: "127.0.0.1",
-			socket: {
-				data(sock, _data, port, address) {
-					sock.send(answer, port, address);
-				},
-			},
-		});
+		const socket = await a2sServer("127.0.0.1");
 		server = socket;
 		const events: AgentEvent[] = [];
 		const game = new GameManager({
@@ -200,6 +205,30 @@ describe("GameManager: started by the query", () => {
 			configOf(GAMES.gmod, { queryPort: socket.port, startedPattern: "never" })
 		);
 		expect(game.state).toBe("starting");
+		await waitFor(() => game.state === "running", { timeoutMs: 15_000 });
+		const reasons = events.flatMap((event) =>
+			event.event === "state" && event.state === "running" ? [event.reason] : []
+		);
+		expect(reasons).toEqual([STARTED_BY_QUERY_REASON]);
+		await game.stop();
+	});
+
+	test("asks AGENT_QUERY_HOST, not loopback, when it is set (#72)", async () => {
+		// srcds with `+ip 0.0.0.0` answers on the VM's private address only.
+		const socket = await a2sServer("127.0.0.2");
+		server = socket;
+		const events: AgentEvent[] = [];
+		const game = new GameManager({
+			dataDir: join(dir, "data"),
+			driver: new SilentDriver(),
+			emit: (event) => events.push(event),
+			queryHost: "127.0.0.2",
+			stateDir: join(dir, "state"),
+			timings: { startedFallbackMs: 60_000, stopCommandTimeoutMs: 50 },
+		});
+		await game.onWelcome(
+			configOf(GAMES.tf2, { queryPort: socket.port, startedPattern: "never" })
+		);
 		await waitFor(() => game.state === "running", { timeoutMs: 15_000 });
 		const reasons = events.flatMap((event) =>
 			event.event === "state" && event.state === "running" ? [event.reason] : []

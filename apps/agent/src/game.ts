@@ -63,7 +63,7 @@ export class GameManager {
 	private restartTimer: ReturnType<typeof setTimeout> | null = null;
 	private installAbort: AbortController | null = null;
 	private startedPattern: RegExp | null = null;
-	private readonly startedByQuery = new StartedByQuery(this);
+	private readonly startedByQuery: StartedByQuery;
 	private shuttingDown = false;
 	/** v6 M1: the host is about to be deleted (`host.prepareShutdown`). */
 	private hostShutdown = false;
@@ -80,6 +80,7 @@ export class GameManager {
 		this.options = options;
 		this.driver = options.driver;
 		this.timings = resolveGameTimings(options.timings);
+		this.startedByQuery = new StartedByQuery(this, { host: options.queryHost });
 		this.console = new ConsoleBuffer((lines) =>
 			options.emit({ event: "console", lines })
 		);

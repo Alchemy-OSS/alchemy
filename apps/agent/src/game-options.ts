@@ -29,6 +29,11 @@ export interface GameManagerOptions {
 	 * while it runs, so a test can kill it to simulate a crash.
 	 */
 	pidFile?: string | null;
+	/**
+	 * Address the started-by-query check asks (`AGENT_QUERY_HOST`, default
+	 * 127.0.0.1). srcds bound to 0.0.0.0 does not answer on loopback (#72).
+	 */
+	queryHost?: string;
 	stateDir: string;
 	/** Overrides for tests. */
 	timings?: Partial<GameTimings>;
