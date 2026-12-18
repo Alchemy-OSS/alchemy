@@ -36,7 +36,10 @@ export type AdoptedPort = z.infer<typeof AdoptedPortSchema>;
 export const AdoptServerInputSchema = z.object({
 	/** Required for games with an EULA (400 `eula_required` otherwise). */
 	acceptEula: z.literal(true).optional(),
-	/** Owner of the game files on the machine; the game's own owner otherwise. */
+	/**
+	 * Owner of the game files on the machine. Without it the agent keeps the
+	 * owner the machine gave the game folder (never the game's default).
+	 */
 	fileOwner: z.string().regex(FILE_OWNER).optional(),
 	gameId: GameIdSchema,
 	/** The machine's public IPv4 address (players connect to it). */

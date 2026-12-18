@@ -137,6 +137,7 @@ export interface BackupManagerOptions {
 	diskUsage?: (dir: string) => Promise<DiskUsage>;
 	emit: (event: AgentEvent) => void;
 	game: GameManager;
+	keepRootOwner?: boolean;
 	/**
 	 * The game's file owner. Backups are read, and restores are written, as
 	 * this uid (v3 H2/H3), so a symlink swapped in by game code can never put
@@ -593,8 +594,8 @@ export class BackupManager {
 	 */
 	private async extractInto(id: string, dataDir: string): Promise<void> {
 		const owner = this.owner();
-		if (dropsTo(owner)) {
-			// dataDir's parent is root-owned, so this chown cannot be raced.
+		// The parent is root-owned, so no race. #88: never on an adopted server.
+		if (dropsTo(owner) && !this.options.keepRootOwner) {
 			const st = await lstat(dataDir);
 			if (st.uid !== owner.uid || st.gid !== owner.gid) {
 				await lchown(dataDir, owner.uid, owner.gid);

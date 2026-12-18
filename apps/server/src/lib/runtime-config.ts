@@ -247,10 +247,10 @@ export function cpuLimitOf(
 /**
  * How the agent starts, stops and owns the game. Adopted (#55): systemd
  * starts the game, never the agent on its own; the files belong to the
- * machine's own user (`uid:gid`); the started pattern and stop command are
- * empty (the schema needs strings), so the agent stops the unit with
- * systemctl: typing "quit" would only make a unit with Restart=always start
- * the game again.
+ * machine's own user (the adoption's `uid:gid`, or none); the started
+ * pattern and stop command are empty (the schema needs strings), so the
+ * agent stops the unit with systemctl: typing "quit" would only make a unit
+ * with Restart=always start the game again.
  */
 function gameControl(
 	server: ServerLike,
@@ -270,7 +270,10 @@ function gameControl(
 	}
 	return {
 		autoStart: false,
-		fileOwner: server.adopted?.fileOwner || game.fileOwner,
+		// #88: never the game's default owner, which on a machine Alchemy did
+		// not create may be another user; with none the agent keeps the owner
+		// the host gave the game folder.
+		fileOwner: server.adopted?.fileOwner ?? "",
 		startedPattern: "",
 		stopCommand: "",
 	};

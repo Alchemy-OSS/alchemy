@@ -29,7 +29,7 @@ import { GameManager } from "./game";
 import { checkEgress, checkSnat, HealthReporter, readSnatIpv4 } from "./health";
 import { configureLog, createLogger, registerSecret } from "./log";
 import { discoverPublicIps } from "./metadata";
-import { parseOwner } from "./owner";
+import { gameFileOwnership } from "./owner";
 import { isWithin, setHiddenNames } from "./paths";
 import { PlayerTracker } from "./players";
 import { dispatchRpc } from "./rpc";
@@ -161,7 +161,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		crashReport: () =>
 			findCrashReport({
 				dataDir: config.dataDir,
-				owner: parseOwner(game.config?.fileOwner),
+				owner: owner(),
 			}),
 		dataDir: config.dataDir,
 		driver,
@@ -180,11 +180,10 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		queryHost: config.queryHost ?? undefined,
 		runtime: driver,
 	});
-	const owner = () => parseOwner(game.config?.fileOwner);
+	const { keepRootOwner, owner } = await gameFileOwnership(config, game);
 	const files = new FileManager(config.dataDir, owner, {
 		disk,
-		// #88: an adopted server's game folder keeps the owner its host gave it.
-		keepRootOwner: config.runtime === "systemd",
+		keepRootOwner,
 		// v6 L15: fs.pull never reaches this VM, its Floating IP or the game network.
 		pullGuard: {
 			blockedCidrs: [GAME_NETWORK_SUBNET],
@@ -218,6 +217,7 @@ export async function startAgent(config: AgentConfig): Promise<Agent> {
 		disk,
 		emit,
 		game,
+		keepRootOwner,
 		owner,
 		reserveVolumeShare: isWithin(config.backupDir, VOLUME_MOUNT_PATH),
 	});
