@@ -26,6 +26,24 @@ export function presentedApiKey(headers: Headers): string | null {
 	return header && isApiKeyToken(header) ? header : null;
 }
 
+const API_KEY_HINT = /agc_/i;
+
+/**
+ * Whether a request tries to use an API key that `presentedApiKey` does not
+ * accept (`Bearer AGC_x`, `Bearer agc_x y`, odd whitespace). Such a request
+ * answers 401 and never falls back to the browser session (#97), so the
+ * edge's API key exception cannot carry a cookie past the preview pause.
+ */
+export function malformedApiKey(headers: Headers): boolean {
+	if (presentedApiKey(headers)) {
+		return false;
+	}
+	return (
+		API_KEY_HINT.test(headers.get("authorization") ?? "") ||
+		API_KEY_HINT.test(headers.get(API_KEY_HEADER) ?? "")
+	);
+}
+
 export const sessionRequired = () =>
 	new ApiHttpError(
 		403,
@@ -175,6 +193,9 @@ export function requireUser(
 				next
 			);
 			return;
+		}
+		if (malformedApiKey(c.req.raw.headers)) {
+			throw unauthorized("Invalid API key");
 		}
 		const identity = await getSessionIdentity(deps, c.req.raw.headers, {
 			fresh: needsFreshSession(c.req.method, c.req.path),

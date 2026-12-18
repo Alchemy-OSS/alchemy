@@ -32,6 +32,7 @@ import { loadScopedServerAccess } from "../services/access";
 import {
 	authenticateApiKey,
 	getSessionIdentity,
+	malformedApiKey,
 	presentedApiKey,
 } from "../services/session";
 import { findSessionUser } from "../services/users";
@@ -95,6 +96,10 @@ async function socketCaller(
 		} catch {
 			return null;
 		}
+	}
+	// #97: a broken API key never falls back to the browser session.
+	if (malformedApiKey(headers)) {
+		return null;
 	}
 	const identity = await getSessionIdentity(deps, headers);
 	return identity
