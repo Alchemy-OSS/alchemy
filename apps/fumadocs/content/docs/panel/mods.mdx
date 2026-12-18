@@ -231,20 +231,36 @@ click **Load plugins without a restart**, which runs `sm plugins refresh`.
 
 ### One-click installs
 
-The newest release of a few well-known projects, downloaded from their authors'
-GitHub releases:
+Well-known SourceMod plugins, extensions, libraries and configs. Each entry is
+pinned to one release on its authors' GitHub page, and the panel shows that
+version and its download size. Before anything is put in place, every download is
+checked against that release's checksum, so a changed or broken download installs
+nothing. Search the list or filter it by kind; both stay in the page address.
 
 | Entry | For | What it is |
 | --- | --- | --- |
-| [REST in Pawn](https://github.com/ErikMinekus/sm-ripext) | TF2, Left 4 Dead 2 | An extension that lets plugins talk to websites |
+| [REST in Pawn](https://github.com/ErikMinekus/sm-ripext) | TF2, Left 4 Dead 2 | Extension that lets plugins talk to websites |
+| [SteamWorks](https://github.com/KyleSanderson/SteamWorks) | TF2, Left 4 Dead 2 | Extension with Steam's game server functions, needed by the logs.tf uploader |
+| [Source Scramble](https://github.com/nosoop/SMExt-SourceScramble) | TF2, Left 4 Dead 2 | Extension that lets plugins patch the game in memory |
+| [TF2Attributes](https://github.com/FlaminSarge/tf2attributes) | TF2 | Library for player and weapon attributes |
+| [TF2 Econ Data](https://github.com/nosoop/SM-TFEconData) | TF2 | Library for item schema lookups |
+| [TF2 Utils](https://github.com/nosoop/SM-TFUtils) | TF2 | Library of player and weapon functions |
 | [TF2 Competitive Fixes](https://github.com/ldesgoui/tf2-comp-fixes) | TF2 | Bug fixes and tweaks that competitive leagues ask for |
 | [SOAP Deathmatch](https://github.com/sapphonie/SOAP-TF2DM) | TF2 | Deathmatch for warm-ups and practice |
 | [RGL server resources](https://github.com/RGLgg/server-resources-updater) | TF2 | RGL league configs, whitelists and plugins |
 | [ETF2L configs](https://github.com/ETF2L/gameserver-configs) | TF2 | ETF2L league configs and whitelists |
+| [F2's competitive plugins](https://github.com/F2/F2s-sourcemod-plugins) | TF2 | logs.tf uploads, stats and match plugins (installs SteamWorks too) |
+| [Steph's AntiCheat (StAC)](https://github.com/sapphonie/StAC-tf2) | TF2 | Server-side anti-cheat |
+| [Mann vs. Mann](https://github.com/Mikusch/MannVsMann) | TF2 | Mann vs. Machine upgrades in the other modes (installs TF2Attributes and Source Scramble too) |
+| [Source Vehicles](https://github.com/Mikusch/source-vehicles) | TF2 | Driveable vehicles |
+| [Freak Fortress 2: Rewrite](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite) | TF2 | One player fights the other team as a boss |
 
-**Update** installs the newest release again and keeps the settings files that
-are already on your server. **Remove** deletes the files the entry put in place,
-except settings.
+An entry that needs another one installs it first, unless it is already there.
+**Update** appears when the panel offers a newer pinned version, and keeps the
+settings files that are already on your server. **Remove** deletes the files the
+entry put in place, except settings and files another installed entry also put
+there. An entry that another installed entry needs can only be removed after that
+one.
 
 <Callout type="warn" title="Third-party software">
   SourceMod, Metamod:Source, CounterStrikeSharp and the one-click entries are made

@@ -119,7 +119,10 @@ interface SourceModsResponse {
   } | null;
   plugins: { name: string; path: string; disabled: boolean; sizeBytes: number; modifiedAt: number }[];
   catalog: { id: string; name: string; description: string; homepage: string;
-             kind: "plugin" | "extension" | "configs"; licence: string | null;
+             kind: "plugin" | "extension" | "library" | "configs"; licence: string | null;
+             version: string;            // the pinned release
+             sizeBytes: number;          // download size
+             requires: string[];         // ids installed first when missing
              installedVersion: string | null }[];
 }
 
@@ -140,7 +143,12 @@ interface SourceAdmin {
   on the server and merges them in. Existing settings files are kept; the response
   lists what was kept in `notes`.
 - `catalog/install` answers `409 framework_missing` until the framework is
-  installed. `catalog/remove` answers `404` for an entry the panel did not install.
+  installed. It installs the entries in `requires` that are missing first and
+  names them in `alsoInstalled`. Every download is compared with the pinned
+  release's sha256; a mismatch answers `502 download_mismatch` and installs
+  nothing.
+- `catalog/remove` answers `404` for an entry the panel did not install and
+  `409 required_by` while another installed entry needs it.
 - `plugins/refresh` runs `sm plugins refresh` on a running SourceMod server and
   answers `refreshed: false` when the game is not running or the framework has no
   such command.
