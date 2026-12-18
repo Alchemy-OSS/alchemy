@@ -3,7 +3,10 @@ import { randomUUID } from "node:crypto";
 import { isObjectIdString, toObjectId } from "@alchemy/db/ids";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
-import { acquirePlatformLock } from "@alchemy/db/models/platform-lock.model";
+import {
+	acquirePlatformLock,
+	PlatformLock,
+} from "@alchemy/db/models/platform-lock.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import {
 	ACTIVITY_IP_RETENTION_DAYS,
@@ -214,6 +217,15 @@ export async function clearExpiredActivityOrigins(
 export async function sweepActivityOriginsDaily(
 	now = new Date()
 ): Promise<number | null> {
+	// While the day's lease is held, taking it would only collide with it,
+	// which the database logs as a duplicate-key error on every tick (#66).
+	const held = await PlatformLock.exists({
+		_id: ACTIVITY_IP_SWEEP_LOCK,
+		lockedUntil: { $gt: now },
+	}).exec();
+	if (held) {
+		return null;
+	}
 	const acquired = await acquirePlatformLock(
 		ACTIVITY_IP_SWEEP_LOCK,
 		`sweep:${randomUUID()}`,
