@@ -66,7 +66,11 @@ export interface CatalogResponse {
 	/** v4: optional platform services (clients hide what is off). */
 	features?: CatalogFeatures;
 	games: GameDefinition[];
-	/** The open regions only (`isLocationOpen`); closed ones are never listed. */
+	/**
+	 * The open regions only (`isLocationOpen`); closed ones are never listed.
+	 * Each Azure region carries its `pingUrl` (#83), the address browsers
+	 * time to show their delay to it.
+	 */
 	locations: LocationInfo[];
 	/**
 	 * The ids of the open locations (`openLocationsFor` at API start;

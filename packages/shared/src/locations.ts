@@ -113,6 +113,23 @@ export interface LocationInfo {
 	 * static public IP while it is deallocated).
 	 */
 	networkZone: NetworkZone | null;
+	/**
+	 * #83: a public HTTPS address in the location that answers quickly, so a
+	 * browser can time its delay to the location (optional, new; absent where
+	 * nothing answers a browser).
+	 */
+	pingUrl?: string;
+}
+
+/**
+ * #83: the ping address of an Azure region. Every region runs Azure AI
+ * services' regional gateway (`<region>.api.cognitive.microsoft.com`, a
+ * regional API Management gateway in that region's `cloudapp.azure.com`),
+ * which answers `GET /` with an empty 200 and needs no Azure resource of
+ * ours. It sends no CORS headers: browsers time it with a `no-cors` fetch.
+ */
+export function azurePingUrl(region: AzureLocationId): string {
+	return `https://${region}.api.cognitive.microsoft.com/`;
 }
 
 const azure = (
@@ -127,6 +144,7 @@ const azure = (
 	flag,
 	id,
 	networkZone: null,
+	pingUrl: azurePingUrl(id),
 });
 
 const HETZNER_LOCATIONS: Record<HetznerLocationId, LocationInfo> = {
