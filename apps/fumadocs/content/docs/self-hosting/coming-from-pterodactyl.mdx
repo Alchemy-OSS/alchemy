@@ -1,0 +1,126 @@
+---
+title: Coming from Pterodactyl
+description: What a Pterodactyl panel feature is called in Alchemy, what is missing, and how to turn an egg into a game template with the egg importer.
+icon: ArrowRightLeft
+---
+
+Alchemy does not read a Pterodactyl panel's database. There is no import of
+servers, users or nodes. This page maps the panel features you know to what
+Alchemy has today.
+
+The biggest difference is the node. Pterodactyl runs many servers on a node
+through Wings. Alchemy gives every game server its own VM, with the agent
+(`apps/agent`) in place of Wings. See [Architecture](/docs/self-hosting) and the
+[game server stack](/docs/self-hosting/game-server-stack).
+
+## Feature map
+
+| Pterodactyl | Alchemy | Where |
+| --- | --- | --- |
+| Console | Yes. Live output over a WebSocket, commands to the game's stdin, scrollback, search, filters and log download. | **Console** tab. See [Console](/docs/panel/console). |
+| File manager | Yes. Browse, search, edit, upload, pull from URL, archive and extract, rename, copy, delete and change permissions. | **Files** tab. See [Files](/docs/panel/files). |
+| SFTP | Yes, off by default for each server. Port `2022`, one SFTP password per account, access follows the member's file permissions. | **Settings → SFTP**. See [SFTP](/docs/panel/sftp). |
+| Schedules | Yes. Cron, one-time, event and "after another schedule" triggers. Steps: power, command, backup, sleep, wake, Steam update and wait. | **Schedules** tab. See [Schedules](/docs/panel/schedules). |
+| Backups | Yes. Local snapshots on the server's own storage, offsite copies, download, restore and delete. The **What to leave out** card takes the place of `.pteroignore`. | **Backups** tab. See [Backups](/docs/panel/backups). |
+| Subusers | Yes, called members. Invite by email, pick permissions one by one or from a preset, transfer ownership. | **Settings → Members**. See [Team members](/docs/panel/members). |
+| Databases | Missing. Alchemy has no database feature for game servers. | |
+| Allocations | Partly. Each server has its own VM and address, and the game's ports come from its game template, so there is no port pool to assign from. Up to five extra ports can be opened for plugins. | **Settings → Extra ports**. See [Extra ports](/docs/panel/extra-ports), [Domains](/docs/panel/domains) and [Static IP](/docs/static-ip). |
+| Startup | Yes. Each game's variables, with types, limits and secrets. | **Settings**. See [Startup variables](/docs/panel/startup-variables). |
+| Eggs | No eggs. Games are game templates in `packages/shared`. Customers pick a game, they cannot upload one. Operators can turn a SteamCMD egg into a draft template with the egg importer below. | [Games](/docs/games) |
+
+## Moving a server over
+
+There is no import for a Pterodactyl server or its backups. Create the server
+in Alchemy, stop it, and copy the files with [SFTP](/docs/panel/sftp) or the
+[file manager](/docs/panel/files).
+
+## Turning an egg into a game template
+
+`scripts/import-egg.ts` reads a Pterodactyl egg (`PTDL_v2` JSON) and writes a
+draft game template of kind `steam`. The mapping is `importEgg` in
+`packages/shared/src/egg-import.ts`. For example, for the Core Keeper egg of
+`pelican-eggs/games-steamcmd`:
+
+```bash
+bun scripts/import-egg.ts egg-pterodactyl-core-keeper.json --id core-keeper \
+  --out core-keeper.draft.json \
+  --repo https://github.com/pelican-eggs/games-steamcmd \
+  --path core_keeper/egg-pterodactyl-core-keeper.json \
+  --commit 0547150ac32eceac7a1aefb2353aae36b5d2f321 \
+  --licence MIT \
+  --copyright "Copyright (c) 2024 Michael Parker <parker@parkervcp.com> and Contributors"
+```
+
+- `--id` is the slug of the new game and later the file name of the template.
+- `--out` writes the draft to a file and never over an existing one. Without
+  it, the draft goes to stdout.
+- `--repo`, `--path`, `--commit` (40 hex characters), `--licence` and
+  `--copyright` say where the egg came from. Give all five or none. An imported
+  template cannot load without them, and only the `MIT` licence is allowed.
+
+The draft goes to stdout or `--out`. The list of what you must check goes to
+stderr. The exit code is `0` for a draft, `2` when the egg is refused and `1`
+for a bad command line, a missing file or an `--out` file that exists.
+
+### What it maps
+
+- The Steam app id, from the install script or `SRCDS_APPID`.
+- The start line, into `runtime.launch`. `{{SERVER_PORT}}` becomes
+  `{{PORT_game}}`, `{{SERVER_MEMORY}}` becomes `{{MEMORY_MB}}` and
+  `{{SERVER_IP}}` becomes `0.0.0.0`.
+- The variables used in the start line, with their rules (`required`,
+  `integer`, `numeric`, `boolean`, `min`, `max`, `between`, `size`, `in`,
+  `alpha_num`, `alpha_dash` and `regex`) turned into types, limits, choices and
+  patterns. A variable with `PASS`, `TOKEN`, `SECRET`, `KEY` or `RCON` in its
+  name becomes a secret.
+- The egg's "done" text, into `startedPattern`.
+- The stop setting: `^C` becomes `SIGINT`, a console command stays a command,
+  anything else becomes `SIGTERM`.
+- The names of the egg's config files, as quick config files.
+
+### What it refuses
+
+The importer stops with `Refused: this egg needs a person.` and the reasons when:
+
+- the file is not JSON, or is larger than 512 KB;
+- the file is not an egg, or a field has the wrong JSON type;
+- the egg format is not `PTDL_v2`;
+- the install script has any line outside the standard SteamCMD script (the
+  line numbers are listed, the text is not);
+- the install script does not have exactly one SteamCMD install line;
+- no Steam app id is named;
+- `WINDOWS_INSTALL` defaults to `1` (a Windows build);
+- a Docker image of the egg is a Wine or Proton image;
+- `STEAM_USER` or `STEAM_PASS` has a default (only anonymous SteamCMD login is
+  supported).
+
+Eggs that do not install through SteamCMD, such as most Minecraft eggs, are
+refused by the install script check.
+
+### What it leaves to you
+
+The install script is read only to find the app id and to check it. It is never
+stored and never run. The egg's description texts are not copied. The draft
+does not have:
+
+- a description, ports, memory, install size, first boot time, plan, short name
+  or join hint (an egg has no data for these);
+- the find and replace rules of the egg's config files;
+- variables that are not in the start line (the egg passes them as
+  environment variables; add them to `runtime.env` by hand if the game needs
+  them);
+- a start line that uses shell syntax such as `;`, `&&`, `|` or `$(...)`;
+- a variable rule it does not know.
+
+It assumes `family: generic` and `query: none`, and names each of these in the
+list on stderr. It also notes an image with Mono, .NET or Java, which the
+runner image does not have, and a beta branch to set as `runtime.beta`.
+
+### Finishing the template
+
+1. Fill in what the list names, in your own words for the description.
+2. Save it as `packages/shared/src/templates/<id>.json`. The build skips files
+   named `<id>.draft.json`.
+3. Run `bun scripts/build-game-templates.ts`. It writes the template index and
+   `THIRD_PARTY_NOTICES.md`, and lists every rule the template breaks. A
+   template that breaks a rule stops the build and the API start.
