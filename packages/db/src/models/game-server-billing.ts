@@ -64,6 +64,12 @@ export interface UnpaidFinalBackup {
 	startedAt: Date;
 }
 
+/** A trial-upgrade checkout opened for a server and not paid yet (#89). */
+export interface UpgradeCheckout {
+	checkoutId: string;
+	planId: string;
+}
+
 export interface GameServerBillingReview {
 	/**
 	 * Money review #5: when the owner of a server created before the Static
@@ -80,6 +86,12 @@ export interface GameServerBillingReview {
 	unpaidSince?: Date | null;
 	/** Money review #2: warning days (0, 7, 13) already emailed. */
 	unpaidWarnings?: number[];
+	/**
+	 * #89: every trial-upgrade checkout still open for the server, newest
+	 * last. A paid one is honoured even when a newer checkout replaced
+	 * `checkoutId`, and leaves the list once it is bound.
+	 */
+	upgradeCheckouts?: UpgradeCheckout[];
 }
 
 export interface GameServerBilling extends GameServerBillingReview {
@@ -127,4 +139,5 @@ export const gameServerBillingReviewPaths = {
 	unpaidFinalBackup: { default: null, type: Schema.Types.Mixed },
 	unpaidSince: { default: null, type: Date },
 	unpaidWarnings: { default: () => [], type: [Number] },
+	upgradeCheckouts: { default: undefined, type: [Schema.Types.Mixed] },
 };

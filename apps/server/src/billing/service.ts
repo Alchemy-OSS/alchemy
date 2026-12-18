@@ -30,16 +30,18 @@ import {
 	type UnpaidInvoicePort,
 } from "./account-unpaid";
 import { lapseIsStale } from "./lapse-order";
-import {
-	type PaymentEvent,
-	paymentBindingFields,
-	verifyBinding,
-} from "./payment-binding";
+import { type PaymentEvent, verifyBinding } from "./payment-binding";
 import { planProductId, productPaysForPlan } from "./plan-products";
 import { checkoutCustomer } from "./polar-shared-customer";
 import { endRefundedPlan } from "./refunds";
 import { revokeLater } from "./revoke-outbox";
 import { liftSuspension, serversSharing, suspendServer } from "./suspension";
+import {
+	bindPayment,
+	endDuplicateUpgrade,
+	trialPlans,
+	trialUpgradePlan,
+} from "./trial-upgrade-checkouts";
 import {
 	assertPlanChangePaid,
 	billingAllowsRun,
@@ -585,6 +587,7 @@ export class BillingService {
 			return;
 		}
 		if (!(await this.paymentBinds(server, input))) {
+			await endDuplicateUpgrade(this.options.polar, server, input);
 			return;
 		}
 		if (server.status === "deleted" || server.status === "deleting") {
@@ -601,9 +604,8 @@ export class BillingService {
 			return;
 		}
 		const serverId = server._id.toString();
-		const set = paymentBindingFields(input);
-		if (Object.keys(set).length > 0) {
-			await GameServer.updateOne({ _id: server._id }, { $set: set }).exec();
+		if (!(await bindPayment(this.options.polar, server, input))) {
+			return;
 		}
 		if (await this.completeTrialUpgrade(server, input)) {
 			return;
@@ -653,7 +655,7 @@ export class BillingService {
 		server: GameServerDoc,
 		input: PaymentEvent
 	): Promise<boolean> {
-		const planId = server.trial?.active ? server.trial.upgradePlanId : null;
+		const planId = trialUpgradePlan(server, input.checkoutId);
 		// Subscription billing needs the new subscription; usage billing only
 		// the Polar customer the usage is reported against.
 		const paid =
@@ -1005,10 +1007,8 @@ export class BillingService {
 	 * a plan change the app has just sent to Polar.
 	 */
 	private expectedProducts(server: GameServerDoc): string[] {
-		const upgradePlanId = server.trial?.active
-			? (server.trial.upgradePlanId ?? null)
-			: null;
-		const expected = [server.planId, server.pendingPlanId, upgradePlanId]
+		const plans = [server.planId, server.pendingPlanId, ...trialPlans(server)];
+		const expected = plans
 			.map((planId) =>
 				planId ? this.productIdForPlan(planId, server.location) : null
 			)

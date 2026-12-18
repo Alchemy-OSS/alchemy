@@ -1,4 +1,5 @@
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
+import type { UpgradeCheckout } from "@alchemy/db/models/game-server-billing";
 
 import { createLogger } from "../lib/logger";
 
@@ -41,10 +42,25 @@ export function paymentBindingFields(
 }
 
 /**
+ * #89: the open trial-upgrade checkout of the server with this id
+ * (`billing.upgradeCheckouts`), or null.
+ */
+export function listedUpgradeCheckout(
+	server: Pick<GameServerDoc, "billing">,
+	checkoutId: string | null | undefined
+): UpgradeCheckout | null {
+	if (!checkoutId) {
+		return null;
+	}
+	const listed = server.billing?.upgradeCheckouts ?? [];
+	return listed.find((each) => each.checkoutId === checkoutId) ?? null;
+}
+
+/**
  * Check that a payment event really belongs to this server: the product must
  * be one of `expected` (the server's plan products), the paying customer its
- * owner, and the subscription/checkout the ones recorded for it. Metadata
- * alone never binds. `product_mismatch`: everything fits but the product, on
+ * owner, and the subscription/checkout the ones recorded for it (any open
+ * trial-upgrade checkout counts as recorded, #89). Metadata alone never binds. `product_mismatch`: everything fits but the product, on
  * the subscription already recorded for the server (`resolveProductMismatch`).
  */
 export function verifyBinding(
@@ -80,7 +96,8 @@ export function verifyBinding(
 	} else if (
 		recordedCheckout &&
 		ev.checkoutId &&
-		recordedCheckout !== ev.checkoutId
+		recordedCheckout !== ev.checkoutId &&
+		!listedUpgradeCheckout(server, ev.checkoutId)
 	) {
 		reason = "checkout does not match";
 	}

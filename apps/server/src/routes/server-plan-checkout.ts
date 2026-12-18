@@ -7,6 +7,7 @@ import {
 	planSupportsGame,
 } from "@alchemy/shared/plans";
 
+import { recordUpgradeCheckout } from "../billing/trial-upgrade-checkouts";
 import { badRequest, conflict } from "../lib/errors";
 import { tryWithLease } from "../lib/server-action-lock";
 import { assertCanSell, capacityUnavailable } from "../services/server-rules";
@@ -92,12 +93,12 @@ export async function startTrialUpgradeCheckout(
 				},
 				{ email: user.email, id: user.id, name: user.name }
 			);
-			await deps.store.update(serverId, {
-				$set: {
-					"billing.checkoutId": checkout.id,
-					"trial.upgradePlanId": target.id,
-				},
-			});
+			// #89: earlier checkouts stay listed, so paying one of them still
+			// upgrades the server (or is flagged for a refund).
+			await deps.store.update(
+				serverId,
+				recordUpgradeCheckout(checkout.id, target.id)
+			);
 			return checkout;
 		},
 		() => {
