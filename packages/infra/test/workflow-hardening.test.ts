@@ -61,8 +61,9 @@ const WORKFLOWS = [
 /** `uses: owner/action@<sha> # vX.Y.Z` (#91: pinned by full commit SHA). */
 const USES = /^\s*-?\s*uses:\s*([^@\s]+)@(\S+)(?:[ \t]+#[ \t]*(\S+))?/gm;
 const FULL_SHA = /^[0-9a-f]{40}$/;
+const TRAILING_SHA = /@[0-9a-f]{40}$/;
 /** A pinned `uses` without its SHA, for comparing step lists. */
-const unpinned = (uses: string) => uses.replace(/@[0-9a-f]{40}$/, "@<sha>");
+const unpinned = (uses: string) => uses.replace(TRAILING_SHA, "@<sha>");
 const RUNS_ON = /^\s*runs-on:\s*(\S+)/gm;
 const CRON = /- cron: "([^"]+)"/g;
 const READ_ONLY = /read-only/i;

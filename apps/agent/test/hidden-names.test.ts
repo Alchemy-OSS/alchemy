@@ -224,7 +224,7 @@ describe("hidden names in archives and folder operations", () => {
 			expect(
 				await readFile(join(data, "addons", "configs", "api.cfg"), "utf8")
 			).toBe("live");
-			expect(await readdir(data)).toEqual(["addons", "notes.txt"]);
+			expect((await readdir(data)).sort()).toEqual(["addons", "notes.txt"]);
 		} finally {
 			await uploads.close();
 		}

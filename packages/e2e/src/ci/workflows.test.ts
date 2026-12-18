@@ -52,7 +52,10 @@ const MIN_NODE24_MAJOR: Record<string, number> = {
 const OWNED_WORKFLOWS = ["ci.yml", "e2e.yml"];
 const SECURITY_MD = /\/SECURITY\.md$/;
 const REPO_ROOT = join(import.meta.dir, "../../../..");
-const USES = /^([\w.-]+\/[\w.-]+)@v(\d+)$/;
+/** `uses: owner/action@<full sha> # vN.x.y`: pinned by commit, major read from the release comment (#91). */
+const USES =
+	/^\s*-?\s*uses:\s*([\w.-]+\/[\w.-]+)@([^\s#]+)(?:\s+#\s*v(\d+))?/gm;
+const FULL_SHA = /^[0-9a-f]{40}$/;
 
 const jobsOf = (workflow: Workflow): [string, Job][] =>
 	Object.entries(workflow.jobs).flatMap(([name, job]) =>
@@ -144,15 +147,15 @@ describe("v6 CI-2 / CI-3: pinned runners and Node 24 action majors", () => {
 		}
 	});
 
-	test("every action is a known Node 24 major", async () => {
+	test("every action is pinned to a commit of a known Node 24 major", async () => {
 		for (const file of OWNED_WORKFLOWS) {
-			for (const step of stepsOf(await load(file))) {
-				if (!step.uses) {
-					continue;
-				}
-				const match = USES.exec(step.uses);
-				expect(match, `${file}: ${step.uses} pins a major`).not.toBeNull();
-				const [, action = "", major = "0"] = match ?? [];
+			const text = await readFile(join(WORKFLOWS, file), "utf8");
+			for (const [, action = "", ref = "", major] of text.matchAll(USES)) {
+				expect(
+					FULL_SHA.test(ref),
+					`${file}: ${action}@${ref} pins a commit`
+				).toBe(true);
+				expect(major, `${file}: ${action} names its release`).toBeDefined();
 				const minimum = MIN_NODE24_MAJOR[action];
 				expect(minimum, `${file}: ${action} is in the allowlist`).toBeDefined();
 				expect(Number(major)).toBeGreaterThanOrEqual(minimum ?? 0);
