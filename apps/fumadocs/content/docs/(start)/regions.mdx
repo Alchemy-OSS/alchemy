@@ -16,6 +16,15 @@ closest to your players.
 
 The deploy page always shows the locations that are open right now.
 
+## Delay to each region
+
+The deploy page shows your delay to each region, for example **about 40 ms**,
+and marks the **Closest** one. The server list shows the delay to each server's
+region. Your browser measures it: it sends a few small requests to a public
+Microsoft Azure address in each region and keeps the fastest. It is the round
+trip from your device, so players elsewhere see different numbers. When a
+measurement fails, no figure is shown.
+
 ## Prices by region
 
 The same machine costs more to run in some parts of the world, so each region has
@@ -64,6 +73,10 @@ were notified.
 
 - The codes in the last column of the table are the values of `location` in the
   [API](/docs/api/servers).
+- Each Azure region in `locations` of `GET /api/catalog` has a `pingUrl`, the
+  address the panel times. It sends no CORS headers, so time it with
+  `fetch(pingUrl, { mode: "no-cors", cache: "no-store" })` and keep the lowest
+  of a few tries.
 - A create or checkout that fails for lack of stock answers
   `capacity_unavailable`. When the plan is sold out, the reason is `sold_out`
   and `details.alternatives` lists what is in stock instead (`kind` is
