@@ -1175,9 +1175,9 @@ export function buildOpenApiDocument(
 					type: "http",
 				},
 				session: {
-					description: "Better Auth session cookie",
+					description: `Better Auth session cookie (no "__Secure-" prefix over plain HTTP)`,
 					in: "cookie",
-					name: "better-auth.session_token",
+					name: "__Secure-better-auth.session_token",
 					type: "apiKey",
 				},
 			},
