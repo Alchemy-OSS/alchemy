@@ -52,7 +52,16 @@ export const AZURE_PRICES_AS_OF = "2026-12-18";
  */
 export const AZURE_ON_STARTUP_CREDIT = true;
 
-/** Linux pay-as-you-go price per hour, USD, of the sizes plans run on. */
+/** Linux pay-as-you-go VM prices per hour, USD: size, then region. */
+export type AzureVmHourlyPrices = Readonly<
+	Record<string, Readonly<Partial<Record<AzureLocationId, number>>>>
+>;
+
+/**
+ * Linux pay-as-you-go price per hour, USD, of the sizes plans run on, as
+ * read on {@link AZURE_PRICES_AS_OF}. The price watch reads the live ones
+ * (`price-watch/azure-retail.ts`) and reports where they differ.
+ */
 export const AZURE_VM_HOURLY_USD: Readonly<
 	Record<string, Readonly<Record<AzureLocationId, number>>>
 > = {
@@ -149,14 +158,16 @@ export function azureStandardSsdMonthlyUsd(
  * a running hour is the VM, its static IP and the OS disk; a sleeping
  * (deallocated) hour keeps the disk and the static IP; a month runs all
  * {@link HOURS_PER_MONTH} hours. Null when the plan has no Azure size or a
- * price is missing.
+ * price is missing. `vmPrices`: the VM prices to cost at (default the
+ * committed list prices; the price watch passes the live ones).
  */
 export function azurePlanCosts(
 	plan: Pick<Plan, "id" | "volumeGb">,
-	region: AzureLocationId
+	region: AzureLocationId,
+	vmPrices: AzureVmHourlyPrices = AZURE_VM_HOURLY_USD
 ): PlanCosts | null {
 	const size = azurePlanSize(plan);
-	const vmHourlyUsd = size ? AZURE_VM_HOURLY_USD[size]?.[region] : undefined;
+	const vmHourlyUsd = size ? vmPrices[size]?.[region] : undefined;
 	const tier = azureStandardSsdTier(azureServerDiskGb(plan.volumeGb));
 	if (vmHourlyUsd === undefined || tier === null) {
 		return null;
@@ -203,11 +214,13 @@ export function zoneAzureRegions(zone: PriceZone): AzureLocationId[] {
 /**
  * Every sellable plan with an Azure size, at its zone's prices, in every
  * Azure region of every price zone (open or not: which regions take new
- * servers is the API's runtime setting).
+ * servers is the API's runtime setting), at `vmPrices` (default the
+ * committed list prices). A plan and region without a VM price is left out.
  */
 export function azurePlanChecks(
 	plans: readonly Plan[] = PLAN_LIST,
-	zones: readonly PriceZone[] = PRICE_ZONE_LIST
+	zones: readonly PriceZone[] = PRICE_ZONE_LIST,
+	vmPrices: AzureVmHourlyPrices = AZURE_VM_HOURLY_USD
 ): AzurePlanCheck[] {
 	return zones.flatMap((zone) =>
 		zonePlans(zone, plans)
@@ -215,7 +228,7 @@ export function azurePlanChecks(
 			.flatMap((plan) => {
 				const size = azurePlanSize(plan);
 				return zoneAzureRegions(zone).flatMap((region) => {
-					const costs = azurePlanCosts(plan, region);
+					const costs = azurePlanCosts(plan, region, vmPrices);
 					if (!(size && costs)) {
 						return [];
 					}

@@ -64,6 +64,8 @@ export function sortPriceItems(
 }
 
 const STATUS_TEXT: Record<PriceWatchStatusDto, string> = {
+	below_floor:
+		"Some plans are below the margin floor at live Azure prices; nothing was changed",
 	fetch_failed: "Last fetch failed; the last good prices are in use",
 	not_applicable: "Not applicable here (no real Hetzner billing)",
 	not_run: "Not run yet",

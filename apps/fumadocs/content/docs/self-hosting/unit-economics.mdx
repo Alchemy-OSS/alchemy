@@ -141,8 +141,21 @@ API at boot.
 
 The API watches Hetzner's prices by itself, so a price change at Hetzner never
 leaves a plan selling at a loss. It runs where real Hetzner billing applies (the
-`alchemy` driver with `HCLOUD_TOKEN`); on the local simulator `/health` reports
-it as `not_applicable` and the prices in `plans.ts` stay in use.
+`alchemy` driver with `HCLOUD_TOKEN`); elsewhere the Hetzner part does not apply
+and the prices in `plans.ts` stay in use.
+
+**Azure check (read only).** When the API runs on Azure (`SERVER_CLOUD=azure`) or
+the Hetzner watch does not apply, a separate check reads Azure's public Retail
+Prices API (no credentials) at startup and every 6 hours, under its own
+`platform_locks` lease. It reads the Linux pay-as-you-go price (no Spot or Low
+Priority) of every VM size a sellable plan uses, in every Azure region of the
+price zones, and costs each plan with the same core as
+`check-unit-economics.ts --azure-details`. Plans below a floor are flagged and
+operators get one alert per new finding. It never changes a price, pauses a
+sale or writes to Polar. The result is stored in MongoDB (`price_watch_azure`)
+and shown under `priceWatch.azure` in `/health`; a failed read keeps the last
+prices and retries after 30 minutes. Disk and public IP costs still use the
+committed list prices.
 
 **What it checks.** At startup and every 6 hours one API instance (a
 `platform_locks` lease) reads `GET /v1/pricing` through the customer project's
@@ -227,7 +240,9 @@ the floor.
 **Where to look.**
 
 - `GET /health` has a short `priceWatch` summary: last check, status, live and
-  waiting price book versions and paused items (no token, no raw response).
+  waiting price book versions and paused items (no token, no raw response). With
+  the Azure check it also has `priceWatch.azure`: last check, price date, status,
+  flagged plans per zone and the sizes and regions read.
 - The operator page `/admin/prices` (for `ADMIN_EMAILS`) shows every item's cost,
   price and margin, what is paused, the FX rate, the price book versions with their
   Polar and notice state, and has **Run now** and **Accept Hetzner's prices**.

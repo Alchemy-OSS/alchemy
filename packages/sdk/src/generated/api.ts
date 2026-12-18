@@ -6193,12 +6193,25 @@ export interface operations {
                         } | null;
                         problems: string[];
                         summary: {
+                            azure?: {
+                                belowFloor: number;
+                                changed: number;
+                                checkedAt: string | null;
+                                error: string | null;
+                                flagged: string[];
+                                pricedAt: string | null;
+                                regions: string[];
+                                sizes: string[];
+                                startupCredit: boolean;
+                                /** @enum {string} */
+                                status: "ok" | "below_floor" | "stale" | "fetch_failed" | "not_run";
+                            };
                             bookVersion: number;
                             checkedAt: string | null;
                             paused: string[];
                             pendingVersion: number | null;
                             /** @enum {string} */
-                            status: "ok" | "paused" | "suspect" | "stale" | "fetch_failed" | "not_applicable" | "not_run";
+                            status: "ok" | "paused" | "suspect" | "stale" | "fetch_failed" | "not_applicable" | "not_run" | "below_floor";
                         };
                         versions: {
                             book: components["schemas"]["PriceBook"];
@@ -6256,12 +6269,25 @@ export interface operations {
                 content: {
                     "application/json": {
                         summary: {
+                            azure?: {
+                                belowFloor: number;
+                                changed: number;
+                                checkedAt: string | null;
+                                error: string | null;
+                                flagged: string[];
+                                pricedAt: string | null;
+                                regions: string[];
+                                sizes: string[];
+                                startupCredit: boolean;
+                                /** @enum {string} */
+                                status: "ok" | "below_floor" | "stale" | "fetch_failed" | "not_run";
+                            };
                             bookVersion: number;
                             checkedAt: string | null;
                             paused: string[];
                             pendingVersion: number | null;
                             /** @enum {string} */
-                            status: "ok" | "paused" | "suspect" | "stale" | "fetch_failed" | "not_applicable" | "not_run";
+                            status: "ok" | "paused" | "suspect" | "stale" | "fetch_failed" | "not_applicable" | "not_run" | "below_floor";
                         };
                     };
                 };
@@ -6300,12 +6326,25 @@ export interface operations {
                 content: {
                     "application/json": {
                         summary: {
+                            azure?: {
+                                belowFloor: number;
+                                changed: number;
+                                checkedAt: string | null;
+                                error: string | null;
+                                flagged: string[];
+                                pricedAt: string | null;
+                                regions: string[];
+                                sizes: string[];
+                                startupCredit: boolean;
+                                /** @enum {string} */
+                                status: "ok" | "below_floor" | "stale" | "fetch_failed" | "not_run";
+                            };
                             bookVersion: number;
                             checkedAt: string | null;
                             paused: string[];
                             pendingVersion: number | null;
                             /** @enum {string} */
-                            status: "ok" | "paused" | "suspect" | "stale" | "fetch_failed" | "not_applicable" | "not_run";
+                            status: "ok" | "paused" | "suspect" | "stale" | "fetch_failed" | "not_applicable" | "not_run" | "below_floor";
                         };
                     };
                 };

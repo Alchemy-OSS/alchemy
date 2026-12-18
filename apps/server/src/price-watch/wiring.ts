@@ -7,6 +7,11 @@ import { logActivity } from "../services/activity";
 import type { CapacityGauge } from "../services/capacity-gauge";
 import { sendOpsEvent } from "../services/platform-watchdog";
 import type { AppDeps } from "../types";
+import {
+	AzurePriceWatch,
+	fetchAzureVmPrices,
+	mongoAzureCheckStore,
+} from "./azure-watch";
 import type { PriceWatchPolar } from "./follow-up";
 import { PriceWatch } from "./job";
 import { mongoNoticeStore } from "./notice-store";
@@ -36,11 +41,24 @@ export function priceWatchPolar(
 }
 
 /**
+ * Whether the read-only Azure check runs: where customers buy servers on
+ * Azure (`SERVER_CLOUD=azure`), and wherever the Hetzner watch does not
+ * apply (the local simulator, which the live site runs while it sells
+ * Azure sizes). It reads only public prices, so it needs no credentials.
+ */
+export function azureCheckApplies(
+	config: Pick<AppConfig, "serverCloud">,
+	hetznerApplies: boolean
+): boolean {
+	return config.serverCloud === "azure" || !hetznerApplies;
+}
+
+/**
  * The price watch of the API, on MongoDB, the shared Hetzner reader and
- * budget, the ECB rates, Polar and the operator alert path. It applies
- * only where real Hetzner billing does (driver `alchemy` with a token);
- * on the local simulator it reports "not applicable" and the seed prices
- * stay in use.
+ * budget, the ECB rates, Polar and the operator alert path. The Hetzner
+ * part applies only where real Hetzner billing does (driver `alchemy`
+ * with a token); elsewhere the seed prices stay in use and the read-only
+ * Azure check ({@link azureCheckApplies}) gives the status.
  */
 export function createPriceWatch(deps: {
 	capacity: Pick<CapacityGauge, "emailOperators">;
@@ -51,16 +69,24 @@ export function createPriceWatch(deps: {
 }): PriceWatch {
 	const { config, hetzner } = deps;
 	const applicable = config.provisionerDriver === "alchemy" && hetzner !== null;
+	const alert = (event: { key: string; message: string; title: string }) =>
+		sendOpsEvent(
+			{
+				config,
+				emailOperators: (subject, text) =>
+					deps.capacity.emailOperators(subject, text),
+			},
+			event
+		);
 	return new PriceWatch({
-		alert: (event) =>
-			sendOpsEvent(
-				{
-					config,
-					emailOperators: (subject, text) =>
-						deps.capacity.emailOperators(subject, text),
-				},
-				event
-			),
+		alert,
+		azure: azureCheckApplies(config, applicable)
+			? new AzurePriceWatch({
+					alert,
+					fetchPrices: (scope, now) => fetchAzureVmPrices(scope, now),
+					store: mongoAzureCheckStore,
+				})
+			: null,
 		billingMode: config.billingMode,
 		fetchEcb: () => fetchEcbRate(),
 		fetchHetzner:

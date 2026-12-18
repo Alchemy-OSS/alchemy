@@ -15,7 +15,8 @@ const log = createLogger("admin.price-watch");
  *
  * - `GET /price-watch`: every item's cost, price and margin, what is
  *   paused, FX, price book versions and notices;
- * - `POST /price-watch/run`: run the watch now;
+ * - `POST /price-watch/run`: run the watch now (with the Azure check, or
+ *   the Azure check alone where Hetzner billing does not apply);
  * - `POST /price-watch/accept`: run it now and accept the prices Hetzner
  *   returns even when the sanity guard would refuse them (after checking
  *   them by hand).
@@ -46,7 +47,9 @@ export function mountPriceWatch<
 			trustFetched ? "/price-watch/accept" : "/price-watch/run",
 			async (c) => {
 				const priceWatch = watch();
-				if (!priceWatch.applicable) {
+				// Without Hetzner billing a run is the read-only Azure check; the
+				// accept step concerns Hetzner prices only.
+				if (!priceWatch.applicable && (trustFetched || !priceWatch.azure)) {
 					throw conflict(
 						"The price watch does not apply here (no real Hetzner billing)",
 						"not_applicable"

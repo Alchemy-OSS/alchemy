@@ -22,6 +22,7 @@ import {
 import { createLogger, errorMessage } from "../lib/logger";
 import { PlatformJob, type PlatformLease } from "../scheduler/platform-job";
 import { runAlerts } from "./alerts";
+import type { AzurePriceWatch } from "./azure-watch";
 import {
 	advanceNotices,
 	createDueNotices,
@@ -45,6 +46,11 @@ export const PRICE_WATCH_CHECK_MS = 60_000;
 export const PRICE_WATCH_EVERY_MS = 6 * 60 * 60_000;
 
 export interface PriceWatchDeps extends FollowUpDeps {
+	/**
+	 * The read-only Azure check (live Azure VM prices against the price
+	 * book); null where it does not run. It has its own schedule and lease.
+	 */
+	azure?: AzurePriceWatch | null;
 	fetchEcb: () => Promise<FetchOutcome<FxRate>>;
 	/**
 	 * `GET /v1/pricing` of the customer project; null where real Hetzner
@@ -145,12 +151,19 @@ export class PriceWatch {
 		return this.deps.fetchHetzner !== null;
 	}
 
+	/** The Azure check, where it runs. */
+	get azure(): AzurePriceWatch | null {
+		return this.deps.azure ?? null;
+	}
+
 	start(): void {
 		this.job?.start();
+		this.azure?.start();
 	}
 
 	async stop(): Promise<void> {
 		await this.job?.stop();
+		await this.azure?.stop();
 	}
 
 	/** Load the live book, the pause list and Polar ids (every instance, every check). */
@@ -221,7 +234,11 @@ export class PriceWatch {
 		now: Date = new Date()
 	): Promise<boolean> {
 		if (!this.job) {
-			return false;
+			// Without Hetzner billing a run is the Azure check alone.
+			return (await this.azure?.runNow(now)) ?? false;
+		}
+		if (this.azure) {
+			await this.azure.runNow(now);
 		}
 		// The follow-up (Polar sync of a new version, notices) runs under the
 		// same lease, right after.
@@ -353,19 +370,25 @@ export class PriceWatch {
 		}
 	}
 
-	/** The `/health` summary (no token, no raw response). */
+	/**
+	 * The `/health` summary (no token, no raw response). Without Hetzner
+	 * billing, the last check and status are the Azure check's.
+	 */
 	summary(): PriceWatchSummary {
 		const bookVersion = currentPriceBook().version;
+		const azure = this.azure?.summary();
 		if (!this.applicable) {
 			return {
+				...(azure ? { azure } : {}),
 				bookVersion,
-				checkedAt: null,
+				checkedAt: azure?.checkedAt ?? null,
 				paused: [],
 				pendingVersion: null,
-				status: "not_applicable",
+				status: azure?.status ?? "not_applicable",
 			};
 		}
 		return {
+			...(azure ? { azure } : {}),
 			bookVersion,
 			checkedAt: this.latest ? new Date(this.latest.at).toISOString() : null,
 			paused: this.latest?.paused ?? [],
