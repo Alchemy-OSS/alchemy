@@ -50,3 +50,20 @@ describe("anyText", () => {
 		expect(parse("")).toBe("all");
 	});
 });
+
+describe("search text in the address", () => {
+	const parse = anyText("");
+
+	test("round-trips typed text, spaces and all, next to other params", () => {
+		const search = searchWith("?genre=survival", "q", "space eng", "");
+		expect(search).toBe("?genre=survival&q=space+eng");
+		expect(parse(new URLSearchParams(search).get("q"))).toBe("space eng");
+	});
+
+	test("clearing the box leaves the other params alone", () => {
+		expect(searchWith("?genre=survival&q=rust", "q", "", "")).toBe(
+			"?genre=survival"
+		);
+		expect(parse(new URLSearchParams("?genre=survival").get("q"))).toBe("");
+	});
+});

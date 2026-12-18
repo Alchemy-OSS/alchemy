@@ -10,7 +10,7 @@ import {
 	TableRow,
 } from "@alchemy/ui/components/table";
 import { cn } from "@alchemy/ui/lib/utils";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 
 import { GameSearchField, NoGameMatch } from "@/components/game-search-field";
 import {
@@ -18,6 +18,7 @@ import {
 	planSizeSlug,
 	readTableSize,
 } from "@/lib/marketing-choices";
+import { anyText } from "@/lib/url-param";
 import { useUrlParam } from "@/lib/use-url-param";
 
 export interface ComparePlan {
@@ -39,6 +40,9 @@ export interface CompareRow {
 	search?: string;
 }
 
+/** The game search text, kept in the address so Back and reload keep it. */
+const readQuery = anyText("");
+
 const TOGGLE =
 	"h-9 rounded-full px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring";
 const TOGGLE_ON = "bg-foreground text-background";
@@ -51,7 +55,8 @@ const TOGGLE_OFF =
  * the labels and one plan at a time, picked with the toggles above it; the
  * pick lives in the address (`?table-size=large`) for reload and Back.
  * Game rows sit behind a search box, so the long list of games is one
- * search away instead of a long scroll.
+ * search away instead of a long scroll; the search text lives in the
+ * address too (`?table-search=rust`).
  */
 export function ComparePlansTable({
 	plans,
@@ -76,7 +81,7 @@ export function ComparePlansTable({
 		[setPicked]
 	);
 	const hiddenOnPhone = (index: number) => index !== active && "max-md:hidden";
-	const [query, setQuery] = useState("");
+	const [query, setQuery] = useUrlParam("table-search", readQuery, "");
 	const gameRows = rows.filter((row) => row.search !== undefined).length;
 	const shown = useMemo(
 		() =>
@@ -86,7 +91,7 @@ export function ComparePlansTable({
 		[query, rows]
 	);
 	const gamesShown = shown.length - (rows.length - gameRows);
-	const clearQuery = useCallback(() => setQuery(""), []);
+	const clearQuery = useCallback(() => setQuery(""), [setQuery]);
 
 	return (
 		<>

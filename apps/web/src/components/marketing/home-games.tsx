@@ -3,16 +3,12 @@
 import { searchItems } from "@alchemy/shared/word-search";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import {
-	Fragment,
-	type ReactNode,
-	useCallback,
-	useMemo,
-	useState,
-} from "react";
+import { Fragment, type ReactNode, useCallback, useMemo } from "react";
 
 import { GameSearchField, NoGameMatch } from "@/components/game-search-field";
 import { routes } from "@/lib/routes";
+import { anyText } from "@/lib/url-param";
+import { useUrlParam } from "@/lib/use-url-param";
 
 /** One tile of the home games grid, rendered on the server. */
 export interface HomeGameItem {
@@ -23,6 +19,9 @@ export interface HomeGameItem {
 	tile: ReactNode;
 }
 
+/** The search text, kept in the address so Back and reload keep it. */
+const readQuery = anyText("");
+
 /** Tiles shown before anything is typed; the rest are a search away. */
 const FIRST_TILES = 6;
 
@@ -32,14 +31,14 @@ const FIRST_TILES = 6;
  * search shows every match.
  */
 export function HomeGames({ items }: { items: readonly HomeGameItem[] }) {
-	const [query, setQuery] = useState("");
+	const [query, setQuery] = useUrlParam("q", readQuery, "");
 	const searching = query.trim() !== "";
 	const matches = useMemo(
 		() => searchItems(items, query, (item) => item.search),
 		[items, query]
 	);
 	const shown = searching ? matches : matches.slice(0, FIRST_TILES);
-	const clear = useCallback(() => setQuery(""), []);
+	const clear = useCallback(() => setQuery(""), [setQuery]);
 
 	return (
 		<div>

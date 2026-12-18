@@ -7,12 +7,12 @@ import { Input } from "@alchemy/ui/components/input";
 import { cn } from "@alchemy/ui/lib/utils";
 import { Search } from "lucide-react";
 import Link from "next/link";
-import { type ChangeEvent, useCallback, useMemo, useState } from "react";
+import { type ChangeEvent, useCallback, useMemo } from "react";
 
 import { GameIcon } from "@/components/game-icon";
 import { GAME_GENRES, type GameGenreId } from "@/lib/game-genres";
 import { routes } from "@/lib/routes";
-import { oneOf } from "@/lib/url-param";
+import { anyText, oneOf } from "@/lib/url-param";
 import { useUrlParam } from "@/lib/use-url-param";
 
 /** One card of the games index, prepared on the server. */
@@ -29,6 +29,9 @@ export interface GamesIndexItem {
 }
 
 type GenreFilter = GameGenreId | "all";
+
+/** The search text, kept in the address so Back and reload keep it. */
+const readQuery = anyText("");
 
 /** The genre chip lives in the address (`?genre=survival`) for Back and reload. */
 const readGenre = oneOf<GenreFilter>(
@@ -109,7 +112,7 @@ function GameCard({ item }: { item: GamesIndexItem }) {
 
 /** The games index: a search box and genre chips over one grid of cards. */
 export function GamesIndex({ items }: { items: readonly GamesIndexItem[] }) {
-	const [query, setQuery] = useState("");
+	const [query, setQuery] = useUrlParam("q", readQuery, "");
 	const [genre, setGenre] = useUrlParam<GenreFilter>("genre", readGenre, "all");
 
 	const matching = useMemo(
@@ -123,12 +126,12 @@ export function GamesIndex({ items }: { items: readonly GamesIndexItem[] }) {
 
 	const onQuery = useCallback(
 		(event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value),
-		[]
+		[setQuery]
 	);
 	const onClear = useCallback(() => {
 		setQuery("");
 		setGenre("all");
-	}, [setGenre]);
+	}, [setGenre, setQuery]);
 
 	return (
 		<div>
