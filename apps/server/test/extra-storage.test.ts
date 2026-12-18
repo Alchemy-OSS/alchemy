@@ -25,6 +25,7 @@ import {
 import { usageEvents } from "../src/billing/usage";
 import { recordCents } from "../src/billing/usage-minimum";
 import { ApiHttpError } from "../src/lib/errors";
+import { useMemoryLeases } from "../src/lib/server-action-lock";
 import { type ActivityListener, onActivity } from "../src/services/activity";
 import {
 	assertExtraStorageAccepted,
@@ -49,12 +50,18 @@ mongoose.set("bufferCommands", false);
 
 const activity: Parameters<ActivityListener>[0][] = [];
 let stopListening: (() => void) | null = null;
+// The plan change lease (#64) is held in memory: there is no database.
+let mongoLeases: (() => void) | null = null;
 beforeAll(() => {
 	stopListening = onActivity((entry) => {
 		activity.push(entry);
 	});
+	mongoLeases = useMemoryLeases();
 });
-afterAll(() => stopListening?.());
+afterAll(() => {
+	stopListening?.();
+	mongoLeases?.();
+});
 
 /** What the model patch (see the report, "Needed from others") declares. */
 function declareModelFields(): void {

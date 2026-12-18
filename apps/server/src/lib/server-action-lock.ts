@@ -12,10 +12,53 @@ import { sleep } from "./sleep";
  * just cleared), so per-server locks do not pile up; a holder that dies
  * leaves a lease that expires after `leaseMs`.
  */
-async function release(name: string, holder: string): Promise<void> {
-	await PlatformLock.deleteOne({ _id: name, lockedBy: holder })
-		.exec()
-		.catch(() => undefined);
+interface LeaseStore {
+	acquire: (name: string, holder: string, leaseMs: number) => Promise<boolean>;
+	release: (name: string, holder: string) => Promise<void>;
+}
+
+const mongoLeases: LeaseStore = {
+	acquire: (name, holder, leaseMs) =>
+		acquirePlatformLock(name, holder, leaseMs),
+	release: async (name, holder) => {
+		await PlatformLock.deleteOne({ _id: name, lockedBy: holder })
+			.exec()
+			.catch(() => undefined);
+	},
+};
+
+let leases: LeaseStore = mongoLeases;
+
+/**
+ * Unit tests without MongoDB (SKIP_MONGO lane): hold leases in this
+ * process instead. Returns the function that puts MongoDB back.
+ */
+export function useMemoryLeases(): () => void {
+	const held = new Map<string, { holder: string; until: number }>();
+	leases = {
+		acquire: (name, holder, leaseMs) => {
+			const now = Date.now();
+			const current = held.get(name);
+			if (current && current.holder !== holder && current.until > now) {
+				return Promise.resolve(false);
+			}
+			held.set(name, { holder, until: now + leaseMs });
+			return Promise.resolve(true);
+		},
+		release: (name, holder) => {
+			if (held.get(name)?.holder === holder) {
+				held.delete(name);
+			}
+			return Promise.resolve();
+		},
+	};
+	return () => {
+		leases = mongoLeases;
+	};
+}
+
+function release(name: string, holder: string): Promise<void> {
+	return leases.release(name, holder);
 }
 
 /** Run `run` under the lease `name`, or return `held()` while another holds it. */
@@ -26,7 +69,7 @@ export async function tryWithLease<T>(
 	held: () => never
 ): Promise<T> {
 	const holder = randomUUID();
-	if (!(await acquirePlatformLock(name, holder, leaseMs))) {
+	if (!(await leases.acquire(name, holder, leaseMs))) {
 		held();
 	}
 	try {
@@ -48,7 +91,7 @@ export async function waitWithLease<T>(
 	run: () => Promise<T>
 ): Promise<T> {
 	const holder = randomUUID();
-	while (!(await acquirePlatformLock(name, holder, leaseMs))) {
+	while (!(await leases.acquire(name, holder, leaseMs))) {
 		await sleep(WAIT_STEP_MS + Math.floor(Math.random() * WAIT_STEP_MS));
 	}
 	try {

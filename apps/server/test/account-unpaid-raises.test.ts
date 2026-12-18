@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 
 import { planCostsMore } from "../src/addons/extra-storage";
 import { UNPAID_ACCOUNT_MESSAGE } from "../src/billing/account-unpaid";
+import { useMemoryLeases } from "../src/lib/server-action-lock";
 import { change, fakeServer, OWNER_ID } from "./helpers/plan-change-fakes";
 import { memoryUnpaidInvoices } from "./helpers/unpaid-invoices";
 
@@ -14,11 +15,15 @@ import { memoryUnpaidInvoices } from "./helpers/unpaid-invoices";
  */
 
 // Activity writes have no database here: fail at once instead of buffering.
+// The plan change lease (#64) is held in memory for the same reason.
+let mongoLeases: (() => void) | null = null;
 beforeAll(() => {
 	mongoose.set("bufferCommands", false);
+	mongoLeases = useMemoryLeases();
 });
 afterAll(() => {
 	mongoose.set("bufferCommands", true);
+	mongoLeases?.();
 });
 
 async function owed(userId = OWNER_ID) {

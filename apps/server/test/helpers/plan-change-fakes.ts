@@ -82,6 +82,8 @@ export function fakeDeps(
 			hasPendingJob: () => Promise.resolve(false),
 		},
 		store: {
+			// The plan change re-reads the server under its lease (#64).
+			findById: () => Promise.resolve(current),
 			update: (_id: string, update: { $set: Record<string, unknown> }) => {
 				updates.push(update.$set);
 				current = current ? applySet(current, update.$set) : null;

@@ -194,16 +194,43 @@ describe("job queue", () => {
 	});
 });
 
+/**
+ * Holds the winning run open until every other attempt was refused, so the
+ * race is decided by the lock and not by timing.
+ */
+const gateAfter = (others: number) => {
+	let seen = 0;
+	let open: () => void = () => undefined;
+	const opened = new Promise<void>((resolve) => {
+		open = resolve;
+	});
+	const refused = () => {
+		seen += 1;
+		if (seen >= others) {
+			open();
+		}
+	};
+	return { opened, refused };
+};
+
 describe("server actions", () => {
 	itMongo("parallel actions on one server run once", async () => {
 		let runs = 0;
+		let hold = Promise.resolve();
 		const action = () =>
 			withServerActionLock("64a0000000000000000000aa", async () => {
 				runs += 1;
-				await Bun.sleep(50);
+				await hold;
 				return "done";
 			});
-		const results = await Promise.allSettled([action(), action(), action()]);
+		const gate = gateAfter(2);
+		hold = gate.opened;
+		const counted = () =>
+			action().catch((error: unknown) => {
+				gate.refused();
+				throw error;
+			});
+		const results = await Promise.allSettled([counted(), counted(), counted()]);
 		expect(runs).toBe(1);
 		const refused = results.filter((r) => r.status === "rejected");
 		expect(refused.map((r) => statusOf(r.reason))).toEqual([409, 409]);
@@ -213,15 +240,17 @@ describe("server actions", () => {
 
 	itMongo("a lease held by another holder refuses, then frees", async () => {
 		let runs = 0;
+		const gate = gateAfter(1);
 		const run = () =>
 			tryWithLease(
 				"plan-change:x",
 				60_000,
 				async () => {
 					runs += 1;
-					await Bun.sleep(30);
+					await gate.opened;
 				},
 				() => {
+					gate.refused();
 					throw new ApiHttpError(409, "busy", "busy");
 				}
 			);
@@ -251,12 +280,12 @@ describe("server actions", () => {
 });
 
 describe("Polar webhooks", () => {
-	const deliveryApp = (answer: () => number) => {
+	const deliveryApp = (answer: () => number, hold = Promise.resolve()) => {
 		let runs = 0;
 		const app = new Hono();
 		app.post("/hook", webhookOnce("test", "/hook"), async (c) => {
 			runs += 1;
-			await Bun.sleep(30);
+			await hold;
 			const status = answer();
 			return c.json({ ok: status < 300 }, status as 200);
 		});
@@ -277,12 +306,16 @@ describe("Polar webhooks", () => {
 	});
 
 	itMongo("parallel deliveries of one event run once", async () => {
-		const hook = deliveryApp(() => 200);
-		const answers = await Promise.all([
-			hook.deliver("msg_par"),
-			hook.deliver("msg_par"),
-			hook.deliver("msg_par"),
-		]);
+		const gate = gateAfter(2);
+		const hook = deliveryApp(() => 200, gate.opened);
+		const counted = async () => {
+			const answer = await hook.deliver("msg_par");
+			if (answer.status === 409) {
+				gate.refused();
+			}
+			return answer;
+		};
+		const answers = await Promise.all([counted(), counted(), counted()]);
 		expect(hook.runs()).toBe(1);
 		expect(answers.map((r) => r.status).sort()).toEqual([200, 409, 409]);
 	});
