@@ -27,12 +27,29 @@
  *   prices): gross margin, (price − cost) / price, at least
  *   `MIN_SELLABLE_MARGIN` (10%) or `--min-margin`, at the buffered rate.
  *
+ * Azure (issue #4): customer servers run on Azure since 9 Dec 2026, so the
+ * check also costs every plan with an Azure size in every Azure region of
+ * each zone at Azure's public list prices (`azure-costs.ts`: VM, OS disk,
+ * static IP), against the same two floors. While the Azure bill is paid
+ * from startup credit (`AZURE_ON_STARTUP_CREDIT`) a price below them is a
+ * WARNING that does not change the exit code; `--azure-strict` (or the
+ * credit ending) makes it fail like a Hetzner violation.
+ *
  * Exits 1 when a sellable price in any zone is below its gate; 2 on a usage
  * or API error. Non-sellable (retired) plans are reported but never fail it.
  */
 
 import type { FetchLike } from "../packages/infra/src/hetzner-api";
 import { hetznerGet } from "../packages/infra/src/hetzner-api";
+import {
+	AZURE_ON_STARTUP_CREDIT,
+	type AzurePlanCheck,
+	type AzureViolation,
+	azurePlanChecks,
+	azureReport,
+	azureViolations,
+	formatAzureViolations,
+} from "../packages/shared/src/azure-costs";
 import {
 	type CostAssumptions,
 	EUR_TO_USD_BUFFERED,
@@ -63,6 +80,8 @@ import {
 import { pricingZoneEconomics } from "../packages/shared/src/price-watch/items";
 
 export interface UnitEconomicsArgs {
+	/** Azure prices below a floor fail the check even on startup credit. */
+	azureStrict: boolean;
 	/** Rate for the monthly caps; null: today's ECB rate (`capRate`). */
 	capEurToUsd: number | null;
 	/** Least margin after worst-case sale fees for a monthly cap. */
@@ -74,7 +93,7 @@ export interface UnitEconomicsArgs {
 }
 
 const USAGE =
-	"Usage: bun scripts/check-unit-economics.ts [--snapshot] [--json] [--eur-to-usd <rate>] [--min-margin <fraction>] [--cap-eur-to-usd <rate>] [--cap-margin <fraction>]";
+	"Usage: bun scripts/check-unit-economics.ts [--snapshot] [--json] [--azure-strict] [--eur-to-usd <rate>] [--min-margin <fraction>] [--cap-eur-to-usd <rate>] [--cap-margin <fraction>]";
 
 const readNumber = (flag: string, value: string | undefined): number => {
 	const number = Number(value);
@@ -94,6 +113,7 @@ const readFraction = (flag: string, value: string | undefined): number => {
 
 export function parseUnitEconomicsArgs(argv: string[]): UnitEconomicsArgs {
 	const args: UnitEconomicsArgs = {
+		azureStrict: false,
 		capEurToUsd: null,
 		capMargin: MIN_MONTHLY_CAP_MARGIN,
 		eurToUsd: EUR_TO_USD_BUFFERED,
@@ -107,6 +127,8 @@ export function parseUnitEconomicsArgs(argv: string[]): UnitEconomicsArgs {
 			args.snapshot = true;
 		} else if (flag === "--json") {
 			args.json = true;
+		} else if (flag === "--azure-strict") {
+			args.azureStrict = true;
 		} else if (flag === "--eur-to-usd") {
 			i += 1;
 			args.eurToUsd = readNumber(flag, argv[i]);
@@ -225,9 +247,36 @@ const capRateText = (
 	return `1 EUR = ${rate} USD (ECB rate unavailable: the costing rate)`;
 };
 
+/**
+ * The Azure line of the report: OK, a WARNING while the Azure bill is paid
+ * from startup credit, or FAIL with `--azure-strict` / without the credit.
+ */
+export const azureVerdict = (
+	below: readonly AzureViolation[],
+	strict: boolean,
+	gate: string
+): string => {
+	if (below.length === 0) {
+		return `Azure OK: every sellable price clears the gate at Azure list prices (${gate}).`;
+	}
+	const head = strict
+		? `FAIL (Azure): ${below.length} price(s) below the gate at Azure list prices (${gate}):`
+		: `WARNING (Azure, not failing): ${below.length} price(s) below the gate at Azure list prices (${gate}). They sell at a loss once the Azure startup credit ends; set AZURE_ON_STARTUP_CREDIT to false in azure-costs.ts then, or run with --azure-strict:`;
+	return [
+		head,
+		...formatAzureViolations(below).map((line) => `  ${line}`),
+	].join("\n");
+};
+
 export interface UnitEconomicsResult {
 	/** The Europe (base price zone) costs. */
 	assumptions: CostAssumptions;
+	/** Every sellable plan with an Azure size, per zone and Azure region. */
+	azure: AzurePlanCheck[];
+	/** Whether Azure violations fail the check (`--azure-strict` or no startup credit). */
+	azureStrict: boolean;
+	/** Azure prices below a floor; they fail the check only when `azureStrict`. */
+	azureViolations: AzureViolation[];
 	exitCode: number;
 	output: string;
 	/** Every zone's violations. */
@@ -278,11 +327,21 @@ export async function runUnitEconomics(options: {
 	}
 	const { assumptions } = base;
 	const violations = zones.flatMap((zone) => zone.violations);
-	const exitCode = violations.length > 0 ? 1 : 0;
+	const azure = azurePlanChecks();
+	const azureBelow = azureViolations(azure, args.minMargin, args.capMargin);
+	const azureStrict = args.azureStrict || !AZURE_ON_STARTUP_CREDIT;
+	const exitCode =
+		violations.length > 0 || (azureStrict && azureBelow.length > 0) ? 1 : 0;
 	const output = args.json
 		? JSON.stringify(
 				{
 					assumptions,
+					azure: {
+						checks: azure,
+						onStartupCredit: AZURE_ON_STARTUP_CREDIT,
+						strict: azureStrict,
+						violations: azureBelow,
+					},
 					capMargin: args.capMargin,
 					minMargin: args.minMargin,
 					ok: exitCode === 0,
@@ -325,8 +384,21 @@ export async function runUnitEconomics(options: {
 							...formatViolations(violations).map((line) => `  ${line}`),
 						].join("\n")
 					: `OK: every sellable price clears the gate (${gateText(args)}).`,
+				"",
+				azureReport(azure, azureBelow),
+				"",
+				azureVerdict(azureBelow, azureStrict, gateText(args)),
 			].join("\n");
-	return { assumptions, exitCode, output, violations, zones };
+	return {
+		assumptions,
+		azure,
+		azureStrict,
+		azureViolations: azureBelow,
+		exitCode,
+		output,
+		violations,
+		zones,
+	};
 }
 
 if (import.meta.main) {

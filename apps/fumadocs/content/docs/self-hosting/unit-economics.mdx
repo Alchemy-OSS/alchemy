@@ -287,6 +287,9 @@ bun scripts/check-unit-economics.ts --snapshot
 bun scripts/check-unit-economics.ts --json
 bun scripts/check-unit-economics.ts --eur-to-usd 1.12 --min-margin 0.15
 bun scripts/check-unit-economics.ts --cap-eur-to-usd 1.12 --cap-margin 0.03
+
+# Azure prices below the gate fail instead of warning (see Azure costs)
+bun scripts/check-unit-economics.ts --snapshot --azure-strict
 ```
 
 The script reads `GET https://api.hetzner.cloud/v1/pricing` and today's ECB rate,
@@ -334,6 +337,27 @@ When it fails, raise the price in `plans.ts`, or stop selling the plan
 (`sellable: false`); in production the price watch has already paused the item and
 published the raised price by then (it is live once Polar has it, see above). Never
 lower the gate to make it pass.
+
+## Azure costs
+
+With `SERVER_CLOUD=azure` customer servers run on Azure, so the same script also
+costs every plan that has an Azure size (`AZURE_PLAN_SIZES` in `azure-sizes.ts`) in
+every Azure region of each price zone, at Azure's public list prices, and holds the
+zone's prices to the same two gates. A server's cost is its VM (Linux,
+pay-as-you-go), its Standard SSD OS disk (the smallest tier that holds the system
+disk plus the plan's Volume) and its static IPv4; a sleeping server still pays for
+the disk and the IP. Egress and disk operations are not included.
+
+The prices are in `packages/shared/src/azure-costs.ts`, read from the
+[Azure Retail Prices API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices)
+on `AZURE_PRICES_AS_OF`. Re-read them before you change a plan's Azure size.
+
+While `AZURE_ON_STARTUP_CREDIT` is `true` (the Azure bill is paid from startup
+credit), a price below the gate at list prices prints a **WARNING (Azure, not
+failing)** with every plan, zone and region below it, and the exit code stays as
+the Hetzner check sets it. Set it to `false` when the credit ends, or run the script
+with `--azure-strict`, and those prices fail the check (**FAIL (Azure)**). The
+automatic price watch still reads Hetzner only.
 
 ## Polar meters
 

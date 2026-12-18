@@ -277,6 +277,31 @@ describe("check-unit-economics", () => {
 		expect(strict.exitCode).toBe(1);
 	});
 
+	test("Azure costs are checked; below cost warns on startup credit and fails with --azure-strict", async () => {
+		const result = await runUnitEconomics({ argv: ["--snapshot"], env: {} });
+		expect(result.azure.length).toBeGreaterThan(0);
+		expect(result.output).toContain("Azure list prices (");
+		// Issue #4: at Azure list prices today's plans sell below cost; the
+		// servers run on startup credit, so that is a warning, not a failure.
+		expect(result.azureStrict).toBe(false);
+		expect(result.azureViolations.length).toBeGreaterThan(0);
+		expect(result.exitCode).toBe(0);
+		expect(result.output).toContain("WARNING (Azure, not failing)");
+		const strict = await runUnitEconomics({
+			argv: ["--snapshot", "--azure-strict"],
+			env: {},
+		});
+		expect(strict.exitCode).toBe(1);
+		expect(strict.output).toContain("FAIL (Azure)");
+		const json = JSON.parse(
+			(await runUnitEconomics({ argv: ["--snapshot", "--json"], env: {} }))
+				.output
+		) as { azure: { onStartupCredit: boolean; violations: unknown[] } };
+		expect(json.azure.onStartupCredit).toBe(true);
+		expect(json.azure.violations.length).toBeGreaterThan(0);
+		expect(parseUnitEconomicsArgs(["--azure-strict"]).azureStrict).toBe(true);
+	});
+
 	test("usage errors", async () => {
 		expect(() => parseUnitEconomicsArgs(["--nope"])).toThrow("Unknown");
 		expect(() => parseUnitEconomicsArgs(["--min-margin", "10"])).toThrow(
