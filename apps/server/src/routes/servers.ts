@@ -178,6 +178,9 @@ export function createServerRoutes(deps: AppDeps) {
 	app.post("/", async (c) => {
 		const { user } = c.var;
 		const idempotencyKey = readIdempotencyKey(c.req.header("Idempotency-Key"));
+		// #89 N2: a key scoped to some servers never creates one, and never
+		// reads one back through a replay either.
+		assertAccountScope(c.var.principal?.scope, "create servers");
 		// #64: one create per account at a time; a retried key gets its server.
 		return await oneCreateAtATime(user.id, async () => {
 			const replay = await createdWithKey(user.id, idempotencyKey);
@@ -186,7 +189,6 @@ export function createServerRoutes(deps: AppDeps) {
 			}
 			// Starts paused: no server is created (or paid for) that cannot start.
 			assertStartsAllowed(config);
-			assertAccountScope(c.var.principal?.scope, "create servers");
 			const input = await readJson(c, CreateServerInputSchema);
 			// v5 B6: creating (and paying for) servers needs the current terms.
 			// The consent and the server count are read at once; the consent
