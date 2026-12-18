@@ -2,9 +2,23 @@ import { createMDX } from "fumadocs-mdx/next";
 
 const withMDX = createMDX();
 
+// #90: browser security headers on every page. Only this site may frame the
+// docs; HTTPS is pinned for a year on this host only.
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
+  poweredByHeader: false,
+  async headers() {
+    return [{ headers: securityHeaders, source: "/:path*" }];
+  },
   // Generated tables (plans, ports, variables, locations) read the shared
   // catalog, which ships TypeScript sources.
   transpilePackages: ["@alchemy/shared"],

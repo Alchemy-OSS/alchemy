@@ -41,8 +41,20 @@ const buildId = (() => {
 	return randomUUID().slice(0, 12);
 })();
 
+// #90: browser security headers on every page. Only this site may frame the
+// panel; HTTPS is pinned for a year on this host only.
+const securityHeaders = [
+	{ key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+	{ key: "X-Frame-Options", value: "SAMEORIGIN" },
+	{ key: "Strict-Transport-Security", value: "max-age=31536000" },
+	{ key: "X-Content-Type-Options", value: "nosniff" },
+	{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 const nextConfig: NextConfig = {
 	env: { ALCHEMY_BUILD_ID: buildId },
+	headers: async () => [{ headers: securityHeaders, source: "/:path*" }],
+	poweredByHeader: false,
 	reactCompiler: true,
 	transpilePackages: ["shiki", "@alchemy/shared", "@alchemy/ui"],
 	typedRoutes: true,

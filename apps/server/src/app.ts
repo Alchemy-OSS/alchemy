@@ -37,6 +37,7 @@ import { requestId } from "./lib/request-id";
 import { enrichRequestEvent, redactSecretPath } from "./lib/request-log";
 import { lookupSession } from "./lib/request-session";
 import { findApiRoute } from "./lib/route-registry";
+import { securityHeaders } from "./lib/security-headers";
 import { signupsPausedGuard } from "./lib/signups-paused";
 import { polarWebhookOnce } from "./lib/webhook-once";
 import { countHttpRequest } from "./observability/counters";
@@ -174,6 +175,8 @@ export function createApp(deps: AppDeps) {
 	// Every request has an id first (`x-request-id`, returned in the answer
 	// and on every log line of the request).
 	app.use("*", requestId());
+	// #90: framing, sniffing, referrer and HTTPS headers on every answer.
+	app.use("*", securityHeaders());
 
 	app.onError((error, c) => {
 		const http = toApiHttpError(error);

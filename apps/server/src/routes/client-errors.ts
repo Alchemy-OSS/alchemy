@@ -39,8 +39,10 @@ export function pageForLog(url: string | undefined): string | undefined {
  * `POST /client-errors` (v8): the web app reports an error it showed, with
  * the error id the person sees, so a pasted id finds the log line. The user
  * id comes from the session cookie (the identification middleware), never
- * from the body. A not-found page is `info`, everything else `error` (and so
- * reaches the Sentry drain when one is configured).
+ * from the body. A not-found page is `info`; any other report is `error`
+ * (and so reaches the Sentry drain when one is configured) only when it comes
+ * from a signed-in session. Anyone can post here, so an anonymous report is
+ * `warn` and cannot raise error alerts (#90, L9).
  */
 export function createClientErrorRoutes(_deps: AppDeps) {
 	const app = new Hono<AppEnv>();
@@ -85,8 +87,10 @@ export function createClientErrorRoutes(_deps: AppDeps) {
 		};
 		if (report.kind === "not_found") {
 			log.info("client page not found", fields);
-		} else {
+		} else if (fields.userId) {
 			log.error("client error", fields);
+		} else {
+			log.warn("client error (signed out)", fields);
 		}
 		return c.body(null, 204);
 	});
