@@ -82,16 +82,27 @@ export async function tryWithLease<T>(
 const WAIT_STEP_MS = 25;
 
 /**
- * Run `run` under the lease `name`, waiting for it. The wait always ends:
- * a lost holder's lease expires after `leaseMs`, so keep `leaseMs` short.
+ * Run `run` under the lease `name`, waiting for it. A lost holder's lease
+ * expires after `leaseMs`, so keep `leaseMs` short. #89 (N3): the wait is
+ * also capped (default twice the lease): a lease that other holders keep
+ * taking ends in 409 `action_in_progress` (a webhook then fails and is
+ * delivered again) instead of a request that never answers.
  */
 export async function waitWithLease<T>(
 	name: string,
 	leaseMs: number,
-	run: () => Promise<T>
+	run: () => Promise<T>,
+	maxWaitMs = leaseMs * 2
 ): Promise<T> {
 	const holder = randomUUID();
+	const deadline = Date.now() + maxWaitMs;
 	while (!(await leases.acquire(name, holder, leaseMs))) {
+		if (Date.now() >= deadline) {
+			throw conflict(
+				"This is busy with another request; try again in a moment",
+				"action_in_progress"
+			);
+		}
 		await sleep(WAIT_STEP_MS + Math.floor(Math.random() * WAIT_STEP_MS));
 	}
 	try {
