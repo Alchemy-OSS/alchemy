@@ -2,6 +2,7 @@ import type {
 	AdminCreateServerInput,
 	AdminServerOptions,
 } from "@alchemy/shared/admin-servers";
+import type { DetachServerResponse } from "@alchemy/shared/adopted-servers";
 import type { CreateServerResponse } from "@alchemy/shared/api";
 import type {
 	FleetRedeployInput,
@@ -46,6 +47,15 @@ export const adminApi = {
 	/** A complimentary server: no checkout, never billed. */
 	createServer: (input: AdminCreateServerInput) =>
 		request<CreateServerResponse>("POST", "/admin/servers", input as Json),
+	/**
+	 * Stop managing an adopted server (#55): Alchemy forgets it and revokes
+	 * the agent's key. The machine and the game keep running untouched.
+	 */
+	detachServer: (serverId: string) =>
+		request<DetachServerResponse>(
+			"POST",
+			`/admin/servers/${enc(serverId)}/detach`
+		),
 	fleet: (filters: { egress?: string; outdated?: boolean; q?: string } = {}) =>
 		request<FleetResponse>("GET", `/admin/fleet${queryString(filters)}`),
 	haltRollout: (rolloutId: string) =>

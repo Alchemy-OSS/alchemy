@@ -48,12 +48,13 @@ import { variableSearchText } from "@/lib/panel/settings-variables";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { autoWakeBlockedReason } from "@/lib/static-ip";
-import { useWakerAvailable } from "@/lib/use-billing";
+import { useAccount, useWakerAvailable } from "@/lib/use-billing";
 
 import { agentAvailable, usePanel } from "../panel-context";
 import { AddonsCard } from "./addons-card";
 import { AdvancedRow } from "./advanced-row";
 import { AgentUpdateCard } from "./agent-update-card";
+import { DetachAction } from "./detach-action";
 import { DomainsCard } from "./domains-card";
 import { JavaRuntimeCard } from "./java-runtime-card";
 import { MembersCard, MembershipCard } from "./members-card";
@@ -605,10 +606,15 @@ function DeleteAction() {
 }
 
 function DangerZone() {
-	const { can } = usePanel();
-	const canReinstall = can("power");
-	const canDelete = can("delete");
-	if (!(canReinstall || canDelete)) {
+	const { can, server } = usePanel();
+	const account = useAccount();
+	// Alchemy never created an adopted server: it refuses to reinstall or
+	// delete one, and only an operator can detach it (#55).
+	const adopted = server.adopted === true;
+	const canReinstall = !adopted && can("power");
+	const canDelete = !adopted && can("delete");
+	const canDetach = adopted && account.data?.isAdmin === true;
+	if (!(canReinstall || canDelete || canDetach)) {
 		return null;
 	}
 	return (
@@ -619,6 +625,7 @@ function DangerZone() {
 			<CardContent className="grid gap-6 py-4">
 				{canReinstall ? <ReinstallAction /> : null}
 				{canDelete ? <DeleteAction /> : null}
+				{canDetach ? <DetachAction /> : null}
 			</CardContent>
 		</Card>
 	);
