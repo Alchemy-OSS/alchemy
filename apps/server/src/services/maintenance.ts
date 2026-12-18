@@ -20,6 +20,10 @@ import { purgeDueAccountDeletions } from "./account-deletion";
 import { logActivity } from "./activity";
 import { sendOpsEvent } from "./platform-watchdog";
 import { retryPendingTrialUpgrades } from "./trial-upgrade";
+import {
+	deleteStaleUnverifiedAccounts,
+	verificationRequired,
+} from "./unverified-accounts";
 import { findUsers } from "./users";
 import { purgeNotifiedWaitlist } from "./waitlist";
 
@@ -153,6 +157,14 @@ export class MaintenanceLoop {
 						: Promise.resolve([]),
 			],
 			["account purge", () => purgeDueAccountDeletions(deps)],
+			// Unverified accounts that hold nothing go after 48 hours.
+			[
+				"unverified accounts",
+				() =>
+					verificationRequired(deps.email, deps.config.nodeEnv)
+						? deleteStaleUnverifiedAccounts({ polar: deps.billing.polar })
+						: Promise.resolve(0),
+			],
 			["paid trial upgrades", () => retryPendingTrialUpgrades(deps)],
 			// The old owner's billing of a server handed over, when ending it failed.
 			[

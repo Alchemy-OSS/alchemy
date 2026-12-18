@@ -5,6 +5,7 @@ import {
 	PASSKEY_PATHS,
 	PASSWORD_MAX_LENGTH,
 	PASSWORD_MIN_LENGTH,
+	PASSWORD_RESET_PATH,
 	PASSWORD_RESET_TOKEN_TTL_SECONDS,
 	TOTP_DIGITS,
 	TOTP_PERIOD_SECONDS,
@@ -57,9 +58,13 @@ import {
 	type PolarServer,
 } from "./lib/payments";
 import {
+	type CredentialResetContext,
 	emailVerificationConfig,
+	markRepeatSignUp,
+	REPEAT_SIGN_UP_FIELDS,
 	type ResendVerification,
 	repeatSignUpConfig,
+	resetUnprovenCredentials,
 	type VerificationEmail,
 } from "./lib/verification";
 
@@ -129,10 +134,14 @@ export interface AccountAuthEvent {
 	userId: string;
 }
 
-/** A replaced password (`CreateAuthOptions.onPasswordReplaced`). */
+/**
+ * A replaced password (`CreateAuthOptions.onPasswordReplaced`).
+ * `verification`: verifying the address removed a password set before it
+ * was proven (`resetUnprovenCredentials`).
+ */
 export interface PasswordReplacedEvent {
 	userId: string;
-	via: "change_password" | "reset";
+	via: "change_password" | "reset" | "verification";
 }
 
 export interface CreateAuthOptions {
@@ -626,6 +635,8 @@ export function createAuth(
 	const requireTermsConsent = options.requireTermsConsent ?? true;
 	// Set once the instance below exists; a repeat sign-up comes much later.
 	let resendVerification: ResendVerification = () => Promise.resolve();
+	let authContext: () => Promise<CredentialResetContext> = () =>
+		Promise.reject(new Error("auth is not ready"));
 	if (options.nodeEnv === "production" && !sendVerificationEmail) {
 		throw new Error(
 			"Email verification is required in production: configure USESEND_API_KEY (or RESEND_API_KEY) and EMAIL_FROM"
@@ -671,8 +682,10 @@ export function createAuth(
 			enabled: true,
 			maxPasswordLength: PASSWORD_MAX_LENGTH,
 			minPasswordLength: PASSWORD_MIN_LENGTH,
-			...repeatSignUpConfig(sendVerificationEmail, (email, callbackURL) =>
-				resendVerification(email, callbackURL)
+			...repeatSignUpConfig(
+				sendVerificationEmail,
+				(email, callbackURL) => resendVerification(email, callbackURL),
+				async (userId) => markRepeatSignUp(await authContext(), userId)
 			),
 			// v6 U6: the reset link signs every device out.
 			onPasswordReset: async (
@@ -726,7 +739,29 @@ export function createAuth(
 					}
 				: {}),
 		},
-		...emailVerificationConfig(sendVerificationEmail, env.CORS_ORIGIN),
+		...emailVerificationConfig(
+			sendVerificationEmail,
+			env.CORS_ORIGIN,
+			resetUnprovenCredentials({
+				context: () => authContext(),
+				onReset: async (userId, request) => {
+					await revokeResetTokens(database, userId);
+					// API keys and the SFTP password go too.
+					await notifyPasswordReplaced(onPasswordReplaced, {
+						userId,
+						via: "verification",
+					});
+					await emitAccountEvent(onAccountEvent, {
+						metadata: { via: "verification" },
+						type: "account.password_changed",
+						userId,
+						...requestOrigin(request?.headers),
+					});
+				},
+				setPasswordURL: `${env.CORS_ORIGIN}${PASSWORD_RESET_PATH}`,
+				tokenTtlSeconds: PASSWORD_RESET_TOKEN_TTL_SECONDS,
+			})
+		),
 		hooks: { before: consentHook(requireTermsConsent) },
 		plugins: [
 			...polarPlugins(env, options),
@@ -776,11 +811,14 @@ export function createAuth(
 			cookieCache: { enabled: true, maxAge: SESSION_COOKIE_CACHE_SECONDS },
 		},
 		trustedOrigins: trustedOrigins(env, options),
-		user: { additionalFields: USER_CONSENT_FIELDS },
+		user: {
+			additionalFields: { ...USER_CONSENT_FIELDS, ...REPEAT_SIGN_UP_FIELDS },
+		},
 	} satisfies BetterAuthOptions;
 	const auth = betterAuth(config);
 	resendVerification = (email, callbackURL) =>
 		auth.api.sendVerificationEmail({ body: { callbackURL, email } });
+	authContext = async () => (await auth.$context) as CredentialResetContext;
 	return auth;
 }
 
