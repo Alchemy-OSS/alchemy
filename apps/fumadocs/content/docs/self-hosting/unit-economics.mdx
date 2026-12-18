@@ -354,10 +354,14 @@ on `AZURE_PRICES_AS_OF`. Re-read them before you change a plan's Azure size.
 
 While `AZURE_ON_STARTUP_CREDIT` is `true` (the Azure bill is paid from startup
 credit), a price below the gate at list prices prints a **WARNING (Azure, not
-failing)** with every plan, zone and region below it, and the exit code stays as
-the Hetzner check sets it. Set it to `false` when the credit ends, or run the script
+failing)** with the number of prices below it, and the exit code stays as the
+Hetzner check sets it. Set it to `false` when the credit ends, or run the script
 with `--azure-strict`, and those prices fail the check (**FAIL (Azure)**). The
 automatic price watch still reads Hetzner only.
+
+CI logs are public, so the text report does not list Azure costs per plan and
+region. Run the script locally with `--azure-details` for the Azure cost table and
+every plan, zone and region below the gate; `--json` includes them too.
 
 ## Polar meters
 

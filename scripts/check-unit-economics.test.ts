@@ -280,7 +280,15 @@ describe("check-unit-economics", () => {
 	test("Azure costs are checked; below cost warns on startup credit and fails with --azure-strict", async () => {
 		const result = await runUnitEconomics({ argv: ["--snapshot"], env: {} });
 		expect(result.azure.length).toBeGreaterThan(0);
-		expect(result.output).toContain("Azure list prices (");
+		// CI logs are public: no per-plan Azure table without --azure-details.
+		expect(result.output).not.toContain("regions below a floor");
+		expect(result.output).toContain("--azure-details");
+		const detailed = await runUnitEconomics({
+			argv: ["--snapshot", "--azure-details"],
+			env: {},
+		});
+		expect(detailed.output).toContain("regions below a floor");
+		expect(detailed.output.length).toBeGreaterThan(result.output.length);
 		// Issue #4: at Azure list prices today's plans sell below cost; the
 		// servers run on startup credit, so that is a warning, not a failure.
 		expect(result.azureStrict).toBe(false);
@@ -300,6 +308,8 @@ describe("check-unit-economics", () => {
 		expect(json.azure.onStartupCredit).toBe(true);
 		expect(json.azure.violations.length).toBeGreaterThan(0);
 		expect(parseUnitEconomicsArgs(["--azure-strict"]).azureStrict).toBe(true);
+		expect(parseUnitEconomicsArgs(["--azure-details"]).azureDetails).toBe(true);
+		expect(parseUnitEconomicsArgs([]).azureDetails).toBe(false);
 	});
 
 	test("usage errors", async () => {

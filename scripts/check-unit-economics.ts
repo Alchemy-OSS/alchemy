@@ -33,7 +33,9 @@
  * static IP), against the same two floors. While the Azure bill is paid
  * from startup credit (`AZURE_ON_STARTUP_CREDIT`) a price below them is a
  * WARNING that does not change the exit code; `--azure-strict` (or the
- * credit ending) makes it fail like a Hetzner violation.
+ * credit ending) makes it fail like a Hetzner violation. CI logs are
+ * public, so the text report gives only the Azure verdict and count; the
+ * per-plan, per-region table prints with `--azure-details` (or `--json`).
  *
  * Exits 1 when a sellable price in any zone is below its gate; 2 on a usage
  * or API error. Non-sellable (retired) plans are reported but never fail it.
@@ -80,6 +82,8 @@ import {
 import { pricingZoneEconomics } from "../packages/shared/src/price-watch/items";
 
 export interface UnitEconomicsArgs {
+	/** Print the per-plan, per-region Azure table (kept out of public CI logs). */
+	azureDetails: boolean;
 	/** Azure prices below a floor fail the check even on startup credit. */
 	azureStrict: boolean;
 	/** Rate for the monthly caps; null: today's ECB rate (`capRate`). */
@@ -93,7 +97,7 @@ export interface UnitEconomicsArgs {
 }
 
 const USAGE =
-	"Usage: bun scripts/check-unit-economics.ts [--snapshot] [--json] [--azure-strict] [--eur-to-usd <rate>] [--min-margin <fraction>] [--cap-eur-to-usd <rate>] [--cap-margin <fraction>]";
+	"Usage: bun scripts/check-unit-economics.ts [--snapshot] [--json] [--azure-strict] [--azure-details] [--eur-to-usd <rate>] [--min-margin <fraction>] [--cap-eur-to-usd <rate>] [--cap-margin <fraction>]";
 
 const readNumber = (flag: string, value: string | undefined): number => {
 	const number = Number(value);
@@ -113,6 +117,7 @@ const readFraction = (flag: string, value: string | undefined): number => {
 
 export function parseUnitEconomicsArgs(argv: string[]): UnitEconomicsArgs {
 	const args: UnitEconomicsArgs = {
+		azureDetails: false,
 		azureStrict: false,
 		capEurToUsd: null,
 		capMargin: MIN_MONTHLY_CAP_MARGIN,
@@ -129,6 +134,8 @@ export function parseUnitEconomicsArgs(argv: string[]): UnitEconomicsArgs {
 			args.json = true;
 		} else if (flag === "--azure-strict") {
 			args.azureStrict = true;
+		} else if (flag === "--azure-details") {
+			args.azureDetails = true;
 		} else if (flag === "--eur-to-usd") {
 			i += 1;
 			args.eurToUsd = readNumber(flag, argv[i]);
@@ -254,14 +261,18 @@ const capRateText = (
 export const azureVerdict = (
 	below: readonly AzureViolation[],
 	strict: boolean,
-	gate: string
+	gate: string,
+	details = true
 ): string => {
 	if (below.length === 0) {
 		return `Azure OK: every sellable price clears the gate at Azure list prices (${gate}).`;
 	}
 	const head = strict
-		? `FAIL (Azure): ${below.length} price(s) below the gate at Azure list prices (${gate}):`
-		: `WARNING (Azure, not failing): ${below.length} price(s) below the gate at Azure list prices (${gate}). They sell at a loss once the Azure startup credit ends; set AZURE_ON_STARTUP_CREDIT to false in azure-costs.ts then, or run with --azure-strict:`;
+		? `FAIL (Azure): ${below.length} price(s) below the gate at Azure list prices (${gate}).`
+		: `WARNING (Azure, not failing): ${below.length} price(s) below the gate at Azure list prices (${gate}). They sell at a loss once the Azure startup credit ends; set AZURE_ON_STARTUP_CREDIT to false in azure-costs.ts then, or run with --azure-strict.`;
+	if (!details) {
+		return `${head}\n  Which ones: run locally with --azure-details (not printed in public CI logs).`;
+	}
 	return [
 		head,
 		...formatAzureViolations(below).map((line) => `  ${line}`),
@@ -385,9 +396,13 @@ export async function runUnitEconomics(options: {
 						].join("\n")
 					: `OK: every sellable price clears the gate (${gateText(args)}).`,
 				"",
-				azureReport(azure, azureBelow),
-				"",
-				azureVerdict(azureBelow, azureStrict, gateText(args)),
+				...(args.azureDetails ? [azureReport(azure, azureBelow), ""] : []),
+				azureVerdict(
+					azureBelow,
+					azureStrict,
+					gateText(args),
+					args.azureDetails
+				),
 			].join("\n");
 	return {
 		assumptions,
