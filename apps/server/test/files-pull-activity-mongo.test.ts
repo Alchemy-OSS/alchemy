@@ -3,6 +3,10 @@ import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 
 import { REDACTED, urlForLog } from "../src/lib/redact";
+import {
+	migratePulledLinkActivity,
+	scrubPulledLink,
+} from "../src/migrations/pulled-link-activity";
 import { createGameServer, createTestApp, createUser } from "./helpers/app";
 import { FakeAgent } from "./helpers/fake-agent";
 import { registerMongoSuite } from "./helpers/mongo-suite";
@@ -68,4 +72,39 @@ describe("POST /files/pull activity (#70)", () => {
 			});
 		}
 	);
+});
+
+describe("old files.pull rows (#89 L8)", () => {
+	const OLD =
+		"https://alice:hunter2@bucket.example.com/world.zip?X-Amz-Signature=s3cr3t#part";
+
+	test("cuts the link in the message and the metadata", () => {
+		expect(scrubPulledLink(`Downloaded ${OLD} to imports`, OLD)).toEqual({
+			message: "Downloaded https://bucket.example.com/world.zip to imports",
+			url: "https://bucket.example.com/world.zip",
+		});
+	});
+
+	itMongo("the boot migration rewrites rows from before #70 once", async () => {
+		const owner = await createUser("owner");
+		const server = await createGameServer(owner.id);
+		await ActivityLog.create({
+			message: `Downloaded ${OLD} to imports`,
+			metadata: { path: "imports", url: OLD },
+			serverId: server._id,
+			type: "files.pull",
+			userId: owner.id,
+		});
+		expect(await migratePulledLinkActivity()).toBe(1);
+		const entry = await ActivityLog.findOne({ type: "files.pull" }).lean();
+		const stored = JSON.stringify(entry);
+		for (const secret of ["alice", "hunter2", "s3cr3t", "#part"]) {
+			expect(stored).not.toContain(secret);
+		}
+		expect(entry?.metadata).toEqual({
+			path: "imports",
+			url: "https://bucket.example.com/world.zip",
+		});
+		expect(await migratePulledLinkActivity()).toBe(0);
+	});
 });

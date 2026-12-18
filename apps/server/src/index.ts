@@ -16,6 +16,7 @@ import { BUILD_SHA } from "./lib/build-info";
 import { createLogDrains, setActiveLogDrains } from "./lib/log-drains";
 import { createLogger, errorMessage } from "./lib/logger";
 import { standbyFetch } from "./lib/standby";
+import { migratePulledLinkActivity } from "./migrations/pulled-link-activity";
 import { migrateRconPasswords } from "./migrations/rcon-passwords";
 import { migrateJobLogs } from "./migrations/redact-job-logs";
 import { migrateTrialAllowance } from "./migrations/trial-allowance";
@@ -318,6 +319,10 @@ async function startBackground(): Promise<void> {
 	// v3 H7/H8: pre-v3 job logs are redacted before any route serves them.
 	await migrateJobLogs({ secrets: platformSecrets }).catch((error) =>
 		log.error("job log migration failed", { error: errorMessage(error) })
+	);
+	// #89 L8: links of file downloads from before #70 lose login and query.
+	await migratePulledLinkActivity().catch((error) =>
+		log.error("pulled link migration failed", { error: errorMessage(error) })
 	);
 	// v5: pre-v5 trial balances (20 h) are clamped to the 12-hour allowance.
 	await migrateTrialAllowance().catch((error) =>
