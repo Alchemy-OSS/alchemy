@@ -1,4 +1,5 @@
 import { GAME_LIST, type GameDefinition, type GameTier } from "./games";
+import { isCustomGameId } from "./games-custom";
 import { isPassedGame } from "./games-passed";
 
 /**
@@ -38,4 +39,26 @@ export const OFFERED_GAME_LIST: readonly GameDefinition[] =
 /** The game with this id when it is offered in public, else `undefined`. */
 export function getOfferedGame(id: string): GameDefinition | undefined {
 	return OFFERED_GAME_LIST.find((game) => game.id === id);
+}
+
+/**
+ * Whether customers may create a server of the game: an offered game, or
+ * the bring-your-own game (`./games-custom`), which is created but never
+ * listed. The API, real VMs, the shared Firewalls and the deploy wizard
+ * read this; public lists keep reading {@link OFFERED_GAME_LIST}.
+ */
+export function isCreatableGame(id: string): boolean {
+	return isPassedGame(id) || isCustomGameId(id);
+}
+
+/** The games of `games` that customers may create (see {@link isCreatableGame}). */
+export function creatableGames<T extends Pick<GameDefinition, "id">>(
+	games: readonly T[]
+): T[] {
+	return games.filter((game) => isCreatableGame(game.id));
+}
+
+/** The game with this id when customers may create it, else `undefined`. */
+export function getCreatableGame(id: string): GameDefinition | undefined {
+	return GAME_LIST.find((game) => game.id === id && isCreatableGame(game.id));
 }

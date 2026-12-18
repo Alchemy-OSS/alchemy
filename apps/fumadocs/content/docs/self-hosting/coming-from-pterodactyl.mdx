@@ -26,7 +26,7 @@ through Wings. Alchemy gives every game server its own VM, with the agent
 | Databases | Missing. Alchemy has no database feature for game servers. | |
 | Allocations | Partly. Each server has its own VM and address, and the game's ports come from its game template, so there is no port pool to assign from. Up to five extra ports can be opened for plugins. | **Settings → Extra ports**. See [Extra ports](/docs/panel/extra-ports), [Domains](/docs/panel/domains) and [Static IP](/docs/static-ip). |
 | Startup | Yes. Each game's variables, with types, limits and secrets. | **Settings**. See [Startup variables](/docs/panel/startup-variables). |
-| Eggs | No eggs. Games are game templates in `packages/shared`. Customers pick a game, they cannot upload one. Operators can turn a SteamCMD egg into a draft template with the egg importer below. | [Games](/docs/games) |
+| Eggs | Partly. Games are game templates in `packages/shared`. For a game we do not list, customers pick **Bring your own game** when they deploy and import a SteamCMD egg, or give its Steam app id and start command. Operators can turn a SteamCMD egg into a draft template with the egg importer below. | [Bring your own game](/docs/panel/bring-your-own-game), [Games](/docs/games) |
 
 ## Moving a server over
 
@@ -35,6 +35,11 @@ in Alchemy, stop it, and copy the files with [SFTP](/docs/panel/sftp) or the
 [file manager](/docs/panel/files).
 
 ## Turning an egg into a game template
+
+Customers do not need this: **Bring your own game** in the deploy wizard reads an
+egg in the browser and runs it on one server, with the same refusals. See
+[Bring your own game](/docs/panel/bring-your-own-game). The importer below is for
+operators who add a game to the list for everybody.
 
 `scripts/import-egg.ts` reads a Pterodactyl egg (`PTDL_v2` JSON) and writes a
 draft game template of kind `steam`. The mapping is `importEgg` in

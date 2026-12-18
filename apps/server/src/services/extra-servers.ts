@@ -6,7 +6,7 @@ import {
 import {
 	fillGeneratedSecrets,
 	mergeVariables,
-	validateVariables,
+	validateNewVariables,
 } from "@alchemy/db/variables";
 import {
 	type CreateExtraServerInput,
@@ -68,7 +68,7 @@ export async function createExtraServer(
 	if (game.eula && input.acceptEula !== true) {
 		throw eulaRequired(game, 400);
 	}
-	const issues = validateVariables(game, input.variables);
+	const issues = validateNewVariables(game, input.variables);
 	if (issues.length > 0) {
 		throw badRequest("Invalid variables", issues);
 	}

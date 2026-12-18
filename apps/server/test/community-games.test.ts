@@ -142,7 +142,8 @@ describe("games off the passed list", () => {
 			expect(offered.has(id)).toBe(isPassedGame(id));
 		}
 		expect([...offered].sort()).toEqual([...PASSED_GAME_IDS].sort());
-		expect(GAME_LIST.length).toBe(PASSED_GAME_IDS.length + WAITING.length);
+		// Plus the bring-your-own game: created, never listed (custom-game.test.ts).
+		expect(GAME_LIST.length).toBe(PASSED_GAME_IDS.length + WAITING.length + 1);
 	});
 
 	test("the catalog lists the passed games only", () => {

@@ -21,6 +21,11 @@ import {
 	GAME_ID_PATTERN,
 	schemaIssueLines,
 } from "./game-template-schema";
+import {
+	CUSTOM_GAMES,
+	type CustomGameId,
+	CustomGameIdSchema,
+} from "./games-custom";
 import { MORE_GAMES } from "./games-more";
 import { PASSED_GAME_IDS } from "./games-passed";
 import {
@@ -76,10 +81,12 @@ export type CoreGameId = z.infer<typeof CoreGameIdSchema>;
 
 /**
  * A game of the registry: a core game, a game with a start script of its own
- * (`games-scripted.ts`) or a game template (`templates/<id>.json`, listed
- * by the generated `templates/index.ts`).
+ * (`games-scripted.ts`), the bring-your-own game (`games-custom.ts`) or a
+ * game template (`templates/<id>.json`, listed by the generated
+ * `templates/index.ts`).
  * Being in the registry is not being offered: customers see and create
- * only the passed games (`./games-passed`). The API reference lists those
+ * only the passed games (`./games-passed`), and create the bring-your-own
+ * game (`isCreatableGame` of `./game-tier`). The API reference lists those
  * only. A table with one entry per core game is a `Record<CoreGameId, T>`;
  * {@link withTemplateGames} gives every other game its entry.
  */
@@ -87,10 +94,15 @@ export const GameIdSchema = z
 	.enum([
 		...CoreGameIdSchema.options,
 		...ScriptedGameIdSchema.options,
+		...CustomGameIdSchema.options,
 		...GAME_TEMPLATE_IDS,
 	])
 	.meta({ enum: [...PASSED_GAME_IDS] });
-export type GameId = CoreGameId | ScriptedGameId | TemplateGameId;
+export type GameId =
+	| CoreGameId
+	| ScriptedGameId
+	| CustomGameId
+	| TemplateGameId;
 
 /** Whether a game id is one of the core games. */
 export function isCoreGameId(id: string): id is CoreGameId {
@@ -266,6 +278,13 @@ export const GameVariableSchema = z.object({
 		})
 		.optional(),
 	/**
+	 * The value is a whole start command (`./start-command`): split into
+	 * arguments, checked with the launch line rules and written into the env
+	 * `key`, one argument per line, for the runner to `exec`. Only for the
+	 * bring-your-own game (`./games-custom`).
+	 */
+	launchLine: z.boolean().optional(),
+	/**
 	 * The value goes into the launch line of a game with `launchArgs` (every
 	 * variable of such a game has it), so it must fit
 	 * {@link LAUNCH_ARG_VALUE_PATTERN} (checked when the value is set).
@@ -287,6 +306,8 @@ export const GameVariableSchema = z.object({
 	pattern: z.string().optional(),
 	/** Shown when the value does not match `pattern`. */
 	patternMessage: z.string().optional(),
+	/** The server needs a value: empty is refused, also when a server is created. */
+	required: z.boolean().optional(),
 	/**
 	 * v5 B10: while this variable is empty, internet players cannot join
 	 * (CS2 without a GSLT is LAN-only). The wizard, Startup variables tab
@@ -669,6 +690,12 @@ function variableProblems(variable: DefinitionInput["variables"][number]) {
 	}
 	if (variable.launchArg && variable.envValues) {
 		problems.push("a launch argument cannot have envValues");
+	}
+	if (
+		variable.launchLine &&
+		(variable.type !== "string" || variable.launchArg || variable.envValues)
+	) {
+		problems.push("a start command is a string without launchArg or envValues");
 	}
 	if (
 		variable.launchArg &&
@@ -1374,9 +1401,11 @@ export const CORE_GAMES: Record<CoreGameId, GameDefinition> = {
 export const GAMES: Record<GameId, GameDefinition> = {
 	...CORE_GAMES,
 	...SCRIPTED_GAMES,
+	...CUSTOM_GAMES,
 	...(compileTemplateFiles(GAME_TEMPLATE_FILES, GAME_TEMPLATE_CHECKS, [
 		...Object.keys(CORE_GAMES),
 		...Object.keys(SCRIPTED_GAMES),
+		...Object.keys(CUSTOM_GAMES),
 	]) as Record<TemplateGameId, GameDefinition>),
 };
 

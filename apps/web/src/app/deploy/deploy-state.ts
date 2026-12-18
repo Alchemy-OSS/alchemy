@@ -1,7 +1,7 @@
 import type { CreateServerInput } from "@alchemy/shared/api";
 import { CreateServerInputSchema } from "@alchemy/shared/api";
 import { DEFAULT_LOCATION } from "@alchemy/shared/default-location";
-import { getOfferedGame } from "@alchemy/shared/game-tier";
+import { getCreatableGame } from "@alchemy/shared/game-tier";
 import type { GameDefinition, GameId } from "@alchemy/shared/games";
 import { variableValueIssue } from "@alchemy/shared/games-env";
 import {
@@ -18,6 +18,11 @@ import { TRIAL, trialSupportsGame } from "@alchemy/shared/trial";
 
 import { gameEula } from "@/lib/eula";
 import { defaultPlanFor } from "@/lib/plans-view";
+
+import {
+	customVariablesFromUrl,
+	setCustomVariableParams,
+} from "./custom-game-url";
 
 export const DEPLOY_STEPS = ["Game", "Plan", "Region", "Settings"] as const;
 /** id of the current step's heading; focused when the step changes (v3 U7). */
@@ -108,7 +113,7 @@ export function isPlanAllowed(
 		return false;
 	}
 	const plan = getPlan(planId);
-	const game = getOfferedGame(gameId);
+	const game = getCreatableGame(gameId);
 	return Boolean(plan?.sellable && game && planSupportsGame(plan, game));
 }
 
@@ -191,7 +196,7 @@ function issueErrors(
 }
 
 export function buildCreateInput(draft: DeployDraft): BuildResult {
-	const game = draft.gameId ? getOfferedGame(draft.gameId) : undefined;
+	const game = draft.gameId ? getCreatableGame(draft.gameId) : undefined;
 	if (!game) {
 		return { errors: { gameId: "Choose a game" }, ok: false };
 	}
@@ -334,8 +339,8 @@ export function reconcileLocation(
 
 /**
  * Restore the wizard from its search params. Invalid or incompatible values
- * are dropped, and so is a game that is not offered in public (a community
- * game, see `@alchemy/shared/game-tier`); a game without a plan gets its
+ * are dropped, and so is a game customers may not create (a community game
+ * off the passed list, see `@alchemy/shared/game-tier`); a game without a plan gets its
  * recommended plan preselected (v3 U1) but still lands on the plan step so
  * the choice is visible.
  */
@@ -343,7 +348,7 @@ export function initialDeployState(
 	params: Pick<URLSearchParams, "get">,
 	suggest: (game: GameDefinition) => string = suggestName
 ): InitialDeployState {
-	const game = getOfferedGame(params.get("game") ?? "");
+	const game = getCreatableGame(params.get("game") ?? "");
 	const plan = getPlan(params.get("plan") ?? "");
 	const planOk = Boolean(
 		plan?.sellable && (!game || planSupportsGame(plan, game))
@@ -357,7 +362,9 @@ export function initialDeployState(
 		name: urlName || (game ? suggest(game) : ""),
 		planId,
 		staticIp: params.get("staticIp") === "1",
-		variables: game ? defaultVariables(game) : {},
+		variables: game
+			? customVariablesFromUrl(game, defaultVariables(game), params)
+			: {},
 	};
 	// Deep links land on the first step that still needs input (never straight on configure).
 	const firstOpen = Math.min(
@@ -415,6 +422,13 @@ export function deploySearchParams(
 	const name = draft.name.trim();
 	if (nameTouched && name) {
 		params.set("name", name.slice(0, NAME_MAX));
+	}
+	if (draft.gameId) {
+		setCustomVariableParams(
+			params,
+			getCreatableGame(draft.gameId),
+			draft.variables
+		);
 	}
 	params.set("step", String(step + 1));
 	return params;

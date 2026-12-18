@@ -1,0 +1,109 @@
+---
+title: Bring your own game
+description: Run a Steam dedicated server we do not list, with its Steam app id and your own start command, or from a Pterodactyl egg.
+icon: PackagePlus
+---
+
+When the game you want is not in the list, pick **Bring your own game** under the
+games when you deploy. Your server downloads the game's dedicated server from Steam
+and starts it with the command you give. The console, the file manager, SFTP,
+backups, power, schedules and members work as for every other game.
+
+## What it can run
+
+- A **Linux** dedicated server that is on **Steam**.
+- One that downloads **without a Steam account** (an anonymous SteamCMD download).
+  Most dedicated servers do. One that needs you to own the game does not.
+- One that runs from its own files. Your server has no Wine, Java, Mono or .NET
+  of its own, so a server that needs one of them must ship it.
+
+The server runs as a normal user without extra rights, in the same hardened
+container as the games we list.
+
+## Deploy it
+
+1. Open **Deploy**, scroll below the games and pick **Bring your own game**.
+2. Pick a plan. A plan with at least 2 GB of memory is needed; check the game's
+   own requirements.
+3. In **Name and settings**, fill in:
+   - **Steam app id**: the id of the dedicated server, not of the game. For
+     example, the Team Fortress 2 server is `232250`. The [Steam database](https://steamdb.info)
+     lists them.
+   - **Start command**: the program in the server folder and its arguments.
+   Or press **Import a Pterodactyl egg** to fill both from an egg file (see below).
+4. Deploy. The first start downloads the server, which takes from a few minutes
+   to half an hour for large games. Watch it in the [console](/docs/panel/console).
+
+Your typed values stay in the page address, so a reload keeps them.
+
+## The start command
+
+The start command is one line: the program, then its arguments, separated by
+spaces.
+
+```
+./srcds_run -game tf -port {{PORT_game}} +maxplayers 24
+```
+
+- The program starts with `./` and lies in the server folder (or the **Start
+  folder**, below). `bash`, `/bin/sh` and paths with `..` are refused.
+- No shell runs the command, so `;`, `&&`, `|`, `>`, `$` and backquotes are
+  refused. To run a script, give the script itself as the program.
+- An argument cannot hold a space, even in quotes.
+- These are filled in when the server starts:
+
+| Placeholder | Becomes |
+| --- | --- |
+| `{{PORT_game}}` | The game port, `27015` |
+| `{{PORT_query}}` | The query port, `27016` |
+| `{{MEMORY_MB}}` | The memory of the plan, in MB |
+| `{{HEAP_MB}}` | Three quarters of that memory, for a heap setting |
+
+`{{SERVER_PORT}}` and `{{SERVER_MEMORY}}`, as eggs write them, work too.
+
+## The other settings
+
+| Setting | What it does |
+| --- | --- |
+| **Stop signal** | How the server is told to stop. **Terminate** is the default. Pick **Ctrl+C** for a game that saves when it gets Ctrl+C. |
+| **Start folder** | A folder inside the server folder to start in, such as `bin/linux64`. Empty starts in the server folder. |
+| **Virtual display** | Starts a virtual screen for servers that do not start without one, such as many Unity servers. |
+
+Change any of them later in **Settings**, with the **Settings** permission. A
+change applies at the next restart. A beta branch of the server is set in
+[Game updates](/docs/panel/game-updates).
+
+## Ports
+
+The game port is `27015` and the query port `27016`, both UDP. Use
+`{{PORT_game}}` and `{{PORT_query}}` in the start command so the game listens
+there. A game that needs more ports, or TCP, gets them from
+[Extra ports](/docs/panel/extra-ports). Players join with your server's address
+and the game port.
+
+## Import a Pterodactyl egg
+
+**Import a Pterodactyl egg** reads an egg file (`PTDL_v2` JSON, at most 512 KB) in
+your browser. The file is not uploaded. It fills in:
+
+- the Steam app id from the egg's install script;
+- the start command from the egg's start line, with the egg's settings written
+  in with their default values (change them in the start command);
+- the stop signal: Ctrl+C when the egg stops with `^C`, otherwise Terminate.
+
+The egg is refused when its install script does anything but the standard
+SteamCMD download, when it needs a Steam login, when it installs a Windows build,
+or when its start line uses shell syntax. The egg's install script is never run,
+and its config file rules are not used. Check the filled values before you
+deploy: the server checks them again like typed ones.
+
+## Good to know
+
+- A game we do not list has no player list, quick commands or game-specific
+  settings, and a player joining does not wake it.
+- The server shows **Running** when it has been up for five minutes, as we
+  cannot read its own "ready" line. The console shows the real progress.
+- The game updates from Steam every time it starts.
+- A server that stops by itself is started again after a few seconds. When the
+  start command is wrong, the console shows why; fix it in **Settings** and
+  restart.

@@ -1,4 +1,5 @@
 import type { GameVariable } from "@alchemy/shared/games";
+import { variableValueIssue } from "@alchemy/shared/games-env";
 
 import { matchesTokens, searchTokens } from "./settings-sections";
 
@@ -54,6 +55,11 @@ export function variableError(
 	) {
 		return "Pick one of the options";
 	}
+	// A start command and a required value (bring your own game) get the
+	// API's own rules, so a refusal shows before Save.
+	if (variable.launchLine || variable.required) {
+		return variableValueIssue(variable, value);
+	}
 	return null;
 }
 
@@ -71,14 +77,16 @@ export function differsFromDefault(
 	return value !== variable.default;
 }
 
-/** Whether "Reset to default" is offered for a row. */
+/** Whether "Reset to default" is offered for a row (never to an empty required value). */
 export function canResetToDefault(
 	variable: GameVariable,
 	value: string,
 	locked = false
 ): boolean {
 	return (
-		!locked && variable.userEditable && differsFromDefault(variable, value)
+		!(locked || variable.required) &&
+		variable.userEditable &&
+		differsFromDefault(variable, value)
 	);
 }
 

@@ -31,7 +31,8 @@ export const INSTALLER_VARIABLES: readonly string[] = [
 
 const SECRET_NAME = /PASS|TOKEN|SECRET|KEY|RCON/i;
 const NUMBER = /^-?\d+(?:\.\d+)?$/;
-const REGEX_RULE = /^regex:\/(.*)\/([a-z]*)$/s;
+// `[\s\S]` instead of the `s` flag: the web app compiles for ES2017.
+const REGEX_RULE = /^regex:\/([\s\S]*)\/([a-z]*)$/;
 
 export interface DraftVariable {
 	default: string;

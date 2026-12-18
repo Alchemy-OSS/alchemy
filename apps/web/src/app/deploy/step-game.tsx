@@ -1,5 +1,6 @@
 "use client";
 
+import { CUSTOM_STEAM_GAME_ID } from "@alchemy/shared/games-custom";
 import { useCallback, useMemo, useState } from "react";
 
 import { ChoiceCard } from "@/components/choice-card";
@@ -15,7 +16,8 @@ import { StepHeading } from "./deploy-steps";
 /**
  * Step 1 of the deploy wizard: a search box over every game. Typing narrows
  * the cards; Enter picks the first match. The chosen game stays chosen while
- * a search hides its card.
+ * a search hides its card. "Bring your own game" is always shown below the
+ * list: it is in no catalog, so search never finds it.
  */
 export function StepGame({
 	selected,
@@ -27,6 +29,7 @@ export function StepGame({
 	const [query, setQuery] = useState("");
 	const shown = useMemo(() => filterGames(PICKER_GAMES, query), [query]);
 	const chosen = PICKER_GAMES.find((game) => game.id === selected);
+	const ownGame = selected === CUSTOM_STEAM_GAME_ID;
 	const hidden = chosen && !shown.includes(chosen);
 	const onEnter = useCallback(() => {
 		const [first] = shown;
@@ -83,6 +86,27 @@ export function StepGame({
 			) : (
 				<NoGameMatch onClear={onClear} />
 			)}
+			<p className="mt-6 mb-2 text-[13px] text-muted-foreground">Not listed?</p>
+			<div className="grid gap-2 sm:grid-cols-2">
+				<ChoiceCard
+					checked={ownGame}
+					name="game"
+					onSelect={onSelect}
+					value={CUSTOM_STEAM_GAME_ID}
+				>
+					<p className="flex items-center gap-2 font-medium text-sm">
+						<GameIcon
+							className="size-6 shrink-0 text-muted-foreground"
+							gameId={CUSTOM_STEAM_GAME_ID}
+						/>
+						Bring your own game
+					</p>
+					<p className="mt-1 text-[13px] text-muted-foreground">
+						Any Linux server on Steam, with your start command or a Pterodactyl
+						egg
+					</p>
+				</ChoiceCard>
+			</div>
 		</fieldset>
 	);
 }

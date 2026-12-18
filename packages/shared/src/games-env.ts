@@ -6,6 +6,7 @@ import {
 	isLaunchArgValue,
 	LAUNCH_ARG_VALUE_MESSAGE,
 } from "./games";
+import { splitStartCommand, startCommandIssue } from "./start-command";
 
 /**
  * The values of a game's startup variables and the env of its container:
@@ -14,6 +15,9 @@ import {
  * agent passes to the container (for a game of the steam runner, the launch
  * line in `LAUNCH_ARGS_ENV`).
  */
+
+/** Shown for an empty value of a `required` variable. */
+export const REQUIRED_VALUE_MESSAGE = "Required";
 
 /** Longest startup variable value the API accepts. */
 export const VARIABLE_VALUE_MAX_CHARS = 1024;
@@ -63,8 +67,10 @@ function typedValueIssue(variable: GameVariable, value: string): string | null {
  * place the value rules of the catalog live: single line, length, type
  * (number, boolean, enum), `integer` / `min` / `max`, `minLength`,
  * `pattern` and, for a `launchArg` or `launchValue` variable,
- * `LAUNCH_ARG_VALUE_PATTERN` of `./games`.
- * An empty value is always fine (it resets the variable to its default).
+ * `LAUNCH_ARG_VALUE_PATTERN` of `./games`, and for a `launchLine` variable
+ * the start command rules of `./start-command`.
+ * An empty value is fine (it resets the variable to its default) unless
+ * the variable is `required`.
  * The API (`validateVariables` in `@alchemy/db/variables`) and the deploy
  * wizard both call it; masked secrets, read-only variables and weak
  * generated secrets are the caller's business.
@@ -80,7 +86,10 @@ export function variableValueIssue(
 		return "Must be a single line";
 	}
 	if (value === "") {
-		return null;
+		return variable.required ? REQUIRED_VALUE_MESSAGE : null;
+	}
+	if (variable.launchLine) {
+		return startCommandIssue(value);
 	}
 	const typed = typedValueIssue(variable, value);
 	if (typed) {
@@ -190,6 +199,10 @@ export function resolveGameEnv(
 			addLaunchArg(launchArgs, game, variable, value);
 			continue;
 		}
+		if (variable.launchLine) {
+			env[variable.key] = startCommandEnv(game, variable, value);
+			continue;
+		}
 		const mapped = envValueOf(variable, value);
 		if (mapped !== "" || variable.forceEmpty) {
 			env[variable.key] = mapped;
@@ -209,6 +222,27 @@ export function resolveGameEnv(
 			expandEnvTemplates(game, ctx.memoryMb, v),
 		])
 	);
+}
+
+/**
+ * The env value of a start command (`launchLine`): its arguments, one per
+ * line. A command the rules refuse throws a {@link LaunchArgumentError}
+ * (it was checked when it was set; this keeps a bad stored value from
+ * ever reaching the runner).
+ */
+function startCommandEnv(
+	game: GameDefinition,
+	variable: GameVariable,
+	value: string
+): string {
+	if (value === "") {
+		return "";
+	}
+	const split = splitStartCommand(value);
+	if (!split.ok) {
+		throw new LaunchArgumentError(game.id, variable.key);
+	}
+	return split.args.join(LAUNCH_ARGS_SEPARATOR);
 }
 
 /**

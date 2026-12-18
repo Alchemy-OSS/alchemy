@@ -65,6 +65,13 @@ export const STEAM_UPDATE_PROFILES: Readonly<
 		validate: "once",
 		validateEnv: { env: "STEAMAPPVALIDATE", off: "0", on: "1" },
 	},
+	// The bring-your-own game (games-custom.ts), steam runner entrypoint.sh:
+	// `app_update <id> -beta "$ALCHEMY_STEAM_BETA"` on every start,
+	// validate only on the first install.
+	"custom-steam": {
+		beta: { env: "ALCHEMY_STEAM_BETA", kind: "name", publicName: "public" },
+		validate: "none",
+	},
 	// ceifa/garrysmod:debian-post install.sh: `app_update 4020 validate` on
 	// every start.
 	gmod: { validate: "always" },

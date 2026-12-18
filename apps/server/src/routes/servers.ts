@@ -7,6 +7,7 @@ import {
 import {
 	fillGeneratedSecrets,
 	mergeVariables,
+	validateNewVariables,
 	validateVariables,
 } from "@alchemy/db/variables";
 import {
@@ -806,7 +807,7 @@ export function resolveCreateInput(
 			throw addonPlanTypeUnavailable();
 		}
 	}
-	const issues = validateVariables(game, input.variables);
+	const issues = validateNewVariables(game, input.variables);
 	if (issues.length > 0) {
 		throw badRequest("Invalid variables", issues);
 	}

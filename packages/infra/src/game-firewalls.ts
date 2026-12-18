@@ -14,7 +14,7 @@
  * Hetzner's Firewall limit (50) is account-wide, not per project: the
  * platform project's Control and waker Firewalls count against it too.
  */
-import { offeredGames } from "@alchemy/shared/game-tier";
+import { creatableGames } from "@alchemy/shared/game-tier";
 import type { GameDefinition, GameId } from "@alchemy/shared/games";
 import { GAME_LIST, GameIdSchema } from "@alchemy/shared/games";
 import { PASSED_GAME_IDS } from "@alchemy/shared/games-passed";
@@ -44,13 +44,14 @@ export const gameFirewallResourceId = (gameId: GameId): string =>
 
 /**
  * The games that get a shared Firewall: every game that may run on a real
- * VM, so the games of the passed list (`@alchemy/shared/games-passed`).
- * The others are left out: they do not run on real VMs until their boot
+ * VM, so the games of the passed list (`@alchemy/shared/games-passed`) and
+ * "bring your own game" (its ports match a passed game's, so it shares that
+ * game's Firewall and adds none). The others are left out: they do not run on real VMs until their boot
  * test passes, and every Firewall takes one of Hetzner's 50.
  */
 export const sharedFirewallGames = (
 	games: readonly GameDefinition[] = GAME_LIST
-): GameDefinition[] => offeredGames(games);
+): GameDefinition[] => creatableGames(games);
 
 /**
  * The port set of a game's shared Firewall: its public ports as sorted

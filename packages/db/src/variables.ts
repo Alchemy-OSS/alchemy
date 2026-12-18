@@ -9,6 +9,7 @@ import {
 	launchSafeSecret,
 } from "@alchemy/shared/games";
 import {
+	REQUIRED_VALUE_MESSAGE,
 	VARIABLE_VALUE_MAX_CHARS,
 	variableValueIssue,
 } from "@alchemy/shared/games-env";
@@ -100,7 +101,8 @@ function checkValue(def: GameVariable, value: string): string | null {
 		return "Must be a single line";
 	}
 	if (value === "") {
-		return null;
+		// An empty value resets to the default, which a required one lacks.
+		return def.required ? REQUIRED_VALUE_MESSAGE : null;
 	}
 	if (def.generate && isWeakSecret(value)) {
 		// v3 H1: "changeme" is the public image default anyone can guess.
@@ -122,6 +124,23 @@ export function validateVariables(
 		const message = def ? checkValue(def, value) : "Unknown variable";
 		if (message) {
 			issues.push({ key, message });
+		}
+	}
+	return issues;
+}
+
+/**
+ * {@link validateVariables} for a new server: every `required` variable of
+ * the game (the start command of "bring your own game") must also be given.
+ */
+export function validateNewVariables(
+	game: GameDefinition,
+	vars: Record<string, string>
+): VariableIssue[] {
+	const issues = validateVariables(game, vars);
+	for (const def of game.variables) {
+		if (def.required && !(def.key in vars) && !def.default) {
+			issues.push({ key: def.key, message: REQUIRED_VALUE_MESSAGE });
 		}
 	}
 	return issues;

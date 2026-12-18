@@ -65,6 +65,7 @@ import {
 } from "@/lib/static-ip";
 import { useLivePrices, usePlansOnSale } from "@/lib/use-billing";
 
+import { CustomGameImport } from "./custom-game-import";
 import { STEP_HEADING_ID } from "./deploy-state";
 
 export function StepHeading({
@@ -386,6 +387,7 @@ export function StepConfigure({
 				game={game}
 				values={variables}
 			/>
+			<CustomGameImport game={game} onVariableChange={onVariableChange} />
 			<div className="grid gap-5 sm:grid-cols-2">
 				{withoutJavaCardVariables(game.variables)
 					.filter((v) => v.userEditable)

@@ -3,8 +3,8 @@ import {
 	gameVisibleToClient,
 } from "@alchemy/shared/api";
 import { isPlaceholderImage } from "@alchemy/shared/game-template-runner";
+import { isCreatableGame } from "@alchemy/shared/game-tier";
 import { type GameDefinition, getGame } from "@alchemy/shared/games";
-import { isPassedGame } from "@alchemy/shared/games-passed";
 
 import { currentClientCapabilities } from "./client-capabilities";
 import { ApiHttpError, conflict, notFound } from "./errors";
@@ -69,7 +69,7 @@ export function assertServerVisible(
 }
 
 // ---------------------------------------------------------------------------
-// The passed list: which games take new servers and run on real VMs
+// Which games take new servers and run on real VMs
 // ---------------------------------------------------------------------------
 
 /** Error code of a new server for a game that is not offered. */
@@ -77,14 +77,14 @@ export const GAME_NOT_OFFERED = "game_not_offered";
 
 /**
  * The game of a new server (create, extra server, complimentary server).
- * A game the registry knows but the passed list (`@alchemy/shared/games-passed`)
- * lacks, such as a template game whose boot test has not passed yet, is
- * refused with 400 `game_not_offered`. An unknown id gives `undefined`, so
+ * A game the registry knows that customers may not create (neither on the
+ * passed list of `@alchemy/shared/games-passed` nor "bring your own game"),
+ * such as a template game whose boot test has not passed yet, is refused with 400 `game_not_offered`. An unknown id gives `undefined`, so
  * the caller answers as before.
  */
 export function gameForNewServer(gameId: string): GameDefinition | undefined {
 	const game = getGame(gameId);
-	if (game && !isPassedGame(game.id)) {
+	if (game && !isCreatableGame(game.id)) {
 		throw new ApiHttpError(
 			400,
 			GAME_NOT_OFFERED,
@@ -102,7 +102,8 @@ export const SIMULATED_STACK_DRIVER = "local";
  * driver `driver` (`ProvisionDriver.name`), or null when it may.
  *
  * Every driver but the simulated stack's starts real VMs. They run only the
- * games of the passed list, and never a game whose image is still the
+ * games customers may create (the passed list and "bring your own game"),
+ * and never a game whose image is still the
  * placeholder of the runner image (there is nothing to pull). An unknown
  * game id is not this rule's business (null).
  */
@@ -111,7 +112,7 @@ export function realVmRefusal(gameId: string, driver: string): string | null {
 	if (!game || driver === SIMULATED_STACK_DRIVER) {
 		return null;
 	}
-	if (!isPassedGame(game.id)) {
+	if (!isCreatableGame(game.id)) {
 		return `${game.name} is not offered yet, so it does not run on real VMs.`;
 	}
 	if (isPlaceholderImage(game.image)) {
