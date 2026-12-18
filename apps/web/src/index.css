@@ -16,9 +16,18 @@
 	}
 	/* Keep focused / scrolled-to elements clear of sticky bars (WCAG 2.4.11):
 	   the 64px header, or on server panel pages (no header: sidebar / phone
-	   bar instead) the sticky PanelNav (45px) alone. */
+	   bar instead) the sticky PanelNav (45px) alone. Exactly the header's
+	   height: Next takes a page whose top sits higher than this as
+	   scrolled away and scrolls each of its sections into view after a
+	   page change, which left game pages at "Other games" (#63). */
 	html {
-		scroll-padding-top: 4.5rem;
+		scroll-padding-top: 4rem;
+	}
+	/* Below md the header is gone (the icon bar sits at the bottom). */
+	@media (width < 48rem) {
+		html {
+			scroll-padding-top: 0;
+		}
 	}
 	html:has([data-panel-nav]) {
 		scroll-padding-top: 3.5rem;

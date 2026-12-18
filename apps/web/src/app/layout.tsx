@@ -88,8 +88,16 @@ export default async function RootLayout({
 	if (API_ORIGIN) {
 		preconnect(API_ORIGIN, { crossOrigin: "use-credentials" });
 	}
+	// data-scroll-behavior="smooth": Next turns the page's smooth scrolling
+	// off while it moves to a new page, so a page change lands at the top
+	// instead of racing smooth scrolls down the page (#63).
 	return (
-		<html lang="en" style={brandThemeStyle(BRAND)} suppressHydrationWarning>
+		<html
+			data-scroll-behavior="smooth"
+			lang="en"
+			style={brandThemeStyle(BRAND)}
+			suppressHydrationWarning
+		>
 			<head>
 				{LOAD_PLAUSIBLE ? (
 					<Script
