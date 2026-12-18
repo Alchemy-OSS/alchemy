@@ -17,7 +17,7 @@ export interface PolarCustomerUser {
 
 type PolarCustomers = Pick<
 	PolarClient["customers"],
-	"create" | "getExternal" | "list"
+	"create" | "get" | "getExternal" | "list"
 >;
 
 function isNotFound(error: unknown): boolean {
@@ -29,6 +29,22 @@ function isNotFound(error: unknown): boolean {
 		statusCode?: unknown;
 	};
 	return statusCode === 404 || code === "ResourceNotFound";
+}
+
+/** Whether the Polar customer with this id still exists (not deleted). */
+async function customerExists(
+	customers: PolarCustomers,
+	id: string
+): Promise<boolean> {
+	try {
+		const customer = await customers.get({ id });
+		return !(customer as { deletedAt?: unknown }).deletedAt;
+	} catch (error) {
+		if (isNotFound(error)) {
+			return false;
+		}
+		throw error;
+	}
 }
 
 /**
@@ -62,18 +78,20 @@ export function polarCustomerLinker(
 		}
 		const store = links();
 		const shared = await store.customerIdOf(user.id);
-		const { result } = await customers.list({ email: user.email });
-		const [existing] = result.items;
 		if (shared) {
-			if (existing?.id === shared) {
+			// #89 M6: the link holds while its customer exists, also after an
+			// email change: the account's subscriptions and renewals stay on
+			// it. Only a customer that is gone is unlinked.
+			if (await customerExists(customers, shared)) {
 				return;
 			}
-			// The account's email changed, or the customer is gone.
 			await store.unlink(user.id);
 			log.info("shared polar customer unlinked from account", {
 				userId: user.id,
 			});
 		}
+		const { result } = await customers.list({ email: user.email });
+		const [existing] = result.items;
 		if (!existing) {
 			await customers.create({
 				email: user.email,

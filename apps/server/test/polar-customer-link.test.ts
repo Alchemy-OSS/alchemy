@@ -27,6 +27,10 @@ function fakeCustomers(initial: FakeCustomer[] = []) {
 			rows.push(row);
 			return Promise.resolve(row);
 		},
+		get: (req: { id: string }) => {
+			const row = rows.find((r) => r.id === req.id);
+			return row ? Promise.resolve(row) : Promise.reject(notFound);
+		},
 		getExternal: (req: { externalId: string }) => {
 			calls.getExternal += 1;
 			const row = rows.find((r) => r.externalId === req.externalId);
@@ -153,7 +157,7 @@ describe("polarCustomerLinker", () => {
 		expect(fake.calls.create + fake.calls.update).toBe(0);
 	});
 
-	test("a changed email drops the old shared customer and gets its own", async () => {
+	test("a changed email keeps the shared customer its subscriptions sit on (#89 M6)", async () => {
 		const fake = fakeCustomers([
 			{
 				email: "old@example.com",
@@ -163,11 +167,19 @@ describe("polarCustomerLinker", () => {
 		]);
 		const links = fakeLinks({ u1: "p1" });
 		await polarCustomerLinker(fake.customers, links)(user);
+		expect(links.rows.get("u1")).toBe("p1");
+		expect(fake.calls.create + fake.calls.update).toBe(0);
+	});
+
+	test("a shared customer that is gone is unlinked and replaced by the account's own", async () => {
+		const fake = fakeCustomers();
+		const links = fakeLinks({ u1: "p-gone" });
+		await polarCustomerLinker(fake.customers, links)(user);
 		expect(links.rows.size).toBe(0);
-		expect(fake.rows[1]).toEqual({
+		expect(fake.rows[0]).toEqual({
 			email: "a@example.com",
 			externalId: "u1",
-			id: "c2",
+			id: "c1",
 		});
 	});
 
