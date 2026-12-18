@@ -15,6 +15,7 @@ import { ENV } from "./env.server";
 import { BUILD_SHA } from "./lib/build-info";
 import { createLogDrains, setActiveLogDrains } from "./lib/log-drains";
 import { createLogger, errorMessage } from "./lib/logger";
+import { standbyFetch } from "./lib/standby";
 import { migrateRconPasswords } from "./migrations/rcon-passwords";
 import { migrateJobLogs } from "./migrations/redact-job-logs";
 import { migrateTrialAllowance } from "./migrations/trial-allowance";
@@ -271,97 +272,111 @@ runtimeState.loops = {
 	...(usage ? { usage } : {}),
 };
 
-deps.hub.start();
-// v3 H11: bill the restart gap at the persisted state before agents or
-// HTTP can change any status, then meter on the interval.
-await usage
-	?.settle()
-	.catch((error) =>
-		log.error("usage settle failed", { error: errorMessage(error) })
-	);
-usage?.start();
-// #35: before any job or schedule runs, stop the servers nobody pays for
-// (created while billing was off).
-await stopUnpaidServers(deps).catch((error) =>
-	log.error("stopping unpaid servers failed", { error: errorMessage(error) })
-);
-// Credits wallet: settled charges go to Polar's credits meter (only with a Polar credits port).
-deps.credits.outbox?.start();
-deps.scheduler.start();
-deps.notifier?.start();
-// v4 loops: trial metering, metrics flush, domain verifier, rollouts, backup sweep.
-deps.trial.start();
-deps.metrics.start();
-if (config.dnsZone) {
-	deps.domains.start();
-}
-deps.fleet.start();
-deps.offsite.start();
-// v5: capacity alerts, account purges, retired-plan notices, waitlist retention.
-maintenance.start();
-const stopMachineChecks = startMachineChecks({ ...deps, driver });
-// v3 H1: before the HTTP server listens (no agent can say hello with a
-// weak RCON password); connected agents get the config on their next ready.
-await migrateRconPasswords({
-	hub: deps.hub,
-	secret: config.runtimeSecret,
-	store: deps.store,
-}).catch((error) =>
-	log.error("rcon password migration failed", { error: errorMessage(error) })
-);
-// v3 H7/H8: pre-v3 job logs are redacted before any route serves them.
-await migrateJobLogs({ secrets: platformSecrets }).catch((error) =>
-	log.error("job log migration failed", { error: errorMessage(error) })
-);
-// v5: pre-v5 trial balances (20 h) are clamped to the 12-hour allowance.
-await migrateTrialAllowance().catch((error) =>
-	log.error("trial allowance migration failed", { error: errorMessage(error) })
-);
-// v4 F5: deleted servers no longer hold vanity labels or custom domains.
-await releaseDeletedServerNames().catch((error) =>
-	log.error("releasing names of deleted servers failed", {
-		error: errorMessage(error),
-	})
-);
-// The live price book and sale pauses before the HTTP server serves a
-// price; then the price watch (startup run, every 6 hours, follow-ups).
-await deps.priceWatch?.refresh().catch((error) =>
-	log.error("price book load failed; seed prices in use", {
-		error: errorMessage(error),
-	})
-);
-// Open locations (OPEN_PRICE_ZONES, the Polar zone products and meters)
-// before the HTTP server answers; on a failure only Europe stays open.
-await refreshOpenLocations(config).catch((error) =>
-	log.error("open locations refresh failed; only Europe is open", {
-		error: errorMessage(error),
-	})
-);
-deps.priceWatch?.start();
-watchdog.start();
-// The worker starts after the HTTP server is listening (local agents dial back immediately).
-setTimeout(() => {
-	worker
-		.start()
+// #67: a release standby (API_STANDBY=1) only answers HTTP while the main
+// API restarts: no agents, jobs, loops, migrations or provisioner.
+const standby = process.env.API_STANDBY === "1";
+let stopMachineChecks: () => void = () => undefined;
+async function startBackground(): Promise<void> {
+	deps.hub.start();
+	// v3 H11: bill the restart gap at the persisted state before agents or
+	// HTTP can change any status, then meter on the interval.
+	await usage
+		?.settle()
 		.catch((error) =>
-			log.error("provisioner failed to start", { error: errorMessage(error) })
+			log.error("usage settle failed", { error: errorMessage(error) })
 		);
-}, 250);
-// Ryu nodes a stopped process left mid-operation (internal node API), and
-// the minute sweep of node deadlines and stale steps.
-deps.nodes?.startSweeper();
-deps.nodes
-	?.resume()
-	.then((count) => {
-		if (count > 0) {
-			log.info("nodes picked up at boot", { count });
-		}
-	})
-	.catch((error) =>
-		log.error("node resume failed", { error: errorMessage(error) })
+	usage?.start();
+	// #35: before any job or schedule runs, stop the servers nobody pays for
+	// (created while billing was off).
+	await stopUnpaidServers(deps).catch((error) =>
+		log.error("stopping unpaid servers failed", { error: errorMessage(error) })
 	);
+	// Credits wallet: settled charges go to Polar's credits meter (only with a Polar credits port).
+	deps.credits.outbox?.start();
+	deps.scheduler.start();
+	deps.notifier?.start();
+	// v4 loops: trial metering, metrics flush, domain verifier, rollouts, backup sweep.
+	deps.trial.start();
+	deps.metrics.start();
+	if (config.dnsZone) {
+		deps.domains.start();
+	}
+	deps.fleet.start();
+	deps.offsite.start();
+	// v5: capacity alerts, account purges, retired-plan notices, waitlist retention.
+	maintenance.start();
+	stopMachineChecks = startMachineChecks({ ...deps, driver });
+	// v3 H1: before the HTTP server listens (no agent can say hello with a
+	// weak RCON password); connected agents get the config on their next ready.
+	await migrateRconPasswords({
+		hub: deps.hub,
+		secret: config.runtimeSecret,
+		store: deps.store,
+	}).catch((error) =>
+		log.error("rcon password migration failed", { error: errorMessage(error) })
+	);
+	// v3 H7/H8: pre-v3 job logs are redacted before any route serves them.
+	await migrateJobLogs({ secrets: platformSecrets }).catch((error) =>
+		log.error("job log migration failed", { error: errorMessage(error) })
+	);
+	// v5: pre-v5 trial balances (20 h) are clamped to the 12-hour allowance.
+	await migrateTrialAllowance().catch((error) =>
+		log.error("trial allowance migration failed", {
+			error: errorMessage(error),
+		})
+	);
+	// v4 F5: deleted servers no longer hold vanity labels or custom domains.
+	await releaseDeletedServerNames().catch((error) =>
+		log.error("releasing names of deleted servers failed", {
+			error: errorMessage(error),
+		})
+	);
+	// The live price book and sale pauses before the HTTP server serves a
+	// price; then the price watch (startup run, every 6 hours, follow-ups).
+	await deps.priceWatch?.refresh().catch((error) =>
+		log.error("price book load failed; seed prices in use", {
+			error: errorMessage(error),
+		})
+	);
+	// Open locations (OPEN_PRICE_ZONES, the Polar zone products and meters)
+	// before the HTTP server answers; on a failure only Europe stays open.
+	await refreshOpenLocations(config).catch((error) =>
+		log.error("open locations refresh failed; only Europe is open", {
+			error: errorMessage(error),
+		})
+	);
+	deps.priceWatch?.start();
+	watchdog.start();
+	// The worker starts after the HTTP server is listening (local agents dial back immediately).
+	setTimeout(() => {
+		worker
+			.start()
+			.catch((error) =>
+				log.error("provisioner failed to start", { error: errorMessage(error) })
+			);
+	}, 250);
+	// Ryu nodes a stopped process left mid-operation (internal node API), and
+	// the minute sweep of node deadlines and stale steps.
+	deps.nodes?.startSweeper();
+	deps.nodes
+		?.resume()
+		.then((count) => {
+			if (count > 0) {
+				log.info("nodes picked up at boot", { count });
+			}
+		})
+		.catch((error) =>
+			log.error("node resume failed", { error: errorMessage(error) })
+		);
+}
+if (standby) {
+	await refreshOpenLocations(config).catch(() => undefined);
+	await deps.priceWatch?.refresh().catch(() => undefined);
+} else {
+	await startBackground();
+}
 
-log.info("control plane ready", {
+log.info(standby ? "control plane standby ready" : "control plane ready", {
 	billing: config.billingMode,
 	driver: driver.name,
 	port: config.port,
@@ -433,7 +448,7 @@ if (platformDriver instanceof LocalDriver) {
 }
 
 export default {
-	fetch: app.fetch,
+	fetch: standby ? standbyFetch(app.fetch) : app.fetch,
 	idleTimeout: 120,
 	// Uploads up to 2 GiB per request (+ multipart framing).
 	maxRequestBodySize: MAX_UPLOAD_BYTES + 8 * 1024 * 1024,
