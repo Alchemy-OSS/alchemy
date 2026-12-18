@@ -77,6 +77,7 @@ import { StepGame } from "./step-game";
 import { StepRegion } from "./step-region";
 import { Stepper, stepForErrors, stepValues } from "./stepper";
 import { TrialChecks } from "./trial-checks";
+import { useFollowSourceRegion } from "./use-follow-source-region";
 import { useOpenLocation } from "./use-open-location";
 
 const FORM_ID = "deploy-wizard-form";
@@ -192,6 +193,7 @@ export function DeployWizard() {
 	const [initial] = useState(() => initialDeployState(searchParams));
 	const [draft, setDraft] = useState<DeployDraft>(initial.draft);
 	useOpenLocation(setDraft, searchParams.get("location"));
+	useFollowSourceRegion(draft, setDraft);
 	const [step, setStep] = useState<DeployStep>(initial.step);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	// A user-typed name is kept when switching games; auto-suggestions are replaced.
