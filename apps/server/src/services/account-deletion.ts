@@ -4,6 +4,7 @@ import {
 	AccountDeletion,
 	type AccountDeletionFields,
 } from "@alchemy/db/models/account-deletion.model";
+import { ClientError } from "@alchemy/db/models/client-error.model";
 import {
 	GameServer,
 	type GameServerDoc,
@@ -245,6 +246,7 @@ async function removeAccountAccess(
 		deps.bus.publishAccess(membership.serverId.toString(), user.id, null);
 	}
 	await Promise.all([
+		ClientError.deleteMany({ userId: user.id }).exec(),
 		ServerInvite.deleteMany({
 			$or: [{ invitedBy: user.id }, { email: user.email.toLowerCase() }],
 			status: "pending",

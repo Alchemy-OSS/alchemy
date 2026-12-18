@@ -1,3 +1,4 @@
+import { ClientError } from "@alchemy/db/models/client-error.model";
 import {
 	CLIENT_ERROR_MAX_BYTES,
 	ClientErrorReportSchema,
@@ -9,6 +10,7 @@ import {
 	stripUrlQuery,
 } from "@alchemy/shared/tracing";
 import { Hono } from "hono";
+import mongoose from "mongoose";
 
 import { clientIp, rateLimitKey } from "../lib/client-ip";
 import { badRequest, tooManyRequests } from "../lib/errors";
@@ -21,6 +23,46 @@ const log = createLogger("client");
 
 /** Reports one address may send: a burst of 20, then 20 a minute. */
 const REPORTS_PER_MINUTE = 20;
+
+/** Longest stack kept in the database; the log line keeps the whole one. */
+const STORED_STACK_CHARS = 4000;
+
+interface StoredReport {
+	apiRequestId?: string;
+	apiStatus?: number;
+	build?: string;
+	errorId: string;
+	kind: string;
+	message?: string;
+	page?: string;
+	stack?: string;
+	userAgent?: string;
+	userId: string;
+}
+
+/**
+ * #98: keep a signed-in person's error report in `client_errors` (30-day
+ * TTL), so the id on their error screen can be looked up after a release
+ * replaced the API container and its logs. Skipped without a database
+ * connection; a failed write only logs.
+ */
+export async function storeClientError(report: StoredReport): Promise<void> {
+	if (mongoose.connection.readyState !== mongoose.ConnectionStates.connected) {
+		return;
+	}
+	try {
+		await ClientError.create({
+			...report,
+			at: new Date(),
+			stack: report.stack?.slice(0, STORED_STACK_CHARS),
+		});
+	} catch (error) {
+		log.warn("client error not stored", {
+			error: error instanceof Error ? error.message : String(error),
+			errorId: report.errorId,
+		});
+	}
+}
 
 /** A page address for the logs: no query, hash or token segment. */
 export function pageForLog(url: string | undefined): string | undefined {
@@ -89,6 +131,7 @@ export function createClientErrorRoutes(_deps: AppDeps) {
 			log.info("client page not found", fields);
 		} else if (fields.userId) {
 			log.error("client error", fields);
+			await storeClientError({ ...fields, userId: fields.userId });
 		} else {
 			log.warn("client error (signed out)", fields);
 		}
