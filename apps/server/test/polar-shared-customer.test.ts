@@ -145,7 +145,7 @@ describe("an email that is already a customer of another product (#53)", () => {
 		expect(calls).toEqual(["state:p1", "session:p1"]);
 	});
 
-	test("sign-up never moves another product's customer to the new account", async () => {
+	test("sign-up never changes the account id of an existing customer (#53, #89 M7)", async () => {
 		const rows = [
 			{ externalId: "other-product-account", id: "p1" },
 			{ externalId: null as string | null, id: "p2" },
@@ -183,7 +183,7 @@ describe("an email that is already a customer of another product (#53)", () => {
 		});
 		expect(rows.map((row) => row.externalId)).toEqual([
 			"other-product-account",
-			"u2",
+			null,
 		]);
 	});
 });

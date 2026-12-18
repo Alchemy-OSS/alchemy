@@ -48,11 +48,13 @@ type CustomerUpdate = Parameters<PolarClient["customers"]["update"]>;
  * #53: Alchemy shares its Polar organization with other A Major products,
  * and Polar keeps one customer per email there, holding one external
  * (account) id. The Polar plugin's sign-up hook writes the new account's id
- * onto any customer with the same email, even one another product's account
- * id already holds, which would take the customer away from that product.
- * With this, the client keeps an external id that is already set; the
- * account then pays through that customer by its Polar id
- * (`apps/server/src/billing/polar-shared-customer.ts`).
+ * onto any customer with the same email, before the address is verified.
+ * That took another product's customer away from it (#53), and stamped an
+ * unverified account onto a customer made outside any account, which
+ * deleting that account then deleted (#89 M7). With this, the client never
+ * changes the external id of an existing customer: it creates its own when
+ * there is none, and once the email is verified the account pays through an
+ * existing one by its Polar id (`apps/server/src/billing/polar-customer-link.ts`).
  */
 export function keepOwnedExternalIds<
 	T extends { customers: Pick<PolarClient["customers"], "get" | "update"> },
@@ -64,7 +66,7 @@ export function keepOwnedExternalIds<
 		const { externalId } = request.customerUpdate;
 		if (externalId) {
 			const current = await customers.get({ id: request.id });
-			if (current.externalId && current.externalId !== externalId) {
+			if (current.externalId !== externalId) {
 				return current;
 			}
 		}

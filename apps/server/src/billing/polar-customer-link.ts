@@ -17,7 +17,7 @@ export interface PolarCustomerUser {
 
 type PolarCustomers = Pick<
 	PolarClient["customers"],
-	"create" | "getExternal" | "list" | "update"
+	"create" | "getExternal" | "list"
 >;
 
 function isNotFound(error: unknown): boolean {
@@ -35,11 +35,12 @@ function isNotFound(error: unknown): boolean {
  * The Billing card and portal (`/api/auth/customer/*`) find the Polar
  * customer by the account id. Sign-up creates it, but accounts made before
  * billing moved to Polar production have none there, so Polar answers
- * "Not found" and the card shows an error. This links an existing Polar
- * customer with the account's verified email (when it has no account id yet),
- * or creates one, the same way sign-up does. A customer whose account id
- * belongs to another A Major product (#53) is never moved: the account pays
- * through it by its Polar id instead (`links`, see `./polar-shared-customer`).
+ * "Not found" and the card shows an error. This creates one, the same way
+ * sign-up does, or, when a customer with the account's verified email
+ * already exists (another A Major product's, #53, or one made outside any
+ * account), links the account to it: the account pays through it by its
+ * Polar id (`links`, see `./polar-shared-customer`), and its external id is
+ * never changed (#89 M7).
  * Each account is checked once per process; a failure is logged and the
  * request goes on unchanged.
  */
@@ -86,21 +87,15 @@ export function polarCustomerLinker(
 			// An unconfirmed address proves nothing about who paid with it.
 			throw new Error("Polar customer found, but the email is not verified");
 		}
-		if (existing.externalId && existing.externalId !== user.id) {
-			// Another product's account id owns it: never move a customer
-			// between accounts. The verified email shows it is the same person,
-			// so this account pays through the customer by its Polar id.
-			await store.link(user.id, existing.id);
-			log.info("shared polar customer linked to account", {
-				userId: user.id,
-			});
-			return;
-		}
-		await customers.update({
-			customerUpdate: { externalId: user.id },
-			id: existing.id,
+		// Never move a customer between accounts, and never stamp Alchemy's
+		// account id onto a customer Alchemy did not create (#89 M7): deleting
+		// the account deletes the customer found by that id, with another
+		// product's subscriptions. The verified email shows it is the same
+		// person, so this account pays through the customer by its Polar id.
+		await store.link(user.id, existing.id);
+		log.info("shared polar customer linked to account", {
+			userId: user.id,
 		});
-		log.info("polar customer linked to account", { userId: user.id });
 	}
 
 	return async function ensure(user: PolarCustomerUser): Promise<void> {

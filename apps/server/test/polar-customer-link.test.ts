@@ -92,13 +92,15 @@ describe("polarCustomerLinker", () => {
 		]);
 	});
 
-	test("links a customer with the same email and no account id", async () => {
+	test("a customer with the same email and no account id is linked by its Polar id, never stamped (#89 M7)", async () => {
 		const fake = fakeCustomers([
 			{ email: "a@example.com", externalId: null, id: "p1" },
 		]);
-		await polarCustomerLinker(fake.customers)(user);
-		expect(fake.rows[0]?.externalId).toBe("u1");
-		expect(fake.calls.create).toBe(0);
+		const links = fakeLinks();
+		await polarCustomerLinker(fake.customers, links)(user);
+		expect(fake.rows[0]?.externalId).toBeNull();
+		expect(fake.calls.create + fake.calls.update).toBe(0);
+		expect(links.rows.get("u1")).toBe("p1");
 	});
 
 	test("never links by an email the account has not verified", async () => {
