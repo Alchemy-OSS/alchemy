@@ -75,6 +75,7 @@ export function pluginTitle(name: string): string {
 export const CATALOG_KIND_LABELS: Record<SourceCatalogItem["kind"], string> = {
 	configs: "Configs",
 	extension: "Extension",
+	library: "Library",
 	plugin: "Plugin",
 };
 

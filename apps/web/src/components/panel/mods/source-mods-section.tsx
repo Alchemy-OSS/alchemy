@@ -1,7 +1,6 @@
 "use client";
 
 import type {
-	SourceCatalogItem,
 	SourceModsResponse,
 	SourceModTarget,
 	SourcePlugin,
@@ -32,14 +31,7 @@ import {
 } from "@alchemy/ui/components/card";
 import { Switch } from "@alchemy/ui/components/switch";
 import { useQuery } from "@tanstack/react-query";
-import {
-	ExternalLink,
-	Loader2,
-	Package,
-	Puzzle,
-	Trash2,
-	TriangleAlert,
-} from "lucide-react";
+import { Loader2, Package, Puzzle, Trash2, TriangleAlert } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { SkeletonOf } from "@/components/skullet";
@@ -48,7 +40,6 @@ import { errorMessage } from "@/lib/errors";
 import { formatAgo, formatBytes } from "@/lib/panel/format";
 import { panelKeys } from "@/lib/panel/queries";
 import {
-	CATALOG_KIND_LABELS,
 	frameworkAction,
 	frameworkActionLabel,
 	frameworkDescription,
@@ -61,6 +52,7 @@ import { agentAvailable, usePanel } from "../panel-context";
 import { PluginUpload } from "./plugin-upload";
 import { SAMPLE_SOURCE_MODS } from "./skeleton-samples";
 import { SourceAdminsCard } from "./source-admins-card";
+import { SourceCatalogCard } from "./source-catalog-card";
 import { ChangeNotice } from "./source-change-notice";
 import {
 	type SourceModChange,
@@ -312,101 +304,6 @@ function PluginsCard({
 	);
 }
 
-function CatalogRow({
-	actions,
-	item,
-}: {
-	actions: Actions;
-	item: SourceCatalogItem;
-}) {
-	const install = useCallback(
-		() => actions.installCatalog.mutate(item),
-		[actions.installCatalog, item]
-	);
-	const remove = useCallback(
-		() => actions.removeCatalog.mutate(item),
-		[actions.removeCatalog, item]
-	);
-	const installing =
-		actions.installCatalog.isPending &&
-		actions.installCatalog.variables?.id === item.id;
-	const busy =
-		actions.installCatalog.isPending || actions.removeCatalog.isPending;
-	return (
-		<li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
-			<div className="min-w-0 flex-1">
-				<p className="flex flex-wrap items-center gap-2 font-medium text-sm">
-					<span>{item.name}</span>
-					<Badge variant="outline">{CATALOG_KIND_LABELS[item.kind]}</Badge>
-					{item.installedVersion ? (
-						<Badge variant="secondary">Installed {item.installedVersion}</Badge>
-					) : null}
-				</p>
-				<p className="text-muted-foreground text-sm">{item.description}</p>
-				<p className="text-muted-foreground text-xs">
-					<a
-						className="inline-flex items-center gap-1 underline-offset-2 hover:text-foreground hover:underline"
-						href={item.homepage}
-						rel="noopener noreferrer"
-						target="_blank"
-					>
-						Project page <ExternalLink className="size-3" />
-					</a>
-					{item.licence ? ` · ${item.licence}` : ""}
-				</p>
-			</div>
-			<div className="flex shrink-0 items-center gap-1">
-				<Button disabled={busy} onClick={install} size="sm" variant="outline">
-					{installing ? <Loader2 className="animate-spin" /> : null}
-					{item.installedVersion ? "Update" : "Install"}
-				</Button>
-				{item.installedVersion ? (
-					<Button
-						aria-label={`Remove ${item.name}`}
-						disabled={busy}
-						onClick={remove}
-						size="icon-sm"
-						variant="ghost"
-					>
-						<Trash2 />
-					</Button>
-				) : null}
-			</div>
-		</li>
-	);
-}
-
-function CatalogCard({
-	actions,
-	catalog,
-}: {
-	actions: Actions;
-	catalog: SourceCatalogItem[];
-}) {
-	if (catalog.length === 0) {
-		return null;
-	}
-	return (
-		<Card>
-			<CardHeader>
-				<CardTitle>One-click installs</CardTitle>
-				<CardDescription>
-					The newest release of each project, straight from its authors on
-					GitHub. Alchemy does not make or check them. An update keeps the
-					settings you changed.
-				</CardDescription>
-			</CardHeader>
-			<CardContent className="py-4">
-				<ul className="divide-y divide-background">
-					{catalog.map((item) => (
-						<CatalogRow actions={actions} item={item} key={item.id} />
-					))}
-				</ul>
-			</CardContent>
-		</Card>
-	);
-}
-
 /** SourceMod (TF2, Left 4 Dead 2) or CounterStrikeSharp (CS2) in the Mods tab. */
 export function SourceModsSection() {
 	const { server } = usePanel();
@@ -474,7 +371,7 @@ export function SourceModsSection() {
 									plugins={plugins}
 									target={target}
 								/>
-								<CatalogCard actions={actions} catalog={catalog} />
+								<SourceCatalogCard actions={actions} catalog={catalog} />
 								{isSample ? null : <SourceAdminsCard target={target} />}
 							</>
 						) : null}

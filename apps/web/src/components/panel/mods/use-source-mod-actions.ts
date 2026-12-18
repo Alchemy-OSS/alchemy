@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { panelKeys } from "@/lib/panel/queries";
+import { installedMessage } from "@/lib/panel/source-catalog";
 import { pluginTitle } from "@/lib/panel/source-mods";
 
 import { usePanel } from "../panel-context";
@@ -73,7 +74,7 @@ export function useSourceModActions(
 			toast.error(`Could not install ${item.name}: ${errorMessage(error)}`),
 		onSuccess: (result) => {
 			refetch();
-			toast.success(`Installed ${result.name} ${result.version}`);
+			toast.success(installedMessage(result));
 			const notes: string[] = [];
 			if (result.kept.length > 0) {
 				notes.push(

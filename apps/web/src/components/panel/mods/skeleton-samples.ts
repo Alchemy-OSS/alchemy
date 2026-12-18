@@ -213,6 +213,9 @@ export const SAMPLE_SOURCE_MODS: SourceModsResponse = {
 			kind: "plugin",
 			licence: "MIT",
 			name: "Sample plugin",
+			requires: [],
+			sizeBytes: 48_000,
+			version: "1.0.0",
 		},
 		{
 			description: "Another sample entry, a little longer than the first one.",
@@ -222,6 +225,9 @@ export const SAMPLE_SOURCE_MODS: SourceModsResponse = {
 			kind: "extension",
 			licence: null,
 			name: "Sample extension",
+			requires: [],
+			sizeBytes: 320_000,
+			version: "2.1.0",
 		},
 	],
 	framework: {
