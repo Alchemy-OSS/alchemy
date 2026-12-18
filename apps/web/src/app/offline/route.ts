@@ -19,7 +19,7 @@ export function GET() {
 			? undefined
 			: { path: BRAND_MARK_PATH, viewBox: BRAND_MARK_VIEWBOX },
 		name: BRAND.name,
-		primaryColor: BRAND.primaryColor,
+		primaryColor: BRAND.primaryColor ?? undefined,
 		shortName: BRAND.shortName,
 	});
 	return new Response(html, {
