@@ -58,7 +58,11 @@ const WORKFLOWS = [
 	"image-digests.yml",
 	"dependency-graph.yml",
 ] as const;
-const USES = /^\s*-?\s*uses:\s*([^@\s]+)@(\S+)/gm;
+/** `uses: owner/action@<sha> # vX.Y.Z` (#91: pinned by full commit SHA). */
+const USES = /^\s*-?\s*uses:\s*([^@\s]+)@(\S+)(?:[ \t]+#[ \t]*(\S+))?/gm;
+const FULL_SHA = /^[0-9a-f]{40}$/;
+/** A pinned `uses` without its SHA, for comparing step lists. */
+const unpinned = (uses: string) => uses.replace(/@[0-9a-f]{40}$/, "@<sha>");
 const RUNS_ON = /^\s*runs-on:\s*(\S+)/gm;
 const CRON = /- cron: "([^"]+)"/g;
 const READ_ONLY = /read-only/i;
@@ -199,10 +203,12 @@ describe("platform.yml deploy hardening", () => {
 		expect(check.env).toBeUndefined();
 		expect(check.if).toBeUndefined();
 		expect(
-			check.steps.map((step) => step.name ?? step.uses ?? step.run)
+			check.steps.map(
+				(step) => step.name ?? (step.uses && unpinned(step.uses)) ?? step.run
+			)
 		).toEqual([
-			"actions/checkout@v7",
-			"oven-sh/setup-bun@v2",
+			"actions/checkout@<sha>",
+			"oven-sh/setup-bun@<sha>",
 			"bun install --frozen-lockfile",
 			"Typecheck infra (and scripts/)",
 			"Test infra",
@@ -231,7 +237,7 @@ describe("CI-2/CI-3: owned workflows", () => {
 		"peter-evans/create-pull-request": "v8",
 	};
 
-	test("every job runs on ubuntu-24.04 and every action is on its Node 24 major", () => {
+	test("every job runs on ubuntu-24.04 and every action is pinned to a commit of its Node 24 major", () => {
 		for (const file of WORKFLOWS) {
 			const source = read(file);
 			const runners = [...source.matchAll(RUNS_ON)].map((match) => match[1]);
@@ -241,9 +247,13 @@ describe("CI-2/CI-3: owned workflows", () => {
 			}
 			const uses = [...source.matchAll(USES)];
 			expect(uses.length).toBeGreaterThan(0);
-			for (const [, action, version] of uses) {
-				expect(`${file}: ${action}@${version}`).toBe(
-					`${file}: ${action}@${allowed[action ?? ""] ?? "unexpected"}`
+			for (const [, action, ref, release] of uses) {
+				expect(
+					`${file}: ${action}@${FULL_SHA.test(ref ?? "") ? "<sha>" : ref}`
+				).toBe(`${file}: ${action}@<sha>`);
+				const major = allowed[action ?? ""] ?? "unexpected";
+				expect(`${file}: ${action} ${release?.split(".")[0]}`).toBe(
+					`${file}: ${action} ${major}`
 				);
 			}
 		}
