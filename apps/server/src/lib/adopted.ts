@@ -65,3 +65,29 @@ export function adoptedOrTrial(server: {
 	}
 	return server.trial?.active ? "trial" : null;
 }
+
+/**
+ * 409 for a settings change that cannot apply to an adopted server (#94):
+ * its game reads its own config files and system service, so startup
+ * variables would only restart the game for nothing, and it never sleeps.
+ */
+export function assertAdoptedUpdate(
+	server: { adopted?: unknown } | null | undefined,
+	input: {
+		autoHibernate?: { enabled?: boolean } | null;
+		autoWake?: { enabled?: boolean } | null;
+		variables?: Record<string, unknown> | null;
+	}
+): void {
+	if (!isAdopted(server)) {
+		return;
+	}
+	if (input.variables && Object.keys(input.variables).length > 0) {
+		throw adoptedRefusal(
+			"change startup variables: edit the game's config files instead"
+		);
+	}
+	if (input.autoHibernate?.enabled || input.autoWake?.enabled) {
+		throw adoptedRefusal("sleep or wake on connect");
+	}
+}

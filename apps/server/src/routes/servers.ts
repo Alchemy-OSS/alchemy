@@ -41,7 +41,7 @@ import { staticIpHandler } from "../addons/static-ip";
 import { assertAccountPaid } from "../billing/account-unpaid";
 import { serverBillingMode } from "../billing/server-billing-mode";
 import { awaitsPlanPayment } from "../billing/unpaid-plan";
-import { assertNotAdopted } from "../lib/adopted";
+import { assertAdoptedUpdate, assertNotAdopted } from "../lib/adopted";
 import { applyRuntimeConfig } from "../lib/apply-config";
 import { clientIp } from "../lib/client-ip";
 import {
@@ -691,6 +691,7 @@ async function updateServer(
 	}
 ): Promise<GameServerDoc> {
 	const { addonSwitch, game, input, server, serverId, user } = request;
+	assertAdoptedUpdate(server, input);
 	// The price watch paused new sales of the add-on (turning it off is fine).
 	if (addonSwitch?.enabled && !addonSwitch.handler.isOn(server)) {
 		assertAddonOnSale(addonSwitch.handler.addon);

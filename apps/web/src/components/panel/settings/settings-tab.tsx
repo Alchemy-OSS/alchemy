@@ -2,16 +2,6 @@
 
 import { gameCountsPlayers } from "@alchemy/shared/games";
 import { formatCents, serverLimits } from "@alchemy/shared/plans";
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@alchemy/ui/components/alert-dialog";
 import { Button } from "@alchemy/ui/components/button";
 import {
 	Card,
@@ -21,40 +11,29 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@alchemy/ui/components/card";
-import { Checkbox } from "@alchemy/ui/components/checkbox";
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
 import { Switch } from "@alchemy/ui/components/switch";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CreditCard, Loader2, Puzzle, RefreshCcw, Trash2 } from "lucide-react";
+import { CreditCard, Loader2, Puzzle } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { READY_IN } from "@/lib/copy";
 import { errorMessage } from "@/lib/errors";
 import { formatRate } from "@/lib/format";
-import {
-	type DeleteCounts,
-	deleteConsequences,
-} from "@/lib/panel/delete-consequences";
 import { formatDateTime } from "@/lib/panel/format";
 import { generalVariables, groupVariables } from "@/lib/panel/mods";
-import { panelKeys } from "@/lib/panel/queries";
 import { variableSearchText } from "@/lib/panel/settings-variables";
-import { queryKeys } from "@/lib/query-keys";
-import { routes } from "@/lib/routes";
 import { autoWakeBlockedReason } from "@/lib/static-ip";
-import { useAccount, useWakerAvailable } from "@/lib/use-billing";
+import { useWakerAvailable } from "@/lib/use-billing";
 
-import { agentAvailable, usePanel } from "../panel-context";
+import { usePanel } from "../panel-context";
 import { AddonsCard } from "./addons-card";
 import { AdvancedRow } from "./advanced-row";
 import { AgentUpdateCard } from "./agent-update-card";
-import { DetachAction } from "./detach-action";
+import { DangerZone } from "./danger-zone";
 import { DomainsCard } from "./domains-card";
 import { JavaRuntimeCard } from "./java-runtime-card";
 import { MembersCard, MembershipCard } from "./members-card";
@@ -372,265 +351,6 @@ function BillingCard() {
 	);
 }
 
-function ReinstallAction() {
-	const { server } = usePanel();
-	const [open, setOpen] = useState(false);
-	const [wipe, setWipe] = useState(false);
-	const checkboxId = useId();
-	const mutation = useMutation({
-		mutationFn: () => api.reinstall(server.id, wipe),
-		onError: (error) => toast.error(`Reinstall failed: ${errorMessage(error)}`),
-		onSuccess: () => {
-			toast.success(
-				wipe ? "Reinstalling with a clean data folder" : "Reinstalling"
-			);
-			setOpen(false);
-			setWipe(false);
-		},
-	});
-	const onOpenChange = useCallback(
-		(next: boolean) => {
-			if (!mutation.isPending) {
-				setOpen(next);
-			}
-		},
-		[mutation.isPending]
-	);
-	const openDialog = useCallback(() => setOpen(true), []);
-	const onWipe = useCallback((checked: boolean) => setWipe(checked), []);
-	const confirm = useCallback(() => mutation.mutate(), [mutation]);
-	return (
-		<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-			<div>
-				<p className="font-medium text-sm">Reinstall game</p>
-				<p className="text-muted-foreground text-xs">
-					Installs the game again from scratch. You can also choose to wipe all
-					game data.
-				</p>
-				{server.agentConnected ? null : (
-					<p className="text-muted-foreground text-xs">
-						Only works while we can reach the server. If setup failed, use Retry
-						deployment on the panel instead.
-					</p>
-				)}
-			</div>
-			<Button
-				disabled={!server.agentConnected}
-				onClick={openDialog}
-				variant="outline"
-			>
-				<RefreshCcw /> Reinstall
-			</Button>
-			<AlertDialog onOpenChange={onOpenChange} open={open}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>Reinstall {server.name}?</AlertDialogTitle>
-						<AlertDialogDescription>
-							The server stops and the game files are installed again. Your
-							worlds and files stay unless you tick Wipe data.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<div className="flex items-start gap-2">
-						<Checkbox checked={wipe} id={checkboxId} onCheckedChange={onWipe} />
-						<Label className="grid gap-0.5" htmlFor={checkboxId}>
-							<span>Wipe data</span>
-							<span className="font-normal text-muted-foreground text-xs">
-								Permanently deletes worlds, settings, plugins and maps.
-							</span>
-						</Label>
-					</div>
-					<AlertDialogFooter>
-						<AlertDialogCancel disabled={mutation.isPending}>
-							Cancel
-						</AlertDialogCancel>
-						<AlertDialogAction
-							disabled={mutation.isPending}
-							onClick={confirm}
-							variant={wipe ? "destructive" : "default"}
-						>
-							{mutation.isPending ? <Loader2 className="animate-spin" /> : null}
-							{wipe ? "Wipe & reinstall" : "Reinstall"}
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
-		</div>
-	);
-}
-
-/** Real counts for the delete confirmation, loaded only while it is open. */
-function useDeleteCounts(open: boolean): DeleteCounts {
-	const { server, can, isOwner } = usePanel();
-	const backups = useQuery({
-		enabled: open && can("backups") && agentAvailable(server),
-		queryFn: () => api.backups.list(server.id),
-		queryKey: panelKeys.backups(server.id),
-	});
-	const schedules = useQuery({
-		enabled: open && can("schedules"),
-		queryFn: () => api.schedules.list(server.id),
-		queryKey: panelKeys.schedules(server.id),
-	});
-	const members = useQuery({
-		enabled: open && isOwner,
-		queryFn: () => api.members.list(server.id),
-		queryKey: panelKeys.members(server.id),
-	});
-	return {
-		backups: backups.data?.backups.length ?? null,
-		invites: members.data
-			? members.data.invites.filter((invite) => invite.status === "pending")
-					.length
-			: null,
-		members: members.data
-			? members.data.members.filter((member) => member.role !== "owner").length
-			: null,
-		schedules: schedules.data?.schedules.length ?? null,
-	};
-}
-
-function DeleteAction() {
-	const { server } = usePanel();
-	const router = useRouter();
-	const queryClient = useQueryClient();
-	const inputId = useId();
-	const [open, setOpen] = useState(false);
-	const [typed, setTyped] = useState("");
-	const counts = useDeleteCounts(open);
-	const consequences = deleteConsequences(
-		counts,
-		server.billing.mode !== "free"
-	);
-	const mutation = useMutation({
-		mutationFn: () => api.deleteServer(server.id),
-		onError: (error) => toast.error(`Delete failed: ${errorMessage(error)}`),
-		onSuccess: (next) => {
-			queryClient.setQueryData(queryKeys.server(server.id), next);
-			queryClient.invalidateQueries({
-				exact: true,
-				queryKey: queryKeys.servers,
-			});
-			toast.success(`${server.name} is being deleted`);
-			setOpen(false);
-			router.push(routes.dashboard);
-		},
-	});
-	const matches = typed.trim() === server.name;
-	const onOpenChange = useCallback(
-		(next: boolean) => {
-			if (!mutation.isPending) {
-				setOpen(next);
-				setTyped("");
-			}
-		},
-		[mutation.isPending]
-	);
-	const openDialog = useCallback(() => setOpen(true), []);
-	const onTyped = useCallback(
-		(event: React.ChangeEvent<HTMLInputElement>) =>
-			setTyped(event.target.value),
-		[]
-	);
-	// A form, so Enter in the name field confirms (v3 U11).
-	const onSubmit = useCallback(
-		(event: React.FormEvent<HTMLFormElement>) => {
-			event.preventDefault();
-			if (matches && !mutation.isPending) {
-				mutation.mutate();
-			}
-		},
-		[matches, mutation]
-	);
-	const deleting = server.status === "deleting" || server.status === "deleted";
-	return (
-		<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-			<div>
-				<p className="font-medium text-sm">Delete server</p>
-				<p className="text-muted-foreground text-xs">
-					Cancels billing and removes the server, its files, address and
-					backups. This cannot be undone.
-				</p>
-			</div>
-			<Button disabled={deleting} onClick={openDialog} variant="destructive">
-				<Trash2 /> Delete
-			</Button>
-			<AlertDialog onOpenChange={onOpenChange} open={open}>
-				<AlertDialogContent>
-					<form className="grid gap-4" onSubmit={onSubmit}>
-						<AlertDialogHeader>
-							<AlertDialogTitle>Delete {server.name} forever?</AlertDialogTitle>
-							<AlertDialogDescription render={<div />}>
-								<ul className="list-disc space-y-1 pl-4 text-left">
-									{consequences.map((item) => (
-										<li key={item}>{item}</li>
-									))}
-								</ul>
-							</AlertDialogDescription>
-						</AlertDialogHeader>
-						<div className="grid gap-1.5">
-							<Label htmlFor={inputId}>
-								Type <span className="font-semibold">{server.name}</span> to
-								confirm
-							</Label>
-							<Input
-								autoCapitalize="off"
-								autoComplete="off"
-								autoCorrect="off"
-								autoFocus
-								id={inputId}
-								onChange={onTyped}
-								spellCheck={false}
-								value={typed}
-							/>
-						</div>
-						<AlertDialogFooter>
-							<AlertDialogCancel disabled={mutation.isPending} type="button">
-								Cancel
-							</AlertDialogCancel>
-							<AlertDialogAction
-								disabled={!matches || mutation.isPending}
-								type="submit"
-								variant="destructive"
-							>
-								{mutation.isPending ? (
-									<Loader2 className="animate-spin" />
-								) : null}
-								Delete server
-							</AlertDialogAction>
-						</AlertDialogFooter>
-					</form>
-				</AlertDialogContent>
-			</AlertDialog>
-		</div>
-	);
-}
-
-function DangerZone() {
-	const { can, server } = usePanel();
-	const account = useAccount();
-	// Alchemy never created an adopted server: it refuses to reinstall or
-	// delete one, and only an operator can detach it (#55).
-	const adopted = server.adopted === true;
-	const canReinstall = !adopted && can("power");
-	const canDelete = !adopted && can("delete");
-	const canDetach = adopted && account.data?.isAdmin === true;
-	if (!(canReinstall || canDelete || canDetach)) {
-		return null;
-	}
-	return (
-		<Card className="bg-destructive/8">
-			<CardHeader>
-				<CardTitle className="text-destructive">Danger zone</CardTitle>
-			</CardHeader>
-			<CardContent className="grid gap-6 py-4">
-				{canReinstall ? <ReinstallAction /> : null}
-				{canDelete ? <DeleteAction /> : null}
-				{canDetach ? <DetachAction /> : null}
-			</CardContent>
-		</Card>
-	);
-}
-
 /** Pointer to the Mods tab for workshop / modpack variables (kept out of here). */
 function GroupedVariablesHint() {
 	const { game, basePath, can } = usePanel();
@@ -654,6 +374,33 @@ function GroupedVariablesHint() {
 	);
 }
 
+/**
+ * On an adopted server the game keeps its own setup (#94): point to its
+ * config files instead of offering startup variables that would not apply.
+ */
+function AdoptedSettingsNote() {
+	const { basePath, can } = usePanel();
+	return (
+		<p className="px-1 text-muted-foreground text-xs">
+			This server was set up outside Alchemy, so its game settings live in its
+			own config files
+			{can("files.read") ? (
+				<>
+					{" "}
+					in the{" "}
+					<Link
+						className="underline underline-offset-2 hover:text-foreground"
+						href={`${basePath}/files` as Route}
+					>
+						Files tab
+					</Link>
+				</>
+			) : null}
+			. It never sleeps and is not billed here.
+		</p>
+	);
+}
+
 /** Words the "Find a setting" box matches besides the section names. */
 function useSearchTerms(): Record<string, string[]> {
 	const { server, game } = usePanel();
@@ -673,6 +420,10 @@ function useSearchTerms(): Record<string, string[]> {
 function SettingsSections() {
 	const { server, can, isOwner } = usePanel();
 	const canSettings = can("settings");
+	// An adopted server's game reads its own config files and service (#94):
+	// only name, status page, notifications, SFTP and members apply to it.
+	const adopted = server.adopted === true;
+	const managed = canSettings && !adopted;
 	const index = useSettingsIndex(useSearchTerms());
 	const { setQuery } = index;
 	const clearSearch = useCallback(() => setQuery(""), [setQuery]);
@@ -685,17 +436,20 @@ function SettingsSections() {
 					className="grid min-w-0 content-start gap-4"
 					ref={index.containerRef}
 				>
-					{searching ? null : <AgentUpdateCard />}
+					{searching || adopted ? null : <AgentUpdateCard />}
 					{isOwner ? null : (
 						<SettingsSection id="access">
 							<MembershipCard />
 						</SettingsSection>
 					)}
 					{canSettings ? (
+						<SettingsSection id="general">
+							<GeneralCard key={`general-${server.name}`} />
+							{adopted ? <AdoptedSettingsNote /> : null}
+						</SettingsSection>
+					) : null}
+					{managed ? (
 						<>
-							<SettingsSection id="general">
-								<GeneralCard key={`general-${server.name}`} />
-							</SettingsSection>
 							<SettingsSection id="version">
 								<VersionCard />
 								<JavaRuntimeCard />
@@ -713,25 +467,31 @@ function SettingsSections() {
 									key={`ports-${(server.extraPorts ?? []).map((p) => `${p.port}/${p.protocol}`).join(",")}`}
 								/>
 							</SettingsSection>
-							<SettingsSection id="status-page">
-								<PublicStatusCard
-									key={`public-${JSON.stringify(server.publicStatus ?? null)}`}
-								/>
-							</SettingsSection>
-							<SettingsSection id="sleep">
-								<AutoHibernateCard
-									key={`hibernate-${server.autoHibernate.enabled}-${server.autoHibernate.idleMinutes}-${server.autoWake?.enabled ?? false}`}
-								/>
-							</SettingsSection>
-							<SettingsSection id="notifications">
-								<NotificationsCard />
-							</SettingsSection>
 						</>
+					) : null}
+					{canSettings ? (
+						<SettingsSection id="status-page">
+							<PublicStatusCard
+								key={`public-${JSON.stringify(server.publicStatus ?? null)}`}
+							/>
+						</SettingsSection>
+					) : null}
+					{managed ? (
+						<SettingsSection id="sleep">
+							<AutoHibernateCard
+								key={`hibernate-${server.autoHibernate.enabled}-${server.autoHibernate.idleMinutes}-${server.autoWake?.enabled ?? false}`}
+							/>
+						</SettingsSection>
+					) : null}
+					{canSettings ? (
+						<SettingsSection id="notifications">
+							<NotificationsCard />
+						</SettingsSection>
 					) : null}
 					<SettingsSection id="sftp">
 						<SftpCard />
 					</SettingsSection>
-					{can("billing") ? (
+					{can("billing") && !adopted ? (
 						<>
 							<SettingsSection id="plan">
 								<PlanCard />
