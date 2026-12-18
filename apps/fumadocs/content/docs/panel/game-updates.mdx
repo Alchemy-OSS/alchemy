@@ -1,6 +1,6 @@
 ---
 title: Game updates
-description: Update a Steam game now, choose whether it updates when the server starts, and try a beta branch.
+description: Alchemy notices new versions of a Steam game and updates the server when you choose, with in-game warnings. You can also update now, skip updates on start, and try a beta branch.
 icon: RefreshCw
 ---
 
@@ -32,6 +32,58 @@ changed.
 Terraria and Project Zomboid ship the game inside the server software itself.
 They get new versions when we update that software, so they have no Game updates
 card.
+
+## Automatic update check
+
+Alchemy checks Steam every few minutes for a new version of the game, and also
+listens for the game server's own "a restart is needed" message. One check covers
+every server on the same game. Counter-Strike 2 and Team Fortress 2 are checked
+with Steam; Garry's Mod and Left 4 Dead 2 rely on the server's message. The top
+line of the card shows what it found:
+
+- **Up to date** with the installed version and when it was last checked.
+- **Update available** with the installed and the new version, and when it was found.
+- **Update scheduled for** a time, when the server will update soon.
+- **Not checked yet** right after the server was created.
+
+The line is hidden for games Alchemy can't check yet.
+
+## When the server updates
+
+Pick one policy under **When a new version is out**:
+
+| Policy | What happens |
+| --- | --- |
+| **Immediately (warn, then update)** | Players see the warnings, then the server restarts and updates, even if people are playing. |
+| **When the server is empty** | Waits until nobody is online. On a busy server that can take a while, and new players can't join until it updates. |
+| **At the next map change** | Meant to wait for the current map to end. Alchemy does not track maps yet, so for now it waits until the server is empty. |
+| **When empty, or after N minutes at the latest** (default, 15 minutes) | Updates as soon as nobody is online. If people are still playing when the time is up (1 to 240 minutes), they get the warnings and the server updates anyway. |
+| **Manual only** | Alchemy tells you a new version is out and waits for you to press **Update now**. |
+
+Press **Save update policy** after a change. The update itself works like
+**Update now** below: the game restarts and downloads the new version while it
+starts. Your addons and config files are never touched.
+
+## In-game warnings
+
+Before a restart, players see an in-game message at the times you set: up to 6
+times, each 1 to 60 minutes before the restart (default 10, 5 and 1). Type
+them separated by commas, or leave the field empty for no warnings.
+
+The message is one line of up to 200 characters, without `"` or `;`.
+`{minutes}` becomes the minutes left, so the default "Server restarts for a game
+update in `{minutes}` min." reads "Server restarts for a game update in 10 min."
+Fill in **Back in about** to add "Back in about N min." to the last warning. The
+card shows a preview of every warning.
+
+The warnings are hidden for **Manual only**, because nothing restarts on its own.
+
+## Servers set up outside Alchemy
+
+On a server that was set up outside Alchemy and then adopted, the card only
+shows the update check. Alchemy never restarts an adopted server to update it,
+so the policy, warnings, **Update now** and branch controls are not offered.
+Update the game the way you set it up.
 
 ## Update now
 
@@ -78,8 +130,14 @@ updates.
 | Method | Path | Body | Response |
 | --- | --- | --- | --- |
 | GET | `/api/servers/:id/steam-updates` | | `SteamUpdatesDto` |
-| PATCH | `/api/servers/:id/steam-updates` | `{ autoUpdate?: boolean; branch?: string }` | `SteamUpdatesDto` |
+| PATCH | `/api/servers/:id/steam-updates` | `{ autoUpdate?, branch?, policy?, maxDelayMinutes?, warnAtMinutes?, warnMessage?, backInMinutes? }` | `SteamUpdatesDto` |
 | POST | `/api/servers/:id/steam-updates/update` | | `{ restarting: boolean; validates: boolean }` |
+
+`SteamUpdatesDto.detection` holds the update check: `supported`,
+`installedVersion`, `latestVersion`, `updateAvailable`, `detectedAt`,
+`scheduledFor` and `lastCheckedAt`. `policy` is one of `immediate`,
+`when_empty`, `map_change`, `empty_or_delay` (default) and `manual`;
+`backInMinutes` is `null` when the line is off.
 
 Games without Steam updates answer `409` with the code `steam_updates_unsupported`.
 A setting the game's server software can't do answers `400` with the reason.

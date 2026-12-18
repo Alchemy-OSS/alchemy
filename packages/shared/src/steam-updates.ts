@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import {
+	type SteamUpdateProfile,
+	steamUpdateProfile,
+} from "./steam-update-profiles";
+
 /**
  * Steam game updates (parity gap 23): "Update now", an "Auto update on
  * start" switch and a beta branch, for games whose image downloads the game
@@ -17,135 +22,15 @@ import { z } from "zod";
  * by game id, so a game added later only needs a row. Rows for games that
  * are not in the catalog yet are ignored.
  */
-
-/** An env variable with the value that turns a behaviour on and off. */
-export interface SteamEnvSwitch {
-	env: string;
-	off: string;
-	on: string;
-}
-
-/** The beta branch control of an image. */
-export type SteamBetaControl =
-	/** Any branch name; `prefix` goes in front of it in the env value. */
-	| { env: string; kind: "name"; prefix?: string; publicName: string }
-	/** One fixed branch, switched on and off. */
-	| { branch: string; env: string; kind: "switch"; off: string; on: string };
-
-export interface SteamUpdateProfile {
-	/**
-	 * Present when the image can skip the update on start. The switch is
-	 * "on" (update on every start) unless the owner turns it off.
-	 */
-	autoUpdate?: SteamEnvSwitch;
-	/** The beta branch control, when the image has one. */
-	beta?: SteamBetaControl;
-	/**
-	 * File check: "once" sets `validateEnv` to its `on` value for the next
-	 * start after "Update now"; "always" means the image checks files on
-	 * every start already; "none" means the image cannot check files.
-	 */
-	validate: "always" | "none" | "once";
-	validateEnv?: SteamEnvSwitch;
-}
-
-/**
- * Per game, what its image can do. Facts and sources are in
- * findings/steam-updates.md. Terraria and Project Zomboid have the game
- * inside the image (it changes only with an image bump), so they have no row.
- */
-export const STEAM_UPDATE_PROFILES: Readonly<
-	Record<string, SteamUpdateProfile>
-> = {
-	// joedwards32/cs2 entry.sh: `app_update 730 -beta "$STEAMAPPVERSION"
-	// $VALIDATE` on every start; STEAMAPPVALIDATE=1 adds validate. No
-	// variable skips the update.
-	cs2: {
-		beta: { env: "STEAMAPPVERSION", kind: "name", publicName: "public" },
-		validate: "once",
-		validateEnv: { env: "STEAMAPPVALIDATE", off: "0", on: "1" },
-	},
-	// The bring-your-own game (games-custom.ts), steam runner entrypoint.sh:
-	// `app_update <id> -beta "$ALCHEMY_STEAM_BETA"` on every start,
-	// validate only on the first install.
-	"custom-steam": {
-		beta: { env: "ALCHEMY_STEAM_BETA", kind: "name", publicName: "public" },
-		validate: "none",
-	},
-	// ceifa/garrysmod:debian-post install.sh: `app_update 4020 validate` on
-	// every start.
-	gmod: { validate: "always" },
-	// left4devops/l4d2 entrypoint: `app_update 222860` on every start.
-	l4d2: { validate: "none" },
-	// thijsvanloef/palworld-server-docker README: UPDATE_ON_BOOT,
-	// INSTALL_BETA_INSIDER; scripts/helper_install.sh runs `app_update
-	// 2394010 -beta insiderprogram validate` when the beta is on.
-	palworld: {
-		autoUpdate: { env: "UPDATE_ON_BOOT", off: "false", on: "true" },
-		beta: {
-			branch: "insiderprogram",
-			env: "INSTALL_BETA_INSIDER",
-			kind: "switch",
-			off: "false",
-			on: "true",
-		},
-		validate: "none",
-	},
-	// didstopia/rust-server README: RUST_START_MODE 0 update and start,
-	// 2 only start; RUST_BRANCH "-beta <name>".
-	rust: {
-		autoUpdate: { env: "RUST_START_MODE", off: "2", on: "0" },
-		beta: {
-			env: "RUST_BRANCH",
-			kind: "name",
-			prefix: "-beta ",
-			publicName: "public",
-		},
-		validate: "none",
-	},
-	// wolveix/satisfactory-server README: SKIPUPDATE, STEAMBETA.
-	satisfactory: {
-		autoUpdate: { env: "SKIPUPDATE", off: "true", on: "false" },
-		beta: {
-			branch: "experimental",
-			env: "STEAMBETA",
-			kind: "switch",
-			off: "false",
-			on: "true",
-		},
-		validate: "none",
-	},
-	// cm2network/tf2 entry.sh: `app_update 232250` on every start, no
-	// validate, no branch variable.
-	tf2: { validate: "none" },
-	// community-valheim-tools/valheim-server README: STEAMCMD_ARGS defaults
-	// to "validate"; PUBLIC_TEST adds the public test beta flags to it (the
-	// image picks the branch; "public-test" is the label). Updates run from
-	// UPDATE_CRON while idle; whether it updates on start is not stated, so
-	// there is no switch.
-	valheim: {
-		beta: {
-			branch: "public-test",
-			env: "PUBLIC_TEST",
-			kind: "switch",
-			off: "false",
-			on: "true",
-		},
-		validate: "always",
-	},
-};
-
-/** The update profile of a game, or null when it has no Steam update control. */
-export function steamUpdateProfile(gameId: string): SteamUpdateProfile | null {
-	return Object.hasOwn(STEAM_UPDATE_PROFILES, gameId)
-		? (STEAM_UPDATE_PROFILES[gameId] ?? null)
-		: null;
-}
-
-/** Whether a game has Steam update controls. */
-export function supportsSteamUpdates(gameId: string): boolean {
-	return steamUpdateProfile(gameId) !== null;
-}
+// biome-ignore lint/performance/noBarrelFile: the profile table moved to `steam-update-profiles.ts` (line rule); its importers keep this path.
+export {
+	STEAM_UPDATE_PROFILES,
+	type SteamBetaControl,
+	type SteamEnvSwitch,
+	type SteamUpdateProfile,
+	steamUpdateProfile,
+	supportsSteamUpdates,
+} from "./steam-update-profiles";
 
 /**
  * A Steam branch name. Letters, digits, `_`, `.` and `-` only, because the
@@ -160,14 +45,158 @@ export const SteamBranchSchema = z
 		message: "Use only letters, digits, _ . and -",
 	});
 
+// ---- #93: detection and update policies -----------------------------------
+
+/**
+ * When a detected game update is applied to a running server:
+ * - `immediate`: warn on the warning schedule, then update;
+ * - `when_empty`: as soon as no player is online;
+ * - `map_change`: at the next map change (empty until maps are tracked);
+ * - `empty_or_delay`: when empty, or after `maxDelayMinutes` at the latest;
+ * - `manual`: only show it; the owner uses "Update now".
+ */
+export const STEAM_UPDATE_POLICIES = [
+	"immediate",
+	"when_empty",
+	"map_change",
+	"empty_or_delay",
+	"manual",
+] as const;
+export const SteamUpdatePolicySchema = z.enum(STEAM_UPDATE_POLICIES);
+export type SteamUpdatePolicy = z.infer<typeof SteamUpdatePolicySchema>;
+
+export const DEFAULT_STEAM_UPDATE_POLICY: SteamUpdatePolicy = "empty_or_delay";
+export const DEFAULT_MAX_DELAY_MINUTES = 15;
+export const DEFAULT_WARN_AT_MINUTES: readonly number[] = [10, 5, 1];
+export const DEFAULT_WARN_MESSAGE =
+	"Server restarts for a game update in {minutes} min.";
+export const WARN_MESSAGE_MAX_CHARS = 200;
+export const MAX_WARNINGS = 6;
+
+export const MaxDelayMinutesSchema = z.number().int().min(1).max(240);
+export const WarnAtMinutesSchema = z
+	.array(z.number().int().min(1).max(60))
+	.max(MAX_WARNINGS);
+/**
+ * Warning text. No `"`, `;` or control characters: it goes into a game
+ * console line (`say "<text>"`), where those could end the command.
+ */
+export const WarnMessageSchema = z
+	.string()
+	.trim()
+	.max(WARN_MESSAGE_MAX_CHARS)
+	.refine((text) => consoleSafe(text), {
+		message: 'Use one line without " or ;',
+	});
+
+/** No `"`, `;` or control characters (they could end a console command). */
+export function consoleSafe(text: string): boolean {
+	for (const char of text) {
+		const code = char.charCodeAt(0);
+		if (code < 32 || code === 127 || char === '"' || char === ";") {
+			return false;
+		}
+	}
+	return true;
+}
+export const BackInMinutesSchema = z.number().int().min(1).max(60).nullable();
+
+/** A game update found for the installed build (server-written). */
+export interface SteamUpdateDetected {
+	detectedAt: Date | string;
+	installedVersion: string | null;
+	/** The build Steam wants; "" when only the server's console said so. */
+	latestVersion: string;
+}
+
 /** Settings stored on the server (`GameServer.steamUpdates`). */
 export interface SteamUpdateSettings {
 	/** False skips the update on start (only for images that can). Unset = on. */
 	autoUpdate?: boolean;
+	/** #93: added to the last warning ("Back in about N min."); null = off. */
+	backInMinutes?: number | null;
 	/** Beta branch; empty or unset = the public branch. */
 	branch?: string;
+	/** #93 (server-written): the update waiting to be applied. */
+	detected?: SteamUpdateDetected | null;
+	/** #93 (server-written): the build read from steam.inf at the last check. */
+	installedVersion?: string | null;
+	/** #93 (server-written): the last automatic update start (loop guard). */
+	lastAutoUpdate?: { at: Date | string; latestVersion: string } | null;
+	/** #93 (server-written): the last Steam check of this server's build. */
+	lastCheckedAt?: Date | string | null;
+	/** #93: minutes `empty_or_delay` waits at most. Unset = 15. */
+	maxDelayMinutes?: number;
+	/** #93: unset = {@link DEFAULT_STEAM_UPDATE_POLICY}. */
+	policy?: SteamUpdatePolicy;
+	/** #93 (server-written): when the planned update restarts the game. */
+	scheduledFor?: Date | string | null;
 	/** Set by "Update now", cleared once a start with the update finished. */
 	updateRequestedAt?: Date | string | null;
+	/** #93: minutes before the restart to warn players. Unset = [10, 5, 1]. */
+	warnAtMinutes?: number[];
+	/** #93 (server-written): warnings (minutes) already sent for `detected`. */
+	warned?: number[];
+	/** #93: warning text with a `{minutes}` placeholder. */
+	warnMessage?: string;
+}
+
+/** The owner's update policy settings with defaults filled in. */
+export interface SteamUpdatePolicySettings {
+	backInMinutes: number | null;
+	maxDelayMinutes: number;
+	policy: SteamUpdatePolicy;
+	/** Distinct, largest first. */
+	warnAtMinutes: number[];
+	warnMessage: string;
+}
+
+/** Distinct warning minutes, largest first. */
+export function normalizeWarnAt(minutes: readonly number[]): number[] {
+	return [...new Set(minutes)].sort((a, b) => b - a);
+}
+
+/** The policy settings of a server, defaults for anything unset or invalid. */
+export function steamPolicySettings(
+	settings: SteamUpdateSettings | null | undefined
+): SteamUpdatePolicySettings {
+	const policy = SteamUpdatePolicySchema.safeParse(settings?.policy);
+	const delay = MaxDelayMinutesSchema.safeParse(settings?.maxDelayMinutes);
+	const warnAt = WarnAtMinutesSchema.safeParse(settings?.warnAtMinutes);
+	const message = WarnMessageSchema.safeParse(settings?.warnMessage);
+	const backIn = BackInMinutesSchema.safeParse(settings?.backInMinutes);
+	return {
+		backInMinutes: backIn.success ? backIn.data : null,
+		maxDelayMinutes: delay.success ? delay.data : DEFAULT_MAX_DELAY_MINUTES,
+		policy: policy.success ? policy.data : DEFAULT_STEAM_UPDATE_POLICY,
+		warnAtMinutes: normalizeWarnAt(
+			warnAt.success ? warnAt.data : DEFAULT_WARN_AT_MINUTES
+		),
+		warnMessage:
+			message.success && message.data !== ""
+				? message.data
+				: DEFAULT_WARN_MESSAGE,
+	};
+}
+
+/** Whether the game's new builds are detected (Steam check or console signal). */
+export function steamDetectionSupported(profile: SteamUpdateProfile): boolean {
+	return Boolean(profile.versionCheck || profile.masterRestartLine);
+}
+
+/**
+ * The warning players see `minutes` before the restart; `last` adds the
+ * "back in" line when the owner set one.
+ */
+export function steamWarningText(
+	settings: Pick<SteamUpdatePolicySettings, "backInMinutes" | "warnMessage">,
+	minutes: number,
+	last: boolean
+): string {
+	const text = settings.warnMessage.replaceAll("{minutes}", String(minutes));
+	return last && settings.backInMinutes !== null
+		? `${text} Back in about ${settings.backInMinutes} min.`
+		: text;
 }
 
 /** The branch name actually used: empty for the public branch. */
@@ -238,11 +267,38 @@ export const SteamUpdatesDtoSchema = z.object({
 	autoUpdateSwitch: z.boolean(),
 	/** The branch control, null when the image has none. */
 	beta: SteamBetaCapabilitySchema.nullable(),
+	/** #93: new builds found by Alchemy and the update planned for them. */
+	detection: z.object({
+		/** When the update was found (ISO); null when none is waiting. */
+		detectedAt: z.string().nullable(),
+		/** The build read from the server's steam.inf; null when unknown. */
+		installedVersion: z.string().nullable(),
+		/** Last Steam check of this server's build (ISO). */
+		lastCheckedAt: z.string().nullable(),
+		/** The build Steam wants; null when unknown. */
+		latestVersion: z.string().nullable(),
+		/** When the planned update restarts the game (ISO); null when not planned. */
+		scheduledFor: z.string().nullable(),
+		/** Whether Alchemy detects new builds of this game. */
+		supported: z.boolean(),
+		/** A newer build was found and is not installed yet. */
+		updateAvailable: z.boolean(),
+	}),
 	settings: z.object({
 		/** True: the game updates on every start. */
 		autoUpdate: z.boolean(),
+		/** "Back in about N min." on the last warning; null = off. */
+		backInMinutes: z.number().int().nullable(),
 		/** Empty: the public branch. */
 		branch: z.string(),
+		/** Minutes `empty_or_delay` waits at most. */
+		maxDelayMinutes: z.number().int(),
+		/** When a detected update is applied. */
+		policy: SteamUpdatePolicySchema,
+		/** Minutes before the restart players are warned, largest first. */
+		warnAtMinutes: z.array(z.number().int()),
+		/** Warning text; `{minutes}` is replaced. */
+		warnMessage: z.string(),
 	}),
 	/** "Update now" was used and the next start has not finished yet. */
 	updatePending: z.boolean(),
@@ -256,10 +312,15 @@ export type SteamUpdatesDto = z.infer<typeof SteamUpdatesDtoSchema>;
 export const UpdateSteamSettingsInputSchema = z
 	.object({
 		autoUpdate: z.boolean().optional(),
+		backInMinutes: BackInMinutesSchema.optional(),
 		branch: SteamBranchSchema.optional(),
+		maxDelayMinutes: MaxDelayMinutesSchema.optional(),
+		policy: SteamUpdatePolicySchema.optional(),
+		warnAtMinutes: WarnAtMinutesSchema.optional(),
+		warnMessage: WarnMessageSchema.optional(),
 	})
 	.refine(
-		(input) => input.autoUpdate !== undefined || input.branch !== undefined,
+		(input) => Object.values(input).some((value) => value !== undefined),
 		{ message: "Nothing to change" }
 	);
 export type UpdateSteamSettingsInput = z.infer<
@@ -276,6 +337,40 @@ export type SteamUpdateNowResponse = z.infer<
 	typeof SteamUpdateNowResponseSchema
 >;
 
+function isoOrNull(value: Date | string | null | undefined): string | null {
+	if (value === null || value === undefined) {
+		return null;
+	}
+	const date = new Date(value);
+	return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+/** `SteamUpdatesDto.detection` from the stored state. */
+export function steamDetectionDto(
+	profile: SteamUpdateProfile,
+	settings: SteamUpdateSettings | null | undefined
+): SteamUpdatesDto["detection"] {
+	const detected = settings?.detected ?? null;
+	const installed =
+		detected?.installedVersion ?? settings?.installedVersion ?? null;
+	let latest: string | null = null;
+	if (detected) {
+		latest = detected.latestVersion || null;
+	} else if (settings?.lastCheckedAt && installed) {
+		// Checked and not outdated: the installed build is the latest.
+		latest = installed;
+	}
+	return {
+		detectedAt: isoOrNull(detected?.detectedAt),
+		installedVersion: installed,
+		lastCheckedAt: isoOrNull(settings?.lastCheckedAt),
+		latestVersion: latest,
+		scheduledFor: detected ? isoOrNull(settings?.scheduledFor) : null,
+		supported: steamDetectionSupported(profile),
+		updateAvailable: detected !== null,
+	};
+}
+
 /** The API view of a server's settings for its game's profile. */
 export function steamUpdatesDto(
 	profile: SteamUpdateProfile,
@@ -289,12 +384,19 @@ export function steamUpdatesDto(
 				? { branch: profile.beta.branch, kind: "switch" }
 				: { kind: "name", publicName: profile.beta.publicName };
 	}
+	const policy = steamPolicySettings(settings);
 	return {
 		autoUpdateSwitch: profile.autoUpdate !== undefined,
 		beta,
+		detection: steamDetectionDto(profile, settings),
 		settings: {
 			autoUpdate: !profile.autoUpdate || settings?.autoUpdate !== false,
+			backInMinutes: policy.backInMinutes,
 			branch: effectiveBranch(profile, settings?.branch),
+			maxDelayMinutes: policy.maxDelayMinutes,
+			policy: policy.policy,
+			warnAtMinutes: policy.warnAtMinutes,
+			warnMessage: policy.warnMessage,
 		},
 		updatePending: requested !== null,
 		updateRequestedAt:

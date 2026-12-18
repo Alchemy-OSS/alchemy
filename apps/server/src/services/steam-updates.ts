@@ -4,6 +4,7 @@ import type {
 } from "@alchemy/db/models/game-server.model";
 import type { PowerState } from "@alchemy/shared/protocol";
 import {
+	normalizeWarnAt,
 	type SteamUpdateNowResponse,
 	type SteamUpdateProfile,
 	type SteamUpdateSettings,
@@ -20,6 +21,7 @@ import { type ApplyConfigDeps, applyRuntimeConfig } from "../lib/apply-config";
 import { badRequest, conflict, notFound, paymentRequired } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { assertRestartAllowed } from "../lib/starts-paused";
+import { logActivity } from "./activity";
 import type { ServerStore } from "./server-store";
 
 /**
@@ -67,9 +69,9 @@ export function steamUpdatesFor(server: SteamServer): SteamUpdatesDto {
  * never overwrites a concurrent "Update now" or settle. The first write
  * turns the absent or null field into an object.
  */
-async function ensureSettingsObject(
+export async function ensureSettingsObject(
 	deps: Pick<SteamUpdateDeps, "store">,
-	server: GameServerDoc
+	server: Pick<GameServerDoc, "_id" | "steamUpdates">
 ): Promise<void> {
 	if (server.steamUpdates) {
 		return;
@@ -81,9 +83,9 @@ async function ensureSettingsObject(
 	);
 }
 
-async function setSettingsFields(
+export async function setSettingsFields(
 	deps: Pick<SteamUpdateDeps, "store">,
-	server: GameServerDoc,
+	server: Pick<GameServerDoc, "_id" | "steamUpdates">,
 	fields: Partial<SteamUpdateSettings>
 ): Promise<GameServerDoc> {
 	await ensureSettingsObject(deps, server);
@@ -112,9 +114,10 @@ function assertCanChange(server: SteamServer): void {
 }
 
 /**
- * `PATCH /api/servers/:id/steam-updates`: auto update on start and the
- * beta branch. Takes effect on the next start (the agent gets the new
- * config now, without a restart).
+ * `PATCH /api/servers/:id/steam-updates`: auto update on start, the beta
+ * branch and (#93) the update policy and warnings. The first two take
+ * effect on the next start (the agent gets the new config now, without a
+ * restart); the policy applies at the watcher's next check.
  */
 export async function changeSteamSettings(
 	deps: SteamUpdateDeps,
@@ -134,8 +137,26 @@ export async function changeSteamSettings(
 	if (input.branch !== undefined) {
 		fields.branch = input.branch;
 	}
+	if (input.policy !== undefined) {
+		fields.policy = input.policy;
+	}
+	if (input.maxDelayMinutes !== undefined) {
+		fields.maxDelayMinutes = input.maxDelayMinutes;
+	}
+	if (input.warnAtMinutes !== undefined) {
+		fields.warnAtMinutes = normalizeWarnAt(input.warnAtMinutes);
+	}
+	if (input.warnMessage !== undefined) {
+		fields.warnMessage = input.warnMessage;
+	}
+	if (input.backInMinutes !== undefined) {
+		fields.backInMinutes = input.backInMinutes;
+	}
 	const updated = await setSettingsFields(deps, server, fields);
-	await applyRuntimeConfig(deps, updated, { restart: false });
+	// Only the env controls reach the game; policy changes need no push.
+	if (input.autoUpdate !== undefined || input.branch !== undefined) {
+		await applyRuntimeConfig(deps, updated, { restart: false });
+	}
 	return steamUpdatesDto(profile, updated.steamUpdates);
 }
 
@@ -204,6 +225,45 @@ export function steamDepsFromHooks(deps: {
 	};
 }
 
+/**
+ * #93: a start that ran an update also applied the update found before
+ * the request: clear it (only if no newer one was found since), and tell
+ * the owner when Alchemy started that update itself.
+ */
+async function settleDetectedUpdate(
+	deps: Pick<SteamUpdateDeps, "store">,
+	server: GameServerDoc,
+	requested: Date | string
+): Promise<void> {
+	const settings = server.steamUpdates;
+	const detected = settings?.detected;
+	const requestedAt = new Date(requested).getTime();
+	if (detected && new Date(detected.detectedAt).getTime() <= requestedAt) {
+		await deps.store.update(
+			server._id.toString(),
+			{
+				$set: {
+					"steamUpdates.detected": null,
+					"steamUpdates.scheduledFor": null,
+					"steamUpdates.warned": [],
+				},
+			},
+			{ "steamUpdates.detected.detectedAt": detected.detectedAt }
+		);
+	}
+	const auto = settings?.lastAutoUpdate;
+	if (auto && new Date(auto.at).getTime() === requestedAt) {
+		await logActivity({
+			message: auto.latestVersion
+				? `Game updated to build ${auto.latestVersion}`
+				: "Game updated",
+			metadata: { latestVersion: auto.latestVersion || null },
+			serverId: server._id.toString(),
+			type: "steam_updates.updated",
+		});
+	}
+}
+
 /** The env the image gets for these settings, as a stable string. */
 function envKey(gameId: string, settings: SteamUpdateSettings | null): string {
 	return JSON.stringify(
@@ -236,6 +296,7 @@ export async function settleSteamUpdate(
 		if (!updated) {
 			return;
 		}
+		await settleDetectedUpdate(deps, updated, requested);
 		const before = envKey(server.gameId, server.steamUpdates ?? null);
 		const after = envKey(updated.gameId, updated.steamUpdates ?? null);
 		if (before !== after) {

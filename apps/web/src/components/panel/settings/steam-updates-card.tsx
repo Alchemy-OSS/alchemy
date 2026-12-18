@@ -17,8 +17,16 @@ import {
 import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
 import { Switch } from "@alchemy/ui/components/switch";
+import { cn } from "@alchemy/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, RefreshCw } from "lucide-react";
+import {
+	ArrowUpCircle,
+	CalendarClock,
+	CheckCircle2,
+	CircleDashed,
+	Loader2,
+	RefreshCw,
+} from "lucide-react";
 import {
 	type ChangeEvent,
 	useCallback,
@@ -34,8 +42,11 @@ import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
 import {
 	branchChanged,
+	detectionStatusText,
 	fileCheckText,
 	pendingText,
+	type SteamPolicyPatch,
+	type SteamUpdateDetection,
 	serverAsleep,
 	steamUpdatesKey,
 	switchBranchValue,
@@ -45,6 +56,51 @@ import {
 
 import { usePanel } from "../panel-context";
 import { SAMPLE_STEAM_UPDATES } from "./skeleton-samples";
+import { UpdatePolicySection } from "./steam-update-policy";
+
+const ADOPTED_NOTE =
+	"This server was set up outside Alchemy, so Alchemy only checks for new versions here. It never restarts the server to update it: update the game the way you set it up.";
+
+function detectionIcon(detection: SteamUpdateDetection) {
+	if (detection.updateAvailable) {
+		return detection.scheduledFor ? CalendarClock : ArrowUpCircle;
+	}
+	return detection.lastCheckedAt ? CheckCircle2 : CircleDashed;
+}
+
+/** "Up to date (…)", "Update available: …", "Update scheduled for …". */
+function DetectionStatus({ detection }: { detection: SteamUpdateDetection }) {
+	const text = detectionStatusText(detection);
+	if (text === null) {
+		return null;
+	}
+	const Icon = detectionIcon(detection);
+	return (
+		<p className="flex items-start gap-2 font-medium text-sm">
+			<Icon
+				aria-hidden
+				className={cn(
+					"mt-0.5 size-4 shrink-0",
+					detection.updateAvailable
+						? "text-amber-600 dark:text-amber-400"
+						: "text-muted-foreground"
+				)}
+			/>
+			<span className="min-w-0 break-words">{text}</span>
+		</p>
+	);
+}
+
+/** The policy settings that reset the policy form when they change. */
+function policyKey(settings: SteamUpdatesDto["settings"]): string {
+	return JSON.stringify([
+		settings.policy,
+		settings.maxDelayMinutes,
+		settings.warnAtMinutes,
+		settings.warnMessage,
+		settings.backInMinutes,
+	]);
+}
 
 function SwitchRow({
 	checked,
@@ -160,10 +216,15 @@ function SteamUpdatesForm({ dto }: { dto: SteamUpdatesDto }) {
 		() => change.mutate({ branch: branch.trim() }),
 		[branch, change]
 	);
+	const onSavePolicy = useCallback(
+		(patch: SteamPolicyPatch) => change.mutate(patch),
+		[change]
+	);
 	const onUpdateNow = useCallback(() => updateNow.mutate(), [updateNow]);
 	return (
 		<>
 			<CardContent className="grid gap-4 py-4">
+				<DetectionStatus detection={dto.detection} />
 				<p className="text-muted-foreground text-sm">{fileCheckText(dto)}</p>
 				{dto.updatePending ? (
 					<p className="font-medium text-sm">{pendingText(asleep)}</p>
@@ -195,6 +256,15 @@ function SteamUpdatesForm({ dto }: { dto: SteamUpdatesDto }) {
 					/>
 				) : null}
 			</CardContent>
+			{dto.detection.supported ? (
+				<UpdatePolicySection
+					disabled={busy}
+					key={policyKey(dto.settings)}
+					onSave={onSavePolicy}
+					saving={change.isPending}
+					settings={dto.settings}
+				/>
+			) : null}
 			<CardFooter className="flex flex-wrap justify-end gap-2">
 				{dto.beta?.kind === "name" ? (
 					<Button
@@ -222,9 +292,24 @@ function SteamUpdatesForm({ dto }: { dto: SteamUpdatesDto }) {
 }
 
 /**
+ * An adopted server (#55) keeps its own setup: Alchemy shows what its update
+ * check found, but never restarts the server for an update, so none of the
+ * controls apply.
+ */
+function AdoptedUpdates({ dto }: { dto: SteamUpdatesDto }) {
+	return (
+		<CardContent className="grid gap-2 py-4">
+			<DetectionStatus detection={dto.detection} />
+			<p className="text-muted-foreground text-xs">{ADOPTED_NOTE}</p>
+		</CardContent>
+	);
+}
+
+/**
  * Steam game updates (parity gap 23): "Update now", the update on start
  * switch and a beta branch, each shown only when the game's server
- * software supports it. Hidden for other games and on older APIs.
+ * software supports it, plus the update check and its policy (#93). Hidden
+ * for other games and on older APIs.
  */
 export function SteamUpdatesCard() {
 	const { server, game } = usePanel();
@@ -243,6 +328,7 @@ export function SteamUpdatesCard() {
 			queryClient.invalidateQueries({ queryKey: steamUpdatesKey(server.id) });
 		}
 	}, [queryClient, server.id, server.powerState, supported]);
+	const adopted = server.adopted === true;
 	if (!supported || query.isError) {
 		return null;
 	}
@@ -257,9 +343,15 @@ export function SteamUpdatesCard() {
 				<Card>
 					<CardHeader>
 						<CardTitle>Game updates</CardTitle>
-						<CardDescription>{updateScheduleText(dto)}</CardDescription>
+						{adopted ? null : (
+							<CardDescription>{updateScheduleText(dto)}</CardDescription>
+						)}
 					</CardHeader>
-					<SteamUpdatesForm dto={dto} key={dto.settings.branch} />
+					{adopted ? (
+						<AdoptedUpdates dto={dto} />
+					) : (
+						<SteamUpdatesForm dto={dto} key={dto.settings.branch} />
+					)}
 				</Card>
 			)}
 		</SkeletonOf>

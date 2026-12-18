@@ -3291,6 +3291,7 @@ export interface components {
         AutoWake: {
             enabled: boolean;
         };
+        BackInMinutes: number | null;
         Backup: {
             createdAt: number;
             error?: unknown;
@@ -4102,6 +4103,7 @@ export interface components {
         LegalVersion: string;
         /** @enum {string} */
         LocationId: "fsn1" | "nbg1" | "hel1" | "ash" | "hil" | "sin" | "southeastasia" | "eastasia" | "malaysiawest" | "indonesiacentral" | "japaneast" | "centralindia" | "australiaeast" | "swedencentral" | "westeurope" | "eastus" | "northcentralus" | "westus2";
+        MaxDelayMinutes: number;
         MemberDto: {
             createdAt: string;
             email: string;
@@ -5007,12 +5009,28 @@ export interface components {
             restarting: boolean;
             validates: boolean;
         };
+        /** @enum {string} */
+        SteamUpdatePolicy: "immediate" | "when_empty" | "map_change" | "empty_or_delay" | "manual";
         SteamUpdatesDto: {
             autoUpdateSwitch: boolean;
             beta: components["schemas"]["SteamBetaCapability"] | null;
+            detection: {
+                detectedAt: string | null;
+                installedVersion: string | null;
+                lastCheckedAt: string | null;
+                latestVersion: string | null;
+                scheduledFor: string | null;
+                supported: boolean;
+                updateAvailable: boolean;
+            };
             settings: {
                 autoUpdate: boolean;
+                backInMinutes: number | null;
                 branch: string;
+                maxDelayMinutes: number;
+                policy: components["schemas"]["SteamUpdatePolicy"];
+                warnAtMinutes: number[];
+                warnMessage: string;
             };
             updatePending: boolean;
             updateRequestedAt: string | null;
@@ -5130,7 +5148,12 @@ export interface components {
         };
         UpdateSteamSettingsInput: {
             autoUpdate?: boolean;
+            backInMinutes?: components["schemas"]["BackInMinutes"];
             branch?: components["schemas"]["SteamBranch"];
+            maxDelayMinutes?: components["schemas"]["MaxDelayMinutes"];
+            policy?: components["schemas"]["SteamUpdatePolicy"];
+            warnAtMinutes?: components["schemas"]["WarnAtMinutes"];
+            warnMessage?: components["schemas"]["WarnMessage"];
         };
         UptimeDay: {
             date: string;
@@ -5167,6 +5190,8 @@ export interface components {
             serverId: string;
             zone: string;
         };
+        WarnAtMinutes: number[];
+        WarnMessage: string;
         WorldInfo: {
             active: boolean;
             dimensionPaths: string[];

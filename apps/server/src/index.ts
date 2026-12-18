@@ -39,6 +39,7 @@ import { refreshOpenLocations } from "./services/open-locations";
 import { PlatformWatchdog, sendOpsEvent } from "./services/platform-watchdog";
 import { releaseDeletedServerNames } from "./services/server-delete";
 import { SleepBackupService } from "./services/sleep-backup";
+import { startSteamUpdateWatch } from "./services/steam-update-watch";
 import { MAX_IPS_PER_WAKER, resolveWakerServerId } from "./services/wakers";
 import type { RuntimeState } from "./types";
 
@@ -277,6 +278,7 @@ runtimeState.loops = {
 // API restarts: no agents, jobs, loops, migrations or provisioner.
 const standby = process.env.API_STANDBY === "1";
 let stopMachineChecks: () => void = () => undefined;
+let stopSteamWatch: () => void = () => undefined;
 async function startBackground(): Promise<void> {
 	deps.hub.start();
 	// v3 H11: bill the restart gap at the persisted state before agents or
@@ -307,6 +309,8 @@ async function startBackground(): Promise<void> {
 	// v5: capacity alerts, account purges, retired-plan notices, waitlist retention.
 	maintenance.start();
 	stopMachineChecks = startMachineChecks({ ...deps, driver });
+	// #93: game update detection and the owners' update policies.
+	stopSteamWatch = startSteamUpdateWatch(deps);
 	// v3 H1: before the HTTP server listens (no agent can say hello with a
 	// weak RCON password); connected agents get the config on their next ready.
 	await migrateRconPasswords({
@@ -394,6 +398,7 @@ const runtime: Runtime = {
 		await deps.credits.outbox?.stop();
 		maintenance.stop();
 		stopMachineChecks();
+		stopSteamWatch();
 		await watchdog.stop();
 		await deps.priceWatch?.stop();
 		deps.trial.stop();

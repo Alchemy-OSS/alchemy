@@ -445,7 +445,12 @@ function SettingsSections() {
 					{canSettings ? (
 						<SettingsSection id="general">
 							<GeneralCard key={`general-${server.name}`} />
-							{adopted ? <AdoptedSettingsNote /> : null}
+							{adopted ? (
+								<>
+									<AdoptedSettingsNote />
+									<SteamUpdatesCard />
+								</>
+							) : null}
 						</SettingsSection>
 					) : null}
 					{managed ? (

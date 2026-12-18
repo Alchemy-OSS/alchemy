@@ -5,6 +5,7 @@ import type { AgentHealthEvent } from "@alchemy/shared/protocol";
 import { createLogger } from "../lib/logger";
 import type { ServerBus } from "../realtime/bus";
 import { logActivity } from "../services/activity";
+import { noteSteamConsoleLines } from "../services/steam-update-signals";
 import type { TunnelHub } from "./hub";
 
 /**
@@ -92,6 +93,8 @@ export function createAgentStatusHandlers(deps: AgentStatusDeps) {
 
 	/** v4 F7: remember the Minecraft version the world last ran with. */
 	const onConsole = async (serverId: string, lines: string[]) => {
+		// #93: "MasterRequestRestart" is a game update detection.
+		noteSteamConsoleLines(serverId, lines);
 		for (const line of lines) {
 			if (!line.includes("Starting minecraft server version")) {
 				continue;
