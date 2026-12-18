@@ -68,12 +68,14 @@ function service(
 	fetcher: FakeFetch,
 	options: {
 		clock?: { now: number };
+		enabled?: boolean;
 		renownApiUrl?: string | null;
 		timeoutSignal?: (ms: number) => AbortSignal;
 	} = {}
 ) {
 	const clock = options.clock ?? { now: 0 };
 	return new XpromoService({
+		enabled: options.enabled ?? true,
 		fetch: fetcher.fetch,
 		now: () => clock.now,
 		// A trailing slash, as an operator may write it.
@@ -223,5 +225,22 @@ describe("tentpole feed with fallback", () => {
 			new Date("2026-11-27T00:00:00Z")
 		);
 		expect(after.promo).toBeNull();
+	});
+});
+
+describe("XPROMO_ENABLED (#62)", () => {
+	test("off: no promo on any surface and Renown is never called", async () => {
+		const fetcher = answers({ tentpoles: [SEASON_TENTPOLE] });
+		const xpromo = service(fetcher, { enabled: false });
+		for (const surface of [
+			"alchemy-dashboard-banner",
+			"alchemy-tf2-wizard",
+			"alchemy-tf2-panel",
+		] as const) {
+			expect(
+				await xpromo.promo(surface, new Date("2026-11-22T00:00:00Z"))
+			).toEqual({ promo: null, source: "bundled" });
+		}
+		expect(fetcher.calls).toEqual([]);
 	});
 });

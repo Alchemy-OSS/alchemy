@@ -62,6 +62,22 @@ describe("free trials are off unless asked for", () => {
 	});
 });
 
+describe("Renown cross-promo is off unless asked for (#62)", () => {
+	test("no XPROMO_ENABLED: off", () => {
+		expect(loadConfig(env({})).xpromoEnabled).toBe(false);
+	});
+
+	test('only "1" turns it on', () => {
+		expect(loadConfig(env({ XPROMO_ENABLED: 1 })).xpromoEnabled).toBe(true);
+		expect(loadConfig(env({ XPROMO_ENABLED: "1" })).xpromoEnabled).toBe(true);
+		for (const value of [0, "0", "", "true", 2]) {
+			expect(loadConfig(env({ XPROMO_ENABLED: value })).xpromoEnabled).toBe(
+				false
+			);
+		}
+	});
+});
+
 const liveEnv = {
 	BILLING_MODE: "usage",
 	HCLOUD_TOKEN: "hcloud",

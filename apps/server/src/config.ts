@@ -201,6 +201,11 @@ export interface AppConfig extends AiConfig, EmailConfig, NodeConfig {
 	wakerToken: string | null;
 	/** v7 L3b: the previous WAKER_TOKEN, accepted during a rotation; null = none. */
 	wakerTokenPrevious: string | null;
+	/**
+	 * #62: the Renown cross-promo (dashboard banner, TF2 wizard and panel
+	 * cards). Off unless XPROMO_ENABLED is exactly "1".
+	 */
+	xpromoEnabled: boolean;
 }
 
 const SECRET_ENTRY = /^(\d{1,9}):(.+)$/;
@@ -454,6 +459,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		wakerServerIds: parseWakerServerIds(env.WAKER_SERVER_IDS),
 		wakerToken: blank(env.WAKER_TOKEN),
 		wakerTokenPrevious: blank(env.WAKER_TOKEN_PREVIOUS),
+		xpromoEnabled: exactlyOne(env.XPROMO_ENABLED),
 	};
 	// First, so one message names every variable a production deploy misses.
 	assertProductionConfig(

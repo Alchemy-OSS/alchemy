@@ -135,6 +135,7 @@ export function testConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 		wakerServerIds: {},
 		wakerToken: null,
 		wakerTokenPrevious: null,
+		xpromoEnabled: true,
 		...overrides,
 	};
 }

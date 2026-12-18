@@ -29,6 +29,11 @@ export interface TentpoleList {
 export interface XpromoServiceOptions {
 	/** How long a list (fetched or fallback) is reused; default 10 min. */
 	cacheMs?: number;
+	/**
+	 * XPROMO_ENABLED (#62): false answers "nothing to show" on every
+	 * surface and never calls Renown. Off by default in config.
+	 */
+	enabled: boolean;
 	fetch?: typeof fetch;
 	now?: () => number;
 	/**
@@ -54,6 +59,7 @@ const BUNDLED: TentpoleList = { source: "bundled", tentpoles: TENTPOLES };
  */
 export class XpromoService {
 	private readonly cacheMs: number;
+	private readonly enabled: boolean;
 	private readonly fetchImpl: typeof fetch;
 	private readonly now: () => number;
 	private readonly timeoutMs: number;
@@ -64,6 +70,7 @@ export class XpromoService {
 
 	constructor(options: XpromoServiceOptions) {
 		this.cacheMs = options.cacheMs ?? XPROMO_CACHE_MS;
+		this.enabled = options.enabled;
 		this.fetchImpl = options.fetch ?? fetch;
 		this.now = options.now ?? Date.now;
 		this.timeoutMs = options.timeoutMs ?? XPROMO_FETCH_TIMEOUT_MS;
@@ -93,6 +100,9 @@ export class XpromoService {
 		surface: AlchemyXpromoSurface,
 		now: Date = new Date(this.now())
 	): Promise<XpromoResponse> {
+		if (!this.enabled) {
+			return { promo: null, source: "bundled" };
+		}
 		const { source, tentpoles } = await this.tentpoles();
 		return { promo: resolveXpromo(surface, tentpoles, now), source };
 	}

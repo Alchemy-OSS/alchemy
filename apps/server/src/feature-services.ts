@@ -195,6 +195,7 @@ export function createFeatureServices(
 		turnstile,
 		versions: new VersionCatalog({ fetch: options.fetch, userAgent }),
 		xpromo: new XpromoService({
+			enabled: config.xpromoEnabled,
 			fetch: options.fetch,
 			renownApiUrl: config.renownApiUrl,
 		}),
