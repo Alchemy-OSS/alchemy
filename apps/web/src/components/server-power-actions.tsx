@@ -131,9 +131,13 @@ export function ServerPowerActions({
 		return null;
 	}
 
+	// #83: a running server keeps Stop, so the pause line moves into a hint;
+	// on every row it took the room of the location and its delay.
 	return (
-		<div className="flex items-center gap-1.5">
-			{startsHidden(offered, paused) ? <PausedNote /> : null}
+		<div
+			className="flex items-center gap-1.5"
+			title={startsHidden(offered, paused) ? PAUSED_SHORT_TEXT : undefined}
+		>
 			{actions.map((action) => (
 				<PowerButton
 					action={action}
