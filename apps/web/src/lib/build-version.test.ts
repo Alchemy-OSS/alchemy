@@ -70,7 +70,9 @@ describe("isChunkLoadError", () => {
 			"c@https://alchemy.titan.tf/_next/static/chunks/webpack-34ab8cc19f463253.js:1:146";
 		expect(isChunkLoadError(safari)).toBe(true);
 
-		const firefox = new TypeError(`can't access property "call", e[r] is undefined`);
+		const firefox = new TypeError(
+			`can't access property "call", e[r] is undefined`
+		);
 		firefox.stack =
 			"c@https://alchemy.titan.tf/_next/static/chunks/webpack-34ab8cc19f463253.js:1:146";
 		expect(isChunkLoadError(firefox)).toBe(true);
