@@ -1,5 +1,5 @@
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
-import { PLANS } from "@alchemy/shared/plans";
+import { planVolumeGbIn } from "@alchemy/shared/plans";
 
 import { changeServerPlan } from "../../src/services/plan-change";
 import { memoryUnpaidInvoices } from "./unpaid-invoices";
@@ -8,6 +8,9 @@ import { memoryUnpaidInvoices } from "./unpaid-invoices";
 
 export const SERVER_ID = "65a000000000000000000001";
 export const OWNER_ID = "owner-1";
+
+/** fsn1 is a Hetzner location: its plans keep their Hetzner disk sizes. */
+const EMBER_FSN1_GB = planVolumeGbIn("ember", "fsn1");
 
 export type FakeServer = Record<string, unknown> & {
 	_id: { toString: () => string };
@@ -19,7 +22,7 @@ export function fakeServer(fields: Record<string, unknown> = {}): FakeServer {
 		billing: { mode: "usage" },
 		desiredState: "running",
 		gameId: "minecraft-java",
-		hetzner: { volumeGb: PLANS.ember.volumeGb, volumeId: "vol-1" },
+		hetzner: { volumeGb: EMBER_FSN1_GB, volumeId: "vol-1" },
 		location: "fsn1",
 		planId: "ember",
 		status: "hibernated",

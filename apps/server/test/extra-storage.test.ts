@@ -3,7 +3,7 @@ import { GameServer } from "@alchemy/db/models/game-server.model";
 import { UsageRecord } from "@alchemy/db/models/usage-record.model";
 import { EXTRA_STORAGE_ADDON } from "@alchemy/shared/addons";
 import { extraStorageMonthlyCents } from "@alchemy/shared/extra-storage";
-import { PLANS } from "@alchemy/shared/plans";
+import { PLANS, planVolumeGbIn } from "@alchemy/shared/plans";
 import mongoose from "mongoose";
 
 import { addonHandler, catalogAddons, serverAddons } from "../src/addons";
@@ -90,7 +90,10 @@ async function errorOf(fn: () => Promise<unknown>): Promise<ApiHttpError> {
 	throw new Error("expected an ApiHttpError");
 }
 
-const EMBER_TO_SPARK_GB = PLANS.ember.volumeGb - PLANS.spark.volumeGb;
+/** The fake server is in fsn1, a Hetzner location with its own disk sizes. */
+const EMBER_GB = planVolumeGbIn("ember", "fsn1");
+const SPARK_GB = planVolumeGbIn("spark", "fsn1");
+const EMBER_TO_SPARK_GB = EMBER_GB - SPARK_GB;
 
 describe("model gate (before the model patch lands)", () => {
 	test("extra storage stays unavailable while the records cannot hold it", () => {
@@ -156,7 +159,7 @@ describe("extra storage handler", () => {
 		// Off: absent field.
 		expect(entryOf({})).toEqual({
 			available: true,
-			dataDiskGb: PLANS.ember.volumeGb,
+			dataDiskGb: EMBER_GB,
 			id: "extra-storage",
 			on: false,
 			pending: false,
@@ -277,15 +280,15 @@ describe("plan change keeps the larger data disk", () => {
 		const saved = result.server as unknown as FakeServer;
 		expect(serverExtraStorageGb(saved as never)).toBe(EMBER_TO_SPARK_GB);
 		expect(saved.hetzner).toEqual({
-			volumeGb: PLANS.ember.volumeGb,
+			volumeGb: EMBER_GB,
 			volumeId: "vol-1",
 		});
 		const entry = activity.find((a) => a.type === "server.plan_changed");
 		expect(entry?.message).toBe(
-			`Plan changed from Medium to Small (keeps the ${PLANS.ember.volumeGb} GB data disk with ${EMBER_TO_SPARK_GB} GB of extra storage)`
+			`Plan changed from Medium to Small (keeps the ${EMBER_GB} GB data disk with ${EMBER_TO_SPARK_GB} GB of extra storage)`
 		);
 		expect(entry?.metadata).toMatchObject({
-			dataDiskGb: PLANS.ember.volumeGb,
+			dataDiskGb: EMBER_GB,
 			extraStorageGb: EMBER_TO_SPARK_GB,
 			keepsLargerVolume: true,
 			previousExtraStorageGb: 0,
@@ -306,9 +309,9 @@ describe("plan change keeps the larger data disk", () => {
 		// Pre-v5 Medium Volume: exists, size never reported (floored at 40).
 		const server = fakeServer({ hetzner: { volumeGb: null, volumeId: "v" } });
 		const disk = serverDataDiskGb(server as never) ?? 0;
-		expect(disk).toBeGreaterThan(PLANS.spark.volumeGb);
+		expect(disk).toBeGreaterThan(SPARK_GB);
 		const { updates } = await change(server, "spark", {
-			extraStorageGb: disk - PLANS.spark.volumeGb,
+			extraStorageGb: disk - SPARK_GB,
 		});
 		expect(updates[0]?.["hetzner.volumeGb"]).toBe(disk);
 		expect(keptVolumeSet(server as never, disk, false)).toEqual({});
@@ -358,14 +361,14 @@ describe("plan change keeps the larger data disk", () => {
 		activity.length = 0;
 		// A Small server that kept a 62 GB disk (47 GB extra).
 		const kept = fakeServer({
-			[EXTRA_STORAGE_FIELD]: 62 - PLANS.spark.volumeGb,
+			[EXTRA_STORAGE_FIELD]: 62 - SPARK_GB,
 			hetzner: { volumeGb: 62, volumeId: "vol-1" },
 			planId: "spark",
 		});
 		// Lowering needs no confirmation (old clients may move up).
 		const lower = await change(kept, "ember");
 		expect(lower.updates[0]?.[EXTRA_STORAGE_FIELD]).toBe(
-			62 - PLANS.ember.volumeGb
+			62 - EMBER_GB
 		);
 		const off = await change(kept, "blaze");
 		expect(off.updates[0]?.[EXTRA_STORAGE_FIELD]).toBe(0);
@@ -376,7 +379,7 @@ describe("plan change keeps the larger data disk", () => {
 				.filter((a) => a.type === "server.plan_changed")
 				.map((a) => a.message)
 		).toEqual([
-			`Plan changed from Small to Medium (keeps the 62 GB data disk with ${62 - PLANS.ember.volumeGb} GB of extra storage)`,
+			`Plan changed from Small to Medium (keeps the 62 GB data disk with ${62 - EMBER_GB} GB of extra storage)`,
 			"Plan changed from Small to Large (extra storage removed: the plan includes the whole data disk)",
 		]);
 	});

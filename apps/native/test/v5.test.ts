@@ -72,8 +72,9 @@ describe("sellable plans only", () => {
 		}
 	});
 
-	test("CS2 is offered on Blaze and Colossus", () => {
+	test("CS2 is offered on Ember, Blaze and Colossus", () => {
 		expect(plansForGame("cs2").map((plan) => plan.id)).toEqual([
+			"ember",
 			"blaze",
 			"colossus",
 		]);
@@ -81,8 +82,9 @@ describe("sellable plans only", () => {
 
 	test("a server on a retired plan still sees its own plan", () => {
 		const ids = plansForServer("cs2", "titan").map((plan) => plan.id);
-		expect(ids).toEqual(["blaze", "colossus", "titan"]);
+		expect(ids).toEqual(["ember", "blaze", "colossus", "titan"]);
 		expect(plansForServer("cs2", "blaze").map((plan) => plan.id)).toEqual([
+			"ember",
 			"blaze",
 			"colossus",
 		]);

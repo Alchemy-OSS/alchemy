@@ -131,7 +131,7 @@ describe("games", () => {
     const plans = gameFactRows(GAMES.cs2).find(
       (row) => row.label === "Plans that run it",
     );
-    expect(plans?.value).toBe("Large, Extra Large");
+    expect(plans?.value).toBe("Medium, Large, Extra Large");
   });
 
   test("every game has facts, and none carries a beta status", () => {

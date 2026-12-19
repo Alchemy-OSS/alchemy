@@ -5,6 +5,7 @@ import { EXTRA_STORAGE_ADDON } from "@alchemy/shared/addons";
 import type { GameServerDto } from "@alchemy/shared/api";
 import { extraStorageMonthlyCents } from "@alchemy/shared/extra-storage";
 import { GAMES } from "@alchemy/shared/games";
+import { planInLocation } from "@alchemy/shared/location-prices";
 import { validatePlanChange } from "@alchemy/shared/plan-change";
 import {
 	formatCents,
@@ -29,12 +30,16 @@ import {
 
 const game = GAMES["minecraft-java"];
 const location = "fsn1";
-const current = PLANS.ember;
+/** The plans as sold in this location (its disk sizes, not the defaults). */
+const plansHere: Plan[] = PLAN_LIST.map((plan) =>
+	planInLocation(plan, location)
+);
+const current = planInLocation(PLANS.ember, location);
 /** A data disk 32 GB above what the current plan includes. */
 const dataDiskGb = current.volumeGb + 32;
 
 /** Plans the plain check refuses only because their disk is smaller. */
-const shrinkTargets: Plan[] = PLAN_LIST.filter((plan) => {
+const shrinkTargets: Plan[] = plansHere.filter((plan) => {
 	const check = validatePlanChange({
 		current,
 		currentVolumeGb: dataDiskGb,
@@ -180,7 +185,7 @@ describe("planOptions with extra storage", () => {
 		}
 	});
 	test("a plan whose included disk covers the data adds nothing", () => {
-		const covering = PLAN_LIST.filter((plan) => plan.volumeGb >= dataDiskGb);
+		const covering = plansHere.filter((plan) => plan.volumeGb >= dataDiskGb);
 		for (const plan of covering) {
 			const option = optionFor(plan, allowed);
 			expect(option.extraStorageGb).toBe(0);
@@ -218,7 +223,7 @@ describe("plan change dialog text", () => {
 		expect(text?.sentence).not.toContain("—");
 	});
 	test("nothing to say when extra storage does not change", () => {
-		const covering = PLAN_LIST.find((plan) => plan.volumeGb >= dataDiskGb);
+		const covering = plansHere.find((plan) => plan.volumeGb >= dataDiskGb);
 		if (covering) {
 			expect(
 				planChangeExtraStorageText({
@@ -237,7 +242,7 @@ describe("plan change dialog text", () => {
 		).toBeNull();
 	});
 	test("moving up to a plan that covers the data removes it", () => {
-		const covering = PLAN_LIST.find((plan) => plan.volumeGb >= dataDiskGb);
+		const covering = plansHere.find((plan) => plan.volumeGb >= dataDiskGb);
 		if (!covering) {
 			return;
 		}

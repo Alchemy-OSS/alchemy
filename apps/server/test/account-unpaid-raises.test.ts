@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
-import { PLANS } from "@alchemy/shared/plans";
+import { PLANS, planVolumeGbIn } from "@alchemy/shared/plans";
 import mongoose from "mongoose";
 
 import { planCostsMore } from "../src/addons/extra-storage";
@@ -13,6 +13,10 @@ import { memoryUnpaidInvoices } from "./helpers/unpaid-invoices";
  * refused and one that costs the same or less is not. The check is on the
  * server's owner: the fakes call it as another member ("user-1").
  */
+
+/** The fake server is in fsn1, a Hetzner location with its own disk sizes. */
+const EMBER_GB = planVolumeGbIn("ember", "fsn1");
+const SPARK_GB = planVolumeGbIn("spark", "fsn1");
 
 // Activity writes have no database here: fail at once instead of buffering.
 // The plan change lease (#64) is held in memory for the same reason.
@@ -57,7 +61,7 @@ describe("a plan change while the owner owes an invoice", () => {
 		const { updates } = await change(
 			fakeServer(),
 			"spark",
-			{ extraStorageGb: PLANS.ember.volumeGb - PLANS.spark.volumeGb },
+			{ extraStorageGb: EMBER_GB - SPARK_GB },
 			"usage",
 			await owed()
 		);
@@ -66,7 +70,7 @@ describe("a plan change while the owner owes an invoice", () => {
 
 	it("counts the extra storage a smaller plan needs", async () => {
 		// 225 GB of extra storage costs more than the smaller plan saves.
-		const disk = { volumeGb: PLANS.spark.volumeGb + 225, volumeId: "v" };
+		const disk = { volumeGb: SPARK_GB + 225, volumeId: "v" };
 		const error = await change(
 			fakeServer({ hetzner: disk }),
 			"spark",

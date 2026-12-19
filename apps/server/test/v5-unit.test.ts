@@ -179,13 +179,12 @@ describe("v5 B1 volume floor", () => {
 			}),
 		});
 		expect(volumeFloorFor(existing)).toBe(40);
-		expect(PLANS.ember.volumeGb).toBeLessThan(40);
-		// A brand-new server gets the plan's (smaller) size.
+		// A brand-new server gets the plan's (smaller) size: 30 GB in fsn1.
 		expect(
 			volumeFloorFor(
 				ctx({ action: "deploy", server: server({ planId: "ember" }) })
 			)
-		).toBe(PLANS.ember.volumeGb);
+		).toBe(30);
 		// A known size is never shrunk.
 		expect(
 			volumeFloorFor(
