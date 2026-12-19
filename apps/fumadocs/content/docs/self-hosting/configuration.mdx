@@ -299,6 +299,7 @@ at all: with only some the API refuses to start and names the missing ones
 | `OVH_NODE_INBOUND_SOURCES` | – | Comma-separated gateway IPv4 addresses or CIDRs (never wider than `/8`) a node's ports are open to; unset, a node's ports accept nothing |
 | `OVH_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each VM downloads at first boot |
 | `OVH_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the VM does not start its agent |
+| `VALUE_OVH_ENABLED` | off | `1` adds the public OVHcloud VPS stock to the Value stock (read only, nothing is ordered); see below |
 
 `VALUE_OVH_ENABLED` (default off) is separate from the block above and needs none of it. Set to `1`, the Value stock (`GET /api/catalog/value`) also reads the public OVHcloud VPS stock and reports, per plan and region, which OVHcloud datacenter has stock. It only reads that public answer: nothing is ordered, and Value servers are still created on Azure. Any value other than `1`/`0` (or `true`/`false`, `yes`/`no`, `on`/`off`) stops the API at start-up.
 

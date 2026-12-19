@@ -34,7 +34,9 @@ const OVH_STOCK_TIMEOUT_MS = 5000;
 
 const SUBSIDIARIES = [
 	...new Set(
-		Object.values(OVH_VPS_DATACENTERS).map((datacenter) => datacenter.subsidiary)
+		Object.values(OVH_VPS_DATACENTERS).map(
+			(datacenter) => datacenter.subsidiary
+		)
 	),
 ].sort();
 
@@ -71,10 +73,13 @@ export class OvhVpsStock {
 		planCode: string
 	): Promise<string[]> {
 		try {
-			const response = await this.fetchFn(ovhVpsStockUrl(subsidiary, planCode), {
-				headers: { accept: "application/json" },
-				signal: AbortSignal.timeout(this.timeoutMs),
-			});
+			const response = await this.fetchFn(
+				ovhVpsStockUrl(subsidiary, planCode),
+				{
+					headers: { accept: "application/json" },
+					signal: AbortSignal.timeout(this.timeoutMs),
+				}
+			);
 			if (!response.ok) {
 				throw new Error(`OVH answered ${response.status}`);
 			}
@@ -112,7 +117,8 @@ export class OvhVpsStock {
 
 	/** The datacenters that have the Value plan's VPS model in stock. */
 	async inStockFor(planId: string): Promise<Set<string>> {
-		const plan = OVH_VPS_VALUE_PLANS[planId as keyof typeof OVH_VPS_VALUE_PLANS];
+		const plan =
+			OVH_VPS_VALUE_PLANS[planId as keyof typeof OVH_VPS_VALUE_PLANS];
 		return plan ? await this.inStock(plan.planCode) : new Set();
 	}
 }
@@ -184,7 +190,10 @@ export async function orderOvhVps(
 	const plan =
 		OVH_VPS_VALUE_PLANS[server.planId as keyof typeof OVH_VPS_VALUE_PLANS];
 	if (!plan) {
-		throw new OvhOrderRefused("no_plan", `Plan ${server.planId} has no OVH VPS`);
+		throw new OvhOrderRefused(
+			"no_plan",
+			`Plan ${server.planId} has no OVH VPS`
+		);
 	}
 	if (!OVH_VPS_DATACENTERS[datacenter]) {
 		throw new OvhOrderRefused(

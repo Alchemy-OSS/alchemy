@@ -38,13 +38,15 @@ describe("VALUE_SOURCE_ORDER (issue #99)", () => {
 		const names = Object.fromEntries(
 			Object.entries(VALUE_SOURCE_ORDER).map(([location, steps]) => [
 				location,
-				steps.map((step) =>
-					step.source === "ovh-vps"
-						? `ovh:${step.datacenters.join("|")}`
-						: step.source === "netcup"
-							? `netcup:${step.datacenter}`
-							: step.source
-				),
+				steps.map((step) => {
+					if (step.source === "ovh-vps") {
+						return `ovh:${step.datacenters.join("|")}`;
+					}
+					if (step.source === "netcup") {
+						return `netcup:${step.datacenter}`;
+					}
+					return step.source;
+				}),
 			])
 		);
 		expect(names).toEqual({
@@ -178,9 +180,7 @@ describe("OVH VPS catalogue (issue #99)", () => {
 	test("each Value plan's VPS carries at least the plan's storage", () => {
 		for (const [planId, vps] of Object.entries(OVH_VPS_VALUE_PLANS)) {
 			const plan = PLANS[planId as keyof typeof PLANS];
-			expect(vps && ovhVpsStorageGb(vps)).toBeGreaterThanOrEqual(
-				plan.volumeGb
-			);
+			expect(vps && ovhVpsStorageGb(vps)).toBeGreaterThanOrEqual(plan.volumeGb);
 		}
 	});
 

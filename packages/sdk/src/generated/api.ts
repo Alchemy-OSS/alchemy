@@ -5195,6 +5195,10 @@ export interface components {
         ValueStockEntry: {
             inStock: boolean;
             location: components["schemas"]["LocationId"];
+            ovhVps?: {
+                datacenter: string | null;
+                reason: string | null;
+            };
             planId: components["schemas"]["PlanId"];
         };
         ValueStockResponse: {

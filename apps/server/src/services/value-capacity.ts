@@ -218,10 +218,10 @@ export interface ValueCapacityOptions {
 	 * configured); default: every offer. Offers not on sale are not listed.
 	 */
 	onSale?: (planId: string) => boolean;
-	/** OVH VPS stock (`VALUE_OVH_ENABLED`); absent: OVH is off. */
-	ovh?: Pick<OvhVpsStock, "inStockFor"> | null;
 	/** Open locations (default: the installed ones). */
 	openLocations?: () => readonly LocationId[];
+	/** OVH VPS stock (`VALUE_OVH_ENABLED`); absent: OVH is off. */
+	ovh?: Pick<OvhVpsStock, "inStockFor"> | null;
 	/** The live Spot prices of sizes in regions. */
 	readSpotPrices: (
 		sizes: readonly string[],
@@ -355,7 +355,8 @@ export class ValueCapacity {
 			ovhEnabled: true,
 			ovhInStock: await ovh.inStockFor(planId),
 		});
-		const choice = decision.choice?.source === "ovh-vps" ? decision.choice : null;
+		const choice =
+			decision.choice?.source === "ovh-vps" ? decision.choice : null;
 		const skip = decision.skipped.find((step) => step.source === "ovh-vps");
 		if (!(choice || skip)) {
 			// No OVH in this location's order (Japan).

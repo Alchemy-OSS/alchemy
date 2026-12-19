@@ -121,7 +121,8 @@ describe("OVH VPS stock (issue #99)", () => {
 	test("the Value stock answer names the OVH datacenter only while OVH is on", async () => {
 		const options = {
 			now: () => new Date("2026-12-19T12:00:00Z"),
-			openLocations: () => ["westeurope", "southeastasia", "japaneast"] as const,
+			openLocations: () =>
+				["westeurope", "southeastasia", "japaneast"] as const,
 			readSpotPrices: () => Promise.resolve(new Map<string, number>()),
 			store: new MemoryValueCapacityStore(),
 		};

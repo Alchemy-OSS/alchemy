@@ -34,7 +34,10 @@ export type ValueSourceStep =
 	/** An Azure Spot VM in the location (the live check in the API). */
 	| { source: "azure-spot" };
 
-const OVH_EU = { datacenters: ["DE", "GRA", "SBG", "UK"], source: "ovh-vps" } as const;
+const OVH_EU = {
+	datacenters: ["DE", "GRA", "SBG", "UK"],
+	source: "ovh-vps",
+} as const;
 const NETCUP_EU = { datacenter: "Nuremberg", source: "netcup" } as const;
 const NETCUP_US = { datacenter: "Manassas", source: "netcup" } as const;
 const AZURE = { source: "azure-spot" } as const;
@@ -106,7 +109,9 @@ function ovhStep(
 	if (!plan) {
 		return "no-plan";
 	}
-	const inStock = step.datacenters.filter((name) => inputs.ovhInStock.has(name));
+	const inStock = step.datacenters.filter((name) =>
+		inputs.ovhInStock.has(name)
+	);
 	if (inStock.length === 0) {
 		return "out-of-stock";
 	}

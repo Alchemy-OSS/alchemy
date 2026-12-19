@@ -55,7 +55,6 @@ export function ovhFlavorsFor(planId: PlanId): string[] {
 	return [entry.primary, entry.fallback];
 }
 
-
 // ---------------------------------------------------------------------------
 // OVHcloud VPS: a read-only Value stock source (issue #99)
 // ---------------------------------------------------------------------------
@@ -90,18 +89,17 @@ export interface OvhVpsDatacenter {
 }
 
 /** The datacenters (`datacenters[].datacenter`) Value may use. */
-export const OVH_VPS_DATACENTERS: Readonly<Record<string, OvhVpsDatacenter>> =
-	{
-		DE: { subsidiary: "FR", trafficCapped: false },
-		GRA: { subsidiary: "FR", trafficCapped: false },
-		SBG: { subsidiary: "FR", trafficCapped: false },
-		SGP: { subsidiary: "SG", trafficCapped: true },
-		SYD: { subsidiary: "SG", trafficCapped: true },
-		UK: { subsidiary: "FR", trafficCapped: false },
-		"US-EAST-VA": { subsidiary: "US", trafficCapped: false },
-		"US-WEST-OR": { subsidiary: "US", trafficCapped: false },
-		YNM: { subsidiary: "SG", trafficCapped: true },
-	};
+export const OVH_VPS_DATACENTERS: Readonly<Record<string, OvhVpsDatacenter>> = {
+	DE: { subsidiary: "FR", trafficCapped: false },
+	GRA: { subsidiary: "FR", trafficCapped: false },
+	SBG: { subsidiary: "FR", trafficCapped: false },
+	SGP: { subsidiary: "SG", trafficCapped: true },
+	SYD: { subsidiary: "SG", trafficCapped: true },
+	UK: { subsidiary: "FR", trafficCapped: false },
+	"US-EAST-VA": { subsidiary: "US", trafficCapped: false },
+	"US-WEST-OR": { subsidiary: "US", trafficCapped: false },
+	YNM: { subsidiary: "SG", trafficCapped: true },
+};
 
 export interface OvhVpsValuePlan {
 	/** The disk of the VPS model, GB. */
@@ -114,7 +112,10 @@ export interface OvhVpsValuePlan {
 	trafficCapGb: number;
 }
 
-const EXTRA_DISK_100 = { gb: 100, planCode: "option-additional-disk-2027-100g" };
+const EXTRA_DISK_100 = {
+	gb: 100,
+	planCode: "option-additional-disk-2027-100g",
+};
 
 /**
  * The VPS model of each Value plan. VPS-1 (40 GB) is below Small's 50 GB
@@ -177,8 +178,7 @@ export function parseOvhVpsStock(body: unknown): Set<string> {
 		rows
 			.filter(
 				(row): row is { datacenter: string; linuxStatus: string } =>
-					typeof row?.datacenter === "string" &&
-					row.linuxStatus === "available"
+					typeof row?.datacenter === "string" && row.linuxStatus === "available"
 			)
 			.map((row) => row.datacenter)
 	);
