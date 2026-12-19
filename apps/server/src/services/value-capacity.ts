@@ -76,9 +76,9 @@ export interface ValuePause {
 /** Where the pauses are kept. */
 export interface ValueCapacityStore {
 	/** The pauses still running at `now`. */
-	active(now: Date): Promise<ValuePause[]>;
+	active: (now: Date) => Promise<ValuePause[]>;
 	/** Start (or replace) the pause of a size in a region. */
-	pause(pause: ValuePause, at: Date): Promise<void>;
+	pause: (pause: ValuePause, at: Date) => Promise<void>;
 }
 
 const pauseKey = (region: string, size: string) => `${region}:${size}`;
@@ -184,7 +184,7 @@ export async function readAzureSpotPrices(
 			regions.slice(i, i + REGIONS_PER_READ)
 		);
 		for (let page = 0; url && page < MAX_PAGES; page += 1) {
-			// biome-ignore lint/performance/noAwaitInLoops: each page names the next
+			// Each page names the next, so they are read one after another.
 			const response = await fetchFn(url, {
 				headers: { accept: "application/json" },
 			});
@@ -208,9 +208,9 @@ export async function readAzureSpotPrices(
 // ---------------------------------------------------------------------------
 
 export interface ValueCapacityOptions {
+	now?: () => Date;
 	/** Open locations (default: the installed ones). */
 	openLocations?: () => readonly LocationId[];
-	now?: () => Date;
 	/** The live Spot prices of sizes in regions. */
 	readSpotPrices: (
 		sizes: readonly string[],

@@ -12,9 +12,11 @@ import {
 	readAzureSpotPrices,
 	SPOT_PRICE_TTL_MS,
 	spotPricesFrom,
-	ValueCapacity,
 	VALUE_PAUSE_MS,
+	ValueCapacity,
 } from "../src/services/value-capacity";
+
+const REGION_FILTER = /armRegionName eq '([a-z0-9]+)'/;
 
 /**
  * Issue #99: the live Value stock check. Spot of a size is in stock in a
@@ -84,7 +86,7 @@ describe("readAzureSpotPrices", () => {
 		const fetchFn = ((input: string) => {
 			urls.push(input);
 			const url = new URL(input);
-			const region = /armRegionName eq '([a-z0-9]+)'/.exec(
+			const region = REGION_FILTER.exec(
 				url.searchParams.get("$filter") ?? ""
 			)?.[1];
 			const next = url.searchParams.has("page")
@@ -97,7 +99,13 @@ describe("readAzureSpotPrices", () => {
 				})
 			);
 		}) as typeof fetch;
-		const regions = ["eastus", "eastasia", "japaneast", "westus2", "southeastasia"];
+		const regions = [
+			"eastus",
+			"eastasia",
+			"japaneast",
+			"westus2",
+			"southeastasia",
+		];
 		const prices = await readAzureSpotPrices(
 			fetchFn,
 			[SMALL_SPOT],
@@ -106,16 +114,18 @@ describe("readAzureSpotPrices", () => {
 		);
 		// Two requests of up to four regions, each with one more page.
 		expect(urls).toHaveLength(4);
-		expect(urls.every((url) => url.startsWith("https://prices.azure.com/"))).toBe(
-			true
-		);
+		expect(
+			urls.every((url) => url.startsWith("https://prices.azure.com/"))
+		).toBe(true);
 		expect(prices.get(`eastus:${SMALL_SPOT}`)).toBe(0.0187);
 		expect(prices.get(`southeastasia:${SMALL_SPOT}`)).toBe(0.0187);
 	});
 
 	test("a failed answer throws", async () => {
 		const fetchFn = (() =>
-			Promise.resolve(new Response("busy", { status: 503 }))) as unknown as typeof fetch;
+			Promise.resolve(
+				new Response("busy", { status: 503 })
+			)) as unknown as typeof fetch;
 		await expect(
 			readAzureSpotPrices(fetchFn, [SMALL_SPOT], ["eastus"])
 		).rejects.toThrow("503");
