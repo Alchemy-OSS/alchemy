@@ -385,4 +385,24 @@ describe("AzureDriver disk floor", () => {
 		await expect(vms.growOsDisk({ ...spec, diskGb: 40 })).resolves.toBeNull();
 		expect(await vms.growOsDisk(spec)).toBe(47);
 	});
+
+	test("a complimentary server gets its plan's disk, and one made on the bare 32 GiB grows on redeploy", async () => {
+		const { arm, ctx, driver, lines } = world({
+			server: {
+				complimentary: {
+					provider: "azure",
+					region: "southeastasia",
+					size: "Standard_B2as_v2",
+				},
+				location: "southeastasia",
+				planId: "ember",
+			} as unknown as Partial<DriverServer>,
+		});
+		await driver.run(ctx("deploy"));
+		expect(diskGb(arm)).toBe(112);
+		setDiskGb(arm, 32);
+		await driver.run(ctx("redeploy"));
+		expect(diskGb(arm)).toBe(112);
+		expect(lines).toContain("Azure: disk grown from 32 GB to 112 GB.");
+	});
 });

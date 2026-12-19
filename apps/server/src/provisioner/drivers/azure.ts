@@ -106,14 +106,23 @@ export class AzureDriver implements ProvisionDriver {
 		const { server } = ctx;
 		const chosen =
 			server.complimentary?.provider === "azure" ? server.complimentary : null;
+		const plan = PLANS[server.planId];
 		if (chosen) {
+			// Issue #100: a complimentary server gets its plan's storage too,
+			// so an operator's server is not left on the bare 32 GB disk.
 			return {
 				...gameServerNodeSpec(server, chosen.size),
+				...(plan
+					? {
+							diskGb: azureServerDiskGb(
+								plan.volumeGb + (server.extraStorageGb ?? 0)
+							),
+						}
+					: {}),
 				region: chosen.region,
 			};
 		}
 		const location = LocationIdSchema.safeParse(server.location);
-		const plan = PLANS[server.planId];
 		const size = plan ? azurePlanSize(plan) : null;
 		if (location.success && isAzureLocation(location.data) && plan && size) {
 			return valueNodeSpec(server, {
