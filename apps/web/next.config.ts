@@ -58,7 +58,19 @@ const nextConfig: NextConfig = {
 	// screen on /deploy minutes after a release).
 	deploymentId: buildId,
 	env: { ALCHEMY_BUILD_ID: buildId },
-	headers: async () => [{ headers: securityHeaders, source: "/:path*" }],
+	headers: async () => [
+		{ headers: securityHeaders, source: "/:path*" },
+		// #98: the page data Next fetches for links (requests with an `RSC`
+		// header) came with `stale-while-revalidate` for a year, so Chrome reused
+		// a copy from before a release. That copy names the old build's code and
+		// broke the page ("reading 'call'"). The browser now asks the server
+		// every time; an unchanged answer is still a quick 304.
+		{
+			has: [{ key: "rsc", type: "header" }],
+			headers: [{ key: "Cache-Control", value: "private, no-cache" }],
+			source: "/:path*",
+		},
+	],
 	poweredByHeader: false,
 	reactCompiler: true,
 	transpilePackages: ["shiki", "@alchemy/shared", "@alchemy/ui"],
