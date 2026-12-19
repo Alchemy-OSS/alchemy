@@ -13,6 +13,7 @@ import {
 	type LocationId,
 	openLocationList,
 	type Plan,
+	planVolumeGbIn,
 } from "@alchemy/shared/plans";
 import { soldOutAlternatives } from "@alchemy/shared/sold-out";
 
@@ -103,7 +104,7 @@ export async function assertCanSell(
 			? null
 			: deps.capacity.blockingResource({
 					staticIp: input.staticIp,
-					volumeGb: plan.volumeGb,
+					volumeGb: planVolumeGbIn(plan.id, location),
 				}),
 	]);
 	if (!isPlanInStock(stock, plan.id, location)) {

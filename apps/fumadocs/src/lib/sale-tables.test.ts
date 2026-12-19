@@ -23,7 +23,7 @@ describe("plan prices", () => {
       memory: "4 GB",
       name: "Small",
       prices: ["$23.99", "$46.99", "$38.99"],
-      storage: "15 GB",
+      storage: "50 GB",
     });
   });
 

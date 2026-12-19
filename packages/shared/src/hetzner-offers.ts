@@ -51,6 +51,21 @@ export const HETZNER_IPV4_MONTHLY_EUR = 0.5;
 /** Volume storage per GB-month, EUR (same in every location). */
 export const HETZNER_VOLUME_GB_MONTHLY_EUR = 0.0572;
 
+/**
+ * Issue #100: the Volume a plan gets in a Hetzner location when it is
+ * smaller than the plan's `volumeGb`. The plans were raised for Azure
+ * (Standard SSD); at Hetzner's Volume price these three plans would fall
+ * below the unit economics gate (`economics.ts`), so in a Hetzner location
+ * they keep the sizes their prices cover. Read with `planVolumeGbIn`.
+ */
+export const HETZNER_PLAN_VOLUME_GB: Readonly<Partial<Record<PlanId, number>>> =
+	{ blaze: 80, ember: 30, spark: 15 };
+
+/** The Volume a plan gets (and Hetzner bills) in a Hetzner location, GB. */
+export function hetznerVolumeGb(plan: Pick<Plan, "id" | "volumeGb">): number {
+	return HETZNER_PLAN_VOLUME_GB[plan.id] ?? plan.volumeGb;
+}
+
 /** Floating IPv4 per month, EUR (same in every location). */
 export const HETZNER_FLOATING_IPV4_MONTHLY_EUR = 3;
 

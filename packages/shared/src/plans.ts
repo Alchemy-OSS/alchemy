@@ -156,7 +156,11 @@ export const PlanSchema = z.object({
 	 */
 	successorPlanId: PlanIdSchema.optional(),
 	vcpu: z.number(),
-	/** Size of the persistent Hetzner Volume holding game data. */
+	/**
+	 * Storage for game data, GB: the Volume, or on Azure the part of the OS
+	 * disk above the system (`azureServerDiskGb`). The location's size is
+	 * {@link planVolumeGbIn} (`planInLocation` sets it).
+	 */
 	volumeGb: z.number().int(),
 });
 export type Plan = z.infer<typeof PlanSchema>;
@@ -223,6 +227,11 @@ function europeServer(
  * Volumes shrank for new servers in v5 B1 (Small 20 → 15, Medium 40 → 30,
  * Large 100 → 80); an existing Volume never shrinks because the
  * provisioner floors the size with {@link volumeFloorGb}.
+ *
+ * Issue #100 (19 Dec 2026): storage rose to Small 50, Medium 80, Large
+ * 120 and Large Dedicated 160 GB (Extra Large 160 and Extra Large
+ * Dedicated 200 are unchanged). In a Hetzner location Small, Medium and
+ * Large keep 15, 30 and 80 GB ({@link planVolumeGbIn}).
  */
 export const PLANS: Record<PlanId, Plan> = {
 	blaze: {
@@ -241,7 +250,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		priceMonthlyCents: 8499,
 		recommendedFor: ["minecraft-java", "cs2"],
 		sellable: true,
-		volumeGb: 80,
+		volumeGb: 120,
 	},
 	colossus: {
 		...europeServer("colossus"),
@@ -277,7 +286,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		priceMonthlyCents: 4299,
 		recommendedFor: ["minecraft-java", "tf2"],
 		sellable: true,
-		volumeGb: 30,
+		volumeGb: 80,
 	},
 	inferno: {
 		...europeServer("inferno"),
@@ -296,7 +305,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		recommendedFor: ["minecraft-java"],
 		sellable: false,
 		successorPlanId: "blaze",
-		volumeGb: 100,
+		volumeGb: 160,
 	},
 	spark: {
 		...europeServer("spark"),
@@ -314,7 +323,7 @@ export const PLANS: Record<PlanId, Plan> = {
 		priceMonthlyCents: 2399,
 		recommendedFor: ["minecraft-java", "minecraft-bedrock", "tf2"],
 		sellable: true,
-		volumeGb: 15,
+		volumeGb: 50,
 	},
 	titan: {
 		...europeServer("titan"),
@@ -385,44 +394,6 @@ export function planSellableIn(plan: Plan, location: LocationId): boolean {
 	);
 }
 
-/**
- * Volume sizes before v5 B1 shrank them for new servers. A server whose
- * stored Volume size is unknown but whose Volume already exists must be
- * floored at its old size, or a deploy would shrink (replace) it.
- */
-export const PRE_V5_VOLUME_GB: Record<LegacyPlanId, number> = {
-	blaze: 100,
-	ember: 40,
-	inferno: 100,
-	spark: 20,
-	titan: 200,
-};
-
-/**
- * The Volume size floor (`GS_VOLUME_GB` / `volumeGbFloor`) for a deploy.
- * `storedVolumeGb` is the size the last deploy reported (null when never
- * reported); `volumeExists` is true once a Volume was ever created for
- * the server. Unknown size + existing Volume → the larger of the plan's
- * size and its pre-v5 size, so no existing Volume shrinks.
- */
-export function volumeFloorGb(input: {
-	planId: PlanId;
-	storedVolumeGb: number | null | undefined;
-	volumeExists: boolean;
-}): number {
-	const plan = PLANS[input.planId];
-	if (typeof input.storedVolumeGb === "number" && input.storedVolumeGb > 0) {
-		return Math.max(plan.volumeGb, input.storedVolumeGb);
-	}
-	if (!input.volumeExists) {
-		return plan.volumeGb;
-	}
-	const legacy = isLegacyPlanId(input.planId)
-		? PRE_V5_VOLUME_GB[input.planId]
-		: 0;
-	return Math.max(plan.volumeGb, legacy);
-}
-
 /** Memory handed to the game process for a plan. */
 export function gameMemoryMb(plan: Plan): number {
 	return plan.memoryMb - SYSTEM_RESERVED_MEMORY_MB;
@@ -459,6 +430,13 @@ export function formatCents(cents: number): string {
 	return `$${(cents / 100).toFixed(2)}`;
 }
 
+/** Volume sizes per location and the deploy floor (`./plan-volume`), re-exported for existing imports. */
+export {
+	PRE_V5_VOLUME_GB,
+	planVolumeGbIn,
+	planWithVolumeIn,
+	volumeFloorGb,
+} from "./plan-volume";
 /**
  * Per-server limits (`./trial`) and usage billing (`./usage-billing`) are
  * re-exported here for existing imports.

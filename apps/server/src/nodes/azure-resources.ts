@@ -142,9 +142,10 @@ export interface VmParts {
 }
 
 /**
- * The VM: Ubuntu from the image, a 32 GiB Standard SSD OS disk, no
- * password, an admin key nobody holds, the first-boot script and the agent
- * env. Its NIC and OS disk are deleted with it.
+ * The VM: Ubuntu from the image, a Standard SSD OS disk of `spec.diskGb`
+ * (at least 32 GiB; a plan server's game data lives on it), no password,
+ * an admin key nobody holds, the first-boot script and the agent env. Its
+ * NIC and OS disk are deleted with it.
  */
 export function vmBody(place: AzurePlace, parts: VmParts) {
 	const { boot, image, nicId, spec } = parts;

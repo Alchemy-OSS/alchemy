@@ -14,7 +14,7 @@ import {
 	type PriceZone,
 	type PriceZoneId,
 } from "./locations";
-import { PLAN_LIST, type Plan, type PlanId } from "./plans";
+import { PLAN_LIST, type Plan, type PlanId, planVolumeGbIn } from "./plans";
 import { capMargin } from "./sale-fees";
 
 /**
@@ -35,6 +35,8 @@ import { capMargin } from "./sale-fees";
  *   (fractions of a cent per 10,000) are left out;
  * - IP: Standard static public IPv4, per hour (kept while a server sleeps).
  * Egress is not costed. Re-read the prices before changing a plan's size.
+ * The E15 and E20 tiers were read on 2026-12-19 for issue #100 (Large's
+ * 120 GB storage needs E15; extra storage can reach E20).
  *
  * Today the Azure bill is paid from startup credit
  * ({@link AZURE_ON_STARTUP_CREDIT}): a plan below its floor at list price
@@ -114,13 +116,15 @@ export const AZURE_STANDARD_SSD_TIERS = [
 	{ gb: 32, tier: "E4" },
 	{ gb: 64, tier: "E6" },
 	{ gb: 128, tier: "E10" },
+	{ gb: 256, tier: "E15" },
+	{ gb: 512, tier: "E20" },
 ] as const;
 export type AzureStandardSsdTier =
 	(typeof AZURE_STANDARD_SSD_TIERS)[number]["tier"];
 
 /** Standard SSD (LRS) disk price per month, USD: the same in most regions. */
 const STANDARD_SSD_MONTHLY_USD: Readonly<Record<AzureStandardSsdTier, number>> =
-	{ E4: 2.4, E6: 4.8, E10: 9.6 };
+	{ E4: 2.4, E6: 4.8, E10: 9.6, E15: 19.2, E20: 38.4 };
 
 /** The regions whose Standard SSD prices differ from the common ones. */
 const STANDARD_SSD_MONTHLY_USD_BY_REGION: Readonly<
@@ -128,8 +132,14 @@ const STANDARD_SSD_MONTHLY_USD_BY_REGION: Readonly<
 		Record<AzureLocationId, Readonly<Record<AzureStandardSsdTier, number>>>
 	>
 > = {
-	australiaeast: { E4: 3.264, E6: 6.528, E10: 13.056 },
-	centralindia: { E4: 2.64, E6: 5.28, E10: 10.56 },
+	australiaeast: {
+		E4: 3.264,
+		E6: 6.528,
+		E10: 13.056,
+		E15: 26.112,
+		E20: 52.224,
+	},
+	centralindia: { E4: 2.64, E6: 5.28, E10: 10.56, E15: 21.12, E20: 42.24 },
 };
 
 /** Standard static public IPv4 per hour, USD (the same in every region). */
@@ -228,7 +238,9 @@ export function azurePlanChecks(
 			.flatMap((plan) => {
 				const size = azurePlanSize(plan);
 				return zoneAzureRegions(zone).flatMap((region) => {
-					const costs = azurePlanCosts(plan, region, vmPrices);
+					// The zone's plan carries its first location's storage; cost the region's.
+					const volumeGb = planVolumeGbIn(plan.id, region);
+					const costs = azurePlanCosts({ ...plan, volumeGb }, region, vmPrices);
 					if (!(size && costs)) {
 						return [];
 					}

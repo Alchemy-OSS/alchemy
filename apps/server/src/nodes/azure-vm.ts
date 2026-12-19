@@ -28,7 +28,7 @@ import { ProviderRefusal } from "./provider-refusal";
  * The Azure resources of one node, created and removed through ARM
  * ({@link ArmClient}): a static Standard public IPv4 (unless the spec has
  * none), a NIC in the subnet of the node's region and the VM (Ubuntu, a
- * 32 GiB Standard SSD OS disk). With `AZURE_NODE_NSG=node` the node also
+ * Standard SSD OS disk: 32 GiB, or `spec.diskGb`). With `AZURE_NODE_NSG=node` the node also
  * gets its own network security group (./nsg-rules.ts: closed unless the
  * config names a source, mail ports denied outbound); by default it has
  * none and the subnet's NSG, the operator's, decides what reaches it.
@@ -379,6 +379,61 @@ export class AzureVms {
 			}
 		}
 		return "unknown";
+	}
+
+	/**
+	 * Grow the OS disk to `spec.diskGb` when it is smaller (a plan's
+	 * storage went up, issue #100, or extra storage was added). Azure
+	 * resizes an OS disk only while its VM is deallocated, so call this
+	 * only for a deallocated VM. Never shrinks and never recreates (a PATCH
+	 * of the existing managed disk keeps its data): a disk
+	 * that is as big or bigger, or a spec without a size, is left alone.
+	 * The VM's next boot grows the partition and file system (cloud-init
+	 * growpart and resizefs). Returns the size it grew from; null when
+	 * nothing changed.
+	 */
+	async growOsDisk(
+		spec: Pick<NodeSpec, "diskGb" | "id" | "kind">
+	): Promise<number | null> {
+		const size = await this.osDiskBelowSpec(spec);
+		if (size === null || !spec.diskGb) {
+			return null;
+		}
+		await this.arm.call({
+			apiVersion: DISK_API_VERSION,
+			body: { properties: { diskSizeGB: spec.diskGb } },
+			method: "PATCH",
+			path: this.osDiskPath(spec),
+		});
+		return size;
+	}
+
+	/**
+	 * The OS disk's size, GiB, when it is smaller than `spec.diskGb`; null
+	 * when it is as big or bigger, missing, or the spec names no size.
+	 * Read only (one GET), so a caller can decide to deallocate first.
+	 */
+	async osDiskBelowSpec(
+		spec: Pick<NodeSpec, "diskGb" | "id" | "kind">
+	): Promise<number | null> {
+		const want = spec.diskGb;
+		if (!want) {
+			return null;
+		}
+		const disk = await this.arm.call<{
+			properties?: { diskSizeGB?: number };
+		}>({
+			apiVersion: DISK_API_VERSION,
+			method: "GET",
+			notFoundOk: true,
+			path: this.osDiskPath(spec),
+		});
+		const size = disk?.properties?.diskSizeGB;
+		return typeof size === "number" && size < want ? size : null;
+	}
+
+	private osDiskPath(spec: Pick<NodeSpec, "id" | "kind">): string {
+		return `${this.group()}/providers/Microsoft.Compute/disks/${azureNames(spec).osDisk}`;
 	}
 
 	/** The node's public IPv4; null while unassigned or when it does not exist. */

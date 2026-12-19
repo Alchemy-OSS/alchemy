@@ -282,3 +282,109 @@ describe("AzureDriver", () => {
 		expect(arm.outOfScope).toEqual([]);
 	});
 });
+
+/**
+ * Issue #100: plans got bigger disks. A Small server's OS disk is 32 GiB
+ * plus its 50 GB of storage (82 GiB); one made before has 47 GiB (32 + 15).
+ */
+describe("AzureDriver disk floor", () => {
+	const DISK = `alch-gs-${SERVER_ID}-osdisk`;
+	const small = () =>
+		world({ server: { location: "southeastasia", planId: "spark" } });
+	const diskGb = (arm: FakeArm) =>
+		arm.resource(DISK)?.properties?.diskSizeGB as number;
+	const setDiskGb = (arm: FakeArm, gb: number) => {
+		const disk = arm.resource(DISK);
+		if (disk?.properties) {
+			disk.properties.diskSizeGB = gb;
+		}
+	};
+	const diskWrites = (arm: FakeArm) =>
+		arm.calls.filter(
+			(call) => call.method !== "GET" && call.path.endsWith(`/${DISK}`)
+		);
+
+	test("a new Small server gets an 82 GiB Standard SSD disk", async () => {
+		const { arm, ctx, driver } = small();
+		await driver.run(ctx("deploy"));
+		expect(diskGb(arm)).toBe(82);
+		expect(arm.resource(DISK)?.sku).toEqual({ name: "StandardSSD_LRS" });
+	});
+
+	test("a wake from sleep grows a smaller disk before the VM starts", async () => {
+		const { arm, ctx, driver, lines } = small();
+		await driver.run(ctx("deploy"));
+		setDiskGb(arm, 47);
+		await driver.run(ctx("hibernate"));
+		await driver.run(ctx("wake"));
+		expect(diskGb(arm)).toBe(82);
+		expect(lines).toContain("Azure: disk grown from 47 GB to 82 GB.");
+		const writes = arm.writes();
+		const at = (end: string) => writes.findIndex((call) => call.endsWith(end));
+		const grow = writes.findIndex((call) => call.startsWith("PATCH disk"));
+		expect(grow).toBeGreaterThan(at("/deallocate"));
+		expect(grow).toBeLessThan(at("/start"));
+	});
+
+	test("a redeploy of a running VM with a smaller disk deallocates it, grows the disk, then starts it", async () => {
+		const { arm, ctx, driver, lines, userData } = small();
+		await driver.run(ctx("deploy"));
+		setDiskGb(arm, 47);
+		await driver.run(ctx("redeploy"));
+		expect(diskGb(arm)).toBe(82);
+		expect(lines).toContain("Azure: disk grown from 47 GB to 82 GB.");
+		const posts = arm.calls
+			.filter((call) => call.method === "POST")
+			.map((call) => call.path.split("/").at(-1));
+		expect(posts).toEqual(["deallocate", "start"]);
+		const writes = arm.writes();
+		const grow = writes.findIndex((call) => call.startsWith("PATCH disk"));
+		expect(grow).toBeGreaterThan(
+			writes.findIndex((call) => call.endsWith("/deallocate"))
+		);
+		expect(grow).toBeLessThan(
+			writes.findIndex((call) => call.endsWith("/start"))
+		);
+		// The same disk, grown in place: the VM and its disk were never recreated.
+		expect(diskWrites(arm).map((call) => call.method)).toEqual(["PATCH"]);
+		expect(userData()).toContain("AGENT_TOKEN=tok_redeploy_0123456789\n");
+	});
+
+	test("a redeploy of a running VM whose disk is big enough only reboots it", async () => {
+		const { arm, ctx, driver } = small();
+		await driver.run(ctx("deploy"));
+		await driver.run(ctx("redeploy"));
+		expect(diskGb(arm)).toBe(82);
+		expect(diskWrites(arm)).toEqual([]);
+		const posts = arm.calls
+			.filter((call) => call.method === "POST")
+			.map((call) => call.path.split("/").at(-1));
+		expect(posts).toEqual(["restart"]);
+	});
+
+	test("a disk that is as big or bigger is never shrunk", async () => {
+		for (const gb of [82, 200]) {
+			const { arm, ctx, driver } = small();
+			await driver.run(ctx("deploy"));
+			setDiskGb(arm, gb);
+			await driver.run(ctx("hibernate"));
+			await driver.run(ctx("wake"));
+			expect(diskGb(arm)).toBe(gb);
+			expect(diskWrites(arm)).toEqual([]);
+		}
+	});
+
+	test("Azure refuses a resize of a running VM's disk and any shrink", async () => {
+		const { arm, ctx, driver } = small();
+		await driver.run(ctx("deploy"));
+		setDiskGb(arm, 47);
+		const vms = new AzureVms(arm.client(), nodeNsgAzureConfig());
+		const spec = { diskGb: 82, id: SERVER_ID, kind: "game_server" as const };
+		await expect(vms.growOsDisk(spec)).rejects.toThrow("deallocated");
+		await driver.run(ctx("hibernate"));
+		await expect(
+			vms.growOsDisk({ ...spec, diskGb: 40 })
+		).resolves.toBeNull();
+		expect(await vms.growOsDisk(spec)).toBe(47);
+	});
+});

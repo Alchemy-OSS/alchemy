@@ -3,10 +3,15 @@ import {
 	azurePlanSize,
 	azureServerDiskGb,
 } from "./azure-sizes";
-import { locationPriceRatio, planOfferIn } from "./hetzner-offers";
+import {
+	hetznerVolumeGb,
+	locationPriceRatio,
+	planOfferIn,
+} from "./hetzner-offers";
 import {
 	BASE_PRICE_ZONE,
 	isAzureLocation,
+	isHetznerLocation,
 	type LocationId,
 	type PriceZone,
 	type PriceZoneId,
@@ -56,11 +61,12 @@ export function planPricesIn(plan: Plan, location: LocationId): PlanPrices {
 
 /**
  * The plan as sold in a location: that location's prices, server type,
- * vCPU, local disk and included traffic (memory and the Volume are the
- * same everywhere). In an Azure region the server type is the plan's
- * Azure size (`AZURE_PLAN_SIZES`) with its vCPU, and the disk its OS
- * disk; prices and traffic are the price zone's. Use it wherever a price
- * or spec is shown, checked or billed for one location.
+ * vCPU, local disk, storage and included traffic (memory is the same
+ * everywhere). In an Azure region the server type is the plan's Azure
+ * size (`AZURE_PLAN_SIZES`) with its vCPU, and the disk its OS disk;
+ * prices and traffic are the price zone's. In a Hetzner location the
+ * storage is the Hetzner Volume size (`hetznerVolumeGb`, issue #100). Use
+ * it wherever a price or spec is shown, checked or billed for one location.
  */
 export function planInLocation(plan: Plan, location: LocationId): Plan {
 	const offer = planOfferIn(plan, location);
@@ -84,6 +90,9 @@ export function planInLocation(plan: Plan, location: LocationId): Plan {
 		hetznerServerType: offer.serverType,
 		includedTrafficTb: offer.includedTrafficTb,
 		vcpu: offer.vcpu,
+		volumeGb: isHetznerLocation(location)
+			? hetznerVolumeGb(plan)
+			: plan.volumeGb,
 	};
 }
 

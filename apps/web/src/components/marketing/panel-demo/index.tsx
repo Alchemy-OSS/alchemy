@@ -233,9 +233,9 @@ function PanelStage({ theme, host }: { theme: Theme; host: string }) {
 										2.0 GB / 3.2 GB
 									</Text>
 								</Gauge>
-								<Gauge label="Disk" value={0.12}>
+								<Gauge label="Disk" value={0.1}>
 									<Text filler w={70}>
-										4.8 GB / 40 GB
+										4.8 GB / 50 GB
 									</Text>
 								</Gauge>
 								<Gauge label="Players" real value={s.players / SLOTS}>

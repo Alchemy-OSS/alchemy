@@ -89,10 +89,10 @@ describe("v5 plans (B1)", () => {
 			plan.sellable,
 		]);
 		expect(table).toEqual([
-			["spark", "cpx22", 15, 2399, 5.5, 0.2, true],
-			["ember", "cpx32", 30, 4299, 9.9, 0.4, true],
-			["blaze", "cpx42", 80, 8499, 19.5, 1, true],
-			["inferno", "ccx23", 100, 14_999, 25, 1.1, false],
+			["spark", "cpx22", 50, 2399, 5.5, 0.2, true],
+			["ember", "cpx32", 80, 4299, 9.9, 0.4, true],
+			["blaze", "cpx42", 120, 8499, 19.5, 1, true],
+			["inferno", "ccx23", 160, 14_999, 25, 1.1, false],
 			["colossus", "cpx62", 160, 15_999, 36.9, 2, true],
 			["titan", "ccx33", 200, 24_999, 41, 2.6, false],
 		]);
@@ -209,8 +209,11 @@ describe("v5 plans (B1)", () => {
 	});
 
 	test("an existing Volume is never shrunk by the new, smaller plan sizes", () => {
+		// v5 B1 shrank the Hetzner Volumes (issue #100 raised them for Azure only).
+		const location = "fsn1";
 		expect(
 			volumeFloorGb({
+				location,
 				planId: "spark",
 				storedVolumeGb: null,
 				volumeExists: false,
@@ -218,6 +221,7 @@ describe("v5 plans (B1)", () => {
 		).toBe(15);
 		expect(
 			volumeFloorGb({
+				location,
 				planId: "spark",
 				storedVolumeGb: null,
 				volumeExists: true,
@@ -225,6 +229,7 @@ describe("v5 plans (B1)", () => {
 		).toBe(20);
 		expect(
 			volumeFloorGb({
+				location,
 				planId: "ember",
 				storedVolumeGb: undefined,
 				volumeExists: true,
@@ -232,16 +237,23 @@ describe("v5 plans (B1)", () => {
 		).toBe(40);
 		expect(
 			volumeFloorGb({
+				location,
 				planId: "blaze",
 				storedVolumeGb: 120,
 				volumeExists: true,
 			})
 		).toBe(120);
 		expect(
-			volumeFloorGb({ planId: "blaze", storedVolumeGb: 40, volumeExists: true })
+			volumeFloorGb({
+				location,
+				planId: "blaze",
+				storedVolumeGb: 40,
+				volumeExists: true,
+			})
 		).toBe(80);
 		expect(
 			volumeFloorGb({
+				location,
 				planId: "colossus",
 				storedVolumeGb: null,
 				volumeExists: true,

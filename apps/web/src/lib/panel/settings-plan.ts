@@ -21,7 +21,7 @@ type PlanFigures = Pick<
 	| "volumeGb"
 >;
 
-/** "4 GB memory · 15 GB storage": what a plan gives, without jargon. */
+/** "4 GB memory · 50 GB storage": what a plan gives, without jargon. */
 export function planPlainLine(
 	plan: Pick<Plan, "memoryMb" | "volumeGb">
 ): string {

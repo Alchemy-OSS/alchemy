@@ -54,7 +54,7 @@ describe("plan tables", () => {
       running: "5.5¢",
       serverType: "cpx22",
       status: "Sold",
-      volume: "15 GB",
+      volume: "50 GB",
     });
     expect(planRow(PLANS.colossus).monthly).toBe("$159.99");
     expect(planRow(PLANS.titan).cpu).toBe("8 dedicated");

@@ -33,7 +33,7 @@ import type { GameDefinition } from "@alchemy/shared/games";
 import { GAMES } from "@alchemy/shared/games";
 import { planServerTypeIn } from "@alchemy/shared/hetzner-offers";
 import type { Plan } from "@alchemy/shared/plans";
-import { PLANS, planAvailableIn } from "@alchemy/shared/plans";
+import { PLANS, planAvailableIn, planVolumeGbIn } from "@alchemy/shared/plans";
 import { RemovalPolicy, Stack } from "alchemy";
 import {
 	Firewall,
@@ -187,9 +187,9 @@ const assignmentServer = (
 	return target.kind === "vm" ? server : undefined;
 };
 
-/** Data Volume size: the plan's, never below the floor (or Hetzner's 10 GB minimum). */
-export const volumeSizeGb = (plan: Plan, volumeGbFloor: number): number =>
-	Math.max(plan.volumeGb, volumeGbFloor, 10);
+/** Data Volume size: the plan's in location `at`, never below the floor (or Hetzner's 10 GB minimum). */
+export const volumeSizeGb = (plan: Plan, floor: number, at?: string) =>
+	Math.max(planVolumeGbIn(plan.id, at), floor, 10);
 
 /** Hetzner label values: <=63 chars, alphanumeric at both ends, `[a-z0-9._-]`. */
 export const toLabelValue = (value: string): string =>
@@ -538,7 +538,7 @@ const perServerFirewall = (
 export const gameServerPlan = (inputs: GameServerInputs) => {
 	const running = inputs.env.GS_RUNNING === "true";
 	const labels = gameServerLabels(inputs);
-	const { options } = inputs;
+	const { env, options } = inputs;
 	return {
 		agentEnv: running ? agentUnitEnv(inputs.env) : null,
 		firewall: perServerFirewall(inputs, labels),
@@ -566,7 +566,7 @@ export const gameServerPlan = (inputs: GameServerInputs) => {
 		volume: {
 			labels,
 			retain: options.retainVolume,
-			size: volumeSizeGb(inputs.plan, options.volumeGbFloor),
+			size: volumeSizeGb(inputs.plan, options.volumeGbFloor, env.GS_LOCATION),
 		},
 	};
 };

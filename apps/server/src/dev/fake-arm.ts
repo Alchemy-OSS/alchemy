@@ -14,7 +14,8 @@ import {
  * endpoint and the ARM REST calls AzureVms makes, the way Azure does,
  * from an in-memory resource group (PUT creates or replaces, PATCH
  * merges, POST runs a VM action, DELETE removes, 404 for what is not
- * there). A VM PUT also makes its OS disk; a VM DELETE takes with it
+ * there). A VM PUT also makes its OS disk (a disk PATCH refuses a shrink,
+ * and a resize while the VM is not deallocated); a VM DELETE takes with it
  * exactly what the VM's `deleteOption: Delete` settings name: its NIC, its
  * OS disk and the NIC's public IP. `client()` is the real ARM client
  * (arm-client.ts) on top of it, so the code from AzureVms down to the
@@ -354,6 +355,7 @@ export class FakeArm {
 		}
 		if (method === "PATCH") {
 			const patch = request.body as FakeArmResource;
+			this.checkDiskResize(path, existing, patch);
 			existing.properties = { ...existing.properties, ...patch.properties };
 			return existing;
 		}
@@ -373,6 +375,34 @@ export class FakeArm {
 				return !tag || tags[tag[1] as string] === tag[2];
 			})
 			.map(([id]) => ({ id, name: id.slice(id.lastIndexOf("/") + 1) }));
+	}
+
+	/** As Azure: a disk never shrinks, and an OS disk resizes only while its VM is deallocated. */
+	private checkDiskResize(
+		path: string,
+		disk: FakeArmResource,
+		patch: FakeArmResource
+	): void {
+		const want = patch.properties?.diskSizeGB;
+		if (!path.includes("/disks/") || typeof want !== "number") {
+			return;
+		}
+		if (want < Number(disk.properties?.diskSizeGB ?? 0)) {
+			throw new ArmError(400, "BadRequest", "Disk size cannot be reduced.");
+		}
+		const vm = [...this.resources].find(
+			([vmPath, resource]) =>
+				vmPath.includes(VM_SEGMENT) &&
+				(resource.properties?.storageProfile as { osDisk?: { name?: string } })
+					?.osDisk?.name === disk.name
+		);
+		if (vm && this.powerStates.get(vm[0]) !== "deallocated") {
+			throw new ArmError(
+				409,
+				"OperationNotAllowed",
+				"An OS disk can be resized only while its VM is deallocated."
+			);
+		}
 	}
 
 	private diskPath(name: string): string {

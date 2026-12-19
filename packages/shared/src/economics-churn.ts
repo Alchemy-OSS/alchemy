@@ -6,6 +6,7 @@ import {
 	MIN_SELLABLE_MARGIN,
 	netMargin,
 } from "./economics";
+import { hetznerVolumeGb } from "./hetzner-offers";
 import type { Plan, PlanId } from "./plans";
 
 /**
@@ -61,7 +62,7 @@ export function cappedMonthCostCents(
 			`No cost for server type ${plan.hetznerServerType} (plan ${plan.id})`
 		);
 	}
-	const volume = plan.volumeGb * assumptions.volumeGbMonthlyCents;
+	const volume = hetznerVolumeGb(plan) * assumptions.volumeGbMonthlyCents;
 	if (wakesPerDay <= 0) {
 		return server.monthlyCents + assumptions.primaryIpv4MonthlyCents + volume;
 	}

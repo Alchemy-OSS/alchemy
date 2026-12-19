@@ -20,7 +20,7 @@ export function planMemoryText(plan: Pick<Plan, "memoryMb">): string {
 	return `${formatMemory(plan.memoryMb)} memory`;
 }
 
-/** "30 GB storage": the space that keeps the world and the files. */
+/** "80 GB storage": the space that keeps the world and the files. */
 export function planStorageText(plan: Pick<Plan, "volumeGb">): string {
 	return `${plan.volumeGb} GB storage`;
 }
@@ -52,7 +52,7 @@ export function planGoodFor(plan: Pick<Plan, "id">): string {
 		.join(", ");
 }
 
-/** One line for a plan in the default view ("8 GB memory, 30 GB storage"). */
+/** One line for a plan in the default view ("8 GB memory, 80 GB storage"). */
 export function planPlainLine(
 	plan: Pick<Plan, "memoryMb" | "volumeGb">,
 	separator = ", "

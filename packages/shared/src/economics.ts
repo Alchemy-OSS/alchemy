@@ -4,6 +4,7 @@ import {
 	HETZNER_OFFERS,
 	HETZNER_PRICES_AS_OF,
 	HETZNER_VOLUME_GB_MONTHLY_EUR,
+	hetznerVolumeGb,
 	planOfferIn,
 } from "./hetzner-offers";
 import { planInLocation, zoneLocation } from "./location-prices";
@@ -174,9 +175,8 @@ export const COST_ASSUMPTIONS_BY_ZONE: Record<PriceZoneId, CostAssumptions> = {
 export const COST_ASSUMPTIONS: CostAssumptions = COST_ASSUMPTIONS_BY_ZONE.eu;
 
 /**
- * The plans a price zone can sell or run, as sold there: every plan whose
- * server type exists in one of the zone's locations, with the zone's
- * prices, server type and specs (`planInLocation`).
+ * The plans a price zone can sell or run, as sold there (`planInLocation`):
+ * every plan whose server type exists in one of the zone's locations.
  */
 export function zonePlans(
 	zone: PriceZone,
@@ -190,9 +190,8 @@ export function zonePlans(
 }
 
 /**
- * The locations a zone's prices are costed on: the zone's open locations
- * (where new servers are placed; Helsinki for Europe since pricing v3),
- * or all of its locations while none is open.
+ * The locations a zone's prices are costed on: its open locations (where new
+ * servers go; Helsinki for Europe since pricing v3), else all of them.
  */
 export function zoneCostLocations(zone: PriceZone): LocationId[] {
 	const open = zone.locations.filter(isLocationOpen);
@@ -288,7 +287,8 @@ export function planCosts(
 ): PlanCosts {
 	const duty = Math.min(1, Math.max(0, dutyCycle));
 	const server = serverTypeCost(plan, assumptions);
-	const volumeMonthly = plan.volumeGb * assumptions.volumeGbMonthlyCents;
+	const volumeMonthly =
+		hetznerVolumeGb(plan) * assumptions.volumeGbMonthlyCents;
 	const volumeHourly = volumeMonthly / HOURS_PER_MONTH;
 	const ipHourly = assumptions.primaryIpv4MonthlyCents / HOURS_PER_MONTH;
 	const serverMonth = Math.min(

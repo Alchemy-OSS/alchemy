@@ -10,6 +10,7 @@ import {
 	getPlan,
 	PLANS,
 	type Plan,
+	planWithVolumeIn,
 	volumeFloorGb,
 } from "@alchemy/shared/plans";
 
@@ -92,23 +93,27 @@ export function assertPlanChangeValid(
 	}
 	// v5 B1: a Volume of unknown size counts at its pre-v5 size.
 	const dataDiskGb = volumeFloorGb({
+		location: server.location,
 		planId: current.id,
 		storedVolumeGb: server.hetzner?.volumeGb,
 		volumeExists: Boolean(server.hetzner?.volumeId),
 	});
+	// Issue #100: a Hetzner location keeps its smaller Volumes.
+	const here = {
+		current: planWithVolumeIn(current, server.location),
+		target: planWithVolumeIn(target, server.location),
+	};
 	const plain = validatePlanChange({
-		current,
+		...here,
 		currentVolumeGb: dataDiskGb,
 		game,
 		location: server.location,
-		target,
 	});
 	const { check, extraStorageGb } = planChangeWithExtraStorage({
+		...here,
 		allowed: options.extraStorage === true,
 		check: plain,
-		current,
 		dataDiskGb,
-		target,
 	});
 	if (!check.ok) {
 		throw planChangeInvalid(check);

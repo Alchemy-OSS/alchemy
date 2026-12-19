@@ -42,7 +42,9 @@ describe("Azure list-price costs", () => {
 		expect(azureStandardSsdTier(32)).toBe("E4");
 		expect(azureStandardSsdTier(33)).toBe("E6");
 		expect(azureStandardSsdTier(128)).toBe("E10");
-		expect(azureStandardSsdTier(129)).toBeNull();
+		expect(azureStandardSsdTier(129)).toBe("E15");
+		expect(azureStandardSsdTier(512)).toBe("E20");
+		expect(azureStandardSsdTier(513)).toBeNull();
 		for (const id of Object.keys(AZURE_PLAN_SIZES) as Plan["id"][]) {
 			expect(
 				azureStandardSsdTier(azureServerDiskGb(plan(id).volumeGb))
@@ -50,15 +52,27 @@ describe("Azure list-price costs", () => {
 		}
 		expect(azureStandardSsdMonthlyUsd("E6", "westeurope")).toBe(4.8);
 		expect(azureStandardSsdMonthlyUsd("E6", "australiaeast")).toBe(6.528);
+		expect(azureStandardSsdMonthlyUsd("E15", "westeurope")).toBe(19.2);
+		expect(azureStandardSsdMonthlyUsd("E15", "centralindia")).toBe(21.12);
+	});
+
+	test("issue #100: Small and Medium move to E10, Large to E15", () => {
+		const tier = (id: Plan["id"]) =>
+			azureStandardSsdTier(azureServerDiskGb(plan(id).volumeGb));
+		expect([tier("spark"), tier("ember"), tier("blaze")]).toEqual([
+			"E10",
+			"E10",
+			"E15",
+		]);
 	});
 
 	test("a month is the VM, the static IP and the disk; asleep keeps disk and IP", () => {
-		// Small in West Europe: B2als v2 $0.0432/h, IPv4 $0.005/h, E6 $4.80/mo
-		// (32 GB system disk + 15 GB Volume).
+		// Small in West Europe: B2als v2 $0.0432/h, IPv4 $0.005/h, E10 $9.60/mo
+		// (32 GB system disk + 50 GB storage = 82 GB).
 		const costs = azurePlanCosts(plan("spark"), "westeurope");
-		expect(costs?.monthlyCents).toBeCloseTo(4.32 * 730 + 0.5 * 730 + 480, 6);
-		expect(costs?.hibernatedHourlyCents).toBeCloseTo(0.5 + 480 / 730, 6);
-		expect(costs?.runningHourlyCents).toBeCloseTo(4.32 + 0.5 + 480 / 730, 6);
+		expect(costs?.monthlyCents).toBeCloseTo(4.32 * 730 + 0.5 * 730 + 960, 6);
+		expect(costs?.hibernatedHourlyCents).toBeCloseTo(0.5 + 960 / 730, 6);
+		expect(costs?.runningHourlyCents).toBeCloseTo(4.32 + 0.5 + 960 / 730, 6);
 		// No Azure size: not costed (and not sold in Azure regions).
 		expect(azurePlanCosts(plan("colossus"), "westeurope")).toBeNull();
 	});

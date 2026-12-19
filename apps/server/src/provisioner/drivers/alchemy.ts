@@ -115,14 +115,12 @@ export function keepsVmDown(
 /** A real Hetzner server id: positive, no leading zero (rejects "0"). */
 const NUMERIC_ID = /^[1-9]\d{0,11}$/;
 
-/**
- * v5 B1 shrank plan Volumes: a Volume that exists without a recorded size
- * is floored at its pre-v5 size (`volumeFloorGb`) so it never shrinks.
- */
+/** The location's plan Volume size, never below the stored or pre-v5 size (`volumeFloorGb`). */
 export function volumeFloorFor(
 	ctx: Pick<DriverContext, "action" | "server">
 ): number {
 	return volumeFloorGb({
+		location: ctx.server.location,
 		planId: ctx.server.planId,
 		storedVolumeGb: ctx.server.hetzner?.volumeGb,
 		volumeExists:

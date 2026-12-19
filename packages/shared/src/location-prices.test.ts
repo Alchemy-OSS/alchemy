@@ -5,6 +5,7 @@ import {
 	HETZNER_IPV4_MONTHLY_EUR,
 	HETZNER_OFFERS,
 	HETZNER_VOLUME_GB_MONTHLY_EUR,
+	hetznerVolumeGb,
 	locationPriceRatio,
 	planOfferIn,
 	zonePriceRatio,
@@ -34,7 +35,8 @@ const HOURS_PER_MONTH = 730;
 function hetznerCost(plan: Plan, location: LocationId) {
 	const offer = planOfferIn(plan, location);
 	const cents = (eur: number) => eur * USD_PER_EUR * 100;
-	const volumeMonthly = cents(plan.volumeGb * HETZNER_VOLUME_GB_MONTHLY_EUR);
+	const volumeGb = hetznerVolumeGb(plan);
+	const volumeMonthly = cents(volumeGb * HETZNER_VOLUME_GB_MONTHLY_EUR);
 	const ipv4Hourly = HETZNER_IPV4_MONTHLY_EUR / HOURS_PER_MONTH;
 	return {
 		hourly:
@@ -104,12 +106,40 @@ describe("location price ratios", () => {
 });
 
 describe("plans as sold in a location", () => {
-	test("Europe is the base: its plans are the ones in PLANS", () => {
+	test("Europe is the base: its plans are the ones in PLANS, with Hetzner's Volume sizes", () => {
 		for (const plan of PLAN_LIST) {
 			for (const location of ["fsn1", "nbg1", "hel1"] as const) {
-				expect(planInLocation(plan, location)).toEqual(plan);
+				expect(planInLocation(plan, location)).toEqual({
+					...plan,
+					volumeGb: hetznerVolumeGb(plan),
+				});
 			}
 		}
+	});
+
+	test("issue #100: Azure regions get the raised storage, Hetzner keeps its Volumes", () => {
+		const storage = (location: LocationId) =>
+			PLAN_LIST.map((plan) => [
+				plan.id,
+				planInLocation(plan, location).volumeGb,
+			]);
+		expect(storage("southeastasia")).toEqual([
+			["spark", 50],
+			["ember", 80],
+			["blaze", 120],
+			["inferno", 160],
+			["colossus", 160],
+			["titan", 200],
+		]);
+		expect(storage("hel1")).toEqual([
+			["spark", 15],
+			["ember", 30],
+			["blaze", 80],
+			["inferno", 160],
+			["colossus", 160],
+			["titan", 200],
+		]);
+		expect(planInLocation(PLANS.spark, "southeastasia").diskGb).toBe(82);
 	});
 
 	test("the price table: monthly cap, running and asleep per hour", () => {

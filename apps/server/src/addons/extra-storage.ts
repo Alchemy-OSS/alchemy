@@ -85,13 +85,14 @@ export function planCostsMore(
  * `volumeFloorGb`). Null when the plan is unknown.
  */
 export function serverDataDiskGb(
-	server: Pick<AddonServerRecord, "hetzner" | "planId">
+	server: Pick<AddonServerRecord, "hetzner" | "location" | "planId">
 ): number | null {
 	const plan = server.planId ? getPlan(server.planId) : undefined;
 	if (!plan) {
 		return null;
 	}
 	return volumeFloorGb({
+		location: server.location,
 		planId: plan.id,
 		storedVolumeGb: server.hetzner?.volumeGb,
 		volumeExists: Boolean(server.hetzner?.volumeId),

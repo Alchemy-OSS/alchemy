@@ -17,7 +17,7 @@ import {
 	capacityNeededForServer,
 	type WakerLoad,
 } from "@alchemy/shared/availability";
-import { PLANS, type PlanId } from "@alchemy/shared/plans";
+import { PLANS, type PlanId, planVolumeGbIn } from "@alchemy/shared/plans";
 
 import type { AppConfig } from "../config";
 import { serverBrand } from "../lib/brand";
@@ -288,6 +288,7 @@ async function countFromDatabase(): Promise<Counts> {
 			extraPorts: 1,
 			gameId: 1,
 			"hetzner.volumeGb": 1,
+			location: 1,
 			planId: 1,
 			staticIp: 1,
 			status: 1,
@@ -299,6 +300,7 @@ async function countFromDatabase(): Promise<Counts> {
 				| "extraPorts"
 				| "gameId"
 				| "hetzner"
+				| "location"
 				| "planId"
 				| "staticIp"
 				| "status"
@@ -326,7 +328,10 @@ async function countFromDatabase(): Promise<Counts> {
 			floating += 1;
 		}
 		volumeGb +=
-			server.hetzner?.volumeGb ?? PLANS[server.planId as PlanId]?.volumeGb ?? 0;
+			server.hetzner?.volumeGb ??
+			(server.planId in PLANS
+				? planVolumeGbIn(server.planId as PlanId, server.location)
+				: 0);
 	}
 	return {
 		firewalls: games.size + extras,

@@ -64,7 +64,12 @@ export interface AzureDriverOptions extends StartsSwitch {
  * that was closed to players, which has its own NSG in both modes).
  * The game's data lives on the OS disk (no separate Volume), and the
  * server gets no DNS name or wake-on-connect from this driver: players use
- * the static public IP.
+ * the static public IP. Disk floor: every deploy, redeploy and wake grows
+ * an OS disk smaller than the plan's (`AzureVms.growOsDisk`, a PATCH of
+ * the same managed disk: never recreated, never shrunk). Azure resizes an
+ * OS disk only while its VM is deallocated, so a running VM is
+ * deallocated first and then started instead of rebooted; the boot grows
+ * the partition and file system (cloud-init growpart and resizefs).
  *
  * Cost guard: every create, start and reboot asks the guard inside
  * {@link AzureVms} first. A VM that existed and is gone (removed outside
@@ -180,7 +185,22 @@ export class AzureDriver implements ProvisionDriver {
 			// The guard goes first: nothing is written while it says stopped.
 			await vms.assertGuardOpen("start a VM");
 			await vms.applyNsg(spec);
-			const state = await vms.powerState(spec);
+			let state = await vms.powerState(spec);
+			// Disk floor (issue #100): Azure resizes an OS disk only while its
+			// VM is deallocated, so a running VM whose disk is smaller than
+			// its plan's is deallocated first and started, not rebooted.
+			const smallerGb = await vms.osDiskBelowSpec(spec);
+			if (smallerGb !== null && state !== "deallocated") {
+				ctx.log(
+					`Azure: deallocating the VM to grow its disk from ${smallerGb} GB to ${spec.diskGb} GB (data kept)...`
+				);
+				await vms.deallocate(spec);
+				state = "deallocated";
+			}
+			const grewFrom = smallerGb === null ? null : await vms.growOsDisk(spec);
+			if (grewFrom !== null) {
+				ctx.log(`Azure: disk grown from ${grewFrom} GB to ${spec.diskGb} GB.`);
+			}
 			if (state === "running" || state === "starting") {
 				ctx.log("Azure: rebooting the VM so the agent takes its new token...");
 				await vms.restart(spec, { userData });
