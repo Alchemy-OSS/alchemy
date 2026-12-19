@@ -65,7 +65,10 @@ export interface PlanChangeResult {
  * nothing is charged for a change that cannot apply.
  */
 export function assertPlanChangeValid(
-	server: Pick<GameServerDoc, "gameId" | "hetzner" | "location" | "planId">,
+	server: Pick<
+		GameServerDoc,
+		"capacityTier" | "gameId" | "hetzner" | "location" | "planId"
+	>,
 	targetPlanId: string,
 	options: {
 		/**
@@ -90,6 +93,14 @@ export function assertPlanChangeValid(
 	const game = GAMES[server.gameId];
 	if (!(current && target && game)) {
 		throw badRequest("Unknown plan");
+	}
+	if (server.capacityTier === "value") {
+		throw planChangeInvalid({
+			code: "value_tier",
+			message:
+				"A Value server keeps its size. For a bigger server, deploy a new one on the plan you want",
+			ok: false,
+		});
 	}
 	// v5 B1: a Volume of unknown size counts at its pre-v5 size.
 	const dataDiskGb = volumeFloorGb({

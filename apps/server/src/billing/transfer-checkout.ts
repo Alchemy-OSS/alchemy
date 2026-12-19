@@ -253,7 +253,7 @@ export async function acceptPaidTransfer(
 	const productId =
 		decision.payment === "usage"
 			? deps.billing.usageProductId()
-			: deps.billing.productIdForPlan(server.planId, server.location);
+			: deps.billing.productIdForServer(server);
 	if (!productId) {
 		throw serviceUnavailable(
 			`No Polar product is configured for plan "${server.planId}" in ${server.location} (POLAR_PRODUCTS)`,

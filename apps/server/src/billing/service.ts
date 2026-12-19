@@ -29,6 +29,7 @@ import {
 	settleRecoveredSubscription,
 	type UnpaidInvoicePort,
 } from "./account-unpaid";
+import { withServerId } from "./checkout-url";
 import { lapseIsStale } from "./lapse-order";
 import { type PaymentEvent, verifyBinding } from "./payment-binding";
 import { planProductId, productPaysForPlan } from "./plan-products";
@@ -54,6 +55,7 @@ import {
 	joinUsageAccount,
 	USAGE_PRODUCT_SLUG,
 } from "./usage-account";
+import { valueProductId } from "./value-products";
 
 const log = createLogger("billing");
 
@@ -138,17 +140,6 @@ function metadataIsAddon(
 	return sources.some((metadata) => metadata?.addon === STATIC_IP_ADDON.id);
 }
 
-function withServerId(url: string, serverId: string): string {
-	try {
-		const parsed = new URL(url);
-		parsed.searchParams.set("serverId", serverId);
-		// Polar substitutes {CHECKOUT_ID}; URLSearchParams would encode the braces.
-		return parsed.toString().replaceAll("%7BCHECKOUT_ID%7D", "{CHECKOUT_ID}");
-	} catch {
-		return `${url}${url.includes("?") ? "&" : "?"}serverId=${encodeURIComponent(serverId)}`;
-	}
-}
-
 /** Mongo filter / update on a record path an add-on handler names. */
 function byPath(path: string, value: unknown): Record<string, unknown> {
 	return { [path]: value };
@@ -213,6 +204,15 @@ export class BillingService {
 		return (
 			usage ?? planProductId(this.options.products, this.mode, planId, location)
 		);
+	}
+
+	/** Polar product of a server: a Value server's Value product (issue #99), else its plan's. */
+	productIdForServer(
+		server: Pick<GameServerDoc, "capacityTier" | "location" | "planId">
+	): string | null {
+		return server.capacityTier === "value"
+			? valueProductId(this.options.products, this.mode, server.planId)
+			: this.productIdForPlan(server.planId, server.location);
 	}
 
 	/** Usage billing: `POLAR_PRODUCTS["usage"]`; null in other modes or unset. */
@@ -307,7 +307,7 @@ export class BillingService {
 			);
 		}
 		await assertAccountPaid(this.unpaid.invoices, user.id);
-		const productId = this.productIdForPlan(server.planId, server.location);
+		const productId = this.productIdForServer(server);
 		if (!productId) {
 			throw serviceUnavailable(
 				`No Polar product is configured for plan "${server.planId}" in ${server.location} (POLAR_PRODUCTS)`,
@@ -1012,6 +1012,7 @@ export class BillingService {
 			.map((planId) =>
 				planId ? this.productIdForPlan(planId, server.location) : null
 			)
+			.concat(this.productIdForServer(server))
 			.filter((id): id is string => Boolean(id));
 		// Money review #4: usage servers paid before the account product keep
 		// their plan's own product until that subscription ends.

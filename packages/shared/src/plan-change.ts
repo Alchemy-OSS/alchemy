@@ -12,6 +12,8 @@ export type PlanChangeErrorCode =
 	| "not_sellable"
 	| "unsupported_game"
 	| "unavailable_in_location"
+	/** Issue #99: a Value server keeps its plan (its price is the Value offer's). */
+	| "value_tier"
 	| "volume_shrink";
 
 export type PlanChangeCheck =
