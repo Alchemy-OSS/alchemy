@@ -15,6 +15,10 @@ import {
 	planSupportsGame,
 } from "@alchemy/shared/plans";
 import { TRIAL, trialSupportsGame } from "@alchemy/shared/trial";
+import {
+	type CapacityTier,
+	CapacityTierSchema,
+} from "@alchemy/shared/value-tier";
 
 import { gameEula } from "@/lib/eula";
 import { defaultPlanFor } from "@/lib/plans-view";
@@ -35,6 +39,11 @@ export interface DeployDraft {
 	 * `eula` only; sent as `acceptEula: true`).
 	 */
 	acceptEula?: boolean;
+	/**
+	 * Issue #99: the tier the user picked where the plan has a Value offer in
+	 * the region (`chosenTier` in `@/lib/value-tier`); absent = the default.
+	 */
+	capacityTier?: CapacityTier;
 	gameId: GameId | null;
 	location: LocationId | null;
 	name: string;
@@ -162,12 +171,14 @@ function draftSelectionError(
 /** The create body before validation (optional v5 keys only when relevant). */
 function createPayload(
 	game: GameDefinition,
-	draft: DeployDraft
+	draft: DeployDraft,
+	tier: CapacityTier | null
 ): Record<string, unknown> {
 	const staticIp = Boolean(draft.staticIp) && !draft.trial;
 	return {
 		// Only sent when relevant, so older APIs never see unknown keys.
 		...(gameEula(game) && draft.acceptEula ? { acceptEula: true } : {}),
+		...(tier && !draft.trial ? { capacityTier: tier } : {}),
 		gameId: draft.gameId,
 		location: draft.location,
 		name: draft.name,
@@ -195,7 +206,14 @@ function issueErrors(
 	}
 }
 
-export function buildCreateInput(draft: DeployDraft): BuildResult {
+/**
+ * The create body of a draft. `tier` is the tier it deploys on (`chosenTier`),
+ * sent only where the plan has a Value offer in the region.
+ */
+export function buildCreateInput(
+	draft: DeployDraft,
+	tier: CapacityTier | null = null
+): BuildResult {
 	const game = draft.gameId ? getCreatableGame(draft.gameId) : undefined;
 	if (!game) {
 		return { errors: { gameId: "Choose a game" }, ok: false };
@@ -210,7 +228,9 @@ export function buildCreateInput(draft: DeployDraft): BuildResult {
 	if (gameEula(game) && !draft.acceptEula) {
 		errors.acceptEula = EULA_REQUIRED_ERROR;
 	}
-	const parsed = CreateServerInputSchema.safeParse(createPayload(game, draft));
+	const parsed = CreateServerInputSchema.safeParse(
+		createPayload(game, draft, tier)
+	);
 	if (!parsed.success) {
 		issueErrors(parsed.error.issues, errors);
 		return { errors, ok: false };
@@ -219,6 +239,18 @@ export function buildCreateInput(draft: DeployDraft): BuildResult {
 		return { errors, ok: false };
 	}
 	return { input: parsed.data, ok: true };
+}
+
+/** Drop the Static IP flag when the API doesn't offer the add-on (older APIs). */
+export function withOfferedAddons(
+	input: CreateServerInput,
+	addonOffered: boolean
+): CreateServerInput {
+	if (addonOffered || input.staticIp === undefined) {
+		return input;
+	}
+	const { staticIp: _dropped, ...rest } = input;
+	return rest;
 }
 
 /** A trial draft uses the trial plan and an eligible game. */
@@ -356,7 +388,9 @@ export function initialDeployState(
 	let planId: PlanId | null = planOk && plan ? plan.id : null;
 	const location = initialLocation(params.get("location"), planId);
 	const urlName = (params.get("name") ?? "").slice(0, NAME_MAX);
+	const tier = CapacityTierSchema.safeParse(params.get("tier"));
 	const draftBeforeDefaults: DeployDraft = {
+		...(tier.success ? { capacityTier: tier.data } : {}),
 		gameId: game?.id ?? null,
 		location,
 		name: urlName || (game ? suggest(game) : ""),
@@ -418,6 +452,9 @@ export function deploySearchParams(
 	}
 	if (draft.location) {
 		params.set("location", draft.location);
+	}
+	if (draft.capacityTier) {
+		params.set("tier", draft.capacityTier);
 	}
 	const name = draft.name.trim();
 	if (nameTouched && name) {

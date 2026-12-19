@@ -31,6 +31,11 @@ export const queryKeys = {
 	servers: ["servers"] as const,
 	sftpCredential: ["account", "sftp"] as const,
 	subdomain: (label: string) => ["subdomain", label] as const,
+	/**
+	 * `GET /api/catalog/value` (issue #99). Under `planAvailability`, so
+	 * refreshing the plan stock refreshes the Value stock too.
+	 */
+	valueStock: ["catalog", "availability", "value"] as const,
 	/** `GET /api/xpromo` (Renown cross-promo), per surface. */
 	xpromo: (surface: string) => ["xpromo", surface] as const,
 };

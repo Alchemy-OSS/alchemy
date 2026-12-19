@@ -11,6 +11,12 @@ import { type DeployDraft, EULA_REQUIRED_ERROR } from "./deploy-state";
 /** Fallback when a refused create carries no readable message. */
 export const CREATE_FAILED_TEXT = "Could not create the server";
 
+/** Toast for a draft that failed validation. */
+export function invalidDraftMessage(errors: Record<string, string>): string {
+	const onlyEula = Object.keys(errors).length === 1 && "acceptEula" in errors;
+	return onlyEula ? EULA_REQUIRED_ERROR : "Please fix the highlighted fields";
+}
+
 /**
  * The line under the Create button after a failed create, or null. Capacity
  * and EULA refusals have their own notice and field error; anything else
@@ -24,7 +30,11 @@ export function createFailureText(error: unknown): string | null {
 	return errorMessage(error, CREATE_FAILED_TEXT);
 }
 
-/** v5 refusals of a create: capacity (waitlist) and a missing EULA acceptance. */
+/**
+ * v5 refusals of a create: capacity (waitlist) and a missing EULA
+ * acceptance. Value taken since the page loaded (issue #99) switches the
+ * draft to Performance with a short note, ready to deploy again.
+ */
 export function handleCreateError(
 	error: unknown,
 	actions: {
@@ -35,6 +45,12 @@ export function handleCreateError(
 	}
 ): void {
 	const capacity = capacityUnavailable(error);
+	if (capacity?.reason === "value_sold_out") {
+		actions.setDraft((d) => ({ ...d, capacityTier: "performance" }));
+		actions.invalidateAvailability();
+		toast.info(capacityMessage(capacity));
+		return;
+	}
 	if (capacity) {
 		actions.setCapacityError(capacity);
 		actions.invalidateAvailability();

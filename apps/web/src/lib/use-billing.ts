@@ -106,6 +106,21 @@ export function usePlanAvailability() {
 	});
 }
 
+/**
+ * The Value offers and their live stock (issue #99), only fetched where
+ * Value can be sold (`enabled`). Older APIs answer 404 and failures leave
+ * `data` undefined: the wizard then offers no tier choice.
+ */
+export function useValueStock(enabled = true) {
+	return useQuery({
+		enabled,
+		queryFn: api.valueStock,
+		queryKey: queryKeys.valueStock,
+		retry: false,
+		staleTime: 60_000,
+	});
+}
+
 /** Every v4 platform service off: what older APIs (no `features`) imply. */
 export const NO_FEATURES: CatalogFeatures = {
 	curseforge: false,

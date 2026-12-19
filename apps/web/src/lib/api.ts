@@ -136,6 +136,7 @@ import type {
 	SteamUpdatesDto,
 	UpdateSteamSettingsInput,
 } from "@alchemy/shared/steam-updates";
+import type { ValueStockResponse } from "@alchemy/shared/value-tier";
 import type {
 	ChangeVersionInput,
 	ChangeVersionResponse,
@@ -842,6 +843,8 @@ export const api = {
 	trial: () => request<AccountDto["trial"]>("GET", "/account/trial"),
 	updateServer: (id: string, input: UpdateServerInput) =>
 		request<GameServerDto>("PATCH", `/servers/${id}`, input as Json),
+	/** Issue #99: the Value offers on sale and their live stock (public; 404 on older APIs). */
+	valueStock: () => request<ValueStockResponse>("GET", "/catalog/value"),
 	/** Minecraft version switcher (F7). */
 	version: {
 		change: (id: string, input: ChangeVersionInput) =>

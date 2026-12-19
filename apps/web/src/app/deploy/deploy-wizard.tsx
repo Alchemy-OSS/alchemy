@@ -45,9 +45,14 @@ import {
 	useFeatures,
 	usePlanAvailability,
 } from "@/lib/use-billing";
+import { tierPlan } from "@/lib/value-tier";
 import { showsTf2Promo } from "@/lib/xpromo";
 
-import { createFailureText, handleCreateError } from "./create-failure";
+import {
+	createFailureText,
+	handleCreateError,
+	invalidDraftMessage,
+} from "./create-failure";
 import {
 	buildCreateInput,
 	DEPLOY_STEPS,
@@ -55,7 +60,6 @@ import {
 	type DeployStep,
 	defaultVariables,
 	deploySearchParams,
-	EULA_REQUIRED_ERROR,
 	initialDeployState,
 	isLocationAllowed,
 	isPlanAllowed,
@@ -64,6 +68,7 @@ import {
 	stepComplete,
 	suggestName,
 	validateVariables,
+	withOfferedAddons,
 	withTrial,
 } from "./deploy-state";
 import { type StaticIpChoice, StepConfigure, StepPlan } from "./deploy-steps";
@@ -76,6 +81,7 @@ import { CapacityNotice } from "./sold-out-options";
 import { StepGame } from "./step-game";
 import { StepRegion } from "./step-region";
 import { Stepper, stepForErrors, stepValues } from "./stepper";
+import { useCapacityTier } from "./tier-choice";
 import { TrialChecks } from "./trial-checks";
 import { useFollowSourceRegion } from "./use-follow-source-region";
 import { useOpenLocation } from "./use-open-location";
@@ -90,24 +96,6 @@ function submitLabelFor(billingMode: BillingMode, trial: boolean): string {
 	return trial || billingMode === "free"
 		? "Deploy server"
 		: "Continue to checkout";
-}
-
-/** Toast for a draft that failed validation. */
-function invalidDraftMessage(errors: Record<string, string>): string {
-	const onlyEula = Object.keys(errors).length === 1 && "acceptEula" in errors;
-	return onlyEula ? EULA_REQUIRED_ERROR : "Please fix the highlighted fields";
-}
-
-/** Drop the Static IP flag when the API doesn't offer the add-on (older APIs). */
-function withOfferedAddons(
-	input: CreateServerInput,
-	addonOffered: boolean
-): CreateServerInput {
-	if (addonOffered || input.staticIp === undefined) {
-		return input;
-	}
-	const { staticIp: _dropped, ...rest } = input;
-	return rest;
 }
 
 /** v5 H10: honest first-boot time instead of "under a minute". */
@@ -203,6 +191,7 @@ export function DeployWizard() {
 	const billingMode = catalog.data?.billingMode ?? "subscription";
 	const features = useFeatures();
 	const availability = usePlanAvailability().data;
+	const tier = useCapacityTier(draft, setDraft, billingMode);
 	const [capacityError, setCapacityError] =
 		useState<CapacityUnavailableDetails | null>(null);
 	const account = useAccount(features.trial);
@@ -238,7 +227,7 @@ export function DeployWizard() {
 	const plan = draft.planId ? getPlan(draft.planId) : undefined;
 	const location = LOCATION_LIST.find((l) => l.id === draft.location);
 	// The summary and checkout total charge the chosen location's price.
-	const pricedPlan = serverPlan(draft);
+	const pricedPlan = tierPlan(serverPlan(draft), tier.chosen, tier.offer);
 
 	// A successful create always navigates away; stay busy until it does so a
 	// second click during the (slow) redirect cannot create a duplicate server.
@@ -384,7 +373,7 @@ export function DeployWizard() {
 		if (submittingRef.current || paused) {
 			return;
 		}
-		const result = buildCreateInput(draft);
+		const result = buildCreateInput(draft, tier.chosen);
 		if (!result.ok) {
 			setErrors(result.errors);
 			const target = stepForErrors(result.errors);
@@ -412,6 +401,7 @@ export function DeployWizard() {
 		needsTurnstile,
 		offerStaticIp,
 		paused,
+		tier.chosen,
 		turnstileToken,
 	]);
 
@@ -498,6 +488,7 @@ export function DeployWizard() {
 							onSwitchPlan={goToPlan}
 							plan={plan}
 							selected={draft.location}
+							tier={tier}
 						/>
 					) : null}
 					{step === 3 && game ? (

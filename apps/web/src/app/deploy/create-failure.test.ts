@@ -8,7 +8,12 @@ import {
 
 import { ApiRequestError } from "@/lib/api-request";
 
-import { CREATE_FAILED_TEXT, createFailureText } from "./create-failure";
+import {
+	CREATE_FAILED_TEXT,
+	createFailureText,
+	handleCreateError,
+} from "./create-failure";
+import type { DeployDraft } from "./deploy-state";
 
 /*
  * A failed create is written under the Create button, so a click that went
@@ -61,5 +66,47 @@ describe("createFailureText", () => {
 		const eula = new ApiRequestError(400, "eula_required", "Accept the EULA");
 		expect(createFailureText(capacity)).toBeNull();
 		expect(createFailureText(eula)).toBeNull();
+	});
+});
+
+describe("handleCreateError", () => {
+	test("#99: Value just taken switches the draft to Performance", () => {
+		const error = new ApiRequestError(
+			409,
+			"capacity_unavailable",
+			"Value is not in stock",
+			{ location: "westeurope", planId: "spark", reason: "value_sold_out" }
+		);
+		let draft: DeployDraft = {
+			capacityTier: "value",
+			gameId: "tf2",
+			location: "westeurope",
+			name: "Pubs",
+			planId: "spark",
+			variables: {},
+		};
+		let errors: Record<string, string> = {};
+		let refreshed = 0;
+		let notice: unknown = null;
+		handleCreateError(error, {
+			invalidateAvailability: () => {
+				refreshed += 1;
+			},
+			setCapacityError: (details) => {
+				notice = details;
+			},
+			setDraft: (next) => {
+				draft = typeof next === "function" ? next(draft) : next;
+			},
+			setErrors: (next) => {
+				errors = typeof next === "function" ? next(errors) : next;
+			},
+		});
+		expect(draft.capacityTier).toBe("performance");
+		expect(refreshed).toBe(1);
+		// No "not available" notice: Performance is ready to deploy.
+		expect(notice).toBeNull();
+		expect(errors).toEqual({});
+		expect(createFailureText(error)).toBeNull();
 	});
 });

@@ -305,4 +305,28 @@ describe("deploy-state", () => {
 		expect(params.get("staticIp")).toBe("1");
 		expect(initialDeployState(params, suggest).draft.staticIp).toBe(true);
 	});
+
+	test("#99: the tier is sent where there is one and kept in the address", () => {
+		const draft = {
+			gameId: "tf2" as const,
+			location: "hel1" as const,
+			name: "Pubs",
+			planId: "spark" as const,
+			variables: defaultVariables(GAMES.tf2),
+		};
+		const value = buildCreateInput(draft, "value");
+		expect(value.ok && value.input.capacityTier).toBe("value");
+		const none = buildCreateInput(draft);
+		expect(none.ok && "capacityTier" in none.input).toBe(false);
+		const trial = buildCreateInput(withTrial(draft, true), "value");
+		expect(trial.ok && "capacityTier" in trial.input).toBe(false);
+		const picked = { ...draft, capacityTier: "performance" as const };
+		const params = deploySearchParams(picked, 2);
+		expect(params.get("tier")).toBe("performance");
+		const restored = initialDeployState(params, suggest).draft;
+		expect(restored.capacityTier).toBe("performance");
+		const unknown = new URLSearchParams("game=tf2&tier=cheapest");
+		const dropped = initialDeployState(unknown, suggest).draft;
+		expect(dropped.capacityTier).toBeUndefined();
+	});
 });

@@ -34,6 +34,7 @@ import {
 	plansForGame,
 	SoldOutOptions,
 } from "./sold-out-options";
+import { TierChoice, type TierState } from "./tier-choice";
 
 /** In-stock suggestions shown on a sold-out region's row. */
 interface StockOptions {
@@ -53,6 +54,7 @@ export function StepRegion({
 	onPick,
 	onSelect,
 	onSwitchPlan,
+	tier,
 }: {
 	availability: PlanAvailabilityResponse | undefined;
 	billingMode: BillingMode;
@@ -63,6 +65,8 @@ export function StepRegion({
 	onPick: PickAlternative;
 	onSelect: (id: string) => void;
 	onSwitchPlan: () => void;
+	/** Value or Performance where the plan has a Value offer there (#99). */
+	tier: TierState;
 }) {
 	const gameId = game?.id;
 	const { salePauses } = useLivePrices();
@@ -127,6 +131,12 @@ export function StepRegion({
 						: "No region is available right now."}
 				</p>
 			)}
+			<TierChoice
+				billingMode={billingMode}
+				location={selected}
+				plan={plan}
+				tier={tier}
+			/>
 			{plan && soldOut.length > 0 ? (
 				<RegionWaitlistGroup
 					description={`${shortPlanName(plan)} is sold out here right now. We'll email you when it's back.`}
