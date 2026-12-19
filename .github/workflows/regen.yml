@@ -1,0 +1,52 @@
+name: Regenerate
+
+# Manual helper: rewrites the generated files CI compares against (the SDK's
+# generated API types, the server's route snapshots, the docs' OpenAPI
+# reference) and applies Biome's safe fixes (ultracite fix), then uploads the
+# change as `regen.patch`. It never pushes: download the patch, read it,
+# commit it. GitHub-hosted, read-only token, no secrets.
+#   gh workflow run regen.yml --ref main
+#   gh run download <run id> -n regen
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.4.5
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  regen:
+    name: Regenerate files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --frozen-lockfile
+      - name: SDK generated types
+        run: bun run --cwd packages/sdk generate
+      - name: Server route snapshots
+        if: ${{ !cancelled() }}
+        working-directory: apps/server
+        run: SKIP_MONGO=1 bun test --update-snapshots test/effect/routes-parity.test.ts test/effect/routes-parity-run-a.test.ts
+      - name: Docs OpenAPI reference
+        if: ${{ !cancelled() }}
+        run: bun run --cwd apps/fumadocs generate:openapi
+      - name: Biome safe fixes
+        if: ${{ !cancelled() }}
+        run: bunx ultracite fix || true
+      - name: Patch
+        if: ${{ !cancelled() }}
+        run: |
+          git diff > regen.patch
+          git diff --stat
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: regen
+          path: regen.patch
