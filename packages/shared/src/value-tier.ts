@@ -35,8 +35,10 @@ import { saleFeeCents } from "./sale-fees";
  * - Sold with monthly subscriptions only: one Polar product per Value
  *   plan ({@link ValueOffer.polarSlug}), the same in every region.
  *
- * OVH VPS is a second capacity source in the design (`ovh-vps/`), off
- * until the operator turns it on: it bills outside the Azure credit.
+ * The capacity sources of each location, in order, are in
+ * ./value-sources.ts: OVH VPS first in the EU, UK and US in the design,
+ * off until the operator turns it on (`VALUE_OVH_ENABLED`; it bills
+ * outside the Azure credit), and Azure Spot last everywhere.
  */
 
 export const CapacityTierSchema = z.enum(["value", "performance"]);
@@ -307,7 +309,7 @@ export function valueFloorCheck(
 }
 
 // ---------------------------------------------------------------------------
-// API: GET /api/value (offers and live stock)
+// API: GET /api/catalog/value (offers and live stock)
 // ---------------------------------------------------------------------------
 
 export const ValueOfferDtoSchema = z.object({
@@ -324,6 +326,18 @@ export const ValueStockEntrySchema = z.object({
 	/** Spot capacity of the offer's size is in stock there right now. */
 	inStock: z.boolean(),
 	location: LocationIdSchema,
+	/**
+	 * OVH VPS, read-only (only while `VALUE_OVH_ENABLED` is on): the OVH
+	 * datacenter a new Value server would use there, or why none
+	 * (`ValueSourceSkip`). Value servers are made on Azure until OVH
+	 * orders are switched on.
+	 */
+	ovhVps: z
+		.object({
+			datacenter: z.string().nullable(),
+			reason: z.string().nullable(),
+		})
+		.optional(),
 	planId: PlanIdSchema,
 });
 export type ValueStockEntry = z.infer<typeof ValueStockEntrySchema>;
