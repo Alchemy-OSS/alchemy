@@ -8,6 +8,7 @@ import {
 	createArmClient,
 	LOGIN_BASE_URL,
 } from "../nodes/arm-client";
+import { describeCall } from "./fake-arm-calls";
 
 /**
  * Azure faked at the HTTP boundary: `fetch` answers the Entra token
@@ -58,28 +59,8 @@ const VM_ACTIONS: Record<string, string> = {
 };
 const TOKEN_PATH = /^\/[^/]+\/oauth2\/v2\.0\/token$/;
 
-const GROUP_PATH = /^\/subscriptions\/[^/]+\/resourceGroups\/[^/]+$/i;
 /** The one `$filter` the resource list is asked with. */
 const TAG_FILTER = /^tagName eq '([^']+)' and tagValue eq '([^']*)'$/;
-
-/** The short form of a call, for asserting order: `PUT nsg alch-ryu-x-nsg`, `GET group`. */
-export function describeCall(request: ArmRequest): string {
-	if (GROUP_PATH.test(request.path)) {
-		return `${request.method} group`;
-	}
-	const parts = request.path.split("/");
-	const kinds: Record<string, string> = {
-		disks: "disk",
-		networkInterfaces: "nic",
-		networkSecurityGroups: "nsg",
-		publicIPAddresses: "ip",
-		virtualMachines: "vm",
-	};
-	const typeIndex = parts.findIndex((part) => part in kinds);
-	const kind = kinds[parts[typeIndex] ?? ""] ?? "?";
-	const rest = parts.slice(typeIndex + 1).join("/");
-	return `${request.method} ${kind} ${rest}`;
-}
 
 /** The bearer token the fake Entra endpoint hands out. */
 export const FAKE_ARM_BEARER = "fake-bearer-token-0123456789";
@@ -405,6 +386,19 @@ export class FakeArm {
 		}
 	}
 
+	/** As Azure: an existing VM's priority (Spot or Regular) cannot change. */
+	private checkPriority(path: string, body: FakeArmResource): void {
+		const existing = this.resources.get(path);
+		const was = existing?.properties?.priority ?? "Regular";
+		if (existing && was !== (body.properties?.priority ?? "Regular")) {
+			throw new ArmError(
+				409,
+				"OperationNotAllowed",
+				"Changing property 'priority' is not allowed."
+			);
+		}
+	}
+
 	private diskPath(name: string): string {
 		return `${this.groupPath}/providers/Microsoft.Compute/disks/${name}`;
 	}
@@ -421,13 +415,21 @@ export class FakeArm {
 		if (path.includes(VM_SEGMENT)) {
 			const storage = resource.properties?.storageProfile as {
 				osDisk?: {
+					createOption?: string;
 					diskSizeGB?: number;
-					managedDisk?: { storageAccountType?: string };
+					managedDisk?: { id?: string; storageAccountType?: string };
 					name?: string;
 				};
 			};
+			this.checkPriority(path, resource);
 			const disk = storage?.osDisk?.name;
-			if (disk) {
+			if (storage?.osDisk?.createOption === "Attach") {
+				// As Azure: an attached disk is the existing one, kept as it is.
+				const id = storage.osDisk.managedDisk?.id ?? "";
+				if (!this.resources.has(id)) {
+					throw new ArmError(404, "NotFound", `Disk ${id} not found.`);
+				}
+			} else if (disk) {
 				this.resources.set(this.diskPath(disk), {
 					name: disk,
 					properties: { diskSizeGB: storage.osDisk?.diskSizeGB },

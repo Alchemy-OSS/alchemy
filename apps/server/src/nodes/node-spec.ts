@@ -39,6 +39,12 @@ export interface NodeSpec {
 	region?: string;
 	size: string;
 	/**
+	 * Issue #99: create the VM on Azure Spot capacity (priority Spot,
+	 * deallocated on eviction, never above the pay-as-you-go price).
+	 * Absent: regular capacity.
+	 */
+	spot?: boolean;
+	/**
 	 * Sources the ports are open to (IPv4 CIDRs or an Azure service tag);
 	 * empty: no inbound rule at all.
 	 */

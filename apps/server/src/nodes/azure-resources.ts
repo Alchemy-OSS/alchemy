@@ -138,8 +138,34 @@ export interface VmParts {
 	boot: NodeBoot;
 	image: AzureImage;
 	nicId: string;
-	spec: Pick<NodeSpec, "diskGb" | "id" | "kind" | "size">;
+	spec: Pick<NodeSpec, "diskGb" | "id" | "kind" | "size" | "spot">;
 }
+
+/**
+ * Issue #99: the Spot settings of a VM on Spot capacity. An eviction
+ * deallocates it (the disk and IP stay, so it can move to regular
+ * capacity), and `maxPrice: -1` pays the Spot price up to the
+ * pay-as-you-go one, so a price rise never evicts it. Empty otherwise.
+ */
+export function spotProperties(spec: Pick<NodeSpec, "spot">) {
+	return spec.spot
+		? {
+				billingProfile: { maxPrice: -1 },
+				evictionPolicy: "Deallocate",
+				priority: "Spot",
+			}
+		: {};
+}
+
+const NVME_ONLY = /_v6$/;
+
+/**
+ * Issue #99: the disk controller of a size. The v6 sizes Value runs on
+ * have NVMe only (Ubuntu 24.04 boots from either); others take Azure's
+ * default (SCSI).
+ */
+export const diskController = (size: string) =>
+	NVME_ONLY.test(size) ? { diskControllerType: "NVMe" } : {};
 
 /**
  * The VM: Ubuntu from the image, a Standard SSD OS disk of `spec.diskGb`
@@ -153,6 +179,7 @@ export function vmBody(place: AzurePlace, parts: VmParts) {
 	return {
 		location: place.location,
 		properties: {
+			...spotProperties(spec),
 			diagnosticsProfile: { bootDiagnostics: { enabled: true } },
 			hardwareProfile: { vmSize: spec.size },
 			networkProfile: {
@@ -180,6 +207,7 @@ export function vmBody(place: AzurePlace, parts: VmParts) {
 				},
 			},
 			storageProfile: {
+				...diskController(spec.size),
 				imageReference: {
 					offer: image.offer,
 					publisher: image.publisher,
@@ -195,6 +223,55 @@ export function vmBody(place: AzurePlace, parts: VmParts) {
 				},
 			},
 			userData: base64(boot.userData),
+		},
+		tags: place.tags,
+	};
+}
+
+export interface AttachVmParts {
+	/** The id of the node's existing OS disk (game data and all). */
+	diskId: string;
+	nicId: string;
+	/** `userData` is the new agent env; there is no first boot. */
+	spec: Pick<NodeSpec, "id" | "kind" | "size" | "spot">;
+	userData: string;
+}
+
+/**
+ * Issue #99: a VM made again around the node's existing OS disk and NIC
+ * (so its data and public IP stay), on other capacity: how a Value server
+ * moves from Spot to regular capacity, as Azure cannot change the
+ * priority of a VM. No OS profile: the disk is already set up. The NIC
+ * and disk are deleted with it again (`deleteOption: Delete`).
+ */
+export function attachVmBody(place: AzurePlace, parts: AttachVmParts) {
+	const { diskId, nicId, spec, userData } = parts;
+	const names = azureNames(spec);
+	return {
+		location: place.location,
+		properties: {
+			...spotProperties(spec),
+			diagnosticsProfile: { bootDiagnostics: { enabled: true } },
+			hardwareProfile: { vmSize: spec.size },
+			networkProfile: {
+				networkInterfaces: [
+					{
+						id: nicId,
+						properties: { deleteOption: "Delete", primary: true },
+					},
+				],
+			},
+			storageProfile: {
+				...diskController(spec.size),
+				osDisk: {
+					createOption: "Attach",
+					deleteOption: "Delete",
+					managedDisk: { id: diskId },
+					name: names.osDisk,
+					osType: "Linux",
+				},
+			},
+			userData: base64(userData),
 		},
 		tags: place.tags,
 	};
