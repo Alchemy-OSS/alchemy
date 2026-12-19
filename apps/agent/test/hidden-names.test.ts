@@ -282,7 +282,8 @@ describe("hidden names in archives and folder operations", () => {
 			expect(
 				await readFile(join(data, "addons", "configs", "api.cfg"), "utf8")
 			).toBe("live");
-			expect(await readdir(data)).toEqual(["addons", "maps"]);
+			// Sorted: the order readdir returns depends on the disk.
+			expect((await readdir(data)).sort()).toEqual(["addons", "maps"]);
 			// Folders without one, and the other files, still work.
 			await files.delete(["addons/configs/admins.cfg"]);
 			await files.rename("maps", "maps2");
