@@ -6,11 +6,11 @@ import {
 } from "@alchemy/db/models/game-server.model";
 
 import type { AzurePowerState } from "../src/nodes/azure-vm";
+import type { ValueEventKind } from "../src/services/value-capacity";
 import {
 	checkValueEvictions,
 	type ValueEvictionDeps,
 } from "../src/services/value-evictions";
-import type { ValueEventKind } from "../src/services/value-capacity";
 import { createGameServer, createUser } from "./helpers/app";
 import { registerMongoSuite } from "./helpers/mongo-suite";
 

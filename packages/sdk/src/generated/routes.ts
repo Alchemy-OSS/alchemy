@@ -969,6 +969,14 @@ export class Routes {
 	}
 
 	/**
+	 * Value offers and whether each is in stock in each open region right now.
+	 * `GET /api/catalog/value`
+	 */
+	getValueStock(...args: CallArgs<WithoutBodyFields<Operation<"/api/catalog/value", "get">, Omitted>>) {
+		return this.#http.request("get", "/api/catalog/value", ...args);
+	}
+
+	/**
 	 * Recent crash incidents with matched causes.
 	 * `GET /api/servers/{id}/crashes`
 	 */
@@ -1118,6 +1126,7 @@ export const ROUTE_METHODS: Readonly<Record<string, string>> = {
 	"GET /api/servers/{id}/steam-updates": "steamGameUpdateSettings",
 	"PATCH /api/servers/{id}/steam-updates": "changeAutoUpdateOnStart",
 	"POST /api/servers/{id}/steam-updates/update": "updateGameNow",
+	"GET /api/catalog/value": "getValueStock",
 	"GET /api/servers/{id}/crashes": "listCrashes",
 	"GET /api/servers/{id}/files/search": "searchFiles",
 	"GET /api/servers/{id}/unresponsive": "getUnresponsiveSetting",

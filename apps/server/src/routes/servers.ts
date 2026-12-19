@@ -105,13 +105,13 @@ import {
 import { requireUser } from "../services/session";
 import { rpcTimeoutFor } from "../tunnel/rpc";
 import type { AppDeps, AppEnv } from "../types";
+import { type NewServerFields, newServerFields } from "./new-server-fields";
 import {
 	createdWithKey,
 	insertWithUniqueSlug,
 	oneCreateAtATime,
 	readIdempotencyKey,
 } from "./server-create-guard";
-import { type NewServerFields, newServerFields } from "./new-server-fields";
 import { logCreated } from "./server-created-activity";
 import {
 	assertCanOpen,

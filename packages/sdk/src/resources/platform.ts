@@ -15,6 +15,11 @@ export class Platform extends Resource {
 		return this.http.request("get", "/api/plans/availability", options);
 	}
 
+	/** Value offers and whether each is in stock in each open region now. */
+	valueStock(options?: RequestOptions) {
+		return this.http.request("get", "/api/catalog/value", options);
+	}
+
 	minecraftVersions(
 		query: Query<"/api/catalog/minecraft/versions">,
 		options?: RequestOptions

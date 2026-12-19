@@ -29,7 +29,9 @@ export type ValueRecorder = Pick<ValueCapacity, "record">;
 export function valueCapacityOf(
 	server: Pick<DriverServer, "capacityTier" | "valueCapacity">
 ): GameServerValueCapacity | null {
-	return server.capacityTier === "value" ? (server.valueCapacity ?? null) : null;
+	return server.capacityTier === "value"
+		? (server.valueCapacity ?? null)
+		: null;
 }
 
 /** A Value server's node: its stored size, on Spot while its source is Spot. */
@@ -89,13 +91,11 @@ export async function fallBackToRegular(
 	ctx.log(
 		`Azure: ${REASON[kind]}; this Value server runs on standard capacity (${capacity.size}) instead, at the same price.`
 	);
-	await value
-		?.record(spec.region ?? "", spec.size, kind)
-		.catch((recordError) =>
-			log.warn("Value refusal not recorded", {
-				error: errorMessage(recordError),
-			})
-		);
+	await value?.record(spec.region ?? "", spec.size, kind).catch((recordError) =>
+		log.warn("Value refusal not recorded", {
+			error: errorMessage(recordError),
+		})
+	);
 	await ctx.updateServer({ valueCapacity: capacity });
 	return { ...spec, size: capacity.size, spot: false };
 }

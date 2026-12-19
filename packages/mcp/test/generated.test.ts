@@ -117,6 +117,7 @@ const EXPECTED = [
 	"steam_game_update_settings read",
 	"change_auto_update_on_start action",
 	"update_game_now action",
+	"get_value_stock read",
 	"list_crashes read",
 	"search_files read",
 	"get_unresponsive_setting read",

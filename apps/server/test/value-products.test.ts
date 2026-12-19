@@ -21,9 +21,9 @@ describe("valueProductId (issue #99)", () => {
 	});
 
 	test("never the plan's own product: none configured, no offer, or usage billing", () => {
-		expect(valueProductId({ spark: "prod_spark" }, "subscription", "spark")).toBe(
-			null
-		);
+		expect(
+			valueProductId({ spark: "prod_spark" }, "subscription", "spark")
+		).toBe(null);
 		expect(valueProductId(products, "subscription", "blaze")).toBe(null);
 		expect(valueProductId(products, "usage", "spark")).toBe(null);
 	});

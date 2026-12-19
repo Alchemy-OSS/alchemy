@@ -241,14 +241,61 @@ export class AzureDriver implements ProvisionDriver {
 				await vms.start(spec, { userData });
 			}
 		} catch (error) {
-			const regular = await fallBackToRegular(ctx, spec, error, this.options.value);
+			const regular = await fallBackToRegular(
+				ctx,
+				spec,
+				error,
+				this.options.value
+			);
 			await vms.spot.move(regular, { userData });
+		}
+	}
+
+	/**
+	 * Create the VM. A refused Spot VM becomes a regular one (./azure-value.ts).
+	 */
+	private async createVm(
+		ctx: DriverContext,
+		spec: NodeSpec,
+		userData: string
+	): Promise<void> {
+		const { azure, vms } = this.options;
+		// A server that had its VM and lost it is not recreated by itself.
+		if (ctx.action !== "deploy" && ctx.server.ipv4) {
+			throw vmGone(azureNames(spec).vm);
+		}
+		const bundle = await this.bundle().resolve();
+		ctx.log(
+			`Azure: creating a ${spec.size} VM${spec.spot ? " on spare capacity" : ""} in ${spec.region ?? azure.location} with ${openPortsText(spec)}...`
+		);
+		const boot = {
+			customData: azureNodeCustomData({
+				agentBundleSha256: bundle.sha256,
+				agentBundleUrl: bundle.url,
+				authorizedKeys: splitList(this.options.sshKeys ?? undefined),
+			}),
+			userData,
+		};
+		try {
+			await vms.create(spec, boot);
+		} catch (error) {
+			const regular = await fallBackToRegular(
+				ctx,
+				spec,
+				error,
+				this.options.value
+			);
+			// A refused Spot VM can be left in a failed state: a new server has no data yet.
+			if (await vms.exists(spec)) {
+				await vms.delete(spec);
+			}
+			await vms.create(regular, boot);
 		}
 	}
 
 	/** Create or start the VM with this job's agent token, then wait for the agent. */
 	private async up(ctx: DriverContext, spec: NodeSpec): Promise<DriverResult> {
-		const { azure, controlPlaneUrl, vms } = this.options;
+		const { controlPlaneUrl, vms } = this.options;
 		const userData = nodeAgentEnv({
 			controlPlaneUrl,
 			nodeId: spec.id,
@@ -262,32 +309,7 @@ export class AzureDriver implements ProvisionDriver {
 				await this.startOrRestart(ctx, spec, userData);
 			}
 		} else {
-			// A server that had its VM and lost it is not recreated by itself.
-			if (ctx.action !== "deploy" && ctx.server.ipv4) {
-				throw vmGone(azureNames(spec).vm);
-			}
-			const bundle = await this.bundle().resolve();
-			ctx.log(
-				`Azure: creating a ${spec.size} VM${spec.spot ? " on spare capacity" : ""} in ${spec.region ?? azure.location} with ${openPortsText(spec)}...`
-			);
-			const boot = {
-				customData: azureNodeCustomData({
-					agentBundleSha256: bundle.sha256,
-					agentBundleUrl: bundle.url,
-					authorizedKeys: splitList(this.options.sshKeys ?? undefined),
-				}),
-				userData,
-			};
-			try {
-				await vms.create(spec, boot);
-			} catch (error) {
-				const regular = await fallBackToRegular(ctx, spec, error, this.options.value);
-				// A refused Spot VM can be left in a failed state: a new server has no data yet.
-				if (await vms.exists(spec)) {
-					await vms.delete(spec);
-				}
-				await vms.create(regular, boot);
-			}
+			await this.createVm(ctx, spec, userData);
 		}
 		const ipv4 = await vms.publicIpv4(spec);
 		await ctx.updateServer(ipv4 ? { ipv4 } : {});

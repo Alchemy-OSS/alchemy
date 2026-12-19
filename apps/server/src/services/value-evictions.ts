@@ -76,7 +76,10 @@ async function checkServer(
 	if (await deps.queue.hasPendingJob(serverId)) {
 		return false;
 	}
-	const state = await deps.vms.powerState({ id: serverId, kind: "game_server" });
+	const state = await deps.vms.powerState({
+		id: serverId,
+		kind: "game_server",
+	});
 	if (state !== "deallocated") {
 		return false;
 	}

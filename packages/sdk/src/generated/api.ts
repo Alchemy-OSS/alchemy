@@ -671,6 +671,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/catalog/value": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Value offers and whether each is in stock in each open region right now
+         * @description Added in API v7.
+         */
+        get: operations["getApiCatalogValue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/invites/{token}": {
         parameters: {
             query?: never;
@@ -3573,6 +3593,8 @@ export interface components {
         CreateServerInput: {
             /** @constant */
             acceptEula?: true;
+            /** @enum {string} */
+            capacityTier?: "value" | "performance";
             gameId: components["schemas"]["GameId"];
             /** @default hel1 */
             location?: components["schemas"]["LocationId"];
@@ -3835,6 +3857,8 @@ export interface components {
                 mode: "subscription" | "usage" | "free";
                 subscriptionId: string | null;
             };
+            /** @enum {string} */
+            capacityTier?: "value" | "performance";
             complimentary?: components["schemas"]["ComplimentaryServerDto"] | null;
             connectAddress: string | null;
             createdAt: string;
@@ -5159,6 +5183,24 @@ export interface components {
             date: string;
             uptimePct: number | null;
             worst: components["schemas"]["ComponentStatus"] | null;
+        };
+        ValueOfferDto: {
+            memoryMb: number;
+            name: string;
+            planId: components["schemas"]["PlanId"];
+            priceMonthlyCents: number;
+            vcpu: number;
+            volumeGb: number;
+        };
+        ValueStockEntry: {
+            inStock: boolean;
+            location: components["schemas"]["LocationId"];
+            planId: components["schemas"]["PlanId"];
+        };
+        ValueStockResponse: {
+            checkedAt: string;
+            offers: components["schemas"]["ValueOfferDto"][];
+            stock: components["schemas"]["ValueStockEntry"][];
         };
         /** @enum {string} */
         VersionChannel: "release" | "snapshot" | "beta";
@@ -6821,6 +6863,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MinecraftVersionsResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiCatalogValue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValueStockResponse"];
                 };
             };
             /** @description Error (`ApiError`) */

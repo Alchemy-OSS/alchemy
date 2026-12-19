@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
 import { ApiHttpError } from "../src/lib/errors";
-import { type ValueSaleDeps, valueServerFields } from "../src/services/value-sale";
+import {
+	type ValueSaleDeps,
+	valueServerFields,
+} from "../src/services/value-sale";
 
 /**
  * Issue #99: a new server bought as Value. It is checked before any Polar
@@ -34,7 +37,7 @@ const deps = (
 						spotSizeFor: (offer, location) => {
 							asked.push(`${offer.planId}@${location}`);
 							return Promise.resolve(
-								(options.inStock ?? true) ? offer.spotSizes[0] ?? null : null
+								(options.inStock ?? true) ? (offer.spotSizes[0] ?? null) : null
 							);
 						},
 					},

@@ -123,9 +123,7 @@ describe("AzureDriver, Value servers (issue #99)", () => {
 		});
 		// The customer keeps the Value tier (and its price).
 		expect(server.capacityTier).toBe("value");
-		expect(lines.some((line) => line.includes("at the same price"))).toBe(
-			true
-		);
+		expect(lines.some((line) => line.includes("at the same price"))).toBe(true);
 	});
 
 	test("the Spot quota or a policy refuses: regular capacity, recorded as such", async () => {
@@ -186,9 +184,8 @@ describe("AzureDriver, Value servers (issue #99)", () => {
 		await driver.run(ctx("deploy"));
 		const disk = arm.resource(`/disks/${names.osDisk}`);
 		const vmPath =
-			[...arm.resources.keys()].find((path) =>
-				path.endsWith(`/${names.vm}`)
-			) ?? "";
+			[...arm.resources.keys()].find((path) => path.endsWith(`/${names.vm}`)) ??
+			"";
 		arm.powerStates.set(vmPath, "deallocated");
 		// The eviction sweep moved the record (./value-evictions.ts).
 		server.valueCapacity = {

@@ -47,7 +47,7 @@ export async function valueServerFields(
 	const product = deps.billing.productIdForServer({
 		capacityTier: "value",
 		location: input.location,
-		planId: input.planId,
+		planId: offer.planId,
 	});
 	if (!(value && product)) {
 		throw badRequest("Value is not available for purchase right now");
@@ -62,6 +62,11 @@ export async function valueServerFields(
 	}
 	return {
 		capacityTier: "value",
-		valueCapacity: { evictedAt: null, evictions: 0, size, source: "azure-spot" },
+		valueCapacity: {
+			evictedAt: null,
+			evictions: 0,
+			size,
+			source: "azure-spot",
+		},
 	};
 }
