@@ -300,6 +300,8 @@ at all: with only some the API refuses to start and names the missing ones
 | `OVH_AGENT_BUNDLE_URL` | – | HTTPS URL of the agent Bun bundle (`agent.js`) each VM downloads at first boot |
 | `OVH_AGENT_BUNDLE_SHA256` | – | sha256 (hex) the downloaded bundle must match, or the VM does not start its agent |
 
+`VALUE_OVH_ENABLED` (default off) is separate from the block above and needs none of it. Set to `1`, the Value stock (`GET /api/catalog/value`) also reads the public OVHcloud VPS stock and reports, per plan and region, which OVHcloud datacenter has stock. It only reads that public answer: nothing is ordered, and Value servers are still created on Azure. Any value other than `1`/`0` (or `true`/`false`, `yes`/`no`, `on`/`off`) stops the API at start-up.
+
 ### Node HTTPS names
 
 All optional and off by default. Without `NODE_HTTPS_DOMAIN` no node has a

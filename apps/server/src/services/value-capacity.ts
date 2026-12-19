@@ -10,10 +10,12 @@ import {
 	azureRetailUrl,
 	parseAzureRetailPage,
 } from "@alchemy/shared/price-watch/azure-retail";
+import { chooseValueSource } from "@alchemy/shared/value-sources";
 import {
 	AZURE_SPOT_HOURLY_USD,
 	VALUE_OFFER_LIST,
 	type ValueOffer,
+	type ValueStockEntry,
 	type ValueStockResponse,
 	valueOfferDto,
 	valueOfferIn,
@@ -24,6 +26,7 @@ import { valueProductId } from "../billing/value-products";
 import type { AppConfig } from "../config";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { SpotFailureKind } from "../nodes/azure-spot";
+import { OvhVpsStock } from "./value-ovh";
 
 /**
  * Issue #99: whether Value capacity is in stock, per plan and region,
@@ -215,6 +218,8 @@ export interface ValueCapacityOptions {
 	 * configured); default: every offer. Offers not on sale are not listed.
 	 */
 	onSale?: (planId: string) => boolean;
+	/** OVH VPS stock (`VALUE_OVH_ENABLED`); absent: OVH is off. */
+	ovh?: Pick<OvhVpsStock, "inStockFor"> | null;
 	/** Open locations (default: the installed ones). */
 	openLocations?: () => readonly LocationId[];
 	/** The live Spot prices of sizes in regions. */
@@ -332,6 +337,38 @@ export class ValueCapacity {
 		await this.options.store.pause({ kind, region, size, until }, at);
 	}
 
+	/**
+	 * OVH VPS of a plan in a location (read-only, only while OVH is on): the
+	 * datacenter {@link chooseValueSource} picks there, or why none.
+	 */
+	private async ovhStock(
+		planId: string,
+		location: LocationId
+	): Promise<Pick<ValueStockEntry, "ovhVps">> {
+		const { ovh } = this.options;
+		if (!(ovh && isAzureLocation(location))) {
+			return {};
+		}
+		const decision = chooseValueSource(location, planId, {
+			azureSpotInStock: false,
+			estimatedMonthlyGb: null,
+			ovhEnabled: true,
+			ovhInStock: await ovh.inStockFor(planId),
+		});
+		const choice = decision.choice?.source === "ovh-vps" ? decision.choice : null;
+		const skip = decision.skipped.find((step) => step.source === "ovh-vps");
+		if (!(choice || skip)) {
+			// No OVH in this location's order (Japan).
+			return {};
+		}
+		return {
+			ovhVps: {
+				datacenter: choice?.datacenter ?? null,
+				reason: skip?.reason ?? null,
+			},
+		};
+	}
+
 	/** `GET /api/catalog/value`: the offers and their stock in every open Azure region. */
 	async stock(): Promise<ValueStockResponse> {
 		const regions = this.openAzureRegions();
@@ -346,6 +383,7 @@ export class ValueCapacity {
 				regions.map(async (location) => ({
 					inStock: await this.inStock(offer.planId, location),
 					location,
+					...(await this.ovhStock(offer.planId, location)),
 					planId: offer.planId,
 				}))
 			)
@@ -373,7 +411,7 @@ export const noValueStock = (): ValueStockResponse => ({
 export function valueCapacityFor(
 	config: Pick<
 		AppConfig,
-		"azure" | "billingMode" | "polarProducts" | "provisionerDriver"
+		"azure" | "billingMode" | "polarProducts" | "provisionerDriver" | "valueOvh"
 	>
 ): ValueCapacity | null {
 	if (
@@ -386,6 +424,7 @@ export function valueCapacityFor(
 	return new ValueCapacity({
 		onSale: (planId) =>
 			valueProductId(config.polarProducts, config.billingMode, planId) !== null,
+		ovh: config.valueOvh ? new OvhVpsStock({ fetchFn: fetch }) : null,
 		readSpotPrices: (sizes, regions) =>
 			readAzureSpotPrices(fetch, sizes, regions),
 		store: new MongoValueCapacityStore(),

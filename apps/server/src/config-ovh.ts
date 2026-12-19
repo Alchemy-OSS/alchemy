@@ -197,6 +197,26 @@ export function parseOvhConfig(env: Record<string, unknown>): OvhConfig | null {
 	return config;
 }
 
+/** Issue #99: the switch of OVH VPS as a Value stock source. */
+export const VALUE_OVH_ENV = "VALUE_OVH_ENABLED";
+
+const ON = new Set(["1", "true", "yes", "on"]);
+const OFF = new Set(["0", "false", "no", "off"]);
+
+/**
+ * `VALUE_OVH_ENABLED`: OVH VPS as a Value stock source (issue #99). Off
+ * unless set to an on value: OVH bills outside the Azure credit. Even on,
+ * only OVH's public stock answer is read. Anything else fails the boot.
+ */
+export function parseValueOvhEnabled(env: Record<string, unknown>): boolean {
+	const value = text(env[VALUE_OVH_ENV])?.toLowerCase() ?? null;
+	if (value === null || OFF.has(value)) {
+		return false;
+	}
+	check(ON.has(value), VALUE_OVH_ENV, "must be 1 or 0 (it is off by default)");
+	return true;
+}
+
 /** `PROVISIONER_DRIVER=ovh` has its OVH settings. */
 export function assertOvhConfig(config: {
 	ovh: OvhConfig | null;

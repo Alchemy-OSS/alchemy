@@ -18,7 +18,12 @@ import {
 	type NodeHttpsConfig,
 	parseNodeHttpsConfig,
 } from "./config-node-https";
-import { assertOvhConfig, type OvhConfig, parseOvhConfig } from "./config-ovh";
+import {
+	assertOvhConfig,
+	type OvhConfig,
+	parseOvhConfig,
+	parseValueOvhEnabled,
+} from "./config-ovh";
 import {
 	checkEnv as check,
 	SHA256_HEX,
@@ -236,6 +241,11 @@ export interface NodeConfig {
 	nodeHttps: NodeHttpsConfig | null;
 	/** OVH_* (config-ovh.ts); null when OVH is not configured. */
 	ovh: OvhConfig | null;
+	/**
+	 * VALUE_OVH_ENABLED (config-ovh.ts, issue #99): OVH VPS as a read-only
+	 * Value stock source. Absent or false: off.
+	 */
+	valueOvh?: boolean;
 }
 
 export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
@@ -246,6 +256,7 @@ export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
 		nodeApi: parseNodeApiConfig(env),
 		nodeHttps: parseNodeHttpsConfig(env),
 		ovh: parseOvhConfig(env),
+		valueOvh: parseValueOvhEnabled(env),
 	};
 }
 
