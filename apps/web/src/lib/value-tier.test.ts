@@ -108,4 +108,9 @@ describe("the pricing page's Value cards", () => {
 	test("none when the API sells no Value", () => {
 		expect(valueCards({ offers: [], stock: [] })).toEqual([]);
 	});
+
+	test("an offer with no region is left out", () => {
+		const offers = [offer("spark")];
+		expect(valueCards({ offers, stock: [] })).toEqual([]);
+	});
 });

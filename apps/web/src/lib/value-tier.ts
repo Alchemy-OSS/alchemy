@@ -91,7 +91,10 @@ export interface ValueCard {
 	plan: Plan;
 }
 
-/** The Value offers on sale, cheapest first, for the pricing page. */
+/**
+ * The Value offers on sale in at least one region, cheapest first, for the
+ * pricing page.
+ */
 export function valueCards(stock: ValueStock): ValueCard[] {
 	return stock.offers
 		.flatMap((offer) => {
@@ -99,7 +102,9 @@ export function valueCards(stock: ValueStock): ValueCard[] {
 			const cities = stock.stock
 				.filter((entry) => entry.planId === offer.planId)
 				.map((entry) => LOCATIONS[entry.location].city);
-			return plan ? [{ cities: [...new Set(cities)], offer, plan }] : [];
+			return plan && cities.length > 0
+				? [{ cities: [...new Set(cities)], offer, plan }]
+				: [];
 		})
 		.sort((a, b) => a.offer.priceMonthlyCents - b.offer.priceMonthlyCents);
 }

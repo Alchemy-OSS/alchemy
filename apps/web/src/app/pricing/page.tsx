@@ -5,6 +5,7 @@ import {
 	planSupportsGame,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
+import { valueSoldWith } from "@alchemy/shared/value-tier";
 import { Check, Minus } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -28,13 +29,14 @@ import { PlanCards } from "@/components/marketing/plan-cards";
 import { PlanSpecs } from "@/components/marketing/plan-specs";
 import { PriceEstimator } from "@/components/marketing/price-estimator";
 import { Section, SectionHeading } from "@/components/marketing/section";
+import { ValuePlans } from "@/components/marketing/value-plans";
 import { OpenRegionsSeed } from "@/components/open-regions-seed";
 import { SiteFooter } from "@/components/site-footer";
 import { pricingIntro } from "@/lib/billing-copy";
 import { PLUS_LOCAL_TAX } from "@/lib/copy";
 import { formatMemory, formatRate } from "@/lib/format";
 import { gameSearchText } from "@/lib/game-search";
-import { loadLivePrices } from "@/lib/live-prices";
+import { loadLivePrices, loadValueStock } from "@/lib/live-prices";
 import {
 	isRecommendedPlan,
 	openPriceZones,
@@ -49,6 +51,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 import { pricingSeo } from "@/lib/seo/pages";
 import { SITE_URL } from "@/lib/site";
 import { STATIC_IP_TITLE, wakeGamesNote } from "@/lib/static-ip";
+import { valueCards } from "@/lib/value-tier";
 
 /** Title and description follow the live billing mode (see `@/lib/live-prices`). */
 export async function generateMetadata(): Promise<Metadata> {
@@ -168,8 +171,8 @@ function compareTableRows(
 export const revalidate = 300;
 
 export default async function PricingPage() {
-	const { billingMode, openLocations, staticIpOffered } =
-		await loadLivePrices();
+	const [{ billingMode, openLocations, staticIpOffered }, valueStock] =
+		await Promise.all([loadLivePrices(), loadValueStock()]);
 	// No hourly prices, estimator or hourly claims where only monthly plans are sold.
 	const hourly = showsHourly(billingMode);
 	// Billing questions: shown on the page and repeated in the FAQPage JSON-LD.
@@ -182,6 +185,8 @@ export default async function PricingPage() {
 	}));
 	const { rows: compare, sharedRegions } = compareRows(plans, hourly);
 	const zones = openPriceZones();
+	// Value (#99) is sold with monthly subscriptions, from the live offers.
+	const valuePlans = valueSoldWith(billingMode) ? valueCards(valueStock) : [];
 	return (
 		<>
 			<Section className="pb-12 sm:pb-16">
@@ -194,6 +199,8 @@ export default async function PricingPage() {
 				<OpenRegionsSeed locations={openLocations} />
 				<PlanCards hourly={hourly} />
 			</Section>
+
+			<ValuePlans cards={valuePlans} />
 
 			{hourly ? <PriceEstimator /> : null}
 

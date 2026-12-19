@@ -4,6 +4,10 @@ import {
 	type InstalledCatalogPrices,
 	installCatalogPrices,
 } from "@alchemy/shared/catalog-prices";
+import {
+	type ValueStockResponse,
+	ValueStockResponseSchema,
+} from "@alchemy/shared/value-tier";
 
 import { CLIENT_CAPABILITIES, SERVER_URL } from "@/lib/api-request";
 
@@ -35,5 +39,29 @@ export async function loadLivePrices(): Promise<InstalledCatalogPrices> {
 		return installCatalogPrices(await res.json());
 	} catch {
 		return currentCatalogPrices();
+	}
+}
+
+/** No Value on sale: an API that is down, older, or does not sell it. */
+const NO_VALUE: ValueStockResponse = { checkedAt: "", offers: [], stock: [] };
+
+/**
+ * The Value offers on sale and their stock (issue #99), from
+ * `GET /api/catalog/value`, for server-rendered pages. Nothing on sale
+ * when the API is down or older, so no Value price shows without one.
+ */
+export async function loadValueStock(): Promise<ValueStockResponse> {
+	try {
+		const res = await fetch(`${SERVER_URL}/api/catalog/value`, {
+			next: { revalidate: LIVE_PRICES_REVALIDATE_SECONDS },
+			signal: AbortSignal.timeout(CATALOG_TIMEOUT_MS),
+		});
+		if (!res.ok) {
+			return NO_VALUE;
+		}
+		const parsed = ValueStockResponseSchema.safeParse(await res.json());
+		return parsed.success ? parsed.data : NO_VALUE;
+	} catch {
+		return NO_VALUE;
 	}
 }
