@@ -20,6 +20,7 @@ import {
 	valueSoldWith,
 } from "@alchemy/shared/value-tier";
 
+import { valueProductId } from "../billing/value-products";
 import type { AppConfig } from "../config";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { SpotFailureKind } from "../nodes/azure-spot";
@@ -209,6 +210,11 @@ export async function readAzureSpotPrices(
 
 export interface ValueCapacityOptions {
 	now?: () => Date;
+	/**
+	 * Whether a plan's Value offer is on sale here (its Polar product is
+	 * configured); default: every offer. Offers not on sale are not listed.
+	 */
+	onSale?: (planId: string) => boolean;
 	/** Open locations (default: the installed ones). */
 	openLocations?: () => readonly LocationId[];
 	/** The live Spot prices of sizes in regions. */
@@ -329,8 +335,11 @@ export class ValueCapacity {
 	/** `GET /api/catalog/value`: the offers and their stock in every open Azure region. */
 	async stock(): Promise<ValueStockResponse> {
 		const regions = this.openAzureRegions();
-		const offers = VALUE_OFFER_LIST.filter((offer) =>
-			regions.some((region) => valueOfferIn(offer.planId, region))
+		const onSale = this.options.onSale ?? (() => true);
+		const offers = VALUE_OFFER_LIST.filter(
+			(offer) =>
+				onSale(offer.planId) &&
+				regions.some((region) => valueOfferIn(offer.planId, region))
 		);
 		const stock = await Promise.all(
 			offers.flatMap((offer) =>
@@ -362,7 +371,10 @@ export const noValueStock = (): ValueStockResponse => ({
  * otherwise (no Value is sold).
  */
 export function valueCapacityFor(
-	config: Pick<AppConfig, "azure" | "billingMode" | "provisionerDriver">
+	config: Pick<
+		AppConfig,
+		"azure" | "billingMode" | "polarProducts" | "provisionerDriver"
+	>
 ): ValueCapacity | null {
 	if (
 		config.provisionerDriver !== "azure" ||
@@ -372,6 +384,8 @@ export function valueCapacityFor(
 		return null;
 	}
 	return new ValueCapacity({
+		onSale: (planId) =>
+			valueProductId(config.polarProducts, config.billingMode, planId) !== null,
 		readSpotPrices: (sizes, regions) =>
 			readAzureSpotPrices(fetch, sizes, regions),
 		store: new MongoValueCapacityStore(),

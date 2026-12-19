@@ -233,4 +233,18 @@ describe("ValueCapacity", () => {
 			{ inStock: false, location: "eastus", planId: "ember" },
 		]);
 	});
+
+	test("an offer without its Polar product is not listed", async () => {
+		const capacity = new ValueCapacity({
+			onSale: (planId) => planId === "ember",
+			openLocations: () => ["southeastasia"],
+			readSpotPrices: () => Promise.resolve(new Map()),
+			store: new MemoryValueCapacityStore(),
+		});
+		const answer = await capacity.stock();
+		expect(answer.offers.map((offer) => offer.planId)).toEqual(["ember"]);
+		expect(answer.stock).toEqual([
+			{ inStock: false, location: "southeastasia", planId: "ember" },
+		]);
+	});
 });
