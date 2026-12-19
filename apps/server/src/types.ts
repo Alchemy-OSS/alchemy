@@ -35,6 +35,7 @@ import type { SftpService } from "./services/sftp";
 import type { SourceModUpstream } from "./services/source-mods";
 import type { TrialService } from "./services/trial";
 import type { TurnstileVerifier } from "./services/turnstile";
+import type { ValueCapacity } from "./services/value-capacity";
 import type { VersionCatalog } from "./services/versions";
 import type { XpromoService } from "./services/xpromo";
 import type { TunnelHub } from "./tunnel/hub";
@@ -159,6 +160,8 @@ export interface AppDeps {
 	turnstile: TurnstileVerifier;
 	/** Concurrent multipart uploads per user (F7a). */
 	uploads: UploadSlots;
+	/** Issue #99: live Value stock (Azure Spot); absent or null where no Value is sold. */
+	valueCapacity?: ValueCapacity | null;
 	/** v4 F7: Minecraft version lists. */
 	versions: VersionCatalog;
 	/** Renown cross-promo: the tentpole calendar (fetched, cached, bundled fallback). */

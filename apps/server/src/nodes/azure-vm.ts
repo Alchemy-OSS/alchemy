@@ -21,6 +21,7 @@ import {
 	vmBody,
 } from "./azure-resources";
 import { azureGroupPath, scopedArmClient } from "./azure-scope";
+import { AzureSpotVms } from "./azure-spot";
 import type { NodeSpec } from "./node-spec";
 import { ProviderRefusal } from "./provider-refusal";
 
@@ -76,12 +77,15 @@ export class AzureVms {
 	private readonly config: AzureConfig;
 	private readonly guard: AzureGuard;
 	private readonly groupPath: string;
+	/** Issue #99: the Spot side (Value servers). */
+	readonly spot: AzureSpotVms;
 
 	constructor(arm: ArmClient, config: AzureConfig) {
 		this.groupPath = azureGroupPath(config);
 		this.arm = scopedArmClient(arm, this.groupPath);
 		this.config = config;
 		this.guard = new AzureGuard(this.arm, this.groupPath, config);
+		this.spot = new AzureSpotVms(arm, config);
 	}
 
 	private group(): string {

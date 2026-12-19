@@ -27,6 +27,12 @@ import {
 	staticAgentBundle,
 } from "../../services/agent-bundle-host";
 import { startsGame } from "../lifecycle";
+import {
+	fallBackToRegular,
+	moveValueVm,
+	type ValueRecorder,
+	valueNodeSpec,
+} from "./azure-value";
 import type {
 	DriverContext,
 	DriverResult,
@@ -49,6 +55,8 @@ export interface AzureDriverOptions extends StartsSwitch {
 	controlPlaneUrl: string;
 	/** Operator break-glass keys (GS_SSH_KEYS, comma separated). */
 	sshKeys: string | null;
+	/** Issue #99: where Spot refusals of Value servers are recorded. */
+	value?: ValueRecorder | null;
 	vms: AzureVms;
 }
 
@@ -90,7 +98,8 @@ export class AzureDriver implements ProvisionDriver {
 	 * complimentary server; for a customer server in an Azure region
 	 * (`SERVER_CLOUD=azure`) its plan's size (`AZURE_PLAN_SIZES`) in that
 	 * region, with the plan's Volume on the OS disk; else `AZURE_VM_SIZE`
-	 * in `AZURE_LOCATION`.
+	 * in `AZURE_LOCATION`. A Value server (issue #99) gets the size of its
+	 * `valueCapacity`, on Spot while that says Spot (./azure-value.ts).
 	 */
 	private spec(ctx: Pick<DriverContext, "server">): NodeSpec {
 		const { azure } = this.options;
@@ -107,11 +116,11 @@ export class AzureDriver implements ProvisionDriver {
 		const plan = PLANS[server.planId];
 		const size = plan ? azurePlanSize(plan) : null;
 		if (location.success && isAzureLocation(location.data) && plan && size) {
-			return {
+			return valueNodeSpec(server, {
 				...gameServerNodeSpec(server, size),
 				diskGb: azureServerDiskGb(plan.volumeGb + (server.extraStorageGb ?? 0)),
 				region: location.data,
-			};
+			});
 		}
 		return gameServerNodeSpec(server, azure.vmSize);
 	}
@@ -202,6 +211,32 @@ export class AzureDriver implements ProvisionDriver {
 		return "deallocated";
 	}
 
+	/**
+	 * Start a stopped VM, or reboot a running one, with the job's agent env.
+	 * A Value VM that Azure has no Spot capacity to start for is moved to
+	 * regular capacity (./azure-value.ts).
+	 */
+	private async startOrRestart(
+		ctx: DriverContext,
+		spec: NodeSpec,
+		userData: string
+	): Promise<void> {
+		const { vms } = this.options;
+		const state = await this.growDisk(ctx, spec, await vms.powerState(spec));
+		try {
+			if (state === "running" || state === "starting") {
+				ctx.log("Azure: rebooting the VM so the agent takes its new token...");
+				await vms.restart(spec, { userData });
+			} else {
+				ctx.log(`Azure: starting the VM (${state ?? "unknown"})...`);
+				await vms.start(spec, { userData });
+			}
+		} catch (error) {
+			const regular = await fallBackToRegular(ctx, spec, error, this.options.value);
+			await vms.spot.move(regular, { userData });
+		}
+	}
+
 	/** Create or start the VM with this job's agent token, then wait for the agent. */
 	private async up(ctx: DriverContext, spec: NodeSpec): Promise<DriverResult> {
 		const { azure, controlPlaneUrl, vms } = this.options;
@@ -214,13 +249,8 @@ export class AzureDriver implements ProvisionDriver {
 			// The guard goes first: nothing is written while it says stopped.
 			await vms.assertGuardOpen("start a VM");
 			await vms.applyNsg(spec);
-			const state = await this.growDisk(ctx, spec, await vms.powerState(spec));
-			if (state === "running" || state === "starting") {
-				ctx.log("Azure: rebooting the VM so the agent takes its new token...");
-				await vms.restart(spec, { userData });
-			} else {
-				ctx.log(`Azure: starting the VM (${state ?? "unknown"})...`);
-				await vms.start(spec, { userData });
+			if (!(await moveValueVm(ctx, vms, spec, userData))) {
+				await this.startOrRestart(ctx, spec, userData);
 			}
 		} else {
 			// A server that had its VM and lost it is not recreated by itself.
@@ -229,16 +259,26 @@ export class AzureDriver implements ProvisionDriver {
 			}
 			const bundle = await this.bundle().resolve();
 			ctx.log(
-				`Azure: creating a ${spec.size} VM in ${spec.region ?? azure.location} with ${openPortsText(spec)}...`
+				`Azure: creating a ${spec.size} VM${spec.spot ? " on spare capacity" : ""} in ${spec.region ?? azure.location} with ${openPortsText(spec)}...`
 			);
-			await vms.create(spec, {
+			const boot = {
 				customData: azureNodeCustomData({
 					agentBundleSha256: bundle.sha256,
 					agentBundleUrl: bundle.url,
 					authorizedKeys: splitList(this.options.sshKeys ?? undefined),
 				}),
 				userData,
-			});
+			};
+			try {
+				await vms.create(spec, boot);
+			} catch (error) {
+				const regular = await fallBackToRegular(ctx, spec, error, this.options.value);
+				// A refused Spot VM can be left in a failed state: a new server has no data yet.
+				if (await vms.exists(spec)) {
+					await vms.delete(spec);
+				}
+				await vms.create(regular, boot);
+			}
 		}
 		const ipv4 = await vms.publicIpv4(spec);
 		await ctx.updateServer(ipv4 ? { ipv4 } : {});

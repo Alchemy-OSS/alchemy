@@ -40,6 +40,7 @@ import { PlatformWatchdog, sendOpsEvent } from "./services/platform-watchdog";
 import { releaseDeletedServerNames } from "./services/server-delete";
 import { SleepBackupService } from "./services/sleep-backup";
 import { startSteamUpdateWatch } from "./services/steam-update-watch";
+import { startValueEvictionChecks } from "./services/value-evictions";
 import { MAX_IPS_PER_WAKER, resolveWakerServerId } from "./services/wakers";
 import type { RuntimeState } from "./types";
 
@@ -122,6 +123,7 @@ function selectDriver(): ProvisionDriver {
 			controlPlaneUrl: config.publicApiUrl,
 			sshKeys: config.sshKeys,
 			startsPaused: config.startsPaused,
+			value: deps.valueCapacity,
 			vms: deps.azureVms,
 		});
 	}
@@ -279,6 +281,7 @@ runtimeState.loops = {
 const standby = process.env.API_STANDBY === "1";
 let stopMachineChecks: () => void = () => undefined;
 let stopSteamWatch: () => void = () => undefined;
+let stopValueEvictions: () => void = () => undefined;
 async function startBackground(): Promise<void> {
 	deps.hub.start();
 	// v3 H11: bill the restart gap at the persisted state before agents or
@@ -309,6 +312,14 @@ async function startBackground(): Promise<void> {
 	// v5: capacity alerts, account purges, retired-plan notices, waitlist retention.
 	maintenance.start();
 	stopMachineChecks = startMachineChecks({ ...deps, driver });
+	// #99: Value servers that Azure evicted from Spot move to regular capacity.
+	if (deps.valueCapacity && deps.azureVms) {
+		stopValueEvictions = startValueEvictionChecks({
+			queue: deps.queue,
+			valueCapacity: deps.valueCapacity,
+			vms: deps.azureVms,
+		});
+	}
 	// #93: game update detection and the owners' update policies.
 	stopSteamWatch = startSteamUpdateWatch(deps);
 	// v3 H1: before the HTTP server listens (no agent can say hello with a
@@ -399,6 +410,7 @@ const runtime: Runtime = {
 		maintenance.stop();
 		stopMachineChecks();
 		stopSteamWatch();
+		stopValueEvictions();
 		await watchdog.stop();
 		await deps.priceWatch?.stop();
 		deps.trial.stop();

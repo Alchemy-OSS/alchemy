@@ -47,6 +47,7 @@ import { ApiKeyService } from "./services/api-keys";
 import { ModrinthClient } from "./services/modrinth";
 import { sendOpsEvent } from "./services/platform-watchdog";
 import { ServerStore } from "./services/server-store";
+import { valueCapacityFor } from "./services/value-capacity";
 import {
 	type AgentHookObservers,
 	createAgentHooks,
@@ -261,5 +262,6 @@ export async function createServices(
 		}),
 		store,
 		uploads: new UploadSlots(MAX_CONCURRENT_UPLOADS_PER_USER),
+		valueCapacity: valueCapacityFor(config),
 	};
 }
