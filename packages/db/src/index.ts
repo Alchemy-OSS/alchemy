@@ -48,6 +48,8 @@ import "./models/trial-account.model";
 import "./models/trial-claim.model";
 import "./models/unpaid-invoice.model";
 import "./models/usage-minimum.model";
+// #99: pauses of Value capacity (TTL).
+import "./models/value-capacity-event.model";
 import "./models/waitlist-entry.model";
 // #64: failed Polar revokes, retried by maintenance.
 import "./models/pending-revoke.model";
