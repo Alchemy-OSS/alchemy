@@ -4,6 +4,7 @@ import { ADMIN_SERVER_ROUTES } from "./openapi-admin-servers";
 import { ADOPTED_SERVER_ROUTES } from "./openapi-adopted-servers";
 import { type ApiRoute, route } from "./openapi-route";
 import { UNPAID_ACCOUNT_ROUTES } from "./openapi-unpaid-accounts";
+import { VALUE_ROUTES } from "./openapi-value";
 import {
 	PriceWatchAdminSchema,
 	PriceWatchSummarySchema,
@@ -53,4 +54,6 @@ export const PRICE_WATCH_ROUTES: readonly ApiRoute[] = [
 	...ADMIN_SERVER_ROUTES,
 	...ADOPTED_SERVER_ROUTES,
 	...UNPAID_ACCOUNT_ROUTES,
+	// Issue #99: the Value stock, a public catalog route.
+	...VALUE_ROUTES,
 ];

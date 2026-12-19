@@ -54,6 +54,7 @@ import {
   USAGE_MINIMUM_MONTHLY_CENTS,
 } from "@alchemy/shared/plans";
 import { TRIAL } from "@alchemy/shared/trial";
+import { VALUE_OFFERS } from "@alchemy/shared/value-tier";
 
 const MB_PER_GB = 1024;
 const PERCENT = 100;
@@ -377,6 +378,8 @@ export const FACTS = {
   trialPlan: getPlan(TRIAL.planId)?.name ?? TRIAL.planId,
   trustedDeviceDays: `${TRUSTED_DEVICE_DAYS} days`,
   usageMinimumMonthly: formatCents(USAGE_MINIMUM_MONTHLY_CENTS),
+  valueMediumMonthly: formatCents(VALUE_OFFERS.ember?.priceMonthlyCents ?? 0),
+  valueSmallMonthly: formatCents(VALUE_OFFERS.spark?.priceMonthlyCents ?? 0),
   wakeBuckets: WAKE_TO_READY_BUCKETS_SECONDS.join(", "),
   wakeSources: WAKE_SOURCES.join(", "),
 } as const;

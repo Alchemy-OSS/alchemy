@@ -171,6 +171,7 @@ import { TurnstileTokenSchema } from "./turnstile";
  *   GET    /api/servers/:id/modpacks/search …    -> see `@alchemy/shared/modpacks`          [mods]     (F6)
  *   GET    /api/servers/:id/mods/search?source=hangar|spiget|modrinth                       [mods]     (F6)
  *   GET    /api/catalog/minecraft/versions?type= -> MinecraftVersionsResponse               (public)   (F7)
+ *   GET    /api/catalog/value                    -> ValueStockResponse (`value-tier.ts`)   (public)   (#99)
  *   GET/POST /api/servers/:id/version            -> see `@alchemy/shared/versions`          [settings (+ power for POST)]
  *   GET/POST/DELETE /api/servers/:id/worlds …    -> see `@alchemy/shared/worlds`            [files.read / files.write + power] (F8)
  *   GET    /api/account/trial                    -> TrialStatusDto                          (signed in) (F10)

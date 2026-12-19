@@ -1,0 +1,44 @@
+---
+title: Value and Performance
+description: Small and Medium come in two kinds. Value runs on spare cloud capacity at our lowest price; Performance runs on standard capacity that is never taken back.
+icon: BadgePercent
+---
+
+The **Small** and **Medium** plans come in two kinds. They have the same memory and
+storage, and the same panel, backups and add-ons.
+
+| | Value | Performance |
+| --- | --- | --- |
+| Small (4 GB) | <Fact name="valueSmallMonthly" /> a month | The regular Small price |
+| Medium (8 GB) | <Fact name="valueMediumMonthly" /> a month | The regular Medium price |
+| Where it runs | Spare cloud capacity | Standard capacity |
+| vCPU | 2 | Every vCPU of the plan |
+| Can the cloud take the capacity back? | Yes. Your server then moves to standard capacity and keeps its Value price | Never |
+| Billing | Monthly subscription | Every billing option the platform offers |
+
+## How Value works
+
+Cloud providers sell their unused machines far below their usual price, on the
+condition that they can take them back when they need them. Value servers run on
+those machines.
+
+When the cloud takes the capacity back, your server is stopped and moved to standard
+capacity in the same region. Its files, worlds and IP address stay the same, and it
+starts again by itself, usually within a few minutes. You keep paying the Value price,
+and your server stays on standard capacity from then on.
+
+## When Value shows as taken
+
+Spare capacity comes and goes. The deploy page checks it live for every plan and
+region, and picks Value by default wherever it is in stock. Where it isn't, the page
+offers the Performance plan, which is always ready to deploy. You can also try another
+region.
+
+## Good to know
+
+- A Value server keeps its size: to get a bigger server, deploy a new one on the plan
+  you want.
+- Value is not offered on free trials.
+- The live stock is public: `GET /api/catalog/value` lists the Value offers and, for
+  each plan and region, whether Value is in stock right now. See the
+  [API reference](/docs/api).

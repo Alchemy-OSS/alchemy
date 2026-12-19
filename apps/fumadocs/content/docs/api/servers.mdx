@@ -155,6 +155,14 @@ Validation rules:
 - A user can own at most `MAX_SERVERS_PER_USER` servers (default 5). Servers
   shared with them don't count.
 
+Send `"capacityTier": "value"` to buy the plan's [Value](/docs/value) offer, on
+spare cloud capacity at a lower price. It needs subscription billing, a plan and
+location that `GET /api/catalog/value` lists, and capacity in stock there right
+now: otherwise `409 capacity_unavailable` with `details.reason` `value_sold_out`
+(the Performance plan is still ready to deploy). Without `capacityTier` the server
+is a Performance server, as before. A Value server's `GameServerDto` has
+`capacityTier: "value"`.
+
 `features.trial` is `false` on the hosted service. On a self-hosted platform with
 [trials turned on](/docs/self-hosting/free-trials), create a trial server by sending
 `"trial": true` with `"planId": "spark"` and a Minecraft game, plus `"turnstileToken"` when the catalog's
@@ -228,7 +236,8 @@ interface ChangePlanResponse {
   have a Volume at least as large as the current one. Otherwise
   `400 plan_change_invalid` with `details.code` one of `same_plan`,
   `unsupported_game`, `unavailable_in_location`, `volume_shrink`
-  (`validatePlanChange` in `@alchemy/shared/plans`).
+  (`validatePlanChange` in `@alchemy/shared/plans`), or `value_tier` for a
+  Value server, which keeps its plan.
 - In subscription mode the Polar subscription is updated first. A Polar error
   answers `502 billing_failed` and changes nothing.
 - A hibernated server applies immediately (`immediate`). A running one hibernates

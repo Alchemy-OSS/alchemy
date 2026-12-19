@@ -44,6 +44,7 @@ import {
 import { gamesForClient } from "../lib/game-rules";
 import { createLogger, errorMessage } from "../lib/logger";
 import { planAddonsOffered } from "../services/plan-addons-offer";
+import { noValueStock } from "../services/value-capacity";
 import { wakerLocations } from "../services/wakers";
 import type { AppDeps, AppEnv } from "../types";
 
@@ -238,6 +239,21 @@ export function createCatalogRoutes(deps: AppDeps) {
 					salePauses: currentSalePauses(),
 					wakerLocations: yield* attempt(() => currentWakers()),
 				});
+			})
+		)
+	);
+	// Issue #99: the Value offers and whether each is in stock in each open
+	// Azure region right now (`ValueStockResponse`; empty where no Value is sold).
+	app.get(
+		"/value",
+		routes.handle(
+			Effect.gen(function* () {
+				const c = yield* HonoContext;
+				c.header("Cache-Control", "public, max-age=60");
+				const value = deps.valueCapacity;
+				return c.json(
+					value ? yield* attempt(() => value.stock()) : noValueStock()
+				);
 			})
 		)
 	);

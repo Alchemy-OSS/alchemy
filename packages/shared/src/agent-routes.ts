@@ -43,6 +43,7 @@ export const TOOL_NAMES: Readonly<Record<string, string>> = {
 	"GET /api/account": "get_account",
 	"GET /api/catalog": "get_catalog",
 	"GET /api/catalog/minecraft/versions": "list_minecraft_versions",
+	"GET /api/catalog/value": "get_value_stock",
 	"GET /api/legal": "get_legal_documents",
 	"GET /api/plans/availability": "get_plan_availability",
 	"GET /api/public/servers/{label}": "get_public_status",

@@ -225,6 +225,8 @@ describe("facts", () => {
     expect(FACTS.staticIpMonthly).toBe("$4.99");
     expect(FACTS.staticIpHourly).toBe(`${STATIC_IP_ADDON.priceHourlyCents}¢`);
     expect(FACTS.usageMinimumMonthly).toBe("$3.00");
+    expect(FACTS.valueSmallMonthly).toBe("$9.99");
+    expect(FACTS.valueMediumMonthly).toBe("$19.99");
     expect(FACTS.minSellableMargin).toBe("10%");
   });
 
