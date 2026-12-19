@@ -52,6 +52,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+	// #98: version skew. Every chunk URL carries this build's id and Next
+	// sends it with each navigation, so a tab from an older build does a full
+	// page load instead of mixing two builds' files (that showed the error
+	// screen on /deploy minutes after a release).
+	deploymentId: buildId,
 	env: { ALCHEMY_BUILD_ID: buildId },
 	headers: async () => [{ headers: securityHeaders, source: "/:path*" }],
 	poweredByHeader: false,

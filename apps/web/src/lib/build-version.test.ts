@@ -51,6 +51,44 @@ describe("isChunkLoadError", () => {
 		expect(isChunkLoadError(undefined)).toBe(false);
 		expect(isChunkLoadError(42)).toBe(false);
 	});
+
+	test("#98: a module missing from the webpack runtime counts as an old build", () => {
+		const chrome = new TypeError(
+			"Cannot read properties of undefined (reading 'call')"
+		);
+		chrome.stack = [
+			"TypeError: Cannot read properties of undefined (reading 'call')",
+			"    at c (https://alchemy.titan.tf/_next/static/chunks/webpack-34ab8cc19f463253.js:1:146)",
+			"    at 75233 (https://alchemy.titan.tf/_next/static/chunks/4431-fdebc60139f54d8d.js:1:18703)",
+		].join("\n");
+		expect(isChunkLoadError(chrome)).toBe(true);
+
+		const safari = new TypeError(
+			"undefined is not an object (evaluating 'e[r].call')"
+		);
+		safari.stack =
+			"c@https://alchemy.titan.tf/_next/static/chunks/webpack-34ab8cc19f463253.js:1:146";
+		expect(isChunkLoadError(safari)).toBe(true);
+
+		const firefox = new TypeError(`can't access property "call", e[r] is undefined`);
+		firefox.stack =
+			"c@https://alchemy.titan.tf/_next/static/chunks/webpack-34ab8cc19f463253.js:1:146";
+		expect(isChunkLoadError(firefox)).toBe(true);
+	});
+
+	test("#98: the same TypeError from app code is not an old build", () => {
+		const fromApp = new TypeError(
+			"Cannot read properties of undefined (reading 'call')"
+		);
+		fromApp.stack =
+			"TypeError: Cannot read properties of undefined (reading 'call')\n    at x (https://alchemy.titan.tf/_next/static/chunks/app/deploy/page-1.js:1:2)";
+		expect(isChunkLoadError(fromApp)).toBe(false);
+		const noStack = new TypeError(
+			"Cannot read properties of undefined (reading 'call')"
+		);
+		noStack.stack = undefined;
+		expect(isChunkLoadError(noStack)).toBe(false);
+	});
 });
 
 describe("parseDeployedVersion", () => {

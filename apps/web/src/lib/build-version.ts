@@ -27,6 +27,21 @@ const CHUNK_ERROR_PATTERNS = [
 	/Failed to load chunk/i,
 ];
 
+/**
+ * #98: what each browser says when the webpack runtime of one build asks
+ * for a module that only a chunk of another build has (a tab open across a
+ * release, or a chunk of an older build still in the browser cache). The
+ * module's factory is missing, so `.call` runs on undefined.
+ */
+const MISSING_MODULE_PATTERNS = [
+	/Cannot read properties of undefined \(reading 'call'\)/,
+	/undefined is not an object \(evaluating '[^']*\.call'\)/,
+	/can't access property "call", \S+ is undefined/,
+];
+
+/** The webpack runtime's file, the top frame of a missing-module error. */
+const WEBPACK_RUNTIME_FRAME = /\/_next\/static\/chunks\/webpack-/;
+
 /** True for the errors a browser throws when a build's files are gone. */
 export function isChunkLoadError(error: unknown): boolean {
 	if (!error) {
@@ -38,11 +53,24 @@ export function isChunkLoadError(error: unknown): boolean {
 	if (typeof error !== "object") {
 		return false;
 	}
-	const { name, message } = error as { message?: unknown; name?: unknown };
+	const { name, message, stack } = error as {
+		message?: unknown;
+		name?: unknown;
+		stack?: unknown;
+	};
 	const text = `${typeof name === "string" ? name : ""}: ${
 		typeof message === "string" ? message : ""
 	}`;
-	return CHUNK_ERROR_PATTERNS.some((pattern) => pattern.test(text));
+	if (CHUNK_ERROR_PATTERNS.some((pattern) => pattern.test(text))) {
+		return true;
+	}
+	// The same TypeError from app code is a real bug, not an old build: only
+	// count it when the webpack runtime threw it.
+	return (
+		typeof stack === "string" &&
+		WEBPACK_RUNTIME_FRAME.test(stack) &&
+		MISSING_MODULE_PATTERNS.some((pattern) => pattern.test(text))
+	);
 }
 
 /** Reads the build id out of a /version.json body; null when unusable. */
