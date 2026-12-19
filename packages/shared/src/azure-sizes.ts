@@ -6,7 +6,11 @@ import type { PlanId } from "./plans";
  * Runtime-independent of `plans.ts`, so the plan table can use it.
  */
 
-/** vCPU and memory of the Azure sizes an operator may allow (B-series, x64). */
+/**
+ * vCPU and memory of the Azure sizes an operator may allow (x64): the
+ * B-series, and the AMD D v6 sizes Value servers run on as Spot VMs
+ * (`@alchemy/shared/value-tier`).
+ */
 export const AZURE_SIZE_SPECS: Readonly<
 	Record<string, { memoryMb: number; vcpu: number }>
 > = {
@@ -20,6 +24,8 @@ export const AZURE_SIZE_SPECS: Readonly<
 	Standard_B8als_v2: { memoryMb: 16_384, vcpu: 8 },
 	Standard_B8as_v2: { memoryMb: 32_768, vcpu: 8 },
 	Standard_B8ms: { memoryMb: 32_768, vcpu: 8 },
+	Standard_D2als_v6: { memoryMb: 4096, vcpu: 2 },
+	Standard_D2as_v6: { memoryMb: 8192, vcpu: 2 },
 };
 
 /**

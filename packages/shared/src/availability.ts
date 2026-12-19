@@ -181,9 +181,16 @@ export const CapacityUnavailableDetailsSchema = z.object({
 	 * "sold_out": Hetzner has no stock of the type there (offer the
 	 * waitlist); "account_limit": the platform's Hetzner account is at
 	 * {@link CAPACITY_REFUSE_RATIO} of a limit (B5); "region_closed": the
-	 * location is not one of the open regions (`isLocationOpen`).
+	 * location is not one of the open regions (`isLocationOpen`);
+	 * "value_sold_out" (issue #99): the plan's Value capacity is not in
+	 * stock there right now (the Performance plan may be).
 	 */
-	reason: z.enum(["sold_out", "account_limit", "region_closed"]),
+	reason: z.enum([
+		"sold_out",
+		"account_limit",
+		"region_closed",
+		"value_sold_out",
+	]),
 });
 export type CapacityUnavailableDetails = z.infer<
 	typeof CapacityUnavailableDetailsSchema

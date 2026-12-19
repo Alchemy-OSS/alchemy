@@ -27,6 +27,7 @@ import type {
 	GameServerOwnershipTransfer,
 	GameServerQuarantine,
 	GameServerTrial,
+	GameServerValueCapacity,
 	GameServerWakeCapacity,
 	GameServerWakeRequest,
 } from "./game-server-parts";
@@ -75,20 +76,7 @@ const POWER_STATES: readonly PowerState[] = [
 	"crashed",
 ];
 
-export type {
-	CustomDomainFields,
-	GameServerAdopted,
-	GameServerAgentInfo,
-	GameServerComplimentary,
-	GameServerEula,
-	GameServerHetzner,
-	GameServerLastCrash,
-	GameServerOwnershipTransfer,
-	GameServerQuarantine,
-	GameServerTrial,
-	GameServerWakeCapacity,
-	GameServerWakeRequest,
-} from "./game-server-parts";
+export type * from "./game-server-parts";
 
 export interface GameServerFields extends GameServerTransferFields {
 	/**
@@ -126,6 +114,12 @@ export interface GameServerFields extends GameServerTransferFields {
 	 */
 	autoWake: { enabled: boolean };
 	billing: GameServerBilling;
+	/**
+	 * Issue #99: the capacity tier the server was bought as. "value": the
+	 * Value price on the cheapest capacity in stock (`valueCapacity`);
+	 * absent or "performance": the plan as is.
+	 */
+	capacityTier?: "performance" | "value" | null;
 	/** Operator-created, outside billing (`admin-servers.ts`); null / absent otherwise. */
 	complimentary?: GameServerComplimentary | null;
 	/**
@@ -233,6 +227,8 @@ export interface GameServerFields extends GameServerTransferFields {
 	unresponsive?: { action: UnresponsiveAction } | null;
 	updatedAt: Date;
 	userId: string;
+	/** Issue #99: where a Value server's compute is; null / absent for others. */
+	valueCapacity?: GameServerValueCapacity | null;
 	variables: Map<string, string>;
 	/**
 	 * v5 H3: when the current VM was created (the start of the job that
@@ -328,6 +324,8 @@ const gameServerSchema = new Schema<GameServerFields>(
 			vmRoundUps: { default: () => [], type: [Schema.Types.Mixed] },
 			...gameServerBillingReviewPaths,
 		},
+		// No default: absent means Performance (every server before #99).
+		capacityTier: { enum: ["performance", "value", null], type: String },
 		complimentary: { default: null, type: Schema.Types.Mixed },
 		configApplyPending: { default: false, type: Boolean },
 		customDomains: { default: () => [], type: [customDomainSchema] },
@@ -410,6 +408,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 		trial: { default: null, type: Schema.Types.Mixed },
 		unresponsive: { default: null, type: unresponsiveSchema },
 		userId: { required: true, type: String },
+		valueCapacity: { default: null, type: Schema.Types.Mixed },
 		variables: { default: () => new Map(), of: String, type: Map },
 		vmCreatedAt: { default: null, type: Date },
 		wakeCapacity: { default: null, type: Schema.Types.Mixed },

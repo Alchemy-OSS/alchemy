@@ -192,6 +192,9 @@ export function toGameServerDto(
 			mode: server.billing?.mode ?? "free",
 			subscriptionId: server.billing?.subscriptionId ?? null,
 		},
+		...(server.capacityTier === "value"
+			? { capacityTier: "value" as const }
+			: {}),
 		complimentary: complimentaryDto(server.complimentary),
 		connectAddress: connectAddress(server, options),
 		createdAt: iso(server.createdAt) ?? new Date(0).toISOString(),

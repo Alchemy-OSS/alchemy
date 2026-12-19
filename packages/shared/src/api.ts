@@ -365,6 +365,8 @@ export const GameServerDtoSchema = z.object({
 		mode: z.enum(["subscription", "usage", "free"]),
 		subscriptionId: z.string().nullable(),
 	}),
+	/** Issue #99: "value" for a server bought as Value (`value-tier.ts`); else absent. */
+	capacityTier: z.enum(["value", "performance"]).optional(),
 	/** Admin-created server outside billing (`admin-servers.ts`); null or absent otherwise. */
 	complimentary: ComplimentaryServerDtoSchema.nullable().optional(),
 	/** Public address players connect to, e.g. "mc-abc123.play.example.com:25565" or "1.2.3.4:25565". */
@@ -457,6 +459,8 @@ export const CreateServerInputSchema = z.object({
 	 * others. Stored as `eulaAcceptedAt` / `eulaAcceptedBy`.
 	 */
 	acceptEula: z.literal(true).optional(),
+	/** Issue #99: "value" buys the plan's Value offer while in stock (else 409). */
+	capacityTier: z.enum(["value", "performance"]).optional(),
 	gameId: GameIdSchema,
 	/** Absent = Helsinki while open, else the first open location. */
 	location: LocationIdSchema.default(defaultOpenLocation),

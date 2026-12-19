@@ -169,6 +169,8 @@ export function capacityMessage(details: CapacityUnavailableDetails): string {
 			return `New servers can be created in ${openRegionsSummary()}. Pick one of them.`;
 		case "account_limit":
 			return "We're at capacity for new servers right now. Please try again in a few minutes.";
+		case "value_sold_out":
+			return `Value capacity in ${city} was just taken. Performance is ready to deploy there.`;
 		default:
 			return `This plan is sold out in ${city} right now. Pick another region or a bigger plan, or join the waitlist.`;
 	}

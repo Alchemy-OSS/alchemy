@@ -40,6 +40,23 @@ export interface GameServerWakeCapacity {
 	since: Date;
 }
 
+/**
+ * Issue #99: where a Value server's compute is. It starts on an Azure Spot
+ * VM of the offer's cheapest Spot size in stock; when Azure takes the Spot
+ * capacity back (or a start finds none), the server moves to regular
+ * capacity of the offer's regular size and keeps the Value price.
+ */
+export interface GameServerValueCapacity {
+	/** When Azure last took the Spot capacity back; null: never. */
+	evictedAt: Date | null;
+	/** Times Azure took the Spot capacity back. */
+	evictions: number;
+	/** The Azure size the VM runs (or will run) on. */
+	size: string;
+	/** "azure-spot" or "azure-regular" (`ValueSource`). */
+	source: "azure-regular" | "azure-spot";
+}
+
 export interface GameServerHetzner {
 	firewallId: string | null;
 	/** Floating IPv4 resource id (stack output `floatingIpId`). */

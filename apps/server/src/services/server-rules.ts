@@ -49,6 +49,7 @@ export function capacityUnavailable(
 		account_limit: "We are at capacity right now; please try again later",
 		region_closed: `New servers can be created in ${openCities()} only`,
 		sold_out: `This plan is sold out in ${city} right now; pick another location or a bigger plan, or join the waitlist`,
+		value_sold_out: `Value capacity is taken in ${city} right now; the Performance plan is ready to deploy there`,
 	};
 	return new ApiHttpError(
 		409,
