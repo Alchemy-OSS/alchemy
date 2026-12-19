@@ -19,6 +19,8 @@ import {
 	valueSoldWith,
 } from "./value-tier";
 
+const APOLOGY = /sorry|unfortunately|apolog/i;
+
 describe("Value offers", () => {
 	test("Small and Medium only, cheaper than their Performance plans", () => {
 		expect(VALUE_OFFER_LIST.map((offer) => offer.planId)).toEqual([
@@ -92,7 +94,7 @@ describe("Value offers", () => {
 
 	test("the copy is positive (no apology)", () => {
 		for (const copy of Object.values(TIER_COPY)) {
-			expect(copy.line).not.toMatch(/sorry|unfortunately|apolog/i);
+			expect(copy.line).not.toMatch(APOLOGY);
 		}
 	});
 });
@@ -137,8 +139,16 @@ describe("isValueInStock", () => {
 	test("reads the stock answer", () => {
 		const stock = {
 			stock: [
-				{ inStock: true, location: "westus2" as const, planId: "spark" as const },
-				{ inStock: false, location: "eastus" as const, planId: "spark" as const },
+				{
+					inStock: true,
+					location: "westus2" as const,
+					planId: "spark" as const,
+				},
+				{
+					inStock: false,
+					location: "eastus" as const,
+					planId: "spark" as const,
+				},
 			],
 		};
 		expect(isValueInStock(stock, "spark", "westus2")).toBe(true);

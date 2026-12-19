@@ -42,8 +42,7 @@ const world = () => {
 const vmProperties = (arm: FakeArm) =>
 	arm.resource(`/${names.vm}`)?.properties as Record<string, any>;
 const vmPath = (arm: FakeArm) =>
-	[...arm.resources.keys()].find((path) => path.endsWith(`/${names.vm}`)) ??
-	"";
+	[...arm.resources.keys()].find((path) => path.endsWith(`/${names.vm}`)) ?? "";
 
 describe("Spot VMs (issue #99)", () => {
 	test("a Spot node's VM is Spot, deallocated on eviction, never above pay-as-you-go, on NVMe", async () => {
@@ -65,15 +64,15 @@ describe("Spot VMs (issue #99)", () => {
 		expect(vm.evictionPolicy).toBeUndefined();
 		expect(vm.storageProfile.diskControllerType).toBeUndefined();
 		expect(await spot.isSpot(REGULAR)).toBe(false);
-		expect(await spot.isSpot({ id: "65f0000000000000000000cc", kind: "ryu_node" })).toBeNull();
+		expect(
+			await spot.isSpot({ id: "65f0000000000000000000cc", kind: "ryu_node" })
+		).toBeNull();
 	});
 
 	test("Azure refuses to change an existing VM's priority (why a move recreates it)", async () => {
 		const { arm, vms } = world();
 		await vms.create(SPOT, BOOT);
-		await expect(vms.create(REGULAR, BOOT)).rejects.toThrow(
-			"priority"
-		);
+		await expect(vms.create(REGULAR, BOOT)).rejects.toThrow("priority");
 		expect(arm.resources.has(vmPath(arm))).toBe(true);
 	});
 

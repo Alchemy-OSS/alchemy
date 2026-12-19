@@ -14,7 +14,7 @@ import {
 	type LocationId,
 	LocationIdSchema,
 } from "./locations";
-import { type Plan, type PlanId, PlanIdSchema, PLANS } from "./plans";
+import { PLANS, type Plan, type PlanId, PlanIdSchema } from "./plans";
 import { saleFeeCents } from "./sale-fees";
 
 /**
@@ -253,8 +253,7 @@ export function valueMonthlyCostCents(
 	source: ValueSource = "azure-spot"
 ): number | null {
 	const plan = PLANS[offer.planId];
-	const size =
-		source === "azure-spot" ? offer.spotSizes[0] : offer.regularSize;
+	const size = source === "azure-spot" ? offer.spotSizes[0] : offer.regularSize;
 	const vm = size ? hourlyUsd(size, region, source === "azure-spot") : null;
 	const tier = azureStandardSsdTier(azureServerDiskGb(plan.volumeGb));
 	if (vm === undefined || vm === null || tier === null) {
@@ -295,7 +294,9 @@ export function valueFloorCheck(
 	const feesCents = saleFeeCents(offer.priceMonthlyCents);
 	const listCostCents = valueMonthlyCostCents(offer, region);
 	const net = offer.priceMonthlyCents - feesCents;
-	const cashCostCents = onCredit ? 0 : (listCostCents ?? Number.POSITIVE_INFINITY);
+	const cashCostCents = onCredit
+		? 0
+		: (listCostCents ?? Number.POSITIVE_INFINITY);
 	return {
 		belowList: listCostCents === null || net < listCostCents,
 		cashCostCents,

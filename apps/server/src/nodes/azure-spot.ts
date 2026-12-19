@@ -148,7 +148,12 @@ export class AzureSpotVms {
 		try {
 			await this.arm.call({
 				apiVersion: COMPUTE_API_VERSION,
-				body: attachVmBody(place, { diskId, nicId, spec, userData: boot.userData }),
+				body: attachVmBody(place, {
+					diskId,
+					nicId,
+					spec,
+					userData: boot.userData,
+				}),
 				method: "PUT",
 				path: this.vmPath(spec),
 			});
