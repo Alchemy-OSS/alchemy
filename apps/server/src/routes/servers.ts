@@ -27,19 +27,16 @@ import {
 	getPlan,
 	isLocationOpen,
 	LOCATIONS,
-	type Plan,
 	planAvailableIn,
 	planSupportsGame,
 	STATIC_IP_ADDON,
 } from "@alchemy/shared/plans";
-import { TRIAL } from "@alchemy/shared/trial";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type AddonHandler, type AddonUpdate, addonHandler } from "../addons";
 import { addonPlanTypeUnavailable, planCharge } from "../addons/plan-billing";
 import { staticIpHandler } from "../addons/static-ip";
 import { assertAccountPaid } from "../billing/account-unpaid";
-import { serverBillingMode } from "../billing/server-billing-mode";
 import { awaitsPlanPayment } from "../billing/unpaid-plan";
 import { assertAdoptedUpdate, assertNotAdopted } from "../lib/adopted";
 import { applyRuntimeConfig } from "../lib/apply-config";
@@ -114,6 +111,7 @@ import {
 	oneCreateAtATime,
 	readIdempotencyKey,
 } from "./server-create-guard";
+import { type NewServerFields, newServerFields } from "./new-server-fields";
 import { logCreated } from "./server-created-activity";
 import {
 	assertCanOpen,
@@ -211,12 +209,12 @@ export function createServerRoutes(deps: AppDeps) {
 			// v5 B1/B3/B5: sellable, open, in stock and below the account limits,
 			// all before any Polar call.
 			await assertCanSell(deps, { location: input.location, plan, staticIp });
-			const { fields, paid } = newServerFields(
+			const { fields, paid } = await newServerFields(
+				deps,
 				input,
 				game,
 				plan,
-				user.id,
-				billing
+				user.id
 			);
 			if (paid) {
 				// Security review: no paid server while the account owes an invoice.
@@ -826,54 +824,6 @@ export function resolveCreateInput(
 	}
 	return { game, plan };
 }
-
-/**
- * Fields of a new server (v4 F10 trials run free and auto-hibernate fast;
- * v5 B2 the Static IP add-on is opt-in, on the server's own bill; v5 B7
- * the EULA was accepted with the create).
- */
-function newServerFields(
-	input: CreateInput,
-	game: GameDefinition,
-	plan: Plan,
-	userId: string,
-	billing: AppDeps["billing"]
-): { fields: NewServerFields; paid: boolean } {
-	const staticIp = !input.trial && input.staticIp === true;
-	const paid = billing.enabled && !input.trial;
-	const fields: NewServerFields = {
-		autoHibernate: input.trial
-			? { enabled: true, idleMinutes: TRIAL.idleMinutes }
-			: undefined,
-		// More games: a game without a wake protocol never has auto-wake
-		// (its static IP still works).
-		autoWake: { enabled: staticIp && game.wakeOnConnect },
-		billing: {
-			// Money review #13: the deploy's mode; "free" only on operator paths.
-			mode: serverBillingMode(input, billing.mode),
-		},
-		desiredState: "running",
-		...(game.eula
-			? { eula: { acceptedAt: new Date(), acceptedBy: userId } }
-			: {}),
-		gameId: game.id,
-		location: input.location,
-		name: input.name,
-		planId: plan.id,
-		staticIp,
-		status: paid ? "pending_payment" : "queued",
-		statusMessage: paid ? "Waiting for payment" : "Queued for provisioning",
-		userId,
-		// v3 H1: RCON passwords are generated unless the user chose one.
-		variables: fillGeneratedSecrets(
-			game,
-			mergeVariables(game.id, {}, input.variables)
-		).variables,
-	};
-	return { fields, paid };
-}
-
-type NewServerFields = Parameters<typeof insertWithUniqueSlug>[0];
 
 /**
  * A new paid server joins the account's usage subscription (money review
