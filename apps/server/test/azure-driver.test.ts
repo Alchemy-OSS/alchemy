@@ -382,9 +382,7 @@ describe("AzureDriver disk floor", () => {
 		const spec = { diskGb: 82, id: SERVER_ID, kind: "game_server" as const };
 		await expect(vms.growOsDisk(spec)).rejects.toThrow("deallocated");
 		await driver.run(ctx("hibernate"));
-		await expect(
-			vms.growOsDisk({ ...spec, diskGb: 40 })
-		).resolves.toBeNull();
+		await expect(vms.growOsDisk({ ...spec, diskGb: 40 })).resolves.toBeNull();
 		expect(await vms.growOsDisk(spec)).toBe(47);
 	});
 });
