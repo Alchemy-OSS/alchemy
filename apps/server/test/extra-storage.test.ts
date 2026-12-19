@@ -367,9 +367,7 @@ describe("plan change keeps the larger data disk", () => {
 		});
 		// Lowering needs no confirmation (old clients may move up).
 		const lower = await change(kept, "ember");
-		expect(lower.updates[0]?.[EXTRA_STORAGE_FIELD]).toBe(
-			62 - EMBER_GB
-		);
+		expect(lower.updates[0]?.[EXTRA_STORAGE_FIELD]).toBe(62 - EMBER_GB);
 		const off = await change(kept, "blaze");
 		expect(off.updates[0]?.[EXTRA_STORAGE_FIELD]).toBe(0);
 		expect(off.result.apply).toBe("immediate");
