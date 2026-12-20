@@ -51,15 +51,19 @@ export const DEFAULT_ADMIN_HETZNER_SERVER_TYPES = [
 ] as const;
 export const DEFAULT_ADMIN_HETZNER_IMAGE = "ubuntu-24.04";
 /**
- * Default of `ADMIN_AZURE_SIZES`: AMD B-series v2 sizes of 4 to 16 GB
- * (pay-as-you-go Linux, covered by subscription credit; no Marketplace
- * image or other paid add-on).
+ * Default of `ADMIN_AZURE_SIZES`: AMD B-series v2 sizes of 4 to 16 GB, and
+ * the non-burstable AMD D v6 sizes Performance plans run on (issue #101)
+ * for a server that must keep its full CPU (pay-as-you-go Linux, covered
+ * by subscription credit; no Marketplace image or other paid add-on).
  */
 export const DEFAULT_ADMIN_AZURE_SIZES = [
 	"Standard_B2als_v2",
 	"Standard_B2as_v2",
 	"Standard_B4als_v2",
 	"Standard_B4as_v2",
+	"Standard_D2als_v6",
+	"Standard_D4als_v6",
+	"Standard_D4as_v6",
 ] as const;
 
 export interface AdminHetznerConfig {

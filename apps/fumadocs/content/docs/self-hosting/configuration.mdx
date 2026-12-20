@@ -244,7 +244,7 @@ port closes, so a player who is on the server may stay until they leave.
 | Variable | Default | Description |
 | --- | --- | --- |
 | `ADMIN_SERVERS_AGENT_API_URL` | `PUBLIC_API_URL` when `https://` | HTTPS origin of this API that complimentary servers' agents dial and download their bundle from |
-| `ADMIN_AZURE_SIZES` | `Standard_B2als_v2,Standard_B2as_v2,Standard_B4als_v2,Standard_B4as_v2` | Comma-separated Azure sizes an operator may pick, in `AZURE_LOCATION` and every `AZURE_REGIONS` region. Each size maps to the plan of its memory |
+| `ADMIN_AZURE_SIZES` | `Standard_B2als_v2,Standard_B2as_v2,Standard_B4als_v2,Standard_B4as_v2,Standard_D2als_v6,Standard_D4als_v6,Standard_D4as_v6` | Comma-separated Azure sizes an operator may pick, in `AZURE_LOCATION` and every `AZURE_REGIONS` region. Each size maps to the plan of its memory |
 | `ADMIN_SERVERS_MAX` | `5` | Most complimentary servers that exist at once (deleted ones do not count). A create past it is refused with `409` and code `admin_servers_max`; `0` allows none |
 | `ADMIN_SERVERS_HETZNER_ENABLED` | off | Exactly `1`: operators may also create complimentary servers on Hetzner, with `ADMIN_HETZNER_TOKEN` (else `HCLOUD_TOKEN`). Unset or `0`: Azure only, even when a Hetzner token is set |
 | `ADMIN_HETZNER_TOKEN` | `HCLOUD_TOKEN` | Sensitive. Hetzner project token (Read & Write) of complimentary servers. Redacted from job logs |
