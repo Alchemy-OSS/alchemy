@@ -21,8 +21,8 @@ import { saleFeeCents } from "./sale-fees";
  * Issue #99: the Value tier. Small and Medium are also sold as "Value",
  * on the cheapest Azure capacity in stock: Spot VMs of the AMD D v6
  * sizes, which Azure sells far below pay-as-you-go but can take back
- * (an eviction). The regular plan is the "Performance" tier: its B v2
- * size on regular capacity, never taken back.
+ * (an eviction). The regular plan is the "Performance" tier: its D v6
+ * size (issue #101) on regular capacity, never taken back.
  *
  * - Value is the default wherever its Spot capacity is in stock (the
  *   API's live stock check, `services/value-capacity.ts`); where it is

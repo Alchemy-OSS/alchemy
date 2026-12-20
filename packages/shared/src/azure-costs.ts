@@ -28,7 +28,10 @@ import { capMargin } from "./sale-fees";
  * Prices: Azure Retail Prices API (https://prices.azure.com/api/retail/prices,
  * documented at https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices),
  * read on {@link AZURE_PRICES_AS_OF}, USD, pay-as-you-go (`Consumption`):
- * - VM: Linux, product "Virtual Machines Basv2 Series", per hour;
+ * - VM: Linux, products "Virtual Machines Dalsv6 Series" and "Virtual
+ *   Machines Dasv6 Series" (the plan sizes since issue #101, read on
+ *   2026-12-20) and "Virtual Machines Basv2 Series" (Value's regular
+ *   size), per hour;
  * - OS disk: Standard SSD managed disk (`StandardSSD_LRS`, what customer
  *   VMs get), the smallest E tier that holds the system disk plus the
  *   plan's Volume ({@link azureServerDiskGb}), per month. Disk operations
@@ -45,7 +48,7 @@ import { capMargin } from "./sale-fees";
  */
 
 /** ISO date the Azure list prices below were read. */
-export const AZURE_PRICES_AS_OF = "2026-12-18";
+export const AZURE_PRICES_AS_OF = "2026-12-20";
 
 /**
  * Whether the Azure bill is paid from startup credit. While true, prices
@@ -108,6 +111,48 @@ export const AZURE_VM_HOURLY_USD: Readonly<
 		swedencentral: 0.156,
 		westeurope: 0.173,
 		westus2: 0.15,
+	},
+	Standard_D2als_v6: {
+		australiaeast: 0.101,
+		centralindia: 0.052,
+		eastasia: 0.111,
+		eastus: 0.0804,
+		indonesiacentral: 0.0909,
+		japaneast: 0.105,
+		malaysiawest: 0.0909,
+		northcentralus: 0.0804,
+		southeastasia: 0.101,
+		swedencentral: 0.086,
+		westeurope: 0.0972,
+		westus2: 0.0804,
+	},
+	Standard_D4als_v6: {
+		australiaeast: 0.202,
+		centralindia: 0.104,
+		eastasia: 0.222,
+		eastus: 0.161,
+		indonesiacentral: 0.182,
+		japaneast: 0.209,
+		malaysiawest: 0.182,
+		northcentralus: 0.161,
+		southeastasia: 0.202,
+		swedencentral: 0.172,
+		westeurope: 0.194,
+		westus2: 0.161,
+	},
+	Standard_D4as_v6: {
+		australiaeast: 0.228,
+		centralindia: 0.117,
+		eastasia: 0.251,
+		eastus: 0.182,
+		indonesiacentral: 0.205,
+		japaneast: 0.236,
+		malaysiawest: 0.205,
+		northcentralus: 0.182,
+		southeastasia: 0.228,
+		swedencentral: 0.194,
+		westeurope: 0.22,
+		westus2: 0.182,
 	},
 };
 

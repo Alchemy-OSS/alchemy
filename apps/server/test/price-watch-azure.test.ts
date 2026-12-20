@@ -41,9 +41,14 @@ const T0 = new Date("2026-12-19T00:00:00.000Z");
 const HOUR = 60 * 60_000;
 const at = (ms: number) => new Date(T0.getTime() + ms);
 
+// The fixture's sizes: the plan sizes when it was recorded (B v2).
 const SPARK = "Standard_B2als_v2";
 const EMBER = "Standard_B4als_v2";
 const BLAZE = "Standard_B4as_v2";
+// The plan sizes since issue #101 (AMD D v6).
+const PLAN_SPARK = "Standard_D2als_v6";
+const PLAN_EMBER = "Standard_D4als_v6";
+const PLAN_BLAZE = "Standard_D4as_v6";
 const FIXTURE_SCOPE = {
 	regions: ["eastus", "swedencentral", "westeurope"],
 	sizes: [SPARK, EMBER, BLAZE],
@@ -61,8 +66,8 @@ const answer = (body: unknown, status = 200) =>
 
 /**
  * A price book where every Azure plan clears its floors at the committed
- * list prices; Spark only just (about 10 cents an hour against a West
- * Europe cost of about 5.5), so a VM price rise there breaks it.
+ * list prices; Spark only just (20 cents an hour against a West Europe
+ * cost of about 11.5), so a VM price rise there breaks it.
  */
 const TIGHT_BOOK: PriceBook = {
 	...SEED_PRICE_BOOK,
@@ -80,8 +85,8 @@ const TIGHT_BOOK: PriceBook = {
 		},
 		spark: {
 			priceHibernatedHourlyCents: 100,
-			priceHourlyCents: 10,
-			priceMonthlyCents: 10_000,
+			priceHourlyCents: 20,
+			priceMonthlyCents: 20_000,
 		},
 	},
 	version: 3,
@@ -225,7 +230,9 @@ describe("Azure Retail Prices answer", () => {
 	});
 
 	it("watches the size of every sellable Azure plan in every Azure region of a price zone", () => {
-		expect(azureWatchedSizes()).toEqual([SPARK, BLAZE, EMBER].sort());
+		expect(azureWatchedSizes()).toEqual(
+			[PLAN_SPARK, PLAN_BLAZE, PLAN_EMBER].sort()
+		);
 		expect(azureWatchedRegions()).toHaveLength(12);
 		expect(azureWatchedRegions()).toContain("southeastasia");
 	});
@@ -246,9 +253,9 @@ describe("Azure price check", () => {
 		});
 		expect(alerts).toEqual([]);
 
-		// West Europe B2als v2 goes from $0.0432 to $0.12 an hour.
+		// West Europe D2als v6 goes from $0.0972 to $0.25 an hour.
 		reads.next = listPrices((prices) => {
-			(prices[SPARK] as Record<string, number>).westeurope = 0.12;
+			(prices[PLAN_SPARK] as Record<string, number>).westeurope = 0.25;
 		});
 		await azure.job.tick(at(6 * HOUR));
 		const summary = azure.summary();
@@ -258,7 +265,12 @@ describe("Azure price check", () => {
 		expect(summary.checkedAt).toBe(at(6 * HOUR).toISOString());
 		const latest = store.saved.at(-1);
 		expect(latest?.changes).toEqual([
-			{ listUsd: 0.0432, liveUsd: 0.12, region: "westeurope", size: SPARK },
+			{
+				listUsd: 0.0972,
+				liveUsd: 0.25,
+				region: "westeurope",
+				size: PLAN_SPARK,
+			},
 		]);
 		expect(
 			new Set(latest?.violations.map((v) => `${v.planId}:${v.region}`))
@@ -271,7 +283,7 @@ describe("Azure price check", () => {
 		);
 
 		// Read-only: the price book is untouched; the same prices alert once.
-		expect(TIGHT_BOOK.plans.spark?.priceHourlyCents).toBe(10);
+		expect(TIGHT_BOOK.plans.spark?.priceHourlyCents).toBe(20);
 		await azure.job.tick(at(12 * HOUR));
 		expect(alerts).toHaveLength(1);
 	});

@@ -30,6 +30,14 @@ const plan = (id: Plan["id"]): Plan => {
 };
 
 describe("Azure list-price costs", () => {
+	test("issue #101: Performance plans run on non-burstable AMD D v6 sizes", () => {
+		expect(AZURE_PLAN_SIZES).toEqual({
+			blaze: "Standard_D4as_v6",
+			ember: "Standard_D4als_v6",
+			spark: "Standard_D2als_v6",
+		});
+	});
+
 	test("every plan size has a VM price in every Azure region", () => {
 		for (const size of Object.values(AZURE_PLAN_SIZES)) {
 			for (const region of AZURE_LOCATION_IDS) {
@@ -67,12 +75,12 @@ describe("Azure list-price costs", () => {
 	});
 
 	test("a month is the VM, the static IP and the disk; asleep keeps disk and IP", () => {
-		// Small in West Europe: B2als v2 $0.0432/h, IPv4 $0.005/h, E10 $9.60/mo
+		// Small in West Europe: D2als v6 $0.0972/h, IPv4 $0.005/h, E10 $9.60/mo
 		// (32 GB system disk + 50 GB storage = 82 GB).
 		const costs = azurePlanCosts(plan("spark"), "westeurope");
-		expect(costs?.monthlyCents).toBeCloseTo(4.32 * 730 + 0.5 * 730 + 960, 6);
+		expect(costs?.monthlyCents).toBeCloseTo(9.72 * 730 + 0.5 * 730 + 960, 6);
 		expect(costs?.hibernatedHourlyCents).toBeCloseTo(0.5 + 960 / 730, 6);
-		expect(costs?.runningHourlyCents).toBeCloseTo(4.32 + 0.5 + 960 / 730, 6);
+		expect(costs?.runningHourlyCents).toBeCloseTo(9.72 + 0.5 + 960 / 730, 6);
 		// No Azure size: not costed (and not sold in Azure regions).
 		expect(azurePlanCosts(plan("colossus"), "westeurope")).toBeNull();
 	});
