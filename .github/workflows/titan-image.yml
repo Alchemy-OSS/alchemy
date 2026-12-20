@@ -1,0 +1,71 @@
+name: titan.tf image
+
+# Builds the alchemy.titan.tf image (alchemy-platform:<sha7>) on a GitHub-hosted runner, so no Azure VM
+# builds this public repo (owner rule, 19 Dec 2026). Same Dockerfile and build args as the box build
+# (infra/titan-tf/platform.Dockerfile, target "platform"); nothing secret is used.
+# Output: the artifact alchemy-platform-<sha7> (docker save | zstd, 30 days). The titan.tf box downloads it
+# with a short-lived link and loads it; then PREBUILT=1 ship.sh runs the start test, the switch and the
+# health checks. The Dockerfile comes from this workflow's own commit, so any older commit can be built.
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit sha on main to build (empty = the branch head)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: titan-image-${{ inputs.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: alchemy-platform
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: ops
+          sparse-checkout: infra/titan-tf
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          path: src
+          persist-credentials: false
+      - name: Free runner disk
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h / | tail -1
+      - name: Build alchemy-platform
+        working-directory: src
+        run: |
+          set -euo pipefail
+          SHA=$(git rev-parse HEAD)
+          S7=${SHA::7}
+          IMG=alchemy-platform:$S7
+          docker build --progress=plain --target platform -f ../ops/infra/titan-tf/platform.Dockerfile \
+            --label alchemy.builder=github --label "alchemy.commit=$S7" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --build-arg NEXT_PUBLIC_SERVER_URL=https://alchemy-api.titan.tf \
+            --build-arg NEXT_PUBLIC_SITE_URL=https://alchemy.titan.tf \
+            --build-arg NEXT_PUBLIC_DOCS_URL=https://alchemy-docs.titan.tf \
+            --build-arg NODE_HEAP_MB=6144 --build-arg DOCS_HEAP_MB=6144 \
+            --build-arg "PLATFORM_RELEASE=${SHA::12}" \
+            -t "$IMG" .
+          mkdir -p "$RUNNER_TEMP/out"
+          docker save "$IMG" | zstd -T0 -3 -q > "$RUNNER_TEMP/out/alchemy-platform.tar.zst"
+          echo "S7=$S7" >> "$GITHUB_ENV"
+          echo "$IMG image $(docker image inspect -f '{{.Size}}' "$IMG" | awk '{printf "%.0f MB", $1/1048576}'), download $(du -m "$RUNNER_TEMP/out/alchemy-platform.tar.zst" | cut -f1) MB" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: alchemy-platform-${{ env.S7 }}
+          path: ${{ runner.temp }}/out/alchemy-platform.tar.zst
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
