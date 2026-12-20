@@ -73,9 +73,7 @@ describe("the chosen tier", () => {
 
 	test("no pick follows the default", () => {
 		expect(chosenTier(undefined, STOCK, "spark", "westeurope")).toBe("value");
-		expect(chosenTier(undefined, STOCK, "spark", "eastus")).toBe(
-			"performance"
-		);
+		expect(chosenTier(undefined, STOCK, "spark", "eastus")).toBe("performance");
 	});
 });
 

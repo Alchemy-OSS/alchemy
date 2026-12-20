@@ -155,8 +155,11 @@ export function valuePlanName(plan: Pick<Plan, "name">): string {
 	return tierPlanName(plan, "value");
 }
 
-/** Value is sold with monthly subscriptions only (one product per Value plan). */
-export function valueSoldWith(billingMode: string): boolean {
+/**
+ * Value is sold with monthly subscriptions only (one product per Value
+ * plan). Null: the billing mode is unknown (the API did not answer).
+ */
+export function valueSoldWith(billingMode: string | null): boolean {
 	return billingMode === "subscription";
 }
 
