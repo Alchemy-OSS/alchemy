@@ -94,10 +94,10 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"PATCH /api/servers/{id}/backup-storage": { autoOffsite: true },
 	"PATCH /api/servers/{id}/backup-storage/backups/{backupId}": { keep: true },
 	"PATCH /api/servers/{id}/backup-storage/quantity": { gb: 0 },
-	"PATCH /api/servers/{id}/flex": { idleMinutes: 15 },
 	"PATCH /api/servers/{id}/databases/{databaseId}": {
 		outsideAccess: { allowList: ["203.0.113.7"], enabled: false },
 	},
+	"PATCH /api/servers/{id}/flex": { idleMinutes: 15 },
 	// `members`: the one permission the matrix's holder of this route has
 	// (a holder grants only what they hold).
 	"PATCH /api/servers/{id}/members/{memberId}": {
