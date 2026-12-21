@@ -286,7 +286,7 @@ describe("misc helpers", () => {
 		});
 		expect(config.memoryLimitMb).toBe(8192 - 768);
 		expect(config.cpuLimit).toBe(4);
-		expect(config.env.MEMORY).toBe("7424M");
+		expect(config.env.MEMORY).toBe("6310M");
 		expect(config.env.MOTD).toBe("hi");
 		expect(config.ports).toEqual([
 			{ port: 25_565, protocol: "tcp", public: true },

@@ -158,6 +158,12 @@ function VariableField({
 		},
 		[set]
 	);
+	const toDefault = useCallback(
+		() => set(variable.default),
+		[set, variable.default]
+	);
+	const canReset =
+		!disabled && variable.type !== "secret" && value !== variable.default;
 
 	let control: React.ReactNode;
 	switch (variable.type) {
@@ -220,6 +226,19 @@ function VariableField({
 				{variable.userEditable ? null : (
 					<Badge variant="outline">read-only</Badge>
 				)}
+				{canReset ? (
+					<Button
+						aria-label={`Reset ${variable.label} to default`}
+						className="ml-auto"
+						onClick={toDefault}
+						size="icon-xs"
+						title={`Reset to default (${variable.default || "empty"})`}
+						type="button"
+						variant="ghost"
+					>
+						<RotateCcw />
+					</Button>
+				) : null}
 			</div>
 			{control}
 			{error ? <p className="text-destructive text-xs">{error}</p> : null}

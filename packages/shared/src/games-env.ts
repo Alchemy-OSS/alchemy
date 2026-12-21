@@ -142,6 +142,25 @@ export function heapMemoryMb(memoryMb: number): number {
 	return Math.floor(memoryMb * HEAP_MEMORY_RATIO);
 }
 
+/** Share of the game memory kept off the Java heap (#118). */
+export const JAVA_OFF_HEAP_RATIO = 0.15;
+const JAVA_OFF_HEAP_MIN_MB = 512;
+const JAVA_OFF_HEAP_MAX_MB = 2048;
+
+/**
+ * `{{JAVA_HEAP_MB}}` (#118): the Java heap (`-Xms` = `-Xmx`) for a game
+ * memory. The container's limit is the game memory, so the JVM's own memory
+ * (metaspace, threads, GC, direct buffers) needs room outside the heap:
+ * 15 percent of it, at least 512 MB and at most 2 GB.
+ */
+export function javaHeapMemoryMb(memoryMb: number): number {
+	const reserve = Math.min(
+		JAVA_OFF_HEAP_MAX_MB,
+		Math.max(JAVA_OFF_HEAP_MIN_MB, Math.round(memoryMb * JAVA_OFF_HEAP_RATIO))
+	);
+	return Math.max(JAVA_OFF_HEAP_MIN_MB, memoryMb - reserve);
+}
+
 /** What the image gets for a stored value (see `envValues`). */
 function envValueOf(variable: GameVariable, value: string): string {
 	const mapped = variable.envValues;
@@ -306,7 +325,10 @@ function resolvedVariableValue(
 	return value;
 }
 
-/** `{{MEMORY_MB}}`, `{{HEAP_MB}}` and `{{PORT_<name>}}` in an env value. */
+/**
+ * `{{MEMORY_MB}}`, `{{HEAP_MB}}`, `{{JAVA_HEAP_MB}}` and `{{PORT_<name>}}`
+ * in an env value.
+ */
 function expandEnvTemplates(
 	game: GameDefinition,
 	memoryMb: number,
@@ -314,6 +336,7 @@ function expandEnvTemplates(
 ): string {
 	return value
 		.replaceAll("{{MEMORY_MB}}", String(memoryMb))
+		.replaceAll("{{JAVA_HEAP_MB}}", String(javaHeapMemoryMb(memoryMb)))
 		.replaceAll("{{HEAP_MB}}", String(heapMemoryMb(memoryMb)))
 		.replace(PORT_TEMPLATE, (_, name: string) =>
 			String(game.ports.find((p) => p.name === name)?.port ?? "")

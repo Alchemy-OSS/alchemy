@@ -33,7 +33,11 @@ Look at the console lines just before the exit:
 - **`java.lang.OutOfMemoryError`** or the process `Killed`: the plan's memory is
   too small for the mods, plugins or view distance. Lower `view-distance` in
   `server.properties`, remove heavy mods, or move to a bigger plan. The heap
-  (`MEMORY`) is set from the plan automatically; don't set `-Xmx` yourself.
+  (`MEMORY`) is set from the plan automatically, with 15 percent (512 MB to
+  2 GB) left for Java itself, and Aikar's garbage collector flags are on
+  (**Tuned Java flags** in Settings). Add your own under **Extra Java flags**;
+  `-Xms` and `-Xmx` always come from the plan. The startup log shows the
+  choice: `Setting initial memory to …` and `Using Aikar's flags`.
 - **`Mod … requires …` / `Missing mods`**: a mod's dependency or loader version is
   missing. Check `TYPE` matches the mods (Fabric mods don't run on Forge).
 - **A plugin fails to enable** (Paper/Purpur): move the newest `.jar` out of

@@ -1093,7 +1093,8 @@ export const CORE_GAMES: Record<CoreGameId, GameDefinition> = {
 		env: {
 			CREATE_CONSOLE_IN_PIPE: "true",
 			ENABLE_RCON: "true",
-			MEMORY: "{{MEMORY_MB}}M",
+			// #118: heap with room for the JVM's own memory under the container limit.
+			MEMORY: "{{JAVA_HEAP_MB}}M",
 			TZ: "UTC",
 		},
 		eula: MINECRAFT_EULA,
@@ -1266,6 +1267,31 @@ export const CORE_GAMES: Record<CoreGameId, GameDefinition> = {
 				options: ["auto", "java8", "java16", "java17", "java21", "java25"],
 				requiresRestart: true,
 				type: "enum",
+				userEditable: true,
+			},
+			{
+				// #118: the image picks Aikar's G1 flags, and their large-heap
+				// values once the heap reaches 12 GB.
+				default: "true",
+				description:
+					"Aikar's garbage collector flags, sized for this plan's memory (larger-heap values from 12 GB). Leave on unless you set your own below.",
+				key: "USE_AIKAR_FLAGS",
+				label: "Tuned Java flags",
+				requiresRestart: true,
+				type: "boolean",
+				userEditable: true,
+			},
+			{
+				default: "",
+				description:
+					"Your own Java flags, added after the tuned ones, e.g. -XX:+UseZGC. The heap size (-Xms, -Xmx) is set from the plan.",
+				key: "JVM_OPTS",
+				label: "Extra Java flags",
+				pattern: String.raw`^(?!.*(?:^| )-Xm[sx])-[\w:+.=%/,-]+(?: -[\w:+.=%/,-]+)*$`,
+				patternMessage:
+					"Flags start with a dash, separated by single spaces; -Xms and -Xmx are set from the plan.",
+				requiresRestart: true,
+				type: "string",
 				userEditable: true,
 			},
 		],

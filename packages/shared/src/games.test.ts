@@ -31,7 +31,11 @@ import {
 	LEGACY_GAME_IDS,
 	launchSafeSecret,
 } from "./games";
-import { resolveGameEnv, variableValueIssue } from "./games-env";
+import {
+	javaHeapMemoryMb,
+	resolveGameEnv,
+	variableValueIssue,
+} from "./games-env";
 import { gameMemoryMb, planSupportsGame, SELLABLE_PLAN_LIST } from "./plans";
 import {
 	PLAYER_ACTIONS,
@@ -222,9 +226,35 @@ describe("catalog", () => {
 			SRCDS_STARTMAP: "ctf_2fort",
 			SRCDS_TV_PORT: "27020",
 		});
+		// #118: 15 percent (1114 MB) stays off the heap, Aikar's flags on.
+		const java = resolveGameEnv(game("minecraft-java"), {}, { memoryMb: 7424 });
+		expect(java.MEMORY).toBe("6310M");
+		expect(java.USE_AIKAR_FLAGS).toBe("true");
+		expect(java.JVM_OPTS).toBeUndefined();
 		expect(
-			resolveGameEnv(game("minecraft-java"), {}, { memoryMb: 7424 }).MEMORY
-		).toBe("7424M");
+			resolveGameEnv(
+				game("minecraft-java"),
+				{ JVM_OPTS: "-XX:+UseZGC", USE_AIKAR_FLAGS: "false" },
+				{ memoryMb: 7424 }
+			)
+		).toMatchObject({ JVM_OPTS: "-XX:+UseZGC", USE_AIKAR_FLAGS: "false" });
+	});
+
+	test("Java heap leaves 15 percent, 512 MB to 2 GB, for the JVM (#118)", () => {
+		expect(javaHeapMemoryMb(1280)).toBe(768);
+		expect(javaHeapMemoryMb(7424)).toBe(6310);
+		expect(javaHeapMemoryMb(15_616)).toBe(13_568);
+		expect(javaHeapMemoryMb(32_000)).toBe(29_952);
+	});
+
+	test("extra Java flags pattern (#118)", () => {
+		const flags = variable("minecraft-java", "JVM_OPTS");
+		const re = new RegExp(flags.pattern ?? "", "u");
+		expect(re.test("-XX:+UseZGC")).toBe(true);
+		expect(re.test("-XX:+UseZGC -Dfile.encoding=UTF-8")).toBe(true);
+		expect(re.test("-Xmx64G")).toBe(false);
+		expect(re.test("-XX:+UseZGC -Xms1G")).toBe(false);
+		expect(re.test("-XX:+UseZGC; rm -rf /")).toBe(false);
 	});
 
 	test("console input rules", () => {
