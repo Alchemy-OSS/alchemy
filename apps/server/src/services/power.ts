@@ -3,6 +3,7 @@ import type { PowerAction } from "@alchemy/shared/api";
 import type { WakeSource } from "@alchemy/shared/observability";
 
 import type { BillingService } from "../billing/service";
+import type { FlexService } from "../flex/wiring";
 import { currentActor } from "../lib/actor-context";
 import { assertNotAdopted } from "../lib/adopted";
 import { conflict, paymentRequired } from "../lib/errors";
@@ -40,6 +41,8 @@ function assertNotDeleting(server: GameServerDoc): void {
 /** What a wake needs: the billing gate, the job queue and the store. */
 export type WakeDeps = Pick<AppDeps, "queue" | "store"> & {
 	billing: Pick<BillingService, "canRun">;
+	/** #117: pays a Flex server's first hour (absent: no Flex servers here). */
+	flex?: Pick<FlexService, "payFirstHour">;
 };
 
 /** v6 L13: the `source` label of a wake. */
@@ -101,6 +104,8 @@ export async function queueWake(
 			"invalid_state"
 		);
 	}
+	// #117: a Flex server wakes only once its first hour is paid from credit.
+	await deps.flex?.payFirstHour(server);
 	const serverId = server._id.toString();
 	const updated = await supersedeWith(deps, serverId, "wake", {
 		activity: {

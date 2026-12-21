@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+import type { GameServerFlex } from "./game-server-flex";
+
 const { Schema } = mongoose;
 
 /** Billing state of a game server (`GameServer.billing`) and its journals. */
@@ -71,6 +73,8 @@ export interface UpgradeCheckout {
 }
 
 export interface GameServerBillingReview {
+	/** #117: the hours of a Flex server paid from credit; null / absent otherwise. */
+	flex?: GameServerFlex | null;
 	/**
 	 * Money review #5: when the owner of a server created before the Static
 	 * IP add-on was told that its Floating IP will be billed; billing starts
@@ -135,6 +139,7 @@ export interface GameServerBilling extends GameServerBillingReview {
 
 /** Schema paths of {@link GameServerBillingReview} (spread into `billing`). */
 export const gameServerBillingReviewPaths = {
+	flex: { default: null, type: Schema.Types.Mixed },
 	staticIpNoticeAt: { default: null, type: Date },
 	unpaidFinalBackup: { default: null, type: Schema.Types.Mixed },
 	unpaidSince: { default: null, type: Date },

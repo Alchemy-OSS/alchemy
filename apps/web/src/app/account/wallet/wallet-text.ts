@@ -110,6 +110,8 @@ export function chargeKindText(kind: string): string {
 			return "Add-on";
 		case "purchase":
 			return "Purchase";
+		case "flex":
+			return "Flex hours";
 		default:
 			return "Charge";
 	}

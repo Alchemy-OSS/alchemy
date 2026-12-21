@@ -29,12 +29,20 @@ export const isCapacityError = (error: unknown): boolean =>
 const hostOf = (server: Pick<DriverServer, "host">): GameServerHost | null =>
 	server.host ?? null;
 
+/** #117: a Flex server's hours are priced for its paid host: it never moves. */
+const pinned = (server: Pick<DriverServer, "billing">): boolean =>
+	Boolean(server.billing?.flex);
+
 /**
  * A paid host with nothing created or ordered on it yet (no server, no
  * Volume, no OVH cart): the first deploy may still pick another host.
+ * Never a Flex server.
  */
-const movable = (server: Pick<DriverServer, "hetzner" | "host">): boolean =>
+const movable = (
+	server: Pick<DriverServer, "billing" | "hetzner" | "host">
+): boolean =>
 	Boolean(server.host) &&
+	!pinned(server) &&
 	!(server.hetzner?.serverId || server.hetzner?.volumeId) &&
 	!server.host?.ovhVps?.cartId;
 
@@ -128,7 +136,7 @@ export class PaidHostRoutedDriver implements ProvisionDriver {
 		for (let attempt = 0; ; attempt += 1) {
 			const host = hostOf(ctx.server);
 			if (!host) {
-				return await this.platform.run(ctx);
+				return await this.onPlatform(ctx);
 			}
 			const driver = this.hosts[host.provider];
 			if (!driver) {
@@ -155,6 +163,14 @@ export class PaidHostRoutedDriver implements ProvisionDriver {
 				await this.moveTo(ctx, await placer.place(ctx.server));
 			}
 		}
+	}
+
+	/** Runs a hostless server on the platform's cloud; a Flex server never runs there. */
+	private async onPlatform(ctx: DriverContext): Promise<DriverResult> {
+		if (pinned(ctx.server) && ctx.action !== "destroy") {
+			throw new Error("A Flex server runs only on its paid host");
+		}
+		return await this.platform.run(ctx);
 	}
 
 	/** Removes what a failed first create left on its host (Volume, IPv4, firewall). */

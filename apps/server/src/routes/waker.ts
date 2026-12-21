@@ -32,8 +32,9 @@ import { wakerNodeToken } from "@alchemy/shared/waker-token";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { BillingService } from "../billing/service";
+import { flexAssignment, wakeFailure } from "../flex/waker";
 import { clientIp, rateLimitKey } from "../lib/client-ip";
-import { errorBody, toApiHttpError } from "../lib/errors";
+import { errorBody } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
 import { assertStartsAllowed } from "../lib/starts-paused";
 import { countWakerAuthPrevious } from "../observability/counters";
@@ -197,6 +198,7 @@ export function toAssignment(
 		state === "disabled" ? wakeDisabledReason(server, billing) : null;
 	return {
 		...(disabledReason ? { disabledReason } : {}),
+		...flexAssignment(server),
 		gameId: server.gameId,
 		ip: server.ipv4,
 		maxPlayers: maxPlayersFor(server),
@@ -215,7 +217,7 @@ export function toAssignment(
  * `already_waking` without enqueuing.
  */
 export async function handleWakeRequest(
-	deps: Pick<AppDeps, "billing" | "limits" | "queue" | "store">,
+	deps: Pick<AppDeps, "billing" | "flex" | "limits" | "queue" | "store">,
 	location: LocationId,
 	wakerServerId: string,
 	request: WakeRequest,
@@ -294,10 +296,8 @@ export async function handleWakeRequest(
 		});
 		return { status: "queued" };
 	} catch (error) {
-		return {
-			message: toApiHttpError(error).message,
-			status: "rejected",
-		};
+		// #117: a Flex hour the credit cannot pay is a billing refusal.
+		return wakeFailure(error);
 	} finally {
 		inflight.delete(serverId);
 	}

@@ -5,6 +5,7 @@ import { renderAccountDeletionScheduled } from "../templates/account-deletion-sc
 import { renderChannelDisabled } from "../templates/channel-disabled";
 import { renderEmailChangeNotice } from "../templates/email-change-notice";
 import { renderEmailChangeVerify } from "../templates/email-change-verify";
+import { renderFlexCreditLow } from "../templates/flex-credit-low";
 import { renderIdleServerDeletion } from "../templates/idle-server-deletion";
 import { renderMagicLink } from "../templates/magic-link";
 import { renderNewSignIn } from "../templates/new-sign-in";
@@ -253,6 +254,18 @@ export const EMAIL_SAMPLES: readonly EmailSample[] = [
 			renderPaymentFailed({
 				billingUrl: SETTINGS,
 				brand,
+				serverName: SERVER_NAME,
+			}),
+	},
+	{
+		actionUrl: `${SITE}/account/wallet`,
+		expects: [SERVER_NAME, "about 2 more hours"],
+		name: "flex-credit-low",
+		render: (brand) =>
+			renderFlexCreditLow({
+				brand,
+				creditsUrl: `${SITE}/account/wallet`,
+				hoursLeft: 2,
 				serverName: SERVER_NAME,
 			}),
 	},

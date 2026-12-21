@@ -2,6 +2,7 @@ import type { ApiKeyScope } from "@alchemy/shared/api-keys";
 import { WalletChargesQuerySchema } from "@alchemy/shared/credits";
 import { Hono } from "hono";
 
+import { createFlexRoutes } from "../flex/routes";
 import { forbidden } from "../lib/errors";
 import { readQuery } from "../lib/validate";
 import { assertAccountScope } from "../services/access";
@@ -21,7 +22,10 @@ export function assertWalletScope(scope: ApiKeyScope | null | undefined): void {
 	}
 }
 
-/** Credits wallet read routes (`GET /api/wallet`, `GET /api/wallet/charges`). */
+/**
+ * Credits wallet read routes (`GET /api/wallet`, `GET /api/wallet/charges`)
+ * and the Flex plan routes it pays for.
+ */
 export function createWalletRoutes(deps: AppDeps) {
 	const app = new Hono<AppEnv>();
 
@@ -38,5 +42,7 @@ export function createWalletRoutes(deps: AppDeps) {
 		);
 	});
 
+	// #117: Flex plans are paid from the wallet: released with it.
+	app.route("/", createFlexRoutes(deps));
 	return app;
 }

@@ -6,6 +6,7 @@ import type { SshRunner } from "@alchemy/infra/ssh-run";
 
 import { OVH_API_URLS } from "../config-ovh";
 import type { PaidHetznerConfig, PaidOvhConfig } from "../config-paid-hosts";
+import { FlexDnsDriver, type FlexDnsOptions } from "../flex/driver";
 import { createHetznerReader } from "../lib/hetzner-api";
 import { createLogger, errorMessage } from "../lib/logger";
 import { HetznerNodes } from "../nodes/hetzner-nodes";
@@ -179,14 +180,15 @@ export function withPaidHosts(
 	platform: ProvisionDriver,
 	hosts: PaidHosts | undefined,
 	config: PaidHostsConfig & { sshKeys: string | null; startsPaused: boolean },
-	admin: { agentApiUrl: string; bundle: AgentBundleSource } | null
+	admin: { agentApiUrl: string; bundle: AgentBundleSource } | null,
+	flexDns: FlexDnsOptions | null = null
 ): ProvisionDriver {
 	const drivers: PaidHostDrivers = {};
 	if (!hosts?.placer) {
 		return platform;
 	}
 	if (hosts.hetznerCloud && config.paidHetzner && admin) {
-		drivers["hetzner-cloud"] = new HetznerGameDriver({
+		const hetzner = new HetznerGameDriver({
 			bundle: admin.bundle,
 			cloud: hosts.hetznerCloud,
 			controlPlaneUrl: admin.agentApiUrl,
@@ -194,6 +196,10 @@ export function withPaidHosts(
 			sshKeys: config.sshKeys,
 			startsPaused: config.startsPaused,
 		});
+		// Flex servers (#117) get DNS names, pointed at the waker asleep (#49).
+		drivers["hetzner-cloud"] = flexDns
+			? new FlexDnsDriver(hetzner, flexDns)
+			: hetzner;
 	}
 	if (hosts.ovhVps && config.paidOvh && admin) {
 		const { api, ...seams } = hosts.ovhVps;

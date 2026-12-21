@@ -25,6 +25,8 @@ const sameAssignment = (a: WakerAssignment, b: WakerAssignment): boolean =>
 
 export class AssignmentRegistry {
 	private readonly byAddress = new Map<string, WakerAssignment>();
+	/** #49: the IP of a sleeping Flex server by each name it is joined by. */
+	private readonly byName = new Map<string, string>();
 	private readonly lastWake = new Map<string, number>();
 	private readonly blockedUntil = new Map<string, number>();
 	private readonly listeners = new Set<AssignmentListener>();
@@ -40,6 +42,17 @@ export class AssignmentRegistry {
 
 	byIp(ip: string): WakerAssignment | undefined {
 		return this.byAddress.get(ip);
+	}
+
+	/** The assignment a join naming `host` is for (#49 name routing). */
+	byHostname(host: string): WakerAssignment | undefined {
+		const ip = this.byName.get(host.toLowerCase());
+		return ip === undefined ? undefined : this.byAddress.get(ip);
+	}
+
+	/** Whether any assignment is joined by name rather than by its IP. */
+	get routesByName(): boolean {
+		return this.byName.size > 0;
 	}
 
 	ips(): string[] {
@@ -88,10 +101,7 @@ export class AssignmentRegistry {
 				}
 			}
 		}
-		this.byAddress.clear();
-		for (const [ip, assignment] of next) {
-			this.byAddress.set(ip, assignment);
-		}
+		this.keep(next);
 		if (
 			change.added.length + change.changed.length + change.removed.length >
 			0
@@ -101,6 +111,18 @@ export class AssignmentRegistry {
 			}
 		}
 		return change;
+	}
+
+	/** Stores a poll's assignments by IP and by each name they are joined by. */
+	private keep(next: ReadonlyMap<string, WakerAssignment>): void {
+		this.byAddress.clear();
+		this.byName.clear();
+		for (const [ip, assignment] of next) {
+			this.byAddress.set(ip, assignment);
+			for (const host of assignment.hostnames ?? []) {
+				this.byName.set(host.toLowerCase(), ip);
+			}
+		}
 	}
 
 	/** Locally mark an IP as waking (until the next poll says otherwise). */

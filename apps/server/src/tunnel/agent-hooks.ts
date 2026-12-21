@@ -13,6 +13,7 @@ import {
 } from "@alchemy/shared/protocol";
 import { TRIAL } from "@alchemy/shared/trial";
 
+import { idleClockOf, idleMinutesOf } from "../flex/ledger";
 import { mayAutoHibernate } from "../lib/adopted";
 import { createLogger, errorMessage } from "../lib/logger";
 import {
@@ -156,16 +157,17 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 		if (!(server && enabled) || server.desiredState !== "running") {
 			return;
 		}
-		const idleMinutes = trial
-			? TRIAL.idleMinutes
-			: server.autoHibernate.idleMinutes;
+		// #117: a Flex server sleeps within the Flex limits, by its paid hours.
+		const idleMinutes = trial ? TRIAL.idleMinutes : idleMinutesOf(server);
 		if (server.status !== "active" || idleSeconds < idleMinutes * 60) {
 			return;
 		}
 		// v5 H3: Hetzner bills the started hour anyway, so a paid server
 		// sleeps just before its VM's hour ends (trials: right away).
 		if (
-			!(trial || idleHibernateDue(server.vmCreatedAt, idleSeconds, idleMinutes))
+			!(
+				trial || idleHibernateDue(idleClockOf(server), idleSeconds, idleMinutes)
+			)
 		) {
 			return;
 		}

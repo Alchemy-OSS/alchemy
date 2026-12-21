@@ -102,6 +102,13 @@ export const WakerAssignmentSchema = z.object({
 	 * send it an assignment of a newer game (see `isLegacyGameId`).
 	 */
 	gameId: GameIdSchema,
+	/**
+	 * #49: names a sleeping Flex server is joined by. Its DNS points at the
+	 * waker's own address, so a join is routed by the host the Minecraft
+	 * Java handshake names; `ip` (the server's kept address) is then not
+	 * routed to the waker and only names the server in `POST /wake`.
+	 */
+	hostnames: z.array(z.string().min(1).max(253)).max(8).optional(),
 	/** Floating IPv4 currently routed to this waker. */
 	ip: z.ipv4(),
 	maxPlayers: z.number().int().min(0),

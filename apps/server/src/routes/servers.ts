@@ -760,7 +760,7 @@ async function updateServer(
 /** Validate game/plan/variables of a create request. */
 export function resolveCreateInput(
 	input: CreateInput,
-	billing: AppDeps["billing"],
+	billing: Pick<AppDeps["billing"], "enabled" | "mode" | "productIdForPlan">,
 	config: AppDeps["config"]
 ) {
 	const game = gameForNewServer(input.gameId);

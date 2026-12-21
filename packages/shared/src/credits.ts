@@ -190,7 +190,7 @@ export const WalletDtoSchema = z.object({
 export type WalletDto = z.infer<typeof WalletDtoSchema>;
 
 /** What a charge paid for. */
-export const WALLET_CHARGE_KINDS = ["ai", "addon", "purchase"] as const;
+export const WALLET_CHARGE_KINDS = ["ai", "addon", "purchase", "flex"] as const;
 export const WalletChargeKindSchema = z.enum(WALLET_CHARGE_KINDS);
 export type WalletChargeKind = z.infer<typeof WalletChargeKindSchema>;
 

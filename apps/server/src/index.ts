@@ -148,12 +148,14 @@ function selectDriver(): ProvisionDriver {
 		resolveWakerServerId: wakerFor,
 	});
 }
-// Paid servers placed on Hetzner Cloud (#115) or an OVH VPS (#116) run there.
+// Paid servers placed on Hetzner Cloud (#115) or an OVH VPS (#116) run there; Flex ones (#117)
+// with DNS names that point at the zone's waker while they sleep (#49).
 const platformDriver = withPaidHosts(
 	selectDriver(),
 	deps.paidHosts,
 	config,
-	deps.adminServers ?? null
+	deps.adminServers ?? null,
+	deps.flex?.dnsFor(wakerFor) ?? null
 );
 // Complimentary servers (`POST /api/admin/servers`) run on their own cloud.
 const driver = new AdminRoutedDriver(
@@ -311,6 +313,8 @@ async function startBackground(): Promise<void> {
 	);
 	// Credits wallet: settled charges go to Polar's credits meter (only with a Polar credits port).
 	deps.credits.outbox?.start();
+	// #117: each Flex hour is charged before it runs; no credit, no hour.
+	deps.flex?.meter.start();
 	deps.scheduler.start();
 	deps.notifier?.start();
 	// v4 loops: trial metering, metrics flush, domain verifier, rollouts, backup sweep.
@@ -419,6 +423,7 @@ const runtime: Runtime = {
 	async stop() {
 		usage?.stop();
 		await deps.credits.outbox?.stop();
+		await deps.flex?.meter.stop();
 		maintenance.stop();
 		stopMachineChecks();
 		stopSteamWatch();

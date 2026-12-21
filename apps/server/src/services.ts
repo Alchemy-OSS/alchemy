@@ -22,6 +22,7 @@ import { type AppConfig, loadConfig } from "./config";
 import { createCreditsServices } from "./credits";
 import { ENV } from "./env.server";
 import { createFeatureServices } from "./feature-services";
+import { createFlex } from "./flex/wiring";
 import { createAccountEmails } from "./lib/account-email";
 import {
 	createEmailTransport,
@@ -218,6 +219,15 @@ export async function createServices(
 		// wallet refuses every paid AI answer with `credits_unavailable`.
 		polar: null,
 	});
+	// #117: Flex hours, paid from the credits wallet.
+	const flex = createFlex({
+		config,
+		email,
+		hub,
+		queue,
+		store,
+		wallet: credits.wallet,
+	});
 	const azureVms = config.azure ? azureVmsFor(config.azure) : null;
 	const ovhNodes = config.ovh ? ovhNodesFor(config.ovh) : null;
 	return {
@@ -231,6 +241,7 @@ export async function createServices(
 		config,
 		credits,
 		email,
+		flex,
 		hub,
 		limits: createLimits(),
 		modrinth: new ModrinthClient({
@@ -264,6 +275,7 @@ export async function createServices(
 		scheduler: new Scheduler({
 			billing,
 			bus,
+			flex,
 			hub,
 			offsite: features.offsite,
 			queue,

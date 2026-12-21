@@ -122,6 +122,7 @@ describe("charges", () => {
 		expect(chargeKindText("ai")).toBe("Ask Alchemy");
 		expect(chargeKindText("addon")).toBe("Add-on");
 		expect(chargeKindText("purchase")).toBe("Purchase");
+		expect(chargeKindText("flex")).toBe("Flex hours");
 		expect(chargeKindText("later-kind")).toBe("Charge");
 		expect(chargeAmountText({ credits: 12 })).toBe("−12 credits");
 	});

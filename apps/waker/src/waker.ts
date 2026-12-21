@@ -22,12 +22,17 @@ import { reconcileAddresses } from "./addresses";
 import { gamePort, portRole, servesPort, sleepReasonOf } from "./assignment";
 import { randomUint64 } from "./bytes";
 import { type ControlApi, ControlError } from "./control";
+import {
+	hostRoutedHandler,
+	type JavaJoinDeps,
+	javaJoinHandler,
+	routedByIp,
+} from "./java-join";
 import type { TcpConnectionHandler, TcpConnectionInfo } from "./listeners/tcp";
 import { TcpListeners } from "./listeners/tcp";
 import type { Datagram, UdpEndpoint } from "./listeners/udp";
 import { UdpSockets } from "./listeners/udp";
 import { createLogger } from "./log";
-import { MinecraftJavaSession } from "./protocols/minecraft-java";
 import { handleRaknetDatagram } from "./protocols/raknet";
 import { ChallengeStore, handleSourceDatagram } from "./protocols/source";
 import { KeyedTokenBucket } from "./rate-limit";
@@ -280,7 +285,7 @@ export class Waker {
 	/** Interface addresses, then UDP sockets (serialized). */
 	private reconcile(): Promise<void> {
 		this.reconciling = this.reconciling.then(async () => {
-			const assignments = this.registry.list();
+			const assignments = this.registry.list().filter(routedByIp);
 			if (this.options.addresses) {
 				try {
 					await reconcileAddresses(
@@ -346,6 +351,16 @@ export class Waker {
 		info: TcpConnectionInfo
 	): TcpConnectionHandler | null {
 		const assignment = this.assignmentForLocal(info.localAddress);
+		const remote = `${info.remoteAddress}:${info.remotePort}`;
+		const join: JavaJoinDeps = {
+			reasonOf: (sleeping) => sleepReasonOf(sleeping, this.startsPaused),
+			wake: (ip, username) =>
+				this.requestWake(ip, "minecraft_login", remote, username),
+		};
+		if (!assignment && this.registry.routesByName) {
+			// #49: a sleeping Flex server's name points at this waker's own address.
+			return hostRoutedHandler(this.registry, info.port, join);
+		}
 		if (!(assignment && servesPort(assignment, info.port, "tcp"))) {
 			return null;
 		}
@@ -356,26 +371,7 @@ export class Waker {
 			// Source RCON (27015/tcp) and anything else: accept and close.
 			return null;
 		}
-		const session = new MinecraftJavaSession({
-			disabledReason: sleepReasonOf(assignment, this.startsPaused),
-			maxPlayers: assignment.maxPlayers,
-			state: assignment.state,
-		});
-		const remote = `${info.remoteAddress}:${info.remotePort}`;
-		return {
-			onData: (chunk) => {
-				const step = session.push(chunk);
-				if (step.wake) {
-					this.requestWake(
-						assignment.ip,
-						"minecraft_login",
-						remote,
-						step.wake.username
-					);
-				}
-				return { close: step.close, replies: step.replies };
-			},
-		};
+		return javaJoinHandler(assignment, join);
 	}
 
 	// ---- UDP -----------------------------------------------------------------

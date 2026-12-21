@@ -6,6 +6,7 @@ import type { EvlogVariables } from "evlog/hono";
 import type { BillingService } from "./billing/service";
 import type { AppConfig } from "./config";
 import type { CreditsServices } from "./credits";
+import type { FlexService } from "./flex/wiring";
 import type { EmailTransport } from "./lib/email";
 import type { HetznerReader } from "./lib/hetzner-api";
 import type { HetznerAvailability } from "./lib/hetzner-availability";
@@ -91,6 +92,8 @@ export interface AppDeps {
 	email: EmailTransport | null;
 	/** v4 F4: fleet view and rollouts. */
 	fleet: FleetService;
+	/** Flex plans (#117): hourly credit billing; absent in unit tests that skip it. */
+	flex?: FlexService;
 	/**
 	 * v5 M3: the customer project's API reader and request budget; null
 	 * without a Hetzner token (local driver).

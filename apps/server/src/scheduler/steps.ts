@@ -20,7 +20,12 @@ import { isStartsPausedError } from "../lib/starts-paused";
 import type { JobQueue } from "../provisioner/queue";
 import type { ServerBus } from "../realtime/bus";
 import type { OffsiteBackupService } from "../services/offsite-backups";
-import { performPower, queueHibernate, queueWake } from "../services/power";
+import {
+	performPower,
+	queueHibernate,
+	queueWake,
+	type WakeDeps,
+} from "../services/power";
 import type { ServerStore } from "../services/server-store";
 import {
 	type SteamUpdateDeps,
@@ -42,6 +47,8 @@ export interface StepDeps {
 	/** Wake gate (`canRun`) shared with every other way of waking. */
 	billing: Pick<BillingService, "canRun">;
 	bus: ServerBus;
+	/** #117: pays a Flex server's first hour before a wake step. */
+	flex?: WakeDeps["flex"];
 	hub: Pick<
 		TunnelHub,
 		"call" | "hasFeature" | "isConnected" | "waitForConnection"

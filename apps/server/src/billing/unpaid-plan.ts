@@ -7,6 +7,7 @@ import {
 import type { BillingMode } from "@alchemy/shared/billing-mode";
 import type { QueryFilter } from "mongoose";
 
+import { FLEX_UNPAID_START_REASON, flexUnpaid } from "../flex/ledger";
 import { outsideBilling } from "../lib/adopted";
 import { conflict, paymentRequired } from "../lib/errors";
 import { createLogger, errorMessage } from "../lib/logger";
@@ -58,7 +59,9 @@ export function runsWithoutPaying(
 		platformMode === "disabled" ||
 		outsideBilling(server) ||
 		server.trial?.active ||
-		server.extraServerOf
+		server.extraServerOf ||
+		// #117: a Flex server pays each hour from credit before it runs.
+		server.billing?.flex
 	) {
 		return false;
 	}
@@ -115,6 +118,9 @@ export function startRefusal(
 	if (!server || platformMode === "disabled" || outsideBilling(server)) {
 		return null;
 	}
+	if (flexUnpaid(server)) {
+		return FLEX_UNPAID_START_REASON;
+	}
 	const unpaid =
 		server.status === "pending_payment" ||
 		(Boolean(server.suspendedAt) && !server.billing?.unpaidFinalBackup) ||
@@ -130,6 +136,10 @@ export function assertPlanChangePaid(
 	server: BilledServer,
 	platformMode: BillingMode
 ): void {
+	// #117: a Flex server's hourly price follows its size, so it keeps it.
+	if (server.billing?.flex) {
+		throw conflict("A Flex server keeps its size", "plan_flex_fixed");
+	}
 	if (platformMode === "disabled" || outsideBilling(server)) {
 		return;
 	}

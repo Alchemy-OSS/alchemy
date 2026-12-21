@@ -34,7 +34,11 @@ export function assertNotAdopted(
  */
 export function mayAutoHibernate(
 	server:
-		| { adopted?: unknown; autoHibernate?: { enabled?: boolean } | null }
+		| {
+				adopted?: unknown;
+				autoHibernate?: { enabled?: boolean } | null;
+				billing?: { flex?: unknown } | null;
+		  }
 		| null
 		| undefined,
 	trial: boolean
@@ -42,7 +46,12 @@ export function mayAutoHibernate(
 	if (isAdopted(server)) {
 		return false;
 	}
-	return trial || Boolean(server?.autoHibernate?.enabled);
+	// #117: a Flex server always sleeps when empty (it is paid by the hour).
+	return (
+		trial ||
+		Boolean(server?.autoHibernate?.enabled) ||
+		Boolean(server?.billing?.flex)
+	);
 }
 
 /**
