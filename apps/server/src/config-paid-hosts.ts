@@ -1,5 +1,11 @@
 import { EU_LOCATIONS } from "@alchemy/shared/locations";
+import { OVH_VPS_DATACENTER_CODES } from "@alchemy/shared/paid-hosts";
 
+import {
+	DEFAULT_OVH_IMAGE,
+	OVH_API_URLS,
+	type OvhEndpoint,
+} from "./config-ovh";
 import { checkEnv as check, splitList, envText as text } from "./config-values";
 
 /**
@@ -63,4 +69,130 @@ export function parsePaidHetznerConfig(
 		'must be a Hetzner image name such as "ubuntu-24.04"'
 	);
 	return { image, locations: [...locations], token };
+}
+
+/**
+ * Issue #116: paid always-on servers on OVH VPS (monthly), ordered through
+ * the OVH order API only by the deploy job a cleared payment queues: every
+ * plan outside the EU, and EU plans when Hetzner has no stock. On when the
+ * three API keys and the install SSH key are set, unless
+ * `PAID_OVH_ENABLED` is "0".
+ */
+export const PAID_OVH_ENV = {
+	applicationKey: "PAID_OVH_APPLICATION_KEY",
+	applicationSecret: "PAID_OVH_APPLICATION_SECRET",
+	consumerKey: "PAID_OVH_CONSUMER_KEY",
+	datacenters: "PAID_OVH_DATACENTERS",
+	enabled: "PAID_OVH_ENABLED",
+	endpoint: "PAID_OVH_ENDPOINT",
+	image: "PAID_OVH_IMAGE",
+	sshKey: "PAID_OVH_SSH_KEY",
+	sshSources: "PAID_OVH_SSH_SOURCES",
+	subsidiary: "PAID_OVH_SUBSIDIARY",
+} as const;
+
+/** The subsidiary of an account on each OVH API. */
+const DEFAULT_SUBSIDIARY: Record<OvhEndpoint, string> = {
+	ca: "CA",
+	eu: "FR",
+	us: "US",
+};
+
+export interface PaidOvhConfig {
+	applicationKey: string;
+	applicationSecret: string;
+	consumerKey: string;
+	/** Datacenters VPS may be ordered in; null: every one the account sells. */
+	datacenters: readonly string[] | null;
+	endpoint: OvhEndpoint;
+	/** OS image of every VPS, by name (`Ubuntu 24.04`). */
+	image: string;
+	/** The private key (OpenSSH or PEM) the API installs the agent with. */
+	sshKey: string;
+	/** IPv4 CIDRs SSH is open to on a VPS (the API's egress); default everyone. */
+	sshSources: readonly string[];
+	/** The account's OVH subsidiary (`FR`, `US`, ...). */
+	subsidiary: string;
+}
+
+const KEYS = [
+	"applicationKey",
+	"applicationSecret",
+	"consumerKey",
+	"sshKey",
+] as const;
+const OVH_PREFIX = /^ovh-/;
+const SUBSIDIARY = /^[A-Z]{2,4}$/;
+const IPV4_CIDR = /^\d{1,3}(\.\d{1,3}){3}\/\d{1,2}$/;
+
+/** Null (off) unless every key is set; a partial set is a configuration error. */
+export function parsePaidOvhConfig(
+	env: Record<string, unknown>
+): PaidOvhConfig | null {
+	const enabled = text(env[PAID_OVH_ENV.enabled]);
+	check(
+		enabled === null || enabled === "0" || enabled === "1",
+		PAID_OVH_ENV.enabled,
+		'must be "1" (on) or "0" (off)'
+	);
+	const keys = KEYS.map((key) => text(env[PAID_OVH_ENV[key]]));
+	if (enabled === "0" || keys.every((value) => !value)) {
+		return null;
+	}
+	const missing = KEYS.filter((_, index) => !keys[index]);
+	check(
+		missing.length === 0,
+		PAID_OVH_ENV[missing[0] ?? "sshKey"],
+		`must be set with ${KEYS.map((key) => PAID_OVH_ENV[key]).join(", ")}`
+	);
+	const [applicationKey, applicationSecret, consumerKey, encodedKey] =
+		keys as string[];
+	const endpoint = (text(env[PAID_OVH_ENV.endpoint]) ?? "eu").replace(
+		OVH_PREFIX,
+		""
+	) as OvhEndpoint;
+	check(
+		endpoint in OVH_API_URLS,
+		PAID_OVH_ENV.endpoint,
+		'must be "eu", "ca" or "us"'
+	);
+	const subsidiary = (
+		text(env[PAID_OVH_ENV.subsidiary]) ?? DEFAULT_SUBSIDIARY[endpoint]
+	).toUpperCase();
+	check(
+		SUBSIDIARY.test(subsidiary),
+		PAID_OVH_ENV.subsidiary,
+		"must be an OVH subsidiary such as FR, CA or US"
+	);
+	const listed = splitList(text(env[PAID_OVH_ENV.datacenters])).map((code) =>
+		code.toUpperCase()
+	);
+	check(
+		listed.every((code) => OVH_VPS_DATACENTER_CODES.includes(code)),
+		PAID_OVH_ENV.datacenters,
+		`must be OVH VPS datacenters among ${OVH_VPS_DATACENTER_CODES.join(", ")}`
+	);
+	const sshKey = Buffer.from(encodedKey ?? "", "base64").toString("utf8");
+	check(
+		sshKey.includes("PRIVATE KEY-----"),
+		PAID_OVH_ENV.sshKey,
+		"must be the base64 of an SSH private key file"
+	);
+	const sshSources = splitList(text(env[PAID_OVH_ENV.sshSources]));
+	check(
+		sshSources.every((source) => IPV4_CIDR.test(source)),
+		PAID_OVH_ENV.sshSources,
+		"must be IPv4 CIDRs (203.0.113.0/24)"
+	);
+	return {
+		applicationKey: applicationKey ?? "",
+		applicationSecret: applicationSecret ?? "",
+		consumerKey: consumerKey ?? "",
+		datacenters: listed.length > 0 ? [...new Set(listed)] : null,
+		endpoint,
+		image: text(env[PAID_OVH_ENV.image]) ?? DEFAULT_OVH_IMAGE,
+		sshKey,
+		sshSources: sshSources.length > 0 ? sshSources : ["0.0.0.0/0"],
+		subsidiary,
+	};
 }

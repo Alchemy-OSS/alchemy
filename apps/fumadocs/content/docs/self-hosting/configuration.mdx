@@ -268,6 +268,35 @@ the payment clears, and a lapsed or deleted server's machine is deleted.
 | `PAID_HETZNER_LOCATIONS` | `fsn1,nbg1,hel1` | Comma-separated EU Hetzner locations paid servers may be placed in; the one nearest the location sold is tried first |
 | `PAID_HETZNER_IMAGE` | `ubuntu-24.04` | Image of every paid Hetzner server |
 
+Everywhere else, and in Europe when Hetzner has no stock, paid always-on
+servers run on a monthly OVHcloud VPS (Small VPS-1, Medium VPS-2, a 12 GB plan
+VPS-3, Large VPS-4, with a 100 GB extra disk where the model's disk is below the
+plan's storage) when the four `PAID_OVH_*` keys below are set. The VPS is
+ordered through the OVH order API (one month, no commitment, paid with the
+account's default payment method) by the deploy job the customer's cleared
+payment queues, one VPS per paid order: a retried job waits for the same order
+and never orders again. The API then reinstalls the VPS with its SSH key and
+installs the agent over SSH. A cancel at the end of the period, a lapse or a
+delete sets the VPS to end with its paid month (OVH deletes it then and bills
+nothing more); paying again before that keeps it. Stock is read for the
+account's own subsidiary, so a server only goes to a datacenter the account
+sells: OVH sells its US datacenters to OVH US accounts only, and with an `eu`
+or `ca` account a server sold in the US gets the nearest datacenter the
+account does sell (Beauharnois, Canada), else the platform's cloud.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `PAID_OVH_APPLICATION_KEY` | – | Sensitive. Application key of the OVH API application of paid VPS. Set all four keys, or none: off. Redacted from job logs |
+| `PAID_OVH_APPLICATION_SECRET` | – | Sensitive. Application secret of that application. Redacted from job logs |
+| `PAID_OVH_CONSUMER_KEY` | – | Sensitive. Consumer key granted to the application, with rights on `/order/*`, `/me/order/*` and `/vps/*`. Redacted from job logs |
+| `PAID_OVH_SSH_KEY` | – | Sensitive. Base64 of the SSH private key file (OpenSSH or PEM) the API installs each VPS with; its public half is set on the VPS at the reinstall. Redacted from job logs |
+| `PAID_OVH_ENABLED` | on with keys | `0` turns paid OVH VPS off while the keys are set |
+| `PAID_OVH_ENDPOINT` | `eu` | OVH API of the account: `eu`, `ca` or `us` |
+| `PAID_OVH_SUBSIDIARY` | `FR` on `eu`, `CA` on `ca`, `US` on `us` | OVH subsidiary of the account, used for the stock read and the cart |
+| `PAID_OVH_DATACENTERS` | every one the account sells | Comma-separated OVH VPS datacenters (`GRA`, `SBG`, `DE`, `UK`, `BHS`, `US-EAST-VA`, `US-WEST-OR`, `SGP`, `SYD`, `YNM`) VPS may be ordered in; the one nearest the location sold is tried first |
+| `PAID_OVH_IMAGE` | `Ubuntu 24.04` | Image name of every paid VPS |
+| `PAID_OVH_SSH_SOURCES` | `0.0.0.0/0` | Comma-separated IPv4 CIDRs SSH on a paid VPS is open to (the API's egress addresses) once the agent is installed |
+
 ### Hetzner nodes
 
 The second node provider of the internal node API (`"provider": "hetzner"`

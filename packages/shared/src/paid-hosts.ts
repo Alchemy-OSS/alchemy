@@ -72,3 +72,109 @@ export function paidHetznerLocationsFor(
 		? [area, ...usable.filter((candidate) => candidate !== area)]
 		: usable;
 }
+
+// ---------------------------------------------------------------------------
+// OVH VPS, monthly (issue #116)
+// ---------------------------------------------------------------------------
+
+/** A VPS model of OVH's 2027 range (public order catalogue, 21 Dec 2026). */
+export interface OvhVpsModel {
+	diskGb: number;
+	memoryMb: number;
+	planCode: string;
+	vcpus: number;
+}
+
+/** VPS-1 to VPS-4, smallest first. */
+export const OVH_VPS_MODELS: readonly OvhVpsModel[] = [
+	{ diskGb: 40, memoryMb: 4096, planCode: "vps-2027-model1", vcpus: 2 },
+	{ diskGb: 75, memoryMb: 8192, planCode: "vps-2027-model2", vcpus: 4 },
+	{ diskGb: 100, memoryMb: 12_288, planCode: "vps-2027-model3", vcpus: 6 },
+	{ diskGb: 200, memoryMb: 24_576, planCode: "vps-2027-model4", vcpus: 8 },
+];
+
+/** The additional disk ordered when the model's disk is below the plan's storage. */
+export const OVH_VPS_EXTRA_DISK = {
+	gb: 100,
+	planCode: "option-additional-disk-2027-100g",
+} as const;
+
+export interface PaidOvhVps {
+	extraDisk: typeof OVH_VPS_EXTRA_DISK | null;
+	model: OvhVpsModel;
+}
+
+/**
+ * The VPS of a plan: the smallest model with at least the plan's RAM
+ * (Small VPS-1, Medium VPS-2, Large VPS-4), with the extra disk when its
+ * own disk is below the plan's storage. Null for dedicated-CPU plans and
+ * plans above VPS-4 (Extra Large runs in the EU only, on CX53).
+ */
+export function paidOvhVps(planId: string): PaidOvhVps | null {
+	const plan = PLANS[planId as PlanId];
+	if (!plan || plan.dedicatedCpu) {
+		return null;
+	}
+	const model = OVH_VPS_MODELS.find((entry) => entry.memoryMb >= plan.memoryMb);
+	if (!model) {
+		return null;
+	}
+	return {
+		extraDisk: model.diskGb < plan.volumeGb ? OVH_VPS_EXTRA_DISK : null,
+		model,
+	};
+}
+
+/**
+ * OVH VPS datacenters nearest first, by area (the order API's
+ * `vps_datacenter` values): Europe, North America (US and Canada) and
+ * Asia-Pacific (Singapore, Sydney, Mumbai).
+ */
+const OVH_NEAREST = {
+	asia: ["SGP", "SYD"],
+	au: ["SYD", "SGP"],
+	de: ["DE", "SBG", "GRA", "UK"],
+	fr: ["GRA", "SBG", "DE", "UK"],
+	in: ["YNM", "SGP"],
+	usEast: ["US-EAST-VA", "BHS", "US-WEST-OR"],
+	usWest: ["US-WEST-OR", "US-EAST-VA", "BHS"],
+} as const satisfies Record<string, readonly string[]>;
+
+const OVH_AREA: Record<LocationId, keyof typeof OVH_NEAREST> = {
+	ash: "usEast",
+	australiaeast: "au",
+	centralindia: "in",
+	eastasia: "asia",
+	eastus: "usEast",
+	fsn1: "de",
+	hel1: "de",
+	hil: "usWest",
+	indonesiacentral: "asia",
+	japaneast: "asia",
+	malaysiawest: "asia",
+	nbg1: "de",
+	northcentralus: "usEast",
+	sin: "asia",
+	southeastasia: "asia",
+	swedencentral: "de",
+	westeurope: "fr",
+	westus2: "usWest",
+};
+
+/** Every datacenter code paid OVH VPS may be ordered in. */
+export const OVH_VPS_DATACENTER_CODES: readonly string[] = [
+	...new Set(Object.values(OVH_NEAREST).flat()),
+].sort();
+
+/**
+ * The OVH datacenters to try for a server sold in `location`, nearest
+ * first; `allowed` (null: all) narrows them to the account's choice.
+ */
+export function paidOvhDatacentersFor(
+	location: LocationId,
+	allowed: readonly string[] | null
+): string[] {
+	const area = OVH_AREA[location];
+	const nearest: readonly string[] = area ? OVH_NEAREST[area] : [];
+	return nearest.filter((code) => !allowed || allowed.includes(code));
+}

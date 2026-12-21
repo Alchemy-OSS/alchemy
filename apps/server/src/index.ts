@@ -148,7 +148,7 @@ function selectDriver(): ProvisionDriver {
 		resolveWakerServerId: wakerFor,
 	});
 }
-// Paid servers placed on Hetzner Cloud (#115) run on it.
+// Paid servers placed on Hetzner Cloud (#115) or an OVH VPS (#116) run there.
 const platformDriver = withPaidHosts(
 	selectDriver(),
 	deps.paidHosts,
@@ -168,6 +168,10 @@ const platformSecrets = [
 	config.hetznerNodes?.token,
 	config.adminServers.hetzner?.token,
 	config.paidHetzner?.token,
+	config.paidOvh?.applicationKey,
+	config.paidOvh?.applicationSecret,
+	config.paidOvh?.consumerKey,
+	config.paidOvh?.sshKey,
 	config.ovh?.applicationKey,
 	config.ovh?.applicationSecret,
 	config.ovh?.consumerKey,

@@ -25,13 +25,14 @@ export interface AdminServerWiring {
  * HTTPS URL the VMs reach.
  */
 export function adminServersFor(
-	config: Pick<AppConfig, "adminServers" | "azure" | "paidHetzner">,
+	config: Pick<AppConfig, "adminServers" | "azure" | "paidHetzner" | "paidOvh">,
 	azureVms: AzureVms | null
 ): AdminServerWiring | null {
 	const { agentApiUrl, azureSizes, hetzner } = config.adminServers;
 	const azure = config.azure && azureVms ? config.azure : null;
-	// Paid hosts (#115) need the agent bundle this API serves too.
-	if (!(agentApiUrl && (azure || hetzner || config.paidHetzner))) {
+	// Paid hosts (#115, #116) need the agent bundle this API serves too.
+	const paid = config.paidHetzner || config.paidOvh;
+	if (!(agentApiUrl && (azure || hetzner || paid))) {
 		return null;
 	}
 	return {

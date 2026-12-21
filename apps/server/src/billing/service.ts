@@ -101,6 +101,8 @@ const PRODUCT_MISMATCH_REASON =
 const ADDON_SWAP_REASON = "its subscription was moved to another product";
 
 export interface BillingServiceOptions {
+	/** Issue #116: whether a paid server's monthly host renews (never throws). */
+	hostRenews?: (server: GameServerDoc, renews: boolean) => Promise<void>;
 	mode: BillingMode;
 	/**
 	 * v4 F10: a trial upgrade checkout was paid: end the trial and move the
@@ -907,6 +909,9 @@ export class BillingService {
 					{ "billing.subscriptionId": sub.id },
 					{ $set: { "billing.currentPeriodEnd": sub.currentPeriodEnd } }
 				).exec();
+				if (sub.cancelAtPeriodEnd) {
+					await this.options.hostRenews?.(server, false);
+				}
 				await logActivity({
 					message: sub.cancelAtPeriodEnd
 						? `Subscription canceled; the server stays online until ${sub.currentPeriodEnd.toISOString()}`
@@ -928,6 +933,7 @@ export class BillingService {
 				const sub = payload.data;
 				const server = await boundServer(sub.id);
 				if (server) {
+					await this.options.hostRenews?.(server, true);
 					await logActivity({
 						message: "Subscription renewed",
 						serverId: server._id.toString(),

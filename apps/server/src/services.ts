@@ -45,7 +45,11 @@ import { recordAccountAuthEvent } from "./services/account-security";
 import { adminServersFor } from "./services/admin-server-wiring";
 import { ApiKeyService } from "./services/api-keys";
 import { ModrinthClient } from "./services/modrinth";
-import { paidHostsFor, placeHostFor } from "./services/paid-host-wiring";
+import {
+	hostRenewsFor,
+	paidHostsFor,
+	placeHostFor,
+} from "./services/paid-host-wiring";
 import { sendOpsEvent } from "./services/platform-watchdog";
 import { ServerStore } from "./services/server-store";
 import { valueCapacityFor } from "./services/value-capacity";
@@ -96,6 +100,7 @@ export async function createServices(
 	// Issue #115: paid servers' hosts, picked once their payment cleared.
 	const paidHosts = paidHostsFor(config);
 	const billing = new BillingService({
+		hostRenews: hostRenewsFor(paidHosts),
 		mode: config.billingMode,
 		placeHost: placeHostFor(paidHosts),
 		polar,

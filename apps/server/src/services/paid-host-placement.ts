@@ -25,8 +25,7 @@ export interface PaidHostRequest {
 
 /**
  * One provider paid servers can run on (issue #115): where it has the plan
- * in stock right now. Hetzner Cloud first, then OVH VPS (#116 plugs its
- * stock in here with `provider: "ovh-vps"`).
+ * in stock right now. Hetzner Cloud first, then OVH VPS (#116).
  */
 export interface PaidHostStock {
 	/** The provider's location with the plan in stock; null: none right now. */

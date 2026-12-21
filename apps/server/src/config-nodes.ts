@@ -26,7 +26,9 @@ import {
 } from "./config-ovh";
 import {
 	type PaidHetznerConfig,
+	type PaidOvhConfig,
 	parsePaidHetznerConfig,
+	parsePaidOvhConfig,
 } from "./config-paid-hosts";
 import {
 	checkEnv as check,
@@ -251,6 +253,11 @@ export interface NodeConfig {
 	 */
 	paidHetzner?: PaidHetznerConfig | null;
 	/**
+	 * PAID_OVH_* (config-paid-hosts.ts, issue #116): paid servers on monthly
+	 * OVH VPS. Null or absent: off.
+	 */
+	paidOvh?: PaidOvhConfig | null;
+	/**
 	 * VALUE_OVH_ENABLED (config-ovh.ts, issue #99): OVH VPS as a read-only
 	 * Value stock source. Absent or false: off.
 	 */
@@ -266,6 +273,7 @@ export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
 		nodeHttps: parseNodeHttpsConfig(env),
 		ovh: parseOvhConfig(env),
 		paidHetzner: parsePaidHetznerConfig(env),
+		paidOvh: parsePaidOvhConfig(env),
 		valueOvh: parseValueOvhEnabled(env),
 	};
 }

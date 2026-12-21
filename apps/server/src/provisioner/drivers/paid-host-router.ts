@@ -30,12 +30,13 @@ const hostOf = (server: Pick<DriverServer, "host">): GameServerHost | null =>
 	server.host ?? null;
 
 /**
- * A paid host with nothing created on it yet (no server, no Volume): the
- * first deploy may still pick another host.
+ * A paid host with nothing created or ordered on it yet (no server, no
+ * Volume, no OVH cart): the first deploy may still pick another host.
  */
 const movable = (server: Pick<DriverServer, "hetzner" | "host">): boolean =>
 	Boolean(server.host) &&
-	!(server.hetzner?.serverId || server.hetzner?.volumeId);
+	!(server.hetzner?.serverId || server.hetzner?.volumeId) &&
+	!server.host?.ovhVps?.cartId;
 
 /** The first deploy of a server: the only job that may move it. */
 const firstStart = (ctx: DriverContext): boolean =>
@@ -46,8 +47,8 @@ const firstStart = (ctx: DriverContext): boolean =>
 /**
  * Issue #115: `PROVISIONER_DRIVER`'s driver with paid servers placed on a
  * paid host (`server.host`, set when their payment cleared) routed to that
- * host's driver: Hetzner Cloud CX servers (`HetznerGameDriver`), or OVH VPS
- * once #116 registers its driver under "ovh-vps". Every other server goes
+ * host's driver: Hetzner Cloud CX servers (`HetznerGameDriver`), or a
+ * monthly OVH VPS (`OvhVpsDriver`, #116). Every other server goes
  * to the platform's driver exactly as before.
  *
  * Nothing is bought before payment: `host` is only set by the first cleared
