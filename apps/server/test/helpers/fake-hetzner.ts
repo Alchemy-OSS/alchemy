@@ -2,11 +2,13 @@ import type { FetchLike } from "@alchemy/infra/hetzner-api";
 
 /**
  * Hetzner Cloud faked at HTTP: the endpoints a Hetzner node uses
- * (servers, volumes, primary IPs, firewalls, actions), from in-memory
+ * (servers, volumes, primary IPs, firewalls, snapshots, actions), from in-memory
  * state, with Hetzner's rules that matter here: a Volume, a Primary IP or a
  * Firewall still in use by a server cannot be deleted, a server's own
  * Primary IP goes with it unless `auto_delete` is false, list endpoints
- * filter by `label_selector`. Every request is recorded.
+ * filter by `label_selector`, a server type with no stock in a location
+ * is listed unavailable there by `GET /server_types` and a create there
+ * answers `resource_unavailable`. Every request is recorded.
  */
 
 interface Labeled {
@@ -67,14 +69,37 @@ export class FakeHetzner {
 	readonly volumes = new Map<number, FakeVolume>();
 	readonly primaryIps = new Map<number, FakePrimaryIp>();
 	readonly firewalls = new Map<number, FakeFirewall>();
+	/** Snapshot images (`GET /images?type=snapshot`). */
+	readonly images = new Map<number, Labeled>();
+	/** Ids whose DELETE answers success but stay (a leak the leftover check must see). */
+	readonly keepOnDelete = new Set<number>();
 	readonly requests: RecordedRequest[] = [];
 	/** The next action answers this error (one shot). */
 	failNextAction: string | null = null;
+	/** Server types `GET /server_types` lists, each in these locations. */
+	readonly stock = {
+		locations: ["fsn1", "nbg1", "hel1"],
+		types: ["cx23", "cx33", "cx43", "cx53", "cpx32"],
+	};
+	/**
+	 * `type@location` pairs with no stock: listed unavailable, and a create
+	 * of that type there fails. `staleStock`: the list still shows them
+	 * available (stock ran out between the read and the create).
+	 */
+	readonly soldOut = new Set<string>();
+	staleStock = false;
 	private nextId = 100;
 
 	private id(): number {
 		this.nextId += 1;
 		return this.nextId;
+	}
+
+	/** A snapshot with these labels (made outside the driver, e.g. by hand). */
+	addSnapshot(labels: Record<string, string>): number {
+		const id = this.id();
+		this.images.set(id, { id, labels, name: `snapshot-${id}` });
+		return id;
 	}
 
 	private action(): { id: number; status: string; error?: unknown } {
@@ -141,9 +166,13 @@ export class FakeHetzner {
 		if (kind === "actions") {
 			return json(200, { action: { id, status: "success" } });
 		}
+		if (kind === "server_types" && method === "GET") {
+			return this.serverTypes();
+		}
 		if (method === "GET" && rawId === undefined) {
 			const collections: Record<string, Iterable<Labeled>> = {
 				firewalls: this.firewalls.values(),
+				images: this.images.values(),
 				primary_ips: this.primaryIps.values(),
 				servers: this.servers.values(),
 				volumes: this.volumes.values(),
@@ -233,6 +262,7 @@ export class FakeHetzner {
 	private deleteRoute(kind: string, id: number): Response {
 		const maps: Record<string, Map<number, Labeled>> = {
 			firewalls: this.firewalls,
+			images: this.images,
 			primary_ips: this.primaryIps,
 			volumes: this.volumes,
 		};
@@ -243,7 +273,9 @@ export class FakeHetzner {
 		if (this.inUse(kind, id)) {
 			return error(409, "resource_in_use");
 		}
-		map.delete(id);
+		if (!this.keepOnDelete.has(id)) {
+			map.delete(id);
+		}
 		return json(204, null);
 	}
 
@@ -278,6 +310,24 @@ export class FakeHetzner {
 		return error(404, "not_found");
 	}
 
+	private serverTypes(): Response {
+		const { locations, types } = this.stock;
+		return json(200, {
+			meta: { pagination: { next_page: null } },
+			server_types: types.map((name) => ({
+				architecture: "x86",
+				deprecation: null,
+				locations: locations.map((location) => ({
+					available:
+						this.staleStock || !this.soldOut.has(`${name}@${location}`),
+					deprecation: null,
+					name: location,
+				})),
+				name,
+			})),
+		});
+	}
+
 	private createServer(body: Record<string, unknown>): Response {
 		const publicNet = body.public_net as { ipv4?: number };
 		let ip = publicNet.ipv4 ? this.primaryIps.get(publicNet.ipv4) : undefined;
@@ -287,6 +337,9 @@ export class FakeHetzner {
 		const location =
 			String(body.location ?? body.datacenter).split("-")[0] ?? "";
 		const datacenter = String(body.datacenter ?? `${location}-dc3`);
+		if (this.soldOut.has(`${String(body.server_type)}@${location}`)) {
+			return error(412, "resource_unavailable");
+		}
 		if (!ip) {
 			ip = {
 				autoDelete: true,

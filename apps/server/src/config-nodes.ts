@@ -25,6 +25,10 @@ import {
 	parseValueOvhEnabled,
 } from "./config-ovh";
 import {
+	type PaidHetznerConfig,
+	parsePaidHetznerConfig,
+} from "./config-paid-hosts";
+import {
 	checkEnv as check,
 	SHA256_HEX,
 	splitList,
@@ -242,6 +246,11 @@ export interface NodeConfig {
 	/** OVH_* (config-ovh.ts); null when OVH is not configured. */
 	ovh: OvhConfig | null;
 	/**
+	 * PAID_HETZNER_* (config-paid-hosts.ts, issue #115): paid EU servers on
+	 * Hetzner Cloud. Null or absent: off.
+	 */
+	paidHetzner?: PaidHetznerConfig | null;
+	/**
 	 * VALUE_OVH_ENABLED (config-ovh.ts, issue #99): OVH VPS as a read-only
 	 * Value stock source. Absent or false: off.
 	 */
@@ -256,6 +265,7 @@ export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
 		nodeApi: parseNodeApiConfig(env),
 		nodeHttps: parseNodeHttpsConfig(env),
 		ovh: parseOvhConfig(env),
+		paidHetzner: parsePaidHetznerConfig(env),
 		valueOvh: parseValueOvhEnabled(env),
 	};
 }

@@ -16,6 +16,10 @@ import {
 	type GameServerBilling,
 	gameServerBillingReviewPaths,
 } from "./game-server-billing";
+import {
+	type GameServerSiblingFields,
+	gameServerSiblingPaths,
+} from "./game-server-host";
 import type {
 	CustomDomainFields,
 	GameServerAdopted,
@@ -35,10 +39,6 @@ import {
 	type GameServerPlanAddons,
 	gameServerPlanAddonsSchema,
 } from "./game-server-plan-addons";
-import {
-	type GameServerTransferFields,
-	gameServerTransferPaths,
-} from "./game-server-transfer";
 
 const { Schema } = mongoose;
 
@@ -78,7 +78,7 @@ const POWER_STATES: readonly PowerState[] = [
 
 export type * from "./game-server-parts";
 
-export interface GameServerFields extends GameServerTransferFields {
+export interface GameServerFields extends GameServerSiblingFields {
 	/**
 	 * Billable units of the add-ons paid with the plan that have no switch
 	 * handler, by add-on id (`{ "database-mysql": 2 }`). Absent: none. The
@@ -374,7 +374,7 @@ const gameServerSchema = new Schema<GameServerFields>(
 			type: String,
 		},
 		ownershipTransfer: { default: null, type: Schema.Types.Mixed },
-		...gameServerTransferPaths,
+		...gameServerSiblingPaths,
 		pendingPlanId: { default: null, type: String },
 		// No default: absent means none (most servers).
 		planAddons: { type: gameServerPlanAddonsSchema },

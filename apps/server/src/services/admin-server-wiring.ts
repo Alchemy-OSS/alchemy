@@ -21,15 +21,17 @@ export interface AdminServerWiring {
 
 /**
  * The catalog and bundle host of complimentary servers: Azure when `AZURE_*`
- * is set, Hetzner when a token is; both need an HTTPS URL the VMs reach.
+ * is set, Hetzner when a token is (or a paid host's, #115); each needs an
+ * HTTPS URL the VMs reach.
  */
 export function adminServersFor(
-	config: Pick<AppConfig, "adminServers" | "azure">,
+	config: Pick<AppConfig, "adminServers" | "azure" | "paidHetzner">,
 	azureVms: AzureVms | null
 ): AdminServerWiring | null {
 	const { agentApiUrl, azureSizes, hetzner } = config.adminServers;
 	const azure = config.azure && azureVms ? config.azure : null;
-	if (!(agentApiUrl && (azure || hetzner))) {
+	// Paid hosts (#115) need the agent bundle this API serves too.
+	if (!(agentApiUrl && (azure || hetzner || config.paidHetzner))) {
 		return null;
 	}
 	return {

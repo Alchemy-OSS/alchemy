@@ -92,6 +92,13 @@ export const HETZNER_NODE_ID_LABEL = "alchemy-node-id";
 const POLL_MS = 2000;
 const ACTION_TIMEOUT_MS = 10 * 60_000;
 const SHUTDOWN_TIMEOUT_MS = 90_000;
+/** What a node keeps without its server, each billed until deleted. */
+const KEPT_RESOURCES = [
+	["/volumes", "volumes", {}],
+	["/primary_ips", "primary_ips", {}],
+	["/firewalls", "firewalls", {}],
+	["/images", "images", { type: "snapshot" }],
+] as const;
 /** A Firewall still applied a moment after its server is deleted answers 409/422. */
 const IN_USE_RETRIES = 10;
 
@@ -162,8 +169,14 @@ export class HetznerNodes {
 		};
 	}
 
-	private list<T>(path: string, key: string, id: string): Promise<T[]> {
+	private list<T>(
+		path: string,
+		key: string,
+		id: string,
+		query: Record<string, string> = {}
+	): Promise<T[]> {
 		return hetznerList<T>(path, key, this.client, {
+			...query,
 			label_selector: labelSelector({ [HETZNER_NODE_ID_LABEL]: id }),
 		});
 	}
@@ -353,18 +366,33 @@ export class HetznerNodes {
 		await this.waitAction(off.action);
 	}
 
-	/** Deletes the node's Volume, Primary IPv4 and Firewall (its server is gone). */
+	/**
+	 * Deletes the node's Volume, Primary IPv4, Firewall and snapshots (its
+	 * server is gone): nothing of it is left billing.
+	 */
 	async deleteKept(id: string): Promise<void> {
-		for (const [path, key] of [
-			["/volumes", "volumes"],
-			["/primary_ips", "primary_ips"],
-			["/firewalls", "firewalls"],
-		] as const) {
-			const items = await this.list<{ id: number }>(path, key, id);
+		for (const [path, key, query] of KEPT_RESOURCES) {
+			const items = await this.list<{ id: number }>(path, key, id, query);
 			for (const item of items) {
 				await this.deleteInUse(`${path}/${item.id}`);
 			}
 		}
+	}
+
+	/**
+	 * What of the node still exists in Hetzner (server, Volume, Primary IP,
+	 * Firewall, snapshot), as `volumes/123` entries: empty once it is all gone.
+	 */
+	async leftovers(id: string): Promise<string[]> {
+		const found: string[] = [];
+		for (const [path, key, query] of [
+			["/servers", "servers", {}] as const,
+			...KEPT_RESOURCES,
+		]) {
+			const items = await this.list<{ id: number }>(path, key, id, query);
+			found.push(...items.map((item) => `${key}/${item.id}`));
+		}
+		return found;
 	}
 
 	/** DELETE, retried while Hetzner still sees the resource in use. */

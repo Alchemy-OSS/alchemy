@@ -45,6 +45,7 @@ import { recordAccountAuthEvent } from "./services/account-security";
 import { adminServersFor } from "./services/admin-server-wiring";
 import { ApiKeyService } from "./services/api-keys";
 import { ModrinthClient } from "./services/modrinth";
+import { paidHostsFor, placeHostFor } from "./services/paid-host-wiring";
 import { sendOpsEvent } from "./services/platform-watchdog";
 import { ServerStore } from "./services/server-store";
 import { valueCapacityFor } from "./services/value-capacity";
@@ -92,8 +93,11 @@ export async function createServices(
 				})
 			)
 		: null;
+	// Issue #115: paid servers' hosts, picked once their payment cleared.
+	const paidHosts = paidHostsFor(config);
 	const billing = new BillingService({
 		mode: config.billingMode,
+		placeHost: placeHostFor(paidHosts),
 		polar,
 		products: config.polarProducts,
 		queue,
@@ -242,6 +246,7 @@ export async function createServices(
 			webUrl: config.publicWebUrl,
 		}),
 		ovhNodes,
+		paidHosts,
 		// Live Hetzner price watch: price book, sale pauses, Polar sync, notices.
 		priceWatch: createPriceWatch({
 			capacity: features.capacity,

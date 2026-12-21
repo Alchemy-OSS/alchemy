@@ -7,6 +7,7 @@ import { HETZNER_NODE_ENV } from "../src/config-hetzner-nodes";
 import { NODE_HTTPS_ENV } from "../src/config-node-https";
 import { NODE_API_ENV } from "../src/config-nodes";
 import { OVH_ENV } from "../src/config-ovh";
+import { PAID_HETZNER_ENV } from "../src/config-paid-hosts";
 
 /**
  * The server reads its environment through the varlock schema
@@ -32,13 +33,14 @@ const commentOf = (name: string): string => {
 };
 
 describe("node config names and the env schema", () => {
-	test("every AZURE_*, NODE_API_*, NODE_LIMIT_*, NODE_HTTPS_*, NODE_HETZNER_* and OVH_* name the config reads is declared", () => {
+	test("every AZURE_*, NODE_API_*, NODE_LIMIT_*, NODE_HTTPS_*, NODE_HETZNER_*, OVH_* and PAID_HETZNER_* name the config reads is declared", () => {
 		const names = [
 			...Object.values(AZURE_ENV),
 			...Object.values(NODE_API_ENV),
 			...Object.values(NODE_HTTPS_ENV),
 			...Object.values(HETZNER_NODE_ENV),
 			...Object.values(OVH_ENV),
+			...Object.values(PAID_HETZNER_ENV),
 		];
 		expect(names.length).toBeGreaterThan(50);
 		expect(names.filter((name) => !declared.has(name))).toEqual([]);
@@ -52,6 +54,7 @@ describe("node config names and the env schema", () => {
 			...Object.values(HETZNER_NODE_ENV),
 			...Object.values(NODE_API_ENV),
 			...Object.values(OVH_ENV),
+			...Object.values(PAID_HETZNER_ENV),
 		]) {
 			expect(`${name}: ${commentOf(name)}`).toContain("@optional");
 		}
@@ -67,6 +70,7 @@ describe("node config names and the env schema", () => {
 			OVH_ENV.applicationKey,
 			OVH_ENV.applicationSecret,
 			OVH_ENV.consumerKey,
+			PAID_HETZNER_ENV.token,
 		]) {
 			expect(`${name}: ${commentOf(name)}`).not.toContain("@public");
 		}

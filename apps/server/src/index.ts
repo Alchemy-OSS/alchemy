@@ -36,6 +36,7 @@ import { GameFirewallResolver } from "./services/game-firewalls";
 import { startMachineChecks } from "./services/machine-gone";
 import { MaintenanceLoop } from "./services/maintenance";
 import { refreshOpenLocations } from "./services/open-locations";
+import { withPaidHosts } from "./services/paid-host-wiring";
 import { PlatformWatchdog, sendOpsEvent } from "./services/platform-watchdog";
 import { releaseDeletedServerNames } from "./services/server-delete";
 import { SleepBackupService } from "./services/sleep-backup";
@@ -147,7 +148,13 @@ function selectDriver(): ProvisionDriver {
 		resolveWakerServerId: wakerFor,
 	});
 }
-const platformDriver = selectDriver();
+// Paid servers placed on Hetzner Cloud (#115) run on it.
+const platformDriver = withPaidHosts(
+	selectDriver(),
+	deps.paidHosts,
+	config,
+	deps.adminServers ?? null
+);
 // Complimentary servers (`POST /api/admin/servers`) run on their own cloud.
 const driver = new AdminRoutedDriver(
 	platformDriver,
@@ -160,6 +167,7 @@ const platformSecrets = [
 	config.azure?.clientSecret,
 	config.hetznerNodes?.token,
 	config.adminServers.hetzner?.token,
+	config.paidHetzner?.token,
 	config.ovh?.applicationKey,
 	config.ovh?.applicationSecret,
 	config.ovh?.consumerKey,

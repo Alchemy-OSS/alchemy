@@ -5,6 +5,7 @@ import {
 	hetznerNodeUserData,
 } from "@alchemy/infra/hetzner-node-boot";
 import { nodeAgentEnv } from "@alchemy/infra/node-agent-boot";
+import { paidHetznerServerType } from "@alchemy/shared/paid-hosts";
 import { withArticle } from "@alchemy/shared/words";
 
 import {
@@ -67,12 +68,32 @@ const providerIds = (
 });
 
 /**
+ * The Hetzner type and location of a server: the ones an operator chose
+ * for a complimentary server, or the plan's CX type in the location a paid
+ * server was placed in (issue #115); null for any other server.
+ */
+export function hetznerPlacementOf(
+	server: Pick<DriverServer, "complimentary" | "host" | "planId">
+): { location: string; serverType: string } | null {
+	const chosen = server.complimentary;
+	if (chosen?.provider === "hetzner") {
+		return { location: chosen.region, serverType: chosen.size };
+	}
+	const host = server.host?.provider === "hetzner-cloud" ? server.host : null;
+	const serverType = host ? paidHetznerServerType(server.planId) : null;
+	return host && serverType ? { location: host.location, serverType } : null;
+}
+
+/**
  * Complimentary game servers on Hetzner Cloud (`POST /api/admin/servers`):
  * the server type and location an operator chose, on the game servers'
  * project (`HCLOUD_TOKEN`, or `ADMIN_HETZNER_TOKEN`). The resources are the
  * ones Ryu nodes use (`HetznerNodes`): a Firewall with the game's ports open
  * to players, a Volume with the game data, a Primary IPv4 that outlives the
  * server, and the server booted with the agent and this job's token.
+ * Paid servers placed on Hetzner Cloud (issue #115, `server.host`) run the
+ * same way on the paid project (`PAID_HETZNER_TOKEN`), as their plan's CX
+ * type.
  *
  * A start (deploy, wake, full redeploy) replaces any server left from an
  * earlier job (its token is dead) on the same Volume and address; a
@@ -93,20 +114,20 @@ export class HetznerGameDriver implements ProvisionDriver {
 	/** The server as a Hetzner node: its chosen type and location, its game's ports. */
 	private spec(ctx: DriverContext): HetznerNodeSpec {
 		const { server } = ctx;
-		const chosen = server.complimentary;
-		if (chosen?.provider !== "hetzner") {
+		const placed = hetznerPlacementOf(server);
+		if (!placed) {
 			throw new Error(
-				`Server ${server._id.toString()} is not a Hetzner admin server`
+				`Server ${server._id.toString()} is not a Hetzner admin server, nor a paid one on Hetzner Cloud`
 			);
 		}
-		const node = gameServerNodeSpec(server, chosen.size);
+		const node = gameServerNodeSpec(server, placed.serverType);
 		return {
 			id: node.id,
 			image: this.options.image,
 			kind: node.kind,
-			location: chosen.region,
+			location: placed.location,
 			ports: node.ports,
-			serverType: chosen.size,
+			serverType: placed.serverType,
 			// Closed to players: no source, so the Firewall has no port rule.
 			sources: node.sources.length === 0 ? [] : [EVERYONE_IPV4],
 			volumeGb: Math.max(
@@ -279,20 +300,28 @@ export class HetznerGameDriver implements ProvisionDriver {
 		return appliedInbound(ctx.server);
 	}
 
-	/** destroy: the server, its Volume, its IPv4 and its Firewall. */
+	/** destroy: the server, its Volume, its IPv4, its Firewall and its snapshots. */
 	private async destroy(
 		ctx: DriverContext,
 		spec: HetznerNodeSpec
 	): Promise<DriverResult> {
 		const { cloud } = this.options;
 		ctx.log(
-			"Hetzner: deleting the server, its data Volume, its IPv4 and its firewall..."
+			"Hetzner: deleting the server, its data Volume, its IPv4, its firewall and its snapshots..."
 		);
 		const server = await cloud.findServer(spec.id);
 		if (server) {
 			await cloud.deleteServer(server);
 		}
 		await cloud.deleteKept(spec.id);
+		// Nothing of the server may be left billing: a snapshot, a Volume or
+		// an IPv4 that outlived the delete fails the job (it is retried).
+		const left = await cloud.leftovers(spec.id);
+		if (left.length > 0) {
+			throw new Error(
+				`Hetzner still lists ${left.join(", ")} of ${spec.id} after the delete`
+			);
+		}
 		return {
 			hetzner: providerIds(null, {
 				firewallId: null,

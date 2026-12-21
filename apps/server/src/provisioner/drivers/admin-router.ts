@@ -4,6 +4,7 @@ import type { AdminServerProvider } from "@alchemy/shared/admin-servers";
 import { ADOPTED_JOB_REASON } from "../../lib/adopted";
 import { realVmRefusal } from "../../lib/game-rules";
 import { keepsVmDown } from "./alchemy";
+import { PaidHostRoutedDriver } from "./paid-host-router";
 import type {
 	DriverContext,
 	DriverResult,
@@ -144,14 +145,19 @@ export function refuseOnRealVm(
 
 /**
  * Whether a network job of this server re-applies its agent (and so takes a
- * new token): the complimentary drivers never do, whatever the platform's.
+ * new token): the complimentary drivers and the paid hosts' drivers
+ * (issue #115) never do, whatever the platform's.
  */
 export function serverDriverTraits(
 	driver: ProvisionDriver,
-	server: Pick<DriverServer, "complimentary">
+	server: Pick<DriverServer, "complimentary" | "host">
 ): Pick<ProvisionDriver, "networkJobsRedeployAgent"> {
-	if (!(driver instanceof AdminRoutedDriver && providerOf(server))) {
-		return driver;
+	if (driver instanceof AdminRoutedDriver && providerOf(server)) {
+		return driver.adminDriverFor(server) ?? { networkJobsRedeployAgent: false };
 	}
-	return driver.adminDriverFor(server) ?? { networkJobsRedeployAgent: false };
+	const platform =
+		driver instanceof AdminRoutedDriver ? driver.platform : driver;
+	return platform instanceof PaidHostRoutedDriver
+		? platform.traitsFor(server)
+		: driver;
 }

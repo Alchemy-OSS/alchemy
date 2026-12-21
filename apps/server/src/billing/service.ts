@@ -30,6 +30,7 @@ import {
 	type UnpaidInvoicePort,
 } from "./account-unpaid";
 import { withServerId } from "./checkout-url";
+import { type FirstPaymentDeps, queueFirstDeploy } from "./first-payment";
 import { lapseIsStale } from "./lapse-order";
 import { type PaymentEvent, verifyBinding } from "./payment-binding";
 import { planProductId, productPaysForPlan } from "./plan-products";
@@ -106,6 +107,8 @@ export interface BillingServiceOptions {
 	 * server to `planId` (wired to the plan-change service).
 	 */
 	onTrialUpgradePaid?: (serverId: string, planId: string) => Promise<void>;
+	/** Issue #115: a paid server's host once its payment cleared. */
+	placeHost?: FirstPaymentDeps["placeHost"];
 	polar: PolarClient | null;
 	products: Record<string, string>;
 	queue: JobQueue;
@@ -603,33 +606,14 @@ export class BillingService {
 			}
 			return;
 		}
-		const serverId = server._id.toString();
 		if (!(await bindPayment(this.options.polar, server, input))) {
 			return;
 		}
 		if (await this.completeTrialUpgrade(server, input)) {
 			return;
 		}
-		// First payment: pending_payment -> queued (atomic, so duplicate webhooks deploy once).
-		const queued = await this.options.store.update(
-			serverId,
-			{
-				$set: {
-					desiredState: "running",
-					status: "queued",
-					statusMessage: "Payment received, queued for provisioning",
-				},
-			},
-			{ status: "pending_payment" }
-		);
-		if (queued) {
-			await this.options.queue.enqueue(serverId, "deploy");
-			await logActivity({
-				message: "Payment received; server queued",
-				metadata: { ...input },
-				serverId,
-				type: "billing.paid",
-			});
+		// First payment: queued with its paid host (#115), deployed once.
+		if (await queueFirstDeploy(this.options, server, input)) {
 			return;
 		}
 		const suspended = await serversSharing(server, input.subscriptionId);

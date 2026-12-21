@@ -29,6 +29,7 @@ import type { MetricsService } from "./services/metrics";
 import type { ModpackService } from "./services/modpacks";
 import type { ModrinthClient } from "./services/modrinth";
 import type { OffsiteBackupService } from "./services/offsite-backups";
+import type { PaidHosts } from "./services/paid-host-wiring";
 import type { PluginSources } from "./services/plugin-sources";
 import type { ServerStore } from "./services/server-store";
 import type { SftpService } from "./services/sftp";
@@ -131,6 +132,8 @@ export interface AppDeps {
 	offsite: OffsiteBackupService;
 	/** OVH VM operations (OVH_*); absent or null when OVH is not configured. */
 	ovhNodes?: OvhNodes | null;
+	/** Issue #115: hosts of paid servers (Hetzner Cloud); absent: off. */
+	paidHosts?: PaidHosts;
 	/** v4 F6: Hangar / Spiget plugin sources. */
 	plugins: PluginSources;
 	/**
