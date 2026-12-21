@@ -4,7 +4,7 @@ import {
 } from "@alchemy/shared/flex";
 import { Hono } from "hono";
 
-import { ApiHttpError, conflict, notFound } from "../lib/errors";
+import { ApiHttpError, conflict } from "../lib/errors";
 import { readJson } from "../lib/validate";
 import { readIdempotencyKey } from "../routes/server-create-guard";
 import { assertAccountScope, satisfies, serverFor } from "../services/access";
@@ -49,11 +49,12 @@ export function createFlexRoutes(deps: AppDeps) {
 	});
 
 	app.get("/api/servers/:id/flex", requireUser(deps), async (c) => {
+		// Access first, so a stranger still gets 404 and a caller with access 503.
+		const { access, server } = await serverFor(c, null);
 		const { flex } = deps;
 		if (!flex) {
-			throw notFound("Not found");
+			throw unavailable();
 		}
-		const { access, server } = await serverFor(c, null);
 		const status = await flex.status(server);
 		// The owner's credit balance is theirs: members see it with `billing` only.
 		return c.json(
@@ -62,11 +63,11 @@ export function createFlexRoutes(deps: AppDeps) {
 	});
 
 	app.patch("/api/servers/:id/flex", requireUser(deps), async (c) => {
+		const { server } = await serverFor(c, "settings");
 		const { flex, store } = deps;
 		if (!flex) {
-			throw notFound("Not found");
+			throw unavailable();
 		}
-		const { server } = await serverFor(c, "settings");
 		if (!flexOf(server)) {
 			throw conflict("This server is not a Flex server", "invalid_state");
 		}
