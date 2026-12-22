@@ -222,6 +222,14 @@ env -i "${api_env[@]}" bun apps/server/src/cli/reset-admin-sign-in.ts \
   you@your-domain.tld --reason "Lost phone, no other admin"
 ```
 
+When the API runs in Docker, run it in the API container instead. The container already
+has the environment, and its default folder is the right one, so don't add `-w`:
+
+```bash
+docker exec <api-container> bun src/cli/reset-admin-sign-in.ts \
+  you@your-domain.tld --reason "Lost phone, no other admin"
+```
+
 The command does the same as **Reset**, only for addresses in `ADMIN_EMAILS`. Every reset
 is mailed to the person and goes into their [audit log](/docs/account-security#audit-log).
 

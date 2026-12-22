@@ -3,6 +3,7 @@
  * code, when no other admin can reset them (#119).
  *
  *   bun apps/server/src/cli/reset-admin-sign-in.ts <email> --reason "<why>"
+ *   docker exec <api-container> bun src/cli/reset-admin-sign-in.ts <email> --reason "<why>"
  *
  * Runs on the server with the API's environment (DATABASE_URL,
  * ADMIN_EMAILS). It removes the authenticator, passkeys and recovery codes
