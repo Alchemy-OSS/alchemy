@@ -10,6 +10,7 @@ import {
 } from "@alchemy/db/models/staff-sign-in.model";
 import { sessionProof } from "@alchemy/db/staff-store";
 import {
+	EMAIL_CHANGE_PATH,
 	PASSKEY_CONFIRM_PATH,
 	PASSKEY_PATHS,
 } from "@alchemy/shared/account-security";
@@ -123,7 +124,15 @@ class Client {
 		this.ip = `198.18.0.${lastIp}`;
 	}
 
-	async call(path: string, body?: unknown) {
+	/** The signed session token, as the bearer plugin takes it. */
+	token(): string {
+		const found = [...this.cookies].find(([name]) =>
+			name.endsWith("session_token")
+		);
+		return decodeURIComponent(found?.[1] ?? "");
+	}
+
+	async call(path: string, body?: unknown, bearer?: string) {
 		const response = await auth.handler(
 			new Request(`${BASE}/api/auth${path}`, {
 				body: body === undefined ? undefined : JSON.stringify(body),
@@ -131,6 +140,7 @@ class Client {
 					[CLIENT_IP_HEADER]: this.ip,
 					cookie: [...this.cookies].map((pair) => pair.join("=")).join("; "),
 					origin: ORIGIN,
+					...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
 					...(body === undefined ? {} : { "content-type": "application/json" }),
 				},
 				method: body === undefined ? "GET" : "POST",
@@ -271,6 +281,41 @@ describe("admin sign-in", () => {
 		const stored = JSON.stringify(await StaffCodes.find().lean());
 		expect(codes.some((code) => stored.includes(code))).toBe(false);
 		await waitFor(() => mails.some((mail) => mail.change === "codes"));
+	});
+
+	itMongo("changes to the ways in come from the app", async () => {
+		const { userId } = await passkeyAdmin();
+		const admin = new Client();
+		await admin.password();
+		const token = admin.token();
+		const { client: customer } = await signUp("player@example.test");
+		await customer.call(PASSKEY_CONFIRM_PATH, { password: PASSWORD });
+		const row = await collection("passkey").findOne({});
+		const changes: [path: string, body?: unknown][] = [
+			["/two-factor/enable", { password: PASSWORD }],
+			["/two-factor/disable", { password: PASSWORD }],
+			["/two-factor/generate-backup-codes", { password: PASSWORD }],
+			["/two-factor/verify-totp", { code: "000000" }],
+			[EMAIL_CHANGE_PATH, { newEmail: "new@example.test", password: PASSWORD }],
+			[PASSKEY_PATHS.registerOptions],
+			[PASSKEY_PATHS.delete, { id: String(row?._id) }],
+		];
+		for (const client of [new Client(), customer]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one browser at a time
+			const who = await client.call(
+				"/get-session?disableCookieCache=true",
+				undefined,
+				token
+			);
+			expect((who.body as { user: { id: string } }).user.id).toBe(userId);
+			for (const [path, body] of changes) {
+				// biome-ignore lint/performance/noAwaitInLoops: one change at a time
+				const answer = await client.call(path, body, token);
+				expect([path, answer.code]).toEqual([path, "COOKIE_SESSION_REQUIRED"]);
+			}
+		}
+		expect(await collection("passkey").countDocuments()).toBe(1);
+		expect(await collection("twoFactor").countDocuments()).toBe(0);
 	});
 
 	itMongo("a password alone does not prove a session", async () => {

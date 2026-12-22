@@ -20,6 +20,7 @@ import {
 } from "better-auth/api";
 
 import { type AccountEmails, sendInBackground } from "./account-emails";
+import { cookieSessionOnly } from "./cookie-session";
 
 /**
  * Passkeys: Better Auth's own plugin, plus what it leaves open.
@@ -277,6 +278,7 @@ function guardPlugin({ emails, onEvent }: PasskeyOptions) {
 				},
 			],
 			before: [
+				cookieSessionOnly(CONFIRMED_PATHS),
 				{ handler: checkName, matcher: within(NAMED_PATHS) },
 				{ handler: checkCredentialId, matcher: on(PASSKEY_PATHS.signIn) },
 				{ handler: requireConfirmation, matcher: within(CONFIRMED_PATHS) },

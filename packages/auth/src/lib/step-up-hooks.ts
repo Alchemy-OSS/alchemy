@@ -27,6 +27,7 @@ import {
 } from "better-auth/api";
 
 import { type AccountEmails, sendInBackground } from "./account-emails";
+import { cookieSessionOnly } from "./cookie-session";
 
 /**
  * Admin sign-in (#119) around Better Auth's own endpoints: what a sign-in
@@ -260,6 +261,7 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 			},
 		],
 		before: [
+			cookieSessionOnly(watched),
 			{
 				handler: guardOwnChange,
 				matcher: (ctx) => Object.hasOwn(ACTION_OF_PATH, ctx.path ?? ""),
