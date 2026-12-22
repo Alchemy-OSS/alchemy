@@ -156,7 +156,7 @@ async function measureRoute(route) {
 			times.push(performance.now() - start);
 		}
 		bytes = body.byteLength;
-		status = response.status;
+		({ status } = response);
 	}
 	return { bytes, median: median(times), slowest: Math.max(...times), status };
 }
