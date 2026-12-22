@@ -18,8 +18,9 @@ import * as Lightbox from "@ramka/react/lightbox";
 import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
 import Image from "next/image";
 import { useTheme } from "next-themes";
-import { type ReactNode, useCallback, useRef } from "react";
+import { type ReactNode, useCallback, useRef, useState } from "react";
 
+import { useOutsideClose } from "./outside-close";
 import "./media-viewer.css";
 
 export interface MediaItem {
@@ -123,6 +124,8 @@ export function MediaViewer({
 	const dark = useDarkTheme();
 	const scope = useRef<HTMLDivElement>(null);
 	const shown = useRef<string | null>(null);
+	const [handle] = useState(() => Lightbox.createHandle());
+	const outsideClose = useOutsideClose(handle);
 	const many = items.length > 1;
 
 	const onValueChange = useCallback(
@@ -164,6 +167,7 @@ export function MediaViewer({
 
 	return (
 		<Lightbox.Root
+			handle={handle}
 			onOpenChange={onOpenChange}
 			onOpenChangeComplete={onOpenChangeComplete}
 			onValueChange={onValueChange}
@@ -179,6 +183,7 @@ export function MediaViewer({
 					aria-label={LABELS.viewer}
 					className="mv-content"
 					data-many={many || undefined}
+					{...outsideClose}
 				>
 					<div className="mv-top mv-chrome">
 						<Lightbox.ZoomOut
