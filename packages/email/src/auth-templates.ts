@@ -8,6 +8,7 @@ import { renderPasswordChanged } from "./templates/password-changed";
 import { renderPasswordReset } from "./templates/password-reset";
 import { renderSignInOtp } from "./templates/sign-in-otp";
 import { renderTwoFactorOtp } from "./templates/two-factor-otp";
+import { renderTwoStepChanged } from "./templates/two-step-changed";
 import { renderVerifyEmail } from "./templates/verify-email";
 import { renderVerifyEmailOtp } from "./templates/verify-email-otp";
 
@@ -37,6 +38,8 @@ export const AUTH_EMAILS = {
 	signInOtp: renderSignInOtp,
 	/** `twoFactor({ otpOptions: { sendOTP } })`. */
 	twoFactorOtp: renderTwoFactorOtp,
+	/** After two-step sign-in changed, or an admin's was reset. */
+	twoStepChanged: renderTwoStepChanged,
 	/** `emailVerification.sendVerificationEmail`. */
 	verifyEmail: renderVerifyEmail,
 	/** `emailOTP({ sendVerificationOTP })` with type "email-verification". */

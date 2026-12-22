@@ -27,11 +27,14 @@ export function BackupCodes({
 	autoFocusCopy = false,
 	codes,
 	email,
+	intro = "Save these codes somewhere safe, like a password manager. Each one signs you in once if you lose your authenticator. They won't be shown again.",
 }: {
 	/** Focus Copy on mount (a dialog step that replaced the focused form). */
 	autoFocusCopy?: boolean;
 	codes: readonly string[];
 	email: string;
+	/** What the codes are for. */
+	intro?: string;
 }) {
 	const onDownload = useCallback(
 		() => downloadText(backupCodesText(codes, email), BACKUP_CODES_FILE_NAME),
@@ -47,10 +50,7 @@ export function BackupCodes({
 	}, [codes]);
 	return (
 		<div className="grid gap-3">
-			<p className="text-muted-foreground text-sm">
-				Save these codes somewhere safe, like a password manager. Each one signs
-				you in once if you lose your authenticator. They won't be shown again.
-			</p>
+			<p className="text-muted-foreground text-sm">{intro}</p>
 			<ul
 				aria-label="Backup codes"
 				className="grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-md bg-muted px-4 py-3 font-mono text-sm"

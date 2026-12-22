@@ -57,6 +57,7 @@ beforeAll(async () => {
 					return Promise.resolve();
 				},
 				passwordChanged: () => Promise.resolve(),
+				twoStepChanged: () => Promise.resolve(),
 			},
 			nodeEnv: "test",
 			onAccountEvent: recordAccountAuthEvent,

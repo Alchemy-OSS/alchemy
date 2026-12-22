@@ -19,6 +19,7 @@ import { sweepActivityOriginsDaily } from "./account-audit";
 import { purgeDueAccountDeletions } from "./account-deletion";
 import { logActivity } from "./activity";
 import { sendOpsEvent } from "./platform-watchdog";
+import { announceStaffSignIn } from "./staff-notice";
 import { retryPendingTrialUpgrades } from "./trial-upgrade";
 import {
 	deleteStaleUnverifiedAccounts,
@@ -158,6 +159,8 @@ export class MaintenanceLoop {
 						: Promise.resolve([]),
 			],
 			["account purge", () => purgeDueAccountDeletions(deps)],
+			// #119: starts the admins' three days and mails them, once.
+			["admin sign-in notice", () => announceStaffSignIn(deps)],
 			// #88: SFTP revokes stored while the agent was away (e.g. a standby).
 			["deferred SFTP revokes", () => deps.sftp.flushDeferredRevokes()],
 			// Unverified accounts that hold nothing go after 48 hours.

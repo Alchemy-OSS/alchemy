@@ -14,7 +14,7 @@ import { isOperator } from "./account";
  */
 export async function serverToDelete(
 	c: Context<AppEnv, "/:id">,
-	config: Pick<AppDeps["config"], "adminEmails">
+	{ config, staffSignIn }: Pick<AppDeps, "config" | "staffSignIn">
 ): Promise<Pick<ServerContext, "access" | "server">> {
 	const id = c.req.param("id");
 	if (
@@ -28,6 +28,7 @@ export async function serverToDelete(
 			status: { $ne: "deleted" },
 		}).exec();
 		if (gone) {
+			await staffSignIn.assertCritical(c.var, `DELETE ${c.req.path}`);
 			return { access: OWNER_ACCESS, server: gone };
 		}
 	}

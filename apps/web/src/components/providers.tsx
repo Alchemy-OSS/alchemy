@@ -14,6 +14,7 @@ import { ErrorReporter } from "./error-reporter";
 import { OfflineWorker } from "./offline-worker";
 import { PageResync } from "./page-resync";
 import { SiteSkullet } from "./skullet";
+import { ConfirmIdentityHost } from "./staff/confirm-identity-host";
 import { ThemeProvider } from "./theme-provider";
 
 /**
@@ -45,6 +46,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 					<SiteSkullet>{children}</SiteSkullet>
 					<AppToaster />
 					<BuildWatcher />
+					<ConfirmIdentityHost />
 					<ErrorReporter />
 					<OfflineWorker />
 					<PageResync />

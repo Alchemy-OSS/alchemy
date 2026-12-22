@@ -35,6 +35,7 @@ import type { PluginSources } from "./services/plugin-sources";
 import type { ServerStore } from "./services/server-store";
 import type { SftpService } from "./services/sftp";
 import type { SourceModUpstream } from "./services/source-mods";
+import type { StaffSignIn } from "./services/staff-sign-in";
 import type { TrialService } from "./services/trial";
 import type { TurnstileVerifier } from "./services/turnstile";
 import type { ValueCapacity } from "./services/value-capacity";
@@ -159,6 +160,8 @@ export interface AppDeps {
 	sftp: SftpService;
 	/** Newest builds of SourceMod, Metamod and the plugin catalog. */
 	sourceMods: SourceModUpstream;
+	/** #119: how admins signed in, for the admin area and critical actions. */
+	staffSignIn: StaffSignIn;
 	store: ServerStore;
 	/** v4 F10: free trials. */
 	trial: TrialService;

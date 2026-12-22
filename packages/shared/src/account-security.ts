@@ -341,6 +341,13 @@ export const ACCOUNT_AUDIT_EVENT_TYPES = [
 	"account.passkey_added",
 	"account.passkey_deleted",
 	"account.passkey_renamed",
+	// How admins sign in (staff-sign-in.ts).
+	"account.identity_confirmed",
+	"account.identity_check_failed",
+	"account.recovery_codes_created",
+	"account.two_step_reset",
+	"account.staff_two_step_reset",
+	"account.critical_action",
 	"account.deletion_requested",
 	"account.deletion_canceled",
 	// An operator cleared the unpaid mark of an account (in the operator's log).

@@ -351,7 +351,7 @@ export function createServerRoutes(deps: AppDeps) {
 
 	app.delete("/:id", async (c) => {
 		const { user } = c.var;
-		const { access, server } = await serverToDelete(c, config);
+		const { access, server } = await serverToDelete(c, deps);
 		const deleted = await requestServerDeletion(deps, server, user.id);
 		return c.json(store.toDto(deleted, access));
 	});

@@ -193,7 +193,16 @@ export interface TestAppOptions {
 	resolver?: DomainResolver;
 	/** v4 F2: bucket requests. */
 	s3Fetch?: typeof fetch;
+	/** #119: the real admin sign-in rule; default: every admin passes. */
+	staffSignIn?: AppDeps["staffSignIn"];
 }
+
+/** Admins of other tests confirmed already (staff-sign-in.test.ts tests it). */
+const OPEN_STAFF_SIGN_IN: AppDeps["staffSignIn"] = {
+	assertAction: () => Promise.resolve(),
+	assertAdmin: () => Promise.resolve(),
+	assertCritical: () => Promise.resolve(),
+};
 
 let cachedAuth: { auth: Auth; client: unknown } | null = null;
 
@@ -324,6 +333,7 @@ export function createTestApp(options: TestAppOptions = {}) {
 			queue,
 			store,
 		}),
+		staffSignIn: options.staffSignIn ?? OPEN_STAFF_SIGN_IN,
 		store,
 		uploads: new UploadSlots(3),
 	};

@@ -1,6 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect } from "bun:test";
-import { createHmac } from "node:crypto";
-
 import {
 	type AccountAuthEvent,
 	type Auth,
@@ -26,6 +24,7 @@ import {
 import { requireUser } from "../src/services/session";
 import type { AppDeps, AppEnv } from "../src/types";
 import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";
+import { base32Decode, totp } from "./helpers/totp";
 
 let mongo: TestMongo | null = null;
 let auth: Auth;
@@ -181,33 +180,6 @@ async function signUp(client: Client, email: string, password: string) {
 	);
 	expect(result.status).toBe(200);
 	return result.body.user.id;
-}
-
-const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-const BASE32_PADDING = /[=]+$/;
-/** 2^31: dynamic truncation keeps 31 bits (RFC 4226 5.3). */
-const TRUNCATE_MODULUS = 2 ** 31;
-
-function base32Decode(input: string): Buffer {
-	let bits = "";
-	for (const char of input.replace(BASE32_PADDING, "").toUpperCase()) {
-		bits += BASE32.indexOf(char).toString(2).padStart(5, "0");
-	}
-	const bytes: number[] = [];
-	for (let i = 0; i + 8 <= bits.length; i += 8) {
-		bytes.push(Number.parseInt(bits.slice(i, i + 8), 2));
-	}
-	return Buffer.from(bytes);
-}
-
-/** RFC 6238 TOTP (SHA-1, 6 digits, 30 s). */
-function totp(secret: Buffer, now = Date.now()): string {
-	const counter = Buffer.alloc(8);
-	counter.writeBigUInt64BE(BigInt(Math.floor(now / 1000 / 30)));
-	const digest = createHmac("sha1", secret).update(counter).digest();
-	const offset = (digest.at(-1) ?? 0) % 16;
-	const code = (digest.readUInt32BE(offset) % TRUNCATE_MODULUS) % 1_000_000;
-	return String(code).padStart(6, "0");
 }
 
 describe("v6 U6 password reset", () => {

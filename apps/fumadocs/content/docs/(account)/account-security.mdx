@@ -265,6 +265,11 @@ spreadsheet never runs them as formulas.
 | `account.email_changed` | Your email address changed |
 | `account.passkey_added`, `account.passkey_renamed`, `account.passkey_deleted` | A passkey was added, renamed or deleted |
 | `account.deletion_requested`, `account.deletion_canceled` | [Account deletion](/docs/account#delete-your-account) was requested or canceled |
+| `account.identity_confirmed`, `account.identity_check_failed` | Operators only: you confirmed it's you, or a code or passkey was refused |
+| `account.recovery_codes_created` | Operators only: you created new recovery codes |
+| `account.two_step_reset` | Operators only: your authenticator, passkeys and recovery codes were reset |
+| `account.staff_two_step_reset` | Operators only: you reset another operator, with the reason you gave |
+| `account.critical_action` | Operators only: you started a change in the admin area |
 | `account.unpaid_cleared` | Operators only: you cleared the unpaid mark of an account, with the reason you gave |
 
 The same entries are included in your [data export](/docs/account#export-your-data).

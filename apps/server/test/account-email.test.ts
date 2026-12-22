@@ -75,6 +75,20 @@ describe("createAccountEmails", () => {
 		expect(sent[0]?.html).toContain(`href="${WEB_URL}/account/security"`);
 	});
 
+	test("a two-step change is told to the account's address", async () => {
+		const { emails, sent } = recording();
+		for (const change of ["enabled", "disabled", "codes", "reset"] as const) {
+			await emails.twoStepChanged({ change, changedAt: AT, user: USER });
+		}
+		expect(sent).toHaveLength(4);
+		expect(new Set(sent.map((mail) => mail.subject)).size).toBe(4);
+		for (const mail of sent) {
+			expect(mail.to).toBe(USER.email);
+			expect(mail.template).toBe("two-step-changed");
+			expect(mail.html).toContain(`href="${WEB_URL}/account/security"`);
+		}
+	});
+
 	test("a refused mail is an error, so the link waits for its notice", async () => {
 		const { emails } = recording(false);
 		await expect(

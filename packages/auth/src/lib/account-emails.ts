@@ -37,6 +37,15 @@ export interface AccountEmails {
 		changedAt: Date;
 		user: AccountEmailUser;
 	}) => Promise<void>;
+	/**
+	 * After two-step sign-in was turned on or off, new one-time codes were
+	 * made, or an admin's two-step sign-in was reset.
+	 */
+	twoStepChanged: (email: {
+		change: "codes" | "disabled" | "enabled" | "reset";
+		changedAt: Date;
+		user: AccountEmailUser;
+	}) => Promise<void>;
 }
 
 /** Verification row of a user's pending email change (at most one). */

@@ -10,6 +10,7 @@ import {
 } from "@alchemy/shared/client-errors";
 import { REQUEST_ID_HEADER } from "@alchemy/shared/tracing";
 
+import { confirmedAfter } from "./confirm-identity";
 import { recordApiFailure } from "./error-report";
 
 export const SERVER_URL =
@@ -92,7 +93,7 @@ export function apiRequestTarget(
 	};
 }
 
-export async function request<T>(
+async function send<T>(
 	method: string,
 	path: string,
 	body?: Json,
@@ -140,6 +141,30 @@ export async function request<T>(
 		return undefined as T;
 	}
 	return (await res.json()) as T;
+}
+
+/**
+ * One API call. A change an admin has to confirm first opens the "Confirm
+ * it's you" dialog and is sent once more after it (#119); reads never do.
+ */
+export async function request<T>(
+	method: string,
+	path: string,
+	body?: Json,
+	init?: RequestInit
+): Promise<T> {
+	try {
+		return await send<T>(method, path, body, init);
+	} catch (error) {
+		if (
+			method !== "GET" &&
+			error instanceof ApiRequestError &&
+			(await confirmedAfter(error))
+		) {
+			return await send<T>(method, path, body, init);
+		}
+		throw error;
+	}
 }
 
 export function queryString(

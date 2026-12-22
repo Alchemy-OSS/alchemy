@@ -9,6 +9,10 @@ export const queryKeys = {
 	accountDeletion: ["account", "deletion"] as const,
 	/** `GET /api/account/sessions` (v6 L8). */
 	accountSessions: ["account", "sessions"] as const,
+	/** `GET /api/auth/step-up/status` (#119); follows every account change. */
+	accountStaffStatus: ["account", "staff-status"] as const,
+	/** Everything under `/api/admin`. */
+	admin: ["admin"] as const,
 	adminFleet: ["admin", "fleet"] as const,
 	/** `GET /api/admin/price-watch`. */
 	adminPriceWatch: ["admin", "price-watch"] as const,
@@ -16,6 +20,8 @@ export const queryKeys = {
 	adminPriorityAccounts: ["admin", "priority-support"] as const,
 	/** `GET /api/admin/servers/options` (complimentary servers). */
 	adminServerOptions: ["admin", "server-options"] as const,
+	/** `GET /api/admin/staff` (#119). */
+	adminStaff: ["admin", "staff"] as const,
 	/** `GET /api/admin/unpaid-accounts` (#17). */
 	adminUnpaidAccounts: ["admin", "unpaid-accounts"] as const,
 	apiKeys: ["account", "api-keys"] as const,

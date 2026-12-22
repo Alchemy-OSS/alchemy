@@ -184,6 +184,47 @@ marks the account again, also when Polar reports the same failure late.
 Only a signed-in `ADMIN_EMAILS` operator can do this. API keys and `ADMIN_TOKEN`
 cannot.
 
+## How admins sign in
+
+Every operator in `ADMIN_EMAILS` needs an authenticator app or a passkey, which they set
+up on **Account → Security**. The API checks it on every `/api/admin/*` route.
+
+- **Operators from before the rule** get three days, counted from the first start of a
+  release that has it. They get an email and see the date on `/admin`. After it the admin
+  pages and routes stay closed until a method is set up.
+- **Operators added later** set up a method before their first visit.
+- **Each sign-in** proves the method once before the admin area opens.
+- **Changes** such as a fleet redeploy, a complimentary server or accepting prices ask
+  again, then not for 30 minutes in that session.
+- **Resetting another admin**, and changing your own authenticator, passkeys, recovery
+  codes or email address, ask every time.
+
+API keys that an operator made for complimentary servers and `ADMIN_TOKEN` keep working
+as before.
+
+Set up a second method, or keep the recovery codes in a password manager, so that one
+lost device does not lock you out.
+
+### An admin lost their device
+
+1. They use one of their recovery codes.
+2. Without codes, another admin opens **Admins** on `/admin`, chooses **Reset** and gives
+   a reason. That removes the authenticator, passkeys and recovery codes and signs the
+   person out everywhere. They sign in with their password and set up a new method.
+3. When there is no other admin, reset the account on the control plane server. Connect to
+   it with SSH and run the command with the environment of the running API:
+
+```bash
+cd /mnt/platform/current
+pid=$(pgrep -o -f 'bun run src/index.ts')
+mapfile -d '' -t api_env < "/proc/$pid/environ"
+env -i "${api_env[@]}" bun apps/server/src/cli/reset-admin-sign-in.ts \
+  you@example.com --reason "Lost phone, no other admin"
+```
+
+The command does the same as **Reset**, only for addresses in `ADMIN_EMAILS`. Every reset
+is mailed to the person and goes into their [audit log](/docs/account-security#audit-log).
+
 ## Image digests
 
 Every catalog game image is pinned by digest in

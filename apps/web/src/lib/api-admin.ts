@@ -15,6 +15,10 @@ import type {
 } from "@alchemy/shared/price-watch/dto";
 import type { PriorityAccountsResponse } from "@alchemy/shared/priority-support";
 import type {
+	ResetStaffInput,
+	StaffListDto,
+} from "@alchemy/shared/staff-sign-in";
+import type {
 	ClearUnpaidAccountInput,
 	ClearUnpaidAccountResponse,
 	UnpaidAccountsResponse,
@@ -70,6 +74,13 @@ export const adminApi = {
 		request<PriorityAccountsResponse>("GET", "/admin/priority-support"),
 	redeploy: (input: FleetRedeployInput) =>
 		request<FleetRolloutDto>("POST", "/admin/fleet/redeploy", input as Json),
+	/** Let an admin who lost their device back in (#119). Asks every time. */
+	resetStaff: (userId: string, input: ResetStaffInput) =>
+		request<{ ok: true }>(
+			"POST",
+			`/admin/staff/${enc(userId)}/reset-two-step`,
+			input as Json
+		),
 	resumeRollout: (rolloutId: string) =>
 		request<FleetRolloutDto>(
 			"POST",
@@ -81,6 +92,8 @@ export const adminApi = {
 	/** Providers, regions and sizes of complimentary servers (configured only). */
 	serverOptions: () =>
 		request<AdminServerOptions>("GET", "/admin/servers/options"),
+	/** The admins and how each signs in. */
+	staff: () => request<StaffListDto>("GET", "/admin/staff"),
 	/** Accounts that owe an invoice. */
 	unpaidAccounts: () =>
 		request<UnpaidAccountsResponse>("GET", "/admin/unpaid-accounts"),

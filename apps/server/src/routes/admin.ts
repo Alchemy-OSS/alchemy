@@ -28,6 +28,7 @@ import { isOperator } from "./account";
 import { mountAdoptedServers } from "./admin-adopted";
 import { mountPriceWatch } from "./admin-price-watch";
 import { keyCreatesServers, mountAdminServers } from "./admin-servers";
+import { mountStaff, staffGate } from "./admin-staff";
 import { mountUnpaidAccounts } from "./admin-unpaid";
 
 const log = createLogger("admin");
@@ -121,11 +122,14 @@ export function createAdminRoutes(deps: AppDeps) {
 	app.use("/servers/adopt", adoptersOnly);
 	app.use("/servers/:serverId/detach", adoptersOnly);
 	app.use("*", operatorsOnly(deps, notFound));
+	// #119: from here on the caller is an admin; how did they sign in?
+	app.use("*", staffGate(deps));
 	mountFleet(app, deps, (c) => c.var.user.email || c.var.user.id);
 	mountPlatform(app, deps, (c) => c.var.user.email || c.var.user.id);
 	mountAdminServers(app, deps);
 	mountAdoptedServers(app, deps);
 	mountUnpaidAccounts(app);
+	mountStaff(app, deps);
 	return app;
 }
 

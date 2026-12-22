@@ -67,6 +67,7 @@ import { NotAnOperator } from "./not-an-operator";
 import { PriorityAccountsCard } from "./priority-accounts-card";
 import { RedeployDialog } from "./redeploy-dialog";
 import { SAMPLE_FLEET } from "./skeleton-samples";
+import { StaffCard } from "./staff-card";
 import { UnpaidAccountsCard } from "./unpaid-accounts-card";
 
 const FLEET_POLL_MS = 30_000;
@@ -463,6 +464,7 @@ export function AdminView() {
 			)}
 			{isAdmin && PRIORITY_SUPPORT_RELEASED ? <PriorityAccountsCard /> : null}
 			{isAdmin ? <UnpaidAccountsCard /> : null}
+			{isAdmin ? <StaffCard /> : null}
 			{isAdmin ? (
 				<RedeployDialog onOpenChange={setRedeploying} open={redeploying} />
 			) : null}

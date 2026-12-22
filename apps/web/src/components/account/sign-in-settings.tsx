@@ -19,6 +19,7 @@ import { useCallback } from "react";
 
 import { SkeletonOf } from "@/components/skullet";
 import { authClient } from "@/lib/auth-client";
+import { withConfirm } from "@/lib/confirm-identity";
 import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 import { useAccount } from "@/lib/use-billing";
@@ -54,10 +55,9 @@ async function fetchSecurityOptions(): Promise<SecurityOptionsDto> {
 }
 
 async function requestEmailChange(input: ChangeEmailInput): Promise<void> {
-	const { error } = await authClient.$fetch(EMAIL_CHANGE_PATH, {
-		body: input,
-		method: "POST",
-	});
+	const { error } = await withConfirm(() =>
+		authClient.$fetch(EMAIL_CHANGE_PATH, { body: input, method: "POST" })
+	);
 	if (error) {
 		throw toSecurityError(error);
 	}

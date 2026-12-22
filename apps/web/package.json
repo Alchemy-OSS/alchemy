@@ -19,6 +19,7 @@
     "@polar-sh/better-auth": "catalog:",
     "@polar-sh/sdk": "catalog:",
     "@ramka/react": "0.1.1",
+    "@simplewebauthn/browser": "^13.3.0",
     "@swc/helpers": "^0.5.23",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "^5.104.5",

@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useSyncExternalStore } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { withConfirm } from "@/lib/confirm-identity";
 import { isUnsupportedRoute } from "@/lib/errors";
 import { queryKeys } from "@/lib/query-keys";
 
@@ -39,7 +40,9 @@ async function fetchPasskeys(): Promise<PasskeyItem[]> {
 }
 
 async function post(path: string, body: Record<string, string>): Promise<void> {
-	const { error } = await authClient.$fetch(path, { body, method: "POST" });
+	const { error } = await withConfirm(() =>
+		authClient.$fetch(path, { body, method: "POST" })
+	);
 	if (error) {
 		throw toPasskeyError(error);
 	}
@@ -61,13 +64,21 @@ export function usePasskeys() {
 		retry: (count, error) => !isUnsupportedRoute(error) && count < 2,
 	});
 	const refresh = useCallback(
-		() => queryClient.invalidateQueries({ queryKey: PASSKEYS_KEY }),
+		() =>
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: PASSKEYS_KEY }),
+				queryClient.invalidateQueries({
+					queryKey: queryKeys.accountStaffStatus,
+				}),
+			]),
 		[queryClient]
 	);
 	const onAdd = useCallback(
 		async (name: string, password: string | null) => {
 			await confirm(password);
-			const { error } = await authClient.passkey.addPasskey({ name });
+			const { error } = await withConfirm(() =>
+				authClient.passkey.addPasskey({ name })
+			);
 			if (error) {
 				throw toPasskeyError(error);
 			}

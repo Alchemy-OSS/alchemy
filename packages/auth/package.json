@@ -14,8 +14,10 @@
     "@better-auth/api-key": "1.7.10",
     "@better-auth/expo": "catalog:",
     "@better-auth/passkey": "catalog:",
+    "@better-auth/utils": "^0.5.0",
     "@polar-sh/better-auth": "catalog:",
     "@polar-sh/sdk": "catalog:",
+    "@simplewebauthn/server": "^13.3.1",
     "better-auth": "catalog:",
     "mongodb": "~7.9.1",
     "zod": "catalog:"

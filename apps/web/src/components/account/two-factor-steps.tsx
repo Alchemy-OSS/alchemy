@@ -20,6 +20,7 @@ import {
 } from "@/lib/account-security";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-form";
+import { withConfirm } from "@/lib/confirm-identity";
 import { qrSvg } from "@/lib/qr";
 
 import { DialogField, describedBy } from "./dialog-field";
@@ -86,9 +87,9 @@ export function PasswordStep({
 			setError(null);
 			try {
 				if (action === "enable") {
-					const { data, error: apiError } = await authClient.twoFactor.enable({
-						password,
-					});
+					const { data, error: apiError } = await withConfirm(() =>
+						authClient.twoFactor.enable({ password })
+					);
 					if (apiError || !data || !("totpURI" in data)) {
 						setError(authErrorMessage(apiError, "Wrong password"));
 						return;
@@ -99,9 +100,9 @@ export function PasswordStep({
 						totpURI: data.totpURI,
 					});
 				} else if (action === "disable") {
-					const { error: apiError } = await authClient.twoFactor.disable({
-						password,
-					});
+					const { error: apiError } = await withConfirm(() =>
+						authClient.twoFactor.disable({ password })
+					);
 					if (apiError) {
 						setError(authErrorMessage(apiError, "Wrong password"));
 						return;
@@ -109,8 +110,9 @@ export function PasswordStep({
 					toast.success("Two-factor authentication is off");
 					onDone({ step: "closed" });
 				} else {
-					const { data, error: apiError } =
-						await authClient.twoFactor.generateBackupCodes({ password });
+					const { data, error: apiError } = await withConfirm(() =>
+						authClient.twoFactor.generateBackupCodes({ password })
+					);
 					if (apiError || !data) {
 						setError(authErrorMessage(apiError, "Wrong password"));
 						return;
@@ -213,9 +215,9 @@ export function ScanStep({
 			setPending(true);
 			setError(null);
 			try {
-				const { error: apiError } = await authClient.twoFactor.verifyTotp({
-					code: parsed.code,
-				});
+				const { error: apiError } = await withConfirm(() =>
+					authClient.twoFactor.verifyTotp({ code: parsed.code })
+				);
 				if (apiError) {
 					setError(
 						authErrorMessage(

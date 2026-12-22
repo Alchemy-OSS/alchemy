@@ -20,7 +20,9 @@ const SIGN_IN_METHODS: Record<string, string> = {
 	backup_code: "with a backup code",
 	email_verification: "by verifying the email address",
 	otp: "with a one-time code",
+	passkey: "with a passkey",
 	password: "with a password",
+	recovery_code: "with a recovery code",
 	social: "with a social account",
 	totp: "with an authenticator code",
 };
@@ -67,6 +69,18 @@ export function accountEventMessage(
 			return "Passkey deleted";
 		case "account.passkey_renamed":
 			return "Passkey renamed";
+		case "account.identity_confirmed":
+			return `Confirmed it was you ${SIGN_IN_METHODS[String(metadata.method)] ?? "again"}`;
+		case "account.identity_check_failed":
+			return `Failed to confirm it was you ${SIGN_IN_METHODS[String(metadata.method)] ?? ""}`.trim();
+		case "account.recovery_codes_created":
+			return "New recovery codes created (the old ones stopped working)";
+		case "account.two_step_reset":
+			return `Two-step sign-in reset by an admin (all sessions signed out): ${String(metadata.reason ?? "")}`;
+		case "account.staff_two_step_reset":
+			return `Reset another admin's two-step sign-in: ${String(metadata.reason ?? "")}`;
+		case "account.critical_action":
+			return `Admin action: ${String(metadata.action ?? "")}`;
 		case "account.deletion_requested":
 			return "Account deletion requested";
 		case "account.deletion_canceled":

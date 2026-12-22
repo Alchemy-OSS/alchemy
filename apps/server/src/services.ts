@@ -53,6 +53,7 @@ import {
 } from "./services/paid-host-wiring";
 import { sendOpsEvent } from "./services/platform-watchdog";
 import { ServerStore } from "./services/server-store";
+import { createStaffSignIn } from "./services/staff-sign-in";
 import { valueCapacityFor } from "./services/value-capacity";
 import {
 	type AgentHookObservers,
@@ -160,6 +161,7 @@ export async function createServices(
 				await revokeCredentials?.(userId);
 			},
 			polarProducts: config.polarProducts,
+			staff: { adminEmails: config.adminEmails },
 			...(sendResetPassword ? { sendResetPassword } : {}),
 			...(sendVerificationEmail ? { sendVerificationEmail } : {}),
 			// A linked customer's events read as its Alchemy account's (#53).
@@ -282,6 +284,7 @@ export async function createServices(
 			steamUpdates: { bus, config, hub, store },
 			store,
 		}),
+		staffSignIn: createStaffSignIn(config),
 		store,
 		uploads: new UploadSlots(MAX_CONCURRENT_UPLOADS_PER_USER),
 		valueCapacity: valueCapacityFor(config),

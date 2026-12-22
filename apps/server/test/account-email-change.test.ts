@@ -43,6 +43,7 @@ let authWithoutMail: Auth;
 const mails: Mail[] = [];
 const events: AccountAuthEvent[] = [];
 let noticeFails = false;
+let lastIp = 0;
 
 function createTestAuth(withMail: boolean): Auth {
 	return createAuth(
@@ -71,6 +72,7 @@ function createTestAuth(withMail: boolean): Auth {
 							mails.push({ kind: "password", to: user.email });
 							return Promise.resolve();
 						},
+						twoStepChanged: () => Promise.resolve(),
 					}
 				: undefined,
 			nodeEnv: "test",
@@ -119,8 +121,6 @@ beforeEach(async () => {
 });
 
 const itMongo = mongoTest(() => mongo);
-
-let lastIp = 0;
 
 /** A browser: its own address (rate limits are per address) and cookies. */
 class Client {

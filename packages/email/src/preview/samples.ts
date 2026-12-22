@@ -26,6 +26,7 @@ import { renderSubscriptionCanceled } from "../templates/subscription-canceled";
 import { renderTrialEnded } from "../templates/trial-ended";
 import { renderTrialHoursLow } from "../templates/trial-hours-low";
 import { renderTwoFactorOtp } from "../templates/two-factor-otp";
+import { renderTwoStepChanged } from "../templates/two-step-changed";
 import { renderUnpaidServerWarning } from "../templates/unpaid-server-warning";
 import { renderVerifyEmail } from "../templates/verify-email";
 import { renderVerifyEmailOtp } from "../templates/verify-email-otp";
@@ -125,6 +126,19 @@ export const EMAIL_SAMPLES: readonly EmailSample[] = [
 		render: (brand) =>
 			renderPasswordChanged({
 				brand,
+				changedAt: AT,
+				name: NAME,
+				securityUrl: SECURITY,
+			}),
+	},
+	{
+		actionUrl: SECURITY,
+		expects: ["6 December 2026"],
+		name: "two-step-changed",
+		render: (brand) =>
+			renderTwoStepChanged({
+				brand,
+				change: "enabled",
 				changedAt: AT,
 				name: NAME,
 				securityUrl: SECURITY,

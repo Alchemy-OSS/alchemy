@@ -14,7 +14,8 @@ import {
 	WsTicketInputSchema,
 } from "@alchemy/shared/api-keys";
 import { AcceptTermsInputSchema } from "@alchemy/shared/legal";
-import { Hono } from "hono";
+import { isStaffUser } from "@alchemy/shared/staff-sign-in";
+import { type Context, Hono } from "hono";
 
 import { forbidden, tooManyRequests, unauthorized } from "../lib/errors";
 import { lookupSession } from "../lib/request-session";
@@ -52,10 +53,10 @@ export function isOperator(
 	config: Pick<AppDeps["config"], "adminEmails">,
 	user: Pick<SessionUser, "email" | "emailVerified">
 ): boolean {
-	return (
-		Boolean(user.emailVerified) &&
-		config.adminEmails.has((user.email ?? "").trim().toLowerCase())
-	);
+	return isStaffUser(config.adminEmails, {
+		email: (user.email ?? "").trim(),
+		emailVerified: Boolean(user.emailVerified),
+	});
 }
 
 /**
@@ -150,20 +151,27 @@ export function createAccountRoutes(deps: AppDeps) {
 		c.json({ keys: await apiKeys.list(c.var.user.id) })
 	);
 
-	const assertMayGiveScope = (
-		user: SessionUser,
+	const assertMayGiveScope = async (
+		c: Context<AppEnv>,
 		scope: ApiKeyScope | undefined
 	) => {
-		if (scope && apiKeyScopeNeedsOperator(scope) && !isOperator(config, user)) {
+		if (!(scope && apiKeyScopeNeedsOperator(scope))) {
+			return;
+		}
+		if (!isOperator(config, c.var.user)) {
 			throw forbidden(
 				"Only Alchemy admins can make a key that creates servers"
 			);
 		}
+		await deps.staffSignIn.assertCritical(
+			c.var,
+			`${c.req.method} ${c.req.path}`
+		);
 	};
 
 	app.post("/api/account/api-keys", async (c) => {
 		const input = await readJson(c, CreateApiKeyInputSchema);
-		assertMayGiveScope(c.var.user, input.scope);
+		await assertMayGiveScope(c, input.scope);
 		const created = await apiKeys.create(c.var.user.id, input);
 		await logAccountEvent(c.var.user.id, "account.api_key_created", {
 			keyId: created.apiKey.id,
@@ -175,7 +183,7 @@ export function createAccountRoutes(deps: AppDeps) {
 	app.patch("/api/account/api-keys/:keyId", async (c) => {
 		const keyId = c.req.param("keyId");
 		const input = await readJson(c, UpdateApiKeyInputSchema);
-		assertMayGiveScope(c.var.user, input.scope);
+		await assertMayGiveScope(c, input.scope);
 		const updated = await apiKeys.update(
 			c.var.user.id,
 			KEY_ID.test(keyId) ? keyId : "",

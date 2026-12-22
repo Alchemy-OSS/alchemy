@@ -10,6 +10,10 @@ import { PrioritySupportAddon } from "@alchemy/db/models/priority-support-addon.
 import { ServerInvite } from "@alchemy/db/models/server-invite.model";
 import { ServerMember } from "@alchemy/db/models/server-member.model";
 import { SftpCredential } from "@alchemy/db/models/sftp-credential.model";
+import {
+	StaffCodes,
+	StaffProof,
+} from "@alchemy/db/models/staff-sign-in.model";
 import { TrialAccount } from "@alchemy/db/models/trial-account.model";
 import { TrialClaim } from "@alchemy/db/models/trial-claim.model";
 import { UsageMinimum } from "@alchemy/db/models/usage-minimum.model";
@@ -188,6 +192,8 @@ export async function purgeAccount(
 			db.collection("account").deleteMany({ userId: id }),
 			db.collection("passkey").deleteMany({ userId: id }),
 			db.collection("twoFactor").deleteMany({ userId: id }),
+			StaffCodes.deleteOne({ _id: userId }).exec(),
+			StaffProof.deleteMany({ userId }).exec(),
 			db.collection("apikey").deleteMany({ userId }),
 			db.collection("apikey").deleteMany({ referenceId: userId }),
 			db.collection("user").deleteOne({ _id: id }),

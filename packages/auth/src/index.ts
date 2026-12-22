@@ -22,7 +22,6 @@ import {
 	API_KEY_RATE_LIMIT_WINDOW_MS,
 	API_KEY_START_CHARS,
 } from "@alchemy/shared/api-keys";
-import { LEGAL_VERSION, SignUpConsentSchema } from "@alchemy/shared/legal";
 import { apiKey } from "@better-auth/api-key";
 import { expo } from "@better-auth/expo";
 import {
@@ -45,6 +44,11 @@ import {
 	accountEmailsPlugin,
 	afterPasswordChange,
 } from "./lib/account-emails";
+import {
+	consentHook,
+	consentRecord,
+	USER_CONSENT_FIELDS,
+} from "./lib/consent";
 import { emailChangePlugin } from "./lib/email-change";
 import { passkeyPlugins } from "./lib/passkeys";
 import {
@@ -57,6 +61,7 @@ import {
 	keepOwnedExternalIds,
 	type PolarServer,
 } from "./lib/payments";
+import { stepUpPlugin } from "./lib/step-up";
 import {
 	type CredentialResetContext,
 	emailVerificationConfig,
@@ -68,6 +73,13 @@ import {
 	type VerificationEmail,
 } from "./lib/verification";
 
+export {
+	CONSENT_REQUIRED_CODE,
+	consentRecord,
+	SIGN_UP_EMAIL_PATH,
+	signUpConsentProblem,
+	USER_CONSENT_FIELDS,
+} from "./lib/consent";
 export type { PasswordResetEmail } from "./lib/password-reset";
 export type { VerificationEmail } from "./lib/verification";
 
@@ -200,87 +212,13 @@ export interface CreateAuthOptions {
 	 * still require a verified address).
 	 */
 	sendVerificationEmail?: (email: VerificationEmail) => Promise<void>;
+	/**
+	 * Admin sign-in (#119): the accounts of ADMIN_EMAILS (lower case) prove an
+	 * authenticator or a passkey. Without it no account is an admin.
+	 */
+	staff?: { adminEmails: ReadonlySet<string> };
 	/** Webhook handlers (used only when `POLAR_WEBHOOK_SECRET` is set). */
 	webhooks?: PolarWebhookHandlers;
-}
-
-/** Better Auth sign-up path that needs legal consent (v5 B6). */
-export const SIGN_UP_EMAIL_PATH = "/sign-up/email";
-
-/** Error code of a sign-up without (current) consent (v5 B6). */
-export const CONSENT_REQUIRED_CODE = "consent_required";
-
-/**
- * v5 B6: `user` fields stored by Better Auth. Neither is client input
- * (`/update-user` refuses both with FIELD_NOT_ALLOWED): an email sign-up
- * that passed the consent hook gets the current `LEGAL_VERSION` and a
- * server timestamp; afterwards only `POST /api/account/consent` writes them.
- */
-export const USER_CONSENT_FIELDS = {
-	termsAcceptedAt: { input: false, required: false, type: "date" },
-	termsVersion: { input: false, required: false, type: "string" },
-} as const;
-
-/**
- * v5 B6: why a sign-up body lacks valid consent, or null when it may
- * proceed (`acceptTerms: true` with the current `LEGAL_VERSION`).
- */
-export function signUpConsentProblem(body: unknown): string | null {
-	const parsed = SignUpConsentSchema.safeParse(body);
-	if (!parsed.success) {
-		return "Accept the Terms of Service, Privacy Policy and Acceptable Use Policy to create an account";
-	}
-	if (parsed.data.termsVersion !== LEGAL_VERSION) {
-		return "The terms changed; reload the page and accept the current version";
-	}
-	return null;
-}
-
-/** v5 B6: the sign-up hook (refuses email sign-ups without consent). */
-function consentHook(required: boolean) {
-	return createAuthMiddleware((ctx) => {
-		type Result = { context: typeof ctx } | undefined;
-		if (ctx.path !== SIGN_UP_EMAIL_PATH) {
-			return Promise.resolve<Result>(undefined);
-		}
-		const problem = required ? signUpConsentProblem(ctx.body) : null;
-		if (problem) {
-			return Promise.reject(
-				new APIError("BAD_REQUEST", {
-					code: CONSENT_REQUIRED_CODE,
-					message: problem,
-					version: LEGAL_VERSION,
-				})
-			);
-		}
-		// Neither is user input (`termsVersion` is server-set, see
-		// `consentRecord`). Better Auth merges a hook's context over the
-		// original with defu, so an omitted key would come back: blank them
-		// instead (an empty `termsVersion` is ignored, not FIELD_NOT_ALLOWED).
-		const body = {
-			...(ctx.body as Record<string, unknown> | undefined),
-			acceptTerms: false,
-			termsVersion: "",
-		};
-		return Promise.resolve<Result>({ context: { ...ctx, body } });
-	});
-}
-
-/**
- * v5 B6: the consent fields a new user is created with. Only an email
- * sign-up that the consent hook let through (which required the current
- * version) records consent; OAuth sign-ups, or any sign-up with the hook
- * off, store none and must use `POST /api/account/consent`.
- */
-export function consentRecord(
-	path: string | undefined,
-	requireTermsConsent: boolean,
-	now: Date = new Date()
-): { termsAcceptedAt: Date | null; termsVersion: string | null } {
-	const consented = requireTermsConsent && path === SIGN_UP_EMAIL_PATH;
-	return consented
-		? { termsAcceptedAt: now, termsVersion: LEGAL_VERSION }
-		: { termsAcceptedAt: null, termsVersion: null };
 }
 
 /**
@@ -298,6 +236,8 @@ export function consentRecord(
  * - `/delete-user*` is off in Better Auth already; account deletion has its
  *   own flow (server teardown, subscription, 30 day purge) and must never
  *   get this shortcut through a later option change.
+ * - `/two-factor/get-totp-uri` shows the authenticator secret again after
+ *   setup, which would copy the second factor.
  */
 export const DISABLED_AUTH_PATHS = [
 	"/list-sessions",
@@ -307,6 +247,7 @@ export const DISABLED_AUTH_PATHS = [
 	"/update-user",
 	"/delete-user",
 	"/delete-user/callback",
+	"/two-factor/get-totp-uri",
 ] as const;
 
 /** Session cookie cache (v3 H14): sessions are re-read from Mongo every 5 min. */
@@ -787,6 +728,17 @@ export function createAuth(
 				webOrigin: env.CORS_ORIGIN,
 			}),
 			...passkeyPlugins({
+				emails: accountEmails,
+				onEvent: (event, headers) =>
+					emitAccountEvent(onAccountEvent, {
+						...event,
+						...requestOrigin(headers),
+					}),
+				webOrigin: env.CORS_ORIGIN,
+			}),
+			// After twoFactor and the passkeys: it reads what they decided.
+			stepUpPlugin({
+				adminEmails: options.staff?.adminEmails ?? new Set(),
 				emails: accountEmails,
 				onEvent: (event, headers) =>
 					emitAccountEvent(onAccountEvent, {

@@ -183,6 +183,7 @@ describe("content", () => {
 			"resetPassword",
 			"signInOtp",
 			"twoFactorOtp",
+			"twoStepChanged",
 			"verifyEmail",
 			"verifyEmailOtp",
 		]);

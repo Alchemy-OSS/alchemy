@@ -56,6 +56,8 @@ import "./models/pending-revoke.model";
 // #64: webhook deliveries de-duplicated by event id.
 import "./models/webhook-event.model";
 import "./models/ws-ticket.model";
+// #119: how admins sign in.
+import "./models/staff-sign-in.model";
 // Renown cross-promo click counters.
 import "./models/xpromo-click.model";
 import {

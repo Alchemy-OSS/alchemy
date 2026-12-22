@@ -4,6 +4,7 @@ import { renderEmailChangeNotice } from "@alchemy/email/templates/email-change-n
 import { renderEmailChangeVerify } from "@alchemy/email/templates/email-change-verify";
 import { renderPasskeyChanged } from "@alchemy/email/templates/passkey-changed";
 import { renderPasswordChanged } from "@alchemy/email/templates/password-changed";
+import { renderTwoStepChanged } from "@alchemy/email/templates/two-step-changed";
 import { ACCOUNT_SECURITY_PATH } from "@alchemy/shared/account-security";
 
 import { addressed, type EmailTransport, emailBrand } from "./email";
@@ -64,6 +65,17 @@ export function createAccountEmails(
 			send(
 				await renderPasswordChanged({
 					brand: emailBrand(undefined, webUrl),
+					changedAt,
+					name: user.name,
+					securityUrl,
+				}),
+				user.email
+			),
+		twoStepChanged: async ({ change, changedAt, user }) =>
+			send(
+				await renderTwoStepChanged({
+					brand: emailBrand(undefined, webUrl),
+					change,
 					changedAt,
 					name: user.name,
 					securityUrl,
