@@ -46,6 +46,92 @@ function WayButton({
 	);
 }
 
+/** The call that confirms with `way`, or what is wrong with the code. */
+function confirmCall(
+	way: Way,
+	code: string,
+	action: string | null
+): { call: () => Promise<void> } | { problem: string } {
+	if (way === "passkey") {
+		return { call: () => confirmWithPasskey(action) };
+	}
+	const parsed = parseTwoFactorCode(way === "totp" ? "totp" : "backup", code);
+	if (parsed.ok) {
+		return { call: () => confirmWithCode(way, parsed.code, action) };
+	}
+	return {
+		problem:
+			way === "totp" ? parsed.error : "Enter one of your recovery codes",
+	};
+}
+
+function PasskeyStep({ error }: { error: string | null }) {
+	return (
+		<div className="grid gap-2">
+			<p className="text-muted-foreground text-sm">
+				Your browser asks for your fingerprint, face, PIN or security key.
+			</p>
+			{error ? (
+				<p className="text-destructive text-xs" role="alert">
+					{error}
+				</p>
+			) : null}
+		</div>
+	);
+}
+
+function CodeStep({
+	code,
+	error,
+	onChange,
+	way,
+}: {
+	code: string;
+	error: string | null;
+	onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+	way: "recovery" | "totp";
+}) {
+	const id = useId();
+	const totp = way === "totp";
+	return (
+		<DialogField
+			error={error}
+			hint={
+				totp
+					? "The 6-digit code your authenticator app shows now."
+					: "One of the codes you saved. Each works once."
+			}
+			id={id}
+			label={totp ? "Authentication code" : "Recovery code"}
+		>
+			<Input
+				aria-describedby={describedBy(id, error, true)}
+				aria-invalid={error ? true : undefined}
+				autoComplete={totp ? "one-time-code" : "off"}
+				autoFocus
+				id={id}
+				inputMode={totp ? "numeric" : "text"}
+				onChange={onChange}
+				spellCheck={false}
+				value={code}
+			/>
+		</DialogField>
+	);
+}
+
+/** Every way this person can confirm with here, the easiest first. */
+function waysOf(methods: StaffMethods, passkeysSupported: boolean): Way[] {
+	const ways: Way[] = [];
+	if (methods.passkey && passkeysSupported) {
+		ways.push("passkey");
+	}
+	if (methods.authenticator) {
+		ways.push("totp");
+	}
+	ways.push("recovery");
+	return ways;
+}
+
 /**
  * Prove in this session that it is you: a passkey, a code of the
  * authenticator app, or a recovery code. In the confirm dialog, and on the
@@ -63,22 +149,15 @@ export function ConfirmIdentityForm({
 	onCancel?: () => void;
 	onConfirmed: () => void;
 }) {
-	const id = useId();
 	const queryClient = useQueryClient();
 	const supported = usePasskeysSupported();
 	const [picked, setPicked] = useState<Way | null>(null);
 	const [code, setCode] = useState("");
 	const { error, pending, reset, run, setError } = useAsyncAction();
 
-	const ways: Way[] = [];
-	if (methods.passkey && supported) {
-		ways.push("passkey");
-	}
-	if (methods.authenticator) {
-		ways.push("totp");
-	}
-	ways.push("recovery");
-	const way = picked && ways.includes(picked) ? picked : ways[0];
+	const ways = waysOf(methods, supported);
+	const way =
+		picked && ways.includes(picked) ? picked : (ways[0] ?? "recovery");
 
 	const pick = useCallback(
 		(next: Way) => {
@@ -97,22 +176,12 @@ export function ConfirmIdentityForm({
 			event.preventDefault();
 			// Portals bubble through React: never submit a form around this one.
 			event.stopPropagation();
-			let confirm = () => confirmWithPasskey(action);
-			if (way !== "passkey") {
-				const kind = way === "totp" ? "totp" : "recovery";
-				const parsed = parseTwoFactorCode(
-					kind === "totp" ? "totp" : "backup",
-					code
-				);
-				if (!parsed.ok) {
-					setError(
-						kind === "totp" ? parsed.error : "Enter one of your recovery codes"
-					);
-					return;
-				}
-				confirm = () => confirmWithCode(kind, parsed.code, action);
+			const confirm = confirmCall(way, code, action);
+			if ("problem" in confirm) {
+				setError(confirm.problem);
+				return;
 			}
-			if (await run(confirm)) {
+			if (await run(confirm.call)) {
 				queryClient.invalidateQueries({
 					queryKey: queryKeys.accountStaffStatus,
 				});
@@ -125,40 +194,15 @@ export function ConfirmIdentityForm({
 	return (
 		<form className="grid gap-4" noValidate onSubmit={onSubmit}>
 			{way === "passkey" ? (
-				<div className="grid gap-2">
-					<p className="text-muted-foreground text-sm">
-						Your browser asks for your fingerprint, face, PIN or security key.
-					</p>
-					{error ? (
-						<p className="text-destructive text-xs" role="alert">
-							{error}
-						</p>
-					) : null}
-				</div>
+				<PasskeyStep error={error} />
 			) : (
-				<DialogField
+				<CodeStep
+					code={code}
 					error={error}
-					hint={
-						way === "totp"
-							? "The 6-digit code your authenticator app shows now."
-							: "One of the codes you saved. Each works once."
-					}
-					id={id}
-					label={way === "totp" ? "Authentication code" : "Recovery code"}
-				>
-					<Input
-						aria-describedby={describedBy(id, error, true)}
-						aria-invalid={error ? true : undefined}
-						autoComplete={way === "totp" ? "one-time-code" : "off"}
-						autoFocus
-						id={id}
-						inputMode={way === "totp" ? "numeric" : "text"}
-						key={way}
-						onChange={onChange}
-						spellCheck={false}
-						value={code}
-					/>
-				</DialogField>
+					key={way}
+					onChange={onChange}
+					way={way}
+				/>
 			)}
 			<div className="flex flex-wrap gap-x-4 gap-y-1">
 				{ways

@@ -16,8 +16,8 @@ import {
 	isStaffUser,
 	STAFF_ACTIONS,
 	STAFF_ERROR_CODES,
-	type StaffMethods,
 	STEP_UP_ERROR_CODES,
+	type StaffMethods,
 } from "@alchemy/shared/staff-sign-in";
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import {
@@ -101,10 +101,26 @@ async function personChecking(
 		: null;
 }
 
+type TwoStepChange = "codes" | "disabled" | "enabled";
+
+/** What a finished request of a signed-in person did to their two-step. */
+function twoStepChange(
+	path: string,
+	sessionReplaced: boolean
+): TwoStepChange | null {
+	if (path === VERIFY_TOTP_PATH && sessionReplaced) {
+		return "enabled";
+	}
+	if (path === DISABLE_TWO_FACTOR_PATH) {
+		return "disabled";
+	}
+	return path === NEW_BACKUP_CODES_PATH ? "codes" : null;
+}
+
 /** Tell the person that a way to confirm it's them changed. */
 export function mailTwoStepChange(
 	emails: AccountEmails | undefined,
-	change: "codes" | "disabled" | "enabled",
+	change: TwoStepChange,
 	user: Pick<PersonRow, "email" | "name">
 ): void {
 	if (!emails) {
@@ -179,6 +195,33 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 		}
 	});
 
+	/** Uses up the confirmation of a finished change to an admin's own ways in. */
+	const finishOwnChange = async (
+		ctx: GenericEndpointContext,
+		who: { sessionId: string; userId: string }
+	) => {
+		const { path } = ctx;
+		const action =
+			path === VERIFY_TOTP_PATH
+				? STAFF_ACTIONS.enableTwoFactor
+				: ACTION_OF_PATH[path];
+		if (action && !UNFINISHED_PATHS.has(path)) {
+			await takeActionConfirmation(who, action);
+		}
+		if (path !== PASSKEY_PATHS.verifyRegistration) {
+			return;
+		}
+		const count = await ctx.context.adapter.count({
+			model: "passkey",
+			where: [{ field: "userId", value: who.userId }],
+		});
+		const { authenticator } = await staffMethods(who.userId);
+		await (count === 1 && !authenticator
+			? // The first method: its recovery codes come right after.
+				confirmSession(who, STAFF_ACTIONS.newRecoveryCodes)
+			: proveSession(who));
+	};
+
 	/** What a finished request proved, used up and changed. */
 	const afterChange = createAuthMiddleware(async (ctx) => {
 		const { newSession, returned, session: previous } = ctx.context;
@@ -186,14 +229,9 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 			return;
 		}
 		const { path } = ctx;
-		if (previous && path === VERIFY_TOTP_PATH && newSession) {
-			mailTwoStepChange(emails, "enabled", previous.user);
-		}
-		if (previous && path === DISABLE_TWO_FACTOR_PATH) {
-			mailTwoStepChange(emails, "disabled", previous.user);
-		}
-		if (previous && path === NEW_BACKUP_CODES_PATH) {
-			mailTwoStepChange(emails, "codes", previous.user);
+		const change = twoStepChange(path, Boolean(newSession));
+		if (previous && change) {
+			mailTwoStepChange(emails, change, previous.user);
 		}
 		const user = newSession?.user ?? previous?.user;
 		if (!(user && isStaffUser(adminEmails, user))) {
@@ -205,27 +243,11 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 				userId: user.id,
 			});
 		}
-		if (!previous) {
-			return;
-		}
-		const who = { sessionId: previous.session.id, userId: user.id };
-		const action =
-			path === VERIFY_TOTP_PATH
-				? STAFF_ACTIONS.enableTwoFactor
-				: ACTION_OF_PATH[path];
-		if (action && !UNFINISHED_PATHS.has(path)) {
-			await takeActionConfirmation(who, action);
-		}
-		if (path === PASSKEY_PATHS.verifyRegistration) {
-			const count = await ctx.context.adapter.count({
-				model: "passkey",
-				where: [{ field: "userId", value: user.id }],
+		if (previous) {
+			await finishOwnChange(ctx, {
+				sessionId: previous.session.id,
+				userId: user.id,
 			});
-			const { authenticator } = await staffMethods(user.id);
-			await (count === 1 && !authenticator
-				? // The first method: its recovery codes come right after.
-					confirmSession(who, STAFF_ACTIONS.newRecoveryCodes)
-				: proveSession(who));
 		}
 	});
 

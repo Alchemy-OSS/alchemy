@@ -19,7 +19,10 @@ import {
 } from "@alchemy/shared/staff-sign-in";
 import mongoose from "mongoose";
 
-import { parseResetArgs, resetAdminSignIn } from "../src/cli/reset-admin-sign-in";
+import {
+	parseResetArgs,
+	resetAdminSignIn,
+} from "../src/cli/reset-admin-sign-in";
 import type { EmailMessage } from "../src/lib/email";
 import { announceStaffSignIn } from "../src/services/staff-notice";
 import { createStaffSignIn } from "../src/services/staff-sign-in";
@@ -131,11 +134,7 @@ describe("the admin area", () => {
 		const minutesAgo = (minutes: number) =>
 			new Date(Date.now() - minutes * MINUTE);
 
-		await confirmSession(
-			ada,
-			undefined,
-			minutesAgo(STAFF_CONFIRM_MINUTES - 1)
-		);
+		await confirmSession(ada, undefined, minutesAgo(STAFF_CONFIRM_MINUTES - 1));
 		expect((await change()).code).not.toBe(STAFF_ERROR_CODES.confirmRequired);
 		expect((await change()).status).not.toBe(403);
 		const logged = await ActivityLog.findOne({
@@ -144,11 +143,7 @@ describe("the admin area", () => {
 		}).lean();
 		expect(logged?.metadata?.action).toBe(CHANGE.join(" "));
 
-		await confirmSession(
-			ada,
-			undefined,
-			minutesAgo(STAFF_CONFIRM_MINUTES + 1)
-		);
+		await confirmSession(ada, undefined, minutesAgo(STAFF_CONFIRM_MINUTES + 1));
 		expect((await change()).code).toBe(STAFF_ERROR_CODES.confirmRequired);
 		// Reading goes on.
 		expect((await send(ada.user, ada.sessionId, READ)).status).toBe(200);
@@ -277,7 +272,11 @@ describe("a lost device", () => {
 			(await send(ada.user, ada.sessionId, READ)).json
 		);
 		expect(list.members).toMatchObject([
-			{ email: "ada@example.test", methods: { authenticator: true }, you: true },
+			{
+				email: "ada@example.test",
+				methods: { authenticator: true },
+				you: true,
+			},
 			{
 				email: "bo@example.test",
 				methods: { authenticator: false, passkey: false },
@@ -302,12 +301,7 @@ describe("a lost device", () => {
 		const own = await send(ada.user, ada.sessionId, reset(ada.userId), reason);
 		expect(own.status).toBe(409);
 		const player = await createUser("player");
-		const other = await send(
-			ada.user,
-			ada.sessionId,
-			reset(player.id),
-			reason
-		);
+		const other = await send(ada.user, ada.sessionId, reset(player.id), reason);
 		expect(other.status).toBe(404);
 	});
 

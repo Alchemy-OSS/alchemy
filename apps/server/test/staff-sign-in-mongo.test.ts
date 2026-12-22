@@ -20,10 +20,10 @@ import {
 	STAFF_ACTIONS,
 	STAFF_ERROR_CODES,
 	STAFF_RECOVERY_CODE_COUNT,
-	StaffStatusDtoSchema,
 	STEP_UP_ATTEMPTS,
 	STEP_UP_ERROR_CODES,
 	STEP_UP_PATHS,
+	StaffStatusDtoSchema,
 } from "@alchemy/shared/staff-sign-in";
 import mongoose from "mongoose";
 
@@ -239,9 +239,9 @@ async function authenticatorAdmin() {
 		new URL(totpURI).searchParams.get("secret") ?? ""
 	);
 	const code = totp(secret);
-	expect(
-		(await client.call("/two-factor/verify-totp", { code })).status
-	).toBe(200);
+	expect((await client.call("/two-factor/verify-totp", { code })).status).toBe(
+		200
+	);
 	/** A code as if the used ones were from long ago. */
 	const nextCode = async () => {
 		await StaffUsedCode.deleteMany({});
@@ -450,7 +450,8 @@ describe("admin sign-in", () => {
 
 	itMongo("turning the authenticator off asks and is mailed", async () => {
 		const { client, nextCode } = await authenticatorAdmin();
-		const off = () => client.call("/two-factor/disable", { password: PASSWORD });
+		const off = () =>
+			client.call("/two-factor/disable", { password: PASSWORD });
 		expect((await off()).code).toBe(STAFF_ERROR_CODES.confirmRequired);
 		await client.call(STEP_UP_PATHS.totp, {
 			action: STAFF_ACTIONS.disableTwoFactor,

@@ -4,8 +4,8 @@ import {
 	STAFF_CONFIRM_MINUTES,
 	STAFF_NOTICE_DAYS,
 	STAFF_RECOVERY_CODE_COUNT,
-	type StaffMethods,
 	STEP_UP_ATTEMPTS,
+	type StaffMethods,
 } from "@alchemy/shared/staff-sign-in";
 import mongoose, { type Types } from "mongoose";
 
@@ -139,8 +139,7 @@ export async function sessionProof(
 	const confirmed = row?.confirmedAt?.getTime() ?? 0;
 	return {
 		proven: row !== null,
-		recent:
-			confirmed > now.getTime() - STAFF_CONFIRM_MINUTES * MINUTE_MS,
+		recent: confirmed > now.getTime() - STAFF_CONFIRM_MINUTES * MINUTE_MS,
 	};
 }
 
@@ -277,7 +276,9 @@ export async function replaceRecoveryCodes(userId: string): Promise<string[]> {
 	);
 	await StaffCodes.updateOne(
 		{ _id: userId },
-		{ $set: { codeHashes: codes.map((code) => hashRecoveryCode(userId, code)) } },
+		{
+			$set: { codeHashes: codes.map((code) => hashRecoveryCode(userId, code)) },
+		},
 		{ upsert: true }
 	).exec();
 	return codes;

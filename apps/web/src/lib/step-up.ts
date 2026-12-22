@@ -1,8 +1,8 @@
 import {
 	RecoveryCodesDtoSchema,
+	STEP_UP_PATHS,
 	type StaffStatusDto,
 	StaffStatusDtoSchema,
-	STEP_UP_PATHS,
 } from "@alchemy/shared/staff-sign-in";
 import { startAuthentication } from "@simplewebauthn/browser";
 import { useQuery } from "@tanstack/react-query";

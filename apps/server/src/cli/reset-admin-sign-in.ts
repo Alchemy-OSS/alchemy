@@ -32,8 +32,7 @@ export function parseResetArgs(argv: readonly string[]): ResetArgs | null {
 		reason: flag === -1 ? "" : argv[flag + 1],
 	});
 	const email = argv.find(
-		(value, index) =>
-			value.includes("@") && (flag === -1 || index !== flag + 1)
+		(value, index) => value.includes("@") && (flag === -1 || index !== flag + 1)
 	);
 	return email && input.success ? { email, reason: input.data.reason } : null;
 }
@@ -45,9 +44,7 @@ export async function resetAdminSignIn(
 ): Promise<string> {
 	const target = await staffByEmail(deps.config.adminEmails, email);
 	if (!target) {
-		throw new Error(
-			"No verified account with that address is in ADMIN_EMAILS"
-		);
+		throw new Error("No verified account with that address is in ADMIN_EMAILS");
 	}
 	await resetStaffMember(
 		{ ...deps, bus: null },

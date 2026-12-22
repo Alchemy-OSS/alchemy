@@ -5,7 +5,7 @@ import {
 	SIGN_UP_EMAIL_PATH,
 	signUpConsentProblem,
 	USER_CONSENT_FIELDS,
-} from "@alchemy/auth";
+} from "@alchemy/auth/lib/consent";
 import type { GameServerDto } from "@alchemy/shared/api";
 import { HetznerServerTypesResponseSchema } from "@alchemy/shared/availability";
 import { LEGAL_VERSION } from "@alchemy/shared/legal";

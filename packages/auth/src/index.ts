@@ -44,11 +44,7 @@ import {
 	accountEmailsPlugin,
 	afterPasswordChange,
 } from "./lib/account-emails";
-import {
-	consentHook,
-	consentRecord,
-	USER_CONSENT_FIELDS,
-} from "./lib/consent";
+import { consentHook, consentRecord, USER_CONSENT_FIELDS } from "./lib/consent";
 import { emailChangePlugin } from "./lib/email-change";
 import { passkeyPlugins } from "./lib/passkeys";
 import {
@@ -73,13 +69,6 @@ import {
 	type VerificationEmail,
 } from "./lib/verification";
 
-export {
-	CONSENT_REQUIRED_CODE,
-	consentRecord,
-	SIGN_UP_EMAIL_PATH,
-	signUpConsentProblem,
-	USER_CONSENT_FIELDS,
-} from "./lib/consent";
 export type { PasswordResetEmail } from "./lib/password-reset";
 export type { VerificationEmail } from "./lib/verification";
 

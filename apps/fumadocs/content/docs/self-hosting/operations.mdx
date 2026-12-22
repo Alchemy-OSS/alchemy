@@ -219,7 +219,7 @@ cd /mnt/platform/current
 pid=$(pgrep -o -f 'bun run src/index.ts')
 mapfile -d '' -t api_env < "/proc/$pid/environ"
 env -i "${api_env[@]}" bun apps/server/src/cli/reset-admin-sign-in.ts \
-  you@example.com --reason "Lost phone, no other admin"
+  you@your-domain.tld --reason "Lost phone, no other admin"
 ```
 
 The command does the same as **Reset**, only for addresses in `ADMIN_EMAILS`. Every reset

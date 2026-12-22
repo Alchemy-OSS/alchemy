@@ -51,12 +51,12 @@ export function subscribeConfirmPrompt(listener: () => void): () => void {
 export async function askToConfirm(
 	details: ConfirmRequiredDetails
 ): Promise<boolean> {
-	while (current) {
-		if (current.details.action === details.action) {
-			return await answer;
-		}
+	while (current && current.details.action !== details.action) {
 		// biome-ignore lint/performance/noAwaitInLoops: one question at a time
 		await answer;
+	}
+	if (current) {
+		return await answer;
 	}
 	if (listeners.size === 0) {
 		return false;
@@ -78,27 +78,29 @@ export async function askToConfirm(
 
 /** What to confirm when `error` is that refusal, else null. */
 export function confirmDetailsOf(
-	error: { code?: unknown; details?: unknown } | null | undefined
+	error: unknown
 ): ConfirmRequiredDetails | null {
-	if (error?.code !== STAFF_ERROR_CODES.confirmRequired) {
+	const { code, details } = (error ?? {}) as {
+		code?: unknown;
+		details?: unknown;
+	};
+	if (code !== STAFF_ERROR_CODES.confirmRequired) {
 		return null;
 	}
-	const parsed = ConfirmRequiredDetailsSchema.safeParse(error.details);
+	const parsed = ConfirmRequiredDetailsSchema.safeParse(details);
 	return parsed.success ? parsed.data : null;
 }
 
 /** Whether a refused call may be sent again, asking the person if needed. */
-export async function confirmedAfter(
-	error: Parameters<typeof confirmDetailsOf>[0]
-): Promise<boolean> {
+export async function confirmedAfter(error: unknown): Promise<boolean> {
 	const details = confirmDetailsOf(error);
 	return details !== null && (await askToConfirm(details));
 }
 
 /** A Better Auth client call (`{ data, error }`), repeated once confirmed. */
-export async function withConfirm<
-	T extends { error?: Parameters<typeof confirmDetailsOf>[0] },
->(call: () => Promise<T>): Promise<T> {
+export async function withConfirm<T extends { error?: unknown }>(
+	call: () => Promise<T>
+): Promise<T> {
 	const result = await call();
 	return (await confirmedAfter(result.error)) ? await call() : result;
 }

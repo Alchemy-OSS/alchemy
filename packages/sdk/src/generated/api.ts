@@ -551,6 +551,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The admins and whether each has an authenticator or a passkey
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        get: operations["getApiAdminStaff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/staff/{userId}/reset-two-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset another admin's two-step sign-in after a lost device, with a reason for the audit log; it signs them out everywhere and asks to confirm every time
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        post: operations["postApiAdminStaffUserIdResetTwoStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/unpaid-accounts": {
         parameters: {
             query?: never;
@@ -4667,6 +4707,13 @@ export interface components {
             confirmEmail: string;
             reason?: string;
         };
+        ResetStaffInput: {
+            reason: string;
+        };
+        ResetStaffResponse: {
+            /** @constant */
+            ok: true;
+        };
         ResetWorldInput: {
             /** @default true */
             backup?: boolean;
@@ -4999,6 +5046,20 @@ export interface components {
         };
         SourcePluginNameInput: {
             name: string;
+        };
+        StaffListDto: {
+            members: components["schemas"]["StaffMemberDto"][];
+        };
+        StaffMemberDto: {
+            email: string;
+            id: string | null;
+            methods: components["schemas"]["StaffMethods"];
+            name: string | null;
+            you: boolean;
+        };
+        StaffMethods: {
+            authenticator: boolean;
+            passkey: boolean;
         };
         StartTransferInput: {
             confirmName: string;
@@ -6648,6 +6709,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminServerOptions"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    getApiAdminStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffListDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiAdminStaffUserIdResetTwoStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetStaffInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResetStaffResponse"];
                 };
             };
             /** @description Error (`ApiError`) */

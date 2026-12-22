@@ -25,8 +25,7 @@ async function isCritical(c: Context<AppEnv>): Promise<boolean> {
 	}
 	// A dry run only counts the servers a redeploy would touch.
 	return !(
-		REDEPLOY.test(path) &&
-		(await readJson(c, FleetRedeployInputSchema)).dryRun
+		REDEPLOY.test(path) && (await readJson(c, FleetRedeployInputSchema)).dryRun
 	);
 }
 
