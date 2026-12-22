@@ -45,15 +45,16 @@ const SLOW_NETWORK_ON = `
 	modprobe ifb numifbs=1
 	ip link add ifb0 type ifb 2>/dev/null || true
 	ip link set ifb0 up
-	tc qdisc add dev "$card" handle ffff: ingress
-	tc filter add dev "$card" parent ffff: protocol ip u32 match u32 0 0 \\
+	# The runner may have an ingress queue of its own already.
+	tc qdisc add dev "$card" clsact 2>/dev/null || true
+	tc filter add dev "$card" ingress protocol ip prio 1 u32 match u32 0 0 \\
 		action mirred egress redirect dev ifb0
-	tc qdisc add dev ifb0 root netem rate 1600kbit delay 150ms limit 2000
+	tc qdisc replace dev ifb0 root netem rate 1600kbit delay 150ms limit 2000
 `;
 const SLOW_NETWORK_OFF = `
 	card=$(ip route show default | awk '{print $5; exit}')
 	tc qdisc del dev ifb0 root
-	tc qdisc del dev "$card" ingress
+	tc filter del dev "$card" ingress prio 1
 `;
 /** After the network is quiet: late text still counts for the LCP. */
 const SETTLE_MS = 1500;
