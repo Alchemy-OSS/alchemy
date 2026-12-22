@@ -8,7 +8,6 @@
  * SPEED_SITE, SPEED_API: other hosts. SPEED_PATHS: pages, separated by spaces.
  * SPEED_RUNS: loads per page (3); the report shows the median load.
  */
-import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 
 // Not packages of this repository: the workflow installs them for the run.
@@ -35,27 +34,8 @@ const API_ROUTES = [
 ];
 const API_SAMPLES = 5;
 const CPU_SLOWDOWN = 4;
-/**
- * Slow 4G on the runner's own network card, not in Chrome: Chrome's slow
- * network splits the speed evenly over all files, while a real one lets the
- * server send styles before scripts.
- */
-const SLOW_NETWORK_ON = `
-	card=$(ip route show default | awk '{print $5; exit}')
-	modprobe ifb numifbs=1
-	ip link add ifb0 type ifb 2>/dev/null || true
-	ip link set ifb0 up
-	# The runner may have an ingress queue of its own already.
-	tc qdisc add dev "$card" clsact 2>/dev/null || true
-	tc filter add dev "$card" ingress protocol ip prio 1 u32 match u32 0 0 \\
-		action mirred egress redirect dev ifb0
-	tc qdisc replace dev ifb0 root netem rate 1600kbit delay 150ms limit 2000
-`;
-const SLOW_NETWORK_OFF = `
-	card=$(ip route show default | awk '{print $5; exit}')
-	tc qdisc del dev ifb0 root
-	tc filter del dev "$card" ingress prio 1
-`;
+/** Slow 4G as Chrome's developer tools set it: bytes a second and ms. */
+const SLOW_4G = { download: 180_000, latency: 562.5, upload: 84_375 };
 /** After the network is quiet: late text still counts for the LCP. */
 const SETTLE_MS = 1500;
 const TAPS = 3;
@@ -128,24 +108,20 @@ async function measurePage(chrome, path) {
 	return loads.find((load) => load.lcp === middle);
 }
 
-/** Runs a few shell lines as root and stops at the first that fails. */
-const asRoot = (lines) =>
-	execFileSync("sudo", ["bash", "-ec", lines], { stdio: "inherit" });
-
 /**
- * LCP of real slow loads in ms (median). Lighthouse estimates its LCP from a
- * fast load; this one slows the network and the processor down for real. The
- * paints and files of every load are in the saved reports.
+ * LCP of real slow loads in ms (median; the paints and files are in the saved
+ * reports): Lighthouse estimates its LCP from a
+ * fast load, this one slows the network and the processor down for real.
  */
 async function measureSlowLoad(chrome, path) {
 	const times = [];
-	asRoot(SLOW_NETWORK_ON);
 	for (let run = 0; run < RUNS; run += 1) {
 		// biome-ignore lint/performance/noAwaitInLoops: one load at a time, each with an empty cache
 		const context = await chrome.createBrowserContext();
 		const page = await context.newPage();
 		await page.setViewport(PHONE);
 		await page.emulateCPUThrottling(CPU_SLOWDOWN);
+		await page.emulateNetworkConditions(SLOW_4G);
 		await page.evaluateOnNewDocument(() => {
 			window.paints = [];
 			new PerformanceObserver((list) => {
@@ -177,7 +153,6 @@ async function measureSlowLoad(chrome, path) {
 		times.push(load.paints.at(-1)?.at ?? 0);
 		await context.close();
 	}
-	asRoot(SLOW_NETWORK_OFF);
 	return median(times);
 }
 
