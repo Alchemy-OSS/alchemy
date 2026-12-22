@@ -60,8 +60,7 @@ function confirmCall(
 		return { call: () => confirmWithCode(way, parsed.code, action) };
 	}
 	return {
-		problem:
-			way === "totp" ? parsed.error : "Enter one of your recovery codes",
+		problem: way === "totp" ? parsed.error : "Enter one of your recovery codes",
 	};
 }
 
