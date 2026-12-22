@@ -1,6 +1,7 @@
 {
   "name": "@alchemy/shared",
   "type": "module",
+  "sideEffects": false,
   "exports": {
     "./*": "./src/*.ts"
   },

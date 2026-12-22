@@ -27,10 +27,11 @@ export async function fleetOverview(
 		.limit(FLEET_LIST_LIMIT)
 		.lean<ServerLean[]>()
 		.exec();
-	const owners = await findUsers(servers.map((server) => server.userId));
-	const priority = await priorityMarkedUsers(
-		servers.map((server) => server.userId)
-	);
+	const ownerIds = servers.map((server) => server.userId);
+	const [owners, priority] = await Promise.all([
+		findUsers(ownerIds),
+		priorityMarkedUsers(ownerIds),
+	]);
 	const all: FleetAgentDto[] = servers.map((server) => ({
 		agent: server.agent
 			? {

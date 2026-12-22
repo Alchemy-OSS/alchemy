@@ -1,7 +1,7 @@
 "use client";
 
-import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
-import type { GameDefinition, GameId } from "@alchemy/shared/games";
+import type { GameId } from "@alchemy/shared/games";
+import { OFFERED_GAMES, type OfferedGame } from "@alchemy/shared/offered-games";
 import { getPlan, type Plan } from "@alchemy/shared/plans";
 import { withArticle } from "@alchemy/shared/words";
 import { cn } from "@alchemy/ui/lib/utils";
@@ -11,6 +11,7 @@ import { useCallback, useState } from "react";
 import { GameIcon } from "@/components/game-icon";
 import { firstBootText } from "@/lib/copy";
 import { formatMemory } from "@/lib/format";
+import { useAfterLoad } from "@/lib/use-after-load";
 import { HeroAnatomy, type HeroParts } from "./hero-anatomy";
 import { planMemoryText } from "./plain-copy";
 import { SHELL } from "./section";
@@ -21,22 +22,14 @@ interface Step {
 	state: string;
 }
 
-/** The public game port number, from the catalog. */
-function portNumber(game: GameDefinition): number | null {
-	const port = game.ports.find((p) => p.name === "game") ?? game.ports[0];
-	return port ? port.port : null;
-}
-
-/** The public game port ("Port 25565 open for players"), from the catalog. */
-function gamePort(game: GameDefinition): string {
-	const port = portNumber(game);
-	return port ? `Port ${port} open for players` : "";
-}
-
 /** What a deploy creates for `game` on its recommended plan, in order. */
-function deploySteps(game: GameDefinition, plan: Plan | undefined): Step[] {
+function deploySteps(game: OfferedGame, plan: Plan | undefined): Step[] {
 	return [
-		{ detail: gamePort(game), label: "Firewall", state: "Created" },
+		{
+			detail: `Port ${game.port} open for players`,
+			label: "Firewall",
+			state: "Created",
+		},
 		{
 			detail: plan ? `${plan.volumeGb} GB, kept while asleep` : "",
 			label: "Storage",
@@ -57,12 +50,11 @@ function deploySteps(game: GameDefinition, plan: Plan | undefined): Step[] {
 }
 
 /** The labels of the hero's anatomy drawing for `game`. */
-function heroParts(game: GameDefinition, plan: Plan | undefined): HeroParts {
-	const port = portNumber(game);
+function heroParts(game: OfferedGame, plan: Plan | undefined): HeroParts {
 	return {
 		agent: { detail: "Console, files, live stats", label: "Panel" },
 		firewall: {
-			detail: port ? `Only port ${port} open` : "Closed to strangers",
+			detail: `Only port ${game.port} open`,
 			label: "Firewall",
 		},
 		game: { detail: game.name, label: "Game" },
@@ -84,19 +76,25 @@ function heroParts(game: GameDefinition, plan: Plan | undefined): HeroParts {
 
 function useGamePick() {
 	const [gameId, setGameId] = useState(
-		OFFERED_GAME_LIST[0]?.id ?? "minecraft-java"
+		OFFERED_GAMES[0]?.id ?? "minecraft-java"
 	);
 	const game =
-		OFFERED_GAME_LIST.find((g) => g.id === gameId) ?? OFFERED_GAME_LIST[0];
+		OFFERED_GAMES.find((g) => g.id === gameId) ?? OFFERED_GAMES[0];
 	const onPick = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
 		const next = event.currentTarget.value;
-		const match = OFFERED_GAME_LIST.find((g) => g.id === next);
+		const match = OFFERED_GAMES.find((g) => g.id === next);
 		if (match) {
 			setGameId(match.id);
 		}
 	}, []);
 	return { game, onPick };
 }
+
+/**
+ * Games in a sideways row before the page has loaded: more than the widest
+ * screen shows. The rest follow right after (see `useAfterLoad`).
+ */
+const FIRST_GAMES = 24;
 
 /** Stagger between rows of the deploy animation. */
 const STEP_MS = 140;
@@ -155,7 +153,7 @@ const STRIP_GAP = "gap-x-10 pr-10 sm:gap-x-14 sm:pr-14";
  */
 const STRIP_SECONDS_PER_GAME = 6.5;
 
-const STRIP_LOOP_SECONDS = OFFERED_GAME_LIST.length * STRIP_SECONDS_PER_GAME;
+const STRIP_LOOP_SECONDS = OFFERED_GAMES.length * STRIP_SECONDS_PER_GAME;
 
 /** One loop of the strip, as the time `animate-marquee` reads. */
 const STRIP_LOOP = {
@@ -174,8 +172,10 @@ function GameStrip({
 	current: GameId;
 	onPick: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
+	const loaded = useAfterLoad();
+	const games = loaded ? OFFERED_GAMES : OFFERED_GAMES.slice(0, FIRST_GAMES);
 	const items = (copy: boolean) =>
-		OFFERED_GAME_LIST.map((g) => (
+		games.map((g) => (
 			<li className="shrink-0" key={g.id}>
 				<button
 					aria-pressed={g.id === current}
@@ -205,7 +205,12 @@ function GameStrip({
 	return (
 		<div className="group overflow-hidden py-1 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)] motion-reduce:overflow-x-auto">
 			<div
-				className="flex w-max animate-marquee motion-reduce:animate-none group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused]"
+				className={cn(
+					"flex w-max",
+					// The loop needs the whole row and its copy, so it starts with them.
+					loaded &&
+						"animate-marquee motion-reduce:animate-none group-focus-within:[animation-play-state:paused] group-hover:[animation-play-state:paused]"
+				)}
 				style={STRIP_LOOP}
 			>
 				<ul
@@ -215,16 +220,18 @@ function GameStrip({
 					{items(false)}
 				</ul>
 				{/* The second copy only closes the loop: hidden from screen readers and the keyboard. */}
-				<ul
-					aria-hidden
-					className={cn(
-						"flex shrink-0 items-center motion-reduce:hidden",
-						STRIP_GAP
-					)}
-					inert
-				>
-					{items(true)}
-				</ul>
+				{loaded ? (
+					<ul
+						aria-hidden
+						className={cn(
+							"flex shrink-0 items-center motion-reduce:hidden",
+							STRIP_GAP
+						)}
+						inert
+					>
+						{items(true)}
+					</ul>
+				) : null}
 			</div>
 		</div>
 	);
@@ -236,9 +243,11 @@ function GameStrip({
  */
 export function DeploySteps() {
 	const { game, onPick } = useGamePick();
+	const loaded = useAfterLoad();
 	if (!game) {
 		return null;
 	}
+	const games = loaded ? OFFERED_GAMES : OFFERED_GAMES.slice(0, FIRST_GAMES);
 	const plan = getPlan(game.recommendedPlan);
 	const steps = deploySteps(game, plan);
 
@@ -254,7 +263,7 @@ export function DeploySteps() {
 				</span>
 				{/* Twelve games do not fit a phone: the row scrolls sideways there, fading at its end. */}
 				<span className="-mr-1 flex min-w-0 items-center gap-1 overflow-x-auto p-1 [scrollbar-width:none] max-sm:[mask-image:linear-gradient(to_right,black_80%,transparent)]">
-					{OFFERED_GAME_LIST.map((g) => (
+					{games.map((g) => (
 						<button
 							aria-label={`Show ${g.name}`}
 							aria-pressed={g.id === game.id}

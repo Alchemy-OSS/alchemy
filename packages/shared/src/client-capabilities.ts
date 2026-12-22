@@ -1,0 +1,45 @@
+/**
+ * Client capabilities (v5): gate values older clients would reject.
+ *
+ * On their own, without the schemas of `./api`, because every page of the
+ * web app sends them: importing them from `./api` put the whole API contract
+ * and the game catalog into the first download of every page (#56).
+ */
+
+/**
+ * Request header (REST) listing what the client understands, comma
+ * separated. Browsers cannot set WS headers, so the WS URL carries the
+ * same list as `?caps=`.
+ */
+export const CLIENT_CAPABILITIES_HEADER = "X-Alchemy-Client-Capabilities";
+export const CLIENT_CAPABILITIES_QUERY = "caps";
+
+export const CLIENT_CAPABILITIES = [
+	/** Parses every v5 plan id (`colossus`). */
+	"plans-v5",
+	/**
+	 * More games: parses every game id of the more-games batch (`gmod`,
+	 * `rust`, ...). See `gameVisibleToClient` (`./api`).
+	 */
+	"games-v8",
+	/** Parses the `members` permission ("Manage members"). */
+	"members-admin",
+	/**
+	 * Parses the Azure region location ids (`southeastasia`, ...), the
+	 * locations of customer servers since `SERVER_CLOUD=azure`. See
+	 * `dtoForClient` (`./api`) and `locationVisibleToClient` (`./client-dto`).
+	 */
+	"regions-azure",
+] as const;
+export type ClientCapability = (typeof CLIENT_CAPABILITIES)[number];
+
+/** Every capability this build of the contract understands (what clients send). */
+export const CURRENT_CLIENT_CAPABILITIES: readonly ClientCapability[] =
+	CLIENT_CAPABILITIES;
+
+/** `"plans-v5"` header / query value for {@link CURRENT_CLIENT_CAPABILITIES}. */
+export function formatClientCapabilities(
+	capabilities: readonly ClientCapability[] = CURRENT_CLIENT_CAPABILITIES
+): string {
+	return capabilities.join(",");
+}

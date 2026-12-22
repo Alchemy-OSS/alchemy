@@ -2,7 +2,7 @@ import {
 	CLIENT_CAPABILITIES_HEADER,
 	CLIENT_CAPABILITIES_QUERY,
 	formatClientCapabilities,
-} from "@alchemy/shared/api";
+} from "@alchemy/shared/client-capabilities";
 import {
 	clientApiError,
 	NETWORK_ERROR_CODE,

@@ -32,12 +32,9 @@ import {
 	domainRecords,
 } from "../src/services/domains";
 import { shuffle } from "../src/services/fleet";
-import {
-	bucketStarts,
-	localHour,
-	upgradePlanFor,
-} from "../src/services/metrics";
+import { bucketStarts, upgradePlanFor } from "../src/services/metrics";
 import { modpackPreflight } from "../src/services/modpacks";
+import { localHour } from "../src/services/quiet-window";
 import { S3Client } from "../src/services/s3";
 import { presentedApiKey } from "../src/services/session";
 import { TunnelHub } from "../src/tunnel/hub";

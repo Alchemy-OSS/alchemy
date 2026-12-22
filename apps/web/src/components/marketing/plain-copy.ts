@@ -1,4 +1,4 @@
-import { OFFERED_GAME_LIST } from "@alchemy/shared/game-tier";
+import { OFFERED_GAMES } from "@alchemy/shared/offered-games";
 import {
 	gameMemoryMb,
 	type Plan,
@@ -47,7 +47,7 @@ export function planGoodFor(plan: Pick<Plan, "id">): string {
 	if (phrase) {
 		return phrase;
 	}
-	return OFFERED_GAME_LIST.filter((game) => game.recommendedPlan === plan.id)
+	return OFFERED_GAMES.filter((game) => game.recommendedPlan === plan.id)
 		.map((game) => game.shortName)
 		.join(", ");
 }

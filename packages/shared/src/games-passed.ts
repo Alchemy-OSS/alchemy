@@ -11,7 +11,8 @@
  * tooling: it is never listed and never created.
  *
  * Adding a game: its definition or template first, then its id here, in
- * the order the games should be listed. Never remove an id while servers
+ * the order the games should be listed, and its line in `./offered-games`
+ * (the short facts menus and the landing page use). Never remove an id while servers
  * of the game exist.
  */
 export const PASSED_GAME_IDS = [

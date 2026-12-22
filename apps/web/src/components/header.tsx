@@ -4,6 +4,7 @@ import { GAME_GROUPS } from "@alchemy/shared/game-groups";
 import { buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
 import { ArrowRight, ChevronDown } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -14,8 +15,6 @@ import { mobileBarMode } from "@/lib/mobile-bar";
 import { routes } from "@/lib/routes";
 import { DOCS_URL, docsHref } from "@/lib/site";
 
-import { AppSidebar } from "./app-sidebar";
-import { CommandPalette } from "./command-palette";
 import { GameIcon } from "./game-icon";
 import { GithubLink } from "./github-link";
 import { Logo } from "./logo";
@@ -23,6 +22,32 @@ import { BAR_SHELL } from "./marketing/section";
 import { ModeToggle } from "./mode-toggle";
 import { ShortcutsOverview } from "./shortcuts-overview";
 import UserMenu from "./user-menu";
+
+/**
+ * The sidebar's place while its code loads: same column, same width, so the
+ * page beside it does not move (globals.css makes room for this attribute).
+ */
+function SidebarPlace() {
+	return (
+		<div
+			aria-hidden="true"
+			className="fixed inset-y-0 left-0 z-40 w-[var(--app-sidebar-width,15rem)] bg-sidebar max-md:hidden print:hidden"
+			data-app-sidebar=""
+		/>
+	);
+}
+
+/** Only the signed-in app wears it, so public pages do not download it. */
+const AppSidebar = dynamic(
+	() => import("./app-sidebar").then((module) => module.AppSidebar),
+	{ loading: SidebarPlace }
+);
+
+/** Only drawn with a session, so nobody else downloads it. */
+const CommandPalette = dynamic(
+	() => import("./command-palette").then((module) => module.CommandPalette),
+	{ ssr: false }
+);
 
 const FOCUS_RING =
 	"outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
@@ -97,9 +122,55 @@ function DocsMenuLinks({
 	});
 }
 
+/** What the open "Product" panel holds: the games, then the docs pages. */
+function ProductPanel({ pathname }: { pathname: string }) {
+	return (
+		<div className={BAR_SHELL}>
+			{/* Every game on one page, then the games in short sections and the docs pages, in rows of five from xl. The panel scrolls when it is taller than the window. */}
+			<Link
+				aria-current={current(pathname === routes.games)}
+				className={cn(
+					"mt-6 inline-flex items-center gap-1.5 rounded-sm text-sm underline-offset-4 outline-none transition-colors hover:underline focus-visible:underline",
+					pathname === routes.games && "font-medium"
+				)}
+				href={routes.games}
+			>
+				All games
+				<ArrowRight aria-hidden="true" className="size-3.5" />
+			</Link>
+			<div className="grid grid-cols-3 gap-x-8 gap-y-8 pt-6 pb-10 xl:grid-cols-[repeat(5,auto)] xl:justify-start xl:gap-x-12">
+				{GAME_GROUPS.map((group) => (
+					<MenuColumn key={group.id} title={group.title}>
+						{group.games.map((game) => (
+							<li key={game.id}>
+								<Link className={MENU_LINK} href={routes.game(game.id)}>
+									<GameIcon className="size-5" gameId={game.id} />
+									{game.name}
+								</Link>
+							</li>
+						))}
+					</MenuColumn>
+				))}
+				{DOCS_URL ? (
+					<>
+						<MenuColumn title="Server panel">
+							<DocsMenuLinks links={PANEL_LINKS} />
+						</MenuColumn>
+						<MenuColumn title="Platform">
+							<DocsMenuLinks links={PLATFORM_LINKS} />
+						</MenuColumn>
+					</>
+				) : null}
+			</div>
+		</div>
+	);
+}
+
 /**
  * "Product" in the main nav: a full-width panel under the header with the
  * games and, when a docs site is configured, the panel and platform pages.
+ * Its links are only built when it opens: closed, they were a sixth of every
+ * page's HTML. The footer lists the same games for search engines.
  */
 function ProductMenu({ active }: { active: boolean }) {
 	const pathname = usePathname();
@@ -163,44 +234,7 @@ function ProductMenu({ active }: { active: boolean }) {
 				hidden={!open}
 				id="product-menu"
 			>
-				<div className={BAR_SHELL}>
-					{/* Every game on one page, then the games in short sections and the docs pages, in rows of five from xl. The panel scrolls when it is taller than the window. */}
-					<Link
-						aria-current={current(pathname === routes.games)}
-						className={cn(
-							"mt-6 inline-flex items-center gap-1.5 rounded-sm text-sm underline-offset-4 outline-none transition-colors hover:underline focus-visible:underline",
-							pathname === routes.games && "font-medium"
-						)}
-						href={routes.games}
-					>
-						All games
-						<ArrowRight aria-hidden="true" className="size-3.5" />
-					</Link>
-					<div className="grid grid-cols-3 gap-x-8 gap-y-8 pt-6 pb-10 xl:grid-cols-[repeat(5,auto)] xl:justify-start xl:gap-x-12">
-						{GAME_GROUPS.map((group) => (
-							<MenuColumn key={group.id} title={group.title}>
-								{group.games.map((game) => (
-									<li key={game.id}>
-										<Link className={MENU_LINK} href={routes.game(game.id)}>
-											<GameIcon className="size-5" gameId={game.id} />
-											{game.name}
-										</Link>
-									</li>
-								))}
-							</MenuColumn>
-						))}
-						{DOCS_URL ? (
-							<>
-								<MenuColumn title="Server panel">
-									<DocsMenuLinks links={PANEL_LINKS} />
-								</MenuColumn>
-								<MenuColumn title="Platform">
-									<DocsMenuLinks links={PLATFORM_LINKS} />
-								</MenuColumn>
-							</>
-						) : null}
-					</div>
-				</div>
+				{open ? <ProductPanel pathname={pathname} /> : null}
 			</div>
 		</div>
 	);

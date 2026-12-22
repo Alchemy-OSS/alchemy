@@ -133,7 +133,53 @@ function DocsMenuLinks({
   ));
 }
 
-/** "Product" in the main nav: a full-width panel under the header. */
+/** What the open "Product" panel holds: the games, then the docs pages. */
+function ProductPanel() {
+  return (
+    <div className={BAR_SHELL}>
+      {/* Same layout as the main site menu: every game on one page, game sections, then the docs pages. */}
+      {SITE_URL ? (
+        <a
+          className="mt-6 inline-flex items-center gap-1.5 rounded-sm text-sm underline-offset-4 outline-none transition-colors hover:underline focus-visible:underline"
+          href={siteHref(sitePaths.games) ?? undefined}
+        >
+          All games
+          <ArrowRight aria-hidden="true" className="size-3.5" />
+        </a>
+      ) : null}
+      <div className="grid grid-cols-3 gap-x-8 gap-y-8 pt-6 pb-10 xl:grid-cols-[repeat(5,auto)] xl:justify-start xl:gap-x-12">
+        {SITE_URL
+          ? GAME_GROUPS.map((group) => (
+              <MenuColumn key={group.id} title={group.title}>
+                {group.games.map((game) => (
+                  <li key={game.id}>
+                    <a
+                      className={MENU_LINK}
+                      href={siteHref(sitePaths.game(game.id)) ?? undefined}
+                    >
+                      <GameIcon className="size-5" gameId={game.id} />
+                      {game.name}
+                    </a>
+                  </li>
+                ))}
+              </MenuColumn>
+            ))
+          : null}
+        <MenuColumn title="Server panel">
+          <DocsMenuLinks links={PANEL_LINKS} />
+        </MenuColumn>
+        <MenuColumn title="Platform">
+          <DocsMenuLinks links={PLATFORM_LINKS} />
+        </MenuColumn>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "Product" in the main nav: a full-width panel under the header. Its links
+ * are only built when it opens, so they do not weigh down every page.
+ */
 function ProductMenu() {
   const ref = useRef<HTMLDivElement>(null);
   const { open, toggle } = usePanel(ref);
@@ -160,43 +206,7 @@ function ProductMenu() {
         hidden={!open}
         id="product-menu"
       >
-        <div className={BAR_SHELL}>
-          {/* Same layout as the main site menu: every game on one page, game sections, then the docs pages. */}
-          {SITE_URL ? (
-            <a
-              className="mt-6 inline-flex items-center gap-1.5 rounded-sm text-sm underline-offset-4 outline-none transition-colors hover:underline focus-visible:underline"
-              href={siteHref(sitePaths.games) ?? undefined}
-            >
-              All games
-              <ArrowRight aria-hidden="true" className="size-3.5" />
-            </a>
-          ) : null}
-          <div className="grid grid-cols-3 gap-x-8 gap-y-8 pt-6 pb-10 xl:grid-cols-[repeat(5,auto)] xl:justify-start xl:gap-x-12">
-            {SITE_URL
-              ? GAME_GROUPS.map((group) => (
-                  <MenuColumn key={group.id} title={group.title}>
-                    {group.games.map((game) => (
-                      <li key={game.id}>
-                        <a
-                          className={MENU_LINK}
-                          href={siteHref(sitePaths.game(game.id)) ?? undefined}
-                        >
-                          <GameIcon className="size-5" gameId={game.id} />
-                          {game.name}
-                        </a>
-                      </li>
-                    ))}
-                  </MenuColumn>
-                ))
-              : null}
-            <MenuColumn title="Server panel">
-              <DocsMenuLinks links={PANEL_LINKS} />
-            </MenuColumn>
-            <MenuColumn title="Platform">
-              <DocsMenuLinks links={PLATFORM_LINKS} />
-            </MenuColumn>
-          </div>
-        </div>
+        {open ? <ProductPanel /> : null}
       </div>
     </div>
   );

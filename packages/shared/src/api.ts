@@ -11,6 +11,10 @@ import { ActorTypeSchema, ApiKeyDtoSchema } from "./api-keys";
 import { BackupRecordDtoSchema } from "./backups-offsite";
 import { CatalogFeaturesSchema as catalogFeaturesSchema } from "./catalog-features";
 import {
+	CLIENT_CAPABILITIES,
+	type ClientCapability,
+} from "./client-capabilities";
+import {
 	locationForClient,
 	membersForClient,
 	planIdsForClient,
@@ -949,44 +953,16 @@ export type AccountExportDto = z.infer<typeof AccountExportDtoSchema>;
 // Client capabilities (v5): gate values older clients would reject
 // ---------------------------------------------------------------------------
 
-/**
- * Request header (REST) listing what the client understands, comma
- * separated. Browsers cannot set WS headers, so the WS URL carries the
- * same list as `?caps=`.
- */
-export const CLIENT_CAPABILITIES_HEADER = "X-Alchemy-Client-Capabilities";
-export const CLIENT_CAPABILITIES_QUERY = "caps";
-
-export const CLIENT_CAPABILITIES = [
-	/** Parses every v5 plan id (`colossus`). */
-	"plans-v5",
-	/**
-	 * More games: parses every game id of the more-games batch (`gmod`,
-	 * `rust`, ...). See {@link gameVisibleToClient}.
-	 */
-	"games-v8",
-	/** Parses the `members` permission ("Manage members"). */
-	"members-admin",
-	/**
-	 * Parses the Azure region location ids (`southeastasia`, ...), the
-	 * locations of customer servers since `SERVER_CLOUD=azure`. See
-	 * {@link dtoForClient} and `locationVisibleToClient` (`client-dto.ts`).
-	 */
-	"regions-azure",
-] as const;
+// biome-ignore lint/performance/noBarrelFile: the constants moved to `client-capabilities.ts` (every web page sends them); their importers keep this path.
+export {
+	CLIENT_CAPABILITIES,
+	CLIENT_CAPABILITIES_HEADER,
+	CLIENT_CAPABILITIES_QUERY,
+	type ClientCapability,
+	CURRENT_CLIENT_CAPABILITIES,
+	formatClientCapabilities,
+} from "./client-capabilities";
 export const ClientCapabilitySchema = z.enum(CLIENT_CAPABILITIES);
-export type ClientCapability = z.infer<typeof ClientCapabilitySchema>;
-
-/** Every capability this build of the contract understands (what clients send). */
-export const CURRENT_CLIENT_CAPABILITIES: readonly ClientCapability[] =
-	CLIENT_CAPABILITIES;
-
-/** `"plans-v5"` header / query value for {@link CURRENT_CLIENT_CAPABILITIES}. */
-export function formatClientCapabilities(
-	capabilities: readonly ClientCapability[] = CURRENT_CLIENT_CAPABILITIES
-): string {
-	return capabilities.join(",");
-}
 
 /** Parse a header / query value; unknown entries are ignored. */
 export function parseClientCapabilities(

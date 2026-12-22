@@ -9,13 +9,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AnatomyFigure } from "@/components/anatomy/anatomy-figure";
-import { GameIcon } from "@/components/game-icon";
 import { JsonLd } from "@/components/json-ld";
 import { Faq } from "@/components/marketing/faq";
 import { startingPrice } from "@/components/marketing/game-card";
 import { HeroAudience } from "@/components/marketing/hero-audience";
 import { DeploySteps, HeroDeploy } from "@/components/marketing/hero-deploy";
-import { HomeGames } from "@/components/marketing/home-games";
+import {
+	type HomeGameItem,
+	HomeGames,
+} from "@/components/marketing/home-games";
 import { PanelDemo } from "@/components/marketing/panel-demo";
 import { PanelScreens } from "@/components/marketing/panel-screens";
 import { planPlainLine } from "@/components/marketing/plain-copy";
@@ -98,56 +100,19 @@ const BACKUP_FEATURES = [
 	{ href: docsHref("/docs/panel/versions"), label: "Versions" },
 ] as const;
 
-/** One large tile of the games grid: facts on top, name and price below. */
-function GameTile({ game }: { game: GameDefinition }) {
+/** What the games grid shows about `game`. */
+function homeGame(game: GameDefinition): HomeGameItem {
 	const from = startingPrice(game);
 	const plan = getPlan(game.recommendedPlan);
-	const facts = [
-		["Ready in", firstBootText(game)],
-		[
-			"Recommended plan",
-			plan ? `${plan.name}, ${formatMemory(plan.memoryMb)} memory` : "",
-		],
-	] as const;
-	return (
-		<li className="group relative flex min-h-60 flex-col justify-between gap-10 rounded-2xl bg-card p-6 transition-colors hover:bg-[color-mix(in_oklch,var(--card),var(--foreground)_4%)] sm:min-h-64 sm:p-8">
-			<div className="flex items-start justify-between gap-6">
-				<GameIcon className="size-14" gameId={game.id} />
-				<dl className="grid grid-cols-[auto_auto] gap-x-5 gap-y-1 text-sm">
-					{facts.map(([label, value]) => (
-						<div className="contents" key={label}>
-							<dt className="text-muted-foreground">{label}</dt>
-							<dd className="text-right tabular-nums">{value}</dd>
-						</div>
-					))}
-				</dl>
-			</div>
-			<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
-				<div className="min-w-0">
-					<h3 className="font-[450] text-2xl tracking-[-0.04em] sm:text-[28px]">
-						<Link
-							className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
-							href={routes.game(game.id)}
-						>
-							{game.name}
-						</Link>
-					</h3>
-					<p className="mt-1.5 max-w-md text-muted-foreground">
-						{game.description}
-					</p>
-				</div>
-				<div className="flex shrink-0 flex-row-reverse items-center justify-between gap-2 text-muted-foreground text-sm tabular-nums sm:flex-col sm:items-end">
-					<ArrowUpRight className="size-5 opacity-0 transition-opacity group-hover:opacity-100" />
-					{from === null ? null : (
-						<p>
-							From <span className="text-foreground">{formatCents(from)}</span>
-							/mo
-						</p>
-					)}
-				</div>
-			</div>
-		</li>
-	);
+	return {
+		description: game.description,
+		from: from === null ? null : formatCents(from),
+		id: game.id,
+		name: game.name,
+		plan: plan ? `${plan.name}, ${formatMemory(plan.memoryMb)} memory` : "",
+		readyIn: firstBootText(game),
+		search: gameSearchText(game),
+	};
 }
 
 /** Live prices from the API (see `@/lib/live-prices`). */
@@ -310,13 +275,7 @@ export default async function Home() {
 					description="Each game comes with defaults that work, and every setting stays open to you."
 					title="Pick your game"
 				/>
-				<HomeGames
-					items={OFFERED_GAME_LIST.map((game) => ({
-						id: game.id,
-						search: gameSearchText(game),
-						tile: <GameTile game={game} />,
-					}))}
-				/>
+				<HomeGames items={OFFERED_GAME_LIST.map(homeGame)} />
 			</Section>
 
 			{/* Pricing teaser */}

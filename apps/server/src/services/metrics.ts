@@ -8,7 +8,6 @@ import {
 	acquirePlatformLock,
 	releasePlatformLock,
 } from "@alchemy/db/models/platform-lock.model";
-import { Schedule } from "@alchemy/db/models/schedule.model";
 import {
 	METRICS_MAX_RETENTION_DAYS,
 	ServerMetric,
@@ -26,8 +25,6 @@ import {
 	type MetricsRange,
 	type MetricsResponse,
 	memoryPressureMinutes,
-	QUIET_WINDOW_MIN_DAYS,
-	suggestQuietWindow,
 } from "@alchemy/shared/metrics";
 import {
 	PLAN_LIST,
@@ -43,6 +40,7 @@ import type { Types } from "mongoose";
 import { createLogger, errorMessage } from "../lib/logger";
 import { LruCache } from "../lib/lru-cache";
 import { logActivity } from "./activity";
+import { QuietWindows } from "./quiet-window";
 
 const log = createLogger("metrics");
 
@@ -140,23 +138,6 @@ export function upgradePlanFor(
 	return next?.id ?? null;
 }
 
-/** Hour of day (0-23) of `date` in `timezone` (UTC when unknown). */
-export function localHour(date: Date, timezone: string): number {
-	try {
-		return (
-			Number(
-				new Intl.DateTimeFormat("en-US", {
-					hour: "numeric",
-					hourCycle: "h23",
-					timeZone: timezone,
-				}).format(date)
-			) % 24
-		);
-	} catch {
-		return date.getUTCHours();
-	}
-}
-
 interface Aggregated {
 	_id: Date;
 	cpuAvg: number;
@@ -185,6 +166,7 @@ export class MetricsService {
 	private readonly pending: ServerMetricFields[] = [];
 	private readonly cache = new LruCache<MetricsResponse>(CACHE_ENTRIES);
 	private readonly pressured = new Set<string>();
+	private readonly quietWindows = new QuietWindows();
 	private timer: ReturnType<typeof setInterval> | null = null;
 	private lastAlertCheck = 0;
 	private lastTrimDay = "";
@@ -321,32 +303,36 @@ export class MetricsService {
 		const spec = METRICS_RANGES[range];
 		const from = new Date(now.getTime() - spec.durationMs);
 		const { binSize, unit } = truncSpec(spec.bucketSeconds);
-		const rows = await ServerMetric.aggregate<Aggregated>([
-			{ $match: { at: { $gte: from, $lte: now }, serverId: server._id } },
-			{
-				$group: {
-					_id: { $dateTrunc: { binSize, date: "$at", unit } },
-					cpuAvg: { $avg: "$cpuAvg" },
-					cpuMax: { $max: "$cpuMax" },
-					diskAvg: { $avg: "$diskUsedBytes" },
-					diskMax: { $max: "$diskUsedBytes" },
-					memoryAvg: { $avg: "$memoryAvgBytes" },
-					memoryMax: { $max: "$memoryMaxBytes" },
-					netRxMax: { $max: "$netRxBytes" },
-					netRxSum: { $sum: "$netRxBytes" },
-					netTxMax: { $max: "$netTxBytes" },
-					netTxSum: { $sum: "$netTxBytes" },
-					playersAvg: { $avg: "$playersMax" },
-					playersMax: { $max: "$playersMax" },
-					samples: { $sum: 1 },
+		// Three separate reads: none waits for another.
+		const [rows, latest, insights] = await Promise.all([
+			ServerMetric.aggregate<Aggregated>([
+				{ $match: { at: { $gte: from, $lte: now }, serverId: server._id } },
+				{
+					$group: {
+						_id: { $dateTrunc: { binSize, date: "$at", unit } },
+						cpuAvg: { $avg: "$cpuAvg" },
+						cpuMax: { $max: "$cpuMax" },
+						diskAvg: { $avg: "$diskUsedBytes" },
+						diskMax: { $max: "$diskUsedBytes" },
+						memoryAvg: { $avg: "$memoryAvgBytes" },
+						memoryMax: { $max: "$memoryMaxBytes" },
+						netRxMax: { $max: "$netRxBytes" },
+						netRxSum: { $sum: "$netRxBytes" },
+						netTxMax: { $max: "$netTxBytes" },
+						netTxSum: { $sum: "$netTxBytes" },
+						playersAvg: { $avg: "$playersMax" },
+						playersMax: { $max: "$playersMax" },
+						samples: { $sum: 1 },
+					},
 				},
-			},
-			{ $sort: { _id: 1 } },
-		]).exec();
-		const latest = await ServerMetric.findOne({ serverId: server._id })
-			.sort({ at: -1 })
-			.lean()
-			.exec();
+				{ $sort: { _id: 1 } },
+			]).exec(),
+			ServerMetric.findOne({ serverId: server._id })
+				.sort({ at: -1 })
+				.lean()
+				.exec(),
+			this.insights(server, now),
+		]);
 		const byStart = new Map(
 			rows.map((row) => [new Date(row._id).getTime(), row] as const)
 		);
@@ -364,7 +350,7 @@ export class MetricsService {
 		const response: MetricsResponse = {
 			bucketSeconds: spec.bucketSeconds,
 			from: from.toISOString(),
-			insights: await this.insights(server, now),
+			insights,
 			limits: {
 				diskTotalBytes: latest?.diskTotalBytes || null,
 				memoryLimitBytes: latest?.memoryLimitBytes || null,
@@ -398,46 +384,9 @@ export class MetricsService {
 				? upgradePlanFor(server)
 				: null;
 		return {
-			hibernateSchedule: await this.quietWindow(server, now),
+			hibernateSchedule: await this.quietWindows.of(server._id, now),
 			upgrade: suggestedPlanId ? { minutesAbove, suggestedPlanId } : null,
 		};
-	}
-
-	private async quietWindow(
-		server: GameServerDoc,
-		now: Date
-	): Promise<MetricsInsights["hibernateSchedule"]> {
-		const weekAgo = new Date(now.getTime() - 7 * DAY_MS);
-		const samples = await ServerMetric.find({
-			at: { $gte: weekAgo },
-			playersMax: { $ne: null },
-			serverId: server._id,
-		})
-			.select({ at: 1, playersMax: 1 })
-			.lean()
-			.exec();
-		const days = new Set(
-			samples.map((s) => new Date(s.at).toISOString().slice(0, 10))
-		);
-		if (days.size < QUIET_WINDOW_MIN_DAYS) {
-			return null;
-		}
-		const schedule = await Schedule.findOne({ serverId: server._id })
-			.sort({ createdAt: -1 })
-			.select({ timezone: 1 })
-			.lean()
-			.exec();
-		const timezone = schedule?.timezone || "UTC";
-		const hourly = new Array<number>(24).fill(0);
-		const seen = new Array<boolean>(24).fill(false);
-		for (const sample of samples) {
-			const hour = localHour(new Date(sample.at), timezone);
-			seen[hour] = true;
-			hourly[hour] = Math.max(hourly[hour] ?? 0, sample.playersMax ?? 0);
-		}
-		// Hours never observed (server asleep) count as quiet.
-		const window = suggestQuietWindow(hourly);
-		return window && seen.some(Boolean) ? { ...window, timezone } : null;
 	}
 
 	/** `metrics.memory_high` for servers under memory pressure (once a day each). */
