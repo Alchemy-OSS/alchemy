@@ -1,0 +1,56 @@
+name: Speed
+
+# Measures the live site on a mid-range phone profile (scripts/measure-speed.mjs, #56): Lighthouse
+# (LCP, CLS, blocking time, transfer sizes), the delay of a tap, and the public API routes. Read-only
+# and signed out. Runs weekly and on demand; the table is in the run summary.
+
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      paths:
+        description: Pages to measure, separated by spaces (empty = the usual set)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speed
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    if: github.repository == 'Alchemy-OSS/alchemy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install Lighthouse outside the workspace
+        run: |
+          mkdir -p "$RUNNER_TEMP/speed"
+          cp scripts/measure-speed.mjs "$RUNNER_TEMP/speed/"
+          cd "$RUNNER_TEMP/speed"
+          npm init -y > /dev/null
+          npm install --ignore-scripts --no-audit --no-fund lighthouse@12.8.2 puppeteer-core@24.10.0
+      - name: Measure
+        env:
+          SPEED_PATHS: ${{ inputs.paths }}
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP/speed"
+          node measure-speed.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: speed-reports
+          path: ${{ runner.temp }}/speed/reports
+          retention-days: 90
