@@ -109,7 +109,8 @@ async function measurePage(chrome, path) {
 }
 
 /**
- * LCP of real slow loads in ms (median): Lighthouse estimates its LCP from a
+ * LCP of real slow loads in ms (median; the paints and files are in the saved
+ * reports): Lighthouse estimates its LCP from a
  * fast load, this one slows the network and the processor down for real.
  */
 async function measureSlowLoad(chrome, path) {
@@ -122,10 +123,14 @@ async function measureSlowLoad(chrome, path) {
 		await page.emulateCPUThrottling(CPU_SLOWDOWN);
 		await page.emulateNetworkConditions(SLOW_4G);
 		await page.evaluateOnNewDocument(() => {
-			window.lastPaint = 0;
+			window.paints = [];
 			new PerformanceObserver((list) => {
 				for (const entry of list.getEntries()) {
-					window.lastPaint = entry.startTime;
+					window.paints.push({
+						at: Math.round(entry.startTime),
+						size: entry.size,
+						text: entry.element?.textContent.slice(0, 60),
+					});
 				}
 			}).observe({ buffered: true, type: "largest-contentful-paint" });
 		});
@@ -134,7 +139,18 @@ async function measureSlowLoad(chrome, path) {
 			waitUntil: "networkidle2",
 		});
 		await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-		times.push(await page.evaluate(() => window.lastPaint));
+		const load = await page.evaluate(() => ({
+			files: performance.getEntriesByType("resource").map((file) => ({
+				end: Math.round(file.responseEnd),
+				kb: Math.round(file.transferSize / 1024),
+				start: Math.round(file.startTime),
+				url: file.name,
+			})),
+			paints: window.paints,
+		}));
+		const name = `${path.replace(NOT_WORD, "_")}-slow-${run + 1}.json`;
+		await writeFile(`${REPORTS}/${name}`, JSON.stringify(load, null, "\t"));
+		times.push(load.paints.at(-1)?.at ?? 0);
 		await context.close();
 	}
 	return median(times);
