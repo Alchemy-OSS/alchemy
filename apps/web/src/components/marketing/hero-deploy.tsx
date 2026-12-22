@@ -78,8 +78,7 @@ function useGamePick() {
 	const [gameId, setGameId] = useState(
 		OFFERED_GAMES[0]?.id ?? "minecraft-java"
 	);
-	const game =
-		OFFERED_GAMES.find((g) => g.id === gameId) ?? OFFERED_GAMES[0];
+	const game = OFFERED_GAMES.find((g) => g.id === gameId) ?? OFFERED_GAMES[0];
 	const onPick = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
 		const next = event.currentTarget.value;
 		const match = OFFERED_GAMES.find((g) => g.id === next);
