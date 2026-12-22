@@ -32,6 +32,7 @@ export function AuthShell({
 	happy,
 	pending = false,
 	steps,
+	textFirst = false,
 }: {
 	title: string;
 	description?: ReactNode;
@@ -47,7 +48,16 @@ export function AuthShell({
 	 */
 	pending?: boolean;
 	steps?: number;
+	/**
+	 * Shows the heading and the footer links while `pending`, so only the
+	 * form waits for the session (#56).
+	 */
+	textFirst?: boolean;
 }) {
+	const wait = cn(
+		"transition-opacity duration-300",
+		pending ? "opacity-0" : "opacity-100"
+	);
 	return (
 		<div
 			className="flex flex-1 flex-col items-center justify-center px-5 py-10 sm:pb-[max(3.5rem,10svh)]"
@@ -63,11 +73,8 @@ export function AuthShell({
 				/>
 				<div
 					aria-busy={pending || undefined}
-					className={cn(
-						"transition-opacity duration-300",
-						pending ? "opacity-0" : "opacity-100"
-					)}
-					inert={pending}
+					className={textFirst ? undefined : wait}
+					inert={pending && !textFirst}
 				>
 					<h1 className="mt-6 font-medium text-xl tracking-[-0.02em]">
 						{title}
@@ -77,7 +84,12 @@ export function AuthShell({
 							{description}
 						</p>
 					) : null}
-					<div className="mt-6">{children}</div>
+					<div
+						className={cn("mt-6", textFirst ? wait : null)}
+						inert={pending && textFirst}
+					>
+						{children}
+					</div>
 					{footer ? (
 						<div className="mt-7 space-y-2.5 text-center text-muted-foreground text-sm">
 							{footer}

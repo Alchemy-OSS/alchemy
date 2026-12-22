@@ -148,6 +148,7 @@ export default function SignInForm({
 				</>
 			}
 			pending={isPending}
+			textFirst
 			title="Welcome back"
 		>
 			<form className="space-y-4" noValidate onSubmit={onSubmit}>

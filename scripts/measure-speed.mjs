@@ -34,7 +34,18 @@ const API_ROUTES = [
 ];
 const API_SAMPLES = 5;
 const CPU_SLOWDOWN = 4;
+/** Slow 4G as Chrome's developer tools set it: bytes a second and ms. */
+const SLOW_4G = { download: 180_000, latency: 562.5, upload: 84_375 };
+/** After the network is quiet: late text still counts for the LCP. */
+const SETTLE_MS = 1500;
 const TAPS = 3;
+const PHONE = {
+	deviceScaleFactor: 1.75,
+	hasTouch: true,
+	height: 823,
+	isMobile: true,
+	width: 412,
+};
 const REPORTS = "reports";
 const NOT_WORD = /\W+/g;
 
@@ -98,6 +109,38 @@ async function measurePage(chrome, path) {
 }
 
 /**
+ * LCP of real slow loads in ms (median): Lighthouse estimates its LCP from a
+ * fast load, this one slows the network and the processor down for real.
+ */
+async function measureSlowLoad(chrome, path) {
+	const times = [];
+	for (let run = 0; run < RUNS; run += 1) {
+		// biome-ignore lint/performance/noAwaitInLoops: one load at a time, each with an empty cache
+		const context = await chrome.createBrowserContext();
+		const page = await context.newPage();
+		await page.setViewport(PHONE);
+		await page.emulateCPUThrottling(CPU_SLOWDOWN);
+		await page.emulateNetworkConditions(SLOW_4G);
+		await page.evaluateOnNewDocument(() => {
+			window.lastPaint = 0;
+			new PerformanceObserver((list) => {
+				for (const entry of list.getEntries()) {
+					window.lastPaint = entry.startTime;
+				}
+			}).observe({ buffered: true, type: "largest-contentful-paint" });
+		});
+		await page.goto(`${SITE}${path}`, {
+			timeout: 90_000,
+			waitUntil: "networkidle2",
+		});
+		await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+		times.push(await page.evaluate(() => window.lastPaint));
+		await context.close();
+	}
+	return median(times);
+}
+
+/**
  * The delay of a tap (what INP reports): opens and closes the phone bar's
  * "More" sheet on a slowed-down processor and reads the browser's own event
  * timing. Returns the slowest tap in ms, or null when there is no bar.
@@ -105,13 +148,7 @@ async function measurePage(chrome, path) {
 async function measureTap(chrome, path) {
 	const page = await chrome.newPage();
 	try {
-		await page.setViewport({
-			deviceScaleFactor: 1.75,
-			hasTouch: true,
-			height: 823,
-			isMobile: true,
-			width: 412,
-		});
+		await page.setViewport(PHONE);
 		await page.emulateCPUThrottling(CPU_SLOWDOWN);
 		await page.evaluateOnNewDocument(() => {
 			window.slowestTap = 0;
@@ -173,6 +210,7 @@ out(
 		"Score",
 		"FCP s",
 		"LCP s",
+		"Slow load LCP s",
 		"CLS",
 		"TBT ms",
 		"Tap ms",
@@ -186,7 +224,7 @@ out(
 		"LCP element",
 	])
 );
-out(row(Array.from({ length: 15 }, () => "---")));
+out(row(Array.from({ length: 16 }, () => "---")));
 
 const browser = await puppeteer.launch({
 	args: ["--no-sandbox"],
@@ -197,6 +235,7 @@ try {
 	for (const path of PATHS) {
 		// biome-ignore lint/performance/noAwaitInLoops: one page at a time
 		const result = await measurePage(browser, path);
+		const slow = await measureSlowLoad(browser, path);
 		const tap = await measureTap(browser, path);
 		out(
 			row([
@@ -204,6 +243,7 @@ try {
 				result.score,
 				seconds(result.fcp),
 				seconds(result.lcp),
+				seconds(slow),
 				result.cls.toFixed(3),
 				Math.round(result.tbt),
 				tap ?? "n/a",

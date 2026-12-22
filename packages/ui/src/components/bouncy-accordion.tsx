@@ -2,11 +2,19 @@
 // Bouncy Accordion from beUI (beui.dev/components/motion/bouncy-accordion),
 // MIT licence, github.com/starc007/ui-components. Changes for Alchemy:
 // `multiple` (several rows open at once, for the docs' API reference),
-// `radius`, and titles that may wrap through `classNames.title`.
+// `radius`, titles that may wrap through `classNames.title`, and springs that
+// load when the accordion comes near the screen: they are the largest script
+// of a public page, and every page has an accordion in its footer (#56).
 
 import { cn } from "@alchemy/ui/lib/utils";
 import { ChevronDown } from "lucide-react";
-import { motion, type Transition, useReducedMotion } from "motion/react";
+import { LazyMotion, type Transition, useReducedMotion } from "motion/react";
+import {
+	button as MotionButton,
+	div as MotionDiv,
+	section as MotionSection,
+	span as MotionSpan,
+} from "motion/react-m";
 import {
 	type ReactNode,
 	useCallback,
@@ -86,6 +94,29 @@ const CHEVRON_TRANSITION: Transition = {
 };
 const INSTANT: Transition = { duration: 0 };
 
+/** The springs start to load this far before the accordion is on screen. */
+const NEAR_SCREEN = "800px";
+
+/** Resolves once `node` is near the screen. */
+function nearScreen(node: Element | null): Promise<void> {
+	return new Promise((resolve) => {
+		if (!node) {
+			resolve();
+			return;
+		}
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) {
+					observer.disconnect();
+					resolve();
+				}
+			},
+			{ rootMargin: NEAR_SCREEN }
+		);
+		observer.observe(node);
+	});
+}
+
 function toList(value: string | string[] | null | undefined): string[] {
 	if (value === null || value === undefined) {
 		return [];
@@ -134,6 +165,8 @@ interface RowProps {
 	radius: number;
 	reduce: boolean | null;
 	separatedFromPrevious: boolean;
+	/** The springs have loaded; until then rows open without moving. */
+	springs: boolean;
 	startsGroup: boolean;
 	triggerId: string;
 }
@@ -150,6 +183,7 @@ function BouncyAccordionRow({
 	closing,
 	classNames,
 	radius,
+	springs,
 	onToggle,
 }: RowProps) {
 	const contentRef = useRef<HTMLDivElement>(null);
@@ -177,13 +211,13 @@ function BouncyAccordionRow({
 	const panelHeight = panelHeightFor(item, open, contentHeight);
 
 	return (
-		<motion.div
+		<MotionDiv
 			initial={false}
 			layout="position"
 			style={{ marginTop: separatedFromPrevious ? 12 : 0 }}
 			transition={rowTransition}
 		>
-			<motion.div
+			<MotionDiv
 				animate={{
 					borderBottomLeftRadius: endsGroup ? radius : 0,
 					borderBottomRightRadius: endsGroup ? radius : 0,
@@ -203,7 +237,7 @@ function BouncyAccordionRow({
 					reduce ? INSTANT : { ...ROW_TRANSITION, layout: contentTransition }
 				}
 			>
-				<motion.button
+				<MotionButton
 					aria-controls={contentId}
 					aria-expanded={open}
 					className={cn(
@@ -237,7 +271,7 @@ function BouncyAccordionRow({
 					>
 						{item.title}
 					</span>
-					<motion.span
+					<MotionSpan
 						animate={{ rotate: open ? 180 : 0 }}
 						aria-hidden
 						className={cn(
@@ -247,10 +281,10 @@ function BouncyAccordionRow({
 						transition={reduce ? INSTANT : CHEVRON_TRANSITION}
 					>
 						<ChevronDown className="size-4" />
-					</motion.span>
-				</motion.button>
+					</MotionSpan>
+				</MotionButton>
 
-				<motion.section
+				<MotionSection
 					aria-hidden={!open}
 					aria-labelledby={triggerId}
 					className={cn("overflow-hidden", classNames?.content)}
@@ -261,9 +295,9 @@ function BouncyAccordionRow({
 					style={{ height: panelHeight, originY: 0 }}
 					transition={contentTransition}
 				>
-					<motion.div
+					<MotionDiv
 						animate={{ opacity: open ? 1 : 0 }}
-						className="px-5 pb-5"
+						className={cn("px-5 pb-5", open && !springs && "opacity-100!")}
 						// Counter-scales the text so it stays sharp.
 						layout={!reduce}
 						ref={contentRef}
@@ -281,10 +315,10 @@ function BouncyAccordionRow({
 						>
 							{item.description}
 						</div>
-					</motion.div>
-				</motion.section>
-			</motion.div>
-		</motion.div>
+					</MotionDiv>
+				</MotionSection>
+			</MotionDiv>
+		</MotionDiv>
 	);
 }
 
@@ -306,6 +340,14 @@ export function BouncyAccordion({
 }: BouncyAccordionProps) {
 	const reduce = useReducedMotion();
 	const baseId = useId();
+	const rootRef = useRef<HTMLDivElement>(null);
+	const [springs, setSprings] = useState(false);
+	const loadSprings = useCallback(async () => {
+		await nearScreen(rootRef.current);
+		const { springFeatures } = await import("@alchemy/ui/lib/spring-features");
+		setSprings(true);
+		return springFeatures;
+	}, []);
 	const [openIds, setOpenIds] = useState<string[]>(() => toList(defaultValue));
 	// The rows that closed in the latest change, tracked during render so the
 	// rows that move because of them pick the close curve in the same commit.
@@ -342,31 +384,34 @@ export function BouncyAccordion({
 	);
 
 	return (
-		<div className={cn("w-full", className, classNames?.root)}>
-			{items.map((item, index) => {
-				const open = isOpen(index);
-				const startsGroup = open || index === 0 || isOpen(index - 1);
-				const endsGroup =
-					open || index === items.length - 1 || isOpen(index + 1);
-				return (
-					<BouncyAccordionRow
-						classNames={classNames}
-						// Rows at or below a closing item move with it, on its curve.
-						closing={firstClosed !== -1 && index >= firstClosed}
-						contentId={`${baseId}-${index}-content`}
-						endsGroup={endsGroup}
-						item={item}
-						key={item.id}
-						onToggle={toggle}
-						open={open}
-						radius={radius}
-						reduce={reduce}
-						separatedFromPrevious={index > 0 && (open || isOpen(index - 1))}
-						startsGroup={startsGroup}
-						triggerId={`${baseId}-${index}-trigger`}
-					/>
-				);
-			})}
+		<div className={cn("w-full", className, classNames?.root)} ref={rootRef}>
+			<LazyMotion features={loadSprings}>
+				{items.map((item, index) => {
+					const open = isOpen(index);
+					const startsGroup = open || index === 0 || isOpen(index - 1);
+					const endsGroup =
+						open || index === items.length - 1 || isOpen(index + 1);
+					return (
+						<BouncyAccordionRow
+							classNames={classNames}
+							// Rows at or below a closing item move with it, on its curve.
+							closing={firstClosed !== -1 && index >= firstClosed}
+							contentId={`${baseId}-${index}-content`}
+							endsGroup={endsGroup}
+							item={item}
+							key={item.id}
+							onToggle={toggle}
+							open={open}
+							radius={radius}
+							reduce={reduce}
+							separatedFromPrevious={index > 0 && (open || isOpen(index - 1))}
+							springs={springs}
+							startsGroup={startsGroup}
+							triggerId={`${baseId}-${index}-trigger`}
+						/>
+					);
+				})}
+			</LazyMotion>
 		</div>
 	);
 }
