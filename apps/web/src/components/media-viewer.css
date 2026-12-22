@@ -219,9 +219,9 @@
 }
 
 .mv-counter {
+	font-variant-numeric: tabular-nums;
 	/* Takes its own clicks: one that fell through would close the viewer. */
 	pointer-events: auto;
-	font-variant-numeric: tabular-nums;
 	direction: ltr;
 	unicode-bidi: isolate;
 }
