@@ -211,8 +211,9 @@ lost device does not lock you out.
 
 1. They use one of their recovery codes.
 2. Without codes, another admin opens **Admins** on `/admin`, chooses **Reset** and gives
-   a reason. That removes the authenticator, passkeys and recovery codes and signs the
-   person out everywhere. They sign in with their password and set up a new method.
+   a reason. That removes the authenticator, passkeys and recovery codes, turns off the
+   person's API keys and signs them out everywhere. They sign in with their password, set
+   up a new method and turn the keys they still need back on under **Account → API keys**.
 3. When there is no other admin, reset the account on the control plane server. Connect to
    it with SSH and run the command with the environment of the running API:
 

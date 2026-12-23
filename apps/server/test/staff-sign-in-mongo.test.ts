@@ -319,6 +319,7 @@ describe("admin sign-in", () => {
 			["/two-factor/verify-totp", { code: "000000" }],
 			[EMAIL_CHANGE_PATH, { newEmail: "new@example.test", password: PASSWORD }],
 			[PASSKEY_PATHS.registerOptions],
+			[PASSKEY_PATHS.verifyRegistration, { name: "Laptop", response: {} }],
 			[PASSKEY_PATHS.delete, { id: String(row?._id) }],
 		];
 		for (const client of [new Client(), customer]) {
@@ -587,6 +588,53 @@ describe("admin sign-in", () => {
 		const added = await client.addPasskey(new PasskeyDevice(ORIGIN));
 		expect(added.status).toBe(200);
 		expect(await adminArea(other, userId)).toBe("ok");
+	});
+
+	itMongo("after one is taken away other browsers confirm", async () => {
+		const { client, nextCode, userId } = await authenticatorAdmin();
+		const confirm = async (browser: Client, action?: string) =>
+			browser.call(STEP_UP_PATHS.totp, { action, code: await nextCode() });
+		await confirm(client, STAFF_ACTIONS.addPasskey);
+		const device = new PasskeyDevice(ORIGIN);
+		expect((await client.addPasskey(device)).status).toBe(200);
+		const other = new Client();
+		await other.signInWithPasskey(device);
+		expect(await adminArea(other, userId)).toBe("ok");
+
+		const row = await collection("passkey").findOne({});
+		await confirm(client, STAFF_ACTIONS.deletePasskey);
+		const removed = await client.call(PASSKEY_PATHS.delete, {
+			id: String(row?._id),
+		});
+		expect(removed.status).toBe(200);
+		expect(await adminArea(client, userId)).toBe("ok");
+		expect(await adminArea(other, userId)).toBe(
+			STAFF_ERROR_CODES.confirmRequired
+		);
+		expect((await confirm(other)).status).toBe(200);
+		expect(await adminArea(other, userId)).toBe("ok");
+
+		await confirm(client, STAFF_ACTIONS.disableTwoFactor);
+		const off = await client.call("/two-factor/disable", {
+			password: PASSWORD,
+		});
+		expect(off.status).toBe(200);
+		expect((await client.status()).proven).toBe(true);
+		expect((await other.status()).proven).toBe(false);
+	});
+
+	itMongo("one confirmation is for one change", async () => {
+		const { client, nextCode } = await authenticatorAdmin();
+		const newCodes = (password = PASSWORD) =>
+			client.call("/two-factor/generate-backup-codes", { password });
+		await client.call(STEP_UP_PATHS.totp, {
+			action: STAFF_ACTIONS.newBackupCodes,
+			code: await nextCode(),
+		});
+		// A wrong password changes nothing, so it uses nothing up.
+		expect((await newCodes("not-the-password")).status).toBe(400);
+		const both = await Promise.all([newCodes(), newCodes()]);
+		expect(both.map(({ status }) => status).sort()).toEqual([200, 403]);
 	});
 
 	itMongo("a sign-in takes an own recovery code, once", async () => {

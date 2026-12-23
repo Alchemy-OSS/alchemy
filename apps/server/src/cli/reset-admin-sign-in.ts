@@ -7,8 +7,9 @@
  *
  * Runs on the server with the API's environment (DATABASE_URL,
  * ADMIN_EMAILS). It removes the authenticator, passkeys and recovery codes
- * of that admin and signs them out everywhere. They then sign in with their
- * password and set up a new method; the reset is in their audit log and
+ * of that admin, turns off their API keys and signs them out everywhere.
+ * They then sign in with their password, set up a new method and turn the
+ * keys back on that they still need; the reset is in their audit log and
  * mailed to them. Only addresses in ADMIN_EMAILS can be reset.
  */
 import { createDb } from "@alchemy/db";
@@ -51,7 +52,7 @@ export async function resetAdminSignIn(
 		{ ...deps, bus: null },
 		{ byUserId: null, reason, target }
 	);
-	return "Reset. Sign in with the password, then set up an authenticator or a passkey.";
+	return "Reset. Sign in with the password, then set up an authenticator or a passkey. The API keys are off: turn on the ones you still need.";
 }
 
 export async function main(argv: readonly string[]): Promise<void> {

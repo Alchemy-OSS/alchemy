@@ -66,17 +66,24 @@ export interface ResetStaffInput {
 }
 
 /**
- * Remove an admin's authenticator, passkeys and codes and sign them out
- * everywhere, in the audit log of both and by mail to the account.
+ * Remove an admin's authenticator, passkeys and codes, turn off their API
+ * keys and sign them out everywhere, in the audit log of both and by mail to
+ * the account.
  */
 export async function resetStaffMember(
 	deps: Pick<AppDeps, "config" | "email"> & {
-		bus: Pick<AppDeps["bus"], "publishSessionsRevoked"> | null;
+		bus: Pick<
+			AppDeps["bus"],
+			"publishKeyChange" | "publishSessionsRevoked"
+		> | null;
 	},
 	{ byUserId, reason, target }: ResetStaffInput
 ): Promise<void> {
-	await clearStaffMethods(target.id);
+	const apiKeys = await clearStaffMethods(target.id);
 	deps.bus?.publishSessionsRevoked(target.id);
+	for (const keyId of apiKeys) {
+		deps.bus?.publishKeyChange(keyId);
+	}
 	await logAccountEvent(target.id, "account.two_step_reset", {
 		by: byUserId ?? "server command",
 		reason,

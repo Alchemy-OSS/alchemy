@@ -54,7 +54,7 @@ const WORDING: Record<TwoStepChange, Wording> = {
 	reset: {
 		heading: "Your two-step sign-in was reset",
 		text: (brand) =>
-			`An admin removed the authenticator, passkeys and one-time codes of your ${brand} account and signed it out everywhere. Sign in with your password and set them up again.`,
+			`An admin removed the authenticator, passkeys and one-time codes of your ${brand} account, turned off its API keys and signed it out everywhere. Sign in with your password, set them up again and turn on the keys you still need.`,
 		unknown:
 			"Didn't ask for this? Tell the other admins, then change your password.",
 	},

@@ -6,6 +6,7 @@ import {
 	hasMethod,
 	keepOnlyProof,
 	proveSession,
+	putBackActionConfirmation,
 	putBackRecoveryCode,
 	type StaffSession,
 	sessionProof,
@@ -147,7 +148,39 @@ export interface StepUpHookOptions {
 	emails: AccountEmails | undefined;
 }
 
+/** A confirmation a request used up before its change was made. */
+interface SpentConfirmation {
+	action: string;
+	until: Date;
+	who: StaffSession;
+}
+
 export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
+	/** By the context a request keeps from its first hook to its last. */
+	const spent = new WeakMap<object, SpentConfirmation>();
+
+	/** Used up before the change, so two requests cannot share one. */
+	const spendConfirmation = async (
+		ctx: GenericEndpointContext,
+		who: StaffSession,
+		action: string,
+		methods: StaffMethods
+	) => {
+		const until = await takeActionConfirmation(who, action);
+		if (!until) {
+			confirmFirst(action, methods);
+		}
+		spent.set(ctx.context, { action, until, who });
+	};
+
+	/** The change was refused after all: a wrong password, for example. */
+	const giveBackConfirmation = async (ctx: GenericEndpointContext) => {
+		const taken = spent.get(ctx.context);
+		if (taken) {
+			await putBackActionConfirmation(taken.who, taken.action, taken.until);
+		}
+	};
+
 	/** An admin's own change needs its own confirmation. */
 	const guardOwnChange = createAuthMiddleware(async (ctx) => {
 		const current = await getAuthoritativeSessionFromCtx(ctx);
@@ -168,6 +201,9 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 				"Two-factor authentication is not turned on"
 			);
 		}
+		if (hasMethod(methods) && !UNFINISHED_PATHS.has(ctx.path)) {
+			await spendConfirmation(ctx, who, action, methods);
+		}
 	});
 
 	/**
@@ -181,17 +217,13 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 		if (!(user && isStaffUser(adminEmails, user))) {
 			return;
 		}
-		if (current) {
-			const methods = await staffMethods(user.id);
-			const who = { sessionId: current.session.id, userId: user.id };
-			const action = STAFF_ACTIONS.enableTwoFactor;
-			if (
-				methods.passkey &&
-				!methods.authenticator &&
-				!(await actionConfirmed(who, action))
-			) {
-				confirmFirst(action, methods);
-			}
+		const action = STAFF_ACTIONS.enableTwoFactor;
+		const methods = await staffMethods(user.id);
+		const who = { sessionId: current?.session.id ?? "", userId: user.id };
+		const adding =
+			current !== null && methods.passkey && !methods.authenticator;
+		if (adding && !(await actionConfirmed(who, action))) {
+			confirmFirst(action, methods);
 		}
 		const body = ctx.body as { code?: unknown } | undefined;
 		const code = TotpCodeSchema.safeParse(body?.code);
@@ -201,6 +233,9 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 				STEP_UP_ERROR_CODES.codeUsed,
 				"That code was already used. Wait for the next one"
 			);
+		}
+		if (adding) {
+			await spendConfirmation(ctx, who, action, methods);
 		}
 	});
 
@@ -241,6 +276,7 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 			if ((await sessionProof(before)).proven) {
 				await proveSession(who);
 			}
+			await keepOnlyProof(who);
 			return;
 		}
 		if (!PROVING_PATHS.has(path)) {
@@ -253,20 +289,15 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 		}
 	};
 
-	/** Uses up the confirmation of a finished change to an admin's own ways in. */
-	const finishOwnChange = async (
+	/** What a finished change to an admin's own passkeys means for sessions. */
+	const finishPasskeyChange = async (
 		ctx: GenericEndpointContext,
 		who: StaffSession
 	) => {
-		const { path } = ctx;
-		const action =
-			path === VERIFY_TOTP_PATH
-				? STAFF_ACTIONS.enableTwoFactor
-				: ACTION_OF_PATH[path];
-		if (action && !UNFINISHED_PATHS.has(path)) {
-			await takeActionConfirmation(who, action);
+		if (ctx.path === PASSKEY_PATHS.delete) {
+			await keepOnlyProof(who);
 		}
-		if (path !== PASSKEY_PATHS.verifyRegistration) {
+		if (ctx.path !== PASSKEY_PATHS.verifyRegistration) {
 			return;
 		}
 		const count = await ctx.context.adapter.count({
@@ -287,6 +318,7 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 	const afterChange = createAuthMiddleware(async (ctx) => {
 		const { newSession, returned, session: previous } = ctx.context;
 		if (returned instanceof Error) {
+			await giveBackConfirmation(ctx);
 			return;
 		}
 		const { path } = ctx;
@@ -306,7 +338,7 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 			);
 		}
 		if (previous) {
-			await finishOwnChange(ctx, {
+			await finishPasskeyChange(ctx, {
 				sessionId: previous.session.id,
 				userId: user.id,
 			});

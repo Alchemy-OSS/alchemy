@@ -17,6 +17,7 @@ import {
 	StaffProof,
 	StaffUsedCode,
 } from "./models/staff-sign-in.model";
+import { WsTicket } from "./models/ws-ticket.model";
 
 /**
  * What the admin sign-in rule (#119) stores: which sessions proved a
@@ -125,8 +126,9 @@ export async function confirmSession(
 }
 
 /**
- * The user's first method was just added in this session. What any other
- * session of theirs has stored is from before it, so they confirm with it.
+ * The user's first method was just added in this session, or one was taken
+ * away. What any other session of theirs has stored is from before that, so
+ * they confirm with what the user has now.
  */
 export async function keepOnlyProof({
 	sessionId,
@@ -169,17 +171,37 @@ export async function actionConfirmed(
 	return row !== null;
 }
 
-/** Use up the confirmation of `action`; false when there is none. */
+/**
+ * Use up the confirmation of `action`. Returns until when it counted, null
+ * when there is none.
+ */
 export async function takeActionConfirmation(
 	{ sessionId, userId }: StaffSession,
 	action: string,
 	now = new Date()
-): Promise<boolean> {
-	const result = await StaffProof.updateOne(
+): Promise<Date | null> {
+	const before = await StaffProof.findOneAndUpdate(
 		{ _id: sessionId, action, actionUntil: { $gt: now }, userId },
 		{ $set: { action: null, actionUntil: null } }
+	)
+		.lean()
+		.exec();
+	return before?.actionUntil ?? null;
+}
+
+/**
+ * Undo {@link takeActionConfirmation}: the change did not happen. Counts no
+ * longer than it did, and not over a newer confirmation.
+ */
+export async function putBackActionConfirmation(
+	{ sessionId, userId }: StaffSession,
+	action: string,
+	actionUntil: Date
+): Promise<void> {
+	await StaffProof.updateOne(
+		{ _id: sessionId, action: null, userId },
+		{ $set: { action, actionUntil } }
 	).exec();
-	return result.modifiedCount === 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -400,13 +422,29 @@ export function staffDeadline(
 // Reset
 // ---------------------------------------------------------------------------
 
+/** Turn off the user's API keys; returns the ids of those that were on. */
+async function turnOffApiKeys(userId: string): Promise<string[]> {
+	const keys = mongoose.connection.collection("apikey");
+	const theirs = {
+		$or: [{ referenceId: userId }, { userId }],
+		enabled: { $ne: false },
+	};
+	const on = await keys.find(theirs, { projection: { _id: 1 } }).toArray();
+	await keys.updateMany(theirs, { $set: { enabled: false } });
+	return on.map((key) => String(key._id));
+}
+
 /**
- * Remove every method and code of a user and sign them out everywhere. They
- * sign in with their password and set up a method again.
+ * Remove every method and code of a user, turn off their API keys and sign
+ * them out everywhere. They sign in with their password, set up a method
+ * again and turn the keys they still need back on. Returns the ids of the
+ * keys that were on.
  */
-export async function clearStaffMethods(userId: string): Promise<void> {
+export async function clearStaffMethods(userId: string): Promise<string[]> {
 	// Sessions first: nothing signed in may outlive a half-done reset.
 	await authRows("session").deleteMany({ userId: idFilter(userId) });
+	const apiKeys = await turnOffApiKeys(userId);
+	await WsTicket.deleteMany({ userId }).exec();
 	await StaffProof.deleteMany({ userId }).exec();
 	await authRows("passkey").deleteMany({ userId: idFilter(userId) });
 	await authRows("twoFactor").deleteMany({ userId: idFilter(userId) });
@@ -418,4 +456,5 @@ export async function clearStaffMethods(userId: string): Promise<void> {
 	// A session signed in while the rows above were still there.
 	await authRows("session").deleteMany({ userId: idFilter(userId) });
 	await StaffProof.deleteMany({ userId }).exec();
+	return apiKeys;
 }

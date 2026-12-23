@@ -181,9 +181,9 @@ function ResetDialog({
 						<DialogTitle>Reset how they sign in?</DialogTitle>
 						<DialogDescription>
 							Make sure it is really {email} asking. Their authenticator app,
-							passkeys and recovery codes stop working and they are signed out
-							everywhere. They sign in with their password and set up a new
-							method.
+							passkeys, recovery codes and API keys stop working and they are
+							signed out everywhere. They sign in with their password, set up a
+							new method and can turn the API keys back on.
 						</DialogDescription>
 					</DialogHeader>
 					<div className="grid gap-1.5">

@@ -41,7 +41,7 @@ import { registerMongoSuite } from "./helpers/mongo-suite";
  */
 
 const itMongo = registerMongoSuite({
-	collections: ["user", "session", "passkey", "twoFactor"],
+	collections: ["user", "session", "passkey", "twoFactor", "apikey"],
 	models: [ActivityLog, StaffCodes, StaffPolicy, StaffProof],
 });
 
@@ -243,6 +243,11 @@ describe("a lost device", () => {
 			credentialID: "bo-key",
 			userId: idOf(bo.user),
 		});
+		const apiKeys = mongoose.connection.collection("apikey");
+		await apiKeys.insertMany([
+			{ enabled: true, name: "bo", referenceId: bo.userId },
+			{ enabled: true, name: "ada", referenceId: ada.userId },
+		]);
 		const go = (body: unknown = reason) =>
 			send(ada.user, ada.sessionId, reset(bo.userId), body);
 
@@ -267,6 +272,8 @@ describe("a lost device", () => {
 				.countDocuments({ userId: idOf(bo.user) });
 			expect(left).toBe(0);
 		}
+		const on = await apiKeys.find({ enabled: true }).toArray();
+		expect(on.map((key) => key.name)).toEqual(["ada"]);
 		expect(await StaffProof.countDocuments({ userId: bo.userId })).toBe(0);
 		const list = StaffListDtoSchema.parse(
 			(await send(ada.user, ada.sessionId, READ)).json
