@@ -2,7 +2,7 @@ import {
 	ACCOUNT_SECURITY_PATH,
 	EMAIL_CHANGE_CONFIRM_PATH,
 } from "@alchemy/shared/account-security";
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { test } from "../../src/fixtures";
 import { signOut, useOwnClientIp } from "../../src/lib/account-security";
@@ -14,26 +14,11 @@ import {
 } from "../../src/lib/accounts";
 import { Api } from "../../src/lib/api";
 import { mailsTo, waitForLink } from "../../src/lib/mail";
+import { addVirtualPasskeyDevice } from "../../src/lib/passkey-device";
 
 const NEW_PASSWORD = "a-brand-new-passphrase-42";
 const CHANGE_LINK = new RegExp(`${EMAIL_CHANGE_CONFIRM_PATH}\\?`);
 const LOGIN_PAGE = /\/login(\?|$)/;
-
-/** A fingerprint reader that always says yes, for this page only. */
-async function addVirtualPasskeyDevice(page: Page): Promise<void> {
-	const cdp = await page.context().newCDPSession(page);
-	await cdp.send("WebAuthn.enable");
-	await cdp.send("WebAuthn.addVirtualAuthenticator", {
-		options: {
-			automaticPresenceSimulation: true,
-			hasResidentKey: true,
-			hasUserVerification: true,
-			isUserVerified: true,
-			protocol: "ctap2",
-			transport: "internal",
-		},
-	});
-}
 
 test("account security: change the email with the mailed link", async ({
 	account,

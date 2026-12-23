@@ -2,12 +2,7 @@
 
 import { TWO_FACTOR_ISSUER } from "@alchemy/shared/account-security";
 import { Button } from "@alchemy/ui/components/button";
-import {
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@alchemy/ui/components/dialog";
+import { DialogFooter } from "@alchemy/ui/components/dialog";
 import { Input } from "@alchemy/ui/components/input";
 import { Loader2 } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
@@ -24,6 +19,7 @@ import { withConfirm } from "@/lib/confirm-identity";
 import { qrSvg } from "@/lib/qr";
 
 import { DialogField, describedBy } from "./dialog-field";
+import { StepCancel, StepHeader } from "./step-parts";
 
 type PasswordAction = "disable" | "enable" | "regenerate";
 
@@ -131,15 +127,13 @@ export function PasswordStep({
 	);
 	return (
 		<form className="grid gap-4" noValidate onSubmit={onSubmit}>
-			<DialogHeader>
-				<DialogTitle>{copy.title}</DialogTitle>
-				<DialogDescription>{copy.description}</DialogDescription>
-			</DialogHeader>
+			<StepHeader description={copy.description} title={copy.title} />
 			<DialogField error={error} id={id} label="Password">
 				<Input
 					aria-describedby={describedBy(id, error)}
 					aria-invalid={error ? true : undefined}
 					autoComplete="current-password"
+					autoFocus
 					id={id}
 					onChange={onChange}
 					type="password"
@@ -147,9 +141,7 @@ export function PasswordStep({
 				/>
 			</DialogField>
 			<DialogFooter>
-				<Button onClick={onCancel} type="button" variant="ghost">
-					Cancel
-				</Button>
+				<StepCancel onCancel={onCancel} />
 				<Button
 					disabled={pending}
 					type="submit"
@@ -236,13 +228,10 @@ export function ScanStep({
 	);
 	return (
 		<form className="grid gap-4" noValidate onSubmit={onSubmit}>
-			<DialogHeader>
-				<DialogTitle>Scan the QR code</DialogTitle>
-				<DialogDescription>
-					Scan it with your authenticator app, then enter the 6-digit code it
-					shows.
-				</DialogDescription>
-			</DialogHeader>
+			<StepHeader
+				description="Scan it with your authenticator app, then enter the 6-digit code it shows."
+				title="Scan the QR code"
+			/>
 			<div className="flex flex-col items-center gap-3">
 				<TotpQr uri={totpURI} />
 				{secret ? (
@@ -273,9 +262,7 @@ export function ScanStep({
 				/>
 			</DialogField>
 			<DialogFooter>
-				<Button onClick={onCancel} type="button" variant="ghost">
-					Cancel
-				</Button>
+				<StepCancel onCancel={onCancel} />
 				<Button disabled={pending} type="submit">
 					{pending ? <Loader2 className="animate-spin" /> : null}
 					Verify and turn on

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@alchemy/ui/components/button";
+import { cn } from "@alchemy/ui/lib/utils";
 import { Copy, Download } from "lucide-react";
 import { useCallback } from "react";
 import { toast } from "sonner";
@@ -21,6 +22,9 @@ function downloadText(text: string, fileName: string): void {
 	link.remove();
 	URL.revokeObjectURL(url);
 }
+
+/** Longer codes get a line each on a phone, so none of them breaks. */
+const SHORT_CODE = 12;
 
 /** Backup codes, shown once after enabling 2FA or regenerating (v6 L8). */
 export function BackupCodes({
@@ -53,7 +57,12 @@ export function BackupCodes({
 			<p className="text-muted-foreground text-sm">{intro}</p>
 			<ul
 				aria-label="Backup codes"
-				className="grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-md bg-muted px-4 py-3 font-mono text-sm"
+				className={cn(
+					"grid gap-x-6 gap-y-1.5 rounded-md bg-muted px-4 py-3 font-mono text-sm",
+					codes.some((code) => code.length > SHORT_CODE)
+						? "sm:grid-cols-2"
+						: "grid-cols-2"
+				)}
 			>
 				{codes.map((code) => (
 					<li key={code}>{code}</li>

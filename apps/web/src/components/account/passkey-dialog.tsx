@@ -5,16 +5,14 @@ import { Button } from "@alchemy/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
-	DialogHeader,
-	DialogTitle,
 } from "@alchemy/ui/components/dialog";
 import { Input } from "@alchemy/ui/components/input";
 import { Loader2 } from "lucide-react";
 import { useCallback, useId, useState } from "react";
 
 import { DialogField, describedBy } from "./dialog-field";
+import { StepCancel, StepHeader } from "./step-parts";
 import { useAsyncAction } from "./use-async-action";
 
 /** What the form collects; null when that field is not asked for. */
@@ -38,7 +36,8 @@ interface PasskeyFormProps {
 
 type FieldName = "name" | "password";
 
-function PasskeyForm({
+/** The form of {@link PasskeyDialog}, for a page that shows it by itself. */
+export function PasskeyForm({
 	askPassword,
 	confirmLabel,
 	description,
@@ -94,10 +93,7 @@ function PasskeyForm({
 	const passwordError = invalid === "password" ? error : null;
 	return (
 		<form className="grid gap-4" noValidate onSubmit={submit}>
-			<DialogHeader>
-				<DialogTitle>{title}</DialogTitle>
-				<DialogDescription>{description}</DialogDescription>
-			</DialogHeader>
+			<StepHeader description={description} title={title} />
 			{asksName ? (
 				<DialogField
 					error={nameError}
@@ -141,9 +137,7 @@ function PasskeyForm({
 				</p>
 			) : null}
 			<DialogFooter>
-				<Button onClick={onClose} type="button" variant="ghost">
-					Cancel
-				</Button>
+				<StepCancel onCancel={onClose} />
 				<Button
 					disabled={pending}
 					type="submit"

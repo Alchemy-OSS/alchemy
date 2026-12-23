@@ -17,6 +17,24 @@ export const E2E_ADMIN_EMAILS = {
 	phone: "e2e-admin-phone@example.com",
 } as const;
 
+/** Admins without a second step yet: each test takes one per width. */
+export const E2E_NEW_ADMIN_EMAILS = {
+	app: {
+		desktop: "e2e-new-admin-app-desktop@example.com",
+		phone: "e2e-new-admin-app-phone@example.com",
+	},
+	passkey: {
+		desktop: "e2e-new-admin-passkey-desktop@example.com",
+		phone: "e2e-new-admin-passkey-phone@example.com",
+	},
+} as const;
+
+const ADMIN_EMAILS = [
+	...Object.values(E2E_ADMIN_EMAILS),
+	...Object.values(E2E_NEW_ADMIN_EMAILS.app),
+	...Object.values(E2E_NEW_ADMIN_EMAILS.passkey),
+];
+
 const ENV_KEY = /^([A-Z][A-Z0-9_]*)=/;
 
 /** Variable names declared (`KEY=`) in a varlock `.env.schema` or a `.env` file. */
@@ -67,7 +85,7 @@ export function apiValues(input: {
 	repoRoot: string;
 }): Record<string, string> {
 	return {
-		ADMIN_EMAILS: Object.values(E2E_ADMIN_EMAILS).join(","),
+		ADMIN_EMAILS: ADMIN_EMAILS.join(","),
 		ADMIN_TOKEN: secret(),
 		AGENT_LOG_LEVEL: "info",
 		BETTER_AUTH_SECRET: secret(),

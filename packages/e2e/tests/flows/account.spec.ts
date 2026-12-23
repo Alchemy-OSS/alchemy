@@ -67,4 +67,12 @@ test("operator pages: closed to customers, whole for an operator", async ({
 		await page.goto(path);
 		await expectHealthyPage(page, path.slice(1).replace("/", "-"), problems);
 	}
+
+	// There is time to set up the second step: the setup waits behind a button.
+	await page.getByRole("button", { name: "Set it up" }).click();
+	const setup = page.getByRole("heading", { name: "Set up your second step" });
+	await expect(setup).toBeVisible();
+	await page.getByRole("button", { name: "Not now" }).click();
+	await expect(setup).toBeHidden();
+	await expectHealthyPage(page, "admin-servers-again", problems);
 });

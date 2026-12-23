@@ -2,10 +2,16 @@ import {
 	actionConfirmed,
 	claimTotpCode,
 	confirmSession,
+	formatRecoveryCode,
 	hasMethod,
+	keepOnlyProof,
 	proveSession,
+	putBackRecoveryCode,
+	type StaffSession,
+	sessionProof,
 	staffMethods,
 	takeActionConfirmation,
+	takeRecoveryCode,
 } from "@alchemy/db/staff-store";
 import {
 	EMAIL_CHANGE_PATH,
@@ -27,6 +33,7 @@ import {
 } from "better-auth/api";
 
 import { type AccountEmails, sendInBackground } from "./account-emails";
+import { addBackupCode } from "./backup-codes";
 import { cookieSessionOnly } from "./cookie-session";
 
 /**
@@ -59,8 +66,6 @@ const UNFINISHED_PATHS: ReadonlySet<string> = new Set([
 ]);
 /** A new session from one of these came with a second factor or a passkey. */
 const PROVING_PATHS: ReadonlySet<string> = new Set([
-	// Turning two-factor off replaces the session that just confirmed it.
-	DISABLE_TWO_FACTOR_PATH,
 	PASSKEY_PATHS.signIn,
 	VERIFY_BACKUP_CODE_PATH,
 	VERIFY_TOTP_PATH,
@@ -152,13 +157,16 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 		}
 		const { session, user } = current;
 		const methods = await staffMethods(user.id);
-		if (!hasMethod(methods)) {
-			// Setting up the first one: the password is all there is.
-			return;
-		}
 		const who = { sessionId: session.id, userId: user.id };
-		if (!(await actionConfirmed(who, action))) {
+		// Setting up the first one: the password is all there is.
+		if (hasMethod(methods) && !(await actionConfirmed(who, action))) {
 			confirmFirst(action, methods);
+		}
+		if (ctx.path === DISABLE_TWO_FACTOR_PATH && !methods.authenticator) {
+			refuse(
+				"TWO_FACTOR_NOT_ENABLED",
+				"Two-factor authentication is not turned on"
+			);
 		}
 	});
 
@@ -196,10 +204,59 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 		}
 	});
 
+	/**
+	 * The second step of a sign-in takes an admin's own recovery codes too.
+	 * The code moves to Better Auth's backup codes, which its endpoint checks
+	 * and uses up right after this, with its limits on wrong tries.
+	 */
+	const acceptRecoveryCode = createAuthMiddleware(async (ctx) => {
+		const body = ctx.body as { code?: unknown } | undefined;
+		const code =
+			typeof body?.code === "string" ? formatRecoveryCode(body.code) : null;
+		if (!code || (await getAuthoritativeSessionFromCtx(ctx))) {
+			return;
+		}
+		const user = await personChecking(ctx);
+		if (!(user && isStaffUser(adminEmails, user))) {
+			return;
+		}
+		if (
+			(await takeRecoveryCode(user.id, code)) &&
+			!(await addBackupCode(ctx, user.id, code))
+		) {
+			await putBackRecoveryCode(user.id, code);
+		}
+		return { context: { body: { ...body, code } } };
+	});
+
+	/** What the session a request started has proved. */
+	const proveNewSession = async (
+		path: string,
+		who: StaffSession,
+		previousId: string | null
+	) => {
+		if (path === DISABLE_TWO_FACTOR_PATH) {
+			// The same person in a new session: no more than it had proved.
+			const before = { sessionId: previousId ?? "", userId: who.userId };
+			if ((await sessionProof(before)).proven) {
+				await proveSession(who);
+			}
+			return;
+		}
+		if (!PROVING_PATHS.has(path)) {
+			return;
+		}
+		await proveSession(who);
+		if (previousId && !(await staffMethods(who.userId)).passkey) {
+			// Not a sign-in: the authenticator was just added, as the first method.
+			await keepOnlyProof(who);
+		}
+	};
+
 	/** Uses up the confirmation of a finished change to an admin's own ways in. */
 	const finishOwnChange = async (
 		ctx: GenericEndpointContext,
-		who: { sessionId: string; userId: string }
+		who: StaffSession
 	) => {
 		const { path } = ctx;
 		const action =
@@ -217,10 +274,13 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 			where: [{ field: "userId", value: who.userId }],
 		});
 		const { authenticator } = await staffMethods(who.userId);
-		await (count === 1 && !authenticator
-			? // The first method: its recovery codes come right after.
-				confirmSession(who, STAFF_ACTIONS.newRecoveryCodes)
-			: proveSession(who));
+		if (count === 1 && !authenticator) {
+			// The first method: its recovery codes come right after.
+			await confirmSession(who, STAFF_ACTIONS.newRecoveryCodes);
+			await keepOnlyProof(who);
+		} else {
+			await proveSession(who);
+		}
 	};
 
 	/** What a finished request proved, used up and changed. */
@@ -238,11 +298,12 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 		if (!(user && isStaffUser(adminEmails, user))) {
 			return;
 		}
-		if (newSession && PROVING_PATHS.has(path)) {
-			await proveSession({
-				sessionId: newSession.session.id,
-				userId: user.id,
-			});
+		if (newSession) {
+			await proveNewSession(
+				path,
+				{ sessionId: newSession.session.id, userId: user.id },
+				previous?.session.id ?? null
+			);
 		}
 		if (previous) {
 			await finishOwnChange(ctx, {
@@ -269,6 +330,10 @@ export function stepUpHooks({ adminEmails, emails }: StepUpHookOptions) {
 			{
 				handler: guardTotp,
 				matcher: (ctx) => ctx.path === VERIFY_TOTP_PATH,
+			},
+			{
+				handler: acceptRecoveryCode,
+				matcher: (ctx) => ctx.path === VERIFY_BACKUP_CODE_PATH,
 			},
 		],
 	} satisfies BetterAuthPlugin["hooks"];

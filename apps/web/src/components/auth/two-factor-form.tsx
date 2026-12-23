@@ -35,7 +35,7 @@ const COPY: Record<
 	backup: {
 		description:
 			"Enter one of the backup codes you saved when you turned on two-factor authentication. Each code works once.",
-		hint: "Looks like xxxxx-xxxxx.",
+		hint: "Type it as you saved it.",
 		label: "Backup code",
 		switchLabel: "Use your authenticator app",
 	},

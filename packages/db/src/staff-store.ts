@@ -124,6 +124,17 @@ export async function confirmSession(
 	).exec();
 }
 
+/**
+ * The user's first method was just added in this session. What any other
+ * session of theirs has stored is from before it, so they confirm with it.
+ */
+export async function keepOnlyProof({
+	sessionId,
+	userId,
+}: StaffSession): Promise<void> {
+	await StaffProof.deleteMany({ _id: { $ne: sessionId }, userId }).exec();
+}
+
 /** Whether the session proved a method, and whether it did so just now. */
 export async function sessionProof(
 	{ sessionId, userId }: StaffSession,
@@ -254,6 +265,17 @@ const CODE_GROUPS = 4;
 const CODE_GROUP_LENGTH = 4;
 const NOT_CODE_CHARS = /[^A-Z0-9]/g;
 
+const OWN_CODE = new RegExp(
+	`^[${CODE_ALPHABET}]{${CODE_GROUPS * CODE_GROUP_LENGTH}}$`
+);
+const CODE_GROUP = new RegExp(`.{${CODE_GROUP_LENGTH}}(?=.)`, "g");
+
+/** A typed recovery code the way it was handed out; null for other codes. */
+export function formatRecoveryCode(typed: string): string | null {
+	const plain = typed.toUpperCase().replaceAll(NOT_CODE_CHARS, "");
+	return OWN_CODE.test(plain) ? plain.replaceAll(CODE_GROUP, "$&-") : null;
+}
+
 function newRecoveryCode(): string {
 	return Array.from({ length: CODE_GROUPS }, () =>
 		Array.from(
@@ -295,6 +317,17 @@ export async function takeRecoveryCode(
 		{ $pull: { codeHashes: hash } }
 	).exec();
 	return result.modifiedCount === 1;
+}
+
+/** Undo {@link takeRecoveryCode}: the code was not used after all. */
+export async function putBackRecoveryCode(
+	userId: string,
+	code: string
+): Promise<void> {
+	await StaffCodes.updateOne(
+		{ _id: userId },
+		{ $addToSet: { codeHashes: hashRecoveryCode(userId, code) } }
+	).exec();
 }
 
 export async function recoveryCodesLeft(userId: string): Promise<number> {

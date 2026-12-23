@@ -2,6 +2,7 @@ import {
 	claimTotpCode,
 	clearAttempts,
 	confirmSession,
+	formatRecoveryCode,
 	hasMethod,
 	recoveryCodesLeft,
 	replaceRecoveryCodes,
@@ -44,9 +45,14 @@ import {
 	createAuthEndpoint,
 	sensitiveSessionMiddleware,
 } from "better-auth/api";
-import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
-import { z } from "zod";
+import { symmetricDecrypt } from "better-auth/crypto";
 
+import {
+	backupCodes,
+	dropRecoveryCodes,
+	findTwoFactor,
+	takeBackupCode,
+} from "./backup-codes";
 import {
 	confirmFirst,
 	mailTwoStepChange,
@@ -90,12 +96,6 @@ export interface StepUpOptions extends StepUpHookOptions {
 	webOrigin: string;
 }
 
-interface TwoFactorRow {
-	backupCodes: string;
-	id: string;
-	secret: string;
-}
-
 interface PasskeyRow {
 	counter: number;
 	credentialID: string;
@@ -105,66 +105,10 @@ interface PasskeyRow {
 	userId: string;
 }
 
-const BackupCodesSchema = z.array(z.string());
-
 function transportsOf(row: PasskeyRow) {
 	return row.transports?.split(",") as
 		| AuthenticatorTransportFuture[]
 		| undefined;
-}
-
-function findTwoFactor(ctx: GenericEndpointContext, userId: string) {
-	return ctx.context.adapter.findOne<TwoFactorRow>({
-		model: "twoFactor",
-		where: [{ field: "userId", value: userId }],
-	});
-}
-
-/** Better Auth's backup codes of a user; none when they cannot be read. */
-async function backupCodes(
-	ctx: GenericEndpointContext,
-	row: TwoFactorRow | null
-): Promise<string[]> {
-	if (!row?.backupCodes) {
-		return [];
-	}
-	try {
-		const text = await symmetricDecrypt({
-			data: row.backupCodes,
-			key: ctx.context.secretConfig,
-		});
-		return BackupCodesSchema.parse(JSON.parse(text));
-	} catch {
-		return [];
-	}
-}
-
-/** Use up one of Better Auth's backup codes, once even in parallel. */
-async function takeBackupCode(
-	ctx: GenericEndpointContext,
-	userId: string,
-	code: string
-): Promise<boolean> {
-	const row = await findTwoFactor(ctx, userId);
-	const codes = await backupCodes(ctx, row);
-	if (!(row && codes.includes(code))) {
-		return false;
-	}
-	const updated = await ctx.context.adapter.incrementOne<TwoFactorRow>({
-		increment: {},
-		model: "twoFactor",
-		set: {
-			backupCodes: await symmetricEncrypt({
-				data: JSON.stringify(codes.filter((item) => item !== code)),
-				key: ctx.context.secretConfig,
-			}),
-		},
-		where: [
-			{ field: "id", value: row.id },
-			{ field: "backupCodes", value: row.backupCodes },
-		],
-	});
-	return updated !== null;
 }
 
 function passkeyChallengeOf(sessionId: string): string {
@@ -333,7 +277,11 @@ export function stepUpPlugin(options: StepUpOptions) {
 			const { action, code } = ctx.body;
 			const taken =
 				(await takeRecoveryCode(who.userId, code)) ||
-				(await takeBackupCode(ctx, who.userId, code));
+				(await takeBackupCode(
+					ctx,
+					who.userId,
+					formatRecoveryCode(code) ?? code
+				));
 			if (!taken) {
 				return await fail(
 					ctx,
@@ -447,6 +395,7 @@ export function stepUpPlugin(options: StepUpOptions) {
 			if (!(await takeActionConfirmation(who, action))) {
 				return confirmFirst(action, methods);
 			}
+			await dropRecoveryCodes(ctx, who.userId);
 			const codes = await replaceRecoveryCodes(who.userId);
 			await onEvent(
 				{ type: "account.recovery_codes_created", userId: who.userId },

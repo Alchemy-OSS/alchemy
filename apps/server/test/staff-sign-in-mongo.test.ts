@@ -8,7 +8,11 @@ import {
 	StaffProof,
 	StaffUsedCode,
 } from "@alchemy/db/models/staff-sign-in.model";
-import { sessionProof } from "@alchemy/db/staff-store";
+import {
+	clearStaffMethods,
+	proveSession,
+	sessionProof,
+} from "@alchemy/db/staff-store";
 import {
 	EMAIL_CHANGE_PATH,
 	PASSKEY_CONFIRM_PATH,
@@ -29,6 +33,7 @@ import {
 import mongoose from "mongoose";
 
 import { recordAccountAuthEvent } from "../src/services/account-security";
+import { createStaffSignIn } from "../src/services/staff-sign-in";
 import { mongoTest, startTestMongo, type TestMongo } from "./helpers/mongo";
 import { PasskeyDevice } from "./helpers/passkey-device";
 import { base32Decode, totp } from "./helpers/totp";
@@ -208,6 +213,19 @@ class Client {
 	}
 }
 
+/** How the API answers this browser in the admin area: "ok", or the code. */
+async function adminArea(client: Client, userId: string): Promise<string> {
+	const sessionId = await client.sessionId();
+	const { assertAdmin } = createStaffSignIn({ adminEmails: new Set([ADMIN]) });
+	return assertAdmin({
+		principal: { keyId: null, scope: null, sessionId, userId },
+		user: { email: ADMIN, id: userId },
+	}).then(
+		() => "ok",
+		(error: { code?: unknown }) => String(error.code)
+	);
+}
+
 async function signUp(email: string) {
 	const client = new Client();
 	const { body, status } = await client.call("/sign-up/email", {
@@ -234,10 +252,7 @@ async function passkeyAdmin() {
 	return { ...account, device };
 }
 
-/** An admin whose only method is an authenticator app. */
-async function authenticatorAdmin() {
-	const account = await signUp(ADMIN);
-	const { client } = account;
+async function addAuthenticator(client: Client) {
 	const enabled = await client.call("/two-factor/enable", {
 		password: PASSWORD,
 	});
@@ -257,7 +272,13 @@ async function authenticatorAdmin() {
 		await StaffUsedCode.deleteMany({});
 		return totp(secret);
 	};
-	return { ...account, backupCodes, firstCode: code, nextCode };
+	return { backupCodes, firstCode: code, nextCode };
+}
+
+/** An admin whose only method is an authenticator app. */
+async function authenticatorAdmin() {
+	const account = await signUp(ADMIN);
+	return { ...account, ...(await addAuthenticator(account.client)) };
 }
 
 describe("admin sign-in", () => {
@@ -502,9 +523,125 @@ describe("admin sign-in", () => {
 			action: STAFF_ACTIONS.disableTwoFactor,
 			code: await nextCode(),
 		});
+		const before = await client.sessionId();
 		expect((await off()).status).toBe(200);
 		expect(await waitFor(() => mails.at(-1)?.change === "disabled")).toBe(true);
-		expect((await client.status()).methods.authenticator).toBe(false);
+		// In a new session, which goes on where the old one was.
+		expect(await client.sessionId()).not.toBe(before);
+		expect(await client.status()).toMatchObject({
+			methods: { authenticator: false },
+			proven: true,
+		});
+	});
+
+	itMongo("an authenticator is turned off only when it is on", async () => {
+		const off = (client: Client) =>
+			client.call("/two-factor/disable", { password: PASSWORD });
+		const { client, userId } = await signUp(ADMIN);
+		expect((await off(client)).code).toBe("TWO_FACTOR_NOT_ENABLED");
+		expect((await client.status()).proven).toBe(false);
+
+		await client.addPasskey(new PasskeyDevice(ORIGIN));
+		await clearStaffMethods(userId);
+		const again = new Client();
+		await again.password();
+		expect((await off(again)).code).toBe("TWO_FACTOR_NOT_ENABLED");
+		expect((await again.status()).proven).toBe(false);
+		expect(await StaffProof.countDocuments()).toBe(0);
+	});
+
+	itMongo("after a first passkey other browsers confirm with it", async () => {
+		const { client, userId } = await signUp(ADMIN);
+		const other = new Client();
+		await other.password();
+		await proveSession({ sessionId: await other.sessionId(), userId });
+		const device = new PasskeyDevice(ORIGIN);
+		expect((await client.addPasskey(device)).status).toBe(200);
+		expect(await adminArea(client, userId)).toBe("ok");
+		expect((await client.call(STEP_UP_PATHS.recoveryCodes, {})).status).toBe(
+			200
+		);
+		expect(await adminArea(other, userId)).toBe(
+			STAFF_ERROR_CODES.confirmRequired
+		);
+		expect((await other.confirmPasskey(device)).status).toBe(200);
+		expect(await adminArea(other, userId)).toBe("ok");
+	});
+
+	itMongo("after a first authenticator other browsers confirm", async () => {
+		const { client, userId } = await signUp(ADMIN);
+		const other = new Client();
+		await other.password();
+		await proveSession({ sessionId: await other.sessionId(), userId });
+		const { nextCode } = await addAuthenticator(client);
+		expect(await adminArea(client, userId)).toBe("ok");
+		expect(await adminArea(other, userId)).toBe(
+			STAFF_ERROR_CODES.confirmRequired
+		);
+		const code = await nextCode();
+		expect((await other.call(STEP_UP_PATHS.totp, { code })).status).toBe(200);
+		expect(await adminArea(other, userId)).toBe("ok");
+		// A second method changes nothing for a browser that confirmed.
+		await client.call(STEP_UP_PATHS.totp, {
+			action: STAFF_ACTIONS.addPasskey,
+			code: await nextCode(),
+		});
+		const added = await client.addPasskey(new PasskeyDevice(ORIGIN));
+		expect(added.status).toBe(200);
+		expect(await adminArea(other, userId)).toBe("ok");
+	});
+
+	itMongo("a sign-in takes an own recovery code, once", async () => {
+		const { backupCodes, client, nextCode } = await authenticatorAdmin();
+		const newCodes = async () => {
+			await client.call(STEP_UP_PATHS.totp, {
+				action: STAFF_ACTIONS.newRecoveryCodes,
+				code: await nextCode(),
+			});
+			const created = await client.call(STEP_UP_PATHS.recoveryCodes, {});
+			return RecoveryCodesDtoSchema.parse(created.body).codes;
+		};
+		const signIn = async (code: string) => {
+			const browser = new Client();
+			await browser.password();
+			const answer = await browser.call("/two-factor/verify-backup-code", {
+				code,
+			});
+			return { answer, browser };
+		};
+		const [first = "", second = "", third = ""] = await newCodes();
+		const typed = first.toLowerCase().replaceAll("-", " ");
+		const signedIn = await signIn(typed);
+		expect(signedIn.answer.status).toBe(200);
+		expect(await signedIn.browser.status()).toMatchObject({
+			proven: true,
+			recoveryCodesLeft: STAFF_RECOVERY_CODE_COUNT - 1 + backupCodes.length,
+		});
+		for (const code of [first, WRONG_CODE, "2222-2222-2222-2222"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one sign-in at a time
+			expect((await signIn(code)).answer.status).toBe(401);
+		}
+		const both = await Promise.all([signIn(second), signIn(second)]);
+		expect(
+			both.filter(({ answer }) => answer.status === 200).length
+		).toBeLessThanOrEqual(1);
+
+		// Not lost when the sign-in is locked for a while...
+		const lock = (lockedUntil: Date | null) =>
+			collection("twoFactor").updateMany({}, { $set: { lockedUntil } });
+		await lock(new Date(Date.now() + 60_000));
+		expect((await signIn(third)).answer.status).toBe(429);
+		await lock(null);
+		expect((await client.status()).recoveryCodesLeft).toBeGreaterThanOrEqual(
+			STAFF_RECOVERY_CODE_COUNT - 2 + backupCodes.length
+		);
+		// ...until a new set replaces it.
+		const [fresh = ""] = await newCodes();
+		expect((await client.status()).recoveryCodesLeft).toBe(
+			STAFF_RECOVERY_CODE_COUNT + backupCodes.length
+		);
+		expect((await signIn(third)).answer.status).toBe(401);
+		expect((await signIn(fresh)).answer.status).toBe(200);
 	});
 
 	itMongo("nothing changes for everyone else", async () => {
