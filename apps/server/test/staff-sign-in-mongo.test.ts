@@ -322,7 +322,6 @@ describe("admin sign-in", () => {
 			[PASSKEY_PATHS.delete, { id: String(row?._id) }],
 		];
 		for (const client of [new Client(), customer]) {
-			// biome-ignore lint/performance/noAwaitInLoops: one browser at a time
 			const who = await client.call(
 				"/get-session?disableCookieCache=true",
 				undefined,
@@ -330,7 +329,6 @@ describe("admin sign-in", () => {
 			);
 			expect((who.body as { user: { id: string } }).user.id).toBe(userId);
 			for (const [path, body] of changes) {
-				// biome-ignore lint/performance/noAwaitInLoops: one change at a time
 				const answer = await client.call(path, body, token);
 				expect([path, answer.code]).toEqual([path, "COOKIE_SESSION_REQUIRED"]);
 			}
@@ -535,8 +533,8 @@ describe("admin sign-in", () => {
 	});
 
 	itMongo("an authenticator is turned off only when it is on", async () => {
-		const off = (client: Client) =>
-			client.call("/two-factor/disable", { password: PASSWORD });
+		const off = (browser: Client) =>
+			browser.call("/two-factor/disable", { password: PASSWORD });
 		const { client, userId } = await signUp(ADMIN);
 		expect((await off(client)).code).toBe("TWO_FACTOR_NOT_ENABLED");
 		expect((await client.status()).proven).toBe(false);
@@ -618,7 +616,6 @@ describe("admin sign-in", () => {
 			recoveryCodesLeft: STAFF_RECOVERY_CODE_COUNT - 1 + backupCodes.length,
 		});
 		for (const code of [first, WRONG_CODE, "2222-2222-2222-2222"]) {
-			// biome-ignore lint/performance/noAwaitInLoops: one sign-in at a time
 			expect((await signIn(code)).answer.status).toBe(401);
 		}
 		const both = await Promise.all([signIn(second), signIn(second)]);

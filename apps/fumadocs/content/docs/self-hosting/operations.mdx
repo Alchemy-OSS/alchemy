@@ -186,12 +186,14 @@ cannot.
 
 ## How admins sign in
 
-Every operator in `ADMIN_EMAILS` needs an authenticator app or a passkey, which they set
-up on **Account → Security**. The API checks it on every `/api/admin/*` route.
+Every operator in `ADMIN_EMAILS` needs an authenticator app or a passkey. Someone without
+one gets the setup when they open an admin page: they add a method, save their recovery
+codes and go on to that page. It is also on **Account → Security**. The API checks it on
+every `/api/admin/*` route.
 
 - **Operators from before the rule** get three days, counted from the first start of a
   release that has it. They get an email and see the date on `/admin`. After it the admin
-  pages and routes stay closed until a method is set up.
+  pages show only the setup, and the routes stay closed until it is done.
 - **Operators added later** set up a method before their first visit.
 - **Each sign-in** proves the method once before the admin area opens.
 - **Changes** such as a fleet redeploy, a complimentary server or accepting prices ask

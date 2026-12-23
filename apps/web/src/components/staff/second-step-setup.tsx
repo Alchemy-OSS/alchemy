@@ -147,8 +147,8 @@ function CodesStep({
 			<BackupCodes codes={codes} email={email} intro={CODES_INTRO} />
 			<DialogFooter>
 				<Button disabled={pending} onClick={finish}>
-					{pending ? <Loader2 className="animate-spin" /> : null}
-					I saved my codes
+					{pending ? <Loader2 className="animate-spin" /> : null}I saved my
+					codes
 				</Button>
 			</DialogFooter>
 		</div>

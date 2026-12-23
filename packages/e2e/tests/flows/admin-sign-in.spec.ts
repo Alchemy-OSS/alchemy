@@ -4,7 +4,7 @@ import { type Browser, expect, type Page } from "@playwright/test";
 import { z } from "zod";
 
 import { test } from "../../src/fixtures";
-import { useOwnClientIp } from "../../src/lib/account-security";
+import { useOwnClientIp as ownClientIp } from "../../src/lib/account-security";
 import { type Account, E2E_PASSWORD, signUp } from "../../src/lib/accounts";
 import type { Api } from "../../src/lib/api";
 import { withDb } from "../../src/lib/db";
@@ -41,7 +41,7 @@ async function newAdmin(api: Api, email: string): Promise<Account> {
 async function otherDevice(browser: Browser, account: Account): Promise<Page> {
 	const context = await browser.newContext();
 	const page = await context.newPage();
-	await useOwnClientIp(page);
+	await ownClientIp(page);
 	await page.goto("/login");
 	await page.getByLabel("Email").fill(account.email);
 	await page.getByLabel("Password", { exact: true }).fill(account.password);
@@ -74,7 +74,7 @@ test("a new admin sets up an authenticator app and gets to the page", async ({
 }) => {
 	const emails = E2E_NEW_ADMIN_EMAILS.app;
 	const account = await newAdmin(api, isMobile ? emails.phone : emails.desktop);
-	await useOwnClientIp(page);
+	await ownClientIp(page);
 
 	await test.step("the rest of the site works as before", async () => {
 		await page.goto("/dashboard");
@@ -135,7 +135,7 @@ test("a new admin sets up a passkey, and a recovery code opens the area elsewher
 }) => {
 	const emails = E2E_NEW_ADMIN_EMAILS.passkey;
 	const account = await newAdmin(api, isMobile ? emails.phone : emails.desktop);
-	await useOwnClientIp(page);
+	await ownClientIp(page);
 	await addVirtualPasskeyDevice(page);
 
 	await page.goto(ADMIN_PAGE);

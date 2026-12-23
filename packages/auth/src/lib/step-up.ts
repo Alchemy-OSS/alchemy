@@ -39,7 +39,7 @@ import {
 	generateAuthenticationOptions,
 	verifyAuthenticationResponse,
 } from "@simplewebauthn/server";
-import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
+import type { BetterAuthPlugin } from "better-auth";
 import {
 	APIError,
 	createAuthEndpoint,
