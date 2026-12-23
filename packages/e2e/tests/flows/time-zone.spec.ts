@@ -10,7 +10,11 @@ const PICKED = "Asia/Tokyo";
 const PREFERENCES = "/account/preferences";
 const SPACES = /\s+/g;
 
-const zoneField = (page: Page) => page.getByLabel("Show times in");
+/** The loading placeholder is a copy of the page, so its button is left out. */
+const zoneField = (page: Page) =>
+	page
+		.getByLabel("Show times in")
+		.and(page.locator("button:not([skullet-covered])"));
 
 /** `/status` says when it last checked: that moment, as shown in `timeZone`. */
 async function expectStatusTimeIn(page: Page, timeZone: string): Promise<void> {
