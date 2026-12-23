@@ -16,6 +16,8 @@ import {
 const LOCALIZE = `(function(){var t=document.currentScript.previousElementSibling,d=new Date(t.getAttribute("datetime"));function f(z){t.textContent=new Intl.DateTimeFormat("en",{dateStyle:"medium",timeStyle:"short",timeZone:z}).format(d)}try{f(localStorage.getItem(${JSON.stringify(TIME_ZONE_CHOICE_KEY)})||undefined)}catch(e){f()}})()`;
 
 const never = () => () => undefined;
+const inBrowser = (): boolean => false;
+const onServer = (): boolean => true;
 
 /**
  * A date and time in a page the server renders, in the reader's zone from
@@ -23,16 +25,13 @@ const never = () => () => undefined;
  */
 export function LocalTime({ iso }: { iso: string }) {
 	const timeZone = useViewerTimeZone();
-	const fromServer = useSyncExternalStore(
-		never,
-		() => false,
-		() => true
-	);
-	const text = formatDateTime(iso, timeZone);
+	const fromServer = useSyncExternalStore(never, inBrowser, onServer);
+	const time = formatDateTime(iso, timeZone);
+	const text = fromServer ? `${time} UTC` : time;
 	return (
 		<>
 			<time dateTime={iso} suppressHydrationWarning>
-				{fromServer ? `${text} UTC` : text}
+				{text}
 			</time>
 			{fromServer ? (
 				<script

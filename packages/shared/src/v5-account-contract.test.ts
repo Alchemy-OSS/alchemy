@@ -245,6 +245,7 @@ describe("v5 account deletion and export (H7)", () => {
 				name: "A",
 				termsAcceptedAt: null,
 				termsVersion: null,
+				timeZone: null,
 			},
 			activity: [
 				{

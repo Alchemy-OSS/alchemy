@@ -43,7 +43,7 @@ function ZoneField({ choice }: { choice: string | null }) {
 		},
 	});
 	const { mutate } = save;
-	const pick = useCallback((zone: string) => mutate(zone), [mutate]);
+	const pick = useCallback((picked: string) => mutate(picked), [mutate]);
 	const pickAuto = useCallback(() => mutate(null), [mutate]);
 	// The new choice shows while it is being saved.
 	const shown = save.isPending ? save.variables : choice;

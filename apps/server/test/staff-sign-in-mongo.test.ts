@@ -602,6 +602,7 @@ describe("admin sign-in", () => {
 		expect(await adminArea(other, userId)).toBe("ok");
 
 		const row = await collection("passkey").findOne({});
+		await client.call(PASSKEY_CONFIRM_PATH, { password: PASSWORD });
 		await confirm(client, STAFF_ACTIONS.deletePasskey);
 		const removed = await client.call(PASSKEY_PATHS.delete, {
 			id: String(row?._id),

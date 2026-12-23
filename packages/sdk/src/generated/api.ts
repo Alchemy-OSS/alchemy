@@ -20,7 +20,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Set the time zone the account sees times in (null = automatic)
+         * @description Session only: API keys get `403 session_required`. Added in API v7.
+         */
+        patch: operations["patchApiAccount"];
         trace?: never;
     };
     "/api/account/api-keys": {
@@ -3124,6 +3128,7 @@ export interface components {
             deletion?: components["schemas"]["AccountDeletionStatusDto"];
             isAdmin: boolean;
             security?: components["schemas"]["AccountSecurityDto"];
+            timeZone?: string | null;
             trial: components["schemas"]["TrialStatusDto"];
             user: {
                 email: string;
@@ -3141,6 +3146,7 @@ export interface components {
                 name: string;
                 termsAcceptedAt: string | null;
                 termsVersion: string | null;
+                timeZone: string | null;
             };
             activity: {
                 actor?: {
@@ -3184,6 +3190,9 @@ export interface components {
             notificationChannels: components["schemas"]["NotificationChannelDto"][];
             servers: components["schemas"]["GameServerDto"][];
             trial: components["schemas"]["TrialStatusDto"];
+        };
+        AccountPreferencesInput: {
+            timeZone: components["schemas"]["TimeZone"] | null;
         };
         AccountSecurityDto: {
             backupCodesRemaining: number | null;
@@ -5382,6 +5391,45 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDto"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    patchApiAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountPreferencesInput"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
