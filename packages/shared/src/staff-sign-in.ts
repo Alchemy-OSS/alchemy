@@ -115,10 +115,19 @@ export type ConfirmRequiredDetails = z.infer<
 	typeof ConfirmRequiredDetailsSchema
 >;
 
+/**
+ * A time as ISO text. Better Auth's client turns such text into a `Date` by
+ * itself, so a page can get either.
+ */
+const TimeTextSchema = z.preprocess(
+	(value) => (value instanceof Date ? value.toISOString() : value),
+	z.string()
+);
+
 /** `GET /api/auth/step-up/status`: where the caller stands. */
 export const StaffStatusDtoSchema = z.object({
 	/** When a missing method closes the admin area; null when it already has. */
-	deadline: z.string().nullable(),
+	deadline: TimeTextSchema.nullable(),
 	methods: StaffMethodsSchema,
 	/** This session proved a method, so the admin area is open to it. */
 	proven: z.boolean(),

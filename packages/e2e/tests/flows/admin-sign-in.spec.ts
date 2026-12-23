@@ -43,6 +43,8 @@ async function otherDevice(browser: Browser, account: Account): Promise<Page> {
 	const page = await context.newPage();
 	await ownClientIp(page);
 	await page.goto("/login");
+	// The form cannot be used until the page knows nobody is signed in.
+	await expect(page.locator("main [inert]")).toHaveCount(0);
 	await page.getByLabel("Email").fill(account.email);
 	await page.getByLabel("Password", { exact: true }).fill(account.password);
 	await button(page, "Sign in").click();

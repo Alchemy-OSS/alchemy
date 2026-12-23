@@ -81,7 +81,9 @@ export function StaffGate({ children }: { children: ReactNode }) {
 		]);
 		setSetup("closed");
 	}, [queryClient]);
-	if (status.isPending) {
+	// Only before the first answer: a page that asks again after a failed one
+	// would otherwise be taken away, come back and ask again, without end.
+	if (!status.isFetched) {
 		return <Loader />;
 	}
 	const staff = status.data;

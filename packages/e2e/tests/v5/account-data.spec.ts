@@ -95,6 +95,8 @@ test("account data page: download the export, schedule deletion, cancel it", asy
 	api,
 	page,
 }) => {
+	// The loading placeholder keeps a hidden copy of the page for a moment.
+	const dangerZone = page.getByText("Danger zone").filter({ visible: true });
 	await page.goto("/account/data");
 	const download = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Download JSON" }).click();
@@ -104,7 +106,7 @@ test("account data page: download the export, schedule deletion, cancel it", asy
 		JSON.parse(await readFile(await file.path(), "utf8"))
 	);
 
-	await expect(page.getByText("Danger zone")).toBeVisible();
+	await expect(dangerZone).toBeVisible();
 	await page.getByRole("button", { name: "Delete account" }).click();
 	const dialog = page.getByRole("alertdialog", {
 		name: "Delete your account?",
@@ -121,7 +123,7 @@ test("account data page: download the export, schedule deletion, cancel it", asy
 	).toBe("scheduled");
 
 	await page.getByRole("button", { name: "Cancel deletion" }).click();
-	await expect(page.getByText("Danger zone")).toBeVisible();
+	await expect(dangerZone).toBeVisible();
 	expect(
 		AccountDeletionStatusDtoSchema.parse(
 			await api.ok("GET", "/api/account/deletion")

@@ -1,16 +1,33 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import SignInForm from "@/components/sign-in-form";
 import { authClient } from "@/lib/auth-client";
 import { routes, safeNextPath } from "@/lib/routes";
 
-/** `/login`: sign in. Creating an account has its own page, `/signup`. */
+/** Tells the page its address, which only the browser knows. */
+function AddressReader({ onRead }: { onRead: (search: string) => void }) {
+	const search = useSearchParams().toString();
+	useEffect(() => {
+		onRead(search);
+	}, [onRead, search]);
+	return null;
+}
+
+/**
+ * `/login`: sign in. Creating an account has its own page, `/signup`.
+ *
+ * The form is in the page's HTML, before the address (`?next=`) is known, so
+ * the heading shows before the scripts have loaded (#56). It stays the same
+ * form once the address is there: a second one would lose what was typed.
+ */
 export function LoginView() {
-	const searchParams = useSearchParams();
 	const router = useRouter();
+	const [search, setSearch] = useState<string | null>(null);
+	const searchParams = new URLSearchParams(search ?? "");
+	const known = search !== null;
 	const rawNext = searchParams.get("next");
 	const next = safeNextPath(rawNext);
 	const signUpHref = routes.signup(rawNext ? next : undefined);
@@ -19,6 +36,9 @@ export function LoginView() {
 	const { data: session, isPending } = authClient.useSession();
 
 	useEffect(() => {
+		if (!known) {
+			return;
+		}
 		if (!isPending && session) {
 			router.replace(next);
 			return;
@@ -26,13 +46,18 @@ export function LoginView() {
 		if (wantsSignUp) {
 			router.replace(signUpHref);
 		}
-	}, [isPending, session, next, router, wantsSignUp, signUpHref]);
+	}, [isPending, known, session, next, router, wantsSignUp, signUpHref]);
 
 	return (
-		<SignInForm
-			continuing={Boolean(rawNext)}
-			redirectTo={next}
-			signUpHref={signUpHref}
-		/>
+		<>
+			<Suspense fallback={null}>
+				<AddressReader onRead={setSearch} />
+			</Suspense>
+			<SignInForm
+				continuing={Boolean(rawNext)}
+				redirectTo={next}
+				signUpHref={signUpHref}
+			/>
+		</>
 	);
 }
