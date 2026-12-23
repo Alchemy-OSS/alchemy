@@ -16,8 +16,8 @@ import { useQuery } from "@tanstack/react-query";
 import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { formatDateTime } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { SAMPLE_PRIORITY_ACCOUNTS } from "./skeleton-samples";
 
@@ -64,6 +64,7 @@ export function PriorityAccountsCard() {
 }
 
 function PriorityAccountList({ accounts }: { accounts: PriorityAccountDto[] }) {
+	const formatDateTime = useFormatDateTime();
 	if (accounts.length === 0) {
 		return (
 			<p className="text-muted-foreground text-sm">

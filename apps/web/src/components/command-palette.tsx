@@ -22,6 +22,7 @@ import {
 	Plus,
 	Search,
 	ShieldCheck,
+	SlidersHorizontal,
 	SunMoon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -210,6 +211,13 @@ function PaletteDialog() {
 				keywords: "token api sdk cli",
 				label: "API keys",
 				run: () => go(routes.accountApiKeys),
+			},
+			{
+				icon: <SlidersHorizontal />,
+				id: "go-preferences",
+				keywords: "time zone timezone clock account",
+				label: "Preferences",
+				run: () => go(routes.accountPreferences),
 			},
 		];
 		if (features.sftp) {

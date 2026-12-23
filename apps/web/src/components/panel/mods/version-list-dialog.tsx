@@ -15,8 +15,9 @@ import { useCallback } from "react";
 
 import { SkeletonOf } from "@/components/skullet";
 import { errorMessage } from "@/lib/errors";
-import { formatBytes, formatDateTime } from "@/lib/panel/format";
+import { formatBytes } from "@/lib/panel/format";
 import { formatCount, sortVersions } from "@/lib/panel/mods";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { SAMPLE_MOD_VERSIONS } from "./skeleton-samples";
 
@@ -65,6 +66,7 @@ function VersionRow({
 	onInstall: (version: ModVersion) => void;
 	version: ModVersion;
 }) {
+	const formatDateTime = useFormatDateTime();
 	const onClick = useCallback(() => onInstall(version), [onInstall, version]);
 	return (
 		<li className="flex flex-col gap-2 rounded-lg bg-muted px-3 py-3 sm:flex-row sm:items-center">

@@ -32,6 +32,7 @@ import {
 } from "@/lib/panel/plan-addons";
 import { planAddonsApi } from "@/lib/panel/plan-addons-api";
 import { queryKeys } from "@/lib/query-keys";
+import { useViewerTimeZone } from "@/lib/viewer-time-zone";
 
 import { usePanel } from "../panel-context";
 
@@ -54,6 +55,7 @@ export function PlanAddonsReview({
 	row: PlanAddonRow;
 }) {
 	const { server } = usePanel();
+	const timeZone = useViewerTimeZone();
 	const queryClient = useQueryClient();
 	const toDelete = row === "servers" ? serversToDelete(dto, quantity) : 0;
 	const [picked, setPicked] = useState<string[]>([]);
@@ -115,7 +117,7 @@ export function PlanAddonsReview({
 		}
 	}, [mutate, quoted]);
 	const lines = (quote.data?.lines ?? [])
-		.map(quoteLineText)
+		.map((line) => quoteLineText(line, timeZone))
 		.filter((text) => text !== "");
 	const after = quote.data ? monthlyAfterText(quote.data) : "";
 	return (

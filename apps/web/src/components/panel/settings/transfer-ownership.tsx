@@ -30,7 +30,7 @@ import { toast } from "sonner";
 
 import { api } from "@/lib/api";
 import { errorMessage, isUnsupportedRoute } from "@/lib/errors";
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
+import { formatAgo } from "@/lib/panel/format";
 import {
 	awaitingTransferPayment,
 	isTransferBlocked,
@@ -45,6 +45,7 @@ import {
 } from "@/lib/panel/ownership-transfer";
 import { panelKeys } from "@/lib/panel/queries";
 import { queryKeys } from "@/lib/query-keys";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { usePanel } from "../panel-context";
 import { useTransfer, useTransferError } from "./use-transfer";
@@ -206,6 +207,7 @@ function OutcomeLine({
 	data: OwnershipTransferResponse | undefined;
 	view: "owner" | "member";
 }) {
+	const formatDateTime = useFormatDateTime();
 	const outcome = data && !data.transfer ? data.outcome : undefined;
 	if (!outcome) {
 		return null;
@@ -223,6 +225,7 @@ function OutcomeLine({
  * with the API's reason.
  */
 export function OwnerTransfer({ members }: { members: MemberDto[] }) {
+	const formatDateTime = useFormatDateTime();
 	const { server } = usePanel();
 	const queryClient = useQueryClient();
 	const query = useTransfer();
@@ -312,6 +315,7 @@ export function OwnerTransfer({ members }: { members: MemberDto[] }) {
  * billing blocks it, the reason replaces Accept.
  */
 export function TransferOffer() {
+	const formatDateTime = useFormatDateTime();
 	const { server } = usePanel();
 	const queryClient = useQueryClient();
 	const query = useTransfer();

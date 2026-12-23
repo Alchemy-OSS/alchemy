@@ -886,6 +886,7 @@ export const AccountDtoSchema = z.object({
 	isAdmin: z.boolean(),
 	/** v6 L8: two-factor state; absent from older APIs (= 2FA unavailable). */
 	security: AccountSecurityDtoSchema.optional(),
+	timeZone: z.string().nullable().optional(), // `account-preferences.ts`
 	trial: TrialStatusDtoSchema,
 	user: z.object({
 		email: z.string(),
@@ -915,6 +916,7 @@ export const AccountExportDtoSchema = z.object({
 		name: z.string(),
 		termsAcceptedAt: z.string().nullable(),
 		termsVersion: z.string().nullable(),
+		timeZone: z.string().nullable(),
 	}),
 	/** Activity entries of owned servers and the caller's own actions elsewhere. */
 	activity: z.array(ActivityEntryDtoSchema.extend({ serverId: z.string() })),

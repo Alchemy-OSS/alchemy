@@ -49,14 +49,16 @@ import {
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
+import { formatAgo } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { SAMPLE_AUDIT } from "./skeleton-samples";
 
 const ALL_SERVERS = "all";
 
 function AuditRow({ entry }: { entry: AccountAuditEntryDto }) {
+	const formatDateTime = useFormatDateTime();
 	const Icon = activityIcon(entry);
 	const device = auditDeviceLabel(entry);
 	return (

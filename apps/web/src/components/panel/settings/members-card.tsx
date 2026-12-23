@@ -52,11 +52,12 @@ import { useRouter } from "next/navigation";
 import { useCallback, useId, useState } from "react";
 import { toast } from "sonner";
 
+import { AgoTime } from "@/components/ago-time";
 import { CopyButton } from "@/components/copy-button";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { INVITE_PRESETS, permissionsChanged } from "@/lib/panel/access";
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
+import { formatAgo } from "@/lib/panel/format";
 import { panelKeys } from "@/lib/panel/queries";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
@@ -218,12 +219,9 @@ function InviteRow({
 							{expired ? "Expired" : "Pending"}
 						</Badge>
 					</p>
-					<p
-						className="truncate text-muted-foreground text-xs"
-						title={formatDateTime(invite.expiresAt)}
-					>
+					<p className="truncate text-muted-foreground text-xs">
 						Invited by {invite.invitedBy} {formatAgo(invite.createdAt)} ·{" "}
-						{expired ? "expired" : "expires"} {formatAgo(invite.expiresAt)}
+						{expired ? "expired" : "expires"} <AgoTime at={invite.expiresAt} />
 					</p>
 					<PermissionChips
 						className="mt-1.5"

@@ -23,6 +23,7 @@ import {
 	type RangeTick,
 	rangeTicks,
 } from "@/lib/panel/metrics-buckets";
+import { useViewerTimeZone } from "@/lib/viewer-time-zone";
 
 import { HistoryChart } from "../charts";
 import { usePanel } from "../panel-context";
@@ -68,6 +69,7 @@ function MetricChart({
 	secondary?: MetricSeries;
 	sub?: string;
 }) {
+	const timeZone = useViewerTimeZone();
 	const points = data.series[series] ?? [];
 	const bars = columns[series] ?? [];
 	const others = secondary ? columns[secondary] : undefined;
@@ -98,7 +100,11 @@ function MetricChart({
 		>
 			<HistoryChart
 				hoverIndex={hover.index}
-				hoverLabel={pointed ? bucketTimeLabel(pointed.t, data.range) : null}
+				hoverLabel={
+					pointed
+						? bucketTimeLabel(pointed.t, data.range, undefined, timeZone)
+						: null
+				}
 				label={`${title}, ${secondary ? "received and sent" : "average and peak"}, ${rangeCaption(data.range)} to now. Arrow keys read one moment at a time.`}
 				onHover={hover.onHover}
 				secondary={others ? seriesLine(others, "avg") : seriesLine(bars, "max")}
@@ -113,6 +119,7 @@ function MetricChart({
 
 /** The four charts. One pointer position drives all of them. */
 export function MetricCharts({ data }: { data: MetricsResponse }) {
+	const timeZone = useViewerTimeZone();
 	const { plan } = usePanel();
 	const [index, setIndex] = useState<number | null>(null);
 	const columns = useMemo(() => {
@@ -127,8 +134,8 @@ export function MetricCharts({ data }: { data: MetricsResponse }) {
 	}, [data.series]);
 	const buckets = columns.cpu ?? columns.players;
 	const ticks = useMemo(
-		() => rangeTicks(buckets, data.range),
-		[buckets, data.range]
+		() => rangeTicks(buckets, data.range, undefined, timeZone),
+		[buckets, data.range, timeZone]
 	);
 	const hover: ChartHover = { index, onHover: setIndex, ticks };
 	const memoryTop =

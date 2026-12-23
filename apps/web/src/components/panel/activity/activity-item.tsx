@@ -13,21 +13,17 @@ import {
 	activityCategory,
 	activityTarget,
 } from "@/lib/panel/activity-pro";
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
+import { formatAgo } from "@/lib/panel/format";
 import type { ActivityEntry } from "@/lib/panel/queries";
 import { sectionHref } from "@/lib/panel/sections";
+import { clockIn } from "@/lib/time-zone";
+import { useFormatDateTime, useViewerTimeZone } from "@/lib/viewer-time-zone";
 
 import { usePanel } from "../panel-context";
 
-const CLOCK = new Intl.DateTimeFormat("en-GB", {
-	hour: "2-digit",
-	hourCycle: "h23",
-	minute: "2-digit",
-});
-
-function clockTime(iso: string): string {
+function clockTime(iso: string, timeZone: string): string {
 	const date = new Date(iso);
-	return Number.isNaN(date.getTime()) ? "" : CLOCK.format(date);
+	return Number.isNaN(date.getTime()) ? "" : clockIn(date, timeZone);
 }
 
 /** One audit log entry, with a link to where it happened and a copy button. */
@@ -38,6 +34,8 @@ export function ActivityItem({
 	entry: ActivityEntry;
 	onCopy: (entry: ActivityEntry) => void;
 }) {
+	const timeZone = useViewerTimeZone();
+	const formatDateTime = useFormatDateTime();
 	const { access, basePath } = usePanel();
 	const Icon = activityIcon(entry);
 	const copy = useCallback(() => onCopy(entry), [entry, onCopy]);
@@ -53,7 +51,9 @@ export function ActivityItem({
 						dateTime={entry.createdAt}
 						title={formatDateTime(entry.createdAt)}
 					>
-						<span className="tabular-nums">{clockTime(entry.createdAt)}</span>
+						<span className="tabular-nums">
+							{clockTime(entry.createdAt, timeZone)}
+						</span>
 						{" · "}
 						{formatAgo(entry.createdAt)}
 					</time>

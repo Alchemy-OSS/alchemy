@@ -14,6 +14,7 @@ import mongoose from "mongoose";
 
 import { serverVisibleToClient } from "../lib/game-rules";
 import type { AppDeps, SessionUser } from "../types";
+import { accountTimeZone } from "./account-preferences";
 import { userConsent } from "./account-state";
 
 /** Activity entries included per export (newest first). */
@@ -45,6 +46,7 @@ export async function buildAccountExport(
 				.findOne({ _id: toObjectId(user.id) }, { projection: { createdAt: 1 } })
 		: null;
 	const consent = await userConsent(user.id);
+	const timeZone = await accountTimeZone(user.id);
 	const servers = await GameServer.find({ userId: user.id })
 		.sort({ createdAt: -1 })
 		.exec();
@@ -103,6 +105,7 @@ export async function buildAccountExport(
 			name: user.name,
 			termsAcceptedAt: consent.termsAcceptedAt,
 			termsVersion: consent.termsVersion,
+			timeZone,
 		},
 		activity: activity.map((entry) => ({
 			actorType: entry.actorType ?? (entry.userId ? "user" : "system"),

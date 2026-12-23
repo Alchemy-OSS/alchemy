@@ -23,9 +23,11 @@ import { toast } from "sonner";
 
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { defaultBackupName } from "@/lib/panel/backup-name";
 import { addCreatedBackup } from "@/lib/panel/backups";
 import { panelKeys } from "@/lib/panel/queries";
 import { createBackupKey } from "@/lib/panel/server-writes";
+import { useViewerTimeZone } from "@/lib/viewer-time-zone";
 
 import { usePanel } from "../panel-context";
 
@@ -33,12 +35,6 @@ import { usePanel } from "../panel-context";
 export interface CreateControls {
 	create: () => boolean;
 	focusName: () => boolean;
-}
-
-function defaultBackupName() {
-	const now = new Date();
-	const pad = (n: number) => String(n).padStart(2, "0");
-	return `backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
 }
 
 /** Name, "Copy offsite" when the platform offers it, and the create button. */
@@ -53,10 +49,11 @@ export function CreateBackupForm({
 	view: BackupsResponse | undefined;
 }) {
 	const { server } = usePanel();
+	const timeZone = useViewerTimeZone();
 	const queryClient = useQueryClient();
 	const checkboxId = useId();
 	const inputRef = useRef<HTMLInputElement>(null);
-	const [name, setName] = useState(defaultBackupName);
+	const [name, setName] = useState(() => defaultBackupName(timeZone));
 	const [offsite, setOffsite] = useState(true);
 	const key = panelKeys.backups(server.id);
 	const offerOffsite = view?.offsite.enabled === true;
@@ -76,7 +73,7 @@ export function CreateBackupForm({
 				queryClient.invalidateQueries({ queryKey: key });
 			}
 			toast.success(`Backup "${input.name}" started`);
-			setName(defaultBackupName());
+			setName(defaultBackupName(timeZone));
 		},
 	});
 	const trimmed = name.trim();

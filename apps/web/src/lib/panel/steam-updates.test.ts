@@ -29,6 +29,7 @@ import {
 	updateNowMessage,
 	updateScheduleText,
 	warnPreview,
+	whenText,
 } from "./steam-updates";
 
 function dtoFor(gameId: string, settings: SteamUpdateSettings = {}) {
@@ -147,23 +148,23 @@ function saved(): SteamUpdatesDto["settings"] {
 describe("game update status line", () => {
 	test("is hidden for a game without an update check", () => {
 		expect(
-			detectionStatusText(detection({ supported: false }), NOW)
+			detectionStatusText(detection({ supported: false }), "UTC", NOW)
 		).toBeNull();
 	});
 
 	test("says up to date with the version and when it was checked", () => {
-		expect(detectionStatusText(detection(), NOW)).toBe(
+		expect(detectionStatusText(detection(), "UTC", NOW)).toBe(
 			"Up to date (version 9420337, checked 3 min ago)"
 		);
 		expect(
-			detectionStatusText(detection({ installedVersion: null }), NOW)
+			detectionStatusText(detection({ installedVersion: null }), "UTC", NOW)
 		).toBe("Up to date (checked 3 min ago)");
 	});
 
 	test("says not checked yet before the first check", () => {
-		expect(detectionStatusText(detection({ lastCheckedAt: null }), NOW)).toBe(
-			"Not checked yet"
-		);
+		expect(
+			detectionStatusText(detection({ lastCheckedAt: null }), "UTC", NOW)
+		).toBe("Not checked yet");
 	});
 
 	test("names both versions of an update and when it was found", () => {
@@ -173,12 +174,14 @@ describe("game update status line", () => {
 				latestVersion: "9431210",
 				updateAvailable: true,
 			}),
+			"UTC",
 			NOW
 		);
 		expect(text).toMatch(FOUND_AT);
 		expect(
 			detectionStatusText(
 				detection({ latestVersion: null, updateAvailable: true }),
+				"UTC",
 				NOW
 			)
 		).toBe("Update available (installed: 9420337)");
@@ -191,9 +194,19 @@ describe("game update status line", () => {
 					scheduledFor: new Date(NOW + 10 * 60_000).toISOString(),
 					updateAvailable: true,
 				}),
+				"UTC",
 				NOW
 			)
 		).toMatch(SCHEDULED_AT);
+	});
+
+	test("times are on the reader's clock", () => {
+		const today = "2026-12-19T13:05:00.000Z";
+		expect(whenText(today, "Asia/Singapore", NOW)).toBe("21:05");
+		expect(whenText(today, "America/New_York", NOW)).toBe("08:05");
+		const later = "2026-12-24T20:00:00.000Z";
+		expect(whenText(later, "Asia/Singapore", NOW)).toContain("Dec 25, 2026");
+		expect(whenText(later, "America/New_York", NOW)).toContain("Dec 24, 2026");
 	});
 
 	test("ages read in minutes, hours and days", () => {

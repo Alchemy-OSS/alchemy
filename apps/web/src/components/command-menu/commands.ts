@@ -12,6 +12,7 @@ import { canForceKill, visiblePowerActions } from "@/lib/panel/live-state";
 import { routes } from "@/lib/routes";
 import { getStatusView } from "@/lib/server-status";
 import { trialHoursUsedUp } from "@/lib/trial";
+import { accountPages } from "./account-commands";
 import { rankEntries } from "./rank";
 import { RECENT_LIMIT } from "./recent";
 
@@ -341,50 +342,8 @@ export function pageEntries(options: PageOptions): CommandEntry[] {
 			"new",
 			"add",
 		]),
-		page(
-			"account-security",
-			"account",
-			"account",
-			"Security",
-			routes.accountSecurity,
-			["account", "two-factor", "2fa", "sessions", "password"]
-		),
-		page(
-			"account-api-keys",
-			"account",
-			"key",
-			"API keys",
-			routes.accountApiKeys,
-			["account", "token"]
-		),
+		...accountPages(page, options.sftp),
 	];
-	if (options.sftp) {
-		entries.push(
-			page("account-sftp", "account", "sftp", "SFTP", routes.accountSftp, [
-				"account",
-				"password",
-				"ftp",
-			])
-		);
-	}
-	entries.push(
-		page(
-			"account-audit",
-			"account",
-			"audit",
-			"Audit log",
-			routes.accountAudit,
-			["account", "history", "csv"]
-		),
-		page(
-			"account-data",
-			"account",
-			"data",
-			"Data and deletion",
-			routes.accountData,
-			["account", "export", "delete account"]
-		)
-	);
 	if (options.isAdmin) {
 		entries.push(
 			page("admin", "account", "operator", "Operator", routes.admin, [

@@ -16,6 +16,7 @@ import { PageResync } from "./page-resync";
 import { SiteSkullet } from "./skullet";
 import { ConfirmIdentityHost } from "./staff/confirm-identity-host";
 import { ThemeProvider } from "./theme-provider";
+import { TimeZoneSync } from "./time-zone-sync";
 
 /**
  * Bottom-right on desktop, bottom-center on phones (v3 U4). The upload
@@ -50,6 +51,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 					<ErrorReporter />
 					<OfflineWorker />
 					<PageResync />
+					<TimeZoneSync />
 				</TooltipProvider>
 			</QueryClientProvider>
 		</ThemeProvider>

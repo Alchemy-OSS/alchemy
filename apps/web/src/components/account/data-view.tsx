@@ -38,10 +38,10 @@ import {
 } from "@/lib/account-data";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { formatDateTime } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { useAccount } from "@/lib/use-billing";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { SAMPLE_ACCOUNT } from "./skeleton-samples";
 
@@ -99,6 +99,7 @@ function ExportCard({ userId }: { userId: string }) {
 }
 
 function ScheduledDeletionCard({ account }: { account: AccountDto }) {
+	const formatDateTime = useFormatDateTime();
 	const queryClient = useQueryClient();
 	const status = scheduledDeletion(account);
 	const cancel = useMutation({

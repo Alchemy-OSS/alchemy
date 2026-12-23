@@ -66,6 +66,7 @@ import {
 	UpdateNotificationChannelInputSchema,
 } from "./notifications";
 import { PlatformStatusDtoSchema } from "./observability";
+import { ACCOUNT_ROUTES } from "./openapi-account";
 import { ADDON_ROUTES } from "./openapi-addons";
 import { BACKUP_ROUTES } from "./openapi-backups";
 import { FILE_ROUTES } from "./openapi-files";
@@ -167,15 +168,7 @@ const PRE_V5_ROUTES: readonly ApiRoute[] = [
 		summary: "Minecraft versions per server type",
 		tag: "Catalog",
 	}),
-	route({
-		auth: "user",
-		method: "GET",
-		path: "/api/account",
-		response: AccountDtoSchema,
-		since: "v4",
-		summary: "The caller's account",
-		tag: "Account",
-	}),
+	...ACCOUNT_ROUTES,
 	route({
 		agent: { deny: "Trial paths are never offered to agents." },
 		auth: "user",

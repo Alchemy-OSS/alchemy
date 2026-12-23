@@ -12,6 +12,19 @@ device? See [Account security](/docs/account-security).
 Sign-up asks you to accept the Terms of Service and the Privacy Policy; see
 [Legal and your data](/docs/legal).
 
+## Time zone
+
+Alchemy shows every date and time in your own time zone. Out of the box that is
+**Auto**: the zone of your browser or phone, so it changes by itself when you travel.
+On the web you can pick a fixed zone instead under **Account → Preferences → Time
+zone**. Your choice is saved with your account and counts on every browser you sign
+in with.
+
+- **Schedules** keep the time zone they were made in, whatever you pick here. A new
+  schedule starts in the zone you see times in.
+- **Exports, logs and the API** always use UTC (`timeZone` on `GET` and
+  `PATCH /api/account` is your choice, `null` for Auto).
+
 ## Export your data
 
 You can download everything stored about your account as one JSON file:

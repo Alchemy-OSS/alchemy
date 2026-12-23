@@ -25,8 +25,9 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { keyStatus, maskedKey, scopeSummary } from "@/lib/api-keys-view";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
+import { formatAgo } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 function KeyRow({
 	apiKey,
@@ -37,6 +38,7 @@ function KeyRow({
 	serverNames: ReadonlyMap<string, string>;
 	onRevoke: (key: ApiKeyDto) => void;
 }) {
+	const formatDateTime = useFormatDateTime();
 	const queryClient = useQueryClient();
 	const toggle = useMutation({
 		mutationFn: (enabled: boolean) =>

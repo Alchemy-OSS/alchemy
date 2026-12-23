@@ -1,4 +1,5 @@
 import { RequestAccountDeletionInputSchema } from "@alchemy/shared/account-deletion";
+import { AccountPreferencesInputSchema } from "@alchemy/shared/account-preferences";
 import {
 	AccountAuditQuerySchema,
 	type AccountSessionsResponse,
@@ -32,6 +33,10 @@ import {
 	requestAccountDeletion,
 } from "../services/account-deletion";
 import { buildAccountExport } from "../services/account-export";
+import {
+	accountTimeZone,
+	saveAccountPreferences,
+} from "../services/account-preferences";
 import {
 	accountSecurity,
 	listAccountSessions,
@@ -72,20 +77,23 @@ export function createAccountRoutes(deps: AppDeps) {
 	app.use("/api/ws-ticket", requireUser(deps));
 	app.use("/api/subdomains/*", requireUser(deps));
 
-	/** The four reads do not depend on each other: one wait instead of four. */
+	/** These reads do not depend on each other: one wait instead of five. */
 	const accountDto = async (user: SessionUser): Promise<AccountDto> => {
-		const [consent, deletion, security, trialStatus] = await Promise.all([
-			userConsent(user.id),
-			accountDeletionStatus(user.id),
-			// v6 L8: two-factor state for the Security card.
-			accountSecurity(deps, user.id),
-			trial.status(user),
-		]);
+		const [consent, deletion, security, timeZone, trialStatus] =
+			await Promise.all([
+				userConsent(user.id),
+				accountDeletionStatus(user.id),
+				// v6 L8: two-factor state for the Security card.
+				accountSecurity(deps, user.id),
+				accountTimeZone(user.id),
+				trial.status(user),
+			]);
 		return {
 			consent,
 			deletion,
 			isAdmin: isOperator(config, user),
 			security,
+			timeZone,
 			trial: trialStatus,
 			user: {
 				email: user.email,
@@ -97,6 +105,12 @@ export function createAccountRoutes(deps: AppDeps) {
 	};
 
 	app.get("/api/account", async (c) => c.json(await accountDto(c.var.user)));
+
+	app.patch("/api/account", async (c) => {
+		const input = await readJson(c, AccountPreferencesInputSchema);
+		await saveAccountPreferences(c.var.user.id, input);
+		return c.json(await accountDto(c.var.user));
+	});
 
 	// ---- v5 B6: legal consent (session only) ----------------------------------
 

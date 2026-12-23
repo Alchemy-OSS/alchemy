@@ -217,15 +217,6 @@ export function formatInZone(iso: string | null, timeZone: string): string {
 	}
 }
 
-/** The browser's IANA zone (falls back to UTC). */
-export function browserTimeZone(): string {
-	try {
-		return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-	} catch {
-		return "UTC";
-	}
-}
-
 /** Every IANA zone the runtime knows (always including UTC and `current`). */
 export function timeZoneOptions(current?: string): string[] {
 	let zones: string[] = [];

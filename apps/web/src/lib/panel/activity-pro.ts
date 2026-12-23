@@ -4,6 +4,8 @@
  * to and the text behind "copy details". Pure.
  */
 
+import { dayNumber, zonedDate } from "@/lib/time-zone";
+
 /** The fields of an activity entry these helpers read (see `ActivityEntry`). */
 export interface ActivityLike {
 	actor?: { email: string | null; id: string; name: string } | null;
@@ -277,19 +279,15 @@ export function filterActivity<T extends ActivityLike>(
 	});
 }
 
-function startOfDay(value: Date): number {
-	return new Date(
-		value.getFullYear(),
-		value.getMonth(),
-		value.getDate()
-	).getTime();
-}
-
-/** "Today", "Yesterday", then the full date, in the viewer's own time zone. */
-export function dayLabel(iso: string, now: number = Date.now()): string {
+/** "Today", "Yesterday", then the full date, on the reader's calendar. */
+export function dayLabel(
+	iso: string,
+	timeZone: string,
+	now: number = Date.now()
+): string {
 	const date = new Date(iso);
 	const today = new Date(now);
-	const days = Math.round((startOfDay(today) - startOfDay(date)) / 86_400_000);
+	const days = dayNumber(today, timeZone) - dayNumber(date, timeZone);
 	if (days === 0) {
 		return "Today";
 	}
@@ -299,8 +297,12 @@ export function dayLabel(iso: string, now: number = Date.now()): string {
 	return date.toLocaleDateString("en", {
 		day: "numeric",
 		month: "long",
+		timeZone,
 		weekday: "long",
-		year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
+		year:
+			zonedDate(date, timeZone).year === zonedDate(today, timeZone).year
+				? undefined
+				: "numeric",
 	});
 }
 
@@ -312,12 +314,13 @@ export interface DayGroup<T> {
 /** Entries under day headings, in the order given (the API sends newest first). */
 export function groupByDay<T extends ActivityLike>(
 	entries: readonly T[],
+	timeZone: string,
 	now: number = Date.now()
 ): DayGroup<T>[] {
 	const groups: DayGroup<T>[] = [];
 	const byLabel = new Map<string, DayGroup<T>>();
 	for (const entry of entries) {
-		const label = dayLabel(entry.createdAt, now);
+		const label = dayLabel(entry.createdAt, timeZone, now);
 		let group = byLabel.get(label);
 		if (!group) {
 			group = { entries: [], label };

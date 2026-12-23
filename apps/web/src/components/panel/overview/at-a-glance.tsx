@@ -8,12 +8,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { api } from "@/lib/api";
-import {
-	formatAgo,
-	formatBytes,
-	formatDateTime,
-	formatDuration,
-} from "@/lib/panel/format";
+import { formatAgo, formatBytes, formatDuration } from "@/lib/panel/format";
 import {
 	backupIsStale,
 	latestBackup,
@@ -22,6 +17,7 @@ import {
 } from "@/lib/panel/overview-live";
 import { panelKeys } from "@/lib/panel/queries";
 import { useServerSocket } from "@/lib/panel/use-server-socket";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { usePanel } from "../panel-context";
 
@@ -124,6 +120,7 @@ function UptimeRow({ live }: { live: boolean }) {
 }
 
 function BackupRow() {
+	const formatDateTime = useFormatDateTime();
 	const { basePath, server } = usePanel();
 	const backups = useQuery({
 		queryFn: () => api.backups.list(server.id),
@@ -151,6 +148,7 @@ function BackupRow() {
 }
 
 function ScheduleRow() {
+	const formatDateTime = useFormatDateTime();
 	const { basePath, server } = usePanel();
 	const schedules = useQuery({
 		queryFn: () => api.schedules.list(server.id),

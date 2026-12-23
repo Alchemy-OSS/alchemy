@@ -36,9 +36,10 @@ import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { authClient } from "@/lib/auth-client";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
+import { formatAgo } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { SAMPLE_SESSIONS } from "./skeleton-samples";
 
@@ -58,6 +59,7 @@ function SessionItem({
 	onRevoke: (row: SessionRow) => void;
 	pending: boolean;
 }) {
+	const formatDateTime = useFormatDateTime();
 	const Icon = CLIENT_ICONS[row.clientKind];
 	const revoke = useCallback(() => onRevoke(row), [onRevoke, row]);
 	return (

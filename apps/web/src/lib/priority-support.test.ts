@@ -35,40 +35,52 @@ describe("support e-mail link", () => {
 describe("priority support row", () => {
 	test("tells each state apart in plain words", () => {
 		expect(
-			prioritySupportStatusText({
-				...OFF,
-				marked: true,
-				on: true,
-				payWith: "plan",
-			})
+			prioritySupportStatusText(
+				{
+					...OFF,
+					marked: true,
+					on: true,
+					payWith: "plan",
+				},
+				"UTC"
+			)
 		).toBe("On. Paid with your plan.");
 		expect(
-			prioritySupportStatusText({
-				...OFF,
-				marked: true,
-				on: true,
-				paidUntil: PAID_UNTIL,
-				payWith: "credits",
-			})
+			prioritySupportStatusText(
+				{
+					...OFF,
+					marked: true,
+					on: true,
+					paidUntil: PAID_UNTIL,
+					payWith: "credits",
+				},
+				"UTC"
+			)
 		).toStartWith("On. Paid with credits until ");
 		expect(
-			prioritySupportStatusText({
-				...OFF,
-				on: true,
-				paidUntil: PAID_UNTIL,
-				payWith: "credits",
-			})
+			prioritySupportStatusText(
+				{
+					...OFF,
+					on: true,
+					paidUntil: PAID_UNTIL,
+					payWith: "credits",
+				},
+				"UTC"
+			)
 		).toStartWith("Payment needed.");
 		expect(
-			prioritySupportStatusText({
-				...OFF,
-				marked: true,
-				paidUntil: PAID_UNTIL,
-				payWith: "credits",
-			})
+			prioritySupportStatusText(
+				{
+					...OFF,
+					marked: true,
+					paidUntil: PAID_UNTIL,
+					payWith: "credits",
+				},
+				"UTC"
+			)
 		).toStartWith("Off. Your requests stay marked priority until ");
-		expect(prioritySupportStatusText(OFF)).toBe("Off.");
-		expect(prioritySupportStatusText({ ...OFF, offered: false })).toBe(
+		expect(prioritySupportStatusText(OFF, "UTC")).toBe("Off.");
+		expect(prioritySupportStatusText({ ...OFF, offered: false }, "UTC")).toBe(
 			"Not offered on this platform."
 		);
 	});

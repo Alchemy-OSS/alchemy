@@ -16,6 +16,7 @@ import {
 	Server,
 	Shield,
 	ShieldCheck,
+	SlidersHorizontal,
 	Tag,
 } from "lucide-react";
 import type { Route } from "next";
@@ -129,6 +130,13 @@ export function MoreContent({
 								href={routes.accountAudit}
 							>
 								<ScrollText aria-hidden /> Audit log
+							</Link>
+							<Link
+								aria-current={page(routes.accountPreferences)}
+								className={ROW}
+								href={routes.accountPreferences}
+							>
+								<SlidersHorizontal aria-hidden /> Preferences
 							</Link>
 							<Link
 								aria-current={page(routes.accountData)}

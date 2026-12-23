@@ -111,23 +111,26 @@ function quantityLabel(line: PlanAddonQuoteLine, quantity: number): string {
 	return `${quantity} extra server${quantity === 1 ? "" : "s"}`;
 }
 
-function dateLabel(iso: string | null): string {
+function dateLabel(iso: string | null, timeZone: string): string {
 	if (!iso) {
 		return "the end of the period";
 	}
 	return new Intl.DateTimeFormat("en", {
 		day: "numeric",
 		month: "short",
-		timeZone: "UTC",
+		timeZone,
 		year: "numeric",
 	}).format(new Date(iso));
 }
 
 /** One plain sentence per quote line ("" for a line that changes nothing). */
-export function quoteLineText(line: PlanAddonQuoteLine): string {
+export function quoteLineText(
+	line: PlanAddonQuoteLine,
+	timeZone: string
+): string {
 	const before = quantityLabel(line, line.beforeQuantity);
 	const after = quantityLabel(line, line.afterQuantity);
-	const until = dateLabel(line.periodEnd);
+	const until = dateLabel(line.periodEnd, timeZone);
 	switch (line.kind) {
 		case "none":
 			return "";

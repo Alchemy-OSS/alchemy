@@ -32,12 +32,7 @@ import { toast } from "sonner";
 
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import {
-	browserTimeZone,
-	CRON_PRESETS,
-	describeCron,
-	presetFor,
-} from "@/lib/panel/cron";
+import { CRON_PRESETS, describeCron, presetFor } from "@/lib/panel/cron";
 import { panelKeys } from "@/lib/panel/queries";
 import { defaultStep, stepError } from "@/lib/panel/schedule-steps";
 import {
@@ -49,6 +44,7 @@ import {
 	saveSequentially,
 	type TemplateOption,
 } from "@/lib/panel/schedule-templates";
+import { useViewerTimeZone } from "@/lib/viewer-time-zone";
 
 import { usePanel } from "../panel-context";
 import { NextRuns, useNow } from "./next-runs";
@@ -83,7 +79,8 @@ function triggerOf(draft: Draft): TriggerDraft {
 	return draft.trigger ?? triggerDraftFrom(null);
 }
 
-function draftFrom(schedule: ScheduleDto | null): Draft {
+/** A new schedule starts in the zone its author sees times in. */
+function draftFrom(schedule: ScheduleDto | null, viewerZone: string): Draft {
 	if (schedule) {
 		return {
 			cron: schedule.cron,
@@ -105,7 +102,7 @@ function draftFrom(schedule: ScheduleDto | null): Draft {
 			{ key: newStepKey(), step: { seconds: 60, type: "wait" } },
 			{ key: newStepKey(), step: defaultStep("power") },
 		],
-		timezone: browserTimeZone(),
+		timezone: viewerZone,
 	};
 }
 
@@ -238,6 +235,7 @@ export function ScheduleEditor({
 	remaining: number;
 }) {
 	const { server } = usePanel();
+	const viewerZone = useViewerTimeZone();
 	const queryClient = useQueryClient();
 	const nameId = useId();
 	const cronId = useId();
@@ -247,7 +245,7 @@ export function ScheduleEditor({
 	const options = useTemplateOptions(remaining);
 	const [templateId, setTemplateId] = useState(template?.id ?? null);
 	const [drafts, setDrafts] = useState<Draft[]>(() =>
-		template && !schedule ? template.drafts : [draftFrom(schedule)]
+		template && !schedule ? template.drafts : [draftFrom(schedule, viewerZone)]
 	);
 	const [active, setActive] = useState(0);
 	const draft = drafts[Math.min(active, drafts.length - 1)] ?? drafts[0];
@@ -353,10 +351,10 @@ export function ScheduleEditor({
 	}, []);
 	const onBlank = useCallback(() => {
 		setTemplateId(null);
-		setDrafts([draftFrom(null)]);
+		setDrafts([draftFrom(null, viewerZone)]);
 		setActive(0);
 		setSubmitted(false);
-	}, []);
+	}, [viewerZone]);
 	const onName = useCallback(
 		(event: React.ChangeEvent<HTMLInputElement>) =>
 			patch({ name: event.target.value }),

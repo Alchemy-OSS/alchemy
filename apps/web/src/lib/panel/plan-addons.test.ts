@@ -156,10 +156,11 @@ describe("prices", () => {
 	});
 
 	test("every kind of quote line reads as a sentence", () => {
-		expect(quoteLineText(line({ kind: "none" }))).toBe("");
+		expect(quoteLineText(line({ kind: "none" }), "UTC")).toBe("");
 		expect(
 			quoteLineText(
-				line({ dueNowCents: 549, kind: "checkout", monthlyChangeCents: 549 })
+				line({ dueNowCents: 549, kind: "checkout", monthlyChangeCents: 549 }),
+				"UTC"
 			)
 		).toBe(
 			"1 GB of extra memory: $5.49 now for the first month, at checkout, then $5.49 a month."
@@ -174,7 +175,8 @@ describe("prices", () => {
 					kind: "next_invoice",
 					monthlyChangeCents: 1099,
 					periodEnd: "2026-12-26T12:00:00.000Z",
-				})
+				}),
+				"UTC"
 			)
 		).toBe(
 			"1 extra server to 2 extra servers: $5.50 pro rata until Dec 26, 2026, added to your next invoice. Then $10.99 a month more."
@@ -188,7 +190,8 @@ describe("prices", () => {
 					kind: "next_invoice",
 					monthlyChangeCents: -549,
 					periodEnd: "2026-12-26T12:00:00.000Z",
-				})
+				}),
+				"UTC"
 			)
 		).toContain("a credit of $2.75 for the unused days until Dec 26, 2026");
 		expect(
@@ -199,14 +202,27 @@ describe("prices", () => {
 					dueNowCents: -275,
 					kind: "refund",
 					periodEnd: "2026-12-26T12:00:00.000Z",
-				})
+				}),
+				"UTC"
 			)
 		).toBe(
 			"1 GB of extra memory removed: $2.75 refunded for the unused days until Dec 26, 2026."
 		);
-		expect(quoteLineText(line({ kind: "hourly" }))).toContain(
+		expect(quoteLineText(line({ kind: "hourly" }), "UTC")).toContain(
 			"billed per running hour"
 		);
+	});
+
+	test("the end of a paid period is a date on the reader's calendar", () => {
+		const refund = line({
+			afterQuantity: 0,
+			beforeQuantity: 1,
+			dueNowCents: -275,
+			kind: "refund",
+			periodEnd: "2026-12-26T20:00:00.000Z",
+		});
+		expect(quoteLineText(refund, "Asia/Singapore")).toContain("Dec 27, 2026");
+		expect(quoteLineText(refund, "America/New_York")).toContain("Dec 26, 2026");
 	});
 
 	test("the total and the confirm button say what happens to the money", () => {

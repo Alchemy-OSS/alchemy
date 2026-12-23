@@ -9,11 +9,10 @@ import {
 	CollapsibleTrigger,
 } from "@alchemy/ui/components/collapsible";
 import { ChevronRight } from "lucide-react";
-import { useMemo } from "react";
 
-import { browserTimeZone, describeCron } from "@/lib/panel/cron";
-import { formatDateTime } from "@/lib/panel/format";
+import { describeCron } from "@/lib/panel/cron";
 import { nextRunText } from "@/lib/panel/schedules-pro";
+import { useFormatDateTime, useViewerTimeZone } from "@/lib/viewer-time-zone";
 
 import { NextRuns } from "./next-runs";
 
@@ -102,7 +101,8 @@ function NextRun({
 	schedule: ScheduleDto;
 	upcoming: boolean;
 }) {
-	const viewerZone = useMemo(browserTimeZone, []);
+	const formatDateTime = useFormatDateTime();
+	const viewerZone = useViewerTimeZone();
 	if (!schedule.enabled) {
 		return (
 			<p className="text-muted-foreground text-xs">

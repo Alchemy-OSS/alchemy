@@ -185,23 +185,40 @@ describe("activity: people, filters and search", () => {
 });
 
 describe("activity: day groups", () => {
-	// Local times, so the test holds in any time zone.
 	const at = (day: number, hour: number) =>
-		new Date(2026, 10, day, hour).toISOString();
-	const now = new Date(2026, 10, 20, 15).getTime();
+		new Date(Date.UTC(2026, 10, day, hour)).toISOString();
+	const now = Date.UTC(2026, 10, 20, 15);
 
 	test("today, yesterday, then the date", () => {
-		expect(dayLabel(at(20, 1), now)).toBe("Today");
-		expect(dayLabel(at(19, 23), now)).toBe("Yesterday");
-		expect(dayLabel(at(18, 12), now)).toBe("Wednesday, November 18");
-		expect(dayLabel(new Date(2025, 11, 31, 12).toISOString(), now)).toBe(
-			"Wednesday, December 31, 2025"
-		);
+		expect(dayLabel(at(20, 1), "UTC", now)).toBe("Today");
+		expect(dayLabel(at(19, 23), "UTC", now)).toBe("Yesterday");
+		expect(dayLabel(at(18, 12), "UTC", now)).toBe("Wednesday, November 18");
+		expect(
+			dayLabel(new Date(Date.UTC(2025, 11, 31, 12)).toISOString(), "UTC", now)
+		).toBe("Wednesday, December 31, 2025");
 	});
 
 	test("just after midnight, late last night is yesterday", () => {
-		const justAfterMidnight = new Date(2026, 10, 20, 0, 5).getTime();
-		expect(dayLabel(at(19, 23), justAfterMidnight)).toBe("Yesterday");
+		const justAfterMidnight = Date.UTC(2026, 10, 20, 0, 5);
+		expect(dayLabel(at(19, 23), "UTC", justAfterMidnight)).toBe("Yesterday");
+	});
+
+	test("the day is the reader's, not the server's", () => {
+		// 18:00 UTC on the 19th: already the 20th in Singapore, still the 19th in New York.
+		const evening = at(19, 18);
+		expect(dayLabel(evening, "Asia/Singapore", now)).toBe("Today");
+		expect(dayLabel(evening, "America/New_York", now)).toBe("Yesterday");
+		const groups = (timeZone: string) =>
+			groupByDay(
+				[
+					entry("a", { createdAt: at(20, 2) }),
+					entry("b", { createdAt: evening }),
+				],
+				timeZone,
+				now
+			).map((group) => group.entries.length);
+		expect(groups("Asia/Singapore")).toEqual([2]);
+		expect(groups("Europe/London")).toEqual([1, 1]);
 	});
 
 	test("groups keep the order of the entries", () => {
@@ -212,6 +229,7 @@ describe("activity: day groups", () => {
 				entry("c", { createdAt: at(19, 22) }),
 				entry("d", { createdAt: at(12, 8) }),
 			],
+			"UTC",
 			now
 		);
 		expect(groups.map((group) => group.label)).toEqual([
@@ -220,7 +238,7 @@ describe("activity: day groups", () => {
 			"Thursday, November 12",
 		]);
 		expect(groups[0]?.entries.map((item) => item.id)).toEqual(["a", "b"]);
-		expect(groupByDay([], now)).toEqual([]);
+		expect(groupByDay([], "UTC", now)).toEqual([]);
 	});
 });
 

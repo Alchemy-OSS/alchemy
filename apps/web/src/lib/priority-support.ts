@@ -36,8 +36,13 @@ export function supportEmailHref(email: string, marked: boolean): string {
 }
 
 /** One plain sentence on the state of the add-on for the account. */
-export function prioritySupportStatusText(state: PrioritySupportDto): string {
-	const until = state.paidUntil ? formatDateTime(state.paidUntil) : null;
+export function prioritySupportStatusText(
+	state: PrioritySupportDto,
+	timeZone: string
+): string {
+	const until = state.paidUntil
+		? formatDateTime(state.paidUntil, timeZone)
+		: null;
 	if (state.on && state.payWith === "plan") {
 		return "On. Paid with your plan.";
 	}

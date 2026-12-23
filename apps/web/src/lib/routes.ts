@@ -18,6 +18,8 @@ export const routes = {
 	accountAudit: "/account/audit" as Route,
 	/** Data export and account deletion (v5 H7). */
 	accountData: "/account/data" as Route,
+	/** How the account likes things shown: its time zone. */
+	accountPreferences: "/account/preferences" as Route,
 	/** Two-factor authentication and sessions (v6 L8). */
 	accountSecurity: "/account/security" as Route,
 	/** SFTP password (v4 F9). */

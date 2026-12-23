@@ -53,6 +53,7 @@ import {
 	updateNowMessage,
 	updateScheduleText,
 } from "@/lib/panel/steam-updates";
+import { useViewerTimeZone } from "@/lib/viewer-time-zone";
 
 import { usePanel } from "../panel-context";
 import { SAMPLE_STEAM_UPDATES } from "./skeleton-samples";
@@ -70,7 +71,8 @@ function detectionIcon(detection: SteamUpdateDetection) {
 
 /** "Up to date (…)", "Update available: …", "Update scheduled for …". */
 function DetectionStatus({ detection }: { detection: SteamUpdateDetection }) {
-	const text = detectionStatusText(detection);
+	const timeZone = useViewerTimeZone();
+	const text = detectionStatusText(detection, timeZone);
 	if (text === null) {
 		return null;
 	}

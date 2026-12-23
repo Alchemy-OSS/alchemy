@@ -14,6 +14,8 @@ const userSchema = new Schema(
 		// v5 B6: legal consent (Better Auth additionalFields).
 		termsAcceptedAt: { default: null, type: Date },
 		termsVersion: { default: null, type: String },
+		// The zone times are shown in, picked by hand (null = the browser's).
+		timeZone: { default: null, type: String },
 		// v6 L8: Better Auth `twoFactor` plugin (TOTP verified at least once).
 		twoFactorEnabled: { default: false, type: Boolean },
 		updatedAt: { default: Date.now, required: true, type: Date },

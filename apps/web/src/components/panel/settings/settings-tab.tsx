@@ -23,11 +23,11 @@ import { authClient } from "@/lib/auth-client";
 import { READY_IN } from "@/lib/copy";
 import { errorMessage } from "@/lib/errors";
 import { formatRate } from "@/lib/format";
-import { formatDateTime } from "@/lib/panel/format";
 import { generalVariables, groupVariables } from "@/lib/panel/mods";
 import { variableSearchText } from "@/lib/panel/settings-variables";
 import { autoWakeBlockedReason } from "@/lib/static-ip";
 import { useWakerAvailable } from "@/lib/use-billing";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { usePanel } from "../panel-context";
 import { AddonsCard } from "./addons-card";
@@ -307,6 +307,7 @@ function AutoHibernateCard() {
 }
 
 function BillingCard() {
+	const formatDateTime = useFormatDateTime();
 	const { server, plan } = usePanel();
 	const [opening, setOpening] = useState(false);
 	const openPortal = useCallback(async () => {

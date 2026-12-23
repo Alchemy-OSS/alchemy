@@ -10,11 +10,13 @@ import {
 } from "@alchemy/ui/components/collapsible";
 import { ChevronRight, Loader2 } from "lucide-react";
 
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
+import { formatAgo } from "@/lib/panel/format";
 import { RUN_STATUS_VARIANT } from "@/lib/panel/schedule-steps";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 /** A schedule's last run: status, when, and its log behind a toggle. */
 export function LastRun({ schedule }: { schedule: ScheduleDto }) {
+	const formatDateTime = useFormatDateTime();
 	const run = schedule.lastRun;
 	if (!run) {
 		return <span className="text-muted-foreground text-xs">Never run</span>;

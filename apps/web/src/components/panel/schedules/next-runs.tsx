@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { browserTimeZone } from "@/lib/panel/cron";
 import {
 	formatRunTime,
 	nextCronRuns,
 	untilInWords,
 } from "@/lib/panel/schedules-pro";
+import { useViewerTimeZone } from "@/lib/viewer-time-zone";
 
 /** The current time, refreshed every half minute so "in 5 minutes" stays true. */
 export function useNow(everyMs = 30_000): number {
@@ -35,7 +35,7 @@ export function NextRuns({
 	now: number;
 	timezone: string;
 }) {
-	const viewerZone = useMemo(browserTimeZone, []);
+	const viewerZone = useViewerTimeZone();
 	// Recomputing on every tick would be wasted work: the list only changes
 	// when a run passes, so key it on the minute.
 	const minute = Math.floor(now / 60_000);

@@ -39,8 +39,9 @@ import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
+import { formatAgo } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { SAMPLE_SFTP } from "./skeleton-samples";
 
@@ -66,6 +67,7 @@ function PasswordReveal({ password }: { password: string }) {
 }
 
 function CredentialDetails({ credential }: { credential: SftpCredentialDto }) {
+	const formatDateTime = useFormatDateTime();
 	if (!(credential.exists && credential.sftpId)) {
 		return (
 			<p className="text-muted-foreground text-sm">

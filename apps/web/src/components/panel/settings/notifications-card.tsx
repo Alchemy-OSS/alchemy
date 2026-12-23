@@ -60,10 +60,10 @@ import {
 import { useCallback, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { AgoTime } from "@/components/ago-time";
 import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
 import {
 	type ChannelDraft,
 	type ChannelDraftErrors,
@@ -486,12 +486,7 @@ function ChannelRow({
 							{channel.lastDeliveredAt ? (
 								<>
 									{" · last delivered "}
-									<time
-										dateTime={channel.lastDeliveredAt}
-										title={formatDateTime(channel.lastDeliveredAt)}
-									>
-										{formatAgo(channel.lastDeliveredAt)}
-									</time>
+									<AgoTime at={channel.lastDeliveredAt} />
 								</>
 							) : null}
 						</p>

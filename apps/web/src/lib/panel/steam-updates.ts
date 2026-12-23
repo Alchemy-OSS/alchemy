@@ -7,6 +7,8 @@ import {
 } from "@alchemy/shared/steam-updates";
 
 import { queryKeys } from "@/lib/query-keys";
+import { formatDateTime } from "@/lib/panel/format";
+import { clockIn } from "@/lib/time-zone";
 
 /**
  * Copy and small rules of the "Game updates" card (parity gap 23). Plain
@@ -157,27 +159,22 @@ export function policyWarns(policy: SteamUpdatePolicy): boolean {
 	return policy !== "manual";
 }
 
-const CLOCK = new Intl.DateTimeFormat("en", {
-	hour: "2-digit",
-	hourCycle: "h23",
-	minute: "2-digit",
-});
-const DAY_TIME = new Intl.DateTimeFormat("en", {
-	dateStyle: "medium",
-	timeStyle: "short",
-});
 const MINUTE_MS = 60_000;
 const SAME_DAY_MS = 20 * 60 * MINUTE_MS;
 
 /** "14:05" within the day, "Jan 5, 2026, 9:00 AM" further away. */
-export function whenText(iso: string, now = Date.now()): string {
+export function whenText(
+	iso: string,
+	timeZone: string,
+	now = Date.now()
+): string {
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) {
 		return "an unknown time";
 	}
 	return Math.abs(now - date.getTime()) < SAME_DAY_MS
-		? CLOCK.format(date)
-		: DAY_TIME.format(date);
+		? clockIn(date, timeZone)
+		: formatDateTime(iso, timeZone);
 }
 
 /** "just now", "3 min ago", "2 h ago", "4 days ago". */
@@ -213,17 +210,18 @@ function versionStep(detection: SteamUpdateDetection): string {
 /** The status line of the card, null when the game has no update check. */
 export function detectionStatusText(
 	detection: SteamUpdateDetection,
+	timeZone: string,
 	now = Date.now()
 ): string | null {
 	if (!detection.supported) {
 		return null;
 	}
 	if (detection.updateAvailable && detection.scheduledFor) {
-		return `Update scheduled for ${whenText(detection.scheduledFor, now)}`;
+		return `Update scheduled for ${whenText(detection.scheduledFor, timeZone, now)}`;
 	}
 	if (detection.updateAvailable) {
 		const found = detection.detectedAt
-			? `, found at ${whenText(detection.detectedAt, now)}`
+			? `, found at ${whenText(detection.detectedAt, timeZone, now)}`
 			: "";
 		return `Update available${versionStep(detection)}${found}`;
 	}

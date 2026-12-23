@@ -2,6 +2,7 @@ import type {
 	AccountDeletionStatusDto,
 	RequestAccountDeletionInput,
 } from "@alchemy/shared/account-deletion";
+import type { AccountPreferencesInput } from "@alchemy/shared/account-preferences";
 import type {
 	AccountAuditQuery,
 	AccountAuditResponse,
@@ -286,6 +287,9 @@ export const api = {
 		/** v6 L8: the caller's signed-in sessions (session only). */
 		sessions: () =>
 			request<AccountSessionsResponse>("GET", "/account/sessions"),
+		/** Save how the account likes things shown (session only). */
+		update: (input: AccountPreferencesInput) =>
+			request<AccountDto>("PATCH", "/account", input as Json),
 	},
 
 	/** Operator fleet view (F4); 404 for non-operators. */

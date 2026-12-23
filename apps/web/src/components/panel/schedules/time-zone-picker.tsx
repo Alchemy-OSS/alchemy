@@ -17,6 +17,7 @@ import { ChevronsUpDown, Globe } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
 import { timeZoneOptions } from "@/lib/panel/cron";
+import { timeZoneLabel } from "@/lib/time-zone";
 
 function ZoneItem({
 	zone,
@@ -28,18 +29,28 @@ function ZoneItem({
 	const onSelect = useCallback(() => onPick(zone), [onPick, zone]);
 	return (
 		<CommandItem onSelect={onSelect} value={zone}>
-			{zone.replaceAll("_", " ")}
+			{timeZoneLabel(zone)}
 		</CommandItem>
 	);
 }
 
+/** Offers "Auto" above the zones: the browser's own, wherever it is. */
+export interface AutoTimeZone {
+	onPick: () => void;
+	selected: boolean;
+	/** The zone Auto stands for right now. */
+	zone: string;
+}
+
 /** Searchable IANA time zone select (Intl.supportedValuesOf). */
 export function TimeZonePicker({
+	auto,
 	id,
 	value,
 	onChange,
 	disabled,
 }: {
+	auto?: AutoTimeZone;
 	id?: string;
 	value: string;
 	onChange: (zone: string) => void;
@@ -54,6 +65,11 @@ export function TimeZonePicker({
 		},
 		[onChange]
 	);
+	const autoLabel = auto ? `Auto (${timeZoneLabel(auto.zone)})` : null;
+	const onPickAuto = useCallback(() => {
+		auto?.onPick();
+		setOpen(false);
+	}, [auto]);
 	return (
 		<Popover onOpenChange={setOpen} open={open}>
 			<PopoverTrigger
@@ -69,7 +85,9 @@ export function TimeZonePicker({
 			>
 				<span className="inline-flex min-w-0 items-center gap-1.5">
 					<Globe className="size-3.5 opacity-60" />
-					<span className="truncate">{value.replaceAll("_", " ")}</span>
+					<span className="truncate">
+						{auto?.selected ? autoLabel : timeZoneLabel(value)}
+					</span>
 				</span>
 				<ChevronsUpDown className="opacity-50" />
 			</PopoverTrigger>
@@ -78,6 +96,11 @@ export function TimeZonePicker({
 					<CommandInput placeholder="Search time zones…" />
 					<CommandList>
 						<CommandEmpty>No time zone found.</CommandEmpty>
+						{autoLabel ? (
+							<CommandItem onSelect={onPickAuto} value={autoLabel}>
+								{autoLabel}
+							</CommandItem>
+						) : null}
 						{zones.map((zone) => (
 							<ZoneItem key={zone} onPick={onPick} zone={zone} />
 						))}

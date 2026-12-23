@@ -42,6 +42,7 @@ import { canSwitchOn, prioritySupportStatusText } from "@/lib/priority-support";
 import { queryKeys } from "@/lib/query-keys";
 import { useCatalog } from "@/lib/use-billing";
 import { usePrioritySupport } from "@/lib/use-priority-support";
+import { useViewerTimeZone } from "@/lib/viewer-time-zone";
 
 import { SAMPLE_PRIORITY_SUPPORT } from "./skeleton-samples";
 
@@ -108,6 +109,7 @@ function SwitchOffButton({
 
 /** Account > Add-ons: the Priority support row (add-ons wave). */
 export function PrioritySupportCard() {
+	const timeZone = useViewerTimeZone();
 	const queryClient = useQueryClient();
 	const state = usePrioritySupport();
 	const price = usePriceText();
@@ -161,7 +163,7 @@ export function PrioritySupportCard() {
 						label="Loading priority support"
 						sample={SAMPLE_PRIORITY_SUPPORT}
 					>
-						{(value) => <p>{prioritySupportStatusText(value)}</p>}
+						{(value) => <p>{prioritySupportStatusText(value, timeZone)}</p>}
 					</SkeletonOf>
 				)}
 			</CardContent>

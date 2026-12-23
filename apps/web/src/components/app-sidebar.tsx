@@ -29,6 +29,7 @@ import {
 	Server,
 	ServerCog,
 	ShieldCheck,
+	SlidersHorizontal,
 	Sun,
 	Tag,
 } from "lucide-react";
@@ -334,6 +335,14 @@ export function AppSidebar() {
 								/>
 							</li>
 						) : null}
+						<li>
+							<NavLink
+								active={at(routes.accountPreferences)}
+								href={routes.accountPreferences}
+								icon={SlidersHorizontal}
+								label="Preferences"
+							/>
+						</li>
 						<li>
 							<NavLink
 								active={at(routes.accountData)}

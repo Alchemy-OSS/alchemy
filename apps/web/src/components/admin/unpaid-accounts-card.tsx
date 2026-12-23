@@ -30,8 +30,8 @@ import { toast } from "sonner";
 import { SkeletonOf } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { formatDateTime } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { SAMPLE_UNPAID_ACCOUNTS } from "./skeleton-samples";
 
@@ -123,6 +123,7 @@ function UnpaidAccountRow({
 	account: UnpaidAccountDto;
 	onClear: (account: UnpaidAccountDto) => void;
 }) {
+	const formatDateTime = useFormatDateTime();
 	const open = useCallback(() => onClear(account), [account, onClear]);
 	return (
 		<li className="flex flex-wrap items-center justify-between gap-2 py-2">

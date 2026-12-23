@@ -13,7 +13,7 @@ import { KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
-import { formatDateTime } from "@/lib/panel/format";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { PasskeyDialog, type PasskeyFormValues } from "./passkey-dialog";
 
@@ -60,6 +60,7 @@ function PasskeyRow({
 	onRename: (passkey: PasskeyItem) => void;
 	passkey: PasskeyItem;
 }) {
+	const formatDateTime = useFormatDateTime();
 	const rename = useCallback(() => onRename(passkey), [onRename, passkey]);
 	const remove = useCallback(() => onDelete(passkey), [onDelete, passkey]);
 	const label = passkeyLabel(passkey);

@@ -20,6 +20,7 @@ import {
 	Server,
 	Shield,
 	ShieldCheck,
+	SlidersHorizontal,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -145,6 +146,13 @@ export default function UserMenu() {
 					{account.data ? (
 						<DropdownMenuItem render={<Link href={routes.accountAudit} />}>
 							<ScrollText /> Audit log
+						</DropdownMenuItem>
+					) : null}
+					{account.data ? (
+						<DropdownMenuItem
+							render={<Link href={routes.accountPreferences} />}
+						>
+							<SlidersHorizontal /> Preferences
 						</DropdownMenuItem>
 					) : null}
 					{account.data ? (

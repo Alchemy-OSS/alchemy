@@ -12,8 +12,8 @@ import { cn } from "@alchemy/ui/lib/utils";
 import Link from "next/link";
 
 import { SkeletonOf } from "@/components/skullet";
-import { formatDateTime } from "@/lib/panel/format";
 import { routes } from "@/lib/routes";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { useWallet, useWalletCharges } from "./wallet-api";
 import {
@@ -101,6 +101,7 @@ function BalanceCard() {
 }
 
 function ChargeRow({ charge }: { charge: WalletChargeDto }) {
+	const formatDateTime = useFormatDateTime();
 	return (
 		<li className="flex items-start justify-between gap-4 py-3">
 			<div className="grid min-w-0 gap-0.5">

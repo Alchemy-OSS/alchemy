@@ -18,7 +18,8 @@ import {
 	LOCATION_LABELS,
 } from "@/lib/panel/backups";
 import { canDeleteBackup } from "@/lib/panel/backups-pro";
-import { formatAgo, formatBytes, formatDateTime } from "@/lib/panel/format";
+import { formatAgo, formatBytes } from "@/lib/panel/format";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { usePanel } from "../panel-context";
 import type { BackupConfirm } from "./backup-confirm";
@@ -33,6 +34,7 @@ const STATUS_LABELS: Record<BackupRecordDto["status"], string> = {
 };
 
 function LocationBadge({ backup }: { backup: BackupRecordDto }) {
+	const formatDateTime = useFormatDateTime();
 	const expires = backup.remote?.expiresAt;
 	return (
 		<Badge
@@ -77,6 +79,7 @@ function BackupMeta({
 	backup: BackupRecordDto;
 	size: string | null;
 }) {
+	const formatDateTime = useFormatDateTime();
 	return (
 		<div className="mt-0.5 flex flex-wrap gap-x-2 text-muted-foreground text-xs">
 			<Status status={backup.status} />
@@ -121,6 +124,7 @@ export function BackupRow({
 	showLocation: boolean;
 	view: BackupsResponse;
 }) {
+	const formatDateTime = useFormatDateTime();
 	const { server } = usePanel();
 	const actions = backupActions(backup, view);
 	const restore = useCallback(

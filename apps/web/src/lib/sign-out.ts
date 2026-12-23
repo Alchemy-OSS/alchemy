@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { routes } from "@/lib/routes";
 import { forgetSignedIn } from "@/lib/signed-in-hint";
+import { saveTimeZoneChoice } from "@/lib/viewer-time-zone";
 
 const SIGN_OUT_ERROR = "Could not sign you out. Please try again.";
 
@@ -49,6 +50,8 @@ export function useSignOut(): () => Promise<void> {
 		}
 		queryClient.clear();
 		forgetSignedIn();
+		// Theirs, not the next person's at this browser.
+		saveTimeZoneChoice(null);
 		router.push(routes.home);
 	}, [queryClient, router]);
 }

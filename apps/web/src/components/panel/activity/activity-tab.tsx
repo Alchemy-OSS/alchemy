@@ -52,6 +52,7 @@ import { useServerSocket } from "@/lib/panel/use-server-socket";
 import { shortcutStore } from "@/lib/shortcuts";
 import { anyText, oneOf } from "@/lib/url-param";
 import { useUrlParam } from "@/lib/use-url-param";
+import { useViewerTimeZone } from "@/lib/viewer-time-zone";
 
 import { usePageKeys } from "../backups/use-page-keys";
 import { usePanel } from "../panel-context";
@@ -84,6 +85,7 @@ const ACTIVITY_POLL_MS = 30_000;
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one tab wiring filters, paging and refresh; the pieces live in lib/panel/activity-pro.ts
 export function ActivityTab() {
+	const timeZone = useViewerTimeZone();
 	const { server } = usePanel();
 	// The category and person are in the address (Back, reload); the search is not.
 	const [category, setCategory] = useUrlParam("category", CATEGORY, ALL);
@@ -167,7 +169,7 @@ export function ActivityTab() {
 	const all = useMemo(() => query.data ?? [], [query.data]);
 	const facets = useMemo(() => activityFacets(all), [all]);
 	const shown = useMemo(() => filterActivity(all, filter), [all, filter]);
-	const groups = useMemo(() => groupByDay(shown), [shown]);
+	const groups = useMemo(() => groupByDay(shown, timeZone), [shown, timeZone]);
 	const filtering = isFiltering(filter);
 
 	const exportCsv = useCallback(() => {

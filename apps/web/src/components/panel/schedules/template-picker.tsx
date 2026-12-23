@@ -13,13 +13,13 @@ import {
 import { cn } from "@alchemy/ui/lib/utils";
 import { useCallback, useId, useMemo } from "react";
 
-import { browserTimeZone } from "@/lib/panel/cron";
 import {
 	type TemplateOption,
 	templateContext,
 	templateOptions,
 } from "@/lib/panel/schedule-templates";
 import { useFeatures } from "@/lib/use-billing";
+import { useViewerTimeZone } from "@/lib/viewer-time-zone";
 
 import { usePanel } from "../panel-context";
 
@@ -27,6 +27,7 @@ import { usePanel } from "../panel-context";
 export function useTemplateOptions(remaining: number): TemplateOption[] {
 	const { server, plan, can } = usePanel();
 	const features = useFeatures();
+	const timezone = useViewerTimeZone();
 	return useMemo(
 		() =>
 			templateOptions(
@@ -34,7 +35,7 @@ export function useTemplateOptions(remaining: number): TemplateOption[] {
 					gameId: server.gameId,
 					offsiteBackups: features.offsiteBackups,
 					planBackupSlots: plan.backupSlots,
-					timezone: browserTimeZone(),
+					timezone,
 					trial: Boolean(server.trial),
 				}),
 				can,
@@ -47,6 +48,7 @@ export function useTemplateOptions(remaining: number): TemplateOption[] {
 			remaining,
 			server.gameId,
 			server.trial,
+			timezone,
 		]
 	);
 }

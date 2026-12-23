@@ -31,7 +31,7 @@ import { SkeletonOf, useIsSample } from "@/components/skullet";
 import { api } from "@/lib/api";
 import { ApiRequestError } from "@/lib/api-request";
 import { errorMessage } from "@/lib/errors";
-import { formatAgo, formatDateTime, formatDuration } from "@/lib/panel/format";
+import { formatAgo, formatDuration } from "@/lib/panel/format";
 import {
 	ERROR_CLASS_LABELS,
 	inlineJobLog,
@@ -43,6 +43,7 @@ import {
 	timelineCollapsedByDefault,
 } from "@/lib/panel/jobs";
 import { panelKeys } from "@/lib/panel/queries";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { usePanel } from "../panel-context";
 import { SAMPLE_JOBS } from "./skeleton-samples";
@@ -190,6 +191,7 @@ function JobRow({
 	job: JobListItem;
 	defaultOpen: boolean;
 }) {
+	const formatDateTime = useFormatDateTime();
 	const [open, setOpen] = useState(defaultOpen);
 	useEffect(() => {
 		if (defaultOpen) {
@@ -232,6 +234,7 @@ function JobRow({
 }
 
 function CollapsedSummary({ job }: { job: JobListItem }) {
+	const formatDateTime = useFormatDateTime();
 	return (
 		<p className="flex items-center gap-2 text-muted-foreground text-sm">
 			<StatusIcon status={job.status} />

@@ -15,7 +15,8 @@ import {
 } from "@alchemy/ui/components/alert-dialog";
 import { useCallback } from "react";
 import { bulkDeletePlan, restoreImpact } from "@/lib/panel/backups-pro";
-import { formatAgo, formatBytes, formatDateTime } from "@/lib/panel/format";
+import { formatAgo, formatBytes } from "@/lib/panel/format";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 /** Confirmation dialog bodies of the Backups tab: delete one, delete many, restore. */
 
@@ -159,6 +160,7 @@ export function RestoreDialogBody({
 	backups: readonly BackupRecordDto[];
 	onRestore: () => void;
 }) {
+	const formatDateTime = useFormatDateTime();
 	const impact = restoreImpact(backup, backups);
 	return (
 		<>

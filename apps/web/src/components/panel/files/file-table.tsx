@@ -19,8 +19,9 @@ import { cn } from "@alchemy/ui/lib/utils";
 import { ArrowDown, ArrowUp, CornerLeftUp, MoreHorizontal } from "lucide-react";
 import { memo, type ReactNode, useCallback, useRef } from "react";
 import type { ListSelection, SortKey, SortState } from "@/lib/panel/files-list";
-import { formatAgo, formatBytes, formatDateTime } from "@/lib/panel/format";
+import { formatAgo, formatBytes } from "@/lib/panel/format";
 import { dirname, modeToString } from "@/lib/panel/paths";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 import { useDirWarmup } from "./dir-navigation";
 import { type EntryActionKey, EntryMenuItems } from "./file-actions";
 import { FileIcon } from "./file-icon";
@@ -124,6 +125,7 @@ const FileRow = memo(function FileRowInner({
 	renaming,
 	selected,
 }: FileRowProps) {
+	const formatDateTime = useFormatDateTime();
 	/** Whether Shift was down on the click that toggles the checkbox. */
 	const shiftClick = useRef<boolean>(false);
 	const onCheckboxClick = useCallback((event: React.MouseEvent) => {

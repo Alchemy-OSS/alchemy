@@ -44,18 +44,34 @@ export function formatDuration(totalSeconds: number): string {
 	return `${seconds}s`;
 }
 
-const DATE_TIME = new Intl.DateTimeFormat("en", {
-	dateStyle: "medium",
-	timeStyle: "short",
-});
+const dateTimes = new Map<string, Intl.DateTimeFormat>();
 
-/** Formats epoch millis or an ISO string. */
-export function formatDateTime(value: number | string | null): string {
+function dateTimeIn(timeZone: string): Intl.DateTimeFormat {
+	let formatter = dateTimes.get(timeZone);
+	if (!formatter) {
+		formatter = new Intl.DateTimeFormat("en", {
+			dateStyle: "medium",
+			timeStyle: "short",
+			timeZone,
+		});
+		dateTimes.set(timeZone, formatter);
+	}
+	return formatter;
+}
+
+/**
+ * Formats epoch millis or an ISO string on the clock of a zone. A component
+ * takes the reader's zone from `useFormatDateTime` (`lib/viewer-time-zone.ts`).
+ */
+export function formatDateTime(
+	value: number | string | null,
+	timeZone: string
+): string {
 	if (value === null) {
 		return "—";
 	}
 	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? "—" : DATE_TIME.format(date);
+	return Number.isNaN(date.getTime()) ? "—" : dateTimeIn(timeZone).format(date);
 }
 
 /** Relative time for epoch millis or ISO strings ("3 minutes ago"). */

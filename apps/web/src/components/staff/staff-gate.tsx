@@ -12,9 +12,9 @@ import { ShieldAlert } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
 
 import Loader from "@/components/loader";
-import { formatDateTime } from "@/lib/panel/format";
 import { queryKeys } from "@/lib/query-keys";
 import { useStaffStatus } from "@/lib/step-up";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 
 import { ConfirmIdentityForm } from "./confirm-identity-form";
 import { GateCard } from "./gate-card";
@@ -61,6 +61,7 @@ function Strip({ children }: { children: ReactNode }) {
  * through it. Anyone else gets the page's own "not found".
  */
 export function StaffGate({ children }: { children: ReactNode }) {
+	const formatDateTime = useFormatDateTime();
 	const queryClient = useQueryClient();
 	const status = useStaffStatus();
 	const [setup, setSetup] = useState<Setup>("closed");

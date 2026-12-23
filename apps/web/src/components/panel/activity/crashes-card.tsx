@@ -39,10 +39,11 @@ import {
 	crashOccurrencesLabel,
 	explainCrashHref,
 } from "@/lib/panel/crashes";
-import { formatAgo, formatDateTime } from "@/lib/panel/format";
+import { formatAgo } from "@/lib/panel/format";
 import { incidentJavaSwitch, javaSwitchHref } from "@/lib/panel/java-runtime";
 import { panelKeys } from "@/lib/panel/queries";
 import { useFeatures } from "@/lib/use-billing";
+import { useFormatDateTime } from "@/lib/viewer-time-zone";
 import { usePanel } from "../panel-context";
 import { SAMPLE_CRASHES } from "./skeleton-samples";
 
@@ -133,6 +134,7 @@ function IncidentItem({
 	incident: CrashIncidentDto;
 	explain: boolean;
 }) {
+	const formatDateTime = useFormatDateTime();
 	const { basePath, game, server } = usePanel();
 	const title =
 		incident.signatures.map((match) => match.title).join(", ") ||

@@ -8,10 +8,12 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { READY_IN } from "@/lib/copy";
 import { errorMessage } from "@/lib/errors";
+import { defaultBackupName } from "@/lib/panel/backup-name";
 import { ADDRESS_COPIED_EVENT } from "@/lib/panel/getting-started";
 import { POWER_PROGRESS_LABELS } from "@/lib/panel/live-state";
 import { panelKeys } from "@/lib/panel/queries";
 import { queryKeys } from "@/lib/query-keys";
+import { useViewerTimeZone } from "@/lib/viewer-time-zone";
 
 import type { ServerAction } from "./commands";
 import { sendServerWrite } from "./menu-writes";
@@ -27,12 +29,6 @@ const POWER_LABELS: Record<PowerAction, string> = {
 export const CONSOLE_INPUT_SELECTOR = 'input[aria-label="Console command"]';
 const FOCUS_POLL_MS = 100;
 const FOCUS_WAIT_MS = 8000;
-
-/** Same default name the Backups tab suggests. */
-export function defaultBackupName(now = new Date()): string {
-	const pad = (n: number) => String(n).padStart(2, "0");
-	return `backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
-}
 
 /**
  * Focus the console's command box once the Console tab has rendered it and
@@ -82,6 +78,7 @@ export function copyConnectAddress(server: GameServerDto) {
  * copy are handled by the menu itself.
  */
 export function useServerActions() {
+	const timeZone = useViewerTimeZone();
 	const queryClient = useQueryClient();
 
 	const refresh = useCallback(
@@ -168,7 +165,7 @@ export function useServerActions() {
 					);
 					return;
 				case "backup": {
-					const name = defaultBackupName();
+					const name = defaultBackupName(timeZone);
 					sendServerWrite(queryClient, server.id, "backup", () =>
 						api.backups.create(server.id, { name })
 					)?.then(
@@ -191,6 +188,6 @@ export function useServerActions() {
 					return;
 			}
 		},
-		[power, queryClient, refresh]
+		[power, queryClient, refresh, timeZone]
 	);
 }

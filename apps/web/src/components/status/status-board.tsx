@@ -1,7 +1,7 @@
 import type { ComponentStatus } from "@alchemy/shared/observability";
 import { cn } from "@alchemy/ui/lib/utils";
 
-import { formatDateTime } from "@/lib/panel/format";
+import { LocalTime } from "@/components/local-time";
 import type { StatusViewModel, UptimeTone } from "@/lib/status";
 
 const TONE_DOT: Record<ComponentStatus, string> = {
@@ -67,10 +67,7 @@ export function StatusBoard({ model }: { model: StatusViewModel }) {
 				<div className="min-w-0 flex-1">
 					<h2 className="font-medium">{model.banner.title}</h2>
 					<p className="text-[13px] text-muted-foreground">
-						Checked{" "}
-						<time dateTime={model.checkedAt}>
-							{formatDateTime(model.checkedAt)}
-						</time>
+						Checked <LocalTime iso={model.checkedAt} />
 					</p>
 				</div>
 			</section>

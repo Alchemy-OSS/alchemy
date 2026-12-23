@@ -16,6 +16,7 @@ const LINKS = [
 	...(PRIORITY_SUPPORT_RELEASED
 		? [{ href: routes.accountAddons, label: "Add-ons" }]
 		: []),
+	{ href: routes.accountPreferences, label: "Preferences" },
 	{ href: routes.accountData, label: "Data & deletion" },
 ];
 
