@@ -7,6 +7,7 @@ import { test } from "../../src/fixtures";
 import { useOwnClientIp as ownClientIp } from "../../src/lib/account-security";
 import { type Account, E2E_PASSWORD, signUp } from "../../src/lib/accounts";
 import type { Api } from "../../src/lib/api";
+import { openAuthForm } from "../../src/lib/auth-form";
 import { withDb } from "../../src/lib/db";
 import { expectHealthyPage } from "../../src/lib/flow-page";
 import { addVirtualPasskeyDevice } from "../../src/lib/passkey-device";
@@ -42,9 +43,7 @@ async function otherDevice(browser: Browser, account: Account): Promise<Page> {
 	const context = await browser.newContext();
 	const page = await context.newPage();
 	await ownClientIp(page);
-	await page.goto("/login");
-	// The form cannot be used until the page knows nobody is signed in.
-	await expect(page.locator("main [inert]")).toHaveCount(0);
+	await openAuthForm(page, "/login");
 	await page.getByLabel("Email").fill(account.email);
 	await page.getByLabel("Password", { exact: true }).fill(account.password);
 	await button(page, "Sign in").click();

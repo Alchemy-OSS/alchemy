@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "../../src/fixtures";
 import { useOwnClientIp } from "../../src/lib/account-security";
 import { newAccount } from "../../src/lib/accounts";
+import { openAuthForm } from "../../src/lib/auth-form";
 import { mailsTo, VERIFY_LINK, waitForLink } from "../../src/lib/mail";
 
 const SHOTS_DIR = process.env.E2E_SHOTS_DIR;
@@ -20,7 +21,7 @@ async function fillSignUp(
 	page: Page,
 	account: { email: string; name: string; password: string }
 ) {
-	await page.goto("/signup");
+	await openAuthForm(page, "/signup");
 	await page.getByLabel("Name").fill(account.name);
 	await page.getByLabel("Email").fill(account.email);
 	await page.getByLabel("Password", { exact: true }).fill(account.password);
@@ -67,7 +68,7 @@ test("check your email: resend, sign up again, sign in before verifying", async 
 	});
 
 	await test.step("sign in before verifying: check your email, not an error", async () => {
-		await page.goto("/login");
+		await openAuthForm(page, "/login");
 		await page.getByLabel("Email").fill(account.email);
 		await page.getByLabel("Password", { exact: true }).fill(account.password);
 		await page.getByRole("button", { name: /^sign in$/i }).click();

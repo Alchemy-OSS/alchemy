@@ -14,12 +14,13 @@ import {
 	useOwnClientIp,
 } from "../../src/lib/account-security";
 import { type Account, freshSession, signIn } from "../../src/lib/accounts";
+import { openAuthForm } from "../../src/lib/auth-form";
 import { parseTotpUri, totp } from "../../src/lib/totp";
 
 const TWO_FACTOR_PAGE = /\/sign-in\/two-factor(\?|$)/;
 
 async function passwordStep(page: Page, account: Account): Promise<void> {
-	await page.goto("/login");
+	await openAuthForm(page, "/login");
 	await page.getByLabel("Email").fill(account.email);
 	await page.getByLabel("Password", { exact: true }).fill(account.password);
 	await page.getByRole("button", { exact: true, name: "Sign in" }).click();

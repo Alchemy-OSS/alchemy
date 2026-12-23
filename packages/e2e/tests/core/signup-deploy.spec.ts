@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 
 import { test } from "../../src/fixtures";
 import { currentSession, newAccount } from "../../src/lib/accounts";
+import { openAuthForm } from "../../src/lib/auth-form";
 import { VERIFY_LINK, waitForLink } from "../../src/lib/mail";
 import { deleteServer, isRunning, waitForServer } from "../../src/lib/servers";
 import { walkToConfigureStep } from "../../src/lib/wizard";
@@ -25,7 +26,7 @@ test("sign up in the UI, verify by email, deploy through the wizard until runnin
 	const account = newAccount("signup");
 
 	await test.step("sign up shows 'Check your email'", async () => {
-		await page.goto("/signup");
+		await openAuthForm(page, "/signup");
 		await page.getByLabel("Name").fill(account.name);
 		await page.getByLabel("Email").fill(account.email);
 		await page.getByLabel("Password", { exact: true }).fill(account.password);

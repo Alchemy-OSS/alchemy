@@ -4,6 +4,7 @@ import { expect } from "@playwright/test";
 
 import { test } from "../../src/fixtures";
 import { clientIpHeaders, newAccount } from "../../src/lib/accounts";
+import { openAuthForm } from "../../src/lib/auth-form";
 import { updateUser } from "../../src/lib/db";
 import { OPEN_LOCATION } from "../../src/lib/locations";
 import { createServer } from "../../src/lib/servers";
@@ -43,7 +44,7 @@ test("sign-up without consent is refused (UI and API)", async ({
 	expect(response.status).toBeGreaterThanOrEqual(400);
 	expect(response.status).toBeLessThan(500);
 
-	await page.goto("/signup");
+	await openAuthForm(page, "/signup");
 	await page.getByLabel("Name").fill(account.name);
 	await page.getByLabel("Email").fill(account.email);
 	await page.getByLabel("Password", { exact: true }).fill(account.password);
