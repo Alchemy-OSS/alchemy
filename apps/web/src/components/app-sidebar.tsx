@@ -46,6 +46,7 @@ import { routes } from "@/lib/routes";
 import { useSignOut } from "@/lib/sign-out";
 import { DOCS_URL } from "@/lib/site";
 import { useAccount, useBillingEnabled, useFeatures } from "@/lib/use-billing";
+import { useHydrated } from "@/lib/use-hydrated";
 
 import { PaletteTrigger } from "./command-palette";
 import { Logo } from "./logo";
@@ -145,10 +146,11 @@ function ThemeItem({
 function AccountButton() {
 	const { data: session } = authClient.useSession();
 	const { setTheme, theme } = useTheme();
+	const hydrated = useHydrated();
 
 	const signOut = useSignOut();
 
-	if (!session) {
+	if (!(hydrated && session)) {
 		return null;
 	}
 	const initials =
@@ -220,7 +222,9 @@ export function AppSidebar() {
 	const pathname = usePathname();
 	const { data: session } = authClient.useSession();
 	const billingEnabled = useBillingEnabled();
-	const account = useAccount(Boolean(session));
+	const { data: account } = useAccount(Boolean(session));
+	// This column's code comes late, so the account can be known before it.
+	const shownAccount = useHydrated() ? account : undefined;
 	const features = useFeatures();
 	const complimentary = useComplimentaryOptions();
 	const at = (href: string) =>
@@ -272,7 +276,7 @@ export function AppSidebar() {
 					</li>
 				</Group>
 
-				{account.data ? (
+				{shownAccount ? (
 					<Group title="Account">
 						{billingEnabled ? (
 							<li>
@@ -341,7 +345,7 @@ export function AppSidebar() {
 					</Group>
 				) : null}
 
-				{account.data?.isAdmin ? (
+				{shownAccount?.isAdmin ? (
 					<Group title="Operator">
 						<li>
 							<NavLink

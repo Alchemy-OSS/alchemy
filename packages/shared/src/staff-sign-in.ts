@@ -128,6 +128,19 @@ export const StaffStatusDtoSchema = z.object({
 });
 export type StaffStatusDto = z.infer<typeof StaffStatusDtoSchema>;
 
+/** Whether the admin API answers this admin now, or refuses until a step is done. */
+export function staffAreaOpen({
+	deadline,
+	methods,
+	proven,
+	staff,
+}: StaffStatusDto): boolean {
+	if (!staff) {
+		return false;
+	}
+	return methods.authenticator || methods.passkey ? proven : deadline !== null;
+}
+
 export const RecoveryCodesDtoSchema = z.object({
 	codes: z.array(z.string()),
 });

@@ -16,11 +16,13 @@ import {
 	type LocationId,
 	planSupportsGame,
 } from "@alchemy/shared/plans";
+import { staffAreaOpen } from "@alchemy/shared/staff-sign-in";
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "./api";
 import { formatMemory } from "./format";
 import { queryKeys } from "./query-keys";
+import { useStaffStatus } from "./step-up";
 import { useAccount } from "./use-billing";
 
 /**
@@ -190,13 +192,17 @@ export function complimentaryBadgeText(value: ComplimentaryServerDto): string {
 
 /**
  * Operators' complimentary server options. Never asked for anyone else (the
- * route answers 403); `offered` is true once a cloud is set up for them.
+ * route answers 403), nor before the operator's second step (#119);
+ * `offered` is true once a cloud is set up for them.
  */
 export function useComplimentaryOptions() {
 	const account = useAccount();
 	const isAdmin = account.data?.isAdmin === true;
+	const status = useStaffStatus(isAdmin);
+	// Without an answer the request itself tells what is wrong.
+	const mayAsk = status.data ? staffAreaOpen(status.data) : status.isError;
 	const query = useQuery({
-		enabled: isAdmin,
+		enabled: isAdmin && mayAsk,
 		queryFn: () => api.admin.serverOptions(),
 		queryKey: queryKeys.adminServerOptions,
 		staleTime: 60_000,

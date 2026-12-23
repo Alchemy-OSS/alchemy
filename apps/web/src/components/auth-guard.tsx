@@ -12,6 +12,7 @@ import {
 	guardShowsPage,
 	writeSignedInHint,
 } from "@/lib/signed-in-hint";
+import { useHydrated } from "@/lib/use-hydrated";
 import { useSignedInHint } from "@/lib/use-session-likely";
 
 /**
@@ -24,6 +25,7 @@ import { useSignedInHint } from "@/lib/use-session-likely";
 export function AuthGuard({ children }: { children: React.ReactNode }) {
 	const { data: session, isPending } = authClient.useSession();
 	const hinted = useSignedInHint();
+	const hydrated = useHydrated();
 	const router = useRouter();
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
@@ -43,7 +45,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 		}
 	}, [isPending, signedIn, pathname, searchParams, router]);
 
-	if (!guardShowsPage({ hinted, isPending, signedIn })) {
+	if (!(hydrated && guardShowsPage({ hinted, isPending, signedIn }))) {
 		return <Loader />;
 	}
 	return <>{children}</>;
