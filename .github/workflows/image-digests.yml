@@ -40,7 +40,7 @@ jobs:
             echo
             echo "Each new digest was pulled for linux/amd64 and the shared + infra tests passed."
           } | tee digests.md
-          if git diff --quiet -- packages/shared/src/games.ts; then
+          if git diff --quiet -- packages/shared/src; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -72,7 +72,10 @@ jobs:
         if: steps.resolve.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
-          add-paths: packages/shared/src/games.ts
+          add-paths: |
+            packages/shared/src/games.ts
+            packages/shared/src/games-more.ts
+            packages/shared/src/java-runtime.ts
           branch: chore/image-digests
           commit-message: "chore(games): bump pinned game image digests"
           delete-branch: true
