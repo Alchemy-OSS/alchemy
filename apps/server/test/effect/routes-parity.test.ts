@@ -31,6 +31,7 @@ import mongoose from "mongoose";
 
 import { RpcError } from "../../src/tunnel/rpc";
 import { createTestApp, type TestUser } from "../helpers/app";
+import { maskDigests } from "../helpers/digests";
 
 const NOW = new Date("2026-11-28T12:00:00.000Z");
 const SERVER_ID = "507f1f77bcf86cd799439011";
@@ -96,7 +97,7 @@ function stub<T extends object>(
 
 async function snap(response: Response) {
 	return {
-		body: await response.text(),
+		body: maskDigests(await response.text()),
 		cacheControl: response.headers.get("cache-control"),
 		contentType: response.headers.get("content-type"),
 		location: response.headers.get("location"),

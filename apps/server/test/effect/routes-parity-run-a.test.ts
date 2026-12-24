@@ -33,6 +33,7 @@ import { ApiHttpError, conflict } from "../../src/lib/errors";
 import { TokenBucketLimiter } from "../../src/lib/rate-limit";
 import { RpcError } from "../../src/tunnel/rpc";
 import { createTestApp, type TestUser } from "../helpers/app";
+import { maskDigests } from "../helpers/digests";
 
 const NOW = new Date("2026-11-29T12:00:00.000Z");
 const SERVER_ID = "507f1f77bcf86cd799439011";
@@ -116,7 +117,7 @@ function agent(
 		deps.hub,
 		"call",
 		(_id: string, method: string, params: unknown, options?: unknown) => {
-			calls.push([method, params, options ?? null]);
+			calls.push([method, maskDigests(params), options ?? null]);
 			const handler = handlers[method];
 			if (!handler) {
 				return Promise.reject(
@@ -744,7 +745,7 @@ describe("game-content versions", () => {
 			deps.hub,
 			"call",
 			(_id: string, method: string, params: unknown, options?: unknown) => {
-				calls.push([method, params, options ?? null]);
+				calls.push([method, maskDigests(params), options ?? null]);
 				if (method === "backup.create") {
 					return Promise.resolve({
 						createdAt: NOW.toISOString(),
@@ -813,7 +814,7 @@ describe("game-content worlds", () => {
 			deps.hub,
 			"call",
 			(_id: string, method: string, params: unknown, options?: unknown) => {
-				calls.push([method, params, options ?? null]);
+				calls.push([method, maskDigests(params), options ?? null]);
 				return list();
 			}
 		);
@@ -1070,7 +1071,7 @@ describe("game-content modpacks", () => {
 			deps.hub,
 			"call",
 			(_id: string, method: string, params: unknown, options?: unknown) => {
-				calls.push([method, params, options ?? null]);
+				calls.push([method, maskDigests(params), options ?? null]);
 				if (method === "backup.create") {
 					return Promise.resolve({
 						createdAt: NOW.toISOString(),
