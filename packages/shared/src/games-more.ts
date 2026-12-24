@@ -66,7 +66,7 @@ export const MORE_GAMES: Record<
 		firstBootMinutes: 10,
 		id: "gmod",
 		image:
-			"ceifa/garrysmod@sha256:23734454bdb33b28b2c52ade98388cb2fc5b6a049599bbcf4e342dd706a4d675",
+			"ceifa/garrysmod@sha256:e14b5b595a0e5111e24eb4d23f3a654d436bf367e193505e223ea65c25a15112",
 		imageTag: "ceifa/garrysmod:debian-post",
 		installSizeGb: 6.5,
 		minMemoryMb: 1024,
@@ -349,7 +349,7 @@ export const MORE_GAMES: Record<
 		firstBootMinutes: 10,
 		id: "palworld",
 		image:
-			"thijsvanloef/palworld-server-docker@sha256:86fc7470949f6fcc931cb6443f61facc79bacc09e3f40d46e628d9e1ef6e56cd",
+			"thijsvanloef/palworld-server-docker@sha256:dc140f4bc177ea5ccbf14df9658cb2c4bb42756d2986f7a59830740bc1ea4a97",
 		imageTag: "thijsvanloef/palworld-server-docker:latest",
 		installSizeGb: 6,
 		joinHint:
@@ -501,7 +501,7 @@ export const MORE_GAMES: Record<
 		firstBootMinutes: 7,
 		id: "project-zomboid",
 		image:
-			"danixu86/project-zomboid-dedicated-server@sha256:f86d62f0455a67950a96042580d12d1bdb3acbd8ca2b027ed6794619dbd73833",
+			"danixu86/project-zomboid-dedicated-server@sha256:dd1bbc65e88a55815ac0ccb58081d9f6aaf62edd61e012178e36e09026c53190",
 		imageTag: "danixu86/project-zomboid-dedicated-server:latest",
 		installSizeGb: 2.5,
 		joinHint:
@@ -945,7 +945,7 @@ export const MORE_GAMES: Record<
 		firstBootMinutes: 4,
 		id: "terraria",
 		image:
-			"hexlo/terraria-server-docker@sha256:6680bad83f7907754bee36a7ed0c69f631a2121bec8b307cace8d3aec64caa29",
+			"hexlo/terraria-server-docker@sha256:913549c979649d25d90128545ea8f4fce47da65dfe25764c10d890c5f4dec4bc",
 		imageTag: "hexlo/terraria-server-docker:latest",
 		installSizeGb: 0.4,
 		joinHint:

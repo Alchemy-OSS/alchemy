@@ -64,7 +64,7 @@ export const JAVA_RUNTIMES: Record<JavaRuntimeId, JavaRuntime> = {
 		curseforge: false,
 		id: "java8",
 		image:
-			"itzg/minecraft-server@sha256:0c2235209b6774892af89430f1f40479dcd8c2d04cf3d47b7df8922d0574cdb2",
+			"itzg/minecraft-server@sha256:9469911e602d8945b286dec434f8dddf22b1266ba4ac47f01b3753b45e45069a",
 		imageTag: "itzg/minecraft-server:java8",
 		label: "Java 8",
 		major: 8,
@@ -73,7 +73,7 @@ export const JAVA_RUNTIMES: Record<JavaRuntimeId, JavaRuntime> = {
 		curseforge: false,
 		id: "java16",
 		image:
-			"itzg/minecraft-server@sha256:30c6fdca52226d2cbd4fef624da3ce1d59cde81f6f225ea623ae528be2076270",
+			"itzg/minecraft-server@sha256:5f5d10f06d1a2d55dafdba6024996775e6f06d81e60bc5fe0c5252a9789ecff5",
 		imageTag: "itzg/minecraft-server:java16",
 		label: "Java 16",
 		major: 16,
@@ -82,7 +82,7 @@ export const JAVA_RUNTIMES: Record<JavaRuntimeId, JavaRuntime> = {
 		curseforge: true,
 		id: "java17",
 		image:
-			"itzg/minecraft-server@sha256:9423e4239cc249da06f1aba8ee87d5a299b6f633491b9b58236d2f1526e97727",
+			"itzg/minecraft-server@sha256:a97c7468456f09ee76ef830bbab8cd853292c216ae292f1db4a796a443fac83d",
 		imageTag: "itzg/minecraft-server:java17",
 		label: "Java 17",
 		major: 17,
@@ -91,7 +91,7 @@ export const JAVA_RUNTIMES: Record<JavaRuntimeId, JavaRuntime> = {
 		curseforge: true,
 		id: "java21",
 		image:
-			"itzg/minecraft-server@sha256:52a82bdbc7732ec9c6a406f86f76a7e52e2f2aa7c7a46b0322915646759be053",
+			"itzg/minecraft-server@sha256:a1e8612dba9cbda20e1a066a6c2f9001d9acc00f6abbae0131736a93d84c435a",
 		imageTag: "itzg/minecraft-server:java21",
 		label: "Java 21",
 		major: 21,
@@ -100,7 +100,7 @@ export const JAVA_RUNTIMES: Record<JavaRuntimeId, JavaRuntime> = {
 		curseforge: true,
 		id: "java25",
 		image:
-			"itzg/minecraft-server@sha256:f4375fbbc3e5f797c394856739ea664442d2b5c647470d2c9c7735a96406f8d3",
+			"itzg/minecraft-server@sha256:0958b55bc7300884b8453d9755aafa7f7122c216bd01d1c8dd3e4db9fabf260e",
 		imageTag: "itzg/minecraft-server:java25",
 		label: "Java 25",
 		major: 25,
