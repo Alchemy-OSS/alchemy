@@ -1,12 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import type { GameServerFlex } from "@alchemy/db/models/game-server-flex";
+import { GAME_LIST, GAMES, gameCountsPlayers } from "@alchemy/shared/games";
 
 import {
 	assertPlanChangePaid,
 	runsWithoutPaying,
 	startRefusal,
 } from "../src/billing/unpaid-plan";
+import { assertFlexGame } from "../src/flex/create";
 import { FlexDnsDriver, type FlexDnsOptions } from "../src/flex/driver";
 import {
 	FLEX_UNPAID_START_REASON,
@@ -159,6 +161,21 @@ describe("flex sleep by idle time", () => {
 				autoHibernate: { enabled: true, idleMinutes: 1 },
 			})
 		).toBe(5);
+	});
+
+	test("a game that cannot tell when it is empty is not sold as Flex", () => {
+		expect(() => assertFlexGame(GAMES["minecraft-java"])).not.toThrow();
+		expect(() => assertFlexGame(GAMES.palworld)).toThrow(
+			"does not report how many players are online"
+		);
+		for (const game of GAME_LIST) {
+			const check = expect(() => assertFlexGame(game));
+			if (gameCountsPlayers(game)) {
+				check.not.toThrow();
+			} else {
+				check.toThrow(ApiHttpError);
+			}
+		}
 	});
 
 	test("it sleeps by its paid hours, other servers by their VM's", () => {

@@ -9,6 +9,7 @@ import {
 	type FlexSize,
 	flexSizesFor,
 } from "@alchemy/shared/flex";
+import { type GameDefinition, gameCountsPlayers } from "@alchemy/shared/games";
 import { LOCATIONS } from "@alchemy/shared/locations";
 
 import { ApiHttpError, badRequest, forbidden } from "../lib/errors";
@@ -51,6 +52,21 @@ function soldSize(input: FlexCreateInput): FlexSize {
 		);
 	}
 	return size;
+}
+
+/**
+ * A Flex server is paid by the hour because it sleeps when nobody plays. A
+ * game that does not report its players never sleeps on idle, so its owner
+ * would pay for every hour: refused, an always-on plan fits it.
+ */
+export function assertFlexGame(
+	game: Pick<GameDefinition, "family" | "query" | "shortName">
+): void {
+	if (!gameCountsPlayers(game)) {
+		throw badRequest(
+			`${game.shortName} does not report how many players are online, so a Flex server could not sleep when it is empty. Pick a monthly plan for this game`
+		);
+	}
 }
 
 const refusalError = (refusal: { code: string; message: string }) =>
@@ -105,6 +121,7 @@ export async function createFlexServer(
 			NO_PLAN_PRODUCT,
 			config
 		);
+		assertFlexGame(game);
 		if (count >= config.maxServersPerUser) {
 			throw forbidden(
 				`You can have at most ${config.maxServersPerUser} servers`
