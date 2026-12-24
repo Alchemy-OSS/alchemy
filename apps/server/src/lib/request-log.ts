@@ -16,10 +16,16 @@ export function redactSecretPath(path: string): string {
 
 /**
  * Runs on every request's wide event before the journal output and every
- * drain: the request id and the user id (an id only) of the request, and no
- * token in the path.
+ * drain: the request id and the user id (an id only) of the request, no
+ * token in the path, and a refused request as a warning.
  */
 export function enrichRequestEvent(ctx: EnrichContext): void {
+	// evlog marks every thrown error as an error. A 4xx answer (signed out,
+	// not found, bad input) is the API working as it should.
+	const status = ctx.response?.status;
+	if (ctx.event.level === "error" && status && status >= 400 && status < 500) {
+		ctx.event.level = "warn";
+	}
 	const context = currentRequestContext();
 	if (context) {
 		ctx.event.requestId = context.requestId;
