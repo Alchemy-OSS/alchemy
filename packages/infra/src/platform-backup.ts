@@ -10,7 +10,8 @@
  * Both keep 7 daily and 4 weekly snapshots and record their success in
  * Mongo: `platform_meta` document `{_id: "backups"}`, fields
  * `lastBackupAt.state` / `lastBackupAt.mongo` (Dates). `/health/ready`
- * reports them (`HealthReadyDto.state.lastBackupAt`).
+ * reports them (`HealthReadyDto.state.lastBackupAt` with the alchemy driver,
+ * `HealthReadyDto.mongo.lastBackupAt`).
  *
  * Side-effect free: the supervisor (runtime) and the Platform stack (plan
  * time) both import it, and so does `scripts/platform-backup.ts`.

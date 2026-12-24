@@ -25,6 +25,8 @@ export const HealthReadyDtoSchema = z.object({
 	/** SIGTERM received: the provisioner stopped claiming and waits for running jobs. */
 	draining: z.boolean(),
 	mongo: z.object({
+		/** ISO time of the last recorded database backup (H13); null when none is recorded. */
+		lastBackupAt: z.string().nullable().optional(),
 		latencyMs: z.number().nullable(),
 		ok: z.boolean(),
 	}),
@@ -36,10 +38,13 @@ export const HealthReadyDtoSchema = z.object({
 		running: z.number().int().min(0),
 	}),
 	scheduler: LoopHealthSchema,
-	/** Alchemy state backend and its last backup (H13); `lastBackupAt` null when unknown. */
+	/** Alchemy state backend and its last backup (H13). */
 	state: z.object({
+		/** Only the `alchemy` provisioner driver keeps state; false: there is none to back up. */
+		inUse: z.boolean().optional(),
 		kind: z.string(),
-		lastBackupAt: z.string().nullable(),
+		/** Null when no backup is recorded; absent when the state is not in use. */
+		lastBackupAt: z.string().nullable().optional(),
 	}),
 	usage: z.object({
 		/** Usage records not reported to Polar for over an hour. */

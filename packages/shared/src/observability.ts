@@ -187,7 +187,7 @@ export const PLATFORM_METRICS = {
 		type: "gauge",
 	},
 	alchemy_state_backup_age_seconds: {
-		help: "Seconds since the last Alchemy state backup (-1 when unknown).",
+		help: "Seconds since the last Alchemy state backup (-1 when none).",
 		labels: [],
 		type: "gauge",
 	},

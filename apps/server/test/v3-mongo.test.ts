@@ -914,7 +914,7 @@ describe("H12 health", () => {
 		const body = (await ready.json()) as HealthReadyDto;
 		expect(body.mongo.ok).toBe(true);
 		expect(body.draining).toBe(false);
-		expect(body.state).toEqual({ kind: "local", lastBackupAt: null });
+		expect(body.state).toEqual({ inUse: false, kind: "local" });
 
 		await ProvisionJob.create({
 			action: "deploy",

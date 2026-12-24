@@ -69,6 +69,7 @@ const iso = (date: Date | null | undefined): string | null =>
 
 interface DbFacts {
 	agentsOutdated: number | null;
+	lastMongoBackupAt: string | null;
 	lastStateBackupAt: string | null;
 	oldestQueuedAgeSec: number | null;
 	pendingOlderThan1h: number;
@@ -107,9 +108,10 @@ async function readDbFacts(
 		GameServer.countDocuments({ status: "unreachable" }).exec(),
 		WakerNode.find().select({ lastSeenAt: 1, location: 1 }).lean().exec(),
 		mongoose.connection
-			.collection<{ _id: string; lastBackupAt?: { state?: Date } }>(
-				PLATFORM_META_COLLECTION
-			)
+			.collection<{
+				_id: string;
+				lastBackupAt?: { mongo?: Date; state?: Date };
+			}>(PLATFORM_META_COLLECTION)
 			.findOne({ _id: BACKUPS_DOC_ID }),
 		// v4 F4: connected agents running another build than the current one.
 		agentBuildId
@@ -121,6 +123,7 @@ async function readDbFacts(
 	]);
 	return {
 		agentsOutdated: outdated,
+		lastMongoBackupAt: iso(meta?.lastBackupAt?.mongo ?? null),
 		lastStateBackupAt: iso(meta?.lastBackupAt?.state ?? null),
 		oldestQueuedAgeSec: oldest
 			? Math.max(
@@ -148,6 +151,7 @@ async function readDbFacts(
 
 const EMPTY_FACTS: DbFacts = {
 	agentsOutdated: null,
+	lastMongoBackupAt: null,
 	lastStateBackupAt: null,
 	oldestQueuedAgeSec: null,
 	pendingOlderThan1h: 0,
@@ -180,6 +184,8 @@ export async function readiness(
 		(name) => isLoopStale(loops[name], startedAt, now)
 	);
 	const draining = runtime?.draining ?? false;
+	// Only the alchemy driver writes `.alchemy` state; the others have none to back up.
+	const stateInUse = deps.config.provisionerDriver === "alchemy";
 	return {
 		agents: {
 			connected: deps.hub.connectedServerIds().length,
@@ -189,7 +195,7 @@ export async function readiness(
 			? {}
 			: { agentsOutdated: facts.agentsOutdated }),
 		draining,
-		mongo,
+		mongo: { lastBackupAt: facts.lastMongoBackupAt, ...mongo },
 		ok: mongo.ok && stale.length === 0 && !draining,
 		provisioner: {
 			lastTickAt: iso(loops.provisioner?.lastTickAt ?? null),
@@ -203,8 +209,9 @@ export async function readiness(
 			),
 		},
 		state: {
+			inUse: stateInUse,
 			kind: deps.config.alchemyState.kind,
-			lastBackupAt: facts.lastStateBackupAt,
+			...(stateInUse ? { lastBackupAt: facts.lastStateBackupAt } : {}),
 		},
 		usage: { pendingOlderThan1h: facts.pendingOlderThan1h },
 		wakers: facts.wakers,

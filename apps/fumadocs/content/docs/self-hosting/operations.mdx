@@ -29,15 +29,20 @@ icon: Wrench
 {
   "ok": true,
   "draining": false,
-  "mongo": { "ok": true, "latencyMs": 3 },
+  "mongo": { "ok": true, "latencyMs": 3, "lastBackupAt": "…" },
   "provisioner": { "lastTickAt": "…", "running": 1, "queued": 0, "oldestQueuedAgeSec": null },
   "scheduler": { "lastTickAt": "…" },
   "usage": { "pendingOlderThan1h": 0 },
   "wakers": { "fsn1": 4 },
   "agents": { "connected": 42, "unreachable": 0 },
-  "state": { "kind": "postgres", "lastBackupAt": "…" }
+  "state": { "inUse": true, "kind": "postgres", "lastBackupAt": "…" }
 }
 ```
+
+`mongo.lastBackupAt` is the last recorded database backup, or `null` when none is
+recorded. Only the `alchemy` provisioner driver keeps Alchemy state: with any other
+`PROVISIONER_DRIVER`, `state.inUse` is `false` and `state.lastBackupAt` is left out,
+because there is no state to back up.
 
 The built-in [watchdog](/docs/self-hosting/observability#watchdog-alerts) alerts
 on this report for you: MongoDB down, `ok: false`, a stale or missing waker, a

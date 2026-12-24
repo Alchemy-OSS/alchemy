@@ -26,7 +26,7 @@ exports[`health GET /health, /health/live, /health/ready 2`] = `
 
 exports[`health GET /health, /health/live, /health/ready 3`] = `
 {
-  "body": "{"agents":{"connected":0,"unreachable":0},"draining":false,"mongo":{"latencyMs":null,"ok":false},"ok":false,"provisioner":{"lastTickAt":null,"oldestQueuedAgeSec":null,"queued":0,"running":0},"scheduler":{"lastTickAt":null},"state":{"kind":"local","lastBackupAt":null},"usage":{"pendingOlderThan1h":0},"wakers":{}}",
+  "body": "{"agents":{"connected":0,"unreachable":0},"draining":false,"mongo":{"lastBackupAt":null,"latencyMs":null,"ok":false},"ok":false,"provisioner":{"lastTickAt":null,"oldestQueuedAgeSec":null,"queued":0,"running":0},"scheduler":{"lastTickAt":null},"state":{"inUse":false,"kind":"local"},"usage":{"pendingOlderThan1h":0},"wakers":{}}",
   "cacheControl": null,
   "contentType": "application/json",
   "location": null,

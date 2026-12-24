@@ -3959,6 +3959,7 @@ export interface components {
             agentsOutdated?: number;
             draining: boolean;
             mongo: {
+                lastBackupAt?: string | null;
                 latencyMs: number | null;
                 ok: boolean;
             };
@@ -3973,8 +3974,9 @@ export interface components {
                 lastTickAt: string | null;
             };
             state: {
+                inUse?: boolean;
                 kind: string;
-                lastBackupAt: string | null;
+                lastBackupAt?: string | null;
             };
             usage: {
                 pendingOlderThan1h: number;

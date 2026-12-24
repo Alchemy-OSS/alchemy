@@ -43,7 +43,8 @@ Storage:
 
 Both keep **7 daily and 4 weekly** snapshots. After each successful run the timer
 writes the time to `platform_meta.lastBackupAt.{state,mongo}` in Mongo, and
-`GET /health/ready` reports it as `state.lastBackupAt`.
+`GET /health/ready` reports them as `state.lastBackupAt` (only with the `alchemy`
+provisioner driver, which keeps state) and `mongo.lastBackupAt`.
 
 | Variable | Description |
 | --- | --- |
