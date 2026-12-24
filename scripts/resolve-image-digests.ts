@@ -17,7 +17,8 @@
  *   bun scripts/resolve-image-digests.ts --list     # print the pinned images (one per line)
  *
  * The weekly `.github/workflows/image-digests.yml` job runs it, smoke-tests
- * the pulled images and opens a PR with the bump. The digest is the
+ * the pulled images and puts the bump on the branch `chore/image-digests`,
+ * which somebody checks and brings to main. The digest is the
  * multi-arch index (manifest list) digest, so `docker pull` still selects
  * the VM's platform; the script verifies the index offers linux/amd64.
  */

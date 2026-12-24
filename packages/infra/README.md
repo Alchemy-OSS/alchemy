@@ -323,7 +323,8 @@ Nothing on a VM is installed by piping the network into a shell:
   repository with a pinned key.
 - **Images** are pinned by digest in the catalog (`image: repo@sha256:…`);
   `scripts/resolve-image-digests.ts` and the weekly
-  `.github/workflows/image-digests.yml` job bump them through a PR.
+  `.github/workflows/image-digests.yml` job bump them on the branch
+  `chore/image-digests`, which somebody checks and brings to `main`.
 - **Egress** (`alchemy-egress.service`, re-applied every 5 min by its
   timer): for traffic entering from `docker0` and the `alchemy` network's
   bridge (`alchemy0`, created with inter-container traffic off if the agent

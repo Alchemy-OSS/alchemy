@@ -455,7 +455,7 @@ requests labelled `e2e` and is required for those by convention.
 |---|---|---|
 | ci.yml | daily 03:17 | The full CI on `main`. |
 | e2e.yml | daily 03:17 | The Playwright suite against a production build. |
-| image-digests.yml | Mondays 04:23 | Refreshes pinned container image digests (opens a PR). |
+| image-digests.yml | Mondays 04:23 | Refreshes pinned container image digests on the branch `chore/image-digests`; somebody brings it to `main`. |
 | platform-scheduled.yml | daily 04:37 | `hetzner-preflight`: every sellable plan in stock, waker candidates, memory table. |
 | platform-scheduled.yml | Mondays 04:41 | `check-unit-economics`: live Hetzner prices, margin on every price. |
 | Dependabot | Mondays 05:23 | One grouped PR bumping GitHub Actions majors. |

@@ -3,7 +3,8 @@ name: Image digests
 # v3 H5: every catalog game image is pinned by digest
 # (packages/shared/src/games.ts `image: repo@sha256:…`). Once a week this
 # job resolves each game's `imageTag` against its registry, smoke-tests the
-# new digests and opens (or updates) a pull request with the bump.
+# new digests and puts the bump on the branch chore/image-digests. Somebody
+# checks that branch and brings it to main.
 
 on:
   schedule:
@@ -12,7 +13,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: image-digests
@@ -68,16 +68,34 @@ jobs:
           (cd packages/infra && bun test)
           bunx biome check packages/shared/src/games.ts
 
-      - name: Open the pull request
+      # A person brings the branch to main: the organization does not let
+      # workflows open pull requests (#121).
+      - name: Update the branch with the bump
         if: steps.resolve.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
-        with:
-          add-paths: |
-            packages/shared/src/games.ts
-            packages/shared/src/games-more.ts
-            packages/shared/src/java-runtime.ts
-          branch: chore/image-digests
-          commit-message: "chore(games): bump pinned game image digests"
-          delete-branch: true
-          title: "chore(games): bump pinned game image digests"
-          body-path: digests.md
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C chore/image-digests
+          git add packages/shared/src/games.ts packages/shared/src/games-more.ts packages/shared/src/java-runtime.ts
+          git commit -m "chore(games): bump pinned game image digests"
+          git push --force origin chore/image-digests
+
+      - name: Say if an update is waiting
+        env:
+          CHANGED: ${{ steps.resolve.outputs.changed }}
+        run: |
+          {
+            if [ "$CHANGED" = "true" ]; then
+              echo "### An update is waiting"
+              echo
+              echo "Check the three files on the branch \`chore/image-digests\` and bring them to main:"
+              echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...chore/image-digests"
+              echo
+              cat digests.md
+            else
+              echo "### Nothing to update"
+              echo
+              echo "Every pinned image is the newest one."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

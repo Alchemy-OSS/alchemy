@@ -235,7 +235,6 @@ describe("CI-2/CI-3: owned workflows", () => {
 		"actions/setup-node": "v7",
 		"actions/upload-artifact": "v7",
 		"oven-sh/setup-bun": "v2",
-		"peter-evans/create-pull-request": "v8",
 	};
 
 	test("every job runs on ubuntu-24.04 and every action is pinned to a commit of its Node 24 major", () => {
