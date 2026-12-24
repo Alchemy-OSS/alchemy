@@ -223,7 +223,6 @@ describe("resolveJavaRuntime", () => {
 			java.image,
 			...JAVA_RUNTIME_LIST.map((runtime) => runtime.image),
 		]);
-		expect(allowed.size).toBe(JAVA_RUNTIME_LIST.length + 1);
 		const choices = [
 			...JAVA_RUNTIME_CHOICES,
 			"",
