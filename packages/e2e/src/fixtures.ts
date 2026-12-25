@@ -1,6 +1,7 @@
 import type { GameServerDto } from "@alchemy/shared/api";
 import { test as base, type Page } from "@playwright/test";
 
+import { useOwnClientIp as ownClientIp } from "./lib/account-security";
 import { type Account, newAccount, signUp } from "./lib/accounts";
 import { Api } from "./lib/api";
 import {
@@ -35,7 +36,8 @@ function attachDiagnostics(page: Page, problems: string[]): void {
 
 /**
  * Each test seeds its own data: no state is passed between specs. Browser
- * errors are attached to the report of a failing test.
+ * errors are attached to the report of a failing test. Its page calls the API
+ * from an address of its own: all tests together would pass the limit per IP.
  */
 export const test = base.extend<E2eFixtures>({
 	account: async ({ api }, use, testInfo) => {
@@ -48,6 +50,7 @@ export const test = base.extend<E2eFixtures>({
 	},
 	page: async ({ page, problems }, use, testInfo) => {
 		attachDiagnostics(page, problems);
+		await ownClientIp(page);
 		await use(page);
 		if (testInfo.status !== testInfo.expectedStatus && problems.length > 0) {
 			await testInfo.attach("browser-errors", {

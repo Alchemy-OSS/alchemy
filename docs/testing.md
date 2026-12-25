@@ -191,8 +191,9 @@ The API exposes test-only seams. The config refuses all of them when
 | `GET /stack` on the sink | Hands workers the run's database URL. | `src/lib/db.ts`, for state no API can produce. Use it sparingly. |
 
 Specs must look like distinct clients: Better Auth rate-limits per IP, so
-`Api` sends its own `X-Forwarded-For`, and `useOwnClientIp(page)` does the
-same for a page's own API calls. Every test creates its own account
+`Api` sends its own `X-Forwarded-For`, and the `page` fixture does the same for
+the page's own API calls. Call `useOwnClientIp(page)` for a page a test opens
+itself. Every test creates its own account
 (`account` fixture) and server (`server` fixture). No state passes between
 specs.
 
