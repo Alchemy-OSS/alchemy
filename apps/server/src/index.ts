@@ -120,6 +120,7 @@ function selectDriver(): ProvisionDriver {
 	}
 	if (config.provisionerDriver === "azure" && config.azure && deps.azureVms) {
 		return new AzureDriver({
+			agentBuildId: () => config.agentBuildId,
 			azure: config.azure,
 			controlPlaneUrl: config.publicApiUrl,
 			sshKeys: config.sshKeys,

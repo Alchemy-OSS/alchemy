@@ -62,8 +62,8 @@ A node request cannot name its own sources.
    NSG on the subnet when `AZURE_NODE_NSG=subnet`), and a service principal
    (client secret) with **Contributor** on that resource group only (it
    creates and deletes VMs, disks, NICs, public IPs and, in `node` mode, NSGs
-   there, and reads the group's tags for the [cost guard](#cost-guard);
-   nothing else).
+   there, runs the [agent update](#agent-updates) on game server VMs, and
+   reads the group's tags for the [cost guard](#cost-guard); nothing else).
 2. The agent bundle, built from the commit the API runs and served over HTTPS:
 
    ```sh
@@ -139,8 +139,8 @@ nodes:
 | Job | What happens |
 | --- | --- |
 | deploy | The node is created (NSG with the game's ports, extra ports and SFTP, IP, NIC, VM) with this job's agent token |
-| wake | The VM gets the new token (`userData`) and is started |
-| redeploy | The VM gets the new token and is rebooted (started when it was off) |
+| wake | The VM gets the new token (`userData`) and is started; an old agent is [updated](#agent-updates) |
+| redeploy | An old agent is [updated](#agent-updates), then the VM gets the new token and is rebooted (started when it was off) |
 | hibernate | The VM is deallocated: no compute charge, disk and IP kept |
 | destroy | Every resource of the node is deleted |
 | network redeploy | The NSG rules are updated; the VM is not touched |
@@ -148,6 +148,20 @@ nodes:
 Game data lives on the OS disk (no separate Volume). This driver gives game
 servers no DNS name and no wake-on-connect: players connect to the static
 public IP.
+
+### Agent updates
+
+`customData` runs once in a VM's life, so a start alone keeps the agent the VM
+was created with. When a server's agent is not the build the API expects, its
+next wake or redeploy sends the VM a short script through Azure's Run Command.
+The script downloads the agent bundle, checks its sha256 and swaps the file; it
+holds no token. If the update fails, the VM keeps the agent it has, the job
+goes on and its log says so: redeploy to try again. With your own
+`AZURE_AGENT_BUNDLE_URL`, upload the new bundle and change
+`AZURE_AGENT_BUNDLE_SHA256` before you update servers.
+
+Run Command needs the Azure VM agent (part of the Ubuntu images) and outbound
+HTTPS from the subnet.
 
 ## Internal node API
 

@@ -24,6 +24,8 @@ export interface ArmRequest {
 	method: ArmMethod;
 	/** 404 answers null instead of throwing (reads and deletes of what may be gone). */
 	notFoundOk?: boolean;
+	/** Give up waiting for the operation this call starts after this long (default: the client's). */
+	operationTimeoutMs?: number;
 	/** Path from `/subscriptions/...` on. */
 	path: string;
 	/** Extra query parameters. */
@@ -33,7 +35,8 @@ export interface ArmRequest {
 /**
  * One ARM call, waited for until any long-running operation it started
  * has finished. Resolves the final resource for GET, PUT and PATCH, null
- * for a 404 with `notFoundOk`, and null for actions without a body.
+ * for a 404 with `notFoundOk`, and an action's output (Run Command), null
+ * for actions without one.
  */
 export interface ArmClient {
 	call: <T = unknown>(request: ArmRequest) => Promise<T | null>;
@@ -130,6 +133,16 @@ async function errorOf(response: Response): Promise<ArmError> {
 }
 
 const ASYNC_DONE = new Set(["succeeded", "failed", "canceled"]);
+
+/** The JSON of a finished operation's answer; null when it has none. */
+async function jsonOrNull(response: Response): Promise<unknown> {
+	const text = await response.text().catch(() => "");
+	try {
+		return text ? JSON.parse(text) : null;
+	} catch {
+		return null;
+	}
+}
 
 /** A timeout of its own combined with the caller's signal, if any. */
 function deadlineSignal(
@@ -306,25 +319,32 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 	}
 
 	/**
-	 * One poll of a long-running operation: true once it has finished,
-	 * false while it runs; throws when it failed.
+	 * One poll of a long-running operation: its output (null for most) once
+	 * it has finished, null while it runs; throws when it failed.
 	 */
-	async function pollDone(poll: Response, asyncUrl: boolean): Promise<boolean> {
+	async function pollDone(
+		poll: Response,
+		asyncUrl: boolean
+	): Promise<{ output: unknown } | null> {
 		if (poll.status >= 400) {
 			throw await errorOf(poll);
 		}
 		if (!asyncUrl) {
 			// `Location` polling: 202 while running, 200 / 204 when done.
-			await poll.body?.cancel();
-			return poll.status !== 202;
+			if (poll.status === 202) {
+				await poll.body?.cancel();
+				return null;
+			}
+			return { output: await jsonOrNull(poll) };
 		}
 		const state = (await poll.json()) as {
 			error?: { code?: string; message?: string };
+			properties?: { output?: unknown };
 			status?: string;
 		};
 		const status = (state.status ?? "").toLowerCase();
 		if (!ASYNC_DONE.has(status)) {
-			return false;
+			return null;
 		}
 		if (status !== "succeeded") {
 			throw new ArmError(
@@ -333,15 +353,18 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 				state.error?.message ?? `operation ${status}`
 			);
 		}
-		return true;
+		return { output: state.properties?.output ?? null };
 	}
 
-	/** Wait for the operation an answer started (`Azure-AsyncOperation`, else `Location`). */
-	async function settle(response: Response): Promise<void> {
+	/**
+	 * Wait for the operation an answer started (`Azure-AsyncOperation`, else
+	 * `Location`), at most `waitMs`. Resolves its output, null for most.
+	 */
+	async function settle(response: Response, waitMs: number): Promise<unknown> {
 		const asyncUrl = response.headers.get("azure-asyncoperation");
 		const pollUrl = asyncUrl ?? response.headers.get("location");
 		if (!pollUrl) {
-			return;
+			return null;
 		}
 		// The bearer token goes only to ARM itself, never to another host.
 		if (!pollUrl.startsWith(`${armBase}/`)) {
@@ -351,7 +374,7 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 				"operation status URL is not on the ARM host"
 			);
 		}
-		const deadline = Date.now() + timeoutMs;
+		const deadline = Date.now() + waitMs;
 		let delay = retryAfterMs(response, MIN_POLL_MS);
 		for (;;) {
 			if (Date.now() > deadline) {
@@ -360,8 +383,9 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 			// biome-ignore lint/performance/noAwaitInLoops: polling is sequential by nature
 			await wait(delay);
 			const poll = await send(pollUrl, "GET");
-			if (await pollDone(poll, asyncUrl !== null)) {
-				return;
+			const done = await pollDone(poll, asyncUrl !== null);
+			if (done) {
+				return done.output;
 			}
 			delay = retryAfterMs(poll, delay);
 		}
@@ -424,7 +448,10 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 		}
 		if (isPending(response)) {
 			await response.body?.cancel();
-			await settle(response);
+			const output = await settle(
+				response,
+				request.operationTimeoutMs ?? timeoutMs
+			);
 			const updated = request.method === "PUT" || request.method === "PATCH";
 			return updated
 				? await callOnce<T>({
@@ -432,7 +459,7 @@ export function createArmClient(options: ArmClientOptions): ArmClient {
 						method: "GET",
 						path: request.path,
 					})
-				: null;
+				: ((output ?? null) as T | null);
 		}
 		const text = response.status === 204 ? "" : await response.text();
 		return text ? (JSON.parse(text) as T) : null;

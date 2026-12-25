@@ -20,6 +20,7 @@ import {
 	publicIpBody,
 	vmBody,
 } from "./azure-resources";
+import { AzureRunCommand } from "./azure-run-command";
 import { azureGroupPath, scopedArmClient } from "./azure-scope";
 import { AzureSpotVms } from "./azure-spot";
 import type { NodeSpec } from "./node-spec";
@@ -77,6 +78,8 @@ export class AzureVms {
 	private readonly config: AzureConfig;
 	private readonly guard: AzureGuard;
 	private readonly groupPath: string;
+	/** Scripts on a running VM (the agent update). */
+	readonly commands: AzureRunCommand;
 	/** Issue #99: the Spot side (Value servers). */
 	readonly spot: AzureSpotVms;
 
@@ -85,6 +88,7 @@ export class AzureVms {
 		this.arm = scopedArmClient(arm, this.groupPath);
 		this.config = config;
 		this.guard = new AzureGuard(this.arm, this.groupPath, config);
+		this.commands = new AzureRunCommand(arm, config);
 		this.spot = new AzureSpotVms(arm, config);
 	}
 

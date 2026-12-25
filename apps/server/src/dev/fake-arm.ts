@@ -1,3 +1,4 @@
+import { AGENT_UPDATE_MARK } from "@alchemy/infra/azure-agent-update";
 import {
 	ARM_BASE_URL,
 	type ArmClient,
@@ -8,7 +9,7 @@ import {
 	createArmClient,
 	LOGIN_BASE_URL,
 } from "../nodes/arm-client";
-import { describeCall } from "./fake-arm-calls";
+import { armErrorResponse, describeCall, json } from "./fake-arm-calls";
 
 /**
  * Azure faked at the HTTP boundary: `fetch` answers the Entra token
@@ -66,26 +67,6 @@ const TAG_FILTER = /^tagName eq '([^']+)' and tagValue eq '([^']*)'$/;
 export const FAKE_ARM_BEARER = "fake-bearer-token-0123456789";
 const OPERATIONS_PATH = "/fake-operations/";
 
-const json = (
-	status: number,
-	body: unknown,
-	headers?: Record<string, string>
-) =>
-	new Response(JSON.stringify(body), {
-		headers: { "content-type": "application/json", ...headers },
-		status,
-	});
-
-const armErrorResponse = (error: unknown): Response => {
-	if (error instanceof ArmError) {
-		return json(error.status, {
-			error: { code: error.code, message: error.message },
-		});
-	}
-	const message = error instanceof Error ? error.message : String(error);
-	return json(400, { error: { code: message, message } });
-};
-
 export class FakeArm {
 	/** The ARM calls (token requests and operation polls left out). */
 	readonly calls: ArmRequest[] = [];
@@ -98,6 +79,8 @@ export class FakeArm {
 	nextIpv4 = "20.40.60.80";
 	/** Return an error to make a call fail (after it is recorded). */
 	failWith: ((request: ArmRequest) => Error | null) | null = null;
+	/** What a Run Command script prints on a VM; it runs only on a running one. */
+	runScript: (script: string) => string = () => `${AGENT_UPDATE_MARK} updated`;
 	/** Answer writes as long-running operations (202 and a status URL polled twice). */
 	asyncOperations = false;
 	/** Answer the token request with this status and body instead. */
@@ -111,6 +94,7 @@ export class FakeArm {
 	/** Calls outside the resource group, and writes of the group itself (each answered 403). */
 	readonly outOfScope: ArmRequest[] = [];
 	private readonly operations = new Map<string, number>();
+	private readonly outputs = new Map<string, unknown>();
 	private readonly account: FakeArmAccount;
 	private readonly armBase: string;
 	private readonly loginBase: string;
@@ -224,6 +208,7 @@ export class FakeArm {
 		if (this.asyncOperations && request.method !== "GET") {
 			const id = `${OPERATIONS_PATH}${this.operations.size + 1}`;
 			this.operations.set(id, 0);
+			this.outputs.set(id, request.method === "POST" ? answer : null);
 			return new Response(null, {
 				headers: {
 					"azure-asyncoperation": `${this.armBase}${id}`,
@@ -262,7 +247,11 @@ export class FakeArm {
 			return json(404, { error: { code: "NotFound", message: path } });
 		}
 		this.operations.set(path, seen + 1);
-		return json(200, { status: seen === 0 ? "InProgress" : "Succeeded" });
+		const output = this.outputs.get(path);
+		return json(200, {
+			...(seen > 0 && output ? { properties: { output } } : {}),
+			status: seen === 0 ? "InProgress" : "Succeeded",
+		});
 	}
 
 	private missing(request: ArmRequest): never {
@@ -307,6 +296,9 @@ export class FakeArm {
 		if (method === "POST") {
 			const vmPath = path.slice(0, path.lastIndexOf("/"));
 			const action = path.slice(path.lastIndexOf("/") + 1);
+			if (action === "runCommand" && this.resources.has(vmPath)) {
+				return this.runCommand(vmPath, request);
+			}
 			const state = VM_ACTIONS[action];
 			if (!(this.resources.has(vmPath) && state)) {
 				return this.missing(request);
@@ -342,6 +334,17 @@ export class FakeArm {
 		}
 		this.delete(path);
 		return null;
+	}
+
+	/** As Azure: a script runs only on a running VM, and its text comes back. */
+	private runCommand(vmPath: string, request: ArmRequest): unknown {
+		if (this.powerStates.get(vmPath) !== "running") {
+			throw new ArmError(409, "OperationNotAllowed", "The VM is not running.");
+		}
+		const { script } = request.body as { script: string[] };
+		const stdout = this.runScript(script.join("\n"));
+		const message = `Enable succeeded: \n[stdout]\n${stdout}\n[stderr]\n`;
+		return { value: [{ code: "ProvisioningState/succeeded", message }] };
 	}
 
 	/**

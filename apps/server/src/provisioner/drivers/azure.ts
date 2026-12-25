@@ -26,7 +26,9 @@ import {
 	type AgentBundleSource,
 	staticAgentBundle,
 } from "../../services/agent-bundle-host";
+import { isOutdated } from "../../services/fleet-dto";
 import { startsGame } from "../lifecycle";
+import { updateAzureAgent } from "./azure-agent-update";
 import {
 	fallBackToRegular,
 	moveValueVm,
@@ -44,6 +46,11 @@ import type {
 export const AZURE_AGENT_CONNECT_TIMEOUT_MS = 15 * 60_000;
 
 export interface AzureDriverOptions extends StartsSwitch {
+	/**
+	 * Build id of the agent new VMs get. A server whose agent said another
+	 * one gets the current agent at its next start; absent: never updated.
+	 */
+	agentBuildId?: () => string | null;
 	agentConnectTimeoutMs?: number;
 	azure: AzureConfig;
 	/**
@@ -78,6 +85,10 @@ export interface AzureDriverOptions extends StartsSwitch {
  * OS disk only while its VM is deallocated, so a running VM is
  * deallocated first and then started instead of rebooted; the boot grows
  * the partition and file system (cloud-init growpart and resizefs).
+ *
+ * Agent updates: the first-boot script installs the agent and runs once in
+ * a VM's life, so a wake or redeploy of a server whose agent is not the
+ * current build also installs that build (./azure-agent-update.ts).
  *
  * Cost guard: every create, start and reboot asks the guard inside
  * {@link AzureVms} first. A VM that existed and is gone (removed outside
@@ -305,8 +316,22 @@ export class AzureDriver implements ProvisionDriver {
 			// The guard goes first: nothing is written while it says stopped.
 			await vms.assertGuardOpen("start a VM");
 			await vms.applyNsg(spec);
+			const outdated = isOutdated(
+				ctx.server,
+				this.options.agentBuildId?.() ?? null
+			);
+			const bundle = () => this.bundle();
+			// A running VM gets the agent before its reboot, which then loads it.
+			const before = outdated && (await vms.powerState(spec)) === "running";
+			if (before) {
+				await updateAzureAgent(ctx, vms, spec, { bundle, restart: false });
+			}
 			if (!(await moveValueVm(ctx, vms, spec, userData))) {
 				await this.startOrRestart(ctx, spec, userData);
+			}
+			// A stopped VM runs no script: it gets the agent once it is up.
+			if (outdated && !before) {
+				await updateAzureAgent(ctx, vms, spec, { bundle, restart: true });
 			}
 		} else {
 			await this.createVm(ctx, spec, userData);

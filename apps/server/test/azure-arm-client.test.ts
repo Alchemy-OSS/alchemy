@@ -113,6 +113,87 @@ describe("ARM client", () => {
 		).rejects.toThrow("AllocationFailed");
 	});
 
+	/** A client whose POST starts an operation; `polls` answers each poll in turn. */
+	const actionClient = (
+		header: "azure-asyncoperation" | "location",
+		polls: () => Response
+	) => {
+		const arm = new FakeArm();
+		return createArmClient({
+			clientId: CONFIG.clientId,
+			clientSecret: CONFIG.clientSecret,
+			fetch: ((input: Request | string | URL, init?: RequestInit) => {
+				if (String(input).includes("login.microsoftonline.com")) {
+					return arm.fetch(input, init);
+				}
+				return Promise.resolve(
+					init?.method === "POST"
+						? new Response(null, {
+								headers: {
+									[header]: "https://management.azure.com/operations/1",
+								},
+								status: 202,
+							})
+						: polls()
+				);
+			}) as typeof fetch,
+			sleep: () => Bun.sleep(1),
+			tenantId: CONFIG.tenantId,
+		});
+	};
+	const ACTION = {
+		apiVersion: "1",
+		method: "POST",
+		path: `${VM_PATH}/runCommand`,
+	} as const;
+
+	test("an action resolves the output of its operation", async () => {
+		const output = { value: [{ message: "done" }] };
+		let polled = 0;
+		const byStatus = actionClient("azure-asyncoperation", () => {
+			polled += 1;
+			return Response.json(
+				polled === 1
+					? { status: "InProgress" }
+					: { properties: { output }, status: "Succeeded" }
+			);
+		});
+		expect(await byStatus.call(ACTION)).toEqual(output);
+		expect(polled).toBe(2);
+
+		let located = 0;
+		const byLocation = actionClient("location", () => {
+			located += 1;
+			return located === 1
+				? new Response(null, { status: 202 })
+				: Response.json(output);
+		});
+		expect(await byLocation.call(ACTION)).toEqual(output);
+		expect(located).toBe(2);
+	});
+
+	test("an action without output resolves null", async () => {
+		const byStatus = actionClient("azure-asyncoperation", () =>
+			Response.json({ status: "Succeeded" })
+		);
+		expect(await byStatus.call(ACTION)).toBeNull();
+		const byLocation = actionClient(
+			"location",
+			() => new Response(null, { status: 204 })
+		);
+		expect(await byLocation.call(ACTION)).toBeNull();
+	});
+
+	test("a call can wait shorter for its operation than the client does", async () => {
+		const client = actionClient("azure-asyncoperation", () =>
+			Response.json({ status: "InProgress" })
+		);
+		const error = await client
+			.call({ ...ACTION, operationTimeoutMs: 20 })
+			.catch((caught: unknown) => caught);
+		expect(error).toBeInstanceOf(ArmError);
+	});
+
 	test("a sign-in failure names neither the secret nor Entra's echo of it", async () => {
 		const arm = new FakeArm();
 		arm.tokenFailure = {

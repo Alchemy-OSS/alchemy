@@ -54,7 +54,10 @@ export function adminServersFor(
 
 /** The provision drivers of complimentary servers, per provider. */
 export function adminDriversFor(
-	config: Pick<AppConfig, "adminServers" | "azure" | "sshKeys">,
+	config: Pick<
+		AppConfig,
+		"adminServers" | "agentBuildId" | "azure" | "sshKeys"
+	>,
 	wiring: AdminServerWiring | null,
 	azureVms: AzureVms | null
 ): AdminDrivers {
@@ -64,6 +67,7 @@ export function adminDriversFor(
 	const drivers: AdminDrivers = {};
 	if (config.azure && azureVms) {
 		drivers.azure = new AzureDriver({
+			agentBuildId: () => config.agentBuildId,
 			azure: config.azure,
 			bundle: wiring.bundle,
 			controlPlaneUrl: wiring.agentApiUrl,
