@@ -81,11 +81,13 @@ export async function openDataParent(
 	}
 	const parent = dirname(config.dataDir);
 	const stats = await lstat(parent);
+	// biome-ignore lint/suspicious/noBitwiseOperators: file mode bits
 	const mode = stats.mode & 0o7777;
-	const missing = PASS_THROUGH - (mode & PASS_THROUGH);
-	if (!stats.isDirectory() || stats.uid !== 0 || missing === 0) {
+	// biome-ignore lint/suspicious/noBitwiseOperators: file mode bits
+	const open = mode | PASS_THROUGH;
+	if (!stats.isDirectory() || stats.uid !== 0 || open === mode) {
 		return;
 	}
-	await chmod(parent, mode + missing);
+	await chmod(parent, open);
 	log.info("opened the folder above the server files for their owner");
 }

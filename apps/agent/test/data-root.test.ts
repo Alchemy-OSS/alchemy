@@ -69,6 +69,7 @@ describe("the folder above the server files (#123)", () => {
 	});
 	afterEach(() => cleanup());
 
+	// biome-ignore lint/suspicious/noBitwiseOperators: file mode bits
 	const modeOf = async (path: string) => (await lstat(path)).mode & 0o777;
 
 	test.if(rootTestMode())(
