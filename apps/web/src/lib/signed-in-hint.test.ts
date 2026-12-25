@@ -18,8 +18,8 @@ describe("sessionCheckFailed", () => {
 	});
 
 	test("a session that is still known needs no new check", () => {
-		expect(
-			sessionCheckFailed({ error: { status: 503 }, signedIn: true })
-		).toBe(false);
+		expect(sessionCheckFailed({ error: { status: 503 }, signedIn: true })).toBe(
+			false
+		);
 	});
 });
