@@ -137,7 +137,7 @@ describe("ARM client", () => {
 						: polls()
 				);
 			}) as typeof fetch,
-			sleep: () => Bun.sleep(1),
+			sleep: () => Promise.resolve(),
 			tenantId: CONFIG.tenantId,
 		});
 	};

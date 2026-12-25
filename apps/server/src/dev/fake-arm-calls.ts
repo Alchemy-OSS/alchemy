@@ -42,3 +42,25 @@ export const armErrorResponse = (error: unknown): Response => {
 	const message = error instanceof Error ? error.message : String(error);
 	return json(400, { error: { code: message, message } });
 };
+
+/** An operation as ARM polls it: running at first, then done with its output. */
+export const operationState = (seen: number, output: unknown) => ({
+	...(seen > 0 && output ? { properties: { output } } : {}),
+	status: seen === 0 ? "InProgress" : "Succeeded",
+});
+
+/** The instance view of a VM in a power state. */
+export const instanceView = (state: string) => ({
+	statuses: [
+		{ code: "ProvisioningState/succeeded" },
+		{ code: `PowerState/${state}` },
+	],
+});
+
+/** The answer to a call that the role of the test app does not cover. */
+export const outsideGroup = (method: string, path: string) =>
+	new ArmError(
+		403,
+		"AuthorizationFailed",
+		`The client does not have authorization to perform ${method} over scope ${path}`
+	);

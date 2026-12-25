@@ -9,7 +9,14 @@ import {
 	createArmClient,
 	LOGIN_BASE_URL,
 } from "../nodes/arm-client";
-import { armErrorResponse, describeCall, json } from "./fake-arm-calls";
+import {
+	armErrorResponse,
+	describeCall,
+	instanceView,
+	json,
+	operationState,
+	outsideGroup,
+} from "./fake-arm-calls";
 
 /**
  * Azure faked at the HTTP boundary: `fetch` answers the Entra token
@@ -247,11 +254,7 @@ export class FakeArm {
 			return json(404, { error: { code: "NotFound", message: path } });
 		}
 		this.operations.set(path, seen + 1);
-		const output = this.outputs.get(path);
-		return json(200, {
-			...(seen > 0 && output ? { properties: { output } } : {}),
-			status: seen === 0 ? "InProgress" : "Succeeded",
-		});
+		return json(200, operationState(seen, this.outputs.get(path)));
 	}
 
 	private missing(request: ArmRequest): never {
@@ -263,11 +266,7 @@ export class FakeArm {
 		const isGroup = path.toLowerCase() === this.groupPath.toLowerCase();
 		if (!this.inGroup(path) || (isGroup && method !== "GET")) {
 			this.outOfScope.push(request);
-			throw new ArmError(
-				403,
-				"AuthorizationFailed",
-				`The client does not have authorization to perform ${method} over scope ${path}`
-			);
+			throw outsideGroup(method, path);
 		}
 		if (!this.groupExists) {
 			throw new ArmError(
@@ -294,17 +293,7 @@ export class FakeArm {
 			return this.put(path, request.body as FakeArmResource);
 		}
 		if (method === "POST") {
-			const vmPath = path.slice(0, path.lastIndexOf("/"));
-			const action = path.slice(path.lastIndexOf("/") + 1);
-			if (action === "runCommand" && this.resources.has(vmPath)) {
-				return this.runCommand(vmPath, request);
-			}
-			const state = VM_ACTIONS[action];
-			if (!(this.resources.has(vmPath) && state)) {
-				return this.missing(request);
-			}
-			this.powerStates.set(vmPath, state);
-			return null;
+			return this.act(request);
 		}
 		if (path.endsWith("/instanceView")) {
 			const vmPath = path.slice(0, -"/instanceView".length);
@@ -312,12 +301,7 @@ export class FakeArm {
 			if (!state) {
 				return this.missing(request);
 			}
-			return {
-				statuses: [
-					{ code: "ProvisioningState/succeeded" },
-					{ code: `PowerState/${state}` },
-				],
-			};
+			return instanceView(state);
 		}
 		const existing = this.resources.get(path);
 		if (!existing) {
@@ -333,6 +317,22 @@ export class FakeArm {
 			return existing;
 		}
 		this.delete(path);
+		return null;
+	}
+
+	/** A call on a VM: a script to run, or a new power state. */
+	private act(request: ArmRequest): unknown {
+		const { path } = request;
+		const vmPath = path.slice(0, path.lastIndexOf("/"));
+		const action = path.slice(path.lastIndexOf("/") + 1);
+		if (action === "runCommand" && this.resources.has(vmPath)) {
+			return this.runCommand(vmPath, request);
+		}
+		const state = VM_ACTIONS[action];
+		if (!(this.resources.has(vmPath) && state)) {
+			return this.missing(request);
+		}
+		this.powerStates.set(vmPath, state);
 		return null;
 	}
 
