@@ -113,7 +113,10 @@ export function assertAgentBundle(options: AgentBundleOptions): void {
 export const agentBundleSection = (options: AgentBundleOptions): string => `
 # Alchemy agent: the bundle (sha256 checked), its env and the unit.
 install -d -m 755 ${NODE_AGENT_DIR}
-install -d -m 700 ${NODE_DATA_ROOT} ${NODE_DATA_ROOT}/data ${NODE_DATA_ROOT}/backups
+# 711: the agent runs file operations as the game's own user, which must
+# pass through this folder to reach data. It cannot list it.
+install -d -m 711 ${NODE_DATA_ROOT}
+install -d -m 700 ${NODE_DATA_ROOT}/data ${NODE_DATA_ROOT}/backups
 # The script runs without -e: a failed download or checksum stops it here.
 if ! retry curl -fsSL --proto '=https' --tlsv1.2 -o ${NODE_AGENT_DIR}/agent.js.new ${shellQuote(options.agentBundleUrl)}; then
   log "agent bundle download failed; the agent is not installed"

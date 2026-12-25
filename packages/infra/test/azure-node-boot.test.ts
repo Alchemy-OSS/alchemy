@@ -134,6 +134,14 @@ describe("azureNodeCustomData", () => {
 		);
 	});
 
+	test("the game's user can pass through the data root, and only that", () => {
+		const script = azureNodeCustomData(BOOT);
+		expect(script).toContain(`install -d -m 711 ${NODE_DATA_ROOT}\n`);
+		expect(script).toContain(
+			`install -d -m 700 ${NODE_DATA_ROOT}/data ${NODE_DATA_ROOT}/backups\n`
+		);
+	});
+
 	test("no token in the first-boot script (it cannot be rotated there)", () => {
 		const script = azureNodeCustomData(BOOT);
 		// Only the env script's check for a token line names the variable.

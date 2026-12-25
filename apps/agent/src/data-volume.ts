@@ -1,3 +1,5 @@
+import { chmod, lstat } from "node:fs/promises";
+import { dirname } from "node:path";
 import type { AgentConfigShape as AgentConfig } from "./config";
 import { createLogger } from "./log";
 import { isWithin } from "./paths";
@@ -7,7 +9,7 @@ import {
 	VOLUME_MOUNT_PATH,
 } from "./volume";
 
-/** Start-up steps on the game data Volume. Both are never fatal. */
+/** Start-up steps on the game data folder and its Volume, never fatal. */
 
 const log = createLogger("agent");
 
@@ -34,10 +36,14 @@ export async function growDataVolume(config: AgentConfig): Promise<void> {
 }
 
 /**
- * v3 H2: remount the Volume nosuid,nodev and bind the backups dir noexec.
+ * Open the folder above the data dir ({@link openDataParent}), then v3 H2:
+ * remount the Volume nosuid,nodev and bind the backups dir noexec.
  * Production (docker) VMs only; never fatal.
  */
 export async function hardenDataVolume(config: AgentConfig): Promise<void> {
+	await openDataParent(config).catch((error) =>
+		log.warn("could not open the folder above the server files", error)
+	);
 	if (
 		config.runtime !== "docker" ||
 		!isWithin(config.dataDir, VOLUME_MOUNT_PATH)
@@ -53,4 +59,33 @@ export async function hardenDataVolume(config: AgentConfig): Promise<void> {
 			errors: result.errors,
 		});
 	}
+}
+
+/** Pass through a folder (x) for its group and others, no listing. */
+const PASS_THROUGH = 0o011;
+
+/**
+ * Let the game's file owner pass through the folder that holds the data
+ * dir. Node boot scripts made it root-only (700), so every file operation,
+ * which runs as that owner (see owned.ts), was refused with "Permission
+ * denied". Done at each start because a boot script runs only once per
+ * machine. Others still cannot list the folder, and what lies beside the
+ * data dir (backups, databases, agent state) keeps its own mode.
+ * Production (docker) VMs only.
+ */
+export async function openDataParent(
+	config: Pick<AgentConfig, "dataDir" | "runtime">
+): Promise<void> {
+	if (config.runtime !== "docker" || process.getuid?.() !== 0) {
+		return;
+	}
+	const parent = dirname(config.dataDir);
+	const stats = await lstat(parent);
+	const mode = stats.mode & 0o7777;
+	const missing = PASS_THROUGH - (mode & PASS_THROUGH);
+	if (!stats.isDirectory() || stats.uid !== 0 || missing === 0) {
+		return;
+	}
+	await chmod(parent, mode + missing);
+	log.info("opened the folder above the server files for their owner");
 }

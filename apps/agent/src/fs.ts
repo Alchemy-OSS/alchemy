@@ -95,13 +95,12 @@ export class FileManager {
 	}
 
 	/**
-	 * Run mutating operations as the game's file owner (see owned.ts). The
-	 * data root itself is handed to the owner first so it can create entries
-	 * at the top level; its parent is root-owned, so this chown cannot race.
+	 * Hand the data root itself to the game's file owner: it is root-only
+	 * until the first start, and the owner must list it and create entries
+	 * at the top level. Its parent is root-owned, so this chown cannot race.
 	 * Not on an adopted server (`keepRootOwner`).
 	 */
-	async runOps(ops: FsOp[]): Promise<FsOpResult[]> {
-		const owner = this.owner();
+	private async handOverRoot(owner: Owner | null): Promise<void> {
 		if (dropsTo(owner) && !this.keepRootOwner) {
 			const realRoot = (await this.resolve("")).abs;
 			const st = await lstat(realRoot);
@@ -109,7 +108,22 @@ export class FileManager {
 				await lchown(realRoot, owner.uid, owner.gid);
 			}
 		}
+	}
+
+	/** Run mutating operations as the game's file owner (see owned.ts). */
+	async runOps(ops: FsOp[]): Promise<FsOpResult[]> {
+		const owner = this.owner();
+		await this.handOverRoot(owner);
 		return await runFsOps(owner, ops);
+	}
+
+	/** Run one read as the game's file owner (see owned.ts). */
+	private async read<T extends FsOpResult>(
+		op: Parameters<typeof runFsRead>[1]
+	): Promise<T> {
+		const owner = this.owner();
+		await this.handOverRoot(owner);
+		return await runFsRead<T>(owner, op);
 	}
 
 	private async wrap<T>(fn: () => Promise<T>): Promise<T> {
@@ -123,7 +137,7 @@ export class FileManager {
 	list(rel: string): Promise<{ entries: FileEntry[] }> {
 		return this.wrap(async () => {
 			const dir = await this.resolve(rel);
-			const entries = await runFsRead<FileEntry[]>(this.owner(), {
+			const entries = await this.read<FileEntry[]>({
 				hide: hiddenMarkers(),
 				max: MAX_LIST_ENTRIES,
 				op: "list",
@@ -146,7 +160,7 @@ export class FileManager {
 	stat(rel: string): Promise<FileEntry> {
 		return this.wrap(async () => {
 			const target = await this.resolve(rel, false);
-			return await runFsRead<FileEntry>(this.owner(), {
+			return await this.read<FileEntry>({
 				op: "stat",
 				path: target.abs,
 				rel: target.rel,
@@ -158,7 +172,7 @@ export class FileManager {
 	readText(rel: string): Promise<OwnedText> {
 		return this.wrap(async () => {
 			const target = await this.resolve(rel);
-			return await runFsRead<OwnedText>(this.owner(), {
+			return await this.read<OwnedText>({
 				maxBytes: MAX_TEXT_BYTES,
 				op: "readText",
 				path: target.abs,
@@ -207,7 +221,7 @@ export class FileManager {
 	): Promise<{ bytesRead: number; data: string; eof: boolean; size: number }> {
 		return this.wrap(async () => {
 			const target = await this.resolve(rel);
-			const chunk = await runFsRead<OwnedChunk>(this.owner(), {
+			const chunk = await this.read<OwnedChunk>({
 				length: Math.min(length, FILE_CHUNK_BYTES),
 				offset,
 				op: "readChunk",
@@ -258,7 +272,7 @@ export class FileManager {
 		if (hide.length === 0) {
 			return;
 		}
-		const held = await runFsRead<boolean>(this.owner(), {
+		const held = await this.read<boolean>({
 			hide,
 			op: "holdsHidden",
 			path: target.abs,
