@@ -56,6 +56,19 @@ export function forgetSignedIn(): void {
 }
 
 /**
+ * Whether the session check itself failed: the API was busy, restarting or
+ * out of reach. That says nothing about the user, so it is never read as
+ * "signed out". The API answers a signed-out browser with an empty session,
+ * and an ended one with a 401.
+ */
+export function sessionCheckFailed(state: {
+	error: { status?: number } | null;
+	signedIn: boolean;
+}): boolean {
+	return !state.signedIn && state.error !== null && state.error.status !== 401;
+}
+
+/**
  * What an auth guard shows: the page once the session is confirmed, and also
  * while the check is pending for a browser that was signed in last time, so
  * the page's own requests run beside the check instead of after it. A

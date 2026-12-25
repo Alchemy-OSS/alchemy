@@ -10,30 +10,43 @@ import { isSigningOut, useSignOutEnded } from "@/lib/sign-out";
 import {
 	forgetSignedIn,
 	guardShowsPage,
+	sessionCheckFailed,
 	writeSignedInHint,
 } from "@/lib/signed-in-hint";
 import { useHydrated } from "@/lib/use-hydrated";
 import { useSignedInHint } from "@/lib/use-session-likely";
 
+/** How long to wait before a failed session check is tried again. */
+const RECHECK_MS = 3000;
+
 /**
  * Client-side auth gate. Redirects to `/login?next=<current url>` when there
  * is no session. A browser that was signed in on its last visit gets the
  * page while the session check is still pending, so the page's data loads
- * beside the check instead of one round trip after it.
+ * beside the check instead of one round trip after it. A check that failed
+ * (the API is busy or restarting) is tried again: it never signs anyone out.
  * Wrap in <Suspense> (uses useSearchParams).
  */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
-	const { data: session, isPending } = authClient.useSession();
+	const { data: session, error, isPending, refetch } = authClient.useSession();
 	const hinted = useSignedInHint();
 	const hydrated = useHydrated();
 	const router = useRouter();
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
 	const signedIn = Boolean(session);
+	const checkFailed = sessionCheckFailed({ error, signedIn });
 
 	useSignOutEnded();
 	useEffect(() => {
-		if (isPending) {
+		if (!checkFailed) {
+			return;
+		}
+		const timer = setTimeout(() => refetch(), RECHECK_MS);
+		return () => clearTimeout(timer);
+	}, [checkFailed, refetch]);
+	useEffect(() => {
+		if (isPending || checkFailed) {
 			return;
 		}
 		if (signedIn) {
@@ -43,9 +56,14 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 			const qs = searchParams.toString();
 			router.replace(routes.login(qs ? `${pathname}?${qs}` : pathname));
 		}
-	}, [isPending, signedIn, pathname, searchParams, router]);
+	}, [checkFailed, isPending, signedIn, pathname, searchParams, router]);
 
-	if (!(hydrated && guardShowsPage({ hinted, isPending, signedIn }))) {
+	const showsPage = guardShowsPage({
+		hinted,
+		isPending: isPending || checkFailed,
+		signedIn,
+	});
+	if (!(hydrated && showsPage)) {
 		return <Loader />;
 	}
 	return <>{children}</>;
