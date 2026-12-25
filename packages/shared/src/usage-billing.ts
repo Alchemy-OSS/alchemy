@@ -65,17 +65,27 @@ export const HIBERNATE_BEFORE_HOUR_END_MINUTES = 5;
  * `idleExpiredAtMinutes` (the minute the idle timeout ran out), so a
  * started hour that is paid anyway is used up. 10 → 55, 55 → 55, 56 → 115.
  * A manual hibernate stays immediate.
+ *
+ * A server that needs more than those 5 minutes (a long backup before sleep)
+ * passes `leadMinutes`: it fires that long before the end of the same hour,
+ * but never before the idle timeout ran out. 10 with a lead of 12 → 48,
+ * 50 with a lead of 12 → 50.
  */
-export function idleHibernateAtMinutes(idleExpiredAtMinutes: number): number {
+export function idleHibernateAtMinutes(
+	idleExpiredAtMinutes: number,
+	leadMinutes = HIBERNATE_BEFORE_HOUR_END_MINUTES
+): number {
+	const expiredAt = Math.max(0, idleExpiredAtMinutes);
 	const hour = MIN_BILLED_RUNNING_MINUTES_PER_VM;
 	const k = Math.max(
 		1,
-		Math.ceil(
-			(Math.max(0, idleExpiredAtMinutes) + HIBERNATE_BEFORE_HOUR_END_MINUTES) /
-				hour
-		)
+		Math.ceil((expiredAt + HIBERNATE_BEFORE_HOUR_END_MINUTES) / hour)
 	);
-	return k * hour - HIBERNATE_BEFORE_HOUR_END_MINUTES;
+	const lead = Math.max(HIBERNATE_BEFORE_HOUR_END_MINUTES, leadMinutes);
+	return Math.min(
+		k * hour - HIBERNATE_BEFORE_HOUR_END_MINUTES,
+		Math.max(expiredAt, k * hour - lead)
+	);
 }
 
 /**

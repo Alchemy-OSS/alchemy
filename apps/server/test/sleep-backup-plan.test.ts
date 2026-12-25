@@ -9,9 +9,17 @@ import {
 	autoBackupsToRotate,
 	diskTooFull,
 	sleepBackupBudgetMs,
+	sleepBackupLeadMs,
 	sleepBackupName,
 } from "../src/services/sleep-backup-plan";
-import { at, auto, backup, GIB, VM_CREATED_AT } from "./sleep-backup-fixtures";
+import {
+	at,
+	auto,
+	backup,
+	GIB,
+	MIB,
+	VM_CREATED_AT,
+} from "./sleep-backup-fixtures";
 
 describe("v8: billed-hour budget of the backup before sleep", () => {
 	test("idle sleep 5 minutes before the hour leaves 2 min 26 s", () => {
@@ -39,7 +47,20 @@ describe("v8: billed-hour budget of the backup before sleep", () => {
 	test("an unknown or future VM start gives no budget", () => {
 		expect(sleepBackupBudgetMs(null, at(12))).toBe(0);
 		expect(sleepBackupBudgetMs(undefined, at(12))).toBe(0);
-		expect(sleepBackupBudgetMs(VM_CREATED_AT, at(-1))).toBe(0);
+		expect(sleepBackupBudgetMs(new Date(Number.NaN), at(12))).toBe(0);
+	});
+
+	test("a Flex hour paid ahead starts in the future: the maximum fits", () => {
+		expect(sleepBackupBudgetMs(VM_CREATED_AT, at(-1))).toBe(600_000);
+	});
+
+	test("the idle sleep's lead grows with the backup, up to 12 min 30 s", () => {
+		// 1 GiB fits in the usual 5 minutes.
+		expect(sleepBackupLeadMs(0)).toBeLessThan(300_000);
+		expect(sleepBackupLeadMs(GIB)).toBeLessThan(300_000);
+		expect(sleepBackupLeadMs(4 * GIB)).toBe(466_000);
+		expect(sleepBackupLeadMs(10_915 * MIB)).toBe(750_000);
+		expect(sleepBackupLeadMs(100 * GIB)).toBe(750_000);
 	});
 
 	test("the budget plus the shutdown reserve never passes the hour end", () => {

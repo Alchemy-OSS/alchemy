@@ -306,6 +306,15 @@ describe("v5 static IP, trial and usage (B2, H3)", () => {
 		expect(idleHibernateAtMinutes(56)).toBe(115);
 	});
 
+	test("a longer lead sleeps earlier in the same hour, never before the idle timeout", () => {
+		expect(idleHibernateAtMinutes(10, 12.5)).toBe(47.5);
+		expect(idleHibernateAtMinutes(50, 12.5)).toBe(50);
+		expect(idleHibernateAtMinutes(55, 12.5)).toBe(55);
+		expect(idleHibernateAtMinutes(56, 12.5)).toBe(107.5);
+		// A shorter lead than the 5 minutes changes nothing.
+		expect(idleHibernateAtMinutes(10, 3)).toBe(55);
+	});
+
 	test("DTO and inputs: staticIp is optional, absent means a pre-v5 Floating IP", () => {
 		expect(hasStaticIp(serverDto())).toBe(true);
 		expect(hasStaticIp(serverDto({ staticIp: false }))).toBe(false);

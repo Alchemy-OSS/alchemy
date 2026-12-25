@@ -3,6 +3,7 @@ import type { ProvisionJobDoc } from "@alchemy/db/models/provision-job.model";
 import type { Backup } from "@alchemy/shared/protocol";
 import { AUTO_SLEEP_BACKUP_SCHEDULE_ID } from "@alchemy/shared/schedules";
 
+import { newFlexLedger } from "../src/flex/ledger";
 import type { JobLog } from "../src/provisioner/job-log";
 import type { PrepareShutdownOutcome } from "../src/provisioner/vm-shutdown";
 import {
@@ -264,6 +265,26 @@ describe("v8: backup before sleep", () => {
 		);
 	});
 
+	test("Flex: the time left comes from its paid hour, not from its VM's", async () => {
+		const flex = (minutes: number) => ({
+			billing: {
+				flex: {
+					...newFlexLedger("flex-8-eu", VM_CREATED_AT),
+					paidUntil: new Date(at(minutes)),
+				},
+			},
+		});
+		// 2 minutes before the VM's hour ends, 22 before the paid one.
+		const { agent, run } = setup({ clock: at(58) });
+		expect(await run(flex(80))).toBe("made");
+		expect(agent.lines[0]).toBe(
+			"Backup before sleep: up to 600 s before the billed hour ends."
+		);
+		// Early in the VM's second hour, 2 minutes before the paid one ends.
+		const late = setup({ clock: at(78) });
+		expect(await late.run(flex(80))).toBe("skipped_time");
+	});
+
 	test("skipped when nothing changed since the last automatic backup", async () => {
 		const { agent, bus, methods, run } = setup({
 			backups: [auto("a1", at(-100))],
@@ -352,6 +373,7 @@ describe("v8: worker hook", () => {
 			isConnected: () => true,
 		};
 		const instance = new ProvisionerWorker({
+			bus: new ServerBus(),
 			hub,
 			sleepBackup,
 		} as unknown as ProvisionerDeps);

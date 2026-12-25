@@ -48,8 +48,8 @@ import {
 } from "../src/provisioner/worker";
 import { filterFrame } from "../src/routes/socket";
 import { GameFirewallResolver } from "../src/services/game-firewalls";
+import { idleHibernateDue } from "../src/services/idle-sleep";
 import { zoneLocations } from "../src/services/wakers";
-import { idleHibernateDue } from "../src/tunnel/agent-hooks";
 
 const MINUTE = 60_000;
 

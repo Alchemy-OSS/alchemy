@@ -19,6 +19,7 @@ import { generateAgentToken, hashToken } from "../lib/tokens";
 import { countFinishedJob } from "../observability/counters";
 import type { ServerBus } from "../realtime/bus";
 import { logActivity } from "../services/activity";
+import { backUpBeforeSleep } from "../services/idle-sleep";
 import { PLAN_CHANGE_REASON } from "../services/plan-change";
 import type { ServerStore } from "../services/server-store";
 import type {
@@ -566,7 +567,10 @@ export class ProvisionerWorker {
 		});
 
 		const shutdown = await this.beforeVmDeletion(job, jobLog, signal, server);
-
+		if (shutdown === "called_off") {
+			await this.finish(job, jobLog, "canceled", null);
+			return;
+		}
 		const snapshot = (running ?? server).toObject() as DriverServer;
 		try {
 			if (signal.aborted) {
@@ -628,7 +632,7 @@ export class ProvisionerWorker {
 		jobLog: JobLog,
 		signal: AbortSignal,
 		server?: SleepBackupServer
-	): Promise<PrepareShutdownOutcome | null> {
+	): Promise<PrepareShutdownOutcome | "called_off" | null> {
 		const { hub } = this.deps;
 		const { action } = job;
 		const serverId = job.serverId.toString();
@@ -638,18 +642,12 @@ export class ProvisionerWorker {
 		// v8: the backup before sleep runs while the game and the Volume are
 		// still up (prepare-shutdown unmounts it). Not for a plan change,
 		// which wakes again right away on the same Volume.
-		if (shutdownReason === "hibernate" && server && this.deps.sleepBackup) {
-			try {
-				await this.deps.sleepBackup.run(
-					server,
-					(text) => jobLog.line(text),
-					signal
-				);
-			} catch (error) {
-				jobLog.line(
-					`Backup before sleep failed (${errorMessage(error)}); going to sleep.`
-				);
-			}
+		if (
+			shutdownReason === "hibernate" &&
+			server &&
+			(await backUpBeforeSleep(this.deps, job, server, jobLog, signal))
+		) {
+			return "called_off";
 		}
 		const shutdown = shutdownReason
 			? await prepareVmShutdown(hub, serverId, shutdownReason, (text) =>

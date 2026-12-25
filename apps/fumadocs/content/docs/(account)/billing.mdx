@@ -80,8 +80,10 @@ servers.
   machine, and every wake creates a new one. So each time the server runs, the running time
   is rounded up to whole hours, with at least <Fact name="billedHourMinutes" />:
   a 10-minute session bills 1 hour, a 70-minute session bills 2 hours.
-- Idle auto-sleep waits until just before the started hour ends, so you get
-  the time you pay for. **Sleep** by hand is still immediate.
+- Idle auto-sleep waits until about 5 minutes before the started hour ends, so
+  you get the time you pay for. A large server goes up to about 13 minutes before
+  the hour ends, so that its automatic backup is ready in time. **Sleep** by hand
+  is still immediate.
 - **Monthly minimum:** usage invoices are at least <Fact name="usageMinimumMonthly" /> a month
   per account.
 - **Monthly cap:** a server never pays more for its running and asleep time than

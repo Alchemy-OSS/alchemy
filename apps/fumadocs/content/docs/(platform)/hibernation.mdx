@@ -90,8 +90,16 @@ Under **Settings → Auto-sleep**, turn it on and pick an idle time between
 - The agent checks the player count with Server List Ping (Minecraft Java) or the
   Steam A2S query (TF2, CS2). Once nobody has been online for a minute, it reports
   `idle` events to the control plane.
-- When the idle time reaches your threshold, the control plane queues a sleep job
-  and records the idle minutes in the Activity log.
+- Once the idle time reaches your threshold, the server sleeps about 5 minutes
+  before its started hour ends, because that hour is counted in full anyway. The
+  control plane then queues a sleep job and records the idle minutes in the
+  Activity log.
+- Before it sleeps, the server makes an automatic backup if somebody played or
+  something changed since the last one. A server with a large backup starts
+  earlier, up to about 13 minutes before the hour ends. A backup that needs more
+  than 10 minutes is not finished: the server sleeps without it, and your files
+  stay on its storage.
+- If somebody joins while that backup runs, the server stays awake.
 - It only triggers while the server is **Online** and the game is **Running**. A
   stopped or crashed game doesn't count as idle.
 - **Bedrock** doesn't report players to the status query, so Bedrock servers never

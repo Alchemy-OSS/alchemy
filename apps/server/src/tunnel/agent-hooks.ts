@@ -5,7 +5,6 @@ import {
 import { hasAgentFeature } from "@alchemy/shared/agent-features";
 import type { ServerStatus } from "@alchemy/shared/api";
 import { LaunchArgumentError } from "@alchemy/shared/games-env";
-import { idleHibernateAtMinutes } from "@alchemy/shared/plans";
 import {
 	type AgentEvent,
 	type Backup,
@@ -13,7 +12,7 @@ import {
 } from "@alchemy/shared/protocol";
 import { TRIAL } from "@alchemy/shared/trial";
 
-import { idleClockOf, idleMinutesOf } from "../flex/ledger";
+import { idleMinutesOf } from "../flex/ledger";
 import { mayAutoHibernate } from "../lib/adopted";
 import { createLogger, errorMessage } from "../lib/logger";
 import {
@@ -30,6 +29,7 @@ import {
 	type RecordedCrash,
 	recordCrashIncident,
 } from "../services/crash-incidents";
+import { idleSleepDue } from "../services/idle-sleep";
 import { queueNetworkRedeploy } from "../services/network";
 import {
 	noteServerPlayers,
@@ -100,25 +100,6 @@ export interface AgentHooksDeps {
 const EULA_STOP_REASON = /EULA not accepted/i;
 
 /**
- * v5 H3: whether an idle server may hibernate now: at the first
- * `vmCreatedAt + k×60 − 5` minutes at or after its idle timeout ran out
- * (`idleHibernateAtMinutes`). Without `vmCreatedAt` (pre-v5 VMs) at once.
- */
-export function idleHibernateDue(
-	vmCreatedAt: Date | null | undefined,
-	idleSeconds: number,
-	idleMinutes: number,
-	now = Date.now()
-): boolean {
-	if (!vmCreatedAt) {
-		return true;
-	}
-	const vmMinutes = (now - new Date(vmCreatedAt).getTime()) / 60_000;
-	const expiredAt = vmMinutes - (idleSeconds - idleMinutes * 60) / 60;
-	return vmMinutes >= idleHibernateAtMinutes(Math.max(0, expiredAt));
-}
-
-/**
  * Whether building the runtime config failed for a reason the customer can
  * act on: a value that cannot be a launch argument, a weak password, or an
  * agent too old for the game. These messages never contain a variable value.
@@ -163,10 +144,17 @@ export function createAgentHooks(deps: AgentHooksDeps): TunnelHooks {
 			return;
 		}
 		// v5 H3: Hetzner bills the started hour anyway, so a paid server
-		// sleeps just before its VM's hour ends (trials: right away).
+		// sleeps just before its VM's hour ends (trials: right away), earlier
+		// when its backup before sleep needs longer (#124).
 		if (
 			!(
-				trial || idleHibernateDue(idleClockOf(server), idleSeconds, idleMinutes)
+				trial ||
+				(await idleSleepDue(
+					{ bus, hub: deps.getHub() },
+					server,
+					idleSeconds,
+					idleMinutes
+				))
 			)
 		) {
 			return;

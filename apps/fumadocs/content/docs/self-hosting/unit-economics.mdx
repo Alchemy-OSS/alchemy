@@ -69,7 +69,8 @@ Things that make costs move:
 
 - **Hour rounding.** Hetzner bills each VM per started hour, and every wake creates a
   new VM. Usage billing therefore bills running time per VM in whole hours (at least
-  60 minutes), and idle auto-hibernate fires 5 minutes before a paid hour ends.
+  60 minutes), and idle auto-hibernate fires 5 minutes before a paid hour ends, or
+  up to 12.5 minutes before when the server's automatic backup needs the time.
 - **A wake buys at today's price.** Hetzner keeps old prices only for servers that
   already exist. Because wakes, plan changes and some redeploys create new VMs, the
   platform always pays the **current** price list. Re-run the check whenever Hetzner

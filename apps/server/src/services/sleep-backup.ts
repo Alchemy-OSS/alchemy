@@ -4,6 +4,7 @@ import { ServerMetric } from "@alchemy/db/models/server-metric.model";
 import type { Backup } from "@alchemy/shared/protocol";
 import { AUTO_SLEEP_BACKUP_SCHEDULE_ID } from "@alchemy/shared/schedules";
 
+import { type FlexServerLike, idleClockOf } from "../flex/ledger";
 import { createLogger, errorMessage } from "../lib/logger";
 import type { ServerBus } from "../realtime/bus";
 import type { TunnelHub } from "../tunnel/hub";
@@ -13,6 +14,7 @@ import {
 	autoBackupsToFree,
 	autoBackupsToRotate,
 	diskTooFull,
+	lastReadyBackup,
 	readyAutoBackups,
 	sleepBackupBudgetMs,
 	sleepBackupName,
@@ -85,11 +87,33 @@ export interface SleepBackupDeps {
 }
 
 /** The server fields the backup before sleep reads. */
-export interface SleepBackupServer {
+export interface SleepBackupServer extends FlexServerLike {
 	_id: { toString: () => string };
 	/** Absent (older documents) = on. */
 	autoBackupOnSleep?: boolean | null;
-	vmCreatedAt?: Date | null;
+}
+
+/**
+ * Whether the last automatic backup still holds everything: nobody played
+ * and nothing changed since, so a sleep makes no new one.
+ */
+export async function unchangedSinceAutoBackup(
+	deps: Pick<SleepBackupDeps, "changedSince"> & {
+		bus: Pick<ServerBus, "getPlayers">;
+	},
+	serverId: string,
+	backups: readonly Backup[]
+): Promise<boolean> {
+	const [previous] = readyAutoBackups(backups);
+	if (!previous) {
+		return false;
+	}
+	const live = deps.bus.getPlayers(serverId);
+	if (live?.supported && live.online > 0) {
+		return false;
+	}
+	const changedSince = deps.changedSince ?? changedSinceInDb;
+	return !(await changedSince(serverId, new Date(previous.createdAt)));
 }
 
 export type SleepBackupOutcome =
@@ -177,7 +201,7 @@ export class SleepBackupService {
 			return "unsupported";
 		}
 		const start = this.now();
-		const budget = sleepBackupBudgetMs(server.vmCreatedAt, start);
+		const budget = sleepBackupBudgetMs(idleClockOf(server), start);
 		if (budget === 0) {
 			line(
 				"Backup before sleep skipped: not enough time left in the billed hour."
@@ -261,22 +285,6 @@ export class SleepBackupService {
 		return "skipped_space";
 	}
 
-	private async nothingChanged(
-		serverId: string,
-		backups: readonly Backup[]
-	): Promise<boolean> {
-		const [previous] = readyAutoBackups(backups);
-		if (!previous) {
-			return false;
-		}
-		const live = this.deps.bus.getPlayers(serverId);
-		if (live?.supported && live.online > 0) {
-			return false;
-		}
-		const changedSince = this.deps.changedSince ?? changedSinceInDb;
-		return !(await changedSince(serverId, new Date(previous.createdAt)));
-	}
-
 	private async backUp(
 		serverId: string,
 		deadline: number,
@@ -285,15 +293,13 @@ export class SleepBackupService {
 	): Promise<SleepBackupOutcome> {
 		const { hub } = this.deps;
 		const before = await this.list(serverId, deadline);
-		if (await this.nothingChanged(serverId, before)) {
+		if (await unchangedSinceAutoBackup(this.deps, serverId, before)) {
 			line(
 				"Backup before sleep skipped: nobody played and nothing changed since the last automatic backup."
 			);
 			return "fresh";
 		}
-		const [lastReady] = before
-			.filter((entry) => entry.status === "ready")
-			.sort((a, b) => b.createdAt - a.createdAt);
+		const lastReady = lastReadyBackup(before);
 		const status = await hub.call(
 			serverId,
 			"status.get",

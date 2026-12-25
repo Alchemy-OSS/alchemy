@@ -30,6 +30,17 @@ export const SLEEP_BACKUP_SHUTDOWN_RESERVE_MS = 150 * SECOND_MS;
 export const SLEEP_BACKUP_MIN_BUDGET_MS = 30 * SECOND_MS;
 /** Longest wait for the backup, even early in a billed hour. */
 export const SLEEP_BACKUP_MAX_BUDGET_MS = 10 * MINUTE_MS;
+/** The earliest an idle sleep starts before the hour ends (the longest backup). */
+export const SLEEP_BACKUP_MAX_LEAD_MS =
+	SLEEP_BACKUP_MAX_BUDGET_MS + SLEEP_BACKUP_SHUTDOWN_RESERVE_MS;
+/**
+ * Backup speed the idle sleep plans with: 16 MiB/s. Measured on Azure (#124):
+ * 10,915 MiB in about 8 minutes, 23 MiB/s; the rest is margin for a slower
+ * machine and a world that grew since its last backup.
+ */
+const PLANNED_BYTES_PER_MS = (16 * 1024 * 1024) / SECOND_MS;
+/** Agents report `idle` once a minute, so the sleep starts up to this late. */
+const IDLE_REPORT_INTERVAL_MS = MINUTE_MS;
 /**
  * Backups an agent holds before it refuses `backup.create` (MAX_BACKUPS in
  * apps/agent/src/backups.ts; equal to MAX_BACKUP_KEEP_LAST). Failed entries
@@ -40,25 +51,41 @@ const AGENT_MAX_BACKUPS = MAX_BACKUP_KEEP_LAST;
 const OWNER_FREE_SLOTS = 1;
 
 /**
+ * How long before the end of the billed hour an idle server must start its
+ * sleep so that a backup of `expectedBytes` fits: the planned backup time,
+ * at most {@link SLEEP_BACKUP_MAX_BUDGET_MS}, plus the shutdown. Below about
+ * 1.4 GiB this is less than the 5 minutes every server sleeps before the
+ * hour ends.
+ */
+export function sleepBackupLeadMs(expectedBytes: number): number {
+	const planned =
+		IDLE_REPORT_INTERVAL_MS + Math.max(0, expectedBytes) / PLANNED_BYTES_PER_MS;
+	return (
+		Math.min(SLEEP_BACKUP_MAX_BUDGET_MS, planned) +
+		SLEEP_BACKUP_SHUTDOWN_RESERVE_MS
+	);
+}
+
+/**
  * Milliseconds the backup before sleep may take so the VM is gone before
  * its current billed hour ends, keeping {@link SLEEP_BACKUP_SHUTDOWN_RESERVE_MS}
  * for the shutdown itself. 0 when the budget is below
- * {@link SLEEP_BACKUP_MIN_BUDGET_MS} or the VM's start is unknown.
+ * {@link SLEEP_BACKUP_MIN_BUDGET_MS} or the clock's start is unknown.
+ *
+ * `clockStart` is the start of the hours the server sleeps by
+ * (`idleClockOf`): its VM's start, or for Flex its paid hours. It lies in
+ * the future when a Flex server's next hour is already paid.
  */
 export function sleepBackupBudgetMs(
-	vmCreatedAt: Date | null | undefined,
+	clockStart: Date | null | undefined,
 	now: number
 ): number {
-	if (!vmCreatedAt) {
+	if (!clockStart) {
 		return 0;
 	}
-	const created = new Date(vmCreatedAt).getTime();
-	const elapsed = now - created;
-	if (!(elapsed >= 0)) {
-		return 0;
-	}
-	const hours = Math.max(1, Math.ceil(elapsed / BILLED_HOUR_MS));
-	const left = created + hours * BILLED_HOUR_MS - now;
+	const start = new Date(clockStart).getTime();
+	const hours = Math.max(1, Math.ceil((now - start) / BILLED_HOUR_MS));
+	const left = start + hours * BILLED_HOUR_MS - now;
 	const budget = Math.min(
 		SLEEP_BACKUP_MAX_BUDGET_MS,
 		left - SLEEP_BACKUP_SHUTDOWN_RESERVE_MS
@@ -73,6 +100,14 @@ export function sleepBackupName(now: number): string {
 
 export function isAutoSleepBackup(backup: Pick<Backup, "scheduleId">): boolean {
 	return backup.scheduleId === AUTO_SLEEP_BACKUP_SCHEDULE_ID;
+}
+
+/** The newest ready backup of any kind; null without one. */
+export function lastReadyBackup(backups: readonly Backup[]): Backup | null {
+	const [last] = backups
+		.filter((backup) => backup.status === "ready")
+		.sort((a, b) => b.createdAt - a.createdAt);
+	return last ?? null;
 }
 
 /** Ready automatic backups, newest first. */

@@ -548,7 +548,10 @@ excluding VAT.
 - **Hour rounding.** Hetzner bills each VM per started hour and every wake
   creates a VM, so usage bills each VM's running time in whole hours
   (`billedRunningMinutes`, ≥ 60) and idle auto-hibernate fires 5 minutes before
-  a paid hour ends (`idleHibernateAtMinutes`).
+  a paid hour ends (`idleHibernateAtMinutes`). A server whose backup before sleep
+  needs longer sleeps up to 12.5 minutes before (`services/idle-sleep.ts`); the
+  sleep and the backup's time limit use the same clock (`idleClockOf`: the VM's
+  hours, or a Flex server's paid hours).
 - **Current prices only.** Hetzner keeps old prices only for existing servers;
   wakes, plan changes and some redeploys create new VMs at today's price.
 - **FX.** Live EUR prices are converted at `EUR_TO_USD_BUFFERED` (1.19); a
