@@ -20,39 +20,53 @@ const EPOCH_SECONDS_FLOOR = 1_000_000_000;
  * Global provisioner concurrency (v4 F4): take a free slot in
  * `provisioner_slots` (one lease document per slot index < `concurrency`).
  * Returns the slot index, or null when every slot is leased.
+ *
+ * A leased slot is never upserted against: that collides on `_id` and the
+ * database logs a duplicate-key error for every busy try (#126). A free slot
+ * is taken with a plain conditional update, and only a missing slot document
+ * is inserted.
  */
 export async function acquireProvisionerSlot(
 	holder: string,
 	concurrency: number,
 	now = new Date()
 ): Promise<number | null> {
+	const lease = {
+		jobId: null,
+		lockedBy: holder,
+		lockedUntil: new Date(now.getTime() + SLOT_LEASE_MS),
+	};
 	for (let slot = 0; slot < concurrency; slot += 1) {
+		const doc = await ProvisionerSlot.findOneAndUpdate(
+			{
+				_id: slot,
+				$or: [
+					{ lockedBy: null },
+					{ lockedUntil: null },
+					{ lockedUntil: { $lte: now } },
+				],
+			},
+			{ $set: lease },
+			{ returnDocument: "after" }
+		)
+			.lean()
+			.exec();
+		if (doc?.lockedBy === holder) {
+			return slot;
+		}
 		try {
-			const doc = await ProvisionerSlot.findOneAndUpdate(
-				{
-					_id: slot,
-					$or: [
-						{ lockedBy: null },
-						{ lockedUntil: null },
-						{ lockedUntil: { $lte: now } },
-					],
-				},
-				{
-					$set: {
-						jobId: null,
-						lockedBy: holder,
-						lockedUntil: new Date(now.getTime() + SLOT_LEASE_MS),
-					},
-				},
-				{ returnDocument: "after", upsert: true }
-			)
-				.lean()
-				.exec();
-			if (doc?.lockedBy === holder) {
+			// Either the slot is leased (this matches it and changes nothing) or
+			// it does not exist yet.
+			const created = await ProvisionerSlot.updateOne(
+				{ _id: slot },
+				{ $setOnInsert: lease },
+				{ upsert: true }
+			).exec();
+			if (created.upsertedCount === 1) {
 				return slot;
 			}
 		} catch (error) {
-			// The upsert raced a live lease on this slot; try the next one.
+			// Another worker inserted this slot first; try the next one.
 			if ((error as { code?: unknown } | null)?.code !== 11_000) {
 				throw error;
 			}
