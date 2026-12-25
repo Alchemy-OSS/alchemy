@@ -10,11 +10,12 @@ const PICKED = "Asia/Tokyo";
 const PREFERENCES = "/account/preferences";
 const SPACES = /\s+/g;
 
-/** The loading placeholder is a copy of the page, so its button is left out. */
+/**
+ * The loading placeholder is a copy of the page inside an `aria-hidden` box, so
+ * a search by role never finds its button.
+ */
 const zoneField = (page: Page) =>
-	page
-		.getByLabel("Show times in")
-		.and(page.locator("button:not([skullet-covered])"));
+	page.getByLabel("Show times in").and(page.getByRole("button"));
 
 /** `/status` says when it last checked: that moment, as shown in `timeZone`. */
 async function expectStatusTimeIn(page: Page, timeZone: string): Promise<void> {
