@@ -1,49 +1,26 @@
 import { toObjectId } from "@alchemy/db/ids";
 import { ActivityLog } from "@alchemy/db/models/activity-log.model";
 import { ServerMetric } from "@alchemy/db/models/server-metric.model";
-import {
-	BACKUP_FREE_SPACE_FACTOR,
-	BACKUP_MIN_FREE_RATIO,
-	DISK_FULL_PERCENT,
-} from "@alchemy/shared/disk";
-import { MIN_BILLED_RUNNING_MINUTES_PER_VM } from "@alchemy/shared/plans";
 import type { Backup } from "@alchemy/shared/protocol";
-import {
-	AUTO_SLEEP_BACKUP_KEEP_LAST,
-	AUTO_SLEEP_BACKUP_SCHEDULE_ID,
-	MAX_BACKUP_KEEP_LAST,
-} from "@alchemy/shared/schedules";
+import { AUTO_SLEEP_BACKUP_SCHEDULE_ID } from "@alchemy/shared/schedules";
 
 import { createLogger, errorMessage } from "../lib/logger";
 import type { ServerBus } from "../realtime/bus";
 import type { TunnelHub } from "../tunnel/hub";
 import { RpcError } from "../tunnel/rpc";
 import { type ActivityInput, logActivity } from "./activity";
+import {
+	autoBackupsToFree,
+	autoBackupsToRotate,
+	diskTooFull,
+	readyAutoBackups,
+	sleepBackupBudgetMs,
+	sleepBackupName,
+} from "./sleep-backup-plan";
 
 const log = createLogger("sleep-backup");
 
 const SECOND_MS = 1000;
-const MINUTE_MS = 60 * SECOND_MS;
-/** One billed VM hour (running time is billed in whole started hours). */
-export const BILLED_HOUR_MS = MIN_BILLED_RUNNING_MINUTES_PER_VM * MINUTE_MS;
-/**
- * Time kept free after the backup for the rest of the sleep: the graceful
- * game stop (the worker allows 90 s for it) plus 60 s for sync, unmount and
- * the VM deletion.
- */
-export const SLEEP_BACKUP_SHUTDOWN_RESERVE_MS = 150 * SECOND_MS;
-/** A budget below this is not worth starting a backup for. */
-export const SLEEP_BACKUP_MIN_BUDGET_MS = 30 * SECOND_MS;
-/** Longest wait for the backup, even early in a billed hour. */
-export const SLEEP_BACKUP_MAX_BUDGET_MS = 10 * MINUTE_MS;
-/**
- * Backups an agent holds before it refuses `backup.create` (MAX_BACKUPS in
- * apps/agent/src/backups.ts; equal to MAX_BACKUP_KEEP_LAST). Failed entries
- * do not count.
- */
-const AGENT_MAX_BACKUPS = MAX_BACKUP_KEEP_LAST;
-/** Slots an automatic backup always leaves free for the owner. */
-const OWNER_FREE_SLOTS = 1;
 const POLL_MS = 5 * SECOND_MS;
 const MIN_RPC_TIMEOUT_MS = SECOND_MS;
 /** Activity types that are sleep or wake requests, not changes to the world. */
@@ -58,106 +35,6 @@ const NOT_A_CHANGE = [
 export const SLEEP_BACKUP_MADE_TYPE = "backup.auto_sleep";
 /** Activity type of an automatic backup skipped for time or space. */
 export const SLEEP_BACKUP_SKIPPED_TYPE = "backup.auto_sleep_skipped";
-
-/**
- * Milliseconds the backup before sleep may take so the VM is gone before
- * its current billed hour ends, keeping {@link SLEEP_BACKUP_SHUTDOWN_RESERVE_MS}
- * for the shutdown itself. 0 when the budget is below
- * {@link SLEEP_BACKUP_MIN_BUDGET_MS} or the VM's start is unknown.
- */
-export function sleepBackupBudgetMs(
-	vmCreatedAt: Date | null | undefined,
-	now: number
-): number {
-	if (!vmCreatedAt) {
-		return 0;
-	}
-	const created = new Date(vmCreatedAt).getTime();
-	const elapsed = now - created;
-	if (!(elapsed >= 0)) {
-		return 0;
-	}
-	const hours = Math.max(1, Math.ceil(elapsed / BILLED_HOUR_MS));
-	const left = created + hours * BILLED_HOUR_MS - now;
-	const budget = Math.min(
-		SLEEP_BACKUP_MAX_BUDGET_MS,
-		left - SLEEP_BACKUP_SHUTDOWN_RESERVE_MS
-	);
-	return budget >= SLEEP_BACKUP_MIN_BUDGET_MS ? budget : 0;
-}
-
-/** `Before sleep 2026-11-28 21:40 UTC`. */
-export function sleepBackupName(now: number): string {
-	return `Before sleep ${new Date(now).toISOString().slice(0, 16).replace("T", " ")} UTC`;
-}
-
-export function isAutoSleepBackup(backup: Pick<Backup, "scheduleId">): boolean {
-	return backup.scheduleId === AUTO_SLEEP_BACKUP_SCHEDULE_ID;
-}
-
-/** Ready automatic backups, newest first. */
-function readyAutoBackups(backups: readonly Backup[]): Backup[] {
-	return backups
-		.filter((backup) => isAutoSleepBackup(backup) && backup.status === "ready")
-		.sort((a, b) => b.createdAt - a.createdAt);
-}
-
-/**
- * Automatic backups to delete BEFORE creating a new one so that at least
- * {@link OWNER_FREE_SLOTS} slot stays free after it, oldest first. Null
- * when the automatic backups alone cannot make room (the owner's and the
- * schedules' backups are never deleted).
- */
-export function autoBackupsToFree(backups: readonly Backup[]): Backup[] | null {
-	const used = backups.filter((backup) => backup.status !== "failed").length;
-	const excess = used + 1 - (AGENT_MAX_BACKUPS - OWNER_FREE_SLOTS);
-	if (excess <= 0) {
-		return [];
-	}
-	const oldestFirst = readyAutoBackups(backups).reverse();
-	return oldestFirst.length >= excess ? oldestFirst.slice(0, excess) : null;
-}
-
-/** Ready automatic backups beyond {@link AUTO_SLEEP_BACKUP_KEEP_LAST}. */
-export function autoBackupsToRotate(backups: readonly Backup[]): Backup[] {
-	return readyAutoBackups(backups).slice(AUTO_SLEEP_BACKUP_KEEP_LAST);
-}
-
-/**
- * Free bytes a backup needs on agents with "disk-events": 1.2x the last
- * ready backup and at least 10% of the Volume (`backupSpaceNeeded` in
- * apps/agent/src/backups.ts).
- */
-export function backupSpaceNeeded(
-	lastBackupBytes: number,
-	totalBytes: number
-): number {
-	return Math.ceil(
-		Math.max(
-			lastBackupBytes * BACKUP_FREE_SPACE_FACTOR,
-			totalBytes * BACKUP_MIN_FREE_RATIO
-		)
-	);
-}
-
-/** Why the disk can not take a backup now, or null when it can (or is unknown). */
-export function diskTooFull(
-	stats: { diskTotalBytes: number; diskUsedBytes: number } | null | undefined,
-	lastBackupBytes: number
-): string | null {
-	if (!(stats && stats.diskTotalBytes > 0)) {
-		return null;
-	}
-	const usedPct = (stats.diskUsedBytes / stats.diskTotalBytes) * 100;
-	if (usedPct >= DISK_FULL_PERCENT) {
-		return `the disk is ${Math.round(usedPct)}% full`;
-	}
-	const free = stats.diskTotalBytes - stats.diskUsedBytes;
-	if (free < backupSpaceNeeded(lastBackupBytes, stats.diskTotalBytes)) {
-		return "there is not enough free disk space";
-	}
-	return null;
-}
 
 /**
  * Production `changedSince`: true unless player counts were measured since
@@ -519,7 +396,9 @@ export class SleepBackupService {
 				});
 				wake = null;
 				const fromEvent = seen.get(created.id);
-				if (fromEvent) {
+				// An agent that restarted meanwhile sends no event for the backup
+				// it broke off: only its list says that it failed.
+				if (fromEvent && fromEvent.status !== "creating") {
 					current = fromEvent;
 					continue;
 				}

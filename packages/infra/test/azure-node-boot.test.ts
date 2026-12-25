@@ -121,6 +121,10 @@ describe("azureNodeCustomData", () => {
 		expect(script).toContain(BOOT.authorizedKeys[0] as string);
 		// Docker and the egress policy come from the game VM steps.
 		expect(script).toContain("alchemy-egress");
+		// System updates never restart the agent: that would stop the game.
+		expect(heredoc(script, "ALCHEMYNEEDRESTART")).toContain(
+			"$nrconf{override_rc}->{qr(^alchemy-agent)} = 0;"
+		);
 		const unit = heredoc(script, "ALCHEMYAGENTUNIT");
 		expect(unit).toContain(`ExecStartPre=${AZURE_AGENT_ENV_SCRIPT}`);
 		// Optional ("-"): systemd loads env files before ExecStartPre too, and

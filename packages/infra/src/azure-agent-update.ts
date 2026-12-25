@@ -2,6 +2,7 @@ import { scriptPreamble, shellQuote } from "./boot-shell";
 import {
 	type AgentBundleOptions,
 	agentBundleSection,
+	agentRestartGuardSection,
 	assertAgentBundle,
 	NODE_AGENT_DIR,
 	NODE_AGENT_UNIT,
@@ -41,6 +42,8 @@ fi
 `;
 	return [
 		scriptPreamble("agent update"),
+		// Before the check: nodes with the current agent need it too.
+		agentRestartGuardSection(),
 		`if echo ${shellQuote(installed)} | sha256sum -c - >/dev/null 2>&1; then
   echo "${AGENT_UPDATE_MARK} current"
   exit 0

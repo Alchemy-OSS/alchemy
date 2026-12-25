@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -9,6 +9,7 @@ import {
 	azureAgentUpdateScript,
 } from "../src/azure-agent-update";
 import {
+	NEEDRESTART_CONF_DIR,
 	NODE_AGENT_DIR,
 	NODE_AGENT_UNIT,
 	NODE_DATA_ROOT,
@@ -68,11 +69,14 @@ const runUpdate = (
 	);
 	const run = box.run(
 		azureAgentUpdateScript({ ...OPTIONS, restart: options.restart ?? true })
+			.replaceAll(NEEDRESTART_CONF_DIR, `${root}/needrestart`)
 			.replaceAll(NODE_AGENT_DIR, `${root}/opt/agent`)
 			.replaceAll(NODE_DATA_ROOT, `${root}/node`)
 	);
+	const guard = join(box.dir, "needrestart", "alchemy.conf");
 	return {
 		agent: readFileSync(join(agentDir, "agent.js"), "utf8"),
+		guard: existsSync(guard) ? readFileSync(guard, "utf8") : null,
 		outcome: agentUpdateOutcome(run.stdout),
 		run,
 	};
@@ -106,7 +110,19 @@ describe("azureAgentUpdateScript", () => {
 	);
 
 	test(
-		"does nothing when the node has the pinned agent",
+		"keeps system updates from restarting the agent, also a current one",
+		() => {
+			for (const installed of [OLD, NEW]) {
+				expect(runUpdate(installed).guard).toContain(
+					"$nrconf{override_rc}->{qr(^alchemy-agent)} = 0;"
+				);
+			}
+		},
+		BASH_TIMEOUT_MS
+	);
+
+	test(
+		"does nothing else when the node has the pinned agent",
 		() => {
 			const { agent, outcome, run } = runUpdate(NEW);
 			expect(run.exitCode).toBe(0);

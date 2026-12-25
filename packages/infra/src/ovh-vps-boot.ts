@@ -4,6 +4,7 @@ import {
 	type AgentBundleOptions,
 	agentBundleSection,
 	agentEnvFileSection,
+	agentRestartGuardSection,
 	agentUnitSection,
 	assertAgentBundle,
 	NODE_AGENT_UNIT,
@@ -86,6 +87,7 @@ export function ovhVpsRefreshScript(
 	assertAgentBundle(options);
 	return [
 		scriptPreamble("agent refresh"),
+		agentRestartGuardSection(),
 		agentBundleSection(options),
 		agentEnvFileSection(options.agentEnv),
 		`systemctl restart ${NODE_AGENT_UNIT}\nlog "agent refreshed"\n`,

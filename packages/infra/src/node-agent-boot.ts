@@ -175,9 +175,26 @@ WantedBy=multi-user.target
 `;
 };
 
+/** Where {@link agentRestartGuardSection} writes needrestart's setting. */
+export const NEEDRESTART_CONF_DIR = "/etc/needrestart/conf.d";
+
+/**
+ * Keeps Ubuntu's daily unattended upgrade from restarting the agent: after
+ * a library update needrestart restarts every service that uses it, and a
+ * restart of the agent stops the game and breaks off a running backup
+ * (issue #123). The agent loads the new library at the VM's next start.
+ */
+export const agentRestartGuardSection = (): string => `
+install -d -m 755 ${NEEDRESTART_CONF_DIR}
+cat > ${NEEDRESTART_CONF_DIR}/alchemy.conf <<'ALCHEMYNEEDRESTART'
+# Written by Alchemy: a restart of the agent stops the game.
+$nrconf{override_rc}->{qr(^alchemy-agent)} = 0;
+ALCHEMYNEEDRESTART
+`;
+
 /** Shell lines that write the unit and start it now and at every boot. */
 export const agentUnitSection = (options: AgentUnitOptions): string => `
-cat > /etc/systemd/system/${NODE_AGENT_UNIT} <<'ALCHEMYAGENTUNIT'
+${agentRestartGuardSection()}cat > /etc/systemd/system/${NODE_AGENT_UNIT} <<'ALCHEMYAGENTUNIT'
 ${agentUnit(options)}ALCHEMYAGENTUNIT
 systemctl daemon-reload
 systemctl enable --now ${NODE_AGENT_UNIT}
