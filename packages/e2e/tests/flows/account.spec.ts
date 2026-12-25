@@ -34,6 +34,25 @@ test("every account page opens from its navigation and is whole", async ({
 	}
 });
 
+test("a failed session check never sends a signed-in user to the login page", async ({
+	account: _account,
+	page,
+}) => {
+	const visited: string[] = [];
+	page.on("framenavigated", (frame) => visited.push(frame.url()));
+	// The API is busy for the first two checks, as during a release.
+	await page.route(
+		"**/api/auth/get-session*",
+		(route) => route.fulfill({ status: 503 }),
+		{ times: 2 }
+	);
+	await page.goto("/account/security");
+	await expect(
+		page.getByRole("heading", { exact: true, level: 1, name: "Account" })
+	).toBeVisible();
+	expect(visited.filter((url) => url.includes("/login"))).toEqual([]);
+});
+
 test("signed in with no server yet: dashboard, support and wizard are whole", async ({
 	account: _account,
 	page,
