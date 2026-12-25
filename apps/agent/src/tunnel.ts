@@ -17,6 +17,7 @@ import {
 import type { z } from "zod";
 import { AgentError } from "./errors";
 import { createLogger } from "./log";
+import { nodeTokenReader } from "./node-token";
 import { randomId } from "./util";
 
 const log = createLogger("tunnel");
@@ -26,6 +27,8 @@ export const MAX_BACKOFF_MS = 30_000;
 export const MAX_BUFFERED_EVENTS = 1000;
 /** Close and reconnect when nothing was received for this long. */
 const DEAD_AFTER_MS = HEARTBEAT_INTERVAL_MS * 4;
+/** Read the token again after this many attempts in a row that never opened. */
+const REFRESH_TOKEN_AFTER = 3;
 /** A connection that lived this long resets the backoff. */
 const STABLE_AFTER_MS = 10_000;
 
@@ -95,6 +98,13 @@ export interface TunnelOptions {
 	 * settled by the tunnel itself).
 	 */
 	onMessage: (message: ControlToAgentMessage) => void;
+	/** Failed attempts before `refreshToken` is asked (default 3; tests). */
+	refreshAfter?: number;
+	/**
+	 * Reads the node's token again; null keeps the current one. For a node
+	 * whose token changed after the agent started. Default: ./node-token.ts.
+	 */
+	refreshToken?: () => Promise<string | null>;
 	/** Agent request timeout (default AGENT_REQUEST_TIMEOUT_MS; tests). */
 	requestTimeoutMs?: number;
 	serverId: string;
@@ -115,6 +125,10 @@ export class Tunnel {
 	private welcomed = false;
 	private stopped = false;
 	private attempt = 0;
+	/** Attempts in a row that never opened. */
+	private failed = 0;
+	private readonly refreshToken: TunnelOptions["refreshToken"];
+	private token: string;
 	private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 	private watchdog: ReturnType<typeof setInterval> | null = null;
 	private lastReceived = 0;
@@ -126,6 +140,8 @@ export class Tunnel {
 
 	constructor(options: TunnelOptions) {
 		this.options = options;
+		this.refreshToken = options.refreshToken ?? nodeTokenReader();
+		this.token = options.token;
 	}
 
 	get connected(): boolean {
@@ -316,7 +332,7 @@ export class Tunnel {
 		try {
 			ws = new WebSocket(this.options.url, {
 				headers: {
-					Authorization: `Bearer ${this.options.token}`,
+					Authorization: `Bearer ${this.token}`,
 					"X-Server-Id": this.options.serverId,
 				},
 			});
@@ -331,6 +347,7 @@ export class Tunnel {
 				return;
 			}
 			this.openedAt = Date.now();
+			this.failed = 0;
 			this.lastReceived = Date.now();
 			log.info(this.connectedOnce ? "tunnel reconnected" : "tunnel connected");
 			this.connectedOnce = true;
@@ -370,6 +387,9 @@ export class Tunnel {
 
 	private handleClose(): void {
 		const lived = this.openedAt ? Date.now() - this.openedAt : 0;
+		if (!this.openedAt) {
+			this.failed += 1;
+		}
 		this.ready = false;
 		this.welcomed = false;
 		this.resetRequests("The tunnel to the control plane closed");
@@ -390,8 +410,28 @@ export class Tunnel {
 		log.debug("reconnecting", { delayMs: delay });
 		this.reconnectTimer = setTimeout(() => {
 			this.reconnectTimer = null;
-			this.connect();
+			this.reconnect().catch((error) => log.error("reconnect failed", error));
 		}, delay);
+	}
+
+	/**
+	 * Try again; after some attempts that never opened, with the token the
+	 * node has now. The control plane may have refused the one read at boot.
+	 */
+	private async reconnect(): Promise<void> {
+		const { refreshAfter = REFRESH_TOKEN_AFTER } = this.options;
+		if (this.refreshToken && this.failed >= refreshAfter) {
+			this.failed = 0;
+			const token = await this.refreshToken().catch((error) => {
+				log.warn("the token could not be read again", error);
+				return null;
+			});
+			if (token && token !== this.token) {
+				log.info("the node has a new token");
+				this.token = token;
+			}
+		}
+		this.connect();
 	}
 
 	private onFrame(data: unknown): void {
