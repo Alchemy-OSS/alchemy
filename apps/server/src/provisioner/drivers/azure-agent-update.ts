@@ -1,5 +1,7 @@
 import {
+	agentGuardSet,
 	agentUpdateOutcome,
+	azureAgentGuardScript,
 	azureAgentUpdateScript,
 } from "@alchemy/infra/azure-agent-update";
 
@@ -14,6 +16,12 @@ const log = createLogger("azure-agent-update");
 
 /** How long a job waits for the update before it goes on with the old agent. */
 export const AGENT_UPDATE_TIMEOUT_MS = 5 * 60_000;
+
+/**
+ * How long a job waits for the rule. It runs while the job waits for the
+ * agent, so it rarely adds time to a start.
+ */
+export const AGENT_GUARD_TIMEOUT_MS = 2 * 60_000;
 
 export interface AgentUpdateInput {
 	bundle: () => AgentBundleSource;
@@ -61,6 +69,37 @@ export async function updateAzureAgent(
 		});
 		ctx.log(
 			`Azure: the agent could not be updated (${error instanceof ArmError ? error.code : "the install did not finish"}). The server goes on with the agent it has; redeploy to try again.`
+		);
+	}
+}
+
+/**
+ * Issue #123: a running VM whose agent is current gets no update, but it
+ * may date from before the rule that keeps Ubuntu's daily updates from
+ * restarting the agent. Never fails the job.
+ */
+export async function guardAzureAgent(
+	ctx: Pick<DriverContext, "log">,
+	vms: Pick<AzureVms, "commands">,
+	spec: NodeSpec
+): Promise<void> {
+	try {
+		const output = await vms.commands.run(
+			spec,
+			azureAgentGuardScript(),
+			AGENT_GUARD_TIMEOUT_MS
+		);
+		if (!agentGuardSet(output)) {
+			throw new Error(`the rule was not written: ${output.slice(-500)}`);
+		}
+		ctx.log("Azure: system updates will not restart the agent.");
+	} catch (error) {
+		log.warn("agent guard failed", {
+			error: errorMessage(error),
+			node: spec.id,
+		});
+		ctx.log(
+			"Azure: could not keep system updates from restarting the agent. The next start tries again."
 		);
 	}
 }

@@ -4,6 +4,7 @@ import {
 	agentBundleSection,
 	agentRestartGuardSection,
 	assertAgentBundle,
+	NEEDRESTART_CONF_DIR,
 	NODE_AGENT_DIR,
 	NODE_AGENT_UNIT,
 } from "./node-agent-boot";
@@ -53,6 +54,32 @@ fi
 		options.restart ? restart : "",
 		`echo "${AGENT_UPDATE_MARK} updated"\n`,
 	].join("");
+}
+
+/** The line the guard script ends with when the rule is on the node. */
+export const AGENT_GUARD_MARK = "ALCHEMY_AGENT_GUARD set";
+
+/**
+ * For a node whose agent is current: only the rule that keeps system
+ * updates from restarting it. The agent, its bundle and the game are not
+ * touched, so it is safe while people play.
+ */
+export function azureAgentGuardScript(): string {
+	return [
+		scriptPreamble("agent guard"),
+		agentRestartGuardSection(),
+		`if grep -qF alchemy-agent ${NEEDRESTART_CONF_DIR}/alchemy.conf; then
+  echo "${AGENT_GUARD_MARK}"
+fi
+`,
+	].join("");
+}
+
+const GUARD_SET = new RegExp(`^${AGENT_GUARD_MARK}\\s*$`, "m");
+
+/** Whether the output of the guard script says that the rule is there. */
+export function agentGuardSet(output: string): boolean {
+	return GUARD_SET.test(output);
 }
 
 const OUTCOME = new RegExp(`^${AGENT_UPDATE_MARK} (current|updated)\\s*$`, "m");

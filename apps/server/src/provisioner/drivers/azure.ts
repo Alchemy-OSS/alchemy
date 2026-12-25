@@ -28,7 +28,7 @@ import {
 } from "../../services/agent-bundle-host";
 import { isOutdated } from "../../services/fleet-dto";
 import { startsGame } from "../lifecycle";
-import { updateAzureAgent } from "./azure-agent-update";
+import { guardAzureAgent, updateAzureAgent } from "./azure-agent-update";
 import {
 	fallBackToRegular,
 	moveValueVm,
@@ -312,14 +312,14 @@ export class AzureDriver implements ProvisionDriver {
 			nodeId: spec.id,
 			token: ctx.agentToken,
 		});
+		// Runs next to the wait for the agent, and never rejects.
+		let guarded: Promise<void> | null = null;
 		if (await vms.exists(spec)) {
 			// The guard goes first: nothing is written while it says stopped.
 			await vms.assertGuardOpen("start a VM");
 			await vms.applyNsg(spec);
-			const outdated = isOutdated(
-				ctx.server,
-				this.options.agentBuildId?.() ?? null
-			);
+			const current = this.options.agentBuildId?.() ?? null;
+			const outdated = isOutdated(ctx.server, current);
 			const bundle = () => this.bundle();
 			// A running VM gets the agent before its reboot, which then loads it.
 			const before = outdated && (await vms.powerState(spec)) === "running";
@@ -333,6 +333,10 @@ export class AzureDriver implements ProvisionDriver {
 			if (outdated && !before) {
 				await updateAzureAgent(ctx, vms, spec, { bundle, restart: true });
 			}
+			// The update brings this rule along; a current agent gets it alone.
+			if (current !== null && !outdated) {
+				guarded = guardAzureAgent(ctx, vms, spec);
+			}
 		} else {
 			await this.createVm(ctx, spec, userData);
 		}
@@ -343,7 +347,11 @@ export class AzureDriver implements ProvisionDriver {
 		ctx.log(
 			`Waiting for the agent to connect (up to ${Math.round(timeoutMs / 60_000)} min)...`
 		);
-		if (!(await ctx.waitForAgent(timeoutMs))) {
+		const [connected] = await Promise.all([
+			ctx.waitForAgent(timeoutMs),
+			guarded,
+		]);
+		if (!connected) {
 			if (ctx.signal.aborted) {
 				throw new Error("azure job was aborted");
 			}

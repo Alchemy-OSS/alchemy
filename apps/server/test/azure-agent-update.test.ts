@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { AGENT_UPDATE_MARK } from "@alchemy/infra/azure-agent-update";
+import {
+	AGENT_GUARD_MARK,
+	AGENT_UPDATE_MARK,
+} from "@alchemy/infra/azure-agent-update";
 import type { ProvisionAction } from "@alchemy/shared/api";
 import { AzureVms } from "../src/nodes/azure-vm";
 import { AzureDriver } from "../src/provisioner/drivers/azure";
@@ -19,6 +22,9 @@ import { FakeArm, testAzureConfig } from "./helpers/fake-arm";
 const SERVER_ID = "65f0000000000000000000bc";
 const CURRENT = "build-new";
 const RESTART = "systemctl restart";
+const GUARDED = "Azure: system updates will not restart the agent.";
+const NOT_GUARDED =
+	"Azure: could not keep system updates from restarting the agent. The next start tries again.";
 
 const world = (agentBuildId: string | null = "build-old") => {
 	const config = testAzureConfig();
@@ -63,7 +69,9 @@ const world = (agentBuildId: string | null = "build-old") => {
 	const scripts: string[] = [];
 	arm.runScript = (script) => {
 		scripts.push(script);
-		return `${AGENT_UPDATE_MARK} updated`;
+		return script.includes(AGENT_GUARD_MARK)
+			? AGENT_GUARD_MARK
+			: `${AGENT_UPDATE_MARK} updated`;
 	};
 	return { actions, arm, config, lines, run, scripts };
 };
@@ -107,14 +115,41 @@ describe("agent update of an Azure server", () => {
 		expect(actions()).toEqual(["runCommand", "restart"]);
 	});
 
-	test("the current agent is left alone", async () => {
-		const { actions, run, scripts } = world(CURRENT);
+	test("the current agent stays, and every start keeps system updates from restarting it", async () => {
+		const { actions, config, lines, run, scripts } = world(CURRENT);
 		await run("deploy");
 		await run("redeploy");
 		await run("hibernate");
 		await run("wake");
-		expect(actions()).toEqual(["restart", "deallocate", "start"]);
-		expect(scripts).toEqual([]);
+		expect(actions()).toEqual([
+			"restart",
+			"runCommand",
+			"deallocate",
+			"start",
+			"runCommand",
+		]);
+		expect(scripts).toHaveLength(2);
+		for (const script of scripts) {
+			expect(script).toContain("qr(^alchemy-agent)} = 0;");
+			// Neither the agent nor the game is touched.
+			expect(script).not.toContain(RESTART);
+			expect(script).not.toContain(config.agentBundleUrl as string);
+		}
+		expect(lines.filter((line) => line === GUARDED)).toHaveLength(2);
+	});
+
+	test("the rule could not be written: the server still starts, and the log says it", async () => {
+		const { arm, lines, run } = world(CURRENT);
+		await run("deploy");
+		arm.runScript = () => "Read-only file system";
+		await run("redeploy");
+		arm.runScript = () => {
+			throw new Error("busy");
+		};
+		await run("redeploy");
+		expect(lines.filter((line) => line === NOT_GUARDED)).toHaveLength(2);
+		expect(lines).not.toContain(GUARDED);
+		expect(lines.filter((line) => line === "Agent connected.")).toHaveLength(3);
 	});
 
 	test("Azure answers with a long-running operation", async () => {

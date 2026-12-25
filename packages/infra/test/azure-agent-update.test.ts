@@ -5,7 +5,9 @@ import { join } from "node:path";
 
 import {
 	AGENT_UPDATE_MARK,
+	agentGuardSet,
 	agentUpdateOutcome,
+	azureAgentGuardScript,
 	azureAgentUpdateScript,
 } from "../src/azure-agent-update";
 import {
@@ -163,6 +165,50 @@ describe("azureAgentUpdateScript", () => {
 			})
 		).toThrow(HTTPS_REFUSED);
 	});
+});
+
+describe("azureAgentGuardScript", () => {
+	/** Run the script; `blocked`: a file is where the folder has to be. */
+	const runGuard = (blocked = false) => {
+		const box = bashSandbox();
+		const root = shellPath(box.dir);
+		const calls = shellPath(box.calls);
+		for (const command of ["curl", "systemctl"]) {
+			box.stub(command, `echo "${command} $*" >> "${calls}"`);
+		}
+		box.stub("install", 'for last; do :; done; mkdir -p "$last"');
+		if (blocked) {
+			writeFileSync(join(box.dir, "needrestart"), "");
+		}
+		const run = box.run(
+			azureAgentGuardScript().replaceAll(
+				NEEDRESTART_CONF_DIR,
+				`${root}/needrestart`
+			)
+		);
+		return { box, run };
+	};
+
+	test(
+		"writes the rule, says so, and touches neither the agent nor a service",
+		() => {
+			const { box, run } = runGuard();
+			expect(agentGuardSet(run.stdout)).toBe(true);
+			expect(
+				readFileSync(join(box.dir, "needrestart", "alchemy.conf"), "utf8")
+			).toContain("$nrconf{override_rc}->{qr(^alchemy-agent)} = 0;");
+			expect(run.calls).toEqual([]);
+		},
+		BASH_TIMEOUT_MS
+	);
+
+	test(
+		"says nothing when the rule could not be written",
+		() => {
+			expect(agentGuardSet(runGuard(true).run.stdout)).toBe(false);
+		},
+		BASH_TIMEOUT_MS
+	);
 });
 
 describe("agentUpdateOutcome", () => {
