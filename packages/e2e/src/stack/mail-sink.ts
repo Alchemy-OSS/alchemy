@@ -216,6 +216,9 @@ export function startMailSink(
 	};
 
 	const server: Server = createServer((request, response) => {
+		// One connection per request: a sender that reuses an idle one can hit
+		// the moment it closes, and that mail is lost (ECONNRESET, #128).
+		response.setHeader("Connection", "close");
 		handle(request, response).catch((error: unknown) => {
 			json(response, 500, { error: String(error) });
 		});
