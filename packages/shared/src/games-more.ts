@@ -945,7 +945,7 @@ export const MORE_GAMES: Record<
 		firstBootMinutes: 4,
 		id: "terraria",
 		image:
-			"hexlo/terraria-server-docker@sha256:913549c979649d25d90128545ea8f4fce47da65dfe25764c10d890c5f4dec4bc",
+			"hexlo/terraria-server-docker@sha256:c3f4db592d615d404e10ce81b2ba644126253b66071b2952b1b9e44d54dfb9d9",
 		imageTag: "hexlo/terraria-server-docker:latest",
 		installSizeGb: 0.4,
 		joinHint:

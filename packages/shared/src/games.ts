@@ -892,7 +892,7 @@ export const CORE_GAMES: Record<CoreGameId, GameDefinition> = {
 		firstBootMinutes: 30,
 		id: "cs2",
 		image:
-			"joedwards32/cs2@sha256:458573cad51aca87e57b080bab1db5514d45bdce1e18bb55ce9cf60d3b84ebc9",
+			"joedwards32/cs2@sha256:87aca875b67bb7c0809827f7416f00f645d0516aff7a3a51bbe8531c0195253f",
 		imageTag: "joedwards32/cs2:latest",
 		installSizeGb: 60,
 		minMemoryMb: 4096,
@@ -1103,7 +1103,7 @@ export const CORE_GAMES: Record<CoreGameId, GameDefinition> = {
 		firstBootMinutes: 6,
 		id: "minecraft-java",
 		image:
-			"itzg/minecraft-server@sha256:0958b55bc7300884b8453d9755aafa7f7122c216bd01d1c8dd3e4db9fabf260e",
+			"itzg/minecraft-server@sha256:4f89881b79a977bd64c1eb1a432bdd709a6218c024c4d89a1c9251018bab948e",
 		imageTag: "itzg/minecraft-server:latest",
 		installSizeGb: 1,
 		minMemoryMb: 2048,
