@@ -10,7 +10,7 @@
 
 export const MCP_PACKAGE = "@amajorai/alchemy-mcp";
 /** Set to true with the first release on npm (#58): until then npx finds nothing. */
-export const MCP_ON_NPM = false;
+export const MCP_ON_NPM = false as boolean;
 export const KEY_PLACEHOLDER = "agc_your_key_here";
 
 export const AGENT_CLIENTS = [
