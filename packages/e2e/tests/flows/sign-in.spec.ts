@@ -9,6 +9,7 @@ import {
 	signUp,
 } from "../../src/lib/accounts";
 import { Api } from "../../src/lib/api";
+import { waitForAuthForm } from "../../src/lib/auth-form";
 import { openAccountMenu } from "../../src/lib/flow-nav";
 import { expectHealthyPage } from "../../src/lib/flow-page";
 import { WEB_URL } from "../../src/stack/config";
@@ -36,6 +37,7 @@ test("sign in: a guarded page asks for it, a wrong password says so, the right o
 
 	await page.goto("/account/api-keys");
 	await expect(page).toHaveURL(/\/login\?next=%2Faccount%2Fapi-keys$/);
+	await waitForAuthForm(page);
 	await page.getByLabel("Email").fill(account.email);
 	const password = page.getByLabel("Password", { exact: true });
 	await password.fill("not-the-right-password");

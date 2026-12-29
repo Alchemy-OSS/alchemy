@@ -241,11 +241,10 @@ export function createCatalogRoutes(deps: AppDeps) {
 				// More games: clients without `games-v8` parse game ids strictly, so
 				// they get neither the newer games nor their ids in `supportedGames`.
 				// Plans v9: clients without `plans-v9` get the plan id they know.
-				const games = gamesForClient(catalog.games, capabilities).map(
-					(game) =>
-						capabilities.has("plans-v9")
-							? game
-							: { ...game, recommendedPlan: v5PlanId(game.recommendedPlan) }
+				const games = gamesForClient(catalog.games, capabilities).map((game) =>
+					capabilities.has("plans-v9")
+						? game
+						: { ...game, recommendedPlan: v5PlanId(game.recommendedPlan) }
 				);
 				const gameIds = new Set<string>(games.map((game) => game.id));
 				const seen = (location: LocationId) =>

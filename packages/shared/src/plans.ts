@@ -81,8 +81,8 @@ export {
 	type PlanId,
 	PlanIdSchema,
 	V5_PLAN_IDS,
-	V9_PLAN_IDS,
 	type V5PlanId,
+	V9_PLAN_IDS,
 	type V9PlanId,
 	v5PlanId,
 } from "./plan-ids";
