@@ -4,7 +4,11 @@ import { clientIp, rateLimitKey } from "../lib/client-ip";
 import { notFound, tooManyRequests } from "../lib/errors";
 import { TokenBucketLimiter } from "../lib/rate-limit";
 import { extendRequestTimeout } from "../lib/request-timeout";
-import { FASTDL_KEY, FASTDL_ROUTE } from "../services/fastdl/service";
+import {
+	FASTDL_KEY,
+	FASTDL_ROUTE,
+	type FastDlDelivery,
+} from "../services/fastdl/service";
 import { isPublicPath } from "../services/public-files/paths";
 import {
 	type ByteRange,
@@ -65,6 +69,68 @@ function requestedPath(c: Context, key: string): string | null {
 
 const missing = () => notFound("No such file");
 
+/** The range to send; `If-Range` with another version asks for the whole file. */
+function wantedRange(c: Context, file: FastDlDelivery): ByteRange | null {
+	const condition = c.req.header("if-range");
+	return condition === undefined || condition === file.etag
+		? parseRange(c.req.header("range"), file.totalBytes)
+		: null;
+}
+
+/** The bytes of a file, or the part of them that is asked for. */
+async function sendBytes(
+	c: Context,
+	file: FastDlDelivery,
+	headers: Record<string, string>
+): Promise<Response> {
+	try {
+		const range = wantedRange(c, file);
+		const body = await file.open(range ?? undefined);
+		if (!body) {
+			throw missing();
+		}
+		extendRequestTimeout(c, DOWNLOAD_TIMEOUT_MS);
+		return c.body(body.stream, body.range ? 206 : 200, {
+			...headers,
+			"Content-Length": String(body.length),
+			...(body.range
+				? {
+						"Content-Range": `bytes ${body.range.start}-${body.range.end}/${body.totalBytes}`,
+					}
+				: {}),
+		});
+	} catch (error) {
+		if (error instanceof RangeNotSatisfiableError) {
+			return c.body(null, 416, {
+				"Content-Range": `bytes */${error.totalBytes}`,
+			});
+		}
+		throw error;
+	}
+}
+
+/** Answer for a file on record: a plain download, 304 or the headers only. */
+function send(c: Context, file: FastDlDelivery): Promise<Response> | Response {
+	const headers: Record<string, string> = {
+		"Accept-Ranges": "bytes",
+		"Cache-Control": "public, max-age=300",
+		"Content-Disposition": "attachment",
+		"Content-Type": "application/octet-stream",
+		ETag: file.etag,
+		"X-Content-Type-Options": "nosniff",
+	};
+	if (c.req.header("if-none-match") === file.etag) {
+		return c.body(null, 304, headers);
+	}
+	if (c.req.raw.method === "HEAD") {
+		return c.body(null, 200, {
+			...headers,
+			"Content-Length": String(file.totalBytes),
+		});
+	}
+	return sendBytes(c, file, headers);
+}
+
 /**
  * `GET /fastdl/<key>/<path>`: the published files of a server with FastDL
  * on, for the players' games. No sign-in and no cookies: the files are what
@@ -86,51 +152,7 @@ export function createFastDlFileRoutes(deps: AppDeps) {
 		if (!file) {
 			throw missing();
 		}
-		const headers: Record<string, string> = {
-			"Accept-Ranges": "bytes",
-			"Cache-Control": "public, max-age=300",
-			"Content-Disposition": "attachment",
-			"Content-Type": "application/octet-stream",
-			ETag: file.etag,
-			"X-Content-Type-Options": "nosniff",
-		};
-		if (c.req.header("if-none-match") === file.etag) {
-			return c.body(null, 304, headers);
-		}
-		if (c.req.raw.method === "HEAD") {
-			return c.body(null, 200, {
-				...headers,
-				"Content-Length": String(file.totalBytes),
-			});
-		}
-		const condition = c.req.header("if-range");
-		try {
-			const range =
-				condition === undefined || condition === file.etag
-					? parseRange(c.req.header("range"), file.totalBytes)
-					: null;
-			const body = await file.open(range ?? undefined);
-			if (!body) {
-				throw missing();
-			}
-			extendRequestTimeout(c, DOWNLOAD_TIMEOUT_MS);
-			return c.body(body.stream, body.range ? 206 : 200, {
-				...headers,
-				"Content-Length": String(body.length),
-				...(body.range
-					? {
-							"Content-Range": `bytes ${body.range.start}-${body.range.end}/${body.totalBytes}`,
-						}
-					: {}),
-			});
-		} catch (error) {
-			if (error instanceof RangeNotSatisfiableError) {
-				return c.body(null, 416, {
-					"Content-Range": `bytes */${error.totalBytes}`,
-				});
-			}
-			throw error;
-		}
+		return await send(c, file);
 	});
 
 	return app;

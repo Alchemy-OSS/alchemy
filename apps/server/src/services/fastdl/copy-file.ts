@@ -13,9 +13,9 @@ import type { FastDlSource } from "./scan";
 
 export interface CopyDeps {
 	compress: Compressor;
-	hub: Pick<TunnelHub, "call">;
 	/** Empty folder of this run. */
 	folder: string;
+	hub: Pick<TunnelHub, "call">;
 	serverId: string;
 	store: PublicFileStore;
 }

@@ -28,6 +28,7 @@ const CURRENT_CLIENT = {
 	[CLIENT_CAPABILITIES_HEADER]: CLIENT_CAPABILITIES.join(","),
 };
 const CONFIG = "tf/cfg/server.cfg";
+const KEY = /[0-9a-f]{32}/;
 const MAP = "tf/maps/cp_arena.bsp";
 const OWN_CONFIG = 'hostname "Mine"\nrcon_password "hunter2"\n';
 
@@ -81,9 +82,7 @@ function gameFiles(initial: Record<string, string>) {
 			const entries = new Map<string, ReturnType<typeof entry>>();
 			for (const [path, file] of files) {
 				if (path.startsWith(`${folder}/`)) {
-					const [name = "", ...rest] = path
-						.slice(folder.length + 1)
-						.split("/");
+					const [name = "", ...rest] = path.slice(folder.length + 1).split("/");
 					entries.set(
 						name,
 						rest.length > 0
@@ -246,7 +245,7 @@ describe("FastDL of a TF2 server", () => {
 				`${path} 404`
 			);
 		}
-		const other = url.replace(/[0-9a-f]{32}/, "0".repeat(32));
+		const other = url.replace(KEY, "0".repeat(32));
 		expect((await w.download(`${other}maps/cp_arena.bsp.bz2`)).status).toBe(
 			404
 		);
