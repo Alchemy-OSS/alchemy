@@ -66,7 +66,7 @@ export type TransferBillingDecision =
 
 const BLOCK_MESSAGES: Record<TransferBlockReason, string> = {
 	addons:
-		"Remove the extra memory, extra servers and Static IP from this server first (the unused part is refunded). The new owner can add them again",
+		"Remove the extra memory, extra servers and Static IP from this server first (the unused part is refunded). The new owner can add them again. A server with extra storage cannot be handed over",
 	adopted: "An adopted server cannot be handed over",
 	extra_server:
 		"An extra server belongs to its main server's plan, so it cannot be handed over on its own",
@@ -106,9 +106,8 @@ const UNPAID_SERVER_FILTER: Record<string, unknown> = {
 };
 
 /**
- * Subscription billing: the add-ons with their own subscription on the
- * owner's card (Static IP, extra memory, extra servers). None may be on,
- * or have a checkout open, when the server moves.
+ * Subscription billing: none of the add-ons with their own subscription on
+ * the owner's card may be on, or have an open checkout, when it moves.
  */
 const NO_ADDON_SUBSCRIPTIONS_FILTER: Record<string, unknown> = {
 	"billing.staticIpCheckoutId": null,
@@ -117,6 +116,8 @@ const NO_ADDON_SUBSCRIPTIONS_FILTER: Record<string, unknown> = {
 	"planAddons.memorySubscriptionId": null,
 	"planAddons.serversCheckoutId": null,
 	"planAddons.serversSubscriptionId": null,
+	"planStorage.checkoutId": null,
+	"planStorage.subscriptionId": null,
 };
 
 const blocked = (reason: TransferBlockReason): TransferBillingDecision => ({
@@ -132,6 +133,7 @@ export interface TransferBillingServer {
 	partner?: unknown;
 	pendingPlanId?: string | null;
 	planAddons?: Partial<NonNullable<GameServerFields["planAddons"]>> | null;
+	planStorage?: Partial<GameServerFields["planStorage"]>;
 	status?: string;
 	suspendedAt?: Date | null;
 	trial?: { active?: boolean } | null;
@@ -163,7 +165,9 @@ export function hasAddonSubscriptions(server: TransferBillingServer): boolean {
 			addons.memorySubscriptionId ||
 			addons.memoryCheckoutId ||
 			addons.serversSubscriptionId ||
-			addons.serversCheckoutId
+			addons.serversCheckoutId ||
+			server.planStorage?.subscriptionId ||
+			server.planStorage?.checkoutId
 	);
 }
 

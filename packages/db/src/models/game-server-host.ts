@@ -11,6 +11,10 @@ import {
 	gameServerPartnerPaths,
 } from "./game-server-partner";
 import {
+	type GameServerPlanStorageFields,
+	gameServerPlanStoragePaths,
+} from "./game-server-plan-storage";
+import {
 	type GameServerTransferFields,
 	gameServerTransferPaths,
 } from "./game-server-transfer";
@@ -21,8 +25,9 @@ const { Schema } = mongoose;
  * Fields of `game-server.model.ts` kept in sibling files (the model is at
  * its size limit): the paid host (issue #115), the container image of a
  * bring-your-own game (issue #24), the ownership transfer
- * fields of `game-server-transfer.ts` and the partner checkout fields of
- * `game-server-partner.ts` (issue #105).
+ * fields of `game-server-transfer.ts`, the partner checkout fields of
+ * `game-server-partner.ts` (issue #105) and the extra storage of a monthly
+ * plan (`game-server-plan-storage.ts`, issue #82).
  */
 
 /**
@@ -77,12 +82,14 @@ export type GameServerSiblingFields = GameServerAccountEventFields &
 	GameServerCustomImageFields &
 	GameServerHostFields &
 	GameServerPartnerFields &
+	GameServerPlanStorageFields &
 	GameServerTransferFields;
 
 /** Schema paths of {@link GameServerSiblingFields}. */
 export const gameServerSiblingPaths = {
 	...gameServerAccountEventPaths,
 	...gameServerPartnerPaths,
+	...gameServerPlanStoragePaths,
 	...gameServerTransferPaths,
 	customImage: { default: null, type: Schema.Types.Mixed },
 	host: { default: null, type: Schema.Types.Mixed },

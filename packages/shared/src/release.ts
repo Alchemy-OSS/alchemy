@@ -4,13 +4,15 @@ import {
 	isAddonReleased,
 	payWithReleased,
 } from "./addon-catalog";
+import { planStorageCentsPerGb } from "./addon-prices";
 
 /**
  * Features that stay hidden until they are finished: a catalog add-on
  * (released by its `status` in `./addon-catalog`), paying with credits
  * (released by `PAY_WITH_STATUS`), custom server images ({@link
- * CUSTOM_IMAGES_STATUS}) or the plan add-ons ({@link PLAN_ADDONS_STATUS}). Nothing else decides it: the API mounts a gated
- * route group only when its feature is released, and the OpenAPI
+ * CUSTOM_IMAGES_STATUS}), the plan add-ons ({@link PLAN_ADDONS_STATUS}) or
+ * extra storage on monthly plans ({@link PLAN_STORAGE_STATUS}). Nothing
+ * else decides it: the API mounts a gated route group only when its feature is released, and the OpenAPI
  * document, SDK, MCP tools and docs list only released routes
  * ({@link releasedRoutes}).
  */
@@ -18,7 +20,8 @@ export type ReleaseFeature =
 	| CatalogAddonId
 	| "credits"
 	| "custom-images"
-	| "plan-addons";
+	| "plan-addons"
+	| "plan-storage";
 
 /**
  * Release status of custom server images (`./custom-image`). Planned: they
@@ -41,6 +44,13 @@ export const CUSTOM_IMAGES_STATUS: AddonStatus = "planned";
 export const PLAN_ADDONS_STATUS: AddonStatus = "available";
 
 /**
+ * Release status of extra storage on monthly plans (`./plan-storage`, issue
+ * #82). Planned: it is complete but has no price yet. Setting this to
+ * "available" is not enough on its own: without a price it stays hidden.
+ */
+export const PLAN_STORAGE_STATUS: AddonStatus = "planned";
+
+/**
  * What a gated route belongs to: one feature, or several of which any
  * one being released is enough (the databases routes serve three
  * engines).
@@ -57,6 +67,11 @@ export function isReleased(feature: ReleaseFeature): boolean {
 	}
 	if (feature === "plan-addons") {
 		return PLAN_ADDONS_STATUS === "available";
+	}
+	if (feature === "plan-storage") {
+		return (
+			PLAN_STORAGE_STATUS === "available" && planStorageCentsPerGb() !== null
+		);
 	}
 	return isAddonReleased(feature);
 }

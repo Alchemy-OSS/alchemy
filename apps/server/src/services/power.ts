@@ -1,6 +1,7 @@
 import type { GameServerDoc } from "@alchemy/db/models/game-server.model";
 import type { PowerAction } from "@alchemy/shared/api";
 import type { WakeSource } from "@alchemy/shared/observability";
+import { planStorageOwed } from "@alchemy/shared/plan-storage";
 
 import type { BillingService } from "../billing/service";
 import type { FlexService } from "../flex/wiring";
@@ -82,6 +83,12 @@ export async function queueWake(
 	if (server.suspendedAt || server.status === "suspended") {
 		throw paymentRequired(
 			"This server is suspended until the subscription is paid"
+		);
+	}
+	// #82: its disk has extra storage that is not paid (files are kept).
+	if (planStorageOwed(server.planStorage)) {
+		throw paymentRequired(
+			"The extra storage of this server is not paid; pay for it to wake the server. Your files are kept"
 		);
 	}
 	// Same gate as wake-on-connect, for every way of waking (REST, socket,

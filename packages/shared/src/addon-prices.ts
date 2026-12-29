@@ -132,6 +132,21 @@ export const EXTRA_MEMORY_PRICE = {
 	unit: "gb",
 } as const satisfies AddonPrice;
 
+/**
+ * Extra storage on a monthly plan (`./plan-storage`), per GB a month. No
+ * price is agreed yet (null), so it cannot be sold. The `extra-storage` row
+ * above is the usage-billing add-on on Hetzner Volumes and says nothing
+ * about the cost of these disks.
+ */
+export const PLAN_STORAGE_PRICE: AddonPrice | null = null;
+
+/** Price of extra storage on a monthly plan per GB a month; null: none set. */
+export function planStorageCentsPerGb(
+	price: AddonPrice | null = PLAN_STORAGE_PRICE
+): number | null {
+	return price?.monthlyCents ?? null;
+}
+
 /** Ids that have a price row. */
 export type PricedAddonId = keyof typeof ADDON_PRICES;
 

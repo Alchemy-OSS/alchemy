@@ -1,6 +1,7 @@
 /**
  * Polar products of the plan add-ons (subscription billing): one
- * seat-based monthly product for extra memory (one seat is one GB) and
+ * seat-based monthly product for extra memory (one seat is one GB), the
+ * same for extra storage once it has a price, and
  * one per sellable plan and price zone for its extra servers (one seat is
  * one extra server at the plan's monthly price in that zone). Prices come
  * from the code (`packages/shared/src/plan-addons.ts`), never typed here.
@@ -23,6 +24,7 @@ import {
 	POLAR_API_VERSION,
 	POLAR_VERSION_HEADER,
 } from "../packages/auth/src/lib/polar-version";
+import { planStorageCentsPerGb } from "../packages/shared/src/addon-prices";
 import { zoneLocation } from "../packages/shared/src/location-prices";
 import {
 	EXTRA_MEMORY_PRODUCT_SLUG,
@@ -30,6 +32,7 @@ import {
 	extraServerMonthlyCents,
 	extraServerProductSlug,
 } from "../packages/shared/src/plan-addons";
+import { PLAN_STORAGE_PRODUCT_SLUG } from "../packages/shared/src/plan-storage";
 import {
 	isFlatPricePlan,
 	PRICE_ZONE_LIST,
@@ -51,6 +54,7 @@ export interface AddonProductSpec {
 
 /** The products the plan add-ons need, from the code's price table. */
 export function planAddonProductSpecs(): AddonProductSpec[] {
+	const storageCents = planStorageCentsPerGb();
 	return [
 		{
 			key: "plan-addon:extra-memory",
@@ -58,6 +62,17 @@ export function planAddonProductSpecs(): AddonProductSpec[] {
 			pricePerSeatCents: extraMemoryMonthlyCentsPerGb(),
 			slug: EXTRA_MEMORY_PRODUCT_SLUG,
 		},
+		// No product while extra storage has no price (#82).
+		...(storageCents === null
+			? []
+			: [
+					{
+						key: "plan-addon:plan-storage",
+						name: "Extra storage (per GB)",
+						pricePerSeatCents: storageCents,
+						slug: PLAN_STORAGE_PRODUCT_SLUG,
+					},
+				]),
 		...SELLABLE_PLAN_LIST.flatMap((plan) =>
 			// A plan with one price everywhere has one product.
 			PRICE_ZONE_LIST.filter(

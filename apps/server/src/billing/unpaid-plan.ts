@@ -5,6 +5,7 @@ import {
 	type GameServerFields,
 } from "@alchemy/db/models/game-server.model";
 import type { BillingMode } from "@alchemy/shared/billing-mode";
+import { planStorageOwed } from "@alchemy/shared/plan-storage";
 import type { QueryFilter } from "mongoose";
 
 import { FLEX_UNPAID_START_REASON, flexUnpaid } from "../flex/ledger";
@@ -46,6 +47,10 @@ export const UNPAID_PLAN_REASON =
 export const UNPAID_START_REASON =
 	"Not started: the plan of this server is not paid";
 
+/** `error` of a start job of a server whose extra storage is not paid. */
+export const PLAN_STORAGE_START_REASON =
+	"Not started: the extra storage of this server is not paid";
+
 /**
  * Whether the record says nobody pays for the server: its own mode is
  * "free", or it is billed by the hour on a platform that only sells
@@ -76,12 +81,12 @@ export function runsWithoutPaying(
  * Whether billing lets the server run right now (every wake, start and join
  * asks): never while suspended or waiting for its first payment, never
  * without a payer; a subscription server needs a paid period that has not
- * ended.
+ * ended, and extra storage on its disk that is paid (#82).
  */
 export function billingAllowsRun(
 	platformMode: BillingMode,
 	server: Pick<GameServerDoc, "billing" | "status" | "suspendedAt"> &
-		Partial<BilledServer>,
+		Partial<BilledServer & Pick<GameServerDoc, "planStorage">>,
 	now: Date
 ): boolean {
 	if (
@@ -98,6 +103,9 @@ export function billingAllowsRun(
 		outsideBilling(server)
 	) {
 		return true;
+	}
+	if (planStorageOwed(server.planStorage)) {
+		return false;
 	}
 	const { currentPeriodEnd, subscriptionId } = server.billing;
 	return Boolean(
@@ -126,7 +134,13 @@ export function startRefusal(
 		server.status === "pending_payment" ||
 		(Boolean(server.suspendedAt) && !server.billing?.unpaidFinalBackup) ||
 		runsWithoutPaying(server, platformMode);
-	return unpaid ? UNPAID_START_REASON : null;
+	if (unpaid) {
+		return UNPAID_START_REASON;
+	}
+	return planStorageOwed(server.planStorage) &&
+		!server.billing?.unpaidFinalBackup
+		? PLAN_STORAGE_START_REASON
+		: null;
 }
 
 /**

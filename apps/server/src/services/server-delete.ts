@@ -307,6 +307,10 @@ async function endPlanAddons(
 	extra: GameServerDoc[],
 	meterOptions: Parameters<typeof meterBeforeDelete>[1]
 ): Promise<void> {
+	await revokeAddonSubscription(
+		deps.billing.polar,
+		server.planStorage?.subscriptionId
+	);
 	const addons = server.planAddons;
 	if (!addons) {
 		return;

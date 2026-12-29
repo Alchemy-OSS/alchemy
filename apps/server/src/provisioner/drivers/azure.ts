@@ -29,6 +29,7 @@ import {
 import { isOutdated } from "../../services/fleet-dto";
 import { startsGame } from "../lifecycle";
 import { guardAzureAgent, updateAzureAgent } from "./azure-agent-update";
+import { customerDiskGb, recordPlanStorageDisk } from "./azure-plan-storage";
 import {
 	fallBackToRegular,
 	moveValueVm,
@@ -84,7 +85,8 @@ export interface AzureDriverOptions extends StartsSwitch {
  * the same managed disk: never recreated, never shrunk). Azure resizes an
  * OS disk only while its VM is deallocated, so a running VM is
  * deallocated first and then started instead of rebooted; the boot grows
- * the partition and file system (cloud-init growpart and resizefs).
+ * the partition and file system (cloud-init growpart and resizefs). Extra
+ * storage of a monthly plan is part of that floor (./azure-plan-storage.ts).
  *
  * Agent updates: the first-boot script installs the agent and runs once in
  * a VM's life, so a wake or redeploy of a server whose agent is not the
@@ -138,7 +140,7 @@ export class AzureDriver implements ProvisionDriver {
 		if (location.success && isAzureLocation(location.data) && plan && size) {
 			return valueNodeSpec(server, {
 				...gameServerNodeSpec(server, size),
-				diskGb: azureServerDiskGb(plan.volumeGb + (server.extraStorageGb ?? 0)),
+				diskGb: customerDiskGb(plan, server),
 				region: location.data,
 			});
 		}
@@ -243,6 +245,8 @@ export class AzureDriver implements ProvisionDriver {
 	): Promise<void> {
 		const { vms } = this.options;
 		const state = await this.growDisk(ctx, spec, await vms.powerState(spec));
+		// Before the start: a start that fails does not undo the larger disk.
+		await recordPlanStorageDisk(ctx, spec);
 		try {
 			if (state === "running" || state === "starting") {
 				ctx.log("Azure: rebooting the VM so the agent takes its new token...");
@@ -339,6 +343,7 @@ export class AzureDriver implements ProvisionDriver {
 			}
 		} else {
 			await this.createVm(ctx, spec, userData);
+			await recordPlanStorageDisk(ctx, spec);
 		}
 		const ipv4 = await vms.publicIpv4(spec);
 		await ctx.updateServer(ipv4 ? { ipv4 } : {});
