@@ -35,7 +35,7 @@ import type { AppDeps, AppEnv } from "../types";
  * stock, account limits), before anything is charged.
  */
 export function assertRoomFor(
-	deps: Pick<AppDeps, "availability" | "capacity">
+	deps: Pick<AppDeps, "availability" | "capacity" | "paidHosts">
 ): (server: GameServerDoc) => Promise<void> {
 	return async (server) => {
 		const plan = getPlan(server.planId);
@@ -43,6 +43,7 @@ export function assertRoomFor(
 			throw notFound("Plan not found");
 		}
 		await assertCanSell(deps, {
+			extraServer: true,
 			location: server.location,
 			plan,
 			staticIp: false,

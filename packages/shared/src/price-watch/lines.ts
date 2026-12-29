@@ -3,7 +3,7 @@ import {
 	type HetznerPricingResponse,
 	HetznerPricingResponseSchema,
 } from "../hetzner-pricing";
-import { PLAN_LIST } from "../plans";
+import { isFlatPricePlan, PLAN_LIST } from "../plans";
 
 /**
  * Hetzner price lines: the parts of `GET /v1/pricing` our costs read,
@@ -78,7 +78,11 @@ export function priceSetFromPricing(body: unknown): PriceSet {
 	}
 	const { pricing } = parsed.data;
 	const lines: PriceLines = {};
-	const types = new Set(PLAN_LIST.flatMap(planServerTypes));
+	const types = new Set(
+		PLAN_LIST.filter((plan) => !isFlatPricePlan(plan.id)).flatMap(
+			planServerTypes
+		)
+	);
 	for (const type of pricing.server_types) {
 		if (!types.has(type.name)) {
 			continue;

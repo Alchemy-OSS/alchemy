@@ -1,6 +1,7 @@
 import type { GameDefinition } from "./games";
 import { planServerTypeIn } from "./hetzner-offers";
 import { LOCATIONS, type LocationId } from "./locations";
+import { isV9PlanId } from "./plan-ids";
 import { type Plan, planBillableIn, planSupportsGame } from "./plans";
 import { withArticle } from "./words";
 
@@ -38,7 +39,8 @@ export type PlanChangeCheck =
  * charge ({@link planBillableIn}), and must not shrink the
  * data Volume (Hetzner Volumes can only grow; a smaller size would replace
  * it and lose data). Exception: the free move from a retired plan to its
- * `successorPlanId` keeps the larger Volume (`keepsLargerVolume`).
+ * `successorPlanId` keeps the larger Volume (`keepsLargerVolume`). No move
+ * to a v9 plan: those run on other hosts, picked for a new server only.
  * `currentVolumeGb` is the size actually provisioned (>= current plan's
  * volumeGb when a GS_VOLUME_GB floor was used).
  */
@@ -65,6 +67,13 @@ export function validatePlanChange(input: {
 		return {
 			code: "not_sellable",
 			message: `${target.name} is no longer offered`,
+			ok: false,
+		};
+	}
+	if (isV9PlanId(target.id)) {
+		return {
+			code: "not_sellable",
+			message: `${target.name} runs on other machines: deploy a new server to use it`,
 			ok: false,
 		};
 	}

@@ -1,5 +1,6 @@
 import type { GameId } from "./games";
 import type { PlanId } from "./plans";
+import { recommendedPlanOnSale } from "./plans-v9-switch";
 
 /**
  * The offered games as short facts: what menus, the footer, search boxes and
@@ -123,7 +124,7 @@ export const OFFERED_GAMES: readonly OfferedGame[] = ROWS.map(
 		id,
 		name,
 		port,
-		recommendedPlan,
+		recommendedPlan: recommendedPlanOnSale(recommendedPlan),
 		shortName,
 	})
 );

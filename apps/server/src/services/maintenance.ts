@@ -1,7 +1,12 @@
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { renderPlanRetired } from "@alchemy/email/templates/plan-retired";
 import type { ServerStatus } from "@alchemy/shared/api";
-import { PLAN_LIST, PLANS, type PlanId } from "@alchemy/shared/plans";
+import {
+	isRetiredPlan,
+	PLAN_LIST,
+	PLANS,
+	type PlanId,
+} from "@alchemy/shared/plans";
 
 import { runLegacyStaticIp } from "../addons/static-ip-legacy";
 import { legacyStaticIpDeps } from "../addons/static-ip-legacy-store";
@@ -38,7 +43,7 @@ const NOTICE_BATCH = 50;
 const NOTICE_SKIP: ServerStatus[] = ["pending_payment", "deleting", "deleted"];
 
 export const RETIRED_PLAN_IDS: readonly PlanId[] = PLAN_LIST.filter(
-	(plan) => !plan.sellable
+	isRetiredPlan
 ).map((plan) => plan.id);
 
 /**

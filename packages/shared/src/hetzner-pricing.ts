@@ -7,7 +7,7 @@ import {
 } from "./economics";
 import { planServerTypeIn } from "./hetzner-offers";
 import { LAUNCH_LOCATIONS, type LocationId } from "./locations";
-import { PLAN_LIST, type Plan } from "./plans";
+import { isFlatPricePlan, PLAN_LIST, type Plan } from "./plans";
 
 /**
  * Hetzner's `GET /v1/pricing`: the response schema the cost model reads
@@ -154,7 +154,10 @@ export function costAssumptionsFromPricing(
 	const rate =
 		currency === "USD" ? 1 : (options.eurToUsd ?? EUR_TO_USD_BUFFERED);
 	const locations: readonly string[] = options.locations ?? LAUNCH_LOCATIONS;
-	const plans = options.plans ?? PLAN_LIST;
+	// The v9 plans run on other machines than these (`./plan-floors`).
+	const plans = (options.plans ?? PLAN_LIST).filter(
+		(plan) => !isFlatPricePlan(plan.id)
+	);
 	const serverTypes: Record<string, ServerTypeCost> = {};
 	for (const plan of plans) {
 		const planLocations = locations.filter((location) =>

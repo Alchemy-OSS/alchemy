@@ -20,12 +20,15 @@ export type PaidHostProvider = (typeof PAID_HOST_PROVIDERS)[number];
 
 /**
  * The CX server type of each sellable plan on Hetzner Cloud (EU only):
- * Small CX23, Medium CX33, Large CX43, Extra Large CX53.
+ * Small CX23, Medium CX33, Large CX43, Extra Large CX53. Of the v9 plans
+ * only Medium and Extra Large go to Hetzner; the others run on OVH VPS.
  */
 export const PAID_HETZNER_SERVER_TYPES: Partial<Record<PlanId, string>> = {
 	blaze: "cx43",
 	colossus: "cx53",
 	ember: "cx33",
+	"extra-large": "cx53",
+	medium: "cx33",
 	spark: "cx23",
 };
 

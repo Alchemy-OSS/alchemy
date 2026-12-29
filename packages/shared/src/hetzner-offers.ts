@@ -5,7 +5,9 @@ import {
 	type PriceZoneId,
 	priceZoneOf,
 } from "./locations";
-import type { Plan, PlanId } from "./plans";
+import { isFlatPricePlan, type PlanId } from "./plan-ids";
+import type { Plan } from "./plans";
+import { V9_PLAN_OFFERS } from "./plans-v9";
 
 /**
  * What Hetzner sells for each plan in each price zone: the server type,
@@ -83,11 +85,15 @@ const offer = (
 	specs: Pick<HetznerOffer, "diskGb" | "includedTrafficTb" | "vcpu">
 ): HetznerOffer => ({ ...specs, hourlyEur, monthlyEur, serverType });
 
-/** Plan × price zone → Hetzner offer (see the module comment for the source). */
+/**
+ * Plan × price zone → Hetzner offer (see the module comment for the
+ * source). The v9 plans run on other machines (`./plans-v9`).
+ */
 export const HETZNER_OFFERS: Record<
 	PlanId,
 	Record<PriceZoneId, HetznerOffer>
 > = {
+	...V9_PLAN_OFFERS,
 	blaze: {
 		eu: offer("cpx42", 69.49, 0.1114, {
 			diskGb: 320,
@@ -209,7 +215,7 @@ export function planOfferInZone(
 export const HETZNER_LOCATION_PRICES: Partial<
 	Record<
 		LocationId,
-		Record<PlanId, Pick<HetznerOffer, "hourlyEur" | "monthlyEur">>
+		Partial<Record<PlanId, Pick<HetznerOffer, "hourlyEur" | "monthlyEur">>>
 	>
 > = {
 	hel1: {
@@ -262,14 +268,15 @@ export type ScaledPriceField = "priceHourlyCents" | "priceMonthlyCents";
  * the zone's hourly price over the Nuremberg one. Customer prices round
  * up from base × ratio (`planPricesIn` in `location-prices.ts`), so a
  * zone is never sold below Hetzner's ratio and a zone cap keeps at least
- * the Helsinki cap's margin.
+ * the Helsinki cap's margin. Always 1 for a plan with one price
+ * everywhere (`isFlatPricePlan`).
  */
 export function zonePriceRatio(
 	plan: Pick<Plan, "id">,
 	zone: PriceZoneId,
 	field: ScaledPriceField = "priceMonthlyCents"
 ): number {
-	if (zone === BASE_PRICE_ZONE) {
+	if (zone === BASE_PRICE_ZONE || isFlatPricePlan(plan.id)) {
 		return 1;
 	}
 	const offers = HETZNER_OFFERS[plan.id];

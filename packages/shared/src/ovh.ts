@@ -44,7 +44,12 @@ export const OVH_PLAN_FLAVORS: Record<PlanId, OvhPlanFlavors> = {
 	blaze: { fallback: "b2-30", primary: "c3-16" },
 	colossus: { fallback: "b2-60", primary: "c3-32" },
 	ember: { fallback: "b2-15", primary: "c3-8" },
+	"extra-large": { fallback: "b2-60", primary: "c3-32" },
 	inferno: { fallback: "b2-30", primary: "b3-16" },
+	large: { fallback: "b2-60", primary: "c3-32" },
+	medium: { fallback: "b2-15", primary: "c3-8" },
+	"medium-plus": { fallback: "b2-30", primary: "c3-16" },
+	small: { fallback: "b2-7", primary: "c3-4" },
 	spark: { fallback: "b2-7", primary: "c3-4" },
 	titan: { fallback: "b2-60", primary: "b3-32" },
 };

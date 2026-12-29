@@ -7,7 +7,7 @@ import {
 	type GameServerDto,
 	parseClientCapabilities,
 } from "@alchemy/shared/api";
-import { isLegacyPlanId } from "@alchemy/shared/plans";
+import { isLegacyPlanId, isV9PlanId } from "@alchemy/shared/plans";
 
 /**
  * v5 client gating: what the calling client understands
@@ -48,14 +48,17 @@ export function dtoForCurrentClient(dto: GameServerDto): GameServerDto {
 }
 
 /**
- * Plans a client may see in the catalog: pre-v5 clients parse plan ids
- * strictly, so plans added in v5 are left out for them.
+ * Plans a client may see in the catalog: older clients parse plan ids
+ * strictly, so plans added in v5 (`plans-v5`) and v9 (`plans-v9`) are left
+ * out for the clients that do not know them.
  */
 export function plansForClient<T extends { id: string }>(
 	plans: readonly T[],
 	capabilities: ReadonlySet<ClientCapability>
 ): T[] {
-	return capabilities.has("plans-v5")
-		? [...plans]
-		: plans.filter((plan) => isLegacyPlanId(plan.id));
+	const v5 = capabilities.has("plans-v5");
+	const v9 = capabilities.has("plans-v9");
+	return plans.filter((plan) =>
+		isV9PlanId(plan.id) ? v9 : v5 || isLegacyPlanId(plan.id)
+	);
 }

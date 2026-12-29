@@ -34,6 +34,7 @@ import {
 	ScriptedGameIdSchema,
 } from "./games-scripted";
 import { PlanIdSchema } from "./plans";
+import { withRecommendedPlans } from "./plans-v9-switch";
 import { SOURCE_REGION_FIELDS } from "./source-regions";
 import {
 	GAME_TEMPLATE_FILES,
@@ -1422,9 +1423,10 @@ export const CORE_GAMES: Record<CoreGameId, GameDefinition> = {
  * Every game of the registry: the core games, the games with a start script,
  * then the template files (checked and compiled here, so a template that breaks a rule stops the
  * build and the API start; nothing loads half). Lists customers see read
- * `OFFERED_GAME_LIST` of `./game-tier` instead.
+ * `OFFERED_GAME_LIST` of `./game-tier` instead. The recommended plans are
+ * the ones on sale (`./plans-v9-switch`).
  */
-export const GAMES: Record<GameId, GameDefinition> = {
+export const GAMES = withRecommendedPlans<GameId, GameDefinition>({
 	...CORE_GAMES,
 	...SCRIPTED_GAMES,
 	...CUSTOM_GAMES,
@@ -1433,7 +1435,7 @@ export const GAMES: Record<GameId, GameDefinition> = {
 		...Object.keys(SCRIPTED_GAMES),
 		...Object.keys(CUSTOM_GAMES),
 	]) as Record<TemplateGameId, GameDefinition>),
-};
+});
 
 export const GAME_LIST: GameDefinition[] = Object.values(GAMES);
 

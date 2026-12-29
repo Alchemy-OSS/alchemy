@@ -9,10 +9,12 @@ import {
 import { type GameDefinition, getGame } from "@alchemy/shared/games";
 import {
 	isLocationOpen,
+	isV9PlanId,
 	LOCATIONS,
 	type LocationId,
 	openLocationList,
 	type Plan,
+	planTakesAddons,
 	planVolumeGbIn,
 } from "@alchemy/shared/plans";
 import { soldOutAlternatives } from "@alchemy/shared/sold-out";
@@ -22,6 +24,7 @@ import { ApiHttpError, conflict } from "../lib/errors";
 import type { HetznerAvailability } from "../lib/hetzner-availability";
 import { assertPlanOnSale } from "../price-watch/sale-guard";
 import type { CapacityGauge } from "./capacity-gauge";
+import type { PaidHosts } from "./paid-host-wiring";
 
 /** 400 `plan_not_sellable` (v5 B1). */
 export const planNotSellable = (plan: Plan) =>
@@ -62,6 +65,21 @@ export function capacityUnavailable(
 export interface SellDeps {
 	availability: Pick<HetznerAvailability, "availability">;
 	capacity: Pick<CapacityGauge, "blockingResource">;
+	/** Where the v9 plans run; absent or without a placer: nowhere. */
+	paidHosts?: Pick<PaidHosts, "placer">;
+}
+
+/** Whether a v9 plan has a paid host with room now (true for other plans). */
+async function paidHostInStock(
+	deps: Pick<SellDeps, "paidHosts">,
+	plan: Plan,
+	location: LocationId
+): Promise<boolean> {
+	if (!isV9PlanId(plan.id)) {
+		return true;
+	}
+	const placer = deps.paidHosts?.placer;
+	return Boolean(await placer?.place({ location, planId: plan.id }));
 }
 
 /**
@@ -72,11 +90,13 @@ export interface SellDeps {
  * Hetzner has stock and the account is below its limits (409
  * `capacity_unavailable` with `region_closed` / `sold_out` /
  * `account_limit`). A `sold_out` answer lists what is in stock instead
- * (`soldOutAlternatives`).
+ * (`soldOutAlternatives`). A v9 plan also needs a paid host in stock.
  */
 export async function assertCanSell(
 	deps: SellDeps,
 	input: {
+		/** An extra server of a plan its owner has: an older plan that takes add-ons passes. */
+		extraServer?: boolean;
 		location: LocationId;
 		plan: Plan;
 		/** Skip the account-limit check (no new resources, e.g. a checkout of an existing record). */
@@ -85,7 +105,7 @@ export async function assertCanSell(
 	}
 ): Promise<void> {
 	const { location, plan } = input;
-	if (!plan.sellable) {
+	if (!(input.extraServer ? planTakesAddons(plan) : plan.sellable)) {
 		throw planNotSellable(plan);
 	}
 	// The price watch paused new sales of the plan in this zone.
@@ -99,8 +119,9 @@ export async function assertCanSell(
 	}
 	// Stock and the account limits are both (cached) Hetzner reads: asked at
 	// once, then refused in the same order as before (sold out first).
-	const [stock, blocking] = await Promise.all([
+	const [stock, hostInStock, blocking] = await Promise.all([
 		deps.availability.availability(),
+		paidHostInStock(deps, plan, location),
 		input.skipCapacity
 			? null
 			: deps.capacity.blockingResource({
@@ -108,7 +129,7 @@ export async function assertCanSell(
 					volumeGb: planVolumeGbIn(plan.id, location),
 				}),
 	]);
-	if (!isPlanInStock(stock, plan.id, location)) {
+	if (!(hostInStock && isPlanInStock(stock, plan.id, location))) {
 		throw capacityUnavailable({
 			alternatives: soldOutAlternatives({
 				availability: stock,

@@ -7,6 +7,7 @@ import {
 import { isPriceZoneOpen } from "@alchemy/shared/open-locations";
 import {
 	getPlan,
+	isFlatPricePlan,
 	type Plan,
 	type PlanPrices,
 	PRICE_ZONE_LIST,
@@ -149,10 +150,17 @@ export function usageMeters(): MeterSpec[] {
 	];
 }
 
+/** The zones a plan has a fixed-price product in: one for a flat-priced plan. */
+const productZones = (plan: Plan): readonly PriceZone[] =>
+	isFlatPricePlan(plan.id)
+		? PRICE_ZONE_LIST.filter((zone) => zone.id === "eu")
+		: PRICE_ZONE_LIST;
+
 /** The catalog of `book` for a billing mode (empty when billing is off). */
 export function polarCatalogFor(
 	book: PriceBook,
-	mode: "subscription" | "usage" | "disabled"
+	mode: "subscription" | "usage" | "disabled",
+	plans: readonly Plan[] = SELLABLE_PLAN_LIST
 ): PolarCatalogSpec {
 	if (mode === "disabled") {
 		return { meters: [], products: [] };
@@ -161,8 +169,8 @@ export function polarCatalogFor(
 		return {
 			meters: [],
 			products: [
-				...SELLABLE_PLAN_LIST.flatMap((plan) =>
-					PRICE_ZONE_LIST.map((zone) => ({
+				...plans.flatMap((plan) =>
+					productZones(plan).map((zone) => ({
 						key: planZoneKey(plan.id, zone.id),
 						name:
 							zone.id === "eu"

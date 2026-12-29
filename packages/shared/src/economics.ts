@@ -16,6 +16,7 @@ import {
 } from "./locations";
 import { isLocationOpen } from "./open-locations";
 import {
+	isFlatPricePlan,
 	PLAN_LIST,
 	type Plan,
 	type PlanId,
@@ -35,7 +36,7 @@ import { capMargin, polarFeeCents } from "./sale-fees";
  *
  * parses the response with `HetznerPricingResponseSchema`, converts
  * it with `costAssumptionsFromPricing` (`hetzner-pricing.ts`) and prints
- * {@link marginReport}; it exits non-zero when {@link marginViolations}
+ * `marginReport` (`./economics-report`); it exits non-zero when {@link marginViolations}
  * finds a sellable price below its floor: a monthly cap below
  * {@link MIN_MONTHLY_CAP_MARGIN} (profit after Polar's fee, pricing v3), or
  * an hourly rate or the Static IP add-on below {@link MIN_SELLABLE_MARGIN}
@@ -146,6 +147,9 @@ function snapshotAssumptions(zone: PriceZoneId): CostAssumptions {
 		zone === BASE_PRICE_ZONE ? LAUNCH_LOCATIONS : zoneLocationIds([zone]);
 	const serverTypes: Record<string, ServerTypeCost> = {};
 	for (const id of Object.keys(HETZNER_OFFERS) as PlanId[]) {
+		if (isFlatPricePlan(id)) {
+			continue;
+		}
 		const offer = locations
 			.map((location) => planOfferIn({ id }, location))
 			.reduce((a, b) => (b.monthlyEur > a.monthlyEur ? b : a));
@@ -176,15 +180,18 @@ export const COST_ASSUMPTIONS: CostAssumptions = COST_ASSUMPTIONS_BY_ZONE.eu;
 
 /**
  * The plans a price zone can sell or run, as sold there (`planInLocation`):
- * every plan whose server type exists in one of the zone's locations.
+ * every plan whose server type exists in one of the zone's locations. The
+ * v9 plans run on other hosts and have their own floor (`./plan-floors`).
  */
 export function zonePlans(
 	zone: PriceZone,
 	plans: readonly Plan[] = PLAN_LIST
 ): Plan[] {
 	return plans
-		.filter((plan) =>
-			zone.locations.some((location) => plan.locations.includes(location))
+		.filter(
+			(plan) =>
+				!isFlatPricePlan(plan.id) &&
+				zone.locations.some((location) => plan.locations.includes(location))
 		)
 		.map((plan) => planInLocation(plan, zoneLocation(zone)));
 }
@@ -208,7 +215,11 @@ export function sellableZones(plans: readonly Plan[] = PLAN_LIST): PriceZone[] {
 	return PRICE_ZONE_LIST.filter(
 		(zone) =>
 			zone.locations.some(isLocationOpen) &&
-			zonePlans(zone, plans).some((plan) => plan.sellable)
+			plans.some(
+				(plan) =>
+					plan.sellable &&
+					zone.locations.some((location) => plan.locations.includes(location))
+			)
 	);
 }
 
@@ -406,7 +417,7 @@ export function marginViolations(
 		}
 	};
 	for (const plan of plans) {
-		if (!plan.sellable) {
+		if (!plan.sellable || isFlatPricePlan(plan.id)) {
 			continue;
 		}
 		const margin = planMargin(plan, assumptions);
@@ -418,70 +429,6 @@ export function marginViolations(
 	check(STATIC_IP_ADDON.id, "static_ip_monthly_gross", ip.monthly.gross);
 	check(STATIC_IP_ADDON.id, "static_ip_hourly_gross", ip.hourlyGross);
 	return violations;
-}
-
-function percent(value: number): string {
-	return Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : "n/a";
-}
-
-function dollars(cents: number): string {
-	return `$${(cents / 100).toFixed(2)}`;
-}
-
-/**
- * Human-readable table (one line per plan plus the add-on) for the
- * unit-economics script: cost vs price and margins at 100% and 50% duty.
- * `cap` is the monthly cap's worst-case profit against `spot/mo`,
- * the month's cost at the spot rate; the other columns use `cost/mo`, at
- * the buffered rate.
- */
-export function marginReport(
-	assumptions: CostAssumptions = COST_ASSUMPTIONS,
-	plans: readonly Plan[] = PLAN_LIST,
-	zoneName?: string,
-	floors: { cap: number; gross: number } = {
-		cap: MIN_MONTHLY_CAP_MARGIN,
-		gross: MIN_SELLABLE_MARGIN,
-	}
-): string {
-	const lines = [
-		`Unit economics${zoneName ? `, ${zoneName}` : ""} (${assumptions.source} prices, ${assumptions.asOf}; minimum cap margin ${percent(floors.cap)}, minimum gross margin ${percent(floors.gross)})`,
-		"plan      sellable  price/mo  spot/mo   cap      cost/mo   gross    net      run/h gross  hib/h gross  net@50%",
-	];
-	for (const plan of plans) {
-		const full = planMargin(plan, assumptions);
-		const half = planMargin(plan, assumptions, { dutyCycle: 0.5 });
-		lines.push(
-			[
-				plan.id.padEnd(9),
-				(plan.sellable ? "yes" : "no").padEnd(9),
-				dollars(plan.priceMonthlyCents).padEnd(9),
-				dollars(spotCostCents(full.costs.monthlyCents, assumptions)).padEnd(9),
-				percent(full.cap).padEnd(8),
-				dollars(full.costs.monthlyCents).padEnd(9),
-				percent(full.subscription.gross).padEnd(8),
-				percent(full.subscription.net).padEnd(8),
-				percent(full.runningHourlyGross).padEnd(12),
-				percent(full.hibernatedHourlyGross).padEnd(12),
-				percent(half.subscription.net),
-			].join(" ")
-		);
-	}
-	const ip = staticIpMargin(assumptions);
-	lines.push(
-		[
-			STATIC_IP_ADDON.id.padEnd(9),
-			"yes".padEnd(9),
-			dollars(STATIC_IP_ADDON.priceMonthlyCents).padEnd(9),
-			"".padEnd(9),
-			"".padEnd(8),
-			dollars(assumptions.floatingIpv4MonthlyCents).padEnd(9),
-			percent(ip.monthly.gross).padEnd(8),
-			percent(ip.monthly.net).padEnd(8),
-			percent(ip.hourlyGross),
-		].join(" ")
-	);
-	return lines.join("\n");
 }
 
 export interface ZoneEconomics {

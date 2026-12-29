@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isFlatPricePlan } from "./plan-ids";
+
 /**
  * Where servers run: Hetzner locations, their network zones (one waker
  * per zone), the Azure regions customer servers run in since Hetzner
@@ -374,13 +376,14 @@ export function zoneLocationIds(zones: readonly PriceZoneId[]): LocationId[] {
 /**
  * The `POLAR_PRODUCTS` slug of a plan's fixed-price product in a price
  * zone (subscription billing): Europe keeps the plan's own slug
- * (`spark`), other zones add the zone (`spark-sin`, `spark-us`).
+ * (`spark`), other zones add the zone (`spark-sin`, `spark-us`). A plan
+ * with one price everywhere has one product, its own slug.
  */
 export function planZoneSlug(
 	plan: { polarSlug: string },
 	zone: PriceZoneId
 ): string {
-	return zone === BASE_PRICE_ZONE
+	return zone === BASE_PRICE_ZONE || isFlatPricePlan(plan.polarSlug)
 		? plan.polarSlug
 		: `${plan.polarSlug}-${zone}`;
 }

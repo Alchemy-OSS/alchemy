@@ -11,6 +11,9 @@ import {
 	priceZoneOf,
 } from "./locations";
 import { isLocationOpen, isPriceZoneOpen } from "./open-locations";
+import { type PlanId, PlanIdSchema, type V5PlanId } from "./plan-ids";
+import { V9_PLANS } from "./plans-v9";
+import { PLANS_V9_ON_SALE } from "./plans-v9-switch";
 
 /**
  * Hosting plans. Each plan maps 1:1 onto a Hetzner Cloud server type per
@@ -22,43 +25,10 @@ import { isLocationOpen, isPriceZoneOpen } from "./open-locations";
  */
 
 /**
- * Plan ids understood by every client released before v5. Old native and
- * extension builds bundle this list and parse WS frames strictly, so a
- * plan id outside it must never reach them (see {@link legacyPlanId} and
- * `dtoForClient` in `@alchemy/shared/api`).
- */
-export const LEGACY_PLAN_IDS = [
-	"spark",
-	"ember",
-	"blaze",
-	"inferno",
-	"titan",
-] as const;
-export const LegacyPlanIdSchema = z.enum(LEGACY_PLAN_IDS);
-export type LegacyPlanId = z.infer<typeof LegacyPlanIdSchema>;
-
-/** v5 B1: `colossus` (cpx62 since 2026-11-28) is appended; never reorder or remove ids. */
-export const PlanIdSchema = z.enum([...LEGACY_PLAN_IDS, "colossus"]);
-export type PlanId = z.infer<typeof PlanIdSchema>;
-
-/**
- * The closest pre-v5 plan id for a plan, for clients without the
- * `plans-v5` capability (`colossus` → `titan`: both 32 GB). Legacy ids map
- * to themselves.
- */
-export function legacyPlanId(id: PlanId): LegacyPlanId {
-	return id === "colossus" ? "titan" : id;
-}
-
-/** Whether a plan id is one pre-v5 clients understand. */
-export function isLegacyPlanId(id: string): id is LegacyPlanId {
-	return LegacyPlanIdSchema.safeParse(id).success;
-}
-
-/**
- * Locations, network zones and price zones live in `./locations`, and the
- * rule for which of them are open in `./open-locations`; they are
- * re-exported here because most callers import them with the plans.
+ * Plan ids live in `./plan-ids`, locations, network zones and price zones in
+ * `./locations`, and the rule for which of them are open in
+ * `./open-locations`; they are re-exported here because most callers
+ * import them with the plans.
  */
 // biome-ignore lint/performance/noBarrelFile: `@alchemy/shared/plans` stays the one import for plan facts; the moved location, open-location, plan change, limits and usage sections keep their old import path.
 export {
@@ -99,6 +69,23 @@ export {
 	openLocationList,
 	openLocationsOf,
 } from "./open-locations";
+export {
+	isFlatPricePlan,
+	isLegacyPlanId,
+	isV5PlanId,
+	isV9PlanId,
+	LEGACY_PLAN_IDS,
+	type LegacyPlanId,
+	LegacyPlanIdSchema,
+	legacyPlanId,
+	type PlanId,
+	PlanIdSchema,
+	V5_PLAN_IDS,
+	V9_PLAN_IDS,
+	type V5PlanId,
+	type V9PlanId,
+	v5PlanId,
+} from "./plan-ids";
 
 export const PlanSchema = z.object({
 	/** Days a remote (offsite) backup is kept before the nightly sweep deletes it (v4 F2). */
@@ -183,7 +170,7 @@ export const SYSTEM_RESERVED_MEMORY_MB = 768;
  * subscription's size policy).
  */
 function europeServer(
-	id: PlanId
+	id: V5PlanId
 ): Pick<
 	Plan,
 	"diskGb" | "hetznerServerType" | "includedTrafficTb" | "locations" | "vcpu"
@@ -202,7 +189,7 @@ function europeServer(
 }
 
 /**
- * Lineup: four sellable shared-vCPU plans plus the dedicated-vCPU plans
+ * The plans before v9: four sellable shared-vCPU plans plus the dedicated-vCPU plans
  * kept for existing customers only.
  *
  * 2026-11-28 (pricing v2): the sellable plans moved from cost-optimized
@@ -233,7 +220,7 @@ function europeServer(
  * Dedicated 200 are unchanged). In a Hetzner location Small, Medium and
  * Large keep 15, 30 and 80 GB ({@link planVolumeGbIn}).
  */
-export const PLANS: Record<PlanId, Plan> = {
+const PLANS_BEFORE_V9: Record<V5PlanId, Plan> = {
 	blaze: {
 		...europeServer("blaze"),
 		backupRetentionDays: 30,
@@ -345,6 +332,49 @@ export const PLANS: Record<PlanId, Plan> = {
 		volumeGb: 200,
 	},
 };
+
+/**
+ * The plan table with the v9 plans (`./plans-v9`) on sale or not. Off: only
+ * the plans before, exactly as they were (the v9 ids are unknown, although
+ * the type has them). On: the v9 plans are sold; the plans before keep
+ * their prices for the servers on them, and none is offered a free move.
+ */
+export function plansWith(v9OnSale: boolean): Record<PlanId, Plan> {
+	if (!v9OnSale) {
+		return PLANS_BEFORE_V9 as Record<PlanId, Plan>;
+	}
+	const kept = Object.values(PLANS_BEFORE_V9).map((plan): [string, Plan] => [
+		plan.id,
+		{ ...plan, highlight: false, sellable: false, successorPlanId: undefined },
+	]);
+	return {
+		...(Object.fromEntries(kept) as Record<V5PlanId, Plan>),
+		...V9_PLANS,
+	};
+}
+
+export const PLANS: Record<PlanId, Plan> = plansWith(PLANS_V9_ON_SALE);
+
+/**
+ * Whether existing servers are told their plan is retired and offered its
+ * successor. A plan that is only closed to new servers is not.
+ */
+export function isRetiredPlan(
+	plan: Pick<Plan, "sellable" | "successorPlanId">
+): boolean {
+	return !plan.sellable && plan.successorPlanId !== undefined;
+}
+
+/**
+ * Whether servers on a plan can add extra memory and servers: every plan
+ * sold, and the shared-vCPU plans closed when the v9 plans went on sale
+ * (their servers keep add-ons). Not the dedicated plans closed in v5.
+ */
+export function planTakesAddons(
+	plan: Pick<Plan, "dedicatedCpu" | "sellable" | "successorPlanId">
+): boolean {
+	return plan.sellable || !(plan.dedicatedCpu || isRetiredPlan(plan));
+}
 
 /**
  * Every plan, cheapest first (v3 U1; ties keep the cheaper hourly price

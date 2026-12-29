@@ -1,3 +1,5 @@
+import { PLANS_V9_ON_SALE } from "./plans-v9-switch";
+
 /**
  * Client capabilities (v5): gate values older clients would reject.
  *
@@ -30,12 +32,25 @@ export const CLIENT_CAPABILITIES = [
 	 * `dtoForClient` (`./api`) and `locationVisibleToClient` (`./client-dto`).
 	 */
 	"regions-azure",
+	/** Parses the v9 plan ids (`small`, `medium-plus`, ...). */
+	"plans-v9",
 ] as const;
 export type ClientCapability = (typeof CLIENT_CAPABILITIES)[number];
 
-/** Every capability this build of the contract understands (what clients send). */
+/**
+ * What clients of this build send: every capability, `plans-v9` only once
+ * the v9 plans are on sale (this build does not parse their ids before).
+ */
+export function clientCapabilitiesWith(
+	v9OnSale: boolean
+): readonly ClientCapability[] {
+	return v9OnSale
+		? CLIENT_CAPABILITIES
+		: CLIENT_CAPABILITIES.filter((capability) => capability !== "plans-v9");
+}
+
 export const CURRENT_CLIENT_CAPABILITIES: readonly ClientCapability[] =
-	CLIENT_CAPABILITIES;
+	clientCapabilitiesWith(PLANS_V9_ON_SALE);
 
 /** `"plans-v5"` header / query value for {@link CURRENT_CLIENT_CAPABILITIES}. */
 export function formatClientCapabilities(

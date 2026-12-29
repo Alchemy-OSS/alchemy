@@ -1,5 +1,5 @@
 import type { GameId } from "@alchemy/shared/games";
-import type { Plan, PlanId } from "@alchemy/shared/plans";
+import { isRetiredPlan, type Plan, type PlanId } from "@alchemy/shared/plans";
 import { Chip, Surface } from "heroui-native";
 import { Text, View } from "react-native";
 
@@ -23,7 +23,7 @@ function PlanRow({
 	recommended: boolean;
 }) {
 	const price = planPriceLabel(plan, mode);
-	const retired = !plan.sellable;
+	const retired = isRetiredPlan(plan);
 	const badges = [
 		current ? "current plan" : null,
 		recommended ? "recommended" : null,

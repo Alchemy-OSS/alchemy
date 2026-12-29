@@ -58,11 +58,11 @@ import {
 	type MarginViolation,
 	MIN_MONTHLY_CAP_MARGIN,
 	MIN_SELLABLE_MARGIN,
-	marginReport,
 	snapshotZoneEconomics,
 	type ZoneEconomics,
 	zonePlans,
 } from "../packages/shared/src/economics";
+import { marginReport } from "../packages/shared/src/economics-report";
 import { locationPriceRatio } from "../packages/shared/src/hetzner-offers";
 import { HetznerPricingResponseSchema } from "../packages/shared/src/hetzner-pricing";
 import { zoneLocation } from "../packages/shared/src/location-prices";

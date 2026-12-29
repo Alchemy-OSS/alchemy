@@ -6,10 +6,12 @@ import { GameIdSchema } from "./games";
 import { planInLocation } from "./location-prices";
 import type { LocationId } from "./locations";
 import {
+	isFlatPricePlan,
+	PLAN_LIST,
 	type Plan,
+	planTakesAddons,
 	planZoneSlug,
 	priceZoneOf,
-	SELLABLE_PLAN_LIST,
 } from "./plans";
 
 /**
@@ -90,13 +92,22 @@ export function planAddonsMonthlyCents(
 }
 
 /**
- * The next sellable plan with more memory (null for the largest): the
- * plan extra memory must stay cheaper than.
+ * The next plan with more memory in the plan's own lineup, v9 or before
+ * (null for the largest): the plan extra memory must stay cheaper than.
  */
-export function nextLargerPlan(plan: Plan): Plan | null {
-	const larger = SELLABLE_PLAN_LIST.filter(
-		(candidate) => candidate.memoryMb > plan.memoryMb
-	).sort((a, b) => a.memoryMb - b.memoryMb);
+export function nextLargerPlan(
+	plan: Plan,
+	plans: readonly Plan[] = PLAN_LIST
+): Plan | null {
+	const flat = isFlatPricePlan(plan.id);
+	const larger = plans
+		.filter(
+			(candidate) =>
+				candidate.memoryMb > plan.memoryMb &&
+				isFlatPricePlan(candidate.id) === flat &&
+				planTakesAddons(candidate)
+		)
+		.sort((a, b) => a.memoryMb - b.memoryMb);
 	return larger[0] ?? null;
 }
 
@@ -104,11 +115,18 @@ export function nextLargerPlan(plan: Plan): Plan | null {
  * Most GB of extra memory a plan can take in a location: the most at
  * which the plan plus its extra memory still costs less, and has less
  * memory, than the next larger plan (a bigger plan stays the better
- * deal). 0 for a retired plan and for the largest plan (no larger shared
- * machine to move to).
+ * deal). 0 for a retired plan, for the largest plan (no larger shared
+ * machine to move to) and for the v9 plans (their hosts have fixed sizes).
  */
-export function extraMemoryMaxGb(plan: Plan, location: LocationId): number {
-	const next = plan.sellable ? nextLargerPlan(plan) : null;
+export function extraMemoryMaxGb(
+	plan: Plan,
+	location: LocationId,
+	plans: readonly Plan[] = PLAN_LIST
+): number {
+	const next =
+		planTakesAddons(plan) && !isFlatPricePlan(plan.id)
+			? nextLargerPlan(plan, plans)
+			: null;
 	if (!next) {
 		return 0;
 	}
@@ -246,7 +264,7 @@ export function planAddonsRefusal(
 	if (!(addsMemory || addsServers)) {
 		return null;
 	}
-	if (!plan.sellable) {
+	if (!planTakesAddons(plan)) {
 		return {
 			code: "plan_addon_retired_plan",
 			message: `The ${plan.name} plan is no longer sold: move to a current plan to add more`,

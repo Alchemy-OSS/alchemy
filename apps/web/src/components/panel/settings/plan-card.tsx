@@ -2,7 +2,12 @@
 
 import type { GameServerDto } from "@alchemy/shared/api";
 import { cpuLabel } from "@alchemy/shared/cpu-label";
-import { getPlan, type Plan, SELLABLE_PLAN_LIST } from "@alchemy/shared/plans";
+import {
+	getPlan,
+	isRetiredPlan,
+	type Plan,
+	SELLABLE_PLAN_LIST,
+} from "@alchemy/shared/plans";
 import { salePausedMessage } from "@alchemy/shared/sale-pauses";
 import {
 	Alert,
@@ -173,7 +178,7 @@ function PlanChoice({
 				<span className="font-medium text-sm">{plan.name}</span>
 				{current ? (
 					<Badge variant="secondary">
-						{plan.sellable ? "Current" : "Current · retired"}
+						{isRetiredPlan(plan) ? "Current · retired" : "Current"}
 					</Badge>
 				) : null}
 			</span>
@@ -345,7 +350,7 @@ function PlanChangeCard() {
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="grid gap-4 py-4">
-				{plan.sellable || server.trial ? null : (
+				{!isRetiredPlan(plan) || server.trial ? null : (
 					<Alert role="status">
 						<Archive />
 						<AlertTitle>

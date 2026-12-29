@@ -26,12 +26,12 @@ import {
 	MIN_MONTHLY_CAP_MARGIN,
 	MIN_SELLABLE_MARGIN,
 	MIN_USAGE_RATE_MARKUP,
-	marginReport,
 	marginViolations,
 	planCosts,
 	planMargin,
 	staticIpMargin,
 } from "./economics";
+import { marginReport } from "./economics-report";
 import { GAME_LIST, GAMES } from "./games";
 import {
 	costAssumptionsFromPricing,

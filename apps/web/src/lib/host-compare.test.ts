@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { V9_PLANS } from "@alchemy/shared/plans-v9";
 import {
 	alchemyMaths,
 	alchemyMonthly,
@@ -226,5 +227,32 @@ describe("at pricing v2", () => {
 		const { cents, place: at } = place(EMBER, 8192, 1);
 		expect(cents).toBe(581);
 		expect(at).toBe(3);
+	});
+});
+
+/** The table takes the plan on sale with each size, so v9 needs no edit here. */
+describe("with plans v9 on sale", () => {
+	test("Small and Medium, always on, cost the least", () => {
+		const sizes = [
+			[V9_PLANS.small, 4096],
+			[V9_PLANS.medium, 8192],
+		] as const;
+		for (const [plan, size] of sizes) {
+			expect(plan.memoryMb).toBe(size);
+			const month = alchemyMonthly(
+				{
+					asleepHourlyCents: plan.priceHibernatedHourlyCents,
+					hourlyCents: plan.priceHourlyCents,
+					monthlyCents: plan.priceMonthlyCents,
+				},
+				24,
+				HOURS,
+				MINIMUM,
+				false
+			);
+			const rows = compareRows(month, size, 24, HOURS);
+			expect(rows[0]?.isAlchemy).toBe(true);
+			expect(rows[0]?.cents).toBe(plan.priceMonthlyCents);
+		}
 	});
 });

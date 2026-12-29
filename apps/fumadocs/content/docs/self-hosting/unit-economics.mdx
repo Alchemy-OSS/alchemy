@@ -356,6 +356,36 @@ When it fails, raise the price in `plans.ts`, or stop selling the plan
 published the raised price by then (it is live once Polar has it, see above). Never
 lower the gate to make it pass.
 
+## Plans v9
+
+The next lineup is in the code but not on sale: `PLANS_V9_ON_SALE` in
+`packages/shared/src/plans-v9-switch.ts` is `false`. While it is, nothing about it
+shows in the catalog, the API or the apps. Set it to `true` to sell these plans in
+place of today's. Each has one price in every region, so it needs one monthly Polar
+product, mapped in `POLAR_PRODUCTS` under its slug:
+
+| Plan | Slug | Price a month | Sold in |
+| --- | --- | --- | --- |
+| Small | `small` | $9.99 | Every region |
+| Medium | `medium` | $19.99 | Every region |
+| Medium Plus | `medium-plus` | $27.99 | Every region |
+| Large | `large` | $49.99 | Every region |
+| Extra Large | `extra-large` | $59.99 | Europe |
+
+Before you turn it on:
+
+- Create the five products, with tax-exclusive prices, and use `BILLING_MODE=subscription`.
+- Set up the paid hosts (`PAID_HETZNER_*` and `PAID_OVH_*`, see
+  [Configuration](/docs/self-hosting/configuration)). These plans run only there;
+  without a paid host in stock they show as sold out at checkout.
+- Release the native app and the extension with the new plans. Older versions do not
+  know their ids and show no plan to buy.
+
+Servers on today's plans keep their plan, price and add-ons. They cannot move to one
+of the new plans, which run on other machines. Do not turn the switch off again once
+a server is on a new plan. The price floors of these plans are checked by
+`packages/shared/src/plan-floors.test.ts`.
+
 ## Azure costs
 
 With `SERVER_CLOUD=azure` customer servers run on Azure, so the same script also

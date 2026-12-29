@@ -7,6 +7,7 @@ import {
 	zoneClosedReason,
 } from "@alchemy/shared/open-locations";
 import {
+	isFlatPricePlan,
 	type Plan,
 	PRICE_ZONES,
 	SELLABLE_PLAN_LIST,
@@ -42,15 +43,22 @@ export function sellingAzureRegions(
  * The sellable plans a price zone outside Europe sells. With
  * `SERVER_CLOUD=azure` those zones hold only Azure regions, so a plan
  * without an Azure size (Extra Large) is never sold there and needs no
- * zone product or meter; it must not keep the whole zone closed.
+ * zone product or meter; it must not keep the whole zone closed. A plan
+ * with one price everywhere (plans v9) runs on its own hosts: it counts
+ * when it is sold outside Europe at all.
  */
 export function zonePlansOf(
-	config: Pick<OpenLocationsConfig, "serverCloud">
+	config: Pick<OpenLocationsConfig, "serverCloud">,
+	plans: readonly Plan[] = SELLABLE_PLAN_LIST
 ): Plan[] {
-	if (config.serverCloud !== "azure") {
-		return SELLABLE_PLAN_LIST;
-	}
-	return SELLABLE_PLAN_LIST.filter((plan) => azurePlanSize(plan) !== null);
+	return plans.filter((plan) => {
+		if (isFlatPricePlan(plan.id)) {
+			return plan.locations.some(
+				(location) => !PRICE_ZONES.eu.locations.includes(location)
+			);
+		}
+		return config.serverCloud !== "azure" || azurePlanSize(plan) !== null;
+	});
 }
 
 /**

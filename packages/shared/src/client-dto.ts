@@ -5,6 +5,8 @@ import {
 	isAzureLocation,
 	type LocationId,
 	legacyPlanId,
+	type PlanId,
+	v5PlanId,
 } from "./plans";
 
 /*
@@ -50,18 +52,26 @@ export function membersForClient(
 	return access === dto.access ? dto : { ...dto, access };
 }
 
+/** The closest plan id a client with `capabilities` parses. */
+export function planIdForClient(
+	id: PlanId,
+	capabilities: ReadonlySet<ClientCapability>
+): PlanId {
+	if (!capabilities.has("plans-v5")) {
+		return legacyPlanId(id);
+	}
+	return capabilities.has("plans-v9") ? id : v5PlanId(id);
+}
+
 export function planIdsForClient(
 	dto: GameServerDto,
 	capabilities: ReadonlySet<ClientCapability>
 ): GameServerDto {
-	if (capabilities.has("plans-v5")) {
-		return dto;
-	}
-	const planId = legacyPlanId(dto.planId);
+	const planId = planIdForClient(dto.planId, capabilities);
 	const pendingPlanId =
 		dto.pendingPlanId === null || dto.pendingPlanId === undefined
 			? dto.pendingPlanId
-			: legacyPlanId(dto.pendingPlanId);
+			: planIdForClient(dto.pendingPlanId, capabilities);
 	if (planId === dto.planId && pendingPlanId === dto.pendingPlanId) {
 		return dto;
 	}

@@ -31,6 +31,7 @@ import {
 	extraServerProductSlug,
 } from "../packages/shared/src/plan-addons";
 import {
+	isFlatPricePlan,
 	PRICE_ZONE_LIST,
 	SELLABLE_PLAN_LIST,
 } from "../packages/shared/src/plans";
@@ -58,7 +59,10 @@ export function planAddonProductSpecs(): AddonProductSpec[] {
 			slug: EXTRA_MEMORY_PRODUCT_SLUG,
 		},
 		...SELLABLE_PLAN_LIST.flatMap((plan) =>
-			PRICE_ZONE_LIST.map((zone) => {
+			// A plan with one price everywhere has one product.
+			PRICE_ZONE_LIST.filter(
+				(zone) => zone.id === "eu" || !isFlatPricePlan(plan.id)
+			).map((zone) => {
 				const location = zoneLocation(zone);
 				return {
 					key: `plan-addon:extra-server:${plan.id}:${zone.id}`,

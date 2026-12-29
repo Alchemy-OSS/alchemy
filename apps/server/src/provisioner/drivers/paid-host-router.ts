@@ -1,6 +1,7 @@
 import type { GameServerHetzner } from "@alchemy/db/models/game-server.model";
 import type { GameServerHost } from "@alchemy/db/models/game-server-host";
 import type { PaidHostProvider } from "@alchemy/shared/paid-hosts";
+import { isV9PlanId } from "@alchemy/shared/plan-ids";
 
 import { hetznerErrorCode } from "../../nodes/hetzner-nodes";
 import type { PaidHostPlacer } from "../../services/paid-host-placement";
@@ -35,13 +36,14 @@ const pinned = (server: Pick<DriverServer, "billing">): boolean =>
 
 /**
  * A paid host with nothing created or ordered on it yet (no server, no
- * Volume, no OVH cart): the first deploy may still pick another host.
+ * Volume, no OVH cart): the first deploy may still pick another host. So
+ * may a v9 plan's server without one: it runs nowhere else.
  * Never a Flex server.
  */
 const movable = (
-	server: Pick<DriverServer, "billing" | "hetzner" | "host">
+	server: Pick<DriverServer, "billing" | "hetzner" | "host" | "planId">
 ): boolean =>
-	Boolean(server.host) &&
+	(Boolean(server.host) || isV9PlanId(server.planId)) &&
 	!pinned(server) &&
 	!(server.hetzner?.serverId || server.hetzner?.volumeId) &&
 	!server.host?.ovhVps?.cartId;
@@ -170,6 +172,9 @@ export class PaidHostRoutedDriver implements ProvisionDriver {
 		if (pinned(ctx.server) && ctx.action !== "destroy") {
 			throw new Error("A Flex server runs only on its paid host");
 		}
+		if (isV9PlanId(ctx.server.planId) && ctx.action !== "destroy") {
+			throw new Error("No host has room for this plan right now");
+		}
 		return await this.platform.run(ctx);
 	}
 
@@ -202,10 +207,13 @@ export class PaidHostRoutedDriver implements ProvisionDriver {
 		) {
 			return;
 		}
+		const noHost = isV9PlanId(ctx.server.planId)
+			? "No paid host has this plan in stock now."
+			: "No paid host has this plan in stock now: it runs on the platform's cloud.";
 		ctx.log(
 			next
 				? `Placed on ${next.provider} in ${next.location} (in stock now).`
-				: "No paid host has this plan in stock now: it runs on the platform's cloud."
+				: noHost
 		);
 		await ctx.updateServer({ host: next });
 	}

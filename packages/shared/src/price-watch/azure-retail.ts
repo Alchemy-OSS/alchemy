@@ -4,13 +4,13 @@ import type { AzureVmHourlyPrices } from "../azure-costs";
 import { zoneAzureRegions } from "../azure-costs";
 import { azurePlanSize } from "../azure-sizes";
 import type { AzureLocationId } from "../locations";
-import { PRICE_ZONE_LIST, SELLABLE_PLAN_LIST } from "../plans";
+import { isRetiredPlan, PLAN_LIST, PRICE_ZONE_LIST } from "../plans";
 
 /**
  * The Azure VM prices the price watch reads: the public Azure Retail
  * Prices API (no credentials,
  * https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices).
- * One request asks for every size a sellable plan runs on
+ * One request asks for every size a plan that is not retired runs on
  * (`AZURE_PLAN_SIZES`) in every Azure region of a price zone; the answer
  * holds Linux, Windows, Spot, Low Priority and Cloud Services meters, of
  * which only the Linux pay-as-you-go (`Consumption`) hourly price is kept.
@@ -21,11 +21,11 @@ export const AZURE_RETAIL_PRICES_URL =
 /** The only host a `NextPageLink` is followed to. */
 export const AZURE_RETAIL_PRICES_HOST = "prices.azure.com";
 
-/** The Azure sizes sellable plans run on, sorted. */
+/** The Azure sizes the plans run on (retired plans left out), sorted. */
 export function azureWatchedSizes(): string[] {
-	const sizes = SELLABLE_PLAN_LIST.map(azurePlanSize).filter(
-		(size): size is string => size !== null
-	);
+	const sizes = PLAN_LIST.filter((plan) => !isRetiredPlan(plan))
+		.map(azurePlanSize)
+		.filter((size): size is string => size !== null);
 	return [...new Set(sizes)].sort();
 }
 

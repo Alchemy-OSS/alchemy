@@ -21,6 +21,7 @@ import {
 	PLAN_LIST,
 	type Plan,
 	planSupportsGame,
+	v5PlanId,
 } from "@alchemy/shared/plans";
 import { currentPriceBook, type PriceBook } from "@alchemy/shared/price-book";
 import {
@@ -239,7 +240,13 @@ export function createCatalogRoutes(deps: AppDeps) {
 				const capabilities = currentClientCapabilities();
 				// More games: clients without `games-v8` parse game ids strictly, so
 				// they get neither the newer games nor their ids in `supportedGames`.
-				const games = gamesForClient(catalog.games, capabilities);
+				// Plans v9: clients without `plans-v9` get the plan id they know.
+				const games = gamesForClient(catalog.games, capabilities).map(
+					(game) =>
+						capabilities.has("plans-v9")
+							? game
+							: { ...game, recommendedPlan: v5PlanId(game.recommendedPlan) }
+				);
 				const gameIds = new Set<string>(games.map((game) => game.id));
 				const seen = (location: LocationId) =>
 					locationVisibleToClient(location, capabilities);
