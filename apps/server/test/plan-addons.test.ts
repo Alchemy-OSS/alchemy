@@ -393,6 +393,25 @@ describe("PlanAddonsService", () => {
 		expect(paused.paid.calls).toEqual([]);
 	});
 
+	it("sells no extra server while starts are paused, asleep or not", async () => {
+		for (const status of ["active", "hibernated"]) {
+			const paused = setup({ startsPaused: true });
+			const error = await paused.service
+				.apply(
+					fakeServer({ status }),
+					{
+						acceptedDueNowCents: SERVER_CENTS,
+						extraMemoryGb: 0,
+						extraServers: 1,
+					},
+					CALLER
+				)
+				.catch((e: unknown) => e);
+			expect((error as ApiHttpError).code).toBe("starts_paused");
+			expect(paused.paid.calls).toEqual([]);
+		}
+	});
+
 	it("deletes exactly the extra servers a lower count names", async () => {
 		const rows = [
 			{ id: "a", name: "A", status: "active" },

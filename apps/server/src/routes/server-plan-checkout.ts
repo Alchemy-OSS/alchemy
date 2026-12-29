@@ -10,6 +10,7 @@ import {
 import { recordUpgradeCheckout } from "../billing/trial-upgrade-checkouts";
 import { badRequest, conflict } from "../lib/errors";
 import { tryWithLease } from "../lib/server-action-lock";
+import { assertStartsAllowed } from "../lib/starts-paused";
 import { assertCanSell, capacityUnavailable } from "../services/server-rules";
 import type { AppDeps } from "../types";
 
@@ -60,6 +61,8 @@ export async function startTrialUpgradeCheckout(
 	planId: string,
 	user: { email: string; id: string; name: string }
 ): Promise<{ id: string; url: string }> {
+	// Starts paused: no trial, asleep or not, is sold a plan it cannot start on.
+	assertStartsAllowed(deps.config);
 	const target = getPlan(planId);
 	const game = getGame(server.gameId);
 	if (!(target && game && planSupportsGame(target, game))) {

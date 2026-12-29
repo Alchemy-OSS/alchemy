@@ -105,6 +105,20 @@ describe("trial-upgrade checkouts (#89 L1)", () => {
 		]);
 	});
 
+	itMongo("starts paused: no checkout, even for a trial asleep", async () => {
+		const { server, t } = await trialWithTwoCheckouts();
+		const owner = await createUser("paused");
+		const deps = {
+			...t.deps,
+			config: { ...t.deps.config, startsPaused: true },
+		};
+		await expect(
+			startTrialUpgradeCheckout(deps, server, "ember", owner)
+		).rejects.toMatchObject({ code: "starts_paused", status: 503 });
+		expect(polar.checkouts).toBe(2);
+		expect((await fresh(server)).billing.checkoutId).toBe("chk_2");
+	});
+
 	itMongo("paying the first tab upgrades to the plan it paid", async () => {
 		const { server, t } = await trialWithTwoCheckouts();
 		const handlers = t.deps.billing.webhookHandlers();

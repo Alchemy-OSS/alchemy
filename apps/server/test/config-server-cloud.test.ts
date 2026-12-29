@@ -16,7 +16,7 @@ describe("SERVER_CLOUD", () => {
 		).toBe("azure");
 	});
 
-	test("azure needs the AZURE_* block and the azure or local driver", () => {
+	test("azure needs the AZURE_* block and the azure, local or none driver", () => {
 		const ok = {
 			azure,
 			provisionerDriver: "local",
@@ -25,6 +25,10 @@ describe("SERVER_CLOUD", () => {
 		expect(() => assertServerCloud(ok)).not.toThrow();
 		expect(() =>
 			assertServerCloud({ ...ok, provisionerDriver: "azure" })
+		).not.toThrow();
+		// Sells nothing (it boots only with starts paused).
+		expect(() =>
+			assertServerCloud({ ...ok, provisionerDriver: "none" })
 		).not.toThrow();
 		expect(() => assertServerCloud({ ...ok, azure: null })).toThrow(
 			"AZURE_* variables"

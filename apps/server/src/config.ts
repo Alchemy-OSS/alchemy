@@ -37,9 +37,14 @@ import { blank, splitList, truthy } from "./config-values";
 import type { CoercedEnvSchema } from "./env";
 import { loadServerBrand } from "./lib/brand";
 import type { PlatformSecret } from "./lib/secret-box";
-import { assertProductionConfig } from "./production-guard";
+import { assertNoneDriver, assertProductionConfig } from "./production-guard";
 
-export type ProvisionerDriverName = "local" | "alchemy" | "azure" | "ovh";
+export type ProvisionerDriverName =
+	| "local"
+	| "alchemy"
+	| "azure"
+	| "ovh"
+	| "none";
 
 export interface AppConfig extends AiConfig, EmailConfig, NodeConfig {
 	/** v4 F4: operators (ADMIN_EMAILS, lower-cased); empty = no /admin. */
@@ -467,6 +472,7 @@ export function loadConfig(env: CoercedEnvSchema): AppConfig {
 		exactlyOne(env.ALLOW_UNBILLED_PRODUCTION),
 		(message) => process.stderr.write(`[config] WARNING ${message}\n`)
 	);
+	assertNoneDriver(config);
 	assertNodeConfig(config);
 	assertServerCloud(config);
 	if (config.provisionerDriver === "alchemy" && !config.hcloudToken) {

@@ -55,7 +55,7 @@ export interface ProvisionDriver {
 	 * outside Alchemy; null: unknown. Rejects when the provider has no answer.
 	 */
 	machineExists?: (server: DriverServer) => Promise<boolean | null>;
-	readonly name: "local" | "alchemy" | "azure" | "hetzner" | "ovh";
+	readonly name: "local" | "alchemy" | "azure" | "hetzner" | "ovh" | "none";
 	/**
 	 * v4: whether a network-scope job of a running server re-applies the
 	 * agent (and so needs a rotated token). False: network jobs never touch

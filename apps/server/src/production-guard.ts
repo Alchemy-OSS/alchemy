@@ -18,6 +18,32 @@ type ProductionGuardConfig = Pick<
 >;
 
 /**
+ * `PROVISIONER_DRIVER=none` has no cloud for customer servers, so it boots
+ * only while nothing can be sold or started: `SERVER_STARTS_PAUSED=1` and
+ * no free trials. Checked in every `NODE_ENV`, and never skipped by
+ * `ALLOW_UNBILLED_PRODUCTION`.
+ */
+export function assertNoneDriver(
+	config: Pick<AppConfig, "provisionerDriver" | "startsPaused" | "trialEnabled">
+): void {
+	if (config.provisionerDriver !== "none") {
+		return;
+	}
+	const problems: string[] = [];
+	if (!config.startsPaused) {
+		problems.push("SERVER_STARTS_PAUSED must be 1");
+	}
+	if (config.trialEnabled) {
+		problems.push("TRIAL_ENABLED must be 0");
+	}
+	if (problems.length > 0) {
+		throw new Error(
+			`Refusing to start with PROVISIONER_DRIVER="none": ${problems.join("; ")}. This driver cannot run customer servers, so none may be sold or started.`
+		);
+	}
+}
+
+/**
  * Why a production API would hand out servers without real payment: one
  * entry per variable. Empty outside production and when billing is live.
  */

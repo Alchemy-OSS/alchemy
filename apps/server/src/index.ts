@@ -24,6 +24,7 @@ import { AdminRoutedDriver } from "./provisioner/drivers/admin-router";
 import { AlchemyDriver } from "./provisioner/drivers/alchemy";
 import { AzureDriver } from "./provisioner/drivers/azure";
 import { LocalDriver } from "./provisioner/drivers/local";
+import { NoneDriver } from "./provisioner/drivers/none";
 import { OvhDriver } from "./provisioner/drivers/ovh";
 import { ovhGameDnsFor } from "./provisioner/drivers/ovh-game-dns";
 import type { ProvisionDriver } from "./provisioner/drivers/types";
@@ -139,8 +140,10 @@ function selectDriver(): ProvisionDriver {
 			startsPaused: config.startsPaused,
 		});
 	}
+	if (config.provisionerDriver === "none") {
+		return new NoneDriver({ dataRoot: config.localDataRoot });
+	}
 	return new LocalDriver({
-		// Local agents run from source: report the build the API compares against.
 		agentBuildId: () => config.agentBuildId,
 		controlPlaneUrl: config.publicApiUrl,
 		dataRoot: config.localDataRoot,
@@ -149,8 +152,7 @@ function selectDriver(): ProvisionDriver {
 		resolveWakerServerId: wakerFor,
 	});
 }
-// Paid servers placed on Hetzner Cloud (#115) or an OVH VPS (#116) run there; Flex ones (#117)
-// with DNS names that point at the zone's waker while they sleep (#49).
+// Paid servers run on their Hetzner Cloud (#115) or OVH VPS (#116) host; Flex (#117) with waker DNS (#49).
 const platformDriver = withPaidHosts(
 	selectDriver(),
 	deps.paidHosts,

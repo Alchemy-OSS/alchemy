@@ -12,6 +12,7 @@ import { PolarPlanAddonPayments } from "../billing/plan-addon-polar";
 
 import { conflict, notFound } from "../lib/errors";
 import { tryWithLease } from "../lib/server-action-lock";
+import { assertStartsAllowed } from "../lib/starts-paused";
 import { readJson } from "../lib/validate";
 import { serverFor } from "../services/access";
 import { assertConsent } from "../services/account-state";
@@ -132,6 +133,8 @@ export function createPlanAddonsRoutes(
 
 	app.post("/:id/plan-addons/servers", async (c) => {
 		const { user } = c.var;
+		// Starts paused: refused before a server that cannot start is created.
+		assertStartsAllowed(deps.config);
 		const { server } = await serverFor(c, "owner");
 		await assertConsent(user.id);
 		// Security review: no new server while the account owes an invoice.

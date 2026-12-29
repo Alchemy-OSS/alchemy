@@ -19,7 +19,7 @@ export function serverCloudOf(env: CoercedEnvSchema): ServerCloud {
 /**
  * `SERVER_CLOUD=azure` sells the Azure regions of the `AZURE_*` block, so
  * it needs that block, and a driver that runs customer servers there:
- * `azure`, or `local` (simulated servers).
+ * `azure`, or `local` (simulated servers). `none` runs none and sells none.
  */
 export function assertServerCloud(
 	config: Pick<AppConfig, "azure" | "provisionerDriver" | "serverCloud">
@@ -32,9 +32,9 @@ export function assertServerCloud(
 			"SERVER_CLOUD=azure needs the AZURE_* variables (its regions are AZURE_LOCATION and AZURE_REGIONS)"
 		);
 	}
-	if (!["azure", "local"].includes(config.provisionerDriver)) {
+	if (!["azure", "local", "none"].includes(config.provisionerDriver)) {
 		throw new Error(
-			`SERVER_CLOUD=azure needs PROVISIONER_DRIVER=azure (or local), not "${config.provisionerDriver}"`
+			`SERVER_CLOUD=azure needs PROVISIONER_DRIVER=azure (or local, or none), not "${config.provisionerDriver}"`
 		);
 	}
 }

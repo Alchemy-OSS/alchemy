@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { loadConfig } from "../src/config";
 import {
 	ALLOW_UNBILLED_PRODUCTION_ENV,
+	assertNoneDriver,
 	assertProductionConfig,
 	productionBillingProblems,
 } from "../src/production-guard";
@@ -182,6 +183,80 @@ describe("production billing guard", () => {
 			(message) => warnings.push(message)
 		);
 		expect(warnings).toEqual([]);
+	});
+});
+
+describe("PROVISIONER_DRIVER=none boots only with nothing for sale (#96)", () => {
+	const none = {
+		...liveEnv,
+		PROVISIONER_DRIVER: "none",
+		SERVER_STARTS_PAUSED: "1",
+	};
+
+	test("a production deploy with live billing and paused starts boots", () => {
+		const config = loadConfig(env(none));
+		expect(config.nodeEnv).toBe("production");
+		expect(config.provisionerDriver).toBe("none");
+		expect(config.startsPaused).toBe(true);
+	});
+
+	test("unpaused starts are refused, in every NODE_ENV", () => {
+		for (const NODE_ENV of ["production", "development", "test"]) {
+			for (const SERVER_STARTS_PAUSED of [undefined, "", "0", "true"]) {
+				const message = messageOf(() =>
+					loadConfig(env({ ...none, NODE_ENV, SERVER_STARTS_PAUSED }))
+				);
+				expect(message).toContain('PROVISIONER_DRIVER="none"');
+				expect(message).toContain("SERVER_STARTS_PAUSED must be 1");
+			}
+		}
+	});
+
+	test("free trials are refused", () => {
+		const message = messageOf(() =>
+			loadConfig(env({ ...none, TRIAL_ENABLED: "1" }))
+		);
+		expect(message).toContain("TRIAL_ENABLED must be 0");
+		expect(message).not.toContain("SERVER_STARTS_PAUSED must be 1");
+	});
+
+	test("the escape hatch of the billing checks does not open it", () => {
+		expect(() =>
+			loadConfig(
+				env({
+					...none,
+					[ALLOW_UNBILLED_PRODUCTION_ENV]: "1",
+					SERVER_STARTS_PAUSED: "0",
+				})
+			)
+		).toThrow("SERVER_STARTS_PAUSED must be 1");
+	});
+
+	test("the billing checks stay as they are", () => {
+		expect(() =>
+			loadConfig(env({ ...none, BILLING_MODE: "disabled" }))
+		).toThrow('BILLING_MODE="disabled"');
+		expect(() =>
+			loadConfig(env({ ...none, POLAR_WEBHOOK_SECRET: "" }))
+		).toThrow("POLAR_WEBHOOK_SECRET is not set");
+	});
+
+	test("the local driver stays refused in production, paused or not", () => {
+		expect(() =>
+			loadConfig(env({ ...none, PROVISIONER_DRIVER: "local" }))
+		).toThrow('PROVISIONER_DRIVER="local"');
+	});
+
+	test("other drivers do not need the pause", () => {
+		for (const provisionerDriver of ["alchemy", "azure", "local"] as const) {
+			expect(() =>
+				assertNoneDriver({
+					provisionerDriver,
+					startsPaused: false,
+					trialEnabled: true,
+				})
+			).not.toThrow();
+		}
 	});
 });
 

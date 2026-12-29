@@ -87,7 +87,9 @@ While it is on:
   maintenance": creating a server, power start and restart, wake (panel, API,
   public status page, wake-on-connect), reinstall, redeploy, a modpack install,
   and any change that restarts a running game (version, world, restore, plan,
-  Static IP, a settings change that needs a restart, "Update now").
+  Static IP, a settings change that needs a restart, "Update now"). Buying or
+  creating an extra server and the paid upgrade of a free trial are refused
+  the same way, so nobody pays for a server that cannot start.
 - Stop, kill, hibernate, delete, files, backups and backup downloads keep
   working, and running servers keep running. A change that needs no restart
   still applies, and a change to a stopped game applies at its next start.
@@ -150,6 +152,29 @@ To end the pause, unset the variable (or set `0`) and restart the API. On a
 Platform stack deploy the variable is `PLATFORM_API_ENV_SERVER_STARTS_PAUSED`
 (the stack forwards it only under that name): set it to `1` and deploy to
 pause, unset it and deploy again to end the pause.
+
+## Running without a provisioner
+
+Set `PROVISIONER_DRIVER=none` when the API has no cloud for customer servers
+yet, for example before you have chosen one. It lets the API run with
+`NODE_ENV=production`, where the `local` driver is refused.
+
+- The API boots only with `SERVER_STARTS_PAUSED=1` and `TRIAL_ENABLED=0`, in
+  every `NODE_ENV`. So every create, start and wake of a customer server
+  answers `503 starts_paused`, as in [Pausing starts](#pausing-starts), and the
+  driver itself starts nothing: a start job that still reaches it fails with an
+  error that names `PROVISIONER_DRIVER=none`. `ALLOW_UNBILLED_PRODUCTION` does
+  not skip this check, and the billing checks of a production API stay the same.
+- [Complimentary servers](/docs/self-hosting/configuration#complimentary-servers) run on their own
+  cloud and adopted servers on their own machine, so both keep working.
+- A customer server that the `local` driver ran before can be hibernated and
+  deleted; a delete removes its files from `LOCAL_DATA_ROOT`. If a server has
+  cloud resources of another driver, hibernate and delete fail with an error, so
+  no machine is forgotten: use the driver that created them.
+- `GET /health` reports `"provisioner": "none"` and `"startsPaused": true`.
+
+To open sales, set the driver of your cloud with its variables first, then unset
+`SERVER_STARTS_PAUSED`. Queued start jobs run at that boot.
 
 ## Pausing sign-ups
 

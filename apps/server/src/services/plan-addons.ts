@@ -29,7 +29,7 @@ import {
 	conflict,
 	serviceUnavailable,
 } from "../lib/errors";
-import type { StartsSwitch } from "../lib/starts-paused";
+import { assertStartsAllowed, type StartsSwitch } from "../lib/starts-paused";
 import type { JobQueue } from "../provisioner/queue";
 import { logActivity } from "./activity";
 import { type PlanAddonsBilling, quotePlanAddons } from "./plan-addons-quote";
@@ -371,6 +371,10 @@ export class PlanAddonsService {
 				"Buy extra memory and extra servers one at a time",
 				"plan_addon_one_checkout"
 			);
+		}
+		if (servers.afterQuantity > servers.beforeQuantity) {
+			// Starts paused: no extra server is sold that could not be created.
+			assertStartsAllowed(this.deps.startsPaused);
 		}
 		await this.assertCanChange(server, memory.kind !== "none");
 		const serverId = server._id.toString();

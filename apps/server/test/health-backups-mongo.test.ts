@@ -43,7 +43,7 @@ beforeEach(async () => {
 });
 
 async function ready(
-	provisionerDriver: "alchemy" | "local"
+	provisionerDriver: "alchemy" | "local" | "none"
 ): Promise<HealthReadyDto> {
 	const { app } = createTestApp({ config: { provisionerDriver } });
 	const response = await app.request("/health/ready");
@@ -63,6 +63,23 @@ describe("backup times in the readiness report", () => {
 		const after = await ready("local");
 		expect(after.state).toEqual({ inUse: false, kind: "local" });
 		expect(after.mongo.lastBackupAt).toBe(MONGO_AT);
+	});
+
+	itMongo("no provisioner (#96): /health says so, no state in use", async () => {
+		const { app } = createTestApp({
+			config: { provisionerDriver: "none", startsPaused: true },
+		});
+		const response = await app.request("/health");
+		expect(response.status).toBe(200);
+		expect(await response.json()).toMatchObject({
+			ok: true,
+			provisioner: "none",
+			startsPaused: true,
+		});
+		expect((await ready("none")).state).toEqual({
+			inUse: false,
+			kind: "local",
+		});
 	});
 
 	itMongo("alchemy driver: null until a state backup is recorded", async () => {

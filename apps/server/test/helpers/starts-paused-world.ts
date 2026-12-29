@@ -137,6 +137,13 @@ export const START_PATHS: StartPath[] = [
 			}),
 	},
 	{
+		agent: null,
+		name: "create an extra server (POST /plan-addons/servers)",
+		// Off: the request reaches validation (an empty body is a 400).
+		off: { status: 400 },
+		request: post("/plan-addons/servers", {}),
+	},
+	{
 		agent: "stopped",
 		name: "power start",
 		off: { rpc: ["power.start"], status: 200 },
