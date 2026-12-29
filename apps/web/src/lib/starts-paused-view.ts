@@ -16,14 +16,18 @@ const STARTING_ACTIONS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Whether starts are paused for this server. A complimentary server is
- * never paused (`startsSwitchFor` on the API), so it keeps its controls.
+ * Whether starts are paused for this server. A complimentary or adopted
+ * server is never paused (`startsSwitchFor` on the API), so it keeps its
+ * controls.
  */
 export function startsPausedFor(
 	features: { startsPaused?: boolean },
-	server?: { complimentary?: unknown } | null
+	server?: { adopted?: boolean; complimentary?: unknown } | null
 ): boolean {
-	return features.startsPaused === true && !server?.complimentary;
+	return (
+		features.startsPaused === true &&
+		!(server?.adopted || server?.complimentary)
+	);
 }
 
 /** `actions` without the ones that start a game while `paused`. */

@@ -9,7 +9,12 @@ import {
 } from "@alchemy/shared/api";
 import { GAMES } from "@alchemy/shared/games";
 
-import { createAdoptedServer, idOf, storedServer } from "./helpers/adopted";
+import {
+	adoptedAndOrdinary,
+	createAdoptedServer,
+	idOf,
+	storedServer,
+} from "./helpers/adopted";
 import { createTestApp, createUser } from "./helpers/app";
 import { FakeAgent } from "./helpers/fake-agent";
 import { registerMongoSuite } from "./helpers/mongo-suite";
@@ -115,6 +120,45 @@ describe("an operator controls an adopted server", () => {
 			const stored = await storedServer(server);
 			expect(stored.status).toBe("active");
 			expect(stored.desiredState).toBe("running");
+		});
+	}
+});
+
+describe("an adopted server while starts are paused", () => {
+	for (const [action, state] of [
+		["restart", "running"],
+		["start", "stopped"],
+	] as const) {
+		itMongo(`a ${action} works, an ordinary one's is refused`, async () => {
+			const t = createTestApp({ config: { startsPaused: true } });
+			const owner = await createUser("owner");
+			const { adopted, ordinary } = await adoptedAndOrdinary(owner.id, {
+				desiredState: state,
+				gameId: "tf2",
+				planId: GAMES.tf2.recommendedPlan,
+			});
+			const answers: number[] = [];
+			const sent: boolean[] = [];
+			for (const server of [adopted, ordinary]) {
+				const agent = new FakeAgent(t.deps.hub, idOf(server), {
+					handlers: { [`power.${action}`]: ok },
+				});
+				await agent.connect(state);
+				const response = await t.request(
+					owner,
+					"POST",
+					`/api/servers/${idOf(server)}/power`,
+					{ action },
+					CURRENT_CLIENT
+				);
+				answers.push(response.status);
+				sent.push(
+					agent.calls.some((call) => call.method === `power.${action}`)
+				);
+			}
+			expect(answers).toEqual([200, 503]);
+			expect(sent).toEqual([true, false]);
+			expect(await ProvisionJob.countDocuments()).toBe(0);
 		});
 	}
 });

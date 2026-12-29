@@ -11,7 +11,7 @@ import {
  * API refuses them); Stop stays, and the pause sentence shows instead.
  */
 describe("starts paused", () => {
-	test("the switch applies to platform servers, not complimentary ones", () => {
+	test("the switch applies to platform servers, not exempt ones", () => {
 		expect(startsPausedFor({ startsPaused: true })).toBe(true);
 		expect(
 			startsPausedFor({ startsPaused: true }, { complimentary: null })
@@ -19,6 +19,12 @@ describe("starts paused", () => {
 		expect(
 			startsPausedFor({ startsPaused: true }, { complimentary: { by: "a" } })
 		).toBe(false);
+		expect(startsPausedFor({ startsPaused: true }, { adopted: true })).toBe(
+			false
+		);
+		expect(startsPausedFor({ startsPaused: true }, { adopted: false })).toBe(
+			true
+		);
 		expect(startsPausedFor({ startsPaused: false })).toBe(false);
 		expect(startsPausedFor({})).toBe(false);
 	});

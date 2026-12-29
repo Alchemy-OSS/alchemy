@@ -95,6 +95,8 @@ While it is on:
   them once the switch is off. A server that is paid for during the pause, or
   whose suspension is lifted, waits in the queue with the pause text as its
   status message. Fleet rollout batches wait too.
+- Adopted and complimentary servers are exempt: they keep Start and Restart in
+  the panel and the API, and their agents are not told to pause.
 - Schedules skip the steps that would start a game (power start or restart,
   wake) and log the pause text; other steps run as always.
 - Clients learn the state from `features.startsPaused` of `GET /api/catalog`
