@@ -91,6 +91,10 @@ export function assertCheckoutReplaceable(server: PartnerSold): void {
 	}
 }
 
+/** Why the plan of a server that was sold to an outside customer stays. */
+export const PARTNER_PLAN_FIXED =
+	"This server was sold to a customer, who pays for its plan, so the plan cannot be changed";
+
 /** Refuse a change that would alter what the outside customer pays for. */
 export function assertNotPartnerSold(
 	server: PartnerSold,

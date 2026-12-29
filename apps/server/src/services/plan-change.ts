@@ -21,6 +21,10 @@ import {
 	serverExtraStorageGb,
 } from "../addons/extra-storage";
 import { assertOwnerPaid } from "../billing/account-unpaid";
+import {
+	assertNotPartnerSold,
+	PARTNER_PLAN_FIXED,
+} from "../billing/partner-checkout";
 import { assertNotAdopted, outsideBilling } from "../lib/adopted";
 import { ApiHttpError, badRequest, conflict } from "../lib/errors";
 import { takesConsoleCommands } from "../lib/game-rules";
@@ -288,6 +292,7 @@ async function applyPlanChange(
 	options: PlanChangeOptions
 ): Promise<PlanChangeResult> {
 	assertNotAdopted(server, "change plans");
+	assertNotPartnerSold(server, PARTNER_PLAN_FIXED);
 	const serverId = server._id.toString();
 	if (
 		server.desiredState === "deleted" ||
