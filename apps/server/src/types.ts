@@ -25,6 +25,7 @@ import type { AdminServerWiring } from "./services/admin-server-wiring";
 import type { ApiKeyService } from "./services/api-keys";
 import type { CapacityGauge } from "./services/capacity-gauge";
 import type { DomainService } from "./services/domains";
+import type { FastDlService } from "./services/fastdl/service";
 import type { FleetService } from "./services/fleet";
 import type { ImageRegistryReader } from "./services/image-registry";
 import type { MetricsService } from "./services/metrics";
@@ -92,6 +93,8 @@ export interface AppDeps {
 	domains: DomainService;
 	/** Invitation emails; null without an email key (USESEND_API_KEY or RESEND_API_KEY) and EMAIL_FROM. */
 	email: EmailTransport | null;
+	/** FastDL of Source games (issue #81). */
+	fastDl?: FastDlService | null;
 	/** v4 F4: fleet view and rollouts. */
 	fleet: FleetService;
 	/** Flex plans (#117): hourly credit billing; absent in unit tests that skip it. */

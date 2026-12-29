@@ -18,7 +18,7 @@ FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f5
 COPY --from=oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b /usr/local/bin/bun /usr/local/bin/bun
 # Fixed uid/gid so the data volume and secrets can be owned by it.
 RUN addgroup -g 10001 -S alchemy && adduser -u 10001 -S -G alchemy -h /home/alchemy -s /sbin/nologin alchemy \
- && apk add --no-cache git openssh-client tini \
+ && apk add --no-cache bzip2 git openssh-client tini \
  && mkdir -p /app /data/home /data/tmp /data/local && chown -R alchemy:alchemy /app /data
 USER alchemy
 WORKDIR /app

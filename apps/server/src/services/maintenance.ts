@@ -133,6 +133,7 @@ export class MaintenanceLoop {
 			| "capacity"
 			| "config"
 			| "email"
+			| "fastDl"
 			| "hub"
 			| "offsite"
 			| "queue"
@@ -208,6 +209,8 @@ export class MaintenanceLoop {
 			["waitlist retention", () => purgeNotifiedWaitlist()],
 			// v6 L8: IPs and user agents of activity older than 90 days (daily).
 			["activity IP retention", () => sweepActivityOriginsDaily()],
+			// #81: queues the copies (and removals) of FastDL; they run on their own.
+			["FastDL", () => deps.fastDl?.tick() ?? Promise.resolve(0)],
 			// v7 L14: caches of servers nobody watched for 30 minutes.
 			["bus idle sweep", () => Promise.resolve(deps.bus.sweepIdle())],
 		];

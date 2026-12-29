@@ -18,6 +18,8 @@ export type PublicFilesS3Config = BackupS3Config;
 /** Lifetime of the signed URLs the driver makes for its own requests. */
 const SIGNED_URL_SECONDS = 300;
 const REQUEST_TIMEOUT_MS = 60_000;
+/** An upload gets a second per MiB on top. */
+const UPLOAD_BYTES_PER_MS = 1024;
 /** Pages of 1000 keys read per listing before giving up. */
 const MAX_LIST_PAGES = 50;
 
@@ -101,7 +103,9 @@ class S3PublicFileStore implements PublicFileStore {
 				"content-type": "application/octet-stream",
 			},
 			method: "PUT",
-			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+			signal: AbortSignal.timeout(
+				REQUEST_TIMEOUT_MS + Math.ceil(body.size / UPLOAD_BYTES_PER_MS)
+			),
 		});
 		if (!response.ok) {
 			await response.body?.cancel();
@@ -110,17 +114,34 @@ class S3PublicFileStore implements PublicFileStore {
 		await response.body?.cancel();
 	}
 
+	/** GET with a time limit on the answer, not on the body: a player's download may be slow. */
+	private async open(
+		url: string,
+		headers: Record<string, string>
+	): Promise<Response> {
+		const controller = new AbortController();
+		const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+		try {
+			return await this.fetchImpl(url, {
+				headers,
+				method: "GET",
+				signal: controller.signal,
+			});
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
 	async get(path: string, range?: ByteRange): Promise<PublicFileBody | null> {
 		const url = await this.client.presign(
 			"GET",
 			this.key(path),
 			SIGNED_URL_SECONDS
 		);
-		const response = await this.fetchImpl(url, {
-			headers: range ? { range: `bytes=${range.start}-${range.end}` } : {},
-			method: "GET",
-			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-		});
+		const response = await this.open(
+			url,
+			range ? { range: `bytes=${range.start}-${range.end}` } : {}
+		);
 		if (response.status === 404) {
 			await response.body?.cancel();
 			return null;

@@ -1,3 +1,5 @@
+import { join } from "node:path";
+
 import { assertOwnerPaid } from "./billing/account-unpaid";
 import { createHetznerReader } from "./lib/hetzner-api";
 import { HetznerAvailability } from "./lib/hetzner-availability";
@@ -10,11 +12,13 @@ import {
 } from "./services/backup-storage-store";
 import { CapacityGauge } from "./services/capacity-gauge";
 import { type DomainResolver, DomainService } from "./services/domains";
+import { FastDlService } from "./services/fastdl/service";
 import { FleetService } from "./services/fleet";
 import { MetricsService } from "./services/metrics";
 import { ModpackService } from "./services/modpacks";
 import { OffsiteBackupService } from "./services/offsite-backups";
 import { PluginSources } from "./services/plugin-sources";
+import { createPublicFileDriver } from "./services/public-files/config";
 import { SftpService } from "./services/sftp";
 import { SourceModUpstream } from "./services/source-mods";
 import { TrialService } from "./services/trial";
@@ -32,6 +36,7 @@ export type FeatureServices = Pick<
 	| "capacity"
 	| "hetzner"
 	| "domains"
+	| "fastDl"
 	| "fleet"
 	| "metrics"
 	| "modpacks"
@@ -185,6 +190,20 @@ export function createFeatureServices(
 			dnsZone: config.dnsZone,
 			resolver: options.resolver,
 			store,
+		}),
+		fastDl: new FastDlService({
+			// A production API without a bucket has no lasting public place for files.
+			driver:
+				config.publicFiles || config.nodeEnv !== "production"
+					? createPublicFileDriver({
+							fetchImpl: options.s3Fetch,
+							localDataRoot: config.localDataRoot,
+							s3: config.publicFiles ?? null,
+						})
+					: null,
+			hub,
+			publicApiUrl: config.publicApiUrl,
+			tempRoot: join(config.localDataRoot, "fastdl-tmp"),
 		}),
 		fleet: new FleetService({ config, queue }),
 		hetzner: hetzner ? { budget: hetznerBudget, reader: hetzner } : null,

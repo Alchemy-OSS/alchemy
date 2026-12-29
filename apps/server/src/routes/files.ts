@@ -81,7 +81,11 @@ export function createFileRoutes(deps: AppDeps) {
 		type: string,
 		message: string,
 		metadata?: Record<string, unknown>
-	) => logActivity({ message, metadata, serverId, type, userId });
+	) => {
+		// Every change of a file is reported here, so FastDL copies it too.
+		deps.fastDl?.filesChanged(serverId);
+		return logActivity({ message, metadata, serverId, type, userId });
+	};
 
 	app.get("/:id/files", async (c) => {
 		const { serverId } = await readable(c);

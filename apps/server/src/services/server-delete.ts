@@ -23,6 +23,7 @@ import { createLogger, errorMessage } from "../lib/logger";
 import type { AppDeps } from "../types";
 import { accountEvent } from "./account-events";
 import { logActivity } from "./activity";
+import { endFastDl } from "./fastdl/service";
 
 const log = createLogger("server-delete");
 
@@ -108,9 +109,9 @@ export async function meterBeforeDelete(
 	}
 }
 
-/** Remove members, invites, schedules, mod records, notification channels and crash incidents of a deleted server. */
+/** Remove members, invites, schedules, mod records, notification channels, crash incidents and public files of a deleted server. */
 export async function removeCollaboration(
-	deps: Pick<AppDeps, "bus">,
+	deps: Pick<AppDeps, "bus" | "fastDl">,
 	serverId: string
 ): Promise<void> {
 	const id = toObjectId(serverId);
@@ -128,6 +129,8 @@ export async function removeCollaboration(
 		CrashIncident.deleteMany({ serverId: id }).exec(),
 		// Databases add-on: the engines and their data go with the VM and volume.
 		ServerDatabase.deleteMany({ serverId: id }).exec(),
+		// #81: the address answers 404 from here on; a run removes the files.
+		endFastDl(serverId),
 		NotificationOutbox.updateMany(
 			{ serverId: id, status: "pending" },
 			{ $set: { lastError: "The server was deleted", status: "failed" } }
@@ -138,6 +141,7 @@ export async function removeCollaboration(
 			{ $set: { trialServerId: null } }
 		).exec(),
 	]);
+	deps.fastDl?.request(serverId);
 	for (const member of members) {
 		deps.bus.publishAccess(serverId, member.userId, null);
 	}

@@ -30,6 +30,7 @@ import "./models/backup-storage.model";
 import "./models/client-error.model";
 import "./models/credit-auto-top-up.model";
 import "./models/credit-wallet.model";
+import "./models/fast-dl.model";
 import "./models/fleet-rollout.model";
 // General nodes (Ryu nodes through the internal node API).
 import "./models/node.model";

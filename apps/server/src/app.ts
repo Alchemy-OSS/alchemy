@@ -43,7 +43,6 @@ import { polarWebhookOnce } from "./lib/webhook-once";
 import { countHttpRequest } from "./observability/counters";
 import { createAccountRoutes } from "./routes/account";
 import { createAdminRoutes, createInternalAdminRoutes } from "./routes/admin";
-import { createAgentBundleRoutes } from "./routes/agent-bundle";
 import { createAiRoutes } from "./routes/ai";
 import { createBackupExcludeRoutes } from "./routes/backup-exclude";
 import { createBackupStorageRoutes } from "./routes/backup-storage";
@@ -70,6 +69,7 @@ import { createPlatformRoutes } from "./routes/platform";
 import { createPlayerRoutes } from "./routes/players";
 import { createPrioritySupportRoutes } from "./routes/priority-support";
 import { createPublicRoutes } from "./routes/public";
+import { createPublicDownloadRoutes } from "./routes/public-downloads";
 import { createScheduleRoutes } from "./routes/schedules";
 import { createServerNetworkRoutes } from "./routes/server-network";
 import { createServerRoutes } from "./routes/servers";
@@ -243,7 +243,7 @@ export function createApp(deps: AppDeps) {
 	app.route("/", createInternalAdminRoutes(deps));
 	// Ryu's compute nodes (NODE_API_KEYS and a node provider; not mounted without them).
 	app.route("/", createInternalNodeRoutes(deps));
-	app.route("/", createAgentBundleRoutes(deps));
+	app.route("/", createPublicDownloadRoutes(deps));
 
 	// Speed: Server-Timing and gzip for JSON on the panel and public API
 	// (the agent tunnel, waker API and probes above stay as they are).

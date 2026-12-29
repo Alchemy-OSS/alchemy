@@ -10,9 +10,10 @@ import { planStorageCentsPerGb } from "./addon-prices";
  * Features that stay hidden until they are finished: a catalog add-on
  * (released by its `status` in `./addon-catalog`), paying with credits
  * (released by `PAY_WITH_STATUS`), custom server images ({@link
- * CUSTOM_IMAGES_STATUS}), the plan add-ons ({@link PLAN_ADDONS_STATUS}) or
- * extra storage on monthly plans ({@link PLAN_STORAGE_STATUS}). Nothing
- * else decides it: the API mounts a gated route group only when its feature is released, and the OpenAPI
+ * CUSTOM_IMAGES_STATUS}), FastDL ({@link FASTDL_STATUS}), the plan add-ons
+ * ({@link PLAN_ADDONS_STATUS}) or extra storage on monthly plans ({@link
+ * PLAN_STORAGE_STATUS}). Nothing else decides it: the API mounts a gated
+ * route group only when its feature is released, and the OpenAPI
  * document, SDK, MCP tools and docs list only released routes
  * ({@link releasedRoutes}).
  */
@@ -20,6 +21,7 @@ export type ReleaseFeature =
 	| CatalogAddonId
 	| "credits"
 	| "custom-images"
+	| "fastdl"
 	| "plan-addons"
 	| "plan-storage";
 
@@ -31,6 +33,14 @@ export type ReleaseFeature =
  * operator turns it on once the machines are ready.
  */
 export const CUSTOM_IMAGES_STATUS: AddonStatus = "planned";
+
+/**
+ * Release status of FastDL for Source games (`./fastdl`). Planned: it waits
+ * for its price and for a test with a real game client, so its routes and
+ * its public files are not mounted and are in no document. The public files
+ * also need a bucket (`PUBLIC_FILES_S3_*`) in production.
+ */
+export const FASTDL_STATUS: AddonStatus = "planned";
 
 /**
  * Release status of the plan add-ons (extra memory and extra servers,
@@ -64,6 +74,9 @@ export function isReleased(feature: ReleaseFeature): boolean {
 	}
 	if (feature === "custom-images") {
 		return CUSTOM_IMAGES_STATUS === "available";
+	}
+	if (feature === "fastdl") {
+		return FASTDL_STATUS === "available";
 	}
 	if (feature === "plan-addons") {
 		return PLAN_ADDONS_STATUS === "available";

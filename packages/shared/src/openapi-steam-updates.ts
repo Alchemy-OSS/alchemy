@@ -1,5 +1,6 @@
 import type { ApiRoute } from "./openapi";
 import { CUSTOM_IMAGE_ROUTES } from "./openapi-custom-image";
+import { FASTDL_ROUTES } from "./openapi-fastdl";
 import {
 	SteamUpdateNowResponseSchema,
 	SteamUpdatesDtoSchema,
@@ -10,7 +11,8 @@ const S = "/api/servers/{id}";
 
 /**
  * Parity gap 23: Steam game update routes, appended to `API_ROUTES` (with the
- * gated ones of custom server images, the other source of a game). Games
+ * gated ones of custom server images, the other source of a game, and of
+ * FastDL, how players get a Source game's own files). Games
  * without Steam update controls answer 409 steam_updates_unsupported.
  */
 export const STEAM_UPDATE_ROUTES: readonly ApiRoute[] = [
@@ -46,4 +48,5 @@ export const STEAM_UPDATE_ROUTES: readonly ApiRoute[] = [
 		tag: "Versions",
 	},
 	...CUSTOM_IMAGE_ROUTES,
+	...FASTDL_ROUTES,
 ];

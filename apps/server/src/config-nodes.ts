@@ -31,12 +31,14 @@ import {
 	parsePaidHetznerConfig,
 	parsePaidOvhConfig,
 } from "./config-paid-hosts";
+import { parsePublicFiles } from "./config-public-files";
 import {
 	checkEnv as check,
 	SHA256_HEX,
 	splitList,
 	envText as text,
 } from "./config-values";
+import type { PublicFilesS3Config } from "./services/public-files/s3";
 
 /** The internal node API (`/internal/nodes/v1`, Ryu). */
 export interface NodeApiConfig {
@@ -263,6 +265,8 @@ export interface NodeConfig {
 	 * OVH VPS. Null or absent: off.
 	 */
 	paidOvh?: PaidOvhConfig | null;
+	/** PUBLIC_FILES_S3_* (config-public-files.ts, issue #81). Null or absent: no bucket. */
+	publicFiles?: PublicFilesS3Config | null;
 	/**
 	 * VALUE_OVH_ENABLED (config-ovh.ts, issue #99): OVH VPS as a read-only
 	 * Value stock source. Absent or false: off.
@@ -281,6 +285,7 @@ export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
 		ovh: parseOvhConfig(env),
 		paidHetzner: parsePaidHetznerConfig(env),
 		paidOvh: parsePaidOvhConfig(env),
+		publicFiles: parsePublicFiles(env),
 		valueOvh: parseValueOvhEnabled(env),
 	};
 }

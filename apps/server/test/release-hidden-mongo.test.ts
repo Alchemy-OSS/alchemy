@@ -64,6 +64,7 @@ const PLANNED_IDS = ADDON_CATALOG.filter(
 function gatedCalls(serverId: string): [string, string, unknown?][] {
 	const databases = `/api/servers/${serverId}/databases`;
 	const customImage = `/api/servers/${serverId}/custom-image`;
+	const fastDl = `/api/servers/${serverId}/fastdl`;
 	return [
 		["GET", "/api/account/addons/priority-support"],
 		["PUT", "/api/account/addons/priority-support", { payWith: "plan" }],
@@ -87,6 +88,10 @@ function gatedCalls(serverId: string): [string, string, unknown?][] {
 		["PUT", customImage, { image: "owner/name:1" }],
 		["DELETE", customImage],
 		["POST", "/api/servers/custom-image", { name: "Own game" }],
+		["GET", fastDl],
+		["PUT", fastDl, { enabled: true }],
+		["POST", `${fastDl}/sync`],
+		["GET", `/fastdl/${"a".repeat(32)}/maps/cp_example.bsp.bz2`],
 	];
 }
 
@@ -172,6 +177,7 @@ describe("hidden features", () => {
 				"/databases",
 				"backup-storage/quantity",
 				"/custom-image",
+				"/fastdl",
 			]) {
 				expect(document).not.toContain(fragment);
 			}

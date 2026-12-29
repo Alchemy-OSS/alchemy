@@ -127,6 +127,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"POST /api/servers/{id}/domains": { host: "new.fixture.example.com" },
 	"POST /api/servers/{id}/domains/{host}/verify": NO_BODY,
 	"POST /api/servers/{id}/eula": { accept: true },
+	"POST /api/servers/{id}/fastdl/sync": NO_BODY,
 	"POST /api/servers/{id}/files/chmod": { mode: "644", path: "a.txt" },
 	"POST /api/servers/{id}/files/compress": {
 		destination: "a.zip",
@@ -216,6 +217,7 @@ export const MINIMAL_BODIES: Record<string, unknown> = {
 	"POST /api/servers/{id}/worlds/reset": {},
 	"PUT /api/servers/{id}/backups/exclude": { presets: ["logs"] },
 	"PUT /api/servers/{id}/custom-image": { image: "owner/name:1" },
+	"PUT /api/servers/{id}/fastdl": { enabled: true },
 	"PUT /api/servers/{id}/files/content": { content: "x", path: "a.txt" },
 	"PUT /api/servers/{id}/plan-addons": {
 		acceptedDueNowCents: 0,
