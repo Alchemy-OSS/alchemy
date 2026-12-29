@@ -62,6 +62,13 @@ export interface ProvisionDriver {
 	 * the agent (default; local driver: nothing to reconcile).
 	 */
 	readonly networkJobsRedeployAgent?: boolean;
+	/**
+	 * Whether this driver runs the server as a process of its own, which an
+	 * API restart ends or leaves behind (`halt`, `recover`). False: the server
+	 * has its own machine and keeps running through an API restart. A driver
+	 * without it owns every server it is asked about.
+	 */
+	ownsProcess?: (server: DriverServer) => boolean;
 	/** Re-attach to servers that should be running after an API restart (local driver). */
 	recover?: (
 		servers: DriverServer[],

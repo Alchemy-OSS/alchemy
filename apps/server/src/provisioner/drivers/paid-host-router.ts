@@ -108,6 +108,11 @@ export class PaidHostRoutedDriver implements ProvisionDriver {
 		}
 	}
 
+	/** A server on a paid host has its own machine. */
+	ownsProcess(server: DriverServer): boolean {
+		return !hostOf(server) && (this.platform.ownsProcess?.(server) ?? true);
+	}
+
 	/** A paid host's driver; null for platform servers and unset providers. */
 	hostDriverFor(server: Pick<DriverServer, "host">): ProvisionDriver | null {
 		const host = hostOf(server);

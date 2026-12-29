@@ -5,6 +5,8 @@ import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 
 import { BillingService } from "../src/billing/service";
+import { AdminRoutedDriver } from "../src/provisioner/drivers/admin-router";
+import { PaidHostRoutedDriver } from "../src/provisioner/drivers/paid-host-router";
 import type {
 	DriverServer,
 	ProvisionDriver,
@@ -334,6 +336,61 @@ describe("boot under the local driver", () => {
 			expect(await jobsOf(serverId)).toEqual([]);
 		}
 	);
+
+	for (const startsPaused of [true, false]) {
+		itMongo(
+			`switch ${startsPaused ? "on" : "off"}: servers on machines of their own keep running untouched`,
+			async () => {
+				const agent = { agentConnected: true, agentTokenHash: "old" };
+				const [free, paid, local] = await Promise.all([
+					createGameServer("owner", {
+						...agent,
+						complimentary: {
+							createdAt: new Date(),
+							createdBy: "ops@example.test",
+							provider: "azure",
+							region: "southeastasia",
+							size: "Standard_B2als_v2",
+						},
+					}),
+					createGameServer("owner", {
+						...agent,
+						host: {
+							location: "fsn1",
+							placedAt: new Date(),
+							provider: "hetzner-cloud",
+						},
+					}),
+					createGameServer("owner", agent),
+				]);
+				const { driver: d, seen } = driver();
+				const platform = { ...d, name: "local" } as ProvisionDriver;
+				const routed = new AdminRoutedDriver(
+					new PaidHostRoutedDriver(platform, {}, null),
+					{}
+				);
+				// Only the local server counts, is stopped or is respawned.
+				expect(
+					await recoverDriverServers({ driver: routed, ...world(startsPaused) })
+				).toBe(1);
+				const localId = local._id.toString();
+				expect(seen).toEqual(
+					startsPaused
+						? { halted: [localId], recovered: [] }
+						: { halted: [], recovered: [localId] }
+				);
+				for (const server of [free, paid]) {
+					const serverId = server._id.toString();
+					expect(await stored(serverId)).toMatchObject({
+						agentConnected: true,
+						agentTokenHash: "old",
+						status: "active",
+					});
+					expect(await jobsOf(serverId)).toEqual([]);
+				}
+			}
+		);
+	}
 
 	itMongo(
 		"a start job queued before the switch came on says why it waits",

@@ -25,7 +25,7 @@ const SHOULD_BE_UP = [
 ] as const;
 
 export interface RecoverDeps {
-	driver: Pick<ProvisionDriver, "halt" | "recover">;
+	driver: Pick<ProvisionDriver, "halt" | "ownsProcess" | "recover">;
 	queue: Pick<JobQueue, "enqueue" | "hasPendingJob" | "startsPaused">;
 	store: Pick<ServerStore, "update">;
 }
@@ -33,7 +33,10 @@ export interface RecoverDeps {
 /**
  * Re-attach driver-managed processes (local driver) after an API restart:
  * every server that should be running and has no pending job gets its
- * agent respawned with a fresh token.
+ * agent respawned with a fresh token. A server on a machine of its own
+ * (complimentary, paid host: `ProvisionDriver.ownsProcess`) kept running
+ * while the API was away and is left alone, paused or not: its agent
+ * connects again by itself, with the token it has.
  *
  * Starts paused: respawning an agent starts its game, so nothing is
  * respawned and a process left by the previous API process is stopped
@@ -61,9 +64,13 @@ export async function recoverDriverServers(deps: RecoverDeps): Promise<number> {
 		status: { $in: SHOULD_BE_UP },
 	}).exec();
 	const eligible: DriverServer[] = [];
-	for (const server of servers) {
+	for (const doc of servers) {
+		const server = doc.toObject() as DriverServer;
+		if (driver.ownsProcess?.(server) === false) {
+			continue;
+		}
 		if (!(await queue.hasPendingJob(server._id.toString()))) {
-			eligible.push(server.toObject() as DriverServer);
+			eligible.push(server);
 		}
 	}
 	if (queue.startsPaused) {

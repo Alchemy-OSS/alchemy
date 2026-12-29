@@ -74,6 +74,13 @@ export class AdminRoutedDriver implements ProvisionDriver {
 		}
 	}
 
+	/** Complimentary and adopted servers have their own machine. */
+	ownsProcess(server: DriverServer): boolean {
+		return (
+			!offPlatform(server) && (this.platform.ownsProcess?.(server) ?? true)
+		);
+	}
+
 	/** The driver of a server: its provider's for a complimentary one. */
 	driverFor(server: Pick<DriverServer, "complimentary">): ProvisionDriver {
 		const provider = providerOf(server);
