@@ -482,7 +482,7 @@ export interface paths {
         put?: never;
         /**
          * Detach an adopted server: revoke its agent token and forget it, leaving the machine as it is
-         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         * @description Operator session (`ADMIN_EMAILS`), or an operator's API key with `adoptServers` in its scope. A key detaches only servers it adopted itself. Added in API v7.
          */
         post: operations["postApiAdminServersServerIdDetach"];
         delete?: never;
@@ -526,7 +526,7 @@ export interface paths {
         put?: never;
         /**
          * Adopt a machine that already runs a game (never billed or deleted; the agent token is shown once)
-         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         * @description Operator session (`ADMIN_EMAILS`), or an operator's API key with `adoptServers` in its scope. A key detaches only servers it adopted itself. Added in API v7.
          */
         post: operations["postApiAdminServersAdopt"];
         delete?: never;
@@ -3337,6 +3337,8 @@ export interface components {
             start: string | null;
         };
         ApiKeyScope: {
+            /** @constant */
+            adoptServers?: true;
             createServers?: {
                 max: number;
             };
@@ -3346,6 +3348,8 @@ export interface components {
             serverIds: "*" | "created" | string[];
         };
         ApiKeyScopeInput: {
+            /** @constant */
+            adoptServers?: true;
             createServers?: {
                 max: number;
             };
