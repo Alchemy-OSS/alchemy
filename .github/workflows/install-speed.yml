@@ -1,0 +1,43 @@
+name: Install speed
+
+# Temporary, manual (#114): times `bun install` with and without the download
+# cache, so ci.yml uses the faster one. Removed once ci.yml is changed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: ${{ matrix.name }} (${{ matrix.round }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [1, 2, 3]
+        name: [cache, no-cache, no-cache-hoisted, no-cache-no-scripts]
+        include:
+          - name: cache
+            cache: true
+          - name: no-cache-hoisted
+            args: --linker=hoisted
+          - name: no-cache-no-scripts
+            args: --ignore-scripts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Restore
+        if: matrix.cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - name: Install
+        env:
+          ARGS: ${{ matrix.args }}
+        # shellcheck disable=SC2086
+        run: time bun install --frozen-lockfile $ARGS
