@@ -47,12 +47,13 @@ function config(overrides: Partial<GameRuntimeConfig> = {}): GameRuntimeConfig {
 const codeOf = (error: unknown) => (error as { code?: string }).code;
 
 function thrownCode(run: () => unknown): string | undefined {
+	let code: string | undefined;
 	try {
 		run();
 	} catch (error) {
-		return codeOf(error);
+		code = codeOf(error);
 	}
-	return;
+	return code;
 }
 
 describe("run arguments of a customer's image", () => {

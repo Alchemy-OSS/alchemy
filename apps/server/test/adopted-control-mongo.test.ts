@@ -48,7 +48,7 @@ const world = async () => {
 		handlers: {
 			"backup.create": (params) => ({
 				createdAt: new Date().toISOString(),
-				id: "backup-1",
+				id: "bk_1",
 				name: (params as { name: string }).name,
 				sizeBytes: 1024,
 				status: "ready",
@@ -133,7 +133,6 @@ describe("an adopted server while starts are paused", () => {
 			const t = createTestApp({ config: { startsPaused: true } });
 			const owner = await createUser("owner");
 			const { adopted, ordinary } = await adoptedAndOrdinary(owner.id, {
-				desiredState: state,
 				gameId: "tf2",
 				planId: GAMES.tf2.recommendedPlan,
 			});
