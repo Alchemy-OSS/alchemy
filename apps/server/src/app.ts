@@ -32,6 +32,7 @@ import { errorBody, toApiHttpError } from "./lib/errors";
 import { compressJson, serverTiming, timed } from "./lib/http-speed";
 import { activeLogDrain, composeDrains } from "./lib/log-drains";
 import { createLogger } from "./lib/logger";
+import { DATABASES_GATE, previewGuard, routesMounted } from "./lib/preview";
 import { setRequestUser } from "./lib/request-context";
 import { requestId } from "./lib/request-id";
 import { enrichRequestEvent, redactSecretPath } from "./lib/request-log";
@@ -442,9 +443,9 @@ export function createApp(deps: AppDeps) {
 	app.route("/", createStatusRoutes(deps));
 	app.route("/", createPublicRoutes(deps));
 	app.route("/", createAccountRoutes(deps));
-	// Unfinished features are mounted only once released
-	// (`@alchemy/shared/release`); until then they answer 404 like any
-	// unknown route.
+	// Unfinished features are mounted only once released, 404 until then
+	// (`@alchemy/shared/release`; `./lib/preview` on complimentary servers).
+	app.use("/api/servers/*", previewGuard(deps));
 	if (released("priority-support")) {
 		app.route("/", createPrioritySupportRoutes(deps));
 	}
@@ -476,8 +477,7 @@ export function createApp(deps: AppDeps) {
 	}
 	app.route("/api/servers", createCrashRoutes(deps));
 	app.route("/api/servers", createUnresponsiveRoutes(deps));
-	// Databases add-on: MySQL, PostgreSQL and Redis beside the game.
-	if (released(["database-mysql", "database-postgres", "database-redis"])) {
+	if (routesMounted(deps, DATABASES_GATE)) {
 		app.route("/api/servers", createDatabaseRoutes(deps));
 	}
 	app.route("/api/servers", createMemberRoutes(deps));

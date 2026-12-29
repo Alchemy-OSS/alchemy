@@ -31,6 +31,7 @@ import {
 	parsePaidHetznerConfig,
 	parsePaidOvhConfig,
 } from "./config-paid-hosts";
+import { parsePreviewFeatures } from "./config-preview";
 import { parsePublicFiles } from "./config-public-files";
 import {
 	checkEnv as check,
@@ -265,6 +266,11 @@ export interface NodeConfig {
 	 * OVH VPS. Null or absent: off.
 	 */
 	paidOvh?: PaidOvhConfig | null;
+	/**
+	 * PREVIEW_FEATURES (config-preview.ts): finished but hidden features work
+	 * on complimentary servers. Absent or false: off.
+	 */
+	previewFeatures?: boolean;
 	/** PUBLIC_FILES_S3_* (config-public-files.ts, issue #81). Null or absent: no bucket. */
 	publicFiles?: PublicFilesS3Config | null;
 	/**
@@ -285,6 +291,7 @@ export function parseNodeConfig(env: Record<string, unknown>): NodeConfig {
 		ovh: parseOvhConfig(env),
 		paidHetzner: parsePaidHetznerConfig(env),
 		paidOvh: parsePaidOvhConfig(env),
+		previewFeatures: parsePreviewFeatures(env),
 		publicFiles: parsePublicFiles(env),
 		valueOvh: parseValueOvhEnabled(env),
 	};

@@ -2,6 +2,7 @@ import { gateOpen } from "@alchemy/shared/release";
 import { UpdateSteamSettingsInputSchema } from "@alchemy/shared/steam-updates";
 import { Hono } from "hono";
 
+import { routesMounted } from "../lib/preview";
 import { readJson } from "../lib/validate";
 import { serverFor } from "../services/access";
 import { logActivity } from "../services/activity";
@@ -59,7 +60,7 @@ export function createSteamUpdateRoutes(deps: AppDeps) {
 		return c.json(body);
 	});
 
-	if (gateOpen("custom-images", deps.released)) {
+	if (routesMounted(deps, "custom-images")) {
 		app.route("/", createCustomImageRoutes(deps));
 	}
 	if (gateOpen("fastdl", deps.released)) {

@@ -8,6 +8,7 @@ import { Hono } from "hono";
 
 import { tooManyRequests } from "../lib/errors";
 import { createLogger } from "../lib/logger";
+import { billingOrPreview } from "../lib/preview";
 import { TokenBucketLimiter } from "../lib/rate-limit";
 import { extendRequestTimeout } from "../lib/request-timeout";
 import { readJson } from "../lib/validate";
@@ -61,7 +62,7 @@ export function createDatabaseRoutes(
 			hasFeature: (serverId, feature) => hub.hasFeature(serverId, feature),
 			isConnected: (serverId) => hub.isConnected(serverId),
 		},
-		billing: databasesBilling,
+		billing: () => billingOrPreview(config, databasesBilling()),
 		log: createLogger("databases"),
 		simulated: config.provisionerDriver === "local",
 		store: options.store ?? mongoDatabaseStore,
