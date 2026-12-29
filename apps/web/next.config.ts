@@ -58,6 +58,10 @@ const nextConfig: NextConfig = {
 	// screen on /deploy minutes after a release).
 	deploymentId: buildId,
 	env: { ALCHEMY_BUILD_ID: buildId },
+	// #56: the styles come inside the page. As a file (35 KB) they shared a slow
+	// phone's connection with 730 KB of scripts, and the page stayed blank for
+	// more than 4 seconds until they had arrived.
+	experimental: { inlineCss: true },
 	headers: async () => [
 		{ headers: securityHeaders, source: "/:path*" },
 		// #98: the page data Next fetches for links (requests with an `RSC`
