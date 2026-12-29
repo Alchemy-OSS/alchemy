@@ -182,8 +182,10 @@ describe("image registry reader", () => {
 	test("no other redirect is followed", async () => {
 		const { files } = image();
 		const blob = Object.keys(files).find((path) => path.startsWith("blobs/"));
-		const to = (location: string): Answer => () =>
-			new Response(null, { headers: { location }, status: 302 });
+		const to =
+			(location: string): Answer =>
+			() =>
+				new Response(null, { headers: { location }, status: 302 });
 		for (const location of [
 			"http://169.254.169.254/latest/meta-data",
 			"https://evil.example/blob",

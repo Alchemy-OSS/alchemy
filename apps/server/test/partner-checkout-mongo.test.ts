@@ -351,6 +351,8 @@ describe("cancel and resume with the partner key", () => {
 	itMongo("the platform cannot change what the customer pays", async () => {
 		const w = await sold();
 		await w.pay(w.id);
+		// Deployed: no job is left that would refuse the change first.
+		await ProvisionJob.deleteMany({ serverId: w.id });
 		await GameServer.updateOne({ _id: w.id }, { $set: { status: "active" } });
 		const refused = await w.t.request(
 			w.ops,

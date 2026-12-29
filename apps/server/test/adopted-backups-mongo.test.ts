@@ -93,7 +93,7 @@ describe("which servers get backups", () => {
 
 const backup = (params: unknown) => ({
 	createdAt: Date.now(),
-	id: "backup-1",
+	id: "bk_1",
 	name: (params as { name: string }).name,
 	sizeBytes: 1024,
 	status: "ready",
@@ -131,9 +131,9 @@ describe("backups of an adopted server", () => {
 			const { agent, deps, send, server } = await connected("adopted", since);
 			for (const [method, path, body] of [
 				["POST", "/backups", { name: "now" }],
-				["POST", "/backups/backup-1/offsite", undefined],
-				["POST", "/backups/backup-1/restore", undefined],
-				["GET", "/backups/backup-1/download", undefined],
+				["POST", "/backups/bk_1/offsite", undefined],
+				["POST", "/backups/bk_1/restore", undefined],
+				["GET", "/backups/bk_1/download", undefined],
 			] as const) {
 				const response = await send(method, path, body);
 				expect(response.status).toBe(409);

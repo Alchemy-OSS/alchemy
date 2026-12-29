@@ -6,6 +6,10 @@ import { describe, expect, test } from "bun:test";
 import { GameServer } from "@alchemy/db/models/game-server.model";
 import { ProvisionJob } from "@alchemy/db/models/provision-job.model";
 import {
+	CLIENT_CAPABILITIES,
+	CLIENT_CAPABILITIES_HEADER,
+} from "@alchemy/shared/api";
+import {
 	type CustomImageDto,
 	type CustomImageFields,
 	isPinnedCustomImage,
@@ -103,6 +107,11 @@ const itMongo = registerMongoSuite({
 	models: [GameServer, ProvisionJob],
 });
 
+/** A client that knows every game: older ones never see a server of this game. */
+const CURRENT_CLIENT = {
+	[CLIENT_CAPABILITIES_HEADER]: CLIENT_CAPABILITIES.join(","),
+};
+
 /** The app with the feature released, and a registry that has one image. */
 function openApp(options: { customImages?: boolean; volumes?: string[] } = {}) {
 	const asked: string[] = [];
@@ -121,7 +130,9 @@ function openApp(options: { customImages?: boolean; volumes?: string[] } = {}) {
 			});
 		},
 	};
-	return { asked, t };
+	const request: typeof t.request = (user, method, path, body, headers) =>
+		t.request(user, method, path, body, { ...CURRENT_CLIENT, ...headers });
+	return { asked, t: { ...t, request } };
 }
 
 const imageServer = (userId: string, fields: Record<string, unknown> = {}) =>
@@ -275,9 +286,7 @@ describe("custom image routes", () => {
 			);
 		const response = await create();
 		expect(response.status).toBe(201);
-		const stored = await GameServer.findOne({ userId: owner.id })
-			.lean()
-			.exec();
+		const stored = await GameServer.findOne({ userId: owner.id }).lean().exec();
 		expect(stored?.gameId).toBe(CUSTOM_STEAM_GAME_ID);
 		expect(stored?.customImage?.image).toBe(PINNED);
 		expect(await ProvisionJob.countDocuments({}).exec()).toBe(1);

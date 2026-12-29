@@ -1,5 +1,8 @@
 import { CreateServerResponseSchema } from "./api";
-import { CustomImageDtoSchema, SetCustomImageInputSchema } from "./custom-image";
+import {
+	CustomImageDtoSchema,
+	SetCustomImageInputSchema,
+} from "./custom-image";
 import { CreateCustomImageServerInputSchema } from "./custom-image-create";
 import { type ApiRoute, route, SERVER_PATH as S } from "./openapi-route";
 

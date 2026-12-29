@@ -2,9 +2,9 @@ import type { Page } from "@playwright/test";
 
 /** Something a person can use on the screen, and how to see that it is there. */
 export interface SpeedView {
+	name: string;
 	/** Every one of these shows, with its text where one is given. */
 	needs: { selector: string; text?: string }[];
-	name: string;
 	/** The page that shows it: another page may show the same thing. */
 	path: string;
 }
@@ -154,7 +154,6 @@ export function takeDelays(page: Page): Promise<number[]> {
 	return page.evaluate(async () => {
 		// The browser reports a delay after the paint that ends it.
 		for (let frame = 0; frame < 5; frame += 1) {
-			// biome-ignore lint/performance/noAwaitInLoops: one frame after the other
 			await new Promise((resolve) => requestAnimationFrame(resolve));
 		}
 		const { alchemySpeed } = window as unknown as SpeedWindow;

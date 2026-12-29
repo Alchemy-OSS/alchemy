@@ -9,6 +9,7 @@ import {
 	assertAzureConfig,
 	parseAzureConfig,
 } from "./config-azure";
+import { parseCustomImagesEnabled } from "./config-custom-images";
 import {
 	type HetznerNodeConfig,
 	parseHetznerNodeConfig,
@@ -18,7 +19,6 @@ import {
 	type NodeHttpsConfig,
 	parseNodeHttpsConfig,
 } from "./config-node-https";
-import { parseCustomImagesEnabled } from "./config-custom-images";
 import {
 	assertOvhConfig,
 	type OvhConfig,

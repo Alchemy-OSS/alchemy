@@ -248,7 +248,7 @@ test("speed of the signed-in pages", async ({
 
 	for (const device of DEVICES) {
 		for (let run = 0; run < RUNS; run += 1) {
-			// biome-ignore lint/performance/noAwaitInLoops: loads side by side would slow each other down
+			// Loads side by side would slow each other down.
 			await test.step(`${device.name}, load ${run + 1}`, () =>
 				measureRun(device, run));
 		}
