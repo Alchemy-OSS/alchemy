@@ -76,12 +76,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
+      - uses: ./.github/actions/install
       - run: bunx ultracite check
       - name: API reference is current
         run: bun run --cwd apps/fumadocs generate:openapi --check
@@ -96,7 +91,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { dir: apps/agent, script: check-types }
+          - { dir: apps/agent, script: check-types, with: "packages/e2e" }
           - { dir: apps/extension, script: compile }
           - { dir: apps/fumadocs, script: "types:check" }
           - { dir: apps/native, script: check-types }
@@ -106,7 +101,7 @@ jobs:
           - { dir: packages/auth, script: check-types }
           - { dir: packages/db, script: check-types }
           - { dir: packages/e2e, script: check-types }
-          - { dir: packages/infra, script: check-types }
+          - { dir: packages/infra, script: check-types, with: "packages/auth packages/e2e" }
           - { dir: packages/shared, script: check-types }
           - { dir: packages/ui, script: check-types }
     name: typecheck (${{ matrix.dir }})
@@ -115,12 +110,9 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/install
         with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
+          only: ${{ matrix.dir }} ${{ matrix.with }}
       - name: Typecheck
         working-directory: ${{ matrix.dir }}
         run: bun run ${{ matrix.script }}
@@ -131,18 +123,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: server, dir: ., cmd: "bun scripts/test-quick.ts --mongo --only server --verbose", mongo: true }
-          - { name: agent, dir: apps/agent, cmd: "bun test --timeout 60000", mongo: false }
-          - { name: waker, dir: apps/waker, cmd: "bun test --timeout 30000", mongo: false }
-          - { name: web, dir: apps/web, cmd: "bun test src", mongo: false }
-          - { name: native, dir: apps/native, cmd: "bun test", mongo: false }
-          - { name: extension, dir: apps/extension, cmd: "bun test", mongo: false }
-          - { name: infra, dir: packages/infra, cmd: "bun test", mongo: false }
-          - { name: sdk, dir: packages/sdk, cmd: "bun test", mongo: false }
-          - { name: mcp, dir: packages/mcp, cmd: "bun test", mongo: false }
-          - { name: shared, dir: packages/shared, cmd: "bun run test", mongo: false }
-          - { name: docs, dir: apps/fumadocs, cmd: "bun test", mongo: false }
-          - { name: e2e-stack, dir: ., cmd: "bun scripts/test-quick.ts --mongo --only e2e --verbose", mongo: true }
+          - { name: server, dir: ., only: "apps/server packages/e2e", cmd: "bun scripts/test-quick.ts --mongo --only server --verbose", mongo: true }
+          - { name: agent, dir: apps/agent, only: apps/agent, cmd: "bun test --timeout 60000", mongo: false }
+          - { name: waker, dir: apps/waker, only: apps/waker, cmd: "bun test --timeout 30000", mongo: false }
+          - { name: web, dir: apps/web, only: apps/web, cmd: "bun test src", mongo: false }
+          - { name: native, dir: apps/native, only: apps/native, cmd: "bun test", mongo: false }
+          - { name: extension, dir: apps/extension, only: apps/extension, cmd: "bun test", mongo: false }
+          - { name: infra, dir: packages/infra, only: packages/infra, cmd: "bun test", mongo: false }
+          - { name: sdk, dir: packages/sdk, only: packages/sdk, cmd: "bun test", mongo: false }
+          - { name: mcp, dir: packages/mcp, only: packages/mcp, cmd: "bun test", mongo: false }
+          - { name: shared, dir: packages/shared, only: packages/shared, cmd: "bun run test", mongo: false }
+          - { name: docs, dir: apps/fumadocs, only: apps/fumadocs, cmd: "bun test", mongo: false }
+          - { name: e2e-stack, dir: ., only: "packages/e2e apps/server", cmd: "bun scripts/test-quick.ts --mongo --only e2e --verbose", mongo: true }
           - { name: scripts, dir: ., cmd: "bun test ./scripts", mongo: false }
     name: unit (${{ matrix.name }})
     steps:
@@ -150,12 +142,9 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/install
         with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
+          only: ${{ matrix.only }}
       - name: Cache the mongod binary
         if: matrix.mongo
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -193,7 +182,9 @@ jobs:
           for bin in zip unzip python3 pgrep pkill tar find nice ionice ssh ssh-keygen; do
             command -v "$bin" >/dev/null || { echo "::error::agent-root image is missing $bin"; exit 1; }
           done
-      - run: bun install --frozen-lockfile
+      - uses: ./.github/actions/install
+        with:
+          only: apps/agent packages/infra
       - name: Running as root
         shell: bash
         run: |
@@ -246,12 +237,9 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/install
         with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
+          only: ${{ matrix.dir }}
       - name: Build
         working-directory: ${{ matrix.dir }}
         run: bun run ${{ matrix.script }}
@@ -278,12 +266,9 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: ./.github/actions/install
         with:
-          path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-${{ runner.os }}-
-      - run: bun install --frozen-lockfile
+          only: ${{ matrix.dir }} packages/e2e
       - name: Cache the mongod binary
         if: matrix.mongo
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
