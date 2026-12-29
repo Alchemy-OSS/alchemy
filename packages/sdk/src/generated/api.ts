@@ -3914,6 +3914,10 @@ export interface components {
             capacityTier?: "value" | "performance";
             complimentary?: components["schemas"]["ComplimentaryServerDto"] | null;
             connectAddress: string | null;
+            cpu?: {
+                shared: boolean;
+                vcpu?: number;
+            };
             createdAt: string;
             eula?: components["schemas"]["ServerEulaDto"] | null;
             extraPorts?: components["schemas"]["ExtraPort"][];

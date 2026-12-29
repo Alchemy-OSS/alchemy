@@ -312,10 +312,7 @@ export function createCatalogRoutes(deps: AppDeps) {
 export function locationsForClient(
 	catalog: Pick<CatalogResponse, "locations" | "openLocations">,
 	capabilities: ReadonlySet<ClientCapability>
-): Pick<
-	CatalogResponse,
-	"locationPriceZones" | "locations" | "openLocations"
-> {
+): Pick<CatalogResponse, "locationPriceZones" | "locations" | "openLocations"> {
 	const seen = (location: LocationId) =>
 		locationVisibleToClient(location, capabilities);
 	const openLocations = (catalog.openLocations ?? []).filter(seen);

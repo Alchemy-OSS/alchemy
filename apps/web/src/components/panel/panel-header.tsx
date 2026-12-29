@@ -465,8 +465,8 @@ export function PanelHeader() {
 						<p className="hidden truncate text-[13px] text-muted-foreground sm:block">
 							{game.name} ·{" "}
 							<LocationFlag className={INLINE_FLAG} location={location} />
-							{location.city} · {plan.name} ·{" "}
-							{cpuLabel(plan, server.cpu)} · {formatMemory(plan.memoryMb)}
+							{location.city} · {plan.name} · {cpuLabel(plan, server.cpu)} ·{" "}
+							{formatMemory(plan.memoryMb)}
 						</p>
 					</div>
 				</div>

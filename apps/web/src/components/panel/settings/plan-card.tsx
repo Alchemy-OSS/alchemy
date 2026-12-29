@@ -178,8 +178,8 @@ function PlanChoice({
 				) : null}
 			</span>
 			<span className="text-[13px] text-muted-foreground tabular-nums">
-				{cpuLabel(plan, cpu)} · {formatMemory(plan.memoryMb)} ·{" "}
-				{plan.volumeGb} GB
+				{cpuLabel(plan, cpu)} · {formatMemory(plan.memoryMb)} · {plan.volumeGb}{" "}
+				GB
 				{!current && recommended ? " · Recommended" : null}
 			</span>
 			<span className="text-[13px] tabular-nums">
