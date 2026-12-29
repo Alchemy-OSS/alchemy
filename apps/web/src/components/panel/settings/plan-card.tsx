@@ -81,6 +81,7 @@ import { useLivePrices } from "@/lib/use-billing";
 
 import { usePanel } from "../panel-context";
 import { PlanAddonsCard } from "./plan-addons-card";
+import { PlanStorageCard } from "./plan-storage-card";
 
 const ARROWS: Record<DiffDirection, typeof ArrowUp> = {
 	down: ArrowDown,
@@ -233,6 +234,7 @@ export function PlanCard() {
 		<>
 			<PlanChangeCard />
 			<PlanAddonsCard />
+			<PlanStorageCard />
 		</>
 	);
 }

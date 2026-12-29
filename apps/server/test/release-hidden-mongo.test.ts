@@ -65,6 +65,7 @@ function gatedCalls(serverId: string): [string, string, unknown?][] {
 	const databases = `/api/servers/${serverId}/databases`;
 	const customImage = `/api/servers/${serverId}/custom-image`;
 	const fastDl = `/api/servers/${serverId}/fastdl`;
+	const planStorage = `/api/servers/${serverId}/plan-storage`;
 	return [
 		["GET", "/api/account/addons/priority-support"],
 		["PUT", "/api/account/addons/priority-support", { payWith: "plan" }],
@@ -91,6 +92,9 @@ function gatedCalls(serverId: string): [string, string, unknown?][] {
 		["GET", fastDl],
 		["PUT", fastDl, { enabled: true }],
 		["POST", `${fastDl}/sync`],
+		["GET", planStorage],
+		["POST", `${planStorage}/quote`, { storageGb: 10 }],
+		["PUT", planStorage, { acceptedDueNowCents: 0, storageGb: 10 }],
 		["GET", `/fastdl/${"a".repeat(32)}/maps/cp_example.bsp.bz2`],
 	];
 }
@@ -178,6 +182,7 @@ describe("hidden features", () => {
 				"backup-storage/quantity",
 				"/custom-image",
 				"/fastdl",
+				"/plan-storage",
 			]) {
 				expect(document).not.toContain(fragment);
 			}
