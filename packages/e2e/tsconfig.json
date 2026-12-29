@@ -9,6 +9,7 @@
     "src",
     "tests",
     "playwright.config.ts",
-    "playwright.back-state.config.ts"
+    "playwright.back-state.config.ts",
+    "playwright.speed.config.ts"
   ]
 }

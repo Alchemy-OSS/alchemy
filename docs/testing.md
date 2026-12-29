@@ -227,6 +227,21 @@ specs.
 The suite creates servers in `OPEN_LOCATION` (`src/lib/locations.ts`), the
 product's own default, so it follows the region that is open for sale.
 
+### How fast the signed-in pages are
+
+`tests/speed` measures instead of checking, so it has its own config and is
+not part of `bun run e2e`. The `signed-in` job of speed.yml runs it on `main`'s
+code, with a demo account made for the run: the dashboard, the server page
+and the console on a phone (slow 4G, slower processor) and a desktop, each
+five times (`SPEED_RUNS`) with an empty cache. It prints a table of the
+median and the slowest load, and fails only when a page never shows. Every
+time counts from the moment the address is opened or the click happens. The
+files each page loaded are in the run's artifact `speed-signed-in`.
+
+```bash
+gh workflow run speed.yml --ref main
+```
+
 ### Node loads the specs
 
 Playwright loads the specs, and what they import from `@alchemy/shared`,
@@ -459,6 +474,7 @@ requests labelled `e2e` and is required for those by convention.
 | image-digests.yml | Mondays 04:23 | Refreshes pinned container image digests on the branch `chore/image-digests`; somebody brings it to `main`. |
 | platform-scheduled.yml | daily 04:37 | `hetzner-preflight`: every sellable plan in stock, waker candidates, memory table. |
 | platform-scheduled.yml | Mondays 04:41 | `check-unit-economics`: live Hetzner prices, margin on every price. |
+| speed.yml | Mondays 05:23 | How fast the live public pages are on a phone (`scripts/measure-speed.mjs`), and the signed-in pages of `main` on the e2e stack. |
 | Dependabot | Mondays 05:23 | One grouped PR bumping GitHub Actions majors. |
 
 A failing scheduled platform check opens or updates one issue labelled

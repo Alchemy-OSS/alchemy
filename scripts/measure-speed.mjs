@@ -110,8 +110,10 @@ async function measurePage(chrome, path) {
 
 /**
  * LCP of real slow loads in ms (median; the paints and files are in the saved
- * reports): Lighthouse estimates its LCP from a
- * fast load, this one slows the network and the processor down for real.
+ * reports): Lighthouse estimates its LCP from a fast load, this one slows the
+ * network and the processor down for real. Every time counts from the moment
+ * the address is opened: a page that sends its visitor on to another one
+ * would start the browser's own count again.
  */
 async function measureSlowLoad(chrome, path) {
 	const times = [];
@@ -127,27 +129,35 @@ async function measureSlowLoad(chrome, path) {
 			new PerformanceObserver((list) => {
 				for (const entry of list.getEntries()) {
 					window.paints.push({
-						at: Math.round(entry.startTime),
+						at: performance.timeOrigin + entry.startTime,
 						size: entry.size,
 						text: entry.element?.textContent.slice(0, 60),
 					});
 				}
 			}).observe({ buffered: true, type: "largest-contentful-paint" });
 		});
+		const start = Date.now();
 		await page.goto(`${SITE}${path}`, {
 			timeout: 90_000,
 			waitUntil: "networkidle2",
 		});
 		await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
-		const load = await page.evaluate(() => ({
-			files: performance.getEntriesByType("resource").map((file) => ({
-				end: Math.round(file.responseEnd),
-				kb: Math.round(file.transferSize / 1024),
-				start: Math.round(file.startTime),
-				url: file.name,
-			})),
-			paints: window.paints,
-		}));
+		const load = await page.evaluate((opened) => {
+			const since = (at) => Math.round(performance.timeOrigin + at - opened);
+			return {
+				files: performance.getEntriesByType("resource").map((file) => ({
+					end: since(file.responseEnd),
+					kb: Math.round(file.transferSize / 1024),
+					start: since(file.startTime),
+					url: file.name,
+				})),
+				paints: window.paints.map((paint) => ({
+					...paint,
+					at: Math.round(paint.at - opened),
+				})),
+				url: location.href,
+			};
+		}, start);
 		const name = `${path.replace(NOT_WORD, "_")}-slow-${run + 1}.json`;
 		await writeFile(`${REPORTS}/${name}`, JSON.stringify(load, null, "\t"));
 		times.push(load.paints.at(-1)?.at ?? 0);

@@ -10,6 +10,7 @@
     "e2e:v5": "playwright test --project=v5",
     "e2e:v6": "playwright test --project=v6",
     "e2e:v7": "playwright test --project=v7",
+    "speed": "playwright test -c playwright.speed.config.ts",
     "stack": "bun src/stack/main.ts",
     "test": "SKIP_MONGO=1 bun test src",
     "test:mongo": "REQUIRE_MONGO=1 bun test src"
