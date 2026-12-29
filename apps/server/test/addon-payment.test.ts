@@ -138,7 +138,7 @@ describe("quote", () => {
 		expect(await refusal(() => quoteAddon("database-mysql", 1.5, "plan"))).toBe(
 			"400 bad_request"
 		);
-		expect(await refusal(() => quoteAddon("discord-bot", 2, "plan"))).toBe(
+		expect(await refusal(() => quoteAddon("static-ip", 2, "plan"))).toBe(
 			"400 bad_request"
 		);
 		const limit = ADDON_PRICES["database-mysql"].limits.maxPerServer;

@@ -53,8 +53,6 @@ export const SERVER_ADDON_METERS = [
 		meterState: "backup_storage",
 		recordKey: "BackupStorage",
 	},
-	{ id: "discord-bot", meterState: "discord_bot", recordKey: "DiscordBot" },
-	{ id: "voice-mumble", meterState: "voice_mumble", recordKey: "VoiceMumble" },
 ] as const satisfies readonly ServerAddonMeter[];
 
 /**

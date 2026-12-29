@@ -110,12 +110,10 @@ export function addonViewState(
 }
 
 const UNIT_WORDS: Record<string, string> = {
-	bot: "bot",
 	database: "database",
 	gb: "GB",
 	instance: "instance",
 	site: "site",
-	"voice-server": "voice server",
 };
 
 /** " per GB", " per database"; empty for on/off add-ons. */

@@ -59,8 +59,6 @@ describe("add-on catalog", () => {
 			"database_redis",
 			"website",
 			"backup_storage",
-			"discord_bot",
-			"voice_mumble",
 			"priority_support",
 			"extra_memory",
 		]);

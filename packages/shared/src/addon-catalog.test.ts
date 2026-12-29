@@ -21,8 +21,6 @@ const FIXED_TABLE = [
 	["database-redis", "Redis", "server"],
 	["website", "Community website", "server"],
 	["backup-storage", "Extra backup storage", "server"],
-	["discord-bot", "Discord bot", "server"],
-	["voice-mumble", "Voice server (Mumble)", "server"],
 	["priority-support", "Priority support", "account"],
 ] as const;
 

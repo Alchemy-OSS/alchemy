@@ -30,16 +30,8 @@ export const HOURS_IN_BILLING_MONTH = 730;
  * - "database": one database
  * - "instance": one running instance (Redis)
  * - "site": one website
- * - "bot": one bot
- * - "voice-server": one voice server
  */
-export type AddonPriceUnit =
-	| "bot"
-	| "database"
-	| "gb"
-	| "instance"
-	| "site"
-	| "voice-server";
+export type AddonPriceUnit = "database" | "gb" | "instance" | "site";
 
 export interface AddonPrice {
 	/**
@@ -101,15 +93,6 @@ export const ADDON_PRICES = {
 		monthlyCents: 149, // 256 MB at $1.10 a month: 26% margin
 		unit: "instance",
 	},
-	"discord-bot": {
-		limits: {
-			cpuPercent: 25, // a quarter vCPU, about $2.19 a month at most
-			maxPerServer: 1, // one bot per server
-			memoryMb: 256, // enough for a Node or Python bot
-		},
-		monthlyCents: 399, // 256 MB ($1.10) and a quarter vCPU ($2.19) at full load: 17% margin
-		unit: "bot",
-	},
 	"extra-storage": {
 		// Existing price, not a placeholder (Hetzner Volumes cost about 6.3
 		// cents per GB a month).
@@ -124,14 +107,6 @@ export const ADDON_PRICES = {
 		// Existing price (v5 B2), not a placeholder.
 		hourlyCents: 0.7,
 		monthlyCents: 499,
-	},
-	"voice-mumble": {
-		limits: {
-			maxPerServer: 1, // one voice server per game server
-			slots: 25, // 25 voice users use about 2 Mbit/s, covered by included traffic
-		},
-		monthlyCents: 199, // about 64 MB ($0.28) and traffic Hetzner includes: margin covers support
-		unit: "voice-server",
 	},
 	website: {
 		limits: {
