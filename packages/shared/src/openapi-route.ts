@@ -31,6 +31,9 @@ export type RouteAccess =
 	| "owner"
 	| "member";
 
+/** The parts of an API key's scope (`ApiKeyScope`) that open operator routes. */
+export type OperatorKeyScope = "adoptServers" | "createServers";
+
 export type RouteResponseKind =
 	| "json"
 	| "stream"
@@ -63,10 +66,11 @@ export interface ApiRoute {
 	readonly body?: z.ZodType;
 	readonly method: HttpMethod;
 	/**
-	 * An `operator` route that an operator's API key may also call, when the
-	 * key's scope has `createServers`. Every other operator route refuses keys.
+	 * An `operator` route that an operator's API key may also call: the name
+	 * of what the key's scope must have. Every other operator route refuses
+	 * keys.
 	 */
-	readonly operatorKey?: boolean;
+	readonly operatorKey?: OperatorKeyScope;
 	readonly path: string;
 	readonly query?: z.ZodType;
 	/**

@@ -200,8 +200,10 @@ export interface GameServerComplimentary {
  */
 export interface GameServerAdopted {
 	at: Date;
-	/** Email of the operator, or the label of the API key, that adopted it. */
+	/** Email of the operator who adopted it. */
 	by: string;
+	/** The API key that adopted it; of all keys, only that one detaches it. */
+	byKeyId?: string;
 	/** `uid:gid` the game files belong to; absent: the game's default. */
 	fileOwner?: string;
 	note?: string;

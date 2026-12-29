@@ -25,7 +25,7 @@ import { eraseWaitlistEmail, waitlistOverview } from "../services/waitlist";
 import { xpromoClickTotals } from "../services/xpromo";
 import type { AppDeps, AppEnv } from "../types";
 import { isOperator } from "./account";
-import { mountAdoptedServers } from "./admin-adopted";
+import { keyAdoptsServers, mountAdoptedServers } from "./admin-adopted";
 import { mountPriceWatch } from "./admin-price-watch";
 import { keyCreatesServers, mountAdminServers } from "./admin-servers";
 import { mountStaff, staffGate } from "./admin-staff";
@@ -104,8 +104,9 @@ function operatorsOnly(
  * sessions (404 for everyone else, so the routes are not discoverable).
  * The complimentary server routes (`/api/admin/servers`, `.../options`)
  * answer 403 instead, so a non-admin who opens `/admin/servers` is told
- * why. They are also the only ones an operator's API key may call, when its
- * scope has `createServers` ({@link keyCreatesServers}).
+ * why. An operator's API key may call them when its scope has
+ * `createServers` ({@link keyCreatesServers}), and adopt and detach when it
+ * has `adoptServers` ({@link keyAdoptsServers}); no other route takes keys.
  */
 export function createAdminRoutes(deps: AppDeps) {
 	const app = new Hono<AppEnv>();
@@ -115,12 +116,12 @@ export function createAdminRoutes(deps: AppDeps) {
 	);
 	app.use("/servers", adminOnly, keyCreatesServers);
 	app.use("/servers/options", adminOnly, keyCreatesServers);
-	// #55: adopting and detaching answer 403 too (API keys never pass).
+	// #55: adopting and detaching answer 403 too.
 	const adoptersOnly = operatorsOnly(deps, () =>
 		forbidden("Only Alchemy admins can adopt or detach servers")
 	);
-	app.use("/servers/adopt", adoptersOnly);
-	app.use("/servers/:serverId/detach", adoptersOnly);
+	app.use("/servers/adopt", adoptersOnly, keyAdoptsServers);
+	app.use("/servers/:serverId/detach", adoptersOnly, keyAdoptsServers);
 	app.use("*", operatorsOnly(deps, notFound));
 	// #119: from here on the caller is an admin; how did they sign in?
 	app.use("*", staffGate(deps));

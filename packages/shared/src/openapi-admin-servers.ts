@@ -8,14 +8,14 @@ import { type ApiRoute, route } from "./openapi-route";
 /**
  * Complimentary servers (`apps/server/src/routes/admin-servers.ts`): an
  * operator creates a server on Azure or Hetzner outside checkout and
- * billing. Listed with the other operator routes before `V7_ROUTES`. The
- * two operator routes an API key may call (`operatorKey`).
+ * billing. Listed with the other operator routes before `V7_ROUTES`. An
+ * operator's API key with `createServers` may call both (`operatorKey`).
  */
 export const ADMIN_SERVER_ROUTES: readonly ApiRoute[] = [
 	route({
 		auth: "operator",
 		method: "GET",
-		operatorKey: true,
+		operatorKey: "createServers",
 		path: "/api/admin/servers/options",
 		response: AdminServerOptionsSchema,
 		since: "v7",
@@ -27,7 +27,7 @@ export const ADMIN_SERVER_ROUTES: readonly ApiRoute[] = [
 		auth: "operator",
 		body: AdminCreateServerInputSchema,
 		method: "POST",
-		operatorKey: true,
+		operatorKey: "createServers",
 		path: "/api/admin/servers",
 		response: CreateServerResponseSchema,
 		since: "v7",

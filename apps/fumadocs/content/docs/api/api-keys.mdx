@@ -104,7 +104,7 @@ POST /api/account/api-keys
 ```
 
 - It may call `GET /api/admin/servers/options` and `POST /api/admin/servers`.
-  Every other `/api/admin` route refuses keys.
+  Every other `/api/admin` route refuses it.
 - It sees and manages only the servers it created. Your other servers answer
   `404 not_found`. A new key does not take over the servers of an old one; you
   still manage them yourself.
@@ -114,6 +114,40 @@ POST /api/account/api-keys
   servers (`403 forbidden`).
 - To let it delete its servers, make it an owner key with `delete`.
 - It stops creating when you are no longer an operator.
+
+## A key that adopts servers
+
+For operators of a self-hosted Alchemy (`ADMIN_EMAILS`). A platform's backend can
+adopt a machine that already runs a game, and detach it again, without a signed-in
+session. In **Create key**, pick **Only adopt and detach servers**, or send this
+scope:
+
+```json
+POST /api/account/api-keys
+{
+  "name": "platform backend",
+  "expiresInDays": 90,
+  "scope": {
+    "adoptServers": true,
+    "serverIds": "created",
+    "permissions": ["console.read"]
+  }
+}
+```
+
+- It may call `POST /api/admin/servers/adopt` and
+  `POST /api/admin/servers/{serverId}/detach`. Every other `/api/admin` route
+  refuses it, unless the scope also has `createServers`.
+- It detaches only the servers it adopted itself. Every other server answers
+  `404 not_found`, also one that you or another key adopted. Once a key is
+  revoked, you detach its servers yourself while signed in.
+- It can't see or manage the servers it adopted. The `permissions` do nothing
+  here, but a scope needs at least one.
+- A key without `adoptServers`, also an owner key for all servers, can neither
+  adopt nor detach (`403 forbidden`).
+- Both steps are in the server's **Activity** log and in your audit log with the id
+  of the key.
+- It stops working when you are no longer an operator.
 
 ## WebSocket tickets
 

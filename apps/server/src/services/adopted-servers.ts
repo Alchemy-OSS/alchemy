@@ -54,11 +54,13 @@ const GONE = ["deleted", "deleting"];
 /** The `adopted` record of a new adoption. */
 function adoptionRecord(
 	input: AdoptServerInput,
-	by: string
+	by: string,
+	keyId: string | null
 ): GameServerAdopted {
 	return {
 		at: new Date(),
 		by,
+		...(keyId ? { byKeyId: keyId } : {}),
 		...(input.fileOwner ? { fileOwner: input.fileOwner } : {}),
 		...(input.note ? { note: input.note } : {}),
 		...(input.ports?.length ? { ports: input.ports } : {}),
@@ -69,11 +71,13 @@ function adoptionRecord(
 
 /**
  * Store an adopted server for `input.ownerUserId` and make its agent
- * token. Returns the token once. Queues nothing.
+ * token. Returns the token once. Queues nothing. `keyId` is the API key of
+ * the request (null for a session); the record keeps it.
  */
 export async function adoptServer(
 	operator: { email?: string | null; id: string },
-	input: AdoptServerInput
+	input: AdoptServerInput,
+	keyId: string | null
 ): Promise<AdoptServerResponse> {
 	const game = getGame(input.gameId);
 	if (!game) {
@@ -105,7 +109,7 @@ export async function adoptServer(
 	const by = operator.email || operator.id;
 	const agentToken = generateAgentToken();
 	const server = await insertWithUniqueSlug({
-		adopted: adoptionRecord(input, by),
+		adopted: adoptionRecord(input, by, keyId),
 		agentTokenHash: hashToken(agentToken),
 		// Never asleep, never woken: the machine's own unit runs the game.
 		autoHibernate: { enabled: false, idleMinutes: 15 },
@@ -140,7 +144,7 @@ export async function adoptServer(
 		type: "server.adopted",
 		userId: operator.id,
 	});
-	log.info("server adopted", { by, serverId });
+	log.info("server adopted", { by, keyId, serverId });
 	return { agentToken, serverId };
 }
 
@@ -148,17 +152,22 @@ export async function adoptServer(
  * Forget an adopted server: revoke its agent token, close its tunnel and
  * soft-delete the record. No job, no billing call: the machine and its
  * files are left alone. 404 for an unknown or deleted server, 409 for one
- * that is not adopted (those are deleted the usual way).
+ * that is not adopted (those are deleted the usual way). An API key
+ * (`keyId`) gets 404 for every server it did not adopt itself.
  */
 export async function detachServer(
 	deps: Pick<AppDeps, "bus" | "hub" | "queue" | "store">,
 	operator: { email?: string | null; id: string },
-	serverId: string
+	serverId: string,
+	keyId: string | null
 ): Promise<DetachServerResponse> {
 	const server = isObjectIdString(serverId)
 		? await GameServer.findById(serverId).exec()
 		: null;
 	if (!server || server.status === "deleted") {
+		throw notFound("Server not found");
+	}
+	if (keyId && server.adopted?.byKeyId !== keyId) {
 		throw notFound("Server not found");
 	}
 	if (!isAdopted(server)) {
@@ -179,7 +188,11 @@ export async function detachServer(
 			},
 			$unset: { subdomain: "" },
 		},
-		{ adopted: { $ne: null }, status: { $ne: "deleted" } }
+		{
+			adopted: { $ne: null },
+			status: { $ne: "deleted" },
+			...(keyId ? { "adopted.byKeyId": keyId } : {}),
+		}
 	);
 	if (!detached) {
 		throw notFound("Server not found");
@@ -197,6 +210,6 @@ export async function detachServer(
 		type: "server.detached",
 		userId: operator.id,
 	});
-	log.info("server detached", { by, serverId });
+	log.info("server detached", { by, keyId, serverId });
 	return { detached: true, serverId };
 }

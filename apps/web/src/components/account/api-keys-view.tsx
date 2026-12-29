@@ -57,6 +57,7 @@ import {
 	DEFAULT_KEY_DRAFT,
 	EXPIRY_OPTIONS,
 	type ExpiryChoice,
+	KEY_ADOPTS_SERVERS,
 	type KeyDraft,
 	type KeyServers,
 	newKeyDialogMayClose,
@@ -226,7 +227,11 @@ function CreateKeyDialog({
 							/>
 						)}
 					</SkeletonOf>
-					<div className="grid gap-2">
+					<div
+						className={
+							draft.servers === KEY_ADOPTS_SERVERS ? "hidden" : "grid gap-2"
+						}
+					>
 						<p className="font-medium text-sm">Permissions</p>
 						<PermissionPicker
 							onChange={onPermissions}

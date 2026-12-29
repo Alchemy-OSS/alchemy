@@ -23,7 +23,8 @@ import { OPS_EMAIL } from "./helpers/starts-paused-world";
  * #55: an operator adopts a machine that already runs a game (the agent
  * token is shown once) and detaches it again. Neither queues a job, bills
  * or touches the machine. Customers get 403, anonymous callers 401 and
- * every API key 403.
+ * API keys without `adoptServers` 403 (with it:
+ * `admin-adopted-keys-mongo.test.ts`).
  */
 
 const itMongo = registerMongoSuite({
@@ -190,7 +191,7 @@ describe("who may adopt or detach", () => {
 		expect(await GameServer.countDocuments({})).toBe(1);
 	});
 
-	itMongo("no API key of an operator reaches them", async () => {
+	itMongo("an operator's owner key for all servers is refused", async () => {
 		const { adopt, body, ops, t } = await world();
 		const { serverId } = await adopt();
 		const minted = await t.request(ops, "POST", "/api/account/api-keys", {

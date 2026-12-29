@@ -10,7 +10,7 @@ import { Input } from "@alchemy/ui/components/input";
 import { Label } from "@alchemy/ui/components/label";
 import { useCallback, useId } from "react";
 
-import type { KeyServers } from "@/lib/api-keys-view";
+import { KEY_ADOPTS_SERVERS, type KeyServers } from "@/lib/api-keys-view";
 
 type ScopeServer = Pick<GameServerDto, "id" | "name">;
 
@@ -96,6 +96,29 @@ function CreatedServersOption({
 	);
 }
 
+/** Operators: a key that adopts servers and detaches those, nothing else. */
+function AdoptedServersOption({
+	checked,
+	onCheckedChange,
+}: {
+	checked: boolean;
+	onCheckedChange: (checked: boolean) => void;
+}) {
+	const id = useId();
+	return (
+		<div className="flex items-start gap-2">
+			<Checkbox checked={checked} id={id} onCheckedChange={onCheckedChange} />
+			<Label className="grid gap-0.5" htmlFor={id}>
+				<span className="font-normal">Only adopt and detach servers</span>
+				<span className="font-normal text-muted-foreground text-xs">
+					The key can adopt machines you already run, and detach only the ones
+					it adopted. It can't see or change any server.
+				</span>
+			</Label>
+		</div>
+	);
+}
+
 /** Which servers a new API key reaches. */
 export function KeyServerScope({
 	canCreateServers,
@@ -105,7 +128,7 @@ export function KeyServerScope({
 	onChange,
 	onCreateMaxChange,
 }: {
-	/** The user is an operator: offer a key that creates servers. */
+	/** The user is an operator: offer a key that creates or adopts servers. */
 	canCreateServers: boolean;
 	createMax: string;
 	servers: ScopeServer[];
@@ -120,6 +143,10 @@ export function KeyServerScope({
 	);
 	const onCreated = useCallback(
 		(checked: boolean) => onChange(checked ? API_KEY_CREATED_SERVERS : "*"),
+		[onChange]
+	);
+	const onAdopted = useCallback(
+		(checked: boolean) => onChange(checked ? KEY_ADOPTS_SERVERS : "*"),
 		[onChange]
 	);
 	return (
@@ -137,6 +164,12 @@ export function KeyServerScope({
 					max={createMax}
 					onCheckedChange={onCreated}
 					onMaxChange={onCreateMaxChange}
+				/>
+			) : null}
+			{canCreateServers ? (
+				<AdoptedServersOption
+					checked={value === KEY_ADOPTS_SERVERS}
+					onCheckedChange={onAdopted}
 				/>
 			) : null}
 			{Array.isArray(value) ? (

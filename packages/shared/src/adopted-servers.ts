@@ -9,7 +9,8 @@ import { PlanIdSchema } from "./plans";
  * run by the machine's own systemd unit, with an Alchemy agent installed by
  * hand. Alchemy shows it and runs its console, power, files and backups
  * through the agent, and never bills, suspends, puts to sleep, wakes,
- * redeploys or deletes it. Operator sessions only:
+ * redeploys or deletes it. Operator sessions, or an operator's API key with
+ * `adoptServers` in its scope (which detaches only what it adopted itself):
  *
  *   POST /api/admin/servers/adopt              AdoptServerInput
  *   POST /api/admin/servers/{serverId}/detach  -> DetachServerResponse

@@ -6,14 +6,16 @@ import {
 import { type ApiRoute, route } from "./openapi-route";
 
 /**
- * Adopted servers (`apps/server/src/routes/admin-adopted.ts`, #55). No
- * `operatorKey`: an API key can call neither, whatever its scope.
+ * Adopted servers (`apps/server/src/routes/admin-adopted.ts`, #55). An
+ * operator's API key with `adoptServers` may call both (`operatorKey`,
+ * #109); it detaches only the servers it adopted itself.
  */
 export const ADOPTED_SERVER_ROUTES: readonly ApiRoute[] = [
 	route({
 		auth: "operator",
 		body: AdoptServerInputSchema,
 		method: "POST",
+		operatorKey: "adoptServers",
 		path: "/api/admin/servers/adopt",
 		response: AdoptServerResponseSchema,
 		since: "v7",
@@ -24,6 +26,7 @@ export const ADOPTED_SERVER_ROUTES: readonly ApiRoute[] = [
 	route({
 		auth: "operator",
 		method: "POST",
+		operatorKey: "adoptServers",
 		path: "/api/admin/servers/{serverId}/detach",
 		response: DetachServerResponseSchema,
 		since: "v7",

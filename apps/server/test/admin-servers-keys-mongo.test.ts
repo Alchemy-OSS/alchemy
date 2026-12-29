@@ -220,7 +220,9 @@ describe("an operator's key that creates servers", () => {
 	itMongo("every other operator route refuses the key", async () => {
 		const { call, key } = world();
 		const { key: secret } = await key(await operator(), SERVER_KEY);
-		const open = API_ROUTES.filter((route) => route.operatorKey);
+		const open = API_ROUTES.filter(
+			(route) => route.operatorKey === "createServers"
+		);
 		expect(open.map((route) => `${route.method} ${route.path}`).sort()).toEqual(
 			["GET /api/admin/servers/options", "POST /api/admin/servers"]
 		);
@@ -228,6 +230,15 @@ describe("an operator's key that creates servers", () => {
 			(route) => route.auth === "operator" && !route.operatorKey
 		);
 		expect(closed.length).toBeGreaterThan(0);
+		// Routes for another scope (`adoptServers`) refuse this key too.
+		for (const route of API_ROUTES.filter(
+			(item) => item.operatorKey && item.operatorKey !== "createServers"
+		)) {
+			const path = route.path.replace(/\{[^}]+\}/g, "65f0000000000000000000cc");
+			const answer = await call(secret, route.method, path, {});
+			expect(`${path} ${answer.status}`).toBe(`${path} 403`);
+			expect(answer.body.error?.code).toBe("forbidden");
+		}
 		for (const route of closed) {
 			const path = route.path.replace(/\{[^}]+\}/g, "65f0000000000000000000cc");
 			const answer = await call(

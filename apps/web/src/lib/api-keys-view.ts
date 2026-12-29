@@ -25,8 +25,18 @@ export const EXPIRY_OPTIONS = [
 ] as const;
 export type ExpiryChoice = (typeof EXPIRY_OPTIONS)[number]["days"];
 
-/** "*" (all), "created" (only those the key creates) or the chosen ids. */
-export type KeyServers = "*" | typeof API_KEY_CREATED_SERVERS | string[];
+/** The choice for a key that only adopts servers and detaches those again. */
+export const KEY_ADOPTS_SERVERS = "adopted";
+
+/**
+ * "*" (all), "created" (only those the key creates), "adopted" (adopt and
+ * detach, nothing else) or the chosen ids.
+ */
+export type KeyServers =
+	| "*"
+	| typeof API_KEY_CREATED_SERVERS
+	| typeof KEY_ADOPTS_SERVERS
+	| string[];
 
 export interface KeyDraft {
 	/** Text of the server limit, used with `servers: "created"`. */
@@ -61,6 +71,23 @@ export function buildCreateKeyInput(draft: KeyDraft): KeyDraftResult {
 	if (draft.servers.length === 0) {
 		return { message: "Pick at least one server", ok: false };
 	}
+	if (draft.servers === KEY_ADOPTS_SERVERS) {
+		// Permissions act on servers the key reaches, and this one reaches none;
+		// a scope needs at least one, so it gets the smallest.
+		return {
+			input: {
+				expiresInDays: draft.expiresInDays,
+				name,
+				scope: {
+					adoptServers: true,
+					ownerKey: false,
+					permissions: ["console.read"],
+					serverIds: API_KEY_CREATED_SERVERS,
+				},
+			},
+			ok: true,
+		};
+	}
 	const creates = draft.servers === API_KEY_CREATED_SERVERS;
 	const max = Number(draft.createMax);
 	if (
@@ -94,6 +121,15 @@ export function buildCreateKeyInput(draft: KeyDraft): KeyDraftResult {
 	};
 }
 
+/** The servers of a key that reaches only what it brought in itself. */
+function ownServersSummary(scope: ApiKeyScope): string {
+	if (scope.createServers) {
+		const creates = `Servers it creates, up to ${scope.createServers.max}`;
+		return scope.adoptServers ? `${creates}, and adopts servers` : creates;
+	}
+	return scope.adoptServers ? "Servers it adopts" : "Servers it created";
+}
+
 /** Short description of a key's scope for the table. */
 export function scopeSummary(
 	scope: ApiKeyScope,
@@ -101,9 +137,7 @@ export function scopeSummary(
 ): { permissions: string; servers: string } {
 	let servers = "All servers";
 	if (scope.serverIds === API_KEY_CREATED_SERVERS) {
-		servers = scope.createServers
-			? `Servers it creates, up to ${scope.createServers.max}`
-			: "Servers it created";
+		servers = ownServersSummary(scope);
 	} else if (scope.serverIds !== "*") {
 		servers =
 			scope.serverIds.length === 1
@@ -115,7 +149,9 @@ export function scopeSummary(
 		scope.permissions.includes(p)
 	);
 	let permissions = `${scope.permissions.length} permission${scope.permissions.length === 1 ? "" : "s"}`;
-	if (all && scope.ownerKey) {
+	if (scope.adoptServers && !scope.createServers) {
+		permissions = "Adopt and detach only";
+	} else if (all && scope.ownerKey) {
 		permissions = "Full owner access";
 	} else if (grantable) {
 		permissions = "All except billing and delete";

@@ -223,6 +223,25 @@ describe("the admin area", () => {
 		);
 		expect(answer.code).toBe(STAFF_ERROR_CODES.confirmRequired);
 	});
+
+	itMongo("so does a key that adopts servers", async () => {
+		const { send } = world();
+		const ada = await admin("ada");
+		await proveSession(ada);
+		const body = {
+			name: "platform",
+			scope: {
+				adoptServers: true,
+				permissions: ["console.read"],
+				serverIds: "created",
+			},
+		};
+		const make = () =>
+			send(ada.user, ada.sessionId, ["POST", "/api/account/api-keys"], body);
+		expect((await make()).code).toBe(STAFF_ERROR_CODES.confirmRequired);
+		await confirmSession(ada, undefined);
+		expect((await make()).status).toBe(201);
+	});
 });
 
 describe("a lost device", () => {

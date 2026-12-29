@@ -174,7 +174,7 @@ export function createAccountRoutes(deps: AppDeps) {
 		}
 		if (!isOperator(config, c.var.user)) {
 			throw forbidden(
-				"Only Alchemy admins can make a key that creates servers"
+				"Only Alchemy admins can make a key that creates or adopts servers"
 			);
 		}
 		await deps.staffSignIn.assertCritical(

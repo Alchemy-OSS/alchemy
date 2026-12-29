@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type {
 	ApiRoute,
+	OperatorKeyScope,
 	RouteAccess,
 	RouteAuth,
 	RouteResponseKind,
@@ -70,8 +71,12 @@ const AUTH_NOTES: Record<RouteAuth, string | null> = {
 };
 
 /** Who may call an operator route that also takes keys (`ApiRoute.operatorKey`). */
-const OPERATOR_KEY_NOTE =
-	"Operator session (`ADMIN_EMAILS`), or an operator's API key with `createServers` in its scope.";
+const OPERATOR_KEY_NOTES: Record<OperatorKeyScope, string> = {
+	adoptServers:
+		"Operator session (`ADMIN_EMAILS`), or an operator's API key with `adoptServers` in its scope. A key detaches only servers it adopted itself.",
+	createServers:
+		"Operator session (`ADMIN_EMAILS`), or an operator's API key with `createServers` in its scope.",
+};
 
 const TEXT = { type: "string" } as const;
 const BINARY = { format: "binary", type: "string" } as const;
@@ -199,7 +204,9 @@ export function operationOf(
 	];
 	const description = [
 		accessDescription(spec.access),
-		spec.operatorKey ? OPERATOR_KEY_NOTE : AUTH_NOTES[spec.auth],
+		spec.operatorKey
+			? OPERATOR_KEY_NOTES[spec.operatorKey]
+			: AUTH_NOTES[spec.auth],
 		`Added in API ${spec.since}.`,
 	]
 		.filter(Boolean)
