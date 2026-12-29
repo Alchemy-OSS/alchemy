@@ -491,6 +491,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/servers/{serverId}/moved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the address or place of an adopted server whose machine moved (only the record changes)
+         * @description Operator session only (`ADMIN_EMAILS`). Added in API v7.
+         */
+        post: operations["postApiAdminServersServerIdMoved"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/servers/{serverId}/quarantine": {
         parameters: {
             query?: never;
@@ -4421,6 +4441,17 @@ export interface components {
         ModVersionsResponse: {
             versions: components["schemas"]["ModVersion"][];
         };
+        MoveAdoptedServerInput: {
+            /** Format: ipv4 */
+            ipv4?: string;
+            location?: components["schemas"]["LocationId"];
+            region?: string;
+        };
+        MoveAdoptedServerResponse: {
+            ipv4: string | null;
+            location: components["schemas"]["LocationId"];
+            serverId: string;
+        };
         NotificationChannelDto: {
             createdAt: string;
             disabledReason: ("too_many_failures" | "creator_lost_permission") | null;
@@ -6613,6 +6644,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DetachServerResponse"];
+                };
+            };
+            /** @description Error (`ApiError`) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: {
+                            code: string;
+                            details?: unknown;
+                            message: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    postApiAdminServersServerIdMoved: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                serverId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveAdoptedServerInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoveAdoptedServerResponse"];
                 };
             };
             /** @description Error (`ApiError`) */
