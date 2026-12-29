@@ -2,16 +2,18 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+const ADDED = /^const add = (".*");$/m;
+const ANCHOR = /\["apps\/web\/next\.config\.ts", "(.+)"\]/;
+const EXPERIMENTAL = /^\texperimental:/gm;
+
 const root = path.join(import.meta.dir, "../../../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
 
 /** What the live image's build adds to next.config.ts, and after which line. */
 function imagePatch(): { add: string; anchor: string } {
 	const dockerfile = read("infra/titan-tf/platform.Dockerfile");
-	const add = dockerfile.match(/^const add = (".*");$/m)?.[1];
-	const anchor = dockerfile.match(
-		/\["apps\/web\/next\.config\.ts", "(.+)"\]/
-	)?.[1];
+	const add = dockerfile.match(ADDED)?.[1];
+	const anchor = dockerfile.match(ANCHOR)?.[1];
 	if (!(add && anchor)) {
 		throw new Error("The image's build no longer patches next.config.ts");
 	}
@@ -29,7 +31,7 @@ test("the live image's build keeps the inlined styles", () => {
 		patched.indexOf("const nextConfig"),
 		patched.indexOf("export default")
 	);
-	expect(object.match(/^\texperimental:/gm)).toHaveLength(1);
+	expect(object.match(EXPERIMENTAL)).toHaveLength(1);
 	expect(patched.slice(patched.indexOf("export default"))).toContain(
 		"experimental: { ...nextConfig.experimental, inlineCss: true }"
 	);
