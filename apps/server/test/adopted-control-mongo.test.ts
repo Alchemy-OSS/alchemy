@@ -47,7 +47,7 @@ const world = async () => {
 	const agent = new FakeAgent(t.deps.hub, idOf(server), {
 		handlers: {
 			"backup.create": (params) => ({
-				createdAt: new Date().toISOString(),
+				createdAt: Date.now(),
 				id: "bk_1",
 				name: (params as { name: string }).name,
 				sizeBytes: 1024,

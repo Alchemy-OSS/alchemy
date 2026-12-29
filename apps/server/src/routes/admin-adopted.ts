@@ -1,8 +1,12 @@
-import { AdoptServerInputSchema } from "@alchemy/shared/adopted-servers";
+import {
+	AdoptServerInputSchema,
+	MoveAdoptedServerInputSchema,
+} from "@alchemy/shared/adopted-servers";
 import type { Hono, MiddlewareHandler } from "hono";
 
 import { forbidden } from "../lib/errors";
 import { readJson } from "../lib/validate";
+import { moveAdoptedServer } from "../services/adopted-move";
 import { adoptServer, detachServer } from "../services/adopted-servers";
 import type { AppDeps, AppEnv } from "../types";
 
@@ -25,7 +29,7 @@ export const keyAdoptsServers: MiddlewareHandler<AppEnv> = async (c, next) => {
  * detach one. Mounted behind the operator gate and {@link keyAdoptsServers}
  * in `createAdminRoutes`, and not mounted for the platform token. A key
  * detaches only the servers it adopted itself, so a leaked one cannot
- * detach the others.
+ * detach the others. `moved` (a new address or place) takes no keys.
  */
 export function mountAdoptedServers(app: Hono<AppEnv>, deps: AppDeps): void {
 	app.post("/servers/adopt", async (c) => {
@@ -37,5 +41,10 @@ export function mountAdoptedServers(app: Hono<AppEnv>, deps: AppDeps): void {
 		const keyId = c.var.principal?.keyId ?? null;
 		const serverId = c.req.param("serverId");
 		return c.json(await detachServer(deps, c.var.user, serverId, keyId));
+	});
+	app.post("/servers/:serverId/moved", async (c) => {
+		const input = await readJson(c, MoveAdoptedServerInputSchema);
+		const serverId = c.req.param("serverId");
+		return c.json(await moveAdoptedServer(deps, c.var.user, serverId, input));
 	});
 }

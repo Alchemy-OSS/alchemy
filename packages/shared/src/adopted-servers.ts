@@ -14,6 +14,8 @@ import { PlanIdSchema } from "./plans";
  *
  *   POST /api/admin/servers/adopt              AdoptServerInput
  *   POST /api/admin/servers/{serverId}/detach  -> DetachServerResponse
+ *   POST /api/admin/servers/{serverId}/moved   MoveAdoptedServerInput
+ *                                              (operator sessions only)
  *
  * Detaching forgets the server and revokes its agent token; the machine
  * and its files are left as they are.
@@ -74,6 +76,32 @@ export const AdoptServerResponseSchema = z.object({
 	serverId: z.string(),
 });
 export type AdoptServerResponse = z.infer<typeof AdoptServerResponseSchema>;
+
+/**
+ * `POST /api/admin/servers/{serverId}/moved`: where the machine of an adopted
+ * server is now. At least one field; the others stay as they are.
+ */
+export const MoveAdoptedServerInputSchema = AdoptServerInputSchema.pick({
+	ipv4: true,
+	location: true,
+	region: true,
+})
+	.partial()
+	.refine((input) => Boolean(input.ipv4 || input.location || input.region), {
+		message: "Give an address, a location or a region",
+	});
+export type MoveAdoptedServerInput = z.infer<
+	typeof MoveAdoptedServerInputSchema
+>;
+
+export const MoveAdoptedServerResponseSchema = z.object({
+	ipv4: z.string().nullable(),
+	location: LocationIdSchema,
+	serverId: z.string(),
+});
+export type MoveAdoptedServerResponse = z.infer<
+	typeof MoveAdoptedServerResponseSchema
+>;
 
 export const DetachServerResponseSchema = z.object({
 	detached: z.literal(true),
