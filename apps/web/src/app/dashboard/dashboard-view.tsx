@@ -2,68 +2,43 @@
 
 import type { GameServerDto } from "@alchemy/shared/api";
 import { serverAccess } from "@alchemy/shared/permissions";
-import type { Stats } from "@alchemy/shared/protocol";
 import { buttonVariants } from "@alchemy/ui/components/button";
 import { cn } from "@alchemy/ui/lib/utils";
-import {
-	type UseQueryResult,
-	useQueries,
-	useQuery,
-} from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 
 import { ComplimentaryServerLink } from "@/components/admin/complimentary-server-link";
 import { Keys } from "@/components/keys";
-import { availableActions } from "@/components/server-power-actions";
 import { XpromoBanner } from "@/components/xpromo";
 import { api } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import {
-	type DashboardFilters,
-	dashboardQueryString,
 	filterServers,
 	matchesInOtherStatuses,
-	parseDashboardFilters,
-	type StatusFilter,
 	statusCounts,
-	syncFiltersFromUrl,
-	wantsPlayerCount,
 } from "@/lib/dashboard";
-import {
-	type BulkOutcome,
-	FLEET_ACTION_LABELS,
-	resolveRowAction,
-} from "@/lib/dashboard-bulk";
 import {
 	collapseKey,
 	type DashboardPrefs,
 	type DashboardViewMode,
 	type GroupKey,
 	groupServers,
-	moveCursor,
-	pruneSelected,
 	type SortDir,
 	type SortKey,
 	selectionState,
-	selectRange,
 	sortServers,
 	toggleCollapsed,
 	togglePinned,
-	toggleSelected,
 	visibleRowIds,
 } from "@/lib/dashboard-fleet";
-import {
-	FLEET_SHORTCUTS,
-	type FleetCommand,
-	fleetKeyCommand,
-} from "@/lib/dashboard-keys";
+import { FLEET_SHORTCUTS, type FleetCommand } from "@/lib/dashboard-keys";
 import { canSeeTab } from "@/lib/panel/access";
-import { isTypingTarget, sectionHref } from "@/lib/panel/sections";
+import { sectionHref } from "@/lib/panel/sections";
 import { queryKeys } from "@/lib/query-keys";
 import { routes } from "@/lib/routes";
 import { dashboardPollInterval } from "@/lib/server-status";
@@ -71,264 +46,24 @@ import { shortcutStore } from "@/lib/shortcuts";
 import { useBillingEnabled } from "@/lib/use-billing";
 
 import { BillingSection } from "./billing-section";
-import { statsSummaryQuery } from "./card-footer-status";
-import {
-	BulkBar,
-	FleetConfirmDialog,
-	type FleetPower,
-	useFleetPower,
-} from "./fleet-bulk";
-import {
-	BulkResultsDialog,
-	GroupFilterMenu,
-	useBulkResults,
-} from "./fleet-groups";
-import { FleetHealthLine, FleetOverview } from "./fleet-overview";
-import { FleetToolbar } from "./fleet-toolbar";
+import { BulkBar, FleetConfirmDialog, useFleetPower } from "./fleet-bulk";
+import { BulkResultsDialog, useBulkResults } from "./fleet-groups";
+import { copyAddress, listCommand, powerFromKeyboard } from "./fleet-keyboard";
+import { FleetHealthLine } from "./fleet-overview";
+import { FleetTop } from "./fleet-top";
 import { ServerCollection } from "./server-collection";
+import { useDashboardFilters } from "./use-dashboard-filters";
 import { dashboardPrefsStore, useDashboardPrefs } from "./use-dashboard-prefs";
+import { useFleetSelection } from "./use-fleet-selection";
+import { useFleetStats } from "./use-fleet-stats";
 import { useGreeting } from "./use-greeting";
 
-const EMPTY_STATS: ReadonlyMap<string, Stats> = new Map();
 const HINT_MOVE = ["J", "K"] as const;
 const HINT_SELECT = ["X"] as const;
 const HINT_ALL = ["?"] as const;
-/** Focus on one of these keeps Enter for itself. */
-const PRESSABLE = "a, button, summary, [role='checkbox'], [role='button']";
 
 function selectVisibleServers(data: { servers: GameServerDto[] }) {
 	return data.servers.filter((server) => server.status !== "deleted");
-}
-
-function combineStats(
-	results: UseQueryResult<{ stats: Stats | null }>[]
-): (Stats | null)[] {
-	return results.map((result) => result.data?.stats ?? null);
-}
-
-/**
- * Live numbers (players, memory) of every running server the caller may
- * read, by server id. Shares its cache with the cards' player counts.
- */
-function useFleetStats(
-	servers: GameServerDto[] | undefined
-): ReadonlyMap<string, Stats> {
-	const ids = useMemo(
-		() => (servers ?? []).filter(wantsPlayerCount).map((server) => server.id),
-		[servers]
-	);
-	const list = useQueries({
-		combine: combineStats,
-		queries: ids.map(statsSummaryQuery),
-	});
-	return useMemo(() => {
-		if (ids.length === 0) {
-			return EMPTY_STATS;
-		}
-		const map = new Map<string, Stats>();
-		ids.forEach((id, index) => {
-			const stats = list[index];
-			if (stats) {
-				map.set(id, stats);
-			}
-		});
-		return map;
-	}, [ids, list]);
-}
-
-/** Search and status from the URL, kept in step with it. */
-function useDashboardFilters() {
-	const searchParams = useSearchParams();
-	const [filters, setFilters] = useState<DashboardFilters>(() =>
-		parseDashboardFilters(searchParams)
-	);
-	// Mirror search + status in the URL without a navigation (shareable, reload safe).
-	useEffect(() => {
-		const next = `${window.location.pathname}${dashboardQueryString(filters)}`;
-		if (`${window.location.pathname}${window.location.search}` !== next) {
-			window.history.replaceState(window.history.state, "", next);
-		}
-	}, [filters]);
-	// Adopt the URL's filters after a navigation that keeps this view mounted
-	// (header link to bare /dashboard, back/forward). Ignore stale router
-	// updates from our own replaceState that the address bar has moved past.
-	const urlQuery = searchParams.toString();
-	useEffect(() => {
-		const current = new URLSearchParams(window.location.search).toString();
-		if (current !== urlQuery) {
-			return;
-		}
-		const fromUrl = parseDashboardFilters(new URLSearchParams(urlQuery));
-		setFilters((prev) => syncFiltersFromUrl(prev, fromUrl));
-	}, [urlQuery]);
-	const onQuery = useCallback(
-		(event: React.ChangeEvent<HTMLInputElement>) =>
-			setFilters((prev) => ({ ...prev, q: event.target.value })),
-		[]
-	);
-	const onStatus = useCallback((status: StatusFilter) => {
-		setFilters((prev) => ({ ...prev, status }));
-	}, []);
-	const clearFilters = useCallback(
-		() => setFilters({ q: "", status: "all" }),
-		[]
-	);
-	const showAllStatuses = useCallback(
-		() => setFilters((prev) => ({ ...prev, status: "all" })),
-		[]
-	);
-	const onGroupFilter = useCallback(
-		(group: string) => setFilters((prev) => ({ ...prev, group })),
-		[]
-	);
-	return {
-		clearFilters,
-		filters,
-		onGroupFilter,
-		onQuery,
-		onStatus,
-		showAllStatuses,
-	};
-}
-
-/** Which servers are ticked, and the row the keyboard points at. */
-function useFleetSelection(rowIds: readonly string[]) {
-	const [selected, setSelected] = useState<ReadonlySet<string>>(
-		() => new Set<string>()
-	);
-	const [cursor, setCursor] = useState<string | null>(null);
-	const anchor = useRef<string | null>(null);
-
-	// Only rows on screen stay selected: an action never reaches a server
-	// that a filter or a folded group hides.
-	useEffect(() => {
-		setSelected((prev) => pruneSelected(prev, new Set(rowIds)));
-	}, [rowIds]);
-
-	const select = useCallback(
-		(id: string, range: boolean) => {
-			const from = anchor.current;
-			anchor.current = id;
-			setSelected((prev) =>
-				range ? selectRange(prev, rowIds, from, id) : toggleSelected(prev, id)
-			);
-		},
-		[rowIds]
-	);
-	const selectAll = useCallback(() => {
-		setSelected((prev) =>
-			selectionState(prev, rowIds) === "all" ? new Set() : new Set(rowIds)
-		);
-	}, [rowIds]);
-	const clear = useCallback(() => setSelected(new Set()), []);
-	/** Move the cursor; with `extend` the rows it leaves and reaches get ticked. */
-	const move = useCallback(
-		(delta: 1 | -1, extend: boolean) => {
-			const next = moveCursor(rowIds, cursor, delta);
-			if (next === null) {
-				return;
-			}
-			if (extend) {
-				setSelected((prev) => {
-					const grown = new Set(prev);
-					if (cursor !== null && rowIds.includes(cursor)) {
-						grown.add(cursor);
-					}
-					grown.add(next);
-					return grown;
-				});
-			}
-			anchor.current = next;
-			setCursor(next);
-		},
-		[cursor, rowIds]
-	);
-	/** After an action: keep only the servers it failed on, ready to retry. */
-	const keepFailed = useCallback((outcome: BulkOutcome<GameServerDto>) => {
-		const failed = new Set(outcome.failed.map((entry) => entry.server.id));
-		setSelected((prev) =>
-			prev.size === 0 ? prev : new Set([...prev].filter((id) => failed.has(id)))
-		);
-	}, []);
-	return {
-		clear,
-		cursor: cursor !== null && rowIds.includes(cursor) ? cursor : null,
-		keepFailed,
-		move,
-		select,
-		selectAll,
-		selected,
-		setCursor,
-	};
-}
-
-async function copyAddress(server: GameServerDto) {
-	if (!server.connectAddress) {
-		toast.message(`${server.name} has no address yet`);
-		return;
-	}
-	try {
-		await navigator.clipboard.writeText(server.connectAddress);
-		toast.success(`Copied ${server.connectAddress}`);
-	} catch {
-		toast.error("Could not access the clipboard");
-	}
-}
-
-/** S, R or T: on the ticked servers when there are any, else on the cursor row. */
-function powerFromKeyboard(
-	wanted: "start" | "restart" | "stop",
-	selectedServers: readonly GameServerDto[],
-	cursorServer: GameServerDto | null,
-	power: FleetPower
-) {
-	const word = FLEET_ACTION_LABELS[wanted].toLowerCase();
-	if (selectedServers.length > 0) {
-		const sent =
-			power.request(wanted, selectedServers) ||
-			(wanted === "start" && power.request("wake", selectedServers));
-		if (!sent) {
-			toast.message(`None of the selected servers can ${word} right now`);
-		}
-		return;
-	}
-	if (!cursorServer) {
-		return;
-	}
-	const action = resolveRowAction(wanted, availableActions(cursorServer));
-	if (!(action && power.request(action, [cursorServer]))) {
-		toast.message(`${cursorServer.name} cannot ${word} right now`);
-	}
-}
-
-/**
- * The list command a key press asks for, or null when the list should leave
- * it alone: typing, an IME, a held action key, or Enter on a control.
- */
-function listCommand(
-	event: KeyboardEvent,
-	search: HTMLInputElement | null
-): ReturnType<typeof fleetKeyCommand> {
-	if (event.defaultPrevented || event.isComposing) {
-		return null;
-	}
-	const target = event.target as HTMLElement | null;
-	if (isTypingTarget(target)) {
-		// Esc in the search box hands the keyboard back to the list.
-		if (event.key === "Escape" && target === search) {
-			search?.blur();
-		}
-		return null;
-	}
-	const command = fleetKeyCommand(event);
-	// A held key only moves the cursor; it never repeats an action.
-	if (!command || (event.repeat && command.type !== "move")) {
-		return null;
-	}
-	if (event.key === "Enter" && target?.closest?.(PRESSABLE)) {
-		return null;
-	}
-	return command;
 }
 
 export function DashboardView() {
@@ -532,7 +267,6 @@ export function DashboardView() {
 	const hasServers = (all?.length ?? 0) > 0;
 	const counts = useMemo(() => statusCounts(all ?? []), [all]);
 	const greeting = useGreeting(session?.user.name);
-	const onShowAttention = useCallback(() => onStatus("attention"), [onStatus]);
 
 	return (
 		<div
@@ -574,36 +308,21 @@ export function DashboardView() {
 
 			<XpromoBanner className="mt-6" />
 
-			{all && hasServers ? (
-				<div>
-					<FleetOverview
-						billingEnabled={billingEnabled}
-						counts={counts}
-						onShowAttention={onShowAttention}
-						servers={all}
-						stats={stats}
-					/>
-					<h2 className="mt-10 mb-4 font-medium text-[15px]">Servers</h2>
-					<FleetToolbar
-						counts={counts}
-						filters={filters}
-						groupFilter={
-							<GroupFilterMenu
-								onChange={onGroupFilter}
-								servers={all}
-								value={filters.group ?? ""}
-							/>
-						}
-						onGroup={onGroup}
-						onQuery={onQuery}
-						onSort={onSort}
-						onStatus={onStatus}
-						onView={onView}
-						prefs={prefs}
-						searchRef={searchRef}
-					/>
-				</div>
-			) : null}
+			<FleetTop
+				billingEnabled={billingEnabled}
+				filters={filters}
+				onGroup={onGroup}
+				onGroupFilter={onGroupFilter}
+				onQuery={onQuery}
+				onSort={onSort}
+				onStatus={onStatus}
+				onView={onView}
+				pending={servers.isPending}
+				prefs={prefs}
+				searchRef={searchRef}
+				servers={all}
+				stats={stats}
+			/>
 
 			<div className="mt-6" ref={listRef}>
 				<ServerCollection

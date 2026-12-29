@@ -1,5 +1,6 @@
 import { forgetShapes } from "skullet";
 
+import { dropEarlyResponses } from "@/lib/early-responses";
 import { clearPlanHints } from "@/lib/panel/plan-hint";
 
 /**
@@ -51,6 +52,7 @@ export function writeSignedInHint(
  */
 export function forgetSignedIn(): void {
 	writeSignedInHint(false);
+	dropEarlyResponses();
 	clearPlanHints();
 	forgetShapes();
 }

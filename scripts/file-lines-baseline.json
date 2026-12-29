@@ -53,7 +53,6 @@
   "apps/server/test/v7-unit.test.ts": 756,
   "apps/waker/src/protocols/source.ts": 553,
   "apps/waker/src/waker.ts": 548,
-  "apps/web/src/app/dashboard/dashboard-view.tsx": 730,
   "apps/web/src/app/dashboard/server-items.tsx": 624,
   "apps/web/src/app/deploy/deploy-steps.tsx": 660,
   "apps/web/src/app/deploy/deploy-wizard.tsx": 586,

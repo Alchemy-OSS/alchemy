@@ -11,6 +11,7 @@ import {
 import { REQUEST_ID_HEADER } from "@alchemy/shared/tracing";
 
 import { confirmedAfter } from "./confirm-identity";
+import { dropEarlyResponses, takeEarlyResponse } from "./early-responses";
 import { recordApiFailure } from "./error-report";
 
 export const SERVER_URL =
@@ -100,19 +101,27 @@ async function send<T>(
 	init?: RequestInit
 ): Promise<T> {
 	const target = apiRequestTarget(method, path);
+	if (method !== "GET") {
+		// What the page asked for before this change may be out of date.
+		dropEarlyResponses();
+	}
 	let res: Response;
 	try {
-		res = await fetch(target.url, {
-			body: body ? JSON.stringify(body) : undefined,
-			credentials: "include",
-			method,
-			...init,
-			headers: {
-				...target.headers,
-				...(body ? { "Content-Type": "application/json" } : {}),
-				...(init?.headers as Record<string, string> | undefined),
-			},
-		});
+		const early =
+			method === "GET" && !init ? await takeEarlyResponse(target.url) : null;
+		res =
+			early ??
+			(await fetch(target.url, {
+				body: body ? JSON.stringify(body) : undefined,
+				credentials: "include",
+				method,
+				...init,
+				headers: {
+					...target.headers,
+					...(body ? { "Content-Type": "application/json" } : {}),
+					...(init?.headers as Record<string, string> | undefined),
+				},
+			}));
 	} catch (error) {
 		// A canceled query stays a cancel; anything else never got an answer
 		// (offline, DNS, or an edge page without CORS headers).

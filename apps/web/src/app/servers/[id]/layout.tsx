@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { EarlyRequests } from "@/components/early-requests";
 import { ServerPanelShell } from "@/components/panel/server-panel-shell";
 import { NO_INDEX } from "@/lib/site";
 
@@ -24,5 +25,10 @@ export default async function ServerPanelLayout({
 	params: Promise<{ id: string }>;
 }) {
 	const { id } = await params;
-	return <ServerPanelShell id={id}>{children}</ServerPanelShell>;
+	return (
+		<>
+			<EarlyRequests />
+			<ServerPanelShell id={id}>{children}</ServerPanelShell>
+		</>
+	);
 }
