@@ -31,7 +31,9 @@ import type { GameTheme } from "../types";
 
 /** Cut-cornered techno capitals, like its hacked-in HUD, for Dystopia. */
 const dystopiaFont = Tektur({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-dystopia",
@@ -40,7 +42,9 @@ const dystopiaFont = Tektur({
 
 /** Tall condensed capitals, like an action film poster, for Action: Source. */
 const actionSourceFont = League_Gothic({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback55"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-action-source",
@@ -49,7 +53,9 @@ const actionSourceFont = League_Gothic({
 
 /** Loud comic-book lettering for Jabroni Brawl: Episode 3. */
 const jabroniBrawlFont = Bangers({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback75"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-jabroni-brawl",
@@ -58,7 +64,9 @@ const jabroniBrawlFont = Bangers({
 
 /** A wanted-poster western face for Fistful of Frags. */
 const fofFont = Rye({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback115"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-fof",
@@ -67,7 +75,9 @@ const fofFont = Rye({
 
 /** Rough pirate blackletter, like a treasure map, for PVKII. */
 const pvkiiFont = Pirata_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback85"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-pvkii",
@@ -76,7 +86,9 @@ const pvkiiFont = Pirata_One({
 
 /** Heavy slanted condensed capitals, like a kit number, for IOSoccer. */
 const iosoccerFont = Barlow_Condensed({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback75"],
 	preload: false,
 	style: ["normal", "italic"],
 	subsets: ["latin"],
@@ -86,7 +98,9 @@ const iosoccerFont = Barlow_Condensed({
 
 /** A crate stencil, like the markings of its early military look, for PF2. */
 const pf2Font = Stardos_Stencil({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-pf2",
@@ -95,7 +109,9 @@ const pf2Font = Stardos_Stencil({
 
 /** Round poster letters of the 1960s for Team Fortress 2 Classified. */
 const tf2cFont = Righteous({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-tf2c",

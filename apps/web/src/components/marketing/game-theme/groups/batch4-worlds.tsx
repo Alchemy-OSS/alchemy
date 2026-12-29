@@ -18,7 +18,9 @@ import type { GameTheme } from "../types";
 
 /** Wide, heavy motorsport capitals, like the broad CARS of the Project CARS title. */
 const projectCarsFont = Unbounded({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback135"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-project-cars",
@@ -27,7 +29,9 @@ const projectCarsFont = Unbounded({
 
 /** A fat, rounded poster face in the spirit of San Andreas street signage. */
 const mtaFont = Changa_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-mta",
@@ -36,7 +40,9 @@ const mtaFont = Changa_One({
 
 /** Rounded fantasy uncials, like the carved capitals of the Veloren wordmark. */
 const velorenFont = Uncial_Antiqua({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback125"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-veloren",
@@ -45,7 +51,9 @@ const velorenFont = Uncial_Antiqua({
 
 /** A ragged marker scrawl, like the brushed Survive the Nights logo. */
 const surviveTheNightsFont = Sedgwick_Ave_Display({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-survive-the-nights",

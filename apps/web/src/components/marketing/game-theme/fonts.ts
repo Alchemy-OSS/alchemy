@@ -19,7 +19,9 @@ import {
 
 /** Blocky pixel face for the Minecraft pages. */
 export const pixelFont = Pixelify_Sans({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback115"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-pixel",
@@ -27,7 +29,9 @@ export const pixelFont = Pixelify_Sans({
 
 /** Condensed, squared face for the Counter-Strike 2 page. */
 export const tacticalFont = Saira_Condensed({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback75"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-tactical",
@@ -36,7 +40,9 @@ export const tacticalFont = Saira_Condensed({
 
 /** Heavy poster face for the Team Fortress 2 page. */
 export const posterFont = Anton({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback75"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-poster",
@@ -45,7 +51,9 @@ export const posterFont = Anton({
 
 /** Soft, rounded face for the Garry's Mod page. */
 export const sandboxFont = Fredoka({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-sandbox",
@@ -54,7 +62,9 @@ export const sandboxFont = Fredoka({
 
 /** Marker handwriting, as scrawled on a safe-room wall, for Left 4 Dead 2. */
 export const markerFont = Permanent_Marker({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback115"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-marker",
@@ -63,7 +73,9 @@ export const markerFont = Permanent_Marker({
 
 /** Crate stencil for the Rust page. */
 export const stencilFont = Stardos_Stencil({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-stencil",
@@ -72,7 +84,9 @@ export const stencilFont = Stardos_Stencil({
 
 /** Carved, broken-pen face for the Valheim page. */
 export const sagaFont = Grenze_Gotisch({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback85"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-saga",
@@ -81,7 +95,9 @@ export const sagaFont = Grenze_Gotisch({
 
 /** Round, bouncy face for the Palworld page. */
 export const bouncyFont = Lilita_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-bouncy",
@@ -90,7 +106,9 @@ export const bouncyFont = Lilita_One({
 
 /** Small-pixel face for the Terraria page. */
 export const spriteFont = Jersey_20({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-sprite",
@@ -99,7 +117,9 @@ export const spriteFont = Jersey_20({
 
 /** Squared, engineered face for the Satisfactory page. */
 export const factoryFont = Oxanium({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-factory",
@@ -108,7 +128,9 @@ export const factoryFont = Oxanium({
 
 /** Heavy slab, like an old county notice, for the Project Zomboid page. */
 export const noticeFont = Alfa_Slab_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback125"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-notice",

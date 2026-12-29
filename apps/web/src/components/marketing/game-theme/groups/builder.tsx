@@ -20,7 +20,9 @@ import type { GameTheme } from "../types";
 
 /** Squared, technical sans capitals, like the Factorio title and menus. */
 const factorioFont = Titillium_Web({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-factorio",
@@ -29,7 +31,9 @@ const factorioFont = Titillium_Web({
 
 /** Blocky pixel capitals, like the Mindustry title. */
 const mindustryFont = Jersey_10({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback65"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-mindustry",
@@ -38,7 +42,9 @@ const mindustryFont = Jersey_10({
 
 /** Soft, rounded geometric letters, like the friendly Luanti wordmark. */
 const luantiFont = Quicksand({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-luanti",
@@ -47,7 +53,9 @@ const luantiFont = Quicksand({
 
 /** Carved Roman capitals, like the Chivalry title. */
 const chivalryFont = Cinzel({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback125"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-chivalry",
@@ -56,7 +64,9 @@ const chivalryFont = Cinzel({
 
 /** Wide, thin-stroked capitals, like the quiet Vein title. */
 const veinFont = Julius_Sans_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-vein",

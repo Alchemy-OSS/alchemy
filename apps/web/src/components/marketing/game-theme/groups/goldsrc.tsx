@@ -24,7 +24,9 @@ import type { GameTheme } from "../types";
 
 /** Heavy, rounded-square capitals, like the old menu and HUD, for CS 1.6. */
 const cs16Font = Russo_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-cs16",
@@ -33,7 +35,9 @@ const cs16Font = Russo_One({
 
 /** Narrow, squared technical capitals for Condition Zero. */
 const czeroFont = Rajdhani({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback85"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-czero",
@@ -42,7 +46,9 @@ const czeroFont = Rajdhani({
 
 /** Blackletter with a hard, carved edge for Deathmatch Classic. */
 const dmcFont = Germania_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback85"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-dmc",
@@ -51,7 +57,9 @@ const dmcFont = Germania_One({
 
 /** Collegiate slab capitals, like 1940s service lettering, for DoD. */
 const dodFont = Graduate({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-dod",
@@ -60,7 +68,9 @@ const dodFont = Graduate({
 
 /** Rounded neon-tube lettering for Ricochet. */
 const ricochetFont = Tilt_Neon({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-ricochet",
@@ -69,7 +79,9 @@ const ricochetFont = Tilt_Neon({
 
 /** Square, blocky condensed capitals for Team Fortress Classic. */
 const tfcFont = Squada_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback65"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-tfc",

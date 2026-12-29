@@ -22,7 +22,9 @@ import type { GameTheme } from "../types";
 
 /** Light, wide-set geometric capitals, like the spaced letters of the ARK title. */
 const arkFont = Josefin_Sans({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-ark",
@@ -31,7 +33,9 @@ const arkFont = Josefin_Sans({
 
 /** Tall condensed capitals, like the Day of Dragons title. */
 const dayOfDragonsFont = Bebas_Neue({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback65"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-day-of-dragons",
@@ -40,7 +44,9 @@ const dayOfDragonsFont = Bebas_Neue({
 
 /** Heavy letters with chipped, stony edges, like the Rising World title. */
 const risingWorldFont = Rubik_Dirt({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-rising-world",
@@ -49,7 +55,9 @@ const risingWorldFont = Rubik_Dirt({
 
 /** Flared, pen-drawn letters, like the Vintage Story title. */
 const vintageStoryFont = Almendra({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-vintage-story",
@@ -58,7 +66,9 @@ const vintageStoryFont = Almendra({
 
 /** Chunky block pixels, like the Necesse title. */
 const necesseFont = Silkscreen({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback170"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-necesse",
@@ -67,7 +77,9 @@ const necesseFont = Silkscreen({
 
 /** Small hand-set pixels, like the Core Keeper title. */
 const coreKeeperFont = Tiny5({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-core-keeper",

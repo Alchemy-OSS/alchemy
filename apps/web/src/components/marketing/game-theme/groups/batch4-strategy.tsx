@@ -20,7 +20,9 @@ import type { GameTheme } from "../types";
 
 /** Chunky rounded capitals, like the OpenTTD title on its orange plate. */
 const openttdFont = Paytone_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback115"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-openttd",
@@ -29,7 +31,9 @@ const openttdFont = Paytone_One({
 
 /** Bookish humanist small capitals, for a game about the history of civilization. */
 const freecivFont = Alegreya_Sans_SC({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-freeciv",
@@ -38,7 +42,9 @@ const freecivFont = Alegreya_Sans_SC({
 
 /** Flared, chiselled sans capitals, like the Neverwinter Nights title. */
 const nwnFont = Philosopher({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-nwn",
@@ -47,7 +53,9 @@ const nwnFont = Philosopher({
 
 /** Open, humanist upright sans, like the plain engraved lettering of the Morrowind menus. */
 const tes3mpFont = Belleza({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-tes3mp",
@@ -56,7 +64,9 @@ const tes3mpFont = Belleza({
 
 /** Classical Roman-proportioned sans capitals, like the carved letters of the Skyrim title. */
 const skyrimTogetherFont = Tenor_Sans({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback115"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-skyrim-together",

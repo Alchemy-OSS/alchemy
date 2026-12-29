@@ -25,7 +25,9 @@ import type { GameTheme } from "../types";
 
 /** Tall, squared condensed capitals, like the Quake Live menus. */
 const quakeLiveFont = Khand({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback75"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-quake-live",
@@ -34,7 +36,9 @@ const quakeLiveFont = Khand({
 
 /** Spiked heavy-metal lettering for OpenArena's gothic halls. */
 const openArenaFont = Metal_Mania({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback85"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-openarena",
@@ -43,7 +47,9 @@ const openArenaFont = Metal_Mania({
 
 /** Wide, rounded techno capitals, like the Red Eclipse title. */
 const redEclipseFont = Audiowide({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback125"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-red-eclipse",
@@ -52,7 +58,9 @@ const redEclipseFont = Audiowide({
 
 /** Chunky cartoon block capitals for Warfork's cel-shaded look. */
 const warforkFont = Bungee({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-warfork",
@@ -61,7 +69,9 @@ const warforkFont = Bungee({
 
 /** Squared, wide sci-fi capitals, like the NS2 marine HUD. */
 const ns2Font = Orbitron({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback125"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-ns2",
@@ -70,7 +80,9 @@ const ns2Font = Orbitron({
 
 /** Heavy, angular sci-fi lettering for Avorion's block-built ships. */
 const avorionFont = Exo_2({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-avorion",

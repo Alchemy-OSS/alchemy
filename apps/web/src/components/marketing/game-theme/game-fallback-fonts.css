@@ -1,0 +1,86 @@
+/*
+ * What a themed game heading is drawn in until its own face has loaded: a face
+ * every device has, scaled to about the width of the real one. The heading then
+ * breaks into the same lines before and after, and the page does not jump
+ * (#56). The number is the width in percent of Arial; each loader in fonts.ts
+ * and groups/ names the one nearest to its face. next/font makes such a face
+ * only from Arial, which Android and Linux do not have, and only for text in
+ * lower case.
+ */
+@font-face {
+	font-family: GameFallback55;
+	size-adjust: 55%;
+	src:
+		local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans"),
+		local("Helvetica");
+}
+@font-face {
+	font-family: GameFallback65;
+	size-adjust: 65%;
+	src:
+		local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans"),
+		local("Helvetica");
+}
+@font-face {
+	font-family: GameFallback75;
+	size-adjust: 75%;
+	src:
+		local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans"),
+		local("Helvetica");
+}
+@font-face {
+	font-family: GameFallback85;
+	size-adjust: 85%;
+	src:
+		local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans"),
+		local("Helvetica");
+}
+@font-face {
+	font-family: GameFallback95;
+	size-adjust: 95%;
+	src:
+		local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans"),
+		local("Helvetica");
+}
+@font-face {
+	font-family: GameFallback105;
+	size-adjust: 105%;
+	src:
+		local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans"),
+		local("Helvetica");
+}
+@font-face {
+	font-family: GameFallback115;
+	size-adjust: 115%;
+	src:
+		local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans"),
+		local("Helvetica");
+}
+@font-face {
+	font-family: GameFallback125;
+	size-adjust: 125%;
+	src:
+		local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans"),
+		local("Helvetica");
+}
+@font-face {
+	font-family: GameFallback135;
+	size-adjust: 135%;
+	src:
+		local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans"),
+		local("Helvetica");
+}
+@font-face {
+	font-family: GameFallback150;
+	size-adjust: 150%;
+	src:
+		local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans"),
+		local("Helvetica");
+}
+@font-face {
+	font-family: GameFallback170;
+	size-adjust: 170%;
+	src:
+		local("Arial"), local("ArialMT"), local("Roboto"), local("Liberation Sans"),
+		local("Helvetica");
+}

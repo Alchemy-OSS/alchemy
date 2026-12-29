@@ -25,7 +25,9 @@ import type { GameTheme } from "../types";
 
 /** Wide, extended techno capitals, like the Xonotic logo. */
 const xonoticFont = Bruno_Ace_SC({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback135"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-xonotic",
@@ -34,7 +36,9 @@ const xonoticFont = Bruno_Ace_SC({
 
 /** Tall condensed capitals of an action film poster for Urban Terror. */
 const urbanTerrorFont = Oswald({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback85"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-urbanterror",
@@ -43,7 +47,9 @@ const urbanTerrorFont = Oswald({
 
 /** Squared, sporty tactical capitals for CS2D. */
 const cs2dFont = Sarpanch({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-cs2d",
@@ -52,7 +58,9 @@ const cs2dFont = Sarpanch({
 
 /** Round, chunky friendly letters, like DDNet's cartoon tile world. */
 const ddnetFont = Sniglet({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback135"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-ddnet",
@@ -61,7 +69,9 @@ const ddnetFont = Sniglet({
 
 /** Squared military aviation lettering for Nuclear Option. */
 const nuclearOptionFont = Quantico({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-nuclear-option",
@@ -70,7 +80,9 @@ const nuclearOptionFont = Quantico({
 
 /** Stout, rounded-square letters like a plastic toy robot, for StickyBots. */
 const stickyBotsFont = Bakbak_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-stickybots",

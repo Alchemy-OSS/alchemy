@@ -24,7 +24,9 @@ import type { GameTheme } from "../types";
 
 /** Tall, condensed capitals, like the Source menus, for Counter-Strike: Source. */
 const cssFont = Teko({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback65"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-css",
@@ -33,7 +35,9 @@ const cssFont = Teko({
 
 /** Blunt, square-cut poster capitals, like its wordmark, for Insurgency. */
 const insurgencyFont = Staatliches({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback65"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-insurgency",
@@ -42,7 +46,9 @@ const insurgencyFont = Staatliches({
 
 /** Narrow stencil, like the crate and ammunition markings of Day of Infamy. */
 const doiFont = Allerta_Stencil({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-doi",
@@ -51,7 +57,9 @@ const doiFont = Allerta_Stencil({
 
 /** Wide stencil, like a painted vehicle number, for Day of Defeat: Source. */
 const dodsFont = Saira_Stencil({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-dods",
@@ -60,7 +68,9 @@ const dodsFont = Saira_Stencil({
 
 /** Fat, rounded poster capitals, like its wordmark, for Military Conflict: Vietnam. */
 const mcvFont = Bowlby_One_SC({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback115"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-mcv",
@@ -69,7 +79,9 @@ const mcvFont = Bowlby_One_SC({
 
 /** Square-cut, broken capitals, like a stencilled bunker sign, for Base Defense. */
 const baseDefenseFont = Wallpoet({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback135"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-base-defense",

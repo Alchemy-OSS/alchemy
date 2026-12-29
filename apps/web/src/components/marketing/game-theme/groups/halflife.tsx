@@ -25,7 +25,9 @@ import type { GameTheme } from "../types";
 
 /** Wide, thin geometric capitals, like the 1998 title, for Half-Life Deathmatch. */
 const hldmFont = Syncopate({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback135"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-hldm",
@@ -34,7 +36,9 @@ const hldmFont = Syncopate({
 
 /** Extended, squared sans, like the Source subtitle, for Half-Life Deathmatch: Source. */
 const hldmsFont = Michroma({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback150"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-hldms",
@@ -43,7 +47,9 @@ const hldmsFont = Michroma({
 
 /** Light technical face, like a Combine terminal, for Half-Life 2: Deathmatch. */
 const hl2dmFont = Jura({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-hl2dm",
@@ -52,7 +58,9 @@ const hl2dmFont = Jura({
 
 /** Clean geometric capitals, like its title, for Black Mesa. */
 const blackMesaFont = Montserrat({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-black-mesa",
@@ -61,7 +69,9 @@ const blackMesaFont = Montserrat({
 
 /** Heavy military stencil for Half-Life: Opposing Force. */
 const opforFont = Black_Ops_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback115"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-opfor",
@@ -70,7 +80,9 @@ const opforFont = Black_Ops_One({
 
 /** Wide, rounded lower case, like its title, for Sven Co-op. */
 const svencoopFont = Lexend_Zetta({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback170"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-svencoop",

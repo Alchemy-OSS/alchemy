@@ -22,7 +22,9 @@ import type { GameTheme } from "../types";
 
 /** Tall, tight poster capitals, like the Left 4 Dead title and its film-poster credits. */
 const l4dFont = Fjalla_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback75"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-l4d",
@@ -31,7 +33,9 @@ const l4dFont = Fjalla_One({
 
 /** Black, narrow industrial capitals, like the stamped Killing Floor 2 title. */
 const kf2Font = Big_Shoulders({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback75"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-kf2",
@@ -40,7 +44,9 @@ const kf2Font = Big_Shoulders({
 
 /** Heavy capitals worn through with grime, like the scuffed BrainBread 2 title. */
 const bb2Font = Rubik_Distressed({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-bb2",
@@ -49,7 +55,9 @@ const bb2Font = Rubik_Distressed({
 
 /** Fat rounded capitals with a heavy bite, like the 7 Days to Die title. */
 const sevenDaysFont = Passion_One({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback85"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-7dtd",
@@ -58,7 +66,9 @@ const sevenDaysFont = Passion_One({
 
 /** Round, soft-cornered heavy letters, like the friendly Unturned title. */
 const unturnedFont = Baloo_2({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-unturned",
@@ -67,7 +77,9 @@ const unturnedFont = Baloo_2({
 
 /** Squared technical capitals, like the console lettering of Barotrauma. */
 const barotraumaFont = Chakra_Petch({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-barotrauma",

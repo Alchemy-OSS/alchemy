@@ -26,6 +26,12 @@ const REGISTRY = [
 	read("groups", ".tsx"),
 ].join("\n");
 
+const FONT_LOADERS =
+	`${readFileSync(join(DIR, "fonts.ts"), "utf8")}\n${REGISTRY}`.match(
+		/^(?:export )?const \w+ = \w+\(\{\n[\s\S]*?\n\}\);$/gm
+	) ?? [];
+const FALLBACK = /^\tfallback: \["(\w+)"\],$/m;
+
 const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
 
 function escapeRegex(text: string): string {
@@ -51,5 +57,14 @@ describe("game page themes", () => {
 			].some((selector) => !CSS.includes(selector))
 		);
 		expect(missing.map((game) => game.id)).toEqual([]);
+	});
+
+	test("every face names a fallback of its own width, so its page does not jump", () => {
+		expect(FONT_LOADERS.length).toBeGreaterThan(0);
+		const wrong = FONT_LOADERS.filter((loader) => {
+			const name = FALLBACK.exec(loader)?.[1];
+			return !(name && CSS.includes(`font-family: ${name};`));
+		});
+		expect(wrong).toEqual([]);
 	});
 });

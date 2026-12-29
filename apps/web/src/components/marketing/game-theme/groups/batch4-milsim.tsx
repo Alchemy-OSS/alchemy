@@ -15,7 +15,9 @@ import type { GameTheme } from "../types";
 
 /** Square-cut, angular capitals, like the Arma wordmark, for Arma Reforger. */
 const armaReforgerFont = Sarpanch({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback105"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-arma-reforger",
@@ -24,7 +26,9 @@ const armaReforgerFont = Sarpanch({
 
 /** Heavy condensed capitals, like its title, for Operation: Harsh Doorstop. */
 const harshDoorstopFont = Oswald({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback85"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-harsh-doorstop",
@@ -33,7 +37,9 @@ const harshDoorstopFont = Oswald({
 
 /** Heavy, fast wide capitals, for the quick rounds of NS2: Combat. */
 const ns2CombatFont = Kanit({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback95"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-ns2-combat",
@@ -42,7 +48,9 @@ const ns2CombatFont = Kanit({
 
 /** Tall, narrow upright sans capitals, like a chiselled heraldic banner, for Age of Chivalry. */
 const aocFont = Antonio({
+	adjustFontFallback: false,
 	display: "swap",
+	fallback: ["GameFallback85"],
 	preload: false,
 	subsets: ["latin"],
 	variable: "--font-game-aoc",

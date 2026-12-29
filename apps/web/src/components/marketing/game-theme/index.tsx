@@ -39,6 +39,7 @@ import type { GameTheme } from "./types";
 import { WastelandScene } from "./wasteland-scene";
 
 // themes/<id>.css load per page: see theme-style.tsx.
+import "./game-fallback-fonts.css";
 import "./game-theme.css";
 import "./game-theme-games.css";
 import "./game-theme-motion.css";
